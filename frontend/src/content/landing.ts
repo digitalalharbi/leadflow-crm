@@ -38,7 +38,7 @@ export interface LandingCopy {
 export const LANDING: { ar: LandingCopy; en: LandingCopy } = {
   ar: {
     nav: { features: 'المزايا', journey: 'الرحلة', vision: 'الرؤية', login: 'تسجيل الدخول', trial: 'ابدأ مع مهتم', menu: 'القائمة' },
-    badge: 'منصة تشغيل التسويق والمبيعات العقارية',
+    badge: 'منصة إدارة العملاء المحتملين والمبيعات',
     headline: 'حوّل الاهتمام إلى فرصة',
     sub: 'كل من اهتم بمشروعك هو فرصة قريبة. «مهتم» تجعلك أول من يصل إليه، وآخر من يفرّط فيه.',
     ctaTrial: 'ابدأ مع مهتم',

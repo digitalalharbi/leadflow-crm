@@ -99,6 +99,6 @@ describe('signing in, one step at a time', () => {
   it('says why Google was refused', async () => {
     renderWithProviders(<LoginPage />, { route: '/login?google_error=no_account' })
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('لا يوجد حساب بهذا البريد')
+    expect(await screen.findByRole('alert')).toHaveTextContent('ما لقينا حساب بهذا البريد')
   })
 })

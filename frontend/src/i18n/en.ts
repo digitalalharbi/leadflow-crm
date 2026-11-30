@@ -37,6 +37,23 @@ export default {
     unknown: 'Something went wrong. Please try again.',
     title: 'Could not load this',
   },
+  /** The API's English answers on sign-in, invitations and password links, as the reader sees them. See lib/serverMessage. */
+  server: {
+    badCredentials: 'These credentials do not match our records.',
+    deactivated: 'This account has been deactivated. Contact your company admin.',
+    suspended: 'This company is suspended right now. Contact us.',
+    badCode: 'That code is not valid.',
+    wrongPassword: 'That is not the password of your account.',
+    wrongCurrentPassword: 'The current password is incorrect.',
+    alreadyMember: 'You are already on this team.',
+    linkUsed: 'This link has expired or was already used.',
+    linkInvalid: 'This link has expired or is not valid.',
+    required: 'This field is required.',
+    email: 'Enter a valid email address.',
+    min: 'At least {{min}} characters.',
+    confirmed: 'The two passwords do not match.',
+    throttled: 'Too many attempts. Wait a moment and try again.',
+  },
   auth: {
     mfaCode: 'Verification code', mfaCodeHint: 'From your authenticator app, or one of your recovery codes.',
     mfaAfterReset: 'Password changed. Sign in with the code from your authenticator app.',

@@ -7,6 +7,7 @@ import { apiGet, apiPost, ApiError, tokenStorage } from '@/lib/api'
 import { useAuth } from '@/stores/auth'
 import { useProject } from '@/stores/project'
 import { useApiError } from '@/hooks/useApiError'
+import { translateServerMessage } from '@/lib/serverMessage'
 import { useBrandingTheme } from '@/hooks/useBrandingTheme'
 import { applyLocale } from '@/i18n'
 import { Button, Input, OtpInput } from '@/components/ui'
@@ -170,7 +171,7 @@ export function LoginPage() {
     if (caught instanceof ApiError && caught.status === 422 && caught.errors) {
       const next: Record<string, string> = {}
       for (const [field, messages] of Object.entries(caught.errors)) {
-        if (messages[0]) next[field] = messages[0]
+        if (messages[0]) next[field] = translateServerMessage(messages[0], t)
       }
       setFieldErrors(next)
       if (!next.email && !next.password && !next.code) setError(translateError(caught))

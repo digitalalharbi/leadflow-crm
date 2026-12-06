@@ -42,6 +42,16 @@ class TikTokLeadProvider extends AbstractLeadProvider
             throw new \RuntimeException('TikTok Business API error: '.$response->status());
         }
 
+        // TikTok answers HTTP 200 for a refused call and puts the refusal in `code`, so `failed()` never
+        // sees it: a revoked token used to read as "no new leads". 401xxx/4010x codes are authentication.
+        $code = (int) $response->json('code', 0);
+
+        if ($code !== 0) {
+            $auth = in_array($code, [40100, 40101, 40102, 40103, 40104, 40105], true);
+
+            throw new \RuntimeException('TikTok Business API error: '.($auth ? '401' : 'code '.$code));
+        }
+
         return $response->json('data.list', []);
     }
 }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Check, Copy, FileUp, KeyRound, RefreshCw, Sparkles, Upload, Rocket,
+  Check, Copy, FileUp, KeyRound, Link2, RefreshCw, Sparkles, Upload, Rocket,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ApiKeysCard } from '@/components/integrations/ApiKeysCard'
@@ -12,6 +12,7 @@ import { AdConnectionsPanel } from '@/components/integrations/AdConnectionsPanel
 import { IntegrationGrid } from '@/components/integrations/IntegrationGrid'
 import { SheetSources } from '@/components/integrations/SheetSources'
 import { fetchProjects } from '@/features/leads'
+import { startMetaAuthorization } from '@/features/meta'
 import { apiDelete, apiGet, apiPatch, apiPost, http } from '@/lib/api'
 import { can, useAuth, useEntitled } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
@@ -86,6 +87,35 @@ export function IntegrationsPage() {
     next.delete('reason')
     setParams(next, { replace: true })
   }, [googleResult, params, setParams, toast, t, queryClient])
+
+  /* What came back from Meta, announced once like Google's above. */
+  const metaResult = params.get('meta')
+
+  useEffect(() => {
+    if (!metaResult) return
+
+    if (metaResult === 'connected') {
+      toast(t('integrations.metaConnected'), 'success')
+      void queryClient.invalidateQueries({ queryKey: ['integrations'] })
+    } else {
+      const reason = params.get('reason') ?? 'refused'
+
+      toast(t(`integrations.metaError.${reason}`, { defaultValue: t('integrations.metaError.refused') }), 'error')
+    }
+
+    const next = new URLSearchParams(params)
+
+    next.delete('meta')
+    next.delete('reason')
+    setParams(next, { replace: true })
+  }, [metaResult, params, setParams, toast, t, queryClient])
+
+  /* Leaves the app on purpose, like Google's: a consent screen in a blocked tab silently does nothing. */
+  const authorizeMeta = useMutation({
+    mutationFn: startMetaAuthorization,
+    onSuccess: ({ url }) => { window.location.href = url },
+    onError: (caught) => toast(translateError(caught), 'error'),
+  })
 
   /*
    * Sales-demo helper. Pushes a lead through the real ingestion pipeline so a
@@ -460,6 +490,20 @@ export function IntegrationsPage() {
                       onClick={() => connect.mutate(card.provider)}
                     >
                       {card.integration ? t('integrations.generateEndpoint') : t('integrations.connect')}
+                    </Button>
+                  )}
+
+                  {card.provider === 'meta' && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                      icon={<Link2 className="size-4" />}
+                      loading={authorizeMeta.isPending}
+                      onClick={() => authorizeMeta.mutate()}
+                      data-testid="meta-authorize"
+                    >
+                      {t('integrations.connectMeta')}
                     </Button>
                   )}
 

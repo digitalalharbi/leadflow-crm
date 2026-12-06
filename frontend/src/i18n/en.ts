@@ -3123,6 +3123,17 @@ export default {
   },
 
   integrations: {
+    connectMeta: 'Connect with Meta',
+    metaConnected: 'Meta account connected.',
+    metaError: {
+      declined: 'The connection was cancelled on Meta\u2019s screen.',
+      refused: 'The Meta account could not be connected.',
+      invalid_state: 'That connection attempt expired \u2014 start it again.',
+      no_code: 'Meta did not send a consent back \u2014 try again.',
+      missing_permissions: 'Meta was not given every permission lead retrieval needs \u2014 start again and keep all of them ticked.',
+      unreachable: 'Meta could not be reached just now \u2014 try again shortly.',
+      exchange_failed: 'Meta refused the connection \u2014 try again.',
+    },
     view: { sources: 'Lead sources', ads: 'Ad accounts' },
     showDetail: 'Show detail',
     hideDetail: 'Hide detail',

@@ -31,4 +31,20 @@ class APullRefusedByTheProviderTest extends TestCase
             $this->assertNull($integration->fresh()->last_synced_at);
         });
     }
+
+    public function test_a_tiktok_refusal_inside_a_200_is_not_read_as_no_new_leads(): void
+    {
+        $t = $this->provisionTenant('Tik Co');
+        Http::fake(['business-api.tiktok.com/*' => Http::response(['code' => 40105, 'message' => 'Access token is revoked'], 200)]);
+
+        $integration = $this->asTenant($t['tenant'], fn () => Integration::create([
+            'provider' => 'tiktok', 'name' => 'TikTok', 'status' => Integration::CONNECTED, 'is_active' => true,
+            'credentials' => ['access_token' => 'revoked', 'advertiser_id' => '1'], 'config' => ['page_id' => '2'],
+        ]));
+
+        $result = $this->asTenant($t['tenant'], fn () => app(LeadPuller::class)->pull($t['tenant'], $integration));
+
+        $this->assertNotNull($result['error']);
+        $this->assertSame(Integration::ERROR, $this->asTenant($t['tenant'], fn () => $integration->fresh()->status));
+    }
 }

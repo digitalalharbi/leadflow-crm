@@ -429,7 +429,7 @@ for the app (Business type, with the *Capture & manage ad leads* use case):
 | Valid OAuth Redirect URIs | `https://<api-domain>/oauth/meta/callback` |
 | Deauthorize callback URL | `https://<api-domain>/api/v1/integrations/meta/deauthorize` |
 | Data deletion request URL | `https://<api-domain>/api/v1/integrations/meta/data-deletion` (a callback; or give the instructions page `https://<domain>/data-deletion` instead) |
-| Webhook callback (Page → leadgen) | `https://<api-domain>/api/v1/integrations/webhooks/<key>/leads`, verify token = `META_VERIFY_TOKEN` |
+| Webhook callback (Page → leadgen) | `https://<api-domain>/api/v1/integrations/meta/webhook`, verify token = `META_VERIFY_TOKEN`. One callback for the whole app: Meta signs each delivery with the app secret (`X-Hub-Signature-256`) and the Page id inside it decides which workspace owns the lead. The per-workspace `/webhooks/<key>/leads` URL is **not** for Meta — it needs a shared-secret header Meta cannot send. Subscribe the app to the Page `leadgen` field (the product does it per Page when a workspace connects) |
 
 **Permissions** (all six are requested and all are required — a grant missing one is
 refused with `missing_permissions` rather than stored, because it would look connected

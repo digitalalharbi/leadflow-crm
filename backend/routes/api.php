@@ -54,6 +54,7 @@ use App\Http\Controllers\Api\V1\LeadEmailController;
 use App\Http\Controllers\Api\V1\LeadMessageController;
 use App\Http\Controllers\Api\V1\LeadPrivacyController;
 use App\Http\Controllers\Api\V1\MessageTemplateController;
+use App\Http\Controllers\Api\V1\MetaLeadgenController;
 use App\Http\Controllers\Api\V1\MetaOAuthController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\NotificationPreferenceController;
@@ -196,6 +197,12 @@ Route::prefix('v1')->group(function () {
         Route::post('/integrations/meta/data-deletion', [MetaOAuthController::class, 'dataDeletion']);
         Route::get('/integrations/meta/data-deletion/{code}', [MetaOAuthController::class, 'deletionStatus'])
             ->where('code', '[a-z0-9]{32}')->name('meta.deletion.status');
+    });
+
+    // Meta's lead notifications: one callback for the whole app, authenticated by Meta's body signature.
+    Route::middleware('throttle:600,1')->group(function () {
+        Route::get('/integrations/meta/webhook', [MetaLeadgenController::class, 'verify']);
+        Route::post('/integrations/meta/webhook', [MetaLeadgenController::class, 'receive']);
     });
 
     // Lead ingestion. Authenticated by the per-endpoint shared secret, not a session.

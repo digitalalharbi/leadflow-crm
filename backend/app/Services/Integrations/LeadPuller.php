@@ -60,7 +60,16 @@ class LeadPuller
              * as synced a minute ago, which is the same lie the arrivals chart
              * was telling before its timestamps carried a timezone.
              */
-            $integration->forceFill(['last_error' => Str::limit($e->getMessage(), 500)])->save();
+            $update = ['last_error' => Str::limit($e->getMessage(), 500)];
+
+            // A provider that answers 401 or 403 is refusing the credential itself, and retrying every
+            // run only repeats the refusal. Mark it so the Integrations page says "reconnect" instead
+            // of showing a green connection that has not delivered a lead in days.
+            if (preg_match('/\b(401|403)\b/', $e->getMessage()) === 1) {
+                $update['status'] = Integration::ERROR;
+            }
+
+            $integration->forceFill($update)->save();
             report($e);
 
             return [...$result, 'error' => $e->getMessage()];

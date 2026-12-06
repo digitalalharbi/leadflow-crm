@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\GoogleOAuthController;
+use App\Http\Controllers\Api\V1\MetaOAuthController;
 use App\Http\Controllers\Api\V1\SharedFileController;
 use App\Http\Controllers\ApprovalLinkController;
 use App\Http\Controllers\EmailTrackingController;
@@ -62,6 +63,11 @@ Route::get('/f/{token}', SharedFileController::class)
 Route::get('/oauth/google/callback', [GoogleOAuthController::class, 'callback'])
     ->middleware('throttle:30,1')
     ->name('oauth.google.callback');
+
+// Where Meta sends the browser back to; same reasoning as Google's, same throttle.
+Route::get('/oauth/meta/callback', [MetaOAuthController::class, 'callback'])
+    ->middleware('throttle:30,1')
+    ->name('oauth.meta.callback');
 
 /*
  * What comes back from an email.

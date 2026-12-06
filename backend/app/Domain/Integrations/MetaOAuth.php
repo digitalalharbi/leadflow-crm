@@ -4,6 +4,7 @@ namespace App\Domain\Integrations;
 
 use App\Enums\IntegrationProvider;
 use App\Models\Integration;
+use App\Support\TenantContext;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -124,13 +125,54 @@ class MetaOAuth
             'user_id' => (string) $me['id'],
             'user_name' => $me['name'] ?? null,
             'granted' => $granted,
+            'pages' => $this->pages($token),
         ];
     }
 
-    /** One workspace has one Meta connection; reconnecting replaces the grant rather than adding a second. */
+    /**
+     * The Pages this person administers, each with its own access token.
+     *
+     * A Page token derived from a long-lived user token does not expire, and it is the credential
+     * Meta expects when a lead is read after a leadgen notification — so these are kept, encrypted,
+     * beside the user token.
+     *
+     * @return array<int, array{id:string, name:?string, access_token:string}>
+     */
+    public function pages(string $userToken): array
+    {
+        $rows = $this->get('/me/accounts', ['fields' => 'id,name,access_token', 'limit' => 100], 'pages', $userToken);
+
+        return collect($rows['data'] ?? [])
+            ->filter(fn ($p) => filled($p['id'] ?? null) && filled($p['access_token'] ?? null))
+            ->map(fn ($p) => ['id' => (string) $p['id'], 'name' => $p['name'] ?? null, 'access_token' => $p['access_token']])
+            ->values()->all();
+    }
+
+    /**
+     * One workspace has one Meta connection; reconnecting replaces the grant rather than adding a second.
+     *
+     * A Page belongs to exactly one workspace. Meta sends every Page's leads to one callback for the
+     * whole app, so the Page id is the only thing that says whose lead it is — and if two workspaces
+     * could hold the same Page, a lead would have no single owner. The first workspace to connect a
+     * Page keeps it; a later one is told the Page was not claimed rather than quietly sharing it.
+     */
     public function store(array $grant): Integration
     {
         $connection = Integration::firstOrNew(['provider' => IntegrationProvider::Meta->value]);
+        $tenantId = $connection->tenant_id ?? app(TenantContext::class)->id();
+
+        $claimed = [];
+        $unclaimed = [];
+
+        foreach ($grant['pages'] ?? [] as $page) {
+            $heldElsewhere = Integration::withoutGlobalScopes()
+                ->where('provider', IntegrationProvider::Meta->value)
+                ->where('tenant_id', '!=', $tenantId)
+                ->whereRaw("config->'page_ids' @> ?::jsonb", [json_encode([$page['id']])])
+                ->exists();
+
+            $heldElsewhere ? $unclaimed[] = $page : $claimed[] = $page;
+        }
 
         $connection->fill([
             'name' => $connection->name ?: 'Meta',
@@ -142,12 +184,21 @@ class MetaOAuth
         $connection->credentials = array_merge($connection->credentials ?? [], array_filter([
             'access_token' => $grant['access_token'],
             'expires_at' => $grant['expires_at'],
-        ], fn ($v) => filled($v)));
+        ], fn ($v) => filled($v)), [
+            'page_tokens' => collect($claimed)->mapWithKeys(fn ($p) => [$p['id'] => $p['access_token']])->all(),
+        ]);
+
+        // Subscribing is what makes Meta start sending a Page's leads here at all.
+        $unsubscribed = collect($claimed)->reject(fn ($p) => $this->subscribe($p['id'], $p['access_token']))->pluck('id')->values()->all();
 
         $connection->config = array_merge($connection->config ?? [], [
             'meta_user_id' => $grant['user_id'],
             'meta_user_name' => $grant['user_name'],
             'granted_permissions' => $grant['granted'],
+            'page_ids' => collect($claimed)->pluck('id')->all(),
+            'pages' => collect($claimed)->map(fn ($p) => ['id' => $p['id'], 'name' => $p['name']])->all(),
+            'unclaimed_page_ids' => collect($unclaimed)->pluck('id')->all(),
+            'unsubscribed_page_ids' => $unsubscribed,
         ]);
 
         $connection->save();
@@ -155,11 +206,34 @@ class MetaOAuth
         return $connection;
     }
 
+    /** Asks Meta to send this Page's lead notifications to the app's callback. */
+    private function subscribe(string $pageId, string $pageToken): bool
+    {
+        try {
+            $response = Http::timeout(15)->withToken($pageToken)
+                ->asForm()->post($this->graph("/{$pageId}/subscribed_apps"), ['subscribed_fields' => 'leadgen']);
+
+            return $response->successful() && $response->json('success') === true;
+        } catch (\Throwable $e) {
+            Log::warning('meta.subscribe_failed', ['exception' => $e::class]);
+
+            return false;
+        }
+    }
+
     /** Hands the grant back to Meta (best effort) and drops our copy. */
     public function revoke(Integration $connection): void
     {
         $token = $connection->credentials['access_token'] ?? null;
         $userId = $connection->config['meta_user_id'] ?? null;
+
+        foreach ($connection->credentials['page_tokens'] ?? [] as $pageId => $pageToken) {
+            try {
+                Http::timeout(10)->withToken($pageToken)->delete($this->graph("/{$pageId}/subscribed_apps"));
+            } catch (\Throwable $e) {
+                Log::info('meta.unsubscribe_failed', ['exception' => $e::class]);
+            }
+        }
 
         if (filled($token) && filled($userId)) {
             try {
@@ -176,7 +250,10 @@ class MetaOAuth
     public function forget(Integration $connection): void
     {
         $config = $connection->config ?? [];
-        unset($config['meta_user_id'], $config['meta_user_name'], $config['granted_permissions']);
+        unset(
+            $config['meta_user_id'], $config['meta_user_name'], $config['granted_permissions'],
+            $config['page_ids'], $config['pages'], $config['unclaimed_page_ids'], $config['unsubscribed_page_ids'],
+        );
 
         $connection->forceFill([
             'credentials' => [],
@@ -221,6 +298,29 @@ class MetaOAuth
         return ['user_id' => (string) $data['user_id']];
     }
 
+    /**
+     * Verifies a leadgen delivery: Meta signs the raw body with the app secret and sends it as
+     * `X-Hub-Signature-256: sha256=<hex>`. Anyone can POST to the callback; only Meta can sign.
+     */
+    public function verifyDelivery(string $rawBody, ?string $header): bool
+    {
+        $secret = config('integrations.meta.app_secret');
+
+        if (blank($secret) || blank($header) || ! str_starts_with($header, 'sha256=')) {
+            return false;
+        }
+
+        return hash_equals(hash_hmac('sha256', $rawBody, (string) $secret), substr($header, 7));
+    }
+
+    /** Reads one lead by the id a notification carried. */
+    public function lead(string $leadgenId, string $pageToken): array
+    {
+        return $this->get('/'.$leadgenId, [
+            'fields' => 'id,created_time,field_data,form_id,ad_id,ad_name,adset_id,adset_name,campaign_id,campaign_name,platform,is_organic',
+        ], 'lead', $pageToken);
+    }
+
     private function base64UrlDecode(string $value): ?string
     {
         $decoded = base64_decode(strtr($value, '-_', '+/').str_repeat('=', (4 - strlen($value) % 4) % 4), true);
@@ -247,7 +347,8 @@ class MetaOAuth
                 'code' => $response->json('error.code'),
             ]);
 
-            throw new RuntimeException('exchange_failed');
+            // The Graph error code rides along: 190 means the token itself is dead, which is a different job to fix.
+            throw new RuntimeException('exchange_failed', (int) $response->json('error.code'));
         }
 
         return (array) $response->json();

@@ -10,6 +10,8 @@ return [
         'app_id' => env('META_APP_ID'),
         'app_secret' => env('META_APP_SECRET'),
         'verify_token' => env('META_VERIFY_TOKEN'),
+        // The Graph API version every Meta call is pinned to, so an upgrade is a decision rather than a surprise.
+        'graph_version' => env('META_GRAPH_VERSION', 'v21.0'),
     ],
     'tiktok' => [
         'app_id' => env('TIKTOK_APP_ID'),

@@ -10,17 +10,17 @@ the product, [`docs/REQUIREMENTS_MATRIX.md`](REQUIREMENTS_MATRIX.md) carries req
 and [`docs/GITHUB_FLOW.md`](GITHUB_FLOW.md) owns the branch and CI rules. Where this file and Git
 disagree, **Git is right and this file is stale.**
 
-Updated 2026-11-27.
+Updated 2026-12-07.
 
 ## Last verified commit
 
 | | |
 |---|---|
 | Repository | `digitalalharbi/leadflow-crm` |
-| Integration branch | `develop` — `0556aef169117299a8267cd1f271d5fb9360e172` (#283 state record, merged 2026-11-13 13:12 UTC; code unchanged since #281 `4636812c`). Ahead of `main` by #277, #278 and #281, all unreleased (v0.9.16) |
-| Full sha | `1642a0225981ec494d7efac591bdb085bb41f1ef` on `main` (Release v0.9.15, #276, tag `v0.9.15`) — **merged and tagged, NOT live** (see the blocker below) |
-| Committed | 2026-11-08 |
-| Release branch | `main` — v0.9.15 (#275 bounce reader, off by default). **Live is still v0.9.14** `98bda683af3f4d8ccf6e4913edbca07121a7fc53`: deploy run 42508592072 (CI 42508592082 green): migrations ran, restore check PASS (132 restored / 133 live), `FIRST_CLIENT_SMOKE=PASS`, `SMOKE: PASS` 9/9. `evidence email_failure` shows 74x 554 recipient-domain and 2x SMTP auth failures (historic, MAIL_PASSWORD rotation is owner-only). Checked by curl: `/pricing` 200 HTML, `/signup` 200 HTML, `/api/v1/public/plans` 200 JSON, `POST /api/v1/public/signup` 404, random password-link token 404 |
+| Integration branch | `develop` — `59e794689c43bd25dd59f27860c9c4aa0f5f815d` (#295, main synced into develop). No code difference from `main` |
+| Full sha | `b924b8fa216c2b6f5ffc7b2df342eedac05d0961` on `main` (Release v0.9.16, #296, tag `v0.9.16`) — **merged and tagged, NOT live** (see the top blocker) |
+| Committed | 2026-12-07 |
+| Release branch | `main` — v0.9.16. **Live is still v0.9.14** `98bda683af3f4d8ccf6e4913edbca07121a7fc53` |
 
 `develop` is where development lands; `main` is releases only and is never touched by
 development. Verify, do not trust:
@@ -28,6 +28,26 @@ development. Verify, do not trust:
 ```bash
 git fetch origin && git log --oneline -10 origin/develop && git status
 ```
+
+## TOP BLOCKER (2026-12-07) — v0.9.16 deploy refused, owner-only
+
+CI 47748365649 on `b924b8f` is green. Deploy production 47748365604 stopped at "Refuse a server whose working
+tree is not clean" (exit 66, 05:38 UTC): ` M docker-compose.production.yml` and
+`?? docker-compose.production.yml.bak-2026-11-10`. Run 47695905751 (Dec 6) printed the same two lines.
+
+#291 (`47c72fb`) put the server's hand-made Redis `mem_limit: 256m` into Git, so the server's edit should now be
+redundant. On the server, in `/opt/leadflow-crm`: `git diff docker-compose.production.yml` must show only that
+value; then `git checkout -- docker-compose.production.yml`, move the `.bak-2026-11-10` file out of the checkout,
+confirm `git status --porcelain` is empty, and deploy straight away (do not recreate containers in between):
+`gh workflow run deploy-production.yml --ref main -f confirm=deploy`.
+
+Live by curl 2026-12-07 ~06:11 UTC: `/` 200, `/pricing` 200, `/signup` 200, `/api/v1/public/plans` 200,
+`POST /api/v1/public/signup` 404, random password-link token 404, `/api/v1/integrations/meta/webhook` 404
+(a v0.9.16 route, so it is not live). Some requests from this Mac timed out while connecting; retries answered.
+
+**Checking v0.9.16 after the deploy:** `og:title` on `/r/<token>` proves nothing, because the old front page
+already carries it (same ETag as `/` today). Check instead that `/api/v1/integrations/meta/webhook` no longer
+answers 404 and that `/r/<40 letters>` with a WhatsApp agent has a different ETag/body from `/`.
 
 ## Disk on the VPS — cleared Nov 6, 2026
 
@@ -175,7 +195,6 @@ while the repository is past #235. **Read them for intent, never for current sta
 
 ## Safe next actions
 
-1. Owner: clean BOTH lines on the server (the modified `docker-compose.production.yml` and the untracked `.bak-2026-11-10` copy, blocker above), then `gh workflow run deploy-production.yml --ref main -f confirm=deploy`; read the deploy log (SMOKE, FIRST_CLIENT_SMOKE, RESTORE CHECK, migrations) and curl live.
-2. Merge this record when its CI is green. ~~#283~~ merged (`0556aef1`), ~~#282~~ merged (`02ca0253`), ~~#281~~ merged (`4636812c`).
-3. ~~#278~~ merged (`dbeee374`), ~~#281~~ merged (`4636812c`). Once v0.9.15 is live: open `Release v0.9.16` (develop → main, merge commit `Release v0.9.16 (#N)`, verify `origin/main` equals it before tagging), watch CI + Deploy production, read SMOKE / FIRST_CLIENT_SMOKE / RESTORE CHECK, then curl `/` and the WhatsApp crawler card.
-4. Keep this file's *Last verified commit* and *Active pull requests* current at each milestone.
+1. Owner: clear the server tree (top blocker), then deploy `main` `b924b8f`.
+2. After it: read SMOKE, FIRST_CLIENT_SMOKE, RESTORE CHECK and migrations in the log, then run the live checks above.
+3. No new release and no deploy re-trigger until the server tree is clean. The `mohtam-autopilot` queue is otherwise empty.

@@ -18,9 +18,9 @@ Updated 2026-12-07.
 |---|---|
 | Repository | `digitalalharbi/leadflow-crm` |
 | Integration branch | `develop` — `59e794689c43bd25dd59f27860c9c4aa0f5f815d` (#295, main synced into develop). No code difference from `main` |
-| Full sha | `b924b8fa216c2b6f5ffc7b2df342eedac05d0961` on `main` (Release v0.9.16, #296, tag `v0.9.16`) — **merged and tagged, NOT live** (see the top blocker) |
+| Full sha | `b924b8fa216c2b6f5ffc7b2df342eedac05d0961` on `main` (Release v0.9.16, #296, tag `v0.9.16`) — **merged, tagged and live** |
 | Committed | 2026-12-07 |
-| Release branch | `main` — v0.9.16. **Live is still v0.9.14** `98bda683af3f4d8ccf6e4913edbca07121a7fc53` |
+| Release branch | `main` — v0.9.16, **live** since 2026-12-07 ~17:27 UTC |
 
 `develop` is where development lands; `main` is releases only and is never touched by
 development. Verify, do not trust:
@@ -29,25 +29,24 @@ development. Verify, do not trust:
 git fetch origin && git log --oneline -10 origin/develop && git status
 ```
 
-## TOP BLOCKER (2026-12-07) — v0.9.16 deploy refused, owner-only
+## v0.9.16 is LIVE (2026-12-07) — two things still open
 
-CI 47748365649 on `b924b8f` is green. Deploy production 47748365604 stopped at "Refuse a server whose working
-tree is not clean" (exit 66, 05:38 UTC): ` M docker-compose.production.yml` and
-`?? docker-compose.production.yml.bak-2026-11-10`. Run 47695905751 (Dec 6) printed the same two lines.
+Deploy production 47877084367 (manual dispatch, `b924b8f`) succeeded: `SMOKE: PASS` 9/0,
+`FIRST_CLIENT_SMOKE=PASS`, migration `2026_12_06_100000_create_meta_deletion_requests_table` ran.
+Live by curl ~18:00 UTC: `/`, `/pricing`, `/signup`, `/api/v1/public/plans` 200; `POST /api/v1/public/signup` 404;
+random password-link token 404; `/api/v1/integrations/meta/webhook` 403 (was 404 before the release);
+`/r/<random>` as WhatsApp returns the shared-report card.
 
-#291 (`47c72fb`) put the server's hand-made Redis `mem_limit: 256m` into Git, so the server's edit should now be
-redundant. On the server, in `/opt/leadflow-crm`: `git diff docker-compose.production.yml` must show only that
-value; then `git checkout -- docker-compose.production.yml`, move the `.bak-2026-11-10` file out of the checkout,
-confirm `git status --porcelain` is empty, and deploy straight away (do not recreate containers in between):
-`gh workflow run deploy-production.yml --ref main -f confirm=deploy`.
+1. **Mail, not proven working.** The deploy evidence shows 628 SMTP authentication failures in 7 days, the
+   last at 17:20 UTC. `.env.production` was modified at 17:17 UTC and the new containers came up after
+   17:20, so a new `MAIL_PASSWORD` may have fixed it. No send after the restart has been observed. Owner:
+   confirm one real email arrives, or read `email_auth_failure` in the next deploy log.
+2. **`RESTORE_CHECK=FAIL`.** `psql` lost the socket right after `pg_isready` succeeded. Likely cause (read from
+   `scripts/restore-check.sh`, not reproduced): the postgres image's temporary init server answers on the
+   socket and then restarts. Suggested fix: wait with `pg_isready -h 127.0.0.1`. Until it passes, the
+   pre-deploy backup is not proven restorable.
 
-Live by curl 2026-12-07 ~06:11 UTC: `/` 200, `/pricing` 200, `/signup` 200, `/api/v1/public/plans` 200,
-`POST /api/v1/public/signup` 404, random password-link token 404, `/api/v1/integrations/meta/webhook` 404
-(a v0.9.16 route, so it is not live). Some requests from this Mac timed out while connecting; retries answered.
-
-**Checking v0.9.16 after the deploy:** `og:title` on `/r/<token>` proves nothing, because the old front page
-already carries it (same ETag as `/` today). Check instead that `/api/v1/integrations/meta/webhook` no longer
-answers 404 and that `/r/<40 letters>` with a WhatsApp agent has a different ETag/body from `/`.
+The autopilot queue is empty. PR #298 (WSLA WhatsApp provider) is open and is not part of that queue.
 
 ## Disk on the VPS — cleared Nov 6, 2026
 

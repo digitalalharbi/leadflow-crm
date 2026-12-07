@@ -7,6 +7,7 @@ use App\Enums\ActivityType;
 use App\Enums\MessageChannel;
 use App\Enums\MessageDirection;
 use App\Enums\MessageStatus;
+use App\Jobs\PollWslaMessageStatus;
 use App\Jobs\RetryWhatsappMessage;
 use App\Models\Lead;
 use App\Models\LeadMessage;
@@ -273,7 +274,7 @@ class WhatsappSender
         $kind = $spec['kind'] ?? SendSpec::TEXT;
 
         $needsWindow = $kind === SendSpec::DOCUMENT
-            || ($kind === SendSpec::TEXT && $provider->key() === 'whatsapp_cloud');
+            || ($kind === SendSpec::TEXT && in_array($provider->key(), ['whatsapp_cloud', 'wsla'], true));
 
         if ($needsWindow && ! $this->windowOpen($lead)) {
             throw new RuntimeException(
@@ -353,6 +354,9 @@ class WhatsappSender
                 'provider_message_id' => $result->providerMessageId,
                 'provider_payload' => $result->payload ?: null,
             ])->save();
+
+            // WSLA does not call us back with receipts; we ask it.
+            PollWslaMessageStatus::begin($message);
 
             $lead->forceFill([
                 'last_contact_at' => now(),

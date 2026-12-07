@@ -48,6 +48,16 @@ return [
         'max_body_length' => 4096,
     ],
 
+    /*
+     * WSLA (api.wsla.io): an official WhatsApp API reseller. Only the address
+     * and the timeout live here; each workspace brings its own connection
+     * token, stored encrypted on its integration row.
+     */
+    'wsla' => [
+        'base_url' => env('WSLA_BASE_URL', 'https://api.wsla.io'),
+        'timeout' => env('WSLA_TIMEOUT', 15),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

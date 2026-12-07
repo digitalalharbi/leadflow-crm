@@ -237,6 +237,19 @@ class AppServiceProvider extends ServiceProvider
          * The outer per-IP limit is far looser, and exists only to bound an
          * unauthenticated flood from a single source.
          */
+        /*
+         * WSLA deliveries carry no phone number id, so the number cannot be the
+         * bucket; the workspace's own address (its uuid) is. Keyed on the route
+         * so one busy workspace cannot starve the others, with the per-IP limit
+         * outside it as the bound on an unauthenticated flood.
+         */
+        RateLimiter::for('wsla-webhook', fn (Request $request) => [
+            Limit::perMinute(config('integrations.whatsapp.per_number_per_minute'))
+                ->by('wsla:'.(string) $request->route('uuid')),
+            Limit::perMinute(config('integrations.whatsapp.per_ip_per_minute'))
+                ->by('wsla-ip:'.$request->ip()),
+        ]);
+
         RateLimiter::for('whatsapp-webhook', fn (Request $request) => [
             Limit::perMinute(config('integrations.whatsapp.per_number_per_minute'))
                 ->by('wa:'.WhatsappWebhookController::phoneNumberIdOf($request)),

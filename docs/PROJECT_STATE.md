@@ -10,7 +10,7 @@ the product, [`docs/REQUIREMENTS_MATRIX.md`](REQUIREMENTS_MATRIX.md) carries req
 and [`docs/GITHUB_FLOW.md`](GITHUB_FLOW.md) owns the branch and CI rules. Where this file and Git
 disagree, **Git is right and this file is stale.**
 
-Updated 2026-12-07.
+Updated 2026-12-08.
 
 ## Last verified commit
 
@@ -46,7 +46,7 @@ random password-link token 404; `/api/v1/integrations/meta/webhook` 403 (was 404
    socket and then restarts. Suggested fix: wait with `pg_isready -h 127.0.0.1`. Until it passes, the
    pre-deploy backup is not proven restorable.
 
-The autopilot queue is empty. PR #298 (WSLA WhatsApp provider) is open and is not part of that queue.
+The autopilot queue is empty. PR #298 (WSLA WhatsApp provider) is merged into `develop`, not released, and is not part of that queue.
 
 ## Disk on the VPS — cleared Nov 6, 2026
 
@@ -114,7 +114,9 @@ domain can make it red. `deploy-staging.yml` and `deploy-production.yml` run no 
 
 ## Outstanding work and blockers
 
-**TOP BLOCKER — v0.9.15 deploy refused (owner-only, VPS side).** Deploy production run 43307147482 for
+**RESOLVED 2026-12-07 (history below): the dirty server tree no longer blocks deploys; v0.9.16 is live.**
+
+**Was the top blocker — v0.9.15 deploy refused (owner-only, VPS side).** Deploy production run 43307147482 for
 `1642a02` aborted at 2026-11-12 22:25 UTC in the step "Refuse a server whose working tree is not clean", exit 66,
 before anything was fetched, built, migrated or restarted:
 
@@ -152,23 +154,18 @@ trial *request* (a demo lead through `/public/contact`), and `mohtam:demo-access
 company; `RealUseReadinessTest` pins it. `VERIFIED` by CI and by curl against production (see the release row above). `mohtam-demo` is
 kept as the sales demo.
 
-## التقرير النهائي لوكيل المتابعة — 2026-11-11
+## التقرير النهائي لوكيل المتابعة — 2026-12-08
 
-الطابور فارغ. المهمة المجدولة `mohtam-autopilot` **لم تُعطَّل**: التعطيل يتطلب موافقة المالك من التطبيق ولا يمكن للوكيل تنفيذه
-في تشغيل آلي. على المالك تعطيلها يدوياً من قائمة المهام المجدولة.
+الطابور فارغ. المهمة المجدولة `mohtam-autopilot` تُعطَّل من جلسة المالك التفاعلية، لا من تشغيل آلي.
 
-- **المُسلَّم:** ‎#265 (سجل نظيف)، ‎#266 (المرسل الآلي `no-reply@mohtam.pro` والرد على `info@`)، ‎#267 (التسعير وطلب التجربة)،
-  ‎#269 (توقيع الرسائل الآلية باسم مالك العميل)، ‎#271 (رسائل الترحيب والمتابعة تحمل بيانات المشروع). الإصدارات v0.9.12 و v0.9.13
-  و v0.9.14.
-- **الحي الآن:** v0.9.14 على `main` ‏`98bda683af3f4d8ccf6e4913edbca07121a7fc53` (الوسم `v0.9.14` على نفس الإيداع). تشغيل النشر
-  42508592072 ناجح بعد CI ‏42508592082: الترحيلات نُفّذت، `RESTORE CHECK` ناجح، `FIRST_CLIENT_SMOKE=PASS`، ‏`SMOKE: PASS` ‏9/9.
-- **فحص حي أُعيد في 2026-11-11 بـ curl:** ‏`/pricing` ‏200 HTML، ‏`/signup` ‏200 HTML، ‏`/api/v1/public/plans` ‏200 JSON،
-  ‏`POST /api/v1/public/signup` ‏404، رابط كلمة مرور بـ 48 حرفاً عشوائياً 404.
-- **غير مُثبت:** وصول بريد حقيقي بعد تغيير المرسل لم يُختبر (لا يُرسَل بريد من هذا الوكيل). سجل `email_failure` يحمل 74 رفضاً 554
-  وفشلَي مصادقة SMTP قديمة.
-- **للمالك فقط:** تدوير `MAIL_PASSWORD` في Hostinger وفي ملف البيئة على الخادم؛ تشغيل `mohtam:demo-access` على الخادم؛ تحديد أسعار
-  الباقات من لوحة المنصة؛ دعوة الدخول عبر Google؛ قرار تعليق (لا حذف) مساحة العرض القديمة؛ وجهة النسخ الاحتياطي خارج الخادم؛ وأي أمر
-  على الخادم.
+- **المُسلَّم:** ‎#265 و#266 و#267 و#269 و#271 و#275 و#277 و#278 و#281 كلها مدموجة، حتى الإصدار v0.9.16.
+- **الحي:** v0.9.16 على `main` ‏`b924b8fa216c2b6f5ffc7b2df342eedac05d0961` (دليل النشر في القسم أعلى الملف). فحص curl في
+  2026-12-07 22:10 UTC حسب ساعة الجهاز: `/` و`/api/v1/public/plans` ‏200.
+- **على `develop` ولم يُصدَر:** ‎#298 (مزوّد واتساب WSLA)، `IMPLEMENTED_NOT_VERIFIED`.
+- **غير مُثبت:** وصول بريد حقيقي (628 فشل مصادقة SMTP خلال 7 أيام قبل إعادة تشغيل النشر)، و`RESTORE_CHECK=FAIL`.
+- **للمالك فقط:** تدوير `MAIL_PASSWORD` والتأكد من وصول رسالة؛ تشغيل `mohtam:demo-access` على الخادم؛ أسعار الباقات؛ دعوة
+  الدخول عبر Google؛ قرار تعليق (لا حذف) مساحة العرض القديمة؛ وجهة النسخ الاحتياطي خارج الخادم؛ تفعيل قارئ الارتداد
+  (البند 22 في `OWNER_ACTIONS.md`)؛ وأي أمر على الخادم.
 
 Requirement status is [`docs/REQUIREMENTS_MATRIX.md`](REQUIREMENTS_MATRIX.md). The owner-only
 items are [`docs/OWNER_ACTIONS.md`](OWNER_ACTIONS.md) and
@@ -194,10 +191,10 @@ while the repository is past #235. **Read them for intent, never for current sta
 
 ## WSLA (واتساب الرسمي) — 2026-12-07
 
-**#298 merged into `develop` 2026-12-07 19:11 UTC as `e7451a9f75dec90bc8e0178a8c1d32d6ec6f2259`** (head `b4a6b14` matched; Backend PHP 8.4, Frontend, E2E and `CI result` all green). Not released: waits for v0.9.16 behind the server-tree blocker. WSLA as a third WhatsApp provider next to Meta Cloud and the mock. `IMPLEMENTED_NOT_VERIFIED`: built and proven against faked WSLA responses only. Sending, delivery-status polling, the secret-URL webhook (capture only: WSLA's payload shape is undocumented) and the settings switch are in; the reply-to-lead mapping waits for the live test in [`docs/WSLA.md`](WSLA.md). Locally 53 unrelated tests fail on PHP 8.3 (`SerializesModels` readonly error); the set is identical with and without this branch, CI runs PHP 8.4.
+**#298 merged into `develop` 2026-12-07 19:11 UTC as `e7451a9f75dec90bc8e0178a8c1d32d6ec6f2259`** (head `b4a6b14` matched; Backend PHP 8.4, Frontend, E2E and `CI result` all green). Not released: not in v0.9.16; goes in a later release. WSLA as a third WhatsApp provider next to Meta Cloud and the mock. `IMPLEMENTED_NOT_VERIFIED`: built and proven against faked WSLA responses only. Sending, delivery-status polling, the secret-URL webhook (capture only: WSLA's payload shape is undocumented) and the settings switch are in; the reply-to-lead mapping waits for the live test in [`docs/WSLA.md`](WSLA.md). Locally 53 unrelated tests fail on PHP 8.3 (`SerializesModels` readonly error); the set is identical with and without this branch, CI runs PHP 8.4.
 
 ## Safe next actions
 
-1. Owner: clear the server tree (top blocker), then deploy `main` `b924b8f`.
-2. After it: read SMOKE, FIRST_CLIENT_SMOKE, RESTORE CHECK and migrations in the log, then run the live checks above.
-3. No new release and no deploy re-trigger until the server tree is clean. The `mohtam-autopilot` queue is otherwise empty.
+1. Owner: confirm one real email arrives, or read `email_auth_failure` in the next deploy log.
+2. Fix `RESTORE_CHECK=FAIL` (suggested: `pg_isready -h 127.0.0.1` in `scripts/restore-check.sh`) on its own branch; not part of the `mohtam-autopilot` queue.
+3. #298 (WSLA) waits on `develop` for a release the owner asks for. The autopilot queue is empty.

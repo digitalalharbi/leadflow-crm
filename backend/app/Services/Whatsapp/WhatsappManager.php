@@ -21,6 +21,7 @@ class WhatsappManager
         private TenantContext $context,
         private WhatsappCloudProvider $cloud,
         private MockWhatsappProvider $mock,
+        private WslaWhatsappProvider $wsla,
     ) {}
 
     /** The current tenant's WhatsApp integration, if one has been created. */
@@ -54,7 +55,20 @@ class WhatsappManager
 
     public function providerFor(Integration $integration): WhatsappProviderInterface
     {
-        return $this->isLive($integration) ? $this->cloud : $this->mock;
+        if (! $this->isLive($integration)) {
+            return $this->mock;
+        }
+
+        return $this->usesWsla($integration) ? $this->wsla : $this->cloud;
+    }
+
+    /**
+     * Whether this workspace sends through WSLA's official API instead of its
+     * own Meta app. A workspace uses exactly one: the choice is on its row.
+     */
+    public function usesWsla(?Integration $integration): bool
+    {
+        return ($integration?->config['provider'] ?? null) === 'wsla';
     }
 
     /**
@@ -68,6 +82,11 @@ class WhatsappManager
         }
 
         $credentials = $integration->credentials ?? [];
+
+        // WSLA holds the number and the Meta app; all we hold is its token.
+        if ($this->usesWsla($integration)) {
+            return filled($credentials['wsla_token'] ?? null);
+        }
 
         return filled($integration->config['phone_number_id'] ?? null)
             && filled($credentials['access_token'] ?? null);

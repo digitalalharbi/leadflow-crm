@@ -318,6 +318,9 @@ export interface WhatsappSettings {
   mode: 'live' | 'mock'
   can_send: boolean
   is_active: boolean
+  provider: 'meta' | 'wsla'
+  has_wsla_token: boolean
+  wsla_token_last4: string | null
   phone_number_id: string | null
   business_account_id: string | null
   has_access_token: boolean

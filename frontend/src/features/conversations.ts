@@ -94,7 +94,19 @@ export function saveWhatsappSettings(payload: Record<string, unknown>) {
 }
 
 export function testWhatsappConnection() {
-  return apiPost<WhatsappSettings & { ok: boolean; detail: string }>('/integrations/whatsapp/test', {})
+  return apiPost<
+    WhatsappSettings & { ok: boolean; detail: string; templates?: { name: string; language: string | null }[] }
+  >('/integrations/whatsapp/test', {})
+}
+
+export function rotateWslaWebhook() {
+  return apiPost<{ webhook_url: string; notice: string }>('/integrations/whatsapp/rotate-wsla-webhook', {})
+}
+
+export function fetchWslaCaptures() {
+  return apiGet<{ captures: { received_at: string | null; detail: string | null; payload: unknown }[] }>(
+    '/integrations/whatsapp/wsla-captures',
+  )
 }
 
 export function rotateVerifyToken() {

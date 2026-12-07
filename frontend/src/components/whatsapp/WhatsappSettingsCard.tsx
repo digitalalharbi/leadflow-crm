@@ -4,8 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Copy, MessageSquare, RefreshCw, Unplug } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
-  disconnectWhatsapp, fetchWhatsappSettings, rotateVerifyToken,
-  saveWhatsappSettings, testWhatsappConnection,
+  disconnectWhatsapp, fetchWhatsappSettings, fetchWslaCaptures, rotateVerifyToken,
+  rotateWslaWebhook, saveWhatsappSettings, testWhatsappConnection,
 } from '@/features/conversations'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
@@ -38,7 +38,12 @@ export function WhatsappSettingsCard() {
     access_token: '',
     verify_token: '',
     app_secret: '',
+    wsla_token: '',
   })
+  const [provider, setProvider] = useState<'meta' | 'wsla'>('meta')
+  const [wslaUrl, setWslaUrl] = useState<string | null>(null)
+  const [capturesOpen, setCapturesOpen] = useState(false)
+  const [templateCount, setTemplateCount] = useState<number | null>(null)
   const [rotated, setRotated] = useState<string | null>(null)
   const [disconnectOpen, setDisconnectOpen] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -56,21 +61,24 @@ export function WhatsappSettingsCard() {
         phone_number_id: data.phone_number_id ?? '',
         business_account_id: data.business_account_id ?? '',
       }))
+      setProvider(data.provider)
     }
   }, [data])
 
   const save = useMutation({
     mutationFn: () =>
       saveWhatsappSettings({
-        phone_number_id: form.phone_number_id || null,
-        business_account_id: form.business_account_id || null,
+        provider,
+        ...(provider === 'wsla'
+          ? (form.wsla_token ? { wsla_token: form.wsla_token } : {})
+          : { phone_number_id: form.phone_number_id || null, business_account_id: form.business_account_id || null }),
         // Blank means "leave it as it is", which is why they are omitted.
-        ...(form.access_token ? { access_token: form.access_token } : {}),
-        ...(form.verify_token ? { verify_token: form.verify_token } : {}),
-        ...(form.app_secret ? { app_secret: form.app_secret } : {}),
+        ...(provider === 'meta' && form.access_token ? { access_token: form.access_token } : {}),
+        ...(provider === 'meta' && form.verify_token ? { verify_token: form.verify_token } : {}),
+        ...(provider === 'meta' && form.app_secret ? { app_secret: form.app_secret } : {}),
       }),
     onSuccess: () => {
-      setForm((prev) => ({ ...prev, access_token: '', verify_token: '', app_secret: '' }))
+      setForm((prev) => ({ ...prev, access_token: '', verify_token: '', app_secret: '', wsla_token: '' }))
       void queryClient.invalidateQueries({ queryKey: ['whatsapp-settings'] })
       toast(t('common.saved'), 'success')
     },
@@ -81,6 +89,7 @@ export function WhatsappSettingsCard() {
     mutationFn: testWhatsappConnection,
     onSuccess: (result) => {
       void queryClient.invalidateQueries({ queryKey: ['whatsapp-settings'] })
+      if (result.templates) setTemplateCount(result.templates.length)
       toast(result.detail, result.ok ? 'success' : 'error')
     },
     onError: (e) => toast(translateError(e), 'error'),
@@ -93,6 +102,18 @@ export function WhatsappSettingsCard() {
       void queryClient.invalidateQueries({ queryKey: ['whatsapp-settings'] })
     },
     onError: (e) => toast(translateError(e), 'error'),
+  })
+
+  const rotateWsla = useMutation({
+    mutationFn: rotateWslaWebhook,
+    onSuccess: (result) => setWslaUrl(result.webhook_url),
+    onError: (e) => toast(translateError(e), 'error'),
+  })
+
+  const captures = useQuery({
+    queryKey: ['wsla-captures'],
+    queryFn: fetchWslaCaptures,
+    enabled: capturesOpen,
   })
 
   const disconnect = useMutation({
@@ -157,6 +178,70 @@ export function WhatsappSettingsCard() {
             <p className="notice notice-danger">{data.last_error}</p>
           )}
 
+          <div className="flex gap-2" role="radiogroup">
+            {(['meta', 'wsla'] as const).map((p) => (
+              <Button
+                key={p}
+                variant={provider === p ? 'primary' : 'secondary'}
+                size="sm"
+                role="radio"
+                aria-checked={provider === p}
+                data-testid={`wa-provider-${p}`}
+                onClick={() => setProvider(p)}
+              >
+                {t(p === 'meta' ? 'whatsapp.providerMeta' : 'whatsapp.providerWsla')}
+              </Button>
+            ))}
+          </div>
+
+          {provider === 'wsla' ? (
+            <div className="space-y-3">
+              <Input
+                dir="ltr"
+                type="password"
+                autoComplete="off"
+                label={t('whatsapp.wslaToken')}
+                hint={
+                  data.has_wsla_token
+                    ? t('whatsapp.wslaTokenLast4', { last4: data.wsla_token_last4 ?? '' })
+                    : t('whatsapp.secretMissing')
+                }
+                placeholder={data.has_wsla_token ? '••••••••••••' : ''}
+                value={form.wsla_token}
+                className="font-mono"
+                data-testid="wa-wsla-token"
+                onChange={(e) => setForm((p) => ({ ...p, wsla_token: e.target.value }))}
+              />
+
+              <div className="flex flex-wrap items-center gap-2 rounded-[var(--radius-card)] border border-[var(--color-line)] p-3">
+                <p className="flex-1 text-[0.9375rem] font-medium">{t('whatsapp.wslaWebhookTitle')}</p>
+                {templateCount !== null && (
+                  <Badge tone="neutral">{t('whatsapp.wslaTemplates', { count: templateCount })}</Badge>
+                )}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => rotateWsla.mutate()}
+                  loading={rotateWsla.isPending}
+                  disabled={!data.has_wsla_token}
+                  data-testid="wa-wsla-rotate"
+                >
+                  <RefreshCw className="size-4" />
+                  {t('whatsapp.wslaWebhookNew')}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setCapturesOpen(true)}
+                  disabled={!data.has_wsla_token}
+                  data-testid="wa-wsla-captures"
+                >
+                  {t('whatsapp.wslaCaptures')}
+                </Button>
+              </div>
+            </div>
+          ) : (
+          <>
           <div className="grid gap-4 sm:grid-cols-2">
             <Input
               dir="ltr"
@@ -239,6 +324,9 @@ export function WhatsappSettingsCard() {
             </div>
           </div>
 
+          </>
+          )}
+
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => save.mutate()} loading={save.isPending} data-testid="wa-save">
               {t('common.save')}
@@ -266,6 +354,33 @@ export function WhatsappSettingsCard() {
         <code dir="ltr" className="block break-all rounded-[var(--radius-control)] bg-[var(--color-surface-sunken)] p-3 text-sm">
           {rotated}
         </code>
+      </Modal>
+
+      <Modal
+        open={Boolean(wslaUrl)}
+        onClose={() => setWslaUrl(null)}
+        title={t('whatsapp.wslaWebhookTitle')}
+        description={t('whatsapp.wslaWebhookNotice')}
+        footer={<Button onClick={() => setWslaUrl(null)}>{t('common.close')}</Button>}
+      >
+        <code dir="ltr" className="block break-all rounded-[var(--radius-control)] bg-[var(--color-surface-sunken)] p-3 text-sm">
+          {wslaUrl}
+        </code>
+      </Modal>
+
+      <Modal
+        open={capturesOpen}
+        onClose={() => setCapturesOpen(false)}
+        title={t('whatsapp.wslaCaptures')}
+        footer={<Button onClick={() => setCapturesOpen(false)}>{t('common.close')}</Button>}
+      >
+        {captures.data && captures.data.captures.length === 0 ? (
+          <p className="text-sm text-[var(--color-ink-muted)]">{t('whatsapp.wslaCapturesEmpty')}</p>
+        ) : (
+          <pre dir="ltr" className="max-h-[50vh] overflow-auto whitespace-pre-wrap break-all rounded-[var(--radius-control)] bg-[var(--color-surface-sunken)] p-3 text-xs">
+            {JSON.stringify(captures.data?.captures.slice(0, 5).map((c) => c.payload) ?? [], null, 2)}
+          </pre>
+        )}
       </Modal>
 
       <Modal

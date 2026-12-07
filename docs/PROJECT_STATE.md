@@ -173,6 +173,10 @@ while the repository is past #235. **Read them for intent, never for current sta
   concurrent session may be working in it — cut a worktree instead of sharing the tree.
 - Stage only the files you changed, by explicit path.
 
+## WSLA (واتساب الرسمي) — 2026-12-07
+
+Branch `feat/wsla-whatsapp`: WSLA as a third WhatsApp provider next to Meta Cloud and the mock. `IMPLEMENTED_NOT_VERIFIED`: built and proven against faked WSLA responses only. Sending, delivery-status polling, the secret-URL webhook (capture only: WSLA's payload shape is undocumented) and the settings switch are in; the reply-to-lead mapping waits for the live test in [`docs/WSLA.md`](WSLA.md). Locally 53 unrelated tests fail on PHP 8.3 (`SerializesModels` readonly error); the set is identical with and without this branch, CI runs PHP 8.4.
+
 ## Safe next actions
 
 1. Owner: clean BOTH lines on the server (the modified `docker-compose.production.yml` and the untracked `.bak-2026-11-10` copy, blocker above), then `gh workflow run deploy-production.yml --ref main -f confirm=deploy`; read the deploy log (SMOKE, FIRST_CLIENT_SMOKE, RESTORE CHECK, migrations) and curl live.

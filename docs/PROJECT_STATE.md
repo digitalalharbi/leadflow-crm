@@ -194,7 +194,7 @@ while the repository is past #235. **Read them for intent, never for current sta
 
 ## WSLA (واتساب الرسمي) — 2026-12-07
 
-Branch `feat/wsla-whatsapp`: WSLA as a third WhatsApp provider next to Meta Cloud and the mock. `IMPLEMENTED_NOT_VERIFIED`: built and proven against faked WSLA responses only. Sending, delivery-status polling, the secret-URL webhook (capture only: WSLA's payload shape is undocumented) and the settings switch are in; the reply-to-lead mapping waits for the live test in [`docs/WSLA.md`](WSLA.md). Locally 53 unrelated tests fail on PHP 8.3 (`SerializesModels` readonly error); the set is identical with and without this branch, CI runs PHP 8.4.
+**#298 merged into `develop` 2026-12-07 19:11 UTC as `e7451a9f75dec90bc8e0178a8c1d32d6ec6f2259`** (head `b4a6b14` matched; Backend PHP 8.4, Frontend, E2E and `CI result` all green). Not released: waits for v0.9.16 behind the server-tree blocker. WSLA as a third WhatsApp provider next to Meta Cloud and the mock. `IMPLEMENTED_NOT_VERIFIED`: built and proven against faked WSLA responses only. Sending, delivery-status polling, the secret-URL webhook (capture only: WSLA's payload shape is undocumented) and the settings switch are in; the reply-to-lead mapping waits for the live test in [`docs/WSLA.md`](WSLA.md). Locally 53 unrelated tests fail on PHP 8.3 (`SerializesModels` readonly error); the set is identical with and without this branch, CI runs PHP 8.4.
 
 ## Safe next actions
 

@@ -418,6 +418,36 @@ leads through Zapier, Make or a landing page anyway.
 | LinkedIn | `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | linkedin.com/developers → Lead Sync API access |
 | Snapchat | `SNAPCHAT_CLIENT_ID`, `SNAPCHAT_CLIENT_SECRET` | business.snapchat.com → Marketing API |
 
+### Meta — the consent flow and Meta's own callbacks
+
+`META_APP_ID` and `META_APP_SECRET` belong to the **platform**; each workspace then
+connects its own Meta account with the consent screen. In developers.facebook.com,
+for the app (Business type, with the *Capture & manage ad leads* use case):
+
+| Setting | Value |
+| --- | --- |
+| Valid OAuth Redirect URIs | `https://<api-domain>/oauth/meta/callback` |
+| Deauthorize callback URL | `https://<api-domain>/api/v1/integrations/meta/deauthorize` |
+| Data deletion request URL | `https://<api-domain>/api/v1/integrations/meta/data-deletion` (a callback; or give the instructions page `https://<domain>/data-deletion` instead) |
+| Webhook callback (Page → leadgen) | `https://<api-domain>/api/v1/integrations/meta/webhook`, verify token = `META_VERIFY_TOKEN`. One callback for the whole app: Meta signs each delivery with the app secret (`X-Hub-Signature-256`) and the Page id inside it decides which workspace owns the lead. The per-workspace `/webhooks/<key>/leads` URL is **not** for Meta — it needs a shared-secret header Meta cannot send. Subscribe the app to the Page `leadgen` field (the product does it per Page when a workspace connects) |
+
+**Permissions** (all six are requested and all are required — a grant missing one is
+refused with `missing_permissions` rather than stored, because it would look connected
+and return nothing): `leads_retrieval`, `pages_manage_ads`, `pages_show_list`,
+`pages_read_engagement`, `pages_manage_metadata`, `ads_management`. Retrieving lead data
+needs Meta's **App Review** for `leads_retrieval` and `pages_manage_ads`.
+
+**On the server:** the reverse proxy must send `/oauth/meta/callback` to the API, next
+to `/oauth/google/callback` (see `docker/caddy/leadflow.Caddyfile.example`). Set
+`META_APP_ID`, `META_APP_SECRET` and `META_VERIFY_TOKEN` in the environment file —
+never in chat or in a commit.
+
+Both Meta callbacks are public and believed only after the `signed_request` HMAC
+verifies against the app secret; a forged one answers 400 and changes nothing. The
+data-deletion callback clears the token and Meta identity we hold, records a hash of the
+id (never the id) and answers with the status page Meta requires. Leads captured by a
+workspace's own forms belong to that workspace and follow `/data-deletion`.
+
 ### Google Sheets — the consent flow and the file picker
 
 `GOOGLE_SHEETS_CLIENT_ID` and `GOOGLE_SHEETS_CLIENT_SECRET` belong to the

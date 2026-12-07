@@ -140,7 +140,7 @@ test.describe('Marketing page', () => {
   test('it says the official things, with the deal in copper, and labels the preview as sample data', async ({ page }) => {
     await ready(page, '/')
 
-    await expect(page.getByTestId('landing-badge')).toHaveText('منصة تشغيل التسويق والمبيعات العقارية')
+    await expect(page.getByTestId('landing-badge')).toHaveText('منصة إدارة العملاء المحتملين والمبيعات')
     await expect(page.getByTestId('landing-headline')).toHaveText('حوّل الاهتمام إلى فرصة')
     await expect(page.getByTestId('landing-journey-steps').locator('[data-step]')).toHaveText(['وصل', 'تواصل', 'تأهّل', 'موعد', 'صفقة'])
     await expect(page.getByTestId('preview-sample')).toHaveText('بيانات توضيحية')
@@ -243,7 +243,7 @@ test.describe('Login', () => {
     expect(card.width).toBeLessThanOrEqual(440)
 
     // The marketing side stays exactly what it was.
-    await expect(page.getByTestId('login-badge')).toHaveText('منصة تشغيل التسويق والمبيعات العقارية')
+    await expect(page.getByTestId('login-badge')).toHaveText('منصة إدارة العملاء المحتملين والمبيعات')
     await expect(page.getByTestId('login-headline')).toHaveText('حوّل الاهتمام إلى فرصة')
     await expect(page.getByTestId('login-journey').locator('[data-step]')).toHaveText(['وصل', 'تواصل', 'تأهّل', 'موعد', 'صفقة'])
     await expect(page.getByTestId('login-pillars').getByRole('listitem')).toHaveCount(3)
@@ -282,10 +282,10 @@ test.describe('Login', () => {
     await expect(page.getByLabel('كلمة المرور', { exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: 'تسجيل الدخول' })).toBeVisible()
     await expect(page.getByTestId('login-forgot')).toBeVisible()
-    await expect(page.getByLabel('تذكرني على هذا الجهاز')).toBeChecked()
+    await expect(page.getByLabel('تذكّرني على هذا الجهاز')).toBeChecked()
     await expect(page.getByText(/Google|Apple|إنشاء حساب|Sign up|رمز عبر البريد/)).toHaveCount(0)
     await expect(page.getByTestId('login-providers')).toHaveCount(0)
-    await expect(page.getByLabel(/المؤسسة/)).toHaveCount(0)
+    await expect(page.getByLabel(/المؤسسة|الشركة/)).toHaveCount(0)
   })
 
   test('Google comes after the form, and only when the server offers it', async ({ page }) => {
@@ -302,7 +302,7 @@ test.describe('Login', () => {
   test('a refusal from Google is said in words, and leaves the address clean', async ({ page }) => {
     await ready(page, '/login?google_error=no_account')
 
-    await expect(page.getByRole('alert')).toContainText('لا يوجد حساب بهذا البريد')
+    await expect(page.getByRole('alert')).toContainText('ما لقينا حساب بهذا البريد')
     await expect(page).toHaveURL(/\/login$/)
   })
 
@@ -320,7 +320,7 @@ test.describe('Login', () => {
   for (const remember of [true, false]) {
     test(`remember me ${remember ? 'on' : 'off'} is what the server is asked for, and the sign-in works`, async ({ page }) => {
       await ready(page, '/login')
-      if (!remember) await page.getByLabel('تذكرني على هذا الجهاز').uncheck()
+      if (!remember) await page.getByLabel('تذكّرني على هذا الجهاز').uncheck()
 
       await page.getByLabel('البريد الإلكتروني').fill(ALPHA.admin.email)
       await page.getByLabel('كلمة المرور', { exact: true }).fill(PASSWORD)
@@ -360,7 +360,7 @@ test.describe('Login', () => {
   test('a workspace link still works, and asks for nothing more', async ({ page }) => {
     await ready(page, `/login?tenant=${ALPHA.slug}`)
 
-    await expect(page.getByLabel(/المؤسسة/)).toHaveCount(0)
+    await expect(page.getByLabel(/المؤسسة|الشركة/)).toHaveCount(0)
     await page.getByLabel('البريد الإلكتروني').fill(ALPHA.admin.email)
     await page.getByLabel('كلمة المرور', { exact: true }).fill(PASSWORD)
     const sent = page.waitForRequest((request) => request.url().includes('/auth/login') && request.method() === 'POST')

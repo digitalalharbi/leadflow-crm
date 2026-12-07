@@ -10,17 +10,17 @@ the product, [`docs/REQUIREMENTS_MATRIX.md`](REQUIREMENTS_MATRIX.md) carries req
 and [`docs/GITHUB_FLOW.md`](GITHUB_FLOW.md) owns the branch and CI rules. Where this file and Git
 disagree, **Git is right and this file is stale.**
 
-Updated 2026-11-11.
+Updated 2026-11-27.
 
 ## Last verified commit
 
 | | |
 |---|---|
 | Repository | `digitalalharbi/leadflow-crm` |
-| Integration branch | `develop` — `618944e9a9e546c7e43ce9b868de5f243c3df555` (all of it is in v0.9.14) |
-| Full sha | `98bda683af3f4d8ccf6e4913edbca07121a7fc53` on `main` (Release v0.9.14, #273, tag `v0.9.14`) |
+| Integration branch | `develop` — `0556aef169117299a8267cd1f271d5fb9360e172` (#283 state record, merged 2026-11-13 13:12 UTC; code unchanged since #281 `4636812c`). Ahead of `main` by #277, #278 and #281, all unreleased (v0.9.16) |
+| Full sha | `1642a0225981ec494d7efac591bdb085bb41f1ef` on `main` (Release v0.9.15, #276, tag `v0.9.15`) — **merged and tagged, NOT live** (see the blocker below) |
 | Committed | 2026-11-08 |
-| Release branch | `main` — v0.9.14 (includes #271 email content). **Live:** deploy run 42508592072 (CI 42508592082 green): migrations ran, restore check PASS (132 restored / 133 live), `FIRST_CLIENT_SMOKE=PASS`, `SMOKE: PASS` 9/9. `evidence email_failure` shows 74x 554 recipient-domain and 2x SMTP auth failures (historic, MAIL_PASSWORD rotation is owner-only). Checked by curl: `/pricing` 200 HTML, `/signup` 200 HTML, `/api/v1/public/plans` 200 JSON, `POST /api/v1/public/signup` 404, random password-link token 404 |
+| Release branch | `main` — v0.9.15 (#275 bounce reader, off by default). **Live is still v0.9.14** `98bda683af3f4d8ccf6e4913edbca07121a7fc53`: deploy run 42508592072 (CI 42508592082 green): migrations ran, restore check PASS (132 restored / 133 live), `FIRST_CLIENT_SMOKE=PASS`, `SMOKE: PASS` 9/9. `evidence email_failure` shows 74x 554 recipient-domain and 2x SMTP auth failures (historic, MAIL_PASSWORD rotation is owner-only). Checked by curl: `/pricing` 200 HTML, `/signup` 200 HTML, `/api/v1/public/plans` 200 JSON, `POST /api/v1/public/signup` 404, random password-link token 404 |
 
 `develop` is where development lands; `main` is releases only and is never touched by
 development. Verify, do not trust:
@@ -65,6 +65,11 @@ are the old ones and leave the 24-hour window on their own.
 
 | PR | Branch | Title |
 |---|---|---|
+| ~~#277~~ | `feat/shared-report-branding` | Shared client report: save as PDF — CI 43307618260 all green; **merged into `develop`** 2026-11-12 23:14 UTC as `8934c53a6f8257f739e190ff50c71a58fa339a92`. Not released yet (goes in v0.9.16 with #278) |
+| ~~#278~~ | `feat/share-link-preview` | Shared report links preview as their own report in WhatsApp — **merged into `develop`** 2026-11-13 06:22 UTC as `dbeee3746a79025cec680dd8a97ba3ac7932d1de`. Fourth run 43360944662 on `a5c2a40` (the owner's session moved `recursive_error_pages on;` to the `server` block, as diagnosed): Backend, Frontend, E2E green; the gate step printed `nginx -t` ok, `Mozilla/5.0 -> 200`, `WhatsApp/2.23.20 A -> 200`. Not released yet (v0.9.16). After the deploy: `curl -s -A 'WhatsApp/2.23' https://mohtam.pro/r/<40 letters>` must be 200 HTML with `og:title`, and `/` must stay 200 |
+| ~~#281~~ | `feat/branded-email-templates` | Branded notification emails (alerts and digests) — CI 43368786468 on `f5ca35c` all green (Backend, Frontend, E2E, `CI result`); **merged into `develop`** 2026-11-13 07:15 UTC as `4636812cb5fa2a359066642830dbe1bbf4138cf5` (merge commit, head matched). Ships in v0.9.16; nothing to curl, confirm SMOKE only. The owner reviews the emails after the release |
+| ~~#279~~ | `docs/state-v0-9-15-deploy-refused` | docs: v0.9.15 tagged, deploy refused; #278 diagnosis — CI 43336633449 all green; **merged into `develop`** 2026-11-13 02:05 UTC as `88c3171ee6cef8e983aaecbcea516c29b92716d3` |
+| history #278 | `feat/share-link-preview` | The three failed gate runs before the merge, kept for the record: the "Front-door nginx config parses and answers" gate failed three times. Run 43314130596: an unquoted `{20,64}` cut the regex (`pcre2_compile() failed`), quoted in `afc7c93`. Run 43322641465: parsed, but WhatsApp got **502**. Run 43328611399 (`8c673d5`, `recursive_error_pages on` inside `@share_preview`, `resolver_timeout 3s`): Backend green, `nginx -t` ok, `Mozilla/5.0 -> 200`, `WhatsApp/2.23.20 A -> 502` again (`leadflow-api could not be resolved`, resolver 127.0.0.11 refused in a plain `docker run`). Diagnosis for the next attempt (not applied, the two repair attempts are spent): nginx decides whether a *second* `error_page` jump is allowed when it takes the *first* one, from the location that issues it — the `location ~ "^/(?:r|reports/share)/..."` block, where `recursive_error_pages` is still off — so setting it inside `@share_preview` is too late. Move `recursive_error_pages on;` to the `server` block (or into that regex location). The third attempt (`a5c2a40`) applied exactly this and passed |
 
 ```bash
 gh pr list --repo digitalalharbi/leadflow-crm --state open
@@ -89,6 +94,39 @@ domain can make it red. `deploy-staging.yml` and `deploy-production.yml` run no 
 `NOT CONFIGURED` rather than failing when their host variables are absent.
 
 ## Outstanding work and blockers
+
+**TOP BLOCKER — v0.9.15 deploy refused (owner-only, VPS side).** Deploy production run 43307147482 for
+`1642a02` aborted at 2026-11-12 22:25 UTC in the step "Refuse a server whose working tree is not clean", exit 66,
+before anything was fetched, built, migrated or restarted:
+
+```
+ABORT DEPLOY — the LeadFlow checkout is not clean:
+     M docker-compose.production.yml
+    ?? docker-compose.production.yml.bak-2026-11-10
+```
+
+**Re-run 43350989357 (manual `workflow_dispatch`, 2026-11-13 02:22 UTC) was refused again with the identical two lines** (exit 66, job 131644068906): nothing on the server changed between Nov 12 22:25 and Nov 13 02:22 UTC. Live at 02:30 UTC: `/` 200, `/pricing` 200, `/signup` 200, `/api/v1/public/plans` 200 JSON (`success: true`, starter/growth plans). Do not re-trigger the deploy again until the owner reports the tree clean. Someone edited `docker-compose.production.yml` on the server on Nov 10 and kept a `.bak` copy. CI 43307147615 on the same
+sha is green. Production therefore still runs v0.9.14; curl at 22:45 UTC: `/` 200, `/pricing` 200, `/signup` 200,
+`/api/v1/public/plans` 200, `POST /api/v1/public/signup` 404, random password-link token 404. The agent cannot run
+anything on the VPS. The owner, on the server in `/opt/leadflow-crm`: `git diff docker-compose.production.yml` to see the
+change; either put it in a commit on GitHub (a PR to `develop`, then a release) or discard it (`git checkout --
+docker-compose.production.yml`), and remove the `.bak-2026-11-10` file; then re-run the deploy from this Mac:
+`gh workflow run deploy-production.yml --ref main -f confirm=deploy`. Note that `.env.production` is where server-only
+settings belong; the compose file is tracked and must match Git.
+
+**Re-run 43391696556 (manual `workflow_dispatch`, 2026-11-13 08:27 UTC) was refused a third time with the SAME TWO lines** (exit 66, step "Refuse a server whose working tree is not clean"). The earlier record that "only the `.bak` file remains" was wrong: `gh run view 43391696556 --log-failed`, read at 10:10 UTC, prints at `08:27:06Z` both ` M docker-compose.production.yml` and `?? docker-compose.production.yml.bak-2026-11-10`. Nothing on the server changed between Nov 12 22:25 and Nov 13 08:27 UTC. Owner, on the server in `/opt/leadflow-crm`: `git diff docker-compose.production.yml` (keep the change in a PR to `develop`, or `git checkout -- docker-compose.production.yml`), remove or move the `.bak-2026-11-10` file out of the checkout, confirm `git status --porcelain` prints nothing, then from this Mac `gh workflow run deploy-production.yml --ref main -f confirm=deploy`. Do not re-trigger the deploy before that: three refusals say the gate is doing its job. Live at 10:05 UTC by curl: `/` 200 HTML, `/pricing` 200 HTML, `/signup` 200 HTML, `/api/v1/public/plans` 200 JSON (`success: true`, starter/growth), `POST /api/v1/public/signup` 404, random 48-char password-link token 404 — still v0.9.14.
+
+**Run of 2026-11-13 13:10 UTC (scheduled agent):** no new deploy run since 43391696556 and no owner report that the server tree is clean, so the deploy was NOT re-triggered. #283 merged into `develop` as `0556aef1`. Live at 13:10 UTC by curl: `/` 200 HTML, `/pricing` 200 HTML, `/signup` 200 HTML, `/api/v1/public/plans` 200 JSON (`success: true`, starter/growth), `POST /api/v1/public/signup` 404, random 48-char password-link token 404 — still v0.9.14. The queue is otherwise empty until the owner clears the server tree (blocker above).
+
+**Re-run 43677775379 (manual `workflow_dispatch`, 2026-11-15 04:40 UTC) was refused a FOURTH time with the SAME TWO lines** (exit 66, ` M docker-compose.production.yml` and `?? docker-compose.production.yml.bak-2026-11-10`; `gh run view 43677775379 --log-failed`). Nothing on the server changed since Nov 12. Still owner-only, VPS side: clean `/opt/leadflow-crm` as described above, then re-run. No new release (v0.9.16) is cut until v0.9.15 is live. No open PRs on GitHub; develop `b480d1d` is ahead of main `1642a02` by #277, #278, #281.
+
+**Run 44878921861 (2026-11-21 07:09 UTC, `workflow_dispatch`) was refused a FIFTH time with the SAME TWO lines** (exit 66, ` M docker-compose.production.yml` and `?? docker-compose.production.yml.bak-2026-11-10`). Still owner-only: the server tree must be cleaned by the owner (commit/stash or restore the file, move the .bak out). Nothing was re-triggered and v0.9.16 was NOT cut (a push to `main` would start another refused deploy). Live by curl 2026-11-21: `/` 200, `/pricing` 200. Also open and outside the queue: PR #286 (`perf/horizon-max-processes`, base `main`, owner-authored, 2026-11-18) — not merged by the agent because it targets `main` directly, against the develop→main flow.
+
+**Run 44884595936 (2026-11-21 08:22 UTC, `push` to `main` from the owner's #286 perf merge `5a30e26`) failed in the same step "Refuse a server whose working tree is not clean"** (sixth refusal, the first by push; `gh run view 44884595936 --log-failed`). Main is now `5a30e26` (v0.9.15 + #286), still NOT live; live is v0.9.14 (curl 2026-11-21 10:09 UTC: `/` 200, `/pricing` 200). Owner-only: clean `/opt/leadflow-crm` (`git checkout -- docker-compose.production.yml`, move the `.bak-2026-11-10` out), then `gh workflow run deploy-production.yml --ref main -f confirm=deploy`. v0.9.16 is not cut. #286 went to `main` directly, so `develop` lacks it: sync it into the v0.9.16 release.
+
+**Run 46062095689 (2026-11-27 20:13 UTC, `workflow_dispatch` on `main` `5a30e26266b4a5419203c28b3751a08ba07f7d5a`, scheduled agent probe after six days with no deploy) was refused a SEVENTH time with the SAME TWO lines** (exit 66, step "Refuse a server whose working tree is not clean": ` M docker-compose.production.yml` and `?? docker-compose.production.yml.bak-2026-11-10`; `gh run view 46062095689 --log-failed`). Nothing on the server has changed since Nov 10. Live is still v0.9.14 (curl 2026-11-27 20:10 UTC: `/` 200, `/pricing` 200, `/api/v1/public/plans` 200). No open PRs; `develop` `ffc2f51` waits for v0.9.16 (#277, #278, #281, plus syncing #286 from `main`). Owner-only, on the server in `/opt/leadflow-crm`: `git diff docker-compose.production.yml` (keep it via a PR or `git checkout -- docker-compose.production.yml`), move the `.bak-2026-11-10` out of the checkout, `git status --porcelain` empty, then `gh workflow run deploy-production.yml --ref main -f confirm=deploy`. Agents: do not probe again before the owner reports the tree clean.
+
+**#278 merged (2026-11-13 06:22 UTC, `dbeee374`).** The gate that refused it three times passed on the fourth run once `recursive_error_pages on;` sat at `server` level (`WhatsApp/2.23.20 A -> 200`). `develop` is ahead of `main` by #277 (save as PDF), #278 (share-link preview) and #281 (branded emails, merged 07:15 UTC); all three wait for v0.9.16, which is not cut until v0.9.15 is actually live — a push to `main` would start another production deploy that the dirty server tree refuses. **Release v0.9.16 after the deploy is unblocked**, then verify the crawler card live (see the #278 row). Live at 07:20 UTC: `/` 200, `/pricing` 200; no new deploy run since 43350989357.
 
 **Sales funnel (#267, live since v0.9.12):** public `/pricing` (live plan catalogue, `GET /public/plans`), `/signup` as a
 trial *request* (a demo lead through `/public/contact`), and `mohtam:demo-access` for the demo workspace. No public route creates a
@@ -137,7 +175,7 @@ while the repository is past #235. **Read them for intent, never for current sta
 
 ## Safe next actions
 
-1. `git fetch origin` and read `docs/REQUIREMENTS_MATRIX.md` for the next open requirement.
-2. Branch from the freshest `origin/develop`, in its own worktree.
-3. Run the gate above and paste the real counts into the pull request.
+1. Owner: clean BOTH lines on the server (the modified `docker-compose.production.yml` and the untracked `.bak-2026-11-10` copy, blocker above), then `gh workflow run deploy-production.yml --ref main -f confirm=deploy`; read the deploy log (SMOKE, FIRST_CLIENT_SMOKE, RESTORE CHECK, migrations) and curl live.
+2. Merge this record when its CI is green. ~~#283~~ merged (`0556aef1`), ~~#282~~ merged (`02ca0253`), ~~#281~~ merged (`4636812c`).
+3. ~~#278~~ merged (`dbeee374`), ~~#281~~ merged (`4636812c`). Once v0.9.15 is live: open `Release v0.9.16` (develop → main, merge commit `Release v0.9.16 (#N)`, verify `origin/main` equals it before tagging), watch CI + Deploy production, read SMOKE / FIRST_CLIENT_SMOKE / RESTORE CHECK, then curl `/` and the WhatsApp crawler card.
 4. Keep this file's *Last verified commit* and *Active pull requests* current at each milestone.

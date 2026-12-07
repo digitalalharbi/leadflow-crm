@@ -107,7 +107,7 @@ services:
       retries: 10
     restart: unless-stopped
     logging: *default-logging
-    mem_limit: 96m
+    mem_limit: 256m
     cpus: "0.20"
     pids_limit: 64
     networks: [app]

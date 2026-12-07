@@ -54,6 +54,8 @@ use App\Http\Controllers\Api\V1\LeadEmailController;
 use App\Http\Controllers\Api\V1\LeadMessageController;
 use App\Http\Controllers\Api\V1\LeadPrivacyController;
 use App\Http\Controllers\Api\V1\MessageTemplateController;
+use App\Http\Controllers\Api\V1\MetaLeadgenController;
+use App\Http\Controllers\Api\V1\MetaOAuthController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\NotificationPreferenceController;
 use App\Http\Controllers\Api\V1\PartnerController;
@@ -184,6 +186,23 @@ Route::prefix('v1')->group(function () {
         Route::get('/visits', [PublicApiController::class, 'visits'])->middleware(AuthenticateApiKey::class.':visits:read');
         Route::get('/reservations', [PublicApiController::class, 'reservations'])->middleware(AuthenticateApiKey::class.':reservations:read');
         Route::get('/revenue', [PublicApiController::class, 'revenue'])->middleware(AuthenticateApiKey::class.':revenue:read');
+    });
+
+    /*
+     * Meta's own callbacks: a person removed the app, or asked for their data to be deleted.
+     * Public — Meta calls them — so each is believed only after the signed_request checks out.
+     */
+    Route::middleware('throttle:60,1')->group(function () {
+        Route::post('/integrations/meta/deauthorize', [MetaOAuthController::class, 'deauthorize']);
+        Route::post('/integrations/meta/data-deletion', [MetaOAuthController::class, 'dataDeletion']);
+        Route::get('/integrations/meta/data-deletion/{code}', [MetaOAuthController::class, 'deletionStatus'])
+            ->where('code', '[a-z0-9]{32}')->name('meta.deletion.status');
+    });
+
+    // Meta's lead notifications: one callback for the whole app, authenticated by Meta's body signature.
+    Route::middleware('throttle:600,1')->group(function () {
+        Route::get('/integrations/meta/webhook', [MetaLeadgenController::class, 'verify']);
+        Route::post('/integrations/meta/webhook', [MetaLeadgenController::class, 'receive']);
     });
 
     // Lead ingestion. Authenticated by the per-endpoint shared secret, not a session.
@@ -682,6 +701,9 @@ Route::prefix('v1')->group(function () {
             Route::post('/integrations/google/authorize', [GoogleOAuthController::class, 'start']);
             Route::post('/integrations/google/picker', [GoogleOAuthController::class, 'picker']);
             Route::post('/integrations/google/disconnect', [GoogleOAuthController::class, 'disconnect']);
+
+            Route::post('/integrations/meta/authorize', [MetaOAuthController::class, 'start']);
+            Route::post('/integrations/meta/disconnect', [MetaOAuthController::class, 'disconnect']);
 
             Route::get('/integrations/sheets', [SheetSourceController::class, 'index']);
             Route::post('/integrations/sheets', [SheetSourceController::class, 'store']);

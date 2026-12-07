@@ -4,6 +4,7 @@ import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-r
 import { useTranslation } from 'react-i18next'
 import { ApiError, apiGet, apiPost, tokenStorage } from '@/lib/api'
 import { useApiError } from '@/hooks/useApiError'
+import { translateServerMessage } from '@/lib/serverMessage'
 import { useAuth } from '@/stores/auth'
 import { Button, Input, Skeleton } from '@/components/ui'
 import { AuthCard, AuthShell } from '@/components/auth/AuthShell'
@@ -22,10 +23,10 @@ function Shell({ title, children, testId }: { title: string; children: ReactNode
   )
 }
 
-function fieldErrorsOf(caught: unknown): Record<string, string> {
+function fieldErrorsOf(caught: unknown, t: (key: string, options?: Record<string, unknown>) => string): Record<string, string> {
   if (!(caught instanceof ApiError) || caught.status !== 422 || !caught.errors) return {}
 
-  return Object.fromEntries(Object.entries(caught.errors).map(([field, messages]) => [field, messages[0] ?? '']))
+  return Object.fromEntries(Object.entries(caught.errors).map(([field, messages]) => [field, messages[0] ? translateServerMessage(messages[0], t) : '']))
 }
 
 export function ForgotPasswordPage() {
@@ -107,7 +108,7 @@ export function SetPasswordPage() {
       await restore()
       navigate(HOME, { replace: true })
     } catch (caught) {
-      const next = fieldErrorsOf(caught)
+      const next = fieldErrorsOf(caught, t)
       setErrors(Object.keys(next).length ? next : { form: translateError(caught) })
     } finally {
       setSubmitting(false)
@@ -178,7 +179,7 @@ export function InvitationPage() {
       await restore()
       navigate(HOME, { replace: true })
     } catch (caught) {
-      const next = fieldErrorsOf(caught)
+      const next = fieldErrorsOf(caught, t)
       setErrors(Object.keys(next).length ? next : { form: translateError(caught) })
     } finally {
       setSubmitting(false)

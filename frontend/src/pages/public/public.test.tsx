@@ -205,7 +205,7 @@ describe('login page', () => {
     expect(screen.getByLabelText('البريد الإلكتروني')).toBeInTheDocument()
     expect(screen.getByLabelText('كلمة المرور', { exact: true })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'تسجيل الدخول' })).toBeInTheDocument()
-    expect(screen.getByLabelText('تذكرني على هذا الجهاز')).toBeChecked()
+    expect(screen.getByLabelText('تذكّرني على هذا الجهاز')).toBeChecked()
     expect(screen.getByTestId('login-forgot')).toHaveAttribute('href', '/forgot-password')
     expect(container.textContent).not.toMatch(/Google|Apple|إنشاء حساب|Sign up|رمز عبر البريد/i)
     expect(screen.queryByTestId('login-providers')).toBeNull()
@@ -219,14 +219,14 @@ describe('login page', () => {
 
   it('asks nobody to type an organisation, even from a link that names one', () => {
     renderWithProviders(<LoginPage />, { route: '/login?tenant=acme' })
-    expect(screen.queryByLabelText(/المؤسسة/)).toBeNull()
+    expect(screen.queryByLabelText(/المؤسسة|الشركة/)).toBeNull()
   })
 
   it('says the official things on the brand panel and leads to the marketing page', () => {
     renderWithProviders(<LoginPage />)
 
     expect(screen.getByTestId('login-headline')).toHaveTextContent('حوّل الاهتمام إلى فرصة')
-    expect(screen.getByTestId('login-badge')).toHaveTextContent('منصة تشغيل التسويق والمبيعات العقارية')
+    expect(screen.getByTestId('login-badge')).toHaveTextContent('منصة إدارة العملاء المحتملين والمبيعات')
     expect(screen.getByTestId('login-description')).toHaveTextContent('امنح فريق المبيعات الأولوية للعملاء الأكثر جاهزية')
     expect(within(screen.getByTestId('login-pillars')).getAllByRole('listitem')).toHaveLength(3)
     expect(screen.getByTestId('login-contact')).toHaveAttribute('href', '/contact')

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/lib/api'
+import { translateServerMessage } from '@/lib/serverMessage'
 
 /**
  * Turns any thrown value into a message that is safe and meaningful for a user.
@@ -24,7 +25,7 @@ export function useApiError() {
           return t(first, { defaultValue: t('errors.validation') })
         }
 
-        return first ?? t('errors.validation')
+        return first ? translateServerMessage(first, t) : t('errors.validation')
       }
 
       return t(`errors.${error.message}`, { defaultValue: t('errors.unknown') })

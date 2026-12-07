@@ -37,6 +37,23 @@ export default {
     unknown: 'Something went wrong. Please try again.',
     title: 'Could not load this',
   },
+  /** The API's English answers on sign-in, invitations and password links, as the reader sees them. See lib/serverMessage. */
+  server: {
+    badCredentials: 'These credentials do not match our records.',
+    deactivated: 'This account has been deactivated. Contact your company admin.',
+    suspended: 'This company is suspended right now. Contact us.',
+    badCode: 'That code is not valid.',
+    wrongPassword: 'That is not the password of your account.',
+    wrongCurrentPassword: 'The current password is incorrect.',
+    alreadyMember: 'You are already on this team.',
+    linkUsed: 'This link has expired or was already used.',
+    linkInvalid: 'This link has expired or is not valid.',
+    required: 'This field is required.',
+    email: 'Enter a valid email address.',
+    min: 'At least {{min}} characters.',
+    confirmed: 'The two passwords do not match.',
+    throttled: 'Too many attempts. Wait a moment and try again.',
+  },
   auth: {
     mfaCode: 'Verification code', mfaCodeHint: 'From your authenticator app, or one of your recovery codes.',
     mfaAfterReset: 'Password changed. Sign in with the code from your authenticator app.',
@@ -222,6 +239,7 @@ export default {
       expired: 'This report has ended', expiredHint: 'Ask its owner for a new link.',
       gone: 'This link is not available', goneHint: 'It may have been revoked or is no longer valid.',
       generated: 'Numbers updated {{when}}',
+      savePdf: 'Save report as PDF',
     },
   },
   revenue: {
@@ -3105,6 +3123,17 @@ export default {
   },
 
   integrations: {
+    connectMeta: 'Connect with Meta',
+    metaConnected: 'Meta account connected.',
+    metaError: {
+      declined: 'The connection was cancelled on Meta\u2019s screen.',
+      refused: 'The Meta account could not be connected.',
+      invalid_state: 'That connection attempt expired \u2014 start it again.',
+      no_code: 'Meta did not send a consent back \u2014 try again.',
+      missing_permissions: 'Meta was not given every permission lead retrieval needs \u2014 start again and keep all of them ticked.',
+      unreachable: 'Meta could not be reached just now \u2014 try again shortly.',
+      exchange_failed: 'Meta refused the connection \u2014 try again.',
+    },
     view: { sources: 'Lead sources', ads: 'Ad accounts' },
     showDetail: 'Show detail',
     hideDetail: 'Hide detail',

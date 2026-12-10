@@ -8,9 +8,10 @@ LIVE_VERIFIED · BLOCKED_EXTERNAL. Nothing here is DEPLOYED or LIVE_VERIFIED wit
 
 | PR | What | State |
 |---|---|---|
-| #304 | `PlatformSettings::apply()` touches only saved or previously overridden config; fixes 3 failing backend tests on `develop` | Backend and Frontend green, E2E running; merge when E2E is green |
-| #305 | `DateRangeBar` and Reports | Fully contained in #306; its Backend failure is the same 3 tests as `develop`. Close as duplicate after #306 merges |
-| #306 | `restore-check.sh` fix, `DateRangeBar` on Reports and Home, execution policy, this log | CI running; needs `develop` merged in once #304 lands |
+| #304 | `PlatformSettings::apply()` fix for 3 failing backend tests | MERGED |
+| #305 | `DateRangeBar` and Reports | Closed as duplicate of #306 |
+| #306 | `restore-check.sh` fix, `DateRangeBar` on Reports and Home, execution policy, this log | MERGED |
+| #307 | Pull back-off (5 min doubling to 6 h, reset on success; additive migration) and date presets in the lead filters | CI running |
 
 ## Requirements
 
@@ -21,8 +22,8 @@ What exists was read in the code on 2026-12-11, not assumed. Domains already pre
 | Restore check (`RESTORE_CHECK=FAIL`) | IMPLEMENTED | Bounded wait on `127.0.0.1` with a real query. Needs one server run to read `RESTORE_CHECK=PASS` |
 | SMTP authentication | BLOCKED_EXTERNAL | Needs `MAIL_PASSWORD` rotated by the owner; then read `email_auth_failure` in the next deploy log |
 | Settings centre (console controls the system) | MERGED | #302; follow-up fix #304 |
-| Unified date filter | IN_PROGRESS | Reports and Home done (#306). Remaining pages: Leads, Campaigns, Automation, Calls. Default «هذا الشهر» changes e2e specs; separate step |
-| Integration hub, health, evidence-based state | IMPLEMENTED (pre-existing) | `IntegrationHealthReport`, `IntegrationState`, `/integrations/health`, per-provider sync. Gaps to close: cursor/backoff/dead-letter per provider, one-click "test connection" for each ad platform |
+| Unified date filter | IN_PROGRESS | Reports, Home (#306) and Leads (#307) done. Remaining: Campaigns, Automation, Calls. Default «هذا الشهر» changes e2e specs; separate step |
+| Integration hub, health, evidence-based state | IMPLEMENTED (pre-existing) | `IntegrationHealthReport`, `IntegrationState`, `/integrations/health`, per-provider sync. Back-off per source in #307. Gaps to close: dead letter, one-click "test connection" for each ad platform |
 | OAuth | IN_PROGRESS (pre-existing) | `MetaOAuth` exists; TikTok, Snapchat, Google, LinkedIn need the same flow and need provider app credentials from the owner (BLOCKED_EXTERNAL for live proof) |
 | Automation engine and library | IMPLEMENTED (pre-existing) | `Domain/Automation` (engine, guardrails, journeys, pack). Library breadth and rule-builder UX not yet reviewed |
 | AI agents | IMPLEMENTED (pre-existing) | `Domain/Agents` (orchestrator, leads, sales, reports, follow-up, campaign, creative) |

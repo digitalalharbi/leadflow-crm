@@ -1,6 +1,9 @@
 import { publicPageEn } from './publicPage.en'
 
 export default {
+  dateRange: {
+    today: 'Today', yesterday: 'Yesterday', week: 'This week', month: 'This month', lastMonth: 'Last month', year: 'This year', custom: 'Custom', all: 'All time',
+  },
   common: {
     lastUpdated: 'Last updated: {{when}}',
     up: 'Up',

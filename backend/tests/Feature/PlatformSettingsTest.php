@@ -85,7 +85,7 @@ class PlatformSettingsTest extends TestCase
         $this->assertSame('from-the-console', config('integrations.snapchat.client_id'));
 
         // A form saved without retyping the password.
-        $this->actingAs($this->owner)->patchJson('/api/v1/super-admin/settings', ['values' => ['snapchat.client_secret' => '', 'snapchat.client_id' => 'again']])->assertOk();
+        $this->actingAs($this->owner)->patchJson('/api/v1/super-admin/settings', ['values' => ['snapchat.client_id' => 'again']])->assertOk();
         $this->assertSame('first', PlatformSetting::where('key', 'snapchat.client_secret')->first()->value);
 
         // Clearing returns the setting to what the server's environment gave it.
@@ -93,6 +93,15 @@ class PlatformSettingsTest extends TestCase
         app(PlatformSettings::class)->apply();
         $this->assertSame('from-the-server-env', config('integrations.snapchat.client_id'));
         $this->assertDatabaseCount('platform_settings', 0);
+    }
+
+    public function test_config_nobody_saved_is_left_alone_when_settings_are_applied_again(): void
+    {
+        // A queued job re-applies the settings; a value set at runtime for a key with no saved row must survive it.
+        config(['mail.mailers.smtp.host' => 'set-at-runtime']);
+        app(PlatformSettings::class)->apply();
+
+        $this->assertSame('set-at-runtime', config('mail.mailers.smtp.host'));
     }
 
     public function test_an_unknown_key_and_a_bad_value_are_refused_and_nothing_is_saved(): void

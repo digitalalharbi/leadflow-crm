@@ -1,6 +1,9 @@
 import { publicPageAr } from './publicPage.ar'
 
 export default {
+  dateRange: {
+    today: 'اليوم', yesterday: 'أمس', week: 'هذا الأسبوع', month: 'هذا الشهر', lastMonth: 'الشهر الماضي', year: 'السنة الحالية', custom: 'تخصيص', all: 'الكل',
+  },
   common: {
     lastUpdated: 'آخر تحديث: {{when}}',
     up: 'أعلى',

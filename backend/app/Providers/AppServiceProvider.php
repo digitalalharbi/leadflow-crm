@@ -12,6 +12,7 @@ use App\Domain\Calls\Providers\TwilioCallProvider;
 use App\Domain\Git\GitHub\GitHubClient;
 use App\Domain\Git\GitHub\GitHubProvider;
 use App\Domain\Git\GitProviderRegistry;
+use App\Domain\Platform\PlatformSettings;
 use App\Events\Contracts\LeadDomainEvent;
 use App\Http\Controllers\Api\V1\WhatsappWebhookController;
 use App\Listeners\BroadcastLeadChange;
@@ -65,6 +66,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(TenantContext::class);
         $this->app->singleton(CompanyContext::class);
         $this->app->singleton(ProjectContext::class);
+        // One per app: it remembers what the server's environment gave each setting, so clearing one can hand it back.
+        $this->app->singleton(PlatformSettings::class);
 
         // Manual until a payment provider is configured; the subscription model does not change when one is.
         $this->app->bind(BillingProvider::class, fn () => match (config('billing.provider')) {
@@ -102,6 +105,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // What the platform owner set in the console wins over the server's environment.
+        $this->app->make(PlatformSettings::class)->apply();
+
         // A queue worker lives for days: judge each job by the lines as they are now.
         // And start each job from no company at all: a job names its own tenant (withTenant), it never inherits the
         // previous job's — nor a permission resolved for somebody whose role has since changed.
@@ -109,6 +115,7 @@ class AppServiceProvider extends ServiceProvider
         Queue::before(function (JobProcessing $event) {
             Thresholds::flush();
             AccessResolver::flush();
+            app(PlatformSettings::class)->apply();
 
             if ($event->connectionName !== 'sync') {
                 app(TenantContext::class)->clear();

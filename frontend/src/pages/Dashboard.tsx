@@ -10,6 +10,8 @@ import { apiGet } from '@/lib/api'
 import { fetchCampaignQuality } from '@/features/conversations'
 import { can, useAuth } from '@/stores/auth'
 import { JourneyStrip } from '@/components/dashboard/JourneyStrip'
+import { DateRangeBar } from '@/components/ui/DateRangeBar'
+import { daysSince, presetRange } from '@/lib/dateRange'
 import { InsightCards } from '@/components/dashboard/InsightCards'
 import { RecommendationCards } from '@/components/dashboard/RecommendationCards'
 import { OperationsHome } from '@/components/dashboard/OperationsHome'
@@ -49,17 +51,14 @@ export function DashboardPage() {
 
   const [projectId, setProjectId] = useState('')
   const [assignedTo, setAssignedTo] = useState('')
-  const [range, setRange] = useState('30')
-
-  const dateFrom =
-    range === 'all'
-      ? undefined
-      : new Date(Date.now() - Number(range) * 86_400_000).toISOString().slice(0, 10)
+  const [period, setPeriod] = useState(() => presetRange('last30'))
+  const journeyDays = period.from ? daysSince(period.from) : 90
 
   const filters = {
     project_id: projectId || undefined,
     assigned_to: assignedTo || undefined,
-    date_from: dateFrom,
+    date_from: period.from || undefined,
+    date_to: period.to || undefined,
   }
 
   const { data, isLoading, isError, error, refetch, dataUpdatedAt } = useQuery({
@@ -105,18 +104,7 @@ export function DashboardPage() {
         titleMuted={user?.name ? user.name.split(' ')[0] : undefined}
         actions={
           <div className="flex flex-wrap gap-2">
-            <Select
-              value={range}
-              onChange={(e) => setRange(e.target.value)}
-              className="filter-pill min-w-36"
-              aria-label={t('common.date')}
-              data-testid="range-filter"
-            >
-              <option value="7">{t('dashboard.lastDays', { count: 7 })}</option>
-              <option value="30">{t('dashboard.lastDays', { count: 30 })}</option>
-              <option value="90">{t('dashboard.lastDays', { count: 90 })}</option>
-              <option value="all">{t('common.all')}</option>
-            </Select>
+            <DateRangeBar from={period.from} to={period.to} onChange={setPeriod} testId="range-filter" />
 
             {(data?.filters.projects.length ?? 0) > 0 && (
               <Select
@@ -181,7 +169,7 @@ export function DashboardPage() {
           <Gate element="dashboard.widget.operations_home"><OperationsHome /></Gate>
 
           {/* The whole promise in one row: arrived → automated → reached → followed up → waiting for the team → outcome. */}
-          <Gate element="dashboard.widget.journey"><JourneyStrip days={range === 'all' ? 90 : Number(range)} /></Gate>
+          <Gate element="dashboard.widget.journey"><JourneyStrip days={journeyDays} /></Gate>
 
           {/*
             A brand-new workspace has nothing to show, so the first thing an

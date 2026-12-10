@@ -4,7 +4,7 @@
  * Dates are plain calendar days (YYYY-MM-DD) in the browser's local day, which for the people using this is Riyadh.
  * The Saudi week starts on Sunday.
  */
-export const DATE_PRESETS = ['today', 'yesterday', 'week', 'month', 'lastMonth', 'year'] as const
+export const DATE_PRESETS = ['today', 'yesterday', 'last7', 'last30', 'week', 'month', 'lastMonth', 'year'] as const
 export type DatePreset = (typeof DATE_PRESETS)[number]
 export type DateRangeKey = DatePreset | 'custom' | 'all'
 
@@ -30,6 +30,13 @@ export function presetRange(preset: DatePreset, now: Date = new Date()): DateRan
       const y = new Date(day)
       y.setDate(y.getDate() - 1)
       return { from: iso(y), to: iso(y) }
+    }
+    case 'last7':
+    case 'last30': {
+      // Today and the days before it: "last 7 days" is 7 calendar days including today.
+      const start = new Date(day)
+      start.setDate(start.getDate() - (preset === 'last7' ? 6 : 29))
+      return { from: iso(start), to: iso(day) }
     }
     case 'week': {
       const start = new Date(day)
@@ -57,4 +64,13 @@ export function rangeKey(from: string, to: string, now: Date = new Date()): Date
   }
 
   return 'custom'
+}
+
+/** Whole calendar days from `from` through today, for the screens that ask the API for "the last N days". */
+export function daysSince(from: string, now: Date = new Date()): number {
+  const [y, m, d] = from.split('-').map(Number)
+  const start = new Date(y, m - 1, d)
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+
+  return Math.max(1, Math.round((today.getTime() - start.getTime()) / 86_400_000) + 1)
 }

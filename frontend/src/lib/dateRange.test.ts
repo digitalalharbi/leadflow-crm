@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { presetRange, rangeKey } from './dateRange'
+import { daysSince, presetRange, rangeKey } from './dateRange'
 
 // Wednesday 2026-12-09, local time.
 const now = new Date(2026, 11, 9, 14, 30)
@@ -27,6 +27,18 @@ describe('presetRange', () => {
 
   it('this year runs from January to today', () => {
     expect(presetRange('year', now)).toEqual({ from: '2026-01-01', to: '2026-12-09' })
+  })
+})
+
+describe('last 7 and 30 days', () => {
+  it('count today as one of the days', () => {
+    expect(presetRange('last7', now)).toEqual({ from: '2026-12-03', to: '2026-12-09' })
+    expect(presetRange('last30', now)).toEqual({ from: '2026-11-10', to: '2026-12-09' })
+  })
+
+  it('daysSince is the span through today', () => {
+    expect(daysSince('2026-12-03', now)).toBe(7)
+    expect(daysSince('2026-12-09', now)).toBe(1)
   })
 })
 

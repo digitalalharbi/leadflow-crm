@@ -193,6 +193,20 @@ while the repository is past #235. **Read them for intent, never for current sta
 
 **#298 merged into `develop` 2026-12-07 19:11 UTC as `e7451a9f75dec90bc8e0178a8c1d32d6ec6f2259`** (head `b4a6b14` matched; Backend PHP 8.4, Frontend, E2E and `CI result` all green). Not released: not in v0.9.16; goes in a later release. WSLA as a third WhatsApp provider next to Meta Cloud and the mock. `IMPLEMENTED_NOT_VERIFIED`: built and proven against faked WSLA responses only. Sending, delivery-status polling, the secret-URL webhook (capture only: WSLA's payload shape is undocumented) and the settings switch are in; the reply-to-lead mapping waits for the live test in [`docs/WSLA.md`](WSLA.md). Locally 53 unrelated tests fail on PHP 8.3 (`SerializesModels` readonly error); the set is identical with and without this branch, CI runs PHP 8.4.
 
+## 2026-12-11 — open work and what is proven
+
+- **#302** (platform settings centre) merged into `develop` as `eca2748`. Its Backend run failed Pint on one import
+  line; **#303** (`2ee613b`) fixed that. PHPUnit then showed three failures from the same change: `apply()` reset every
+  registered config path on each queue job, erasing config set after boot (two `FollowUpPlannerTest`), and one test sent
+  an empty string the framework turns into `null`. **#304** fixes both; Backend, Frontend green, E2E running at the time
+  of writing. Until #304 merges, Backend on `develop` has those three failures.
+- **#305** (date filter, Reports) is stacked on that; its Backend failure is the same three tests, not its own.
+- `restore-check.sh` now waits on `127.0.0.1` with a bounded loop and a real query before restoring into the disposable
+  container. `IMPLEMENTED_NOT_VERIFIED`: it needs one run on the server (`RESTORE_CHECK=PASS` in a deploy log).
+- Repository posture read on 2026-12-11: public, no rulesets, branch protection not readable with the session's token.
+  No tracked secret values (test dummies only) and no workflow that calls the Anthropic API.
+- Production is still v0.9.16. Settings centre, date filter and the restore fix are not released.
+
 ## Safe next actions
 
 1. Owner: confirm one real email arrives, or read `email_auth_failure` in the next deploy log.

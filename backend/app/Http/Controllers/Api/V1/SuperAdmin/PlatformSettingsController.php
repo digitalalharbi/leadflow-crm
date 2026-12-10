@@ -27,8 +27,8 @@ class PlatformSettingsController extends Controller
 
     /**
      * `values` maps a setting to its new value. For any setting, `null` clears the console value and hands it back to the
-     * server's environment. For a secret, an empty string means "leave it as it is", so a form can be saved without
-     * retyping every password.
+     * server's environment. A secret left out of `values` stays as it is, so a form is saved without retyping every
+     * password. (An empty string reaches here as `null`, because the framework converts it, so it clears too.)
      */
     public function update(Request $request)
     {

@@ -106,14 +106,15 @@ class PlatformSettings
 
         foreach (self::REGISTRY as $key => $definition) {
             foreach ($definition[2] as $path) {
-                if (! array_key_exists($path, $this->original)) {
-                    $this->original[$path] = config($path);
-                }
-
                 if ($saved->has($key)) {
+                    if (! array_key_exists($path, $this->original)) {
+                        $this->original[$path] = config($path);
+                    }
                     config([$path => $this->cast($definition[1], (string) $saved[$key])]);
-                } else {
+                } elseif (array_key_exists($path, $this->original)) {
+                    // Only a value this class put there is handed back; config nobody saved is never touched.
                     config([$path => $this->original[$path]]);
+                    unset($this->original[$path]);
                 }
             }
         }
@@ -132,7 +133,7 @@ class PlatformSettings
         return collect(self::REGISTRY)->map(function (array $definition, string $key) use ($saved) {
             [$group, $type, $paths] = $definition;
             $path = $paths[0];
-            $fromServer = $this->original[$path] ?? null;
+            $fromServer = array_key_exists($path, $this->original) ? $this->original[$path] : config($path);
             $source = $saved->has($key) ? 'console' : (($fromServer !== null && $fromServer !== '' && $fromServer !== false) ? 'server' : 'unset');
 
             return [

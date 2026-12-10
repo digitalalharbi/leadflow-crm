@@ -87,6 +87,7 @@ use App\Http\Controllers\Api\V1\SettingsController;
 use App\Http\Controllers\Api\V1\SheetSourceController;
 use App\Http\Controllers\Api\V1\SuperAdmin\InvoiceController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlanController;
+use App\Http\Controllers\Api\V1\SuperAdmin\PlatformSettingsController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlatformController;
 use App\Http\Controllers\Api\V1\SuperAdmin\SubscriptionController;
 use App\Http\Controllers\Api\V1\SuperAdmin\TenantController;
@@ -788,6 +789,8 @@ Route::prefix('v1')->group(function () {
         */
         Route::prefix('super-admin')->middleware(EnsureSuperAdmin::class)->group(function () {
             Route::get('/readiness', [ReadinessController::class, 'platform']);
+            Route::get('/settings', [PlatformSettingsController::class, 'index']);
+            Route::patch('/settings', [PlatformSettingsController::class, 'update']);
             Route::get('/stats', [TenantController::class, 'stats']);
             Route::get('/tenants', [TenantController::class, 'index']);
             Route::post('/tenants', [TenantController::class, 'store']);

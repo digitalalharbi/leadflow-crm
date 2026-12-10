@@ -19,6 +19,7 @@ import { ManualLinkDialog } from '@/components/account/ManualLinkDialog'
 import { Tabs } from '@/components/ui'
 import { BusinessOverview } from '@/components/platform/BusinessOverview'
 import { PlansManager } from '@/components/platform/PlansManager'
+import { PlatformSettings } from '@/components/platform/PlatformSettings'
 import { PlatformAuditList, SupportSessions } from '@/components/platform/SupportAndAudit'
 import { PlatformSecurity } from '@/components/platform/PlatformSecurity'
 import { SubscriptionManager } from '@/components/platform/SubscriptionManager'
@@ -75,7 +76,7 @@ const EMPTY_FORM = {
   admin_email: '',
 }
 
-const SECTIONS = ['companies', 'business', 'plans', 'support', 'audit', 'security'] as const
+const SECTIONS = ['companies', 'business', 'plans', 'settings', 'support', 'audit', 'security'] as const
 type Section = (typeof SECTIONS)[number]
 
 export function PlatformPage() {
@@ -174,6 +175,7 @@ export function PlatformPage() {
 
       {section === 'business' && <BusinessOverview />}
       {section === 'plans' && <PlansManager />}
+      {section === 'settings' && <PlatformSettings />}
       {section === 'support' && <SupportSessions />}
       {section === 'audit' && <PlatformAuditList />}
       {section === 'security' && <PlatformSecurity />}

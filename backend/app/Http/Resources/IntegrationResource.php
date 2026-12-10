@@ -22,6 +22,8 @@ class IntegrationResource extends JsonResource
             'configured_credentials' => $this->configuredCredentialKeys(),
             'last_synced_at' => $this->last_synced_at?->toIso8601String(),
             'last_error' => $this->last_error,
+            'consecutive_failures' => $this->consecutive_failures,
+            'next_attempt_at' => $this->next_attempt_at?->toIso8601String(),
             'leads_received' => (int) $this->leads_received,
             'webhook_endpoints' => $this->whenLoaded('webhookEndpoints', fn () => $this->webhookEndpoints->map(fn ($e) => [
                 'id' => $e->uuid,

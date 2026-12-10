@@ -60,7 +60,12 @@ class LeadPuller
              * as synced a minute ago, which is the same lie the arrivals chart
              * was telling before its timestamps carried a timezone.
              */
-            $update = ['last_error' => Str::limit($e->getMessage(), 500)];
+            $failures = $integration->consecutive_failures + 1;
+            $update = [
+                'last_error' => Str::limit($e->getMessage(), 500),
+                'consecutive_failures' => $failures,
+                'next_attempt_at' => now()->addMinutes(Integration::backoffMinutes($failures)),
+            ];
 
             // A provider that answers 401 or 403 is refusing the credential itself, and retrying every
             // run only repeats the refusal. Mark it so the Integrations page says "reconnect" instead
@@ -113,7 +118,10 @@ class LeadPuller
             }
         }
 
-        $integration->forceFill(['last_synced_at' => now(), 'last_error' => null])->save();
+        $integration->forceFill([
+            'last_synced_at' => now(), 'last_error' => null,
+            'consecutive_failures' => 0, 'next_attempt_at' => null,
+        ])->save();
 
         return $result;
     }

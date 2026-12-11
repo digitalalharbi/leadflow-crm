@@ -4,8 +4,10 @@ namespace App\Services\Integrations;
 
 use App\Models\Integration;
 use App\Models\LeadSourceEvent;
+use App\Models\PullFailure;
 use App\Models\Tenant;
 use App\Services\Leads\LeadIngestionService;
+use App\Support\TenantContext;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -83,6 +85,8 @@ class LeadPuller
         $result['fetched'] = count($rows);
 
         foreach ($rows as $row) {
+            $rowKey = $this->rowKey((array) $row);
+
             try {
                 $incoming = $provider->toIncomingLead((array) $row, $integration);
 
@@ -104,6 +108,10 @@ class LeadPuller
 
                 $outcome = $this->ingestion->ingest($tenant, $incoming);
 
+                // The same row taking this time clears an earlier failure.
+                app(TenantContext::class)->withTenant($tenant, fn () => PullFailure::where('integration_id', $integration->id)
+                    ->where('row_key', $rowKey)->delete());
+
                 if (! $outcome->wasAccepted()) {
                     $result['rejected']++;
                 } elseif ($outcome->isDuplicate()) {
@@ -114,6 +122,7 @@ class LeadPuller
             } catch (Throwable $e) {
                 // One malformed row must not cost the rest of the batch.
                 $result['failed']++;
+                $this->recordFailure($tenant, $integration, $rowKey, $e);
                 report($e);
             }
         }
@@ -124,6 +133,52 @@ class LeadPuller
         ])->save();
 
         return $result;
+    }
+
+    /** The provider's own id when it gave one, otherwise a hash of the row. Never the row itself. */
+    private function rowKey(array $row): string
+    {
+        foreach (['lead_id', 'id', 'leadgen_id', 'row_number'] as $key) {
+            if (filled($row[$key] ?? null) && is_scalar($row[$key])) {
+                return Str::limit((string) $row[$key], 100, '');
+            }
+        }
+
+        return 'h:'.md5(json_encode($row));
+    }
+
+    /** Kept once per row: a row that keeps failing raises `attempts`, it does not add lines. */
+    private function recordFailure(Tenant $tenant, Integration $integration, string $rowKey, Throwable $e): void
+    {
+        try {
+            app(TenantContext::class)->withTenant($tenant, fn () => $this->storeFailure($integration, $rowKey, $e));
+        } catch (Throwable $inner) {
+            // Keeping the record must never cost the rest of the batch.
+            report($inner);
+        }
+    }
+
+    private function storeFailure(Integration $integration, string $rowKey, Throwable $e): void
+    {
+        $existing = PullFailure::where('integration_id', $integration->id)->where('row_key', $rowKey)->first();
+
+        if ($existing !== null) {
+            $existing->forceFill([
+                'error' => Str::limit($e::class, 300),
+                'attempts' => $existing->attempts + 1,
+                'last_failed_at' => now(),
+            ])->save();
+
+            return;
+        }
+
+        PullFailure::create([
+            'integration_id' => $integration->id,
+            'row_key' => $rowKey,
+            'error' => Str::limit($e::class, 300),
+            'first_failed_at' => now(),
+            'last_failed_at' => now(),
+        ]);
     }
 
     /**

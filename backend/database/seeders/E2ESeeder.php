@@ -603,15 +603,14 @@ class E2ESeeder extends Seeder
             'عميل تجريبي 04', 'عميل تجريبي 05', 'عميل تجريبي 06',
         ])->orderBy('full_name')->get();
 
-        // Slots are relative to the moment of seeding so the buckets hold at any
-        // hour: two already missed, two still ahead today, two on later days.
-        $remainingToday = (int) now()->diffInMinutes(now()->endOfDay());
-
+        // Two already missed, two still ahead today, two on later days. The "today" pair sits at the very end of the
+        // day, not a fraction of the way to it: the suite runs for an hour and a half after seeding, and a slot a few
+        // minutes ahead of the seed is overdue by the time the dashboard spec reads the count.
         $schedule = [
             now()->subDays(3),
             now()->subHours(2),
-            now()->addMinutes(max(1, intdiv($remainingToday, 3))),
-            now()->addMinutes(max(2, intdiv($remainingToday * 2, 3))),
+            max(now()->addMinute(), now()->endOfDay()->subMinutes(2)),
+            max(now()->addMinutes(2), now()->endOfDay()->subMinute()),
             now()->addDays(2)->setTime(10, 0),
             now()->addDays(5)->setTime(14, 0),
         ];

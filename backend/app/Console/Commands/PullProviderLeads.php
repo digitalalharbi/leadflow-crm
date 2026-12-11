@@ -45,6 +45,12 @@ class PullProviderLeads extends Command
                     ->get());
 
                 foreach ($integrations as $integration) {
+                    // A source that keeps failing waits longer each time. Naming one
+                    // with --integration is an explicit ask and ignores the wait.
+                    if (! $this->option('integration') && $integration->isBackingOff()) {
+                        continue;
+                    }
+
                     $result = $puller->pull($tenant, $integration);
 
                     foreach (array_keys($totals) as $key) {

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Filter, Search, X } from 'lucide-react'
 import { Button, Input, Select } from '@/components/ui'
+import { DateRangeBar } from '@/components/ui/DateRangeBar'
 import { cn } from '@/lib/cn'
 import { fetchLeadTags, type LeadFilters as Filters } from '@/features/leads'
 import type { Project, Ref } from '@/types/api'
@@ -306,6 +307,14 @@ export function LeadFiltersBar({
               <option key={bucket} value={bucket}>{t(`followUps.${bucket}`)}</option>
             ))}
           </Select>
+
+          <DateRangeBar
+            className="col-span-full"
+            from={filters.date_from ?? ''}
+            to={filters.date_to ?? ''}
+            onChange={(range) => onChange({ date_from: range.from || undefined, date_to: range.to || undefined })}
+            testId="filter-range"
+          />
 
           <Input
             type="date"

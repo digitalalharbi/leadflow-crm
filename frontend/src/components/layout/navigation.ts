@@ -1,6 +1,6 @@
 import {
   BarChart3, Building2, Columns3, LayoutDashboard, Network, Plug, Rocket, Settings,
-  ShieldCheck, Target, Users2, CalendarClock, CalendarCheck, Contact2, Workflow, Megaphone, Bot, Radar, HandCoins, ScrollText,
+  ShieldCheck, Target, Users2, CalendarClock, CalendarCheck, Inbox, Contact2, Workflow, Megaphone, Bot, Radar, HandCoins, ScrollText,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
@@ -79,6 +79,7 @@ export function useNavigation(): Navigation {
       // choosing; this screen is the one that tells them.
       ...item('/work', 'nav.work', Target, 'leads.execute'),
       ...item('/leads', 'nav.leads', Contact2, 'leads.view'),
+      ...item('/inbox', 'nav.inbox', Inbox, 'leads.view'),
       ...item('/pipeline', 'nav.pipeline', Columns3, 'leads.view'),
       // The two steps between interested and sold.
       ...((has('visits.view') || has('reservations.view')) && seesPage(user, '/visits') ? [{ to: '/visits', labelKey: 'nav.visits', Icon: CalendarCheck }] : []),

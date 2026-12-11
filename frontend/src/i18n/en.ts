@@ -85,7 +85,7 @@ export default {
     audit: 'History',
     partners: 'Partners',
     visits: 'Visits',
-    automation: 'Automation', leads: 'Leads', pipeline: 'Pipeline', campaigns: 'Campaigns', agents: 'Agents', followUps: 'Follow-ups',
+    automation: 'Automation', leads: 'Leads', pipeline: 'Pipeline', campaigns: 'Campaigns', agents: 'Agents', followUps: 'Follow-ups', inbox: 'Inbox',
     projects: 'Projects', reports: 'Reports', dataQuality: 'Data quality', integrations: 'Lead sources', users: 'Team',
     settings: 'Settings', superAdmin: 'Platform', notifications: 'Notifications', profile: 'Profile',
     platformConsole: 'Platform console',
@@ -3135,6 +3135,19 @@ export default {
     uncontacted: '{{count}} leads have not been contacted at all — not counted above.',
   },
 
+  inbox: {
+    title: 'Inbox',
+    show_awaiting: 'Waiting for us',
+    show_all: 'All',
+    channel_all: 'All channels',
+    channel_whatsapp: 'WhatsApp',
+    channel_email: 'Email',
+    search: 'Search by name',
+    awaiting: 'Waiting for a reply',
+    you: 'You',
+    empty: 'No conversations yet',
+    emptyAwaiting: 'Nobody is waiting for a reply',
+  },
   integrations: {
     connectMeta: 'Connect with Meta',
     metaConnected: 'Meta account connected.',

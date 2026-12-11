@@ -76,7 +76,7 @@ test.describe('Dashboard', () => {
     await expect.poll(count).toBeGreaterThan(0)
     const before = await count()
 
-    await page.getByLabel('التاريخ').selectOption('all')
+    await page.getByTestId('range-filter-all').click()
 
     /*
      * Strictly greater, not "no smaller". The fixtures deliberately hold closed

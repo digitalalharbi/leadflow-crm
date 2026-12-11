@@ -88,6 +88,7 @@ use App\Http\Controllers\Api\V1\SheetSourceController;
 use App\Http\Controllers\Api\V1\SuperAdmin\InvoiceController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlanController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlatformController;
+use App\Http\Controllers\Api\V1\SuperAdmin\PlatformSettingsController;
 use App\Http\Controllers\Api\V1\SuperAdmin\SubscriptionController;
 use App\Http\Controllers\Api\V1\SuperAdmin\TenantController;
 use App\Http\Controllers\Api\V1\SuppressionController;
@@ -105,6 +106,7 @@ use App\Http\Controllers\Api\V1\WhatsappSettingsController;
 use App\Http\Controllers\Api\V1\WhatsappWebhookController;
 use App\Http\Controllers\Api\V1\WorkQueueController;
 use App\Http\Controllers\Api\V1\WorkspaceController;
+use App\Http\Controllers\Api\V1\WslaWebhookController;
 use App\Http\Controllers\EmailInboundController;
 use App\Http\Middleware\AuthenticateApiKey;
 use App\Http\Middleware\EnsurePlatformSession;
@@ -252,6 +254,11 @@ Route::prefix('v1')->group(function () {
      */
     Route::post('integrations/email/inbound/{secret}', [EmailInboundController::class, 'receive'])
         ->middleware('throttle:webhook');
+
+    // WSLA signs nothing; the secret in the address is the credential.
+    Route::post('integrations/wsla/webhook/{uuid}/{secret}', [WslaWebhookController::class, 'receive'])
+        ->middleware('throttle:wsla-webhook')
+        ->where('secret', '[A-Za-z0-9]{20,128}');
 
     Route::prefix('integrations/whatsapp/webhook')->middleware('throttle:whatsapp-webhook')->group(function () {
         Route::post('/', [WhatsappWebhookController::class, 'receive']);
@@ -717,6 +724,8 @@ Route::prefix('v1')->group(function () {
             Route::get('/integrations/whatsapp', [WhatsappSettingsController::class, 'show']);
             Route::patch('/integrations/whatsapp', [WhatsappSettingsController::class, 'update']);
             Route::post('/integrations/whatsapp/test', [WhatsappSettingsController::class, 'test']);
+            Route::post('/integrations/whatsapp/rotate-wsla-webhook', [WhatsappSettingsController::class, 'rotateWslaWebhook']);
+            Route::get('/integrations/whatsapp/wsla-captures', [WhatsappSettingsController::class, 'wslaCaptures']);
             Route::post('/integrations/whatsapp/rotate-verify-token', [WhatsappSettingsController::class, 'rotateVerifyToken']);
             Route::delete('/integrations/whatsapp', [WhatsappSettingsController::class, 'disconnect']);
             Route::get('/integrations/email', [EmailSettingsController::class, 'show']);
@@ -732,6 +741,8 @@ Route::prefix('v1')->group(function () {
             Route::patch('/integrations/{uuid}', [IntegrationController::class, 'update']);
             Route::delete('/integrations/{uuid}', [IntegrationController::class, 'destroy']);
             Route::post('/integrations/{uuid}/sync', [IntegrationController::class, 'sync']);
+            Route::post('/integrations/{uuid}/test', [IntegrationController::class, 'test']);
+            Route::get('/integrations/{uuid}/failures', [IntegrationController::class, 'failures']);
             Route::post('/integrations/{uuid}/webhooks', [IntegrationController::class, 'createWebhook']);
             Route::post('/webhook-endpoints/{uuid}/rotate', [IntegrationController::class, 'rotateWebhookSecret']);
             Route::delete('/webhook-endpoints/{uuid}', [IntegrationController::class, 'deleteWebhook']);
@@ -780,6 +791,8 @@ Route::prefix('v1')->group(function () {
         */
         Route::prefix('super-admin')->middleware(EnsureSuperAdmin::class)->group(function () {
             Route::get('/readiness', [ReadinessController::class, 'platform']);
+            Route::get('/settings', [PlatformSettingsController::class, 'index']);
+            Route::patch('/settings', [PlatformSettingsController::class, 'update']);
             Route::get('/stats', [TenantController::class, 'stats']);
             Route::get('/tenants', [TenantController::class, 'index']);
             Route::post('/tenants', [TenantController::class, 'store']);

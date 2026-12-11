@@ -33,3 +33,11 @@ never logged, shown masked).
 
 Rules enforced in code: `AuditLogger` redacts any key containing password/secret/token/credentials/api_key; credentials
 use Laravel's `encrypted` casts; API resources expose `has_token` / hints, never the value.
+
+**Set from the console (v0.9.17).** The platform-owned values above that name a provider (`META_*`, `TIKTOK_*`,
+`SNAPCHAT_*`, `LINKEDIN_*`, `GOOGLE_ADS_*`, `GOOGLE_SHEETS_*`, `GOOGLE_PICKER_API_KEY`, `GOOGLE_PROJECT_NUMBER`,
+`ANTHROPIC_API_KEY`, the SMTP and sender settings, the bounce mailbox and `MOHTAM_MARKETING_WORKSPACE`) can be entered in
+Platform console → Settings instead of `.env.production`. A value saved there lives in `platform_settings`, encrypted with
+`APP_KEY`, wins over the environment, and is applied to config on every request and queue job; "back to server" deletes it.
+No route returns a secret, and the platform trail records the key names only. `APP_KEY`, database, Redis and deploy
+secrets stay on the server and are not in the allow-list (`App\Domain\Platform\PlatformSettings::REGISTRY`).

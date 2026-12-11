@@ -1,6 +1,9 @@
 import { publicPageEn } from './publicPage.en'
 
 export default {
+  dateRange: {
+    today: 'Today', yesterday: 'Yesterday', last7: 'Last 7 days', last30: 'Last 30 days', week: 'This week', month: 'This month', lastMonth: 'Last month', year: 'This year', custom: 'Custom', all: 'All time',
+  },
   common: {
     lastUpdated: 'Last updated: {{when}}',
     up: 'Up',
@@ -2713,6 +2716,16 @@ export default {
     rotate: 'Generate a new token', rotateNotice: 'Copy it now — it cannot be shown again.',
     test: 'Test connection', disconnect: 'Disconnect', disconnected: 'WhatsApp disconnected.',
     disconnectWarning: 'The access token and the other secrets will be deleted.',
+    providerMeta: 'My own Meta app',
+    providerWsla: 'Through WSLA',
+    wslaToken: 'WSLA official connection token',
+    wslaTokenLast4: 'Last 4 characters: {{last4}}',
+    wslaWebhookTitle: 'WSLA replies address',
+    wslaWebhookNew: 'New address',
+    wslaWebhookNotice: 'Copy it into WSLA now, it will not be shown again',
+    wslaCaptures: 'Latest received from WSLA',
+    wslaCapturesEmpty: 'Nothing received yet',
+    wslaTemplates: 'Approved templates: {{count}}',
     disconnectDetail: 'You will not be able to send or receive WhatsApp messages until you connect again. The conversation history is kept.',
     mockNotice: 'Demo mode: messages are recorded here but never reach the customer. Add a phone number id and an access token to send for real.',
     conversation: 'Conversation', noMessages: 'No messages yet',
@@ -3157,6 +3170,9 @@ export default {
     credentialsSaved: 'Credentials saved.',
     syncNow: 'Sync now',
     syncResult: 'Sync result',
+    testConnection: 'Test connection',
+    testOk: 'The source answered',
+    testFailed: 'The source did not answer',
     sync_fetched: 'Fetched',
     sync_created: 'New leads',
     sync_duplicates: 'Duplicate',
@@ -3683,7 +3699,8 @@ export default {
     modulesHint: 'What is off here the server refuses and the menus drop, and every change is recorded.',
     module: { visits: 'Visits', reservations: 'Reservations', units: 'Units', automation: 'Automation', reports: 'Reports', public_sharing: 'Report sharing', landing: 'Landing pages', lead_sources: 'Lead sources', google_sheets: 'Google Sheets', integrations: 'Integrations', exports: 'Exports', api: 'API keys', webhooks: 'Webhooks', campaigns: 'Campaigns', tracking: 'Tracking', partners: 'Partners', revenue: 'Revenue and financial figures' },
     ownerSetupNote: 'The owner gets a link by email to choose their own password, valid for seven days.',
-    sections: { companies: 'Companies', business: 'Business', plans: 'Plans', support: 'Support sessions', audit: 'Platform log', security: 'Security' },
+    sections: { companies: 'Companies', business: 'Business', plans: 'Plans', support: 'Support sessions', audit: 'Platform log', security: 'Security', settings: 'Settings' },
+    settings: { title: 'Settings', saved: 'Settings saved', console: 'Console', server: 'Server', unset: 'Not set', secretSet: 'Set', on: 'On', off: 'Off', toServer: 'Back to server', save: 'Save changes', discard: 'Discard', secretPh: 'Type a new value to change it', groups: { marketing: 'Marketing', mail: 'Mail', bounce: 'Bounces', meta: 'Meta', tiktok: 'TikTok', snapchat: 'Snapchat', linkedin: 'LinkedIn', google: 'Google', ai: 'AI' }, keys: { marketing_workspace: 'Marketing workspace (slug)', mail_from_address: 'Sender address', mail_from_name: 'Sender name', mail_reply_to: 'Reply-to address', mail_smtp_host: 'SMTP host', mail_smtp_port: 'SMTP port', mail_smtp_username: 'SMTP user', mail_smtp_password: 'SMTP password', bounce_enabled: 'Read bounces', bounce_host: 'IMAP host', bounce_port: 'IMAP port', bounce_username: 'IMAP user', bounce_password: 'IMAP password', meta_app_id: 'App ID', meta_app_secret: 'App secret', meta_verify_token: 'Verify token', tiktok_app_id: 'App ID', tiktok_app_secret: 'App secret', snapchat_client_id: 'Client ID', snapchat_client_secret: 'Client secret', linkedin_client_id: 'Client ID', linkedin_client_secret: 'Client secret', google_ads_client_id: 'Ads: client ID', google_ads_client_secret: 'Ads: client secret', google_ads_developer_token: 'Ads: developer token', google_sheets_client_id: 'Sheets: client ID', google_sheets_client_secret: 'Sheets: client secret', google_sheets_picker_api_key: 'Sheets: picker key', google_sheets_project_number: 'Sheets: project number', ai_anthropic_key: 'Anthropic key' } },
     loginTitle: 'Platform sign-in',
     loginHint: 'For platform administrators only. Company staff sign in on the usual page.',
     code: 'Verification code',

@@ -10,17 +10,17 @@ the product, [`docs/REQUIREMENTS_MATRIX.md`](REQUIREMENTS_MATRIX.md) carries req
 and [`docs/GITHUB_FLOW.md`](GITHUB_FLOW.md) owns the branch and CI rules. Where this file and Git
 disagree, **Git is right and this file is stale.**
 
-Updated 2026-11-27.
+Updated 2026-12-08.
 
 ## Last verified commit
 
 | | |
 |---|---|
 | Repository | `digitalalharbi/leadflow-crm` |
-| Integration branch | `develop` — `0556aef169117299a8267cd1f271d5fb9360e172` (#283 state record, merged 2026-11-13 13:12 UTC; code unchanged since #281 `4636812c`). Ahead of `main` by #277, #278 and #281, all unreleased (v0.9.16) |
-| Full sha | `1642a0225981ec494d7efac591bdb085bb41f1ef` on `main` (Release v0.9.15, #276, tag `v0.9.15`) — **merged and tagged, NOT live** (see the blocker below) |
-| Committed | 2026-11-08 |
-| Release branch | `main` — v0.9.15 (#275 bounce reader, off by default). **Live is still v0.9.14** `98bda683af3f4d8ccf6e4913edbca07121a7fc53`: deploy run 42508592072 (CI 42508592082 green): migrations ran, restore check PASS (132 restored / 133 live), `FIRST_CLIENT_SMOKE=PASS`, `SMOKE: PASS` 9/9. `evidence email_failure` shows 74x 554 recipient-domain and 2x SMTP auth failures (historic, MAIL_PASSWORD rotation is owner-only). Checked by curl: `/pricing` 200 HTML, `/signup` 200 HTML, `/api/v1/public/plans` 200 JSON, `POST /api/v1/public/signup` 404, random password-link token 404 |
+| Integration branch | `develop` — `59e794689c43bd25dd59f27860c9c4aa0f5f815d` (#295, main synced into develop). No code difference from `main` |
+| Full sha | `b924b8fa216c2b6f5ffc7b2df342eedac05d0961` on `main` (Release v0.9.16, #296, tag `v0.9.16`) — **merged, tagged and live** |
+| Committed | 2026-12-07 |
+| Release branch | `main` — v0.9.16, **live** since 2026-12-07 ~17:27 UTC |
 
 `develop` is where development lands; `main` is releases only and is never touched by
 development. Verify, do not trust:
@@ -28,6 +28,25 @@ development. Verify, do not trust:
 ```bash
 git fetch origin && git log --oneline -10 origin/develop && git status
 ```
+
+## v0.9.16 is LIVE (2026-12-07) — two things still open
+
+Deploy production 47877084367 (manual dispatch, `b924b8f`) succeeded: `SMOKE: PASS` 9/0,
+`FIRST_CLIENT_SMOKE=PASS`, migration `2026_12_06_100000_create_meta_deletion_requests_table` ran.
+Live by curl ~18:00 UTC: `/`, `/pricing`, `/signup`, `/api/v1/public/plans` 200; `POST /api/v1/public/signup` 404;
+random password-link token 404; `/api/v1/integrations/meta/webhook` 403 (was 404 before the release);
+`/r/<random>` as WhatsApp returns the shared-report card.
+
+1. **Mail, not proven working.** The deploy evidence shows 628 SMTP authentication failures in 7 days, the
+   last at 17:20 UTC. `.env.production` was modified at 17:17 UTC and the new containers came up after
+   17:20, so a new `MAIL_PASSWORD` may have fixed it. No send after the restart has been observed. Owner:
+   confirm one real email arrives, or read `email_auth_failure` in the next deploy log.
+2. **`RESTORE_CHECK=FAIL`.** `psql` lost the socket right after `pg_isready` succeeded. Likely cause (read from
+   `scripts/restore-check.sh`, not reproduced): the postgres image's temporary init server answers on the
+   socket and then restarts. Suggested fix: wait with `pg_isready -h 127.0.0.1`. Until it passes, the
+   pre-deploy backup is not proven restorable.
+
+The autopilot queue is empty. PR #298 (WSLA WhatsApp provider) is merged into `develop`, not released, and is not part of that queue.
 
 ## Disk on the VPS — cleared Nov 6, 2026
 
@@ -95,7 +114,9 @@ domain can make it red. `deploy-staging.yml` and `deploy-production.yml` run no 
 
 ## Outstanding work and blockers
 
-**TOP BLOCKER — v0.9.15 deploy refused (owner-only, VPS side).** Deploy production run 43307147482 for
+**RESOLVED 2026-12-07 (history below): the dirty server tree no longer blocks deploys; v0.9.16 is live.**
+
+**Was the top blocker — v0.9.15 deploy refused (owner-only, VPS side).** Deploy production run 43307147482 for
 `1642a02` aborted at 2026-11-12 22:25 UTC in the step "Refuse a server whose working tree is not clean", exit 66,
 before anything was fetched, built, migrated or restarted:
 
@@ -133,23 +154,18 @@ trial *request* (a demo lead through `/public/contact`), and `mohtam:demo-access
 company; `RealUseReadinessTest` pins it. `VERIFIED` by CI and by curl against production (see the release row above). `mohtam-demo` is
 kept as the sales demo.
 
-## التقرير النهائي لوكيل المتابعة — 2026-11-11
+## التقرير النهائي لوكيل المتابعة — 2026-12-08
 
-الطابور فارغ. المهمة المجدولة `mohtam-autopilot` **لم تُعطَّل**: التعطيل يتطلب موافقة المالك من التطبيق ولا يمكن للوكيل تنفيذه
-في تشغيل آلي. على المالك تعطيلها يدوياً من قائمة المهام المجدولة.
+الطابور فارغ. المهمة المجدولة `mohtam-autopilot` تُعطَّل من جلسة المالك التفاعلية، لا من تشغيل آلي.
 
-- **المُسلَّم:** ‎#265 (سجل نظيف)، ‎#266 (المرسل الآلي `no-reply@mohtam.pro` والرد على `info@`)، ‎#267 (التسعير وطلب التجربة)،
-  ‎#269 (توقيع الرسائل الآلية باسم مالك العميل)، ‎#271 (رسائل الترحيب والمتابعة تحمل بيانات المشروع). الإصدارات v0.9.12 و v0.9.13
-  و v0.9.14.
-- **الحي الآن:** v0.9.14 على `main` ‏`98bda683af3f4d8ccf6e4913edbca07121a7fc53` (الوسم `v0.9.14` على نفس الإيداع). تشغيل النشر
-  42508592072 ناجح بعد CI ‏42508592082: الترحيلات نُفّذت، `RESTORE CHECK` ناجح، `FIRST_CLIENT_SMOKE=PASS`، ‏`SMOKE: PASS` ‏9/9.
-- **فحص حي أُعيد في 2026-11-11 بـ curl:** ‏`/pricing` ‏200 HTML، ‏`/signup` ‏200 HTML، ‏`/api/v1/public/plans` ‏200 JSON،
-  ‏`POST /api/v1/public/signup` ‏404، رابط كلمة مرور بـ 48 حرفاً عشوائياً 404.
-- **غير مُثبت:** وصول بريد حقيقي بعد تغيير المرسل لم يُختبر (لا يُرسَل بريد من هذا الوكيل). سجل `email_failure` يحمل 74 رفضاً 554
-  وفشلَي مصادقة SMTP قديمة.
-- **للمالك فقط:** تدوير `MAIL_PASSWORD` في Hostinger وفي ملف البيئة على الخادم؛ تشغيل `mohtam:demo-access` على الخادم؛ تحديد أسعار
-  الباقات من لوحة المنصة؛ دعوة الدخول عبر Google؛ قرار تعليق (لا حذف) مساحة العرض القديمة؛ وجهة النسخ الاحتياطي خارج الخادم؛ وأي أمر
-  على الخادم.
+- **المُسلَّم:** ‎#265 و#266 و#267 و#269 و#271 و#275 و#277 و#278 و#281 كلها مدموجة، حتى الإصدار v0.9.16.
+- **الحي:** v0.9.16 على `main` ‏`b924b8fa216c2b6f5ffc7b2df342eedac05d0961` (دليل النشر في القسم أعلى الملف). فحص curl في
+  2026-12-07 22:10 UTC حسب ساعة الجهاز: `/` و`/api/v1/public/plans` ‏200.
+- **على `develop` ولم يُصدَر:** ‎#298 (مزوّد واتساب WSLA)، `IMPLEMENTED_NOT_VERIFIED`.
+- **غير مُثبت:** وصول بريد حقيقي (628 فشل مصادقة SMTP خلال 7 أيام قبل إعادة تشغيل النشر)، و`RESTORE_CHECK=FAIL`.
+- **للمالك فقط:** تدوير `MAIL_PASSWORD` والتأكد من وصول رسالة؛ تشغيل `mohtam:demo-access` على الخادم؛ أسعار الباقات؛ دعوة
+  الدخول عبر Google؛ قرار تعليق (لا حذف) مساحة العرض القديمة؛ وجهة النسخ الاحتياطي خارج الخادم؛ تفعيل قارئ الارتداد
+  (البند 22 في `OWNER_ACTIONS.md`)؛ وأي أمر على الخادم.
 
 Requirement status is [`docs/REQUIREMENTS_MATRIX.md`](REQUIREMENTS_MATRIX.md). The owner-only
 items are [`docs/OWNER_ACTIONS.md`](OWNER_ACTIONS.md) and
@@ -173,9 +189,26 @@ while the repository is past #235. **Read them for intent, never for current sta
   concurrent session may be working in it — cut a worktree instead of sharing the tree.
 - Stage only the files you changed, by explicit path.
 
+## WSLA (واتساب الرسمي) — 2026-12-07
+
+**#298 merged into `develop` 2026-12-07 19:11 UTC as `e7451a9f75dec90bc8e0178a8c1d32d6ec6f2259`** (head `b4a6b14` matched; Backend PHP 8.4, Frontend, E2E and `CI result` all green). Not released: not in v0.9.16; goes in a later release. WSLA as a third WhatsApp provider next to Meta Cloud and the mock. `IMPLEMENTED_NOT_VERIFIED`: built and proven against faked WSLA responses only. Sending, delivery-status polling, the secret-URL webhook (capture only: WSLA's payload shape is undocumented) and the settings switch are in; the reply-to-lead mapping waits for the live test in [`docs/WSLA.md`](WSLA.md). Locally 53 unrelated tests fail on PHP 8.3 (`SerializesModels` readonly error); the set is identical with and without this branch, CI runs PHP 8.4.
+
+## 2026-12-11 — open work and what is proven
+
+- **#302** (platform settings centre) merged into `develop` as `eca2748`. Its Backend run failed Pint on one import
+  line; **#303** (`2ee613b`) fixed that. PHPUnit then showed three failures from the same change: `apply()` reset every
+  registered config path on each queue job, erasing config set after boot (two `FollowUpPlannerTest`), and one test sent
+  an empty string the framework turns into `null`. **#304** fixes both; Backend, Frontend green, E2E running at the time
+  of writing. Until #304 merges, Backend on `develop` has those three failures.
+- **#305** (date filter, Reports) is stacked on that; its Backend failure is the same three tests, not its own.
+- `restore-check.sh` now waits on `127.0.0.1` with a bounded loop and a real query before restoring into the disposable
+  container. `IMPLEMENTED_NOT_VERIFIED`: it needs one run on the server (`RESTORE_CHECK=PASS` in a deploy log).
+- Repository posture read on 2026-12-11: public, no rulesets, branch protection not readable with the session's token.
+  No tracked secret values (test dummies only) and no workflow that calls the Anthropic API.
+- Production is still v0.9.16. Settings centre, date filter and the restore fix are not released.
+
 ## Safe next actions
 
-1. Owner: clean BOTH lines on the server (the modified `docker-compose.production.yml` and the untracked `.bak-2026-11-10` copy, blocker above), then `gh workflow run deploy-production.yml --ref main -f confirm=deploy`; read the deploy log (SMOKE, FIRST_CLIENT_SMOKE, RESTORE CHECK, migrations) and curl live.
-2. Merge this record when its CI is green. ~~#283~~ merged (`0556aef1`), ~~#282~~ merged (`02ca0253`), ~~#281~~ merged (`4636812c`).
-3. ~~#278~~ merged (`dbeee374`), ~~#281~~ merged (`4636812c`). Once v0.9.15 is live: open `Release v0.9.16` (develop → main, merge commit `Release v0.9.16 (#N)`, verify `origin/main` equals it before tagging), watch CI + Deploy production, read SMOKE / FIRST_CLIENT_SMOKE / RESTORE CHECK, then curl `/` and the WhatsApp crawler card.
-4. Keep this file's *Last verified commit* and *Active pull requests* current at each milestone.
+1. Owner: confirm one real email arrives, or read `email_auth_failure` in the next deploy log.
+2. Fix `RESTORE_CHECK=FAIL` (suggested: `pg_isready -h 127.0.0.1` in `scripts/restore-check.sh`) on its own branch; not part of the `mohtam-autopilot` queue.
+3. #298 (WSLA) waits on `develop` for a release the owner asks for. The autopilot queue is empty.

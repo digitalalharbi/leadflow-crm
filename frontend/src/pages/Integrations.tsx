@@ -163,6 +163,19 @@ export function IntegrationsPage() {
    * a wrong token from a quiet afternoon — so the first thing anybody does is
    * paste it again.
    */
+  /** The rows the last pull could not take in: their id and the reason, never their contents. */
+  const failedIntegrationId = syncResult && syncResult.result.failed > 0
+    ? cards?.find((c) => c.provider === syncResult.provider)?.integration?.id
+    : undefined
+  const failures = useQuery({
+    queryKey: ['integration-failures', failedIntegrationId],
+    queryFn: () =>
+      apiGet<{ failures: Array<{ row_key: string; error: string; attempts: number }> }>(
+        `/integrations/${failedIntegrationId}/failures`,
+      ),
+    enabled: Boolean(failedIntegrationId),
+  })
+
   const sync = useMutation({
     mutationFn: (id: string) => apiPost<{ result: SyncResult }>(`/integrations/${id}/sync`, {}),
     onSuccess: (response, id) => {
@@ -171,6 +184,11 @@ export function IntegrationsPage() {
       void queryClient.invalidateQueries({ queryKey: ['integrations'] })
       void queryClient.invalidateQueries({ queryKey: ['ingestion', 30] })
     },
+  })
+
+  /** Asks the source whether it answers. Reads only: nothing is imported and nothing on the integration changes. */
+  const probe = useMutation({
+    mutationFn: (id: string) => apiPost<{ ok: boolean; fetched: number; error: string | null }>(`/integrations/${id}/test`, {}),
   })
 
   const rotateEndpoint = useMutation({
@@ -535,6 +553,30 @@ export function IntegrationsPage() {
                       {t('integrations.syncNow')}
                     </Button>
                   )}
+
+                  {card.pulls_leads && card.integration && (
+                    <>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="w-full"
+                        loading={probe.isPending && probe.variables === card.integration.id}
+                        onClick={() => probe.mutate(card.integration!.id)}
+                        data-testid={`test-${card.provider}`}
+                      >
+                        {t('integrations.testConnection')}
+                      </Button>
+                      {probe.data && probe.variables === card.integration.id && (
+                        <p
+                          role="status"
+                          className={probe.data.ok ? 'text-[0.8125rem] text-[var(--color-success)]' : 'text-[0.8125rem] text-[var(--color-danger)]'}
+                          data-testid={`test-result-${card.provider}`}
+                        >
+                          {probe.data.ok ? t('integrations.testOk') : probe.data.error ?? t('integrations.testFailed')}
+                        </p>
+                      )}
+                    </>
+                  )}
                 </div>
               </div>
             </Card>
@@ -633,6 +675,22 @@ export function IntegrationsPage() {
                   </div>
                 ))}
               </dl>
+            )}
+
+            {(failures.data?.failures.length ?? 0) > 0 && (
+              <ul className="space-y-1.5" data-testid="pull-failures">
+                {failures.data!.failures.map((row) => (
+                  <li
+                    key={row.row_key}
+                    className="t-small flex items-center justify-between gap-3 rounded-[var(--radius-control)] bg-[var(--color-danger-soft)] px-3 py-2"
+                  >
+                    <span className="truncate" dir="ltr">{row.row_key}</span>
+                    <span className="tabular shrink-0 text-[var(--color-danger)]" dir="ltr">
+                      {row.error.split('\\').pop()} ×{row.attempts}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
         )}

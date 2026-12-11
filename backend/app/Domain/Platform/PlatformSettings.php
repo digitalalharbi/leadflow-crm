@@ -1,0 +1,169 @@
+<?php
+
+namespace App\Domain\Platform;
+
+use App\Models\PlatformSetting;
+use Illuminate\Support\Facades\Schema;
+use Throwable;
+
+/**
+ * What used to need a hand on the server: the platform's own settings, set from the console.
+ *
+ * Every setting is in the allow-list below — a key that is not here cannot be written, however it is asked for. A value
+ * saved in the console wins over the environment; clearing it hands the setting back to the environment. Secrets are
+ * encrypted at rest, applied to config, and never returned by any route: the console learns only that one is set.
+ */
+class PlatformSettings
+{
+    public const TEXT = 'text';
+
+    public const SECRET = 'secret';
+
+    public const BOOL = 'bool';
+
+    public const INT = 'int';
+
+    /**
+     * key => [group, type, config paths it feeds, extra validation rules]
+     *
+     * @var array<string, array{0:string,1:string,2:list<string>,3?:list<string>}>
+     */
+    public const REGISTRY = [
+        'marketing.workspace' => ['marketing', self::TEXT, ['platform.marketing_workspace'], ['regex:/^[a-z0-9][a-z0-9-]{0,62}$/']],
+
+        'mail.from_address' => ['mail', self::TEXT, ['mail.from.address', 'leadflow_mail.from.address'], ['email']],
+        'mail.from_name' => ['mail', self::TEXT, ['mail.from.name', 'leadflow_mail.from.name'], ['max:120']],
+        'mail.reply_to' => ['mail', self::TEXT, ['leadflow_mail.reply_to'], ['email']],
+        'mail.smtp_host' => ['mail', self::TEXT, ['mail.mailers.smtp.host'], ['regex:/^[A-Za-z0-9.-]{1,253}$/']],
+        'mail.smtp_port' => ['mail', self::INT, ['mail.mailers.smtp.port'], ['min:1', 'max:65535']],
+        'mail.smtp_username' => ['mail', self::TEXT, ['mail.mailers.smtp.username'], ['max:255']],
+        'mail.smtp_password' => ['mail', self::SECRET, ['mail.mailers.smtp.password']],
+
+        'bounce.enabled' => ['bounce', self::BOOL, ['services.bounce_mailbox.enabled']],
+        'bounce.host' => ['bounce', self::TEXT, ['services.bounce_mailbox.host'], ['regex:/^[A-Za-z0-9.-]{1,253}$/']],
+        'bounce.port' => ['bounce', self::INT, ['services.bounce_mailbox.port'], ['min:1', 'max:65535']],
+        'bounce.username' => ['bounce', self::TEXT, ['services.bounce_mailbox.username'], ['max:255']],
+        'bounce.password' => ['bounce', self::SECRET, ['services.bounce_mailbox.password']],
+
+        'meta.app_id' => ['meta', self::TEXT, ['integrations.meta.app_id'], ['max:120']],
+        'meta.app_secret' => ['meta', self::SECRET, ['integrations.meta.app_secret']],
+        'meta.verify_token' => ['meta', self::SECRET, ['integrations.meta.verify_token']],
+
+        'tiktok.app_id' => ['tiktok', self::TEXT, ['integrations.tiktok.app_id'], ['max:120']],
+        'tiktok.app_secret' => ['tiktok', self::SECRET, ['integrations.tiktok.app_secret']],
+
+        'snapchat.client_id' => ['snapchat', self::TEXT, ['integrations.snapchat.client_id'], ['max:200']],
+        'snapchat.client_secret' => ['snapchat', self::SECRET, ['integrations.snapchat.client_secret']],
+
+        'linkedin.client_id' => ['linkedin', self::TEXT, ['integrations.linkedin.client_id'], ['max:200']],
+        'linkedin.client_secret' => ['linkedin', self::SECRET, ['integrations.linkedin.client_secret']],
+
+        'google_ads.client_id' => ['google', self::TEXT, ['integrations.google_ads.client_id'], ['max:200']],
+        'google_ads.client_secret' => ['google', self::SECRET, ['integrations.google_ads.client_secret']],
+        'google_ads.developer_token' => ['google', self::SECRET, ['integrations.google_ads.developer_token']],
+        'google_sheets.client_id' => ['google', self::TEXT, ['integrations.google_sheets.client_id'], ['max:200']],
+        'google_sheets.client_secret' => ['google', self::SECRET, ['integrations.google_sheets.client_secret']],
+        'google_sheets.picker_api_key' => ['google', self::SECRET, ['integrations.google_sheets.picker_api_key']],
+        'google_sheets.project_number' => ['google', self::TEXT, ['integrations.google_sheets.picker_app_id'], ['regex:/^[0-9]{4,20}$/']],
+
+        'ai.anthropic_key' => ['ai', self::SECRET, ['services.anthropic.key']],
+    ];
+
+    /** What the environment gave each config path before any console value was applied. */
+    private array $original = [];
+
+    public static function known(string $key): bool
+    {
+        return isset(self::REGISTRY[$key]);
+    }
+
+    public static function type(string $key): string
+    {
+        return self::REGISTRY[$key][1];
+    }
+
+    public static function groups(): array
+    {
+        return array_values(array_unique(array_map(fn ($d) => $d[0], self::REGISTRY)));
+    }
+
+    /**
+     * Put every saved value over its config path. Safe to call again — a long-running queue worker calls it for each
+     * job, so a change made in the console reaches it without a restart. Never throws: a database that cannot be read
+     * (a build step, a first migration) leaves the environment's values in place.
+     */
+    public function apply(): void
+    {
+        try {
+            if (! Schema::hasTable('platform_settings')) {
+                return;
+            }
+
+            $saved = PlatformSetting::query()->get()->mapWithKeys(fn (PlatformSetting $s) => [$s->key => $s->value]);
+        } catch (Throwable) {
+            return;
+        }
+
+        foreach (self::REGISTRY as $key => $definition) {
+            foreach ($definition[2] as $path) {
+                if ($saved->has($key)) {
+                    if (! array_key_exists($path, $this->original)) {
+                        $this->original[$path] = config($path);
+                    }
+                    config([$path => $this->cast($definition[1], (string) $saved[$key])]);
+                } elseif (array_key_exists($path, $this->original)) {
+                    // Only a value this class put there is handed back; config nobody saved is never touched.
+                    config([$path => $this->original[$path]]);
+                    unset($this->original[$path]);
+                }
+            }
+        }
+    }
+
+    /**
+     * The settings as the console shows them. A secret is never in here: only whether one is set, and where it comes from.
+     *
+     * @return list<array{key:string,group:string,type:string,source:string,configured:bool,value:mixed}>
+     */
+    public function describe(): array
+    {
+        $this->apply();
+        $saved = PlatformSetting::query()->pluck('updated_at', 'key');
+
+        return collect(self::REGISTRY)->map(function (array $definition, string $key) use ($saved) {
+            [$group, $type, $paths] = $definition;
+            $path = $paths[0];
+            $fromServer = array_key_exists($path, $this->original) ? $this->original[$path] : config($path);
+            $source = $saved->has($key) ? 'console' : (($fromServer !== null && $fromServer !== '' && $fromServer !== false) ? 'server' : 'unset');
+
+            return [
+                'key' => $key,
+                'group' => $group,
+                'type' => $type,
+                'source' => $source,
+                'configured' => $source !== 'unset',
+                'updated_at' => $saved[$key] ?? null,
+                'value' => $type === self::SECRET || $source === 'unset' ? null : config($path),
+            ];
+        })->values()->all();
+    }
+
+    public function put(string $key, string $value, ?int $userId): void
+    {
+        PlatformSetting::updateOrCreate(['key' => $key], ['value' => $value, 'updated_by' => $userId]);
+    }
+
+    public function forget(string $key): void
+    {
+        PlatformSetting::where('key', $key)->delete();
+    }
+
+    private function cast(string $type, string $value): mixed
+    {
+        return match ($type) {
+            self::BOOL => in_array(strtolower($value), ['1', 'true', 'yes', 'on'], true),
+            self::INT => (int) $value,
+            default => $value,
+        };
+    }
+}

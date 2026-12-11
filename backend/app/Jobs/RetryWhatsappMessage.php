@@ -122,6 +122,8 @@ class RetryWhatsappMessage implements ShouldQueue
                     'failure_reason' => null,
                 ])->save();
 
+                PollWslaMessageStatus::begin($message);
+
                 $lead->forceFill([
                     'last_contact_at' => now(),
                     'first_contact_at' => $lead->first_contact_at ?? now(),

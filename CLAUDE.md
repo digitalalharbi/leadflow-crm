@@ -61,6 +61,27 @@ feat/* → PR → CI → merge to develop → staging (when configured) → deve
   you changed.
 - Never force-push, never delete a branch, never rewrite remote history.
 
+## Execution policy (owner decision, 11 December 2026)
+
+The owner approved continuing ordinary, in-scope work without asking again for each feature:
+
+- **Keep going.** Do not stop after a commit, a pull request or a merge; stop for a real blocker, a risk to production,
+  or a mandatory approval.
+- **Batch low-risk work.** Compatible, low-risk changes go in one branch and one pull request. Changes to tenant
+  isolation, migrations, security and permissions stay in their own pull request when safety calls for it.
+- **Use CI instead of repeating it.** Do not re-run passing checks without a reason; while CI runs, do other independent
+  work. Do not merge before the required checks pass on the real change.
+- **Fewer merges and releases.** `feat/*` or `fix/*` → PR → CI → `develop` → staging when configured → release PR →
+  `main`. `main` is never a development branch; no force-push, no direct push to `main`, no admin bypass.
+- **Do not rebuild what exists.** Read the code before adding anything; an existing fix on another branch is coordinated
+  and merged, not redone.
+- **No Anthropic-API automation in GitHub Actions.** Repository autopilots that call the Anthropic API are not used.
+  This is about developing the repository, not about the AI agents inside the product.
+- **The standing controls still hold:** tenant isolation, tests, privacy, secrets, permissions, mandatory approvals,
+  and the status vocabulary below (never "deployed" or `LIVE_VERIFIED` without evidence). Do not change repository
+  visibility, permissions or protection settings without the owner.
+- Documentation changes travel with the code that needs them.
+
 ## The gate
 
 ```bash

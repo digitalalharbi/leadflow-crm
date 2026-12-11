@@ -4,8 +4,10 @@ namespace App\Services\Integrations;
 
 use App\Models\Integration;
 use App\Models\LeadSourceEvent;
+use App\Models\PullFailure;
 use App\Models\Tenant;
 use App\Services\Leads\LeadIngestionService;
+use App\Support\TenantContext;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -60,7 +62,12 @@ class LeadPuller
              * as synced a minute ago, which is the same lie the arrivals chart
              * was telling before its timestamps carried a timezone.
              */
-            $update = ['last_error' => Str::limit($e->getMessage(), 500)];
+            $failures = $integration->consecutive_failures + 1;
+            $update = [
+                'last_error' => Str::limit($e->getMessage(), 500),
+                'consecutive_failures' => $failures,
+                'next_attempt_at' => now()->addMinutes(Integration::backoffMinutes($failures)),
+            ];
 
             // A provider that answers 401 or 403 is refusing the credential itself, and retrying every
             // run only repeats the refusal. Mark it so the Integrations page says "reconnect" instead
@@ -78,6 +85,8 @@ class LeadPuller
         $result['fetched'] = count($rows);
 
         foreach ($rows as $row) {
+            $rowKey = $this->rowKey((array) $row);
+
             try {
                 $incoming = $provider->toIncomingLead((array) $row, $integration);
 
@@ -99,6 +108,10 @@ class LeadPuller
 
                 $outcome = $this->ingestion->ingest($tenant, $incoming);
 
+                // The same row taking this time clears an earlier failure.
+                app(TenantContext::class)->withTenant($tenant, fn () => PullFailure::where('integration_id', $integration->id)
+                    ->where('row_key', $rowKey)->delete());
+
                 if (! $outcome->wasAccepted()) {
                     $result['rejected']++;
                 } elseif ($outcome->isDuplicate()) {
@@ -109,13 +122,94 @@ class LeadPuller
             } catch (Throwable $e) {
                 // One malformed row must not cost the rest of the batch.
                 $result['failed']++;
+                $this->recordFailure($tenant, $integration, $rowKey, $e);
                 report($e);
             }
         }
 
-        $integration->forceFill(['last_synced_at' => now(), 'last_error' => null])->save();
+        $integration->forceFill([
+            'last_synced_at' => now(), 'last_error' => null,
+            'consecutive_failures' => 0, 'next_attempt_at' => null,
+        ])->save();
 
         return $result;
+    }
+
+    /** The provider's own id when it gave one, otherwise a hash of the row. Never the row itself. */
+    private function rowKey(array $row): string
+    {
+        foreach (['lead_id', 'id', 'leadgen_id', 'row_number'] as $key) {
+            if (filled($row[$key] ?? null) && is_scalar($row[$key])) {
+                return Str::limit((string) $row[$key], 100, '');
+            }
+        }
+
+        return 'h:'.md5(json_encode($row));
+    }
+
+    /** Kept once per row: a row that keeps failing raises `attempts`, it does not add lines. */
+    private function recordFailure(Tenant $tenant, Integration $integration, string $rowKey, Throwable $e): void
+    {
+        try {
+            app(TenantContext::class)->withTenant($tenant, fn () => $this->storeFailure($integration, $rowKey, $e));
+        } catch (Throwable $inner) {
+            // Keeping the record must never cost the rest of the batch.
+            report($inner);
+        }
+    }
+
+    private function storeFailure(Integration $integration, string $rowKey, Throwable $e): void
+    {
+        $existing = PullFailure::where('integration_id', $integration->id)->where('row_key', $rowKey)->first();
+
+        if ($existing !== null) {
+            $existing->forceFill([
+                'error' => Str::limit($e::class, 300),
+                'attempts' => $existing->attempts + 1,
+                'last_failed_at' => now(),
+            ])->save();
+
+            return;
+        }
+
+        PullFailure::create([
+            'integration_id' => $integration->id,
+            'row_key' => $rowKey,
+            'error' => Str::limit($e::class, 300),
+            'first_failed_at' => now(),
+            'last_failed_at' => now(),
+        ]);
+    }
+
+    /**
+     * Ask the source whether it answers, without taking anything from it.
+     *
+     * Same call as a pull, but no lead is ingested and nothing on the integration changes: no `last_synced_at`,
+     * no failure count, no back-off. A button that says "test" must not also have the side effects of "sync".
+     *
+     * @return array{ok:bool, fetched:int, error:?string}
+     */
+    public function probe(Integration $integration): array
+    {
+        if (! $this->registry->has($integration->provider)) {
+            return ['ok' => false, 'fetched' => 0, 'error' => 'This integration has no source to test.'];
+        }
+
+        $provider = $this->registry->get($integration->provider);
+
+        if (! $provider->pullsLeads()) {
+            return ['ok' => false, 'fetched' => 0, 'error' => 'This source delivers by webhook; there is nothing to pull.'];
+        }
+
+        if (! $provider->isConfigured($integration)) {
+            return ['ok' => false, 'fetched' => 0, 'error' => 'Credentials are incomplete.'];
+        }
+
+        try {
+            return ['ok' => true, 'fetched' => count($provider->fetch($integration)), 'error' => null];
+        } catch (Throwable $e) {
+            return ['ok' => false, 'fetched' => 0, 'error' => Str::limit($e->getMessage(), 300)];
+        }
     }
 
     /**

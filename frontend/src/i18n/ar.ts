@@ -1,6 +1,9 @@
 import { publicPageAr } from './publicPage.ar'
 
 export default {
+  dateRange: {
+    today: 'اليوم', yesterday: 'أمس', last7: 'آخر 7 أيام', last30: 'آخر 30 يومًا', week: 'هذا الأسبوع', month: 'هذا الشهر', lastMonth: 'الشهر الماضي', year: 'السنة الحالية', custom: 'تخصيص', all: 'الكل',
+  },
   common: {
     lastUpdated: 'آخر تحديث: {{when}}',
     up: 'أعلى',
@@ -2976,6 +2979,16 @@ export default {
     disconnect: 'فصل الاتصال',
     disconnected: 'تم فصل واتساب.',
     disconnectWarning: 'سيتم حذف رمز الوصول وبقية البيانات السرية.',
+    providerMeta: 'تطبيق Meta الخاص بي',
+    providerWsla: 'عبر WSLA',
+    wslaToken: 'توكن الاتصال الرسمي (WSLA)',
+    wslaTokenLast4: 'آخر 4 أحرف: {{last4}}',
+    wslaWebhookTitle: 'رابط ردود WSLA',
+    wslaWebhookNew: 'رابط جديد',
+    wslaWebhookNotice: 'انسخ الرابط إلى WSLA الآن، لن يظهر مرة أخرى',
+    wslaCaptures: 'آخر ما وصل من WSLA',
+    wslaCapturesEmpty: 'لم يصل شيء بعد',
+    wslaTemplates: 'القوالب المعتمدة: {{count}}',
     disconnectDetail: 'لن تتمكن من إرسال أو استقبال رسائل واتساب حتى تربط الحساب مرة أخرى. سجل المحادثات السابق يبقى كما هو.',
     mockNotice: 'وضع العرض: الرسائل تُسجَّل داخل النظام ولا تصل إلى العميل فعليًا. أضف معرّف الرقم ورمز الوصول لتفعيل الإرسال الحقيقي.',
 
@@ -3480,6 +3493,9 @@ export default {
     credentialsSaved: 'تم حفظ بيانات الاتصال.',
     syncNow: 'مزامنة الآن',
     syncResult: 'نتيجة المزامنة',
+    testConnection: 'اختبار الاتصال',
+    testOk: 'المصدر استجاب',
+    testFailed: 'المصدر لم يستجب',
     sync_fetched: 'الواصل',
     sync_created: 'عملاء جدد',
     sync_duplicates: 'مكرر',
@@ -4079,7 +4095,8 @@ export default {
     modulesHint: 'ما يُوقف هنا يرفضه الخادم ويختفي من القوائم، وكل تغيير يُسجّل.',
     module: { visits: 'الزيارات', reservations: 'الحجوزات', units: 'الوحدات العقارية', automation: 'الأتمتة', reports: 'التقارير', public_sharing: 'مشاركة التقارير', landing: 'صفحات الهبوط', lead_sources: 'مصادر العملاء', google_sheets: 'جداول Google', integrations: 'التكاملات', exports: 'التصدير', api: 'مفاتيح الربط', webhooks: 'إشعارات الربط', campaigns: 'الحملات', tracking: 'التتبع', partners: 'الشركاء', revenue: 'الإيرادات والأرقام المالية' },
     ownerSetupNote: 'يصل المالكَ رابطٌ على بريده ليختار كلمة مروره بنفسه، صالح لسبعة أيام.',
-    sections: { companies: 'الشركات', business: 'الأعمال', plans: 'الباقات', support: 'جلسات الدعم', audit: 'سجل المنصة', security: 'الأمان' },
+    sections: { companies: 'الشركات', business: 'الأعمال', plans: 'الباقات', support: 'جلسات الدعم', audit: 'سجل المنصة', security: 'الأمان', settings: 'الإعدادات' },
+    settings: { title: 'الإعدادات', saved: 'تم حفظ الإعدادات', console: 'من اللوحة', server: 'من الخادم', unset: 'غير مضبوط', secretSet: 'مضبوط', on: 'مفعّل', off: 'متوقف', toServer: 'إرجاع للخادم', save: 'حفظ التغييرات', discard: 'تراجع', secretPh: 'اكتب قيمة جديدة للتغيير', groups: { marketing: 'التسويق', mail: 'البريد', bounce: 'الارتدادات', meta: 'ميتا', tiktok: 'تيك توك', snapchat: 'سناب شات', linkedin: 'لينكدإن', google: 'قوقل', ai: 'الذكاء' }, keys: { marketing_workspace: 'مساحة التسويق (المعرّف)', mail_from_address: 'بريد المرسل', mail_from_name: 'اسم المرسل', mail_reply_to: 'بريد الرد', mail_smtp_host: 'خادم SMTP', mail_smtp_port: 'منفذ SMTP', mail_smtp_username: 'مستخدم SMTP', mail_smtp_password: 'كلمة مرور SMTP', bounce_enabled: 'قراءة الارتدادات', bounce_host: 'خادم IMAP', bounce_port: 'منفذ IMAP', bounce_username: 'مستخدم IMAP', bounce_password: 'كلمة مرور IMAP', meta_app_id: 'معرّف التطبيق', meta_app_secret: 'سر التطبيق', meta_verify_token: 'رمز التحقق', tiktok_app_id: 'معرّف التطبيق', tiktok_app_secret: 'سر التطبيق', snapchat_client_id: 'معرّف العميل', snapchat_client_secret: 'سر العميل', linkedin_client_id: 'معرّف العميل', linkedin_client_secret: 'سر العميل', google_ads_client_id: 'إعلانات: معرّف العميل', google_ads_client_secret: 'إعلانات: سر العميل', google_ads_developer_token: 'إعلانات: رمز المطوّر', google_sheets_client_id: 'جداول: معرّف العميل', google_sheets_client_secret: 'جداول: سر العميل', google_sheets_picker_api_key: 'جداول: مفتاح المحدّد', google_sheets_project_number: 'جداول: رقم المشروع', ai_anthropic_key: 'مفتاح Anthropic' } },
     loginTitle: 'دخول إدارة المنصة',
     loginHint: 'خاص بإدارة المنصة. موظفو الشركات يدخلون من صفحة الدخول العادية.',
     code: 'رمز التحقق',

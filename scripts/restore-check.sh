@@ -34,11 +34,32 @@ trap cleanup EXIT
 
 echo "==> Restoring $(basename "$BACKUP") into a disposable database"
 docker run -d --name "$NAME" --network none -e POSTGRES_PASSWORD=check postgres:16-alpine >/dev/null
-until docker exec "$NAME" pg_isready -U postgres >/dev/null 2>&1; do sleep 1; done
 
-gunzip -c "$BACKUP" | docker exec -i "$NAME" psql -q -v ON_ERROR_STOP=1 -U postgres >/dev/null
+# The postgres image starts a temporary server on the unix socket only, runs its init scripts, stops it and starts the
+# real one. pg_isready on the socket answers during the temporary server, and the connection is then lost when it stops
+# (RESTORE_CHECK=FAIL in the v0.9.16 deploy). The real server is the only one that listens on TCP, so wait on
+# 127.0.0.1 (loopback exists even with --network none) and then prove the connection with a real query.
+# Bounded: a server that never comes up fails the check instead of hanging the deploy.
+psql_in() { docker exec -i -e PGPASSWORD=check "$NAME" psql -h 127.0.0.1 -U postgres "$@"; }
+WAIT_SECONDS="${RESTORE_CHECK_WAIT_SECONDS:-90}"
+ready=0
+for _ in $(seq 1 "$WAIT_SECONDS"); do
+  if docker exec "$NAME" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 \
+    && [ "$(psql_in -Atq -c 'select 1' 2>/dev/null || true)" = "1" ]; then
+    ready=1
+    break
+  fi
+  sleep 1
+done
+if [ "$ready" -ne 1 ]; then
+  echo "RESTORE CHECK: FAIL (the disposable database did not accept connections within ${WAIT_SECONDS}s)" >&2
+  docker logs --tail 20 "$NAME" >&2 || true
+  exit 1
+fi
 
-count() { docker exec "$NAME" psql -Atq -U postgres -c "$1"; }
+gunzip -c "$BACKUP" | psql_in -q -v ON_ERROR_STOP=1 >/dev/null
+
+count() { psql_in -Atq -c "$1"; }
 live() { docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" exec -T postgres psql -Atq -U "$DB_USERNAME" "$DB_DATABASE" -c "$1" | tr -d '\r'; }
 
 restored="$(count 'select count(*) from migrations')"

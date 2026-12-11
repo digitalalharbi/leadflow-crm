@@ -24,7 +24,7 @@ class Integration extends Model
     protected $fillable = [
         'provider', 'name', 'status', 'credentials', 'config',
         'field_mapping', 'defaults', 'is_active', 'last_synced_at',
-        'last_error', 'leads_received',
+        'last_error', 'leads_received', 'consecutive_failures', 'next_attempt_at',
     ];
 
     /** Credentials are encrypted at rest and never serialised to the client. */
@@ -40,7 +40,20 @@ class Integration extends Model
             'defaults' => 'array',
             'is_active' => 'boolean',
             'last_synced_at' => 'datetime',
+            'next_attempt_at' => 'datetime',
         ];
+    }
+
+    /** Minutes to wait after the Nth failure in a row: 5, 10, 20 … capped at six hours. */
+    public static function backoffMinutes(int $failures): int
+    {
+        return min(360, 5 * (2 ** max(0, min($failures, 10) - 1)));
+    }
+
+    /** Whether the scheduled poll should leave this source alone for now. */
+    public function isBackingOff(): bool
+    {
+        return $this->next_attempt_at !== null && $this->next_attempt_at->isFuture();
     }
 
     public function webhookEndpoints(): HasMany

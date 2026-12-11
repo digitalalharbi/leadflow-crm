@@ -2,6 +2,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { LastUpdated } from '@/components/ui/LastUpdated'
+import { DateRangeBar } from '@/components/ui/DateRangeBar'
 import { BarChart3, CalendarCheck, Download, Flame, PhoneCall, ShieldAlert, Target, Trophy, Users } from 'lucide-react'
 import { KpiCard, RingProgress } from '@/components/visual'
 import { useTranslation } from 'react-i18next'
@@ -181,6 +182,9 @@ export function ReportsPage() {
           ))}
         </div>
 
+        <div className={cn('bg-[var(--color-surface-muted)] px-3 pt-3', tab === 'share' && 'hidden')}>
+          <DateRangeBar from={dateFrom} to={dateTo} onChange={(r) => { setDateFrom(r.from); setDateTo(r.to) }} testId="report-range" />
+        </div>
         <div className={cn('grid gap-2 bg-[var(--color-surface-muted)] p-3 sm:grid-cols-2 lg:grid-cols-5', tab === 'share' && 'hidden')}>
           <Input
             type="date"

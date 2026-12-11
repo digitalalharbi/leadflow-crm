@@ -32,6 +32,9 @@ class WhatsappEvent extends Model
 
     public const TYPE_REJECTED = 'rejected';
 
+    /** A raw WSLA webhook delivery, kept as received until its shape is known. */
+    public const TYPE_WSLA_CAPTURE = 'wsla_capture';
+
     /*
      * tenant_id is deliberately absent: BelongsToTenant stamps it, and leaving
      * it fillable would let any future caller write a row into another

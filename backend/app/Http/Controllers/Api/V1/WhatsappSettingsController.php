@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Api\V1;
 use App\Enums\IntegrationProvider;
 use App\Http\Controllers\Controller;
 use App\Models\Integration;
+use App\Models\WhatsappEvent;
 use App\Services\AuditLogger;
 use App\Services\Whatsapp\WhatsappCloudProvider;
 use App\Services\Whatsapp\WhatsappManager;
+use App\Services\Whatsapp\WslaWhatsappProvider;
 use App\Support\ApiResponse;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
@@ -25,7 +27,7 @@ use Illuminate\Validation\ValidationException;
 class WhatsappSettingsController extends Controller
 {
     /** Stored encrypted; never returned, never logged. */
-    private const SECRETS = ['access_token', 'verify_token', 'app_secret'];
+    private const SECRETS = ['access_token', 'verify_token', 'app_secret', 'wsla_token'];
 
     public function __construct(
         private WhatsappManager $manager,
@@ -62,6 +64,9 @@ class WhatsappSettingsController extends Controller
         $this->authorize('create', Integration::class);
 
         $data = $request->validate([
+            // Which way this workspace reaches WhatsApp: its own Meta app, or WSLA.
+            'provider' => ['nullable', 'in:meta,wsla'],
+            'wsla_token' => ['nullable', 'string', 'min:16', 'max:2048'],
             'phone_number_id' => ['nullable', 'string', 'max:64', 'regex:/^[0-9]+$/'],
             'business_account_id' => ['nullable', 'string', 'max:64', 'regex:/^[0-9]+$/'],
             'access_token' => ['nullable', 'string', 'min:20', 'max:1024'],
@@ -94,6 +99,10 @@ class WhatsappSettingsController extends Controller
                 }
             }
 
+            if (filled($data['provider'] ?? null)) {
+                $config['provider'] = $data['provider'];
+            }
+
             // A blank secret means "leave it alone", not "erase it" — otherwise
             // saving the form to change a phone number would wipe the token.
             $credentials = $integration->credentials ?? [];
@@ -103,9 +112,15 @@ class WhatsappSettingsController extends Controller
                 }
             }
 
-            // A workspace that has never set one still needs a verify token
-            // before Meta's handshake can succeed, so give it one it can copy.
-            $credentials['verify_token'] ??= Str::random(32);
+            if (($config['provider'] ?? null) === 'wsla') {
+                // WSLA signs nothing, so the address it posts to is the secret:
+                // long, random, and replaceable (rotateWslaWebhook).
+                $credentials['wsla_webhook_secret'] ??= Str::random(48);
+            } else {
+                // A workspace that has never set one still needs a verify token
+                // before Meta's handshake can succeed, so give it one it can copy.
+                $credentials['verify_token'] ??= Str::random(32);
+            }
 
             $integration->forceFill([
                 'config' => $config,
@@ -149,6 +164,10 @@ class WhatsappSettingsController extends Controller
             ] + $this->present($integration));
         }
 
+        if ($this->manager->usesWsla($integration)) {
+            return $this->testWsla($integration);
+        }
+
         $result = app(WhatsappCloudProvider::class)->describeNumber($integration);
 
         $integration->forceFill([
@@ -158,6 +177,81 @@ class WhatsappSettingsController extends Controller
         ])->save();
 
         return ApiResponse::success($result + $this->present($integration->refresh()));
+    }
+
+    /** The WSLA connection test: list the approved templates, message nobody. */
+    private function testWsla(Integration $integration)
+    {
+        $result = app(WslaWhatsappProvider::class)->templates($integration);
+
+        // A token that WSLA refused has already set the status to error; do not
+        // overwrite that with the generic path's guess.
+        $integration->refresh();
+
+        if ($result['ok']) {
+            $integration->forceFill([
+                'status' => Integration::CONNECTED,
+                'last_error' => null,
+                'last_synced_at' => now(),
+            ])->save();
+        }
+
+        return ApiResponse::success($result + $this->present($integration->refresh()));
+    }
+
+    /**
+     * A fresh WSLA webhook address, shown once. The old one stops working the
+     * moment this answers, so the new one must be pasted into WSLA straight away.
+     */
+    public function rotateWslaWebhook(Request $request)
+    {
+        $this->authorize('create', Integration::class);
+
+        $integration = $this->manager->integration();
+
+        if (! $integration || ! $this->manager->usesWsla($integration)) {
+            return ApiResponse::error('WSLA is not connected for this workspace.', null, 422);
+        }
+
+        $secret = Str::random(48);
+        $integration->forceFill([
+            'credentials' => array_merge($integration->credentials ?? [], ['wsla_webhook_secret' => $secret]),
+        ])->save();
+
+        $this->audit->log('integration.wsla_webhook_rotated', $request->user(), $integration);
+
+        return ApiResponse::success([
+            'webhook_url' => url("/api/v1/integrations/wsla/webhook/{$integration->uuid}/{$secret}"),
+            'notice' => 'Copy this address into WSLA now — it cannot be shown again.',
+        ]);
+    }
+
+    /**
+     * What WSLA's webhook has actually sent, newest first.
+     *
+     * WSLA does not document the shape of a delivery, so until the live test has
+     * read a few of these nothing maps them to a lead. Admin-only, because a
+     * delivery is the customer's own message.
+     */
+    public function wslaCaptures(Request $request)
+    {
+        $this->authorize('create', Integration::class);
+
+        $integration = $this->manager->integration();
+
+        $rows = WhatsappEvent::query()
+            ->where('event_type', WhatsappEvent::TYPE_WSLA_CAPTURE)
+            ->where('integration_id', $integration?->id)
+            ->latest('id')
+            ->limit(20)
+            ->get()
+            ->map(fn (WhatsappEvent $e) => [
+                'received_at' => $e->created_at?->toIso8601String(),
+                'detail' => $e->detail,
+                'payload' => $e->payload,
+            ]);
+
+        return ApiResponse::success(['captures' => $rows]);
     }
 
     public function rotateVerifyToken(Request $request)
@@ -243,6 +337,13 @@ class WhatsappSettingsController extends Controller
             'mode' => $this->manager->isLive($integration) ? 'live' : 'mock',
             'can_send' => $this->manager->canSend($integration),
             'is_active' => (bool) ($integration?->is_active ?? false),
+            'provider' => $config['provider'] ?? 'meta',
+            // Presence and the last four characters, so a token can be told
+            // apart from another; the value itself never leaves the database.
+            'has_wsla_token' => filled($credentials['wsla_token'] ?? null),
+            'wsla_token_last4' => filled($credentials['wsla_token'] ?? null)
+                ? substr((string) $credentials['wsla_token'], -4)
+                : null,
             'phone_number_id' => $config['phone_number_id'] ?? null,
             'business_account_id' => $config['business_account_id'] ?? null,
             // Presence only. The values never leave the database.

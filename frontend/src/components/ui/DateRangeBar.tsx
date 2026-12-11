@@ -1,0 +1,47 @@
+import { useTranslation } from 'react-i18next'
+import { cn } from '@/lib/cn'
+import { DATE_PRESETS, presetRange, rangeKey, type DatePreset } from '@/lib/dateRange'
+
+/**
+ * One date filter for every screen: the preset is a button, never a list. Choosing one sets both ends; the two day fields
+ * stay beside them for any other period, so a custom range is typed where it is read.
+ */
+export function DateRangeBar({
+  from,
+  to,
+  onChange,
+  className,
+  testId = 'date-range',
+}: {
+  from: string
+  to: string
+  onChange: (range: { from: string; to: string }) => void
+  className?: string
+  testId?: string
+}) {
+  const { t } = useTranslation()
+  const active = rangeKey(from, to)
+  const options: Array<DatePreset | 'all'> = ['all', ...DATE_PRESETS]
+
+  return (
+    <div className={cn('flex flex-wrap items-center gap-1.5', className)} data-testid={testId}>
+      {options.map((key) => (
+        <button
+          key={key}
+          type="button"
+          aria-pressed={active === key}
+          data-testid={`${testId}-${key}`}
+          onClick={() => onChange(key === 'all' ? { from: '', to: '' } : presetRange(key))}
+          className={cn(
+            'rounded-[var(--radius-control)] px-3 py-1.5 text-[0.875rem] font-medium whitespace-nowrap transition-colors',
+            active === key
+              ? 'bg-[var(--brand-soft)] text-[var(--brand)]'
+              : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)]',
+          )}
+        >
+          {t(`dateRange.${key}`)}
+        </button>
+      ))}
+    </div>
+  )
+}

@@ -147,7 +147,7 @@ export default {
     tracking: 'التتبع',
     campaigns: 'الحملات',
     agents: 'الوكلاء',
-    followUps: 'المتابعات',
+    followUps: 'المتابعات', inbox: 'صندوق الرسائل',
     projects: 'المشاريع',
     reports: 'التقارير',
     dataQuality: 'جودة البيانات',
@@ -3443,6 +3443,19 @@ export default {
     uncontacted: 'لم يتم التواصل مع {{count}} عميل بعد — غير محتسبين في الأرقام أعلاه.',
   },
 
+  inbox: {
+    title: 'صندوق الرسائل',
+    show_awaiting: 'بانتظار ردّنا',
+    show_all: 'الكل',
+    channel_all: 'كل القنوات',
+    channel_whatsapp: 'واتساب',
+    channel_email: 'البريد',
+    search: 'ابحث بالاسم',
+    awaiting: 'بانتظار الرد',
+    you: 'أنت',
+    empty: 'لا محادثات بعد',
+    emptyAwaiting: 'لا أحد بانتظار ردّ',
+  },
   integrations: {
     connectMeta: 'ربط عبر ميتا',
     metaConnected: 'تم ربط حساب ميتا.',

@@ -1,0 +1,29 @@
+<?php
+
+namespace App\Http\Resources;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/** One conversation in the inbox: the person and the last thing said, not the whole thread. */
+class InboxItemResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        $inbound = $this->direction?->value === 'inbound';
+
+        return [
+            'lead' => [
+                'id' => $this->lead?->uuid,
+                'full_name' => $this->lead?->full_name,
+            ],
+            'channel' => $this->channel?->value,
+            'direction' => $this->direction?->value,
+            // The customer spoke last: somebody owes them an answer.
+            'awaiting_reply' => $inbound,
+            'preview' => $this->body !== null ? mb_substr(trim($this->body), 0, 140) : null,
+            'status' => $this->status?->value,
+            'at' => $this->created_at?->toIso8601String(),
+        ];
+    }
+}

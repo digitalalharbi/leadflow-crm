@@ -43,6 +43,7 @@ use App\Http\Controllers\Api\V1\GoogleLoginController;
 use App\Http\Controllers\Api\V1\GoogleOAuthController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\ImportController;
+use App\Http\Controllers\Api\V1\InboxController;
 use App\Http\Controllers\Api\V1\InsightController;
 use App\Http\Controllers\Api\V1\IntegrationController;
 use App\Http\Controllers\Api\V1\InvitationController;
@@ -389,6 +390,9 @@ Route::prefix('v1')->group(function () {
 
             // Whether messaging is available at all, for anyone who works leads.
             Route::get('/whatsapp/capability', [WhatsappSettingsController::class, 'capability']);
+
+            // Every conversation in one list
+            Route::get('/inbox', [InboxController::class, 'index']);
 
             // Conversation
             Route::get('/leads/{uuid}/messages', [LeadMessageController::class, 'index']);

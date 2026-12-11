@@ -88,6 +88,7 @@ export function useLiveFeed(): void {
         ['dashboard'],
         ['follow-ups'],
         ['follow-up-counts'],
+        ['inbox'],
       ]) {
         void queryClient.invalidateQueries({ queryKey })
       }

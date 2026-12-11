@@ -64,7 +64,7 @@ class PublicApiController extends Controller
         return $lead ? ApiResponse::success($this->lead($lead)) : ApiResponse::error('Not found.', null, 404);
     }
 
-    private function lead(Lead $lead): array
+    public function lead(Lead $lead): array
     {
         return [
             'id' => $lead->uuid,

@@ -43,7 +43,8 @@ class AuthenticateApiKey
             return ApiResponse::error('This workspace is not active.', null, 403);
         }
 
-        if (! $key->allows($scope)) {
+        // `*`: the route checks the scope itself, per call (the MCP endpoint, whose tools need different scopes).
+        if ($scope !== '*' && ! $key->allows($scope)) {
             return ApiResponse::error("This key does not have the {$scope} scope.", null, 403);
         }
 

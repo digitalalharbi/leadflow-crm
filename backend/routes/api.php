@@ -54,6 +54,7 @@ use App\Http\Controllers\Api\V1\LeadController;
 use App\Http\Controllers\Api\V1\LeadEmailController;
 use App\Http\Controllers\Api\V1\LeadMessageController;
 use App\Http\Controllers\Api\V1\LeadPrivacyController;
+use App\Http\Controllers\Api\V1\McpController;
 use App\Http\Controllers\Api\V1\MessageTemplateController;
 use App\Http\Controllers\Api\V1\MetaLeadgenController;
 use App\Http\Controllers\Api\V1\MetaOAuthController;
@@ -185,6 +186,8 @@ Route::prefix('v1')->group(function () {
         Route::get('/leads', [PublicApiController::class, 'leads'])->middleware(AuthenticateApiKey::class.':leads:read');
         Route::post('/leads', [PublicApiController::class, 'storeLead'])->middleware(AuthenticateApiKey::class.':leads:write');
         Route::get('/leads/{uuid}', [PublicApiController::class, 'showLead'])->middleware(AuthenticateApiKey::class.':leads:read')->whereUuid('uuid');
+        // MCP (JSON-RPC) over the same keys: read-only tools, each checked against the key's own scopes.
+        Route::post('/mcp', McpController::class)->middleware(AuthenticateApiKey::class.':*');
         Route::get('/projects', [PublicApiController::class, 'projects'])->middleware(AuthenticateApiKey::class.':projects:read');
         Route::get('/visits', [PublicApiController::class, 'visits'])->middleware(AuthenticateApiKey::class.':visits:read');
         Route::get('/reservations', [PublicApiController::class, 'reservations'])->middleware(AuthenticateApiKey::class.':reservations:read');

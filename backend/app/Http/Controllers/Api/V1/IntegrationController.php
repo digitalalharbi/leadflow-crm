@@ -372,6 +372,23 @@ class IntegrationController extends Controller
         );
     }
 
+    /** Does the source answer with these credentials? Reads only; changes nothing on the integration. */
+    public function test(Request $request, string $uuid, LeadPuller $puller)
+    {
+        $integration = Integration::where('uuid', $uuid)->firstOrFail();
+
+        $this->authorize('update', $integration);
+
+        $result = $puller->probe($integration);
+
+        $this->audit->log('integration.tested', $request->user(), $integration, [
+            'provider' => $integration->provider?->value,
+            'ok' => $result['ok'],
+        ]);
+
+        return ApiResponse::success($result);
+    }
+
     /** Delivery log. Payloads stay hidden unless the viewer is an admin. */
     public function logs(Request $request)
     {

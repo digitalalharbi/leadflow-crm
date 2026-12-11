@@ -9,9 +9,10 @@ LIVE_VERIFIED · BLOCKED_EXTERNAL. Nothing here is DEPLOYED or LIVE_VERIFIED wit
 | PR | What | State |
 |---|---|---|
 | #304 | `PlatformSettings::apply()` fix for 3 failing backend tests | MERGED |
-| #305 | `DateRangeBar` and Reports | Closed as duplicate of #306 |
+| #305 | `DateRangeBar` and Reports | MERGED |
 | #306 | `restore-check.sh` fix, `DateRangeBar` on Reports and Home, execution policy, this log | MERGED |
-| #307 | Pull back-off (5 min doubling to 6 h, reset on success; additive migration) and date presets in the lead filters | CI running |
+| #307 | Pull back-off (5 min doubling to 6 h, reset on success; additive migration), date presets in the lead filters, two e2e fixes | MERGED |
+| next | Test connection per source (reads only, `POST /integrations/{uuid}/test`) | CI running |
 
 ## Requirements
 

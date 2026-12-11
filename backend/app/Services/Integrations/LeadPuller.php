@@ -127,6 +127,37 @@ class LeadPuller
     }
 
     /**
+     * Ask the source whether it answers, without taking anything from it.
+     *
+     * Same call as a pull, but no lead is ingested and nothing on the integration changes: no `last_synced_at`,
+     * no failure count, no back-off. A button that says "test" must not also have the side effects of "sync".
+     *
+     * @return array{ok:bool, fetched:int, error:?string}
+     */
+    public function probe(Integration $integration): array
+    {
+        if (! $this->registry->has($integration->provider)) {
+            return ['ok' => false, 'fetched' => 0, 'error' => 'This integration has no source to test.'];
+        }
+
+        $provider = $this->registry->get($integration->provider);
+
+        if (! $provider->pullsLeads()) {
+            return ['ok' => false, 'fetched' => 0, 'error' => 'This source delivers by webhook; there is nothing to pull.'];
+        }
+
+        if (! $provider->isConfigured($integration)) {
+            return ['ok' => false, 'fetched' => 0, 'error' => 'Credentials are incomplete.'];
+        }
+
+        try {
+            return ['ok' => true, 'fetched' => count($provider->fetch($integration)), 'error' => null];
+        } catch (Throwable $e) {
+            return ['ok' => false, 'fetched' => 0, 'error' => Str::limit($e->getMessage(), 300)];
+        }
+    }
+
+    /**
      * Have we seen this exact row from this source before?
      *
      * Matched on the id the provider gave it, which is the only identifier

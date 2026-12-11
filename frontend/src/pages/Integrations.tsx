@@ -173,6 +173,11 @@ export function IntegrationsPage() {
     },
   })
 
+  /** Asks the source whether it answers. Reads only: nothing is imported and nothing on the integration changes. */
+  const probe = useMutation({
+    mutationFn: (id: string) => apiPost<{ ok: boolean; fetched: number; error: string | null }>(`/integrations/${id}/test`, {}),
+  })
+
   const rotateEndpoint = useMutation({
     mutationFn: ({ id }: { id: string; url: string }) => apiPost<{ secret: string }>(`/webhook-endpoints/${id}/rotate`),
     onSuccess: (result, { url }) => setSecret({ url, secret: result.secret }),
@@ -534,6 +539,30 @@ export function IntegrationsPage() {
                     >
                       {t('integrations.syncNow')}
                     </Button>
+                  )}
+
+                  {card.pulls_leads && card.integration && (
+                    <>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="w-full"
+                        loading={probe.isPending && probe.variables === card.integration.id}
+                        onClick={() => probe.mutate(card.integration!.id)}
+                        data-testid={`test-${card.provider}`}
+                      >
+                        {t('integrations.testConnection')}
+                      </Button>
+                      {probe.data && probe.variables === card.integration.id && (
+                        <p
+                          role="status"
+                          className={probe.data.ok ? 'text-[0.8125rem] text-[var(--color-success)]' : 'text-[0.8125rem] text-[var(--color-danger)]'}
+                          data-testid={`test-result-${card.provider}`}
+                        >
+                          {probe.data.ok ? t('integrations.testOk') : probe.data.error ?? t('integrations.testFailed')}
+                        </p>
+                      )}
+                    </>
                   )}
                 </div>
               </div>

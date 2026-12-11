@@ -13,6 +13,7 @@ use App\Jobs\SyncSheetSource;
 use App\Models\Integration;
 use App\Models\Project;
 use App\Models\ProjectRepository;
+use App\Models\PullFailure;
 use App\Models\SheetSource;
 use App\Models\User;
 use App\Models\WebhookEndpoint;
@@ -370,6 +371,21 @@ class IntegrationController extends Controller
             ['result' => $result, 'integration' => new IntegrationResource($integration->fresh())],
             $result['error'] === null ? null : 'The source could not be reached.'
         );
+    }
+
+    /** Rows this source delivered that could not be taken in, newest first: their id and the reason, never the contents. */
+    public function failures(string $uuid)
+    {
+        $integration = Integration::where('uuid', $uuid)->firstOrFail();
+
+        $this->authorize('update', $integration);
+
+        $rows = PullFailure::where('integration_id', $integration->id)
+            ->orderByDesc('last_failed_at')
+            ->limit(50)
+            ->get(['row_key', 'error', 'attempts', 'first_failed_at', 'last_failed_at']);
+
+        return ApiResponse::success(['failures' => $rows]);
     }
 
     /** Does the source answer with these credentials? Reads only; changes nothing on the integration. */

@@ -77,6 +77,13 @@ The owner approved continuing ordinary, in-scope work without asking again for e
   and merged, not redone.
 - **No Anthropic-API automation in GitHub Actions.** Repository autopilots that call the Anthropic API are not used.
   This is about developing the repository, not about the AI agents inside the product.
+- **Standing delegation (owner, 11 December 2026, evening).** The owner delegates ordinary development end to end,
+  permanently: build, test, merge, deploy and verify on production through Claude in Chrome and `gh`, without waiting
+  for a reply. Stop-and-ask instructions are lifted for ordinary development actions. **Auto-merge is enabled** on the
+  repository by the owner and may be used for pull requests whose required checks have passed on the exact head; a
+  release PR to `main` is merged only when Backend, Frontend and End-to-end are green on that head, and the deploy is
+  verified on production afterwards. External blockers and mandatory approvals are recorded and worked around, never
+  bypassed.
 - **The standing controls still hold:** tenant isolation, tests, privacy, secrets, permissions, mandatory approvals,
   and the status vocabulary below (never "deployed" or `LIVE_VERIFIED` without evidence). Do not change repository
   visibility, permissions or protection settings without the owner.

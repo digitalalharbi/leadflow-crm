@@ -2746,7 +2746,7 @@ export default {
     mockNotice: 'Demo mode: messages are recorded here but never reach the customer. Add a phone number id and an access token to send for real.',
     conversation: 'Conversation', noMessages: 'No messages yet',
     noMessagesHint: 'Start the conversation with a WhatsApp message.',
-    send: 'Send', sendVia: 'Send via Mohtam', openWhatsapp: 'Open WhatsApp',
+    send: 'Send', suggestReply: 'Suggest a reply', sendVia: 'Send via Mohtam', openWhatsapp: 'Open WhatsApp',
     messagePlaceholder: 'Write your message…',
     templates: 'Saved messages', chooseTemplate: 'Choose a saved message',
     notConnectedHint: 'WhatsApp is not connected, so this opens the WhatsApp app instead.',

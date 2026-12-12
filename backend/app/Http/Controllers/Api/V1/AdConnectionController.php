@@ -66,9 +66,11 @@ class AdConnectionController extends Controller
 
         $via = filled(array_filter($data['credentials'] ?? [], 'filled')) ? null : $connection->setting('via');
 
+        $expires = $via === null ? null : $connection->setting('expires_at');
+
         $connection->fill([
             'credentials' => $credentials,
-            'config' => array_filter(['via' => $via] + ($data['config'] ?? $connection->config ?? []), fn ($v) => $v !== null && $v !== []),
+            'config' => array_filter(['via' => $via, 'expires_at' => $expires] + ($data['config'] ?? $connection->config ?? []), fn ($v) => $v !== null && $v !== []),
             'mode' => $data['mode'] ?? $connection->mode ?? 'live',
             'is_active' => true,
         ]);

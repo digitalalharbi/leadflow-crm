@@ -1517,7 +1517,7 @@ export default {
     status: { active: 'Active', expired: 'Expired', revoked: 'Revoked' },
     scope: {
       leads_read: 'Read leads', leads_write: 'Add leads', projects_read: 'Read projects',
-      visits_read: 'Read visits', reservations_read: 'Read reservations', revenue_read: 'Read revenue', notes_write: 'Add notes (AI assistant)', tasks_write: 'Create follow-up tasks (AI assistant)',
+      visits_read: 'Read visits', reservations_read: 'Read reservations', revenue_read: 'Read revenue', notes_write: 'Add notes (AI assistant)', tasks_write: 'Create follow-up tasks (AI assistant)', app_read: 'Assistant: sees what you see', app_write: 'Assistant: changes as you (sending needs your approval)',
     },
   },
   calls: {

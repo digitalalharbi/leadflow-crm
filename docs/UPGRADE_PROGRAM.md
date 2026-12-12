@@ -1,0 +1,35 @@
+# Upgrade program — Mohtam to CampaignsHub's maturity
+
+Owner's request of 12 December 2026. Standing rules are in `CLAUDE.md` › "The upgrade program". This file is the one
+list of what is done and what is not; the gaps come from a read of CampaignsHub against Mohtam on the same day
+(CampaignsHub's MCP and menu read from its `origin/main`, the rest from a checkout behind it).
+
+Status words are the ones in `CLAUDE.md`. "Built" below means merged or in an open pull request with tests; production
+is stated only where it was verified.
+
+## Built in this program
+
+| Item | Status |
+|---|---|
+| Email studio: templates, design, preview, test, schedule, delivery log | LIVE (v0.9.18); platform mail fails authentication — BLOCKED_EXTERNAL (owner: `MAIL_PASSWORD`) |
+| Email template parts, dragged into order | v0.9.19 |
+| Approve / ignore / retry on automation entries; routine switches | LIVE (v0.9.18) |
+| Scheduled agents written by the workspace | LIVE (v0.9.18) |
+| Report share filters, sources section, inbox reply | LIVE (v0.9.18) |
+| Suggested reply (needs an AI key) | LIVE (v0.9.18), not tried with a real key |
+| Ad accounts connected by approval (OAuth) | IMPLEMENTED_NOT_VERIFIED — AWAITING_CREDENTIALS (platform apps) |
+| MCP: acts as its person across reads and safe changes; messages wait for approval | IMPLEMENTED_NOT_VERIFIED |
+
+## Gaps, in order of value
+
+1. Meta lead pull reads one page only; no historical import with progress. (M)
+2. Nothing watches a token's expiry; no clear "reconnect" state with an alert. (S)
+3. No sync history, record counts, next-sync time or "sync all". (M)
+4. No choice of accounts and lead forms after connecting. (M)
+5. No shared retry / rate-limit handling for platform calls. (S)
+6. MCP has no OAuth for clients (keys only), no approval of ad proposals from the client, and no MCP client. (L)
+7. Arabic glossary with a forbidden-terms test; Saudi white wording; labelled menu sections with page tabs. (M)
+8. Agent memory and skills. (M)
+9. A visual pass over home, leads, conversations and reports, checked on phone, Safari, Firefox and Edge. (L)
+10. Report file attached to a scheduled email: conflicts with "the email carries the link, never the numbers"; needs the
+    owner's decision.

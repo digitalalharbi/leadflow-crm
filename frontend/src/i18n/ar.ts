@@ -1689,6 +1689,7 @@ export default {
       leads_read: 'قراءة العملاء', leads_write: 'إضافة عملاء', projects_read: 'قراءة المشاريع',
       visits_read: 'قراءة الزيارات', reservations_read: 'قراءة الحجوزات', revenue_read: 'قراءة الإيرادات',
       notes_write: 'إضافة ملاحظات (ذكاء اصطناعي)', tasks_write: 'إنشاء مهام متابعة (ذكاء اصطناعي)',
+      app_read: 'المساعد: يشوف اللي تشوفه', app_write: 'المساعد: يعدّل باسمك (الإرسال بموافقتك)',
     },
   },
   calls: {

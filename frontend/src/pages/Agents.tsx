@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Bot, KeyRound, Plus, Send, ShieldOff, Sparkles, User as UserIcon, Wrench } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, Input, Modal, PageHeader } from '@/components/ui'
+import { MemoryCard } from '@/components/agents/MemoryCard'
 import { MessageBlocks } from '@/components/agents/MessageBlocks'
 import {
   AGENT_KEYS, forgetAiKey, saveAiKey, sendMessage, startConversation, useAiStatus, useConversations, useThread,
@@ -138,6 +139,8 @@ export function AgentsPage() {
               ))}
             </CardBody>
           </Card>
+
+          <MemoryCard />
 
           <Card>
             <CardBody className="space-y-1">

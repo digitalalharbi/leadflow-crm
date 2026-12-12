@@ -13,6 +13,10 @@ use Illuminate\Support\Facades\Http;
  */
 class MetaLeadProvider extends AbstractLeadProvider
 {
+    private const SLACK_DAYS = 3;
+
+    private const MAX_PAGES = 20;
+
     public function provider(): IntegrationProvider
     {
         return IntegrationProvider::Meta;
@@ -55,16 +59,42 @@ class MetaLeadProvider extends AbstractLeadProvider
             return [];
         }
 
-        $response = Http::withToken($integration->credentials['access_token'])
-            ->timeout(30)
-            ->get("https://graph.facebook.com/v21.0/{$formId}/leads", [
-                'limit' => 100,
-            ]);
+        $token = $integration->credentials['access_token'];
+        $url = "https://graph.facebook.com/v21.0/{$formId}/leads";
+        $query = ['limit' => 100];
 
-        if ($response->failed()) {
-            throw new \RuntimeException('Meta Graph API error: '.$response->status());
+        /*
+         * Once a form has been read, what arrived since (with days of slack, so a row that failed is offered again) is
+         * followed page after page: a burst of more than a hundred is not cut off. A first read takes one page only,
+         * because old enquiries brought in now would be greeted by the automation as new ones.
+         */
+        $since = $integration->last_synced_at;
+
+        if ($since !== null) {
+            $query['filtering'] = json_encode([['field' => 'time_created', 'operator' => 'GREATER_THAN', 'value' => $since->copy()->subDays(self::SLACK_DAYS)->getTimestamp()]]);
         }
 
-        return $response->json('data', []);
+        $rows = [];
+
+        for ($page = 0; $page < ($since === null ? 1 : self::MAX_PAGES); $page++) {
+            $response = Http::withToken($token)->timeout(30)->get($url, $query);
+
+            if ($response->failed()) {
+                throw new \RuntimeException('Meta Graph API error: '.$response->status());
+            }
+
+            array_push($rows, ...$response->json('data', []));
+            $next = (string) $response->json('paging.next', '');
+
+            // The token goes with the request, so only Meta's own address is followed.
+            if (! str_starts_with($next, 'https://graph.facebook.com/')) {
+                break;
+            }
+
+            $url = $next;
+            $query = [];
+        }
+
+        return $rows;
     }
 }

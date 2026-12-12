@@ -1325,6 +1325,7 @@ export default {
   },
 
   health: {
+    reconnect: 'أعد الربط', nextSync: 'التحديث القادم {{time}}', history: 'سجل التحديث', run: 'جديد {{created}} · مكرر {{duplicates}} · ما انضاف {{failed}}',
     connected: 'مربوط',
     configuredCount: 'مُعدّ',
     ribbon: 'مستوى كل مصدر، من غير المُعدّ إلى المُتحقَّق فعليًا',
@@ -1689,6 +1690,7 @@ export default {
       leads_read: 'قراءة العملاء', leads_write: 'إضافة عملاء', projects_read: 'قراءة المشاريع',
       visits_read: 'قراءة الزيارات', reservations_read: 'قراءة الحجوزات', revenue_read: 'قراءة الإيرادات',
       notes_write: 'إضافة ملاحظات (ذكاء اصطناعي)', tasks_write: 'إنشاء مهام متابعة (ذكاء اصطناعي)',
+      app_read: 'المساعد: يشوف اللي تشوفه', app_write: 'المساعد: يعدّل باسمك (الإرسال بموافقتك)',
     },
   },
   calls: {
@@ -2606,6 +2608,8 @@ export default {
   },
 
   adConnections: {
+    approve: 'ربط عبر {{platform}}', approveHint: 'تنتقل إلى المنصة وتوافق هناك، ولا تلصق أي مفتاح.', manual: 'إعداد يدوي بالمفاتيح', noApp: 'الربط بالموافقة غير مفعّل بعد لهذه المنصة: يلزم تسجيل تطبيق «مهتم» فيها وإضافة بياناته على الخادم.',
+    approved: 'رُبط حساب {{platform}}', approveFailed: 'لم يكتمل الربط مع {{platform}}. حاول مرة أخرى.',
     title: 'حسابات الإعلانات',
     connect: 'ربط',
     manage: 'إدارة',
@@ -2642,6 +2646,7 @@ export default {
   },
 
   agentChat: {
+    memory: 'يتذكّر عنك', memoryHint: 'مثال: اختصر لي الأرقام',
     title: 'الوكلاء',
     aiOn: 'الذكاء الاصطناعي مفعّل',
     aiOff: 'الذكاء الاصطناعي غير مفعّل',

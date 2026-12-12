@@ -6,7 +6,7 @@ import { Button, Card, CardBody, Drawer, Input, Skeleton } from '@/components/ui
 import { platformColor } from '@/components/charts'
 import { ConversionHealthPanel } from './ConversionHealthPanel'
 import {
-  AD_PLATFORMS, LADDER, disconnectAdConnection, saveAdConnection, testAdConnection, useAdConnection, type AdConnectionView,
+  AD_PLATFORMS, LADDER, disconnectAdConnection, saveAdConnection, testAdConnection, authorizeAdConnection, useAdConnection, type AdConnectionView,
 } from '@/features/adConnections'
 import type { AdPlatformKey } from '@/features/campaigns'
 import { useApiError } from '@/hooks/useApiError'
@@ -140,6 +140,13 @@ function ConnectDrawer({ platform, onClose }: { platform: AdPlatformKey; onClose
     onError: (caught) => toast(translateError(caught), 'error'),
   })
 
+  const approve = useMutation({
+    mutationFn: () => authorizeAdConnection(platform),
+    // Off to the platform; it sends the browser back to this page.
+    onSuccess: (result) => window.location.assign(result.url),
+    onError: (caught) => toast(translateError(caught), 'error'),
+  })
+
   const disconnect = useMutation({
     mutationFn: () => disconnectAdConnection(platform),
     onSuccess: () => {
@@ -169,6 +176,21 @@ function ConnectDrawer({ platform, onClose }: { platform: AdPlatformKey; onClose
     >
       {data && (
         <div className="space-y-4">
+          {data.oauth?.available && (
+            <div className="space-y-1.5">
+              <Button className="w-full" icon={<Link2 className="size-4" />} loading={approve.isPending} onClick={() => approve.mutate()} data-testid="ad-connection-approve">
+                {t('adConnections.approve', { platform: t(`platforms.${platform}`) })}
+              </Button>
+              <p className="t-caption">{t('adConnections.approveHint')}</p>
+            </div>
+          )}
+          {data.oauth?.supported && !data.oauth.available && (
+            <p className="notice notice-warning" data-testid="ad-connection-no-app">{t('adConnections.noApp')}</p>
+          )}
+          {/* Pasting keys stays possible, folded away where approving is offered. */}
+          <details open={!data.oauth?.available} data-testid="ad-connection-manual">
+          <summary className="t-label mb-3 cursor-pointer">{t('adConnections.manual')}</summary>
+          <div className="space-y-4">
           {fields.map((key) => (
             <Input
               key={key}
@@ -204,6 +226,8 @@ function ConnectDrawer({ platform, onClose }: { platform: AdPlatformKey; onClose
               </button>
             ))}
           </div>
+          </div>
+          </details>
         </div>
       )}
     </Drawer>

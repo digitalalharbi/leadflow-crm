@@ -11,7 +11,9 @@ use App\Models\RepositoryWebhookDelivery;
 use App\Models\SheetSyncRun;
 use App\Models\WhatsappEvent;
 use App\Services\Email\EmailManager;
+use App\Services\Integrations\ProviderRegistry;
 use App\Services\Whatsapp\WhatsappManager;
+use Carbon\CarbonInterface;
 
 /**
  * Which integrations have ever actually worked.
@@ -108,6 +110,9 @@ class IntegrationHealthReport
                 'last_sync_at' => $integration?->last_synced_at?->toIso8601String(),
                 'last_error' => $integration?->last_error,
                 'events' => (int) ($integration?->leads_received ?? 0),
+                'next_sync_at' => $this->nextPull($provider, $integration)?->toIso8601String(),
+                // The source refused the credential itself: only connecting again helps.
+                'needs_reconnect' => $integration !== null && $integration->status === Integration::ERROR,
                 // How this one arrives, which is what a reader needs to know
                 // before asking why nothing has.
                 'flow' => $provider === IntegrationProvider::GoogleAds ? 'pull' : 'webhook',
@@ -131,6 +136,26 @@ class IntegrationHealthReport
         }
 
         return $rows;
+    }
+
+    /** When this source is next asked: after its back-off, else the next five-minute round. Null if it is not asked. */
+    private function nextPull(IntegrationProvider $provider, ?Integration $integration): ?CarbonInterface
+    {
+        $registry = app(ProviderRegistry::class);
+
+        if ($integration === null || ! $integration->is_active || ! $registry->has($provider)) {
+            return null;
+        }
+
+        $source = $registry->get($provider);
+
+        if (! $source->pullsLeads() || ! $source->isConfigured($integration)) {
+            return null;
+        }
+
+        $round = now()->startOfMinute()->addMinutes(5 - now()->minute % 5);
+
+        return $integration->next_attempt_at?->greaterThan($round) ? $integration->next_attempt_at : $round;
     }
 
     /** Evidence: a sync that finished having actually read rows. */

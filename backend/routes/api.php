@@ -9,7 +9,9 @@ use App\Http\Controllers\Api\V1\AccountAccessController;
 use App\Http\Controllers\Api\V1\AccountSecurityController;
 use App\Http\Controllers\Api\V1\ActionProposalController;
 use App\Http\Controllers\Api\V1\AdConnectionController;
+use App\Http\Controllers\Api\V1\AdOAuthController;
 use App\Http\Controllers\Api\V1\AgentController;
+use App\Http\Controllers\Api\V1\AgentMemoryController;
 use App\Http\Controllers\Api\V1\AnomalySettingsController;
 use App\Http\Controllers\Api\V1\ApiKeyController;
 use App\Http\Controllers\Api\V1\AppointmentController;
@@ -201,6 +203,8 @@ Route::prefix('v1')->group(function () {
      * Public — Meta calls them — so each is believed only after the signed_request checks out.
      */
     Route::middleware('throttle:60,1')->group(function () {
+        // Where an ad platform sends the browser back to after an admin approves; everything it trusts is in the sealed state.
+        Route::get('/oauth/ads/{platform}/callback', [AdOAuthController::class, 'callback'])->middleware('throttle:30,1');
         Route::post('/integrations/meta/deauthorize', [MetaOAuthController::class, 'deauthorize']);
         Route::post('/integrations/meta/data-deletion', [MetaOAuthController::class, 'dataDeletion']);
         Route::get('/integrations/meta/data-deletion/{code}', [MetaOAuthController::class, 'deletionStatus'])
@@ -622,6 +626,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/ad-connections/{platform}', [AdConnectionController::class, 'show']);
             Route::put('/ad-connections/{platform}', [AdConnectionController::class, 'update']);
             Route::post('/ad-connections/{platform}/test', [AdConnectionController::class, 'test']);
+            Route::post('/ad-connections/{platform}/authorize', [AdOAuthController::class, 'start']);
             Route::delete('/ad-connections/{platform}', [AdConnectionController::class, 'destroy']);
             Route::get('/ad-connections/{platform}/lead-forms', [AdConnectionController::class, 'leadForms']);
             Route::post('/campaigns/sync', [CampaignController::class, 'sync']);
@@ -641,6 +646,9 @@ Route::prefix('v1')->group(function () {
             Route::get('/agents/conversations', [AgentController::class, 'conversations']);
             Route::post('/agents/conversations', [AgentController::class, 'start'])->middleware('throttle:30,1');
             Route::post('/agents/conversations/{uuid}/messages', [AgentController::class, 'say'])->whereUuid('uuid')->middleware('throttle:30,1');
+            Route::get('/agents/memory', [AgentMemoryController::class, 'index']);
+            Route::post('/agents/memory', [AgentMemoryController::class, 'store']);
+            Route::delete('/agents/memory/{uuid}', [AgentMemoryController::class, 'destroy'])->whereUuid('uuid');
             Route::get('/agents/ai', [AgentController::class, 'ai']);
             Route::put('/agents/ai', [AgentController::class, 'setKey']);
             Route::delete('/agents/ai', [AgentController::class, 'forgetKey']);
@@ -680,6 +688,7 @@ Route::prefix('v1')->group(function () {
             // ones are written. Computed from evidence, never asserted.
             Route::get('/integrations/health', [IntegrationController::class, 'health']);
             Route::post('/integrations/sync', [IntegrationController::class, 'syncAll']);
+            Route::get('/integrations/sync-runs', [IntegrationController::class, 'syncRuns']);
             Route::post('/integrations', [IntegrationController::class, 'store']);
             // WhatsApp Business. Secrets are written here and never read back.
             /*

@@ -1190,6 +1190,7 @@ export default {
   },
 
   health: {
+    reconnect: 'Reconnect', nextSync: 'Next update {{time}}', history: 'Update history', run: '{{created}} new · {{duplicates}} duplicate · {{failed}} not added',
     connected: 'Connected',
     verifiedCount: 'Verified',
     configuredCount: 'Set up',
@@ -1517,7 +1518,7 @@ export default {
     status: { active: 'Active', expired: 'Expired', revoked: 'Revoked' },
     scope: {
       leads_read: 'Read leads', leads_write: 'Add leads', projects_read: 'Read projects',
-      visits_read: 'Read visits', reservations_read: 'Read reservations', revenue_read: 'Read revenue', notes_write: 'Add notes (AI assistant)', tasks_write: 'Create follow-up tasks (AI assistant)',
+      visits_read: 'Read visits', reservations_read: 'Read reservations', revenue_read: 'Read revenue', notes_write: 'Add notes (AI assistant)', tasks_write: 'Create follow-up tasks (AI assistant)', app_read: 'Assistant: sees what you see', app_write: 'Assistant: changes as you (sending needs your approval)',
     },
   },
   calls: {
@@ -2368,6 +2369,8 @@ export default {
   },
 
   adConnections: {
+    approve: 'Connect with {{platform}}', approveHint: 'You approve on the platform itself; no key to paste.', manual: 'Set up by hand with keys', noApp: 'Connecting by approval is not switched on for this platform yet: «Mohtam» needs an app registered there and its details on the server.',
+    approved: '{{platform}} connected', approveFailed: 'Connecting {{platform}} did not finish. Try again.',
     title: 'Ad accounts',
     connect: 'Connect',
     manage: 'Manage',
@@ -2402,6 +2405,7 @@ export default {
   },
 
   agentChat: {
+    memory: 'Remembers about you', memoryHint: 'e.g. Keep figures short',
     title: 'Agents',
     aiOn: 'AI is on',
     aiOff: 'AI is off',

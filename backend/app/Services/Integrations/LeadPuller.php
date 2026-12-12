@@ -9,6 +9,7 @@ use App\Models\PullFailure;
 use App\Models\Tenant;
 use App\Services\Leads\LeadIngestionService;
 use App\Support\TenantContext;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -25,6 +26,9 @@ use Throwable;
  */
 class LeadPuller
 {
+    /** An enquiry older than this when it first reaches us is history: filed, never greeted as new. */
+    public const HISTORY_AFTER_DAYS = 7;
+
     public function __construct(
         private ProviderRegistry $registry,
         private LeadIngestionService $ingestion,
@@ -34,7 +38,7 @@ class LeadPuller
     /**
      * @return array{fetched:int, created:int, duplicates:int, skipped:int, rejected:int, failed:int, error:?string}
      */
-    public function pull(Tenant $tenant, Integration $integration): array
+    public function pull(Tenant $tenant, Integration $integration, bool $history = false): array
     {
         $result = [
             'fetched' => 0, 'created' => 0, 'duplicates' => 0,
@@ -53,6 +57,11 @@ class LeadPuller
 
         if (! $provider->pullsLeads() || ! $provider->isConfigured($source)) {
             return $result;
+        }
+
+        if ($history) {
+            // Asked for on purpose: read the source from its beginning. A copy, so the flag is never saved.
+            $source = (clone $source)->forceFill(['last_synced_at' => null, 'config' => ['all_history' => true] + (array) $source->config]);
         }
 
         try {
@@ -111,7 +120,8 @@ class LeadPuller
                     continue;
                 }
 
-                $outcome = $this->ingestion->ingest($tenant, $incoming);
+                $submitted = $this->submittedAt((array) $row);
+                $outcome = $this->ingestion->ingest($tenant, $incoming, $submitted?->lt(now()->subDays(self::HISTORY_AFTER_DAYS)) ? $submitted : null);
 
                 // The same row taking this time clears an earlier failure.
                 app(TenantContext::class)->withTenant($tenant, fn () => PullFailure::where('integration_id', $integration->id)
@@ -162,6 +172,32 @@ class LeadPuller
             // The history must never cost the pull.
             report($e);
         }
+    }
+
+    /** When the platform says the person asked; null when it does not say, or says something unreadable. */
+    private function submittedAt(array $row): ?CarbonImmutable
+    {
+        foreach (['created_time', 'create_time', 'submitted_at', 'created_at'] as $key) {
+            $value = $row[$key] ?? null;
+
+            if (! is_scalar($value) || blank($value)) {
+                continue;
+            }
+
+            try {
+                $number = is_numeric($value) ? (int) $value : null;
+                $at = $number !== null
+                    ? CarbonImmutable::createFromTimestamp($number > 100_000_000_000 ? intdiv($number, 1000) : $number)
+                    : CarbonImmutable::parse((string) $value);
+            } catch (Throwable) {
+                return null;
+            }
+
+            // A date in the future or before these platforms existed is not one to file a lead under.
+            return $at->year >= 2015 && $at->lte(now()->addDay()) ? $at->setTimezone(config('app.timezone')) : null;
+        }
+
+        return null;
     }
 
     /** The provider's own id when it gave one, otherwise a hash of the row. Never the row itself. */

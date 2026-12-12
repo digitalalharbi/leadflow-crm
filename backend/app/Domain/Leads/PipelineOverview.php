@@ -126,7 +126,7 @@ class PipelineOverview
              count(*) filter (where leads.status = 'won') as won,
              coalesce(sum(%3\$s) filter (where %1\$s), 0) as open_value,
              coalesce(sum(leads.deal_value_minor) filter (where leads.status = 'won'), 0) as won_value_minor,
-             avg(extract(epoch from (leads.first_contact_at - leads.created_at))) filter (where leads.first_contact_at is not null) as response_seconds",
+             avg(extract(epoch from (leads.first_contact_at - leads.created_at))) filter (where leads.history_imported_at is null and leads.first_contact_at is not null) as response_seconds",
             $this->open(),
             $this->stalled(),
             self::VALUE,

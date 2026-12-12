@@ -17,6 +17,8 @@ class MetaLeadProvider extends AbstractLeadProvider
 
     private const MAX_PAGES = 20;
 
+    private const HISTORY_PAGES = 50;
+
     public function provider(): IntegrationProvider
     {
         return IntegrationProvider::Meta;
@@ -65,8 +67,8 @@ class MetaLeadProvider extends AbstractLeadProvider
 
         /*
          * Once a form has been read, what arrived since (with days of slack, so a row that failed is offered again) is
-         * followed page after page: a burst of more than a hundred is not cut off. A first read takes one page only,
-         * because old enquiries brought in now would be greeted by the automation as new ones.
+         * followed page after page: a burst of more than a hundred is not cut off. A first read takes one page only;
+         * older enquiries are brought in when somebody asks for the history.
          */
         $since = $integration->last_synced_at;
 
@@ -75,8 +77,13 @@ class MetaLeadProvider extends AbstractLeadProvider
         }
 
         $rows = [];
+        $pages = match (true) {
+            (bool) Arr::get($integration->config, 'all_history') => self::HISTORY_PAGES,
+            $since === null => 1,
+            default => self::MAX_PAGES,
+        };
 
-        for ($page = 0; $page < ($since === null ? 1 : self::MAX_PAGES); $page++) {
+        for ($page = 0; $page < $pages; $page++) {
             $response = Http::withToken($token)->timeout(30)->get($url, $query);
 
             if ($response->failed()) {

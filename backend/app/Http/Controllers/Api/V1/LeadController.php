@@ -103,7 +103,7 @@ class LeadController extends Controller
                 'count(*) as total,
                  count(*) filter (where is_priority and status not in (?, ?)) as priority,
                  count(*) filter (where temperature = ? and status not in (?, ?)) as hot,
-                 count(*) filter (where first_contact_at is null and status = ? and created_at <= ?) as awaiting_contact,
+                 count(*) filter (where history_imported_at is null and first_contact_at is null and status = ? and created_at <= ?) as awaiting_contact,
                  count(*) filter (where next_follow_up_at < now() and status not in (?, ?)) as overdue,
                  count(*) filter (where assigned_to is null and status not in (?, ?)) as unassigned,
                  count(*) filter (where first_response_at is not null and status not in (?, ?)) as replied,

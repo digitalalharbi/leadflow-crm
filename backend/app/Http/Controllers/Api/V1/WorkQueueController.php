@@ -245,8 +245,8 @@ class WorkQueueController extends Controller
         $row = $this->openLeadsFor($request)
             ->selectRaw(
                 'count(*) as open,
-                 count(*) filter (where first_contact_at is null) as uncontacted,
-                 count(*) filter (where first_contact_at is null and created_at <= ?) as overdue_first_contact,
+                 count(*) filter (where history_imported_at is null and first_contact_at is null) as uncontacted,
+                 count(*) filter (where history_imported_at is null and first_contact_at is null and created_at <= ?) as overdue_first_contact,
                  count(*) filter (where next_follow_up_at < now()) as overdue_follow_ups,
                  count(*) filter (where temperature = ?) as hot',
                 [now()->subMinutes($target), 'hot'],

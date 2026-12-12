@@ -87,7 +87,7 @@ class SalesPerformanceController extends Controller
                 // Averaged over the leads that were contacted at all — including
                 // the untouched ones as zero would flatter a slow team.
                 'avg(extract(epoch from (leads.first_contact_at - leads.created_at)))
-                   filter (where leads.first_contact_at is not null) as avg_first_contact_seconds,
+                   filter (where leads.history_imported_at is null and leads.first_contact_at is not null) as avg_first_contact_seconds,
                  avg(extract(epoch from (leads.first_response_at - leads.first_contact_at)))
                    filter (where leads.first_response_at is not null and leads.first_contact_at is not null) as avg_first_reply_seconds'
             )
@@ -135,7 +135,7 @@ class SalesPerformanceController extends Controller
             ])
             ->selectRaw(
                 'avg(extract(epoch from (leads.first_contact_at - leads.created_at)))
-                   filter (where leads.first_contact_at is not null) as avg_first_contact_seconds'
+                   filter (where leads.history_imported_at is null and leads.first_contact_at is not null) as avg_first_contact_seconds'
             )
             ->groupBy('users.name', 'users.uuid')
             ->orderByDesc(DB::raw('count(*)'))

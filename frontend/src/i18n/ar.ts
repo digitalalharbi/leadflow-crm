@@ -3486,6 +3486,7 @@ export default {
     emptyAwaiting: 'لا أحد بانتظار ردّ',
   },
   integrations: {
+    importHistory: 'استيراد السابق', historyHint: 'العملاء القدامى ينضافون بتاريخهم، بدون رسائل ولا تعيين تلقائي.', historyQueued: 'بدأ استيراد السابق. العملاء القدامى ما يوصلهم شيء.',
     connectMeta: 'ربط عبر ميتا',
     metaConnected: 'تم ربط حساب ميتا.',
     metaError: {

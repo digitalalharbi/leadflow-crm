@@ -45,7 +45,7 @@ class SlaMonitor
 
         $tally = $leads()->selectRaw(
             "count(*) filter (where {$open} and next_follow_up_at < now()) as overdue_follow_ups,
-             count(*) filter (where first_contact_at is null and status = 'new' and leads.created_at <= ?) as breached_first_contact",
+             count(*) filter (where leads.history_imported_at is null and first_contact_at is null and status = 'new' and leads.created_at <= ?) as breached_first_contact",
             [now()->subMinutes($targetMinutes)],
         )->first();
 

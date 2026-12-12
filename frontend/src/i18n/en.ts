@@ -1275,6 +1275,7 @@ export default {
       hot: 'Hot leads',
       appointments_awaiting_outcome: 'Appointments awaiting an outcome',
       unassigned: 'Leads with no owner',
+      automation_decisions: 'Automation suggestions awaiting your decision',
       automation_failures: 'Automation failures (7 days)',
       message_failures: 'Messages that failed to send (7 days)',
     },

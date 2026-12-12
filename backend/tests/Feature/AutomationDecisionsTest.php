@@ -91,4 +91,14 @@ class AutomationDecisionsTest extends TestCase
 
         $this->actingAs($this->t['admin'])->patchJson("/api/v1/automation/routines/{$key}", ['is_active' => false])->assertOk()->assertJsonPath('data.is_active', false);
     }
+
+    public function test_a_waiting_recommendation_is_on_the_home_screen_until_decided(): void
+    {
+        $log = $this->entry(AutomationActionLog::NEEDS_HUMAN);
+        $waiting = fn () => collect($this->actingAs($this->t['admin'])->getJson('/api/v1/dashboard/command')->assertOk()->json('data.attention'))->firstWhere('key', 'automation_decisions');
+
+        $this->assertSame(1, $waiting()['count']);
+        $this->decide($log, 'ignore')->assertOk();
+        $this->assertNull($waiting());
+    }
 }

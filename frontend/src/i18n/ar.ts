@@ -1410,6 +1410,7 @@ export default {
       hot: 'عملاء بحرارة عالية',
       appointments_awaiting_outcome: 'مواعيد بانتظار النتيجة',
       unassigned: 'عملاء بلا مسؤول',
+      automation_decisions: 'توصيات أتمتة تنتظر قرارك',
       automation_failures: 'إخفاقات الأتمتة (٧ أيام)',
       message_failures: 'رسائل فشل إرسالها (٧ أيام)',
     },

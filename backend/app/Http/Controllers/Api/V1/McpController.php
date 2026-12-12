@@ -2,21 +2,28 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\ActivityType;
 use App\Enums\LeadStatus;
 use App\Http\Controllers\Controller;
 use App\Models\ApiKey;
 use App\Models\Lead;
+use App\Models\LeadNote;
 use App\Models\Project;
+use App\Models\Task;
+use App\Services\AuditLogger;
+use App\Services\Leads\ActivityLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 /**
  * A Model Context Protocol server (JSON-RPC 2.0) so an AI client can read a company's data.
  *
  * It adds no way in: the door is the company's own API key (AuthenticateApiKey), which fixes the tenant and carries its
  * scopes. Each tool names the scope it needs, `tools/list` offers only the tools the key may call, and `tools/call`
- * checks again. Every tool is read-only; every query runs under the key's tenant context, so another company's id is
- * "not found". Nothing here writes.
+ * checks again. Every query runs under the key's tenant context, so another company's id is "not found". The only two
+ * tools that write add a note or a follow-up task to a lead, each behind its own scope; neither sends anything to anyone,
+ * changes a stage or deletes, and both are written to the audit log under the person who issued the key.
  */
 class McpController extends Controller
 {
@@ -33,7 +40,21 @@ class McpController extends Controller
         ]],
         'count_leads_by_status' => ['leads:read', 'How many leads are in each status.', []],
         'list_projects' => ['projects:read', 'The company\'s projects.', []],
+        'leads_report' => ['leads:read', 'Leads that arrived in a period: totals, and counts by status and by source.', [
+            'days' => ['type' => 'integer', 'description' => 'How many days back, 1 to 365 (default 30).'],
+        ]],
+        'add_lead_note' => ['notes:write', 'Add a note to a lead. Nothing is sent to the customer.', [
+            'id' => ['type' => 'string', 'description' => 'The lead id.'],
+            'body' => ['type' => 'string', 'description' => 'The note, up to 2000 characters.'],
+        ]],
+        'create_follow_up_task' => ['tasks:write', 'Create a follow-up task on a lead for the person who owns it.', [
+            'id' => ['type' => 'string', 'description' => 'The lead id.'],
+            'title' => ['type' => 'string', 'description' => 'What to do, up to 190 characters.'],
+            'due_in_hours' => ['type' => 'integer', 'description' => '1 to 720 (default 24).'],
+        ]],
     ];
+
+    private const WRITES = ['add_lead_note', 'create_follow_up_task'];
 
     public function __construct(private PublicApiController $leads) {}
 
@@ -81,7 +102,7 @@ class McpController extends Controller
                 'name' => $name,
                 'description' => $description,
                 'inputSchema' => ['type' => 'object', 'properties' => (object) $properties],
-                'annotations' => ['readOnlyHint' => true],
+                'annotations' => ['readOnlyHint' => ! in_array($name, self::WRITES, true), 'destructiveHint' => false],
             ];
         }
 
@@ -108,6 +129,9 @@ class McpController extends Controller
             'count_leads_by_status' => $this->countByStatus(),
             'list_projects' => Project::query()->orderBy('name')->limit(100)->get()
                 ->map(fn (Project $p) => ['id' => $p->uuid, 'name' => $p->name])->all(),
+            'leads_report' => $this->report($arguments),
+            'add_lead_note' => $this->addNote($key, $arguments),
+            'create_follow_up_task' => $this->createTask($key, $arguments),
         };
 
         if ($data === null) {
@@ -148,6 +172,62 @@ class McpController extends Controller
         return Lead::query()->selectRaw('status, count(*) as total')->groupBy('status')->get()
             ->mapWithKeys(fn ($row) => [is_object($row->status) ? $row->status->value : (string) $row->status => (int) $row->total])
             ->all();
+    }
+
+    private function report(array $arguments): array
+    {
+        $days = max(1, min((int) ($arguments['days'] ?? 30), 365));
+        $leads = fn () => Lead::query()->where('created_at', '>=', now()->subDays($days));
+        $counts = fn (string $column) => $leads()->toBase()->selectRaw("coalesce({$column}, 'unknown') as name, count(*) as total")->groupBy('name')->pluck('total', 'name')->map(fn ($n) => (int) $n)->all();
+
+        return ['days' => $days, 'total' => $leads()->count(), 'by_status' => $counts('status'), 'by_source' => $counts('source')];
+    }
+
+    private function addNote(ApiKey $key, array $arguments): ?array
+    {
+        $lead = $this->findLead($arguments);
+        $body = trim(is_string($arguments['body'] ?? null) ? $arguments['body'] : '');
+
+        if (! $lead || $body === '' || mb_strlen($body) > 2000 || ! $key->creator) {
+            return null;
+        }
+
+        LeadNote::create(['lead_id' => $lead->id, 'user_id' => $key->creator->id, 'body' => $body]);
+        app(ActivityLogger::class)->log($lead, ActivityType::NoteAdded, $key->creator, Str::limit($body, 120));
+        app(AuditLogger::class)->log('mcp.note_added', $key->creator, $lead, ['api_key' => $key->name]);
+
+        return ['added' => true, 'lead_id' => $lead->uuid];
+    }
+
+    private function createTask(ApiKey $key, array $arguments): ?array
+    {
+        $lead = $this->findLead($arguments);
+        $title = trim(is_string($arguments['title'] ?? null) ? $arguments['title'] : '');
+
+        if (! $lead || $title === '' || mb_strlen($title) > 190 || ! $key->creator) {
+            return null;
+        }
+
+        // The same open task asked for twice (a client that retries) is one task.
+        $task = Task::query()->where('lead_id', $lead->id)->where('title', $title)->where('status', 'open')->first()
+            ?? Task::create([
+                'lead_id' => $lead->id, 'project_id' => $lead->project_id, 'title' => $title, 'status' => 'open',
+                'assigned_to' => $lead->assigned_to ?? $key->creator->id, 'created_by' => $key->creator->id,
+                'due_at' => now()->addHours(max(1, min((int) ($arguments['due_in_hours'] ?? 24), 720))),
+            ]);
+
+        if ($task->wasRecentlyCreated) {
+            app(AuditLogger::class)->log('mcp.task_created', $key->creator, $lead, ['api_key' => $key->name]);
+        }
+
+        return ['task_id' => $task->uuid, 'due_at' => $task->due_at?->toIso8601String()];
+    }
+
+    private function findLead(array $arguments): ?Lead
+    {
+        $uuid = $arguments['id'] ?? null;
+
+        return is_string($uuid) && preg_match('/^[0-9a-f-]{36}$/i', $uuid) ? Lead::query()->where('uuid', $uuid)->first() : null;
     }
 
     private function result($id, mixed $result): JsonResponse

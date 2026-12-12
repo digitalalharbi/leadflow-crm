@@ -16,6 +16,9 @@ const STATUS_TONE = { active: 'success', expired: 'neutral', revoked: 'danger' }
  * A new key is shown once, here, to be copied into the system that will use it; after that only its first characters
  * are ever shown. Revoking is immediate and kept in the audit trail.
  */
+/** What an MCP client needs; the key itself is never filled in here. */
+const mcpSetup = () => JSON.stringify({ mcpServers: { mohtam: { type: 'http', url: `${window.location.origin}/api/v1/public/mcp`, headers: { Authorization: 'Bearer mht_********' } } } }, null, 2)
+
 export function ApiKeysCard() {
   const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
@@ -192,6 +195,15 @@ export function ApiKeysCard() {
         ) : (
           <p className="t-caption mt-4">{t('apiKeys.empty')}</p>
         )}
+
+        <details className="mt-5 border-t border-[var(--color-line)] pt-3" data-testid="mcp-setup">
+          <summary className="t-label cursor-pointer">{t('apiKeys.mcpTitle')}</summary>
+          <p className="t-caption mt-2">{t('apiKeys.mcpHint')}</p>
+          <pre className="mt-2 overflow-x-auto rounded-md bg-[var(--color-surface-sunken)] p-3 font-mono text-[0.8125rem]" dir="ltr">{mcpSetup()}</pre>
+          <Button size="sm" variant="outline" className="mt-2" onClick={() => void navigator.clipboard.writeText(mcpSetup()).then(() => toast(t('common.saved'), 'success'))}>
+            {t('apiKeys.mcpCopy')}
+          </Button>
+        </details>
       </CardBody>
     </Card>
   )

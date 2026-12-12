@@ -1679,6 +1679,7 @@ export default {
     rate: 'طلبات في الدقيقة', perMinute: '{{count}} طلب/دقيقة',
     limit: 'العناوين', ipsSaved: 'حُفظت العناوين المسموحة', onlyFrom: 'من {{ips}} فقط', anyAddress: 'من أي عنوان',
     empty: 'لا توجد مفاتيح بعد.',
+    mcpTitle: 'ربط مساعد ذكاء اصطناعي (MCP)', mcpHint: 'أنشئ مفتاحًا بالصلاحيات التي تريدها، ثم أضف هذا الإعداد في مساعدك وضع المفتاح مكان النجوم.', mcpCopy: 'نسخ الإعداد',
     lastUsed: 'آخر استخدام {{date}}',
     neverUsed: 'لم يُستخدم بعد',
     expires: 'ينتهي {{date}}',
@@ -1686,6 +1687,7 @@ export default {
     scope: {
       leads_read: 'قراءة العملاء', leads_write: 'إضافة عملاء', projects_read: 'قراءة المشاريع',
       visits_read: 'قراءة الزيارات', reservations_read: 'قراءة الحجوزات', revenue_read: 'قراءة الإيرادات',
+      notes_write: 'إضافة ملاحظات (ذكاء اصطناعي)', tasks_write: 'إنشاء مهام متابعة (ذكاء اصطناعي)',
     },
   },
   calls: {

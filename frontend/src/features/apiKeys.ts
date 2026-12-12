@@ -1,7 +1,7 @@
 import { apiDelete, apiGet, apiPatch, apiPost } from '@/lib/api'
 
 /** A company's keys to the public API (`/api/v1/public`). The full key is returned once, by `createApiKey`. */
-export const API_SCOPES = ['leads:read', 'leads:write', 'projects:read', 'visits:read', 'reservations:read', 'revenue:read'] as const
+export const API_SCOPES = ['leads:read', 'leads:write', 'projects:read', 'visits:read', 'reservations:read', 'revenue:read', 'notes:write', 'tasks:write'] as const
 
 export type ApiScope = (typeof API_SCOPES)[number]
 

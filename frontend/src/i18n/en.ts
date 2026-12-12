@@ -1508,6 +1508,7 @@ export default {
     allowedIps: 'Allowed addresses (optional)', allowedIpsHint: 'IP addresses or CIDR ranges, comma-separated. Leave empty to allow any address.',
     rate: 'Calls per minute', perMinute: '{{count}}/min',
     limit: 'Addresses', ipsSaved: 'Allowed addresses saved', onlyFrom: 'only from {{ips}}', anyAddress: 'from any address',
+    mcpTitle: 'Connect an AI assistant (MCP)', mcpHint: 'Create a key with the permissions you want, add this to your assistant, and put the key where the stars are.', mcpCopy: 'Copy setup',
     empty: 'No keys yet.',
     lastUsed: 'Last used {{date}}',
     neverUsed: 'Not used yet',
@@ -1515,7 +1516,7 @@ export default {
     status: { active: 'Active', expired: 'Expired', revoked: 'Revoked' },
     scope: {
       leads_read: 'Read leads', leads_write: 'Add leads', projects_read: 'Read projects',
-      visits_read: 'Read visits', reservations_read: 'Read reservations', revenue_read: 'Read revenue',
+      visits_read: 'Read visits', reservations_read: 'Read reservations', revenue_read: 'Read revenue', notes_write: 'Add notes (AI assistant)', tasks_write: 'Create follow-up tasks (AI assistant)',
     },
   },
   calls: {

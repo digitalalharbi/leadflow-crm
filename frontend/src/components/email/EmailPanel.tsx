@@ -4,6 +4,7 @@ import { AlertTriangle, Ban, Clock, Mail, MailCheck, MailOpen, Paperclip, Send }
 import { useTranslation } from 'react-i18next'
 import { fetchEmailCapability, sendLeadEmail, setEmailOptOut } from '@/features/email'
 import { fetchLeadMessages, fetchMessageTemplates } from '@/features/conversations'
+import { cancelScheduledEmail } from '@/features/emailStudio'
 import { fetchFilesForLead, shareFileWithLead } from '@/features/files'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
@@ -32,6 +33,7 @@ export function EmailPanel({ lead }: { lead: Lead }) {
   const [subject, setSubject] = useState('')
   const [body, setBody] = useState('')
   const [templateId, setTemplateId] = useState('')
+  const [sendAt, setSendAt] = useState('')
 
   const optedOut = Boolean(lead.email_opt_out_at)
   const noAddress = !lead.email
@@ -84,11 +86,13 @@ export function EmailPanel({ lead }: { lead: Lead }) {
         subject: subject || undefined,
         body: body || undefined,
         template_uuid: templateId || undefined,
+        scheduled_for: sendAt ? new Date(sendAt).toISOString() : undefined,
       }),
     onSuccess: () => {
       setSubject('')
       setBody('')
       setTemplateId('')
+      setSendAt('')
       void queryClient.invalidateQueries({ queryKey: ['lead-messages', lead.id] })
       void queryClient.invalidateQueries({ queryKey: ['lead', lead.id] })
       toast(t('email.queued'), 'success')
@@ -102,6 +106,12 @@ export function EmailPanel({ lead }: { lead: Lead }) {
       void queryClient.invalidateQueries({ queryKey: ['lead', lead.id] })
       toast(t('common.saved'), 'success')
     },
+    onError: (e) => toast(translateError(e), 'error'),
+  })
+
+  const cancel = useMutation({
+    mutationFn: (messageId: string) => cancelScheduledEmail(lead.id, messageId),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['lead-messages', lead.id] }),
     onError: (e) => toast(translateError(e), 'error'),
   })
 
@@ -165,7 +175,7 @@ export function EmailPanel({ lead }: { lead: Lead }) {
       ) : (
         <ul className="space-y-2" data-testid="email-list">
           {emails.map((message) => (
-            <EmailRow key={message.id} message={message} />
+            <EmailRow key={message.id} message={message} onCancel={() => cancel.mutate(message.id)} />
           ))}
         </ul>
       )}
@@ -204,6 +214,8 @@ export function EmailPanel({ lead }: { lead: Lead }) {
           onChange={(e) => setBody(e.target.value)}
         />
 
+        <Input type="datetime-local" label={t('studio.schedule')} value={sendAt} disabled={blocked} data-testid="email-schedule" onChange={(e) => setSendAt(e.target.value)} />
+
         <div className="flex flex-wrap items-center gap-2">
           <Button
             onClick={() => send.mutate()}
@@ -233,7 +245,7 @@ export function EmailPanel({ lead }: { lead: Lead }) {
   )
 }
 
-function EmailRow({ message }: { message: LeadMessage }) {
+function EmailRow({ message, onCancel }: { message: LeadMessage; onCancel: () => void }) {
   const { t } = useTranslation()
   const opened = Boolean(message.read_at)
   const inbound = message.direction === 'inbound'
@@ -276,6 +288,12 @@ function EmailRow({ message }: { message: LeadMessage }) {
       <p className="mt-1 text-[0.8125rem] text-[var(--color-ink-subtle)] tabular">
         {formatDateTime(message.created_at)}
       </p>
+      {message.status === 'pending' && message.scheduled_for && (
+        <p className="mt-1 flex flex-wrap items-center gap-2 text-[0.8125rem]">
+          {t('studio.scheduledFor', { time: formatDateTime(message.scheduled_for) })}
+          <button type="button" className="underline" onClick={onCancel}>{t('studio.cancelSchedule')}</button>
+        </p>
+      )}
       {message.status === 'failed' && message.failure_reason && (
         <p className="mt-1 text-[0.8125rem] text-[var(--color-status-lost)]">{message.failure_reason}</p>
       )}

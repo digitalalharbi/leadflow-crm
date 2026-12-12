@@ -125,6 +125,7 @@ export default {
     organizationHint: 'اتركه فاضي إذا عندك حساب واحد',
   },
   nav: {
+    emails: 'البريد',
     administration: 'الإدارة',
     appearance: { label: 'المظهر', light: 'نهاري', dark: 'ليلي', system: 'تلقائي' },
     access: 'الصلاحيات',
@@ -1912,6 +1913,13 @@ export default {
     },
   },
 
+  studio: {
+    title: 'البريد', templates: 'النماذج', log: 'سجل الإرسال', add: 'نموذج جديد', empty: 'لا توجد نماذج بعد', emptyHint: 'أنشئ أول رسالة وشاهدها كما ستصل عميلك.',
+    subject: 'الموضوع', heading: 'العنوان داخل الرسالة', buttonLabel: 'نص الزر', buttonUrl: 'رابط الزر', accent: 'لون الرسالة', brandAccent: 'لون الشركة', showLogo: 'إظهار الشعار',
+    preview: 'المعاينة', previewNote: 'معاينة ببيانات تجريبية', test: 'إرسال تجربة لي', testSent: 'أُرسلت التجربة إلى {{email}}', confirmDelete: 'حذف هذا النموذج؟',
+    all: 'الكل', logEmpty: 'لا توجد رسائل', logEmptyHint: 'تظهر هنا كل رسالة تُرسل لعميل وحالتها.', schedule: 'وقت الإرسال (اختياري)', cancelSchedule: 'إلغاء الإرسال', scheduledFor: 'مجدولة {{time}}',
+    status: { pending: 'بانتظار الإرسال', sent: 'أُرسلت', delivered: 'وصلت', read: 'فُتحت', failed: 'لم تُرسل' },
+  },
   templates: {
     target: {
       title: 'لمن هذه الرسالة',
@@ -1954,7 +1962,7 @@ export default {
     metaLanguage: 'لغة القالب',
     parameters: 'متغيرات القالب بالترتيب',
     addParameter: 'إضافة متغير',
-    variable: { name: 'اسم العميل', agent: 'اسم المندوب', company: 'الشركة', project: 'المشروع' },
+    variable: { name: 'اسم العميل', agent: 'اسم المندوب', company: 'الشركة', project: 'المشروع', city: 'المدينة', price: 'السعر', facts: 'معلومات المشروع', questions: 'أسئلة التأهيل', link: 'الرابط' },
   },
 
   files: {

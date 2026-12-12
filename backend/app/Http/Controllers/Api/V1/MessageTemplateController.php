@@ -6,8 +6,10 @@ use App\Enums\LeadStatus;
 use App\Enums\MessageChannel;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\MessageTemplateResource;
+use App\Models\Lead;
 use App\Models\MessageTemplate;
 use App\Models\Project;
+use App\Services\Email\LeadEmailDraft;
 use App\Support\ApiResponse;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
@@ -69,6 +71,55 @@ class MessageTemplateController extends Controller
         return ApiResponse::success(['template' => new MessageTemplateResource($template->refresh()->load('project:id,uuid,name'))]);
     }
 
+    /**
+     * The email as a customer would get it, with a lead's own facts when one is named and sample ones otherwise.
+     * Nothing is sent or stored.
+     */
+    public function preview(Request $request, LeadEmailDraft $drafts)
+    {
+        $this->authorize('create', MessageTemplate::class);
+        $data = $this->draftInput($request);
+
+        $lead = filled($data['lead_uuid'] ?? null) ? Lead::where('uuid', $data['lead_uuid'])->firstOrFail() : null;
+
+        return ApiResponse::success($drafts->render($data, $lead, $request->user()));
+    }
+
+    /** Sends the draft to the person asking and to nobody else, so it can be read in a real inbox first. */
+    public function test(Request $request, LeadEmailDraft $drafts)
+    {
+        $this->authorize('create', MessageTemplate::class);
+        $data = $this->draftInput($request);
+        $error = $drafts->sendTest($data, $request->user());
+
+        return $error === null
+            ? ApiResponse::success(['sent_to' => $request->user()->email])
+            : ApiResponse::error($error, null, 422);
+    }
+
+    /** @return array<string,mixed> */
+    private function draftInput(Request $request): array
+    {
+        return $request->validate([
+            'subject' => ['required', 'string', 'max:250'],
+            'body' => ['required', 'string', 'max:20000'],
+            'lead_uuid' => ['nullable', 'uuid'],
+        ] + self::designRules());
+    }
+
+    /** @return array<string,array<int,mixed>> */
+    private static function designRules(): array
+    {
+        return [
+            'design' => ['sometimes', 'nullable', 'array'],
+            'design.accent' => ['nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'design.heading' => ['nullable', 'string', 'max:160'],
+            'design.button_label' => ['nullable', 'string', 'max:60'],
+            'design.button_url' => ['nullable', 'url:http,https', 'max:500'],
+            'design.show_logo' => ['nullable', 'boolean'],
+        ];
+    }
+
     public function destroy(Request $request, string $uuid)
     {
         $template = MessageTemplate::where('uuid', $uuid)->firstOrFail();
@@ -121,7 +172,7 @@ class MessageTemplateController extends Controller
             'language' => ['sometimes', 'nullable', Rule::in(['ar', 'en', 'ur', 'hi', 'fr'])],
             'stage' => ['sometimes', 'nullable', Rule::in(LeadStatus::values())],
             'audience' => ['sometimes', 'nullable', Rule::in(MessageTemplate::AUDIENCES)],
-        ]);
+        ] + self::designRules());
 
         if (array_key_exists('project_id', $data)) {
             $data['project_id'] = $data['project_id'] === null

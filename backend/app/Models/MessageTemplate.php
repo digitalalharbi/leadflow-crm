@@ -19,7 +19,7 @@ class MessageTemplate extends Model
     use BelongsToTenant, HasFactory, HasUuid;
 
     /** Placeholders a template may use. Anything else is left alone. */
-    public const VARIABLES = ['name', 'agent', 'company', 'project', 'questions', 'link'];
+    public const VARIABLES = ['name', 'agent', 'company', 'project', 'questions', 'link', 'city', 'price', 'facts'];
 
     /**
      * What a message is *for*, so a journey can ask for "the welcome message"
@@ -117,6 +117,7 @@ class MessageTemplate extends Model
     ];
 
     protected $fillable = [
+        'design',
         'name', 'subject', 'body', 'channel', 'is_active', 'sort_order',
         'meta_template_name', 'meta_language', 'meta_parameters',
         'project_id', 'purpose', 'language', 'stage', 'audience',
@@ -125,6 +126,7 @@ class MessageTemplate extends Model
     protected function casts(): array
     {
         return [
+            'design' => 'array',
             'channel' => MessageChannel::class,
             'is_active' => 'boolean',
             'meta_parameters' => 'array',

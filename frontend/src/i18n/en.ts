@@ -69,6 +69,7 @@ export default {
     organization: 'Organisation', organizationHint: 'Leave blank if you only have one account',
   },
   nav: {
+    emails: 'Email',
     administration: 'Administration',
     appearance: { label: 'Appearance', light: 'Light', dark: 'Dark', system: 'Auto' },
     access: 'Access',
@@ -1742,6 +1743,13 @@ export default {
     },
   },
 
+  studio: {
+    title: 'Email', templates: 'Templates', log: 'Send log', add: 'New template', empty: 'No templates yet', emptyHint: 'Write your first email and see it as your customer will.',
+    subject: 'Subject', heading: 'Heading inside the email', buttonLabel: 'Button text', buttonUrl: 'Button link', accent: 'Email colour', brandAccent: 'Company colour', showLogo: 'Show logo',
+    preview: 'Preview', previewNote: 'Preview with sample data', test: 'Send me a test', testSent: 'Test sent to {{email}}', confirmDelete: 'Delete this template?',
+    all: 'All', logEmpty: 'No emails', logEmptyHint: 'Every email sent to a lead appears here with what became of it.', schedule: 'Send at (optional)', cancelSchedule: 'Cancel send', scheduledFor: 'Scheduled {{time}}',
+    status: { pending: 'Waiting', sent: 'Sent', delivered: 'Delivered', read: 'Opened', failed: 'Not sent' },
+  },
   templates: {
     target: {
       title: 'Who this message is for',
@@ -1784,7 +1792,7 @@ export default {
     metaLanguage: 'Template language',
     parameters: 'Template variables, in order',
     addParameter: 'Add a variable',
-    variable: { name: 'Lead\u2019s name', agent: 'Agent\u2019s name', company: 'Company', project: 'Project' },
+    variable: { name: 'Lead\u2019s name', agent: 'Agent\u2019s name', company: 'Company', project: 'Project', city: 'City', price: 'Price', facts: 'Project facts', questions: 'Qualifying questions', link: 'Link' },
   },
 
   files: {

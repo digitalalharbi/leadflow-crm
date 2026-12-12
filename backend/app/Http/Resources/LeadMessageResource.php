@@ -19,6 +19,7 @@ class LeadMessageResource extends JsonResource
             'body' => $this->body,
             'status' => $this->status?->value,
 
+            'scheduled_for' => $this->scheduled_for?->toIso8601String(),
             'sent_at' => $this->sent_at?->toIso8601String(),
             'delivered_at' => $this->delivered_at?->toIso8601String(),
             'read_at' => $this->read_at?->toIso8601String(),

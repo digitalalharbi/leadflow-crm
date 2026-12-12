@@ -41,6 +41,8 @@ class TemplateRenderer
             'agent' => ($agent ?? $lead->assignee)?->name,
             'company' => $company ?: $lead->tenant?->branding?->company_name ?: $lead->tenant?->name,
             'project' => $lead->project?->name,
+            'city' => $lead->city,
+            'price' => (float) $lead->project?->starting_price > 0 ? number_format((float) $lead->project->starting_price) : null,
             'questions' => $this->questions($lead),
             'facts' => $this->facts($lead),
         ];

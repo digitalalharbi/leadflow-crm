@@ -38,6 +38,9 @@ export type TemplatePayload = {
   name: string
   body: string
   is_active?: boolean
+  channel?: 'whatsapp' | 'email'
+  subject?: string | null
+  design?: import('@/features/emailStudio').EmailDesign | null
   meta_template_name?: string | null
   meta_language?: string | null
   meta_parameters?: string[] | null

@@ -68,7 +68,7 @@ class AdOAuth
     /**
      * The tokens for an approval, under the names the platform's adapter reads.
      *
-     * @return array<string,string>
+     * @return array<string,string> with `expires_at` when the platform says the access token ends
      *
      * @throws RuntimeException with a reason code only; a platform's reply may carry secrets and is never repeated
      */
@@ -78,13 +78,15 @@ class AdOAuth
         $redirect = $this->redirectUri($platform);
         $form = ['client_id' => $id, 'client_secret' => $secret, 'code' => $code, 'redirect_uri' => $redirect, 'grant_type' => 'authorization_code'];
         $http = Http::acceptJson()->timeout(30);
+        $lasts = 0;
 
         if ($platform === 'meta') {
             $url = 'https://graph.facebook.com/'.config('integrations.meta.graph_version').'/oauth/access_token';
             $short = $http->get($url, ['client_id' => $id, 'client_secret' => $secret, 'code' => $code, 'redirect_uri' => $redirect])->json('access_token');
             // The first token lasts an hour; this one about sixty days.
-            $token = $short ? $http->get($url, ['grant_type' => 'fb_exchange_token', 'client_id' => $id, 'client_secret' => $secret, 'fb_exchange_token' => $short])->json('access_token') : null;
-            $tokens = ['access_token' => $token];
+            $long = $short ? $http->get($url, ['grant_type' => 'fb_exchange_token', 'client_id' => $id, 'client_secret' => $secret, 'fb_exchange_token' => $short]) : null;
+            $lasts = (int) $long?->json('expires_in');
+            $tokens = ['access_token' => $long?->json('access_token')];
         } elseif ($platform === 'tiktok') {
             $reply = $http->post('https://business-api.tiktok.com/open_api/v1.3/oauth2/access_token/', ['app_id' => $id, 'secret' => $secret, 'auth_code' => $code]);
             $tokens = ['access_token' => $reply->json('data.access_token')];
@@ -96,6 +98,7 @@ class AdOAuth
             };
             $reply = $http->asForm()->post($url, $form);
             $tokens = ['access_token' => $reply->json('access_token'), 'refresh_token' => $reply->json('refresh_token')];
+            $lasts = $platform === 'linkedin' ? (int) $reply->json('expires_in') : 0;
         }
 
         $tokens = array_filter($tokens, fn ($t) => is_string($t) && $t !== '');
@@ -105,6 +108,11 @@ class AdOAuth
             throw new RuntimeException('exchange_failed');
         }
 
+        // Meta's long-lived token and LinkedIn's end after about sixty days and renew only by approving again.
+        if ($lasts) {
+            $tokens['expires_at'] = now()->addSeconds($lasts)->toIso8601String();
+        }
+
         return $tokens;
     }
 
@@ -112,7 +120,10 @@ class AdOAuth
     public function store(string $platform, array $tokens): AdConnection
     {
         $connection = AdConnection::query()->firstOrNew(['platform' => $platform]);
-        $connection->fill(['credentials' => $tokens, 'config' => ['via' => 'oauth'] + ($connection->config ?? []), 'mode' => 'live', 'is_active' => true]);
+        $expires = $tokens['expires_at'] ?? null;
+        unset($tokens['expires_at']);
+        $config = array_filter(['via' => 'oauth', 'expires_at' => $expires] + array_diff_key($connection->config ?? [], ['expires_at' => true]));
+        $connection->fill(['credentials' => $tokens, 'config' => $config, 'mode' => 'live', 'is_active' => true]);
         $connection->forceFill(['last_test_ok_at' => null, 'last_sync_ok_at' => null, 'last_error' => null])->save();
 
         return $connection;

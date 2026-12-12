@@ -52,6 +52,7 @@ class AlertKinds
         'sheet_sync_failed' => 'integration_failure',
         'sheet_mirror_failed' => 'integration_failure',
         'provider_disconnected' => 'integration_failure',
+        'connection_expiring' => 'integration_failure',
         'webhook_failed' => 'integration_failure',
     ];
 

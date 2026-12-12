@@ -211,6 +211,7 @@ export default {
     links_one: '1 link', links_other: '{{count}} links',
   },
   share: {
+    customDates: 'Chosen dates', from: 'From', to: 'To', platforms: 'Platforms', platformsHint: 'None selected: every source. With a selection, sections that cannot be filtered are hidden.',
     projectCreated: 'Report created',
     projectTitle: 'This project’s reports', projectHint: 'A live report on one link, or a frozen copy that does not change. Choose a type to make one.',
     intro: 'Live reports that open with a link — no sign-in. The numbers are always current.',
@@ -227,7 +228,7 @@ export default {
     preset: { executive_management: 'Executive management', marketing: 'Marketing', sales: 'Sales', client: 'Client', investor: 'Investor', partner: 'Partner' },
     presetHint: { executive_management: 'Marketing, sales, automation and tracking — 30 days with the comparison', marketing: 'Spend, campaigns and attribution', sales: 'The team, the funnel and the visits', client: 'No cost, no revenue', investor: 'Return and reservations — 90 days', partner: 'One partner’s leads only' },
     presetUnavailable: 'Needs a permission you do not hold',
-    section: { exec_marketing: 'Management: marketing', exec_sales: 'Management: sales', exec_automation: 'Management: automation', exec_tracking: 'Management: tracking', kpi_volume: 'Figures (leads, interested, visits, reservations, won)', kpi_cost: 'Cost (spend, CPL, CAC, ROAS)', kpi_revenue: 'Revenue', funnel: 'Funnel', interested: 'Interested', qualification: 'Qualification', visits: 'Visits', reservations: 'Reservations', trend: 'Daily trend', platforms: 'Platforms', campaigns: 'Campaign table', attribution: 'Attribution', team: 'Sales team', automation: 'Automation', tracking_health: 'Tracking health', insights: 'Insights', recommendations: 'Recommendations', statement: 'Partner statement' },
+    section: { sources: 'Sources and lead quality', exec_marketing: 'Management: marketing', exec_sales: 'Management: sales', exec_automation: 'Management: automation', exec_tracking: 'Management: tracking', kpi_volume: 'Figures (leads, interested, visits, reservations, won)', kpi_cost: 'Cost (spend, CPL, CAC, ROAS)', kpi_revenue: 'Revenue', funnel: 'Funnel', interested: 'Interested', qualification: 'Qualification', visits: 'Visits', reservations: 'Reservations', trend: 'Daily trend', platforms: 'Platforms', campaigns: 'Campaign table', attribution: 'Attribution', team: 'Sales team', automation: 'Automation', tracking_health: 'Tracking health', insights: 'Insights', recommendations: 'Recommendations', statement: 'Partner statement' },
     layoutHint: 'Order the sections by dragging or with the arrows, switch on what you want, and choose who sees it and for which period.', moveUp: 'Up', moveDown: 'Down', visibility: 'Who sees it', scope: 'Period', scopeReport: 'As the report',
     visibleTo: { public: 'Anyone with the link', team: 'Team only' },
     compare: 'Compare with the previous period', compareHint: 'Beside every figure, the period before it.', refresh: 'Refresh an open page', refreshEvery: { 30: 'Every 30 seconds', 60: 'Every minute', 300: 'Every 5 minutes', 900: 'Every 15 minutes' },
@@ -3363,6 +3364,7 @@ export default {
     },
   },
   reportView: {
+    sources: 'Sources and lead quality', minutes: '{{count}} min', col: { source: 'Source', leads: 'Leads', contacted: 'Contacted', qualified: 'Qualified', won: 'Won', response: 'Response', score: 'Quality' },
     exec: {
       exec_marketing: 'Marketing', exec_sales: 'Sales', exec_automation: 'Automation', exec_tracking: 'Tracking', minutes: '{{count}} min',
       label: {

@@ -8,7 +8,7 @@ import { Button, Card, CardBody, Input, Skeleton } from '@/components/ui'
 import { ExecPageSection } from '@/components/reports/ExecPages'
 import {
   AttributionSection, AutomationSection, CampaignsSection, FunnelSection, InsightsSection, InterestedSection, KpiCards, PlatformsSection,
-  QualificationSection, RecommendationsSection, ReservationsSection, StatementSection, TeamSection, TrackingHealthSection, TrendSection, useReportCtx, VisitsSection,
+  QualificationSection, RecommendationsSection, ReservationsSection, StatementSection, SourcesSection, TeamSection, TrackingHealthSection, TrendSection, useReportCtx, VisitsSection,
 } from '@/components/reports/ReportSections'
 import { useBrandingTheme, usesOwnColours } from '@/hooks/useBrandingTheme'
 import { useDocumentTitle } from '@/lib/brand'
@@ -131,6 +131,7 @@ export function ReportView({ data, refreshing = false }: { data: SharedReportDat
       case 'campaigns': return <CampaignsSection ctx={ctx} />
       case 'attribution': return <AttributionSection ctx={ctx} />
       case 'team': return <TeamSection ctx={ctx} />
+      case 'sources': return <SourcesSection ctx={ctx} />
       case 'automation': return <AutomationSection ctx={ctx} />
       case 'tracking_health': return <TrackingHealthSection ctx={ctx} />
       case 'insights': return <InsightsSection ctx={ctx} />

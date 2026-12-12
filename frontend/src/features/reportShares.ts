@@ -5,7 +5,7 @@ export type ReportTemplate = (typeof REPORT_TEMPLATES)[number]
 
 export const REPORT_SECTIONS = [
   'kpi_volume', 'kpi_cost', 'kpi_revenue', 'funnel', 'interested', 'qualification', 'visits', 'reservations', 'trend',
-  'platforms', 'campaigns', 'attribution', 'team', 'automation', 'tracking_health', 'insights', 'recommendations', 'statement',
+  'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'statement',
   'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking',
 ] as const
 export type ReportSection = (typeof REPORT_SECTIONS)[number]
@@ -47,6 +47,8 @@ export interface LayoutItem {
   days: number | null
 }
 
+export interface ReportFilters { from?: string; to?: string; platforms?: string[] }
+
 export interface ReportShare {
   id: string
   name: string
@@ -59,6 +61,7 @@ export interface ReportShare {
   /** How often an open page refreshes itself, in seconds. */
   refresh_seconds: number
   days: number
+  filters?: ReportFilters | null
   project: { id: string; name: string } | null
   /** For a partner's report: whose leads it is, and whether they may see revenue. */
   partner?: { id: string; name: string; show_revenue: boolean } | null
@@ -99,6 +102,7 @@ export interface ShareInput {
   compare?: boolean
   refresh_seconds?: number
   days?: number
+  filters?: ReportFilters | null
   project_id?: string | null
   partner_id?: string | null
   password?: string | null
@@ -194,7 +198,8 @@ export interface SharedReportData {
   trend?: { date: string; leads: number; interested: number; visits: number; reservations: number; won: number; spend?: number; revenue?: number }[]
   platforms?: { key: string; leads: number; spend?: number; revenue?: number }[]
   campaigns?: { name: string; platform: string; leads: number; qualified: number; interested: number; visits: number; reservations: number; won: number; spend?: number | null; cpl?: number | null; cac?: number | null; roas?: number | null; revenue?: number }[]
-  team?: { name: string; leads: number; interested: number; visits: number; reservations: number; won: number }[]
+  team?: { name: string; leads: number; contacted: number; interested: number; visits: number; reservations: number; won: number; response_minutes: number | null }[]
+  sources?: { platform: string; leads: number; contacted: number; qualified: number; won: number; score: number | null; response_minutes: number | null }[]
 }
 
 export type SharedReportResult =

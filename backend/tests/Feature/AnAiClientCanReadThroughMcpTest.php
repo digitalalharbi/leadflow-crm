@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Enums\LeadStatus;
 use App\Models\Lead;
+use App\Models\LeadNote;
+use App\Models\Task;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -84,5 +86,36 @@ class AnAiClientCanReadThroughMcpTest extends TestCase
         app('auth')->forgetGuards();
         $this->withHeader('Authorization', 'Bearer '.$key)
             ->postJson('/api/v1/public/mcp', ['jsonrpc' => '2.0', 'method' => 'notifications/initialized'])->assertStatus(202);
+    }
+
+    public function test_a_reading_key_cannot_write_and_a_writing_key_adds_one_note_and_one_task(): void
+    {
+        $lead = $this->lead($this->a, 'عميل ألفا');
+        $theirs = $this->lead($this->b, 'عميل بيتا');
+        $note = ['name' => 'add_lead_note', 'arguments' => ['id' => $lead->uuid, 'body' => 'يفضّل الاتصال مساءً']];
+
+        $this->rpc($this->key($this->a, ['leads:read']), 'tools/call', $note)->assertJsonPath('error.code', -32602);
+        $this->assertSame(0, LeadNote::withoutGlobalScopes()->count());
+
+        $key = $this->key($this->a, ['notes:write', 'tasks:write']);
+        $this->rpc($key, 'tools/call', $note)->assertOk()->assertJsonMissingPath('result.isError');
+
+        $task = ['name' => 'create_follow_up_task', 'arguments' => ['id' => $lead->uuid, 'title' => 'اتصل مساءً']];
+        $this->rpc($key, 'tools/call', $task)->assertOk();
+        $this->rpc($key, 'tools/call', $task)->assertOk();
+
+        $this->rpc($key, 'tools/call', ['name' => 'add_lead_note', 'arguments' => ['id' => $theirs->uuid, 'body' => 'x']])->assertJsonPath('result.isError', true);
+        $this->assertSame(1, LeadNote::withoutGlobalScopes()->count());
+        $this->assertSame(1, Task::withoutGlobalScopes()->where('title', 'اتصل مساءً')->count());
+    }
+
+    public function test_the_report_counts_only_this_company(): void
+    {
+        $this->lead($this->a, 'عميل ألفا');
+        $this->lead($this->b, 'عميل بيتا');
+
+        $text = $this->rpc($this->key($this->a, ['leads:read']), 'tools/call', ['name' => 'leads_report'])->assertOk()->json('result.content.0.text');
+
+        $this->assertSame(1, json_decode($text, true)['total']);
     }
 }

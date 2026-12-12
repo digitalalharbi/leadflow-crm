@@ -1410,6 +1410,7 @@ export default {
       hot: 'عملاء بحرارة عالية',
       appointments_awaiting_outcome: 'مواعيد بانتظار النتيجة',
       unassigned: 'عملاء بلا مسؤول',
+      automation_decisions: 'توصيات أتمتة تنتظر قرارك',
       automation_failures: 'إخفاقات الأتمتة (٧ أيام)',
       message_failures: 'رسائل فشل إرسالها (٧ أيام)',
     },
@@ -1679,6 +1680,7 @@ export default {
     rate: 'طلبات في الدقيقة', perMinute: '{{count}} طلب/دقيقة',
     limit: 'العناوين', ipsSaved: 'حُفظت العناوين المسموحة', onlyFrom: 'من {{ips}} فقط', anyAddress: 'من أي عنوان',
     empty: 'لا توجد مفاتيح بعد.',
+    mcpTitle: 'ربط مساعد ذكاء اصطناعي (MCP)', mcpHint: 'أنشئ مفتاحًا بالصلاحيات التي تريدها، ثم أضف هذا الإعداد في مساعدك وضع المفتاح مكان النجوم.', mcpCopy: 'نسخ الإعداد',
     lastUsed: 'آخر استخدام {{date}}',
     neverUsed: 'لم يُستخدم بعد',
     expires: 'ينتهي {{date}}',
@@ -1686,6 +1688,7 @@ export default {
     scope: {
       leads_read: 'قراءة العملاء', leads_write: 'إضافة عملاء', projects_read: 'قراءة المشاريع',
       visits_read: 'قراءة الزيارات', reservations_read: 'قراءة الحجوزات', revenue_read: 'قراءة الإيرادات',
+      notes_write: 'إضافة ملاحظات (ذكاء اصطناعي)', tasks_write: 'إنشاء مهام متابعة (ذكاء اصطناعي)',
     },
   },
   calls: {
@@ -1923,6 +1926,7 @@ export default {
 
   studio: {
     title: 'البريد', templates: 'النماذج', log: 'سجل الإرسال', add: 'نموذج جديد', empty: 'لا توجد نماذج بعد', emptyHint: 'أنشئ أول رسالة وشاهدها كما ستصل عميلك.',
+    blocks: 'أجزاء إضافية (اسحب لترتيبها)', moveUp: 'أعلى', moveDown: 'أسفل', block: { heading: 'عنوان', text: 'نص', button: 'زر', image: 'صورة', divider: 'فاصل' },
     subject: 'الموضوع', heading: 'العنوان داخل الرسالة', buttonLabel: 'نص الزر', buttonUrl: 'رابط الزر', accent: 'لون الرسالة', brandAccent: 'لون الشركة', showLogo: 'إظهار الشعار',
     preview: 'المعاينة', previewNote: 'معاينة ببيانات تجريبية', test: 'إرسال تجربة لي', testSent: 'أُرسلت التجربة إلى {{email}}', confirmDelete: 'حذف هذا النموذج؟',
     all: 'الكل', logEmpty: 'لا توجد رسائل', logEmptyHint: 'تظهر هنا كل رسالة تُرسل لعميل وحالتها.', schedule: 'وقت الإرسال (اختياري)', cancelSchedule: 'إلغاء الإرسال', scheduledFor: 'مجدولة {{time}}',

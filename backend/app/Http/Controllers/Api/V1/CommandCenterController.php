@@ -11,6 +11,8 @@ use App\Enums\LeadStatus;
 use App\Enums\MessageStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
+use App\Models\AutomationActionLog;
+use App\Models\AutomationRule;
 use App\Models\AutomationRun;
 use App\Models\Lead;
 use App\Models\LeadMessage;
@@ -77,6 +79,11 @@ class CommandCenterController extends Controller
         $messageFailures = $mine(LeadMessage::query())
             ->where('status', MessageStatus::Failed->value)->where('created_at', '>=', $since)->count();
 
+        // Recommendations still waiting for somebody to say yes or no (the last week, as above).
+        $decisions = $mine(AutomationActionLog::query())
+            ->where('result', AutomationActionLog::NEEDS_HUMAN)->where('mode', AutomationRule::MODE_RECOMMEND)
+            ->whereNotNull('action')->whereNull('decided_at')->where('created_at', '>=', $since)->count();
+
         $stalled = Lead::query()->visibleTo($user)->whereRaw(PipelineOverview::stalledSql())->count();
 
         $attention = collect([
@@ -88,6 +95,7 @@ class CommandCenterController extends Controller
             ['key' => 'hot', 'severity' => 'warning', 'count' => (int) $tally->hot, 'href' => '/leads?temperature=hot'],
             ['key' => 'appointments_awaiting_outcome', 'severity' => 'warning', 'count' => $awaitingOutcome, 'href' => '/follow-ups'],
             ['key' => 'unassigned', 'severity' => 'warning', 'count' => $user->seesAllLeads() ? (int) $tally->unassigned : 0, 'href' => '/leads'],
+            ['key' => 'automation_decisions', 'severity' => 'warning', 'count' => $user->seesAllLeads() ? $decisions : 0, 'href' => '/automation'],
             ['key' => 'automation_failures', 'severity' => 'warning', 'count' => $user->seesAllLeads() ? $automationFailures : 0, 'href' => '/automation'],
             ['key' => 'message_failures', 'severity' => 'warning', 'count' => $user->seesAllLeads() ? $messageFailures : 0, 'href' => '/leads'],
         ])->filter(fn (array $row) => $row['count'] > 0)->values();

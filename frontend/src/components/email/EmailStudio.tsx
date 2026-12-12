@@ -11,6 +11,7 @@ import {
 import { previewEmail, testEmail, type EmailDesign } from '@/features/emailStudio'
 import type { MessageTemplate } from '@/types/api'
 import { cn } from '@/lib/cn'
+import { BlockList } from './BlockList'
 
 /**
  * Writing a customer email and seeing it as the customer will, side by side.
@@ -103,6 +104,7 @@ function TemplateEditor({
   const clean: EmailDesign = {
     ...design,
     button_url: /^https?:\/\/\S+\.\S+/.test(design.button_url ?? '') ? design.button_url : null,
+    blocks: (design.blocks ?? []).map((block) => ({ ...block, url: /^https?:\/\/\S+\.\S+/.test(block.url ?? '') ? block.url : null })),
   }
   const draft = { subject: subject || t('studio.subject'), body: body || ' ', design: clean }
   const [settled, setSettled] = useState(draft)
@@ -174,6 +176,7 @@ function TemplateEditor({
             <Input label={t('studio.buttonLabel')} value={design.button_label ?? ''} onChange={(e) => change({ button_label: e.target.value })} />
             <Input label={t('studio.buttonUrl')} dir="ltr" placeholder="https://" value={design.button_url ?? ''} onChange={(e) => change({ button_url: e.target.value })} />
           </div>
+          <BlockList blocks={design.blocks ?? []} onChange={(blocks) => change({ blocks })} />
           <div className="flex flex-wrap items-center gap-4 text-sm">
             <label className="flex items-center gap-2">
               {t('studio.accent')}

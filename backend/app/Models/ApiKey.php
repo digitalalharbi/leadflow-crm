@@ -20,6 +20,8 @@ class ApiKey extends Model
         'leads:read', 'leads:write', 'projects:read', 'visits:read', 'reservations:read', 'revenue:read',
         // Used by the MCP tools only.
         'notes:write', 'tasks:write',
+        // The MCP's app tools: everything listed in AppAccess, as the person who issued the key.
+        'app:read', 'app:write',
     ];
 
     /** Calls a minute when the key does not set its own. */

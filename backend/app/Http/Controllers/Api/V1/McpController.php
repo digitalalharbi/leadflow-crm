@@ -2,14 +2,20 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Automation\ActionLog;
+use App\Domain\Mcp\AppAccess;
 use App\Enums\ActivityType;
 use App\Enums\LeadStatus;
 use App\Http\Controllers\Controller;
 use App\Models\ApiKey;
+use App\Models\AutomationActionLog;
+use App\Models\AutomationRule;
 use App\Models\Lead;
 use App\Models\LeadNote;
+use App\Models\MessageTemplate;
 use App\Models\Project;
 use App\Models\Task;
+use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Leads\ActivityLogger;
 use Illuminate\Http\JsonResponse;
@@ -17,13 +23,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 /**
- * A Model Context Protocol server (JSON-RPC 2.0) so an AI client can read a company's data.
+ * A Model Context Protocol server (JSON-RPC 2.0) so an AI client can work with a company's data.
  *
  * It adds no way in: the door is the company's own API key (AuthenticateApiKey), which fixes the tenant and carries its
  * scopes. Each tool names the scope it needs, `tools/list` offers only the tools the key may call, and `tools/call`
- * checks again. Every query runs under the key's tenant context, so another company's id is "not found". The only two
- * tools that write add a note or a follow-up task to a lead, each behind its own scope; neither sends anything to anyone,
- * changes a stage or deletes, and both are written to the audit log under the person who issued the key.
+ * checks again. Every query runs under the key's tenant context, so another company's id is "not found". No tool sends
+ * to a customer or deletes. The `app:` scopes act as the person who issued the key, through the app's own routes (see
+ * AppAccess), and every change is written to the audit log under that person.
  */
 class McpController extends Controller
 {
@@ -52,11 +58,26 @@ class McpController extends Controller
             'title' => ['type' => 'string', 'description' => 'What to do, up to 190 characters.'],
             'due_in_hours' => ['type' => 'integer', 'description' => '1 to 720 (default 24).'],
         ]],
+        'app_actions' => ['app:read', 'The paths app_read and app_change accept, for everything else in the app.', []],
+        'app_read' => ['app:read', 'Read any screen of the app, with the permissions of the person who issued the key.', [
+            'path' => ['type' => 'string', 'description' => 'A path from app_actions with ids filled in, e.g. reports/performance.'],
+            'query' => ['type' => 'object', 'description' => 'Filters, as the screen would send them.'],
+        ]],
+        'app_change' => ['app:write', 'Create or change something, with the permissions of the person who issued the key. Nothing is sent to a customer this way.', [
+            'method' => ['type' => 'string', 'enum' => ['POST', 'PATCH', 'PUT']],
+            'path' => ['type' => 'string', 'description' => 'A path from app_actions with ids filled in.'],
+            'body' => ['type' => 'object', 'description' => 'The fields to save. A wrong one is answered with what is expected.'],
+        ]],
+        'propose_message' => ['app:write', 'Ask for a saved message to be sent to a lead. It waits in Mohtam until a person approves it.', [
+            'lead_id' => ['type' => 'string'],
+            'channel' => ['type' => 'string', 'enum' => ['whatsapp', 'email']],
+            'template_id' => ['type' => 'string', 'description' => 'From app_read message-templates.'],
+        ]],
     ];
 
-    private const WRITES = ['add_lead_note', 'create_follow_up_task'];
+    private const WRITES = ['add_lead_note', 'create_follow_up_task', 'app_change', 'propose_message'];
 
-    public function __construct(private PublicApiController $leads) {}
+    public function __construct(private PublicApiController $leads, private AppAccess $access) {}
 
     public function __invoke(Request $request): JsonResponse
     {
@@ -83,7 +104,7 @@ class McpController extends Controller
             ]),
             'ping' => $this->result($id, (object) []),
             'tools/list' => $this->result($id, ['tools' => $this->definitions($key)]),
-            'tools/call' => $this->call($id, $key, $params),
+            'tools/call' => $this->call($request, $id, $key, $params),
             default => $this->error($id, -32601, 'Method not found.'),
         };
     }
@@ -109,7 +130,7 @@ class McpController extends Controller
         return $tools;
     }
 
-    private function call($id, ApiKey $key, array $params): JsonResponse
+    private function call(Request $request, $id, ApiKey $key, array $params): JsonResponse
     {
         $name = $params['name'] ?? null;
         $arguments = is_array($params['arguments'] ?? null) ? $params['arguments'] : [];
@@ -132,6 +153,10 @@ class McpController extends Controller
             'leads_report' => $this->report($arguments),
             'add_lead_note' => $this->addNote($key, $arguments),
             'create_follow_up_task' => $this->createTask($key, $arguments),
+            'app_actions' => ['read' => AppAccess::READS, 'change' => AppAccess::CHANGES],
+            'app_read' => $this->app($request, $key, 'GET', $arguments, 'query'),
+            'app_change' => in_array($arguments['method'] ?? null, ['POST', 'PATCH', 'PUT'], true) ? $this->app($request, $key, $arguments['method'], $arguments, 'body') : null,
+            'propose_message' => $this->proposeMessage($key, $arguments),
         };
 
         if ($data === null) {
@@ -221,6 +246,54 @@ class McpController extends Controller
         }
 
         return ['task_id' => $task->uuid, 'due_at' => $task->due_at?->toIso8601String()];
+    }
+
+    /** A screen of the app, as the person who issued the key; nothing once that person is switched off. */
+    private function app(Request $request, ApiKey $key, string $method, array $arguments, string $payload): ?array
+    {
+        $user = $this->issuer($key);
+
+        if (! $user || ! is_string($arguments['path'] ?? null)) {
+            return null;
+        }
+
+        $result = $this->access->call($user, $method, $arguments['path'], is_array($arguments[$payload] ?? null) ? $arguments[$payload] : [], $request);
+
+        if ($result !== null && $method !== 'GET') {
+            app(AuditLogger::class)->log('mcp.changed', $user, null, ['api_key' => $key->name, 'call' => $method.' '.mb_substr($arguments['path'], 0, 200), 'status' => $result['status']]);
+        }
+
+        return $result;
+    }
+
+    /** A message to a customer is a person's decision: it is filed beside the automation's own recommendations. */
+    private function proposeMessage(ApiKey $key, array $arguments): ?array
+    {
+        $user = $this->issuer($key);
+        $channel = $arguments['channel'] ?? null;
+        $lead = $this->findLead(['id' => $arguments['lead_id'] ?? null]);
+        $template = is_string($arguments['template_id'] ?? null) && Str::isUuid($arguments['template_id'])
+            ? MessageTemplate::query()->where('uuid', $arguments['template_id'])->where('channel', $channel)->active()->first()
+            : null;
+
+        if (! $user || ! $lead || ! $template || ! $user->can('update', $lead)) {
+            return null;
+        }
+
+        $action = ['type' => "send_{$channel}", 'template_uuid' => $template->uuid, 'rule_name' => 'اقتراح من المساعد'];
+        $entry = app(ActionLog::class)->record($lead, null, 'mcp.proposal', $action, AutomationActionLog::NEEDS_HUMAN, [
+            'description' => "اقتراح من المساعد — ينتظر موافقتك: إرسال «{$template->name}»",
+        ], AutomationRule::MODE_RECOMMEND);
+        app(AuditLogger::class)->log('mcp.message_proposed', $user, $lead, ['api_key' => $key->name, 'template' => $template->name]);
+
+        return ['waiting_for_approval' => true, 'id' => $entry?->uuid];
+    }
+
+    private function issuer(ApiKey $key): ?User
+    {
+        $user = $key->creator;
+
+        return $user && $user->is_active && $user->tenant_id === $key->tenant_id ? $user : null;
     }
 
     private function findLead(array $arguments): ?Lead

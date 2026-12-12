@@ -89,6 +89,21 @@ The owner approved continuing ordinary, in-scope work without asking again for e
   visibility, permissions or protection settings without the owner.
 - Documentation changes travel with the code that needs them.
 
+## The upgrade program (owner decision, 12 December 2026)
+
+Bring Mohtam to CampaignsHub's maturity — function, design and engineering, not restyling. The items, what each one is
+today and what is next are in `docs/UPGRADE_PROGRAM.md`; read it before starting program work and update it with the
+change that moves an item. CampaignsHub (`~/Developer/CampaignsHub`, read-only) is the reference.
+
+- **Keep everything that works:** features, data, reports, shared links, email, permissions and integrations.
+- **No empty pages, no controls that do nothing, no second service for what exists, no new paid service.**
+- **Arabic is Saudi white dialect**, short headings and labels, little text, few steps and dropdowns.
+- **Phone first:** iOS and Android, Chrome, Safari, Firefox and Edge.
+- **What an AI client can do is what its person can do, checked on the server,** and whatever sends to a customer,
+  spends money, changes access or deletes waits for that person's approval in Mohtam.
+- **An item is done only when it works, is tested and is verified on production.** Otherwise it says how far it got,
+  in the status vocabulary below.
+
 ## The gate
 
 ```bash

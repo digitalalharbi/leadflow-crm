@@ -282,7 +282,14 @@ export function IntegrationsPage() {
       {/* Every source on one screen, above everything else: the question
           anybody opens this page with is whether anything is still arriving. */}
       <div className="mb-2">
-        <IntegrationGrid />
+        {/* A tile opens what sets that source up: the card where there is one, else the details below. */}
+        <IntegrationGrid
+          onConfigure={(key) => {
+            setDetailOpen(true)
+            // After the details have rendered.
+            setTimeout(() => (document.getElementById(`settings-${key}`) ?? document.getElementById('integration-detail'))?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 100)
+          }}
+        />
       </div>
 
 
@@ -309,7 +316,7 @@ export function IntegrationsPage() {
       </div>
 
       {detailOpen && (
-        <div className="space-y-3" data-testid="integration-detail">
+        <div className="space-y-3" id="integration-detail" data-testid="integration-detail">
       {/*
         Arrivals come first, above the list of connections.
         The list cannot answer the question anybody actually opens this page
@@ -322,18 +329,18 @@ export function IntegrationsPage() {
 
       {/* WhatsApp is the only integration a customer configures themselves end
           to end, so it gets a full card rather than a tile in the grid. */}
-      <div className="mb-4">
+      <div className="mb-4" id="settings-whatsapp">
         {whatsappOn && <WhatsappSettingsCard />}
       </div>
 
       {can.manageIntegrations(user) && (
-        <div className="mb-4">
+        <div className="mb-4" id="settings-email">
           <EmailSettingsCard />
         </div>
       )}
 
       {can.manageIntegrations(user) && (
-        <div className="mb-4">
+        <div className="mb-4" id="settings-calls">
           <CallSettingsCard />
         </div>
       )}

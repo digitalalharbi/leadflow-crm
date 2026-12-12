@@ -2608,6 +2608,7 @@ export default {
   },
 
   adConnections: {
+    accounts: 'الحسابات', noAccounts: 'ما فيه حسابات على هذا الربط.', syncNow: 'حدّث الآن', updatedNow: 'تم التحديث: {{accounts}} حساب و{{campaigns}} حملة',
     approve: 'ربط عبر {{platform}}', approveHint: 'تنتقل إلى المنصة وتوافق هناك، ولا تلصق أي مفتاح.', manual: 'إعداد يدوي بالمفاتيح', noApp: 'الربط بالموافقة غير مفعّل بعد لهذه المنصة: يلزم تسجيل تطبيق «مهتم» فيها وإضافة بياناته على الخادم.',
     approved: 'رُبط حساب {{platform}}', approveFailed: 'لم يكتمل الربط مع {{platform}}. حاول مرة أخرى.',
     title: 'حسابات الإعلانات',

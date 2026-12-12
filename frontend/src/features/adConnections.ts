@@ -39,6 +39,20 @@ export const saveAdConnection = (platform: AdPlatformKey, body: { credentials?: 
 export const authorizeAdConnection = (platform: AdPlatformKey) =>
   apiPost<{ url: string }>(`/ad-connections/${platform}/authorize`)
 
+export interface AdAccountChoice {
+  id: string
+  name: string | null
+  currency: string | null
+  selected: boolean
+}
+
+export const fetchAdAccounts = (platform: AdPlatformKey) =>
+  apiGet<{ accounts: AdAccountChoice[] }>(`/ad-connections/${platform}/accounts`)
+
+export const chooseAdAccounts = (platform: AdPlatformKey, ids: string[]) => apiPut(`/ad-connections/${platform}/accounts`, { ids })
+
+export const syncAdConnection = (platform: AdPlatformKey) => apiPost<{ accounts: number; campaigns: number }>(`/ad-connections/${platform}/sync`)
+
 export const testAdConnection = (platform: AdPlatformKey) =>
   apiPost<{ ok: boolean; accounts?: number; error?: string; connection: AdConnectionView }>(`/ad-connections/${platform}/test`)
 

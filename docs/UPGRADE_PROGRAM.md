@@ -26,11 +26,11 @@ is stated only where it was verified.
    page are read since the sync-resilience change.
 2. A clear "reconnect" state on the source itself (the expiry alert is built in the sync-resilience change). (S)
 3. Sync history, next-update time and a reconnect state: built (sync-history change). Per-source "update now" is left. (S)
-4. No choice of accounts and lead forms after connecting. (M)
+4. Choosing ad accounts and updating a platform now: built (account-choice change). Choosing lead forms is left. (S)
 5. No shared retry / rate-limit handling for platform calls. (S)
 6. MCP has no OAuth for clients (keys only), no approval of ad proposals from the client, and no MCP client. (L)
 7. Arabic glossary with a forbidden-terms test; Saudi white wording; labelled menu sections with page tabs. (M)
-8. Agent memory and skills. (M)
+8. Agent memory: built. Skills, as a notion, do not exist in either product.
 9. A visual pass over home, leads, conversations and reports, checked on phone, Safari, Firefox and Edge. (L)
 10. Report file attached to a scheduled email: conflicts with "the email carries the link, never the numbers"; needs the
     owner's decision.

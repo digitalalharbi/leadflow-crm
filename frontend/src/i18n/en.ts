@@ -2369,6 +2369,7 @@ export default {
   },
 
   adConnections: {
+    accounts: 'Accounts', noAccounts: 'This connection reaches no accounts.', syncNow: 'Update now', updatedNow: 'Updated: {{accounts}} accounts, {{campaigns}} campaigns',
     approve: 'Connect with {{platform}}', approveHint: 'You approve on the platform itself; no key to paste.', manual: 'Set up by hand with keys', noApp: 'Connecting by approval is not switched on for this platform yet: «Mohtam» needs an app registered there and its details on the server.',
     approved: '{{platform}} connected', approveFailed: 'Connecting {{platform}} did not finish. Try again.',
     title: 'Ad accounts',

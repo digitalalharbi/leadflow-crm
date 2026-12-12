@@ -20,7 +20,7 @@ class ReportTemplates
     /** Every section, in the order a report lists them when nobody has said otherwise. @var list<string> */
     public const SECTIONS = [
         'kpi_volume', 'kpi_cost', 'kpi_revenue', 'funnel', 'interested', 'qualification', 'visits', 'reservations', 'trend',
-        'platforms', 'campaigns', 'attribution', 'team', 'automation', 'tracking_health', 'insights', 'recommendations', 'statement',
+        'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'statement',
         // The four pages of the management report: marketing, sales, automation and tracking, each a group of figures.
         'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking',
     ];
@@ -34,6 +34,9 @@ class ReportTemplates
     public const VISIBILITY = ['public', 'team'];
 
     public const PERIODS = [7, 30, 90, 365];
+
+    /** Sections built from engines that cannot be narrowed to a platform: left out rather than shown unfiltered. */
+    public const NOT_BY_PLATFORM = ['attribution', 'automation', 'tracking_health', 'insights', 'recommendations', 'statement', 'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking'];
 
     /** Each template: the sections it starts with, in the order they appear. */
     public const TEMPLATES = [
@@ -53,7 +56,7 @@ class ReportTemplates
     ];
 
     /** What a partner's report may never carry, whatever was switched on: the company's own cost and other people's data. */
-    public const NOT_FOR_PARTNERS = ['kpi_cost', 'platforms', 'campaigns', 'attribution', 'team', 'automation', 'tracking_health', 'insights', 'recommendations', 'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking'];
+    public const NOT_FOR_PARTNERS = ['kpi_cost', 'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking'];
 
     /** @return list<string> the template's sections in order, then the rest (off) */
     private static function order(string $template): array

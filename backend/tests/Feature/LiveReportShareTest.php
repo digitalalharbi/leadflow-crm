@@ -106,7 +106,7 @@ class LiveReportShareTest extends TestCase
         $this->assertArrayNotHasKey('spend', $data['campaigns'][0]);
         $this->assertArrayNotHasKey('funnel', $data);
         // Names only: a link that leaves the building carries no contact details.
-        $this->assertSame(['name', 'leads', 'interested', 'visits', 'reservations', 'won'], array_keys($data['team'][0]));
+        $this->assertSame(['name', 'leads', 'contacted', 'qualified', 'interested', 'visits', 'reservations', 'won', 'score', 'response_minutes'], array_keys($data['team'][0]));
 
         $this->actingAs($this->t['admin'])->patchJson("/api/v1/report-shares/{$share['id']}", ['sections' => ['kpi_volume' => true]])->assertOk();
         $this->assertSame(['kpi_volume'], $this->open($share)->json('data.sections'));

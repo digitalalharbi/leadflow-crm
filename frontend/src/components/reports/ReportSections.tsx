@@ -356,7 +356,40 @@ export function TeamSection({ ctx }: { ctx: Ctx }) {
   return (
     <Card data-testid="shared-team"><CardBody>
       <h2 className="t-card-title mb-3">{t('manager.team')}</h2>
-      <RankBars limit={8} items={(ctx.data.team ?? []).map((m) => ({ key: m.name, label: m.name, value: m.won, note: <span className="tabular-nums" dir="ltr">{m.leads} · {m.won}</span> }))} />
+      <RankBars limit={8} items={(ctx.data.team ?? []).map((m) => ({ key: m.name, label: m.name, value: m.won, note: <span className="tabular-nums" dir="ltr">{m.leads} · {m.won}{m.response_minutes !== null && m.response_minutes !== undefined ? ` · ${t('reportView.minutes', { count: m.response_minutes })}` : ''}</span> }))} />
+    </CardBody></Card>
+  )
+}
+
+/** Each source judged by what its leads became, not only by how many there were. */
+export function SourcesSection({ ctx }: { ctx: Ctx }) {
+  const { t } = useTranslation()
+  const rows = ctx.data.sources ?? []
+  const share = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : '—')
+
+  return (
+    <Card data-testid="shared-sources"><CardBody>
+      <h2 className="t-card-title mb-3">{t('reportView.sources')}</h2>
+      <div className="overflow-x-auto">
+        <table className="w-full text-[0.9375rem]">
+          <thead className="text-[var(--color-ink-muted)]">
+            <tr>{(['source', 'leads', 'contacted', 'qualified', 'won', 'response', 'score'] as const).map((key) => <th key={key} className="px-2 py-1 text-start font-semibold">{t(`reportView.col.${key}`)}</th>)}</tr>
+          </thead>
+          <tbody className="divide-y divide-[var(--color-line)]">
+            {rows.map((row) => (
+              <tr key={row.platform}>
+                <td className="px-2 py-1.5 font-semibold">{t(`platforms.${row.platform}`, { defaultValue: row.platform })}</td>
+                <td className="px-2 py-1.5 tabular-nums">{row.leads}</td>
+                <td className="px-2 py-1.5 tabular-nums">{share(row.contacted, row.leads)}</td>
+                <td className="px-2 py-1.5 tabular-nums">{share(row.qualified, row.leads)}</td>
+                <td className="px-2 py-1.5 tabular-nums">{row.won}</td>
+                <td className="px-2 py-1.5 tabular-nums">{row.response_minutes === null ? '—' : t('reportView.minutes', { count: row.response_minutes })}</td>
+                <td className="px-2 py-1.5 tabular-nums">{row.score ?? '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </CardBody></Card>
   )
 }

@@ -9,6 +9,7 @@ use App\Domain\Mail\ReportEmail;
 use App\Domain\Reports\LiveReport;
 use App\Domain\Reports\ReportPresets;
 use App\Domain\Reports\ReportTemplates;
+use App\Enums\Platform;
 use App\Http\Controllers\Controller;
 use App\Models\Partner;
 use App\Models\Project;
@@ -20,6 +21,7 @@ use App\Support\ProjectContext;
 use App\Support\TenantContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -71,6 +73,7 @@ class ReportShareController extends Controller
             'compare' => (bool) ($data['compare'] ?? $preset['compare'] ?? false),
             'refresh_seconds' => $data['refresh_seconds'] ?? $preset['refresh_seconds'] ?? 60,
             'days' => $data['days'] ?? $preset['days'] ?? 30,
+            'filters' => $this->filters($data),
             'project_id' => $this->projectId($data),
             'partner_id' => $this->partnerId($data),
             'expires_at' => $data['expires_at'] ?? null,
@@ -107,6 +110,10 @@ class ReportShareController extends Controller
             $this->assertMaySee($request, $sections, array_filter($share->sections ?? []));
             $share->layout = $layout;
             $share->sections = $sections;
+        }
+
+        if (array_key_exists('filters', $data)) {
+            $share->filters = $this->filters($data);
         }
 
         foreach (['compare', 'refresh_seconds'] as $field) {
@@ -226,7 +233,7 @@ class ReportShareController extends Controller
 
     private function copyOf(Request $request, ReportShare $source, string $name): ReportShare
     {
-        $copy = new ReportShare($source->only(['template', 'sections', 'layout', 'compare', 'refresh_seconds', 'days', 'project_id', 'partner_id']) + [
+        $copy = new ReportShare($source->only(['template', 'sections', 'layout', 'compare', 'refresh_seconds', 'days', 'project_id', 'partner_id', 'filters']) + [
             'name' => mb_substr($name, 0, 190), 'created_by' => $request->user()->id,
         ]);
         $copy->rotateToken();
@@ -349,7 +356,24 @@ class ReportShareController extends Controller
             'partner_id' => ['sometimes', 'nullable', 'uuid'],
             'password' => ['sometimes', 'nullable', 'string', 'min:4', 'max:100'],
             'expires_at' => ['sometimes', 'nullable', 'date', 'after:now'],
+            'filters' => ['sometimes', 'nullable', 'array:from,to,platforms'],
+            'filters.from' => ['nullable', 'date_format:Y-m-d', 'required_with:filters.to'],
+            'filters.to' => ['nullable', 'date_format:Y-m-d', 'required_with:filters.from', 'after_or_equal:filters.from'],
+            'filters.platforms' => ['nullable', 'array', 'max:12'],
+            'filters.platforms.*' => [Rule::enum(Platform::class)],
         ]);
+    }
+
+    /** @return array<string,mixed>|null only what was really chosen */
+    private function filters(array $data): ?array
+    {
+        $given = array_filter((array) ($data['filters'] ?? []));
+
+        if (isset($given['from'], $given['to'])) {
+            abort_if(Carbon::parse($given['from'])->diffInDays(Carbon::parse($given['to'])) > 365, 422, 'A report covers at most a year.');
+        }
+
+        return $given ?: null;
     }
 
     /**
@@ -416,6 +440,7 @@ class ReportShareController extends Controller
     {
         return [
             'name' => $share->name, 'template' => $share->template, 'sections' => $share->sections, 'days' => $share->days,
+            'filters' => $share->filters,
             'project_id' => $share->project_id, 'partner_id' => $share->partner_id, 'expires_at' => $share->expires_at?->toIso8601String(), 'has_password' => $share->hasPassword(),
         ];
     }
@@ -434,6 +459,7 @@ class ReportShareController extends Controller
             'refresh_seconds' => (int) ($share->refresh_seconds ?: 60),
             'partner' => $share->partner_id ? ['id' => $share->partner?->uuid, 'name' => $share->partner?->name, 'show_revenue' => (bool) $share->partner?->show_revenue] : null,
             'days' => $share->days,
+            'filters' => $share->filters,
             'project' => $share->relationLoaded('project') && $share->project ? ['id' => $share->project->uuid, 'name' => $share->project->name] : null,
             'url' => $share->url(),
             'status' => $share->status(),

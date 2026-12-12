@@ -2,8 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Platform\PlatformSettings;
+use App\Jobs\SyncAdConnection;
 use App\Models\AdConnection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -18,6 +21,7 @@ class AdAccountApprovalTest extends TestCase
     {
         parent::setUp();
         $this->t = $this->provisionTenant('Approve Co');
+        Bus::fake([SyncAdConnection::class]);
         config(['integrations.snapchat.client_id' => 'app-id', 'integrations.snapchat.client_secret' => 'app-secret']);
     }
 
@@ -51,6 +55,20 @@ class AdAccountApprovalTest extends TestCase
         $this->assertSame($this->t['tenant']->id, $connection->tenant_id);
         $this->assertEquals(['access_token' => 'short', 'refresh_token' => 'long'], $connection->credentials);
         $this->assertSame('app-secret', $connection->credential('client_secret'), 'read from the environment when needed');
+    }
+
+    public function test_the_platforms_keys_come_from_the_console_and_the_accounts_are_read_right_after_approval(): void
+    {
+        config(['integrations.snapchat.client_id' => null, 'integrations.snapchat.client_secret' => null]);
+        app(PlatformSettings::class)->put('snapchat.client_id', 'console-id', null);
+        app(PlatformSettings::class)->put('snapchat.client_secret', 'console-secret', null);
+        app(PlatformSettings::class)->apply();
+        Http::fake(['*' => Http::response(['access_token' => 'short', 'refresh_token' => 'long'])]);
+
+        $this->back($this->state())->assertRedirectContains('ads=connected');
+
+        Http::assertSent(fn ($request) => str_contains($request->body(), 'client_id=console-id'));
+        Bus::assertDispatched(SyncAdConnection::class);
     }
 
     public function test_a_state_works_once_and_only_for_its_own_platform(): void

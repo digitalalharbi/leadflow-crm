@@ -52,6 +52,10 @@ class LiveReport
     {
         $this->engine = [];
         $plan = array_values(array_filter(ReportTemplates::plan($share, $audience), fn (array $row) => $allowed === null || $allowed($row['key'])));
+        if ($this->platformsOf($share) !== []) {
+            $plan = array_values(array_filter($plan, fn (array $row) => ! in_array($row['key'], ReportTemplates::NOT_BY_PLATFORM, true)));
+        }
+
         $keys = array_column($plan, 'key');
         $days = array_column($plan, 'days', 'key');
         $has = fn (string $section) => in_array($section, $keys, true);
@@ -72,7 +76,9 @@ class LiveReport
                 'currency' => $currency,
                 'compare' => (bool) $share->compare,
                 'refresh_seconds' => (int) ($share->refresh_seconds ?: 60),
-            ] + ($share->compare ? ['previous' => ['from' => $main['prev_from']->toDateString(), 'to' => $main['prev_to']->toDateString()]] : []),
+            ] + ($this->platformsOf($share) !== [] ? ['platforms' => $this->platformsOf($share)] : [])
+                + (isset($share->filters['from']) ? ['fixed' => true] : [])
+                + ($share->compare ? ['previous' => ['from' => $main['prev_from']->toDateString(), 'to' => $main['prev_to']->toDateString()]] : []),
             'sections' => $keys,
         ];
 
@@ -90,7 +96,8 @@ class LiveReport
                 'platforms' => $out + ['platforms' => $this->platforms($share, $window, $money, $earnings)],
                 'campaigns' => $out + ['campaigns' => $this->campaigns($share, $window, $money, $earnings)],
                 'attribution' => $out + ['attribution' => $this->attribution($share, $window, $earnings)],
-                'team' => $out + ['team' => $this->team($window['from'], $window['to'], $share->project_id)],
+                'team' => $out + ['team' => $this->team($share, $window)],
+                'sources' => $out + ['sources' => $this->sources($share, $window)],
                 'automation' => $out + ['automation' => $this->automation($window)],
                 'tracking_health' => $out + ['tracking_health' => $this->trackingHealth()],
                 'exec_marketing' => $out + ['exec_marketing' => $this->execMarketing($share, $window)],
@@ -113,9 +120,16 @@ class LiveReport
      */
     private function window(ReportShare $share, ?int $days): array
     {
-        $days = max(1, $days ?? $share->days);
-        $to = CarbonImmutable::today()->endOfDay();
-        $from = $to->subDays($days - 1)->startOfDay();
+        if (isset($share->filters['from'], $share->filters['to'])) {
+            // Chosen dates stay the chosen dates, whatever a section's own period says.
+            $from = CarbonImmutable::parse($share->filters['from'])->startOfDay();
+            $to = CarbonImmutable::parse($share->filters['to'])->endOfDay();
+            $days = (int) $from->diffInDays($to->startOfDay()) + 1;
+        } else {
+            $days = max(1, $days ?? $share->days);
+            $to = CarbonImmutable::today()->endOfDay();
+            $from = $to->subDays($days - 1)->startOfDay();
+        }
         $prevTo = $from->subDay()->endOfDay();
 
         return ['from' => $from, 'to' => $to, 'days' => $days, 'prev_from' => $prevTo->subDays($days - 1)->startOfDay(), 'prev_to' => $prevTo];
@@ -127,6 +141,12 @@ class LiveReport
         return $this->engine[$from->toDateString().'|'.$to->toDateString()] ??= (new CampaignRevenue(null))->build($from, $to, $share->project_id);
     }
 
+    /** @return list<string> the platforms this report is narrowed to; none means all of them */
+    private function platformsOf(ReportShare $share): array
+    {
+        return array_values((array) ($share->filters['platforms'] ?? []));
+    }
+
     /** @return Builder<Lead> every lead that arrived in the window, within the report's project and partner */
     private function leads(ReportShare $share, array $window, bool $previous = false): Builder
     {
@@ -134,7 +154,8 @@ class LiveReport
 
         return Lead::query()->reorder()->whereBetween('leads.created_at', [$from, $to])
             ->when($share->project_id, fn ($q) => $q->where('leads.project_id', $share->project_id))
-            ->when($share->partner_id, fn ($q) => $q->where('leads.partner_id', $share->partner_id));
+            ->when($share->partner_id, fn ($q) => $q->where('leads.partner_id', $share->partner_id))
+            ->when($this->platformsOf($share), fn ($q, $platforms) => $q->whereIn('leads.platform', $platforms));
     }
 
     /**
@@ -148,7 +169,7 @@ class LiveReport
         $counts = LeadFunnel::counts($this->leads($share, $window, $previous))['steps'];
         $earned = round(((int) $this->leads($share, $window, $previous)->where('leads.status', 'won')->sum('deal_value_minor')) / 100, 2);
         [$from, $to] = $previous ? [$window['prev_from'], $window['prev_to']] : [$window['from'], $window['to']];
-        $spend = $this->revenue($share, $from, $to)['totals']['spend'];
+        $spend = $this->spend($share, $from, $to);
 
         return [
             'leads' => $counts['leads'], 'interested' => $counts['interested'], 'visits' => $counts['visit'], 'reservations' => $counts['reservation'], 'won' => $counts['won'],
@@ -158,6 +179,20 @@ class LiveReport
             'roas' => $spend !== null && $spend > 0 ? round($earned / $spend, 2) : null,
             'revenue' => $earned,
         ];
+    }
+
+    private function spend(ReportShare $share, CarbonImmutable $from, CarbonImmutable $to): ?float
+    {
+        $engine = $this->revenue($share, $from, $to);
+        $platforms = $this->platformsOf($share);
+
+        if ($platforms === []) {
+            return $engine['totals']['spend'];
+        }
+
+        $known = collect($engine['mix']['platforms'])->whereIn('key', $platforms)->pluck('spend')->filter(fn ($v) => $v !== null);
+
+        return $known->isEmpty() ? null : (float) $known->sum();
     }
 
     private const KPI_KEYS = [
@@ -190,7 +225,7 @@ class LiveReport
     private function funnel(ReportShare $share, array $window, bool $money): array
     {
         $counts = LeadFunnel::full($this->leads($share, $window));
-        $spend = $this->revenue($share, $window['from'], $window['to'])['totals']['spend'];
+        $spend = $this->spend($share, $window['from'], $window['to']);
         $previous = null;
 
         return collect(LeadFunnel::FULL_STEPS)->map(function (string $step) use ($counts, &$previous, $money, $spend) {
@@ -230,7 +265,7 @@ class LiveReport
     private function visits(ReportShare $share, array $window): array
     {
         $visits = fn () => Appointment::query()->reorder()->whereBetween('appointments.scheduled_at', [$window['from'], $window['to']])
-            ->whereHas('lead', fn ($l) => $l->when($share->project_id, fn ($q) => $q->where('leads.project_id', $share->project_id))->when($share->partner_id, fn ($q) => $q->where('leads.partner_id', $share->partner_id)));
+            ->whereHas('lead', fn ($l) => $l->when($share->project_id, fn ($q) => $q->where('leads.project_id', $share->project_id))->when($share->partner_id, fn ($q) => $q->where('leads.partner_id', $share->partner_id))->when($this->platformsOf($share), fn ($q, $p) => $q->whereIn('leads.platform', $p)));
 
         $row = $visits()->selectRaw("
             count(*) filter (where appointments.status in ('confirmed','rescheduled','scheduled')) as booked,
@@ -254,7 +289,7 @@ class LiveReport
     private function reservations(ReportShare $share, array $window): array
     {
         $row = Reservation::query()->reorder()->whereBetween('reservations.created_at', [$window['from'], $window['to']])
-            ->whereHas('lead', fn ($l) => $l->when($share->project_id, fn ($q) => $q->where('leads.project_id', $share->project_id))->when($share->partner_id, fn ($q) => $q->where('leads.partner_id', $share->partner_id)))
+            ->whereHas('lead', fn ($l) => $l->when($share->project_id, fn ($q) => $q->where('leads.project_id', $share->project_id))->when($share->partner_id, fn ($q) => $q->where('leads.partner_id', $share->partner_id))->when($this->platformsOf($share), fn ($q, $p) => $q->whereIn('leads.platform', $p)))
             ->selectRaw("
                 count(*) filter (where reservations.status = 'pending') as pending,
                 count(*) filter (where reservations.status = 'confirmed') as confirmed,
@@ -282,6 +317,7 @@ class LiveReport
         $revenue = $this->revenue($share, $window['from'], $window['to']);
         $days = $this->dailyFigures($this->leads($share, $window));
         $spent = collect($revenue['trend'])->pluck('spend', 'date');
+        $money = $money && $this->platformsOf($share) === [];
 
         $out['trend'] = collect($revenue['trend'])->map(function (array $day) use ($days, $spent, $money, $earnings) {
             $r = $days->get($day['date']);
@@ -325,18 +361,24 @@ class LiveReport
     /** @return list<array<string,mixed>> */
     private function platforms(ReportShare $share, array $window, bool $money, bool $earnings): array
     {
-        return collect($this->revenue($share, $window['from'], $window['to'])['mix']['platforms'])->map(fn (array $p) => array_intersect_key($p, array_flip(array_filter([
-            'key', 'leads', $money ? 'spend' : null, $earnings ? 'revenue' : null,
-        ]))))->all();
+        $chosen = $this->platformsOf($share);
+
+        return collect($this->revenue($share, $window['from'], $window['to'])['mix']['platforms'])
+            ->when($chosen !== [], fn ($rows) => $rows->whereIn('key', $chosen))->values()->map(fn (array $p) => array_intersect_key($p, array_flip(array_filter([
+                'key', 'leads', $money ? 'spend' : null, $earnings ? 'revenue' : null,
+            ]))))->all();
     }
 
     /** @return list<array<string,mixed>> */
     private function campaigns(ReportShare $share, array $window, bool $money, bool $earnings): array
     {
-        return collect($this->revenue($share, $window['from'], $window['to'])['campaigns'])->take(10)->map(fn (array $row) => array_intersect_key($row, array_flip(array_filter([
-            'name', 'platform', 'leads', 'qualified', 'interested', 'visits', 'reservations', 'won',
-            $money ? 'spend' : null, $money ? 'cpl' : null, $money ? 'cac' : null, ($money && $earnings) ? 'roas' : null, $earnings ? 'revenue' : null,
-        ]))))->values()->all();
+        $chosen = $this->platformsOf($share);
+
+        return collect($this->revenue($share, $window['from'], $window['to'])['campaigns'])
+            ->when($chosen !== [], fn ($rows) => $rows->whereIn('platform', $chosen))->take(10)->map(fn (array $row) => array_intersect_key($row, array_flip(array_filter([
+                'name', 'platform', 'leads', 'qualified', 'interested', 'visits', 'reservations', 'won',
+                $money ? 'spend' : null, $money ? 'cpl' : null, $money ? 'cac' : null, ($money && $earnings) ? 'roas' : null, $earnings ? 'revenue' : null,
+            ]))))->values()->all();
     }
 
     /**
@@ -357,33 +399,62 @@ class LiveReport
     }
 
     /**
-     * Who is carrying what: leads, how many reached each step, per person. Names only — a link
-     * that leaves the building does not carry an email address or a phone number.
+     * Who is carrying what. Names only — a link that leaves the building does not carry an email address
+     * or a phone number.
      *
      * @return list<array<string,mixed>>
      */
-    private function team(CarbonImmutable $from, CarbonImmutable $to, ?int $projectId): array
+    private function team(ReportShare $share, array $window): array
+    {
+        $rows = $this->performanceBy($share, $window, 'leads.assigned_to');
+        $names = User::query()->whereIn('id', array_column($rows, 'key'))->pluck('name', 'id');
+
+        return array_map(fn (array $row) => ['name' => $names[$row['key']] ?? '—'] + array_diff_key($row, ['key' => 0]), $rows);
+    }
+
+    /**
+     * Where the leads came from and what became of them: how many were reached, how fast, how good they were.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function sources(ReportShare $share, array $window): array
+    {
+        return array_map(
+            fn (array $row) => ['platform' => $row['key']] + array_diff_key($row, ['key' => 0]),
+            $this->performanceBy($share, $window, 'leads.platform'),
+        );
+    }
+
+    /**
+     * The same figures per person or per platform. The response time is the middle one, in minutes from
+     * assignment to first contact, over the leads that were contacted: none contacted is a dash, not zero.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function performanceBy(ReportShare $share, array $window, string $column): array
     {
         $stage = LeadFunnel::stages();
 
-        $rows = Lead::query()->reorder()->whereNotNull('leads.assigned_to')
-            ->whereBetween('leads.created_at', [$from, $to])
-            ->when($projectId, fn ($q) => $q->where('leads.project_id', $projectId))
-            ->selectRaw("leads.assigned_to, count(*) as leads,
+        return $this->leads($share, $window)->whereNotNull($column)
+            ->selectRaw("{$column} as key, count(*) as leads,
+                count(*) filter (where leads.first_contact_at is not null) as contacted,
+                count(*) filter (where leads.qualification_status = ?) as qualified,
                 count(*) filter (where {$stage['interested']}) as interested,
                 count(*) filter (where {$stage['visit']}) as visits,
                 count(*) filter (where {$stage['reservation']}) as reservations,
-                count(*) filter (where {$stage['won']}) as won")
-            ->groupBy('leads.assigned_to')->orderByDesc('won')->orderByDesc('leads')->limit(10)->get();
-
-        $names = User::query()->whereIn('id', $rows->pluck('assigned_to'))->pluck('name', 'id');
-
-        /** @var Collection<int,object> $rows */
-        return $rows->map(fn ($r) => [
-            'name' => $names[$r->assigned_to] ?? '—',
-            'leads' => (int) $r->leads, 'interested' => (int) $r->interested, 'visits' => (int) $r->visits,
-            'reservations' => (int) $r->reservations, 'won' => (int) $r->won,
-        ])->values()->all();
+                count(*) filter (where {$stage['won']}) as won,
+                round(avg(leads.score)) as score,
+                percentile_cont(0.5) within group (order by extract(epoch from (leads.first_contact_at - leads.assigned_at)) / 60)
+                    filter (where leads.first_contact_at is not null and leads.assigned_at is not null and leads.first_contact_at >= leads.assigned_at) as response_minutes",
+                [QualificationStatus::Qualified->value])
+            ->groupBy($column)->orderByDesc('won')->orderByDesc('leads')->limit(10)->toBase()->get()
+            ->map(fn (object $r) => [
+                'key' => $r->key,
+                'leads' => (int) $r->leads, 'contacted' => (int) $r->contacted, 'qualified' => (int) $r->qualified,
+                'interested' => (int) $r->interested, 'visits' => (int) $r->visits, 'reservations' => (int) $r->reservations, 'won' => (int) $r->won,
+                'score' => $r->score === null ? null : (int) $r->score,
+                'response_minutes' => $r->response_minutes === null ? null : (int) round((float) $r->response_minutes),
+            ])->all();
     }
 
     /** How much of the talking the automation did, and how many people are waiting for a human. @return array<string,mixed> */

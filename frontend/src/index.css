@@ -734,8 +734,8 @@
   [data-testid='app-header'] { height: 3.5rem; top: 0; }
   [data-testid='app-header'] .chrome-circle { width: 2.5rem; height: 2.5rem; }
   .t-page-title { font-size: 1.5rem; }
-  /* Eighteen destinations must fit a 768px frame without stretching the page: 27px targets, a pointer-only surface (the rail is hidden below `lg`). */
-  .rail-item { width: 1.6875rem; height: 1.6875rem; }
+  /* Nineteen destinations must fit a 768px frame without stretching the page: 25px targets (above the 24px minimum), a pointer-only surface (the rail is hidden below `lg`). */
+  .rail-item { width: 1.5625rem; height: 1.5625rem; }
   [data-testid='icon-rail'] { width: 3.25rem; }
 }
 

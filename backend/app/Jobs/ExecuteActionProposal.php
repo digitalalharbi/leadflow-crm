@@ -11,11 +11,14 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Throwable;
 
 /** Runs one approved proposal. Safe to retry: the gateway executes each proposal at most once. */
 class ExecuteActionProposal implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+
+    public const UNKNOWN_OUTCOME = 'انقطع التنفيذ قبل أن تؤكده المنصة. تحقق من المنصة قبل إعادة الاقتراح.';
 
     public int $tries = 1;
 
@@ -31,5 +34,13 @@ class ExecuteActionProposal implements ShouldQueue
         }
 
         $context->withTenant($tenant, fn () => $gateway->execute($this->proposalId, $this->userId));
+    }
+
+    /** A worker that died mid-way leaves no answer from the platform: say so, and never send it again by itself. */
+    public function failed(?Throwable $e): void
+    {
+        app(TenantContext::class)->withoutScope(fn () => ActionProposal::query()->whereKey($this->proposalId)
+            ->where('status', ActionProposal::EXECUTING)
+            ->update(['status' => ActionProposal::FAILED, 'error' => self::UNKNOWN_OUTCOME]));
     }
 }

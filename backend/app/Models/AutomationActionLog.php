@@ -34,12 +34,12 @@ class AutomationActionLog extends Model
 
     protected $fillable = [
         'lead_id', 'automation_rule_id', 'scheduled_action_id', 'rule_name', 'trigger', 'action_type',
-        'channel', 'mode', 'result', 'before', 'after', 'description', 'happened_at',
+        'channel', 'mode', 'result', 'before', 'after', 'description', 'happened_at', 'action', 'decided_by', 'decided_at',
     ];
 
     protected function casts(): array
     {
-        return ['happened_at' => 'datetime'];
+        return ['happened_at' => 'datetime', 'action' => 'array', 'decided_at' => 'datetime'];
     }
 
     public function lead(): BelongsTo
@@ -50,6 +50,18 @@ class AutomationActionLog extends Model
     public function rule(): BelongsTo
     {
         return $this->belongsTo(AutomationRule::class, 'automation_rule_id');
+    }
+
+    /** A recommendation a person has not yet answered. A hand-off is also "needs a human", and is not one. */
+    public function awaitsDecision(): bool
+    {
+        return $this->result === self::NEEDS_HUMAN && $this->mode === AutomationRule::MODE_RECOMMEND
+            && $this->action !== null && $this->decided_at === null;
+    }
+
+    public function canRetry(): bool
+    {
+        return $this->result === self::FAILED && $this->action !== null && $this->decided_at === null;
     }
 
     /** Which channel an action speaks on, for the history's channel column. */

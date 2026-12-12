@@ -125,6 +125,7 @@ export default {
     organizationHint: 'اتركه فاضي إذا عندك حساب واحد',
   },
   nav: {
+    emails: 'البريد',
     administration: 'الإدارة',
     appearance: { label: 'المظهر', light: 'نهاري', dark: 'ليلي', system: 'تلقائي' },
     access: 'الصلاحيات',
@@ -279,6 +280,7 @@ export default {
     links_zero: 'بلا روابط', links_one: 'رابط واحد', links_two: 'رابطان', links_few: '{{count}} روابط', links_many: '{{count}} رابطًا', links_other: '{{count}} رابط',
   },
   share: {
+    customDates: 'تواريخ محددة', from: 'من', to: 'إلى', platforms: 'المنصات', platformsHint: 'بدون اختيار: كل المصادر. عند الاختيار تُخفى الأقسام التي لا يمكن تصفيتها.',
     projectCreated: 'أُنشئ التقرير',
     projectTitle: 'تقارير هذا المشروع', projectHint: 'تقرير حي برابط ثابت، أو نسخة مجمّدة لا تتغير. اختر نوعًا لإنشائه.',
     intro: 'تقارير حية تفتح برابط — دون تسجيل دخول. الأرقام دائمًا محدّثة.',
@@ -295,7 +297,7 @@ export default {
     preset: { executive_management: 'الإدارة التنفيذية', marketing: 'التسويق', sales: 'المبيعات', client: 'العميل', investor: 'المستثمر', partner: 'الشريك' },
     presetHint: { executive_management: 'التسويق والمبيعات والأتمتة والتتبع — ٣٠ يومًا مع المقارنة', marketing: 'الإنفاق والحملات والإسناد', sales: 'الفريق والمسار والزيارات', client: 'بلا تكلفة ولا إيراد', investor: 'العائد والحجوزات — ٩٠ يومًا', partner: 'عملاء شريك واحد فقط' },
     presetUnavailable: 'يحتاج صلاحية لا تملكها',
-    section: { exec_marketing: 'الإدارة: التسويق', exec_sales: 'الإدارة: المبيعات', exec_automation: 'الإدارة: الأتمتة', exec_tracking: 'الإدارة: التتبع', kpi_volume: 'الأرقام (عملاء، مهتمون، زيارات، حجوزات، صفقات)', kpi_cost: 'التكلفة (الإنفاق، تكلفة العميل، تكلفة الصفقة، العائد)', kpi_revenue: 'الإيراد', funnel: 'المسار', interested: 'المهتمون', qualification: 'التأهيل', visits: 'الزيارات', reservations: 'الحجوزات', trend: 'الاتجاه اليومي', platforms: 'المنصات', campaigns: 'جدول الحملات', attribution: 'نسب الفضل', team: 'فريق المبيعات', automation: 'الأتمتة', tracking_health: 'صحة التتبع', insights: 'الرؤى', recommendations: 'التوصيات', statement: 'كشف الشريك' },
+    section: { sources: 'المصادر وجودة العملاء', exec_marketing: 'الإدارة: التسويق', exec_sales: 'الإدارة: المبيعات', exec_automation: 'الإدارة: الأتمتة', exec_tracking: 'الإدارة: التتبع', kpi_volume: 'الأرقام (عملاء، مهتمون، زيارات، حجوزات، صفقات)', kpi_cost: 'التكلفة (الإنفاق، تكلفة العميل، تكلفة الصفقة، العائد)', kpi_revenue: 'الإيراد', funnel: 'المسار', interested: 'المهتمون', qualification: 'التأهيل', visits: 'الزيارات', reservations: 'الحجوزات', trend: 'الاتجاه اليومي', platforms: 'المنصات', campaigns: 'جدول الحملات', attribution: 'نسب الفضل', team: 'فريق المبيعات', automation: 'الأتمتة', tracking_health: 'صحة التتبع', insights: 'الرؤى', recommendations: 'التوصيات', statement: 'كشف الشريك' },
     layoutHint: 'رتّب الأقسام بالسحب أو بالأسهم، وفعّل ما تريد، وحدّد من يراه وأي فترة.', moveUp: 'أعلى', moveDown: 'أسفل', visibility: 'من يراه', scope: 'الفترة', scopeReport: 'كما في التقرير',
     visibleTo: { public: 'كل من لديه الرابط', team: 'الفريق فقط' },
     compare: 'قارن بالفترة السابقة', compareHint: 'بجانب كل رقم الفترة التي قبلها.', refresh: 'تحديث الصفحة المفتوحة', refreshEvery: { 30: 'كل ٣٠ ثانية', 60: 'كل دقيقة', 300: 'كل ٥ دقائق', 900: 'كل ١٥ دقيقة' },
@@ -704,6 +706,7 @@ export default {
     outcome: { applied: 'نُفِّذت', skipped: 'تُجووزت', failed: 'فشلت' },
     result: { completed: 'اكتمل', recovered: 'استُرد بقناة أخرى', waiting: 'ينتظر', needs_human: 'يحتاج تدخلًا', failed: 'فشل', skipped: 'تُجووز' },
     history: {
+      approve: 'اعتماد', ignore: 'تجاهل', retry: 'إعادة المحاولة',
       filter: 'تصفية حسب النتيجة',
       all: 'الكل',
       time: 'الوقت',
@@ -1912,6 +1915,13 @@ export default {
     },
   },
 
+  studio: {
+    title: 'البريد', templates: 'النماذج', log: 'سجل الإرسال', add: 'نموذج جديد', empty: 'لا توجد نماذج بعد', emptyHint: 'أنشئ أول رسالة وشاهدها كما ستصل عميلك.',
+    subject: 'الموضوع', heading: 'العنوان داخل الرسالة', buttonLabel: 'نص الزر', buttonUrl: 'رابط الزر', accent: 'لون الرسالة', brandAccent: 'لون الشركة', showLogo: 'إظهار الشعار',
+    preview: 'المعاينة', previewNote: 'معاينة ببيانات تجريبية', test: 'إرسال تجربة لي', testSent: 'أُرسلت التجربة إلى {{email}}', confirmDelete: 'حذف هذا النموذج؟',
+    all: 'الكل', logEmpty: 'لا توجد رسائل', logEmptyHint: 'تظهر هنا كل رسالة تُرسل لعميل وحالتها.', schedule: 'وقت الإرسال (اختياري)', cancelSchedule: 'إلغاء الإرسال', scheduledFor: 'مجدولة {{time}}',
+    status: { pending: 'بانتظار الإرسال', sent: 'أُرسلت', delivered: 'وصلت', read: 'فُتحت', failed: 'لم تُرسل' },
+  },
   templates: {
     target: {
       title: 'لمن هذه الرسالة',
@@ -1954,7 +1964,7 @@ export default {
     metaLanguage: 'لغة القالب',
     parameters: 'متغيرات القالب بالترتيب',
     addParameter: 'إضافة متغير',
-    variable: { name: 'اسم العميل', agent: 'اسم المندوب', company: 'الشركة', project: 'المشروع' },
+    variable: { name: 'اسم العميل', agent: 'اسم المندوب', company: 'الشركة', project: 'المشروع', city: 'المدينة', price: 'السعر', facts: 'معلومات المشروع', questions: 'أسئلة التأهيل', link: 'الرابط' },
   },
 
   files: {
@@ -3444,6 +3454,7 @@ export default {
   },
 
   inbox: {
+    openLead: 'فتح ملف العميل',
     title: 'صندوق الرسائل',
     show_awaiting: 'بانتظار ردّنا',
     show_all: 'الكل',
@@ -3695,6 +3706,7 @@ export default {
     },
   },
   reportView: {
+    sources: 'المصادر وجودة العملاء', minutes: '{{count}} د', col: { source: 'المصدر', leads: 'العملاء', contacted: 'تم التواصل', qualified: 'مؤهلون', won: 'صفقات', response: 'سرعة الرد', score: 'الجودة' },
     exec: {
       exec_marketing: 'التسويق', exec_sales: 'المبيعات', exec_automation: 'الأتمتة', exec_tracking: 'التتبع', minutes: '{{count}} د',
       label: {

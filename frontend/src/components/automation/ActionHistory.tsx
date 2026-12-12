@@ -1,11 +1,13 @@
 import { useState } from 'react'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Mail, MessageCircle, Phone, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, EmptyState, Skeleton } from '@/components/ui'
-import { fetchHistory, type HistoryResult } from '@/features/automation'
+import { decideHistory, fetchHistory, type HistoryResult } from '@/features/automation'
+import { useUi } from '@/stores/ui'
+import { useApiError } from '@/hooks/useApiError'
 import { cn } from '@/lib/cn'
 
 const RESULTS: Array<HistoryResult | ''> = ['', 'completed', 'recovered', 'waiting', 'needs_human', 'failed', 'skipped']
@@ -35,6 +37,17 @@ export function ActionHistory({ initialResult = '' }: { initialResult?: HistoryR
     queryKey: ['automation-history', result, page],
     queryFn: () => fetchHistory({ result, page }),
     placeholderData: keepPreviousData,
+  })
+
+  const queryClient = useQueryClient()
+  const toast = useUi((s) => s.toast)
+  const translateError = useApiError()
+  const decide = useMutation({
+    mutationFn: ({ id, decision }: { id: string; decision: 'approve' | 'ignore' | 'retry' }) => decideHistory(id, decision),
+    onSuccess: (outcome) => toast(outcome.description ?? t('common.saved'), outcome.result === 'failed' ? 'error' : 'success'),
+    onError: (e) => toast(translateError(e), 'error'),
+    // Refetched either way: a refusal means somebody else answered first.
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['automation-history'] }),
   })
 
   const time = (iso: string | null) =>
@@ -102,6 +115,16 @@ export function ActionHistory({ initialResult = '' }: { initialResult?: HistoryR
                   <span className={cn('w-fit rounded-full px-2 py-0.5 text-[0.8125rem] font-semibold', RESULT_STYLE[entry.result])} data-testid={`result-${entry.result}`}>
                     {t(`automation.result.${entry.result}`)}
                   </span>
+                  {(entry.can_approve || entry.can_retry) && (
+                    <span className="flex flex-wrap gap-2 lg:col-span-full lg:justify-end" data-testid="history-decisions">
+                      <Button size="sm" loading={decide.isPending && decide.variables?.id === entry.id} disabled={decide.isPending} onClick={() => decide.mutate({ id: entry.id, decision: entry.can_approve ? 'approve' : 'retry' })} data-testid={entry.can_approve ? 'history-approve' : 'history-retry'}>
+                        {t(entry.can_approve ? 'automation.history.approve' : 'automation.history.retry')}
+                      </Button>
+                      <Button size="sm" variant="ghost" disabled={decide.isPending} onClick={() => decide.mutate({ id: entry.id, decision: 'ignore' })} data-testid="history-ignore">
+                        {t('automation.history.ignore')}
+                      </Button>
+                    </span>
+                  )}
                 </li>
               )
             })}

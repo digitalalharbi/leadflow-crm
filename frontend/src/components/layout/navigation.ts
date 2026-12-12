@@ -1,6 +1,6 @@
 import {
   BarChart3, Building2, Columns3, LayoutDashboard, Network, Plug, Rocket, Settings,
-  ShieldCheck, Target, Users2, CalendarClock, CalendarCheck, Inbox, Contact2, Workflow, Megaphone, Bot, Radar, HandCoins, ScrollText,
+  ShieldCheck, Target, Users2, CalendarClock, CalendarCheck, Inbox, Contact2, Workflow, Megaphone, Bot, Radar, HandCoins, ScrollText, Mail,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
@@ -99,6 +99,7 @@ export function useNavigation(): Navigation {
       ...item('/projects', 'nav.projects', Building2, 'projects.view'),
       // Rules act on everybody's leads, so the same authority as the API.
       ...(entitled(subscription, 'automations') ? item('/automation', 'nav.automation', Workflow, 'automation.view') : []),
+      ...item('/emails', 'nav.emails', Mail, 'automation.view'),
       ...item('/reports', 'nav.reports', BarChart3, 'analytics.view'),
       ...item('/audit', 'nav.audit', ScrollText, 'audit.view'),
     ],

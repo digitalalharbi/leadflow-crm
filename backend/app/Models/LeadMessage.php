@@ -35,7 +35,7 @@ class LeadMessage extends Model
         'lead_id', 'user_id', 'direction', 'channel', 'provider',
         'provider_message_id', 'message_type', 'template_name', 'subject', 'tracking_token', 'body',
         'status', 'attempts', 'sent_at', 'delivered_at', 'read_at', 'failed_at',
-        'failure_code', 'failure_reason', 'provider_payload', 'send_spec', 'context',
+        'failure_code', 'failure_reason', 'provider_payload', 'send_spec', 'context', 'design', 'scheduled_for',
     ];
 
     /** The raw provider envelope repeats the body and carries routing metadata. */
@@ -44,6 +44,8 @@ class LeadMessage extends Model
     protected function casts(): array
     {
         return [
+            'design' => 'array',
+            'scheduled_for' => 'datetime',
             'direction' => MessageDirection::class,
             'channel' => MessageChannel::class,
             'status' => MessageStatus::class,

@@ -78,7 +78,7 @@ export function ShareTab({ startOpen = false }: { startOpen?: boolean }) {
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <h3 className="t-section-title truncate">{share.name}</h3>
-                  <p className="t-caption">{t(`share.template.${share.template}`)}{share.partner ? ` · ${share.partner.name}` : ''} · {t('share.lastDays', { count: share.days })}{share.project ? ` · ${share.project.name}` : ''}</p>
+                  <p className="t-caption">{t(`share.template.${share.template}`)}{share.partner ? ` · ${share.partner.name}` : ''} · {share.filters?.from ? `${share.filters.from} — ${share.filters.to}` : t('share.lastDays', { count: share.days })}{share.project ? ` · ${share.project.name}` : ''}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <Badge tone={STATUS_TONE[share.status]} testId="share-status">{t(`share.status.${share.status}`)}</Badge>
@@ -165,7 +165,10 @@ function ShareBuilder({ open, share, templates, presets, unavailable, onClose, o
   const [compare, setCompare] = useState(share?.compare ?? false)
   const [refreshSeconds, setRefreshSeconds] = useState(String(share?.refresh_seconds ?? 60))
   const [dragging, setDragging] = useState<number | null>(null)
-  const [days, setDays] = useState(String(share?.days ?? 30))
+  const [days, setDays] = useState(share?.filters?.from ? 'custom' : String(share?.days ?? 30))
+  const [from, setFrom] = useState(share?.filters?.from ?? '')
+  const [to, setTo] = useState(share?.filters?.to ?? '')
+  const [platforms, setPlatforms] = useState<string[]>(share?.filters?.platforms ?? [])
   const [password, setPassword] = useState('')
   const [removePassword, setRemovePassword] = useState(false)
   const [expires, setExpires] = useState(share?.expires_at?.slice(0, 10) ?? '')
@@ -214,6 +217,9 @@ function ShareBuilder({ open, share, templates, presets, unavailable, onClose, o
         compare,
         refresh_seconds: Number(refreshSeconds) || 60,
         days: Number(days) || 30,
+        filters: (days === 'custom' && from && to) || platforms.length
+          ? { ...(days === 'custom' && from && to ? { from, to } : {}), ...(platforms.length ? { platforms } : {}) }
+          : null,
         expires_at: expires ? new Date(`${expires}T23:59:59`).toISOString() : null,
         partner_id: template === 'partner' ? partnerId || null : null,
         ...(password ? { password } : removePassword ? { password: null } : {}),
@@ -367,9 +373,30 @@ function ShareBuilder({ open, share, templates, presets, unavailable, onClose, o
         <div className="grid gap-3 sm:grid-cols-2">
           <Select label={t('share.period')} value={days} onChange={(e) => setDays(e.target.value)} data-testid="share-days">
             {[7, 30, 90, 365].map((d) => <option key={d} value={d}>{t('share.lastDays', { count: d })}</option>)}
+            <option value="custom">{t('share.customDates')}</option>
           </Select>
           <Input type="date" label={t('share.expires')} hint={t('common.optional')} value={expires} data-testid="share-expires" onChange={(e) => setExpires(e.target.value)} />
         </div>
+
+        {days === 'custom' && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input type="date" label={t('share.from')} value={from} max={to || undefined} data-testid="share-from" onChange={(e) => setFrom(e.target.value)} />
+            <Input type="date" label={t('share.to')} value={to} min={from || undefined} data-testid="share-to" onChange={(e) => setTo(e.target.value)} />
+          </div>
+        )}
+
+        <fieldset className="space-y-2" data-testid="share-platforms">
+          <legend className="t-small font-medium">{t('share.platforms')}</legend>
+          <div className="flex flex-wrap gap-1.5">
+            {['meta', 'facebook', 'instagram', 'tiktok', 'snapchat', 'google_ads', 'linkedin', 'website', 'landing_page', 'manual'].map((key) => (
+              <button key={key} type="button" aria-pressed={platforms.includes(key)} onClick={() => setPlatforms((now) => (now.includes(key) ? now.filter((p) => p !== key) : [...now, key]))}
+                className={cn('rounded-full border px-3 py-1 text-sm', platforms.includes(key) ? 'border-transparent bg-[var(--brand)] text-[var(--brand-contrast)]' : 'border-[var(--color-line)]')}>
+                {t(`platforms.${key}`, { defaultValue: key })}
+              </button>
+            ))}
+          </div>
+          <p className="t-caption">{t('share.platformsHint')}</p>
+        </fieldset>
 
         <div className="space-y-1">
           <Input

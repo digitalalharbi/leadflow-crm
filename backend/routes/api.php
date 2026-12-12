@@ -33,6 +33,7 @@ use App\Http\Controllers\Api\V1\DataExportController;
 use App\Http\Controllers\Api\V1\DataQualityController;
 use App\Http\Controllers\Api\V1\DemoController;
 use App\Http\Controllers\Api\V1\EmailDeliveryController;
+use App\Http\Controllers\Api\V1\EmailMessageController;
 use App\Http\Controllers\Api\V1\EmailSettingsController;
 use App\Http\Controllers\Api\V1\FollowUpController;
 use App\Http\Controllers\Api\V1\FollowUpPlanController;
@@ -403,6 +404,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/leads/{uuid}/messages/preview', [LeadMessageController::class, 'preview']);
             Route::post('/leads/{uuid}/whatsapp-opt-out', [LeadMessageController::class, 'optOut']);
             Route::post('/leads/{uuid}/emails', [LeadEmailController::class, 'store']);
+            Route::delete('/leads/{uuid}/emails/{message}', [LeadEmailController::class, 'cancel']);
             Route::post('/leads/{uuid}/email-opt-out', [LeadEmailController::class, 'optOut']);
             Route::get('/email/capability', [EmailSettingsController::class, 'capability']);
 
@@ -443,6 +445,8 @@ Route::prefix('v1')->group(function () {
             Route::get('/automation/summary', [AutomationCentreController::class, 'summary']);
             Route::get('/automation/history', [AutomationCentreController::class, 'history']);
             Route::get('/automation/routines', [AutomationCentreController::class, 'routines']);
+            Route::patch('/automation/routines/{key}', [AutomationCentreController::class, 'toggleRoutine']);
+            Route::post('/automation/history/{uuid}/{decision}', [AutomationCentreController::class, 'decide'])->whereIn('decision', ['approve', 'ignore', 'retry']);
             Route::get('/projects/{uuid}/scoring', [AutomationCentreController::class, 'scoring'])->whereUuid('uuid');
             Route::get('/projects/{uuid}/thresholds', [AutomationCentreController::class, 'thresholds'])->whereUuid('uuid');
             Route::patch('/projects/{uuid}/thresholds', [AutomationCentreController::class, 'updateThresholds'])->whereUuid('uuid');
@@ -742,6 +746,9 @@ Route::prefix('v1')->group(function () {
 
             Route::get('/message-templates', [MessageTemplateController::class, 'index']);
             Route::post('/message-templates', [MessageTemplateController::class, 'store']);
+            Route::post('/message-templates/preview', [MessageTemplateController::class, 'preview'])->middleware('throttle:60,1');
+            Route::post('/message-templates/test', [MessageTemplateController::class, 'test'])->middleware('throttle:5,1');
+            Route::get('/email-messages', [EmailMessageController::class, 'index']);
             Route::patch('/message-templates/{uuid}', [MessageTemplateController::class, 'update']);
             Route::delete('/message-templates/{uuid}', [MessageTemplateController::class, 'destroy']);
 

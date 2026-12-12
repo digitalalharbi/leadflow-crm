@@ -86,6 +86,18 @@ class AutomationEngine
         }
     }
 
+    /** One rule for one lead, for a caller that picked both itself (a scheduled agent). */
+    public function runFor(AutomationRule $rule, LeadDomainEvent $event): void
+    {
+        self::$depth++;
+
+        try {
+            $this->apply($rule, $event, (string) Str::uuid());
+        } finally {
+            self::$depth--;
+        }
+    }
+
     /** @return bool true when this rule asked that no further rule run. */
     private function apply(AutomationRule $rule, LeadDomainEvent $event, string $correlation): bool
     {

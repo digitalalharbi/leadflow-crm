@@ -29,9 +29,12 @@ class AutomationRule extends Model
 
     public const MODES = [self::MODE_AUTO, self::MODE_RECOMMEND, self::MODE_MONITOR];
 
+    /** The trigger of a rule that runs on a timetable, over the leads its conditions pick. */
+    public const TRIGGER_SCHEDULE = 'lead.schedule';
+
     protected $fillable = [
         'name', 'trigger', 'template_key', 'is_enabled', 'mode', 'priority',
-        'stops_processing', 'conditions', 'condition_match', 'actions', 'else_actions', 'created_by',
+        'stops_processing', 'conditions', 'condition_match', 'actions', 'else_actions', 'created_by', 'schedule',
     ];
 
     protected function casts(): array
@@ -43,6 +46,8 @@ class AutomationRule extends Model
             'actions' => 'array',
             'else_actions' => 'array',
             'last_matched_at' => 'datetime',
+            'schedule' => 'array',
+            'schedule_ran_at' => 'datetime',
         ];
     }
 

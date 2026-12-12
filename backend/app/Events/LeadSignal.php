@@ -18,7 +18,7 @@ class LeadSignal extends LeadEvent
         'lead.re_engaged', 'lead.sla_breached', 'lead.interest_changed', 'lead.reservation_created',
         'lead.updated', 'lead.sla_warning', 'lead.appointment_updated', 'lead.visit_completed', 'lead.no_show',
         'lead.reservation_updated', 'lead.reservation_expiring', 'lead.reservation_cancelled', 'lead.sale_completed',
-        'lead.task_due', 'lead.task_overdue',
+        'lead.task_due', 'lead.task_overdue', 'lead.schedule',
     ];
 
     public function __construct(Lead $lead, public readonly string $signal, array $context = [], ?User $actor = null)

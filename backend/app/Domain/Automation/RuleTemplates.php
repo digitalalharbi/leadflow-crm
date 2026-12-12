@@ -306,6 +306,19 @@ class RuleTemplates
             'trigger' => 'lead.lost', 'priority' => 45, 'conditions' => [],
             'actions' => [['type' => 'send_whatsapp', 'purpose' => 'nurture', 'delay_minutes' => 43200, 'unless' => 'replied']],
         ],
+        // Ready-made scheduled agents: at their hour, over the open leads their conditions pick.
+        'agent_untouched_new' => [
+            'name' => 'وكيل: عملاء جدد لم يتواصل معهم أحد', 'description' => 'كل ساعة: عميل مضى عليه أكثر من ساعة دون تواصل ← تنبيه المديرين ومهمة اتصال.',
+            'trigger' => 'lead.schedule', 'priority' => 30, 'schedule' => ['frequency' => 'hourly', 'repeat_after_days' => 1],
+            'conditions' => [['field' => 'was_contacted', 'operator' => 'equals', 'value' => false], ['field' => 'minutes_since_created', 'operator' => 'greater_than', 'value' => 60]],
+            'actions' => [['type' => 'create_call_task', 'in_hours' => 1, 'note' => 'لم يتواصل معه أحد'], ['type' => 'notify', 'audience' => 'managers', 'message' => 'عميل جديد لم يتواصل معه أحد.']],
+        ],
+        'agent_stale_contacted' => [
+            'name' => 'وكيل: عملاء توقفت متابعتهم', 'description' => 'كل صباح: عميل لم يُتواصل معه منذ 3 أيام ← مهمة متابعة وتنبيه مندوبه.',
+            'trigger' => 'lead.schedule', 'priority' => 35, 'schedule' => ['frequency' => 'daily', 'hour' => 9, 'repeat_after_days' => 3],
+            'conditions' => [['field' => 'minutes_since_last_contact', 'operator' => 'greater_than', 'value' => 4320]],
+            'actions' => [['type' => 'schedule_follow_up', 'in_hours' => 2], ['type' => 'notify', 'audience' => 'owner', 'message' => 'عميل لم يُتابع منذ 3 أيام.']],
+        ],
         'brochure_opened' => [
             'name' => 'فتح البروشور', 'description' => 'فتح البروشور ← تقييم +15.',
             'trigger' => 'lead.file_opened', 'priority' => 20, 'conditions' => [],

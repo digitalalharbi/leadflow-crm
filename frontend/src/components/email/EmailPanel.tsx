@@ -10,6 +10,7 @@ import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { formatDateTime } from '@/lib/format'
 import { Badge, Button, Input, Select, Skeleton, Textarea } from '@/components/ui'
+import { DraftReplyButton } from '@/components/ai/DraftReplyButton'
 import type { Lead, LeadMessage } from '@/types/api'
 import { cn } from '@/lib/cn'
 
@@ -213,6 +214,7 @@ export function EmailPanel({ lead }: { lead: Lead }) {
           data-testid="email-body"
           onChange={(e) => setBody(e.target.value)}
         />
+        <DraftReplyButton leadId={lead.id} channel="email" onDraft={(text) => setBody(text)} />
 
         <Input type="datetime-local" label={t('studio.schedule')} value={sendAt} disabled={blocked} data-testid="email-schedule" onChange={(e) => setSendAt(e.target.value)} />
 

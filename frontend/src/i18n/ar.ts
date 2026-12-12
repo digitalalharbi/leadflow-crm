@@ -3012,7 +3012,7 @@ export default {
     noMessages: 'لا توجد رسائل بعد',
     noMessagesHint: 'ابدأ المحادثة برسالة واتساب.',
     send: 'إرسال',
-    sendVia: 'إرسال عبر مهتم',
+    suggestReply: 'اقترح ردًا', sendVia: 'إرسال عبر مهتم',
     openWhatsapp: 'فتح واتساب',
     messagePlaceholder: 'اكتب رسالتك…',
     templates: 'الرسائل الجاهزة',

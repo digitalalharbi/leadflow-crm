@@ -53,6 +53,12 @@ export const chooseAdAccounts = (platform: AdPlatformKey, ids: string[]) => apiP
 
 export const syncAdConnection = (platform: AdPlatformKey) => apiPost<{ accounts: number; campaigns: number }>(`/ad-connections/${platform}/sync`)
 
+/** The platforms whose lead forms can ride on the same approval. */
+export const LEADS_BY_APPROVAL: AdPlatformKey[] = ['tiktok', 'snapchat']
+
+export const leadsFromAccount = (platform: AdPlatformKey, body: { account_id: string; page_id?: string }) =>
+  apiPost<{ ok: boolean }>(`/ad-connections/${platform}/leads`, body)
+
 export const testAdConnection = (platform: AdPlatformKey) =>
   apiPost<{ ok: boolean; accounts?: number; error?: string; connection: AdConnectionView }>(`/ad-connections/${platform}/test`)
 

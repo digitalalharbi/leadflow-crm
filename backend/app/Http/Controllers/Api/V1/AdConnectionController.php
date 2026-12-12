@@ -13,6 +13,7 @@ use App\Models\AdAccount;
 use App\Models\AdConnection;
 use App\Models\Integration;
 use App\Services\AuditLogger;
+use App\Services\Integrations\ApprovedCredentials;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -158,6 +159,35 @@ class AdConnectionController extends Controller
         }
 
         return ApiResponse::success($result);
+    }
+
+    /** Bring this account's lead forms in too, on the same approval: no second token to paste. */
+    public function leadsFrom(Request $request, string $platform)
+    {
+        $this->authorize('create', Integration::class);
+        abort_unless(isset(ApprovedCredentials::ACCOUNT_KEY[$platform]), 404);
+        [$connection] = $this->connected($platform);
+        abort_unless($connection->exists && $connection->setting('via') === 'oauth', 422, 'Connect this platform by approving it first.');
+
+        $data = $request->validate([
+            'account_id' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9_\-]+$/'],
+            // TikTok hands leads out per instant-form page.
+            'page_id' => [$platform === 'tiktok' ? 'required' : 'nullable', 'string', 'max:64', 'regex:/^\d+$/'],
+        ]);
+
+        $integration = Integration::query()->firstOrNew(['provider' => $platform]);
+        $integration->fill([
+            'name' => $integration->name ?: ucfirst($platform),
+            'status' => Integration::CONNECTED,
+            'is_active' => true,
+            'last_error' => null,
+            'credentials' => [ApprovedCredentials::ACCOUNT_KEY[$platform] => $data['account_id']],
+            'config' => array_filter(['via' => 'ads', 'page_id' => $data['page_id'] ?? null] + ($integration->config ?? [])),
+        ]);
+        $integration->forceFill(['consecutive_failures' => 0, 'next_attempt_at' => null])->save();
+        $this->audit->log('integration.from_approval', $request->user(), $integration, ['platform' => $platform]);
+
+        return ApiResponse::success(['ok' => true]);
     }
 
     /** @return array{AdConnection, AdPlatformAdapter} */

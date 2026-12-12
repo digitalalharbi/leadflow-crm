@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Campaigns\AdOAuth;
 use App\Http\Controllers\Controller;
+use App\Jobs\SyncAdConnection;
 use App\Models\Integration;
 use App\Models\Tenant;
 use App\Models\User;
@@ -84,6 +85,9 @@ class AdOAuthController extends Controller
             $connection = $this->oauth->store($platform, $tokens);
             $this->audit->log('ad_connection.approved', $user, $connection, ['platform' => $platform]);
         });
+
+        // The campaigns come in by themselves; nobody has to press anything after approving.
+        SyncAdConnection::dispatch($tenant->id, $platform);
 
         return $this->back($platform, null);
     }

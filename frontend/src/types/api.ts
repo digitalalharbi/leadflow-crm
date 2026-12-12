@@ -230,6 +230,7 @@ export interface LeadMessage {
   subject?: string | null
   body: string | null
   status: MessageStatus
+  scheduled_for?: string | null
   sent_at: string | null
   delivered_at: string | null
   read_at: string | null
@@ -246,6 +247,8 @@ export interface MessageTemplate {
   /** Email templates only. */
   subject?: string | null
   body: string
+  /** Email templates only: how the message looks. */
+  design?: { accent?: string | null; heading?: string | null; button_label?: string | null; button_url?: string | null; show_logo?: boolean } | null
   channel: string
   is_active: boolean
   sort_order: number

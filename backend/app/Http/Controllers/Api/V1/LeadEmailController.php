@@ -4,9 +4,12 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Privacy\SuppressionList;
 use App\Enums\ActivityType;
+use App\Enums\MessageChannel;
+use App\Enums\MessageStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\LeadMessageResource;
 use App\Models\Lead;
+use App\Models\LeadMessage;
 use App\Models\MessageTemplate;
 use App\Models\Suppression;
 use App\Services\AuditLogger;
@@ -14,6 +17,7 @@ use App\Services\Email\EmailSender;
 use App\Services\Leads\ActivityLogger;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use RuntimeException;
 
 /** An email from a rep to a lead, written by hand or from a saved template. */
@@ -34,7 +38,10 @@ class LeadEmailController extends Controller
             'subject' => ['nullable', 'string', 'max:250'],
             'body' => ['nullable', 'string', 'max:20000'],
             'template_uuid' => ['nullable', 'uuid'],
+            'scheduled_for' => ['nullable', 'date', 'after:now', 'before:+90 days'],
         ]);
+
+        $at = filled($data['scheduled_for'] ?? null) ? Carbon::parse($data['scheduled_for']) : null;
 
         $template = null;
 
@@ -49,8 +56,8 @@ class LeadEmailController extends Controller
 
         try {
             $message = $template
-                ? $this->sender->sendSaved($lead, $template, $request->user(), $data['subject'] ?? null, $data['body'] ?? null)
-                : $this->sender->send($lead, (string) ($data['subject'] ?? ''), (string) ($data['body'] ?? ''), $request->user());
+                ? $this->sender->sendSaved($lead, $template, $request->user(), $data['subject'] ?? null, $data['body'] ?? null, $at)
+                : $this->sender->send($lead, (string) ($data['subject'] ?? ''), (string) ($data['body'] ?? ''), $request->user(), at: $at);
         } catch (RuntimeException $e) {
             return ApiResponse::error($e->getMessage(), null, 422);
         }
@@ -59,6 +66,22 @@ class LeadEmailController extends Controller
             ['message' => new LeadMessageResource($message->load('user:id,uuid,name'))],
             'Email queued.',
         );
+    }
+
+    /** Take back an email that is still waiting for its time. */
+    public function cancel(string $uuid, string $message)
+    {
+        $lead = Lead::where('uuid', $uuid)->firstOrFail();
+        $this->authorize('update', $lead);
+
+        $cancelled = LeadMessage::where('uuid', $message)->where('lead_id', $lead->id)
+            ->where('channel', MessageChannel::Email->value)->where('status', MessageStatus::Pending->value)
+            ->where('scheduled_for', '>', now())
+            ->update(['status' => MessageStatus::Failed->value, 'failed_at' => now(), 'failure_code' => 'cancelled', 'failure_reason' => 'أُلغي قبل موعد إرساله']);
+
+        return $cancelled === 1
+            ? ApiResponse::noContent()
+            : ApiResponse::error('This email is no longer waiting to be sent.', null, 422);
     }
 
     /** Stop emailing this lead. Re-enabling is an admin's call, as it is for WhatsApp. */

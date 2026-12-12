@@ -8,7 +8,7 @@ export function fetchEmailCapability() {
 
 export function sendLeadEmail(
   leadId: string,
-  payload: { subject?: string; body?: string; template_uuid?: string },
+  payload: { subject?: string; body?: string; template_uuid?: string; scheduled_for?: string },
 ) {
   return apiPost<{ message: LeadMessage }>(`/leads/${leadId}/emails`, payload)
 }

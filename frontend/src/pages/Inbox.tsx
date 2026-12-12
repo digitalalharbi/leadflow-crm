@@ -4,9 +4,11 @@ import { useQuery } from '@tanstack/react-query'
 import { Inbox as InboxIcon, Mail, MessageCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { apiGetPaginated } from '@/lib/api'
+import { fetchLead } from '@/features/leads'
+import { LeadMessaging } from '@/components/email/LeadMessaging'
 import { useApiError } from '@/hooks/useApiError'
 import { formatRelative } from '@/lib/format'
-import { Card, EmptyState, ErrorState, Input, PageHeader, Pagination, SkeletonTable } from '@/components/ui'
+import { Button, Card, Drawer, EmptyState, ErrorState, Input, PageHeader, Pagination, SkeletonTable } from '@/components/ui'
 import type { PaginationMeta } from '@/types/api'
 import { cn } from '@/lib/cn'
 
@@ -39,6 +41,8 @@ export function InboxPage() {
   const [channel, setChannel] = useState<Channel>('all')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
+  // The conversation open beside the list: answering does not cost the reader their place in it.
+  const [open, setOpen] = useState<InboxItem | null>(null)
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['inbox', show, channel, search, page],
@@ -107,9 +111,11 @@ export function InboxPage() {
             <ul className="divide-y divide-[var(--color-line)]" data-testid="inbox-list">
               {items.map((item) => (
                 <li key={item.lead.id}>
-                  <Link
-                    to={`/leads/${item.lead.id}`}
-                    className="flex items-center gap-3 px-4 py-3 hover:bg-[var(--color-surface-2)]"
+                  <button
+                    type="button"
+                    onClick={() => setOpen(item)}
+                    className="flex w-full items-center gap-3 px-4 py-3 text-start hover:bg-[var(--color-surface-2)]"
+                    data-testid="inbox-item"
                   >
                     <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--color-surface-2)] text-[var(--color-ink-2)]">
                       {item.channel === 'email' ? <Mail className="size-4" /> : <MessageCircle className="size-4" />}
@@ -127,7 +133,7 @@ export function InboxPage() {
                       </span>
                     </span>
                     <span className="tabular shrink-0 text-[0.75rem] text-[var(--color-ink-3)]">{formatRelative(item.at, i18n.language)}</span>
-                  </Link>
+                  </button>
                 </li>
               ))}
             </ul>
@@ -135,6 +141,34 @@ export function InboxPage() {
           </>
         )}
       </Card>
+
+      {open && <ThreadDrawer key={open.lead.id} item={open} onClose={() => { setOpen(null); void refetch() }} />}
     </div>
+  )
+}
+
+function ThreadDrawer({ item, onClose }: { item: InboxItem; onClose: () => void }) {
+  const { t } = useTranslation()
+  const translateError = useApiError()
+  const { data, isError, error, refetch } = useQuery({ queryKey: ['lead', item.lead.id], queryFn: () => fetchLead(item.lead.id) })
+  const [channel, setChannel] = useState<'whatsapp' | 'email'>(item.channel ?? 'whatsapp')
+
+  return (
+    <Drawer
+      open
+      size="lg"
+      onClose={onClose}
+      testId="inbox-thread"
+      title={item.lead.full_name ?? t('inbox.title')}
+      footer={<Link to={`/leads/${item.lead.id}`}><Button variant="outline">{t('inbox.openLead')}</Button></Link>}
+    >
+      {isError ? (
+        <ErrorState message={translateError(error)} onRetry={() => void refetch()} />
+      ) : data ? (
+        <LeadMessaging lead={data.lead} channel={channel} onChannel={setChannel} />
+      ) : (
+        <SkeletonTable rows={4} cols={1} />
+      )}
+    </Drawer>
   )
 }

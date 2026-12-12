@@ -9,6 +9,7 @@ use App\Enums\MessageStatus;
 use App\Models\Lead;
 use App\Models\LeadMessage;
 use App\Services\Email\EmailManager;
+use App\Services\Email\LeadEmailLayout;
 use App\Services\Email\TrackedLinks;
 use App\Services\Leads\ActivityLogger;
 use App\Support\TenantContext;
@@ -49,6 +50,13 @@ class SendEmailMessage implements ShouldQueue
             return;
         }
 
+        // Asked early (a worker that ignores the delay, or a retry), it goes back to wait for its time.
+        if ($message->scheduled_for?->isFuture()) {
+            self::dispatch($message->id)->delay($message->scheduled_for);
+
+            return;
+        }
+
         // Lifted for the same reason the WhatsApp retry lifts it: a worker has
         // no request, and the tenant scope fails closed outside one.
         $lead = Lead::withoutGlobalScopes()->find($message->lead_id);
@@ -72,18 +80,25 @@ class SendEmailMessage implements ShouldQueue
             $token = (string) $message->tracking_token;
             $messageId = Str::uuid()->toString().'@'.(parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'localhost');
 
-            $html = $links->toHtml((string) $message->body, $token)
-                .'<br><br><img src="'.e(route('email.open', ['token' => $token])).'" width="1" height="1" alt="" style="display:none">';
-
             $unsubscribe = route('email.unsubscribe', ['token' => $token]);
-            $html .= '<p style="color:#888;font-size:12px"><a href="'.e($unsubscribe).'">إلغاء الاشتراك</a></p>';
+            $design = (array) ($message->design ?? []);
+            $button = (string) ($design['button_url'] ?? '');
+            $html = app(LeadEmailLayout::class)->render(
+                $links->toHtml((string) $message->body, $token)
+                    .'<img src="'.e(route('email.open', ['token' => $token])).'" width="1" height="1" alt="" style="display:none">',
+                $design,
+                $lead->tenant,
+                (string) $company,
+                preg_match('#^https?://#i', $button) === 1 ? $links->clickUrl($token, $button) : null,
+                '<a href="'.e($unsubscribe).'" style="color:#888888;">إلغاء الاشتراك</a>',
+            );
             $thread = $this->threadFor($message);
 
             $message->forceFill(['attempts' => $message->attempts + 1])->save();
 
             $result = $manager->door($integration)->send(new OutboundEmail(
                 $lead->email, $lead->full_name, (string) $message->subject, $html,
-                $message->body."\n\n".$unsubscribe,
+                $message->body.($button !== '' ? "\n\n".$button : '')."\n\n".$unsubscribe,
                 $from['address'], $from['name'],
                 $messageId, ['kind' => 'lead_message'],
                 // With nowhere of its own to answer to, a reply goes to the mailbox the product reads, never to a dead address.

@@ -255,6 +255,16 @@ export interface HistoryEntry {
   after: string | null
   result: HistoryResult
   description: string | null
+  can_approve?: boolean
+  can_retry?: boolean
+}
+
+export function decideHistory(id: string, decision: 'approve' | 'ignore' | 'retry') {
+  return apiPost<{ result: HistoryResult; description: string | null }>(`/automation/history/${id}/${decision}`)
+}
+
+export function toggleRoutine(key: string, isActive: boolean) {
+  return apiPatch<{ is_active: boolean }>(`/automation/routines/${key}`, { is_active: isActive })
 }
 
 export function fetchHistory(params: { result?: HistoryResult | ''; page?: number; rule?: string; lead?: string }) {

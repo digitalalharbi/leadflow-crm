@@ -11,6 +11,7 @@ use App\Models\LeadMessage;
 use App\Models\MessageTemplate;
 use App\Models\User;
 use App\Services\Whatsapp\TemplateRenderer;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -43,7 +44,8 @@ class EmailSender
     ) {}
 
     /** @throws RuntimeException */
-    public function send(Lead $lead, string $subject, string $body, ?User $actor = null, ?string $templateName = null): LeadMessage
+    /** @param  array<string,mixed>|null  $design */
+    public function send(Lead $lead, string $subject, string $body, ?User $actor = null, ?string $templateName = null, ?array $design = null, ?CarbonInterface $at = null): LeadMessage
     {
         $this->guard($lead, $subject, $body);
 
@@ -60,7 +62,15 @@ class EmailSender
             'status' => MessageStatus::Pending,
             'attempts' => 0,
             'tracking_token' => Str::random(32),
+            'design' => $design,
+            'scheduled_for' => $at,
         ]);
+
+        if ($at !== null && $at->isFuture()) {
+            SendEmailMessage::dispatch($message->id)->delay($at);
+
+            return $message->refresh();
+        }
 
         /*
          * The first attempt runs now, in the caller's request, like WhatsApp's.
@@ -80,17 +90,36 @@ class EmailSender
      *
      * @throws RuntimeException
      */
-    public function sendSaved(Lead $lead, MessageTemplate $template, ?User $actor = null, ?string $subjectOverride = null, ?string $bodyOverride = null): LeadMessage
+    public function sendSaved(Lead $lead, MessageTemplate $template, ?User $actor = null, ?string $subjectOverride = null, ?string $bodyOverride = null, ?CarbonInterface $at = null): LeadMessage
     {
-        $subject = $subjectOverride ?? $this->renderer->render((string) $template->subject, $lead, $actor);
-        $body = $bodyOverride ?? $this->renderer->render($template->body, $lead, $actor);
+        // What the rep edited is rendered too: the screen starts from the template as written, placeholders and all.
+        $subject = $this->renderer->render($subjectOverride ?? (string) $template->subject, $lead, $actor);
+        $body = $this->renderer->render($bodyOverride ?? $template->body, $lead, $actor);
+        $design = $this->renderDesign($template->design, $lead, $actor);
 
         // A template without a subject is still a message; the template's name
         // is the least bad subject, and an empty one is the first thing a spam
         // filter looks for.
         $subject = trim($subject) !== '' ? $subject : $template->name;
 
-        return $this->send($lead, $subject, $body, $actor, $template->name);
+        return $this->send($lead, $subject, $body, $actor, $template->name, $design, $at);
+    }
+
+    /**
+     * The words inside the look are filled in like the rest of the message.
+     *
+     * @param  array<string,mixed>|null  $design
+     * @return array<string,mixed>|null
+     */
+    private function renderDesign(?array $design, Lead $lead, ?User $actor): ?array
+    {
+        foreach (['heading', 'button_label'] as $key) {
+            if (filled($design[$key] ?? null)) {
+                $design[$key] = $this->renderer->render((string) $design[$key], $lead, $actor);
+            }
+        }
+
+        return $design;
     }
 
     private function guard(Lead $lead, string $subject, string $body): void
@@ -111,6 +140,7 @@ class EmailSender
             throw new RuntimeException('The email needs a subject and a body.');
         }
 
+        // A rule or a rep writing again before the first has left counts it too.
         $recent = LeadMessage::where('lead_id', $lead->id)
             ->where('channel', MessageChannel::Email->value)
             ->where('direction', MessageDirection::Outbound->value)

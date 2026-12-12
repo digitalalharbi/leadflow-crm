@@ -14,6 +14,7 @@ class MessageTemplateResource extends JsonResource
             'name' => $this->name,
             'subject' => $this->subject,
             'body' => $this->body,
+            'design' => $this->design,
             'channel' => $this->channel?->value,
             'is_active' => $this->is_active,
             'sort_order' => $this->sort_order,

@@ -32,6 +32,7 @@ class ActionLog
                 'channel' => AutomationActionLog::channelFor($action),
                 'mode' => $mode,
                 'result' => $result,
+                'action' => $action,
                 'before' => isset($extra['before']) ? mb_substr((string) $extra['before'], 0, 120) : null,
                 'after' => isset($extra['after']) ? mb_substr((string) $extra['after'], 0, 120) : null,
                 'description' => $extra['description'] ?? null,

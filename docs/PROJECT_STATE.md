@@ -12,6 +12,17 @@ disagree, **Git is right and this file is stale.**
 
 Updated 2026-12-08.
 
+## 2026-12-12 — upgrade batch 1 (email studio, automation decisions, report filters, inbox reply)
+
+Branch `feat/upgrade-batch-1` (combines #318 email, #319 automation, #320 reports, #321 inbox). Verified locally on the
+combined head: `php artisan test` 2804 passed, Vitest 535 passed, lint/typecheck/build clean, 43 browser tests of the
+changed screens passed. Not live until a release reaches `main` and its deploy is checked.
+
+- Fixed: choosing an email template on a lead sent raw `{{placeholders}}` to the customer.
+- Three additive migrations (`2026_12_12_1*`). New schedule: `leadflow:sweep-proposals`.
+- Still open from the owner's request: custom agents, AI-drafted replies, MCP write/report tools and a setup screen,
+  report file attachments in scheduled email, a home screen redesign.
+
 ## Last verified commit
 
 | | |

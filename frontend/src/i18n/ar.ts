@@ -705,6 +705,7 @@ export default {
     outcome: { applied: 'نُفِّذت', skipped: 'تُجووزت', failed: 'فشلت' },
     result: { completed: 'اكتمل', recovered: 'استُرد بقناة أخرى', waiting: 'ينتظر', needs_human: 'يحتاج تدخلًا', failed: 'فشل', skipped: 'تُجووز' },
     history: {
+      approve: 'اعتماد', ignore: 'تجاهل', retry: 'إعادة المحاولة',
       filter: 'تصفية حسب النتيجة',
       all: 'الكل',
       time: 'الوقت',

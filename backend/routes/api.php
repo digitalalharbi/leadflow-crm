@@ -445,6 +445,8 @@ Route::prefix('v1')->group(function () {
             Route::get('/automation/summary', [AutomationCentreController::class, 'summary']);
             Route::get('/automation/history', [AutomationCentreController::class, 'history']);
             Route::get('/automation/routines', [AutomationCentreController::class, 'routines']);
+            Route::patch('/automation/routines/{key}', [AutomationCentreController::class, 'toggleRoutine']);
+            Route::post('/automation/history/{uuid}/{decision}', [AutomationCentreController::class, 'decide'])->whereIn('decision', ['approve', 'ignore', 'retry']);
             Route::get('/projects/{uuid}/scoring', [AutomationCentreController::class, 'scoring'])->whereUuid('uuid');
             Route::get('/projects/{uuid}/thresholds', [AutomationCentreController::class, 'thresholds'])->whereUuid('uuid');
             Route::patch('/projects/{uuid}/thresholds', [AutomationCentreController::class, 'updateThresholds'])->whereUuid('uuid');

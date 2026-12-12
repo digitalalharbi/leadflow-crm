@@ -6,6 +6,7 @@ use App\Domain\Agents\AgentDirectory;
 use App\Domain\Automation\ActionWords;
 use App\Domain\Automation\AutomationCentre;
 use App\Domain\Automation\AutomationPack;
+use App\Domain\Automation\HistoryDecisions;
 use App\Domain\Automation\ProjectSettings;
 use App\Domain\Automation\Thresholds;
 use App\Http\Controllers\Controller;
@@ -81,9 +82,39 @@ class AutomationCentreController extends Controller
                 'after' => $log->after,
                 'result' => $log->result,
                 'description' => $log->description,
+                'can_approve' => $log->awaitsDecision(),
+                'can_retry' => $log->canRetry(),
             ])->all(),
             'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total()],
         ]);
+    }
+
+    public function decide(Request $request, string $uuid, string $decision, HistoryDecisions $decisions)
+    {
+        $this->authorize('create', AutomationRule::class);
+
+        // Found through the leads this person may see, so another workspace's (or project's) row does not exist.
+        $log = AutomationActionLog::where('uuid', $uuid)
+            ->whereHas('lead', fn ($lead) => $lead->visibleTo($request->user()))
+            ->with('lead')
+            ->firstOrFail();
+
+        $log = $decisions->{$decision}($log, $request->user());
+
+        return ApiResponse::success(['result' => $log->result, 'description' => $log->description]);
+    }
+
+    /** Switch one of the agents' routines on or off. */
+    public function toggleRoutine(Request $request, string $key)
+    {
+        $this->authorize('create', AutomationRule::class);
+        $data = $request->validate(['is_active' => ['required', 'boolean']]);
+
+        $routine = Routine::query()->where('key', $key)->firstOrFail();
+        $routine->forceFill(['is_active' => $data['is_active']])->save();
+        $this->audit->log('automation.routine_toggled', $request->user(), $request->user()->tenant, ['routine' => $key, 'is_active' => $data['is_active']]);
+
+        return ApiResponse::success(['is_active' => (bool) $routine->is_active]);
     }
 
     /**

@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { Bot, CheckCircle2, CircleDashed, MessageSquareText, Timer, XCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, Input, Select, Skeleton } from '@/components/ui'
-import { fetchProjectScoring, fetchRoutines, updateProjectScoring, type RoutineRow } from '@/features/automation'
+import { fetchProjectScoring, fetchRoutines, toggleRoutine, updateProjectScoring, type RoutineRow } from '@/features/automation'
 import { useAgents } from '@/features/agents'
 import { fetchProjects } from '@/features/leads'
 import { useUi } from '@/stores/ui'
@@ -33,6 +33,11 @@ function cadenceWords(cadence: string, t: (k: string, o?: Record<string, unknown
 export function RoutinesPanel() {
   const { t, i18n } = useTranslation()
   const { data, isLoading } = useQuery({ queryKey: ['automation-routines'], queryFn: fetchRoutines })
+  const queryClient = useQueryClient()
+  const toggle = useMutation({
+    mutationFn: (row: RoutineRow) => toggleRoutine(row.key, !row.is_active),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['automation-routines'] }),
+  })
 
   if (isLoading || !data) return <Skeleton className="h-64" />
 
@@ -67,6 +72,9 @@ export function RoutinesPanel() {
                       <Icon className="size-3.5" aria-hidden />
                       {row.last_run_at ? formatRelative(row.last_run_at, i18n.language) : t('automation.routines.notRun')}
                     </span>
+                    {kind === 'agent' && (
+                      <input type="checkbox" role="switch" className="size-5 shrink-0" checked={row.is_active ?? false} disabled={toggle.isPending} onChange={() => toggle.mutate(row)} aria-label={t(`automation.routine.${row.key}`, { defaultValue: row.key })} data-testid={`toggle-routine-${row.key}`} />
+                    )}
                   </li>
                 )
               })}

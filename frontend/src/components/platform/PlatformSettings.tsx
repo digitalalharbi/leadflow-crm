@@ -23,6 +23,8 @@ interface PlatformSettingRow {
 interface SettingsPayload {
   groups: string[]
   settings: PlatformSettingRow[]
+  /** The return addresses to register in each platform's developer console. */
+  callbacks?: Record<string, string[]>
 }
 
 /** `null` in a draft means "hand this back to the server"; a string or boolean is the new value. */
@@ -145,6 +147,23 @@ export function PlatformSettings() {
           })}
         </CardBody>
       </Card>
+
+      {(data.callbacks?.[group]?.length ?? 0) > 0 && (
+        <Card data-testid="settings-callbacks">
+          <CardBody className="space-y-2">
+            <p className="text-[0.9375rem] font-semibold">{t('platformAdmin.settings.callbacks')}</p>
+            <p className="t-caption">{t('platformAdmin.settings.callbacksHint')}</p>
+            {data.callbacks![group].map((url) => (
+              <div key={url} className="flex items-center gap-2">
+                <code className="min-w-0 flex-1 break-all rounded-md bg-[var(--color-surface-sunken)] p-2 text-[0.8125rem]" dir="ltr">{url}</code>
+                <Button size="sm" variant="outline" onClick={() => void navigator.clipboard.writeText(url).then(() => toast(t('common.saved'), 'success'))}>
+                  {t('platformAdmin.settings.copy')}
+                </Button>
+              </div>
+            ))}
+          </CardBody>
+        </Card>
+      )}
 
       <div className="flex justify-end gap-2">
         <Button variant="ghost" disabled={dirty === 0 || save.isPending} onClick={() => setDraft({})}>{t('platformAdmin.settings.discard')}</Button>

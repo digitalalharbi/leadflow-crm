@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers\Api\V1\SuperAdmin;
 
+use App\Domain\Campaigns\AdOAuth;
+use App\Domain\Integrations\MetaOAuth;
 use App\Domain\Platform\PlatformAudit;
 use App\Domain\Platform\PlatformSettings;
+use App\Domain\Sheets\GoogleOAuth;
 use App\Http\Controllers\Controller;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
@@ -22,6 +25,7 @@ class PlatformSettingsController extends Controller
         return ApiResponse::success([
             'groups' => PlatformSettings::groups(),
             'settings' => $this->settings->describe(),
+            'callbacks' => $this->callbacks(),
         ]);
     }
 
@@ -112,6 +116,25 @@ class PlatformSettingsController extends Controller
         return ApiResponse::success([
             'groups' => PlatformSettings::groups(),
             'settings' => $this->settings->describe(),
+            'callbacks' => $this->callbacks(),
         ]);
+    }
+
+    /**
+     * What the platform's developer console asks for: the addresses it may send a person back to, per settings group.
+     *
+     * @return array<string,list<string>>
+     */
+    private function callbacks(): array
+    {
+        $ads = app(AdOAuth::class);
+
+        return [
+            'meta' => [app(MetaOAuth::class)->redirectUri(), $ads->redirectUri('meta')],
+            'tiktok' => [$ads->redirectUri('tiktok')],
+            'snapchat' => [$ads->redirectUri('snapchat')],
+            'linkedin' => [$ads->redirectUri('linkedin')],
+            'google' => [app(GoogleOAuth::class)->redirectUri(), $ads->redirectUri('google_ads')],
+        ];
     }
 }

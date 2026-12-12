@@ -171,7 +171,9 @@ function ConnectDrawer({ platform, onClose }: { platform: AdPlatformKey; onClose
             <Button variant="ghost" icon={<Unplug className="size-4" />} loading={disconnect.isPending} onClick={() => disconnect.mutate()}>{t('adConnections.disconnect')}</Button>
           )}
           <Button variant="ghost" icon={<XIcon className="size-4" />} onClick={onClose}>{t('common.cancel')}</Button>
-          <Button icon={<ShieldCheck className="size-4" />} loading={save.isPending} onClick={() => save.mutate()} data-testid="ad-connection-save">{t('adConnections.saveAndTest')}</Button>
+          {!data?.oauth?.available && (
+            <Button icon={<ShieldCheck className="size-4" />} loading={save.isPending} onClick={() => save.mutate()} data-testid="ad-connection-save">{t('adConnections.saveAndTest')}</Button>
+          )}
         </>
       }
     >
@@ -189,8 +191,9 @@ function ConnectDrawer({ platform, onClose }: { platform: AdPlatformKey; onClose
           {data.oauth?.supported && !data.oauth.available && (
             <p className="notice notice-warning" data-testid="ad-connection-no-app">{t('adConnections.noApp')}</p>
           )}
-          {/* Pasting keys stays possible, folded away where approving is offered. */}
-          <details open={!data.oauth?.available} data-testid="ad-connection-manual">
+          {/* Where the platform's app is set up, a workspace only approves; keys are pasted only while there is no app. */}
+          {!data.oauth?.available && (
+          <details open data-testid="ad-connection-manual">
           <summary className="t-label mb-3 cursor-pointer">{t('adConnections.manual')}</summary>
           <div className="space-y-4">
           {fields.map((key) => (
@@ -230,6 +233,7 @@ function ConnectDrawer({ platform, onClose }: { platform: AdPlatformKey; onClose
           </div>
           </div>
           </details>
+          )}
         </div>
       )}
     </Drawer>

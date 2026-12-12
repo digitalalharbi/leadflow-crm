@@ -3454,6 +3454,7 @@ export default {
   },
 
   inbox: {
+    openLead: 'فتح ملف العميل',
     title: 'صندوق الرسائل',
     show_awaiting: 'بانتظار ردّنا',
     show_all: 'الكل',

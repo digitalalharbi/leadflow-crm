@@ -3146,6 +3146,7 @@ export default {
   },
 
   inbox: {
+    openLead: 'Open lead',
     title: 'Inbox',
     show_awaiting: 'Waiting for us',
     show_all: 'All',

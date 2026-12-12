@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\DestinationDelivery;
+use App\Models\IntegrationSyncRun;
 use App\Models\LeadSourceEvent;
 use App\Models\VisitorSession;
 use App\Models\WebhookLog;
@@ -87,6 +88,7 @@ class PrunePayloads extends Command
         ];
 
         if (! $dryRun) {
+            IntegrationSyncRun::withoutGlobalScopes()->where('ran_at', '<', $cutoff)->delete();
             $logs->delete();
             $events->delete();
             $sourceEvents->update(['payload' => null]);

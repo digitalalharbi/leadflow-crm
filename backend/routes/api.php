@@ -684,6 +684,7 @@ Route::prefix('v1')->group(function () {
             // ones are written. Computed from evidence, never asserted.
             Route::get('/integrations/health', [IntegrationController::class, 'health']);
             Route::post('/integrations/sync', [IntegrationController::class, 'syncAll']);
+            Route::get('/integrations/sync-runs', [IntegrationController::class, 'syncRuns']);
             Route::post('/integrations', [IntegrationController::class, 'store']);
             // WhatsApp Business. Secrets are written here and never read back.
             /*

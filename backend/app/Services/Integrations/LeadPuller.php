@@ -3,6 +3,7 @@
 namespace App\Services\Integrations;
 
 use App\Models\Integration;
+use App\Models\IntegrationSyncRun;
 use App\Models\LeadSourceEvent;
 use App\Models\PullFailure;
 use App\Models\Tenant;
@@ -78,6 +79,7 @@ class LeadPuller
 
             $integration->forceFill($update)->save();
             report($e);
+            $this->recordRun($tenant, $integration, [...$result, 'error' => $e->getMessage()]);
 
             return [...$result, 'error' => $e->getMessage()];
         }
@@ -132,7 +134,31 @@ class LeadPuller
             'consecutive_failures' => 0, 'next_attempt_at' => null,
         ])->save();
 
+        // A poll that found nothing new is the ordinary case, hundreds of times a day: it is not history.
+        if ($result['created'] + $result['duplicates'] + $result['failed'] + $result['rejected'] > 0) {
+            $this->recordRun($tenant, $integration, $result);
+        }
+
         return $result;
+    }
+
+    /** @param  array{fetched:int, created:int, duplicates:int, failed:int, rejected:int, error:?string}  $result */
+    private function recordRun(Tenant $tenant, Integration $integration, array $result): void
+    {
+        try {
+            app(TenantContext::class)->withTenant($tenant, fn () => IntegrationSyncRun::create([
+                'integration_id' => $integration->id,
+                'fetched' => $result['fetched'],
+                'created' => $result['created'],
+                'duplicates' => $result['duplicates'],
+                'failed' => $result['failed'] + $result['rejected'],
+                'error' => $result['error'] === null ? null : Str::limit($result['error'], 290),
+                'ran_at' => now(),
+            ]));
+        } catch (Throwable $e) {
+            // The history must never cost the pull.
+            report($e);
+        }
     }
 
     /** The provider's own id when it gave one, otherwise a hash of the row. Never the row itself. */

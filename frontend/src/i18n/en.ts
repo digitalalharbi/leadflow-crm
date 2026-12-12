@@ -1190,6 +1190,7 @@ export default {
   },
 
   health: {
+    reconnect: 'Reconnect', nextSync: 'Next update {{time}}', history: 'Update history', run: '{{created}} new · {{duplicates}} duplicate · {{failed}} not added',
     connected: 'Connected',
     verifiedCount: 'Verified',
     configuredCount: 'Set up',

@@ -10,6 +10,7 @@ import { WebhooksCard } from '@/components/integrations/WebhooksCard'
 import { CallSettingsCard } from '@/components/integrations/CallSettingsCard'
 import { AdConnectionsPanel } from '@/components/integrations/AdConnectionsPanel'
 import { IntegrationGrid } from '@/components/integrations/IntegrationGrid'
+import { SyncHistory } from '@/components/integrations/SyncHistory'
 import { SheetSources } from '@/components/integrations/SheetSources'
 import { fetchProjects } from '@/features/leads'
 import { startMetaAuthorization } from '@/features/meta'
@@ -337,6 +338,10 @@ export function IntegrationsPage() {
       */}
       <div className="mb-4">
         <IngestionCard />
+      </div>
+
+      <div className="mb-4">
+        <SyncHistory />
       </div>
 
       {/* WhatsApp is the only integration a customer configures themselves end

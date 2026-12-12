@@ -256,10 +256,13 @@ export function IntegrationGrid({ onConfigure }: { onConfigure?: (key: string) =
               </p>
             )}
 
-            <dl className="mt-1 space-y-0">
-              <Line label={t('health.lastEvent')} value={row.last_event_at} />
-              <Line label={t('health.lastSync')} value={row.last_sync_at} />
-            </dl>
+            {/* Only what happened: two rows of dashes on every unused source said nothing and filled the screen. */}
+            {(row.last_event_at || row.last_sync_at) && (
+              <dl className="mt-1 space-y-0">
+                {row.last_event_at && <Line label={t('health.lastEvent')} value={row.last_event_at} />}
+                {row.last_sync_at && <Line label={t('health.lastSync')} value={row.last_sync_at} />}
+              </dl>
+            )}
 
             <p className="text-[0.875rem] leading-snug text-[var(--color-ink-muted)] mt-1 truncate">
               {t(`health.flow.${row.flow}`)}
@@ -275,12 +278,12 @@ export function IntegrationGrid({ onConfigure }: { onConfigure?: (key: string) =
     </div>
   )
 
-  function Line({ label, value }: { label: string; value: string | null }) {
+  function Line({ label, value }: { label: string; value: string }) {
     return (
       <div className="flex items-baseline justify-between gap-1.5">
         <dt className="text-[0.875rem] leading-snug text-[var(--color-ink-muted)] truncate">{label}</dt>
         <dd className="text-[0.875rem] leading-snug text-[var(--color-ink-muted)] shrink-0">
-          {value ? formatLastSeen(value, i18n.language) : '—'}
+          {formatLastSeen(value, i18n.language)}
         </dd>
       </div>
     )

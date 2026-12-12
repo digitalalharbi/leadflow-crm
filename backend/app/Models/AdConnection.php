@@ -30,9 +30,21 @@ class AdConnection extends Model
         ];
     }
 
+    /** A credential's name => where this platform's own app keeps it, for connections made by approval. */
+    private const APP_CREDENTIALS = [
+        'app_id' => 'app_id', 'secret' => 'app_secret', 'client_id' => 'client_id', 'client_secret' => 'client_secret', 'developer_token' => 'developer_token',
+    ];
+
     public function credential(string $key): mixed
     {
-        return data_get($this->credentials, $key);
+        $own = data_get($this->credentials, $key);
+
+        // Read from the server's environment when needed, so the platform's secret is never copied into a company's row.
+        if (blank($own) && $this->setting('via') === 'oauth' && isset(self::APP_CREDENTIALS[$key])) {
+            return config("integrations.{$this->platform}.".self::APP_CREDENTIALS[$key]);
+        }
+
+        return $own;
     }
 
     public function setting(string $key, mixed $default = null): mixed

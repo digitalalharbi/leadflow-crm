@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Campaigns\AdOAuth;
 use App\Domain\Campaigns\AdPlatform;
 use App\Domain\Campaigns\AdPlatformRegistry;
 use App\Domain\Campaigns\PlatformVerification;
@@ -63,9 +64,11 @@ class AdConnectionController extends Controller
             }
         }
 
+        $via = filled(array_filter($data['credentials'] ?? [], 'filled')) ? null : $connection->setting('via');
+
         $connection->fill([
             'credentials' => $credentials,
-            'config' => array_filter($data['config'] ?? $connection->config ?? [], fn ($v) => $v !== null && $v !== []),
+            'config' => array_filter(['via' => $via] + ($data['config'] ?? $connection->config ?? []), fn ($v) => $v !== null && $v !== []),
             'mode' => $data['mode'] ?? $connection->mode ?? 'live',
             'is_active' => true,
         ]);
@@ -164,6 +167,7 @@ class AdConnectionController extends Controller
             'last_sync_ok_at' => $connection?->last_sync_ok_at?->toIso8601String(),
             'last_error' => $connection?->last_error,
             'stand_in' => $connection !== null && ! $connection->exists,
+            'oauth' => ['supported' => AdOAuth::supports($platform), 'available' => app(AdOAuth::class)->available($platform)],
         ];
     }
 }

@@ -89,6 +89,18 @@ export function IntegrationsPage() {
   }, [googleResult, params, setParams, toast, t, queryClient])
 
   /* What came back from Meta, announced once like Google's above. */
+  // Back from an ad platform's approval screen: open the ad accounts, say how it went, and clean the address.
+  const adsResult = params.get('ads')
+  useEffect(() => {
+    if (!adsResult) return
+    const platform = t(`platforms.${params.get('platform') ?? ''}`, { defaultValue: params.get('platform') ?? '' })
+    setView('ads')
+    toast(t(adsResult === 'connected' ? 'adConnections.approved' : 'adConnections.approveFailed', { platform }), adsResult === 'connected' ? 'success' : 'error')
+    const next = new URLSearchParams(params)
+    for (const key of ['ads', 'platform', 'view']) next.delete(key)
+    setParams(next, { replace: true })
+  }, [adsResult, params, setParams, t, toast])
+
   const metaResult = params.get('meta')
 
   useEffect(() => {
@@ -282,7 +294,14 @@ export function IntegrationsPage() {
       {/* Every source on one screen, above everything else: the question
           anybody opens this page with is whether anything is still arriving. */}
       <div className="mb-2">
-        <IntegrationGrid />
+        {/* A tile opens what sets that source up: the card where there is one, else the details below. */}
+        <IntegrationGrid
+          onConfigure={(key) => {
+            setDetailOpen(true)
+            // After the details have rendered.
+            setTimeout(() => (document.getElementById(`settings-${key}`) ?? document.getElementById('integration-detail'))?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 100)
+          }}
+        />
       </div>
 
 
@@ -309,7 +328,7 @@ export function IntegrationsPage() {
       </div>
 
       {detailOpen && (
-        <div className="space-y-3" data-testid="integration-detail">
+        <div className="space-y-3" id="integration-detail" data-testid="integration-detail">
       {/*
         Arrivals come first, above the list of connections.
         The list cannot answer the question anybody actually opens this page
@@ -322,18 +341,18 @@ export function IntegrationsPage() {
 
       {/* WhatsApp is the only integration a customer configures themselves end
           to end, so it gets a full card rather than a tile in the grid. */}
-      <div className="mb-4">
+      <div className="mb-4" id="settings-whatsapp">
         {whatsappOn && <WhatsappSettingsCard />}
       </div>
 
       {can.manageIntegrations(user) && (
-        <div className="mb-4">
+        <div className="mb-4" id="settings-email">
           <EmailSettingsCard />
         </div>
       )}
 
       {can.manageIntegrations(user) && (
-        <div className="mb-4">
+        <div className="mb-4" id="settings-calls">
           <CallSettingsCard />
         </div>
       )}

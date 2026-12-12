@@ -22,8 +22,9 @@ is stated only where it was verified.
 
 ## Gaps, in order of value
 
-1. Meta lead pull reads one page only; no historical import with progress. (M)
-2. Nothing watches a token's expiry; no clear "reconnect" state with an alert. (S)
+1. Historical lead import with progress, without the automation greeting old enquiries. (M) — new leads past the first
+   page are read since the sync-resilience change.
+2. A clear "reconnect" state on the source itself (the expiry alert is built in the sync-resilience change). (S)
 3. No sync history, record counts, next-sync time or "sync all". (M)
 4. No choice of accounts and lead forms after connecting. (M)
 5. No shared retry / rate-limit handling for platform calls. (S)

@@ -41,9 +41,13 @@ class AdOAuth
         return $platform !== 'google_ads' || filled(config('integrations.google_ads.developer_token'));
     }
 
+    /**
+     * On the address people use, under /api: that path reaches the API behind every proxy this ships with, so a new
+     * platform needs no server change.
+     */
     public function redirectUri(string $platform): string
     {
-        return rtrim((string) config('app.url'), '/')."/oauth/ads/{$platform}/callback";
+        return rtrim((string) config('integrations.app_url'), '/')."/api/v1/oauth/ads/{$platform}/callback";
     }
 
     public function authorizeUrl(string $platform, string $state): string

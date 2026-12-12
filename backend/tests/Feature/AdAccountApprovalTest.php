@@ -33,7 +33,7 @@ class AdAccountApprovalTest extends TestCase
 
     private function back(string $state, string $platform = 'snapchat')
     {
-        return $this->get("/oauth/ads/{$platform}/callback?code=abc&state=".urlencode($state));
+        return $this->get("/api/v1/oauth/ads/{$platform}/callback?code=abc&state=".urlencode($state));
     }
 
     private function connections()

@@ -202,6 +202,8 @@ Route::prefix('v1')->group(function () {
      * Public — Meta calls them — so each is believed only after the signed_request checks out.
      */
     Route::middleware('throttle:60,1')->group(function () {
+        // Where an ad platform sends the browser back to after an admin approves; everything it trusts is in the sealed state.
+        Route::get('/oauth/ads/{platform}/callback', [AdOAuthController::class, 'callback'])->middleware('throttle:30,1');
         Route::post('/integrations/meta/deauthorize', [MetaOAuthController::class, 'deauthorize']);
         Route::post('/integrations/meta/data-deletion', [MetaOAuthController::class, 'dataDeletion']);
         Route::get('/integrations/meta/data-deletion/{code}', [MetaOAuthController::class, 'deletionStatus'])

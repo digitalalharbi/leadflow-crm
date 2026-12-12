@@ -1925,6 +1925,7 @@ export default {
 
   studio: {
     title: 'البريد', templates: 'النماذج', log: 'سجل الإرسال', add: 'نموذج جديد', empty: 'لا توجد نماذج بعد', emptyHint: 'أنشئ أول رسالة وشاهدها كما ستصل عميلك.',
+    blocks: 'أجزاء إضافية (اسحب لترتيبها)', moveUp: 'أعلى', moveDown: 'أسفل', block: { heading: 'عنوان', text: 'نص', button: 'زر', image: 'صورة', divider: 'فاصل' },
     subject: 'الموضوع', heading: 'العنوان داخل الرسالة', buttonLabel: 'نص الزر', buttonUrl: 'رابط الزر', accent: 'لون الرسالة', brandAccent: 'لون الشركة', showLogo: 'إظهار الشعار',
     preview: 'المعاينة', previewNote: 'معاينة ببيانات تجريبية', test: 'إرسال تجربة لي', testSent: 'أُرسلت التجربة إلى {{email}}', confirmDelete: 'حذف هذا النموذج؟',
     all: 'الكل', logEmpty: 'لا توجد رسائل', logEmptyHint: 'تظهر هنا كل رسالة تُرسل لعميل وحالتها.', schedule: 'وقت الإرسال (اختياري)', cancelSchedule: 'إلغاء الإرسال', scheduledFor: 'مجدولة {{time}}',

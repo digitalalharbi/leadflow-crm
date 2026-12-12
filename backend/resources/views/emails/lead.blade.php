@@ -27,6 +27,19 @@
                         @if($buttonHref && $buttonLabel !== '')
                             <p style="margin:22px 0 0;"><a href="{{ $buttonHref }}" style="display:inline-block;background:{{ $accent }};color:#ffffff;text-decoration:none;padding:11px 26px;border-radius:999px;font-size:14px;font-weight:700;">{{ $buttonLabel }}</a></p>
                         @endif
+                        @foreach($blocks as $block)
+                            @if($block['type'] === 'heading')
+                                <h2 dir="auto" style="margin:22px 0 6px;font-size:17px;line-height:1.5;color:#111827;">{{ $block['text'] }}</h2>
+                            @elseif($block['type'] === 'text')
+                                <p dir="auto" style="margin:14px 0 0;">{!! nl2br(e($block['text']), false) !!}</p>
+                            @elseif($block['type'] === 'button')
+                                <p style="margin:18px 0 0;"><a href="{{ $block['url'] }}" style="display:inline-block;background:{{ $accent }};color:#ffffff;text-decoration:none;padding:11px 26px;border-radius:999px;font-size:14px;font-weight:700;">{{ $block['text'] }}</a></p>
+                            @elseif($block['type'] === 'image')
+                                <p style="margin:18px 0 0;"><img src="{{ $block['url'] }}" alt="{{ $block['text'] }}" width="100%" style="max-width:100%;height:auto;border:0;border-radius:12px;"></p>
+                            @else
+                                <hr style="margin:20px 0 0;border:0;border-top:1px solid #e5e7eb;">
+                            @endif
+                        @endforeach
                     </td>
                 </tr>
                 @if($footerHtml)

@@ -39,11 +39,7 @@ class LeadEmailDraft
 
         $design = (array) ($draft['design'] ?? []);
 
-        foreach (['heading', 'button_label'] as $key) {
-            if (filled($design[$key] ?? null)) {
-                $design[$key] = $fill((string) $design[$key]);
-            }
-        }
+        $design = LeadEmailLayout::filled($design, $fill);
 
         $body = $fill((string) $draft['body']);
         $html = $this->layout->render(

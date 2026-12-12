@@ -1754,6 +1754,7 @@ export default {
 
   studio: {
     title: 'Email', templates: 'Templates', log: 'Send log', add: 'New template', empty: 'No templates yet', emptyHint: 'Write your first email and see it as your customer will.',
+    blocks: 'Extra parts (drag to reorder)', moveUp: 'Move up', moveDown: 'Move down', block: { heading: 'Heading', text: 'Text', button: 'Button', image: 'Image', divider: 'Divider' },
     subject: 'Subject', heading: 'Heading inside the email', buttonLabel: 'Button text', buttonUrl: 'Button link', accent: 'Email colour', brandAccent: 'Company colour', showLogo: 'Show logo',
     preview: 'Preview', previewNote: 'Preview with sample data', test: 'Send me a test', testSent: 'Test sent to {{email}}', confirmDelete: 'Delete this template?',
     all: 'All', logEmpty: 'No emails', logEmptyHint: 'Every email sent to a lead appears here with what became of it.', schedule: 'Send at (optional)', cancelSchedule: 'Cancel send', scheduledFor: 'Scheduled {{time}}',

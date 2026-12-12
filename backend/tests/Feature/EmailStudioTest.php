@@ -8,6 +8,7 @@ use App\Models\Lead;
 use App\Models\LeadMessage;
 use App\Models\MessageTemplate;
 use App\Services\Email\EmailManager;
+use App\Services\Email\LeadEmailLayout;
 use App\Services\Email\TrackedLinks;
 use App\Services\Leads\ActivityLogger;
 use App\Support\TenantContext;
@@ -144,5 +145,20 @@ class EmailStudioTest extends TestCase
 
         $rep = $this->makeUser($this->t['tenant'], Role::Sales);
         $this->actingAs($rep)->getJson('/api/v1/email-messages')->assertForbidden();
+    }
+
+    public function test_extra_parts_render_in_order_filled_and_unsafe_ones_are_left_out(): void
+    {
+        $html = app(LeadEmailLayout::class)->render('<p>x</p>', ['blocks' => [
+            ['type' => 'text', 'text' => '<script>alert(1)</script>'],
+            ['type' => 'button', 'text' => 'احجز', 'url' => 'https://example.com/book'],
+            ['type' => 'image', 'url' => 'javascript:alert(1)'],
+            ['type' => 'button', 'text' => 'بلا رابط'],
+        ]], null, 'شركة');
+
+        $this->assertStringNotContainsString('<script>', $html);
+        $this->assertStringNotContainsString('javascript:', $html);
+        $this->assertStringNotContainsString('بلا رابط', $html);
+        $this->assertLessThan(strpos($html, 'احجز'), strpos($html, '&lt;script&gt;'));
     }
 }

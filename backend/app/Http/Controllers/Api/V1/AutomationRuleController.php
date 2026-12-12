@@ -7,6 +7,7 @@ use App\Domain\Automation\AutomationInsights;
 use App\Domain\Automation\ConditionEvaluator;
 use App\Domain\Automation\RuleSimulator;
 use App\Domain\Automation\RuleTemplates;
+use App\Domain\Automation\ScheduledRules;
 use App\Domain\Leads\OutcomeRecorder;
 use App\Enums\LeadStatus;
 use App\Enums\LeadTemperature;
@@ -54,6 +55,7 @@ class AutomationRuleController extends Controller
         'lead.updated', 'lead.sla_warning', 'lead.appointment_updated', 'lead.visit_completed', 'lead.no_show',
         'lead.reservation_updated', 'lead.reservation_expiring', 'lead.reservation_cancelled', 'lead.sale_completed',
         'lead.task_due', 'lead.task_overdue',
+        AutomationRule::TRIGGER_SCHEDULE,
     ];
 
     private const FIELDS = [
@@ -211,6 +213,7 @@ class AutomationRuleController extends Controller
             'actions' => $original->actions,
             'else_actions' => $original->else_actions,
             'priority' => $original->priority,
+            'schedule' => $original->schedule,
             'stops_processing' => $original->stops_processing,
             'is_enabled' => false,
             'created_by' => $request->user()->id,
@@ -238,6 +241,20 @@ class AutomationRuleController extends Controller
         $conditions = $data['conditions'] ?? $rule?->conditions ?? [];
         $actions = [...($data['actions'] ?? $rule?->actions ?? []), ...($data['else_actions'] ?? $rule?->else_actions ?? [])];
         $types = array_column($actions, 'type');
+        if ($trigger === AutomationRule::TRIGGER_SCHEDULE) {
+            if ($conditions === []) {
+                throw ValidationException::withMessages(['conditions' => ['A scheduled agent needs at least one condition that says which leads it is for.']]);
+            }
+
+            if (($data['else_actions'] ?? $rule?->else_actions ?? []) !== []) {
+                throw ValidationException::withMessages(['else_actions' => ['A scheduled agent has no otherwise branch.']]);
+            }
+
+            if (blank($data['schedule'] ?? $rule?->schedule)) {
+                throw ValidationException::withMessages(['schedule' => ['Say when this agent runs.']]);
+            }
+        }
+
         $selfTriggering = ['lead.stage_changed' => 'change_stage', 'lead.assigned' => 'assign', 'lead.score_changed' => 'adjust_score', 'lead.interest_changed' => 'set_temperature'];
 
         if ($conditions === [] && isset($selfTriggering[$trigger]) && in_array($selfTriggering[$trigger], $types, true)) {
@@ -452,6 +469,12 @@ class AutomationRuleController extends Controller
             'is_enabled' => ['sometimes', 'boolean'],
             'mode' => ['sometimes', Rule::in(AutomationRule::MODES)],
             'priority' => ['sometimes', 'integer', 'min:1', 'max:1000'],
+            // The timetable of a scheduled agent.
+            'schedule' => ['required_if:trigger,'.AutomationRule::TRIGGER_SCHEDULE, 'nullable', 'array'],
+            'schedule.frequency' => ['required_with:schedule', Rule::in(ScheduledRules::FREQUENCIES)],
+            'schedule.hour' => ['sometimes', 'integer', 'min:0', 'max:23'],
+            'schedule.weekday' => ['sometimes', 'integer', 'min:0', 'max:6'],
+            'schedule.repeat_after_days' => ['sometimes', 'integer', 'min:1', 'max:90'],
             'stops_processing' => ['sometimes', 'boolean'],
 
             /*
@@ -678,6 +701,7 @@ class AutomationRuleController extends Controller
             'mode' => $rule->mode ?? AutomationRule::MODE_AUTO,
             'template_key' => $rule->template_key,
             'priority' => $rule->priority,
+            'schedule' => $rule->schedule,
             'stops_processing' => $rule->stops_processing,
             'conditions' => $rule->conditions,
             'condition_match' => $rule->condition_match,
@@ -740,6 +764,7 @@ class AutomationRuleController extends Controller
                 'name' => $template['name'],
                 'trigger' => $template['trigger'],
                 'priority' => $template['priority'],
+                'schedule' => $template['schedule'] ?? null,
                 'conditions' => $template['conditions'],
                 'actions' => $this->stampRuleName($template['actions'], $template['name']),
                 'is_enabled' => false,
@@ -754,6 +779,7 @@ class AutomationRuleController extends Controller
             'name' => $template['name'],
             'trigger' => $template['trigger'],
             'priority' => $template['priority'],
+            'schedule' => $template['schedule'] ?? null,
             'conditions' => $template['conditions'],
             'actions' => $this->stampRuleName($template['actions'], $template['name']),
             'is_enabled' => false,

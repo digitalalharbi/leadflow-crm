@@ -120,6 +120,9 @@ Schedule::command('leadflow:sweep-no-reply')->everyFiveMinutes()->withoutOverlap
 
 Schedule::command('leadflow:run-routines')->everyFiveMinutes()->withoutOverlapping();
 
+// The agents a workspace wrote itself: each on its own hourly, daily or weekly timetable.
+Schedule::command('leadflow:run-scheduled-rules')->everyFiveMinutes()->withoutOverlapping();
+
 // A wait whose timer was lost (a flushed queue, a worker that died) is found and run, not forgotten.
 Schedule::command('leadflow:sweep-scheduled')->everyTenMinutes()->withoutOverlapping();
 Schedule::command('leadflow:sweep-proposals')->everyTenMinutes()->withoutOverlapping();

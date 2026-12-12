@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { Button, Input, Modal, Select } from '@/components/ui'
 import { fetchAssignableUsers, fetchLostReasons } from '@/features/leads'
 import { fetchMessageTemplates } from '@/features/conversations'
-import { isGroup, type AutomationRule, type AutomationSchema, type RuleAction, type RuleCondition, type RuleConditionItem } from '@/features/automation'
+import { SCHEDULE_TRIGGER, type RuleSchedule, isGroup, type AutomationRule, type AutomationSchema, type RuleAction, type RuleCondition, type RuleConditionItem } from '@/features/automation'
 
 /**
  * The builder.
@@ -146,6 +146,8 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
 
   const [name, setName] = useState(rule?.name ?? '')
   const [trigger, setTrigger] = useState(rule?.trigger ?? schema.triggers[0])
+  const [schedule, setSchedule] = useState<RuleSchedule>(rule?.schedule ?? { frequency: 'daily', hour: 9, repeat_after_days: 1 })
+  const scheduled = trigger === SCHEDULE_TRIGGER
   const [priority, setPriority] = useState(String(rule?.priority ?? 100))
   const [conditions, setConditions] = useState<RuleConditionItem[]>(rule?.conditions ?? [])
   const [conditionMatch, setConditionMatch] = useState(rule?.condition_match ?? 'all')
@@ -212,8 +214,10 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
         ? { group: item.group, conditions: item.conditions.map(cleanCondition) }
         : cleanCondition(item))),
       actions,
-      else_actions: elseActions,
+      // An agent has no otherwise branch: it is run only for the leads its conditions pick.
+      else_actions: scheduled ? [] : elseActions,
       mode,
+      schedule: scheduled ? schedule : null,
     })
   }
 
@@ -284,7 +288,7 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
           ))
   }
 
-  const valid = name.trim().length > 0 && actions.length > 0
+  const valid = name.trim().length > 0 && actions.length > 0 && (!scheduled || conditions.length > 0)
 
   return (
     <Modal
@@ -334,6 +338,38 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
             onChange={(e) => setPriority(e.target.value)}
           />
         </div>
+
+        {scheduled && (
+          <div className="grid gap-3 sm:grid-cols-4" data-testid="rule-schedule">
+            <Select
+              label={t('automation.schedule.frequency')}
+              value={schedule.frequency}
+              data-testid="schedule-frequency"
+              onChange={(e) => setSchedule({ ...schedule, frequency: e.target.value as RuleSchedule['frequency'] })}
+            >
+              {(['hourly', 'daily', 'weekly'] as const).map((f) => <option key={f} value={f}>{t(`automation.schedule.${f}`)}</option>)}
+            </Select>
+            {schedule.frequency === 'weekly' && (
+              <Select label={t('automation.schedule.weekday')} value={String(schedule.weekday ?? 0)} onChange={(e) => setSchedule({ ...schedule, weekday: Number(e.target.value) })}>
+                {[0, 1, 2, 3, 4, 5, 6].map((d) => <option key={d} value={d}>{t(`automation.schedule.day_.${d}`)}</option>)}
+              </Select>
+            )}
+            {schedule.frequency !== 'hourly' && (
+              <Select label={t('automation.schedule.hour')} value={String(schedule.hour ?? 9)} onChange={(e) => setSchedule({ ...schedule, hour: Number(e.target.value) })}>
+                {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{`${String(h).padStart(2, '0')}:00`}</option>)}
+              </Select>
+            )}
+            <Input
+              type="number"
+              min={1}
+              max={90}
+              label={t('automation.schedule.repeat')}
+              value={String(schedule.repeat_after_days ?? 1)}
+              onChange={(e) => setSchedule({ ...schedule, repeat_after_days: Math.min(90, Math.max(1, Number(e.target.value) || 1)) })}
+            />
+            {conditions.length === 0 && <p className="t-caption sm:col-span-4">{t('automation.schedule.needsCondition')}</p>}
+          </div>
+        )}
 
         <section className="space-y-2">
           <Step n={2} icon={Filter} title={t('automation.step.conditions')} />

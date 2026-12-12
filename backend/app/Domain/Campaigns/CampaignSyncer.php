@@ -48,6 +48,13 @@ class CampaignSyncer
             return $this->failed($connection, $result, $e);
         }
 
+        // Where accounts were chosen, the others are not read (history already synced stays).
+        $chosen = array_map('strval', (array) $connection->setting('account_ids', []));
+
+        if ($chosen !== []) {
+            $accounts = array_values(array_filter($accounts, fn (array $row) => in_array((string) $row['external_id'], $chosen, true)));
+        }
+
         foreach ($accounts as $row) {
             $account = AdAccount::query()->firstOrNew(['platform' => $platform, 'external_id' => $row['external_id']]);
             $account->fill([

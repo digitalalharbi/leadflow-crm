@@ -33,7 +33,9 @@ export function MemoryCard() {
           ))}
         </ul>
         <form className="flex gap-1" onSubmit={(e) => { e.preventDefault(); if (body.trim()) add.mutate() }}>
-          <Input value={body} maxLength={280} onChange={(e) => setBody(e.target.value)} placeholder={t('agentChat.memoryHint')} aria-label={t('agentChat.memory')} data-testid="agent-memory-input" />
+          <div className="min-w-0 flex-1">
+            <Input value={body} maxLength={280} onChange={(e) => setBody(e.target.value)} placeholder={t('agentChat.memoryHint')} aria-label={t('agentChat.memory')} data-testid="agent-memory-input" />
+          </div>
           <Button size="icon" variant="outline" type="submit" aria-label={t('common.add')} loading={add.isPending} disabled={!body.trim()} icon={<Plus className="size-4" />} />
         </form>
       </CardBody>

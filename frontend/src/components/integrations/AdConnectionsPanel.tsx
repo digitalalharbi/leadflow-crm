@@ -1,3 +1,4 @@
+import { AdAccountsChoice } from './AdAccountsChoice'
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Check, CircleSlash, Link2, Plug, ShieldCheck, Unplug, X as XIcon } from 'lucide-react'
@@ -184,6 +185,7 @@ function ConnectDrawer({ platform, onClose }: { platform: AdPlatformKey; onClose
               <p className="t-caption">{t('adConnections.approveHint')}</p>
             </div>
           )}
+          {data.filled.length > 0 && <AdAccountsChoice platform={platform} />}
           {data.oauth?.supported && !data.oauth.available && (
             <p className="notice notice-warning" data-testid="ad-connection-no-app">{t('adConnections.noApp')}</p>
           )}

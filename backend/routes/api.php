@@ -627,6 +627,9 @@ Route::prefix('v1')->group(function () {
             Route::put('/ad-connections/{platform}', [AdConnectionController::class, 'update']);
             Route::post('/ad-connections/{platform}/test', [AdConnectionController::class, 'test']);
             Route::post('/ad-connections/{platform}/authorize', [AdOAuthController::class, 'start']);
+            Route::get('/ad-connections/{platform}/accounts', [AdConnectionController::class, 'accounts']);
+            Route::put('/ad-connections/{platform}/accounts', [AdConnectionController::class, 'chooseAccounts']);
+            Route::post('/ad-connections/{platform}/sync', [AdConnectionController::class, 'sync'])->middleware('throttle:6,1');
             Route::delete('/ad-connections/{platform}', [AdConnectionController::class, 'destroy']);
             Route::get('/ad-connections/{platform}/lead-forms', [AdConnectionController::class, 'leadForms']);
             Route::post('/campaigns/sync', [CampaignController::class, 'sync']);

@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\ActionProposalController;
 use App\Http\Controllers\Api\V1\AdConnectionController;
 use App\Http\Controllers\Api\V1\AdOAuthController;
 use App\Http\Controllers\Api\V1\AgentController;
+use App\Http\Controllers\Api\V1\AgentMemoryController;
 use App\Http\Controllers\Api\V1\AnomalySettingsController;
 use App\Http\Controllers\Api\V1\ApiKeyController;
 use App\Http\Controllers\Api\V1\AppointmentController;
@@ -645,6 +646,9 @@ Route::prefix('v1')->group(function () {
             Route::get('/agents/conversations', [AgentController::class, 'conversations']);
             Route::post('/agents/conversations', [AgentController::class, 'start'])->middleware('throttle:30,1');
             Route::post('/agents/conversations/{uuid}/messages', [AgentController::class, 'say'])->whereUuid('uuid')->middleware('throttle:30,1');
+            Route::get('/agents/memory', [AgentMemoryController::class, 'index']);
+            Route::post('/agents/memory', [AgentMemoryController::class, 'store']);
+            Route::delete('/agents/memory/{uuid}', [AgentMemoryController::class, 'destroy'])->whereUuid('uuid');
             Route::get('/agents/ai', [AgentController::class, 'ai']);
             Route::put('/agents/ai', [AgentController::class, 'setKey']);
             Route::delete('/agents/ai', [AgentController::class, 'forgetKey']);

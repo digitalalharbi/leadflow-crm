@@ -2404,6 +2404,7 @@ export default {
   },
 
   agentChat: {
+    memory: 'Remembers about you', memoryHint: 'e.g. Keep figures short',
     title: 'Agents',
     aiOn: 'AI is on',
     aiOff: 'AI is off',

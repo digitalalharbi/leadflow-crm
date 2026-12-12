@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Campaigns\AdOAuth;
 use App\Domain\Campaigns\AdPlatform;
 use App\Domain\Campaigns\AdPlatformRegistry;
+use App\Domain\Campaigns\CampaignSyncer;
+use App\Domain\Campaigns\Contracts\AdPlatformAdapter;
 use App\Domain\Campaigns\PlatformVerification;
 use App\Http\Controllers\Controller;
 use App\Models\AdAccount;
@@ -104,6 +106,69 @@ class AdConnectionController extends Controller
 
             return ApiResponse::success(['ok' => false, 'error' => $e->getMessage(), 'connection' => $this->present($platform)]);
         }
+    }
+
+    /** Every account the connection can reach, with the ones that are synced marked. */
+    public function accounts(string $platform)
+    {
+        $this->authorize('create', Integration::class);
+        [$connection, $adapter] = $this->connected($platform);
+
+        // Asked without the current choice, or the list would only ever hold what is already chosen.
+        $everything = clone $connection;
+        $everything->config = array_diff_key($connection->config ?? [], ['account_ids' => true]);
+        $chosen = array_map('strval', (array) $connection->setting('account_ids', []));
+
+        try {
+            $accounts = $adapter->accounts($everything);
+        } catch (Throwable $e) {
+            return ApiResponse::error(mb_substr($e->getMessage(), 0, 300), null, 422);
+        }
+
+        return ApiResponse::success(['accounts' => array_map(fn (array $a) => [
+            'id' => (string) $a['external_id'], 'name' => $a['name'] ?? null, 'currency' => $a['currency'] ?? null,
+            'selected' => $chosen === [] || in_array((string) $a['external_id'], $chosen, true),
+        ], $accounts)]);
+    }
+
+    /** Which accounts are synced. An empty list means all of them. */
+    public function chooseAccounts(Request $request, string $platform)
+    {
+        $this->authorize('create', Integration::class);
+        [$connection] = $this->connected($platform);
+        abort_unless($connection->exists, 422, 'Connect this platform first.');
+
+        $data = $request->validate(['ids' => ['present', 'array', 'max:50'], 'ids.*' => ['string', 'max:64', 'regex:/^[A-Za-z0-9_\-]+$/']]);
+        $config = array_diff_key($connection->config ?? [], ['account_ids' => true]);
+        $connection->forceFill(['config' => $data['ids'] === [] ? $config : $config + ['account_ids' => array_values($data['ids'])]])->save();
+        $this->audit->log('ad_connection.accounts_chosen', $request->user(), $connection, ['platform' => $platform, 'count' => count($data['ids'])]);
+
+        return ApiResponse::success(['connection' => $this->present($platform)]);
+    }
+
+    /** Read this platform now rather than at the next round. */
+    public function sync(CampaignSyncer $syncer, string $platform)
+    {
+        $this->authorize('create', Integration::class);
+        [$connection] = $this->connected($platform);
+        $result = $syncer->sync($connection, 7);
+
+        if ($result['error'] !== null) {
+            return ApiResponse::error(mb_substr($result['error'], 0, 300), null, 422);
+        }
+
+        return ApiResponse::success($result);
+    }
+
+    /** @return array{AdConnection, AdPlatformAdapter} */
+    private function connected(string $platform): array
+    {
+        abort_unless(in_array($platform, AdPlatform::values(), true), 404);
+        $connection = AdConnection::for($platform);
+        $adapter = $this->registry->get($platform);
+        abort_unless($connection !== null && $adapter->isImplemented() && $adapter->isConfigured($connection), 422, 'Connect this platform first.');
+
+        return [$connection, $adapter];
     }
 
     public function destroy(Request $request, string $platform)

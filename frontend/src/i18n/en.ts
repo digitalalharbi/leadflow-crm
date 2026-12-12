@@ -1275,6 +1275,7 @@ export default {
       hot: 'Hot leads',
       appointments_awaiting_outcome: 'Appointments awaiting an outcome',
       unassigned: 'Leads with no owner',
+      automation_decisions: 'Automation suggestions awaiting your decision',
       automation_failures: 'Automation failures (7 days)',
       message_failures: 'Messages that failed to send (7 days)',
     },
@@ -1508,6 +1509,7 @@ export default {
     allowedIps: 'Allowed addresses (optional)', allowedIpsHint: 'IP addresses or CIDR ranges, comma-separated. Leave empty to allow any address.',
     rate: 'Calls per minute', perMinute: '{{count}}/min',
     limit: 'Addresses', ipsSaved: 'Allowed addresses saved', onlyFrom: 'only from {{ips}}', anyAddress: 'from any address',
+    mcpTitle: 'Connect an AI assistant (MCP)', mcpHint: 'Create a key with the permissions you want, add this to your assistant, and put the key where the stars are.', mcpCopy: 'Copy setup',
     empty: 'No keys yet.',
     lastUsed: 'Last used {{date}}',
     neverUsed: 'Not used yet',
@@ -1515,7 +1517,7 @@ export default {
     status: { active: 'Active', expired: 'Expired', revoked: 'Revoked' },
     scope: {
       leads_read: 'Read leads', leads_write: 'Add leads', projects_read: 'Read projects',
-      visits_read: 'Read visits', reservations_read: 'Read reservations', revenue_read: 'Read revenue',
+      visits_read: 'Read visits', reservations_read: 'Read reservations', revenue_read: 'Read revenue', notes_write: 'Add notes (AI assistant)', tasks_write: 'Create follow-up tasks (AI assistant)',
     },
   },
   calls: {
@@ -1753,6 +1755,7 @@ export default {
 
   studio: {
     title: 'Email', templates: 'Templates', log: 'Send log', add: 'New template', empty: 'No templates yet', emptyHint: 'Write your first email and see it as your customer will.',
+    blocks: 'Extra parts (drag to reorder)', moveUp: 'Move up', moveDown: 'Move down', block: { heading: 'Heading', text: 'Text', button: 'Button', image: 'Image', divider: 'Divider' },
     subject: 'Subject', heading: 'Heading inside the email', buttonLabel: 'Button text', buttonUrl: 'Button link', accent: 'Email colour', brandAccent: 'Company colour', showLogo: 'Show logo',
     preview: 'Preview', previewNote: 'Preview with sample data', test: 'Send me a test', testSent: 'Test sent to {{email}}', confirmDelete: 'Delete this template?',
     all: 'All', logEmpty: 'No emails', logEmptyHint: 'Every email sent to a lead appears here with what became of it.', schedule: 'Send at (optional)', cancelSchedule: 'Cancel send', scheduledFor: 'Scheduled {{time}}',

@@ -10,6 +10,7 @@ use App\Models\Lead;
 use App\Models\MessageTemplate;
 use App\Models\Project;
 use App\Services\Email\LeadEmailDraft;
+use App\Services\Email\LeadEmailLayout;
 use App\Support\ApiResponse;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
@@ -117,6 +118,11 @@ class MessageTemplateController extends Controller
             'design.button_label' => ['nullable', 'string', 'max:60'],
             'design.button_url' => ['nullable', 'url:http,https', 'max:500'],
             'design.show_logo' => ['nullable', 'boolean'],
+            // Extra parts under the text, in the order the writer arranged them.
+            'design.blocks' => ['nullable', 'array', 'max:12'],
+            'design.blocks.*.type' => ['required', 'in:'.implode(',', LeadEmailLayout::BLOCKS)],
+            'design.blocks.*.text' => ['nullable', 'string', 'max:2000'],
+            'design.blocks.*.url' => ['nullable', 'url:http,https', 'max:500'],
         ];
     }
 

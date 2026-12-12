@@ -18,6 +18,8 @@ class ApiKey extends Model
     /** What a key may be allowed to do. Read scopes never include a write. */
     public const SCOPES = [
         'leads:read', 'leads:write', 'projects:read', 'visits:read', 'reservations:read', 'revenue:read',
+        // Used by the MCP tools only.
+        'notes:write', 'tasks:write',
     ];
 
     /** Calls a minute when the key does not set its own. */

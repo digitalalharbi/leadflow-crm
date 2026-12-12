@@ -1,6 +1,15 @@
 import { apiGet, apiPost, apiDelete } from '@/lib/api'
 
+export const EMAIL_BLOCKS = ['heading', 'text', 'button', 'image', 'divider'] as const
+
+export interface EmailBlock {
+  type: (typeof EMAIL_BLOCKS)[number]
+  text?: string | null
+  url?: string | null
+}
+
 export interface EmailDesign {
+  blocks?: EmailBlock[] | null
   accent?: string | null
   heading?: string | null
   button_label?: string | null

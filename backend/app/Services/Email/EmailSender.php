@@ -113,13 +113,7 @@ class EmailSender
      */
     private function renderDesign(?array $design, Lead $lead, ?User $actor): ?array
     {
-        foreach (['heading', 'button_label'] as $key) {
-            if (filled($design[$key] ?? null)) {
-                $design[$key] = $this->renderer->render((string) $design[$key], $lead, $actor);
-            }
-        }
-
-        return $design;
+        return $design === null ? null : LeadEmailLayout::filled($design, fn (string $text): string => $this->renderer->render($text, $lead, $actor));
     }
 
     private function guard(Lead $lead, string $subject, string $body): void

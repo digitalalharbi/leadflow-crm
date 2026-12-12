@@ -11,6 +11,7 @@ use App\Http\Resources\IntegrationResource;
 use App\Jobs\ReconcileRepository;
 use App\Jobs\SyncSheetSource;
 use App\Models\Integration;
+use App\Models\IntegrationSyncRun;
 use App\Models\Project;
 use App\Models\ProjectRepository;
 use App\Models\PullFailure;
@@ -75,6 +76,19 @@ class IntegrationController extends Controller
         $this->authorize('viewAny', Integration::class);
 
         return ApiResponse::success(['integrations' => $report->all()]);
+    }
+
+    /** The latest pulls that brought something or failed, newest first. */
+    public function syncRuns(Request $request)
+    {
+        $this->authorize('viewAny', Integration::class);
+
+        return ApiResponse::success(['runs' => IntegrationSyncRun::query()->with('integration:id,provider,name')->latest('ran_at')->latest('id')->limit(30)->get()
+            ->map(fn (IntegrationSyncRun $run) => [
+                'id' => $run->id, 'provider' => $run->integration?->provider?->value, 'name' => $run->integration?->name,
+                'fetched' => $run->fetched, 'created' => $run->created, 'duplicates' => $run->duplicates, 'failed' => $run->failed,
+                'error' => $run->error, 'ran_at' => $run->ran_at->toIso8601String(),
+            ])]);
     }
 
     public function __construct(

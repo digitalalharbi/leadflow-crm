@@ -62,6 +62,9 @@ interface HealthRow {
   configured: boolean
   last_event_at: string | null
   last_sync_at: string | null
+  /** For the sources we ask on a timer. */
+  next_sync_at?: string | null
+  needs_reconnect?: boolean
   last_error: string | null
   events: number
   flow: 'webhook' | 'pull' | 'manual'
@@ -249,6 +252,9 @@ export function IntegrationGrid({ onConfigure }: { onConfigure?: (key: string) =
             <Badge tone={STATE_TONE[row.state]} className="mt-1.5" testId={`state-${row.key}`}>
               {t(`integrationState.${row.state}`)}
             </Badge>
+            {row.needs_reconnect && (
+              <Badge tone="danger" className="ms-1 mt-1.5" testId={`reconnect-${row.key}`}>{t('health.reconnect')}</Badge>
+            )}
 
             {!isProven(row.state) && row.blocker && (
               <p className="text-[0.875rem] leading-snug text-[var(--color-ink-muted)] mt-1" data-testid={`blocker-${row.key}`}>
@@ -262,6 +268,12 @@ export function IntegrationGrid({ onConfigure }: { onConfigure?: (key: string) =
                 {row.last_event_at && <Line label={t('health.lastEvent')} value={row.last_event_at} />}
                 {row.last_sync_at && <Line label={t('health.lastSync')} value={row.last_sync_at} />}
               </dl>
+            )}
+
+            {row.next_sync_at && !row.needs_reconnect && (
+              <p className="text-[0.875rem] leading-snug text-[var(--color-ink-muted)] mt-1" data-testid={`next-sync-${row.key}`}>
+                {t('health.nextSync', { time: new Intl.DateTimeFormat(i18n.language.startsWith('ar') ? 'ar-SA-u-nu-latn' : 'en-US', { hour: 'numeric', minute: '2-digit' }).format(new Date(row.next_sync_at)) })}
+              </p>
             )}
 
             <p className="text-[0.875rem] leading-snug text-[var(--color-ink-muted)] mt-1 truncate">

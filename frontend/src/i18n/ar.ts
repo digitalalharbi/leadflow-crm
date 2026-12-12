@@ -1325,6 +1325,7 @@ export default {
   },
 
   health: {
+    reconnect: 'أعد الربط', nextSync: 'التحديث القادم {{time}}', history: 'سجل التحديث', run: 'جديد {{created}} · مكرر {{duplicates}} · ما انضاف {{failed}}',
     connected: 'مربوط',
     configuredCount: 'مُعدّ',
     ribbon: 'مستوى كل مصدر، من غير المُعدّ إلى المُتحقَّق فعليًا',

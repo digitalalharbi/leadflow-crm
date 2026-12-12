@@ -25,7 +25,7 @@ is stated only where it was verified.
 1. Historical lead import with progress, without the automation greeting old enquiries. (M) — new leads past the first
    page are read since the sync-resilience change.
 2. A clear "reconnect" state on the source itself (the expiry alert is built in the sync-resilience change). (S)
-3. No sync history, record counts, next-sync time or "sync all". (M)
+3. Sync history, next-update time and a reconnect state: built (sync-history change). Per-source "update now" is left. (S)
 4. No choice of accounts and lead forms after connecting. (M)
 5. No shared retry / rate-limit handling for platform calls. (S)
 6. MCP has no OAuth for clients (keys only), no approval of ad proposals from the client, and no MCP client. (L)

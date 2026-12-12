@@ -104,4 +104,19 @@ class OldEnquiriesAreFiledQuietlyTest extends TestCase
         $this->actingAs($this->t['admin'])->postJson($url)->assertOk();
         Queue::assertPushed(ImportSourceHistory::class, 1);
     }
+
+    public function test_an_approved_account_reads_every_form_of_its_pages_with_the_page_token(): void
+    {
+        $this->integration->forceFill(['config' => [], 'credentials' => ['access_token' => 'user', 'page_tokens' => ['P1' => 'page-token']]])->save();
+        Http::fake([
+            'graph.facebook.com/*/P1/leadgen_forms*' => Http::response(['data' => [['id' => 'F9', 'name' => 'نموذج الفلل']]]),
+            'graph.facebook.com/*/F9/leads*' => Http::response(['data' => [$this->row('z', '+966500000044', now()->subHour())]]),
+        ]);
+
+        $result = $this->asTenant($this->t['tenant'], fn () => app(LeadPuller::class)->pull($this->t['tenant'], $this->integration->fresh()));
+
+        $this->assertNull($result['error']);
+        $this->assertSame('نموذج الفلل', $this->lead('+966500000044')->form_name);
+        Http::assertSent(fn ($r) => $r->header('Authorization')[0] === 'Bearer page-token');
+    }
 }

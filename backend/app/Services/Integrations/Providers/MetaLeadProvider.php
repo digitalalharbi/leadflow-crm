@@ -49,6 +49,10 @@ class MetaLeadProvider extends AbstractLeadProvider
         return true;
     }
 
+    /**
+     * One form when one is named; otherwise every form of every Page the approval covers, so an account connected by
+     * approval has nothing to type. New enquiries also arrive by Meta's own notification; this catches what it missed.
+     */
     public function fetch(Integration $integration): array
     {
         if (! $this->isConfigured($integration)) {
@@ -57,33 +61,55 @@ class MetaLeadProvider extends AbstractLeadProvider
 
         $formId = Arr::get($integration->config, 'form_id');
 
-        if (! $formId) {
-            return [];
+        if ($formId) {
+            return $this->formLeads($integration, (string) $formId, (string) $integration->credentials['access_token']);
         }
 
-        $token = $integration->credentials['access_token'];
-        $url = "https://graph.facebook.com/v21.0/{$formId}/leads";
-        $query = ['limit' => 100];
+        $rows = [];
 
+        foreach ((array) ($integration->credentials['page_tokens'] ?? []) as $pageId => $pageToken) {
+            foreach ($this->forms((string) $pageId, (string) $pageToken) as $form) {
+                foreach ($this->formLeads($integration, (string) $form['id'], (string) $pageToken) as $row) {
+                    $rows[] = $row + ['form_id' => (string) $form['id'], 'form_name' => $form['name'] ?? null];
+                }
+            }
+        }
+
+        return $rows;
+    }
+
+    /** @return array<int, array{id:string, name?:string}> */
+    private function forms(string $pageId, string $pageToken): array
+    {
+        return $this->pages("https://graph.facebook.com/v21.0/{$pageId}/leadgen_forms", ['fields' => 'id,name', 'limit' => 100], $pageToken, 3);
+    }
+
+    private function formLeads(Integration $integration, string $formId, string $token): array
+    {
         /*
          * Once a form has been read, what arrived since (with days of slack, so a row that failed is offered again) is
          * followed page after page: a burst of more than a hundred is not cut off. A first read takes one page only;
          * older enquiries are brought in when somebody asks for the history.
          */
         $since = $integration->last_synced_at;
+        $query = ['limit' => 100, 'fields' => 'id,created_time,field_data,form_id,ad_id,ad_name,adset_id,adset_name,campaign_id,campaign_name,platform,is_organic'];
 
         if ($since !== null) {
             $query['filtering'] = json_encode([['field' => 'time_created', 'operator' => 'GREATER_THAN', 'value' => $since->copy()->subDays(self::SLACK_DAYS)->getTimestamp()]]);
         }
 
-        $rows = [];
-        $pages = match (true) {
+        return $this->pages("https://graph.facebook.com/v21.0/{$formId}/leads", $query, $token, match (true) {
             (bool) Arr::get($integration->config, 'all_history') => self::HISTORY_PAGES,
             $since === null => 1,
             default => self::MAX_PAGES,
-        };
+        });
+    }
 
-        for ($page = 0; $page < $pages; $page++) {
+    private function pages(string $url, array $query, string $token, int $limit): array
+    {
+        $rows = [];
+
+        for ($page = 0; $page < $limit; $page++) {
             $response = Http::withToken($token)->timeout(30)->get($url, $query);
 
             if ($response->failed()) {

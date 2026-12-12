@@ -29,7 +29,7 @@ is stated only where it was verified.
 1. Historical lead import: built (lead-history change). A progress figure while it runs is left. (S)
 2. A clear "reconnect" state on the source itself (the expiry alert is built in the sync-resilience change). (S)
 3. Sync history, next-update time and a reconnect state: built (sync-history change). Per-source "update now" is left. (S)
-4. Choosing ad accounts and updating a platform now: built (account-choice change). Choosing lead forms is left. (S)
+4. Choosing ad accounts and updating a platform now: built (account-choice change). An approved Meta account now reads every form of its pages, so there is no form to choose or type (#341).
 5. No shared retry / rate-limit handling for platform calls. (S)
 6. MCP: OAuth for clients built (#340). No approval of ad proposals from the client, and no MCP client. (L)
 7. Arabic glossary with a forbidden-terms test; Saudi white wording; labelled menu sections with page tabs. (M)

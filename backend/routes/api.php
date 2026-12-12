@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\AgentMemoryController;
 use App\Http\Controllers\Api\V1\AnomalySettingsController;
 use App\Http\Controllers\Api\V1\ApiKeyController;
 use App\Http\Controllers\Api\V1\AppointmentController;
+use App\Http\Controllers\Api\V1\AssistantApprovalController;
 use App\Http\Controllers\Api\V1\AttributionController;
 use App\Http\Controllers\Api\V1\AuditTrailController;
 use App\Http\Controllers\Api\V1\AuthController;
@@ -203,6 +204,9 @@ Route::prefix('v1')->group(function () {
      * Public — Meta calls them — so each is believed only after the signed_request checks out.
      */
     Route::middleware('throttle:60,1')->group(function () {
+        // An AI assistant connecting itself (OAuth 2.1): register, then exchange what a person approved.
+        Route::post('/oauth/clients', [AssistantApprovalController::class, 'register'])->middleware('throttle:10,1');
+        Route::post('/oauth/token', [AssistantApprovalController::class, 'token'])->middleware('throttle:30,1');
         // Where an ad platform sends the browser back to after an admin approves; everything it trusts is in the sealed state.
         Route::get('/oauth/ads/{platform}/callback', [AdOAuthController::class, 'callback'])->middleware('throttle:30,1');
         Route::post('/integrations/meta/deauthorize', [MetaOAuthController::class, 'deauthorize']);
@@ -777,6 +781,8 @@ Route::prefix('v1')->group(function () {
             Route::delete('/webhook-endpoints/{uuid}', [IntegrationController::class, 'deleteWebhook']);
             Route::get('/api-keys', [ApiKeyController::class, 'index']);
             Route::post('/api-keys', [ApiKeyController::class, 'store']);
+            Route::get('/assistant-approval', [AssistantApprovalController::class, 'show']);
+            Route::post('/assistant-approval', [AssistantApprovalController::class, 'approve']);
             Route::patch('/api-keys/{uuid}', [ApiKeyController::class, 'update'])->whereUuid('uuid');
             Route::post('/api-keys/{uuid}/rotate', [ApiKeyController::class, 'rotate'])->whereUuid('uuid');
             Route::delete('/api-keys/{uuid}', [ApiKeyController::class, 'destroy'])->whereUuid('uuid');

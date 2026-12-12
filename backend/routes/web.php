@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AssistantApprovalController;
 use App\Http\Controllers\Api\V1\GoogleOAuthController;
 use App\Http\Controllers\Api\V1\MetaOAuthController;
 use App\Http\Controllers\Api\V1\SharedFileController;
@@ -49,6 +50,10 @@ Route::get('/files/exports/{export}', SignedExportController::class)
 Route::get('/f/{token}', SharedFileController::class)
     ->middleware('throttle:60,1')
     ->name('files.share');
+
+// How an AI assistant finds where to ask for approval. Public facts about this server, at the addresses the standards fix.
+Route::get('/.well-known/oauth-protected-resource/{path?}', [AssistantApprovalController::class, 'resource'])->where('path', '.*')->middleware('throttle:60,1');
+Route::get('/.well-known/oauth-authorization-server/{path?}', [AssistantApprovalController::class, 'server'])->where('path', '.*')->middleware('throttle:60,1');
 
 /*
  * Where Google sends the browser back to.

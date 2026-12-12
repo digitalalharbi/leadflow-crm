@@ -1492,7 +1492,9 @@ export default {
       lead_assigned: 'Lead assigned', visit_created: 'Visit booked', reservation_created: 'Unit reserved', sale_created: 'Sale closed', lead_lost: 'Lost',
     },
   },
+  assistant: { title: 'Connect {{name}} to Mohtam', goesTo: 'The answer goes back to', reads: 'It sees what you see in Mohtam.', writes: 'And changes as you (leads, tasks, appointments)', never: 'It cannot send to a customer, delete or change permissions. Stop it any time from API keys.', approve: 'Approve', deny: 'Deny' },
   apiKeys: {
+    mcpOauth: 'In ChatGPT or Claude add a connector with this address and approve, no key:',
     title: 'API keys',
     hint: 'Keys that open your company\u2019s data to your other systems through the API, each with only the permissions you choose.',
     name: 'Key name',

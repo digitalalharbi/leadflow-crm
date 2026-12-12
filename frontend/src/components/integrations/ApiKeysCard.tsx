@@ -198,6 +198,7 @@ export function ApiKeysCard() {
 
         <details className="mt-5 border-t border-[var(--color-line)] pt-3" data-testid="mcp-setup">
           <summary className="t-label cursor-pointer">{t('apiKeys.mcpTitle')}</summary>
+          <p className="t-caption mt-2">{t('apiKeys.mcpOauth')} <bdi dir="ltr" className="font-mono">{`${window.location.origin}/api/v1/public/mcp`}</bdi></p>
           <p className="t-caption mt-2">{t('apiKeys.mcpHint')}</p>
           <pre className="mt-2 overflow-x-auto rounded-md bg-[var(--color-surface-sunken)] p-3 font-mono text-[0.8125rem]" dir="ltr">{mcpSetup()}</pre>
           <Button size="sm" variant="outline" className="mt-2" onClick={() => void navigator.clipboard.writeText(mcpSetup()).then(() => toast(t('common.saved'), 'success'))}>

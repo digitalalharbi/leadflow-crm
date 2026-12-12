@@ -15,7 +15,7 @@ export function AdAccountsChoice({ platform }: { platform: AdPlatformKey }) {
   const translateError = useApiError()
   const queryClient = useQueryClient()
   const [ticked, setTicked] = useState<Set<string> | null>(null)
-  const { data, isLoading, isError, error } = useQuery({ queryKey: ['ad-accounts', platform], queryFn: () => fetchAdAccounts(platform), retry: false })
+  const { data, isLoading, isError } = useQuery({ queryKey: ['ad-accounts', platform], queryFn: () => fetchAdAccounts(platform), retry: false })
   const accounts = data?.accounts ?? []
   const chosen = ticked ?? new Set(accounts.filter((a) => a.selected).map((a) => a.id))
 
@@ -36,7 +36,8 @@ export function AdAccountsChoice({ platform }: { platform: AdPlatformKey }) {
   })
 
   if (isLoading) return <Skeleton className="h-16" />
-  if (isError) return <p className="notice notice-danger">{translateError(error)}</p>
+  // The platform's refusal is not a mistake in the form: say what to do about it.
+  if (isError) return <p className="notice notice-danger" data-testid="ad-accounts-error">{t('adConnections.accountsFailed')}</p>
 
   const toggle = (id: string) => {
     const next = new Set(chosen)

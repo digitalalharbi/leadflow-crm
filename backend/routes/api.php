@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\AccountAccessController;
 use App\Http\Controllers\Api\V1\AccountSecurityController;
 use App\Http\Controllers\Api\V1\ActionProposalController;
 use App\Http\Controllers\Api\V1\AdConnectionController;
+use App\Http\Controllers\Api\V1\AdOAuthController;
 use App\Http\Controllers\Api\V1\AgentController;
 use App\Http\Controllers\Api\V1\AnomalySettingsController;
 use App\Http\Controllers\Api\V1\ApiKeyController;
@@ -622,6 +623,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/ad-connections/{platform}', [AdConnectionController::class, 'show']);
             Route::put('/ad-connections/{platform}', [AdConnectionController::class, 'update']);
             Route::post('/ad-connections/{platform}/test', [AdConnectionController::class, 'test']);
+            Route::post('/ad-connections/{platform}/authorize', [AdOAuthController::class, 'start']);
             Route::delete('/ad-connections/{platform}', [AdConnectionController::class, 'destroy']);
             Route::get('/ad-connections/{platform}/lead-forms', [AdConnectionController::class, 'leadForms']);
             Route::post('/campaigns/sync', [CampaignController::class, 'sync']);

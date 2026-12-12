@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AdOAuthController;
 use App\Http\Controllers\Api\V1\GoogleOAuthController;
 use App\Http\Controllers\Api\V1\MetaOAuthController;
 use App\Http\Controllers\Api\V1\SharedFileController;
@@ -63,6 +64,11 @@ Route::get('/f/{token}', SharedFileController::class)
 Route::get('/oauth/google/callback', [GoogleOAuthController::class, 'callback'])
     ->middleware('throttle:30,1')
     ->name('oauth.google.callback');
+
+// Where an ad platform sends the browser back to after an admin approves; everything it trusts is in the sealed state.
+Route::get('/oauth/ads/{platform}/callback', [AdOAuthController::class, 'callback'])
+    ->middleware('throttle:30,1')
+    ->name('oauth.ads.callback');
 
 // Where Meta sends the browser back to; same reasoning as Google's, same throttle.
 Route::get('/oauth/meta/callback', [MetaOAuthController::class, 'callback'])

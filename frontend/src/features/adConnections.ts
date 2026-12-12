@@ -20,6 +20,8 @@ export interface AdConnectionView {
   last_sync_ok_at: string | null
   last_error: string | null
   stand_in: boolean
+  /** Whether this platform can be connected by approving there, and whether the server has its app set up. */
+  oauth?: { supported: boolean; available: boolean }
 }
 
 export const AD_PLATFORMS: AdPlatformKey[] = ['meta', 'tiktok', 'google_ads', 'snapchat', 'x', 'linkedin']
@@ -33,6 +35,9 @@ export function useAdConnection(platform: AdPlatformKey) {
 
 export const saveAdConnection = (platform: AdPlatformKey, body: { credentials?: Record<string, string>; config?: Record<string, unknown>; mode?: string }) =>
   apiPut<{ connection: AdConnectionView }>(`/ad-connections/${platform}`, body)
+
+export const authorizeAdConnection = (platform: AdPlatformKey) =>
+  apiPost<{ url: string }>(`/ad-connections/${platform}/authorize`)
 
 export const testAdConnection = (platform: AdPlatformKey) =>
   apiPost<{ ok: boolean; accounts?: number; error?: string; connection: AdConnectionView }>(`/ad-connections/${platform}/test`)

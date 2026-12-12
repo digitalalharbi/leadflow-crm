@@ -89,6 +89,18 @@ export function IntegrationsPage() {
   }, [googleResult, params, setParams, toast, t, queryClient])
 
   /* What came back from Meta, announced once like Google's above. */
+  // Back from an ad platform's approval screen: open the ad accounts, say how it went, and clean the address.
+  const adsResult = params.get('ads')
+  useEffect(() => {
+    if (!adsResult) return
+    const platform = t(`platforms.${params.get('platform') ?? ''}`, { defaultValue: params.get('platform') ?? '' })
+    setView('ads')
+    toast(t(adsResult === 'connected' ? 'adConnections.approved' : 'adConnections.approveFailed', { platform }), adsResult === 'connected' ? 'success' : 'error')
+    const next = new URLSearchParams(params)
+    for (const key of ['ads', 'platform', 'view']) next.delete(key)
+    setParams(next, { replace: true })
+  }, [adsResult, params, setParams, t, toast])
+
   const metaResult = params.get('meta')
 
   useEffect(() => {

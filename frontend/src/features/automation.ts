@@ -52,7 +52,20 @@ export interface RuleAction {
   [key: string]: unknown
 }
 
+/** The timetable of an agent: a rule whose trigger is `lead.schedule`. Hour and weekday are the workspace's own. */
+export interface RuleSchedule {
+  frequency: 'hourly' | 'daily' | 'weekly'
+  hour?: number
+  /** 0 is Sunday. */
+  weekday?: number
+  /** The same lead is not acted on again by this agent for this many days. */
+  repeat_after_days?: number
+}
+
+export const SCHEDULE_TRIGGER = 'lead.schedule'
+
 export interface AutomationRule {
+  schedule?: RuleSchedule | null
   id: string
   name: string
   trigger: string
@@ -85,6 +98,7 @@ export interface RuleTemplate {
   description: string
   trigger: string
   priority: number
+  schedule?: RuleSchedule
   conditions: RuleCondition[]
   actions: RuleAction[]
   installed: boolean

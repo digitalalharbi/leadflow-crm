@@ -22,6 +22,14 @@ export function previewTemplate(leadId: string, templateId: string) {
   return apiPost<{ body: string }>(`/leads/${leadId}/messages/preview`, { template_uuid: templateId })
 }
 
+export function fetchDraftAvailability(leadId: string) {
+  return apiGet<{ available: boolean }>(`/leads/${leadId}/reply-draft`)
+}
+
+export function draftReply(leadId: string, channel: 'whatsapp' | 'email') {
+  return apiPost<{ draft: string }>(`/leads/${leadId}/reply-draft`, { channel })
+}
+
 export function setWhatsappOptOut(leadId: string, optedOut: boolean) {
   return apiPost<{ whatsapp_opt_out_at: string | null }>(`/leads/${leadId}/whatsapp-opt-out`, {
     opted_out: optedOut,

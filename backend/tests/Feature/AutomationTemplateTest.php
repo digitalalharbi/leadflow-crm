@@ -69,6 +69,7 @@ class AutomationTemplateTest extends TestCase
                 'trigger' => $template['trigger'],
                 'conditions' => $template['conditions'],
                 'actions' => $template['actions'],
+                'schedule' => $template['schedule'] ?? null,
             ])
             ->assertCreated()
             ->json('data.rule.id');

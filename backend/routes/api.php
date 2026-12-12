@@ -77,6 +77,7 @@ use App\Http\Controllers\Api\V1\PublicApiController;
 use App\Http\Controllers\Api\V1\PublicLandingController;
 use App\Http\Controllers\Api\V1\QualificationController;
 use App\Http\Controllers\Api\V1\ReadinessController;
+use App\Http\Controllers\Api\V1\ReplyDraftController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\ReportScheduleController;
 use App\Http\Controllers\Api\V1\ReportShareController;
@@ -403,6 +404,8 @@ Route::prefix('v1')->group(function () {
             Route::post('/leads/{uuid}/messages', [LeadMessageController::class, 'store']);
             Route::post('/leads/{uuid}/messages/preview', [LeadMessageController::class, 'preview']);
             Route::post('/leads/{uuid}/whatsapp-opt-out', [LeadMessageController::class, 'optOut']);
+            Route::get('/leads/{uuid}/reply-draft', [ReplyDraftController::class, 'show']);
+            Route::post('/leads/{uuid}/reply-draft', [ReplyDraftController::class, 'store'])->middleware('throttle:20,1');
             Route::post('/leads/{uuid}/emails', [LeadEmailController::class, 'store']);
             Route::delete('/leads/{uuid}/emails/{message}', [LeadEmailController::class, 'cancel']);
             Route::post('/leads/{uuid}/email-opt-out', [LeadEmailController::class, 'optOut']);

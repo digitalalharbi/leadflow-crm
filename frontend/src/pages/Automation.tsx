@@ -8,7 +8,7 @@ import { SimulationPanel } from '@/components/automation/SimulationPanel'
 import {
   createRule, deleteRule, fetchAutomationSummary, fetchInsights, fetchRules, fetchSchema, fetchTemplates,
   installTemplate, previewRule, updateRule, type AutomationRule, type HistoryResult,
-  duplicateRule,
+  duplicateRule, SCHEDULE_TRIGGER,
 } from '@/features/automation'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
@@ -357,7 +357,7 @@ export function AutomationPage() {
             <p className="t-caption">{t('automation.previewNote')}</p>
           </div>
         ) : null}
-        {previewing && <div className="mt-5 border-t border-[var(--color-border)] pt-4"><SimulationPanel ruleId={previewing.id} /></div>}
+        {previewing && previewing.trigger !== SCHEDULE_TRIGGER && <div className="mt-5 border-t border-[var(--color-border)] pt-4"><SimulationPanel ruleId={previewing.id} /></div>}
       </Drawer>
 
       <Modal

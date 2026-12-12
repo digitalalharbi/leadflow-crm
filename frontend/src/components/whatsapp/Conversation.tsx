@@ -6,6 +6,7 @@ import {
   fetchLeadMessages, fetchMessageTemplates, fetchWhatsappCapability,
   previewTemplate, sendLeadMessage, setWhatsappOptOut,
 } from '@/features/conversations'
+import { DraftReplyButton } from '@/components/ai/DraftReplyButton'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { formatDateTime, whatsappLink } from '@/lib/format'
@@ -182,6 +183,7 @@ export function Conversation({ lead }: { lead: Lead }) {
           />
 
           <div className="flex flex-wrap items-center gap-2">
+            {!optedOut && <DraftReplyButton leadId={lead.id} channel="whatsapp" onDraft={(text) => { setTemplateId(''); setBody(text) }} />}
             {canSend ? (
               <Button
                 onClick={() => send.mutate()}

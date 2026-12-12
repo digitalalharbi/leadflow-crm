@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Skeleton } from '@/components/ui'
-import { chooseAdAccounts, fetchAdAccounts, syncAdConnection } from '@/features/adConnections'
+import { Button, Input, Skeleton } from '@/components/ui'
+import { LEADS_BY_APPROVAL, chooseAdAccounts, fetchAdAccounts, leadsFromAccount, syncAdConnection } from '@/features/adConnections'
 import type { AdPlatformKey } from '@/features/campaigns'
 import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
@@ -35,6 +35,16 @@ export function AdAccountsChoice({ platform }: { platform: AdPlatformKey }) {
     onError: (e) => toast(translateError(e), 'error'),
   })
 
+  const [pageId, setPageId] = useState('')
+  const leads = useMutation({
+    mutationFn: (accountId: string) => leadsFromAccount(platform, { account_id: accountId, page_id: pageId || undefined }),
+    onSuccess: () => {
+      toast(t('adConnections.pullingLeads'), 'success')
+      void queryClient.invalidateQueries({ queryKey: ['integration-health'] })
+    },
+    onError: (e) => toast(translateError(e), 'error'),
+  })
+
   if (isLoading) return <Skeleton className="h-16" />
   // The platform's refusal is not a mistake in the form: say what to do about it.
   if (isError) return <p className="notice notice-danger" data-testid="ad-accounts-error">{t('adConnections.accountsFailed')}</p>
@@ -60,6 +70,21 @@ export function AdAccountsChoice({ platform }: { platform: AdPlatformKey }) {
           </li>
         ))}
       </ul>
+      {accounts.length > 0 && LEADS_BY_APPROVAL.includes(platform) && (
+        <div className="space-y-2 border-t border-[var(--color-line)] pt-2" data-testid="ad-leads">
+          {platform === 'tiktok' && <Input label={t('adConnections.pageId')} dir="ltr" inputMode="numeric" value={pageId} onChange={(e) => setPageId(e.target.value)} />}
+          <Button
+            size="sm"
+            variant="outline"
+            loading={leads.isPending}
+            disabled={chosen.size !== 1 || (platform === 'tiktok' && !/^\d+$/.test(pageId))}
+            onClick={() => leads.mutate([...chosen][0])}
+          >
+            {t('adConnections.pullLeads')}
+          </Button>
+          {chosen.size !== 1 && <p className="t-caption">{t('adConnections.pullLeadsOne')}</p>}
+        </div>
+      )}
       {accounts.length > 0 && (
         <Button variant="outline" size="sm" icon={<RefreshCw className="size-4" />} loading={sync.isPending} disabled={chosen.size === 0} onClick={() => sync.mutate()} data-testid="ad-sync-now">
           {t('adConnections.syncNow')}

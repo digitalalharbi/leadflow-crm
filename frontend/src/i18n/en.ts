@@ -2369,6 +2369,7 @@ export default {
   },
 
   adConnections: {
+    pageId: 'Lead form page id', pullLeads: 'Pull leads from this account', pullLeadsOne: 'Tick one account to pull leads.', pullingLeads: 'Leads are now read from this account every five minutes',
     accountsFailed: 'The accounts could not be read. Connect again and retry.',
     accounts: 'Accounts', noAccounts: 'This connection reaches no accounts.', syncNow: 'Update now', updatedNow: 'Updated: {{accounts}} accounts, {{campaigns}} campaigns',
     approve: 'Connect with {{platform}}', approveHint: 'You approve on the platform itself; no key to paste.', manual: 'Set up by hand with keys', noApp: 'Connecting by approval is not switched on for this platform yet. The platform admin switches it on.',

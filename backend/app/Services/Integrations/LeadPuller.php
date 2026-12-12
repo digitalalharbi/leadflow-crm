@@ -28,6 +28,7 @@ class LeadPuller
     public function __construct(
         private ProviderRegistry $registry,
         private LeadIngestionService $ingestion,
+        private ApprovedCredentials $approved,
     ) {}
 
     /**
@@ -47,13 +48,15 @@ class LeadPuller
         }
 
         $provider = $this->registry->get($integration->provider);
+        // What the adapter reads; the integration itself is what gets saved.
+        $source = app(TenantContext::class)->withTenant($tenant, fn () => $this->approved->resolved($integration));
 
-        if (! $provider->pullsLeads() || ! $provider->isConfigured($integration)) {
+        if (! $provider->pullsLeads() || ! $provider->isConfigured($source)) {
             return $result;
         }
 
         try {
-            $rows = $provider->fetch($integration);
+            $rows = $provider->fetch($source);
         } catch (Throwable $e) {
             /*
              * `last_synced_at` is deliberately not touched on failure.
@@ -227,12 +230,14 @@ class LeadPuller
             return ['ok' => false, 'fetched' => 0, 'error' => 'This source delivers by webhook; there is nothing to pull.'];
         }
 
-        if (! $provider->isConfigured($integration)) {
+        $source = $this->approved->resolved($integration);
+
+        if (! $provider->isConfigured($source)) {
             return ['ok' => false, 'fetched' => 0, 'error' => 'Credentials are incomplete.'];
         }
 
         try {
-            return ['ok' => true, 'fetched' => count($provider->fetch($integration)), 'error' => null];
+            return ['ok' => true, 'fetched' => count($provider->fetch($source)), 'error' => null];
         } catch (Throwable $e) {
             return ['ok' => false, 'fetched' => 0, 'error' => Str::limit($e->getMessage(), 300)];
         }

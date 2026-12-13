@@ -3,6 +3,7 @@
 namespace App\Domain\Campaigns;
 
 use App\Models\AdConnection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -114,6 +115,26 @@ class AdOAuth
         }
 
         return $tokens;
+    }
+
+    /** A token that works now: platforms whose tokens last minutes are asked for a new one, kept a little while. */
+    public function accessToken(AdConnection $connection): ?string
+    {
+        $refresh = $connection->credential('refresh_token');
+
+        if ($connection->platform !== 'snapchat' || blank($refresh)) {
+            return $connection->credential('access_token');
+        }
+
+        return Cache::remember('ad-token:'.$connection->id.':'.md5((string) $refresh), 1200, function () use ($connection, $refresh) {
+            $reply = Http::asForm()->acceptJson()->timeout(20)->post('https://accounts.snapchat.com/login/oauth2/access_token', [
+                'grant_type' => 'refresh_token', 'refresh_token' => $refresh,
+                'client_id' => $connection->credential('client_id'), 'client_secret' => $connection->credential('client_secret'),
+            ]);
+
+            // A refused refresh leaves the old token, which the platform will then refuse with 401: "reconnect".
+            return $reply->json('access_token') ?: $connection->credential('access_token');
+        });
     }
 
     /** Replaces whatever was there: an approval is a new connection, and nothing is proven until it syncs. */

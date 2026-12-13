@@ -630,6 +630,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/ad-connections/{platform}/accounts', [AdConnectionController::class, 'accounts']);
             Route::put('/ad-connections/{platform}/accounts', [AdConnectionController::class, 'chooseAccounts']);
             Route::post('/ad-connections/{platform}/sync', [AdConnectionController::class, 'sync'])->middleware('throttle:6,1');
+            Route::post('/ad-connections/{platform}/leads', [AdConnectionController::class, 'leadsFrom']);
             Route::delete('/ad-connections/{platform}', [AdConnectionController::class, 'destroy']);
             Route::get('/ad-connections/{platform}/lead-forms', [AdConnectionController::class, 'leadForms']);
             Route::post('/campaigns/sync', [CampaignController::class, 'sync']);

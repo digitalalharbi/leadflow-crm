@@ -4,7 +4,8 @@ Owner's request of 12 December 2026. Standing rules are in `CLAUDE.md` › "The 
 list of what is done and what is not; the gaps come from a read of CampaignsHub against Mohtam on the same day
 (CampaignsHub's MCP and menu read from its `origin/main`, the rest from a checkout behind it).
 
-Status words are the ones in `CLAUDE.md`. "Built" below means merged or in an open pull request with tests; production
+Everything through #342 is deployed (v0.9.22, 13 December); "not verified" below means not tried against the real
+platform. Status words are the ones in `CLAUDE.md`. "Built" below means merged or in an open pull request with tests; production
 is stated only where it was verified.
 
 ## Built in this program

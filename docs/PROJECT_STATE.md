@@ -10,7 +10,21 @@ the product, [`docs/REQUIREMENTS_MATRIX.md`](REQUIREMENTS_MATRIX.md) carries req
 and [`docs/GITHUB_FLOW.md`](GITHUB_FLOW.md) owns the branch and CI rules. Where this file and Git
 disagree, **Git is right and this file is stale.**
 
-Updated 2026-12-08.
+Updated 2026-12-13.
+
+## 2026-12-13 — v0.9.22 is LIVE (`main` bc7b789c)
+
+v0.9.18 → v0.9.22 were released and deployed on 12–13 December (v0.9.17 was never deployed: the next push to `main`
+cancelled its CI). Deploy production 49065325745: `Healthy, serving bc7b789c`, migrations `2026_12_12_160000` and
+`170000` DONE, `FIRST_CLIENT_SMOKE=PASS`, `RESTORE CHECK: PASS`. By curl after it: `/` and `/api/v1/public/plans` 200,
+`/.well-known/oauth-authorization-server` answers JSON, `/api/v1/email-messages` 401. What the program built and what is
+left is in `docs/UPGRADE_PROGRAM.md`.
+
+- **Mail still fails authentication** (`email_auth_failure count=683 … sent_after=0`): owner-only, `MAIL_PASSWORD`
+  (platform console, or `.env.production` on the server).
+- **Ad platform approvals are not usable until the owner registers the platform apps** and enters their id and secret in
+  the console; return addresses are shown there.
+- Not tried against a real platform or assistant: ad approval, lead pull over it, history import, ChatGPT/Claude connect.
 
 ## 2026-12-12 — upgrade batch 1 (email studio, automation decisions, report filters, inbox reply)
 

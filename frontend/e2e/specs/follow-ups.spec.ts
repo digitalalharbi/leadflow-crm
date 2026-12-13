@@ -98,7 +98,7 @@ test.describe('Follow-ups', () => {
 
   test('an empty bucket says so instead of showing a blank panel', async ({ page }) => {
     await page.goto('/follow-ups?bucket=completed')
-    await expect(page.getByText('لا توجد متابعات مكتملة.')).toBeVisible()
+    await expect(page.getByText('ما فيه متابعات مكتملة.')).toBeVisible()
   })
 
   test('a rep sees only their own follow-ups', async ({ page }) => {
@@ -106,6 +106,6 @@ test.describe('Follow-ups', () => {
     await signInAs(page, ALPHA.rep1.email)
     await page.goto('/follow-ups?bucket=overdue')
 
-    await expect(page.getByText('لا توجد متابعات متأخرة. عمل ممتاز.')).toBeVisible()
+    await expect(page.getByText('ما فيه متابعات متأخرة. عمل ممتاز.')).toBeVisible()
   })
 })

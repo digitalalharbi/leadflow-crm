@@ -4,7 +4,8 @@ Owner's request of 12 December 2026. Standing rules are in `CLAUDE.md` › "The 
 list of what is done and what is not; the gaps come from a read of CampaignsHub against Mohtam on the same day
 (CampaignsHub's MCP and menu read from its `origin/main`, the rest from a checkout behind it).
 
-Status words are the ones in `CLAUDE.md`. "Built" below means merged or in an open pull request with tests; production
+Everything through #342 is deployed (v0.9.22, 13 December); "not verified" below means not tried against the real
+platform. Status words are the ones in `CLAUDE.md`. "Built" below means merged or in an open pull request with tests; production
 is stated only where it was verified.
 
 ## Built in this program
@@ -32,7 +33,7 @@ is stated only where it was verified.
 4. Choosing ad accounts and updating a platform now: built (account-choice change). An approved Meta account now reads every form of its pages, so there is no form to choose or type (#341).
 5. Shared retry for platform reads that answer 429/502/503: built (platform-retry change). (S)
 6. MCP: OAuth for clients built (#340). No approval of ad proposals from the client, and no MCP client. (L)
-7. Arabic glossary with a forbidden-terms test; Saudi white wording; labelled menu sections with page tabs. (M)
+7. Saudi white wording with a forbidden-terms test, and labelled, collapsible menu sections: built (saudi-wording change). Page tabs are left. (S)
 8. Agent memory: built. Skills, as a notion, do not exist in either product.
 9. A visual pass over home, leads, conversations and reports, checked on phone, Safari, Firefox and Edge. (L)
 10. Report file attached to a scheduled email: conflicts with "the email carries the link, never the numbers"; needs the

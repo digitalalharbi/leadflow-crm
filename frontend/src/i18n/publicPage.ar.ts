@@ -11,7 +11,7 @@ export const publicPageAr = {
     thanksTitle: 'شكرًا لك', thanksBody: 'وصلتنا بياناتك وسنتواصل معك قريبًا.',
     step: 'الخطوة {{current}} من {{total}}',
     consent: 'أوافق على التواصل معي بخصوص هذا المشروع وعلى معالجة بياناتي.',
-    privacy: 'سياسة الخصوصية', consentRequired: 'يرجى الموافقة للمتابعة.',
+    privacy: 'سياسة الخصوصية', consentRequired: 'وافق عشان تكمل.',
     failed: 'تعذّر إرسال بياناتك. تأكد منها وحاول مرة أخرى.',
     back: 'رجوع', next: 'التالي', submit: 'إرسال', choose: 'اختر',
     country: 'الدولة', removeRow: 'حذف', addRow: 'إضافة صف', priceFrom: 'ابتداءً من {{price}} ريال', redirecting: 'سننقلك بعد {{n}} ثانية.',
@@ -19,7 +19,7 @@ export const publicPageAr = {
       required: 'هذا الحقل مطلوب.', phone: 'أدخل رقم جوال صحيحًا.', email: 'أدخل بريدًا إلكترونيًا صحيحًا.', number: 'أدخل رقمًا.', invalid: 'تحقق من هذا الحقل.',
       invalid_phone: 'أدخل رقم جوال صحيحًا.', invalid_email: 'أدخل بريدًا إلكترونيًا صحيحًا.', invalid_number: 'أدخل رقمًا.', out_of_range: 'هذا الرقم خارج المدى المسموح.',
       too_long: 'هذا النص أطول من المسموح.', too_short: 'هذا النص أقصر من المطلوب.', invalid_pattern: 'الصيغة غير مطابقة للمطلوب.', invalid_time: 'أدخل وقتًا صحيحًا.', invalid_date: 'أدخل تاريخًا صحيحًا.',
-      invalid_option: 'اختر أحد الخيارات.', matrix_incomplete: 'يرجى الإجابة عن كل صف.', invalid_matrix: 'تحقق من إجاباتك.', too_few_rows: 'أضف صفوفًا أكثر.', too_many_rows: 'عدد الصفوف كبير جدًا.', invalid_repeater: 'تحقق من هذه الصفوف.',
+      invalid_option: 'اختر أحد الخيارات.', matrix_incomplete: 'جاوب على كل صف.', invalid_matrix: 'تحقق من إجاباتك.', too_few_rows: 'أضف صفوفًا أكثر.', too_many_rows: 'عدد الصفوف كبير جدًا.', invalid_repeater: 'تحقق من هذه الصفوف.',
     },
   },
 }

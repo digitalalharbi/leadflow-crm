@@ -71,6 +71,7 @@ export default {
   nav: {
     emails: 'Email',
     administration: 'Administration',
+    section: { sales: 'Sales', marketing: 'Marketing', business: 'Business' }, expand: 'Show names', collapse: 'Collapse menu',
     appearance: { label: 'Appearance', light: 'Light', dark: 'Dark', system: 'Auto' },
     access: 'Access',
     menu: 'Menu',

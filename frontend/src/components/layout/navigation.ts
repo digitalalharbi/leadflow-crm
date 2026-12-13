@@ -20,6 +20,8 @@ export interface Navigation {
   primary: NavItem[]
   /** Every destination, grouped for the icon rail. */
   groups: NavItem[][]
+  /** The name of each group, in the same order; empty where a group needs none. */
+  headings: string[]
   /** Settings sits apart, at the foot of the rail. */
   settings: NavItem | null
   /** Flat, for the phone drawer. */
@@ -60,7 +62,7 @@ export function useNavigation(): Navigation {
       { to: '/readiness', labelKey: 'nav.readiness', Icon: Rocket },
     ]
 
-    return { primary: items, groups: [items], settings: null, all: items, tabs: items }
+    return { primary: items, groups: [items], headings: [''], settings: null, all: items, tabs: items }
   }
 
   /*
@@ -72,44 +74,61 @@ export function useNavigation(): Navigation {
   const item = (to: string, labelKey: string, Icon: LucideIcon, permission: string, extra: Partial<NavItem> = {}): NavItem[] =>
     has(permission) && seesPage(user, to) ? [{ to, labelKey, Icon, ...extra }] : []
 
-  const groups: NavItem[][] = [
-    [
-      ...item('/dashboard', 'nav.dashboard', LayoutDashboard, 'dashboard.view'),
-      // Directly under the dashboard: a rep who opens the list first starts by
-      // choosing; this screen is the one that tells them.
-      ...item('/work', 'nav.work', Target, 'leads.execute'),
-      ...item('/leads', 'nav.leads', Contact2, 'leads.view'),
-      ...item('/inbox', 'nav.inbox', Inbox, 'leads.view'),
-      ...item('/pipeline', 'nav.pipeline', Columns3, 'leads.view'),
-      // The two steps between interested and sold.
-      ...((has('visits.view') || has('reservations.view')) && seesPage(user, '/visits') ? [{ to: '/visits', labelKey: 'nav.visits', Icon: CalendarCheck }] : []),
-      // Money and ad accounts: the people who may read them.
-      ...item('/campaigns', 'nav.campaigns', Megaphone, 'campaigns.view'),
-      // A screen the plan does not include is not offered (the server refuses its data either way).
-      ...(['tracking_hub', 'advanced_forms', 'attribution'] as const).some((f) => entitled(subscription, f)) ? item('/tracking', 'nav.tracking', Radar, 'tracking.view') : [],
-      ...item('/partners', 'nav.partners', HandCoins, 'partners.view'),
-      ...item('/agents', 'nav.agents', Bot, 'campaigns.view'),
-      // Overdue count sits next to "Follow-ups" — it is the number that should
-      // pull a rep back into the app.
-      ...item('/follow-ups', 'nav.followUps', CalendarClock, 'leads.execute', { badge: (counts?.overdue ?? 0) + (counts?.today ?? 0) }),
-    ],
-    [
-      // The holding's structure; managers and admins only.
-      ...item('/companies', 'nav.companies', Network, 'companies.view'),
-      ...item('/projects', 'nav.projects', Building2, 'projects.view'),
-      // Rules act on everybody's leads, so the same authority as the API.
-      ...(entitled(subscription, 'automations') ? item('/automation', 'nav.automation', Workflow, 'automation.view') : []),
-      ...item('/emails', 'nav.emails', Mail, 'automation.view'),
-      ...item('/reports', 'nav.reports', BarChart3, 'analytics.view'),
-      ...item('/audit', 'nav.audit', ScrollText, 'audit.view'),
-    ],
-    [
-      ...item('/integrations', 'nav.integrations', Plug, 'integrations.view'),
-      ...item('/users', 'nav.users', Users2, 'users.view'),
-      // Building roles and deciding what each sees: the admin's.
-      ...item('/access', 'nav.access', ShieldCheck, 'users.edit'),
-    ],
-  ].filter((group) => group.length > 0)
+  const sections: { heading: string; items: NavItem[] }[] = [
+    {
+      heading: 'nav.section.sales',
+      items: [
+        ...item('/dashboard', 'nav.dashboard', LayoutDashboard, 'dashboard.view'),
+        // Directly under the dashboard: a rep who opens the list first starts by
+        // choosing; this screen is the one that tells them.
+        ...item('/work', 'nav.work', Target, 'leads.execute'),
+        ...item('/leads', 'nav.leads', Contact2, 'leads.view'),
+        ...item('/inbox', 'nav.inbox', Inbox, 'leads.view'),
+        ...item('/pipeline', 'nav.pipeline', Columns3, 'leads.view'),
+        // The two steps between interested and sold.
+        ...((has('visits.view') || has('reservations.view')) && seesPage(user, '/visits') ? [{ to: '/visits', labelKey: 'nav.visits', Icon: CalendarCheck }] : []),
+        // Overdue count sits next to "Follow-ups" — it is the number that should
+        // pull a rep back into the app.
+        ...item('/follow-ups', 'nav.followUps', CalendarClock, 'leads.execute', { badge: (counts?.overdue ?? 0) + (counts?.today ?? 0) }),
+      ],
+    },
+    {
+      heading: 'nav.section.marketing',
+      items: [
+        // Money and ad accounts: the people who may read them.
+        ...item('/campaigns', 'nav.campaigns', Megaphone, 'campaigns.view'),
+        // A screen the plan does not include is not offered (the server refuses its data either way).
+        ...(['tracking_hub', 'advanced_forms', 'attribution'] as const).some((f) => entitled(subscription, f)) ? item('/tracking', 'nav.tracking', Radar, 'tracking.view') : [],
+        ...item('/partners', 'nav.partners', HandCoins, 'partners.view'),
+        ...item('/agents', 'nav.agents', Bot, 'campaigns.view'),
+      ],
+    },
+    {
+      heading: 'nav.section.business',
+      items: [
+        // The holding's structure; managers and admins only.
+        ...item('/companies', 'nav.companies', Network, 'companies.view'),
+        ...item('/projects', 'nav.projects', Building2, 'projects.view'),
+        // Rules act on everybody's leads, so the same authority as the API.
+        ...(entitled(subscription, 'automations') ? item('/automation', 'nav.automation', Workflow, 'automation.view') : []),
+        ...item('/emails', 'nav.emails', Mail, 'automation.view'),
+        ...item('/reports', 'nav.reports', BarChart3, 'analytics.view'),
+        ...item('/audit', 'nav.audit', ScrollText, 'audit.view'),
+      ],
+    },
+    {
+      heading: 'nav.administration',
+      items: [
+        ...item('/integrations', 'nav.integrations', Plug, 'integrations.view'),
+        ...item('/users', 'nav.users', Users2, 'users.view'),
+        // Building roles and deciding what each sees: the admin's.
+        ...item('/access', 'nav.access', ShieldCheck, 'users.edit'),
+      ],
+    },
+  ].filter((section) => section.items.length > 0)
+
+  const groups = sections.map((section) => section.items)
+  const headings = sections.map((section) => section.heading)
 
   const settings: NavItem | null = has('settings.view') ? { to: '/settings', labelKey: 'nav.settings', Icon: Settings } : null
   const all = settings ? [...groups.flat(), settings] : groups.flat()
@@ -123,6 +142,7 @@ export function useNavigation(): Navigation {
     tabs,
     primary: PRIMARY.map((to) => all.find((item) => item.to === to)).filter((item): item is NavItem => Boolean(item)),
     groups,
+    headings,
     settings,
     all,
   }

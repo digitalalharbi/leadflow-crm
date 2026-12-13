@@ -30,6 +30,11 @@ tried with a real platform app or a real assistant.
 from the v0.9.22 deploy log). Owner only: rotate `MAIL_PASSWORD` at Hostinger and in the server's
 `.env.production`. `RESTORE_CHECK=FAIL`, recorded below for v0.9.16, is closed. The autopilot queue is empty.
 
+v0.9.17 was never deployed (the next push to `main` cancelled its CI). What the program built and what is left is in
+`docs/UPGRADE_PROGRAM.md`. Ad platform approvals are not usable until the owner registers the platform apps and enters
+their id and secret in the console; return addresses are shown there. Also not tried against a real platform: ad
+approval, lead pull over it, history import.
+
 ## 2026-12-12 — upgrade batch 1 (email studio, automation decisions, report filters, inbox reply)
 
 Branch `feat/upgrade-batch-1` (combines #318 email, #319 automation, #320 reports, #321 inbox). Verified locally on the

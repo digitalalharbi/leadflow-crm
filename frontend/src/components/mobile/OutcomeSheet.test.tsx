@@ -71,7 +71,7 @@ describe('OutcomeSheet', () => {
 
     fireEvent.click(screen.getByTestId('outcome-won'))
 
-    expect(screen.getByTestId('outcome-offline')).toHaveTextContent('لا يوجد اتصال')
+    expect(screen.getByTestId('outcome-offline')).toHaveTextContent('ما فيه اتصال')
     expect(screen.getByTestId('outcome-save')).toBeDisabled()
     fireEvent.click(screen.getByTestId('outcome-save'))
     expect(onSave).not.toHaveBeenCalled()

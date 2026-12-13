@@ -7,7 +7,7 @@ mohtam.pro {
         reverse_proxy leadflow-reverb:8080
     }
 
-    @laravel path /api/* /oauth/google/callback /oauth/meta/callback /approve/* /files/* /f/* /e/* /t/* /tracker/*
+    @laravel path /api/* /oauth/google/callback /oauth/meta/callback /.well-known/oauth-* /approve/* /files/* /f/* /e/* /t/* /tracker/*
     handle @laravel {
         reverse_proxy leadflow-api:80
     }

@@ -27,9 +27,9 @@ class ApiKey extends Model
     /** Calls a minute when the key does not set its own. */
     public const DEFAULT_RATE = 120;
 
-    protected $fillable = ['name', 'prefix', 'key_hash', 'scopes', 'expires_at', 'last_used_at', 'last_used_ip', 'revoked_at', 'created_by', 'allowed_ips', 'rate_limit_per_minute'];
+    protected $fillable = ['name', 'prefix', 'key_hash', 'scopes', 'expires_at', 'last_used_at', 'last_used_ip', 'revoked_at', 'created_by', 'allowed_ips', 'rate_limit_per_minute', 'oauth_client_id', 'refresh_hash', 'refresh_expires_at'];
 
-    protected $hidden = ['key_hash'];
+    protected $hidden = ['key_hash', 'refresh_hash'];
 
     protected function casts(): array
     {
@@ -39,6 +39,7 @@ class ApiKey extends Model
             'expires_at' => 'datetime',
             'last_used_at' => 'datetime',
             'revoked_at' => 'datetime',
+            'refresh_expires_at' => 'datetime',
         ];
     }
 

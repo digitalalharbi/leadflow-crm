@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Domain\Api\ApiKeys;
 use App\Domain\Billing\Entitlements;
+use App\Domain\Mcp\AssistantApproval;
 use App\Models\ApiKey;
 use App\Models\Tenant;
 use App\Support\ApiResponse;
@@ -29,7 +30,12 @@ class AuthenticateApiKey
         $key = $this->keys->resolve($request->bearerToken());
 
         if (! $key) {
-            return ApiResponse::error('Invalid or expired API key.', null, 401);
+            $refused = ApiResponse::error('Invalid or expired API key.', null, 401);
+
+            // The MCP's clients learn from this where to ask a person for approval.
+            return $scope === '*'
+                ? $refused->header('WWW-Authenticate', 'Bearer resource_metadata="'.AssistantApproval::base().'/.well-known/oauth-protected-resource"')
+                : $refused;
         }
 
         // A key limited to its integration's addresses refuses every other one — a leaked key is then of no use.

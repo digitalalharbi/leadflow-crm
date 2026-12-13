@@ -46,6 +46,7 @@ use App\Policies\TenantSettingsPolicy;
 use App\Policies\TrackingLinkPolicy;
 use App\Policies\UserPolicy;
 use App\Support\CompanyContext;
+use App\Support\PlatformRetry;
 use App\Support\ProjectContext;
 use App\Support\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -55,6 +56,7 @@ use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -107,6 +109,9 @@ class AppServiceProvider extends ServiceProvider
     {
         // What the platform owner set in the console wins over the server's environment.
         $this->app->make(PlatformSettings::class)->apply();
+
+        // An ad platform that says "slow down" is asked again, not reported as broken.
+        Http::globalMiddleware(PlatformRetry::middleware());
 
         // A queue worker lives for days: judge each job by the lines as they are now.
         // And start each job from no company at all: a job names its own tenant (withTenant), it never inherits the

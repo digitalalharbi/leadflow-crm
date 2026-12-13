@@ -10,7 +10,30 @@ the product, [`docs/REQUIREMENTS_MATRIX.md`](REQUIREMENTS_MATRIX.md) carries req
 and [`docs/GITHUB_FLOW.md`](GITHUB_FLOW.md) owns the branch and CI rules. Where this file and Git
 disagree, **Git is right and this file is stale.**
 
-Updated 2026-12-08.
+Updated 2026-12-13.
+
+## 2026-12-13 — v0.9.22 is LIVE; releases since v0.9.18
+
+| Release | `main` | Deploy evidence |
+|---|---|---|
+| v0.9.18 | `b2fc802` (#325) | verified live 2026-12-12 |
+| v0.9.19 | `ac45002` (#328) | `LIVE_VERIFIED` 2026-12-12 16:34 UTC: serving `ac450023`, smoke and restore check PASS |
+| v0.9.20 | `9d5ea0f` (#334) | `LIVE_VERIFIED` 2026-12-12 18:24 UTC: serving `9d5ea0f4`, smoke and restore check PASS, migrations `140000`/`150000` |
+| v0.9.21 | `1f70f47` (#337) | run 49032739644: serving `1f70f478`, `FIRST_CLIENT_SMOKE=PASS`, `RESTORE CHECK: PASS` |
+| v0.9.22 | `bc7b789` (#343) | run 49065325745: serving `bc7b789c`, `FIRST_CLIENT_SMOKE=PASS`, `RESTORE CHECK: PASS`, migrations `160000`/`170000` DONE |
+
+v0.9.22 holds #338–#342. By curl on 2026-12-13: `/` 200, `/api/health` healthy, `/api/v1/email-messages` 401, and
+`/.well-known/oauth-authorization-server` answers JSON. Ad-account approval and assistant approval are deployed but not
+tried with a real platform app or a real assistant.
+
+**Platform mail still fails authentication** (`email_auth_failure count=683 last=2026-12-13 05:01 sent_after=0`, read
+from the v0.9.22 deploy log). Owner only: rotate `MAIL_PASSWORD` at Hostinger and in the server's
+`.env.production`. `RESTORE_CHECK=FAIL`, recorded below for v0.9.16, is closed. The autopilot queue is empty.
+
+v0.9.17 was never deployed (the next push to `main` cancelled its CI). What the program built and what is left is in
+`docs/UPGRADE_PROGRAM.md`. Ad platform approvals are not usable until the owner registers the platform apps and enters
+their id and secret in the console; return addresses are shown there. Also not tried against a real platform: ad
+approval, lead pull over it, history import.
 
 ## 2026-12-12 — upgrade batch 1 (email studio, automation decisions, report filters, inbox reply)
 
@@ -25,13 +48,8 @@ changed screens passed. Not live until a release reaches `main` and its deploy i
 
 ## Last verified commit
 
-| | |
-|---|---|
-| Repository | `digitalalharbi/leadflow-crm` |
-| Integration branch | `develop` — `59e794689c43bd25dd59f27860c9c4aa0f5f815d` (#295, main synced into develop). No code difference from `main` |
-| Full sha | `b924b8fa216c2b6f5ffc7b2df342eedac05d0961` on `main` (Release v0.9.16, #296, tag `v0.9.16`) — **merged, tagged and live** |
-| Committed | 2026-12-07 |
-| Release branch | `main` — v0.9.16, **live** since 2026-12-07 ~17:27 UTC |
+`main` = `bc7b789cf0520adb8e4115fc496f8b0a7d9e19fc` (tag `v0.9.22`), live since 2026-12-13 ~05:53 UTC. `develop` =
+`863c5c9`, the head that release merged.
 
 `develop` is where development lands; `main` is releases only and is never touched by
 development. Verify, do not trust:
@@ -165,18 +183,16 @@ trial *request* (a demo lead through `/public/contact`), and `mohtam:demo-access
 company; `RealUseReadinessTest` pins it. `VERIFIED` by CI and by curl against production (see the release row above). `mohtam-demo` is
 kept as the sales demo.
 
-## التقرير النهائي لوكيل المتابعة — 2026-12-08
+## التقرير النهائي لوكيل المتابعة — 2026-12-13
 
-الطابور فارغ. المهمة المجدولة `mohtam-autopilot` تُعطَّل من جلسة المالك التفاعلية، لا من تشغيل آلي.
+الطابور فارغ. المهمة المجدولة `mohtam-autopilot` تُعطَّل من جلسة المالك التفاعلية.
 
-- **المُسلَّم:** ‎#265 و#266 و#267 و#269 و#271 و#275 و#277 و#278 و#281 كلها مدموجة، حتى الإصدار v0.9.16.
-- **الحي:** v0.9.16 على `main` ‏`b924b8fa216c2b6f5ffc7b2df342eedac05d0961` (دليل النشر في القسم أعلى الملف). فحص curl في
-  2026-12-07 22:10 UTC حسب ساعة الجهاز: `/` و`/api/v1/public/plans` ‏200.
-- **على `develop` ولم يُصدَر:** ‎#298 (مزوّد واتساب WSLA)، `IMPLEMENTED_NOT_VERIFIED`.
-- **غير مُثبت:** وصول بريد حقيقي (628 فشل مصادقة SMTP خلال 7 أيام قبل إعادة تشغيل النشر)، و`RESTORE_CHECK=FAIL`.
-- **للمالك فقط:** تدوير `MAIL_PASSWORD` والتأكد من وصول رسالة؛ تشغيل `mohtam:demo-access` على الخادم؛ أسعار الباقات؛ دعوة
-  الدخول عبر Google؛ قرار تعليق (لا حذف) مساحة العرض القديمة؛ وجهة النسخ الاحتياطي خارج الخادم؛ تفعيل قارئ الارتداد
-  (البند 22 في `OWNER_ACTIONS.md`)؛ وأي أمر على الخادم.
+- **المُسلَّم:** الإصدارات v0.9.18 حتى v0.9.22، وآخرها حي على `bc7b789` (الأدلة في أعلى الملف).
+- **غير مُثبت:** الربط بالموافقة مع منصات الإعلانات والمساعدين بحسابات حقيقية.
+- **معطل:** بريد المنصة (فشل مصادقة SMTP، ولم يُرسَل شيء بعده).
+- **للمالك فقط:** تدوير `MAIL_PASSWORD` في Hostinger وفي `.env.production` (السطر 131)؛ تشغيل `mohtam:demo-access` على
+  الخادم؛ أسعار الباقات؛ دعوة الدخول عبر Google؛ قرار تعليق (لا حذف) مساحة العرض القديمة؛ وجهة النسخ الاحتياطي خارج
+  الخادم؛ وأي أمر على الخادم.
 
 Requirement status is [`docs/REQUIREMENTS_MATRIX.md`](REQUIREMENTS_MATRIX.md). The owner-only
 items are [`docs/OWNER_ACTIONS.md`](OWNER_ACTIONS.md) and
@@ -219,6 +235,8 @@ while the repository is past #235. **Read them for intent, never for current sta
 - Production is still v0.9.16. Settings centre, date filter and the restore fix are not released.
 
 ## Safe next actions
+
+Superseded on 2026-12-13 by the section at the top; only the mail item is still open.
 
 1. Owner: confirm one real email arrives, or read `email_auth_failure` in the next deploy log.
 2. Fix `RESTORE_CHECK=FAIL` (suggested: `pg_isready -h 127.0.0.1` in `scripts/restore-check.sh`) on its own branch; not part of the `mohtam-autopilot` queue.

@@ -9,8 +9,25 @@ export interface Toast {
   variant: 'success' | 'error' | 'info'
 }
 
+const RAIL_KEY = 'mohtam.rail'
+
+/** Names beside the icons where there is room for them; the person's own choice wins over the guess. */
+function storedRail(): boolean {
+  try {
+    const saved = localStorage.getItem(RAIL_KEY)
+    if (saved !== null) return saved === 'open'
+  } catch {
+    // No storage: decide by the width alone.
+  }
+
+  return typeof window !== 'undefined' && window.matchMedia?.('(min-width: 1440px)').matches === true
+}
+
 interface UiState {
   sidebarOpen: boolean
+  /** The laptop rail showing names and sections, or icons only. */
+  railExpanded: boolean
+  toggleRail: () => void
   /** A screen that is a task of its own (the lead, the work queue on a phone): no app bar, no tab bar, its own action bar. */
   focusMode: boolean
   appearance: Appearance
@@ -27,6 +44,16 @@ let nextToastId = 1
 
 export const useUi = create<UiState>((set) => ({
   sidebarOpen: false,
+  railExpanded: storedRail(),
+  toggleRail: () => set((state) => {
+    try {
+      localStorage.setItem(RAIL_KEY, state.railExpanded ? 'closed' : 'open')
+    } catch {
+      // Applies to this session only.
+    }
+
+    return { railExpanded: !state.railExpanded }
+  }),
   focusMode: false,
   appearance: storedAppearance(),
   toasts: [],

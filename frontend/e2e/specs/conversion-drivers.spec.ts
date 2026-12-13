@@ -30,7 +30,7 @@ test.describe('عوامل الإغلاق — conversion drivers', () => {
     // The bucket that is usually the largest and always the worst performing.
     // A chart of only the leads somebody got round to calling is a chart of
     // the team's good days.
-    await expect(card).toContainText('لم يتم التواصل')
+    await expect(card).toContainText('ما تم التواصل')
   })
 
   test('the score bands report their own win rate', async ({ page }) => {
@@ -71,6 +71,6 @@ test.describe('عوامل الإغلاق — conversion drivers', () => {
 
     const card = page.getByTestId('drivers-speed')
     await expect(card.getByRole('columnheader', { name: 'أثر سرعة التواصل' })).toBeVisible()
-    await expect(card.getByRole('cell', { name: 'لم يتم التواصل' })).toBeVisible()
+    await expect(card.getByRole('cell', { name: 'ما تم التواصل' })).toBeVisible()
   })
 })

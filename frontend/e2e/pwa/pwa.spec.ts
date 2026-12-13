@@ -112,7 +112,7 @@ test.describe('Installable app', () => {
       await server.stop()
       await page.goto(`${server.url}/leads`)
       await expect(page.getByTestId('offline-title')).toBeVisible()
-      await expect(page.getByTestId('offline-title')).toContainText('لا يوجد اتصال')
+      await expect(page.getByTestId('offline-title')).toContainText('ما فيه اتصال')
 
       await server.start()
       await page.getByTestId('offline-retry').click()
@@ -135,7 +135,7 @@ test.describe('Installable app', () => {
 
     // A change made now is refused before it is sent — said out loud, not queued for later.
     await digest.uncheck()
-    await expect(page.getByText('لا يوجد اتصال بالإنترنت، فلم يُنفَّذ التغيير')).toBeVisible()
+    await expect(page.getByText('ما فيه اتصال بالإنترنت، فلم يُنفَّذ التغيير')).toBeVisible()
 
     await context.setOffline(false)
     await expect(page.getByTestId('pwa-offline')).toHaveCount(0)

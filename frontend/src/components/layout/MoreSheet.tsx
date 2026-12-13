@@ -38,7 +38,7 @@ export function MoreSheet() {
   const setOpen = useUi((s) => s.setSidebarOpen)
   const appearance = useUi((s) => s.appearance)
   const setAppearance = useUi((s) => s.setAppearance)
-  const { groups, settings } = useNavigation()
+  const { groups, headings, settings } = useNavigation()
   const close = () => setOpen(false)
   const closeButton = useRef<HTMLButtonElement>(null)
   /*
@@ -158,7 +158,9 @@ export function MoreSheet() {
 
           <nav aria-label={t('nav.menu')} className="space-y-3">
             {cardGroups.map((group, index) => (
-              <ul key={index} className="grid grid-cols-3 gap-2.5">
+              <section key={index} className="space-y-1.5">
+              {headings[index] && <h2 className="px-1 text-[0.875rem] font-semibold text-[var(--color-ink-muted)]">{t(headings[index])}</h2>}
+              <ul className="grid grid-cols-3 gap-2.5">
                 {group.map(({ to, labelKey, Icon, badge }) => (
                   <li key={to} className="min-w-0">
                     <NavLink
@@ -182,6 +184,7 @@ export function MoreSheet() {
                   </li>
                 ))}
               </ul>
+              </section>
             ))}
           </nav>
 

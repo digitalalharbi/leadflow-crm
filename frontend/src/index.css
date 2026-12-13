@@ -135,6 +135,24 @@
     color: var(--chrome-active-ink);
   }
 
+  /* With names: each row is a full-width pill, the name beside the icon. */
+  .rail-expanded .rail-item {
+    display: flex;
+    width: 100%;
+    height: 2rem;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 0.625rem;
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+    text-align: start;
+    flex-shrink: 0;
+  }
+
+  .rail-expanded .rail-group {
+    flex-shrink: 0;
+  }
+
   /*
    * The rail lists every destination, and on a laptop-height screen that is taller than the
    * page: the whole document then scrolled for the sake of a column of icons. Below 860px of
@@ -734,9 +752,11 @@
   [data-testid='app-header'] { height: 3.5rem; top: 0; }
   [data-testid='app-header'] .chrome-circle { width: 2.5rem; height: 2.5rem; }
   .t-page-title { font-size: 1.5rem; }
-  /* Nineteen destinations must fit a 768px frame without stretching the page: 25px targets (above the 24px minimum), a pointer-only surface (the rail is hidden below `lg`). */
-  .rail-item { width: 1.5625rem; height: 1.5625rem; }
-  [data-testid='icon-rail'] { width: 3.25rem; }
+  /* Nineteen destinations, the names toggle and sign-out must fit a 768px frame without stretching the page: 24px targets (the minimum), a pointer-only surface (the rail is hidden below `lg`). */
+  .rail-item { width: 1.5rem; height: 1.5rem; }
+  [data-testid='icon-rail']:not(.rail-expanded) { gap: 0.25rem !important; }
+  [data-testid='icon-rail']:not(.rail-expanded) { width: 3.25rem; }
+  .rail-expanded .rail-item { width: 100%; height: 1.75rem; }
 }
 
 /*

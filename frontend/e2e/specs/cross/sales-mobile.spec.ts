@@ -63,7 +63,7 @@ test.describe('Mobile sales flow', () => {
     await expect(page.getByTestId('mobile-work')).toBeVisible()
     await expect(page.getByTestId('work-lead-name')).toHaveText(first.name)
     await expect(page.getByTestId('mobile-waiting')).toContainText('ينتظر منذ')
-    await expect(page.getByTestId('work-reason')).toContainText('لماذا الآن')
+    await expect(page.getByTestId('work-reason')).toContainText('ليش الآن')
     await expect(page.getByTestId('mobile-next-action')).toBeVisible()
     await expect(page.getByTestId('work-open-lead')).toBeVisible()
 
@@ -83,7 +83,7 @@ test.describe('Mobile sales flow', () => {
     await expect(page.getByTestId('mobile-lead')).toBeVisible()
     await expect(page.getByTestId('mobile-lead-name')).toHaveText(first.name)
     await expect(page.getByTestId('mobile-lead-badges')).toBeVisible()
-    await expect(page.getByTestId('mobile-why-now')).toContainText('لماذا الآن')
+    await expect(page.getByTestId('mobile-why-now')).toContainText('ليش الآن')
 
     // The four ways to reach them, thumb-sized.
     for (const id of ['quick-whatsapp', 'quick-call', 'quick-message', 'quick-appointment']) {

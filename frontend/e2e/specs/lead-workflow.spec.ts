@@ -154,7 +154,7 @@ test.describe('Lead assignment', () => {
     await signInAs(page, ALPHA.rep2.email)
     await page.goto('/leads')
     await page.getByTestId('lead-search').fill(LEADS.assign)
-    await expect(page.getByText('لا توجد نتائج مطابقة للتصفية الحالية.')).toBeVisible()
+    await expect(page.getByText('ما فيه نتائج مطابقة للتصفية الحالية.')).toBeVisible()
   })
 
   test('round robin shares inbound leads across the active reps', async ({ page }) => {

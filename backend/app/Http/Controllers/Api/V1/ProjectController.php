@@ -86,7 +86,7 @@ class ProjectController extends Controller
                 'project_id,
                  count(*) filter (where temperature = ? and status not in (?, ?)) as hot,
                  count(*) filter (where is_priority and status not in (?, ?)) as priority,
-                 count(*) filter (where first_contact_at is null and status = ? and created_at <= ?) as awaiting_contact',
+                 count(*) filter (where history_imported_at is null and first_contact_at is null and status = ? and created_at <= ?) as awaiting_contact',
                 [LeadTemperature::Hot->value, ...$open, ...$open, LeadStatus::New->value, now()->subMinutes($target)],
             )
             ->groupBy('project_id')->get()->keyBy('project_id');

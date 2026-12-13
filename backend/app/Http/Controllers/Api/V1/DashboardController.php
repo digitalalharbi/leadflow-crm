@@ -58,7 +58,7 @@ class DashboardController extends Controller
                 'count(*) filter (where temperature = ? and status not in (?, ?)) as hot,
                  count(*) filter (where assigned_to is null) as unassigned,
                  count(*) filter (where created_at >= ?) as new_today,
-                 count(*) filter (where first_contact_at is null and status = ? and created_at <= ?)
+                 count(*) filter (where history_imported_at is null and first_contact_at is null and status = ? and created_at <= ?)
                    as awaiting_contact',
                 [
                     LeadTemperature::Hot->value,
@@ -79,7 +79,7 @@ class DashboardController extends Controller
          * the short list below needs its own pass.
          */
         $awaitingQuery = fn () => (clone $base())
-            ->whereNull('first_contact_at')
+            ->whereNull('history_imported_at')->whereNull('first_contact_at')
             ->where('status', LeadStatus::New->value)
             ->where('leads.created_at', '<=', $cutoff);
 

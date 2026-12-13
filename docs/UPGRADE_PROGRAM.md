@@ -19,16 +19,19 @@ is stated only where it was verified.
 | Suggested reply (needs an AI key) | LIVE (v0.9.18), not tried with a real key |
 | Ad accounts connected by approval (OAuth) | IMPLEMENTED_NOT_VERIFIED — AWAITING_CREDENTIALS (platform apps) |
 | MCP: acts as its person across reads and safe changes; messages wait for approval | IMPLEMENTED_NOT_VERIFIED |
+| Platform app keys entered in the admin console, with each return address shown (#338) | IMPLEMENTED_NOT_VERIFIED |
+| TikTok and Snapchat leads over the approved ad connection (#339) | IMPLEMENTED_NOT_VERIFIED — AWAITING_CREDENTIALS |
+| ChatGPT / Claude connect by approval, OAuth with PKCE (#340) | IMPLEMENTED_NOT_VERIFIED — not tried with a real assistant |
+| Historical lead import: dated as asked, no messages, rules, webhooks or response clocks | IMPLEMENTED_NOT_VERIFIED — a platform may itself cap how far back it answers |
 
 ## Gaps, in order of value
 
-1. Historical lead import with progress, without the automation greeting old enquiries. (M) — new leads past the first
-   page are read since the sync-resilience change.
+1. Historical lead import: built (lead-history change). A progress figure while it runs is left. (S)
 2. A clear "reconnect" state on the source itself (the expiry alert is built in the sync-resilience change). (S)
 3. Sync history, next-update time and a reconnect state: built (sync-history change). Per-source "update now" is left. (S)
-4. Choosing ad accounts and updating a platform now: built (account-choice change). Choosing lead forms is left. (S)
+4. Choosing ad accounts and updating a platform now: built (account-choice change). An approved Meta account now reads every form of its pages, so there is no form to choose or type (#341).
 5. No shared retry / rate-limit handling for platform calls. (S)
-6. MCP has no OAuth for clients (keys only), no approval of ad proposals from the client, and no MCP client. (L)
+6. MCP: OAuth for clients built (#340). No approval of ad proposals from the client, and no MCP client. (L)
 7. Arabic glossary with a forbidden-terms test; Saudi white wording; labelled menu sections with page tabs. (M)
 8. Agent memory: built. Skills, as a notion, do not exist in either product.
 9. A visual pass over home, leads, conversations and reports, checked on phone, Safari, Firefox and Edge. (L)

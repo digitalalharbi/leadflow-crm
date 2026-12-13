@@ -104,7 +104,7 @@ class DashboardAnalytics
      */
     public function responseTime(Builder $query): array
     {
-        $row = (clone $query)->whereNotNull('first_contact_at')->selectRaw(
+        $row = (clone $query)->whereNull('history_imported_at')->whereNotNull('first_contact_at')->selectRaw(
             "count(*) filter (where first_contact_at - leads.created_at < interval '5 minutes') as under_5,
              count(*) filter (where first_contact_at - leads.created_at >= interval '5 minutes'
                               and first_contact_at - leads.created_at < interval '15 minutes') as under_15,
@@ -131,7 +131,7 @@ class DashboardAnalytics
          * including them would make a slow team look fast, and dropping them
          * silently would hide the worst number on the page.
          */
-        $uncontacted = (int) (clone $query)->whereNull('first_contact_at')->count();
+        $uncontacted = (int) (clone $query)->whereNull('history_imported_at')->whereNull('first_contact_at')->count();
 
         return [
             'buckets' => collect($buckets)->map(fn (int $count, string $key) => [

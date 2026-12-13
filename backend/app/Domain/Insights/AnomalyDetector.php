@@ -176,7 +176,7 @@ class AnomalyDetector
     {
         $share = function (CarbonImmutable $from, CarbonImmutable $to) use ($projectId) {
             $row = Lead::query()->reorder()->whereBetween('leads.created_at', [$from->startOfDay(), $to->endOfDay()])->when($projectId, fn ($q) => $q->where('leads.project_id', $projectId))
-                ->selectRaw("count(*) as total, count(*) filter (where first_contact_at is null and status = 'new') as silent")->first();
+                ->selectRaw("count(*) as total, count(*) filter (where history_imported_at is null and first_contact_at is null and status = 'new') as silent")->first();
 
             return [(int) $row->total, (int) $row->total > 0 ? (int) $row->silent / (int) $row->total * 100 : null];
         };
@@ -293,7 +293,7 @@ class AnomalyDetector
         $target = (int) (TenantSetting::query()->value('first_contact_target_minutes') ?? 30);
         $mine = fn ($q) => $q->when($projectId, fn ($w) => $w->where('leads.project_id', $projectId));
 
-        $uncontacted = $mine(Lead::query()->reorder())->whereNull('first_contact_at')->where('status', 'new')->where('leads.created_at', '<=', now()->subMinutes($target))->count();
+        $uncontacted = $mine(Lead::query()->reorder())->whereNull('history_imported_at')->whereNull('first_contact_at')->where('status', 'new')->where('leads.created_at', '<=', now()->subMinutes($target))->count();
         $overdue = FollowUp::query()->pending()->where('due_at', '<', now())->when($projectId, fn ($q) => $q->whereHas('lead', fn ($l) => $l->where('leads.project_id', $projectId)))->count();
         $late = $mine(Lead::query()->reorder())->whereIn('interest_level', array_keys(InterestSla::KEYS))->whereNotIn('status', ['won', 'lost', 'invalid', 'no_response'])->limit(500)
             ->get(['id', 'tenant_id', 'project_id', 'status', 'interest_level', 'interest_level_changed_at', 'interest_at', 'last_customer_message_at', 'last_contact_at', 'created_at'])

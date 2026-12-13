@@ -3178,6 +3178,7 @@ export default {
     emptyAwaiting: 'Nobody is waiting for a reply',
   },
   integrations: {
+    importHistory: 'Import history', historyHint: 'Older leads are added under their own date, with no messages and no automatic assignment.', historyQueued: 'History import started. Nothing is sent to older leads.',
     connectMeta: 'Connect with Meta',
     metaConnected: 'Meta account connected.',
     metaError: {

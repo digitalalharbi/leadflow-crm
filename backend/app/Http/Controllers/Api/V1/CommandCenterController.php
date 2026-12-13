@@ -50,7 +50,7 @@ class CommandCenterController extends Controller
         $tally = $open()
             ->selectRaw(
                 'count(*) as open,
-                 count(*) filter (where first_contact_at is null and status = ? and created_at <= ?) as sla_breached,
+                 count(*) filter (where history_imported_at is null and first_contact_at is null and status = ? and created_at <= ?) as sla_breached,
                  count(*) filter (where next_follow_up_at < now()) as overdue_follow_ups,
                  count(*) filter (where temperature = ?) as hot,
                  count(*) filter (where is_priority) as priority,

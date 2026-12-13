@@ -51,6 +51,7 @@ class SlaSweeper
         // problem — it already shows as unassigned, and reassigning it here
         // would hide that rather than fix it.
         $candidates = Lead::query()
+            ->whereNull('history_imported_at')
             ->whereNull('first_contact_at')
             ->whereNotNull('assigned_to')
             ->whereIn('status', [LeadStatus::New->value, LeadStatus::Contacted->value])

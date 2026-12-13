@@ -132,7 +132,7 @@ class ReportInsights
     {
         $row = Lead::query()
             ->where('created_at', '>=', $from)
-            ->whereNotNull('first_contact_at')
+            ->whereNull('history_imported_at')->whereNotNull('first_contact_at')
             ->selectRaw(
                 'count(*) as n,
                  count(*) filter (where extract(epoch from (first_contact_at - created_at)) / 60 > ?) as slow,

@@ -183,7 +183,7 @@ class LeadQueryBuilder
             ->when($request->boolean('awaiting_contact'), function (Builder $q) use ($request) {
                 $minutes = (int) ($request->user()?->tenant?->settings?->first_contact_target_minutes ?? 30);
 
-                $q->whereNull('first_contact_at')
+                $q->whereNull('history_imported_at')->whereNull('first_contact_at')
                     ->where('status', LeadStatus::New->value)
                     ->where('leads.created_at', '<=', now()->subMinutes($minutes));
             })

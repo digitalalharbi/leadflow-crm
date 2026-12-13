@@ -775,6 +775,7 @@ Route::prefix('v1')->group(function () {
             Route::patch('/integrations/{uuid}', [IntegrationController::class, 'update']);
             Route::delete('/integrations/{uuid}', [IntegrationController::class, 'destroy']);
             Route::post('/integrations/{uuid}/sync', [IntegrationController::class, 'sync']);
+            Route::post('/integrations/{uuid}/history', [IntegrationController::class, 'history'])->middleware('throttle:3,1');
             Route::post('/integrations/{uuid}/test', [IntegrationController::class, 'test']);
             Route::get('/integrations/{uuid}/failures', [IntegrationController::class, 'failures']);
             Route::post('/integrations/{uuid}/webhooks', [IntegrationController::class, 'createWebhook']);

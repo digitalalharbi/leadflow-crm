@@ -12,6 +12,28 @@ disagree, **Git is right and this file is stale.**
 
 Updated 2026-12-13.
 
+## 2026-12-13 — v0.9.23 is `LIVE_VERIFIED`; the autopilot queue is empty
+
+`main` = `27846d1c8220d057bc22c62017b65d891b52a632` (#346, tag `v0.9.23`): named menu sections and everyday Saudi
+wording (#345). Evidence, Deploy production run 49119670356: serving `27846d1c`, `FIRST_CLIENT_SMOKE=PASS`,
+`RESTORE CHECK: PASS`, nothing to migrate. By curl at about 16:00 UTC: `/` and public plans 200, `/api/health`
+healthy, `/api/v1/email-messages` 401. The new wording was not reviewed by eye on production.
+
+### التقرير النهائي
+
+- **المنجز:** صدرت الإصدارات من v0.9.18 إلى v0.9.23 وكلها على الإنتاج. آخرها أسماء أقسام القائمة والصياغة السعودية اليومية. قائمة المهام فرغت، ولا توجد طلبات دمج مفتوحة غير توثيق هذا التقرير.
+- **العائق:** بريد المنصة ما زال يفشل في المصادقة (`email_auth_failure count=642 last=2026-12-13 08:03 sent_after=0`).
+- **على المالك وحده:**
+  1. تغيير `MAIL_PASSWORD` في Hostinger وفي `/opt/leadflow-crm/.env.production` (السطر 131).
+  2. تشغيل `mohtam:demo-access` على الخادم.
+  3. تحديد أسعار الباقات في لوحة المنصة.
+  4. دعوة دخول Google لبريده.
+  5. قرار تعليق مساحات العرض القديمة (تعليق لا حذف).
+  6. تحديد وجهة النسخ الاحتياطي خارج الخادم.
+  7. تسجيل تطبيقات منصات الإعلان وإدخال معرّفها وسرّها في اللوحة.
+- **لم يُجرَّب مع منصة حقيقية:** ربط الحساب الإعلاني، وسحب العملاء من خلاله، واستيراد السجل، وربط المساعد.
+- **المهمة المجدولة** `mohtam-autopilot` لا تعطّل نفسها؛ تعطّلها من جلسة المالك التفاعلية.
+
 ## 2026-12-13 — v0.9.22 is LIVE; releases since v0.9.18
 
 | Release | `main` | Deploy evidence |
@@ -48,8 +70,8 @@ changed screens passed. Not live until a release reaches `main` and its deploy i
 
 ## Last verified commit
 
-`main` = `bc7b789cf0520adb8e4115fc496f8b0a7d9e19fc` (tag `v0.9.22`), live since 2026-12-13 ~05:53 UTC. `develop` =
-`863c5c9`, the head that release merged.
+`main` = `27846d1c8220d057bc22c62017b65d891b52a632` (tag `v0.9.23`), live since 2026-12-13. `develop` =
+`c588c97`, the head that release merged.
 
 `develop` is where development lands; `main` is releases only and is never touched by
 development. Verify, do not trust:

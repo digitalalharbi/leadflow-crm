@@ -13,17 +13,17 @@ is stated only where it was verified.
 | Item | Status |
 |---|---|
 | Email studio: templates, design, preview, test, schedule, delivery log | LIVE (v0.9.18); platform mail fails authentication — BLOCKED_EXTERNAL (owner: `MAIL_PASSWORD`) |
-| Email template parts, dragged into order | v0.9.19 |
+| Email template parts, dragged into order | LIVE (v0.9.19) |
 | Approve / ignore / retry on automation entries; routine switches | LIVE (v0.9.18) |
 | Scheduled agents written by the workspace | LIVE (v0.9.18) |
 | Report share filters, sources section, inbox reply | LIVE (v0.9.18) |
 | Suggested reply (needs an AI key) | LIVE (v0.9.18), not tried with a real key |
-| Ad accounts connected by approval (OAuth) | IMPLEMENTED_NOT_VERIFIED — AWAITING_CREDENTIALS (platform apps) |
+| Ad accounts connected by approval (OAuth) | Built, deployed in v0.9.22 — IMPLEMENTED_NOT_VERIFIED — AWAITING_CREDENTIALS (platform apps) |
 | MCP: acts as its person across reads and safe changes; messages wait for approval | IMPLEMENTED_NOT_VERIFIED |
-| Platform app keys entered in the admin console, with each return address shown (#338) | IMPLEMENTED_NOT_VERIFIED |
-| TikTok and Snapchat leads over the approved ad connection (#339) | IMPLEMENTED_NOT_VERIFIED — AWAITING_CREDENTIALS |
-| ChatGPT / Claude connect by approval, OAuth with PKCE (#340) | IMPLEMENTED_NOT_VERIFIED — not tried with a real assistant |
-| Historical lead import: dated as asked, no messages, rules, webhooks or response clocks | IMPLEMENTED_NOT_VERIFIED — a platform may itself cap how far back it answers |
+| Platform app keys entered in the admin console, with each return address shown (#338) | Built, deployed in v0.9.22 — IMPLEMENTED_NOT_VERIFIED |
+| TikTok and Snapchat leads over the approved ad connection (#339) | Built, deployed in v0.9.22 — IMPLEMENTED_NOT_VERIFIED — AWAITING_CREDENTIALS |
+| ChatGPT / Claude connect by approval, OAuth with PKCE (#340) | Built, deployed in v0.9.22 — IMPLEMENTED_NOT_VERIFIED — not tried with a real assistant |
+| Historical lead import: dated as asked, no messages, rules, webhooks or response clocks | Built, deployed in v0.9.22 — IMPLEMENTED_NOT_VERIFIED — a platform may itself cap how far back it answers |
 
 ## Gaps, in order of value
 

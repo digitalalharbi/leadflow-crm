@@ -11,6 +11,7 @@ use App\Models\RepositoryWebhookDelivery;
 use App\Models\SheetSyncRun;
 use App\Models\WhatsappEvent;
 use App\Services\Email\EmailManager;
+use App\Services\Integrations\ApprovedCredentials;
 use App\Services\Integrations\ProviderRegistry;
 use App\Services\Whatsapp\WhatsappManager;
 use Carbon\CarbonInterface;
@@ -149,7 +150,7 @@ class IntegrationHealthReport
 
         $source = $registry->get($provider);
 
-        if (! $source->pullsLeads() || ! $source->isConfigured($integration)) {
+        if (! $source->pullsLeads() || ! $source->isConfigured(app(ApprovedCredentials::class)->resolved($integration))) {
             return null;
         }
 

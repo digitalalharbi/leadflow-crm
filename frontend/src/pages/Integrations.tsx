@@ -199,6 +199,12 @@ export function IntegrationsPage() {
     },
   })
 
+  const history = useMutation({
+    mutationFn: (id: string) => apiPost<{ queued: boolean }>(`/integrations/${id}/history`, {}),
+    onSuccess: () => toast(t('integrations.historyQueued'), 'success'),
+    onError: (caught) => toast(translateError(caught), 'error'),
+  })
+
   /** Asks the source whether it answers. Reads only: nothing is imported and nothing on the integration changes. */
   const probe = useMutation({
     mutationFn: (id: string) => apiPost<{ ok: boolean; fetched: number; error: string | null }>(`/integrations/${id}/test`, {}),
@@ -575,6 +581,20 @@ export function IntegrationsPage() {
                       data-testid={`sync-${card.provider}`}
                     >
                       {t('integrations.syncNow')}
+                    </Button>
+                  )}
+
+                  {card.pulls_leads && card.integration && card.provider !== 'google_sheets' && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="w-full"
+                      loading={history.isPending && history.variables === card.integration.id}
+                      onClick={() => history.mutate(card.integration!.id)}
+                      title={t('integrations.historyHint')}
+                      data-testid={`history-${card.provider}`}
+                    >
+                      {t('integrations.importHistory')}
                     </Button>
                   )}
 

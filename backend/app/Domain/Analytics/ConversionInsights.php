@@ -52,6 +52,7 @@ class ConversionInsights
          * and the screen says how many.
          */
         $measurable = fn ($q) => $q->where('leads.created_at', '<', $cutoff)
+            ->whereNull('leads.history_imported_at')
             ->where(fn ($inner) => $inner
                 ->whereNull('leads.first_contact_at')
                 ->orWhereRaw('leads.first_contact_at >= leads.created_at'));
@@ -76,6 +77,7 @@ class ConversionInsights
 
         $excluded = (clone $query)
             ->where('leads.created_at', '<', $cutoff)
+            ->whereNull('leads.history_imported_at')
             ->whereNotNull('leads.first_contact_at')
             ->whereRaw('leads.first_contact_at < leads.created_at')
             ->count();

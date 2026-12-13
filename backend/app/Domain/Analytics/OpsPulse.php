@@ -39,7 +39,7 @@ class OpsPulse
         $late = $interested->filter(fn (Lead $l) => (InterestSla::for($l)['state'] ?? null) === 'breached')->count();
 
         $followUps = FollowUp::query()->pending()->where('due_at', '<', now())->when(! $user->seesAllLeads(), fn ($q) => $q->where('assigned_to', $user->id))->count();
-        $uncontacted = $leads()->whereNull('leads.first_contact_at')->where('leads.status', 'new')->where('leads.created_at', '<=', now()->subMinutes($target))->count();
+        $uncontacted = $leads()->whereNull('leads.history_imported_at')->whereNull('leads.first_contact_at')->where('leads.status', 'new')->where('leads.created_at', '<=', now()->subMinutes($target))->count();
 
         $won = $leads()->where('leads.won_at', '>=', $today);
 

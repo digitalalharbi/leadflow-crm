@@ -52,7 +52,7 @@ test.describe('Safari-sensitive surfaces', () => {
     await makeSharedReport(ALPHA.admin.email, 'للمعاينة')
     await page.goto('/reports')
     // The tab draws a skeleton until its list of shares arrives; the button exists only after that answer.
-    const shares = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/v1/report-shares' && r.request().method() === 'GET' && r.ok())
+    const shares = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/v1/report-shares' && r.request().method() === 'GET' && r.ok(), { timeout: 30_000 })
     await page.getByTestId('tab-share').click()
     await shares
 

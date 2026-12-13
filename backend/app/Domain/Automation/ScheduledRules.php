@@ -85,6 +85,8 @@ class ScheduledRules
 
         Lead::query()
             ->whereNotIn('status', $closed)
+            // An enquiry from long ago is nobody's to chase automatically.
+            ->whereNull('history_imported_at')
             ->whereNotIn('id', $handled)
             ->chunkById(200, function ($leads) use ($rule, &$acted) {
                 foreach ($leads as $lead) {

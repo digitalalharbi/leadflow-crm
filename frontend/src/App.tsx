@@ -1,3 +1,4 @@
+import { ConnectAssistantPage } from '@/pages/ConnectAssistant'
 import { useEffect, lazy, Suspense } from 'react'
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { HOME, INDEXABLE_PATHS } from '@/lib/routes'
@@ -274,6 +275,7 @@ export function App() {
                   <Route path="/campaigns" element={<RequirePermission any={['campaigns.view']}><CampaignsPage /></RequirePermission>} />
                   <Route path="/tracking" element={<RequirePermission any={['tracking.view']}><RequireFeature any={['tracking_hub', 'advanced_forms', 'attribution']}><TrackingPage /></RequireFeature></RequirePermission>} />
                   <Route path="/tracking/forms/:id" element={<RequirePermission any={['tracking.view']}><RequireFeature any={['advanced_forms']}><Suspense fallback={<PageFallback />}><FormBuilderPage /></Suspense></RequireFeature></RequirePermission>} />
+                  <Route path="/connect/authorize" element={<ConnectAssistantPage />} />
                   <Route path="/audit" element={<RequirePermission any={['audit.view']}><AuditPage /></RequirePermission>} />
                   <Route path="/partners" element={<RequirePermission any={['partners.view']}><PartnersPage /></RequirePermission>} />
                   <Route path="/visits" element={<RequirePermission any={['visits.view', 'reservations.view']}><VisitsPage /></RequirePermission>} />

@@ -21,6 +21,7 @@ use App\Models\LeadSourceEvent;
 use App\Models\Project;
 use App\Models\Tenant;
 use App\Support\TenantContext;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
@@ -46,9 +47,13 @@ class LeadIngestionService
         private CampaignResolver $campaigns,
     ) {}
 
-    public function ingest(Tenant $tenant, IncomingLead $incoming): IngestionResult
+    /**
+     * `$historicalAt` is when an old enquiry was really made. Such a lead is filed quietly: dated then, owned by
+     * nobody, announced to no rule, no webhook and no ad platform, and held out of every response clock.
+     */
+    public function ingest(Tenant $tenant, IncomingLead $incoming, ?CarbonInterface $historicalAt = null): IngestionResult
     {
-        return $this->context->withTenant($tenant, function () use ($tenant, $incoming) {
+        return $this->context->withTenant($tenant, function () use ($tenant, $incoming, $historicalAt) {
             // A platform's form tied to a project: its project and its answers, before anything else looks at the lead.
             $incoming = app(LeadFormMappings::class)->apply($incoming);
             $settings = $tenant->settings;
@@ -61,7 +66,7 @@ class LeadIngestionService
                 return IngestionResult::rejected($validation);
             }
 
-            return DB::transaction(function () use ($tenant, $incoming, $normalizedPhone, $settings) {
+            return DB::transaction(function () use ($tenant, $incoming, $normalizedPhone, $settings, $historicalAt) {
                 // Phone alone missed the same person arriving from a second
                 // platform with a different number on the form. See
                 // DuplicateMatcher for why the order of signals matters.
@@ -72,11 +77,18 @@ class LeadIngestionService
                     return IngestionResult::reEngaged($existing, false);
                 }
 
+                // Somebody already here, asking long ago: kept on their trail, and nothing about them changes.
+                if ($existing && $historicalAt) {
+                    $this->recordSourceEvent($existing, $incoming, true, $historicalAt);
+
+                    return IngestionResult::reEngaged($existing, false);
+                }
+
                 if ($existing) {
                     return $this->reEngage($existing, $incoming, $normalizedPhone);
                 }
 
-                return $this->create($tenant, $incoming, $normalizedPhone, $settings);
+                return $this->create($tenant, $incoming, $normalizedPhone, $settings, $historicalAt);
             });
         });
     }
@@ -123,9 +135,9 @@ class LeadIngestionService
         }
     }
 
-    private function create(Tenant $tenant, IncomingLead $incoming, ?string $phone, $settings): IngestionResult
+    private function create(Tenant $tenant, IncomingLead $incoming, ?string $phone, $settings, ?CarbonInterface $historicalAt = null): IngestionResult
     {
-        $lead = Lead::create([
+        $lead = new Lead([
             'first_name' => $incoming->firstName,
             'last_name' => $incoming->lastName,
             'full_name' => $incoming->fullName ?: ($phone ?? $incoming->email),
@@ -166,6 +178,12 @@ class LeadIngestionService
             'provider_payload' => $incoming->redactedPayload() ?: null,
         ]);
 
+        if ($historicalAt) {
+            $lead->forceFill(['created_at' => $historicalAt, 'history_imported_at' => now()]);
+        }
+
+        $lead->save();
+
         /*
          * Scored after the row exists, by the same engine the qualification
          * screen uses. Scoring the DTO separately meant an inbound lead and the
@@ -175,7 +193,16 @@ class LeadIngestionService
         $lead->qualification_status = $this->scoring->qualificationStatus($lead);
         $lead->saveQuietly();
 
-        $this->recordSourceEvent($lead, $incoming, false);
+        $this->recordSourceEvent($lead, $incoming, false, $historicalAt);
+
+        if ($historicalAt) {
+            $this->storeCustomFields($lead, $incoming);
+            $this->activities->log($lead, ActivityType::Created, null, null, ['provider' => $incoming->provider->value, 'history' => true]);
+            $this->linkCampaign($lead);
+
+            return IngestionResult::created($lead->refresh());
+        }
+
         $this->attribute($lead, $incoming);
         $this->storeCustomFields($lead, $incoming);
         $this->activities->log($lead, ActivityType::Created, null, null, ['provider' => $incoming->provider->value]);
@@ -197,11 +224,7 @@ class LeadIngestionService
 
         // Tie the lead to its campaign, ad set and ad. Never allowed to cost the
         // lead: in a savepoint, so a failure here rolls back only itself.
-        try {
-            DB::transaction(fn () => $this->campaigns->linkLead($lead));
-        } catch (\Throwable $e) {
-            report($e);
-        }
+        $this->linkCampaign($lead);
 
         /*
          * Announced after the lead is saved and assigned, never before: a rule
@@ -214,6 +237,15 @@ class LeadIngestionService
         ]);
 
         return IngestionResult::created($lead);
+    }
+
+    private function linkCampaign(Lead $lead): void
+    {
+        try {
+            DB::transaction(fn () => $this->campaigns->linkLead($lead));
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     /**
@@ -247,6 +279,8 @@ class LeadIngestionService
         ], fn ($v) => $v !== null);
 
         $lead->fill($backfill);
+        // They came back today: an ordinary lead from here on.
+        $lead->history_imported_at = null;
         $lead->re_engaged_count = $lead->re_engaged_count + 1;
 
         // A returning lead is worth attention again: reopen if it was closed-lost.
@@ -282,7 +316,7 @@ class LeadIngestionService
         return Project::whereKey($projectId)->value('id');
     }
 
-    private function recordSourceEvent(Lead $lead, IncomingLead $incoming, bool $duplicate): void
+    private function recordSourceEvent(Lead $lead, IncomingLead $incoming, bool $duplicate, ?CarbonInterface $at = null): void
     {
         LeadSourceEvent::create([
             'lead_id' => $lead->id,
@@ -297,7 +331,7 @@ class LeadIngestionService
             'provider_lead_id' => $incoming->providerLeadId,
             'was_duplicate' => $duplicate,
             'payload' => $incoming->redactedPayload() ?: null,
-            'received_at' => now(),
+            'received_at' => $at ?? now(),
         ]);
     }
 

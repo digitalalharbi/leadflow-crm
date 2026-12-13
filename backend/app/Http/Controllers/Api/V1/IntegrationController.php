@@ -8,6 +8,7 @@ use App\Domain\Mail\AccountEmail;
 use App\Enums\IntegrationProvider;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\IntegrationResource;
+use App\Jobs\ImportSourceHistory;
 use App\Jobs\ReconcileRepository;
 use App\Jobs\SyncSheetSource;
 use App\Models\Integration;
@@ -385,6 +386,23 @@ class IntegrationController extends Controller
             ['result' => $result, 'integration' => new IntegrationResource($integration->fresh())],
             $result['error'] === null ? null : 'The source could not be reached.'
         );
+    }
+
+    /** The source's older enquiries, read in the background. */
+    public function history(Request $request, string $uuid, ProviderRegistry $registry, TenantContext $context)
+    {
+        $integration = Integration::where('uuid', $uuid)->firstOrFail();
+
+        $this->authorize('update', $integration);
+
+        if (! $registry->has($integration->provider) || ! $registry->get($integration->provider)->pullsLeads()) {
+            return ApiResponse::error('This source has no history to read.', null, 422);
+        }
+
+        ImportSourceHistory::dispatch($context->get()->id, $integration->id);
+        $this->audit->log('integration.history_requested', $request->user(), $integration, ['provider' => $integration->provider->value]);
+
+        return ApiResponse::success(['queued' => true]);
     }
 
     /** Rows this source delivered that could not be taken in, newest first: their id and the reason, never the contents. */

@@ -76,7 +76,7 @@ class DailyDigest
         $targetMinutes = (int) ($tenant->settings?->first_contact_target_minutes ?? 30);
 
         $uncontacted = Lead::query()
-            ->whereNull('first_contact_at')
+            ->whereNull('history_imported_at')->whereNull('first_contact_at')
             ->where('status', LeadStatus::New->value)
             ->where('leads.created_at', '<=', $now->copy()->subMinutes($targetMinutes))
             ->count();

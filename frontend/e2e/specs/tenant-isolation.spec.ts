@@ -30,7 +30,7 @@ test.describe('Tenant isolation', () => {
 
     await page.goto('/leads')
     await page.getByTestId('lead-search').fill(BETA.secretLead)
-    await expect(page.getByText('لا توجد نتائج مطابقة للتصفية الحالية.')).toBeVisible()
+    await expect(page.getByText('ما فيه نتائج مطابقة للتصفية الحالية.')).toBeVisible()
 
     await page.goto('/users')
     await expect(page.getByText(BETA.admin.email)).toHaveCount(0)

@@ -111,7 +111,7 @@ test.describe('Tenant onboarding', () => {
 
     // A brand-new tenant starts empty, and says so usefully.
     await page.goto('/leads')
-    await expect(page.getByText('لا يوجد عملاء محتملون حتى الآن')).toBeVisible()
+    await expect(page.getByText('ما فيه عملاء محتملون حتى الآن')).toBeVisible()
     // The header and the empty state both offer the action, which is the point:
     // a brand-new tenant is told what to do next wherever they are looking.
     await expect(page.getByRole('button', { name: 'إضافة عميل' })).toHaveCount(2)
@@ -198,6 +198,6 @@ test.describe('Tenant onboarding', () => {
 
     await expect(page.getByRole('link', { name: 'أول عميل للمستأجر الجديد' })).toBeVisible()
     // And the empty state is gone, because the tenant now has data.
-    await expect(page.getByText('لا يوجد عملاء محتملون حتى الآن')).toHaveCount(0)
+    await expect(page.getByText('ما فيه عملاء محتملون حتى الآن')).toHaveCount(0)
   })
 })

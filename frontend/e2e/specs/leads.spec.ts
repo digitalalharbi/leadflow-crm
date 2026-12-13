@@ -62,7 +62,7 @@ test.describe('Leads list', () => {
     await gotoLeads(page)
     await page.getByTestId('lead-search').fill('لا-يوجد-عميل-بهذا-الاسم-إطلاقاً')
 
-    await expect(page.getByText('لا توجد نتائج مطابقة للتصفية الحالية.')).toBeVisible()
+    await expect(page.getByText('ما فيه نتائج مطابقة للتصفية الحالية.')).toBeVisible()
     // The filter bar and the empty state each offer a way out; assert on both.
     await expect(page.getByRole('button', { name: 'مسح التصفية' })).toHaveCount(2)
   })
@@ -179,6 +179,6 @@ test.describe('Leads list', () => {
 
     // And the other rep's leads are not reachable by searching for them either.
     await page.getByTestId('lead-search').fill('عميل المندوب الثاني')
-    await expect(page.getByText('لا توجد نتائج مطابقة للتصفية الحالية.')).toBeVisible()
+    await expect(page.getByText('ما فيه نتائج مطابقة للتصفية الحالية.')).toBeVisible()
   })
 })

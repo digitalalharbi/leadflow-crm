@@ -33,7 +33,7 @@ is stated only where it was verified.
 4. Choosing ad accounts and updating a platform now: built (account-choice change). An approved Meta account now reads every form of its pages, so there is no form to choose or type (#341).
 5. Shared retry for platform reads that answer 429/502/503: built (platform-retry change). (S)
 6. MCP: OAuth for clients built (#340). No approval of ad proposals from the client, and no MCP client. (L)
-7. Arabic glossary with a forbidden-terms test; Saudi white wording; labelled menu sections with page tabs. (M)
+7. Saudi white wording with a forbidden-terms test, and labelled, collapsible menu sections: built (saudi-wording change). Page tabs are left. (S)
 8. Agent memory: built. Skills, as a notion, do not exist in either product.
 9. A visual pass over home, leads, conversations and reports, checked on phone, Safari, Firefox and Edge. (L)
 10. Report file attached to a scheduled email: conflicts with "the email carries the link, never the numbers"; needs the

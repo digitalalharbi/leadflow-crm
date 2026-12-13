@@ -47,6 +47,6 @@ describe('useApiError', () => {
     await i18n.changeLanguage('ar')
     const { result } = renderHook(() => useApiError())
 
-    expect(result.current(new ApiError('forbidden', 403))).toBe('ليس لديك صلاحية للقيام بهذا الإجراء.')
+    expect(result.current(new ApiError('forbidden', 403))).toBe('ما عندك صلاحية للقيام بهذا الإجراء.')
   })
 })

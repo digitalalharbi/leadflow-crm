@@ -752,8 +752,9 @@
   [data-testid='app-header'] { height: 3.5rem; top: 0; }
   [data-testid='app-header'] .chrome-circle { width: 2.5rem; height: 2.5rem; }
   .t-page-title { font-size: 1.5rem; }
-  /* Nineteen destinations must fit a 768px frame without stretching the page: 25px targets (above the 24px minimum), a pointer-only surface (the rail is hidden below `lg`). */
-  .rail-item { width: 1.5625rem; height: 1.5625rem; }
+  /* Nineteen destinations, the names toggle and sign-out must fit a 768px frame without stretching the page: 24px targets (the minimum), a pointer-only surface (the rail is hidden below `lg`). */
+  .rail-item { width: 1.5rem; height: 1.5rem; }
+  [data-testid='icon-rail']:not(.rail-expanded) { gap: 0.25rem !important; }
   [data-testid='icon-rail']:not(.rail-expanded) { width: 3.25rem; }
   .rail-expanded .rail-item { width: 100%; height: 1.75rem; }
 }

@@ -4,11 +4,12 @@ import { ArrowDown, ArrowUp, BarChart3, CalendarClock, Copy, Mail, Eye, EyeOff, 
 import { useTranslation } from 'react-i18next'
 import { Badge, Button, Card, CardBody, Drawer, EmptyState, ErrorState, Input, Select, Skeleton } from '@/components/ui'
 import {
-  createShare, deleteShare, fetchShareAnalytics, fetchSharePreview, fetchShares, MONEY_SECTIONS, REPORT_TEMPLATES, regenerateShare, revokeShare, shareAction, updateShare,
-  type LayoutItem, type ReportPreset, type ReportPresetKey, type ReportSection, type ReportShare, type ReportTemplate, type SectionVisibility, type ShareStatus,
+  createShare, deleteLayout, deleteShare, fetchDraft, fetchLayouts, fetchShareAnalytics, fetchSharePreview, fetchShares, MONEY_SECTIONS, saveLayout, REPORT_TEMPLATES, regenerateShare, revokeShare, shareAction, updateShare,
+  type LayoutItem, type ReportComponent, type ShareInput, type ReportLayoutTemplate, type ReportPreset, type ReportPresetKey, type ReportSection, type ReportShare, type ReportTemplate, type SectionVisibility, type ShareStatus,
 } from '@/features/reportShares'
 import { createSchedule, deleteSchedule, fetchSchedules, updateSchedule, type ScheduleFrequency } from '@/features/reportSchedules'
 import { AreaTrend } from '@/components/visual'
+import { OptionChips } from '@/components/boards'
 import { emailReport } from '@/features/emailDeliveries'
 import { Modal, Textarea } from '@/components/ui'
 import { ReportView } from '@/pages/SharedReport'
@@ -135,6 +136,7 @@ export function ShareTab({ startOpen = false }: { startOpen?: boolean }) {
         templates={data.templates}
         presets={data.presets ?? []}
         unavailable={data.unavailable ?? []}
+        components={data.components ?? []}
         onClose={() => setEditing(null)}
         onSaved={(share) => { setEditing(null); refresh(); void copy(share.url) }}
       />
@@ -146,12 +148,13 @@ export function ShareTab({ startOpen = false }: { startOpen?: boolean }) {
  * The builder: which report (a template), what it shows (each section a switch, money marked),
  * and who may open it (a password, an end date). Saving copies the link.
  */
-function ShareBuilder({ open, share, templates, presets, unavailable, onClose, onSaved }: {
+function ShareBuilder({ open, share, templates, presets, unavailable, components, onClose, onSaved }: {
   open: boolean
   share: ReportShare | null
   templates: { key: ReportTemplate; sections: Record<ReportSection, boolean>; layout: LayoutItem[] }[]
   presets: ReportPreset[]
   unavailable: ReportSection[]
+  components: ReportComponent[]
   onClose: () => void
   onSaved: (share: ReportShare) => void
 }) {
@@ -206,9 +209,7 @@ function ShareBuilder({ open, share, templates, presets, unavailable, onClose, o
   })
   const change = (key: ReportSection, patch: Partial<LayoutItem>) => setLayout((prev) => prev.map((row) => (row.key === key ? { ...row, ...patch } : row)))
 
-  const save = useMutation({
-    mutationFn: () => {
-      const payload = {
+  const payload = () => ({
         name,
         ...(!share && preset ? { preset } : {}),
         template,
@@ -223,9 +224,38 @@ function ShareBuilder({ open, share, templates, presets, unavailable, onClose, o
         expires_at: expires ? new Date(`${expires}T23:59:59`).toISOString() : null,
         partner_id: template === 'partner' ? partnerId || null : null,
         ...(password ? { password } : removePassword ? { password: null } : {}),
-      }
+  })
 
-      return share ? updateShare(share.id, payload) : createShare(payload)
+  const [drafting, setDrafting] = useState(false)
+  const layouts = useQuery({ queryKey: ['report-layouts'], queryFn: fetchLayouts, enabled: open, select: (d) => d.layouts })
+  const queryClient = useQueryClient()
+  const keepLayout = useMutation({
+    mutationFn: () => saveLayout({ name, layout, compare, days: Number(days) || 30 }),
+    onSuccess: () => { toast(t('common.saved'), 'success'); void queryClient.invalidateQueries({ queryKey: ['report-layouts'] }) },
+    onError: (caught) => toast(translateError(caught), 'error'),
+  })
+  const dropLayout = useMutation({
+    mutationFn: (id: string) => deleteLayout(id),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['report-layouts'] }),
+    onError: (caught) => toast(translateError(caught), 'error'),
+  })
+  const applyLayout = (l: ReportLayoutTemplate) => { setPreset(null); setLayout(l.layout); setCompare(l.compare); setDays(String(l.days)) }
+  const registry = new Map(components.map((c) => [c.key, c]))
+  /** The figures a component carries now: what was chosen, or every one it can. */
+  const chosen = (row: LayoutItem, c: ReportComponent) => row.options?.metrics ?? c.metrics
+  const toggleMetric = (row: LayoutItem, c: ReportComponent, metric: string) => {
+    const now = chosen(row, c)
+    const next = now.includes(metric) ? now.filter((m) => m !== metric) : c.metrics.filter((m) => now.includes(m) || m === metric)
+    // A component with nothing left would be an empty box: the last figure stays.
+    if (next.length === 0) return
+    change(row.key, { options: next.length === c.metrics.length ? undefined : { metrics: next } })
+  }
+
+  const save = useMutation({
+    mutationFn: () => {
+      const body = payload()
+
+      return share ? updateShare(share.id, body) : createShare(body)
     },
     onSuccess: (result) => { toast(t('common.saved'), 'success'); onSaved(result.share) },
     onError: (caught) => toast(translateError(caught), 'error'),
@@ -240,7 +270,12 @@ function ShareBuilder({ open, share, templates, presets, unavailable, onClose, o
       title={share ? t('share.edit') : t('share.new')}
       size="lg"
       testId="share-builder"
-      footer={<Button disabled={!name.trim()} loading={save.isPending} onClick={() => save.mutate()} data-testid="share-save">{t('common.save')}</Button>}
+      footer={(
+        <div className="flex flex-wrap items-center gap-2">
+          <Button disabled={!name.trim()} loading={save.isPending} onClick={() => save.mutate()} data-testid="share-save">{t('common.save')}</Button>
+          <Button variant="outline" icon={<Eye className="size-4" />} onClick={() => setDrafting(true)} data-testid="share-draft-preview">{t('share.draftPreview')}</Button>
+        </div>
+      )}
     >
       <div className="space-y-5">
         <Input label={t('share.name')} value={name} data-testid="share-name" onChange={(e) => setName(e.target.value)} />
@@ -290,13 +325,23 @@ function ShareBuilder({ open, share, templates, presets, unavailable, onClose, o
         {/* A partner's report: their own leads, and never the company's cost or anyone else's data. */}
         {template === 'partner' && (
           <div className="space-y-1" data-testid="share-partner-box">
-            <Select label={t('share.partner')} value={partnerId} data-testid="share-partner" onChange={(e) => setPartnerId(e.target.value)}>
-              <option value="">—</option>
-              {(partners ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </Select>
+            <OptionChips label={t('share.partner')} value={partnerId} testId="share-partner" onChange={setPartnerId}
+              options={(partners ?? []).map((p) => ({ key: p.id, label: p.name }))} />
             <p className="t-caption">{t('share.partnerHint')}</p>
           </div>
         )}
+
+        {/* Layouts kept for next time: one tap starts a report from one. */}
+        <div className="flex flex-wrap items-center gap-1.5" data-testid="share-layouts">
+          <span className="t-caption">{t('share.layouts.title')}</span>
+          {(layouts.data ?? []).map((l) => (
+            <span key={l.id} className="inline-flex max-w-44 items-center rounded-full bg-[var(--color-chrome-fill)]">
+              <button type="button" title={l.name} data-testid="share-layout-apply" onClick={() => applyLayout(l)} className="pressable min-w-0 truncate rounded-full px-2.5 py-0.5 text-[0.875rem] font-medium">{l.name}</button>
+              <button type="button" aria-label={t('common.delete')} data-testid="share-layout-delete" onClick={() => dropLayout.mutate(l.id)} className="pressable px-1.5 text-[var(--color-ink-subtle)] hover:text-[var(--color-danger)]">×</button>
+            </span>
+          ))}
+          <Button size="sm" variant="outline" disabled={!name.trim()} loading={keepLayout.isPending} onClick={() => keepLayout.mutate()} data-testid="share-layout-save">{t('share.layouts.save')}</Button>
+        </div>
 
         <fieldset className="space-y-2">
           <legend className="t-small mb-1 font-medium">{t('share.step.sections')}</legend>
@@ -322,26 +367,20 @@ function ShareBuilder({ open, share, templates, presets, unavailable, onClose, o
                   <Button size="icon" variant="ghost" aria-label={t('share.moveUp')} disabled={index === 0} data-testid={`share-up-${row.key}`} icon={<ArrowUp className="size-4" />} onClick={() => move(index, index - 1)} />
                   <Button size="icon" variant="ghost" aria-label={t('share.moveDown')} disabled={index === layout.length - 1} data-testid={`share-down-${row.key}`} icon={<ArrowDown className="size-4" />} onClick={() => move(index, index + 1)} />
                 </span>
-                <select
-                  aria-label={t('share.visibility')}
+                <OptionChips
+                  label={t('share.visibility')}
                   value={row.visible_to}
-                  data-testid={`share-visibility-${row.key}`}
-                  onChange={(e) => change(row.key, { visible_to: e.target.value as SectionVisibility })}
-                  className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-1 text-[0.8125rem]"
-                >
-                  <option value="public">{t('share.visibleTo.public')}</option>
-                  <option value="team">{t('share.visibleTo.team')}</option>
-                </select>
-                <select
-                  aria-label={t('share.scope')}
-                  value={row.days ?? ''}
-                  data-testid={`share-scope-${row.key}`}
-                  onChange={(e) => change(row.key, { days: e.target.value === '' ? null : Number(e.target.value) })}
-                  className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-1 text-[0.8125rem]"
-                >
-                  <option value="">{t('share.scopeReport')}</option>
-                  {[7, 30, 90, 365].map((d) => <option key={d} value={d}>{t('share.lastDays', { count: d })}</option>)}
-                </select>
+                  testId={`share-visibility-${row.key}`}
+                  onChange={(v) => change(row.key, { visible_to: v as SectionVisibility })}
+                  options={[{ key: 'public', label: t('share.visibleTo.public') }, { key: 'team', label: t('share.visibleTo.team') }]}
+                />
+                <OptionChips
+                  label={t('share.scope')}
+                  value={row.days === null ? '' : String(row.days)}
+                  testId={`share-scope-${row.key}`}
+                  onChange={(v) => change(row.key, { days: v === '' ? null : Number(v) })}
+                  options={[{ key: '', label: t('share.scopeReport') }, ...[7, 30, 90, 365].map((d) => ({ key: String(d), label: t('share.lastDays', { count: d }) }))]}
+                />
                 <label className="flex cursor-pointer items-center gap-1.5">
                   {row.on ? <Eye className="size-4 text-[var(--brand)]" aria-hidden /> : <EyeOff className="size-4 text-[var(--color-ink-subtle)]" aria-hidden />}
                   <input
@@ -354,6 +393,21 @@ function ShareBuilder({ open, share, templates, presets, unavailable, onClose, o
                     className="size-4 accent-[var(--brand)]"
                   />
                 </label>
+                {row.on && registry.get(row.key) && registry.get(row.key)!.metrics.length > 0 && (
+                  <div className="flex w-full flex-wrap items-center gap-1 ps-6" role="group" aria-label={t('share.figures')} data-testid={`share-metrics-${row.key}`}>
+                    {registry.get(row.key)!.metrics.map((m) => {
+                      const c = registry.get(row.key)!
+                      const on = chosen(row, c).includes(m)
+
+                      return (
+                        <button key={m} type="button" aria-pressed={on} data-testid={`share-metric-${row.key}-${m}`} onClick={() => toggleMetric(row, c, m)}
+                          className={cn('pressable rounded-full px-2 py-0.5 text-[0.8125rem] font-medium', on ? 'bg-[var(--brand-soft)] text-[var(--brand-text)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-subtle)] line-through')}>
+                          {t(`share.metric.${m}`)}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
               </li>
             ))}
           </ol>
@@ -365,16 +419,13 @@ function ShareBuilder({ open, share, templates, presets, unavailable, onClose, o
             <span className="t-small">{t('share.compare')}<span className="t-caption block">{t('share.compareHint')}</span></span>
             <input type="checkbox" role="switch" checked={compare} data-testid="share-compare" onChange={(e) => setCompare(e.target.checked)} className="size-4 accent-[var(--brand)]" />
           </label>
-          <Select label={t('share.refresh')} value={refreshSeconds} data-testid="share-refresh" onChange={(e) => setRefreshSeconds(e.target.value)}>
-            {[30, 60, 300, 900].map((s) => <option key={s} value={s}>{t(`share.refreshEvery.${s}`)}</option>)}
-          </Select>
+          <OptionChips label={t('share.refresh')} value={refreshSeconds} testId="share-refresh" onChange={setRefreshSeconds}
+            options={[30, 60, 300, 900].map((v) => ({ key: String(v), label: t(`share.refreshEvery.${v}`) }))} />
         </fieldset>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <Select label={t('share.period')} value={days} onChange={(e) => setDays(e.target.value)} data-testid="share-days">
-            {[7, 30, 90, 365].map((d) => <option key={d} value={d}>{t('share.lastDays', { count: d })}</option>)}
-            <option value="custom">{t('share.customDates')}</option>
-          </Select>
+          <OptionChips label={t('share.period')} value={days} testId="share-days" onChange={setDays}
+            options={[...[7, 30, 90, 365].map((d) => ({ key: String(d), label: t('share.lastDays', { count: d }) })), { key: 'custom', label: t('share.customDates') }]} />
           <Input type="date" label={t('share.expires')} hint={t('common.optional')} value={expires} data-testid="share-expires" onChange={(e) => setExpires(e.target.value)} />
         </div>
 
@@ -416,6 +467,26 @@ function ShareBuilder({ open, share, templates, presets, unavailable, onClose, o
           )}
         </div>
       </div>
+
+      <DraftPreviewDrawer open={drafting} body={drafting ? { ...payload(), password: undefined } as ShareInput : null} onClose={() => setDrafting(false)} />
+    </Drawer>
+  )
+}
+
+/** The report as the form stands, before anything is saved or shared: built by the server, kept nowhere. */
+function DraftPreviewDrawer({ open, body, onClose }: { open: boolean; body: ShareInput | null; onClose: () => void }) {
+  const { t } = useTranslation()
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['share-draft', JSON.stringify(body)],
+    queryFn: () => fetchDraft(body as ShareInput),
+    enabled: open && body !== null,
+    retry: false,
+    staleTime: 0,
+  })
+
+  return (
+    <Drawer open={open} onClose={onClose} title={t('share.draftPreview')} description={t('share.previewHint')} size="xl" testId="share-draft-drawer">
+      {isError ? <p className="t-caption" data-testid="share-draft-error">{t('share.draftError')}</p> : isLoading || !data ? <Skeleton className="h-64" /> : <ReportView data={{ ...data, workspace: data.workspace ?? { name: null, color: null, logo_url: null } }} />}
     </Drawer>
   )
 }

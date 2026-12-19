@@ -82,6 +82,7 @@ use App\Http\Controllers\Api\V1\QualificationController;
 use App\Http\Controllers\Api\V1\ReadinessController;
 use App\Http\Controllers\Api\V1\ReplyDraftController;
 use App\Http\Controllers\Api\V1\ReportController;
+use App\Http\Controllers\Api\V1\ReportLayoutController;
 use App\Http\Controllers\Api\V1\ReportScheduleController;
 use App\Http\Controllers\Api\V1\ReportShareController;
 use App\Http\Controllers\Api\V1\RepPerformanceController;
@@ -604,6 +605,10 @@ Route::prefix('v1')->group(function () {
             Route::get('/reports/insights', [ReportController::class, 'insights']);
             Route::get('/report-shares', [ReportShareController::class, 'index']);
             Route::post('/report-shares', [ReportShareController::class, 'store']);
+            Route::post('/report-shares/draft', [ReportShareController::class, 'draft']);
+            Route::get('/report-layouts', [ReportLayoutController::class, 'index']);
+            Route::post('/report-layouts', [ReportLayoutController::class, 'store']);
+            Route::delete('/report-layouts/{uuid}', [ReportLayoutController::class, 'destroy']);
             Route::patch('/report-shares/{uuid}', [ReportShareController::class, 'update']);
             Route::get('/report-shares/{uuid}/preview', [ReportShareController::class, 'preview']);
             Route::get('/report-shares/{uuid}/analytics', [ReportShareController::class, 'analytics']);

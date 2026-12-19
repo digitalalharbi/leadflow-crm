@@ -74,3 +74,27 @@ export function daysSince(from: string, now: Date = new Date()): number {
 
   return Math.max(1, Math.round((today.getTime() - start.getTime()) / 86_400_000) + 1)
 }
+
+/**
+ * The period every screen opens on. One definition, so the dashboard and the reports count the same leads
+ * until somebody chooses otherwise; "all time" is a choice, never the silent default.
+ */
+export function defaultPeriod(now: Date = new Date()): DateRange {
+  return presetRange('last30', now)
+}
+
+/** The period of the same length that ended the day before `from`; `null` for "all time", which has no before. */
+export function previousRange(from: string, to: string): DateRange | null {
+  if (!from || !to) return null
+  const [fy, fm, fd] = from.split('-').map(Number)
+  const [ty, tm, td] = to.split('-').map(Number)
+  const start = new Date(fy, fm - 1, fd)
+  const end = new Date(ty, tm - 1, td)
+  const days = Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1
+  const prevEnd = new Date(start)
+  prevEnd.setDate(prevEnd.getDate() - 1)
+  const prevStart = new Date(prevEnd)
+  prevStart.setDate(prevStart.getDate() - (days - 1))
+
+  return { from: iso(prevStart), to: iso(prevEnd) }
+}

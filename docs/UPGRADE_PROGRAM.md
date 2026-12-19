@@ -25,6 +25,9 @@ is stated only where it was verified.
 | ChatGPT / Claude connect by approval, OAuth with PKCE (#340) | Built, deployed in v0.9.22 — IMPLEMENTED_NOT_VERIFIED — not tried with a real assistant |
 | Historical lead import: dated as asked, no messages, rules, webhooks or response clocks | Built, deployed in v0.9.22 — IMPLEMENTED_NOT_VERIFIED — a platform may itself cap how far back it answers |
 
+| Three shared boards (funnel, ring + ranked list, period-vs-previous) in dashboard, reports and live/shared/snapshot reports; chip filters instead of selects on reports and dashboard; one default period (30 days) for both screens | Built in the shared-boards change — IMPLEMENTED_NOT_VERIFIED until it reaches production and is looked at in a browser |
+| Report component registry (`ReportTemplates::components()`): type, choosable figures, per-component metric choice enforced on the data, `comparison` section, unsaved preview (`POST /report-shares/draft`), saved layouts (`report_layouts`, additive migration) | Built in the shared-boards change — IMPLEMENTED_NOT_VERIFIED |
+
 ## Gaps, in order of value
 
 1. Historical lead import: built (lead-history change). A progress figure while it runs is left. (S)
@@ -38,3 +41,11 @@ is stated only where it was verified.
 9. A visual pass over home, leads, conversations and reports, checked on phone, Safari, Firefox and Edge. (L)
 10. Report file attached to a scheduled email: conflicts with "the email carries the link, never the numbers"; needs the
     owner's decision.
+
+## Shared boards: what is not migrated yet
+
+Still on the older charts or plain tables (use the three boards next): reports tabs team, campaigns (table), platforms,
+lost reasons, drivers, quality and marketing-sales; the manager command centre and ops home on the dashboard; the
+campaign-revenue panel; tracking hub funnels. The `/integrations` skeleton that stays under the first card was reported
+live and is not investigated here. Reports and the dashboard now both open on the last 30 days; the backend lead
+counters are being unified by another change, so a remaining difference between the two screens is a backend one.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { daysSince, presetRange, rangeKey } from './dateRange'
+import { daysSince, defaultPeriod, presetRange, previousRange, rangeKey } from './dateRange'
 
 // Wednesday 2026-12-09, local time.
 const now = new Date(2026, 11, 9, 14, 30)
@@ -48,5 +48,20 @@ describe('rangeKey', () => {
     expect(rangeKey('2026-12-02', '2026-12-09', now)).toBe('custom')
     expect(rangeKey('', '', now)).toBe('all')
     expect(rangeKey('2026-01-01', '', now)).toBe('custom')
+  })
+})
+
+describe('one period for every screen', () => {
+  it('opens on the last 30 days, the same on the dashboard and the reports', () => {
+    expect(defaultPeriod(new Date(2026, 11, 19))).toEqual({ from: '2026-11-20', to: '2026-12-19' })
+  })
+
+  it('finds the period of the same length just before', () => {
+    expect(previousRange('2026-11-20', '2026-12-19')).toEqual({ from: '2026-10-21', to: '2026-11-19' })
+    expect(previousRange('2026-12-01', '2026-12-01')).toEqual({ from: '2026-11-30', to: '2026-11-30' })
+  })
+
+  it('has no before for all time', () => {
+    expect(previousRange('', '')).toBeNull()
   })
 })

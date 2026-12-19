@@ -19,14 +19,20 @@ class MessageTemplate extends Model
     use BelongsToTenant, HasFactory, HasUuid;
 
     /** Placeholders a template may use. Anything else is left alone. */
-    public const VARIABLES = ['name', 'agent', 'company', 'project', 'questions', 'link', 'city', 'price', 'facts'];
+    public const VARIABLES = ['name', 'agent', 'company', 'project', 'questions', 'link', 'city', 'price', 'facts', 'appointment_time'];
+
+    /**
+     * Where a WhatsApp template stands with Meta. A message may start a conversation (outside the 24-hour window) only
+     * when it is `approved`; null is a template registered before this was tracked, which is shown as unknown.
+     */
+    public const APPROVAL = ['draft', 'pending', 'approved', 'rejected'];
 
     /**
      * What a message is *for*, so a journey can ask for "the welcome message"
      * and get the one written for this lead's project, language and stage
      * rather than naming one template for every project in the workspace.
      */
-    public const PURPOSES = ['welcome', 'qualification', 'reminder', 'nurture', 'appointment', 'brochure', 'won', 'lost', 'interested', 'interested_follow_up', 'visit_invite', 'final'];
+    public const PURPOSES = ['welcome', 'qualification', 'reminder', 'nurture', 'appointment', 'brochure', 'won', 'lost', 'interested', 'interested_follow_up', 'visit_invite', 'final', 'post_visit', 'reactivation', 'thank_you'];
 
     /** Who a message is written for, read off what the lead told us. */
     public const AUDIENCES = ['investment', 'end_user'];
@@ -121,6 +127,7 @@ class MessageTemplate extends Model
         'name', 'subject', 'body', 'channel', 'is_active', 'sort_order',
         'meta_template_name', 'meta_language', 'meta_parameters',
         'project_id', 'purpose', 'language', 'stage', 'audience',
+        'approval_status', 'approval_reason', 'approval_changed_at', 'library_key',
     ];
 
     protected function casts(): array
@@ -130,7 +137,18 @@ class MessageTemplate extends Model
             'channel' => MessageChannel::class,
             'is_active' => 'boolean',
             'meta_parameters' => 'array',
+            'approval_changed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * May this message open a conversation with a customer who has not written in the last day?
+     * It needs the Meta twin registered, and that twin must not be known to be unapproved. A template registered
+     * before approval was tracked (null) keeps working as it did, and says so on screen.
+     */
+    public function canStartConversation(): bool
+    {
+        return filled($this->meta_template_name) && ($this->approval_status === null || $this->approval_status === 'approved');
     }
 
     public function scopeActive(Builder $query): Builder

@@ -29,7 +29,8 @@ class ActionLog
                 'rule_name' => $rule?->name ?? ($action['rule_name'] ?? null),
                 'trigger' => $trigger,
                 'action_type' => (string) ($action['type'] ?? 'unknown'),
-                'channel' => AutomationActionLog::channelFor($action),
+                // The channel that actually carried it when the step says so (a nurture that fell back to email is email).
+                'channel' => $extra['channel'] ?? AutomationActionLog::channelFor($action),
                 'mode' => $mode,
                 'result' => $result,
                 'action' => $action,
@@ -52,6 +53,7 @@ class ActionLog
             'before' => $result['before'] ?? null,
             'after' => $result['after'] ?? null,
             'description' => $result['description'] ?? null,
+            'channel' => ($result['ok'] ?? false) ? ($result['channel'] ?? null) : null,
         ]);
     }
 
@@ -67,6 +69,7 @@ class ActionLog
         $row->forceFill([
             'result' => $cancelledBecause !== null ? AutomationActionLog::SKIPPED : self::resultFor($action, $result),
             'description' => $cancelledBecause ?? ($result['description'] ?? $row->description),
+            'channel' => $cancelledBecause === null && ($result['ok'] ?? false) && filled($result['channel'] ?? null) ? $result['channel'] : $row->channel,
             'before' => $result['before'] ?? $row->before,
             'after' => $result['after'] ?? $row->after,
             'happened_at' => now(),

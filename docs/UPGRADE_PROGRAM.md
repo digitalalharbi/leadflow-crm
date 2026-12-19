@@ -26,6 +26,7 @@ is stated only where it was verified.
 | Historical lead import: dated as asked, no messages, rules, webhooks or response clocks | Built, deployed in v0.9.22 — IMPLEMENTED_NOT_VERIFIED — a platform may itself cap how far back it answers |
 | Lead counts: one definition per business number (`App\Domain\Leads\LeadCounters`); every card, endpoint and Leads-page filter reads it; imported history is out of every response-time measure | IMPLEMENTED_NOT_VERIFIED: proven by `UnifiedLeadCountsTest` on PostgreSQL, not yet checked against production data |
 | Automation centre: no permanent skeleton (error / slow / retry on every panel), fewer parallel calls, ETag on catalogue endpoints, cached summary, indexed action log, delivery-health ring that counts failures, honest workload share and time-saved estimate, seven one-click journey templates (all switched off) | Built (`feat/automation-journey`) — IMPLEMENTED_NOT_VERIFIED until released and checked on production |
+| Messaging (`feat/messaging-templates-delivery`): a library of 14 ready Saudi-dialect messages by journey stage (first contact, no answer, follow-up, appointment reminder, post-visit, reactivation, thank you; WhatsApp and email), installed switched off and once; `{{name\|fallback}}` safe fallbacks plus a final sweep so no braces reach a customer; Meta approval per WhatsApp template (draft / pending / approved / rejected + reason) and only an approved one may open a conversation outside the 24-hour window; sent / delivered / read / replied / failed per channel and per saved message with a dash where the provider gives no signal; failures grouped by reason and by whose move it is (mail login = platform owner; WhatsApp not connected / project without files = workspace admin); the automation success ring counts delivery and not set-up gaps; a nurture says which channel really carried it; tests can no longer reach a real provider (`Http::preventStrayRequests()`, `OutboundGuard`) | Built, IMPLEMENTED_NOT_VERIFIED: proven by `MessagingLibraryAndDeliveryTest` on PostgreSQL and Vitest; not released, not seen on production |
 
 ## Gaps, in order of value
 
@@ -44,3 +45,8 @@ is stated only where it was verified.
     needs_human, priority, unassigned, replied, wrong_fit, attention). Left: the automation centre's cards count
     action-log events, not leads, and the Today strip counts follow-up tasks, not leads; both are labelled as such and
     link to their own lists. (S)
+12. Messaging, what is left: Meta approval is recorded by a person (there is no call to Meta or WSLA that lists template status
+    back, so nothing syncs it); the library's WhatsApp texts have to be registered and approved at Meta by the workspace; email
+    "delivered" has no provider receipt (only bounces) and "read" is an open pixel, an indication; replies are counted within 7
+    days of sending on the same channel; failures written before a code existed are grouped from their wording. Not tried with a real
+    WhatsApp provider or mailbox. (M)

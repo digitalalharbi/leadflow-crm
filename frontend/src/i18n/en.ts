@@ -1759,6 +1759,38 @@ export default {
     },
   },
 
+  messaging: {
+    delivery: 'Delivery', period: 'Period', channel: 'Channel', whatsapp: 'WhatsApp', email: 'Email', you: 'Your company',
+    days: { 1: 'Today', 7: '7 days', 30: '30 days', 90: '90 days' },
+    metric: { sent: 'Sent', delivered: 'Delivered', read: 'Read', replied: 'Replied', failed: 'Failed' },
+    noSignal: 'The provider gives no such signal', noFailures: 'No failures', byTemplate: 'By message', noTemplates: 'No tracked messages yet',
+    simulated: '{{n}} demo', simulatedHint: 'Sent by a demo provider: reached nobody and not counted',
+    whyFailed: 'Why they failed', reasonFilter: 'Reason', usedBy: 'In {{n}} rules',
+    successExcludes: 'Excludes {{n}} steps that could not run because of missing set-up',
+    reason: {
+      mail_credentials: 'Platform mail login', whatsapp_not_connected: 'WhatsApp not connected', no_project_files: 'Project has no files', template_not_approved: 'Template not approved',
+      opted_out: 'Customer opted out', window_closed: '24-hour window closed', invalid_number: 'Invalid number or email', rate_limited: 'Send limit', provider_error: 'Provider error', other: 'Other',
+    },
+    fix: {
+      mail_credentials: 'Rotate the sending mailbox password (MAIL_PASSWORD)', whatsapp_not_connected: 'Connect WhatsApp in Integrations', no_project_files: 'Add files to the lead\'s project',
+      template_not_approved: 'Record the template\'s Meta approval', opted_out: 'The customer\'s choice — never retried', window_closed: 'Use an approved template to open the conversation',
+      invalid_number: 'Correct the number or email', rate_limited: 'Clears by itself', provider_error: 'Retried automatically', other: 'Read the step\'s details',
+    },
+    actor: { owner: 'Platform owner\'s move', admin: 'Workspace admin\'s move', rep: 'The rep\'s move', none: 'No action needed' },
+    approval: {
+      draft: 'Draft', pending: 'With Meta', approved: 'Approved', rejected: 'Rejected', unknown: 'Not tracked',
+      draftTip: 'Not sent to Meta yet', pendingTip: 'Waiting for Meta', approvedTip: 'Can open a conversation after 24 hours', rejectedTip: 'Meta refused it', unknownTip: 'Registered before approval was tracked',
+      why: 'Why it was refused',
+      to: { draft: 'Edited again', pending: 'Sent to Meta', approved: 'Meta approved', rejected: 'Meta refused' },
+    },
+    library: {
+      title: 'Library', stage: 'Stage', add: 'Add (off)', addShown: 'Add shown ({{n}})', installed: 'Added', added: '{{n}} messages added, switched off',
+    },
+    stage: {
+      first_contact: 'First contact', no_answer: 'No answer', follow_up: 'Follow-up', appointment_reminder: 'Appointment reminder', post_visit: 'After the visit', reactivation: 'Reactivation', thank_you: 'Thank you',
+    },
+  },
+
   studio: {
     title: 'Email', templates: 'Templates', log: 'Send log', add: 'New template', empty: 'No templates yet', emptyHint: 'Write your first email and see it as your customer will.',
     blocks: 'Extra parts (drag to reorder)', moveUp: 'Move up', moveDown: 'Move down', block: { heading: 'Heading', text: 'Text', button: 'Button', image: 'Image', divider: 'Divider' },
@@ -1790,7 +1822,9 @@ export default {
       interested: 'Interested: a personal first word',
       interested_follow_up: 'Interested: the next day',
       visit_invite: 'Interested: an invitation to visit',
-      final: 'Interested: a last word',
+      final: 'Interested: a last word',      post_visit: 'After the visit',
+      reactivation: 'Reactivation',
+      thank_you: 'Thank you',
     },
     audience: { investment: 'Investor', end_user: 'Home buyer' },
     title: 'Saved messages',
@@ -1809,7 +1843,7 @@ export default {
     metaLanguage: 'Template language',
     parameters: 'Template variables, in order',
     addParameter: 'Add a variable',
-    variable: { name: 'Lead\u2019s name', agent: 'Agent\u2019s name', company: 'Company', project: 'Project', city: 'City', price: 'Price', facts: 'Project facts', questions: 'Qualifying questions', link: 'Link' },
+    variable: { name: 'Lead\u2019s name', agent: 'Agent\u2019s name', company: 'Company', project: 'Project', city: 'City', price: 'Price', facts: 'Project facts', questions: 'Qualifying questions', link: 'Link', appointment_time: 'Appointment time' },
   },
 
   files: {

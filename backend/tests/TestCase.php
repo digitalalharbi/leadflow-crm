@@ -15,6 +15,7 @@ use App\Services\Tenancy\TenantProvisioningService;
 use App\Support\TenantContext;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 use Mockery;
 use Tests\Support\FakeMailer;
@@ -38,6 +39,10 @@ abstract class TestCase extends BaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // No test reaches a real provider: a request nobody faked is an exception, not a network call (see
+        // App\Support\OutboundGuard for the doors that do not go through the HTTP client).
+        Http::preventStrayRequests();
 
         // Static caches must not outlive the app they were read in.
         Thresholds::flush();

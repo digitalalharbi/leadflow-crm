@@ -267,6 +267,12 @@ export interface MessageTemplate {
   language: string | null
   stage: string | null
   audience: string | null
+  /** Where Meta's approval stands (WhatsApp only); null is a template registered before it was tracked. */
+  approval_status?: 'draft' | 'pending' | 'approved' | 'rejected' | null
+  approval_reason?: string | null
+  /** The names of the rules that write with this message. */
+  used_by_rules?: string[]
+  library_key?: string | null
 }
 
 /** Why a lead scores what it scores — one entry per rule that fired. */

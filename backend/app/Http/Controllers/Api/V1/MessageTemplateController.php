@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Messaging\TemplateLibrary;
 use App\Enums\LeadStatus;
 use App\Enums\MessageChannel;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\MessageTemplateResource;
+use App\Models\AutomationRule;
 use App\Models\Lead;
 use App\Models\MessageTemplate;
 use App\Models\Project;
@@ -38,6 +40,17 @@ class MessageTemplateController extends Controller
             ->orderBy('id')
             ->get();
 
+        // Which rules write with each message, so a switched-off or unapproved one is not a silent hole in a journey.
+        $usedBy = [];
+        foreach (AutomationRule::query()->get(['name', 'actions']) as $rule) {
+            foreach ((array) $rule->actions as $action) {
+                if (filled($action['template_uuid'] ?? null)) {
+                    $usedBy[$action['template_uuid']][$rule->name] = true;
+                }
+            }
+        }
+        $templates->each(fn (MessageTemplate $t) => $t->setAttribute('used_by_rules', array_keys($usedBy[$t->uuid] ?? [])));
+
         return ApiResponse::success([
             'templates' => MessageTemplateResource::collection($templates),
             'variables' => MessageTemplate::VARIABLES,
@@ -53,6 +66,11 @@ class MessageTemplateController extends Controller
         $channel = ($data['channel'] ?? null) === 'email' ? MessageChannel::Email : MessageChannel::Whatsapp;
         unset($data['channel']);
 
+        // A Meta twin written here has not been seen by Meta yet.
+        if ($channel === MessageChannel::Whatsapp && filled($data['meta_template_name'] ?? null)) {
+            $data += ['approval_status' => 'draft', 'approval_changed_at' => now()];
+        }
+
         $template = MessageTemplate::create($data + ['channel' => $channel->value]);
 
         return ApiResponse::created(['template' => new MessageTemplateResource($template->load('project:id,uuid,name'))]);
@@ -67,7 +85,79 @@ class MessageTemplateController extends Controller
         // A template does not change channel: its words were written for one.
         unset($data['channel']);
 
+        // A different Meta name is a different template: what was approved under the old one proves nothing about it.
+        if (array_key_exists('meta_template_name', $data) && $data['meta_template_name'] !== $template->meta_template_name) {
+            $data += blank($data['meta_template_name'])
+                ? ['approval_status' => null, 'approval_reason' => null, 'approval_changed_at' => null]
+                : ['approval_status' => 'draft', 'approval_reason' => null, 'approval_changed_at' => now()];
+        }
+
         $template->update($data);
+
+        return ApiResponse::success(['template' => new MessageTemplateResource($template->refresh()->load('project:id,uuid,name'))]);
+    }
+
+    /** The ready-made messages by journey stage, each marked with whether this workspace already holds it. */
+    public function library()
+    {
+        $this->authorize('viewInactive', MessageTemplate::class);
+
+        $installed = MessageTemplate::query()->whereNotNull('library_key')->pluck('uuid', 'library_key');
+
+        return ApiResponse::success([
+            'stages' => TemplateLibrary::STAGES,
+            'entries' => array_map(fn (array $entry) => [
+                'key' => $entry['key'], 'stage' => $entry['stage'], 'channel' => $entry['channel'], 'name' => $entry['name'],
+                'subject' => $entry['subject'], 'body' => $entry['body'], 'design' => $entry['design'],
+                'installed_id' => $installed[$entry['key']] ?? null,
+            ], TemplateLibrary::entries()),
+        ]);
+    }
+
+    /** Writes the chosen ready-made messages into the workspace, switched off. */
+    public function install(Request $request, TemplateLibrary $library)
+    {
+        $this->authorize('create', MessageTemplate::class);
+
+        $data = $request->validate([
+            'keys' => ['required', 'array', 'min:1', 'max:30'],
+            'keys.*' => ['string', 'max:64'],
+        ]);
+
+        $written = $library->install($data['keys']);
+
+        return ApiResponse::created(['installed' => $written]);
+    }
+
+    /**
+     * Where the Meta approval of this WhatsApp message stands. Recorded by a person who watched the outcome in Meta
+     * or in the provider's console; only `approved` lets the message start a conversation outside the 24-hour window.
+     */
+    public function approval(Request $request, string $uuid)
+    {
+        $template = MessageTemplate::where('uuid', $uuid)->firstOrFail();
+        $this->authorize('update', $template);
+
+        abort_unless(($template->channel?->value ?? $template->channel) === 'whatsapp', 422, 'Only a WhatsApp message has a Meta approval.');
+
+        $data = $request->validate([
+            'status' => ['required', Rule::in(MessageTemplate::APPROVAL)],
+            'reason' => ['nullable', 'string', 'max:300'],
+        ]);
+
+        if (in_array($data['status'], ['pending', 'approved'], true) && blank($template->meta_template_name)) {
+            return ApiResponse::error('Register the Meta template name first.', null, 422);
+        }
+
+        if ($data['status'] === 'rejected' && blank($data['reason'] ?? null)) {
+            return ApiResponse::error('Say why Meta refused it, so the next attempt can fix it.', null, 422);
+        }
+
+        $template->update([
+            'approval_status' => $data['status'],
+            'approval_reason' => $data['status'] === 'rejected' ? $data['reason'] : null,
+            'approval_changed_at' => now(),
+        ]);
 
         return ApiResponse::success(['template' => new MessageTemplateResource($template->refresh()->load('project:id,uuid,name'))]);
     }
@@ -84,6 +174,16 @@ class MessageTemplateController extends Controller
         $lead = filled($data['lead_uuid'] ?? null) ? Lead::where('uuid', $data['lead_uuid'])->firstOrFail() : null;
 
         return ApiResponse::success($drafts->render($data, $lead, $request->user()));
+    }
+
+    /** The WhatsApp message as it will read, through the same renderer that fills it for a customer. Nothing is sent. */
+    public function previewText(Request $request, LeadEmailDraft $drafts)
+    {
+        $this->authorize('create', MessageTemplate::class);
+        $data = $request->validate(['body' => ['required', 'string', 'max:'.config('services.whatsapp.max_body_length')], 'lead_uuid' => ['nullable', 'uuid']]);
+        $lead = filled($data['lead_uuid'] ?? null) ? Lead::where('uuid', $data['lead_uuid'])->firstOrFail() : null;
+
+        return ApiResponse::success(['body' => $drafts->renderText($data['body'], $lead, $request->user())]);
     }
 
     /** Sends the draft to the person asking and to nobody else, so it can be read in a real inbox first. */

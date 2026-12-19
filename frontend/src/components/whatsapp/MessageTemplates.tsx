@@ -1,12 +1,17 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import {
-  Badge, Button, Card, CardBody, CardHeader, Drawer, Input, Select, Skeleton, Textarea,
+  Badge, Button, buttonClasses, Card, CardBody, CardHeader, Drawer, Input, Skeleton, Textarea,
 } from '@/components/ui'
+import { ChoiceChips } from '@/components/messaging/ChoiceChips'
+import { ApprovalSteps } from '@/components/messaging/ApprovalSteps'
+import { PhoneFrame } from '@/components/messaging/PhoneFrame'
+import { previewWhatsapp } from '@/features/messaging'
 import {
   createMessageTemplate, deleteMessageTemplate, fetchMessageTemplates,
   updateMessageTemplate, type TemplatePayload,
@@ -66,15 +71,18 @@ export function MessageTemplates() {
         title={t('templates.title')}
         description={t('templates.hint')}
         action={
-          <Button
-            size="sm"
-            variant="outline"
-            icon={<Plus className="size-4" />}
-            onClick={() => setEditing('new')}
-            data-testid="new-template"
-          >
-            {t('templates.add')}
-          </Button>
+          <span className="flex items-center gap-2">
+            <Link to="/emails?tab=library" className={buttonClasses('ghost', 'sm')} data-testid="open-library">{t('messaging.library.title')}</Link>
+            <Button
+              size="sm"
+              variant="outline"
+              icon={<Plus className="size-4" />}
+              onClick={() => setEditing('new')}
+              data-testid="new-template"
+            >
+              {t('templates.add')}
+            </Button>
+          </span>
         }
       />
       <CardBody>
@@ -85,8 +93,9 @@ export function MessageTemplates() {
               className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-line)] pb-2 last:border-0 last:pb-0"
             >
               <span className="min-w-0">
-                <span className="t-small font-medium">{template.name}</span>
+                <span className="t-small block truncate font-medium" title={template.name}>{template.name}</span>
                 <span className="t-caption line-clamp-1 block">{template.body}</span>
+                {template.meta_template_name && <span className="mt-1 block"><ApprovalSteps template={template} /></span>}
               </span>
 
               <span className="flex items-center gap-2">
@@ -96,6 +105,9 @@ export function MessageTemplates() {
                 */}
                 {template.purpose && (
                   <Badge tone="info">{t(`templates.purpose.${template.purpose}`)}{template.project_name ? ` · ${template.project_name}` : ''}</Badge>
+                )}
+                {(template.used_by_rules?.length ?? 0) > 0 && (
+                  <span title={template.used_by_rules!.join('، ')}><Badge tone="neutral">{t('messaging.usedBy', { n: template.used_by_rules!.length })}</Badge></span>
                 )}
                 {template.can_start_conversation ? (
                   <Badge tone="success">{t('templates.canStart')}</Badge>
@@ -230,6 +242,7 @@ function TemplateDrawer({
           value={body}
           onChange={(e) => setBody(e.target.value)}
         />
+        <PhonePreview body={body} />
         <p className="t-caption">
           {t('templates.variables')}{' '}
           {variables.map((variable) => (
@@ -241,34 +254,28 @@ function TemplateDrawer({
           Who this is for. A journey asks for "the welcome" and each lead gets
           the one written for its project, language, stage and kind of buyer.
         */}
-        <fieldset className="grid gap-3 rounded-[var(--radius-card)] border border-[var(--color-line)] p-3 sm:grid-cols-2" data-testid="template-targeting">
+        <fieldset className="space-y-3 rounded-[var(--radius-card)] border border-[var(--color-line)] p-3" data-testid="template-targeting">
           <legend className="t-small px-1 font-medium">{t('templates.target.title')}</legend>
-          <Select label={t('templates.target.purpose')} value={purpose} onChange={(e) => setPurpose(e.target.value)} data-testid="template-purpose">
-            <option value="">{t('templates.target.none')}</option>
-            {['welcome', 'qualification', 'reminder', 'nurture', 'appointment', 'brochure', 'won', 'lost', 'interested', 'interested_follow_up', 'visit_invite', 'final'].map((key) => (
-              <option key={key} value={key}>{t(`templates.purpose.${key}`)}</option>
-            ))}
-          </Select>
-          <Select label={t('templates.target.project')} value={projectId} onChange={(e) => setProjectId(e.target.value)} data-testid="template-project">
-            <option value="">{t('templates.target.any')}</option>
-            {(projects ?? []).map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
-          </Select>
-          <Select label={t('templates.target.language')} value={language} onChange={(e) => setLanguage(e.target.value)}>
-            <option value="">{t('templates.target.any')}</option>
-            <option value="ar">{t('files.arabic')}</option>
-            <option value="en">{t('files.english')}</option>
-          </Select>
-          <Select label={t('templates.target.stage')} value={stage} onChange={(e) => setStage(e.target.value)}>
-            <option value="">{t('templates.target.any')}</option>
-            {['new', 'contacted', 'replied', 'qualified', 'appointment', 'negotiation'].map((key) => (
-              <option key={key} value={key}>{t(`status.${key}`, { defaultValue: key })}</option>
-            ))}
-          </Select>
-          <Select label={t('templates.target.audience')} value={audience} onChange={(e) => setAudience(e.target.value)}>
-            <option value="">{t('templates.target.any')}</option>
-            <option value="investment">{t('templates.audience.investment')}</option>
-            <option value="end_user">{t('templates.audience.end_user')}</option>
-          </Select>
+          <TargetRow label={t('templates.target.purpose')}>
+            <ChoiceChips label={t('templates.target.purpose')} tone="soft" testId="template-purpose" value={purpose} onChange={setPurpose}
+              options={[{ key: '', label: t('templates.target.none') }, ...PURPOSES.map((key) => ({ key, label: t(`templates.purpose.${key}`, { defaultValue: key }) }))]} />
+          </TargetRow>
+          <TargetRow label={t('templates.target.project')}>
+            <ChoiceChips label={t('templates.target.project')} tone="soft" testId="template-project" value={projectId} onChange={setProjectId}
+              options={[{ key: '', label: t('templates.target.any') }, ...(projects ?? []).map((project) => ({ key: project.id, label: project.name, title: project.name }))]} />
+          </TargetRow>
+          <TargetRow label={t('templates.target.language')}>
+            <ChoiceChips label={t('templates.target.language')} tone="soft" value={language} onChange={setLanguage}
+              options={[{ key: '', label: t('templates.target.any') }, { key: 'ar', label: t('files.arabic') }, { key: 'en', label: t('files.english') }]} />
+          </TargetRow>
+          <TargetRow label={t('templates.target.stage')}>
+            <ChoiceChips label={t('templates.target.stage')} tone="soft" value={stage} onChange={setStage}
+              options={[{ key: '', label: t('templates.target.any') }, ...['new', 'contacted', 'replied', 'qualified', 'appointment', 'negotiation'].map((key) => ({ key, label: t(`status.${key}`, { defaultValue: key }) }))]} />
+          </TargetRow>
+          <TargetRow label={t('templates.target.audience')}>
+            <ChoiceChips label={t('templates.target.audience')} tone="soft" value={audience} onChange={setAudience}
+              options={[{ key: '', label: t('templates.target.any') }, { key: 'investment', label: t('templates.audience.investment') }, { key: 'end_user', label: t('templates.audience.end_user') }]} />
+          </TargetRow>
         </fieldset>
 
         <fieldset className="space-y-3 rounded-[var(--radius-card)] border border-[var(--color-line)] p-3">
@@ -286,15 +293,10 @@ function TemplateDrawer({
 
           {metaName.trim() !== '' && (
             <>
-              <Select
-                label={t('templates.metaLanguage')}
-                value={metaLanguage}
-                onChange={(e) => setMetaLanguage(e.target.value)}
-              >
-                <option value="ar">{t('files.arabic')}</option>
-                <option value="en">{t('files.english')}</option>
-                <option value="en_US">English (US)</option>
-              </Select>
+              <TargetRow label={t('templates.metaLanguage')}>
+                <ChoiceChips label={t('templates.metaLanguage')} tone="soft" value={metaLanguage} onChange={setMetaLanguage}
+                  options={[{ key: 'ar', label: t('files.arabic') }, { key: 'en', label: t('files.english') }, { key: 'en_US', label: 'English (US)' }]} />
+              </TargetRow>
 
               {/*
                 In the order the template declares them. {{1}} is the first of
@@ -303,43 +305,24 @@ function TemplateDrawer({
               */}
               <div className="space-y-2">
                 <p className="t-small font-medium">{t('templates.parameters')}</p>
-                {parameters.map((parameter, index) => (
-                  <div key={index} className="flex items-center gap-2">
-                    <span className="t-caption w-10 shrink-0" dir="ltr">{`{{${index + 1}}}`}</span>
-                    <Select
-                      className="flex-1"
-                      value={parameter}
-                      onChange={(e) =>
-                        setParameters((current) =>
-                          current.map((value, i) => (i === index ? e.target.value : value)),
-                        )
-                      }
-                    >
-                      {variables.map((variable) => (
-                        <option key={variable} value={variable}>
-                          {t(`templates.variable.${variable}`, { defaultValue: variable })}
-                        </option>
-                      ))}
-                    </Select>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      aria-label={t('common.delete')}
-                      onClick={() => setParameters((current) => current.filter((_, i) => i !== index))}
-                      icon={<Trash2 className="size-4" />}
-                    />
-                  </div>
-                ))}
-                {parameters.length < variables.length && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    icon={<Plus className="size-4" />}
-                    onClick={() => setParameters((current) => [...current, variables[0]])}
-                  >
-                    {t('templates.addParameter')}
-                  </Button>
-                )}
+                <div className="flex flex-wrap gap-1.5" data-testid="meta-parameters">
+                  {parameters.map((parameter, index) => (
+                    <button key={index} type="button" onClick={() => setParameters((current) => current.filter((_, i) => i !== index))}
+                      className="inline-flex items-center gap-1 rounded-full bg-[var(--brand-soft)] px-2.5 py-1 text-[0.8125rem] font-medium text-[var(--brand-text)]" title={t('common.delete')}>
+                      <span dir="ltr">{`{{${index + 1}}}`}</span>
+                      {t(`templates.variable.${parameter}`, { defaultValue: parameter })}
+                      <Trash2 className="size-3" aria-hidden />
+                    </button>
+                  ))}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {variables.map((variable) => (
+                    <button key={variable} type="button" onClick={() => setParameters((current) => (current.length < 10 ? [...current, variable] : current))}
+                      className="rounded-full border border-[var(--color-line)] px-2.5 py-1 text-[0.8125rem] hover:bg-[var(--color-surface-muted)]">
+                      + {t(`templates.variable.${variable}`, { defaultValue: variable })}
+                    </button>
+                  ))}
+                </div>
               </div>
             </>
           )}
@@ -347,4 +330,33 @@ function TemplateDrawer({
       </div>
     </Drawer>
   )
+}
+
+const PURPOSES = ['welcome', 'qualification', 'reminder', 'nurture', 'appointment', 'brochure', 'won', 'lost', 'interested', 'interested_follow_up', 'visit_invite', 'final', 'post_visit', 'reactivation', 'thank_you'] as const
+
+function TargetRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-1.5">
+      <p className="t-caption">{label}</p>
+      {children}
+    </div>
+  )
+}
+
+/** The message in a phone's chat, filled by the server's own renderer so a fallback or a missing value reads as the customer will see it. */
+function PhonePreview({ body }: { body: string }) {
+  const { t } = useTranslation()
+  const [settled, setSettled] = useState(body)
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(body), 400)
+
+    return () => clearTimeout(timer)
+  }, [body])
+  const preview = useQuery({
+    queryKey: ['whatsapp-preview', settled],
+    queryFn: () => previewWhatsapp(settled.trim() || '—'),
+    placeholderData: (previous) => previous,
+  })
+
+  return <PhoneFrame title={t('messaging.you')} text={preview.data?.body ?? ''} testId="whatsapp-preview" />
 }

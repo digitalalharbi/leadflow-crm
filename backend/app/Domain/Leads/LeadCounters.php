@@ -73,54 +73,75 @@ final class LeadCounters
         return "{$table}.history_imported_at is null";
     }
 
+    /** Every rule, by name. */
+    public const KEYS = [
+        'needs_human', 'no_reply', 'high_value', 'new_today', 'qualified', 'stalled', 'interested',
+        'hot', 'awaiting_contact', 'uncontacted', 'overdue', 'needs_follow_up', 'priority', 'unassigned',
+        'replied', 'wrong_fit', 'attention', 'attention_all', 'open',
+    ];
+
     /**
      * Every named rule as one SQL fragment.
-     *
-     * Timestamps are stored as UTC wall-clock, so "now" is too; the database's own session zone is
-     * not something to depend on. The cutoff is computed here from an integer, never from input.
      *
      * @return array<string,string>
      */
     public static function sql(string $timezone = 'UTC', int $targetMinutes = self::DEFAULT_TARGET_MINUTES): array
     {
+        return collect(self::KEYS)->mapWithKeys(fn (string $key) => [$key => self::build($key, $timezone, $targetMinutes)])->all();
+    }
+
+    /**
+     * One rule as SQL. Built on demand: two of the rules read the workspace's thresholds, and a screen
+     * that needs only "hot" must not pay for them.
+     *
+     * Timestamps are stored as UTC wall-clock, so "now" is too; the database's own session zone is
+     * not something to depend on. The cutoff is computed here from an integer, never from input.
+     */
+    public static function rule(string $key, string $timezone = 'UTC', int $targetMinutes = self::DEFAULT_TARGET_MINUTES): string
+    {
+        return self::build($key, $timezone, $targetMinutes);
+    }
+
+    private static function build(string $key, string $timezone, int $targetMinutes): string
+    {
         $open = PipelineOverview::openSql();
         $now = "(now() at time zone 'UTC')";
-        $today = now()->setTimezone($timezone)->startOfDay()->utc()->format('Y-m-d H:i:s');
-        $cutoff = now()->utc()->subMinutes(max(0, $targetMinutes))->format('Y-m-d H:i:s');
 
-        $awaiting = "({$open} and leads.status = 'new' and leads.first_contact_at is null and leads.history_imported_at is null and leads.created_at <= '{$cutoff}')";
-        $stalled = PipelineOverview::stalledSql();
-        $overdue = "({$open} and leads.next_follow_up_at is not null and leads.next_follow_up_at < {$now})";
-
-        return [
+        return match ($key) {
+            'open' => "({$open})",
+            'hot' => "({$open} and leads.temperature = 'hot')",
+            'awaiting_contact' => sprintf(
+                "(%s and leads.status = 'new' and leads.first_contact_at is null and leads.history_imported_at is null and leads.created_at <= '%s')",
+                $open,
+                now()->utc()->subMinutes(max(0, $targetMinutes))->format('Y-m-d H:i:s'),
+            ),
+            'uncontacted' => "({$open} and leads.first_contact_at is null and leads.history_imported_at is null)",
+            'overdue' => "({$open} and leads.next_follow_up_at is not null and leads.next_follow_up_at < {$now})",
+            'needs_follow_up' => '('.self::build('awaiting_contact', $timezone, $targetMinutes).' or '.self::build('overdue', $timezone, $targetMinutes).')',
             // Automation handed it over and a person has not picked it up.
             'needs_human' => "({$open} and leads.automation_state = 'handed_off' and (leads.last_contact_at is null or leads.last_contact_at <= leads.handed_off_at))",
             // We wrote, they did not answer, and a day has passed.
             'no_reply' => "({$open} and leads.first_contact_at is not null and leads.first_response_at is null and coalesce(leads.last_contact_at, leads.first_contact_at) < {$now} - interval '1 day')",
             'high_value' => sprintf('(%s and %s >= %s)', $open, PipelineOverview::VALUE, Thresholds::sql('high_value_from', Thresholds::workspace('high_value_from'))),
-            'new_today' => "(leads.created_at >= '{$today}')",
+            'new_today' => sprintf("(leads.created_at >= '%s')", now()->setTimezone($timezone)->startOfDay()->utc()->format('Y-m-d H:i:s')),
             'qualified' => "({$open} and leads.qualification_status = 'qualified')",
-            'stalled' => $stalled,
+            'stalled' => PipelineOverview::stalledSql(),
             // Coming toward us: interested or better, and still open.
             'interested' => "({$open} and leads.interest_level in ('interested','hot','visit_ready','reservation_ready'))",
-            'hot' => "({$open} and leads.temperature = 'hot')",
-            'awaiting_contact' => $awaiting,
-            'uncontacted' => "({$open} and leads.first_contact_at is null and leads.history_imported_at is null)",
-            'overdue' => $overdue,
-            'needs_follow_up' => "({$awaiting} or {$overdue})",
             'priority' => "({$open} and leads.is_priority)",
             'unassigned' => "({$open} and leads.assigned_to is null)",
             'replied' => "({$open} and leads.first_response_at is not null)",
             'wrong_fit' => "({$open} and leads.wrong_fit)",
-            'attention' => "(({$open} and leads.is_priority) or {$awaiting} or {$overdue} or {$stalled} or ({$open} and leads.temperature = 'hot') or ({$open} and leads.wrong_fit))",
-            'attention_all' => "(({$open} and leads.is_priority) or {$awaiting} or {$overdue} or {$stalled} or ({$open} and leads.temperature = 'hot') or ({$open} and leads.wrong_fit) or ({$open} and leads.assigned_to is null))",
-            'open' => "({$open})",
-        ];
-    }
-
-    public static function rule(string $key, string $timezone = 'UTC', int $targetMinutes = self::DEFAULT_TARGET_MINUTES): string
-    {
-        return self::sql($timezone, $targetMinutes)[$key];
+            'attention', 'attention_all' => '('.implode(' or ', array_filter([
+                self::build('priority', $timezone, $targetMinutes),
+                self::build('awaiting_contact', $timezone, $targetMinutes),
+                self::build('overdue', $timezone, $targetMinutes),
+                self::build('stalled', $timezone, $targetMinutes),
+                self::build('hot', $timezone, $targetMinutes),
+                self::build('wrong_fit', $timezone, $targetMinutes),
+                $key === 'attention_all' ? self::build('unassigned', $timezone, $targetMinutes) : null,
+            ])).')',
+        };
     }
 
     /**
@@ -132,11 +153,10 @@ final class LeadCounters
      */
     public static function tally(Builder $leads, array $keys, string $timezone = 'UTC', int $targetMinutes = self::DEFAULT_TARGET_MINUTES): array
     {
-        $rules = self::sql($timezone, $targetMinutes);
         $select = ['count(*) as total'];
 
         foreach ($keys as $key) {
-            $select[] = "count(*) filter (where {$rules[$key]}) as {$key}";
+            $select[] = 'count(*) filter (where '.self::build($key, $timezone, $targetMinutes).") as {$key}";
         }
 
         $row = (clone $leads)->reorder()->selectRaw(implode(', ', $select))->first();
@@ -147,8 +167,6 @@ final class LeadCounters
     /** Restricts a query to a named rule: the list behind the number. */
     public static function apply(Builder $query, string $key, string $timezone = 'UTC', int $targetMinutes = self::DEFAULT_TARGET_MINUTES): Builder
     {
-        $sql = self::sql($timezone, $targetMinutes);
-
-        return isset($sql[$key]) ? $query->whereRaw($sql[$key]) : $query;
+        return in_array($key, self::KEYS, true) ? $query->whereRaw(self::build($key, $timezone, $targetMinutes)) : $query;
     }
 }

@@ -87,6 +87,7 @@ use App\Http\Controllers\Api\V1\ReportScheduleController;
 use App\Http\Controllers\Api\V1\ReportShareController;
 use App\Http\Controllers\Api\V1\RepPerformanceController;
 use App\Http\Controllers\Api\V1\ReservationController;
+use App\Http\Controllers\Api\V1\SalesIntelligenceController;
 use App\Http\Controllers\Api\V1\SalesPerformanceController;
 use App\Http\Controllers\Api\V1\SavedViewController;
 use App\Http\Controllers\Api\V1\SearchController;
@@ -692,6 +693,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/reports/campaign-quality/export', [SalesPerformanceController::class, 'exportCampaignQuality']);
             Route::get('/reports/performance', [SalesPerformanceController::class, 'performance']);
             Route::get('/reports/sales-performance', RepPerformanceController::class);
+            Route::get('/reports/sales-intelligence', SalesIntelligenceController::class);
             Route::get('/reports/sales-team', [SalesPerformanceController::class, 'salesTeam']);
 
             // Integrations (admin only, enforced by policy)

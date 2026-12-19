@@ -19,7 +19,7 @@ import { findingText } from '@/lib/findings'
  * Each takes the whole report and draws its own part of it, so the page is just the sections the
  * owner chose in the order they chose.
  */
-interface Ctx {
+export interface Ctx {
   data: SharedReportData
   money: (v: number | null | undefined) => string
   num: (v: number | null | undefined) => string

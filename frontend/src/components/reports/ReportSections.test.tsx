@@ -1,0 +1,47 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { screen, within } from '@testing-library/react'
+import i18n from '@/i18n'
+import { renderWithProviders } from '@/test/utils'
+import { ComparisonSection, FunnelSection, PlatformsSection, useReportCtx } from './ReportSections'
+import type { SharedReportData } from '@/features/reportShares'
+
+const base: SharedReportData = {
+  report: { name: 'r', template: 'executive', days: 30, from: '2026-11-20', to: '2026-12-19', generated_at: '2026-12-19T10:00:00Z', currency: 'SAR', compare: false, refresh_seconds: 60, previous: { from: '2026-10-21', to: '2026-11-19' } },
+  sections: [],
+  workspace: { name: null, color: null, logo_url: null },
+}
+
+function Probe({ data, children }: { data: SharedReportData; children: (ctx: ReturnType<typeof useReportCtx>) => React.ReactNode }) {
+  return <>{children(useReportCtx(data))}</>
+}
+
+describe('report sections render through the shared boards', () => {
+  beforeEach(async () => { await i18n.changeLanguage('ar') })
+
+  it('the comparison board shows a dash for a figure with no earlier value and never a fall', () => {
+    const data = { ...base, comparison: [{ key: 'leads' as const, current: 120, previous: 100 }, { key: 'won' as const, current: 5, previous: null }] }
+    renderWithProviders(<Probe data={data}>{(ctx) => <ComparisonSection ctx={ctx} />}</Probe>)
+    expect(within(screen.getByTestId('trend-leads')).getByTestId('change-pill')).toHaveTextContent('+20%')
+    expect(within(screen.getByTestId('trend-won')).getByTestId('change-pill')).toHaveTextContent('—')
+    expect(within(screen.getByTestId('trend-won')).getByTestId('change-pill').getAttribute('data-kind')).toBe('none')
+  })
+
+  it('renders nothing for a section the server left out', () => {
+    const { container } = renderWithProviders(<Probe data={base}>{(ctx) => <ComparisonSection ctx={ctx} />}</Probe>)
+    expect(container.querySelector('[data-testid="shared-comparison"]')).toBeNull()
+  })
+
+  it('platforms offer only the figures the report carries: no spend metric when spend was withheld', () => {
+    const data = { ...base, platforms: [{ key: 'meta', leads: 10 }, { key: 'snapchat', leads: 5 }] }
+    renderWithProviders(<Probe data={data}>{(ctx) => <PlatformsSection ctx={ctx} />}</Probe>)
+    expect(screen.getByTestId('ranked-metric-leads')).toBeInTheDocument()
+    expect(screen.queryByTestId('ranked-metric-spend')).toBeNull()
+    expect(screen.queryByTestId('ranked-metric-revenue')).toBeNull()
+  })
+
+  it('the funnel hides cost when the server sent none', () => {
+    const data = { ...base, funnel: [{ key: 'leads' as const, count: 10, rate: 100, lost: null }, { key: 'won' as const, count: 1, rate: 10, lost: 90 }] }
+    renderWithProviders(<Probe data={data}>{(ctx) => <FunnelSection ctx={ctx} />}</Probe>)
+    expect(within(screen.getByTestId('funnel-leak')).getByText('−90%')).toBeInTheDocument()
+  })
+})

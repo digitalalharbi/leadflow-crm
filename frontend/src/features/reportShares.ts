@@ -6,7 +6,7 @@ export type ReportTemplate = (typeof REPORT_TEMPLATES)[number]
 export const REPORT_SECTIONS = [
   'kpi_volume', 'kpi_cost', 'kpi_revenue', 'funnel', 'interested', 'qualification', 'visits', 'reservations', 'trend',
   'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'statement',
-  'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking',
+  'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking', 'comparison',
 ] as const
 export type ReportSection = (typeof REPORT_SECTIONS)[number]
 
@@ -45,7 +45,20 @@ export interface LayoutItem {
   visible_to: SectionVisibility
   /** A period of its own for this section; null follows the report. */
   days: number | null
+  /** The figures this component carries; absent means all of them. */
+  options?: { metrics?: string[] }
 }
+
+/** One entry of the server's component registry: what a section is and which figures can be chosen. */
+export interface ReportComponent {
+  key: ReportSection
+  type: 'section' | 'card' | 'chart' | 'table' | 'funnel'
+  money: boolean
+  metrics: string[]
+  money_metrics: string[]
+}
+
+export interface ReportLayoutTemplate { id: string; name: string; layout: LayoutItem[]; compare: boolean; days: number }
 
 export interface ReportFilters { from?: string; to?: string; platforms?: string[] }
 
@@ -83,6 +96,8 @@ export interface ShareDirectory {
   templates: { key: ReportTemplate; sections: Record<ReportSection, boolean>; layout: LayoutItem[] }[]
   sections: ReportSection[]
   money: ReportSection[]
+  /** Every section with its type and the figures it can carry; the settings screen draws itself from this. */
+  components?: ReportComponent[]
   presets: ReportPreset[]
   /** The sections this person may not put in a report: they cannot see what they are built from. */
   unavailable: ReportSection[]
@@ -108,6 +123,15 @@ export interface ShareInput {
   password?: string | null
   expires_at?: string | null
 }
+
+/** The report as it would be if the form were saved now: built by the server for the team, stored nowhere. */
+export function fetchDraft(payload: ShareInput) {
+  return apiPost<SharedReportData & { workspace?: SharedReportData['workspace']; withheld?: string[] }>('/report-shares/draft', payload)
+}
+
+export const fetchLayouts = () => apiGet<{ layouts: ReportLayoutTemplate[] }>('/report-layouts')
+export const saveLayout = (payload: { name: string; layout: LayoutItem[]; compare: boolean; days: number }) => apiPost<{ layout: ReportLayoutTemplate }>('/report-layouts', payload)
+export const deleteLayout = (id: string) => apiDelete<{ deleted: boolean }>(`/report-layouts/${id}`)
 
 export function createShare(payload: ShareInput) {
   return apiPost<{ share: ReportShare }>('/report-shares', payload)
@@ -166,6 +190,8 @@ export interface SharedReportData {
   sections: ReportSection[]
   workspace: { name: string | null; color: string | null; logo_url: string | null }
   kpis?: Partial<Record<KpiKey, number | null>>
+  /** The period-against-period board: each figure this report may show, with the raw value a period earlier (null when there was none). */
+  comparison?: { key: KpiKey; current: number | null; previous: number | null }[]
   /** The same figures a period earlier, when the report compares. */
   previous?: Partial<Record<KpiKey, number | null>>
   interested?: { levels: { key: 'hot' | 'interested' | 'visit_ready' | 'reservation_ready'; count: number }[]; total: number; late: number; on_time_pct: number | null }

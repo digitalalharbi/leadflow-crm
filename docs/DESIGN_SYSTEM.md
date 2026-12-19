@@ -78,3 +78,24 @@ functions (`arcs`, `funnelRows`, `rank`, `clampPercent`) that are unit-tested. T
 terms (API, OAuth, webhook, payload, queue, cursor, internal IDs) live only under
 Advanced / Diagnostics / Settings. Arabic UI face is Noto Sans Arabic Variable
 (IBM Plex Sans Arabic is a documented fallback and is not shipped); numbers are tabular.
+
+## The three boards (`frontend/src/components/boards`)
+
+The owner's standard from CampaignsHub, built once and used everywhere. A screen that shows one of these
+questions uses the board; it does not draw its own.
+
+| Board | Component | What it answers |
+|---|---|---|
+| 1. Conversion funnel | `FunnelBoard` (`DashboardFunnel` over the dashboard payload) | Overall rate, the biggest leak (largest share lost between two steps), volume and step rate per stage, cost per stage when the viewer may see cost, source marks |
+| 2. Ring + ranked list | `RankedRingBoard` | One component: metric chips switch what the ring and the list measure, header sorts, search narrows, hover lights the arc, inline bars, platform colours; a row with no value stays as "—" and is not in the ring |
+| 3. Period vs previous | `TrendsBoard` + `ChangePill` | Now and before on one scale, stock-style pill (green up, red down, grey flat, dash when there is nothing to compare; `invert` for cost and response time) |
+
+Shared rules, enforced in `boardMath.ts` and its tests: a change is worked from the raw values and rounded only
+for display; a missing figure is `null` and shows "—", never 0 and never a decline; long names are clipped with an
+ellipsis and the full name in `title`, never widening a column; no select lists — filters are `FilterChips` and
+required choices are `OptionChips`; notes are `Hint` (icon + tooltip), not lines of text. Colours are tokens
+(`--brand`, `--chart-*`, platform colours from `palette.ts`), so white-label and dark mode follow.
+
+Where they are used: dashboard and reports overview (funnel), reports KPI cards (change pill + trend), the live,
+shared and snapshot report (`ReportSections`: funnel, platforms, campaigns, sources, comparison), and the report
+settings preview.

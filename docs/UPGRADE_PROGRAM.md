@@ -27,6 +27,9 @@ is stated only where it was verified.
 | Lead counts: one definition per business number (`App\Domain\Leads\LeadCounters`); every card, endpoint and Leads-page filter reads it; imported history is out of every response-time measure | IMPLEMENTED_NOT_VERIFIED: proven by `UnifiedLeadCountsTest` on PostgreSQL, not yet checked against production data |
 | Automation centre: no permanent skeleton (error / slow / retry on every panel), fewer parallel calls, ETag on catalogue endpoints, cached summary, indexed action log, delivery-health ring that counts failures, honest workload share and time-saved estimate, seven one-click journey templates (all switched off) | Built (`feat/automation-journey`) — IMPLEMENTED_NOT_VERIFIED until released and checked on production |
 
+| Three shared boards (funnel, ring + ranked list, period-vs-previous) in dashboard, reports and live/shared/snapshot reports; chip filters instead of selects on reports and dashboard; one default period (30 days) for both screens | Built in the shared-boards change — IMPLEMENTED_NOT_VERIFIED until it reaches production and is looked at in a browser |
+| Report component registry (`ReportTemplates::components()`): type, choosable figures, per-component metric choice enforced on the data, `comparison` section, unsaved preview (`POST /report-shares/draft`), saved layouts (`report_layouts`, additive migration) | Built in the shared-boards change — IMPLEMENTED_NOT_VERIFIED |
+
 ## Gaps, in order of value
 
 1. Historical lead import: built (lead-history change). A progress figure while it runs is left. (S)
@@ -44,3 +47,11 @@ is stated only where it was verified.
     needs_human, priority, unassigned, replied, wrong_fit, attention). Left: the automation centre's cards count
     action-log events, not leads, and the Today strip counts follow-up tasks, not leads; both are labelled as such and
     link to their own lists. (S)
+
+## Shared boards: what is not migrated yet
+
+Still on the older charts or plain tables (use the three boards next): reports tabs team, campaigns (table), platforms,
+lost reasons, drivers, quality and marketing-sales; the manager command centre and ops home on the dashboard; the
+campaign-revenue panel; tracking hub funnels. The `/integrations` skeleton that stays under the first card was reported
+live and is not investigated here. Reports and the dashboard now both open on the last 30 days; the backend lead
+counters are being unified by another change, so a remaining difference between the two screens is a backend one.

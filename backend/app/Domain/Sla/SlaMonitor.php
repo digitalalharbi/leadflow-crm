@@ -2,6 +2,7 @@
 
 namespace App\Domain\Sla;
 
+use App\Domain\Leads\LeadCounters;
 use App\Domain\Leads\PipelineOverview;
 use App\Models\Lead;
 use App\Models\User;
@@ -29,10 +30,9 @@ class SlaMonitor
     {
         $leads = fn (): Builder => Lead::query()->visibleTo($user);
         $since = now()->subDays($days);
-        $open = PipelineOverview::openSql();
-
         // Only leads whose target has already passed can have missed it or kept it.
-        $due = $leads()->where('leads.created_at', '>=', $since)
+        // Imported history is excluded: it was created today and contacted months ago.
+        $due = $leads()->where('leads.created_at', '>=', $since)->whereNull('leads.history_imported_at')
             ->where('leads.created_at', '<=', now()->subMinutes($targetMinutes))
             ->selectRaw(
                 'count(*) as total,
@@ -43,11 +43,8 @@ class SlaMonitor
         $total = (int) $due->total;
         $within = (int) $due->within;
 
-        $tally = $leads()->selectRaw(
-            "count(*) filter (where {$open} and next_follow_up_at < now()) as overdue_follow_ups,
-             count(*) filter (where leads.history_imported_at is null and first_contact_at is null and status = 'new' and leads.created_at <= ?) as breached_first_contact",
-            [now()->subMinutes($targetMinutes)],
-        )->first();
+        // The same named rules the Leads list filters apply: see LeadCounters.
+        $tally = LeadCounters::tally($leads(), ['overdue', 'awaiting_contact'], 'UTC', $targetMinutes);
 
         return [
             'target_minutes' => $targetMinutes,
@@ -59,8 +56,8 @@ class SlaMonitor
             'first_automated' => $this->firstResponse($user, $since, automated: true),
             'first_human' => $this->firstResponse($user, $since, automated: false),
             'stages' => $this->timeInStage($user),
-            'overdue_follow_ups' => (int) $tally->overdue_follow_ups,
-            'breached_first_contact' => (int) $tally->breached_first_contact,
+            'overdue_follow_ups' => $tally['overdue'],
+            'breached_first_contact' => $tally['awaiting_contact'],
             'stalled' => $this->stalled($user),
         ];
     }
@@ -68,7 +65,7 @@ class SlaMonitor
     /** @return array{median_seconds:?int, average_seconds:?int, samples:int} */
     private function firstResponse(User $user, $since, bool $automated): array
     {
-        $visible = Lead::query()->visibleTo($user)->where('leads.created_at', '>=', $since)->select('leads.id', 'leads.created_at');
+        $visible = Lead::query()->visibleTo($user)->where('leads.created_at', '>=', $since)->whereNull('leads.history_imported_at')->select('leads.id', 'leads.created_at');
 
         $first = $automated
             ? DB::table('lead_messages')->selectRaw('lead_id, min(created_at) as at')

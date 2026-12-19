@@ -247,6 +247,7 @@ export interface AutomationSummary {
   follow_up_trend: { date: string; value: number }[]
   human_vs_automated: { date: string; automated: number; human: number }[]
   funnel: { key: string; count: number }[]
+  workload?: { share: number | null; automated: number; human: number; estimated_minutes: number | null; estimated_actions: number; estimate: boolean }
 }
 
 export function fetchAutomationSummary(days = 7) {

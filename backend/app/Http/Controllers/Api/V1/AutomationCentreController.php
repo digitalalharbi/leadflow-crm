@@ -18,7 +18,9 @@ use App\Models\TenantSetting;
 use App\Services\AuditLogger;
 use App\Support\ApiResponse;
 use App\Support\RoutineClock;
+use App\Support\TenantContext;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 
 /**
@@ -51,7 +53,15 @@ class AutomationCentreController extends Controller
     {
         $this->authorize('viewAny', AutomationRule::class);
 
-        return ApiResponse::success($this->centre->summary(in_array((int) $request->integer('days', 7), [1, 7, 30], true) ? (int) $request->integer('days', 7) : 7));
+        $days = in_array((int) $request->integer('days', 7), [1, 7, 30], true) ? (int) $request->integer('days', 7) : 7;
+        $ttl = (int) config('platform.automation_summary_ttl', 30);
+
+        // Some thirty queries: a page that opens beside a dozen other calls must not recompute them for every refresh.
+        $data = $ttl > 0
+            ? Cache::remember('automation-summary:'.app(TenantContext::class)->id().":{$days}", $ttl, fn () => $this->centre->summary($days))
+            : $this->centre->summary($days);
+
+        return ApiResponse::success($data);
     }
 
     public function history(Request $request)

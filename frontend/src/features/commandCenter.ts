@@ -35,6 +35,8 @@ export interface Recommendation {
 
 export interface CommandCenterData {
   open_leads: number
+  /** Distinct leads behind the lead rows of `attention`: one lead on three rows counts once. */
+  attention_leads?: number
   attention: AttentionRow[]
   recommended: Recommendation[]
   appointments_today: Array<{

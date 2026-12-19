@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Leads\LeadCounters;
 use App\Enums\LeadStatus;
-use App\Enums\LeadTemperature;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\LeadListResource;
 use App\Models\FollowUp;
@@ -50,38 +50,13 @@ class DashboardController extends Controller
          * in a single scan, which matters because this is the most-hit endpoint
          * in the product and the set grows with the tenant.
          */
-        $targetMinutes = (int) ($user->tenant?->settings?->first_contact_target_minutes ?? 30);
-        $cutoff = now()->subMinutes($targetMinutes);
+        $targetMinutes = LeadCounters::targetFor($user);
 
-        $tallies = (clone $base())
-            ->selectRaw(
-                'count(*) filter (where temperature = ? and status not in (?, ?)) as hot,
-                 count(*) filter (where assigned_to is null) as unassigned,
-                 count(*) filter (where created_at >= ?) as new_today,
-                 count(*) filter (where history_imported_at is null and first_contact_at is null and status = ? and created_at <= ?)
-                   as awaiting_contact',
-                [
-                    LeadTemperature::Hot->value,
-                    LeadStatus::Won->value,
-                    LeadStatus::Lost->value,
-                    today(),
-                    LeadStatus::New->value,
-                    $cutoff,
-                ],
-            )
-            ->first();
+        // Counted by the same named rules the list filters apply (see LeadCounters), so a card and
+        // the list it opens always have the same length.
+        $tallies = LeadCounters::tally($base(), ['hot', 'unassigned', 'awaiting_contact', 'new_today'], LeadCounters::timezoneFor($user), $targetMinutes);
 
-        /*
-         * Leads nobody has touched yet, past the workspace's own target. This is
-         * the panel that earns the product its keep: an ad lead answered inside
-         * half an hour is a conversation, and the same lead answered tomorrow is
-         * a cold call. The count rides along with the other tallies above; only
-         * the short list below needs its own pass.
-         */
-        $awaitingQuery = fn () => (clone $base())
-            ->whereNull('history_imported_at')->whereNull('first_contact_at')
-            ->where('status', LeadStatus::New->value)
-            ->where('leads.created_at', '<=', $cutoff);
+        $awaitingQuery = fn () => LeadCounters::apply($base(), 'awaiting_contact', 'UTC', $targetMinutes);
 
         // Likewise for the follow-up buckets: one grouped query, not three counts.
         $followUpCounts = FollowUp::query()
@@ -104,16 +79,16 @@ class DashboardController extends Controller
                 'won' => $won,
                 'lost' => (int) ($statusCounts[LeadStatus::Lost->value] ?? 0),
                 // Conversion = won / everything that entered the funnel.
-                'conversion_rate' => $total > 0 ? round($won / $total * 100, 1) : 0.0,
-                'hot_leads' => (int) ($tallies->hot ?? 0),
-                'unassigned' => (int) ($tallies->unassigned ?? 0),
+                'conversion_rate' => LeadCounters::rate($won, $total),
+                'hot_leads' => $tallies['hot'],
+                'unassigned' => $user->seesAllLeads() ? $tallies['unassigned'] : 0,
             ],
             'today' => [
-                'new_leads' => (int) ($tallies->new_today ?? 0),
+                'new_leads' => $tallies['new_today'],
                 'follow_ups_today' => (int) ($followUpCounts->due_today ?? 0),
                 'follow_ups_overdue' => (int) ($followUpCounts->overdue ?? 0),
                 'appointments' => $appointments,
-                'awaiting_first_contact' => (int) ($tallies->awaiting_contact ?? 0),
+                'awaiting_first_contact' => $tallies['awaiting_contact'],
                 'first_contact_target_minutes' => $targetMinutes,
             ],
             /*
@@ -150,9 +125,7 @@ class DashboardController extends Controller
                 'trend' => $this->dailyTrend($base()),
             ],
             'hot_leads' => LeadListResource::collection(
-                (clone $base())
-                    ->where('temperature', LeadTemperature::Hot->value)
-                    ->whereNotIn('status', [LeadStatus::Won->value, LeadStatus::Lost->value])
+                LeadCounters::apply($base(), 'hot')
                     ->with(['assignee:id,uuid,name', 'project:id,uuid,name'])
                     ->orderByDesc('score')->limit(5)->get()
             ),

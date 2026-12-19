@@ -4,6 +4,7 @@ namespace App\Services\Leads;
 
 use App\Domain\Access\Permissions;
 use App\Domain\Leads\LeadClassification;
+use App\Domain\Leads\LeadCounters;
 use App\Domain\Leads\LeadTags;
 use App\Domain\Leads\LeadViews;
 use App\Enums\LeadStatus;
@@ -164,29 +165,25 @@ class LeadQueryBuilder
             })
             ->when($request->filled('date_from'), fn ($q) => $q->whereDate('leads.created_at', '>=', $request->date('date_from')))
             ->when($request->filled('date_to'), fn ($q) => $q->whereDate('leads.created_at', '<=', $request->date('date_to')))
-            ->when($request->boolean('priority'), fn ($q) => $q->where('is_priority', true))
-            ->when($request->boolean('wrong_fit'), fn ($q) => $q->where('wrong_fit', true))
+            ->when($request->boolean('priority'), fn ($q) => LeadCounters::apply($q, 'priority'))
+            ->when($request->boolean('wrong_fit'), fn ($q) => LeadCounters::apply($q, 'wrong_fit'))
+            ->when($request->boolean('open'), fn ($q) => LeadCounters::apply($q, 'open'))
             ->when($request->boolean('overdue'), fn ($q) => $q->overdueFollowUp())
-            // The saved lists (needs a person, no reply, high value, new today, qualified, stalled).
-            ->when($request->filled('view'), fn ($q) => LeadViews::apply($q, (string) $request->input('view'), (string) ($request->user()?->tenant?->settings?->timezone ?: 'UTC')))
-            ->when($request->boolean('unassigned'), fn ($q) => $q->whereNull('assigned_to'))
+            // The named lists (needs a person, hot, first contact overdue, and the rest): the same
+            // SQL the counts behind the dashboard cards and the segments use. See LeadCounters.
+            ->when($request->filled('view'), fn ($q) => LeadViews::apply($q, (string) $request->input('view'), LeadCounters::timezoneFor($request->user()), LeadCounters::targetFor($request->user())))
+            ->when($request->boolean('unassigned'), fn ($q) => LeadCounters::apply($q, 'unassigned'))
             // Arrived and still untouched past the workspace's own target. The
             // dashboard panel links here, so the list has to mean the same thing
             // the number did.
             // Leads who answered us — the first stage the customer controls.
-            ->when($request->boolean('replied'), fn ($q) => $q->whereNotNull('first_response_at'))
+            ->when($request->boolean('replied'), fn ($q) => LeadCounters::apply($q, 'replied'))
             // The project cards and the funnel both link here.
             ->when($request->filled('qualification_status'), fn ($q) => $q->whereIn(
                 'qualification_status',
                 (array) $request->input('qualification_status'),
             ))
-            ->when($request->boolean('awaiting_contact'), function (Builder $q) use ($request) {
-                $minutes = (int) ($request->user()?->tenant?->settings?->first_contact_target_minutes ?? 30);
-
-                $q->whereNull('history_imported_at')->whereNull('first_contact_at')
-                    ->where('status', LeadStatus::New->value)
-                    ->where('leads.created_at', '<=', now()->subMinutes($minutes));
-            })
+            ->when($request->boolean('awaiting_contact'), fn (Builder $q) => LeadCounters::apply($q, 'awaiting_contact', 'UTC', LeadCounters::targetFor($request->user())))
             /*
              * The drill-down behind the data quality screen. One parameter
              * rather than six, so a number on that screen opens exactly the

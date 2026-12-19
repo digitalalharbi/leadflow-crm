@@ -29,7 +29,7 @@ export function fetchOps() {
 export interface OperationsHomeData {
   campaign_health: { classes: Partial<Record<'excellent' | 'healthy' | 'watch' | 'at_risk' | 'critical', number>>; total: number; worst: { id: string; name: string; platform: string; score: number; class: string; action: string | null }[] } | null
   tracking_health: { platforms: { platform: string; status: 'healthy' | 'attention' | 'risk' | 'idle'; connected: boolean; success_rate: number | null }[]; counts: Record<string, number> } | null
-  automation_health: { handled_pct: number | null; failed: number; needs_human: number; rules_active: number } | null
+  automation_health: { handled_pct: number | null; health_pct?: number | null; failed_sends?: number; failed: number; needs_human: number; rules_active: number } | null
   sales_ranking: { id: string | null; name: string; leads: number; won: number; won_vs_expected: number; small_sample: boolean }[] | null
   revenue_trend: { days: { date: string; revenue: number }[]; total: number; previous_total: number } | null
   tops: {

@@ -161,6 +161,32 @@ export function CentreSummary({
         </Card>
       </div>
 
+      {/* Honest by construction: no data, no figure; with data it is labelled an estimate. */}
+      <Card data-testid="automation-workload">
+        <CardBody className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <RingProgress
+            value={data.workload?.share ?? 0}
+            size={56}
+            thickness={7}
+            tone={data.workload?.share == null ? 'neutral' : 'good'}
+            label={t('automation.workload.title')}
+          >
+            <span className="text-[0.8125rem] font-bold tabular-nums" dir="ltr" data-testid="workload-share">
+              {data.workload?.share == null ? '—' : `${data.workload.share}%`}
+            </span>
+          </RingProgress>
+          <h2 className="t-card-title min-w-0 flex-1 truncate">{t('automation.workload.title')}</h2>
+          <span className="rounded-full bg-[var(--color-chrome-fill)] px-2.5 py-0.5 text-[0.8125rem] font-semibold text-[var(--color-ink-muted)]">
+            {t('automation.workload.estimate')}
+          </span>
+          <span className="text-[1rem] font-extrabold tabular-nums" data-testid="workload-minutes">
+            {data.workload?.estimated_minutes == null
+              ? '—'
+              : t('automation.workload.minutes', { n: formatNumber(data.workload.estimated_minutes, i18n.language) })}
+          </span>
+        </CardBody>
+      </Card>
+
       <div className="grid gap-3 lg:grid-cols-3">
         <Card>
           <CardBody>

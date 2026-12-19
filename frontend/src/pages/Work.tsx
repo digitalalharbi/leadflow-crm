@@ -682,11 +682,12 @@ function WorkPulse({ summary }: { summary: WorkSummary }) {
   const reached = Math.max(0, summary.open - summary.uncontacted)
   const percent = summary.open > 0 ? Math.round((reached / summary.open) * 100) : 100
 
-  const tiles: Array<{ key: string; label: string; value: number; icon: LucideIcon; alarming?: boolean }> = [
-    { key: 'uncontacted', label: t('work.stats.uncontacted'), value: summary.uncontacted, icon: UserX },
-    { key: 'overdue-first', label: t('work.stats.overdueFirstContact'), value: summary.overdue_first_contact, icon: TimerOff, alarming: true },
-    { key: 'overdue-follow', label: t('work.stats.overdueFollowUps'), value: summary.overdue_follow_ups, icon: BellRing, alarming: true },
-    { key: 'hot', label: t('work.stats.hot'), value: summary.hot, icon: Flame },
+  // Each number opens the list it counts: the same definitions the dashboard and the Leads page use.
+  const tiles: Array<{ key: string; label: string; value: number; icon: LucideIcon; to?: string; alarming?: boolean }> = [
+    { key: 'uncontacted', label: t('work.stats.uncontacted'), value: summary.uncontacted, icon: UserX, to: '/leads?view=uncontacted' },
+    { key: 'overdue-first', label: t('work.stats.overdueFirstContact'), value: summary.overdue_first_contact, icon: TimerOff, to: '/leads?view=awaiting_contact', alarming: true },
+    { key: 'overdue-follow', label: t('work.stats.overdueFollowUps'), value: summary.overdue_follow_ups, icon: BellRing, to: '/leads?view=overdue', alarming: true },
+    { key: 'hot', label: t('work.stats.hot'), value: summary.hot, icon: Flame, to: '/leads?view=hot' },
   ]
 
   if ((summary.automated ?? 0) > 0) {
@@ -705,22 +706,25 @@ function WorkPulse({ summary }: { summary: WorkSummary }) {
         </div>
       </div>
       <div className={cn('grid grid-cols-2 gap-1.5', tiles.length > 4 ? 'sm:grid-cols-5' : 'sm:grid-cols-4')}>
-        {tiles.map(({ key, label, value, icon: Icon, alarming }) => {
+        {tiles.map(({ key, label, value, icon: Icon, to, alarming }) => {
           const hot = alarming && value > 0
-
-          return (
-            <div
-              key={key}
-              className={cn(
-                'flex items-center gap-2 rounded-xl px-2.5 py-1.5',
-                hot ? 'bg-[color-mix(in_srgb,var(--color-danger)_8%,transparent)]' : 'bg-[var(--color-surface-muted)]',
-              )}
-              data-testid={`work-stat-${key}`}
-            >
+          const className = cn(
+            'flex items-center gap-2 rounded-xl px-2.5 py-1.5',
+            hot ? 'bg-[color-mix(in_srgb,var(--color-danger)_8%,transparent)]' : 'bg-[var(--color-surface-muted)]',
+            to && 'hover:brightness-95',
+          )
+          const body = (
+            <>
               <Icon className={cn('size-4 shrink-0', hot ? 'text-[var(--color-danger)]' : 'text-[var(--color-ink-muted)]')} aria-hidden />
               <p className="t-caption min-w-0 flex-1 truncate">{label}</p>
               <p className={cn('text-[1.0625rem] font-bold leading-none tabular-nums', hot && 'text-[var(--color-danger)]')}>{value}</p>
-            </div>
+            </>
+          )
+
+          return to ? (
+            <Link key={key} to={to} className={className} data-testid={`work-stat-${key}`}>{body}</Link>
+          ) : (
+            <div key={key} className={className} data-testid={`work-stat-${key}`}>{body}</div>
           )
         })}
       </div>

@@ -14,6 +14,7 @@ use App\Domain\Leads\HandoffBrief;
 use App\Domain\Leads\InterestEngine;
 use App\Domain\Leads\InterestSla;
 use App\Domain\Leads\JourneyFeed;
+use App\Domain\Leads\LeadCounters;
 use App\Domain\Leads\LeadIntelligence;
 use App\Domain\Leads\LeadMerger;
 use App\Domain\Leads\LeadTags;
@@ -95,39 +96,20 @@ class LeadController extends Controller
         $this->authorize('viewAny', Lead::class);
 
         $user = $request->user();
-        $target = (int) ($user->tenant?->settings?->first_contact_target_minutes ?? 30);
-        $open = [LeadStatus::Won->value, LeadStatus::Lost->value];
 
-        $row = Lead::query()->visibleTo($user)
-            ->selectRaw(
-                'count(*) as total,
-                 count(*) filter (where is_priority and status not in (?, ?)) as priority,
-                 count(*) filter (where temperature = ? and status not in (?, ?)) as hot,
-                 count(*) filter (where history_imported_at is null and first_contact_at is null and status = ? and created_at <= ?) as awaiting_contact,
-                 count(*) filter (where next_follow_up_at < now() and status not in (?, ?)) as overdue,
-                 count(*) filter (where assigned_to is null and status not in (?, ?)) as unassigned,
-                 count(*) filter (where first_response_at is not null and status not in (?, ?)) as replied,
-                 '.collect(LeadViews::sql((string) ($user->tenant?->settings?->timezone ?: 'UTC')))->map(fn ($sql, $key) => "count(*) filter (where {$sql}) as {$key}")->implode(', '),
-                [
-                    ...$open,
-                    LeadTemperature::Hot->value, ...$open,
-                    LeadStatus::New->value, now()->subMinutes($target),
-                    ...$open,
-                    ...$open,
-                    ...$open,
-                ],
-            )
-            ->first();
+        // Every count is a LeadCounters rule, the same SQL the list filter applies when the chip is pressed.
+        $counts = LeadCounters::tally(
+            Lead::query()->visibleTo($user),
+            LeadViews::KEYS,
+            LeadCounters::timezoneFor($user),
+            LeadCounters::targetFor($user),
+        );
 
         return ApiResponse::success([
-            'all' => (int) $row->total,
-            'priority' => (int) $row->priority,
-            'hot' => (int) $row->hot,
-            'awaiting_contact' => (int) $row->awaiting_contact,
-            'overdue' => (int) $row->overdue,
-            'unassigned' => $user->seesAllLeads() ? (int) $row->unassigned : 0,
-            'replied' => (int) $row->replied,
-        ] + collect(LeadViews::KEYS)->mapWithKeys(fn (string $key) => [$key => (int) $row->{$key}])->all());
+            'all' => $counts['total'],
+        ] + collect(LeadViews::KEYS)->mapWithKeys(fn (string $key) => [
+            $key => $key === 'unassigned' && ! $user->seesAllLeads() ? 0 : $counts[$key],
+        ])->all());
     }
 
     public function index(Request $request)

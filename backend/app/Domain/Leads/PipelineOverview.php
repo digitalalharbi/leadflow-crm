@@ -28,7 +28,7 @@ class PipelineOverview
     private const FUNNEL = ['new', 'contacted', 'replied', 'qualified', 'appointment', 'negotiation', 'won'];
 
     /** What an open lead is likely worth: its stated budget, else the project's starting price. */
-    private const VALUE = '(coalesce(leads.budget_max, (select projects.starting_price from projects where projects.id = leads.project_id), 0))';
+    public const VALUE = '(coalesce(leads.budget_max, (select projects.starting_price from projects where projects.id = leads.project_id), 0))';
 
     private function open(): string
     {
@@ -69,7 +69,7 @@ class PipelineOverview
             'funnel' => $this->funnel(),
             'stages' => $this->stages(),
             'classification' => $this->classification(),
-            'hot' => $this->watchlist("leads.temperature = 'hot' and ".$this->open(), 'leads.score desc'),
+            'hot' => $this->watchlist(LeadCounters::rule('hot'), 'leads.score desc'),
             'stalled' => $this->watchlist($this->stalled(), 'coalesce(leads.last_contact_at, leads.created_at) asc'),
             'workload' => $this->workload(),
         ];
@@ -121,7 +121,7 @@ class PipelineOverview
         $row = $this->base()->selectRaw(sprintf(
             "count(*) as total,
              count(*) filter (where %1\$s) as open,
-             count(*) filter (where leads.temperature = 'hot' and %1\$s) as hot,
+             count(*) filter (where %4\$s) as hot,
              count(*) filter (where %2\$s) as stalled,
              count(*) filter (where leads.status = 'won') as won,
              coalesce(sum(%3\$s) filter (where %1\$s), 0) as open_value,
@@ -130,6 +130,7 @@ class PipelineOverview
             $this->open(),
             $this->stalled(),
             self::VALUE,
+            LeadCounters::rule('hot'),
         ))->first();
 
         $total = (int) $row->total;

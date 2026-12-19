@@ -293,9 +293,7 @@ class TrackingHealth
      */
     private function status(array $row): string
     {
-        // Nothing came in the whole window: there is nothing to judge, whether or not an ad account is linked. Silence
-        // after earlier arrivals is another matter, and is a risk below.
-        if ($row['events'] === 0) {
+        if (! $row['connected'] && $row['events'] === 0) {
             return 'idle';
         }
 

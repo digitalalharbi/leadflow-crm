@@ -98,7 +98,7 @@ class TrackingOriginsTest extends TestCase
         $this->assertNotContains('paid_unlinked', array_column($health['recommendations'], 'key'));
     }
 
-    public function test_a_linked_platform_that_simply_had_no_leads_is_idle_not_at_risk(): void
+    public function test_a_linked_platform_that_delivered_nothing_stays_at_risk_as_before(): void
     {
         $this->asTenant($this->t['tenant'], fn () => AdConnection::create(['platform' => 'tiktok', 'credentials' => ['access_token' => 'tok', 'pixel_id' => '123'], 'is_active' => true]));
 
@@ -106,8 +106,8 @@ class TrackingOriginsTest extends TestCase
         $row = collect($health['platforms'])->firstWhere('platform', 'tiktok');
 
         $this->assertTrue($row['connected']);
-        $this->assertSame('idle', $row['status']);
-        $this->assertSame(0, $health['summary']['at_risk']);
+        $this->assertSame('risk', $row['status']);
+        $this->assertSame(1, $health['summary']['at_risk']);
     }
 
     public function test_a_paid_gap_is_said_once_per_platform_with_its_action(): void

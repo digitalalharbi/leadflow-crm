@@ -70,6 +70,31 @@ class AutomationCentre
                 ->where(fn ($q) => $q->whereNotNull('scheduled_action_id')->orWhereIn('action_type', ['schedule_follow_up', 'create_call_task'])->orWhere('trigger', 'lead.no_reply'))->count()),
             'human_vs_automated' => $this->humanVsAutomated($days < 14 ? 14 : $days),
             'funnel' => $this->funnel($from, $now),
+            'workload' => $this->workload($from, $now),
+        ];
+    }
+
+    /**
+     * How much of the period's work was a machine's, and the time that saved. Both are estimates read from the
+     * action log and the weights in `platform.manual_action_minutes`; with nothing carried out there is no figure
+     * at all, never a zero that reads as a measurement.
+     *
+     * @return array{share:?int, automated:int, human:int, estimated_minutes:?int, estimated_actions:int, estimate:bool}
+     */
+    private function workload(Carbon $from, Carbon $to): array
+    {
+        $automated = $this->logs($from, $to)->where('result', AutomationActionLog::COMPLETED)->where('mode', AutomationRule::MODE_AUTO)->count();
+        $human = LeadActivity::query()->whereBetween('created_at', [$from, $to])->whereNotNull('user_id')->whereIn('type', self::HUMAN)->count();
+        $manual = app(AutomationInsights::class)->estimatedManual($from);
+        $total = $automated + $human;
+
+        return [
+            'share' => $total > 0 ? (int) round($automated / $total * 100) : null,
+            'automated' => $automated,
+            'human' => $human,
+            'estimated_minutes' => $manual['actions'] > 0 ? $manual['minutes'] : null,
+            'estimated_actions' => $manual['actions'],
+            'estimate' => true,
         ];
     }
 

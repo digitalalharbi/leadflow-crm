@@ -19,7 +19,7 @@ type Counts = Record<SegmentKey, number>
 const SEGMENTS: Array<{ key: SegmentKey; Icon: LucideIcon; apply: Partial<LeadFilters> }> = [
   { key: 'all', Icon: Users2, apply: {} },
   { key: 'priority', Icon: Star, apply: { priority: true } },
-  { key: 'hot', Icon: Flame, apply: { temperature: ['hot'] } },
+  { key: 'hot', Icon: Flame, apply: { view: 'hot' } },
   { key: 'awaiting_contact', Icon: AlertTriangle, apply: { awaiting_contact: true } },
   { key: 'overdue', Icon: BellRing, apply: { overdue: true } },
   { key: 'unassigned', Icon: UserX, apply: { unassigned: true } },
@@ -65,7 +65,7 @@ function activeFilters(filters: LeadFilters): Partial<LeadFilters> {
 function isActive(key: SegmentKey, filters: LeadFilters): boolean {
   const on = {
     priority: Boolean(filters.priority),
-    hot: filters.temperature?.length === 1 && filters.temperature[0] === 'hot',
+    hot: filters.view === 'hot',
     awaiting_contact: Boolean(filters.awaiting_contact),
     overdue: Boolean(filters.overdue),
     unassigned: Boolean(filters.unassigned),

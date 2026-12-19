@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Automation\AutomationPack;
 use App\Domain\Billing\PlanLimits;
+use App\Domain\Leads\LeadCounters;
 use App\Enums\LeadStatus;
-use App\Enums\LeadTemperature;
 use App\Enums\QualificationStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ProjectResource;
@@ -77,17 +77,15 @@ class ProjectController extends Controller
         // relation costs two lazy loads on the first call and none after, which
         // makes the cost of this screen depend on whether it was asked before.
         $target = (int) (TenantSetting::query()->value('first_contact_target_minutes') ?? 30);
-        $open = [LeadStatus::Won->value, LeadStatus::Lost->value];
 
         $attention = Lead::query()
             ->whereNotNull('project_id')
             ->visibleTo($request->user())
             ->selectRaw(
                 'project_id,
-                 count(*) filter (where temperature = ? and status not in (?, ?)) as hot,
-                 count(*) filter (where is_priority and status not in (?, ?)) as priority,
-                 count(*) filter (where history_imported_at is null and first_contact_at is null and status = ? and created_at <= ?) as awaiting_contact',
-                [LeadTemperature::Hot->value, ...$open, ...$open, LeadStatus::New->value, now()->subMinutes($target)],
+                 count(*) filter (where '.LeadCounters::rule('hot').') as hot,
+                 count(*) filter (where '.LeadCounters::rule('priority').') as priority,
+                 count(*) filter (where '.LeadCounters::rule('awaiting_contact', 'UTC', $target).') as awaiting_contact',
             )
             ->groupBy('project_id')->get()->keyBy('project_id');
 

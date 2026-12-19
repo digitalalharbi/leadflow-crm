@@ -2,6 +2,8 @@
 
 namespace App\Services\Analytics;
 
+use App\Domain\Leads\LeadCounters;
+use App\Domain\Leads\PipelineOverview;
 use App\Enums\LeadStatus;
 use App\Enums\LeadTemperature;
 use App\Enums\QualificationStatus;
@@ -77,7 +79,7 @@ class DashboardAnalytics
     public function quality(Builder $query): array
     {
         $row = (clone $query)
-            ->whereNotIn('status', [LeadStatus::Won->value, LeadStatus::Lost->value])
+            ->whereRaw(PipelineOverview::openSql())
             ->selectRaw(
                 'count(*) filter (where temperature = ?) as hot,
                  count(*) filter (where temperature = ?) as warm,
@@ -131,7 +133,7 @@ class DashboardAnalytics
          * including them would make a slow team look fast, and dropping them
          * silently would hide the worst number on the page.
          */
-        $uncontacted = (int) (clone $query)->whereNull('history_imported_at')->whereNull('first_contact_at')->count();
+        $uncontacted = (int) LeadCounters::apply(clone $query, 'uncontacted')->count();
 
         return [
             'buckets' => collect($buckets)->map(fn (int $count, string $key) => [
@@ -171,12 +173,11 @@ class DashboardAnalytics
         $row = $baseFor($from, $to)->selectRaw(
             'count(*) as total,
              count(*) filter (where status = ?) as qualified,
-             count(*) filter (where temperature = ? and status not in (?, ?)) as hot,
+             count(*) filter (where '.LeadCounters::rule('hot').') as hot,
              count(*) filter (where status = ?) as appointments,
              count(*) filter (where status = ?) as won',
             [
                 LeadStatus::Qualified->value,
-                LeadTemperature::Hot->value, LeadStatus::Won->value, LeadStatus::Lost->value,
                 LeadStatus::Appointment->value,
                 LeadStatus::Won->value,
             ],

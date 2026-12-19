@@ -24,7 +24,9 @@ export interface LeadFilters {
   data_issue?: string
   awaiting_contact?: boolean
   replied?: boolean
-  /** A built-in list: needs_human, no_reply, high_value, new_today, qualified or stalled. */
+  /** Only leads still being worked (not won, lost, invalid or no response). */
+  open?: boolean
+  /** A named list; the server defines each once (LeadCounters): needs_human, hot, awaiting_contact, overdue, uncontacted and the rest. */
   view?: string
   campaign_name?: string
   /** Any of these tags, without case. */

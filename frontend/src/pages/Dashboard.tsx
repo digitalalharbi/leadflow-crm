@@ -94,7 +94,6 @@ export function DashboardPage() {
   // so this only decides what a phone shows before the first tap.
   const [analyticsOpen, setAnalyticsOpen] = useState(false)
 
-  const today = new Date().toISOString().slice(0, 10)
   const trend = data?.charts.trend.map((point) => point.count) ?? []
 
   return (
@@ -174,7 +173,7 @@ export function DashboardPage() {
           {can.viewReports(user) && <Gate element="dashboard.widget.manager"><ManagerCommandCenter /></Gate>}
 
           {/* What has to happen today, and what is already late. */}
-          <Gate element="dashboard.widget.today"><TodayStrip data={data} today={today} /></Gate>
+          <Gate element="dashboard.widget.today"><TodayStrip data={data} /></Gate>
 
           {/*
             The six analytics cards stack to roughly sixteen screens on a phone
@@ -312,7 +311,7 @@ export function DashboardPage() {
                     count: segment.count,
                     share: segment.share,
                     color: TEMPERATURE_COLOR[segment.key],
-                    to: `/leads?temperature[]=${segment.key}`,
+                    to: segment.key === 'hot' ? '/leads?view=hot' : `/leads?temperature[]=${segment.key}&open=1`,
                   }))}
                 />
               </ChartCard></Gate>
@@ -336,7 +335,7 @@ export function DashboardPage() {
               title={t('dashboard.hotLeadsList')}
               leads={data.hot_leads}
               emptyText={t('dashboard.noHotLeads')}
-              to="/leads?temperature[]=hot"
+              to="/leads?view=hot"
             />
             <LeadMiniList
               title={t('dashboard.overdueList')}
@@ -370,7 +369,7 @@ export function DashboardPage() {
  * Separate from the KPI strip above because these are not measurements — they
  * are a to-do list, and mixing the two makes both harder to read.
  */
-function TodayStrip({ data, today }: { data: DashboardData; today: string }) {
+function TodayStrip({ data }: { data: DashboardData }) {
   const { t, i18n } = useTranslation()
 
   const items = [
@@ -379,7 +378,7 @@ function TodayStrip({ data, today }: { data: DashboardData; today: string }) {
       label: t('dashboard.newToday'),
       value: data.today.new_leads,
       icon: <UserPlus className="size-4" />,
-      to: `/leads?status[]=new&date_from=${today}`,
+      to: '/leads?view=new_today',
     },
     {
       key: 'due',

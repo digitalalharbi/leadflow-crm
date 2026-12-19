@@ -498,7 +498,7 @@ class LiveReport
                 count(*) filter (where {$stage['won']}) as won,
                 round(avg(leads.score)) as score,
                 percentile_cont(0.5) within group (order by extract(epoch from (leads.first_contact_at - leads.assigned_at)) / 60)
-                    filter (where leads.first_contact_at is not null and leads.assigned_at is not null and leads.first_contact_at >= leads.assigned_at) as response_minutes",
+                    filter (where leads.history_imported_at is null and leads.first_contact_at is not null and leads.assigned_at is not null and leads.first_contact_at >= leads.assigned_at) as response_minutes",
                 [QualificationStatus::Qualified->value])
             ->groupBy($column)->orderByDesc('won')->orderByDesc('leads')->limit(10)->toBase()->get()
             ->map(fn (object $r) => [

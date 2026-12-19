@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Leads\LeadCounters;
 use App\Enums\LeadStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CompanyResource;
@@ -143,13 +144,11 @@ class CompanyController extends Controller
     /** @return array<int,mixed> */
     private function aggregate(): array
     {
-        $open = [LeadStatus::Won->value, LeadStatus::Lost->value];
-
         return [
             DB::raw('count(*) as leads'),
-            DB::raw("count(*) filter (where status not in ('{$open[0]}','{$open[1]}')) as open"),
-            DB::raw("count(*) filter (where temperature = 'hot' and status not in ('{$open[0]}','{$open[1]}')) as hot"),
-            DB::raw("count(*) filter (where status = '{$open[0]}') as won"),
+            DB::raw('count(*) filter (where '.LeadCounters::rule('open').') as open'),
+            DB::raw('count(*) filter (where '.LeadCounters::rule('hot').') as hot'),
+            DB::raw("count(*) filter (where status = '".LeadStatus::Won->value."') as won"),
             DB::raw("count(*) filter (where created_at >= now() - interval '30 days') as new_30d"),
         ];
     }

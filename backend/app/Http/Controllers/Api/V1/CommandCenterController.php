@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Analytics\ManagerCenter;
+use App\Domain\Leads\LeadCounters;
 use App\Domain\Leads\LeadIntelligence;
 use App\Domain\Leads\NextBestAction;
 use App\Domain\Leads\PipelineOverview;
 use App\Domain\Sla\SlaMonitor;
-use App\Enums\LeadStatus;
 use App\Enums\MessageStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
@@ -42,23 +42,17 @@ class CommandCenterController extends Controller
         $this->authorize('viewAny', Lead::class);
 
         $user = $request->user();
-        $target = (int) ($user->tenant?->settings?->first_contact_target_minutes ?? 30);
-        $closed = [LeadStatus::Won->value, LeadStatus::Lost->value];
+        $target = LeadCounters::targetFor($user);
 
-        $open = fn () => Lead::query()->visibleTo($user)->whereNotIn('status', $closed);
+        $open = fn () => Lead::query()->visibleTo($user)->whereRaw(PipelineOverview::openSql());
 
-        $tally = $open()
-            ->selectRaw(
-                'count(*) as open,
-                 count(*) filter (where history_imported_at is null and first_contact_at is null and status = ? and created_at <= ?) as sla_breached,
-                 count(*) filter (where next_follow_up_at < now()) as overdue_follow_ups,
-                 count(*) filter (where temperature = ?) as hot,
-                 count(*) filter (where is_priority) as priority,
-                 count(*) filter (where wrong_fit) as wrong_fit,
-                 count(*) filter (where assigned_to is null) as unassigned',
-                [LeadStatus::New->value, now()->subMinutes($target), 'hot'],
-            )
-            ->first();
+        // The same named rules the Leads list filters apply: see LeadCounters.
+        $tally = (object) LeadCounters::tally(
+            Lead::query()->visibleTo($user),
+            ['open', 'awaiting_contact', 'overdue', 'hot', 'priority', 'unassigned', 'stalled', 'wrong_fit', 'attention', 'attention_all'],
+            LeadCounters::timezoneFor($user),
+            $target,
+        );
 
         $awaitingOutcome = Appointment::query()
             ->when(! $user->seesAllLeads(), fn ($q) => $q->where('assigned_to', $user->id))
@@ -84,28 +78,28 @@ class CommandCenterController extends Controller
             ->where('result', AutomationActionLog::NEEDS_HUMAN)->where('mode', AutomationRule::MODE_RECOMMEND)
             ->whereNotNull('action')->whereNull('decided_at')->where('created_at', '>=', $since)->count();
 
-        $stalled = Lead::query()->visibleTo($user)->whereRaw(PipelineOverview::stalledSql())->count();
-
         $attention = collect([
-            ['key' => 'priority', 'severity' => 'critical', 'count' => (int) $tally->priority, 'href' => '/leads?priority=1'],
-            ['key' => 'sla_breached', 'severity' => 'critical', 'count' => (int) $tally->sla_breached, 'href' => '/work', 'minutes' => $target],
-            ['key' => 'overdue_follow_ups', 'severity' => 'critical', 'count' => (int) $tally->overdue_follow_ups, 'href' => '/follow-ups'],
-            ['key' => 'stalled', 'severity' => 'warning', 'count' => $stalled, 'href' => '/leads?view=stalled'],
-            ['key' => 'wrong_fit', 'severity' => 'warning', 'count' => (int) $tally->wrong_fit, 'href' => '/leads?wrong_fit=1'],
-            ['key' => 'hot', 'severity' => 'warning', 'count' => (int) $tally->hot, 'href' => '/leads?temperature=hot'],
+            ['key' => 'priority', 'severity' => 'critical', 'count' => $tally->priority, 'href' => '/leads?priority=1'],
+            ['key' => 'sla_breached', 'severity' => 'critical', 'count' => $tally->awaiting_contact, 'href' => '/leads?view=awaiting_contact', 'minutes' => $target],
+            ['key' => 'overdue_follow_ups', 'severity' => 'critical', 'count' => $tally->overdue, 'href' => '/leads?view=overdue'],
+            ['key' => 'stalled', 'severity' => 'warning', 'count' => $tally->stalled, 'href' => '/leads?view=stalled'],
+            ['key' => 'wrong_fit', 'severity' => 'warning', 'count' => $tally->wrong_fit, 'href' => '/leads?wrong_fit=1'],
+            ['key' => 'hot', 'severity' => 'warning', 'count' => $tally->hot, 'href' => '/leads?view=hot'],
             ['key' => 'appointments_awaiting_outcome', 'severity' => 'warning', 'count' => $awaitingOutcome, 'href' => '/follow-ups'],
-            ['key' => 'unassigned', 'severity' => 'warning', 'count' => $user->seesAllLeads() ? (int) $tally->unassigned : 0, 'href' => '/leads'],
+            ['key' => 'unassigned', 'severity' => 'warning', 'count' => $user->seesAllLeads() ? $tally->unassigned : 0, 'href' => '/leads?view=unassigned'],
             ['key' => 'automation_decisions', 'severity' => 'warning', 'count' => $user->seesAllLeads() ? $decisions : 0, 'href' => '/automation'],
             ['key' => 'automation_failures', 'severity' => 'warning', 'count' => $user->seesAllLeads() ? $automationFailures : 0, 'href' => '/automation'],
             ['key' => 'message_failures', 'severity' => 'warning', 'count' => $user->seesAllLeads() ? $messageFailures : 0, 'href' => '/leads'],
         ])->filter(fn (array $row) => $row['count'] > 0)->values();
 
         return ApiResponse::success([
-            'open_leads' => (int) $tally->open,
+            'open_leads' => $tally->open,
+            // Distinct leads behind the lead rows above: one lead on three rows is one lead.
+            'attention_leads' => $user->seesAllLeads() ? $tally->attention_all : $tally->attention,
             'attention' => $attention,
             'recommended' => $this->recommended($open(), $target),
             'appointments_today' => $this->appointmentsToday($user),
-            'workload' => $user->seesAllLeads() ? $this->workload($user, $closed) : [],
+            'workload' => $user->seesAllLeads() ? $this->workload($user) : [],
             'target_minutes' => $target,
             // The response promise, as numbers a manager can watch.
             'sla' => app(SlaMonitor::class)->summary($user, $target),
@@ -125,7 +119,7 @@ class CommandCenterController extends Controller
         abort_unless($user->seesAllLeads(), 403);
 
         $days = in_array((int) $request->input('days', 30), [7, 30, 90], true) ? (int) $request->input('days', 30) : 30;
-        $target = (int) ($user->tenant?->settings?->first_contact_target_minutes ?? 30);
+        $target = LeadCounters::targetFor($user);
 
         return ApiResponse::success(app(ManagerCenter::class)->build($user, $days, $target));
     }
@@ -194,17 +188,15 @@ class CommandCenterController extends Controller
      * Shown to people who can see every lead only: a rep looking at a league
      * table of colleagues' backlogs is a different product from one looking at
      * their own queue.
-     *
-     * @param  array<int,string>  $closed
      */
-    private function workload(User $user, array $closed): array
+    private function workload(User $user): array
     {
         $rows = Lead::query()
-            ->whereNotIn('status', $closed)
+            ->whereRaw(PipelineOverview::openSql())
             ->whereNotNull('assigned_to')
             ->select('assigned_to', DB::raw('count(*) as open'),
-                DB::raw('count(*) filter (where next_follow_up_at < now()) as overdue'),
-                DB::raw('count(*) filter (where temperature = \'hot\') as hot'))
+                DB::raw('count(*) filter (where '.LeadCounters::rule('overdue').') as overdue'),
+                DB::raw('count(*) filter (where '.LeadCounters::rule('hot').') as hot'))
             ->groupBy('assigned_to')
             ->get()
             ->keyBy('assigned_to');

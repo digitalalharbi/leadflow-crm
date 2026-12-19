@@ -3,6 +3,7 @@
 namespace App\Domain\Analytics;
 
 use App\Domain\Leads\InterestSla;
+use App\Domain\Leads\LeadCounters;
 use App\Domain\Leads\PipelineOverview;
 use App\Domain\Sla\SlaMonitor;
 use App\Models\AutomationActionLog;
@@ -31,6 +32,8 @@ class ManagerCenter
         $since = now()->subDays($days)->startOfDay();
         $today = now()->setTimezone($tz)->startOfDay()->utc();
         $open = PipelineOverview::openSql();
+        $overdueSql = LeadCounters::rule('overdue');
+        $hotSql = LeadCounters::rule('hot');
 
         $leads = fn () => Lead::query()->visibleTo($user)->reorder();
 
@@ -45,8 +48,8 @@ class ManagerCenter
 
         $now = $leads()->selectRaw(
             "count(*) filter (where leads.created_at >= ?) as today,
-             count(*) filter (where {$open} and leads.next_follow_up_at < (now() at time zone 'UTC')) as overdue,
-             count(*) filter (where leads.temperature = 'hot' and {$open}) as hot,
+             count(*) filter (where {$overdueSql}) as overdue,
+             count(*) filter (where {$hotSql}) as hot,
              count(*) filter (where leads.temperature = 'warm' and {$open}) as warm,
              count(*) filter (where leads.temperature = 'cold' and {$open}) as cold",
             [$today->format('Y-m-d H:i:s')],
@@ -212,12 +215,15 @@ class ManagerCenter
     /** The team ranked by sales, with what each is carrying — who is overloaded, who is late. */
     private function team(User $user, $since, string $open, array $byRep = []): array
     {
+        $overdueSql = LeadCounters::rule('overdue');
+        $hotSql = LeadCounters::rule('hot');
+
         $rows = Lead::query()->visibleTo($user)->reorder()->whereNotNull('leads.assigned_to')
             ->selectRaw(
                 "leads.assigned_to,
                  count(*) filter (where {$open}) as open,
-                 count(*) filter (where {$open} and leads.next_follow_up_at < (now() at time zone 'UTC')) as overdue,
-                 count(*) filter (where leads.temperature = 'hot' and {$open}) as hot,
+                 count(*) filter (where {$overdueSql}) as overdue,
+                 count(*) filter (where {$hotSql}) as hot,
                  count(*) filter (where leads.won_at >= ?) as won,
                  coalesce(sum(leads.deal_value_minor) filter (where leads.won_at >= ?), 0) as revenue",
                 [$since->format('Y-m-d H:i:s'), $since->format('Y-m-d H:i:s')],

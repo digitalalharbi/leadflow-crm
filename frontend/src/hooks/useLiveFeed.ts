@@ -43,7 +43,7 @@ export function useLiveFeed(): void {
 
     let cleanup: (() => void) | undefined
 
-    // Three private channels are three authorisation calls. They wait until the page has loaded what it came for,
+    // Two private channels are two authorisation calls. They wait until the page has loaded what it came for,
     // so they do not queue on the server beside it.
     const timer = setTimeout(() => {
       cleanup = connect()
@@ -72,14 +72,6 @@ export function useLiveFeed(): void {
       if (tenantId && can.seeAllLeads(user)) {
         channels.push(`tenant.${tenantId}.leads`)
       }
-
-      /*
-       * Development activity has its own channel and its own rule: anyone who can
-       * open a project can watch it. A merged pull request is not somebody's
-       * phone number, so the lead feed's narrower rule would only mean a rep
-       * looking at a project screen that never updates.
-       */
-      const developmentChannel = tenantId ? `tenant.${tenantId}.development` : null
 
       /*
        * A lead assigned to a manager arrives on both of their channels. Without
@@ -135,30 +127,53 @@ export function useLiveFeed(): void {
         }
       }
 
-      const onDevelopment = (payload: { project_id: string }) => {
-        void queryClient.invalidateQueries({ queryKey: ['development', payload.project_id] })
-        void queryClient.invalidateQueries({ queryKey: ['github'] })
-      }
-
       for (const name of channels) {
         // The leading dot means "this exact name", not one namespaced under the
         // backend's PHP namespace — which is what broadcastAs() produces.
         echo.private(name).listen('.lead.feed', onFeed)
       }
 
-      if (developmentChannel) {
-        echo.private(developmentChannel).listen('.repository.feed', onDevelopment)
-      }
-
       return () => {
         for (const name of channels) {
           echo.leave(name)
         }
-
-        if (developmentChannel) {
-          echo.leave(developmentChannel)
-        }
       }
     }
   }, [user, tenantId, queryClient, toast, t])
+}
+
+/**
+ * The development feed (a pull request, a build, a deployment), for the one screen that shows it.
+ *
+ * It used to be subscribed for the whole session beside the other two channels: three private-channel authorisations
+ * on every start, each one a request the server had to answer, for a feed nearly nobody has open. Now it is joined
+ * when the Development tab mounts and left when it goes.
+ */
+export function useDevelopmentFeed(): void {
+  const user = useAuth((s) => s.user)
+  const tenantId = useAuth((s) => s.branding?.tenant_id)
+  const queryClient = useQueryClient()
+
+  useEffect(() => {
+    if (!user || !tenantId || !isLiveFeedConfigured()) {
+      return
+    }
+
+    const echo = getEcho()
+
+    if (!echo) {
+      return
+    }
+
+    const channel = `tenant.${tenantId}.development`
+
+    echo.private(channel).listen('.repository.feed', (payload: { project_id: string }) => {
+      void queryClient.invalidateQueries({ queryKey: ['development', payload.project_id] })
+      void queryClient.invalidateQueries({ queryKey: ['github'] })
+    })
+
+    return () => {
+      echo.leave(channel)
+    }
+  }, [user, tenantId, queryClient])
 }

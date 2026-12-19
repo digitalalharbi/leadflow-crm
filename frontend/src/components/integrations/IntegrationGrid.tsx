@@ -10,8 +10,9 @@ import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { formatLastSeen } from '@/lib/format'
 import { cn } from '@/lib/cn'
-import { Badge, Button, Card, CardBody, Skeleton } from '@/components/ui'
-import { INTEGRATION_STATES, STATE_TONE, isProven, type IntegrationState } from '@/features/integrationState'
+import { Badge, Button, Card, CardBody, ErrorState, Skeleton } from '@/components/ui'
+import { useStalled } from '@/hooks/useStalled'
+import { INTEGRATION_STATES, STATE_TONE, integrationHealthQuery, isProven, type IntegrationState } from '@/features/integrationState'
 
 /** One glyph per source: enough to find it in a grid without reading. */
 const ICON: Record<string, LucideIcon> = {
@@ -93,10 +94,12 @@ export function IntegrationGrid({ onConfigure }: { onConfigure?: (key: string) =
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
 
-  const { data, isLoading } = useQuery({
-    queryKey: ['integration-health'],
-    queryFn: () => apiGet<{ integrations: HealthRow[] }>('/integrations/health'),
+  // The same entry the cards below read: one request for the whole screen.
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    ...integrationHealthQuery,
+    queryFn: () => apiGet<{ integrations: HealthRow[] }>('/integrations/health', undefined, { timeout: 12_000 }),
   })
+  const stalled = useStalled(isLoading)
 
   /*
    * One button for the sources that are pulled rather than pushed. The ones
@@ -112,7 +115,12 @@ export function IntegrationGrid({ onConfigure }: { onConfigure?: (key: string) =
     onError: (caught) => toast(translateError(caught), 'error'),
   })
 
-  if (isLoading) return <Skeleton className="h-56" />
+  // Never a placeholder for ever: a refused or slow read says so, and can be asked again.
+  if (data === undefined) {
+    return isError || stalled
+      ? <ErrorState className="py-6" message={isError ? translateError(error) : t('automation.slow')} onRetry={() => void refetch()} />
+      : <Skeleton className="h-56" />
+  }
 
   const rows = data?.integrations ?? []
   const lastEvent = rows

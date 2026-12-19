@@ -497,7 +497,8 @@ export interface DashboardData {
     appointments: number
     won: number
     lost: number
-    conversion_rate: number
+    /** Null when there are no leads: shown as a dash, never as 0%. */
+    conversion_rate: number | null
     hot_leads: number
     unassigned: number
   }

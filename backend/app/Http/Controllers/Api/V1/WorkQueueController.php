@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Leads\HandoffBrief;
 use App\Domain\Leads\InterestSla;
+use App\Domain\Leads\LeadCounters;
 use App\Domain\Leads\LeadIntelligence;
 use App\Domain\Leads\NextBestAction;
 use App\Domain\Leads\OutcomeRecorder;
@@ -240,18 +241,20 @@ class WorkQueueController extends Controller
     {
         $this->authorize('viewAny', Lead::class);
 
-        $target = (int) ($request->user()->tenant?->settings?->first_contact_target_minutes ?? 30);
+        $user = $request->user();
 
-        $row = $this->openLeadsFor($request)
-            ->selectRaw(
-                'count(*) as open,
-                 count(*) filter (where history_imported_at is null and first_contact_at is null) as uncontacted,
-                 count(*) filter (where history_imported_at is null and first_contact_at is null and created_at <= ?) as overdue_first_contact,
-                 count(*) filter (where next_follow_up_at < now()) as overdue_follow_ups,
-                 count(*) filter (where temperature = ?) as hot',
-                [now()->subMinutes($target), 'hot'],
-            )
-            ->first();
+        /*
+         * The same named rules every other screen and every Leads list filter uses (LeadCounters),
+         * over everything this person may see. A lead the journey is still nurturing is counted
+         * like any other: the number says how many leads need a person, not how many are in a
+         * rep's queue. (`next()` still ranks only leads a person should take first.)
+         */
+        $row = (object) LeadCounters::tally(
+            Lead::query()->visibleTo($user),
+            ['open', 'uncontacted', 'awaiting_contact', 'overdue', 'hot'],
+            LeadCounters::timezoneFor($user),
+            LeadCounters::targetFor($user),
+        );
 
         // What the journey is handling on its own — the work nobody had to do.
         $automated = Lead::query()
@@ -261,11 +264,11 @@ class WorkQueueController extends Controller
 
         return ApiResponse::success([
             'automated' => $automated,
-            'open' => (int) $row->open,
-            'uncontacted' => (int) $row->uncontacted,
-            'overdue_first_contact' => (int) $row->overdue_first_contact,
-            'overdue_follow_ups' => (int) $row->overdue_follow_ups,
-            'hot' => (int) $row->hot,
+            'open' => $row->open,
+            'uncontacted' => $row->uncontacted,
+            'overdue_first_contact' => $row->awaiting_contact,
+            'overdue_follow_ups' => $row->overdue,
+            'hot' => $row->hot,
         ]);
     }
 

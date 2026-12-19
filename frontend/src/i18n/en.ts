@@ -1262,7 +1262,7 @@ export default {
     colAction: 'Action',
     title: 'Command center',
     needsYou: 'Needs your attention now',
-    subtitle: 'Items that need a person: {{count}}',
+    subtitle: 'Leads that need a person, across {{count}} lists',
     allClear: 'Nothing late and nothing waiting. Automation is handling it.',
     startWork: 'Start «Work now»',
     recommended: 'Start with these',

@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Leads\LeadCounters;
 use App\Enums\LeadStatus;
-use App\Enums\LeadTemperature;
 use App\Enums\QualificationStatus;
 use App\Http\Controllers\Controller;
 use App\Models\CampaignSpend;
@@ -89,7 +89,7 @@ class SalesPerformanceController extends Controller
                 'avg(extract(epoch from (leads.first_contact_at - leads.created_at)))
                    filter (where leads.history_imported_at is null and leads.first_contact_at is not null) as avg_first_contact_seconds,
                  avg(extract(epoch from (leads.first_response_at - leads.first_contact_at)))
-                   filter (where leads.first_response_at is not null and leads.first_contact_at is not null) as avg_first_reply_seconds'
+                   filter (where leads.history_imported_at is null and leads.first_response_at is not null and leads.first_contact_at is not null) as avg_first_reply_seconds'
             )
             ->first();
 
@@ -307,12 +307,7 @@ class SalesPerformanceController extends Controller
                 LeadStatus::Appointment->value,
                 LeadStatus::Won->value,
             )),
-            DB::raw(sprintf(
-                "count(*) filter (where leads.temperature = '%s' and leads.status not in ('%s', '%s')) as hot",
-                LeadTemperature::Hot->value,
-                LeadStatus::Won->value,
-                LeadStatus::Lost->value,
-            )),
+            DB::raw('count(*) filter (where '.LeadCounters::rule('hot').') as hot'),
             // Reaching the appointment stage, not sitting in it: a lead that was
             // booked and then bought must still count as an appointment, or the
             // best campaigns would show the fewest.

@@ -24,6 +24,7 @@ is stated only where it was verified.
 | TikTok and Snapchat leads over the approved ad connection (#339) | Built, deployed in v0.9.22 — IMPLEMENTED_NOT_VERIFIED — AWAITING_CREDENTIALS |
 | ChatGPT / Claude connect by approval, OAuth with PKCE (#340) | Built, deployed in v0.9.22 — IMPLEMENTED_NOT_VERIFIED — not tried with a real assistant |
 | Historical lead import: dated as asked, no messages, rules, webhooks or response clocks | Built, deployed in v0.9.22 — IMPLEMENTED_NOT_VERIFIED — a platform may itself cap how far back it answers |
+| Lead counts: one definition per business number (`App\Domain\Leads\LeadCounters`); every card, endpoint and Leads-page filter reads it; imported history is out of every response-time measure | IMPLEMENTED_NOT_VERIFIED: proven by `UnifiedLeadCountsTest` on PostgreSQL, not yet checked against production data |
 | Automation centre: no permanent skeleton (error / slow / retry on every panel), fewer parallel calls, ETag on catalogue endpoints, cached summary, indexed action log, delivery-health ring that counts failures, honest workload share and time-saved estimate, seven one-click journey templates (all switched off) | Built (`feat/automation-journey`) — IMPLEMENTED_NOT_VERIFIED until released and checked on production |
 
 ## Gaps, in order of value
@@ -39,3 +40,7 @@ is stated only where it was verified.
 9. A visual pass over home, leads, conversations and reports, checked on phone, Safari, Firefox and Edge. (L)
 10. Report file attached to a scheduled email: conflicts with "the email carries the link, never the numbers"; needs the
     owner's decision.
+11. Lead counts: the rules are in `LeadCounters` (open, hot, awaiting_contact, uncontacted, overdue, needs_follow_up,
+    needs_human, priority, unassigned, replied, wrong_fit, attention). Left: the automation centre's cards count
+    action-log events, not leads, and the Today strip counts follow-up tasks, not leads; both are labelled as such and
+    link to their own lists. (S)

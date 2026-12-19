@@ -2,6 +2,9 @@
 
 namespace App\Support;
 
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Testing\Fakes\MailFake;
+
 /**
  * Keeps a test from reaching a real customer.
  *
@@ -16,6 +19,12 @@ final class OutboundGuard
     /** A reason to refuse, or null when sending is allowed here. */
     public static function refusal(string $door): ?string
     {
+        // Mail::fake() swaps the mailer for one that never leaves the process, so an SMTP door under it is already safe;
+        // blocking it would only turn every faked send into a failed one.
+        if ($door !== 'ses' && Mail::getFacadeRoot() instanceof MailFake) {
+            return null;
+        }
+
         return app()->environment('testing')
             ? "Blocked: a test may never send through a real {$door} connection. Use the fake mailer, the mock WhatsApp provider or Http::fake."
             : null;

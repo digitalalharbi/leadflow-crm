@@ -19,7 +19,7 @@ test.describe('Manager command center', () => {
     }
 
     await expect(center.getByTestId('sla-ring')).toBeVisible()
-    await expect(center.getByTestId('sla-overdue')).toHaveText(/\d/)
+    await expect(center.getByTestId('sla-breached')).toHaveText(/\d/)
     await expect(center.getByTestId('sla-stalled')).toBeVisible()
     for (const card of ['manager-funnel', 'manager-team', 'manager-temperature', 'manager-sources', 'manager-trend']) {
       await expect(center.getByTestId(card), card).toBeVisible()

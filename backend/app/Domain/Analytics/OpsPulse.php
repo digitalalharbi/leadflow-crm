@@ -2,17 +2,14 @@
 
 namespace App\Domain\Analytics;
 
-use App\Domain\Leads\InterestEngine;
 use App\Domain\Leads\InterestSla;
-use App\Domain\Leads\LeadViews;
+use App\Domain\Leads\LeadCounters;
 use App\Domain\Tracking\TrackingHealth;
 use App\Models\Anomaly;
 use App\Models\Appointment;
 use App\Models\AutomationActionLog;
-use App\Models\FollowUp;
 use App\Models\Lead;
 use App\Models\Reservation;
-use App\Models\TenantSetting;
 use App\Models\User;
 
 /**
@@ -29,35 +26,36 @@ class OpsPulse
     public function for(User $user): array
     {
         $leads = fn () => Lead::query()->visibleTo($user)->reorder();
-        $open = ['won', 'lost', 'invalid', 'no_response'];
         $today = now()->startOfDay();
-        $target = (int) (TenantSetting::query()->value('first_contact_target_minutes') ?? 30);
+        $target = LeadCounters::targetFor($user);
 
-        $interested = $leads()->whereNotIn('leads.status', $open)->whereIn('leads.interest_level', InterestEngine::INTERESTED)
+        // Every lead count here is a named rule from LeadCounters: the same SQL the Leads list applies
+        // behind the link on each tile, so a tile and its list have the same length.
+        $counts = LeadCounters::tally($leads(), ['new_today', 'interested', 'hot', 'needs_follow_up', 'needs_human'], LeadCounters::timezoneFor($user), $target);
+
+        $interested = $leads()->whereRaw(LeadCounters::rule('interested'))
             ->get(['leads.id', 'leads.tenant_id', 'leads.project_id', 'leads.status', 'leads.interest_level', 'leads.interest_level_changed_at', 'leads.interest_at', 'leads.last_customer_message_at', 'leads.last_contact_at', 'leads.created_at']);
 
         $late = $interested->filter(fn (Lead $l) => (InterestSla::for($l)['state'] ?? null) === 'breached')->count();
 
-        $followUps = FollowUp::query()->pending()->where('due_at', '<', now())->when(! $user->seesAllLeads(), fn ($q) => $q->where('assigned_to', $user->id))->count();
-        $uncontacted = $leads()->whereNull('leads.history_imported_at')->whereNull('leads.first_contact_at')->where('leads.status', 'new')->where('leads.created_at', '<=', now()->subMinutes($target))->count();
-
         $won = $leads()->where('leads.won_at', '>=', $today);
 
         $answers = [
-            'leads_today' => $leads()->where('leads.created_at', '>=', $today)->count(),
-            'interested' => $interested->count(),
-            'hot' => $leads()->whereNotIn('leads.status', $open)->where(fn ($q) => $q->where('leads.temperature', 'hot')->orWhereIn('leads.interest_level', ['hot', 'visit_ready', 'reservation_ready']))->count(),
-            'needs_follow_up' => $followUps + $uncontacted,
+            'leads_today' => $counts['new_today'],
+            'interested' => $counts['interested'],
+            'hot' => $counts['hot'],
+            // Leads a person owes a call: first contact overdue, or a follow-up past its time.
+            'needs_follow_up' => $counts['needs_follow_up'],
             'sla_late' => $late,
             // Automation handed it over and nobody has picked it up.
-            'needs_human' => $leads()->whereRaw(LeadViews::sql(TenantSetting::query()->value('timezone') ?? 'UTC')['needs_human'])->count(),
+            'needs_human' => $counts['needs_human'],
             'visits_today' => Appointment::query()->whereIn('status', Appointment::BOOKED)->whereBetween('scheduled_at', [$today, now()->endOfDay()])->when(! $user->seesAllLeads(), fn ($q) => $q->where('assigned_to', $user->id))->count(),
             'reservations_pending' => Reservation::query()->where('status', 'pending')->when(! $user->seesAllLeads(), fn ($q) => $q->whereHas('lead', fn ($l) => $l->where('assigned_to', $user->id)))->count(),
             'won_today' => (clone $won)->count(),
             'revenue_today' => round(((int) (clone $won)->sum('deal_value_minor')) / 100, 2),
         ];
 
-        return ['answers' => $answers, 'health' => $user->seesAllLeads() ? $this->health($uncontacted + $followUps, $late) : null];
+        return ['answers' => $answers, 'health' => $user->seesAllLeads() ? $this->health($counts['needs_follow_up'], $late) : null];
     }
 
     /**

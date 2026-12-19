@@ -5,6 +5,7 @@ namespace App\Domain\Analytics;
 use App\Domain\Access\Permissions;
 use App\Domain\Campaigns\CampaignMetrics;
 use App\Domain\Campaigns\CampaignQuality;
+use App\Domain\Leads\LeadCounters;
 use App\Domain\Partners\PartnerStats;
 use App\Domain\Sales\RepPerformance;
 use App\Domain\Tracking\TrackingHealth;
@@ -85,7 +86,8 @@ class OperationsHome
         return [
             'handled_pct' => $total > 0 ? round((int) $sent->automated / $total * 100, 1) : null,
             'failed' => AutomationActionLog::query()->where('result', AutomationActionLog::FAILED)->where('happened_at', '>=', $day)->count(),
-            'needs_human' => Lead::query()->reorder()->whereNotNull('leads.needs_human_reason')->whereNotIn('leads.status', ['won', 'lost'])->count(),
+            // The same rule as the Needs-a-person tile and list: handed off by automation, nobody has acted since.
+            'needs_human' => Lead::query()->reorder()->whereRaw(LeadCounters::rule('needs_human'))->count(),
             'rules_active' => AutomationRule::query()->where('is_enabled', true)->count(),
         ];
     }

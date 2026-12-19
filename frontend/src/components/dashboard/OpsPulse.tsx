@@ -15,9 +15,9 @@ type Answer = keyof OpsPulseData['answers']
 
 /** The nine questions, each with the list that proves the number. */
 const TILES: { key: Answer; icon: LucideIcon; to: string; alarming?: boolean }[] = [
-  { key: 'leads_today', icon: Users, to: '/leads?date_from=today' },
+  { key: 'leads_today', icon: Users, to: '/leads?view=new_today' },
   { key: 'interested', icon: Sparkles, to: '/leads?view=interested' },
-  { key: 'hot', icon: Flame, to: '/leads?temperature=hot' },
+  { key: 'hot', icon: Flame, to: '/leads?view=hot' },
   // Who automation handed over and nobody has picked up; then who is past their reply window.
   { key: 'needs_human', icon: Bot, to: '/leads?view=needs_human', alarming: true },
   { key: 'visits_today', icon: CalendarCheck, to: '/visits' },

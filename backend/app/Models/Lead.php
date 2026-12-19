@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Domain\Automation\ActionLog;
 use App\Domain\Automation\FollowUpPlanner;
 use App\Domain\Leads\InterestEngine;
+use App\Domain\Leads\LeadCounters;
 use App\Domain\Notifications\ImportantAlerts;
 use App\Domain\Privacy\SuppressionList;
 use App\Domain\Tracking\EventRecorder;
@@ -487,11 +488,28 @@ class Lead extends Model
         return $query->where('leads.assigned_to', $user->id);
     }
 
+    /** A follow-up promised and not done. The one rule is LeadCounters' `overdue`. */
     public function scopeOverdueFollowUp(Builder $query): Builder
     {
-        return $query->whereNotNull('next_follow_up_at')
-            ->where('next_follow_up_at', '<', now())
-            ->whereNotIn('status', [LeadStatus::Won->value, LeadStatus::Lost->value]);
+        return LeadCounters::apply($query, 'overdue');
+    }
+
+    /** Open and hot. The one rule is LeadCounters' `hot`. */
+    public function scopeHot(Builder $query): Builder
+    {
+        return LeadCounters::apply($query, 'hot');
+    }
+
+    /** First contact overdue: open, new, never contacted, past the workspace's target. */
+    public function scopeAwaitingFirstContact(Builder $query, int $targetMinutes = LeadCounters::DEFAULT_TARGET_MINUTES): Builder
+    {
+        return LeadCounters::apply($query, 'awaiting_contact', 'UTC', $targetMinutes);
+    }
+
+    /** One of the named rules in LeadCounters, as a filter. */
+    public function scopeInView(Builder $query, string $key, string $timezone = 'UTC', int $targetMinutes = LeadCounters::DEFAULT_TARGET_MINUTES): Builder
+    {
+        return LeadCounters::apply($query, $key, $timezone, $targetMinutes);
     }
 
     public function isOpen(): bool

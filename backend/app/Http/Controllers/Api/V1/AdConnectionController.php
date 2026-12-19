@@ -243,6 +243,25 @@ class AdConnectionController extends Controller
         return ApiResponse::success(['supported' => $supported, 'forms' => $forms]);
     }
 
+    /**
+     * Whether an approval needs doing again, and why: the grant has ended (Meta and LinkedIn tokens last about sixty
+     * days) or the platform refused the token on the last read. A connection typed in by hand has no approval to redo.
+     *
+     * @return array{needed: bool, reason: ?string, expires_at: ?string}
+     */
+    private function reconnect(?AdConnection $connection): array
+    {
+        if ($connection === null || ! $connection->exists || $connection->setting('via') !== 'oauth') {
+            return ['needed' => false, 'reason' => null, 'expires_at' => null];
+        }
+
+        $expires = $connection->setting('expires_at');
+        $ended = $expires !== null && now()->greaterThan($expires);
+        $refused = filled($connection->last_error) && preg_match('/\b(401|403)\b|token|unauthori[sz]ed|expired|invalid_grant/i', (string) $connection->last_error) === 1;
+
+        return ['needed' => $ended || $refused, 'reason' => $ended ? 'expired' : ($refused ? 'refused' : null), 'expires_at' => $expires];
+    }
+
     private function present(string $platform): array
     {
         $adapter = $this->registry->get($platform);
@@ -264,6 +283,7 @@ class AdConnectionController extends Controller
             'last_sync_ok_at' => $connection?->last_sync_ok_at?->toIso8601String(),
             'last_error' => $connection?->last_error,
             'stand_in' => $connection !== null && ! $connection->exists,
+            'reconnect' => $this->reconnect($connection),
             'oauth' => ['supported' => AdOAuth::supports($platform), 'available' => app(AdOAuth::class)->available($platform)],
         ];
     }

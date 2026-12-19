@@ -695,6 +695,7 @@ Route::prefix('v1')->group(function () {
             // Which integrations have ever actually worked, as opposed to which
             // ones are written. Computed from evidence, never asserted.
             Route::get('/integrations/health', [IntegrationController::class, 'health']);
+            Route::get('/integrations/capabilities', [IntegrationController::class, 'capabilities']);
             Route::post('/integrations/sync', [IntegrationController::class, 'syncAll']);
             Route::get('/integrations/sync-runs', [IntegrationController::class, 'syncRuns']);
             Route::post('/integrations', [IntegrationController::class, 'store']);
@@ -830,6 +831,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/readiness', [ReadinessController::class, 'platform']);
             Route::get('/settings', [PlatformSettingsController::class, 'index']);
             Route::patch('/settings', [PlatformSettingsController::class, 'update']);
+            Route::post('/settings/{group}/test', [PlatformSettingsController::class, 'test'])->middleware('throttle:10,1');
             Route::get('/stats', [TenantController::class, 'stats']);
             Route::get('/tenants', [TenantController::class, 'index']);
             Route::post('/tenants', [TenantController::class, 'store']);

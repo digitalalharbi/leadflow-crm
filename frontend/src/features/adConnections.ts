@@ -20,6 +20,8 @@ export interface AdConnectionView {
   last_sync_ok_at: string | null
   last_error: string | null
   stand_in: boolean
+  /** Whether the approval has ended or was refused, so one tap should redo it. */
+  reconnect?: { needed: boolean; reason: 'expired' | 'refused' | null; expires_at: string | null }
   /** Whether this platform can be connected by approving there, and whether the server has its app set up. */
   oauth?: { supported: boolean; available: boolean }
 }

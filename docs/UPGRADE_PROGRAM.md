@@ -26,6 +26,7 @@ is stated only where it was verified.
 | Historical lead import: dated as asked, no messages, rules, webhooks or response clocks | Built, deployed in v0.9.22 — IMPLEMENTED_NOT_VERIFIED — a platform may itself cap how far back it answers |
 | Lead counts: one definition per business number (`App\Domain\Leads\LeadCounters`); every card, endpoint and Leads-page filter reads it; imported history is out of every response-time measure | IMPLEMENTED_NOT_VERIFIED: proven by `UnifiedLeadCountsTest` on PostgreSQL, not yet checked against production data |
 | Automation centre: no permanent skeleton (error / slow / retry on every panel), fewer parallel calls, ETag on catalogue endpoints, cached summary, indexed action log, delivery-health ring that counts failures, honest workload share and time-saved estimate, seven one-click journey templates (all switched off) | Built (`feat/automation-journey`) — IMPLEMENTED_NOT_VERIFIED until released and checked on production |
+| Integrations: honest capability matrix (server + icons), app-key completeness / Test / rotation record in the console, reconnect state on each ad connection, no lingering skeleton on a failed read (`feat/integrations-admin-sync`) | Built — IMPLEMENTED_NOT_VERIFIED until released; platform tests use faked providers only |
 
 ## Gaps, in order of value
 
@@ -44,3 +45,5 @@ is stated only where it was verified.
     needs_human, priority, unassigned, replied, wrong_fit, attention). Left: the automation centre's cards count
     action-log events, not leads, and the Today strip counts follow-up tasks, not leads; both are labelled as such and
     link to their own lists. (S)
+12. Integrations: LinkedIn leads do not yet borrow the approval's token (TikTok and Snapchat do); no platform app has been tried with a
+    real account, so no capability reads `LIVE_VERIFIED`; the console cannot test a TikTok app. (M)

@@ -18,6 +18,13 @@ test.describe('عوامل الإغلاق — conversion drivers', () => {
     await signInAs(page, ALPHA.admin.email)
     await page.goto('/reports')
     await page.getByRole('button', { name: 'عوامل الإغلاق' }).click()
+
+    /*
+     * Reports opens on the last thirty days, like the dashboard. A win rate
+     * only counts leads old enough to have converted, and most of those are
+     * older than the window, so the drivers are read over all time.
+     */
+    await page.getByTestId('report-range-all').click()
   })
 
   test('speed is measured against the outcome, not against itself', async ({ page }) => {

@@ -2977,14 +2977,24 @@ export default {
     health: {
       connected: 'Connected', receiving: 'Receiving events', atRisk: 'At risk', window: 'Period', success: 'Share accepted', events: 'events', never: 'Nothing yet',
       offline: 'Offline conversions', wonWaiting: '{{count}} won not sent', rejected: '{{count}} rejected', duplicates: '{{count}} repeated', noUtm: '{{percent}}% no UTM', unattributed: '{{percent}}% unattributed',
-      status: { healthy: 'Healthy', attention: 'Needs attention', risk: 'At risk', idle: 'Not connected' },
+      status: { healthy: 'Healthy', attention: 'Needs attention', risk: 'At risk', idle: 'No activity' },
     },
+    origins: {
+      title: 'Where leads came from', paidGap: 'Paid-platform leads with no campaign', noData: 'No leads in this period', makeLink: 'Create a link', reconnect: 'Connect again', ok: 'No gap',
+      cls: { tracked: 'Tracking link', campaign: 'Campaign known', organic: 'Organic and direct', untraceable: 'No trace to follow', paid_missing: 'Paid, no campaign' },
+      capsTitle: 'What each platform sends',
+      field: { campaign: 'Campaign', adset: 'Ad set', ad: 'Ad', form: 'Form', lead_id: 'Lead id', click_id: 'Click id', utm: 'UTM' },
+      cap: { yes: 'Sends it', partial: 'Depends on setup', no: 'Does not send it' },
+      sources: { meta: 'Meta', tiktok: 'TikTok', snapchat: 'Snapchat', google_ads: 'Google', linkedin: 'LinkedIn', x: 'X', google_sheets: 'Google Sheets', webhook: 'Webhook', landing_page: 'Landing page', whatsapp: 'WhatsApp' },
+    },
+    quick: { title: 'Start with one link per source', one: '{{platform}} link', leads: '{{count}} leads' },
     rec: {
       won_not_sent: '{{platform}} has not received Won events in {{hours}} hours — {{count}} won waiting',
       platform_silent: '{{platform}} is connected but sent nothing in {{hours}} hours',
       rejecting: '{{platform}} is refusing {{percent}}% of what it receives',
       duplicates: '{{platform}}: {{percent}}% of events are repeats',
-      unattributed: '{{percent}}% of leads have no campaign attribution',
+      paid_unlinked: '{{platform}}: {{count}} leads with no campaign or ad — make a link for every ad',
+      paid_reconnect: '{{platform}}: {{count}} leads with no campaign though the platform sends it — connect again',
       links_without_utm: '{{percent}}% of links carry no UTM',
       leads_without_utm: '{{percent}}% of leads have no UTM',
       no_links: 'You have leads and no tracking links — make one for every source',
@@ -3003,7 +3013,7 @@ export default {
     models: { first: 'First touch', last: 'Last touch', linear: 'Linear', position: 'Position' },
     dimensions: { channel: 'Channel', link: 'Link', campaign: 'Campaign', ad: 'Ad', creative: 'Creative', project: 'Project', rep: 'Sales rep', partner: 'Partner', landing_page: 'Landing page', branch: 'Branch', source: 'Source' },
     answers: { ad: 'Which ad brought the leads?', interested: 'Which campaign brought the interested?', visit: 'Which source brought the visits?', reservation: 'Which campaign brought the reservations?', revenue: 'Which channel brought the revenue?' },
-    unattributed: 'Unattributed', noValue: 'Not set', unattributedRing: 'Leads with no attribution', creditShare: 'Share of leads', revenueRank: 'Revenue',
+    unattributed: 'Unattributed', noValue: 'Not set', unattributedRing: 'Leads with no tracking link', creditShare: 'Share of leads', revenueRank: 'Revenue',
     totals: '{{leads}} leads · {{won}} won',
   },
   interest: {
@@ -3438,13 +3448,13 @@ export default {
       finding: '{{count}} interested leads are past their reply window.',
       impact: 'Interested people cool by the minute.', action: 'Hand them to whoever is available now.',
     },
-    no_tracking_links: {
-      finding: '{{percent}}% of leads arrived without a tracking link; we know their platform but not which link or campaign.',
-      impact: 'We cannot tell which ad earns its spend.', action: 'Create a tracking link for every ad and source.',
+    paid_unlinked: {
+      finding: '{{count}} leads from $t(tracking.platforms.{{platform}}) arrived with no campaign or ad.',
+      impact: 'We cannot tell which ad earns its spend.', action: 'Create a tracking link for every ad.',
     },
-    no_attribution: {
-      finding: '{{percent}}% of leads have no known source.',
-      impact: 'We cannot tell which campaign to reward.', action: 'Add tracking links for every source.',
+    paid_reconnect: {
+      finding: '{{count}} leads from $t(tracking.platforms.{{platform}}) arrived with no campaign, though the platform sends it.',
+      impact: 'The connection is incomplete or has dropped.', action: 'Connect the account again.',
     },
   },
   qrCenter: {

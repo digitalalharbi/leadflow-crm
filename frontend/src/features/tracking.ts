@@ -189,6 +189,7 @@ export interface PlatformHealth {
   missing_utm_percent: number | null
   unattributed: number
   unattributed_percent: number | null
+  origin_action: OriginAction | null
   offline: {
     state: string
     configured: boolean
@@ -204,7 +205,7 @@ export interface PlatformHealth {
 }
 
 export interface HealthRecommendation {
-  key: 'won_not_sent' | 'platform_silent' | 'rejecting' | 'duplicates' | 'unattributed' | 'links_without_utm' | 'leads_without_utm' | 'no_links'
+  key: 'won_not_sent' | 'platform_silent' | 'rejecting' | 'duplicates' | 'paid_unlinked' | 'paid_reconnect' | 'links_without_utm' | 'leads_without_utm' | 'no_links'
   severity: 'critical' | 'warning'
   platform: PlatformHealth['platform'] | null
   params: Record<string, number>
@@ -217,6 +218,33 @@ export interface TrackingHealthData {
   platforms: PlatformHealth[]
   recommendations: HealthRecommendation[]
 }
+
+export type OriginAction = 'create_link' | 'reconnect'
+export type OriginClass = 'tracked' | 'campaign' | 'organic' | 'untraceable' | 'paid_missing'
+export type Capability = 'yes' | 'partial' | 'no'
+
+export interface OriginPlatform {
+  platform: string
+  paid: boolean
+  leads: number
+  classes: Record<OriginClass, number>
+  missing: number
+  missing_percent: number | null
+  no_utm: number
+  action: OriginAction | null
+  lacks: string[]
+}
+
+export interface OriginsData {
+  total: number
+  classes: Record<OriginClass, number>
+  paid: { leads: number; missing: number; percent: number | null }
+  platforms: OriginPlatform[]
+  capabilities: Record<string, Record<string, Capability>>
+  fields: string[]
+}
+
+export const fetchOrigins = (days: number) => apiGet<OriginsData>('/tracking/origins', { days })
 
 export const fetchTrackingHealth = (days: number) => apiGet<TrackingHealthData>('/tracking/health', { days })
 

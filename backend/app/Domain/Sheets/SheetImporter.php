@@ -265,6 +265,16 @@ class SheetImporter
             $mapped['phone'] = preg_replace('/^p:\s*/i', '', $mapped['phone']);
         }
 
+        // A sheet that carries UTM columns or a click id keeps them whatever the mapping did with the same header
+        // (`utm_campaign` is also the campaign's name): the lead records what the sheet really said.
+        foreach ($raw as $header => $value) {
+            $key = ColumnMapper::normalise((string) $header);
+
+            if (filled($value) && in_array($key, ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid', 'ttclid', 'sccid', 'click_id'], true) && ! isset($mapped[$key])) {
+                $mapped[$key] = trim((string) $value);
+            }
+        }
+
         $defaults = $source->defaults ?? [];
 
         $mapped['platform'] = $this->platform($mapped['platform'] ?? null)

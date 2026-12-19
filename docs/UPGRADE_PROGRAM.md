@@ -24,6 +24,7 @@ is stated only where it was verified.
 | TikTok and Snapchat leads over the approved ad connection (#339) | Built, deployed in v0.9.22 — IMPLEMENTED_NOT_VERIFIED — AWAITING_CREDENTIALS |
 | ChatGPT / Claude connect by approval, OAuth with PKCE (#340) | Built, deployed in v0.9.22 — IMPLEMENTED_NOT_VERIFIED — not tried with a real assistant |
 | Historical lead import: dated as asked, no messages, rules, webhooks or response clocks | Built, deployed in v0.9.22 — IMPLEMENTED_NOT_VERIFIED — a platform may itself cap how far back it answers |
+| Honest lead origins: five classes (tracked, campaign known, organic, untraceable, paid-without-campaign), a per-platform capability matrix, and one action per gap (`LeadOrigins`, `PlatformCapabilities`, `/tracking/origins`) | IMPLEMENTED_NOT_VERIFIED — fix/tracking-honest-sources; not yet on production |
 
 ## Gaps, in order of value
 

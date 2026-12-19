@@ -3253,14 +3253,24 @@ export default {
     health: {
       connected: 'متصل', receiving: 'يستقبل أحداثًا', atRisk: 'في خطر', window: 'الفترة', success: 'نسبة ما قُبل', events: 'حدث', never: 'لم يصل شيء',
       offline: 'التحويلات الراجعة', wonWaiting: '{{count}} صفقة لم تُرسل', rejected: '{{count}} مرفوض', duplicates: '{{count}} مكرر', noUtm: '{{percent}}% بلا UTM', unattributed: '{{percent}}% بلا إسناد',
-      status: { healthy: 'سليم', attention: 'يحتاج انتباه', risk: 'في خطر', idle: 'غير متصل' },
+      status: { healthy: 'سليم', attention: 'يحتاج انتباه', risk: 'في خطر', idle: 'لا نشاط' },
     },
+    origins: {
+      title: 'من أين جاء العملاء', paidGap: 'عملاء المنصات المدفوعة بلا حملة', noData: 'لا عملاء في هذه الفترة', makeLink: 'أنشئ رابطًا', reconnect: 'أعد الربط', ok: 'لا نقص',
+      cls: { tracked: 'رابط تتبع', campaign: 'حملة معروفة', organic: 'عضوي ومباشر', untraceable: 'لا أثر له', paid_missing: 'مدفوع بلا حملة' },
+      capsTitle: 'وش ترسل كل منصة',
+      field: { campaign: 'حملة', adset: 'مجموعة', ad: 'إعلان', form: 'نموذج', lead_id: 'رقم العميل', click_id: 'معرف النقرة', utm: 'UTM' },
+      cap: { yes: 'ترسله', partial: 'حسب الإعداد', no: 'لا ترسله' },
+      sources: { meta: 'ميتا', tiktok: 'تيك توك', snapchat: 'سناب شات', google_ads: 'جوجل', linkedin: 'لينكدإن', x: 'X', google_sheets: 'جوجل شيت', webhook: 'ويب هوك', landing_page: 'صفحة هبوط', whatsapp: 'واتساب' },
+    },
+    quick: { title: 'ابدأ برابط لكل مصدر', one: 'رابط {{platform}}', leads: '{{count}} عميل' },
     rec: {
       won_not_sent: '{{platform}} لم يستقبل أحداث «فوز» خلال {{hours}} ساعة — {{count}} صفقة بانتظار الإرسال',
       platform_silent: '{{platform}} متصل لكنه لم يرسل أي حدث خلال {{hours}} ساعة',
       rejecting: '{{platform}} يرفض {{percent}}% مما يصله',
       duplicates: '{{platform}}: {{percent}}% من الأحداث مكررة',
-      unattributed: '{{percent}}% من العملاء بلا إسناد لحملة',
+      paid_unlinked: '{{platform}}: {{count}} عميل بلا حملة أو إعلان — أنشئ رابطًا لكل إعلان',
+      paid_reconnect: '{{platform}}: {{count}} عميل بلا حملة مع أن المنصة ترسلها — أعد الربط',
       links_without_utm: '{{percent}}% من الروابط بلا UTM',
       leads_without_utm: '{{percent}}% من العملاء بلا UTM',
       no_links: 'لديك عملاء ولا روابط تتبع — أنشئ رابطًا لكل مصدر',
@@ -3279,7 +3289,7 @@ export default {
     models: { first: 'أول لمسة', last: 'آخر لمسة', linear: 'خطي', position: 'موزّع' },
     dimensions: { channel: 'القناة', link: 'الرابط', campaign: 'الحملة', ad: 'الإعلان', creative: 'التصميم', project: 'المشروع', rep: 'المندوب', partner: 'الشريك', landing_page: 'صفحة الهبوط', branch: 'الفرع', source: 'المصدر' },
     answers: { ad: 'أي إعلان جلب العملاء؟', interested: 'أي حملة جلبت المهتمين؟', visit: 'أي مصدر جلب الزيارات؟', reservation: 'أي حملة جلبت الحجوزات؟', revenue: 'أي قناة جلبت الإيراد؟' },
-    unattributed: 'بلا إسناد', noValue: 'غير محدد', unattributedRing: 'عملاء بلا إسناد', creditShare: 'حصة العملاء', revenueRank: 'الإيراد',
+    unattributed: 'بلا إسناد', noValue: 'غير محدد', unattributedRing: 'عملاء بلا رابط تتبع', creditShare: 'حصة العملاء', revenueRank: 'الإيراد',
     totals: '{{leads}} عميل · {{won}} صفقة',
   },
   interest: {
@@ -3781,13 +3791,13 @@ export default {
       finding: '{{count}} عميلًا مهتمًا تجاوزوا مهلة الرد.',
       impact: 'كل دقيقة تأخير تُضعف اهتمام العميل.', action: 'وزّعهم الآن على من هو متاح.',
     },
-    no_tracking_links: {
-      finding: '{{percent}}٪ من العملاء وصلوا دون رابط تتبع؛ نعرف منصتهم لكن لا نعرف أي رابط أو حملة جاءوا منها.',
-      impact: 'لا نعرف أي إعلان بعينه يستحق الإنفاق.', action: 'أنشئ رابط تتبع لكل إعلان ومصدر.',
+    paid_unlinked: {
+      finding: '{{count}} عميل من $t(tracking.platforms.{{platform}}) وصلوا بلا أي حملة أو إعلان.',
+      impact: 'ما نعرف أي إعلان يستحق الإنفاق.', action: 'أنشئ رابط تتبع لكل إعلان.',
     },
-    no_attribution: {
-      finding: '{{percent}}٪ من العملاء بلا مصدر معروف.',
-      impact: 'لا نعرف أي حملة نكافئ.', action: 'أضف روابط تتبع لكل مصدر.',
+    paid_reconnect: {
+      finding: '{{count}} عميل من $t(tracking.platforms.{{platform}}) وصلوا بلا حملة، مع أن المنصة ترسلها.',
+      impact: 'الربط ناقص أو انقطع.', action: 'أعد ربط الحساب.',
     },
   },
   qrCenter: {

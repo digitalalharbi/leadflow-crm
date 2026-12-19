@@ -46,7 +46,7 @@ const BLANK: Draft = {
  * Each step says what it needs before the next one opens; nothing is created until the last. When it is made, the link is already in
  * your hand — to copy, to print as a code, to try, to watch.
  */
-export function LinkWizard({ open, onClose, onAnalytics, onQr, preset }: { open: boolean; onClose: () => void; onAnalytics: (link: TrackingLink) => void; onQr: (link: TrackingLink) => void; preset?: { project_id?: string; landing_form_id?: string } }) {
+export function LinkWizard({ open, onClose, onAnalytics, onQr, preset }: { open: boolean; onClose: () => void; onAnalytics: (link: TrackingLink) => void; onQr: (link: TrackingLink) => void; preset?: { project_id?: string; landing_form_id?: string; channel?: Channel } }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const toast = useUi((s) => s.toast)
@@ -67,7 +67,7 @@ export function LinkWizard({ open, onClose, onAnalytics, onQr, preset }: { open:
     if (!open) return
     // Started from a form: its project and the form itself are already chosen, so the first question is the source.
     setStep(preset?.project_id ? 'source' : 'project')
-    setDraft({ ...BLANK, ...(preset?.project_id ? { project_id: preset.project_id } : {}), ...(preset?.landing_form_id ? { landing_form_id: preset.landing_form_id, mode: 'landing' as const } : {}) })
+    setDraft({ ...BLANK, ...(preset?.project_id ? { project_id: preset.project_id } : {}), ...(preset?.landing_form_id ? { landing_form_id: preset.landing_form_id, mode: 'landing' as const } : {}), ...(preset?.channel ? { channel: preset.channel, ...(UTM_DEFAULTS[preset.channel] ? { utm_source: UTM_DEFAULTS[preset.channel]!.source, utm_medium: UTM_DEFAULTS[preset.channel]!.medium } : {}) } : {}) })
     setMade(null)
     setError(null)
     setTouchedUtm(false)

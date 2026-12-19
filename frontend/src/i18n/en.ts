@@ -575,6 +575,8 @@ export default {
     },
   },
   automation: {
+    slow: 'Slow to answer. Try again.',
+    workload: { title: 'Share of work done by automation', minutes: '≈ {{n}} min saved', estimate: 'Estimate' },
     estimatedSaved: 'Estimate: {{n}} manual actions assisted by automation in {{days}} days, about {{minutes}} minutes. An estimate, not a measurement.',
     allTemplates: 'Show all templates ({{count}})',
     fewerTemplates: 'Show fewer',
@@ -3514,7 +3516,7 @@ export default {
   recommendations: { title: 'What to do next', open: 'Open' },
   opsHome: {
     title: 'Operations centre', attention: 'Needs your attention', attentionClear: 'Nothing is waiting on anyone right now.', campaigns: 'Campaign health', noCampaigns: 'No campaigns yet.',
-    tracking: 'Tracking health', noTracking: 'No platform connected yet.', automation: 'Automation health', handled: 'Handled by automation', automationLine: '{{failed}} failed in 24 h · {{human}} waiting for a person',
+    tracking: 'Tracking health', noTracking: 'No platform connected yet.', automation: 'Automation health', health: 'Delivery health', handled: 'Handled by automation', automationLine: '{{failed}} failed in 24 h · {{human}} waiting for a person',
     revenue: 'Revenue trend', ranking: 'Sales ranking', rankingHint: 'Sales above what each rep’s number of leads would have made.',
     topSource: 'Top source', topCampaign: 'Top campaign', topPartner: 'Top partner',
   },

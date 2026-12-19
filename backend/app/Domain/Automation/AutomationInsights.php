@@ -101,7 +101,7 @@ class AutomationInsights
      *
      * @return array{actions:int, minutes:int}
      */
-    private function estimatedManual($from): array
+    public function estimatedManual($from): array
     {
         $weights = (array) config('platform.manual_action_minutes');
         $done = AutomationActionLog::query()
@@ -128,15 +128,17 @@ class AutomationInsights
     {
         $from = now()->subDays($days - 1)->startOfDay();
 
-        $runs = AutomationRun::query()->where('created_at', '>=', $from)->get(['outcome', 'applied_actions']);
-
-        $applied = $runs->where('outcome', 'applied');
+        // Aggregated in the database: loading every run with its JSON just to count it was the heaviest read on the page.
+        $row = AutomationRun::query()->toBase()->where('created_at', '>=', $from)->selectRaw(
+            "count(*) as runs, count(*) filter (where outcome = 'applied') as applied, count(*) filter (where outcome = 'failed') as failed,"
+            ." coalesce(sum(case when jsonb_typeof(applied_actions) = 'array' then jsonb_array_length(applied_actions) else 0 end) filter (where outcome = 'applied'), 0) as actions"
+        )->first();
 
         return [
-            'runs' => $runs->count(),
-            'applied' => $applied->count(),
-            'failed' => $runs->where('outcome', 'failed')->count(),
-            'actions' => $applied->sum(fn ($run) => count($run->applied_actions ?? [])),
+            'runs' => (int) $row->runs,
+            'applied' => (int) $row->applied,
+            'failed' => (int) $row->failed,
+            'actions' => (int) $row->actions,
             'estimated_manual' => $this->estimatedManual($from),
             'days' => $days,
         ];

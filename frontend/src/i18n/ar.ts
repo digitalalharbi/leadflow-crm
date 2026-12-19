@@ -666,6 +666,8 @@ export default {
     },
   },
   automation: {
+    slow: 'الاستجابة بطيئة. أعد المحاولة.',
+    workload: { title: 'نصيب الأتمتة من العمل', minutes: '≈ {{n}} دقيقة وفّرتها', estimate: 'تقدير' },
     estimatedSaved: 'تقدير: {{n}} إجراء يدوي بمساعدة الأتمتة خلال {{days}} يومًا، نحو {{minutes}} دقيقة. رقم تقديري وليس قياسًا.',
     allTemplates: 'عرض كل القوالب ({{count}})',
     fewerTemplates: 'عرض أقل',
@@ -3857,7 +3859,7 @@ export default {
   recommendations: { title: 'وش نفعل الآن', open: 'افتح' },
   opsHome: {
     title: 'مركز التشغيل', attention: 'يحتاج انتباهك', attentionClear: 'لا شيء ينتظر أحدًا الآن.', campaigns: 'صحة الحملات', noCampaigns: 'لا حملات بعد.',
-    tracking: 'صحة التتبع', noTracking: 'لا منصة مربوطة بعد.', automation: 'صحة الأتمتة', handled: 'تولّتها الأتمتة', automationLine: '{{failed}} فشل خلال ٢٤ ساعة · {{human}} ينتظرون شخصًا',
+    tracking: 'صحة التتبع', noTracking: 'لا منصة مربوطة بعد.', automation: 'صحة الأتمتة', health: 'سلامة الإرسال', handled: 'تولّتها الأتمتة', automationLine: '{{failed}} فشل خلال ٢٤ ساعة · {{human}} ينتظرون شخصًا',
     revenue: 'اتجاه الإيراد', ranking: 'ترتيب المبيعات', rankingHint: 'صفقات فوق المتوقع من عدد عملاء كل مندوب.',
     topSource: 'أفضل مصدر', topCampaign: 'أفضل حملة', topPartner: 'أفضل شريك',
   },

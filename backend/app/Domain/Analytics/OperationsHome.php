@@ -78,13 +78,19 @@ class OperationsHome
     private function automationHealth(CarbonImmutable $since): array
     {
         $sent = LeadMessage::query()->reorder()->where('direction', 'outbound')->where('created_at', '>=', $since)
-            ->selectRaw('count(*) filter (where user_id is null) as automated, count(*) filter (where user_id is not null) as human')->first();
+            ->selectRaw("count(*) filter (where user_id is null and status <> 'failed') as automated, count(*) filter (where user_id is not null) as human, count(*) filter (where user_id is null) as attempted, count(*) filter (where user_id is null and status = 'failed') as failed_sends")->first();
         $total = (int) $sent->automated + (int) $sent->human;
         $day = now()->subDay();
+        $failedActions = AutomationActionLog::query()->where('result', AutomationActionLog::FAILED)->where('happened_at', '>=', $day)->count();
+
+        // Health is what actually went through: failed sends count against it, so a pile of failures can never read 100%.
+        $attempted = (int) $sent->attempted;
 
         return [
             'handled_pct' => $total > 0 ? round((int) $sent->automated / $total * 100, 1) : null,
-            'failed' => AutomationActionLog::query()->where('result', AutomationActionLog::FAILED)->where('happened_at', '>=', $day)->count(),
+            'health_pct' => $attempted > 0 ? round(((int) $sent->automated) / $attempted * 100, 1) : ($failedActions > 0 ? 0.0 : null),
+            'failed_sends' => (int) $sent->failed_sends,
+            'failed' => $failedActions,
             'needs_human' => Lead::query()->reorder()->whereNotNull('leads.needs_human_reason')->whereNotIn('leads.status', ['won', 'lost'])->count(),
             'rules_active' => AutomationRule::query()->where('is_enabled', true)->count(),
         ];

@@ -22,6 +22,7 @@ use App\Models\ScheduledAction;
 use App\Models\Task;
 use App\Services\AuditLogger;
 use App\Support\ApiResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -131,7 +132,7 @@ class AutomationRuleController extends Controller
     {
         $this->authorize('viewAny', AutomationRule::class);
 
-        return ApiResponse::success([
+        return $this->cacheable(request(), ApiResponse::success([
             'triggers' => self::TRIGGERS,
             'fields' => self::FIELDS,
             'operators' => self::OPERATORS,
@@ -151,7 +152,22 @@ class AutomationRuleController extends Controller
             'field_values' => [
                 'last_outcome' => OutcomeRecorder::available(),
             ],
-        ]);
+        ]), 300);
+    }
+
+    /**
+     * Static-per-deploy answers carry an ETag and a private max-age, so the builder's catalogue is not
+     * recomputed or re-sent on every visit, and a parallel page load does not queue on it.
+     */
+    private function cacheable(Request $request, JsonResponse $response, int $seconds): JsonResponse
+    {
+        $response->setEtag(md5((string) $response->getContent()));
+        $response->setPrivate();
+        $response->setMaxAge($seconds);
+        $response->headers->set('Vary', 'Authorization');
+        $response->isNotModified($request);
+
+        return $response;
     }
 
     public function store(Request $request)
@@ -721,11 +737,11 @@ class AutomationRuleController extends Controller
 
         $installed = AutomationRule::query()->pluck('template_key')->filter()->all();
 
-        return ApiResponse::success([
+        return $this->cacheable(request(), ApiResponse::success([
             'templates' => array_map(fn (array $template) => $template + [
                 'installed' => in_array($template['key'], $installed, true),
             ], RuleTemplates::all()),
-        ]);
+        ]), 0);
     }
 
     /**
@@ -768,6 +784,7 @@ class AutomationRuleController extends Controller
                 'conditions' => $template['conditions'],
                 'actions' => $this->stampRuleName($template['actions'], $template['name']),
                 'is_enabled' => false,
+                'mode' => $template['mode'] ?? AutomationRule::MODE_AUTO,
             ])->save();
 
             $this->audited('automation_rule.installed', $request, $existing, ['after' => $this->trail($existing), 'template' => $key]);
@@ -783,6 +800,7 @@ class AutomationRuleController extends Controller
             'conditions' => $template['conditions'],
             'actions' => $this->stampRuleName($template['actions'], $template['name']),
             'is_enabled' => false,
+            'mode' => $template['mode'] ?? AutomationRule::MODE_AUTO,
             'template_key' => $key,
             'created_by' => $request->user()->id,
         ]);

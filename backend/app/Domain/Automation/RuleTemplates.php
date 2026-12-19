@@ -319,6 +319,57 @@ class RuleTemplates
             'conditions' => [['field' => 'minutes_since_last_contact', 'operator' => 'greater_than', 'value' => 4320]],
             'actions' => [['type' => 'schedule_follow_up', 'in_hours' => 2], ['type' => 'notify', 'audience' => 'owner', 'message' => 'عميل لم يُتابع منذ 3 أيام.']],
         ],
+        // ---- Journey pieces, one press each; all install switched off. ----
+        'intake_complete_contact' => [
+            'name' => 'استقبال: بيانات تواصل كاملة',
+            'description' => 'عميل جديد بجوال وبريد ← وسم وتقييم +5 ليُعامل أولًا.',
+            'trigger' => 'lead.created', 'priority' => 3,
+            'conditions' => [['field' => 'has_phone', 'operator' => 'equals', 'value' => true], ['field' => 'has_email', 'operator' => 'equals', 'value' => true]],
+            'actions' => [['type' => 'add_tag', 'tag' => 'بيانات كاملة'], ['type' => 'adjust_score', 'by' => 5]],
+        ],
+        'no_reply_cadence_day1' => [
+            'name' => 'لا رد يوم كامل: رسالة متابعة',
+            'description' => 'لم يرد خلال 24 ساعة ← رسالة رعاية على واتساب.',
+            'trigger' => 'lead.no_reply', 'priority' => 14,
+            'conditions' => [['field' => 'no_reply_minutes', 'operator' => 'equals', 'value' => 1440]],
+            'actions' => [['type' => 'send_whatsapp', 'purpose' => 'nurture', 'unless' => 'replied']],
+        ],
+        'no_reply_cadence_day3' => [
+            'name' => 'لا رد 3 أيام: مهمة اتصال',
+            'description' => 'لم يرد خلال 3 أيام ← مهمة اتصال للمندوب بدل رسالة أخرى.',
+            'trigger' => 'lead.no_reply', 'priority' => 16,
+            'conditions' => [['field' => 'no_reply_minutes', 'operator' => 'equals', 'value' => 4320]],
+            'actions' => [['type' => 'create_call_task', 'in_hours' => 2, 'note' => 'لا رد منذ 3 أيام']],
+        ],
+        'stage_on_reply' => [
+            'name' => 'ردّ العميل: يصبح تم التواصل',
+            'description' => 'أول رد من العميل يحرّك مرحلته من جديد إلى تم التواصل.',
+            'trigger' => 'lead.replied', 'priority' => 6,
+            'conditions' => [['field' => 'status', 'operator' => 'equals', 'value' => 'new']],
+            'actions' => [['type' => 'change_stage', 'status' => 'contacted']],
+        ],
+        'stage_on_appointment' => [
+            'name' => 'حُجز موعد: مرحلة موعد',
+            'description' => 'عند إنشاء موعد تنتقل المرحلة تلقائيًا إلى موعد.',
+            'trigger' => 'lead.appointment_created', 'priority' => 6,
+            'conditions' => [['field' => 'status', 'operator' => 'in', 'value' => ['new', 'contacted', 'qualified']]],
+            'actions' => [['type' => 'change_stage', 'status' => 'appointment']],
+        ],
+        'agent_waiting_for_person' => [
+            'name' => 'وكيل: عملاء ينتظرون مندوبًا',
+            'description' => 'كل ساعة: عميل سُلِّم للمندوب ولم يُتواصل معه ← تنبيه المديرين ومهمة اتصال.',
+            'trigger' => 'lead.schedule', 'priority' => 28, 'schedule' => ['frequency' => 'hourly', 'repeat_after_days' => 1],
+            'conditions' => [['field' => 'automation_state', 'operator' => 'equals', 'value' => 'handed_off'], ['field' => 'minutes_since_last_contact', 'operator' => 'greater_than', 'value' => 60]],
+            'actions' => [['type' => 'create_call_task', 'in_hours' => 1, 'note' => 'سُلِّم من الأتمتة وينتظر مندوبًا'], ['type' => 'notify', 'audience' => 'managers', 'message' => 'عميل ينتظر مندوبًا بعد التسليم.']],
+        ],
+        // Recommends rather than sends: a person approves each message in the action history.
+        'agent_dormant_revival' => [
+            'name' => 'وكيل: إحياء العملاء الخاملين (بموافقة)',
+            'description' => 'كل أسبوع: عميل صامت 30 يومًا ← رسالة اقتراح تنتظر موافقة مندوب قبل الإرسال.',
+            'trigger' => 'lead.schedule', 'priority' => 50, 'mode' => 'recommend', 'schedule' => ['frequency' => 'weekly', 'weekday' => 0, 'hour' => 10, 'repeat_after_days' => 30],
+            'conditions' => [['field' => 'minutes_since_last_contact', 'operator' => 'greater_than', 'value' => 43200]],
+            'actions' => [['type' => 'send_whatsapp', 'purpose' => 'nurture', 'unless' => 'replied']],
+        ],
         'brochure_opened' => [
             'name' => 'فتح البروشور', 'description' => 'فتح البروشور ← تقييم +15.',
             'trigger' => 'lead.file_opened', 'priority' => 20, 'conditions' => [],

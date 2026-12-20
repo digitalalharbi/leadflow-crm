@@ -10,7 +10,10 @@ use App\Models\Project;
 use App\Models\SheetSource;
 use App\Models\SheetSyncRun;
 use App\Models\Tenant;
+use App\Services\Integrations\LeadPuller;
 use App\Services\Leads\LeadIngestionService;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -292,6 +295,8 @@ class SheetImporter
             ? (string) $mapped['lead_id']
             : $source->spreadsheet_id.':'.$source->sheet_name.':'.$rowNumber;
 
+        $submittedAt = $this->submittedAt($mapped['submitted_at'] ?? null);
+
         unset($mapped['lead_id'], $mapped['submitted_at'], $mapped['project']);
 
         $incoming = IncomingLead::fromArray(
@@ -305,7 +310,27 @@ class SheetImporter
             ['sheet' => $source->spreadsheet_name ?? $source->spreadsheet_id, 'tab' => $source->sheet_name, 'row' => $rowNumber, 'values' => $raw],
         );
 
-        return $this->ingestion->ingest($tenant, $incoming);
+        // A row the sheet dated more than a week ago is history, like an old lead pulled from an ad platform:
+        // filed under the day it was really made and kept out of the response-time measures.
+        return $this->ingestion->ingest($tenant, $incoming, $submittedAt?->lt(now()->subDays(LeadPuller::HISTORY_AFTER_DAYS)) ? $submittedAt : null);
+    }
+
+    /** The date the sheet gives for a row, or null when it is missing, unreadable or in the future. */
+    private function submittedAt(mixed $value): ?CarbonInterface
+    {
+        $text = trim(strtr((string) $value, ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9']));
+
+        if ($text === '') {
+            return null;
+        }
+
+        try {
+            $at = Carbon::parse($text);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return $at->isFuture() ? null : $at;
     }
 
     /** A platform from whatever the sheet calls it: `fb`, `ig`, `TikTok Leads`. */

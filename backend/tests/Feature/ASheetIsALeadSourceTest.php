@@ -119,6 +119,34 @@ class ASheetIsALeadSourceTest extends TestCase
         );
     }
 
+    // ------------------------------------------------------------ history
+
+    public function test_a_row_the_sheet_dates_long_ago_is_history_and_a_fresh_one_is_not(): void
+    {
+        $this->source->update(['mapping' => ['full_name' => 'الاسم', 'phone' => 'الجوال', 'submitted_at' => 'التاريخ']]);
+        $old = now()->subDays(40)->format('Y-m-d H:i');
+        $fresh = now()->subHour()->format('Y-m-d H:i');
+
+        $this->fakeSheet([], [
+            'sheets.googleapis.com/v4/spreadsheets/sheet-abc/values/*' => function ($request) use ($old, $fresh) {
+                if (str_contains(urldecode($request->url()), '!1:1')) {
+                    return Http::response(['values' => [['الاسم', 'الجوال', 'التاريخ']]], 200);
+                }
+
+                return Http::response(['values' => [['قديم', '0551110001', $old], ['جديد', '0551110002', $fresh], ['بلا تاريخ', '0551110003', '']]], 200);
+            },
+        ]);
+
+        $this->sync();
+
+        $leads = $this->asTenant($this->t['tenant'], fn () => Lead::query()->orderBy('phone')->get()->keyBy('full_name'));
+
+        $this->assertNotNull($leads['قديم']->history_imported_at);
+        $this->assertTrue($leads['قديم']->created_at->lt(now()->subDays(30)));
+        $this->assertNull($leads['جديد']->history_imported_at);
+        $this->assertNull($leads['بلا تاريخ']->history_imported_at);
+    }
+
     // ------------------------------------------------------------ importing
 
     public function test_a_row_becomes_a_lead(): void

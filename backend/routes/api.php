@@ -780,6 +780,8 @@ Route::prefix('v1')->group(function () {
             Route::post('/message-templates', [MessageTemplateController::class, 'store']);
             Route::get('/message-templates/library', [MessageTemplateController::class, 'library']);
             Route::post('/message-templates/library/install', [MessageTemplateController::class, 'install']);
+            Route::get('/message-templates/gallery', [MessageTemplateController::class, 'gallery']);
+            Route::post('/message-templates/gallery/install', [MessageTemplateController::class, 'installGallery']);
             Route::post('/message-templates/{uuid}/approval', [MessageTemplateController::class, 'approval']);
             Route::get('/messaging/delivery', [MessageDeliveryController::class, 'show']);
             Route::post('/message-templates/preview', [MessageTemplateController::class, 'preview'])->middleware('throttle:60,1');

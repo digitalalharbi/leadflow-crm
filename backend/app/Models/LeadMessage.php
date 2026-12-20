@@ -33,7 +33,7 @@ class LeadMessage extends Model
 
     protected $fillable = [
         'lead_id', 'user_id', 'direction', 'channel', 'provider',
-        'provider_message_id', 'message_type', 'template_name', 'message_template_id', 'subject', 'tracking_token', 'body',
+        'provider_message_id', 'message_type', 'template_name', 'message_template_id', 'message_campaign_id', 'subject', 'tracking_token', 'body',
         'status', 'attempts', 'sent_at', 'delivered_at', 'read_at', 'failed_at',
         'failure_code', 'failure_reason', 'provider_payload', 'send_spec', 'context', 'design', 'scheduled_for',
     ];

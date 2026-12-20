@@ -43,7 +43,7 @@ class RunMessageCampaign implements ShouldQueue
                 ->each(function (Lead $lead) use ($campaign, $sender, $actor, &$queued, &$skipped, &$position) {
                     try {
                         // A few seconds apart, so a large list never leaves the server in one burst.
-                        $sender->sendSaved($lead, $campaign->template, $actor, at: now()->addSeconds(5 + $position * 3));
+                        $sender->sendSaved($lead, $campaign->template, $actor, at: now()->addSeconds(5 + $position * 3), campaignId: $campaign->id);
                         $queued++;
                         $position++;
                     } catch (RuntimeException) {

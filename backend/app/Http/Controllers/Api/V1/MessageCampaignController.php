@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Messaging\CampaignAudience;
 use App\Http\Controllers\Controller;
 use App\Jobs\RunMessageCampaign;
+use App\Models\LeadMessage;
 use App\Models\MessageCampaign;
 use App\Models\MessageTemplate;
 use App\Services\AuditLogger;
@@ -21,7 +22,7 @@ class MessageCampaignController extends Controller
         abort_unless($request->user()->seesAllLeads(), 403);
     }
 
-    private function row(MessageCampaign $c): array
+    private function row(MessageCampaign $c, array $delivery = []): array
     {
         return [
             'uuid' => $c->uuid, 'name' => $c->name, 'status' => $c->status, 'filters' => $c->filters,
@@ -29,6 +30,7 @@ class MessageCampaignController extends Controller
             'audience_count' => $c->audience_count, 'queued_count' => $c->queued_count, 'skipped_count' => $c->skipped_count,
             'approved_at' => $c->approved_at?->toIso8601String(), 'finished_at' => $c->finished_at?->toIso8601String(),
             'created_at' => $c->created_at?->toIso8601String(),
+            'delivery' => $delivery + ['pending' => 0, 'sent' => 0, 'delivered' => 0, 'read' => 0, 'failed' => 0],
         ];
     }
 
@@ -48,9 +50,16 @@ class MessageCampaignController extends Controller
     {
         $this->guard($request);
 
-        return ApiResponse::success([
-            'campaigns' => MessageCampaign::with('template:id,uuid,name')->latest('id')->limit(50)->get()->map(fn ($c) => $this->row($c)),
-        ]);
+        $campaigns = MessageCampaign::with('template:id,uuid,name')->latest('id')->limit(50)->get();
+
+        // What became of each campaign's own emails, in one query: the tenant scope applies to it like any other.
+        $delivery = [];
+        foreach (LeadMessage::query()->whereIn('message_campaign_id', $campaigns->pluck('id'))
+            ->toBase()->selectRaw('message_campaign_id, status, count(*) as n')->groupBy('message_campaign_id', 'status')->get() as $r) {
+            $delivery[$r->message_campaign_id][$r->status] = (int) $r->n;
+        }
+
+        return ApiResponse::success(['campaigns' => $campaigns->map(fn ($c) => $this->row($c, $delivery[$c->id] ?? []))]);
     }
 
     /** How many people this filter reaches, before anything is saved. */

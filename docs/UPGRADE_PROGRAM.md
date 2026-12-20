@@ -130,3 +130,5 @@ counters are being unified by another change, so a remaining difference between 
 - 2026-12-21: CSV import project choice uses option chips (column mapping stays a select per header). `IMPLEMENTED_NOT_VERIFIED`.
 
 - 2026-12-21: Email campaigns (Emails > Campaigns): a saved email goes to an audience chosen by status; the audience excludes opt-outs, bounces and old imports; nothing is written until a person approves the count they saw; sends are spread out 3 s apart. `IMPLEMENTED_NOT_VERIFIED`: tested with the fake mailer, not sent from production. Not yet: WhatsApp campaigns, project/source chips, scheduled start, per-campaign delivery results.
+
+- 2026-12-21: Email gallery tab: four branded layouts (welcome, follow-up, appointment, thank-you) in Arabic and English, each in its own colour, copied into the workspace as switched-off drafts. Campaign audience now narrows by source and project chips, and a finished campaign reports what became of its own emails (new nullable `lead_messages.message_campaign_id`). Built on #386. `IMPLEMENTED_NOT_VERIFIED`: tested with the fake mailer; the e2e spec was written, not run locally.

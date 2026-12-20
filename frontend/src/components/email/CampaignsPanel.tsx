@@ -9,8 +9,9 @@ import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { apiGet } from '@/lib/api'
 import {
-  approveCampaign, cancelCampaign, CAMPAIGN_STATUSES, createCampaign, fetchCampaigns, previewAudience, type MessageCampaign,
+  approveCampaign, cancelCampaign, CAMPAIGN_PLATFORMS, CAMPAIGN_STATUSES, createCampaign, fetchCampaigns, previewAudience, type CampaignFilters, type MessageCampaign,
 } from '@/features/messageCampaigns'
+import { projectListQuery } from '@/features/leads'
 
 interface TemplateOption { uuid: string; name: string }
 
@@ -26,18 +27,21 @@ export function CampaignsPanel() {
   const [name, setName] = useState('')
   const [template, setTemplate] = useState('')
   const [status, setStatus] = useState('')
+  const [platform, setPlatform] = useState('')
+  const [project, setProject] = useState('')
 
   const list = useQuery({ queryKey: ['message-campaigns'], queryFn: fetchCampaigns })
   const templates = useQuery({
     queryKey: ['message-templates', 'email-options'],
     queryFn: async () => (await apiGet<{ templates: TemplateOption[] }>('/message-templates', { channel: 'email' })).templates,
   })
-  const statuses = status ? [status] : []
-  const audience = useQuery({ queryKey: ['message-campaigns', 'audience', status], queryFn: () => previewAudience(statuses) })
+  const projects = useQuery(projectListQuery)
+  const filters: CampaignFilters = { statuses: status ? [status] : [], platforms: platform ? [platform] : [], project_uuids: project ? [project] : [] }
+  const audience = useQuery({ queryKey: ['message-campaigns', 'audience', status, platform, project], queryFn: () => previewAudience(filters) })
 
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['message-campaigns'] })
   const create = useMutation({
-    mutationFn: () => createCampaign({ name: name.trim(), template_uuid: template, statuses }),
+    mutationFn: () => createCampaign({ name: name.trim(), template_uuid: template, filters }),
     onSuccess: () => { setName(''); toast(t('emailCampaigns.saved'), 'success'); refresh() },
     onError: (e) => toast(translateError(e), 'error'),
   })
@@ -67,6 +71,16 @@ export function CampaignsPanel() {
             label={t('emailCampaigns.who')} value={status} onChange={setStatus} allLabel={t('studio.all')} testId="campaign-status"
             options={CAMPAIGN_STATUSES.map((key) => ({ key, label: t(`status.${key}`) }))}
           />
+          <FilterChips
+            label={t('emailCampaigns.source')} value={platform} onChange={setPlatform} allLabel={t('studio.all')} testId="campaign-platform"
+            options={CAMPAIGN_PLATFORMS.map((key) => ({ key, label: t(`platforms.${key}`) }))}
+          />
+          {(projects.data ?? []).length > 0 && (
+            <FilterChips
+              label={t('emailCampaigns.project')} value={project} onChange={setProject} allLabel={t('studio.all')} testId="campaign-project"
+              options={(projects.data ?? []).map((p) => ({ key: p.id, label: p.name }))}
+            />
+          )}
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1.5 text-[0.875rem] text-[var(--color-ink-muted)]" data-testid="campaign-audience">
               <Users className="size-4" aria-hidden />{audience.isLoading ? '…' : t('emailCampaigns.audience', { n: count })}
@@ -92,6 +106,15 @@ export function CampaignsPanel() {
                 <span className="text-[0.875rem]" data-testid={`campaign-state-${c.uuid}`}>
                   {t(`emailCampaigns.state.${c.status}`)} · {c.status === 'done' ? t('emailCampaigns.result', { sent: c.queued_count, skipped: c.skipped_count }) : t('emailCampaigns.audience', { n: c.audience_count })}
                 </span>
+                {(c.status === 'sending' || c.status === 'done') && (
+                  <span className="flex w-full flex-wrap gap-1.5 text-[0.8125rem]" data-testid={`campaign-delivery-${c.uuid}`}>
+                    {(['pending', 'sent', 'delivered', 'read', 'failed'] as const).map((k) => (
+                      <span key={k} className="rounded-full bg-[var(--color-chrome-fill)] px-2 py-0.5 text-[var(--color-ink-muted)]" data-testid={`campaign-delivery-${c.uuid}-${k}`}>
+                        {t(`emailCampaigns.delivery.${k}`)} {c.delivery?.[k] ?? 0}
+                      </span>
+                    ))}
+                  </span>
+                )}
                 {c.status === 'draft' && (
                   <>
                     <Button size="sm" icon={<Send className="size-4" />} loading={approve.isPending} onClick={() => approve.mutate(c)} data-testid={`campaign-approve-${c.uuid}`}>

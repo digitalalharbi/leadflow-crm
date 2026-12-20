@@ -23,6 +23,28 @@ export function fetchLibrary() {
   return apiGet<{ stages: Stage[]; entries: LibraryEntry[] }>('/message-templates/library')
 }
 
+export const GALLERY_LAYOUTS = ['welcome', 'follow_up', 'appointment', 'thank_you'] as const
+export type GalleryLayout = (typeof GALLERY_LAYOUTS)[number]
+
+export interface GalleryEntry {
+  key: string
+  layout: GalleryLayout
+  language: 'ar' | 'en'
+  name: string
+  subject: string
+  body: string
+  design: EmailDesign
+  installed_id: string | null
+}
+
+export function fetchGallery() {
+  return apiGet<{ layouts: GalleryLayout[]; entries: GalleryEntry[] }>('/message-templates/gallery')
+}
+
+export function installFromGallery(keys: string[]) {
+  return apiPost<{ installed: string[] }>('/message-templates/gallery/install', { keys })
+}
+
 export function installFromLibrary(keys: string[]) {
   return apiPost<{ installed: string[] }>('/message-templates/library/install', { keys })
 }

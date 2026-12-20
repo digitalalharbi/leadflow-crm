@@ -1978,8 +1978,12 @@ export default {
     },
   },
 
+  emailGallery: {
+    title: 'المعرض', language: 'اللغة', layout: 'التصميم', ar: 'عربي', en: 'إنجليزي',
+    layouts: { welcome: 'ترحيب', follow_up: 'متابعة', appointment: 'موعد', thank_you: 'شكر' },
+  },
   emailCampaigns: {
-    title: 'الحملات', name: 'اسم الحملة', template: 'الرسالة', who: 'لمن', save: 'حفظ كمسودة', empty: 'ما فيه حملات بعد',
+    title: 'الحملات', name: 'اسم الحملة', template: 'الرسالة', who: 'لمن', source: 'المصدر', project: 'المشروع', delivery: { pending: 'بالانتظار', sent: 'أُرسلت', delivered: 'وصلت', read: 'فُتحت', failed: 'فشلت' }, save: 'حفظ كمسودة', empty: 'ما فيه حملات بعد',
     audience: '{{n}} عميل', approve: 'اعتماد وإرسال ({{n}})', cancel: 'إلغاء', saved: 'حُفظت المسودة.', approved: 'اعتُمدت وبدأ الإرسال.',
     result: 'أُرسل {{sent}} · تخطّى {{skipped}}',
     state: { draft: 'مسودة', approved: 'معتمدة', sending: 'يُرسل', done: 'اكتملت', cancelled: 'ملغاة' },

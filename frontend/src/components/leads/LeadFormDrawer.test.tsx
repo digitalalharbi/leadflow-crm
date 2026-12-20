@@ -12,6 +12,7 @@ import type { User } from '@/types/api'
 vi.mock('@/features/leads', () => ({
   createLead: vi.fn(),
   fetchProjects: vi.fn().mockResolvedValue([]),
+  projectListQuery: { queryKey: ['projects', 'list'], queryFn: () => Promise.resolve([]), staleTime: 60_000 },
   fetchAssignableUsers: vi.fn().mockResolvedValue([]),
 }))
 

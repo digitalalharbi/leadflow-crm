@@ -4,7 +4,7 @@ import { CalendarCheck, ChevronLeft, Inbox, MessageSquareShare, Sparkles, Users,
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { apiGet } from '@/lib/api'
-import { Card, Skeleton } from '@/components/ui'
+import { Card, PendingBlock } from '@/components/ui'
 import { ProgressBar } from '@/components/visual'
 import { formatCompact } from '@/lib/format'
 import { cn } from '@/lib/cn'
@@ -52,12 +52,12 @@ export function JourneyStrip({ days }: { days: number }) {
   const { t, i18n } = useTranslation()
   const user = useAuth((s) => s.user)
 
-  const { data } = useQuery({
+  const { data, isError, refetch } = useQuery({
     queryKey: ['dashboard', 'journey', days],
     queryFn: () => apiGet<JourneyData>('/dashboard/journey', { days }),
   })
 
-  if (!data) return <Skeleton className="h-32" />
+  if (!data) return <PendingBlock className="h-32" failed={isError} onRetry={() => void refetch()} />
 
   const arrived = Math.max(1, data.steps[0]?.count ?? 0)
 

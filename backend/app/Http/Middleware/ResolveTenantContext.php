@@ -44,6 +44,8 @@ class ResolveTenantContext
         }
 
         $this->context->set($tenant);
+        // Once the tenant is bound (the settings row is tenant-scoped): the middleware after this and the counters read it from here.
+        $tenant->load('settings');
         app()->setLocale($user->locale ?? $tenant->settings?->locale ?? config('app.locale'));
 
         // Deliberately NOT calling date_default_timezone_set() here. Timestamps are

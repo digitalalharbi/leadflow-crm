@@ -3,6 +3,10 @@
 namespace App\Domain\Platform;
 
 use App\Models\PlatformSetting;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
 
@@ -95,11 +99,7 @@ class PlatformSettings
     public function apply(): void
     {
         try {
-            if (! Schema::hasTable('platform_settings')) {
-                return;
-            }
-
-            $saved = PlatformSetting::query()->get()->mapWithKeys(fn (PlatformSetting $s) => [$s->key => $s->value]);
+            $saved = $this->saved();
         } catch (Throwable) {
             return;
         }
@@ -148,14 +148,65 @@ class PlatformSettings
         })->values()->all();
     }
 
+    /** The cache key of the saved values (installation-wide: platform settings belong to no workspace). */
+    public const CACHE_KEY = 'platform-settings:saved';
+
+    /**
+     * What the console saved, key to value.
+     *
+     * This ran on every request and every queue job as two queries (does the table exist, then read it). The rows are
+     * kept for a minute in the cache — still encrypted, exactly as stored, so a secret never sits in Redis in clear —
+     * and dropped the moment the console writes. An unreadable cache falls back to the database.
+     *
+     * @return Collection<string,string>
+     */
+    private function saved(): Collection
+    {
+        $rows = null;
+
+        try {
+            $rows = Cache::get(self::CACHE_KEY);
+        } catch (Throwable) {
+            // Fall through to the database.
+        }
+
+        if (! is_array($rows)) {
+            if (! Schema::hasTable('platform_settings')) {
+                return collect();
+            }
+
+            $rows = DB::table('platform_settings')->pluck('value', 'key')->all();
+
+            try {
+                Cache::put(self::CACHE_KEY, $rows, 60);
+            } catch (Throwable) {
+                // Not cached, still correct.
+            }
+        }
+
+        return collect($rows)->map(fn ($raw) => Crypt::decryptString((string) $raw));
+    }
+
+    /** Drop the saved copy: called by every write path. */
+    public static function forgetCached(): void
+    {
+        try {
+            Cache::forget(self::CACHE_KEY);
+        } catch (Throwable) {
+            // Nothing cached, nothing stale.
+        }
+    }
+
     public function put(string $key, string $value, ?int $userId): void
     {
         PlatformSetting::updateOrCreate(['key' => $key], ['value' => $value, 'updated_by' => $userId]);
+        self::forgetCached();
     }
 
     public function forget(string $key): void
     {
         PlatformSetting::where('key', $key)->delete();
+        self::forgetCached();
     }
 
     private function cast(string $type, string $value): mixed

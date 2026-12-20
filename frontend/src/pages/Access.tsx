@@ -9,7 +9,7 @@ import {
   createRole, deleteRole, fetchAccess, fetchEffective, putRules, updateRole,
   type AccessRoleRow, type AccessRule, type AccessState, type ElementState,
 } from '@/features/access'
-import { fetchAssignableUsers, fetchProjects } from '@/features/leads'
+import { fetchAssignableUsers, projectListQuery } from '@/features/leads'
 import { cn } from '@/lib/cn'
 import { useUi } from '@/stores/ui'
 import type { UserRole } from '@/types/api'
@@ -332,7 +332,7 @@ function OverridesTab({ state }: { state: AccessState }) {
   const [userId, setUserId] = useState('')
   const [roleKey, setRoleKey] = useState('')
   const [rules, setRules] = useState<AccessRule[]>([])
-  const projects = useQuery({ queryKey: ['projects'], queryFn: fetchProjects })
+  const projects = useQuery({ ...projectListQuery })
   const users = useQuery({ queryKey: ['assignable-users'], queryFn: fetchAssignableUsers })
 
   const stored = useMemo<AccessRule[]>(() => {

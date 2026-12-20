@@ -3,10 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { Bot, CheckCircle2, CircleDashed, MessageSquareText, Timer, XCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, CardBody, Input, Select, Skeleton } from '@/components/ui'
+import { Button, Card, CardBody, Input, Select, PendingBlock } from '@/components/ui'
 import { fetchProjectScoring, fetchRoutines, toggleRoutine, updateProjectScoring, type RoutineRow } from '@/features/automation'
 import { useAgents } from '@/features/agents'
-import { fetchProjects } from '@/features/leads'
+import { projectListQuery } from '@/features/leads'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { formatRelative } from '@/lib/format'
@@ -32,14 +32,14 @@ function cadenceWords(cadence: string, t: (k: string, o?: Record<string, unknown
  */
 export function RoutinesPanel() {
   const { t, i18n } = useTranslation()
-  const { data, isLoading } = useQuery({ queryKey: ['automation-routines'], queryFn: fetchRoutines })
+  const { data, isError, refetch } = useQuery({ queryKey: ['automation-routines'], queryFn: fetchRoutines })
   const queryClient = useQueryClient()
   const toggle = useMutation({
     mutationFn: (row: RoutineRow) => toggleRoutine(row.key, !row.is_active),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ['automation-routines'] }),
   })
 
-  if (isLoading || !data) return <Skeleton className="h-64" />
+  if (!data) return <PendingBlock className="h-64" failed={isError} onRetry={() => void refetch()} />
 
   const groups: Array<{ kind: RoutineRow['kind']; rows: RoutineRow[] }> = [
     { kind: 'system', rows: data.routines.filter((r) => r.kind === 'system') },
@@ -92,9 +92,9 @@ export function RoutinesPanel() {
  */
 export function AgentsPanel() {
   const { t } = useTranslation()
-  const { data, isLoading } = useAgents()
+  const { data, isError, refetch } = useAgents()
 
-  if (isLoading || !data) return <Skeleton className="h-48" />
+  if (!data) return <PendingBlock className="h-48" failed={isError} onRetry={() => void refetch()} />
 
   return (
     <div className="space-y-3" data-testid="agents-panel">
@@ -138,7 +138,7 @@ export function ScoringCard() {
   const queryClient = useQueryClient()
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
-  const { data: projects = [] } = useQuery({ queryKey: ['projects-list'], queryFn: fetchProjects })
+  const { data: projects = [] } = useQuery({ ...projectListQuery })
   const [projectId, setProjectId] = useState('')
   const [draft, setDraft] = useState<Record<string, string>>({})
   const current = projectId || projects[0]?.id || ''

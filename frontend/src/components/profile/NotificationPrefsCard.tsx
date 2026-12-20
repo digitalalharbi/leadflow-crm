@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bell, BellRing, Mail, MailWarning, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Card, CardBody, CardHeader, Skeleton } from '@/components/ui'
+import { Card, CardBody, CardHeader, PendingBlock } from '@/components/ui'
 import { fetchNotificationPrefs, saveNotificationPrefs, type AlertCategory, type AlertChannel, type AlertMode, type DigestKind, type NotificationPrefs, type WhatsappChanges } from '@/features/notificationPrefs'
 import { WhatsappAlertsSection } from '@/components/profile/WhatsappAlertsSection'
 import { useApiError } from '@/hooks/useApiError'
@@ -52,7 +52,7 @@ export function NotificationPrefsCard() {
     },
   })
 
-  if (!data) return <Card><CardBody><Skeleton className="h-48" /></CardBody></Card>
+  if (!data) return <Card><CardBody><PendingBlock className="h-48" failed={query.isError} onRetry={() => void query.refetch()} /></CardBody></Card>
 
   const setMode = (category: AlertCategory, mode: AlertMode) => {
     setData({ ...data, alerts: { ...data.alerts, [category]: mode } })

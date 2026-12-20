@@ -190,11 +190,12 @@ class PipelineOverview
         $rows = $this->base()
             ->select('leads.status')
             ->selectRaw(sprintf(
-                "count(*) as total,
+                'count(*) as total,
                  coalesce(sum(%s), 0) as value,
                  avg(extract(epoch from (now() - leads.created_at))) / 86400 as avg_age_days,
-                 count(*) filter (where leads.temperature = 'hot') as hot",
+                 count(*) filter (where %s) as hot',
                 self::VALUE,
+                LeadCounters::rule('hot'),
             ))
             ->groupBy('leads.status')
             ->get()

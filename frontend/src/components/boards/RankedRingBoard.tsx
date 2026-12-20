@@ -6,7 +6,8 @@ import { isNum, rankRows, shareOf, type RankRow } from './boardMath'
 import { cn } from '@/lib/cn'
 
 export interface RankedRow extends RankRow { color: string }
-export interface RankedMetric { key: string; label: string; format: (v: number) => string }
+/** `additive: false` is for rates: the ring and the share column would add percentages, so they stay empty. */
+export interface RankedMetric { key: string; label: string; format: (v: number) => string; additive?: boolean }
 
 const R = 42
 const C = 2 * Math.PI * R
@@ -37,7 +38,8 @@ export function RankedRingBoard({ rows, metrics, initialMetric, limit = 8, class
   const shown = all ? ordered : ordered.slice(0, limit)
   const positive = rows.filter((r) => isNum(r.values[metric]) && (r.values[metric] as number) > 0)
   const total = positive.reduce((s, r) => s + (r.values[metric] as number), 0)
-  const slices = arcs(positive.map((r) => ({ key: r.key, value: r.values[metric] as number })))
+  const additive = current?.additive !== false
+  const slices = !additive ? [] : arcs(positive.map((r) => ({ key: r.key, value: r.values[metric] as number })))
   const colorOf = (key: string) => rows.find((r) => r.key === key)?.color ?? 'var(--brand)'
   const max = Math.max(...rows.map((r) => (isNum(r.values[metric]) ? (r.values[metric] as number) : 0)), 1)
 
@@ -80,7 +82,7 @@ export function RankedRingBoard({ rows, metrics, initialMetric, limit = 8, class
           </svg>
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
             <span className="max-w-[5rem] truncate text-[0.75rem] text-[var(--color-ink-muted)]">{current.label}</span>
-            <span className="max-w-[5.5rem] truncate text-[1.125rem] font-bold tabular-nums" dir="ltr" data-testid="ranked-total">{total > 0 ? current.format(total) : '—'}</span>
+            <span className="max-w-[5.5rem] truncate text-[1.125rem] font-bold tabular-nums" dir="ltr" data-testid="ranked-total">{additive && total > 0 ? current.format(total) : '—'}</span>
           </div>
         </div>
 
@@ -96,7 +98,7 @@ export function RankedRingBoard({ rows, metrics, initialMetric, limit = 8, class
           <ul className="space-y-0.5" data-testid="ranked-list">
             {shown.map((r) => {
               const v = r.values[metric]
-              const share = shareOf(v, total)
+              const share = additive ? shareOf(v, total) : null
 
               return (
                 <li key={r.key} data-testid={`ranked-row-${r.key}`} onMouseEnter={() => setActive(r.key)} onMouseLeave={() => setActive(null)}

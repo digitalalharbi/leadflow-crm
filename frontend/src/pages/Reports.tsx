@@ -28,7 +28,7 @@ import {
   SkeletonTable, Table, TableWrap, Td, Th, Tr,
 } from '@/components/ui'
 import {
-  CampaignMatrix, CampaignQualityChart, ChartCard, ConversionDriversChart,
+  CampaignMatrix, CampaignQualityChart, ChartCard, DriversBoard,
   DistributionBar, TeamComparisonChart, type TeamRow,
   LostReasonsChart, PlatformPerformanceChart, ResponseTimeChart,
   TEMPERATURE_COLOR, formatDuration,
@@ -370,7 +370,7 @@ function DriversTab({
           }
         }
       >
-        <ConversionDriversChart
+        <DriversBoard
           rows={data?.speed.buckets.map((bucket) => ({ ...bucket, key: bucket.bucket })) ?? []}
           label={(key) => t(`charts.drivers.${key}`)}
           testId="drivers-speed-bars"
@@ -398,7 +398,7 @@ function DriversTab({
           }
         }
       >
-        <ConversionDriversChart
+        <DriversBoard
           rows={data?.score.bands.map((band) => ({ ...band, key: band.band })) ?? []}
           label={(key) => t(`charts.drivers.${key}`)}
           testId="drivers-score-bars"

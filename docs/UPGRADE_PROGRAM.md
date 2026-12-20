@@ -55,8 +55,10 @@ is stated only where it was verified.
 
 ## Shared boards: what is not migrated yet
 
+The drivers tab (response speed and score) moved to the ring and ranked board in `feat/reports-drivers-board`: leads, won and win rate switch in one component; the rate never feeds the ring (`additive: false`). `IMPLEMENTED_NOT_VERIFIED`.
+
 Still on the older charts or plain tables (use the three boards next): reports tabs team, campaigns (table), platforms,
-lost reasons, drivers, quality and marketing-sales; the manager command centre and ops home on the dashboard; the
+quality and marketing-sales; the manager command centre and ops home on the dashboard; the
 campaign-revenue panel; tracking hub funnels. The `/integrations` skeleton that stays under the first card was reported
 live and is not investigated here. Reports and the dashboard now both open on the last 30 days; the backend lead
 counters are being unified by another change, so a remaining difference between the two screens is a backend one.

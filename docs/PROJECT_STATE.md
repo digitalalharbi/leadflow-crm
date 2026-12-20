@@ -263,3 +263,11 @@ Superseded on 2026-12-13 by the section at the top; only the mail item is still 
 1. Owner: confirm one real email arrives, or read `email_auth_failure` in the next deploy log.
 2. Fix `RESTORE_CHECK=FAIL` (suggested: `pg_isready -h 127.0.0.1` in `scripts/restore-check.sh`) on its own branch; not part of the `mohtam-autopilot` queue.
 3. #298 (WSLA) waits on `develop` for a release the owner asks for. The autopilot queue is empty.
+
+## Autopilot queue closed — 2026-12-20 (التقرير الختامي)
+
+- v0.9.23 (main `27846d1c`, #346, tag `v0.9.23`) — LIVE_VERIFIED: deploy run 49119670356 succeeded; serving 27846d1c, `FIRST_CLIENT_SMOKE=PASS`, `RESTORE CHECK: PASS`, `SMOKE: PASS` 9/0; `/` and `/api/v1/public/plans` answer 200 (checked 2026-12-20).
+- #344 (docs) and #345 (Saudi wording) merged before the release.
+- Mail still failing: `email_auth_failure count=642 sent_after=0` — owner-only (MAIL_PASSWORD).
+- Owner-only items: rotate MAIL_PASSWORD; `mohtam:demo-access` on the VPS; plan prices in the console; Google sign-in invitation; old demo workspace decision; off-server backup destination; any VPS command.
+- Queue is empty. The owner's interactive session disables the `mohtam-autopilot` task (refused when unattended).

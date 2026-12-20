@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Lock, Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { OptionChips } from '@/components/boards'
 import { Badge, Button, Card, CardBody, ErrorState, Input, PageHeader, Select, Skeleton, Tabs } from '@/components/ui'
 import { TableWrap } from '@/components/ui/Table'
 import { useApiError } from '@/hooks/useApiError'
@@ -167,9 +168,13 @@ function RoleEditor({ state, role, onDone }: { state: AccessState; role: AccessR
             <Input label={t('access.roleName')} value={name} onChange={(e) => setName(e.target.value)} data-testid="access-role-name" />
             <Input label={t('access.roleDescription')} value={description} onChange={(e) => setDescription(e.target.value)} />
             {role === null && (
-              <Select label={t('access.behavesLike')} hint={t('access.behavesLikeHint')} value={base} onChange={(e) => setBase(e.target.value as UserRole)} data-testid="access-role-base">
-                {BASES.map((b) => <option key={b} value={b}>{t(`roles.${b}`)}</option>)}
-              </Select>
+              <OptionChips
+                label={t('access.behavesLike')}
+                testId="access-role-base"
+                value={base}
+                onChange={(v) => setBase(v as UserRole)}
+                options={BASES.map((b) => ({ key: b, label: t(`roles.${b}`) }))}
+              />
             )}
             <div className="flex flex-wrap items-end gap-4 pb-1">
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={scoped} onChange={(e) => setScoped(e.target.checked)} />{t('roles.scoped')}</label>
@@ -269,9 +274,13 @@ function InterfaceTab({ state }: { state: AccessState }) {
     <Card>
       <CardBody className="space-y-4">
         <div className="flex flex-wrap items-end gap-3">
-          <Select label={t('access.forRole')} value={roleKey} onChange={(e) => setRoleKey(e.target.value)} data-testid="interface-role">
-            {editable.map((r) => <option key={r.key} value={r.key}>{roleName(r, t)}</option>)}
-          </Select>
+          <OptionChips
+            label={t('access.forRole')}
+            testId="interface-role"
+            value={roleKey}
+            onChange={setRoleKey}
+            options={editable.map((r) => ({ key: r.key, label: roleName(r, t) }))}
+          />
           <Button loading={save.isPending} onClick={() => save.mutate()} data-testid="interface-save">{t('common.save')}</Button>
         </div>
         <p className="t-caption">{t('access.interfaceHint')}</p>
@@ -373,11 +382,17 @@ function OverridesTab({ state }: { state: AccessState }) {
       <CardBody className="space-y-3" data-testid="access-overrides">
         <p className="t-caption">{t('access.layersHint')}</p>
         <div className="flex flex-wrap items-end gap-3">
-          <Select label={t('access.layer')} value={layer} onChange={(e) => setLayer(e.target.value as Layer)} data-testid="override-layer">
-            <option value="workspace">{t('access.layerWorkspace')}</option>
-            <option value="project">{t('access.layerProject')}</option>
-            <option value="user">{t('access.layerUser')}</option>
-          </Select>
+          <OptionChips
+            label={t('access.layer')}
+            testId="override-layer"
+            value={layer}
+            onChange={(v) => setLayer(v as Layer)}
+            options={[
+              { key: 'workspace', label: t('access.layerWorkspace') },
+              { key: 'project', label: t('access.layerProject') },
+              { key: 'user', label: t('access.layerUser') },
+            ]}
+          />
           {layer === 'project' && (
             <>
               <Select label={t('access.project')} value={projectId} onChange={(e) => setProjectId(e.target.value)} data-testid="override-project">

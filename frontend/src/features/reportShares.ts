@@ -74,6 +74,8 @@ export interface ReportShare {
   compare: boolean
   /** How often an open page refreshes itself, in seconds. */
   refresh_seconds: number
+  /** How it opens for a reader. */
+  default_view?: 'page' | 'slides'
   days: number
   filters?: ReportFilters | null
   project: { id: string; name: string } | null
@@ -117,6 +119,7 @@ export interface ShareInput {
   layout?: LayoutItem[]
   compare?: boolean
   refresh_seconds?: number
+  default_view?: 'page' | 'slides'
   days?: number
   filters?: ReportFilters | null
   project_id?: string | null
@@ -207,7 +210,7 @@ export type KpiKey = 'leads' | 'interested' | 'visits' | 'reservations' | 'won' 
 
 /** What a shared link shows. Only the sections that are on are present, in the order the owner chose. */
 export interface SharedReportData {
-  report: { name: string; template: ReportTemplate; days: number; from: string; to: string; generated_at: string; currency: string; compare: boolean; refresh_seconds: number; previous?: { from: string; to: string } }
+  report: { name: string; template: ReportTemplate; days: number; from: string; to: string; generated_at: string; currency: string; compare: boolean; refresh_seconds: number; default_view?: 'page' | 'slides'; platform_options?: string[]; platform_picked?: string[]; previous?: { from: string; to: string } }
   sections: ReportSection[]
   workspace: { name: string | null; color: string | null; logo_url: string | null }
   kpis?: Partial<Record<KpiKey, number | null>>
@@ -263,8 +266,10 @@ export type SharedReportResult =
  * Opens a shared report. Public — no session — so it asks the server directly and reads the
  * status itself: "a password is needed" and "this ended" are screens, not errors.
  */
-export async function fetchSharedReport(token: string, password?: string, refresh = false): Promise<SharedReportResult> {
+export async function fetchSharedReport(token: string, password?: string, refresh = false, platform = ''): Promise<SharedReportResult> {
   const response = await http.get(`/shared/reports/${token}`, {
+    // A reader narrowing to a platform: the server does the narrowing and only within what the owner allows.
+    params: platform ? { platforms: platform } : undefined,
     // An open page asking again is the same view, not another one.
     headers: { ...(password ? { 'X-Share-Password': password } : {}), ...(refresh ? { 'X-Share-Refresh': '1' } : {}) },
     validateStatus: () => true,

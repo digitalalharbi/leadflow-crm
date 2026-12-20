@@ -130,3 +130,5 @@ counters are being unified by another change, so a remaining difference between 
 - 2026-12-21: CSV import project choice uses option chips (column mapping stays a select per header). `IMPLEMENTED_NOT_VERIFIED`.
 
 - 2026-12-21: Live and saved report links (and their previews) open as a page and can be read as slides, one section at a time with next/previous, a counter and arrow keys; print keeps the whole page. Option chips, no tab bar. Frontend only. `IMPLEMENTED_NOT_VERIFIED`: Vitest `SharedReportSlides.test.tsx`; no e2e yet. Show/hide, reorder, per-figure choice, templates, draft preview and server-side hiding already existed and are unchanged.
+
+- 2026-12-21: Shared report: platform chips (the server narrows, only within what the owner allows; never saved), a saved per-report default view (page or slides, `report_shares.default_view`, migration `2026_12_21_110000`), and a slides e2e spec. Built on #385. `IMPLEMENTED_NOT_VERIFIED`: backend and Vitest run locally, the e2e spec was written but not run here.

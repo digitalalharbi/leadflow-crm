@@ -107,3 +107,4 @@ counters are being unified by another change, so a remaining difference between 
 
 - 2026-12-20: Campaigns and Creatives filters (period, platform) are option chips, not dropdowns. IMPLEMENTED_NOT_VERIFIED.
 - 2026-12-20: Partners filters (type, period) are option chips. IMPLEMENTED_NOT_VERIFIED.
+- 2026-12-20: Reports quality tab: the "real customers" bars became the shared ring and ranked board (qualified, leads, won, revenue; the qualified rate never feeds the ring). Funnel, ranking and table kept with their test ids. IMPLEMENTED_NOT_VERIFIED.

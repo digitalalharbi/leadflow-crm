@@ -6,6 +6,7 @@ use App\Domain\Mail\DeliveryResult;
 use App\Domain\Mail\MailerProvider;
 use App\Domain\Mail\OutboundEmail;
 use App\Models\Integration;
+use App\Support\OutboundGuard;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Throwable;
@@ -58,6 +59,10 @@ final class TenantSmtpMailer implements MailerProvider
 
         $config = $this->integration->config;
         $encryption = $config['encryption'] ?? 'tls';
+
+        if ($blocked = OutboundGuard::refusal('workspace smtp')) {
+            return DeliveryResult::failed($blocked, retryable: false);
+        }
 
         try {
             $id = '<'.Str::uuid().'@'.(parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'mohtam.local').'>';

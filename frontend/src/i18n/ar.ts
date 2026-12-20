@@ -1943,6 +1943,38 @@ export default {
     },
   },
 
+  messaging: {
+    delivery: 'التسليم', period: 'الفترة', channel: 'القناة', whatsapp: 'واتساب', email: 'بريد', you: 'شركتك',
+    days: { 1: 'اليوم', 7: '7 أيام', 30: '30 يوم', 90: '90 يوم' },
+    metric: { sent: 'أُرسلت', delivered: 'وصلت', read: 'قُرئت', replied: 'ردّ العميل', failed: 'فشلت' },
+    noSignal: 'المزوّد ما يعطي هذه الإشارة', noFailures: 'ما فيه فشل', byTemplate: 'حسب الرسالة', noTemplates: 'ما فيه رسائل مسجّلة بعد',
+    simulated: '{{n}} تجريبية', simulatedHint: 'رسائل مزوّد تجريبي: ما وصلت لأحد ولا تُحسب',
+    whyFailed: 'ليش فشلت', reasonFilter: 'السبب', usedBy: 'في {{n}} قاعدة',
+    successExcludes: 'لا تشمل {{n}} خطوة تعذّر تنفيذها بسبب إعداد ناقص',
+    reason: {
+      mail_credentials: 'دخول بريد المنصة', whatsapp_not_connected: 'واتساب غير مربوط', no_project_files: 'المشروع بلا ملفات', template_not_approved: 'قالب غير معتمد',
+      opted_out: 'العميل أوقف الرسائل', window_closed: 'نافذة 24 ساعة مغلقة', invalid_number: 'رقم أو بريد غير صالح', rate_limited: 'حد الإرسال', provider_error: 'خطأ من المزوّد', other: 'سبب آخر',
+    },
+    fix: {
+      mail_credentials: 'غيّر كلمة مرور بريد الإرسال (MAIL_PASSWORD)', whatsapp_not_connected: 'اربط واتساب من التكاملات', no_project_files: 'أضف ملفات لمشروع العميل',
+      template_not_approved: 'سجّل اعتماد Meta للقالب', opted_out: 'اختيار العميل — لا يُعاد الإرسال', window_closed: 'استخدم قالبًا معتمدًا لبدء المحادثة',
+      invalid_number: 'صحّح الرقم أو البريد', rate_limited: 'يزول تلقائيًا', provider_error: 'تُعاد المحاولة تلقائيًا', other: 'راجع تفاصيل الخطوة',
+    },
+    actor: { owner: 'على مالك المنصة', admin: 'على مدير المساحة', rep: 'على المندوب', none: 'بدون إجراء' },
+    approval: {
+      draft: 'مسودة', pending: 'عند Meta', approved: 'معتمد', rejected: 'مرفوض', unknown: 'غير مسجّل',
+      draftTip: 'ما أُرسل لـ Meta بعد', pendingTip: 'بانتظار ردّ Meta', approvedTip: 'يبدأ محادثة بعد 24 ساعة', rejectedTip: 'رفضته Meta', unknownTip: 'سُجّل قبل تتبع الاعتماد',
+      why: 'سبب الرفض',
+      to: { draft: 'عدّلته من جديد', pending: 'أرسلته لـ Meta', approved: 'اعتمدته Meta', rejected: 'رفضته Meta' },
+    },
+    library: {
+      title: 'المكتبة', stage: 'المرحلة', add: 'أضف مطفأة', addShown: 'أضف الظاهر ({{n}})', installed: 'مضافة', added: 'أُضيفت {{n}} رسالة مطفأة',
+    },
+    stage: {
+      first_contact: 'أول تواصل', no_answer: 'ما رد', follow_up: 'متابعة', appointment_reminder: 'تذكير موعد', post_visit: 'بعد الزيارة', reactivation: 'إعادة تواصل', thank_you: 'شكر',
+    },
+  },
+
   studio: {
     title: 'البريد', templates: 'النماذج', log: 'سجل الإرسال', add: 'نموذج جديد', empty: 'ما فيه نماذج بعد', emptyHint: 'أنشئ أول رسالة وشاهدها كما ستصل عميلك.',
     blocks: 'أجزاء إضافية (اسحب لترتيبها)', moveUp: 'أعلى', moveDown: 'أسفل', block: { heading: 'عنوان', text: 'نص', button: 'زر', image: 'صورة', divider: 'فاصل' },
@@ -1975,6 +2007,9 @@ export default {
       interested_follow_up: 'اهتمام: متابعة اليوم التالي',
       visit_invite: 'اهتمام: دعوة لزيارة',
       final: 'اهتمام: كلمة أخيرة',
+      post_visit: 'بعد الزيارة',
+      reactivation: 'إعادة تواصل',
+      thank_you: 'شكر',
     },
     audience: { investment: 'مستثمر', end_user: 'للسكن' },
     title: 'الرسائل المحفوظة',
@@ -1993,7 +2028,7 @@ export default {
     metaLanguage: 'لغة القالب',
     parameters: 'متغيرات القالب بالترتيب',
     addParameter: 'إضافة متغير',
-    variable: { name: 'اسم العميل', agent: 'اسم المندوب', company: 'الشركة', project: 'المشروع', city: 'المدينة', price: 'السعر', facts: 'معلومات المشروع', questions: 'أسئلة التأهيل', link: 'الرابط' },
+    variable: { name: 'اسم العميل', agent: 'اسم المندوب', company: 'الشركة', project: 'المشروع', city: 'المدينة', price: 'السعر', facts: 'معلومات المشروع', questions: 'أسئلة التأهيل', link: 'الرابط', appointment_time: 'وقت الموعد' },
   },
 
   files: {

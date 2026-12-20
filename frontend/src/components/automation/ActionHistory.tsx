@@ -8,6 +8,8 @@ import { Button, EmptyState, Skeleton } from '@/components/ui'
 import { decideHistory, fetchHistory, type HistoryResult } from '@/features/automation'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
+import { REASONS } from '@/features/messaging'
+import { FailureReason } from '@/components/messaging/FailureReason'
 import { cn } from '@/lib/cn'
 
 const RESULTS: Array<HistoryResult | ''> = ['', 'completed', 'recovered', 'waiting', 'needs_human', 'failed', 'skipped']
@@ -28,14 +30,15 @@ const CHANNEL_ICON: Record<string, LucideIcon> = { whatsapp: MessageCircle, emai
  * one line each: when, who, which rule, what, on which channel, what changed,
  * and how it ended. The proof that no step happened silently.
  */
-export function ActionHistory({ initialResult = '' }: { initialResult?: HistoryResult | '' }) {
+export function ActionHistory({ initialResult = '', initialReason = '' }: { initialResult?: HistoryResult | ''; initialReason?: string }) {
   const { t, i18n } = useTranslation()
   const [result, setResult] = useState<HistoryResult | ''>(initialResult)
+  const [reason, setReason] = useState(initialReason)
   const [page, setPage] = useState(1)
 
   const { data, isLoading } = useQuery({
-    queryKey: ['automation-history', result, page],
-    queryFn: () => fetchHistory({ result, page }),
+    queryKey: ['automation-history', result, reason, page],
+    queryFn: () => fetchHistory({ result, page, reason: result === 'failed' ? reason : '' }),
     placeholderData: keepPreviousData,
   })
 
@@ -62,7 +65,7 @@ export function ActionHistory({ initialResult = '' }: { initialResult?: HistoryR
             type="button"
             role="tab"
             aria-selected={result === key}
-            onClick={() => { setResult(key); setPage(1) }}
+            onClick={() => { setResult(key); setReason(''); setPage(1) }}
             className={cn(
               'rounded-full px-3 py-1.5 text-[0.9375rem] font-medium',
               result === key ? 'bg-[var(--brand)] text-[var(--brand-contrast)]' : 'bg-[var(--color-surface)] text-[var(--color-ink-muted)] shadow-[var(--shadow-card)] hover:text-[var(--color-ink)]',
@@ -73,6 +76,18 @@ export function ActionHistory({ initialResult = '' }: { initialResult?: HistoryR
           </button>
         ))}
       </div>
+
+      {result === 'failed' && (
+        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t('messaging.reasonFilter')} data-testid="history-reasons">
+          {['', ...REASONS].map((key) => (
+            <button key={key || 'any'} type="button" role="radio" aria-checked={reason === key} onClick={() => { setReason(key); setPage(1) }}
+              className={cn('rounded-full px-2.5 py-1 text-[0.8125rem] font-medium', reason === key ? 'bg-[var(--brand-soft)] text-[var(--brand-text)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]')}
+              data-testid={`history-reason-${key || 'any'}`}>
+              {key ? t(`messaging.reason.${key}`) : t('automation.history.all')}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="overflow-hidden rounded-[var(--radius-card)] bg-[var(--color-surface)] shadow-[var(--shadow-card)]">
         <div className="hidden grid-cols-[7.5rem_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1fr)_2.5rem_minmax(0,0.9fr)_7rem] gap-3 border-b border-[var(--color-line)] bg-[var(--color-surface-muted)] px-4 py-2.5 text-[0.875rem] font-semibold text-[var(--color-ink-muted)] lg:grid">
@@ -115,6 +130,9 @@ export function ActionHistory({ initialResult = '' }: { initialResult?: HistoryR
                   <span className={cn('w-fit rounded-full px-2 py-0.5 text-[0.8125rem] font-semibold', RESULT_STYLE[entry.result])} data-testid={`result-${entry.result}`}>
                     {t(`automation.result.${entry.result}`)}
                   </span>
+                  {entry.reason && (
+                    <span className="lg:col-span-full" data-testid="history-reason"><FailureReason {...entry.reason} /></span>
+                  )}
                   {(entry.can_approve || entry.can_retry) && (
                     <span className="flex flex-wrap gap-2 lg:col-span-full lg:justify-end" data-testid="history-decisions">
                       <Button size="sm" loading={decide.isPending && decide.variables?.id === entry.id} disabled={decide.isPending} onClick={() => decide.mutate({ id: entry.id, decision: entry.can_approve ? 'approve' : 'retry' })} data-testid={entry.can_approve ? 'history-approve' : 'history-retry'}>

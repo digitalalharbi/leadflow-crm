@@ -20,6 +20,7 @@ import {
 } from '@/components/visual'
 import type { AutomationSummary, HistoryResult } from '@/features/automation'
 import { formatNumber } from '@/lib/format'
+import { FailureReason } from '@/components/messaging/FailureReason'
 import { cn } from '@/lib/cn'
 
 type CardKey = keyof AutomationSummary['cards']
@@ -59,7 +60,7 @@ export function CentreSummary({
   onDrill,
 }: {
   data: AutomationSummary
-  onDrill: (target: Drill) => void
+  onDrill: (target: Drill, reason?: string) => void
 }) {
   const { t, i18n } = useTranslation()
 
@@ -110,7 +111,7 @@ export function CentreSummary({
                 {data.success_rate === null ? '—' : `${data.success_rate}%`}
               </span>
             </RingProgress>
-            <p className="t-caption">{t('automation.chart.successHint')}</p>
+            <p className="t-caption" title={data.failures && data.failures.setup > 0 ? t('messaging.successExcludes', { n: data.failures.setup }) : undefined}>{t('automation.chart.successHint')}{data.failures && data.failures.setup > 0 ? ' *' : ''}</p>
           </CardBody>
         </Card>
 
@@ -160,6 +161,23 @@ export function CentreSummary({
           </button>
         </Card>
       </div>
+
+      {/*
+        Why steps failed, grouped by whose move it is: a mailbox login, an unconnected number or a project with no files
+        is a set-up gap, not an automation that does not work, and each says what to do about it.
+      */}
+      {data.failures && data.failures.by_reason.length > 0 && (
+        <Card data-testid="automation-failure-reasons">
+          <CardBody className="flex flex-wrap items-center gap-1.5">
+            <h2 className="t-card-title me-2">{t('messaging.whyFailed')}</h2>
+            {data.failures.by_reason.map((reason) => (
+              <button key={reason.group} type="button" onClick={() => onDrill('failed', reason.group)} className="max-w-full" data-testid={`failure-reason-${reason.group}`}>
+                <FailureReason {...reason} plain />
+              </button>
+            ))}
+          </CardBody>
+        </Card>
+      )}
 
       {/* Honest by construction: no data, no figure; with data it is labelled an estimate. */}
       <Card data-testid="automation-workload">

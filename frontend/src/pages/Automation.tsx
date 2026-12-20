@@ -51,6 +51,7 @@ export function AutomationPage() {
   const [search, setSearch] = useState('')
   const [showAllTemplates, setShowAllTemplates] = useState(false)
   const [historyResult, setHistoryResult] = useState<HistoryResult | ''>('')
+  const [historyReason, setHistoryReason] = useState('')
   const navigate = useNavigate()
   // Few calls at once: the weak server queues parallel requests, so what sits below the fold waits for what is above it.
   const summary = useQuery({ queryKey: ['automation-summary', days], queryFn: () => fetchAutomationSummary(days) })
@@ -140,7 +141,7 @@ export function AutomationPage() {
     search.trim() === '' ? true : rule.name.includes(search.trim()),
   )
 
-  function drill(target: HistoryResult | 'rules' | 'leads' | '') {
+  function drill(target: HistoryResult | 'rules' | 'leads' | '', reason = '') {
     if (target === 'rules') {
       document.querySelector('[data-testid="rules-list"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
@@ -154,6 +155,7 @@ export function AutomationPage() {
     }
 
     setHistoryResult(target)
+    setHistoryReason(reason)
     setTab('history')
   }
 
@@ -324,7 +326,7 @@ export function AutomationPage() {
         </>
       )}
 
-      {tab === 'history' && <ActionHistory key={historyResult} initialResult={historyResult} />}
+      {tab === 'history' && <ActionHistory key={`${historyResult}:${historyReason}`} initialResult={historyResult} initialReason={historyReason} />}
       {tab === 'routines' && <RoutinesPanel />}
       {tab === 'agents' && <AgentsPanel />}
 

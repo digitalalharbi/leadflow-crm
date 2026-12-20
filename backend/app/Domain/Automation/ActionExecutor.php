@@ -536,7 +536,7 @@ class ActionExecutor
         // of a message whether a rep or a rule sent it.
         $this->reached($lead, $message);
 
-        return ['ok' => true, 'description' => "أُرسلت رسالة واتساب '{$template->name}'."];
+        return ['ok' => true, 'channel' => 'whatsapp', 'description' => "أُرسلت رسالة واتساب '{$template->name}'."];
     }
 
     /**
@@ -573,7 +573,7 @@ class ActionExecutor
 
         $this->reached($lead, $message);
 
-        return ['ok' => true, 'description' => "أُرسل بريد '{$template->name}'."];
+        return ['ok' => true, 'channel' => 'email', 'description' => "أُرسل بريد '{$template->name}'."];
     }
 
     /**
@@ -848,9 +848,16 @@ class ActionExecutor
     private function startNurture(Lead $lead, array $action): array
     {
         $sent = $this->sendWhatsapp($lead, ['purpose' => 'nurture'] + $action);
+        $whatsappWhy = $sent['ok'] ? null : (string) ($sent['description'] ?? '');
 
         if (! $sent['ok']) {
             $sent = $this->sendEmail($lead, ['purpose' => 'nurture'] + $action);
+
+            // Said as it was: WhatsApp did not go, and what happened on email. A history that shows only the
+            // second attempt hides the first reason, and a "WhatsApp" row for an email hides the channel.
+            $sent['description'] = $sent['ok']
+                ? 'تعذّر واتساب ('.$whatsappWhy.') فأُرسلت الرعاية بالبريد. '.($sent['description'] ?? '')
+                : 'تعذّرت الرعاية — واتساب: '.$whatsappWhy.' — البريد: '.($sent['description'] ?? '');
         }
 
         if ($sent['ok'] && $lead->fresh()?->automation_state !== Lead::AUTOMATION_NURTURING) {

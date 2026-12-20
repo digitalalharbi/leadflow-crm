@@ -2,6 +2,7 @@
 
 namespace App\Domain\Automation;
 
+use App\Domain\Messaging\FailureReasons;
 use App\Enums\ActivityType;
 use App\Models\Appointment;
 use App\Models\AutomationActionLog;
@@ -9,6 +10,7 @@ use App\Models\AutomationRule;
 use App\Models\Lead;
 use App\Models\LeadActivity;
 use App\Models\User;
+use App\Services\Email\EmailManager;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -60,17 +62,57 @@ class AutomationCentre
 
         $completed = $this->logs($from, $now)->where('result', AutomationActionLog::COMPLETED)->count();
         $failed = $cards['failed']['value'];
+        $failures = $this->failures($from, $now);
+
+        // A step that could not run because something is not set up (a mailbox login, an unconnected number, a project
+        // with no files) says nothing about whether the automation works. The ring counts what was attempted and
+        // either arrived or did not; set-up gaps are listed beside it with whose move each one is.
+        $delivery = $failed - $failures['setup'] - $failures['consent'];
 
         return [
             'days' => $days,
             'cards' => $cards,
-            'success_rate' => $completed + $failed > 0 ? (int) round($completed / ($completed + $failed) * 100) : null,
+            'failures' => $failures,
+            'success_rate' => $completed + $delivery > 0 ? (int) round($completed / ($completed + $delivery) * 100) : null,
+            'success_rate_with_setup' => $completed + $failed > 0 ? (int) round($completed / ($completed + $failed) * 100) : null,
             'qualification' => $this->qualification($from, $now),
             'follow_up_trend' => $this->daily($days < 14 ? 14 : $days, fn ($a, $b) => $this->logs($a, $b)->where('result', AutomationActionLog::COMPLETED)
                 ->where(fn ($q) => $q->whereNotNull('scheduled_action_id')->orWhereIn('action_type', ['schedule_follow_up', 'create_call_task'])->orWhere('trigger', 'lead.no_reply'))->count()),
             'human_vs_automated' => $this->humanVsAutomated($days < 14 ? 14 : $days),
             'funnel' => $this->funnel($from, $now),
             'workload' => $this->workload($from, $now),
+        ];
+    }
+
+    /**
+     * The period's failed steps by reason, each with whose move it is. Grouped in the database from the stored words,
+     * so history written before the grouping existed is explained too.
+     *
+     * @return array{total:int, setup:int, consent:int, delivery:int, by_reason:list<array{group:string,kind:string,actor:string,count:int}>}
+     */
+    public function failures(Carbon $from, Carbon $to): array
+    {
+        $ownMail = app(EmailManager::class)->provider() === 'smtp';
+
+        $rows = $this->logs($from, $to)->where('result', AutomationActionLog::FAILED)
+            ->selectRaw(FailureReasons::sqlCase(['description']).' as reason, count(*) as total')
+            ->groupBy('reason')->orderByDesc('total')->get();
+
+        $by = $rows->map(fn ($row) => [
+            'group' => $row->reason,
+            'kind' => FailureReasons::kindOf($row->reason),
+            'actor' => FailureReasons::actorOf($row->reason, $ownMail),
+            'count' => (int) $row->total,
+        ])->values();
+
+        $of = fn (string $kind) => (int) $by->where('kind', $kind)->sum('count');
+
+        return [
+            'total' => (int) $by->sum('count'),
+            'setup' => $of(FailureReasons::SETUP),
+            'consent' => $of(FailureReasons::CONSENT),
+            'delivery' => $of(FailureReasons::DELIVERY),
+            'by_reason' => $by->all(),
         ];
     }
 
@@ -185,6 +227,7 @@ class AutomationCentre
             ->with(['lead:id,uuid,full_name,score', 'rule:id,uuid,name'])
             ->when($filters['result'] ?? null, fn ($q, $r) => $q->where('result', $r))
             ->when($filters['action'] ?? null, fn ($q, $a) => $q->where('action_type', $a))
+            ->when($filters['reason'] ?? null, fn ($q, $g) => $q->where('result', AutomationActionLog::FAILED)->whereRaw('('.FailureReasons::sqlCase(['description']).') = ?', [$g]))
             ->when($filters['rule'] ?? null, fn ($q, $uuid) => $q->whereHas('rule', fn ($r) => $r->where('uuid', $uuid)))
             ->when($filters['lead'] ?? null, fn ($q, $uuid) => $q->whereHas('lead', fn ($l) => $l->where('uuid', $uuid)))
             ->orderByDesc('happened_at')

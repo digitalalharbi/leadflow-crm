@@ -30,7 +30,7 @@ import {
 import {
   CampaignMatrix, CampaignQualityChart, ChartCard, DriversBoard,
   DistributionBar, TeamComparisonChart, type TeamRow,
-  LostReasonsChart, PlatformPerformanceChart, ResponseTimeChart,
+  LostReasonsChart, PlatformsBoard, ResponseTimeChart,
   TEMPERATURE_COLOR, formatDuration,
 } from '@/components/charts'
 import type { CampaignQualityRow, DashboardData, Project, Ref, ReportRow } from '@/types/api'
@@ -265,7 +265,7 @@ export function ReportsPage() {
           emptyMessage={t('campaignQuality.empty')}
           testId="report-platforms"
         >
-          <PlatformPerformanceChart rows={campaigns.data?.rows ?? []} />
+          <PlatformsBoard rows={campaigns.data?.rows ?? []} />
         </ChartCard>
       )}
 

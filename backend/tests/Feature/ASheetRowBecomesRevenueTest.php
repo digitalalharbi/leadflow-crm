@@ -89,7 +89,7 @@ class ASheetRowBecomesRevenueTest extends TestCase
         ]));
 
         $headers = ['id', 'created_time', 'ad_id', 'ad_name', 'adset_id', 'adset_name', 'campaign_id', 'campaign_name', 'form_id', 'form_name', 'platform', 'هل_تفضل_فيلا_أم_شقة؟', 'full_name', 'phone_number', 'email'];
-        $row = ['l:9001', '2026-10-22T10:00:00+0300', 'ad-1', 'فيديو الواجهة', 'as-1', 'الرياض 30-45', 'c-1', 'النرجس — أكتوبر', 'f-1', 'نموذج النرجس', 'fb', 'فيلا', 'أحمد السبيعي', 'p:0551234567', 'ahmed@example.com'];
+        $row = ['l:9001', now()->subMinutes(10)->format('Y-m-d\TH:i:sP'), 'ad-1', 'فيديو الواجهة', 'as-1', 'الرياض 30-45', 'c-1', 'النرجس — أكتوبر', 'f-1', 'نموذج النرجس', 'fb', 'فيلا', 'أحمد السبيعي', 'p:0551234567', 'ahmed@example.com'];
         $rows = [$row];
 
         Http::fake([

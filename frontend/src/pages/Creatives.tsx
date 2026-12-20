@@ -7,6 +7,7 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, Drawer, EmptyState, PageHeader, Select, Skeleton, Textarea } from '@/components/ui'
+import { FilterChips, OptionChips } from '@/components/boards'
 import { RingProgress, StatusPill, type StatusKey } from '@/components/visual'
 import { platformColor } from '@/components/charts'
 import { ApiError } from '@/lib/api'
@@ -46,13 +47,10 @@ export function CreativesPage() {
         title={t('creatives.title')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Select value={String(days)} onChange={(e) => setDays(Number(e.target.value))} className="filter-pill min-w-32" aria-label={t('common.date')}>
-              {[7, 30, 90].map((d) => <option key={d} value={d}>{t('dashboard.lastDays', { count: d })}</option>)}
-            </Select>
-            <Select value={platform} onChange={(e) => setPlatform(e.target.value)} className="filter-pill min-w-32" aria-label={t('leads.platform')}>
-              <option value="">{t('campaigns.allPlatforms')}</option>
-              {['meta', 'tiktok', 'google_ads', 'snapchat', 'x', 'linkedin'].map((p) => <option key={p} value={p}>{t(`platforms.${p}`)}</option>)}
-            </Select>
+            <OptionChips label={t('common.date')} value={String(days)} onChange={(k) => setDays(Number(k))} testId="creatives-range"
+              options={[7, 30, 90].map((d) => ({ key: String(d), label: t('dashboard.lastDays', { count: d }) }))} />
+            <FilterChips label={t('leads.platform')} value={platform} onChange={setPlatform} allLabel={t('campaigns.allPlatforms')} testId="creatives-platform"
+              options={['meta', 'tiktok', 'google_ads', 'snapchat', 'x', 'linkedin'].map((p) => ({ key: p, label: t(`platforms.${p}`), color: platformColor(p) }))} />
           </div>
         }
       />

@@ -55,8 +55,11 @@ is stated only where it was verified.
 
 ## Shared boards: what is not migrated yet
 
+The drivers tab (response speed and score) moved to the ring and ranked board in `feat/reports-drivers-board`: leads, won and win rate switch in one component; the rate never feeds the ring (`additive: false`). `IMPLEMENTED_NOT_VERIFIED`.
+
 Still on the older charts or plain tables (use the three boards next): reports tabs team, campaigns (table), platforms,
-lost reasons, drivers, quality and marketing-sales; the manager command centre and ops home on the dashboard; the
+quality and marketing-sales (the lost-reasons tab moved to the ring + ranked board, `IMPLEMENTED_NOT_VERIFIED`:
+unit-tested, not seen in a browser); the manager command centre and ops home on the dashboard; the
 campaign-revenue panel; tracking hub funnels. The `/integrations` skeleton that stays under the first card was reported
 live and is not investigated here. Reports and the dashboard now both open on the last 30 days; the backend lead
 counters are being unified by another change, so a remaining difference between the two screens is a backend one.
@@ -75,3 +78,27 @@ counters are being unified by another change, so a remaining difference between 
 - The digest e-mails carry conversion, first-contact speed, sales cycle, automation share and time saved; cost per opportunity stays on the screens (the digests already carry cost per lead).
 - `exec_automation` and the older `automation` section still count their own way (message split, success rate); `automation_share` is the one that follows the Automation centre's definitions, and its test pins the two together.
 - Not looked at in a browser, in Safari/Firefox/Edge, or on a phone yet.
+
+### 2026-12-20 — reports gallery and form preview (`feat/campaignshub-parity-batch`)
+
+- Reports → live link tab: an empty list is now a gallery of ready reports; one tap makes a live link (copied) or a saved copy, or opens the draft preview; "build your own" still opens the builder. `IMPLEMENTED_NOT_VERIFIED` (Vitest only, not seen on production).
+- Forms list: every form, published or not, has a preview button that opens the builder on its preview pane (`?pane=preview`).
+- Frontend only: no query, route or policy changed, so no tenant-isolation test applies.
+- Still open: compact icon actions on share cards, sources and agents pages (sources need ad-platform apps registered by the owner; agents need an AI key), the journey rule's failures.
+
+### 2026-12-20 — share cards, compact actions (`feat/share-cards-compact`)
+
+- Report link cards: copy, edit, preview and email stay as labelled buttons; schedule, analytics, regenerate, pause/resume, duplicate, saved copy, archive, revoke and delete are icon buttons with a name on hover and for screen readers. Same handlers and test ids. `IMPLEMENTED_NOT_VERIFIED`. Frontend only, no tenant-isolation test applies.
+
+### 2026-12-20 — sheet rows dated long ago are history (`fix/sla-excludes-imported`)
+
+- Cause of the dashboard counting weeks-old sheet leads as past the 30-minute first-contact target: the Google Sheets importer dropped the row's own date, so every row became "created now" and was never marked history. The ad-platform puller already filed leads older than 7 days as history; the sheet importer now does the same (unreadable, empty or future dates stay live).
+- Effect: new rows dated more than 7 days back are dated by the sheet, kept out of response-time and first-contact measures, and do not start the welcome journey. Rows already in the database are not changed.
+- Tests: `ASheetIsALeadSourceTest` (history vs fresh vs undated); the revenue-chain fixture row now carries a recent date. No query, route or policy changed; tenant isolation unaffected. `IMPLEMENTED_NOT_VERIFIED`.
+
+### 2026-12-20 — live and saved filter on report links (`feat/share-kind-chips`)
+
+- Reports → live link tab: when the list holds both live links and saved copies, option chips (All / Live links / Saved, each with its count) split them, so a saved report is one tap away. No chips when only one kind exists. Frontend only; `IMPLEMENTED_NOT_VERIFIED`.
+
+- 2026-12-20: Campaigns and Creatives filters (period, platform) are option chips, not dropdowns. IMPLEMENTED_NOT_VERIFIED.
+- 2026-12-20: Partners filters (type, period) are option chips. IMPLEMENTED_NOT_VERIFIED.

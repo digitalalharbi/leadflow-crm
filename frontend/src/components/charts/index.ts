@@ -14,6 +14,7 @@ export { LeadFlowChart, FLOW_SERIES, type FlowSeries, type TimelinePoint } from 
 export { TeamComparisonChart, type TeamRow } from './TeamComparisonChart'
 export { VelocityChart, type VelocityStep } from './VelocityChart'
 export { StackedDayChart, type DayPoint } from './StackedDayChart'
+export { DriversBoard } from './DriversBoard'
 export { ConversionDriversChart, type DriverRow } from './ConversionDriversChart'
 export {
   IngestionChart, IngestionSources,

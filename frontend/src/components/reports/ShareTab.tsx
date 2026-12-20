@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, BarChart3, CalendarClock, Copy, Mail, Eye, EyeOff, GripVertical, KeyRound, Link2, Plus, RefreshCw, ShieldOff, Trash2 } from 'lucide-react'
+import { Archive, ArrowDown, ArrowUp, BarChart3, CalendarClock, Camera, Copy, CopyPlus, Pause, Play, Mail, Eye, EyeOff, GripVertical, KeyRound, Link2, Plus, RefreshCw, ShieldOff, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Badge, Button, Card, CardBody, Drawer, EmptyState, ErrorState, Input, Select, Skeleton } from '@/components/ui'
 import {
@@ -31,6 +31,7 @@ export function ShareTab({ startOpen = false }: { startOpen?: boolean }) {
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
   const [editing, setEditing] = useState<ReportShare | 'new' | null>(startOpen ? 'new' : null)
+  const [kindFilter, setKindFilter] = useState<'all' | 'live' | 'saved'>('all')
   const [analytics, setAnalytics] = useState<ReportShare | null>(null)
   const [preview, setPreview] = useState<ReportShare | null>(null)
   const [mailing, setMailing] = useState<ReportShare | null>(null)
@@ -71,10 +72,28 @@ export function ShareTab({ startOpen = false }: { startOpen?: boolean }) {
       </div>
 
       {data.shares.length === 0 ? (
-        <Card><CardBody><EmptyState icon={<Link2 className="size-6" />} title={t('share.emptyTitle')} body={t('share.emptyBody')} /></CardBody></Card>
+        <ReportGallery
+          presets={(data.presets ?? []).filter((p) => !p.needs_partner && !p.layout.some((row) => row.on && (data.unavailable ?? []).includes(row.key)))}
+          onMade={(share) => { refresh(); void copy(share.url) }}
+          onCustom={() => setEditing('new')}
+        />
       ) : (
+        <>
+        {data.shares.some((x) => x.kind === 'snapshot') && data.shares.some((x) => x.kind !== 'snapshot') && (
+          <OptionChips
+            label={t('share.kindFilter.label')}
+            value={kindFilter}
+            onChange={(key) => setKindFilter(key as 'all' | 'live' | 'saved')}
+            testId="share-kind-filter"
+            options={[
+              { key: 'all', label: `${t('share.kindFilter.all')} ${data.shares.length}` },
+              { key: 'live', label: `${t('share.kindFilter.live')} ${data.shares.filter((x) => x.kind !== 'snapshot').length}` },
+              { key: 'saved', label: `${t('share.kindFilter.saved')} ${data.shares.filter((x) => x.kind === 'snapshot').length}` },
+            ]}
+          />
+        )}
         <ul className="grid gap-3 md:grid-cols-2" data-testid="share-list">
-          {data.shares.map((share) => (
+          {data.shares.filter((x) => kindFilter === 'all' || (kindFilter === 'saved') === (x.kind === 'snapshot')).map((share) => (
             <li key={share.id} className="space-y-2 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)]" data-testid={`share-${share.id}`} data-status={share.status}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
@@ -106,22 +125,23 @@ export function ShareTab({ startOpen = false }: { startOpen?: boolean }) {
                 <Button size="sm" variant="secondary" onClick={() => setEditing(share)} data-testid="share-edit">{t('share.edit')}</Button>
                 <Button size="sm" variant="outline" icon={<Eye className="size-3.5" aria-hidden />} onClick={() => setPreview(share)} data-testid="share-preview">{t('share.preview')}</Button>
                 {share.status === 'active' && <Button size="sm" variant="outline" icon={<Mail className="size-3.5" aria-hidden />} onClick={() => setMailing(share)} data-testid="share-email">{t('emailDelivery.send')}</Button>}
-                <Button size="sm" variant="outline" icon={<CalendarClock className="size-3.5" aria-hidden />} onClick={() => setScheduling(share)} data-testid="share-schedule">{t('schedule.action')}</Button>
-                <Button size="sm" variant="outline" icon={<BarChart3 className="size-3.5" aria-hidden />} onClick={() => setAnalytics(share)} data-testid="share-analytics">{t('share.analytics')}</Button>
-                <Button size="sm" variant="outline" icon={<RefreshCw className="size-3.5" aria-hidden />} loading={act.isPending} onClick={() => act.mutate({ kind: 'regenerate', id: share.id })} data-testid="share-regenerate">{t('share.regenerate')}</Button>
-                {share.status === 'active' && <Button size="sm" variant="outline" loading={act.isPending} onClick={() => act.mutate({ kind: 'pause', id: share.id })} data-testid="share-pause">{t('share.pause')}</Button>}
-                {(share.status === 'paused' || share.status === 'archived') && <Button size="sm" variant="outline" loading={act.isPending} onClick={() => act.mutate({ kind: 'resume', id: share.id })} data-testid="share-resume">{t('share.resume')}</Button>}
-                <Button size="sm" variant="outline" loading={act.isPending} onClick={() => act.mutate({ kind: 'duplicate', id: share.id })} data-testid="share-duplicate">{t('share.duplicate')}</Button>
-                {share.kind !== 'snapshot' && <Button size="sm" variant="outline" loading={act.isPending} onClick={() => act.mutate({ kind: 'snapshot', id: share.id })} data-testid="share-snapshot">{t('share.snapshot')}</Button>}
-                {share.status !== 'archived' && share.status !== 'revoked' && <Button size="sm" variant="ghost" loading={act.isPending} onClick={() => act.mutate({ kind: 'archive', id: share.id })} data-testid="share-archive">{t('share.archive')}</Button>}
+                <Button size="icon" aria-label={t('schedule.action')} title={t('schedule.action')} variant="outline" icon={<CalendarClock className="size-4" aria-hidden />} onClick={() => setScheduling(share)} data-testid="share-schedule"/>
+                <Button size="icon" aria-label={t('share.analytics')} title={t('share.analytics')} variant="outline" icon={<BarChart3 className="size-4" aria-hidden />} onClick={() => setAnalytics(share)} data-testid="share-analytics"/>
+                <Button size="icon" aria-label={t('share.regenerate')} title={t('share.regenerate')} variant="outline" icon={<RefreshCw className="size-4" aria-hidden />} loading={act.isPending} onClick={() => act.mutate({ kind: 'regenerate', id: share.id })} data-testid="share-regenerate"/>
+                {share.status === 'active' && <Button size="icon" aria-label={t('share.pause')} title={t('share.pause')} icon={<Pause className="size-4" aria-hidden />} variant="outline" loading={act.isPending} onClick={() => act.mutate({ kind: 'pause', id: share.id })} data-testid="share-pause"/>}
+                {(share.status === 'paused' || share.status === 'archived') && <Button size="icon" aria-label={t('share.resume')} title={t('share.resume')} icon={<Play className="size-4" aria-hidden />} variant="outline" loading={act.isPending} onClick={() => act.mutate({ kind: 'resume', id: share.id })} data-testid="share-resume"/>}
+                <Button size="icon" aria-label={t('share.duplicate')} title={t('share.duplicate')} icon={<CopyPlus className="size-4" aria-hidden />} variant="outline" loading={act.isPending} onClick={() => act.mutate({ kind: 'duplicate', id: share.id })} data-testid="share-duplicate"/>
+                {share.kind !== 'snapshot' && <Button size="icon" aria-label={t('share.snapshot')} title={t('share.snapshot')} icon={<Camera className="size-4" aria-hidden />} variant="outline" loading={act.isPending} onClick={() => act.mutate({ kind: 'snapshot', id: share.id })} data-testid="share-snapshot"/>}
+                {share.status !== 'archived' && share.status !== 'revoked' && <Button size="icon" aria-label={t('share.archive')} title={t('share.archive')} icon={<Archive className="size-4" aria-hidden />} variant="ghost" loading={act.isPending} onClick={() => act.mutate({ kind: 'archive', id: share.id })} data-testid="share-archive"/>}
                 {share.status !== 'revoked' && (
-                  <Button size="sm" variant="outline" icon={<ShieldOff className="size-3.5" aria-hidden />} loading={act.isPending} onClick={() => act.mutate({ kind: 'revoke', id: share.id })} data-testid="share-revoke">{t('share.revoke')}</Button>
+                  <Button size="icon" aria-label={t('share.revoke')} title={t('share.revoke')} variant="outline" icon={<ShieldOff className="size-4" aria-hidden />} loading={act.isPending} onClick={() => act.mutate({ kind: 'revoke', id: share.id })} data-testid="share-revoke"/>
                 )}
-                <Button size="sm" variant="ghost" icon={<Trash2 className="size-3.5" aria-hidden />} loading={act.isPending} onClick={() => act.mutate({ kind: 'delete', id: share.id })} data-testid="share-delete">{t('common.delete')}</Button>
+                <Button size="icon" aria-label={t('common.delete')} title={t('common.delete')} variant="ghost" icon={<Trash2 className="size-4" aria-hidden />} loading={act.isPending} onClick={() => act.mutate({ kind: 'delete', id: share.id })} data-testid="share-delete"/>
               </div>
             </li>
           ))}
         </ul>
+        </>
       )}
 
       <ShareAnalyticsDrawer share={analytics} onClose={() => setAnalytics(null)} />
@@ -141,6 +161,56 @@ export function ShareTab({ startOpen = false }: { startOpen?: boolean }) {
         onSaved={(share) => { setEditing(null); refresh(); void copy(share.url) }}
       />
     </div>
+  )
+}
+
+/**
+ * First run: ready-made reports, one tap each. A live link opens the numbers as they are now; a saved
+ * copy freezes them as of today. The preview shows the report as the server would build it, kept nowhere.
+ */
+export function ReportGallery({ presets, onMade, onCustom }: { presets: ReportPreset[]; onMade: (share: ReportShare) => void; onCustom: () => void }) {
+  const { t } = useTranslation()
+  const toast = useUi((s) => s.toast)
+  const translateError = useApiError()
+  const [previewing, setPreviewing] = useState<ReportPreset | null>(null)
+
+  const make = useMutation({
+    mutationFn: async ({ preset, saved }: { preset: ReportPreset; saved: boolean }) => {
+      const created = await createShare({ name: t(`share.preset.${preset.key}`), preset: preset.key })
+
+      return saved ? shareAction(created.share.id, 'snapshot') : created
+    },
+    onSuccess: (result) => { toast(t('share.gallery.made'), 'success'); onMade(result.share) },
+    onError: (caught) => toast(translateError(caught), 'error'),
+  })
+
+  if (presets.length === 0) {
+    return <Card><CardBody><EmptyState icon={<Link2 className="size-6" />} title={t('share.emptyTitle')} body={t('share.emptyBody')} /></CardBody></Card>
+  }
+
+  return (
+    <section className="space-y-3" data-testid="report-gallery">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="t-section-title">{t('share.gallery.title')}</h3>
+        <Button size="sm" variant="outline" icon={<Plus className="size-3.5" aria-hidden />} onClick={onCustom} data-testid="gallery-custom">{t('share.gallery.custom')}</Button>
+      </div>
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {presets.map((p) => (
+          <li key={p.key} className="flex min-w-0 flex-col justify-between gap-3 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)]" data-testid={`gallery-${p.key}`}>
+            <div className="min-w-0">
+              <h4 className="t-small truncate font-semibold" title={t(`share.preset.${p.key}`)}>{t(`share.preset.${p.key}`)}</h4>
+              <p className="t-caption">{t(`share.presetHint.${p.key}`)}</p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <Button size="sm" icon={<Link2 className="size-3.5" aria-hidden />} loading={make.isPending} onClick={() => make.mutate({ preset: p, saved: false })} data-testid={`gallery-live-${p.key}`}>{t('share.gallery.live')}</Button>
+              <Button size="sm" variant="secondary" icon={<Camera className="size-3.5" aria-hidden />} loading={make.isPending} onClick={() => make.mutate({ preset: p, saved: true })} data-testid={`gallery-saved-${p.key}`}>{t('share.gallery.saved')}</Button>
+              <Button size="sm" variant="outline" icon={<Eye className="size-3.5" aria-hidden />} onClick={() => setPreviewing(p)} data-testid={`gallery-preview-${p.key}`}>{t('share.preview')}</Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <DraftPreviewDrawer open={previewing !== null} body={previewing ? { name: t(`share.preset.${previewing.key}`), preset: previewing.key } : null} onClose={() => setPreviewing(null)} />
+    </section>
   )
 }
 

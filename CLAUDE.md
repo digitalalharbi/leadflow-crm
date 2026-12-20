@@ -104,6 +104,9 @@ change that moves an item. CampaignsHub (`~/Developer/CampaignsHub`, read-only) 
 - **An item is done only when it works, is tested and is verified on production.** Otherwise it says how far it got,
   in the status vocabulary below.
 
+The design constitution, the data-integrity rules (`LeadCounters` as the single source of every lead number, the card
+count equal to the list it opens) and the parallel-development rules are written in full in [`AGENTS.md`](AGENTS.md).
+
 ## The gate
 
 ```bash

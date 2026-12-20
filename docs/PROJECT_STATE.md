@@ -10,7 +10,24 @@ the product, [`docs/REQUIREMENTS_MATRIX.md`](REQUIREMENTS_MATRIX.md) carries req
 and [`docs/GITHUB_FLOW.md`](GITHUB_FLOW.md) owns the branch and CI rules. Where this file and Git
 disagree, **Git is right and this file is stale.**
 
-Updated 2026-12-13.
+Updated 2026-12-20.
+
+## 2026-12-20 — release #359: deployed to production, `DEPLOYED_SMOKE_PASS`; not seen by eye
+
+`main` = `314f9d8d1e86693446e6a4f37ea7d757efadcc99` (#359, develop `53e7da6` to main). It holds #349–#356, #358 and the
+LeadCounters unification (one rule for every lead number on the dashboard, pipeline, digests and reports' lead lists).
+
+Evidence, Deploy production run 50607384438, attempt 2: attempt 1 failed at "Refuse a server whose working tree is not
+clean" because `ssh` to the VPS timed out (a connection failure, not a dirty tree); one re-run passed. Log: `Healthy
+after 1s, serving 314f9d8d`, `FIRST_CLIENT_SMOKE=PASS`, `RESTORE CHECK: PASS`, `SMOKE: PASS 9 passed, 0 failed`.
+
+Not done: `mohtam.pro` is refused from the agent shell (proxy 403), so no curl and no browser pass on production was made
+by the agent. Nothing here is `LIVE_VERIFIED`: the new counts, the digest links and the messaging screens were not looked at
+on production. Platform mail still fails authentication (`email_auth_failure count=764 last=2026-12-20 11:05
+sent_after=0`): owner only, rotate `MAIL_PASSWORD`.
+
+Next: a signed-in look on production at the dashboard, pipeline stage numbers and a daily digest link; then continue the
+upgrade program items in `docs/UPGRADE_PROGRAM.md`.
 
 ## 2026-12-13 — v0.9.23 is `LIVE_VERIFIED`; the autopilot queue is empty
 
@@ -263,3 +280,18 @@ Superseded on 2026-12-13 by the section at the top; only the mail item is still 
 1. Owner: confirm one real email arrives, or read `email_auth_failure` in the next deploy log.
 2. Fix `RESTORE_CHECK=FAIL` (suggested: `pg_isready -h 127.0.0.1` in `scripts/restore-check.sh`) on its own branch; not part of the `mohtam-autopilot` queue.
 3. #298 (WSLA) waits on `develop` for a release the owner asks for. The autopilot queue is empty.
+
+## Autopilot queue closed — 2026-12-20 (التقرير الختامي)
+
+- v0.9.23 (main `27846d1c`, #346, tag `v0.9.23`) — LIVE_VERIFIED: deploy run 49119670356 succeeded; serving 27846d1c, `FIRST_CLIENT_SMOKE=PASS`, `RESTORE CHECK: PASS`, `SMOKE: PASS` 9/0; `/` and `/api/v1/public/plans` answer 200 (checked 2026-12-20).
+- #344 (docs) and #345 (Saudi wording) merged before the release.
+- Mail still failing: `email_auth_failure count=642 sent_after=0` — owner-only (MAIL_PASSWORD).
+- Owner-only items: rotate MAIL_PASSWORD; `mohtam:demo-access` on the VPS; plan prices in the console; Google sign-in invitation; old demo workspace decision; off-server backup destination; any VPS command.
+- Queue is empty. The owner's interactive session disables the `mohtam-autopilot` task (refused when unattended).
+
+## تقرير نهاية قائمة الـautopilot — 2026-12-20
+
+- القائمة منتهية: #344 و#345 مدموجان في develop (2026-12-13). الإصدار v0.9.23 (`27846d1`) نُشر بنجاح (Deploy production، push، نجاح 2026-12-13).
+- إصدار لاحق: `main` = `314f9d8` (#359، 2026-12-20) نُشر أيضاً بنجاح في Deploy production؛ `https://mohtam.pro/` يعيد 200 (فحص curl). لم يُعاد فحص FIRST_CLIENT_SMOKE وRESTORE CHECK في هذه الجولة (لم تُقرأ سجلات النشر).
+- للمالك فقط: تدوير MAIL_PASSWORD (Hostinger و`.env.production` السطر 131)، وتشغيل `mohtam:demo-access` على الخادم، وأسعار الباقات، ودعوة Google، وقرار تعليق مساحة العرض القديمة، ووجهة النسخ الاحتياطي خارج الخادم.
+- المهمة المجدولة `mohtam-autopilot` تُعطَّل من الجلسة التفاعلية للمالك (التعطيل مرفوض في التشغيل غير المراقب).

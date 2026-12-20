@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowRightLeft, BadgeCheck, BellRing, Mail, MessageCircle, FileText, UserCog, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Skeleton } from '@/components/ui'
+import { PendingBlock } from '@/components/ui'
 import { AreaTrend } from '@/components/visual'
 import { simulateRule, type SimulationDays } from '@/features/automation'
 import { cn } from '@/lib/cn'
@@ -17,13 +17,13 @@ import { cn } from '@/lib/cn'
 export function SimulationPanel({ ruleId }: { ruleId: string }) {
   const { t } = useTranslation()
   const [days, setDays] = useState<SimulationDays>(7)
-  const { data } = useQuery({
+  const { data, isError, refetch } = useQuery({
     queryKey: ['automation-simulation', ruleId, days],
     queryFn: () => simulateRule(ruleId, days),
     placeholderData: (previous) => previous,
   })
 
-  if (!data) return <Skeleton className="h-40" />
+  if (!data) return <PendingBlock className="h-40" failed={isError} onRetry={() => void refetch()} />
 
   const sim = data.simulation
   const held = Object.entries(sim.messages.held)

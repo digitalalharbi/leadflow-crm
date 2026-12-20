@@ -144,3 +144,42 @@ the numbers above do not justify. Revisit when a single tenant passes roughly
 
 Measuring found one N+1: each lead read its project's settings on its own, 50 queries on Work Now. Work Now went from 64 queries to 14 and the lead list from 38 to 13. `ProjectSettingsQueriesTest` keeps it that way.
 
+
+## Every request and every screen start, Dec 20, 2026
+
+Reported on production: authenticated calls alone took 250–860 ms (`/api/health` about 150 ms), opening `/automation` fired
+about 25 parallel calls, and the slowest took 2–4 s. The read below is of the code, with the numbers measured **locally**
+(PHP 8.3, PostgreSQL 16, empty workspace, in-process, 25 calls a screen two seconds apart). They are not live numbers and no
+live gain is claimed: what the change removes is work and lock waits, and only a production read after release shows what
+that is worth on the small php-fpm pool.
+
+What was found, and what changed:
+
+| Cause | Where | Change |
+| --- | --- | --- |
+| One token UPDATE per call. Sanctum stamps `last_used_at` on every request, so a screen opening with two dozen calls queued two dozen writes on one row | Sanctum guard | `App\Models\PersonalAccessToken`: stamped at most once a minute, by a conditional UPDATE. Local: 25 writes in 25 calls, 0 after (calls inside the same minute) |
+| Two queries before every request, health check included: does `platform_settings` exist, then read it | `PlatformSettings::apply()`, run on boot and on every job | Rows cached for a minute in their stored, encrypted form, dropped on every console write. 0 queries on a warm request |
+| Lists of project names pulled the whole funnel board (about a dozen grouped passes over the leads), under five different query keys, so one screen could ask five times | `GET /projects`, pickers | `?lite=1` returns names only; one shared `['projects','list']` key. Local: 18 queries, now 5 |
+| The workspace settings row read again and again (6 to 10 times a request) | `Thresholds::workspace()` | Reads the row the request already loaded |
+| One integration lookup per provider and per source, 13 repeats | `IntegrationHealthReport` | One read of the workspace's integrations, one grouped read of last arrivals. Local: 42 queries, now 27 |
+| The automation summary was cached under a key with the workspace and no scope, so a company-limited member and an admin of one workspace shared an entry | `AutomationCentreController::summary` | `TenantCache`: the key always carries the tenant and the company, project and partner narrowing; nothing is cached with no workspace bound |
+| Three private channels authorised on every start | `useLiveFeed` | Two at start (own feed, workspace leads for managers); the development feed is joined only while the project's Development tab is open |
+| `/auth/me` sent again by every caller at once; `/companies` asked again on every screen after a 403 | `stores/auth.ts`, `features/companies.ts` | One request shared by simultaneous callers; a refused list is remembered as empty for five minutes |
+| `/integrations/health` could sit as a skeleton for the client's 30 s timeout times three tries | `IntegrationGrid` | 12 s per request, one retry, an error with retry, and "slow" after 15 s. The cards below share the same entry |
+
+Local per call (median of 25): `/auth/me` 9 → 8 queries, `/projects` 18 → 11 (5 with `lite`), `/integrations/health` 42 → 27,
+`/dashboard` 38 → 27, `/notifications` 7 → 6, `/follow-ups/counts` 8 → 7. In-process time moved 5.6 → 5.1 ms, 11.3 → 7.9 ms
+(4.9 ms with `lite`), 15.2 → 10.2 ms and 24.1 → 16.4 ms. Two dashboard query-budget tests that failed on `develop` now
+pass; no budget was raised.
+
+Skeletons: `PendingBlock` (an error with a retry the moment a read fails, "slow" after 15 s) replaces the bare skeleton on the
+automation routines, agents and simulation panels, the journey strip, ad connections, conversion health, notification
+preferences, email delivery, self-approval and anomaly settings. About forty other panels still show `Skeleton` when there is
+no data and have not been checked one by one.
+
+Not measured: the live pool, the cold first request after a deploy, the cost of the realtime handshake, and the cached summary
+(the 46 queries behind it are unchanged; only its sharing is now safe). `GET /companies` still answers 403 to a role the
+workspace refused; the client now asks once instead of on every screen.
+
+Proof that one workspace never reads another's cached answer: `RequestBootstrapCostTest::test_one_workspace_never_reads_another_workspaces_cached_answer`
+and `::test_two_people_of_one_workspace_under_different_companies_do_not_share_an_entry`.

@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { RotateCcw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Card, CardBody, CardHeader, Input, Select, Skeleton } from '@/components/ui'
+import { Card, CardBody, CardHeader, Input, Select, PendingBlock } from '@/components/ui'
 import { fetchAnomalySettings, saveAnomalySettings, type AlertKind, type AlertSetting, type Source } from '@/features/anomalySettings'
-import { fetchProjects } from '@/features/leads'
+import { projectListQuery } from '@/features/leads'
 import { useApiError } from '@/hooks/useApiError'
 import { cn } from '@/lib/cn'
 import { useUi } from '@/stores/ui'
@@ -28,8 +28,8 @@ export function AnomalySettingsPanel() {
   const [projectId, setProjectId] = useState('')
   const [draft, setDraft] = useState<Partial<Record<AlertKind, string>>>({})
 
-  const projects = useQuery({ queryKey: ['projects'], queryFn: fetchProjects })
-  const { data } = useQuery({ queryKey: ['anomaly-settings', projectId], queryFn: () => fetchAnomalySettings(projectId || undefined) })
+  const projects = useQuery({ ...projectListQuery })
+  const { data, isError, refetch } = useQuery({ queryKey: ['anomaly-settings', projectId], queryFn: () => fetchAnomalySettings(projectId || undefined) })
 
   const save = useMutation({
     mutationFn: (alerts: Parameters<typeof saveAnomalySettings>[0]) => saveAnomalySettings(alerts, projectId || undefined),
@@ -61,7 +61,7 @@ export function AnomalySettingsPanel() {
         </Select>
         {projectId && <p className="t-caption">{t('anomalySettings.projectHint')}</p>}
 
-        {!data ? <Skeleton className="h-72" /> : (
+        {!data ? <PendingBlock className="h-72" failed={isError} onRetry={() => void refetch()} /> : (
           <ul className="divide-y divide-[var(--color-line)]" data-testid="anomaly-list">
             {data.alerts.map((alert) => (
               <li key={alert.kind} className="grid items-center gap-3 py-3 sm:grid-cols-[1fr_auto]" data-testid={`alert-${alert.kind}`} data-enabled={alert.enabled}>

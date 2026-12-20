@@ -4,6 +4,7 @@ import { AlertCircle, Inbox, RefreshCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, buttonClasses } from './Button'
 import { cn } from '@/lib/cn'
+import { useStalled } from '@/hooks/useStalled'
 
 /** Shimmer placeholder. Pages never render blank while loading. */
 export function Skeleton({ className }: { className?: string }) {
@@ -71,6 +72,21 @@ export function EmptyState({
       {actions && <div className="mt-5 flex flex-wrap justify-center gap-2">{actions}</div>}
     </div>
   )
+}
+
+/**
+ * A placeholder that cannot last for ever: while the read is pending it is the skeleton, and the moment the read fails
+ * (or has taken fifteen seconds) it becomes an error with a retry. Use it wherever `!data` would otherwise mean "spin".
+ */
+export function PendingBlock({ className, failed, onRetry }: { className?: string; failed?: boolean; onRetry?: () => void }) {
+  const { t } = useTranslation()
+  const stalled = useStalled(!failed)
+
+  if (failed || stalled) {
+    return <ErrorState className="py-6" message={failed ? undefined : t('automation.slow')} onRetry={onRetry} />
+  }
+
+  return <Skeleton className={className} />
 }
 
 /** Error state with a retry — a dead end is never acceptable. */

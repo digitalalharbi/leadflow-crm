@@ -61,6 +61,9 @@ interface AuthState {
   reset: () => void
 }
 
+/** The /auth/me request in flight, if there is one. */
+let restoring: Promise<void> | null = null
+
 export const useAuth = create<AuthState>((set) => ({
   user: null,
   branding: null,
@@ -147,40 +150,49 @@ export const useAuth = create<AuthState>((set) => ({
     })
   },
 
-  /** Re-establishes the session on a page refresh. */
-  restore: async () => {
-    if (!tokenStorage.get()) {
-      set({ status: 'anonymous' })
-      return
-    }
+  /**
+   * Re-establishes the session on a page refresh. Several callers at once (the shell, a guard, a login that just
+   * finished) share one /auth/me request instead of each sending their own.
+   */
+  restore: () => {
+    restoring ??= (async () => {
+      if (!tokenStorage.get()) {
+        set({ status: 'anonymous' })
+        return
+      }
 
-    set({ status: 'loading' })
+      set({ status: 'loading' })
 
-    try {
-      const data = await apiGet<Partial<Access> & {
-        user: User
-        branding: Branding | null
-        is_super_admin: boolean
-        workspace_language: string | null
-        demo_mode: boolean
-        subscription?: Subscription | null
-        impersonation?: { reason: string; expires_at: string } | null
-      }>('/auth/me')
+      try {
+        const data = await apiGet<Partial<Access> & {
+          user: User
+          branding: Branding | null
+          is_super_admin: boolean
+          workspace_language: string | null
+          demo_mode: boolean
+          subscription?: Subscription | null
+          impersonation?: { reason: string; expires_at: string } | null
+        }>('/auth/me')
 
-      set({
-        user: withAccess(data.user, data),
-        branding: data.branding,
-        isSuperAdmin: data.is_super_admin,
-        workspaceLanguage: data.workspace_language,
-        demoMode: data.demo_mode,
-        subscription: data.subscription ?? null,
-        impersonation: data.impersonation ?? null,
-        status: 'authenticated',
-      })
-    } catch {
-      tokenStorage.clear()
-      set({ user: null, branding: null, status: 'anonymous' })
-    }
+        set({
+          user: withAccess(data.user, data),
+          branding: data.branding,
+          isSuperAdmin: data.is_super_admin,
+          workspaceLanguage: data.workspace_language,
+          demoMode: data.demo_mode,
+          subscription: data.subscription ?? null,
+          impersonation: data.impersonation ?? null,
+          status: 'authenticated',
+        })
+      } catch {
+        tokenStorage.clear()
+        set({ user: null, branding: null, status: 'anonymous' })
+      }
+    })().finally(() => {
+      restoring = null
+    })
+
+    return restoring
   },
 
   setBranding: (branding) => set({ branding }),

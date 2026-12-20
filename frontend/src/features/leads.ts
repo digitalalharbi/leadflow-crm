@@ -227,9 +227,16 @@ export function setInterest(id: string, override: 'interested' | 'not_interested
   return apiPost<{ lead: Lead }>(`/leads/${id}/interest`, { override })
 }
 
+/** Names only (`lite`): every picker used to pull the whole funnel board just to list its projects. */
 export function fetchProjects() {
-  return apiGet<{ projects: Project[] }>('/projects').then((r) => r.projects)
+  return apiGet<{ projects: Project[] }>('/projects', { lite: 1 }).then((r) => r.projects)
 }
+
+/**
+ * One cache entry for "the projects", whichever screen asks: five different keys used to mean five identical calls
+ * on one page. Spread it into `useQuery({ ...projectListQuery, enabled })`.
+ */
+export const projectListQuery = { queryKey: ['projects', 'list'] as const, queryFn: fetchProjects, staleTime: 60_000 }
 
 /** Projects with the funnel metrics their cards are built from. */
 export function fetchProjectsWithMetrics() {

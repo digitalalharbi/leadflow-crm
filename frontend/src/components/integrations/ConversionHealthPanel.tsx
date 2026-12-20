@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { RefreshCcw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Card, CardBody, ErrorState, Skeleton } from '@/components/ui'
+import { Card, CardBody, PendingBlock } from '@/components/ui'
 import { platformColor } from '@/components/charts'
 import { apiGet } from '@/lib/api'
 import { LADDER, type LadderState } from '@/features/adConnections'
@@ -39,7 +39,7 @@ export function ConversionHealthPanel() {
       </h2>
       <Card>
         <CardBody className="space-y-3">
-          {isError ? <ErrorState onRetry={() => void refetch()} /> : !data ? <Skeleton className="h-40" /> : data.map((p) => {
+          {!data ? <PendingBlock className="h-40" failed={isError} onRetry={() => void refetch()} /> : data.map((p) => {
             const c = p.counts
             const sent = c.sent ?? 0
             const waiting = (c.pending ?? 0) + (c.awaiting_credentials ?? 0)

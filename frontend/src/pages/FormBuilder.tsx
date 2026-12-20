@@ -22,7 +22,7 @@ import { QrDialog } from '@/components/tracking/QrDialog'
 import type { RenderForm } from '@/components/forms/FormRenderer'
 import { duplicateForm, fetchForm, fetchFormPresets, publishForm, updateForm, type FormDesign, type FormField, type FormSettings, type LandingForm, type LandingPageConfig } from '@/features/hub'
 import { PagePanel } from '@/components/forms/builder/PagePanel'
-import { fetchProjects } from '@/features/leads'
+import { projectListQuery } from '@/features/leads'
 import { fetchLinks, type TrackingLink } from '@/features/tracking'
 import { ApiError } from '@/lib/api'
 import { useApiError } from '@/hooks/useApiError'
@@ -82,7 +82,7 @@ export function FormBuilderPage() {
 
   const { data: form, isLoading, isError, refetch } = useQuery({ queryKey: ['landing-form', id], queryFn: () => fetchForm(id) })
   const { data: presets } = useQuery({ queryKey: ['landing-form-presets'], queryFn: fetchFormPresets })
-  const { data: projects } = useQuery({ queryKey: ['projects-simple'], queryFn: fetchProjects })
+  const { data: projects } = useQuery({ ...projectListQuery })
   const { data: links } = useQuery({ queryKey: ['tracking-links', 30], queryFn: () => fetchLinks(30), select: (d) => d.links.filter((l) => l.landing_form?.id === id) })
 
   const [history, setHistory] = useState<History<Doc> | null>(null)

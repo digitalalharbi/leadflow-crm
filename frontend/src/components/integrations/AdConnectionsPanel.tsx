@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Check, CircleSlash, Link2, Plug, RotateCcw, ShieldCheck, Unplug, X as XIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, CardBody, Drawer, ErrorState, Input, Skeleton } from '@/components/ui'
+import { Button, Card, CardBody, Drawer, Input, PendingBlock } from '@/components/ui'
 import { platformColor } from '@/components/charts'
 import { ConversionHealthPanel } from './ConversionHealthPanel'
 import { CapabilityChips } from './CapabilityChips'
@@ -68,9 +68,7 @@ function PlatformCard({ platform, onOpen }: { platform: AdPlatformKey; onOpen: (
     onSuccess: (result) => window.location.assign(result.url),
   })
 
-  // A failed read ends in a retry, never in a placeholder that waits forever.
-  if (isError) return <Card><CardBody><ErrorState onRetry={() => void refetch()} /></CardBody></Card>
-  if (!data) return <Skeleton className="h-44" />
+  if (!data) return <PendingBlock className="h-44" failed={isError} onRetry={() => void refetch()} />
 
   const supported = ACTIONS.filter((a) => data.capabilities[a]?.supported).length
 

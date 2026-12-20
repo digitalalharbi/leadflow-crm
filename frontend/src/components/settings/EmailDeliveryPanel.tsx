@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, ChevronDown, FileText, Mail, RotateCcw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Badge, Button, Card, CardBody, CardHeader, EmptyState, Skeleton } from '@/components/ui'
+import { Badge, Button, Card, CardBody, CardHeader, EmptyState, PendingBlock } from '@/components/ui'
 import { StatusPill, type StatusKey } from '@/components/visual'
 import { retryDelivery, useEmailDeliveries, type DeliveryStatus } from '@/features/emailDeliveries'
 import { useApiError } from '@/hooks/useApiError'
@@ -20,7 +20,7 @@ const PILL: Record<DeliveryStatus, StatusKey> = { queued: 'pending', sending: 'p
  */
 export function EmailDeliveryPanel() {
   const { t, i18n } = useTranslation()
-  const { data } = useEmailDeliveries()
+  const { data, isError, refetch } = useEmailDeliveries()
   const queryClient = useQueryClient()
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
@@ -32,7 +32,7 @@ export function EmailDeliveryPanel() {
     onError: (caught) => toast(translateError(caught), 'error'),
   })
 
-  if (!data) return <Skeleton className="h-64" />
+  if (!data) return <PendingBlock className="h-64" failed={isError} onRetry={() => void refetch()} />
 
   return (
     <Card data-testid="email-delivery">

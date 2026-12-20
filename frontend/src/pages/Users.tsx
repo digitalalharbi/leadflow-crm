@@ -4,6 +4,7 @@ import { FolderLock, Pencil, Plus, ShieldCheck, Users2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { ApiError, apiDelete, apiGet, apiPatch, apiPost } from '@/lib/api'
+import { projectListQuery } from '@/features/leads'
 import { can, useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
@@ -79,7 +80,7 @@ export function UsersPage() {
 
   // Every role the workspace offers, from the server — a role added there appears here without a release.
   const roles = useQuery({ queryKey: ['roles'], queryFn: fetchRoles, enabled: canManage, staleTime: 5 * 60_000 })
-  const projects = useQuery({ queryKey: ['users-projects'], queryFn: () => apiGet<{ projects: { id: string; name: string }[] }>('/projects'), enabled: canManage })
+  const projects = useQuery({ ...projectListQuery, enabled: canManage })
   const roleValue = (role: { role: string; id?: string }) => (role.id ? `custom:${role.id}` : role.role)
   const chosen = roles.data?.roles.find((role) => roleValue(role) === form.role)
   // A role the workspace built behaves like a built-in one: that decides what the form asks next.
@@ -416,7 +417,7 @@ export function UsersPage() {
               <legend className="t-small mb-1 flex items-center gap-1.5 font-medium"><FolderLock className="size-4" aria-hidden />{t('roles.projectsGiven')}</legend>
               <p className="t-caption">{t('roles.projectsHint')}</p>
               <div className="flex flex-wrap gap-2">
-                {(projects.data?.projects ?? []).map((project) => {
+                {(projects.data ?? []).map((project) => {
                   const chosen = projectIds.includes(project.id)
 
                   return (

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { fetchProjects } from '@/features/leads'
+import { projectListQuery } from '@/features/leads'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, Columns3, Copy, RefreshCw, Sheet, Trash2, Zap } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -284,7 +284,7 @@ function ConnectSheet({
   // Opened from a project's sources, the sheet starts as that project's. A project column in the sheet still wins, row by row.
   const [params] = useSearchParams()
   const [project, setProject] = useState(params.get('project') ?? '')
-  const { data: projects } = useQuery({ queryKey: ['projects-list'], queryFn: fetchProjects })
+  const { data: projects } = useQuery({ ...projectListQuery })
 
   const choose = useMutation({
     mutationFn: async () => {

@@ -2615,6 +2615,7 @@ export default {
   },
   agents: {
     name: { campaign: 'وكيل الحملات', analyst: 'المحلل', creative: 'وكيل الإبداع', leads: 'وكيل العملاء', reports: 'وكيل التقارير', orchestrator: 'المنسّق' },
+    role: { orchestrator: 'يوجّه سؤالك', campaign: 'الصرف والنتائج', analyst: 'يكشف التغيير', creative: 'إعلانات تنجح', leads: 'من نتصل به الآن', reports: 'تقارير جاهزة' },
   },
 
   agentsPanel: {

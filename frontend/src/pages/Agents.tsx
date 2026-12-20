@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Bot, KeyRound, Plus, Send, ShieldOff, Sparkles, User as UserIcon, Wrench } from 'lucide-react'
+import { Bot, FileBarChart, KeyRound, LineChart, Megaphone, Palette, Plus, Users, Workflow, Send, ShieldOff, Sparkles, User as UserIcon, Wrench } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, Input, Modal, PageHeader } from '@/components/ui'
 import { MemoryCard } from '@/components/agents/MemoryCard'
@@ -14,6 +14,7 @@ import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
 import { cn } from '@/lib/cn'
 
+const AGENT_ICON: Record<AgentKey, typeof Bot> = { orchestrator: Workflow, campaign: Megaphone, analyst: LineChart, creative: Palette, leads: Users, reports: FileBarChart }
 const SUGGESTIONS = ['performance', 'analyse', 'propose', 'creatives', 'quality', 'report'] as const
 
 /**
@@ -119,24 +120,31 @@ export function AgentsPage() {
           </Card>
 
           <Card>
-            <CardBody className="space-y-1.5">
-              <p className="mb-1 text-[0.8125rem] font-medium text-[var(--color-ink-subtle)]">{t('agentChat.askWho')}</p>
-              {AGENT_KEYS.map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setAgent(key)}
-                  aria-pressed={agent === key}
-                  data-testid={`pick-${key}`}
-                  className={cn(
-                    'flex w-full items-center gap-2 rounded-[var(--radius-control)] px-2 py-1.5 text-start text-[0.9375rem]',
-                    agent === key ? 'bg-[var(--brand-soft)] font-semibold text-[var(--brand)]' : 'hover:bg-[var(--color-surface-muted)]',
-                  )}
-                >
-                  <Bot className="size-4 shrink-0" aria-hidden />
-                  {t(`agents.name.${key}`)}
-                </button>
-              ))}
+            <CardBody>
+              <p className="mb-2 text-[0.8125rem] font-medium text-[var(--color-ink-subtle)]">{t('agentChat.askWho')}</p>
+              <div className="grid grid-cols-2 gap-2">
+                {AGENT_KEYS.map((key) => {
+                  const Icon = AGENT_ICON[key] ?? Bot
+
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setAgent(key)}
+                      aria-pressed={agent === key}
+                      data-testid={`pick-${key}`}
+                      className={cn(
+                        'flex min-w-0 flex-col items-start gap-1 rounded-[var(--radius-control)] p-2 text-start',
+                        agent === key ? 'bg-[var(--brand-soft)] text-[var(--brand)] ring-1 ring-[var(--brand)]' : 'bg-[var(--color-surface-muted)] hover:bg-[var(--color-chrome-fill)]',
+                      )}
+                    >
+                      <Icon className="size-5 shrink-0" aria-hidden />
+                      <span className="w-full truncate text-[0.9375rem] font-semibold" title={t(`agents.name.${key}`)}>{t(`agents.name.${key}`)}</span>
+                      <span className="w-full truncate text-[0.8125rem] font-normal text-[var(--color-ink-muted)]" title={t(`agents.role.${key}`)}>{t(`agents.role.${key}`)}</span>
+                    </button>
+                  )
+                })}
+              </div>
             </CardBody>
           </Card>
 

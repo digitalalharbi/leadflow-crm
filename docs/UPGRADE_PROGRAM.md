@@ -128,3 +128,5 @@ counters are being unified by another change, so a remaining difference between 
 - 2026-12-21: Tracking period uses option chips; the tracking wizard, Users role and Integrations selects are next, with their e2e specs (tracking-hub, roles) updated in the same change. `IMPLEMENTED_NOT_VERIFIED`.
 
 - 2026-12-21: CSV import project choice uses option chips (column mapping stays a select per header). `IMPLEMENTED_NOT_VERIFIED`.
+
+- 2026-12-21: Live and saved report links (and their previews) open as a page and can be read as slides, one section at a time with next/previous, a counter and arrow keys; print keeps the whole page. Option chips, no tab bar. Frontend only. `IMPLEMENTED_NOT_VERIFIED`: Vitest `SharedReportSlides.test.tsx`; no e2e yet. Show/hide, reorder, per-figure choice, templates, draft preview and server-side hiding already existed and are unchanged.

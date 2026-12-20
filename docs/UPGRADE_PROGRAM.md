@@ -112,3 +112,5 @@ counters are being unified by another change, so a remaining difference between 
 - 2026-12-20: Reports > Campaigns tab now draws campaigns on the shared ring + ranked board (`CampaignsBoard`): switchable metrics, spend/revenue offered only when entered (absent is never zero). Matrix and table unchanged. `IMPLEMENTED_NOT_VERIFIED`: unit test only, E2E in CI.
 
 - 2026-12-20: Leads filters (status, temperature, platform, project, owner, tag, follow-up) are clickable chips, no dropdowns; e2e specs `leads.spec.ts` and `lead-filters.spec.ts` click the chips. `IMPLEMENTED_NOT_VERIFIED` until E2E is green.
+
+- 2026-12-20: Follow-up completion dialog (outcome, next follow-up) uses option chips, no dropdowns; `follow-ups.spec.ts` clicks the chip. `IMPLEMENTED_NOT_VERIFIED` until E2E is green.

@@ -3,12 +3,13 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarCheck, Check, MessageCircle, Phone } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { FilterChips } from '@/components/boards'
 import { apiGetPaginated, apiPost } from '@/lib/api'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { formatClock, formatDateTime, formatDue, whatsappLink } from '@/lib/format'
 import {
-  Button, Card, EmptyState, ErrorState, Input, PageHeader, Pagination, Select,
+  Button, Card, EmptyState, ErrorState, Input, PageHeader, Pagination,
   Badge, SkeletonTable, StatusBadge, Textarea, Modal, TemperatureBadge,
 } from '@/components/ui'
 import type { FollowUp, FollowUpOutcome, PaginationMeta } from '@/types/api'
@@ -307,32 +308,30 @@ export function FollowUpsPage() {
             counted, and "what did the call produce?" is the question the
             reports need answered.
           */}
-          <Select
+          <FilterChips
             label={t('outcomes.label')}
+            allLabel={t('common.none')}
+            testId="followup-outcome"
             value={result}
-            data-testid="followup-outcome"
-            onChange={(e) => setResult(e.target.value as FollowUpOutcome | '')}
-          >
-            <option value="">{t('common.none')}</option>
-            {OUTCOMES.map((option) => (
-              <option key={option} value={option}>{t(`outcomes.${option}`)}</option>
-            ))}
-          </Select>
+            onChange={(v) => setResult(v as FollowUpOutcome | '')}
+            options={OUTCOMES.map((o) => ({ key: o, label: t(`outcomes.${o}`) }))}
+          />
 
           {/* "Call them again in three days" is the most common next step, so
               it is one click rather than a date picker. */}
-          <Select
+          <FilterChips
             label={t('outcomes.nextFollowUp')}
+            allLabel={t('outcomes.noNext')}
+            testId="followup-next"
             value={nextIn}
-            data-testid="followup-next"
-            onChange={(e) => setNextIn(e.target.value as NextIn)}
-          >
-            <option value="">{t('outcomes.noNext')}</option>
-            <option value="1">{t('outcomes.tomorrow')}</option>
-            <option value="3">{t('outcomes.inThreeDays')}</option>
-            <option value="7">{t('outcomes.inAWeek')}</option>
-            <option value="custom">{t('outcomes.customDate')}</option>
-          </Select>
+            onChange={(v) => setNextIn(v as NextIn)}
+            options={[
+              { key: '1', label: t('outcomes.tomorrow') },
+              { key: '3', label: t('outcomes.inThreeDays') },
+              { key: '7', label: t('outcomes.inAWeek') },
+              { key: 'custom', label: t('outcomes.customDate') },
+            ]}
+          />
 
           {nextIn === 'custom' && (
             <Input

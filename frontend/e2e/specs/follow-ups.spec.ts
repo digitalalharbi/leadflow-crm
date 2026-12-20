@@ -84,7 +84,7 @@ test.describe('Follow-ups', () => {
     const dialog = page.getByRole('dialog')
     // What happened is now a choice the reports can count; the sentence beside
     // it is the detail a rep wants to read back later.
-    await dialog.getByTestId('followup-outcome').selectOption('appointment')
+    await dialog.getByTestId('followup-outcome-appointment').click()
     await dialog.getByTestId('followup-note').fill('تم الاتصال والعميل سيزور المعرض')
     await dialog.getByRole('button', { name: 'تأكيد' }).click()
 

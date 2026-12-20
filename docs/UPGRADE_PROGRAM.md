@@ -90,6 +90,9 @@ counters are being unified by another change, so a remaining difference between 
 
 - Report link cards: copy, edit, preview and email stay as labelled buttons; schedule, analytics, regenerate, pause/resume, duplicate, saved copy, archive, revoke and delete are icon buttons with a name on hover and for screen readers. Same handlers and test ids. `IMPLEMENTED_NOT_VERIFIED`. Frontend only, no tenant-isolation test applies.
 
+### 2026-12-20 — Reports platforms tab on the ring and ranked board (`feat/reports-platforms-board`)
+
+- Reports → Platforms: the grouped bars become the shared ring and ranked board (platform share, switchable measure: leads, qualified, appointments, won). The Dashboard keeps its own platform chart. Frontend only; `IMPLEMENTED_NOT_VERIFIED`.
 ### 2026-12-20 — agents page picker (`feat/agents-tiles`)
 
 - Agents: the plain name list becomes icon tiles, each with a one-line role (orchestrator, campaigns, analyst, creative, leads, reports). Same test ids. Frontend only. `IMPLEMENTED_NOT_VERIFIED`.

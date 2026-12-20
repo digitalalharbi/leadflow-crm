@@ -119,3 +119,5 @@ counters are being unified by another change, so a remaining difference between 
 - 2026-12-20: Follow-up completion dialog (outcome, next follow-up) uses option chips, no dropdowns; `follow-ups.spec.ts` clicks the chip. `IMPLEMENTED_NOT_VERIFIED` until E2E is green.
 
 - 2026-12-21: Project form (company, status) uses option chips; `holding.spec.ts` still finds `project-company`. `IMPLEMENTED_NOT_VERIFIED` until E2E is green.
+
+- 2026-12-21: Settings (language, assignment mode, assignment strategy, custom-field type) use option chips; the long timezone list stays a select. `IMPLEMENTED_NOT_VERIFIED` until E2E is green.

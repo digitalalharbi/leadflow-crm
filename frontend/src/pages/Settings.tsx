@@ -7,6 +7,7 @@ import { apiGet, apiPatch, apiPost } from '@/lib/api'
 import { can, useAuth, useEntitled } from '@/stores/auth'
 import type { Thresholds } from '@/features/automation'
 import { useUi } from '@/stores/ui'
+import { OptionChips } from '@/components/boards'
 import { SetupCheck } from '@/components/onboarding/SetupCheck'
 import { AnomalySettingsPanel } from '@/components/settings/AnomalySettingsPanel'
 import { EmailDeliveryPanel } from '@/components/settings/EmailDeliveryPanel'
@@ -412,14 +413,12 @@ function GeneralForm({
         >
           {section === 'general' && (
           <div className="grid gap-4 sm:grid-cols-3">
-            <Select
+            <OptionChips
               label={t('settings.language')}
               value={form.locale}
-              onChange={(e) => setForm((prev) => ({ ...prev, locale: e.target.value as 'ar' | 'en' }))}
-            >
-              <option value="ar">العربية</option>
-              <option value="en">English</option>
-            </Select>
+              onChange={(v) => setForm((prev) => ({ ...prev, locale: v as 'ar' | 'en' }))}
+              options={[{ key: 'ar', label: 'العربية' }, { key: 'en', label: 'English' }]}
+            />
             <Input
               dir="ltr"
               label={t('settings.currency')}
@@ -457,28 +456,22 @@ function GeneralForm({
 
           {section === 'general' ? (
             <div className="space-y-4">
-              <Select
+              <OptionChips
                 label={t('settings.assignmentMode')}
-                hint={t('settings.assignmentHint')}
+                testId="assignment-mode"
                 value={form.assignment_mode}
-                onChange={(e) => setForm((prev) => ({ ...prev, assignment_mode: e.target.value as 'manual' | 'round_robin' }))}
-              >
-                <option value="manual">{t('settings.manual')}</option>
-                <option value="round_robin">{t('settings.roundRobin')}</option>
-              </Select>
+                onChange={(v) => setForm((prev) => ({ ...prev, assignment_mode: v as 'manual' | 'round_robin' }))}
+                options={[{ key: 'manual', label: t('settings.manual') }, { key: 'round_robin', label: t('settings.roundRobin') }]}
+              />
               {/* Who is chosen once the rules (project, language, city, deal type, who is in) have narrowed the team. */}
               {form.assignment_mode === 'round_robin' && (
-                <Select
+                <OptionChips
                   label={t('settings.assignmentStrategy')}
-                  hint={t('settings.assignmentStrategyHint')}
+                  testId="assignment-strategy"
                   value={form.assignment_strategy}
-                  data-testid="assignment-strategy"
-                  onChange={(e) => setForm((prev) => ({ ...prev, assignment_strategy: e.target.value as 'workload' | 'round_robin' | 'performance' }))}
-                >
-                  <option value="workload">{t('settings.strategy.workload')}</option>
-                  <option value="round_robin">{t('settings.strategy.round_robin')}</option>
-                  <option value="performance">{t('settings.strategy.performance')}</option>
-                </Select>
+                  onChange={(v) => setForm((prev) => ({ ...prev, assignment_strategy: v as 'workload' | 'round_robin' | 'performance' }))}
+                  options={(['workload', 'round_robin', 'performance'] as const).map((k) => ({ key: k, label: t(`settings.strategy.${k}`) }))}
+                />
               )}
             </div>
           ) : (
@@ -862,17 +855,13 @@ function CustomFieldsPanel({ fields }: { fields: CustomField[] }) {
             value={form.label}
             onChange={(e) => setForm((prev) => ({ ...prev, label: e.target.value }))}
           />
-          <Select
+          <OptionChips
             label={t('settings.fieldType')}
+            testId="field-type"
             value={form.type}
-            onChange={(e) => setForm((prev) => ({ ...prev, type: e.target.value }))}
-          >
-            <option value="text">{t('settings.typeText')}</option>
-            <option value="number">{t('settings.typeNumber')}</option>
-            <option value="select">{t('settings.typeSelect')}</option>
-            <option value="date">{t('settings.typeDate')}</option>
-            <option value="boolean">{t('settings.typeBoolean')}</option>
-          </Select>
+            onChange={(v) => setForm((prev) => ({ ...prev, type: v }))}
+            options={(['text', 'number', 'select', 'date', 'boolean'] as const).map((k) => ({ key: k, label: t(`settings.type${k[0].toUpperCase()}${k.slice(1)}`) }))}
+          />
           {form.type === 'select' && (
             <Textarea
               label={t('settings.fieldOptions')}

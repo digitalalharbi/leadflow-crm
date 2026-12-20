@@ -2374,6 +2374,7 @@ export default {
   },
   agents: {
     name: { campaign: 'Campaign agent', analyst: 'Analyst', creative: 'Creative agent', leads: 'Leads agent', reports: 'Reports agent', orchestrator: 'Orchestrator' },
+    role: { orchestrator: 'Routes your question', campaign: 'Spend and results', analyst: 'Finds what changed', creative: 'Ads that work', leads: 'Who to call next', reports: 'Ready reports' },
   },
 
   agentsPanel: {

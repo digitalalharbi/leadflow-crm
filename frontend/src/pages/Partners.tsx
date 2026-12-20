@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { FileText, HandCoins, Link2, Pencil, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Badge, Button, Card, CardBody, EmptyState, ErrorState, PageHeader, Select, Skeleton } from '@/components/ui'
+import { Badge, Button, Card, CardBody, EmptyState, ErrorState, PageHeader, Skeleton } from '@/components/ui'
+import { FilterChips, OptionChips } from '@/components/boards'
 import { RingProgress } from '@/components/visual'
 import { LinkDrawer } from '@/components/tracking/LinkDrawer'
 import { PartnerDrawer } from '@/components/partners/PartnerDrawer'
@@ -41,13 +42,10 @@ export function PartnersPage() {
         subtitle={t('partners.subtitle')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Select value={type} onChange={(e) => setType(e.target.value as '' | PartnerType)} className="filter-pill min-w-32" aria-label={t('partners.type')} data-testid="partner-type-filter">
-              <option value="">{t('partners.allTypes')}</option>
-              {PARTNER_TYPES.map((p) => <option key={p} value={p}>{t(`partners.types.${p}`)}</option>)}
-            </Select>
-            <Select value={String(days)} onChange={(e) => setDays(Number(e.target.value))} className="filter-pill min-w-32" aria-label={t('common.date')}>
-              {[30, 90, 365].map((d) => <option key={d} value={d}>{t('dashboard.lastDays', { count: d })}</option>)}
-            </Select>
+            <FilterChips label={t('partners.type')} value={type} onChange={(k) => setType(k as '' | PartnerType)} allLabel={t('partners.allTypes')} testId="partner-type-filter"
+              options={PARTNER_TYPES.map((p) => ({ key: p, label: t(`partners.types.${p}`) }))} />
+            <OptionChips label={t('common.date')} value={String(days)} onChange={(k) => setDays(Number(k))} testId="partner-range"
+              options={[30, 90, 365].map((d) => ({ key: String(d), label: t('dashboard.lastDays', { count: d }) }))} />
             {canCreate && <Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')} data-testid="new-partner">{t('partners.new')}</Button>}
           </div>
         }

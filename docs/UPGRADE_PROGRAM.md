@@ -101,3 +101,4 @@ counters are being unified by another change, so a remaining difference between 
 - Reports → live link tab: when the list holds both live links and saved copies, option chips (All / Live links / Saved, each with its count) split them, so a saved report is one tap away. No chips when only one kind exists. Frontend only; `IMPLEMENTED_NOT_VERIFIED`.
 
 - 2026-12-20: Campaigns and Creatives filters (period, platform) are option chips, not dropdowns. IMPLEMENTED_NOT_VERIFIED.
+- 2026-12-20: Partners filters (type, period) are option chips. IMPLEMENTED_NOT_VERIFIED.

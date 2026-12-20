@@ -1,6 +1,16 @@
 import { publicPageEn } from './publicPage.en'
 
 export default {
+  boards: {
+    open: 'Open leads', 
+    overall: 'Overall conversion', overallHint: 'Last stage over the first', leak: 'Biggest leak', leakHint: 'The step that lost the largest share of leads',
+    sources: 'Sources', volume: 'Volume', ofTotal: 'Of total', cost: 'Cost',
+    metric: 'Metric', search: 'Search', sortName: 'Name', more: '+{{count}} more', less: 'Less',
+    filter: 'Filter', filters: { all: 'All', good: 'Improved', bad: 'Declined' }, sortChange: 'Sort by change',
+    trendsHint: 'Period {{now}} against {{before}}. Changes are worked from the raw figures; a missing figure shows a dash.',
+    now: 'Now', before: 'Before', compare: 'Period vs previous', clear: 'Clear', projects: 'Project', owners: 'Owner', platforms: 'Platform',
+    from: 'From', to: 'To', otherSources: 'Other',
+  },
   dateRange: {
     today: 'Today', yesterday: 'Yesterday', last7: 'Last 7 days', last30: 'Last 30 days', week: 'This week', month: 'This month', lastMonth: 'Last month', year: 'This year', custom: 'Custom', all: 'All time',
   },
@@ -229,7 +239,9 @@ export default {
     preset: { executive_management: 'Executive management', marketing: 'Marketing', sales: 'Sales', client: 'Client', investor: 'Investor', partner: 'Partner' },
     presetHint: { executive_management: 'Marketing, sales, automation and tracking — 30 days with the comparison', marketing: 'Spend, campaigns and attribution', sales: 'The team, the funnel and the visits', client: 'No cost, no revenue', investor: 'Return and reservations — 90 days', partner: 'One partner’s leads only' },
     presetUnavailable: 'Needs a permission you do not hold',
-    section: { sources: 'Sources and lead quality', exec_marketing: 'Management: marketing', exec_sales: 'Management: sales', exec_automation: 'Management: automation', exec_tracking: 'Management: tracking', kpi_volume: 'Figures (leads, interested, visits, reservations, won)', kpi_cost: 'Cost (spend, CPL, CAC, ROAS)', kpi_revenue: 'Revenue', funnel: 'Funnel', interested: 'Interested', qualification: 'Qualification', visits: 'Visits', reservations: 'Reservations', trend: 'Daily trend', platforms: 'Platforms', campaigns: 'Campaign table', attribution: 'Attribution', team: 'Sales team', automation: 'Automation', tracking_health: 'Tracking health', insights: 'Insights', recommendations: 'Recommendations', statement: 'Partner statement' },
+    layouts: { title: 'My layouts', save: 'Save as layout' }, draftError: 'The preview could not be built', draftPreview: 'Preview before saving', figures: 'Figures',
+    metric: { leads: 'Leads', interested: 'Interested', visits: 'Visits', reservations: 'Reservations', won: 'Won', spend: 'Spend', cpl: 'Cost per lead', cac: 'Cost per deal', roas: 'Return', revenue: 'Revenue', qualified: 'Qualified', contacted: 'Contacted', response_minutes: 'Response time', score: 'Quality', rate: 'Rate', lost: 'Lost', cost: 'Cost' },
+    section: { comparison: 'Against the previous period', sources: 'Sources and lead quality', exec_marketing: 'Management: marketing', exec_sales: 'Management: sales', exec_automation: 'Management: automation', exec_tracking: 'Management: tracking', kpi_volume: 'Figures (leads, interested, visits, reservations, won)', kpi_cost: 'Cost (spend, CPL, CAC, ROAS)', kpi_revenue: 'Revenue', funnel: 'Funnel', interested: 'Interested', qualification: 'Qualification', visits: 'Visits', reservations: 'Reservations', trend: 'Daily trend', platforms: 'Platforms', campaigns: 'Campaign table', attribution: 'Attribution', team: 'Sales team', automation: 'Automation', tracking_health: 'Tracking health', insights: 'Insights', recommendations: 'Recommendations', statement: 'Partner statement' },
     layoutHint: 'Order the sections by dragging or with the arrows, switch on what you want, and choose who sees it and for which period.', moveUp: 'Up', moveDown: 'Down', visibility: 'Who sees it', scope: 'Period', scopeReport: 'As the report',
     visibleTo: { public: 'Anyone with the link', team: 'Team only' },
     compare: 'Compare with the previous period', compareHint: 'Beside every figure, the period before it.', refresh: 'Refresh an open page', refreshEvery: { 30: 'Every 30 seconds', 60: 'Every minute', 300: 'Every 5 minutes', 900: 'Every 15 minutes' },
@@ -2666,6 +2678,7 @@ export default {
   },
   reports: {
     insights: {
+      short: { leads_up: 'Lead arrivals', leads_down: 'Lead arrivals', leads_steady: 'Lead arrivals', leads_this_month: 'Leads this month', best_source: 'Best source', response_slow: 'Late replies', response_fast: 'Reply (min)', biggest_leak: 'Biggest leak' },
       title: 'What the numbers say',
       leads_this_month: '{{count}} leads arrived in the last 30 days.',
       leads_up: 'Leads are up {{change}}% ({{previous}} → {{count}}).',

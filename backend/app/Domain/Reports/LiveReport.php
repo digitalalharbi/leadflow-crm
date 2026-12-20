@@ -58,6 +58,8 @@ class LiveReport
 
         $keys = array_column($plan, 'key');
         $days = array_column($plan, 'days', 'key');
+        // The figures an owner chose for a component; absent means all of them. Only ever narrows what the money gates allow.
+        $chosen = array_column($plan, 'metrics', 'key');
         $has = fn (string $section) => in_array($section, $keys, true);
         $money = $has('kpi_cost');
         $earnings = $has('kpi_revenue');
@@ -78,7 +80,7 @@ class LiveReport
                 'refresh_seconds' => (int) ($share->refresh_seconds ?: 60),
             ] + ($this->platformsOf($share) !== [] ? ['platforms' => $this->platformsOf($share)] : [])
                 + (isset($share->filters['from']) ? ['fixed' => true] : [])
-                + ($share->compare ? ['previous' => ['from' => $main['prev_from']->toDateString(), 'to' => $main['prev_to']->toDateString()]] : []),
+                + ($share->compare || $has('comparison') ? ['previous' => ['from' => $main['prev_from']->toDateString(), 'to' => $main['prev_to']->toDateString()]] : []),
             'sections' => $keys,
         ];
 
@@ -86,18 +88,19 @@ class LiveReport
             $window = $this->window($share, $days[$section] ?? null);
 
             $out = match ($section) {
-                'kpi_volume', 'kpi_cost', 'kpi_revenue' => $this->kpis($out, $share, $section, $window),
-                'funnel' => $out + ['funnel' => $this->funnel($share, $window, $money)],
+                'kpi_volume', 'kpi_cost', 'kpi_revenue' => $this->kpis($out, $share, $section, $window, $chosen[$section] ?? null),
+                'funnel' => $out + ['funnel' => $this->narrow($this->funnel($share, $window, $money), $chosen[$section] ?? null, ['key', 'count'])],
                 'interested' => $out + ['interested' => InterestSlaStats::for($this->leads($share, $window))],
                 'qualification' => $out + ['qualification' => $this->qualification($share, $window)],
                 'visits' => $out + ['visits' => $this->visits($share, $window)],
                 'reservations' => $out + ['reservations' => $this->reservations($share, $window)],
-                'trend' => $this->trend($out, $share, $window, $money, $earnings),
-                'platforms' => $out + ['platforms' => $this->platforms($share, $window, $money, $earnings)],
-                'campaigns' => $out + ['campaigns' => $this->campaigns($share, $window, $money, $earnings)],
+                'trend' => $this->narrowTrend($this->trend($out, $share, $window, $money, $earnings), $chosen[$section] ?? null),
+                'platforms' => $out + ['platforms' => $this->narrow($this->platforms($share, $window, $money, $earnings), $chosen[$section] ?? null, ['key'])],
+                'campaigns' => $out + ['campaigns' => $this->narrow($this->campaigns($share, $window, $money, $earnings), $chosen[$section] ?? null, ['name', 'platform'])],
                 'attribution' => $out + ['attribution' => $this->attribution($share, $window, $earnings)],
                 'team' => $out + ['team' => $this->team($share, $window)],
-                'sources' => $out + ['sources' => $this->sources($share, $window)],
+                'sources' => $out + ['sources' => $this->narrow($this->sources($share, $window), $chosen[$section] ?? null, ['platform'])],
+                'comparison' => $out + ['comparison' => $this->comparison($share, $window, $money, $earnings, $chosen[$section] ?? null)],
                 'automation' => $out + ['automation' => $this->automation($window)],
                 'tracking_health' => $out + ['tracking_health' => $this->trackingHealth()],
                 'exec_marketing' => $out + ['exec_marketing' => $this->execMarketing($share, $window)],
@@ -209,9 +212,9 @@ class LiveReport
      * @param  array<string,mixed>  $out
      * @return array<string,mixed>
      */
-    private function kpis(array $out, ReportShare $share, string $section, array $window): array
+    private function kpis(array $out, ReportShare $share, string $section, array $window, ?array $metrics = null): array
     {
-        $keys = array_flip(self::KPI_KEYS[$section]);
+        $keys = array_flip($metrics === null ? self::KPI_KEYS[$section] : array_values(array_intersect(self::KPI_KEYS[$section], $metrics)));
         $out['kpis'] = ($out['kpis'] ?? []) + array_intersect_key($this->figures($share, $window, false), $keys);
 
         if ($share->compare) {
@@ -219,6 +222,56 @@ class LiveReport
         }
 
         return $out;
+    }
+
+    /**
+     * Keeps only the figures an owner chose on each row, plus the fields that say what the row is. Narrowing is the
+     * whole job: a figure that was already withheld stays withheld, and nothing is ever added.
+     *
+     * @param  list<array<string,mixed>>  $rows
+     * @param  list<string>|null  $metrics
+     * @param  list<string>  $identity
+     * @return list<array<string,mixed>>
+     */
+    private function narrow(array $rows, ?array $metrics, array $identity): array
+    {
+        if ($metrics === null) {
+            return $rows;
+        }
+
+        $keep = array_flip(array_merge($identity, $metrics));
+
+        return array_map(fn (array $row) => array_intersect_key($row, $keep), $rows);
+    }
+
+    /** @param array<string,mixed> $out @param list<string>|null $metrics @return array<string,mixed> */
+    private function narrowTrend(array $out, ?array $metrics): array
+    {
+        foreach (['trend', 'previous_trend'] as $key) {
+            if (isset($out[$key])) {
+                $out[$key] = $this->narrow($out[$key], $metrics, ['date']);
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * The period-against-period board: each figure the report is allowed to carry, this period and the one
+     * before, as raw numbers. Costs come only with the cost section and revenue only with the revenue section.
+     * A figure with no earlier value is null — never zero — so the page can say "—" rather than invent a fall.
+     *
+     * @param  list<string>|null  $metrics
+     * @return list<array{key:string,current:int|float|null,previous:int|float|null}>
+     */
+    private function comparison(ReportShare $share, array $window, bool $money, bool $earnings, ?array $metrics): array
+    {
+        $keys = array_merge(self::KPI_KEYS['kpi_volume'], $money ? self::KPI_KEYS['kpi_cost'] : [], $earnings ? self::KPI_KEYS['kpi_revenue'] : []);
+        $now = $this->figures($share, $window, false);
+        $before = $this->figures($share, $window, true);
+
+        return collect($keys)->when($metrics !== null, fn ($c) => $c->filter(fn (string $k) => in_array($k, $metrics, true)))
+            ->map(fn (string $k) => ['key' => $k, 'current' => $now[$k] ?? null, 'previous' => $before[$k] ?? null])->values()->all();
     }
 
     /** @return list<array<string,mixed>> */

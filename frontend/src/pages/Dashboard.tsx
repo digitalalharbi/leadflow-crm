@@ -11,7 +11,8 @@ import { fetchCampaignQuality } from '@/features/conversations'
 import { can, useAuth } from '@/stores/auth'
 import { JourneyStrip } from '@/components/dashboard/JourneyStrip'
 import { DateRangeBar } from '@/components/ui/DateRangeBar'
-import { daysSince, presetRange } from '@/lib/dateRange'
+import { daysSince, defaultPeriod } from '@/lib/dateRange'
+import { DashboardFunnel, FilterChips } from '@/components/boards'
 import { InsightCards } from '@/components/dashboard/InsightCards'
 import { RecommendationCards } from '@/components/dashboard/RecommendationCards'
 import { OperationsHome } from '@/components/dashboard/OperationsHome'
@@ -25,10 +26,10 @@ import { useApiError } from '@/hooks/useApiError'
 import { formatDue, formatNumber } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import {
-  Card, ErrorState, PageHeader, Select, Skeleton, SkeletonCards, StatusBadge, TemperatureBadge,
+  Card, ErrorState, PageHeader, Skeleton, SkeletonCards, StatusBadge, TemperatureBadge,
 } from '@/components/ui'
 import {
-  CampaignMatrix, CampaignQualityChart, ChartCard, ConversionFunnel, DistributionBar,
+  CampaignMatrix, CampaignQualityChart, ChartCard, DistributionBar,
   PlatformPerformanceChart, ResponseTimeChart, TEMPERATURE_COLOR,
   VelocityChart,
 } from '@/components/charts'
@@ -51,7 +52,7 @@ export function DashboardPage() {
 
   const [projectId, setProjectId] = useState('')
   const [assignedTo, setAssignedTo] = useState('')
-  const [period, setPeriod] = useState(() => presetRange('last30'))
+  const [period, setPeriod] = useState(() => defaultPeriod())
   const journeyDays = period.from ? daysSince(period.from) : 90
 
   const filters = {
@@ -105,38 +106,22 @@ export function DashboardPage() {
           <div className="flex flex-wrap gap-2">
             <DateRangeBar from={period.from} to={period.to} onChange={setPeriod} testId="range-filter" />
 
-            {(data?.filters.projects.length ?? 0) > 0 && (
-              <Select
-                value={projectId}
-                onChange={(e) => setProjectId(e.target.value)}
-                className="filter-pill min-w-40"
-                aria-label={t('leads.project')}
-                data-testid="project-filter"
-              >
-                <option value="">{t('dashboard.allProjects')}</option>
-                {data?.filters.projects.map((project) => (
-                  <option key={project.id} value={project.id}>{project.name}</option>
-                ))}
-              </Select>
-            )}
-
-            {(data?.filters.users.length ?? 0) > 0 && (
-              <Select
-                value={assignedTo}
-                onChange={(e) => setAssignedTo(e.target.value)}
-                className="filter-pill min-w-40"
-                aria-label={t('leads.assignedTo')}
-                data-testid="owner-filter"
-              >
-                <option value="">{t('dashboard.allOwners')}</option>
-                {data?.filters.users.map((owner) => (
-                  <option key={owner.id} value={owner.id}>{owner.name}</option>
-                ))}
-              </Select>
-            )}
           </div>
         }
       />
+
+      {((data?.filters.projects.length ?? 0) > 0 || (data?.filters.users.length ?? 0) > 0) && (
+        <div className="mb-3 flex flex-col gap-1.5" data-testid="dashboard-filters">
+          {(data?.filters.projects.length ?? 0) > 0 && (
+            <FilterChips testId="project-filter" label={t('leads.project')} allLabel={t('dashboard.allProjects')} value={projectId} onChange={setProjectId}
+              options={(data?.filters.projects ?? []).map((p) => ({ key: p.id, label: p.name }))} />
+          )}
+          {(data?.filters.users.length ?? 0) > 0 && (
+            <FilterChips testId="owner-filter" label={t('leads.assignedTo')} allLabel={t('dashboard.allOwners')} value={assignedTo} onChange={setAssignedTo}
+              options={(data?.filters.users ?? []).map((o) => ({ key: o.id, label: o.name }))} />
+          )}
+        </div>
+      )}
 
       {isError ? (
         <Card><ErrorState message={translateError(error)} onRetry={() => void refetch()} /></Card>
@@ -228,7 +213,7 @@ export function DashboardPage() {
               emptyMessage={t('dashboard.noLeadsYet')}
               testId="funnel-card"
             >
-              <ConversionFunnel stages={data.funnel} />
+              <DashboardFunnel funnel={data.funnel} byPlatform={data.charts.by_platform} />
             </ChartCard></Gate>
 
             {/*

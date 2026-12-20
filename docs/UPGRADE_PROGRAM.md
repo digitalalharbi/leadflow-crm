@@ -30,6 +30,9 @@ is stated only where it was verified.
 | Integrations: honest capability matrix (server + icons), app-key completeness / Test / rotation record in the console, reconnect state on each ad connection, no lingering skeleton on a failed read (`feat/integrations-admin-sync`) | Built — IMPLEMENTED_NOT_VERIFIED until released; platform tests use faked providers only |
 | Request cost and screen start: token stamp once a minute, cached platform settings, name-only project lists under one key, batched integration health, tenant-and-scope cache keys, two realtime channels at start, shared session restore, error-with-retry instead of a permanent skeleton on the panels listed in `docs/PERFORMANCE.md` | Built (`fix/app-bootstrap-performance`) — IMPLEMENTED_NOT_VERIFIED: measured locally only, nothing read on production |
 
+| Three shared boards (funnel, ring + ranked list, period-vs-previous) in dashboard, reports and live/shared/snapshot reports; chip filters instead of selects on reports and dashboard; one default period (30 days) for both screens | Built in the shared-boards change — IMPLEMENTED_NOT_VERIFIED until it reaches production and is looked at in a browser |
+| Report component registry (`ReportTemplates::components()`): type, choosable figures, per-component metric choice enforced on the data, `comparison` section, unsaved preview (`POST /report-shares/draft`), saved layouts (`report_layouts`, additive migration) | Built in the shared-boards change — IMPLEMENTED_NOT_VERIFIED |
+
 ## Gaps, in order of value
 
 1. Historical lead import: built (lead-history change). A progress figure while it runs is left. (S)
@@ -43,6 +46,14 @@ is stated only where it was verified.
 9. A visual pass over home, leads, conversations and reports, checked on phone, Safari, Firefox and Edge. (L)
 10. Report file attached to a scheduled email: conflicts with "the email carries the link, never the numbers"; needs the
     owner's decision.
+
+## Shared boards: what is not migrated yet
+
+Still on the older charts or plain tables (use the three boards next): reports tabs team, campaigns (table), platforms,
+lost reasons, drivers, quality and marketing-sales; the manager command centre and ops home on the dashboard; the
+campaign-revenue panel; tracking hub funnels. The `/integrations` skeleton that stays under the first card was reported
+live and is not investigated here. Reports and the dashboard now both open on the last 30 days; the backend lead
+counters are being unified by another change, so a remaining difference between the two screens is a backend one.
 11. Lead counts: the rules are in `LeadCounters` (open, hot, awaiting_contact, uncontacted, overdue, needs_follow_up,
     needs_human, priority, unassigned, replied, wrong_fit, attention). Left: the automation centre's cards count
     action-log events, not leads, and the Today strip counts follow-up tasks, not leads; both are labelled as such and

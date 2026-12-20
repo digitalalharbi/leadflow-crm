@@ -1,6 +1,16 @@
 import { publicPageAr } from './publicPage.ar'
 
 export default {
+  boards: {
+    open: 'افتح العملاء', 
+    overall: 'التحويل الكلي', overallHint: 'آخر مرحلة من أول مرحلة', leak: 'أكبر تسرّب', leakHint: 'الخطوة اللي ضاع فيها أكبر نسبة من العملاء',
+    sources: 'المصادر', volume: 'العدد', ofTotal: 'من الإجمالي', cost: 'التكلفة',
+    metric: 'المقياس', search: 'ابحث', sortName: 'الاسم', more: 'و{{count}} غيرها', less: 'أقل',
+    filter: 'تصفية', filters: { all: 'الكل', good: 'تحسّن', bad: 'تراجع' }, sortChange: 'رتّب حسب التغيّر',
+    trendsHint: 'الفترة {{now}} مقابل {{before}}. المقارنة من الأرقام الأصلية، وغياب الرقم يظهر شرطة.',
+    now: 'الآن', before: 'قبلها', compare: 'الفترة مقابل السابقة', clear: 'مسح', projects: 'المشروع', owners: 'المسؤول', platforms: 'المنصة',
+    from: 'من', to: 'إلى', otherSources: 'غيرها',
+  },
   dateRange: {
     today: 'اليوم', yesterday: 'أمس', last7: 'آخر 7 أيام', last30: 'آخر 30 يومًا', week: 'هذا الأسبوع', month: 'هذا الشهر', lastMonth: 'الشهر الماضي', year: 'السنة الحالية', custom: 'تخصيص', all: 'الكل',
   },
@@ -298,7 +308,9 @@ export default {
     preset: { executive_management: 'الإدارة التنفيذية', marketing: 'التسويق', sales: 'المبيعات', client: 'العميل', investor: 'المستثمر', partner: 'الشريك' },
     presetHint: { executive_management: 'التسويق والمبيعات والأتمتة والتتبع — ٣٠ يومًا مع المقارنة', marketing: 'الإنفاق والحملات والإسناد', sales: 'الفريق والمسار والزيارات', client: 'بلا تكلفة ولا إيراد', investor: 'العائد والحجوزات — ٩٠ يومًا', partner: 'عملاء شريك واحد فقط' },
     presetUnavailable: 'يحتاج صلاحية لا تملكها',
-    section: { sources: 'المصادر وجودة العملاء', exec_marketing: 'الإدارة: التسويق', exec_sales: 'الإدارة: المبيعات', exec_automation: 'الإدارة: الأتمتة', exec_tracking: 'الإدارة: التتبع', kpi_volume: 'الأرقام (عملاء، مهتمون، زيارات، حجوزات، صفقات)', kpi_cost: 'التكلفة (الإنفاق، تكلفة العميل، تكلفة الصفقة، العائد)', kpi_revenue: 'الإيراد', funnel: 'المسار', interested: 'المهتمون', qualification: 'التأهيل', visits: 'الزيارات', reservations: 'الحجوزات', trend: 'الاتجاه اليومي', platforms: 'المنصات', campaigns: 'جدول الحملات', attribution: 'نسب الفضل', team: 'فريق المبيعات', automation: 'الأتمتة', tracking_health: 'صحة التتبع', insights: 'الرؤى', recommendations: 'التوصيات', statement: 'كشف الشريك' },
+    layouts: { title: 'قوالبي', save: 'احفظ كقالب' }, draftError: 'تعذّرت المعاينة', draftPreview: 'معاينة قبل الحفظ', figures: 'الأرقام',
+    metric: { leads: 'العملاء', interested: 'المهتمون', visits: 'الزيارات', reservations: 'الحجوزات', won: 'الصفقات', spend: 'الإنفاق', cpl: 'تكلفة العميل', cac: 'تكلفة الاكتساب', roas: 'العائد', revenue: 'الإيراد', qualified: 'مؤهلون', contacted: 'تم التواصل', response_minutes: 'سرعة الرد', score: 'الجودة', rate: 'النسبة', lost: 'الفاقد', cost: 'التكلفة' },
+    section: { comparison: 'مقارنة بالفترة السابقة', sources: 'المصادر وجودة العملاء', exec_marketing: 'الإدارة: التسويق', exec_sales: 'الإدارة: المبيعات', exec_automation: 'الإدارة: الأتمتة', exec_tracking: 'الإدارة: التتبع', kpi_volume: 'الأرقام (عملاء، مهتمون، زيارات، حجوزات، صفقات)', kpi_cost: 'التكلفة (الإنفاق، تكلفة العميل، تكلفة الصفقة، العائد)', kpi_revenue: 'الإيراد', funnel: 'المسار', interested: 'المهتمون', qualification: 'التأهيل', visits: 'الزيارات', reservations: 'الحجوزات', trend: 'الاتجاه اليومي', platforms: 'المنصات', campaigns: 'جدول الحملات', attribution: 'نسب الفضل', team: 'فريق المبيعات', automation: 'الأتمتة', tracking_health: 'صحة التتبع', insights: 'الرؤى', recommendations: 'التوصيات', statement: 'كشف الشريك' },
     layoutHint: 'رتّب الأقسام بالسحب أو بالأسهم، وفعّل ما تريد، وحدّد من يراه وأي فترة.', moveUp: 'أعلى', moveDown: 'أسفل', visibility: 'من يراه', scope: 'الفترة', scopeReport: 'كما في التقرير',
     visibleTo: { public: 'كل من لديه الرابط', team: 'الفريق فقط' },
     compare: 'قارن بالفترة السابقة', compareHint: 'بجانب كل رقم الفترة التي قبلها.', refresh: 'تحديث الصفحة المفتوحة', refreshEvery: { 30: 'كل ٣٠ ثانية', 60: 'كل دقيقة', 300: 'كل ٥ دقائق', 900: 'كل ١٥ دقيقة' },
@@ -2914,6 +2926,7 @@ export default {
   },
   reports: {
     insights: {
+      short: { leads_up: 'وصول العملاء', leads_down: 'وصول العملاء', leads_steady: 'وصول العملاء', leads_this_month: 'عملاء الشهر', best_source: 'أفضل مصدر', response_slow: 'تأخّر الرد', response_fast: 'الرد (دقيقة)', biggest_leak: 'أكبر تسرّب' },
       title: 'ما يقوله الرقم',
       leads_this_month: 'وصل {{count}} عميل خلال ٣٠ يومًا.',
       leads_up: 'ارتفع وصول العملاء {{change}}٪ ({{previous}} ← {{count}}).',

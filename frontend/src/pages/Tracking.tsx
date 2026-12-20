@@ -16,7 +16,9 @@ import { FormsPanel } from '@/components/tracking/FormsPanel'
 import { LinkAnalyticsDrawer } from '@/components/tracking/LinkAnalyticsDrawer'
 import { LinkWizard } from '@/components/tracking/LinkWizard'
 import { QrDialog } from '@/components/tracking/QrDialog'
-import { fetchLinks, type TrackingLink } from '@/features/tracking'
+import { fetchLinks, fetchOrigins, type Channel, type TrackingLink } from '@/features/tracking'
+import { countOrDash, linkablePlatforms } from '@/lib/trackingOrigins'
+import { useNavigate } from 'react-router-dom'
 import { formatMoneyCompact, formatNumber } from '@/lib/format'
 import { can, entitled, useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
@@ -52,15 +54,25 @@ export function TrackingPage() {
   const [drawer, setDrawer] = useState(false)
   const [qr, setQr] = useState<TrackingLink | null>(null)
   const [wizard, setWizard] = useState(false)
+  const [wizardChannel, setWizardChannel] = useState<Channel | null>(null)
+  const navigate = useNavigate()
   const [analyticsId, setAnalyticsId] = useState<string | null>(null)
 
   const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ['tracking-links', days], queryFn: () => fetchLinks(days), enabled: canSee && hasLinks })
+
+  // The ad sources that actually brought leads: each one is a single press away from its first link.
+  const origins = useQuery({ queryKey: ['tracking-origins', 30], queryFn: () => fetchOrigins(30), enabled: canSee && hasLinks && analytics, staleTime: 60_000 })
+  const quick = linkablePlatforms(origins.data?.platforms ?? [])
+  const openWizard = (channel: Channel | null = null) => { setWizardChannel(channel); setWizard(true) }
 
   // Money and attribution: the people who may read reports, as in the navigation and the API.
   if (!canSee) return <Navigate to={HOME} replace />
 
   const links = data?.links ?? []
+  const hasStats = links.length > 0
   const sum = (key: 'clicks' | 'visitors' | 'leads' | 'won' | 'revenue') => links.reduce((n, l) => n + (l.stats[key] ?? 0), 0)
+
+  const dash = (n: number | null) => (n === null ? '—' : formatNumber(n, i18n.language))
 
   const copy = async (url: string) => {
     try {
@@ -81,7 +93,7 @@ export function TrackingPage() {
               {[7, 30, 90].map((d) => <option key={d} value={d}>{t('dashboard.lastDays', { count: d })}</option>)}
             </Select>
             {canEdit && (
-              <Button icon={<Plus className="size-4" />} onClick={() => setWizard(true)} data-testid="new-link">{t('tracking.new')}</Button>
+              <Button icon={<Plus className="size-4" />} onClick={() => openWizard()} data-testid="new-link">{t('tracking.new')}</Button>
             )}
           </div>
         }
@@ -93,17 +105,25 @@ export function TrackingPage() {
         {tab === 'links' && (
           <>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5" data-testid="tracking-kpis">
-              <KpiCard testId="tk-clicks" valueTestId="tk-clicks-value" label={t('tracking.stat.clicks')} value={formatNumber(sum('clicks'), i18n.language)} icon={MousePointerClick} />
-              <KpiCard testId="tk-visitors" valueTestId="tk-visitors-value" label={t('tracking.stat.visitors')} value={formatNumber(sum('visitors'), i18n.language)} icon={Eye} />
-              <KpiCard testId="tk-leads" valueTestId="tk-leads-value" label={t('tracking.stat.leads')} value={formatNumber(sum('leads'), i18n.language)} icon={Users} />
-              <KpiCard testId="tk-won" valueTestId="tk-won-value" label={t('tracking.stat.won')} value={formatNumber(sum('won'), i18n.language)} icon={Target} />
-              {can.has(user, 'revenue.view') && <KpiCard testId="tk-revenue" valueTestId="tk-revenue-value" label={t('tracking.stat.revenue')} value={formatMoneyCompact(sum('revenue'), 'SAR', i18n.language)} icon={TrendingUp} />}
+              <KpiCard testId="tk-clicks" valueTestId="tk-clicks-value" label={t('tracking.stat.clicks')} value={dash(countOrDash(sum('clicks'), hasStats))} icon={MousePointerClick} />
+              <KpiCard testId="tk-visitors" valueTestId="tk-visitors-value" label={t('tracking.stat.visitors')} value={dash(countOrDash(sum('visitors'), hasStats))} icon={Eye} />
+              <KpiCard testId="tk-leads" valueTestId="tk-leads-value" label={t('tracking.stat.leads')} value={dash(countOrDash(sum('leads'), hasStats))} icon={Users} />
+              <KpiCard testId="tk-won" valueTestId="tk-won-value" label={t('tracking.stat.won')} value={dash(countOrDash(sum('won'), hasStats))} icon={Target} />
+              {can.has(user, 'revenue.view') && <KpiCard testId="tk-revenue" valueTestId="tk-revenue-value" label={t('tracking.stat.revenue')} value={hasStats ? formatMoneyCompact(sum('revenue'), 'SAR', i18n.language) : '—'} icon={TrendingUp} />}
             </div>
 
             {isLoading ? <Skeleton className="h-48" /> : isError ? (
               <ErrorState message={error instanceof Error ? error.message : undefined} onRetry={() => void refetch()} />
             ) : links.length === 0 ? (
-              <EmptyState title={t('tracking.emptyTitle')} body={t('tracking.emptyBody')} />
+              <EmptyState title={t('tracking.emptyTitle')} body={t('tracking.emptyBody')} actions={canEdit ? (
+                <div className="flex flex-wrap justify-center gap-2" data-testid="quick-links">
+                  {quick.length > 0 ? quick.map((q) => (
+                    <Button key={q.platform} variant="secondary" icon={<Plus className="size-4" />} onClick={() => openWizard(q.channel)} data-testid={`quick-link-${q.platform}`}>
+                      {t('tracking.quick.one', { platform: t(`tracking.platforms.${q.platform}`) })} · {t('tracking.quick.leads', { count: q.leads })}
+                    </Button>
+                  )) : <Button icon={<Plus className="size-4" />} onClick={() => openWizard()} data-testid="quick-link-any">{t('tracking.new')}</Button>}
+                </div>
+              ) : undefined} />
             ) : (
               <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" data-testid="link-list">
                 {links.map((link) => (
@@ -118,12 +138,12 @@ export function TrackingPage() {
         {tab === 'destinations' && <DestinationsPanel canEdit={can.has(user, 'tracking.create')} />}
         {tab === 'qr' && (isLoading ? <Skeleton className="h-48" /> : <QrCenter links={links} onOpen={(id) => { setOpenId(id); setDrawer(true) }} />)}
 
-        {tab === 'health' && <HealthPanel onGo={setTab} />}
+        {tab === 'health' && <HealthPanel onGo={setTab} canEdit={canEdit} onCreateLink={openWizard} onReconnect={() => navigate('/integrations')} />}
         {tab === 'attribution' && <AttributionPanel days={days} />}
       </div>
 
       <QrDialog link={qr} onClose={() => setQr(null)} />
-      <LinkWizard open={wizard} onClose={() => setWizard(false)} onAnalytics={(l) => { setWizard(false); setAnalyticsId(l.id) }} onQr={setQr} />
+      <LinkWizard open={wizard} preset={wizardChannel ? { channel: wizardChannel } : undefined} onClose={() => setWizard(false)} onAnalytics={(l) => { setWizard(false); setAnalyticsId(l.id) }} onQr={setQr} />
       <LinkAnalyticsDrawer linkId={analyticsId} onClose={() => setAnalyticsId(null)} />
       <LinkDrawer open={drawer} linkId={openId} canEdit={canEdit} onClose={() => setDrawer(false)} />
     </>

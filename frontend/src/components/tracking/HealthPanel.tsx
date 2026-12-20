@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next'
 import { Skeleton } from '@/components/ui'
 import { platformColor } from '@/components/charts'
 import { AreaTrend, RingProgress } from '@/components/visual'
-import { fetchTrackingHealth, type HealthRecommendation, type HealthStatus, type PlatformHealth } from '@/features/tracking'
+import { OriginsPanel } from '@/components/tracking/OriginsPanel'
+import { fetchTrackingHealth, type Channel, type HealthRecommendation, type HealthStatus, type PlatformHealth } from '@/features/tracking'
 import { formatNumber, formatRelative } from '@/lib/format'
 import { cn } from '@/lib/cn'
 
@@ -26,7 +27,7 @@ const DAYS = [7, 14, 30] as const
  * sends is accepted, when it last spoke, what it refused, and whether sales are getting back to it.
  * The sentences on top are what to do about it.
  */
-export function HealthPanel({ onGo }: { onGo: (tab: 'links' | 'attribution') => void }) {
+export function HealthPanel({ onGo, canEdit = false, onCreateLink = () => {}, onReconnect = () => {} }: { onGo: (tab: 'links' | 'attribution') => void; canEdit?: boolean; onCreateLink?: (channel: Channel | null) => void; onReconnect?: () => void }) {
   const { t, i18n } = useTranslation()
   const [days, setDays] = useState<(typeof DAYS)[number]>(7)
 
@@ -43,7 +44,7 @@ export function HealthPanel({ onGo }: { onGo: (tab: 'links' | 'attribution') => 
           <Stat icon={PlugZap} testId="hs-connected" label={t('tracking.health.connected')} value={summary ? `${summary.connected}/${summary.platforms}` : '—'} />
           <Stat icon={Radio} testId="hs-receiving" label={t('tracking.health.receiving')} value={summary ? `${summary.receiving}/${summary.platforms}` : '—'} />
           <Stat icon={ShieldAlert} testId="hs-risk" label={t('tracking.health.atRisk')} value={summary ? String(summary.at_risk) : '—'} tone={summary && summary.at_risk > 0 ? 'bad' : 'good'} />
-          <Stat icon={FileWarning} testId="hs-unattributed" label={t('tracking.unattributedRing')} value={summary?.unattributed_percent == null ? '—' : `${summary.unattributed_percent}%`} tone={summary?.unattributed_percent != null && summary.unattributed_percent >= 10 ? 'warn' : 'good'} />
+          <Stat icon={FileWarning} testId="hs-unattributed" label={t('tracking.origins.paidGap')} value={summary?.unattributed_percent == null ? '—' : `${summary.unattributed_percent}%`} tone={summary?.unattributed_percent != null && summary.unattributed_percent >= 10 ? 'warn' : 'good'} />
         </div>
         <div role="group" aria-label={t('tracking.health.window')} className="inline-flex gap-1 rounded-full bg-[var(--color-chrome-fill)] p-1">
           {DAYS.map((d) => (
@@ -54,6 +55,8 @@ export function HealthPanel({ onGo }: { onGo: (tab: 'links' | 'attribution') => 
           ))}
         </div>
       </div>
+
+      <OriginsPanel days={days} canEdit={canEdit} onCreateLink={onCreateLink} onReconnect={onReconnect} />
 
       {data && data.recommendations.length > 0 && (
         <ul className="grid gap-2 md:grid-cols-2" data-testid="health-recommendations">

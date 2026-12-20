@@ -61,7 +61,7 @@ class TrackingHealth
             $a = $arrived[$p] ?? ['accepted' => 0, 'duplicates' => 0, 'last' => null];
             $t = $tracked[$p] ?? ['events' => 0, 'last' => null];
             $r = $refused[$p] ?? 0;
-            $l = $leads[$p] ?? ['leads' => 0, 'missing_utm' => 0, 'unattributed' => 0];
+            $l = $leads[$p] ?? ['leads' => 0, 'missing_utm' => 0, 'unattributed' => 0, 'paid' => PlatformCapabilities::isPaid(PlatformCapabilities::sourceOf($p)), 'action' => null];
             $c = $conversion->get($p);
 
             $events = $a['accepted'] + $a['duplicates'] + $t['events'];
@@ -84,7 +84,8 @@ class TrackingHealth
                 'missing_utm' => $l['missing_utm'],
                 'missing_utm_percent' => $l['leads'] > 0 ? round($l['missing_utm'] / $l['leads'] * 100, 1) : null,
                 'unattributed' => $l['unattributed'],
-                'unattributed_percent' => $l['leads'] > 0 ? round($l['unattributed'] / $l['leads'] * 100, 1) : null,
+                'unattributed_percent' => $l['paid'] && $l['leads'] > 0 ? round($l['unattributed'] / $l['leads'] * 100, 1) : null,
+                'origin_action' => $l['action'] ?? null,
                 'offline' => $c === null ? null : [
                     'state' => $c['state'], 'configured' => $c['configured'], 'missing' => $c['missing'], 'sent' => (int) ($c['counts'][ConversionExport::SENT] ?? 0),
                     'failed' => (int) ($c['counts'][ConversionExport::FAILED] ?? 0), 'last_sent_at' => $c['last_sent_at'], 'last_error' => $c['last_error'],
@@ -186,26 +187,30 @@ class TrackingHealth
         return $out;
     }
 
-    /** Per platform: how many of the period's leads lack UTM and a campaign. @return array<string,array{leads:int,missing_utm:int,unattributed:int}> */
+    /**
+     * Per platform: how many of the period's leads cannot be explained, and how many lack a UTM they should have.
+     *
+     * "Cannot be explained" is `LeadOrigins`' `paid_missing` — a paid platform's lead with no link and no campaign — and
+     * nothing else: an organic visit, a WhatsApp chat or an imported row is not a defect. A UTM is expected only on a lead that
+     * came through a tracking link or that has no other trace; a platform's instant form carries none and is not blamed for it.
+     *
+     * @return array<string,array{leads:int,missing_utm:int,unattributed:int,paid:bool,action:?string}>
+     */
     private function leadQuality(Carbon $since): array
     {
         $out = [];
 
-        Lead::query()->reorder()->where('created_at', '>=', $since)->whereNotNull('platform')
-            ->selectRaw("platform, count(*) as leads,
-                count(*) filter (where coalesce(utm_source,'') = '' and coalesce(utm_campaign,'') = '') as missing_utm,
-                count(*) filter (where campaign_ref_id is null and first_touch_link_id is null and coalesce(campaign_name,'') = '') as unattributed")
-            ->groupBy('platform')->get()
-            ->each(function ($row) use (&$out) {
-                $p = $this->platformOf((string) $row->platform);
-                if ($p === null) {
-                    return;
-                }
-                $out[$p] ??= ['leads' => 0, 'missing_utm' => 0, 'unattributed' => 0];
-                $out[$p]['leads'] += (int) $row->leads;
-                $out[$p]['missing_utm'] += (int) $row->missing_utm;
-                $out[$p]['unattributed'] += (int) $row->unattributed;
-            });
+        foreach ((new LeadOrigins)->build($since, now())['platforms'] as $row) {
+            $p = $this->platformOf($row['platform']);
+            if ($p === null) {
+                continue;
+            }
+            $out[$p] ??= ['leads' => 0, 'missing_utm' => 0, 'unattributed' => 0, 'paid' => (bool) $row['paid'], 'action' => null];
+            $out[$p]['leads'] += $row['leads'];
+            $out[$p]['missing_utm'] += $row['no_utm'];
+            $out[$p]['unattributed'] += $row['missing'];
+            $out[$p]['action'] ??= $row['action'];
+        }
 
         return $out;
     }
@@ -307,12 +312,10 @@ class TrackingHealth
         return 'healthy';
     }
 
+    /** Paid leads with nothing about their campaign, as a share of the paid leads — organic and untraceable ones are not in it. */
     private function unattributedOverall(Carbon $since): ?float
     {
-        $r = Lead::query()->reorder()->where('created_at', '>=', $since)
-            ->selectRaw("count(*) as n, count(*) filter (where campaign_ref_id is null and first_touch_link_id is null and coalesce(campaign_name,'') = '') as u")->first();
-
-        return (int) $r->n > 0 ? round((int) $r->u / (int) $r->n * 100, 1) : null;
+        return (new LeadOrigins)->build($since, now())['paid']['percent'];
     }
 
     /** Share of live links that carry no UTM at all. */
@@ -333,7 +336,6 @@ class TrackingHealth
     private function recommendations(Collection $rows, int $days): array
     {
         $out = [];
-        $overall = $this->unattributedOverall(now()->subDays($days)->startOfDay());
 
         foreach ($rows as $r) {
             $offline = $r['offline'] ?? null;
@@ -355,8 +357,17 @@ class TrackingHealth
             }
         }
 
-        if ($overall !== null && $overall >= 10) {
-            $out[] = ['key' => 'unattributed', 'severity' => $overall >= 30 ? 'critical' : 'warning', 'platform' => null, 'params' => ['percent' => $overall], 'to' => 'attribution'];
+        // One sentence per paid platform that leaves leads with no campaign, and one action: connect it again, or link each ad.
+        foreach ($rows as $r) {
+            $share = $r['unattributed_percent'] ?? null;
+
+            if ($share !== null && $share >= 10 && $r['unattributed'] > 0 && $r['origin_action'] !== null) {
+                $out[] = [
+                    'key' => $r['origin_action'] === 'reconnect' ? 'paid_reconnect' : 'paid_unlinked',
+                    'severity' => $share >= 30 ? 'critical' : 'warning', 'platform' => $r['platform'],
+                    'params' => ['percent' => $share, 'count' => $r['unattributed']], 'to' => $r['origin_action'] === 'reconnect' ? 'health' : 'links',
+                ];
+            }
         }
 
         $links = $this->linksWithoutUtm();

@@ -26,7 +26,7 @@ const ANSWERS: { key: string; dimension: Dimension; metric: keyof AttributionRow
  * Who gets the credit, all the way to revenue.
  *
  * First touch and last touch lead (they are what people argue about); linear and position are one
- * press away. The ring is the share of leads nobody can explain — the first number to fix.
+ * press away. The ring is the share of leads that came with no tracking link — a fact about how they arrived, not a fault; the Health tab says which of them is a gap.
  */
 export function AttributionPanel({ days }: { days: number }) {
   const { t, i18n } = useTranslation()
@@ -176,7 +176,7 @@ export function AttributionPanel({ days }: { days: number }) {
         <div className="grid gap-3 lg:grid-cols-12">
           <Card className="lg:col-span-3" data-testid="attribution-unattributed">
             <CardBody className="flex flex-col items-center gap-2 text-center">
-              <RingProgress value={ring ?? 0} size={112} thickness={12} tone={ring === null ? 'neutral' : ring <= 10 ? 'good' : ring <= 30 ? 'warn' : 'bad'} label={t('tracking.unattributedRing')} testId="unattributed-ring">
+              <RingProgress value={ring ?? 0} size={112} thickness={12} tone="neutral" label={t('tracking.unattributedRing')} testId="unattributed-ring">
                 <span className="text-[1.375rem] font-extrabold tabular-nums" data-testid="unattributed-percent">{ring === null ? '—' : `${ring}%`}</span>
               </RingProgress>
               <p className="text-[0.9375rem] font-semibold">{t('tracking.unattributedRing')}</p>

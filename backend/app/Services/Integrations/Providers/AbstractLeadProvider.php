@@ -3,6 +3,7 @@
 namespace App\Services\Integrations\Providers;
 
 use App\DataTransferObjects\IncomingLead;
+use App\Domain\Tracking\PlatformCapabilities;
 use App\Enums\IntegrationProvider;
 use App\Models\Integration;
 use Illuminate\Support\Arr;
@@ -193,6 +194,15 @@ abstract class AbstractLeadProvider implements LeadProviderInterface
             'ad_set_name' => 'adset_name',
             'ad' => 'ad_name',
             'creative_name' => 'ad_name',
+            // Snapchat calls an ad set an ad squad and TikTok an ad group; they are the ad set.
+            'ad_squad_id' => 'adset_id',
+            'ad_squad_name' => 'adset_name',
+            'adgroup_id' => 'adset_id',
+            'adgroup_name' => 'adset_name',
+            'ad_group_id' => 'adset_id',
+            'ad_group_name' => 'adset_name',
+            'campaignid' => 'campaign_id',
+            'adid' => 'ad_id',
             'form' => 'form_name',
             /*
              * The source's own id for this row, which is the only thing that
@@ -210,7 +220,6 @@ abstract class AbstractLeadProvider implements LeadProviderInterface
             'budget' => 'budget_max',
             'utm_source' => 'source',
             'utm_campaign' => 'campaign_name',
-            'utm_medium' => 'source',
         ];
     }
 
@@ -270,9 +279,9 @@ abstract class AbstractLeadProvider implements LeadProviderInterface
 
         $mapped = $this->applyMapping($payload, $integration);
 
-        if (! isset($mapped['platform'])) {
-            $mapped['platform'] = $this->provider()->defaultPlatform()->value;
-        }
+        // Meta writes `fb` and `ig`; the product's own values are facebook and instagram, and an unknown spelling would
+        // drop the lead out of every per-platform count and out of campaign linking.
+        $mapped['platform'] = PlatformCapabilities::normalise($mapped['platform'] ?? null) ?: $this->provider()->defaultPlatform()->value;
 
         // `utm_source` and friends are aliased onto `source` and `campaign_name` above, which is right
         // for a human reading the lead and loses the UTM set; keep the originals too.

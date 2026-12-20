@@ -10,7 +10,24 @@ the product, [`docs/REQUIREMENTS_MATRIX.md`](REQUIREMENTS_MATRIX.md) carries req
 and [`docs/GITHUB_FLOW.md`](GITHUB_FLOW.md) owns the branch and CI rules. Where this file and Git
 disagree, **Git is right and this file is stale.**
 
-Updated 2026-12-13.
+Updated 2026-12-20.
+
+## 2026-12-20 — release #359: deployed to production, `DEPLOYED_SMOKE_PASS`; not seen by eye
+
+`main` = `314f9d8d1e86693446e6a4f37ea7d757efadcc99` (#359, develop `53e7da6` to main). It holds #349–#356, #358 and the
+LeadCounters unification (one rule for every lead number on the dashboard, pipeline, digests and reports' lead lists).
+
+Evidence, Deploy production run 50607384438, attempt 2: attempt 1 failed at "Refuse a server whose working tree is not
+clean" because `ssh` to the VPS timed out (a connection failure, not a dirty tree); one re-run passed. Log: `Healthy
+after 1s, serving 314f9d8d`, `FIRST_CLIENT_SMOKE=PASS`, `RESTORE CHECK: PASS`, `SMOKE: PASS 9 passed, 0 failed`.
+
+Not done: `mohtam.pro` is refused from the agent shell (proxy 403), so no curl and no browser pass on production was made
+by the agent. Nothing here is `LIVE_VERIFIED`: the new counts, the digest links and the messaging screens were not looked at
+on production. Platform mail still fails authentication (`email_auth_failure count=764 last=2026-12-20 11:05
+sent_after=0`): owner only, rotate `MAIL_PASSWORD`.
+
+Next: a signed-in look on production at the dashboard, pipeline stage numbers and a daily digest link; then continue the
+upgrade program items in `docs/UPGRADE_PROGRAM.md`.
 
 ## 2026-12-13 — v0.9.23 is `LIVE_VERIFIED`; the autopilot queue is empty
 

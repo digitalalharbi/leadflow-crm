@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, BarChart3, CalendarClock, Camera, Copy, Mail, Eye, EyeOff, GripVertical, KeyRound, Link2, Plus, RefreshCw, ShieldOff, Trash2 } from 'lucide-react'
+import { Archive, ArrowDown, ArrowUp, BarChart3, CalendarClock, Camera, Copy, CopyPlus, Pause, Play, Mail, Eye, EyeOff, GripVertical, KeyRound, Link2, Plus, RefreshCw, ShieldOff, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Badge, Button, Card, CardBody, Drawer, EmptyState, ErrorState, Input, Select, Skeleton } from '@/components/ui'
 import {
@@ -110,18 +110,18 @@ export function ShareTab({ startOpen = false }: { startOpen?: boolean }) {
                 <Button size="sm" variant="secondary" onClick={() => setEditing(share)} data-testid="share-edit">{t('share.edit')}</Button>
                 <Button size="sm" variant="outline" icon={<Eye className="size-3.5" aria-hidden />} onClick={() => setPreview(share)} data-testid="share-preview">{t('share.preview')}</Button>
                 {share.status === 'active' && <Button size="sm" variant="outline" icon={<Mail className="size-3.5" aria-hidden />} onClick={() => setMailing(share)} data-testid="share-email">{t('emailDelivery.send')}</Button>}
-                <Button size="sm" variant="outline" icon={<CalendarClock className="size-3.5" aria-hidden />} onClick={() => setScheduling(share)} data-testid="share-schedule">{t('schedule.action')}</Button>
-                <Button size="sm" variant="outline" icon={<BarChart3 className="size-3.5" aria-hidden />} onClick={() => setAnalytics(share)} data-testid="share-analytics">{t('share.analytics')}</Button>
-                <Button size="sm" variant="outline" icon={<RefreshCw className="size-3.5" aria-hidden />} loading={act.isPending} onClick={() => act.mutate({ kind: 'regenerate', id: share.id })} data-testid="share-regenerate">{t('share.regenerate')}</Button>
-                {share.status === 'active' && <Button size="sm" variant="outline" loading={act.isPending} onClick={() => act.mutate({ kind: 'pause', id: share.id })} data-testid="share-pause">{t('share.pause')}</Button>}
-                {(share.status === 'paused' || share.status === 'archived') && <Button size="sm" variant="outline" loading={act.isPending} onClick={() => act.mutate({ kind: 'resume', id: share.id })} data-testid="share-resume">{t('share.resume')}</Button>}
-                <Button size="sm" variant="outline" loading={act.isPending} onClick={() => act.mutate({ kind: 'duplicate', id: share.id })} data-testid="share-duplicate">{t('share.duplicate')}</Button>
-                {share.kind !== 'snapshot' && <Button size="sm" variant="outline" loading={act.isPending} onClick={() => act.mutate({ kind: 'snapshot', id: share.id })} data-testid="share-snapshot">{t('share.snapshot')}</Button>}
-                {share.status !== 'archived' && share.status !== 'revoked' && <Button size="sm" variant="ghost" loading={act.isPending} onClick={() => act.mutate({ kind: 'archive', id: share.id })} data-testid="share-archive">{t('share.archive')}</Button>}
+                <Button size="icon" aria-label={t('schedule.action')} title={t('schedule.action')} variant="outline" icon={<CalendarClock className="size-4" aria-hidden />} onClick={() => setScheduling(share)} data-testid="share-schedule"/>
+                <Button size="icon" aria-label={t('share.analytics')} title={t('share.analytics')} variant="outline" icon={<BarChart3 className="size-4" aria-hidden />} onClick={() => setAnalytics(share)} data-testid="share-analytics"/>
+                <Button size="icon" aria-label={t('share.regenerate')} title={t('share.regenerate')} variant="outline" icon={<RefreshCw className="size-4" aria-hidden />} loading={act.isPending} onClick={() => act.mutate({ kind: 'regenerate', id: share.id })} data-testid="share-regenerate"/>
+                {share.status === 'active' && <Button size="icon" aria-label={t('share.pause')} title={t('share.pause')} icon={<Pause className="size-4" aria-hidden />} variant="outline" loading={act.isPending} onClick={() => act.mutate({ kind: 'pause', id: share.id })} data-testid="share-pause"/>}
+                {(share.status === 'paused' || share.status === 'archived') && <Button size="icon" aria-label={t('share.resume')} title={t('share.resume')} icon={<Play className="size-4" aria-hidden />} variant="outline" loading={act.isPending} onClick={() => act.mutate({ kind: 'resume', id: share.id })} data-testid="share-resume"/>}
+                <Button size="icon" aria-label={t('share.duplicate')} title={t('share.duplicate')} icon={<CopyPlus className="size-4" aria-hidden />} variant="outline" loading={act.isPending} onClick={() => act.mutate({ kind: 'duplicate', id: share.id })} data-testid="share-duplicate"/>
+                {share.kind !== 'snapshot' && <Button size="icon" aria-label={t('share.snapshot')} title={t('share.snapshot')} icon={<Camera className="size-4" aria-hidden />} variant="outline" loading={act.isPending} onClick={() => act.mutate({ kind: 'snapshot', id: share.id })} data-testid="share-snapshot"/>}
+                {share.status !== 'archived' && share.status !== 'revoked' && <Button size="icon" aria-label={t('share.archive')} title={t('share.archive')} icon={<Archive className="size-4" aria-hidden />} variant="ghost" loading={act.isPending} onClick={() => act.mutate({ kind: 'archive', id: share.id })} data-testid="share-archive"/>}
                 {share.status !== 'revoked' && (
-                  <Button size="sm" variant="outline" icon={<ShieldOff className="size-3.5" aria-hidden />} loading={act.isPending} onClick={() => act.mutate({ kind: 'revoke', id: share.id })} data-testid="share-revoke">{t('share.revoke')}</Button>
+                  <Button size="icon" aria-label={t('share.revoke')} title={t('share.revoke')} variant="outline" icon={<ShieldOff className="size-4" aria-hidden />} loading={act.isPending} onClick={() => act.mutate({ kind: 'revoke', id: share.id })} data-testid="share-revoke"/>
                 )}
-                <Button size="sm" variant="ghost" icon={<Trash2 className="size-3.5" aria-hidden />} loading={act.isPending} onClick={() => act.mutate({ kind: 'delete', id: share.id })} data-testid="share-delete">{t('common.delete')}</Button>
+                <Button size="icon" aria-label={t('common.delete')} title={t('common.delete')} variant="ghost" icon={<Trash2 className="size-4" aria-hidden />} loading={act.isPending} onClick={() => act.mutate({ kind: 'delete', id: share.id })} data-testid="share-delete"/>
               </div>
             </li>
           ))}

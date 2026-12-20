@@ -85,3 +85,7 @@ counters are being unified by another change, so a remaining difference between 
 - Forms list: every form, published or not, has a preview button that opens the builder on its preview pane (`?pane=preview`).
 - Frontend only: no query, route or policy changed, so no tenant-isolation test applies.
 - Still open: compact icon actions on share cards, sources and agents pages (sources need ad-platform apps registered by the owner; agents need an AI key), the journey rule's failures.
+
+### 2026-12-20 — share cards, compact actions (`feat/share-cards-compact`)
+
+- Report link cards: copy, edit, preview and email stay as labelled buttons; schedule, analytics, regenerate, pause/resume, duplicate, saved copy, archive, revoke and delete are icon buttons with a name on hover and for screen readers. Same handlers and test ids. `IMPLEMENTED_NOT_VERIFIED`. Frontend only, no tenant-isolation test applies.

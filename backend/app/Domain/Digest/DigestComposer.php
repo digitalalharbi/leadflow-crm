@@ -83,8 +83,8 @@ class DigestComposer
         $stats = [
             // Yesterday's arrivals, linked to exactly those — not to today's list.
             $this->stat('عملاء الأمس', $arrived, link: '/leads?date_from='.$yesterday->toDateString().'&date_to='.$yesterday->toDateString()),
-            $this->stat('بانتظار أول تواصل', $uncontacted, null, $uncontacted > 0 ? 'bad' : null, link: '/leads?status=new'),
-            $this->stat('باهتمام مرتفع', $hot, link: '/leads?temperature=hot'),
+            $this->stat('بانتظار أول تواصل', $uncontacted, null, $uncontacted > 0 ? 'bad' : null, link: '/leads?view=awaiting_contact'),
+            $this->stat('باهتمام مرتفع', $hot, link: '/leads?view=hot'),
             $this->stat('عملاء مهتمون بانتظار الرد', $interested->count(), null, $late->isNotEmpty() ? 'bad' : null, link: '/leads?view=interested'),
             $this->stat('تجاوز مهلة الرد', $late->count(), null, $late->isNotEmpty() ? 'bad' : null, link: '/work'),
             $this->stat('متابعات متأخرة', $followUps, null, $followUps > 0 ? 'bad' : null, link: '/follow-ups'),

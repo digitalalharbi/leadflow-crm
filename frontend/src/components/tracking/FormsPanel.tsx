@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Copy, ExternalLink, FilePlus2, Link2, Users2 } from 'lucide-react'
+import { Copy, ExternalLink, Eye, FilePlus2, Link2, Users2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, EmptyState, ErrorState, Skeleton } from '@/components/ui'
 import { NewFormDialog } from '@/components/forms/builder/NewFormDialog'
@@ -62,6 +62,7 @@ export function FormsPanel({ canEdit }: { canEdit: boolean }) {
                   <a href={f.public_path} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-[0.875rem] font-semibold text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)]" data-testid={`view-form-${f.id}`}><ExternalLink className="size-4" aria-hidden />{t('hub.forms.viewLive')}</a>
                 </span>
               )}
+              <Button size="sm" variant="ghost" className="mt-1" icon={<Eye className="size-4" />} onClick={() => navigate(`/tracking/forms/${f.id}?pane=preview`)} data-testid={`preview-form-${f.id}`}>{t('share.preview')}</Button>
               {canEdit && <Button size="sm" variant="ghost" className="mt-1" icon={<Copy className="size-4" />} loading={copy.isPending && copy.variables === f.id} onClick={() => copy.mutate(f.id)} data-testid={`duplicate-form-${f.id}`}>{t('hub.builder.duplicateForm')}</Button>}
             </li>
           ))}

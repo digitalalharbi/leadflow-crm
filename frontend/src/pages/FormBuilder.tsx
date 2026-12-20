@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { apiDelete, apiGet } from '@/lib/api'
 import { formatRelative } from '@/lib/format'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -87,7 +87,9 @@ export function FormBuilderPage() {
 
   const [history, setHistory] = useState<History<Doc> | null>(null)
   const [savedKey, setSavedKey] = useState('')
-  const [pane, setPane] = useState<Pane>('build')
+  const [search] = useSearchParams()
+  // The forms list opens a form straight on its preview with ?pane=preview.
+  const [pane, setPane] = useState<Pane>(PANES.find((k) => k === search.get('pane')) ?? 'build')
   const [selection, setSelection] = useState<Selection>(null)
   const [formTab, setFormTab] = useState<FormTab>('basics')
   const [device, setDevice] = useState<Device>('mobile')

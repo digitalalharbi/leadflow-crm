@@ -78,3 +78,10 @@ counters are being unified by another change, so a remaining difference between 
 - The digest e-mails carry conversion, first-contact speed, sales cycle, automation share and time saved; cost per opportunity stays on the screens (the digests already carry cost per lead).
 - `exec_automation` and the older `automation` section still count their own way (message split, success rate); `automation_share` is the one that follows the Automation centre's definitions, and its test pins the two together.
 - Not looked at in a browser, in Safari/Firefox/Edge, or on a phone yet.
+
+### 2026-12-20 — reports gallery and form preview (`feat/campaignshub-parity-batch`)
+
+- Reports → live link tab: an empty list is now a gallery of ready reports; one tap makes a live link (copied) or a saved copy, or opens the draft preview; "build your own" still opens the builder. `IMPLEMENTED_NOT_VERIFIED` (Vitest only, not seen on production).
+- Forms list: every form, published or not, has a preview button that opens the builder on its preview pane (`?pane=preview`).
+- Frontend only: no query, route or policy changed, so no tenant-isolation test applies.
+- Still open: compact icon actions on share cards, sources and agents pages (sources need ad-platform apps registered by the owner; agents need an AI key), the journey rule's failures.

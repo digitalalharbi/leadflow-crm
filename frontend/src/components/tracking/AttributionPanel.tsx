@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { Card, CardBody, Select, Skeleton } from '@/components/ui'
 import { Donut, RankBars, RingProgress } from '@/components/visual'
 import { fetchAttribution, fetchAttributionCompare, fetchAttributionOptions, COMPARE_METRICS, DIMENSIONS, MODELS, type AttributionFilters, type AttributionModel, type AttributionRow, type CompareMetric, type Dimension } from '@/features/tracking'
-import { fetchProjects } from '@/features/leads'
+import { projectListQuery } from '@/features/leads'
 import { HeatGrid } from '@/components/visual'
 import { formatMoneyCompact, formatNumber } from '@/lib/format'
 import { cn } from '@/lib/cn'
@@ -36,7 +36,7 @@ export function AttributionPanel({ days }: { days: number }) {
   const [metric, setMetric] = useState<CompareMetric>('revenue')
 
   const options = useQuery({ queryKey: ['attribution-options'], queryFn: fetchAttributionOptions, staleTime: 5 * 60_000 })
-  const projects = useQuery({ queryKey: ['projects'], queryFn: fetchProjects, staleTime: 5 * 60_000 })
+  const projects = useQuery({ ...projectListQuery, staleTime: 5 * 60_000 })
 
   const { data, isLoading } = useQuery({
     queryKey: ['attribution', model, dimension, days, filters],

@@ -15,6 +15,7 @@ use App\Services\Integrations\ApprovedCredentials;
 use App\Services\Integrations\ProviderRegistry;
 use App\Services\Whatsapp\WhatsappManager;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
 
 /**
  * Which integrations have ever actually worked.
@@ -37,6 +38,16 @@ class IntegrationHealthReport
     public const IMPLEMENTED = 'implemented';
 
     public const EXTERNALLY_VERIFIED = 'externally_verified';
+
+    /** @var Collection<string,Integration>|null the workspace's integrations, read once per report */
+    private ?Collection $integrations = null;
+
+    private function integration(string $provider): ?Integration
+    {
+        $this->integrations ??= Integration::query()->get()->keyBy(fn (Integration $i) => $i->provider instanceof \BackedEnum ? $i->provider->value : (string) $i->provider);
+
+        return $this->integrations->get($provider);
+    }
 
     /** @return array<int,array<string,mixed>> */
     public function all(): array
@@ -93,12 +104,17 @@ class IntegrationHealthReport
 
         $rows = [];
 
-        foreach ($providers as $provider) {
-            $integration = Integration::where('provider', $provider->value)->first();
+        // The latest arrival of every provider in one pass, not one query for each.
+        $lastEvents = LeadSourceEvent::query()
+            ->selectRaw('provider, max(received_at) as received_at')
+            ->groupBy('provider')
+            ->get()
+            ->keyBy('provider');
 
-            $lastEvent = LeadSourceEvent::where('provider', $provider->value)
-                ->latest('received_at')
-                ->first();
+        foreach ($providers as $provider) {
+            $integration = $this->integration($provider->value);
+
+            $lastEvent = $lastEvents->get($provider->value);
 
             $configured = $integration !== null && $integration->configuredCredentialKeys() !== [];
 
@@ -162,7 +178,7 @@ class IntegrationHealthReport
     /** Evidence: a sync that finished having actually read rows. */
     private function sheets(): array
     {
-        $connection = Integration::where('provider', IntegrationProvider::GoogleSheets->value)->first();
+        $connection = $this->integration(IntegrationProvider::GoogleSheets->value);
 
         $lastRun = SheetSyncRun::where('status', SheetSyncRun::COMPLETED)
             ->where('rows_seen', '>', 0)
@@ -203,7 +219,7 @@ class IntegrationHealthReport
      */
     private function whatsapp(): array
     {
-        $integration = Integration::where('provider', IntegrationProvider::Whatsapp->value)->first();
+        $integration = $this->integration(IntegrationProvider::Whatsapp->value);
 
         $live = filled($integration?->credentials['access_token'] ?? null)
             && filled($integration?->config['phone_number_id'] ?? null);
@@ -296,7 +312,7 @@ class IntegrationHealthReport
      */
     private function calls(): array
     {
-        $configured = Integration::where('provider', IntegrationProvider::TwilioVoice->value)->first();
+        $configured = $this->integration(IntegrationProvider::TwilioVoice->value);
 
         /*
          * Evidence is a call the provider itself reported on: it has an
@@ -341,7 +357,7 @@ class IntegrationHealthReport
     /** Evidence: a delivery that arrived, verified its signature and was processed. */
     private function github(): array
     {
-        $connection = Integration::where('provider', IntegrationProvider::GitHub->value)->first();
+        $connection = $this->integration(IntegrationProvider::GitHub->value);
 
         $delivery = RepositoryWebhookDelivery::where('signature_valid', true)
             ->where('status', RepositoryWebhookDelivery::PROCESSED)

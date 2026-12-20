@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Platform\PlatformSettings;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -13,6 +14,13 @@ class PlatformSetting extends Model
     protected $fillable = ['key', 'value', 'updated_by'];
 
     protected $hidden = ['value'];
+
+    protected static function booted(): void
+    {
+        // Any write through the model drops the cached copy, so a row never outlives its change.
+        static::saved(fn () => PlatformSettings::forgetCached());
+        static::deleted(fn () => PlatformSettings::forgetCached());
+    }
 
     protected function casts(): array
     {

@@ -6,7 +6,7 @@ import { Button, Drawer, Input, Select, Skeleton } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import { ApiError } from '@/lib/api'
 import { useApiError } from '@/hooks/useApiError'
-import { fetchProjects } from '@/features/leads'
+import { projectListQuery } from '@/features/leads'
 import { fetchProjectProperties } from '@/features/properties'
 import { CHANNELS, createLink, fetchAttributionOptions, type Channel, type LinkInput, type TrackingLink } from '@/features/tracking'
 import { fetchDestinations, fetchForms, UTM_DEFAULTS, utmSlug, validParamName, withParams } from '@/features/hub'
@@ -57,7 +57,7 @@ export function LinkWizard({ open, onClose, onAnalytics, onQr, preset }: { open:
   const [error, setError] = useState<string | null>(null)
   const [touchedUtm, setTouchedUtm] = useState(false)
 
-  const { data: projects } = useQuery({ queryKey: ['projects-simple'], queryFn: fetchProjects, enabled: open })
+  const { data: projects } = useQuery({ ...projectListQuery, enabled: open })
   const { data: options } = useQuery({ queryKey: ['attribution-options'], queryFn: fetchAttributionOptions, enabled: open })
   const { data: forms } = useQuery({ queryKey: ['landing-forms'], queryFn: fetchForms, enabled: open })
   const { data: destinations } = useQuery({ queryKey: ['tracking-destinations'], queryFn: fetchDestinations, enabled: open && step === 'tracking' })

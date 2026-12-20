@@ -36,6 +36,11 @@ class ProjectController extends Controller
             ->orderBy('name')
             ->get();
 
+        // A picker only needs the names: the funnel metrics below are about a dozen grouped passes over the leads.
+        if ($request->boolean('lite')) {
+            return ApiResponse::success(['projects' => ProjectResource::collection($projects)]);
+        }
+
         /*
          * A project is a business unit, not a record: the question a developer
          * has is which of their projects is actually selling. One grouped query

@@ -27,6 +27,7 @@ is stated only where it was verified.
 | Honest lead origins: five classes (tracked, campaign known, organic, untraceable, paid-without-campaign), a per-platform capability matrix, and one action per gap (`LeadOrigins`, `PlatformCapabilities`, `/tracking/origins`) | IMPLEMENTED_NOT_VERIFIED — fix/tracking-honest-sources; not yet on production |
 | Lead counts: one definition per business number (`App\Domain\Leads\LeadCounters`); every card, endpoint and Leads-page filter reads it; imported history is out of every response-time measure | IMPLEMENTED_NOT_VERIFIED: proven by `UnifiedLeadCountsTest` on PostgreSQL, not yet checked against production data |
 | Automation centre: no permanent skeleton (error / slow / retry on every panel), fewer parallel calls, ETag on catalogue endpoints, cached summary, indexed action log, delivery-health ring that counts failures, honest workload share and time-saved estimate, seven one-click journey templates (all switched off) | Built (`feat/automation-journey`) — IMPLEMENTED_NOT_VERIFIED until released and checked on production |
+| Request cost and screen start: token stamp once a minute, cached platform settings, name-only project lists under one key, batched integration health, tenant-and-scope cache keys, two realtime channels at start, shared session restore, error-with-retry instead of a permanent skeleton on the panels listed in `docs/PERFORMANCE.md` | Built (`fix/app-bootstrap-performance`) — IMPLEMENTED_NOT_VERIFIED: measured locally only, nothing read on production |
 
 ## Gaps, in order of value
 

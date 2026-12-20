@@ -24,8 +24,10 @@ is stated only where it was verified.
 | TikTok and Snapchat leads over the approved ad connection (#339) | Built, deployed in v0.9.22 — IMPLEMENTED_NOT_VERIFIED — AWAITING_CREDENTIALS |
 | ChatGPT / Claude connect by approval, OAuth with PKCE (#340) | Built, deployed in v0.9.22 — IMPLEMENTED_NOT_VERIFIED — not tried with a real assistant |
 | Historical lead import: dated as asked, no messages, rules, webhooks or response clocks | Built, deployed in v0.9.22 — IMPLEMENTED_NOT_VERIFIED — a platform may itself cap how far back it answers |
+| Honest lead origins: five classes (tracked, campaign known, organic, untraceable, paid-without-campaign), a per-platform capability matrix, and one action per gap (`LeadOrigins`, `PlatformCapabilities`, `/tracking/origins`) | IMPLEMENTED_NOT_VERIFIED — fix/tracking-honest-sources; not yet on production |
 | Lead counts: one definition per business number (`App\Domain\Leads\LeadCounters`); every card, endpoint and Leads-page filter reads it; imported history is out of every response-time measure | IMPLEMENTED_NOT_VERIFIED: proven by `UnifiedLeadCountsTest` on PostgreSQL, not yet checked against production data |
 | Automation centre: no permanent skeleton (error / slow / retry on every panel), fewer parallel calls, ETag on catalogue endpoints, cached summary, indexed action log, delivery-health ring that counts failures, honest workload share and time-saved estimate, seven one-click journey templates (all switched off) | Built (`feat/automation-journey`) — IMPLEMENTED_NOT_VERIFIED until released and checked on production |
+| Integrations: honest capability matrix (server + icons), app-key completeness / Test / rotation record in the console, reconnect state on each ad connection, no lingering skeleton on a failed read (`feat/integrations-admin-sync`) | Built — IMPLEMENTED_NOT_VERIFIED until released; platform tests use faked providers only |
 | Request cost and screen start: token stamp once a minute, cached platform settings, name-only project lists under one key, batched integration health, tenant-and-scope cache keys, two realtime channels at start, shared session restore, error-with-retry instead of a permanent skeleton on the panels listed in `docs/PERFORMANCE.md` | Built (`fix/app-bootstrap-performance`) — IMPLEMENTED_NOT_VERIFIED: measured locally only, nothing read on production |
 
 | Three shared boards (funnel, ring + ranked list, period-vs-previous) in dashboard, reports and live/shared/snapshot reports; chip filters instead of selects on reports and dashboard; one default period (30 days) for both screens | Built in the shared-boards change — IMPLEMENTED_NOT_VERIFIED until it reaches production and is looked at in a browser |
@@ -57,6 +59,8 @@ lost reasons, drivers, quality and marketing-sales; the manager command centre a
 campaign-revenue panel; tracking hub funnels. The `/integrations` skeleton that stays under the first card was reported
 live and is not investigated here. Reports and the dashboard now both open on the last 30 days; the backend lead
 counters are being unified by another change, so a remaining difference between the two screens is a backend one.
+12. Integrations: LinkedIn leads do not yet borrow the approval's token (TikTok and Snapchat do); no platform app has been tried with a
+    real account, so no capability reads `LIVE_VERIFIED`; the console cannot test a TikTok app. (M)
 
 ## Sales intelligence: what is not done
 

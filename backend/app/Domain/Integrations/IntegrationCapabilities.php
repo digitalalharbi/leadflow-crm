@@ -1,0 +1,118 @@
+<?php
+
+namespace App\Domain\Integrations;
+
+use App\Domain\Campaigns\AdOAuth;
+
+/**
+ * What each platform can really do in this product, written from the code and never from the platform's brochure.
+ *
+ * Every cell is one of the status words in CLAUDE.md or null. `null` means "not offered": either this code does not
+ * do it, or the platform gives no way to (the reason code says which). Nothing here is `LIVE_VERIFIED`: no platform app
+ * has been registered and tried with a real account, so the only cells that read VERIFIED carry evidence that is
+ * recorded in docs/REQUIREMENTS_MATRIX.md.
+ *
+ * The one thing computed at request time is the credential state: a cell that needs the platform's own app keys reads
+ * AWAITING_CREDENTIALS until the console has them.
+ */
+class IntegrationCapabilities
+{
+    public const VERIFIED = 'VERIFIED';
+
+    public const IMPLEMENTED = 'IMPLEMENTED_NOT_VERIFIED';
+
+    public const AWAITING = 'AWAITING_CREDENTIALS';
+
+    public const BLOCKED = 'BLOCKED_EXTERNAL';
+
+    /** @var list<string> */
+    public const CAPABILITIES = ['oauth', 'lead_pull', 'webhook', 'periodic_sync', 'history_import', 'conversions', 'messaging', 'reconnect'];
+
+    /** Cells that cannot work until the platform's own app (id and secret) is set in the console. */
+    private const NEEDS_APP = ['oauth', 'reconnect'];
+
+    /**
+     * platform => capability => status | [null, reason]. A missing capability is "not offered", reason `not_built`.
+     *
+     * @var array<string, array<string, string|array{0:null,1:string}>>
+     */
+    private const MATRIX = [
+        'meta' => [
+            'oauth' => self::IMPLEMENTED, 'lead_pull' => self::IMPLEMENTED, 'webhook' => self::IMPLEMENTED, 'periodic_sync' => self::IMPLEMENTED,
+            'history_import' => self::IMPLEMENTED, 'conversions' => self::IMPLEMENTED, 'reconnect' => self::IMPLEMENTED,
+            'messaging' => [null, 'not_offered'],
+        ],
+        'tiktok' => [
+            'oauth' => self::IMPLEMENTED, 'lead_pull' => self::IMPLEMENTED, 'webhook' => [null, 'platform_has_no_push'], 'periodic_sync' => self::IMPLEMENTED,
+            'history_import' => self::IMPLEMENTED, 'conversions' => self::IMPLEMENTED, 'reconnect' => self::IMPLEMENTED,
+            'messaging' => [null, 'not_offered'],
+        ],
+        'snapchat' => [
+            'oauth' => self::IMPLEMENTED, 'lead_pull' => self::IMPLEMENTED, 'webhook' => [null, 'platform_has_no_push'], 'periodic_sync' => self::IMPLEMENTED,
+            'history_import' => self::IMPLEMENTED, 'conversions' => [null, 'not_built'], 'reconnect' => self::IMPLEMENTED,
+            'messaging' => [null, 'not_offered'],
+        ],
+        'google_ads' => [
+            'oauth' => self::IMPLEMENTED, 'lead_pull' => [null, 'platform_pushes_only'], 'webhook' => self::IMPLEMENTED, 'periodic_sync' => self::IMPLEMENTED,
+            'history_import' => [null, 'platform_pushes_only'], 'conversions' => [null, 'not_built'], 'reconnect' => self::IMPLEMENTED,
+            'messaging' => [null, 'not_offered'],
+        ],
+        'linkedin' => [
+            'oauth' => self::IMPLEMENTED, 'lead_pull' => self::IMPLEMENTED, 'webhook' => [null, 'platform_has_no_push'], 'periodic_sync' => self::IMPLEMENTED,
+            'history_import' => self::IMPLEMENTED, 'conversions' => [null, 'not_built'], 'reconnect' => self::IMPLEMENTED,
+            'messaging' => [null, 'not_offered'],
+        ],
+        // X signs with OAuth 1.0a keys the workspace holds, has no lead forms in its ads API, and its token does not expire.
+        'x' => [
+            'oauth' => [null, 'signs_per_workspace'], 'lead_pull' => [null, 'platform_has_no_lead_forms'], 'webhook' => [null, 'not_built'],
+            'periodic_sync' => self::IMPLEMENTED, 'history_import' => [null, 'platform_has_no_lead_forms'], 'conversions' => [null, 'not_built'],
+            'messaging' => [null, 'not_offered'], 'reconnect' => [null, 'signs_per_workspace'],
+        ],
+        'whatsapp' => [
+            'oauth' => [null, 'token_per_workspace'], 'lead_pull' => [null, 'not_offered'], 'webhook' => self::IMPLEMENTED, 'periodic_sync' => [null, 'not_offered'],
+            'history_import' => [null, 'not_offered'], 'conversions' => [null, 'not_offered'], 'messaging' => self::IMPLEMENTED, 'reconnect' => [null, 'token_per_workspace'],
+        ],
+        'email' => [
+            'oauth' => [null, 'not_offered'], 'lead_pull' => [null, 'not_offered'], 'webhook' => self::IMPLEMENTED, 'periodic_sync' => [null, 'not_offered'],
+            'history_import' => [null, 'not_offered'], 'conversions' => [null, 'not_offered'], 'messaging' => self::IMPLEMENTED, 'reconnect' => [null, 'not_offered'],
+        ],
+        // A published page and its form, proven on production on 5 November (docs/REQUIREMENTS_MATRIX.md §32-39).
+        'website' => [
+            'oauth' => [null, 'not_offered'], 'lead_pull' => [null, 'not_offered'], 'webhook' => self::VERIFIED, 'periodic_sync' => [null, 'not_offered'],
+            'history_import' => [null, 'not_offered'], 'conversions' => self::IMPLEMENTED, 'messaging' => [null, 'not_offered'], 'reconnect' => [null, 'not_offered'],
+        ],
+    ];
+
+    /** @return list<string> */
+    public static function platforms(): array
+    {
+        return array_keys(self::MATRIX);
+    }
+
+    /**
+     * @return array<string, array<string, array{status: ?string, reason?: string}>> platform => capability => cell
+     */
+    public function matrix(?AdOAuth $oauth = null): array
+    {
+        $oauth ??= app(AdOAuth::class);
+        $out = [];
+
+        foreach (self::MATRIX as $platform => $row) {
+            foreach (self::CAPABILITIES as $capability) {
+                $cell = $row[$capability] ?? [null, 'not_built'];
+
+                if (is_array($cell)) {
+                    $out[$platform][$capability] = ['status' => null, 'reason' => $cell[1]];
+
+                    continue;
+                }
+
+                // `google_ads` is both the platform's name here and its key in the app registry.
+                $waiting = in_array($capability, self::NEEDS_APP, true) && AdOAuth::supports($platform) && ! $oauth->available($platform);
+                $out[$platform][$capability] = ['status' => $waiting ? self::AWAITING : $cell];
+            }
+        }
+
+        return $out;
+    }
+}

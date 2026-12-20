@@ -107,6 +107,7 @@ use App\Http\Controllers\Api\V1\TrackBeaconController;
 use App\Http\Controllers\Api\V1\TrackingDestinationController;
 use App\Http\Controllers\Api\V1\TrackingHealthController;
 use App\Http\Controllers\Api\V1\TrackingLinkController;
+use App\Http\Controllers\Api\V1\TrackingOriginsController;
 use App\Http\Controllers\Api\V1\TwilioStatusController;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\WebhookController;
@@ -553,6 +554,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/tracking/attribution/compare', [AttributionController::class, 'compare']);
             Route::get('/tracking/attribution/options', [AttributionController::class, 'options']);
             Route::get('/tracking/health', TrackingHealthController::class);
+            Route::get('/tracking/origins', TrackingOriginsController::class);
 
             // The units a project sells or lets.
             Route::get('/properties', [PropertyController::class, 'index']);
@@ -702,6 +704,7 @@ Route::prefix('v1')->group(function () {
             // Which integrations have ever actually worked, as opposed to which
             // ones are written. Computed from evidence, never asserted.
             Route::get('/integrations/health', [IntegrationController::class, 'health']);
+            Route::get('/integrations/capabilities', [IntegrationController::class, 'capabilities']);
             Route::post('/integrations/sync', [IntegrationController::class, 'syncAll']);
             Route::get('/integrations/sync-runs', [IntegrationController::class, 'syncRuns']);
             Route::post('/integrations', [IntegrationController::class, 'store']);
@@ -837,6 +840,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/readiness', [ReadinessController::class, 'platform']);
             Route::get('/settings', [PlatformSettingsController::class, 'index']);
             Route::patch('/settings', [PlatformSettingsController::class, 'update']);
+            Route::post('/settings/{group}/test', [PlatformSettingsController::class, 'test'])->middleware('throttle:10,1');
             Route::get('/stats', [TenantController::class, 'stats']);
             Route::get('/tenants', [TenantController::class, 'index']);
             Route::post('/tenants', [TenantController::class, 'store']);

@@ -7,7 +7,7 @@ use App\Domain\Conversions\ConversionHealth;
 use App\Domain\Leads\InterestSlaStats;
 use App\Domain\Partners\PartnerStats;
 use App\Domain\Sales\RepPerformance;
-use App\Domain\Tracking\AttributionReport;
+use App\Domain\Tracking\LeadOrigins;
 use App\Models\Lead;
 use App\Models\Partner;
 use Carbon\CarbonInterface;
@@ -195,31 +195,28 @@ class Recommendations
     }
 
     /**
-     * Leads nobody can trace to a source — measured the way the sources chart reads them (the lead's own platform or
-     * source), so the two never contradict each other. A lead whose platform is known but which arrived without a
-     * tracking link is a different, smaller problem, and is said as that.
+     * Paid-platform leads that arrived carrying nothing about their campaign — the one origin gap that is a defect.
+     *
+     * Organic visits, WhatsApp chats and imported rows are not counted: there was nothing to trace. A paid platform is named
+     * only when it can supply what is missing (`PlatformCapabilities`), with the single action that fixes it: connect it again,
+     * or make a tracking link per ad.
      */
     private function noAttribution(CarbonInterface $from, CarbonInterface $to, ?int $projectId): ?array
     {
-        $leads = Lead::query()->whereBetween('leads.created_at', [$from, $to])->when($projectId, fn ($q) => $q->where('leads.project_id', $projectId));
-        $total = (clone $leads)->count();
+        $origins = (new LeadOrigins)->build(Carbon::instance($from), Carbon::instance($to), $projectId);
 
-        if ($total < self::MIN_LEADS) {
+        if ($origins['paid']['leads'] < self::MIN_LEADS || ($origins['paid']['percent'] ?? 0) < 20) {
             return null;
         }
 
-        $unknown = (clone $leads)->where(fn ($q) => $q->where(fn ($p) => $p->whereNull('leads.platform')->orWhere('leads.platform', ''))
-            ->where(fn ($p) => $p->whereNull('leads.source')->orWhere('leads.source', '')))->count();
-        $unknownPercent = $unknown / $total * 100;
+        $worst = collect($origins['platforms'])->firstWhere('action', '!=', null);
 
-        if ($unknownPercent >= 30) {
-            return $this->item('no_attribution', 'insight', 'info', ['percent' => (int) round($unknownPercent)], '/data-quality');
+        if ($worst === null) {
+            return null;
         }
 
-        $untracked = app(AttributionReport::class)->build('last', 'channel', Carbon::instance($from), Carbon::instance($to), $projectId)['totals']['unattributed_percent'] ?? 0;
-
-        return $untracked >= 30
-            ? $this->item('no_tracking_links', 'insight', 'info', ['percent' => (int) round($untracked)], '/tracking')
-            : null;
+        return $this->item($worst['action'] === 'reconnect' ? 'paid_reconnect' : 'paid_unlinked', 'insight', $origins['paid']['percent'] >= 40 ? 'warning' : 'info', [
+            'percent' => (int) round($worst['missing_percent'] ?? 0), 'count' => $worst['missing'], 'platform' => $worst['platform'],
+        ], $worst['action'] === 'reconnect' ? '/integrations' : '/tracking');
     }
 }

@@ -17,6 +17,7 @@ import {
 import { cn } from '@/lib/cn'
 import { ManualLinkDialog } from '@/components/account/ManualLinkDialog'
 import { Tabs } from '@/components/ui'
+import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
 import { BusinessOverview } from '@/components/platform/BusinessOverview'
 import { PlansManager } from '@/components/platform/PlansManager'
 import { PlatformSettings } from '@/components/platform/PlatformSettings'
@@ -274,21 +275,17 @@ export function PlatformPage() {
             />
           </div>
 
-          <Select
-            className="w-auto"
-            aria-label={t('superAdmin.subscription')}
+          <FilterChips
+            label={t('superAdmin.subscription')}
+            testId="platform-status"
+            allLabel={t('superAdmin.allSubscriptions')}
             value={status}
-            onChange={(e) => {
-              setStatus(e.target.value)
+            onChange={(key) => {
+              setStatus(key)
               setPage(1)
             }}
-          >
-            <option value="">{t('superAdmin.allSubscriptions')}</option>
-            <option value="trialing">{t('superAdmin.status.trialing')}</option>
-            <option value="active">{t('superAdmin.status.active')}</option>
-            <option value="past_due">{t('superAdmin.status.past_due')}</option>
-            <option value="cancelled">{t('superAdmin.status.cancelled')}</option>
-          </Select>
+            options={(['trialing', 'active', 'past_due', 'cancelled'] as const).map((key) => ({ key, label: t(`superAdmin.status.${key}`) }))}
+          />
 
           <span className="t-caption ms-auto tabular">
             {t('superAdmin.tenantCount', { count: data?.meta?.total ?? tenants.length })}
@@ -471,14 +468,16 @@ export function PlatformPage() {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
-            <Select
-              label={t('settings.language')}
-              value={form.locale}
-              onChange={(e) => setForm((prev) => ({ ...prev, locale: e.target.value }))}
-            >
-              <option value="ar">العربية</option>
-              <option value="en">English</option>
-            </Select>
+            <div className="space-y-1">
+              <p className="t-caption">{t('settings.language')}</p>
+              <OptionChips
+                label={t('settings.language')}
+                testId="tenant-locale"
+                value={form.locale}
+                onChange={(key) => setForm((prev) => ({ ...prev, locale: key }))}
+                options={[{ key: 'ar', label: 'العربية' }, { key: 'en', label: 'English' }]}
+              />
+            </div>
             <Select
               label={t('settings.currency')}
               value={form.currency}

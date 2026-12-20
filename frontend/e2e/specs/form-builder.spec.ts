@@ -64,7 +64,7 @@ test.describe('Form builder', () => {
     await expect(page.locator('[data-testid^="canvas-field-"]')).toHaveCount(before + 1)
     await expect(page.getByTestId('field-settings')).toBeVisible()
     await page.getByTestId('fs-label').fill('نوع العقار')
-    await page.getByTestId('fs-mapping-group').selectOption('lead')
+    await page.getByTestId('fs-mapping-group-lead').click()
     await page.getByTestId('fs-mapping').selectOption('lead.preferred_property_type')
     // …and its choices, pasted in one go.
     await page.getByTestId('fs-options-bulk-toggle').click()

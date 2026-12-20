@@ -83,7 +83,7 @@ test.describe('Lead workflow', () => {
     // Confirm stays disabled until a reason is chosen — the report depends on it.
     await expect(dialog.getByRole('button', { name: 'تأكيد' })).toBeDisabled()
 
-    await dialog.getByLabel('سبب الخسارة').selectOption({ index: 1 })
+    await dialog.getByTestId('lead-lost-reason').getByRole('radio').first().click()
     await dialog.getByLabel('ملاحظة').fill('الميزانية غير مناسبة');
     await dialog.getByRole('button', { name: 'تأكيد' }).click()
 

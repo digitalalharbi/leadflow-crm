@@ -255,3 +255,70 @@ describe('RuleEditor', () => {
     expect(onSave.mock.calls[0][0].conditions[0]).toHaveProperty('field')
   })
 })
+
+/**
+ * The flow view draws the same rule as connected cards. It edits the same state,
+ * so what it saves must be exactly what the form would have saved.
+ */
+async function openFlow(user: ReturnType<typeof userEvent.setup>, onSave = vi.fn()) {
+  render(onSave)
+  await user.type(screen.getByTestId('rule-name'), 'قاعدة')
+  await user.click(screen.getByTestId('rule-view-flow'))
+  return onSave
+}
+
+describe('RuleEditor flow view', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('ar')
+  })
+
+
+  it('adds, reorders and removes action steps with chips', async () => {
+    const user = userEvent.setup()
+    await openFlow(user)
+
+    const initial = screen.queryAllByTestId(/^flow-action-step-\d+$/).length
+    await user.click(screen.getByTestId('flow-add-action'))
+    await user.click(screen.getByTestId('flow-add-action'))
+    const before = initial + 2
+    expect(screen.getAllByTestId(/^flow-action-step-\d+$/)).toHaveLength(before)
+    expect(screen.getByTestId('flow-action-step-1')).toBeInTheDocument()
+
+    await user.click(screen.getByTestId('flow-action-open-1'))
+    await user.click(screen.getByTestId('flow-action-type-1-add_tag'))
+    expect(screen.getByTestId('flow-action-open-1')).toHaveTextContent('2.')
+    await user.click(screen.getByTestId('flow-action-up-1'))
+    await user.click(screen.getByTestId('flow-action-remove-0'))
+
+    expect(screen.getAllByTestId(/^flow-action-step-\d+$/)).toHaveLength(before - 1)
+  })
+
+  it('saves the same payload as the form', async () => {
+    const user = userEvent.setup()
+    const onSave = await openFlow(user)
+
+    await user.click(screen.getByTestId('flow-add-condition'))
+    await user.click(screen.getByTestId('flow-add-action'))
+    await user.click(screen.getByTestId('save-rule'))
+
+    const fromFlow = onSave.mock.calls[0][0]
+
+    const formSave = vi.fn()
+    const { unmount } = renderWithProviders(
+      <RuleEditor rule={null} schema={schema} saving={false} onCancel={vi.fn()} onSave={formSave} />,
+    )
+    // the second render shares the document; use the last copy of each control
+    const names = screen.getAllByTestId('rule-name')
+    await user.type(names[names.length - 1], 'قاعدة')
+    const adds = screen.getAllByTestId('add-condition')
+    await user.click(adds[adds.length - 1])
+    const addActions = screen.getAllByTestId('add-action')
+    await user.click(addActions[addActions.length - 1])
+    const saves = screen.getAllByTestId('save-rule')
+    await user.click(saves[saves.length - 1])
+    unmount()
+
+    expect(formSave).toHaveBeenCalled()
+    expect(fromFlow).toEqual(formSave.mock.calls[0][0])
+  })
+})

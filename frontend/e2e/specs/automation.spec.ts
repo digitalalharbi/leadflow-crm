@@ -51,6 +51,22 @@ test.describe('الأتمتة — rules', () => {
     await expect(page.getByTestId('rules-list')).toContainText('قاعدة من الاختبار')
   })
 
+  test('a rule drawn as a flow of cards is one the API accepts', async ({ page }) => {
+    await page.getByRole('button', { name: 'قاعدة جديدة' }).click()
+
+    const dialog = page.getByRole('dialog')
+    await dialog.getByTestId('rule-name').fill('قاعدة من المخطط')
+    await dialog.getByTestId('rule-view-flow').click()
+    await expect(dialog.getByTestId('flow-builder')).toBeVisible()
+
+    await dialog.getByTestId('flow-add-condition').click()
+    await dialog.getByTestId('flow-add-action').click()
+    await dialog.getByTestId('save-rule').click()
+
+    // Same payload as the form: the server takes it without a complaint.
+    await expect(page.getByTestId('rules-list')).toContainText('قاعدة من المخطط')
+  })
+
   test('every action the editor offers is one the engine implements', async ({ page }) => {
     await page.getByRole('button', { name: 'قاعدة جديدة' }).click()
 

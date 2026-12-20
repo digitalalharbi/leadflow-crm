@@ -130,3 +130,9 @@ counters are being unified by another change, so a remaining difference between 
 - 2026-12-21: CSV import project choice uses option chips (column mapping stays a select per header). `IMPLEMENTED_NOT_VERIFIED`.
 
 - 2026-12-21: The integrations capability matrix read "no conversion adapter" for Snapchat, Google Ads, LinkedIn and X although all four exporters exist; the conversions column now follows the exporter registry so it cannot drift. New `ConversionDestinationsTest` sends a won lead to Snapchat, TikTok and LinkedIn with fake HTTP (no real customer, no identifier in clear) and proves another workspace's keys are never used. `IMPLEMENTED_NOT_VERIFIED`: no real platform account tried. Google Ads and X exporters are not exercised by a send test yet (they mint tokens / sign OAuth 1.0a).
+
+- **Automation flow view (`feat/flow-builder`)** — `IMPLEMENTED_NOT_VERIFIED`. The rule editor gets a form/flow chip toggle. The flow
+  draws trigger → conditions → actions → else as connected cards; steps are added, removed and reordered by chips and buttons, delay
+  and action type are chips, and it edits the same state as the form so the saved payload is identical (Vitest compares them). A saved
+  rule shows the existing 7/30-day simulation (of the saved version). Left: long selects inside a step's detail (template, field value,
+  assignee), no drag on the canvas, condition groups are edited in the form view.

@@ -5,6 +5,7 @@ import {
   Check, Copy, FileUp, KeyRound, Link2, RefreshCw, Sparkles, Upload, Rocket,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { FilterChips } from '@/components/boards'
 import { ApiKeysCard } from '@/components/integrations/ApiKeysCard'
 import { WebhooksCard } from '@/components/integrations/WebhooksCard'
 import { CallSettingsCard } from '@/components/integrations/CallSettingsCard'
@@ -1098,10 +1099,14 @@ function ImportModal({ open, onClose, projectFromLink: fromLink }: { open: boole
         <div className="space-y-3">
           <p className="text-[0.9375rem] text-[var(--color-ink-muted)]">{t('imports.mappingHint')}</p>
 
-          <Select label={t('imports.project')} value={project} onChange={(event) => setProject(event.target.value)} data-testid="import-project">
-            <option value="">{t('imports.noProject')}</option>
-            {projects?.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
-          </Select>
+          <FilterChips
+            label={t('imports.project')}
+            allLabel={t('imports.noProject')}
+            testId="import-project"
+            value={project}
+            onChange={setProject}
+            options={(projects ?? []).map((row) => ({ key: String(row.id), label: row.name }))}
+          />
 
           {headers.map((header) => (
             <div key={header} className="flex items-center gap-3">

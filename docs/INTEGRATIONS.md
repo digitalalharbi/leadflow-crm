@@ -56,6 +56,46 @@ moment cannot both create a lead.
 A provider without credentials never throws. It reports "configuration required"
 on the Integrations page and the rest of the product carries on.
 
+## Capability matrix — what each platform really does (20 December 2026)
+
+Written from the code, not from the platform's brochure; the same matrix is `App\Domain\Integrations\IntegrationCapabilities`,
+served at `GET /integrations/capabilities` and drawn as small icons on the Integrations page and in the platform console.
+A test pins it to the code (`IntegrationAppsAndCapabilitiesTest`). Words are those of `CLAUDE.md`; `—` means not offered
+(with the reason). **No cell is `LIVE_VERIFIED`: no platform app has been registered and tried with a real account.**
+
+| Platform | Approval (OAuth) | Lead pull | Webhook in | Periodic sync | History import | Results to platform | Reconnect |
+|---|---|---|---|---|---|---|---|
+| Meta | INV, AWAITING_CREDENTIALS until the app keys are in the console | INV (forms of the approved pages) | INV (`/integrations/meta/webhook`) | INV (leads every 5 min, campaigns hourly) | INV | INV (Meta events + offline pipeline) | INV |
+| TikTok | INV, AWAITING_CREDENTIALS | INV (per instant-form page) | — platform does not push to us | INV | INV | INV (Events API + offline pipeline) | INV |
+| Snapchat | INV, AWAITING_CREDENTIALS | INV | — | INV | INV | — no adapter | INV |
+| Google Ads | INV, AWAITING_CREDENTIALS (needs the developer token too) | — Google pushes only | INV (shared `google_key` on the generic webhook) | INV (campaigns only) | — | — no adapter | INV |
+| LinkedIn | INV, AWAITING_CREDENTIALS | INV (token entered by hand; not yet borrowed from the approval) | — | INV | INV | — | INV |
+| X | — OAuth 1.0a keys are per workspace | — X Ads has no lead forms | — | INV (campaigns, hand-entered keys) | — | — | — |
+| WhatsApp | — token per workspace | — | INV (Meta Cloud and WSLA webhooks) | — | — | — | — |
+| Email | — | — | INV (inbound mailbox hook) | — | — | — | — |
+| Website and forms | — | — | VERIFIED (published page, submission, lead, UTM, 5 Nov; `REQUIREMENTS_MATRIX.md` §32-39) | — | — | INV (page events) | — |
+
+INV = `IMPLEMENTED_NOT_VERIFIED`: written and tested against faked responses only. Messaging for WhatsApp and email is INV too;
+platform mail has failed SMTP authentication since 3 November (`BLOCKED_EXTERNAL`, owner: `MAIL_PASSWORD`, see `PROJECT_STATE.md`),
+which a static matrix cannot know, so the dated record lives there and not in the cell.
+
+## App keys in the console, and what a workspace does with them
+
+The platform's own app (id and secret per platform) is entered once in the platform console, **Settings**; a company then
+only approves, and pastes nothing. Rules in force:
+
+- Secrets are encrypted at rest, applied to config, and never returned, logged or written to a file; the audit trail names
+  the keys that changed (and `rotated` when a saved key was replaced), never a value.
+- Per platform the console shows which required keys are still missing (`PlatformSettings::REQUIRED`), the return
+  addresses to register, and the last answer of **Test**. Test asks the platform whether the saved app is its own with a token
+  request that can only fail (unknown client versus bad code); it reads no company, account or lead and only a code word is
+  remembered. TikTok offers no such call, so its test says `unchecked` rather than fine.
+- A workspace has one connection per platform. An ad account approved in two workspaces is two rows, one per workspace
+  (`unique(tenant_id, platform, external_id)`); campaigns, spend and leads are attributed to the workspace and project that
+  synced them, and neither can read, change or disconnect the other's connection.
+- A connection says when it needs approving again (`reconnect`: the grant ended, or the platform refused the token on the
+  last read), and the card then offers one tap to do it.
+
 ## The generic webhook
 
 The most important integration in the MVP, because it accepts anything.

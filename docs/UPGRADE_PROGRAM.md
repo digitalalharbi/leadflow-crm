@@ -119,3 +119,5 @@ counters are being unified by another change, so a remaining difference between 
 - 2026-12-20: Follow-up completion dialog (outcome, next follow-up) uses option chips, no dropdowns; `follow-ups.spec.ts` clicks the chip. `IMPLEMENTED_NOT_VERIFIED` until E2E is green.
 
 - 2026-12-21: Project form (company, status) uses option chips; `holding.spec.ts` still finds `project-company`. `IMPLEMENTED_NOT_VERIFIED` until E2E is green.
+
+- 2026-12-21: Migration `2026_12_21_100000` marks leads dated more than 7 days before their own "created" activity as imported history, so old sheet imports stop counting as late first contact (the 47-day rows). One flag, nothing deleted. `IMPLEMENTED_NOT_VERIFIED`: tested locally, not run on production.

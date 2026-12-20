@@ -1,0 +1,32 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import i18n from '@/i18n'
+import { renderWithProviders } from '@/test/utils'
+
+const share = (id: string, kind: 'live' | 'snapshot') => ({
+  id, name: id, kind, status: 'active', template: 'executive', url: `https://x/r/${id}`, view_count: 0, created_at: '2026-12-01T00:00:00Z',
+  filters: {}, schedules: [], has_password: false,
+})
+
+vi.mock('@/features/reportShares', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/reportShares')>()),
+  fetchShares: () => Promise.resolve({ shares: [share('live-1', 'live'), share('saved-1', 'snapshot')], templates: [{ key: 'executive', sections: {}, layout: [] }], sections: [], money: [], presets: [], unavailable: [] }),
+}))
+
+import { ShareTab } from './ShareTab'
+
+describe('ShareTab live and saved filter', () => {
+  beforeEach(async () => { await i18n.changeLanguage('ar') })
+
+  it('shows everything first, then only saved reports on the saved chip', async () => {
+    renderWithProviders(<ShareTab />)
+    await waitFor(() => expect(screen.getByTestId('share-live-1')).toBeInTheDocument())
+    expect(screen.getByTestId('share-saved-1')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('share-kind-filter-saved'))
+    expect(screen.queryByTestId('share-live-1')).toBeNull()
+    expect(screen.getByTestId('share-saved-1')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('share-kind-filter-live'))
+    expect(screen.getByTestId('share-live-1')).toBeInTheDocument()
+    expect(screen.queryByTestId('share-saved-1')).toBeNull()
+  })
+})

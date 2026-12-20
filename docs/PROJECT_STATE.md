@@ -288,3 +288,10 @@ Superseded on 2026-12-13 by the section at the top; only the mail item is still 
 - Mail still failing: `email_auth_failure count=642 sent_after=0` — owner-only (MAIL_PASSWORD).
 - Owner-only items: rotate MAIL_PASSWORD; `mohtam:demo-access` on the VPS; plan prices in the console; Google sign-in invitation; old demo workspace decision; off-server backup destination; any VPS command.
 - Queue is empty. The owner's interactive session disables the `mohtam-autopilot` task (refused when unattended).
+
+## تقرير نهاية قائمة الـautopilot — 2026-12-20
+
+- القائمة منتهية: #344 و#345 مدموجان في develop (2026-12-13). الإصدار v0.9.23 (`27846d1`) نُشر بنجاح (Deploy production، push، نجاح 2026-12-13).
+- إصدار لاحق: `main` = `314f9d8` (#359، 2026-12-20) نُشر أيضاً بنجاح في Deploy production؛ `https://mohtam.pro/` يعيد 200 (فحص curl). لم يُعاد فحص FIRST_CLIENT_SMOKE وRESTORE CHECK في هذه الجولة (لم تُقرأ سجلات النشر).
+- للمالك فقط: تدوير MAIL_PASSWORD (Hostinger و`.env.production` السطر 131)، وتشغيل `mohtam:demo-access` على الخادم، وأسعار الباقات، ودعوة Google، وقرار تعليق مساحة العرض القديمة، ووجهة النسخ الاحتياطي خارج الخادم.
+- المهمة المجدولة `mohtam-autopilot` تُعطَّل من الجلسة التفاعلية للمالك (التعطيل مرفوض في التشغيل غير المراقب).

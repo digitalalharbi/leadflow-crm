@@ -9,10 +9,11 @@ import { useTranslation } from 'react-i18next'
 import { Gate } from '@/components/access/Gate'
 import { sees } from '@/lib/permissions'
 import { useAuth } from '@/stores/auth'
-import { Button, Card, CardBody, EmptyState, ErrorState, PageHeader, Select, Skeleton, Tabs } from '@/components/ui'
+import { Button, Card, CardBody, EmptyState, ErrorState, PageHeader, Skeleton, Tabs } from '@/components/ui'
 import { AreaTrend, KpiCard, PipelineFunnel, RankBars, RingProgress } from '@/components/visual'
 import { TONE_COLOR, TONE_TINT } from '@/components/visual/tones'
 import { platformColor } from '@/components/charts'
+import { FilterChips, OptionChips } from '@/components/boards'
 import { CampaignCard } from '@/components/campaigns/CampaignCard'
 import { OperationsPanel } from '@/components/campaigns/OperationsPanel'
 import { RevenuePanel } from '@/components/campaigns/RevenuePanel'
@@ -77,13 +78,10 @@ export function CampaignsPage() {
         title={t('campaigns.title')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Select value={String(days)} onChange={(e) => setDays(Number(e.target.value))} className="filter-pill min-w-32" aria-label={t('common.date')} data-testid="campaigns-range">
-              {[7, 30, 90].map((d) => <option key={d} value={d}>{t('dashboard.lastDays', { count: d })}</option>)}
-            </Select>
-            <Select value={platform} onChange={(e) => setPlatform(e.target.value)} className="filter-pill min-w-32" aria-label={t('leads.platform')} data-testid="campaigns-platform">
-              <option value="">{t('campaigns.allPlatforms')}</option>
-              {(platforms.data?.platforms ?? []).map((p) => <option key={p.key} value={p.key}>{t(`platforms.${p.key}`, { defaultValue: p.key })}</option>)}
-            </Select>
+            <OptionChips label={t('common.date')} value={String(days)} onChange={(k) => setDays(Number(k))} testId="campaigns-range"
+              options={[7, 30, 90].map((d) => ({ key: String(d), label: t('dashboard.lastDays', { count: d }) }))} />
+            <FilterChips label={t('leads.platform')} value={platform} onChange={setPlatform} allLabel={t('campaigns.allPlatforms')} testId="campaigns-platform"
+              options={(platforms.data?.platforms ?? []).map((p) => ({ key: p.key, label: t(`platforms.${p.key}`, { defaultValue: p.key }), color: platformColor(p.key) }))} />
             <Link to="/creatives" data-testid="open-creatives">
               <Button variant="outline" icon={<Images className="size-4" />}>{t('creatives.title')}</Button>
             </Link>

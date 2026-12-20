@@ -47,7 +47,8 @@ test.describe('Dashboard', () => {
     await page.goBack()
 
     await page.getByRole('link', { name: /عملاء باهتمام مرتفع/ }).click()
-    await expect(page).toHaveURL(/\/leads\?temperature\[\]=hot/)
+    // The hot tile counts the 'hot' rule of LeadCounters (open leads only); the named view applies the same rule.
+    await expect(page).toHaveURL(/\/leads\?view=hot$/)
     await expect(page.getByRole('heading', { name: 'العملاء المحتملون', level: 1 })).toBeVisible()
   })
 

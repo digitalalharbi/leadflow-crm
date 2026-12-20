@@ -71,7 +71,7 @@ export function DashboardBoard({
           label={t('dashboard.hotLeads')}
           value={data.summary.hot_leads}
           previous={comparison?.hot}
-          to="/leads?temperature[]=hot"
+          to="/leads?view=hot"
           testId="kpi-hot"
         />
       </div>
@@ -131,7 +131,8 @@ export function DashboardBoard({
  */
 function HeroCard({ command }: { command: CommandCenterData }) {
   const { t } = useTranslation()
-  const total = command.attention.reduce((sum, row) => sum + row.count, 0)
+  // Distinct leads, not the sum of the rows: a lead that is hot and overdue is one lead.
+  const total = command.attention_leads ?? command.attention.length
 
   return (
     <section
@@ -349,7 +350,8 @@ function PipelineCard({ data, command }: { data: DashboardData; command?: Comman
   const { t } = useTranslation()
   const comparison = data.comparison
   const rate = data.summary.conversion_rate
-  const [whole, decimal] = rate.toFixed(1).split('.')
+  // No leads, no rate: a dash, never 0.0%.
+  const [whole, decimal] = rate === null ? ['—', ''] : rate.toFixed(1).split('.')
 
   const stages: Array<{ key: string; label: string; value: number; to: string; testId: string }> = [
     { key: 'qualified', label: t('dashboard.qualified'), value: data.summary.qualified, to: '/leads?status[]=qualified', testId: 'kpi-qualified' },
@@ -372,10 +374,10 @@ function PipelineCard({ data, command }: { data: DashboardData; command?: Comman
       <div className="flex items-center gap-3">
         <p className="text-[2.5rem] font-bold leading-none tabular-nums" dir="ltr">
           {whole}
-          <span className="font-medium text-[var(--color-ink-muted)]">.{decimal}</span>
-          <span className="text-[1.5rem] text-[var(--color-ink-muted)]">%</span>
+          {rate !== null && <span className="font-medium text-[var(--color-ink-muted)]">.{decimal}</span>}
+          {rate !== null && <span className="text-[1.5rem] text-[var(--color-ink-muted)]">%</span>}
         </p>
-        <DeltaPill value={rate} previous={comparison ? (comparison.total > 0 ? (comparison.won / comparison.total) * 100 : null) : null} />
+        {rate !== null && <DeltaPill value={rate} previous={comparison ? (comparison.total > 0 ? (comparison.won / comparison.total) * 100 : null) : null} />}
       </div>
 
       {/* The funnel's three steps, each its own way into the list it counts. */}

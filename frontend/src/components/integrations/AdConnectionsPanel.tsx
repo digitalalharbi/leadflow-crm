@@ -1,11 +1,13 @@
 import { AdAccountsChoice } from './AdAccountsChoice'
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Check, CircleSlash, Link2, Plug, ShieldCheck, Unplug, X as XIcon } from 'lucide-react'
+import { Check, CircleSlash, Link2, Plug, RotateCcw, ShieldCheck, Unplug, X as XIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, CardBody, Drawer, Input, Skeleton } from '@/components/ui'
+import { Button, Card, CardBody, Drawer, Input, PendingBlock } from '@/components/ui'
 import { platformColor } from '@/components/charts'
 import { ConversionHealthPanel } from './ConversionHealthPanel'
+import { CapabilityChips } from './CapabilityChips'
+import { useCapabilities } from '@/features/integrationCapabilities'
 import {
   AD_PLATFORMS, LADDER, disconnectAdConnection, saveAdConnection, testAdConnection, authorizeAdConnection, useAdConnection, type AdConnectionView,
 } from '@/features/adConnections'
@@ -59,9 +61,14 @@ function Ladder({ state }: { state: AdConnectionView['state'] }) {
 
 function PlatformCard({ platform, onOpen }: { platform: AdPlatformKey; onOpen: () => void }) {
   const { t, i18n } = useTranslation()
-  const { data } = useAdConnection(platform)
+  const { data, isError, refetch } = useAdConnection(platform)
+  const { data: matrix } = useCapabilities()
+  const approve = useMutation({
+    mutationFn: () => authorizeAdConnection(platform),
+    onSuccess: (result) => window.location.assign(result.url),
+  })
 
-  if (!data) return <Skeleton className="h-44" />
+  if (!data) return <PendingBlock className="h-44" failed={isError} onRetry={() => void refetch()} />
 
   const supported = ACTIONS.filter((a) => data.capabilities[a]?.supported).length
 
@@ -82,6 +89,14 @@ function PlatformCard({ platform, onOpen }: { platform: AdPlatformKey; onOpen: (
         </div>
 
         <Ladder state={data.state} />
+
+        <CapabilityChips row={matrix?.[platform]} />
+
+        {data.reconnect?.needed && (
+          <Button size="sm" className="w-full" variant="outline" icon={<RotateCcw className="size-4" />} loading={approve.isPending} onClick={() => approve.mutate()} data-testid={`reconnect-${platform}`}>
+            {t('adConnections.reconnect')}
+          </Button>
+        )}
 
         <div className="flex flex-wrap gap-1" aria-label={t('adConnections.actions')}>
           {ACTIONS.map((a) => {

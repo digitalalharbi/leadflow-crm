@@ -1,6 +1,16 @@
 import { publicPageEn } from './publicPage.en'
 
 export default {
+  boards: {
+    open: 'Open leads', 
+    overall: 'Overall conversion', overallHint: 'Last stage over the first', leak: 'Biggest leak', leakHint: 'The step that lost the largest share of leads',
+    sources: 'Sources', volume: 'Volume', ofTotal: 'Of total', cost: 'Cost',
+    metric: 'Metric', search: 'Search', sortName: 'Name', more: '+{{count}} more', less: 'Less',
+    filter: 'Filter', filters: { all: 'All', good: 'Improved', bad: 'Declined' }, sortChange: 'Sort by change',
+    trendsHint: 'Period {{now}} against {{before}}. Changes are worked from the raw figures; a missing figure shows a dash.',
+    now: 'Now', before: 'Before', compare: 'Period vs previous', clear: 'Clear', projects: 'Project', owners: 'Owner', platforms: 'Platform',
+    from: 'From', to: 'To', otherSources: 'Other',
+  },
   dateRange: {
     today: 'Today', yesterday: 'Yesterday', last7: 'Last 7 days', last30: 'Last 30 days', week: 'This week', month: 'This month', lastMonth: 'Last month', year: 'This year', custom: 'Custom', all: 'All time',
   },
@@ -229,7 +239,9 @@ export default {
     preset: { executive_management: 'Executive management', marketing: 'Marketing', sales: 'Sales', client: 'Client', investor: 'Investor', partner: 'Partner' },
     presetHint: { executive_management: 'Marketing, sales, automation and tracking — 30 days with the comparison', marketing: 'Spend, campaigns and attribution', sales: 'The team, the funnel and the visits', client: 'No cost, no revenue', investor: 'Return and reservations — 90 days', partner: 'One partner’s leads only' },
     presetUnavailable: 'Needs a permission you do not hold',
-    section: { sources: 'Sources and lead quality', exec_marketing: 'Management: marketing', exec_sales: 'Management: sales', exec_automation: 'Management: automation', exec_tracking: 'Management: tracking', kpi_volume: 'Figures (leads, interested, visits, reservations, won)', kpi_cost: 'Cost (spend, CPL, CAC, ROAS)', kpi_revenue: 'Revenue', funnel: 'Funnel', interested: 'Interested', qualification: 'Qualification', visits: 'Visits', reservations: 'Reservations', trend: 'Daily trend', platforms: 'Platforms', campaigns: 'Campaign table', attribution: 'Attribution', team: 'Sales team', automation: 'Automation', tracking_health: 'Tracking health', insights: 'Insights', recommendations: 'Recommendations', statement: 'Partner statement' },
+    layouts: { title: 'My layouts', save: 'Save as layout' }, draftError: 'The preview could not be built', draftPreview: 'Preview before saving', figures: 'Figures',
+    metric: { leads: 'Leads', interested: 'Interested', visits: 'Visits', reservations: 'Reservations', won: 'Won', spend: 'Spend', cpl: 'Cost per lead', cac: 'Cost per deal', roas: 'Return', revenue: 'Revenue', qualified: 'Qualified', contacted: 'Contacted', response_minutes: 'Response time', score: 'Quality', rate: 'Rate', lost: 'Lost', cost: 'Cost', opportunities: 'Opportunities', quality: 'Lead quality', qualification_rate: 'Qualification rate', conversion_rate: 'Conversion rate', cycle_days: 'Sales cycle', cost_per_opportunity: 'Cost per opportunity', avg_deal: 'Average deal', share: 'Automation share', events: 'Actions', tasks: 'Tasks', takeover_rate: 'Human takeover', estimated_minutes: 'Time saved' },
+    section: { comparison: 'Against the previous period', sources: 'Sources and lead quality', exec_marketing: 'Management: marketing', exec_sales: 'Management: sales', exec_automation: 'Management: automation', exec_tracking: 'Management: tracking', kpi_volume: 'Figures (leads, interested, visits, reservations, won)', kpi_cost: 'Cost (spend, CPL, CAC, ROAS)', kpi_revenue: 'Revenue', funnel: 'Funnel', interested: 'Interested', qualification: 'Qualification', visits: 'Visits', reservations: 'Reservations', trend: 'Daily trend', platforms: 'Platforms', campaigns: 'Campaign table', attribution: 'Attribution', team: 'Sales team', automation: 'Automation', tracking_health: 'Tracking health', insights: 'Insights', recommendations: 'Recommendations', statement: 'Partner statement', sales_intel: 'Sales performance', sales_breakdown: 'Sales breakdown', loss_reasons: 'Loss reasons', automation_share: 'Automation share' },
     layoutHint: 'Order the sections by dragging or with the arrows, switch on what you want, and choose who sees it and for which period.', moveUp: 'Up', moveDown: 'Down', visibility: 'Who sees it', scope: 'Period', scopeReport: 'As the report',
     visibleTo: { public: 'Anyone with the link', team: 'Team only' },
     compare: 'Compare with the previous period', compareHint: 'Beside every figure, the period before it.', refresh: 'Refresh an open page', refreshEvery: { 30: 'Every 30 seconds', 60: 'Every minute', 300: 'Every 5 minutes', 900: 'Every 15 minutes' },
@@ -575,6 +587,8 @@ export default {
     },
   },
   automation: {
+    slow: 'Slow to answer. Try again.',
+    workload: { title: 'Share of work done by automation', minutes: '≈ {{n}} min saved', estimate: 'Estimate' },
     estimatedSaved: 'Estimate: {{n}} manual actions assisted by automation in {{days}} days, about {{minutes}} minutes. An estimate, not a measurement.',
     allTemplates: 'Show all templates ({{count}})',
     fewerTemplates: 'Show fewer',
@@ -1260,7 +1274,7 @@ export default {
     colAction: 'Action',
     title: 'Command center',
     needsYou: 'Needs your attention now',
-    subtitle: 'Items that need a person: {{count}}',
+    subtitle: 'Leads that need a person, across {{count}} lists',
     allClear: 'Nothing late and nothing waiting. Automation is handling it.',
     startWork: 'Start «Work now»',
     recommended: 'Start with these',
@@ -1757,6 +1771,38 @@ export default {
     },
   },
 
+  messaging: {
+    delivery: 'Delivery', period: 'Period', channel: 'Channel', whatsapp: 'WhatsApp', email: 'Email', you: 'Your company',
+    days: { 1: 'Today', 7: '7 days', 30: '30 days', 90: '90 days' },
+    metric: { sent: 'Sent', delivered: 'Delivered', read: 'Read', replied: 'Replied', failed: 'Failed' },
+    noSignal: 'The provider gives no such signal', noFailures: 'No failures', byTemplate: 'By message', noTemplates: 'No tracked messages yet',
+    simulated: '{{n}} demo', simulatedHint: 'Sent by a demo provider: reached nobody and not counted',
+    whyFailed: 'Why they failed', reasonFilter: 'Reason', usedBy: 'In {{n}} rules',
+    successExcludes: 'Excludes {{n}} steps that could not run because of missing set-up',
+    reason: {
+      mail_credentials: 'Platform mail login', whatsapp_not_connected: 'WhatsApp not connected', no_project_files: 'Project has no files', template_not_approved: 'Template not approved',
+      opted_out: 'Customer opted out', window_closed: '24-hour window closed', invalid_number: 'Invalid number or email', rate_limited: 'Send limit', provider_error: 'Provider error', other: 'Other',
+    },
+    fix: {
+      mail_credentials: 'Rotate the sending mailbox password (MAIL_PASSWORD)', whatsapp_not_connected: 'Connect WhatsApp in Integrations', no_project_files: 'Add files to the lead\'s project',
+      template_not_approved: 'Record the template\'s Meta approval', opted_out: 'The customer\'s choice — never retried', window_closed: 'Use an approved template to open the conversation',
+      invalid_number: 'Correct the number or email', rate_limited: 'Clears by itself', provider_error: 'Retried automatically', other: 'Read the step\'s details',
+    },
+    actor: { owner: 'Platform owner\'s move', admin: 'Workspace admin\'s move', rep: 'The rep\'s move', none: 'No action needed' },
+    approval: {
+      draft: 'Draft', pending: 'With Meta', approved: 'Approved', rejected: 'Rejected', unknown: 'Not tracked',
+      draftTip: 'Not sent to Meta yet', pendingTip: 'Waiting for Meta', approvedTip: 'Can open a conversation after 24 hours', rejectedTip: 'Meta refused it', unknownTip: 'Registered before approval was tracked',
+      why: 'Why it was refused',
+      to: { draft: 'Edited again', pending: 'Sent to Meta', approved: 'Meta approved', rejected: 'Meta refused' },
+    },
+    library: {
+      title: 'Library', stage: 'Stage', add: 'Add (off)', addShown: 'Add shown ({{n}})', installed: 'Added', added: '{{n}} messages added, switched off',
+    },
+    stage: {
+      first_contact: 'First contact', no_answer: 'No answer', follow_up: 'Follow-up', appointment_reminder: 'Appointment reminder', post_visit: 'After the visit', reactivation: 'Reactivation', thank_you: 'Thank you',
+    },
+  },
+
   studio: {
     title: 'Email', templates: 'Templates', log: 'Send log', add: 'New template', empty: 'No templates yet', emptyHint: 'Write your first email and see it as your customer will.',
     blocks: 'Extra parts (drag to reorder)', moveUp: 'Move up', moveDown: 'Move down', block: { heading: 'Heading', text: 'Text', button: 'Button', image: 'Image', divider: 'Divider' },
@@ -1788,7 +1834,9 @@ export default {
       interested: 'Interested: a personal first word',
       interested_follow_up: 'Interested: the next day',
       visit_invite: 'Interested: an invitation to visit',
-      final: 'Interested: a last word',
+      final: 'Interested: a last word',      post_visit: 'After the visit',
+      reactivation: 'Reactivation',
+      thank_you: 'Thank you',
     },
     audience: { investment: 'Investor', end_user: 'Home buyer' },
     title: 'Saved messages',
@@ -1807,7 +1855,7 @@ export default {
     metaLanguage: 'Template language',
     parameters: 'Template variables, in order',
     addParameter: 'Add a variable',
-    variable: { name: 'Lead\u2019s name', agent: 'Agent\u2019s name', company: 'Company', project: 'Project', city: 'City', price: 'Price', facts: 'Project facts', questions: 'Qualifying questions', link: 'Link' },
+    variable: { name: 'Lead\u2019s name', agent: 'Agent\u2019s name', company: 'Company', project: 'Project', city: 'City', price: 'Price', facts: 'Project facts', questions: 'Qualifying questions', link: 'Link', appointment_time: 'Appointment time' },
   },
 
   files: {
@@ -2372,6 +2420,7 @@ export default {
   },
 
   adConnections: {
+    reconnect: 'Reconnect',
     pageId: 'Lead form page id', pullLeads: 'Pull leads from this account', pullLeadsOne: 'Tick one account to pull leads.', pullingLeads: 'Leads are now read from this account every five minutes',
     accountsFailed: 'The accounts could not be read. Connect again and retry.',
     accounts: 'Accounts', noAccounts: 'This connection reaches no accounts.', syncNow: 'Update now', updatedNow: 'Updated: {{accounts}} accounts, {{campaigns}} campaigns',
@@ -2476,6 +2525,11 @@ export default {
     perLead: 'Revenue/lead',
     rate: { valid_rate: 'Valid', contactable_rate: 'Reachable', engaged_rate: 'Engaged', qualified_rate: 'Qualified', appointment_rate: 'Booked', won_rate: 'Won' },
     col: { spend: 'Spend', leads: 'Leads', valid: 'Valid', contactable: 'Reachable', engaged: 'Engaged', qualified: 'Qualified', appointments: 'Appointments', won: 'Won', revenue: 'Revenue', revenue_per_lead: 'Revenue/lead', cpl: 'CPL', cpql: 'CPQL', cac: 'CAC', roas: 'ROAS' },
+  },
+  capabilities: {
+    name: { oauth: 'Connect by approval', lead_pull: 'Lead pull', webhook: 'Webhook delivery', periodic_sync: 'Periodic sync', history_import: 'History import', conversions: 'Send results to platform', messaging: 'Messaging', reconnect: 'Reconnect' },
+    status: { VERIFIED: 'Verified', IMPLEMENTED_NOT_VERIFIED: 'Built, not tried with the platform', AWAITING_CREDENTIALS: 'Waiting for keys', BLOCKED_EXTERNAL: 'Blocked outside the product' },
+    reason: { not_built: 'Not built', not_offered: 'Not applicable', platform_has_no_push: 'Platform does not push to us', platform_pushes_only: 'Platform only pushes', platform_has_no_lead_forms: 'Platform has no lead forms', signs_per_workspace: 'Keys are per workspace', token_per_workspace: 'Token is per workspace' },
   },
   conversionHealth: {
     title: 'Results sent back to the platforms',
@@ -2658,6 +2712,7 @@ export default {
   },
   reports: {
     insights: {
+      short: { leads_up: 'Lead arrivals', leads_down: 'Lead arrivals', leads_steady: 'Lead arrivals', leads_this_month: 'Leads this month', best_source: 'Best source', response_slow: 'Late replies', response_fast: 'Reply (min)', biggest_leak: 'Biggest leak' },
       title: 'What the numbers say',
       leads_this_month: '{{count}} leads arrived in the last 30 days.',
       leads_up: 'Leads are up {{change}}% ({{previous}} → {{count}}).',
@@ -2668,7 +2723,7 @@ export default {
       response_fast: 'First contact is quick: median {{median}} minutes against a target of {{target}}.',
       biggest_leak: 'The biggest leak is between "{{from}}" and "{{to}}": {{lost}}% of leads are lost there.',
     },
-    tabs: { overview: 'Overview', marketing: 'Marketing + sales', quality: 'Sales quality', weekly: 'Weekly reports', campaigns: 'Campaigns', platforms: 'Platforms', team: 'Sales team', lost: 'Lost reasons', drivers: 'Conversion drivers', share: 'Live sharing' },
+    tabs: { overview: 'Overview', marketing: 'Marketing + sales', quality: 'Sales quality', weekly: 'Weekly reports', campaigns: 'Campaigns', platforms: 'Platforms', team: 'Sales team', lost: 'Lost reasons', drivers: 'Conversion drivers', intel: 'Sales intelligence', share: 'Live sharing' },
     teamHint: 'Measurements per owner — not a ranking of people',
     lostHint: 'Largest reason first — that is the one to fix',
     noLost: 'No lost deals in this period',
@@ -2977,14 +3032,24 @@ export default {
     health: {
       connected: 'Connected', receiving: 'Receiving events', atRisk: 'At risk', window: 'Period', success: 'Share accepted', events: 'events', never: 'Nothing yet',
       offline: 'Offline conversions', wonWaiting: '{{count}} won not sent', rejected: '{{count}} rejected', duplicates: '{{count}} repeated', noUtm: '{{percent}}% no UTM', unattributed: '{{percent}}% unattributed',
-      status: { healthy: 'Healthy', attention: 'Needs attention', risk: 'At risk', idle: 'Not connected' },
+      status: { healthy: 'Healthy', attention: 'Needs attention', risk: 'At risk', idle: 'No activity' },
     },
+    origins: {
+      title: 'Where leads came from', paidGap: 'Paid-platform leads with no campaign', noData: 'No leads in this period', makeLink: 'Create a link', reconnect: 'Connect again', ok: 'No gap',
+      cls: { tracked: 'Tracking link', campaign: 'Campaign known', organic: 'Organic and direct', untraceable: 'No trace to follow', paid_missing: 'Paid, no campaign' },
+      capsTitle: 'What each platform sends',
+      field: { campaign: 'Campaign', adset: 'Ad set', ad: 'Ad', form: 'Form', lead_id: 'Lead id', click_id: 'Click id', utm: 'UTM' },
+      cap: { yes: 'Sends it', partial: 'Depends on setup', no: 'Does not send it' },
+      sources: { meta: 'Meta', tiktok: 'TikTok', snapchat: 'Snapchat', google_ads: 'Google', linkedin: 'LinkedIn', x: 'X', google_sheets: 'Google Sheets', webhook: 'Webhook', landing_page: 'Landing page', whatsapp: 'WhatsApp' },
+    },
+    quick: { title: 'Start with one link per source', one: '{{platform}} link', leads: '{{count}} leads' },
     rec: {
       won_not_sent: '{{platform}} has not received Won events in {{hours}} hours — {{count}} won waiting',
       platform_silent: '{{platform}} is connected but sent nothing in {{hours}} hours',
       rejecting: '{{platform}} is refusing {{percent}}% of what it receives',
       duplicates: '{{platform}}: {{percent}}% of events are repeats',
-      unattributed: '{{percent}}% of leads have no campaign attribution',
+      paid_unlinked: '{{platform}}: {{count}} leads with no campaign or ad — make a link for every ad',
+      paid_reconnect: '{{platform}}: {{count}} leads with no campaign though the platform sends it — connect again',
       links_without_utm: '{{percent}}% of links carry no UTM',
       leads_without_utm: '{{percent}}% of leads have no UTM',
       no_links: 'You have leads and no tracking links — make one for every source',
@@ -3003,7 +3068,7 @@ export default {
     models: { first: 'First touch', last: 'Last touch', linear: 'Linear', position: 'Position' },
     dimensions: { channel: 'Channel', link: 'Link', campaign: 'Campaign', ad: 'Ad', creative: 'Creative', project: 'Project', rep: 'Sales rep', partner: 'Partner', landing_page: 'Landing page', branch: 'Branch', source: 'Source' },
     answers: { ad: 'Which ad brought the leads?', interested: 'Which campaign brought the interested?', visit: 'Which source brought the visits?', reservation: 'Which campaign brought the reservations?', revenue: 'Which channel brought the revenue?' },
-    unattributed: 'Unattributed', noValue: 'Not set', unattributedRing: 'Leads with no attribution', creditShare: 'Share of leads', revenueRank: 'Revenue',
+    unattributed: 'Unattributed', noValue: 'Not set', unattributedRing: 'Leads with no tracking link', creditShare: 'Share of leads', revenueRank: 'Revenue',
     totals: '{{leads}} leads · {{won}} won',
   },
   interest: {
@@ -3385,6 +3450,17 @@ export default {
     },
   },
   reportView: {
+    days: '{{count}} d',
+    intel: {
+      title: 'Sales performance', breakdown: 'Breakdown', by: 'By', dim: { platform: 'Source', campaign: 'Campaign', rep: 'Rep' },
+      unknown: 'Unknown', unassigned: 'Unassigned', unspecified: 'No reason given',
+      lossTitle: 'Why leads were lost', lostCount: 'Count', lostShare: 'Share',
+      automationTitle: 'What automation did', share: 'Automation share', takeover: 'Human takeover', saved: 'Time saved (estimate)',
+      estimateHint: 'An estimate: each automated action is counted at the minutes a person would have spent. {{assumption}}',
+      unit: { events: 'Actions', leads: 'Leads', tasks: 'Follow-up tasks' },
+      item: { automated: 'automated', human: 'by the team', failed: 'failed', waiting_for_person: 'waiting for a person', worked: 'worked on', handed_to_person: 'handed to the team', open: 'open', overdue: 'overdue' },
+      filters: 'Filters', source: 'Source', owner: 'Owner', project: 'Project', costsOff: 'Cost is not computed for one person',
+    },
     sources: 'Sources and lead quality', minutes: '{{count}} min', col: { source: 'Source', leads: 'Leads', contacted: 'Contacted', qualified: 'Qualified', won: 'Won', response: 'Response', score: 'Quality' },
     exec: {
       exec_marketing: 'Marketing', exec_sales: 'Sales', exec_automation: 'Automation', exec_tracking: 'Tracking', minutes: '{{count}} min',
@@ -3438,13 +3514,13 @@ export default {
       finding: '{{count}} interested leads are past their reply window.',
       impact: 'Interested people cool by the minute.', action: 'Hand them to whoever is available now.',
     },
-    no_tracking_links: {
-      finding: '{{percent}}% of leads arrived without a tracking link; we know their platform but not which link or campaign.',
-      impact: 'We cannot tell which ad earns its spend.', action: 'Create a tracking link for every ad and source.',
+    paid_unlinked: {
+      finding: '{{count}} leads from $t(tracking.platforms.{{platform}}) arrived with no campaign or ad.',
+      impact: 'We cannot tell which ad earns its spend.', action: 'Create a tracking link for every ad.',
     },
-    no_attribution: {
-      finding: '{{percent}}% of leads have no known source.',
-      impact: 'We cannot tell which campaign to reward.', action: 'Add tracking links for every source.',
+    paid_reconnect: {
+      finding: '{{count}} leads from $t(tracking.platforms.{{platform}}) arrived with no campaign, though the platform sends it.',
+      impact: 'The connection is incomplete or has dropped.', action: 'Connect the account again.',
     },
   },
   qrCenter: {
@@ -3514,7 +3590,7 @@ export default {
   recommendations: { title: 'What to do next', open: 'Open' },
   opsHome: {
     title: 'Operations centre', attention: 'Needs your attention', attentionClear: 'Nothing is waiting on anyone right now.', campaigns: 'Campaign health', noCampaigns: 'No campaigns yet.',
-    tracking: 'Tracking health', noTracking: 'No platform connected yet.', automation: 'Automation health', handled: 'Handled by automation', automationLine: '{{failed}} failed in 24 h · {{human}} waiting for a person',
+    tracking: 'Tracking health', noTracking: 'No platform connected yet.', automation: 'Automation health', health: 'Delivery health', handled: 'Handled by automation', automationLine: '{{failed}} failed in 24 h · {{human}} waiting for a person',
     revenue: 'Revenue trend', ranking: 'Sales ranking', rankingHint: 'Sales above what each rep’s number of leads would have made.',
     topSource: 'Top source', topCampaign: 'Top campaign', topPartner: 'Top partner',
   },
@@ -3745,7 +3821,7 @@ export default {
     module: { visits: 'Visits', reservations: 'Reservations', units: 'Units', automation: 'Automation', reports: 'Reports', public_sharing: 'Report sharing', landing: 'Landing pages', lead_sources: 'Lead sources', google_sheets: 'Google Sheets', integrations: 'Integrations', exports: 'Exports', api: 'API keys', webhooks: 'Webhooks', campaigns: 'Campaigns', tracking: 'Tracking', partners: 'Partners', revenue: 'Revenue and financial figures' },
     ownerSetupNote: 'The owner gets a link by email to choose their own password, valid for seven days.',
     sections: { companies: 'Companies', business: 'Business', plans: 'Plans', support: 'Support sessions', audit: 'Platform log', security: 'Security', settings: 'Settings' },
-    settings: { callbacks: 'Return addresses', callbacksHint: 'Add these to your app on the platform, then save its id and secret here. Each company then connects its own account by approving.', copy: 'Copy', title: 'Settings', saved: 'Settings saved', console: 'Console', server: 'Server', unset: 'Not set', secretSet: 'Set', on: 'On', off: 'Off', toServer: 'Back to server', save: 'Save changes', discard: 'Discard', secretPh: 'Type a new value to change it', groups: { marketing: 'Marketing', mail: 'Mail', bounce: 'Bounces', meta: 'Meta', tiktok: 'TikTok', snapchat: 'Snapchat', linkedin: 'LinkedIn', google: 'Google', ai: 'AI' }, keys: { marketing_workspace: 'Marketing workspace (slug)', mail_from_address: 'Sender address', mail_from_name: 'Sender name', mail_reply_to: 'Reply-to address', mail_smtp_host: 'SMTP host', mail_smtp_port: 'SMTP port', mail_smtp_username: 'SMTP user', mail_smtp_password: 'SMTP password', bounce_enabled: 'Read bounces', bounce_host: 'IMAP host', bounce_port: 'IMAP port', bounce_username: 'IMAP user', bounce_password: 'IMAP password', meta_app_id: 'App ID', meta_app_secret: 'App secret', meta_verify_token: 'Verify token', tiktok_app_id: 'App ID', tiktok_app_secret: 'App secret', snapchat_client_id: 'Client ID', snapchat_client_secret: 'Client secret', linkedin_client_id: 'Client ID', linkedin_client_secret: 'Client secret', google_ads_client_id: 'Ads: client ID', google_ads_client_secret: 'Ads: client secret', google_ads_developer_token: 'Ads: developer token', google_sheets_client_id: 'Sheets: client ID', google_sheets_client_secret: 'Sheets: client secret', google_sheets_picker_api_key: 'Sheets: picker key', google_sheets_project_number: 'Sheets: project number', ai_anthropic_key: 'Anthropic key' } },
+    settings: { test: 'Test', keysComplete: 'Keys complete', keysMissing: '{{n}} missing', check: { accepted: 'Platform accepted it', rejected: 'Platform rejected it', incomplete: 'Keys missing', unchecked: 'Cannot be tested from here', unreachable: 'Platform did not answer' }, callbacks: 'Return addresses', callbacksHint: 'Add these to your app on the platform, then save its id and secret here. Each company then connects its own account by approving.', copy: 'Copy', title: 'Settings', saved: 'Settings saved', console: 'Console', server: 'Server', unset: 'Not set', secretSet: 'Set', on: 'On', off: 'Off', toServer: 'Back to server', save: 'Save changes', discard: 'Discard', secretPh: 'Type a new value to change it', groups: { marketing: 'Marketing', mail: 'Mail', bounce: 'Bounces', meta: 'Meta', tiktok: 'TikTok', snapchat: 'Snapchat', linkedin: 'LinkedIn', google: 'Google', ai: 'AI' }, keys: { marketing_workspace: 'Marketing workspace (slug)', mail_from_address: 'Sender address', mail_from_name: 'Sender name', mail_reply_to: 'Reply-to address', mail_smtp_host: 'SMTP host', mail_smtp_port: 'SMTP port', mail_smtp_username: 'SMTP user', mail_smtp_password: 'SMTP password', bounce_enabled: 'Read bounces', bounce_host: 'IMAP host', bounce_port: 'IMAP port', bounce_username: 'IMAP user', bounce_password: 'IMAP password', meta_app_id: 'App ID', meta_app_secret: 'App secret', meta_verify_token: 'Verify token', tiktok_app_id: 'App ID', tiktok_app_secret: 'App secret', snapchat_client_id: 'Client ID', snapchat_client_secret: 'Client secret', linkedin_client_id: 'Client ID', linkedin_client_secret: 'Client secret', google_ads_client_id: 'Ads: client ID', google_ads_client_secret: 'Ads: client secret', google_ads_developer_token: 'Ads: developer token', google_sheets_client_id: 'Sheets: client ID', google_sheets_client_secret: 'Sheets: client secret', google_sheets_picker_api_key: 'Sheets: picker key', google_sheets_project_number: 'Sheets: project number', ai_anthropic_key: 'Anthropic key' } },
     loginTitle: 'Platform sign-in',
     loginHint: 'For platform administrators only. Company staff sign in on the usual page.',
     code: 'Verification code',

@@ -10,6 +10,7 @@ import { ApiError, apiGet } from '@/lib/api'
 import { can, useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
+import { useDevelopmentFeed } from '@/hooks/useLiveFeed'
 import { formatLastSeen } from '@/lib/format'
 import {
   Badge, Button, Card, CardBody, CardHeader, EmptyState, ErrorState, Input,
@@ -148,6 +149,7 @@ function Fact({ label, value }: { label: string; value: string }) {
  * five harder to find — which is why this is not a GitHub dashboard.
  */
 function Development({ projectId }: { projectId: string }) {
+  useDevelopmentFeed()
   const { t, i18n } = useTranslation()
   const user = useAuth((s) => s.user)
   const toast = useUi((s) => s.toast)

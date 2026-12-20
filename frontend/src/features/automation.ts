@@ -243,10 +243,14 @@ export interface AutomationSummary {
   days: number
   cards: Record<'all_actions' | 'auto_contacted' | 'follow_ups' | 'qualified' | 'appointments' | 'needs_human' | 'failed' | 'inactive_rules', SummaryCard>
   success_rate: number | null
+  /** The ring's figure had set-up gaps (a mailbox login, an unconnected number, a project with no files) counted as failures. */
+  success_rate_with_setup?: number | null
+  failures?: { total: number; setup: number; consent: number; delivery: number; by_reason: import('@/features/messaging').FailureGroup[] }
   qualification: Record<string, number>
   follow_up_trend: { date: string; value: number }[]
   human_vs_automated: { date: string; automated: number; human: number }[]
   funnel: { key: string; count: number }[]
+  workload?: { share: number | null; automated: number; human: number; estimated_minutes: number | null; estimated_actions: number; estimate: boolean }
 }
 
 export function fetchAutomationSummary(days = 7) {
@@ -271,6 +275,8 @@ export interface HistoryEntry {
   description: string | null
   can_approve?: boolean
   can_retry?: boolean
+  /** Why a failed step failed and whose move it is; null for every other result. */
+  reason?: { group: import('@/features/messaging').Reason; kind: import('@/features/messaging').ReasonKind; actor: import('@/features/messaging').Actor } | null
 }
 
 export function decideHistory(id: string, decision: 'approve' | 'ignore' | 'retry') {
@@ -281,7 +287,7 @@ export function toggleRoutine(key: string, isActive: boolean) {
   return apiPatch<{ is_active: boolean }>(`/automation/routines/${key}`, { is_active: isActive })
 }
 
-export function fetchHistory(params: { result?: HistoryResult | ''; page?: number; rule?: string; lead?: string }) {
+export function fetchHistory(params: { result?: HistoryResult | ''; page?: number; rule?: string; lead?: string; reason?: string }) {
   return apiGet<{ entries: HistoryEntry[]; meta: { current_page: number; last_page: number; total: number } }>(
     '/automation/history',
     Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== '')),

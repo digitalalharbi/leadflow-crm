@@ -24,6 +24,16 @@ is stated only where it was verified.
 | TikTok and Snapchat leads over the approved ad connection (#339) | Built, deployed in v0.9.22 — IMPLEMENTED_NOT_VERIFIED — AWAITING_CREDENTIALS |
 | ChatGPT / Claude connect by approval, OAuth with PKCE (#340) | Built, deployed in v0.9.22 — IMPLEMENTED_NOT_VERIFIED — not tried with a real assistant |
 | Historical lead import: dated as asked, no messages, rules, webhooks or response clocks | Built, deployed in v0.9.22 — IMPLEMENTED_NOT_VERIFIED — a platform may itself cap how far back it answers |
+| Honest lead origins: five classes (tracked, campaign known, organic, untraceable, paid-without-campaign), a per-platform capability matrix, and one action per gap (`LeadOrigins`, `PlatformCapabilities`, `/tracking/origins`) | IMPLEMENTED_NOT_VERIFIED — fix/tracking-honest-sources; not yet on production |
+| Lead counts: one definition per business number (`App\Domain\Leads\LeadCounters`); every card, endpoint and Leads-page filter reads it; imported history is out of every response-time measure | IMPLEMENTED_NOT_VERIFIED: proven by `UnifiedLeadCountsTest` on PostgreSQL, not yet checked against production data |
+| Automation centre: no permanent skeleton (error / slow / retry on every panel), fewer parallel calls, ETag on catalogue endpoints, cached summary, indexed action log, delivery-health ring that counts failures, honest workload share and time-saved estimate, seven one-click journey templates (all switched off) | Built (`feat/automation-journey`) — IMPLEMENTED_NOT_VERIFIED until released and checked on production |
+| Messaging (`feat/messaging-templates-delivery`): a library of 14 ready Saudi-dialect messages by journey stage (first contact, no answer, follow-up, appointment reminder, post-visit, reactivation, thank you; WhatsApp and email), installed switched off and once; `{{name\|fallback}}` safe fallbacks plus a final sweep so no braces reach a customer; Meta approval per WhatsApp template (draft / pending / approved / rejected + reason) and only an approved one may open a conversation outside the 24-hour window; sent / delivered / read / replied / failed per channel and per saved message with a dash where the provider gives no signal; failures grouped by reason and by whose move it is (mail login = platform owner; WhatsApp not connected / project without files = workspace admin); the automation success ring counts delivery and not set-up gaps; a nurture says which channel really carried it; tests can no longer reach a real provider (`Http::preventStrayRequests()`, `OutboundGuard`) | Built, IMPLEMENTED_NOT_VERIFIED: proven by `MessagingLibraryAndDeliveryTest` on PostgreSQL and Vitest; not released, not seen on production |
+| Integrations: honest capability matrix (server + icons), app-key completeness / Test / rotation record in the console, reconnect state on each ad connection, no lingering skeleton on a failed read (`feat/integrations-admin-sync`) | Built — IMPLEMENTED_NOT_VERIFIED until released; platform tests use faked providers only |
+| Request cost and screen start: token stamp once a minute, cached platform settings, name-only project lists under one key, batched integration health, tenant-and-scope cache keys, two realtime channels at start, shared session restore, error-with-retry instead of a permanent skeleton on the panels listed in `docs/PERFORMANCE.md` | Built (`fix/app-bootstrap-performance`) — IMPLEMENTED_NOT_VERIFIED: measured locally only, nothing read on production |
+
+| Three shared boards (funnel, ring + ranked list, period-vs-previous) in dashboard, reports and live/shared/snapshot reports; chip filters instead of selects on reports and dashboard; one default period (30 days) for both screens | Built in the shared-boards change — IMPLEMENTED_NOT_VERIFIED until it reaches production and is looked at in a browser |
+| Report component registry (`ReportTemplates::components()`): type, choosable figures, per-component metric choice enforced on the data, `comparison` section, unsaved preview (`POST /report-shares/draft`), saved layouts (`report_layouts`, additive migration) | Built in the shared-boards change — IMPLEMENTED_NOT_VERIFIED |
+| Sales intelligence: conversion, qualification rate, quality, cost per lead and per opportunity, first-contact speed, sales cycle, revenue and average deal, by source / campaign / person, loss reasons, and the measured share of work done by automation (events, people and follow-up tasks kept apart; time saved an estimate with its per-action minutes stated). One code path (`App\Domain\Sales\SalesIntelligence` under `SalesFilters`); the analytics tab (`/reports?tab=intel`), live and saved reports (four registered sections: `sales_intel`, `sales_breakdown`, `loss_reasons`, `automation_share`) and the weekly and monthly executive e-mails read it. Money is withheld on the server; imported history is out of the speed and cycle figures; an unknown figure is null | Built (`feat/sales-analytics-automation-share`) — IMPLEMENTED_NOT_VERIFIED: proven by `SalesIntelligenceTest` on PostgreSQL and by Vitest, not seen in a browser or on production data |
 
 ## Gaps, in order of value
 
@@ -38,3 +48,30 @@ is stated only where it was verified.
 9. A visual pass over home, leads, conversations and reports, checked on phone, Safari, Firefox and Edge. (L)
 10. Report file attached to a scheduled email: conflicts with "the email carries the link, never the numbers"; needs the
     owner's decision.
+11. Lead counts: the rules are in `LeadCounters` (open, hot, awaiting_contact, uncontacted, overdue, needs_follow_up,
+    needs_human, priority, unassigned, replied, wrong_fit, attention). Left: the automation centre's cards count
+    action-log events, not leads, and the Today strip counts follow-up tasks, not leads; both are labelled as such and
+    link to their own lists. (S)
+
+## Shared boards: what is not migrated yet
+
+Still on the older charts or plain tables (use the three boards next): reports tabs team, campaigns (table), platforms,
+lost reasons, drivers, quality and marketing-sales; the manager command centre and ops home on the dashboard; the
+campaign-revenue panel; tracking hub funnels. The `/integrations` skeleton that stays under the first card was reported
+live and is not investigated here. Reports and the dashboard now both open on the last 30 days; the backend lead
+counters are being unified by another change, so a remaining difference between the two screens is a backend one.
+12. Integrations: LinkedIn leads do not yet borrow the approval's token (TikTok and Snapchat do); no platform app has been tried with a
+    real account, so no capability reads `LIVE_VERIFIED`; the console cannot test a TikTok app. (M)
+13. Messaging, what is left: Meta approval is recorded by a person (there is no call to Meta or WSLA that lists template status
+    back, so nothing syncs it); the library's WhatsApp texts have to be registered and approved at Meta by the workspace; email
+    "delivered" has no provider receipt (only bounces) and "read" is an open pixel, an indication; replies are counted within 7
+    days of sending on the same channel; failures written before a code existed are grouped from their wording. Not tried with a real
+    WhatsApp provider or mailbox. (M)
+
+## Sales intelligence: what is not done
+
+- Shared reports have no owner filter (the share form has none); the analytics tab does. A person's row never carries a cost: ad spend belongs to a campaign.
+- Campaign cost is matched to a lead's campaign by platform and name; a campaign the ad account lists under another name has no cost row, not a guessed one. The ad-account table keeps its first 30 campaigns.
+- The digest e-mails carry conversion, first-contact speed, sales cycle, automation share and time saved; cost per opportunity stays on the screens (the digests already carry cost per lead).
+- `exec_automation` and the older `automation` section still count their own way (message split, success rate); `automation_share` is the one that follows the Automation centre's definitions, and its test pins the two together.
+- Not looked at in a browser, in Safari/Firefox/Edge, or on a phone yet.

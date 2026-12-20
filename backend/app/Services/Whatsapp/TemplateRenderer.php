@@ -3,6 +3,7 @@
 namespace App\Services\Whatsapp;
 
 use App\Domain\Qualification\ProjectQualification;
+use App\Models\Appointment;
 use App\Models\Lead;
 use App\Models\LeadAnswer;
 use App\Models\User;
@@ -45,7 +46,22 @@ class TemplateRenderer
             'price' => (float) $lead->project?->starting_price > 0 ? number_format((float) $lead->project->starting_price) : null,
             'questions' => $this->questions($lead),
             'facts' => $this->facts($lead),
+            'appointment_time' => $this->appointmentTime($lead),
         ];
+    }
+
+    /** The next booked visit, in words a customer reads at a glance; null when there is none, never a guess. */
+    private function appointmentTime(Lead $lead): ?string
+    {
+        $next = Appointment::query()->withoutGlobalScopes()->where('lead_id', $lead->id)->upcoming()->orderBy('scheduled_at')->first();
+
+        if ($next === null || $next->scheduled_at === null) {
+            return null;
+        }
+
+        $at = $next->scheduled_at->copy()->timezone((string) config('app.timezone'));
+
+        return $at->format('Y/m/d').' الساعة '.$at->format('g:i').' '.($at->format('A') === 'AM' ? 'صباحًا' : 'مساءً');
     }
 
     /**
@@ -74,16 +90,25 @@ class TemplateRenderer
     {
         $values = $this->values($lead, $agent, $company, $extra);
 
-        $rendered = $template;
+        // {{name|fallback}}: the writer's own safe words for a value we may not have. Resolved first, so what is left
+        // below is only ever a bare placeholder.
+        $rendered = preg_replace_callback(
+            '/\{\{\s*([a-z_]+)\s*\|([^{}]*)\}\}/iu',
+            fn (array $m) => filled($values[strtolower($m[1])] ?? null) ? (string) $values[strtolower($m[1])] : trim($m[2]),
+            $template,
+        ) ?? $template;
 
         foreach ($values as $key => $value) {
             $rendered = filled($value)
-                ? str_replace('{{'.$key.'}}', (string) $value, $rendered)
+                ? (preg_replace_callback('/\{\{\s*'.$key.'\s*\}\}/', fn () => (string) $value, $rendered) ?? $rendered)
                 : $this->dropPlaceholder($rendered, $key);
         }
 
         // Anything we do not know about is dropped too, for the same reason.
         $rendered = preg_replace('/\{\{\s*[a-z_]+\s*\}\}/i', '', $rendered) ?? $rendered;
+
+        // And whatever else is still braced — {{1}}, a typo, a half-written fallback — is never a customer's to read.
+        $rendered = preg_replace('/\{\{[^}\n]*\}\}?|\{\{/u', '', $rendered) ?? $rendered;
 
         return $this->tidy($rendered);
     }

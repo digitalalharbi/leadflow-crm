@@ -74,11 +74,12 @@ class WhatsappSender
     /**
      * @throws RuntimeException when the workspace or the lead cannot be messaged
      */
-    public function send(Lead $lead, string $body, ?User $actor = null, ?string $templateName = null): LeadMessage
+    public function send(Lead $lead, string $body, ?User $actor = null, ?string $templateName = null, ?int $templateId = null): LeadMessage
     {
         return $this->dispatch($lead, [
             'message_type' => $templateName ? 'template' : 'text',
             'template_name' => $templateName,
+            'message_template_id' => $templateId,
             'body' => $body,
         ], SendSpec::text(), $actor);
     }
@@ -112,12 +113,20 @@ class WhatsappSender
         $live = $this->manager->isLive($this->manager->integration());
 
         if ($bodyOverride !== null || ! $live || $this->windowOpen($lead)) {
-            return $this->send($lead, $body, $actor, $template->name);
+            return $this->send($lead, $body, $actor, $template->name, $template->id);
         }
 
         if (blank($template->meta_template_name)) {
             throw new RuntimeException(
                 'This conversation is outside WhatsApp\'s 24-hour window, and this message has no approved template to start it with.',
+            );
+        }
+
+        // Registered, but Meta has not approved it (or refused it): sending would only be refused and recorded
+        // on the customer's history as a failed contact.
+        if (! $template->canStartConversation()) {
+            throw new RuntimeException(
+                "This conversation is outside WhatsApp's 24-hour window, and this message's template is not approved by Meta yet ({$template->approval_status}).",
             );
         }
 
@@ -155,6 +164,7 @@ class WhatsappSender
         return $this->dispatch($lead, [
             'message_type' => 'template',
             'template_name' => $template->meta_template_name,
+            'message_template_id' => $template->id,
             // What the template says, for the conversation view. The words Meta
             // actually sent are the ones it approved, which we do not hold.
             'body' => $previewBody,
@@ -194,7 +204,7 @@ class WhatsappSender
 
         $template = app(TemplatePicker::class)->pick($lead, 'whatsapp', 'brochure');
 
-        if (! $template || blank($template->meta_template_name)) {
+        if (! $template || ! $template->canStartConversation()) {
             throw new RuntimeException('This lead has not written to us yet, so a file can only go in an approved brochure template — and there is none.');
         }
 
@@ -220,7 +230,7 @@ class WhatsappSender
     /**
      * The one path every kind of message takes.
      *
-     * @param  array{message_type:string,template_name:?string,body:string}  $attributes
+     * @param  array{message_type:string,template_name:?string,message_template_id?:?int,body:string}  $attributes
      * @param  array<string,mixed>  $spec
      *
      * @throws RuntimeException
@@ -300,6 +310,7 @@ class WhatsappSender
             'provider' => $provider->key(),
             'message_type' => $attributes['message_type'],
             'template_name' => $attributes['template_name'],
+            'message_template_id' => $attributes['message_template_id'] ?? null,
             'body' => $attributes['body'],
             'status' => MessageStatus::Pending,
             // The recipe, so a retry is the same message and not merely the

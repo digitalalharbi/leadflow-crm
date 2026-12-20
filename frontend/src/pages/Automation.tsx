@@ -23,6 +23,7 @@ import { ActionHistory } from '@/components/automation/ActionHistory'
 import { AgentsPanel, RoutinesPanel, ScoringCard } from '@/components/automation/CentrePanels'
 import { RuleEditor } from '@/features/automation/RuleEditor'
 import { RuleFlow } from '@/components/automation/RuleFlow'
+import { QueryPanel, useStalled } from '@/components/automation/QueryPanel'
 
 /**
  * The rules screen.
@@ -43,17 +44,22 @@ export function AutomationPage() {
   const [previewing, setPreviewing] = useState<AutomationRule | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<AutomationRule | null>(null)
 
-  const schema = useQuery({ queryKey: ['automation-schema'], queryFn: fetchSchema })
+  // The builder's catalogue is needed only once somebody opens the editor.
+  const schema = useQuery({ queryKey: ['automation-schema'], queryFn: fetchSchema, enabled: editing !== null })
   const [tab, setTab] = useState<'rules' | 'history' | 'routines' | 'agents'>('rules')
   const [days, setDays] = useState(7)
   const [search, setSearch] = useState('')
   const [showAllTemplates, setShowAllTemplates] = useState(false)
   const [historyResult, setHistoryResult] = useState<HistoryResult | ''>('')
+  const [historyReason, setHistoryReason] = useState('')
   const navigate = useNavigate()
+  // Few calls at once: the weak server queues parallel requests, so what sits below the fold waits for what is above it.
   const summary = useQuery({ queryKey: ['automation-summary', days], queryFn: () => fetchAutomationSummary(days) })
-  const insights = useQuery({ queryKey: ['automation-insights', days], queryFn: () => fetchInsights(Math.max(7, days)) })
   const rules = useQuery({ queryKey: ['automation-rules'], queryFn: fetchRules })
-  const templates = useQuery({ queryKey: ['automation-templates'], queryFn: fetchTemplates })
+  const aboveFoldDone = !summary.isLoading && !rules.isLoading
+  const insights = useQuery({ queryKey: ['automation-insights', days], queryFn: () => fetchInsights(Math.max(7, days)), enabled: aboveFoldDone && tab === 'rules' })
+  const templates = useQuery({ queryKey: ['automation-templates'], queryFn: fetchTemplates, enabled: !rules.isLoading && tab === 'rules' })
+  const rulesStalled = useStalled(rules.isLoading)
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ['automation-rules'] })
@@ -135,7 +141,7 @@ export function AutomationPage() {
     search.trim() === '' ? true : rule.name.includes(search.trim()),
   )
 
-  function drill(target: HistoryResult | 'rules' | 'leads' | '') {
+  function drill(target: HistoryResult | 'rules' | 'leads' | '', reason = '') {
     if (target === 'rules') {
       document.querySelector('[data-testid="rules-list"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
@@ -149,6 +155,7 @@ export function AutomationPage() {
     }
 
     setHistoryResult(target)
+    setHistoryReason(reason)
     setTab('history')
   }
 
@@ -197,7 +204,9 @@ export function AutomationPage() {
             </div>
           </div>
 
-          {summary.data ? <CentreSummary data={summary.data} onDrill={drill} /> : <SkeletonCards count={4} />}
+          <QueryPanel query={summary} count={4} testId="automation-summary">
+            {(data) => <CentreSummary data={data} onDrill={drill} />}
+          </QueryPanel>
 
           {/*
             Which rules fired, which did not apply and which failed, day by
@@ -246,7 +255,9 @@ export function AutomationPage() {
               />
             </div>
 
-            {rules.isLoading ? (
+            {rulesStalled ? (
+              <ErrorState className="py-6" message={t('automation.slow')} onRetry={() => void rules.refetch()} />
+            ) : rules.isLoading ? (
               <SkeletonCards count={3} />
             ) : (rules.data?.rules.length ?? 0) === 0 ? (
               <Card>
@@ -268,6 +279,9 @@ export function AutomationPage() {
           </section>
 
           {/* One press each: ready rules, installed switched off so a person reads them first. */}
+          {templates.isError && (
+            <ErrorState className="py-6" message={translateError(templates.error)} onRetry={() => void templates.refetch()} />
+          )}
           {uninstalled.length > 0 && (
             <section className="space-y-3" data-testid="template-gallery">
               <h2 className="t-h3 flex items-center gap-2">
@@ -312,7 +326,7 @@ export function AutomationPage() {
         </>
       )}
 
-      {tab === 'history' && <ActionHistory key={historyResult} initialResult={historyResult} />}
+      {tab === 'history' && <ActionHistory key={`${historyResult}:${historyReason}`} initialResult={historyResult} initialReason={historyReason} />}
       {tab === 'routines' && <RoutinesPanel />}
       {tab === 'agents' && <AgentsPanel />}
 
@@ -356,6 +370,8 @@ export function AutomationPage() {
             )}
             <p className="t-caption">{t('automation.previewNote')}</p>
           </div>
+        ) : preview.isError ? (
+          <ErrorState className="py-6" message={translateError(preview.error)} onRetry={() => void preview.refetch()} />
         ) : null}
         {previewing && previewing.trigger !== SCHEDULE_TRIGGER && <div className="mt-5 border-t border-[var(--color-border)] pt-4"><SimulationPanel ruleId={previewing.id} /></div>}
       </Drawer>

@@ -6,7 +6,7 @@ import { Download, MessageCircle, Phone, Plug, Plus, Users2 } from 'lucide-react
 import { useTranslation } from 'react-i18next'
 import { InterestBadge, RingProgress } from '@/components/visual'
 import { ExportsModal } from '@/components/exports/ExportsModal'
-import { fetchAssignableUsers, fetchLeads, fetchProjects, type LeadFilters } from '@/features/leads'
+import { fetchAssignableUsers, fetchLeads, projectListQuery, type LeadFilters } from '@/features/leads'
 import { can, useAuth, useEntitled } from '@/stores/auth'
 import { useDebounced } from '@/hooks/useDebounced'
 import { useApiError } from '@/hooks/useApiError'
@@ -84,6 +84,10 @@ export function LeadsPage() {
       date_to: searchParams.get('date_to') ?? undefined,
       overdue: searchParams.get('overdue') === '1' || undefined,
       priority: searchParams.get('priority') === '1' || undefined,
+      // The dashboard's "first contact overdue" and "replied" links: the URL carries the filter and the list applies it.
+      awaiting_contact: searchParams.get('awaiting_contact') === '1' || undefined,
+      replied: searchParams.get('replied') === '1' || undefined,
+      open: searchParams.get('open') === '1' || undefined,
       wrong_fit: searchParams.get('wrong_fit') === '1' || undefined,
       /*
        * The drill-down from the data quality screen. Without this the URL
@@ -109,7 +113,7 @@ export function LeadsPage() {
     placeholderData: (previous) => previous,
   })
 
-  const { data: projects = [] } = useQuery({ queryKey: ['projects'], queryFn: fetchProjects })
+  const { data: projects = [] } = useQuery({ ...projectListQuery })
   const { data: users = [] } = useQuery({
     queryKey: ['assignable-users'],
     queryFn: fetchAssignableUsers,
@@ -129,6 +133,9 @@ export function LeadsPage() {
     Boolean(filters.tag) ||
     Boolean(filters.overdue) ||
     Boolean(filters.priority) ||
+    Boolean(filters.awaiting_contact) ||
+    Boolean(filters.replied) ||
+    Boolean(filters.open) ||
     Boolean(filters.wrong_fit) ||
     Boolean(filters.data_issue) ||
     Boolean(filters.view) ||

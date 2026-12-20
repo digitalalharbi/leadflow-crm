@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Building2, Check, ChevronDown, Search, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { apiGet } from '@/lib/api'
+import { projectListQuery } from '@/features/leads'
 import { can, useAuth } from '@/stores/auth'
 import { useProject } from '@/stores/project'
 import { cn } from '@/lib/cn'
@@ -22,14 +22,9 @@ export function ProjectSwitcher() {
   const [open, setOpen] = useState(false)
   const [term, setTerm] = useState('')
 
-  const { data } = useQuery({
-    queryKey: ['project-switcher'],
-    queryFn: () => apiGet<ProjectRow[] | { projects: ProjectRow[] }>('/projects', { per_page: 100 }),
-    enabled: can.has(user, 'projects.view'),
-    staleTime: 60_000,
-  })
+  const { data } = useQuery({ ...projectListQuery, enabled: can.has(user, 'projects.view') })
 
-  const rows = Array.isArray(data) ? data : (data?.projects ?? [])
+  const rows: ProjectRow[] = data ?? []
 
   if (rows.length < 2) return null
 
@@ -40,7 +35,7 @@ export function ProjectSwitcher() {
     select(id)
     setOpen(false)
     setTerm('')
-    void queryClient.resetQueries({ predicate: (query) => query.queryKey[0] !== 'project-switcher' })
+    void queryClient.resetQueries({ predicate: (query) => !(query.queryKey[0] === 'projects' && query.queryKey[1] === 'list') })
   }
 
   return (

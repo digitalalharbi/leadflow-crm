@@ -9,6 +9,8 @@ use App\Domain\Insights\Recommendations;
 use App\Domain\Leads\InterestSlaStats;
 use App\Domain\Partners\CommissionLedger;
 use App\Domain\Sales\RepPerformance;
+use App\Domain\Sales\SalesFilters;
+use App\Domain\Sales\SalesIntelligence;
 use App\Domain\Tracking\AttributionReport;
 use App\Domain\Tracking\TrackingHealth;
 use App\Enums\QualificationStatus;
@@ -58,6 +60,8 @@ class LiveReport
 
         $keys = array_column($plan, 'key');
         $days = array_column($plan, 'days', 'key');
+        // The figures an owner chose for a component; absent means all of them. Only ever narrows what the money gates allow.
+        $chosen = array_column($plan, 'metrics', 'key');
         $has = fn (string $section) => in_array($section, $keys, true);
         $money = $has('kpi_cost');
         $earnings = $has('kpi_revenue');
@@ -78,7 +82,7 @@ class LiveReport
                 'refresh_seconds' => (int) ($share->refresh_seconds ?: 60),
             ] + ($this->platformsOf($share) !== [] ? ['platforms' => $this->platformsOf($share)] : [])
                 + (isset($share->filters['from']) ? ['fixed' => true] : [])
-                + ($share->compare ? ['previous' => ['from' => $main['prev_from']->toDateString(), 'to' => $main['prev_to']->toDateString()]] : []),
+                + ($share->compare || $has('comparison') ? ['previous' => ['from' => $main['prev_from']->toDateString(), 'to' => $main['prev_to']->toDateString()]] : []),
             'sections' => $keys,
         ];
 
@@ -86,24 +90,29 @@ class LiveReport
             $window = $this->window($share, $days[$section] ?? null);
 
             $out = match ($section) {
-                'kpi_volume', 'kpi_cost', 'kpi_revenue' => $this->kpis($out, $share, $section, $window),
-                'funnel' => $out + ['funnel' => $this->funnel($share, $window, $money)],
+                'kpi_volume', 'kpi_cost', 'kpi_revenue' => $this->kpis($out, $share, $section, $window, $chosen[$section] ?? null),
+                'funnel' => $out + ['funnel' => $this->narrow($this->funnel($share, $window, $money), $chosen[$section] ?? null, ['key', 'count'])],
                 'interested' => $out + ['interested' => InterestSlaStats::for($this->leads($share, $window))],
                 'qualification' => $out + ['qualification' => $this->qualification($share, $window)],
                 'visits' => $out + ['visits' => $this->visits($share, $window)],
                 'reservations' => $out + ['reservations' => $this->reservations($share, $window)],
-                'trend' => $this->trend($out, $share, $window, $money, $earnings),
-                'platforms' => $out + ['platforms' => $this->platforms($share, $window, $money, $earnings)],
-                'campaigns' => $out + ['campaigns' => $this->campaigns($share, $window, $money, $earnings)],
+                'trend' => $this->narrowTrend($this->trend($out, $share, $window, $money, $earnings), $chosen[$section] ?? null),
+                'platforms' => $out + ['platforms' => $this->narrow($this->platforms($share, $window, $money, $earnings), $chosen[$section] ?? null, ['key'])],
+                'campaigns' => $out + ['campaigns' => $this->narrow($this->campaigns($share, $window, $money, $earnings), $chosen[$section] ?? null, ['name', 'platform'])],
                 'attribution' => $out + ['attribution' => $this->attribution($share, $window, $earnings)],
                 'team' => $out + ['team' => $this->team($share, $window)],
-                'sources' => $out + ['sources' => $this->sources($share, $window)],
+                'sources' => $out + ['sources' => $this->narrow($this->sources($share, $window), $chosen[$section] ?? null, ['platform'])],
+                'comparison' => $out + ['comparison' => $this->comparison($share, $window, $money, $earnings, $chosen[$section] ?? null)],
                 'automation' => $out + ['automation' => $this->automation($window)],
                 'tracking_health' => $out + ['tracking_health' => $this->trackingHealth()],
                 'exec_marketing' => $out + ['exec_marketing' => $this->execMarketing($share, $window)],
                 'exec_sales' => $out + ['exec_sales' => $this->execSales($share, $window)],
                 'exec_automation' => $out + ['exec_automation' => $this->execAutomation($share, $window)],
                 'exec_tracking' => $out + ['exec_tracking' => $this->execTracking($share, $window)],
+                'sales_intel' => $out + ['sales_intel' => $this->salesIntel($share, $window, $money, $earnings, $chosen[$section] ?? null)],
+                'sales_breakdown' => $out + ['sales_breakdown' => $this->salesBreakdown($share, $window, $money, $earnings, $chosen[$section] ?? null)],
+                'loss_reasons' => $out + ['loss_reasons' => SalesIntelligence::lossReasons($this->salesFilters($share, $window)->cohort())],
+                'automation_share' => $out + ['automation_share' => $this->narrowAutomationShare(SalesIntelligence::automationShare($this->salesFilters($share, $window)), $chosen[$section] ?? null)],
                 'statement' => $out + ['statement' => $this->statement($share, $window)],
                 'insights', 'recommendations' => $this->findings($out, $share, $section, $window, $money, $currency, $audience),
                 default => $out,
@@ -209,9 +218,9 @@ class LiveReport
      * @param  array<string,mixed>  $out
      * @return array<string,mixed>
      */
-    private function kpis(array $out, ReportShare $share, string $section, array $window): array
+    private function kpis(array $out, ReportShare $share, string $section, array $window, ?array $metrics = null): array
     {
-        $keys = array_flip(self::KPI_KEYS[$section]);
+        $keys = array_flip($metrics === null ? self::KPI_KEYS[$section] : array_values(array_intersect(self::KPI_KEYS[$section], $metrics)));
         $out['kpis'] = ($out['kpis'] ?? []) + array_intersect_key($this->figures($share, $window, false), $keys);
 
         if ($share->compare) {
@@ -219,6 +228,113 @@ class LiveReport
         }
 
         return $out;
+    }
+
+    /**
+     * Keeps only the figures an owner chose on each row, plus the fields that say what the row is. Narrowing is the
+     * whole job: a figure that was already withheld stays withheld, and nothing is ever added.
+     *
+     * @param  list<array<string,mixed>>  $rows
+     * @param  list<string>|null  $metrics
+     * @param  list<string>  $identity
+     * @return list<array<string,mixed>>
+     */
+    private function narrow(array $rows, ?array $metrics, array $identity): array
+    {
+        if ($metrics === null) {
+            return $rows;
+        }
+
+        $keep = array_flip(array_merge($identity, $metrics));
+
+        return array_map(fn (array $row) => array_intersect_key($row, $keep), $rows);
+    }
+
+    /** @param array<string,mixed> $out @param list<string>|null $metrics @return array<string,mixed> */
+    private function narrowTrend(array $out, ?array $metrics): array
+    {
+        foreach (['trend', 'previous_trend'] as $key) {
+            if (isset($out[$key])) {
+                $out[$key] = $this->narrow($out[$key], $metrics, ['date']);
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * The period-against-period board: each figure the report is allowed to carry, this period and the one
+     * before, as raw numbers. Costs come only with the cost section and revenue only with the revenue section.
+     * A figure with no earlier value is null — never zero — so the page can say "—" rather than invent a fall.
+     *
+     * @param  list<string>|null  $metrics
+     * @return list<array{key:string,current:int|float|null,previous:int|float|null}>
+     */
+    private function comparison(ReportShare $share, array $window, bool $money, bool $earnings, ?array $metrics): array
+    {
+        $keys = array_merge(self::KPI_KEYS['kpi_volume'], $money ? self::KPI_KEYS['kpi_cost'] : [], $earnings ? self::KPI_KEYS['kpi_revenue'] : []);
+        $now = $this->figures($share, $window, false);
+        $before = $this->figures($share, $window, true);
+
+        return collect($keys)->when($metrics !== null, fn ($c) => $c->filter(fn (string $k) => in_array($k, $metrics, true)))
+            ->map(fn (string $k) => ['key' => $k, 'current' => $now[$k] ?? null, 'previous' => $before[$k] ?? null])->values()->all();
+    }
+
+    /** The filters every sales-intelligence figure of this report is computed under. */
+    private function salesFilters(ReportShare $share, array $window, bool $previous = false): SalesFilters
+    {
+        [$from, $to] = $previous ? [$window['prev_from'], $window['prev_to']] : [$window['from'], $window['to']];
+
+        return new SalesFilters($from, $to, $share->project_id, $share->partner_id, $this->platformsOf($share));
+    }
+
+    /**
+     * The sales-intelligence headline: conversion, quality, speed, cycle, cost per lead and per opportunity, value.
+     * Costs and revenue are computed only when their sections are on, so a report without them never has them.
+     *
+     * @param  list<string>|null  $metrics
+     * @return array{figures:array<string,int|float|null>,previous:?array<string,int|float|null>}
+     */
+    private function salesIntel(ReportShare $share, array $window, bool $money, bool $earnings, ?array $metrics): array
+    {
+        $pick = fn (array $figures) => $metrics === null ? $figures : array_intersect_key($figures, array_flip($metrics));
+
+        return [
+            'figures' => $pick(SalesIntelligence::figures($this->salesFilters($share, $window)->cohort(), $money ? $this->spend($share, $window['from'], $window['to']) : null, $money, $earnings)),
+            'previous' => $share->compare
+                ? $pick(SalesIntelligence::figures($this->salesFilters($share, $window, true)->cohort(), $money ? $this->spend($share, $window['prev_from'], $window['prev_to']) : null, $money, $earnings))
+                : null,
+        ];
+    }
+
+    /**
+     * The same figures by source, campaign and person. A person's row has no cost: spend belongs to a campaign.
+     *
+     * @param  list<string>|null  $metrics
+     * @return array<string,list<array<string,mixed>>>
+     */
+    private function salesBreakdown(ReportShare $share, array $window, bool $money, bool $earnings, ?array $metrics): array
+    {
+        $cohort = $this->salesFilters($share, $window)->cohort();
+        $spend = SalesIntelligence::spendMaps($this->revenue($share, $window['from'], $window['to']), $this->platformsOf($share));
+        $maps = ['platform' => $spend['platform'], 'campaign' => $spend['campaign'], 'rep' => []];
+
+        return collect(SalesIntelligence::DIMENSIONS)->mapWithKeys(fn (string $by) => [
+            $by => $this->narrow(SalesIntelligence::breakdown($cohort, $by, $maps[$by], $money, $earnings), $metrics, ['key', 'label', 'platform']),
+        ])->all();
+    }
+
+    /** @param array<string,mixed> $share @param list<string>|null $metrics @return array<string,mixed> */
+    private function narrowAutomationShare(array $share, ?array $metrics): array
+    {
+        if ($metrics === null) {
+            return $share;
+        }
+
+        // The estimate always travels with its assumption: a time-saved figure with no weights stated is a claim.
+        $keep = array_merge($metrics, in_array('estimated_minutes', $metrics, true) ? ['estimated_actions', 'estimate', 'assumption'] : []);
+
+        return array_intersect_key($share, array_flip($keep));
     }
 
     /** @return list<array<string,mixed>> */
@@ -445,7 +561,7 @@ class LiveReport
                 count(*) filter (where {$stage['won']}) as won,
                 round(avg(leads.score)) as score,
                 percentile_cont(0.5) within group (order by extract(epoch from (leads.first_contact_at - leads.assigned_at)) / 60)
-                    filter (where leads.first_contact_at is not null and leads.assigned_at is not null and leads.first_contact_at >= leads.assigned_at) as response_minutes",
+                    filter (where leads.history_imported_at is null and leads.first_contact_at is not null and leads.assigned_at is not null and leads.first_contact_at >= leads.assigned_at) as response_minutes",
                 [QualificationStatus::Qualified->value])
             ->groupBy($column)->orderByDesc('won')->orderByDesc('leads')->limit(10)->toBase()->get()
             ->map(fn (object $r) => [

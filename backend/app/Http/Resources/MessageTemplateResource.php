@@ -29,7 +29,12 @@ class MessageTemplateResource extends JsonResource
             'audience' => $this->audience,
             // Whether this message can start a conversation, which is the one
             // thing the screen needs to know about it.
-            'can_start_conversation' => filled($this->meta_template_name),
+            'can_start_conversation' => $this->canStartConversation(),
+            'approval_status' => $this->approval_status,
+            'approval_reason' => $this->approval_reason,
+            'approval_changed_at' => $this->approval_changed_at?->toIso8601String(),
+            'library_key' => $this->library_key,
+            'used_by_rules' => $this->resource->getAttribute('used_by_rules') ?? [],
         ];
     }
 }

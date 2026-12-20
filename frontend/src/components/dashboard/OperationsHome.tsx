@@ -24,6 +24,14 @@ const HEALTH_STATUS: Record<string, StatusKey> = { healthy: 'healthy', attention
  * they were given, the revenue trend, and the best source, campaign and partner of the month.
  * Pictures first; every panel is a link to where it is fixed. A panel a person may not see is not here.
  */
+/** Never green while anything failed: the ring is what went through, and the tone follows it. */
+export function healthTone(pct: number | null, failed: number): 'good' | 'warn' | 'bad' | 'neutral' {
+  if (pct === null) return failed > 0 ? 'bad' : 'neutral'
+  if (pct >= 98 && failed === 0) return 'good'
+
+  return pct >= 80 ? 'warn' : 'bad'
+}
+
 export function OperationsHome() {
   const { t, i18n } = useTranslation()
   const user = useAuth((s) => s.user)
@@ -124,8 +132,8 @@ export function OperationsHome() {
             {data.automation_health && (
               <Card data-testid="home-automation">
                 <CardBody className="flex items-center gap-3">
-                  <RingProgress size={64} thickness={8} value={data.automation_health.handled_pct ?? 0} tone="good" label={t('opsHome.handled')}>
-                    <span className="text-[0.8125rem] font-bold tabular-nums" dir="ltr">{data.automation_health.handled_pct === null ? '—' : `${Math.round(data.automation_health.handled_pct)}%`}</span>
+                  <RingProgress size={64} thickness={8} value={data.automation_health.health_pct ?? 0} tone={healthTone(data.automation_health.health_pct ?? null, data.automation_health.failed)} label={t('opsHome.health')}>
+                    <span className="text-[0.8125rem] font-bold tabular-nums" dir="ltr">{data.automation_health.health_pct == null ? '—' : `${Math.round(data.automation_health.health_pct)}%`}</span>
                   </RingProgress>
                   <div className="min-w-0 flex-1">
                     <h3 className="t-card-title flex items-center gap-1.5"><Workflow className="size-4" aria-hidden />{t('opsHome.automation')}</h3>

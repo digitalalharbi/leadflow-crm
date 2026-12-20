@@ -3,6 +3,10 @@
 namespace App\Domain\Platform;
 
 use App\Models\PlatformSetting;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
 
@@ -45,7 +49,7 @@ class PlatformSettings
         'bounce.username' => ['bounce', self::TEXT, ['services.bounce_mailbox.username'], ['max:255']],
         'bounce.password' => ['bounce', self::SECRET, ['services.bounce_mailbox.password']],
 
-        'meta.app_id' => ['meta', self::TEXT, ['integrations.meta.app_id'], ['max:120']],
+        'meta.app_id' => ['meta', self::TEXT, ['integrations.meta.app_id'], ['max:120', 'regex:/^\d{3,24}$/']],
         'meta.app_secret' => ['meta', self::SECRET, ['integrations.meta.app_secret']],
         'meta.verify_token' => ['meta', self::SECRET, ['integrations.meta.verify_token']],
 
@@ -58,7 +62,7 @@ class PlatformSettings
         'linkedin.client_id' => ['linkedin', self::TEXT, ['integrations.linkedin.client_id'], ['max:200']],
         'linkedin.client_secret' => ['linkedin', self::SECRET, ['integrations.linkedin.client_secret']],
 
-        'google_ads.client_id' => ['google', self::TEXT, ['integrations.google_ads.client_id'], ['max:200']],
+        'google_ads.client_id' => ['google', self::TEXT, ['integrations.google_ads.client_id'], ['max:200', 'regex:/^[A-Za-z0-9._-]+\.apps\.googleusercontent\.com$/']],
         'google_ads.client_secret' => ['google', self::SECRET, ['integrations.google_ads.client_secret']],
         'google_ads.developer_token' => ['google', self::SECRET, ['integrations.google_ads.developer_token']],
         'google_sheets.client_id' => ['google', self::TEXT, ['integrations.google_sheets.client_id'], ['max:200']],
@@ -67,6 +71,20 @@ class PlatformSettings
         'google_sheets.project_number' => ['google', self::TEXT, ['integrations.google_sheets.picker_app_id'], ['regex:/^[0-9]{4,20}$/']],
 
         'ai.anthropic_key' => ['ai', self::SECRET, ['services.anthropic.key']],
+    ];
+
+    /**
+     * The keys a platform's app cannot work without, per settings group. A group missing from here has no app to
+     * register (mail, bounce, AI): it is complete whenever its owner says so.
+     *
+     * @var array<string, list<string>>
+     */
+    public const REQUIRED = [
+        'meta' => ['meta.app_id', 'meta.app_secret'],
+        'tiktok' => ['tiktok.app_id', 'tiktok.app_secret'],
+        'snapchat' => ['snapchat.client_id', 'snapchat.client_secret'],
+        'linkedin' => ['linkedin.client_id', 'linkedin.client_secret'],
+        'google' => ['google_ads.client_id', 'google_ads.client_secret', 'google_ads.developer_token'],
     ];
 
     /** What the environment gave each config path before any console value was applied. */
@@ -95,11 +113,7 @@ class PlatformSettings
     public function apply(): void
     {
         try {
-            if (! Schema::hasTable('platform_settings')) {
-                return;
-            }
-
-            $saved = PlatformSetting::query()->get()->mapWithKeys(fn (PlatformSetting $s) => [$s->key => $s->value]);
+            $saved = $this->saved();
         } catch (Throwable) {
             return;
         }
@@ -148,14 +162,83 @@ class PlatformSettings
         })->values()->all();
     }
 
+    /**
+     * Whether each platform app has what it needs, by name only: which keys are missing, never what any value is.
+     *
+     * @return array<string, array{required: list<string>, missing: list<string>, ready: bool}>
+     */
+    public function completeness(): array
+    {
+        $byKey = collect($this->describe())->keyBy('key');
+        $out = [];
+
+        foreach (self::REQUIRED as $group => $keys) {
+            $missing = array_values(array_filter($keys, fn (string $k) => ! ($byKey[$k]['configured'] ?? false)));
+            $out[$group] = ['required' => $keys, 'missing' => $missing, 'ready' => $missing === []];
+        }
+
+        return $out;
+    }
+
+    /** The cache key of the saved values (installation-wide: platform settings belong to no workspace). */
+    public const CACHE_KEY = 'platform-settings:saved';
+
+    /**
+     * What the console saved, key to value.
+     *
+     * This ran on every request and every queue job as two queries (does the table exist, then read it). The rows are
+     * kept for a minute in the cache — still encrypted, exactly as stored, so a secret never sits in Redis in clear —
+     * and dropped the moment the console writes. An unreadable cache falls back to the database.
+     *
+     * @return Collection<string,string>
+     */
+    private function saved(): Collection
+    {
+        $rows = null;
+
+        try {
+            $rows = Cache::get(self::CACHE_KEY);
+        } catch (Throwable) {
+            // Fall through to the database.
+        }
+
+        if (! is_array($rows)) {
+            if (! Schema::hasTable('platform_settings')) {
+                return collect();
+            }
+
+            $rows = DB::table('platform_settings')->pluck('value', 'key')->all();
+
+            try {
+                Cache::put(self::CACHE_KEY, $rows, 60);
+            } catch (Throwable) {
+                // Not cached, still correct.
+            }
+        }
+
+        return collect($rows)->map(fn ($raw) => Crypt::decryptString((string) $raw));
+    }
+
+    /** Drop the saved copy: called by every write path. */
+    public static function forgetCached(): void
+    {
+        try {
+            Cache::forget(self::CACHE_KEY);
+        } catch (Throwable) {
+            // Nothing cached, nothing stale.
+        }
+    }
+
     public function put(string $key, string $value, ?int $userId): void
     {
         PlatformSetting::updateOrCreate(['key' => $key], ['value' => $value, 'updated_by' => $userId]);
+        self::forgetCached();
     }
 
     public function forget(string $key): void
     {
         PlatformSetting::where('key', $key)->delete();
+        self::forgetCached();
     }
 
     private function cast(string $type, string $value): mixed

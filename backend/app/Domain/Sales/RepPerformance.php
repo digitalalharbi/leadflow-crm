@@ -41,9 +41,9 @@ class RepPerformance
             ->selectRaw("leads.assigned_to,
                 count(*) as leads,
                 count(*) filter (where leads.first_contact_at is not null) as contacted,
-                count(*) filter (where leads.first_contact_at is not null and leads.assigned_at is not null and leads.first_contact_at <= leads.assigned_at + make_interval(mins => ?)) as in_time,
+                count(*) filter (where leads.history_imported_at is null and leads.first_contact_at is not null and leads.assigned_at is not null and leads.first_contact_at <= leads.assigned_at + make_interval(mins => ?)) as in_time,
                 percentile_cont(0.5) within group (order by extract(epoch from (leads.first_contact_at - leads.assigned_at)) / 60)
-                    filter (where leads.first_contact_at is not null and leads.assigned_at is not null and leads.first_contact_at >= leads.assigned_at) as response_minutes,
+                    filter (where leads.history_imported_at is null and leads.first_contact_at is not null and leads.assigned_at is not null and leads.first_contact_at >= leads.assigned_at) as response_minutes,
                 count(*) filter (where {$stage['interested']}) as interested,
                 count(*) filter (where {$stage['visit']}) as visits,
                 count(*) filter (where {$stage['reservation']}) as reservations,
@@ -129,9 +129,9 @@ class RepPerformance
             ->when($projectId, fn ($q) => $q->where('leads.project_id', $projectId))
             ->selectRaw("count(*) as assigned,
                 count(*) filter (where leads.first_contact_at is not null) as contacted,
-                count(*) filter (where leads.first_contact_at is not null and leads.assigned_at is not null and leads.first_contact_at <= leads.assigned_at + make_interval(mins => ?)) as in_time,
+                count(*) filter (where leads.history_imported_at is null and leads.first_contact_at is not null and leads.assigned_at is not null and leads.first_contact_at <= leads.assigned_at + make_interval(mins => ?)) as in_time,
                 percentile_cont(0.5) within group (order by extract(epoch from (leads.first_contact_at - leads.assigned_at)) / 60)
-                    filter (where leads.first_contact_at is not null and leads.assigned_at is not null and leads.first_contact_at >= leads.assigned_at) as response_minutes,
+                    filter (where leads.history_imported_at is null and leads.first_contact_at is not null and leads.assigned_at is not null and leads.first_contact_at >= leads.assigned_at) as response_minutes,
                 count(*) filter (where {$stage['visit']}) as visits,
                 count(*) filter (where {$stage['reservation']}) as reservations,
                 count(*) filter (where {$stage['won']}) as won,

@@ -4,8 +4,8 @@ import { BadgeDollarSign, CalendarCheck, Coins, Eye, KeyRound, Sparkles, Target,
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardBody } from '@/components/ui'
-import { TableWrap } from '@/components/ui/Table'
-import { AreaTrend, ComparisonCard, Donut, HeatGrid, KpiCard, PipelineFunnel, RankBars, RingProgress, StatusPill, type StatusKey } from '@/components/visual'
+import { AreaTrend, ComparisonCard, Donut, KpiCard, RankBars, RingProgress, StatusPill, type StatusKey } from '@/components/visual'
+import { FunnelBoard, RankedRingBoard, TrendsBoard, type RankedMetric, type RankedRow } from '@/components/boards'
 import { platformColor } from '@/components/charts'
 import type { KpiKey, SharedReportData } from '@/features/reportShares'
 import { formatCompact, formatMoneyCompact, formatNumber } from '@/lib/format'
@@ -19,7 +19,7 @@ import { findingText } from '@/lib/findings'
  * Each takes the whole report and draws its own part of it, so the page is just the sections the
  * owner chose in the order they chose.
  */
-interface Ctx {
+export interface Ctx {
   data: SharedReportData
   money: (v: number | null | undefined) => string
   num: (v: number | null | undefined) => string
@@ -107,7 +107,7 @@ export function FunnelSection({ ctx }: { ctx: Ctx }) {
   return (
     <Card data-testid="shared-funnel"><CardBody>
       <h2 className="t-card-title mb-3">{t('revenue.funnel')}</h2>
-      <PipelineFunnel steps={(data.funnel ?? []).map((s) => ({ key: s.key, label: t(`revenue.step.${s.key}`), count: s.count, costPer: s.cost != null ? money(s.cost) : null }))} />
+      <FunnelBoard stages={(data.funnel ?? []).map((s) => ({ key: s.key, label: t(`revenue.step.${s.key}`), count: s.count, cost: s.cost != null ? money(s.cost) : null }))} />
     </CardBody></Card>
   )
 }
@@ -261,63 +261,50 @@ export function TrendSection({ ctx, className }: { ctx: Ctx; className?: string 
   )
 }
 
+/** Every metric the rows really carry, in a fixed order, formatted the way the report formats it. A key the server left out is not offered. */
+function metricsFor(ctx: Ctx, rows: Record<string, unknown>[], keys: string[], label: (key: string) => string): RankedMetric[] {
+  const { money, num } = ctx
+
+  return keys.filter((key) => rows.some((r) => key in r)).map((key) => ({
+    key,
+    label: label(key),
+    format: (v: number) => (key === 'roas' ? `${v}x` : ['spend', 'cpl', 'cac', 'revenue'].includes(key) ? money(v) : key === 'response_minutes' ? `${num(v)}` : num(v)),
+  }))
+}
+
 export function PlatformsSection({ ctx }: { ctx: Ctx }) {
   const { t } = useTranslation()
+  const rows = ctx.data.platforms ?? []
 
-  if ((ctx.data.platforms ?? []).every((p) => p.leads === 0)) return null
+  if (rows.every((p) => p.leads === 0)) return null
+
+  const metrics = metricsFor(ctx, rows as unknown as Record<string, unknown>[], ['leads', 'spend', 'revenue'], (k) => t(`revenue.kpi.${k}`))
+  const ranked: RankedRow[] = rows.map((p) => ({ key: p.key, label: t(`platforms.${p.key}`, { defaultValue: p.key }), color: platformColor(p.key), values: p as unknown as Record<string, number | null> }))
 
   return (
     <Card data-testid="shared-platforms"><CardBody>
       <h2 className="t-card-title mb-3">{t('revenue.leadsByPlatform')}</h2>
-      <Donut size={120} thickness={14} legend="side" centerLabel={t('revenue.kpi.leads')}
-        segments={(ctx.data.platforms ?? []).map((p) => ({ key: p.key, label: t(`platforms.${p.key}`, { defaultValue: p.key }), value: p.leads, color: platformColor(p.key) }))} />
+      <RankedRingBoard rows={ranked} metrics={metrics} testId="platforms-board" />
     </CardBody></Card>
   )
 }
 
-/** Campaigns as a picture first — who brought the most, and how far their leads got — and the table behind “details”. */
+const CAMPAIGN_METRICS = ['leads', 'qualified', 'interested', 'visits', 'reservations', 'won', 'spend', 'cpl', 'cac', 'roas', 'revenue']
+
+/** Campaigns as one board: a ring and a ranked list, switchable between every figure the report carries. */
 export function CampaignsSection({ ctx }: { ctx: Ctx }) {
   const { t } = useTranslation()
-  const { data, money, num } = ctx
-  const rows = data.campaigns ?? []
-  const steps = ['interested', 'visits', 'reservations', 'won'] as const
+  const rows = ctx.data.campaigns ?? []
 
   if (rows.length === 0) return null
+
+  const metrics = metricsFor(ctx, rows as unknown as Record<string, unknown>[], CAMPAIGN_METRICS, (k) => (k === 'qualified' ? t('reportView.col.qualified') : t(`revenue.kpi.${k}`)))
+  const ranked: RankedRow[] = rows.map((c, i) => ({ key: `${c.name}-${i}`, label: c.name, color: platformColor(c.platform), values: c as unknown as Record<string, number | null> }))
 
   return (
     <Card data-testid="shared-campaigns"><CardBody>
       <h2 className="t-card-title mb-3">{t('reportView.campaigns')}</h2>
-      {rows.length >= 2 && (
-        <HeatGrid
-          testId="shared-campaign-heat"
-          className="mb-3"
-          columns={steps.map((s) => t(`revenue.step.${s}`))}
-          rows={rows.slice(0, 6).map((c) => ({ key: c.name, label: c.name, cells: steps.map((s) => (c.leads > 0 ? Math.round((c[s] / c.leads) * 100) : null)) }))}
-        />
-      )}
-      <RankBars limit={6} items={rows.map((c) => ({ key: c.name, label: c.name, value: c.leads, note: <span className="tabular-nums" dir="ltr">{c.won} {t('revenue.kpi.won')}</span> }))} />
-      <details className="mt-3" data-testid="shared-campaigns-details">
-        <summary className="t-small cursor-pointer font-medium">{t('reportView.details')}</summary>
-        <TableWrap className="mt-2">
-          <table className="w-full border-collapse text-[0.875rem]">
-            <thead><tr className="text-[var(--color-ink-muted)]">
-              <th className="p-1.5 text-start">{t('revenue.table.campaign')}</th><th>{t('revenue.kpi.leads')}</th><th>{t('revenue.kpi.interested')}</th><th>{t('revenue.kpi.visits')}</th><th>{t('revenue.kpi.reservations')}</th><th>{t('revenue.kpi.won')}</th>
-              {rows.some((c) => 'spend' in c) && <th>{t('revenue.kpi.spend')}</th>}
-              {rows.some((c) => 'revenue' in c) && <th>{t('revenue.kpi.revenue')}</th>}
-            </tr></thead>
-            <tbody>
-              {rows.map((c) => (
-                <tr key={c.name} className="border-t border-[var(--color-line)] text-center tabular-nums">
-                  <td className="max-w-[14rem] truncate p-1.5 text-start font-medium">{c.name}</td>
-                  <td>{num(c.leads)}</td><td>{num(c.interested)}</td><td>{num(c.visits)}</td><td>{num(c.reservations)}</td><td>{num(c.won)}</td>
-                  {'spend' in c && <td dir="ltr">{money(c.spend)}</td>}
-                  {'revenue' in c && <td dir="ltr">{money(c.revenue)}</td>}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableWrap>
-      </details>
+      <RankedRingBoard rows={ranked} metrics={metrics} testId="campaigns-board" />
     </CardBody></Card>
   )
 }
@@ -365,31 +352,39 @@ export function TeamSection({ ctx }: { ctx: Ctx }) {
 export function SourcesSection({ ctx }: { ctx: Ctx }) {
   const { t } = useTranslation()
   const rows = ctx.data.sources ?? []
-  const share = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : '—')
+  const metrics = metricsFor(ctx, rows as unknown as Record<string, unknown>[], ['leads', 'contacted', 'qualified', 'won', 'response_minutes', 'score'], (k) => t(`reportView.col.${k === 'response_minutes' ? 'response' : k}`))
+  const ranked: RankedRow[] = rows.map((r) => ({ key: r.platform, label: t(`platforms.${r.platform}`, { defaultValue: r.platform }), color: platformColor(r.platform), values: r as unknown as Record<string, number | null> }))
 
   return (
     <Card data-testid="shared-sources"><CardBody>
       <h2 className="t-card-title mb-3">{t('reportView.sources')}</h2>
-      <div className="overflow-x-auto">
-        <table className="w-full text-[0.9375rem]">
-          <thead className="text-[var(--color-ink-muted)]">
-            <tr>{(['source', 'leads', 'contacted', 'qualified', 'won', 'response', 'score'] as const).map((key) => <th key={key} className="px-2 py-1 text-start font-semibold">{t(`reportView.col.${key}`)}</th>)}</tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--color-line)]">
-            {rows.map((row) => (
-              <tr key={row.platform}>
-                <td className="px-2 py-1.5 font-semibold">{t(`platforms.${row.platform}`, { defaultValue: row.platform })}</td>
-                <td className="px-2 py-1.5 tabular-nums">{row.leads}</td>
-                <td className="px-2 py-1.5 tabular-nums">{share(row.contacted, row.leads)}</td>
-                <td className="px-2 py-1.5 tabular-nums">{share(row.qualified, row.leads)}</td>
-                <td className="px-2 py-1.5 tabular-nums">{row.won}</td>
-                <td className="px-2 py-1.5 tabular-nums">{row.response_minutes === null ? '—' : t('reportView.minutes', { count: row.response_minutes })}</td>
-                <td className="px-2 py-1.5 tabular-nums">{row.score ?? '—'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <RankedRingBoard rows={ranked} metrics={metrics} testId="sources-board" />
+    </CardBody></Card>
+  )
+}
+
+/**
+ * This period against the one before, for every figure the report is allowed to show: the third
+ * board. The server sends only the figures this report may carry, each with its raw earlier value;
+ * a figure with no earlier value shows a dash, never zero and never a fall.
+ */
+export function ComparisonSection({ ctx }: { ctx: Ctx }) {
+  const { t } = useTranslation()
+  const { data, money, num } = ctx
+  const rows = data.comparison ?? []
+
+  if (rows.length === 0) return null
+
+  const fmt = (key: string) => (v: number) => (key === 'roas' ? `${v}x` : ['spend', 'cpl', 'cac', 'revenue'].includes(key) ? money(v) : num(v))
+
+  return (
+    <Card data-testid="shared-comparison"><CardBody>
+      <h2 className="t-card-title mb-3">{t('boards.compare')}</h2>
+      <TrendsBoard
+        currentLabel={`${data.report.from} → ${data.report.to}`}
+        previousLabel={data.report.previous ? `${data.report.previous.from} → ${data.report.previous.to}` : '—'}
+        rows={rows.map((r) => ({ key: r.key, label: t(`revenue.kpi.${r.key}`), current: r.current, previous: r.previous, format: fmt(r.key), invert: LOWER_IS_BETTER.includes(r.key as KpiKey) }))}
+      />
     </CardBody></Card>
   )
 }

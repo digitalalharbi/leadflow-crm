@@ -53,4 +53,21 @@ describe('the platform settings tab', () => {
     await waitFor(() => expect(patch).toHaveBeenCalled())
     expect(patch).toHaveBeenCalledWith('/super-admin/settings', { values: { 'meta.verify_token': 'a-new-token', 'meta.app_id': null } })
   })
+  it('shows what an app still lacks, tests only saved keys, and never prints a value', async () => {
+    const apps = { meta: { required: ['meta.app_id', 'meta.app_secret'], missing: [], ready: true, last_check: { code: 'rejected', at: '2026-12-20T10:00:00Z' }, capabilities: {} } }
+    vi.spyOn(api, 'apiGet').mockResolvedValue({ ...PAYLOAD, apps })
+    const post = vi.spyOn(api, 'apiPost').mockResolvedValue({ result: { code: 'accepted' }, apps: { meta: { ...apps.meta, last_check: { code: 'accepted', at: '2026-12-20T10:01:00Z' } } } })
+    renderWithProviders(<PlatformSettings />)
+
+    fireEvent.click(await screen.findByText('ميتا'))
+    expect(await screen.findByTestId('app-last-check')).toHaveTextContent('رفضتها المنصة')
+    fireEvent.click(screen.getByTestId('app-test'))
+
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/super-admin/settings/meta/test'))
+    expect(await screen.findByText('قبلتها المنصة', { selector: '[data-testid="app-last-check"]' })).toBeInTheDocument()
+
+    // An unsaved draft would be testing keys the server does not have.
+    fireEvent.change(screen.getByTestId('setting-input-meta_verify_token'), { target: { value: 'new' } })
+    expect(screen.getByTestId('app-test')).toBeDisabled()
+  })
 })

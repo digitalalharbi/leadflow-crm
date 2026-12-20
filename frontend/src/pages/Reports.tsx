@@ -2,6 +2,9 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { LastUpdated } from '@/components/ui/LastUpdated'
+import { ChangePill, DashboardFunnel, FilterChips, pctChange } from '@/components/boards'
+import { defaultPeriod, previousRange } from '@/lib/dateRange'
+import { platformColor } from '@/components/charts'
 import { DateRangeBar } from '@/components/ui/DateRangeBar'
 import { BarChart3, CalendarCheck, Download, Flame, PhoneCall, ShieldAlert, Target, Trophy, Users } from 'lucide-react'
 import { KpiCard, RingProgress } from '@/components/visual'
@@ -15,16 +18,17 @@ import { WeeklyReportsTab } from '@/components/reports/WeeklyReportsTab'
 import { SalesIntelligence } from '@/components/reports/SalesIntelligence'
 import { ShareTab } from '@/components/reports/ShareTab'
 import { QualityTab } from '@/components/reports/QualityTab'
+import { SalesIntelTab } from '@/components/reports/SalesIntelTab'
 import { SpendModal } from '@/components/reports/SpendModal'
 import { InsightStrip } from '@/components/reports/InsightStrip'
 import { useApiError } from '@/hooks/useApiError'
 import { formatCurrency, formatDate, formatNumber } from '@/lib/format'
 import {
-  Button, Card, EmptyState, ErrorState, Input, PageHeader, Select, Skeleton,
+  Button, Card, EmptyState, ErrorState, Input, PageHeader, Skeleton,
   SkeletonTable, Table, TableWrap, Td, Th, Tr,
 } from '@/components/ui'
 import {
-  CampaignMatrix, CampaignQualityChart, ChartCard, ConversionDriversChart, ConversionFunnel,
+  CampaignMatrix, CampaignQualityChart, ChartCard, ConversionDriversChart,
   DistributionBar, TeamComparisonChart, type TeamRow,
   LostReasonsChart, PlatformPerformanceChart, ResponseTimeChart,
   TEMPERATURE_COLOR, formatDuration,
@@ -32,7 +36,7 @@ import {
 import type { CampaignQualityRow, DashboardData, Project, Ref, ReportRow } from '@/types/api'
 import { cn } from '@/lib/cn'
 
-const TABS = ['overview', 'marketing', 'quality', 'campaigns', 'platforms', 'team', 'lost', 'drivers', 'weekly', 'share'] as const
+const TABS = ['overview', 'intel', 'marketing', 'quality', 'campaigns', 'platforms', 'team', 'lost', 'drivers', 'weekly', 'share'] as const
 type Tab = (typeof TABS)[number]
 
 /** The analyses that come with the advanced-reports feature; the server refuses their data on a plan without it. */
@@ -56,8 +60,9 @@ export function ReportsPage() {
   const exportsOn = useEntitled('exports')
   const visibleTabs = TABS.filter((key) => advanced || !ADVANCED.includes(key))
   const [tab, setTab] = useState<Tab>(() => (visibleTabs as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'overview')
-  const [dateFrom, setDateFrom] = useState('')
-  const [dateTo, setDateTo] = useState('')
+  // The same period the dashboard opens on, so the two screens count the same leads until somebody chooses otherwise.
+  const [dateFrom, setDateFrom] = useState(() => defaultPeriod().from)
+  const [dateTo, setDateTo] = useState(() => defaultPeriod().to)
   const [projectId, setProjectId] = useState('')
   const [platform, setPlatform] = useState('')
   const [assignedTo, setAssignedTo] = useState('')
@@ -76,6 +81,14 @@ export function ReportsPage() {
     queryKey: ['reports-overview', filters],
     queryFn: () => apiGet<DashboardData>('/dashboard', filters),
     enabled: tab === 'overview',
+  })
+
+  // The period before, same length, so every headline figure carries its change. All time has no before.
+  const before = previousRange(dateFrom, dateTo)
+  const overviewBefore = useQuery({
+    queryKey: ['reports-overview-before', filters, before],
+    queryFn: () => apiGet<DashboardData>('/dashboard', { ...filters, date_from: before?.from, date_to: before?.to }),
+    enabled: tab === 'overview' && before !== null,
   })
 
   const campaigns = useQuery({
@@ -121,7 +134,8 @@ export function ReportsPage() {
   const projects: Project[] = (overview.data?.filters.projects ?? []) as unknown as Project[]
   const owners: Ref[] = overview.data?.filters.users ?? []
 
-  const hasFilters = Boolean(dateFrom || dateTo || projectId || platform || assignedTo)
+  const fresh = defaultPeriod()
+  const hasFilters = Boolean(dateFrom !== fresh.from || dateTo !== fresh.to || projectId || platform || assignedTo)
 
   const clear = () => {
     setDateFrom('')
@@ -161,7 +175,7 @@ export function ReportsPage() {
 
       <Card className="mb-4 overflow-hidden">
         {/* One filter set for every tab, so switching keeps the period. */}
-        <div className="scroll-x flex items-center gap-1 max-sm:flex-wrap max-sm:overflow-visible border-b border-[var(--color-line)] p-2">
+        <div className="flex flex-wrap items-center gap-1 border-b border-[var(--color-line)] p-2" data-testid="report-tabs">
           {visibleTabs.map((key) => (
             <button
               key={key}
@@ -182,70 +196,26 @@ export function ReportsPage() {
           ))}
         </div>
 
-        <div className={cn('bg-[var(--color-surface-muted)] px-3 pt-3', tab === 'share' && 'hidden')}>
-          <DateRangeBar from={dateFrom} to={dateTo} onChange={(r) => { setDateFrom(r.from); setDateTo(r.to) }} testId="report-range" />
-        </div>
-        <div className={cn('grid gap-2 bg-[var(--color-surface-muted)] p-3 sm:grid-cols-2 lg:grid-cols-5', tab === 'share' && 'hidden')}>
-          <Input
-            type="date"
-            value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
-            aria-label={t('common.from')}
-            data-testid="report-date-from"
-          />
-          <Input
-            type="date"
-            value={dateTo}
-            onChange={(e) => setDateTo(e.target.value)}
-            aria-label={t('common.to')}
-            data-testid="report-date-to"
-          />
-          <Select
-            value={projectId}
-            onChange={(e) => setProjectId(e.target.value)}
-            aria-label={t('leads.project')}
-            data-testid="report-project"
-          >
-            <option value="">{t('dashboard.allProjects')}</option>
-            {projects.map((project) => (
-              <option key={project.id} value={project.id}>{project.name}</option>
-            ))}
-          </Select>
-          <Select
-            value={platform}
-            onChange={(e) => setPlatform(e.target.value)}
-            aria-label={t('leads.platform')}
-            data-testid="report-platform"
-          >
-            <option value="">{t('leads.platform')}</option>
-            {['meta', 'snapchat', 'tiktok', 'google_ads', 'linkedin', 'website'].map((key) => (
-              <option key={key} value={key}>{t(`platforms.${key}`, { defaultValue: key })}</option>
-            ))}
-          </Select>
-          <div className="flex gap-2">
-            <Select
-              value={assignedTo}
-              onChange={(e) => setAssignedTo(e.target.value)}
-              aria-label={t('leads.assignedTo')}
-              containerClassName="flex-1"
-              data-testid="report-owner"
-            >
-              <option value="">{t('dashboard.allOwners')}</option>
-              {owners.map((owner) => (
-                <option key={owner.id} value={owner.id}>{owner.name}</option>
-              ))}
-            </Select>
-            {hasFilters && (
-              <Button variant="ghost" onClick={clear} data-testid="report-clear">
-                {t('common.clearFilters')}
-              </Button>
-            )}
+        <div className={cn('space-y-2 bg-[var(--color-surface-muted)] p-3', tab === 'share' && 'hidden')} data-testid="report-filters">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <DateRangeBar from={dateFrom} to={dateTo} onChange={(r) => { setDateFrom(r.from); setDateTo(r.to) }} testId="report-range" />
+            <div className="flex items-center gap-1.5">
+              <span className="t-caption">{t('common.from')}</span>
+              <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} aria-label={t('common.from')} data-testid="report-date-from" containerClassName="w-36" />
+              <span className="t-caption">{t('common.to')}</span>
+              <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} aria-label={t('common.to')} data-testid="report-date-to" containerClassName="w-36" />
+            </div>
+            {hasFilters && <Button variant="ghost" onClick={clear} data-testid="report-clear">{t('common.clearFilters')}</Button>}
           </div>
+          <FilterChips testId="report-platform" label={t('boards.platforms')} allLabel={t('boards.filters.all')} value={platform} onChange={setPlatform}
+            options={['meta', 'snapchat', 'tiktok', 'google_ads', 'linkedin', 'website'].map((key) => ({ key, label: t(`platforms.${key}`, { defaultValue: key }), color: platformColor(key) }))} />
+          {projects.length > 0 && <FilterChips testId="report-project" label={t('boards.projects')} allLabel={t('boards.filters.all')} value={projectId} onChange={setProjectId} options={projects.map((p) => ({ key: p.id, label: p.name }))} />}
+          {owners.length > 0 && <FilterChips testId="report-owner" label={t('boards.owners')} allLabel={t('boards.filters.all')} value={assignedTo} onChange={setAssignedTo} options={owners.map((o) => ({ key: o.id, label: o.name }))} />}
         </div>
       </Card>
 
       {tab === 'overview' && (
-        <OverviewTab query={overview} performance={performance} translateError={translateError} />
+        <OverviewTab query={overview} before={overviewBefore.data} performance={performance} translateError={translateError} />
       )}
 
       {tab === 'campaigns' && (
@@ -317,6 +287,8 @@ export function ReportsPage() {
       )}
 
       {tab === 'drivers' && <DriversTab query={drivers} translateError={translateError} />}
+
+      {tab === 'intel' && <SalesIntelTab dateFrom={dateFrom || undefined} dateTo={dateTo || undefined} projectId={projectId || undefined} source={platform || undefined} ownerId={assignedTo || undefined} />}
 
       {tab === 'marketing' && <MarketingSalesTab dateFrom={dateFrom || undefined} dateTo={dateTo || undefined} />}
 
@@ -439,10 +411,12 @@ function DriversTab({
 /** The same shape as the dashboard, because they answer the same question. */
 function OverviewTab({
   query,
+  before,
   performance,
   translateError,
 }: {
   query: ReturnType<typeof useQuery<DashboardData>>
+  before?: DashboardData
   performance: ReturnType<typeof useQuery>
   translateError: (error: unknown) => string
 }) {
@@ -466,6 +440,7 @@ function OverviewTab({
 
   /** How many leads reached a stage, which is what the funnel and rates mean. */
   const stage = (key: string) => data.funnel.find((row) => row.key === key)?.count ?? 0
+  const beforeStage = (key: string) => before?.funnel.find((row) => row.key === key)?.count
 
   return (
     <div className="space-y-4">
@@ -477,12 +452,17 @@ function OverviewTab({
           wearing one word. The dashboard's summary counts leads *sitting in* a
           stage, which is the right question there and the wrong one here.
         */}
-        <KpiCard label={t('dashboard.totalLeads')} icon={Users} value={formatNumber(data.summary.total_leads, i18n.language)} to="/leads" />
-        <KpiCard label={t('campaignQuality.contacted')} icon={PhoneCall} value={formatNumber(stage('contacted'), i18n.language)} to="/leads?status[]=contacted" />
-        <KpiCard label={t('dashboard.qualified')} icon={Target} tone="good" value={formatNumber(stage('qualified'), i18n.language)} to="/leads?status[]=qualified" />
-        <KpiCard label={t('dashboard.hotLeads')} icon={Flame} tone="bad" value={formatNumber(data.summary.hot_leads, i18n.language)} to="/leads?temperature[]=hot" />
-        <KpiCard label={t('dashboard.appointments')} icon={CalendarCheck} tone="warn" value={formatNumber(stage('appointment'), i18n.language)} to="/leads?status[]=appointment" />
-        <KpiCard label={t('dashboard.won')} icon={Trophy} tone="good" value={formatNumber(stage('won'), i18n.language)} to="/leads?status[]=won" />
+        {([
+          ['total', t('dashboard.totalLeads'), Users, 'neutral', data.summary.total_leads, before?.summary.total_leads, '/leads', data.timeline.map((p) => p.leads)],
+          ['contacted', t('campaignQuality.contacted'), PhoneCall, 'neutral', stage('contacted'), before ? beforeStage('contacted') : undefined, '/leads?status[]=contacted', undefined],
+          ['qualified', t('dashboard.qualified'), Target, 'good', stage('qualified'), before ? beforeStage('qualified') : undefined, '/leads?status[]=qualified', data.timeline.map((p) => p.qualified)],
+          ['hot', t('dashboard.hotLeads'), Flame, 'bad', data.summary.hot_leads, before?.summary.hot_leads, '/leads?temperature[]=hot', undefined],
+          ['appointment', t('dashboard.appointments'), CalendarCheck, 'warn', stage('appointment'), before ? beforeStage('appointment') : undefined, '/leads?status[]=appointment', undefined],
+          ['won', t('dashboard.won'), Trophy, 'good', stage('won'), before ? beforeStage('won') : undefined, '/leads?status[]=won', data.timeline.map((p) => p.won)],
+        ] as const).map(([key, label, icon, tone, value, was, to, spark]) => (
+          <KpiCard key={key} testId={`report-kpi-${key}`} label={label} icon={icon} tone={tone} value={formatNumber(value, i18n.language)} to={to}
+            spark={spark ? [...spark] : undefined} delta={before ? <ChangePill change={pctChange(value, was)} /> : undefined} />
+        ))}
       </section>
 
       {/* Each rate as a ring: how much of the stage before made it to this one. */}
@@ -508,8 +488,8 @@ function OverviewTab({
       )}
 
       <section className="grid gap-4 lg:grid-cols-2">
-        <ChartCard title={t('dashboard.funnelTitle')} description={t('dashboard.funnelHint')} height={320}>
-          <ConversionFunnel stages={data.funnel} />
+        <ChartCard title={t('dashboard.funnelTitle')} height={320}>
+          <DashboardFunnel funnel={data.funnel} byPlatform={data.charts.by_platform} />
         </ChartCard>
 
         <div className="grid gap-4">

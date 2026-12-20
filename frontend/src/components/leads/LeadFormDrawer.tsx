@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/lib/api'
-import { createLead, fetchAssignableUsers, fetchProjects, updateLead } from '@/features/leads'
+import { createLead, fetchAssignableUsers, projectListQuery, updateLead } from '@/features/leads'
 import type { Lead } from '@/types/api'
 import { can, useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
@@ -36,7 +36,7 @@ export function LeadFormDrawer({ open, onClose, lead }: { open: boolean; onClose
   })
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
 
-  const { data: projects = [] } = useQuery({ queryKey: ['projects'], queryFn: fetchProjects, enabled: open })
+  const { data: projects = [] } = useQuery({ ...projectListQuery, enabled: open })
   const { data: users = [] } = useQuery({
     queryKey: ['assignable-users'],
     queryFn: fetchAssignableUsers,

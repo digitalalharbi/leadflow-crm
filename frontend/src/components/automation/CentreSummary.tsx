@@ -20,6 +20,7 @@ import {
 } from '@/components/visual'
 import type { AutomationSummary, HistoryResult } from '@/features/automation'
 import { formatNumber } from '@/lib/format'
+import { FailureReason } from '@/components/messaging/FailureReason'
 import { cn } from '@/lib/cn'
 
 type CardKey = keyof AutomationSummary['cards']
@@ -59,7 +60,7 @@ export function CentreSummary({
   onDrill,
 }: {
   data: AutomationSummary
-  onDrill: (target: Drill) => void
+  onDrill: (target: Drill, reason?: string) => void
 }) {
   const { t, i18n } = useTranslation()
 
@@ -110,7 +111,7 @@ export function CentreSummary({
                 {data.success_rate === null ? '—' : `${data.success_rate}%`}
               </span>
             </RingProgress>
-            <p className="t-caption">{t('automation.chart.successHint')}</p>
+            <p className="t-caption" title={data.failures && data.failures.setup > 0 ? t('messaging.successExcludes', { n: data.failures.setup }) : undefined}>{t('automation.chart.successHint')}{data.failures && data.failures.setup > 0 ? ' *' : ''}</p>
           </CardBody>
         </Card>
 
@@ -160,6 +161,49 @@ export function CentreSummary({
           </button>
         </Card>
       </div>
+
+      {/*
+        Why steps failed, grouped by whose move it is: a mailbox login, an unconnected number or a project with no files
+        is a set-up gap, not an automation that does not work, and each says what to do about it.
+      */}
+      {data.failures && data.failures.by_reason.length > 0 && (
+        <Card data-testid="automation-failure-reasons">
+          <CardBody className="flex flex-wrap items-center gap-1.5">
+            <h2 className="t-card-title me-2">{t('messaging.whyFailed')}</h2>
+            {data.failures.by_reason.map((reason) => (
+              <button key={reason.group} type="button" onClick={() => onDrill('failed', reason.group)} className="max-w-full" data-testid={`failure-reason-${reason.group}`}>
+                <FailureReason {...reason} plain />
+              </button>
+            ))}
+          </CardBody>
+        </Card>
+      )}
+
+      {/* Honest by construction: no data, no figure; with data it is labelled an estimate. */}
+      <Card data-testid="automation-workload">
+        <CardBody className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <RingProgress
+            value={data.workload?.share ?? 0}
+            size={56}
+            thickness={7}
+            tone={data.workload?.share == null ? 'neutral' : 'good'}
+            label={t('automation.workload.title')}
+          >
+            <span className="text-[0.8125rem] font-bold tabular-nums" dir="ltr" data-testid="workload-share">
+              {data.workload?.share == null ? '—' : `${data.workload.share}%`}
+            </span>
+          </RingProgress>
+          <h2 className="t-card-title min-w-0 flex-1 truncate">{t('automation.workload.title')}</h2>
+          <span className="rounded-full bg-[var(--color-chrome-fill)] px-2.5 py-0.5 text-[0.8125rem] font-semibold text-[var(--color-ink-muted)]">
+            {t('automation.workload.estimate')}
+          </span>
+          <span className="text-[1rem] font-extrabold tabular-nums" data-testid="workload-minutes">
+            {data.workload?.estimated_minutes == null
+              ? '—'
+              : t('automation.workload.minutes', { n: formatNumber(data.workload.estimated_minutes, i18n.language) })}
+          </span>
+        </CardBody>
+      </Card>
 
       <div className="grid gap-3 lg:grid-cols-3">
         <Card>

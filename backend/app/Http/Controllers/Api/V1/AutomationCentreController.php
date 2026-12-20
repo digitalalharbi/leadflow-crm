@@ -9,6 +9,7 @@ use App\Domain\Automation\AutomationPack;
 use App\Domain\Automation\HistoryDecisions;
 use App\Domain\Automation\ProjectSettings;
 use App\Domain\Automation\Thresholds;
+use App\Domain\Messaging\FailureReasons;
 use App\Http\Controllers\Controller;
 use App\Models\AutomationActionLog;
 use App\Models\AutomationRule;
@@ -16,8 +17,10 @@ use App\Models\Project;
 use App\Models\Routine;
 use App\Models\TenantSetting;
 use App\Services\AuditLogger;
+use App\Services\Email\EmailManager;
 use App\Support\ApiResponse;
 use App\Support\RoutineClock;
+use App\Support\TenantCache;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -51,7 +54,13 @@ class AutomationCentreController extends Controller
     {
         $this->authorize('viewAny', AutomationRule::class);
 
-        return ApiResponse::success($this->centre->summary(in_array((int) $request->integer('days', 7), [1, 7, 30], true) ? (int) $request->integer('days', 7) : 7));
+        $days = in_array((int) $request->integer('days', 7), [1, 7, 30], true) ? (int) $request->integer('days', 7) : 7;
+        $ttl = (int) config('platform.automation_summary_ttl', 30);
+
+        // Some thirty queries: a page that opens beside a dozen other calls must not recompute them for every refresh.
+        $data = TenantCache::remember("automation-summary:{$days}", $ttl, fn () => $this->centre->summary($days));
+
+        return ApiResponse::success($data);
     }
 
     public function history(Request $request)
@@ -63,8 +72,10 @@ class AutomationCentreController extends Controller
             'action' => ['nullable', 'string', 'max:40'],
             'rule' => ['nullable', 'uuid'],
             'lead' => ['nullable', 'uuid'],
+            'reason' => ['nullable', Rule::in(FailureReasons::groups())],
         ]);
 
+        $ownMail = app(EmailManager::class)->provider() === 'smtp';
         $page = $this->centre->history($filters, viewer: $request->user());
 
         return ApiResponse::success([
@@ -84,6 +95,10 @@ class AutomationCentreController extends Controller
                 'description' => $log->description,
                 'can_approve' => $log->awaitsDecision(),
                 'can_retry' => $log->canRetry(),
+                // Why a failed step failed and whose move it is, so the history says "reconnect WhatsApp" and not a sentence to decode.
+                'reason' => $log->result === AutomationActionLog::FAILED
+                    ? FailureReasons::classify(null, $log->description, $ownMail)
+                    : null,
             ])->all(),
             'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total()],
         ]);

@@ -196,10 +196,8 @@ function SlaCard({ data, duration }: { data: ManagerData; duration: (s: number |
             <span className="text-[1.375rem] font-extrabold tabular-nums" data-testid="sla-percent">{percent === null ? '—' : `${percent}%`}</span>
           </RingProgress>
           <dl className="grid flex-1 grid-cols-2 gap-x-3 gap-y-1.5 text-[0.9375rem]">
-            <dt className="text-[var(--color-ink-muted)]">{t('manager.sla.overdue')}</dt>
-            <dd className="text-end font-bold tabular-nums" data-testid="sla-overdue">{sla.overdue_follow_ups}</dd>
             <dt className="text-[var(--color-ink-muted)]">{t('manager.sla.breached')}</dt>
-            <dd className="text-end font-bold tabular-nums" data-testid="sla-breached">{sla.breached_first_contact}</dd>
+            <dd className="text-end font-bold tabular-nums" data-testid="sla-breached"><Link to="/leads?view=awaiting_contact">{sla.breached_first_contact}</Link></dd>
             <dt className="text-[var(--color-ink-muted)]">{t('manager.sla.automated')}</dt>
             <dd className="text-end font-bold tabular-nums">{duration(sla.first_automated.median_seconds)}</dd>
             <dt className="text-[var(--color-ink-muted)]">{t('manager.sla.human')}</dt>

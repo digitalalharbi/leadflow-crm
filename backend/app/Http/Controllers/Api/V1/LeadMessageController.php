@@ -89,7 +89,7 @@ class LeadMessageController extends Controller
              */
             $message = ($template !== null && $override === null)
                 ? $this->sender->sendSaved($lead, $template, $request->user())
-                : $this->sender->send($lead, (string) $override, $request->user(), $template?->name);
+                : $this->sender->send($lead, (string) $override, $request->user(), $template?->name, $template?->id);
         } catch (RuntimeException $e) {
             return ApiResponse::error($e->getMessage(), null, 422);
         }

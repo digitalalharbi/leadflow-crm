@@ -47,7 +47,8 @@ test.describe('Dashboard', () => {
     await page.goBack()
 
     await page.getByRole('link', { name: /عملاء باهتمام مرتفع/ }).click()
-    await expect(page).toHaveURL(/\/leads\?temperature\[\]=hot/)
+    // The hot tile counts the 'hot' rule of LeadCounters (open leads only); the named view applies the same rule.
+    await expect(page).toHaveURL(/\/leads\?view=hot$/)
     await expect(page.getByRole('heading', { name: 'العملاء المحتملون', level: 1 })).toBeVisible()
   })
 
@@ -91,7 +92,8 @@ test.describe('Dashboard', () => {
     const total = page.getByRole('link', { name: /إجمالي العملاء/ })
     const before = Number(((await total.textContent()) ?? '').replace(/\D/g, ''))
 
-    await page.getByLabel('المشروع').selectOption({ label: ALPHA.projects[0] })
+    // Filters are options to press, not a list (the shared FilterChips): press the project by its name.
+    await page.getByTestId('project-filter').getByRole('button', { name: ALPHA.projects[0] }).click()
 
     await expect(async () => {
       const after = Number(((await total.textContent()) ?? '').replace(/\D/g, ''))
@@ -104,7 +106,7 @@ test.describe('Dashboard', () => {
     const total = page.getByRole('link', { name: /إجمالي العملاء/ })
     const before = Number(((await total.textContent()) ?? '').replace(/\D/g, ''))
 
-    await page.getByLabel('المسؤول').selectOption({ label: ALPHA.rep1.name })
+    await page.getByTestId('owner-filter').getByRole('button', { name: ALPHA.rep1.name }).click()
 
     await expect(async () => {
       const after = Number(((await total.textContent()) ?? '').replace(/\D/g, ''))

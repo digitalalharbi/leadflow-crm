@@ -120,6 +120,7 @@ counters are being unified by another change, so a remaining difference between 
 
 - 2026-12-21: Project form (company, status) uses option chips; `holding.spec.ts` still finds `project-company`. `IMPLEMENTED_NOT_VERIFIED` until E2E is green.
 
+- 2026-12-21: Migration `2026_12_21_100000` marks leads dated more than 7 days before their own "created" activity as imported history, so old sheet imports stop counting as late first contact (the 47-day rows). One flag, nothing deleted. `IMPLEMENTED_NOT_VERIFIED`: tested locally, not run on production.
 - 2026-12-21: Settings (language, assignment mode, assignment strategy, custom-field type) use option chips; the long timezone list stays a select. `IMPLEMENTED_NOT_VERIFIED` until E2E is green.
 
 - 2026-12-21: Audit period, Pipeline lost reason and Access (role base, layer, interface role) use option chips; `access.spec.ts` and `pipeline.spec.ts` click the chips. `IMPLEMENTED_NOT_VERIFIED` until E2E is green.

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, BarChart3, CalendarClock, Copy, Mail, Eye, EyeOff, GripVertical, KeyRound, Link2, Plus, RefreshCw, ShieldOff, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, BarChart3, CalendarClock, Camera, Copy, Mail, Eye, EyeOff, GripVertical, KeyRound, Link2, Plus, RefreshCw, ShieldOff, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Badge, Button, Card, CardBody, Drawer, EmptyState, ErrorState, Input, Select, Skeleton } from '@/components/ui'
 import {
@@ -71,7 +71,11 @@ export function ShareTab({ startOpen = false }: { startOpen?: boolean }) {
       </div>
 
       {data.shares.length === 0 ? (
-        <Card><CardBody><EmptyState icon={<Link2 className="size-6" />} title={t('share.emptyTitle')} body={t('share.emptyBody')} /></CardBody></Card>
+        <ReportGallery
+          presets={(data.presets ?? []).filter((p) => !p.needs_partner && !p.layout.some((row) => row.on && (data.unavailable ?? []).includes(row.key)))}
+          onMade={(share) => { refresh(); void copy(share.url) }}
+          onCustom={() => setEditing('new')}
+        />
       ) : (
         <ul className="grid gap-3 md:grid-cols-2" data-testid="share-list">
           {data.shares.map((share) => (
@@ -141,6 +145,56 @@ export function ShareTab({ startOpen = false }: { startOpen?: boolean }) {
         onSaved={(share) => { setEditing(null); refresh(); void copy(share.url) }}
       />
     </div>
+  )
+}
+
+/**
+ * First run: ready-made reports, one tap each. A live link opens the numbers as they are now; a saved
+ * copy freezes them as of today. The preview shows the report as the server would build it, kept nowhere.
+ */
+export function ReportGallery({ presets, onMade, onCustom }: { presets: ReportPreset[]; onMade: (share: ReportShare) => void; onCustom: () => void }) {
+  const { t } = useTranslation()
+  const toast = useUi((s) => s.toast)
+  const translateError = useApiError()
+  const [previewing, setPreviewing] = useState<ReportPreset | null>(null)
+
+  const make = useMutation({
+    mutationFn: async ({ preset, saved }: { preset: ReportPreset; saved: boolean }) => {
+      const created = await createShare({ name: t(`share.preset.${preset.key}`), preset: preset.key })
+
+      return saved ? shareAction(created.share.id, 'snapshot') : created
+    },
+    onSuccess: (result) => { toast(t('share.gallery.made'), 'success'); onMade(result.share) },
+    onError: (caught) => toast(translateError(caught), 'error'),
+  })
+
+  if (presets.length === 0) {
+    return <Card><CardBody><EmptyState icon={<Link2 className="size-6" />} title={t('share.emptyTitle')} body={t('share.emptyBody')} /></CardBody></Card>
+  }
+
+  return (
+    <section className="space-y-3" data-testid="report-gallery">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="t-section-title">{t('share.gallery.title')}</h3>
+        <Button size="sm" variant="outline" icon={<Plus className="size-3.5" aria-hidden />} onClick={onCustom} data-testid="gallery-custom">{t('share.gallery.custom')}</Button>
+      </div>
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {presets.map((p) => (
+          <li key={p.key} className="flex min-w-0 flex-col justify-between gap-3 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)]" data-testid={`gallery-${p.key}`}>
+            <div className="min-w-0">
+              <h4 className="t-small truncate font-semibold" title={t(`share.preset.${p.key}`)}>{t(`share.preset.${p.key}`)}</h4>
+              <p className="t-caption">{t(`share.presetHint.${p.key}`)}</p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <Button size="sm" icon={<Link2 className="size-3.5" aria-hidden />} loading={make.isPending} onClick={() => make.mutate({ preset: p, saved: false })} data-testid={`gallery-live-${p.key}`}>{t('share.gallery.live')}</Button>
+              <Button size="sm" variant="secondary" icon={<Camera className="size-3.5" aria-hidden />} loading={make.isPending} onClick={() => make.mutate({ preset: p, saved: true })} data-testid={`gallery-saved-${p.key}`}>{t('share.gallery.saved')}</Button>
+              <Button size="sm" variant="outline" icon={<Eye className="size-3.5" aria-hidden />} onClick={() => setPreviewing(p)} data-testid={`gallery-preview-${p.key}`}>{t('share.preview')}</Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <DraftPreviewDrawer open={previewing !== null} body={previewing ? { name: t(`share.preset.${previewing.key}`), preset: previewing.key } : null} onClose={() => setPreviewing(null)} />
+    </section>
   )
 }
 

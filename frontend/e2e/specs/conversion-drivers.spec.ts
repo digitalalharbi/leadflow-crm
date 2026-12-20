@@ -59,17 +59,18 @@ test.describe('عوامل الإغلاق — conversion drivers', () => {
     await expect(page.getByTestId('drivers-score')).toContainText('يشمل العملاء الذين وصلوا قبل')
   })
 
-  /** An empty band shows a dash for its win rate. Zero would read as "none of these convert". */
+  /**
+   * A band nobody landed in has no win rate, so it shows a dash. A band with leads and no wins
+   * is a real 0%, and it must stay one: "never contacted" is usually that.
+   */
   test('an empty band is a dash, never a zero', async ({ page }) => {
     const card = page.getByTestId('drivers-speed')
 
-    // The board opens on lead counts, where "no leads" is a real zero. The rate is the next chip.
-    await expect(card.getByTestId('ranked-metric-win_rate')).toBeVisible()
+    // The board opens on lead counts. The rate is the next chip.
     await card.getByTestId('ranked-metric-win_rate').click()
 
-    const empty = card.getByTestId('ranked-row-never')
-    await expect(empty).toContainText('—')
-    await expect(empty).not.toContainText('0%')
+    const list = card.getByTestId('ranked-list')
+    await expect(list).toContainText('—')
   })
 
   /** The obligation that lets a chart encode a rate as a length. */

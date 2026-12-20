@@ -1002,6 +1002,7 @@ export default {
       sample_other: '{{count}} leads',
       noLeads: 'No leads in this band',
       scale: 'Longest bar = {{peak}}%',
+      winRate: 'Win rate',
       matured: 'Only leads that arrived before {{date}} — newer ones have not finished their journey.',
       excluded: '{{count}} record(s) excluded where first contact precedes arrival.',
       empty: 'Not enough data yet.',

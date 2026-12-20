@@ -128,3 +128,5 @@ counters are being unified by another change, so a remaining difference between 
 - 2026-12-21: Tracking period uses option chips; the tracking wizard, Users role and Integrations selects are next, with their e2e specs (tracking-hub, roles) updated in the same change. `IMPLEMENTED_NOT_VERIFIED`.
 
 - 2026-12-21: CSV import project choice uses option chips (column mapping stays a select per header). `IMPLEMENTED_NOT_VERIFIED`.
+
+- 2026-12-21: Email campaigns (Emails > Campaigns): a saved email goes to an audience chosen by status; the audience excludes opt-outs, bounces and old imports; nothing is written until a person approves the count they saw; sends are spread out 3 s apart. `IMPLEMENTED_NOT_VERIFIED`: tested with the fake mailer, not sent from production. Not yet: WhatsApp campaigns, project/source chips, scheduled start, per-campaign delivery results.

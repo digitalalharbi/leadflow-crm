@@ -1,0 +1,112 @@
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Send, Users, X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { Button, Card, CardBody, EmptyState, ErrorState, Input, Skeleton } from '@/components/ui'
+import { ChoiceChips } from '@/components/messaging/ChoiceChips'
+import { FilterChips } from '@/components/boards/FilterChips'
+import { useUi } from '@/stores/ui'
+import { useApiError } from '@/hooks/useApiError'
+import { apiGet } from '@/lib/api'
+import {
+  approveCampaign, cancelCampaign, CAMPAIGN_STATUSES, createCampaign, fetchCampaigns, previewAudience, type MessageCampaign,
+} from '@/features/messageCampaigns'
+
+interface TemplateOption { uuid: string; name: string }
+
+/**
+ * Bulk email: choose the saved email and who it goes to, see how many people that is, and only then approve.
+ * Nothing leaves before the approval, and the approval is for the count that was shown.
+ */
+export function CampaignsPanel() {
+  const { t } = useTranslation()
+  const toast = useUi((s) => s.toast)
+  const translateError = useApiError()
+  const queryClient = useQueryClient()
+  const [name, setName] = useState('')
+  const [template, setTemplate] = useState('')
+  const [status, setStatus] = useState('')
+
+  const list = useQuery({ queryKey: ['message-campaigns'], queryFn: fetchCampaigns })
+  const templates = useQuery({
+    queryKey: ['message-templates', 'email-options'],
+    queryFn: async () => (await apiGet<{ templates: TemplateOption[] }>('/message-templates', { channel: 'email' })).templates,
+  })
+  const statuses = status ? [status] : []
+  const audience = useQuery({ queryKey: ['message-campaigns', 'audience', status], queryFn: () => previewAudience(statuses) })
+
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: ['message-campaigns'] })
+  const create = useMutation({
+    mutationFn: () => createCampaign({ name: name.trim(), template_uuid: template, statuses }),
+    onSuccess: () => { setName(''); toast(t('emailCampaigns.saved'), 'success'); refresh() },
+    onError: (e) => toast(translateError(e), 'error'),
+  })
+  const approve = useMutation({
+    mutationFn: (c: MessageCampaign) => approveCampaign(c.uuid, c.audience_count),
+    onSuccess: () => { toast(t('emailCampaigns.approved'), 'success'); refresh() },
+    onError: (e) => { toast(translateError(e), 'error'); refresh() },
+  })
+  const cancel = useMutation({ mutationFn: (uuid: string) => cancelCampaign(uuid), onSuccess: refresh, onError: (e) => toast(translateError(e), 'error') })
+
+  if (list.isLoading || templates.isLoading) return <Skeleton className="h-64" />
+  if (list.isError || !list.data) return <ErrorState onRetry={() => void list.refetch()} />
+
+  const count = audience.data?.count ?? 0
+  const ready = name.trim() !== '' && template !== '' && count > 0
+
+  return (
+    <div className="space-y-3" data-testid="campaigns-panel">
+      <Card>
+        <CardBody className="space-y-3">
+          <Input label={t('emailCampaigns.name')} value={name} onChange={(e) => setName(e.target.value)} maxLength={120} data-testid="campaign-name" />
+          <ChoiceChips
+            label={t('emailCampaigns.template')} value={template} onChange={setTemplate} testId="campaign-template"
+            options={(templates.data ?? []).map((x) => ({ key: x.uuid, label: x.name, title: x.name }))}
+          />
+          <FilterChips
+            label={t('emailCampaigns.who')} value={status} onChange={setStatus} allLabel={t('studio.all')} testId="campaign-status"
+            options={CAMPAIGN_STATUSES.map((key) => ({ key, label: t(`status.${key}`) }))}
+          />
+          <div className="flex items-center gap-3">
+            <span className="inline-flex items-center gap-1.5 text-[0.875rem] text-[var(--color-ink-muted)]" data-testid="campaign-audience">
+              <Users className="size-4" aria-hidden />{audience.isLoading ? '…' : t('emailCampaigns.audience', { n: count })}
+            </span>
+            <Button size="sm" className="ms-auto" disabled={!ready} loading={create.isPending} onClick={() => create.mutate()} data-testid="campaign-save">
+              {t('emailCampaigns.save')}
+            </Button>
+          </div>
+        </CardBody>
+      </Card>
+
+      {list.data.campaigns.length === 0 ? (
+        <EmptyState title={t('emailCampaigns.empty')} />
+      ) : (
+        <div className="space-y-2">
+          {list.data.campaigns.map((c) => (
+            <Card key={c.uuid} data-testid={`campaign-${c.uuid}`}>
+              <CardBody className="flex flex-wrap items-center gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold" title={c.name}>{c.name}</p>
+                  <p className="truncate text-[0.875rem] text-[var(--color-ink-muted)]" title={c.template?.name}>{c.template?.name ?? '—'}</p>
+                </div>
+                <span className="text-[0.875rem]" data-testid={`campaign-state-${c.uuid}`}>
+                  {t(`emailCampaigns.state.${c.status}`)} · {c.status === 'done' ? t('emailCampaigns.result', { sent: c.queued_count, skipped: c.skipped_count }) : t('emailCampaigns.audience', { n: c.audience_count })}
+                </span>
+                {c.status === 'draft' && (
+                  <>
+                    <Button size="sm" icon={<Send className="size-4" />} loading={approve.isPending} onClick={() => approve.mutate(c)} data-testid={`campaign-approve-${c.uuid}`}>
+                      {t('emailCampaigns.approve', { n: c.audience_count })}
+                    </Button>
+                    <Button size="sm" variant="outline" icon={<X className="size-4" />} onClick={() => cancel.mutate(c.uuid)} data-testid={`campaign-cancel-${c.uuid}`}>
+                      {t('emailCampaigns.cancel')}
+                    </Button>
+                  </>
+                )}
+              </CardBody>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

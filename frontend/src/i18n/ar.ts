@@ -1978,6 +1978,12 @@ export default {
     },
   },
 
+  emailCampaigns: {
+    title: 'الحملات', name: 'اسم الحملة', template: 'الرسالة', who: 'لمن', save: 'حفظ كمسودة', empty: 'ما فيه حملات بعد',
+    audience: '{{n}} عميل', approve: 'اعتماد وإرسال ({{n}})', cancel: 'إلغاء', saved: 'حُفظت المسودة.', approved: 'اعتُمدت وبدأ الإرسال.',
+    result: 'أُرسل {{sent}} · تخطّى {{skipped}}',
+    state: { draft: 'مسودة', approved: 'معتمدة', sending: 'يُرسل', done: 'اكتملت', cancelled: 'ملغاة' },
+  },
   studio: {
     title: 'البريد', templates: 'النماذج', log: 'سجل الإرسال', add: 'نموذج جديد', empty: 'ما فيه نماذج بعد', emptyHint: 'أنشئ أول رسالة وشاهدها كما ستصل عميلك.',
     blocks: 'أجزاء إضافية (اسحب لترتيبها)', moveUp: 'أعلى', moveDown: 'أسفل', block: { heading: 'عنوان', text: 'نص', button: 'زر', image: 'صورة', divider: 'فاصل' },

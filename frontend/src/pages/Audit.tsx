@@ -4,7 +4,8 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Bot, CalendarCheck, Coins, FileBarChart, KeyRound, Megaphone, ShieldCheck, ScrollText, UserCheck, Workflow, GitCommitHorizontal } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Badge, Card, CardBody, EmptyState, ErrorState, PageHeader, Select, Skeleton } from '@/components/ui'
+import { OptionChips } from '@/components/boards'
+import { Badge, Card, CardBody, EmptyState, ErrorState, PageHeader, Skeleton } from '@/components/ui'
 import { AUDIT_CATEGORIES, fetchAudit, type AuditCategory, type AuditEntry } from '@/features/audit'
 import { formatLastSeen } from '@/lib/format'
 import { cn } from '@/lib/cn'
@@ -34,9 +35,13 @@ export function AuditPage() {
         title={t('audit.title')}
         subtitle={t('audit.subtitle')}
         actions={
-          <Select value={String(days)} onChange={(e) => setDays(Number(e.target.value))} className="filter-pill min-w-32" aria-label={t('common.date')} data-testid="audit-days">
-            {[7, 30, 90, 365].map((d) => <option key={d} value={d}>{t('dashboard.lastDays', { count: d })}</option>)}
-          </Select>
+          <OptionChips
+            label={t('common.date')}
+            testId="audit-days"
+            value={String(days)}
+            onChange={(v) => setDays(Number(v))}
+            options={[7, 30, 90, 365].map((d) => ({ key: String(d), label: t('dashboard.lastDays', { count: d }) }))}
+          />
         }
       />
 

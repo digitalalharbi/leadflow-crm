@@ -117,7 +117,9 @@ class DigestsCoverTheBriefTest extends TestCase
         $this->assertSame(1, $stats['صفقات أمس']['value']);
         $this->assertStringContainsString('900', (string) $stats['إيراد أمس']['value']);
         $this->assertSame(1, $stats['فشل الأتمتة']['value']);
-        $this->assertSame('/leads?temperature=hot', $stats['باهتمام مرتفع']['link']);
+        // A number opens the list it counts: open leads only, past the first-contact target.
+        $this->assertSame('/leads?view=hot', $stats['باهتمام مرتفع']['link']);
+        $this->assertSame('/leads?view=awaiting_contact', $stats['بانتظار أول تواصل']['link']);
         $this->assertSame('/leads?view=interested', $stats['عملاء مهتمون بانتظار الرد']['link']);
         $this->assertSame('/automation', $stats['فشل الأتمتة']['link']);
     }

@@ -6,7 +6,7 @@ import { Button, Drawer, Input, Select, Skeleton } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import { ApiError } from '@/lib/api'
 import { useApiError } from '@/hooks/useApiError'
-import { fetchProjects } from '@/features/leads'
+import { projectListQuery } from '@/features/leads'
 import { fetchProjectProperties } from '@/features/properties'
 import { CHANNELS, createLink, fetchAttributionOptions, type Channel, type LinkInput, type TrackingLink } from '@/features/tracking'
 import { fetchDestinations, fetchForms, UTM_DEFAULTS, utmSlug, validParamName, withParams } from '@/features/hub'
@@ -46,7 +46,7 @@ const BLANK: Draft = {
  * Each step says what it needs before the next one opens; nothing is created until the last. When it is made, the link is already in
  * your hand — to copy, to print as a code, to try, to watch.
  */
-export function LinkWizard({ open, onClose, onAnalytics, onQr, preset }: { open: boolean; onClose: () => void; onAnalytics: (link: TrackingLink) => void; onQr: (link: TrackingLink) => void; preset?: { project_id?: string; landing_form_id?: string } }) {
+export function LinkWizard({ open, onClose, onAnalytics, onQr, preset }: { open: boolean; onClose: () => void; onAnalytics: (link: TrackingLink) => void; onQr: (link: TrackingLink) => void; preset?: { project_id?: string; landing_form_id?: string; channel?: Channel } }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const toast = useUi((s) => s.toast)
@@ -57,7 +57,7 @@ export function LinkWizard({ open, onClose, onAnalytics, onQr, preset }: { open:
   const [error, setError] = useState<string | null>(null)
   const [touchedUtm, setTouchedUtm] = useState(false)
 
-  const { data: projects } = useQuery({ queryKey: ['projects-simple'], queryFn: fetchProjects, enabled: open })
+  const { data: projects } = useQuery({ ...projectListQuery, enabled: open })
   const { data: options } = useQuery({ queryKey: ['attribution-options'], queryFn: fetchAttributionOptions, enabled: open })
   const { data: forms } = useQuery({ queryKey: ['landing-forms'], queryFn: fetchForms, enabled: open })
   const { data: destinations } = useQuery({ queryKey: ['tracking-destinations'], queryFn: fetchDestinations, enabled: open && step === 'tracking' })
@@ -67,7 +67,7 @@ export function LinkWizard({ open, onClose, onAnalytics, onQr, preset }: { open:
     if (!open) return
     // Started from a form: its project and the form itself are already chosen, so the first question is the source.
     setStep(preset?.project_id ? 'source' : 'project')
-    setDraft({ ...BLANK, ...(preset?.project_id ? { project_id: preset.project_id } : {}), ...(preset?.landing_form_id ? { landing_form_id: preset.landing_form_id, mode: 'landing' as const } : {}) })
+    setDraft({ ...BLANK, ...(preset?.project_id ? { project_id: preset.project_id } : {}), ...(preset?.landing_form_id ? { landing_form_id: preset.landing_form_id, mode: 'landing' as const } : {}), ...(preset?.channel ? { channel: preset.channel, ...(UTM_DEFAULTS[preset.channel] ? { utm_source: UTM_DEFAULTS[preset.channel]!.source, utm_medium: UTM_DEFAULTS[preset.channel]!.medium } : {}) } : {}) })
     setMade(null)
     setError(null)
     setTouchedUtm(false)

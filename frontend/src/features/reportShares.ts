@@ -6,7 +6,8 @@ export type ReportTemplate = (typeof REPORT_TEMPLATES)[number]
 export const REPORT_SECTIONS = [
   'kpi_volume', 'kpi_cost', 'kpi_revenue', 'funnel', 'interested', 'qualification', 'visits', 'reservations', 'trend',
   'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'statement',
-  'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking',
+  'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking', 'comparison',
+  'sales_intel', 'sales_breakdown', 'loss_reasons', 'automation_share',
 ] as const
 export type ReportSection = (typeof REPORT_SECTIONS)[number]
 
@@ -45,7 +46,20 @@ export interface LayoutItem {
   visible_to: SectionVisibility
   /** A period of its own for this section; null follows the report. */
   days: number | null
+  /** The figures this component carries; absent means all of them. */
+  options?: { metrics?: string[] }
 }
+
+/** One entry of the server's component registry: what a section is and which figures can be chosen. */
+export interface ReportComponent {
+  key: ReportSection
+  type: 'section' | 'card' | 'chart' | 'table' | 'funnel'
+  money: boolean
+  metrics: string[]
+  money_metrics: string[]
+}
+
+export interface ReportLayoutTemplate { id: string; name: string; layout: LayoutItem[]; compare: boolean; days: number }
 
 export interface ReportFilters { from?: string; to?: string; platforms?: string[] }
 
@@ -83,6 +97,8 @@ export interface ShareDirectory {
   templates: { key: ReportTemplate; sections: Record<ReportSection, boolean>; layout: LayoutItem[] }[]
   sections: ReportSection[]
   money: ReportSection[]
+  /** Every section with its type and the figures it can carry; the settings screen draws itself from this. */
+  components?: ReportComponent[]
   presets: ReportPreset[]
   /** The sections this person may not put in a report: they cannot see what they are built from. */
   unavailable: ReportSection[]
@@ -108,6 +124,15 @@ export interface ShareInput {
   password?: string | null
   expires_at?: string | null
 }
+
+/** The report as it would be if the form were saved now: built by the server for the team, stored nowhere. */
+export function fetchDraft(payload: ShareInput) {
+  return apiPost<SharedReportData & { workspace?: SharedReportData['workspace']; withheld?: string[] }>('/report-shares/draft', payload)
+}
+
+export const fetchLayouts = () => apiGet<{ layouts: ReportLayoutTemplate[] }>('/report-layouts')
+export const saveLayout = (payload: { name: string; layout: LayoutItem[]; compare: boolean; days: number }) => apiPost<{ layout: ReportLayoutTemplate }>('/report-layouts', payload)
+export const deleteLayout = (id: string) => apiDelete<{ deleted: boolean }>(`/report-layouts/${id}`)
 
 export function createShare(payload: ShareInput) {
   return apiPost<{ share: ReportShare }>('/report-shares', payload)
@@ -158,6 +183,26 @@ export interface ExecPage<K extends string> {
   previous: Partial<Record<K, number | null>> | null
 }
 
+/** The sales-intelligence figures. Cost and revenue ones are simply absent when the viewer may not have them. */
+export type IntelKey = 'leads' | 'qualified' | 'opportunities' | 'won' | 'quality' | 'qualification_rate' | 'conversion_rate' | 'response_minutes' | 'cycle_days' | 'cpl' | 'cost_per_opportunity' | 'revenue' | 'avg_deal'
+export type IntelFigures = Partial<Record<IntelKey, number | null>>
+export interface IntelRow extends IntelFigures { key: string | null; label: string | null; platform?: string | null }
+export type IntelDimension = 'platform' | 'campaign' | 'rep'
+
+/** Leads (people), events (what automation did) and tasks (follow-ups waiting on a person): three units, never added together. */
+export interface AutomationShareData {
+  share?: number | null
+  events?: { automated: number; human: number; failed: number; waiting_for_person: number }
+  leads?: { worked: number; handed_to_person: number }
+  tasks?: { open: number; overdue: number }
+  takeover_rate?: number | null
+  /** An estimate: the actions carried out, each weighted by the minutes a person would have spent (`assumption`). */
+  estimated_minutes?: number | null
+  estimated_actions?: number
+  estimate?: boolean
+  assumption?: Record<string, number>
+}
+
 export type KpiKey = 'leads' | 'interested' | 'visits' | 'reservations' | 'won' | 'spend' | 'cpl' | 'cac' | 'roas' | 'revenue'
 
 /** What a shared link shows. Only the sections that are on are present, in the order the owner chose. */
@@ -166,6 +211,8 @@ export interface SharedReportData {
   sections: ReportSection[]
   workspace: { name: string | null; color: string | null; logo_url: string | null }
   kpis?: Partial<Record<KpiKey, number | null>>
+  /** The period-against-period board: each figure this report may show, with the raw value a period earlier (null when there was none). */
+  comparison?: { key: KpiKey; current: number | null; previous: number | null }[]
   /** The same figures a period earlier, when the report compares. */
   previous?: Partial<Record<KpiKey, number | null>>
   interested?: { levels: { key: 'hot' | 'interested' | 'visit_ready' | 'reservation_ready'; count: number }[]; total: number; late: number; on_time_pct: number | null }
@@ -199,6 +246,10 @@ export interface SharedReportData {
   platforms?: { key: string; leads: number; spend?: number; revenue?: number }[]
   campaigns?: { name: string; platform: string; leads: number; qualified: number; interested: number; visits: number; reservations: number; won: number; spend?: number | null; cpl?: number | null; cac?: number | null; roas?: number | null; revenue?: number }[]
   team?: { name: string; leads: number; contacted: number; interested: number; visits: number; reservations: number; won: number; response_minutes: number | null }[]
+  sales_intel?: { figures: IntelFigures; previous: IntelFigures | null }
+  sales_breakdown?: Record<IntelDimension, IntelRow[]>
+  loss_reasons?: { total: number; rows: { key: string; label: string | null; count: number; share: number | null }[] }
+  automation_share?: AutomationShareData
   sources?: { platform: string; leads: number; contacted: number; qualified: number; won: number; score: number | null; response_minutes: number | null }[]
 }
 
@@ -230,3 +281,12 @@ export async function fetchSharedReport(token: string, password?: string, refres
 export function fetchSharePreview(id: string) {
   return apiGet<SharedReportData & { workspace?: SharedReportData['workspace'] }>(`/report-shares/${id}/preview`)
 }
+
+export interface SalesIntelParams { from?: string; to?: string; days?: number; project_id?: string; source?: string; owner_id?: string }
+
+/** Sales intelligence on the analytics screen: the sections a report carries, under the screen's filters. */
+export interface SalesIntelligenceData extends Pick<SharedReportData, 'sales_intel' | 'sales_breakdown' | 'loss_reasons' | 'automation_share'> {
+  report: { from: string; to: string; currency: string; compare: boolean; previous: { from: string; to: string } | null; costs: boolean; earnings: boolean }
+}
+
+export const fetchSalesIntelligence = (params: SalesIntelParams) => apiGet<SalesIntelligenceData>('/reports/sales-intelligence', params as Record<string, unknown>)

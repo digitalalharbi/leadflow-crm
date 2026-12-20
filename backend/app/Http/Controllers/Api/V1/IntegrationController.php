@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Ingestion\IngestionInsights;
+use App\Domain\Integrations\IntegrationCapabilities;
 use App\Domain\Integrations\IntegrationHealthReport;
 use App\Domain\Mail\AccountEmail;
 use App\Enums\IntegrationProvider;
@@ -77,6 +78,14 @@ class IntegrationController extends Controller
         $this->authorize('viewAny', Integration::class);
 
         return ApiResponse::success(['integrations' => $report->all()]);
+    }
+
+    /** What each platform can really do here, in the status words that never claim more than was proven. */
+    public function capabilities(IntegrationCapabilities $capabilities)
+    {
+        $this->authorize('viewAny', Integration::class);
+
+        return ApiResponse::success(['platforms' => $capabilities->matrix()]);
     }
 
     /** The latest pulls that brought something or failed, newest first. */

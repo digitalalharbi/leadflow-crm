@@ -59,6 +59,7 @@ use App\Http\Controllers\Api\V1\LeadEmailController;
 use App\Http\Controllers\Api\V1\LeadMessageController;
 use App\Http\Controllers\Api\V1\LeadPrivacyController;
 use App\Http\Controllers\Api\V1\McpController;
+use App\Http\Controllers\Api\V1\MessageDeliveryController;
 use App\Http\Controllers\Api\V1\MessageTemplateController;
 use App\Http\Controllers\Api\V1\MetaLeadgenController;
 use App\Http\Controllers\Api\V1\MetaOAuthController;
@@ -82,10 +83,12 @@ use App\Http\Controllers\Api\V1\QualificationController;
 use App\Http\Controllers\Api\V1\ReadinessController;
 use App\Http\Controllers\Api\V1\ReplyDraftController;
 use App\Http\Controllers\Api\V1\ReportController;
+use App\Http\Controllers\Api\V1\ReportLayoutController;
 use App\Http\Controllers\Api\V1\ReportScheduleController;
 use App\Http\Controllers\Api\V1\ReportShareController;
 use App\Http\Controllers\Api\V1\RepPerformanceController;
 use App\Http\Controllers\Api\V1\ReservationController;
+use App\Http\Controllers\Api\V1\SalesIntelligenceController;
 use App\Http\Controllers\Api\V1\SalesPerformanceController;
 use App\Http\Controllers\Api\V1\SavedViewController;
 use App\Http\Controllers\Api\V1\SearchController;
@@ -105,6 +108,7 @@ use App\Http\Controllers\Api\V1\TrackBeaconController;
 use App\Http\Controllers\Api\V1\TrackingDestinationController;
 use App\Http\Controllers\Api\V1\TrackingHealthController;
 use App\Http\Controllers\Api\V1\TrackingLinkController;
+use App\Http\Controllers\Api\V1\TrackingOriginsController;
 use App\Http\Controllers\Api\V1\TwilioStatusController;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\WebhookController;
@@ -551,6 +555,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/tracking/attribution/compare', [AttributionController::class, 'compare']);
             Route::get('/tracking/attribution/options', [AttributionController::class, 'options']);
             Route::get('/tracking/health', TrackingHealthController::class);
+            Route::get('/tracking/origins', TrackingOriginsController::class);
 
             // The units a project sells or lets.
             Route::get('/properties', [PropertyController::class, 'index']);
@@ -604,6 +609,10 @@ Route::prefix('v1')->group(function () {
             Route::get('/reports/insights', [ReportController::class, 'insights']);
             Route::get('/report-shares', [ReportShareController::class, 'index']);
             Route::post('/report-shares', [ReportShareController::class, 'store']);
+            Route::post('/report-shares/draft', [ReportShareController::class, 'draft']);
+            Route::get('/report-layouts', [ReportLayoutController::class, 'index']);
+            Route::post('/report-layouts', [ReportLayoutController::class, 'store']);
+            Route::delete('/report-layouts/{uuid}', [ReportLayoutController::class, 'destroy']);
             Route::patch('/report-shares/{uuid}', [ReportShareController::class, 'update']);
             Route::get('/report-shares/{uuid}/preview', [ReportShareController::class, 'preview']);
             Route::get('/report-shares/{uuid}/analytics', [ReportShareController::class, 'analytics']);
@@ -687,6 +696,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/reports/campaign-quality/export', [SalesPerformanceController::class, 'exportCampaignQuality']);
             Route::get('/reports/performance', [SalesPerformanceController::class, 'performance']);
             Route::get('/reports/sales-performance', RepPerformanceController::class);
+            Route::get('/reports/sales-intelligence', SalesIntelligenceController::class);
             Route::get('/reports/sales-team', [SalesPerformanceController::class, 'salesTeam']);
 
             // Integrations (admin only, enforced by policy)
@@ -695,6 +705,7 @@ Route::prefix('v1')->group(function () {
             // Which integrations have ever actually worked, as opposed to which
             // ones are written. Computed from evidence, never asserted.
             Route::get('/integrations/health', [IntegrationController::class, 'health']);
+            Route::get('/integrations/capabilities', [IntegrationController::class, 'capabilities']);
             Route::post('/integrations/sync', [IntegrationController::class, 'syncAll']);
             Route::get('/integrations/sync-runs', [IntegrationController::class, 'syncRuns']);
             Route::post('/integrations', [IntegrationController::class, 'store']);
@@ -766,7 +777,12 @@ Route::prefix('v1')->group(function () {
 
             Route::get('/message-templates', [MessageTemplateController::class, 'index']);
             Route::post('/message-templates', [MessageTemplateController::class, 'store']);
+            Route::get('/message-templates/library', [MessageTemplateController::class, 'library']);
+            Route::post('/message-templates/library/install', [MessageTemplateController::class, 'install']);
+            Route::post('/message-templates/{uuid}/approval', [MessageTemplateController::class, 'approval']);
+            Route::get('/messaging/delivery', [MessageDeliveryController::class, 'show']);
             Route::post('/message-templates/preview', [MessageTemplateController::class, 'preview'])->middleware('throttle:60,1');
+            Route::post('/message-templates/preview-text', [MessageTemplateController::class, 'previewText'])->middleware('throttle:60,1');
             Route::post('/message-templates/test', [MessageTemplateController::class, 'test'])->middleware('throttle:5,1');
             Route::get('/email-messages', [EmailMessageController::class, 'index']);
             Route::patch('/message-templates/{uuid}', [MessageTemplateController::class, 'update']);
@@ -830,6 +846,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/readiness', [ReadinessController::class, 'platform']);
             Route::get('/settings', [PlatformSettingsController::class, 'index']);
             Route::patch('/settings', [PlatformSettingsController::class, 'update']);
+            Route::post('/settings/{group}/test', [PlatformSettingsController::class, 'test'])->middleware('throttle:10,1');
             Route::get('/stats', [TenantController::class, 'stats']);
             Route::get('/tenants', [TenantController::class, 'index']);
             Route::post('/tenants', [TenantController::class, 'store']);

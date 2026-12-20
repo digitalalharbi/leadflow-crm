@@ -2,6 +2,7 @@
 
 namespace App\Domain\Reports;
 
+use App\Domain\Sales\SalesIntelligence;
 use App\Models\Partner;
 use App\Models\ReportShare;
 
@@ -23,6 +24,35 @@ class ReportTemplates
         'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'statement',
         // The four pages of the management report: marketing, sales, automation and tracking, each a group of figures.
         'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking',
+        // The period-against-period board: every figure the report may show, with its raw value a period earlier.
+        'comparison',
+        // Sales intelligence: the headline figures, the same figures cut three ways, why leads were lost, and what automation did.
+        'sales_intel', 'sales_breakdown', 'loss_reasons', 'automation_share',
+    ];
+
+    /**
+     * The registry of report components: what each section is (card, chart, table, funnel or a plain
+     * section) and which of its figures an owner may switch on or off. A section with no entry here
+     * is a plain section with no choice of figures — adding a key to SECTIONS registers it, and the
+     * registry test fails until it has a permission in `config/features.php`.
+     *
+     * `metrics` are the figures a component can carry; `money_metrics` are the ones that are money and
+     * leave with the cost or revenue section whatever was chosen.
+     */
+    public const COMPONENTS = [
+        'kpi_volume' => ['type' => 'card', 'metrics' => ['leads', 'interested', 'visits', 'reservations', 'won']],
+        'kpi_cost' => ['type' => 'card', 'metrics' => ['spend', 'cpl', 'cac', 'roas'], 'money_metrics' => ['spend', 'cpl', 'cac', 'roas']],
+        'kpi_revenue' => ['type' => 'card', 'metrics' => ['revenue'], 'money_metrics' => ['revenue']],
+        'funnel' => ['type' => 'funnel', 'metrics' => ['rate', 'lost', 'cost'], 'money_metrics' => ['cost']],
+        'trend' => ['type' => 'chart', 'metrics' => ['leads', 'interested', 'visits', 'reservations', 'won', 'spend', 'revenue'], 'money_metrics' => ['spend', 'revenue']],
+        'platforms' => ['type' => 'chart', 'metrics' => ['leads', 'spend', 'revenue'], 'money_metrics' => ['spend', 'revenue']],
+        'campaigns' => ['type' => 'table', 'metrics' => ['leads', 'qualified', 'interested', 'visits', 'reservations', 'won', 'spend', 'cpl', 'cac', 'roas', 'revenue'], 'money_metrics' => ['spend', 'cpl', 'cac', 'roas', 'revenue']],
+        'sources' => ['type' => 'table', 'metrics' => ['leads', 'contacted', 'qualified', 'won', 'response_minutes', 'score']],
+        'sales_intel' => ['type' => 'card', 'metrics' => SalesIntelligence::FIGURES, 'money_metrics' => ['cpl', 'cost_per_opportunity', 'revenue', 'avg_deal']],
+        'sales_breakdown' => ['type' => 'table', 'metrics' => SalesIntelligence::FIGURES, 'money_metrics' => ['cpl', 'cost_per_opportunity', 'revenue', 'avg_deal']],
+        'loss_reasons' => ['type' => 'chart', 'metrics' => []],
+        'automation_share' => ['type' => 'chart', 'metrics' => ['share', 'events', 'leads', 'tasks', 'takeover_rate', 'estimated_minutes']],
+        'comparison' => ['type' => 'table', 'metrics' => ['leads', 'interested', 'visits', 'reservations', 'won', 'spend', 'cpl', 'cac', 'roas', 'revenue'], 'money_metrics' => ['spend', 'cpl', 'cac', 'roas', 'revenue']],
     ];
 
     /** Sections that mean something only in a partner's own report. */
@@ -56,7 +86,44 @@ class ReportTemplates
     ];
 
     /** What a partner's report may never carry, whatever was switched on: the company's own cost and other people's data. */
-    public const NOT_FOR_PARTNERS = ['kpi_cost', 'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking'];
+    public const NOT_FOR_PARTNERS = ['kpi_cost', 'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking', 'sales_intel', 'sales_breakdown', 'loss_reasons', 'automation_share'];
+
+    /**
+     * Every section's descriptor: what it is and which figures it can carry. Built from SECTIONS so a
+     * section can never be missing from it.
+     *
+     * @return array<string,array{key:string,type:string,money:bool,metrics:list<string>,money_metrics:list<string>}>
+     */
+    public static function components(): array
+    {
+        return collect(self::SECTIONS)->mapWithKeys(fn (string $key) => [$key => [
+            'key' => $key,
+            'type' => self::COMPONENTS[$key]['type'] ?? 'section',
+            'money' => in_array($key, self::MONEY, true),
+            'metrics' => self::COMPONENTS[$key]['metrics'] ?? [],
+            'money_metrics' => self::COMPONENTS[$key]['money_metrics'] ?? [],
+        ]])->all();
+    }
+
+    /**
+     * The figures a component was told to carry, cleaned against the registry: only ones it can carry, in the
+     * registry's order. `null` means "all of them" — nothing chosen, or everything chosen, or nothing valid.
+     *
+     * @param  mixed  $given
+     * @return list<string>|null
+     */
+    public static function cleanMetrics(string $section, $given): ?array
+    {
+        $known = self::COMPONENTS[$section]['metrics'] ?? [];
+
+        if ($known === [] || ! is_array($given)) {
+            return null;
+        }
+
+        $chosen = array_values(array_filter($known, fn (string $m) => in_array($m, $given, true)));
+
+        return $chosen === [] || count($chosen) === count($known) ? null : $chosen;
+    }
 
     /** @return list<string> the template's sections in order, then the rest (off) */
     private static function order(string $template): array
@@ -115,7 +182,7 @@ class ReportTemplates
      * section that was left out added at the end (off). Anything unreadable becomes the default.
      *
      * @param  list<array<string,mixed>>  $given
-     * @return list<array{key:string,on:bool,visible_to:string,days:?int}>
+     * @return list<array<string,mixed>>
      */
     public static function normaliseLayout(array $given, string $template): array
     {
@@ -131,12 +198,13 @@ class ReportTemplates
 
             $seen[$key] = true;
             $days = $row['days'] ?? null;
+            $metrics = self::cleanMetrics($key, $row['options']['metrics'] ?? null);
             $out[] = [
                 'key' => $key,
                 'on' => (bool) ($row['on'] ?? false),
                 'visible_to' => in_array($row['visible_to'] ?? 'public', self::VISIBILITY, true) ? $row['visible_to'] ?? 'public' : 'public',
                 'days' => in_array($days, self::PERIODS, true) ? (int) $days : null,
-            ];
+            ] + ($metrics !== null ? ['options' => ['metrics' => $metrics]] : []);
         }
 
         foreach (self::order($template) as $key) {
@@ -169,7 +237,7 @@ class ReportTemplates
      * The sections a viewer is given, in order: on, permitted for a partner, and visible to the
      * audience. `team` sees everything that is on; `public` does not see what is for the team only.
      *
-     * @return list<array{key:string,days:?int}>
+     * @return list<array{key:string,days:?int,metrics:?list<string>}>
      */
     public static function plan(ReportShare $share, string $audience = 'public'): array
     {
@@ -178,7 +246,7 @@ class ReportTemplates
 
         return collect(self::layoutOf($share))
             ->filter(fn (array $row) => ($allowed[$row['key']] ?? false) && ($audience === 'team' || $row['visible_to'] === 'public') && ($partner !== null || ! in_array($row['key'], self::PARTNER_ONLY, true)))
-            ->map(fn (array $row) => ['key' => $row['key'], 'days' => $row['days']])
+            ->map(fn (array $row) => ['key' => $row['key'], 'days' => $row['days'], 'metrics' => $row['options']['metrics'] ?? null])
             ->values()->all();
     }
 }

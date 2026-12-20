@@ -37,12 +37,16 @@ export function isProven(state: IntegrationState | undefined): boolean {
 }
 
 /** One shared read, so the grid and the cards can never disagree about a state. */
+export const integrationHealthQuery = {
+  queryKey: ['integration-health'] as const,
+  // Twelve seconds, not the client's thirty: a read that has not answered by then is shown as slow, with a retry.
+  queryFn: () => apiGet<{ integrations: Array<{ key: string; state: IntegrationState }> }>('/integrations/health', undefined, { timeout: 12_000 }),
+  staleTime: 30_000,
+  retry: 1,
+}
+
 export function useIntegrationStates() {
-  const { data } = useQuery({
-    queryKey: ['integration-health'],
-    queryFn: () =>
-      apiGet<{ integrations: Array<{ key: string; state: IntegrationState }> }>('/integrations/health'),
-  })
+  const { data } = useQuery(integrationHealthQuery)
 
   const states = new Map<string, IntegrationState>(
     (data?.integrations ?? []).map((row) => [row.key, row.state]),

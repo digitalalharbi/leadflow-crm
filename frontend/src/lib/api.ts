@@ -143,8 +143,8 @@ http.interceptors.response.use(
 )
 
 /** Unwraps the { success, data } envelope so callers work with plain payloads. */
-export async function apiGet<T>(url: string, params?: Record<string, unknown>): Promise<T> {
-  const { data } = await http.get<ApiEnvelope<T>>(url, { params })
+export async function apiGet<T>(url: string, params?: Record<string, unknown>, options?: { timeout?: number }): Promise<T> {
+  const { data } = await http.get<ApiEnvelope<T>>(url, { params, timeout: options?.timeout })
   return data.data
 }
 

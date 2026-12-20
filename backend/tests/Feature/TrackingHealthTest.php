@@ -149,10 +149,11 @@ class TrackingHealthTest extends TestCase
         $row = $this->row('meta');
 
         $this->assertSame(4, $row['leads']);   // the arrival's own lead plus three
-        $this->assertSame(3, $row['missing_utm']);
+        // A platform's own form carries no UTM, so only the two leads with nothing at all are missing one.
+        $this->assertSame(2, $row['missing_utm']);
         $this->assertSame(2, $row['unattributed']);
         $this->assertEquals(50.0, $row['unattributed_percent']);
-        $this->assertContains('unattributed', array_column($this->health()['recommendations'], 'key'));
+        $this->assertContains('paid_unlinked', array_column($this->health()['recommendations'], 'key'));
     }
 
     public function test_a_lead_that_came_through_a_tracking_link_is_attributed(): void

@@ -155,3 +155,16 @@ A landing page is a `LandingForm` with `page` set, not a second system. It holds
 - **Platform forms:** `lead_form_mappings` (project + field map), applied inside `LeadIngestionService`.
 - **Sources screen:** `ProjectLeadSources`, read from the same leads as the pipeline.
 - **Conversion names:** `tracking_destinations.event_map`, only for events the server witnessed (`DestinationKind::MAPPABLE_EVENTS`).
+
+## Where leads came from — honest origins
+
+"Without a tracking link" is not "broken". `Domain/Tracking/LeadOrigins` puts every lead in one class: `tracked` (came through a link),
+`campaign` (no link, but the source named its campaign, ad set, ad or UTM), `organic` (said organic, direct, or our own page with no link),
+`untraceable` (a chat or a manual or imported row) and `paid_missing` (a paid platform's lead carrying nothing about its campaign). Only
+`paid_missing` is a gap, and only for a platform whose `PlatformCapabilities` row says it can supply a campaign. The one action is `reconnect`
+(the platform's own pipe should have carried it) or `create_link` (a tracking link per ad). `GET /tracking/origins` returns the breakdown and the
+matrix; the Health tab draws both. Health, the dashboard finding and the Attribution ring all read this, so they cannot disagree.
+
+Field names of the platforms are folded into the lead's own: Snapchat's `ad_squad_*` and TikTok's `adgroup_*` are the ad set; `fb` and `ig` are
+`facebook` and `instagram`; a sheet's `utm_*` and click-id columns are kept as written. `TrackingHealth` calls a connected platform with no leads in the
+window `idle`, not `risk`.

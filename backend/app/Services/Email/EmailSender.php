@@ -45,7 +45,7 @@ class EmailSender
 
     /** @throws RuntimeException */
     /** @param  array<string,mixed>|null  $design */
-    public function send(Lead $lead, string $subject, string $body, ?User $actor = null, ?string $templateName = null, ?array $design = null, ?CarbonInterface $at = null): LeadMessage
+    public function send(Lead $lead, string $subject, string $body, ?User $actor = null, ?string $templateName = null, ?array $design = null, ?CarbonInterface $at = null, ?int $templateId = null): LeadMessage
     {
         $this->guard($lead, $subject, $body);
 
@@ -57,6 +57,7 @@ class EmailSender
             'provider' => $this->manager->provider(),
             'message_type' => $templateName ? 'template' : 'text',
             'template_name' => $templateName,
+            'message_template_id' => $templateId,
             'subject' => Str::limit(trim($subject), 250, ''),
             'body' => $body,
             'status' => MessageStatus::Pending,
@@ -102,7 +103,7 @@ class EmailSender
         // filter looks for.
         $subject = trim($subject) !== '' ? $subject : $template->name;
 
-        return $this->send($lead, $subject, $body, $actor, $template->name, $design, $at);
+        return $this->send($lead, $subject, $body, $actor, $template->name, $design, $at, $template->id);
     }
 
     /**

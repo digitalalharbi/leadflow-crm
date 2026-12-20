@@ -1,6 +1,6 @@
 import { can, useAuth } from '@/stores/auth'
 import { useQuery } from '@tanstack/react-query'
-import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from '@/lib/api'
+import { ApiError, apiDelete, apiGet, apiPatch, apiPost, apiPut } from '@/lib/api'
 
 export interface Company {
   id: string
@@ -54,7 +54,18 @@ export function useCompanies() {
   // keep reading the companies they belong to — a rep's company label comes from here.
   const allowed = useAuth((s) => !s.isSuperAdmin && (can.has(s.user, 'companies.view') || ['admin', 'manager', 'sales'].includes(s.user?.role ?? '')))
 
-  return useQuery({ queryKey: COMPANIES_KEY, queryFn: () => fetchCompanies(), staleTime: 60_000, enabled: allowed })
+  return useQuery({
+    queryKey: COMPANIES_KEY,
+    // A role the workspace has taken companies away from is refused once and then remembered as "none" for the
+    // minute: an errored query is asked again on every screen, which was a wasted 403 on every navigation.
+    queryFn: () => fetchCompanies().catch((caught: unknown) => {
+      if (caught instanceof ApiError && caught.status === 403) return { companies: [], metrics: [], restricted: false }
+
+      throw caught
+    }),
+    staleTime: 5 * 60_000,
+    enabled: allowed,
+  })
 }
 
 export type CompanyPayload = Partial<Pick<Company, 'name' | 'description' | 'color' | 'is_active'>>

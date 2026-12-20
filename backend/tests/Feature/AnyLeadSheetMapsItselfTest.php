@@ -239,4 +239,24 @@ class AnyLeadSheetMapsItselfTest extends TestCase
         $this->assertSame(0, $this->asTenant($other['tenant'], fn () => CustomField::count()));
         $this->assertGreaterThan(0, $this->asTenant($this->t['tenant'], fn () => CustomField::count()));
     }
+
+    public function test_utm_columns_and_a_click_id_in_a_sheet_are_kept_on_the_lead(): void
+    {
+        $this->headers = array_merge($this->headers, ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'ttclid']);
+        $this->dataRows = [$this->row([
+            'id' => 'l:77', 'campaign_name' => 'Gardens – Nov', 'platform' => 'tiktok',
+            'utm_source' => 'tiktok', 'utm_medium' => 'paid_social', 'utm_campaign' => 'gardens_nov', 'utm_term' => 'villa', 'ttclid' => 'tt-123',
+            'full_name' => 'نورة', 'phone_number' => '0551234567',
+        ])];
+
+        $this->sync($this->source());
+
+        $lead = $this->asTenant($this->t['tenant'], fn () => Lead::firstOrFail());
+
+        $this->assertSame('tiktok', $lead->utm_source);
+        $this->assertSame('paid_social', $lead->utm_medium, 'the medium is not folded into the source');
+        $this->assertSame('gardens_nov', $lead->utm_campaign);
+        $this->assertSame('villa', $lead->utm_term);
+        $this->assertSame('tt-123', $lead->click_id);
+    }
 }

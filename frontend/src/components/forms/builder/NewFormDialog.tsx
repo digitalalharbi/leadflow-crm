@@ -4,7 +4,7 @@ import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, Input, Modal, Select, Skeleton } from '@/components/ui'
 import { createForm, fetchFormTemplates } from '@/features/hub'
-import { fetchProjects } from '@/features/leads'
+import { projectListQuery } from '@/features/leads'
 import { useApiError } from '@/hooks/useApiError'
 import { cn } from '@/lib/cn'
 import { useUi } from '@/stores/ui'
@@ -17,7 +17,7 @@ export function NewFormDialog({ open, onClose, onCreated }: { open: boolean; onC
   const [name, setName] = useState('')
   const [project, setProject] = useState('')
   const [template, setTemplate] = useState('real_estate_interest')
-  const { data: projects } = useQuery({ queryKey: ['projects-simple'], queryFn: fetchProjects, enabled: open })
+  const { data: projects } = useQuery({ ...projectListQuery, enabled: open })
   const { data: templates } = useQuery({ queryKey: ['form-templates'], queryFn: fetchFormTemplates, enabled: open })
 
   const create = useMutation({

@@ -5,6 +5,7 @@ namespace App\Domain\Automation;
 use App\Models\Lead;
 use App\Models\Project;
 use App\Models\TenantSetting;
+use App\Support\TenantContext;
 
 /**
  * Every line the product draws, in one place, set at the workspace and
@@ -167,7 +168,10 @@ class Thresholds
     /** The workspace's own value for one threshold, for code that has no lead to hand. */
     public static function workspace(string $key): int
     {
-        return self::describe(TenantSetting::query()->first())[$key]['value'];
+        // The row the request's workspace already loaded; one more read only when nothing is bound (a job, the console).
+        $context = app(TenantContext::class)->get();
+
+        return self::describe($context !== null ? $context->settings : TenantSetting::query()->first())[$key]['value'];
     }
 
     /**

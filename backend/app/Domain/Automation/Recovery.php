@@ -115,6 +115,7 @@ class Recovery
                 return [
                     'ok' => true,
                     'result' => AutomationActionLog::RECOVERED,
+                    'channel' => $to,
                     'description' => $this->words($from, $to).' — '.($result['description'] ?? ''),
                 ];
             }

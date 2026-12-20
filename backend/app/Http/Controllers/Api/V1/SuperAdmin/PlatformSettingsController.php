@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Api\V1\SuperAdmin;
 
 use App\Domain\Campaigns\AdOAuth;
+use App\Domain\Integrations\IntegrationCapabilities;
 use App\Domain\Integrations\MetaOAuth;
+use App\Domain\Platform\PlatformAppCheck;
 use App\Domain\Platform\PlatformAudit;
 use App\Domain\Platform\PlatformSettings;
 use App\Domain\Sheets\GoogleOAuth;
 use App\Http\Controllers\Controller;
+use App\Models\PlatformSetting;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -18,7 +21,7 @@ use Illuminate\Validation\ValidationException;
  */
 class PlatformSettingsController extends Controller
 {
-    public function __construct(private PlatformSettings $settings, private PlatformAudit $audit) {}
+    public function __construct(private PlatformSettings $settings, private PlatformAudit $audit, private PlatformAppCheck $check) {}
 
     public function index()
     {
@@ -26,7 +29,22 @@ class PlatformSettingsController extends Controller
             'groups' => PlatformSettings::groups(),
             'settings' => $this->settings->describe(),
             'callbacks' => $this->callbacks(),
+            'apps' => $this->apps(),
         ]);
+    }
+
+    /**
+     * Ask the platform whether the saved app id and secret are its own. Reads nothing of any company and answers a code
+     * word only; the platform's reply is never kept.
+     */
+    public function test(Request $request, string $group)
+    {
+        abort_unless(isset(PlatformSettings::REQUIRED[$group]), 404);
+
+        $result = $this->check->run($group);
+        $this->audit->log('platform.settings.tested', $request->user(), null, null, ['group' => $group, 'result' => $result['code']]);
+
+        return ApiResponse::success(['result' => $result, 'apps' => $this->apps()]);
     }
 
     /**
@@ -101,6 +119,9 @@ class PlatformSettingsController extends Controller
             throw ValidationException::withMessages($errors);
         }
 
+        // A key that already had a console value is being replaced: that is a rotation, and the trail says so.
+        $rotated = array_values(array_intersect(array_keys($clean), PlatformSetting::query()->whereIn('key', array_keys($clean))->pluck('key')->all()));
+
         foreach ($clean as $key => $text) {
             $this->settings->put($key, $text, $request->user()->id);
             $set[] = $key;
@@ -110,14 +131,31 @@ class PlatformSettingsController extends Controller
         }
 
         if ($set || $cleared) {
-            $this->audit->log('platform.settings.updated', $request->user(), null, null, ['set' => $set, 'cleared' => $cleared]);
+            $this->audit->log('platform.settings.updated', $request->user(), null, null, ['set' => $set, 'cleared' => $cleared, 'rotated' => $rotated]);
         }
 
         return ApiResponse::success([
             'groups' => PlatformSettings::groups(),
             'settings' => $this->settings->describe(),
             'callbacks' => $this->callbacks(),
+            'apps' => $this->apps(),
         ]);
+    }
+
+    /**
+     * Per platform app: which keys it needs, which are still missing, the last check, and what the product can do with it.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function apps(): array
+    {
+        $capabilities = (new IntegrationCapabilities)->matrix();
+        $platformsOf = ['meta' => ['meta'], 'tiktok' => ['tiktok'], 'snapchat' => ['snapchat'], 'linkedin' => ['linkedin'], 'google' => ['google_ads']];
+
+        return collect($this->settings->completeness())->map(fn (array $state, string $group) => $state + [
+            'last_check' => $this->check->last($group),
+            'capabilities' => collect($platformsOf[$group])->mapWithKeys(fn (string $p) => [$p => $capabilities[$p]])->all(),
+        ])->all();
     }
 
     /**

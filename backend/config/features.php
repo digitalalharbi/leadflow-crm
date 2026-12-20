@@ -102,5 +102,12 @@ return [
         'report.section.exec_sales' => ['kind' => 'report_section', 'needs' => ['analytics.view', 'revenue.view']],
         'report.section.exec_automation' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
         'report.section.exec_tracking' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
+        // This period against the one before. Its money rows leave with the cost and revenue sections, whatever else is on.
+        'report.section.comparison' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
+        // Sales intelligence. Their cost and revenue figures leave with the cost and revenue sections, whatever else is on.
+        'report.section.sales_intel' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
+        'report.section.sales_breakdown' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
+        'report.section.loss_reasons' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
+        'report.section.automation_share' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
     ],
 ];

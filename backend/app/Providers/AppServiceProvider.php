@@ -29,6 +29,7 @@ use App\Models\Integration;
 use App\Models\Lead;
 use App\Models\MessageTemplate;
 use App\Models\Partner;
+use App\Models\PersonalAccessToken;
 use App\Models\Project;
 use App\Models\Tenant;
 use App\Models\TrackingLink;
@@ -60,6 +61,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -107,6 +109,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // One token write a minute, not one per call (see the model).
+        Sanctum::usePersonalAccessTokenModel(PersonalAccessToken::class);
+
         // What the platform owner set in the console wins over the server's environment.
         $this->app->make(PlatformSettings::class)->apply();
 

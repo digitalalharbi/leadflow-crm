@@ -17,6 +17,7 @@ class LeadEmailDraft
     private const SAMPLE = [
         'name' => 'خالد', 'agent' => 'نواف', 'project' => 'أبراج النخيل', 'city' => 'الرياض', 'price' => '850,000',
         'facts' => "الموقع: شمال الرياض\nيبدأ السعر من 850,000 ريال", 'questions' => '1. ما ميزانيتك التقريبية؟', 'link' => null,
+        'appointment_time' => '2026/12/24 الساعة 5:00 مساءً',
     ];
 
     public function __construct(
@@ -53,6 +54,15 @@ class LeadEmailDraft
         return ['subject' => $fill((string) $draft['subject']), 'html' => $html, 'text' => $body];
     }
 
+    /** A WhatsApp message as the customer will read it: the lead's own facts when one is named, sample ones otherwise. */
+    public function renderText(string $body, ?Lead $lead, User $actor): string
+    {
+        $tenant = app(TenantContext::class)->get() ?? $actor->tenant;
+        $company = (string) ($tenant?->branding?->company_name ?: $tenant?->name);
+
+        return $lead !== null ? $this->renderer->render($body, $lead, $actor) : $this->sample($body, $company);
+    }
+
     /**
      * @param  array<string,mixed>  $draft
      * @return string|null why it was not sent
@@ -80,10 +90,13 @@ class LeadEmailDraft
     {
         $values = self::SAMPLE + ['company' => $company ?: 'شركتك'];
 
-        return trim((string) preg_replace_callback(
-            '/\{\{\s*([a-z_]+)\s*\}\}/i',
-            fn (array $m) => (string) ($values[$m[1]] ?? ''),
+        $filled = (string) preg_replace_callback(
+            '/\{\{\s*([a-z_]+)\s*(?:\|([^{}]*))?\}\}/iu',
+            fn (array $m) => (string) (($values[strtolower($m[1])] ?? null) ?: trim($m[2] ?? '')),
             $text,
-        ));
+        );
+
+        // The same last sweep the real renderer makes: nothing braced reaches a preview either.
+        return trim((string) preg_replace('/\{\{[^}\n]*\}\}?|\{\{/u', '', $filled));
     }
 }

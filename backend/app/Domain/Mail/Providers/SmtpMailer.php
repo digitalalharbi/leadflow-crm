@@ -5,6 +5,7 @@ namespace App\Domain\Mail\Providers;
 use App\Domain\Mail\DeliveryResult;
 use App\Domain\Mail\MailerProvider;
 use App\Domain\Mail\OutboundEmail;
+use App\Support\OutboundGuard;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Throwable;
@@ -48,6 +49,10 @@ final class SmtpMailer implements MailerProvider
     {
         if (! $this->isConfigured()) {
             return DeliveryResult::failed('SMTP is not configured: '.implode(', ', $this->requires()).' missing.', retryable: false);
+        }
+
+        if ($blocked = OutboundGuard::refusal('smtp')) {
+            return DeliveryResult::failed($blocked, retryable: false);
         }
 
         try {

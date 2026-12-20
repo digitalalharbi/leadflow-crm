@@ -14,6 +14,8 @@ use App\Domain\Leads\LeadCounters;
 use App\Domain\Notifications\AlertKinds;
 use App\Domain\Notifications\NotificationPrefs;
 use App\Domain\Sales\RepPerformance;
+use App\Domain\Sales\SalesFilters;
+use App\Domain\Sales\SalesIntelligence;
 use App\Domain\Tracking\TrackingHealth;
 use App\Enums\Platform;
 use App\Models\Anomaly;
@@ -81,8 +83,8 @@ class DigestComposer
         $stats = [
             // Yesterday's arrivals, linked to exactly those — not to today's list.
             $this->stat('عملاء الأمس', $arrived, link: '/leads?date_from='.$yesterday->toDateString().'&date_to='.$yesterday->toDateString()),
-            $this->stat('بانتظار أول تواصل', $uncontacted, null, $uncontacted > 0 ? 'bad' : null, link: '/leads?status=new'),
-            $this->stat('باهتمام مرتفع', $hot, link: '/leads?temperature=hot'),
+            $this->stat('بانتظار أول تواصل', $uncontacted, null, $uncontacted > 0 ? 'bad' : null, link: '/leads?view=awaiting_contact'),
+            $this->stat('باهتمام مرتفع', $hot, link: '/leads?view=hot'),
             $this->stat('عملاء مهتمون بانتظار الرد', $interested->count(), null, $late->isNotEmpty() ? 'bad' : null, link: '/leads?view=interested'),
             $this->stat('تجاوز مهلة الرد', $late->count(), null, $late->isNotEmpty() ? 'bad' : null, link: '/work'),
             $this->stat('متابعات متأخرة', $followUps, null, $followUps > 0 ? 'bad' : null, link: '/follow-ups'),
@@ -240,6 +242,7 @@ class DigestComposer
             $stats[] = $this->stat('العائد على الإنفاق', $marketing['spend'] ? round($revenue / $marketing['spend'], 2).'x' : null, link: '/campaigns');
         }
 
+        array_push($stats, ...$this->salesIntelStats($user, $now->subDays(6)->startOfDay(), $now->endOfDay()));
         $stats[] = $this->stat('منصات في خطر', count($risk), null, $risk !== [] ? 'bad' : null, link: '/tracking');
 
         if ($failed !== null) {
@@ -316,6 +319,7 @@ class DigestComposer
             $stats[] = $this->stat('العائد على الإنفاق', $spent > 0 ? round($revenue / $spent, 2).'x' : null, link: '/campaigns');
         }
 
+        array_push($stats, ...$this->salesIntelStats($user, $from, $to));
         // The team: how fast it answered and how much of what arrived it reached.
         $stats[] = $this->stat('الرد في الوقت', $team['sla_compliance'] !== null ? $team['sla_compliance'].'%' : null, link: '/reports');
         $stats[] = $this->stat('نسبة التواصل', $team['contact_rate'] !== null ? $team['contact_rate'].'%' : null, link: '/reports');
@@ -354,6 +358,36 @@ class DigestComposer
                 ],
             ])),
         ];
+    }
+
+    /**
+     * The sales-intelligence lines every executive summary carries, from the same code as analytics and the reports:
+     * conversion, speed of first contact, sales cycle, and the share of the work automation did. A figure that cannot be
+     * known is a dash; its change is worked out from the raw values of both periods, never from rounded ones. The three
+     * counts it rests on (people, automation events, follow-up tasks) are never added together.
+     *
+     * @return list<array{label:string,value:string|int|float|null,change:?float,tone:?string,cost:bool,link:?string}>
+     */
+    private function salesIntelStats(User $user, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $filters = new SalesFilters($from, $to, viewer: $user);
+        $now = SalesIntelligence::figures($filters->cohort(), null, false, false);
+        $before = SalesIntelligence::figures($filters->previous()->cohort(), null, false, false);
+        $auto = SalesIntelligence::automationShare($filters);
+        $change = fn (string $k) => $now[$k] !== null && ($before[$k] ?? null) !== null && (float) $before[$k] > 0 ? round(((float) $now[$k] - (float) $before[$k]) / (float) $before[$k] * 100, 1) : null;
+
+        $stats = [
+            $this->stat('نسبة التحويل', $now['conversion_rate'] !== null ? $now['conversion_rate'].'%' : null, $change('conversion_rate'), link: '/reports?tab=intel'),
+            $this->stat('سرعة أول تواصل', $now['response_minutes'] !== null ? $now['response_minutes'].' د' : null, $change('response_minutes'), null, true, '/reports?tab=intel'),
+            $this->stat('مدة إغلاق الصفقة', $now['cycle_days'] !== null ? $now['cycle_days'].' يوم' : null, $change('cycle_days'), null, true, '/reports?tab=intel'),
+        ];
+
+        if (Permissions::has($user, 'automation.view')) {
+            $stats[] = $this->stat('نصيب الأتمتة من العمل', $auto['share'] !== null ? $auto['share'].'%' : null, link: '/automation');
+            $stats[] = $this->stat('وقت وفّرته الأتمتة (تقدير)', $auto['estimated_minutes'] !== null ? $auto['estimated_minutes'].' د' : null, link: '/automation');
+        }
+
+        return $stats;
     }
 
     // ------------------------------------------------------------------ the lists the summaries share

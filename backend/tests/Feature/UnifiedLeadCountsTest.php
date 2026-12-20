@@ -120,6 +120,12 @@ class UnifiedLeadCountsTest extends TestCase
         $this->assertSame(2, $ops['answers']['hot']);
         $this->assertSame(2, collect($manager['temperature'])->firstWhere('key', 'hot')['count']);
 
+        // The pipeline's per-stage hot numbers add up to the same two: a lost lead keeps its temperature, never its
+        // place in the hot count.
+        $stages = collect($this->data('/api/v1/pipeline/overview')['stages']);
+        $this->assertSame(2, (int) $stages->sum('hot'));
+        $this->assertSame(0, (int) $stages->firstWhere('status', 'lost')['hot']);
+
         // Uncontacted: the nurtured lead and the one inside the target; never imported history.
         $this->assertSame(2, $segments['uncontacted']);
         $this->assertSame(2, $work['uncontacted']);

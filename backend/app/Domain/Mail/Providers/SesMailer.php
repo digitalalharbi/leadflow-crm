@@ -5,6 +5,7 @@ namespace App\Domain\Mail\Providers;
 use App\Domain\Mail\DeliveryResult;
 use App\Domain\Mail\MailerProvider;
 use App\Domain\Mail\OutboundEmail;
+use App\Support\OutboundGuard;
 use Aws\Ses\SesClient;
 use Aws\SesV2\SesV2Client;
 use Illuminate\Support\Facades\Mail;
@@ -48,6 +49,10 @@ final class SesMailer implements MailerProvider
     {
         if (! $this->isConfigured()) {
             return DeliveryResult::failed('SES is not configured: '.implode(', ', $this->requires()).' missing.', retryable: false);
+        }
+
+        if ($blocked = OutboundGuard::refusal('ses')) {
+            return DeliveryResult::failed($blocked, retryable: false);
         }
 
         try {

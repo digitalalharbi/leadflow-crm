@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Conversions\ExporterRegistry;
 use App\Domain\Integrations\IntegrationCapabilities;
 use App\Domain\Platform\PlatformAppCheck;
 use App\Models\AdAccount;
@@ -153,11 +154,14 @@ class IntegrationAppsAndCapabilitiesTest extends TestCase
         foreach (['tiktok', 'snapchat', 'linkedin', 'meta'] as $platform) {
             $this->assertNotNull($matrix[$platform]['lead_pull']['status'], "$platform pulls leads in code");
         }
-        // Only Meta and TikTok have a conversion destination in code.
-        $this->assertNotNull($matrix['meta']['conversions']['status']);
-        $this->assertNotNull($matrix['tiktok']['conversions']['status']);
-        foreach (['snapchat', 'google_ads', 'linkedin', 'x'] as $platform) {
-            $this->assertNull($matrix[$platform]['conversions']['status'], "$platform has no conversion adapter");
+        // The conversions column follows the exporters that exist in code, platform by platform.
+        $exporters = app(ExporterRegistry::class);
+        foreach (['meta', 'tiktok', 'snapchat', 'google_ads', 'linkedin', 'x'] as $platform) {
+            $this->assertTrue($exporters->has($platform));
+            $this->assertSame(IntegrationCapabilities::IMPLEMENTED, $matrix[$platform]['conversions']['status'], "$platform has a conversion adapter");
+        }
+        foreach (['whatsapp', 'email', 'website'] as $platform) {
+            $this->assertFalse($exporters->has($platform));
         }
     }
 

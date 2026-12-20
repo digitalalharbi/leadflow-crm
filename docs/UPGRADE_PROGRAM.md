@@ -128,3 +128,5 @@ counters are being unified by another change, so a remaining difference between 
 - 2026-12-21: Tracking period uses option chips; the tracking wizard, Users role and Integrations selects are next, with their e2e specs (tracking-hub, roles) updated in the same change. `IMPLEMENTED_NOT_VERIFIED`.
 
 - 2026-12-21: CSV import project choice uses option chips (column mapping stays a select per header). `IMPLEMENTED_NOT_VERIFIED`.
+
+- 2026-12-21: The integrations capability matrix read "no conversion adapter" for Snapchat, Google Ads, LinkedIn and X although all four exporters exist; the conversions column now follows the exporter registry so it cannot drift. New `ConversionDestinationsTest` sends a won lead to Snapchat, TikTok and LinkedIn with fake HTTP (no real customer, no identifier in clear) and proves another workspace's keys are never used. `IMPLEMENTED_NOT_VERIFIED`: no real platform account tried. Google Ads and X exporters are not exercised by a send test yet (they mint tokens / sign OAuth 1.0a).

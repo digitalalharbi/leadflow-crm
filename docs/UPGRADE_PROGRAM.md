@@ -93,6 +93,11 @@ counters are being unified by another change, so a remaining difference between 
 ### 2026-12-20 — Reports platforms tab on the ring and ranked board (`feat/reports-platforms-board`)
 
 - Reports → Platforms: the grouped bars become the shared ring and ranked board (platform share, switchable measure: leads, qualified, appointments, won). The Dashboard keeps its own platform chart. Frontend only; `IMPLEMENTED_NOT_VERIFIED`.
+### 2026-12-20 — agents page picker (`feat/agents-tiles`)
+
+- Agents: the plain name list becomes icon tiles, each with a one-line role (orchestrator, campaigns, analyst, creative, leads, reports). Same test ids. Frontend only. `IMPLEMENTED_NOT_VERIFIED`.
+- Without an AI key the agents still answer from rules and say so; adding a key is the owner's step (Agents → add key).
+- Read on production 2026-12-20 (Automation → why they failed): all 281 failed steps in the period are platform-mail login failures (`MAIL_PASSWORD`), an owner-only fix, not a code defect. The success ring leaves set-up gaps out on purpose and says so.
 ### 2026-12-20 — sheet rows dated long ago are history (`fix/sla-excludes-imported`)
 
 - Cause of the dashboard counting weeks-old sheet leads as past the 30-minute first-contact target: the Google Sheets importer dropped the row's own date, so every row became "created now" and was never marked history. The ad-platform puller already filed leads older than 7 days as history; the sheet importer now does the same (unreadable, empty or future dates stay live).

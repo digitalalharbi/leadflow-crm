@@ -10,6 +10,7 @@ import {
   AttributionSection, AutomationSection, CampaignsSection, ComparisonSection, FunnelSection, InsightsSection, InterestedSection, KpiCards, PlatformsSection,
   QualificationSection, RecommendationsSection, ReservationsSection, StatementSection, SourcesSection, TeamSection, TrackingHealthSection, TrendSection, useReportCtx, VisitsSection,
 } from '@/components/reports/ReportSections'
+import { AutomationShareSection, LossReasonsSection, SalesBreakdownSection, SalesIntelSection } from '@/components/reports/SalesIntelSections'
 import { useBrandingTheme, usesOwnColours } from '@/hooks/useBrandingTheme'
 import { useDocumentTitle } from '@/lib/brand'
 import { Logo } from '@/components/brand'
@@ -110,7 +111,7 @@ function Shell({ children, workspace }: { children: React.ReactNode; workspace?:
 }
 
 /** The sections that read best side by side take half a row; everything else a whole one. */
-const HALF = new Set(['statement', 'interested', 'qualification', 'visits', 'reservations', 'automation', 'platforms', 'team', 'funnel', 'comparison'])
+const HALF = new Set(['statement', 'interested', 'qualification', 'visits', 'reservations', 'automation', 'platforms', 'team', 'funnel', 'comparison', 'loss_reasons', 'automation_share'])
 
 export function ReportView({ data, refreshing = false }: { data: SharedReportData; refreshing?: boolean }) {
   const { t, i18n } = useTranslation()
@@ -128,6 +129,10 @@ export function ReportView({ data, refreshing = false }: { data: SharedReportDat
       case 'reservations': return <ReservationsSection ctx={ctx} />
       case 'trend': return <TrendSection ctx={ctx} />
       case 'comparison': return <ComparisonSection ctx={ctx} />
+      case 'sales_intel': return <SalesIntelSection ctx={ctx} />
+      case 'sales_breakdown': return <SalesBreakdownSection ctx={ctx} />
+      case 'loss_reasons': return <LossReasonsSection ctx={ctx} />
+      case 'automation_share': return <AutomationShareSection ctx={ctx} />
       case 'platforms': return <PlatformsSection ctx={ctx} />
       case 'campaigns': return <CampaignsSection ctx={ctx} />
       case 'attribution': return <AttributionSection ctx={ctx} />

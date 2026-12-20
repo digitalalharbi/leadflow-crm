@@ -18,6 +18,7 @@ import { WeeklyReportsTab } from '@/components/reports/WeeklyReportsTab'
 import { SalesIntelligence } from '@/components/reports/SalesIntelligence'
 import { ShareTab } from '@/components/reports/ShareTab'
 import { QualityTab } from '@/components/reports/QualityTab'
+import { SalesIntelTab } from '@/components/reports/SalesIntelTab'
 import { SpendModal } from '@/components/reports/SpendModal'
 import { InsightStrip } from '@/components/reports/InsightStrip'
 import { useApiError } from '@/hooks/useApiError'
@@ -35,7 +36,7 @@ import {
 import type { CampaignQualityRow, DashboardData, Project, Ref, ReportRow } from '@/types/api'
 import { cn } from '@/lib/cn'
 
-const TABS = ['overview', 'marketing', 'quality', 'campaigns', 'platforms', 'team', 'lost', 'drivers', 'weekly', 'share'] as const
+const TABS = ['overview', 'intel', 'marketing', 'quality', 'campaigns', 'platforms', 'team', 'lost', 'drivers', 'weekly', 'share'] as const
 type Tab = (typeof TABS)[number]
 
 /** The analyses that come with the advanced-reports feature; the server refuses their data on a plan without it. */
@@ -286,6 +287,8 @@ export function ReportsPage() {
       )}
 
       {tab === 'drivers' && <DriversTab query={drivers} translateError={translateError} />}
+
+      {tab === 'intel' && <SalesIntelTab dateFrom={dateFrom || undefined} dateTo={dateTo || undefined} projectId={projectId || undefined} source={platform || undefined} ownerId={assignedTo || undefined} />}
 
       {tab === 'marketing' && <MarketingSalesTab dateFrom={dateFrom || undefined} dateTo={dateTo || undefined} />}
 

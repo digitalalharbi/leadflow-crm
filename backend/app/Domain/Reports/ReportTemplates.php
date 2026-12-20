@@ -2,6 +2,7 @@
 
 namespace App\Domain\Reports;
 
+use App\Domain\Sales\SalesIntelligence;
 use App\Models\Partner;
 use App\Models\ReportShare;
 
@@ -25,6 +26,8 @@ class ReportTemplates
         'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking',
         // The period-against-period board: every figure the report may show, with its raw value a period earlier.
         'comparison',
+        // Sales intelligence: the headline figures, the same figures cut three ways, why leads were lost, and what automation did.
+        'sales_intel', 'sales_breakdown', 'loss_reasons', 'automation_share',
     ];
 
     /**
@@ -45,6 +48,10 @@ class ReportTemplates
         'platforms' => ['type' => 'chart', 'metrics' => ['leads', 'spend', 'revenue'], 'money_metrics' => ['spend', 'revenue']],
         'campaigns' => ['type' => 'table', 'metrics' => ['leads', 'qualified', 'interested', 'visits', 'reservations', 'won', 'spend', 'cpl', 'cac', 'roas', 'revenue'], 'money_metrics' => ['spend', 'cpl', 'cac', 'roas', 'revenue']],
         'sources' => ['type' => 'table', 'metrics' => ['leads', 'contacted', 'qualified', 'won', 'response_minutes', 'score']],
+        'sales_intel' => ['type' => 'card', 'metrics' => SalesIntelligence::FIGURES, 'money_metrics' => ['cpl', 'cost_per_opportunity', 'revenue', 'avg_deal']],
+        'sales_breakdown' => ['type' => 'table', 'metrics' => SalesIntelligence::FIGURES, 'money_metrics' => ['cpl', 'cost_per_opportunity', 'revenue', 'avg_deal']],
+        'loss_reasons' => ['type' => 'chart', 'metrics' => []],
+        'automation_share' => ['type' => 'chart', 'metrics' => ['share', 'events', 'leads', 'tasks', 'takeover_rate', 'estimated_minutes']],
         'comparison' => ['type' => 'table', 'metrics' => ['leads', 'interested', 'visits', 'reservations', 'won', 'spend', 'cpl', 'cac', 'roas', 'revenue'], 'money_metrics' => ['spend', 'cpl', 'cac', 'roas', 'revenue']],
     ];
 
@@ -79,7 +86,7 @@ class ReportTemplates
     ];
 
     /** What a partner's report may never carry, whatever was switched on: the company's own cost and other people's data. */
-    public const NOT_FOR_PARTNERS = ['kpi_cost', 'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking'];
+    public const NOT_FOR_PARTNERS = ['kpi_cost', 'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking', 'sales_intel', 'sales_breakdown', 'loss_reasons', 'automation_share'];
 
     /**
      * Every section's descriptor: what it is and which figures it can carry. Built from SECTIONS so a

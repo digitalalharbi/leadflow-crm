@@ -59,17 +59,17 @@ test.describe('عوامل الإغلاق — conversion drivers', () => {
     await expect(page.getByTestId('drivers-score')).toContainText('يشمل العملاء الذين وصلوا قبل')
   })
 
-  /** An empty band shows a dash. Zero would read as "none of these convert". */
+  /** An empty band shows a dash for its win rate. Zero would read as "none of these convert". */
   test('an empty band is a dash, never a zero', async ({ page }) => {
     const card = page.getByTestId('drivers-speed')
 
-    /*
-     * `toContainText` rather than reading `innerText` once. The card renders
-     * its header before the query resolves, so a single read catches the title
-     * and nothing else — which is how this test failed the first time it ran.
-     */
-    await expect(card).toContainText('لا عملاء في هذه الشريحة')
-    await expect(card).toContainText('—')
+    // The board opens on lead counts, where "no leads" is a real zero. The rate is the next chip.
+    await expect(card.getByTestId('ranked-metric-win_rate')).toBeVisible()
+    await card.getByTestId('ranked-metric-win_rate').click()
+
+    const empty = card.getByTestId('ranked-row-never')
+    await expect(empty).toContainText('—')
+    await expect(empty).not.toContainText('0%')
   })
 
   /** The obligation that lets a chart encode a rate as a length. */

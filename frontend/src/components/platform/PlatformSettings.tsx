@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Undo2 } from 'lucide-react'
+import { PlugZap, Undo2 } from 'lucide-react'
 import { Badge, Button, Card, CardBody, ErrorState, Input, SkeletonCards, Tabs } from '@/components/ui'
-import { apiGet, apiPatch } from '@/lib/api'
+import { apiGet, apiPatch, apiPost } from '@/lib/api'
+import { CapabilityChips } from '@/components/integrations/CapabilityChips'
+import type { CapabilityRow } from '@/features/integrationCapabilities'
 import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
 import { cn } from '@/lib/cn'
@@ -20,7 +22,23 @@ interface PlatformSettingRow {
   value: string | number | boolean | null
 }
 
+type CheckCode = 'accepted' | 'rejected' | 'incomplete' | 'unchecked' | 'unreachable'
+
+/** One platform app: what it still lacks, the last answer from the platform, and what the product does with it. */
+interface AppState {
+  required: string[]
+  missing: string[]
+  ready: boolean
+  last_check: { code: CheckCode; at: string } | null
+  capabilities: Record<string, CapabilityRow>
+}
+
+const CHECK_TONE: Record<CheckCode, 'success' | 'danger' | 'warning' | 'neutral'> = {
+  accepted: 'success', rejected: 'danger', unreachable: 'warning', incomplete: 'warning', unchecked: 'neutral',
+}
+
 interface SettingsPayload {
+  apps?: Record<string, AppState>
   groups: string[]
   settings: PlatformSettingRow[]
   /** The return addresses to register in each platform's developer console. */
@@ -63,6 +81,15 @@ export function PlatformSettings() {
     onError: (caught) => toast(translateError(caught), 'error'),
   })
 
+  const test = useMutation({
+    mutationFn: (g: string) => apiPost<{ result: { code: CheckCode }; apps: Record<string, AppState> }>(`/super-admin/settings/${g}/test`),
+    onSuccess: (reply) => {
+      queryClient.setQueryData<SettingsPayload>(['platform-settings'], (current) => (current ? { ...current, apps: reply.apps } : current))
+      toast(t(`platformAdmin.settings.check.${reply.result.code}`), reply.result.code === 'accepted' ? 'success' : 'info')
+    },
+    onError: (caught) => toast(translateError(caught), 'error'),
+  })
+
   if (isLoading) return <SkeletonCards count={3} />
   if (isError || !data) return <ErrorState onRetry={() => void refetch()} />
 
@@ -81,6 +108,16 @@ export function PlatformSettings() {
         onChange={setGroup}
         items={data.groups.map((g) => ({ key: g, label: t(`platformAdmin.settings.groups.${g}`), count: dirtyInGroup(g) || undefined }))}
       />
+
+      {data.apps?.[group] && (
+        <AppStrip
+          group={group}
+          app={data.apps[group]}
+          testing={test.isPending}
+          dirty={dirtyInGroup(group) > 0}
+          onTest={() => test.mutate(group)}
+        />
+      )}
 
       <Card>
         <CardBody className="grid gap-4 md:grid-cols-2">
@@ -172,5 +209,30 @@ export function PlatformSettings() {
         </Button>
       </div>
     </div>
+  )
+}
+
+
+/**
+ * The app's state at a glance: keys complete or not, the platform's last answer, and a test. Test is offered only on
+ * saved keys: an unsaved draft would be testing something the server does not have yet.
+ */
+function AppStrip({ group, app, testing, dirty, onTest }: { group: string; app: AppState; testing: boolean; dirty: boolean; onTest: () => void }) {
+  const { t } = useTranslation()
+
+  return (
+    <Card data-testid={`app-strip-${group}`}>
+      <CardBody className="flex flex-wrap items-center gap-2">
+        <Badge tone={app.ready ? 'success' : 'warning'} testId="app-keys-state">
+          {app.ready ? t('platformAdmin.settings.keysComplete') : t('platformAdmin.settings.keysMissing', { count: app.missing.length })}
+        </Badge>
+        {app.last_check && <Badge tone={CHECK_TONE[app.last_check.code]} testId="app-last-check">{t(`platformAdmin.settings.check.${app.last_check.code}`)}</Badge>}
+        <span className="flex-1" />
+        {Object.entries(app.capabilities).map(([platform, row]) => <CapabilityChips key={platform} row={row} />)}
+        <Button size="sm" variant="outline" icon={<PlugZap className="size-4" />} loading={testing} disabled={!app.ready || dirty} onClick={onTest} data-testid="app-test">
+          {t('platformAdmin.settings.test')}
+        </Button>
+      </CardBody>
+    </Card>
   )
 }

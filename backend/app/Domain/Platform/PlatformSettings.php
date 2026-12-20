@@ -49,7 +49,7 @@ class PlatformSettings
         'bounce.username' => ['bounce', self::TEXT, ['services.bounce_mailbox.username'], ['max:255']],
         'bounce.password' => ['bounce', self::SECRET, ['services.bounce_mailbox.password']],
 
-        'meta.app_id' => ['meta', self::TEXT, ['integrations.meta.app_id'], ['max:120']],
+        'meta.app_id' => ['meta', self::TEXT, ['integrations.meta.app_id'], ['max:120', 'regex:/^\d{3,24}$/']],
         'meta.app_secret' => ['meta', self::SECRET, ['integrations.meta.app_secret']],
         'meta.verify_token' => ['meta', self::SECRET, ['integrations.meta.verify_token']],
 
@@ -62,7 +62,7 @@ class PlatformSettings
         'linkedin.client_id' => ['linkedin', self::TEXT, ['integrations.linkedin.client_id'], ['max:200']],
         'linkedin.client_secret' => ['linkedin', self::SECRET, ['integrations.linkedin.client_secret']],
 
-        'google_ads.client_id' => ['google', self::TEXT, ['integrations.google_ads.client_id'], ['max:200']],
+        'google_ads.client_id' => ['google', self::TEXT, ['integrations.google_ads.client_id'], ['max:200', 'regex:/^[A-Za-z0-9._-]+\.apps\.googleusercontent\.com$/']],
         'google_ads.client_secret' => ['google', self::SECRET, ['integrations.google_ads.client_secret']],
         'google_ads.developer_token' => ['google', self::SECRET, ['integrations.google_ads.developer_token']],
         'google_sheets.client_id' => ['google', self::TEXT, ['integrations.google_sheets.client_id'], ['max:200']],
@@ -71,6 +71,20 @@ class PlatformSettings
         'google_sheets.project_number' => ['google', self::TEXT, ['integrations.google_sheets.picker_app_id'], ['regex:/^[0-9]{4,20}$/']],
 
         'ai.anthropic_key' => ['ai', self::SECRET, ['services.anthropic.key']],
+    ];
+
+    /**
+     * The keys a platform's app cannot work without, per settings group. A group missing from here has no app to
+     * register (mail, bounce, AI): it is complete whenever its owner says so.
+     *
+     * @var array<string, list<string>>
+     */
+    public const REQUIRED = [
+        'meta' => ['meta.app_id', 'meta.app_secret'],
+        'tiktok' => ['tiktok.app_id', 'tiktok.app_secret'],
+        'snapchat' => ['snapchat.client_id', 'snapchat.client_secret'],
+        'linkedin' => ['linkedin.client_id', 'linkedin.client_secret'],
+        'google' => ['google_ads.client_id', 'google_ads.client_secret', 'google_ads.developer_token'],
     ];
 
     /** What the environment gave each config path before any console value was applied. */
@@ -146,6 +160,24 @@ class PlatformSettings
                 'value' => $type === self::SECRET || $source === 'unset' ? null : config($path),
             ];
         })->values()->all();
+    }
+
+    /**
+     * Whether each platform app has what it needs, by name only: which keys are missing, never what any value is.
+     *
+     * @return array<string, array{required: list<string>, missing: list<string>, ready: bool}>
+     */
+    public function completeness(): array
+    {
+        $byKey = collect($this->describe())->keyBy('key');
+        $out = [];
+
+        foreach (self::REQUIRED as $group => $keys) {
+            $missing = array_values(array_filter($keys, fn (string $k) => ! ($byKey[$k]['configured'] ?? false)));
+            $out[$group] = ['required' => $keys, 'missing' => $missing, 'ready' => $missing === []];
+        }
+
+        return $out;
     }
 
     /** The cache key of the saved values (installation-wide: platform settings belong to no workspace). */

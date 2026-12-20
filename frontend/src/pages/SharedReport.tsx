@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, Input, Skeleton } from '@/components/ui'
 import { ExecPageSection } from '@/components/reports/ExecPages'
 import {
-  AttributionSection, AutomationSection, CampaignsSection, FunnelSection, InsightsSection, InterestedSection, KpiCards, PlatformsSection,
+  AttributionSection, AutomationSection, CampaignsSection, ComparisonSection, FunnelSection, InsightsSection, InterestedSection, KpiCards, PlatformsSection,
   QualificationSection, RecommendationsSection, ReservationsSection, StatementSection, SourcesSection, TeamSection, TrackingHealthSection, TrendSection, useReportCtx, VisitsSection,
 } from '@/components/reports/ReportSections'
 import { useBrandingTheme, usesOwnColours } from '@/hooks/useBrandingTheme'
@@ -110,7 +110,7 @@ function Shell({ children, workspace }: { children: React.ReactNode; workspace?:
 }
 
 /** The sections that read best side by side take half a row; everything else a whole one. */
-const HALF = new Set(['statement', 'interested', 'qualification', 'visits', 'reservations', 'automation', 'platforms', 'team', 'funnel'])
+const HALF = new Set(['statement', 'interested', 'qualification', 'visits', 'reservations', 'automation', 'platforms', 'team', 'funnel', 'comparison'])
 
 export function ReportView({ data, refreshing = false }: { data: SharedReportData; refreshing?: boolean }) {
   const { t, i18n } = useTranslation()
@@ -127,6 +127,7 @@ export function ReportView({ data, refreshing = false }: { data: SharedReportDat
       case 'visits': return <VisitsSection ctx={ctx} />
       case 'reservations': return <ReservationsSection ctx={ctx} />
       case 'trend': return <TrendSection ctx={ctx} />
+      case 'comparison': return <ComparisonSection ctx={ctx} />
       case 'platforms': return <PlatformsSection ctx={ctx} />
       case 'campaigns': return <CampaignsSection ctx={ctx} />
       case 'attribution': return <AttributionSection ctx={ctx} />

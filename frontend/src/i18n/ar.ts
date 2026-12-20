@@ -1,6 +1,16 @@
 import { publicPageAr } from './publicPage.ar'
 
 export default {
+  boards: {
+    open: 'افتح العملاء', 
+    overall: 'التحويل الكلي', overallHint: 'آخر مرحلة من أول مرحلة', leak: 'أكبر تسرّب', leakHint: 'الخطوة اللي ضاع فيها أكبر نسبة من العملاء',
+    sources: 'المصادر', volume: 'العدد', ofTotal: 'من الإجمالي', cost: 'التكلفة',
+    metric: 'المقياس', search: 'ابحث', sortName: 'الاسم', more: 'و{{count}} غيرها', less: 'أقل',
+    filter: 'تصفية', filters: { all: 'الكل', good: 'تحسّن', bad: 'تراجع' }, sortChange: 'رتّب حسب التغيّر',
+    trendsHint: 'الفترة {{now}} مقابل {{before}}. المقارنة من الأرقام الأصلية، وغياب الرقم يظهر شرطة.',
+    now: 'الآن', before: 'قبلها', compare: 'الفترة مقابل السابقة', clear: 'مسح', projects: 'المشروع', owners: 'المسؤول', platforms: 'المنصة',
+    from: 'من', to: 'إلى', otherSources: 'غيرها',
+  },
   dateRange: {
     today: 'اليوم', yesterday: 'أمس', last7: 'آخر 7 أيام', last30: 'آخر 30 يومًا', week: 'هذا الأسبوع', month: 'هذا الشهر', lastMonth: 'الشهر الماضي', year: 'السنة الحالية', custom: 'تخصيص', all: 'الكل',
   },
@@ -298,7 +308,9 @@ export default {
     preset: { executive_management: 'الإدارة التنفيذية', marketing: 'التسويق', sales: 'المبيعات', client: 'العميل', investor: 'المستثمر', partner: 'الشريك' },
     presetHint: { executive_management: 'التسويق والمبيعات والأتمتة والتتبع — ٣٠ يومًا مع المقارنة', marketing: 'الإنفاق والحملات والإسناد', sales: 'الفريق والمسار والزيارات', client: 'بلا تكلفة ولا إيراد', investor: 'العائد والحجوزات — ٩٠ يومًا', partner: 'عملاء شريك واحد فقط' },
     presetUnavailable: 'يحتاج صلاحية لا تملكها',
-    section: { sources: 'المصادر وجودة العملاء', exec_marketing: 'الإدارة: التسويق', exec_sales: 'الإدارة: المبيعات', exec_automation: 'الإدارة: الأتمتة', exec_tracking: 'الإدارة: التتبع', kpi_volume: 'الأرقام (عملاء، مهتمون، زيارات، حجوزات، صفقات)', kpi_cost: 'التكلفة (الإنفاق، تكلفة العميل، تكلفة الصفقة، العائد)', kpi_revenue: 'الإيراد', funnel: 'المسار', interested: 'المهتمون', qualification: 'التأهيل', visits: 'الزيارات', reservations: 'الحجوزات', trend: 'الاتجاه اليومي', platforms: 'المنصات', campaigns: 'جدول الحملات', attribution: 'نسب الفضل', team: 'فريق المبيعات', automation: 'الأتمتة', tracking_health: 'صحة التتبع', insights: 'الرؤى', recommendations: 'التوصيات', statement: 'كشف الشريك' },
+    layouts: { title: 'قوالبي', save: 'احفظ كقالب' }, draftError: 'تعذّرت المعاينة', draftPreview: 'معاينة قبل الحفظ', figures: 'الأرقام',
+    metric: { leads: 'العملاء', interested: 'المهتمون', visits: 'الزيارات', reservations: 'الحجوزات', won: 'الصفقات', spend: 'الإنفاق', cpl: 'تكلفة العميل', cac: 'تكلفة الاكتساب', roas: 'العائد', revenue: 'الإيراد', qualified: 'مؤهلون', contacted: 'تم التواصل', response_minutes: 'سرعة الرد', score: 'الجودة', rate: 'النسبة', lost: 'الفاقد', cost: 'التكلفة' },
+    section: { comparison: 'مقارنة بالفترة السابقة', sources: 'المصادر وجودة العملاء', exec_marketing: 'الإدارة: التسويق', exec_sales: 'الإدارة: المبيعات', exec_automation: 'الإدارة: الأتمتة', exec_tracking: 'الإدارة: التتبع', kpi_volume: 'الأرقام (عملاء، مهتمون، زيارات، حجوزات، صفقات)', kpi_cost: 'التكلفة (الإنفاق، تكلفة العميل، تكلفة الصفقة، العائد)', kpi_revenue: 'الإيراد', funnel: 'المسار', interested: 'المهتمون', qualification: 'التأهيل', visits: 'الزيارات', reservations: 'الحجوزات', trend: 'الاتجاه اليومي', platforms: 'المنصات', campaigns: 'جدول الحملات', attribution: 'نسب الفضل', team: 'فريق المبيعات', automation: 'الأتمتة', tracking_health: 'صحة التتبع', insights: 'الرؤى', recommendations: 'التوصيات', statement: 'كشف الشريك' },
     layoutHint: 'رتّب الأقسام بالسحب أو بالأسهم، وفعّل ما تريد، وحدّد من يراه وأي فترة.', moveUp: 'أعلى', moveDown: 'أسفل', visibility: 'من يراه', scope: 'الفترة', scopeReport: 'كما في التقرير',
     visibleTo: { public: 'كل من لديه الرابط', team: 'الفريق فقط' },
     compare: 'قارن بالفترة السابقة', compareHint: 'بجانب كل رقم الفترة التي قبلها.', refresh: 'تحديث الصفحة المفتوحة', refreshEvery: { 30: 'كل ٣٠ ثانية', 60: 'كل دقيقة', 300: 'كل ٥ دقائق', 900: 'كل ١٥ دقيقة' },
@@ -2648,6 +2660,7 @@ export default {
   },
 
   adConnections: {
+    reconnect: 'أعد الربط',
     pageId: 'رقم صفحة النموذج', pullLeads: 'اسحب العملاء من هذا الحساب', pullLeadsOne: 'اختر حسابًا واحدًا لسحب العملاء.', pullingLeads: 'بنسحب العملاء من هذا الحساب كل خمس دقايق',
     accountsFailed: 'ما قدرنا نقرأ الحسابات. أعد الربط وجرّب مرة ثانية.',
     accounts: 'الحسابات', noAccounts: 'ما فيه حسابات على هذا الربط.', syncNow: 'حدّث الآن', updatedNow: 'تم التحديث: {{accounts}} حساب و{{campaigns}} حملة',
@@ -2754,6 +2767,11 @@ export default {
     perLead: 'إيراد/عميل',
     rate: { valid_rate: 'صالح', contactable_rate: 'يمكن التواصل', engaged_rate: 'تفاعل', qualified_rate: 'مؤهل', appointment_rate: 'موعد', won_rate: 'صفقة' },
     col: { spend: 'الصرف', leads: 'عملاء', valid: 'صالحون', contactable: 'قابلون للتواصل', engaged: 'تفاعلوا', qualified: 'مؤهلون', appointments: 'مواعيد', won: 'صفقات', revenue: 'الإيراد', revenue_per_lead: 'إيراد/عميل', cpl: 'تكلفة العميل', cpql: 'تكلفة المؤهل', cac: 'تكلفة الصفقة', roas: 'العائد' },
+  },
+  capabilities: {
+    name: { oauth: 'ربط بالموافقة', lead_pull: 'سحب العملاء', webhook: 'استقبال مباشر', periodic_sync: 'مزامنة دورية', history_import: 'استيراد السجل', conversions: 'إرسال النتائج للمنصة', messaging: 'مراسلة', reconnect: 'إعادة الربط' },
+    status: { VERIFIED: 'مُثبت', IMPLEMENTED_NOT_VERIFIED: 'مبني وما جُرّب مع المنصة', AWAITING_CREDENTIALS: 'ينتظر مفاتيح', BLOCKED_EXTERNAL: 'معطّل من طرف خارجي' },
+    reason: { not_built: 'غير مبني', not_offered: 'ما ينطبق', platform_has_no_push: 'المنصة ما ترسل لنا', platform_pushes_only: 'المنصة ترسل فقط', platform_has_no_lead_forms: 'المنصة بلا نماذج عملاء', signs_per_workspace: 'مفاتيح خاصة بكل مساحة', token_per_workspace: 'رمز خاص بكل مساحة' },
   },
   conversionHealth: {
     title: 'إرجاع النتائج للمنصات',
@@ -2943,6 +2961,7 @@ export default {
   },
   reports: {
     insights: {
+      short: { leads_up: 'وصول العملاء', leads_down: 'وصول العملاء', leads_steady: 'وصول العملاء', leads_this_month: 'عملاء الشهر', best_source: 'أفضل مصدر', response_slow: 'تأخّر الرد', response_fast: 'الرد (دقيقة)', biggest_leak: 'أكبر تسرّب' },
       title: 'ما يقوله الرقم',
       leads_this_month: 'وصل {{count}} عميل خلال ٣٠ يومًا.',
       leads_up: 'ارتفع وصول العملاء {{change}}٪ ({{previous}} ← {{count}}).',
@@ -3290,14 +3309,24 @@ export default {
     health: {
       connected: 'متصل', receiving: 'يستقبل أحداثًا', atRisk: 'في خطر', window: 'الفترة', success: 'نسبة ما قُبل', events: 'حدث', never: 'لم يصل شيء',
       offline: 'التحويلات الراجعة', wonWaiting: '{{count}} صفقة لم تُرسل', rejected: '{{count}} مرفوض', duplicates: '{{count}} مكرر', noUtm: '{{percent}}% بلا UTM', unattributed: '{{percent}}% بلا إسناد',
-      status: { healthy: 'سليم', attention: 'يحتاج انتباه', risk: 'في خطر', idle: 'غير متصل' },
+      status: { healthy: 'سليم', attention: 'يحتاج انتباه', risk: 'في خطر', idle: 'لا نشاط' },
     },
+    origins: {
+      title: 'من أين جاء العملاء', paidGap: 'عملاء المنصات المدفوعة بلا حملة', noData: 'لا عملاء في هذه الفترة', makeLink: 'أنشئ رابطًا', reconnect: 'أعد الربط', ok: 'لا نقص',
+      cls: { tracked: 'رابط تتبع', campaign: 'حملة معروفة', organic: 'عضوي ومباشر', untraceable: 'لا أثر له', paid_missing: 'مدفوع بلا حملة' },
+      capsTitle: 'وش ترسل كل منصة',
+      field: { campaign: 'حملة', adset: 'مجموعة', ad: 'إعلان', form: 'نموذج', lead_id: 'رقم العميل', click_id: 'معرف النقرة', utm: 'UTM' },
+      cap: { yes: 'ترسله', partial: 'حسب الإعداد', no: 'لا ترسله' },
+      sources: { meta: 'ميتا', tiktok: 'تيك توك', snapchat: 'سناب شات', google_ads: 'جوجل', linkedin: 'لينكدإن', x: 'X', google_sheets: 'جوجل شيت', webhook: 'ويب هوك', landing_page: 'صفحة هبوط', whatsapp: 'واتساب' },
+    },
+    quick: { title: 'ابدأ برابط لكل مصدر', one: 'رابط {{platform}}', leads: '{{count}} عميل' },
     rec: {
       won_not_sent: '{{platform}} لم يستقبل أحداث «فوز» خلال {{hours}} ساعة — {{count}} صفقة بانتظار الإرسال',
       platform_silent: '{{platform}} متصل لكنه لم يرسل أي حدث خلال {{hours}} ساعة',
       rejecting: '{{platform}} يرفض {{percent}}% مما يصله',
       duplicates: '{{platform}}: {{percent}}% من الأحداث مكررة',
-      unattributed: '{{percent}}% من العملاء بلا إسناد لحملة',
+      paid_unlinked: '{{platform}}: {{count}} عميل بلا حملة أو إعلان — أنشئ رابطًا لكل إعلان',
+      paid_reconnect: '{{platform}}: {{count}} عميل بلا حملة مع أن المنصة ترسلها — أعد الربط',
       links_without_utm: '{{percent}}% من الروابط بلا UTM',
       leads_without_utm: '{{percent}}% من العملاء بلا UTM',
       no_links: 'لديك عملاء ولا روابط تتبع — أنشئ رابطًا لكل مصدر',
@@ -3316,7 +3345,7 @@ export default {
     models: { first: 'أول لمسة', last: 'آخر لمسة', linear: 'خطي', position: 'موزّع' },
     dimensions: { channel: 'القناة', link: 'الرابط', campaign: 'الحملة', ad: 'الإعلان', creative: 'التصميم', project: 'المشروع', rep: 'المندوب', partner: 'الشريك', landing_page: 'صفحة الهبوط', branch: 'الفرع', source: 'المصدر' },
     answers: { ad: 'أي إعلان جلب العملاء؟', interested: 'أي حملة جلبت المهتمين؟', visit: 'أي مصدر جلب الزيارات؟', reservation: 'أي حملة جلبت الحجوزات؟', revenue: 'أي قناة جلبت الإيراد؟' },
-    unattributed: 'بلا إسناد', noValue: 'غير محدد', unattributedRing: 'عملاء بلا إسناد', creditShare: 'حصة العملاء', revenueRank: 'الإيراد',
+    unattributed: 'بلا إسناد', noValue: 'غير محدد', unattributedRing: 'عملاء بلا رابط تتبع', creditShare: 'حصة العملاء', revenueRank: 'الإيراد',
     totals: '{{leads}} عميل · {{won}} صفقة',
   },
   interest: {
@@ -3818,13 +3847,13 @@ export default {
       finding: '{{count}} عميلًا مهتمًا تجاوزوا مهلة الرد.',
       impact: 'كل دقيقة تأخير تُضعف اهتمام العميل.', action: 'وزّعهم الآن على من هو متاح.',
     },
-    no_tracking_links: {
-      finding: '{{percent}}٪ من العملاء وصلوا دون رابط تتبع؛ نعرف منصتهم لكن لا نعرف أي رابط أو حملة جاءوا منها.',
-      impact: 'لا نعرف أي إعلان بعينه يستحق الإنفاق.', action: 'أنشئ رابط تتبع لكل إعلان ومصدر.',
+    paid_unlinked: {
+      finding: '{{count}} عميل من $t(tracking.platforms.{{platform}}) وصلوا بلا أي حملة أو إعلان.',
+      impact: 'ما نعرف أي إعلان يستحق الإنفاق.', action: 'أنشئ رابط تتبع لكل إعلان.',
     },
-    no_attribution: {
-      finding: '{{percent}}٪ من العملاء بلا مصدر معروف.',
-      impact: 'لا نعرف أي حملة نكافئ.', action: 'أضف روابط تتبع لكل مصدر.',
+    paid_reconnect: {
+      finding: '{{count}} عميل من $t(tracking.platforms.{{platform}}) وصلوا بلا حملة، مع أن المنصة ترسلها.',
+      impact: 'الربط ناقص أو انقطع.', action: 'أعد ربط الحساب.',
     },
   },
   qrCenter: {
@@ -4180,7 +4209,7 @@ export default {
     module: { visits: 'الزيارات', reservations: 'الحجوزات', units: 'الوحدات العقارية', automation: 'الأتمتة', reports: 'التقارير', public_sharing: 'مشاركة التقارير', landing: 'صفحات الهبوط', lead_sources: 'مصادر العملاء', google_sheets: 'جداول Google', integrations: 'التكاملات', exports: 'التصدير', api: 'مفاتيح الربط', webhooks: 'إشعارات الربط', campaigns: 'الحملات', tracking: 'التتبع', partners: 'الشركاء', revenue: 'الإيرادات والأرقام المالية' },
     ownerSetupNote: 'يصل المالكَ رابطٌ على بريده ليختار كلمة مروره بنفسه، صالح لسبعة أيام.',
     sections: { companies: 'الشركات', business: 'الأعمال', plans: 'الباقات', support: 'جلسات الدعم', audit: 'سجل المنصة', security: 'الأمان', settings: 'الإعدادات' },
-    settings: { callbacks: 'عناوين العودة', callbacksHint: 'انسخها في تطبيقك داخل المنصة، ثم احفظ معرّف التطبيق وسرّه هنا. بعدها تربط كل شركة حسابها بالموافقة.', copy: 'نسخ', title: 'الإعدادات', saved: 'تم حفظ الإعدادات', console: 'من اللوحة', server: 'من الخادم', unset: 'غير مضبوط', secretSet: 'مضبوط', on: 'مفعّل', off: 'متوقف', toServer: 'إرجاع للخادم', save: 'حفظ التغييرات', discard: 'تراجع', secretPh: 'اكتب قيمة جديدة للتغيير', groups: { marketing: 'التسويق', mail: 'البريد', bounce: 'الارتدادات', meta: 'ميتا', tiktok: 'تيك توك', snapchat: 'سناب شات', linkedin: 'لينكدإن', google: 'قوقل', ai: 'الذكاء' }, keys: { marketing_workspace: 'مساحة التسويق (المعرّف)', mail_from_address: 'بريد المرسل', mail_from_name: 'اسم المرسل', mail_reply_to: 'بريد الرد', mail_smtp_host: 'خادم SMTP', mail_smtp_port: 'منفذ SMTP', mail_smtp_username: 'مستخدم SMTP', mail_smtp_password: 'كلمة مرور SMTP', bounce_enabled: 'قراءة الارتدادات', bounce_host: 'خادم IMAP', bounce_port: 'منفذ IMAP', bounce_username: 'مستخدم IMAP', bounce_password: 'كلمة مرور IMAP', meta_app_id: 'معرّف التطبيق', meta_app_secret: 'سر التطبيق', meta_verify_token: 'رمز التحقق', tiktok_app_id: 'معرّف التطبيق', tiktok_app_secret: 'سر التطبيق', snapchat_client_id: 'معرّف العميل', snapchat_client_secret: 'سر العميل', linkedin_client_id: 'معرّف العميل', linkedin_client_secret: 'سر العميل', google_ads_client_id: 'إعلانات: معرّف العميل', google_ads_client_secret: 'إعلانات: سر العميل', google_ads_developer_token: 'إعلانات: رمز المطوّر', google_sheets_client_id: 'جداول: معرّف العميل', google_sheets_client_secret: 'جداول: سر العميل', google_sheets_picker_api_key: 'جداول: مفتاح المحدّد', google_sheets_project_number: 'جداول: رقم المشروع', ai_anthropic_key: 'مفتاح Anthropic' } },
+    settings: { test: 'اختبار', keysComplete: 'المفاتيح مكتملة', keysMissing: 'ينقص {{n}}', check: { accepted: 'قبلتها المنصة', rejected: 'رفضتها المنصة', incomplete: 'مفاتيح ناقصة', unchecked: 'ما تُختبر من هنا', unreachable: 'المنصة ما ردّت' }, callbacks: 'عناوين العودة', callbacksHint: 'انسخها في تطبيقك داخل المنصة، ثم احفظ معرّف التطبيق وسرّه هنا. بعدها تربط كل شركة حسابها بالموافقة.', copy: 'نسخ', title: 'الإعدادات', saved: 'تم حفظ الإعدادات', console: 'من اللوحة', server: 'من الخادم', unset: 'غير مضبوط', secretSet: 'مضبوط', on: 'مفعّل', off: 'متوقف', toServer: 'إرجاع للخادم', save: 'حفظ التغييرات', discard: 'تراجع', secretPh: 'اكتب قيمة جديدة للتغيير', groups: { marketing: 'التسويق', mail: 'البريد', bounce: 'الارتدادات', meta: 'ميتا', tiktok: 'تيك توك', snapchat: 'سناب شات', linkedin: 'لينكدإن', google: 'قوقل', ai: 'الذكاء' }, keys: { marketing_workspace: 'مساحة التسويق (المعرّف)', mail_from_address: 'بريد المرسل', mail_from_name: 'اسم المرسل', mail_reply_to: 'بريد الرد', mail_smtp_host: 'خادم SMTP', mail_smtp_port: 'منفذ SMTP', mail_smtp_username: 'مستخدم SMTP', mail_smtp_password: 'كلمة مرور SMTP', bounce_enabled: 'قراءة الارتدادات', bounce_host: 'خادم IMAP', bounce_port: 'منفذ IMAP', bounce_username: 'مستخدم IMAP', bounce_password: 'كلمة مرور IMAP', meta_app_id: 'معرّف التطبيق', meta_app_secret: 'سر التطبيق', meta_verify_token: 'رمز التحقق', tiktok_app_id: 'معرّف التطبيق', tiktok_app_secret: 'سر التطبيق', snapchat_client_id: 'معرّف العميل', snapchat_client_secret: 'سر العميل', linkedin_client_id: 'معرّف العميل', linkedin_client_secret: 'سر العميل', google_ads_client_id: 'إعلانات: معرّف العميل', google_ads_client_secret: 'إعلانات: سر العميل', google_ads_developer_token: 'إعلانات: رمز المطوّر', google_sheets_client_id: 'جداول: معرّف العميل', google_sheets_client_secret: 'جداول: سر العميل', google_sheets_picker_api_key: 'جداول: مفتاح المحدّد', google_sheets_project_number: 'جداول: رقم المشروع', ai_anthropic_key: 'مفتاح Anthropic' } },
     loginTitle: 'دخول إدارة المنصة',
     loginHint: 'خاص بإدارة المنصة. موظفو الشركات يدخلون من صفحة الدخول العادية.',
     code: 'رمز التحقق',

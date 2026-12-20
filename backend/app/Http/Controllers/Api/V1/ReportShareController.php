@@ -45,6 +45,8 @@ class ReportShareController extends Controller
             'presets' => ReportPresets::all(),
             'templates' => collect(ReportTemplates::TEMPLATES)->map(fn ($_, $key) => ['key' => $key, 'sections' => ReportTemplates::sectionsFor($key), 'layout' => ReportTemplates::layoutFor($key)])->values(),
             'sections' => ReportTemplates::SECTIONS,
+            // The registry: what each section is and which of its figures can be chosen — the settings screen draws itself from this.
+            'components' => array_values(ReportTemplates::components()),
             'money' => ReportTemplates::MONEY,
             // The sections this person may not put in a report: they cannot see what they are built from.
             'unavailable' => array_values(array_filter(ReportTemplates::SECTIONS, fn (string $s) => ! Permissions::sees($request->user(), "report.section.{$s}"))),
@@ -303,6 +305,32 @@ class ReportShareController extends Controller
         return ApiResponse::success(app(LiveReport::class)->build($share->setRelation('tenant', $request->user()->tenant), 'team', $sees) + ['withheld' => $withheld]);
     }
 
+    /**
+     * The report as it would be if this form were saved, before anything is: the team's view of a layout that exists only
+     * in the settings screen. Nothing is stored and no link is made. What the viewer may not see is not built, exactly as
+     * in {@see self::preview()}, so a preview cannot show a person more than saving would let them hand out.
+     */
+    public function draft(Request $request)
+    {
+        $this->authorize('create', ReportShare::class);
+
+        $data = $this->validated($request);
+        abort_if(app(ProjectContext::class)->ids() !== null && empty($data['project_id']), 422, 'Choose one of your projects for this report.');
+        $template = $data['template'] ?? ReportPresets::find($data['preset'])['template'];
+        [$layout, $sections] = $this->shape($data, $template, null);
+
+        $share = new ReportShare([
+            'name' => $data['name'], 'template' => $template, 'sections' => $sections, 'layout' => $layout,
+            'compare' => (bool) ($data['compare'] ?? false), 'days' => $data['days'] ?? 30, 'filters' => $this->filters($data),
+            'project_id' => $this->projectId($data), 'partner_id' => $this->partnerId($data), 'refresh_seconds' => $data['refresh_seconds'] ?? 60,
+        ]);
+
+        $sees = fn (string $section) => Permissions::sees($request->user(), "report.section.{$section}");
+        $withheld = array_values(array_filter(array_keys(array_filter($sections)), fn (string $s) => ! $sees($s)));
+
+        return ApiResponse::success(app(LiveReport::class)->build($share->setRelation('tenant', $request->user()->tenant), 'team', $sees) + ['withheld' => $withheld]);
+    }
+
     /** Who opened a link and when: the views over time, how many different visitors, and the last few. */
     public function analytics(Request $request, string $uuid)
     {
@@ -349,6 +377,9 @@ class ReportShareController extends Controller
             'layout.*.on' => ['required', 'boolean'],
             'layout.*.visible_to' => ['sometimes', Rule::in(ReportTemplates::VISIBILITY)],
             'layout.*.days' => ['sometimes', 'nullable', Rule::in(ReportTemplates::PERIODS)],
+            'layout.*.options' => ['sometimes', 'nullable', 'array:metrics'],
+            'layout.*.options.metrics' => ['sometimes', 'nullable', 'array', 'max:20'],
+            'layout.*.options.metrics.*' => ['string', 'max:32'],
             'compare' => ['sometimes', 'boolean'],
             'refresh_seconds' => ['sometimes', 'integer', Rule::in([30, 60, 300, 900])],
             'days' => ['sometimes', 'integer', 'min:1', 'max:365'],

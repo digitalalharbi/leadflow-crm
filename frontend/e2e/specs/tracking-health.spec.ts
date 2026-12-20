@@ -23,7 +23,7 @@ test.describe('Tracking health center', () => {
     for (const platform of ['meta', 'tiktok', 'snapchat', 'google_ads', 'x', 'linkedin', 'whatsapp', 'landing_page']) {
       const card = panel.getByTestId(`health-${platform}`)
       await expect(card, platform).toBeVisible()
-      await expect(card.getByTestId(`health-${platform}-status`)).toHaveText(/سليم|يحتاج انتباه|في خطر|غير متصل/)
+      await expect(card.getByTestId(`health-${platform}-status`)).toHaveText(/سليم|يحتاج انتباه|في خطر|غير متصل|لا نشاط/)
       await expect(card.getByTestId(`health-${platform}-ring`)).toBeVisible()
       await expect(card.getByTestId(`health-${platform}-last`)).toHaveText(/\S/)
       await expect(card.getByTestId(`health-${platform}-trend`)).toBeVisible()

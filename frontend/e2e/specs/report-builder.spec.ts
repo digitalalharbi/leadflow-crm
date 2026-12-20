@@ -26,7 +26,7 @@ test.describe('Report builder', () => {
     // Move the trend above the funnel, keep the recommendations for the team, and compare.
     await page.getByTestId('share-up-trend').click()
     await page.getByTestId('share-up-trend').click()
-    await page.getByTestId('share-visibility-recommendations').selectOption('team')
+    await page.getByTestId('share-visibility-recommendations-team').click()
     await page.getByTestId('share-compare').check()
     await page.getByTestId('share-save').click()
     await expect(page.getByTestId('share-list')).toContainText('تقرير المستثمر')

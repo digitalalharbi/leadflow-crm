@@ -123,3 +123,5 @@ counters are being unified by another change, so a remaining difference between 
 - 2026-12-21: Settings (language, assignment mode, assignment strategy, custom-field type) use option chips; the long timezone list stays a select. `IMPLEMENTED_NOT_VERIFIED` until E2E is green.
 
 - 2026-12-21: Audit period, Pipeline lost reason and Access (role base, layer, interface role) use option chips; `access.spec.ts` and `pipeline.spec.ts` click the chips. `IMPLEMENTED_NOT_VERIFIED` until E2E is green.
+
+- 2026-12-21: Tracking period uses option chips; the tracking wizard, Users role and Integrations selects are next, with their e2e specs (tracking-hub, roles) updated in the same change. `IMPLEMENTED_NOT_VERIFIED`.

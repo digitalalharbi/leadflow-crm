@@ -4,7 +4,8 @@ import { Navigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Eye, MousePointerClick, Plus, Target, TrendingUp, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, EmptyState, ErrorState, PageHeader, Select, Skeleton, Tabs } from '@/components/ui'
+import { OptionChips } from '@/components/boards'
+import { Button, EmptyState, ErrorState, PageHeader, Skeleton, Tabs } from '@/components/ui'
 import { KpiCard } from '@/components/visual'
 import { AttributionPanel } from '@/components/tracking/AttributionPanel'
 import { HealthPanel } from '@/components/tracking/HealthPanel'
@@ -89,9 +90,13 @@ export function TrackingPage() {
         title={t('tracking.title')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Select value={String(days)} onChange={(e) => setDays(Number(e.target.value))} className="filter-pill min-w-32" aria-label={t('common.date')} data-testid="tracking-range">
-              {[7, 30, 90].map((d) => <option key={d} value={d}>{t('dashboard.lastDays', { count: d })}</option>)}
-            </Select>
+            <OptionChips
+              label={t('common.date')}
+              testId="tracking-range"
+              value={String(days)}
+              onChange={(v) => setDays(Number(v))}
+              options={[7, 30, 90].map((d) => ({ key: String(d), label: t('dashboard.lastDays', { count: d }) }))}
+            />
             {canEdit && (
               <Button icon={<Plus className="size-4" />} onClick={() => openWizard()} data-testid="new-link">{t('tracking.new')}</Button>
             )}

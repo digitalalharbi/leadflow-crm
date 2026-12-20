@@ -12,7 +12,7 @@ import { AdConnectionsPanel } from '@/components/integrations/AdConnectionsPanel
 import { IntegrationGrid } from '@/components/integrations/IntegrationGrid'
 import { SyncHistory } from '@/components/integrations/SyncHistory'
 import { SheetSources } from '@/components/integrations/SheetSources'
-import { fetchProjects } from '@/features/leads'
+import { projectListQuery } from '@/features/leads'
 import { startMetaAuthorization } from '@/features/meta'
 import { apiDelete, apiGet, apiPatch, apiPost, http } from '@/lib/api'
 import { can, useAuth, useEntitled } from '@/stores/auth'
@@ -985,7 +985,7 @@ function ImportModal({ open, onClose, projectFromLink: fromLink }: { open: boole
 
   const [step, setStep] = useState<'upload' | 'map' | 'done'>('upload')
   const [project, setProject] = useState(fromLink ?? '')
-  const { data: projects } = useQuery({ queryKey: ['projects-list'], queryFn: fetchProjects, enabled: open })
+  const { data: projects } = useQuery({ ...projectListQuery, enabled: open })
   const [importId, setImportId] = useState('')
   const [headers, setHeaders] = useState<string[]>([])
   const [targets, setTargets] = useState<string[]>([])

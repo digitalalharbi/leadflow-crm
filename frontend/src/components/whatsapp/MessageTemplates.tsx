@@ -17,7 +17,7 @@ import {
   updateMessageTemplate, type TemplatePayload,
 } from '@/features/conversations'
 import type { MessageTemplate } from '@/types/api'
-import { fetchProjects } from '@/features/leads'
+import { projectListQuery } from '@/features/leads'
 
 /**
  * The messages a workspace sends, and which of them may open a conversation.
@@ -184,7 +184,7 @@ function TemplateDrawer({
   const [language, setLanguage] = useState(template?.language ?? '')
   const [stage, setStage] = useState(template?.stage ?? '')
   const [audience, setAudience] = useState(template?.audience ?? '')
-  const { data: projects } = useQuery({ queryKey: ['projects-list'], queryFn: fetchProjects })
+  const { data: projects } = useQuery({ ...projectListQuery })
 
   const save = useMutation({
     mutationFn: () => {

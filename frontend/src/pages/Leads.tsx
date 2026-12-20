@@ -6,7 +6,7 @@ import { Download, MessageCircle, Phone, Plug, Plus, Users2 } from 'lucide-react
 import { useTranslation } from 'react-i18next'
 import { InterestBadge, RingProgress } from '@/components/visual'
 import { ExportsModal } from '@/components/exports/ExportsModal'
-import { fetchAssignableUsers, fetchLeads, fetchProjects, type LeadFilters } from '@/features/leads'
+import { fetchAssignableUsers, fetchLeads, projectListQuery, type LeadFilters } from '@/features/leads'
 import { can, useAuth, useEntitled } from '@/stores/auth'
 import { useDebounced } from '@/hooks/useDebounced'
 import { useApiError } from '@/hooks/useApiError'
@@ -113,7 +113,7 @@ export function LeadsPage() {
     placeholderData: (previous) => previous,
   })
 
-  const { data: projects = [] } = useQuery({ queryKey: ['projects'], queryFn: fetchProjects })
+  const { data: projects = [] } = useQuery({ ...projectListQuery })
   const { data: users = [] } = useQuery({
     queryKey: ['assignable-users'],
     queryFn: fetchAssignableUsers,

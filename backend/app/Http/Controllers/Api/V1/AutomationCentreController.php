@@ -20,9 +20,8 @@ use App\Services\AuditLogger;
 use App\Services\Email\EmailManager;
 use App\Support\ApiResponse;
 use App\Support\RoutineClock;
-use App\Support\TenantContext;
+use App\Support\TenantCache;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 
 /**
@@ -59,9 +58,7 @@ class AutomationCentreController extends Controller
         $ttl = (int) config('platform.automation_summary_ttl', 30);
 
         // Some thirty queries: a page that opens beside a dozen other calls must not recompute them for every refresh.
-        $data = $ttl > 0
-            ? Cache::remember('automation-summary:'.app(TenantContext::class)->id().":{$days}", $ttl, fn () => $this->centre->summary($days))
-            : $this->centre->summary($days);
+        $data = TenantCache::remember("automation-summary:{$days}", $ttl, fn () => $this->centre->summary($days));
 
         return ApiResponse::success($data);
     }

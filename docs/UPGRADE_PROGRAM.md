@@ -95,3 +95,7 @@ counters are being unified by another change, so a remaining difference between 
 - Cause of the dashboard counting weeks-old sheet leads as past the 30-minute first-contact target: the Google Sheets importer dropped the row's own date, so every row became "created now" and was never marked history. The ad-platform puller already filed leads older than 7 days as history; the sheet importer now does the same (unreadable, empty or future dates stay live).
 - Effect: new rows dated more than 7 days back are dated by the sheet, kept out of response-time and first-contact measures, and do not start the welcome journey. Rows already in the database are not changed.
 - Tests: `ASheetIsALeadSourceTest` (history vs fresh vs undated); the revenue-chain fixture row now carries a recent date. No query, route or policy changed; tenant isolation unaffected. `IMPLEMENTED_NOT_VERIFIED`.
+
+### 2026-12-20 — live and saved filter on report links (`feat/share-kind-chips`)
+
+- Reports → live link tab: when the list holds both live links and saved copies, option chips (All / Live links / Saved, each with its count) split them, so a saved report is one tap away. No chips when only one kind exists. Frontend only; `IMPLEMENTED_NOT_VERIFIED`.

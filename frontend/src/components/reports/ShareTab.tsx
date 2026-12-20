@@ -31,6 +31,7 @@ export function ShareTab({ startOpen = false }: { startOpen?: boolean }) {
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
   const [editing, setEditing] = useState<ReportShare | 'new' | null>(startOpen ? 'new' : null)
+  const [kindFilter, setKindFilter] = useState<'all' | 'live' | 'saved'>('all')
   const [analytics, setAnalytics] = useState<ReportShare | null>(null)
   const [preview, setPreview] = useState<ReportShare | null>(null)
   const [mailing, setMailing] = useState<ReportShare | null>(null)
@@ -77,8 +78,22 @@ export function ShareTab({ startOpen = false }: { startOpen?: boolean }) {
           onCustom={() => setEditing('new')}
         />
       ) : (
+        <>
+        {data.shares.some((x) => x.kind === 'snapshot') && data.shares.some((x) => x.kind !== 'snapshot') && (
+          <OptionChips
+            label={t('share.kindFilter.label')}
+            value={kindFilter}
+            onChange={(key) => setKindFilter(key as 'all' | 'live' | 'saved')}
+            testId="share-kind-filter"
+            options={[
+              { key: 'all', label: `${t('share.kindFilter.all')} ${data.shares.length}` },
+              { key: 'live', label: `${t('share.kindFilter.live')} ${data.shares.filter((x) => x.kind !== 'snapshot').length}` },
+              { key: 'saved', label: `${t('share.kindFilter.saved')} ${data.shares.filter((x) => x.kind === 'snapshot').length}` },
+            ]}
+          />
+        )}
         <ul className="grid gap-3 md:grid-cols-2" data-testid="share-list">
-          {data.shares.map((share) => (
+          {data.shares.filter((x) => kindFilter === 'all' || (kindFilter === 'saved') === (x.kind === 'snapshot')).map((share) => (
             <li key={share.id} className="space-y-2 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)]" data-testid={`share-${share.id}`} data-status={share.status}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
@@ -126,6 +141,7 @@ export function ShareTab({ startOpen = false }: { startOpen?: boolean }) {
             </li>
           ))}
         </ul>
+        </>
       )}
 
       <ShareAnalyticsDrawer share={analytics} onClose={() => setAnalytics(null)} />

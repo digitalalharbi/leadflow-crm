@@ -35,7 +35,7 @@ class SavedViewController extends Controller
         $filters = array_intersect_key($data['filters'], array_flip(SavedView::FILTERS));
         $view = $filters['view'] ?? null;
 
-        if ($view !== null && ! array_key_exists($view, LeadViews::sql())) {
+        if ($view !== null && ! in_array($view, LeadViews::KEYS, true)) {
             unset($filters['view']);
         }
 

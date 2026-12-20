@@ -9,6 +9,8 @@ use App\Domain\Insights\Recommendations;
 use App\Domain\Leads\InterestSlaStats;
 use App\Domain\Partners\CommissionLedger;
 use App\Domain\Sales\RepPerformance;
+use App\Domain\Sales\SalesFilters;
+use App\Domain\Sales\SalesIntelligence;
 use App\Domain\Tracking\AttributionReport;
 use App\Domain\Tracking\TrackingHealth;
 use App\Enums\QualificationStatus;
@@ -107,6 +109,10 @@ class LiveReport
                 'exec_sales' => $out + ['exec_sales' => $this->execSales($share, $window)],
                 'exec_automation' => $out + ['exec_automation' => $this->execAutomation($share, $window)],
                 'exec_tracking' => $out + ['exec_tracking' => $this->execTracking($share, $window)],
+                'sales_intel' => $out + ['sales_intel' => $this->salesIntel($share, $window, $money, $earnings, $chosen[$section] ?? null)],
+                'sales_breakdown' => $out + ['sales_breakdown' => $this->salesBreakdown($share, $window, $money, $earnings, $chosen[$section] ?? null)],
+                'loss_reasons' => $out + ['loss_reasons' => SalesIntelligence::lossReasons($this->salesFilters($share, $window)->cohort())],
+                'automation_share' => $out + ['automation_share' => $this->narrowAutomationShare(SalesIntelligence::automationShare($this->salesFilters($share, $window)), $chosen[$section] ?? null)],
                 'statement' => $out + ['statement' => $this->statement($share, $window)],
                 'insights', 'recommendations' => $this->findings($out, $share, $section, $window, $money, $currency, $audience),
                 default => $out,
@@ -272,6 +278,63 @@ class LiveReport
 
         return collect($keys)->when($metrics !== null, fn ($c) => $c->filter(fn (string $k) => in_array($k, $metrics, true)))
             ->map(fn (string $k) => ['key' => $k, 'current' => $now[$k] ?? null, 'previous' => $before[$k] ?? null])->values()->all();
+    }
+
+    /** The filters every sales-intelligence figure of this report is computed under. */
+    private function salesFilters(ReportShare $share, array $window, bool $previous = false): SalesFilters
+    {
+        [$from, $to] = $previous ? [$window['prev_from'], $window['prev_to']] : [$window['from'], $window['to']];
+
+        return new SalesFilters($from, $to, $share->project_id, $share->partner_id, $this->platformsOf($share));
+    }
+
+    /**
+     * The sales-intelligence headline: conversion, quality, speed, cycle, cost per lead and per opportunity, value.
+     * Costs and revenue are computed only when their sections are on, so a report without them never has them.
+     *
+     * @param  list<string>|null  $metrics
+     * @return array{figures:array<string,int|float|null>,previous:?array<string,int|float|null>}
+     */
+    private function salesIntel(ReportShare $share, array $window, bool $money, bool $earnings, ?array $metrics): array
+    {
+        $pick = fn (array $figures) => $metrics === null ? $figures : array_intersect_key($figures, array_flip($metrics));
+
+        return [
+            'figures' => $pick(SalesIntelligence::figures($this->salesFilters($share, $window)->cohort(), $money ? $this->spend($share, $window['from'], $window['to']) : null, $money, $earnings)),
+            'previous' => $share->compare
+                ? $pick(SalesIntelligence::figures($this->salesFilters($share, $window, true)->cohort(), $money ? $this->spend($share, $window['prev_from'], $window['prev_to']) : null, $money, $earnings))
+                : null,
+        ];
+    }
+
+    /**
+     * The same figures by source, campaign and person. A person's row has no cost: spend belongs to a campaign.
+     *
+     * @param  list<string>|null  $metrics
+     * @return array<string,list<array<string,mixed>>>
+     */
+    private function salesBreakdown(ReportShare $share, array $window, bool $money, bool $earnings, ?array $metrics): array
+    {
+        $cohort = $this->salesFilters($share, $window)->cohort();
+        $spend = SalesIntelligence::spendMaps($this->revenue($share, $window['from'], $window['to']), $this->platformsOf($share));
+        $maps = ['platform' => $spend['platform'], 'campaign' => $spend['campaign'], 'rep' => []];
+
+        return collect(SalesIntelligence::DIMENSIONS)->mapWithKeys(fn (string $by) => [
+            $by => $this->narrow(SalesIntelligence::breakdown($cohort, $by, $maps[$by], $money, $earnings), $metrics, ['key', 'label', 'platform']),
+        ])->all();
+    }
+
+    /** @param array<string,mixed> $share @param list<string>|null $metrics @return array<string,mixed> */
+    private function narrowAutomationShare(array $share, ?array $metrics): array
+    {
+        if ($metrics === null) {
+            return $share;
+        }
+
+        // The estimate always travels with its assumption: a time-saved figure with no weights stated is a claim.
+        $keep = array_merge($metrics, in_array('estimated_minutes', $metrics, true) ? ['estimated_actions', 'estimate', 'assumption'] : []);
+
+        return array_intersect_key($share, array_flip($keep));
     }
 
     /** @return list<array<string,mixed>> */

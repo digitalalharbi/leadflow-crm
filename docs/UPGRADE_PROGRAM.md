@@ -32,6 +32,7 @@ is stated only where it was verified.
 
 | Three shared boards (funnel, ring + ranked list, period-vs-previous) in dashboard, reports and live/shared/snapshot reports; chip filters instead of selects on reports and dashboard; one default period (30 days) for both screens | Built in the shared-boards change — IMPLEMENTED_NOT_VERIFIED until it reaches production and is looked at in a browser |
 | Report component registry (`ReportTemplates::components()`): type, choosable figures, per-component metric choice enforced on the data, `comparison` section, unsaved preview (`POST /report-shares/draft`), saved layouts (`report_layouts`, additive migration) | Built in the shared-boards change — IMPLEMENTED_NOT_VERIFIED |
+| Sales intelligence: conversion, qualification rate, quality, cost per lead and per opportunity, first-contact speed, sales cycle, revenue and average deal, by source / campaign / person, loss reasons, and the measured share of work done by automation (events, people and follow-up tasks kept apart; time saved an estimate with its per-action minutes stated). One code path (`App\Domain\Sales\SalesIntelligence` under `SalesFilters`); the analytics tab (`/reports?tab=intel`), live and saved reports (four registered sections: `sales_intel`, `sales_breakdown`, `loss_reasons`, `automation_share`) and the weekly and monthly executive e-mails read it. Money is withheld on the server; imported history is out of the speed and cycle figures; an unknown figure is null | Built (`feat/sales-analytics-automation-share`) — IMPLEMENTED_NOT_VERIFIED: proven by `SalesIntelligenceTest` on PostgreSQL and by Vitest, not seen in a browser or on production data |
 
 ## Gaps, in order of value
 
@@ -46,6 +47,10 @@ is stated only where it was verified.
 9. A visual pass over home, leads, conversations and reports, checked on phone, Safari, Firefox and Edge. (L)
 10. Report file attached to a scheduled email: conflicts with "the email carries the link, never the numbers"; needs the
     owner's decision.
+11. Lead counts: the rules are in `LeadCounters` (open, hot, awaiting_contact, uncontacted, overdue, needs_follow_up,
+    needs_human, priority, unassigned, replied, wrong_fit, attention). Left: the automation centre's cards count
+    action-log events, not leads, and the Today strip counts follow-up tasks, not leads; both are labelled as such and
+    link to their own lists. (S)
 
 ## Shared boards: what is not migrated yet
 
@@ -54,9 +59,13 @@ lost reasons, drivers, quality and marketing-sales; the manager command centre a
 campaign-revenue panel; tracking hub funnels. The `/integrations` skeleton that stays under the first card was reported
 live and is not investigated here. Reports and the dashboard now both open on the last 30 days; the backend lead
 counters are being unified by another change, so a remaining difference between the two screens is a backend one.
-11. Lead counts: the rules are in `LeadCounters` (open, hot, awaiting_contact, uncontacted, overdue, needs_follow_up,
-    needs_human, priority, unassigned, replied, wrong_fit, attention). Left: the automation centre's cards count
-    action-log events, not leads, and the Today strip counts follow-up tasks, not leads; both are labelled as such and
-    link to their own lists. (S)
 12. Integrations: LinkedIn leads do not yet borrow the approval's token (TikTok and Snapchat do); no platform app has been tried with a
     real account, so no capability reads `LIVE_VERIFIED`; the console cannot test a TikTok app. (M)
+
+## Sales intelligence: what is not done
+
+- Shared reports have no owner filter (the share form has none); the analytics tab does. A person's row never carries a cost: ad spend belongs to a campaign.
+- Campaign cost is matched to a lead's campaign by platform and name; a campaign the ad account lists under another name has no cost row, not a guessed one. The ad-account table keeps its first 30 campaigns.
+- The digest e-mails carry conversion, first-contact speed, sales cycle, automation share and time saved; cost per opportunity stays on the screens (the digests already carry cost per lead).
+- `exec_automation` and the older `automation` section still count their own way (message split, success rate); `automation_share` is the one that follows the Automation centre's definitions, and its test pins the two together.
+- Not looked at in a browser, in Safari/Firefox/Edge, or on a phone yet.

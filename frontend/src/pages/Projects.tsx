@@ -4,6 +4,7 @@ import { AlarmClock, Building2, CalendarCheck, Flame, Pencil, Plus, Star, Target
 import { Donut, KpiCard, brandRamp, type DonutSegment } from '@/components/visual'
 import { useTranslation } from 'react-i18next'
 import { apiPatch, apiPost, ApiError } from '@/lib/api'
+import { FilterChips, OptionChips } from '@/components/boards'
 import { useCompanies } from '@/features/companies'
 import { fetchAssignableUsers, fetchProjectsWithMetrics } from '@/features/leads'
 import { can, useAuth } from '@/stores/auth'
@@ -14,7 +15,7 @@ import { formatCurrency, formatNumber } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import {
   Badge, Button, Card, CardBody, Drawer, EmptyState, ErrorState, Input, PageHeader,
-  Select, SkeletonTable,
+  SkeletonTable,
 } from '@/components/ui'
 import { MiniTrend } from '@/components/charts/MiniTrend'
 import type { Project, ProjectMetrics } from '@/types/api'
@@ -209,18 +210,14 @@ export function ProjectsPage() {
             onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
           />
           {(companyData?.companies.length ?? 0) > 0 && (
-            <Select
+            <FilterChips
               label={t('company.title')}
-              hint={t('company.projectHint')}
+              allLabel={t('company.holdingOwn')}
+              testId="project-company"
               value={companyId}
-              data-testid="project-company"
-              onChange={(e) => setCompanyId(e.target.value)}
-            >
-              <option value="">{t('company.holdingOwn')}</option>
-              {companyData?.companies.map((company) => (
-                <option key={company.id} value={company.id}>{company.name}</option>
-              ))}
-            </Select>
+              onChange={setCompanyId}
+              options={(companyData?.companies ?? []).map((c) => ({ key: String(c.id), label: c.name }))}
+            />
           )}
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -247,15 +244,17 @@ export function ProjectsPage() {
               error={fieldErrors.starting_price}
               onChange={(e) => setForm((prev) => ({ ...prev, starting_price: e.target.value }))}
             />
-            <Select
+            <OptionChips
               label={t('common.status')}
+              testId="project-status"
               value={form.status}
-              onChange={(e) => setForm((prev) => ({ ...prev, status: e.target.value }))}
-            >
-              <option value="active">{t('projects.statusActive')}</option>
-              <option value="paused">{t('projects.statusPaused')}</option>
-              <option value="sold_out">{t('projects.statusSoldOut')}</option>
-            </Select>
+              onChange={(v) => setForm((prev) => ({ ...prev, status: v }))}
+              options={[
+                { key: 'active', label: t('projects.statusActive') },
+                { key: 'paused', label: t('projects.statusPaused') },
+                { key: 'sold_out', label: t('projects.statusSoldOut') },
+              ]}
+            />
           </div>
 
           {/*

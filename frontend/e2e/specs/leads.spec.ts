@@ -75,7 +75,7 @@ test.describe('Leads list', () => {
     // The controls live behind the filter toggle now; the chips are what stays
     // on screen once something is applied.
     await page.getByTestId('toggle-filters').click()
-    await page.getByTestId('filter-status').selectOption('won')
+    await page.getByTestId('filter-status-won').click()
     await waitForLeadsTable(page)
 
     await expect(async () => {
@@ -92,15 +92,15 @@ test.describe('Leads list', () => {
     await gotoLeads(page)
 
     await page.getByTestId('toggle-filters').click()
-    await page.getByTestId('filter-status').selectOption('new')
-    await page.getByTestId('filter-temperature').selectOption('hot')
+    await page.getByTestId('filter-status-new').click()
+    await page.getByTestId('filter-temperature-hot').click()
     await waitForLeadsTable(page)
 
     await page.getByTestId('clear-filters').click()
     await waitForLeadsTable(page)
 
-    await expect(page.getByTestId('filter-status')).toHaveValue('')
-    await expect(page.getByTestId('filter-temperature')).toHaveValue('')
+    await expect(page.getByTestId('filter-status-all')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByTestId('filter-temperature-all')).toHaveAttribute('aria-pressed', 'true')
   })
 
   test('pagination moves between pages', async ({ page }) => {

@@ -17,7 +17,7 @@ test.describe('Lead filters', () => {
 
   test('an applied filter is named on a chip', async ({ page }) => {
     await page.getByTestId('toggle-filters').click()
-    await page.getByTestId('filter-status').selectOption('qualified')
+    await page.getByTestId('filter-status-qualified').click()
 
     await expect(page.getByTestId('filter-chips')).toBeVisible()
     await expect(page.getByTestId('chip-status')).toBeVisible()
@@ -25,8 +25,8 @@ test.describe('Lead filters', () => {
 
   test('a chip removes its own filter and leaves the others', async ({ page }) => {
     await page.getByTestId('toggle-filters').click()
-    await page.getByTestId('filter-status').selectOption('qualified')
-    await page.getByTestId('filter-temperature').selectOption('hot')
+    await page.getByTestId('filter-status-qualified').click()
+    await page.getByTestId('filter-temperature-hot').click()
 
     await expect(page.getByTestId('chip-status')).toBeVisible()
     await expect(page.getByTestId('chip-temperature')).toBeVisible()
@@ -39,8 +39,8 @@ test.describe('Lead filters', () => {
 
   test('clearing removes every filter at once', async ({ page }) => {
     await page.getByTestId('toggle-filters').click()
-    await page.getByTestId('filter-status').selectOption('qualified')
-    await page.getByTestId('filter-temperature').selectOption('hot')
+    await page.getByTestId('filter-status-qualified').click()
+    await page.getByTestId('filter-temperature-hot').click()
 
     await page.getByTestId('clear-filters').click()
 

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Check, CircleSlash, Link2, Plug, ShieldCheck, Unplug, X as XIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, CardBody, Drawer, Input, Skeleton } from '@/components/ui'
+import { Button, Card, CardBody, Drawer, Input, PendingBlock } from '@/components/ui'
 import { platformColor } from '@/components/charts'
 import { ConversionHealthPanel } from './ConversionHealthPanel'
 import {
@@ -59,9 +59,9 @@ function Ladder({ state }: { state: AdConnectionView['state'] }) {
 
 function PlatformCard({ platform, onOpen }: { platform: AdPlatformKey; onOpen: () => void }) {
   const { t, i18n } = useTranslation()
-  const { data } = useAdConnection(platform)
+  const { data, isError, refetch } = useAdConnection(platform)
 
-  if (!data) return <Skeleton className="h-44" />
+  if (!data) return <PendingBlock className="h-44" failed={isError} onRetry={() => void refetch()} />
 
   const supported = ACTIONS.filter((a) => data.capabilities[a]?.supported).length
 

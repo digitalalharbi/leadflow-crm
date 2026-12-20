@@ -4,7 +4,7 @@ import { Copy, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/lib/api'
 import { Button, Drawer, Input, Select, Skeleton } from '@/components/ui'
-import { fetchProjects } from '@/features/leads'
+import { projectListQuery } from '@/features/leads'
 import { CHANNELS, createLink, deleteLink, fetchLink, PLACEMENTS, updateLink, type Channel, type LinkInput, type Placement } from '@/features/tracking'
 import { fetchPartners } from '@/features/partners'
 import { formatRelative } from '@/lib/format'
@@ -27,7 +27,7 @@ export function LinkDrawer({ open, linkId, onClose, canEdit, preset }: { open: b
   const presetKey = JSON.stringify(preset ?? {})
   const [error, setError] = useState<string | null>(null)
 
-  const { data: projects } = useQuery({ queryKey: ['projects-simple'], queryFn: fetchProjects, enabled: open })
+  const { data: projects } = useQuery({ ...projectListQuery, enabled: open })
   const { data: partners } = useQuery({ queryKey: ['partners-simple'], queryFn: () => fetchPartners(30), enabled: open, select: (d) => d.partners })
   const { data: detail, isLoading } = useQuery({ queryKey: ['tracking-link', linkId], queryFn: () => fetchLink(linkId!), enabled: open && linkId !== null })
 

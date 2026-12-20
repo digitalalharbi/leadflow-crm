@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { RotateCcw, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Card, CardBody, CardHeader, Input, Select, Skeleton } from '@/components/ui'
+import { Card, CardBody, CardHeader, Input, Select, PendingBlock } from '@/components/ui'
 import type { Source } from '@/features/anomalySettings'
-import { fetchProjects } from '@/features/leads'
+import { projectListQuery } from '@/features/leads'
 import { fetchSelfApproval, saveSelfApproval, type SelfApproveAction } from '@/features/selfApproval'
 import { useApiError } from '@/hooks/useApiError'
 import { cn } from '@/lib/cn'
@@ -30,8 +30,8 @@ export function SelfApprovalPanel() {
   const [projectId, setProjectId] = useState('')
   const [guard, setGuard] = useState<string | null>(null)
 
-  const projects = useQuery({ queryKey: ['projects'], queryFn: fetchProjects })
-  const { data } = useQuery({ queryKey: ['self-approval', projectId], queryFn: () => fetchSelfApproval(projectId || undefined) })
+  const projects = useQuery({ ...projectListQuery })
+  const { data, isError, refetch } = useQuery({ queryKey: ['self-approval', projectId], queryFn: () => fetchSelfApproval(projectId || undefined) })
 
   const save = useMutation({
     mutationFn: (changes: Parameters<typeof saveSelfApproval>[0]) => saveSelfApproval(changes, projectId || undefined),
@@ -71,7 +71,7 @@ export function SelfApprovalPanel() {
         </Select>
         {projectId && <p className="t-caption">{t('selfApproval.projectHint')}</p>}
 
-        {!data ? <Skeleton className="h-56" /> : (
+        {!data ? <PendingBlock className="h-56" failed={isError} onRetry={() => void refetch()} /> : (
           <>
             <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[var(--color-surface-muted)] px-3 py-2.5" data-testid="self-approve-mode" data-enabled={data.enabled}>
               <span className={cn('grid size-9 place-items-center rounded-full', data.enabled ? 'bg-[var(--brand-soft)] text-[var(--brand)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]')} aria-hidden><ShieldCheck className="size-5" /></span>

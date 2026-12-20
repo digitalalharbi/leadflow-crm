@@ -9,6 +9,7 @@ const createLink = vi.fn()
 vi.mock('@/features/leads', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/leads')>()),
   fetchProjects: () => Promise.resolve([{ id: 'p1', name: 'الياسمين' }]),
+  projectListQuery: { queryKey: ['projects', 'list'], queryFn: () => Promise.resolve([{ id: 'p1', name: 'الياسمين' }]), staleTime: 60_000 },
 }))
 vi.mock('@/features/properties', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/properties')>()),

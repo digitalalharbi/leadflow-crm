@@ -10,7 +10,7 @@ import {
   Badge, Button, Card, CardBody, CardHeader, Input, Modal, TemperatureBadge,
 } from '@/components/ui'
 import { RingProgress } from '@/components/visual'
-import { OptionChips } from '@/components/boards'
+import { OptionChips } from '@/components/boards/FilterChips'
 import type { QualificationGaps } from '@/features/leads'
 import type { Lead, QualificationInput } from '@/types/api'
 import { cn } from '@/lib/cn'

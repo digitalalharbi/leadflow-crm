@@ -9,7 +9,7 @@ import {
 } from '@/features/reportShares'
 import { createSchedule, deleteSchedule, fetchSchedules, updateSchedule, type ScheduleFrequency } from '@/features/reportSchedules'
 import { AreaTrend } from '@/components/visual'
-import { OptionChips } from '@/components/boards'
+import { OptionChips } from '@/components/boards/FilterChips'
 import { emailReport } from '@/features/emailDeliveries'
 import { Modal, Textarea } from '@/components/ui'
 import { ReportView } from '@/pages/SharedReport'

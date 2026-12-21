@@ -5,7 +5,7 @@ import {
   Check, Copy, FileUp, KeyRound, Link2, RefreshCw, Sparkles, Upload, Rocket,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { FilterChips } from '@/components/boards'
+import { FilterChips } from '@/components/boards/FilterChips'
 import { ApiKeysCard } from '@/components/integrations/ApiKeysCard'
 import { WebhooksCard } from '@/components/integrations/WebhooksCard'
 import { CallSettingsCard } from '@/components/integrations/CallSettingsCard'

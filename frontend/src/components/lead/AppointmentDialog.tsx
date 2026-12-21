@@ -5,7 +5,7 @@ import { apiPost } from '@/lib/api'
 import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
 import { Button, Input, Modal } from '@/components/ui'
-import { OptionChips } from '@/components/boards'
+import { OptionChips } from '@/components/boards/FilterChips'
 
 /**
  * Book a visit without leaving the lead.

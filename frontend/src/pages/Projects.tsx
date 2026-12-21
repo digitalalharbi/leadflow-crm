@@ -4,7 +4,7 @@ import { AlarmClock, Building2, CalendarCheck, Flame, Pencil, Plus, Star, Target
 import { Donut, KpiCard, brandRamp, type DonutSegment } from '@/components/visual'
 import { useTranslation } from 'react-i18next'
 import { apiPatch, apiPost, ApiError } from '@/lib/api'
-import { FilterChips, OptionChips } from '@/components/boards'
+import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
 import { useCompanies } from '@/features/companies'
 import { fetchAssignableUsers, fetchProjectsWithMetrics } from '@/features/leads'
 import { can, useAuth } from '@/stores/auth'

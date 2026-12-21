@@ -1,4 +1,4 @@
-import { OptionChips } from '@/components/boards'
+import { OptionChips } from '@/components/boards/FilterChips'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { projectListQuery } from '@/features/leads'

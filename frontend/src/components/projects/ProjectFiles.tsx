@@ -6,7 +6,7 @@ import { useUi } from '@/stores/ui'
 import { apiGet } from '@/lib/api'
 import { useApiError } from '@/hooks/useApiError'
 import { Badge, Button, Card, CardBody, CardHeader, Drawer, Skeleton } from '@/components/ui'
-import { OptionChips } from '@/components/boards'
+import { OptionChips } from '@/components/boards/FilterChips'
 import { FileTargeting, NO_TARGETING, type Targeting } from '@/components/projects/FileTargeting'
 import {
   deleteProjectFile, fetchProjectFiles, FILE_KINDS, updateProjectFile, uploadProjectFile,

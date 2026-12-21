@@ -260,6 +260,7 @@ export default {
       gone: 'This link is not available', goneHint: 'It may have been revoked or is no longer valid.',
       generated: 'Numbers updated {{when}}',
       savePdf: 'Save report as PDF',
+      view: 'View', page: 'Page', slides: 'Slides', prev: 'Previous', next: 'Next',
     },
   },
   revenue: {

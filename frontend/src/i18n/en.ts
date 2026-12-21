@@ -1808,6 +1808,16 @@ export default {
     },
   },
 
+  emailGallery: {
+    title: 'Gallery', language: 'Language', layout: 'Layout', ar: 'Arabic', en: 'English',
+    layouts: { welcome: 'Welcome', follow_up: 'Follow-up', appointment: 'Appointment', thank_you: 'Thank you' },
+  },
+  emailCampaigns: {
+    title: 'Campaigns', name: 'Campaign name', template: 'Message', who: 'Who', source: 'Source', project: 'Project', delivery: { pending: 'Waiting', sent: 'Sent', delivered: 'Delivered', read: 'Opened', failed: 'Failed' }, save: 'Save as draft', empty: 'No campaigns yet',
+    audience: '{{n}} leads', approve: 'Approve and send ({{n}})', cancel: 'Cancel', saved: 'Draft saved.', approved: 'Approved, sending has started.',
+    result: 'Sent {{sent}} · skipped {{skipped}}',
+    state: { draft: 'Draft', approved: 'Approved', sending: 'Sending', done: 'Done', cancelled: 'Cancelled' },
+  },
   studio: {
     title: 'Email', templates: 'Templates', log: 'Send log', add: 'New template', empty: 'No templates yet', emptyHint: 'Write your first email and see it as your customer will.',
     blocks: 'Extra parts (drag to reorder)', moveUp: 'Move up', moveDown: 'Move down', block: { heading: 'Heading', text: 'Text', button: 'Button', image: 'Image', divider: 'Divider' },

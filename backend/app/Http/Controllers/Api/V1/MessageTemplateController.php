@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Messaging\EmailGallery;
 use App\Domain\Messaging\TemplateLibrary;
 use App\Enums\LeadStatus;
 use App\Enums\MessageChannel;
@@ -112,6 +113,33 @@ class MessageTemplateController extends Controller
                 'installed_id' => $installed[$entry['key']] ?? null,
             ], TemplateLibrary::entries()),
         ]);
+    }
+
+    /** The branded email layouts, in Arabic and English, each marked with whether this workspace already holds it. */
+    public function gallery()
+    {
+        $this->authorize('viewInactive', MessageTemplate::class);
+
+        $installed = MessageTemplate::query()->whereNotNull('library_key')->pluck('uuid', 'library_key');
+
+        return ApiResponse::success([
+            'layouts' => EmailGallery::LAYOUTS,
+            'entries' => array_map(fn (array $entry) => [
+                'key' => $entry['key'], 'layout' => $entry['layout'], 'language' => $entry['language'], 'name' => $entry['name'],
+                'subject' => $entry['subject'], 'body' => $entry['body'], 'design' => $entry['design'],
+                'installed_id' => $installed[$entry['key']] ?? null,
+            ], EmailGallery::entries()),
+        ]);
+    }
+
+    /** Writes the chosen layouts into the workspace, switched off. */
+    public function installGallery(Request $request, EmailGallery $gallery)
+    {
+        $this->authorize('create', MessageTemplate::class);
+
+        $data = $request->validate(['keys' => ['required', 'array', 'min:1', 'max:30'], 'keys.*' => ['string', 'max:64']]);
+
+        return ApiResponse::created(['installed' => $gallery->install($data['keys'])]);
     }
 
     /** Writes the chosen ready-made messages into the workspace, switched off. */

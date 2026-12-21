@@ -80,6 +80,7 @@ class LiveReport
                 'currency' => $currency,
                 'compare' => (bool) $share->compare,
                 'refresh_seconds' => (int) ($share->refresh_seconds ?: 60),
+                'default_view' => $share->default_view === 'slides' ? 'slides' : 'page',
             ] + ($this->platformsOf($share) !== [] ? ['platforms' => $this->platformsOf($share)] : [])
                 + (isset($share->filters['from']) ? ['fixed' => true] : [])
                 + ($share->compare || $has('comparison') ? ['previous' => ['from' => $main['prev_from']->toDateString(), 'to' => $main['prev_to']->toDateString()]] : []),
@@ -148,6 +149,25 @@ class LiveReport
     private function revenue(ReportShare $share, CarbonImmutable $from, CarbonImmutable $to): array
     {
         return $this->engine[$from->toDateString().'|'.$to->toDateString()] ??= (new CampaignRevenue(null))->build($from, $to, $share->project_id);
+    }
+
+    /**
+     * The platforms a reader may narrow this report to: the owner's own choice when there is one, otherwise the
+     * platforms this report's project and partner have ever had a lead from. Run inside the report's tenant.
+     *
+     * @return list<string>
+     */
+    public function platformOptions(ReportShare $share): array
+    {
+        if ($this->platformsOf($share) !== []) {
+            return $this->platformsOf($share);
+        }
+
+        return Lead::query()->reorder()->whereNotNull('leads.platform')
+            ->when($share->project_id, fn ($q) => $q->where('leads.project_id', $share->project_id))
+            ->when($share->partner_id, fn ($q) => $q->where('leads.partner_id', $share->partner_id))
+            ->distinct()->orderBy('leads.platform')->pluck('leads.platform')
+            ->map(fn ($p) => $p instanceof \BackedEnum ? $p->value : (string) $p)->values()->all();
     }
 
     /** @return list<string> the platforms this report is narrowed to; none means all of them */

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { cn } from '@/lib/cn'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, KeyRound, LockKeyhole, Printer, RefreshCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, Input, Skeleton } from '@/components/ui'
@@ -14,7 +14,8 @@ import { AutomationShareSection, LossReasonsSection, SalesBreakdownSection, Sale
 import { useBrandingTheme, usesOwnColours } from '@/hooks/useBrandingTheme'
 import { useDocumentTitle } from '@/lib/brand'
 import { Logo } from '@/components/brand'
-import { OptionChips } from '@/components/boards'
+import { FilterChips, OptionChips } from '@/components/boards'
+import { platformColor } from '@/components/charts'
 import { fetchSharedReport, type SharedReportData } from '@/features/reportShares'
 import type { Branding } from '@/types/api'
 
@@ -38,13 +39,17 @@ export function SharedReportPage() {
     try { return sessionStorage.getItem(`share:${token}`) ?? undefined } catch { return undefined }
   })
   const [draft, setDraft] = useState('')
+  // The platform a reader narrowed to; the server answers with that report, the link itself never changes.
+  const [platform, setPlatform] = useState('')
 
   // The first answer is a view; the page asking again on its own is not another one.
   const loaded = useRef(false)
 
   const query = useQuery({
-    queryKey: ['shared-report', token, password],
-    queryFn: () => fetchSharedReport(token, password, loaded.current),
+    queryKey: ['shared-report', token, password, platform],
+    queryFn: () => fetchSharedReport(token, password, loaded.current, platform),
+    // Choosing a platform keeps the page on screen while the narrowed report loads.
+    placeholderData: keepPreviousData,
     // A link is never out of date: it asks again as often as the owner chose (a minute unless said otherwise).
     refetchInterval: (q) => (q.state.data?.kind === 'ok' ? Math.max(15, q.state.data.data.report.refresh_seconds ?? 60) * 1000 : false),
     retry: false,
@@ -97,7 +102,7 @@ export function SharedReportPage() {
     )
   }
 
-  return <ReportView data={result.data} refreshing={query.isFetching} />
+  return <ReportView data={result.data} refreshing={query.isFetching} platform={platform} onPlatform={setPlatform} />
 }
 
 function Shell({ children, workspace }: { children: React.ReactNode; workspace?: string | null }) {
@@ -114,11 +119,11 @@ function Shell({ children, workspace }: { children: React.ReactNode; workspace?:
 /** The sections that read best side by side take half a row; everything else a whole one. */
 const HALF = new Set(['statement', 'interested', 'qualification', 'visits', 'reservations', 'automation', 'platforms', 'team', 'funnel', 'comparison', 'loss_reasons', 'automation_share'])
 
-export function ReportView({ data, refreshing = false }: { data: SharedReportData; refreshing?: boolean }) {
+export function ReportView({ data, refreshing = false, platform = '', onPlatform }: { data: SharedReportData; refreshing?: boolean; platform?: string; onPlatform?: (key: string) => void }) {
   const { t, i18n } = useTranslation()
   const ctx = useReportCtx(data)
   // A report opens as a page; the same sections can be read one at a time as slides.
-  const [mode, setMode] = useState<'page' | 'slides'>('page')
+  const [mode, setMode] = useState<'page' | 'slides'>(data.report.default_view === 'slides' ? 'slides' : 'page')
   const [slide, setSlide] = useState(0)
 
   const render = (section: string) => {
@@ -208,6 +213,18 @@ export function ReportView({ data, refreshing = false }: { data: SharedReportDat
           {data.report.previous && <p className="t-caption tabular-nums" data-testid="shared-previous-period">{t('reportView.comparedWith', { from: data.report.previous.from, to: data.report.previous.to })}</p>}
         </div>
       </header>
+
+      {onPlatform && (data.report.platform_options?.length ?? 0) > 1 && (
+        <FilterChips
+          label={t('share.public.platform')}
+          allLabel={t('share.public.allPlatforms')}
+          testId="shared-platform"
+          value={platform}
+          onChange={(key) => { onPlatform(key); setSlide(0) }}
+          options={data.report.platform_options!.map((k) => ({ key: k, label: t(`platforms.${k}`, { defaultValue: k }), color: platformColor(k) }))}
+          className="print:hidden"
+        />
+      )}
 
       {blocks.length > 1 && (
         <OptionChips

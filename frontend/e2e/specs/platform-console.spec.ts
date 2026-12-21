@@ -98,7 +98,7 @@ test.describe('Platform console', () => {
     await page.getByTestId(`tenant-row-${ALPHA.slug}`).click()
 
     const panel = page.getByRole('dialog')
-    await panel.getByTestId('activate-plan').selectOption({ label: 'Growth' })
+    await panel.getByTestId('activate-plan').getByRole('radio', { name: 'Growth' }).click()
     await panel.getByTestId('sub-activate').click()
 
     await expect(panel.getByTestId('sub-state')).toHaveText('نشط')

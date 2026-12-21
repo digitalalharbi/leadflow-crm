@@ -329,7 +329,7 @@ export default {
       gone: 'هذا الرابط غير متاح', goneHint: 'ربما أُوقف أو لم يعد صحيحًا.',
       generated: 'حُدّثت الأرقام {{when}}',
       savePdf: 'حفظ التقرير PDF',
-      view: 'العرض', page: 'صفحة', slides: 'شرائح', prev: 'السابق', next: 'التالي',
+      view: 'العرض', page: 'صفحة', slides: 'شرائح', platform: 'المنصة', allPlatforms: 'الكل', prev: 'السابق', next: 'التالي',
     },
   },
   revenue: {

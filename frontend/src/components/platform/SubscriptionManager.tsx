@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Badge, Button, Input, Select, Skeleton } from '@/components/ui'
+import { Badge, Button, Input, Skeleton } from '@/components/ui'
+import { OptionChips } from '@/components/boards/FilterChips'
 import { apiGet, apiPatch, apiPost } from '@/lib/api'
 import { formatCurrency, formatDate, formatNumber } from '@/lib/format'
 import { useApiError } from '@/hooks/useApiError'
@@ -135,13 +136,14 @@ function Lifecycle({ sub, plans, pending, onMove }: { sub: PlatformSubscription;
   return (
     <div className="space-y-3 rounded-[var(--radius-card)] bg-[var(--color-surface-sunken)] p-3">
       <div className="grid gap-2 sm:grid-cols-3">
-        <Select label={t('billing.plan')} value={planId} onChange={(e) => setPlanId(e.target.value)} data-testid="activate-plan">
-          {plans.map((plan) => <option key={plan.id} value={plan.id}>{plan.name}</option>)}
-        </Select>
-        <Select label={t('billing.cycle')} value={cycle} onChange={(e) => setCycle(e.target.value as 'monthly' | 'yearly')}>
-          <option value="monthly">{t('billing.cycles.monthly')}</option>
-          <option value="yearly">{t('billing.cycles.yearly')}</option>
-        </Select>
+        <div className="space-y-1">
+          <p className="t-caption">{t('billing.plan')}</p>
+          <OptionChips label={t('billing.plan')} testId="activate-plan" value={planId} onChange={setPlanId} options={plans.map((plan) => ({ key: plan.id, label: plan.name }))} />
+        </div>
+        <div className="space-y-1">
+          <p className="t-caption">{t('billing.cycle')}</p>
+          <OptionChips label={t('billing.cycle')} testId="activate-cycle" value={cycle} onChange={(key) => setCycle(key as 'monthly' | 'yearly')} options={[{ key: 'monthly', label: t('billing.cycles.monthly') }, { key: 'yearly', label: t('billing.cycles.yearly') }]} />
+        </div>
         <div className="flex items-end">
           <Button size="sm" disabled={pending || !planId} data-testid="sub-activate" onClick={() => onMove('activate', { plan_id: planId, billing_cycle: cycle })}>{t('platformAdmin.activate')}</Button>
         </div>

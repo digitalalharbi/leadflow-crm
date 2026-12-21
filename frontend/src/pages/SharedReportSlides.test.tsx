@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen } from '@testing-library/react'
 import i18n from '@/i18n'
 import { renderWithProviders } from '@/test/utils'
@@ -41,5 +41,35 @@ describe('a report opens as a page and reads as slides', () => {
   it('a report with one section offers no view choice', () => {
     renderWithProviders(<ReportView data={{ ...data, sections: ['funnel'] }} />)
     expect(screen.queryByTestId('shared-view')).toBeNull()
+  })
+
+  it('opens as slides when the owner chose slides', () => {
+    renderWithProviders(<ReportView data={{ ...data, report: { ...data.report, default_view: 'slides' } }} />)
+    expect(screen.getByTestId('shared-view-slides')).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByTestId('shared-slides-nav')).toBeInTheDocument()
+  })
+})
+
+describe('a reader narrows a shared report to a platform', () => {
+  beforeEach(async () => { await i18n.changeLanguage('ar') })
+
+  const withOptions: SharedReportData = { ...data, report: { ...data.report, platform_options: ['meta', 'snapchat'], platform_picked: [] } }
+
+  it('offers a chip per platform and asks the server for the one chosen', () => {
+    const onPlatform = vi.fn()
+    renderWithProviders(<ReportView data={withOptions} platform="" onPlatform={onPlatform} />)
+    expect(screen.getByTestId('shared-platform-all')).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByTestId('shared-platform-snapchat'))
+    expect(onPlatform).toHaveBeenCalledWith('snapchat')
+  })
+
+  it('shows no chips with one platform, or where the page cannot refetch (the owner preview)', () => {
+    renderWithProviders(<ReportView data={{ ...withOptions, report: { ...withOptions.report, platform_options: ['meta'] } }} platform="" onPlatform={vi.fn()} />)
+    expect(screen.queryByTestId('shared-platform')).toBeNull()
+  })
+
+  it('has no chips in a preview that cannot narrow', () => {
+    renderWithProviders(<ReportView data={withOptions} />)
+    expect(screen.queryByTestId('shared-platform')).toBeNull()
   })
 })

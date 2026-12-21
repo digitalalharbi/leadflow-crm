@@ -19,8 +19,9 @@ import { useApiError } from '@/hooks/useApiError'
 import { formatDateTime, formatRelative, whatsappLink } from '@/lib/format'
 import {
   Badge, Button, Card, CardBody, CardHeader, Dropdown, DropdownItem, ErrorState,
-  Input, Modal, Select, Skeleton, StatusBadge, Tabs, TemperatureBadge, Textarea,
+  Input, Modal, Skeleton, StatusBadge, Tabs, TemperatureBadge, Textarea,
 } from '@/components/ui'
+import { OptionChips } from '@/components/boards/FilterChips'
 import type { Lead, LeadStatus, LeadTemperature } from '@/types/api'
 import { ConversationCard } from '@/components/lead/ConversationCard'
 import { DuplicatesBanner } from '@/components/lead/DuplicatesBanner'
@@ -833,17 +834,16 @@ export function LeadDetailPage() {
         }
       >
         <div className="space-y-4">
-          <Select
-            label={t('leads.lostReason')}
-            value={lostReasonId}
-            onChange={(e) => setLostReasonId(e.target.value)}
-            required
-          >
-            <option value="">—</option>
-            {lostReasons.map((reason) => (
-              <option key={reason.id} value={reason.id}>{reason.label}</option>
-            ))}
-          </Select>
+          <div className="space-y-1">
+            <p className="t-caption">{t('leads.lostReason')}</p>
+            <OptionChips
+              label={t('leads.lostReason')}
+              testId="lead-lost-reason"
+              value={lostReasonId}
+              onChange={setLostReasonId}
+              options={lostReasons.map((reason) => ({ key: String(reason.id), label: reason.label }))}
+            />
+          </div>
           <Textarea
             label={t('leads.lostNote')}
             hint={t('common.optional')}

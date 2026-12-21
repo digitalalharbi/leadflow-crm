@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Bell, Brackets, Filter, Plus, Workflow, X, Zap } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -246,18 +246,15 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
   function renderActions(list: RuleAction[], setList: typeof setActions, prefix: string, optional = false) {
     return list.map((action, index) => (
             <div key={index} className="flex flex-wrap items-end gap-2">
-              <Select
-                className="min-w-48 flex-1"
-                label={index === 0 ? t('automation.action') : undefined}
-                value={action.type}
-                onChange={(e) => patchActionIn(setList, index, { type: e.target.value })}
-              >
-                {schema.actions.map((option) => (
-                  <option key={option} value={option}>
-                    {t(`automation.action_.${option}`, { defaultValue: option })}
-                  </option>
-                ))}
-              </Select>
+              <ChipField label={index === 0 ? t('automation.action') : undefined} className="min-w-48 flex-1">
+                <OptionChips
+                  label={t('automation.action')}
+                  testId={`${prefix}-type-${index}`}
+                  value={action.type}
+                  options={schema.actions.map((option) => ({ key: option, label: t(`automation.action_.${option}`, { defaultValue: option }) }))}
+                  onChange={(type) => patchActionIn(setList, index, { type })}
+                />
+              </ChipField>
 
               <ActionDetail
                 action={action}
@@ -278,24 +275,18 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
                 has replied in two days, send a WhatsApp". Blank means now, so
                 every rule already written keeps meaning what it meant.
               */}
-              <Select
-                className="min-w-32"
-                label={index === 0 ? t('automation.when') : undefined}
-                value={String(action.delay_minutes ?? '')}
-                data-testid={`${prefix}-delay-${index}`}
-                onChange={(e) =>
-                  patchActionIn(setList, index, {
-                    delay_minutes: e.target.value === '' ? undefined : Number(e.target.value),
-                  })
-                }
-              >
-                <option value="">{t('automation.delayNone')}</option>
-                {DELAYS.map((minutes) => (
-                  <option key={minutes} value={minutes}>
-                    {t('automation.delayAfter', { duration: t(`automation.delay_.${minutes}`) })}
-                  </option>
-                ))}
-              </Select>
+              <ChipField label={index === 0 ? t('automation.when') : undefined} className="min-w-32">
+                <OptionChips
+                  label={t('automation.when')}
+                  testId={`${prefix}-delay-${index}`}
+                  value={String(action.delay_minutes ?? '')}
+                  options={[
+                    { key: '', label: t('automation.delayNone') },
+                    ...DELAYS.map((minutes) => ({ key: String(minutes), label: t('automation.delayAfter', { duration: t(`automation.delay_.${minutes}`) }) })),
+                  ]}
+                  onChange={(key) => patchActionIn(setList, index, { delay_minutes: key === '' ? undefined : Number(key) })}
+                />
+              </ChipField>
 
               {(list.length > 1 || optional) && (
                 <Button
@@ -645,18 +636,15 @@ function ConditionRow({
                   ))}
                 </Select>
 
-                <Select
-                  className="min-w-36"
-                  label={labelled ? t('automation.operator') : undefined}
-                  value={condition.operator}
-                  onChange={(e) => onChange({ operator: e.target.value })}
-                >
-                  {schema.operators.map((operator) => (
-                    <option key={operator} value={operator}>
-                      {t(`automation.operator_.${operator}`, { defaultValue: operator })}
-                    </option>
-                  ))}
-                </Select>
+                <ChipField label={labelled ? t('automation.operator') : undefined} className="min-w-36">
+                  <OptionChips
+                    label={t('automation.operator')}
+                    testId="condition-operator"
+                    value={condition.operator}
+                    options={schema.operators.map((operator) => ({ key: operator, label: t(`automation.operator_.${operator}`, { defaultValue: operator }) }))}
+                    onChange={(operator) => onChange({ operator })}
+                  />
+                </ChipField>
 
                 {/*
                   A picker where the server knows the answers.
@@ -1042,4 +1030,15 @@ export function ActionDetail({
     default:
       return null
   }
+}
+
+
+/** A small caption over a group of chips, so a chip group reads like the labelled field it replaced. */
+function ChipField({ label, className, children }: { label?: string; className?: string; children: ReactNode }) {
+  return (
+    <div className={className}>
+      {label && <span className="mb-1 block text-[0.8125rem] font-medium text-[var(--color-ink-muted)]">{label}</span>}
+      {children}
+    </div>
+  )
 }

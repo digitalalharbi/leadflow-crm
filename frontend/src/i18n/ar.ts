@@ -782,6 +782,7 @@ export default {
       hot_from: 'اهتمام مرتفع من',
       warm_from: 'اهتمام متوسط من',
     },
+    flow: { view: 'طريقة العرض', form: 'نموذج', canvas: 'مخطط', group: 'مجموعة شروط ({{count}})', up: 'قدّمه', down: 'أخّره' },
     step: { trigger: 'المحفّز', conditions: 'الشروط', action: 'الإجراء', timingHint: 'مع توقيت كل إجراء', mode: 'الوضع' },
     byPurpose: 'حسب الغرض — لكل مشروع رسالته',
     byTemplate: 'رسالة محددة',

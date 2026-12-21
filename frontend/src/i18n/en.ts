@@ -691,6 +691,7 @@ export default {
       hot_from: 'Hot from',
       warm_from: 'Warm from',
     },
+    flow: { view: 'View', form: 'Form', canvas: 'Flow', group: 'Condition group ({{count}})', up: 'Move up', down: 'Move down' },
     step: { trigger: 'Trigger', conditions: 'Conditions', action: 'Action', timingHint: 'with timing per action', mode: 'Mode' },
     byPurpose: 'By purpose — each project its own',
     byTemplate: 'A specific message',

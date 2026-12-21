@@ -5,6 +5,8 @@ import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, Input, Modal, Select } from '@/components/ui'
 import { OptionChips } from '@/components/boards'
+import { FlowBuilder } from '@/components/automation/FlowBuilder'
+import { SimulationPanel } from '@/components/automation/SimulationPanel'
 import { fetchAssignableUsers, fetchLostReasons } from '@/features/leads'
 import { fetchMessageTemplates } from '@/features/conversations'
 import { SCHEDULE_TRIGGER, type RuleSchedule, isGroup, type AutomationRule, type AutomationSchema, type RuleAction, type RuleCondition, type RuleConditionItem } from '@/features/automation'
@@ -174,6 +176,8 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
   )
   const [mode, setMode] = useState<string>(rule?.mode ?? 'auto')
   const [elseActions, setElseActions] = useState<RuleAction[]>(rule?.else_actions ?? [])
+  // The same rule, drawn as a path of cards instead of form rows; both edit the one state above.
+  const [view, setView] = useState<'form' | 'flow'>('form')
 
   const blankCondition = (): RuleCondition => ({
     field: schema.fields[0],
@@ -333,20 +337,33 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
           data-testid="rule-name"
         />
 
+        <OptionChips
+          label={t('automation.flow.view')}
+          testId="rule-view"
+          value={view}
+          options={[
+            { key: 'form', label: t('automation.flow.form') },
+            { key: 'flow', label: t('automation.flow.canvas') },
+          ]}
+          onChange={(key) => setView(key === 'flow' ? 'flow' : 'form')}
+        />
+
         <Step n={1} icon={Zap} title={t('automation.step.trigger')} />
         <div className="grid gap-3 sm:grid-cols-2">
-          <Select
-            label={t('automation.whenLabel')}
-            value={trigger}
-            onChange={(e) => setTrigger(e.target.value)}
-            data-testid="rule-trigger"
-          >
-            {schema.triggers.map((option) => (
-              <option key={option} value={option}>
-                {t(`automation.trigger.${option}`)}
-              </option>
-            ))}
-          </Select>
+          {view === 'form' && (
+            <Select
+              label={t('automation.whenLabel')}
+              value={trigger}
+              onChange={(e) => setTrigger(e.target.value)}
+              data-testid="rule-trigger"
+            >
+              {schema.triggers.map((option) => (
+                <option key={option} value={option}>
+                  {t(`automation.trigger.${option}`)}
+                </option>
+              ))}
+            </Select>
+          )}
 
           <Input
             label={t('automation.priority')}
@@ -392,6 +409,37 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
           </div>
         )}
 
+        {view === 'flow' ? (
+          <FlowBuilder
+            schema={schema}
+            trigger={trigger}
+            onTrigger={setTrigger}
+            conditions={conditions}
+            onConditions={setConditions}
+            conditionMatch={conditionMatch}
+            onConditionMatch={setConditionMatch}
+            actions={actions}
+            onActions={setActions}
+            elseActions={elseActions}
+            onElseActions={setElseActions}
+            scheduled={scheduled}
+            blankCondition={blankCondition}
+            newAction={withDefaults}
+            renderDetail={(action, onChange) => (
+              <ActionDetail
+                action={action}
+                schema={schema}
+                labelled={false}
+                lostReasons={lostReasons}
+                assignees={assignees}
+                templates={templates?.templates ?? []}
+                emailTemplates={emailTemplates?.templates ?? []}
+                onChange={onChange}
+              />
+            )}
+          />
+        ) : (
+          <>
         <section className="space-y-2">
           <Step n={2} icon={Filter} title={t('automation.step.conditions')} />
           <div className="flex items-center justify-between">
@@ -519,6 +567,9 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
             : renderActions(elseActions, setElseActions, 'else-action', true)}
         </section>
 
+          </>
+        )}
+
         {/*
           How the rule runs. Auto is the default for the ordinary work —
           messages, follow-ups, scoring — and a person steps in only where a
@@ -547,6 +598,9 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
             ))}
           </div>
         </section>
+
+        {/* What the saved version of this rule would have done over the last days; nothing is carried out. */}
+        {view === 'flow' && rule && <SimulationPanel ruleId={rule.id} />}
       </div>
     </Modal>
   )
@@ -673,7 +727,7 @@ function Step({ n, icon: Icon, title, hint }: { n: number; icon: LucideIcon; tit
  * saves cleanly and then does nothing — the exact failure the closed vocabulary
  * elsewhere is designed to prevent, reappearing one level down.
  */
-function ActionDetail({
+export function ActionDetail({
   action,
   schema,
   labelled,

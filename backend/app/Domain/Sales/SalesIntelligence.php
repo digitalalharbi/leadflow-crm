@@ -169,7 +169,7 @@ final class SalesIntelligence
             ->when($filters->narrowed(), fn ($q) => $q->whereIn('lead_id', $ids()))->count();
 
         $done = $logs()->where('mode', AutomationRule::MODE_AUTO)->whereIn('result', [AutomationActionLog::COMPLETED, AutomationActionLog::RECOVERED])
-            ->whereIn('action_type', array_keys($weights))->toBase()->selectRaw('action_type, count(*) as total')->groupBy('action_type')->pluck('total', 'action_type');
+            ->whereIn('action_type', array_keys($weights))->toBase()->selectRaw('action_type, count(*) as total')->groupBy('action_type')->orderBy('action_type')->pluck('total', 'action_type');
         $actions = (int) $done->sum();
 
         $cohort = $filters->cohort();

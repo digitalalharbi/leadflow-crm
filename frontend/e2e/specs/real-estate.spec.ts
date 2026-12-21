@@ -88,12 +88,12 @@ test.describe('Real estate model', () => {
     await page.getByTestId('action-qualify').click()
 
     const form = page.getByTestId('qualification-form')
-    await form.getByTestId('q-transaction').selectOption('buy')
+    await form.getByTestId('q-transaction-buy').click()
     await form.getByTestId('q-district').fill('الياسمين')
     await form.getByTestId('q-bedrooms').fill('4')
     await form.getByTestId('q-area').fill('220')
-    await form.getByTestId('q-channel').selectOption('whatsapp')
-    await form.getByTestId('q-reservation').selectOption('1')
+    await form.getByTestId('q-channel-whatsapp').click()
+    await form.getByTestId('q-reservation-1').click()
     await page.getByTestId('qualify-save').click()
 
     const card = page.getByTestId('qualification-card')

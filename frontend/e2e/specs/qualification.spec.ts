@@ -30,13 +30,13 @@ test.describe('Qualification', () => {
     const form = page.getByTestId('qualification-form')
     await expect(form).toBeVisible()
 
-    await form.getByTestId('q-purpose').selectOption('residence')
-    await form.getByTestId('q-timeline').selectOption('within_month')
+    await form.getByTestId('q-purpose-residence').click()
+    await form.getByTestId('q-timeline-within_month').click()
     await form.getByTestId('q-budget-max').fill('1500000')
-    await form.getByTestId('q-payment').selectOption('financing')
-    await form.getByTestId('q-financing').selectOption('approved')
+    await form.getByTestId('q-payment-financing').click()
+    await form.getByTestId('q-financing-approved').click()
     await form.getByTestId('q-property-type').fill('فيلا')
-    await form.getByTestId('q-appointment').selectOption('1')
+    await form.getByTestId('q-appointment-1').click()
 
     await page.getByTestId('qualify-save').click()
 

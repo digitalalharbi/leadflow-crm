@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Bot, FileBarChart, KeyRound, LineChart, Megaphone, Palette, Plus, Users, Workflow, Send, ShieldOff, Sparkles, User as UserIcon, Wrench } from 'lucide-react'
+import { Bot, FileBarChart, KeyRound, LineChart, Megaphone, Palette, Info, Plus, Users, Workflow, Send, ShieldOff, Sparkles, User as UserIcon, Wrench } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, Input, Modal, PageHeader } from '@/components/ui'
 import { MemoryCard } from '@/components/agents/MemoryCard'
@@ -102,9 +102,13 @@ export function AgentsPage() {
                 {ready ? <Sparkles className="size-4 text-[var(--brand)]" aria-hidden /> : <ShieldOff className="size-4 text-[var(--color-warning)]" aria-hidden />}
                 {ready ? t('agentChat.aiOn') : t('agentChat.aiOff')}
               </p>
-              <p className="text-[0.875rem] text-[var(--color-ink-muted)]">
-                {ready ? t(`agentChat.source.${ai.data?.source ?? 'platform'}`) : t('agentChat.aiOffHint')}
-              </p>
+              {ready ? (
+                <p className="truncate text-[0.875rem] text-[var(--color-ink-muted)]">{t(`agentChat.source.${ai.data?.source ?? 'platform'}`)}</p>
+              ) : (
+                <span className="inline-flex" title={t('agentChat.aiOffHint')} aria-label={t('agentChat.aiOffHint')} role="img" data-testid="ai-off-hint">
+                  <Info className="size-4 text-[var(--color-ink-subtle)]" aria-hidden />
+                </span>
+              )}
               {ai.data?.last_error && <p className="text-[0.8125rem] text-[var(--color-danger)]">{ai.data.last_error}</p>}
               {can.manageIntegrations(user) && (
                 <div className="flex gap-2">
@@ -162,6 +166,7 @@ export function AgentsPage() {
                   onClick={() => setThreadId(th.id)}
                   className={cn('block w-full truncate rounded-[var(--radius-control)] px-2 py-1.5 text-start text-[0.875rem]', th.id === threadId ? 'bg-[var(--color-surface-muted)] font-medium' : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)]')}
                   dir="auto"
+                  title={th.title}
                 >
                   {th.title}
                 </button>
@@ -179,7 +184,7 @@ export function AgentsPage() {
                   <p className="text-[1.0625rem] font-semibold">{t('agentChat.emptyTitle')}</p>
                   <div className="flex flex-wrap justify-center gap-2">
                     {SUGGESTIONS.map((s) => (
-                      <button key={s} type="button" onClick={() => send.mutate(t(`agentChat.suggest.${s}`))} className="rounded-full bg-[var(--color-surface-muted)] px-3 py-1.5 text-[0.875rem] hover:bg-[var(--brand-soft)]" data-testid={`suggest-${s}`}>
+                      <button key={s} type="button" onClick={() => send.mutate(t(`agentChat.suggest.${s}`))} title={t(`agentChat.suggest.${s}`)} className="max-w-full truncate rounded-full bg-[var(--color-surface-muted)] px-3 py-1.5 text-[0.875rem] hover:bg-[var(--brand-soft)]" data-testid={`suggest-${s}`}>
                         {t(`agentChat.suggest.${s}`)}
                       </button>
                     ))}
@@ -261,14 +266,14 @@ function Bubble({ message, tools }: { message: ChatMessage; tools: string[] }) {
             <span className="font-semibold text-[var(--color-ink)]">{t(`agents.name.${message.agent ?? 'orchestrator'}`)}</span>
             {message.data?.mode === 'rules' && <span className="rounded-full bg-[color-mix(in_srgb,var(--color-warning)_14%,transparent)] px-1.5 text-[var(--color-warning)]" data-testid="rules-mode">{t('agentChat.rulesMode')}</span>}
             {tools.length > 0 && (
-              <span className="inline-flex items-center gap-1" title={tools.join(', ')}>
+              <span className="inline-flex max-w-full min-w-0 items-center gap-1 truncate" title={tools.join(', ')}>
                 <Wrench className="size-3" aria-hidden />
                 {tools.map((tool) => t(`agentChat.tool.${tool}`, { defaultValue: tool })).join(' · ')}
               </span>
             )}
           </p>
         )}
-        <div className={cn('inline-block max-w-[48rem] whitespace-pre-wrap rounded-[var(--radius-card)] px-3.5 py-2.5 text-[1rem] leading-relaxed', mine ? 'bg-[var(--brand)] text-[var(--brand-contrast)]' : 'bg-[var(--color-surface)] shadow-[var(--shadow-card)]')} dir="auto">
+        <div className={cn('inline-block max-w-[48rem] whitespace-pre-wrap [overflow-wrap:anywhere] rounded-[var(--radius-card)] px-3.5 py-2.5 text-[1rem] leading-relaxed', mine ? 'bg-[var(--brand)] text-[var(--brand-contrast)]' : 'bg-[var(--color-surface)] shadow-[var(--shadow-card)]')} dir="auto">
           {message.content}
         </div>
         {blocks.length > 0 && <div className="w-full"><MessageBlocks blocks={blocks} /></div>}

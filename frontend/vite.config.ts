@@ -16,7 +16,7 @@ function serviceWorker(): Plugin {
     apply: 'build',
     generateBundle(_options, bundle) {
       const id = createHash('sha256').update(Object.keys(bundle).sort().join('|')).digest('hex').slice(0, 12)
-      const source = readFileSync(path.resolve(__dirname, 'src/pwa/sw.template.js'), 'utf8').replace('__BUILD_ID__', id)
+      const source = readFileSync(path.resolve(__dirname, 'src/pwa/sw.template.js'), 'utf8').replaceAll('__BUILD_ID__', id)
 
       this.emitFile({ type: 'asset', fileName: 'sw.js', source })
     },

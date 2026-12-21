@@ -7,7 +7,7 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, Drawer, EmptyState, PageHeader, Select, Skeleton, Textarea } from '@/components/ui'
-import { FilterChips, OptionChips } from '@/components/boards'
+import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
 import { RingProgress, StatusPill, type StatusKey } from '@/components/visual'
 import { platformColor } from '@/components/charts'
 import { ApiError } from '@/lib/api'

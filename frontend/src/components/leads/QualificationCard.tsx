@@ -7,9 +7,10 @@ import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { formatBudgetRange } from '@/lib/format'
 import {
-  Badge, Button, Card, CardBody, CardHeader, Input, Modal, Select, TemperatureBadge,
+  Badge, Button, Card, CardBody, CardHeader, Input, Modal, TemperatureBadge,
 } from '@/components/ui'
 import { RingProgress } from '@/components/visual'
+import { OptionChips } from '@/components/boards'
 import type { QualificationGaps } from '@/features/leads'
 import type { Lead, QualificationInput } from '@/types/api'
 import { cn } from '@/lib/cn'
@@ -19,6 +20,22 @@ const STATUS_TONE = {
   partially_qualified: 'warning',
   qualified: 'success',
 } as const
+
+/** A short fixed choice as chips, with its caption — never a dropdown. */
+function Pick({ label, options, value, onChange, testId }: {
+  label: string
+  options: { key: string; label: string }[]
+  value: string
+  onChange: (key: string) => void
+  testId: string
+}) {
+  return (
+    <div className="min-w-0 space-y-1">
+      <p className="truncate text-[0.8125rem] font-medium text-[var(--color-ink-muted)]" title={label}>{label}</p>
+      <OptionChips label={label} options={options} value={value} onChange={onChange} testId={testId} />
+    </div>
+  )
+}
 
 /**
  * What we know about the buyer, and why they score what they score.
@@ -283,15 +300,9 @@ export function QualificationDrawer({
     >
       <div className="space-y-4" data-testid="qualification-form">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Select label={t('qualification.purpose')} data-testid="q-purpose" {...field('purchase_purpose')}>
-            <option value="">{t('common.none')}</option>
-            {options?.purchase_purpose.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </Select>
+          <Pick label={t('qualification.purpose')} testId="q-purpose" value={field('purchase_purpose').value} onChange={(v) => field('purchase_purpose').onChange({ target: { value: v } })} options={[{ key: '', label: t('common.none') }, ...(options?.purchase_purpose ?? []).map((o) => ({ key: o.value, label: o.label }))]} />
 
-          <Select label={t('qualification.timeline')} data-testid="q-timeline" {...field('purchase_timeline')}>
-            <option value="">{t('common.none')}</option>
-            {options?.purchase_timeline.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </Select>
+          <Pick label={t('qualification.timeline')} testId="q-timeline" value={field('purchase_timeline').value} onChange={(v) => field('purchase_timeline').onChange({ target: { value: v } })} options={[{ key: '', label: t('common.none') }, ...(options?.purchase_timeline ?? []).map((o) => ({ key: o.value, label: o.label }))]} />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -314,15 +325,9 @@ export function QualificationDrawer({
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Select label={t('qualification.paymentMethod')} data-testid="q-payment" {...field('payment_method')}>
-            <option value="">{t('common.none')}</option>
-            {options?.payment_method.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </Select>
+          <Pick label={t('qualification.paymentMethod')} testId="q-payment" value={field('payment_method').value} onChange={(v) => field('payment_method').onChange({ target: { value: v } })} options={[{ key: '', label: t('common.none') }, ...(options?.payment_method ?? []).map((o) => ({ key: o.value, label: o.label }))]} />
 
-          <Select label={t('qualification.financingStatus')} data-testid="q-financing" {...field('financing_status')}>
-            <option value="">{t('common.none')}</option>
-            {options?.financing_status.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </Select>
+          <Pick label={t('qualification.financingStatus')} testId="q-financing" value={field('financing_status').value} onChange={(v) => field('financing_status').onChange({ target: { value: v } })} options={[{ key: '', label: t('common.none') }, ...(options?.financing_status ?? []).map((o) => ({ key: o.value, label: o.label }))]} />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -332,45 +337,29 @@ export function QualificationDrawer({
 
         {/* The real estate facts: what they want to do, where, how big, and how to reach them. */}
         <div className="grid gap-4 sm:grid-cols-2" data-testid="q-realestate">
-          <Select label={t('qualification.transaction')} data-testid="q-transaction" {...field('transaction_type')}>
-            <option value="">{t('qualification.appointmentUnknown')}</option>
-            {options?.transaction_type?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </Select>
+          <Pick label={t('qualification.transaction')} testId="q-transaction" value={field('transaction_type').value} onChange={(v) => field('transaction_type').onChange({ target: { value: v } })} options={[{ key: '', label: t('qualification.appointmentUnknown') }, ...(options?.transaction_type ?? []).map((o) => ({ key: o.value, label: o.label }))]} />
           <Input label={t('qualification.district')} data-testid="q-district" {...field('preferred_district')} />
           <Input label={t('qualification.bedrooms')} type="number" dir="ltr" data-testid="q-bedrooms" {...field('bedrooms')} />
           <Input label={t('qualification.area')} type="number" dir="ltr" data-testid="q-area" {...field('area_sqm')} />
           <Input label={t('qualification.nationality')} data-testid="q-nationality" {...field('nationality')} />
-          <Select label={t('qualification.channel')} data-testid="q-channel" {...field('preferred_channel')}>
-            <option value="">{t('qualification.appointmentUnknown')}</option>
-            {options?.preferred_channel?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </Select>
+          <Pick label={t('qualification.channel')} testId="q-channel" value={field('preferred_channel').value} onChange={(v) => field('preferred_channel').onChange({ target: { value: v } })} options={[{ key: '', label: t('qualification.appointmentUnknown') }, ...(options?.preferred_channel ?? []).map((o) => ({ key: o.value, label: o.label }))]} />
         </div>
 
-        <Select
+        <Pick
           label={t('qualification.reservationIntent')}
-          data-testid="q-reservation"
+          testId="q-reservation"
           value={form.reservation_intent ? '1' : '0'}
-          onChange={(e) => setForm((p) => ({ ...p, reservation_intent: e.target.value === '1' }))}
-        >
-          <option value="0">{t('qualification.appointmentNo')}</option>
-          <option value="1">{t('qualification.appointmentYes')}</option>
-        </Select>
+          onChange={(v) => setForm((p) => ({ ...p, reservation_intent: v === '1' }))}
+          options={[{ key: '0', label: t('qualification.appointmentNo') }, { key: '1', label: t('qualification.appointmentYes') }]}
+        />
 
-        <Select
+        <Pick
           label={t('qualification.appointmentInterest')}
-          data-testid="q-appointment"
+          testId="q-appointment"
           value={form.appointment_interest === null || form.appointment_interest === undefined ? '' : form.appointment_interest ? '1' : '0'}
-          onChange={(e) =>
-            setForm((p) => ({
-              ...p,
-              appointment_interest: e.target.value === '' ? null : e.target.value === '1',
-            }))
-          }
-        >
-          <option value="">{t('qualification.appointmentUnknown')}</option>
-          <option value="1">{t('qualification.appointmentYes')}</option>
-          <option value="0">{t('qualification.appointmentNo')}</option>
-        </Select>
+          onChange={(v) => setForm((p) => ({ ...p, appointment_interest: v === '' ? null : v === '1' }))}
+          options={[{ key: '', label: t('qualification.appointmentUnknown') }, { key: '1', label: t('qualification.appointmentYes') }, { key: '0', label: t('qualification.appointmentNo') }]}
+        />
       </div>
     </Modal>
   )

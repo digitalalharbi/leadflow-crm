@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { apiPost } from '@/lib/api'
 import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
-import { Button, Input, Modal, Select } from '@/components/ui'
+import { Button, Input, Modal } from '@/components/ui'
+import { OptionChips } from '@/components/boards'
 
 /**
  * Book a visit without leaving the lead.
@@ -75,11 +76,16 @@ export function AppointmentDialog({
           onChange={(e) => setAt(e.target.value)}
           data-testid="appointment-at"
         />
-        <Select label={t('leadView.duration')} value={minutes} onChange={(e) => setMinutes(e.target.value)}>
-          {[30, 45, 60, 90, 120].map((m) => (
-            <option key={m} value={m}>{t('leadView.minutes', { count: m })}</option>
-          ))}
-        </Select>
+        <div className="min-w-0 space-y-1">
+          <p className="text-[0.8125rem] font-medium text-[var(--color-ink-muted)]">{t('leadView.duration')}</p>
+          <OptionChips
+            label={t('leadView.duration')}
+            testId="appointment-duration"
+            value={minutes}
+            onChange={setMinutes}
+            options={[30, 45, 60, 90, 120].map((m) => ({ key: String(m), label: t('leadView.minutes', { count: m }) }))}
+          />
+        </div>
         <Input label={t('leadView.location')} hint={t('common.optional')} value={location} onChange={(e) => setLocation(e.target.value)} />
       </div>
     </Modal>

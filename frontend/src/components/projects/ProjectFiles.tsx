@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next'
 import { useUi } from '@/stores/ui'
 import { apiGet } from '@/lib/api'
 import { useApiError } from '@/hooks/useApiError'
-import { Badge, Button, Card, CardBody, CardHeader, Drawer, Select, Skeleton } from '@/components/ui'
+import { Badge, Button, Card, CardBody, CardHeader, Drawer, Skeleton } from '@/components/ui'
+import { OptionChips } from '@/components/boards'
 import { FileTargeting, NO_TARGETING, type Targeting } from '@/components/projects/FileTargeting'
 import {
   deleteProjectFile, fetchProjectFiles, FILE_KINDS, updateProjectFile, uploadProjectFile,
@@ -96,34 +97,26 @@ export function ProjectFiles({ projectId }: { projectId: string }) {
       <CardHeader title={t('files.projectTitle')} description={t('files.projectHint')} />
       <CardBody>
         <div className="flex flex-wrap items-end gap-2">
-          <Select
-            className="min-w-40"
+          <OptionChips
             label={t('files.kindLabel')}
+            testId="file-kind"
             value={kind}
-            onChange={(e) => setKind(e.target.value as FileKind)}
-          >
-            {FILE_KINDS.map((value) => (
-              <option key={value} value={value}>
-                {t(`files.kind.${value}`)}
-              </option>
-            ))}
-          </Select>
+            onChange={(v) => setKind(v as FileKind)}
+            options={FILE_KINDS.map((value) => ({ key: value, label: t(`files.kind.${value}`) }))}
+          />
 
-          <Select
-            className="min-w-36"
+          {/* "Any" first, and it is a real answer rather than a missing one: a price list of numbers suits everybody. */}
+          <OptionChips
             label={t('files.languageLabel')}
+            testId="file-language"
             value={language}
-            onChange={(e) => setLanguage(e.target.value)}
-          >
-            {/*
-              "Any" first, and it is a real answer rather than a missing one: a
-              price list of numbers suits everybody, and demanding a translation
-              would leave half the customers without a file at all.
-            */}
-            <option value="">{t('files.anyLanguage')}</option>
-            <option value="ar">{t('files.arabic')}</option>
-            <option value="en">{t('files.english')}</option>
-          </Select>
+            onChange={setLanguage}
+            options={[
+              { key: '', label: t('files.anyLanguage') },
+              { key: 'ar', label: t('files.arabic') },
+              { key: 'en', label: t('files.english') },
+            ]}
+          />
 
           <input
             ref={inputRef}

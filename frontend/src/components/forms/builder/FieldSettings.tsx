@@ -1,6 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, Input, Select, Textarea } from '@/components/ui'
+import { OptionChips } from '@/components/boards/FilterChips'
 import { FIELD_TYPES, type FormField, type FormPresets, type RepeaterSubfield } from '@/features/hub'
 import { ListEditor } from './ListEditor'
 import { LogicEditor } from './LogicEditor'
@@ -55,10 +56,7 @@ export function FieldSettings({ field, fields, presets, onChange }: { field: For
         <div className="space-y-4" data-testid="fs-matrix">
           <ListEditor label={t('hub.builder.matrix.rows')} items={m.rows} min={1} max={20} onChange={(rows) => onChange({ matrix: { ...m, rows } })} testId="fs-matrix-rows" />
           <ListEditor label={t('hub.builder.matrix.columns')} items={m.columns} min={2} max={7} onChange={(columns) => onChange({ matrix: { ...m, columns } })} testId="fs-matrix-columns" />
-          <Select label={t('hub.builder.matrix.mode')} value={m.multiple ? 'multiple' : 'single'} onChange={(e) => onChange({ matrix: { ...m, multiple: e.target.value === 'multiple' } })} data-testid="fs-matrix-mode">
-            <option value="single">{t('hub.builder.matrix.single')}</option>
-            <option value="multiple">{t('hub.builder.matrix.multiple')}</option>
-          </Select>
+          <OptionChips label={t('hub.builder.matrix.mode')} testId="fs-matrix-mode" value={m.multiple ? 'multiple' : 'single'} onChange={(key) => onChange({ matrix: { ...m, multiple: key === 'multiple' } })} options={[{ key: 'single', label: t('hub.builder.matrix.single') }, { key: 'multiple', label: t('hub.builder.matrix.multiple') }]} />
           <Toggle label={t('hub.builder.matrix.requireAll')} checked={m.require_all_rows} onChange={(c) => onChange({ matrix: { ...m, require_all_rows: c } })} testId="fs-matrix-all" />
           <Input label={t('hub.builder.matrix.minAnswers')} type="number" min={0} max={m.rows.length} value={String(m.min_answers)} onChange={(e) => onChange({ matrix: { ...m, min_answers: Math.min(m.rows.length, Math.max(0, Number(e.target.value) || 0)) } })} data-testid="fs-matrix-min" />
         </div>
@@ -115,12 +113,17 @@ export function FieldSettings({ field, fields, presets, onChange }: { field: For
       {!display && field.type !== 'hidden' || field.hidden ? (
         <div className="space-y-2 rounded-xl bg-[var(--color-surface-muted)] p-3" data-testid="fs-mapping-box">
           <p className="text-[0.9375rem] font-semibold">{t('hub.forms.mapping')}</p>
-          <Select aria-label={t('hub.forms.mapping')} value={mappingGroup} onChange={(e) => onChange({ mapping: e.target.value === 'none' ? 'none' : e.target.value === 'custom' ? `custom.${field.key}` : e.target.value === 'lead' ? (presets?.targets.lead.find((k) => !fields.some((x) => x.mapping === `lead.${k}`)) ? `lead.${presets.targets.lead.find((k) => !fields.some((x) => x.mapping === `lead.${k}`))}` : 'none') : `tracking.${presets?.targets.tracking[0] ?? 'source'}` })} data-testid="fs-mapping-group">
-            <option value="none">{t('hub.forms.mapNone')}</option>
-            {!structured && <option value="lead">{t('hub.forms.mapLead')}</option>}
-            {!structured && <option value="tracking">{t('hub.forms.mapTracking')}</option>}
-            <option value="custom">{t('hub.builder.field.mapCustom')}</option>
-          </Select>
+          <OptionChips
+            label={t('hub.forms.mapping')}
+            testId="fs-mapping-group"
+            value={mappingGroup}
+            onChange={(key) => onChange({ mapping: key === 'none' ? 'none' : key === 'custom' ? `custom.${field.key}` : key === 'lead' ? (presets?.targets.lead.find((k) => !fields.some((x) => x.mapping === `lead.${k}`)) ? `lead.${presets.targets.lead.find((k) => !fields.some((x) => x.mapping === `lead.${k}`))}` : 'none') : `tracking.${presets?.targets.tracking[0] ?? 'source'}` })}
+            options={[
+              { key: 'none', label: t('hub.forms.mapNone') },
+              ...(structured ? [] : [{ key: 'lead', label: t('hub.forms.mapLead') }, { key: 'tracking', label: t('hub.forms.mapTracking') }]),
+              { key: 'custom', label: t('hub.builder.field.mapCustom') },
+            ]}
+          />
           {mappingGroup === 'lead' && (
             <Select aria-label={t('hub.forms.mapLead')} value={field.mapping} onChange={(e) => onChange({ mapping: e.target.value })} data-testid="fs-mapping">
               {(presets?.targets.lead ?? []).map((k) => <option key={k} value={`lead.${k}`} disabled={fields.some((x) => x.key !== field.key && x.mapping === `lead.${k}`)}>{t(`hub.builder.leadFields.${k}`, { defaultValue: k })}</option>)}

@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { RuleEditor } from './RuleEditor'
 import { renderWithProviders } from '@/test/utils'
 import i18n from '@/i18n'
-import type { AutomationSchema } from '@/features/automation'
+import { SCHEDULE_TRIGGER, type AutomationSchema } from '@/features/automation'
 
 vi.mock('@/features/leads', () => ({
   fetchLostReasons: vi.fn().mockResolvedValue([{ id: 'r-1', label: 'السعر' }]),
@@ -23,7 +23,7 @@ vi.mock('@/features/leads', () => ({
  * it is fine, so there is nothing to debug from.
  */
 const schema: AutomationSchema = {
-  triggers: ['lead.outcome_recorded', 'lead.created'],
+  triggers: ['lead.outcome_recorded', 'lead.created', SCHEDULE_TRIGGER],
   fields: ['last_outcome', 'city'],
   operators: ['equals', 'in'],
   condition_matches: ['all', 'any'],
@@ -118,7 +118,7 @@ describe('RuleEditor', () => {
 
     await user.click(screen.getByTestId('add-condition'))
     await user.click(screen.getByTestId('add-condition'))
-    await user.selectOptions(screen.getByTestId('condition-match'), 'any')
+    await user.click(screen.getByTestId('condition-match-any'))
     await user.type(screen.getByTestId('rule-name'), 'قاعدة')
     await user.click(screen.getByTestId('save-rule'))
 
@@ -179,7 +179,7 @@ describe('RuleEditor', () => {
     const onSave = render()
 
     await user.type(screen.getByTestId('rule-name'), 'قاعدة')
-    await user.selectOptions(await screen.findByLabelText('طريقة الإسناد'), 'specific')
+    await user.click(await screen.findByTestId('action-strategy-specific'))
 
     // Seeded rather than left empty: a select has no blank option, so an
     // untouched rule would display a rep and save none.
@@ -201,10 +201,8 @@ describe('RuleEditor', () => {
     const onSave = render()
 
     await user.type(screen.getByTestId('rule-name'), 'قاعدة')
-    const strategy = await screen.findByLabelText('طريقة الإسناد')
-
-    await user.selectOptions(strategy, 'specific')
-    await user.selectOptions(strategy, 'round_robin')
+    await user.click(await screen.findByTestId('action-strategy-specific'))
+    await user.click(screen.getByTestId('action-strategy-round_robin'))
     await user.click(screen.getByTestId('save-rule'))
 
     const saved = onSave.mock.calls[0][0] as { actions: Array<Record<string, unknown>> }
@@ -232,7 +230,7 @@ describe('RuleEditor', () => {
     await user.click(screen.getByTestId('add-condition'))
     await user.click(screen.getByTestId('add-condition-group'))
     expect(screen.getAllByTestId('condition-row')).toHaveLength(3)
-    await user.selectOptions(screen.getByTestId('condition-group-match'), 'all')
+    await user.click(screen.getByTestId('condition-group-match-all'))
     await user.click(screen.getByTestId('add-else-action'))
     await user.click(screen.getByTestId('save-rule'))
 
@@ -253,5 +251,22 @@ describe('RuleEditor', () => {
     expect(screen.queryByTestId('condition-group')).toBeNull()
     await user.click(screen.getByTestId('save-rule'))
     expect(onSave.mock.calls[0][0].conditions[0]).toHaveProperty('field')
+  })
+
+  /** The schedule is chosen by tapping options: how often, then the day. Nothing is picked from a list. */
+  it('saves a weekly schedule chosen with chips', async () => {
+    const user = userEvent.setup()
+    const onSave = render()
+
+    await user.type(screen.getByTestId('rule-name'), 'أسبوعية')
+    await user.selectOptions(screen.getByTestId('rule-trigger'), SCHEDULE_TRIGGER)
+    await user.click(screen.getByTestId('add-condition'))
+    await user.click(screen.getByTestId('schedule-frequency-weekly'))
+    await user.click(screen.getByTestId('schedule-weekday-5'))
+    await user.click(screen.getByTestId('save-rule'))
+
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ schedule: expect.objectContaining({ frequency: 'weekly', weekday: 5 }) }),
+    )
   })
 })

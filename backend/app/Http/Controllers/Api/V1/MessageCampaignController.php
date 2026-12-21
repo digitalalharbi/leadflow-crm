@@ -10,6 +10,7 @@ use App\Models\MessageCampaign;
 use App\Models\MessageTemplate;
 use App\Services\AuditLogger;
 use App\Support\ApiResponse;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 /** Bulk email to an audience. Writing one is a manager's job and sending it needs that person's explicit approval. */
@@ -28,9 +29,11 @@ class MessageCampaignController extends Controller
             'uuid' => $c->uuid, 'name' => $c->name, 'status' => $c->status, 'filters' => $c->filters,
             'template' => $c->template ? ['uuid' => $c->template->uuid, 'name' => $c->template->name] : null,
             'audience_count' => $c->audience_count, 'queued_count' => $c->queued_count, 'skipped_count' => $c->skipped_count,
-            'approved_at' => $c->approved_at?->toIso8601String(), 'finished_at' => $c->finished_at?->toIso8601String(),
+            'approved_at' => $c->approved_at?->toIso8601String(), 'scheduled_at' => $c->scheduled_at?->toIso8601String(), 'finished_at' => $c->finished_at?->toIso8601String(),
             'created_at' => $c->created_at?->toIso8601String(),
             'delivery' => $delivery + ['pending' => 0, 'sent' => 0, 'delivered' => 0, 'read' => 0, 'failed' => 0],
+            // The email pipeline records no opens or clicks (no tracking pixel, no tracked links), so these are unknown, never zero.
+            'engagement' => ['tracked' => false, 'opened' => null, 'clicked' => null],
         ];
     }
 
@@ -97,7 +100,12 @@ class MessageCampaignController extends Controller
     {
         $this->guard($request);
         $campaign = MessageCampaign::where('uuid', $uuid)->firstOrFail();
-        $data = $request->validate(['audience_count' => ['required', 'integer', 'min:0']]);
+        $data = $request->validate([
+            'audience_count' => ['required', 'integer', 'min:0'],
+            // Optional start time: at least two minutes ahead and within a month, otherwise it goes now.
+            'starts_at' => ['nullable', 'date', 'after:+2 minutes', 'before:+31 days'],
+        ]);
+        $startsAt = ! empty($data['starts_at']) ? Carbon::parse($data['starts_at']) : null;
 
         $size = $this->audience->size((array) $campaign->filters)['count'];
 
@@ -110,11 +118,12 @@ class MessageCampaignController extends Controller
         }
 
         MessageCampaign::whereKey($campaign->id)->where('status', 'draft')->update([
-            'status' => 'approved', 'approved_by' => $request->user()->id, 'approved_at' => now(), 'audience_count' => $size,
+            'status' => $startsAt ? 'scheduled' : 'approved', 'approved_by' => $request->user()->id, 'approved_at' => now(),
+            'scheduled_at' => $startsAt, 'audience_count' => $size,
         ]);
 
-        $this->audit->log('message_campaign.approved', $request->user(), $campaign, ['audience_count' => $size]);
-        RunMessageCampaign::dispatch($campaign->id, $campaign->tenant_id);
+        $this->audit->log('message_campaign.approved', $request->user(), $campaign, ['audience_count' => $size, 'scheduled_at' => $startsAt?->toIso8601String()]);
+        $startsAt ? RunMessageCampaign::dispatch($campaign->id, $campaign->tenant_id)->delay($startsAt) : RunMessageCampaign::dispatch($campaign->id, $campaign->tenant_id);
 
         return ApiResponse::success(['campaign' => $this->row($campaign->refresh()->load('template:id,uuid,name'))]);
     }
@@ -124,9 +133,14 @@ class MessageCampaignController extends Controller
         $this->guard($request);
         $campaign = MessageCampaign::where('uuid', $uuid)->firstOrFail();
 
-        $done = MessageCampaign::whereKey($campaign->id)->where('status', 'draft')->update(['status' => 'cancelled']);
+        // A draft, or an approved campaign that has not started yet; one already sending cannot be recalled.
+        $done = MessageCampaign::whereKey($campaign->id)->whereIn('status', ['draft', 'scheduled'])->update(['status' => 'cancelled']);
+
+        if ($done === 1 && $campaign->status === 'scheduled') {
+            $this->audit->log('message_campaign.cancelled', $request->user(), $campaign, ['scheduled_at' => $campaign->scheduled_at?->toIso8601String()]);
+        }
 
         return $done === 1 ? ApiResponse::success(['campaign' => $this->row($campaign->refresh()->load('template:id,uuid,name'))])
-            : ApiResponse::error('Only a draft can be cancelled.', null, 422);
+            : ApiResponse::error('Only a draft or a scheduled campaign can be cancelled.', null, 422);
     }
 }

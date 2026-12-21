@@ -9,17 +9,20 @@ export const CAMPAIGN_STATUSES = ['new', 'contacted', 'replied', 'qualified', 'a
 export interface MessageCampaign {
   uuid: string
   name: string
-  status: 'draft' | 'approved' | 'sending' | 'done' | 'cancelled'
+  status: 'draft' | 'approved' | 'scheduled' | 'sending' | 'done' | 'cancelled'
   filters: Partial<CampaignFilters> | null
   template: { uuid: string; name: string } | null
   audience_count: number
   queued_count: number
   skipped_count: number
   approved_at: string | null
+  scheduled_at: string | null
   finished_at: string | null
   created_at: string | null
   /** What became of this campaign's own emails; the counts come from the message log. */
   delivery: { pending: number; sent: number; delivered: number; read: number; failed: number }
+  /** Opens and clicks are null while nothing records them: unknown, never zero. */
+  engagement?: { tracked: boolean; opened: number | null; clicked: number | null }
 }
 
 export function fetchCampaigns() {
@@ -34,8 +37,18 @@ export function createCampaign(input: { name: string; template_uuid: string; fil
   return apiPost<{ campaign: MessageCampaign }>('/message-campaigns', { name: input.name, template_uuid: input.template_uuid, filters: input.filters })
 }
 
-export function approveCampaign(uuid: string, audienceCount: number) {
-  return apiPost<{ campaign: MessageCampaign }>(`/message-campaigns/${uuid}/approve`, { audience_count: audienceCount })
+export type StartChoice = 'now' | 'evening' | 'morning' | 'pick'
+
+/** The moment a start choice means, or null for right away. 'evening' is today 18:00 and 'morning' is tomorrow 09:00, in the person's own time. */
+export function startAt(choice: StartChoice, picked: string, now: Date = new Date()): Date | null {
+  if (choice === 'evening') return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 18, 0, 0)
+  if (choice === 'morning') return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 9, 0, 0)
+  if (choice === 'pick' && picked) return new Date(picked)
+  return null
+}
+
+export function approveCampaign(uuid: string, audienceCount: number, startsAt: Date | null = null) {
+  return apiPost<{ campaign: MessageCampaign }>(`/message-campaigns/${uuid}/approve`, startsAt ? { audience_count: audienceCount, starts_at: startsAt.toISOString() } : { audience_count: audienceCount })
 }
 
 export function cancelCampaign(uuid: string) {

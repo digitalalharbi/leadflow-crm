@@ -29,8 +29,13 @@ class RunMessageCampaign implements ShouldQueue
         $context->withTenant($tenant, function () use ($audience, $sender) {
             $campaign = MessageCampaign::with('template')->find($this->campaignId);
 
-            // Only one worker takes an approved campaign; a second delivery finds it already sending.
-            if (! $campaign || MessageCampaign::whereKey($campaign->id)->where('status', 'approved')->update(['status' => 'sending']) !== 1) {
+            // A scheduled campaign waits for its time; the delayed job and the sweep both come back for it.
+            if (! $campaign || ($campaign->status === 'scheduled' && $campaign->scheduled_at?->isFuture())) {
+                return;
+            }
+
+            // Only one worker takes an approved campaign; a second delivery finds it already sending. A cancelled one is never taken.
+            if (MessageCampaign::whereKey($campaign->id)->whereIn('status', ['approved', 'scheduled'])->update(['status' => 'sending']) !== 1) {
                 return;
             }
 

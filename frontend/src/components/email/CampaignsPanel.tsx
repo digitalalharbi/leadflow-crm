@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Send, Users, X } from 'lucide-react'
+import { CalendarClock, Send, Users, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, EmptyState, ErrorState, Input, Skeleton } from '@/components/ui'
 import { ChoiceChips } from '@/components/messaging/ChoiceChips'
@@ -9,7 +9,7 @@ import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { apiGet } from '@/lib/api'
 import {
-  approveCampaign, cancelCampaign, CAMPAIGN_PLATFORMS, CAMPAIGN_STATUSES, createCampaign, fetchCampaigns, previewAudience, type CampaignFilters, type MessageCampaign,
+  approveCampaign, cancelCampaign, CAMPAIGN_PLATFORMS, CAMPAIGN_STATUSES, createCampaign, fetchCampaigns, previewAudience, startAt, type CampaignFilters, type MessageCampaign, type StartChoice,
 } from '@/features/messageCampaigns'
 import { projectListQuery } from '@/features/leads'
 
@@ -20,7 +20,7 @@ interface TemplateOption { uuid: string; name: string }
  * Nothing leaves before the approval, and the approval is for the count that was shown.
  */
 export function CampaignsPanel() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
   const queryClient = useQueryClient()
@@ -29,6 +29,8 @@ export function CampaignsPanel() {
   const [status, setStatus] = useState('')
   const [platform, setPlatform] = useState('')
   const [project, setProject] = useState('')
+  const [start, setStart] = useState<StartChoice>('now')
+  const [picked, setPicked] = useState('')
 
   const list = useQuery({ queryKey: ['message-campaigns'], queryFn: fetchCampaigns })
   const templates = useQuery({
@@ -46,8 +48,8 @@ export function CampaignsPanel() {
     onError: (e) => toast(translateError(e), 'error'),
   })
   const approve = useMutation({
-    mutationFn: (c: MessageCampaign) => approveCampaign(c.uuid, c.audience_count),
-    onSuccess: () => { toast(t('emailCampaigns.approved'), 'success'); refresh() },
+    mutationFn: (c: MessageCampaign) => approveCampaign(c.uuid, c.audience_count, when),
+    onSuccess: () => { toast(t(when ? 'emailCampaigns.scheduledToast' : 'emailCampaigns.approved'), 'success'); refresh() },
     onError: (e) => { toast(translateError(e), 'error'); refresh() },
   })
   const cancel = useMutation({ mutationFn: (uuid: string) => cancelCampaign(uuid), onSuccess: refresh, onError: (e) => toast(translateError(e), 'error') })
@@ -56,6 +58,10 @@ export function CampaignsPanel() {
   if (list.isError || !list.data) return <ErrorState onRetry={() => void list.refetch()} />
 
   const count = audience.data?.count ?? 0
+  const when = startAt(start, picked)
+  // A time in the past, or under two minutes away, is not a schedule; the server refuses it too.
+  const startOk = start === 'now' || (when !== null && when.getTime() > Date.now() + 2 * 60_000)
+  const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }) : '')
   const ready = name.trim() !== '' && template !== '' && count > 0
 
   return (
@@ -92,6 +98,23 @@ export function CampaignsPanel() {
         </CardBody>
       </Card>
 
+      {list.data.campaigns.some((c) => c.status === 'draft') && (
+        <Card>
+          <CardBody className="space-y-2">
+            <ChoiceChips
+              label={t('emailCampaigns.start.label')} value={start} onChange={(k) => setStart(k as StartChoice)} testId="campaign-start"
+              options={(['now', 'evening', 'morning', 'pick'] as const)
+                .filter((k) => k !== 'evening' || (startAt('evening', '')?.getTime() ?? 0) > Date.now() + 2 * 60_000)
+                .map((k) => ({ key: k, label: t(`emailCampaigns.start.${k}`) }))}
+            />
+            {start === 'pick' && (
+              <input type="datetime-local" value={picked} onChange={(e) => setPicked(e.target.value)} min={new Date(Date.now() + 3 * 60_000 - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16)}
+                className="field" aria-label={t('emailCampaigns.start.pick')} data-testid="campaign-start-time" />
+            )}
+          </CardBody>
+        </Card>
+      )}
+
       {list.data.campaigns.length === 0 ? (
         <EmptyState title={t('emailCampaigns.empty')} />
       ) : (
@@ -104,7 +127,7 @@ export function CampaignsPanel() {
                   <p className="truncate text-[0.875rem] text-[var(--color-ink-muted)]" title={c.template?.name}>{c.template?.name ?? '—'}</p>
                 </div>
                 <span className="text-[0.875rem]" data-testid={`campaign-state-${c.uuid}`}>
-                  {t(`emailCampaigns.state.${c.status}`)} · {c.status === 'done' ? t('emailCampaigns.result', { sent: c.queued_count, skipped: c.skipped_count }) : t('emailCampaigns.audience', { n: c.audience_count })}
+                  {t(`emailCampaigns.state.${c.status}`)}{c.status === 'scheduled' ? ` ${fmt(c.scheduled_at)}` : ''} · {c.status === 'done' ? t('emailCampaigns.result', { sent: c.queued_count, skipped: c.skipped_count }) : t('emailCampaigns.audience', { n: c.audience_count })}
                 </span>
                 {(c.status === 'sending' || c.status === 'done') && (
                   <span className="flex w-full flex-wrap gap-1.5 text-[0.8125rem]" data-testid={`campaign-delivery-${c.uuid}`}>
@@ -115,10 +138,24 @@ export function CampaignsPanel() {
                     ))}
                   </span>
                 )}
+                {(c.status === 'sending' || c.status === 'done') && (
+                  <span className="flex w-full flex-wrap gap-1.5 text-[0.8125rem]" data-testid={`campaign-engagement-${c.uuid}`} title={t('emailCampaigns.engagement.note')}>
+                    {(['opened', 'clicked'] as const).map((k) => (
+                      <span key={k} className="rounded-full bg-[var(--color-chrome-fill)] px-2 py-0.5 text-[var(--color-ink-muted)]" data-testid={`campaign-engagement-${c.uuid}-${k}`}>
+                        {t(`emailCampaigns.engagement.${k}`)} {c.engagement?.[k] ?? '—'}
+                      </span>
+                    ))}
+                  </span>
+                )}
+                {c.status === 'scheduled' && (
+                  <Button size="sm" variant="outline" icon={<X className="size-4" />} onClick={() => cancel.mutate(c.uuid)} data-testid={`campaign-cancel-${c.uuid}`}>
+                    {t('emailCampaigns.cancelSchedule')}
+                  </Button>
+                )}
                 {c.status === 'draft' && (
                   <>
-                    <Button size="sm" icon={<Send className="size-4" />} loading={approve.isPending} onClick={() => approve.mutate(c)} data-testid={`campaign-approve-${c.uuid}`}>
-                      {t('emailCampaigns.approve', { n: c.audience_count })}
+                    <Button size="sm" icon={start === 'now' ? <Send className="size-4" /> : <CalendarClock className="size-4" />} disabled={!startOk} loading={approve.isPending} onClick={() => approve.mutate(c)} data-testid={`campaign-approve-${c.uuid}`}>
+                      {t(start === 'now' ? 'emailCampaigns.approve' : 'emailCampaigns.approveLater', { n: c.audience_count })}
                     </Button>
                     <Button size="sm" variant="outline" icon={<X className="size-4" />} onClick={() => cancel.mutate(c.uuid)} data-testid={`campaign-cancel-${c.uuid}`}>
                       {t('emailCampaigns.cancel')}

@@ -49,4 +49,38 @@ describe('email campaigns panel', () => {
     expect(await screen.findByTestId('campaign-delivery-c2-failed')).toHaveTextContent('1')
     expect(screen.getByTestId('campaign-delivery-c2-sent')).toHaveTextContent('3')
   })
+
+  it('schedules an approval for the chosen time, never earlier, and sends the count that was seen', async () => {
+    mount()
+
+    fireEvent.click(await screen.findByRole('radio', { name: 'بكرة ٩ صباحاً' }))
+    fireEvent.click(await screen.findByTestId('campaign-approve-c1'))
+
+    await waitFor(() => expect(api.apiPost).toHaveBeenCalledWith('/message-campaigns/c1/approve', { audience_count: 7, starts_at: expect.stringMatching(/T0[0-9]:00:00\.000Z$|T[0-2][0-9]:00:00\.000Z$/) }))
+    const sent = api.apiPost.mock.calls.find((c) => String(c[0]).endsWith('/approve'))?.[1] as { starts_at: string }
+    expect(new Date(sent.starts_at).getTime()).toBeGreaterThan(Date.now())
+  })
+
+  it('will not approve a picked time that is still empty, and a scheduled campaign can be cancelled', async () => {
+    api.apiGet.mockImplementation(async (url: string) => (url === '/message-campaigns'
+      ? { campaigns: [draft, { ...draft, uuid: 'c3', status: 'scheduled', scheduled_at: '2030-01-01T06:00:00Z' }] }
+      : url === '/projects' ? { projects: [] } : { templates: [{ uuid: 't1', name: 'ترحيب' }] }))
+    mount()
+
+    fireEvent.click(await screen.findByRole('radio', { name: 'وقت ثاني' }))
+    expect(await screen.findByTestId('campaign-approve-c1')).toBeDisabled()
+
+    fireEvent.click(screen.getByTestId('campaign-cancel-c3'))
+    await waitFor(() => expect(api.apiPost).toHaveBeenCalledWith('/message-campaigns/c3/cancel'))
+  })
+
+  it('shows opens and clicks as unknown, never zero, while nothing records them', async () => {
+    api.apiGet.mockImplementation(async (url: string) => (url === '/message-campaigns'
+      ? { campaigns: [{ ...draft, uuid: 'c2', status: 'done', queued_count: 5, engagement: { tracked: false, opened: null, clicked: null } }] }
+      : url === '/projects' ? { projects: [] } : { templates: [{ uuid: 't1', name: 'ترحيب' }] }))
+    mount()
+
+    expect(await screen.findByTestId('campaign-engagement-c2-opened')).toHaveTextContent('—')
+    expect(screen.getByTestId('campaign-engagement-c2-clicked')).toHaveTextContent('—')
+  })
 })

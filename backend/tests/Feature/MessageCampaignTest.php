@@ -2,10 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Messaging\CampaignAudience;
 use App\Jobs\RunMessageCampaign;
 use App\Models\Lead;
 use App\Models\LeadMessage;
+use App\Models\MessageCampaign;
 use App\Models\MessageTemplate;
+use App\Services\Email\EmailSender;
+use App\Support\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
@@ -109,5 +113,73 @@ class MessageCampaignTest extends TestCase
         $this->assertCount(0, $this->actingAs($this->b['admin'])->getJson('/api/v1/message-campaigns')->json('data.campaigns'));
 
         $this->actingAs($this->b['admin'])->postJson('/api/v1/message-campaigns', ['name' => 'x', 'template_uuid' => $template->uuid])->assertStatus(422);
+    }
+
+    public function test_a_scheduled_campaign_waits_for_its_time_and_can_be_cancelled(): void
+    {
+        Queue::fake();
+        $this->lead($this->a, 'one@example.test');
+        $template = $this->template($this->a);
+        $uuid = $this->actingAs($this->a['admin'])->postJson('/api/v1/message-campaigns', ['name' => 'حملة', 'template_uuid' => $template->uuid])->json('data.campaign.uuid');
+
+        // Too soon and too far are refused, with the count check still in force.
+        $this->actingAs($this->a['admin'])->postJson("/api/v1/message-campaigns/{$uuid}/approve", ['audience_count' => 1, 'starts_at' => now()->addMinute()->toIso8601String()])->assertStatus(422);
+        $this->actingAs($this->a['admin'])->postJson("/api/v1/message-campaigns/{$uuid}/approve", ['audience_count' => 9, 'starts_at' => now()->addHours(3)->toIso8601String()])->assertStatus(409);
+
+        $this->actingAs($this->a['admin'])->postJson("/api/v1/message-campaigns/{$uuid}/approve", ['audience_count' => 1, 'starts_at' => now()->addHours(3)->toIso8601String()])
+            ->assertOk()->assertJsonPath('data.campaign.status', 'scheduled')->assertJsonPath('data.campaign.audience_count', 1);
+        Queue::assertPushed(RunMessageCampaign::class, 1);
+        $this->assertSame(0, LeadMessage::withoutGlobalScopes()->count());
+
+        // Cancelling before the time stops it, and the job that comes later finds nothing to send.
+        $this->actingAs($this->a['admin'])->postJson("/api/v1/message-campaigns/{$uuid}/cancel")->assertOk()->assertJsonPath('data.campaign.status', 'cancelled');
+        $id = MessageCampaign::withoutGlobalScopes()->where('uuid', $uuid)->value('id');
+        (new RunMessageCampaign($id, $this->a['tenant']->id))->handle(app(TenantContext::class), app(CampaignAudience::class), app(EmailSender::class));
+        $this->assertSame(0, LeadMessage::withoutGlobalScopes()->count());
+    }
+
+    public function test_the_job_before_the_time_does_nothing_and_the_sweep_starts_it_once_due(): void
+    {
+        Queue::fake();
+        $lead = $this->lead($this->a, 'one@example.test');
+        $template = $this->template($this->a);
+        $uuid = $this->actingAs($this->a['admin'])->postJson('/api/v1/message-campaigns', ['name' => 'حملة', 'template_uuid' => $template->uuid])->json('data.campaign.uuid');
+        $this->actingAs($this->a['admin'])->postJson("/api/v1/message-campaigns/{$uuid}/approve", ['audience_count' => 1, 'starts_at' => now()->addHours(2)->toIso8601String()])->assertOk();
+        $campaign = MessageCampaign::withoutGlobalScopes()->where('uuid', $uuid)->first();
+        $run = fn () => (new RunMessageCampaign($campaign->id, $this->a['tenant']->id))->handle(app(TenantContext::class), app(CampaignAudience::class), app(EmailSender::class));
+
+        $run();
+        $this->assertSame('scheduled', $campaign->refresh()->status);
+        $this->artisan('leadflow:sweep-campaigns')->assertSuccessful();
+        Queue::assertPushed(RunMessageCampaign::class, 1); // only the approval's own delayed job: nothing is due yet
+
+        $campaign->forceFill(['scheduled_at' => now()->subMinute()])->save();
+        $this->artisan('leadflow:sweep-campaigns')->assertSuccessful();
+        Queue::assertPushed(RunMessageCampaign::class, 2);
+
+        $run();
+        $this->assertSame('done', $campaign->refresh()->status);
+        $this->assertSame(1, LeadMessage::withoutGlobalScopes()->where('lead_id', $lead->id)->count());
+    }
+
+    public function test_another_company_cannot_cancel_a_scheduled_campaign_and_its_sweep_never_crosses_companies(): void
+    {
+        Queue::fake();
+        $this->lead($this->a, 'one@example.test');
+        $template = $this->template($this->a);
+        $uuid = $this->actingAs($this->a['admin'])->postJson('/api/v1/message-campaigns', ['name' => 'حملة', 'template_uuid' => $template->uuid])->json('data.campaign.uuid');
+        $this->actingAs($this->a['admin'])->postJson("/api/v1/message-campaigns/{$uuid}/approve", ['audience_count' => 1, 'starts_at' => now()->addHours(2)->toIso8601String()])->assertOk();
+
+        $this->actingAs($this->b['admin'])->postJson("/api/v1/message-campaigns/{$uuid}/cancel")->assertNotFound();
+        $this->assertSame([], $this->actingAs($this->b['admin'])->getJson('/api/v1/message-campaigns')->json('data.campaigns'));
+        $this->assertSame('scheduled', $this->actingAs($this->a['admin'])->getJson('/api/v1/message-campaigns')->json('data.campaigns.0.status'));
+    }
+
+    public function test_opens_and_clicks_are_unknown_not_zero_because_nothing_records_them(): void
+    {
+        $this->lead($this->a, 'one@example.test');
+        $template = $this->template($this->a);
+        $this->actingAs($this->a['admin'])->postJson('/api/v1/message-campaigns', ['name' => 'حملة', 'template_uuid' => $template->uuid])
+            ->assertCreated()->assertJsonPath('data.campaign.engagement', ['tracked' => false, 'opened' => null, 'clicked' => null]);
     }
 }

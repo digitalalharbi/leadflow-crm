@@ -45,7 +45,7 @@ test.describe('Project questions', () => {
     await page.getByTestId('question-label').fill('هل الشراء لعائلة؟')
     await page.getByTestId('add-rule').click()
     await page.getByTestId('rule-points').fill('10')
-    await page.getByTestId('rule-effect').selectOption('priority')
+    await page.getByTestId('rule-effect-priority').click()
     await page.getByTestId('save-question').click()
 
     await expect(page.getByTestId('question-list')).toContainText('هل الشراء لعائلة؟')

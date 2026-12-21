@@ -3,6 +3,7 @@
 namespace App\Domain\Integrations;
 
 use App\Domain\Campaigns\AdOAuth;
+use App\Domain\Conversions\ExporterRegistry;
 
 /**
  * What each platform can really do in this product, written from the code and never from the platform's brochure.
@@ -95,11 +96,17 @@ class IntegrationCapabilities
     public function matrix(?AdOAuth $oauth = null): array
     {
         $oauth ??= app(AdOAuth::class);
+        $exporters = app(ExporterRegistry::class);
         $out = [];
 
         foreach (self::MATRIX as $platform => $row) {
             foreach (self::CAPABILITIES as $capability) {
                 $cell = $row[$capability] ?? [null, 'not_built'];
+
+                // Conversions follow the exporters that exist, so the matrix cannot fall behind the code.
+                if ($capability === 'conversions' && is_array($cell) && $cell[1] === 'not_built' && $exporters->has($platform)) {
+                    $cell = self::IMPLEMENTED;
+                }
 
                 if (is_array($cell)) {
                     $out[$platform][$capability] = ['status' => null, 'reason' => $cell[1]];

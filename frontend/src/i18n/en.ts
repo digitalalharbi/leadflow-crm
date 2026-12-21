@@ -260,6 +260,7 @@ export default {
       gone: 'This link is not available', goneHint: 'It may have been revoked or is no longer valid.',
       generated: 'Numbers updated {{when}}',
       savePdf: 'Save report as PDF',
+      view: 'View', page: 'Page', slides: 'Slides', platform: 'Platform', allPlatforms: 'All', prev: 'Previous', next: 'Next',
     },
   },
   revenue: {
@@ -690,6 +691,7 @@ export default {
       hot_from: 'Hot from',
       warm_from: 'Warm from',
     },
+    flow: { view: 'View', form: 'Form', canvas: 'Flow', group: 'Condition group ({{count}})', up: 'Move up', down: 'Move down' },
     step: { trigger: 'Trigger', conditions: 'Conditions', action: 'Action', timingHint: 'with timing per action', mode: 'Mode' },
     byPurpose: 'By purpose — each project its own',
     byTemplate: 'A specific message',
@@ -1806,6 +1808,19 @@ export default {
     },
   },
 
+  emailGallery: {
+    title: 'Gallery', language: 'Language', layout: 'Layout', ar: 'Arabic', en: 'English',
+    layouts: { welcome: 'Welcome', follow_up: 'Follow-up', appointment: 'Appointment', thank_you: 'Thank you' },
+  },
+  emailCampaigns: {
+    title: 'Campaigns', name: 'Campaign name', template: 'Message', who: 'Who', source: 'Source', project: 'Project', delivery: { pending: 'Waiting', sent: 'Sent', delivered: 'Delivered', read: 'Opened', failed: 'Failed' }, save: 'Save as draft', empty: 'No campaigns yet',
+    audience: '{{n}} leads', approve: 'Approve and send ({{n}})', cancel: 'Cancel', saved: 'Draft saved.', approved: 'Approved, sending has started.',
+    result: 'Sent {{sent}} · skipped {{skipped}}',
+    state: { draft: 'Draft', approved: 'Approved', scheduled: 'Scheduled', sending: 'Sending', done: 'Done', cancelled: 'Cancelled' },
+    start: { label: 'Start', now: 'Now', evening: 'Today 6 PM', morning: 'Tomorrow 9 AM', pick: 'Pick a time' },
+    approveLater: 'Approve and schedule ({{n}})', cancelSchedule: 'Cancel schedule', scheduledToast: 'Approved. It will start at the time you chose.',
+    engagement: { opened: 'Opens', clicked: 'Clicks', note: 'Email opens and clicks are not tracked yet, so no rate is shown.' },
+  },
   studio: {
     title: 'Email', templates: 'Templates', log: 'Send log', add: 'New template', empty: 'No templates yet', emptyHint: 'Write your first email and see it as your customer will.',
     blocks: 'Extra parts (drag to reorder)', moveUp: 'Move up', moveDown: 'Move down', block: { heading: 'Heading', text: 'Text', button: 'Button', image: 'Image', divider: 'Divider' },
@@ -2375,6 +2390,7 @@ export default {
   },
   agents: {
     name: { campaign: 'Campaign agent', analyst: 'Analyst', creative: 'Creative agent', leads: 'Leads agent', reports: 'Reports agent', orchestrator: 'Orchestrator' },
+    role: { orchestrator: 'Routes your question', campaign: 'Spend and results', analyst: 'Finds what changed', creative: 'Ads that work', leads: 'Who to call next', reports: 'Ready reports' },
   },
 
   agentsPanel: {

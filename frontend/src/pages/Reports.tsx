@@ -18,6 +18,7 @@ import { WeeklyReportsTab } from '@/components/reports/WeeklyReportsTab'
 import { SalesIntelligence } from '@/components/reports/SalesIntelligence'
 import { ShareTab } from '@/components/reports/ShareTab'
 import { QualityTab } from '@/components/reports/QualityTab'
+import { CampaignsBoard } from '@/components/reports/CampaignsBoard'
 import { SalesIntelTab } from '@/components/reports/SalesIntelTab'
 import { SpendModal } from '@/components/reports/SpendModal'
 import { InsightStrip } from '@/components/reports/InsightStrip'
@@ -28,9 +29,9 @@ import {
   SkeletonTable, Table, TableWrap, Td, Th, Tr,
 } from '@/components/ui'
 import {
-  CampaignMatrix, CampaignQualityChart, ChartCard, DriversBoard,
+  CampaignMatrix, ChartCard, DriversBoard,
   DistributionBar, TeamComparisonChart, type TeamRow,
-  LostReasonsChart, PlatformPerformanceChart, ResponseTimeChart,
+  LostReasonsChart, PlatformsBoard, ResponseTimeChart,
   TEMPERATURE_COLOR, formatDuration,
 } from '@/components/charts'
 import type { CampaignQualityRow, DashboardData, Project, Ref, ReportRow } from '@/types/api'
@@ -223,14 +224,14 @@ export function ReportsPage() {
           <ChartCard
             title={t('campaignQuality.title')}
             description={t('campaignQuality.subtitle')}
-            height={320}
+            height={360}
             loading={campaigns.isLoading}
             error={campaigns.isError ? translateError(campaigns.error) : undefined}
             empty={(campaigns.data?.rows.length ?? 0) === 0}
             emptyMessage={t('campaignQuality.empty')}
             testId="report-campaign-quality"
           >
-            <CampaignQualityChart rows={campaigns.data?.rows ?? []} limit={12} />
+            <CampaignsBoard rows={campaigns.data?.rows ?? []} currency={campaigns.data?.currency ?? 'SAR'} />
           </ChartCard>
 
           <ChartCard
@@ -265,7 +266,7 @@ export function ReportsPage() {
           emptyMessage={t('campaignQuality.empty')}
           testId="report-platforms"
         >
-          <PlatformPerformanceChart rows={campaigns.data?.rows ?? []} />
+          <PlatformsBoard rows={campaigns.data?.rows ?? []} />
         </ChartCard>
       )}
 

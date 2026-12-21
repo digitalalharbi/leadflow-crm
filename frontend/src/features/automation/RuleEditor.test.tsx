@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { RuleEditor } from './RuleEditor'
 import { renderWithProviders } from '@/test/utils'
 import i18n from '@/i18n'
-import type { AutomationSchema } from '@/features/automation'
+import { SCHEDULE_TRIGGER, type AutomationSchema } from '@/features/automation'
 
 vi.mock('@/features/leads', () => ({
   fetchLostReasons: vi.fn().mockResolvedValue([{ id: 'r-1', label: 'السعر' }]),
@@ -23,7 +23,7 @@ vi.mock('@/features/leads', () => ({
  * it is fine, so there is nothing to debug from.
  */
 const schema: AutomationSchema = {
-  triggers: ['lead.outcome_recorded', 'lead.created'],
+  triggers: ['lead.outcome_recorded', 'lead.created', SCHEDULE_TRIGGER],
   fields: ['last_outcome', 'city'],
   operators: ['equals', 'in'],
   condition_matches: ['all', 'any'],
@@ -118,7 +118,7 @@ describe('RuleEditor', () => {
 
     await user.click(screen.getByTestId('add-condition'))
     await user.click(screen.getByTestId('add-condition'))
-    await user.selectOptions(screen.getByTestId('condition-match'), 'any')
+    await user.click(screen.getByTestId('condition-match-any'))
     await user.type(screen.getByTestId('rule-name'), 'قاعدة')
     await user.click(screen.getByTestId('save-rule'))
 
@@ -179,7 +179,7 @@ describe('RuleEditor', () => {
     const onSave = render()
 
     await user.type(screen.getByTestId('rule-name'), 'قاعدة')
-    await user.selectOptions(await screen.findByLabelText('طريقة الإسناد'), 'specific')
+    await user.click(await screen.findByTestId('action-strategy-specific'))
 
     // Seeded rather than left empty: a select has no blank option, so an
     // untouched rule would display a rep and save none.
@@ -201,10 +201,8 @@ describe('RuleEditor', () => {
     const onSave = render()
 
     await user.type(screen.getByTestId('rule-name'), 'قاعدة')
-    const strategy = await screen.findByLabelText('طريقة الإسناد')
-
-    await user.selectOptions(strategy, 'specific')
-    await user.selectOptions(strategy, 'round_robin')
+    await user.click(await screen.findByTestId('action-strategy-specific'))
+    await user.click(screen.getByTestId('action-strategy-round_robin'))
     await user.click(screen.getByTestId('save-rule'))
 
     const saved = onSave.mock.calls[0][0] as { actions: Array<Record<string, unknown>> }
@@ -232,7 +230,7 @@ describe('RuleEditor', () => {
     await user.click(screen.getByTestId('add-condition'))
     await user.click(screen.getByTestId('add-condition-group'))
     expect(screen.getAllByTestId('condition-row')).toHaveLength(3)
-    await user.selectOptions(screen.getByTestId('condition-group-match'), 'all')
+    await user.click(screen.getByTestId('condition-group-match-all'))
     await user.click(screen.getByTestId('add-else-action'))
     await user.click(screen.getByTestId('save-rule'))
 
@@ -253,5 +251,89 @@ describe('RuleEditor', () => {
     expect(screen.queryByTestId('condition-group')).toBeNull()
     await user.click(screen.getByTestId('save-rule'))
     expect(onSave.mock.calls[0][0].conditions[0]).toHaveProperty('field')
+  })
+
+  /** The schedule is chosen by tapping options: how often, then the day. Nothing is picked from a list. */
+  it('saves a weekly schedule chosen with chips', async () => {
+    const user = userEvent.setup()
+    const onSave = render()
+
+    await user.type(screen.getByTestId('rule-name'), 'أسبوعية')
+    await user.selectOptions(screen.getByTestId('rule-trigger'), SCHEDULE_TRIGGER)
+    await user.click(screen.getByTestId('add-condition'))
+    await user.click(screen.getByTestId('schedule-frequency-weekly'))
+    await user.click(screen.getByTestId('schedule-weekday-5'))
+    await user.click(screen.getByTestId('save-rule'))
+
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ schedule: expect.objectContaining({ frequency: 'weekly', weekday: 5 }) }),
+    )
+  })
+})
+
+/**
+ * The flow view draws the same rule as connected cards. It edits the same state,
+ * so what it saves must be exactly what the form would have saved.
+ */
+async function openFlow(user: ReturnType<typeof userEvent.setup>, onSave = vi.fn()) {
+  render(onSave)
+  await user.type(screen.getByTestId('rule-name'), 'قاعدة')
+  await user.click(screen.getByTestId('rule-view-flow'))
+  return onSave
+}
+
+describe('RuleEditor flow view', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('ar')
+  })
+
+
+  it('adds, reorders and removes action steps with chips', async () => {
+    const user = userEvent.setup()
+    await openFlow(user)
+
+    const initial = screen.queryAllByTestId(/^flow-action-step-\d+$/).length
+    await user.click(screen.getByTestId('flow-add-action'))
+    await user.click(screen.getByTestId('flow-add-action'))
+    const before = initial + 2
+    expect(screen.getAllByTestId(/^flow-action-step-\d+$/)).toHaveLength(before)
+    expect(screen.getByTestId('flow-action-step-1')).toBeInTheDocument()
+
+    await user.click(screen.getByTestId('flow-action-open-1'))
+    await user.click(screen.getByTestId('flow-action-type-1-add_tag'))
+    expect(screen.getByTestId('flow-action-open-1')).toHaveTextContent('2.')
+    await user.click(screen.getByTestId('flow-action-up-1'))
+    await user.click(screen.getByTestId('flow-action-remove-0'))
+
+    expect(screen.getAllByTestId(/^flow-action-step-\d+$/)).toHaveLength(before - 1)
+  })
+
+  it('saves the same payload as the form', async () => {
+    const user = userEvent.setup()
+    const onSave = await openFlow(user)
+
+    await user.click(screen.getByTestId('flow-add-condition'))
+    await user.click(screen.getByTestId('flow-add-action'))
+    await user.click(screen.getByTestId('save-rule'))
+
+    const fromFlow = onSave.mock.calls[0][0]
+
+    const formSave = vi.fn()
+    const { unmount } = renderWithProviders(
+      <RuleEditor rule={null} schema={schema} saving={false} onCancel={vi.fn()} onSave={formSave} />,
+    )
+    // the second render shares the document; use the last copy of each control
+    const names = screen.getAllByTestId('rule-name')
+    await user.type(names[names.length - 1], 'قاعدة')
+    const adds = screen.getAllByTestId('add-condition')
+    await user.click(adds[adds.length - 1])
+    const addActions = screen.getAllByTestId('add-action')
+    await user.click(addActions[addActions.length - 1])
+    const saves = screen.getAllByTestId('save-rule')
+    await user.click(saves[saves.length - 1])
+    unmount()
+
+    expect(formSave).toHaveBeenCalled()
+    expect(fromFlow).toEqual(formSave.mock.calls[0][0])
   })
 })

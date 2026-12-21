@@ -59,6 +59,7 @@ use App\Http\Controllers\Api\V1\LeadEmailController;
 use App\Http\Controllers\Api\V1\LeadMessageController;
 use App\Http\Controllers\Api\V1\LeadPrivacyController;
 use App\Http\Controllers\Api\V1\McpController;
+use App\Http\Controllers\Api\V1\MessageCampaignController;
 use App\Http\Controllers\Api\V1\MessageDeliveryController;
 use App\Http\Controllers\Api\V1\MessageTemplateController;
 use App\Http\Controllers\Api\V1\MetaLeadgenController;
@@ -779,6 +780,8 @@ Route::prefix('v1')->group(function () {
             Route::post('/message-templates', [MessageTemplateController::class, 'store']);
             Route::get('/message-templates/library', [MessageTemplateController::class, 'library']);
             Route::post('/message-templates/library/install', [MessageTemplateController::class, 'install']);
+            Route::get('/message-templates/gallery', [MessageTemplateController::class, 'gallery']);
+            Route::post('/message-templates/gallery/install', [MessageTemplateController::class, 'installGallery']);
             Route::post('/message-templates/{uuid}/approval', [MessageTemplateController::class, 'approval']);
             Route::get('/messaging/delivery', [MessageDeliveryController::class, 'show']);
             Route::post('/message-templates/preview', [MessageTemplateController::class, 'preview'])->middleware('throttle:60,1');
@@ -787,6 +790,12 @@ Route::prefix('v1')->group(function () {
             Route::get('/email-messages', [EmailMessageController::class, 'index']);
             Route::patch('/message-templates/{uuid}', [MessageTemplateController::class, 'update']);
             Route::delete('/message-templates/{uuid}', [MessageTemplateController::class, 'destroy']);
+
+            Route::get('/message-campaigns', [MessageCampaignController::class, 'index']);
+            Route::post('/message-campaigns', [MessageCampaignController::class, 'store']);
+            Route::post('/message-campaigns/audience', [MessageCampaignController::class, 'audience'])->middleware('throttle:60,1');
+            Route::post('/message-campaigns/{uuid}/approve', [MessageCampaignController::class, 'approve'])->whereUuid('uuid');
+            Route::post('/message-campaigns/{uuid}/cancel', [MessageCampaignController::class, 'cancel'])->whereUuid('uuid');
 
             Route::patch('/integrations/{uuid}', [IntegrationController::class, 'update']);
             Route::delete('/integrations/{uuid}', [IntegrationController::class, 'destroy']);

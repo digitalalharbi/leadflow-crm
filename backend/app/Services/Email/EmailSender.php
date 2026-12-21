@@ -45,7 +45,7 @@ class EmailSender
 
     /** @throws RuntimeException */
     /** @param  array<string,mixed>|null  $design */
-    public function send(Lead $lead, string $subject, string $body, ?User $actor = null, ?string $templateName = null, ?array $design = null, ?CarbonInterface $at = null, ?int $templateId = null): LeadMessage
+    public function send(Lead $lead, string $subject, string $body, ?User $actor = null, ?string $templateName = null, ?array $design = null, ?CarbonInterface $at = null, ?int $templateId = null, ?int $campaignId = null): LeadMessage
     {
         $this->guard($lead, $subject, $body);
 
@@ -58,6 +58,7 @@ class EmailSender
             'message_type' => $templateName ? 'template' : 'text',
             'template_name' => $templateName,
             'message_template_id' => $templateId,
+            'message_campaign_id' => $campaignId,
             'subject' => Str::limit(trim($subject), 250, ''),
             'body' => $body,
             'status' => MessageStatus::Pending,
@@ -91,7 +92,7 @@ class EmailSender
      *
      * @throws RuntimeException
      */
-    public function sendSaved(Lead $lead, MessageTemplate $template, ?User $actor = null, ?string $subjectOverride = null, ?string $bodyOverride = null, ?CarbonInterface $at = null): LeadMessage
+    public function sendSaved(Lead $lead, MessageTemplate $template, ?User $actor = null, ?string $subjectOverride = null, ?string $bodyOverride = null, ?CarbonInterface $at = null, ?int $campaignId = null): LeadMessage
     {
         // What the rep edited is rendered too: the screen starts from the template as written, placeholders and all.
         $subject = $this->renderer->render($subjectOverride ?? (string) $template->subject, $lead, $actor);
@@ -103,7 +104,7 @@ class EmailSender
         // filter looks for.
         $subject = trim($subject) !== '' ? $subject : $template->name;
 
-        return $this->send($lead, $subject, $body, $actor, $template->name, $design, $at, $template->id);
+        return $this->send($lead, $subject, $body, $actor, $template->name, $design, $at, $template->id, $campaignId);
     }
 
     /**

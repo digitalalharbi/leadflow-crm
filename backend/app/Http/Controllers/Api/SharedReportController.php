@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Domain\Reports\LiveReport;
+use App\Enums\Platform;
 use App\Http\Controllers\Controller;
 use App\Models\ReportShare;
 use App\Models\ReportShareView;
@@ -54,7 +55,7 @@ class SharedReportController extends Controller
             return response()->json(['success' => false, 'message' => 'A password is required.', 'data' => ['password_required' => true, 'workspace' => $brand, 'name' => $share->name]], 401);
         }
 
-        $data = $share->isSnapshot() ? $share->frozen_payload + ['snapshot' => $share->frozen_meta] : $this->context->withTenant($tenant, fn () => $this->report->build($share->setRelation('tenant', $tenant)));
+        $data = $share->isSnapshot() ? $share->frozen_payload + ['snapshot' => $share->frozen_meta] : $this->context->withTenant($tenant, fn () => $this->live($request, $share->setRelation('tenant', $tenant)));
 
         // An open page asking again for fresh numbers is the same view, not another one.
         if (! $request->hasHeader('X-Share-Refresh')) {
@@ -62,6 +63,33 @@ class SharedReportController extends Controller
         }
 
         return ApiResponse::success($data + ['workspace' => $brand]);
+    }
+
+    /**
+     * The live report, narrowed to the platforms the reader picked — only ever to platforms the owner's own choice
+     * already allows, and never saved: the link itself does not change. Unknown names are dropped, not guessed at.
+     *
+     * @return array<string,mixed>
+     */
+    private function live(Request $request, ReportShare $share): array
+    {
+        $options = $this->report->platformOptions($share);
+        $picked = array_values(array_intersect($options, array_filter(explode(',', (string) $request->query('platforms')), fn ($p) => Platform::tryFrom($p) !== null)));
+        $view = clone $share;
+
+        if ($picked !== [] && count($picked) < count($options)) {
+            $view->filters = array_merge((array) $share->filters, ['platforms' => $picked]);
+        }
+
+        $data = $this->report->build($view);
+
+        // Chips only make sense when there is a choice between at least two.
+        if (count($options) > 1) {
+            $data['report']['platform_options'] = $options;
+            $data['report']['platform_picked'] = $picked !== [] && count($picked) < count($options) ? $picked : [];
+        }
+
+        return $data;
     }
 
     /**

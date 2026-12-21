@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Card, CardBody, Skeleton, Tabs } from '@/components/ui'
-import { PipelineFunnel, RankBars } from '@/components/visual'
+import { PipelineFunnel } from '@/components/visual'
+import { RankedRingBoard, type RankedRow } from '@/components/boards'
 import { platformColor } from '@/components/charts'
+import { OTHER, SERIES } from '@/components/charts/palette'
 import { apiGet } from '@/lib/api'
 import { formatMoneyCompact, formatNumber } from '@/lib/format'
 
@@ -92,7 +94,23 @@ export function QualityTab({ dateFrom, dateTo }: { dateFrom?: string; dateTo?: s
             <Card className="lg:col-span-7">
               <CardBody>
                 <h2 className="t-card-title mb-3">{t('qualityReport.realCustomers')}</h2>
-                <RankBars limit={6} items={data.rows.map((r) => ({ key: r.key, label: label(r), value: r.qualified, note: r.qualified_rate === null ? undefined : `${r.qualified_rate}%` }))} />
+                <RankedRingBoard
+                  testId="quality-board"
+                  initialMetric="qualified"
+                  rows={data.rows.map((r, i): RankedRow => ({
+                    key: r.key,
+                    label: label(r),
+                    color: r.platform ? platformColor(r.platform) : (SERIES[i] ?? OTHER),
+                    values: { leads: r.leads, qualified: r.qualified, won: r.won, revenue: r.revenue, qualified_rate: r.qualified_rate },
+                  }))}
+                  metrics={[
+                    { key: 'qualified', label: t('campaignQuality.qualified'), format: (v) => formatNumber(v, i18n.language) },
+                    { key: 'leads', label: t('campaignQuality.leads'), format: (v) => formatNumber(v, i18n.language) },
+                    { key: 'won', label: t('campaignQuality.won'), format: (v) => formatNumber(v, i18n.language) },
+                    { key: 'revenue', label: t('qualityReport.col.revenue'), format: (v) => money(v) },
+                    { key: 'qualified_rate', label: t('qualityReport.rate.qualified_rate'), format: (v) => `${formatNumber(v, i18n.language)}%`, additive: false },
+                  ]}
+                />
               </CardBody>
             </Card>
           </div>

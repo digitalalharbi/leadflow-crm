@@ -15,6 +15,7 @@ export { TeamComparisonChart, type TeamRow } from './TeamComparisonChart'
 export { VelocityChart, type VelocityStep } from './VelocityChart'
 export { StackedDayChart, type DayPoint } from './StackedDayChart'
 export { DriversBoard } from './DriversBoard'
+export { PlatformsBoard } from './PlatformsBoard'
 export { ConversionDriversChart, type DriverRow } from './ConversionDriversChart'
 export {
   IngestionChart, IngestionSources,

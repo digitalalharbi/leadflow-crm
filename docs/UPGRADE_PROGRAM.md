@@ -90,6 +90,14 @@ counters are being unified by another change, so a remaining difference between 
 
 - Report link cards: copy, edit, preview and email stay as labelled buttons; schedule, analytics, regenerate, pause/resume, duplicate, saved copy, archive, revoke and delete are icon buttons with a name on hover and for screen readers. Same handlers and test ids. `IMPLEMENTED_NOT_VERIFIED`. Frontend only, no tenant-isolation test applies.
 
+### 2026-12-20 — Reports platforms tab on the ring and ranked board (`feat/reports-platforms-board`)
+
+- Reports → Platforms: the grouped bars become the shared ring and ranked board (platform share, switchable measure: leads, qualified, appointments, won). The Dashboard keeps its own platform chart. Frontend only; `IMPLEMENTED_NOT_VERIFIED`.
+### 2026-12-20 — agents page picker (`feat/agents-tiles`)
+
+- Agents: the plain name list becomes icon tiles, each with a one-line role (orchestrator, campaigns, analyst, creative, leads, reports). Same test ids. Frontend only. `IMPLEMENTED_NOT_VERIFIED`.
+- Without an AI key the agents still answer from rules and say so; adding a key is the owner's step (Agents → add key).
+- Read on production 2026-12-20 (Automation → why they failed): all 281 failed steps in the period are platform-mail login failures (`MAIL_PASSWORD`), an owner-only fix, not a code defect. The success ring leaves set-up gaps out on purpose and says so.
 ### 2026-12-20 — sheet rows dated long ago are history (`fix/sla-excludes-imported`)
 
 - Cause of the dashboard counting weeks-old sheet leads as past the 30-minute first-contact target: the Google Sheets importer dropped the row's own date, so every row became "created now" and was never marked history. The ad-platform puller already filed leads older than 7 days as history; the sheet importer now does the same (unreadable, empty or future dates stay live).
@@ -102,3 +110,38 @@ counters are being unified by another change, so a remaining difference between 
 
 - 2026-12-20: Campaigns and Creatives filters (period, platform) are option chips, not dropdowns. IMPLEMENTED_NOT_VERIFIED.
 - 2026-12-20: Partners filters (type, period) are option chips. IMPLEMENTED_NOT_VERIFIED.
+- 2026-12-20: Reports quality tab: the "real customers" bars became the shared ring and ranked board (qualified, leads, won, revenue; the qualified rate never feeds the ring). Funnel, ranking and table kept with their test ids. IMPLEMENTED_NOT_VERIFIED.
+
+- 2026-12-20: Reports > Campaigns tab now draws campaigns on the shared ring + ranked board (`CampaignsBoard`): switchable metrics, spend/revenue offered only when entered (absent is never zero). Matrix and table unchanged. `IMPLEMENTED_NOT_VERIFIED`: unit test only, E2E in CI.
+
+- 2026-12-20: Leads filters (status, temperature, platform, project, owner, tag, follow-up) are clickable chips, no dropdowns; e2e specs `leads.spec.ts` and `lead-filters.spec.ts` click the chips. `IMPLEMENTED_NOT_VERIFIED` until E2E is green.
+
+- 2026-12-20: Follow-up completion dialog (outcome, next follow-up) uses option chips, no dropdowns; `follow-ups.spec.ts` clicks the chip. `IMPLEMENTED_NOT_VERIFIED` until E2E is green.
+
+- 2026-12-21: Project form (company, status) uses option chips; `holding.spec.ts` still finds `project-company`. `IMPLEMENTED_NOT_VERIFIED` until E2E is green.
+
+- 2026-12-21: Migration `2026_12_21_100000` marks leads dated more than 7 days before their own "created" activity as imported history, so old sheet imports stop counting as late first contact (the 47-day rows). One flag, nothing deleted. `IMPLEMENTED_NOT_VERIFIED`: tested locally, not run on production.
+- 2026-12-21: Settings (language, assignment mode, assignment strategy, custom-field type) use option chips; the long timezone list stays a select. `IMPLEMENTED_NOT_VERIFIED` until E2E is green.
+
+- 2026-12-21: Audit period, Pipeline lost reason and Access (role base, layer, interface role) use option chips; `access.spec.ts` and `pipeline.spec.ts` click the chips. `IMPLEMENTED_NOT_VERIFIED` until E2E is green.
+
+- 2026-12-21: Tracking period uses option chips; the tracking wizard, Users role and Integrations selects are next, with their e2e specs (tracking-hub, roles) updated in the same change. `IMPLEMENTED_NOT_VERIFIED`.
+
+- 2026-12-21: CSV import project choice uses option chips (column mapping stays a select per header). `IMPLEMENTED_NOT_VERIFIED`.
+
+- 2026-12-21: Email campaigns (Emails > Campaigns): a saved email goes to an audience chosen by status; the audience excludes opt-outs, bounces and old imports; nothing is written until a person approves the count they saw; sends are spread out 3 s apart. `IMPLEMENTED_NOT_VERIFIED`: tested with the fake mailer, not sent from production. Not yet: WhatsApp campaigns, project/source chips, scheduled start, per-campaign delivery results.
+
+- 2026-12-21: Email gallery tab: four branded layouts (welcome, follow-up, appointment, thank-you) in Arabic and English, each in its own colour, copied into the workspace as switched-off drafts. Campaign audience now narrows by source and project chips, and a finished campaign reports what became of its own emails (new nullable `lead_messages.message_campaign_id`). Built on #386. `IMPLEMENTED_NOT_VERIFIED`: tested with the fake mailer; the e2e spec was written, not run locally.
+- 2026-12-21: The rule builder uses option chips instead of lists for every short fixed choice (all/any match, schedule frequency and weekday, notify audience, temperature, hand-off reason, file delivery and channel, assignment strategy), and the scoring project is chips too. Longer lists (field, operator, template, hour, assignee) remain selects. `IMPLEMENTED_NOT_VERIFIED`: unit-tested, not yet seen on production.
+- 2026-12-21: Live and saved report links (and their previews) open as a page and can be read as slides, one section at a time with next/previous, a counter and arrow keys; print keeps the whole page. Option chips, no tab bar. Frontend only. `IMPLEMENTED_NOT_VERIFIED`: Vitest `SharedReportSlides.test.tsx`; no e2e yet. Show/hide, reorder, per-figure choice, templates, draft preview and server-side hiding already existed and are unchanged.
+
+- 2026-12-21: Shared report: platform chips (the server narrows, only within what the owner allows; never saved), a saved per-report default view (page or slides, `report_shares.default_view`, migration `2026_12_21_110000`), and a slides e2e spec. Built on #385. `IMPLEMENTED_NOT_VERIFIED`: backend and Vitest run locally, the e2e spec was written but not run here.
+- 2026-12-21: The integrations capability matrix read "no conversion adapter" for Snapchat, Google Ads, LinkedIn and X although all four exporters exist; the conversions column now follows the exporter registry so it cannot drift. New `ConversionDestinationsTest` sends a won lead to Snapchat, TikTok and LinkedIn with fake HTTP (no real customer, no identifier in clear) and proves another workspace's keys are never used. `IMPLEMENTED_NOT_VERIFIED`: no real platform account tried. Google Ads and X exporters are not exercised by a send test yet (they mint tokens / sign OAuth 1.0a).
+
+- **Automation flow view (`feat/flow-builder`)** — `IMPLEMENTED_NOT_VERIFIED`. The rule editor gets a form/flow chip toggle. The flow
+  draws trigger → conditions → actions → else as connected cards; steps are added, removed and reordered by chips and buttons, delay
+  and action type are chips, and it edits the same state as the form so the saved payload is identical (Vitest compares them). A saved
+  rule shows the existing 7/30-day simulation (of the saved version). Left: long selects inside a step's detail (template, field value,
+  assignee), no drag on the canvas, condition groups are edited in the form view.
+- 2026-12-21: Platform subscription filter and language, plan and billing cycle, campaign period, lost-reason dialog, form-builder matrix mode and mapping group, and question rule effect use chips; e2e specs follow. Left as selects: Users role (disabled for self) and partner, currency, timezone, field type, the long lists. `IMPLEMENTED_NOT_VERIFIED`.
+- 2026-12-21: Email campaigns can start later. Approval takes a start chosen by chips (now, today 6 PM while it is still ahead, tomorrow 9 AM, or a picked time), checked on the server to be 2 minutes to 31 days ahead, and still bound to the audience count the person saw. The campaign shows as Scheduled with its time and can be cancelled until it starts; the existing job runs it from a delayed dispatch, and `leadflow:sweep-campaigns` (every five minutes) starts one whose delayed job was lost. Migration `2026_12_21_120000` adds `scheduled_at`. Open and click rates: the email pipeline records neither (no tracking pixel or tracked links), so the campaign shows "—" with a tooltip saying so, never zero; building real tracking is the open item. `MessageCampaignTest` proves another workspace cannot see, cancel or sweep a scheduled campaign. Not done: an e2e spec (the e2e queue is synchronous, so a delayed campaign would send at once there).

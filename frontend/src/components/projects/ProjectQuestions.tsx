@@ -11,6 +11,7 @@ import { can, useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { Badge, Button, Card, CardBody, CardHeader, Drawer, EmptyState, Input, Select, Skeleton } from '@/components/ui'
+import { OptionChips } from '@/components/boards/FilterChips'
 
 const TYPES: QuestionType[] = ['select', 'boolean', 'number', 'text']
 
@@ -358,11 +359,7 @@ function RuleRow({
         </Button>
       </div>
 
-      <Select aria-label={t('pq.effect.label')} value={rule.effect ?? ''} data-testid="rule-effect" onChange={(e) => onChange({ effect: (e.target.value || null) as QuestionRule['effect'] })}>
-        <option value="">{t('pq.effect.none')}</option>
-        <option value="priority">{t('pq.effect.priority')}</option>
-        <option value="wrong_fit">{t('pq.effect.wrong_fit')}</option>
-      </Select>
+      <OptionChips label={t('pq.effect.label')} testId="rule-effect" value={rule.effect ?? 'none'} onChange={(key) => onChange({ effect: (key === 'none' ? null : key) as QuestionRule['effect'] })} options={[{ key: 'none', label: t('pq.effect.none') }, { key: 'priority', label: t('pq.effect.priority') }, { key: 'wrong_fit', label: t('pq.effect.wrong_fit') }]} />
       {type === 'select' && rule.op === 'equals' && options.length === 0 && <p className="t-caption">{t('pq.addOptionsFirst')}</p>}
     </div>
   )

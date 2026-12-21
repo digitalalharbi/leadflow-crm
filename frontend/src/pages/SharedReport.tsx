@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { cn } from '@/lib/cn'
-import { useQuery } from '@tanstack/react-query'
-import { KeyRound, LockKeyhole, Printer, RefreshCw } from 'lucide-react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { ChevronLeft, ChevronRight, KeyRound, LockKeyhole, Printer, RefreshCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, Input, Skeleton } from '@/components/ui'
 import { ExecPageSection } from '@/components/reports/ExecPages'
@@ -14,6 +14,8 @@ import { AutomationShareSection, LossReasonsSection, SalesBreakdownSection, Sale
 import { useBrandingTheme, usesOwnColours } from '@/hooks/useBrandingTheme'
 import { useDocumentTitle } from '@/lib/brand'
 import { Logo } from '@/components/brand'
+import { FilterChips, OptionChips } from '@/components/boards'
+import { platformColor } from '@/components/charts'
 import { fetchSharedReport, type SharedReportData } from '@/features/reportShares'
 import type { Branding } from '@/types/api'
 
@@ -37,13 +39,17 @@ export function SharedReportPage() {
     try { return sessionStorage.getItem(`share:${token}`) ?? undefined } catch { return undefined }
   })
   const [draft, setDraft] = useState('')
+  // The platform a reader narrowed to; the server answers with that report, the link itself never changes.
+  const [platform, setPlatform] = useState('')
 
   // The first answer is a view; the page asking again on its own is not another one.
   const loaded = useRef(false)
 
   const query = useQuery({
-    queryKey: ['shared-report', token, password],
-    queryFn: () => fetchSharedReport(token, password, loaded.current),
+    queryKey: ['shared-report', token, password, platform],
+    queryFn: () => fetchSharedReport(token, password, loaded.current, platform),
+    // Choosing a platform keeps the page on screen while the narrowed report loads.
+    placeholderData: keepPreviousData,
     // A link is never out of date: it asks again as often as the owner chose (a minute unless said otherwise).
     refetchInterval: (q) => (q.state.data?.kind === 'ok' ? Math.max(15, q.state.data.data.report.refresh_seconds ?? 60) * 1000 : false),
     retry: false,
@@ -96,7 +102,7 @@ export function SharedReportPage() {
     )
   }
 
-  return <ReportView data={result.data} refreshing={query.isFetching} />
+  return <ReportView data={result.data} refreshing={query.isFetching} platform={platform} onPlatform={setPlatform} />
 }
 
 function Shell({ children, workspace }: { children: React.ReactNode; workspace?: string | null }) {
@@ -113,9 +119,12 @@ function Shell({ children, workspace }: { children: React.ReactNode; workspace?:
 /** The sections that read best side by side take half a row; everything else a whole one. */
 const HALF = new Set(['statement', 'interested', 'qualification', 'visits', 'reservations', 'automation', 'platforms', 'team', 'funnel', 'comparison', 'loss_reasons', 'automation_share'])
 
-export function ReportView({ data, refreshing = false }: { data: SharedReportData; refreshing?: boolean }) {
+export function ReportView({ data, refreshing = false, platform = '', onPlatform }: { data: SharedReportData; refreshing?: boolean; platform?: string; onPlatform?: (key: string) => void }) {
   const { t, i18n } = useTranslation()
   const ctx = useReportCtx(data)
+  // A report opens as a page; the same sections can be read one at a time as slides.
+  const [mode, setMode] = useState<'page' | 'slides'>(data.report.default_view === 'slides' ? 'slides' : 'page')
+  const [slide, setSlide] = useState(0)
 
   const render = (section: string) => {
     switch (section) {
@@ -205,17 +214,66 @@ export function ReportView({ data, refreshing = false }: { data: SharedReportDat
         </div>
       </header>
 
-      {/* Sections in the order the owner chose; the ones that read well together share a row. */}
-      <div className="grid items-start gap-3 lg:grid-cols-2">
-        {blocks.map((block, index) => block.kind === 'kpi' ? (
-          // Consecutive figures flow as one grid, whatever mix of volume, cost and revenue they are.
-          <div key={block.sections[0]} data-section={block.sections.join(' ')} data-testid="shared-kpis" className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-3 lg:col-span-2">
-            {block.sections.map((section) => <KpiCards key={section} ctx={ctx} section={section as 'kpi_volume'} />)}
-          </div>
-        ) : (
-          <div key={block.section} data-section={block.section} className={cn('min-w-0', spans.get(index) !== 'half' && 'lg:col-span-2')}>{render(block.section)}</div>
-        ))}
+      {onPlatform && (data.report.platform_options?.length ?? 0) > 1 && (
+        <FilterChips
+          label={t('share.public.platform')}
+          allLabel={t('share.public.allPlatforms')}
+          testId="shared-platform"
+          value={platform}
+          onChange={(key) => { onPlatform(key); setSlide(0) }}
+          options={data.report.platform_options!.map((k) => ({ key: k, label: t(`platforms.${k}`, { defaultValue: k }), color: platformColor(k) }))}
+          className="print:hidden"
+        />
+      )}
+
+      {blocks.length > 1 && (
+        <OptionChips
+          label={t('share.public.view')}
+          testId="shared-view"
+          value={mode}
+          onChange={(key) => { setMode(key as 'page' | 'slides'); setSlide(0) }}
+          options={[{ key: 'page', label: t('share.public.page') }, { key: 'slides', label: t('share.public.slides') }]}
+          className="print:hidden"
+        />
+      )}
+
+      {/* Sections in the order the owner chose; the ones that read well together share a row. In slides one shows at a time, and print shows them all. */}
+      <div
+        className="grid items-start gap-3 lg:grid-cols-2"
+        data-testid="shared-sections"
+        tabIndex={mode === 'slides' ? 0 : undefined}
+        onKeyDown={(e) => {
+          if (mode !== 'slides') return
+          const dir = document.dir === 'rtl' ? -1 : 1
+          if (e.key === 'ArrowRight') setSlide((i) => Math.min(blocks.length - 1, Math.max(0, i + dir)))
+          if (e.key === 'ArrowLeft') setSlide((i) => Math.min(blocks.length - 1, Math.max(0, i - dir)))
+        }}
+      >
+        {blocks.map((block, index) => {
+          const hidden = mode === 'slides' && index !== slide ? 'hidden print:block' : ''
+
+          return block.kind === 'kpi' ? (
+            // Consecutive figures flow as one grid, whatever mix of volume, cost and revenue they are.
+            <div key={block.sections[0]} data-section={block.sections.join(' ')} data-testid="shared-kpis" className={cn('grid min-w-0 grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-3 lg:col-span-2', hidden)}>
+              {block.sections.map((section) => <KpiCards key={section} ctx={ctx} section={section as 'kpi_volume'} />)}
+            </div>
+          ) : (
+            <div key={block.section} data-section={block.section} className={cn('min-w-0', (mode === 'slides' || spans.get(index) !== 'half') && 'lg:col-span-2', hidden)}>{render(block.section)}</div>
+          )
+        })}
       </div>
+
+      {mode === 'slides' && blocks.length > 1 && (
+        <nav className="flex items-center justify-center gap-3 print:hidden" aria-label={t('share.public.slides')} data-testid="shared-slides-nav">
+          <button type="button" className="pressable inline-flex size-9 items-center justify-center rounded-full ring-1 ring-inset ring-[var(--color-border-strong)] disabled:opacity-40" aria-label={t('share.public.prev')} disabled={slide === 0} data-testid="shared-slide-prev" onClick={() => setSlide((i) => Math.max(0, i - 1))}>
+            <ChevronRight className="size-4 rtl:rotate-0 ltr:rotate-180" aria-hidden />
+          </button>
+          <span className="t-caption tabular-nums" data-testid="shared-slide-count">{slide + 1} / {blocks.length}</span>
+          <button type="button" className="pressable inline-flex size-9 items-center justify-center rounded-full ring-1 ring-inset ring-[var(--color-border-strong)] disabled:opacity-40" aria-label={t('share.public.next')} disabled={slide === blocks.length - 1} data-testid="shared-slide-next" onClick={() => setSlide((i) => Math.min(blocks.length - 1, i + 1))}>
+            <ChevronLeft className="size-4 rtl:rotate-0 ltr:rotate-180" aria-hidden />
+          </button>
+        </nav>
+      )}
 
       {data.sections.length === 0 && (
         <Card><CardBody className="py-10 text-center t-caption">{t('share.public.empty')}</CardBody></Card>

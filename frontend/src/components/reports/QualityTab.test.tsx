@@ -1,0 +1,28 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { screen, waitFor } from '@testing-library/react'
+import i18n from '@/i18n'
+import { renderWithProviders } from '@/test/utils'
+
+const row = (key: string, over: Record<string, unknown> = {}) => ({
+  key, label: key, platform: 'meta', spend: 1000, leads: 40, valid: 30, contactable: 25, engaged: 20, qualified: 10, appointments: 4, won: 2, revenue: 5000,
+  cpl: 25, cpql: 100, cac: 500, roas: 5, qualified_rate: 25, valid_rate: 75, contactable_rate: 62, engaged_rate: 50, appointment_rate: 10, won_rate: 5, revenue_per_lead: 125, index: 60, ...over,
+})
+
+vi.mock('@/lib/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api')>()),
+  apiGet: () => Promise.resolve({ currency: 'SAR', rows: [row('meta'), row('tiktok', { platform: 'tiktok', qualified: 0, qualified_rate: null })] }),
+}))
+
+import { QualityTab } from './QualityTab'
+
+describe('QualityTab', () => {
+  beforeEach(async () => { HTMLElement.prototype.scrollTo = vi.fn(); await i18n.changeLanguage('ar') })
+
+  it('shows the platforms on the shared ring board with the table kept below', async () => {
+    renderWithProviders(<QualityTab />)
+    await waitFor(() => expect(screen.getByTestId('quality-board')).toBeInTheDocument())
+    expect(screen.getByTestId('quality-table')).toBeInTheDocument()
+    expect(screen.getByTestId('quality-ranking')).toBeInTheDocument()
+    expect(screen.getByTestId('ranked-row-tiktok')).toBeInTheDocument()
+  })
+})

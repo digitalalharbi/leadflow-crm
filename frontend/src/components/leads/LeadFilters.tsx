@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Filter, Search, X } from 'lucide-react'
-import { Button, Input, Select } from '@/components/ui'
+import { Button, Input } from '@/components/ui'
+import { FilterChips } from '@/components/boards'
+import { platformColor } from '@/components/charts'
 import { DateRangeBar } from '@/components/ui/DateRangeBar'
 import { cn } from '@/lib/cn'
 import { fetchLeadTags, type LeadFilters as Filters } from '@/features/leads'
@@ -220,93 +222,71 @@ export function LeadFiltersBar({
           className="grid gap-2 border-t border-[var(--color-line)] bg-[var(--color-surface-muted)] p-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
           data-testid="filter-controls"
         >
-          <Select
+          <FilterChips
+            className="col-span-full"
+            label={t('leads.status')}
+            allLabel={t('common.all')}
+            testId="filter-status"
             value={filters.status?.[0] ?? ''}
-            onChange={(e) => onChange({ status: single(e.target.value) })}
-            aria-label={t('leads.status')}
-            data-testid="filter-status"
-          >
-            <option value="">{t('leads.status')}</option>
-            {STATUSES.map((status) => (
-              <option key={status} value={status}>{t(`status.${status}`)}</option>
-            ))}
-          </Select>
-
-          <Select
+            onChange={(v) => onChange({ status: single(v) })}
+            options={STATUSES.map((k) => ({ key: k, label: t(`status.${k}`) }))}
+          />
+          <FilterChips
+            className="col-span-full"
+            label={t('leads.temperature')}
+            allLabel={t('common.all')}
+            testId="filter-temperature"
             value={filters.temperature?.[0] ?? ''}
-            onChange={(e) => onChange({ temperature: single(e.target.value) })}
-            aria-label={t('leads.temperature')}
-            data-testid="filter-temperature"
-          >
-            <option value="">{t('leads.temperature')}</option>
-            {TEMPERATURES.map((temp) => (
-              <option key={temp} value={temp}>{t(`temperature.${temp}`)}</option>
-            ))}
-          </Select>
-
-          <Select
+            onChange={(v) => onChange({ temperature: single(v) })}
+            options={TEMPERATURES.map((k) => ({ key: k, label: t(`temperature.${k}`) }))}
+          />
+          <FilterChips
+            className="col-span-full"
+            label={t('leads.platform')}
+            allLabel={t('common.all')}
+            testId="filter-platform"
             value={filters.platform?.[0] ?? ''}
-            onChange={(e) => onChange({ platform: single(e.target.value) })}
-            aria-label={t('leads.platform')}
-            data-testid="filter-platform"
-          >
-            <option value="">{t('leads.platform')}</option>
-            {PLATFORMS.map((platform) => (
-              <option key={platform} value={platform}>
-                {t(`platforms.${platform}`, { defaultValue: platform })}
-              </option>
-            ))}
-          </Select>
-
-          <Select
+            onChange={(v) => onChange({ platform: single(v) })}
+            options={PLATFORMS.map((k) => ({ key: k, label: t(`platforms.${k}`, { defaultValue: k }), color: platformColor(k) }))}
+          />
+          <FilterChips
+            className="col-span-full"
+            label={t('leads.project')}
+            allLabel={t('common.all')}
+            testId="filter-project"
             value={filters.project_id ?? ''}
-            onChange={(e) => onChange({ project_id: e.target.value || undefined })}
-            aria-label={t('leads.project')}
-            data-testid="filter-project"
-          >
-            <option value="">{t('leads.project')}</option>
-            {projects.map((project) => (
-              <option key={project.id} value={project.id}>{project.name}</option>
-            ))}
-          </Select>
-
+            onChange={(v) => onChange({ project_id: v || undefined })}
+            options={projects.map((p) => ({ key: p.id, label: p.name }))}
+          />
           {showAssignee && (
-            <Select
+            <FilterChips
+              className="col-span-full"
+              label={t('leads.assignedTo')}
+              allLabel={t('common.all')}
+              testId="filter-assignee"
               value={filters.assigned_to ?? ''}
-              onChange={(e) => onChange({ assigned_to: e.target.value || undefined })}
-              aria-label={t('leads.assignedTo')}
-              data-testid="filter-assignee"
-            >
-              <option value="">{t('leads.assignedTo')}</option>
-              {users.map((user) => (
-                <option key={user.id} value={user.id}>{user.name}</option>
-              ))}
-            </Select>
+              onChange={(v) => onChange({ assigned_to: v || undefined })}
+              options={users.map((u) => ({ key: u.id, label: u.name }))}
+            />
           )}
-
-          <Select
+          <FilterChips
+            className="col-span-full"
+            label={t('tags.filter')}
+            allLabel={t('tags.any')}
+            testId="filter-tag"
             value={filters.tag ?? ''}
-            onChange={(e) => onChange({ tag: e.target.value || undefined })}
-            aria-label={t('tags.filter')}
-            data-testid="filter-tag"
-          >
-            <option value="">{t('tags.any')}</option>
-            {(tagsInUse.data?.tags ?? []).map(({ tag, count }) => (
-              <option key={tag} value={tag}>{`${tag} (${count})`}</option>
-            ))}
-          </Select>
-
-          <Select
+            onChange={(v) => onChange({ tag: v || undefined })}
+            options={(tagsInUse.data?.tags ?? []).map(({ tag, count }) => ({ key: tag, label: `${tag} (${count})` }))}
+          />
+          <FilterChips
+            className="col-span-full"
+            label={t('leads.nextFollowUp')}
+            allLabel={t('common.all')}
+            testId="filter-followup"
             value={filters.follow_up ?? ''}
-            onChange={(e) => onChange({ follow_up: e.target.value || undefined })}
-            aria-label={t('leads.nextFollowUp')}
-            data-testid="filter-followup"
-          >
-            <option value="">{t('leads.nextFollowUp')}</option>
-            {FOLLOW_UPS.map((bucket) => (
-              <option key={bucket} value={bucket}>{t(`followUps.${bucket}`)}</option>
-            ))}
-          </Select>
+            onChange={(v) => onChange({ follow_up: v || undefined })}
+            options={FOLLOW_UPS.map((k) => ({ key: k, label: t(`followUps.${k}`) }))}
+          />
 
           <DateRangeBar
             className="col-span-full"

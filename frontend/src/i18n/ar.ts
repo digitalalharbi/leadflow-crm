@@ -329,6 +329,7 @@ export default {
       gone: 'هذا الرابط غير متاح', goneHint: 'ربما أُوقف أو لم يعد صحيحًا.',
       generated: 'حُدّثت الأرقام {{when}}',
       savePdf: 'حفظ التقرير PDF',
+      view: 'العرض', page: 'صفحة', slides: 'شرائح', platform: 'المنصة', allPlatforms: 'الكل', prev: 'السابق', next: 'التالي',
     },
   },
   revenue: {
@@ -781,6 +782,7 @@ export default {
       hot_from: 'اهتمام مرتفع من',
       warm_from: 'اهتمام متوسط من',
     },
+    flow: { view: 'طريقة العرض', form: 'نموذج', canvas: 'مخطط', group: 'مجموعة شروط ({{count}})', up: 'قدّمه', down: 'أخّره' },
     step: { trigger: 'المحفّز', conditions: 'الشروط', action: 'الإجراء', timingHint: 'مع توقيت كل إجراء', mode: 'الوضع' },
     byPurpose: 'حسب الغرض — لكل مشروع رسالته',
     byTemplate: 'رسالة محددة',
@@ -1978,6 +1980,19 @@ export default {
     },
   },
 
+  emailGallery: {
+    title: 'المعرض', language: 'اللغة', layout: 'التصميم', ar: 'عربي', en: 'إنجليزي',
+    layouts: { welcome: 'ترحيب', follow_up: 'متابعة', appointment: 'موعد', thank_you: 'شكر' },
+  },
+  emailCampaigns: {
+    title: 'الحملات', name: 'اسم الحملة', template: 'الرسالة', who: 'لمن', source: 'المصدر', project: 'المشروع', delivery: { pending: 'بالانتظار', sent: 'أُرسلت', delivered: 'وصلت', read: 'فُتحت', failed: 'فشلت' }, save: 'حفظ كمسودة', empty: 'ما فيه حملات بعد',
+    audience: '{{n}} عميل', approve: 'اعتماد وإرسال ({{n}})', cancel: 'إلغاء', saved: 'حُفظت المسودة.', approved: 'اعتُمدت وبدأ الإرسال.',
+    result: 'أُرسل {{sent}} · تخطّى {{skipped}}',
+    state: { draft: 'مسودة', approved: 'معتمدة', scheduled: 'مجدولة', sending: 'يُرسل', done: 'اكتملت', cancelled: 'ملغاة' },
+    start: { label: 'البدء', now: 'الحين', evening: 'اليوم ٦ مساءً', morning: 'بكرة ٩ صباحاً', pick: 'وقت ثاني' },
+    approveLater: 'اعتماد وجدولة ({{n}})', cancelSchedule: 'إلغاء الجدولة', scheduledToast: 'اعتُمدت وبتبدأ بالوقت اللي اخترته.',
+    engagement: { opened: 'الفتح', clicked: 'النقر', note: 'فتح الإيميل والنقر عليه ما يُسجَّل بعد، عشان كذا ما نعرض نسبة.' },
+  },
   studio: {
     title: 'البريد', templates: 'النماذج', log: 'سجل الإرسال', add: 'نموذج جديد', empty: 'ما فيه نماذج بعد', emptyHint: 'أنشئ أول رسالة وشاهدها كما ستصل عميلك.',
     blocks: 'أجزاء إضافية (اسحب لترتيبها)', moveUp: 'أعلى', moveDown: 'أسفل', block: { heading: 'عنوان', text: 'نص', button: 'زر', image: 'صورة', divider: 'فاصل' },
@@ -2615,6 +2630,7 @@ export default {
   },
   agents: {
     name: { campaign: 'وكيل الحملات', analyst: 'المحلل', creative: 'وكيل الإبداع', leads: 'وكيل العملاء', reports: 'وكيل التقارير', orchestrator: 'المنسّق' },
+    role: { orchestrator: 'يوجّه سؤالك', campaign: 'الصرف والنتائج', analyst: 'يكشف التغيير', creative: 'إعلانات تنجح', leads: 'من نتصل به الآن', reports: 'تقارير جاهزة' },
   },
 
   agentsPanel: {

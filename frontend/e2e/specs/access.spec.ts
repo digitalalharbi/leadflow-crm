@@ -27,7 +27,7 @@ test.describe('Dynamic access', () => {
 
     // 2. Hide the "response time" KPI from it (dashboard only exists for roles that may see reports, so use the funnel chart).
     await page.getByRole('tab', { name: 'ما يظهر في الواجهة' }).click()
-    await page.getByTestId('interface-role').selectOption({ label: 'مندوب بلا أرقام مالية' })
+    await page.getByTestId('interface-role').getByRole('radio', { name: 'مندوب بلا أرقام مالية' }).click()
     await page.getByTestId('element-dashboard.chart.funnel-hide').click()
     await page.getByTestId('interface-save').click()
     await expect(page.getByText('تم الحفظ').first()).toBeVisible()

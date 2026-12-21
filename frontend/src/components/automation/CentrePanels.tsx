@@ -3,7 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { Bot, CheckCircle2, CircleDashed, MessageSquareText, Timer, XCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, CardBody, Input, Select, PendingBlock } from '@/components/ui'
+import { Button, Card, CardBody, Input, PendingBlock } from '@/components/ui'
+import { OptionChips } from '@/components/boards'
 import { fetchProjectScoring, fetchRoutines, toggleRoutine, updateProjectScoring, type RoutineRow } from '@/features/automation'
 import { useAgents } from '@/features/agents'
 import { projectListQuery } from '@/features/leads'
@@ -169,9 +170,8 @@ export function ScoringCard() {
             <h2 className="t-card-title">{t('automation.scoring.title')}</h2>
             <p className="t-caption">{t('automation.scoring.hint')}</p>
           </div>
-          <Select className="min-w-48" label={t('leads.project')} value={current} onChange={(e) => { setProjectId(e.target.value); setDraft({}) }} data-testid="scoring-project">
-            {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
-          </Select>
+          <OptionChips label={t('leads.project')} testId="scoring-project" value={current} onChange={(key) => { setProjectId(key); setDraft({}) }}
+            options={projects.map((project) => ({ key: project.id, label: project.name }))} />
         </div>
         {data && (
           <div className="grid grid-cols-2 gap-2 md:grid-cols-5">

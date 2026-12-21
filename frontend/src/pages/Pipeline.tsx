@@ -10,9 +10,10 @@ import { useTranslation } from 'react-i18next'
 import { apiGet } from '@/lib/api'
 import { changeLeadStatus, fetchLostReasons } from '@/features/leads'
 import { useUi } from '@/stores/ui'
+import { OptionChips } from '@/components/boards'
 import { useApiError } from '@/hooks/useApiError'
 import {
-  Button, Card, ErrorState, Modal, PageHeader, Select, Skeleton, Textarea,
+  Button, Card, ErrorState, Modal, PageHeader, Skeleton, Textarea,
 } from '@/components/ui'
 import type { LeadListItem, LeadStatus } from '@/types/api'
 import { cn } from '@/lib/cn'
@@ -257,16 +258,13 @@ export function PipelinePage() {
       >
         <div className="space-y-4">
           <p className="text-[1rem] font-medium">{lostTarget?.full_name}</p>
-          <Select
+          <OptionChips
             label={t('leads.lostReason')}
+            testId="lost-reason"
             value={lostReasonId}
-            onChange={(e) => setLostReasonId(e.target.value)}
-          >
-            <option value="">—</option>
-            {lostReasons.map((reason) => (
-              <option key={reason.id} value={reason.id}>{reason.label}</option>
-            ))}
-          </Select>
+            onChange={setLostReasonId}
+            options={lostReasons.map((r) => ({ key: String(r.id), label: r.label }))}
+          />
           <Textarea
             label={t('leads.lostNote')}
             hint={t('common.optional')}

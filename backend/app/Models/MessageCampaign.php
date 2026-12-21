@@ -12,11 +12,11 @@ class MessageCampaign extends Model
 {
     use BelongsToTenant, HasUuid;
 
-    protected $fillable = ['name', 'message_template_id', 'filters', 'status', 'audience_count', 'queued_count', 'skipped_count', 'created_by', 'approved_by', 'approved_at', 'finished_at'];
+    protected $fillable = ['name', 'message_template_id', 'filters', 'status', 'audience_count', 'queued_count', 'skipped_count', 'created_by', 'approved_by', 'approved_at', 'scheduled_at', 'finished_at'];
 
     protected function casts(): array
     {
-        return ['filters' => 'array', 'approved_at' => 'datetime', 'finished_at' => 'datetime'];
+        return ['filters' => 'array', 'approved_at' => 'datetime', 'scheduled_at' => 'datetime', 'finished_at' => 'datetime'];
     }
 
     public function template(): BelongsTo

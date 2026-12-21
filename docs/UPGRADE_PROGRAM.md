@@ -14,6 +14,7 @@ is stated only where it was verified.
 |---|---|
 | Email studio: templates, design, preview, test, schedule, delivery log | LIVE (v0.9.18); platform mail fails authentication — BLOCKED_EXTERNAL (owner: `MAIL_PASSWORD`) |
 | Email template parts, dragged into order | LIVE (v0.9.19) |
+| Email template editor on one screen (`feat/visual-template-editor`): variables insert at the cursor of the subject or the body, a warning chip for any `{{token}}` the server would remove before sending (`templateText.ts`, the same rule as `TemplateRenderer`), write / preview as two chips on a phone beside the live server-rendered preview on a laptop, long template names clipped, the preview note an icon with a tooltip. WhatsApp keeps its phone-frame preview | Built — IMPLEMENTED_NOT_VERIFIED until released and checked on production. Frontend only: no backend, no migration |
 | Approve / ignore / retry on automation entries; routine switches | LIVE (v0.9.18) |
 | Scheduled agents written by the workspace | LIVE (v0.9.18) |
 | Report share filters, sources section, inbox reply | LIVE (v0.9.18) |

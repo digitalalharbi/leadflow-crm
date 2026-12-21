@@ -129,7 +129,10 @@ counters are being unified by another change, so a remaining difference between 
 
 - 2026-12-21: CSV import project choice uses option chips (column mapping stays a select per header). `IMPLEMENTED_NOT_VERIFIED`.
 
+- 2026-12-21: The rule builder uses option chips instead of lists for every short fixed choice (all/any match, schedule frequency and weekday, notify audience, temperature, hand-off reason, file delivery and channel, assignment strategy), and the scoring project is chips too. Longer lists (field, operator, template, hour, assignee) remain selects. `IMPLEMENTED_NOT_VERIFIED`: unit-tested, not yet seen on production.
 - 2026-12-21: Live and saved report links (and their previews) open as a page and can be read as slides, one section at a time with next/previous, a counter and arrow keys; print keeps the whole page. Option chips, no tab bar. Frontend only. `IMPLEMENTED_NOT_VERIFIED`: Vitest `SharedReportSlides.test.tsx`; no e2e yet. Show/hide, reorder, per-figure choice, templates, draft preview and server-side hiding already existed and are unchanged.
+
+- 2026-12-21: Shared report: platform chips (the server narrows, only within what the owner allows; never saved), a saved per-report default view (page or slides, `report_shares.default_view`, migration `2026_12_21_110000`), and a slides e2e spec. Built on #385. `IMPLEMENTED_NOT_VERIFIED`: backend and Vitest run locally, the e2e spec was written but not run here.
 - 2026-12-21: The integrations capability matrix read "no conversion adapter" for Snapchat, Google Ads, LinkedIn and X although all four exporters exist; the conversions column now follows the exporter registry so it cannot drift. New `ConversionDestinationsTest` sends a won lead to Snapchat, TikTok and LinkedIn with fake HTTP (no real customer, no identifier in clear) and proves another workspace's keys are never used. `IMPLEMENTED_NOT_VERIFIED`: no real platform account tried. Google Ads and X exporters are not exercised by a send test yet (they mint tokens / sign OAuth 1.0a).
 
 - **Automation flow view (`feat/flow-builder`)** — `IMPLEMENTED_NOT_VERIFIED`. The rule editor gets a form/flow chip toggle. The flow

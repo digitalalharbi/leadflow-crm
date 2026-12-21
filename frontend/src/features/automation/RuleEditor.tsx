@@ -11,6 +11,23 @@ import { fetchAssignableUsers, fetchLostReasons } from '@/features/leads'
 import { fetchMessageTemplates } from '@/features/conversations'
 import { SCHEDULE_TRIGGER, type RuleSchedule, isGroup, type AutomationRule, type AutomationSchema, type RuleAction, type RuleCondition, type RuleConditionItem } from '@/features/automation'
 
+/** A short fixed choice as chips (never a list): a small caption, then the options. */
+function Choice({ label, options, value, onChange, testId, disabled }: {
+  label?: string
+  options: { key: string; label: string }[]
+  value: string
+  onChange: (key: string) => void
+  testId?: string
+  disabled?: boolean
+}) {
+  return (
+    <div className={disabled ? 'pointer-events-none opacity-50' : undefined} aria-disabled={disabled || undefined}>
+      {label && <span className="t-caption mb-1 block">{label}</span>}
+      <OptionChips label={label ?? ''} options={options} value={value} onChange={onChange} testId={testId} />
+    </div>
+  )
+}
+
 /**
  * The builder.
  *
@@ -359,18 +376,21 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
 
         {scheduled && (
           <div className="grid gap-3 sm:grid-cols-4" data-testid="rule-schedule">
-            <Select
+            <Choice
               label={t('automation.schedule.frequency')}
+              testId="schedule-frequency"
               value={schedule.frequency}
-              data-testid="schedule-frequency"
-              onChange={(e) => setSchedule({ ...schedule, frequency: e.target.value as RuleSchedule['frequency'] })}
-            >
-              {(['hourly', 'daily', 'weekly'] as const).map((f) => <option key={f} value={f}>{t(`automation.schedule.${f}`)}</option>)}
-            </Select>
+              onChange={(key) => setSchedule({ ...schedule, frequency: key as RuleSchedule['frequency'] })}
+              options={(['hourly', 'daily', 'weekly'] as const).map((f) => ({ key: f, label: t(`automation.schedule.${f}`) }))}
+            />
             {schedule.frequency === 'weekly' && (
-              <Select label={t('automation.schedule.weekday')} value={String(schedule.weekday ?? 0)} onChange={(e) => setSchedule({ ...schedule, weekday: Number(e.target.value) })}>
-                {[0, 1, 2, 3, 4, 5, 6].map((d) => <option key={d} value={d}>{t(`automation.schedule.day_.${d}`)}</option>)}
-              </Select>
+              <Choice
+                label={t('automation.schedule.weekday')}
+                testId="schedule-weekday"
+                value={String(schedule.weekday ?? 0)}
+                onChange={(key) => setSchedule({ ...schedule, weekday: Number(key) })}
+                options={[0, 1, 2, 3, 4, 5, 6].map((d) => ({ key: String(d), label: t(`automation.schedule.day_.${d}`) }))}
+              />
             )}
             {schedule.frequency !== 'hourly' && (
               <Select label={t('automation.schedule.hour')} value={String(schedule.hour ?? 9)} onChange={(e) => setSchedule({ ...schedule, hour: Number(e.target.value) })}>
@@ -432,16 +452,13 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
                 changes nothing is a thing somebody has to stop and think about.
               */}
               {conditions.length > 1 && (
-                <select
+                <OptionChips
+                  label={t('automation.matchLabel')}
+                  testId="condition-match"
                   value={conditionMatch}
-                  onChange={(event) => setConditionMatch(event.target.value)}
-                  data-testid="condition-match"
-                  aria-label={t('automation.matchLabel')}
-                  className="rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1 text-[0.9375rem]"
-                >
-                  <option value="all">{t('automation.matchAll')}</option>
-                  <option value="any">{t('automation.matchAny')}</option>
-                </select>
+                  onChange={setConditionMatch}
+                  options={[{ key: 'all', label: t('automation.matchAll') }, { key: 'any', label: t('automation.matchAny') }]}
+                />
               )}
             </div>
             <div className="flex gap-1">
@@ -474,16 +491,13 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
             conditions.map((item, index) => isGroup(item) ? (
               <div key={index} className="space-y-2 rounded-xl border border-dashed border-[var(--color-line)] p-3" data-testid="condition-group">
                 <div className="flex items-center gap-2">
-                  <select
+                  <OptionChips
+                    label={t('automation.matchLabel')}
+                    testId="condition-group-match"
                     value={item.group}
-                    onChange={(event) => setConditions((prev) => prev.map((c, i) => (i === index && isGroup(c) ? { ...c, group: event.target.value as 'all' | 'any' } : c)))}
-                    aria-label={t('automation.matchLabel')}
-                    data-testid="condition-group-match"
-                    className="rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1 text-[0.9375rem]"
-                  >
-                    <option value="all">{t('automation.matchAll')}</option>
-                    <option value="any">{t('automation.matchAny')}</option>
-                  </select>
+                    onChange={(key) => setConditions((prev) => prev.map((c, i) => (i === index && isGroup(c) ? { ...c, group: key as 'all' | 'any' } : c)))}
+                    options={[{ key: 'all', label: t('automation.matchAll') }, { key: 'any', label: t('automation.matchAny') }]}
+                  />
                   <span className="t-caption flex-1">{t('automation.groupHint')}</span>
                   <Button size="sm" variant="ghost" icon={<Plus className="size-4" aria-hidden />} onClick={() => setConditions((prev) => prev.map((c, i) => (i === index && isGroup(c) && c.conditions.length < 10 ? { ...c, conditions: [...c.conditions, blankCondition()] } : c)))}>
                     {t('automation.addCondition')}
@@ -843,15 +857,13 @@ export function ActionDetail({
     case 'notify':
       return (
         <>
-          <Select
-            className="min-w-36"
+          <Choice
             label={labelled ? t('automation.audience') : undefined}
+            testId="action-audience"
             value={String(action.audience ?? 'owner')}
-            onChange={(e) => onChange({ audience: e.target.value })}
-          >
-            <option value="owner">{t('automation.audienceOwner')}</option>
-            <option value="managers">{t('automation.audienceManagers')}</option>
-          </Select>
+            onChange={(key) => onChange({ audience: key })}
+            options={[{ key: 'owner', label: t('automation.audienceOwner') }, { key: 'managers', label: t('automation.audienceManagers') }]}
+          />
           <Input
             className="min-w-40 flex-1"
             label={labelled ? t('automation.message') : undefined}
@@ -907,14 +919,13 @@ export function ActionDetail({
 
     case 'set_temperature':
       return (
-        <Select
-          className="min-w-36"
+        <Choice
           label={labelled ? t('automation.classification') : undefined}
+          testId="action-temperature"
           value={String(action.temperature ?? 'hot')}
-          onChange={(e) => onChange({ temperature: e.target.value })}
-        >
-          {['hot', 'warm', 'cold'].map((key) => <option key={key} value={key}>{t(`temperature.${key}`, { defaultValue: key })}</option>)}
-        </Select>
+          onChange={(key) => onChange({ temperature: key })}
+          options={['hot', 'warm', 'cold'].map((key) => ({ key, label: t(`temperature.${key}`, { defaultValue: key }) }))}
+        />
       )
 
     case 'create_call_task':
@@ -930,16 +941,13 @@ export function ActionDetail({
 
     case 'hand_off':
       return (
-        <Select
-          className="min-w-40 flex-1"
+        <Choice
           label={labelled ? t('automation.handOffReason') : undefined}
+          testId="action-handoff-reason"
           value={String(action.reason ?? 'needs_human')}
-          onChange={(e) => onChange({ reason: e.target.value })}
-        >
-          {['needs_human', 'replied', 'qualified', 'no_reply', 'asked_for_human'].map((key) => (
-            <option key={key} value={key}>{t(`workspace.handoff.${key}`)}</option>
-          ))}
-        </Select>
+          onChange={(key) => onChange({ reason: key })}
+          options={['needs_human', 'replied', 'qualified', 'no_reply', 'asked_for_human'].map((key) => ({ key, label: t(`workspace.handoff.${key}`) }))}
+        />
       )
 
     case 'share_file':
@@ -963,59 +971,47 @@ export function ActionDetail({
             ))}
           </Select>
 
-          <Select
-            className="min-w-36"
+          <Choice
             label={labelled ? t('automation.delivery') : undefined}
+            testId="action-delivery"
             value={action.send === false ? 'prepare' : 'send'}
-            onChange={(e) => onChange({ send: e.target.value === 'send' })}
-          >
-            <option value="send">{t('automation.deliverySend')}</option>
-            <option value="prepare">{t('automation.deliveryPrepare')}</option>
-          </Select>
+            onChange={(key) => onChange({ send: key === 'send' })}
+            options={[{ key: 'send', label: t('automation.deliverySend') }, { key: 'prepare', label: t('automation.deliveryPrepare') }]}
+          />
 
           {/* By which channel. WhatsApp unless the rule says email. */}
-          <Select
-            className="min-w-32"
+          <Choice
             label={labelled ? t('automation.fileChannel') : undefined}
+            testId="file-channel"
             value={String(action.channel ?? 'whatsapp')}
             disabled={action.send === false}
-            onChange={(e) => onChange({ channel: e.target.value })}
-            data-testid="file-channel"
-          >
-            <option value="whatsapp">{t('whatsapp.channel')}</option>
-            <option value="email">{t('email.channel')}</option>
-          </Select>
+            onChange={(key) => onChange({ channel: key })}
+            options={[{ key: 'whatsapp', label: t('whatsapp.channel') }, { key: 'email', label: t('email.channel') }]}
+          />
         </>
       )
 
     case 'assign':
       return (
         <>
-          <Select
-            className="min-w-40 flex-1"
+          <Choice
             label={labelled ? t('automation.strategy') : undefined}
+            testId="action-strategy"
             value={String(action.strategy ?? 'round_robin')}
-            onChange={(e) =>
+            onChange={(key) =>
               onChange({
-                strategy: e.target.value,
+                strategy: key,
                 // The rep belongs to "a specific person" and to nothing else.
                 // Left behind, the rule would carry a name the executor ignores.
-                user_id: e.target.value === 'specific' ? (assignees[0]?.id ?? '') : undefined,
+                user_id: key === 'specific' ? (assignees[0]?.id ?? '') : undefined,
               })
             }
-          >
-            <option value="round_robin">{t('automation.strategyRoundRobin')}</option>
-            {/*
-              Unselectable until there is somebody to name — which also covers
-              the moment before the list has loaded. Otherwise the rule is saved
-              holding an empty rep while the select below displays a real one,
-              and the API refuses it with a message about a field the person
-              never saw.
-            */}
-            <option value="specific" disabled={assignees.length === 0}>
-              {t('automation.strategySpecific')}
-            </option>
-          </Select>
+            options={[
+              { key: 'round_robin', label: t('automation.strategyRoundRobin') },
+              // Unselectable until there is somebody to name, so a rule is never saved holding an empty rep.
+              ...(assignees.length > 0 ? [{ key: 'specific', label: t('automation.strategySpecific') }] : []),
+            ]}
+          />
 
           {/*
             The executor has always supported naming a rep, and nothing could

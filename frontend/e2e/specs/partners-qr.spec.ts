@@ -24,9 +24,9 @@ test.describe('Partners and QR codes', () => {
 
     // A link for this partner, printed as a QR code on a billboard.
     await card.getByTestId('partner-new-link').click()
-    await expect(page.getByTestId('link-partner')).toHaveValue(/.+/)
-    await page.getByTestId('link-kind').selectOption('qr')
-    await page.getByTestId('link-placement').selectOption('billboard')
+    await expect(page.getByTestId('link-partner').locator('[aria-checked="true"]')).not.toHaveAttribute('data-testid', 'link-partner-default')
+    await page.getByTestId('link-kind-qr').click()
+    await page.getByTestId('link-placement-billboard').click()
     await page.getByTestId('save-link').click()
 
     await page.goto('/tracking')

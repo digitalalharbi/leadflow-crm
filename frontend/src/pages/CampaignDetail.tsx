@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Film, Image as ImageIcon, LayoutGrid, RefreshCcw, Type, Users, Waves } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, CardBody, ErrorState, PageHeader, Select, Skeleton } from '@/components/ui'
+import { Button, Card, CardBody, ErrorState, PageHeader, Skeleton } from '@/components/ui'
+import { OptionChips } from '@/components/boards/FilterChips'
 import { AreaTrend, Donut, PipelineFunnel, RingProgress, StatusPill, healthTone, type DonutSegment, type StatusKey } from '@/components/visual'
 import { CLASSIFICATION_COLOR, CLASSIFICATION_ORDER } from '@/components/visual/classification'
 import { platformColor } from '@/components/charts'
@@ -93,9 +94,7 @@ export function CampaignDetailPage() {
           <div className="flex items-center gap-2">
             {status && <StatusPill status={status} />}
             <CampaignActions campaign={c} />
-            <Select value={String(days)} onChange={(e) => setDays(Number(e.target.value))} className="filter-pill min-w-32" aria-label={t('common.date')}>
-              {[7, 30, 90].map((d) => <option key={d} value={d}>{t('dashboard.lastDays', { count: d })}</option>)}
-            </Select>
+            <OptionChips label={t('common.date')} testId="campaign-days" value={String(days)} onChange={(key) => setDays(Number(key))} options={[7, 30, 90].map((d) => ({ key: String(d), label: t('dashboard.lastDays', { count: d }) }))} />
             <Link to={`/leads?campaign_name=${encodeURIComponent(c.name)}`}>
               <Button variant="outline" icon={<Users className="size-4" />}>{t('campaigns.openLeads')}</Button>
             </Link>

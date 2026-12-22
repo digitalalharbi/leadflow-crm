@@ -14,7 +14,7 @@ import { AutomationShareSection, LossReasonsSection, SalesBreakdownSection, Sale
 import { useBrandingTheme, usesOwnColours } from '@/hooks/useBrandingTheme'
 import { useDocumentTitle } from '@/lib/brand'
 import { Logo } from '@/components/brand'
-import { FilterChips, OptionChips } from '@/components/boards'
+import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
 import { platformColor } from '@/components/charts'
 import { fetchSharedReport, type SharedReportData } from '@/features/reportShares'
 import type { Branding } from '@/types/api'

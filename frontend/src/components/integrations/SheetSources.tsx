@@ -1,3 +1,4 @@
+import { OptionChips } from '@/components/boards/FilterChips'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { projectListQuery } from '@/features/leads'
@@ -476,15 +477,16 @@ function MappingReview({
         <div className="space-y-2 rounded-xl bg-[color-mix(in_srgb,var(--color-warning)_10%,transparent)] p-3" data-testid="mapping-ambiguous">
           <p className="text-[0.9375rem] font-semibold">{t('sheets.mapping.chooseTitle')}</p>
           {ambiguous.map((choice) => (
-            <Select
-              key={choice.field}
-              label={t(`sheets.field.${choice.field}`)}
-              value={mapping[choice.field] ?? ''}
-              data-testid={`choose-${choice.field}`}
-              onChange={(event) => onChoose(choice.field, event.target.value || null)}
-            >
-              {choice.candidates.map((header) => <option key={header} value={header}>{header}</option>)}
-            </Select>
+            <div key={choice.field} className="min-w-0 space-y-1">
+              <p className="truncate text-[0.8125rem] font-medium text-[var(--color-ink-muted)]">{t(`sheets.field.${choice.field}`)}</p>
+              <OptionChips
+                label={t(`sheets.field.${choice.field}`)}
+                testId={`choose-${choice.field}`}
+                value={mapping[choice.field] ?? ''}
+                onChange={(header) => onChoose(choice.field, header || null)}
+                options={choice.candidates.map((header) => ({ key: header, label: header }))}
+              />
+            </div>
           ))}
         </div>
       )}

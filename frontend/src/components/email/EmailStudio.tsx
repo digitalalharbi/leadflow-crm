@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Mail, Plus, Send, Trash2 } from 'lucide-react'
+import { AlertTriangle, Mail, Plus, Send, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
@@ -11,6 +11,9 @@ import {
 import { previewEmail, testEmail, type EmailDesign } from '@/features/emailStudio'
 import type { MessageTemplate } from '@/types/api'
 import { cn } from '@/lib/cn'
+import { Hint } from '@/components/boards'
+import { OptionChips } from '@/components/boards/FilterChips'
+import { insertVariable, unknownPlaceholders } from '@/features/templateText'
 import { BlockList } from './BlockList'
 
 /**
@@ -45,12 +48,12 @@ export function EmailStudio() {
                   onClick={() => setSelected(template.id)}
                   aria-current={selected !== 'new' && current?.id === template.id}
                   className={cn(
-                    'w-full rounded-[var(--radius-card)] px-3 py-2 text-start text-sm',
+                    'block w-full max-w-48 truncate rounded-[var(--radius-card)] px-3 py-2 text-start text-sm lg:max-w-none',
                     selected !== 'new' && current?.id === template.id ? 'bg-[var(--brand-soft)] font-semibold' : 'hover:bg-[var(--color-surface-muted)]',
                     !template.is_active && 'opacity-60',
                   )}
                 >
-                  {template.name}
+                  <span title={template.name}>{template.name}</span>
                 </button>
               </li>
             ))}
@@ -87,6 +90,8 @@ function TemplateEditor({
   const queryClient = useQueryClient()
   // Where the cursor was last, so a variable lands there and not at the end.
   const cursor = useRef<number | null>(null)
+  const [field, setField] = useState<'subject' | 'body'>('body')
+  const [pane, setPane] = useState<'write' | 'preview'>('write')
 
   const [name, setName] = useState(template?.name ?? '')
   const [subject, setSubject] = useState(template?.subject ?? '')
@@ -95,10 +100,13 @@ function TemplateEditor({
 
   const change = (patch: EmailDesign) => setDesign((now) => ({ ...now, ...patch }))
   const insert = (variable: string) => {
-    const at = cursor.current ?? body.length
-    setBody(`${body.slice(0, at)}{{${variable}}}${body.slice(at)}`)
-    cursor.current = at + variable.length + 4
+    const next = insertVariable(field === 'subject' ? subject : body, cursor.current, variable)
+    if (field === 'subject') setSubject(next.text)
+    else setBody(next.text)
+    cursor.current = next.cursor
   }
+  // What the server would remove before a customer reads it: shown as a warning, never sent as typed.
+  const dropped = unknownPlaceholders(`${subject}\n${body}\n${design.heading ?? ''}`, variables)
 
   // A button address is only worth previewing once it is one; half-typed it would be refused.
   const clean: EmailDesign = {
@@ -158,19 +166,33 @@ function TemplateEditor({
   const written = subject.trim() !== '' && body.trim() !== ''
 
   return (
-    <div className="grid gap-3 xl:grid-cols-2">
-      <Card>
+    <div className="grid min-w-0 gap-3 xl:grid-cols-2">
+      <OptionChips
+        className="xl:hidden"
+        label={t('studio.preview')}
+        testId="email-pane"
+        value={pane}
+        onChange={(key) => setPane(key as 'write' | 'preview')}
+        options={[{ key: 'write', label: t('studio.write') }, { key: 'preview', label: t('studio.preview') }]}
+      />
+      <Card className={cn('min-w-0', pane === 'preview' && 'hidden xl:block')}>
         <CardBody className="space-y-3">
           <Input label={t('templates.name')} value={name} onChange={(e) => setName(e.target.value)} data-testid="email-template-name" />
-          <Input label={t('studio.subject')} value={subject} onChange={(e) => setSubject(e.target.value)} data-testid="email-template-subject" />
+          <Input label={t('studio.subject')} value={subject} onChange={(e) => setSubject(e.target.value)} onFocus={() => { setField('subject'); cursor.current = subject.length }} onSelect={(e) => { cursor.current = e.currentTarget.selectionStart }} data-testid="email-template-subject" />
           <Input label={t('studio.heading')} value={design.heading ?? ''} onChange={(e) => change({ heading: e.target.value })} />
-          <Textarea onSelect={(e) => { cursor.current = e.currentTarget.selectionStart }} label={t('templates.body')} rows={8} value={body} onChange={(e) => setBody(e.target.value)} data-testid="email-template-body" />
+          <Textarea onFocus={() => setField('body')} onSelect={(e) => { setField('body'); cursor.current = e.currentTarget.selectionStart }} label={t('templates.body')} rows={8} value={body} onChange={(e) => setBody(e.target.value)} data-testid="email-template-body" />
           <div className="flex flex-wrap gap-1.5" data-testid="email-variables">
             {variables.filter((variable) => variable !== 'link').map((variable) => (
               <button key={variable} type="button" onClick={() => insert(variable)} className="rounded-full border border-[var(--color-line)] px-2.5 py-1 text-[0.8125rem] hover:bg-[var(--color-surface-muted)]">
                 + {t(`templates.variable.${variable}`, { defaultValue: variable })}
               </button>
             ))}
+            {dropped.length > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-warning-soft,#fdf3dc)] px-2.5 py-1 text-[0.8125rem] text-[var(--color-warning,#8a5a00)]" data-testid="email-dropped" title={t('studio.dropped', { list: dropped.join(' ') })}>
+                <AlertTriangle className="size-3.5" aria-hidden />
+                <span dir="ltr" className="max-w-40 truncate">{dropped.join(' ')}</span>
+              </span>
+            )}
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Input label={t('studio.buttonLabel')} value={design.button_label ?? ''} onChange={(e) => change({ button_label: e.target.value })} />
@@ -201,10 +223,12 @@ function TemplateEditor({
         </CardBody>
       </Card>
 
-      <Card>
+      <Card className={cn('min-w-0', pane === 'write' && 'hidden xl:block')}>
         <CardBody className="space-y-2">
-          <p className="t-caption">{t('studio.previewNote')}</p>
-          <p className="t-small font-semibold" data-testid="email-preview-subject">{preview.data?.subject}</p>
+          <p className="t-small flex min-w-0 items-center gap-1 font-semibold">
+            <span className="min-w-0 truncate" title={preview.data?.subject} data-testid="email-preview-subject">{preview.data?.subject}</span>
+            <Hint text={t('studio.previewNote')} />
+          </p>
           <iframe title={t('studio.preview')} sandbox="" srcDoc={preview.data?.html ?? ''} className="h-[34rem] w-full rounded-[var(--radius-card)] border border-[var(--color-line)] bg-white" data-testid="email-preview" />
         </CardBody>
       </Card>

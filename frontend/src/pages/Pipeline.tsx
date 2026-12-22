@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next'
 import { apiGet } from '@/lib/api'
 import { changeLeadStatus, fetchLostReasons } from '@/features/leads'
 import { useUi } from '@/stores/ui'
-import { OptionChips } from '@/components/boards'
+import { OptionChips } from '@/components/boards/FilterChips'
 import { useApiError } from '@/hooks/useApiError'
 import {
   Button, Card, ErrorState, Modal, PageHeader, Skeleton, Textarea,

@@ -13,7 +13,7 @@ import { Button, Card, CardBody, EmptyState, ErrorState, PageHeader, Skeleton, T
 import { AreaTrend, KpiCard, PipelineFunnel, RankBars, RingProgress } from '@/components/visual'
 import { TONE_COLOR, TONE_TINT } from '@/components/visual/tones'
 import { platformColor } from '@/components/charts'
-import { FilterChips, OptionChips } from '@/components/boards'
+import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
 import { CampaignCard } from '@/components/campaigns/CampaignCard'
 import { OperationsPanel } from '@/components/campaigns/OperationsPanel'
 import { RevenuePanel } from '@/components/campaigns/RevenuePanel'

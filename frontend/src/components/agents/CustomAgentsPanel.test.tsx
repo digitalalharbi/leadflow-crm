@@ -6,14 +6,21 @@ import * as api from '@/lib/api'
 import { useAuth } from '@/stores/auth'
 import { CustomAgentsPanel } from './CustomAgentsPanel'
 import type { CustomAgent, CustomAgentRun } from '@/features/customAgents'
+import type { Proposal } from '@/features/proposals'
+
+const proposal = (with_: Partial<Proposal> = {}): Proposal => ({
+  id: 'p1', action: 'pause', platform: 'meta', status: 'pending', payload: {}, reason: 'صرف بلا عملاء مؤهلين', expected_impact: null, proposed_by: 'agent', agent: 'campaign',
+  proposer: null, decider: null, decided_at: null, decision_note: null, approval: 'manual', policy: { allowed: true, blocks: [], warnings: [], limits: {} }, error: null,
+  executed_at: null, created_at: null, campaign: { id: 'c1', name: 'حملة تصرف', daily_budget_minor: 10000 }, ad_set: null, ad: null, ...with_,
+})
 
 const agent = (with_: Partial<CustomAgent> = {}): CustomAgent => ({
   id: 'a1', name: 'مراقب الحملات', role: 'راقب الحملات وبلّغني', tools: ['analyze_campaigns'], trigger: 'manual', trigger_config: null, mode: 'recommend',
-  is_paused: false, last_run_at: null, last_outcome: null, runs_today: 0, ...with_,
+  is_paused: false, last_run_at: null, last_outcome: null, runs_today: 0, retry_at: null, ...with_,
 })
 
 const run = (with_: Partial<CustomAgentRun> = {}): CustomAgentRun => ({
-  id: 'r1', trigger: 'manual', outcome: 'ok', reason: null, mode: 'recommend', engine: 'rules', findings: 3, proposals: 1, tools: ['analyze_campaigns'], note: null, at: '2026-12-23T06:00:00Z', ...with_,
+  id: 'r1', trigger: 'manual', outcome: 'ok', reason: null, mode: 'recommend', engine: 'rules', findings: 3, proposals: 1, tools: ['analyze_campaigns'], note: null, at: '2026-12-23T06:00:00Z', items: [], ...with_,
 })
 
 function mount(agents: CustomAgent[], runs: CustomAgentRun[], role = 'admin') {
@@ -78,5 +85,42 @@ describe('CustomAgentsPanel', () => {
     expect(await screen.findByTestId('custom-agent-log')).toBeInTheDocument()
     expect(screen.queryByTestId('custom-agent-new')).toBeNull()
     expect(screen.queryByTestId('custom-agent-pause')).toBeNull()
+  })
+
+  it('decides what a run filed from the log, through the approval inbox endpoints', async () => {
+    const post = vi.spyOn(api, 'apiPost').mockResolvedValue({ proposal: proposal({ status: 'rejected' }) } as never)
+    mount([agent({ mode: 'auto' })], [run({ proposals: 1, items: [proposal()] })])
+
+    const row = await screen.findByTestId('run-proposal')
+    expect(row).toHaveTextContent('حملة تصرف')
+    fireEvent.click(screen.getByTestId('run-proposal-reject'))
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/action-proposals/p1/reject'))
+    await waitFor(() => expect(screen.getByTestId('run-proposal')).toHaveAttribute('data-status', 'rejected'))
+    expect(screen.queryByTestId('run-proposal-approve')).toBeNull()
+  })
+
+  it('offers no decision to someone the server gave no rows, and says how many wait', async () => {
+    mount([agent({ mode: 'auto' })], [run({ proposals: 2, items: [] })], 'manager')
+
+    expect(await screen.findByTestId('custom-agent-no-rights')).toHaveTextContent('2')
+    expect(screen.queryByTestId('run-proposal-approve')).toBeNull()
+  })
+
+  it('shows a failed run as what happened then what is needed, with the retry clock or a retry button', async () => {
+    const post = vi.spyOn(api, 'apiPost').mockResolvedValue({ run: run() } as never)
+    mount([agent({ retry_at: '2026-12-23T07:00:00Z' })], [run({ outcome: 'failed', note: 'provider down', findings: 0, proposals: 0 })])
+
+    expect(await screen.findByTestId('custom-agent-failed')).toHaveTextContent('provider down')
+    expect(screen.getByTestId('custom-agent-retry-at')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('custom-agent-retry'))
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/agents/custom/a1/run'))
+  })
+
+  it('says it needs a person when no retry is left', async () => {
+    mount([agent()], [run({ outcome: 'failed', note: 'x', findings: 0, proposals: 0 })], 'manager')
+
+    expect(await screen.findByTestId('custom-agent-failed')).toBeInTheDocument()
+    expect(screen.queryByTestId('custom-agent-retry-at')).toBeNull()
+    expect(screen.queryByTestId('custom-agent-retry')).toBeNull()
   })
 })

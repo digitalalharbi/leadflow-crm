@@ -120,6 +120,8 @@ test.describe('Visits and reservations', () => {
   test('the manager funnel runs from lead to won', async ({ page }) => {
     await authenticateAs(page, ALPHA.admin.email)
     await page.goto('/dashboard')
+    // The lead-to-won funnel is on the home board's team view, one press from the overview.
+    await page.getByTestId('home-view-team').click()
 
     const funnel = page.getByTestId('manager-re-funnel')
     await expect(funnel).toBeVisible()

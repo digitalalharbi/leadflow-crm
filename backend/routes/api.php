@@ -55,6 +55,7 @@ use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\JourneyController;
 use App\Http\Controllers\Api\V1\LandingFormController;
 use App\Http\Controllers\Api\V1\LeadAnswerController;
+use App\Http\Controllers\Api\V1\LeadBulkController;
 use App\Http\Controllers\Api\V1\LeadController;
 use App\Http\Controllers\Api\V1\LeadEmailController;
 use App\Http\Controllers\Api\V1\LeadMessageController;
@@ -381,6 +382,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/leads/saved-views', [SavedViewController::class, 'index']);
             Route::post('/leads/saved-views', [SavedViewController::class, 'store']);
             Route::delete('/leads/saved-views/{uuid}', [SavedViewController::class, 'destroy'])->whereUuid('uuid');
+            Route::post('/leads/bulk', LeadBulkController::class)->middleware('throttle:30,1');
             Route::get('/leads/overview', [LeadController::class, 'overview']);
             Route::get('/leads', [LeadController::class, 'index']);
             Route::post('/leads', [LeadController::class, 'store']);

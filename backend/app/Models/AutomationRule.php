@@ -34,7 +34,7 @@ class AutomationRule extends Model
 
     protected $fillable = [
         'name', 'trigger', 'template_key', 'is_enabled', 'mode', 'priority',
-        'stops_processing', 'conditions', 'condition_match', 'actions', 'else_actions', 'created_by', 'schedule',
+        'stops_processing', 'daily_action_cap', 'conditions', 'condition_match', 'actions', 'else_actions', 'created_by', 'schedule',
     ];
 
     protected function casts(): array

@@ -52,14 +52,18 @@ use App\Http\Controllers\Api\V1\InboxAutoReplyController;
 use App\Http\Controllers\Api\V1\InboxController;
 use App\Http\Controllers\Api\V1\InsightController;
 use App\Http\Controllers\Api\V1\IntegrationController;
+use App\Http\Controllers\Api\V1\IntegrationHubController;
 use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\JourneyController;
 use App\Http\Controllers\Api\V1\LandingFormController;
 use App\Http\Controllers\Api\V1\LeadAnswerController;
+use App\Http\Controllers\Api\V1\LeadBulkController;
 use App\Http\Controllers\Api\V1\LeadController;
 use App\Http\Controllers\Api\V1\LeadEmailController;
 use App\Http\Controllers\Api\V1\LeadMessageController;
 use App\Http\Controllers\Api\V1\LeadPrivacyController;
+use App\Http\Controllers\Api\V1\MailboxController;
+use App\Http\Controllers\Api\V1\MailboxOAuthController;
 use App\Http\Controllers\Api\V1\McpController;
 use App\Http\Controllers\Api\V1\MessageCampaignController;
 use App\Http\Controllers\Api\V1\MessageDeliveryController;
@@ -98,10 +102,12 @@ use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\SelfApprovalController;
 use App\Http\Controllers\Api\V1\SettingsController;
 use App\Http\Controllers\Api\V1\SheetSourceController;
+use App\Http\Controllers\Api\V1\SnapchatLeadWebhookController;
 use App\Http\Controllers\Api\V1\SuperAdmin\InvoiceController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlanController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlatformController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlatformSettingsController;
+use App\Http\Controllers\Api\V1\SuperAdmin\QueueHealthController;
 use App\Http\Controllers\Api\V1\SuperAdmin\SubscriptionController;
 use App\Http\Controllers\Api\V1\SuperAdmin\TenantController;
 use App\Http\Controllers\Api\V1\SuppressionController;
@@ -189,6 +195,7 @@ Route::prefix('v1')->group(function () {
     // The price list. Public and read-only; no public route opens a company.
     Route::get('/public/plans', [PublicPlansController::class, 'plans'])->middleware('throttle:60,1');
     Route::get('/shared/reports/{token}', SharedReportController::class)->middleware('throttle:60,1')->where('token', '[A-Za-z0-9]{40}');
+    Route::get('/shared/reports/{token}/export', [SharedReportController::class, 'export'])->middleware('throttle:20,1')->where('token', '[A-Za-z0-9]{40}');
 
     // A person's calendar feed, read by their calendar app. The secret in the address is the credential.
     Route::get('/public/calendar/{token}.ics', [CalendarController::class, 'publicFeed'])->middleware('throttle:30,1')->where('token', '[A-Za-z0-9]{48}');
@@ -216,6 +223,8 @@ Route::prefix('v1')->group(function () {
         Route::post('/oauth/token', [AssistantApprovalController::class, 'token'])->middleware('throttle:30,1');
         // Where an ad platform sends the browser back to after an admin approves; everything it trusts is in the sealed state.
         Route::get('/oauth/ads/{platform}/callback', [AdOAuthController::class, 'callback'])->middleware('throttle:30,1');
+        // The same for a workspace's own Gmail or Outlook: state and one-time verifier prove the way back.
+        Route::get('/oauth/mailbox/{provider}/callback', [MailboxOAuthController::class, 'callback'])->whereIn('provider', ['gmail', 'outlook'])->middleware('throttle:30,1');
         Route::post('/integrations/meta/deauthorize', [MetaOAuthController::class, 'deauthorize']);
         Route::post('/integrations/meta/data-deletion', [MetaOAuthController::class, 'dataDeletion']);
         Route::get('/integrations/meta/data-deletion/{code}', [MetaOAuthController::class, 'deletionStatus'])
@@ -227,6 +236,9 @@ Route::prefix('v1')->group(function () {
         Route::get('/integrations/meta/webhook', [MetaLeadgenController::class, 'verify']);
         Route::post('/integrations/meta/webhook', [MetaLeadgenController::class, 'receive']);
     });
+
+    // Snapchat lead forms: signed by Snapchat (HMAC), never a session.
+    Route::post('/integrations/snapchat/webhook/{key}', [SnapchatLeadWebhookController::class, 'receive'])->middleware('throttle:webhook');
 
     // Lead ingestion. Authenticated by the per-endpoint shared secret, not a session.
     Route::prefix('integrations/webhooks/{key}')->middleware('throttle:webhook')->group(function () {
@@ -384,6 +396,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/leads/saved-views', [SavedViewController::class, 'index']);
             Route::post('/leads/saved-views', [SavedViewController::class, 'store']);
             Route::delete('/leads/saved-views/{uuid}', [SavedViewController::class, 'destroy'])->whereUuid('uuid');
+            Route::post('/leads/bulk', LeadBulkController::class)->middleware('throttle:30,1');
             Route::get('/leads/overview', [LeadController::class, 'overview']);
             Route::get('/leads', [LeadController::class, 'index']);
             Route::post('/leads', [LeadController::class, 'store']);
@@ -433,6 +446,11 @@ Route::prefix('v1')->group(function () {
             Route::delete('/leads/{uuid}/emails/{message}', [LeadEmailController::class, 'cancel']);
             Route::post('/leads/{uuid}/email-opt-out', [LeadEmailController::class, 'optOut']);
             Route::get('/email/capability', [EmailSettingsController::class, 'capability']);
+            // The mailboxes a person may send from (the workspace's and their own), and connecting or letting go of their own.
+            Route::get('/email/mailboxes', [MailboxController::class, 'mine']);
+            Route::post('/email/mailboxes/{provider}/authorize', [MailboxController::class, 'authorizePersonal'])->whereIn('provider', ['gmail', 'outlook'])->middleware('throttle:20,1');
+            Route::post('/email/mailboxes/{uuid}/sync', [MailboxController::class, 'syncConnection'])->middleware('throttle:10,1');
+            Route::delete('/email/mailboxes/{uuid}', [MailboxController::class, 'disconnectConnection']);
 
             // Qualification
             Route::get('/qualification/options', [QualificationController::class, 'options']);
@@ -487,6 +505,7 @@ Route::prefix('v1')->group(function () {
             Route::delete('/automation/rules/{uuid}', [AutomationRuleController::class, 'destroy']);
             Route::get('/automation/rules/{uuid}/preview', [AutomationRuleController::class, 'preview']);
             Route::get('/automation/rules/{uuid}/simulate', [AutomationRuleController::class, 'simulate']);
+            Route::get('/automation/rules/{uuid}/dry-run/{leadUuid}', [AutomationRuleController::class, 'dryRun'])->whereUuid(['uuid', 'leadUuid']);
             Route::post('/automation/rules/{uuid}/duplicate', [AutomationRuleController::class, 'duplicate']);
             Route::get('/leads/{leadUuid}/automation-runs', [AutomationRuleController::class, 'runsForLead']);
 
@@ -658,6 +677,7 @@ Route::prefix('v1')->group(function () {
             Route::put('/ad-connections/{platform}/accounts', [AdConnectionController::class, 'chooseAccounts']);
             Route::post('/ad-connections/{platform}/sync', [AdConnectionController::class, 'sync'])->middleware('throttle:6,1');
             Route::post('/ad-connections/{platform}/leads', [AdConnectionController::class, 'leadsFrom']);
+            Route::post('/ad-connections/snapchat/lead-webhook', [SnapchatLeadWebhookController::class, 'register'])->middleware('throttle:20,1');
             Route::delete('/ad-connections/{platform}', [AdConnectionController::class, 'destroy']);
             Route::get('/ad-connections/{platform}/lead-forms', [AdConnectionController::class, 'leadForms']);
             Route::post('/campaigns/sync', [CampaignController::class, 'sync']);
@@ -728,6 +748,10 @@ Route::prefix('v1')->group(function () {
             // ones are written. Computed from evidence, never asserted.
             Route::get('/integrations/health', [IntegrationController::class, 'health']);
             Route::get('/integrations/capabilities', [IntegrationController::class, 'capabilities']);
+            // One board for every channel, its failures, and trying them again.
+            Route::get('/integrations/hub', [IntegrationHubController::class, 'show']);
+            Route::get('/integrations/hub/failures', [IntegrationHubController::class, 'failures']);
+            Route::post('/integrations/hub/retry', [IntegrationHubController::class, 'retry'])->middleware('throttle:20,1');
             Route::post('/integrations/sync', [IntegrationController::class, 'syncAll']);
             Route::get('/integrations/sync-runs', [IntegrationController::class, 'syncRuns']);
             Route::post('/integrations', [IntegrationController::class, 'store']);
@@ -768,6 +792,17 @@ Route::prefix('v1')->group(function () {
             Route::put('/integrations/calls', [CallSettingsController::class, 'update']);
             Route::post('/integrations/calls/test', [CallSettingsController::class, 'test']);
             Route::delete('/integrations/calls', [CallSettingsController::class, 'destroy']);
+
+            // A workspace's own Gmail or Outlook: sends its email and reads customers' replies.
+            Route::get('/integrations/mailbox', [MailboxController::class, 'show']);
+            Route::post('/integrations/mailbox/{provider}/authorize', [MailboxController::class, 'authorizeUrl'])->whereIn('provider', ['gmail', 'outlook'])->middleware('throttle:20,1');
+            Route::post('/integrations/mailbox/{provider}/test', [MailboxController::class, 'test'])->whereIn('provider', ['gmail', 'outlook'])->middleware('throttle:10,1');
+            Route::post('/integrations/mailbox/{provider}/sync', [MailboxController::class, 'sync'])->whereIn('provider', ['gmail', 'outlook'])->middleware('throttle:10,1');
+            Route::delete('/integrations/mailbox/{provider}', [MailboxController::class, 'disconnect'])->whereIn('provider', ['gmail', 'outlook']);
+            // One mailbox by its id: the workspace's or a person's own (an admin sees and manages all of them).
+            Route::post('/integrations/mailbox/connections/{uuid}/test', [MailboxController::class, 'testConnection'])->middleware('throttle:10,1');
+            Route::post('/integrations/mailbox/connections/{uuid}/sync', [MailboxController::class, 'syncConnection'])->middleware('throttle:10,1');
+            Route::delete('/integrations/mailbox/connections/{uuid}', [MailboxController::class, 'disconnectConnection']);
 
             Route::post('/integrations/google/authorize', [GoogleOAuthController::class, 'start']);
             Route::post('/integrations/google/picker', [GoogleOAuthController::class, 'picker']);
@@ -874,6 +909,7 @@ Route::prefix('v1')->group(function () {
         */
         Route::prefix('super-admin')->middleware(EnsureSuperAdmin::class)->group(function () {
             Route::get('/readiness', [ReadinessController::class, 'platform']);
+            Route::get('/queue-health', [QueueHealthController::class, 'show']);
             Route::get('/settings', [PlatformSettingsController::class, 'index']);
             Route::patch('/settings', [PlatformSettingsController::class, 'update']);
             Route::post('/settings/{group}/test', [PlatformSettingsController::class, 'test'])->middleware('throttle:10,1');

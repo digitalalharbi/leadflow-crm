@@ -13,6 +13,7 @@ use App\Models\AgentThread;
 use App\Models\Integration;
 use App\Models\Lead;
 use App\Models\Routine;
+use App\Services\AuditLogger;
 use App\Support\ApiResponse;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
@@ -156,6 +157,7 @@ class AgentController extends Controller
         $data = $request->validate(['api_key' => ['required', 'string', 'min:20', 'max:300']]);
         $settings = app(TenantContext::class)->get()->settings;
         $settings->forceFill(['ai_api_key' => $data['api_key'], 'ai_verified_at' => null, 'ai_last_error' => null])->save();
+        app(AuditLogger::class)->log('ai_key.set', $request->user(), null, []);
 
         // The cheapest call that proves the key: one short turn, no tools.
         try {
@@ -168,10 +170,11 @@ class AgentController extends Controller
         return $this->ai($brains);
     }
 
-    public function forgetKey(BrainFactory $brains)
+    public function forgetKey(Request $request, BrainFactory $brains)
     {
         $this->authorize('viewAny', Integration::class);
         app(TenantContext::class)->get()->settings->forceFill(['ai_api_key' => null, 'ai_verified_at' => null, 'ai_last_error' => null])->save();
+        app(AuditLogger::class)->log('ai_key.removed', $request->user(), null, []);
 
         return $this->ai($brains);
     }

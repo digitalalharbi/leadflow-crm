@@ -44,7 +44,7 @@ final class PlatformCapabilities
         'snapchat' => ['campaign' => 'partial', 'adset' => 'partial', 'ad' => 'partial', 'form' => 'partial', 'lead_id' => 'partial', 'click_id' => 'no', 'utm' => 'no'],
         'google_ads' => ['campaign' => 'partial', 'adset' => 'partial', 'ad' => 'partial', 'form' => 'partial', 'lead_id' => 'partial', 'click_id' => 'partial', 'utm' => 'no'],
         'linkedin' => ['campaign' => 'partial', 'adset' => 'no', 'ad' => 'partial', 'form' => 'partial', 'lead_id' => 'partial', 'click_id' => 'no', 'utm' => 'no'],
-        'x' => ['campaign' => 'partial', 'adset' => 'no', 'ad' => 'partial', 'form' => 'no', 'lead_id' => 'no', 'click_id' => 'partial', 'utm' => 'no'],
+        'x' => ['campaign' => 'partial', 'adset' => 'no', 'ad' => 'partial', 'form' => 'partial', 'lead_id' => 'no', 'click_id' => 'partial', 'utm' => 'no'],
         // Our own sources: whatever the sheet or the caller sends, and nothing that was not in it.
         'google_sheets' => ['campaign' => 'partial', 'adset' => 'partial', 'ad' => 'partial', 'form' => 'partial', 'lead_id' => 'partial', 'click_id' => 'partial', 'utm' => 'partial'],
         'webhook' => ['campaign' => 'partial', 'adset' => 'partial', 'ad' => 'partial', 'form' => 'partial', 'lead_id' => 'partial', 'click_id' => 'partial', 'utm' => 'partial'],

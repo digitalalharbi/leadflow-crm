@@ -31,6 +31,12 @@ class LeadMessageResource extends JsonResource
             'failure_code' => $this->failure_code,
             'failure_reason' => $this->failure_reason,
 
+            // Email only: where the delivery story of this message stands, in the channel's own words. A bounce is a
+            // failure with a reason, never a "sent".
+            'delivery' => $this->channel?->value === 'email' ? $this->emailDelivery() : null,
+            // The connected mailbox it left from or arrived in, when it went through one.
+            'via' => $this->channel?->value === 'email' ? ($this->context['via'] ?? null) : null,
+
             'sent_by' => $this->whenLoaded('user', fn () => $this->user ? [
                 'id' => $this->user->uuid,
                 'name' => $this->user->name,
@@ -38,5 +44,21 @@ class LeadMessageResource extends JsonResource
 
             'created_at' => $this->created_at?->toIso8601String(),
         ];
+    }
+
+    /** @return 'received'|'bounced'|'failed'|'queued'|'sent'|'delivered'|'opened' */
+    private function emailDelivery(): string
+    {
+        $status = $this->status?->value;
+
+        return match (true) {
+            $status === 'received' => 'received',
+            $this->failure_code === 'bounced' => 'bounced',
+            $status === 'failed' => 'failed',
+            $status === 'pending' => 'queued',
+            $this->read_at !== null || $status === 'read' => 'opened',
+            $status === 'delivered' => 'delivered',
+            default => 'sent',
+        };
     }
 }

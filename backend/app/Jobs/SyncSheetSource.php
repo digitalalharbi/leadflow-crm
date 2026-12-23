@@ -4,10 +4,12 @@ namespace App\Jobs;
 
 use App\Domain\Sheets\SheetImporter;
 use App\Models\SheetSource;
+use App\Support\JobFailures;
 use App\Support\TenantContext;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Throwable;
 
 /**
  * One pass over one sheet.
@@ -60,5 +62,15 @@ class SyncSheetSource implements ShouldBeUnique, ShouldQueue
         $context->withTenant($source->tenant, function () use ($importer, $source) {
             $importer->sync($source, $source->tenant, $this->trigger);
         });
+    }
+
+    /** A sync that died (not one the importer reported): the source carries the reason, and the trail records it. */
+    public function failed(?Throwable $e): void
+    {
+        $source = SheetSource::withoutGlobalScopes()->find($this->sourceId);
+
+        $source?->forceFill(['last_error' => 'The last sync did not finish. It will try again at the next round.'])->saveQuietly();
+
+        JobFailures::record($source?->tenant_id, 'SyncSheetSource', $e, $source);
     }
 }

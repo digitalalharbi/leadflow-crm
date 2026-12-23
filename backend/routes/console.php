@@ -126,6 +126,9 @@ Schedule::command('leadflow:sweep-no-reply')->everyFiveMinutes()->withoutOverlap
 
 Schedule::command('leadflow:run-routines')->everyFiveMinutes()->withoutOverlapping();
 
+// Ahead of expiry, not after: a platform that answers 401 mid-sync costs a round of leads.
+Schedule::command('leadflow:refresh-ad-tokens')->everyTenMinutes()->withoutOverlapping();
+
 // A connection whose access ends within a week: the admins are told while there is still time to renew it.
 Schedule::command('leadflow:watch-connections')->dailyAt('09:00')->timezone('Asia/Riyadh')->withoutOverlapping();
 
@@ -140,6 +143,8 @@ Schedule::command('leadflow:sweep-scheduled')->everyTenMinutes()->withoutOverlap
 Schedule::command('leadflow:sweep-proposals')->everyTenMinutes()->withoutOverlapping();
 
 // An email whose worker stopped mid-send (a deploy, a dead connection) is counted as a failed try and sent again.
+// Customers' replies in a workspace's own Gmail or Outlook, into the lead's conversation.
+Schedule::command('leadflow:sync-mailboxes')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('leadflow:read-bounces')->everyFifteenMinutes()->withoutOverlapping()->when(fn () => (bool) config('services.bounce_mailbox.enabled'));
 Schedule::command('leadflow:recover-emails')->everyTenMinutes()->withoutOverlapping();
 

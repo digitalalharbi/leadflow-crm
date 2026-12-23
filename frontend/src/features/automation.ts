@@ -80,6 +80,10 @@ export interface AutomationRule {
   project?: string | null
   priority: number
   stops_processing: boolean
+  /** The most actions this rule may carry out in a day; null means no ceiling. */
+  daily_action_cap?: number | null
+  /** What the ceiling has used so far today (only when one is set). */
+  cap_today?: { cap: number; used: number; left: number } | null
   conditions: RuleConditionItem[]
   /** 'all' (every condition) or 'any' (one is enough). */
   condition_match?: string
@@ -130,6 +134,37 @@ export interface RuleSimulation {
 }
 
 export type SimulationDays = 7 | 30
+
+/** The ceilings a rule is offered, as chips; null is "no ceiling". */
+export const CAP_CHOICES = [25, 50, 100, 250, 500] as const
+
+/** One rule against one lead, as it stands now. Nothing is sent. */
+export interface DryRun {
+  lead: { id: string; name: string; status: string | null }
+  trigger: string
+  mode: 'auto' | 'recommend' | 'monitor'
+  match: 'all' | 'any'
+  conditions: Array<{ index: number; passed: boolean; group: string | null; field: string | null; operator: string | null; value: unknown; reason: string | null }>
+  matched: boolean
+  /** then: the actions · else: the otherwise branch · none: nothing runs. */
+  branch: 'then' | 'else' | 'none'
+  steps: Array<{
+    index: number
+    type: string
+    text: string
+    channel: 'whatsapp' | 'email' | null
+    delay_minutes: number
+    effect: 'run' | 'wait' | 'log_only' | 'ask_owner'
+    held: { verdict: 'block' | 'defer'; code: string | null; reason: string | null; until: string | null } | null
+  }>
+  cap: { cap: number | null; used: number; left: number | null; reached: boolean }
+  lead_closed: boolean
+  sends_nothing: true
+}
+
+export function dryRunRule(ruleId: string, leadId: string) {
+  return apiGet<{ dry_run: DryRun }>(`/automation/rules/${ruleId}/dry-run/${leadId}`)
+}
 
 export function simulateRule(id: string, days: SimulationDays = 7) {
   return apiGet<{ simulation: RuleSimulation }>(`/automation/rules/${id}/simulate`, { days })
@@ -259,6 +294,9 @@ export function fetchAutomationSummary(days = 7) {
 
 export type HistoryResult = 'completed' | 'waiting' | 'failed' | 'skipped' | 'needs_human' | 'recovered'
 
+/** How many tries a step gets in all before it ends failed; the server's `Retries::MAX_ATTEMPTS`. */
+export const MAX_ATTEMPTS = 4
+
 export interface HistoryEntry {
   id: string
   at: string | null
@@ -275,6 +313,11 @@ export interface HistoryEntry {
   description: string | null
   can_approve?: boolean
   can_retry?: boolean
+  /** Tries so far (1 when it never failed), when the next automatic try is due, and every earlier one. */
+  attempts?: number
+  next_retry_at?: string | null
+  failure_group?: string | null
+  attempt_trail?: Array<{ attempt: number | null; at: string | null; group: string | null }>
   /** Why a failed step failed and whose move it is; null for every other result. */
   reason?: { group: import('@/features/messaging').Reason; kind: import('@/features/messaging').ReasonKind; actor: import('@/features/messaging').Actor } | null
 }

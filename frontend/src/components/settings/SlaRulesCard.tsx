@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Plus, Timer, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, CardBody, CardHeader, Input, Select } from '@/components/ui'
+import { Button, Card, CardBody, CardHeader, Input, ChoiceSelect } from '@/components/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { apiPatch } from '@/lib/api'
 import { useUi } from '@/stores/ui'
@@ -50,14 +50,14 @@ export function SlaRulesCard({ rules, base }: { rules: SlaRules | undefined; bas
       <CardBody className="space-y-3">
         {rows.map((row, index) => (
           <div key={row.source} className="flex items-end gap-2" data-testid="sla-rule-row">
-            <Select
+            <ChoiceSelect
               className="min-w-40 flex-1"
               value={row.source}
               aria-label={t('slaRules.source')}
               onChange={(e) => setRows((prev) => prev.map((r, i) => (i === index ? { ...r, source: e.target.value } : r)))}
             >
               {[row.source, ...unused].map((s) => <option key={s} value={s}>{t(`platforms.${s}`, { defaultValue: s })}</option>)}
-            </Select>
+            </ChoiceSelect>
             <Input
               className="w-32"
               type="number"

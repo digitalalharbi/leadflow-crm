@@ -77,6 +77,9 @@ jobs:
         id: ci
         env:
           GH_TOKEN: ${{ github.token }}
+          # develop moves fast and its CI is cancelled by the next push: stop waiting for a commit
+          # that is no longer the head, instead of reporting a stale one as "not green".
+          CI_GATE_BRANCH: develop
         run: ./scripts/ci/ci-is-green.sh "${{ github.sha }}" 12000 | tee -a "$GITHUB_OUTPUT"
 
       - name: Not deployed — CI is not green
@@ -84,7 +87,8 @@ jobs:
         run: |
           {
             echo "### NOT DEPLOYED — CI is not green for this commit (${{ steps.ci.outputs.green }})"
-            echo "Fix CI first; this workflow ships only what CI has passed."
+            echo "States: false = CI failed; cancelled / pending = CI gave no answer; superseded = a newer develop commit takes over."
+            echo "This workflow ships only what CI has passed."
           } >> "$GITHUB_STEP_SUMMARY"
           echo "::warning title=Not deployed::CI is not green for this commit (${{ steps.ci.outputs.green }})."
 

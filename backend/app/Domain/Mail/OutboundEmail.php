@@ -23,6 +23,8 @@ final class OutboundEmail
         /** Where an answer goes, when it is not the sender. */
         public readonly ?string $replyTo = null,
         public readonly array $headers = [],
+        /** @var list<array{name:string,mime:string,data:string}> Files that travel with it; raw bytes, never stored. */
+        public readonly array $attachments = [],
     ) {}
 
     /** The names email clients thread by; a provider sets these as id headers, everything else as text. */

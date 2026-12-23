@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\Role;
 use App\Models\AdConnection;
 use App\Models\ConversionExport;
+use App\Models\Integration;
 use App\Models\Lead;
 use App\Models\LeadSourceEvent;
 use App\Models\TrackingEvent;
@@ -257,6 +258,31 @@ class TrackingHealthTest extends TestCase
         $other = $this->provisionTenant('Rival Co');
 
         $this->assertSame(0, collect($this->actingAs($other['admin'])->getJson('/api/v1/tracking/health')->json('data.platforms'))->firstWhere('platform', 'meta')['events']);
+    }
+
+    public function test_organic_and_unknown_leads_are_counted_apart_and_never_make_a_platform_look_broken(): void
+    {
+        $this->connect('snapchat');
+        $this->arrival('snapchat');
+        $this->lead('snapchat', ['utm_medium' => 'organic']);
+        $this->lead('snapchat', ['provider_payload' => ['is_organic' => true]]);
+
+        $row = $this->row('snapchat');
+
+        $this->assertSame(2, $row['organic_unknown']);
+        $this->assertSame(1, $row['unattributed'], 'only the paid lead with nothing is a gap');
+        $this->assertSame('healthy', $row['status'], 'one lone gap is not evidence of a fault');
+    }
+
+    public function test_a_pull_the_platform_refuses_is_a_risk_on_its_own_evidence(): void
+    {
+        $this->asTenant($this->t['tenant'], fn () => Integration::create(['provider' => 'tiktok', 'name' => 'T', 'status' => Integration::ERROR, 'is_active' => true, 'credentials' => ['access_token' => 'x']]));
+        $this->arrival('tiktok');
+
+        $row = $this->row('tiktok');
+
+        $this->assertSame('error', $row['sync_state']);
+        $this->assertSame('risk', $row['status']);
     }
 
     public function test_it_costs_a_fixed_number_of_queries_however_many_leads_there_are(): void

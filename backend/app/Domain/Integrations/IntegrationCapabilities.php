@@ -48,9 +48,10 @@ class IntegrationCapabilities
             'history_import' => self::IMPLEMENTED, 'conversions' => self::IMPLEMENTED, 'reconnect' => self::IMPLEMENTED,
             'messaging' => [null, 'not_offered'],
         ],
+        // Leads come by a signed webhook per form; the Marketing API has no call that lists them.
         'snapchat' => [
-            'oauth' => self::IMPLEMENTED, 'lead_pull' => self::IMPLEMENTED, 'webhook' => [null, 'platform_has_no_push'], 'periodic_sync' => self::IMPLEMENTED,
-            'history_import' => self::IMPLEMENTED, 'conversions' => [null, 'not_built'], 'reconnect' => self::IMPLEMENTED,
+            'oauth' => self::IMPLEMENTED, 'lead_pull' => [null, 'platform_pushes_only'], 'webhook' => self::IMPLEMENTED, 'periodic_sync' => self::IMPLEMENTED,
+            'history_import' => [null, 'platform_pushes_only'], 'conversions' => [null, 'not_built'], 'reconnect' => self::IMPLEMENTED,
             'messaging' => [null, 'not_offered'],
         ],
         'google_ads' => [
@@ -58,15 +59,17 @@ class IntegrationCapabilities
             'history_import' => [null, 'platform_pushes_only'], 'conversions' => [null, 'not_built'], 'reconnect' => self::IMPLEMENTED,
             'messaging' => [null, 'not_offered'],
         ],
+        // LinkedIn offers leadNotifications webhooks (validated public URL); this product polls instead — not built, said so.
         'linkedin' => [
-            'oauth' => self::IMPLEMENTED, 'lead_pull' => self::IMPLEMENTED, 'webhook' => [null, 'platform_has_no_push'], 'periodic_sync' => self::IMPLEMENTED,
+            'oauth' => self::IMPLEMENTED, 'lead_pull' => self::IMPLEMENTED, 'webhook' => [null, 'not_built'], 'periodic_sync' => self::IMPLEMENTED,
             'history_import' => self::IMPLEMENTED, 'conversions' => [null, 'not_built'], 'reconnect' => self::IMPLEMENTED,
             'messaging' => [null, 'not_offered'],
         ],
         // X signs with OAuth 1.0a keys the workspace holds, has no lead forms in its ads API, and its token does not expire.
         'x' => [
-            'oauth' => [null, 'signs_per_workspace'], 'lead_pull' => [null, 'platform_has_no_lead_forms'], 'webhook' => [null, 'not_built'],
-            'periodic_sync' => self::IMPLEMENTED, 'history_import' => [null, 'platform_has_no_lead_forms'], 'conversions' => [null, 'not_built'],
+            // Lead gen cards exist; their leads come by an asynchronous export job (admins only), never a list or a webhook.
+            'oauth' => [null, 'signs_per_workspace'], 'lead_pull' => self::IMPLEMENTED, 'webhook' => [null, 'platform_has_no_push'],
+            'periodic_sync' => self::IMPLEMENTED, 'history_import' => [null, 'not_built'], 'conversions' => [null, 'not_built'],
             'messaging' => [null, 'not_offered'], 'reconnect' => [null, 'signs_per_workspace'],
         ],
         'whatsapp' => [

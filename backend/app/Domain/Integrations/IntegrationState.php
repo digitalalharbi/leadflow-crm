@@ -61,6 +61,7 @@ class IntegrationState
         'whatsapp' => 'whatsapp',
         'calls' => 'twilio',
         'email' => 'email',
+        'mailbox' => 'mailbox',
         'meta' => 'ads',
         'tiktok' => 'ads',
         'google_ads' => 'ads',

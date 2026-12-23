@@ -7,28 +7,25 @@ test.describe('Dashboard', () => {
     await signInAs(page, ALPHA.admin.email)
   })
 
-  test('shows the daily task row and the funnel summary', async ({ page }) => {
-    await expect(page.getByRole('heading', { name: 'مهام اليوم' })).toBeVisible()
+  test('shows one board: figures, funnel, response gauge, queue and sources', async ({ page }) => {
+    const board = page.getByTestId('dashboard-board')
+    await expect(board).toBeVisible()
 
-    // The task row is on the page; the funnel is in the analytics section,
-    // which folds by default so the morning numbers own the first viewport.
-    await page.getByTestId('toggle-analytics').click()
-    await expect(page.getByRole('heading', { name: 'ملخص المسار' })).toBeVisible()
-
-    // The questions a rep opens the app to answer. Bound to the tiles rather
-    // than to the words: the rebuilt dashboard says "مواعيد" in the KPI row,
-    // in the funnel and in the platform legend, all three correctly.
-    for (const key of ['new', 'due', 'overdue', 'awaiting']) {
-      await expect(page.getByTestId(`today-${key}`)).toBeVisible()
+    // Each figure lives once, as a tile that opens the list it counts.
+    for (const key of ['total', 'new', 'hot', 'qualified', 'appointments', 'won', 'conversion', 'due', 'overdue', 'awaiting']) {
+      await expect(board.getByTestId(`kpi-${key}`), key).toBeVisible()
+    }
+    for (const id of ['funnel-card', 'funnel-leak', 'sla-ring', 'work-queue', 'home-performance', 'lead-flow']) {
+      await expect(board.getByTestId(id), id).toBeVisible()
     }
 
-    for (const key of ['total', 'qualified', 'hot', 'appointments', 'won']) {
-      await expect(page.getByTestId('dashboard-board').getByTestId(`kpi-${key}`)).toBeVisible()
-    }
+    // The old second strip and the manager's duplicate tiles are gone.
+    await expect(page.getByTestId('manager-kpis')).toHaveCount(0)
+    await expect(page.getByTestId('ops-answers')).toHaveCount(0)
   })
 
   test('the statistics are real numbers, not placeholders', async ({ page }) => {
-    const total = page.getByRole('link', { name: /إجمالي العملاء/ })
+    const total = page.getByTestId('kpi-total')
     await expect(total).toBeVisible()
 
     // 41 leads are seeded for alpha; assert it is a positive number rather than
@@ -40,20 +37,20 @@ test.describe('Dashboard', () => {
   })
 
   test('each daily tile links to the list it names', async ({ page }) => {
-    await page.getByRole('link', { name: /متابعة متأخرة/ }).click()
+    await page.getByTestId('kpi-overdue').click()
     await expect(page).toHaveURL(/\/follow-ups\?bucket=overdue/)
     await expect(page.getByRole('button', { name: /متأخرة/ })).toBeVisible()
 
     await page.goBack()
 
-    await page.getByRole('link', { name: /عملاء باهتمام مرتفع/ }).click()
+    await page.getByTestId('kpi-hot').click()
     // The hot tile counts the 'hot' rule of LeadCounters (open leads only); the named view applies the same rule.
     await expect(page).toHaveURL(/\/leads\?view=hot$/)
     await expect(page.getByRole('heading', { name: 'العملاء المحتملون', level: 1 })).toBeVisible()
   })
 
   test('the overdue tile count matches the follow-ups page', async ({ page }) => {
-    const tile = page.getByRole('link', { name: /متابعة متأخرة/ })
+    const tile = page.getByTestId('kpi-overdue')
     const tileCount = Number(((await tile.textContent()) ?? '').replace(/\D/g, ''))
 
     expect(tileCount).toBe(FOLLOW_UPS.overdue)
@@ -65,7 +62,7 @@ test.describe('Dashboard', () => {
   test('the date filter changes what is counted', async ({ page }) => {
     // The figure, not the whole tile: the card also carries a change
     // percentage, and stripping non-digits from the card glues them together.
-    const total = page.getByTestId('dashboard-board').getByTestId('kpi-total-value')
+    const total = page.getByTestId('kpi-total-value')
     const count = async () => Number(((await total.textContent()) ?? '').replace(/\D/g, ''))
 
     /*
@@ -89,7 +86,7 @@ test.describe('Dashboard', () => {
   })
 
   test('the project filter narrows the figures', async ({ page }) => {
-    const total = page.getByRole('link', { name: /إجمالي العملاء/ })
+    const total = page.getByTestId('kpi-total')
     const before = Number(((await total.textContent()) ?? '').replace(/\D/g, ''))
 
     // Filters are options to press, not a list (the shared FilterChips): press the project by its name.
@@ -103,7 +100,7 @@ test.describe('Dashboard', () => {
   })
 
   test('the assignee filter narrows the figures', async ({ page }) => {
-    const total = page.getByRole('link', { name: /إجمالي العملاء/ })
+    const total = page.getByTestId('kpi-total')
     const before = Number(((await total.textContent()) ?? '').replace(/\D/g, ''))
 
     await page.getByTestId('owner-filter').getByRole('button', { name: ALPHA.rep1.name }).click()
@@ -116,13 +113,13 @@ test.describe('Dashboard', () => {
 
   test('a sales rep sees a narrower dashboard than an admin', async ({ page }) => {
     const adminTotal = Number(
-      ((await page.getByRole('link', { name: /إجمالي العملاء/ }).textContent()) ?? '').replace(/\D/g, ''),
+      ((await page.getByTestId('kpi-total').textContent()) ?? '').replace(/\D/g, ''),
     )
 
     await signInAs(page, ALPHA.rep1.email)
 
     const repTotal = Number(
-      ((await page.getByRole('link', { name: /إجمالي العملاء/ }).textContent()) ?? '').replace(/\D/g, ''),
+      ((await page.getByTestId('kpi-total').textContent()) ?? '').replace(/\D/g, ''),
     )
 
     expect(repTotal).toBeLessThan(adminTotal)

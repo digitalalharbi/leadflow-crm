@@ -175,6 +175,31 @@ class AdPlatformAdaptersTest extends TestCase
         $this->assertSynced(3300, 2);
     }
 
+    public function test_meta_never_follows_a_next_page_onto_another_host_with_its_token(): void
+    {
+        Http::fake([
+            'graph.facebook.com/*' => Http::response(['data' => [['account_id' => '1', 'name' => 'أ', 'currency' => 'SAR', 'account_status' => 1]], 'paging' => ['next' => 'https://evil.example/steal?after=2']]),
+            '*' => Http::response(['data' => [['account_id' => '2']]]),
+        ]);
+
+        $accounts = $this->asTenant($this->t['tenant'], fn () => app(AdPlatformRegistry::class)->get('meta')->accounts($this->connect('meta', ['access_token' => 'secret-token'])));
+
+        $this->assertSame(['1'], array_column($accounts, 'external_id'));
+        Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'evil.example'));
+    }
+
+    public function test_snapchat_never_follows_a_next_page_onto_another_host_with_its_token(): void
+    {
+        Http::fake([
+            '*/me/organizations*' => Http::response(['organizations' => [['organization' => ['ad_accounts' => [['id' => 'acc', 'name' => 'سناب', 'currency' => 'SAR', 'status' => 'ACTIVE']]]]], 'paging' => ['next_link' => 'https://evil.example/steal?cursor=2']]),
+            '*' => Http::response([]),
+        ]);
+
+        $this->sync($this->connect('snapchat', ['access_token' => 'secret-token']));
+
+        Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'evil.example'));
+    }
+
     public function test_snapchat_changes_one_field_and_puts_the_whole_object_back(): void
     {
         Http::fake([

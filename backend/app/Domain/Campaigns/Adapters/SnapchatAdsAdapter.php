@@ -324,7 +324,9 @@ class SnapchatAdsAdapter extends AbstractAdAdapter
         for ($page = 0; $page < self::MAX_PAGES && $next; $page++) {
             $data = $this->get($c, $next, []);
             array_push($rows, ...($data[$key] ?? []));
-            $next = $data['paging']['next_link'] ?? null;
+            // The token travels with every request, so the next page is followed only on Snapchat's own host.
+            $link = (string) ($data['paging']['next_link'] ?? '');
+            $next = str_starts_with($link, 'https://adsapi.snapchat.com/') ? $link : null;
         }
 
         return $rows;

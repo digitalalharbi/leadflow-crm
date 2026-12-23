@@ -1,0 +1,303 @@
+import { useState } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Bot, Pause, Pencil, Play, Plus, Trash2, Zap } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { Button, Card, CardBody, EmptyState, Input, Modal, PendingBlock, Textarea } from '@/components/ui'
+import { OptionChips } from '@/components/boards/FilterChips'
+import {
+  createCustomAgent, deleteCustomAgent, runCustomAgent, setCustomAgentPaused, updateCustomAgent, useCustomAgentRuns, useCustomAgents,
+  type CustomAgent, type CustomAgentInput, type CustomAgentRun, type CustomCadence, type CustomMode, type CustomTrigger,
+} from '@/features/customAgents'
+import { useAuth } from '@/stores/auth'
+import { useApiError } from '@/hooks/useApiError'
+import { useUi } from '@/stores/ui'
+import { formatDateTime } from '@/lib/format'
+import { cn } from '@/lib/cn'
+
+const BLANK: CustomAgentInput = { name: '', role: '', tools: ['analyze_campaigns'], trigger: 'manual', cadence: 'daily', hour: 9, weekday: 0, condition: 'bad_finding', mode: 'recommend' }
+
+/**
+ * The agents this workspace wrote: a name, a job in its own words, a few reads from a fixed list, when it runs and
+ * whether it only recommends or also files proposals. Each one shows its run log with the outcome of every go, and can
+ * be paused. The list of tools, the daily cap and "nothing changes without a person" are held by the server.
+ */
+export function CustomAgentsPanel() {
+  const { t } = useTranslation()
+  const user = useAuth((s) => s.user)
+  const list = useCustomAgents()
+  const [editing, setEditing] = useState<CustomAgent | 'new' | null>(null)
+  const [selected, setSelected] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState<CustomAgent | null>(null)
+  // Mirrors CustomAgentPolicy::manage — writing an agent decides what runs unattended, so it is an administrator's.
+  const canWrite = user?.role === 'admin'
+
+  if (list.isError || !list.data) return <PendingBlock failed={list.isError} onRetry={() => void list.refetch()} />
+
+  const { agents, limits } = list.data
+  const open = agents.find((a) => a.id === selected) ?? agents[0] ?? null
+
+  return (
+    <div className="space-y-3" data-testid="custom-agents">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[0.9375rem] text-[var(--color-ink-muted)]">{t('agents.custom.hint', { max: limits.agents, runs: limits.daily_runs })}</p>
+        {canWrite && (
+          <Button size="sm" icon={<Plus className="size-4" />} disabled={agents.length >= limits.agents} onClick={() => setEditing('new')} data-testid="custom-agent-new">
+            {t('agents.custom.new')}
+          </Button>
+        )}
+      </div>
+
+      {agents.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={<Bot className="size-6" aria-hidden />}
+            title={t('agents.custom.emptyTitle')}
+            body={t('agents.custom.emptyBody')}
+            actions={canWrite ? <Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>{t('agents.custom.new')}</Button> : undefined}
+          />
+        </Card>
+      ) : (
+        <div className="grid gap-3 lg:grid-cols-12">
+          <div className="space-y-2 lg:col-span-5">
+            {agents.map((agent) => (
+              <AgentCard key={agent.id} agent={agent} active={open?.id === agent.id} canWrite={canWrite} dailyRuns={limits.daily_runs} onOpen={() => setSelected(agent.id)} onEdit={() => setEditing(agent)} onDelete={() => setDeleting(agent)} />
+            ))}
+          </div>
+          <div className="lg:col-span-7">{open && <RunLog agent={open} />}</div>
+        </div>
+      )}
+
+      {editing && <AgentForm key={editing === 'new' ? 'new' : editing.id} agent={editing === 'new' ? null : editing} tools={list.data.tools} conditions={list.data.conditions} onClose={() => setEditing(null)} />}
+      {deleting && <DeleteAgent agent={deleting} onClose={() => setDeleting(null)} onDeleted={() => { if (selected === deleting.id) setSelected(null) }} />}
+    </div>
+  )
+}
+
+function AgentCard({ agent, active, canWrite, dailyRuns, onOpen, onEdit, onDelete }: {
+  agent: CustomAgent; active: boolean; canWrite: boolean; dailyRuns: number; onOpen: () => void; onEdit: () => void; onDelete: () => void
+}) {
+  const { t, i18n } = useTranslation()
+  const queryClient = useQueryClient()
+  const toast = useUi((s) => s.toast)
+  const translateError = useApiError()
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ['custom-agents'] })
+    void queryClient.invalidateQueries({ queryKey: ['custom-agent-runs', agent.id] })
+  }
+  const pause = useMutation({ mutationFn: () => setCustomAgentPaused(agent.id, !agent.is_paused), onSuccess: refresh, onError: (e) => toast(translateError(e), 'error') })
+  const run = useMutation({
+    mutationFn: () => runCustomAgent(agent.id),
+    onSuccess: ({ run: result }) => { refresh(); onOpen(); toast(outcomeText(t, result), result.outcome === 'failed' || result.outcome === 'skipped' ? 'error' : 'success') },
+    onError: (e) => toast(translateError(e), 'error'),
+  })
+
+  return (
+    <Card className={cn(active && 'ring-1 ring-[var(--brand)]')} data-testid={`custom-agent-${agent.name}`} data-paused={agent.is_paused}>
+      <CardBody className="space-y-2">
+        <button type="button" className="block w-full min-w-0 text-start" onClick={onOpen} aria-pressed={active}>
+          <span className="flex min-w-0 items-center gap-2">
+            <Bot className="size-4 shrink-0 text-[var(--brand)]" aria-hidden />
+            <span className="min-w-0 flex-1 truncate text-[1rem] font-semibold" title={agent.name} dir="auto">{agent.name}</span>
+            <Chip tone={agent.is_paused ? 'warn' : 'ok'}>{agent.is_paused ? t('agents.custom.paused') : t('agents.custom.active')}</Chip>
+          </span>
+          <span className="mt-1 line-clamp-2 block text-[0.875rem] text-[var(--color-ink-muted)]" dir="auto">{agent.role}</span>
+        </button>
+        <div className="flex flex-wrap gap-1.5 text-[0.8125rem]">
+          <Chip>{triggerText(t, agent)}</Chip>
+          <Chip tone={agent.mode === 'auto' ? 'warn' : undefined}>{t(`agents.custom.mode.${agent.mode}`)}</Chip>
+          {agent.tools.map((tool) => <Chip key={tool}>{t(`agentChat.tool.${tool}`)}</Chip>)}
+        </div>
+        <p className="text-[0.8125rem] text-[var(--color-ink-subtle)]">
+          {agent.last_run_at ? t('agents.custom.lastRun', { when: formatDateTime(agent.last_run_at, i18n.language), outcome: t(`agents.custom.outcome.${agent.last_outcome ?? 'ok'}`) }) : t('agents.custom.neverRan')}
+          {' · '}{t('agents.custom.today', { n: agent.runs_today, max: dailyRuns })}
+        </p>
+        {canWrite && (
+          <div className="flex flex-wrap gap-1">
+            <Button size="sm" variant="outline" icon={<Play className="size-4" />} loading={run.isPending} onClick={() => run.mutate()} data-testid="custom-agent-run">{t('agents.custom.run')}</Button>
+            <Button size="sm" variant="ghost" icon={agent.is_paused ? <Zap className="size-4" /> : <Pause className="size-4" />} loading={pause.isPending} onClick={() => pause.mutate()} data-testid="custom-agent-pause">
+              {agent.is_paused ? t('agents.custom.resume') : t('agents.custom.pause')}
+            </Button>
+            <Button size="icon" variant="ghost" aria-label={t('common.edit')} icon={<Pencil className="size-4" />} onClick={onEdit} />
+            <Button size="icon" variant="ghost" aria-label={t('common.delete')} icon={<Trash2 className="size-4" />} onClick={onDelete} />
+          </div>
+        )}
+      </CardBody>
+    </Card>
+  )
+}
+
+function RunLog({ agent }: { agent: CustomAgent }) {
+  const { t, i18n } = useTranslation()
+  const runs = useCustomAgentRuns(agent.id)
+
+  return (
+    <Card data-testid="custom-agent-log">
+      <CardBody className="space-y-2">
+        <p className="truncate text-[0.9375rem] font-semibold" dir="auto" title={agent.name}>{t('agents.custom.log', { name: agent.name })}</p>
+        {runs.isError || !runs.data ? (
+          <PendingBlock failed={runs.isError} onRetry={() => void runs.refetch()} />
+        ) : runs.data.length === 0 ? (
+          <p className="py-6 text-center text-[0.9375rem] text-[var(--color-ink-muted)]">{t('agents.custom.logEmpty')}</p>
+        ) : (
+          <ul className="divide-y divide-[var(--color-border)]">
+            {runs.data.map((run) => (
+              <li key={run.id} className="space-y-1 py-2" data-testid="custom-agent-run-row" data-outcome={run.outcome}>
+                <div className="flex flex-wrap items-center gap-1.5 text-[0.8125rem]">
+                  <Chip tone={run.outcome === 'failed' ? 'bad' : run.outcome === 'skipped' ? 'warn' : run.outcome === 'ok' ? 'ok' : undefined}>{t(`agents.custom.outcome.${run.outcome}`)}</Chip>
+                  <Chip>{t(`agents.custom.trigger.${run.trigger}`)}</Chip>
+                  {run.engine && <Chip>{t(`agents.custom.engine.${run.engine}`)}</Chip>}
+                  <span className="text-[var(--color-ink-subtle)]">{formatDateTime(run.at, i18n.language)}</span>
+                </div>
+                <p className="text-[0.875rem]" dir="auto">{outcomeText(t, run)}</p>
+                {run.note && <p className="whitespace-pre-wrap text-[0.875rem] text-[var(--color-ink-muted)] [overflow-wrap:anywhere]" dir="auto">{run.note}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardBody>
+    </Card>
+  )
+}
+
+function AgentForm({ agent, tools, conditions, onClose }: { agent: CustomAgent | null; tools: string[]; conditions: string[]; onClose: () => void }) {
+  const { t } = useTranslation()
+  const queryClient = useQueryClient()
+  const toast = useUi((s) => s.toast)
+  const translateError = useApiError()
+  const [form, setForm] = useState<CustomAgentInput>(
+    agent
+      ? { ...BLANK, name: agent.name, role: agent.role, tools: agent.tools, trigger: agent.trigger, mode: agent.mode, ...agent.trigger_config }
+      : BLANK,
+  )
+  const set = <K extends keyof CustomAgentInput>(key: K, value: CustomAgentInput[K]) => setForm((f) => ({ ...f, [key]: value }))
+  const toggle = (tool: string) => set('tools', form.tools.includes(tool) ? form.tools.filter((x) => x !== tool) : [...form.tools, tool])
+  const needsAnalysis = form.mode === 'auto' && !form.tools.includes('analyze_campaigns')
+  const valid = form.name.trim().length >= 2 && form.role.trim().length >= 10 && form.tools.length > 0 && !needsAnalysis
+
+  const save = useMutation({
+    mutationFn: () => (agent ? updateCustomAgent(agent.id, form) : createCustomAgent(form)),
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['custom-agents'] }); toast(t('agents.custom.saved'), 'success'); onClose() },
+    onError: (e) => toast(translateError(e), 'error'),
+  })
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={agent ? t('agents.custom.edit') : t('agents.custom.new')}
+      size="lg"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
+          <Button loading={save.isPending} disabled={!valid} onClick={() => save.mutate()} data-testid="custom-agent-save">{t('common.save')}</Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <Input label={t('agents.custom.name')} value={form.name} maxLength={60} onChange={(e) => set('name', e.target.value)} data-testid="custom-agent-name" dir="auto" />
+        <Textarea label={t('agents.custom.role')} hint={t('agents.custom.roleHint')} value={form.role} maxLength={600} rows={3} onChange={(e) => set('role', e.target.value)} data-testid="custom-agent-role" dir="auto" />
+
+        <Field label={t('agents.custom.tools')} hint={t('agents.custom.toolsHint')}>
+          <div className="flex flex-wrap gap-1" role="group" aria-label={t('agents.custom.tools')}>
+            {tools.map((tool) => (
+              <button key={tool} type="button" aria-pressed={form.tools.includes(tool)} onClick={() => toggle(tool)} data-testid={`custom-tool-${tool}`}
+                className={cn('pressable rounded-full px-2.5 py-0.5 text-[0.8125rem] font-medium', form.tools.includes(tool) ? 'bg-[var(--brand)] text-[var(--brand-ink)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]')}>
+                {t(`agentChat.tool.${tool}`)}
+              </button>
+            ))}
+          </div>
+        </Field>
+
+        <Field label={t('agents.custom.when')}>
+          <OptionChips label={t('agents.custom.when')} value={form.trigger} onChange={(v) => set('trigger', v as CustomTrigger)} testId="custom-trigger"
+            options={(['manual', 'schedule', 'condition'] as const).map((k) => ({ key: k, label: t(`agents.custom.trigger.${k}`) }))} />
+          {form.trigger === 'schedule' && (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <OptionChips label={t('agents.custom.cadence')} value={form.cadence ?? 'daily'} onChange={(v) => set('cadence', v as CustomCadence)} testId="custom-cadence"
+                options={(['hourly', 'daily', 'weekly'] as const).map((k) => ({ key: k, label: t(`agents.custom.cadences.${k}`) }))} />
+              {form.cadence !== 'hourly' && (
+                <label className="flex items-center gap-1.5 text-[0.875rem]">
+                  {t('agents.custom.hour')}
+                  <input type="number" min={0} max={23} value={form.hour ?? 9} onChange={(e) => set('hour', Math.min(23, Math.max(0, Number(e.target.value) || 0)))} className="h-8 w-16 rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] px-2" dir="ltr" data-testid="custom-hour" />
+                </label>
+              )}
+              {form.cadence === 'weekly' && (
+                <OptionChips label={t('agents.custom.weekday')} value={String(form.weekday ?? 0)} onChange={(v) => set('weekday', Number(v))} testId="custom-weekday"
+                  options={[0, 1, 2, 3, 4, 5, 6].map((d) => ({ key: String(d), label: t(`agents.custom.days.${d}`) }))} />
+              )}
+            </div>
+          )}
+          {form.trigger === 'condition' && (
+            <OptionChips className="mt-2" label={t('agents.custom.condition')} value={form.condition ?? 'bad_finding'} onChange={(v) => set('condition', v)} testId="custom-condition"
+              options={conditions.map((k) => ({ key: k, label: t(`agents.custom.conditions.${k}`) }))} />
+          )}
+        </Field>
+
+        <Field label={t('agents.custom.modeLabel')} hint={t(`agents.custom.modeHint.${form.mode}`)}>
+          <OptionChips label={t('agents.custom.modeLabel')} value={form.mode} onChange={(v) => set('mode', v as CustomMode)} testId="custom-mode"
+            options={(['recommend', 'auto'] as const).map((k) => ({ key: k, label: t(`agents.custom.mode.${k}`) }))} />
+          {needsAnalysis && <p className="mt-1 text-[0.8125rem] text-[var(--color-danger)]" data-testid="custom-auto-needs">{t('agents.custom.autoNeedsAnalysis')}</p>}
+        </Field>
+      </div>
+    </Modal>
+  )
+}
+
+function DeleteAgent({ agent, onClose, onDeleted }: { agent: CustomAgent; onClose: () => void; onDeleted: () => void }) {
+  const { t } = useTranslation()
+  const queryClient = useQueryClient()
+  const toast = useUi((s) => s.toast)
+  const translateError = useApiError()
+  const remove = useMutation({
+    mutationFn: () => deleteCustomAgent(agent.id),
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['custom-agents'] }); onDeleted(); onClose() },
+    onError: (e) => toast(translateError(e), 'error'),
+  })
+
+  return (
+    <Modal open onClose={onClose} title={t('agents.custom.deleteTitle')} size="sm"
+      footer={<><Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button><Button variant="danger" loading={remove.isPending} onClick={() => remove.mutate()} data-testid="custom-agent-delete">{t('common.delete')}</Button></>}>
+      <p className="t-body">{t('agents.custom.deleteBody', { name: agent.name })}</p>
+    </Modal>
+  )
+}
+
+function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-1">
+      <p className="text-[0.875rem] font-medium">{label}</p>
+      {children}
+      {hint && <p className="text-[0.8125rem] text-[var(--color-ink-subtle)]">{hint}</p>}
+    </div>
+  )
+}
+
+function Chip({ children, tone }: { children: React.ReactNode; tone?: 'ok' | 'warn' | 'bad' }) {
+  return (
+    <span className={cn('max-w-full truncate rounded-full px-2 py-0.5', tone === 'ok' ? 'bg-[color-mix(in_srgb,var(--color-success)_14%,transparent)] text-[var(--color-success)]' : tone === 'warn' ? 'bg-[color-mix(in_srgb,var(--color-warning)_14%,transparent)] text-[var(--color-warning)]' : tone === 'bad' ? 'bg-[color-mix(in_srgb,var(--color-danger)_14%,transparent)] text-[var(--color-danger)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]')}>
+      {children}
+    </span>
+  )
+}
+
+type T = ReturnType<typeof useTranslation>['t']
+
+function triggerText(t: T, agent: CustomAgent): string {
+  const c = agent.trigger_config
+  if (agent.trigger === 'schedule' && c?.cadence) {
+    return c.cadence === 'hourly' ? t('agents.custom.cadences.hourly') : c.cadence === 'weekly' ? t('agents.custom.every.weekly', { day: t(`agents.custom.days.${c.weekday ?? 0}`), hour: c.hour ?? 9 }) : t('agents.custom.every.daily', { hour: c.hour ?? 9 })
+  }
+  if (agent.trigger === 'condition') return t(`agents.custom.conditions.${c?.condition ?? 'bad_finding'}`)
+
+  return t('agents.custom.trigger.manual')
+}
+
+/** One line saying what a run did, from its counts and reason — never from server prose. */
+function outcomeText(t: T, run: CustomAgentRun): string {
+  if (run.outcome === 'skipped') return t(`agents.custom.reason.${run.reason ?? 'paused'}`)
+  if (run.outcome === 'failed') return t('agents.custom.failed')
+  if (run.outcome === 'duplicate') return t('agents.custom.duplicate')
+  if (run.outcome === 'quiet') return t('agents.custom.quiet')
+
+  return t('agents.custom.result', { findings: run.findings, proposals: run.proposals })
+}

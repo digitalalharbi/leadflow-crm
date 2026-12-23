@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Bot, FileBarChart, KeyRound, LineChart, Megaphone, Palette, Info, Plus, Users, Workflow, Send, ShieldOff, Sparkles, User as UserIcon, Wrench } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, CardBody, Input, Modal, PageHeader } from '@/components/ui'
+import { Button, Card, CardBody, Input, Modal, PageHeader, Tabs } from '@/components/ui'
+import { CustomAgentsPanel } from '@/components/agents/CustomAgentsPanel'
 import { MemoryCard } from '@/components/agents/MemoryCard'
 import { MessageBlocks } from '@/components/agents/MessageBlocks'
 import {
@@ -36,6 +37,7 @@ export function AgentsPage() {
   const translateError = useApiError()
   const user = useAuth((s) => s.user)
 
+  const [view, setView] = useState<'chat' | 'mine'>('chat')
   const [threadId, setThreadId] = useState<string | null>(null)
   const [agent, setAgent] = useState<AgentKey>('orchestrator')
   const [text, setText] = useState('')
@@ -93,7 +95,17 @@ export function AgentsPage() {
     <>
       <PageHeader title={t('agentChat.title')} />
 
-      <div className="grid gap-3 lg:grid-cols-12">
+      <Tabs
+        className="mb-3"
+        testId="agents-view"
+        value={view}
+        onChange={setView}
+        items={[{ key: 'chat', label: t('agentChat.ask') }, { key: 'mine', label: t('agents.custom.title') }]}
+      />
+
+      {view === 'mine' && <CustomAgentsPanel />}
+
+      <div className={cn('grid gap-3 lg:grid-cols-12', view !== 'chat' && 'hidden')}>
         <aside className="space-y-3 lg:col-span-3">
           {/* Whether the agents can think — stated, with the way to fix it. */}
           <Card data-testid="ai-status" data-state={ai.data?.status.state ?? 'loading'}>

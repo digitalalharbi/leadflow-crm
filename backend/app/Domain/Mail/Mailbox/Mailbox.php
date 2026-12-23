@@ -58,4 +58,38 @@ final class Mailbox
             && $integration->status === Integration::ERROR
             && in_array($integration->last_error, self::RECONNECT_REASONS, true);
     }
+
+    /** The person a personal mailbox belongs to; null for the workspace's shared one. */
+    public static function ownerId(Integration $integration): ?int
+    {
+        $owner = $integration->config['owner_user_id'] ?? null;
+
+        return $owner === null || $owner === '' ? null : (int) $owner;
+    }
+
+    public static function isPersonal(Integration $integration): bool
+    {
+        return self::ownerId($integration) !== null;
+    }
+
+    /** A connection that can send and be read right now. */
+    public static function usable(Integration $integration): bool
+    {
+        return $integration->is_active
+            && $integration->status === Integration::CONNECTED
+            && filled($integration->credentials['refresh_token'] ?? null)
+            && filled($integration->config['address'] ?? null);
+    }
+
+    /**
+     * The shared mailbox of a provider: the workspace's own, never one that belongs to a person.
+     * A connected one wins over a leftover disconnected row.
+     */
+    public static function sharedRow(string $provider): ?Integration
+    {
+        return Integration::where('provider', self::enum($provider)->value)->get()
+            ->filter(fn (Integration $i) => ! self::isPersonal($i))
+            ->sortByDesc(fn (Integration $i) => $i->status === Integration::CONNECTED ? 1 : 0)
+            ->first();
+    }
 }

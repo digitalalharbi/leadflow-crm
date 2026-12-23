@@ -245,6 +245,10 @@ export interface LeadMessage {
   failed_at: string | null
   failure_code: string | null
   failure_reason: string | null
+  /** Email only: where the delivery stands. A bounce is never "sent". */
+  delivery?: 'received' | 'bounced' | 'failed' | 'queued' | 'sent' | 'delivered' | 'opened' | null
+  /** Email only: the connected mailbox it left from or arrived in. */
+  via?: string | null
   sent_by?: { id: string; name: string } | null
   created_at: string
 }

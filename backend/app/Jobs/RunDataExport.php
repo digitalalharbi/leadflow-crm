@@ -6,11 +6,13 @@ use App\Domain\Exports\ExportBuilder;
 use App\Models\DataExport;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\JobFailures;
 use App\Support\TenantContext;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Throwable;
 
 /** Builds one export in the background; the screen polls its status and opens the file through a signed link. */
 class RunDataExport implements ShouldQueue
@@ -49,7 +51,7 @@ class RunDataExport implements ShouldQueue
 
             try {
                 $file = $builder->build($export, $user);
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 $reference = (string) Str::uuid();
                 // The class and where, never the message: it can repeat a row, and a row is a customer.
                 Log::error('export.failed', ['export' => $export->uuid, 'reference' => $reference, 'exception' => $e::class, 'at' => $e->getFile().':'.$e->getLine()]);
@@ -64,5 +66,17 @@ class RunDataExport implements ShouldQueue
                 'expires_at' => now()->addHours(DataExport::KEEP_HOURS),
             ]);
         });
+    }
+
+    /** An export whose worker died is failed with a reference, so the screen stops polling a file that will never come. */
+    public function failed(?Throwable $e): void
+    {
+        $export = DataExport::withoutGlobalScopes()->where('tenant_id', $this->tenantId)->find($this->exportId);
+
+        if ($export && in_array($export->status, [DataExport::QUEUED, DataExport::RUNNING], true)) {
+            $export->update(['status' => DataExport::FAILED, 'error' => 'Export failed. Reference: '.Str::uuid(), 'finished_at' => now()]);
+        }
+
+        JobFailures::record($this->tenantId, 'RunDataExport', $e, $export);
     }
 }

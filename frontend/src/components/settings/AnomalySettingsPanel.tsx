@@ -67,8 +67,7 @@ export function AnomalySettingsPanel() {
             {data.alerts.map((alert) => (
               <li key={alert.kind} className="grid items-center gap-3 py-3 sm:grid-cols-[1fr_auto]" data-testid={`alert-${alert.kind}`} data-enabled={alert.enabled}>
                 <div className="min-w-0">
-                  <p className="text-[0.9375rem] font-semibold">{t(`anomalySettings.kind.${alert.kind}`)}</p>
-                  <p className="t-caption">{t(`anomalySettings.about.${alert.kind}`)}</p>
+                  <p className="flex items-center gap-1.5 text-[0.9375rem] font-semibold">{t(`anomalySettings.kind.${alert.kind}`)}<Hint text={t(`anomalySettings.about.${alert.kind}`)} /></p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
                   {alert.threshold && (

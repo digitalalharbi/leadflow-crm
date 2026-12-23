@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\SuperAdmin;
 use App\Domain\Campaigns\AdOAuth;
 use App\Domain\Integrations\IntegrationCapabilities;
 use App\Domain\Integrations\MetaOAuth;
+use App\Domain\Mail\Mailbox\MailboxOAuth;
 use App\Domain\Platform\PlatformAppCheck;
 use App\Domain\Platform\PlatformAudit;
 use App\Domain\Platform\PlatformSettings;
@@ -173,6 +174,7 @@ class PlatformSettingsController extends Controller
             'snapchat' => [$ads->redirectUri('snapchat')],
             'linkedin' => [$ads->redirectUri('linkedin')],
             'google' => [app(GoogleOAuth::class)->redirectUri(), $ads->redirectUri('google_ads')],
+            'mailbox' => [app(MailboxOAuth::class)->redirectUri('gmail'), app(MailboxOAuth::class)->redirectUri('outlook')],
         ];
     }
 }

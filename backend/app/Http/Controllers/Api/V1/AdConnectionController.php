@@ -12,6 +12,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AdAccount;
 use App\Models\AdConnection;
 use App\Models\Integration;
+use App\Models\WebhookEndpoint;
 use App\Services\AuditLogger;
 use App\Services\Integrations\ApprovedCredentials;
 use App\Support\ApiResponse;
@@ -187,7 +188,14 @@ class AdConnectionController extends Controller
         $integration->forceFill(['consecutive_failures' => 0, 'next_attempt_at' => null])->save();
         $this->audit->log('integration.from_approval', $request->user(), $integration, ['platform' => $platform]);
 
-        return ApiResponse::success(['ok' => true]);
+        // Snapchat sends its leads to us by webhook: the workspace's own address is made here, forms are added after.
+        $webhook = null;
+        if ($platform === 'snapchat') {
+            $endpoint = WebhookEndpoint::query()->where('integration_id', $integration->id)->where('is_active', true)->first() ?? WebhookEndpoint::issue($integration->id, 'Snapchat lead forms')[0];
+            $webhook = rtrim((string) config('integrations.app_url'), '/').'/api/v1/integrations/snapchat/webhook/'.$endpoint->key;
+        }
+
+        return ApiResponse::success(['ok' => true, 'webhook_url' => $webhook]);
     }
 
     /** @return array{AdConnection, AdPlatformAdapter} */
@@ -259,7 +267,10 @@ class AdConnectionController extends Controller
         $ended = $expires !== null && now()->greaterThan($expires);
         $refused = filled($connection->last_error) && preg_match('/\b(401|403)\b|token|unauthori[sz]ed|expired|invalid_grant/i', (string) $connection->last_error) === 1;
 
-        return ['needed' => $ended || $refused, 'reason' => $ended ? 'expired' : ($refused ? 'refused' : null), 'expires_at' => $expires];
+        // Set by the scheduled renewal when the platform refused the refresh token itself.
+        $flagged = $connection->setting('needs_reconnect') === true;
+
+        return ['needed' => $ended || $refused || $flagged, 'reason' => $ended ? 'expired' : ($refused || $flagged ? 'refused' : null), 'expires_at' => $expires];
     }
 
     private function present(string $platform): array

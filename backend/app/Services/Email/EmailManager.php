@@ -2,6 +2,9 @@
 
 namespace App\Services\Email;
 
+use App\Domain\Mail\Mailbox\GmailMailer;
+use App\Domain\Mail\Mailbox\Mailbox;
+use App\Domain\Mail\Mailbox\OutlookMailer;
 use App\Domain\Mail\MailerProvider;
 use App\Domain\Mail\MailerRegistry;
 use App\Domain\Mail\Providers\TenantSmtpMailer;
@@ -11,9 +14,11 @@ use App\Models\Integration;
 /**
  * Which door an email to a lead leaves by.
  *
- * Three answers, and the difference between them is the whole honesty of the
+ * Four answers, and the difference between them is the whole honesty of the
  * channel:
  *
+ *   gmail,    the workspace connected its own Gmail or Outlook account by OAuth: the message leaves from that
+ *   outlook   address through the provider's API, and the customer's reply comes back to the same mailbox
  *   smtp      the workspace gave us its own mail server, so the message leaves
  *             from its own domain and its own reputation
  *   platform  the product's own provider (App\Domain\Mail), configured and able
@@ -53,9 +58,34 @@ class EmailManager
             && filled($integration->credentials['password'] ?? null);
     }
 
-    /** @return 'smtp'|'platform'|'mock' */
+    /**
+     * The workspace's connected Gmail or Outlook account, when it has one that can send.
+     *
+     * A connection that must be authorised again is passed over, not used: the message then leaves by the next door
+     * and the screen says the mailbox needs reconnecting, rather than the email failing for good.
+     */
+    public function mailbox(): ?Integration
+    {
+        return Integration::whereIn('provider', [IntegrationProvider::Gmail->value, IntegrationProvider::Outlook->value])
+            ->where('is_active', true)
+            ->where('status', Integration::CONNECTED)
+            ->get()
+            ->first(fn (Integration $i) => filled($i->credentials['refresh_token'] ?? null) && filled($i->config['address'] ?? null));
+    }
+
+    /** Whether mail leaves from an address the workspace owns (its mailbox or its own server), not the platform's. */
+    public function ownsSender(): bool
+    {
+        return in_array($this->provider(), ['smtp', 'gmail', 'outlook'], true);
+    }
+
+    /** @return 'gmail'|'outlook'|'smtp'|'platform'|'mock' */
     public function provider(?Integration $integration = null): string
     {
+        if ($mailbox = $this->mailbox()) {
+            return Mailbox::providerOf($mailbox);
+        }
+
         $integration ??= $this->integration();
 
         if ($this->isLive($integration)) {
@@ -77,6 +107,10 @@ class EmailManager
     /** The door itself: the workspace's own server when it gave one, else the product's provider. */
     public function door(?Integration $integration = null): MailerProvider
     {
+        if ($mailbox = $this->mailbox()) {
+            return Mailbox::providerOf($mailbox) === Mailbox::OUTLOOK ? new OutlookMailer($mailbox) : new GmailMailer($mailbox);
+        }
+
         $integration ??= $this->integration();
 
         return $this->isLive($integration) ? new TenantSmtpMailer($integration) : $this->registry->current();
@@ -93,6 +127,10 @@ class EmailManager
      */
     public function from(?Integration $integration, ?string $company): array
     {
+        if ($mailbox = $this->mailbox()) {
+            return ['address' => (string) $mailbox->config['address'], 'name' => $company ?: (string) ($mailbox->config['name'] ?? '')];
+        }
+
         if ($this->isLive($integration)) {
             return [
                 'address' => $integration->config['from_address'],

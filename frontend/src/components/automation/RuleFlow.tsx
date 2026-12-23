@@ -4,6 +4,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { flatConditions, type RuleAction, type RuleCondition, type RuleConditionItem } from '@/features/automation'
 import { cn } from '@/lib/cn'
 
@@ -43,6 +44,21 @@ const KIND: Record<Kind, string> = {
   outcome: 'bg-[color-mix(in_srgb,var(--color-status-won)_14%,transparent)] text-[var(--color-status-won)]',
 }
 
+/** A condition in the words the rest of the product uses: `hot` is "مرتفع" and `appointment` is "موعد" everywhere, and a true/false needs no value. */
+export function describeCondition(t: TFunction, c: RuleCondition): string {
+  const value = (): string => {
+    if (c.value === undefined || c.value === null || typeof c.value === 'boolean') return ''
+    const raw = String(c.value)
+    if (c.field === 'status') return t(`status.${raw}`, { defaultValue: raw })
+    if (c.field === 'temperature') return t(`temperature.${raw}`, { defaultValue: raw })
+    return raw
+  }
+
+  return [t(`automation.field_.${c.field}`, { defaultValue: c.field }), typeof c.value === 'boolean' ? '' : t(`automation.operator_.${c.operator}`, { defaultValue: c.operator }), value()]
+    .filter(Boolean)
+    .join(' ')
+}
+
 /**
  * A rule as the path it describes.
  *
@@ -74,24 +90,7 @@ export function RuleFlow({
 
   if (conditions.length > 0) {
     const first = conditions[0]
-    /*
-     * Values in the words the rest of the product uses: `hot` is "مرتفع" and
-     * `appointment` is "موعد" everywhere else, and a rule that says otherwise
-     * reads like a developer's note. A true/false has no value to show — the
-     * field name ("لديه واتساب") is already the whole statement.
-     */
-    const value = (c: RuleCondition): string => {
-      if (c.value === undefined || c.value === null || typeof c.value === 'boolean') return ''
-      const raw = String(c.value)
-      if (c.field === 'status') return t(`status.${raw}`, { defaultValue: raw })
-      if (c.field === 'temperature') return t(`temperature.${raw}`, { defaultValue: raw })
-      return raw
-    }
-
-    const summary = (c: RuleCondition) =>
-      [t(`automation.field_.${c.field}`, { defaultValue: c.field }), typeof c.value === 'boolean' ? '' : t(`automation.operator_.${c.operator}`, { defaultValue: c.operator }), value(c)]
-        .filter(Boolean)
-        .join(' ')
+    const summary = (c: RuleCondition) => describeCondition(t, c)
 
     nodes.push({
       key: 'condition',

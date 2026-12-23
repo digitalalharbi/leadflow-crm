@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Domain\Reports\LiveReport;
+use App\Domain\Reports\ReportExport;
 use App\Enums\Platform;
 use App\Http\Controllers\Controller;
 use App\Models\ReportShare;
@@ -12,6 +13,8 @@ use App\Support\ApiResponse;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * `/api/v1/shared/reports/{token}` — the live report behind a link.
@@ -26,6 +29,34 @@ class SharedReportController extends Controller
     public function __construct(private TenantContext $context, private LiveReport $report) {}
 
     public function __invoke(Request $request, string $token)
+    {
+        $opened = $this->open($request, $token);
+
+        if ($opened instanceof Response) {
+            return $opened;
+        }
+
+        [$share, $tenant, $brand] = $opened;
+
+        $data = $share->isSnapshot() ? $share->frozen_payload + ['snapshot' => $share->frozen_meta] : $this->context->withTenant($tenant, fn () => $this->live($request, $share->setRelation('tenant', $tenant)));
+
+        $data['report']['allow_download'] = (bool) $share->allow_download;
+
+        // An open page asking again for fresh numbers is the same view, not another one.
+        if (! $request->hasHeader('X-Share-Refresh')) {
+            $this->countView($request, $share);
+        }
+
+        return ApiResponse::success($data + ['workspace' => $brand]);
+    }
+
+    /**
+     * Every gate a link has, in one place for the page and for the download: unknown / revoked / archived is a 404,
+     * paused or expired a 410, a password a 401 (and its guesses throttled). Nothing past it is read until all pass.
+     *
+     * @return array{0:ReportShare,1:?Tenant,2:array<string,mixed>}|Response
+     */
+    private function open(Request $request, string $token): array|Response
     {
         $share = $this->context->withoutScope(fn () => ReportShare::withoutGlobalScopes()->where('token_hash', ReportShare::hash($token))->first());
 
@@ -55,14 +86,45 @@ class SharedReportController extends Controller
             return response()->json(['success' => false, 'message' => 'A password is required.', 'data' => ['password_required' => true, 'workspace' => $brand, 'name' => $share->name]], 401);
         }
 
-        $data = $share->isSnapshot() ? $share->frozen_payload + ['snapshot' => $share->frozen_meta] : $this->context->withTenant($tenant, fn () => $this->live($request, $share->setRelation('tenant', $tenant)));
+        return [$share, $tenant, $brand];
+    }
 
-        // An open page asking again for fresh numbers is the same view, not another one.
-        if (! $request->hasHeader('X-Share-Refresh')) {
-            $this->countView($request, $share);
+    /**
+     * `/api/v1/shared/reports/{token}/export` — the same report as a spreadsheet, only when the owner switched
+     * download on for this link. Built from the payload the page itself reads, so no section the link withholds
+     * can appear in it; a snapshot exports its frozen figures. Counted as no view and never as a different tenant.
+     */
+    public function export(Request $request, string $token)
+    {
+        $opened = $this->open($request, $token);
+
+        if ($opened instanceof Response) {
+            return $opened;
         }
 
-        return ApiResponse::success($data + ['workspace' => $brand]);
+        [$share, $tenant] = $opened;
+
+        abort_unless($share->allow_download, 403, 'Download is not allowed for this report.');
+
+        $format = in_array($request->query('format'), ['csv', 'xlsx'], true) ? (string) $request->query('format') : 'csv';
+        $payload = $share->isSnapshot() ? $share->frozen_payload : $this->context->withTenant($tenant, fn () => $this->live($request, $share->setRelation('tenant', $tenant)));
+        $locale = (string) ($tenant?->settings?->locale ?? 'ar');
+        $name = (Str::slug($share->name) ?: 'report').'-'.now()->toDateString().'.'.$format;
+
+        ReportShare::withoutGlobalScopes()->whereKey($share->id)->update(['download_count' => $share->download_count + 1]);
+
+        if ($format === 'xlsx') {
+            $path = tempnam(sys_get_temp_dir(), 'rep');
+            ReportExport::xlsx($payload, $locale, $path, mb_substr($share->name, 0, 31));
+
+            return response()->download($path, $name, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])->deleteFileAfterSend(true);
+        }
+
+        return response()->streamDownload(function () use ($payload, $locale) {
+            $out = fopen('php://output', 'w');
+            ReportExport::csv($payload, $locale, $out);
+            fclose($out);
+        }, $name, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     /**

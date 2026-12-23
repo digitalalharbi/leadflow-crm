@@ -39,11 +39,58 @@ are `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `STAGING_PATH` and the variable `STAG
 worker (limit 180 minutes), and the deploy workflows wait up to 200 minutes for its answer.
 `DeploymentSourceOfTruthTest` keeps the three limits in order.
 
-**`deploy-production.yml`** runs automatically on every push/merge to `main`; `workflow_dispatch`
+**`deploy-production.yml`** runs automatically on every push/merge to `main` (jobs: `branch`, `verify`, `gate` = wait for CI of that exact commit without the lock, `deploy` = the only job under the `deploy-production` lock); `workflow_dispatch`
 with the confirmation `deploy` remains available for an explicit re-run. It runs only when the owner
 has set the variable `PRODUCTION_ENABLED=true` after the server,
 domain, HTTPS, secrets and backups exist (`docs/PRODUCTION_RUNBOOK.md`); otherwise it ends with
 **PRODUCTION NOT CONFIGURED**. It refuses a commit CI has not passed.
+
+## The release train (owner decision, 23 December 2026)
+
+Development and delivery are two tracks. Development never stops; releases go out one at a time.
+
+**Rule: no release pull request to `main` is opened or merged while a production deploy is queued or in
+progress.** Check first:
+
+```bash
+gh run list --workflow deploy-production.yml --repo digitalalharbi/leadflow-crm --limit 5
+```
+
+A release PR waits while any run is `queued`, `pending` or `in_progress`, and until the last deploy's job summary
+reads `EVIDENCE: COMPLETE` (see below). `develop` keeps taking merges the whole time.
+
+### What changed in the pipeline, and why (evidence from 2026-12-23)
+
+| Observed | Cause | Fix |
+|---|---|---|
+| CI of `4a62c3a6` on main ended `cancelled` after 24 minutes; its deploy then said "CI is not green" | `ci.yml` grouped by branch with `cancel-in-progress: true`, so the next push to main cancelled the CI the deploy was waiting for | On main every commit has its own CI group (its SHA) and is never cancelled. Pull requests and develop still cancel a superseded run |
+| Deploy `12ea2402` ended `cancelled` while `755dce22` was deploying | The workflow-level lock also covered the hours spent waiting for CI; GitHub keeps one pending run per group and cancels the older | The lock is on the `deploy` job only. The CI gate is its own job and holds no lock. A deploy in flight is never cancelled; of those waiting only the newest is kept |
+| Older green commits could deploy one after another | Nothing compared a queued run with the head of main | The gate stops waiting as soon as main moves on (`green=superseded`), and the deploy job re-checks after it gets the lock: a stale run ships nothing and says `SUPERSEDED`. The newest run ships everything before it |
+| A red run for "CI not finished" | Every non-answer was `green=false` | `ci-is-green.sh` prints `true`, `false` (CI failed: red), `cancelled`, `pending` (CI did not finish), `blocked` (billing), `superseded`. Only `false` turns the run red; the others end with a `NOT DEPLOYED` or `SUPERSEDED` heading in the summary. Green on a gate never means deployed |
+| Verification meant reading a long log | Verdicts were in the SSH output only | `scripts/ci/deploy-evidence.sh` writes one table to the job summary: SERVING, SMOKE, FIRST_CLIENT_SMOKE, RESTORE CHECK, MIGRATIONS and `EVIDENCE: COMPLETE` or `INCOMPLETE`. "Not reported" is never shown as PASS |
+
+### Why runs sit queued or pending
+
+Measured on 23 December 2026 from the jobs of the last 12 CI runs: a job waited for a runner **301 s on
+average, 1375 s at most** (end-to-end), 358 s / 1096 s (frontend), 202 s / 814 s (backend). The deploy's own
+jobs waited 468 s and 1339 s (`branch`, `verify` of run 51392773505). At that moment 16 runs were in progress or
+queued, most of them pull-request CI runs, each starting a job that holds a runner for up to 180 minutes (the
+end-to-end suite). The repository is public, so this is not billing; it is the number of jobs GitHub runs at once
+for the account, spent on pull-request end-to-end runs while the release waits for a runner. Nothing in the
+repository can raise that limit.
+
+What the repository does about it, without weakening a gate: main's CI is no longer cancelled and restarted, the
+deploy's pre-flight and CI gate run in parallel, a stale deploy gives its runner back at once, and a superseded
+pull-request CI is still cancelled. What it deliberately does not do: skip or shorten end-to-end on main. If the
+owner wants faster releases, the options are fewer simultaneous pull-request CI runs during a release, or a larger
+runner; both are the owner's decision.
+
+### Recovering
+
+- CI `cancelled` for a main commit (someone cancelled it): `gh workflow run ci.yml --ref main`, then re-run the
+  failed deploy. The gate reads the newest CI run of that exact commit.
+- Gate says `NOT DEPLOYED — CI did not finish`: wait for CI, re-run the deploy.
+- Never push to `main` to "nudge" a deploy; that is what the release rule above forbids.
 
 ## Status words
 

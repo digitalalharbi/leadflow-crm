@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { choose } from '../fixtures/choose'
 import { apiGet, apiLogin } from '../fixtures/api'
 import { ALPHA } from '../fixtures/data'
 import { LOGO_PNG } from '../fixtures/hub'
@@ -23,7 +24,7 @@ test.describe('Form builder', () => {
     await page.getByRole('tab', { name: 'النماذج' }).click()
     await page.getByTestId('new-form').click()
     await page.getByTestId('new-form-name').fill('نموذج الاهتمام المتقدم')
-    await page.getByTestId('new-form-project').selectOption({ label: ALPHA.projects[0] })
+    await choose(page, 'new-form-project', { label: ALPHA.projects[0] })
     await page.getByTestId('template-general_contact').click()
     await page.getByTestId('new-form-create').click()
     await expect(page.getByTestId('form-builder')).toBeVisible()
@@ -40,7 +41,7 @@ test.describe('Form builder', () => {
 
     // 3 — step by step.
     await page.getByRole('tab', { name: 'التتبّع' }).click()
-    await page.getByTestId('settings-mode').selectOption('multi')
+    await choose(page, 'settings-mode', { key: 'multi' })
 
     // 4 — a row of two columns: the email beside the city that is about to be added.
     const emailRow = page.locator('[data-testid^="canvas-row-"]').filter({ has: page.getByTestId('canvas-field-email') })
@@ -65,7 +66,7 @@ test.describe('Form builder', () => {
     await expect(page.getByTestId('field-settings')).toBeVisible()
     await page.getByTestId('fs-label').fill('نوع العقار')
     await page.getByTestId('fs-mapping-group-lead').click()
-    await page.getByTestId('fs-mapping').selectOption('lead.preferred_property_type')
+    await choose(page, 'fs-mapping', { key: 'lead.preferred_property_type' })
     // …and its choices, pasted in one go.
     await page.getByTestId('fs-options-bulk-toggle').click()
     await page.getByTestId('fs-options-bulk').fill('فيلا\nشقة\nتاون هاوس')
@@ -82,8 +83,8 @@ test.describe('Form builder', () => {
     await page.getByTestId('lib-text').click()
     await page.getByTestId('fs-label').fill('العائد المتوقع')
     await page.getByTestId('logic-show-add').click()
-    await page.getByTestId('logic-show-field-0').selectOption({ label: 'الغرض من الشراء' })
-    await page.getByTestId('logic-show-value-0').selectOption({ label: 'استثمار' })
+    await choose(page, 'logic-show-field-0', { label: 'الغرض من الشراء' })
+    await choose(page, 'logic-show-value-0', { label: 'استثمار' })
     await expect(page.getByTestId('logic-show-cond-0')).toBeVisible()
 
     await page.getByTestId('lib-matrix').click()

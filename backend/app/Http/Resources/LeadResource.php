@@ -51,6 +51,11 @@ class LeadResource extends JsonResource
             'score' => $this->score,
             'qualification_status' => $this->qualification_status?->value,
             'qualified_at' => $this->qualified_at?->toIso8601String(),
+            // Who decided it (a rule, a person), why, and for a rule which criteria matched.
+            'qualification_source' => $this->qualification_source,
+            'qualification_reason' => $this->qualification_reason,
+            'qualification_note' => $this->qualification_note,
+            'qualification_criteria' => $this->qualification_explain['criteria'] ?? null,
 
             'platform' => $this->platform,
             'source' => $this->source,
@@ -91,6 +96,8 @@ class LeadResource extends JsonResource
             // Major units for the screen; minor in the database. Null means
             // nobody recorded it, which is not the same as a sale worth zero.
             'deal_value' => $this->deal_value_minor === null ? null : $this->deal_value_minor / 100,
+            // What a person expects an open deal to close for; null when nobody entered one (never zero).
+            'expected_value' => $this->expected_value_minor === null ? null : $this->expected_value_minor / 100,
             'lost_at' => $this->lost_at?->toIso8601String(),
             'lost_note' => $this->lost_note,
             're_engaged_count' => $this->re_engaged_count,

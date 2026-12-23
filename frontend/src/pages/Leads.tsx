@@ -17,6 +17,7 @@ import { LeadFiltersBar } from '@/components/leads/LeadFilters'
 import { LeadAvatar } from '@/components/leads/LeadAvatar'
 import { LeadsOverview } from '@/components/leads/LeadsOverview'
 import { LeadSegments } from '@/components/leads/LeadSegments'
+import { QualificationBoard } from '@/components/leads/QualificationBoard'
 import { NextActionChip } from '@/components/leads/NextActionChip'
 import { LeadFormDrawer } from '@/components/leads/LeadFormDrawer'
 import { BulkBar } from '@/components/leads/BulkBar'
@@ -202,6 +203,9 @@ export function LeadsPage() {
       <LeadsOverview query={query as Record<string, unknown>} />
 
       <Card className="overflow-hidden">
+        {/* Who is qualified, who is not, who needs a look. */}
+        <QualificationBoard filters={filters} onChange={(next) => setFilters((current) => ({ ...current, ...next }))} />
+
         {/* Which of these needs me — before a single row is read. */}
         <LeadSegments
           filters={filters}

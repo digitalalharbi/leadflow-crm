@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Modal } from '@/components/ui'
+import { Button, ChoiceSelect, Modal } from '@/components/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
 import { formatCurrency, formatDate } from '@/lib/format'
@@ -100,18 +100,17 @@ export function SpendModal({
     >
       <div className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-3">
-          <label className="block">
-            <span className="t-small mb-1 block font-medium">{t('campaignQuality.campaign')}</span>
+          <div className="block">
             {/*
               Picked from the campaigns the reports already know about rather
               than typed. A spend row whose name is one character off the lead's
               never matches it, and the screen shows a dash with no hint why.
             */}
-            <select
+            <ChoiceSelect
+              label={t('campaignQuality.campaign')}
               value={campaign}
               onChange={(event) => setCampaign(event.target.value)}
               data-testid="spend-campaign"
-              className="field"
             >
               <option value="">—</option>
               {campaigns.map((row) => (
@@ -119,8 +118,8 @@ export function SpendModal({
                   {row.campaign} · {t(`platforms.${row.platform}`, { defaultValue: row.platform })}
                 </option>
               ))}
-            </select>
-          </label>
+            </ChoiceSelect>
+          </div>
 
           <label className="block">
             <span className="t-small mb-1 block font-medium">{t('campaignQuality.spendDate')}</span>

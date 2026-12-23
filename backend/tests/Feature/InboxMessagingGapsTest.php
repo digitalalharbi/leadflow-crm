@@ -102,6 +102,22 @@ class InboxMessagingGapsTest extends TestCase
 
     // ------------------------------------------------------------ first reply
 
+    public function test_a_message_the_system_wrote_says_so_in_the_thread_and_the_inbox(): void
+    {
+        $template = $this->template($this->t['tenant'], 'أهلًا');
+        $this->configure(['first_reply' => ['whatsapp' => ['enabled' => true, 'template_id' => $template->uuid]]])->assertOk();
+        $this->inbound($this->lead);
+        $this->actingAs($this->t['admin'])->postJson("/api/v1/leads/{$this->lead->uuid}/messages", ['body' => 'معك محمد'])->assertCreated()->assertJsonPath('data.message.automated', false);
+
+        $thread = $this->actingAs($this->t['admin'])->getJson("/api/v1/leads/{$this->lead->uuid}/messages")->assertOk()->json('data');
+        $byBody = collect($thread)->keyBy('body');
+        $this->assertTrue($byBody['أهلًا']['automated']);
+        $this->assertFalse($byBody['معك محمد']['automated']);
+        $this->assertFalse($byBody['السلام عليكم']['automated'], 'what the customer wrote is nobody\'s automation');
+
+        $this->actingAs($this->t['admin'])->getJson('/api/v1/inbox?state=all')->assertJsonPath('data.0.automated', false);
+    }
+
     public function test_the_first_reply_goes_once_through_the_sender_and_is_not_repeated(): void
     {
         $template = $this->template($this->t['tenant'], 'أهلًا {{name}}، وصلتنا رسالتك.');

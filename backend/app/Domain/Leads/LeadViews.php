@@ -18,6 +18,7 @@ class LeadViews
     public const KEYS = [
         'needs_human', 'no_reply', 'high_value', 'new_today', 'qualified', 'stalled', 'interested',
         'hot', 'awaiting_contact', 'overdue', 'needs_follow_up', 'priority', 'unassigned', 'replied', 'uncontacted', 'wrong_fit', 'attention', 'attention_all',
+        'not_qualified', 'needs_review', 'unassessed',
     ];
 
     /**

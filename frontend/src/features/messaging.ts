@@ -140,6 +140,10 @@ export interface ChannelDelivery {
   read: number | null
   replied: number | null
   failed: number
+  /** Email only; null on a channel that has no bounce signal. */
+  bounced?: number | null
+  /** Customers who asked to stop on this channel in the window. */
+  opted_out?: number | null
   pending: number
   simulated: number
   signals: { delivered: boolean; read: boolean }
@@ -167,4 +171,33 @@ export interface DeliveryData {
 
 export function fetchDelivery(days: number, channel: '' | 'whatsapp' | 'email') {
   return apiGet<DeliveryData>('/messaging/delivery', { days, channel: channel || undefined })
+}
+
+export interface AffectedLead { id: string; name: string | null; at: string | null; reason: string | null }
+
+export function fetchAffectedLeads(days: number, channel: 'whatsapp' | 'email', group: Reason | 'opt_out') {
+  return apiGet<{ leads: AffectedLead[] }>('/messaging/delivery/leads', { days, channel, group })
+}
+
+/* ------------------------------------------------------- sender domain */
+
+export type RecordState = 'ok' | 'missing' | 'error' | 'unknown'
+
+export interface SenderDomain {
+  /** unchecked: nothing of ours to read · unreachable: the resolver answered nothing, so absence is not proven. */
+  state: 'ok' | 'partial' | 'unchecked' | 'unreachable'
+  reason: 'no_sender' | 'shared_domain' | 'resolver' | null
+  provider: string
+  address: string | null
+  domain: string | null
+  records: { spf: RecordState; dkim: RecordState; dmarc: RecordState } | null
+}
+
+export function fetchSenderDomain() {
+  return apiGet<SenderDomain>('/messaging/sender-domain')
+}
+
+/** Sends one message to the signed-in person's own address; there is no way to name another recipient. */
+export function sendTestToMyself() {
+  return apiPost<{ sent_to: string; from: string; simulated: boolean }>('/messaging/test-send', {})
 }

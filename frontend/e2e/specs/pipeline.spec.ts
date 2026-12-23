@@ -76,6 +76,22 @@ test.describe('Pipeline', () => {
     await expect(page.getByTestId('stage-stats-contacted')).toBeVisible()
   })
 
+  test('forecasts the pipeline from entered values only and sets one with the number pad', async ({ page }) => {
+    await expect(page.getByTestId('forecast-board')).toBeVisible()
+    await expect(page.getByTestId('win-loss-board')).toBeVisible()
+
+    // Nobody entered a value yet: a dash, never a zero.
+    await expect(page.getByTestId('forecast-pipeline-value')).toHaveText('—')
+
+    const card = page.getByTestId('pipeline-column-new').getByTestId('pipeline-card').first()
+    await card.getByTestId('card-value').click()
+    await page.getByTestId('value-preset-50000').click()
+    await page.getByTestId('value-save').click()
+
+    await expect(page.getByTestId('forecast-value-new')).not.toHaveText('—')
+    await expect(page.getByTestId('forecast-pipeline-value')).not.toHaveText('—')
+  })
+
   test('shows every stage as its own column with a total', async ({ page }) => {
     for (const status of ['new', 'contacted', 'qualified', 'appointment', 'won', 'lost']) {
       await expect(column(page, status)).toBeVisible()

@@ -594,6 +594,10 @@ export default {
       error: 'Error',
     },
   },
+  picker: {
+    search: 'Search',
+    none: 'No match',
+  },
   automation: {
     failureFix: 'Open fix',
     failureSteps: 'Show steps',
@@ -2838,6 +2842,9 @@ export default {
     platformNotice: "Messages currently leave through the platform's server. Connect yours to send from your company's address.",
     host: 'SMTP server',
     port: 'Port',
+    provider: 'Provider',
+    otherProvider: 'Other',
+    appPasswordHint: 'Gmail and Outlook need an app password, not your account password.',
     encryption: 'Encryption',
     username: 'Username',
     password: 'Password',

@@ -10,7 +10,8 @@ import { DraftReplyButton } from '@/components/ai/DraftReplyButton'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { formatDateTime, whatsappLink } from '@/lib/format'
-import { Badge, Button, Card, CardBody, CardHeader, Select, Skeleton, Textarea } from '@/components/ui'
+import { OptionChips } from '@/components/boards/FilterChips'
+import { Badge, Button, Card, CardBody, CardHeader, Skeleton, Textarea } from '@/components/ui'
 import type { Lead, LeadMessage } from '@/types/api'
 import { cn } from '@/lib/cn'
 
@@ -160,17 +161,16 @@ export function Conversation({ lead }: { lead: Lead }) {
 
         <div className="space-y-2 border-t border-[var(--color-border)] pt-4">
           {(templateData?.templates.length ?? 0) > 0 && (
-            <Select
-              label={t('whatsapp.templates')}
-              value={templateId}
-              data-testid="template-select"
-              onChange={(e) => void chooseTemplate(e.target.value)}
-            >
-              <option value="">{t('whatsapp.chooseTemplate')}</option>
-              {templateData?.templates.map((template) => (
-                <option key={template.id} value={template.id}>{template.name}</option>
-              ))}
-            </Select>
+            <div className="space-y-1">
+              <span className="t-caption">{t('whatsapp.templates')}</span>
+              <OptionChips
+                label={t('whatsapp.templates')}
+                testId="template-select"
+                value={templateId}
+                onChange={(key) => void chooseTemplate(key === templateId ? '' : key)}
+                options={(templateData?.templates ?? []).map((template) => ({ key: template.id, label: template.name }))}
+              />
+            </div>
           )}
 
           <Textarea

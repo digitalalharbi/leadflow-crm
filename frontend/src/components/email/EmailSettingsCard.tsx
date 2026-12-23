@@ -8,7 +8,8 @@ import { STATE_TONE, useIntegrationStates } from '@/features/integrationState'
 import {
   disconnectEmail, fetchEmailSettings, saveEmailSettings, testEmailSettings,
 } from '@/features/email'
-import { Badge, Button, Card, CardBody, CardHeader, Input, Select, Skeleton } from '@/components/ui'
+import { OptionChips } from '@/components/boards/FilterChips'
+import { Badge, Button, Card, CardBody, CardHeader, Input, Skeleton } from '@/components/ui'
 
 /**
  * Where a workspace gives us its own mail server.
@@ -22,6 +23,14 @@ import { Badge, Button, Card, CardBody, CardHeader, Input, Select, Skeleton } fr
  * "entered"; the server accepting a real test message is "ready"; a customer's
  * own mail client opening one is the first moment this is "live".
  */
+/** Well-known public SMTP endpoints: one tap fills the three fields people always get wrong. */
+const PRESETS: Record<string, { host: string; port: string; encryption: 'tls' | 'ssl' }> = {
+  gmail: { host: 'smtp.gmail.com', port: '587', encryption: 'tls' },
+  outlook: { host: 'smtp.office365.com', port: '587', encryption: 'tls' },
+  zoho: { host: 'smtp.zoho.com', port: '465', encryption: 'ssl' },
+  hostinger: { host: 'smtp.hostinger.com', port: '465', encryption: 'ssl' },
+}
+
 export function EmailSettingsCard() {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -121,6 +130,26 @@ export function EmailSettingsCard() {
         {data.mode === 'platform' && <p className="notice">{t('email.platformNotice')}</p>}
         {data.last_error && <p className="notice notice-danger">{data.last_error}</p>}
 
+        <div className="flex flex-wrap items-center gap-2">
+          <OptionChips
+            label={t('email.provider')}
+            testId="email-preset"
+            value={Object.keys(PRESETS).find((k) => PRESETS[k].host === form.host.trim().toLowerCase()) ?? 'other'}
+            onChange={(key) => {
+              const preset = PRESETS[key]
+              if (preset) setForm((previous) => ({ ...previous, ...preset }))
+            }}
+            options={[
+              { key: 'gmail', label: 'Gmail' },
+              { key: 'outlook', label: 'Outlook' },
+              { key: 'zoho', label: 'Zoho' },
+              { key: 'hostinger', label: 'Hostinger' },
+              { key: 'other', label: t('email.otherProvider') },
+            ]}
+          />
+          <span className="t-caption" title={t('email.appPasswordHint')} data-testid="email-app-password-hint">ⓘ</span>
+        </div>
+
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
             dir="ltr"
@@ -139,15 +168,16 @@ export function EmailSettingsCard() {
               className="font-mono" data-testid="email-port"
               onChange={(e) => set('port')(e.target.value.replace(/\D/g, ''))}
             />
-            <Select
-              label={t('email.encryption')}
-              value={form.encryption}
-              data-testid="email-encryption"
-              onChange={(e) => set('encryption')(e.target.value)}
-            >
-              <option value="tls">STARTTLS</option>
-              <option value="ssl">SSL/TLS</option>
-            </Select>
+            <div className="space-y-1">
+              <span className="t-caption">{t('email.encryption')}</span>
+              <OptionChips
+                label={t('email.encryption')}
+                testId="email-encryption"
+                value={form.encryption}
+                onChange={(key) => set('encryption')(key)}
+                options={[{ key: 'tls', label: 'STARTTLS' }, { key: 'ssl', label: 'SSL/TLS' }]}
+              />
+            </div>
           </div>
           <Input
             dir="ltr"

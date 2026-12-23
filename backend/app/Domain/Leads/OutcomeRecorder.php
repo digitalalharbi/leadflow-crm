@@ -297,9 +297,17 @@ class OutcomeRecorder
             // The rep chose when to call again: the open reminder moves there rather than a second one stacking up.
             if ($at !== null && ! $pending->due_at->equalTo($at)) {
                 $pending->update(['due_at' => $at]);
+
+                return $pending;
             }
 
-            return $pending;
+            // The call that was promised has just been made: the reminder is done, and the lead is not left
+            // "overdue" by the very call that answered it. A reminder still in the future stays as it is.
+            if ($pending->due_at->isFuture()) {
+                return $pending;
+            }
+
+            $pending->update(['status' => FollowUp::COMPLETED, 'completed_at' => now()]);
         }
 
         $followUp = FollowUp::create([

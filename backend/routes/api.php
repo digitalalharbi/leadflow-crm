@@ -72,6 +72,7 @@ use App\Http\Controllers\Api\V1\MessageDeliveryController;
 use App\Http\Controllers\Api\V1\MessageTemplateController;
 use App\Http\Controllers\Api\V1\MetaLeadgenController;
 use App\Http\Controllers\Api\V1\MetaOAuthController;
+use App\Http\Controllers\Api\V1\MyDayController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\NotificationPreferenceController;
 use App\Http\Controllers\Api\V1\PartnerController;
@@ -483,6 +484,10 @@ Route::prefix('v1')->group(function () {
             Route::get('/work/next', [WorkQueueController::class, 'next']);
             Route::get('/work/summary', [WorkQueueController::class, 'summary']);
             Route::post('/work/outcome', [WorkQueueController::class, 'outcome']);
+
+            // One person's day as one queue, and the team's queue health for those who see every lead.
+            Route::get('/my-day', [MyDayController::class, 'show']);
+            Route::get('/my-day/team', [MyDayController::class, 'team']);
 
             // Automation rules — written by the workspace, not by a developer.
             Route::get('/automation/schema', [AutomationRuleController::class, 'schema']);

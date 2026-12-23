@@ -39,6 +39,10 @@ use Illuminate\Database\Eloquent\Builder;
  *   attention          the distinct leads behind the command centre's lead rows: priority,
  *                      awaiting_contact, overdue, stalled, hot, wrong_fit (and unassigned, for
  *                      people who see every lead). One lead on three rows is one lead here.
+ *   reply_waiting      open, the customer wrote last and nobody has answered since (their message is newer
+ *                      than our last contact, or we never contacted them).
+ *   due_today          open and the next follow-up falls from now to the end of the workspace's day
+ *                      (what is already past is `overdue`, so the two never share a lead).
  *   qualified          open and qualification_status = 'qualified' (a current state; the funnel's
  *                      "reached qualified" is a different, cohort measure and is named as such).
  *
@@ -77,7 +81,7 @@ final class LeadCounters
     public const KEYS = [
         'needs_human', 'no_reply', 'high_value', 'new_today', 'qualified', 'stalled', 'interested',
         'hot', 'awaiting_contact', 'uncontacted', 'overdue', 'needs_follow_up', 'priority', 'unassigned',
-        'replied', 'wrong_fit', 'attention', 'attention_all', 'open',
+        'replied', 'wrong_fit', 'attention', 'attention_all', 'open', 'reply_waiting', 'due_today',
     ];
 
     /**
@@ -132,6 +136,11 @@ final class LeadCounters
             'unassigned' => "({$open} and leads.assigned_to is null)",
             'replied' => "({$open} and leads.first_response_at is not null)",
             'wrong_fit' => "({$open} and leads.wrong_fit)",
+            'reply_waiting' => "({$open} and leads.last_customer_message_at is not null and (leads.last_contact_at is null or leads.last_contact_at < leads.last_customer_message_at))",
+            'due_today' => sprintf(
+                "({$open} and leads.next_follow_up_at is not null and leads.next_follow_up_at >= {$now} and leads.next_follow_up_at < '%s')",
+                now()->setTimezone($timezone)->endOfDay()->utc()->format('Y-m-d H:i:s'),
+            ),
             'attention', 'attention_all' => '('.implode(' or ', array_filter([
                 self::build('priority', $timezone, $targetMinutes),
                 self::build('awaiting_contact', $timezone, $targetMinutes),

@@ -1,5 +1,5 @@
 import {
-  BarChart3, Building2, Columns3, LayoutDashboard, Network, Plug, Rocket, Settings,
+  BarChart3, Building2, ListChecks, Columns3, LayoutDashboard, Network, Plug, Rocket, Settings,
   ShieldCheck, Target, Users2, CalendarClock, CalendarCheck, Inbox, Contact2, Workflow, Megaphone, Bot, Radar, HandCoins, ScrollText, Mail,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -30,8 +30,8 @@ export interface Navigation {
   tabs: NavItem[]
 }
 
-const SALES_TABS = ['/work', '/leads', '/follow-ups', '/visits']
-const MANAGER_TABS = ['/dashboard', '/work', '/projects', '/reports']
+const SALES_TABS = ['/my-day', '/leads', '/follow-ups', '/visits']
+const MANAGER_TABS = ['/dashboard', '/my-day', '/projects', '/reports']
 const PRIMARY = ['/dashboard', '/work', '/leads', '/pipeline', '/campaigns', '/projects', '/reports']
 
 /**
@@ -81,6 +81,7 @@ export function useNavigation(): Navigation {
         ...item('/dashboard', 'nav.dashboard', LayoutDashboard, 'dashboard.view'),
         // Directly under the dashboard: a rep who opens the list first starts by
         // choosing; this screen is the one that tells them.
+        ...item('/my-day', 'nav.myDay', ListChecks, 'leads.execute'),
         ...item('/work', 'nav.work', Target, 'leads.execute'),
         ...item('/leads', 'nav.leads', Contact2, 'leads.view'),
         ...item('/inbox', 'nav.inbox', Inbox, 'leads.view'),

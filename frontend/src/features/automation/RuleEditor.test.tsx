@@ -147,7 +147,7 @@ describe('RuleEditor', () => {
     const onSave = render()
 
     await user.type(screen.getByTestId('rule-name'), 'قاعدة')
-    await user.selectOptions(screen.getByTestId('action-delay-0'), '2880')
+    await user.click(screen.getByTestId('action-delay-0-2880'))
     await user.click(screen.getByTestId('save-rule'))
 
     expect(onSave).toHaveBeenCalledWith(
@@ -215,7 +215,7 @@ describe('RuleEditor', () => {
     render()
 
     await user.click(screen.getByTestId('add-condition'))
-    await user.selectOptions(screen.getByLabelText('المقارنة'), 'in')
+    await user.click(screen.getByTestId('condition-operator-in'))
 
     // The hint rides along in the accessible name, so match on the label text.
     expect(screen.getByLabelText(/القيمة/).tagName).toBe('INPUT')

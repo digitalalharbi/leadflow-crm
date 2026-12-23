@@ -17,6 +17,15 @@ class InboxItemResource extends JsonResource
                 'id' => $this->lead?->uuid,
                 'full_name' => $this->lead?->full_name,
             ],
+            // Who owns the person: a conversation nobody owns is the one to pick up.
+            'owner' => $this->lead?->assignee?->name,
+            'owner_id' => $this->lead?->assignee?->uuid,
+            // Where the person is in the pipeline: the next step is read off the conversation.
+            'stage' => $this->lead?->status?->value,
+            // Not read by the person asking; and what the team did with it: put aside until, or closed.
+            'unread' => (bool) ($this->is_unread ?? false),
+            'snoozed_until' => $this->lead?->inboxConversation?->snoozed_until?->isFuture() ? $this->lead->inboxConversation->snoozed_until->toIso8601String() : null,
+            'closed' => $this->lead?->inboxConversation?->closed_at !== null,
             'channel' => $this->channel?->value,
             'direction' => $this->direction?->value,
             // The customer spoke last: somebody owes them an answer.

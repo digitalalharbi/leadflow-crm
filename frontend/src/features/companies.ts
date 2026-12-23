@@ -52,7 +52,9 @@ export function fetchCompanies(all = false) {
 export function useCompanies() {
   // Not asked by a role the permission matrix refuses (marketing got a 403 on every page). The long-standing roles
   // keep reading the companies they belong to — a rep's company label comes from here.
-  const allowed = useAuth((s) => !s.isSuperAdmin && (can.has(s.user, 'companies.view') || ['admin', 'manager', 'sales'].includes(s.user?.role ?? '')))
+  // A person the matrix describes (a built role) is asked only when it grants companies; the base role decides only where
+  // no matrix came with the account.
+  const allowed = useAuth((s) => !s.isSuperAdmin && (can.has(s.user, 'companies.view') || (!s.user?.permissions && ['admin', 'manager', 'sales'].includes(s.user?.role ?? ''))))
 
   return useQuery({
     queryKey: COMPANIES_KEY,

@@ -45,15 +45,31 @@ describe('RuleEditor', () => {
     await i18n.changeLanguage('ar')
   })
 
-  it('offers a field with known values as a list rather than a text box', async () => {
+  it('offers a field with known values as a picker rather than a text box', async () => {
     const user = userEvent.setup()
     render()
 
     await user.click(screen.getByTestId('add-condition'))
 
-    const value = screen.getByLabelText('القيمة')
-    expect(value.tagName).toBe('SELECT')
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    await user.click(screen.getByTestId('condition-value-trigger'))
     expect(screen.getByRole('option', { name: 'لم يرد' })).toBeInTheDocument()
+  })
+
+  it('searches a long list and takes the first match on Enter', async () => {
+    const user = userEvent.setup()
+    const onSave = render()
+
+    await user.type(screen.getByTestId('rule-name'), 'قاعدة')
+    await user.click(screen.getByTestId('rule-trigger-trigger'))
+    await user.click(screen.getByTestId(`rule-trigger-option-${SCHEDULE_TRIGGER}`))
+    await user.click(screen.getByTestId('add-condition'))
+    await user.click(screen.getByTestId('schedule-frequency-daily'))
+    await user.click(screen.getByTestId('schedule-hour-trigger'))
+    await user.type(screen.getByTestId('schedule-hour-search'), '17{Enter}')
+    await user.click(screen.getByTestId('save-rule'))
+
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ schedule: expect.objectContaining({ hour: 17 }) }))
   })
 
   /**
@@ -82,7 +98,8 @@ describe('RuleEditor', () => {
     const onSave = render()
 
     await user.click(screen.getByTestId('add-condition'))
-    await user.selectOptions(screen.getByLabelText('الحقل'), 'city')
+    await user.click(screen.getByTestId('condition-field-trigger'))
+    await user.click(screen.getByTestId('condition-field-option-city'))
 
     expect(screen.getByLabelText('القيمة').tagName).toBe('INPUT')
 
@@ -183,9 +200,10 @@ describe('RuleEditor', () => {
 
     // Seeded rather than left empty: a select has no blank option, so an
     // untouched rule would display a rep and save none.
-    expect(await screen.findByLabelText('المندوب')).toHaveValue('u-1')
+    expect(await screen.findByTestId('action-assignee-trigger')).toHaveTextContent('نورة')
 
-    await user.selectOptions(screen.getByLabelText('المندوب'), 'u-2')
+    await user.click(screen.getByTestId('action-assignee-trigger'))
+    await user.click(screen.getByTestId('action-assignee-option-u-2'))
     await user.click(screen.getByTestId('save-rule'))
 
     expect(onSave).toHaveBeenCalledWith(
@@ -259,7 +277,8 @@ describe('RuleEditor', () => {
     const onSave = render()
 
     await user.type(screen.getByTestId('rule-name'), 'أسبوعية')
-    await user.selectOptions(screen.getByTestId('rule-trigger'), SCHEDULE_TRIGGER)
+    await user.click(screen.getByTestId('rule-trigger-trigger'))
+    await user.click(screen.getByTestId(`rule-trigger-option-${SCHEDULE_TRIGGER}`))
     await user.click(screen.getByTestId('add-condition'))
     await user.click(screen.getByTestId('schedule-frequency-weekly'))
     await user.click(screen.getByTestId('schedule-weekday-5'))

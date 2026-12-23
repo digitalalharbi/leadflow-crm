@@ -259,6 +259,9 @@ export function fetchAutomationSummary(days = 7) {
 
 export type HistoryResult = 'completed' | 'waiting' | 'failed' | 'skipped' | 'needs_human' | 'recovered'
 
+/** How many tries a step gets in all before it ends failed; the server's `Retries::MAX_ATTEMPTS`. */
+export const MAX_ATTEMPTS = 4
+
 export interface HistoryEntry {
   id: string
   at: string | null
@@ -275,6 +278,11 @@ export interface HistoryEntry {
   description: string | null
   can_approve?: boolean
   can_retry?: boolean
+  /** Tries so far (1 when it never failed), when the next automatic try is due, and every earlier one. */
+  attempts?: number
+  next_retry_at?: string | null
+  failure_group?: string | null
+  attempt_trail?: Array<{ attempt: number | null; at: string | null; group: string | null }>
   /** Why a failed step failed and whose move it is; null for every other result. */
   reason?: { group: import('@/features/messaging').Reason; kind: import('@/features/messaging').ReasonKind; actor: import('@/features/messaging').Actor } | null
 }

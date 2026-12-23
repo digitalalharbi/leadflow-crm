@@ -15,6 +15,7 @@ import {
   Badge, Button, ButtonLink, Card, EmptyState, ErrorState, Input, Modal, PageHeader,
   Select, SkeletonTable, Table, TableWrap, Td, Th, Tr,
 } from '@/components/ui'
+import { OptionChips } from '@/components/boards/FilterChips'
 import { RolesMatrix } from '@/components/users/RolesMatrix'
 import { ManualLinkDialog } from '@/components/account/ManualLinkDialog'
 import { fetchRoles } from '@/features/roles'
@@ -398,10 +399,15 @@ export function UsersPage() {
 
           {/* A broker login belongs to one partner: it sees their leads and their links, and nobody else's. */}
           {baseRole === 'broker_viewer' && (
-            <Select label={t('roles.partner')} hint={t('roles.partnerHint')} value={partnerId} data-testid="user-partner" onChange={(e) => setPartnerId(e.target.value)}>
-              <option value="">—</option>
-              {(partners.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </Select>
+            <div className="space-y-1" data-testid="user-partner">
+              <span className="t-caption">{t('roles.partner')}</span>
+              <OptionChips
+                label={t('roles.partner')}
+                value={partnerId}
+                onChange={(next) => setPartnerId(next === partnerId ? '' : next)}
+                options={(partners.data ?? []).map((p) => ({ key: p.id, label: p.name }))}
+              />
+            </div>
           )}
 
           {choosesScope && (

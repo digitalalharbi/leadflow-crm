@@ -82,15 +82,76 @@ class DeploymentSourceOfTruthTest extends TestCase
         $this->assertGreaterThanOrEqual(150, $e2e, 'The whole suite needs about 130 minutes on the runner.');
         $this->assertLessThanOrEqual(360, $e2e);
 
-        foreach (['deploy-production.yml', 'deploy-staging.yml'] as $workflow) {
+        // Production waits in its own `gate` job (no lock held) and deploys in `deploy`; staging does both in `deploy`.
+        foreach (['deploy-production.yml' => 'gate', 'deploy-staging.yml' => 'deploy'] as $workflow => $waiting) {
             $yaml = File::get($this->root.'/.github/workflows/'.$workflow);
             $this->assertSame(1, preg_match('/ci-is-green\.sh "\$\{\{ github\.sha \}\}" (\d+)/', $yaml, $match), $workflow);
             $wait = (int) ceil(((int) $match[1]) / 60);
 
             $this->assertGreaterThan($e2e, $wait, "{$workflow} stops waiting before CI may finish");
-            $this->assertGreaterThanOrEqual($wait + 25, $this->minutes($workflow, 'deploy'), "{$workflow} leaves no time to deploy after waiting");
-            $this->assertLessThanOrEqual(360, $this->minutes($workflow, 'deploy'), 'GitHub stops a job at six hours.');
+            $this->assertGreaterThanOrEqual($wait + ($waiting === 'gate' ? 5 : 25), $this->minutes($workflow, $waiting), "{$workflow} leaves no time after waiting");
+            $this->assertLessThanOrEqual(360, $this->minutes($workflow, $waiting), 'GitHub stops a job at six hours.');
         }
+
+        $this->assertGreaterThanOrEqual(25, $this->minutes('deploy-production.yml', 'deploy'), 'The deploy, health and smoke need time.');
+    }
+
+    public function test_a_newer_push_to_main_never_cancels_ci_or_a_deploy_in_flight_and_queued_deploys_collapse_to_the_newest(): void
+    {
+        $ci = File::get($this->root.'/.github/workflows/ci.yml');
+        $prod = File::get($this->root.'/.github/workflows/deploy-production.yml');
+
+        // CI: one group per main commit, never cancelled; pull requests and develop still cancel the superseded run.
+        $this->assertStringContainsString("group: ci-\${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}", $ci);
+        $this->assertStringContainsString("cancel-in-progress: \${{ github.ref != 'refs/heads/main' }}", $ci);
+
+        // Deploy: the lock belongs to the job that touches the server, not to the workflow that waits for CI.
+        $this->assertDoesNotMatchRegularExpression('/^concurrency:/m', $prod, 'A workflow-level lock makes every run wait behind one that is only waiting for CI.');
+        $this->assertSame(1, preg_match('/^  deploy:\n(?:.*\n)*?    concurrency:\n      group: deploy-production\n      cancel-in-progress: false/m', $prod), 'The deploy job holds the lock and is never cancelled.');
+        $this->assertSame(1, preg_match('/^  gate:\n(?:.*\n)*?    timeout-minutes: \d+/m', $prod));
+        $this->assertDoesNotMatchRegularExpression('/^  gate:\n(?:.*\n)*?    concurrency:(?:.*\n)*?  deploy:/m', $prod, 'The CI gate must not hold the deploy lock.');
+        $this->assertStringContainsString('CI_GATE_BRANCH: main', $prod);
+        $this->assertStringContainsString("needs.gate.outputs.proceed == 'true'", $prod);
+        $this->assertStringContainsString('Is this still the newest main commit?', $prod);
+        $this->assertGreaterThan(strpos($prod, 'Is this still the newest main commit?'), strpos($prod, 'leadflow-deploy deploy'));
+        $this->assertStringContainsString('deploy-evidence.sh', $prod);
+    }
+
+    public function test_the_deploy_evidence_is_one_read_and_never_says_pass_for_what_was_not_printed(): void
+    {
+        $dir = sys_get_temp_dir().'/evidence-'.uniqid();
+        mkdir($dir);
+        $sha = str_repeat('a', 8).str_repeat('0', 32);
+        file_put_contents($dir.'/deploy.log', "\033[1;36m==>\033[0m Running migrations\n  INFO  Running migrations.\n  2026_12_20_100000_create_x ........ 12ms DONE\n  2026_12_20_110000_add_y ........ 4ms DONE\n\033[1;36m==>\033[0m Rebuilding caches\n==> Healthy after 3s, serving aaaaaaaa\nFIRST_CLIENT_SMOKE=PASS\nRESTORE CHECK: PASS (b.sql.gz)\n");
+        file_put_contents($dir.'/smoke.log', "SMOKE: PASS\n");
+
+        $run = fn (string $deploy, string $smoke) => $this->sh("bash scripts/ci/deploy-evidence.sh {$sha} {$dir}/{$deploy} {$dir}/{$smoke}", null, ['PATH' => getenv('PATH'), 'GITHUB_STEP_SUMMARY' => $dir.'/summary']);
+
+        [$code] = $run('deploy.log', 'smoke.log');
+        $summary = file_get_contents($dir.'/summary');
+        $this->assertSame(0, $code);
+        $this->assertStringContainsString('| SERVING | aaaaaaaa (matches the commit shipped) |', $summary);
+        $this->assertStringContainsString('| SMOKE | PASS |', $summary);
+        $this->assertStringContainsString('| FIRST_CLIENT_SMOKE | PASS |', $summary);
+        $this->assertStringContainsString('| RESTORE CHECK | PASS |', $summary);
+        $this->assertStringContainsString('| MIGRATIONS | 2 DONE |', $summary);
+        $this->assertStringContainsString('EVIDENCE: COMPLETE', $summary);
+
+        // A deploy log that printed none of it, and a smoke test that failed.
+        unlink($dir.'/summary');
+        file_put_contents($dir.'/empty.log', "nothing useful\n");
+        file_put_contents($dir.'/smoke-fail.log', "SMOKE: FAIL\n");
+        [$code, $out] = $run('empty.log', 'smoke-fail.log');
+        $summary = file_get_contents($dir.'/summary');
+        $this->assertSame(0, $code, 'It records; the deploy step decides.');
+        $this->assertStringContainsString('| SERVING | not reported |', $summary);
+        $this->assertStringContainsString('| SMOKE | FAIL |', $summary);
+        $this->assertStringContainsString('| FIRST_CLIENT_SMOKE | not reported |', $summary);
+        $this->assertStringContainsString('| MIGRATIONS | not reported |', $summary);
+        $this->assertStringContainsString('EVIDENCE: INCOMPLETE', $summary);
+        $this->assertStringContainsString('::warning', $out);
+
+        File::deleteDirectory($dir);
     }
 
     public function test_ci_installs_every_browser_the_suite_runs_on_and_keeps_every_project(): void
@@ -107,19 +168,21 @@ class DeploymentSourceOfTruthTest extends TestCase
     }
 
     /** @return array{0:string,1:string} the one stdout line, and the diagnostics */
-    private function gate(array $runs, array $jobs = [], array $annotations = [], int $wait = 0): array
+    private function gate(array $runs, array $jobs = [], array $annotations = [], int $wait = 0, ?string $branchHead = null): array
     {
         $dir = sys_get_temp_dir().'/ci-gate-'.uniqid();
         mkdir($dir);
         file_put_contents($dir.'/runs.json', json_encode(['workflow_runs' => $runs]));
         file_put_contents($dir.'/jobs.json', json_encode(['jobs' => $jobs]));
         file_put_contents($dir.'/annotations.json', json_encode($annotations));
+        file_put_contents($dir.'/head.json', json_encode(['sha' => $branchHead ?? '']));
         // Stands in for GitHub: answers each endpoint from a file, through the real --jq.
         file_put_contents($dir.'/gh', <<<'SH'
         #!/usr/bin/env bash
         url="$2"; expr="$4"; dir="$(dirname "$0")"
         case "$url" in
           *workflows/ci.yml/runs*) file=runs ;;
+          */commits/*) file=head ;;
           *check-runs*) file=annotations ;;
           *) file=jobs ;;
         esac
@@ -129,7 +192,7 @@ class DeploymentSourceOfTruthTest extends TestCase
 
         $process = new Process(['bash', 'scripts/ci/ci-is-green.sh', 'abc123', (string) $wait], $this->root, [
             'PATH' => $dir.':'.getenv('PATH'), 'GITHUB_REPOSITORY' => 'o/r', 'CI_GATE_POLL' => '1', 'GITHUB_STEP_SUMMARY' => $dir.'/summary',
-        ]);
+        ] + ($branchHead === null ? [] : ['CI_GATE_BRANCH' => 'main']));
         $process->run();
         File::deleteDirectory($dir);
 
@@ -151,19 +214,35 @@ class DeploymentSourceOfTruthTest extends TestCase
         $this->assertSame('green=true', $this->gate([$this->ciRun('completed', 'success')])[0]);
         $this->assertSame('green=true', $this->gate([$this->ciRun('completed', 'success', 'workflow_dispatch')])[0]);
 
-        foreach (['failure', 'cancelled', 'timed_out', 'skipped', 'neutral', 'startup_failure'] as $conclusion) {
+        foreach (['failure', 'timed_out', 'skipped', 'neutral', 'startup_failure'] as $conclusion) {
             $this->assertSame('green=false', $this->gate([$this->ciRun('completed', $conclusion)])[0], $conclusion);
         }
 
-        // Still going at the deadline, or never started.
-        $this->assertSame('green=false', $this->gate([$this->ciRun('in_progress', null)])[0]);
-        $this->assertSame('green=false', $this->gate([])[0]);
+        // Cancelled is not a failure and not an answer; still going at the deadline, or never started, is waiting.
+        $this->assertSame('green=cancelled', $this->gate([$this->ciRun('completed', 'cancelled')])[0]);
+        $this->assertSame('green=pending', $this->gate([$this->ciRun('in_progress', null)])[0]);
+        $this->assertSame('green=pending', $this->gate([])[0]);
+    }
+
+    public function test_a_commit_that_is_no_longer_the_head_of_its_branch_is_superseded_not_red(): void
+    {
+        // Even a green CI: the newer commit is the one to ship.
+        [$answer, $why] = $this->gate([$this->ciRun('completed', 'success')], [], [], 0, 'def456');
+        $this->assertSame('green=superseded', $answer);
+        $this->assertStringContainsString('Superseded', $why);
+
+        // Still the head: the answer is CI's own.
+        $this->assertSame('green=true', $this->gate([$this->ciRun('completed', 'success')], [], [], 0, 'abc123')[0]);
+        $this->assertSame('green=false', $this->gate([$this->ciRun('completed', 'failure')], [], [], 0, 'abc123')[0]);
+
+        // A lookup that returns nothing never drops a deploy.
+        $this->assertSame('green=true', $this->gate([$this->ciRun('completed', 'success')], [], [], 0, '')[0]);
     }
 
     public function test_a_pull_request_on_the_same_commit_is_neither_its_answer_nor_hides_it(): void
     {
         // main syncing back into develop: a green pull request is not a green push.
-        $this->assertSame('green=false', $this->gate([$this->ciRun('completed', 'success', 'pull_request')])[0]);
+        $this->assertSame('green=pending', $this->gate([$this->ciRun('completed', 'success', 'pull_request')])[0]);
         $this->assertSame('green=false', $this->gate([$this->ciRun('completed', 'success', 'pull_request'), $this->ciRun('completed', 'failure')])[0]);
         $this->assertSame('green=true', $this->gate([$this->ciRun('in_progress', null, 'pull_request'), $this->ciRun('completed', 'success')])[0]);
     }

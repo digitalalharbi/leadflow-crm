@@ -55,10 +55,10 @@ export const chooseAdAccounts = (platform: AdPlatformKey, ids: string[]) => apiP
 
 export const syncAdConnection = (platform: AdPlatformKey) => apiPost<{ accounts: number; campaigns: number }>(`/ad-connections/${platform}/sync`)
 
-/** The platforms whose lead forms can ride on the same approval. */
-export const LEADS_BY_APPROVAL: AdPlatformKey[] = ['tiktok', 'snapchat', 'linkedin']
+/** The platforms whose leads can be pulled over the same connection (X by its own keys, the rest by approval). */
+export const LEADS_BY_APPROVAL: AdPlatformKey[] = ['tiktok', 'snapchat', 'linkedin', 'x']
 
-/** Platforms whose lead intake gets a status chip on the card (X is connected by keys, so it has the chip and no approval pull). */
+/** Platforms whose lead intake gets a status chip on the card. */
 export const LEAD_FLOW_PLATFORMS: AdPlatformKey[] = ['tiktok', 'snapchat', 'linkedin', 'x']
 
 export const leadsFromAccount = (platform: AdPlatformKey, body: { account_id: string; page_id?: string }) =>

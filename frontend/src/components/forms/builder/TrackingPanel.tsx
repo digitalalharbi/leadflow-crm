@@ -1,6 +1,7 @@
 import { Copy, Link2 } from 'lucide-react'
+import { Hint } from '@/components/boards/Hint'
 import { useTranslation } from 'react-i18next'
-import { Button, Select } from '@/components/ui'
+import { Button, ChoiceSelect } from '@/components/ui'
 import { DEFAULT_SETTINGS, type FormField, type FormSettings } from '@/features/hub'
 import { DIAL } from '@/lib/phoneCountries'
 import type { TrackingLink } from '@/features/tracking'
@@ -27,7 +28,7 @@ export function TrackingPanel({ fields, settings, links, onSettings, onToggleHid
     <div className="space-y-5" data-testid="tracking-panel">
       <section>
         <h3 className="mb-1 font-extrabold">{t('hub.builder.tracking.links')}</h3>
-        <p className="t-caption mb-2 text-[var(--color-ink-subtle)]">{t('hub.builder.tracking.linksHint')}</p>
+        <Hint text={t('hub.builder.tracking.linksHint')} />
         {links.length === 0 ? <p className="text-[0.9375rem]" data-testid="tracking-no-links">{t('hub.builder.tracking.noLinks')}</p> : (
           <ul className="space-y-1.5" data-testid="tracking-links">
             {links.map((l) => (
@@ -43,7 +44,7 @@ export function TrackingPanel({ fields, settings, links, onSettings, onToggleHid
 
       <section>
         <h3 className="mb-1 font-extrabold">{t('hub.builder.tracking.hidden')}</h3>
-        <p className="t-caption mb-2 text-[var(--color-ink-subtle)]">{t('hub.builder.tracking.hiddenHint')}</p>
+        <Hint text={t('hub.builder.tracking.hiddenHint')} />
         {HIDDEN.map((h) => {
           const on = fields.some((f) => f.mapping === h.mapping)
 
@@ -56,13 +57,13 @@ export function TrackingPanel({ fields, settings, links, onSettings, onToggleHid
       </section>
 
       <section className="space-y-3">
-        <Select label={t('hub.builder.tracking.mode')} value={settings.mode} onChange={(e) => onSettings({ ...settings, mode: e.target.value as 'single' | 'multi' })} data-testid="settings-mode">
+        <ChoiceSelect label={t('hub.builder.tracking.mode')} value={settings.mode} onChange={(e) => onSettings({ ...settings, mode: e.target.value as 'single' | 'multi' })} data-testid="settings-mode">
           <option value="single">{t('hub.builder.tracking.single')}</option>
           <option value="multi">{t('hub.builder.tracking.multi')}</option>
-        </Select>
-        <Select label={t('hub.builder.tracking.country')} value={settings.default_country} onChange={(e) => onSettings({ ...settings, default_country: e.target.value })} data-testid="settings-country">
+        </ChoiceSelect>
+        <ChoiceSelect label={t('hub.builder.tracking.country')} value={settings.default_country} onChange={(e) => onSettings({ ...settings, default_country: e.target.value })} data-testid="settings-country">
           {Object.keys(DIAL).map((c) => <option key={c} value={c}>{`${c} +${DIAL[c]}`}</option>)}
-        </Select>
+        </ChoiceSelect>
         <label className="flex items-start gap-2 text-[0.9375rem]"><input type="checkbox" className="mt-0.5 size-5" checked={settings.gtm.events} onChange={(e) => onSettings({ ...DEFAULT_SETTINGS, ...settings, gtm: { events: e.target.checked } })} data-testid="settings-gtm" />
           <span>{t('hub.builder.tracking.gtm')}<span className="t-caption block text-[var(--color-ink-subtle)]">{t('hub.builder.tracking.gtmHint')}</span></span></label>
       </section>

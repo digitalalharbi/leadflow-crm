@@ -1,6 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Input, Select, Textarea } from '@/components/ui'
+import { Button, Input, ChoiceSelect, Textarea } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { FIELD_TYPES, type FormField, type FormPresets, type RepeaterSubfield } from '@/features/hub'
 import { ListEditor } from './ListEditor'
@@ -33,9 +33,9 @@ export function FieldSettings({ field, fields, presets, onChange }: { field: For
       {field.type === 'paragraph'
         ? <Textarea label={t('hub.builder.field.text')} rows={3} value={field.label} onChange={(e) => onChange({ label: e.target.value })} data-testid="fs-label" />
         : <Input label={field.type === 'heading' ? t('hub.builder.field.text') : t('hub.forms.fieldLabel')} value={field.label} onChange={(e) => onChange({ label: e.target.value })} data-testid="fs-label" />}
-      <Select label={t('hub.forms.fieldType')} value={field.type} onChange={(e) => onChange({ type: e.target.value as FormField['type'], hidden: e.target.value === 'hidden' })} data-testid="fs-type">
+      <ChoiceSelect label={t('hub.forms.fieldType')} value={field.type} onChange={(e) => onChange({ type: e.target.value as FormField['type'], hidden: e.target.value === 'hidden' })} data-testid="fs-type">
         {FIELD_TYPES.map((ty) => <option key={ty} value={ty}>{t(`hub.forms.type.${ty}`)}</option>)}
-      </Select>
+      </ChoiceSelect>
 
       {!display && field.type !== 'matrix' && field.type !== 'repeater' && field.type !== 'consent' && field.type !== 'checkbox' && field.type !== 'hidden' && (
         <Input label={t('hub.forms.placeholder')} value={field.placeholder ?? ''} onChange={(e) => onChange({ placeholder: e.target.value })} data-testid="fs-placeholder" />
@@ -69,9 +69,9 @@ export function FieldSettings({ field, fields, presets, onChange }: { field: For
             <div key={i} className="space-y-2 rounded-xl border border-[var(--color-border)] p-2" data-testid={`fs-repeater-sub-${i}`}>
               <div className="grid grid-cols-2 gap-2">
                 <Input aria-label={t('hub.forms.fieldLabel')} value={s.label} onChange={(e) => onChange({ repeater: { ...r, subfields: r.subfields.map((x, n) => (n === i ? { ...x, label: e.target.value } : x)) } })} data-testid={`fs-repeater-label-${i}`} />
-                <Select aria-label={t('hub.forms.fieldType')} value={s.type} onChange={(e) => onChange({ repeater: { ...r, subfields: r.subfields.map((x, n) => (n === i ? { ...x, type: e.target.value as RepeaterSubfield['type'], options: e.target.value === 'select' ? x.options?.length ? x.options : [{ value: 'خيار 1', label: 'خيار 1' }, { value: 'خيار 2', label: 'خيار 2' }] : x.options } : x)) } })}>
+                <ChoiceSelect aria-label={t('hub.forms.fieldType')} value={s.type} onChange={(e) => onChange({ repeater: { ...r, subfields: r.subfields.map((x, n) => (n === i ? { ...x, type: e.target.value as RepeaterSubfield['type'], options: e.target.value === 'select' ? x.options?.length ? x.options : [{ value: 'خيار 1', label: 'خيار 1' }, { value: 'خيار 2', label: 'خيار 2' }] : x.options } : x)) } })}>
                   {SUB_TYPES.map((ty) => <option key={ty} value={ty}>{t(`hub.forms.type.${ty}`)}</option>)}
-                </Select>
+                </ChoiceSelect>
               </div>
               {s.type === 'select' && <ListEditor label={t('hub.forms.options')} items={s.options ?? []} onChange={(options) => onChange({ repeater: { ...r, subfields: r.subfields.map((x, n) => (n === i ? { ...x, options } : x)) } })} testId={`fs-repeater-options-${i}`} />}
               <div className="flex items-center justify-between">
@@ -125,14 +125,14 @@ export function FieldSettings({ field, fields, presets, onChange }: { field: For
             ]}
           />
           {mappingGroup === 'lead' && (
-            <Select aria-label={t('hub.forms.mapLead')} value={field.mapping} onChange={(e) => onChange({ mapping: e.target.value })} data-testid="fs-mapping">
+            <ChoiceSelect aria-label={t('hub.forms.mapLead')} value={field.mapping} onChange={(e) => onChange({ mapping: e.target.value })} data-testid="fs-mapping">
               {(presets?.targets.lead ?? []).map((k) => <option key={k} value={`lead.${k}`} disabled={fields.some((x) => x.key !== field.key && x.mapping === `lead.${k}`)}>{t(`hub.builder.leadFields.${k}`, { defaultValue: k })}</option>)}
-            </Select>
+            </ChoiceSelect>
           )}
           {mappingGroup === 'tracking' && (
-            <Select aria-label={t('hub.forms.mapTracking')} value={field.mapping} onChange={(e) => onChange({ mapping: e.target.value })} data-testid="fs-mapping">
+            <ChoiceSelect aria-label={t('hub.forms.mapTracking')} value={field.mapping} onChange={(e) => onChange({ mapping: e.target.value })} data-testid="fs-mapping">
               {(presets?.targets.tracking ?? []).map((k) => <option key={k} value={`tracking.${k}`} disabled={fields.some((x) => x.key !== field.key && x.mapping === `tracking.${k}`)}>{k}</option>)}
-            </Select>
+            </ChoiceSelect>
           )}
           {mappingGroup === 'custom' && (
             <Input aria-label={t('hub.builder.field.customKey')} dir="ltr" value={field.mapping.slice(7)} onChange={(e) => onChange({ mapping: `custom.${e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '_').replace(/^[^a-z]+/, '')}` })} data-testid="fs-mapping-custom" />

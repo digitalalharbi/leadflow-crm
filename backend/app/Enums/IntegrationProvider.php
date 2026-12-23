@@ -11,6 +11,8 @@ enum IntegrationProvider: string
     case GoogleAds = 'google_ads';
     case LinkedIn = 'linkedin';
     case Snapchat = 'snapchat';
+    /** X lead gen cards, read through the Ads API's leads export with the workspace's own OAuth 1.0a keys. */
+    case X = 'x';
     case CsvImport = 'csv_import';
     case Whatsapp = 'whatsapp';
     case GitHub = 'github';
@@ -38,6 +40,7 @@ enum IntegrationProvider: string
             self::GoogleAds => Platform::GoogleAds,
             self::LinkedIn => Platform::LinkedIn,
             self::Snapchat => Platform::Snapchat,
+            self::X => Platform::X,
             self::CsvImport => Platform::Import,
             // WhatsApp is a conversation channel and GitHub is a record of how
             // the product got built — neither is a lead source. A lead that

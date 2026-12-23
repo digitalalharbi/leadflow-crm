@@ -3,6 +3,7 @@
 namespace App\Services\Email;
 
 use App\Domain\Mail\Mailbox\Mailbox;
+use App\Domain\Messaging\SendPreflight;
 use App\Enums\MessageChannel;
 use App\Enums\MessageDirection;
 use App\Enums\MessageStatus;
@@ -48,7 +49,7 @@ class EmailSender
     /** @param  array<string,mixed>|null  $design */
     public function send(Lead $lead, string $subject, string $body, ?User $actor = null, ?string $templateName = null, ?array $design = null, ?CarbonInterface $at = null, ?int $templateId = null, ?int $campaignId = null, ?int $mailboxId = null): LeadMessage
     {
-        $this->guard($lead, $subject, $body);
+        $this->guard($lead, $subject, $body, $actor);
 
         // Chosen by the sender, or theirs, or the workspace's: decided now so the row says where it is going.
         $mailbox = $this->manager->mailboxFor($actor, $mailboxId);
@@ -123,7 +124,7 @@ class EmailSender
         return $design === null ? null : LeadEmailLayout::filled($design, fn (string $text): string => $this->renderer->render($text, $lead, $actor));
     }
 
-    private function guard(Lead $lead, string $subject, string $body): void
+    private function guard(Lead $lead, string $subject, string $body, ?User $actor = null): void
     {
         if (blank($lead->email)) {
             throw new RuntimeException('This lead has no email address.');
@@ -139,6 +140,10 @@ class EmailSender
 
         if (trim($subject) === '' || trim($body) === '') {
             throw new RuntimeException('The email needs a subject and a body.');
+        }
+
+        if ($actor !== null && SendPreflight::justSent($lead, 'email', $body, $subject)) {
+            throw new RuntimeException('The same email was just sent to this lead.');
         }
 
         // A rule or a rep writing again before the first has left counts it too.

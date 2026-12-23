@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Domain\Messaging\FailureReasons;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -30,6 +31,13 @@ class LeadMessageResource extends JsonResource
             // The code is for support; the reason is what a rep can act on.
             'failure_code' => $this->failure_code,
             'failure_reason' => $this->failure_reason,
+            // Whose move it is, in the same groups the delivery board uses, and whether a person may press "again".
+            'failure' => $this->status?->value === 'failed' && $this->direction?->value === 'outbound'
+                ? FailureReasons::classify($this->failure_code, $this->failure_reason)
+                : null,
+            'can_retry' => $this->status?->value === 'failed' && $this->direction?->value === 'outbound'
+                && (int) ($this->context['manual_retries'] ?? 0) < 3
+                && FailureReasons::classify($this->failure_code, $this->failure_reason)['kind'] !== FailureReasons::CONSENT,
 
             // Email only: where the delivery story of this message stands, in the channel's own words. A bounce is a
             // failure with a reason, never a "sent".

@@ -268,7 +268,7 @@ class LeadQueryBuilder
             ->when($request->boolean('overdue'), fn ($q) => $q->overdueFollowUp())
             // The named lists (needs a person, hot, first contact overdue, and the rest): the same
             // SQL the counts behind the dashboard cards and the segments use. See LeadCounters.
-            ->when($request->filled('view'), fn ($q) => LeadViews::apply($q, (string) $request->input('view'), LeadCounters::timezoneFor($request->user()), LeadCounters::targetFor($request->user())))
+            ->when($request->filled('view'), fn ($q) => LeadViews::apply($q, (string) $request->input('view'), LeadCounters::timezoneFor($request->user()), LeadCounters::targetFor($request->user()), (int) $request->user()?->id))
             ->when($request->boolean('unassigned'), fn ($q) => LeadCounters::apply($q, 'unassigned'))
             // Arrived and still untouched past the workspace's own target. The
             // dashboard panel links here, so the list has to mean the same thing

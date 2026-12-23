@@ -1,0 +1,147 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Models\FollowUp;
+use App\Models\Task;
+use App\Models\User;
+use App\Services\Work\TaskVisibility;
+use App\Support\ApiResponse;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
+
+/**
+ * One board over the two kinds of work that have a due time: call backs (follow-ups) and tasks. It adds no data of its
+ * own. Both lists come from the same scopes the follow-ups and tasks screens use (`FollowUp::visibleTo`, `TaskVisibility`),
+ * and the three counts are counted from the same queries the cards are read from, so a count and the cards behind it
+ * cannot differ (unless `more` says the list was cut).
+ *
+ * A rep gets their own work only; whoever sees every lead also gets each person's load, with an optional single-person filter.
+ */
+class WorkBoardController extends Controller
+{
+    private const PER_BUCKET = 40;
+
+    public function __construct(private TaskVisibility $visibility) {}
+
+    public function show(Request $request)
+    {
+        $user = $request->user();
+        $manager = $user->seesAllLeads();
+
+        $data = $request->validate(['assignee' => ['nullable', 'uuid']]);
+        $person = null;
+        if ($manager && ! empty($data['assignee'])) {
+            $person = User::query()->where('tenant_id', $user->tenant_id)->where('uuid', $data['assignee'])->value('id');
+        }
+
+        $followUps = fn (): Builder => FollowUp::query()->visibleTo($user)->pending()
+            ->when($person, fn ($q) => $q->where('follow_ups.assigned_to', $person));
+        $tasks = fn (): Builder => $this->visibility->for($user)->where('status', 'open')
+            ->when($person, fn ($q) => $q->where('assigned_to', $person));
+
+        $end = now()->endOfDay();
+        $now = now();
+
+        $buckets = [
+            'overdue' => [fn (Builder $q) => $q->where('due_at', '<', $now), fn (Builder $q) => $q->where('due_at', '<', $now)],
+            'today' => [fn (Builder $q) => $q->whereBetween('due_at', [$now, $end]), fn (Builder $q) => $q->whereBetween('due_at', [$now, $end])],
+            'upcoming' => [fn (Builder $q) => $q->where('due_at', '>', $end), fn (Builder $q) => $q->where(fn ($w) => $w->where('due_at', '>', $end)->orWhereNull('due_at'))],
+        ];
+
+        $counts = [];
+        $more = [];
+        $items = [];
+
+        foreach ($buckets as $key => [$followUpRange, $taskRange]) {
+            $fq = $followUpRange($followUps());
+            $tq = $taskRange($tasks());
+
+            $counts[$key] = (clone $fq)->count() + (clone $tq)->count();
+
+            $rows = (clone $fq)->with(['lead:id,uuid,full_name,phone,phone_normalized,temperature', 'assignee:id,uuid,name'])
+                ->orderBy('due_at')->limit(self::PER_BUCKET)->get()
+                ->map(fn (FollowUp $f) => $this->followUp($f, $key));
+            $rows = $rows->concat(
+                (clone $tq)->with(['lead:id,uuid,full_name,phone,phone_normalized,temperature', 'assignee:id,uuid,name'])
+                    ->orderByRaw('due_at is null')->orderBy('due_at')->limit(self::PER_BUCKET)->get()
+                    ->map(fn (Task $t) => $this->task($t, $key))
+            )->sortBy(fn (array $i) => $i['due_at'] ?? '9999')->values();
+
+            $shown = $rows->take(self::PER_BUCKET);
+            $more[$key] = $counts[$key] > $shown->count();
+            $items = array_merge($items, $shown->all());
+        }
+
+        return ApiResponse::success([
+            'counts' => $counts,
+            'more' => $more,
+            'items' => $items,
+            'load' => $manager ? $this->load($user, $now, $end) : null,
+        ]);
+    }
+
+    /** Each person's open work by urgency, for someone who sees every lead. Their own tenant only, by the model scope. */
+    private function load(User $user, $now, $end): array
+    {
+        $tally = [];
+        $add = function ($rows) use (&$tally) {
+            foreach ($rows as $r) {
+                $k = $r->assigned_to ?? 0;
+                $tally[$k] ??= ['overdue' => 0, 'today' => 0, 'upcoming' => 0];
+                foreach (['overdue', 'today', 'upcoming'] as $b) {
+                    $tally[$k][$b] += (int) $r->{$b};
+                }
+            }
+        };
+
+        $add(FollowUp::query()->visibleTo($user)->pending()->groupBy('follow_ups.assigned_to')->selectRaw(
+            'follow_ups.assigned_to, count(*) filter (where due_at < ?) as overdue, count(*) filter (where due_at between ? and ?) as today, count(*) filter (where due_at > ?) as upcoming',
+            [$now, $now, $end, $end]
+        )->get());
+
+        $add($this->visibility->for($user)->where('status', 'open')->groupBy('tasks.assigned_to')->selectRaw(
+            'tasks.assigned_to, count(*) filter (where due_at < ?) as overdue, count(*) filter (where due_at between ? and ?) as today, count(*) filter (where due_at > ? or due_at is null) as upcoming',
+            [$now, $now, $end, $end]
+        )->get());
+
+        $names = User::query()->where('tenant_id', $user->tenant_id)->whereIn('id', array_keys($tally))->get(['id', 'uuid', 'name'])->keyBy('id');
+
+        return collect($tally)->map(fn (array $t, $id) => ['id' => $names[$id]->uuid ?? null, 'name' => $names[$id]->name ?? null] + $t)
+            ->filter(fn (array $row) => $row['id'] !== null)
+            ->sortByDesc(fn (array $row) => [$row['overdue'], $row['today']])->values()->all();
+    }
+
+    private function lead($lead): ?array
+    {
+        return $lead ? [
+            'id' => $lead->uuid,
+            'name' => $lead->full_name,
+            'phone' => $lead->phone,
+            'whatsapp' => $lead->phone_normalized ? ltrim($lead->phone_normalized, '+') : null,
+            'temperature' => $lead->temperature?->value,
+        ] : null;
+    }
+
+    private function person($user): ?array
+    {
+        return $user ? ['id' => $user->uuid, 'name' => $user->name] : null;
+    }
+
+    private function followUp(FollowUp $f, string $bucket): array
+    {
+        return [
+            'kind' => 'follow_up', 'id' => $f->uuid, 'bucket' => $bucket, 'title' => null, 'note' => $f->note, 'priority' => null,
+            'due_at' => $f->due_at?->toIso8601String(), 'lead' => $this->lead($f->lead), 'assignee' => $this->person($f->assignee),
+        ];
+    }
+
+    private function task(Task $t, string $bucket): array
+    {
+        return [
+            'kind' => 'task', 'id' => $t->uuid, 'bucket' => $bucket, 'title' => $t->title, 'note' => $t->notes, 'priority' => $t->priority,
+            'due_at' => $t->due_at?->toIso8601String(), 'lead' => $this->lead($t->lead), 'assignee' => $this->person($t->assignee),
+        ];
+    }
+}

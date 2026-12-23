@@ -1,0 +1,55 @@
+import { apiGet, apiPatch, apiPost } from '@/lib/api'
+
+export type Urgency = 'overdue' | 'today' | 'upcoming'
+export type PostponeKey = 'hour' | 'tomorrow' | 'three' | 'week'
+
+export interface BoardItem {
+  kind: 'follow_up' | 'task'
+  id: string
+  bucket: Urgency
+  title: string | null
+  note: string | null
+  priority: 'low' | 'normal' | 'high' | 'urgent' | null
+  due_at: string | null
+  lead: { id: string; name: string; phone: string | null; whatsapp: string | null; temperature: string | null } | null
+  assignee: { id: string; name: string } | null
+}
+
+export interface BoardLoad { id: string; name: string; overdue: number; today: number; upcoming: number }
+
+export interface Board {
+  counts: Record<Urgency, number>
+  more: Record<Urgency, boolean>
+  items: BoardItem[]
+  /** Only for someone who sees every lead; null for a rep. */
+  load: BoardLoad[] | null
+}
+
+export const fetchBoard = (assignee?: string) => apiGet<Board>('/tasks/board', assignee ? { assignee } : undefined)
+
+/** Marking done goes through the endpoint each kind already has: no second place that completes work. */
+export const doneItem = (item: Pick<BoardItem, 'kind' | 'id'>) =>
+  item.kind === 'follow_up' ? apiPost(`/follow-ups/${item.id}/complete`, {}) : apiPatch(`/tasks/${item.id}`, { status: 'done' })
+
+export const postponeItem = (item: Pick<BoardItem, 'kind' | 'id'>, dueAt: string) =>
+  apiPatch(item.kind === 'follow_up' ? `/follow-ups/${item.id}` : `/tasks/${item.id}`, { due_at: dueAt })
+
+/**
+ * The new due time for a one-tap postpone, as an ISO instant. Later days land mid-morning: a reminder due at the minute
+ * it was moved is one nobody can act on.
+ */
+export function postponeTo(key: PostponeKey, from: Date = new Date()): string {
+  const d = new Date(from)
+
+  if (key === 'hour') {
+    d.setHours(d.getHours() + 1)
+  } else {
+    d.setDate(d.getDate() + (key === 'tomorrow' ? 1 : key === 'three' ? 3 : 7))
+    d.setHours(10, 0, 0, 0)
+  }
+
+  return d.toISOString()
+}
+
+/** A number for a card or chip; a dash when it is not known yet (never a made-up 0). */
+export const countText = (n: number | undefined): string => (n === undefined ? '—' : String(n))

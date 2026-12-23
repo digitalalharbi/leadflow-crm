@@ -74,8 +74,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: backend/vendor
-          key: composer-e2e-${{ hashFiles('backend/composer.lock') }}
-          restore-keys: composer-e2e-
+          key: composer-8.4-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: composer-8.4-
 
       - name: Install backend dependencies
         working-directory: backend

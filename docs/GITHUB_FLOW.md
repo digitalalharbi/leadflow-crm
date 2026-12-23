@@ -15,14 +15,30 @@ LOCAL → PUSH → PR → CI → MERGE TO develop → STAGING (when available) �
 ## CI is separate from deploy
 
 **`ci.yml` — "CI"** runs on every pull request and on every push to `develop` and `main`.
-It calls three reusable workflows and has one verdict job:
+It calls three reusable workflows. There is no fourth "verdict" job: the run's own conclusion
+is the verdict (see below).
 
-| Job | What it runs |
-|---|---|
-| Backend | Pint, composer validate, migrations, PHPUnit (PostgreSQL), tenant isolation |
-| Frontend | ESLint, TypeScript (strict), Vitest, production build |
-| End-to-end | Playwright against the real API and the real SPA, synchronous queue |
-| CI result | fails only if one of the three really failed |
+| Job | What it runs | When |
+|---|---|---|
+| Backend | Pint, composer validate, migrations, PHPUnit (PostgreSQL), tenant isolation | every pull request, push and manual run |
+| Frontend | ESLint, TypeScript (strict), Vitest, front-door nginx check, production build | every pull request, push and manual run |
+| End-to-end | Playwright against the real API and the real SPA, synchronous queue | push to `develop` and `main`, a pull request into `main`, a `release/*` pull request, a manual run. **Not** on a feature pull request into `develop` |
+
+**Why the browser suite is not on every feature pull request.** Measured on 2026-12-23 from the
+logs of successful runs: Playwright took 65-96 minutes of runner time, Backend 8-12 and Frontend
+2 (about 90% of every run), and with only about five jobs running at once and 22 runs queued, the
+short jobs waited 4-28 minutes behind browser suites. A feature pull request therefore runs
+Backend + Frontend on every push, and the run summary says in words that the browser suite was
+intentionally not run. Nothing reaches `main` without it: it runs on the push to `develop`, on the
+release pull request and on the `main` commit itself, and the production gate (below) refuses a run
+whose Playwright job did not succeed — a skipped job concludes `success`, so the gate checks the job,
+not only the run.
+
+**The verdict is the run's conclusion.** The old `CI result` job only read the other three, but it
+needed a runner of its own and stayed `queued` for up to 28 minutes after everything else had
+finished. A failed or timed-out job fails the run; a skipped browser suite on a feature pull request
+does not, and says so in the summary. `ci.yml` keeps one group per `main` commit that is never
+cancelled; pull requests and `develop` still cancel the superseded run.
 
 CI decides whether the code is healthy. **GREEN means the code is sound.** Nothing about a
 server, a secret or a domain can make it red.
@@ -117,7 +133,7 @@ It exits non-zero only when something is RED. It is read-only.
 | | CampaignsHub | digitalSmart | مهتم |
 |---|---|---|---|
 | CI workflow name | `CI` | `CI` | `CI` |
-| CI jobs | backend / frontend (+ e2e) | backend / frontend / e2e | backend / frontend / e2e + `CI result` |
+| CI jobs | backend / frontend (+ e2e) | backend / frontend / e2e | backend / frontend / e2e (e2e not on feature PRs) |
 | CI triggers | pull request | PR, push `main`, merge queue | PR, push `develop` and `main` |
 | Deploy separate from CI | yes | yes | yes |
 | Production trigger | push to `main` | push to `main`, gated by `PRODUCTION_ENABLED` | push to `main`, gated by `PRODUCTION_ENABLED` |

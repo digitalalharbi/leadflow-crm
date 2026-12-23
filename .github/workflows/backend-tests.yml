@@ -3,6 +3,11 @@ name: Backend tests
 on:
   # Called by CI (ci.yml), which owns every trigger: pull requests, pushes to develop and main.
   workflow_call:
+    inputs:
+      # Whether CI also runs the browser suite for this event (decided in ci.yml). Only used to say so.
+      e2e:
+        type: boolean
+        default: true
 
 
 jobs:
@@ -41,6 +46,18 @@ jobs:
         working-directory: backend
 
     steps:
+      - name: What this run covers
+        env:
+          E2E: ${{ inputs.e2e }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$E2E" = "true" ]; then
+            echo "CI scope: Backend + Frontend + End-to-end (Playwright) for this $EVENT." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "CI scope: Backend + Frontend only. End-to-end (Playwright) was intentionally NOT run on this feature pull request; it runs on push to develop, on release/* pull requests, on pull requests into main and on every main commit. The production gate refuses a commit whose Playwright job did not pass." >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice title=End-to-end skipped by design::Feature pull request: Playwright runs on develop, release/* and main."
+          fi
+
       - uses: actions/checkout@v4
 
       - name: Set up PHP

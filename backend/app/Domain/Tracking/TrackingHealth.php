@@ -56,12 +56,14 @@ class TrackingHealth
         $leads = $this->leadQuality($since);
         $won = $this->wonExports();
         $trend = $this->trend($days);
+        $before = $this->deliveredBefore($since);
+        $sync = $this->syncState();
 
-        $rows = collect(self::PLATFORMS)->map(function (string $p) use ($arrived, $tracked, $refused, $leads, $won, $conversion, $trend, $days) {
+        $rows = collect(self::PLATFORMS)->map(function (string $p) use ($arrived, $tracked, $refused, $leads, $won, $conversion, $trend, $days, $before, $sync) {
             $a = $arrived[$p] ?? ['accepted' => 0, 'duplicates' => 0, 'last' => null];
             $t = $tracked[$p] ?? ['events' => 0, 'last' => null];
             $r = $refused[$p] ?? 0;
-            $l = $leads[$p] ?? ['leads' => 0, 'missing_utm' => 0, 'unattributed' => 0, 'paid' => PlatformCapabilities::isPaid(PlatformCapabilities::sourceOf($p)), 'action' => null];
+            $l = $leads[$p] ?? ['leads' => 0, 'missing_utm' => 0, 'unattributed' => 0, 'paid' => PlatformCapabilities::isPaid(PlatformCapabilities::sourceOf($p)), 'action' => null, 'organic_unknown' => 0, 'classes' => array_fill_keys(LeadOrigins::CLASSES, 0)];
             $c = $conversion->get($p);
 
             $events = $a['accepted'] + $a['duplicates'] + $t['events'];
@@ -86,6 +88,12 @@ class TrackingHealth
                 'unattributed' => $l['unattributed'],
                 'unattributed_percent' => $l['paid'] && $l['leads'] > 0 ? round($l['unattributed'] / $l['leads'] * 100, 1) : null,
                 'origin_action' => $l['action'] ?? null,
+                // Organic and untraceable leads are a fact about how people arrive: counted here, never blamed.
+                'organic_unknown' => $l['organic_unknown'],
+                'origin_classes' => $l['classes'],
+                // Evidence behind the word: did it ever deliver before this window, and is its pull refusing us.
+                'delivered_before' => $before[$p] ?? false,
+                'sync_state' => $sync[$p] ?? null,
                 'offline' => $c === null ? null : [
                     'state' => $c['state'], 'configured' => $c['configured'], 'missing' => $c['missing'], 'sent' => (int) ($c['counts'][ConversionExport::SENT] ?? 0),
                     'failed' => (int) ($c['counts'][ConversionExport::FAILED] ?? 0), 'last_sent_at' => $c['last_sent_at'], 'last_error' => $c['last_error'],
@@ -205,12 +213,58 @@ class TrackingHealth
             if ($p === null) {
                 continue;
             }
-            $out[$p] ??= ['leads' => 0, 'missing_utm' => 0, 'unattributed' => 0, 'paid' => (bool) $row['paid'], 'action' => null];
+            $out[$p] ??= ['leads' => 0, 'missing_utm' => 0, 'unattributed' => 0, 'paid' => (bool) $row['paid'], 'action' => null, 'organic_unknown' => 0, 'classes' => array_fill_keys(LeadOrigins::CLASSES, 0)];
+            $out[$p]['organic_unknown'] += $row['classes']['organic'] + $row['classes']['untraceable'];
+
+            foreach ($row['classes'] as $class => $n) {
+                $out[$p]['classes'][$class] += $n;
+            }
+
             $out[$p]['leads'] += $row['leads'];
             $out[$p]['missing_utm'] += $row['no_utm'];
             $out[$p]['unattributed'] += $row['missing'];
             $out[$p]['action'] ??= $row['action'];
         }
+
+        return $out;
+    }
+
+    /** Platforms that delivered a lead before this window began: only those can have "gone silent". @return array<string,bool> */
+    private function deliveredBefore(Carbon $since): array
+    {
+        $out = [];
+
+        LeadSourceEvent::query()->where('received_at', '<', $since)->selectRaw('platform, count(*) as n')->groupBy('platform')->get()
+            ->each(function ($row) use (&$out) {
+                $p = $this->platformOf((string) $row->platform);
+                $p && $out[$p] = true;
+            });
+
+        return $out;
+    }
+
+    /**
+     * What each platform's own pull says: `error` when the platform refuses our credential, `failing` after failed tries.
+     * Read from the integration rows, never inferred. @return array<string,string>
+     */
+    private function syncState(): array
+    {
+        $out = [];
+
+        Integration::query()->where('is_active', true)->get(['provider', 'status', 'consecutive_failures'])->each(function ($i) use (&$out) {
+            $platform = $i->provider instanceof IntegrationProvider ? $i->provider->defaultPlatform()->value : (IntegrationProvider::tryFrom((string) $i->provider)?->defaultPlatform()->value);
+            $p = $platform ? $this->platformOf($platform) : null;
+
+            if ($p === null) {
+                return;
+            }
+
+            if ($i->status === Integration::ERROR) {
+                $out[$p] = 'error';
+            } elseif (($i->consecutive_failures ?? 0) > 0 && ($out[$p] ?? null) !== 'error') {
+                $out[$p] = 'failing';
+            }
+        });
 
         return $out;
     }
@@ -301,11 +355,24 @@ class TrackingHealth
         $winsWaiting = $offline !== null && ($offline['won_waiting'] ?? 0) > 0 && $offline['configured']
             && ($offline['won_last_sent_at'] === null || Carbon::parse($offline['won_last_sent_at'])->lt(now()->subHours(48)));
 
-        if (! $row['receiving'] || ($row['success_rate'] !== null && $row['success_rate'] < 80) || $winsWaiting) {
+        /*
+         * Silent is a risk only on evidence: it delivered before and has now stopped, or its own pull is refused.
+         * A connected platform that has never delivered and shows no error is waiting for its first lead.
+         */
+        $silent = ! $row['receiving'] && ($row['events'] > 0 || $row['delivered_before']);
+
+        if ($silent || $row['sync_state'] === 'error' || ($row['success_rate'] !== null && $row['success_rate'] < 80) || $winsWaiting) {
             return 'risk';
         }
 
-        if (($row['unattributed_percent'] ?? 0) >= 25 || ($row['duplicate_rate'] ?? 0) >= 33) {
+        if ($row['events'] === 0) {
+            return 'idle';
+        }
+
+        // A share of a handful of leads is noise: a single lead with nothing says nothing, two is the least.
+        $unattributed = ($row['unattributed_percent'] ?? 0) >= 25 && $row['unattributed'] >= 2;
+
+        if ($unattributed || $row['sync_state'] === 'failing' || ($row['duplicate_rate'] ?? 0) >= 33) {
             return 'attention';
         }
 
@@ -344,7 +411,7 @@ class TrackingHealth
                 $out[] = ['key' => 'won_not_sent', 'severity' => 'critical', 'platform' => $r['platform'], 'params' => ['hours' => 48, 'count' => $offline['won_waiting']], 'to' => 'health'];
             }
 
-            if ($r['connected'] && $r['events'] > 0 && ! $r['receiving']) {
+            if ($r['connected'] && ($r['events'] > 0 || $r['delivered_before']) && ! $r['receiving']) {
                 $out[] = ['key' => 'platform_silent', 'severity' => 'critical', 'platform' => $r['platform'], 'params' => ['hours' => 48], 'to' => 'health'];
             }
 
@@ -361,7 +428,7 @@ class TrackingHealth
         foreach ($rows as $r) {
             $share = $r['unattributed_percent'] ?? null;
 
-            if ($share !== null && $share >= 10 && $r['unattributed'] > 0 && $r['origin_action'] !== null) {
+            if ($share !== null && $share >= 10 && $r['unattributed'] >= 2 && $r['origin_action'] !== null) {
                 $out[] = [
                     'key' => $r['origin_action'] === 'reconnect' ? 'paid_reconnect' : 'paid_unlinked',
                     'severity' => $share >= 30 ? 'critical' : 'warning', 'platform' => $r['platform'],

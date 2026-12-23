@@ -3,6 +3,7 @@
 namespace App\Services\Integrations\Providers;
 
 use App\DataTransferObjects\IncomingLead;
+use App\Domain\Tracking\AttributionKeys;
 use App\Domain\Tracking\PlatformCapabilities;
 use App\Enums\IntegrationProvider;
 use App\Models\Integration;
@@ -71,6 +72,14 @@ abstract class AbstractLeadProvider implements LeadProviderInterface
 
             if ($canonical !== null && ! isset($mapped[$canonical])) {
                 $mapped[$canonical] = $value;
+            }
+        }
+
+        // The source's own spelling of campaign, ad set, ad and form (`Campaign Name`, `ad-squad-id`, `campaignId`):
+        // matched after folding, so a header's case or punctuation never costs the lead its campaign.
+        foreach (AttributionKeys::extract($payload, (array) $mapping) as $field => $value) {
+            if (in_array($field, ['campaign_id', 'campaign_name', 'adset_id', 'adset_name', 'ad_id', 'ad_name', 'form_id', 'form_name'], true) && blank($mapped[$field] ?? null)) {
+                $mapped[$field] = $value;
             }
         }
 

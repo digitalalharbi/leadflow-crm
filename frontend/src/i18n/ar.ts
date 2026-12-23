@@ -3379,7 +3379,7 @@ export default {
     platforms: { meta: 'ميتا', tiktok: 'تيك توك', snapchat: 'سناب شات', google_ads: 'جوجل', x: 'X', linkedin: 'لينكدإن', whatsapp: 'واتساب', landing_page: 'صفحات الهبوط' },
     health: {
       connected: 'متصل', receiving: 'يستقبل أحداثًا', atRisk: 'في خطر', window: 'الفترة', success: 'نسبة ما قُبل', events: 'حدث', never: 'لم يصل شيء',
-      offline: 'التحويلات الراجعة', wonWaiting: '{{count}} صفقة لم تُرسل', rejected: '{{count}} مرفوض', duplicates: '{{count}} مكرر', noUtm: '{{percent}}% بلا UTM', unattributed: '{{percent}}% بلا إسناد',
+      offline: 'التحويلات الراجعة', wonWaiting: '{{count}} صفقة لم تُرسل', organicUnknown: '{{count}} عضوي/غير معروف', syncError: 'الربط مرفوض', rejected: '{{count}} مرفوض', duplicates: '{{count}} مكرر', noUtm: '{{percent}}% بلا UTM', unattributed: '{{percent}}% بلا إسناد',
       status: { healthy: 'سليم', attention: 'يحتاج انتباه', risk: 'في خطر', idle: 'لا نشاط' },
     },
     origins: {

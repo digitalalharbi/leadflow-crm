@@ -14,7 +14,7 @@ vi.mock('@/features/conversations', () => ({
   fetchWhatsappCapability: vi.fn(() => Promise.resolve({ can_send: true, mode: 'live' })),
   fetchMessageTemplates: vi.fn(() => Promise.resolve({ templates: [], variables: [] })),
   fetchLeadMessages: vi.fn(() => Promise.resolve({
-    data: [{ id: 'm1', direction: 'outbound', channel: 'whatsapp', body: 'نكلمك لاحقًا', status: 'pending', scheduled_for: future, created_at: new Date().toISOString() }],
+    data: [{ id: 'm0', direction: 'outbound', channel: 'whatsapp', body: 'أهلًا بك', status: 'sent', automated: true, scheduled_for: null, created_at: new Date().toISOString() }, { id: 'm1', direction: 'outbound', channel: 'whatsapp', body: 'نكلمك لاحقًا', status: 'pending', scheduled_for: future, created_at: new Date().toISOString() }],
     meta: undefined,
   })),
   previewTemplate: vi.fn(),
@@ -46,6 +46,7 @@ describe('scheduled WhatsApp', () => {
     await waitFor(() => expect(send).toHaveBeenCalled())
     expect(send.mock.calls[0][1].scheduled_for).toBeUndefined()
 
+    expect(await screen.findByTestId('message-automated')).toBeTruthy()
     expect(await screen.findByTestId('message-scheduled')).toBeTruthy()
     await userEvent.click(screen.getByTestId('cancel-scheduled'))
     await waitFor(() => expect(cancel).toHaveBeenCalledWith('l1', 'm1'))

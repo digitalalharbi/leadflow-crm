@@ -3059,7 +3059,7 @@ export default {
     mockNotice: 'Demo mode: messages are recorded here but never reach the customer. Add a phone number id and an access token to send for real.',
     conversation: 'Conversation', noMessages: 'No messages yet',
     when: 'Send at', when_now: 'Now', when_hour: 'In an hour', when_tomorrow: 'Tomorrow 9am', when_custom: 'Pick a time',
-    schedule: 'Schedule', scheduledFor: 'Scheduled {{time}}', cancelSchedule: 'Cancel send',
+    automated: 'Automatic', schedule: 'Schedule', scheduledFor: 'Scheduled {{time}}', cancelSchedule: 'Cancel send',
     noMessagesHint: 'Start the conversation with a WhatsApp message.',
     send: 'Send', suggestReply: 'Suggest a reply', sendVia: 'Send via Mohtam', openWhatsapp: 'Open WhatsApp',
     messagePlaceholder: 'Write your message…',

@@ -3323,7 +3323,7 @@ export default {
     conversation: 'المحادثة',
     noMessages: 'ما فيه رسائل بعد',
     when: 'وقت الإرسال', when_now: 'الحين', when_hour: 'بعد ساعة', when_tomorrow: 'بكرة ٩ص', when_custom: 'وقت محدد',
-    schedule: 'جدولة', scheduledFor: 'مجدولة {{time}}', cancelSchedule: 'إلغاء الإرسال',
+    automated: 'تلقائي', schedule: 'جدولة', scheduledFor: 'مجدولة {{time}}', cancelSchedule: 'إلغاء الإرسال',
     noMessagesHint: 'ابدأ المحادثة برسالة واتساب.',
     send: 'إرسال',
     suggestReply: 'اقترح ردًا', sendVia: 'إرسال عبر مهتم',

@@ -3,6 +3,7 @@
 namespace App\Services\Whatsapp;
 
 use App\Domain\Automation\TemplatePicker;
+use App\Domain\Messaging\SendPreflight;
 use App\Enums\ActivityType;
 use App\Enums\MessageChannel;
 use App\Enums\MessageDirection;
@@ -432,6 +433,11 @@ class WhatsappSender
 
         if (! $to) {
             throw new RuntimeException('This lead has no usable phone number.');
+        }
+
+        // A double tap by a person: the same words to the same customer a moment ago. Automation has its own guardrails.
+        if ($actor !== null && SendPreflight::justSent($lead, 'whatsapp', (string) $attributes['body'])) {
+            throw new RuntimeException('The same message was just sent to this lead.');
         }
 
         $provider = $this->manager->providerFor($integration);

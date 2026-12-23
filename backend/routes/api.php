@@ -458,6 +458,8 @@ Route::prefix('v1')->group(function () {
             Route::post('/leads/{uuid}/messages', [LeadMessageController::class, 'store']);
             Route::post('/leads/{uuid}/messages/preview', [LeadMessageController::class, 'preview']);
             Route::post('/leads/{uuid}/messages/{message}/cancel', [LeadMessageController::class, 'cancel'])->whereUuid('message');
+            Route::post('/leads/{uuid}/messages/{message}/retry', [LeadMessageController::class, 'retry'])->whereUuid('message')->middleware('throttle:20,1');
+            Route::post('/leads/{uuid}/messages/preflight', [LeadMessageController::class, 'preflight'])->middleware('throttle:90,1');
             Route::post('/leads/{uuid}/whatsapp-opt-out', [LeadMessageController::class, 'optOut']);
             Route::get('/leads/{uuid}/reply-draft', [ReplyDraftController::class, 'show']);
             Route::post('/leads/{uuid}/reply-draft', [ReplyDraftController::class, 'store'])->middleware('throttle:20,1');

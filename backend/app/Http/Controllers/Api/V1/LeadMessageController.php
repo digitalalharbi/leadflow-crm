@@ -2,9 +2,14 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Messaging\SendPreflight;
 use App\Enums\ActivityType;
+use App\Enums\MessageDirection;
+use App\Enums\MessageStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\LeadMessageResource;
+use App\Jobs\RetryWhatsappMessage;
+use App\Jobs\SendEmailMessage;
 use App\Models\Lead;
 use App\Models\LeadMessage;
 use App\Models\MessageTemplate;
@@ -33,6 +38,7 @@ class LeadMessageController extends Controller
         private TemplateRenderer $renderer,
         private ActivityLogger $activities,
         private AuditLogger $audit,
+        private SendPreflight $preflight,
     ) {}
 
     public function index(Request $request, string $uuid)
@@ -130,6 +136,97 @@ class LeadMessageController extends Controller
         return $row && $this->sender->cancelScheduled($row)
             ? ApiResponse::noContent()
             : ApiResponse::error('This message is no longer waiting to be sent.', null, 422);
+    }
+
+    /** The most a person may press "try again" on one message: past that it is not a blip, it is a cause to fix. */
+    public const MANUAL_RETRIES = 3;
+
+    /**
+     * Every rule the sender would apply, read before anything is sent, so the composer can say what will not go and why.
+     * Writes nothing and sends nothing.
+     */
+    public function preflight(Request $request, string $uuid)
+    {
+        $lead = $this->lead($uuid);
+        $this->authorize('update', $lead);
+        abort_if($request->user()->isExternal(), 403, 'Your role does not include this.');
+
+        $data = $request->validate([
+            'channel' => ['required', 'in:whatsapp,email'],
+            'subject' => ['nullable', 'string', 'max:250'],
+            'body' => ['nullable', 'string', 'max:20000'],
+            'template_uuid' => ['nullable', 'uuid'],
+            'scheduled_for' => ['nullable', 'date', 'before:+90 days'],
+        ]);
+
+        $template = filled($data['template_uuid'] ?? null)
+            ? MessageTemplate::where('uuid', $data['template_uuid'])->where('channel', $data['channel'])->active()->first()
+            : null;
+
+        if (filled($data['template_uuid'] ?? null) && ! $template) {
+            return ApiResponse::error('That template is no longer available.', null, 422);
+        }
+
+        $body = filled($data['body'] ?? null) ? (string) $data['body'] : $template?->body;
+        $at = filled($data['scheduled_for'] ?? null) ? Carbon::parse($data['scheduled_for']) : null;
+        // A saved message left as written goes the way that will work outside the window: as its approved template.
+        $asTemplate = $template !== null && ! filled($data['body'] ?? null);
+
+        return ApiResponse::success($this->preflight->check($lead, $data['channel'], $body, $request->user(), $asTemplate, $at, subject: $data['subject'] ?? $template?->subject));
+    }
+
+    /**
+     * A person sends a failed message again.
+     *
+     * The same row, the same words, the same recipe; it goes back through the sender's own retry job, which checks again
+     * that the customer has not opted out and that the channel is still connected. Refused here when a rule the sender
+     * would apply still holds, so pressing it again cannot do what the first press could not.
+     */
+    public function retry(Request $request, string $uuid, string $message)
+    {
+        $lead = $this->lead($uuid);
+        $this->authorize('update', $lead);
+
+        $row = LeadMessage::query()
+            ->where('uuid', $message)->where('lead_id', $lead->id)
+            ->where('direction', MessageDirection::Outbound->value)
+            ->firstOrFail();
+
+        if ($row->status !== MessageStatus::Failed) {
+            return ApiResponse::error('Only a failed message can be sent again.', null, 422);
+        }
+
+        $tries = (int) ($row->context['manual_retries'] ?? 0);
+
+        if ($tries >= self::MANUAL_RETRIES) {
+            return ApiResponse::error('This message was tried again several times. Fix the cause, then write it again.', null, 422);
+        }
+
+        $channel = $row->channel->value;
+        $spec = (array) $row->send_spec;
+        $check = $this->preflight->check($lead, $channel, null, $request->user(), retry: true, kind: $channel === 'whatsapp' ? (string) ($spec['kind'] ?? 'text') : null);
+
+        if (! $check['can_send']) {
+            $why = collect($check['checks'])->firstWhere('level', SendPreflight::BLOCK);
+
+            return ApiResponse::error('This message cannot be sent again now.', ['reason' => [(string) ($why['key'] ?? 'blocked')]], 422);
+        }
+
+        $row->forceFill([
+            'status' => MessageStatus::Pending,
+            'attempts' => 0,
+            'failed_at' => null,
+            'failure_code' => null,
+            'failure_reason' => null,
+            'context' => array_merge((array) $row->context, ['manual_retries' => $tries + 1]),
+        ])->save();
+
+        // The first attempt runs now, in the person's request, so what came of it is in the answer.
+        $channel === 'email' ? SendEmailMessage::dispatchSync($row->id) : RetryWhatsappMessage::dispatchSync($row->id);
+
+        $this->audit->log('lead_message.retried', $request->user(), $lead, ['message' => $row->uuid, 'channel' => $channel, 'attempt' => $tries + 1]);
+
+        return ApiResponse::success(['message' => new LeadMessageResource($row->refresh()->load('user:id,uuid,name'))]);
     }
 
     /** Preview a template filled in for this lead, before anyone sends it. */

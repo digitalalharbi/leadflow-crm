@@ -205,7 +205,7 @@ function RowsCard({
                   <Td className="tabular">{formatNumber(row.total, lang)}</Td>
                   <Td className="tabular hidden sm:table-cell">{formatNumber(row.qualified, lang)}</Td>
                   <Td className="tabular hidden sm:table-cell">{formatNumber(row.won, lang)}</Td>
-                  <Td className="tabular" dir="ltr">{row.conversion_rate}%</Td>
+                  <Td className="tabular" dir="ltr">{row.conversion_rate === null ? '—' : `${row.conversion_rate}%`}</Td>
                 </Tr>
               ))}
             </tbody>

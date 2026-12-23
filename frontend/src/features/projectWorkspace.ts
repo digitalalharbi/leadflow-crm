@@ -18,8 +18,8 @@ export interface ReportRow {
   appointments: number
   won: number
   lost: number
-  conversion_rate: number
-  share: number
+  conversion_rate: number | null
+  share: number | null
 }
 
 export interface ProjectActivity {

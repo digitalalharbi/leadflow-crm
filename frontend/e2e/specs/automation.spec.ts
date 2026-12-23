@@ -160,7 +160,11 @@ test.describe('الأتمتة — rules', () => {
     const rules = page.getByTestId('rules-list')
     await expect(rules).toContainText('متوقفة')
 
+    // On passes through the sheet (who it reaches now + a dry run); only its last button starts the rule.
     await page.getByRole('button', { name: 'تشغيل' }).first().click()
+    await expect(page.getByTestId('enable-sheet')).toBeVisible()
+    await expect(rules).toContainText('متوقفة')
+    await page.getByTestId('enable-confirm').click()
     await expect(rules).toContainText('تعمل')
   })
 
@@ -186,45 +190,19 @@ test.describe('الأتمتة — rules', () => {
     await expect(rules).not.toContainText('0 شرط')
   })
 
-  test('a rule reads as a path — trigger, condition, then its actions', async ({ page }) => {
+  test('a rule is a card: a why box, an arrow, a decision box, and the count it opens', async ({ page }) => {
     await page.getByTestId('install-hot_lead_priority').click()
 
-    const flow = page.locator('[data-testid^="rule-flow-"]').first()
-    await expect(flow).toBeVisible()
-    await expect(flow.locator('li[data-kind="trigger"]')).toHaveCount(1)
-    await expect(flow.locator('li[data-kind="condition"]')).toHaveCount(1)
-    expect(await flow.locator('li[data-kind="action"]').count()).toBeGreaterThan(0)
+    const card = page.locator('[data-testid^="rule-row-"]').first()
+    await expect(card).toBeVisible()
+    await expect(card.locator('[data-testid^="rule-why-"]')).toBeVisible()
+    await expect(card.locator('[data-testid^="rule-does-"]')).toBeVisible()
+
+    // The count is a link to exactly the list it counted, never a bare number.
+    await expect(card.locator('[data-testid^="rule-match-"]')).toHaveAttribute('href', /\/leads\?rule_match=/)
 
     // Values are in the product's own words, never the stored key.
-    await expect(flow).not.toContainText(/\bhot\b/)
-  })
-
-  test('the numbers on top say how much the automation is doing', async ({ page }) => {
-    await expect(page.getByTestId('automation-kpis')).toBeVisible()
-  })
-
-  test('the summary opens with eight numbers, each against the period before', async ({ page }) => {
-    for (const key of ['all_actions', 'auto_contacted', 'follow_ups', 'qualified', 'appointments', 'needs_human', 'failed', 'inactive_rules']) {
-      await expect(page.getByTestId(`card-${key}`)).toBeVisible()
-    }
-
-    await expect(page.getByTestId('automation-funnel')).toBeVisible()
-    await expect(page.getByTestId('automation-success')).toBeVisible()
-  })
-
-  test('a summary card opens the history behind it', async ({ page }) => {
-    await page.getByTestId('card-failed').click()
-
-    await expect(page.getByTestId('action-history')).toBeVisible()
-    await expect(page.getByTestId('history-filter-failed')).toHaveAttribute('aria-selected', 'true')
-  })
-
-  test('routines say how often they run and whether they have', async ({ page }) => {
-    await page.getByRole('tab', { name: 'الروتين' }).click()
-
-    await expect(page.getByTestId('routine-sla_guardian')).toBeVisible()
-    await expect(page.getByTestId('routine-no_reply_review')).toBeVisible()
-    await expect(page.getByTestId('routine-lead_quality_review')).toBeVisible()
+    await expect(card).not.toContainText(/\bhot\b/)
   })
 
   test('the builder saves a rule that recommends instead of acting', async ({ page }) => {
@@ -235,7 +213,7 @@ test.describe('الأتمتة — rules', () => {
     await dialog.getByTestId('mode-recommend').click()
     await dialog.getByTestId('save-rule').click()
 
-    const row = page.getByTestId('rules-list').locator('li', { hasText: 'توصية من الاختبار' })
+    const row = page.getByTestId('rules-list').locator('li[data-testid^="rule-row-"]', { hasText: 'توصية من الاختبار' })
     await expect(row).toContainText('توصية')
   })
 

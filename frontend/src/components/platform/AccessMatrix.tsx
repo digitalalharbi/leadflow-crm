@@ -3,6 +3,7 @@ import { Check, Minus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { apiGet } from '@/lib/api'
 import { Skeleton } from '@/components/ui'
+import { Hint } from '@/components/boards/Hint'
 
 interface Matrix {
   roles: string[]
@@ -22,8 +23,7 @@ export function AccessMatrix({ tenantId }: { tenantId: string }) {
 
   return (
     <section data-testid="access-matrix">
-      <h4 className="label-caps mb-1">{t('platformAdmin.matrix')}</h4>
-      <p className="t-caption mb-2">{t('platformAdmin.matrixHint')}</p>
+      <h4 className="label-caps mb-2">{t('platformAdmin.matrix')} <Hint text={t('platformAdmin.matrixHint')} /></h4>
       <div className="overflow-x-auto rounded-lg border border-[var(--color-line)]">
         <table className="w-full min-w-[40rem] text-[0.875rem]">
           <thead>

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BarChart3, Check, Copy, ExternalLink, Plus, QrCode, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Drawer, Input, Select, Skeleton } from '@/components/ui'
+import { Button, Drawer, Input, ChoiceSelect, Skeleton } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import { ApiError } from '@/lib/api'
 import { useApiError } from '@/hooks/useApiError'
@@ -12,6 +12,7 @@ import { CHANNELS, createLink, fetchAttributionOptions, type Channel, type LinkI
 import { fetchDestinations, fetchForms, UTM_DEFAULTS, utmSlug, validParamName, withParams } from '@/features/hub'
 import { useUi } from '@/stores/ui'
 import { CHANNEL_ICON } from './channels'
+import { Hint } from '@/components/boards/Hint'
 
 const STEPS = ['project', 'source', 'destination', 'tracking', 'review'] as const
 type Step = (typeof STEPS)[number]
@@ -180,7 +181,7 @@ export function LinkWizard({ open, onClose, onAnalytics, onQr, preset }: { open:
             <Button variant="secondary" icon={<ExternalLink className="size-4" />} onClick={() => window.open(made.url, '_blank', 'noopener,noreferrer')} data-testid="wizard-test">{t('hub.wizard.test')}</Button>
             <Button className="col-span-2" icon={<BarChart3 className="size-4" />} onClick={() => onAnalytics(made)} data-testid="wizard-analytics">{t('hub.wizard.analytics')}</Button>
           </div>
-          <p className="t-caption text-[var(--color-ink-subtle)]">{t('hub.wizard.testHint')}</p>
+          <div className="flex justify-center"><Hint text={t('hub.wizard.testHint')} /></div>
         </div>
       ) : (
         <div className="space-y-5">
@@ -195,18 +196,18 @@ export function LinkWizard({ open, onClose, onAnalytics, onQr, preset }: { open:
 
           {step === 'project' && (
             <section className="space-y-4" data-testid="wizard-step-project">
-              <p className="text-[0.9375rem] text-[var(--color-ink-muted)]">{t('hub.wizard.projectHint')}</p>
+              <div className="flex justify-end"><Hint text={t('hub.wizard.projectHint')} /></div>
               {!projects ? <Skeleton className="h-10" /> : (
-                <Select label={t('tracking.project')} value={draft.project_id} onChange={(e) => setDraft((d) => ({ ...d, project_id: e.target.value, property_id: '' }))} data-testid="wizard-project">
-                  <option value="">{t('hub.wizard.choose')}</option>
+                <ChoiceSelect label={t('tracking.project')} value={draft.project_id} onChange={(e) => setDraft((d) => ({ ...d, project_id: e.target.value, property_id: '' }))} data-testid="wizard-project">
+                  <option value="" disabled>{t('hub.wizard.choose')}</option>
                   {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                </Select>
+                </ChoiceSelect>
               )}
               {(properties?.length ?? 0) > 0 && (
-                <Select label={t('hub.wizard.unit')} hint={t('common.optional')} value={draft.property_id} onChange={(e) => set('property_id', e.target.value)} data-testid="wizard-property">
+                <ChoiceSelect label={t('hub.wizard.unit')} hint={t('common.optional')} value={draft.property_id} onChange={(e) => set('property_id', e.target.value)} data-testid="wizard-property">
                   <option value="">—</option>
                   {properties!.map((p) => <option key={p.id} value={p.id}>{p.code}</option>)}
-                </Select>
+                </ChoiceSelect>
               )}
             </section>
           )}
@@ -225,22 +226,22 @@ export function LinkWizard({ open, onClose, onAnalytics, onQr, preset }: { open:
                 })}
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Select label={t('hub.wizard.campaign')} hint={t('common.optional')} value={draft.campaign_id} onChange={(e) => set('campaign_id', e.target.value)} data-testid="wizard-campaign">
+                <ChoiceSelect label={t('hub.wizard.campaign')} hint={t('common.optional')} value={draft.campaign_id} onChange={(e) => set('campaign_id', e.target.value)} data-testid="wizard-campaign">
                   <option value="">—</option>
                   {(options?.campaigns ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </Select>
-                <Select label={t('hub.wizard.ad')} hint={t('common.optional')} value={draft.ad_id} onChange={(e) => set('ad_id', e.target.value)} data-testid="wizard-ad">
+                </ChoiceSelect>
+                <ChoiceSelect label={t('hub.wizard.ad')} hint={t('common.optional')} value={draft.ad_id} onChange={(e) => set('ad_id', e.target.value)} data-testid="wizard-ad">
                   <option value="">—</option>
                   {(options?.ads ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </Select>
-                <Select label={t('hub.wizard.creative')} hint={t('common.optional')} value={draft.creative_id} onChange={(e) => set('creative_id', e.target.value)} data-testid="wizard-creative">
+                </ChoiceSelect>
+                <ChoiceSelect label={t('hub.wizard.creative')} hint={t('common.optional')} value={draft.creative_id} onChange={(e) => set('creative_id', e.target.value)} data-testid="wizard-creative">
                   <option value="">—</option>
                   {(options?.creatives ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </Select>
-                <Select label={t('hub.wizard.partner')} hint={t('common.optional')} value={draft.partner_id} onChange={(e) => set('partner_id', e.target.value)} data-testid="wizard-partner">
+                </ChoiceSelect>
+                <ChoiceSelect label={t('hub.wizard.partner')} hint={t('common.optional')} value={draft.partner_id} onChange={(e) => set('partner_id', e.target.value)} data-testid="wizard-partner">
                   <option value="">—</option>
                   {(options?.partners ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </Select>
+                </ChoiceSelect>
               </div>
               <Input label={t('tracking.name')} value={draft.name} placeholder={suggested} onChange={(e) => set('name', e.target.value)} data-testid="wizard-name" />
             </section>
@@ -259,10 +260,10 @@ export function LinkWizard({ open, onClose, onAnalytics, onQr, preset }: { open:
               </div>
               {draft.mode === 'landing' ? (
                 <div className="space-y-2">
-                  <Select label={t('hub.wizard.form')} value={draft.landing_form_id} onChange={(e) => set('landing_form_id', e.target.value)} data-testid="wizard-form">
-                    <option value="">{t('hub.wizard.choose')}</option>
+                  <ChoiceSelect label={t('hub.wizard.form')} value={draft.landing_form_id} onChange={(e) => set('landing_form_id', e.target.value)} data-testid="wizard-form">
+                    <option value="" disabled>{t('hub.wizard.choose')}</option>
                     {(forms ?? []).filter((f) => f.status !== 'archived').map((f) => <option key={f.id} value={f.id}>{f.name}{f.status === 'draft' ? ` (${t('hub.forms.status.draft')})` : ''}</option>)}
-                  </Select>
+                  </ChoiceSelect>
                   {forms?.length === 0 && <p className="t-caption text-[var(--color-ink-subtle)]" data-testid="wizard-no-forms">{t('hub.wizard.noForms')}</p>}
                   {form?.status === 'draft' && <p className="t-caption text-[var(--color-warning)]" data-testid="wizard-draft-form">{t('hub.wizard.draftForm')}</p>}
                 </div>
@@ -293,8 +294,7 @@ export function LinkWizard({ open, onClose, onAnalytics, onQr, preset }: { open:
                 ))}
               </div>
               <div data-testid="wizard-destinations">
-                <p className="font-semibold">{t('hub.wizard.sendsTo')}</p>
-                <p className="t-caption mb-2 text-[var(--color-ink-subtle)]">{t('hub.wizard.sendsToHint')}</p>
+                <p className="mb-2 font-semibold">{t('hub.wizard.sendsTo')} <Hint text={t('hub.wizard.sendsToHint')} /></p>
                 {!destinations ? <Skeleton className="h-10" /> : destinations.length === 0 ? <p className="t-caption" data-testid="wizard-no-destinations">{t('hub.wizard.noDestinations')}</p> : (
                   <ul className="space-y-1">
                     {destinations.filter((d) => !d.project || d.project.id === draft.project_id).map((d) => (

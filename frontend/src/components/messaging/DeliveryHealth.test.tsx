@@ -1,0 +1,58 @@
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import i18n from '@/i18n'
+import { DeliveryBoard } from './DeliveryBoard'
+import { SenderHealth } from './SenderHealth'
+
+const sender = vi.hoisted(() => ({ value: { state: 'unreachable', reason: 'resolver', provider: 'smtp', address: 'a@x.test', domain: 'x.test', records: null } as Record<string, unknown> }))
+
+vi.mock('@/features/messaging', async (original) => ({
+  ...(await original<typeof import('@/features/messaging')>()),
+  fetchSenderDomain: vi.fn(() => Promise.resolve(sender.value)),
+  sendTestToMyself: vi.fn(() => Promise.resolve({ sent_to: 'me@x.test', from: 'a@x.test', simulated: false })),
+  fetchDelivery: vi.fn(() => Promise.resolve({
+    days: 7, reply_days: 7, templates: [],
+    channels: {
+      whatsapp: { total: 4, sent: 4, delivered: 3, read: 2, replied: 1, failed: 1, bounced: null, opted_out: 0, pending: 0, simulated: 0, signals: { delivered: true, read: true }, failures: [{ group: 'window_closed', kind: 'delivery', actor: 'admin', count: 1, last_at: null }] },
+    },
+  })),
+  fetchAffectedLeads: vi.fn(() => Promise.resolve({ leads: [{ id: 'lead-1', name: 'عميل تجريبي', at: null, reason: null }] })),
+}))
+
+beforeAll(async () => { await i18n.changeLanguage('ar') })
+
+const wrap = (ui: React.ReactNode) => render(<MemoryRouter><QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider></MemoryRouter>)
+
+describe('sender domain card', () => {
+  it('shows dashes, not red marks, when DNS could not be read', async () => {
+    wrap(<SenderHealth />)
+
+    expect(await screen.findByTestId('sender-unread')).toBeInTheDocument()
+    for (const name of ['spf', 'dkim', 'dmarc']) expect(screen.getByTestId(`record-${name}`)).toHaveAttribute('data-state', 'none')
+  })
+
+  it('marks a missing record red and a published one green', async () => {
+    sender.value = { state: 'partial', reason: null, provider: 'smtp', address: 'a@x.test', domain: 'x.test', records: { spf: 'ok', dkim: 'missing', dmarc: 'unknown' } }
+    wrap(<SenderHealth />)
+
+    await waitFor(() => expect(screen.getByTestId('record-spf')).toHaveAttribute('data-state', 'ok'))
+    expect(screen.getByTestId('record-dkim')).toHaveAttribute('data-state', 'missing')
+    expect(screen.getByTestId('record-dmarc')).toHaveAttribute('data-state', 'unknown')
+  })
+})
+
+describe('delivery board leads one tap away', () => {
+  it('shows a dash for a signal a channel never gives and opens the affected leads from a reason', async () => {
+    wrap(<DeliveryBoard />)
+
+    expect(await screen.findByTestId('delivery-whatsapp')).toHaveTextContent('—')
+    await userEvent.click(await screen.findByTestId('open-whatsapp-window_closed'))
+
+    const lead = await screen.findByTestId('affected-lead')
+    expect(lead).toHaveTextContent('عميل تجريبي')
+    expect(lead).toHaveAttribute('href', '/leads/lead-1')
+  })
+})

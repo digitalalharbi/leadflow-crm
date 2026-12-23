@@ -69,9 +69,11 @@ use App\Http\Controllers\Api\V1\MailboxOAuthController;
 use App\Http\Controllers\Api\V1\McpController;
 use App\Http\Controllers\Api\V1\MessageCampaignController;
 use App\Http\Controllers\Api\V1\MessageDeliveryController;
+use App\Http\Controllers\Api\V1\MessageSenderController;
 use App\Http\Controllers\Api\V1\MessageTemplateController;
 use App\Http\Controllers\Api\V1\MetaLeadgenController;
 use App\Http\Controllers\Api\V1\MetaOAuthController;
+use App\Http\Controllers\Api\V1\MyDayController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\NotificationPreferenceController;
 use App\Http\Controllers\Api\V1\PartnerController;
@@ -93,6 +95,7 @@ use App\Http\Controllers\Api\V1\QualificationDecisionController;
 use App\Http\Controllers\Api\V1\QualificationRulesController;
 use App\Http\Controllers\Api\V1\ReadinessController;
 use App\Http\Controllers\Api\V1\ReplyDraftController;
+use App\Http\Controllers\Api\V1\ReportBoardsController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\ReportLayoutController;
 use App\Http\Controllers\Api\V1\ReportScheduleController;
@@ -108,6 +111,7 @@ use App\Http\Controllers\Api\V1\SettingsController;
 use App\Http\Controllers\Api\V1\SheetSourceController;
 use App\Http\Controllers\Api\V1\SnapchatLeadWebhookController;
 use App\Http\Controllers\Api\V1\SuperAdmin\InvoiceController;
+use App\Http\Controllers\Api\V1\SuperAdmin\OrganizationBoardController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlanController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlatformController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlatformOAuthAppsController;
@@ -129,6 +133,7 @@ use App\Http\Controllers\Api\V1\WebhookController;
 use App\Http\Controllers\Api\V1\WebhookSubscriptionController;
 use App\Http\Controllers\Api\V1\WhatsappSettingsController;
 use App\Http\Controllers\Api\V1\WhatsappWebhookController;
+use App\Http\Controllers\Api\V1\WorkBoardController;
 use App\Http\Controllers\Api\V1\WorkQueueController;
 use App\Http\Controllers\Api\V1\WorkspaceController;
 use App\Http\Controllers\Api\V1\WslaWebhookController;
@@ -392,6 +397,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/companies/{uuid}/projects', [CompanyController::class, 'projects']);
 
             // Tasks
+            Route::get('/tasks/board', [WorkBoardController::class, 'show']);
             Route::get('/tasks', [TaskController::class, 'index']);
             Route::post('/tasks', [TaskController::class, 'store']);
             Route::patch('/tasks/{uuid}', [TaskController::class, 'update'])->whereUuid('uuid');
@@ -478,6 +484,10 @@ Route::prefix('v1')->group(function () {
 
             Route::get('/pipeline', [PipelineController::class, 'index']);
             Route::get('/pipeline/overview', [PipelineController::class, 'overview']);
+            Route::get('/pipeline/forecast', [PipelineController::class, 'forecast']);
+            Route::get('/pipeline/win-loss', [PipelineController::class, 'winLoss']);
+            Route::put('/pipeline/stage-probabilities', [PipelineController::class, 'setProbabilities']);
+            Route::put('/pipeline/leads/{uuid}/value', [PipelineController::class, 'setValue']);
 
             // Follow-ups
             Route::get('/follow-ups', [FollowUpController::class, 'index']);
@@ -491,6 +501,10 @@ Route::prefix('v1')->group(function () {
             Route::get('/work/next', [WorkQueueController::class, 'next']);
             Route::get('/work/summary', [WorkQueueController::class, 'summary']);
             Route::post('/work/outcome', [WorkQueueController::class, 'outcome']);
+
+            // One person's day as one queue, and the team's queue health for those who see every lead.
+            Route::get('/my-day', [MyDayController::class, 'show']);
+            Route::get('/my-day/team', [MyDayController::class, 'team']);
 
             // Automation rules — written by the workspace, not by a developer.
             Route::get('/automation/schema', [AutomationRuleController::class, 'schema']);
@@ -525,6 +539,8 @@ Route::prefix('v1')->group(function () {
             Route::post('/projects/{uuid}/automation-pack/activate', [AutomationCentreController::class, 'activatePack'])->whereUuid('uuid');
             Route::post('/projects/{uuid}/automation-pack/pause', [AutomationCentreController::class, 'pausePack'])->whereUuid('uuid');
             Route::patch('/projects/{uuid}/scoring', [AutomationCentreController::class, 'updateScoring'])->whereUuid('uuid');
+            Route::post('/automation/match-preview', [AutomationRuleController::class, 'matchPreview']);
+            Route::get('/automation/match-counts', [AutomationRuleController::class, 'matchCounts']);
             Route::get('/automation/rules', [AutomationRuleController::class, 'index']);
             Route::post('/automation/rules', [AutomationRuleController::class, 'store']);
             Route::patch('/automation/rules/{uuid}', [AutomationRuleController::class, 'update']);
@@ -663,6 +679,7 @@ Route::prefix('v1')->group(function () {
             // Reports
             Route::get('/reports', [ReportController::class, 'index']);
             Route::get('/reports/insights', [ReportController::class, 'insights']);
+            Route::get('/reports/boards', ReportBoardsController::class)->middleware('throttle:60,1');
             Route::get('/report-shares', [ReportShareController::class, 'index']);
             Route::post('/report-shares', [ReportShareController::class, 'store']);
             Route::post('/report-shares/draft', [ReportShareController::class, 'draft']);
@@ -870,6 +887,9 @@ Route::prefix('v1')->group(function () {
             Route::post('/message-templates/gallery/install', [MessageTemplateController::class, 'installGallery']);
             Route::post('/message-templates/{uuid}/approval', [MessageTemplateController::class, 'approval']);
             Route::get('/messaging/delivery', [MessageDeliveryController::class, 'show']);
+            Route::get('/messaging/delivery/leads', [MessageDeliveryController::class, 'leads']);
+            Route::get('/messaging/sender-domain', [MessageSenderController::class, 'domain'])->middleware('throttle:10,1');
+            Route::post('/messaging/test-send', [MessageSenderController::class, 'testSend'])->middleware('throttle:5,1');
             Route::post('/message-templates/preview', [MessageTemplateController::class, 'preview'])->middleware('throttle:60,1');
             Route::post('/message-templates/preview-text', [MessageTemplateController::class, 'previewText'])->middleware('throttle:60,1');
             Route::post('/message-templates/test', [MessageTemplateController::class, 'test'])->middleware('throttle:5,1');
@@ -947,6 +967,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/oauth-apps', [PlatformOAuthAppsController::class, 'index']);
             Route::post('/oauth-apps/{provider}/test', [PlatformOAuthAppsController::class, 'test'])->middleware('throttle:10,1');
             Route::get('/stats', [TenantController::class, 'stats']);
+            Route::get('/organizations/board', [OrganizationBoardController::class, 'index']);
             Route::get('/tenants', [TenantController::class, 'index']);
             Route::post('/tenants', [TenantController::class, 'store']);
             Route::get('/tenants/{uuid}', [TenantController::class, 'show']);

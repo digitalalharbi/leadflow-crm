@@ -29,6 +29,7 @@ const DesignSystemPage = import.meta.env.DEV
   : () => null
 const EmailsPage = lazy(() => import('@/pages/Emails').then((m) => ({ default: m.EmailsPage })))
 const AccessPage = lazy(() => import('@/pages/Access').then((m) => ({ default: m.AccessPage })))
+const MyDayPage = lazy(() => import('@/pages/MyDay').then((m) => ({ default: m.MyDayPage })))
 const WorkPage = lazy(() => import('@/pages/Work').then((m) => ({ default: m.WorkPage })))
 // A phone gets the sales flow's own screens, as chunks of their own: the desktop lead page and its charts are never downloaded there.
 // The public pages: no session, no app chrome, each its own small chunk.
@@ -54,6 +55,7 @@ const LeadsPage = lazy(() => import('@/pages/Leads').then((m) => ({ default: m.L
 const LeadDetailPage = lazy(() => import('@/pages/LeadDetail').then((m) => ({ default: m.LeadDetailPage })))
 const PipelinePage = lazy(() => import('@/pages/Pipeline').then((m) => ({ default: m.PipelinePage })))
 const InboxPage = lazy(() => import('@/pages/Inbox').then((m) => ({ default: m.InboxPage })))
+const TasksBoardPage = lazy(() => import('@/pages/TasksBoard').then((m) => ({ default: m.TasksBoardPage })))
 const FollowUpsPage = lazy(() => import('@/pages/FollowUps').then((m) => ({ default: m.FollowUpsPage })))
 const CompaniesPage = lazy(() => import('@/pages/Companies').then((m) => ({ default: m.CompaniesPage })))
 const ProjectsPage = lazy(() => import('@/pages/Projects').then((m) => ({ default: m.ProjectsPage })))
@@ -276,6 +278,7 @@ export function App() {
             element={
               <Suspense fallback={<PageFallback />}>
                 <Routes>
+                  <Route path="/my-day" element={<RequirePermission any={['leads.execute']}><MyDayPage /></RequirePermission>} />
                   <Route path="/work" element={<RequirePermission any={['leads.execute']}><WorkRoute /></RequirePermission>} />
                   <Route path="/data-quality" element={<RequirePermission any={['leads.view']}><DataQualityPage /></RequirePermission>} />
                   <Route path="/automation" element={<RequirePermission any={['automation.view']}><RequireFeature any={['automations']}><AutomationPage /></RequireFeature></RequirePermission>} />
@@ -293,6 +296,7 @@ export function App() {
                   <Route path="/creatives" element={<RequirePermission any={['campaigns.view']}><CreativesPage /></RequirePermission>} />
                   <Route path="/campaigns/:id" element={<RequirePermission any={['campaigns.view']}><CampaignDetailPage /></RequirePermission>} />
                   <Route path="/inbox" element={<RequirePermission any={['leads.view']}><InboxPage /></RequirePermission>} />
+                  <Route path="/tasks" element={<RequirePermission any={['leads.execute']}><TasksBoardPage /></RequirePermission>} />
                   <Route path="/follow-ups" element={<RequirePermission any={['leads.view']}><FollowUpsPage /></RequirePermission>} />
                   <Route path="/companies" element={<RequirePermission any={['companies.view']}><CompaniesPage /></RequirePermission>} />
                   <Route path="/projects" element={<RequirePermission any={['projects.view']}><ProjectsPage /></RequirePermission>} />

@@ -5,7 +5,7 @@ import { describeCondition } from '@/components/automation/RuleFlow'
 import { isGroup, type DryRun, type RuleAction, type RuleConditionItem } from '@/features/automation'
 import { cn } from '@/lib/cn'
 
-const ACTION_ICON: Record<string, LucideIcon> = {
+export const ACTION_ICON: Record<string, LucideIcon> = {
   assign: UserCheck, change_stage: ArrowRightLeft, adjust_score: TrendingUp, add_tag: Tag, remove_tag: Tag, create_task: ListChecks,
   escalate_sla: Bell, schedule_follow_up: ListChecks, add_note: StickyNote, notify: Bell, stop_follow_ups: Octagon,
   send_whatsapp: MessageCircle, send_email: Mail, share_file: FileText,

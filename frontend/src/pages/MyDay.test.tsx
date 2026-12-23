@@ -1,0 +1,89 @@
+import { describe, expect, it, vi } from 'vitest'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MyDayPage } from './MyDay'
+import { teamLink } from '@/features/myDay'
+import { useAuth } from '@/stores/auth'
+
+const post = vi.fn().mockResolvedValue({ recorded: 'ok', next: null })
+const patch = vi.fn().mockResolvedValue({})
+const soon = new Date(Date.now() + 10 * 60_000).toISOString()
+
+const board = {
+  items: [
+    { id: 'a', name: 'عميل جديد', phone: '0500000001', whatsapp: '966500000001', city: 'الرياض', status: 'new', temperature: null, kind: 'first_contact', kinds: ['first_contact'], sla: { kind: 'first_contact', deadline: soon, minutes_left: 10, state: 'ok' }, waiting_since: null, due_at: null, follow_up_id: null, appointment_at: null },
+    { id: 'b', name: 'متابعة متأخرة', phone: '0500000002', whatsapp: '966500000002', city: null, status: 'contacted', temperature: null, kind: 'overdue', kinds: ['overdue', 'reply'], sla: null, waiting_since: null, due_at: new Date(Date.now() - 3_600_000).toISOString(), follow_up_id: 'f1', appointment_at: null },
+    { id: 'c', name: 'زيارة اليوم', phone: null, whatsapp: null, city: null, status: 'appointment', temperature: null, kind: 'appointment', kinds: ['appointment'], sla: null, waiting_since: null, due_at: null, follow_up_id: null, appointment_at: new Date().toISOString() },
+  ],
+  counts: { first_contact: 1, reply: 1, appointment: 1, overdue: 1, today: 0, total: 3 },
+  truncated: false,
+  snooze: { hour: '2026-12-23T10:00:00Z', tonight: '2026-12-23T17:00:00Z', tomorrow: '2026-12-24T06:00:00Z' },
+  generated_at: new Date().toISOString(),
+}
+
+vi.mock('@/lib/api', () => ({
+  apiGet: vi.fn().mockImplementation((url: string) => Promise.resolve(url === '/my-day' ? board : { reps: [], idle: 0, unassigned: 0, totals: { open: 0, late: 0, no_touch: 0, waiting: 0 } })),
+  apiPost: (...args: unknown[]) => post(...args),
+  apiPatch: (...args: unknown[]) => patch(...args),
+}))
+
+function mount() {
+  useAuth.setState({ user: { id: 'u', role: 'sales', permissions: ['leads.view', 'leads.execute'] } as never })
+
+  return render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter><MyDayPage /></MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+describe('My day', () => {
+  it('lists every kind in server order, with a countdown on the first contact and a count per kind', async () => {
+    mount()
+    const first = await screen.findByTestId('day-card-a')
+    expect(first.getAttribute('data-kind')).toBe('first_contact')
+    expect(screen.getByTestId('sla-a').getAttribute('data-state')).toBe('ok')
+    expect(screen.getAllByTestId(/^day-card-/)).toHaveLength(3)
+    // The chip's count is the server's; picking a kind shows the leads that carry it (a lead on two lists shows under both).
+    await userEvent.click(screen.getByTestId('day-kind-reply'))
+    expect(screen.getAllByTestId(/^day-card-/)).toHaveLength(1)
+    expect(screen.getByTestId('day-card-b')).toBeTruthy()
+  })
+
+  it('completes with one tap, snoozes a follow-up with a chip, and offers neither on a visit', async () => {
+    mount()
+    await userEvent.click(await screen.findByTestId('done-a'))
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/work/outcome', expect.objectContaining({ lead_id: 'a', outcome: 'contacted' })))
+
+    await userEvent.click(screen.getByTestId('snooze-tonight-b'))
+    await waitFor(() => expect(patch).toHaveBeenCalledWith('/follow-ups/f1', { due_at: '2026-12-23T17:00:00Z' }))
+
+    expect(screen.queryByTestId('done-c')).toBeNull()
+    expect(screen.queryByTestId('snooze-hour-a')).toBeNull()
+  })
+
+  it('logs the result and the next call in one save', async () => {
+    post.mockClear()
+    mount()
+    await userEvent.click(await screen.findByTestId('outcome-a'))
+    const sheet = await screen.findByTestId('outcome-sheet')
+    await userEvent.click(within(sheet).getByTestId('sheet-outcome-no_answer'))
+    await userEvent.click(within(sheet).getByTestId('sheet-when-tomorrow'))
+    await userEvent.click(screen.getByTestId('sheet-save'))
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/work/outcome', expect.objectContaining({ lead_id: 'a', outcome: 'no_answer', follow_up_at: '2026-12-24T06:00:00Z' })))
+  })
+
+  it('does not offer the team view to a rep', async () => {
+    mount()
+    await screen.findByTestId('day-list')
+    expect(screen.queryByTestId('day-view')).toBeNull()
+  })
+
+  it('opens each team number on the list the server counted it from', () => {
+    expect(teamLink('r1', 'late')).toBe('/leads?assigned_to=r1&view=needs_follow_up')
+    expect(teamLink('r1', 'waiting')).toBe('/leads?assigned_to=r1&view=reply_waiting')
+    expect(teamLink('r1', 'no_touch')).toBe('/leads?assigned_to=r1&view=uncontacted')
+  })
+})

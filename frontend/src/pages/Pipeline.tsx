@@ -19,8 +19,15 @@ import type { LeadListItem, LeadStatus } from '@/types/api'
 import { cn } from '@/lib/cn'
 import { TEMPERATURE_COLOR } from '@/components/charts'
 import { formatCompact, formatDue, initials } from '@/lib/format'
+import { Hourglass, Plus } from 'lucide-react'
 import { PipelineHero } from '@/components/pipeline/PipelineHero'
 import { usePipelineOverview, type PipelineOverviewData } from '@/components/pipeline/overview'
+import { ForecastBoard } from '@/components/pipeline/ForecastBoard'
+import { WinLossBoard } from '@/components/pipeline/WinLossBoard'
+import { StalledSheet } from '@/components/pipeline/StalledSheet'
+import { ValueSheet } from '@/components/pipeline/ValueSheet'
+import { usePipelineForecast, usePipelineWinLoss, type ForecastStageData, type PipelineForecastData } from '@/features/pipelineForecast'
+import { can, useAuth } from '@/stores/auth'
 import { CLASSIFICATION_COLOR } from '@/components/visual/classification'
 
 interface Column {
@@ -76,6 +83,12 @@ export function PipelinePage() {
   )
 
   const overview = usePipelineOverview()
+  const forecast = usePipelineForecast()
+  const winLoss = usePipelineWinLoss()
+  const user = useAuth((state) => state.user)
+  const [stalledStage, setStalledStage] = useState<ForecastStageData | null>(null)
+  const [valueLead, setValueLead] = useState<{ id: string; name: string; value: number | null } | null>(null)
+  const currency = forecast.data?.currency ?? 'SAR'
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['pipeline'],
@@ -172,7 +185,12 @@ export function PipelinePage() {
     <>
       <PageHeader title={t('pipeline.title')} subtitle={t('pipeline.subtitle')} />
 
-      <PipelineHero data={overview.data} />
+      <PipelineHero data={overview.data} forecast={forecast.data} />
+
+      <div className="mb-4 grid gap-4 lg:grid-cols-2">
+        <ForecastBoard data={forecast.data} canConfigure={can.manageTenant(user)} onStalled={setStalledStage} />
+        <WinLossBoard data={winLoss.data} />
+      </div>
 
       {isLoading || !data ? (
         <div className="scroll-x flex gap-3 pb-3" aria-busy="true">
@@ -220,6 +238,9 @@ export function PipelinePage() {
                 key={column.status}
                 column={column}
                 overview={overview.data}
+                forecast={forecast.data}
+                onStalled={setStalledStage}
+                onValue={setValueLead}
                 hiddenOnPhone={column.status !== (phoneStage ?? data.columns[0]?.status)}
               />
             ))}
@@ -228,6 +249,15 @@ export function PipelinePage() {
           <DragOverlay>{dragging ? <LeadCard lead={dragging} overlay /> : null}</DragOverlay>
         </DndContext>
       )}
+
+      <StalledSheet
+        // Read from the live forecast, so a nudge that takes a lead out of "stalled" updates the sheet in place.
+        stage={stalledStage ? (forecast.data?.stages.find((x) => x.status === stalledStage.status) ?? stalledStage) : null}
+        currency={currency}
+        days={forecast.data?.stalled_after_days ?? 3}
+        onClose={() => setStalledStage(null)}
+      />
+      <ValueSheet lead={valueLead} currency={currency} onClose={() => setValueLead(null)} />
 
       <Modal
         open={Boolean(lostTarget)}
@@ -277,9 +307,18 @@ export function PipelinePage() {
   )
 }
 
-function PipelineColumn({ column, overview, hiddenOnPhone }: { column: Column; overview: PipelineOverviewData | undefined; hiddenOnPhone: boolean }) {
+function PipelineColumn({ column, overview, forecast, onStalled, onValue, hiddenOnPhone }: {
+  column: Column
+  overview: PipelineOverviewData | undefined
+  forecast: PipelineForecastData | undefined
+  onStalled: (stage: ForecastStageData) => void
+  onValue: (lead: { id: string; name: string; value: number | null }) => void
+  hiddenOnPhone: boolean
+}) {
   const { t, i18n } = useTranslation()
   const stage = overview?.stages.find((s) => s.status === column.status)
+  // Open stages are forecast from entered values only; the two ends keep the overview's figures.
+  const money = forecast?.stages.find((s) => s.status === column.status)
   const keep = overview?.funnel.find((f) => f.key === column.status)?.keep ?? null
   const { setNodeRef, isOver } = useDroppable({ id: column.status })
 
@@ -330,8 +369,20 @@ function PipelineColumn({ column, overview, hiddenOnPhone }: { column: Column; o
             data-testid={`stage-stats-${column.status}`}
           >
             {keep !== null && <dd title={t('pipelineBoard.funnel')}>↓ {keep}%</dd>}
-            {stage.value > 0 && <dd>{formatCompact(stage.value, i18n.language)}</dd>}
-            {stage.avg_age_days !== null && <dd title={t('pipelineBoard.age')}>{t('pipelineBoard.days', { count: Math.round(stage.avg_age_days) })}</dd>}
+            {money
+              ? (
+                <>
+                  <dd data-testid={`column-value-${column.status}`} title={t('pipelineForecast.pipelineValue')}>{money.stage_value === null ? '—' : formatCompact(money.stage_value, i18n.language)}</dd>
+                  {money.weighted_value !== null && <dd title={t('pipelineForecast.weighted')} className="text-[var(--brand)]">≈ {formatCompact(money.weighted_value, i18n.language)}</dd>}
+                  {money.avg_age_days !== null && <dd title={t('pipelineBoard.age')}>{t('pipelineBoard.days', { count: Math.round(money.avg_age_days) })}</dd>}
+                </>
+              )
+              : (
+                <>
+                  {stage.value > 0 && <dd>{formatCompact(stage.value, i18n.language)}</dd>}
+                  {stage.avg_age_days !== null && <dd title={t('pipelineBoard.age')}>{t('pipelineBoard.days', { count: Math.round(stage.avg_age_days) })}</dd>}
+                </>
+              )}
             {stage.hot > 0 && (
               <dd className="flex items-center gap-0.5">
                 <span className="size-1.5 rounded-full" style={{ background: CLASSIFICATION_COLOR.hot }} aria-hidden />
@@ -339,6 +390,17 @@ function PipelineColumn({ column, overview, hiddenOnPhone }: { column: Column; o
               </dd>
             )}
           </dl>
+        )}
+        {money && money.stalled > 0 && (
+          <button
+            type="button"
+            onClick={() => onStalled(money)}
+            data-testid={`column-stalled-${column.status}`}
+            className="pressable mt-1.5 inline-flex min-h-8 items-center gap-1 rounded-full bg-[var(--color-surface)] px-2.5 text-[0.8125rem] font-semibold text-[var(--color-status-lost)]"
+          >
+            <Hourglass className="size-3.5" aria-hidden />
+            {t('pipelineForecast.stalledCount', { count: money.stalled })}
+          </button>
         )}
       </header>
 
@@ -351,7 +413,7 @@ function PipelineColumn({ column, overview, hiddenOnPhone }: { column: Column; o
             {t('pipeline.empty')}
           </p>
         ) : (
-          column.leads.map((lead) => <DraggableLead key={lead.id} lead={lead} />)
+          column.leads.map((lead) => <DraggableLead key={lead.id} lead={lead} onValue={onValue} />)
         )}
 
         {column.total > column.leads.length && (
@@ -364,7 +426,7 @@ function PipelineColumn({ column, overview, hiddenOnPhone }: { column: Column; o
   )
 }
 
-function DraggableLead({ lead }: { lead: LeadListItem }) {
+function DraggableLead({ lead, onValue }: { lead: LeadListItem; onValue: (lead: { id: string; name: string; value: number | null }) => void }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: lead.id,
     data: { lead },
@@ -372,7 +434,7 @@ function DraggableLead({ lead }: { lead: LeadListItem }) {
 
   return (
     <div ref={setNodeRef} {...listeners} {...attributes} className={cn(isDragging && 'opacity-40')}>
-      <LeadCard lead={lead} />
+      <LeadCard lead={lead} onValue={onValue} />
     </div>
   )
 }
@@ -384,7 +446,7 @@ function DraggableLead({ lead }: { lead: LeadListItem }) {
  * board, they open the lead. What a rep is scanning for is who is hot, what is
  * late, and whose it is, so those three get the space the phone number had.
  */
-function LeadCard({ lead, overlay }: { lead: LeadListItem; overlay?: boolean }) {
+function LeadCard({ lead, overlay, onValue }: { lead: LeadListItem; overlay?: boolean; onValue?: (lead: { id: string; name: string; value: number | null }) => void }) {
   const { t, i18n } = useTranslation()
 
   return (
@@ -439,6 +501,20 @@ function LeadCard({ lead, overlay }: { lead: LeadListItem; overlay?: boolean }) 
           <span className="text-[0.8125rem] text-[var(--color-ink-subtle)]">
             {t('pipeline.noFollowUp')}
           </span>
+        )}
+
+        {onValue && !['won', 'lost', 'invalid', 'no_response'].includes(lead.status) && (
+          <button
+            type="button"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={() => onValue({ id: lead.id, name: lead.full_name, value: lead.expected_value ?? null })}
+            data-testid="card-value"
+            aria-label={t('pipelineForecast.valueTitle')}
+            className="pressable inline-flex min-h-7 shrink-0 items-center gap-0.5 rounded-full bg-[var(--color-chrome-fill)] px-2 text-[0.8125rem] font-semibold tabular-nums text-[var(--color-ink-muted)]"
+          >
+            {lead.expected_value == null ? <Plus className="size-3" aria-hidden /> : null}
+            <span dir="ltr">{lead.expected_value == null ? '—' : formatCompact(lead.expected_value, i18n.language)}</span>
+          </button>
         )}
 
         {lead.assignee && (

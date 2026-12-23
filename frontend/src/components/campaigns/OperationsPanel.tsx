@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { ChevronDown, CirclePause, CirclePlay, ClipboardList, FlaskConical, MoreHorizontal, Radar, RefreshCw, SlidersHorizontal, Wallet } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Badge, Button, Card, CardBody, Drawer, Dropdown, DropdownItem, EmptyState, Input, Modal, Select, Skeleton, Table, TableWrap, Td, Textarea, Th, Tr } from '@/components/ui'
+import { Badge, Button, Card, CardBody, Drawer, Dropdown, DropdownItem, EmptyState, Input, Modal, ChoiceSelect, Skeleton, Table, TableWrap, Td, Textarea, Th, Tr } from '@/components/ui'
 import { Gate } from '@/components/access/Gate'
 import { Donut, KpiCard, ProgressBar, RingProgress, StatusPill, type StatusKey } from '@/components/visual'
 import { platformColor } from '@/components/charts'
@@ -109,10 +109,10 @@ export function OperationsPanel({ days, platform }: { days: number; platform: st
             </button>
           ))}
         </div>
-        <Select value={status} onChange={(e) => setStatus(e.target.value)} className="filter-pill ms-auto min-w-32" aria-label={t('campaignOps.status')} data-testid="ops-status-filter">
+        <ChoiceSelect value={status} onChange={(e) => setStatus(e.target.value)} className="filter-pill ms-auto min-w-32" aria-label={t('campaignOps.status')} data-testid="ops-status-filter">
           <option value="">{t('campaignOps.anyStatus')}</option>
           {['active', 'paused', 'ended'].map((s) => <option key={s} value={s}>{t(`campaignOps.statusName.${s}`)}</option>)}
-        </Select>
+        </ChoiceSelect>
       </div>
 
       {rows.length === 0 ? (
@@ -324,10 +324,10 @@ function OperateDialog({ target, currency, onClose }: { target: { row: Operation
           <Input label={`${t('proposals.newBudget')} (${currency})`} type="number" min="1" dir="ltr" value={budget} placeholder={row?.daily_budget ? String(row.daily_budget) : ''} onChange={(e) => setBudget(e.target.value)} data-testid="ops-budget-input" />
         )}
         {action === 'set_status' && (
-          <Select label={t('campaignOps.status')} value={next} onChange={(e) => setNext(e.target.value as 'active' | 'paused')} data-testid="ops-status-select">
+          <ChoiceSelect label={t('campaignOps.status')} value={next} onChange={(e) => setNext(e.target.value as 'active' | 'paused')} data-testid="ops-status-select">
             <option value="paused">{t('campaignOps.statusName.paused')}</option>
             <option value="active">{t('campaignOps.statusName.active')}</option>
-          </Select>
+          </ChoiceSelect>
         )}
         <Textarea label={t('proposals.reason')} value={reason} onChange={(e) => setReason(e.target.value)} data-testid="ops-reason" />
       </div>

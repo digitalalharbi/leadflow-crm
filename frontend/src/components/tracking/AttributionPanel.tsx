@@ -3,13 +3,14 @@ import { useQueries, useQuery } from '@tanstack/react-query'
 import { CalendarCheck, Coins, Eye, Megaphone, Sparkles } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Card, CardBody, Select, Skeleton } from '@/components/ui'
+import { Card, CardBody, ChoiceSelect, Skeleton } from '@/components/ui'
 import { Donut, RankBars, RingProgress } from '@/components/visual'
 import { fetchAttribution, fetchAttributionCompare, fetchAttributionOptions, COMPARE_METRICS, DIMENSIONS, MODELS, type AttributionFilters, type AttributionModel, type AttributionRow, type CompareMetric, type Dimension } from '@/features/tracking'
 import { projectListQuery } from '@/features/leads'
 import { HeatGrid } from '@/components/visual'
 import { formatMoneyCompact, formatNumber } from '@/lib/format'
 import { cn } from '@/lib/cn'
+import { Hint } from '@/components/boards/Hint'
 
 const RAMP = ['var(--brand)', 'var(--color-info)', 'var(--color-warning)', 'var(--color-success)', 'var(--color-temp-hot)', 'var(--color-status-appointment)']
 
@@ -84,9 +85,9 @@ export function AttributionPanel({ days }: { days: number }) {
             </button>
           ))}
         </div>
-        <Select value={dimension} onChange={(e) => setDimension(e.target.value as Dimension)} className="filter-pill min-w-36" aria-label={t('tracking.dimension')} data-testid="attribution-dimension">
+        <ChoiceSelect value={dimension} onChange={(e) => setDimension(e.target.value as Dimension)} className="filter-pill min-w-36" aria-label={t('tracking.dimension')} data-testid="attribution-dimension">
           {DIMENSIONS.map((d) => <option key={d} value={d}>{t(`tracking.dimensions.${d}`)}</option>)}
-        </Select>
+        </ChoiceSelect>
       </div>
 
       {/* The slice the question is asked of: any of these, together. */}
@@ -100,10 +101,10 @@ export function AttributionPanel({ days }: { days: number }) {
           ['partner_id', 'partner', options.data?.partners ?? []],
           ['rep_id', 'rep', options.data?.reps ?? []],
         ] as const).map(([key, label, list]) => (
-          <Select key={key} value={filters[key] ?? ''} onChange={(e) => setFilter(key, e.target.value)} className="filter-pill min-w-32" aria-label={t(`tracking.filter.${label}`)} data-testid={`attr-filter-${label}`}>
+          <ChoiceSelect key={key} value={filters[key] ?? ''} onChange={(e) => setFilter(key, e.target.value)} className="filter-pill min-w-32" aria-label={t(`tracking.filter.${label}`)} data-testid={`attr-filter-${label}`}>
             <option value="">{t(`tracking.filter.${label}`)}</option>
             {list.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-          </Select>
+          </ChoiceSelect>
         ))}
         {active > 0 && <button type="button" onClick={() => setFilters({})} data-testid="attr-filter-clear" className="pressable text-[0.875rem] font-semibold text-[var(--brand)] underline">{t('tracking.filter.clear', { count: active })}</button>}
       </div>
@@ -138,8 +139,7 @@ export function AttributionPanel({ days }: { days: number }) {
           <CardBody>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="t-card-title">{t('tracking.compare.title')}</h3>
-                <p className="t-caption">{t('tracking.compare.hint')}</p>
+                <h3 className="t-card-title">{t('tracking.compare.title')} <Hint text={t('tracking.compare.hint')} /></h3>
               </div>
               <div role="group" aria-label={t('tracking.compare.metric')} className="inline-flex gap-1 rounded-full bg-[var(--color-chrome-fill)] p-1">
                 {COMPARE_METRICS.map((m) => (

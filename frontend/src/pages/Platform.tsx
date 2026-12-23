@@ -9,7 +9,7 @@ import { useApiError } from '@/hooks/useApiError'
 import { formatDate, formatNumber, formatLastSeen } from '@/lib/format'
 import { CURRENCIES, TIMEZONES } from '@/lib/locales'
 import { MetricCard } from '@/components/charts'
-import { Badge, Button, Input, Modal, PageHeader, Select, SkeletonCards, SkeletonTable } from '@/components/ui'
+import { Badge, Button, ChoiceSelect, Input, Modal, PageHeader, SkeletonCards, SkeletonTable } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import { ManualLinkDialog } from '@/components/account/ManualLinkDialog'
 import { Tabs } from '@/components/ui'
@@ -282,7 +282,7 @@ export function PlatformPage() {
                 options={[{ key: 'ar', label: 'العربية' }, { key: 'en', label: 'English' }]}
               />
             </div>
-            <Select
+            <ChoiceSelect
               label={t('settings.currency')}
               value={form.currency}
               onChange={(e) => setForm((prev) => ({ ...prev, currency: e.target.value }))}
@@ -292,8 +292,8 @@ export function PlatformPage() {
                   {code}
                 </option>
               ))}
-            </Select>
-            <Select
+            </ChoiceSelect>
+            <ChoiceSelect
               label={t('settings.timezone')}
               value={form.timezone}
               onChange={(e) => setForm((prev) => ({ ...prev, timezone: e.target.value }))}
@@ -303,7 +303,7 @@ export function PlatformPage() {
                   {zone}
                 </option>
               ))}
-            </Select>
+            </ChoiceSelect>
           </div>
 
           <Input

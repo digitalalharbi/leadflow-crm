@@ -25,11 +25,11 @@ export function VariableBar({ names, values, onChange, onReset }: {
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-[var(--radius-card)] bg-[var(--color-chrome-fill)] px-2.5 py-2" data-testid="variable-bar">
       {names.map((name) => (
         <label key={name} className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-[var(--color-surface)] py-0.5 ps-2.5 pe-1 text-[0.8125rem]">
-          <span className="shrink-0 font-semibold text-[var(--brand-text)]">{t(`messaging.variable.${name}`, { defaultValue: name })}</span>
+          <span className="shrink-0 font-semibold text-[var(--brand-text)]">{t(`templates.variable.${name}`, { defaultValue: name })}</span>
           <input
             value={values[name] ?? ''}
             onChange={(event) => onChange({ ...values, [name]: event.target.value })}
-            aria-label={t(`messaging.variable.${name}`, { defaultValue: name })}
+            aria-label={t(`templates.variable.${name}`, { defaultValue: name })}
             data-testid={`variable-${name}`}
             size={Math.min(Math.max((values[name] ?? '').length, 4), 18)}
             className="min-w-0 rounded-full bg-transparent px-1.5 py-0.5 text-[var(--color-ink)] outline-none focus:bg-[var(--color-chrome-fill)]"
@@ -38,7 +38,7 @@ export function VariableBar({ names, values, onChange, onReset }: {
       ))}
 
       {recent.length > 0 && (
-        <span className="inline-flex flex-wrap items-center gap-1" role="group" aria-label={t('messaging.variable.fromLead')}>
+        <span className="inline-flex flex-wrap items-center gap-1" role="group" aria-label={t('templates.variable.fromLead')}>
           <UserRound className="size-3.5 text-[var(--color-ink-subtle)]" aria-hidden />
           {recent.map((lead) => (
             <button
@@ -61,7 +61,7 @@ export function VariableBar({ names, values, onChange, onReset }: {
       )}
 
       {changed && (
-        <button type="button" onClick={onReset} title={t('messaging.variable.reset')} aria-label={t('messaging.variable.reset')} data-testid="variable-reset" className="pressable ms-auto grid size-7 place-items-center rounded-full text-[var(--color-ink-muted)] hover:bg-[var(--color-surface)]">
+        <button type="button" onClick={onReset} title={t('templates.variable.reset')} aria-label={t('templates.variable.reset')} data-testid="variable-reset" className="pressable ms-auto grid size-7 place-items-center rounded-full text-[var(--color-ink-muted)] hover:bg-[var(--color-surface)]">
           <RotateCcw className="size-4" aria-hidden />
         </button>
       )}

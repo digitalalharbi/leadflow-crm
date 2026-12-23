@@ -12,6 +12,7 @@ import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { formatRelative } from '@/lib/format'
 import { cn } from '@/lib/cn'
+import { Hint } from '@/components/boards/Hint'
 
 /** A cron line in words, for the few shapes the routines use. */
 function cadenceWords(cadence: string, t: (k: string, o?: Record<string, unknown>) => string): string {
@@ -167,8 +168,7 @@ export function ScoringCard() {
       <CardBody className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="t-card-title">{t('automation.scoring.title')}</h2>
-            <p className="t-caption">{t('automation.scoring.hint')}</p>
+            <h2 className="t-card-title flex items-center gap-1">{t('automation.scoring.title')}<Hint text={t('automation.scoring.hint')} /></h2>
           </div>
           <OptionChips label={t('leads.project')} testId="scoring-project" value={current} onChange={(key) => { setProjectId(key); setDraft({}) }}
             options={projects.map((project) => ({ key: project.id, label: project.name }))} />

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Button, Input } from '@/components/ui'
 import type { FormField, FormSettings, SignalRule } from '@/features/hub'
 import { LogicEditor } from './LogicEditor'
+import { Hint } from '@/components/boards/Hint'
 
 /** What the answers say about how serious a customer is, by the workspace's own rules: a condition and some points. */
 export function SignalsPanel({ fields, settings, onSettings }: { fields: FormField[]; settings: FormSettings; onSettings: (s: FormSettings) => void }) {
@@ -13,7 +14,7 @@ export function SignalsPanel({ fields, settings, onSettings }: { fields: FormFie
 
   return (
     <div className="space-y-3" data-testid="signals-panel">
-      <p className="text-[0.9375rem] text-[var(--color-ink-muted)]">{t('hub.builder.signals.intro')}</p>
+      <Hint text={t('hub.builder.signals.intro')} />
       {rules.map((r, i) => (
         <div key={r.id} className="space-y-2 rounded-xl border border-[var(--color-border)] p-3" data-testid={`signal-${i}`}>
           <div className="flex items-start gap-2">

@@ -19,6 +19,7 @@ import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
 import { formatRelative } from '@/lib/format'
 import { cn } from '@/lib/cn'
+import { Hint } from '@/components/boards/Hint'
 
 const ACTIONS = ['pause', 'resume', 'update_budget', 'duplicate_ad_set', 'create_campaign', 'create_ad', 'update_creative', 'update_targeting', 'schedule'] as const
 
@@ -216,7 +217,7 @@ function ConnectDrawer({ platform, onClose }: { platform: AdPlatformKey; onClose
               <Button className="w-full" icon={<Link2 className="size-4" />} loading={approve.isPending} onClick={() => approve.mutate()} data-testid="ad-connection-approve">
                 {t('adConnections.approve', { platform: t(`platforms.${platform}`) })}
               </Button>
-              <p className="t-caption">{t('adConnections.approveHint')}</p>
+              <Hint text={t('adConnections.approveHint')} />
             </div>
           )}
           {data.filled.length > 0 && <AdAccountsChoice platform={platform} />}

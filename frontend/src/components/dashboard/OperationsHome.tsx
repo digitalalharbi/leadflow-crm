@@ -11,6 +11,7 @@ import { QUALITY_CLASSES, type QualityClass } from '@/features/campaignOps'
 import { useOperationsHome } from '@/features/ops'
 import { formatMoneyCompact, formatNumber } from '@/lib/format'
 import { cn } from '@/lib/cn'
+import { Hint } from '@/components/boards/Hint'
 
 const CLASS_COLOR: Record<QualityClass, string> = {
   excellent: 'var(--brand)', healthy: 'color-mix(in srgb, var(--brand) 55%, white)', watch: 'var(--color-warning)',
@@ -174,7 +175,7 @@ export function OperationsHome() {
                   note: <span className="tabular-nums" dir="ltr">{r.won_vs_expected >= 0 ? '+' : ''}{r.won_vs_expected} · {r.leads}{r.small_sample ? ` · ${t('salesIntel.small')}` : ''}</span>,
                 }))}
               />
-              <p className="t-caption mt-2">{t('opsHome.rankingHint')}</p>
+              <Hint className="mt-2" text={t('opsHome.rankingHint')} />
               <span className="sr-only">{top}</span>
             </CardBody>
           </Card>

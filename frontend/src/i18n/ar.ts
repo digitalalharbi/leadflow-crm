@@ -2132,7 +2132,7 @@ export default {
     metaLanguage: 'لغة القالب',
     parameters: 'متغيرات القالب بالترتيب',
     addParameter: 'إضافة متغير',
-    variable: { name: 'اسم العميل', agent: 'اسم المندوب', company: 'الشركة', project: 'المشروع', city: 'المدينة', price: 'السعر', facts: 'معلومات المشروع', questions: 'أسئلة التأهيل', link: 'الرابط', appointment_time: 'وقت الموعد' },
+    variable: { name: 'اسم العميل', agent: 'اسم المندوب', company: 'الشركة', project: 'المشروع', city: 'المدينة', price: 'السعر', facts: 'معلومات المشروع', questions: 'أسئلة التأهيل', link: 'الرابط', appointment_time: 'وقت الموعد', fromLead: 'من عميل حقيقي', reset: 'رجّع القيم الافتراضية' },
   },
 
   files: {
@@ -3289,6 +3289,8 @@ export default {
 
     conversation: 'المحادثة',
     noMessages: 'ما فيه رسائل بعد',
+    when: 'وقت الإرسال', when_now: 'الحين', when_hour: 'بعد ساعة', when_tomorrow: 'بكرة ٩ص', when_custom: 'وقت محدد',
+    schedule: 'جدولة', scheduledFor: 'مجدولة {{time}}', cancelSchedule: 'إلغاء الإرسال',
     noMessagesHint: 'ابدأ المحادثة برسالة واتساب.',
     send: 'إرسال',
     suggestReply: 'اقترح ردًا', sendVia: 'إرسال عبر مهتم',
@@ -3756,6 +3758,19 @@ export default {
     unread: 'غير مقروء', show_unread: 'غير مقروءة', where_snoozed: 'مؤجّلة', where_closed: 'مغلقة', where_open: 'المفتوحة',
     markUnread: 'غير مقروء', markRead: 'مقروء', snooze: 'أجّل', snooze_hour: 'ساعة', snooze_tomorrow: 'بكرة', snooze_week: 'أسبوع',
     close: 'إغلاق', reopen: 'إعادة فتح', reassign: 'المسؤول',
+    bulk: {
+      selected: '{{count}} محدّدة', selectAll: 'تحديد الكل', clear: 'إلغاء التحديد', select: 'حدّد {{name}}',
+      done: 'تم على {{count}}', partial: 'تم على {{done}} وتخطّينا {{skipped}} ما تقدر عليها',
+    },
+    auto: {
+      title: 'الردود التلقائية',
+      first_reply: 'أول رد', first_reply_hint: 'يرد على العميل أول ما يكتب لنا، مرة وحدة بالمحادثة.',
+      out_of_hours: 'خارج الدوام', out_of_hours_hint: 'يرد لما يكتب العميل والفريق خارج ساعات العمل.',
+      template: 'الرسالة', noTemplates: 'ما عندك رسائل محفوظة لهذي القناة', chooseFirst: 'اختر رسالة أول',
+      noHours: 'ساعات العمل غير محددة', needsHours: 'حدّد ساعات العمل في الإعدادات عشان يشتغل.',
+      quiet: 'احترم ساعات الهدوء', quietOn: 'هدوء من {{start}} إلى {{end}}: الرد يتأجل لنهايتها.', quietOff: 'ساعات الهدوء مطفية في الإعدادات.',
+      last7: 'آخر ٧ أيام', result_sent: 'أُرسل', result_waiting: 'ينتظر', result_stopped: 'أوقفه الفريق', result_skipped: 'ما انرسل',
+    },
     title: 'صندوق الرسائل',
     show_awaiting: 'بانتظار ردّنا',
     show_all: 'الكل',

@@ -6,6 +6,7 @@ use App\Enums\ActivityType;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\LeadMessageResource;
 use App\Models\Lead;
+use App\Models\LeadMessage;
 use App\Models\MessageTemplate;
 use App\Services\AuditLogger;
 use App\Services\Leads\ActivityLogger;
@@ -14,6 +15,7 @@ use App\Services\Whatsapp\WhatsappManager;
 use App\Services\Whatsapp\WhatsappSender;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use RuntimeException;
 
 /**
@@ -61,6 +63,8 @@ class LeadMessageController extends Controller
         $data = $request->validate([
             'body' => ['required_without:template_uuid', 'nullable', 'string', 'max:'.config('services.whatsapp.max_body_length')],
             'template_uuid' => ['nullable', 'uuid'],
+            // Written now, sent then: the same limits as an email's.
+            'scheduled_for' => ['nullable', 'date', 'after:now', 'before:+90 days'],
         ]);
 
         $template = null;
@@ -78,6 +82,16 @@ class LeadMessageController extends Controller
 
         if ($override === null && $template === null) {
             return ApiResponse::error('The message is empty.', null, 422);
+        }
+
+        if (filled($data['scheduled_for'] ?? null)) {
+            try {
+                $message = $this->sender->schedule($lead, Carbon::parse($data['scheduled_for']), $override, $template, $request->user());
+            } catch (RuntimeException $e) {
+                return ApiResponse::error($e->getMessage(), null, 422);
+            }
+
+            return ApiResponse::created(['message' => new LeadMessageResource($message->load('user:id,uuid,name'))], 'Message scheduled.');
         }
 
         try {
@@ -98,6 +112,19 @@ class LeadMessageController extends Controller
             ['message' => new LeadMessageResource($message->load('user:id,uuid,name'))],
             $message->status->value === 'failed' ? 'WhatsApp could not deliver this message.' : 'Message sent.',
         );
+    }
+
+    /** Take back a WhatsApp message that is still waiting for its time. */
+    public function cancel(string $uuid, string $message)
+    {
+        $lead = $this->lead($uuid);
+        $this->authorize('update', $lead);
+
+        $row = LeadMessage::query()->where('uuid', $message)->where('lead_id', $lead->id)->first();
+
+        return $row && $this->sender->cancelScheduled($row)
+            ? ApiResponse::noContent()
+            : ApiResponse::error('This message is no longer waiting to be sent.', null, 422);
     }
 
     /** Preview a template filled in for this lead, before anyone sends it. */

@@ -49,6 +49,7 @@ use App\Http\Controllers\Api\V1\GoogleLoginController;
 use App\Http\Controllers\Api\V1\GoogleOAuthController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\ImportController;
+use App\Http\Controllers\Api\V1\InboxAutoReplyController;
 use App\Http\Controllers\Api\V1\InboxController;
 use App\Http\Controllers\Api\V1\InsightController;
 use App\Http\Controllers\Api\V1\IntegrationController;
@@ -358,6 +359,8 @@ Route::prefix('v1')->group(function () {
             Route::post('/anomalies/{uuid}/dismiss', [InsightController::class, 'dismiss'])->whereUuid('uuid');
             Route::get('/anomaly-settings', [AnomalySettingsController::class, 'show']);
             Route::patch('/anomaly-settings', [AnomalySettingsController::class, 'update']);
+            Route::get('/settings/inbox-auto-replies', [InboxAutoReplyController::class, 'show']);
+            Route::patch('/settings/inbox-auto-replies', [InboxAutoReplyController::class, 'update']);
             Route::get('/settings/self-approval', [SelfApprovalController::class, 'show']);
             Route::patch('/settings/self-approval', [SelfApprovalController::class, 'update']);
             Route::patch('/settings/security', [AccountSecurityController::class, 'policy']);
@@ -429,12 +432,14 @@ Route::prefix('v1')->group(function () {
             // Every conversation in one list
             Route::get('/inbox', [InboxController::class, 'index']);
             Route::get('/inbox/counts', [InboxController::class, 'counts']);
+            Route::post('/inbox/bulk', [InboxController::class, 'bulk']);
             Route::post('/inbox/{uuid}/state', [InboxController::class, 'state']);
 
             // Conversation
             Route::get('/leads/{uuid}/messages', [LeadMessageController::class, 'index']);
             Route::post('/leads/{uuid}/messages', [LeadMessageController::class, 'store']);
             Route::post('/leads/{uuid}/messages/preview', [LeadMessageController::class, 'preview']);
+            Route::post('/leads/{uuid}/messages/{message}/cancel', [LeadMessageController::class, 'cancel'])->whereUuid('message');
             Route::post('/leads/{uuid}/whatsapp-opt-out', [LeadMessageController::class, 'optOut']);
             Route::get('/leads/{uuid}/reply-draft', [ReplyDraftController::class, 'show']);
             Route::post('/leads/{uuid}/reply-draft', [ReplyDraftController::class, 'store'])->middleware('throttle:20,1');

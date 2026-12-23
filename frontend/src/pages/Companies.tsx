@@ -343,7 +343,7 @@ function CompanyCard({
         <div>
           <div className="mb-1 flex items-center justify-between text-[0.8125rem] text-[var(--color-ink-muted)]">
             <span>{t('company.conversion')}</span>
-            <span className="tabular-nums">{formatNumber(metrics?.conversion_rate ?? 0)}%</span>
+            <span className="tabular-nums">{metrics?.conversion_rate == null ? '—' : `${formatNumber(metrics.conversion_rate)}%`}</span>
           </div>
           <div className="h-1.5 overflow-hidden rounded-full bg-[var(--color-surface-sunken)]">
             <div

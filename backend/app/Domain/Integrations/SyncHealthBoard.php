@@ -23,6 +23,9 @@ class SyncHealthBoard
     /** A source that has not read for this many ticks, with nothing holding it back, is late. */
     private const LATE_AFTER_TICKS = 6;
 
+    /** Runs kept per source for the last-run card and the trend line. */
+    private const TREND_POINTS = 12;
+
     public function __construct(private ProviderRegistry $registry) {}
 
     /** @return array{sources: array<int,array<string,mixed>>, totals: array<string,int>, generated_at: string} */
@@ -34,7 +37,15 @@ class SyncHealthBoard
 
         $runs = IntegrationSyncRun::query()->whereIn('integration_id', $ids)->where('ran_at', '>=', $now->subDay())
             ->orderByDesc('ran_at')->orderByDesc('id')->get()->groupBy('integration_id');
-        $recent = IntegrationSyncRun::query()->whereIn('integration_id', $ids)->orderByDesc('ran_at')->orderByDesc('id')->get()->groupBy('integration_id');
+        // Only the newest dozen of each source (the last run and the trend): a source that reads every five minutes
+        // has thousands of rows by the end of a month, and this board must not read them all.
+        $recent = IntegrationSyncRun::query()
+            ->fromSub(
+                IntegrationSyncRun::query()->whereIn('integration_id', $ids)
+                    ->selectRaw('integration_sync_runs.*, row_number() over (partition by integration_id order by ran_at desc, id desc) as rn'),
+                'integration_sync_runs',
+            )
+            ->where('rn', '<=', self::TREND_POINTS)->orderByDesc('ran_at')->orderByDesc('id')->get()->groupBy('integration_id');
         $failing = PullFailure::query()->whereIn('integration_id', $ids)->selectRaw('integration_id, count(*) as n')->groupBy('integration_id')->pluck('n', 'integration_id');
         $events = LeadSourceEvent::query()->selectRaw('provider, max(received_at) as last_at')->groupBy('provider')->pluck('last_at', 'provider');
 
@@ -68,7 +79,7 @@ class SyncHealthBoard
                     'deduped' => (int) $day->sum('duplicates') + (int) $day->sum('skipped'),
                     'failed' => (int) $day->sum('failed'),
                 ],
-                'trend' => $recent->get($integration->id, collect())->take(12)->reverse()->values()
+                'trend' => $recent->get($integration->id, collect())->take(self::TREND_POINTS)->reverse()->values()
                     ->map(fn (IntegrationSyncRun $r) => ['ran_at' => $r->ran_at->toIso8601String(), 'created' => $r->created, 'failed' => $r->failed, 'error' => $r->error !== null])->all(),
             ];
         })->values();

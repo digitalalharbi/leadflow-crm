@@ -40,7 +40,7 @@ class IntegrationHub
     /** The most one bulk retry accepts. */
     public const MAX_BULK = 50;
 
-    public function __construct(private IntegrationHealthReport $health) {}
+    public function __construct(private IntegrationHealthReport $health, private ConnectionTruth $truth) {}
 
     /**
      * Every channel as one card.
@@ -78,26 +78,15 @@ class IntegrationHub
     private function card(string $key, array $row, ?Integration $integration, int $failed): array
     {
         $pullable = ($row['flow'] ?? null) === 'pull' && $integration !== null && $key !== 'google_sheets';
-        $reconnect = (bool) ($row['needs_reconnect'] ?? false);
+        $truth = $this->truth->read($key, $row, $integration, $failed, $pullable);
         $hasError = filled($row['last_error'] ?? null);
-        $configured = (bool) ($row['configured'] ?? false);
-        $paused = $integration !== null && ! $integration->is_active && $configured;
 
-        $tone = match (true) {
-            $reconnect || $hasError || $failed > 0 => 'error',
-            $paused => 'paused',
-            ($row['state'] ?? null) === IntegrationState::NOT_CONFIGURED => 'idle',
-            in_array($row['state'] ?? null, [IntegrationState::LIVE_VERIFIED, IntegrationState::PRODUCTION_VERIFIED], true) => 'ok',
-            default => 'warn',
-        };
-
-        $action = match (true) {
-            $reconnect => 'reconnect',
-            ! $configured || ($row['state'] ?? null) === IntegrationState::NOT_CONFIGURED => 'connect',
-            $paused => 'resume',
-            ($pullable || $key === 'google_sheets') && ($hasError || $failed > 0 || $tone !== 'ok') => 'retry',
-            $pullable && $integration?->isBackingOff() => 'retry',
-            default => 'none',
+        $tone = match ($truth['status']) {
+            'reconnect', 'backing_off', 'failing' => 'error',
+            'paused' => 'paused',
+            'idle', 'awaiting_credentials' => 'idle',
+            'expiring' => 'warn',
+            default => in_array($row['state'] ?? null, [IntegrationState::LIVE_VERIFIED, IntegrationState::PRODUCTION_VERIFIED], true) ? 'ok' : 'warn',
         };
 
         return [
@@ -105,6 +94,7 @@ class IntegrationHub
             'kind' => $row['kind'] ?? 'lead_source',
             'tone' => $tone,
             'state' => $row['state'] ?? null,
+            'status' => $truth['status'],
             'last_sync_at' => $row['last_sync_at'] ?? null,
             'last_event_at' => $row['last_event_at'] ?? null,
             'next_run_at' => $row['next_sync_at'] ?? null,
@@ -112,10 +102,14 @@ class IntegrationHub
             'rows_out' => $this->out($key),
             'failed' => $failed,
             'error' => $hasError ? mb_substr((string) $row['last_error'], 0, 200) : null,
-            'action' => $action,
+            'action' => $truth['action'],
             'can_pause' => $pullable && $integration !== null && $integration->is_active,
-            'paused' => $paused,
+            'paused' => $truth['paused'],
             'integration_id' => $integration?->uuid,
+            'expires_at' => $truth['expires_at'],
+            'backing_off_until' => $truth['backing_off_until'],
+            'oauth_available' => $truth['oauth_available'],
+            'test_via' => $truth['test_via'],
         ];
     }
 
@@ -157,6 +151,7 @@ class IntegrationHub
             'error' => null,
             'action' => $count > 0 || $failed > 0 ? 'none' : 'connect',
             'can_pause' => false, 'paused' => false, 'integration_id' => null,
+            'status' => $failed > 0 ? 'failing' : ($count > 0 ? 'connected' : 'idle'), 'expires_at' => null, 'backing_off_until' => null, 'oauth_available' => null, 'test_via' => null,
         ];
     }
 
@@ -180,6 +175,7 @@ class IntegrationHub
             'error' => null,
             'action' => $failed > 0 ? 'retry' : 'none',
             'can_pause' => false, 'paused' => false, 'integration_id' => null,
+            'status' => $failed > 0 || $stopped ? 'failing' : ($sent > 0 ? 'connected' : 'idle'), 'expires_at' => null, 'backing_off_until' => null, 'oauth_available' => null, 'test_via' => null,
         ];
     }
 
@@ -246,8 +242,14 @@ class IntegrationHub
         }
 
         // A sheet whose latest pass failed.
-        foreach (SheetSource::query()->where('is_active', true)->get() as $source) {
-            $run = SheetSyncRun::query()->where('sheet_source_id', $source->id)->latest('id')->first();
+        $sources = SheetSource::query()->where('is_active', true)->get();
+        // The latest pass of every sheet in one read, not one read per sheet.
+        $latestRuns = SheetSyncRun::query()
+            ->whereIn('id', SheetSyncRun::query()->whereIn('sheet_source_id', $sources->modelKeys())->selectRaw('max(id)')->groupBy('sheet_source_id'))
+            ->get()->keyBy('sheet_source_id');
+
+        foreach ($sources as $source) {
+            $run = $latestRuns->get($source->id);
 
             if ($run !== null && $run->status === SheetSyncRun::FAILED) {
                 $items->push($this->item(

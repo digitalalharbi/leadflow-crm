@@ -134,7 +134,7 @@ class CommandCenterController extends Controller
     private function recommended($query, int $target): array
     {
         return $query
-            ->with(['project:id,uuid,name', 'assignee:id,uuid,name'])
+            ->with(['project:id,uuid,name,automation_settings,scoring', 'assignee:id,uuid,name'])
             // A priority lead is always inside the window the ranking sees.
             ->orderByDesc('is_priority')
             ->orderByRaw('first_contact_at is not null')

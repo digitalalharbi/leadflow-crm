@@ -41,8 +41,13 @@ class SheetSourceController extends Controller
 
         $sources = SheetSource::with('connection')->orderBy('id')->get();
 
+        // The latest pass of every sheet in one read, not one read per sheet.
+        $latest = SheetSyncRun::query()->whereIn('sheet_source_id', $sources->modelKeys())
+            ->orderBy('sheet_source_id')->orderByDesc('started_at')->orderByDesc('id')
+            ->distinct('sheet_source_id')->get()->keyBy('sheet_source_id');
+
         return ApiResponse::success([
-            'sources' => $sources->map(fn (SheetSource $source) => $this->present($source))->values()->all(),
+            'sources' => $sources->map(fn (SheetSource $source) => $this->present($source, $latest->get($source->id), true))->values()->all(),
             'connection' => $this->connectionState(),
             'mappable' => SheetSource::MAPPABLE,
         ]);
@@ -401,9 +406,9 @@ class SheetSourceController extends Controller
         return ApiResponse::error($key, ['sheet' => [$key]], 422);
     }
 
-    private function present(SheetSource $source): array
+    private function present(SheetSource $source, ?SheetSyncRun $preloaded = null, bool $isPreloaded = false): array
     {
-        $last = SheetSyncRun::where('sheet_source_id', $source->id)->latest('started_at')->first();
+        $last = $isPreloaded ? $preloaded : SheetSyncRun::where('sheet_source_id', $source->id)->latest('started_at')->first();
 
         return [
             'id' => $source->uuid,

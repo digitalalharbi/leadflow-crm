@@ -8,6 +8,7 @@ export const REPORT_SECTIONS = [
   'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'statement',
   'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking', 'comparison',
   'sales_intel', 'sales_breakdown', 'loss_reasons', 'automation_share',
+  'quality', 'marketing_sales',
 ] as const
 export type ReportSection = (typeof REPORT_SECTIONS)[number]
 
@@ -212,6 +213,25 @@ export interface AutomationShareData {
   assumption?: Record<string, number>
 }
 
+/** One figure of the chain; money figures are absent when the viewer may not see them, and null when nobody measured them. */
+export interface ChainFigures {
+  leads?: number; valid?: number; contactable?: number; engaged?: number; qualified?: number; interested?: number; visits?: number; reservations?: number; appointments?: number; won?: number
+  spend?: number | null; revenue?: number | null; cpl?: number | null; cpql?: number | null; cac?: number | null; roas?: number | null
+  qualified_rate?: number | null; won_rate?: number | null; revenue_per_lead?: number | null
+  /** What reaching each stage cost; null where nothing was spent or nobody got there. */
+  cost_per_stage?: Record<string, number | null> | null
+}
+export interface ChainRow extends ChainFigures {
+  key: string
+  label?: string | null
+  name?: string | null
+  platform?: string | null
+  index?: number | null
+  valid_rate?: number | null; contactable_rate?: number | null; engaged_rate?: number | null; appointment_rate?: number | null
+}
+export type QualityLevel = 'source' | 'platform' | 'campaign' | 'ad_set' | 'ad' | 'creative'
+export type MarketingGroup = 'platform' | 'project' | 'company'
+export interface SourceRow { source: string; leads: number; qualified: number; interested: number; visit: number; reservation: number; won: number; revenue?: number }
 export type KpiKey = 'leads' | 'interested' | 'visits' | 'reservations' | 'won' | 'spend' | 'cpl' | 'cac' | 'roas' | 'revenue'
 
 /** What a shared link shows. Only the sections that are on are present, in the order the owner chose. */
@@ -260,6 +280,17 @@ export interface SharedReportData {
   loss_reasons?: { total: number; rows: { key: string; label: string | null; count: number; share: number | null }[] }
   automation_share?: AutomationShareData
   sources?: { platform: string; leads: number; contacted: number; qualified: number; won: number; score: number | null; response_minutes: number | null }[]
+  /** Lead quality along the whole chain at one level, counted through the funnel's own conditions. */
+  quality?: { level: QualityLevel; rows: ChainRow[]; totals: ChainFigures; previous_totals: ChainFigures | null }
+  /** Marketing against sales: synced campaigns grouped, and every lead by the platform it came from. */
+  marketing_sales?: {
+    group: MarketingGroup
+    basis: { synced_campaigns: number; campaign_basis_available: boolean; by_person: boolean }
+    rows: ChainRow[]
+    totals: ChainFigures | null
+    previous_totals: ChainFigures | null
+    sources: { rows: SourceRow[]; totals: Partial<Record<'leads' | 'qualified' | 'interested' | 'visit' | 'reservation' | 'won' | 'revenue', number>>; previous_totals: Partial<Record<string, number>> | null }
+  }
 }
 
 export type SharedReportResult =

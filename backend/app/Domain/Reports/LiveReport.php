@@ -116,6 +116,14 @@ class LiveReport
                 'sales_breakdown' => $out + ['sales_breakdown' => $this->salesBreakdown($share, $window, $money, $earnings, $chosen[$section] ?? null)],
                 'loss_reasons' => $out + ['loss_reasons' => SalesIntelligence::lossReasons($this->salesFilters($share, $window)->cohort())],
                 'automation_share' => $out + ['automation_share' => $this->narrowAutomationShare(SalesIntelligence::automationShare($this->salesFilters($share, $window)), $chosen[$section] ?? null)],
+                'quality' => $out + ['quality' => AnalyticsBoards::quality(
+                    $window['from'], $window['to'], $share->compare ? $window['prev_from'] : null, $share->compare ? $window['prev_to'] : null,
+                    (string) ($share->filters['level'] ?? 'source'), $this->breakdownFilters($share), $money, $earnings, $chosen[$section] ?? null,
+                )],
+                'marketing_sales' => $out + ['marketing_sales' => AnalyticsBoards::marketingSales(
+                    $window['from'], $window['to'], $share->compare ? $window['prev_from'] : null, $share->compare ? $window['prev_to'] : null,
+                    (string) ($share->filters['group'] ?? 'platform'), $this->breakdownFilters($share), $money, $earnings, $chosen[$section] ?? null,
+                )],
                 'statement' => $out + ['statement' => $this->statement($share, $window)],
                 'insights', 'recommendations' => $this->findings($out, $share, $section, $window, $money, $currency, $audience),
                 default => $out,
@@ -188,6 +196,22 @@ class LiveReport
             ->when($share->partner_id, fn ($q) => $q->where('leads.partner_id', $share->partner_id))
             ->when($this->platformsOf($share), fn ($q, $platforms) => $q->whereIn('leads.platform', $platforms))
             ->when($this->ownerOf($share), fn ($q, $owner) => $q->where('leads.assigned_to', $owner));
+    }
+
+    /**
+     * What the quality and marketing sections narrow by: the report's platforms and project, its partner, and (analytics
+     * screen only) one person.
+     *
+     * @return array{platforms?: list<string>, project_id?: int, owner?: int, partner_id?: int}
+     */
+    private function breakdownFilters(ReportShare $share): array
+    {
+        return array_filter([
+            'platforms' => $this->platformsOf($share) ?: null,
+            'project_id' => $share->project_id,
+            'owner' => $this->ownerOf($share),
+            'partner_id' => $share->partner_id,
+        ]);
     }
 
     /**

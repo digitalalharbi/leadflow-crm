@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import {
   ArrowUpRight, BellRing, CalendarCheck, CalendarClock, Coins, Flame, Gauge, Inbox, KeyRound, Megaphone,
-  Radar, Rocket, Snowflake, Sparkles, Target, UserPlus, Users2, Workflow, Bot, Table2,
+  Radar, Rocket, Snowflake, Sparkles, Target, UserPlus, Users2, Workflow, Bot, Table2, BarChart3,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'

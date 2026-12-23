@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Inbox\AutoReplies;
 use App\Domain\Mail\BounceRecorder;
 use App\Enums\ActivityType;
 use App\Enums\MessageChannel;
@@ -180,7 +181,7 @@ class EmailInboundController extends Controller
             $last = LeadMessage::where('lead_id', $lead->id)->latest('id')->value('direction');
             $isReply = $last === null || $last === MessageDirection::Outbound->value || $last === MessageDirection::Outbound;
 
-            LeadMessage::create([
+            $inbound = LeadMessage::create([
                 'lead_id' => $lead->id,
                 'direction' => MessageDirection::Inbound,
                 'channel' => MessageChannel::Email,
@@ -203,6 +204,8 @@ class EmailInboundController extends Controller
                 $lead->stopWaitingForReply();
                 LeadReplied::dispatch($lead, null, ['channel' => 'email']);
             }
+
+            app(AutoReplies::class)->onInbound($inbound);
 
             return 'replies';
         });

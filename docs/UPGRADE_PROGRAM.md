@@ -18,6 +18,7 @@ is stated only where it was verified.
 | Approve / ignore / retry on automation entries; routine switches | LIVE (v0.9.18) |
 | Scheduled agents written by the workspace | LIVE (v0.9.18) |
 | Report share filters, sources section, inbox reply | LIVE (v0.9.18) |
+| Inbox messaging gaps (`feat/inbox-messaging-gaps`, on top of #432): first-reply and out-of-hours auto-replies per workspace (`AutoReplies`, chips and a saved message per channel, once per conversation, quiet hours defer, a person's reply stops it, WhatsApp only through `WhatsappSender::sendSaved` so the 24-hour window and approved templates hold; out-of-hours uses the workspace's own working hours, unset = always open); WhatsApp written for later and taken back (`WhatsappSender::schedule`, `SendScheduledWhatsappMessage`, sweep `leadflow:sweep-inbox-messaging`); live variable preview in the template library; bulk inbox actions (read, unread, snooze, close, reopen, assign) through the single-action rules (`POST /inbox/bulk`) | IMPLEMENTED_NOT_VERIFIED: proven by `InboxMessagingGapsTest` on PostgreSQL with a faked Meta client; not tried with a real WhatsApp number, not on production |
 | Suggested reply (needs an AI key) | LIVE (v0.9.18), not tried with a real key |
 | Ad accounts connected by approval (OAuth) | Built, deployed in v0.9.22 — IMPLEMENTED_NOT_VERIFIED — AWAITING_CREDENTIALS (platform apps) |
 | MCP: acts as its person across reads and safe changes; messages wait for approval | IMPLEMENTED_NOT_VERIFIED |

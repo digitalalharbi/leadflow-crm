@@ -8,9 +8,12 @@ use App\Http\Resources\InboxItemResource;
 use App\Models\InboxConversation;
 use App\Models\Lead;
 use App\Models\LeadMessage;
+use App\Models\User;
+use App\Services\Leads\LeadAssignmentService;
 use App\Support\ApiResponse;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 /**
@@ -21,7 +24,7 @@ use Illuminate\Validation\Rule;
  */
 class InboxController extends Controller
 {
-    public function __construct(private readonly InboxThreads $threads) {}
+    public function __construct(private readonly InboxThreads $threads, private readonly LeadAssignmentService $assignment) {}
 
     public function index(Request $request)
     {
@@ -97,6 +100,67 @@ class InboxController extends Controller
             'snoozed_until' => $row?->snoozed_until?->toIso8601String(),
             'closed' => $row?->closed_at !== null,
         ]]);
+    }
+
+    /**
+     * The same actions as one conversation, over many at once: read, unread, snooze, close, reopen and assign.
+     *
+     * Each lead goes through exactly the rule the single action uses — the ones this person may see, and for
+     * assigning, the ones this person may hand on — so a bulk request is never a way round a single one. What was
+     * not done is reported by id with its reason; the rest still happens.
+     */
+    public function bulk(Request $request)
+    {
+        $user = $request->user();
+        abort_if($user->isExternal(), 403, 'Your role does not include this.');
+
+        $data = $request->validate([
+            'action' => ['required', Rule::in(['read', 'unread', 'snooze', 'close', 'reopen', 'assign'])],
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['uuid', 'distinct'],
+            'until' => ['required_if:action,snooze', 'nullable', 'date', 'after:now', 'before:+90 days'],
+            'assigned_to' => ['nullable', 'uuid'],
+        ]);
+
+        $assignee = null;
+
+        if ($data['action'] === 'assign' && filled($data['assigned_to'] ?? null)) {
+            $assignee = User::query()->where('tenant_id', $user->tenant_id)->where('uuid', $data['assigned_to'])->where('is_active', true)->first();
+            abort_unless($assignee, 422, 'This user is not available.');
+        }
+
+        $leads = Lead::query()->visibleTo($user)->whereIn('uuid', $data['ids'])->get()->keyBy('uuid');
+        $done = 0;
+        $skipped = [];
+
+        foreach ($data['ids'] as $id) {
+            $lead = $leads->get($id);
+
+            if (! $lead) {
+                $skipped[] = ['id' => $id, 'reason' => 'not_found'];
+
+                continue;
+            }
+
+            if ($data['action'] === 'assign' && ! Gate::forUser($user)->allows('assign', $lead)) {
+                $skipped[] = ['id' => $id, 'reason' => 'forbidden'];
+
+                continue;
+            }
+
+            match ($data['action']) {
+                'read' => $this->threads->markRead($lead, $user),
+                'unread' => $this->threads->markUnread($lead, $user),
+                'snooze' => $this->threads->snooze($lead, $user, Carbon::parse($data['until'])),
+                'close' => $this->threads->close($lead, $user),
+                'reopen' => $this->threads->reopen($lead, $user),
+                'assign' => $this->assignment->assign($lead, $assignee, $user),
+            };
+
+            $done++;
+        }
+
+        return ApiResponse::success(['done' => $done, 'skipped' => $skipped]);
     }
 
     /** One row per person: the latest message of each lead this user may see, before any state filter. */

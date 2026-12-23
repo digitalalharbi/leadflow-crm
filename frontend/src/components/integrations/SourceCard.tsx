@@ -131,8 +131,9 @@ export function SourceCard({ card, health, actions }: { card: IntegrationCard; h
         )}
 
         {card.required_credentials.length > 0 && card.status !== 'connected' && (
-          <p className="mt-2 text-[0.875rem] text-[var(--color-ink-subtle)]">
-            {t('integrations.credentialsNeeded')}: {card.required_credentials.join(', ')}
+          <p className="mt-2 inline-flex items-center gap-1 text-[0.875rem] text-[var(--color-ink-subtle)]" title={card.required_credentials.join(', ')} data-testid={`credentials-needed-${card.provider}`}>
+            <KeyRound className="size-3.5" aria-hidden />
+            {t('integrations.credentialsNeeded')}
           </p>
         )}
 

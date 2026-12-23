@@ -1576,6 +1576,15 @@ export default {
     group: 'التجميع', byCampaign: 'حملة حملة', byPlatform: 'حسب المنصة',
   },
   home: {
+    now: {
+      clear: 'تمام، ما عليك شي',
+      sla: { title: 'أول تواصل', hint: 'عملاء جدد ما كلمهم أحد وتعدّوا مهلة {{minutes}} دقيقة', why: '{{count}} ينتظرون ردّك', do: 'كلّمهم الحين' },
+      hot: { title: 'الحارّين', hint: 'عملاء درجتهم عالية وما انقفلوا', why: '{{count}} عميل حار', do: 'ابدأ بهم' },
+      tasks: { title: 'مهام اليوم', hint: 'الرقم هو المتأخر، ومتابعات اليوم تحته', why: '{{count}} متأخرة · {{today}} اليوم', do: 'افتح المهام' },
+      unassigned: { title: 'بلا مسؤول', hint: 'عملاء ما انوزعوا على أحد', why: '{{count}} بدون مسؤول', do: 'وزّعهم' },
+      movement: { title: 'حركة المسار', hint: 'نسبة التحويل، وكل مرحلة مقارنة بالفترة السابقة', why: '', do: 'افتح المسار' },
+      stage: { qualified: 'مؤهلين', appointments: 'مواعيد', won: 'صفقات' },
+    },
     views: { label: 'العرض', overview: 'اليوم', team: 'الفريق والأتمتة' },
     managerWindow: 'آخر {{days}} يوم، كل المشاريع وكل المسؤولين (ما يتأثر بفلتر المشروع أو المسؤول)',
     startWork: 'ابدأ الشغل',
@@ -4416,6 +4425,7 @@ export default {
     action: { view: 'عرض', create: 'إنشاء', edit: 'تعديل', execute: 'تنفيذ', approve: 'اعتماد', export: 'تصدير', share: 'مشاركة', disable: 'إيقاف' },
   },
   setHome: {
+    group: { workspace: 'مساحة العمل', leads: 'العملاء', messaging: 'الرسائل والتنبيهات', account: 'الحساب والفريق' },
     open: 'فتح', back: 'الإعدادات', on: 'مفعّل', locked: 'مقفل بالباقة', ready: 'جاهز', auto: 'توزيع آلي', manual: 'توزيع يدوي',
     reasonsCount: '{{count}} أسباب خسارة', fieldsCount: '{{count}} حقول',
     scoreLine: 'دافئ من {{warm}} · حار من {{hot}}',

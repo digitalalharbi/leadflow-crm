@@ -1445,6 +1445,15 @@ export default {
     group: 'Group', byCampaign: 'Per campaign', byPlatform: 'Per platform',
   },
   home: {
+    now: {
+      clear: 'All clear',
+      sla: { title: 'First contact', hint: 'New leads nobody has called, past the {{minutes}}-minute promise', why: '{{count}} waiting for a reply', do: 'Call them now' },
+      hot: { title: 'Hot leads', hint: 'High score and still open', why: '{{count}} hot', do: 'Start with them' },
+      tasks: { title: 'Tasks today', hint: 'The number is what is overdue; today\'s follow-ups sit under it', why: '{{count}} overdue · {{today}} today', do: 'Open tasks' },
+      unassigned: { title: 'No owner', hint: 'Leads nobody has been given', why: '{{count}} without an owner', do: 'Assign them' },
+      movement: { title: 'Pipeline movement', hint: 'Conversion, and each stage against the previous period', why: '', do: 'Open pipeline' },
+      stage: { qualified: 'Qualified', appointments: 'Appointments', won: 'Won' },
+    },
     views: { label: 'View', overview: 'Today', team: 'Team and automation' },
     managerWindow: 'Last {{days}} days, all projects and owners (not affected by the project or owner filter)',
     startWork: 'Start working',
@@ -4069,6 +4078,7 @@ export default {
     },
     action: { view: 'View', create: 'Create', edit: 'Edit', execute: 'Execute', approve: 'Approve', export: 'Export', share: 'Share', disable: 'Disable' }, admin: 'Admin', manager: 'Sales manager', sales: 'Sales rep', super_admin: 'Platform admin' },
   setHome: {
+    group: { workspace: 'Workspace', leads: 'Leads', messaging: 'Messages and alerts', account: 'Account and team' },
     open: 'Open', back: 'Settings', on: 'On', locked: 'Not in plan', ready: 'Ready', auto: 'Auto assign', manual: 'Manual assign',
     reasonsCount: '{{count}} lost reasons', fieldsCount: '{{count}} fields',
     scoreLine: 'Warm from {{warm}} · hot from {{hot}}',

@@ -28,6 +28,7 @@ use App\Enums\ActivityType;
 use App\Enums\IntegrationProvider;
 use App\Enums\LeadStatus;
 use App\Enums\LeadTemperature;
+use App\Events\LeadFeedUpdate;
 use App\Events\LeadSignal;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ChangeLeadStatusRequest;
@@ -46,6 +47,7 @@ use App\Models\Lead;
 use App\Models\LeadNote;
 use App\Models\Project;
 use App\Models\Property;
+use App\Models\Tenant;
 use App\Models\TenantSetting;
 use App\Models\User;
 use App\Services\AuditLogger;
@@ -108,6 +110,15 @@ class LeadController extends Controller
         ] + collect(LeadViews::KEYS)->mapWithKeys(fn (string $key) => [
             $key => $key === 'unassigned' && ! $user->seesAllLeads() ? 0 : $counts[$key],
         ])->all());
+    }
+
+    /** The questions this workspace asks about its leads, for the list's filters: key, label, type and the choices. */
+    public function customFields(Request $request)
+    {
+        $this->authorize('viewAny', Lead::class);
+
+        return ApiResponse::success(['fields' => CustomField::where('is_active', true)->orderBy('sort_order')->get()
+            ->map(fn (CustomField $field) => ['key' => $field->key, 'label' => $field->label, 'type' => $field->type, 'options' => $field->options ?? []])->values()]);
     }
 
     public function index(Request $request)
@@ -251,11 +262,17 @@ class LeadController extends Controller
         $keep = $this->findLead($uuid);
         $this->authorize('merge', $keep);
 
-        $data = $request->validate(['duplicate_id' => ['required', 'uuid']]);
+        $data = $request->validate(['duplicate_id' => ['required', 'uuid', Rule::notIn([$uuid])]]);
         $duplicate = $this->findLead($data['duplicate_id']);
         $this->authorize('merge', $duplicate);
 
         $result = app(LeadMerger::class)->merge($keep, $duplicate, $request->user());
+
+        // The other screens open on this workspace show two people where there is now one.
+        $tenantUuid = Tenant::withoutGlobalScopes()->whereKey($request->user()->tenant_id)->value('uuid');
+        if ($tenantUuid !== null) {
+            LeadFeedUpdate::dispatch('lead.merged', $keep->uuid, $tenantUuid, $keep->assignee?->uuid);
+        }
 
         return ApiResponse::success([
             'lead' => new LeadResource($result['lead']->load(['assignee:id,uuid,name', 'project:id,uuid,name'])),

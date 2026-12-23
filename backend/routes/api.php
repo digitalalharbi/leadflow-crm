@@ -383,6 +383,8 @@ Route::prefix('v1')->group(function () {
             Route::post('/leads/saved-views', [SavedViewController::class, 'store']);
             Route::delete('/leads/saved-views/{uuid}', [SavedViewController::class, 'destroy'])->whereUuid('uuid');
             Route::post('/leads/bulk', LeadBulkController::class)->middleware('throttle:30,1');
+            Route::get('/leads/bulk/{uuid}', [LeadBulkController::class, 'show'])->whereUuid('uuid');
+            Route::get('/leads/custom-fields', [LeadController::class, 'customFields']);
             Route::get('/leads/overview', [LeadController::class, 'overview']);
             Route::get('/leads', [LeadController::class, 'index']);
             Route::post('/leads', [LeadController::class, 'store']);

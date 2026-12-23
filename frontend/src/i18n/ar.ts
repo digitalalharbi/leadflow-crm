@@ -2144,7 +2144,7 @@ export default {
 
   exports: {
     title: 'تصدير العملاء', hint: 'ملف CSV فوري، أو ملف Excel يُجهَّز في الخلفية للقوائم الطويلة. يبقى الملف 24 ساعة ثم يُحذف.',
-    csvNow: 'CSV الآن', xlsxBackground: 'Excel في الخلفية', download: 'تنزيل',
+    csvBackground: 'ملف CSV في الخلفية', csvNow: 'CSV الآن', xlsxBackground: 'Excel في الخلفية', download: 'تنزيل',
     emptyTitle: 'ما فيه ملفات بعد', emptyBody: 'ما تصدّره يظهر هنا حتى يُحذف بعد يوم.',
     rows_zero: 'لا صفوف', rows_one: 'صف واحد', rows_two: 'صفّان', rows_few: '{{count}} صفوف', rows_many: '{{count}} صفًا', rows_other: '{{count}} صف',
     kinds: { leads: 'العملاء', company: 'كل بيانات الشركة' },
@@ -2185,6 +2185,10 @@ export default {
     neverContacted: 'لم يُتواصل بعد',
     bulk: {
       selected: '{{count}} محدد',
+      export: 'تصدير',
+      failed: 'تعذّر تنفيذ العملية',
+      selectAllMatching: 'حدد كل {{total}} يطابق الفلاتر',
+      tooMany: 'حدد حتى {{max}} فقط — ضيّق الفلاتر',
       selectPage: 'تحديد الصفحة',
       selectRow: 'تحديد {{name}}',
       clear: 'إلغاء التحديد',

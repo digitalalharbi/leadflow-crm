@@ -7,6 +7,7 @@ use App\Domain\Automation\AutomationInsights;
 use App\Domain\Automation\ConditionEvaluator;
 use App\Domain\Automation\RuleDailyCap;
 use App\Domain\Automation\RuleDryRun;
+use App\Domain\Automation\RuleMatcher;
 use App\Domain\Automation\RuleSimulator;
 use App\Domain\Automation\RuleTemplates;
 use App\Domain\Automation\ScheduledRules;
@@ -332,6 +333,34 @@ class AutomationRuleController extends Controller
         $rule->delete();
 
         return ApiResponse::success(['deleted' => true]);
+    }
+
+    /**
+     * How many open leads a rule's conditions match right now, before it is saved: the builder's live strip.
+     * Read-only. The pool is the caller's own visible leads, so another workspace's leads are never counted.
+     */
+    public function matchPreview(Request $request, RuleMatcher $matcher)
+    {
+        $this->authorize('viewAny', AutomationRule::class);
+
+        $data = $request->validate([
+            'conditions' => ['present', 'array', 'max:20'],
+            'conditions.*' => ['array'],
+            'condition_match' => ['sometimes', Rule::in(ConditionEvaluator::matches())],
+        ]);
+
+        $result = $matcher->run($this->conditions($data['conditions']), $data['condition_match'] ?? ConditionEvaluator::MATCH_ALL, $request->user());
+        unset($result['ids']);
+
+        return ApiResponse::success($result);
+    }
+
+    /** Every rule's "matches now" for the board, one scan for all of them. */
+    public function matchCounts(Request $request, RuleMatcher $matcher)
+    {
+        $this->authorize('viewAny', AutomationRule::class);
+
+        return ApiResponse::success($matcher->boardCounts($request->user()));
     }
 
     /**

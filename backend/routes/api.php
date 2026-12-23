@@ -534,6 +534,8 @@ Route::prefix('v1')->group(function () {
             Route::post('/projects/{uuid}/automation-pack/activate', [AutomationCentreController::class, 'activatePack'])->whereUuid('uuid');
             Route::post('/projects/{uuid}/automation-pack/pause', [AutomationCentreController::class, 'pausePack'])->whereUuid('uuid');
             Route::patch('/projects/{uuid}/scoring', [AutomationCentreController::class, 'updateScoring'])->whereUuid('uuid');
+            Route::post('/automation/match-preview', [AutomationRuleController::class, 'matchPreview']);
+            Route::get('/automation/match-counts', [AutomationRuleController::class, 'matchCounts']);
             Route::get('/automation/rules', [AutomationRuleController::class, 'index']);
             Route::post('/automation/rules', [AutomationRuleController::class, 'store']);
             Route::patch('/automation/rules/{uuid}', [AutomationRuleController::class, 'update']);

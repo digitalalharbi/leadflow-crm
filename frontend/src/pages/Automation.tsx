@@ -8,7 +8,7 @@ import { SimulationPanel } from '@/components/automation/SimulationPanel'
 import { DryRunPanel } from '@/components/automation/DryRunPanel'
 import { RuleFlowBoard } from '@/components/automation/RuleFlowBoard'
 import {
-  createRule, deleteRule, fetchAutomationSummary, fetchInsights, fetchRules, fetchSchema, fetchTemplates,
+  createRule, deleteRule, fetchAutomationSummary, fetchMatchCounts, fetchInsights, fetchRules, fetchSchema, fetchTemplates,
   installTemplate, previewRule, updateRule, type AutomationRule, type HistoryResult,
   duplicateRule, SCHEDULE_TRIGGER,
 } from '@/features/automation'
@@ -20,7 +20,8 @@ import {
 } from '@/components/ui'
 import { AutomationActivityChart, ChartCard, ChartLegend, SERIES } from '@/components/charts'
 import { CentreSummary } from '@/components/automation/CentreSummary'
-import { RulesTable } from '@/components/automation/RulesTable'
+import { RuleCard } from '@/components/automation/RuleCard'
+import { EnableSheet } from '@/components/automation/EnableSheet'
 import { ActionHistory } from '@/components/automation/ActionHistory'
 import { AgentsPanel, RoutinesPanel, ScoringCard } from '@/components/automation/CentrePanels'
 import { RuleEditor } from '@/features/automation/RuleEditor'
@@ -45,6 +46,8 @@ export function AutomationPage() {
   const [editing, setEditing] = useState<AutomationRule | 'new' | null>(null)
   const [previewing, setPreviewing] = useState<AutomationRule | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<AutomationRule | null>(null)
+  // A rule being switched ON waits here: who it reaches now, a dry run, then the last button.
+  const [enabling, setEnabling] = useState<AutomationRule | null>(null)
 
   // The builder's catalogue is needed only once somebody opens the editor.
   const schema = useQuery({ queryKey: ['automation-schema'], queryFn: fetchSchema, enabled: editing !== null })
@@ -64,12 +67,15 @@ export function AutomationPage() {
   const aboveFoldDone = !summary.isLoading && !rules.isLoading
   const insights = useQuery({ queryKey: ['automation-insights', days], queryFn: () => fetchInsights(Math.max(7, days)), enabled: aboveFoldDone && tab === 'rules' })
   const templates = useQuery({ queryKey: ['automation-templates'], queryFn: fetchTemplates, enabled: !rules.isLoading && tab === 'rules' })
+  // One scan answers every card's "matches now"; it follows the rules so the weak server is not asked twice at once.
+  const matchCounts = useQuery({ queryKey: ['automation-match-counts'], queryFn: fetchMatchCounts, enabled: !rules.isLoading && tab === 'rules', staleTime: 60_000 })
   const rulesStalled = useStalled(rules.isLoading)
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ['automation-rules'] })
     void queryClient.invalidateQueries({ queryKey: ['automation-templates'] })
     void queryClient.invalidateQueries({ queryKey: ['automation-summary'] })
+    void queryClient.invalidateQueries({ queryKey: ['automation-match-counts'] })
   }
 
   const install = useMutation({
@@ -87,6 +93,7 @@ export function AutomationPage() {
     mutationFn: ({ rule, enabled }: { rule: AutomationRule; enabled: boolean }) =>
       updateRule(rule.id, { is_enabled: enabled }),
     onSuccess: (_result, { enabled }) => {
+      setEnabling(null)
       refresh()
       toast(t(enabled ? 'automation.enabled' : 'automation.disabled'), 'success')
     },
@@ -271,15 +278,22 @@ export function AutomationPage() {
                 </CardBody>
               </Card>
             ) : (
-              <RulesTable
-                rules={shownRules}
-                busyId={toggle.isPending ? toggle.variables?.rule.id : null}
-                onToggle={(rule) => toggle.mutate({ rule, enabled: !rule.is_enabled })}
-                onPreview={setPreviewing}
-                onEdit={setEditing}
-                onDuplicate={(rule) => duplicate.mutate(rule.id)}
-                onDelete={setConfirmDelete}
-              />
+              <ul className="grid items-stretch gap-3 md:grid-cols-2 xl:grid-cols-3" data-testid="rules-list">
+                {shownRules.map((rule) => (
+                  <RuleCard
+                    key={rule.id}
+                    rule={rule}
+                    match={matchCounts.data?.counts[rule.id] ?? null}
+                    busy={toggle.isPending && toggle.variables?.rule.id === rule.id}
+                    // On passes through the sheet; off is immediate.
+                    onToggle={(r) => (r.is_enabled ? toggle.mutate({ rule: r, enabled: false }) : setEnabling(r))}
+                    onPreview={setPreviewing}
+                    onEdit={setEditing}
+                    onDuplicate={(r) => duplicate.mutate(r.id)}
+                    onDelete={setConfirmDelete}
+                  />
+                ))}
+              </ul>
             )}
           </section>
 
@@ -334,6 +348,13 @@ export function AutomationPage() {
       {tab === 'history' && <ActionHistory key={`${historyResult}:${historyReason}`} initialResult={historyResult} initialReason={historyReason} initialRule={linkedRule} />}
       {tab === 'routines' && <RoutinesPanel />}
       {tab === 'agents' && <AgentsPanel />}
+
+      <EnableSheet
+        rule={enabling}
+        busy={toggle.isPending}
+        onCancel={() => setEnabling(null)}
+        onEnable={(rule) => toggle.mutate({ rule, enabled: true })}
+      />
 
       {editing && schema.data && (
         <RuleEditor

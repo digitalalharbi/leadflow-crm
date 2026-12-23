@@ -56,6 +56,7 @@ class AlertKinds
         'connection_expiring' => 'integration_failure',
         'webhook_failed' => 'integration_failure',
         'delivery_failing' => 'integration_failure',
+        'lead_intake_failed' => 'integration_failure',
     ];
 
     /** What every alert must not be: all the same. Anything not named takes its priority from how serious the sender said it was. */

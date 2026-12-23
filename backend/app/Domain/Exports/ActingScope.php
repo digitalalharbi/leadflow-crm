@@ -20,7 +20,6 @@ class ActingScope
     public function run(User $user, ?string $companyUuid, callable $work): mixed
     {
         $request = Request::create('/api/v1/exports', 'POST');
-        $request->setUserResolver(fn () => $user);
 
         if (filled($companyUuid)) {
             $request->headers->set(ResolveCompanyContext::HEADER, $companyUuid);
@@ -33,6 +32,9 @@ class ActingScope
         // role that may not read them) must see this person, not nobody.
         $previous = app()->bound('request') ? app('request') : null;
         app()->instance('request', $request);
+
+        // After the binding: binding a request replaces its user resolver with the guard's, which knows nobody here.
+        $request->setUserResolver(fn () => $user);
 
         try {
             // Full closures, not arrow functions: an arrow function captures by value and the inner by-reference

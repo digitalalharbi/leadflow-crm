@@ -63,11 +63,11 @@ class SyncHealthBoardTest extends TestCase
 
     public function test_the_last_pull_and_the_day_are_read_from_the_history(): void
     {
-        $i = $this->source($this->a, 'snapchat', ['last_synced_at' => now()->subMinutes(2)]);
+        $i = $this->source($this->a, 'meta', ['last_synced_at' => now()->subMinutes(2)]);
         $this->recordRun($this->a, $i, ['fetched' => 10, 'created' => 3, 'updated' => 2, 'duplicates' => 1, 'skipped' => 4, 'failed' => 1, 'pages' => 2, 'ran_at' => now()->subMinutes(10)]);
         $this->recordRun($this->a, $i, ['fetched' => 5, 'created' => 1, 'updated' => 0, 'duplicates' => 0, 'skipped' => 4, 'failed' => 0, 'pages' => 1, 'ran_at' => now()->subMinutes(2)]);
 
-        $row = $this->row($this->board($this->a), 'snapchat');
+        $row = $this->row($this->board($this->a), 'meta');
 
         $this->assertSame('ok', $row['state']);
         $this->assertSame(5, $row['last_run']['fetched']);
@@ -90,14 +90,14 @@ class SyncHealthBoardTest extends TestCase
     public function test_a_source_that_stopped_reading_is_late_and_one_that_is_failing_says_so(): void
     {
         $this->source($this->a, 'tiktok', ['last_synced_at' => now()->subHours(3)]);
-        $failing = $this->source($this->a, 'snapchat', ['consecutive_failures' => 1, 'last_synced_at' => now()->subMinutes(3)]);
+        $failing = $this->source($this->a, 'meta', ['consecutive_failures' => 1, 'last_synced_at' => now()->subMinutes(3)]);
         $this->asTenant($this->a['tenant'], fn () => PullFailure::create(['integration_id' => $failing->id, 'row_key' => 'x', 'error' => 'Throwable', 'first_failed_at' => now(), 'last_failed_at' => now()]));
 
         $board = $this->board($this->a);
 
         $this->assertSame('late', $this->row($board, 'tiktok')['state']);
-        $this->assertSame('failing', $this->row($board, 'snapchat')['state']);
-        $this->assertSame(1, $this->row($board, 'snapchat')['unresolved_rows']);
+        $this->assertSame('failing', $this->row($board, 'meta')['state']);
+        $this->assertSame(1, $this->row($board, 'meta')['unresolved_rows']);
         $this->assertSame(2, $board['totals']['attention']);
     }
 

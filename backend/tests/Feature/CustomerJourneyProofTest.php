@@ -287,7 +287,7 @@ class CustomerJourneyProofTest extends TestCase
         $this->assertSame(['facebook' => 2, 'snapchat' => 1, 'tiktok' => 2], $byPlatform->sortKeys()->all());
         $this->assertSame($byPlatform->sortKeys()->all(), collect($dash['charts']['by_platform'])->pluck('count', 'key')->sortKeys()->all());
         $sharedPlatforms = collect($live['platforms'])->pluck('leads', 'key');
-        $this->assertSame(['meta' => 2, 'snapchat' => 1, 'tiktok' => 2], $sharedPlatforms->sortKeys()->all());
+        $this->assertSame(['facebook' => 2, 'snapchat' => 1, 'tiktok' => 2], $sharedPlatforms->sortKeys()->all());
 
         // Why it was lost is on the report, with the reason that was required.
         $reasons = $as('/api/v1/reports?type=lost_reason')['data'];

@@ -116,6 +116,7 @@ test.describe('Interested queue — اعمل الآن', () => {
     await authenticateAs(page, ALPHA.admin.email)
     await page.goto('/dashboard')
 
+    await page.getByTestId('home-view-team').click()
     const row = page.getByTestId('manager-interest')
     await expect(row).toBeVisible()
     await expect(page.getByTestId('manager-interest-late')).not.toHaveText('0')

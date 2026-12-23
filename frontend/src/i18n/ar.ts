@@ -1445,6 +1445,7 @@ export default {
     },
   },
   home: {
+    views: { label: 'العرض', overview: 'اليوم', team: 'الفريق والأتمتة' },
     startWork: 'ابدأ الشغل',
     attentionTotal: 'ينتظرون تدخلك',
     clear: 'كل شي تمام، ما فيه شي معلّق',

@@ -1,6 +1,7 @@
 import { apiGet, apiPatch } from '@/lib/api'
 
-export type AlertCategory = 'new_lead' | 'interested_lead' | 'hot_lead' | 'visit_requested' | 'reservation_intent' | 'sla_breach' | 'automation_failure' | 'high_value' | 'tracking_failure' | 'budget_anomaly'
+export type AlertCategory = 'new_lead' | 'interested_lead' | 'hot_lead' | 'visit_requested' | 'reservation_intent' | 'sla_breach' | 'automation_failure' | 'high_value' | 'tracking_failure' | 'budget_anomaly' | 'appointment' | 'task_due' | 'reservation' | 'sale' | 'integration_failure'
+export type SnoozePreset = '1h' | '4h' | 'tomorrow' | 'off'
 export type AlertMode = 'instant' | 'daily' | 'weekly' | 'off'
 export type DigestKind = 'daily_sales' | 'weekly_marketing' | 'weekly_executive' | 'monthly_executive'
 
@@ -29,6 +30,9 @@ export interface NotificationPrefs {
   /** Whether each kind may use the bell and email at all; the mode decides when the email goes. */
   channels?: Record<AlertCategory, Record<AlertChannel, boolean>>
   digests: Record<DigestKind, boolean>
+  /** Emails and WhatsApp are paused until then (critical ones still arrive); null when not paused. */
+  snooze_until?: string | null
+  snoozes?: SnoozePreset[]
   categories: AlertCategory[]
   modes: AlertMode[]
   digest_kinds: DigestKind[]
@@ -63,7 +67,7 @@ export function fetchNotificationPrefs() {
   return apiGet<NotificationPrefs>('/auth/notification-preferences')
 }
 
-export function saveNotificationPrefs(changes: { alerts?: Partial<Record<AlertCategory, AlertMode>>; digests?: Partial<Record<DigestKind, boolean>>; channels?: Partial<Record<AlertCategory, Partial<Record<AlertChannel, boolean>>>>; whatsapp?: WhatsappChanges }) {
+export function saveNotificationPrefs(changes: { alerts?: Partial<Record<AlertCategory, AlertMode>>; digests?: Partial<Record<DigestKind, boolean>>; snooze?: SnoozePreset; channels?: Partial<Record<AlertCategory, Partial<Record<AlertChannel, boolean>>>>; whatsapp?: WhatsappChanges }) {
   return apiPatch<NotificationPrefs>('/auth/notification-preferences', changes)
 }
 

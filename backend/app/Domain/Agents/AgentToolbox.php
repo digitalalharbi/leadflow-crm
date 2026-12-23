@@ -42,6 +42,12 @@ final class AgentToolbox
         'ask_agent' => ['orchestrator'],
     ];
 
+    /**
+     * What a workspace's own agents may be given: reads only. No tool here files a proposal, saves a report or
+     * writes a draft; an agent in auto mode files proposals through CustomAgentRunner, which goes through the gateway.
+     */
+    public const CUSTOM_TOOLS = ['get_performance', 'list_campaigns', 'analyze_campaigns', 'get_client_rules', 'review_creatives', 'lead_quality'];
+
     /** The Creative Agent may only propose changes to ads, never to money. */
     private const CREATIVE_ACTIONS = ['pause', 'create_ad', 'update_creative'];
 
@@ -59,6 +65,23 @@ final class AgentToolbox
             fn (string $tool) => in_array($agent, self::PERMISSIONS[$tool], true) ? $this->definition($tool) : null,
             array_keys(self::PERMISSIONS),
         )));
+    }
+
+    /** @param  list<string>  $tools
+     *  @return list<array{name: string, description: string, input_schema: array}> */
+    public function definitionsForCustom(array $tools): array
+    {
+        return array_values(array_map(fn (string $t) => $this->definition($t), array_values(array_intersect($tools, self::CUSTOM_TOOLS))));
+    }
+
+    /** A custom agent's tool call: only a whitelisted tool the agent was given, run as the read-only analyst. */
+    public function runCustom(array $given, string $tool, array $input): array
+    {
+        if (! in_array($tool, self::CUSTOM_TOOLS, true) || ! in_array($tool, $given, true)) {
+            return ['result' => ['error' => "This agent was not given {$tool}."], 'blocks' => []];
+        }
+
+        return $this->run('analyst', $tool, $input);
     }
 
     public function allowed(string $agent, string $tool): bool

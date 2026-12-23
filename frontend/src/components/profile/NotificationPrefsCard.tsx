@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, BellRing, Mail, MailWarning, type LucideIcon } from 'lucide-react'
+import { Bell, BellOff, BellRing, Mail, MailWarning, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardBody, CardHeader, PendingBlock } from '@/components/ui'
-import { fetchNotificationPrefs, saveNotificationPrefs, type AlertCategory, type AlertChannel, type AlertMode, type DigestKind, type NotificationPrefs, type WhatsappChanges } from '@/features/notificationPrefs'
+import { fetchNotificationPrefs, saveNotificationPrefs, type AlertCategory, type AlertChannel, type AlertMode, type DigestKind, type NotificationPrefs, type SnoozePreset, type WhatsappChanges } from '@/features/notificationPrefs'
 import { WhatsappAlertsSection } from '@/components/profile/WhatsappAlertsSection'
 import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
@@ -65,6 +65,11 @@ export function NotificationPrefsCard() {
     save.mutate({ channels: { [category]: { [channel]: on } } })
   }
 
+  /** The pause is the server's to compute (tomorrow 8am is the workspace's clock), so its answer is what is shown. */
+  const snooze = (preset: SnoozePreset) => {
+    save.mutate({ snooze: preset }, { onSuccess: (confirmed) => setData((current) => (current ? { ...current, snooze_until: confirmed.snooze_until ?? null } : current)) })
+  }
+
   const setDigest = (digest: DigestKind, on: boolean) => {
     setData({ ...data, digests: { ...data.digests, [digest]: on } })
     save.mutate({ digests: { [digest]: on } })
@@ -94,6 +99,28 @@ export function NotificationPrefsCard() {
             {t('alerts.mailOff')}
           </p>
         )}
+
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--color-line)] p-3" data-testid="alert-snooze">
+          <span className="flex min-w-0 flex-1 items-center gap-2">
+            <BellOff className="size-4 shrink-0 text-[var(--color-ink-muted)]" aria-hidden />
+            <span>
+              <span className="t-small block font-semibold">{t('alerts.snooze.title')}</span>
+              <span className="t-caption block">{t('alerts.snooze.hint')}</span>
+            </span>
+          </span>
+          <span role="group" aria-label={t('alerts.snooze.title')} className="inline-flex flex-wrap gap-1">
+            {(['1h', '4h', 'tomorrow'] as const).map((preset) => (
+              <button key={preset} type="button" onClick={() => snooze(preset)} data-testid={`snooze-${preset}`} className="pressable rounded-full bg-[var(--color-chrome-fill)] px-2.5 py-1 text-[0.875rem] font-medium">
+                {t(`alerts.snooze.${preset}`)}
+              </button>
+            ))}
+            {data.snooze_until && (
+              <button type="button" onClick={() => snooze('off')} data-testid="snooze-off" className="pressable rounded-full bg-[var(--brand)] px-2.5 py-1 text-[0.875rem] font-semibold text-[var(--brand-ink)]">
+                {t('alerts.snooze.off')}
+              </button>
+            )}
+          </span>
+        </div>
 
         <ul className="divide-y divide-[var(--color-line)]" data-testid="alert-rows">
           {data.categories.map((category) => (

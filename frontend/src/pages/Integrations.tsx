@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Check, Copy, FileUp, KeyRound, Link2, RefreshCw, Sparkles, Upload, Rocket,
+  Check, FileUp, Sparkles, Upload, Rocket,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { FilterChips } from '@/components/boards/FilterChips'
@@ -19,28 +19,23 @@ import { apiDelete, apiGet, apiPatch, apiPost, http } from '@/lib/api'
 import { can, useAuth, useEntitled } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
-import { formatDateTime, formatNumber, formatLastSeen } from '@/lib/format'
+import { formatDateTime, formatNumber } from '@/lib/format'
 import {
-  Badge, Button, Card, CardBody, CardHeader, Drawer, EmptyState, ErrorState,
+  Badge, Button, Card, CardHeader, Drawer, EmptyState, ErrorState,
   Modal, PageHeader, Select, Skeleton, Table, TableWrap, Td, Th, Tr, Tabs,
 } from '@/components/ui'
 import type { IntegrationCard, SyncResult } from '@/types/api'
-import { cn } from '@/lib/cn'
-import { ProviderMark } from '@/components/integrations/ProviderMark'
 import { MessageTemplates } from '@/components/whatsapp/MessageTemplates'
 import { WhatsappSettingsCard } from '@/components/whatsapp/WhatsappSettingsCard'
 import { EmailSettingsCard } from '@/components/email/EmailSettingsCard'
 import { ChartCard, IngestionChart, IngestionSources } from '@/components/charts'
 import { fetchIngestion } from '@/features/ingestion'
-import { useIntegrationStates } from '@/features/integrationState'
+import { IntegrationStatusStrip, useHealthRows } from '@/components/integrations/IntegrationStatusStrip'
+import { SourceCard, CopyButton, type SourceCardActions } from '@/components/integrations/SourceCard'
 
-const STATUS_LABEL = {
-  // Fallback only. See the card: this word is not used when a state exists.
-  connected: 'integrations.connected',
-  not_connected: 'integrations.notConnected',
-  configuration_required: 'integrations.configurationRequired',
-  error: 'integrations.error',
-} as const
+
+const VIEWS = ['sources', 'sheets', 'ads', 'channels', 'api', 'webhooks'] as const
+type View = (typeof VIEWS)[number]
 
 export function IntegrationsPage() {
   const { t, i18n } = useTranslation()
@@ -51,12 +46,16 @@ export function IntegrationsPage() {
 
   const [secret, setSecret] = useState<{ url: string; secret: string } | null>(null)
   const [importOpen, setImportOpen] = useState(() => new URLSearchParams(window.location.search).get('import') === '1')
-  const [view, setView] = useState<'sources' | 'ads'>('sources')
+  const [view, setView] = useState<View>(() => {
+    const wanted = new URLSearchParams(window.location.search).get('view')
+    return (VIEWS as readonly string[]).includes(wanted ?? '') ? (wanted as View) : 'sources'
+  })
   /** Detail starts closed: the grid above is the answer, this is the evidence. */
   const [detailOpen, setDetailOpen] = useState(false)
   const demoMode = useAuth((s) => s.demoMode)
   const user = useAuth((s) => s.user)
-  const states = useIntegrationStates()
+  const { data: health } = useHealthRows()
+  const healthByKey = new Map((health?.integrations ?? []).map((row) => [row.key, row]))
 
   /*
    * What came back from Google.
@@ -71,6 +70,8 @@ export function IntegrationsPage() {
 
   useEffect(() => {
     if (!googleResult) return
+
+    setView('sheets')
 
     if (googleResult === 'connected') {
       toast(t('sheets.googleConnected'), 'success')
@@ -242,394 +243,56 @@ export function IntegrationsPage() {
     onError: (caught) => toast(translateError(caught), 'error'),
   })
 
-  return (
+  const actions: SourceCardActions = {
+    connect: (provider) => connect.mutate(provider),
+    connecting: (provider) => connect.isPending && connect.variables === provider,
+    authorizeMeta: () => authorizeMeta.mutate(),
+    authorizing: authorizeMeta.isPending,
+    editCredentials: setCredentialsFor,
+    sync: (id) => sync.mutate(id),
+    syncing: (id) => sync.isPending && sync.variables === id,
+    importHistory: (id) => history.mutate(id),
+    importingHistory: (id) => history.isPending && history.variables === id,
+    probe: (id) => probe.mutate(id),
+    probing: (id) => probe.isPending && probe.variables === id,
+    probeResult: probe.data && probe.variables ? { id: probe.variables, ...probe.data } : null,
+    rotate: (id, url) => rotateEndpoint.mutate({ id, url }),
+    disable: (id) => disableEndpoint.mutate(id),
+  }
+
+  /** Opens the place a source is set up, then brings that place into view once it has rendered. */
+  function goTo(key: string) {
+    const tab: View = ['whatsapp', 'email', 'calls'].includes(key) ? 'channels'
+      : key === 'google_sheets' ? 'sheets'
+        : cards?.some((card) => card.provider === key) ? 'sources'
+          : 'webhooks'
+    setView(tab)
+    const anchor = ['whatsapp', 'email', 'calls'].includes(key) ? `settings-${key}` : `source-card-${key}`
+    setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 120)
+  }
+
+  const admin = can.manageIntegrations(user)
+
+  const channelsSection = (
     <>
-      <PageHeader
-        title={t('integrations.title')}
-        subtitle={t('integrations.subtitle')}
-        actions={
-          <>
-            {/* The view switch lives in the header, so it costs the grid no height. */}
-            <Tabs
-              testId="integrations-tabs"
-              value={view}
-              onChange={setView}
-              items={[
-                { key: 'sources', label: t('integrations.view.sources') },
-                { key: 'ads', label: t('integrations.view.ads') },
-              ]}
-            />
-            {demoMode && (
-              <Button
-                variant="outline"
-                icon={<Sparkles className="size-4" />}
-                loading={simulate.isPending}
-                onClick={() => simulate.mutate()}
-                title={t('integrations.simulateHint')}
-                data-testid="simulate-lead"
-              >
-                {simulate.isPending ? t('integrations.simulating') : t('integrations.simulate')}
-              </Button>
-            )}
-            <Button variant="outline" icon={<FileUp className="size-4" />} onClick={() => setImportOpen(true)}>
-              {t('integrations.importCsv')}
-            </Button>
-            {/* Readiness lives here, not in the main menu: it is the technical
-                view of the same question this page answers for people. */}
-            <Link to="/readiness" data-testid="open-readiness">
-              <Button variant="ghost" icon={<Rocket className="size-4" />}>{t('nav.readiness')}</Button>
-            </Link>
-          </>
-        }
-      />
+      {/* WhatsApp is the only integration a customer configures end to end, so it gets a full card. */}
+      {whatsappOn && <div id="settings-whatsapp"><WhatsappSettingsCard /></div>}
+      {admin && <div id="settings-email"><EmailSettingsCard /></div>}
+      {admin && <div id="settings-calls"><CallSettingsCard /></div>}
+      {/* What the workspace says, and which of it may open a conversation. */}
+      {admin && <MessageTemplates />}
+    </>
+  )
 
-      {/*
-        Two kinds of connection, two views: where leads come from, and the ad
-        accounts campaigns are managed through. They need different keys and
-        answer different questions, and the first is the one opened daily.
-      */}
+  const apiSection = admin ? <ApiKeysCard /> : null
 
-      {view === 'ads' ? (
-        <AdConnectionsPanel />
-      ) : (
-      <>
-      {/* Leads that arrive in a spreadsheet, on the same page as every other
-          source — because that is what it is. */}
-      <div className="mb-2">
-        <SheetSources onImportFile={() => setImportOpen(true)} />
-      </div>
-
-      {/* Every source on one screen, above everything else: the question
-          anybody opens this page with is whether anything is still arriving. */}
-      <div className="mb-2">
-        {/* A tile opens what sets that source up: the card where there is one, else the details below. */}
-        <IntegrationGrid
-          onConfigure={(key) => {
-            setDetailOpen(true)
-            // After the details have rendered.
-            setTimeout(() => (document.getElementById(`settings-${key}`) ?? document.getElementById('integration-detail'))?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 100)
-          }}
-        />
-      </div>
-
-
-      {/*
-        Everything below is detail, and detail is one press away rather than a
-        screen to scroll past.
-
-        The question anybody opens this page with is whether leads are still
-        arriving, and the grid above answers it in the first viewport. The
-        chart, the connection cards, the webhook secrets and the delivery log
-        are what you open *after* the grid has told you something is wrong —
-        so they start closed.
-      */}
-      <div className="mb-3">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setDetailOpen((open) => !open)}
-          data-testid="toggle-integration-detail"
-          aria-expanded={detailOpen}
-        >
-          {detailOpen ? t('integrations.hideDetail') : t('integrations.showDetail')}
-        </Button>
-      </div>
-
-      {detailOpen && (
-        <div className="space-y-3" id="integration-detail" data-testid="integration-detail">
-      {/*
-        Arrivals come first, above the list of connections.
-        The list cannot answer the question anybody actually opens this page
-        with — is anything still coming in? A form that stopped posting eleven
-        days ago still shows a green badge and a valid secret.
-      */}
-      <div className="mb-4">
-        <IngestionCard />
-      </div>
-
-      <div className="mb-4">
-        <SyncHistory />
-      </div>
-
-      {/* WhatsApp is the only integration a customer configures themselves end
-          to end, so it gets a full card rather than a tile in the grid. */}
-      <div className="mb-4" id="settings-whatsapp">
-        {whatsappOn && <WhatsappSettingsCard />}
-      </div>
-
-      {can.manageIntegrations(user) && (
-        <div className="mb-4" id="settings-email">
-          <EmailSettingsCard />
-        </div>
-      )}
-
-      {can.manageIntegrations(user) && (
-        <div className="mb-4" id="settings-calls">
-          <CallSettingsCard />
-        </div>
-      )}
-
-      {can.manageIntegrations(user) && (
-        <div className="mb-4">
-          <ApiKeysCard />
-        </div>
-      )}
-
-      {can.manageIntegrations(user) && (
-        <div className="mb-4">
-          <WebhooksCard />
-        </div>
-      )}
-
-      {/* What the workspace says, and which of it may open a conversation.
-          Admin-only like the card above: the same screen is where a number is
-          connected and where its messages are approved. */}
-      {can.manageIntegrations(user) && (
-        <div className="mb-4">
-          <MessageTemplates />
-        </div>
-      )}
-
-      {isError ? (
-        <Card><ErrorState message={translateError(error)} onRetry={() => void refetch()} /></Card>
-      ) : isLoading ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-40" />)}
-        </div>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {cards?.map((card) => (
-            /*
-              `min-w-0`, or the page scrolls sideways on a phone.
-
-              A grid item's automatic minimum size is its min-content width, and
-              one of these cards holds a webhook URL that does not wrap. The
-              single column grew to 689px inside a 343px screen, so the whole
-              integrations page scrolled horizontally and the cards sat mostly
-              off-screen. The `truncate` on the URL could not help: the column
-              had already been sized to fit it.
-            */
-            <Card key={card.provider} className="flex min-w-0 flex-col">
-              <CardBody className="flex-1">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <ProviderMark provider={card.provider} />
-                    <div className="min-w-0">
-                      <h3 className="t-card-title truncate">
-                        {t(`platforms.${card.provider}`, {
-                          defaultValue: card.provider === 'generic_webhook' ? 'Webhook' : card.provider,
-                        })}
-                      </h3>
-                      {/* Status as words next to the name, not only as a chip —
-                          "needs setup" is the thing an admin is scanning for. */}
-                      <p className="t-caption" data-testid={`card-state-${card.provider}`}>
-                        {/*
-                          The ladder state when the server has one. The raw status
-                          said "connected" for a row that merely existed, beside a
-                          demo provider — so it is only the fallback now.
-                        */}
-                        {states.get(card.provider)
-                          ? t(`integrationState.${states.get(card.provider)}`)
-                          : t(STATUS_LABEL[card.status])}
-                      </p>
-                    </div>
-                  </div>
-                  <span
-                    className={cn(
-                      'mt-1 size-2 shrink-0 rounded-full',
-                      card.status === 'connected' && 'bg-[var(--color-success)]',
-                      card.status === 'configuration_required' && 'bg-[var(--color-warning)]',
-                      card.status === 'error' && 'bg-[var(--color-danger)]',
-                      card.status === 'not_connected' && 'bg-[var(--color-border-strong)]',
-                    )}
-                    aria-hidden
-                  />
-                </div>
-
-                {card.integration && (
-                  <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
-                    <div>
-                      <dt className="t-caption text-[0.8125rem]">{t('integrations.leadsReceived')}</dt>
-                      <dd className="tabular text-[1.0625rem] font-semibold" dir="ltr">
-                        {formatNumber(card.integration.leads_received, i18n.language)}
-                      </dd>
-                    </div>
-                    {card.integration.last_synced_at && (
-                      <div>
-                        <dt className="t-caption text-[0.8125rem]">{t('integrations.lastSync')}</dt>
-                        <dd className="t-small">
-                          {formatLastSeen(card.integration.last_synced_at, i18n.language)}
-                        </dd>
-                      </div>
-                    )}
-                  </dl>
-                )}
-
-                {/*
-                  Why it is failing, on the page whose job is to say so.
-
-                  The card showed a red dot and the word "خطأ" and nothing else,
-                  so an admin learned that something was wrong and had to go to
-                  the data-quality screen to find out what. The provider's own
-                  words, not ours: "invalid OAuth access token" tells somebody
-                  what to go and fix, and anything we paraphrase it into does not.
-                */}
-                {card.integration?.last_error && (
-                  <p
-                    /*
-                      `auto`, so the browser takes the direction from the text
-                      itself. A provider's message is almost always English, and
-                      inside an RTL paragraph its trailing full stop jumps to the
-                      front of the wrapped line — "…has expired" / ".on Monday,
-                      06-Oct-26" — which reads as a typo in our product rather
-                      than as Meta's own words. An Arabic message still reads
-                      right-to-left.
-                    */
-                    dir="auto"
-                    className="notice notice-danger mt-3 text-start text-[0.875rem]"
-                    data-testid={`integration-error-${card.provider}`}
-                  >
-                    {card.integration.last_error}
-                  </p>
-                )}
-
-                {card.required_credentials.length > 0 && card.status !== 'connected' && (
-                  <p className="mt-2 text-[0.875rem] text-[var(--color-ink-subtle)]">
-                    {t('integrations.credentialsNeeded')}: {card.required_credentials.join(', ')}
-                  </p>
-                )}
-
-                {card.integration?.webhook_endpoints?.filter((endpoint) => endpoint.is_active !== false).map((endpoint) => (
-                  <div key={endpoint.id} className="mt-3 rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] p-2.5">
-                    <p className="text-[0.8125rem] font-medium text-[var(--color-ink-muted)]">
-                      {t('integrations.webhookUrl')}
-                    </p>
-                    <div className="mt-1 flex items-center gap-1.5">
-                      <code className="min-w-0 flex-1 truncate text-[0.8125rem]" dir="ltr">{endpoint.url}</code>
-                      <CopyButton value={endpoint.url} />
-                    </div>
-                    <div className="mt-1 flex flex-wrap gap-1">
-                      <Button size="sm" variant="ghost" onClick={() => rotateEndpoint.mutate({ id: endpoint.id, url: endpoint.url })} data-testid={`endpoint-rotate-${endpoint.id}`}>{t('integrations.rotateSecret')}</Button>
-                      <Button size="sm" variant="ghost" onClick={() => disableEndpoint.mutate(endpoint.id)} data-testid={`endpoint-disable-${endpoint.id}`}>{t('integrations.disableEndpoint')}</Button>
-                    </div>
-                  </div>
-                ))}
-              </CardBody>
-
-              <div className="border-t border-[var(--color-line)] p-3">
-                {/*
-                  Outline, not primary. Eight full-width accent buttons turned
-                  the page into a wall of green shouting at an admin who is
-                  reading status, not deciding to connect eight networks at once.
-                */}
-                <div className="space-y-2">
-                  {/*
-                    A pulled source has no webhook URL to hand out, so offering
-                    one is noise; a pushed source has nothing to poll, so a
-                    "sync now" button on it would do nothing and say nothing.
-                    They are different integrations and they get different
-                    buttons.
-                  */}
-                  {!card.pulls_leads && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="w-full"
-                      loading={connect.isPending && connect.variables === card.provider}
-                      onClick={() => connect.mutate(card.provider)}
-                    >
-                      {card.integration ? t('integrations.generateEndpoint') : t('integrations.connect')}
-                    </Button>
-                  )}
-
-                  {card.provider === 'meta' && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="w-full"
-                      icon={<Link2 className="size-4" />}
-                      loading={authorizeMeta.isPending}
-                      onClick={() => authorizeMeta.mutate()}
-                      data-testid="meta-authorize"
-                    >
-                      {t('integrations.connectMeta')}
-                    </Button>
-                  )}
-
-                  {card.required_credentials.length > 0 && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="w-full"
-                      icon={<KeyRound className="size-4" />}
-                      onClick={() => setCredentialsFor(card)}
-                      data-testid={`credentials-${card.provider}`}
-                    >
-                      {card.integration?.configured_credentials.length
-                        ? t('integrations.editCredentials')
-                        : t('integrations.addCredentials')}
-                    </Button>
-                  )}
-
-                  {card.pulls_leads && card.integration && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="w-full"
-                      icon={<RefreshCw className="size-4" />}
-                      loading={sync.isPending && sync.variables === card.integration.id}
-                      onClick={() => sync.mutate(card.integration!.id)}
-                      data-testid={`sync-${card.provider}`}
-                    >
-                      {t('integrations.syncNow')}
-                    </Button>
-                  )}
-
-                  {card.pulls_leads && card.integration && card.provider !== 'google_sheets' && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="w-full"
-                      loading={history.isPending && history.variables === card.integration.id}
-                      onClick={() => history.mutate(card.integration!.id)}
-                      title={t('integrations.historyHint')}
-                      data-testid={`history-${card.provider}`}
-                    >
-                      {t('integrations.importHistory')}
-                    </Button>
-                  )}
-
-                  {card.pulls_leads && card.integration && (
-                    <>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="w-full"
-                        loading={probe.isPending && probe.variables === card.integration.id}
-                        onClick={() => probe.mutate(card.integration!.id)}
-                        data-testid={`test-${card.provider}`}
-                      >
-                        {t('integrations.testConnection')}
-                      </Button>
-                      {probe.data && probe.variables === card.integration.id && (
-                        <p
-                          role="status"
-                          className={probe.data.ok ? 'text-[0.8125rem] text-[var(--color-success)]' : 'text-[0.8125rem] text-[var(--color-danger)]'}
-                          data-testid={`test-result-${card.provider}`}
-                        >
-                          {probe.data.ok ? t('integrations.testOk') : probe.data.error ?? t('integrations.testFailed')}
-                        </p>
-                      )}
-                    </>
-                  )}
-                </div>
-              </div>
-            </Card>
-          ))}
-        </div>
-      )}
-
-      <Card className="mt-5 overflow-hidden">
+  const webhooksSection = (
+    <>
+      {/* Arrivals first: a form that stopped posting eleven days ago still shows a green badge and a valid secret. */}
+      <IngestionCard />
+      <SyncHistory />
+      {admin && <WebhooksCard />}
+      <Card className="overflow-hidden" data-testid="webhook-logs">
         <CardHeader title={t('integrations.logs')} />
         {!logs || logs.length === 0 ? (
           <EmptyState title={t('integrations.noLogs')} className="py-10" />
@@ -672,6 +335,108 @@ export function IntegrationsPage() {
         )}
       </Card>
 
+    </>
+  )
+
+  const tabs: { key: View; label: string }[] = [
+    { key: 'sources', label: t('integrations.view.sources') },
+    { key: 'sheets', label: t('integrations.view.sheets') },
+    { key: 'ads', label: t('integrations.view.ads') },
+    { key: 'channels', label: t('integrations.view.channels') },
+    ...(admin ? [{ key: 'api' as View, label: t('integrations.view.api') }] : []),
+    { key: 'webhooks', label: t('integrations.view.webhooks') },
+  ]
+
+  return (
+    <>
+      <PageHeader
+        title={t('integrations.title')}
+        subtitle={t('integrations.subtitle')}
+        actions={
+          <>
+            {demoMode && (
+              <Button
+                variant="outline"
+                icon={<Sparkles className="size-4" />}
+                loading={simulate.isPending}
+                onClick={() => simulate.mutate()}
+                title={t('integrations.simulateHint')}
+                data-testid="simulate-lead"
+              >
+                {simulate.isPending ? t('integrations.simulating') : t('integrations.simulate')}
+              </Button>
+            )}
+            <Button variant="outline" icon={<FileUp className="size-4" />} onClick={() => setImportOpen(true)}>
+              {t('integrations.importCsv')}
+            </Button>
+            {/* Readiness is the technical view of the same question this page answers for people. */}
+            <Link to="/readiness" data-testid="open-readiness">
+              <Button variant="ghost" icon={<Rocket className="size-4" />}>{t('nav.readiness')}</Button>
+            </Link>
+          </>
+        }
+      />
+
+      {/* Above every tab: the question anybody opens this page with is whether anything needs them. */}
+      <IntegrationStatusStrip onFix={goTo} />
+
+      <div className="mb-3">
+        <Tabs testId="integrations-tabs" value={view} onChange={setView} items={tabs} />
+      </div>
+
+      {view === 'ads' && <AdConnectionsPanel />}
+
+      {view === 'sheets' && <SheetSources onImportFile={() => setImportOpen(true)} />}
+
+      {view === 'channels' && (
+        <div className="space-y-3" data-testid="integrations-channels">
+          {channelsSection}
+          {!whatsappOn && !admin && <EmptyState title={t('integrations.hub.channelsAdminOnly')} />}
+        </div>
+      )}
+
+      {view === 'api' && admin && <div className="space-y-3" data-testid="integrations-api">{apiSection}</div>}
+
+      {view === 'webhooks' && <div className="space-y-3" data-testid="integrations-webhooks">{webhooksSection}</div>}
+
+      {view === 'sources' && (
+        <div className="space-y-3">
+          <IntegrationGrid onConfigure={goTo} />
+
+          {isError ? (
+            <Card><ErrorState message={translateError(error)} onRetry={() => void refetch()} /></Card>
+          ) : isLoading ? (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-40" />)}
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="source-cards">
+              {cards?.map((card) => (
+                <SourceCard key={card.provider} card={card} health={healthByKey.get(card.provider)} actions={actions} />
+              ))}
+            </div>
+          )}
+
+          {/* Every other tab's content on one scroll, for whoever wants to read the lot rather than switch. */}
+          <div>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setDetailOpen((open) => !open)}
+              data-testid="toggle-integration-detail"
+              aria-expanded={detailOpen}
+            >
+              {detailOpen ? t('integrations.hideDetail') : t('integrations.showDetail')}
+            </Button>
+          </div>
+
+          {detailOpen && (
+            <div className="space-y-3" id="integration-detail" data-testid="integration-detail">
+              {webhooksSection}
+              {channelsSection}
+              {apiSection}
+            </div>
+          )}
         </div>
       )}
 
@@ -682,11 +447,9 @@ export function IntegrationsPage() {
         onSaved={() => {
           setCredentialsFor(null)
           void queryClient.invalidateQueries({ queryKey: ['integrations'] })
+          void queryClient.invalidateQueries({ queryKey: ['integration-health'] })
         }}
       />
-
-      </>
-      )}
 
       <Modal
         open={Boolean(syncResult)}
@@ -945,29 +708,6 @@ function Field({ label, value }: { label: string; value: string }) {
         <CopyButton value={value} />
       </div>
     </div>
-  )
-}
-
-function CopyButton({ value }: { value: string }) {
-  const { t } = useTranslation()
-  const [copied, setCopied] = useState(false)
-
-  return (
-    <button
-      type="button"
-      aria-label={copied ? t('common.copied') : t('common.copy')}
-      onClick={() => {
-        void navigator.clipboard.writeText(value)
-        setCopied(true)
-        setTimeout(() => setCopied(false), 1800)
-      }}
-      className={cn(
-        'grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] border border-[var(--color-border)]',
-        copied ? 'text-[var(--color-status-won)]' : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)]',
-      )}
-    >
-      {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
-    </button>
   )
 }
 

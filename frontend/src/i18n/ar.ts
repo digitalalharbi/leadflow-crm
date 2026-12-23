@@ -270,7 +270,7 @@ export default {
     weekday: { 1: 'الاثنين', 2: 'الثلاثاء', 3: 'الأربعاء', 4: 'الخميس', 5: 'الجمعة', 6: 'السبت', 7: 'الأحد' },
     whenDaily: 'كل يوم {{at}}', whenWeekly: 'كل {{day}} {{at}}', whenMonthly: 'يوم {{day}} من كل شهر {{at}}',
     to: 'إلى {{count}} مستلم', next: 'القادم {{when}}', stopped: 'توقف: التقرير مُغلق', on: 'يعمل', off: 'متوقف', add: 'أضف جدولة', created: 'أُضيفت الجدولة.', deleted: 'حُذفت الجدولة.',
-    recipientsHint: 'عناوين مفصولة بفاصلة أو سطر (حتى ٢٠). بتوقيت المساحة.',
+    recipientsHint: 'عناوين مفصولة بفاصلة أو سطر (حتى ٢٠). بتوقيت المساحة.', attach: 'مرفق مع الرسالة', attachNone: 'الرابط فقط',
   },
   partners: {
     title: 'الشركاء', subtitle: 'وسطاء ومؤثرون ومسوّقون بالعمولة — كل شريك برابطه ورمزه ونتائجه',
@@ -317,7 +317,7 @@ export default {
     section: { comparison: 'مقارنة بالفترة السابقة', sources: 'المصادر وجودة العملاء', exec_marketing: 'الإدارة: التسويق', exec_sales: 'الإدارة: المبيعات', exec_automation: 'الإدارة: الأتمتة', exec_tracking: 'الإدارة: التتبع', kpi_volume: 'الأرقام (عملاء، مهتمون، زيارات، حجوزات، صفقات)', kpi_cost: 'التكلفة (الإنفاق، تكلفة العميل، تكلفة الصفقة، العائد)', kpi_revenue: 'الإيراد', funnel: 'المسار', interested: 'المهتمون', qualification: 'التأهيل', visits: 'الزيارات', reservations: 'الحجوزات', trend: 'الاتجاه اليومي', platforms: 'المنصات', campaigns: 'جدول الحملات', attribution: 'نسب الفضل', team: 'فريق المبيعات', automation: 'الأتمتة', tracking_health: 'صحة التتبع', insights: 'الرؤى', recommendations: 'التوصيات', statement: 'كشف الشريك', sales_intel: 'أداء المبيعات', sales_breakdown: 'تفصيل المبيعات', loss_reasons: 'أسباب الخسارة', automation_share: 'نصيب الأتمتة' },
     layoutHint: 'رتّب الأقسام بالسحب أو بالأسهم، وفعّل ما تريد، وحدّد من يراه وأي فترة.', moveUp: 'أعلى', moveDown: 'أسفل', visibility: 'من يراه', scope: 'الفترة', scopeReport: 'كما في التقرير',
     visibleTo: { public: 'كل من لديه الرابط', team: 'الفريق فقط' },
-    compare: 'قارن بالفترة السابقة', compareHint: 'بجانب كل رقم الفترة التي قبلها.', refresh: 'تحديث الصفحة المفتوحة', refreshEvery: { 30: 'كل ٣٠ ثانية', 60: 'كل دقيقة', 300: 'كل ٥ دقائق', 900: 'كل ١٥ دقيقة' },
+    allowDownload: 'السماح لصاحب الرابط بالتنزيل (Excel وCSV)', compare: 'قارن بالفترة السابقة', compareHint: 'بجانب كل رقم الفترة التي قبلها.', refresh: 'تحديث الصفحة المفتوحة', refreshEvery: { 30: 'كل ٣٠ ثانية', 60: 'كل دقيقة', 300: 'كل ٥ دقائق', 900: 'كل ١٥ دقيقة' },
     preview: 'معاينة', previewTitle: 'معاينة «{{name}}»', previewHint: 'كما يراه الفريق: كل قسم مفعّل، حتى ما هو للفريق فقط.',
     analytics: 'المشاهدات', analyticsTitle: 'مشاهدات «{{name}}»', analyticsStat: { total: 'مشاهدة', unique: 'زائر مختلف', last: 'آخر فتح' }, device: { desktop: 'حاسوب', mobile: 'جوال', tablet: 'لوحي', other: 'آخر' },
     money: 'مال', moneyWarning: 'هذا الرابط سيعرض أرقامًا مالية لكل من يملكه.',
@@ -330,7 +330,7 @@ export default {
       expired: 'انتهى هذا التقرير', expiredHint: 'اطلب من صاحب التقرير رابطًا جديدًا.',
       gone: 'هذا الرابط غير متاح', goneHint: 'ربما أُوقف أو لم يعد صحيحًا.',
       generated: 'حُدّثت الأرقام {{when}}',
-      savePdf: 'حفظ التقرير PDF',
+      savePdf: 'حفظ التقرير PDF', download: 'تنزيل {{format}}',
       view: 'العرض', page: 'صفحة', slides: 'شرائح', platform: 'المنصة', allPlatforms: 'الكل', prev: 'السابق', next: 'التالي',
     },
   },
@@ -682,6 +682,10 @@ export default {
       error: 'خطأ',
     },
   },
+  picker: {
+    search: 'ابحث',
+    none: 'ما فيه نتيجة',
+  },
   automation: {
     failureFix: 'افتح الإصلاح',
     failureSteps: 'عرض الخطوات',
@@ -728,6 +732,9 @@ export default {
     outcome: { applied: 'نُفِّذت', skipped: 'تُجووزت', failed: 'فشلت' },
     result: { completed: 'اكتمل', recovered: 'استُرد بقناة أخرى', waiting: 'ينتظر', needs_human: 'يحتاج تدخلًا', failed: 'فشل', skipped: 'تُجووز' },
     history: {
+      tries: 'محاولة {{n}} من {{max}}',
+      nextTry: 'المحاولة الجاية {{time}}',
+      try_failed: 'محاولة {{n}} فشلت', try_ok: 'محاولة {{n}} نجحت', try_pending: 'محاولة {{n}} بالانتظار', try_unused: 'محاولة {{n}} ما احتيجت',
       approve: 'اعتماد', ignore: 'تجاهل', retry: 'إعادة المحاولة',
       filter: 'تصفية حسب النتيجة',
       all: 'الكل',
@@ -851,6 +858,13 @@ export default {
     previewSampled_many: 'من آخر {{count}} عميلًا',
     previewSampled_other: 'من آخر {{count}} عميل',
     previewNote: 'المعاينة لا تنفّذ أي إجراء.',
+    cap: { label: 'سقف يومي للإجراءات', none: 'بلا سقف', today: 'نُفّذ اليوم {{used}} من {{cap}}' },
+    dryRun: { title: 'جرّبها على عميل', search: 'ابحث عن عميل', pick: 'اختر عميلًا', matched: 'تنطبق عليه', notMatched: 'لا تنطبق عليه' },
+    board: {
+      conditions: 'الشروط', actions: 'الإجراءات', always: 'كل الأحداث', else: 'وإلا', wait: 'انتظار', held: 'موقوف', passed: 'تحقق', failed: 'لم يتحقق',
+      match_all: 'كلها', match_any: 'أيّ شرط', nothingRuns: 'ما ينفَّذ شيء', sendsNothing: 'لا يُرسَل شيء ولا يتغيّر أي عميل',
+      effect: { run: 'يُنفَّذ الحين', wait: 'ينتظر موعده', log_only: 'يُسجَّل فقط', ask_owner: 'يُعرض على المسؤول' },
+    },
     /*
      * Two counts cannot live in one key: i18next picks a plural category from
      * a single `count`, so a string holding both silently skips pluralisation
@@ -3149,6 +3163,9 @@ export default {
     platformNotice: 'تخرج الرسائل الآن عبر خادم المنصة. اربط خادمك لتخرج من عنوان شركتك.',
     host: 'خادم SMTP',
     port: 'المنفذ',
+    provider: 'المزوّد',
+    otherProvider: 'غيره',
+    appPasswordHint: 'Gmail وOutlook يطلبان كلمة مرور تطبيق، مو كلمة مرور حسابك.',
     encryption: 'التشفير',
     username: 'اسم المستخدم',
     password: 'كلمة المرور',
@@ -3424,7 +3441,7 @@ export default {
     platforms: { meta: 'ميتا', tiktok: 'تيك توك', snapchat: 'سناب شات', google_ads: 'جوجل', x: 'X', linkedin: 'لينكدإن', whatsapp: 'واتساب', landing_page: 'صفحات الهبوط' },
     health: {
       connected: 'متصل', receiving: 'يستقبل أحداثًا', atRisk: 'في خطر', window: 'الفترة', success: 'نسبة ما قُبل', events: 'حدث', never: 'لم يصل شيء',
-      offline: 'التحويلات الراجعة', wonWaiting: '{{count}} صفقة لم تُرسل', rejected: '{{count}} مرفوض', duplicates: '{{count}} مكرر', noUtm: '{{percent}}% بلا UTM', unattributed: '{{percent}}% بلا إسناد',
+      offline: 'التحويلات الراجعة', wonWaiting: '{{count}} صفقة لم تُرسل', organicUnknown: '{{count}} عضوي/غير معروف', syncError: 'الربط مرفوض', rejected: '{{count}} مرفوض', duplicates: '{{count}} مكرر', noUtm: '{{percent}}% بلا UTM', unattributed: '{{percent}}% بلا إسناد',
       status: { healthy: 'سليم', attention: 'يحتاج انتباه', risk: 'في خطر', idle: 'لا نشاط' },
     },
     origins: {
@@ -3657,7 +3674,13 @@ export default {
   },
 
   inbox: {
+    who_all: 'الكل',
+    who_mine: 'لي',
+    who_unassigned: 'بلا مسؤول',
     openLead: 'فتح ملف العميل',
+    unread: 'غير مقروء', show_unread: 'غير مقروءة', where_snoozed: 'مؤجّلة', where_closed: 'مغلقة', where_open: 'المفتوحة',
+    markUnread: 'غير مقروء', markRead: 'مقروء', snooze: 'أجّل', snooze_hour: 'ساعة', snooze_tomorrow: 'بكرة', snooze_week: 'أسبوع',
+    close: 'إغلاق', reopen: 'إعادة فتح', reassign: 'المسؤول',
     title: 'صندوق الرسائل',
     show_awaiting: 'بانتظار ردّنا',
     show_all: 'الكل',
@@ -3803,6 +3826,7 @@ export default {
     activate: 'تفعيل',
     emptyTitle: 'ما فيه أعضاء بعد',
     emptyBody: 'أضف فريق المبيعات ليبدأوا باستقبال العملاء.',
+    sortBy: 'ترتيب',
   },
   access: {
     title: 'الصلاحيات والرؤية',
@@ -4362,6 +4386,13 @@ export default {
     name: 'الاسم', email: 'البريد الإلكتروني', phone: 'الجوال', company: 'الشركة', message: 'رسالتك',
   },
   projectSwitcher: { all: 'كل المشاريع', title: 'اختر مشروعًا', search: 'ابحث عن مشروع' },
+  queueBoard: {
+    failed24: 'فشل آخر ٢٤ ساعة', classes: 'مهام فاشلة', worker: 'نبض العامل', workerHint: 'متى آخر مرة نفّذ فيها عامل الطابور مهمة نبض. "—" يعني ما وصل نبض.',
+    waiting: 'ينتظر', failedShort: 'فشل', oldest: 'أقدم مهمة منتظرة', queue: 'الطابور', all: 'الكل',
+    noneTitle: 'ما في مهام فاشلة', noneBody: 'ما فشلت أي مهمة آخر {{days}} أيام.',
+    windowCount: '{{count}} خلال {{days}} أيام',
+    age: { s: '{{n}} ث', m: '{{n}} د', h: '{{n}} س', d: '{{n}} يوم' },
+  },
   platformAdmin: {
     userModules: 'وحدات هذا الشخص',
     auditDetail: 'ما تغيّر',
@@ -4371,8 +4402,8 @@ export default {
     modulesHint: 'ما يُوقف هنا يرفضه الخادم ويختفي من القوائم، وكل تغيير يُسجّل.',
     module: { visits: 'الزيارات', reservations: 'الحجوزات', units: 'الوحدات العقارية', automation: 'الأتمتة', reports: 'التقارير', public_sharing: 'مشاركة التقارير', landing: 'صفحات الهبوط', lead_sources: 'مصادر العملاء', google_sheets: 'جداول Google', integrations: 'التكاملات', exports: 'التصدير', api: 'مفاتيح الربط', webhooks: 'إشعارات الربط', campaigns: 'الحملات', tracking: 'التتبع', partners: 'الشركاء', revenue: 'الإيرادات والأرقام المالية' },
     ownerSetupNote: 'يصل المالكَ رابطٌ على بريده ليختار كلمة مروره بنفسه، صالح لسبعة أيام.',
-    sections: { companies: 'الشركات', business: 'الأعمال', plans: 'الباقات', support: 'جلسات الدعم', audit: 'سجل المنصة', security: 'الأمان', settings: 'الإعدادات' },
-    settings: { test: 'اختبار', keysComplete: 'المفاتيح مكتملة', keysMissing: 'ينقص {{n}}', check: { accepted: 'قبلتها المنصة', rejected: 'رفضتها المنصة', incomplete: 'مفاتيح ناقصة', unchecked: 'ما تُختبر من هنا', unreachable: 'المنصة ما ردّت' }, callbacks: 'عناوين العودة', callbacksHint: 'انسخها في تطبيقك داخل المنصة، ثم احفظ معرّف التطبيق وسرّه هنا. بعدها تربط كل شركة حسابها بالموافقة.', copy: 'نسخ', title: 'الإعدادات', saved: 'تم حفظ الإعدادات', console: 'من اللوحة', server: 'من الخادم', unset: 'غير مضبوط', secretSet: 'مضبوط', on: 'مفعّل', off: 'متوقف', toServer: 'إرجاع للخادم', save: 'حفظ التغييرات', discard: 'تراجع', secretPh: 'اكتب قيمة جديدة للتغيير', groups: { marketing: 'التسويق', mail: 'البريد', mailbox: 'جيميل وأوتلوك', bounce: 'الارتدادات', meta: 'ميتا', tiktok: 'تيك توك', snapchat: 'سناب شات', linkedin: 'لينكدإن', google: 'قوقل', ai: 'الذكاء' }, keys: { mailbox_google_client_id: 'جيميل: معرّف العميل', mailbox_google_client_secret: 'جيميل: سر العميل', mailbox_microsoft_client_id: 'أوتلوك: معرّف التطبيق', mailbox_microsoft_client_secret: 'أوتلوك: سر التطبيق', mailbox_microsoft_tenant: 'أوتلوك: الدليل', marketing_workspace: 'مساحة التسويق (المعرّف)', mail_from_address: 'بريد المرسل', mail_from_name: 'اسم المرسل', mail_reply_to: 'بريد الرد', mail_smtp_host: 'خادم SMTP', mail_smtp_port: 'منفذ SMTP', mail_smtp_username: 'مستخدم SMTP', mail_smtp_password: 'كلمة مرور SMTP', bounce_enabled: 'قراءة الارتدادات', bounce_host: 'خادم IMAP', bounce_port: 'منفذ IMAP', bounce_username: 'مستخدم IMAP', bounce_password: 'كلمة مرور IMAP', meta_app_id: 'معرّف التطبيق', meta_app_secret: 'سر التطبيق', meta_verify_token: 'رمز التحقق', tiktok_app_id: 'معرّف التطبيق', tiktok_app_secret: 'سر التطبيق', snapchat_client_id: 'معرّف العميل', snapchat_client_secret: 'سر العميل', linkedin_client_id: 'معرّف العميل', linkedin_client_secret: 'سر العميل', google_ads_client_id: 'إعلانات: معرّف العميل', google_ads_client_secret: 'إعلانات: سر العميل', google_ads_developer_token: 'إعلانات: رمز المطوّر', google_sheets_client_id: 'جداول: معرّف العميل', google_sheets_client_secret: 'جداول: سر العميل', google_sheets_picker_api_key: 'جداول: مفتاح المحدّد', google_sheets_project_number: 'جداول: رقم المشروع', ai_anthropic_key: 'مفتاح Anthropic' } },
+    sections: { companies: 'الشركات', business: 'الأعمال', plans: 'الباقات', support: 'جلسات الدعم', audit: 'سجل المنصة', security: 'الأمان', settings: 'الإعدادات', queues: 'الطوابير' },
+    settings: { test: 'اختبار', keysComplete: 'المفاتيح مكتملة', keysMissing: 'ينقص {{n}}', check: { accepted: 'قبلتها المنصة', rejected: 'رفضتها المنصة', incomplete: 'مفاتيح ناقصة', unchecked: 'ما تُختبر من هنا', unreachable: 'المنصة ما ردّت' }, callbacks: 'عناوين العودة', callbacksHint: 'انسخها في تطبيقك داخل المنصة، ثم احفظ معرّف التطبيق وسرّه هنا. بعدها تربط كل شركة حسابها بالموافقة.', copy: 'نسخ', title: 'الإعدادات', saved: 'تم حفظ الإعدادات', console: 'من اللوحة', server: 'من الخادم', unset: 'غير مضبوط', secretSet: 'مضبوط', on: 'مفعّل', off: 'متوقف', toServer: 'إرجاع للخادم', save: 'حفظ التغييرات', discard: 'تراجع', secretPh: 'اكتب قيمة جديدة للتغيير', groups: { marketing: 'التسويق', mail: 'البريد', mailbox: 'جيميل وأوتلوك', bounce: 'الارتدادات', meta: 'ميتا', tiktok: 'تيك توك', snapchat: 'سناب شات', linkedin: 'لينكدإن', google: 'قوقل', ai: 'الذكاء' }, keys: { mailbox_google_client_id: 'جيميل: معرّف العميل', mailbox_google_client_secret: 'جيميل: سر العميل', mailbox_microsoft_client_id: 'أوتلوك: معرّف التطبيق', mailbox_microsoft_client_secret: 'أوتلوك: سر التطبيق', mailbox_microsoft_tenant: 'أوتلوك: الدليل', marketing_workspace: 'مساحة التسويق (المعرّف)', mail_from_address: 'بريد المرسل', mail_from_name: 'اسم المرسل', mail_reply_to: 'بريد الرد', mail_smtp_host: 'خادم SMTP', mail_smtp_port: 'منفذ SMTP', mail_smtp_username: 'مستخدم SMTP', mail_smtp_password: 'كلمة مرور SMTP', bounce_enabled: 'قراءة الارتدادات', bounce_host: 'خادم IMAP', bounce_port: 'منفذ IMAP', bounce_username: 'مستخدم IMAP', bounce_password: 'كلمة مرور IMAP', meta_app_id: 'معرّف التطبيق', meta_app_secret: 'سر التطبيق', meta_verify_token: 'رمز التحقق', tiktok_app_id: 'معرّف التطبيق', tiktok_app_secret: 'سر التطبيق', snapchat_client_id: 'معرّف العميل', snapchat_client_secret: 'سر العميل', linkedin_client_id: 'معرّف العميل', linkedin_client_secret: 'سر العميل', linkedin_lead_sync: 'اعتماد مزامنة العملاء'google_ads_client_id: 'إعلانات: معرّف العميل', google_ads_client_secret: 'إعلانات: سر العميل', google_ads_developer_token: 'إعلانات: رمز المطوّر', google_sheets_client_id: 'جداول: معرّف العميل', google_sheets_client_secret: 'جداول: سر العميل', google_sheets_picker_api_key: 'جداول: مفتاح المحدّد', google_sheets_project_number: 'جداول: رقم المشروع', ai_anthropic_key: 'مفتاح Anthropic' } },
     loginTitle: 'دخول إدارة المنصة',
     loginHint: 'خاص بإدارة المنصة. موظفو الشركات يدخلون من صفحة الدخول العادية.',
     code: 'رمز التحقق',

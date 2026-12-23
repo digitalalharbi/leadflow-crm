@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { choose } from '../fixtures/choose'
 import { ALPHA, PASSWORD } from '../fixtures/data'
 import { apiGet, apiLogin } from '../fixtures/api'
 import { authenticateAs } from '../fixtures/pages'
@@ -59,7 +60,7 @@ test.describe('Project questions', () => {
 
     await page.getByTestId('add-question').click()
     await page.getByTestId('question-label').fill('نوع الوحدة')
-    await page.getByTestId('question-type').selectOption('select')
+    await choose(page, 'question-type', { key: 'select' })
 
     // A rule naming a choice that does not exist.
     await page.getByTestId('add-rule').click()

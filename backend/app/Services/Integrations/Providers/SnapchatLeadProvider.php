@@ -3,11 +3,14 @@
 namespace App\Services\Integrations\Providers;
 
 use App\Enums\IntegrationProvider;
-use App\Models\Integration;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Http;
 
-/** Snapchat Lead Generation forms. */
+/**
+ * Snapchat Lead Generation forms.
+ *
+ * Snapchat's Marketing API documents no call that lists leads: answers are delivered by a signed webhook per form
+ * (see SnapchatLeadWebhookController). This provider therefore never pulls — an earlier version asked an endpoint that
+ * does not exist — and only maps a delivered payload (`ad_squad_*`, `lead_id`, `phone_number`, `create_time` …).
+ */
 class SnapchatLeadProvider extends AbstractLeadProvider
 {
     public function provider(): IntegrationProvider
@@ -15,32 +18,9 @@ class SnapchatLeadProvider extends AbstractLeadProvider
         return IntegrationProvider::Snapchat;
     }
 
+    /** The ad account the forms belong to; the signing secrets are kept per form beside it. */
     public function requiredCredentials(): array
     {
-        return ['access_token', 'ad_account_id'];
-    }
-
-    public function pullsLeads(): bool
-    {
-        return true;
-    }
-
-    public function fetch(Integration $integration): array
-    {
-        if (! $this->isConfigured($integration)) {
-            return [];
-        }
-
-        $accountId = $integration->credentials['ad_account_id'];
-
-        $response = Http::withToken($integration->credentials['access_token'])
-            ->timeout(30)
-            ->get("https://adsapi.snapchat.com/v1/adaccounts/{$accountId}/leads");
-
-        if ($response->failed()) {
-            throw new \RuntimeException('Snapchat Marketing API error: '.$response->status());
-        }
-
-        return Arr::get($response->json(), 'leads', []);
+        return ['ad_account_id'];
     }
 }

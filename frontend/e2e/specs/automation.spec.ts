@@ -51,6 +51,17 @@ test.describe('الأتمتة — rules', () => {
     await expect(page.getByTestId('rules-list')).toContainText('قاعدة من الاختبار')
   })
 
+  test('the rule editor picks from searchable options, never a native list', async ({ page }) => {
+    await page.getByRole('button', { name: 'قاعدة جديدة' }).click()
+
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.locator('select')).toHaveCount(0)
+    await dialog.getByTestId('add-condition').click()
+    await dialog.getByTestId('condition-field-trigger').click()
+    await dialog.getByTestId('condition-field-search').fill('zzzz')
+    await expect(dialog.getByRole('listbox')).toContainText('ما فيه نتيجة')
+  })
+
   test('a rule drawn as a flow of cards is one the API accepts', async ({ page }) => {
     await page.getByRole('button', { name: 'قاعدة جديدة' }).click()
 

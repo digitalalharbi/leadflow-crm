@@ -3,13 +3,13 @@ import { useQuery } from '@tanstack/react-query'
 import { Bell, Brackets, Filter, Plus, Workflow, X, Zap } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Input, Modal, Select } from '@/components/ui'
+import { Button, Input, Modal, OptionPicker } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { FlowBuilder } from '@/components/automation/FlowBuilder'
 import { SimulationPanel } from '@/components/automation/SimulationPanel'
 import { fetchAssignableUsers, fetchLostReasons } from '@/features/leads'
 import { fetchMessageTemplates } from '@/features/conversations'
-import { SCHEDULE_TRIGGER, type RuleSchedule, isGroup, type AutomationRule, type AutomationSchema, type RuleAction, type RuleCondition, type RuleConditionItem } from '@/features/automation'
+import { CAP_CHOICES, SCHEDULE_TRIGGER, type RuleSchedule, isGroup, type AutomationRule, type AutomationSchema, type RuleAction, type RuleCondition, type RuleConditionItem } from '@/features/automation'
 
 /** A short fixed choice as chips (never a list): a small caption, then the options. */
 function Choice({ label, options, value, onChange, testId, disabled }: {
@@ -169,6 +169,8 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
   const [schedule, setSchedule] = useState<RuleSchedule>(rule?.schedule ?? { frequency: 'daily', hour: 9, repeat_after_days: 1 })
   const scheduled = trigger === SCHEDULE_TRIGGER
   const [priority, setPriority] = useState(String(rule?.priority ?? 100))
+  // The most actions this rule may carry out in a day; '' is no ceiling.
+  const [cap, setCap] = useState(rule?.daily_action_cap ? String(rule.daily_action_cap) : '')
   const [conditions, setConditions] = useState<RuleConditionItem[]>(rule?.conditions ?? [])
   const [conditionMatch, setConditionMatch] = useState(rule?.condition_match ?? 'all')
   const [actions, setActions] = useState<RuleAction[]>(
@@ -229,6 +231,7 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
       name,
       trigger,
       priority: Number(priority) || 100,
+      daily_action_cap: cap === '' ? null : Number(cap),
       // Sent even when empty: a rule with a trigger and no conditions fires on
       // every event of that kind, which is a thing people legitimately want.
       condition_match: conditionMatch,
@@ -342,19 +345,25 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
         <Step n={1} icon={Zap} title={t('automation.step.trigger')} />
         <div className="grid gap-3 sm:grid-cols-2">
           {view === 'form' && (
-            <Select
+            <OptionPicker
               label={t('automation.whenLabel')}
               value={trigger}
-              onChange={(e) => setTrigger(e.target.value)}
-              data-testid="rule-trigger"
-            >
-              {schema.triggers.map((option) => (
-                <option key={option} value={option}>
-                  {t(`automation.trigger.${option}`)}
-                </option>
-              ))}
-            </Select>
+              onChange={setTrigger}
+              testId="rule-trigger"
+              options={schema.triggers.map((option) => ({ key: option, label: t(`automation.trigger.${option}`) }))}
+            />
           )}
+
+          <Choice
+            label={t('automation.cap.label')}
+            testId="rule-cap"
+            value={cap}
+            onChange={setCap}
+            options={[
+              { key: '', label: t('automation.cap.none') },
+              ...[...new Set([...CAP_CHOICES, ...(rule?.daily_action_cap ? [rule.daily_action_cap] : [])])].toSorted((a, b) => a - b).map((n) => ({ key: String(n), label: String(n) })),
+            ]}
+          />
 
           <Input
             label={t('automation.priority')}
@@ -384,9 +393,13 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
               />
             )}
             {schedule.frequency !== 'hourly' && (
-              <Select label={t('automation.schedule.hour')} value={String(schedule.hour ?? 9)} onChange={(e) => setSchedule({ ...schedule, hour: Number(e.target.value) })}>
-                {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{`${String(h).padStart(2, '0')}:00`}</option>)}
-              </Select>
+              <OptionPicker
+                label={t('automation.schedule.hour')}
+                value={String(schedule.hour ?? 9)}
+                onChange={(key) => setSchedule({ ...schedule, hour: Number(key) })}
+                testId="schedule-hour"
+                options={Array.from({ length: 24 }, (_, h) => ({ key: String(h), label: `${String(h).padStart(2, '0')}:00` }))}
+              />
             )}
             <Input
               type="number"
@@ -616,25 +629,22 @@ function ConditionRow({
 
   return (
     <div className="flex flex-wrap items-end gap-2" data-testid="condition-row">
-                <Select
+                <OptionPicker
                   className="min-w-40 flex-1"
                   label={labelled ? t('automation.field') : undefined}
+                  placeholder={t('automation.field')}
+                  testId="condition-field"
                   value={condition.field}
-                  onChange={(e) =>
+                  onChange={(field) =>
                     onChange({
-                      field: e.target.value,
+                      field,
                       // The old value belongs to the old field. Carrying it over
-                      // leaves a select showing a value the rule does not hold.
-                      value: knownValues(e.target.value)?.[0] ?? '',
+                      // leaves a picker showing a value the rule does not hold.
+                      value: knownValues(field)?.[0] ?? '',
                     })
                   }
-                >
-                  {schema.fields.map((field) => (
-                    <option key={field} value={field}>
-                      {t(`automation.field_.${field}`, { defaultValue: field })}
-                    </option>
-                  ))}
-                </Select>
+                  options={schema.fields.map((field) => ({ key: field, label: t(`automation.field_.${field}`, { defaultValue: field }) }))}
+                />
 
                 <ChipField label={labelled ? t('automation.operator') : undefined} className="min-w-36">
                   <OptionChips
@@ -661,18 +671,15 @@ function ConditionRow({
                 */}
                 {!VALUELESS.has(condition.operator) &&
                   (knownValues(condition.field) && !LIST_VALUED.has(condition.operator) ? (
-                    <Select
+                    <OptionPicker
                       className="min-w-32 flex-1"
                       label={labelled ? t('automation.value') : undefined}
+                      placeholder={t('automation.value')}
+                      testId="condition-value"
                       value={String(condition.value ?? '')}
-                      onChange={(e) => onChange({ value: e.target.value })}
-                    >
-                      {knownValues(condition.field)!.map((option) => (
-                        <option key={option} value={option}>
-                          {t(`work.outcome.${option}`, { defaultValue: option })}
-                        </option>
-                      ))}
-                    </Select>
+                      onChange={(value) => onChange({ value })}
+                      options={knownValues(condition.field)!.map((option) => ({ key: option, label: t(`work.outcome.${option}`, { defaultValue: option }) }))}
+                    />
                   ) : (
                     <Input
                       className="min-w-32 flex-1"
@@ -740,26 +747,23 @@ export function ActionDetail({
     case 'change_stage':
       return (
         <>
-          <Select
+          <OptionPicker
             className="min-w-40 flex-1"
             label={labelled ? t('automation.stage') : undefined}
+            placeholder={t('automation.stage')}
+            testId="action-stage"
             value={String(action.status ?? schema.stages[0])}
-            onChange={(e) =>
+            options={schema.stages.map((stage) => ({ key: stage, label: t(`status.${stage}`, { defaultValue: stage }) }))}
+            onChange={(status) =>
               onChange({
-                status: e.target.value,
+                status,
                 // A reason belongs to "lost" and to nothing else. Carrying it
                 // into another stage leaves the rule holding a field the
                 // executor will not read and nobody can see.
-                lost_reason_id: e.target.value === 'lost' ? (lostReasons[0]?.id ?? '') : undefined,
+                lost_reason_id: status === 'lost' ? (lostReasons[0]?.id ?? '') : undefined,
               })
             }
-          >
-            {schema.stages.map((stage) => (
-              <option key={stage} value={stage}>
-                {t(`status.${stage}`, { defaultValue: stage })}
-              </option>
-            ))}
-          </Select>
+          />
 
           {/*
             A lost lead carries why it was lost, whoever closed it.
@@ -772,19 +776,15 @@ export function ActionDetail({
             on the screen where the rule is written.
           */}
           {action.status === 'lost' && (
-            <Select
+            <OptionPicker
               className="min-w-40 flex-1"
               label={labelled ? t('automation.lostReason') : undefined}
+              placeholder={lostReasons.length === 0 ? t('automation.noLostReasons') : t('automation.lostReason')}
+              testId="action-lost-reason"
               value={String(action.lost_reason_id ?? '')}
-              onChange={(e) => onChange({ lost_reason_id: e.target.value })}
-            >
-              {lostReasons.length === 0 && <option value="">{t('automation.noLostReasons')}</option>}
-              {lostReasons.map((reason) => (
-                <option key={reason.id} value={reason.id}>
-                  {reason.label}
-                </option>
-              ))}
-            </Select>
+              onChange={(lost_reason_id) => onChange({ lost_reason_id })}
+              options={lostReasons.map((reason) => ({ key: reason.id, label: reason.label }))}
+            />
           )}
         </>
       )
@@ -873,35 +873,22 @@ export function ActionDetail({
       const value = action.purpose ? `purpose:${String(action.purpose)}` : action.template_uuid ? `template:${String(action.template_uuid)}` : ''
 
       return (
-        <Select
+        <OptionPicker
           className="min-w-48 flex-1"
           label={labelled ? t(action.type === 'send_email' ? 'automation.emailTemplate' : 'automation.template') : undefined}
+          placeholder={t('automation.pickTemplate')}
           value={value}
-          data-testid="action-message"
-          onChange={(e) => {
-            const [kind, id] = e.target.value.split(':')
+          testId="action-message"
+          /* By purpose is the usual choice: each lead then gets the version written for its project, language and stage. */
+          options={[
+            ...PURPOSES.map((purpose) => ({ key: `purpose:${purpose}`, label: t(`templates.purpose.${purpose}`), group: t('automation.byPurpose') })),
+            ...list.map((template) => ({ key: `template:${template.id}`, label: template.name, group: t('automation.byTemplate') })),
+          ]}
+          onChange={(picked) => {
+            const [kind, id] = picked.split(':')
             onChange(kind === 'purpose' ? { purpose: id, template_uuid: undefined } : { template_uuid: id, purpose: undefined })
           }}
-        >
-          {/*
-            Unselectable until there is one to name. By purpose is the usual
-            choice: each lead then gets the version written for its project,
-            language and stage.
-          */}
-          <option value="" disabled>{t('automation.pickTemplate')}</option>
-          <optgroup label={t('automation.byPurpose')}>
-            {PURPOSES.map((purpose) => (
-              <option key={purpose} value={`purpose:${purpose}`}>{t(`templates.purpose.${purpose}`)}</option>
-            ))}
-          </optgroup>
-          {list.length > 0 && (
-            <optgroup label={t('automation.byTemplate')}>
-              {list.map((template) => (
-                <option key={template.id} value={`template:${template.id}`}>{template.name}</option>
-              ))}
-            </optgroup>
-          )}
-        </Select>
+        />
       )
     }
 
@@ -941,23 +928,22 @@ export function ActionDetail({
     case 'share_file':
       return (
         <>
-          <Select
+          {/*
+            The default is not "brochure" — it is "whatever this lead's own
+            answers point at". Someone buying to invest wants the numbers.
+          */}
+          <OptionPicker
             className="min-w-40 flex-1"
             label={labelled ? t('automation.fileKind') : undefined}
+            placeholder={t('automation.fileKind')}
+            testId="action-file-kind"
             value={String(action.kind ?? '')}
-            onChange={(e) => onChange({ kind: e.target.value || undefined })}
-          >
-            {/*
-              The default is not "brochure" — it is "whatever this lead's own
-              answers point at". Someone buying to invest wants the numbers.
-            */}
-            <option value="">{t('automation.fileKindAuto')}</option>
-            {FILE_KINDS.map((kind) => (
-              <option key={kind} value={kind}>
-                {t(`files.kind.${kind}`, { defaultValue: kind })}
-              </option>
-            ))}
-          </Select>
+            onChange={(kind) => onChange({ kind: kind || undefined })}
+            options={[
+              { key: '', label: t('automation.fileKindAuto') },
+              ...FILE_KINDS.map((kind) => ({ key: kind, label: t(`files.kind.${kind}`, { defaultValue: kind }) })),
+            ]}
+          />
 
           <Choice
             label={labelled ? t('automation.delivery') : undefined}
@@ -1010,19 +996,15 @@ export function ActionDetail({
             be written at all.
           */}
           {action.strategy === 'specific' && (
-            <Select
+            <OptionPicker
               className="min-w-40 flex-1"
               label={labelled ? t('automation.assignee') : undefined}
+              placeholder={assignees.length === 0 ? t('automation.noAssignees') : t('automation.assignee')}
+              testId="action-assignee"
               value={String(action.user_id ?? '')}
-              onChange={(e) => onChange({ user_id: e.target.value })}
-            >
-              {assignees.length === 0 && <option value="">{t('automation.noAssignees')}</option>}
-              {assignees.map((user) => (
-                <option key={user.id} value={user.id}>
-                  {user.name}
-                </option>
-              ))}
-            </Select>
+              onChange={(user_id) => onChange({ user_id })}
+              options={assignees.map((user) => ({ key: user.id, label: user.name }))}
+            />
           )}
         </>
       )

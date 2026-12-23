@@ -643,6 +643,7 @@ export default {
     history: {
       tries: 'Try {{n}} of {{max}}',
       nextTry: 'Next try {{time}}',
+      try_failed: 'Try {{n}} failed', try_ok: 'Try {{n}} succeeded', try_pending: 'Try {{n}} waiting', try_unused: 'Try {{n}} not needed',
       approve: 'Approve', ignore: 'Ignore', retry: 'Retry',
       filter: 'Filter by result',
       all: 'All',
@@ -758,6 +759,13 @@ export default {
     previewSampled_one: 'of the last lead',
     previewSampled_other: 'of the last {{count}} leads',
     previewNote: 'Preview does not carry out any action.',
+    cap: { label: 'Daily action cap', none: 'No cap', today: '{{used}} of {{cap}} carried out today' },
+    dryRun: { title: 'Try it on a lead', search: 'Search for a lead', pick: 'Pick a lead', matched: 'matches', notMatched: 'does not match' },
+    board: {
+      conditions: 'Conditions', actions: 'Actions', always: 'Every event', else: 'Otherwise', wait: 'Wait', held: 'Held', passed: 'Passed', failed: 'Did not pass',
+      match_all: 'All', match_any: 'Any', nothingRuns: 'Nothing runs', sendsNothing: 'Nothing is sent and no lead changes',
+      effect: { run: 'Runs now', wait: 'Waits for its time', log_only: 'Only recorded', ask_owner: 'Asked of the owner' },
+    },
     conditionCount_zero: 'No conditions',
     conditionCount_one: '1 condition',
     conditionCount_other: '{{count}} conditions',

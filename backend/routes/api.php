@@ -480,6 +480,7 @@ Route::prefix('v1')->group(function () {
             Route::delete('/automation/rules/{uuid}', [AutomationRuleController::class, 'destroy']);
             Route::get('/automation/rules/{uuid}/preview', [AutomationRuleController::class, 'preview']);
             Route::get('/automation/rules/{uuid}/simulate', [AutomationRuleController::class, 'simulate']);
+            Route::get('/automation/rules/{uuid}/dry-run/{leadUuid}', [AutomationRuleController::class, 'dryRun'])->whereUuid(['uuid', 'leadUuid']);
             Route::post('/automation/rules/{uuid}/duplicate', [AutomationRuleController::class, 'duplicate']);
             Route::get('/leads/{leadUuid}/automation-runs', [AutomationRuleController::class, 'runsForLead']);
 

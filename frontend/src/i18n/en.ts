@@ -3522,6 +3522,17 @@ export default {
   },
 
   inbox: {
+    state_awaiting: 'Waiting for you', state_answered: 'Answered', state_snoozed: 'Snoozed', state_closed: 'Closed',
+    act: { reply: 'Reply', template: 'Saved message' },
+    sla: {
+      left: '{{n}} {{unit}} left', late: '{{n}} {{unit}} late', unit_m: 'm', unit_h: 'h', unit_d: 'd',
+      hint: 'Target: reply within {{n}} minutes', none: 'Nobody is waiting for a reply',
+    },
+    reply: {
+      channel: 'Reply channel', write: 'Write your reply', sent: 'Reply sent',
+      optedOut: 'Asked to stop', noAddress: 'No way to reach them', bounced: 'Email bounced',
+      dropped: 'We have no value for this, it is removed from the message',
+    },
     who_all: 'Everyone',
     who_mine: 'Mine',
     who_unassigned: 'Unassigned',

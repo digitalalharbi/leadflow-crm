@@ -300,6 +300,17 @@ class HoldingCompanyProjectTest extends TestCase
         $this->assertSame(1, $metrics[$this->beta->uuid]['leads']);
     }
 
+    public function test_a_company_with_no_leads_has_no_conversion_rate_not_zero(): void
+    {
+        $this->lead($this->alphaProject, ['status' => 'won']);
+
+        $metrics = collect($this->as($this->t['admin'], $this->alpha)->getJson('/api/v1/companies')->json('data.metrics'))->keyBy('id');
+
+        $this->assertSame(0, $metrics[$this->beta->uuid]['leads']);
+        $this->assertNull($metrics[$this->beta->uuid]['conversion_rate']);
+        $this->assertEquals(100.0, $metrics[$this->alpha->uuid]['conversion_rate']);
+    }
+
     public function test_drilling_into_a_company_lists_its_projects_with_numbers(): void
     {
         $this->lead($this->alphaProject, ['status' => 'won']);

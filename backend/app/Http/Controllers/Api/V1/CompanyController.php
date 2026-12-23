@@ -173,7 +173,8 @@ class CompanyController extends Controller
             'hot' => (int) ($row->hot ?? 0),
             'won' => $won,
             'new_30d' => (int) ($row->new_30d ?? 0),
-            'conversion_rate' => $leads > 0 ? round($won / $leads * 100, 1) : 0.0,
+            // No leads is no rate (a dash on the screen), never 0 %: nothing was measured.
+            'conversion_rate' => LeadCounters::rate($won, $leads),
         ];
     }
 

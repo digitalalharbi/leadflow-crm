@@ -14,7 +14,7 @@ use App\Models\Integration;
 class ApprovedCredentials
 {
     /** provider => the name its lead adapter reads the account id under */
-    public const ACCOUNT_KEY = ['tiktok' => 'advertiser_id', 'snapchat' => 'ad_account_id'];
+    public const ACCOUNT_KEY = ['tiktok' => 'advertiser_id', 'snapchat' => 'ad_account_id', 'linkedin' => 'account_id'];
 
     public function __construct(private AdOAuth $oauth) {}
 

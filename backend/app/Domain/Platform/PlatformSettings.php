@@ -61,6 +61,8 @@ class PlatformSettings
 
         'linkedin.client_id' => ['linkedin', self::TEXT, ['integrations.linkedin.client_id'], ['max:200']],
         'linkedin.client_secret' => ['linkedin', self::SECRET, ['integrations.linkedin.client_secret']],
+        // On only once LinkedIn has approved the app for the Lead Sync program: asking for its scope before then makes LinkedIn refuse the whole approval.
+        'linkedin.lead_sync' => ['linkedin', self::BOOL, ['integrations.linkedin.lead_sync']],
 
         'google_ads.client_id' => ['google', self::TEXT, ['integrations.google_ads.client_id'], ['max:200', 'regex:/^[A-Za-z0-9._-]+\.apps\.googleusercontent\.com$/']],
         'google_ads.client_secret' => ['google', self::SECRET, ['integrations.google_ads.client_secret']],

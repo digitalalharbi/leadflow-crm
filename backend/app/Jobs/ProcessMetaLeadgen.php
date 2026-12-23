@@ -3,17 +3,20 @@
 namespace App\Jobs;
 
 use App\Domain\Integrations\MetaOAuth;
+use App\Domain\Notifications\ImportantAlerts;
 use App\Enums\IntegrationProvider;
 use App\Models\Integration;
 use App\Models\LeadSourceEvent;
 use App\Models\Tenant;
 use App\Services\Integrations\ProviderRegistry;
 use App\Services\Leads\LeadIngestionService;
+use App\Support\JobFailures;
 use App\Support\TenantContext;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
+use Throwable;
 
 /**
  * One lead Meta told us about: find whose Page it is, read the lead, ingest it.
@@ -114,5 +117,30 @@ class ProcessMetaLeadgen implements ShouldQueue
                 $integration->forceFill(['last_synced_at' => now(), 'last_error' => null])->saveQuietly();
             });
         }
+    }
+
+    /**
+     * A lead Meta told us about and we could not read: it is not in the CRM. The connection says so, the admins are told
+     * once a day, and the trail keeps the lead's id at Meta so it can be fetched by hand — never the lead itself.
+     */
+    public function failed(?Throwable $e): void
+    {
+        $matches = Integration::withoutGlobalScopes()
+            ->where('provider', IntegrationProvider::Meta->value)
+            ->where('is_active', true)
+            ->whereRaw("config->'page_ids' @> ?::jsonb", [json_encode([$this->pageId])])
+            ->get();
+
+        if ($matches->count() !== 1) {
+            JobFailures::record(null, 'ProcessMetaLeadgen', $e);
+
+            return;
+        }
+
+        $integration = $matches->first();
+        $integration->forceFill(['last_error' => 'A lead from Meta could not be read, so it was not added. Check the connection.'])->saveQuietly();
+
+        JobFailures::record($integration->tenant_id, 'ProcessMetaLeadgen', $e, $integration, ['leadgen_id' => $this->leadgenId]);
+        ImportantAlerts::integrationFailure((int) $integration->tenant_id, 'lead_intake_failed', 'meta:'.$integration->id, ['provider_name' => 'Meta']);
     }
 }

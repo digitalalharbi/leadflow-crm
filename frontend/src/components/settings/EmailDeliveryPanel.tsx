@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Hint } from '@/components/boards/Hint'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, ChevronDown, FileText, Mail, RotateCcw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -79,7 +80,7 @@ export function EmailDeliveryPanel() {
                   </button>
                 </div>
                 {d.error && d.status === 'failed' && <p className="mt-1 flex items-start gap-1.5 text-[0.8125rem] text-[var(--color-danger)]"><AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />{d.error}</p>}
-                {d.status === 'logged' && <p className="t-caption mt-1">{t('emailDelivery.loggedNote')}</p>}
+                {d.status === 'logged' && <Hint text={t('emailDelivery.loggedNote')} />}
                 {open === d.id && (
                   <ol className="mt-2 space-y-1" data-testid={`delivery-attempts-${d.id}`}>
                     {d.log.map((a) => (

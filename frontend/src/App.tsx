@@ -141,6 +141,15 @@ function RequirePermission({ any, children }: { any: string[]; children: React.R
   return <Navigate to={firstHome(user)} replace />
 }
 
+/** The readiness screen belongs to the platform owner and to whoever holds the workspace settings; the API refuses everyone else. */
+function RequireSettingsOrPlatform({ children }: { children: React.ReactNode }) {
+  const isSuperAdmin = useAuth((s) => s.isSuperAdmin)
+
+  if (isSuperAdmin) return <>{children}</>
+
+  return <RequirePermission any={['settings.view']}>{children}</RequirePermission>
+}
+
 /** Where somebody lands who asked for a screen they do not have: the first one they do. */
 function firstHome(user: ReturnType<typeof useAuth.getState>['user']): string {
   if (user?.home) return user.home
@@ -291,7 +300,7 @@ export function App() {
                   <Route path="/reports" element={<RequirePermission any={['analytics.view']}><ReportsPage /></RequirePermission>} />
                   <Route path="/emails" element={<RequirePermission any={['automation.view']}><EmailsPage /></RequirePermission>} />
                   <Route path="/integrations" element={<RequirePermission any={['integrations.view']}><IntegrationsPage /></RequirePermission>} />
-                  <Route path="/readiness" element={<ReadinessPage />} />
+                  <Route path="/readiness" element={<RequireSettingsOrPlatform><ReadinessPage /></RequireSettingsOrPlatform>} />
                   <Route path="/access" element={<RequirePermission any={['users.edit']}><AccessPage /></RequirePermission>} />
                   <Route path="/users" element={<RequirePermission any={['users.view']}><UsersPage /></RequirePermission>} />
                   <Route path="/settings" element={<RequirePermission any={['settings.view']}><SettingsPage /></RequirePermission>} />

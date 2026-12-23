@@ -683,6 +683,8 @@ export default {
     },
   },
   automation: {
+    failureFix: 'افتح الإصلاح',
+    failureSteps: 'عرض الخطوات',
     slow: 'الاستجابة بطيئة. أعد المحاولة.',
     workload: { title: 'نصيب الأتمتة من العمل', minutes: '≈ {{n}} دقيقة وفّرتها', estimate: 'تقدير' },
     estimatedSaved: 'تقدير: {{n}} إجراء يدوي بمساعدة الأتمتة خلال {{days}} يومًا، نحو {{minutes}} دقيقة. رقم تقديري وليس قياسًا.',
@@ -1974,10 +1976,11 @@ export default {
       opted_out: 'العميل أوقف الرسائل', window_closed: 'نافذة 24 ساعة مغلقة', invalid_number: 'رقم أو بريد غير صالح', rate_limited: 'حد الإرسال', provider_error: 'خطأ من المزوّد', other: 'سبب آخر',
     },
     fix: {
-      mail_credentials: 'غيّر كلمة مرور بريد الإرسال (MAIL_PASSWORD)', whatsapp_not_connected: 'اربط واتساب من التكاملات', no_project_files: 'أضف ملفات لمشروع العميل',
+      mail_credentials: 'غيّر كلمة مرور بريد الإرسال', whatsapp_not_connected: 'اربط واتساب من التكاملات', no_project_files: 'أضف ملفات لمشروع العميل',
       template_not_approved: 'سجّل اعتماد Meta للقالب', opted_out: 'اختيار العميل — لا يُعاد الإرسال', window_closed: 'استخدم قالبًا معتمدًا لبدء المحادثة',
       invalid_number: 'صحّح الرقم أو البريد', rate_limited: 'يزول تلقائيًا', provider_error: 'تُعاد المحاولة تلقائيًا', other: 'راجع تفاصيل الخطوة',
     },
+    kind: { setup: 'إعداد ناقص', consent: 'اختيار العميل', delivery: 'تعذّر التسليم' },
     actor: { owner: 'على مالك المنصة', admin: 'على مدير المساحة', rep: 'على المندوب', none: 'بدون إجراء' },
     approval: {
       draft: 'مسودة', pending: 'عند Meta', approved: 'معتمد', rejected: 'مرفوض', unknown: 'غير مسجّل',
@@ -2010,7 +2013,7 @@ export default {
     title: 'البريد', templates: 'النماذج', log: 'سجل الإرسال', add: 'نموذج جديد', empty: 'ما فيه نماذج بعد', emptyHint: 'أنشئ أول رسالة وشاهدها كما ستصل عميلك.',
     blocks: 'أجزاء إضافية (اسحب لترتيبها)', moveUp: 'أعلى', moveDown: 'أسفل', block: { heading: 'عنوان', text: 'نص', button: 'زر', image: 'صورة', divider: 'فاصل' },
     subject: 'الموضوع', heading: 'العنوان داخل الرسالة', buttonLabel: 'نص الزر', buttonUrl: 'رابط الزر', accent: 'لون الرسالة', brandAccent: 'لون الشركة', showLogo: 'إظهار الشعار',
-    preview: 'المعاينة', write: 'الكتابة', dropped: 'هذي المتغيّرات غير متاحة وتنحذف قبل الإرسال: {{list}}', previewNote: 'معاينة ببيانات تجريبية', test: 'إرسال تجربة لي', testSent: 'أُرسلت التجربة إلى {{email}}', confirmDelete: 'حذف هذا النموذج؟',
+    preview: 'المعاينة', write: 'الكتابة', device: 'الجهاز', phone: 'جوال', desktop: 'حاسوب', dropped: 'هذي المتغيّرات غير متاحة وتنحذف قبل الإرسال: {{list}}', previewNote: 'معاينة ببيانات تجريبية', test: 'إرسال تجربة لي', testSent: 'أُرسلت التجربة إلى {{email}}', confirmDelete: 'حذف هذا النموذج؟',
     all: 'الكل', logEmpty: 'ما فيه رسائل', logEmptyHint: 'تظهر هنا كل رسالة تُرسل لعميل وحالتها.', schedule: 'وقت الإرسال (اختياري)', cancelSchedule: 'إلغاء الإرسال', scheduledFor: 'مجدولة {{time}}',
     status: { pending: 'بانتظار الإرسال', sent: 'أُرسلت', delivered: 'وصلت', read: 'فُتحت', failed: 'لم تُرسل' },
   },

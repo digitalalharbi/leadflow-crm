@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { apiGet, apiLogin, apiPlatformLogin, apiPost } from '../fixtures/api'
+import { choose } from '../fixtures/choose'
 import { PASSWORD } from '../fixtures/data'
 import { signIn, signInAs, signInPlatform } from '../fixtures/pages'
 import { linkFromEmail, resetFixtures, ensurePlatformOwner } from '../fixtures/seed'
@@ -43,8 +44,8 @@ test.describe('Tenant onboarding', () => {
     // their own product, entered once by the operator.
     await dialog.getByLabel('رابط الشعار').fill(logo)
     await dialog.getByRole('textbox', { name: 'اللون الأساسي' }).fill(createdColour)
-    await dialog.getByLabel('العملة').selectOption('AED')
-    await dialog.getByLabel('المنطقة الزمنية').selectOption('Asia/Dubai')
+    await choose(dialog, 'tenant-currency', { key: 'AED' })
+    await choose(dialog, 'tenant-timezone', { key: 'Asia/Dubai' })
 
     await dialog.getByLabel('اسم المدير').fill('مدير العميل الجديد')
     await dialog.getByLabel('بريد المدير').fill(adminEmail)

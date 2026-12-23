@@ -286,6 +286,7 @@ export function PlatformPage() {
             <ChoiceSelect
               label={t('settings.currency')}
               value={form.currency}
+              data-testid="tenant-currency"
               onChange={(e) => setForm((prev) => ({ ...prev, currency: e.target.value }))}
             >
               {CURRENCIES.map((code) => (
@@ -297,6 +298,7 @@ export function PlatformPage() {
             <ChoiceSelect
               label={t('settings.timezone')}
               value={form.timezone}
+              data-testid="tenant-timezone"
               onChange={(e) => setForm((prev) => ({ ...prev, timezone: e.target.value }))}
             >
               {TIMEZONES.map((zone) => (

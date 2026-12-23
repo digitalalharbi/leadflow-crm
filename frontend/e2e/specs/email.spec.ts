@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { chooseFirst } from '../fixtures/choose'
 import { ALPHA, LEADS } from '../fixtures/data'
 import { authenticateAs, openLeadByName } from '../fixtures/pages'
 import { resetFixtures } from '../fixtures/seed'
@@ -40,7 +41,8 @@ test.describe('Email', () => {
     const select = page.getByTestId('email-template-select')
     await expect(select).toBeVisible()
 
-    await select.selectOption({ index: 1 })
+    // Chips or the searchable picker, whichever the template count makes it: the first real template.
+    await chooseFirst(page, 'email-template-select')
 
     await expect(page.getByTestId('email-subject')).not.toHaveValue('')
     await expect(page.getByTestId('email-body')).not.toHaveValue('')

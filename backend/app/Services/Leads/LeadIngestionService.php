@@ -8,6 +8,7 @@ use App\Domain\Campaigns\CampaignResolver;
 use App\Domain\Leads\DuplicateMatcher;
 use App\Domain\LeadSources\LeadFormMappings;
 use App\Domain\Notifications\ImportantAlerts;
+use App\Domain\Qualification\QualificationEngine;
 use App\Domain\Tracking\Attribution;
 use App\Domain\Tracking\EventRecorder;
 use App\Enums\ActivityType;
@@ -197,6 +198,7 @@ class LeadIngestionService
 
         if ($historicalAt) {
             $this->storeCustomFields($lead, $incoming);
+            app(QualificationEngine::class)->apply($lead);
             $this->activities->log($lead, ActivityType::Created, null, null, ['provider' => $incoming->provider->value, 'history' => true]);
             $this->linkCampaign($lead);
 
@@ -205,6 +207,8 @@ class LeadIngestionService
 
         $this->attribute($lead, $incoming);
         $this->storeCustomFields($lead, $incoming);
+        // Answers that arrived as custom fields count for the workspace's own rules too.
+        app(QualificationEngine::class)->apply($lead);
         $this->activities->log($lead, ActivityType::Created, null, null, ['provider' => $incoming->provider->value]);
 
         // Explicit assignment from the payload wins; otherwise fall back to tenant policy.

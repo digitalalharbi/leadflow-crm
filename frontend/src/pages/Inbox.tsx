@@ -10,6 +10,7 @@ import { OptionChips } from '@/components/boards/FilterChips'
 import { StatusBadge } from '@/components/ui/Badge'
 import type { LeadStatus } from '@/types/api'
 import { LeadMessaging } from '@/components/email/LeadMessaging'
+import { QualifyChips } from '@/components/leads/QualifyChips'
 import { AutoRepliesDrawer } from '@/components/inbox/AutoRepliesDrawer'
 import { InboxBulkBar } from '@/components/inbox/InboxBulkBar'
 import { can, useAuth } from '@/stores/auth'
@@ -280,7 +281,12 @@ function ThreadDrawer({ item, onClose }: { item: InboxItem; onClose: () => void 
       onClose={onClose}
       testId="inbox-thread"
       title={item.lead.full_name ?? t('inbox.title')}
-      footer={<Link to={`/leads/${item.lead.id}`}><Button variant="outline">{t('inbox.openLead')}</Button></Link>}
+      footer={(
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+          <QualifyChips ids={[item.lead.id]} status={data?.lead.qualification_status} testId="inbox-qualify" />
+          <Link to={`/leads/${item.lead.id}`}><Button variant="outline">{t('inbox.openLead')}</Button></Link>
+        </div>
+      )}
     >
       <div className="mb-3 flex flex-wrap items-center gap-2" data-testid="inbox-actions">
         {item.stage && <StatusBadge status={item.stage} />}

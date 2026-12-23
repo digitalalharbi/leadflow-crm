@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ClipboardCheck, Sparkles } from 'lucide-react'
+import { CircleCheck, CircleHelp, CircleX, ClipboardCheck, Sparkles, UserRound, Workflow } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { fetchQualificationOptions, fetchScoreBreakdown, saveQualification } from '@/features/conversations'
 import { useUi } from '@/stores/ui'
@@ -10,6 +10,7 @@ import {
   Badge, Button, Card, CardBody, CardHeader, Input, Modal, TemperatureBadge,
 } from '@/components/ui'
 import { RingProgress } from '@/components/visual'
+import { QualifyChips } from '@/components/leads/QualifyChips'
 import { OptionChips } from '@/components/boards/FilterChips'
 import type { QualificationGaps } from '@/features/leads'
 import type { Lead, QualificationInput } from '@/types/api'
@@ -19,6 +20,8 @@ const STATUS_TONE = {
   unqualified: 'neutral',
   partially_qualified: 'warning',
   qualified: 'success',
+  not_qualified: 'danger',
+  needs_review: 'info',
 } as const
 
 /** A short fixed choice as chips, with its caption — never a dropdown. */
@@ -107,6 +110,43 @@ export function QualificationCard({ lead, gaps }: { lead: Lead; gaps?: Qualifica
           }
         />
         <CardBody className="space-y-4">
+          <div className="space-y-2" data-testid="qualification-decision" data-source={lead.qualification_source ?? ''}>
+            <QualifyChips ids={[lead.id]} status={lead.qualification_status} testId="lead-qualify" />
+            {(lead.qualification_source || lead.qualification_reason) && (
+              <p className="flex min-w-0 items-center gap-1.5 text-[0.8125rem] text-[var(--color-ink-muted)]" data-testid="qualification-by">
+                {lead.qualification_source === 'manual' ? <UserRound className="size-3.5 shrink-0" aria-hidden /> : <Workflow className="size-3.5 shrink-0" aria-hidden />}
+                <span className="truncate" title={lead.qualification_note ?? undefined}>
+                  {t(`qualify.source.${lead.qualification_source ?? 'none'}`)}
+                  {lead.qualification_reason ? ` · ${t(`qualify.reason.${lead.qualification_reason}`, { defaultValue: lead.qualification_reason })}` : ''}
+                </span>
+              </p>
+            )}
+            {lead.qualification_criteria && lead.qualification_criteria.length > 0 && (
+              <ul className="flex flex-wrap gap-1.5" data-testid="qualification-criteria">
+                {lead.qualification_criteria.map((c) => {
+                  const Icon = c.state === 'match' ? CircleCheck : c.state === 'no_match' ? CircleX : CircleHelp
+
+                  return (
+                    <li
+                      key={c.key}
+                      data-state={c.state}
+                      title={`${t(`qualify.criteria.${c.key}.hint`)} — ${t(`qualify.state.${c.state}`)}`}
+                      className={cn(
+                        'inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.8125rem] font-medium',
+                        c.state === 'match' && 'bg-[color-mix(in_srgb,var(--color-status-won)_14%,transparent)] text-[var(--color-status-won)]',
+                        c.state === 'no_match' && 'bg-[color-mix(in_srgb,var(--color-status-lost)_14%,transparent)] text-[var(--color-status-lost)]',
+                        c.state === 'unknown' && 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]',
+                      )}
+                    >
+                      <Icon className="size-3.5 shrink-0" aria-hidden />
+                      <span className="truncate">{t(`qualify.criteria.${c.key}.name`)}{c.mode === 'required' ? ' *' : ''}</span>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </div>
+
           {known.length === 0 ? (
             <div className="py-2">
               <p className="text-sm text-[var(--color-ink-muted)]">{t('qualification.empty')}</p>

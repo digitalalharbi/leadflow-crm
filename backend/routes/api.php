@@ -89,6 +89,8 @@ use App\Http\Controllers\Api\V1\PropertyController;
 use App\Http\Controllers\Api\V1\PublicApiController;
 use App\Http\Controllers\Api\V1\PublicLandingController;
 use App\Http\Controllers\Api\V1\QualificationController;
+use App\Http\Controllers\Api\V1\QualificationDecisionController;
+use App\Http\Controllers\Api\V1\QualificationRulesController;
 use App\Http\Controllers\Api\V1\ReadinessController;
 use App\Http\Controllers\Api\V1\ReplyDraftController;
 use App\Http\Controllers\Api\V1\ReportController;
@@ -467,6 +469,12 @@ Route::prefix('v1')->group(function () {
             Route::get('/qualification/options', [QualificationController::class, 'options']);
             Route::get('/leads/{uuid}/qualification', [QualificationController::class, 'show']);
             Route::patch('/leads/{uuid}/qualification', [QualificationController::class, 'update']);
+            Route::post('/leads/{uuid}/qualification/decision', [QualificationDecisionController::class, 'decide']);
+            Route::post('/qualification/bulk', [QualificationDecisionController::class, 'bulk']);
+            Route::get('/qualification/board', [QualificationDecisionController::class, 'board']);
+            Route::get('/settings/qualification-rules', [QualificationRulesController::class, 'show']);
+            Route::patch('/settings/qualification-rules', [QualificationRulesController::class, 'update']);
+            Route::post('/settings/qualification-rules/run', [QualificationRulesController::class, 'run']);
 
             Route::get('/pipeline', [PipelineController::class, 'index']);
             Route::get('/pipeline/overview', [PipelineController::class, 'overview']);

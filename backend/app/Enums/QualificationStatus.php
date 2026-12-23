@@ -13,6 +13,10 @@ enum QualificationStatus: string
     case Unqualified = 'unqualified';
     case PartiallyQualified = 'partially_qualified';
     case Qualified = 'qualified';
+    /** A person, or a rule, decided this lead is not a buyer. Always carries a reason. */
+    case NotQualified = 'not_qualified';
+    /** The rules could not decide: something they need is unknown. Never guessed. */
+    case NeedsReview = 'needs_review';
 
     public static function values(): array
     {

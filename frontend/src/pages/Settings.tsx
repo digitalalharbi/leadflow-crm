@@ -12,6 +12,7 @@ import { OptionChips } from '@/components/boards/FilterChips'
 import { SetupCheck } from '@/components/onboarding/SetupCheck'
 import { AnomalySettingsPanel } from '@/components/settings/AnomalySettingsPanel'
 import { EmailDeliveryPanel } from '@/components/settings/EmailDeliveryPanel'
+import { QualificationRulesPanel } from '@/components/settings/QualificationRulesPanel'
 import { SelfApprovalPanel } from '@/components/settings/SelfApprovalPanel'
 import { PrivacyTab } from '@/components/settings/PrivacyTab'
 import { SlaRulesCard } from '@/components/settings/SlaRulesCard'
@@ -33,7 +34,7 @@ interface SettingsResponse {
   custom_fields: CustomField[]
 }
 
-type Tab = 'general' | 'branding' | 'leads' | 'scoring' | 'alerts' | 'approvals' | 'delivery' | 'privacy' | 'subscription'
+type Tab = 'general' | 'branding' | 'leads' | 'scoring' | 'qualify' | 'alerts' | 'approvals' | 'delivery' | 'privacy' | 'subscription'
 
 
 /**
@@ -69,7 +70,7 @@ export function SettingsPage() {
 
   const canManage = can.manageTenant(user)
   const tabs: Tab[] = canManage
-    ? ['general', 'branding', 'leads', 'scoring', 'alerts', 'approvals', 'delivery', 'privacy', 'subscription']
+    ? ['general', 'branding', 'leads', 'scoring', 'qualify', 'alerts', 'approvals', 'delivery', 'privacy', 'subscription']
     : ['subscription']
 
   if (isError) {
@@ -167,6 +168,8 @@ export function SettingsPage() {
               <CustomFieldsPanel fields={data.custom_fields} />
             </div>
           )}
+
+          {tab === 'qualify' && canManage && <QualificationRulesPanel />}
 
           {tab === 'alerts' && canManage && <AnomalySettingsPanel />}
 

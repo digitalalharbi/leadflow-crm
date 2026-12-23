@@ -124,6 +124,9 @@ Schedule::command('leadflow:sweep-reminders')->everyTenMinutes()->withoutOverlap
 Schedule::command('leadflow:sweep-no-reply')->everyFiveMinutes()->withoutOverlapping()
     ->after(fn () => RoutineClock::stamp('no_reply_review'));
 
+// The workspaces' own qualification rules, for the criteria that change with time alone (a reply that never came).
+Schedule::command('leadflow:qualify --apply --enabled-only')->hourly()->withoutOverlapping();
+
 Schedule::command('leadflow:run-routines')->everyFiveMinutes()->withoutOverlapping();
 
 // Ahead of expiry, not after: a platform that answers 401 mid-sync costs a round of leads.

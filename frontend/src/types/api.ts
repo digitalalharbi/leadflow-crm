@@ -111,6 +111,8 @@ export interface Ref {
 }
 
 export interface LeadListItem {
+  qualification_status?: QualificationStatus
+  qualification_source?: 'rule' | 'manual' | null
   id: string
   interest_level?: string
   interest_score?: number
@@ -189,6 +191,9 @@ export interface Lead extends LeadListItem {
 
   qualification_status: QualificationStatus
   qualified_at: string | null
+  qualification_reason?: string | null
+  qualification_note?: string | null
+  qualification_criteria?: QualificationCriterion[] | null
   appointment_interest: boolean | null
   /** How interested they are, from what they do — apart from how good a fit (score). */
   interest_level?: string
@@ -216,7 +221,10 @@ export interface Lead extends LeadListItem {
   email_opt_out_at: string | null
 }
 
-export type QualificationStatus = 'unqualified' | 'partially_qualified' | 'qualified'
+export type QualificationStatus = 'unqualified' | 'partially_qualified' | 'qualified' | 'not_qualified' | 'needs_review'
+
+/** One rule's finding for a lead: matched, plainly failed, or not known yet (never guessed). */
+export interface QualificationCriterion { key: string; mode: 'required' | 'optional'; state: 'match' | 'no_match' | 'unknown'; detail: string | null }
 
 export type MessageStatus = 'pending' | 'sent' | 'delivered' | 'read' | 'failed' | 'received'
 

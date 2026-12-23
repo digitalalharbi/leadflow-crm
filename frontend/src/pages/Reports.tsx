@@ -6,7 +6,7 @@ import { ChangePill, DashboardFunnel, FilterChips, pctChange } from '@/component
 import { defaultPeriod, previousRange } from '@/lib/dateRange'
 import { platformColor } from '@/components/charts'
 import { DateRangeBar } from '@/components/ui/DateRangeBar'
-import { BarChart3, CalendarCheck, Download, Flame, PhoneCall, ShieldAlert, Target, Trophy, Users } from 'lucide-react'
+import { CalendarCheck, Download, Flame, PhoneCall, ShieldAlert, Target, Trophy, Users } from 'lucide-react'
 import { KpiCard, RingProgress } from '@/components/visual'
 import { useTranslation } from 'react-i18next'
 import { useEntitled } from '@/stores/auth'
@@ -19,23 +19,24 @@ import { SalesIntelligence } from '@/components/reports/SalesIntelligence'
 import { ShareTab } from '@/components/reports/ShareTab'
 import { QualityTab } from '@/components/reports/QualityTab'
 import { TeamBoard } from '@/components/reports/TeamBoard'
-import { CampaignsBoard } from '@/components/reports/CampaignsBoard'
+import { ReportBoards } from '@/components/reports/ReportBoards'
+import { CampaignsSection, PlatformsSection, SourcesSection } from '@/components/reports/ReportSections'
+import { LossReasonsSection } from '@/components/reports/SalesIntelSections'
 import { SalesIntelTab } from '@/components/reports/SalesIntelTab'
 import { SpendModal } from '@/components/reports/SpendModal'
 import { InsightStrip } from '@/components/reports/InsightStrip'
 import { useApiError } from '@/hooks/useApiError'
-import { formatCurrency, formatDate, formatNumber } from '@/lib/format'
+import { formatDate, formatNumber } from '@/lib/format'
 import {
-  Button, Card, EmptyState, ErrorState, Input, PageHeader, Skeleton,
-  SkeletonTable, Table, TableWrap, Td, Th, Tr,
+  Button, Card, ErrorState, Input, PageHeader, Skeleton,
 } from '@/components/ui'
 import {
-  CampaignMatrix, ChartCard, DriversBoard,
+  ChartCard, DriversBoard,
   DistributionBar,
-  LostReasonsChart, PlatformsBoard, ResponseTimeChart,
+  ResponseTimeChart,
   TEMPERATURE_COLOR,
 } from '@/components/charts'
-import type { CampaignQualityRow, DashboardData, Project, Ref, ReportRow } from '@/types/api'
+import type { DashboardData, Project, Ref } from '@/types/api'
 import { cn } from '@/lib/cn'
 
 const TABS = ['overview', 'intel', 'marketing', 'quality', 'campaigns', 'platforms', 'team', 'lost', 'drivers', 'weekly', 'share'] as const
@@ -68,6 +69,7 @@ export function ReportsPage() {
   const [projectId, setProjectId] = useState('')
   const [platform, setPlatform] = useState('')
   const [assignedTo, setAssignedTo] = useState('')
+  const [spendOpen, setSpendOpen] = useState(false)
 
   const filters = {
     date_from: dateFrom || undefined,
@@ -103,16 +105,6 @@ export function ReportsPage() {
     queryKey: ['reports-performance', filters],
     queryFn: () => fetchSalesPerformance(filters),
     enabled: tab === 'overview',
-  })
-
-  const lost = useQuery({
-    queryKey: ['reports-lost', filters],
-    queryFn: () =>
-      apiGet<{ rows: ReportRow[]; totals: Omit<ReportRow, 'key' | 'label'> }>('/reports', {
-        ...filters,
-        type: 'lost_reason',
-      }),
-    enabled: tab === 'lost',
   })
 
   /*
@@ -215,54 +207,27 @@ export function ReportsPage() {
       )}
 
       {tab === 'campaigns' && (
-        <div className="space-y-4">
-          <ChartCard
-            title={t('campaignQuality.title')}
-            description={t('campaignQuality.subtitle')}
-            height={360}
-            loading={campaigns.isLoading}
-            error={campaigns.isError ? translateError(campaigns.error) : undefined}
-            empty={(campaigns.data?.rows.length ?? 0) === 0}
-            emptyMessage={t('campaignQuality.empty')}
-            testId="report-campaign-quality"
-          >
-            <CampaignsBoard rows={campaigns.data?.rows ?? []} currency={campaigns.data?.currency ?? 'SAR'} />
-          </ChartCard>
-
-          <ChartCard
-            title={t('campaignQuality.matrixTitle')}
-            description={t('campaignQuality.matrixHint')}
-            height={280}
-            loading={campaigns.isLoading}
-            error={campaigns.isError ? translateError(campaigns.error) : undefined}
-            empty={(campaigns.data?.rows.length ?? 0) < 2}
-            emptyMessage={t('campaignQuality.needMoreCampaigns')}
-            testId="report-campaign-matrix"
-          >
-            <CampaignMatrix rows={campaigns.data?.rows ?? []} />
-          </ChartCard>
-
-          <CampaignTable
-            rows={campaigns.data?.rows ?? []}
-            loading={campaigns.isLoading}
-            currency={campaigns.data?.currency ?? 'SAR'}
-          />
+        <div className="space-y-3">
+          {/* The cost is a dash until somebody enters what the ads cost, so the way to enter it sits with the board that shows the dashes. */}
+          <div className="flex justify-end">
+            <Button variant="outline" size="sm" onClick={() => setSpendOpen(true)} data-testid="open-spend">{t('campaignQuality.addSpend')}</Button>
+          </div>
+          <SpendModal open={spendOpen} onClose={() => setSpendOpen(false)} campaigns={campaigns.data?.rows ?? []} />
+          <ReportBoards sections={['campaigns']} filters={filters} hasData={(d) => (d.campaigns?.length ?? 0) > 0} testId="report-campaign-quality">
+            {(ctx) => <CampaignsSection ctx={ctx} />}
+          </ReportBoards>
         </div>
       )}
 
       {tab === 'platforms' && (
-        <ChartCard
-          title={t('dashboard.platformsTitle')}
-          description={t('dashboard.platformsHint')}
-          height={400}
-          loading={campaigns.isLoading}
-          error={campaigns.isError ? translateError(campaigns.error) : undefined}
-          empty={(campaigns.data?.rows.length ?? 0) === 0}
-          emptyMessage={t('campaignQuality.empty')}
-          testId="report-platforms"
-        >
-          <PlatformsBoard rows={campaigns.data?.rows ?? []} />
-        </ChartCard>
+        <ReportBoards sections={['platforms', 'sources']} filters={filters} hasData={(d) => (d.platforms?.length ?? 0) > 0 || (d.sources?.length ?? 0) > 0} testId="report-platforms">
+          {(ctx) => (
+            <>
+              <PlatformsSection ctx={ctx} />
+              <SourcesSection ctx={ctx} />
+            </>
+          )}
+        </ReportBoards>
       )}
 
       {tab === 'team' && (
@@ -274,18 +239,9 @@ export function ReportsPage() {
       )}
 
       {tab === 'lost' && (
-        <ChartCard
-          title={t('reports.byLostReason')}
-          description={t('reports.lostHint')}
-          height={340}
-          loading={lost.isLoading}
-          error={lost.isError ? translateError(lost.error) : undefined}
-          empty={(lost.data?.rows.length ?? 0) === 0}
-          emptyMessage={t('reports.noLost')}
-          testId="report-lost"
-        >
-          <LostReasonsChart rows={lost.data?.rows ?? []} />
-        </ChartCard>
+        <ReportBoards sections={['loss_reasons']} filters={filters} hasData={(d) => (d.loss_reasons?.rows.length ?? 0) > 0} testId="report-lost">
+          {(ctx) => <LossReasonsSection ctx={ctx} />}
+        </ReportBoards>
       )}
 
       {tab === 'drivers' && <DriversTab query={drivers} translateError={translateError} />}
@@ -438,7 +394,7 @@ function OverviewTab({
     )
   }
 
-  const rates = (performance.data as { rates?: Record<string, number> } | undefined)?.rates
+  const rates = (performance.data as { rates?: Record<string, number | null> } | undefined)?.rates
 
   /** How many leads reached a stage, which is what the funnel and rates mean. */
   const stage = (key: string) => data.funnel.find((row) => row.key === key)?.count ?? 0
@@ -480,7 +436,7 @@ function OverviewTab({
             ] as const).map(([key, label]) => (
               <div key={key} className="flex items-center gap-3">
                 <RingProgress value={rates[key] ?? 0} size={64} thickness={7} tone={(rates[key] ?? 0) >= 50 ? 'good' : (rates[key] ?? 0) >= 20 ? 'warn' : 'bad'} label={t(label)}>
-                  <span className="text-[1rem] font-extrabold tabular-nums" dir="ltr">{rates[key]}%</span>
+                  <span className="text-[1rem] font-extrabold tabular-nums" dir="ltr">{rates[key] === null || rates[key] === undefined ? '—' : `${rates[key]}%`}</span>
                 </RingProgress>
                 <p className="text-[1rem] font-medium">{t(label)}</p>
               </div>
@@ -514,124 +470,5 @@ function OverviewTab({
         </div>
       </section>
     </div>
-  )
-}
-
-function CampaignTable({
-  rows,
-  loading,
-  currency,
-}: {
-  rows: CampaignQualityRow[]
-  loading: boolean
-  /** The workspace's own, so a cost is never shown in a guessed currency. */
-  currency: string
-}) {
-  const { t, i18n } = useTranslation()
-  const [spendOpen, setSpendOpen] = useState(false)
-  const list = rows
-
-  return (
-    <Card className="overflow-hidden" data-testid="campaign-table">
-      <div className="flex items-center justify-between gap-3 border-b border-[var(--color-line)] px-5 py-3">
-        <h2 className="t-card-title">{t('reports.byCampaign')}</h2>
-        {/*
-          The cost columns are a dash until somebody enters what the ads cost,
-          so the way to enter it sits on the table that shows the dashes.
-        */}
-        <Button variant="outline" size="sm" onClick={() => setSpendOpen(true)} data-testid="open-spend">
-          {t('campaignQuality.addSpend')}
-        </Button>
-      </div>
-
-      <SpendModal open={spendOpen} onClose={() => setSpendOpen(false)} campaigns={list} />
-
-      {loading ? (
-        <SkeletonTable rows={6} cols={6} />
-      ) : list.length === 0 ? (
-        <EmptyState icon={<BarChart3 className="size-6" />} title={t('campaignQuality.empty')} />
-      ) : (
-        <TableWrap>
-          <Table>
-            <thead>
-              <tr>
-                <Th>{t('campaignQuality.campaign')}</Th>
-                <Th className="hidden sm:table-cell">{t('campaignQuality.platform')}</Th>
-                <Th>{t('campaignQuality.leads')}</Th>
-                <Th className="hidden md:table-cell">{t('campaignQuality.replied')}</Th>
-                <Th>{t('campaignQuality.qualified')}</Th>
-                <Th className="hidden sm:table-cell">{t('campaignQuality.appointments')}</Th>
-                <Th>{t('campaignQuality.won')}</Th>
-                <Th>{t('campaignQuality.qualificationRate')}</Th>
-                {/*
-                  The two columns that turn volume into a decision. Hidden on a
-                  phone because the table is already at its limit there, and a
-                  cost per lead nobody can read is worse than one they scroll to.
-                */}
-                <Th className="hidden lg:table-cell">{t('campaignQuality.costPerLead')}</Th>
-                <Th className="hidden lg:table-cell">{t('campaignQuality.costPerQualified')}</Th>
-                <Th className="hidden xl:table-cell">{t('campaignQuality.roas')}</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.map((row) => (
-                <Tr key={`${row.platform}-${row.campaign}`}>
-                  <Td className="max-w-56 truncate font-medium">{row.campaign}</Td>
-                  <Td className="hidden sm:table-cell">
-                    {t(`platforms.${row.platform}`, { defaultValue: String(row.platform) })}
-                  </Td>
-                  <Td className="tabular">{formatNumber(Number(row.leads), i18n.language)}</Td>
-                  <Td className="tabular hidden md:table-cell">{formatNumber(Number(row.replied), i18n.language)}</Td>
-                  <Td className="tabular">{formatNumber(Number(row.qualified), i18n.language)}</Td>
-                  <Td className="tabular hidden sm:table-cell">{formatNumber(Number(row.appointments), i18n.language)}</Td>
-                  <Td className="tabular font-medium">{formatNumber(Number(row.won), i18n.language)}</Td>
-                  <Td
-                    className={cn(
-                      'tabular font-semibold',
-                      Number(row.qualification_rate) >= 30 && 'text-[var(--color-status-won)]',
-                      Number(row.qualification_rate) < 10 && 'text-[var(--color-status-lost)]',
-                    )}
-                    dir="ltr"
-                  >
-                    {row.qualification_rate}%
-                  </Td>
-                  {/*
-                    A dash, never a zero. A campaign nobody has costed is not
-                    free, and a campaign that qualified nobody has no cost per
-                    qualified lead — the whole budget is not the price of one.
-                  */}
-                  <Td className="tabular hidden lg:table-cell" dir="ltr">
-                    {row.cost_per_lead === null
-                      ? '—'
-                      : formatCurrency(row.cost_per_lead, currency, i18n.language)}
-                  </Td>
-                  <Td className="tabular hidden lg:table-cell font-medium" dir="ltr">
-                    {row.cost_per_qualified === null
-                      ? '—'
-                      : formatCurrency(row.cost_per_qualified, currency, i18n.language)}
-                  </Td>
-                  {/*
-                    A dash and a zero mean opposite things here. Zero is "this
-                    campaign sold nothing" — a finding. A dash is "its sales
-                    were never valued", which is a gap in the data rather than
-                    a verdict on the campaign.
-                  */}
-                  <Td
-                    className={cn(
-                      'tabular hidden xl:table-cell font-semibold',
-                      row.roas !== null && row.roas >= 1 && 'text-[var(--color-status-won)]',
-                      row.roas !== null && row.roas < 1 && 'text-[var(--color-status-lost)]',
-                    )}
-                    dir="ltr"
-                  >
-                    {row.roas === null ? '—' : `${row.roas}×`}
-                  </Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-        </TableWrap>
-      )}
-    </Card>
   )
 }

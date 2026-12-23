@@ -94,6 +94,7 @@ use App\Http\Controllers\Api\V1\QualificationDecisionController;
 use App\Http\Controllers\Api\V1\QualificationRulesController;
 use App\Http\Controllers\Api\V1\ReadinessController;
 use App\Http\Controllers\Api\V1\ReplyDraftController;
+use App\Http\Controllers\Api\V1\ReportBoardsController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\ReportLayoutController;
 use App\Http\Controllers\Api\V1\ReportScheduleController;
@@ -671,6 +672,7 @@ Route::prefix('v1')->group(function () {
             // Reports
             Route::get('/reports', [ReportController::class, 'index']);
             Route::get('/reports/insights', [ReportController::class, 'insights']);
+            Route::get('/reports/boards', ReportBoardsController::class)->middleware('throttle:60,1');
             Route::get('/report-shares', [ReportShareController::class, 'index']);
             Route::post('/report-shares', [ReportShareController::class, 'store']);
             Route::post('/report-shares/draft', [ReportShareController::class, 'draft']);

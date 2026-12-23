@@ -2,9 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Leads\LeadCounters;
-use App\Enums\LeadStatus;
-use App\Enums\QualificationStatus;
 use App\Http\Controllers\Controller;
 use App\Models\CampaignSpend;
 use App\Models\Lead;
@@ -280,50 +279,27 @@ class SalesPerformanceController extends Controller
         return $counts['won'] === 0 || $counts['revenue_minor'] > 0;
     }
 
-    /** @return array<int, Expression> */
+    /**
+     * The counting columns of every grouped report, taken from the funnel's own conditions (`LeadFunnel::aggregates()`),
+     * so "qualified" and "appointment" mean the same here as on the funnel, the dashboard and a shared report.
+     * Only `hot`, the won deals' money and the lost count are added.
+     *
+     * @return array<int, Expression>
+     */
     private function countExpressions(): array
     {
+        $funnel = LeadFunnel::aggregates();
+
         return [
-            DB::raw('count(*) as leads'),
-            /*
-             * Reached, not recorded. A rep who drags a lead to "contacted"
-             * without the system ever stamping a first-contact time has still
-             * contacted them, and counting only the stamp put a rate of 0% on
-             * the same screen as a funnel reading 74% — two numbers, one word,
-             * both claiming to be the truth.
-             */
-            DB::raw(sprintf(
-                "count(*) filter (where leads.first_contact_at is not null or leads.status <> '%s') as contacted",
-                LeadStatus::New->value,
-            )),
-            // Replies are the exception: there is no "replied" stage to reach,
-            // so an inbound message is the only evidence there is.
-            DB::raw('count(*) filter (where leads.first_response_at is not null) as replied'),
-            DB::raw(sprintf(
-                "count(*) filter (where leads.qualification_status = '%s'
-                   or leads.status in ('%s', '%s', '%s')) as qualified",
-                QualificationStatus::Qualified->value,
-                LeadStatus::Qualified->value,
-                LeadStatus::Appointment->value,
-                LeadStatus::Won->value,
-            )),
+            DB::raw($funnel['leads'].' as leads'),
+            DB::raw($funnel['contacted'].' as contacted'),
+            DB::raw($funnel['replied'].' as replied'),
+            DB::raw($funnel['qualified'].' as qualified'),
             DB::raw('count(*) filter (where '.LeadCounters::rule('hot').') as hot'),
-            // Reaching the appointment stage, not sitting in it: a lead that was
-            // booked and then bought must still count as an appointment, or the
-            // best campaigns would show the fewest.
-            DB::raw(sprintf(
-                "count(*) filter (where leads.status in ('%s', '%s')) as appointments",
-                LeadStatus::Appointment->value,
-                LeadStatus::Won->value,
-            )),
-            DB::raw(sprintf("count(*) filter (where leads.status = '%s') as won", LeadStatus::Won->value)),
-            DB::raw(sprintf("count(*) filter (where leads.status = '%s') as lost", LeadStatus::Lost->value)),
-            /*
-             * What the won deals actually closed for — not the buyers' stated
-             * budgets, which is a qualification signal and would make every
-             * return figure a number somebody typed into a form before anybody
-             * showed them anything.
-             */
+            DB::raw($funnel['appointments'].' as appointments'),
+            DB::raw($funnel['won'].' as won'),
+            DB::raw($funnel['lost'].' as lost'),
+            // What the won deals actually closed for, not the buyers' stated budgets.
             DB::raw('coalesce(sum(leads.deal_value_minor), 0) as revenue_minor'),
         ];
     }
@@ -345,7 +321,8 @@ class SalesPerformanceController extends Controller
 
     private function rates(array $c): array
     {
-        $rate = fn (int $part) => $c['leads'] > 0 ? round($part / $c['leads'] * 100, 1) : 0.0;
+        // No leads is no rate: a dash on screen, never 0%.
+        $rate = fn (int $part) => LeadCounters::rate($part, $c['leads']);
 
         return [
             'contact_rate' => $rate($c['contacted']),

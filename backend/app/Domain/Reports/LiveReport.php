@@ -16,6 +16,7 @@ use App\Domain\Tracking\TrackingHealth;
 use App\Enums\QualificationStatus;
 use App\Models\Appointment;
 use App\Models\AutomationActionLog;
+use App\Models\CampaignSpend;
 use App\Models\ConversionExport;
 use App\Models\Lead;
 use App\Models\LeadMessage;
@@ -26,6 +27,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The numbers behind a shared link, computed when it is opened.
@@ -184,7 +186,17 @@ class LiveReport
         return Lead::query()->reorder()->whereBetween('leads.created_at', [$from, $to])
             ->when($share->project_id, fn ($q) => $q->where('leads.project_id', $share->project_id))
             ->when($share->partner_id, fn ($q) => $q->where('leads.partner_id', $share->partner_id))
-            ->when($this->platformsOf($share), fn ($q, $platforms) => $q->whereIn('leads.platform', $platforms));
+            ->when($this->platformsOf($share), fn ($q, $platforms) => $q->whereIn('leads.platform', $platforms))
+            ->when($this->ownerOf($share), fn ($q, $owner) => $q->where('leads.assigned_to', $owner));
+    }
+
+    /**
+     * One person's leads only. Set by the team's own analytics screen on an unsaved share; a stored share can never
+     * carry it (the form accepts only from, to and platforms), so a link never narrows to a person.
+     */
+    private function ownerOf(ReportShare $share): ?int
+    {
+        return isset($share->filters['owner']) ? (int) $share->filters['owner'] : null;
     }
 
     /**
@@ -305,7 +317,7 @@ class LiveReport
     {
         [$from, $to] = $previous ? [$window['prev_from'], $window['prev_to']] : [$window['from'], $window['to']];
 
-        return new SalesFilters($from, $to, $share->project_id, $share->partner_id, $this->platformsOf($share));
+        return new SalesFilters($from, $to, $share->project_id, $share->partner_id, $this->platformsOf($share), $this->ownerOf($share));
     }
 
     /**
@@ -494,27 +506,85 @@ class LiveReport
             ->groupBy('day')->get()->keyBy(fn ($r) => (string) $r->day);
     }
 
-    /** @return list<array<string,mixed>> */
+    /**
+     * Each platform, from the funnel's own conditions: how many leads it brought and how far they got, so a platform's
+     * "qualified" is the funnel's "qualified" and its leads are every lead it sent, campaign or not. With the cost and
+     * revenue sections on, the campaign engine adds spend and revenue where it has them; a platform it has nothing for
+     * carries neither (absent, never zero).
+     *
+     * @return list<array<string,mixed>>
+     */
     private function platforms(ReportShare $share, array $window, bool $money, bool $earnings): array
     {
-        $chosen = $this->platformsOf($share);
+        $engine = collect($this->revenue($share, $window['from'], $window['to'])['mix']['platforms'])->keyBy('key');
 
-        return collect($this->revenue($share, $window['from'], $window['to'])['mix']['platforms'])
-            ->when($chosen !== [], fn ($rows) => $rows->whereIn('key', $chosen))->values()->map(fn (array $p) => array_intersect_key($p, array_flip(array_filter([
-                'key', 'leads', $money ? 'spend' : null, $earnings ? 'revenue' : null,
-            ]))))->all();
+        return collect($this->performanceBy($share, $window, 'leads.platform', 50))->map(function (array $row) use ($engine, $money, $earnings) {
+            $spent = $engine->get($row['key'], []);
+
+            return array_intersect_key($row + $spent, array_flip(array_filter([
+                'key', 'leads', 'qualified', 'interested', 'visits', 'reservations', 'won', $money ? 'spend' : null, $earnings ? 'revenue' : null,
+            ])));
+        })->all();
     }
 
-    /** @return list<array<string,mixed>> */
+    /**
+     * The campaigns the ad accounts know, plus the ones that exist only as a name on leads (a webhook, a sheet, a form):
+     * those carry the funnel's counts and whatever spend somebody typed in for that name. A lead whose campaign is not an
+     * ad-account campaign is not left out of the board.
+     *
+     * @return list<array<string,mixed>>
+     */
     private function campaigns(ReportShare $share, array $window, bool $money, bool $earnings): array
     {
         $chosen = $this->platformsOf($share);
+        $known = collect($this->revenue($share, $window['from'], $window['to'])['campaigns'])
+            ->when($chosen !== [], fn ($rows) => $rows->whereIn('platform', $chosen));
 
-        return collect($this->revenue($share, $window['from'], $window['to'])['campaigns'])
-            ->when($chosen !== [], fn ($rows) => $rows->whereIn('platform', $chosen))->take(10)->map(fn (array $row) => array_intersect_key($row, array_flip(array_filter([
+        return $known->concat($this->namedCampaigns($share, $window))
+            ->sortByDesc('leads')->take(20)->map(fn (array $row) => array_intersect_key($row, array_flip(array_filter([
                 'name', 'platform', 'leads', 'qualified', 'interested', 'visits', 'reservations', 'won',
                 $money ? 'spend' : null, $money ? 'cpl' : null, $money ? 'cac' : null, ($money && $earnings) ? 'roas' : null, $earnings ? 'revenue' : null,
             ]))))->values()->all();
+    }
+
+    /**
+     * Leads that carry a campaign name but no ad-account campaign, grouped by platform and name.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function namedCampaigns(ReportShare $share, array $window): array
+    {
+        $rows = $this->leads($share, $window)->whereNull('leads.campaign_ref_id')->whereNotNull('leads.campaign_name')
+            ->selectRaw("coalesce(leads.platform, '—') as platform, leads.campaign_name as name, ".LeadFunnel::aggregateSelect(['leads', 'qualified', 'interested', 'visits', 'reservations', 'won']).",
+                coalesce(sum(leads.deal_value_minor) filter (where leads.status = 'won'), 0) as revenue_minor")
+            ->groupBy(DB::raw("coalesce(leads.platform, '—')"), 'leads.campaign_name')->orderByDesc('leads')->limit(40)->toBase()->get();
+
+        if ($rows->isEmpty()) {
+            return [];
+        }
+
+        $typed = CampaignSpend::query()->whereBetween('spend_date', [$window['from']->toDateString(), $window['to']->toDateString()])
+            ->whereIn('campaign_name', $rows->pluck('name')->unique()->all())
+            ->selectRaw('platform, campaign_name, sum(amount_minor) as total')->groupBy('platform', 'campaign_name')->get()
+            ->mapWithKeys(fn ($r) => [($r->platform instanceof \BackedEnum ? $r->platform->value : (string) $r->platform).'|'.$r->campaign_name => (int) $r->total]);
+
+        return $rows->map(function (object $r) use ($typed) {
+            $spend = $typed->get("{$r->platform}|{$r->name}");
+            $revenue = round(((int) $r->revenue_minor) / 100, 2);
+            $leads = (int) $r->leads;
+            $won = (int) $r->won;
+
+            return [
+                'name' => (string) $r->name, 'platform' => (string) $r->platform,
+                'leads' => $leads, 'qualified' => (int) $r->qualified, 'interested' => (int) $r->interested,
+                'visits' => (int) $r->visits, 'reservations' => (int) $r->reservations, 'won' => $won,
+                'spend' => $spend === null ? null : round($spend / 100, 2),
+                'cpl' => $spend !== null && $leads > 0 ? round($spend / $leads / 100, 2) : null,
+                'cac' => $spend !== null && $won > 0 ? round($spend / $won / 100, 2) : null,
+                'roas' => $spend !== null && $spend > 0 && ($won === 0 || $revenue > 0) ? round($revenue / ($spend / 100), 2) : null,
+                'revenue' => $revenue > 0 ? $revenue : null,
+            ];
+        })->all();
     }
 
     /**
@@ -567,23 +637,22 @@ class LiveReport
      *
      * @return list<array<string,mixed>>
      */
-    private function performanceBy(ReportShare $share, array $window, string $column): array
+    private function performanceBy(ReportShare $share, array $window, string $column, int $limit = 10): array
     {
         $stage = LeadFunnel::stages();
 
         return $this->leads($share, $window)->whereNotNull($column)
             ->selectRaw("{$column} as key, count(*) as leads,
                 count(*) filter (where leads.first_contact_at is not null) as contacted,
-                count(*) filter (where leads.qualification_status = ?) as qualified,
+                count(*) filter (where {$stage['qualified']}) as qualified,
                 count(*) filter (where {$stage['interested']}) as interested,
                 count(*) filter (where {$stage['visit']}) as visits,
                 count(*) filter (where {$stage['reservation']}) as reservations,
                 count(*) filter (where {$stage['won']}) as won,
                 round(avg(leads.score)) as score,
                 percentile_cont(0.5) within group (order by extract(epoch from (leads.first_contact_at - leads.assigned_at)) / 60)
-                    filter (where leads.history_imported_at is null and leads.first_contact_at is not null and leads.assigned_at is not null and leads.first_contact_at >= leads.assigned_at) as response_minutes",
-                [QualificationStatus::Qualified->value])
-            ->groupBy($column)->orderByDesc('won')->orderByDesc('leads')->limit(10)->toBase()->get()
+                    filter (where leads.history_imported_at is null and leads.first_contact_at is not null and leads.assigned_at is not null and leads.first_contact_at >= leads.assigned_at) as response_minutes")
+            ->groupBy($column)->orderByDesc('won')->orderByDesc('leads')->limit($limit)->toBase()->get()
             ->map(fn (object $r) => [
                 'key' => $r->key,
                 'leads' => (int) $r->leads, 'contacted' => (int) $r->contacted, 'qualified' => (int) $r->qualified,

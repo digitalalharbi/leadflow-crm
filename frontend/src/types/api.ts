@@ -410,8 +410,8 @@ export interface SalesPerformance {
     hot: number; appointments: number; won: number; lost: number
   }
   rates: {
-    contact_rate: number; reply_rate: number; qualification_rate: number
-    appointment_rate: number; win_rate: number
+    contact_rate: number | null; reply_rate: number | null; qualification_rate: number | null
+    appointment_rate: number | null; win_rate: number | null
   }
   timing: {
     avg_first_contact_seconds: number | null
@@ -572,7 +572,8 @@ export interface ReportRow {
   appointments: number
   won: number
   lost: number
-  conversion_rate: number
+  /** Null when there is nothing to divide: a dash, never 0%. */
+  conversion_rate: number | null
 }
 
 export interface Integration {

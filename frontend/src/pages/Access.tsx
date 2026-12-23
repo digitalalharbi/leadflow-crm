@@ -5,7 +5,9 @@ import { Lock, Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { Badge, Button, Card, CardBody, ErrorState, Input, PageHeader, ChoiceSelect, Skeleton, Tabs } from '@/components/ui'
-import { TableWrap } from '@/components/ui/Table'
+import { CapabilityMatrix } from '@/components/access/CapabilityMatrix'
+import { PersonPreview } from '@/components/access/PersonPreview'
+import { SeenBoard } from '@/components/access/SeenBoard'
 import { useApiError } from '@/hooks/useApiError'
 import {
   createRole, deleteRole, fetchAccess, fetchEffective, putRules, updateRole,
@@ -16,7 +18,7 @@ import { cn } from '@/lib/cn'
 import { useUi } from '@/stores/ui'
 import type { UserRole } from '@/types/api'
 
-type Tab = 'roles' | 'interface' | 'overrides'
+type Tab = 'roles' | 'interface' | 'overrides' | 'preview'
 
 const BASES: UserRole[] = ['sales_manager', 'marketing_manager', 'project_manager', 'finance', 'client_viewer', 'broker_viewer']
 
@@ -43,6 +45,7 @@ export function AccessPage() {
           { key: 'roles', label: t('access.tabRoles') },
           { key: 'interface', label: t('access.tabInterface') },
           { key: 'overrides', label: t('access.tabOverrides') },
+          { key: 'preview', label: t('permBoard.tab') },
         ]}
       />
       {isLoading && <Skeleton className="h-72" />}
@@ -50,6 +53,7 @@ export function AccessPage() {
       {data && tab === 'roles' && <RolesTab state={data} />}
       {data && tab === 'interface' && <InterfaceTab state={data} />}
       {data && tab === 'overrides' && <OverridesTab state={data} />}
+      {data && tab === 'preview' && <PersonPreview state={data} />}
     </>
   )
 }
@@ -132,15 +136,10 @@ function RoleEditor({ state, role, onDone }: { state: AccessState; role: AccessR
   const locked = role?.locked ?? false
   const custom = role === null || !role.system
 
-  const toggle = (resource: string, action: string) => {
-    if (locked) return
-    setGrants((prev) => {
-      const held = prev[resource] ?? []
-      const next = held.includes(action) ? held.filter((a) => a !== action) : [...held, action]
-
-      return { ...prev, [resource]: next }
-    })
-  }
+  // What this role would see right now, drawn from the chips as they stand: a preview, not a save.
+  const heldSet = useMemo(() => new Set(locked
+    ? state.resources.flatMap((r) => state.actions.map((a) => `${r}.${a}`))
+    : Object.entries(grants).flatMap(([r, acts]) => acts.map((a) => `${r}.${a}`))), [grants, locked, state])
 
   const save = useMutation({
     mutationFn: async () => {
@@ -184,43 +183,22 @@ function RoleEditor({ state, role, onDone }: { state: AccessState; role: AccessR
           </div>
         )}
 
-        <TableWrap data-testid="access-grid">
-          <table className="w-full border-collapse text-[0.875rem]">
-            <thead>
-              <tr>
-                <th className="p-1.5 text-start">{t('access.area')}</th>
-                {state.actions.map((a) => <th key={a} className="p-1.5 text-center font-medium text-[var(--color-ink-muted)]">{t(`roles.action.${a}`)}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {state.resources.map((resource) => (
-                <tr key={resource} className="border-t border-[var(--color-line)]">
-                  <th scope="row" className="p-1.5 text-start font-medium">{t(`roles.resource.${resource}`)}</th>
-                  {state.actions.map((action) => {
-                    const off = locked || (state.view_only.includes(resource) && action !== 'view')
-                    const base = role?.base_grants[resource]?.includes(action) ?? false
-                    const on = locked ? true : (grants[resource] ?? []).includes(action)
-
-                    return (
-                      <td key={action} className="p-1 text-center">
-                        <input
-                          type="checkbox"
-                          checked={on}
-                          disabled={off}
-                          onChange={() => toggle(resource, action)}
-                          aria-label={`${resource}.${action}`}
-                          data-testid={`grant-${resource}-${action}`}
-                          className={cn(on !== base && role?.system && 'outline outline-2 outline-[var(--brand)]')}
-                        />
-                      </td>
-                    )
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableWrap>
-        <p className="t-caption">{t('access.viewOnlyNote')}</p>
+        <div data-testid="access-grid" className="space-y-3">
+          <div className="flex items-center gap-1.5">
+            <span className="t-caption">{t('permBoard.liveTitle')}</span>
+            <Hint text={t('access.viewOnlyNote')} />
+          </div>
+          <SeenBoard resources={state.resources} held={heldSet} testId="role-preview" />
+          <CapabilityMatrix
+            resources={state.resources}
+            actions={state.actions}
+            grants={locked ? Object.fromEntries(state.resources.map((r) => [r, state.actions])) : grants}
+            viewOnly={state.view_only}
+            readOnly={locked}
+            baseGrants={role?.system ? role.base_grants : undefined}
+            onChange={(resource, next) => setGrants((prev) => ({ ...prev, [resource]: next }))}
+          />
+        </div>
 
         {!locked && (
           <div className="flex flex-wrap gap-2">
@@ -438,9 +416,9 @@ function OverridesTab({ state }: { state: AccessState }) {
         )}
 
         {layer === 'user' && preview.data && (
-          <p className="t-caption" data-testid="override-preview">
-            {t('access.previewLine', { permissions: preview.data.permissions.length, hidden: preview.data.hidden_elements.length })}
-          </p>
+          <div data-testid="override-preview">
+            <SeenBoard resources={state.resources} held={new Set(preview.data.permissions)} hidden={preview.data.hidden_elements} testId="override-seen" />
+          </div>
         )}
       </CardBody>
     </Card>

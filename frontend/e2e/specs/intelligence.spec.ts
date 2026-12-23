@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { ALPHA } from '../fixtures/data'
 import { authenticateAs } from '../fixtures/pages'
 import { artisan, resetFixtures } from '../fixtures/seed'
+import { chooseFirst } from '../fixtures/choose'
 
 /** Sales intelligence (fair ranking), the attribution explorer, and recommendations that say what to do. */
 test.describe('Intelligence', () => {
@@ -41,7 +42,7 @@ test.describe('Intelligence', () => {
     await expect(page.getByTestId('compare-grid')).toBeVisible()
 
     // Pick a project: a filter is on, and it can be cleared.
-    await page.getByTestId('attr-filter-project').selectOption({ index: 1 })
+    await chooseFirst(page, 'attr-filter-project')
     await expect(page.getByTestId('attr-filter-clear')).toBeVisible()
     await page.getByTestId('compare-metric-reservations').click()
     await expect(page.getByTestId('compare-metric-reservations')).toHaveAttribute('aria-pressed', 'true')

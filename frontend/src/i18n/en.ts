@@ -1283,6 +1283,16 @@ export default {
   },
 
   health: {
+    board: {
+      title: 'Sync health',
+      lastRun: 'Last pull',
+      last: 'Last pull',
+      next: 'Next pull',
+      pages: '{{n}} pages in the last pull',
+      unresolved: '{{n}} rows not added',
+      kind: { fetched: 'Read', created: 'New', updated: 'Updated', deduped: 'Repeated', failed: 'Failed' },
+      state: { ok: 'Running', late: 'Late', failing: 'Failing', backoff: 'Waiting', awaiting: 'Awaiting first pull', paused: 'Paused', push: 'Delivered live' },
+    },
     reconnect: 'Reconnect', nextSync: 'Next update {{time}}', history: 'Update history', run: '{{created}} new · {{duplicates}} duplicate · {{failed}} not added',
     connected: 'Connected',
     verifiedCount: 'Verified',

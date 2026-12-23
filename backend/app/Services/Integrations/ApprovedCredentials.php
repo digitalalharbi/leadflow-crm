@@ -20,6 +20,23 @@ class ApprovedCredentials
 
     public function __construct(private AdOAuth $oauth) {}
 
+    /** Whether this source borrows an approval's token (so a refused token can be refreshed, not just reported). */
+    public function borrows(Integration $integration): bool
+    {
+        return ($integration->config['via'] ?? null) === 'ads';
+    }
+
+    /** Makes the next `resolved()` fetch a fresh token. */
+    public function forget(Integration $integration): void
+    {
+        $platform = $integration->provider instanceof IntegrationProvider ? $integration->provider->value : (string) $integration->provider;
+        $connection = AdConnection::query()->where('platform', $platform)->where('is_active', true)->first();
+
+        if ($connection !== null) {
+            $this->oauth->forgetToken($connection);
+        }
+    }
+
     /** The integration as its adapter should see it: an unsaved copy with the token, or the integration itself. */
     public function resolved(Integration $integration): Integration
     {

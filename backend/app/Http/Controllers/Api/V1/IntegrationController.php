@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Ingestion\IngestionInsights;
 use App\Domain\Integrations\IntegrationCapabilities;
 use App\Domain\Integrations\IntegrationHealthReport;
+use App\Domain\Integrations\SyncHealthBoard;
 use App\Domain\Mail\AccountEmail;
 use App\Enums\IntegrationProvider;
 use App\Http\Controllers\Controller;
@@ -88,6 +89,14 @@ class IntegrationController extends Controller
         return ApiResponse::success(['platforms' => $capabilities->matrix()]);
     }
 
+    /** The sync-health board: per source, the last pull, what it did, the next run and whether it is in trouble. */
+    public function syncHealth(SyncHealthBoard $board)
+    {
+        $this->authorize('viewAny', Integration::class);
+
+        return ApiResponse::success($board->build());
+    }
+
     /** The latest pulls that brought something or failed, newest first. */
     public function syncRuns(Request $request)
     {
@@ -96,7 +105,7 @@ class IntegrationController extends Controller
         return ApiResponse::success(['runs' => IntegrationSyncRun::query()->with('integration:id,provider,name')->latest('ran_at')->latest('id')->limit(30)->get()
             ->map(fn (IntegrationSyncRun $run) => [
                 'id' => $run->id, 'provider' => $run->integration?->provider?->value, 'name' => $run->integration?->name,
-                'fetched' => $run->fetched, 'created' => $run->created, 'duplicates' => $run->duplicates, 'failed' => $run->failed,
+                'fetched' => $run->fetched, 'created' => $run->created, 'duplicates' => $run->duplicates, 'updated' => $run->updated, 'skipped' => $run->skipped, 'pages' => $run->pages, 'failed' => $run->failed,
                 'error' => $run->error, 'ran_at' => $run->ran_at->toIso8601String(),
             ])]);
     }

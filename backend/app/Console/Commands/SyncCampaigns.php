@@ -4,9 +4,11 @@ namespace App\Console\Commands;
 
 use App\Domain\Campaigns\CampaignResolver;
 use App\Domain\Campaigns\CampaignSyncer;
+use App\Domain\Campaigns\LeadRelinker;
 use App\Models\AdConnection;
 use App\Models\Lead;
 use App\Models\Tenant;
+use App\Services\AuditLogger;
 use App\Support\TenantContext;
 use Illuminate\Console\Command;
 use Throwable;
@@ -23,7 +25,7 @@ class SyncCampaigns extends Command
 
     protected $description = 'Sync ad accounts, campaigns and metrics, and attribute leads to campaigns';
 
-    public function handle(CampaignSyncer $syncer, CampaignResolver $resolver, TenantContext $context): int
+    public function handle(CampaignSyncer $syncer, CampaignResolver $resolver, LeadRelinker $relinker, AuditLogger $audit, TenantContext $context): int
     {
         $broken = 0;
         $linked = 0;
@@ -34,7 +36,7 @@ class SyncCampaigns extends Command
 
         foreach ($tenants as $tenant) {
             try {
-                $context->withTenant($tenant, function () use ($syncer, $resolver, &$broken, &$linked, $tenant) {
+                $context->withTenant($tenant, function () use ($syncer, $resolver, $relinker, $audit, &$broken, &$linked, $tenant) {
                     foreach (AdConnection::active() as $integration) {
                         $result = $syncer->sync($integration, (int) $this->option('days'));
 
@@ -53,6 +55,14 @@ class SyncCampaigns extends Command
                                 $linked += $resolver->linkLead($lead) ? 1 : 0;
                             }
                         });
+
+                    // What the sync just brought in may be the row an earlier lead's ids were waiting for.
+                    $relinked = $relinker->run();
+
+                    if ($relinked['linked'] > 0 || $relinked['conflicts'] > 0) {
+                        $audit->logForTenant($tenant->id, 'campaigns.leads_relinked', null, null, $relinked);
+                        $this->line("{$tenant->slug}: re-linked {$relinked['linked']} lead(s) ({$relinked['conflicts']} conflict(s) left alone).");
+                    }
                 });
             } catch (Throwable $e) {
                 $broken++;

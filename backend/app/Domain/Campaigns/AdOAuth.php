@@ -133,6 +133,16 @@ class AdOAuth
         return app(AdTokenLifecycle::class)->accessToken($connection);
     }
 
+    /** Drops the kept token so the next ask refreshes it: for a pull the platform refused with 401 mid-window. */
+    public function forgetToken(AdConnection $connection): void
+    {
+        $refresh = $connection->credential('refresh_token');
+
+        if ($connection->platform === 'snapchat' && filled($refresh)) {
+            Cache::forget('ad-token:'.$connection->id.':'.md5((string) $refresh));
+        }
+    }
+
     /** Replaces whatever was there: an approval is a new connection, and nothing is proven until it syncs. */
     public function store(string $platform, array $tokens): AdConnection
     {

@@ -1414,6 +1414,16 @@ export default {
   },
 
   health: {
+    board: {
+      title: 'حالة المزامنة',
+      lastRun: 'آخر سحب',
+      last: 'آخر سحب',
+      next: 'السحب القادم',
+      pages: '{{n}} صفحات في آخر سحب',
+      unresolved: '{{n}} سجل ما انضاف',
+      kind: { fetched: 'وصل', created: 'جديد', updated: 'تحدّث', deduped: 'مكرر', failed: 'فشل' },
+      state: { ok: 'يشتغل', late: 'متأخر', failing: 'يفشل', backoff: 'ينتظر', awaiting: 'بانتظار أول سحب', paused: 'موقوف', push: 'يوصل تلقائيًا' },
+    },
     reconnect: 'أعد الربط', nextSync: 'التحديث القادم {{time}}', history: 'سجل التحديث', run: 'جديد {{created}} · مكرر {{duplicates}} · ما انضاف {{failed}}',
     connected: 'مربوط',
     configuredCount: 'مُعدّ',

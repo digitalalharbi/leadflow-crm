@@ -1,23 +1,20 @@
 import { useState, type FormEvent } from 'react'
 import { HOME } from '@/lib/routes'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Building2, Check, Copy, Plus, Search, ShieldCheck } from 'lucide-react'
+import { Check, Copy, Plus, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { ApiError, apiGet, apiGetPaginated, apiPatch, apiPost } from '@/lib/api'
+import { ApiError, apiGet, apiPatch, apiPost } from '@/lib/api'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
-import { useDebounced } from '@/hooks/useDebounced'
-import { formatDate, formatNumber, formatLastSeen, initials } from '@/lib/format'
+import { formatDate, formatNumber, formatLastSeen } from '@/lib/format'
 import { CURRENCIES, TIMEZONES } from '@/lib/locales'
-import { MetricCard, DistributionBar, foldSeries } from '@/components/charts'
-import {
-  Badge, Button, Card, EmptyState, ErrorState, Input, Modal, PageHeader,
-  Pagination, Select, SkeletonCards, SkeletonTable, Table, TableWrap, Td, Th, Tr,
-} from '@/components/ui'
+import { MetricCard } from '@/components/charts'
+import { Badge, Button, Input, Modal, PageHeader, Select, SkeletonCards, SkeletonTable } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import { ManualLinkDialog } from '@/components/account/ManualLinkDialog'
 import { Tabs } from '@/components/ui'
-import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
+import { OptionChips } from '@/components/boards/FilterChips'
+import { OrganizationsBoard } from '@/components/platform/OrganizationsBoard'
 import { BusinessOverview } from '@/components/platform/BusinessOverview'
 import { PlansManager } from '@/components/platform/PlansManager'
 import { PlatformApps } from '@/components/platform/PlatformApps'
@@ -28,7 +25,7 @@ import { PlatformSecurity } from '@/components/platform/PlatformSecurity'
 import { SubscriptionManager } from '@/components/platform/SubscriptionManager'
 import { stashPlatformToken } from '@/lib/support'
 import { tokenStorage } from '@/lib/api'
-import type { PaginationMeta, TenantSummary, UserRole } from '@/types/api'
+import type { TenantSummary, UserRole } from '@/types/api'
 
 interface PlatformStats {
   tenants: number
@@ -50,15 +47,6 @@ interface TenantUser {
   is_active: boolean
   is_owner?: boolean
   last_login_at: string | null
-}
-
-type SubscriptionStatus = 'trialing' | 'active' | 'past_due' | 'cancelled'
-
-const SUBSCRIPTION_TONE: Record<SubscriptionStatus, 'info' | 'success' | 'warning' | 'danger'> = {
-  trialing: 'info',
-  active: 'success',
-  past_due: 'warning',
-  cancelled: 'danger',
 }
 
 /*
@@ -89,32 +77,15 @@ export function PlatformPage() {
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
 
-  const [page, setPage] = useState(1)
-  const [search, setSearch] = useState('')
-  const [status, setStatus] = useState('')
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState(EMPTY_FORM)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [created, setCreated] = useState<{ url: string; secret: string; setupLink: string | null } | null>(null)
   const [inspecting, setInspecting] = useState<TenantSummary | null>(null)
 
-  const debouncedSearch = useDebounced(search)
-
   const { data: stats } = useQuery({
     queryKey: ['platform-stats'],
     queryFn: () => apiGet<PlatformStats>('/super-admin/stats'),
-  })
-
-  const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['platform-tenants', page, debouncedSearch, status],
-    queryFn: () =>
-      apiGetPaginated<TenantSummary[]>('/super-admin/tenants', {
-        page,
-        per_page: 25,
-        search: debouncedSearch || undefined,
-        status: status || undefined,
-      }) as Promise<{ data: TenantSummary[]; meta: PaginationMeta | undefined }>,
-    placeholderData: (previous) => previous,
   })
 
   const create = useMutation({
@@ -151,14 +122,6 @@ export function PlatformPage() {
     setFieldErrors({})
     create.mutate()
   }
-
-  const tenants = data?.data ?? []
-  const filtered = Boolean(debouncedSearch || status)
-
-  // Usage bars are read against the busiest account on the page, not against a
-  // platform-wide maximum — otherwise every small tenant is an empty bar and
-  // the column says nothing.
-  const busiest = Math.max(1, ...tenants.map((tenant) => tenant.leads_last_30_days ?? 0))
 
   return (
     <>
@@ -230,170 +193,7 @@ export function PlatformPage() {
         <div className="mb-5"><SkeletonCards count={4} /></div>
       )}
 
-      {/* Which plans the book of business actually sits in. */}
-      {stats && stats.by_plan.length > 1 && (
-        <Card className="mb-5">
-          <div className="border-b border-[var(--color-line)] px-4 py-3">
-            <h2 className="t-card-title">{t('superAdmin.byPlan')}</h2>
-          </div>
-          {/*
-            Folded, not cycled. `SERIES[i % SERIES.length]` gave the sixth plan
-            the first plan's colour — two entities, one colour, no warning. The
-            tail is now one honest "Other" segment that still carries its total.
-          */}
-          <DistributionBar
-            testId="platform-plan-split"
-            segments={foldSeries(stats.by_plan, {
-              key: (row) => row.key,
-              label: (row) => row.key,
-              value: (row) => row.count,
-              otherLabel: t('superAdmin.otherPlans'),
-            }).map((slice) => ({
-              key: slice.key,
-              label: slice.label,
-              count: slice.value,
-              share: Math.round((slice.value / Math.max(stats.tenants, 1)) * 100),
-              color: slice.color,
-            }))}
-          />
-        </Card>
-      )}
-
-      <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-center gap-2 border-b border-[var(--color-line)] p-3">
-          <div className="relative min-w-0 flex-1 sm:max-w-xs">
-            <Search
-              className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-[var(--color-ink-subtle)]"
-              aria-hidden
-            />
-            <Input
-              className="ps-9"
-              placeholder={t('superAdmin.searchPlaceholder')}
-              aria-label={t('superAdmin.searchPlaceholder')}
-              data-testid="tenant-search"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value)
-                setPage(1)
-              }}
-            />
-          </div>
-
-          <FilterChips
-            label={t('superAdmin.subscription')}
-            testId="platform-status"
-            allLabel={t('superAdmin.allSubscriptions')}
-            value={status}
-            onChange={(key) => {
-              setStatus(key)
-              setPage(1)
-            }}
-            options={(['trialing', 'active', 'past_due', 'cancelled'] as const).map((key) => ({ key, label: t(`superAdmin.status.${key}`) }))}
-          />
-
-          <span className="t-caption ms-auto tabular">
-            {t('superAdmin.tenantCount', { count: data?.meta?.total ?? tenants.length })}
-          </span>
-        </div>
-
-        {isError ? (
-          <ErrorState message={translateError(error)} onRetry={() => void refetch()} />
-        ) : isLoading ? (
-          <SkeletonTable rows={6} cols={5} />
-        ) : tenants.length === 0 ? (
-          <EmptyState
-            icon={<Building2 className="size-6" />}
-            title={filtered ? t('superAdmin.noMatches') : t('superAdmin.tenants')}
-            body={filtered ? t('superAdmin.noMatchesBody') : undefined}
-            actions={
-              filtered ? (
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    setSearch('')
-                    setStatus('')
-                  }}
-                >
-                  {t('common.clearFilters')}
-                </Button>
-              ) : (
-                <Button onClick={() => setOpen(true)}>{t('superAdmin.createTenant')}</Button>
-              )
-            }
-          />
-        ) : (
-          <>
-            <TableWrap>
-              <Table>
-                <thead>
-                  <tr>
-                    <Th>{t('superAdmin.tenant')}</Th>
-                    <Th>{t('superAdmin.subscription')}</Th>
-                    <Th className="hidden md:table-cell">{t('superAdmin.usage')}</Th>
-                    <Th className="hidden lg:table-cell">{t('superAdmin.size')}</Th>
-                    <Th className="text-end">{t('common.status')}</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {tenants.map((tenant) => (
-                    <Tr
-                      key={tenant.id}
-                      className="cursor-pointer"
-                      onClick={() => setInspecting(tenant)}
-                      data-testid={`tenant-row-${tenant.slug}`}
-                    >
-                      <Td>
-                        <TenantIdentity tenant={tenant} />
-                      </Td>
-
-                      {/* Plan and the date that decides whether it keeps paying. */}
-                      <Td>
-                        <Badge tone={SUBSCRIPTION_TONE[tenant.subscription_status as SubscriptionStatus] ?? 'neutral'}>
-                          {t(`superAdmin.status.${tenant.subscription_status}`, tenant.subscription_status)}
-                        </Badge>
-                        {/* Plan and expiry are two facts, so they get two
-                            lines rather than one that breaks mid-phrase. */}
-                        <span className="t-caption mt-1 block whitespace-nowrap">{tenant.plan}</span>
-                        {tenant.trial_ends_at && (
-                          <span className="t-caption block whitespace-nowrap">
-                            {t('superAdmin.trialEnds', { date: formatDate(tenant.trial_ends_at, i18n.language) })}
-                          </span>
-                        )}
-                      </Td>
-
-                      <Td className="hidden md:table-cell">
-                        <UsageBar value={tenant.leads_last_30_days ?? 0} peak={busiest} />
-                        <span className="t-caption mt-1 block whitespace-nowrap">
-                          {tenant.last_lead_at
-                            ? t('superAdmin.lastLead', { when: formatLastSeen(tenant.last_lead_at, i18n.language) })
-                            : t('superAdmin.noLeadsYet')}
-                        </span>
-                      </Td>
-
-                      <Td className="hidden lg:table-cell">
-                        <span className="tabular block whitespace-nowrap text-[0.9375rem]">
-                          {t('superAdmin.usersCount', { count: tenant.users_count ?? 0 })}
-                        </span>
-                        <span className="t-caption tabular mt-1 block whitespace-nowrap">
-                          {t('superAdmin.leadsCount', { count: tenant.leads_count ?? 0 })}
-                        </span>
-                      </Td>
-
-                      <Td className="text-end">
-                        <Badge tone={tenant.is_active ? 'success' : 'danger'}>
-                          {tenant.is_active ? t('common.active') : t('superAdmin.suspended')}
-                        </Badge>
-                      </Td>
-                    </Tr>
-                  ))}
-                </tbody>
-              </Table>
-            </TableWrap>
-
-            <Pagination meta={data?.meta} onPageChange={setPage} />
-          </>
-        )}
-      </Card>
+      <OrganizationsBoard onOpen={setInspecting} />
       </>)}
 
       <TenantPanel tenant={inspecting} onClose={() => setInspecting(null)} />
@@ -548,55 +348,6 @@ export function PlatformPage() {
         </div>
       </Modal>
     </>
-  )
-}
-
-/** Colour chip, trade name, subdomain — enough to recognise an account. */
-function TenantIdentity({ tenant }: { tenant: TenantSummary }) {
-  return (
-    <div className="flex items-center gap-2.5">
-      <span
-        className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] text-[0.8125rem] font-semibold text-white"
-        style={{ background: tenant.primary_color ?? 'var(--brand)' }}
-        aria-hidden
-      >
-        {initials(tenant.system_name || tenant.name)}
-      </span>
-      <div className="min-w-0">
-        <p className="truncate font-medium">{tenant.name}</p>
-        <p className="t-caption truncate">
-          <bdi dir="ltr">{tenant.slug}</bdi>
-        </p>
-      </div>
-    </div>
-  )
-}
-
-/**
- * Thirty days of inbound, as a length rather than a number alone.
- *
- * The operator's real question scanning this column is "which of these accounts
- * has gone quiet?", and a column of bare integers makes that a reading task
- * instead of a glance.
- */
-function UsageBar({ value, peak }: { value: number; peak: number }) {
-  const { i18n } = useTranslation()
-
-  /*
-   * Square-rooted, not linear. One enterprise account with a hundred times the
-   * volume of the rest would flatten every other bar to nothing on a linear
-   * scale, and a column of empty tracks answers no question at all. The exact
-   * figure is printed beside it, so the bar only has to carry the ordering.
-   */
-  const width = value === 0 ? 0 : Math.max(4, Math.round(Math.sqrt(value / peak) * 100))
-
-  return (
-    <span className="flex items-center gap-2">
-      <span className="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-[var(--color-surface-sunken)]">
-        <span className="block h-full rounded-full bg-[var(--brand)]" style={{ width: `${width}%` }} />
-      </span>
-      <span className="tabular text-[0.9375rem] font-medium">{formatNumber(value, i18n.language)}</span>
-    </span>
   )
 }
 

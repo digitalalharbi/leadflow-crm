@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Input, Select } from '@/components/ui'
+import { Input, ChoiceSelect } from '@/components/ui'
 import { fetchLostReasons } from '@/features/leads'
 import type { Outcome } from '@/features/work'
 
@@ -65,10 +65,10 @@ export function OutcomeDetails({ choice, value, onChange }: { choice: Outcome | 
 
   if (lost) {
     return (
-      <Select label={t('work.details.lostReason')} required value={value.lost_reason_id ?? ''} onChange={(e) => onChange({ ...value, lost_reason_id: e.target.value })} data-testid="outcome-lost-reason">
+      <ChoiceSelect label={t('work.details.lostReason')} required value={value.lost_reason_id ?? ''} onChange={(e) => onChange({ ...value, lost_reason_id: e.target.value })} data-testid="outcome-lost-reason">
         <option value="">{t('work.details.chooseReason')}</option>
         {reasons.map((reason) => <option key={reason.id} value={reason.id}>{reason.label}</option>)}
-      </Select>
+      </ChoiceSelect>
     )
   }
 

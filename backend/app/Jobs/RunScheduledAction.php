@@ -6,8 +6,10 @@ use App\Domain\Automation\ActionExecutor;
 use App\Domain\Automation\ActionLog;
 use App\Domain\Automation\FollowUpPlanner;
 use App\Domain\Automation\HumanTakeover;
+use App\Domain\Automation\RuleDailyCap;
 use App\Domain\Notifications\ImportantAlerts;
 use App\Enums\MessageDirection;
+use App\Models\AutomationRule;
 use App\Models\Lead;
 use App\Models\LeadMessage;
 use App\Models\ScheduledAction;
@@ -169,6 +171,16 @@ class RunScheduledAction implements ShouldQueue
         }
 
         $tenants->withTenant($lead->tenant, function () use ($actions, $scheduled, $lead) {
+            // The rule's own ceiling for the day, judged when the step falls due.
+            $rule = $scheduled->automation_rule_id ? AutomationRule::find($scheduled->automation_rule_id) : null;
+
+            if ($rule && RuleDailyCap::reached($rule)) {
+                $scheduled->resolve(ScheduledAction::CANCELLED, RuleDailyCap::words($rule));
+                app(ActionLog::class)->resolveScheduled($scheduled->id, $scheduled->action ?? [], [], RuleDailyCap::words($rule));
+
+                return;
+            }
+
             $result = $actions->execute($lead, $scheduled->action ?? []);
             app(ActionLog::class)->resolveScheduled($scheduled->id, $scheduled->action ?? [], $result);
 

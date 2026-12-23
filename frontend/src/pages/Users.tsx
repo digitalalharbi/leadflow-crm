@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Hint } from '@/components/boards/Hint'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FolderLock, Pencil, Plus, ShieldCheck, Users2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -8,14 +9,15 @@ import { projectListQuery } from '@/features/leads'
 import { can, useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
-import { formatDate, formatNumber, formatLastSeen } from '@/lib/format'
+import { formatDate, formatLastSeen } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { fetchSalesTeam } from '@/features/conversations'
 import {
   Badge, Button, ButtonLink, Card, EmptyState, ErrorState, Input, Modal, PageHeader,
-  Select, SkeletonTable, Table, TableWrap, Td, Th, Tr,
+  ChoiceSelect, SkeletonTable,
 } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
+import { TeamBoard } from '@/components/users/TeamBoard'
 import { RolesMatrix } from '@/components/users/RolesMatrix'
 import { ManualLinkDialog } from '@/components/account/ManualLinkDialog'
 import { fetchRoles } from '@/features/roles'
@@ -241,85 +243,42 @@ export function UsersPage() {
             actions={canManage ? <Button onClick={openCreate}>{t('users.addUser')}</Button> : undefined}
           />
         ) : (
-          <TableWrap>
-            <Table>
-              <thead>
-                <tr>
-                  <Th>{t('users.name')}</Th>
-                  <Th>{t('users.role')}</Th>
-                  <Th className="hidden md:table-cell">{t('users.leadsAssigned')}</Th>
-                  <Th className="hidden md:table-cell">{t('campaignQuality.qualified')}</Th>
-                  <Th className="hidden lg:table-cell">{t('campaignQuality.won')}</Th>
-                  <Th className="hidden xl:table-cell">{t('users.lastLogin')}</Th>
-                  <Th>{t('common.status')}</Th>
-                  {(canManage || currentUser?.role === 'manager') && (
-                    <Th className="text-end">{t('common.actions')}</Th>
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {users.map((user) => (
-                  <Tr key={user.id}>
-                    {/* Name and email together: two columns of one-line facts
-                        made the eye cross the table to identify one person. */}
-                    <Td>
-                      <span className="block font-medium">
-                        {user.name}
-                        {user.id === currentUser?.id && (
-                          <span className="t-caption ms-2 font-normal">({t('nav.profile')})</span>
-                        )}
-                      </span>
-                      {/* The email keeps Latin order but not Latin
-                          alignment — `dir` on the block itself would pull it to
-                          the far side and leave a ragged gap under the name. */}
-                      <span className="t-caption block truncate text-[0.875rem]">
-                        <bdi dir="ltr">{user.email}</bdi>
-                      </span>
-                    </Td>
-                    <Td>{roles.data?.roles.find((role) => role.id && role.id === user.access_role)?.label ?? t(`roles.${user.role}`)}</Td>
-                    <Td className="tabular hidden md:table-cell">
-                      {formatNumber(user.leads_count ?? 0, i18n.language)}
-                    </Td>
-                    <Td className="tabular hidden md:table-cell">
-                      {formatNumber(metricsByName.get(user.name)?.qualified ?? 0, i18n.language)}
-                    </Td>
-                    <Td className="tabular hidden font-medium text-[var(--color-status-won)] lg:table-cell">
-                      {formatNumber(metricsByName.get(user.name)?.won ?? 0, i18n.language)}
-                    </Td>
-                    <Td className="hidden xl:table-cell">
-                      {(user.last_active_at ?? user.last_login_at) ? formatLastSeen((user.last_active_at ?? user.last_login_at) as string, i18n.language) : '—'}
-                    </Td>
-                    <Td>
-                      <Badge tone={user.is_active ? 'success' : 'neutral'}>
-                        {user.is_active ? t('common.active') : t('common.inactive')}
-                      </Badge>
-                    </Td>
-                    {(canManage || currentUser?.role === 'manager') && (
-                      <Td>
-                        <div className="flex items-center justify-end gap-1">
-                          {canRoute(user) && (
-                            <Button variant="ghost" size="icon" aria-label={t('common.edit')} onClick={() => openEdit(user)}>
-                              <Pencil className="size-4" />
-                            </Button>
-                          )}
-                          {canManage && user.id !== currentUser?.id && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => toggleActive.mutate(user)}
-                              disabled={toggleActive.isPending}
-                            >
-                              {user.is_active ? t('users.deactivate') : t('users.activate')}
-                            </Button>
-                          )}
-                        </div>
-                      </Td>
-                    )}
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
-          </TableWrap>
+          <div className="p-3 sm:p-4">
+            <TeamBoard
+              language={i18n.language}
+              members={users.map((user) => {
+                const m = metricsByName.get(user.name)
+                const seen = user.last_active_at ?? user.last_login_at
+                return {
+                  id: user.id,
+                  name: user.name,
+                  email: user.email,
+                  roleKey: user.access_role ? `custom:${user.access_role}` : user.role,
+                  roleLabel: roles.data?.roles.find((role) => role.id && role.id === user.access_role)?.label ?? t(`roles.${user.role}`),
+                  active: user.is_active,
+                  isYou: user.id === currentUser?.id,
+                  leads: user.leads_count ?? null,
+                  qualified: m ? m.qualified : null,
+                  won: m ? m.won : null,
+                  lastSeen: seen ? formatLastSeen(seen, i18n.language) : null,
+                  actions: (canManage || currentUser?.role === 'manager') ? (
+                    <>
+                      {canRoute(user) && (
+                        <Button variant="ghost" size="icon" aria-label={t('common.edit')} onClick={() => openEdit(user)}>
+                          <Pencil className="size-4" />
+                        </Button>
+                      )}
+                      {canManage && user.id !== currentUser?.id && (
+                        <Button variant="ghost" size="sm" onClick={() => toggleActive.mutate(user)} disabled={toggleActive.isPending}>
+                          {user.is_active ? t('users.deactivate') : t('users.activate')}
+                        </Button>
+                      )}
+                    </>
+                  ) : undefined,
+                }
+              })}
+            />
+          </div>
         )}
       </Card>
 
@@ -375,7 +334,7 @@ export function UsersPage() {
           )}
           {!editing && <p className="t-caption" data-testid="invite-note">{t('account.inviteNote')}</p>}
           <div className="grid gap-4 sm:grid-cols-2">
-            <Select
+            <ChoiceSelect
               label={t('users.role')}
               value={form.role}
               onChange={(e) => {
@@ -387,7 +346,7 @@ export function UsersPage() {
               {(roles.data?.roles ?? [{ role: 'sales' }, { role: 'manager' }, { role: 'admin' }] as { role: string; id?: string; custom?: boolean; label?: string }[]).map((role) => (
                 <option key={roleValue(role)} value={roleValue(role)}>{role.custom ? role.label : t(`roles.${role.role}`)}</option>
               ))}
-            </Select>
+            </ChoiceSelect>
             <Input
               dir="ltr"
               label={t('leads.phone')}
@@ -421,7 +380,7 @@ export function UsersPage() {
           {picksProjects && (
             <fieldset className="space-y-2" data-testid="user-projects">
               <legend className="t-small mb-1 flex items-center gap-1.5 font-medium"><FolderLock className="size-4" aria-hidden />{t('roles.projectsGiven')}</legend>
-              <p className="t-caption">{t('roles.projectsHint')}</p>
+              <Hint text={t('roles.projectsHint')} />
               <div className="flex flex-wrap gap-2">
                 {(projects.data ?? []).map((project) => {
                   const chosen = projectIds.includes(project.id)
@@ -491,7 +450,7 @@ export function UsersPage() {
           {editing && (
             <fieldset className="space-y-2">
               <legend className="t-small mb-1 font-medium">{t('users.handles')}</legend>
-              <p className="t-caption">{t('users.handlesHint')}</p>
+              <Hint text={t('users.handlesHint')} />
               <div className="flex flex-wrap gap-2" data-testid="handles">
                 {(['buy', 'rent'] as const).map((kind) => {
                   const chosen = handles.includes(kind)
@@ -521,7 +480,7 @@ export function UsersPage() {
           {editing && languages.length > 0 && (
             <fieldset className="space-y-2">
               <legend className="t-small mb-1 font-medium">{t('users.speaks')}</legend>
-              <p className="t-caption">{t('users.speaksHint')}</p>
+              <Hint text={t('users.speaksHint')} />
 
               <div className="flex flex-wrap gap-2" data-testid="speaks">
                 {languages.map((code) => {

@@ -39,7 +39,7 @@ class EmailSettingsController extends Controller
             'mode' => $this->manager->provider(),
             // Whether a customer's reply comes back into the thread, or only
             // to the workspace's own mailbox.
-            'replies_tracked' => filled(config('services.email_inbound.domain')) && filled(config('services.email_inbound.secret')),
+            'replies_tracked' => $this->manager->mailbox() !== null || (filled(config('services.email_inbound.domain')) && filled(config('services.email_inbound.secret'))),
         ]);
     }
 

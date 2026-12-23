@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { formatMoneyCompact } from '@/lib/format'
 import { platformColor } from '@/components/charts'
 import type { ChartPoint, DashboardData } from '@/types/api'
 import { FunnelBoard } from './FunnelBoard'
@@ -15,14 +16,19 @@ const TARGET: Record<string, string> = {
 }
 
 /** The funnel board over the dashboard payload: the same component and the same arithmetic in the dashboard and the reports. */
-export function DashboardFunnel({ funnel, byPlatform }: { funnel: DashboardData['funnel']; byPlatform?: ChartPoint[] }) {
-  const { t } = useTranslation()
+export function DashboardFunnel({ funnel, byPlatform, spend }: {
+  funnel: DashboardData['funnel']
+  byPlatform?: ChartPoint[]
+  /** What the period's costed campaigns spent; absent (null) shows no cost at all, never a free stage. */
+  spend?: number | null
+}) {
+  const { t, i18n } = useTranslation()
   const [source, setSource] = useState('')
 
   return (
     <FunnelBoard
       testId="conversion-funnel"
-      stages={funnel.map((s) => ({ key: s.key, label: t(`funnel.${s.key}`), count: s.count, href: TARGET[s.key] ?? '/leads' }))}
+      stages={funnel.map((s) => ({ key: s.key, label: t(`funnel.${s.key}`), count: s.count, href: TARGET[s.key] ?? '/leads', cost: spend != null && spend > 0 && s.count > 0 ? formatMoneyCompact(spend / s.count, 'SAR', i18n.language) : null }))}
       sources={(byPlatform ?? []).filter((p) => p.count > 0).slice(0, 6).map((p) => ({ key: p.key, label: t(`platforms.${p.key}`, { defaultValue: p.key }), color: platformColor(p.key), count: p.count }))}
       activeSource={source}
       onSourceChange={setSource}

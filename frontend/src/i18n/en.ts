@@ -4573,4 +4573,19 @@ export default {
     kinds: { pull: 'Pull', call: 'Call', sheet: 'Sheet', send: 'Send', inbound: 'Inbound' },
   },
 
+  leadsHub: {
+    layout: 'View',
+    layouts: { cards: 'Cards', table: 'Table' },
+    segments: { mine_today: 'My day', hot_unassigned: 'Hot, no owner', due_today: 'Due today', no_reply_48h: 'No reply 48h' },
+    when: { label: 'When', hours3: 'In 3 hours', tomorrow: 'Tomorrow morning', days3: 'In 3 days', week: 'Next week' },
+    owner: 'Owner',
+    noOwner: 'No owner',
+    email: 'Email',
+    note: 'Note',
+    noteSaved: 'Note saved',
+    followUp: 'Follow-up',
+    reason: 'Reason (optional)',
+    outcome: 'How did it go?',
+  },
+
 }

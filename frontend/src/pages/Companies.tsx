@@ -19,6 +19,7 @@ import {
   Button, Card, Drawer, EmptyState, ErrorState, Input, PageHeader, Skeleton, Textarea,
 } from '@/components/ui'
 import { cn } from '@/lib/cn'
+import { Hint } from '@/components/boards/Hint'
 
 /** The colours a company in a holding can be marked with: the identity's own, so a holding reads as one family. Emerald first. */
 const SWATCHES = ['#1D5E52', '#2E7D6E', '#3A6F95', '#B38A55', '#84612F', '#9E3B30', '#133B34', '#5B6662']
@@ -257,8 +258,7 @@ export function CompaniesPage() {
               every workspace starts: people see what their role always let
               them see. */}
           <fieldset className="space-y-2">
-            <legend className="t-small mb-1 font-medium">{t('company.members')}</legend>
-            <p className="t-caption">{t('company.membersHint')}</p>
+            <legend className="t-small mb-1 font-medium">{t('company.members')} <Hint text={t('company.membersHint')} /></legend>
             <div className="flex flex-wrap gap-2" data-testid="company-members">
               {people.map((person) => {
                 const chosen = members.includes(person.id)

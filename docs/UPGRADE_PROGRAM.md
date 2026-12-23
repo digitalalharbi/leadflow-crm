@@ -77,8 +77,14 @@ counters are being unified by another change, so a remaining difference between 
     minutes into the lead (matched by sender within the workspace only, keyed by the provider's message id), a health row and a tile.
     `AWAITING_CREDENTIALS`: the platform owner enters the apps' ids and secrets in the console (group Gmail and Outlook) and registers
     the two return addresses shown there. Limits: Gmail's scopes are restricted and need Google's app review beyond 100 users; Graph
-    sends MIME and answers 202 with no id, so the Message-ID is ours; one mailbox per workspace (connecting the second replaces the
-    first); bounce notices in the mailbox are skipped, not parsed. `IMPLEMENTED_NOT_VERIFIED`: tested against faked HTTP only. (M)
+    sends MIME and answers 202 with no id, so the Message-ID is ours. Follow-up: a hard bounce notice read from the mailbox is
+    recorded against the email it names (else the latest one this mailbox sent that address in a week) and its lead, inside the
+    workspace only, never answered or resent; a workspace has one shared mailbox and each person may add their own (connecting a
+    second of the same kind replaces the first of that kind), the sender picks the mailbox with chips and the default is their own,
+    then the workspace's; the thread shows a delivery line per email and the mailbox it went through; the tile carries a health
+    strip (token, last read, replies and bounces today). A notice is trusted only if it names an email this workspace sent or this
+    mailbox sent that address recently; a forged notice cannot mark an address we never wrote to. `IMPLEMENTED_NOT_VERIFIED`: tested
+    against faked HTTP only. (M)
 
 ## Sales intelligence: what is not done
 

@@ -2,6 +2,7 @@
 
 namespace App\Services\Email;
 
+use App\Domain\Mail\Mailbox\Mailbox;
 use App\Enums\MessageChannel;
 use App\Enums\MessageDirection;
 use App\Enums\MessageStatus;
@@ -45,16 +46,20 @@ class EmailSender
 
     /** @throws RuntimeException */
     /** @param  array<string,mixed>|null  $design */
-    public function send(Lead $lead, string $subject, string $body, ?User $actor = null, ?string $templateName = null, ?array $design = null, ?CarbonInterface $at = null, ?int $templateId = null, ?int $campaignId = null): LeadMessage
+    public function send(Lead $lead, string $subject, string $body, ?User $actor = null, ?string $templateName = null, ?array $design = null, ?CarbonInterface $at = null, ?int $templateId = null, ?int $campaignId = null, ?int $mailboxId = null): LeadMessage
     {
         $this->guard($lead, $subject, $body);
+
+        // Chosen by the sender, or theirs, or the workspace's: decided now so the row says where it is going.
+        $mailbox = $this->manager->mailboxFor($actor, $mailboxId);
 
         $message = LeadMessage::create([
             'lead_id' => $lead->id,
             'user_id' => $actor?->id,
             'direction' => MessageDirection::Outbound,
             'channel' => MessageChannel::Email,
-            'provider' => $this->manager->provider(),
+            'provider' => $mailbox !== null ? Mailbox::providerOf($mailbox) : $this->manager->provider(),
+            'context' => $mailbox !== null ? ['mailbox_id' => $mailbox->id] : null,
             'message_type' => $templateName ? 'template' : 'text',
             'template_name' => $templateName,
             'message_template_id' => $templateId,
@@ -92,7 +97,7 @@ class EmailSender
      *
      * @throws RuntimeException
      */
-    public function sendSaved(Lead $lead, MessageTemplate $template, ?User $actor = null, ?string $subjectOverride = null, ?string $bodyOverride = null, ?CarbonInterface $at = null, ?int $campaignId = null): LeadMessage
+    public function sendSaved(Lead $lead, MessageTemplate $template, ?User $actor = null, ?string $subjectOverride = null, ?string $bodyOverride = null, ?CarbonInterface $at = null, ?int $campaignId = null, ?int $mailboxId = null): LeadMessage
     {
         // What the rep edited is rendered too: the screen starts from the template as written, placeholders and all.
         $subject = $this->renderer->render($subjectOverride ?? (string) $template->subject, $lead, $actor);
@@ -104,7 +109,7 @@ class EmailSender
         // filter looks for.
         $subject = trim($subject) !== '' ? $subject : $template->name;
 
-        return $this->send($lead, $subject, $body, $actor, $template->name, $design, $at, $template->id, $campaignId);
+        return $this->send($lead, $subject, $body, $actor, $template->name, $design, $at, $template->id, $campaignId, $mailboxId);
     }
 
     /**

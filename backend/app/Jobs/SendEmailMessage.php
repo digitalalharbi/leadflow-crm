@@ -76,7 +76,9 @@ class SendEmailMessage implements ShouldQueue
 
             $integration = $manager->integration();
             $company = $lead->tenant?->branding?->company_name ?: $lead->tenant?->name;
-            $from = $manager->from($integration, $company);
+            // The mailbox it was written for, when it can still send; else the sender's own, else the workspace's.
+            $mailbox = $manager->mailboxFor($message->user_id ? $message->user : null, (int) ($message->context['mailbox_id'] ?? 0) ?: null);
+            $from = $manager->from($integration, $company, $mailbox);
             $token = (string) $message->tracking_token;
             $messageId = Str::uuid()->toString().'@'.(parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'localhost');
 
@@ -96,14 +98,14 @@ class SendEmailMessage implements ShouldQueue
 
             $message->forceFill(['attempts' => $message->attempts + 1])->save();
 
-            $result = $manager->door($integration)->send(new OutboundEmail(
+            $result = $manager->door($integration, $mailbox)->send(new OutboundEmail(
                 $lead->email, $lead->full_name, (string) $message->subject, $html,
                 $message->body.($button !== '' ? "\n\n".$button : '')."\n\n".$unsubscribe,
                 $from['address'], $from['name'],
                 $messageId, ['kind' => 'lead_message'],
                 // With nowhere of its own to answer to, a reply goes to the mailbox the product reads, never to a dead address.
                 // With its own mailbox connected, the answer comes back to that mailbox, where it is read and put in the thread.
-                replyTo: $manager->mailbox() ? null : ($this->replyAddress($token) ?? ($integration?->config['from_address'] ?? (config('leadflow_mail.reply_to') ?: null))),
+                replyTo: $mailbox ? null : ($this->replyAddress($token) ?? ($integration?->config['from_address'] ?? (config('leadflow_mail.reply_to') ?: null))),
                 headers: array_filter([
                     'Message-ID' => $messageId,
                     // The thread: the customer's client shows this under the email it answers.
@@ -128,6 +130,8 @@ class SendEmailMessage implements ShouldQueue
                 'provider_message_id' => $result->messageId !== null && str_contains($result->messageId, '@') ? trim($result->messageId, '<>') : $messageId,
                 'failure_code' => null,
                 'failure_reason' => null,
+                // Where it actually left from, so the thread can say so even if the mailbox changes later.
+                'context' => $mailbox !== null ? array_merge((array) $message->context, ['mailbox_id' => $mailbox->id, 'via' => (string) $mailbox->config['address']]) : $message->context,
             ])->save();
 
             $lead->forceFill([

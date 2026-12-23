@@ -7,6 +7,7 @@ import { apiGetPaginated } from '@/lib/api'
 import { fetchLead } from '@/features/leads'
 import { LeadMessaging } from '@/components/email/LeadMessaging'
 import { useApiError } from '@/hooks/useApiError'
+import { useMailboxReturn } from '@/hooks/useMailboxReturn'
 import { formatRelative } from '@/lib/format'
 import { Button, Card, Drawer, EmptyState, ErrorState, Input, PageHeader, Pagination, SkeletonTable } from '@/components/ui'
 import type { PaginationMeta } from '@/types/api'
@@ -36,6 +37,7 @@ const CHANNELS: Channel[] = ['all', 'whatsapp', 'email']
 export function InboxPage() {
   const { t, i18n } = useTranslation()
   const translateError = useApiError()
+  useMailboxReturn()
 
   const [show, setShow] = useState<Show>('awaiting')
   const [channel, setChannel] = useState<Channel>('all')

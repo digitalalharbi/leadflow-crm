@@ -313,13 +313,10 @@ class IntegrationHealthReport
      */
     private function mailbox(): array
     {
-        $connection = $this->integration(IntegrationProvider::Gmail->value);
-        $outlook = $this->integration(IntegrationProvider::Outlook->value);
-
-        // One mailbox sends for a workspace; when both rows exist the connected one is the one that counts.
-        if ($outlook !== null && ($connection === null || $connection->status !== Integration::CONNECTED)) {
-            $connection = $outlook;
-        }
+        // A workspace may hold several mailboxes; the one that counts is a connected one, the shared one before a person's own.
+        $connection = Integration::whereIn('provider', [IntegrationProvider::Gmail->value, IntegrationProvider::Outlook->value])->orderBy('id')->get()
+            ->sortBy(fn (Integration $i) => [Mailbox::usable($i) ? 0 : 1, Mailbox::isPersonal($i) ? 1 : 0, $i->id])
+            ->first();
 
         $provider = $connection !== null ? Mailbox::providerOf($connection) : null;
         $linked = filled($connection?->credentials['refresh_token'] ?? null);

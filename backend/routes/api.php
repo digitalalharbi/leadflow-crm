@@ -414,6 +414,8 @@ Route::prefix('v1')->group(function () {
 
             // Every conversation in one list
             Route::get('/inbox', [InboxController::class, 'index']);
+            Route::get('/inbox/counts', [InboxController::class, 'counts']);
+            Route::post('/inbox/{uuid}/state', [InboxController::class, 'state']);
 
             // Conversation
             Route::get('/leads/{uuid}/messages', [LeadMessageController::class, 'index']);

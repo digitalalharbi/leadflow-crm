@@ -123,7 +123,7 @@ test.describe('Tracking links and attribution', () => {
     await authenticateAs(page, ALPHA.admin.email)
     await page.goto('/tracking')
     await page.getByTestId(`open-link-${token}`).click()
-    await page.getByTestId('link-active').selectOption('0')
+    await page.getByTestId('link-active-0').click()
     await page.getByTestId('save-link').click()
     await expect(page.getByTestId(`link-state-${token}`)).toContainText('متوقف')
 

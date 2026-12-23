@@ -107,6 +107,7 @@ use App\Http\Controllers\Api\V1\SnapchatLeadWebhookController;
 use App\Http\Controllers\Api\V1\SuperAdmin\InvoiceController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlanController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlatformController;
+use App\Http\Controllers\Api\V1\SuperAdmin\PlatformOAuthAppsController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlatformSettingsController;
 use App\Http\Controllers\Api\V1\SuperAdmin\QueueHealthController;
 use App\Http\Controllers\Api\V1\SuperAdmin\SubscriptionController;
@@ -922,6 +923,9 @@ Route::prefix('v1')->group(function () {
             Route::get('/settings', [PlatformSettingsController::class, 'index']);
             Route::patch('/settings', [PlatformSettingsController::class, 'update']);
             Route::post('/settings/{group}/test', [PlatformSettingsController::class, 'test'])->middleware('throttle:10,1');
+            // One screen per provider app: checklist, addresses, keys, a harmless check, and who is connected through it.
+            Route::get('/oauth-apps', [PlatformOAuthAppsController::class, 'index']);
+            Route::post('/oauth-apps/{provider}/test', [PlatformOAuthAppsController::class, 'test'])->middleware('throttle:10,1');
             Route::get('/stats', [TenantController::class, 'stats']);
             Route::get('/tenants', [TenantController::class, 'index']);
             Route::post('/tenants', [TenantController::class, 'store']);

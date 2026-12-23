@@ -124,6 +124,18 @@ while :; do
       echo "green=false"
       exit 0
     fi
+
+    # Still running, but a job has already really failed: CI's verdict can no longer be green
+    # (the `CI result` job fails on any failed job), so waiting for the end-to-end suite, which
+    # takes hours, only holds a runner and the deploy lock. Refuse now. A job that was cancelled
+    # or is still pending is not a failure and keeps the gate waiting.
+    FAILED_JOB="$(gh api "repos/${REPO}/actions/runs/${RUN_ID}/jobs?per_page=50" --jq '[.jobs[] | select(.conclusion == "failure")] | length' 2>/dev/null || true)"
+    if [ "${FAILED_JOB:-0}" -gt 0 ] 2>/dev/null; then
+      say "CI FAILED early: a job has failed while the run is still going. Nothing was deployed."
+      diagnose "$RUN_ID"
+      echo "green=false"
+      exit 0
+    fi
   fi
 
   NOW=$(date +%s)

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { HOME } from '@/lib/routes'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bell, ChevronDown, LogOut, User as UserIcon, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -194,6 +194,14 @@ export function Topbar() {
                   ])
                 )}
               </div>
+              <Link
+                to="/notifications"
+                onClick={() => setNotificationsOpen(false)}
+                data-testid="notifications-see-all"
+                className="block border-t border-[var(--color-border)] px-4 py-2.5 text-center text-[0.9375rem] font-semibold text-[var(--brand)] hover:bg-[var(--color-surface-muted)]"
+              >
+                {t('notifications.centre.seeAll')}
+              </Link>
             </div>
           </>
         )}

@@ -328,6 +328,8 @@ Route::prefix('v1')->group(function () {
             Route::get('/notifications', [NotificationController::class, 'index']);
             Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead'])
                 ->whereUuid('id');
+            Route::post('/notifications/{id}/unread', [NotificationController::class, 'markUnread'])
+                ->whereUuid('id');
             Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead']);
 
             Route::get('/dashboard', [DashboardController::class, 'index']);

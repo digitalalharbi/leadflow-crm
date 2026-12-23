@@ -2,7 +2,9 @@
 
 namespace App\Domain\Notifications;
 
+use App\Models\TenantSetting;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 
 /**
  * A person's choices about being told, with sensible defaults for what they do.
@@ -16,6 +18,9 @@ class NotificationPrefs
 {
     /** The channels a person switches per kind of alert. WhatsApp has its own opt-in, quiet hours and caps. */
     public const CHANNELS = ['in_app', 'email'];
+
+    /** How long a person can pause the interruptions for: an hour, four hours, or until eight tomorrow morning. */
+    public const SNOOZES = ['1h', '4h', 'tomorrow', 'off'];
 
     private const REP_INSTANT = ['hot_lead', 'interested_lead', 'visit_requested', 'reservation_intent', 'sla_breach', 'appointment', 'task_due', 'reservation'];
 
@@ -57,6 +62,7 @@ class NotificationPrefs
              * the mode above still decides whether the email goes at once, in a summary, or never; this decides
              * whether that channel is used at all — "tell me about hot leads by email but not in the bell".
              */
+            'snooze_until' => self::snoozedUntil($user)?->toIso8601String(),
             'channels' => collect(AlertKinds::CATEGORIES)->mapWithKeys(fn (string $c) => [$c => [
                 'in_app' => (bool) ($own['channels'][$c]['in_app'] ?? true),
                 'email' => (bool) ($own['channels'][$c]['email'] ?? true),
@@ -73,6 +79,40 @@ class NotificationPrefs
     public static function allows(User $user, string $category, string $channel): bool
     {
         return self::for($user)['channels'][$category][$channel] ?? true;
+    }
+
+    /** Until when this person paused interruptions, or null when they have not (or it has passed). */
+    public static function snoozedUntil(User $user): ?CarbonImmutable
+    {
+        $until = ((array) ($user->notification_prefs ?? []))['snooze_until'] ?? null;
+        $at = $until ? CarbonImmutable::parse($until) : null;
+
+        return $at && $at->isFuture() ? $at : null;
+    }
+
+    /**
+     * Pause the emails and WhatsApp messages for a while. The bell still fills and a critical alert still
+     * gets through; this is "not now", never "never". `off` ends it.
+     */
+    public static function snooze(User $user, string $preset): ?CarbonImmutable
+    {
+        $tz = TenantSetting::query()->where('tenant_id', $user->tenant_id)->value('timezone') ?: 'Asia/Riyadh';
+        $until = match ($preset) {
+            '1h' => CarbonImmutable::now()->addHour(),
+            '4h' => CarbonImmutable::now()->addHours(4),
+            'tomorrow' => CarbonImmutable::now($tz)->addDay()->setTime(8, 0)->utc(),
+            default => null,
+        };
+
+        $own = (array) ($user->notification_prefs ?? []);
+        if ($until) {
+            $own['snooze_until'] = $until->toIso8601String();
+        } else {
+            unset($own['snooze_until']);
+        }
+        $user->forceFill(['notification_prefs' => $own])->save();
+
+        return $until;
     }
 
     public static function wantsDigest(User $user, string $digest): bool

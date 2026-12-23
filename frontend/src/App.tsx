@@ -81,6 +81,7 @@ const ReportsPage = lazy(() => import('@/pages/Reports').then((m) => ({ default:
 const IntegrationsPage = lazy(() => import('@/pages/Integrations').then((m) => ({ default: m.IntegrationsPage })))
 const UsersPage = lazy(() => import('@/pages/Users').then((m) => ({ default: m.UsersPage })))
 const SettingsPage = lazy(() => import('@/pages/Settings').then((m) => ({ default: m.SettingsPage })))
+const NotificationsPage = lazy(() => import('@/pages/Notifications').then((m) => ({ default: m.NotificationsPage })))
 const ProfilePage = lazy(() => import('@/pages/Profile').then((m) => ({ default: m.ProfilePage })))
 const ReadinessPage = lazy(() => import('@/pages/Readiness').then((m) => ({ default: m.ReadinessPage })))
 const InvitationPage = lazy(() => import('@/pages/AccountAccess').then((m) => ({ default: m.InvitationPage })))
@@ -295,6 +296,7 @@ export function App() {
                   <Route path="/users" element={<RequirePermission any={['users.view']}><UsersPage /></RequirePermission>} />
                   <Route path="/settings" element={<RequirePermission any={['settings.view']}><SettingsPage /></RequirePermission>} />
                   <Route path="/settings/profile" element={<ProfilePage />} />
+                  <Route path="/notifications" element={<NotificationsPage />} />
 
                   {/*
                     Internal reference, development only. It is not a feature,

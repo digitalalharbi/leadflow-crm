@@ -8,6 +8,8 @@ import { Button, Input, Textarea } from '@/components/ui'
 import { sendLeadEmail } from '@/features/email'
 import { fetchMessageTemplates, fetchWhatsappCapability, sendLeadMessage } from '@/features/conversations'
 import { previewDraft, type InboxChannel } from '@/features/inbox'
+import { preflightSend } from '@/features/sendSafety'
+import { SendChecks } from '@/components/inbox/SendChecks'
 import { useApiError } from '@/hooks/useApiError'
 import { whatsappLink } from '@/lib/format'
 import { useUi } from '@/stores/ui'
@@ -88,7 +90,20 @@ export function ReplyComposer({ lead, channel, onChannel, autoTemplates = false 
   const seen = !needsServer ? body : preview.data && settled === body ? preview.data.body : null
   const dropped = needsServer && settled === body ? (preview.data?.dropped ?? []) : []
 
-  const chosen = useMemo(() => templates.data?.templates.find((item) => item.id === templateId), [templates.data, templateId])
+  const subjectSettled = useSettled(subject)
+  const chosenTemplate = useMemo(() => templates.data?.templates.find((item) => item.id === templateId), [templates.data, templateId])
+  // What the server will say about this send, read ahead of the press and again whenever what is written or its time changes.
+  const savedAsWritten = Boolean(chosenTemplate) && settled === chosenTemplate?.body
+  const checks = useQuery({
+    queryKey: ['send-preflight', lead.id, channel, settled, subjectSettled, savedAsWritten ? templateId : '', when],
+    queryFn: () => preflightSend(lead.id, { channel, body: settled || undefined, subject: subjectSettled || undefined, template_uuid: savedAsWritten ? templateId : undefined, scheduled_for: sendAtOf(when) }),
+    enabled: !blocked,
+    placeholderData: (previous) => previous,
+    staleTime: 10_000,
+  })
+  const refused = checks.data ? !checks.data.can_send : false
+
+  const chosen = chosenTemplate
   // A saved message left as written goes by its id (outside the 24h window WhatsApp needs the approved template).
   const asSaved = Boolean(chosen) && body === chosen?.body && (channel === 'whatsapp' || subject === (chosen?.subject ?? ''))
 
@@ -134,7 +149,7 @@ export function ReplyComposer({ lead, channel, onChannel, autoTemplates = false 
 
   const empty = body.trim() === '' && !asSaved
   const waitingForPreview = needsServer && seen === null
-  const ready = canSend && !empty && !waitingForPreview && (channel === 'whatsapp' || subject.trim() !== '')
+  const ready = canSend && !empty && !waitingForPreview && !refused && (channel === 'whatsapp' || subject.trim() !== '')
   const options = (templates.data?.templates ?? []).map((template) => ({ key: template.id, label: template.name }))
 
   return (
@@ -173,6 +188,8 @@ export function ReplyComposer({ lead, channel, onChannel, autoTemplates = false 
         data-testid="reply-body"
         onChange={(e) => setBody(e.target.value)}
       />
+
+      {!blocked && <SendChecks result={checks.data} />}
 
       {needsServer && (
         <div className="space-y-1.5 rounded-[var(--radius-card)] bg-[var(--brand-soft)] px-3 py-2" data-testid="reply-preview">

@@ -59,7 +59,7 @@ test.describe('Manager view of the home board', () => {
   test('a tile opens the list it counts', async ({ page }) => {
     await signInAs(page, ALPHA.admin.email)
     await page.goto('/dashboard')
-    await page.getByTestId('attention-stalled').or(page.getByTestId('kpi-hot')).first().click()
+    await page.getByTestId('attention-stalled').or(page.getByTestId('now-hot-go')).first().click()
     await expect(page).toHaveURL(/\/(leads|follow-ups)/)
   })
 

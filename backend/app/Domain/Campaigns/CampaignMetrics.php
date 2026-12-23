@@ -301,13 +301,13 @@ class CampaignMetrics
                  count(*) filter (where %6\$s) as interested,
                  count(*) filter (where %7\$s) as visits,
                  count(*) filter (where %8\$s) as reservations,
-                 count(*) filter (where status in ('appointment', 'negotiation', '%3\$s')) as appointments,
+                 count(*) filter (where %9\$s) as appointments,
                  count(*) filter (where status = '%3\$s') as won,
                  count(*) filter (where (%4\$s) in ('cold', 'new')) as cold,
                  count(*) filter (where (%4\$s) in ('hot', 'priority')) as hot,
-                 coalesce(sum(deal_value_minor), 0) as revenue_minor",
+                 coalesce(sum(deal_value_minor) filter (where status = '%3\$s'), 0) as revenue_minor",
                 $invalid, $replied, $won, LeadClassification::sql('leads'),
-                $stage['qualified'], $stage['interested'], $stage['visit'], $stage['reservation'],
+                $stage['qualified'], $stage['interested'], $stage['visit'], $stage['reservation'], $stage['booked'],
             ));
     }
 

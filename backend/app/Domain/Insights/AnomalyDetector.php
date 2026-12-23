@@ -296,6 +296,7 @@ class AnomalyDetector
         $uncontacted = $mine(Lead::query()->reorder())->whereNull('history_imported_at')->whereNull('first_contact_at')->where('status', 'new')->where('leads.created_at', '<=', now()->subMinutes($target))->count();
         $overdue = FollowUp::query()->pending()->where('due_at', '<', now())->when($projectId, fn ($q) => $q->whereHas('lead', fn ($l) => $l->where('leads.project_id', $projectId)))->count();
         $late = $mine(Lead::query()->reorder())->whereIn('interest_level', array_keys(InterestSla::KEYS))->whereNotIn('status', ['won', 'lost', 'invalid', 'no_response'])->limit(500)
+            ->with('project:id,scoring,automation_settings')
             ->get(['id', 'tenant_id', 'project_id', 'status', 'interest_level', 'interest_level_changed_at', 'interest_at', 'last_customer_message_at', 'last_contact_at', 'created_at'])
             ->filter(fn (Lead $l) => (InterestSla::for($l)['state'] ?? null) === 'breached')->count();
 

@@ -8,6 +8,8 @@ import type { Lead } from '@/types/api'
 const sendWa = vi.fn().mockResolvedValue({ message: { status: 'sent' } })
 const sendMail = vi.fn().mockResolvedValue({ message: { status: 'pending' } })
 const preview = vi.fn()
+const preflight = vi.fn()
+vi.mock('@/features/sendSafety', () => ({ preflightSend: (...a: unknown[]) => preflight(...a) }))
 vi.mock('@/features/conversations', () => ({
   fetchMessageTemplates: vi.fn().mockResolvedValue({ variables: [], templates: [{ id: 't1', name: 'ترحيب', body: 'هلا {{name}} في {{city}}', subject: 'أهلاً {{name}}' }] }),
   fetchWhatsappCapability: vi.fn().mockResolvedValue({ can_send: true, mode: 'mock' }),
@@ -28,7 +30,7 @@ function view(over: Partial<Lead> = {}, channel: 'whatsapp' | 'email' = 'whatsap
 }
 
 describe('ReplyComposer', () => {
-  beforeEach(() => { sendWa.mockClear(); sendMail.mockClear(); preview.mockReset(); preview.mockImplementation((_id: string, body: string) => Promise.resolve({ body: body.replace('{{name}}', 'سلمان').replace(' في {{city}}', ''), dropped: body.includes('{{city}}') ? ['city'] : [] })) })
+  beforeEach(() => { preflight.mockReset(); preflight.mockResolvedValue({ can_send: true, checks: [{ key: 'opt_out', level: 'ok' }] }); sendWa.mockClear(); sendMail.mockClear(); preview.mockReset(); preview.mockImplementation((_id: string, body: string) => Promise.resolve({ body: body.replace('{{name}}', 'سلمان').replace(' في {{city}}', ''), dropped: body.includes('{{city}}') ? ['city'] : [] })) })
 
   it('previews the draft as the customer reads it, names what was dropped, and sends a saved message left as written by its id', async () => {
     view()
@@ -72,5 +74,24 @@ describe('ReplyComposer', () => {
     expect(await screen.findByTestId('reply-opted-out')).toBeTruthy()
     expect(screen.getByTestId('reply-body')).toBeDisabled()
     expect(screen.queryByTestId('reply-send')).toBeNull()
+  })
+  it('says everything is clear when the server finds nothing, and names what it will refuse or warn about', async () => {
+    view()
+    await userEvent.type(screen.getByTestId('reply-body'), 'تفضل')
+    expect(await screen.findByTestId('send-checks-clear')).toBeTruthy()
+
+    preflight.mockResolvedValue({ can_send: false, checks: [{ key: 'duplicate', level: 'block' }, { key: 'quiet_hours', level: 'warn', detail: '2026-12-24T05:00:00Z' }] })
+    await userEvent.type(screen.getByTestId('reply-body'), '!')
+    expect(await screen.findByTestId('send-check-duplicate')).toHaveAttribute('data-level', 'block')
+    expect(screen.getByTestId('send-check-quiet_hours')).toHaveAttribute('data-level', 'warn')
+    await waitFor(() => expect(screen.getByTestId('reply-send')).toBeDisabled())
+  })
+
+  it('keeps sending open when the checks only warn', async () => {
+    preflight.mockResolvedValue({ can_send: true, checks: [{ key: 'quiet_hours', level: 'warn', detail: '2026-12-24T05:00:00Z' }] })
+    view()
+    await userEvent.type(screen.getByTestId('reply-body'), 'تفضل')
+    expect(await screen.findByTestId('send-check-quiet_hours')).toBeTruthy()
+    expect(screen.getByTestId('reply-send')).not.toBeDisabled()
   })
 })

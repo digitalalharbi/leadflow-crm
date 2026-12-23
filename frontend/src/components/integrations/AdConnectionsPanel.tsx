@@ -183,7 +183,9 @@ function ConnectDrawer({ platform, onClose }: { platform: AdPlatformKey; onClose
 
   const disconnect = useMutation({
     mutationFn: () => disconnectAdConnection(platform),
-    onSuccess: () => {
+    onSuccess: (result) => {
+      // Said once, in a toast: a platform that cannot be told still holds the grant until the person removes the app there.
+      if (result?.revoke === 'unsupported' || result?.revoke === 'failed') toast(t(`adConnections.revoke.${result.revoke}`), 'info')
       refresh()
       onClose()
     },

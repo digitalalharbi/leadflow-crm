@@ -190,6 +190,7 @@ class ManagerCenter
         Lead::query()->visibleTo($user)->reorder()
             ->whereIn('leads.interest_level', array_keys(InterestSla::KEYS))
             ->whereNotIn('leads.status', ['won', 'lost', 'invalid', 'no_response'])
+            ->with('project:id,scoring,automation_settings')
             ->orderBy('leads.interest_level_changed_at')->limit(1000)
             ->get(['leads.id', 'leads.tenant_id', 'leads.project_id', 'leads.status', 'leads.assigned_to', 'leads.interest_level', 'leads.interest_level_changed_at', 'leads.interest_at', 'leads.last_customer_message_at', 'leads.last_contact_at', 'leads.created_at'])
             ->each(function (Lead $lead) use (&$out) {

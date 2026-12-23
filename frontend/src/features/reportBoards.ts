@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { apiGet } from '@/lib/api'
 import type { SharedReportData } from '@/features/reportShares'
 
-export type BoardSection = 'platforms' | 'campaigns' | 'sources' | 'loss_reasons' | 'team' | 'funnel'
+export type BoardSection = 'platforms' | 'campaigns' | 'sources' | 'loss_reasons' | 'team' | 'funnel' | 'quality' | 'marketing_sales'
 
 export interface BoardFilters {
   date_from?: string
@@ -10,6 +10,11 @@ export interface BoardFilters {
   project_id?: string
   'platform[]'?: string
   assigned_to?: string
+  /** How the chain sections are cut; a live or saved report carries the default. */
+  level?: string
+  group?: string
+  /** Carry the period before as raw totals, for the comparison board. */
+  compare?: boolean
 }
 
 /**
@@ -25,6 +30,9 @@ export function useReportBoards(sections: BoardSection[], filters: BoardFilters,
     project_id: filters.project_id,
     'platform[]': filters['platform[]'],
     assigned_to: filters.assigned_to,
+    level: filters.level,
+    group: filters.group,
+    compare: filters.compare ? 1 : undefined,
   }
 
   return useQuery({

@@ -32,6 +32,10 @@ class ActingScope
         // role that may not read them) must see this person, not nobody.
         $previous = app()->bound('request') ? app('request') : null;
         app()->instance('request', $request);
+        // After the binding, not before: rebinding 'request' makes the framework replace the request's user resolver with
+        // the auth guard's, and in a worker (no session, no token) the guard knows nobody — the middleware below would then
+        // see no user and apply no company or project limit at all.
+        $request->setUserResolver(fn () => $user);
 
         // After the binding: binding a request replaces its user resolver with the guard's, which knows nobody here.
         $request->setUserResolver(fn () => $user);

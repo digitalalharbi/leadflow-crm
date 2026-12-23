@@ -251,6 +251,9 @@ export interface LeadMessage {
   failed_at: string | null
   failure_code: string | null
   failure_reason: string | null
+  /** Failed outbound only: whose move it is, and whether a person may send it again. */
+  failure?: { group: import('@/features/messaging').Reason; kind: import('@/features/messaging').ReasonKind; actor: import('@/features/messaging').Actor } | null
+  can_retry?: boolean
   /** Email only: where the delivery stands. A bounce is never "sent". */
   delivery?: 'received' | 'bounced' | 'failed' | 'queued' | 'sent' | 'delivered' | 'opened' | null
   /** Email only: the connected mailbox it left from or arrived in. */

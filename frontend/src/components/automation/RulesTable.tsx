@@ -1,4 +1,4 @@
-import { Copy, Eye, Pencil, Trash2 } from 'lucide-react'
+import { Copy, Eye, Gauge, Pencil, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui'
 import { RuleFlow } from '@/components/automation/RuleFlow'
@@ -85,14 +85,23 @@ export function RulesTable({
 
             <div className="min-w-0">
               <p className="truncate text-[1rem] font-semibold" title={rule.name}>{rule.name}</p>
-              <p className="t-caption truncate">
-                {[t('automation.conditionCount', { count: rule.conditions.length }), t('automation.actionCount', { count: rule.actions.length })].join(' · ')}
+              <p className="t-caption flex min-w-0 items-center gap-1.5 truncate">
+                <span className="truncate">{[t('automation.conditionCount', { count: rule.conditions.length }), t('automation.actionCount', { count: rule.actions.length })].join(' · ')}</span>
+                {rule.cap_today && (
+                  <span
+                    className={cn('inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 tabular-nums', rule.cap_today.left === 0 ? 'bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] text-[var(--color-warning)]' : 'bg-[var(--color-chrome-fill)]')}
+                    title={t('automation.cap.today', { used: rule.cap_today.used, cap: rule.cap_today.cap })}
+                    data-testid={`rule-cap-${rule.id}`}
+                  >
+                    <Gauge className="size-3" aria-hidden />{rule.cap_today.used}/{rule.cap_today.cap}
+                  </span>
+                )}
               </p>
             </div>
 
-            <div className="min-w-0">
+            <button type="button" className="min-w-0 text-start" onClick={() => onPreview(rule)} aria-label={t('automation.preview')} title={t('automation.preview')} data-testid={`rule-flow-open-${rule.id}`}>
               <RuleFlow testId={`rule-flow-${rule.id}`} trigger={rule.trigger} conditions={rule.conditions} actions={rule.actions} />
-            </div>
+            </button>
 
             <span className="truncate text-[0.9375rem]">{rule.project ?? t('automation.table.allProjects')}</span>
 

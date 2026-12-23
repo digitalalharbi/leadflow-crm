@@ -734,6 +734,7 @@ export default {
     history: {
       tries: 'محاولة {{n}} من {{max}}',
       nextTry: 'المحاولة الجاية {{time}}',
+      try_failed: 'محاولة {{n}} فشلت', try_ok: 'محاولة {{n}} نجحت', try_pending: 'محاولة {{n}} بالانتظار', try_unused: 'محاولة {{n}} ما احتيجت',
       approve: 'اعتماد', ignore: 'تجاهل', retry: 'إعادة المحاولة',
       filter: 'تصفية حسب النتيجة',
       all: 'الكل',
@@ -857,6 +858,13 @@ export default {
     previewSampled_many: 'من آخر {{count}} عميلًا',
     previewSampled_other: 'من آخر {{count}} عميل',
     previewNote: 'المعاينة لا تنفّذ أي إجراء.',
+    cap: { label: 'سقف يومي للإجراءات', none: 'بلا سقف', today: 'نُفّذ اليوم {{used}} من {{cap}}' },
+    dryRun: { title: 'جرّبها على عميل', search: 'ابحث عن عميل', pick: 'اختر عميلًا', matched: 'تنطبق عليه', notMatched: 'لا تنطبق عليه' },
+    board: {
+      conditions: 'الشروط', actions: 'الإجراءات', always: 'كل الأحداث', else: 'وإلا', wait: 'انتظار', held: 'موقوف', passed: 'تحقق', failed: 'لم يتحقق',
+      match_all: 'كلها', match_any: 'أيّ شرط', nothingRuns: 'ما ينفَّذ شيء', sendsNothing: 'لا يُرسَل شيء ولا يتغيّر أي عميل',
+      effect: { run: 'يُنفَّذ الحين', wait: 'ينتظر موعده', log_only: 'يُسجَّل فقط', ask_owner: 'يُعرض على المسؤول' },
+    },
     /*
      * Two counts cannot live in one key: i18next picks a plural category from
      * a single `count`, so a string holding both silently skips pluralisation

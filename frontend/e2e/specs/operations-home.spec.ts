@@ -12,8 +12,9 @@ test.describe('Operations home', () => {
     await authenticateAs(page, ALPHA.admin.email)
     await page.goto('/dashboard')
 
-    await expect(page.getByTestId('ops-answers')).toBeVisible()
-    await expect(page.getByTestId('ops-answers').locator('a')).toHaveCount(9)
+    // The nine answers are folded into the one board: its tiles, its queue and the four lights.
+    await expect(page.getByTestId('dashboard-board')).toBeVisible()
+    await expect(page.getByTestId('ops-health')).toBeVisible()
 
     const home = page.getByTestId('operations-home')
     await expect(home).toBeVisible()
@@ -45,7 +46,7 @@ test.describe('Operations home', () => {
     await authenticateAs(page, ALPHA.rep1.email)
     await page.goto('/dashboard')
 
-    await expect(page.getByTestId('ops-answers')).toBeVisible()
+    await expect(page.getByTestId('dashboard-board')).toBeVisible()
     for (const hidden of ['home-campaigns', 'home-tracking', 'home-automation', 'home-ranking', 'home-top-campaign', 'home-top-partner']) {
       await expect(page.getByTestId(hidden)).toHaveCount(0)
     }
@@ -54,7 +55,7 @@ test.describe('Operations home', () => {
   test('the panels that carry money or the team are not drawn for a client', async ({ page }) => {
     await authenticateAs(page, ALPHA.client.email)
     await page.goto('/dashboard')
-    await expect(page.getByTestId('ops-answers')).toBeVisible()
+    await expect(page.getByTestId('dashboard-board')).toBeVisible()
     for (const hidden of ['home-revenue', 'home-ranking', 'home-campaigns', 'home-automation']) await expect(page.getByTestId(hidden)).toHaveCount(0)
   })
 })

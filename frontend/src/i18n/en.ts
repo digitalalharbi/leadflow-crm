@@ -2696,6 +2696,10 @@ export default {
   },
 
   adConnections: {
+    revoke: {
+      unsupported: 'Removed here. This platform has no way for us to cancel the grant: remove the app from your account there too.',
+      failed: 'Removed here, but the platform did not confirm cancelling the grant. Remove the app from your account there.',
+    },
     linkedinRealtime: {
       on: 'Instant · {{when}}', off: 'Instant is off', unavailable: 'Instant waits for the platform',
       enable: 'Turn on instant leads', again: 'Renew', done: 'LinkedIn was asked to send leads instantly',
@@ -4604,7 +4608,17 @@ export default {
     title: 'Channel centre',
     tone: { ok: 'Working', warn: 'Ready, waiting for first arrival', error: 'Needs attention', idle: 'Not connected', paused: 'Paused' },
     stat: { in: 'In', out: 'Out', failed: 'Failed', last: 'Last sync', next: 'Next' },
-    action: { connect: 'Connect', reconnect: 'Reconnect', retry: 'Retry now', resume: 'Resume', pause: 'Pause' },
+    action: { connect: 'Connect', reconnect: 'Reconnect', retry: 'Retry now', resume: 'Resume', pause: 'Pause', test: 'Test' },
+    status: {
+      awaiting_credentials: 'Awaiting platform keys', idle: 'Not connected', connected: 'Connected', expiring: 'Ending soon',
+      backing_off: 'Backing off', failing: 'Failing', reconnect: 'Needs approval again', paused: 'Paused',
+    },
+    awaitingTip: 'One-press approval starts once the platform owner enters this platform app keys in the console. You can still paste a token by hand.',
+    expiresIn: '{{n}}d',
+    expiresTip: 'The grant ends on {{date}}. Approve again before then.',
+    backoffTip: 'The platform refused the last calls. Next try at {{time}}.',
+    testOk: 'The connection answered.',
+    testFailed: 'The connection did not answer.',
     paused: 'Channel paused.',
     resumed: 'Channel running again.',
     allGood: 'Every channel is healthy',

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, CardBody, EmptyState, ErrorState, Select, Skeleton } from '@/components/ui'
+import { Button, Card, CardBody, EmptyState, ErrorState, ChoiceSelect, Skeleton } from '@/components/ui'
 import { FunnelBars } from '@/components/tracking/FunnelBars'
 import { HealthBadge } from '@/components/tracking/HealthChecks'
 import { ReadinessBadge } from '@/components/tracking/DestinationsPanel'
@@ -41,9 +41,9 @@ export function ProjectAcquisition({ projectId }: { projectId: string }) {
   return (
     <div className="space-y-4" data-testid="project-acquisition">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Select value={String(days)} onChange={(e) => setDays(Number(e.target.value))} className="filter-pill min-w-32" aria-label={t('common.date')} data-testid="acquisition-range">
+        <ChoiceSelect value={String(days)} onChange={(e) => setDays(Number(e.target.value))} className="filter-pill min-w-32" aria-label={t('common.date')} data-testid="acquisition-range">
           {[7, 30, 90].map((n) => <option key={n} value={n}>{t('dashboard.lastDays', { count: n })}</option>)}
-        </Select>
+        </ChoiceSelect>
         {canCreate && <Button icon={<Plus className="size-4" />} onClick={() => setWizard(true)} data-testid="acquisition-new-link">{t('tracking.new')}</Button>}
       </div>
 

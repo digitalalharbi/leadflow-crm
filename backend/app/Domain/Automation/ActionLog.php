@@ -16,7 +16,7 @@ class ActionLog
 {
     public function record(Lead $lead, ?AutomationRule $rule, ?string $trigger, array $action, string $result, array $extra = [], string $mode = 'auto'): ?AutomationActionLog
     {
-        if ($result === AutomationActionLog::FAILED) {
+        if ($result === AutomationActionLog::FAILED && ($extra['alert'] ?? true)) {
             // Told once per rule per day, to the managers — not once per lead.
             ImportantAlerts::automationFailed($rule?->id, $rule?->name ?? ($action['rule_name'] ?? null), $extra['description'] ?? null);
         }
@@ -49,16 +49,45 @@ class ActionLog
     /** What an executed action reported, as a history row. */
     public function fromResult(Lead $lead, ?AutomationRule $rule, ?string $trigger, array $action, array $result): void
     {
-        $this->record($lead, $rule, $trigger, $action, self::resultFor($action, $result), [
+        $outcome = self::resultFor($action, $result);
+        $failed = $outcome === AutomationActionLog::FAILED;
+
+        $row = $this->record($lead, $rule, $trigger, $action, $outcome, [
             'before' => $result['before'] ?? null,
             'after' => $result['after'] ?? null,
             'description' => $result['description'] ?? null,
             'channel' => ($result['ok'] ?? false) ? ($result['channel'] ?? null) : null,
+            // A failure that is about to be tried again is not yet news.
+            'alert' => ! $failed,
         ]);
+
+        if ($failed && $row) {
+            $this->afterFailure($lead, $rule, $row, $action, (string) ($result['description'] ?? ''), alertIfFinal: true);
+        }
+    }
+
+    /**
+     * Classify a failed row and, when time can fix it, put it back on the clock. A final failure is told once.
+     *
+     * @param  array<string,mixed>  $action
+     */
+    private function afterFailure(Lead $lead, ?AutomationRule $rule, AutomationActionLog $row, array $action, string $why, bool $alertIfFinal): void
+    {
+        try {
+            if (app(Retries::class)->schedule($lead, $row, $action, $why)) {
+                return;
+            }
+        } catch (\Throwable $e) {
+            Log::error('automation.retry_schedule_failed', ['row' => $row->id, 'error' => $e->getMessage()]);
+        }
+
+        if ($alertIfFinal) {
+            ImportantAlerts::automationFailed($rule?->id, $rule?->name ?? ($action['rule_name'] ?? null), $why ?: null);
+        }
     }
 
     /** A waiting step that has now run (or will not), on the row that said it was waiting. */
-    public function resolveScheduled(int $scheduledActionId, array $action, array $result, ?string $cancelledBecause = null): void
+    public function resolveScheduled(int $scheduledActionId, array $action, array $result, ?string $cancelledBecause = null, bool $retry = true): void
     {
         $row = AutomationActionLog::withoutGlobalScopes()->where('scheduled_action_id', $scheduledActionId)->first();
 
@@ -73,7 +102,17 @@ class ActionLog
             'before' => $result['before'] ?? $row->before,
             'after' => $result['after'] ?? $row->after,
             'happened_at' => now(),
+            'next_retry_at' => null,
         ])->save();
+
+        // A step that failed on the clock gets the same second chance as one that failed at once.
+        if ($retry && $cancelledBecause === null && $row->result === AutomationActionLog::FAILED) {
+            $lead = Lead::withoutGlobalScopes()->find($row->lead_id);
+
+            if ($lead) {
+                $this->afterFailure($lead, $row->rule, $row, $action, (string) ($result['description'] ?? ''), alertIfFinal: (int) $row->attempts > 1);
+            }
+        }
     }
 
     private static function resultFor(array $action, array $result): string

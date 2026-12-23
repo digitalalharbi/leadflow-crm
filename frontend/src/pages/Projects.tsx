@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
+import { Hint } from '@/components/boards/Hint'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlarmClock, Building2, CalendarCheck, Flame, Pencil, Plus, Star, Target, Trophy, Users } from 'lucide-react'
+import { AlarmClock, Building2, CalendarCheck, Flame, Pencil, Plus, Search, Star, Target, Trophy, Users } from 'lucide-react'
 import { Donut, KpiCard, brandRamp, type DonutSegment } from '@/components/visual'
 import { useTranslation } from 'react-i18next'
 import { apiPatch, apiPost, ApiError } from '@/lib/api'
@@ -23,7 +24,7 @@ import type { Project, ProjectMetrics } from '@/types/api'
 const EMPTY = { name: '', developer_name: '', location: '', starting_price: '', status: 'active' }
 
 export function ProjectsPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
   const user = useAuth((s) => s.user)
   const branding = useAuth((s) => s.branding)
@@ -126,6 +127,19 @@ export function ProjectsPage() {
   const projects = data?.projects ?? []
   const metricsById = new Map((data?.metrics ?? []).map((row) => [row.id, row]))
 
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
+  const [sortKey, setSortKey] = useState<'leads' | 'won' | 'name'>('leads')
+  const shownProjects = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    const list = (data?.projects ?? []).filter((p) =>
+      (!q || [p.name, p.location, p.developer_name, p.company?.name].some((v) => v?.toLowerCase().includes(q)))
+      && (!statusFilter || p.status === statusFilter))
+    const rows = new Map((data?.metrics ?? []).map((row) => [row.id, row]))
+    const by = (id: string) => (sortKey === 'won' ? rows.get(id)?.won : rows.get(id)?.leads) ?? -1
+    return sortKey === 'name' ? list.toSorted((a, b) => a.name.localeCompare(b.name, i18n.language)) : list.toSorted((a, b) => by(b.id) - by(a.id))
+  }, [data, search, statusFilter, sortKey, i18n.language])
+
   return (
     <>
       <PageHeader
@@ -170,8 +184,23 @@ export function ProjectsPage() {
             question a developer has is which of theirs is selling — a row of
             one-line facts answers "what is it called", which nobody is asking.
           */
-          <div className="grid gap-3 p-3 md:grid-cols-2 xl:grid-cols-3">
-            {projects.map((project) => (
+          <div className="space-y-3 p-3">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2" data-testid="projects-toolbar">
+              <div className="relative min-w-48 flex-1">
+                <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-[var(--color-ink-subtle)]" />
+                <input value={search} onChange={(e) => setSearch(e.target.value)} aria-label={t('common.search')} placeholder={t('common.search')} data-testid="projects-search" className="field w-full ps-9" />
+              </div>
+              <FilterChips label={t('common.status')} testId="projects-status" value={statusFilter} onChange={setStatusFilter} allLabel={t('common.all')}
+                options={[{ key: 'active', label: t('projects.statusActive') }, { key: 'paused', label: t('projects.statusPaused') }, { key: 'sold_out', label: t('projects.statusSoldOut') }]} />
+              <div className="flex items-center gap-1.5">
+                <span className="t-caption shrink-0">{t('users.sortBy')}</span>
+                <OptionChips label={t('users.sortBy')} testId="projects-sort" value={sortKey} onChange={(k) => setSortKey(k as 'leads' | 'won' | 'name')}
+                  options={[{ key: 'leads', label: t('projects.leadsCount') }, { key: 'won', label: t('campaignQuality.won') }, { key: 'name', label: t('projects.name') }]} />
+              </div>
+            </div>
+            {shownProjects.length === 0 && <p className="py-6 text-center text-[var(--color-ink-subtle)]">{t('common.noResults')}</p>}
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] gap-3">
+            {shownProjects.map((project) => (
               <ProjectCard
                 key={project.id}
                 project={project}
@@ -181,6 +210,7 @@ export function ProjectsPage() {
                 onEdit={() => openEdit(project)}
               />
             ))}
+            </div>
           </div>
         )}
       </Card>
@@ -268,7 +298,7 @@ export function ProjectsPage() {
           */}
           <fieldset className="space-y-2">
             <legend className="t-small mb-1 font-medium">{t('projects.team')}</legend>
-            <p className="t-caption">{t('projects.teamHint')}</p>
+            <Hint text={t('projects.teamHint')} />
 
             {assignees.length === 0 ? (
               <p className="t-caption">{t('projects.teamNobody')}</p>
@@ -331,6 +361,8 @@ function ProjectCard({
 }) {
   const { t, i18n } = useTranslation()
 
+  // A project with no metrics row has not been measured: it reads as a dash, never as zero.
+  const measured = metrics !== undefined
   const leads = metrics?.leads ?? 0
   const qualified = metrics?.qualified ?? 0
   const appointments = metrics?.appointments ?? 0
@@ -397,7 +429,7 @@ function ProjectCard({
           data-testid="project-leads"
         >
           <span className="t-metric block group-hover:text-[var(--brand)]">
-            {formatNumber(leads, i18n.language)}
+            {measured ? formatNumber(leads, i18n.language) : '—'}
           </span>
           <span className="t-caption">{t('projects.leadsCount')}</span>
         </Link>
@@ -445,19 +477,19 @@ function ProjectCard({
       <dl className="grid grid-cols-3 gap-2 px-4 py-3">
         <ProjectMetric
           label={t('campaignQuality.qualified')}
-          value={qualified}
-          hint={`${rate}%`}
+          value={measured ? qualified : null}
+          hint={measured ? `${rate}%` : undefined}
           to={`/leads?project_id=${project.id}&qualification_status=qualified`}
           testId="project-qualified"
         />
         <ProjectMetric
           label={t('campaignQuality.appointments')}
-          value={appointments}
+          value={measured ? appointments : null}
           to={`/leads?project_id=${project.id}&status[]=appointment`}
         />
         <ProjectMetric
           label={t('campaignQuality.won')}
-          value={won}
+          value={measured ? won : null}
           to={`/leads?project_id=${project.id}&status[]=won`}
         />
       </dl>
@@ -508,7 +540,7 @@ function ProjectMetric({
   testId,
 }: {
   label: string
-  value: number
+  value: number | null
   hint?: string
   to: string
   testId?: string
@@ -523,7 +555,7 @@ function ProjectMetric({
     >
       <dt className="t-caption truncate text-[0.8125rem]">{label}</dt>
       <dd className="mt-0.5 flex items-baseline gap-1.5">
-        <span className="t-metric-sm">{formatNumber(value, i18n.language)}</span>
+        <span className="t-metric-sm">{value === null ? '—' : formatNumber(value, i18n.language)}</span>
         {hint && (
           <span className="tabular text-[0.8125rem] text-[var(--color-ink-subtle)]" dir="ltr">
             {hint}

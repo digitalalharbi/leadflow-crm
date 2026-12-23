@@ -14,7 +14,7 @@ class ReportSchedule extends Model
 
     public const FREQUENCIES = ['daily', 'weekly', 'monthly'];
 
-    protected $fillable = ['report_share_id', 'frequency', 'weekday', 'month_day', 'send_hour', 'recipients', 'message', 'enabled', 'next_run_at', 'last_run_at', 'last_status', 'created_by'];
+    protected $fillable = ['report_share_id', 'frequency', 'weekday', 'month_day', 'send_hour', 'recipients', 'message', 'attach', 'enabled', 'next_run_at', 'last_run_at', 'last_status', 'created_by'];
 
     protected function casts(): array
     {

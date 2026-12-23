@@ -8,10 +8,12 @@ use App\Listeners\TellSomebodyAboutTheRepository;
 use App\Models\Project;
 use App\Models\ProjectRepository;
 use App\Models\RepositoryWebhookDelivery;
+use App\Support\JobFailures;
 use App\Support\TenantContext;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Turning one delivery into what the project screen shows.
@@ -119,7 +121,7 @@ class ProcessRepositoryDelivery implements ShouldQueue
                         $delivery->event,
                     );
                 }
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 // The message can carry a branch name, a commit message or a
                 // private repository's path, so the class and the line go to the
                 // log and the delivery keeps a key the screen can translate.
@@ -139,5 +141,17 @@ class ProcessRepositoryDelivery implements ShouldQueue
                 throw $e;
             }
         });
+    }
+
+    /** A delivery that never reached the reducer (a worker that died) is marked failed rather than left looking pending. */
+    public function failed(?Throwable $e): void
+    {
+        $delivery = RepositoryWebhookDelivery::withoutGlobalScopes()->find($this->deliveryId);
+
+        if ($delivery && ! in_array($delivery->status, [RepositoryWebhookDelivery::PROCESSED, RepositoryWebhookDelivery::IGNORED], true)) {
+            $delivery->forceFill(['status' => RepositoryWebhookDelivery::FAILED, 'error' => 'processing_failed', 'processed_at' => now()])->save();
+        }
+
+        JobFailures::record(null, 'ProcessRepositoryDelivery', $e);
     }
 }

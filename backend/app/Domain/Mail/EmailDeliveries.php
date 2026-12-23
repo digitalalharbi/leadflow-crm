@@ -2,6 +2,7 @@
 
 namespace App\Domain\Mail;
 
+use App\Domain\Reports\ReportAttachment;
 use App\Jobs\SendQueuedEmail;
 use App\Models\EmailDelivery;
 use App\Models\EmailDeliveryAttempt;
@@ -23,7 +24,7 @@ class EmailDeliveries
     public function __construct(private MailerRegistry $registry) {}
 
     /**
-     * @param  array{kind?:string,subject_type?:?string,subject_id?:?int,created_by?:?int}  $meta
+     * @param  array{kind?:string,subject_type?:?string,subject_id?:?int,created_by?:?int,attachment?:?array{share_id:int,format:string}}  $meta
      */
     public function queue(OutboundEmail $email, array $meta = [], ?User $by = null): EmailDelivery
     {
@@ -41,6 +42,7 @@ class EmailDeliveries
             'max_attempts' => count((array) config('leadflow_mail.backoff', [])) + 1,
             'subject_type' => $meta['subject_type'] ?? null, 'subject_id' => $meta['subject_id'] ?? null,
             'idempotency_key' => $key, 'created_by' => $by?->id ?? ($meta['created_by'] ?? null),
+            'attachment' => $meta['attachment'] ?? null,
         ]);
 
         SendQueuedEmail::dispatch($delivery->id)->onQueue((string) config('leadflow_mail.queue', 'default'))->afterCommit();
@@ -189,6 +191,7 @@ class EmailDeliveries
             // Stable across every attempt of this delivery.
             $d->uuid, ['kind' => $d->kind],
             replyTo: (string) config('leadflow_mail.reply_to'),
+            attachments: is_array($d->attachment) ? ReportAttachment::build($d->attachment) : [],
         );
     }
 }

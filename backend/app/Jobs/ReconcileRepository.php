@@ -9,10 +9,12 @@ use App\Listeners\TellSomebodyAboutTheRepository;
 use App\Models\Integration;
 use App\Models\Project;
 use App\Models\ProjectRepository;
+use App\Support\JobFailures;
 use App\Support\TenantContext;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Catching what the webhooks missed.
@@ -89,7 +91,7 @@ class ReconcileRepository implements ShouldQueue
 
             try {
                 $result = $providers->get($repository->provider)->changesSince($connection, $repository, $since);
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 Log::warning('github.reconcile_failed', [
                     'repository' => $repository->uuid,
                     'exception' => $e::class,
@@ -140,5 +142,15 @@ class ReconcileRepository implements ShouldQueue
     private function note(ProjectRepository $repository, string $error): void
     {
         $repository->forceFill(['last_error' => $error, 'last_sync_at' => now()])->save();
+    }
+
+    /** The sweep gave up: the repository shows that it could not be read, instead of a quiet "last synced" that is out of date. */
+    public function failed(?Throwable $e): void
+    {
+        $repository = ProjectRepository::withoutGlobalScopes()->find($this->repositoryId);
+
+        $repository?->forceFill(['last_error' => 'sync_failed', 'last_sync_at' => now()])->save();
+
+        JobFailures::record(null, 'ReconcileRepository', $e);
     }
 }

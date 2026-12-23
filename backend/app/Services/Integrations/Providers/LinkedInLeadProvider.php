@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\Http;
  * What the platform requires, from its documentation: the permission `r_marketing_leadgen_automation` (a separate
  * program; `r_ads` cannot read leads), a dated `LinkedIn-Version` header, the Rest.li 2.0 protocol header, URN values
  * in the query, and the member needing a role on the ad account and on the company page. LinkedIn also offers
- * `leadNotifications` webhooks, which need a validated public URL and are not built here: this provider polls.
+ * `leadNotifications` webhooks (see LinkedInLeadNotificationController), which tell us a response id that `fetchOne` reads.
+ * Polling stays as the safety net.
  *
  * An answer carries only a question id; the form definition says what each question is. When the definition cannot be
  * read, an answer is still recognised by its shape (an address with "@", a phone-like number) rather than dropped.
@@ -88,6 +89,34 @@ class LinkedInLeadProvider extends AbstractLeadProvider
         }
 
         return $rows;
+    }
+
+    /**
+     * One submission by id, for a `leadNotifications` delivery (which carries the response's id and nothing else).
+     * Null when LinkedIn has no such response; a refusal throws, its status the exception code.
+     */
+    public function fetchOne(Integration $integration, string $responseId): ?array
+    {
+        if (! $this->isConfigured($integration)) {
+            return null;
+        }
+
+        $http = $this->client((string) $integration->credentials['access_token']);
+        $response = $http->get(self::API.'/leadFormResponses/'.rawurlencode($responseId));
+
+        if ($response->status() === 404) {
+            return null;
+        }
+
+        if ($response->failed()) {
+            throw new \RuntimeException('LinkedIn API error: '.$response->status(), $response->status());
+        }
+
+        $element = (array) $response->json();
+        $element['id'] ??= $responseId;
+        $forms = [];
+
+        return $this->row($element, $http, $forms);
     }
 
     private function client(string $token): PendingRequest

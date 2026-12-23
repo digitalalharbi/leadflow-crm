@@ -221,6 +221,12 @@ class AutomationCentre
     /** The Action History, newest first, filtered the way a manager asks. */
     public function history(array $filters, int $perPage = 30, ?User $viewer = null)
     {
+        return $this->historyQuery($filters, $viewer)->paginate(min(100, max(10, $perPage)));
+    }
+
+    /** The same rows as {@see history()} without paging, for the export: same filters, same visibility. */
+    public function historyQuery(array $filters, ?User $viewer = null)
+    {
         return AutomationActionLog::query()
             // What the system did about a lead is as private as the lead.
             ->when($viewer && (! $viewer->seesAllLeads() || $viewer->isProjectScoped()), fn ($q) => $q->whereHas('lead', fn ($l) => $l->visibleTo($viewer)))
@@ -231,8 +237,7 @@ class AutomationCentre
             ->when($filters['rule'] ?? null, fn ($q, $uuid) => $q->whereHas('rule', fn ($r) => $r->where('uuid', $uuid)))
             ->when($filters['lead'] ?? null, fn ($q, $uuid) => $q->whereHas('lead', fn ($l) => $l->where('uuid', $uuid)))
             ->orderByDesc('happened_at')
-            ->orderByDesc('id')
-            ->paginate(min(100, max(10, $perPage)));
+            ->orderByDesc('id');
     }
 
     /** The human activities a summary compares against. */

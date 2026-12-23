@@ -9,7 +9,7 @@ import { FlowBuilder } from '@/components/automation/FlowBuilder'
 import { SimulationPanel } from '@/components/automation/SimulationPanel'
 import { fetchAssignableUsers, fetchLostReasons } from '@/features/leads'
 import { fetchMessageTemplates } from '@/features/conversations'
-import { SCHEDULE_TRIGGER, type RuleSchedule, isGroup, type AutomationRule, type AutomationSchema, type RuleAction, type RuleCondition, type RuleConditionItem } from '@/features/automation'
+import { CAP_CHOICES, SCHEDULE_TRIGGER, type RuleSchedule, isGroup, type AutomationRule, type AutomationSchema, type RuleAction, type RuleCondition, type RuleConditionItem } from '@/features/automation'
 
 /** A short fixed choice as chips (never a list): a small caption, then the options. */
 function Choice({ label, options, value, onChange, testId, disabled }: {
@@ -169,6 +169,8 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
   const [schedule, setSchedule] = useState<RuleSchedule>(rule?.schedule ?? { frequency: 'daily', hour: 9, repeat_after_days: 1 })
   const scheduled = trigger === SCHEDULE_TRIGGER
   const [priority, setPriority] = useState(String(rule?.priority ?? 100))
+  // The most actions this rule may carry out in a day; '' is no ceiling.
+  const [cap, setCap] = useState(rule?.daily_action_cap ? String(rule.daily_action_cap) : '')
   const [conditions, setConditions] = useState<RuleConditionItem[]>(rule?.conditions ?? [])
   const [conditionMatch, setConditionMatch] = useState(rule?.condition_match ?? 'all')
   const [actions, setActions] = useState<RuleAction[]>(
@@ -229,6 +231,7 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
       name,
       trigger,
       priority: Number(priority) || 100,
+      daily_action_cap: cap === '' ? null : Number(cap),
       // Sent even when empty: a rule with a trigger and no conditions fires on
       // every event of that kind, which is a thing people legitimately want.
       condition_match: conditionMatch,
@@ -350,6 +353,17 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
               options={schema.triggers.map((option) => ({ key: option, label: t(`automation.trigger.${option}`) }))}
             />
           )}
+
+          <Choice
+            label={t('automation.cap.label')}
+            testId="rule-cap"
+            value={cap}
+            onChange={setCap}
+            options={[
+              { key: '', label: t('automation.cap.none') },
+              ...[...new Set([...CAP_CHOICES, ...(rule?.daily_action_cap ? [rule.daily_action_cap] : [])])].toSorted((a, b) => a - b).map((n) => ({ key: String(n), label: String(n) })),
+            ]}
+          />
 
           <Input
             label={t('automation.priority')}

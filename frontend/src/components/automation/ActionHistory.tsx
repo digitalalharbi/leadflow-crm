@@ -1,15 +1,17 @@
 import { useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Mail, MessageCircle, Phone, RotateCw, Users } from 'lucide-react'
+import { ArrowLeft, Download, Mail, MessageCircle, Phone, Users, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, EmptyState, Skeleton } from '@/components/ui'
-import { decideHistory, fetchHistory, MAX_ATTEMPTS, type HistoryResult } from '@/features/automation'
+import { decideHistory, fetchHistory, type HistoryResult } from '@/features/automation'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { REASONS } from '@/features/messaging'
 import { FailureReason } from '@/components/messaging/FailureReason'
+import { RetryTimeline } from '@/components/automation/RetryTimeline'
+import { apiDownload } from '@/lib/api'
 import { cn } from '@/lib/cn'
 
 const RESULTS: Array<HistoryResult | ''> = ['', 'completed', 'recovered', 'waiting', 'needs_human', 'failed', 'skipped']
@@ -30,15 +32,17 @@ const CHANNEL_ICON: Record<string, LucideIcon> = { whatsapp: MessageCircle, emai
  * one line each: when, who, which rule, what, on which channel, what changed,
  * and how it ended. The proof that no step happened silently.
  */
-export function ActionHistory({ initialResult = '', initialReason = '' }: { initialResult?: HistoryResult | ''; initialReason?: string }) {
+export function ActionHistory({ initialResult = '', initialReason = '', initialRule = '' }: { initialResult?: HistoryResult | ''; initialReason?: string; initialRule?: string }) {
   const { t, i18n } = useTranslation()
   const [result, setResult] = useState<HistoryResult | ''>(initialResult)
   const [reason, setReason] = useState(initialReason)
+  // Narrowed to one rule when opened from its alert; cleared by the chip.
+  const [rule, setRule] = useState(initialRule)
   const [page, setPage] = useState(1)
 
   const { data, isLoading } = useQuery({
-    queryKey: ['automation-history', result, reason, page],
-    queryFn: () => fetchHistory({ result, page, reason: result === 'failed' ? reason : '' }),
+    queryKey: ['automation-history', result, reason, rule, page],
+    queryFn: () => fetchHistory({ result, page, rule, reason: result === 'failed' ? reason : '' }),
     placeholderData: keepPreviousData,
   })
 
@@ -58,7 +62,7 @@ export function ActionHistory({ initialResult = '', initialReason = '' }: { init
 
   return (
     <div className="space-y-3" data-testid="action-history">
-      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={t('automation.history.filter')}>
+      <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label={t('automation.history.filter')}>
         {RESULTS.map((key) => (
           <button
             key={key || 'all'}
@@ -75,6 +79,20 @@ export function ActionHistory({ initialResult = '', initialReason = '' }: { init
             {t(key ? `automation.result.${key}` : 'automation.history.all')}
           </button>
         ))}
+        {rule && (
+          <button type="button" onClick={() => { setRule(''); setPage(1) }} className="inline-flex items-center gap-1 rounded-full bg-[var(--brand-soft)] px-3 py-1.5 text-[0.9375rem] font-medium text-[var(--brand-text)]" data-testid="history-rule-chip" title={t('automation.history.clearRule')} aria-label={t('automation.history.clearRule')}>
+            <span className="max-w-[12rem] truncate">{data?.entries[0]?.rule ?? t('automation.history.rule')}</span>
+            <X className="size-3.5" aria-hidden />
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => void apiDownload('/automation/history/export', { result, rule, reason: result === 'failed' ? reason : '' }, 'automation-history.csv').catch((e) => toast(translateError(e), 'error'))}
+          className="ms-auto inline-flex size-9 items-center justify-center rounded-full bg-[var(--color-surface)] text-[var(--color-ink-muted)] shadow-[var(--shadow-card)] hover:text-[var(--color-ink)]"
+          title={t('automation.history.export')} aria-label={t('automation.history.export')} data-testid="history-export"
+        >
+          <Download className="size-4" aria-hidden />
+        </button>
       </div>
 
       {result === 'failed' && (
@@ -131,14 +149,7 @@ export function ActionHistory({ initialResult = '', initialReason = '' }: { init
                     {t(`automation.result.${entry.result}`)}
                   </span>
                   {(entry.attempts ?? 1) > 1 && (
-                    <span
-                      className="inline-flex w-fit items-center gap-1 rounded-full bg-[var(--color-chrome-fill)] px-2 py-0.5 text-[0.8125rem] font-medium text-[var(--color-ink-muted)] lg:col-span-full"
-                      title={entry.next_retry_at ? t('automation.history.nextTry', { time: time(entry.next_retry_at) }) : t('automation.history.tries', { n: entry.attempts, max: MAX_ATTEMPTS })}
-                      data-testid="history-attempts"
-                    >
-                      <RotateCw className="size-3.5" aria-hidden />
-                      {t('automation.history.tries', { n: entry.attempts, max: MAX_ATTEMPTS })}
-                    </span>
+                    <span className="lg:col-span-full" data-testid="history-attempts"><RetryTimeline entry={entry} time={time} /></span>
                   )}
                   {entry.reason && (
                     <span className="lg:col-span-full" data-testid="history-reason"><FailureReason {...entry.reason} /></span>

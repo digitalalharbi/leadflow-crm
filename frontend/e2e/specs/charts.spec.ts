@@ -97,15 +97,11 @@ test.describe('الرسوم البيانية — charts', () => {
    * forty reached an appointment, this says how long the ten waited.
    */
   test('the dashboard says where deals stall', async ({ page }) => {
-    // The analytics section folds by default — a rep opening the app at 9am
-    // wants the numbers and the two lists, not eight charts. A manager reading
-    // the funnel opens it, and so does this test.
-    await page.getByTestId('toggle-analytics').click()
-
-    const card = page.getByTestId('velocity-card')
+    // The analytics board opens on speed: three steps, the median wait at each.
+    const card = page.getByTestId('analytics-board')
 
     await expect(card).toBeVisible()
-    await expect(card).toContainText('من الوصول إلى أول تواصل')
+    await expect(card.getByTestId('velocity-steps')).toContainText('من الوصول إلى أول تواصل')
   })
 
   /**
@@ -119,9 +115,7 @@ test.describe('الرسوم البيانية — charts', () => {
    * VelocityChart.test.tsx; what belongs here is that real data arrives.
    */
   test('every step of the velocity chart carries a median', async ({ page }) => {
-    await page.getByTestId('toggle-analytics').click()
-
-    const steps = page.getByTestId('velocity-card').getByTestId('velocity-steps')
+    const steps = page.getByTestId('analytics-board').getByTestId('velocity-steps')
 
     await expect(steps).toBeVisible()
 
@@ -135,25 +129,20 @@ test.describe('الرسوم البيانية — charts', () => {
     expect(text).toMatch(/أيام|يوم|يومان/)
   })
 
-  /**
-   * A ranked bar chart silently means "longer is better". That is true of
-   * every measure on the team tab except response time, where the longest bar
-   * is the worst rep — so the chart says which way it is pointing, every time,
-   * and sorts accordingly. A chart that reverses its meaning without saying so
-   * is worse than no chart: it is confidently wrong.
+  /*
+   * The team tab is the three shared boards: the funnel, the people on one ring and ranked list, and
+   * this period against the one before. A rate switches the list but never feeds the ring.
    */
-  test('the team comparison says which direction is good', async ({ page }) => {
+  test('the team is on the shared boards and a rate never feeds the ring', async ({ page }) => {
     await page.goto('/reports')
     await page.getByRole('button', { name: 'فريق المبيعات' }).click()
 
-    const chart = page.getByTestId('team-comparison')
-    await expect(chart).toBeVisible()
-    await expect(chart).toContainText('الأعلى أفضل')
+    await expect(page.getByTestId('team-funnel')).toBeVisible()
+    const board = page.getByTestId('team-board')
+    await expect(board).toBeVisible()
 
-    await page.getByTestId('team-measure-avg_first_contact_seconds').click()
-
-    await expect(chart).toContainText('الأقل أفضل')
-    await expect(chart).not.toContainText('الأعلى أفضل')
+    await board.getByTestId('ranked-metric-win_rate').click()
+    await expect(board.getByTestId('ranked-total')).toHaveText('—')
   })
 
   test('the time axis is not mirrored by the RTL page', async ({ page }) => {

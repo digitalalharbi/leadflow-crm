@@ -20,8 +20,10 @@ import { Tabs } from '@/components/ui'
 import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
 import { BusinessOverview } from '@/components/platform/BusinessOverview'
 import { PlansManager } from '@/components/platform/PlansManager'
+import { PlatformApps } from '@/components/platform/PlatformApps'
 import { PlatformSettings } from '@/components/platform/PlatformSettings'
 import { PlatformAuditList, SupportSessions } from '@/components/platform/SupportAndAudit'
+import { QueueBoard } from '@/components/platform/QueueBoard'
 import { PlatformSecurity } from '@/components/platform/PlatformSecurity'
 import { SubscriptionManager } from '@/components/platform/SubscriptionManager'
 import { stashPlatformToken } from '@/lib/support'
@@ -77,7 +79,7 @@ const EMPTY_FORM = {
   admin_email: '',
 }
 
-const SECTIONS = ['companies', 'business', 'plans', 'settings', 'support', 'audit', 'security'] as const
+const SECTIONS = ['companies', 'business', 'plans', 'apps', 'settings', 'support', 'audit', 'security', 'queues'] as const
 type Section = (typeof SECTIONS)[number]
 
 export function PlatformPage() {
@@ -176,10 +178,12 @@ export function PlatformPage() {
 
       {section === 'business' && <BusinessOverview />}
       {section === 'plans' && <PlansManager />}
+      {section === 'apps' && <PlatformApps />}
       {section === 'settings' && <PlatformSettings />}
       {section === 'support' && <SupportSessions />}
       {section === 'audit' && <PlatformAuditList />}
       {section === 'security' && <PlatformSecurity />}
+      {section === 'queues' && <QueueBoard />}
 
       {section === 'companies' && (<>
       {/*

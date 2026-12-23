@@ -67,6 +67,8 @@ class PlatformSettings
 
         'linkedin.client_id' => ['linkedin', self::TEXT, ['integrations.linkedin.client_id'], ['max:200']],
         'linkedin.client_secret' => ['linkedin', self::SECRET, ['integrations.linkedin.client_secret']],
+        // On only once LinkedIn has approved the app for the Lead Sync program: asking for its scope before then makes LinkedIn refuse the whole approval.
+        'linkedin.lead_sync' => ['linkedin', self::BOOL, ['integrations.linkedin.lead_sync']],
 
         'google_ads.client_id' => ['google', self::TEXT, ['integrations.google_ads.client_id'], ['max:200', 'regex:/^[A-Za-z0-9._-]+\.apps\.googleusercontent\.com$/']],
         'google_ads.client_secret' => ['google', self::SECRET, ['integrations.google_ads.client_secret']],
@@ -93,6 +95,17 @@ class PlatformSettings
         'google' => ['google_ads.client_id', 'google_ads.client_secret', 'google_ads.developer_token'],
     ];
 
+    /**
+     * App ids are not secrets to the platform, but the console treats them as write-only too: it learns that one is
+     * set and its last four characters, never the whole id, so a screenshot of the screen leaks nothing usable.
+     *
+     * @var list<string>
+     */
+    public const MASKED = [
+        'meta.app_id', 'tiktok.app_id', 'snapchat.client_id', 'linkedin.client_id', 'google_ads.client_id',
+        'google_sheets.client_id', 'mailbox.google_client_id', 'mailbox.microsoft_client_id',
+    ];
+
     /** What the environment gave each config path before any console value was applied. */
     private array $original = [];
 
@@ -104,6 +117,12 @@ class PlatformSettings
     public static function type(string $key): string
     {
         return self::REGISTRY[$key][1];
+    }
+
+    /** The last four characters behind a bullet mark; an id shorter than that shows only the mark. */
+    public static function lastFour(string $value): string
+    {
+        return '••••'.(mb_strlen($value) > 8 ? mb_substr($value, -4) : '');
     }
 
     public static function groups(): array
@@ -163,7 +182,8 @@ class PlatformSettings
                 'source' => $source,
                 'configured' => $source !== 'unset',
                 'updated_at' => $saved[$key] ?? null,
-                'value' => $type === self::SECRET || $source === 'unset' ? null : config($path),
+                'value' => $type === self::SECRET || $source === 'unset' || in_array($key, self::MASKED, true) ? null : config($path),
+                'mask' => in_array($key, self::MASKED, true) && $source !== 'unset' ? self::lastFour((string) config($path)) : null,
             ];
         })->values()->all();
     }

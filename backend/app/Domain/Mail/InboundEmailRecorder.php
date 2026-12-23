@@ -28,7 +28,7 @@ class InboundEmailRecorder
     public function __construct(private readonly ActivityLogger $activities, private readonly LeadScoringService $scoring) {}
 
     /** @return 'recorded'|'duplicate' */
-    public function record(Lead $lead, string $provider, ?string $providerMessageId, string $subject, string $body): string
+    public function record(Lead $lead, string $provider, ?string $providerMessageId, string $subject, string $body, ?int $mailboxId = null): string
     {
         $messageId = $providerMessageId !== null ? (trim($providerMessageId, '<> ') ?: null) : null;
 
@@ -52,6 +52,8 @@ class InboundEmailRecorder
                 'subject' => Str::limit(trim($subject), 250, ''),
                 'body' => Str::limit(trim($body), 10000, ''),
                 'status' => MessageStatus::Received,
+                // Which connected mailbox it was read from, so the thread and the health strip can say so.
+                'context' => $mailboxId !== null ? ['mailbox_id' => $mailboxId] : null,
             ]);
         } catch (UniqueConstraintViolationException) {
             // Two workers read the same message at once: the index decided, and the other one already wrote it.

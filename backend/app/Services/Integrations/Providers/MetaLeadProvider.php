@@ -4,6 +4,7 @@ namespace App\Services\Integrations\Providers;
 
 use App\Enums\IntegrationProvider;
 use App\Models\Integration;
+use App\Services\Integrations\PullWindow;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 
@@ -13,8 +14,6 @@ use Illuminate\Support\Facades\Http;
  */
 class MetaLeadProvider extends AbstractLeadProvider
 {
-    private const SLACK_DAYS = 3;
-
     private const MAX_PAGES = 20;
 
     private const HISTORY_PAGES = 50;
@@ -55,6 +54,8 @@ class MetaLeadProvider extends AbstractLeadProvider
      */
     public function fetch(Integration $integration): array
     {
+        $this->stats = ['pages' => 0];
+
         if (! $this->isConfigured($integration)) {
             return [];
         }
@@ -91,18 +92,14 @@ class MetaLeadProvider extends AbstractLeadProvider
          * followed page after page: a burst of more than a hundred is not cut off. A first read takes one page only;
          * older enquiries are brought in when somebody asks for the history.
          */
-        $since = $integration->last_synced_at;
+        $since = PullWindow::since($integration);
         $query = ['limit' => 100, 'fields' => 'id,created_time,field_data,form_id,ad_id,ad_name,adset_id,adset_name,campaign_id,campaign_name,platform,is_organic'];
 
         if ($since !== null) {
-            $query['filtering'] = json_encode([['field' => 'time_created', 'operator' => 'GREATER_THAN', 'value' => $since->copy()->subDays(self::SLACK_DAYS)->getTimestamp()]]);
+            $query['filtering'] = json_encode([['field' => 'time_created', 'operator' => 'GREATER_THAN', 'value' => $since->getTimestamp()]]);
         }
 
-        return $this->pages("https://graph.facebook.com/v21.0/{$formId}/leads", $query, $token, match (true) {
-            (bool) Arr::get($integration->config, 'all_history') => self::HISTORY_PAGES,
-            $since === null => 1,
-            default => self::MAX_PAGES,
-        });
+        return $this->pages("https://graph.facebook.com/v21.0/{$formId}/leads", $query, $token, $this->pageBudget($integration, self::MAX_PAGES, self::HISTORY_PAGES));
     }
 
     private function pages(string $url, array $query, string $token, int $limit): array
@@ -112,9 +109,8 @@ class MetaLeadProvider extends AbstractLeadProvider
         for ($page = 0; $page < $limit; $page++) {
             $response = Http::withToken($token)->timeout(30)->get($url, $query);
 
-            if ($response->failed()) {
-                throw new \RuntimeException('Meta Graph API error: '.$response->status());
-            }
+            $this->guard($response, 'Meta Graph API');
+            $this->stats['pages']++;
 
             array_push($rows, ...$response->json('data', []));
             $next = (string) $response->json('paging.next', '');

@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, Ban, Check, CheckCheck, Clock, ExternalLink, Send } from 'lucide-react'
+import { AlertTriangle, Ban, Bot, Check, CheckCheck, Clock, ExternalLink, Send, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
-  fetchLeadMessages, fetchMessageTemplates, fetchWhatsappCapability,
+  cancelScheduledWhatsapp, fetchLeadMessages, fetchMessageTemplates, fetchWhatsappCapability,
   previewTemplate, sendLeadMessage, setWhatsappOptOut,
 } from '@/features/conversations'
 import { DraftReplyButton } from '@/components/ai/DraftReplyButton'
@@ -14,6 +14,20 @@ import { OptionChips } from '@/components/boards/FilterChips'
 import { Badge, Button, Card, CardBody, CardHeader, Skeleton, Textarea } from '@/components/ui'
 import type { Lead, LeadMessage } from '@/types/api'
 import { cn } from '@/lib/cn'
+
+type When = 'now' | 'hour' | 'tomorrow' | 'custom'
+const WHEN: When[] = ['now', 'hour', 'tomorrow', 'custom']
+
+/** A local moment as the server wants it; null for "now" and for a custom time not yet filled in. */
+function sendAtOf(when: When, custom: string): string | undefined {
+  const at = new Date()
+  if (when === 'now') return undefined
+  if (when === 'hour') at.setHours(at.getHours() + 1)
+  else if (when === 'tomorrow') { at.setDate(at.getDate() + 1); at.setHours(9, 0, 0, 0) }
+  else if (custom) return new Date(custom).toISOString()
+  else return undefined
+  return at.toISOString()
+}
 
 /**
  * The conversation with one lead. Deliberately not an inbox: no cross-lead
@@ -29,6 +43,8 @@ export function Conversation({ lead }: { lead: Lead }) {
   const [body, setBody] = useState('')
   const [templateId, setTemplateId] = useState('')
   const [page, setPage] = useState(1)
+  const [when, setWhen] = useState<When>('now')
+  const [custom, setCustom] = useState('')
 
   // The capability endpoint, not the settings one: a rep may not read which
   // credentials are stored, but needs to know whether this button sends.
@@ -51,7 +67,8 @@ export function Conversation({ lead }: { lead: Lead }) {
      * which is a worse lie than the "فشل الإرسال" it replaced.
      */
     refetchInterval: (query) =>
-      query.state.data?.data.some((message) => message.channel === 'whatsapp' && message.status === 'pending')
+      // A message waiting for a time it was given is not in flight: it is polled when its time comes, not before.
+      query.state.data?.data.some((message) => message.channel === 'whatsapp' && message.status === 'pending' && !(message.scheduled_for && new Date(message.scheduled_for) > new Date()))
         ? 10_000
         : false,
   })
@@ -69,10 +86,12 @@ export function Conversation({ lead }: { lead: Lead }) {
   })
 
   const send = useMutation({
-    mutationFn: () => sendLeadMessage(lead.id, { body, template_uuid: templateId || undefined }),
+    mutationFn: () => sendLeadMessage(lead.id, { body, template_uuid: templateId || undefined, scheduled_for: sendAtOf(when, custom) }),
     onSuccess: (result) => {
       setBody('')
       setTemplateId('')
+      setWhen('now')
+      setCustom('')
       void queryClient.invalidateQueries({ queryKey: ['lead-messages', lead.id] })
       void queryClient.invalidateQueries({ queryKey: ['lead', lead.id] })
 
@@ -82,6 +101,12 @@ export function Conversation({ lead }: { lead: Lead }) {
         toast(result.message.failure_reason ?? t('whatsapp.status.failed'), 'error')
       }
     },
+    onError: (e) => toast(translateError(e), 'error'),
+  })
+
+  const cancel = useMutation({
+    mutationFn: (messageId: string) => cancelScheduledWhatsapp(lead.id, messageId),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['lead-messages', lead.id] }),
     onError: (e) => toast(translateError(e), 'error'),
   })
 
@@ -154,7 +179,7 @@ export function Conversation({ lead }: { lead: Lead }) {
               </div>
             )}
             {messages.map((message) => (
-              <MessageBubble key={message.id} message={message} />
+              <MessageBubble key={message.id} message={message} onCancel={() => cancel.mutate(message.id)} />
             ))}
           </div>
         )}
@@ -182,17 +207,40 @@ export function Conversation({ lead }: { lead: Lead }) {
             onChange={(e) => setBody(e.target.value)}
           />
 
+          {canSend && !optedOut && (
+            <div className="flex flex-wrap items-center gap-2" data-testid="whatsapp-when">
+              <Clock className="size-4 text-[var(--color-ink-subtle)]" aria-hidden />
+              <OptionChips
+                label={t('whatsapp.when')}
+                testId="whatsapp-when-chips"
+                value={when}
+                onChange={(key) => setWhen(key as When)}
+                options={WHEN.map((key) => ({ key, label: t(`whatsapp.when_${key}`) }))}
+              />
+              {when === 'custom' && (
+                <input
+                  type="datetime-local"
+                  value={custom}
+                  onChange={(e) => setCustom(e.target.value)}
+                  aria-label={t('whatsapp.when_custom')}
+                  data-testid="whatsapp-schedule"
+                  className="rounded-[var(--radius-control)] border border-[var(--color-line)] bg-transparent px-2 py-1 text-[0.875rem]"
+                />
+              )}
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center gap-2">
             {!optedOut && <DraftReplyButton leadId={lead.id} channel="whatsapp" onDraft={(text) => { setTemplateId(''); setBody(text) }} />}
             {canSend ? (
               <Button
                 onClick={() => send.mutate()}
                 loading={send.isPending}
-                disabled={body.trim().length === 0}
+                disabled={(body.trim().length === 0 && !templateId) || (when === 'custom' && !custom)}
                 data-testid="send-message"
               >
-                <Send className="size-4" />
-                {t('whatsapp.sendVia')}
+                {when === 'now' ? <Send className="size-4" /> : <Clock className="size-4" />}
+                {when === 'now' ? t('whatsapp.sendVia') : t('whatsapp.schedule')}
               </Button>
             ) : (
               /*
@@ -225,7 +273,8 @@ export function Conversation({ lead }: { lead: Lead }) {
   )
 }
 
-function MessageBubble({ message }: { message: LeadMessage }) {
+function MessageBubble({ message, onCancel }: { message: LeadMessage; onCancel: () => void }) {
+  const { t } = useTranslation()
   const outbound = message.direction === 'outbound'
 
   return (
@@ -239,8 +288,15 @@ function MessageBubble({ message }: { message: LeadMessage }) {
           message.status === 'failed' && 'ring-1 ring-[var(--color-status-lost)]',
         )}
       >
-        {message.template_name && (
-          <p className="mb-1 text-[0.8125rem] text-[var(--color-ink-subtle)]">{message.template_name}</p>
+        {(message.template_name || message.automated) && (
+          <p className="mb-1 flex items-center gap-1.5 text-[0.8125rem] text-[var(--color-ink-subtle)]">
+            {message.automated && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-chrome-fill)] px-1.5" title={t('whatsapp.automated')} data-testid="message-automated">
+                <Bot className="size-3" aria-hidden />{t('whatsapp.automated')}
+              </span>
+            )}
+            {message.template_name}
+          </p>
         )}
 
         <p className="whitespace-pre-wrap break-words">{message.body}</p>
@@ -252,6 +308,16 @@ function MessageBubble({ message }: { message: LeadMessage }) {
           <span className="tabular">{formatDateTime(message.created_at)}</span>
           {outbound && <StatusMark message={message} />}
         </div>
+
+        {message.status === 'pending' && message.scheduled_for && new Date(message.scheduled_for) > new Date() && (
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-[0.8125rem] text-[var(--color-ink-muted)]" data-testid="message-scheduled">
+            <Clock className="size-3" aria-hidden />
+            {t('whatsapp.scheduledFor', { time: formatDateTime(message.scheduled_for) })}
+            <button type="button" onClick={onCancel} className="inline-flex items-center gap-0.5 underline" data-testid="cancel-scheduled">
+              <X className="size-3" aria-hidden />{t('whatsapp.cancelSchedule')}
+            </button>
+          </p>
+        )}
 
         {message.status === 'failed' && message.failure_reason && (
           <p className="mt-1 text-[0.8125rem] text-[var(--color-status-lost)]">{message.failure_reason}</p>

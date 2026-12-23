@@ -126,6 +126,54 @@ class SnapchatLeadWebhookTest extends TestCase
         $this->assertArrayNotHasKey('hmac_secrets', Integration::withoutGlobalScopes()->where('tenant_id', $this->a['tenant']->id)->where('provider', 'snapchat')->sole()->credentials);
     }
 
+    public function test_the_secret_is_shown_once_and_the_form_list_never_carries_it_nor_another_workspaces_forms(): void
+    {
+        [$keyA] = $this->setUpWorkspace($this->a);
+        $this->setUpWorkspace($this->b);
+        Http::fake(['adsapi.snapchat.com/v1/lead_gen/integrations/public_webhook' => Http::response(['integration' => ['hmacSecret' => 'shh-once']])]);
+
+        $this->actingAs($this->a['admin'])->postJson('/api/v1/ad-connections/snapchat/lead-webhook', ['form_id' => 'F1'])
+            ->assertOk()->assertJsonPath('data.secret', 'shh-once')->assertJsonPath('data.form_id', 'F1');
+        Http::fake(['adsapi.snapchat.com/v1/lead_gen/integrations/public_webhook' => Http::response(['integration' => ['hmacSecret' => 'shh-b']])]);
+        $this->actingAs($this->b['admin'])->postJson('/api/v1/ad-connections/snapchat/lead-webhook', ['form_id' => 'FB'])->assertOk();
+
+        $list = $this->actingAs($this->a['admin'])->getJson('/api/v1/ad-connections/snapchat/lead-webhook')->assertOk();
+        $this->assertStringNotContainsString('shh-once', $list->getContent());
+        $this->assertStringNotContainsString('shh-b', $list->getContent());
+        $list->assertJsonCount(1, 'data.forms')->assertJsonPath('data.forms.0.form_id', 'F1')->assertJsonPath('data.forms.0.received', null);
+        $this->assertStringContainsString($keyA, $list->json('data.webhook_url'));
+        // A person without access to integrations reads nothing.
+        $this->actingAs($this->makeUser($this->a['tenant']))->getJson('/api/v1/ad-connections/snapchat/lead-webhook')->assertForbidden();
+    }
+
+    public function test_a_signed_delivery_is_counted_against_its_own_form_only(): void
+    {
+        [$key, $integration] = $this->setUpWorkspace($this->a);
+        Http::fake(['adsapi.snapchat.com/v1/lead_gen/integrations/public_webhook' => Http::response(['integration' => ['hmacSecret' => 'shh-count']])]);
+        $this->actingAs($this->a['admin'])->postJson('/api/v1/ad-connections/snapchat/lead-webhook', ['form_id' => 'F1'])->assertOk();
+        $this->actingAs($this->a['admin'])->postJson('/api/v1/ad-connections/snapchat/lead-webhook', ['form_id' => 'F2'])->assertOk();
+
+        app('auth')->forgetGuards();
+        $body = json_encode($this->lead('C1', '0512345670'));
+        $this->call('POST', "/api/v1/integrations/snapchat/webhook/{$key}", [], [], [], $this->server($this->sign($body, 'shh-count')), $body)->assertOk();
+
+        $forms = collect($this->actingAs($this->a['admin'])->getJson('/api/v1/ad-connections/snapchat/lead-webhook')->json('data.forms'))->keyBy('form_id');
+        $this->assertSame(1, $forms['F1']['received']);
+        $this->assertNotNull($forms['F1']['last_delivery_at']);
+        $this->assertNull($forms['F2']['received']);
+        $this->assertNull($forms['F2']['last_delivery_at']);
+    }
+
+    public function test_the_connection_reports_when_its_token_was_last_renewed(): void
+    {
+        $this->setUpWorkspace($this->a);
+        $this->asTenant($this->a['tenant'], fn () => AdConnection::query()->where('platform', 'snapchat')->first()->forceFill(['config' => ['via' => 'oauth', 'renewed_at' => '2026-12-20T10:00:00+00:00', 'needs_reconnect' => true]])->save());
+
+        $this->actingAs($this->a['admin'])->getJson('/api/v1/ad-connections/snapchat')->assertOk()
+            ->assertJsonPath('data.connection.reconnect.needed', true)
+            ->assertJsonPath('data.connection.reconnect.renewed_at', '2026-12-20T10:00:00+00:00');
+    }
+
     private function server(array $headers): array
     {
         $server = [];

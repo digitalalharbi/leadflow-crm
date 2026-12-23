@@ -3,6 +3,7 @@
 namespace App\Services\Leads;
 
 use App\Domain\Qualification\ProjectQualification;
+use App\Domain\Qualification\QualificationEngine;
 use App\Enums\ActivityType;
 use App\Enums\FollowUpOutcome;
 use App\Enums\LeadTemperature;
@@ -326,6 +327,18 @@ class LeadScoringService
      */
     public function qualificationStatus(Lead $lead): QualificationStatus
     {
+        // A person's decision stands: answers and rules never move it.
+        if ($lead->qualification_source === QualificationEngine::SOURCE_MANUAL && $lead->qualification_status !== null) {
+            return $lead->qualification_status;
+        }
+
+        // The workspace's own rules, when it has turned them on, decide for the leads nobody has judged.
+        $ruled = app(QualificationEngine::class)->fill($lead);
+
+        if ($ruled !== null) {
+            return $ruled;
+        }
+
         $project = app(ProjectQualification::class);
         $asked = $project->questionsFor($lead);
 

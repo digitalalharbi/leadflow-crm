@@ -26,6 +26,9 @@ Schedule::command('leadflow:sweep-sla')->everyFiveMinutes()->withoutOverlapping(
  */
 Schedule::command('leadflow:sweep-conversions')->everyFifteenMinutes()->withoutOverlapping();
 
+// A scheduled WhatsApp message and an inbox auto-reply start from delayed jobs; this catches the ones whose job was lost.
+Schedule::command('leadflow:sweep-inbox-messaging')->everyTenMinutes()->withoutOverlapping();
+
 // A scheduled email campaign starts from its delayed job; this catches one whose job was lost.
 Schedule::command('leadflow:sweep-campaigns')->everyFiveMinutes()->withoutOverlapping();
 
@@ -120,6 +123,9 @@ Schedule::command('leadflow:sweep-reminders')->everyTenMinutes()->withoutOverlap
 
 Schedule::command('leadflow:sweep-no-reply')->everyFiveMinutes()->withoutOverlapping()
     ->after(fn () => RoutineClock::stamp('no_reply_review'));
+
+// The workspaces' own qualification rules, for the criteria that change with time alone (a reply that never came).
+Schedule::command('leadflow:qualify --apply --enabled-only')->hourly()->withoutOverlapping();
 
 Schedule::command('leadflow:run-routines')->everyFiveMinutes()->withoutOverlapping();
 

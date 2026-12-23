@@ -4,11 +4,13 @@ namespace App\Jobs;
 
 use App\Domain\Git\Verification\PublicUrl;
 use App\Models\RepositoryDeployment;
+use App\Support\JobFailures;
 use App\Support\TenantContext;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Asking the application whether it is actually there.
@@ -74,7 +76,7 @@ class VerifyDeployment implements ShouldQueue
                 // a checked URL into an unchecked one.
                 ->withoutRedirecting()
                 ->get((string) $deployment->environment_url);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             Log::info('github.deployment_unreachable', [
                 'deployment' => $deployment->id,
                 'exception' => $e::class,
@@ -98,5 +100,17 @@ class VerifyDeployment implements ShouldQueue
         $deployment->forceFill($alive
             ? ['verification_status' => 'verified', 'verified_at' => now()]
             : ['verification_status' => 'failed', 'verified_at' => null])->save();
+    }
+
+    /** A check that could not run is "failed", not left unverified in a way that reads as "not yet": the project shows it. */
+    public function failed(?Throwable $e): void
+    {
+        $deployment = RepositoryDeployment::withoutGlobalScopes()->find($this->deploymentId);
+
+        if ($deployment && $deployment->verification_status !== 'verified') {
+            $deployment->forceFill(['verification_status' => 'failed', 'verified_at' => null])->save();
+        }
+
+        JobFailures::record(null, 'VerifyDeployment', $e);
     }
 }

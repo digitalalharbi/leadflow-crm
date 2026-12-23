@@ -14,9 +14,28 @@ use App\Models\Integration;
 class ApprovedCredentials
 {
     /** provider => the name its lead adapter reads the account id under */
-    public const ACCOUNT_KEY = ['tiktok' => 'advertiser_id', 'snapchat' => 'ad_account_id'];
+    public const ACCOUNT_KEY = ['tiktok' => 'advertiser_id', 'snapchat' => 'ad_account_id', 'linkedin' => 'account_id'];
+
+    public const X_KEYS = ['consumer_key', 'consumer_secret', 'access_token', 'access_token_secret'];
 
     public function __construct(private AdOAuth $oauth) {}
+
+    /** Whether this source borrows an approval's token (so a refused token can be refreshed, not just reported). */
+    public function borrows(Integration $integration): bool
+    {
+        return ($integration->config['via'] ?? null) === 'ads';
+    }
+
+    /** Makes the next `resolved()` fetch a fresh token. */
+    public function forget(Integration $integration): void
+    {
+        $platform = $integration->provider instanceof IntegrationProvider ? $integration->provider->value : (string) $integration->provider;
+        $connection = AdConnection::query()->where('platform', $platform)->where('is_active', true)->first();
+
+        if ($connection !== null) {
+            $this->oauth->forgetToken($connection);
+        }
+    }
 
     /** The integration as its adapter should see it: an unsaved copy with the token, or the integration itself. */
     public function resolved(Integration $integration): Integration
@@ -27,9 +46,17 @@ class ApprovedCredentials
 
         $platform = $integration->provider instanceof IntegrationProvider ? $integration->provider->value : (string) $integration->provider;
         $connection = AdConnection::query()->where('platform', $platform)->where('is_active', true)->first();
-        $token = $connection ? $this->oauth->accessToken($connection) : null;
-
         $copy = clone $integration;
+
+        // X signs every call with four keys the workspace holds; there is no single token to borrow.
+        if ($platform === 'x') {
+            $keys = $connection ? array_map(fn ($k) => $connection->credential($k), array_combine(self::X_KEYS, self::X_KEYS)) : [];
+            $copy->credentials = array_filter($keys + ($integration->credentials ?? []), 'filled');
+
+            return $copy;
+        }
+
+        $token = $connection ? $this->oauth->accessToken($connection) : null;
         $copy->credentials = array_filter(['access_token' => $token] + ($integration->credentials ?? []), 'filled');
 
         return $copy;

@@ -37,6 +37,9 @@ interface LeadProviderInterface
      */
     public function pullsLeads(): bool;
 
+    /** What the last `fetch()` did (pages walked), for the sync history. @return array{pages:int} */
+    public function lastStats(): array;
+
     /** Credential keys this provider needs, used to render the settings form. */
     public function requiredCredentials(): array;
 }

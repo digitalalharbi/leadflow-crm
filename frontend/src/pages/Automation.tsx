@@ -2,9 +2,11 @@ import { LastUpdated } from '@/components/ui/LastUpdated'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, Sparkles, Zap } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { SimulationPanel } from '@/components/automation/SimulationPanel'
+import { DryRunPanel } from '@/components/automation/DryRunPanel'
+import { RuleFlowBoard } from '@/components/automation/RuleFlowBoard'
 import {
   createRule, deleteRule, fetchAutomationSummary, fetchInsights, fetchRules, fetchSchema, fetchTemplates,
   installTemplate, previewRule, updateRule, type AutomationRule, type HistoryResult,
@@ -46,7 +48,10 @@ export function AutomationPage() {
 
   // The builder's catalogue is needed only once somebody opens the editor.
   const schema = useQuery({ queryKey: ['automation-schema'], queryFn: fetchSchema, enabled: editing !== null })
-  const [tab, setTab] = useState<'rules' | 'history' | 'routines' | 'agents'>('rules')
+  // An alert links here with `?tab=history&rule=<id>`: open that rule's history.
+  const [params] = useSearchParams()
+  const linkedRule = /^[0-9a-f-]{36}$/i.test(params.get('rule') ?? '') ? (params.get('rule') as string) : ''
+  const [tab, setTab] = useState<'rules' | 'history' | 'routines' | 'agents'>(params.get('tab') === 'history' ? 'history' : 'rules')
   const [days, setDays] = useState(7)
   const [search, setSearch] = useState('')
   const [showAllTemplates, setShowAllTemplates] = useState(false)
@@ -326,7 +331,7 @@ export function AutomationPage() {
         </>
       )}
 
-      {tab === 'history' && <ActionHistory key={`${historyResult}:${historyReason}`} initialResult={historyResult} initialReason={historyReason} />}
+      {tab === 'history' && <ActionHistory key={`${historyResult}:${historyReason}`} initialResult={historyResult} initialReason={historyReason} initialRule={linkedRule} />}
       {tab === 'routines' && <RoutinesPanel />}
       {tab === 'agents' && <AgentsPanel />}
 
@@ -351,6 +356,8 @@ export function AutomationPage() {
         testId="automation-preview-drawer"
         title={t('automation.previewTitle', { name: previewing?.name ?? '' })}
       >
+        {previewing && <div className="mb-4"><RuleFlowBoard rule={previewing} testId="preview-board" /></div>}
+        {previewing && previewing.trigger !== SCHEDULE_TRIGGER && <div className="mb-4 border-b border-[var(--color-border)] pb-4"><DryRunPanel key={previewing.id} rule={previewing} /></div>}
         {preview.isLoading ? (
           <SkeletonCards count={1} />
         ) : preview.data ? (

@@ -1,0 +1,66 @@
+import { queryOptions } from '@tanstack/react-query'
+import { apiGet } from '@/lib/api'
+
+export type SyncState = 'ok' | 'late' | 'failing' | 'backoff' | 'awaiting' | 'paused' | 'push'
+
+export interface SyncRunShape {
+  ran_at: string
+  fetched: number
+  created: number
+  updated: number
+  deduped: number
+  failed: number
+  pages: number
+  window_from: string | null
+  error: string | null
+}
+
+export interface SyncSource {
+  id: string
+  provider: string
+  name: string | null
+  mode: 'pull' | 'push'
+  active: boolean
+  state: SyncState
+  last_synced_at: string | null
+  last_event_at: string | null
+  next_run_at: string | null
+  last_error: string | null
+  consecutive_failures: number
+  unresolved_rows: number
+  last_run: SyncRunShape | null
+  day: { runs: number; fetched: number; created: number; updated: number; deduped: number; failed: number }
+  trend: { ran_at: string; created: number; failed: number; error: boolean }[]
+}
+
+export interface SyncBoardData {
+  sources: SyncSource[]
+  totals: { sources: number; healthy: number; attention: number; awaiting: number }
+  generated_at: string
+}
+
+export const syncHealthQuery = queryOptions({
+  queryKey: ['sync-health'],
+  queryFn: () => apiGet<SyncBoardData>('/integrations/sync-health'),
+  refetchInterval: 60_000,
+})
+
+/** Segment widths of one pull, in percent of what it read. Nothing read means nothing drawn, never an empty bar of zeros. */
+export function runSegments(run: SyncRunShape | null): { key: 'created' | 'updated' | 'deduped' | 'failed'; value: number; pct: number }[] {
+  if (!run) return []
+  const parts = (['created', 'updated', 'deduped', 'failed'] as const).map((key) => ({ key, value: run[key] }))
+  const total = parts.reduce((sum, part) => sum + part.value, 0)
+  if (total === 0) return []
+  return parts.filter((part) => part.value > 0).map((part) => ({ ...part, pct: (part.value / total) * 100 }))
+}
+
+/** Tone per state, as the product's own semantic colours. */
+export const SYNC_TONE: Record<SyncState, string> = {
+  ok: 'var(--color-success)',
+  late: 'var(--color-warning)',
+  failing: 'var(--color-danger)',
+  backoff: 'var(--color-warning)',
+  awaiting: 'var(--color-ink-subtle)',
+  paused: 'var(--color-ink-subtle)',
+  push: 'var(--color-info)',
+}

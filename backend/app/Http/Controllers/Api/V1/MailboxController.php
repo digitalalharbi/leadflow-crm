@@ -14,10 +14,13 @@ use App\Http\Controllers\Controller;
 use App\Models\CommissioningRun;
 use App\Models\Integration;
 use App\Models\LeadMessage;
+use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Email\EmailManager;
 use App\Support\ApiResponse;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
@@ -41,12 +44,29 @@ class MailboxController extends Controller
     {
         $this->authorize('viewAny', Integration::class);
 
-        return ApiResponse::success($this->present());
+        return ApiResponse::success($this->present($request));
     }
 
     public function authorizeUrl(Request $request, string $provider)
     {
         $this->authorize('create', Integration::class);
+
+        return $this->startConsent($request, $provider, 'workspace');
+    }
+
+    /**
+     * A person connecting their own mailbox. Open to anyone who works leads: the connection is theirs, sends only
+     * what they choose to send through it, and is never used by automation or by anyone else.
+     */
+    public function authorizePersonal(Request $request, string $provider)
+    {
+        abort_if($request->user()->isExternal(), 403, 'Your role does not include this.');
+
+        return $this->startConsent($request, $provider, 'personal');
+    }
+
+    private function startConsent(Request $request, string $provider, string $scope)
+    {
         abort_unless(Mailbox::supports($provider), 404);
 
         if (! $this->oauth->configured($provider)) {
@@ -64,6 +84,7 @@ class MailboxController extends Controller
             'tenant' => $request->user()->tenant_id,
             'user' => $request->user()->id,
             'provider' => $provider,
+            'scope' => $scope,
             'issued' => now()->timestamp,
             'nonce' => $nonce,
         ]);
@@ -76,14 +97,77 @@ class MailboxController extends Controller
         $this->authorize('create', Integration::class);
         abort_unless(Mailbox::supports($provider), 404);
 
-        $connection = Integration::where('provider', Mailbox::enum($provider)->value)->first();
+        return $this->letGo($request, Mailbox::sharedRow($provider), $provider);
+    }
 
+    /** One connection by its id: the workspace's admin may let go of any; a person only of their own. */
+    public function disconnectConnection(Request $request, string $uuid)
+    {
+        $connection = $this->owned($request, $uuid);
+
+        return $this->letGo($request, $connection, Mailbox::providerOf($connection));
+    }
+
+    public function testConnection(Request $request, string $uuid)
+    {
+        $connection = $this->owned($request, $uuid);
+
+        return $this->testSend($request, $connection, Mailbox::providerOf($connection));
+    }
+
+    public function syncConnection(Request $request, string $uuid)
+    {
+        return $this->readNow($this->owned($request, $uuid));
+    }
+
+    /** A mailbox of this workspace the person may act on; anything else is not found. */
+    private function owned(Request $request, string $uuid): Integration
+    {
+        $connection = Integration::where('uuid', $uuid)
+            ->whereIn('provider', [Mailbox::enum(Mailbox::GMAIL)->value, Mailbox::enum(Mailbox::OUTLOOK)->value])
+            ->firstOrFail();
+
+        $user = $request->user();
+        abort_unless($user->isAdmin() || (! $user->isExternal() && Mailbox::ownerId($connection) === (int) $user->id), 404);
+
+        return $connection;
+    }
+
+    private function letGo(Request $request, ?Integration $connection, string $provider)
+    {
         if ($connection) {
             $this->oauth->revoke($connection);
-            $this->audit->log('mailbox.disconnected', $request->user(), $connection, ['provider' => $provider]);
+            $this->audit->log('mailbox.disconnected', $request->user(), $connection, ['provider' => $provider, 'personal' => Mailbox::isPersonal($connection)]);
         }
 
-        return ApiResponse::success($this->present(), 'Disconnected.');
+        return ApiResponse::success($this->present($request), 'Disconnected.');
+    }
+
+    /** What a person sees of the mailboxes they may send from: the workspace's and their own. */
+    public function mine(Request $request)
+    {
+        abort_if($request->user()->isExternal(), 403, 'Your role does not include this.');
+
+        $user = $request->user();
+        $usable = $this->email->mailboxes()->filter(fn (Integration $i) => ! Mailbox::isPersonal($i) || Mailbox::ownerId($i) === (int) $user->id);
+        $default = $this->email->mailboxFor($user);
+
+        return ApiResponse::success([
+            'mailboxes' => $usable->map(fn (Integration $i) => [
+                'id' => $i->uuid,
+                'provider' => Mailbox::providerOf($i),
+                'address' => (string) $i->config['address'],
+                'kind' => Mailbox::isPersonal($i) ? 'personal' : 'workspace',
+                'default' => $default?->id === $i->id,
+            ])->values(),
+            // What a person can still connect for themselves: a provider the platform has set up, while they have none of their own.
+            'can_connect' => $usable->contains(fn (Integration $i) => Mailbox::ownerId($i) === (int) $user->id)
+                ? []
+                : array_values(array_filter(Mailbox::PROVIDERS, fn (string $p) => $this->oauth->configured($p))),
+            'mine' => Integration::whereIn('provider', [Mailbox::enum(Mailbox::GMAIL)->value, Mailbox::enum(Mailbox::OUTLOOK)->value])->get()
+                ->filter(fn (Integration $i) => Mailbox::ownerId($i) === (int) $user->id && $i->status !== Integration::NOT_CONNECTED)
+                ->map(fn (Integration $i) => $this->row($i))->values(),
+        ]);
     }
 
     /**
@@ -97,8 +181,11 @@ class MailboxController extends Controller
         $this->authorize('create', Integration::class);
         abort_unless(Mailbox::supports($provider), 404);
 
-        $connection = Integration::where('provider', Mailbox::enum($provider)->value)->first();
+        return $this->testSend($request, Mailbox::sharedRow($provider), $provider);
+    }
 
+    private function testSend(Request $request, ?Integration $connection, string $provider)
+    {
         if (! $connection || $connection->status !== Integration::CONNECTED) {
             return ApiResponse::error('Connect the mailbox first.', ['provider' => ['mailbox.not_connected']], 422);
         }
@@ -136,8 +223,11 @@ class MailboxController extends Controller
         $this->authorize('create', Integration::class);
         abort_unless(Mailbox::supports($provider), 404);
 
-        $connection = Integration::where('provider', Mailbox::enum($provider)->value)->first();
+        return $this->readNow(Mailbox::sharedRow($provider));
+    }
 
+    private function readNow(?Integration $connection)
+    {
         if (! $connection || $connection->status !== Integration::CONNECTED) {
             return ApiResponse::error('Connect the mailbox first.', ['provider' => ['mailbox.not_connected']], 422);
         }
@@ -150,14 +240,15 @@ class MailboxController extends Controller
     }
 
     /** @return array<string,mixed> */
-    private function present(): array
+    private function present(Request $request): array
     {
         $active = $this->email->mailbox();
         $rows = [];
 
         foreach (Mailbox::PROVIDERS as $provider) {
-            $connection = Integration::where('provider', Mailbox::enum($provider)->value)->first();
+            $connection = Mailbox::sharedRow($provider);
             $connected = $connection !== null && filled($connection->credentials['refresh_token'] ?? null);
+            $own = $connected ? $this->messagesOf($connection) : null;
 
             $rows[] = [
                 'key' => $provider,
@@ -169,11 +260,76 @@ class MailboxController extends Controller
                 'last_error' => $connection?->last_error,
                 'last_synced_at' => $connected ? $connection->last_synced_at?->toIso8601String() : null,
                 // What actually came in through it, so "working" is something a person can see.
-                'replies' => $connected ? LeadMessage::where('channel', MessageChannel::Email->value)->where('direction', MessageDirection::Inbound->value)->where('provider', $provider)->count() : 0,
-                'sends' => $connected ? LeadMessage::where('channel', MessageChannel::Email->value)->where('direction', MessageDirection::Outbound->value)->where('provider', $provider)->count() : 0,
+                'replies' => $own ? (clone $own)->where('direction', MessageDirection::Inbound->value)->count() : 0,
+                'sends' => $own ? (clone $own)->where('direction', MessageDirection::Outbound->value)->count() : 0,
             ];
         }
 
-        return ['providers' => $rows, 'active' => $active ? Mailbox::providerOf($active) : null];
+        // Every mailbox of the workspace, the people's own included: an admin sees the health of all of them.
+        $all = Integration::whereIn('provider', [Mailbox::enum(Mailbox::GMAIL)->value, Mailbox::enum(Mailbox::OUTLOOK)->value])
+            ->orderBy('id')->get()
+            ->filter(fn (Integration $i) => $i->status !== Integration::NOT_CONNECTED && filled($i->config['address'] ?? null));
+        $owners = User::whereIn('id', $all->map(fn (Integration $i) => Mailbox::ownerId($i))->filter()->unique())->get()->keyBy('id');
+
+        return [
+            'providers' => $rows,
+            'active' => $active ? Mailbox::providerOf($active) : null,
+            'mailboxes' => $all->map(fn (Integration $i) => $this->row($i, $owners->get(Mailbox::ownerId($i) ?? 0)))->values(),
+        ];
+    }
+
+    /**
+     * One connection and how healthy it is: when its token runs out (it renews by itself while the grant stands),
+     * when it was last read, and what came through it today. Never a token.
+     *
+     * @return array<string,mixed>
+     */
+    private function row(Integration $connection, ?User $owner = null): array
+    {
+        $provider = Mailbox::providerOf($connection);
+        $own = $this->messagesOf($connection);
+        $today = now()->startOfDay();
+        $expires = $connection->credentials['expires_at'] ?? null;
+
+        return [
+            'id' => $connection->uuid,
+            'provider' => $provider,
+            'address' => $connection->config['address'] ?? null,
+            'kind' => Mailbox::isPersonal($connection) ? 'personal' : 'workspace',
+            'owner' => $owner ? ['id' => $owner->uuid, 'name' => $owner->name] : null,
+            'connected' => Mailbox::usable($connection),
+            'status' => $connection->status,
+            'needs_reconnect' => Mailbox::needsReconnect($connection),
+            'last_error' => $connection->last_error,
+            'replies' => (clone $own)->where('direction', MessageDirection::Inbound->value)->count(),
+            'sends' => (clone $own)->where('direction', MessageDirection::Outbound->value)->count(),
+            'health' => [
+                'token_expires_at' => filled($expires) ? Carbon::parse((string) $expires)->toIso8601String() : null,
+                // A renewable grant: an expired access token is routine, the next send or read renews it.
+                'renewable' => filled($connection->credentials['refresh_token'] ?? null),
+                'last_synced_at' => $connection->last_synced_at?->toIso8601String(),
+                'next_attempt_at' => $connection->isBackingOff() ? $connection->next_attempt_at?->toIso8601String() : null,
+                'failures' => (int) $connection->consecutive_failures,
+                'replies_today' => (clone $own)->where('direction', MessageDirection::Inbound->value)->where('created_at', '>=', $today)->count(),
+                'bounces_today' => (clone $own)->where('direction', MessageDirection::Outbound->value)->where('failure_code', 'bounced')->where('failed_at', '>=', $today)->count(),
+                'sends_today' => (clone $own)->where('direction', MessageDirection::Outbound->value)->where('created_at', '>=', $today)->count(),
+            ],
+        ];
+    }
+
+    /**
+     * Email through one connection. A message carries the id of the mailbox it went through or came from; older ones,
+     * from before a workspace could have several, belong to the provider's only mailbox.
+     *
+     * @return Builder<LeadMessage>
+     */
+    private function messagesOf(Integration $connection): Builder
+    {
+        $provider = Mailbox::providerOf($connection);
+        $only = Integration::where('provider', Mailbox::enum($provider)->value)->count() === 1;
+
+        return LeadMessage::query()->where('channel', MessageChannel::Email->value)->where('provider', $provider)
+            ->where(fn ($q) => $q->where('context->mailbox_id', $connection->id)
+                ->when($only, fn ($q2) => $q2->orWhereNull('context->mailbox_id')));
     }
 }

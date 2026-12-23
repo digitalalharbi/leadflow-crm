@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import i18n from '@/i18n'
 import { renderWithProviders } from '@/test/utils'
-import { ComparisonSection, FunnelSection, PlatformsSection, useReportCtx } from './ReportSections'
+import { ComparisonSection, FunnelSection, PlatformsSection, TeamSection, useReportCtx } from './ReportSections'
 import type { SharedReportData } from '@/features/reportShares'
 
 const base: SharedReportData = {
@@ -43,5 +43,17 @@ describe('report sections render through the shared boards', () => {
     const data = { ...base, funnel: [{ key: 'leads' as const, count: 10, rate: 100, lost: null }, { key: 'won' as const, count: 1, rate: 10, lost: 90 }] }
     renderWithProviders(<Probe data={data}>{(ctx) => <FunnelSection ctx={ctx} />}</Probe>)
     expect(within(screen.getByTestId('funnel-leak')).getByText('−90%')).toBeInTheDocument()
+  })
+
+  it('the team is one ring and ranked board; a figure the owner left out is not offered and a missing response time is a dash', () => {
+    const data = { ...base, team: [{ name: 'أ', leads: 10, won: 2, response_minutes: null }, { name: 'ب', leads: 6, won: 1, response_minutes: 12 }] } as unknown as SharedReportData
+    renderWithProviders(<Probe data={data}>{(ctx) => <TeamSection ctx={ctx} />}</Probe>)
+    expect(screen.getByTestId('team-board')).toBeInTheDocument()
+    expect(screen.getByTestId('ranked-metric-won')).toBeInTheDocument()
+    expect(screen.queryByTestId('ranked-metric-score')).toBeNull()
+    expect(screen.queryByTestId('ranked-metric-qualified')).toBeNull()
+    fireEvent.click(screen.getByTestId('ranked-metric-response_minutes'))
+    expect(within(screen.getByTestId('ranked-row-أ-0')).getByText('—')).toBeInTheDocument()
+    expect(screen.getByTestId('ranked-total').textContent).toBe('—')
   })
 })

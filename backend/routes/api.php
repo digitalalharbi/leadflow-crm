@@ -35,6 +35,7 @@ use App\Http\Controllers\Api\V1\CustomAgentController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DataExportController;
 use App\Http\Controllers\Api\V1\DataQualityController;
+use App\Http\Controllers\Api\V1\DataRepairController;
 use App\Http\Controllers\Api\V1\DemoController;
 use App\Http\Controllers\Api\V1\EmailDeliveryController;
 use App\Http\Controllers\Api\V1\EmailMessageController;
@@ -48,17 +49,21 @@ use App\Http\Controllers\Api\V1\GoogleLoginController;
 use App\Http\Controllers\Api\V1\GoogleOAuthController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\ImportController;
+use App\Http\Controllers\Api\V1\InboxAutoReplyController;
 use App\Http\Controllers\Api\V1\InboxController;
 use App\Http\Controllers\Api\V1\InsightController;
 use App\Http\Controllers\Api\V1\IntegrationController;
+use App\Http\Controllers\Api\V1\IntegrationHubController;
 use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\JourneyController;
 use App\Http\Controllers\Api\V1\LandingFormController;
 use App\Http\Controllers\Api\V1\LeadAnswerController;
+use App\Http\Controllers\Api\V1\LeadBulkController;
 use App\Http\Controllers\Api\V1\LeadController;
 use App\Http\Controllers\Api\V1\LeadEmailController;
 use App\Http\Controllers\Api\V1\LeadMessageController;
 use App\Http\Controllers\Api\V1\LeadPrivacyController;
+use App\Http\Controllers\Api\V1\LinkedInLeadNotificationController;
 use App\Http\Controllers\Api\V1\MailboxController;
 use App\Http\Controllers\Api\V1\MailboxOAuthController;
 use App\Http\Controllers\Api\V1\McpController;
@@ -84,6 +89,8 @@ use App\Http\Controllers\Api\V1\PropertyController;
 use App\Http\Controllers\Api\V1\PublicApiController;
 use App\Http\Controllers\Api\V1\PublicLandingController;
 use App\Http\Controllers\Api\V1\QualificationController;
+use App\Http\Controllers\Api\V1\QualificationDecisionController;
+use App\Http\Controllers\Api\V1\QualificationRulesController;
 use App\Http\Controllers\Api\V1\ReadinessController;
 use App\Http\Controllers\Api\V1\ReplyDraftController;
 use App\Http\Controllers\Api\V1\ReportController;
@@ -103,7 +110,9 @@ use App\Http\Controllers\Api\V1\SnapchatLeadWebhookController;
 use App\Http\Controllers\Api\V1\SuperAdmin\InvoiceController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlanController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlatformController;
+use App\Http\Controllers\Api\V1\SuperAdmin\PlatformOAuthAppsController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlatformSettingsController;
+use App\Http\Controllers\Api\V1\SuperAdmin\QueueHealthController;
 use App\Http\Controllers\Api\V1\SuperAdmin\SubscriptionController;
 use App\Http\Controllers\Api\V1\SuperAdmin\TenantController;
 use App\Http\Controllers\Api\V1\SuppressionController;
@@ -233,6 +242,12 @@ Route::prefix('v1')->group(function () {
         Route::post('/integrations/meta/webhook', [MetaLeadgenController::class, 'receive']);
     });
 
+    // LinkedIn's lead notifications: one callback for the app, challenge-checked and signed (HMAC), never a session.
+    Route::middleware('throttle:600,1')->group(function () {
+        Route::get('/integrations/linkedin/webhook', [LinkedInLeadNotificationController::class, 'verify']);
+        Route::post('/integrations/linkedin/webhook', [LinkedInLeadNotificationController::class, 'receive']);
+    });
+
     // Snapchat lead forms: signed by Snapchat (HMAC), never a session.
     Route::post('/integrations/snapchat/webhook/{key}', [SnapchatLeadWebhookController::class, 'receive'])->middleware('throttle:webhook');
 
@@ -354,6 +369,8 @@ Route::prefix('v1')->group(function () {
             Route::post('/anomalies/{uuid}/dismiss', [InsightController::class, 'dismiss'])->whereUuid('uuid');
             Route::get('/anomaly-settings', [AnomalySettingsController::class, 'show']);
             Route::patch('/anomaly-settings', [AnomalySettingsController::class, 'update']);
+            Route::get('/settings/inbox-auto-replies', [InboxAutoReplyController::class, 'show']);
+            Route::patch('/settings/inbox-auto-replies', [InboxAutoReplyController::class, 'update']);
             Route::get('/settings/self-approval', [SelfApprovalController::class, 'show']);
             Route::patch('/settings/self-approval', [SelfApprovalController::class, 'update']);
             Route::patch('/settings/security', [AccountSecurityController::class, 'policy']);
@@ -390,6 +407,9 @@ Route::prefix('v1')->group(function () {
             Route::get('/leads/saved-views', [SavedViewController::class, 'index']);
             Route::post('/leads/saved-views', [SavedViewController::class, 'store']);
             Route::delete('/leads/saved-views/{uuid}', [SavedViewController::class, 'destroy'])->whereUuid('uuid');
+            Route::post('/leads/bulk', LeadBulkController::class)->middleware('throttle:30,1');
+            Route::get('/leads/bulk/{uuid}', [LeadBulkController::class, 'show'])->whereUuid('uuid');
+            Route::get('/leads/custom-fields', [LeadController::class, 'customFields']);
             Route::get('/leads/overview', [LeadController::class, 'overview']);
             Route::get('/leads', [LeadController::class, 'index']);
             Route::post('/leads', [LeadController::class, 'store']);
@@ -424,12 +444,14 @@ Route::prefix('v1')->group(function () {
             // Every conversation in one list
             Route::get('/inbox', [InboxController::class, 'index']);
             Route::get('/inbox/counts', [InboxController::class, 'counts']);
+            Route::post('/inbox/bulk', [InboxController::class, 'bulk']);
             Route::post('/inbox/{uuid}/state', [InboxController::class, 'state']);
 
             // Conversation
             Route::get('/leads/{uuid}/messages', [LeadMessageController::class, 'index']);
             Route::post('/leads/{uuid}/messages', [LeadMessageController::class, 'store']);
             Route::post('/leads/{uuid}/messages/preview', [LeadMessageController::class, 'preview']);
+            Route::post('/leads/{uuid}/messages/{message}/cancel', [LeadMessageController::class, 'cancel'])->whereUuid('message');
             Route::post('/leads/{uuid}/whatsapp-opt-out', [LeadMessageController::class, 'optOut']);
             Route::get('/leads/{uuid}/reply-draft', [ReplyDraftController::class, 'show']);
             Route::post('/leads/{uuid}/reply-draft', [ReplyDraftController::class, 'store'])->middleware('throttle:20,1');
@@ -437,11 +459,22 @@ Route::prefix('v1')->group(function () {
             Route::delete('/leads/{uuid}/emails/{message}', [LeadEmailController::class, 'cancel']);
             Route::post('/leads/{uuid}/email-opt-out', [LeadEmailController::class, 'optOut']);
             Route::get('/email/capability', [EmailSettingsController::class, 'capability']);
+            // The mailboxes a person may send from (the workspace's and their own), and connecting or letting go of their own.
+            Route::get('/email/mailboxes', [MailboxController::class, 'mine']);
+            Route::post('/email/mailboxes/{provider}/authorize', [MailboxController::class, 'authorizePersonal'])->whereIn('provider', ['gmail', 'outlook'])->middleware('throttle:20,1');
+            Route::post('/email/mailboxes/{uuid}/sync', [MailboxController::class, 'syncConnection'])->middleware('throttle:10,1');
+            Route::delete('/email/mailboxes/{uuid}', [MailboxController::class, 'disconnectConnection']);
 
             // Qualification
             Route::get('/qualification/options', [QualificationController::class, 'options']);
             Route::get('/leads/{uuid}/qualification', [QualificationController::class, 'show']);
             Route::patch('/leads/{uuid}/qualification', [QualificationController::class, 'update']);
+            Route::post('/leads/{uuid}/qualification/decision', [QualificationDecisionController::class, 'decide']);
+            Route::post('/qualification/bulk', [QualificationDecisionController::class, 'bulk']);
+            Route::get('/qualification/board', [QualificationDecisionController::class, 'board']);
+            Route::get('/settings/qualification-rules', [QualificationRulesController::class, 'show']);
+            Route::patch('/settings/qualification-rules', [QualificationRulesController::class, 'update']);
+            Route::post('/settings/qualification-rules/run', [QualificationRulesController::class, 'run']);
 
             Route::get('/pipeline', [PipelineController::class, 'index']);
             Route::get('/pipeline/overview', [PipelineController::class, 'overview']);
@@ -463,6 +496,12 @@ Route::prefix('v1')->group(function () {
             Route::get('/automation/schema', [AutomationRuleController::class, 'schema']);
             Route::get('/search', SearchController::class);
             Route::get('/data-quality', DataQualityController::class);
+            // The repair centre: preview first, apply by an authorised person, undo within thirty days.
+            Route::get('/data-quality/repairs', [DataRepairController::class, 'summary']);
+            Route::get('/data-quality/repairs/applied', [DataRepairController::class, 'applied']);
+            Route::post('/data-quality/repairs/applied/{uuid}/undo', [DataRepairController::class, 'undo']);
+            Route::get('/data-quality/repairs/{kind}', [DataRepairController::class, 'preview']);
+            Route::post('/data-quality/repairs/{kind}/apply', [DataRepairController::class, 'apply']);
 
             // "Does any of this actually work for us?" — the first-day question.
             Route::get('/onboarding/checklist', [TestLeadController::class, 'checklist']);
@@ -474,6 +513,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/automation/insights', [AutomationRuleController::class, 'insights']);
             Route::get('/automation/summary', [AutomationCentreController::class, 'summary']);
             Route::get('/automation/history', [AutomationCentreController::class, 'history']);
+            Route::get('/automation/history/export', [AutomationCentreController::class, 'exportHistory']);
             Route::get('/automation/routines', [AutomationCentreController::class, 'routines']);
             Route::patch('/automation/routines/{key}', [AutomationCentreController::class, 'toggleRoutine']);
             Route::post('/automation/history/{uuid}/{decision}', [AutomationCentreController::class, 'decide'])->whereIn('decision', ['approve', 'ignore', 'retry']);
@@ -491,6 +531,7 @@ Route::prefix('v1')->group(function () {
             Route::delete('/automation/rules/{uuid}', [AutomationRuleController::class, 'destroy']);
             Route::get('/automation/rules/{uuid}/preview', [AutomationRuleController::class, 'preview']);
             Route::get('/automation/rules/{uuid}/simulate', [AutomationRuleController::class, 'simulate']);
+            Route::get('/automation/rules/{uuid}/dry-run/{leadUuid}', [AutomationRuleController::class, 'dryRun'])->whereUuid(['uuid', 'leadUuid']);
             Route::post('/automation/rules/{uuid}/duplicate', [AutomationRuleController::class, 'duplicate']);
             Route::get('/leads/{leadUuid}/automation-runs', [AutomationRuleController::class, 'runsForLead']);
 
@@ -662,6 +703,9 @@ Route::prefix('v1')->group(function () {
             Route::put('/ad-connections/{platform}/accounts', [AdConnectionController::class, 'chooseAccounts']);
             Route::post('/ad-connections/{platform}/sync', [AdConnectionController::class, 'sync'])->middleware('throttle:6,1');
             Route::post('/ad-connections/{platform}/leads', [AdConnectionController::class, 'leadsFrom']);
+            Route::get('/ad-connections/linkedin/lead-notifications', [LinkedInLeadNotificationController::class, 'status']);
+            Route::post('/ad-connections/linkedin/lead-notifications', [LinkedInLeadNotificationController::class, 'subscribe'])->middleware('throttle:10,1');
+            Route::get('/ad-connections/snapchat/lead-webhook', [SnapchatLeadWebhookController::class, 'forms']);
             Route::post('/ad-connections/snapchat/lead-webhook', [SnapchatLeadWebhookController::class, 'register'])->middleware('throttle:20,1');
             Route::delete('/ad-connections/{platform}', [AdConnectionController::class, 'destroy']);
             Route::get('/ad-connections/{platform}/lead-forms', [AdConnectionController::class, 'leadForms']);
@@ -733,7 +777,12 @@ Route::prefix('v1')->group(function () {
             // ones are written. Computed from evidence, never asserted.
             Route::get('/integrations/health', [IntegrationController::class, 'health']);
             Route::get('/integrations/capabilities', [IntegrationController::class, 'capabilities']);
+            // One board for every channel, its failures, and trying them again.
+            Route::get('/integrations/hub', [IntegrationHubController::class, 'show']);
+            Route::get('/integrations/hub/failures', [IntegrationHubController::class, 'failures']);
+            Route::post('/integrations/hub/retry', [IntegrationHubController::class, 'retry'])->middleware('throttle:20,1');
             Route::post('/integrations/sync', [IntegrationController::class, 'syncAll']);
+            Route::get('/integrations/sync-health', [IntegrationController::class, 'syncHealth']);
             Route::get('/integrations/sync-runs', [IntegrationController::class, 'syncRuns']);
             Route::post('/integrations', [IntegrationController::class, 'store']);
             // WhatsApp Business. Secrets are written here and never read back.
@@ -780,6 +829,10 @@ Route::prefix('v1')->group(function () {
             Route::post('/integrations/mailbox/{provider}/test', [MailboxController::class, 'test'])->whereIn('provider', ['gmail', 'outlook'])->middleware('throttle:10,1');
             Route::post('/integrations/mailbox/{provider}/sync', [MailboxController::class, 'sync'])->whereIn('provider', ['gmail', 'outlook'])->middleware('throttle:10,1');
             Route::delete('/integrations/mailbox/{provider}', [MailboxController::class, 'disconnect'])->whereIn('provider', ['gmail', 'outlook']);
+            // One mailbox by its id: the workspace's or a person's own (an admin sees and manages all of them).
+            Route::post('/integrations/mailbox/connections/{uuid}/test', [MailboxController::class, 'testConnection'])->middleware('throttle:10,1');
+            Route::post('/integrations/mailbox/connections/{uuid}/sync', [MailboxController::class, 'syncConnection'])->middleware('throttle:10,1');
+            Route::delete('/integrations/mailbox/connections/{uuid}', [MailboxController::class, 'disconnectConnection']);
 
             Route::post('/integrations/google/authorize', [GoogleOAuthController::class, 'start']);
             Route::post('/integrations/google/picker', [GoogleOAuthController::class, 'picker']);
@@ -886,9 +939,13 @@ Route::prefix('v1')->group(function () {
         */
         Route::prefix('super-admin')->middleware(EnsureSuperAdmin::class)->group(function () {
             Route::get('/readiness', [ReadinessController::class, 'platform']);
+            Route::get('/queue-health', [QueueHealthController::class, 'show']);
             Route::get('/settings', [PlatformSettingsController::class, 'index']);
             Route::patch('/settings', [PlatformSettingsController::class, 'update']);
             Route::post('/settings/{group}/test', [PlatformSettingsController::class, 'test'])->middleware('throttle:10,1');
+            // One screen per provider app: checklist, addresses, keys, a harmless check, and who is connected through it.
+            Route::get('/oauth-apps', [PlatformOAuthAppsController::class, 'index']);
+            Route::post('/oauth-apps/{provider}/test', [PlatformOAuthAppsController::class, 'test'])->middleware('throttle:10,1');
             Route::get('/stats', [TenantController::class, 'stats']);
             Route::get('/tenants', [TenantController::class, 'index']);
             Route::post('/tenants', [TenantController::class, 'store']);

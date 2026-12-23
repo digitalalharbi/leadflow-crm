@@ -5,6 +5,7 @@ namespace App\Domain\Notifications;
 use App\Domain\Automation\Thresholds;
 use App\Domain\Leads\NextBestAction;
 use App\Enums\Platform;
+use App\Models\AutomationRule;
 use App\Models\Lead;
 use App\Models\Project;
 use App\Models\Task;
@@ -275,6 +276,30 @@ class ImportantAlerts
      *
      * @return Collection<int,User>
      */
+    /**
+     * A rule used up its allowance for the day. Managers hear once per rule per workspace day, with a link to that
+     * rule's history; the rest of the day's blocked steps are only written to the history.
+     */
+    public static function ruleDailyCapReached(AutomationRule $rule, string $day): void
+    {
+        try {
+            if (! AlertGate::once("rule_cap:{$rule->id}:{$day}")) {
+                return;
+            }
+
+            self::send(self::managers($rule->tenant_id), new ImportantNotification(
+                'rule_daily_cap',
+                'قاعدة بلغت سقفها اليومي',
+                "«{$rule->name}» نفّذت {$rule->daily_action_cap} إجراءً اليوم وتوقفت حتى الغد.",
+                null,
+                '/automation?tab=history&rule='.$rule->uuid,
+                'warning',
+            ));
+        } catch (\Throwable $e) {
+            Log::warning('important_alert_failed', ['rule' => $rule->id, 'error' => $e->getMessage()]);
+        }
+    }
+
     private static function managers(?int $tenantId = null, ?Lead $lead = null): Collection
     {
         return User::query()->inWorkspace($tenantId)->managers()->get()

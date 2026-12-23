@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Hint } from '@/components/boards/Hint'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Lock, Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { OptionChips } from '@/components/boards/FilterChips'
-import { Badge, Button, Card, CardBody, ErrorState, Input, PageHeader, Select, Skeleton, Tabs } from '@/components/ui'
+import { Badge, Button, Card, CardBody, ErrorState, Input, PageHeader, ChoiceSelect, Skeleton, Tabs } from '@/components/ui'
 import { TableWrap } from '@/components/ui/Table'
 import { useApiError } from '@/hooks/useApiError'
 import {
@@ -283,7 +284,7 @@ function InterfaceTab({ state }: { state: AccessState }) {
           />
           <Button loading={save.isPending} onClick={() => save.mutate()} data-testid="interface-save">{t('common.save')}</Button>
         </div>
-        <p className="t-caption">{t('access.interfaceHint')}</p>
+        <Hint text={t('access.interfaceHint')} />
 
         {grouped.map(({ kind, items }) => (
           <section key={kind} aria-labelledby={`kind-${kind}`}>
@@ -380,7 +381,7 @@ function OverridesTab({ state }: { state: AccessState }) {
   return (
     <Card>
       <CardBody className="space-y-3" data-testid="access-overrides">
-        <p className="t-caption">{t('access.layersHint')}</p>
+        <Hint text={t('access.layersHint')} />
         <div className="flex flex-wrap items-end gap-3">
           <OptionChips
             label={t('access.layer')}
@@ -395,21 +396,21 @@ function OverridesTab({ state }: { state: AccessState }) {
           />
           {layer === 'project' && (
             <>
-              <Select label={t('access.project')} value={projectId} onChange={(e) => setProjectId(e.target.value)} data-testid="override-project">
+              <ChoiceSelect label={t('access.project')} value={projectId} onChange={(e) => setProjectId(e.target.value)} data-testid="override-project">
                 <option value="">—</option>
                 {(projects.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </Select>
-              <Select label={t('access.onlyForRole')} value={roleKey} onChange={(e) => setRoleKey(e.target.value)}>
+              </ChoiceSelect>
+              <ChoiceSelect label={t('access.onlyForRole')} value={roleKey} onChange={(e) => setRoleKey(e.target.value)}>
                 <option value="">{t('access.allRoles')}</option>
                 {state.roles.filter((r) => !r.locked).map((r) => <option key={r.key} value={r.key}>{roleName(r, t)}</option>)}
-              </Select>
+              </ChoiceSelect>
             </>
           )}
           {layer === 'user' && (
-            <Select label={t('access.person')} value={userId} onChange={(e) => setUserId(e.target.value)} data-testid="override-user">
+            <ChoiceSelect label={t('access.person')} value={userId} onChange={(e) => setUserId(e.target.value)} data-testid="override-user">
               <option value="">—</option>
               {(users.data ?? []).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-            </Select>
+            </ChoiceSelect>
           )}
         </div>
 
@@ -418,13 +419,13 @@ function OverridesTab({ state }: { state: AccessState }) {
             <ul className="space-y-1.5" data-testid="override-rules">
               {rules.map((rule, index) => (
                 <li key={index} className="flex flex-wrap items-center gap-2">
-                  <Select aria-label={t('access.permission')} value={rule.permission} onChange={(e) => setRules((prev) => prev.map((r, i) => (i === index ? { ...r, permission: e.target.value } : r)))} className="min-w-0 flex-1">
+                  <ChoiceSelect aria-label={t('access.permission')} value={rule.permission} onChange={(e) => setRules((prev) => prev.map((r, i) => (i === index ? { ...r, permission: e.target.value } : r)))} className="min-w-0 flex-1">
                     {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                  </Select>
-                  <Select aria-label={t('access.effect')} value={rule.effect} onChange={(e) => setRules((prev) => prev.map((r, i) => (i === index ? { ...r, effect: e.target.value as 'allow' | 'deny' } : r)))} className="w-32">
+                  </ChoiceSelect>
+                  <ChoiceSelect aria-label={t('access.effect')} value={rule.effect} onChange={(e) => setRules((prev) => prev.map((r, i) => (i === index ? { ...r, effect: e.target.value as 'allow' | 'deny' } : r)))} className="w-32">
                     <option value="allow">{t('access.allow')}</option>
                     <option value="deny">{t('access.deny')}</option>
-                  </Select>
+                  </ChoiceSelect>
                   <Button variant="ghost" size="icon" aria-label={t('common.delete')} icon={<Trash2 className="size-4" />} onClick={() => setRules((prev) => prev.filter((_, i) => i !== index))} />
                 </li>
               ))}

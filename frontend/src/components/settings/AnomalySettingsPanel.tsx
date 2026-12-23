@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { Hint } from '@/components/boards/Hint'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { RotateCcw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Card, CardBody, CardHeader, Input, Select, PendingBlock } from '@/components/ui'
+import { Card, CardBody, CardHeader, Input, ChoiceSelect, PendingBlock } from '@/components/ui'
 import { fetchAnomalySettings, saveAnomalySettings, type AlertKind, type AlertSetting, type Source } from '@/features/anomalySettings'
 import { projectListQuery } from '@/features/leads'
 import { useApiError } from '@/hooks/useApiError'
@@ -55,19 +56,18 @@ export function AnomalySettingsPanel() {
     <Card data-testid="anomaly-settings">
       <CardHeader title={t('anomalySettings.title')} description={t('anomalySettings.hint')} />
       <CardBody className="space-y-4">
-        <Select label={t('anomalySettings.scope')} value={projectId} onChange={(e) => { setProjectId(e.target.value); setDraft({}) }} data-testid="anomaly-scope" className="max-w-xs">
+        <ChoiceSelect label={t('anomalySettings.scope')} value={projectId} onChange={(e) => { setProjectId(e.target.value); setDraft({}) }} data-testid="anomaly-scope" className="max-w-xs">
           <option value="">{t('anomalySettings.workspace')}</option>
           {(projects.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </Select>
-        {projectId && <p className="t-caption">{t('anomalySettings.projectHint')}</p>}
+        </ChoiceSelect>
+        {projectId && <Hint text={t('anomalySettings.projectHint')} />}
 
         {!data ? <PendingBlock className="h-72" failed={isError} onRetry={() => void refetch()} /> : (
           <ul className="divide-y divide-[var(--color-line)]" data-testid="anomaly-list">
             {data.alerts.map((alert) => (
               <li key={alert.kind} className="grid items-center gap-3 py-3 sm:grid-cols-[1fr_auto]" data-testid={`alert-${alert.kind}`} data-enabled={alert.enabled}>
                 <div className="min-w-0">
-                  <p className="text-[0.9375rem] font-semibold">{t(`anomalySettings.kind.${alert.kind}`)}</p>
-                  <p className="t-caption">{t(`anomalySettings.about.${alert.kind}`)}</p>
+                  <p className="flex items-center gap-1.5 text-[0.9375rem] font-semibold">{t(`anomalySettings.kind.${alert.kind}`)}<Hint text={t(`anomalySettings.about.${alert.kind}`)} /></p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
                   {alert.threshold && (

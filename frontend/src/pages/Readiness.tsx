@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Hint } from '@/components/boards/Hint'
 import {
   Archive, ArrowDown, Check, CircleDashed, Database, FileText, Globe, Layers, Minus, ServerCog, ShieldCheck, Siren, X, Zap,
 } from 'lucide-react'
@@ -83,8 +84,7 @@ export function ReadinessPage() {
             the people to ask are different.
           */}
           <section className="mt-6" data-testid="infrastructure">
-            <h2 className="mb-1 text-[1rem] font-semibold">{t('readiness.infra.title')}</h2>
-            <p className="t-caption mb-3">{t('readiness.infra.hint')}</p>
+            <h2 className="mb-2 flex items-center gap-1.5 text-[1rem] font-semibold">{t('readiness.infra.title')}<Hint text={t('readiness.infra.hint')} /></h2>
             <Card className="divide-y divide-[var(--color-line)] overflow-hidden">
               {data.infrastructure.map((item) => (
                 <InfraRow key={item.key} item={item} />
@@ -119,10 +119,10 @@ function DeploymentBanner({ deployment }: { deployment: ReadinessReport['deploym
           <Globe className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[1.125rem] font-extrabold" data-testid="deployment-kind" data-kind={deployment.kind}>
+          <p className="flex items-center gap-1.5 text-[1.125rem] font-extrabold" data-testid="deployment-kind" data-kind={deployment.kind}>
             {t(`readiness.deployment.${deployment.kind}`)}
+            <Hint text={t(`readiness.deployment.hint.${deployment.kind}`)} />
           </p>
-          <p className="t-caption">{t(`readiness.deployment.hint.${deployment.kind}`)}</p>
         </div>
         <ul className="flex flex-wrap gap-1.5 text-[0.875rem]" dir="ltr">
           {[

@@ -7,6 +7,8 @@ use App\Domain\Tracking\AttributionKeys;
 use App\Domain\Tracking\PlatformCapabilities;
 use App\Enums\IntegrationProvider;
 use App\Models\Integration;
+use App\Services\Integrations\RateLimited;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
 
 abstract class AbstractLeadProvider implements LeadProviderInterface
@@ -45,6 +47,47 @@ abstract class AbstractLeadProvider implements LeadProviderInterface
     public function fetch(Integration $integration): array
     {
         return [];
+    }
+
+    /** @var array{pages:int} what the last `fetch()` did, read by the puller for the sync history */
+    protected array $stats = ['pages' => 0];
+
+    /** @return array{pages:int} */
+    public function lastStats(): array
+    {
+        return $this->stats;
+    }
+
+    /**
+     * A refused call is an error that names its status (the puller reads 401 and 403 from it); a 429 is its own kind,
+     * carrying how long the platform asked to wait, so the next attempt is not sooner than that.
+     */
+    protected function guard(Response $response, string $label): void
+    {
+        if ($response->status() === 429) {
+            throw new RateLimited($label, (int) min(21_600, max(0, (int) $response->header('Retry-After'))));
+        }
+
+        if ($response->failed()) {
+            // Meta answers a dead token and a throttled app with HTTP 400 and the reason in `error.code`.
+            $code = (int) $response->json('error.code', 0);
+
+            if (in_array($code, [4, 17, 32, 613, 80004], true)) {
+                throw new RateLimited($label, 900);
+            }
+
+            throw new \RuntimeException($label.' error: '.(in_array($code, [102, 190], true) ? 401 : $response->status()));
+        }
+    }
+
+    /** How many pages a read may walk: the whole history on request, one page for a source never read, otherwise a generous cap. */
+    protected function pageBudget(Integration $integration, int $normal = 20, int $history = 50): int
+    {
+        return match (true) {
+            (bool) Arr::get($integration->config, 'all_history') => $history,
+            $integration->last_synced_at === null => 1,
+            default => $normal,
+        };
     }
 
     /** Push by default: the source calls us, and there is nothing to poll. */

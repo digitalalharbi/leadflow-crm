@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Hint } from '@/components/boards/Hint'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -11,6 +12,7 @@ import { OptionChips } from '@/components/boards/FilterChips'
 import { SetupCheck } from '@/components/onboarding/SetupCheck'
 import { AnomalySettingsPanel } from '@/components/settings/AnomalySettingsPanel'
 import { EmailDeliveryPanel } from '@/components/settings/EmailDeliveryPanel'
+import { QualificationRulesPanel } from '@/components/settings/QualificationRulesPanel'
 import { SelfApprovalPanel } from '@/components/settings/SelfApprovalPanel'
 import { PrivacyTab } from '@/components/settings/PrivacyTab'
 import { SlaRulesCard } from '@/components/settings/SlaRulesCard'
@@ -18,7 +20,7 @@ import { useApiError } from '@/hooks/useApiError'
 import { TIMEZONES } from '@/lib/locales'
 import {
   Badge, Button, Card, CardBody, CardHeader, ErrorState, Input, Modal,
-  PageHeader, Select, Skeleton, Textarea,
+  PageHeader, ChoiceSelect, Skeleton, Textarea,
 } from '@/components/ui'
 import type { Branding, CustomField, LostReason, TenantSettings } from '@/types/api'
 import { cn } from '@/lib/cn'
@@ -32,7 +34,7 @@ interface SettingsResponse {
   custom_fields: CustomField[]
 }
 
-type Tab = 'general' | 'branding' | 'leads' | 'scoring' | 'alerts' | 'approvals' | 'delivery' | 'privacy' | 'subscription'
+type Tab = 'general' | 'branding' | 'leads' | 'scoring' | 'qualify' | 'alerts' | 'approvals' | 'delivery' | 'privacy' | 'subscription'
 
 
 /**
@@ -68,7 +70,7 @@ export function SettingsPage() {
 
   const canManage = can.manageTenant(user)
   const tabs: Tab[] = canManage
-    ? ['general', 'branding', 'leads', 'scoring', 'alerts', 'approvals', 'delivery', 'privacy', 'subscription']
+    ? ['general', 'branding', 'leads', 'scoring', 'qualify', 'alerts', 'approvals', 'delivery', 'privacy', 'subscription']
     : ['subscription']
 
   if (isError) {
@@ -166,6 +168,8 @@ export function SettingsPage() {
               <CustomFieldsPanel fields={data.custom_fields} />
             </div>
           )}
+
+          {tab === 'qualify' && canManage && <QualificationRulesPanel />}
 
           {tab === 'alerts' && canManage && <AnomalySettingsPanel />}
 
@@ -441,7 +445,7 @@ function GeneralForm({
             Riyadh could not correct it without a support request.
           */}
           {section === 'general' && (
-            <Select
+            <ChoiceSelect
               label={t('settings.timezone')}
               value={form.timezone}
               onChange={(e) => setForm((prev) => ({ ...prev, timezone: e.target.value }))}
@@ -451,7 +455,7 @@ function GeneralForm({
                   {zone}
                 </option>
               ))}
-            </Select>
+            </ChoiceSelect>
           )}
 
           {section === 'general' ? (
@@ -566,7 +570,7 @@ function GeneralForm({
               */}
               <fieldset className="space-y-2">
                 <legend className="t-small mb-1 font-medium">{t('settings.workingHours')}</legend>
-                <p className="t-caption">{t('settings.workingHoursHint')}</p>
+                <Hint text={t('settings.workingHoursHint')} />
 
                 <div className="flex flex-wrap gap-2" data-testid="work-days">
                   {WEEK.map(({ iso, key }) => {
@@ -627,7 +631,7 @@ function GeneralForm({
               */}
               <fieldset className="space-y-3" data-testid="guardrails">
                 <legend className="t-small mb-1 font-medium">{t('settings.guardrails')}</legend>
-                <p className="t-caption">{t('settings.guardrailsHint')}</p>
+                <Hint text={t('settings.guardrailsHint')} />
 
                 <div className="flex flex-wrap items-center gap-3">
                   <button
@@ -666,7 +670,7 @@ function GeneralForm({
                     </>
                   )}
                 </div>
-                <p className="t-caption">{t('settings.quietHoursHint')}</p>
+                <Hint text={t('settings.quietHoursHint')} />
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Input

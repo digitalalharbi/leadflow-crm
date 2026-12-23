@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { Hint } from '@/components/boards/Hint'
 import { useQuery } from '@tanstack/react-query'
 import { Bot, Plug, Zap } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -361,7 +362,7 @@ export function ProjectReports({ projectId }: { projectId: string }) {
       <ProjectNumbers projectId={projectId} />
       <Card>
         <CardBody className="flex flex-wrap items-center justify-between gap-2">
-          <p className="t-caption">{t('projects.workspace.reportsHint')}</p>
+          <Hint text={t('projects.workspace.reportsHint')} />
           <Link to="/reports" className="t-small text-[var(--brand)] hover:underline">
             {t('projects.workspace.openReports')}
           </Link>

@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { InboxPage } from './Inbox'
 
-const post = vi.fn().mockResolvedValue({})
+const post = vi.fn().mockResolvedValue({ done: 1, skipped: [] })
 vi.mock('@/lib/api', () => ({
   apiGet: vi.fn().mockResolvedValue({ unread: 2, awaiting: 3, snoozed: 1, closed: 0 }),
   apiPost: (...args: unknown[]) => post(...args),
@@ -29,5 +29,29 @@ describe('Inbox', () => {
     await waitFor(() => expect(post).toHaveBeenCalledWith('/inbox/l1/state', { action: 'read' }))
     await userEvent.click(await screen.findByTestId('inbox-close'))
     expect(post).toHaveBeenCalledWith('/inbox/l1/state', { action: 'close' })
+  })
+
+  it('ticks conversations and applies one action to all of them through the bulk endpoint', async () => {
+    post.mockClear()
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter><InboxPage /></MemoryRouter>
+      </QueryClientProvider>,
+    )
+    expect(screen.queryByTestId('inbox-bulk-bar')).toBeNull()
+
+    await userEvent.click(await screen.findByTestId('inbox-select'))
+    expect(screen.getByTestId('inbox-bulk-count')).toHaveTextContent('1')
+    // Assigning is for those who may hand work on; this person may not, so the chip is not offered.
+    expect(screen.queryByTestId('inbox-bulk-assign')).toBeNull()
+
+    await userEvent.click(screen.getByTestId('inbox-bulk-read'))
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/inbox/bulk', { action: 'read', ids: ['l1'] }))
+    await waitFor(() => expect(screen.queryByTestId('inbox-bulk-bar')).toBeNull())
+
+    await userEvent.click(screen.getByTestId('inbox-select-all'))
+    await userEvent.click(screen.getByTestId('inbox-bulk-snooze'))
+    await userEvent.click(screen.getByTestId('inbox-bulk-until-tomorrow'))
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/inbox/bulk', expect.objectContaining({ action: 'snooze', ids: ['l1'], until: expect.any(String) })))
   })
 })

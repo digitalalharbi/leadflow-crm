@@ -132,7 +132,7 @@ class MyDayTest extends TestCase
 
         $counts = $this->day()['counts'];
 
-        foreach (['overdue' => 'overdue', 'reply' => 'reply_waiting', 'today' => 'due_today'] as $kind => $view) {
+        foreach (['overdue' => 'overdue', 'reply' => 'reply_waiting', 'today' => 'due_later_today'] as $kind => $view) {
             $rows = $this->actingAs($this->t['admin'])->getJson("/api/v1/leads?view={$view}&assigned_to[]={$this->t['admin']->uuid}&per_page=100")->assertOk()->json('data');
             $this->assertCount($counts[$kind], $rows, "{$kind} chip and its list must agree");
         }
@@ -141,6 +141,25 @@ class MyDayTest extends TestCase
         $this->assertSame(1, $counts['reply']);
         $this->assertSame(1, $counts['today']);
         $this->assertSame(2, $counts['first_contact']);
+    }
+
+    public function test_due_later_today_never_shares_a_lead_with_overdue_while_due_today_still_includes_it(): void
+    {
+        $past = $this->lead(['status' => 'contacted', 'first_contact_at' => now()->subDays(2), 'next_follow_up_at' => now()->subHours(3)]);
+        $later = $this->lead(['status' => 'contacted', 'first_contact_at' => now()->subDays(2), 'next_follow_up_at' => now()->addMinutes(5)]);
+        $tomorrow = $this->lead(['status' => 'contacted', 'first_contact_at' => now()->subDays(2), 'next_follow_up_at' => now()->addDay()]);
+
+        $ids = fn (string $rule) => $this->asTenant($this->t['tenant'], fn () => LeadCounters::apply(Lead::query(), $rule)->pluck('uuid')->all());
+
+        $this->assertSame([$past->uuid], $ids('overdue'));
+        $this->assertSame([$later->uuid], $ids('due_later_today'), 'only what is still ahead today');
+        $this->assertEqualsCanonicalizing([$past->uuid, $later->uuid], $ids('due_today'), 'the Leads chip keeps counting what is already past');
+        $this->assertNotContains($tomorrow->uuid, $ids('due_today'));
+
+        $board = $this->day()['counts'];
+        $this->assertSame(1, $board['overdue']);
+        $this->assertSame(1, $board['today']);
+        $this->assertCount(2, $this->day()['items'], 'one row per lead, no lead on both lists');
     }
 
     public function test_only_my_own_leads_appear_even_for_a_manager_who_sees_all(): void

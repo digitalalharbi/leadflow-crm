@@ -53,7 +53,7 @@ final class MyDay
             'first_contact' => $rule('uncontacted')->where('leads.status', 'new'),
             'reply' => $rule('reply_waiting'),
             'overdue' => $rule('overdue'),
-            'today' => $rule('due_today'),
+            'today' => $rule('due_later_today'),
         ];
 
         $appointments = $this->todaysVisits($user, $timezone)->get()->groupBy('lead_id');
@@ -130,7 +130,7 @@ final class MyDay
                 count(*) filter (where {$sql['overdue']} or {$sql['awaiting_contact']}) as late,
                 count(*) filter (where {$sql['uncontacted']}) as no_touch,
                 count(*) filter (where {$sql['reply_waiting']}) as waiting,
-                count(*) filter (where {$sql['due_today']}) as due_today")
+                count(*) filter (where {$sql['due_later_today']}) as due_later_today")
             ->groupBy('leads.assigned_to')->get();
 
         $people = User::query()->whereIn('id', $rows->pluck('assigned_to'))->where('is_active', true)
@@ -148,7 +148,7 @@ final class MyDay
                 'late' => $late,
                 'no_touch' => $noTouch,
                 'waiting' => $waiting,
-                'due_today' => (int) $r->due_today,
+                'due_later_today' => (int) $r->due_later_today,
                 // How much of this person's queue is on fire: the share of open leads that are late or waiting on a person.
                 'health' => $this->health((int) $r->open, $late, $noTouch, $waiting),
             ];

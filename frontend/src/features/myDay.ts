@@ -46,7 +46,7 @@ export interface TeamRep {
   late: number
   no_touch: number
   waiting: number
-  due_today: number
+  due_later_today: number
   health: TeamHealth
 }
 

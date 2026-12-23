@@ -135,6 +135,7 @@ export default {
     organizationHint: 'اتركه فاضي إذا عندك حساب واحد',
   },
   nav: {
+    tasks: 'المهام',
     emails: 'البريد',
     administration: 'الإدارة',
     section: { sales: 'البيع', marketing: 'التسويق', business: 'المنشأة' }, expand: 'إظهار الأسماء', collapse: 'طي القائمة',
@@ -1789,6 +1790,14 @@ export default {
     },
   },
 
+  taskBoard: {
+    title: 'مهامي', overdue: 'متأخرة', today: 'اليوم', upcoming: 'قادمة', all: 'الكل',
+    done: 'تم', postpone: 'أجّل', clear: 'ما عليك شي',
+    doneMsg: 'تم.', movedMsg: 'انتقلت للموعد الجديد.',
+    loadHint: 'اضغط على اسم عشان تشوف مهامه',
+    kind: { follow_up: 'متابعة', task: 'مهمة' },
+    when: { hour: 'بعد ساعة', tomorrow: 'بكرة', three: 'بعد ٣ أيام', week: 'الأسبوع الجاي' },
+  },
   tasks: {
     dueNow: 'مهام مستحقة الآن',
     title: 'المهام', new: 'مهمة جديدة', due: 'الموعد', priority: 'الأولوية', add: 'إضافة', done: 'تمّت',
@@ -3901,6 +3910,17 @@ export default {
   },
 
   inbox: {
+    state_awaiting: 'بانتظارك', state_answered: 'تم الرد', state_snoozed: 'مؤجّلة', state_closed: 'مغلقة',
+    act: { reply: 'رد', template: 'رسالة جاهزة' },
+    sla: {
+      left: 'باقي {{n}} {{unit}}', late: 'متأخر {{n}} {{unit}}', unit_m: 'د', unit_h: 'س', unit_d: 'يوم',
+      hint: 'الهدف: الرد خلال {{n}} دقيقة', none: 'ما أحد ينتظر ردّنا',
+    },
+    reply: {
+      channel: 'قناة الرد', write: 'اكتب ردك', sent: 'انرسل الرد',
+      optedOut: 'طلب التوقف', noAddress: 'ما عنده وسيلة تواصل', bounced: 'البريد مرتجع',
+      dropped: 'ما عندنا هذي المعلومة، تنحذف من الرسالة',
+    },
     who_all: 'الكل',
     who_mine: 'لي',
     who_unassigned: 'بلا مسؤول',
@@ -4646,6 +4666,34 @@ export default {
     windowCount: '{{count}} خلال {{days}} أيام',
     age: { s: '{{n}} ث', m: '{{n}} د', h: '{{n}} س', d: '{{n}} يوم' },
   },
+  orgBoard: {
+    all: 'الكل',
+    plan: 'الباقة',
+    health: 'الحالة',
+    renewal: 'التجديد',
+    healthState: { healthy: 'سليمة', quiet: 'هادئة', attention: 'تحتاج تدخل', suspended: 'موقوفة' },
+    healthTip: { healthy: 'تشتغل وعليها حركة', quiet: 'ما وصلها عميل جديد خلال ١٤ يوم', attention: 'اشتراك منتهي أو متأخر أو تجاوز حد الباقة', suspended: 'موقوفة وجلساتها منتهية، وبياناتها محفوظة' },
+    renewalState: { lapsed: 'منتهي', soon: 'قريب', later: 'لاحقًا', open: 'بدون تاريخ' },
+    trial: 'تجريبي',
+    paid: 'مدفوع',
+    daysLeft: 'باقي {{count}} يوم',
+    seats: 'المقاعد',
+    unlimited: 'بلا حد',
+    usage: { projects: 'المشاريع', leads_per_month: 'عملاء الشهر', storage_mb: 'التخزين' },
+    pulse: 'آخر ١٤ يوم',
+    lastLead: 'آخر عميل',
+    noLead: 'ما وصل عميل بعد',
+    suspend: 'إيقاف',
+    resume: 'تشغيل',
+    confirmSuspend: 'تأكيد الإيقاف',
+    suspendTip: 'يُنهي جلسات الجميع فورًا ولا يحذف شيئًا',
+    resumeTip: 'يرجّع الدخول للشركة',
+    open: 'فتح',
+    shown: '{{count}} شركة',
+    more: 'عرض المزيد',
+    notPriced: 'بلا سعر',
+    perMonth: '{{price}} / شهر',
+  },
   platformAdmin: {
     userModules: 'وحدات هذا الشخص',
     auditDetail: 'ما تغيّر',
@@ -4966,6 +5014,21 @@ export default {
     sender: 'المرسل يعيد الإرسال',
     groups: { auth: 'صلاحية', limit: 'حدّ الطلبات', network: 'اتصال', data: 'بيانات', other: 'أخرى' },
     kinds: { pull: 'سحب', call: 'اتصال', sheet: 'جدول', send: 'إرسال', inbound: 'استقبال' },
+  },
+
+  leadsHub: {
+    layout: 'طريقة العرض',
+    layouts: { cards: 'بطاقات', table: 'جدول' },
+    segments: { mine_today: 'مهامي اليوم', hot_unassigned: 'حار بدون مسؤول', due_today: 'متابعات اليوم', no_reply_48h: 'ما رد من ٤٨ ساعة' },
+    when: { label: 'متى', hours3: 'بعد ٣ ساعات', tomorrow: 'بكرة الصبح', days3: 'بعد ٣ أيام', week: 'الأسبوع الجاي' },
+    owner: 'المسؤول',
+    noOwner: 'بدون مسؤول',
+    email: 'إيميل',
+    note: 'ملاحظة',
+    noteSaved: 'انحفظت الملاحظة',
+    followUp: 'متابعة',
+    reason: 'السبب (اختياري)',
+    outcome: 'كيف كانت؟',
   },
 
 }

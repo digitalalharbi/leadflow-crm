@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Domain\Automation\Thresholds;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -32,8 +33,40 @@ class InboxItemResource extends JsonResource
             // The customer spoke last: somebody owes them an answer.
             'awaiting_reply' => $inbound,
             'preview' => $this->body !== null ? mb_substr(trim($this->body), 0, 140) : null,
+            // How long the customer has waited and how long the team may take: only while somebody owes them an answer.
+            'sla' => $inbound && $this->lead ? $this->sla() : null,
+            'qualification' => $this->lead?->qualification_status?->value,
             'status' => $this->status?->value,
             'at' => $this->created_at?->toIso8601String(),
+        ];
+    }
+
+    /**
+     * The first-answer clock of a conversation the customer spoke last in: started by that message, with the
+     * workspace's (or the project's) own target. `ok` while more than a quarter is left, `due_soon` after, `breached`
+     * past the deadline. Never a made-up value: a conversation nobody owes an answer has none.
+     *
+     * @return array{state:string, target_minutes:int, deadline:string, minutes_left:int}|null
+     */
+    private function sla(): ?array
+    {
+        if ($this->created_at === null) {
+            return null;
+        }
+
+        $target = Thresholds::forLead($this->lead, 'sla_minutes');
+        $deadline = $this->created_at->copy()->addMinutes($target);
+        $left = (int) now()->diffInMinutes($deadline, false);
+
+        return [
+            'state' => match (true) {
+                $left < 0 => 'breached',
+                $left <= max(1, (int) floor($target / 4)) => 'due_soon',
+                default => 'ok',
+            },
+            'target_minutes' => $target,
+            'deadline' => $deadline->toIso8601String(),
+            'minutes_left' => $left,
         ];
     }
 }

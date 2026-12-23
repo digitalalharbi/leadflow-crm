@@ -79,6 +79,7 @@ export default {
     organization: 'Organisation', organizationHint: 'Leave blank if you only have one account',
   },
   nav: {
+    tasks: 'Tasks',
     emails: 'Email',
     administration: 'Administration',
     section: { sales: 'Sales', marketing: 'Marketing', business: 'Business' }, expand: 'Show names', collapse: 'Collapse menu',
@@ -1623,6 +1624,14 @@ export default {
     },
   },
 
+  taskBoard: {
+    title: 'My tasks', overdue: 'Overdue', today: 'Today', upcoming: 'Upcoming', all: 'See all',
+    done: 'Done', postpone: 'Postpone', clear: 'All clear',
+    doneMsg: 'Done.', movedMsg: 'Moved to the new time.',
+    loadHint: 'Tap a name to see their tasks',
+    kind: { follow_up: 'Follow-up', task: 'Task' },
+    when: { hour: 'In an hour', tomorrow: 'Tomorrow', three: 'In 3 days', week: 'Next week' },
+  },
   tasks: {
     dueNow: 'Tasks due now',
     title: 'Tasks', new: 'New task', due: 'Due', priority: 'Priority', add: 'Add', done: 'Done',
@@ -3592,6 +3601,17 @@ export default {
   },
 
   inbox: {
+    state_awaiting: 'Waiting for you', state_answered: 'Answered', state_snoozed: 'Snoozed', state_closed: 'Closed',
+    act: { reply: 'Reply', template: 'Saved message' },
+    sla: {
+      left: '{{n}} {{unit}} left', late: '{{n}} {{unit}} late', unit_m: 'm', unit_h: 'h', unit_d: 'd',
+      hint: 'Target: reply within {{n}} minutes', none: 'Nobody is waiting for a reply',
+    },
+    reply: {
+      channel: 'Reply channel', write: 'Write your reply', sent: 'Reply sent',
+      optedOut: 'Asked to stop', noAddress: 'No way to reach them', bounced: 'Email bounced',
+      dropped: 'We have no value for this, it is removed from the message',
+    },
     who_all: 'Everyone',
     who_mine: 'Mine',
     who_unassigned: 'Unassigned',
@@ -4249,6 +4269,34 @@ export default {
     windowCount: '{{count}} in {{days}} days',
     age: { s: '{{n}}s', m: '{{n}}m', h: '{{n}}h', d: '{{n}}d' },
   },
+  orgBoard: {
+    all: 'All',
+    plan: 'Plan',
+    health: 'Health',
+    renewal: 'Renewal',
+    healthState: { healthy: 'Healthy', quiet: 'Quiet', attention: 'Needs action', suspended: 'Suspended' },
+    healthTip: { healthy: 'Running with recent activity', quiet: 'No new lead in 14 days', attention: 'Expired or late subscription, or over a plan limit', suspended: 'Suspended, sessions ended, data kept' },
+    renewalState: { lapsed: 'Lapsed', soon: 'Soon', later: 'Later', open: 'No date' },
+    trial: 'Trial',
+    paid: 'Paid',
+    daysLeft: '{{count}} days left',
+    seats: 'Seats',
+    unlimited: 'Unlimited',
+    usage: { projects: 'Projects', leads_per_month: 'Leads this month', storage_mb: 'Storage' },
+    pulse: 'Last 14 days',
+    lastLead: 'Last lead',
+    noLead: 'No lead yet',
+    suspend: 'Suspend',
+    resume: 'Resume',
+    confirmSuspend: 'Confirm suspend',
+    suspendTip: 'Ends everyone\'s sessions now and deletes nothing',
+    resumeTip: 'Gives the company its access back',
+    open: 'Open',
+    shown: '{{count}} companies',
+    more: 'Show more',
+    notPriced: 'No price',
+    perMonth: '{{price}} / month',
+  },
   platformAdmin: {
     userModules: 'This person’s modules',
     auditDetail: 'What changed',
@@ -4562,6 +4610,21 @@ export default {
     sender: 'The sender posts again',
     groups: { auth: 'Access', limit: 'Rate limit', network: 'Connection', data: 'Data', other: 'Other' },
     kinds: { pull: 'Pull', call: 'Call', sheet: 'Sheet', send: 'Send', inbound: 'Inbound' },
+  },
+
+  leadsHub: {
+    layout: 'View',
+    layouts: { cards: 'Cards', table: 'Table' },
+    segments: { mine_today: 'My day', hot_unassigned: 'Hot, no owner', due_today: 'Due today', no_reply_48h: 'No reply 48h' },
+    when: { label: 'When', hours3: 'In 3 hours', tomorrow: 'Tomorrow morning', days3: 'In 3 days', week: 'Next week' },
+    owner: 'Owner',
+    noOwner: 'No owner',
+    email: 'Email',
+    note: 'Note',
+    noteSaved: 'Note saved',
+    followUp: 'Follow-up',
+    reason: 'Reason (optional)',
+    outcome: 'How did it go?',
   },
 
 }

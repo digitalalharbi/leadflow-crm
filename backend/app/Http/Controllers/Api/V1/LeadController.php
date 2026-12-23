@@ -103,6 +103,7 @@ class LeadController extends Controller
             LeadViews::KEYS,
             LeadCounters::timezoneFor($user),
             LeadCounters::targetFor($user),
+            (int) $user->id,
         );
 
         return ApiResponse::success([

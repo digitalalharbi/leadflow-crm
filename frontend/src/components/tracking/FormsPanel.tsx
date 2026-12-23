@@ -9,6 +9,7 @@ import { duplicateForm, fetchForms } from '@/features/hub'
 import { useApiError } from '@/hooks/useApiError'
 import { cn } from '@/lib/cn'
 import { useUi } from '@/stores/ui'
+import { Hint } from '@/components/boards/Hint'
 
 /** The landing forms of the workspace: each with the project it is for, what is live, and a way to open it in the builder, copy it or start another. */
 export function FormsPanel({ canEdit }: { canEdit: boolean }) {
@@ -33,7 +34,7 @@ export function FormsPanel({ canEdit }: { canEdit: boolean }) {
   return (
     <div className="space-y-3" data-testid="forms-panel">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.9375rem] text-[var(--color-ink-muted)]">{t('hub.forms.intro')}</p>
+        <Hint text={t('hub.forms.intro')} />
         {canEdit && <Button icon={<FilePlus2 className="size-4" />} onClick={() => setCreating(true)} data-testid="new-form">{t('hub.forms.new')}</Button>}
       </div>
       {isLoading ? <Skeleton className="h-40" /> : isError ? <ErrorState onRetry={() => void refetch()} /> : (data ?? []).length === 0 ? (

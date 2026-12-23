@@ -12,7 +12,7 @@ import { CURRENCIES, TIMEZONES } from '@/lib/locales'
 import { MetricCard, DistributionBar, foldSeries } from '@/components/charts'
 import {
   Badge, Button, Card, EmptyState, ErrorState, Input, Modal, PageHeader,
-  Pagination, Select, SkeletonCards, SkeletonTable, Table, TableWrap, Td, Th, Tr,
+  Pagination, ChoiceSelect, SkeletonCards, SkeletonTable, Table, TableWrap, Td, Th, Tr,
 } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import { ManualLinkDialog } from '@/components/account/ManualLinkDialog'
@@ -482,7 +482,7 @@ export function PlatformPage() {
                 options={[{ key: 'ar', label: 'العربية' }, { key: 'en', label: 'English' }]}
               />
             </div>
-            <Select
+            <ChoiceSelect
               label={t('settings.currency')}
               value={form.currency}
               onChange={(e) => setForm((prev) => ({ ...prev, currency: e.target.value }))}
@@ -492,8 +492,8 @@ export function PlatformPage() {
                   {code}
                 </option>
               ))}
-            </Select>
-            <Select
+            </ChoiceSelect>
+            <ChoiceSelect
               label={t('settings.timezone')}
               value={form.timezone}
               onChange={(e) => setForm((prev) => ({ ...prev, timezone: e.target.value }))}
@@ -503,7 +503,7 @@ export function PlatformPage() {
                   {zone}
                 </option>
               ))}
-            </Select>
+            </ChoiceSelect>
           </div>
 
           <Input

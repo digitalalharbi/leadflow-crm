@@ -34,12 +34,12 @@ beforeEach(() => createLink.mockReset().mockResolvedValue({ link: made }))
 
 async function toDestination(user: ReturnType<typeof userEvent.setup>) {
   await screen.findByTestId('wizard-step-project')
-  await waitFor(() => expect(screen.getByRole('option', { name: 'الياسمين' })).toBeInTheDocument())
-  await user.selectOptions(screen.getByTestId('wizard-project'), 'p1')
+  await waitFor(() => expect(screen.getByRole('radio', { name: 'الياسمين' })).toBeInTheDocument())
+  await user.click(screen.getByTestId('wizard-project-p1'))
   await user.click(screen.getByTestId('wizard-next'))
   await user.click(screen.getByTestId('wizard-channel-meta'))
-  await waitFor(() => expect(screen.getByRole('option', { name: 'Summer Launch' })).toBeInTheDocument())
-  await user.selectOptions(screen.getByTestId('wizard-campaign'), 'c1')
+  await waitFor(() => expect(screen.getByRole('radio', { name: 'Summer Launch' })).toBeInTheDocument())
+  await user.click(screen.getByTestId('wizard-campaign-c1'))
   await user.click(screen.getByTestId('wizard-next'))
 }
 
@@ -68,7 +68,7 @@ describe('the link builder', () => {
     await toDestination(user)
 
     expect(screen.getByTestId('wizard-next')).toBeDisabled()
-    await user.selectOptions(screen.getByTestId('wizard-form'), 'f1')
+    await user.click(screen.getByTestId('wizard-form-f1'))
     expect(screen.getByTestId('wizard-next')).toBeEnabled()
 
     await user.click(screen.getByTestId('wizard-mode-redirect'))
@@ -81,7 +81,7 @@ describe('the link builder', () => {
     const user = userEvent.setup()
     setup()
     await toDestination(user)
-    await user.selectOptions(screen.getByTestId('wizard-form'), 'f1')
+    await user.click(screen.getByTestId('wizard-form-f1'))
     await user.click(screen.getByTestId('wizard-next'))
 
     expect(screen.getByTestId('wizard-utm-source')).toHaveValue('facebook')
@@ -94,7 +94,7 @@ describe('the link builder', () => {
     const user = userEvent.setup()
     setup()
     await toDestination(user)
-    await user.selectOptions(screen.getByTestId('wizard-form'), 'f1')
+    await user.click(screen.getByTestId('wizard-form-f1'))
     await user.click(screen.getByTestId('wizard-next'))
     await user.click(screen.getByTestId('wizard-add-param'))
     await user.type(within0('wizard-param-0')[0], 'bad name')
@@ -107,7 +107,7 @@ describe('the link builder', () => {
     const user = userEvent.setup()
     setup()
     await toDestination(user)
-    await user.selectOptions(screen.getByTestId('wizard-form'), 'f1')
+    await user.click(screen.getByTestId('wizard-form-f1'))
     await user.click(screen.getByTestId('wizard-next'))
     await user.click(screen.getByTestId('wizard-add-param'))
     await user.type(within0('wizard-param-0')[0], 'agent_code')

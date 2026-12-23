@@ -20,6 +20,14 @@ const WHERE: WhereKey[] = ['open', 'snoozed', 'closed']
 const CHANNELS: ChannelKey[] = ['all', 'whatsapp', 'email']
 const WHO: WhoKey[] = ['all', 'mine', 'unassigned']
 
+const pill = (active: boolean) =>
+  cn(
+    'pressable inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[0.8125rem] font-medium transition-colors',
+    active ? 'bg-[var(--color-brand)] text-white' : 'bg-[var(--color-surface-2)] text-[var(--color-ink-2)] hover:bg-[var(--color-line)]',
+  )
+// A number the server has not answered yet is a dash, never a zero.
+const num = (value: number | undefined) => <span className="tabular opacity-80" data-testid="inbox-chip-count">{value ?? '—'}</span>
+
 /**
  * Every conversation as a card on one board, one card per person.
  *
@@ -60,13 +68,6 @@ export function InboxPage() {
   const allShown = items.length > 0 && items.every((item) => picked.includes(item.lead.id))
   const refresh = () => { void refetch(); void counts.refetch() }
 
-  const pill = (active: boolean) =>
-    cn(
-      'pressable inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[0.8125rem] font-medium transition-colors',
-      active ? 'bg-[var(--color-brand)] text-white' : 'bg-[var(--color-surface-2)] text-[var(--color-ink-2)] hover:bg-[var(--color-line)]',
-    )
-  // A number the server has not answered yet is a dash, never a zero.
-  const num = (value: number | undefined) => <span className="tabular opacity-80" data-testid="inbox-chip-count">{value ?? '—'}</span>
   const divider = <span className="mx-1 hidden h-5 w-px bg-[var(--color-line)] sm:block" aria-hidden />
 
   return (

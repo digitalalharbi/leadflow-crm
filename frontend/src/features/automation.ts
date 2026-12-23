@@ -232,6 +232,24 @@ export function deleteRule(id: string) {
   return apiDelete(`/automation/rules/${id}`)
 }
 
+/** How many open leads a set of conditions matches right now (the builder's live strip). Nothing is sent. */
+export interface MatchNow {
+  count: number
+  scanned: number
+  /** Past the scan bound: read as "at least". */
+  capped: boolean
+  examples: { id: string; full_name: string; status: string | null }[]
+}
+
+export function previewMatchNow(payload: { conditions: unknown[]; condition_match: string }) {
+  return apiPost<MatchNow>('/automation/match-preview', payload)
+}
+
+/** Every rule's "matches now", one scan for all; the same set `/leads?rule_match=<id>` opens. */
+export function fetchMatchCounts() {
+  return apiGet<{ counts: Record<string, { count: number; capped: boolean }>; scanned: number; capped: boolean }>('/automation/match-counts')
+}
+
 export function previewRule(id: string) {
   return apiGet<RulePreview>(`/automation/rules/${id}/preview`)
 }

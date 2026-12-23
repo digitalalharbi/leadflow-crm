@@ -29,6 +29,8 @@ export interface LeadFilters {
   /** A named list; the server defines each once (LeadCounters): needs_human, hot, awaiting_contact, overdue, uncontacted and the rest. */
   view?: string
   campaign_name?: string
+  /** The leads one automation rule matches right now: the list behind the rule card's count. */
+  rule_match?: string
   /** Any of these tags, without case. */
   tag?: string
   /** What this workspace asks about its leads: field key → the chosen answers (a choice, yes/no) or a {from, to} range. */

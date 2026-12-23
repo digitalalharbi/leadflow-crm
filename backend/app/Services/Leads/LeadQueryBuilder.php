@@ -3,11 +3,13 @@
 namespace App\Services\Leads;
 
 use App\Domain\Access\Permissions;
+use App\Domain\Automation\RuleMatcher;
 use App\Domain\Leads\LeadClassification;
 use App\Domain\Leads\LeadCounters;
 use App\Domain\Leads\LeadTags;
 use App\Domain\Leads\LeadViews;
 use App\Enums\LeadStatus;
+use App\Models\AutomationRule;
 use App\Models\ConversionExport;
 use App\Models\CustomField;
 use App\Models\Lead;
@@ -217,6 +219,20 @@ class LeadQueryBuilder
         is_string($to) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $to) && $sub->whereRaw("$date <= ?", [$to]);
     }
 
+    private function applyRuleMatch(Builder $query, string $uuid): void
+    {
+        $rule = Uuid::isValid($uuid) ? AutomationRule::query()->where('uuid', $uuid)->first() : null;
+        $user = request()->user();
+
+        if ($rule === null || $user === null) {
+            $query->whereRaw('false');
+
+            return;
+        }
+
+        $query->whereIn('leads.id', app(RuleMatcher::class)->forRule($rule, $user, 0)['ids'] ?: [0]);
+    }
+
     private function applyFilters(Builder $query, Request $request): void
     {
         $query
@@ -228,6 +244,8 @@ class LeadQueryBuilder
             ->when($request->filled('source'), fn ($q) => $q->where('source', $request->input('source')))
             // Exactly these leads — the ones ticked on the list. Still inside tenant, company and ownership limits.
             ->when($request->filled('ids'), fn ($q) => $q->whereIn('leads.uuid', array_slice(Uuid::onlyValid($request->input('ids')), 0, self::MAX_IDS)))
+            // The leads a rule matches right now: the very set the rule's card and the builder count (RuleMatcher).
+            ->when($request->filled('rule_match'), fn ($q) => $this->applyRuleMatch($q, (string) $request->input('rule_match')))
             ->when($request->filled('cf'), fn ($q) => $this->applyCustomFields($q, (array) $request->input('cf')))
             ->when($request->filled('tag'), fn ($q) => $this->applyTags($q, (array) $request->input('tag')))
             ->when($request->filled('campaign_name'), fn ($q) => $q->where('campaign_name', $request->input('campaign_name')))

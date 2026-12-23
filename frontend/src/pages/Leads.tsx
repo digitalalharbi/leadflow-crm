@@ -104,6 +104,7 @@ export function LeadsPage() {
       data_issue: searchParams.get('data_issue') ?? undefined,
       // The command center's "stalled" row and the saved lists link here.
       view: searchParams.get('view') ?? undefined,
+      rule_match: /^[0-9a-f-]{36}$/i.test(searchParams.get('rule_match') ?? '') ? (searchParams.get('rule_match') as string) : undefined,
       unassigned: searchParams.get('unassigned') === 'true' || undefined,
     }
   })
@@ -145,6 +146,7 @@ export function LeadsPage() {
     Boolean(filters.wrong_fit) ||
     Boolean(filters.data_issue) ||
     Boolean(filters.view) ||
+    Boolean(filters.rule_match) ||
     Boolean(filters.unassigned) ||
     Boolean(filters.cf)
 

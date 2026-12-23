@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { Button, Input, Modal, OptionPicker } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { FlowBuilder } from '@/components/automation/FlowBuilder'
+import { LiveMatch } from '@/components/automation/LiveMatch'
 import { SimulationPanel } from '@/components/automation/SimulationPanel'
 import { fetchAssignableUsers, fetchLostReasons } from '@/features/leads'
 import { fetchMessageTemplates } from '@/features/conversations'
@@ -341,6 +342,11 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
           ]}
           onChange={(key) => setView(key === 'flow' ? 'flow' : 'form')}
         />
+
+        {/* Who the conditions reach right now: the number updates as the chips change, nothing is sent. */}
+        <div className="sticky top-0 z-10 -mx-1 bg-[var(--color-surface)] px-1 py-1">
+          <LiveMatch conditions={conditions} match={conditionMatch} testId="editor-match" />
+        </div>
 
         <Step n={1} icon={Zap} title={t('automation.step.trigger')} />
         <div className="grid gap-3 sm:grid-cols-2">

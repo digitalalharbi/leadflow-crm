@@ -7,6 +7,7 @@ use App\Domain\Qualification\RealEstateQuestions;
 use App\Http\Controllers\Controller;
 use App\Models\Project;
 use App\Models\ProjectQuestion;
+use App\Services\AuditLogger;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -86,12 +87,13 @@ class ProjectQuestionController extends Controller
         return ApiResponse::success(['question' => $this->present($question->refresh())]);
     }
 
-    public function destroy(string $uuid)
+    public function destroy(Request $request, string $uuid)
     {
         $question = ProjectQuestion::where('uuid', $uuid)->firstOrFail();
         $this->authorize('update', $question->project);
 
         $question->delete();
+        app(AuditLogger::class)->log('project_question.deleted', $request->user(), $question, ['before' => ['label' => $question->label]]);
 
         return ApiResponse::success(null, 'Question deleted.');
     }

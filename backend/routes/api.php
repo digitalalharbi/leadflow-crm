@@ -189,6 +189,7 @@ Route::prefix('v1')->group(function () {
     // The price list. Public and read-only; no public route opens a company.
     Route::get('/public/plans', [PublicPlansController::class, 'plans'])->middleware('throttle:60,1');
     Route::get('/shared/reports/{token}', SharedReportController::class)->middleware('throttle:60,1')->where('token', '[A-Za-z0-9]{40}');
+    Route::get('/shared/reports/{token}/export', [SharedReportController::class, 'export'])->middleware('throttle:20,1')->where('token', '[A-Za-z0-9]{40}');
 
     // A person's calendar feed, read by their calendar app. The secret in the address is the credential.
     Route::get('/public/calendar/{token}.ics', [CalendarController::class, 'publicFeed'])->middleware('throttle:30,1')->where('token', '[A-Za-z0-9]{48}');
@@ -416,6 +417,8 @@ Route::prefix('v1')->group(function () {
 
             // Every conversation in one list
             Route::get('/inbox', [InboxController::class, 'index']);
+            Route::get('/inbox/counts', [InboxController::class, 'counts']);
+            Route::post('/inbox/{uuid}/state', [InboxController::class, 'state']);
 
             // Conversation
             Route::get('/leads/{uuid}/messages', [LeadMessageController::class, 'index']);

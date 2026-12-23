@@ -76,6 +76,7 @@ export interface ReportShare {
   refresh_seconds: number
   /** How it opens for a reader. */
   default_view?: 'page' | 'slides'
+  allow_download?: boolean
   days: number
   filters?: ReportFilters | null
   project: { id: string; name: string } | null
@@ -120,6 +121,7 @@ export interface ShareInput {
   compare?: boolean
   refresh_seconds?: number
   default_view?: 'page' | 'slides'
+  allow_download?: boolean
   days?: number
   filters?: ReportFilters | null
   project_id?: string | null
@@ -214,7 +216,7 @@ export type KpiKey = 'leads' | 'interested' | 'visits' | 'reservations' | 'won' 
 
 /** What a shared link shows. Only the sections that are on are present, in the order the owner chose. */
 export interface SharedReportData {
-  report: { name: string; template: ReportTemplate; days: number; from: string; to: string; generated_at: string; currency: string; compare: boolean; refresh_seconds: number; default_view?: 'page' | 'slides'; platform_options?: string[]; platform_picked?: string[]; previous?: { from: string; to: string } }
+  report: { name: string; template: ReportTemplate; days: number; from: string; to: string; generated_at: string; currency: string; compare: boolean; refresh_seconds: number; default_view?: 'page' | 'slides'; allow_download?: boolean; platform_options?: string[]; platform_picked?: string[]; previous?: { from: string; to: string } }
   sections: ReportSection[]
   workspace: { name: string | null; color: string | null; logo_url: string | null }
   kpis?: Partial<Record<KpiKey, number | null>>
@@ -284,6 +286,28 @@ export async function fetchSharedReport(token: string, password?: string, refres
   if (response.status === 410) return { kind: 'expired' }
 
   return { kind: 'gone' }
+}
+
+/** The report as a file, for a reader of the link. The owner has to have allowed it; the server refuses otherwise. */
+export async function downloadSharedReport(token: string, format: 'csv' | 'xlsx', password?: string, platform = ''): Promise<boolean> {
+  const response = await http.get(`/shared/reports/${token}/export`, {
+    params: { format, ...(platform ? { platforms: platform } : {}) },
+    headers: password ? { 'X-Share-Password': password } : {},
+    responseType: 'blob',
+    validateStatus: () => true,
+  })
+  if (response.status !== 200) return false
+
+  const href = URL.createObjectURL(response.data as Blob)
+  const link = document.createElement('a')
+  link.href = href
+  link.download = `report.${format}`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(href)
+
+  return true
 }
 
 /** The report as the team sees it, including the sections kept for the team. */

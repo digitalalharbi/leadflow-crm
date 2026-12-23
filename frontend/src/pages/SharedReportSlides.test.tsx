@@ -72,4 +72,13 @@ describe('a reader narrows a shared report to a platform', () => {
     renderWithProviders(<ReportView data={withOptions} />)
     expect(screen.queryByTestId('shared-platform')).toBeNull()
   })
+
+  it('offers a download only when the owner allowed it', () => {
+    const { unmount } = renderWithProviders(<ReportView data={data} download={{ token: 't' }} />)
+    expect(screen.queryByTestId('shared-download')).toBeNull()
+    unmount()
+    renderWithProviders(<ReportView data={{ ...data, report: { ...data.report, allow_download: true } }} download={{ token: 't' }} />)
+    expect(screen.getByTestId('shared-download-xlsx')).toBeInTheDocument()
+    expect(screen.getByTestId('shared-download-csv')).toBeInTheDocument()
+  })
 })

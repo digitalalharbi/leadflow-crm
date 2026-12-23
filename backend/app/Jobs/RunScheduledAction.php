@@ -60,7 +60,7 @@ class RunScheduledAction implements ShouldQueue
 
         if ($lead?->tenant) {
             app(TenantContext::class)->withTenant($lead->tenant, function () use ($scheduled, $why) {
-                app(ActionLog::class)->resolveScheduled($scheduled->id, $scheduled->action ?? [], ['ok' => false, 'description' => $why]);
+                app(ActionLog::class)->resolveScheduled($scheduled->id, $scheduled->action ?? [], ['ok' => false, 'description' => $why], retry: false);
                 ImportantAlerts::automationFailed($scheduled->automation_rule_id, $scheduled->rule_name, $why);
             });
         }

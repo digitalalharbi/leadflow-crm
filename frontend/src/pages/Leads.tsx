@@ -18,6 +18,7 @@ import { LeadAvatar } from '@/components/leads/LeadAvatar'
 import { LeadsOverview } from '@/components/leads/LeadsOverview'
 import { LeadSegments } from '@/components/leads/LeadSegments'
 import { QualificationBoard } from '@/components/leads/QualificationBoard'
+import { QualificationMark } from '@/components/leads/QualificationMark'
 import { NextActionChip } from '@/components/leads/NextActionChip'
 import { LeadFormDrawer } from '@/components/leads/LeadFormDrawer'
 import { BulkBar } from '@/components/leads/BulkBar'
@@ -336,6 +337,7 @@ export function LeadsPage() {
                         {/* Below `sm` the badges have nowhere else to live. */}
                         <span className="mt-1.5 flex flex-wrap items-center gap-1 sm:hidden">
                           <StatusBadge status={lead.status} />
+                          <QualificationMark status={lead.qualification_status} />
                           <TemperatureBadge temperature={lead.temperature} priority={lead.is_priority} />
                           <NextActionChip action={lead.next_action} />
                         </span>
@@ -358,7 +360,7 @@ export function LeadsPage() {
                           )}
                         </span>
                       </Td>
-                      <Td className="hidden md:table-cell"><StatusBadge status={lead.status} /></Td>
+                      <Td className="hidden md:table-cell"><span className="inline-flex items-center gap-1.5"><StatusBadge status={lead.status} /><QualificationMark status={lead.qualification_status} /></span></Td>
                       <Td className="hidden max-w-36 truncate xl:table-cell text-[0.9375rem]">
                         {lead.project?.name ?? <span className="text-[var(--color-ink-subtle)]">—</span>}
                       </Td>

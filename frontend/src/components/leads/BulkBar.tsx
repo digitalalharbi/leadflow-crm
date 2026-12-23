@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Flame, Tag, Trash2, UserPlus, Workflow, X } from 'lucide-react'
+import { BadgeCheck, Flame, Tag, Trash2, UserPlus, Workflow, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { OptionChips } from '@/components/boards/FilterChips'
+import { QualifyChips } from '@/components/leads/QualifyChips'
 import { Button, Modal, Textarea } from '@/components/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { bulkLeads, fetchLostReasons, type BulkAction, type BulkResult } from '@/features/leads'
@@ -42,6 +43,7 @@ export function BulkBar({ ids, people, canAssign, canDelete, onClear }: {
   const [removeTags, setRemoveTags] = useState<string[]>([])
   const [draft, setDraft] = useState('')
   const [removing, setRemoving] = useState(false)
+  const [qualifying, setQualifying] = useState(false)
 
   const { data: reasons = [] } = useQuery({ queryKey: ['lost-reasons'], queryFn: fetchLostReasons, enabled: open === 'status' && stage === 'lost' })
 
@@ -114,6 +116,11 @@ export function BulkBar({ ids, people, canAssign, canDelete, onClear }: {
       >
         <span className="px-2 text-[0.9375rem] font-semibold tabular-nums" data-testid="bulk-count">{t('leads.bulk.selected', { count: ids.length })}</span>
         {canAssign && action('assign', UserPlus, t('leads.bulk.assign'))}
+        <button type="button" title={t('qualify.title')} aria-label={t('qualify.title')} data-testid="bulk-qualify" onClick={() => setQualifying(true)}
+          className="pressable inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[0.875rem] font-medium hover:bg-[var(--color-surface-sunken)]">
+          <BadgeCheck className="size-4" aria-hidden />
+          <span className="hidden sm:inline">{t('qualify.title')}</span>
+        </button>
         {action('status', Workflow, t('leads.bulk.stage'))}
         {action('temperature', Flame, t('leads.bulk.temperature'))}
         {action('tags', Tag, t('leads.bulk.tags'))}
@@ -122,6 +129,10 @@ export function BulkBar({ ids, people, canAssign, canDelete, onClear }: {
           <X className="size-4" aria-hidden />
         </button>
       </div>
+
+      <Modal open={qualifying} onClose={() => setQualifying(false)} title={t('qualify.title')} size="sm">
+        <QualifyChips ids={ids} testId="bulk-qualify-chips" onDone={() => { setQualifying(false); onClear() }} />
+      </Modal>
 
       <Modal open={open === 'assign'} onClose={close} title={t('leads.bulk.assign')} size="sm" footer={footer('assign', assignee !== '')}>
         <OptionChips

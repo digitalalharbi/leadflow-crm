@@ -10,7 +10,13 @@ vi.mock('@/features/leads', () => ({
   fetchLostReasons: vi.fn().mockResolvedValue([{ id: 'r-1', label: 'الميزانية', is_active: true }]),
 }))
 
+vi.mock('@/features/qualification', async (original) => ({
+  ...(await original<typeof import('@/features/qualification')>()),
+  bulkDecideQualification: vi.fn().mockResolvedValue({ updated: 2, skipped: 0 }),
+}))
+
 const { bulkLeads } = await import('@/features/leads')
+const { bulkDecideQualification } = await import('@/features/qualification')
 
 const done = { action: 'status', requested: 2, done: 2, done_ids: ['a', 'b'], skipped: [] }
 
@@ -65,5 +71,19 @@ describe('BulkBar', () => {
     await user.click(screen.getByTestId('bulk-apply'))
 
     await waitFor(() => expect(bulkLeads).toHaveBeenCalledWith({ action: 'assign', ids: ['a'], assigned_to: null }))
+  })
+
+  it('qualifies the ticked leads in one tap, and asks for a reason before saying not qualified', async () => {
+    const onClear = vi.fn()
+    const user = userEvent.setup()
+    renderWithProviders(<BulkBar ids={['a', 'b']} people={[]} canAssign canDelete onClear={onClear} />)
+
+    await user.click(screen.getByTestId('bulk-qualify'))
+    await user.click(await screen.findByTestId('bulk-qualify-chips-no'))
+    expect(bulkDecideQualification).not.toHaveBeenCalled()
+    await user.click(screen.getByTestId('bulk-qualify-chips-reason-not_a_buyer'))
+
+    await waitFor(() => expect(bulkDecideQualification).toHaveBeenCalledWith(['a', 'b'], { decision: 'not_qualified', reason: 'not_a_buyer' }))
+    await waitFor(() => expect(onClear).toHaveBeenCalled())
   })
 })

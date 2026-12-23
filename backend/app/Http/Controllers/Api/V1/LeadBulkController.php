@@ -80,7 +80,6 @@ class LeadBulkController extends Controller
             }
         }
 
-
         $done = [];
         $skipped = [];
 

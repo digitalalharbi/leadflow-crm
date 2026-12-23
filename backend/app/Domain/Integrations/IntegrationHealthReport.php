@@ -3,6 +3,7 @@
 namespace App\Domain\Integrations;
 
 use App\Enums\IntegrationProvider;
+use App\Models\AdConnection;
 use App\Models\Call;
 use App\Models\Integration;
 use App\Models\LeadMessage;
@@ -129,7 +130,7 @@ class IntegrationHealthReport
                 'events' => (int) ($integration?->leads_received ?? 0),
                 'next_sync_at' => $this->nextPull($provider, $integration)?->toIso8601String(),
                 // The source refused the credential itself: only connecting again helps.
-                'needs_reconnect' => $integration !== null && $integration->status === Integration::ERROR,
+                'needs_reconnect' => ($integration !== null && $integration->status === Integration::ERROR) || $this->approvalNeedsReconnect($integration),
                 // How this one arrives, which is what a reader needs to know
                 // before asking why nothing has.
                 'flow' => $provider === IntegrationProvider::GoogleAds ? 'pull' : 'webhook',
@@ -153,6 +154,18 @@ class IntegrationHealthReport
         }
 
         return $rows;
+    }
+
+    /** A source that borrows an approved ad account's token is as dead as that approval. */
+    private function approvalNeedsReconnect(?Integration $integration): bool
+    {
+        if ($integration === null || ($integration->config['via'] ?? null) !== 'ads') {
+            return false;
+        }
+
+        $platform = $integration->provider instanceof \BackedEnum ? $integration->provider->value : (string) $integration->provider;
+
+        return AdConnection::query()->where('platform', $platform)->where('is_active', true)->first()?->setting('needs_reconnect') === true;
     }
 
     /** When this source is next asked: after its back-off, else the next five-minute round. Null if it is not asked. */

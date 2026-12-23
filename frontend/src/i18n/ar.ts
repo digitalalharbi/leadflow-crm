@@ -1444,8 +1444,13 @@ export default {
       message_failures: 'رسائل فشل إرسالها (٧ أيام)',
     },
   },
+  analyticsBoard: {
+    speed: 'السرعة', campaigns: 'الحملات', map: 'الحجم والجودة', quality: 'جودة العملاء',
+    group: 'التجميع', byCampaign: 'حملة حملة', byPlatform: 'حسب المنصة',
+  },
   home: {
     views: { label: 'العرض', overview: 'اليوم', team: 'الفريق والأتمتة' },
+    managerWindow: 'آخر {{days}} يوم، كل المشاريع وكل المسؤولين (ما يتأثر بفلتر المشروع أو المسؤول)',
     startWork: 'ابدأ الشغل',
     attentionTotal: 'ينتظرون تدخلك',
     clear: 'كل شي تمام، ما فيه شي معلّق',

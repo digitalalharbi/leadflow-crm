@@ -3529,9 +3529,6 @@ export default {
     markUnread: 'Mark unread', markRead: 'Mark read', snooze: 'Snooze', snooze_hour: '1 hour', snooze_tomorrow: 'Tomorrow', snooze_week: 'Next week',
     close: 'Close', reopen: 'Reopen', reassign: 'Owner',
     openLead: 'Open lead',
-    unread: 'Unread', show_unread: 'Unread', where_snoozed: 'Snoozed', where_closed: 'Closed', where_open: 'Open',
-    markUnread: 'Mark unread', markRead: 'Mark read', snooze: 'Snooze', snooze_hour: '1 hour', snooze_tomorrow: 'Tomorrow', snooze_week: 'Next week',
-    close: 'Close', reopen: 'Reopen', reassign: 'Owner',
     bulk: {
       selected: '{{count}} selected', selectAll: 'Select all', clear: 'Clear selection', select: 'Select {{name}}',
       done: 'Done for {{count}}', partial: 'Done for {{done}}, skipped {{skipped}} you cannot change',

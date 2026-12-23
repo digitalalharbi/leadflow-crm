@@ -2,8 +2,11 @@
 
 namespace App\Services\Integrations;
 
+use App\DataTransferObjects\IncomingLead;
+use App\Domain\Tracking\AttributionBackfill;
 use App\Models\Integration;
 use App\Models\IntegrationSyncRun;
+use App\Models\Lead;
 use App\Models\LeadSourceEvent;
 use App\Models\PullFailure;
 use App\Models\Tenant;
@@ -116,6 +119,7 @@ class LeadPuller
                  */
                 if ($this->alreadyTaken($tenant, $integration, $incoming->providerLeadId)) {
                     $result['skipped']++;
+                    $this->enrichTaken($tenant, $integration, $incoming);
 
                     continue;
                 }
@@ -276,6 +280,23 @@ class LeadPuller
             return ['ok' => true, 'fetched' => count($provider->fetch($source)), 'error' => null];
         } catch (Throwable $e) {
             return ['ok' => false, 'fetched' => 0, 'error' => Str::limit($e->getMessage(), 300)];
+        }
+    }
+
+    /** Whatever the source now says about the campaign that the lead we already made from this row lacks. Never costs the pull. */
+    private function enrichTaken(Tenant $tenant, Integration $integration, IncomingLead $incoming): void
+    {
+        try {
+            app(TenantContext::class)->withTenant($tenant, function () use ($integration, $incoming) {
+                $leadId = LeadSourceEvent::query()->where('provider', $integration->provider->value)->where('provider_lead_id', $incoming->providerLeadId)->value('lead_id');
+                $lead = $leadId ? Lead::query()->reorder()->find($leadId) : null;
+
+                if ($lead !== null) {
+                    app(AttributionBackfill::class)->enrich($lead, $incoming);
+                }
+            });
+        } catch (Throwable $e) {
+            report($e);
         }
     }
 

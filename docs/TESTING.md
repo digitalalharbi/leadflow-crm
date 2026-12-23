@@ -11,6 +11,10 @@ php artisan test
 cd frontend
 npm run lint && npm run typecheck && npm run test && npm run build
 
+# After resolving ANY merge conflict, and before pushing: translation files must parse
+# and no conflict marker may remain (lint runs it too).
+npm run check:i18n
+
 # Browser — 91 Playwright tests (needs the API and the SPA running)
 npm run test:e2e
 ```

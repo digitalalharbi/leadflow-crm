@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Input, Modal, Select, Skeleton } from '@/components/ui'
+import { Button, Input, Modal, ChoiceSelect, Skeleton } from '@/components/ui'
 import { createForm, fetchFormTemplates } from '@/features/hub'
 import { projectListQuery } from '@/features/leads'
 import { useApiError } from '@/hooks/useApiError'
@@ -31,10 +31,10 @@ export function NewFormDialog({ open, onClose, onCreated }: { open: boolean; onC
       footer={<><Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button><Button onClick={() => create.mutate()} loading={create.isPending} disabled={name.trim() === ''} data-testid="new-form-create">{t('hub.builder.new.create')}</Button></>}>
       <div className="space-y-4">
         <Input label={t('hub.forms.name')} value={name} onChange={(e) => setName(e.target.value)} autoFocus data-testid="new-form-name" />
-        <Select label={t('tracking.project')} value={project} onChange={(e) => setProject(e.target.value)} data-testid="new-form-project">
+        <ChoiceSelect label={t('tracking.project')} value={project} onChange={(e) => setProject(e.target.value)} data-testid="new-form-project">
           <option value="">—</option>
           {(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </Select>
+        </ChoiceSelect>
         <div>
           <p className="mb-1.5 text-[0.9375rem] font-semibold">{t('hub.builder.new.template')}</p>
           {!templates ? <Skeleton className="h-24" /> : (

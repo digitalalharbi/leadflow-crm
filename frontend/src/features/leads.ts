@@ -189,6 +189,32 @@ export function changeLeadStatus(
   return apiPost<{ lead: Lead }>(`/leads/${id}/status`, { status, ...extra })
 }
 
+export type BulkAction = 'assign' | 'status' | 'temperature' | 'tags' | 'delete'
+
+export interface BulkResult {
+  action: BulkAction
+  requested: number
+  done: number
+  done_ids: string[]
+  skipped: Array<{ id: string; reason: 'not_found' | 'forbidden' | 'invalid' | 'unchanged' }>
+}
+
+/** One action on many leads: the server runs each through the single-lead rules and reports what it skipped. */
+export function bulkLeads(payload: {
+  action: BulkAction
+  ids: string[]
+  assigned_to?: string | null
+  status?: LeadStatus
+  lost_reason_id?: string
+  lost_note?: string
+  temperature?: LeadTemperature
+  add_tags?: string[]
+  remove_tags?: string[]
+  confirm?: boolean
+}) {
+  return apiPost<BulkResult>('/leads/bulk', payload)
+}
+
 export function setLeadTags(id: string, tags: string[]) {
   return apiPut<{ lead: Lead }>(`/leads/${id}/tags`, { tags })
 }

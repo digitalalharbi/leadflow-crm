@@ -24,7 +24,9 @@ test.describe('Critical paths, in every browser', () => {
   test('the dashboard draws the operations numbers and the lead flow chart', async ({ page }) => {
     const errors = collectPageErrors(page)
     await signInAs(page, ALPHA.admin.email)
-    await expect(page.getByTestId('ops-pulse')).toBeVisible()
+    // The home board: the attention number up front, then the lead flow drawn below.
+    await expect(page.getByTestId('dashboard-board')).toBeVisible()
+    await expect(page.getByTestId('attention-total')).toBeVisible()
     await expect(page.getByTestId('lead-flow').locator('svg[role="img"]')).toBeVisible()
     const box = await page.getByTestId('lead-flow').locator('svg[role="img"]').boundingBox()
     expect(box!.width).toBeGreaterThan(100)

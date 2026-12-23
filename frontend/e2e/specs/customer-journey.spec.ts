@@ -134,7 +134,7 @@ test.describe('رحلة العميل من الإعلان حتى التقرير',
     expect(dashboard.summary.lost).toBeGreaterThanOrEqual(1)
 
     // The same funnel on the dashboard and on the shared link: a step is never wider than the one before it.
-    const created = await (await apiPost(admin, '/api/v1/report-shares', { name: `تقرير الرحلة ${stamp}`, template: 'executive', days: 3650 })).json()
+    const created = await (await apiPost(admin, '/api/v1/report-shares', { name: `تقرير الرحلة ${stamp}`, template: 'executive', days: 365 })).json()
     const token = (created.data.share.url as string).split('/').pop()!
     const anonymous = await browser.newContext()
 

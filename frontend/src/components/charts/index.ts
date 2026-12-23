@@ -1,4 +1,4 @@
-export { ChartCard, ChartEmpty, ChartSkeleton } from './ChartCard'
+export { ChartCard, ChartDataTable, ChartEmpty, ChartSkeleton, type ChartTable } from './ChartCard'
 export { ChartTooltip } from './ChartTooltip'
 export { ChartLegend, type LegendItem } from './ChartLegend'
 export { ConversionFunnel, type FunnelStage } from './ConversionFunnel'

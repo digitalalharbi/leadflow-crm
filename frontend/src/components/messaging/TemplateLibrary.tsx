@@ -5,9 +5,11 @@ import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, ErrorState, Skeleton } from '@/components/ui'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
-import { fetchLibrary, installFromLibrary, sampleFill, STAGES, type LibraryEntry, type Stage } from '@/features/messaging'
+import { fetchLibrary, installFromLibrary, SAMPLE, STAGES, variablesIn, type LibraryEntry, type Stage, type VariableValues } from '@/features/messaging'
 import { ChoiceChips } from './ChoiceChips'
+import { FilledText } from './FilledText'
 import { PhoneFrame } from './PhoneFrame'
+import { VariableBar } from './VariableBar'
 
 /**
  * Ready-made messages for each moment of the journey. Each card shows the message as the customer reads it — a phone
@@ -20,6 +22,8 @@ export function TemplateLibrary() {
   const queryClient = useQueryClient()
   const [stage, setStage] = useState<'all' | Stage>('all')
   const [channel, setChannel] = useState<'all' | 'whatsapp' | 'email'>('all')
+  // What the previews are filled with: the sample values until somebody types, or picks a real customer.
+  const [values, setValues] = useState<VariableValues>(SAMPLE)
 
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['message-templates', 'library'], queryFn: fetchLibrary })
 
@@ -36,6 +40,7 @@ export function TemplateLibrary() {
   if (isError || !data) return <ErrorState onRetry={() => void refetch()} />
 
   const shown = data.entries.filter((e) => (stage === 'all' || e.stage === stage) && (channel === 'all' || e.channel === channel))
+  const names = variablesIn(shown.flatMap((e) => [e.body, e.subject, e.design?.heading]))
   const missing = shown.filter((e) => e.installed_id === null).map((e) => e.key)
 
   return (
@@ -48,16 +53,18 @@ export function TemplateLibrary() {
         </Button>
       </div>
 
+      {names.length > 0 && <VariableBar names={names} values={values} onChange={setValues} onReset={() => setValues(SAMPLE)} />}
+
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="library-grid">
         {shown.map((entry) => (
-          <LibraryCard key={entry.key} entry={entry} busy={install.isPending} onAdd={() => install.mutate([entry.key])} />
+          <LibraryCard key={entry.key} entry={entry} values={values} busy={install.isPending} onAdd={() => install.mutate([entry.key])} />
         ))}
       </div>
     </div>
   )
 }
 
-function LibraryCard({ entry, busy, onAdd }: { entry: LibraryEntry; busy: boolean; onAdd: () => void }) {
+function LibraryCard({ entry, values, busy, onAdd }: { entry: LibraryEntry; values: VariableValues; busy: boolean; onAdd: () => void }) {
   const { t } = useTranslation()
   const Icon = entry.channel === 'email' ? Mail : MessageCircle
   const name = entry.name.replace(/^مكتبة:\s*/, '')
@@ -75,9 +82,9 @@ function LibraryCard({ entry, busy, onAdd }: { entry: LibraryEntry; busy: boolea
 
         <div className="flex-1">
           {entry.channel === 'whatsapp' ? (
-            <PhoneFrame title={t('messaging.you')} text={sampleFill(entry.body)} />
+            <PhoneFrame title={t('messaging.you')} text={<FilledText text={entry.body} values={values} />} />
           ) : (
-            <MailCanvas entry={entry} />
+            <MailCanvas entry={entry} values={values} />
           )}
         </div>
 
@@ -94,16 +101,16 @@ function LibraryCard({ entry, busy, onAdd }: { entry: LibraryEntry; busy: boolea
 }
 
 /** An email as a small canvas: subject line, a heading, the words, and the divider the writer arranged. */
-function MailCanvas({ entry }: { entry: LibraryEntry }) {
-  const heading = entry.design?.heading ? sampleFill(entry.design.heading) : null
+function MailCanvas({ entry, values }: { entry: LibraryEntry; values: VariableValues }) {
+  const heading = entry.design?.heading ?? null
 
   return (
     <div className="overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-line)] bg-white text-[#1c1c1c]">
-      <div className="truncate border-b border-[#eee] bg-[#fafafa] px-3 py-1.5 text-[0.8125rem] font-semibold" title={entry.subject ?? ''} dir="auto">{sampleFill(entry.subject ?? '')}</div>
+      <div className="truncate border-b border-[#eee] bg-[#fafafa] px-3 py-1.5 text-[0.8125rem] font-semibold" title={entry.subject ?? ''} dir="auto"><FilledText text={entry.subject ?? ''} values={values} /></div>
       <div className="h-1 bg-[var(--brand)]" />
       <div className="space-y-2 px-3 py-3">
-        {heading && <p className="text-[0.9375rem] font-extrabold" dir="auto">{heading}</p>}
-        <p className="line-clamp-6 whitespace-pre-wrap break-words text-[0.8125rem] leading-relaxed" dir="auto">{sampleFill(entry.body)}</p>
+        {heading && <p className="text-[0.9375rem] font-extrabold" dir="auto"><FilledText text={heading} values={values} /></p>}
+        <p className="line-clamp-6 whitespace-pre-wrap break-words text-[0.8125rem] leading-relaxed" dir="auto"><FilledText text={entry.body} values={values} /></p>
       </div>
     </div>
   )

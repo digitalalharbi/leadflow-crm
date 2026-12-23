@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { PlugZap, Undo2 } from 'lucide-react'
+import { Undo2 } from 'lucide-react'
 import { Badge, Button, Card, CardBody, ErrorState, Input, SkeletonCards, Tabs } from '@/components/ui'
-import { apiGet, apiPatch, apiPost } from '@/lib/api'
-import { CapabilityChips } from '@/components/integrations/CapabilityChips'
-import type { CapabilityRow } from '@/features/integrationCapabilities'
+import { apiGet, apiPatch } from '@/lib/api'
+import { APP_GROUPS, settingLabelKey as labelKey } from '@/features/platformApps'
 import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
 import { cn } from '@/lib/cn'
@@ -20,38 +19,18 @@ interface PlatformSettingRow {
   source: Source
   configured: boolean
   value: string | number | boolean | null
-}
-
-type CheckCode = 'accepted' | 'rejected' | 'incomplete' | 'unchecked' | 'unreachable'
-
-/** One platform app: what it still lacks, the last answer from the platform, and what the product does with it. */
-interface AppState {
-  required: string[]
-  missing: string[]
-  ready: boolean
-  last_check: { code: CheckCode; at: string } | null
-  capabilities: Record<string, CapabilityRow>
-}
-
-const CHECK_TONE: Record<CheckCode, 'success' | 'danger' | 'warning' | 'neutral'> = {
-  accepted: 'success', rejected: 'danger', unreachable: 'warning', incomplete: 'warning', unchecked: 'neutral',
+  mask?: string | null
 }
 
 interface SettingsPayload {
-  apps?: Record<string, AppState>
   groups: string[]
   settings: PlatformSettingRow[]
-  /** The return addresses to register in each platform's developer console. */
-  callbacks?: Record<string, string[]>
 }
 
 /** `null` in a draft means "hand this back to the server"; a string or boolean is the new value. */
 type Draft = Record<string, string | boolean | null>
 
 const SOURCE_TONE: Record<Source, 'success' | 'info' | 'neutral'> = { console: 'success', server: 'info', unset: 'neutral' }
-
-/** i18n keys cannot hold dots, so `meta.app_id` is looked up as `meta_app_id`. */
-const labelKey = (key: string) => key.replaceAll('.', '_')
 
 /**
  * The platform's own settings — what used to need a hand on the server. A value saved here wins over the server's
@@ -81,18 +60,11 @@ export function PlatformSettings() {
     onError: (caught) => toast(translateError(caught), 'error'),
   })
 
-  const test = useMutation({
-    mutationFn: (g: string) => apiPost<{ result: { code: CheckCode }; apps: Record<string, AppState> }>(`/super-admin/settings/${g}/test`),
-    onSuccess: (reply) => {
-      queryClient.setQueryData<SettingsPayload>(['platform-settings'], (current) => (current ? { ...current, apps: reply.apps } : current))
-      toast(t(`platformAdmin.settings.check.${reply.result.code}`), reply.result.code === 'accepted' ? 'success' : 'info')
-    },
-    onError: (caught) => toast(translateError(caught), 'error'),
-  })
-
   if (isLoading) return <SkeletonCards count={3} />
   if (isError || !data) return <ErrorState onRetry={() => void refetch()} />
 
+  // A provider's app has its own screen (Apps); what is left here is the platform's own plumbing.
+  const groups = data.groups.filter((g) => !(APP_GROUPS as readonly string[]).includes(g))
   const rows = data.settings.filter((row) => row.group === group)
   const dirtyInGroup = (g: string) => data.settings.filter((row) => row.group === g && row.key in draft).length
   const dirty = Object.keys(draft).length
@@ -106,18 +78,8 @@ export function PlatformSettings() {
         testId="platform-settings-groups"
         value={group}
         onChange={setGroup}
-        items={data.groups.map((g) => ({ key: g, label: t(`platformAdmin.settings.groups.${g}`), count: dirtyInGroup(g) || undefined }))}
+        items={groups.map((g) => ({ key: g, label: t(`platformAdmin.settings.groups.${g}`), count: dirtyInGroup(g) || undefined }))}
       />
-
-      {data.apps?.[group] && (
-        <AppStrip
-          group={group}
-          app={data.apps[group]}
-          testing={test.isPending}
-          dirty={dirtyInGroup(group) > 0}
-          onTest={() => test.mutate(group)}
-        />
-      )}
 
       <Card>
         <CardBody className="grid gap-4 md:grid-cols-2">
@@ -185,23 +147,6 @@ export function PlatformSettings() {
         </CardBody>
       </Card>
 
-      {(data.callbacks?.[group]?.length ?? 0) > 0 && (
-        <Card data-testid="settings-callbacks">
-          <CardBody className="space-y-2">
-            <p className="text-[0.9375rem] font-semibold">{t('platformAdmin.settings.callbacks')}</p>
-            <p className="t-caption">{t('platformAdmin.settings.callbacksHint')}</p>
-            {data.callbacks![group].map((url) => (
-              <div key={url} className="flex items-center gap-2">
-                <code className="min-w-0 flex-1 break-all rounded-md bg-[var(--color-surface-sunken)] p-2 text-[0.8125rem]" dir="ltr">{url}</code>
-                <Button size="sm" variant="outline" onClick={() => void navigator.clipboard.writeText(url).then(() => toast(t('common.saved'), 'success'))}>
-                  {t('platformAdmin.settings.copy')}
-                </Button>
-              </div>
-            ))}
-          </CardBody>
-        </Card>
-      )}
-
       <div className="flex justify-end gap-2">
         <Button variant="ghost" disabled={dirty === 0 || save.isPending} onClick={() => setDraft({})}>{t('platformAdmin.settings.discard')}</Button>
         <Button disabled={dirty === 0} loading={save.isPending} onClick={() => save.mutate(draft)} data-testid="settings-save">
@@ -213,26 +158,3 @@ export function PlatformSettings() {
 }
 
 
-/**
- * The app's state at a glance: keys complete or not, the platform's last answer, and a test. Test is offered only on
- * saved keys: an unsaved draft would be testing something the server does not have yet.
- */
-function AppStrip({ group, app, testing, dirty, onTest }: { group: string; app: AppState; testing: boolean; dirty: boolean; onTest: () => void }) {
-  const { t } = useTranslation()
-
-  return (
-    <Card data-testid={`app-strip-${group}`}>
-      <CardBody className="flex flex-wrap items-center gap-2">
-        <Badge tone={app.ready ? 'success' : 'warning'} testId="app-keys-state">
-          {app.ready ? t('platformAdmin.settings.keysComplete') : t('platformAdmin.settings.keysMissing', { count: app.missing.length })}
-        </Badge>
-        {app.last_check && <Badge tone={CHECK_TONE[app.last_check.code]} testId="app-last-check">{t(`platformAdmin.settings.check.${app.last_check.code}`)}</Badge>}
-        <span className="flex-1" />
-        {Object.entries(app.capabilities).map(([platform, row]) => <CapabilityChips key={platform} row={row} />)}
-        <Button size="sm" variant="outline" icon={<PlugZap className="size-4" />} loading={testing} disabled={!app.ready || dirty} onClick={onTest} data-testid="app-test">
-          {t('platformAdmin.settings.test')}
-        </Button>
-      </CardBody>
-    </Card>
-  )
-}

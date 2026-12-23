@@ -11,13 +11,14 @@ import { KpiCard, RingProgress } from '@/components/visual'
 import { useTranslation } from 'react-i18next'
 import { useEntitled } from '@/stores/auth'
 import { apiDownload, apiGet } from '@/lib/api'
-import { fetchCampaignQuality, fetchSalesPerformance, fetchSalesTeam } from '@/features/conversations'
+import { fetchCampaignQuality, fetchSalesPerformance } from '@/features/conversations'
 import { fetchDrivers, type Drivers } from '@/features/drivers'
 import { MarketingSalesTab } from '@/components/reports/MarketingSalesTab'
 import { WeeklyReportsTab } from '@/components/reports/WeeklyReportsTab'
 import { SalesIntelligence } from '@/components/reports/SalesIntelligence'
 import { ShareTab } from '@/components/reports/ShareTab'
 import { QualityTab } from '@/components/reports/QualityTab'
+import { TeamBoard } from '@/components/reports/TeamBoard'
 import { CampaignsBoard } from '@/components/reports/CampaignsBoard'
 import { SalesIntelTab } from '@/components/reports/SalesIntelTab'
 import { SpendModal } from '@/components/reports/SpendModal'
@@ -30,9 +31,9 @@ import {
 } from '@/components/ui'
 import {
   CampaignMatrix, ChartCard, DriversBoard,
-  DistributionBar, TeamComparisonChart, type TeamRow,
+  DistributionBar,
   LostReasonsChart, PlatformsBoard, ResponseTimeChart,
-  TEMPERATURE_COLOR, formatDuration,
+  TEMPERATURE_COLOR,
 } from '@/components/charts'
 import type { CampaignQualityRow, DashboardData, Project, Ref, ReportRow } from '@/types/api'
 import { cn } from '@/lib/cn'
@@ -101,13 +102,7 @@ export function ReportsPage() {
   const performance = useQuery({
     queryKey: ['reports-performance', filters],
     queryFn: () => fetchSalesPerformance(filters),
-    enabled: tab === 'overview' || tab === 'team',
-  })
-
-  const team = useQuery({
-    queryKey: ['reports-team', filters],
-    queryFn: () => fetchSalesTeam(filters),
-    enabled: tab === 'team',
+    enabled: tab === 'overview',
   })
 
   const lost = useQuery({
@@ -270,7 +265,13 @@ export function ReportsPage() {
         </ChartCard>
       )}
 
-      {tab === 'team' && <TeamTab query={team} performance={performance} translateError={translateError} dateFrom={dateFrom} projectId={projectId} />}
+      {tab === 'team' && (
+        <div className="space-y-4">
+          {/* Who is doing what with the leads they were given — fairly, with the volume each carried. */}
+          <SalesIntelligence dateFrom={dateFrom} projectId={projectId} />
+          <TeamBoard filters={filters} translateError={translateError} />
+        </div>
+      )}
 
       {tab === 'lost' && (
         <ChartCard
@@ -512,123 +513,6 @@ function OverviewTab({
           </ChartCard>
         </div>
       </section>
-    </div>
-  )
-}
-
-/** Per-rep measurements. Deliberately not a league table — see the API. */
-function TeamTab({
-  query,
-  performance,
-  translateError,
-  dateFrom,
-  projectId,
-}: {
-  query: ReturnType<typeof useQuery>
-  performance: ReturnType<typeof useQuery>
-  translateError: (error: unknown) => string
-  dateFrom?: string
-  projectId?: string
-}) {
-  const { t, i18n } = useTranslation()
-
-  /*
-   * Before the table's own empty state, which said "لا توجد بيانات كافية لعرض
-   * هذا التقرير" to a sales rep who is simply not allowed to see how the team
-   * is doing. The data was there; they were refused it, and the product gave
-   * them a reason that was not true.
-   */
-  if (query.isError) {
-    return <Card><ErrorState message={translateError(query.error)} onRetry={() => void query.refetch()} /></Card>
-  }
-
-  const rows = (query.data as { rows?: Array<Record<string, number | string | null>> } | undefined)?.rows ?? []
-  const timing = (performance.data as { timing?: { avg_first_contact_seconds: number | null } } | undefined)?.timing
-
-  return (
-    <div className="space-y-4">
-      {/* Who is doing what with the leads they were given — fairly, with the volume each carried. */}
-      <SalesIntelligence dateFrom={dateFrom} projectId={projectId} />
-
-      {/*
-        Above the table, because comparing people is what this tab is for and a
-        table is the hardest shape to compare in: reading "is نورة ahead of
-        سعد" out of seven numeric columns means holding two figures in your
-        head while your eye travels. The table stays underneath as the detail.
-      */}
-      {rows.length > 0 && (
-        <ChartCard
-          title={t('charts.team.title')}
-          description={t('charts.team.hint')}
-          height={240}
-          testId="team-comparison-card"
-        >
-          <TeamComparisonChart rows={rows as unknown as TeamRow[]} />
-        </ChartCard>
-      )}
-
-    <Card className="overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-line)] px-5 py-3">
-        <div>
-          <h2 className="t-card-title">{t('reports.bySalesRep')}</h2>
-          <p className="t-caption mt-0.5">{t('reports.teamHint')}</p>
-        </div>
-        {timing?.avg_first_contact_seconds != null && (
-          <p className="t-caption">
-            {t('campaignQuality.avgFirstContact')}{' '}
-            <span className="font-semibold text-[var(--color-ink)]">
-              {formatDuration(timing.avg_first_contact_seconds, t)}
-            </span>
-          </p>
-        )}
-      </div>
-
-      {query.isLoading ? (
-        <SkeletonTable rows={5} cols={7} />
-      ) : rows.length === 0 ? (
-        <EmptyState icon={<BarChart3 className="size-6" />} title={t('reports.empty')} />
-      ) : (
-        <TableWrap>
-          <Table>
-            <thead>
-              <tr>
-                <Th>{t('users.title')}</Th>
-                <Th>{t('campaignQuality.leads')}</Th>
-                <Th className="hidden sm:table-cell">{t('campaignQuality.contacted')}</Th>
-                <Th className="hidden md:table-cell">{t('campaignQuality.replied')}</Th>
-                <Th>{t('campaignQuality.qualified')}</Th>
-                <Th className="hidden sm:table-cell">{t('campaignQuality.appointments')}</Th>
-                <Th>{t('campaignQuality.won')}</Th>
-                <Th className="hidden lg:table-cell">{t('campaignQuality.avgFirstContact')}</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, index) => (
-                <Tr key={String(row.user_id ?? index)}>
-                  <Td className="font-medium">{String(row.name)}</Td>
-                  <Td className="tabular">{formatNumber(Number(row.leads), i18n.language)}</Td>
-                  <Td className="tabular hidden sm:table-cell">{formatNumber(Number(row.contacted), i18n.language)}</Td>
-                  <Td className="tabular hidden md:table-cell">{formatNumber(Number(row.replied), i18n.language)}</Td>
-                  <Td className="tabular">
-                    {formatNumber(Number(row.qualified), i18n.language)}
-                    <span className="t-caption ms-1.5 text-[0.8125rem]" dir="ltr">
-                      {row.qualification_rate}%
-                    </span>
-                  </Td>
-                  <Td className="tabular hidden sm:table-cell">{formatNumber(Number(row.appointments), i18n.language)}</Td>
-                  <Td className="tabular font-medium text-[var(--color-status-won)]">
-                    {formatNumber(Number(row.won), i18n.language)}
-                  </Td>
-                  <Td className="hidden lg:table-cell">
-                    {formatDuration(row.avg_first_contact_seconds as number | null, t)}
-                  </Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-        </TableWrap>
-      )}
-    </Card>
     </div>
   )
 }

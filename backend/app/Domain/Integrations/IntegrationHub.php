@@ -1,0 +1,405 @@
+<?php
+
+namespace App\Domain\Integrations;
+
+use App\Domain\Mail\EmailDeliveries;
+use App\Enums\IntegrationProvider;
+use App\Enums\MessageDirection;
+use App\Enums\MessageStatus;
+use App\Jobs\DeliverWebhook;
+use App\Jobs\SyncSheetSource;
+use App\Models\EmailDelivery;
+use App\Models\Integration;
+use App\Models\LeadMessage;
+use App\Models\LeadSourceEvent;
+use App\Models\PullFailure;
+use App\Models\SheetSource;
+use App\Models\SheetSyncRun;
+use App\Models\WebhookDelivery;
+use App\Models\WebhookLog;
+use App\Models\WebhookSubscription;
+use App\Services\Integrations\LeadPuller;
+use App\Support\TenantContext;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+
+/**
+ * One board for every channel: how each is doing, what failed, and the one way to try again.
+ *
+ * It reads; it owns no state of its own. Health, the ladder and the pull schedule come from
+ * `IntegrationHealthReport`, the failures from the tables that already record them, and a retry goes
+ * through the same server path the screen of that channel uses (a pull, a sheet sync, an email
+ * delivery retry, a webhook replay). Everything here runs under the tenant scope, so a company sees
+ * only its own channels and failures, and an id from another company is simply not found.
+ */
+class IntegrationHub
+{
+    /** Failures listed per source, so one noisy channel cannot bury the rest. */
+    private const PER_SOURCE = 40;
+
+    /** The most one bulk retry accepts. */
+    public const MAX_BULK = 50;
+
+    public function __construct(private IntegrationHealthReport $health) {}
+
+    /**
+     * Every channel as one card.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public function channels(): array
+    {
+        $failed = $this->failedByChannel();
+        $integrations = Integration::query()->get()->keyBy(fn (Integration $i) => $this->value($i->provider));
+        $rows = collect($this->health->all())->keyBy('key');
+
+        $cards = [];
+
+        foreach ($rows as $key => $row) {
+            // GitHub is a development feed, not a channel of customers.
+            if ($key === 'github') {
+                continue;
+            }
+
+            $integration = $integrations->get($key);
+            $cards[] = $this->card($key, $row, $integration, (int) ($failed[$key] ?? 0));
+        }
+
+        $cards[] = $this->landingForms((int) ($failed['landing_form'] ?? 0));
+
+        if (WebhookSubscription::query()->exists() || ($failed['webhook_out'] ?? 0) > 0) {
+            $cards[] = $this->outboundWebhooks((int) ($failed['webhook_out'] ?? 0));
+        }
+
+        return $cards;
+    }
+
+    /** @return array<string,mixed> */
+    private function card(string $key, array $row, ?Integration $integration, int $failed): array
+    {
+        $pullable = ($row['flow'] ?? null) === 'pull' && $integration !== null && $key !== 'google_sheets';
+        $reconnect = (bool) ($row['needs_reconnect'] ?? false);
+        $hasError = filled($row['last_error'] ?? null);
+        $configured = (bool) ($row['configured'] ?? false);
+        $paused = $integration !== null && ! $integration->is_active && $configured;
+
+        $tone = match (true) {
+            $reconnect || $hasError || $failed > 0 => 'error',
+            $paused => 'paused',
+            ($row['state'] ?? null) === IntegrationState::NOT_CONFIGURED => 'idle',
+            in_array($row['state'] ?? null, [IntegrationState::LIVE_VERIFIED, IntegrationState::PRODUCTION_VERIFIED], true) => 'ok',
+            default => 'warn',
+        };
+
+        $action = match (true) {
+            $reconnect => 'reconnect',
+            ! $configured || ($row['state'] ?? null) === IntegrationState::NOT_CONFIGURED => 'connect',
+            $paused => 'resume',
+            ($pullable || $key === 'google_sheets') && ($hasError || $failed > 0 || $tone !== 'ok') => 'retry',
+            $pullable && $integration?->isBackingOff() => 'retry',
+            default => 'none',
+        };
+
+        return [
+            'key' => $key,
+            'kind' => $row['kind'] ?? 'lead_source',
+            'tone' => $tone,
+            'state' => $row['state'] ?? null,
+            'last_sync_at' => $row['last_sync_at'] ?? null,
+            'last_event_at' => $row['last_event_at'] ?? null,
+            'next_run_at' => $row['next_sync_at'] ?? null,
+            'rows_in' => $this->in($key, $row),
+            'rows_out' => $this->out($key),
+            'failed' => $failed,
+            'error' => $hasError ? mb_substr((string) $row['last_error'], 0, 200) : null,
+            'action' => $action,
+            'can_pause' => $pullable && $integration !== null && $integration->is_active,
+            'paused' => $paused,
+            'integration_id' => $integration?->uuid,
+        ];
+    }
+
+    private function in(string $key, array $row): ?int
+    {
+        $n = (int) ($row['events'] ?? 0);
+
+        return $n > 0 || ($row['last_event_at'] ?? null) !== null ? $n : null;
+    }
+
+    /** What went out through the channel, only where the product sends something. */
+    private function out(string $key): ?int
+    {
+        if (! in_array($key, ['whatsapp', 'email'], true)) {
+            return null;
+        }
+
+        $n = LeadMessage::query()->where('channel', $key)->where('direction', MessageDirection::Outbound)->count();
+
+        return $n > 0 ? $n : null;
+    }
+
+    /** @return array<string,mixed> */
+    private function landingForms(int $failed): array
+    {
+        $count = LeadSourceEvent::query()->where('provider', IntegrationProvider::LandingForm->value)->count();
+        $last = $count > 0 ? LeadSourceEvent::query()->where('provider', IntegrationProvider::LandingForm->value)->max('received_at') : null;
+
+        return [
+            'key' => 'landing_form', 'kind' => 'lead_source',
+            'tone' => $failed > 0 ? 'error' : ($count > 0 ? 'ok' : 'idle'),
+            'state' => null,
+            'last_sync_at' => null,
+            'last_event_at' => $last ? Carbon::parse($last)->toIso8601String() : null,
+            'next_run_at' => null,
+            'rows_in' => $count > 0 ? $count : null,
+            'rows_out' => null,
+            'failed' => $failed,
+            'error' => null,
+            'action' => $count > 0 || $failed > 0 ? 'none' : 'connect',
+            'can_pause' => false, 'paused' => false, 'integration_id' => null,
+        ];
+    }
+
+    /** @return array<string,mixed> */
+    private function outboundWebhooks(int $failed): array
+    {
+        $sent = WebhookDelivery::query()->where('status', WebhookDelivery::SUCCEEDED)->count();
+        $last = WebhookDelivery::query()->whereNotNull('delivered_at')->max('delivered_at');
+        $stopped = WebhookSubscription::query()->whereNotNull('paused_at')->exists();
+
+        return [
+            'key' => 'webhook_out', 'kind' => 'outbound',
+            'tone' => $failed > 0 || $stopped ? 'error' : ($sent > 0 ? 'ok' : 'warn'),
+            'state' => null,
+            'last_sync_at' => null,
+            'last_event_at' => $last ? Carbon::parse($last)->toIso8601String() : null,
+            'next_run_at' => null,
+            'rows_in' => null,
+            'rows_out' => $sent > 0 ? $sent : null,
+            'failed' => $failed,
+            'error' => null,
+            'action' => $failed > 0 ? 'retry' : 'none',
+            'can_pause' => false, 'paused' => false, 'integration_id' => null,
+        ];
+    }
+
+    /**
+     * The failures per channel key, counted with the same rules the list uses.
+     *
+     * @return array<string,int>
+     */
+    private function failedByChannel(): array
+    {
+        $by = [];
+
+        foreach ($this->failures() as $item) {
+            $by[$item['channel']] = ($by[$item['channel']] ?? 0) + 1;
+        }
+
+        return $by;
+    }
+
+    /**
+     * What failed, newest first, each with a reason group and whether it can be tried again from here.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public function failures(?string $channel = null): array
+    {
+        /** @var Collection<int,array<string,mixed>> $items */
+        $items = collect();
+
+        // Rows a pull could not take in: one item per source, with how many rows are stuck.
+        $integrations = Integration::query()->get()->keyBy('id');
+        PullFailure::query()->orderByDesc('last_failed_at')->limit(500)->get()
+            ->groupBy('integration_id')
+            ->each(function (Collection $rows, $integrationId) use (&$items, $integrations) {
+                $integration = $integrations->get($integrationId);
+
+                if ($integration === null) {
+                    return;
+                }
+
+                $newest = $rows->first();
+                $items->push($this->item(
+                    'pull:'.$integration->uuid, $this->value($integration->provider), 'pull', (string) $newest->error,
+                    $newest->last_failed_at?->toIso8601String(), (int) $rows->sum('attempts'), true, $rows->count(),
+                ));
+            });
+
+        // A source whose last call was refused, with no row to blame.
+        foreach ($integrations as $integration) {
+            $provider = $this->value($integration->provider);
+
+            if (blank($integration->last_error) || in_array($provider, ['whatsapp', 'email', 'github', 'google_sheets', 'twilio_voice'], true)) {
+                continue;
+            }
+
+            if ($items->contains(fn ($i) => $i['id'] === 'pull:'.$integration->uuid)) {
+                continue;
+            }
+
+            $items->push($this->item(
+                'integration:'.$integration->uuid, $provider, 'call', (string) $integration->last_error,
+                ($integration->last_synced_at ?? $integration->updated_at)?->toIso8601String(), (int) $integration->consecutive_failures, true,
+            ));
+        }
+
+        // A sheet whose latest pass failed.
+        foreach (SheetSource::query()->where('is_active', true)->get() as $source) {
+            $run = SheetSyncRun::query()->where('sheet_source_id', $source->id)->latest('id')->first();
+
+            if ($run !== null && $run->status === SheetSyncRun::FAILED) {
+                $items->push($this->item(
+                    'sheet:'.$source->uuid, 'google_sheets', 'sheet', (string) ($run->error ?: $source->last_error),
+                    ($run->finished_at ?? $run->started_at)?->toIso8601String(), 1, true,
+                ));
+            }
+        }
+
+        // The product's own emails that could not be sent.
+        EmailDelivery::query()->where('status', EmailDelivery::FAILED)->latest('id')->limit(self::PER_SOURCE)->get()
+            ->each(fn (EmailDelivery $d) => $items->push($this->item(
+                'email:'.$d->uuid, 'email', 'send', (string) $d->last_error,
+                ($d->failed_at ?? $d->updated_at)?->toIso8601String(), (int) $d->attempts, true,
+            )));
+
+        // Messages to leads that failed: listed so they are seen, resent from the lead's own conversation.
+        LeadMessage::query()->where('direction', MessageDirection::Outbound)->where('status', MessageStatus::Failed)
+            ->whereIn('channel', ['whatsapp', 'email'])->latest('id')->limit(self::PER_SOURCE)->get()
+            ->each(fn (LeadMessage $m) => $items->push($this->item(
+                'message:'.$m->uuid, (string) $m->channel, 'send', (string) ($m->failure_reason ?: $m->failure_code),
+                $m->failed_at?->toIso8601String(), (int) $m->attempts, false,
+            )));
+
+        // Outbound events a subscriber's server refused.
+        WebhookDelivery::query()->where('status', WebhookDelivery::FAILED)->latest('id')->limit(self::PER_SOURCE)->get()
+            ->each(fn (WebhookDelivery $d) => $items->push($this->item(
+                'webhook:'.$d->uuid, 'webhook_out', 'send', (string) $d->error,
+                $d->updated_at?->toIso8601String(), (int) $d->attempts, true,
+            )));
+
+        // Inbound posts that were turned away: the sender has to post again, so there is nothing to retry here.
+        WebhookLog::query()->whereIn('status', ['rejected', 'failed'])->latest('received_at')->limit(self::PER_SOURCE)->get()
+            ->each(fn (WebhookLog $l) => $items->push($this->item(
+                'log:'.$l->uuid, $this->logChannel((string) $l->provider), 'inbound', (string) ($l->error ?: 'HTTP '.$l->http_status),
+                $l->received_at?->toIso8601String(), 1, false,
+            )));
+
+        if ($channel !== null && $channel !== '') {
+            $items = $items->where('channel', $channel);
+        }
+
+        return $items->sortByDesc('at')->values()->all();
+    }
+
+    private function logChannel(string $provider): string
+    {
+        return in_array($provider, ['landing_form'], true) ? 'landing_form' : ($provider !== '' ? $provider : 'generic_webhook');
+    }
+
+    /** @return array<string,mixed> */
+    private function item(string $id, string $channel, string $kind, string $error, ?string $at, int $attempts, bool $retryable, int $count = 1): array
+    {
+        return [
+            'id' => $id,
+            'channel' => $channel,
+            'kind' => $kind,
+            'group' => self::group($error),
+            'reason' => mb_substr($error, 0, 240),
+            'at' => $at,
+            'attempts' => $attempts,
+            'count' => $count,
+            'retryable' => $retryable,
+        ];
+    }
+
+    /** The reason, sorted into the few groups a person can act on. Never the payload. */
+    public static function group(string $error): string
+    {
+        $e = mb_strtolower($error);
+
+        return match (true) {
+            (bool) preg_match('/\b(401|403)\b|token|expired|unauthor|permission|denied|invalid.*(credential|key|grant)|oauth|reconnect|authenticat/', $e) => 'auth',
+            (bool) preg_match('/\b429\b|rate.?limit|too many|throttl|quota/', $e) => 'limit',
+            (bool) preg_match('/timeout|timed out|could not resolve|connection|unreachable|\b5\d\d\b|temporar/', $e) => 'network',
+            (bool) preg_match('/phone|mapping|invalid|required|missing|duplicate|validation|column|format/', $e) => 'data',
+            default => 'other',
+        };
+    }
+
+    /**
+     * Try one failure again through the path its own screen uses.
+     *
+     * @return array{id:string,ok:bool,result:string}
+     */
+    public function retry(string $id, TenantContext $context): array
+    {
+        [$kind, $uuid] = array_pad(explode(':', $id, 3), 2, '');
+
+        if (! preg_match('/^[0-9a-f-]{36}$/i', $uuid)) {
+            return ['id' => $id, 'ok' => false, 'result' => 'not_found'];
+        }
+
+        switch ($kind) {
+            case 'pull':
+            case 'integration':
+                $integration = Integration::query()->where('uuid', $uuid)->first();
+                $tenant = $context->get();
+
+                if ($integration === null || $tenant === null) {
+                    return ['id' => $id, 'ok' => false, 'result' => 'not_found'];
+                }
+
+                $result = app(LeadPuller::class)->pull($tenant, $integration->fresh());
+
+                return ['id' => $id, 'ok' => $result['error'] === null, 'result' => $result['error'] === null ? 'done' : 'failed'];
+
+            case 'sheet':
+                $source = SheetSource::query()->where('uuid', $uuid)->first();
+
+                if ($source === null) {
+                    return ['id' => $id, 'ok' => false, 'result' => 'not_found'];
+                }
+
+                SyncSheetSource::dispatch($source->id, 'manual');
+
+                return ['id' => $id, 'ok' => true, 'result' => 'queued'];
+
+            case 'email':
+                $delivery = EmailDelivery::query()->where('uuid', $uuid)->first();
+
+                if ($delivery === null) {
+                    return ['id' => $id, 'ok' => false, 'result' => 'not_found'];
+                }
+
+                if ($delivery->status !== EmailDelivery::FAILED) {
+                    return ['id' => $id, 'ok' => false, 'result' => 'not_failed'];
+                }
+
+                app(EmailDeliveries::class)->retry($delivery);
+
+                return ['id' => $id, 'ok' => true, 'result' => 'queued'];
+
+            case 'webhook':
+                $delivery = WebhookDelivery::query()->where('uuid', $uuid)->first();
+
+                if ($delivery === null) {
+                    return ['id' => $id, 'ok' => false, 'result' => 'not_found'];
+                }
+
+                $delivery->forceFill(['status' => WebhookDelivery::PENDING, 'error' => null])->save();
+                DeliverWebhook::dispatch($delivery->id);
+
+                return ['id' => $id, 'ok' => true, 'result' => 'queued'];
+        }
+
+        // Messages to a lead and inbound posts are not retried from here.
+        return ['id' => $id, 'ok' => false, 'result' => 'not_retryable'];
+    }
+
+    private function value(mixed $provider): string
+    {
+        return $provider instanceof \BackedEnum ? (string) $provider->value : (string) $provider;
+    }
+}

@@ -9,11 +9,13 @@ use App\Models\Lead;
 use App\Models\Tenant;
 use App\Models\TrackingDestination;
 use App\Models\TrackingEvent;
+use App\Support\JobFailures;
 use App\Support\TenantContext;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\InteractsWithQueue;
+use Throwable;
 
 /**
  * Sends one event to one destination.
@@ -74,5 +76,17 @@ class SendDestinationEvent implements ShouldQueue
                 throw new \RuntimeException($delivery->last_error);
             }
         });
+    }
+
+    /** After the last try the delivery says failed and why; a destination that keeps failing shows it on its own card. */
+    public function failed(?Throwable $e): void
+    {
+        $delivery = DestinationDelivery::withoutGlobalScopes()->find($this->deliveryId);
+
+        if ($delivery && ! in_array($delivery->status, [DestinationDelivery::SENT, DestinationDelivery::SKIPPED, DestinationDelivery::AWAITING_CREDENTIALS], true)) {
+            $delivery->forceFill(['status' => DestinationDelivery::FAILED, 'last_error' => JobFailures::reason($e)])->save();
+        }
+
+        JobFailures::record($delivery?->tenant_id, 'SendDestinationEvent', $e, $delivery);
     }
 }

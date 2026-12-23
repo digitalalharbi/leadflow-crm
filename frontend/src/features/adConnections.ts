@@ -21,7 +21,7 @@ export interface AdConnectionView {
   last_error: string | null
   stand_in: boolean
   /** Whether the approval has ended or was refused, so one tap should redo it. */
-  reconnect?: { needed: boolean; reason: 'expired' | 'refused' | null; expires_at: string | null }
+  reconnect?: { needed: boolean; reason: 'expired' | 'refused' | null; expires_at: string | null; renewed_at?: string | null }
   /** Whether this platform can be connected by approving there, and whether the server has its app set up. */
   oauth?: { supported: boolean; available: boolean }
 }
@@ -55,8 +55,11 @@ export const chooseAdAccounts = (platform: AdPlatformKey, ids: string[]) => apiP
 
 export const syncAdConnection = (platform: AdPlatformKey) => apiPost<{ accounts: number; campaigns: number }>(`/ad-connections/${platform}/sync`)
 
-/** The platforms whose lead forms can ride on the same approval. */
-export const LEADS_BY_APPROVAL: AdPlatformKey[] = ['tiktok', 'snapchat']
+/** The platforms whose leads can be pulled over the same connection (X by its own keys, the rest by approval). */
+export const LEADS_BY_APPROVAL: AdPlatformKey[] = ['tiktok', 'snapchat', 'linkedin', 'x']
+
+/** Platforms whose lead intake gets a status chip on the card. */
+export const LEAD_FLOW_PLATFORMS: AdPlatformKey[] = ['tiktok', 'snapchat', 'linkedin', 'x']
 
 export const leadsFromAccount = (platform: AdPlatformKey, body: { account_id: string; page_id?: string }) =>
   apiPost<{ ok: boolean }>(`/ad-connections/${platform}/leads`, body)
@@ -65,3 +68,25 @@ export const testAdConnection = (platform: AdPlatformKey) =>
   apiPost<{ ok: boolean; accounts?: number; error?: string; connection: AdConnectionView }>(`/ad-connections/${platform}/test`)
 
 export const disconnectAdConnection = (platform: AdPlatformKey) => apiDelete(`/ad-connections/${platform}`)
+
+export interface SnapchatFormRow {
+  form_id: string
+  registered_at: string | null
+  last_delivery_at: string | null
+  /** Null until a delivery was counted: shown as a dash, never as zero. */
+  received: number | null
+  failed: number
+}
+
+export interface PlatformLeadForm { external_id: string; name: string; status?: string | null; account?: string }
+
+/** The forms the ad account lists, to pick from as chips. */
+export const fetchLeadForms = (platform: AdPlatformKey) =>
+  apiGet<{ supported: boolean; forms: PlatformLeadForm[]; error?: string }>(`/ad-connections/${platform}/lead-forms`)
+
+export const fetchSnapchatForms = () =>
+  apiGet<{ webhook_url: string | null; forms: SnapchatFormRow[] }>('/ad-connections/snapchat/lead-webhook')
+
+/** The secret comes back in this reply only: keep it in memory, never in a cache or storage. */
+export const registerSnapchatForm = (formId: string) =>
+  apiPost<{ ok: boolean; form_id: string; webhook_url: string; secret: string }>('/ad-connections/snapchat/lead-webhook', { form_id: formId })

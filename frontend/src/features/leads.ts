@@ -31,11 +31,25 @@ export interface LeadFilters {
   campaign_name?: string
   /** Any of these tags, without case. */
   tag?: string
+  /** What this workspace asks about its leads: field key → the chosen answers (a choice, yes/no) or a {from, to} range. */
+  cf?: Record<string, string[] | string | { from?: string; to?: string }>
   follow_up?: string
   sort?: string
   direction?: 'asc' | 'desc'
   page?: number
   per_page?: number
+}
+
+export interface CustomFieldDef {
+  key: string
+  label: string
+  type: 'text' | 'number' | 'select' | 'date' | 'boolean'
+  options: string[]
+}
+
+/** The workspace's active custom fields — what the list's filters can ask about. */
+export function fetchLeadCustomFields() {
+  return apiGet<{ fields: CustomFieldDef[] }>('/leads/custom-fields')
 }
 
 export function fetchLeads(filters: LeadFilters) {
@@ -187,6 +201,57 @@ export function changeLeadStatus(
   extra?: { lost_reason_id?: string; lost_note?: string; deal_value?: number },
 ) {
   return apiPost<{ lead: Lead }>(`/leads/${id}/status`, { status, ...extra })
+}
+
+export type BulkAction = 'assign' | 'status' | 'temperature' | 'tags' | 'delete'
+
+export interface BulkResult {
+  action: BulkAction
+  requested: number
+  done: number
+  done_ids: string[]
+  skipped: Array<{ id: string; reason: 'not_found' | 'forbidden' | 'invalid' | 'unchanged' }>
+}
+
+export interface BulkPayload {
+  action: BulkAction
+  assigned_to?: string | null
+  status?: LeadStatus
+  lost_reason_id?: string
+  lost_note?: string
+  temperature?: LeadTemperature
+  add_tags?: string[]
+  remove_tags?: string[]
+  confirm?: boolean
+}
+
+/** The most leads one "every lead that matches" run covers; the server enforces the same ceiling. */
+export const BULK_FILTER_MAX = 5000
+
+/** One action on many leads: the server runs each through the single-lead rules and reports what it skipped. */
+export function bulkLeads(payload: BulkPayload & { ids: string[] }) {
+  return apiPost<BulkResult>('/leads/bulk', payload)
+}
+
+export interface BulkOperation {
+  id: string
+  action: BulkAction
+  status: 'queued' | 'running' | 'done' | 'failed'
+  total: number
+  processed: number
+  done: number
+  skipped: Record<string, number>
+  error: string | null
+  finished_at: string | null
+}
+
+/** Every lead matching the filters, frozen at the press and worked through in the background. */
+export function bulkLeadsByFilter(payload: BulkPayload & { filters: Record<string, unknown> }) {
+  return apiPost<{ operation: BulkOperation }>('/leads/bulk', { ...payload, select: 'filter' })
+}
+
+export function fetchBulkOperation(id: string) {
+  return apiGet<{ operation: BulkOperation }>(`/leads/bulk/${id}`)
 }
 
 export function setLeadTags(id: string, tags: string[]) {

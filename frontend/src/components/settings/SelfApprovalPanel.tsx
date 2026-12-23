@@ -96,8 +96,7 @@ export function SelfApprovalPanel() {
                     <label className={cn('flex cursor-pointer items-start gap-2 rounded-xl border px-3 py-2', data.actions.includes(action) ? 'border-[var(--brand)] bg-[var(--brand-soft)]' : 'border-[var(--color-line)]', !data.enabled && 'opacity-60')}>
                       <input type="checkbox" checked={data.actions.includes(action)} disabled={save.isPending || !data.enabled} data-testid={`self-approve-action-${action}`} onChange={(e) => toggleAction(action, e.target.checked)} className="mt-1 size-4 accent-[var(--brand)]" />
                       <span>
-                        <span className="block text-[0.9375rem] font-semibold">{t(`proposals.action.${action}`)}</span>
-                        <span className="t-caption block">{t(`selfApproval.about.${action}`)}</span>
+                        <span className="flex items-center gap-1.5 text-[0.9375rem] font-semibold">{t(`proposals.action.${action}`)}<Hint text={t(`selfApproval.about.${action}`)} /></span>
                       </span>
                     </label>
                   </li>
@@ -127,7 +126,7 @@ export function SelfApprovalPanel() {
                 {data.always_manual.map((a) => <li key={a} className="rounded-full bg-[var(--color-chrome-fill)] px-2.5 py-0.5 text-[0.8125rem] font-semibold">{t(`proposals.action.${a}`, { defaultValue: a })}</li>)}
                 <li className="rounded-full bg-[var(--color-chrome-fill)] px-2.5 py-0.5 text-[0.8125rem] font-semibold">{t('selfApproval.agents')}</li>
               </ul>
-              <p className="t-caption mt-1.5">{t('selfApproval.syncNote')}</p>
+              <Hint text={t('selfApproval.syncNote')} />
             </div>
           </>
         )}

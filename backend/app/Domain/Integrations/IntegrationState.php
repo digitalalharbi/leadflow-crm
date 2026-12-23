@@ -55,6 +55,9 @@ class IntegrationState
     /** How recently something real must have happened to call it production-verified. */
     private const FRESH_DAYS = 7;
 
+    /** Lead sources whose events can be sandbox evidence when the workspace holds no credentials for them. */
+    private const SANDBOX_LEAD_SOURCES = ['meta', 'tiktok', 'google_ads', 'snapchat', 'linkedin'];
+
     /** Which commissioning key proves which health row. */
     private const COMMISSIONED_BY = [
         'google_sheets' => 'google',
@@ -71,6 +74,9 @@ class IntegrationState
 
     /** @var array<string,bool>|null */
     private ?array $commissioned = null;
+
+    /** @var array<int,string>|null Lead-source providers that have at least one recorded arrival, read once. */
+    private ?array $providersWithEvents = null;
 
     /**
      * @param  array<string,mixed>  $row  a health row
@@ -170,8 +176,11 @@ class IntegrationState
             return LeadMessage::where('channel', 'email')->where('provider', 'mock')->exists();
         }
 
-        if (in_array($key, ['meta', 'tiktok', 'google_ads', 'snapchat', 'linkedin'], true) && ! $credentials) {
-            return LeadSourceEvent::where('provider', $key)->exists();
+        if (in_array($key, self::SANDBOX_LEAD_SOURCES, true) && ! $credentials) {
+            // One read for every lead source together: asking once per provider is a query that grows with each provider added.
+            $this->providersWithEvents ??= LeadSourceEvent::query()->whereIn('provider', self::SANDBOX_LEAD_SOURCES)->distinct()->pluck('provider')->all();
+
+            return in_array($key, $this->providersWithEvents, true);
         }
 
         return false;

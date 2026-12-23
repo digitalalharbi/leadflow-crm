@@ -6,7 +6,7 @@ import { Download, MessageCircle, Phone, Plug, Plus, Users2 } from 'lucide-react
 import { useTranslation } from 'react-i18next'
 import { InterestBadge, RingProgress } from '@/components/visual'
 import { ExportsModal } from '@/components/exports/ExportsModal'
-import { fetchAssignableUsers, fetchLeads, projectListQuery, type LeadFilters } from '@/features/leads'
+import { BULK_FILTER_MAX, fetchAssignableUsers, fetchLeads, projectListQuery, type LeadFilters } from '@/features/leads'
 import { can, useAuth, useEntitled } from '@/stores/auth'
 import { useDebounced } from '@/hooks/useDebounced'
 import { useApiError } from '@/hooks/useApiError'
@@ -19,6 +19,7 @@ import { LeadsOverview } from '@/components/leads/LeadsOverview'
 import { LeadSegments } from '@/components/leads/LeadSegments'
 import { NextActionChip } from '@/components/leads/NextActionChip'
 import { LeadFormDrawer } from '@/components/leads/LeadFormDrawer'
+import { BulkBar } from '@/components/leads/BulkBar'
 import {
   Button, Card, EmptyState, ErrorState, PageHeader, Pagination,
   SkeletonTable, StatusBadge, Table, TableWrap, Td, TemperatureBadge, Th, Tr,
@@ -56,6 +57,10 @@ export function LeadsPage() {
     }
   }
   const [exportOpen, setExportOpen] = useState(false)
+  // The leads ticked for a bulk action. They belong to the list on screen: a new filter or page starts a new choice.
+  const [selected, setSelected] = useState<string[]>([])
+  // "Every lead that matches the filters", beyond the page on screen — the server resolves the same filters itself.
+  const [allMatching, setAllMatching] = useState(false)
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebounced(search)
 
@@ -139,9 +144,29 @@ export function LeadsPage() {
     Boolean(filters.wrong_fit) ||
     Boolean(filters.data_issue) ||
     Boolean(filters.view) ||
-    Boolean(filters.unassigned)
+    Boolean(filters.unassigned) ||
+    Boolean(filters.cf)
 
   const exportsOn = useEntitled('exports')
+
+  useEffect(() => {
+    setSelected([])
+    setAllMatching(false)
+  }, [query])
+
+  const pageIds = leads.map((lead) => lead.id)
+  const allOnPage = pageIds.length > 0 && pageIds.every((id) => selected.includes(id))
+  const toggle = (id: string) => {
+    setAllMatching(false)
+    setSelected((current) => (current.includes(id) ? current.filter((x) => x !== id) : [...current, id]))
+  }
+  const clearSelection = () => {
+    setSelected([])
+    setAllMatching(false)
+  }
+  const total = data?.meta?.total ?? leads.length
+  // The page and its size describe the screen, not the set: the server takes the rest and resolves it again itself.
+  const matchingFilters = { ...query, page: undefined, per_page: undefined }
 
   function resetFilters() {
     setSearch('')
@@ -252,6 +277,17 @@ export function LeadsPage() {
                     {/* The identity column carries name, phone and project
                         together — three columns of one-line facts made the eye
                         travel the full width of the table for one lead. */}
+                    <Th className="w-9">
+                      <input
+                        type="checkbox"
+                        checked={allOnPage}
+                        onChange={() => { setAllMatching(false); setSelected(allOnPage ? [] : pageIds) }}
+                        aria-label={t('leads.bulk.selectPage')}
+                        title={t('leads.bulk.selectPage')}
+                        data-testid="leads-select-page"
+                        className="size-4 accent-[var(--brand)]"
+                      />
+                    </Th>
                     <Th className="min-w-52">{t('leads.name')}</Th>
                     <Th className="hidden sm:table-cell">{t('leads.score')}</Th>
                     <Th className="hidden md:table-cell">{t('leads.status')}</Th>
@@ -265,6 +301,16 @@ export function LeadsPage() {
                 <tbody>
                   {leads.map((lead) => (
                     <Tr key={lead.id}>
+                      <Td className="w-9">
+                        <input
+                          type="checkbox"
+                          checked={selected.includes(lead.id)}
+                          onChange={() => toggle(lead.id)}
+                          aria-label={t('leads.bulk.selectRow', { name: lead.full_name })}
+                          data-testid="lead-select"
+                          className="size-4 accent-[var(--brand)]"
+                        />
+                      </Td>
                       <Td className="min-w-56">
                         <div className="flex items-center gap-3">
                           <LeadAvatar name={lead.full_name} temperature={lead.temperature} priority={lead.is_priority} />
@@ -406,6 +452,19 @@ export function LeadsPage() {
           </>
         )}
       </Card>
+
+      {selected.length > 0 && (
+        <BulkBar
+          ids={selected}
+          people={users.map((u) => ({ id: u.id, name: u.name }))}
+          canAssign={can.assignLeads(user)}
+          canDelete={user?.role === 'admin'}
+          canExport={can.seeAllLeads(user) && exportsOn}
+          scope={allMatching ? { filters: matchingFilters as Record<string, unknown>, total } : undefined}
+          selectAll={allOnPage && total > pageIds.length ? { total, max: BULK_FILTER_MAX, onSelect: () => setAllMatching(true) } : undefined}
+          onClear={clearSelection}
+        />
+      )}
 
       <LeadFormDrawer open={createOpen} onClose={closeCreate} />
       <ExportsModal open={exportOpen} onClose={() => setExportOpen(false)} filters={query as Record<string, unknown>} />

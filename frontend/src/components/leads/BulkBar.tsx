@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Download, Flame, ListChecks, Loader2, Tag, Trash2, UserPlus, Workflow, X } from 'lucide-react'
+import { BadgeCheck, Download, Flame, ListChecks, Loader2, Tag, Trash2, UserPlus, Workflow, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { OptionChips } from '@/components/boards/FilterChips'
+import { QualifyChips } from '@/components/leads/QualifyChips'
 import { Button, Modal, Textarea } from '@/components/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { ExportsModal } from '@/components/exports/ExportsModal'
@@ -50,6 +51,7 @@ export function BulkBar({ ids, people, canAssign, canDelete, canExport = false, 
   const [removeTags, setRemoveTags] = useState<string[]>([])
   const [draft, setDraft] = useState('')
   const [removing, setRemoving] = useState(false)
+  const [qualifying, setQualifying] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
   const [operationId, setOperationId] = useState<string | null>(null)
   const count = scope ? scope.total : ids.length
@@ -197,6 +199,14 @@ export function BulkBar({ ids, people, canAssign, canDelete, canExport = false, 
           </button>
         )}
         {canAssign && action('assign', UserPlus, t('leads.bulk.assign'))}
+        {/* Qualifying decides lead by lead from the ticked ids; a frozen "every match" set has no ids to decide for. */}
+        {!scope && (
+          <button type="button" title={t('qualify.title')} aria-label={t('qualify.title')} data-testid="bulk-qualify" onClick={() => setQualifying(true)}
+            className="pressable inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[0.875rem] font-medium hover:bg-[var(--color-surface-sunken)]">
+            <BadgeCheck className="size-4" aria-hidden />
+            <span className="hidden sm:inline">{t('qualify.title')}</span>
+          </button>
+        )}
         {action('status', Workflow, t('leads.bulk.stage'))}
         {action('temperature', Flame, t('leads.bulk.temperature'))}
         {action('tags', Tag, t('leads.bulk.tags'))}
@@ -218,6 +228,10 @@ export function BulkBar({ ids, people, canAssign, canDelete, canExport = false, 
           <X className="size-4" aria-hidden />
         </button>
       </div>
+
+      <Modal open={qualifying} onClose={() => setQualifying(false)} title={t('qualify.title')} size="sm">
+        <QualifyChips ids={ids} testId="bulk-qualify-chips" onDone={() => { setQualifying(false); onClear() }} />
+      </Modal>
 
       <Modal open={open === 'assign'} onClose={close} title={t('leads.bulk.assign')} size="sm" footer={footer('assign', assignee !== '')}>
         <OptionChips

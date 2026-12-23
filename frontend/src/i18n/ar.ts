@@ -4299,6 +4299,17 @@ export default {
     },
     action: { view: 'عرض', create: 'إنشاء', edit: 'تعديل', execute: 'تنفيذ', approve: 'اعتماد', export: 'تصدير', share: 'مشاركة', disable: 'إيقاف' },
   },
+  setHome: {
+    open: 'فتح', back: 'الإعدادات', on: 'مفعّل', locked: 'مقفل بالباقة', ready: 'جاهز', auto: 'توزيع آلي', manual: 'توزيع يدوي',
+    reasonsCount: '{{count}} أسباب خسارة', fieldsCount: '{{count}} حقول',
+    scoreLine: 'دافئ من {{warm}} · حار من {{hot}}',
+    team: 'الفريق', access: 'الصلاحيات',
+  },
+  permBoard: {
+    tab: 'وش يشوف', person: 'الشخص', pickPerson: 'اختر شخصًا', allProjects: 'كل المشاريع',
+    sees: 'يشوف', cannot: 'ما يشوف', hiddenEls: 'مخفي عنه', liveTitle: 'وش يشوف هذا الدور',
+    allOf: 'كل صلاحيات {{area}}',
+  },
   settings: {
     systemNameHint: "اتركه فارغًا لاستخدام اسم «مهتم».",
     workingHours: 'أوقات العمل',

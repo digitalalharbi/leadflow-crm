@@ -3955,6 +3955,17 @@ export default {
       integrations: 'Integrations', users: 'Users', settings: 'Settings', contacts: 'Contact details', spend: 'Spend', revenue: 'Revenue',
     },
     action: { view: 'View', create: 'Create', edit: 'Edit', execute: 'Execute', approve: 'Approve', export: 'Export', share: 'Share', disable: 'Disable' }, admin: 'Admin', manager: 'Sales manager', sales: 'Sales rep', super_admin: 'Platform admin' },
+  setHome: {
+    open: 'Open', back: 'Settings', on: 'On', locked: 'Not in plan', ready: 'Ready', auto: 'Auto assign', manual: 'Manual assign',
+    reasonsCount: '{{count}} lost reasons', fieldsCount: '{{count}} fields',
+    scoreLine: 'Warm from {{warm}} · hot from {{hot}}',
+    team: 'Team', access: 'Access',
+  },
+  permBoard: {
+    tab: 'What they see', person: 'Person', pickPerson: 'Pick a person', allProjects: 'All projects',
+    sees: 'Sees', cannot: 'Cannot see', hiddenEls: 'Hidden', liveTitle: 'What this role sees',
+    allOf: 'All of {{area}}',
+  },
   settings: {
     systemNameHint: "Leave empty to use the product's own name.",
     workingHours: 'Working hours',

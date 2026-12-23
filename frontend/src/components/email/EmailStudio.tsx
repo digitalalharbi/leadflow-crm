@@ -20,6 +20,8 @@ import { BlockList } from './BlockList'
  * Writing a customer email and seeing it as the customer will, side by side.
  * The preview is the server's own rendering, so it cannot differ from what is sent.
  */
+const ACCENTS = ['#1D5E52', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0F172A']
+
 export function EmailStudio() {
   const { t } = useTranslation()
   const [selected, setSelected] = useState<string | 'new' | null>(null)
@@ -92,6 +94,7 @@ function TemplateEditor({
   const cursor = useRef<number | null>(null)
   const [field, setField] = useState<'subject' | 'body'>('body')
   const [pane, setPane] = useState<'write' | 'preview'>('write')
+  const [device, setDevice] = useState<'phone' | 'desktop'>('phone')
 
   const [name, setName] = useState(template?.name ?? '')
   const [subject, setSubject] = useState(template?.subject ?? '')
@@ -199,12 +202,17 @@ function TemplateEditor({
             <Input label={t('studio.buttonUrl')} dir="ltr" placeholder="https://" value={design.button_url ?? ''} onChange={(e) => change({ button_url: e.target.value })} />
           </div>
           <BlockList blocks={design.blocks ?? []} onChange={(blocks) => change({ blocks })} />
-          <div className="flex flex-wrap items-center gap-4 text-sm">
-            <label className="flex items-center gap-2">
-              {t('studio.accent')}
-              <input type="color" value={design.accent ?? '#1D5E52'} onChange={(e) => change({ accent: e.target.value })} className="h-8 w-12 cursor-pointer rounded border border-[var(--color-line)]" />
-            </label>
-            {design.accent && <button type="button" className="underline" onClick={() => change({ accent: null })}>{t('studio.brandAccent')}</button>}
+          <div className="flex flex-wrap items-center gap-3 text-sm" data-testid="email-style">
+            <div className="flex items-center gap-1.5" role="group" aria-label={t('studio.accent')}>
+              <button type="button" onClick={() => change({ accent: null })} aria-pressed={!design.accent} title={t('studio.brandAccent')} className={cn('size-7 rounded-full border-2 bg-[var(--brand)]', !design.accent ? 'border-[var(--color-ink)]' : 'border-transparent')} />
+              {ACCENTS.map((color) => (
+                <button key={color} type="button" onClick={() => change({ accent: color })} aria-pressed={design.accent === color} aria-label={color} style={{ background: color }} className={cn('size-7 rounded-full border-2', design.accent === color ? 'border-[var(--color-ink)]' : 'border-transparent')} />
+              ))}
+              <label className="relative size-7 cursor-pointer overflow-hidden rounded-full border border-dashed border-[var(--color-line)]" title={t('studio.accent')}>
+                <input type="color" value={design.accent ?? '#1D5E52'} onChange={(e) => change({ accent: e.target.value })} className="absolute -inset-2 size-12 cursor-pointer opacity-0" />
+                <span className="grid size-full place-items-center text-[var(--color-ink-subtle)]">+</span>
+              </label>
+            </div>
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={design.show_logo ?? true} onChange={(e) => change({ show_logo: e.target.checked })} />
               {t('studio.showLogo')}
@@ -223,13 +231,24 @@ function TemplateEditor({
         </CardBody>
       </Card>
 
-      <Card className={cn('min-w-0', pane === 'write' && 'hidden xl:block')}>
+      <Card className={cn('min-w-0 xl:sticky xl:top-3 xl:self-start', pane === 'write' && 'hidden xl:block')}>
         <CardBody className="space-y-2">
-          <p className="t-small flex min-w-0 items-center gap-1 font-semibold">
-            <span className="min-w-0 truncate" title={preview.data?.subject} data-testid="email-preview-subject">{preview.data?.subject}</span>
-            <Hint text={t('studio.previewNote')} />
-          </p>
-          <iframe title={t('studio.preview')} sandbox="" srcDoc={preview.data?.html ?? ''} className="h-[34rem] w-full rounded-[var(--radius-card)] border border-[var(--color-line)] bg-white" data-testid="email-preview" />
+          <div className="flex items-center justify-between gap-2">
+            <p className="t-small flex min-w-0 items-center gap-1 font-semibold">
+              <span className="min-w-0 truncate" title={preview.data?.subject} data-testid="email-preview-subject">{preview.data?.subject}</span>
+              <Hint text={t('studio.previewNote')} />
+            </p>
+            <OptionChips
+              label={t('studio.device')}
+              testId="email-device"
+              value={device}
+              onChange={(key) => setDevice(key as 'phone' | 'desktop')}
+              options={[{ key: 'phone', label: t('studio.phone') }, { key: 'desktop', label: t('studio.desktop') }]}
+            />
+          </div>
+          <div className="rounded-[var(--radius-card)] bg-[var(--color-surface-muted)] p-2">
+            <iframe title={t('studio.preview')} sandbox="" srcDoc={preview.data?.html ?? ''} className={cn('mx-auto h-[34rem] max-w-full rounded-[var(--radius-card)] border border-[var(--color-line)] bg-white transition-[width]', device === 'phone' ? 'w-[22rem]' : 'w-full')} data-testid="email-preview" />
+          </div>
         </CardBody>
       </Card>
     </div>

@@ -613,9 +613,12 @@ Route::prefix('v1')->group(function () {
             Route::post('/report-shares/draft', [ReportShareController::class, 'draft']);
             Route::get('/report-layouts', [ReportLayoutController::class, 'index']);
             Route::post('/report-layouts', [ReportLayoutController::class, 'store']);
+            Route::patch('/report-layouts/{uuid}', [ReportLayoutController::class, 'update']);
+            Route::post('/report-layouts/{uuid}/duplicate', [ReportLayoutController::class, 'duplicate']);
             Route::delete('/report-layouts/{uuid}', [ReportLayoutController::class, 'destroy']);
             Route::patch('/report-shares/{uuid}', [ReportShareController::class, 'update']);
             Route::get('/report-shares/{uuid}/preview', [ReportShareController::class, 'preview']);
+            Route::get('/report-shares/{uuid}/export', [ReportShareController::class, 'export']);
             Route::get('/report-shares/{uuid}/analytics', [ReportShareController::class, 'analytics']);
             Route::post('/report-shares/{uuid}/email', [ReportShareController::class, 'email']);
             Route::get('/report-shares/{uuid}/schedules', [ReportScheduleController::class, 'index']);

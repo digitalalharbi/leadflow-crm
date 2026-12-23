@@ -17,12 +17,17 @@ class ActingScope
 {
     public function __construct(private ResolveCompanyContext $companies, private ResolveProjectScope $projects, private CompanyContext $companyContext, private ProjectContext $projectContext) {}
 
-    public function run(User $user, ?string $companyUuid, callable $work): mixed
+    public function run(User $user, ?string $companyUuid, callable $work, ?string $projectUuid = null): mixed
     {
         $request = Request::create('/api/v1/exports', 'POST');
 
         if (filled($companyUuid)) {
             $request->headers->set(ResolveCompanyContext::HEADER, $companyUuid);
+        }
+
+        // The one project they were looking at, when they chose one: it only ever narrows, exactly as in a request.
+        if (filled($projectUuid)) {
+            $request->headers->set('X-Project-Id', $projectUuid);
         }
 
         $result = null;

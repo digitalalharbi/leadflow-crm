@@ -18,6 +18,7 @@ use App\Models\ReportShare;
 use App\Models\ReportShareView;
 use App\Services\AuditLogger;
 use App\Support\ApiResponse;
+use App\Support\CompanyContext;
 use App\Support\ProjectContext;
 use App\Support\TenantContext;
 use Illuminate\Database\Eloquent\Builder;
@@ -61,7 +62,7 @@ class ReportShareController extends Controller
 
         $data = $this->validated($request);
         // Someone limited to some projects shares those; a report over the whole company is more than they can see.
-        abort_if(app(ProjectContext::class)->ids() !== null && empty($data['project_id']), 422, 'Choose one of your projects for this report.');
+        $this->assertLinkStaysInsideTheirLimits($data);
         // A preset fills in what the form leaves out; anything the form says wins.
         $preset = isset($data['preset']) ? ReportPresets::find($data['preset']) : null;
         $template = $data['template'] ?? $preset['template'];
@@ -129,6 +130,7 @@ class ReportShareController extends Controller
         }
 
         if (array_key_exists('project_id', $data)) {
+            $this->assertLinkStaysInsideTheirLimits($data);
             $share->project_id = $this->projectId($data);
         }
 
@@ -352,7 +354,7 @@ class ReportShareController extends Controller
         $this->authorize('create', ReportShare::class);
 
         $data = $this->validated($request);
-        abort_if(app(ProjectContext::class)->ids() !== null && empty($data['project_id']), 422, 'Choose one of your projects for this report.');
+        $this->assertLinkStaysInsideTheirLimits($data);
         $template = $data['template'] ?? ReportPresets::find($data['preset'])['template'];
         [$layout, $sections] = $this->shape($data, $template, null);
 
@@ -481,6 +483,18 @@ class ReportShareController extends Controller
                 throw ValidationException::withMessages(['sections' => ["You cannot add the {$section} section."]]);
             }
         }
+    }
+
+    /**
+     * A public link is read with no person behind it, so it holds no company or project limit of its own: it counts what
+     * its project is, or the whole workspace when it has none. Someone limited to some projects, or to some companies,
+     * may therefore only make one over a project they can see — a link over everything would show what they cannot.
+     */
+    private function assertLinkStaysInsideTheirLimits(array $data): void
+    {
+        $limited = app(ProjectContext::class)->ids() !== null || app(CompanyContext::class)->allowed() !== null;
+
+        abort_if($limited && empty($data['project_id']), 422, 'Choose one of your projects for this report.');
     }
 
     /** The links this person may see. Someone limited to some projects sees those projects' links, and no company-wide one. */

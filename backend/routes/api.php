@@ -97,6 +97,7 @@ use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\SelfApprovalController;
 use App\Http\Controllers\Api\V1\SettingsController;
 use App\Http\Controllers\Api\V1\SheetSourceController;
+use App\Http\Controllers\Api\V1\SnapchatLeadWebhookController;
 use App\Http\Controllers\Api\V1\SuperAdmin\InvoiceController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlanController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlatformController;
@@ -226,6 +227,9 @@ Route::prefix('v1')->group(function () {
         Route::get('/integrations/meta/webhook', [MetaLeadgenController::class, 'verify']);
         Route::post('/integrations/meta/webhook', [MetaLeadgenController::class, 'receive']);
     });
+
+    // Snapchat lead forms: signed by Snapchat (HMAC), never a session.
+    Route::post('/integrations/snapchat/webhook/{key}', [SnapchatLeadWebhookController::class, 'receive'])->middleware('throttle:webhook');
 
     // Lead ingestion. Authenticated by the per-endpoint shared secret, not a session.
     Route::prefix('integrations/webhooks/{key}')->middleware('throttle:webhook')->group(function () {
@@ -651,6 +655,7 @@ Route::prefix('v1')->group(function () {
             Route::put('/ad-connections/{platform}/accounts', [AdConnectionController::class, 'chooseAccounts']);
             Route::post('/ad-connections/{platform}/sync', [AdConnectionController::class, 'sync'])->middleware('throttle:6,1');
             Route::post('/ad-connections/{platform}/leads', [AdConnectionController::class, 'leadsFrom']);
+            Route::post('/ad-connections/snapchat/lead-webhook', [SnapchatLeadWebhookController::class, 'register'])->middleware('throttle:20,1');
             Route::delete('/ad-connections/{platform}', [AdConnectionController::class, 'destroy']);
             Route::get('/ad-connections/{platform}/lead-forms', [AdConnectionController::class, 'leadForms']);
             Route::post('/campaigns/sync', [CampaignController::class, 'sync']);

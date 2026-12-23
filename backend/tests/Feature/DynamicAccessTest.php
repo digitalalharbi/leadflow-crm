@@ -85,6 +85,10 @@ class DynamicAccessTest extends TestCase
         // Reading is not writing: the grant carries no create right, so the matrix still refuses the write.
         $this->actingAs($user)->postJson('/api/v1/message-campaigns', ['name' => 'x'])->assertForbidden();
 
+        // Counting the audience of a campaign is a read that takes a body: the manager sees the number, and still cannot send.
+        $this->actingAs($user)->postJson('/api/v1/message-campaigns/audience', ['filters' => []])->assertOk();
+        $this->actingAs($user)->postJson('/api/v1/message-campaigns/audience', ['filters' => []])->assertJsonStructure(['data']);
+
         // A role without the leads area stays out, and another workspace's rows are still not reachable.
         $none = $this->holder($this->build(['name' => 'No leads', 'grants' => ['dashboard' => ['view']]]));
         $this->actingAs($none)->getJson('/api/v1/message-campaigns')->assertForbidden();

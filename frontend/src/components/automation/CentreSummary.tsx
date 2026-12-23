@@ -91,6 +91,10 @@ export function CentreSummary({
     },
   ]
 
+  // A ring that reads 100% beside a pile of failed steps misleads: while anything is stuck on setup the headline counts those steps too.
+  const waitingOnSetup = (data.failures?.setup ?? 0) > 0
+  const rate = waitingOnSetup ? (data.success_rate_with_setup ?? data.success_rate) : data.success_rate
+
   return (
     <div className="space-y-3" data-testid="automation-kpis">
       <div className="grid gap-3 lg:grid-cols-12">
@@ -101,17 +105,17 @@ export function CentreSummary({
           >
             <h2 className="t-card-title self-start">{t('automation.chart.success')}</h2>
             <RingProgress
-              value={data.success_rate ?? 0}
+              value={rate ?? 0}
               size={128}
               thickness={12}
-              tone={(data.success_rate ?? 100) >= 90 ? 'good' : 'warn'}
+              tone={(rate ?? 100) >= 90 ? 'good' : 'warn'}
               label={t('automation.chart.success')}
             >
               <span className="text-[1.75rem] font-extrabold tabular-nums" dir="ltr">
-                {data.success_rate === null ? '—' : `${data.success_rate}%`}
+                {rate === null ? '—' : `${rate}%`}
               </span>
             </RingProgress>
-            <p className="t-caption" title={data.failures && data.failures.setup > 0 ? t('messaging.successExcludes', { n: data.failures.setup }) : undefined}>{t('automation.chart.successHint')}{data.failures && data.failures.setup > 0 ? ' *' : ''}</p>
+            <p className="t-caption">{t('automation.chart.successHint')}</p>
           </CardBody>
         </Card>
 

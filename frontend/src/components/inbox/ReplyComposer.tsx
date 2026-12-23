@@ -182,7 +182,7 @@ export function ReplyComposer({ lead, channel, onChannel, autoTemplates = false 
               <TriangleAlert className="size-3.5 text-[var(--status-warn-ink)]" aria-hidden />
               {dropped.map((name) => (
                 <span key={name} className="rounded-full bg-[var(--status-warn-bg)] px-2 py-0.5 text-[0.75rem] font-semibold text-[var(--status-warn-ink)]" title={t('inbox.reply.dropped')} data-testid={`reply-dropped-${name}`}>
-                  {t(`messaging.variable.${name}`, { defaultValue: name })}
+                  {t(`templates.variable.${name}`, { defaultValue: name })}
                 </span>
               ))}
             </div>

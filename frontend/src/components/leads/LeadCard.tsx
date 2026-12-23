@@ -8,6 +8,10 @@ import { platformColor } from '@/components/charts'
 import { CLASSIFICATION_COLOR } from '@/components/visual/classification'
 import { LeadAvatar } from '@/components/leads/LeadAvatar'
 import { NextActionChip } from '@/components/leads/NextActionChip'
+import { QualificationMark } from '@/components/leads/QualificationMark'
+import { SlaRing } from '@/components/leads/SlaRing'
+import { QuickStageSheet } from '@/components/leads/QuickStageSheet'
+import { InterestBadge } from '@/components/visual'
 import { LeadQuickSheet, type QuickMode } from '@/components/leads/LeadQuickSheet'
 import { OutcomeSheet } from '@/components/mobile/OutcomeSheet'
 import { useSalesFlow } from '@/features/salesFlow'
@@ -44,6 +48,7 @@ function Action({ label, tone, children, ...rest }: { label: string; tone?: 'cal
 export function LeadCard({ lead, selected, onToggle }: { lead: LeadListItem; selected: boolean; onToggle: () => void }) {
   const { t, i18n } = useTranslation()
   const [quick, setQuick] = useState<QuickMode | null>(null)
+  const [stageOpen, setStageOpen] = useState(false)
   const flow = useSalesFlow({ lead: { id: lead.id, phone: lead.phone, whatsapp: lead.whatsapp }, onRecorded: () => undefined })
   const waProps = flow.whatsapp.internal
     ? null
@@ -82,11 +87,17 @@ export function LeadCard({ lead, selected, onToggle }: { lead: LeadListItem; sel
             </span>
           </span>
         </div>
+        <SlaRing sla={lead.sla} />
         <TemperatureBadge temperature={lead.temperature} priority={lead.is_priority} />
       </header>
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.875rem]">
-        <StatusBadge status={lead.status} />
+        {/* The stage is the way to change it: one tap opens the chips, and Lost asks for its reason there. */}
+        <button type="button" onClick={() => setStageOpen(true)} title={t('leadsHub.stage.open')} aria-label={`${t('leadsHub.stage.open')}: ${t(`status.${lead.status}`)}`} data-testid="lead-card-stage" className="pressable rounded-full">
+          <StatusBadge status={lead.status} />
+        </button>
+        <QualificationMark status={lead.qualification_status} />
+        {lead.interest_level && lead.interest_level !== 'cold' && <InterestBadge level={lead.interest_level} testId="lead-interest" />}
         <NextActionChip action={lead.next_action} />
         {lead.next_follow_up_at && (
           <span className={cn('inline-flex items-center gap-1 whitespace-nowrap', lead.is_overdue ? 'font-medium text-[var(--color-status-lost)]' : 'text-[var(--color-ink-muted)]')}>
@@ -126,6 +137,7 @@ export function LeadCard({ lead, selected, onToggle }: { lead: LeadListItem; sel
         <Action label={t('leadsHub.outcome')} onClick={() => flow.outcome.setOpen(true)}><CheckCheck className="size-[1.125rem]" aria-hidden /></Action>
       </div>
 
+      <QuickStageSheet leadId={lead.id} name={lead.full_name} current={lead.status} open={stageOpen} onClose={() => setStageOpen(false)} />
       <LeadQuickSheet leadId={lead.id} name={lead.full_name} mode={quick} onClose={() => setQuick(null)} />
       <OutcomeSheet open={flow.outcome.open} onClose={() => flow.outcome.setOpen(false)} onSave={flow.outcome.save} pending={flow.outcome.pending} online={flow.outcome.online} hasNext={false} />
     </article>

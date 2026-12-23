@@ -398,6 +398,7 @@ export default {
       appointment: 'Appointment', followup: 'Follow-up', stage: 'Stage', score: 'Score', revenue: 'Revenue', note: 'Note',
     },
     actor: { customer: 'Customer', automation: 'Automation', person: 'Rep', system: 'System' },
+    actorFilter: 'Filter by who',
   },
   intel: {
     health: 'Health',
@@ -2626,7 +2627,9 @@ export default {
       name: 'Name', role: 'Its job', roleHint: 'Say in your own words what it should watch. It gets no power beyond the tools you pick.',
       tools: 'What it reads', toolsHint: 'Read only. It changes nothing in your accounts.',
       when: 'When it runs', cadence: 'Repeat', hour: 'Hour', weekday: 'Day', condition: 'Condition',
-      trigger: { manual: 'By hand', schedule: 'On a schedule', condition: 'On a condition' },
+      trigger: { manual: 'By hand', schedule: 'On a schedule', condition: 'On a condition', retry: 'Retry' },
+      retry: 'Try again', retryAt: 'Retries by itself {{when}}', needsYou: 'It did not run. Run it yourself.',
+      noRights: 'Only someone who may approve changes can decide these.', hiddenProposals: '{{n}} request(s) waiting for someone with approval rights',
       cadences: { hourly: 'Hourly', daily: 'Daily', weekly: 'Weekly' },
       every: { daily: 'Daily {{hour}}:00', weekly: '{{day}} {{hour}}:00' },
       days: { 0: 'Sunday', 1: 'Monday', 2: 'Tuesday', 3: 'Wednesday', 4: 'Thursday', 5: 'Friday', 6: 'Saturday' },
@@ -4636,6 +4639,8 @@ export default {
     followUp: 'Follow-up',
     reason: 'Reason (optional)',
     outcome: 'How did it go?',
+    sla: { ok: 'First contact: {{time}} left', late: 'First contact late by {{time}}', min: '{{n}}m', hour: '{{n}}h' },
+    stage: { title: 'Move stage', lostReason: 'Lost reason', apply: 'Confirm', moved: 'Moved to', open: 'Change stage' },
   },
 
 }

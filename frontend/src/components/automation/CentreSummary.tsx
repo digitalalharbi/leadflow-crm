@@ -22,6 +22,7 @@ import type { AutomationSummary, HistoryResult } from '@/features/automation'
 import { formatNumber } from '@/lib/format'
 import { FailureCards } from './FailureCards'
 import { cn } from '@/lib/cn'
+import { Hint } from '@/components/boards/Hint'
 
 type CardKey = keyof AutomationSummary['cards']
 
@@ -115,7 +116,7 @@ export function CentreSummary({
                 {rate === null ? '—' : `${rate}%`}
               </span>
             </RingProgress>
-            <p className="t-caption">{t('automation.chart.successHint')}</p>
+            <Hint text={t('automation.chart.successHint')} />
           </CardBody>
         </Card>
 
@@ -161,7 +162,7 @@ export function CentreSummary({
                 {formatNumber(data.cards.failed.value, i18n.language)}
               </span>
             </RingProgress>
-            <p className="t-caption">{t('automation.chart.failedHint')}</p>
+            <Hint text={t('automation.chart.failedHint')} />
           </button>
         </Card>
       </div>
@@ -245,8 +246,7 @@ export function CentreSummary({
         */}
         <Card>
           <CardBody>
-            <h2 className="t-card-title mb-1">{t('automation.chart.funnel')}</h2>
-            <p className="t-caption mb-3">{t('automation.chart.funnelHint')}</p>
+            <h2 className="t-card-title mb-3 flex items-center gap-1">{t('automation.chart.funnel')}<Hint text={t('automation.chart.funnelHint')} /></h2>
             <PipelineFunnel
               testId="automation-funnel"
               steps={data.funnel.map((step) => ({

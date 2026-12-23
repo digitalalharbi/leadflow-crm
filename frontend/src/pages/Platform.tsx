@@ -26,6 +26,7 @@ import { SubscriptionManager } from '@/components/platform/SubscriptionManager'
 import { stashPlatformToken } from '@/lib/support'
 import { tokenStorage } from '@/lib/api'
 import type { TenantSummary, UserRole } from '@/types/api'
+import { Hint } from '@/components/boards/Hint'
 
 interface PlatformStats {
   tenants: number
@@ -341,8 +342,7 @@ export function PlatformPage() {
           <CopyField label={t('integrations.webhookSecret')} value={created?.secret ?? ''} />
           {created?.setupLink && (
             <>
-              <CopyField label={t('account.manualLinkTitle')} value={created.setupLink} />
-              <p className="t-caption">{t('account.manualLinkNote')}</p>
+              <CopyField label={t('account.manualLinkTitle')} value={created.setupLink} hint={t('account.manualLinkNote')} />
             </>
           )}
         </div>
@@ -513,8 +513,7 @@ function SupportEntry({ tenantId }: { tenantId: string }) {
 
   return (
     <div className="space-y-2 rounded-[var(--radius-card)] border border-[var(--color-line)] p-3" data-testid="support-entry">
-      <p className="text-[0.9375rem] font-medium">{t('platformAdmin.enterAsSupport')}</p>
-      <p className="t-caption">{t('platformAdmin.enterHint')}</p>
+      <p className="flex items-center gap-1 text-[0.9375rem] font-medium">{t('platformAdmin.enterAsSupport')}<Hint text={t('platformAdmin.enterHint')} /></p>
       <div className="flex flex-wrap items-end gap-2">
         <Input className="min-w-48 flex-1" label={t('platformAdmin.reason')} value={reason} onChange={(e) => setReason(e.target.value)} data-testid="support-reason" />
         <Button size="sm" variant="secondary" disabled={reason.trim().length < 5} loading={enter.isPending} onClick={() => enter.mutate()} data-testid="support-enter">{t('platformAdmin.enter')}</Button>
@@ -523,13 +522,13 @@ function SupportEntry({ tenantId }: { tenantId: string }) {
   )
 }
 
-function CopyField({ label, value }: { label: string; value: string }) {
+function CopyField({ label, value, hint }: { label: string; value: string; hint?: string }) {
   const { t } = useTranslation()
   const [copied, setCopied] = useState(false)
 
   return (
     <div>
-      <p className="mb-1.5 text-[0.9375rem] font-medium">{label}</p>
+      <p className="mb-1.5 flex items-center gap-1 text-[0.9375rem] font-medium">{label}{hint && <Hint text={hint} />}</p>
       <div className="flex items-center gap-2">
         <code
           dir="ltr"

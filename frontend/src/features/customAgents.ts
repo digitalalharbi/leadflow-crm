@@ -1,7 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
+import type { Proposal } from '@/features/proposals'
 import { apiDelete, apiGet, apiPatch, apiPost } from '@/lib/api'
 
 export type CustomTrigger = 'manual' | 'schedule' | 'condition'
+/** What started a run: a trigger, or the automatic second try after a failed one. */
+export type RunTrigger = CustomTrigger | 'retry'
 export type CustomMode = 'recommend' | 'auto'
 export type CustomCadence = 'hourly' | 'daily' | 'weekly'
 export type RunOutcome = 'ok' | 'quiet' | 'duplicate' | 'skipped' | 'failed'
@@ -18,11 +21,13 @@ export interface CustomAgent {
   last_run_at: string | null
   last_outcome: RunOutcome | null
   runs_today: number
+  /** When a failed unattended run will be tried again, or null. */
+  retry_at: string | null
 }
 
 export interface CustomAgentRun {
   id: string
-  trigger: CustomTrigger
+  trigger: RunTrigger
   outcome: RunOutcome
   reason: 'paused' | 'daily_cap' | null
   mode: CustomMode
@@ -32,6 +37,8 @@ export interface CustomAgentRun {
   tools: string[]
   note: string | null
   at: string | null
+  /** The proposals this run filed that the viewer may decide: empty for someone without that right. */
+  items: Proposal[]
 }
 
 export interface CustomAgentList {

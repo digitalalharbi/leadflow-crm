@@ -34,6 +34,7 @@ import { ChartCard, IngestionChart, IngestionSources } from '@/components/charts
 import { fetchIngestion } from '@/features/ingestion'
 import { useHealthRows } from '@/components/integrations/IntegrationStatusStrip'
 import { SourceCard, CopyButton, type SourceCardActions } from '@/components/integrations/SourceCard'
+import { Hint } from '@/components/boards/Hint'
 
 
 const VIEWS = ['sources', 'sheets', 'ads', 'channels', 'api', 'webhooks'] as const
@@ -196,6 +197,9 @@ export function IntegrationsPage() {
         }[]),
   })
 
+  const [logStatus, setLogStatus] = useState('')
+  const [logProvider, setLogProvider] = useState('')
+  const shownLogs = (logs ?? []).filter((l) => (!logStatus || l.status === logStatus) && (!logProvider || l.provider === logProvider))
   const [credentialsFor, setCredentialsFor] = useState<IntegrationCard | null>(null)
   const [syncResult, setSyncResult] = useState<{ provider: string; result: SyncResult } | null>(null)
 
@@ -327,6 +331,13 @@ export function IntegrationsPage() {
         {!logs || logs.length === 0 ? (
           <EmptyState title={t('integrations.noLogs')} className="py-10" />
         ) : (
+          <>
+          <div className="space-y-1.5 px-5 pb-2" data-testid="webhook-log-filters">
+            <FilterChips label={t('integrations.result')} testId="log-status" allLabel={t('common.all')} value={logStatus} onChange={setLogStatus}
+              options={[...new Set(logs.map((l) => l.status))].map((k) => ({ key: k, label: k, color: k === 'accepted' ? 'var(--color-status-won)' : k === 'duplicate' ? 'var(--color-status-new)' : 'var(--color-status-lost)' }))} />
+            <FilterChips label={t('integrations.provider')} testId="log-provider" allLabel={t('common.all')} value={logProvider} onChange={setLogProvider}
+              options={[...new Set(logs.map((l) => l.provider))].map((k) => ({ key: k, label: k }))} />
+          </div>
           <TableWrap>
             <Table>
               <thead>
@@ -338,10 +349,10 @@ export function IntegrationsPage() {
                 </tr>
               </thead>
               <tbody>
-                {logs.map((log) => (
+                {shownLogs.map((log) => (
                   <Tr key={log.id}>
                     <Td className="whitespace-nowrap">{formatDateTime(log.received_at, i18n.language)}</Td>
-                    <Td>{log.provider}</Td>
+                    <Td className="max-w-40 truncate" title={log.provider}>{log.provider}</Td>
                     <Td>
                       <Badge
                         tone={
@@ -356,12 +367,13 @@ export function IntegrationsPage() {
                         </p>
                       )}
                     </Td>
-                    <Td>{log.lead?.full_name ?? '—'}</Td>
+                    <Td className="max-w-40 truncate" title={log.lead?.full_name}>{log.lead?.full_name ?? '—'}</Td>
                   </Tr>
                 ))}
               </tbody>
             </Table>
           </TableWrap>
+          </>
         )}
       </Card>
 
@@ -617,8 +629,7 @@ function IngestionCard() {
         <IngestionChart days={data?.daily ?? []} />
         {data && data.by_provider.length > 0 && (
           <div className="border-t border-[var(--color-line)] pt-3">
-            <p className="t-card-title px-5 pb-0.5">{t('charts.ingestion.sources')}</p>
-            <p className="t-caption px-5 pb-2">{t('charts.ingestion.sourcesHint')}</p>
+            <p className="t-card-title flex items-center gap-1 px-5 pb-2">{t('charts.ingestion.sources')}<Hint text={t('charts.ingestion.sourcesHint')} /></p>
             <IngestionSources sources={data.by_provider} />
           </div>
         )}
@@ -859,13 +870,13 @@ function ImportModal({ open, onClose, projectFromLink: fromLink }: { open: boole
           >
             {t('imports.upload')}
           </Button>
-          <p className="mt-3 text-[0.9375rem] text-[var(--color-ink-muted)]">{t('imports.uploadHint')}</p>
+          <Hint className="mt-3" text={t('imports.uploadHint')} />
         </div>
       )}
 
       {step === 'map' && (
         <div className="space-y-3">
-          <p className="text-[0.9375rem] text-[var(--color-ink-muted)]">{t('imports.mappingHint')}</p>
+          <Hint text={t('imports.mappingHint')} />
 
           <FilterChips
             label={t('imports.project')}

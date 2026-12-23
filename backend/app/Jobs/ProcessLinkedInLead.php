@@ -9,11 +9,13 @@ use App\Models\Tenant;
 use App\Services\Integrations\ApprovedCredentials;
 use App\Services\Integrations\Providers\LinkedInLeadProvider;
 use App\Services\Leads\LeadIngestionService;
+use App\Support\JobFailures;
 use App\Support\TenantContext;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
+use Throwable;
 
 /**
  * One lead LinkedIn told us about: find whose sponsored account it is, read the response, ingest it.
@@ -87,5 +89,17 @@ class ProcessLinkedInLead implements ShouldQueue
                 $integration->forceFill(['last_synced_at' => now(), 'last_error' => null])->saveQuietly();
             }
         });
+    }
+
+    /** A response that could not be read after every try leaves the reason on the connection and in the trail. */
+    public function failed(?Throwable $e): void
+    {
+        $matches = Integration::withoutGlobalScopes()->where('provider', IntegrationProvider::LinkedIn->value)->where('is_active', true)->get()
+            ->filter(fn (Integration $i) => (string) ($i->credentials['account_id'] ?? '') === $this->accountId)->values();
+        $integration = $matches->count() === 1 ? $matches->first() : null;
+
+        $integration?->forceFill(['last_error' => mb_substr(JobFailures::reason($e), 0, 250)])->saveQuietly();
+
+        JobFailures::record($integration?->tenant_id, 'ProcessLinkedInLead', $e, $integration);
     }
 }

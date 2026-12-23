@@ -6,6 +6,8 @@ use App\Models\AutomationRule;
 use App\Models\Lead;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -112,5 +114,60 @@ class RuleMatchNowTest extends TestCase
         $this->lead($this->a, ['temperature' => 'hot', 'assigned_to' => $sales->id]);
 
         $this->actingAs($sales)->postJson('/api/v1/automation/match-preview', ['conditions' => self::HOT])->assertJsonPath('data.count', 1);
+    }
+
+    private function bulkLeads(array $t, int $hot, int $cold): void
+    {
+        $rows = [];
+        $now = now();
+
+        foreach (range(1, $hot + $cold) as $i) {
+            $rows[] = [
+                'uuid' => (string) Str::uuid(), 'tenant_id' => $t['tenant']->id, 'full_name' => 'عميل '.$i,
+                'phone_normalized' => '+9665'.str_pad((string) $t['tenant']->id, 2, '0', STR_PAD_LEFT).str_pad((string) $i, 6, '0', STR_PAD_LEFT),
+                'status' => 'new', 'temperature' => $i <= $hot ? 'hot' : 'cold', 'created_at' => $now, 'updated_at' => $now,
+            ];
+        }
+
+        foreach (array_chunk($rows, 500) as $chunk) {
+            DB::table('leads')->insert($chunk);
+        }
+    }
+
+    public function test_the_count_is_exact_above_a_thousand_open_leads_and_the_card_equals_the_list(): void
+    {
+        $this->bulkLeads($this->a, 1100, 150);
+        $rule = $this->rule($this->a);
+
+        $preview = $this->actingAs($this->a['admin'])->postJson('/api/v1/automation/match-preview', ['conditions' => self::HOT])->assertOk();
+        $preview->assertJsonPath('data.count', 1100)->assertJsonPath('data.scanned', 1250)->assertJsonPath('data.capped', false);
+
+        $board = $this->actingAs($this->a['admin'])->getJson('/api/v1/automation/match-counts')->assertOk();
+        $board->assertJsonPath("data.counts.{$rule->uuid}.count", 1100)->assertJsonPath("data.counts.{$rule->uuid}.capped", false)->assertJsonPath('data.scanned', 1250);
+
+        $list = $this->actingAs($this->a['admin'])->getJson('/api/v1/leads?rule_match='.$rule->uuid.'&per_page=1')->assertOk();
+        $this->assertSame(1100, $list->json('meta.total'));
+    }
+
+    public function test_only_past_the_ceiling_does_the_answer_say_at_least(): void
+    {
+        config(['leadflow.rule_match_ceiling' => 30]);
+        $this->bulkLeads($this->a, 40, 10);
+
+        $this->actingAs($this->a['admin'])->postJson('/api/v1/automation/match-preview', ['conditions' => self::HOT])
+            ->assertOk()->assertJsonPath('data.scanned', 30)->assertJsonPath('data.capped', true);
+
+        config(['leadflow.rule_match_ceiling' => 50]);
+        $this->actingAs($this->a['admin'])->postJson('/api/v1/automation/match-preview', ['conditions' => self::HOT])
+            ->assertOk()->assertJsonPath('data.count', 40)->assertJsonPath('data.capped', false);
+    }
+
+    public function test_a_big_workspace_next_door_never_changes_this_workspaces_exact_count(): void
+    {
+        $this->bulkLeads($this->b, 1200, 0);
+        $this->bulkLeads($this->a, 3, 2);
+
+        $this->actingAs($this->a['admin'])->postJson('/api/v1/automation/match-preview', ['conditions' => self::HOT])
+            ->assertOk()->assertJsonPath('data.count', 3)->assertJsonPath('data.scanned', 5);
     }
 }

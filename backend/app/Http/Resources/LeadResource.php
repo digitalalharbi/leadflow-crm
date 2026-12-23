@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Domain\Leads\FirstContactClock;
 use App\Domain\Leads\LeadClassification;
 use App\Domain\Leads\LeadTags;
 use App\Models\Property;
@@ -88,6 +89,7 @@ class LeadResource extends JsonResource
             'next_follow_up_at' => $this->next_follow_up_at?->toIso8601String(),
             'last_contact_at' => $this->last_contact_at?->toIso8601String(),
             'first_contact_at' => $this->first_contact_at?->toIso8601String(),
+            'sla' => FirstContactClock::for($this->resource, $request),
             'first_response_at' => $this->first_response_at?->toIso8601String(),
             'whatsapp_opt_out_at' => $this->whatsapp_opt_out_at?->toIso8601String(),
             'email_opt_out_at' => $this->email_opt_out_at?->toIso8601String(),

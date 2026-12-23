@@ -2,6 +2,7 @@
 
 namespace App\Domain\Leads;
 
+use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Automation\Thresholds;
 use App\Enums\LeadStatus;
 use Illuminate\Database\Eloquent\Builder;
@@ -152,21 +153,9 @@ class PipelineOverview
     /** @return array<int, array{key: string, count: int, keep: ?float}> */
     public function funnel(): array
     {
-        $beyond = fn (array $statuses) => "leads.status in ('".implode("', '", $statuses)."')";
-
-        $row = $this->base()->selectRaw(sprintf(
-            "count(*) as new,
-             count(*) filter (where leads.first_contact_at is not null or leads.status <> 'new') as contacted,
-             count(*) filter (where leads.first_response_at is not null or %s) as replied,
-             count(*) filter (where leads.qualification_status = 'qualified' or %s) as qualified,
-             count(*) filter (where %s) as appointment,
-             count(*) filter (where %s) as negotiation,
-             count(*) filter (where leads.status = 'won') as won",
-            $beyond(['replied', 'qualified', 'appointment', 'negotiation', 'won']),
-            $beyond(['qualified', 'appointment', 'negotiation', 'won']),
-            $beyond(['appointment', 'negotiation', 'won']),
-            $beyond(['negotiation', 'won']),
-        ))->first();
+        // One definition of "reached this step" for the leads page, the dashboard and the shared report.
+        $reached = LeadFunnel::full($this->base());
+        $row = (object) ['new' => $reached['leads'], 'contacted' => $reached['contacted'], 'replied' => $reached['replied'], 'qualified' => $reached['qualified'], 'appointment' => $reached['appointment'], 'negotiation' => $reached['negotiation'], 'won' => $reached['won']];
 
         $steps = [];
         $previous = null;

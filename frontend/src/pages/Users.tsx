@@ -332,7 +332,7 @@ export function UsersPage() {
           {editing?.id === currentUser?.id && form.email !== editing?.email && (
             <Input dir="ltr" type="password" autoComplete="current-password" label={t('auth.currentPassword')} value={currentPassword} error={fieldErrors.current_password} onChange={(e) => setCurrentPassword(e.target.value)} data-testid="user-current-password" />
           )}
-          {!editing && <p className="t-caption" data-testid="invite-note">{t('account.inviteNote')}</p>}
+          {!editing && <span data-testid="invite-note"><Hint text={t('account.inviteNote')} /></span>}
           <div className="grid gap-4 sm:grid-cols-2">
             <ChoiceSelect
               label={t('users.role')}

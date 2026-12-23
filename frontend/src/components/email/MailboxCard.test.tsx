@@ -56,4 +56,23 @@ describe('the mailbox card', () => {
     await waitFor(() => expect(assign).toHaveBeenCalledWith('https://accounts.example.test/consent'))
     expect(post).toHaveBeenCalledWith('/integrations/mailbox/gmail/authorize')
   })
+
+  it('shows the mailboxes people connected for themselves, whose they are, and how healthy', async () => {
+    const health = { token_expires_at: null, renewable: true, last_synced_at: null, next_attempt_at: null, failures: 0, replies_today: 4, bounces_today: 1, sends_today: 2 }
+    vi.spyOn(api, 'apiGet').mockResolvedValue({
+      ...STATE,
+      mailboxes: [
+        { id: 'w1', provider: 'gmail', address: 'sales@example.test', kind: 'workspace', owner: null, connected: true, status: 'connected', needs_reconnect: false, last_error: null, replies: 3, sends: 7, health },
+        { id: 'p1', provider: 'outlook', address: 'rep@example.test', kind: 'personal', owner: { id: 'u1', name: 'مندوب' }, connected: true, status: 'connected', needs_reconnect: false, last_error: null, replies: 0, sends: 0, health },
+      ],
+    })
+    renderWithProviders(<MailboxCard />)
+
+    const personal = await screen.findByTestId('mailbox-personal-p1')
+    expect(personal).toHaveTextContent('rep@example.test')
+    expect(personal).toHaveTextContent('مندوب')
+    // The shared mailbox tile carries its own health strip too.
+    expect(screen.getAllByTestId('mailbox-health')).toHaveLength(2)
+    expect(screen.getAllByTestId('mailbox-health-bounces')).toHaveLength(2)
+  })
 })

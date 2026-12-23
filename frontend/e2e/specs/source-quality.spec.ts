@@ -27,9 +27,9 @@ test.describe('Source quality', () => {
     const indexes = (await ranking.getByTestId('quality-index').allInnerTexts()).map(Number)
     expect(indexes).toEqual([...indexes].toSorted((a, b) => b - a))
 
-    // And the table below carries the same sources, with reachability and revenue per lead.
-    await expect(report.getByTestId('quality-table').locator('tbody tr').first()).toBeVisible()
-    await expect(report.getByTestId('quality-table')).toContainText('إيراد/عميل')
-    await expect(report.getByTestId('quality-table')).toContainText('قابلون للتواصل')
+    // The board carries the same sources, switchable to reachability and revenue per lead (no separate table).
+    await expect(report.getByTestId('quality-board').locator('[data-testid^="ranked-row-"]').first()).toBeVisible()
+    await expect(report.getByTestId('ranked-metric-revenue_per_lead')).toBeVisible()
+    await expect(report.getByTestId('ranked-metric-contactable')).toBeVisible()
   })
 })

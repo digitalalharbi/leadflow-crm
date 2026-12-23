@@ -3,6 +3,7 @@
 namespace App\Services\Whatsapp;
 
 use App\Domain\Automation\Recovery;
+use App\Domain\Inbox\AutoReplies;
 use App\Domain\Privacy\SuppressionList;
 use App\Domain\Tracking\Forms\WhatsappAttribution;
 use App\Enums\ActivityType;
@@ -150,7 +151,7 @@ class InboundWhatsappProcessor
         $last = LeadMessage::where('lead_id', $lead->id)->latest('id')->value('direction');
         $isReply = $last === null || $last === MessageDirection::Outbound || $last === MessageDirection::Outbound->value;
 
-        LeadMessage::create([
+        $inbound = LeadMessage::create([
             'lead_id' => $lead->id,
             'direction' => MessageDirection::Inbound,
             'channel' => MessageChannel::Whatsapp,
@@ -198,6 +199,9 @@ class InboundWhatsappProcessor
                 'reason' => 'whatsapp_reply',
             ]);
         }
+
+        // The first-reply and out-of-hours answers: planned here, sent by the queue through the same sender a rep uses.
+        app(AutoReplies::class)->onInbound($inbound);
 
         return 'messages';
     }

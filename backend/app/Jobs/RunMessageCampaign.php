@@ -8,10 +8,12 @@ use App\Models\MessageCampaign;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Email\EmailSender;
+use App\Support\JobFailures;
 use App\Support\TenantContext;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use RuntimeException;
+use Throwable;
 
 /** Writes the campaign's email for each lead, spread out in time; a lead that cannot be emailed is counted, not retried. */
 class RunMessageCampaign implements ShouldQueue
@@ -58,5 +60,17 @@ class RunMessageCampaign implements ShouldQueue
 
             $campaign->forceFill(['status' => 'done', 'queued_count' => $queued, 'skipped_count' => $skipped, 'finished_at' => now()])->save();
         });
+    }
+
+    /** A campaign whose run died is marked failed: "sending" for ever would say it is still going out. What was queued stays queued. */
+    public function failed(?Throwable $e): void
+    {
+        $campaign = MessageCampaign::withoutGlobalScopes()->where('tenant_id', $this->tenantId)->find($this->campaignId);
+
+        if ($campaign && in_array($campaign->status, ['approved', 'scheduled', 'sending'], true)) {
+            $campaign->forceFill(['status' => 'failed', 'finished_at' => now()])->save();
+        }
+
+        JobFailures::record($this->tenantId, 'RunMessageCampaign', $e, $campaign);
     }
 }

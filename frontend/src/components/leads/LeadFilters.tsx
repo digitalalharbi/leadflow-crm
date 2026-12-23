@@ -7,7 +7,7 @@ import { FilterChips } from '@/components/boards/FilterChips'
 import { platformColor } from '@/components/charts'
 import { DateRangeBar } from '@/components/ui/DateRangeBar'
 import { cn } from '@/lib/cn'
-import { fetchLeadTags, type LeadFilters as Filters } from '@/features/leads'
+import { fetchLeadCustomFields, fetchLeadTags, type LeadFilters as Filters } from '@/features/leads'
 import type { Project, Ref } from '@/types/api'
 
 const STATUSES = ['new', 'contacted', 'qualified', 'appointment', 'won', 'lost'] as const
@@ -49,6 +49,19 @@ export function LeadFiltersBar({
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
+  const customFields = useQuery({ queryKey: ['lead-custom-fields'], queryFn: fetchLeadCustomFields, staleTime: 5 * 60_000 })
+  // Only the kinds that are a choice today: a pick from the field's options, or yes/no.
+  const choiceFields = (customFields.data?.fields ?? []).filter((f) => f.type === 'select' || f.type === 'boolean')
+  const setAnswer = (key: string, value: string) => {
+    const next = { ...filters.cf }
+    if (value) next[key] = [value]
+    else delete next[key]
+    onChange({ cf: Object.keys(next).length > 0 ? next : undefined })
+  }
+  const answerOf = (key: string) => {
+    const v = filters.cf?.[key]
+    return Array.isArray(v) ? (v[0] ?? '') : typeof v === 'string' ? v : ''
+  }
   const tagsInUse = useQuery({ queryKey: ['lead-tags'], queryFn: fetchLeadTags, enabled: open, staleTime: 60_000 })
 
   // Each active filter, with the way to remove just that one.
@@ -107,6 +120,16 @@ export function LeadFiltersBar({
       key: 'tag',
       label: `${t('tags.filter')}: ${filters.tag}`,
       clear: () => onChange({ tag: undefined }),
+    })
+  }
+
+  for (const field of choiceFields) {
+    const answer = answerOf(field.key)
+    if (!answer) continue
+    chips.push({
+      key: `cf-${field.key}`,
+      label: `${field.label}: ${field.type === 'boolean' ? t(answer === '1' ? 'common.yes' : 'common.no') : answer}`,
+      clear: () => setAnswer(field.key, ''),
     })
   }
 
@@ -287,6 +310,21 @@ export function LeadFiltersBar({
             onChange={(v) => onChange({ follow_up: v || undefined })}
             options={FOLLOW_UPS.map((k) => ({ key: k, label: t(`followUps.${k}`) }))}
           />
+
+          {choiceFields.map((field) => (
+            <FilterChips
+              key={field.key}
+              className="col-span-full"
+              label={field.label}
+              allLabel={t('common.all')}
+              testId={`filter-cf-${field.key}`}
+              value={answerOf(field.key)}
+              onChange={(v) => setAnswer(field.key, v)}
+              options={field.type === 'boolean'
+                ? [{ key: '1', label: t('common.yes') }, { key: '0', label: t('common.no') }]
+                : field.options.map((o) => ({ key: o, label: o }))}
+            />
+          ))}
 
           <DateRangeBar
             className="col-span-full"

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AuditLog;
 use App\Models\MessageTemplate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /**
@@ -21,12 +22,15 @@ class AuditCoverageTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Nothing here may depend on a network: a stray request is an exception, and the one call the key test makes is faked.
+        Http::preventStrayRequests();
         $this->t = $this->provisionTenant('Audit Coverage Co');
     }
 
     private function actions(?array $tenant = null): array
     {
-        return $this->asTenant(($tenant ?? $this->t)['tenant'], fn () => AuditLog::pluck('action')->all());
+        // Sorted: a trail is a set of facts here, and no assertion may lean on the order Postgres happens to return.
+        return $this->asTenant(($tenant ?? $this->t)['tenant'], fn () => AuditLog::query()->orderBy('id')->pluck('action')->all());
     }
 
     public function test_project_lifecycle_is_audited(): void
@@ -59,8 +63,10 @@ class AuditCoverageTest extends TestCase
     {
         $admin = $this->t['admin'];
         $secret = 'sk-test-'.str_repeat('a1B2', 8);
-        $this->actingAs($admin)->putJson('/api/v1/agents/ai', ['api_key' => $secret]);
-        $this->actingAs($admin)->deleteJson('/api/v1/agents/ai');
+        // Setting a key tests it with one call to the model; that call is answered here, never by the network.
+        Http::fake(['*' => Http::response(['content' => [['type' => 'text', 'text' => 'OK']]], 200)]);
+        $this->actingAs($admin)->putJson('/api/v1/agents/ai', ['api_key' => $secret])->assertOk();
+        $this->actingAs($admin)->deleteJson('/api/v1/agents/ai')->assertOk();
 
         $this->assertContains('ai_key.set', $this->actions());
         $this->assertContains('ai_key.removed', $this->actions());
@@ -71,9 +77,10 @@ class AuditCoverageTest extends TestCase
     public function test_a_template_being_deleted_is_audited_and_another_workspace_cannot_see_the_trail(): void
     {
         $other = $this->provisionTenant('Other Audit Co');
-        $template = $this->asTenant($this->t['tenant'], fn () => MessageTemplate::query()->first());
+        // The same template every run: `first()` without an order is whichever row Postgres returns first.
+        $template = $this->asTenant($this->t['tenant'], fn () => MessageTemplate::query()->orderBy('id')->first());
         $this->assertNotNull($template);
-        $this->actingAs($this->t['admin'])->deleteJson("/api/v1/message-templates/{$template->uuid}")->assertOk();
+        $this->actingAs($this->t['admin'])->deleteJson("/api/v1/message-templates/{$template->uuid}")->assertSuccessful();
 
         $this->assertContains('message_template.deleted', $this->actions());
         $this->assertNotContains('message_template.deleted', $this->actions($other));

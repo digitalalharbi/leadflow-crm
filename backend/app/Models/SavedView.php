@@ -15,7 +15,7 @@ class SavedView extends Model
     public const FILTERS = [
         'search', 'status', 'temperature', 'classification', 'platform', 'project_id', 'assigned_to',
         'overdue', 'priority', 'wrong_fit', 'unassigned', 'awaiting_contact', 'replied',
-        'campaign_name', 'follow_up', 'view', 'qualification_status', 'sort', 'direction',
+        'campaign_name', 'follow_up', 'view', 'qualification_status', 'cf', 'sort', 'direction',
     ];
 
     protected $fillable = ['user_id', 'name', 'filters', 'sort_order'];

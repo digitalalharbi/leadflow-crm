@@ -25,7 +25,7 @@ describe('the do-not-contact list', () => {
     renderWithProviders(<SuppressionsPanel />)
     await screen.findByText('+966551234567')
 
-    fireEvent.change(screen.getByTestId('suppression-channel'), { target: { value: 'email' } })
+    fireEvent.click(screen.getByTestId('suppression-channel-email'))
     fireEvent.change(screen.getByTestId('suppression-value'), { target: { value: ' a@b.test ' } })
     fireEvent.click(screen.getByTestId('suppression-add'))
     await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/settings/suppressions', { channel: 'email', value: 'a@b.test', note: undefined }))

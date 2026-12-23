@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { choose } from '../fixtures/choose'
 import { apiLogin } from '../fixtures/api'
 import { ALPHA } from '../fixtures/data'
 import { authenticateAs } from '../fixtures/pages'
@@ -33,7 +34,7 @@ test.describe('Anomaly settings', () => {
 
     // A project of its own: starts from the workspace's line, changing it is the project's alone.
     const project = ALPHA.projects[0]
-    await page.getByTestId('anomaly-scope').selectOption({ label: project })
+    await choose(page, 'anomaly-scope', { label: project })
     await expect(page.getByTestId('alert-value-lead_drop')).toHaveValue('75')
     await expect(page.getByTestId('alert-source-lead_drop')).toContainText('من المساحة')
     await page.getByTestId('alert-value-lead_drop').fill('90')
@@ -41,7 +42,7 @@ test.describe('Anomaly settings', () => {
     await expect(page.getByTestId('alert-source-lead_drop')).toContainText('للمشروع')
 
     // The workspace is untouched by it, and the reset arrow gives its own line back.
-    await page.getByTestId('anomaly-scope').selectOption({ label: 'كل المساحة' })
+    await choose(page, 'anomaly-scope', { label: 'كل المساحة' })
     await expect(page.getByTestId('alert-value-lead_drop')).toHaveValue('75')
     await page.getByTestId('alert-reset-lead_drop').click()
     await expect(page.getByTestId('alert-value-lead_drop')).toHaveValue('60')

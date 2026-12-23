@@ -3880,6 +3880,7 @@ export default {
       more: 'Show more', seeAll: 'All notifications',
       empty: 'Nothing has reached you yet',
       emptyBody: 'Lead, follow-up and campaign alerts show up here as they happen.',
+    sortBy: 'Sort',
       emptyFiltered: 'No notifications match these filters', clear: 'Clear filters',
       paused: 'Alerts are paused ({{time}}). Only urgent ones reach you.',
       resume: 'Resume',

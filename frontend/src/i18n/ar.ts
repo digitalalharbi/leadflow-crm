@@ -3800,6 +3800,7 @@ export default {
     activate: 'تفعيل',
     emptyTitle: 'ما فيه أعضاء بعد',
     emptyBody: 'أضف فريق المبيعات ليبدأوا باستقبال العملاء.',
+    sortBy: 'ترتيب',
   },
   access: {
     title: 'الصلاحيات والرؤية',

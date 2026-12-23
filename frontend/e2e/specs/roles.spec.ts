@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { choose } from '../fixtures/choose'
 import { apiGet, apiLogin, apiPost } from '../fixtures/api'
 import { ALPHA } from '../fixtures/data'
 import { authenticateAs } from '../fixtures/pages'
@@ -215,7 +216,7 @@ test.describe('Roles and permissions', () => {
     await page.getByRole('button', { name: 'إضافة مستخدم' }).click()
     await page.getByLabel('الاسم', { exact: false }).first().fill('عميل جديد')
     await page.locator('input[type=email]').fill('newclient@e2e.test')
-    await page.getByLabel('الصلاحية').selectOption('client_viewer')
+    await choose(page, 'user-role', { key: 'client_viewer' })
 
     await expect(page.getByTestId('user-projects-none')).toBeVisible()
     await page.getByTestId('user-projects').getByRole('button', { name: ALPHA.projects[2] }).click()

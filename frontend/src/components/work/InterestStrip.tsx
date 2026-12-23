@@ -44,12 +44,12 @@ export function InterestStrip({ data }: { data: NextInQueue }) {
   const waiting = profile?.waiting_since ? formatLastSeen(profile.waiting_since, i18n.language) : null
 
   /*
-   * Four chips, not six: why this lead is first is the card's reason line just above, and what
+   * The project is not a chip: the card's header line already names it. Four chips, not six: why this lead is first is the card's reason line just above, and what
    * happened last is the history beside it. Repeating them here would only make the card taller
    * than a laptop screen, which is the one place a rep reads it.
    */
   const facts: Array<{ key: string; icon: LucideIcon; label: string; text: string | null }> = [
-    { key: 'project', icon: MapPin, label: t('work.profile.project'), text: [profile?.project, profile?.property].filter(Boolean).join(' · ') || null },
+    { key: 'project', icon: MapPin, label: t('work.profile.project'), text: profile?.property || null },
     { key: 'budget', icon: Wallet, label: t('work.profile.budget'), text: budget },
     { key: 'intent', icon: Target, label: t('work.profile.intent'), text: intent || null },
     { key: 'waiting', icon: Hourglass, label: t('work.profile.waiting'), text: waiting },

@@ -22,12 +22,15 @@ export function PageHeader({
   titleMuted,
   subtitle,
   actions,
+  inline = false,
 }: {
   title: string
   /** The second half of a greeting, in the quieter ink: "مرحبًا بعودتك، " + "مدير". */
   titleMuted?: string
   subtitle?: string
   actions?: ReactNode
+  /** The subtitle sits beside the title instead of under it: a screen that has to fit a laptop without scrolling. */
+  inline?: boolean
 }) {
   const slot = useContext(SlotContext)
 
@@ -35,7 +38,7 @@ export function PageHeader({
     // A div, not a <header>: this lands beside the shell's own banner, and two
     // banner landmarks on one page is two answers to "where is the site header".
     <div className="flex flex-wrap items-center justify-between gap-3 px-1 lg:px-2" data-testid="page-header">
-      <div className="min-w-0">
+      <div className={inline ? 'flex min-w-0 flex-wrap items-baseline gap-x-3' : 'min-w-0'}>
         {/*
           `t-page-title` rather than a size plus `tracking-tight`: the class is
           what zeroes letter-spacing in RTL, and tightening Arabic crowds the
@@ -46,7 +49,7 @@ export function PageHeader({
           {titleMuted && <span className="font-normal text-[var(--color-ink-muted)]"> {titleMuted}</span>}
         </h1>
         {subtitle && (
-          <p className="t-caption mt-0.5" data-testid="page-subtitle">
+          <p className={inline ? 't-caption' : 't-caption mt-0.5'} data-testid="page-subtitle">
             {subtitle}
           </p>
         )}

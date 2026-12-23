@@ -247,8 +247,9 @@ export function WorkPage() {
   const timeline = data?.timeline ?? []
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2">
       <PageHeader
+        inline
         title={t('work.title')}
         // Beside the title, not above it: this screen has to fit a laptop without scrolling.
         actions={<LastUpdated at={summary.dataUpdatedAt || undefined} />}
@@ -285,7 +286,7 @@ export function WorkPage() {
          * two rails fall underneath, because a 3-column layout on a narrow
          * screen is three columns of nothing.
          */
-        <div className="grid grid-cols-1 items-start gap-2.5 lg:grid-cols-12">
+        <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-12">
           <aside className="order-2 lg:order-1 lg:col-span-3">
             <Card className="h-full">
               <CardHeader title={t('work.queue.title')} />
@@ -333,7 +334,7 @@ export function WorkPage() {
 
           <section className="order-1 lg:order-2 lg:col-span-6">
             <Card className={cn('border-2', URGENCY[action.urgency])} data-testid="work-card">
-              <CardBody className="space-y-2.5">
+              <CardBody className="space-y-2">
                 {/* Why this lead, before who it is. The reason is the product. */}
                 <div className="flex items-center gap-2.5 rounded-xl bg-[var(--color-surface)]/70 p-2">
                   <span
@@ -695,7 +696,7 @@ function WorkPulse({ summary }: { summary: WorkSummary }) {
   }
 
   return (
-    <div className="grid gap-2 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-2 shadow-[var(--shadow-card)] sm:grid-cols-[auto_1fr]" data-testid="work-pulse">
+    <div className="grid gap-2 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-card)] sm:grid-cols-[auto_1fr]" data-testid="work-pulse">
       <div className="flex items-center gap-2.5 px-1.5">
         <RingProgress value={percent} size={44} thickness={5} tone={percent >= 80 ? 'good' : 'warn'} label={t('work.pulse.reached')}>
           <span className="text-[0.8125rem] font-bold tabular-nums" dir="ltr">{percent}%</span>

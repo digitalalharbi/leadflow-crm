@@ -3,13 +3,13 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import {
   AlarmClock, AlertTriangle, ArrowUpRight, BellRing, CalendarCheck, CalendarClock, Coins, Flame, Gauge, Inbox, KeyRound, Megaphone,
-  PhoneOff, Radar, Rocket, Snowflake, Sparkles, Target, TrendingUp, UserPlus, Users2, Workflow, Bot, BadgeCheck, Trophy,
+  PhoneOff, Radar, Rocket, Snowflake, Sparkles, Table2, Target, TrendingUp, UserPlus, Users2, Workflow, Bot, BadgeCheck, BarChart3, Trophy,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Gate } from '@/components/access/Gate'
 import { Skeleton } from '@/components/ui'
-import { LeadFlowChart, FLOW_SERIES, type FlowSeries, platformColor } from '@/components/charts'
+import { ChartDataTable, LeadFlowChart, FLOW_SERIES, type FlowSeries, platformColor } from '@/components/charts'
 import { MiniTrend } from '@/components/charts/MiniTrend'
 import {
   ChangePill, DashboardFunnel, Hint, OptionChips, RankedRingBoard, pctChange, type RankedMetric, type RankedRow,
@@ -142,9 +142,11 @@ export function HomeBoard({ data, campaigns, days, scoped = false }: {
 
 /* ---------------------------------------------------------------- shell */
 
-export function Panel({ title, hint, to, toLabel, testId, gate, className, children }: {
+export function Panel({ title, hint, to, toLabel, testId, gate, className, action, children }: {
   title: string
   hint?: string
+  /** A control for the panel's corner, beside the link out (a table view toggle, for instance). */
+  action?: React.ReactNode
   to?: string
   toLabel?: string
   testId?: string
@@ -159,10 +161,15 @@ export function Panel({ title, hint, to, toLabel, testId, gate, className, child
           <span className="truncate">{title}</span>
           {hint && <Hint text={hint} />}
         </h2>
-        {to && (
-          <Link to={to} className="chrome-circle !size-9 shrink-0" aria-label={toLabel ?? title}>
-            <ArrowUpRight className="size-4 rtl:-scale-x-100" aria-hidden />
-          </Link>
+        {(action || to) && (
+          <div className="flex shrink-0 items-center gap-1.5" data-print="hide">
+            {action}
+            {to && (
+              <Link to={to} className="chrome-circle !size-9 shrink-0" aria-label={toLabel ?? title}>
+                <ArrowUpRight className="size-4 rtl:-scale-x-100" aria-hidden />
+              </Link>
+            )}
+          </div>
         )}
       </div>
       {children}
@@ -588,6 +595,7 @@ function Sources({ data, campaigns }: { data: DashboardData; campaigns: Campaign
 function FlowAndPeople({ data, command }: { data: DashboardData; command?: CommandCenterData }) {
   const { t } = useTranslation()
   const [series, setSeries] = useState<FlowSeries>('leads')
+  const [showTable, setShowTable] = useState(false)
   const appointments = command?.appointments_today ?? []
   const workload = command?.workload ?? []
   const hasPeople = appointments.length > 0 || workload.length > 0
@@ -595,10 +603,27 @@ function FlowAndPeople({ data, command }: { data: DashboardData; command?: Comma
 
   return (
     <div className="grid gap-3 lg:grid-cols-12">
-      <Panel className={hasPeople ? 'lg:col-span-8' : 'lg:col-span-12'} title={t('charts.leadFlow.title')} testId="lead-flow">
-        <OptionChips label={t('charts.leadFlow.title')} testId="series" value={series} onChange={(k) => setSeries(k as FlowSeries)}
-          options={FLOW_SERIES.map((key) => ({ key, label: t(`charts.leadFlow.${key}`) }))} className="mb-2" />
-        {empty ? <p className="py-10 text-center text-[var(--color-ink-muted)]">—</p> : <LeadFlowChart points={data.timeline ?? []} series={series} height={210} />}
+      <Panel
+        className={hasPeople ? 'lg:col-span-8' : 'lg:col-span-12'} title={t('charts.leadFlow.title')} testId="lead-flow"
+        action={!empty && (
+          // Colour never carries the series alone: every figure behind the bars is one press away.
+          <button type="button" onClick={() => setShowTable((previous) => !previous)} aria-pressed={showTable}
+            aria-label={t(showTable ? 'charts.showChart' : 'charts.showTable')} title={t(showTable ? 'charts.showChart' : 'charts.showTable')}
+            data-testid="lead-flow-table-toggle" className="chrome-circle !size-9">
+            {showTable ? <BarChart3 className="size-4" aria-hidden /> : <Table2 className="size-4" aria-hidden />}
+          </button>
+        )}
+      >
+        {!showTable && (
+          <OptionChips label={t('charts.leadFlow.title')} testId="series" value={series} onChange={(k) => setSeries(k as FlowSeries)}
+            options={FLOW_SERIES.map((key) => ({ key, label: t(`charts.leadFlow.${key}`) }))} className="mb-2" />
+        )}
+        {empty ? <p className="py-10 text-center text-[var(--color-ink-muted)]">—</p> : showTable ? (
+          <ChartDataTable height={210} table={{
+            head: [t('charts.leadFlow.day'), t('charts.leadFlow.leads'), t('charts.leadFlow.qualified'), t('charts.leadFlow.won')],
+            rows: (data.timeline ?? []).map((point) => [point.date, point.leads, point.qualified, point.won]),
+          }} />
+        ) : <LeadFlowChart points={data.timeline ?? []} series={series} height={210} />}
       </Panel>
 
       {hasPeople && (

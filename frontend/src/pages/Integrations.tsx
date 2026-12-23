@@ -28,6 +28,7 @@ import type { IntegrationCard, SyncResult } from '@/types/api'
 import { MessageTemplates } from '@/components/whatsapp/MessageTemplates'
 import { WhatsappSettingsCard } from '@/components/whatsapp/WhatsappSettingsCard'
 import { EmailSettingsCard } from '@/components/email/EmailSettingsCard'
+import { MailboxCard } from '@/components/email/MailboxCard'
 import { ChartCard, IngestionChart, IngestionSources } from '@/components/charts'
 import { fetchIngestion } from '@/features/ingestion'
 import { IntegrationStatusStrip, useHealthRows } from '@/components/integrations/IntegrationStatusStrip'
@@ -90,6 +91,32 @@ export function IntegrationsPage() {
     next.delete('reason')
     setParams(next, { replace: true })
   }, [googleResult, params, setParams, toast, t, queryClient])
+
+  // Back from Gmail or Outlook's approval screen: open the channels, say how it went, and clean the address.
+  const mailboxResult = params.get('result')
+  const mailboxProvider = params.get('mailbox')
+
+  useEffect(() => {
+    if (!mailboxProvider || !mailboxResult) return
+
+    setView('channels')
+
+    if (mailboxResult === 'connected') {
+      toast(t('mailbox.connectedMsg'), 'success')
+    } else {
+      const reason = params.get('reason') ?? 'refused'
+      toast(t(`mailbox.error.${reason}`, { defaultValue: t('mailbox.error.refused') }), 'error')
+    }
+
+    void queryClient.invalidateQueries({ queryKey: ['mailbox'] })
+    void queryClient.invalidateQueries({ queryKey: ['integration-health'] })
+
+    const next = new URLSearchParams(params)
+    next.delete('mailbox')
+    next.delete('result')
+    next.delete('reason')
+    setParams(next, { replace: true })
+  }, [mailboxProvider, mailboxResult, params, setParams, toast, t, queryClient])
 
   /* What came back from Meta, announced once like Google's above. */
   // Back from an ad platform's approval screen: open the ad accounts, say how it went, and clean the address.
@@ -262,12 +289,12 @@ export function IntegrationsPage() {
 
   /** Opens the place a source is set up, then brings that place into view once it has rendered. */
   function goTo(key: string) {
-    const tab: View = ['whatsapp', 'email', 'calls'].includes(key) ? 'channels'
+    const tab: View = ['whatsapp', 'email', 'mailbox', 'calls'].includes(key) ? 'channels'
       : key === 'google_sheets' ? 'sheets'
         : cards?.some((card) => card.provider === key) ? 'sources'
           : 'webhooks'
     setView(tab)
-    const anchor = ['whatsapp', 'email', 'calls'].includes(key) ? `settings-${key}` : `source-card-${key}`
+    const anchor = ['whatsapp', 'email', 'mailbox', 'calls'].includes(key) ? `settings-${key}` : `source-card-${key}`
     setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 120)
   }
 
@@ -277,6 +304,7 @@ export function IntegrationsPage() {
     <>
       {/* WhatsApp is the only integration a customer configures end to end, so it gets a full card. */}
       {whatsappOn && <div id="settings-whatsapp"><WhatsappSettingsCard /></div>}
+      {admin && <div id="settings-mailbox"><MailboxCard /></div>}
       {admin && <div id="settings-email"><EmailSettingsCard /></div>}
       {admin && <div id="settings-calls"><CallSettingsCard /></div>}
       {/* What the workspace says, and which of it may open a conversation. */}

@@ -361,6 +361,8 @@ function ProjectCard({
 }) {
   const { t, i18n } = useTranslation()
 
+  // A project with no metrics row has not been measured: it reads as a dash, never as zero.
+  const measured = metrics !== undefined
   const leads = metrics?.leads ?? 0
   const qualified = metrics?.qualified ?? 0
   const appointments = metrics?.appointments ?? 0
@@ -427,7 +429,7 @@ function ProjectCard({
           data-testid="project-leads"
         >
           <span className="t-metric block group-hover:text-[var(--brand)]">
-            {formatNumber(leads, i18n.language)}
+            {measured ? formatNumber(leads, i18n.language) : '—'}
           </span>
           <span className="t-caption">{t('projects.leadsCount')}</span>
         </Link>
@@ -475,19 +477,19 @@ function ProjectCard({
       <dl className="grid grid-cols-3 gap-2 px-4 py-3">
         <ProjectMetric
           label={t('campaignQuality.qualified')}
-          value={qualified}
-          hint={`${rate}%`}
+          value={measured ? qualified : null}
+          hint={measured ? `${rate}%` : undefined}
           to={`/leads?project_id=${project.id}&qualification_status=qualified`}
           testId="project-qualified"
         />
         <ProjectMetric
           label={t('campaignQuality.appointments')}
-          value={appointments}
+          value={measured ? appointments : null}
           to={`/leads?project_id=${project.id}&status[]=appointment`}
         />
         <ProjectMetric
           label={t('campaignQuality.won')}
-          value={won}
+          value={measured ? won : null}
           to={`/leads?project_id=${project.id}&status[]=won`}
         />
       </dl>
@@ -538,7 +540,7 @@ function ProjectMetric({
   testId,
 }: {
   label: string
-  value: number
+  value: number | null
   hint?: string
   to: string
   testId?: string
@@ -553,7 +555,7 @@ function ProjectMetric({
     >
       <dt className="t-caption truncate text-[0.8125rem]">{label}</dt>
       <dd className="mt-0.5 flex items-baseline gap-1.5">
-        <span className="t-metric-sm">{formatNumber(value, i18n.language)}</span>
+        <span className="t-metric-sm">{value === null ? '—' : formatNumber(value, i18n.language)}</span>
         {hint && (
           <span className="tabular text-[0.8125rem] text-[var(--color-ink-subtle)]" dir="ltr">
             {hint}

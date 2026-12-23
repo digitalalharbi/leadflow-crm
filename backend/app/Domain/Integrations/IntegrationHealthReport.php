@@ -102,6 +102,7 @@ class IntegrationHealthReport
             IntegrationProvider::GoogleAds,
             IntegrationProvider::Snapchat,
             IntegrationProvider::LinkedIn,
+            IntegrationProvider::X,
             IntegrationProvider::GenericWebhook,
         ];
 

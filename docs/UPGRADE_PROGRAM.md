@@ -38,6 +38,8 @@ is stated only where it was verified.
 
 | Ad token lifecycle (`feat/ad-platform-token-lifecycle`): Snapchat and LinkedIn access tokens renewed ahead of expiry by `leadflow:refresh-ad-tokens` (every ten minutes), a rotated refresh token replaces the old one, a refused refresh flags `needs_reconnect` (connection card, health report, one alert a day), a platform that is only down flags nothing. TikTok's advertiser token has no refresh grant | Built — IMPLEMENTED_NOT_VERIFIED — AWAITING_CREDENTIALS; proven with faked platforms by `AdTokenLifecycleTest` |
 
+| X leads (`feat/ad-platform-x-leads`): X does have lead gen cards, read through the Ads API's asynchronous leads export (form list, export job per form and window, poll, download; admins only; OAuth 1.0a keys of the workspace, no OAuth 2.0 and no refresh in the Ads API). A pull starts or collects one job per form per round and never waits; windows never overlap. No webhook exists. The matrix no longer says X has no lead forms | Built — IMPLEMENTED_NOT_VERIFIED — AWAITING_CREDENTIALS (the workspace's own keys); `XLeadExportTest`. The exported rows' columns are not documented by X; form field keys are assumed |
+
 ## Gaps, in order of value
 
 1. Historical lead import: built (lead-history change). A progress figure while it runs is left. (S)

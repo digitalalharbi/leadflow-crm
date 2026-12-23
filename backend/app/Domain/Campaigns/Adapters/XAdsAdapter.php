@@ -15,7 +15,7 @@ use RuntimeException;
  *
  * Hierarchy: campaign → line item → promoted post. Money is in local micros.
  * Stats come per promoted post, twenty ids at a time, as day-aligned arrays.
- * X has no lead forms in its Ads API, which the screen says rather than hides.
+ * Lead gen cards exist, but their leads are read by XLeadProvider through the Ads API's asynchronous leads export.
  */
 class XAdsAdapter extends AbstractAdAdapter
 {

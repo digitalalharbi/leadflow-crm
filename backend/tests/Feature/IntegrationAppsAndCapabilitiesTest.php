@@ -138,8 +138,8 @@ class IntegrationAppsAndCapabilitiesTest extends TestCase
         $this->assertSame(IntegrationCapabilities::IMPLEMENTED, $platforms['meta']['lead_pull']['status']);
 
         // What is not offered says why, and is never a status.
-        $this->assertNull($platforms['x']['lead_pull']['status']);
-        $this->assertSame('platform_has_no_lead_forms', $platforms['x']['lead_pull']['reason']);
+        $this->assertNull($platforms['x']['webhook']['status']);
+        $this->assertSame('platform_has_no_push', $platforms['x']['webhook']['reason']);
         $this->assertNull($platforms['google_ads']['lead_pull']['status']);
 
         config(['integrations.meta.app_id' => '1', 'integrations.meta.app_secret' => 's']);

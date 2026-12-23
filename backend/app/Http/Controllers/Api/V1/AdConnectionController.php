@@ -165,9 +165,11 @@ class AdConnectionController extends Controller
     public function leadsFrom(Request $request, string $platform)
     {
         $this->authorize('create', Integration::class);
-        abort_unless(isset(ApprovedCredentials::ACCOUNT_KEY[$platform]), 404);
+        $accountKey = ApprovedCredentials::ACCOUNT_KEY[$platform] ?? ($platform === 'x' ? 'account_id' : null);
+        abort_unless($accountKey !== null, 404);
         [$connection] = $this->connected($platform);
-        abort_unless($connection->exists && $connection->setting('via') === 'oauth', 422, 'Connect this platform by approving it first.');
+        // X has no approval to redo: it is connected with the workspace's own keys.
+        abort_unless($connection->exists && ($connection->setting('via') === 'oauth' || $platform === 'x'), 422, 'Connect this platform by approving it first.');
 
         $data = $request->validate([
             'account_id' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9_\-]+$/'],
@@ -181,7 +183,7 @@ class AdConnectionController extends Controller
             'status' => Integration::CONNECTED,
             'is_active' => true,
             'last_error' => null,
-            'credentials' => [ApprovedCredentials::ACCOUNT_KEY[$platform] => $data['account_id']],
+            'credentials' => [$accountKey => $data['account_id']],
             'config' => array_filter(['via' => 'ads', 'page_id' => $data['page_id'] ?? null] + ($integration->config ?? [])),
         ]);
         $integration->forceFill(['consecutive_failures' => 0, 'next_attempt_at' => null])->save();

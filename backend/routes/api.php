@@ -35,6 +35,7 @@ use App\Http\Controllers\Api\V1\CustomAgentController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DataExportController;
 use App\Http\Controllers\Api\V1\DataQualityController;
+use App\Http\Controllers\Api\V1\DataRepairController;
 use App\Http\Controllers\Api\V1\DemoController;
 use App\Http\Controllers\Api\V1\EmailDeliveryController;
 use App\Http\Controllers\Api\V1\EmailMessageController;
@@ -472,6 +473,12 @@ Route::prefix('v1')->group(function () {
             Route::get('/automation/schema', [AutomationRuleController::class, 'schema']);
             Route::get('/search', SearchController::class);
             Route::get('/data-quality', DataQualityController::class);
+            // The repair centre: preview first, apply by an authorised person, undo within thirty days.
+            Route::get('/data-quality/repairs', [DataRepairController::class, 'summary']);
+            Route::get('/data-quality/repairs/applied', [DataRepairController::class, 'applied']);
+            Route::post('/data-quality/repairs/applied/{uuid}/undo', [DataRepairController::class, 'undo']);
+            Route::get('/data-quality/repairs/{kind}', [DataRepairController::class, 'preview']);
+            Route::post('/data-quality/repairs/{kind}/apply', [DataRepairController::class, 'apply']);
 
             // "Does any of this actually work for us?" — the first-day question.
             Route::get('/onboarding/checklist', [TestLeadController::class, 'checklist']);

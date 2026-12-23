@@ -79,6 +79,7 @@ export default {
     organization: 'Organisation', organizationHint: 'Leave blank if you only have one account',
   },
   nav: {
+    tasks: 'Tasks',
     emails: 'Email',
     administration: 'Administration',
     section: { sales: 'Sales', marketing: 'Marketing', business: 'Business' }, expand: 'Show names', collapse: 'Collapse menu',
@@ -1584,6 +1585,14 @@ export default {
     },
   },
 
+  taskBoard: {
+    title: 'My tasks', overdue: 'Overdue', today: 'Today', upcoming: 'Upcoming', all: 'See all',
+    done: 'Done', postpone: 'Postpone', clear: 'All clear',
+    doneMsg: 'Done.', movedMsg: 'Moved to the new time.',
+    loadHint: 'Tap a name to see their tasks',
+    kind: { follow_up: 'Follow-up', task: 'Task' },
+    when: { hour: 'In an hour', tomorrow: 'Tomorrow', three: 'In 3 days', week: 'Next week' },
+  },
   tasks: {
     dueNow: 'Tasks due now',
     title: 'Tasks', new: 'New task', due: 'Due', priority: 'Priority', add: 'Add', done: 'Done',

@@ -204,9 +204,9 @@ class DeploymentSourceOfTruthTest extends TestCase
         return ['id' => 77, 'status' => $status, 'conclusion' => $conclusion, 'event' => $event];
     }
 
-    private function job(string $name, string $conclusion): array
+    private function job(string $name, ?string $conclusion): array
     {
-        return ['id' => 5, 'name' => $name, 'status' => 'completed', 'conclusion' => $conclusion, 'started_at' => '2026-11-01T10:00:00Z', 'completed_at' => '2026-11-01T10:30:18Z'];
+        return ['id' => 5, 'name' => $name, 'status' => $conclusion === null ? 'in_progress' : 'completed', 'conclusion' => $conclusion, 'started_at' => '2026-11-01T10:00:00Z', 'completed_at' => '2026-11-01T10:30:18Z'];
     }
 
     public function test_only_a_finished_successful_run_of_this_commit_is_green(): void
@@ -222,6 +222,18 @@ class DeploymentSourceOfTruthTest extends TestCase
         $this->assertSame('green=cancelled', $this->gate([$this->ciRun('completed', 'cancelled')])[0]);
         $this->assertSame('green=pending', $this->gate([$this->ciRun('in_progress', null)])[0]);
         $this->assertSame('green=pending', $this->gate([])[0]);
+    }
+
+    public function test_a_failed_job_refuses_at_once_while_the_end_to_end_suite_is_still_running(): void
+    {
+        // Backend failed at minute 10; Playwright runs for hours. Waiting for it cannot make CI green.
+        [$answer, $why] = $this->gate([$this->ciRun('in_progress', null)], [$this->job('Backend', 'failure'), $this->job('Playwright', null)]);
+        $this->assertSame('green=false', $answer);
+        $this->assertStringContainsString('failed early', $why);
+
+        // Nothing failed yet, or only a cancelled job: it still waits for CI's own answer.
+        $this->assertSame('green=pending', $this->gate([$this->ciRun('in_progress', null)], [$this->job('Backend', 'success'), $this->job('Playwright', null)])[0]);
+        $this->assertSame('green=pending', $this->gate([$this->ciRun('in_progress', null)], [$this->job('Backend', 'cancelled')])[0]);
     }
 
     public function test_a_commit_that_is_no_longer_the_head_of_its_branch_is_superseded_not_red(): void

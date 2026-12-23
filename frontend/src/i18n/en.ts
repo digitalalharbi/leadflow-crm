@@ -591,6 +591,10 @@ export default {
       error: 'Error',
     },
   },
+  picker: {
+    search: 'Search',
+    none: 'No match',
+  },
   automation: {
     failureFix: 'Open fix',
     failureSteps: 'Show steps',

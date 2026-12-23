@@ -682,6 +682,10 @@ export default {
       error: 'خطأ',
     },
   },
+  picker: {
+    search: 'ابحث',
+    none: 'ما فيه نتيجة',
+  },
   automation: {
     failureFix: 'افتح الإصلاح',
     failureSteps: 'عرض الخطوات',

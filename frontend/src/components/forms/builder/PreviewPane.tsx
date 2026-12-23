@@ -7,6 +7,7 @@ import { ThankYou } from '@/components/forms/ThankYou'
 import { Button } from '@/components/ui'
 import { designVars } from '@/lib/formDesign'
 import { cn } from '@/lib/cn'
+import { Hint } from '@/components/boards/Hint'
 
 export const DEVICES = { desktop: 'min(100%, 880px)', tablet: '768px', mobile: '375px' } as const
 export type Device = keyof typeof DEVICES
@@ -44,7 +45,7 @@ export function PreviewPane({ form, thanks, device, onDevice, page }: {
         </div>
         <Button size="sm" variant="secondary" onClick={() => setShowThanks((v) => !v)} data-testid="preview-thanks">{showThanks ? t('hub.builder.preview.showForm') : t('hub.builder.preview.showThanks')}</Button>
       </div>
-      <p className="t-caption text-[var(--color-ink-subtle)]">{t('hub.builder.preview.note')}</p>
+      <Hint text={t('hub.builder.preview.note')} />
       <div className="overflow-x-auto rounded-2xl bg-[var(--color-surface-muted)] p-3">
         <div className="mx-auto overflow-hidden rounded-2xl bg-[var(--f-canvas)] p-4" style={{ width: DEVICES[device], maxWidth: '100%', ...designVars(form.design) }} data-testid="preview-frame" data-device={device}>
           {showThanks

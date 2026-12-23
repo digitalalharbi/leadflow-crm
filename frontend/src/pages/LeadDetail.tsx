@@ -42,6 +42,7 @@ import { cn } from '@/lib/cn'
 import { CLASSIFICATION_COLOR } from '@/components/visual/classification'
 import { StageTrack } from '@/components/lead/StageTrack'
 import { NextActionBanner } from '@/components/lead/NextActionBanner'
+import { SlaRing } from '@/components/leads/SlaRing'
 import { AppointmentDialog } from '@/components/lead/AppointmentDialog'
 import { AppointmentsPanel, CallsPanel, SourceChain } from '@/components/lead/SidePanels'
 import { AutomationStatus, Engagement, WhyThisLead } from '@/components/lead/WorkspaceSide'
@@ -635,6 +636,14 @@ export function LeadDetailPage() {
       */}
       {can.seeAllLeads(user) && <DuplicatesBanner leadId={lead.id} onMerged={() => void queryClient.invalidateQueries({ queryKey: ['lead', id] })} />}
 
+      {/* The one thing to do, first on the screen — with the first-contact clock beside it while that still runs. */}
+      {(lead.sla || (data.next_action && !['wait', 'none'].includes(data.next_action.action))) && (
+        <div className="mb-4 flex items-center gap-3" data-testid="next-strip">
+          <SlaRing sla={lead.sla} size={48} />
+          <div className="min-w-0 flex-1"><NextActionBanner action={data.next_action} onAct={actOnNext} /></div>
+        </div>
+      )}
+
       {data.handoff && <div className="mb-4"><HandoffBriefCard brief={data.handoff} onAct={actOnNext} /></div>}
 
       <IntelligenceStrip intelligence={data.intelligence} />
@@ -733,7 +742,6 @@ export function LeadDetailPage() {
         </div>
 
         <div className="space-y-4">
-          <NextActionBanner action={data.next_action} onAct={actOnNext} />
           <InterestCard lead={lead} />
           {data.follow_up && <FollowUpPlanCard leadId={lead.id} plan={data.follow_up} onChanged={() => void queryClient.invalidateQueries({ queryKey: ['lead', id] })} />}
           <WhyThisLead lead={lead} signals={data.signals ?? []} />

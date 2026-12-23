@@ -27,6 +27,7 @@ import { AgentsPanel, RoutinesPanel, ScoringCard } from '@/components/automation
 import { RuleEditor } from '@/features/automation/RuleEditor'
 import { RuleFlow } from '@/components/automation/RuleFlow'
 import { QueryPanel, useStalled } from '@/components/automation/QueryPanel'
+import { Hint } from '@/components/boards/Hint'
 
 /**
  * The rules screen.
@@ -396,7 +397,7 @@ export function AutomationPage() {
                 ))}
               </ul>
             )}
-            <p className="t-caption">{t('automation.previewNote')}</p>
+            <Hint text={t('automation.previewNote')} />
           </div>
         ) : preview.isError ? (
           <ErrorState className="py-6" message={translateError(preview.error)} onRetry={() => void preview.refetch()} />

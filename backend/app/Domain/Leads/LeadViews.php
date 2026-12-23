@@ -17,9 +17,8 @@ class LeadViews
     /** Every named list, in the order the segments are shown. */
     public const KEYS = [
         'needs_human', 'no_reply', 'high_value', 'new_today', 'qualified', 'stalled', 'interested',
-        'hot', 'awaiting_contact', 'overdue', 'needs_follow_up', 'priority', 'unassigned', 'replied', 'uncontacted', 'wrong_fit', 'attention', 'attention_all',
+        'hot', 'awaiting_contact', 'overdue', 'needs_follow_up', 'priority', 'unassigned', 'replied', 'uncontacted', 'wrong_fit', 'attention', 'attention_all', 'reply_waiting', 'due_later_today',
         'hot_unassigned', 'no_reply_48h', 'due_today', 'mine_today',
-
         'not_qualified', 'needs_review', 'unassessed',
     ];
 

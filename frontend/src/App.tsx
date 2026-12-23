@@ -29,6 +29,7 @@ const DesignSystemPage = import.meta.env.DEV
   : () => null
 const EmailsPage = lazy(() => import('@/pages/Emails').then((m) => ({ default: m.EmailsPage })))
 const AccessPage = lazy(() => import('@/pages/Access').then((m) => ({ default: m.AccessPage })))
+const MyDayPage = lazy(() => import('@/pages/MyDay').then((m) => ({ default: m.MyDayPage })))
 const WorkPage = lazy(() => import('@/pages/Work').then((m) => ({ default: m.WorkPage })))
 // A phone gets the sales flow's own screens, as chunks of their own: the desktop lead page and its charts are never downloaded there.
 // The public pages: no session, no app chrome, each its own small chunk.
@@ -277,6 +278,7 @@ export function App() {
             element={
               <Suspense fallback={<PageFallback />}>
                 <Routes>
+                  <Route path="/my-day" element={<RequirePermission any={['leads.execute']}><MyDayPage /></RequirePermission>} />
                   <Route path="/work" element={<RequirePermission any={['leads.execute']}><WorkRoute /></RequirePermission>} />
                   <Route path="/data-quality" element={<RequirePermission any={['leads.view']}><DataQualityPage /></RequirePermission>} />
                   <Route path="/automation" element={<RequirePermission any={['automation.view']}><RequireFeature any={['automations']}><AutomationPage /></RequireFeature></RequirePermission>} />

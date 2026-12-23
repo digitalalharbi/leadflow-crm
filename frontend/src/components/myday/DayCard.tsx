@@ -1,0 +1,150 @@
+import { useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { CalendarCheck, CalendarClock, Check, MessageCircle, MessagesSquare, Phone, TimerReset, Zap } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { cn } from '@/lib/cn'
+import { telLink, whatsappLink } from '@/lib/format'
+import type { DayItem, DayKind, MyDayBoard } from '@/features/myDay'
+
+/** One colour per kind, from the product's own status colours: a red that means "late" never turns brand-coloured. */
+export const KIND_STYLE: Record<DayKind, { Icon: LucideIcon; color: string }> = {
+  first_contact: { Icon: Zap, color: 'var(--color-warning)' },
+  reply: { Icon: MessagesSquare, color: 'var(--brand)' },
+  appointment: { Icon: CalendarCheck, color: 'var(--color-success)' },
+  overdue: { Icon: TimerReset, color: 'var(--color-danger)' },
+  today: { Icon: CalendarClock, color: 'var(--color-ink-muted)' },
+}
+
+const SWIPE = 96
+
+/** "٥ د" or "٣ س": the clock a person reads at a glance. A negative value is time already past. */
+function span(minutes: number, t: (k: string, o?: Record<string, unknown>) => string): string {
+  const abs = Math.abs(minutes)
+
+  return abs < 60 ? t('myDay.min', { count: abs }) : t('myDay.hour', { count: Math.round(abs / 60) })
+}
+
+export function DayCard({ item, snooze, now, onDone, onOutcome, onSnooze, onCall, busy }: {
+  item: DayItem
+  snooze: MyDayBoard['snooze']
+  /** Epoch ms; the page ticks it once a minute so every countdown moves together. */
+  now: number
+  onDone: (item: DayItem) => void
+  onOutcome: (item: DayItem) => void
+  onSnooze: (item: DayItem, until: string) => void
+  onCall: (item: DayItem, channel: 'call' | 'whatsapp') => void
+  busy: boolean
+}) {
+  const { t } = useTranslation()
+  const { Icon, color } = KIND_STYLE[item.kind]
+  const [dx, setDx] = useState(0)
+  const start = useRef<number | null>(null)
+  const canDone = item.kind !== 'appointment'
+  const canSnooze = item.follow_up_id !== null && (item.kind === 'overdue' || item.kind === 'today')
+
+  // The countdown keeps ticking from the deadline, not from the moment the list was fetched.
+  const left = item.sla ? Math.round((new Date(item.sla.deadline).getTime() - now) / 60_000) : null
+  // The server's reading at fetch time only ever gets worse as the minutes pass, so it is a floor for what is shown.
+  const state = item.sla?.state === 'done' ? 'done' : left === null ? null : left < 0 ? 'breached' : item.sla?.state !== 'ok' || left <= 5 ? 'due_soon' : 'ok'
+  const reason = item.kind === 'appointment' && item.appointment_at
+    ? t('myDay.reason.appointment', { time: new Date(item.appointment_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })
+    : item.kind === 'overdue' && item.due_at
+      ? t('myDay.reason.overdue', { span: span(Math.round((new Date(item.due_at).getTime() - now) / 60_000), t) })
+      : item.kind === 'today' && item.due_at
+        ? t('myDay.reason.today', { time: new Date(item.due_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })
+        : item.kind === 'reply' && item.waiting_since
+          ? t('myDay.reason.reply', { span: span(Math.round((new Date(item.waiting_since).getTime() - now) / 60_000), t) })
+          : t(`myDay.reason.${item.kind}`)
+
+  const onDown = (e: React.PointerEvent) => {
+    if (!canDone || busy) return
+    start.current = e.clientX
+  }
+  const onMove = (e: React.PointerEvent) => {
+    if (start.current === null) return
+    const delta = e.clientX - start.current
+
+    if (Math.abs(delta) > 8) setDx(delta)
+  }
+  const onUp = () => {
+    if (start.current !== null && Math.abs(dx) >= SWIPE) onDone(item)
+
+    start.current = null
+    setDx(0)
+  }
+
+  return (
+    <div className="relative" data-testid={`day-card-${item.id}`} data-kind={item.kind}>
+      {canDone && (
+        <div aria-hidden className="absolute inset-0 flex items-center justify-between rounded-2xl bg-[var(--color-success)]/15 px-5 text-[var(--color-success)]">
+          <Check className="size-5" /><Check className="size-5" />
+        </div>
+      )}
+      <div
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onPointerCancel={onUp}
+        style={{ transform: dx ? `translateX(${dx}px)` : undefined, touchAction: 'pan-y' }}
+        className={cn('relative flex flex-col gap-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 transition-transform', dx === 0 && 'duration-200')}
+      >
+        <span aria-hidden className="absolute inset-y-3 start-0 w-1 rounded-full" style={{ background: color }} />
+        <div className="flex items-start gap-2.5 ps-2">
+          <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full" style={{ background: `color-mix(in srgb, ${color} 14%, transparent)`, color }}>
+            <Icon className="size-4" aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <Link to={`/leads/${item.id}`} title={item.name} className="t-small block truncate font-semibold hover:underline">{item.name}</Link>
+            <p className="t-caption truncate" title={reason}>{[reason, item.city].filter(Boolean).join(' · ')}</p>
+          </div>
+          {state && item.sla && state !== 'done' && left !== null && (
+            <span
+              data-testid={`sla-${item.id}`}
+              data-state={state}
+              title={t(`myDay.sla.${item.sla.kind}`)}
+              className={cn(
+                'shrink-0 rounded-full px-2 py-0.5 text-[0.8125rem] font-semibold tabular-nums',
+                state === 'breached' && 'bg-[var(--color-danger)]/12 text-[var(--color-danger)]',
+                state === 'due_soon' && 'bg-[var(--color-warning)]/15 text-[var(--color-warning)]',
+                state === 'ok' && 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]',
+              )}
+            >
+              {left < 0 ? `−${span(left, t)}` : span(left, t)}
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5 ps-2">
+          <a href={telLink(item.phone) ?? undefined} onClick={() => onCall(item, 'call')} aria-label={t('myDay.call')} data-testid={`call-${item.id}`}
+            className="pressable inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--brand)] px-3.5 text-[0.875rem] font-semibold text-[var(--brand-ink)]">
+            <Phone className="size-4" aria-hidden />{t('myDay.call')}
+          </a>
+          <a href={whatsappLink(item.whatsapp) ?? undefined} target="_blank" rel="noreferrer" onClick={() => onCall(item, 'whatsapp')} aria-label={t('myDay.whatsapp')} data-testid={`wa-${item.id}`}
+            className="pressable inline-flex size-9 items-center justify-center rounded-full bg-[var(--color-chrome-fill)] text-[var(--color-ink)]">
+            <MessageCircle className="size-4" aria-hidden />
+          </a>
+          <button type="button" onClick={() => onOutcome(item)} data-testid={`outcome-${item.id}`}
+            className="pressable inline-flex h-9 items-center rounded-full bg-[var(--color-chrome-fill)] px-3 text-[0.875rem] font-medium">{t('myDay.result')}</button>
+          {canDone && (
+            <button type="button" onClick={() => onDone(item)} disabled={busy} aria-label={t('myDay.done')} title={t('myDay.done')} data-testid={`done-${item.id}`}
+              className="pressable ms-auto inline-flex size-9 items-center justify-center rounded-full bg-[var(--color-success)]/15 text-[var(--color-success)]">
+              <Check className="size-4" aria-hidden />
+            </button>
+          )}
+        </div>
+
+        {canSnooze && (
+          <div className="flex flex-wrap items-center gap-1 ps-2" role="group" aria-label={t('myDay.snooze.label')}>
+            {(['hour', 'tonight', 'tomorrow'] as const).map((key) => (
+              <button key={key} type="button" onClick={() => onSnooze(item, snooze[key])} data-testid={`snooze-${key}-${item.id}`}
+                className="pressable rounded-full bg-[var(--color-chrome-fill)] px-2.5 py-0.5 text-[0.8125rem] font-medium text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]">
+                {t(`myDay.snooze.${key}`)}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

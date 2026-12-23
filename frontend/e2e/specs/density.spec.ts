@@ -17,6 +17,7 @@ import { resetFixtures } from '../fixtures/seed'
  */
 const ROUTES = [
   '/dashboard',
+  '/my-day',
   '/work',
   '/leads',
   '/pipeline',

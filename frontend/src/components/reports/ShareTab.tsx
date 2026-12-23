@@ -246,6 +246,7 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
   const [compare, setCompare] = useState(share?.compare ?? false)
   const [refreshSeconds, setRefreshSeconds] = useState(String(share?.refresh_seconds ?? 60))
   const [defaultView, setDefaultView] = useState<'page' | 'slides'>(share?.default_view ?? 'page')
+  const [allowDownload, setAllowDownload] = useState(share?.allow_download ?? false)
   const [dragging, setDragging] = useState<number | null>(null)
   const [days, setDays] = useState(share?.filters?.from ? 'custom' : String(share?.days ?? 30))
   const [from, setFrom] = useState(share?.filters?.from ?? '')
@@ -297,6 +298,7 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
         compare,
         refresh_seconds: Number(refreshSeconds) || 60,
         default_view: defaultView,
+        allow_download: allowDownload,
         days: Number(days) || 30,
         filters: (days === 'custom' && from && to) || platforms.length
           ? { ...(days === 'custom' && from && to ? { from, to } : {}), ...(platforms.length ? { platforms } : {}) }
@@ -500,6 +502,10 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
             options={[30, 60, 300, 900].map((v) => ({ key: String(v), label: t(`share.refreshEvery.${v}`) }))} />
           <OptionChips label={t('share.public.view')} value={defaultView} testId="share-default-view" onChange={(k) => setDefaultView(k === 'slides' ? 'slides' : 'page')}
             options={[{ key: 'page', label: t('share.public.page') }, { key: 'slides', label: t('share.public.slides') }]} />
+          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-1.5 hover:bg-[var(--color-surface-muted)]">
+            <span className="t-small">{t('share.allowDownload')}</span>
+            <input type="checkbox" role="switch" checked={allowDownload} data-testid="share-allow-download" onChange={(e) => setAllowDownload(e.target.checked)} className="size-4 accent-[var(--brand)]" />
+          </label>
         </fieldset>
 
         <div className="grid gap-3 sm:grid-cols-2">

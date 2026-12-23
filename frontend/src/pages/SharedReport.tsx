@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { cn } from '@/lib/cn'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, KeyRound, LockKeyhole, Printer, RefreshCw } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, KeyRound, LockKeyhole, Printer, RefreshCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, Input, Skeleton } from '@/components/ui'
 import { ExecPageSection } from '@/components/reports/ExecPages'
@@ -16,7 +16,7 @@ import { useDocumentTitle } from '@/lib/brand'
 import { Logo } from '@/components/brand'
 import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
 import { platformColor } from '@/components/charts'
-import { fetchSharedReport, type SharedReportData } from '@/features/reportShares'
+import { downloadSharedReport, fetchSharedReport, type SharedReportData } from '@/features/reportShares'
 import type { Branding } from '@/types/api'
 
 /** Only the colour matters to the theme; the rest of a Branding is the signed-in app's. */
@@ -102,7 +102,7 @@ export function SharedReportPage() {
     )
   }
 
-  return <ReportView data={result.data} refreshing={query.isFetching} platform={platform} onPlatform={setPlatform} />
+  return <ReportView data={result.data} refreshing={query.isFetching} platform={platform} onPlatform={setPlatform} download={{ token, password }} />
 }
 
 function Shell({ children, workspace }: { children: React.ReactNode; workspace?: string | null }) {
@@ -119,7 +119,7 @@ function Shell({ children, workspace }: { children: React.ReactNode; workspace?:
 /** The sections that read best side by side take half a row; everything else a whole one. */
 const HALF = new Set(['statement', 'interested', 'qualification', 'visits', 'reservations', 'automation', 'platforms', 'team', 'funnel', 'comparison', 'loss_reasons', 'automation_share'])
 
-export function ReportView({ data, refreshing = false, platform = '', onPlatform }: { data: SharedReportData; refreshing?: boolean; platform?: string; onPlatform?: (key: string) => void }) {
+export function ReportView({ data, refreshing = false, platform = '', onPlatform, download }: { data: SharedReportData; refreshing?: boolean; platform?: string; onPlatform?: (key: string) => void; download?: { token: string; password?: string } }) {
   const { t, i18n } = useTranslation()
   const ctx = useReportCtx(data)
   // A report opens as a page; the same sections can be read one at a time as slides.
@@ -209,6 +209,16 @@ export function ReportView({ data, refreshing = false, platform = '', onPlatform
             <Printer className="size-3.5" aria-hidden />
             {t('share.public.savePdf')}
           </button>
+          {download && data.report.allow_download && (
+            <span className="mb-1 ms-1 inline-flex gap-1 print:hidden" data-testid="shared-download">
+              {(['xlsx', 'csv'] as const).map((format) => (
+                <button key={format} type="button" onClick={() => void downloadSharedReport(download.token, format, download.password, platform)} title={t('share.public.download', { format: format.toUpperCase() })} aria-label={t('share.public.download', { format: format.toUpperCase() })} className="pressable inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-semibold ring-1 ring-inset ring-[var(--color-border-strong)] hover:bg-[var(--color-chrome-fill)]" data-testid={`shared-download-${format}`}>
+                  <Download className="size-3.5" aria-hidden />
+                  {format.toUpperCase()}
+                </button>
+              ))}
+            </span>
+          )}
           <p className="t-caption tabular-nums" data-testid="shared-period">{data.report.from} → {data.report.to} · {t('share.public.live')}</p>
           {data.report.previous && <p className="t-caption tabular-nums" data-testid="shared-previous-period">{t('reportView.comparedWith', { from: data.report.previous.from, to: data.report.previous.to })}</p>}
         </div>

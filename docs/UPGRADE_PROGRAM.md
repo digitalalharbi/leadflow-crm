@@ -166,3 +166,8 @@ counters are being unified by another change, so a remaining difference between 
 - Saved layouts can be renamed (`PATCH /report-layouts/{uuid}`) and copied (`POST /report-layouts/{uuid}/duplicate`) from the builder; both audited, no migration.
 - Tests: `ReportExportAndLayoutLibraryTest` (tenant isolation: another workspace gets 404 on export, rename and copy), `ShareExportAndLayouts.test.tsx`. `IMPLEMENTED_NOT_VERIFIED`: not seen in a browser or on production; the XLSX was asserted by headers, not opened in Excel.
 - Left: export column labels are the report's own figure keys (not translated per figure); a scheduled email still carries only the link (gap 10 stands).
+
+### 2026-12-23 — download from a shared report link (`feat/reports-link-download`)
+
+- Gap: a person holding a live or saved report link could read and print it, but not take the figures away as a file; the team's own export existed only behind login. Now each link has an owner switch "allow download" (off by default; also on saved copies), and the reader gets Excel and CSV chips on the page. `GET /shared/reports/{token}/export` runs the exact gates of the page (unknown/revoked/archived 404, paused/expired 410, password 401 with the same throttle) then a 403 when the switch is off, and writes the payload the page itself reads, so withheld sections never appear. Downloads are counted (`report_shares.download_count`). Additive migration `2026_12_23_150000`.
+- Proof: `SharedReportDownloadTest` (includes the link-never-reads-another-workspace case), `SharedReportSlides.test.tsx`. `IMPLEMENTED_NOT_VERIFIED`: not seen in a browser or on production.

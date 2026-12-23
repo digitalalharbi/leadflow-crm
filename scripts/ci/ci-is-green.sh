@@ -104,7 +104,20 @@ while :; do
     RUN_ID="$(printf '%s' "$ROW" | cut -f1)"; STATUS="$(printf '%s' "$ROW" | cut -f2)"; CONCLUSION="$(printf '%s' "$ROW" | cut -f3)"
 
     if [ "$STATUS" = "completed" ]; then
-      if [ "$CONCLUSION" = "success" ]; then echo "green=true"; exit 0; fi
+      if [ "$CONCLUSION" = "success" ]; then
+        # A run whose end-to-end job was skipped (feature pull requests skip it by design) concludes
+        # `success` too, but it is not an answer for a commit that ships: the browser suite must have
+        # PASSED on this exact commit. Fail closed; a lookup that returned nothing is retried until
+        # the deadline rather than counted as a pass or a failure.
+        PLAYWRIGHT_OK="$(gh api "repos/${REPO}/actions/runs/${RUN_ID}/jobs?per_page=50" --jq '[.jobs[] | select((.name | test("Playwright")) and .conclusion == "success")] | length' 2>/dev/null || true)"
+        if [ -n "$PLAYWRIGHT_OK" ]; then
+          if [ "$PLAYWRIGHT_OK" -gt 0 ] 2>/dev/null; then echo "green=true"; exit 0; fi
+          say "CI finished green but its end-to-end (Playwright) job did not pass on this commit (skipped or missing). Nothing was deployed."
+          diagnose "$RUN_ID"
+          echo "green=false"
+          exit 0
+        fi
+      else
 
       # A job that never starts has no steps and an annotation naming the billing hold.
       BILLING="$(gh api "repos/${REPO}/actions/runs/${RUN_ID}/jobs" --jq '.jobs[] | select(.conclusion=="failure") | .id' 2>/dev/null | head -1 \
@@ -120,6 +133,19 @@ while :; do
       fi
 
       say "CI FAILED: ${CONCLUSION:-unknown}. Nothing was deployed."
+      diagnose "$RUN_ID"
+      echo "green=false"
+      exit 0
+      fi
+    fi
+
+    # Still running, but a job has already really failed: CI's verdict can no longer be green
+    # (the run's conclusion is failure as soon as any job fails), so waiting for the end-to-end suite, which
+    # takes hours, only holds a runner and the deploy lock. Refuse now. A job that was cancelled
+    # or is still pending is not a failure and keeps the gate waiting.
+    FAILED_JOB="$(gh api "repos/${REPO}/actions/runs/${RUN_ID}/jobs?per_page=50" --jq '[.jobs[] | select(.conclusion == "failure")] | length' 2>/dev/null || true)"
+    if [ "${FAILED_JOB:-0}" -gt 0 ] 2>/dev/null; then
+      say "CI FAILED early: a job has failed while the run is still going. Nothing was deployed."
       diagnose "$RUN_ID"
       echo "green=false"
       exit 0

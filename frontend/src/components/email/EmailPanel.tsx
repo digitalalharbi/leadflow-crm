@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, Ban, Clock, Inbox, Mail, MailCheck, MailOpen, MailX, Paperclip, Plug, Send } from 'lucide-react'
+import { AlertTriangle, Ban, Bot, Clock, Inbox, Mail, MailCheck, MailOpen, MailX, Paperclip, Plug, Send } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { fetchEmailCapability, sendLeadEmail, setEmailOptOut } from '@/features/email'
 import { fetchLeadMessages, fetchMessageTemplates } from '@/features/conversations'
@@ -11,7 +11,7 @@ import { OptionChips } from '@/components/boards/FilterChips'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { formatDateTime } from '@/lib/format'
-import { Badge, Button, Input, Select, Skeleton, Textarea } from '@/components/ui'
+import { Badge, Button, Input, ChoiceSelect, Skeleton, Textarea } from '@/components/ui'
 import { DraftReplyButton } from '@/components/ai/DraftReplyButton'
 import type { Lead, LeadMessage } from '@/types/api'
 import { cn } from '@/lib/cn'
@@ -201,7 +201,7 @@ export function EmailPanel({ lead }: { lead: Lead }) {
 
       <div className="space-y-2 border-t border-[var(--color-border)] pt-4">
         {(templates?.templates.length ?? 0) > 0 && (
-          <Select
+          <ChoiceSelect
             label={t('email.templates')}
             value={templateId}
             data-testid="email-template-select"
@@ -212,7 +212,7 @@ export function EmailPanel({ lead }: { lead: Lead }) {
             {templates?.templates.map((template) => (
               <option key={template.id} value={template.id}>{template.name}</option>
             ))}
-          </Select>
+          </ChoiceSelect>
         )}
 
         {(mailboxes.length > 0 || (senders?.can_connect.length ?? 0) > 0) && (
@@ -321,7 +321,10 @@ function EmailRow({ message, onCancel }: { message: LeadMessage; onCancel: () =>
       data-testid="email-row"
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="min-w-0 truncate font-medium">{message.subject}</p>
+        <p className="flex min-w-0 items-center gap-1.5 font-medium">
+          {message.automated && <Bot className="size-3.5 shrink-0 text-[var(--color-ink-subtle)]" aria-label={t('whatsapp.automated')} data-testid="email-automated" />}
+          <span className="truncate">{message.subject}</span>
+        </p>
         <span
           className={cn('flex shrink-0 items-center gap-1 text-[0.8125rem]', mark.tone)}
           data-testid={`email-status-${message.status}`}

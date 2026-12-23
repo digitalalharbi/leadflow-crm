@@ -91,7 +91,8 @@ function isActive(key: SegmentKey, filters: LeadFilters): boolean {
     no_reply_48h: filters.view === 'no_reply_48h',
   }
 
-  if (key === 'all') return !Object.values(on).some(Boolean)
+  // A qualification-board view (needs review, not qualified…) is not one of these segments, and "all" is not it either.
+  if (key === 'all') return !Object.values(on).some(Boolean) && !filters.view
 
   // Exactly this segment and no other, or it is a filter combination and not a
   // segment at all — and highlighting one of several would be a small lie.

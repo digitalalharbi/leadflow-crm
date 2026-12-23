@@ -111,6 +111,8 @@ export interface Ref {
 }
 
 export interface LeadListItem {
+  qualification_status?: QualificationStatus
+  qualification_source?: 'rule' | 'manual' | null
   id: string
   interest_level?: string
   interest_score?: number
@@ -141,6 +143,8 @@ export interface LeadListItem {
   health?: { value: number; level: 'high' | 'medium' | 'low' } | null
   temperature: LeadTemperature
   score: number
+  /** What a person expects the deal to close for; null when nobody entered one. */
+  expected_value?: number | null
   platform: string | null
   campaign_name: string | null
   project: Ref | null
@@ -189,6 +193,9 @@ export interface Lead extends LeadListItem {
 
   qualification_status: QualificationStatus
   qualified_at: string | null
+  qualification_reason?: string | null
+  qualification_note?: string | null
+  qualification_criteria?: QualificationCriterion[] | null
   appointment_interest: boolean | null
   /** How interested they are, from what they do — apart from how good a fit (score). */
   interest_level?: string
@@ -216,7 +223,10 @@ export interface Lead extends LeadListItem {
   email_opt_out_at: string | null
 }
 
-export type QualificationStatus = 'unqualified' | 'partially_qualified' | 'qualified'
+export type QualificationStatus = 'unqualified' | 'partially_qualified' | 'qualified' | 'not_qualified' | 'needs_review'
+
+/** One rule's finding for a lead: matched, plainly failed, or not known yet (never guessed). */
+export interface QualificationCriterion { key: string; mode: 'required' | 'optional'; state: 'match' | 'no_match' | 'unknown'; detail: string | null }
 
 export type MessageStatus = 'pending' | 'sent' | 'delivered' | 'read' | 'failed' | 'received'
 
@@ -230,6 +240,8 @@ export interface LeadMessage {
   subject?: string | null
   body: string | null
   status: MessageStatus
+  /** Sent by the system (a rule or an auto-reply), not by a person on the team. */
+  automated?: boolean
   scheduled_for?: string | null
   sent_at: string | null
   delivered_at: string | null

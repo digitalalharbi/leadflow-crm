@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, Ban, Check, CheckCheck, Clock, ExternalLink, Send, X } from 'lucide-react'
+import { AlertTriangle, Ban, Bot, Check, CheckCheck, Clock, ExternalLink, Send, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   cancelScheduledWhatsapp, fetchLeadMessages, fetchMessageTemplates, fetchWhatsappCapability,
@@ -288,8 +288,15 @@ function MessageBubble({ message, onCancel }: { message: LeadMessage; onCancel: 
           message.status === 'failed' && 'ring-1 ring-[var(--color-status-lost)]',
         )}
       >
-        {message.template_name && (
-          <p className="mb-1 text-[0.8125rem] text-[var(--color-ink-subtle)]">{message.template_name}</p>
+        {(message.template_name || message.automated) && (
+          <p className="mb-1 flex items-center gap-1.5 text-[0.8125rem] text-[var(--color-ink-subtle)]">
+            {message.automated && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-chrome-fill)] px-1.5" title={t('whatsapp.automated')} data-testid="message-automated">
+                <Bot className="size-3" aria-hidden />{t('whatsapp.automated')}
+              </span>
+            )}
+            {message.template_name}
+          </p>
         )}
 
         <p className="whitespace-pre-wrap break-words">{message.body}</p>

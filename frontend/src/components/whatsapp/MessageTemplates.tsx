@@ -18,6 +18,7 @@ import {
 } from '@/features/conversations'
 import type { MessageTemplate } from '@/types/api'
 import { projectListQuery } from '@/features/leads'
+import { Hint } from '@/components/boards/Hint'
 
 /**
  * The messages a workspace sends, and which of them may open a conversation.
@@ -279,8 +280,7 @@ function TemplateDrawer({
         </fieldset>
 
         <fieldset className="space-y-3 rounded-[var(--radius-card)] border border-[var(--color-line)] p-3">
-          <legend className="t-small px-1 font-medium">{t('templates.approvedTitle')}</legend>
-          <p className="t-caption">{t('templates.approvedHint')}</p>
+          <legend className="t-small px-1 font-medium">{t('templates.approvedTitle')} <Hint text={t('templates.approvedHint')} /></legend>
 
           <Input
             label={t('templates.metaName')}

@@ -3,6 +3,7 @@ import { API_URL } from '../fixtures/api'
 import { ALPHA } from '../fixtures/data'
 import { authenticateAs } from '../fixtures/pages'
 import { artisan, resetFixtures } from '../fixtures/seed'
+import { choose } from '../fixtures/choose'
 
 /**
  * Smart tracking links, from the person who makes one to the lead it brings: make a link, click it
@@ -37,7 +38,7 @@ test.describe('Tracking links and attribution', () => {
 
     // A link is made in five steps: project, source, destination, tracking, review.
     await page.getByTestId('new-link').click()
-    await page.getByTestId('wizard-project').selectOption({ label: ALPHA.projects[0] })
+    await choose(page, 'wizard-project', { label: ALPHA.projects[0] })
     await page.getByTestId('wizard-next').click()
     await page.getByTestId('wizard-channel-meta').click()
     await page.getByTestId('wizard-name').fill('إعلان ميتا — النرجس')
@@ -115,7 +116,7 @@ test.describe('Tracking links and attribution', () => {
       await expect(panel.getByTestId('attribution-totals')).toContainText(/\d/)
     }
 
-    await panel.getByTestId('attribution-dimension').selectOption('link')
+    await choose(panel, 'attribution-dimension', { key: 'link' })
     await expect(panel.getByTestId('attribution-donut')).toContainText('إعلان ميتا — النرجس')
   })
 

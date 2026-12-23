@@ -45,12 +45,15 @@ trait MailsByPreference
         $forSummary = in_array($mode, ['daily', 'weekly'], true) && NotificationPrefs::allows($person, $category, 'email');
         $channels = $person === null || $forSummary || NotificationPrefs::allows($person, $category, 'in_app') ? [TenantDatabaseChannel::class] : [];
 
-        if ($person !== null && filled($person->email) && $mode === 'instant' && $this->withinCooldown($person, $category) && NotificationPrefs::allows($person, $category, 'email')) {
+        // "Not now": a paused person is not emailed or messaged, except for what cannot wait. The bell above still fills.
+        $paused = $person !== null && ! $this->isUrgent() && NotificationPrefs::snoozedUntil($person) !== null;
+
+        if (! $paused && $person !== null && filled($person->email) && $mode === 'instant' && $this->withinCooldown($person, $category) && NotificationPrefs::allows($person, $category, 'email')) {
             $channels[] = ProviderMailChannel::class;
         }
 
         // WhatsApp, for the few who asked for it and only for the critical six.
-        if ($category !== null && $notifiable instanceof User && StaffWhatsapp::wants($notifiable, $category)) {
+        if (! $paused && $category !== null && $notifiable instanceof User && StaffWhatsapp::wants($notifiable, $category)) {
             $channels[] = StaffWhatsappChannel::class;
         }
 

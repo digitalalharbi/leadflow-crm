@@ -29,6 +29,7 @@ class NotificationPreferenceController extends Controller
         $data = $request->validate([
             'alerts' => ['sometimes', 'array'],
             'alerts.*' => ['string', Rule::in(AlertKinds::MODES)],
+            'snooze' => ['sometimes', Rule::in(NotificationPrefs::SNOOZES)],
             'digests' => ['sometimes', 'array'],
             'digests.*' => ['boolean'],
             'channels' => ['sometimes', 'array'],
@@ -52,6 +53,10 @@ class NotificationPreferenceController extends Controller
             'digests' => array_intersect_key($data['digests'] ?? [], array_flip(AlertKinds::DIGESTS)),
             'channels' => array_intersect_key($data['channels'] ?? [], array_flip(AlertKinds::CATEGORIES)),
         ]);
+
+        if (isset($data['snooze'])) {
+            NotificationPrefs::snooze($request->user(), $data['snooze']);
+        }
 
         if (isset($data['whatsapp'])) {
             $user = $request->user();
@@ -85,6 +90,7 @@ class NotificationPreferenceController extends Controller
             'categories' => AlertKinds::CATEGORIES,
             'modes' => AlertKinds::MODES,
             'digest_kinds' => AlertKinds::DIGESTS,
+            'snoozes' => NotificationPrefs::SNOOZES,
             'email' => $user->email,
             // Honest about the door: when the product's mail provider only writes it down, or has no keys, nothing leaves, and the screen says so.
             'mail_configured' => $door->delivers() && $door->isConfigured(),

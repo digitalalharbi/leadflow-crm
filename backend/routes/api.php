@@ -109,6 +109,7 @@ use App\Http\Controllers\Api\V1\SettingsController;
 use App\Http\Controllers\Api\V1\SheetSourceController;
 use App\Http\Controllers\Api\V1\SnapchatLeadWebhookController;
 use App\Http\Controllers\Api\V1\SuperAdmin\InvoiceController;
+use App\Http\Controllers\Api\V1\SuperAdmin\OrganizationBoardController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlanController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlatformController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlatformOAuthAppsController;
@@ -957,6 +958,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/oauth-apps', [PlatformOAuthAppsController::class, 'index']);
             Route::post('/oauth-apps/{provider}/test', [PlatformOAuthAppsController::class, 'test'])->middleware('throttle:10,1');
             Route::get('/stats', [TenantController::class, 'stats']);
+            Route::get('/organizations/board', [OrganizationBoardController::class, 'index']);
             Route::get('/tenants', [TenantController::class, 'index']);
             Route::post('/tenants', [TenantController::class, 'store']);
             Route::get('/tenants/{uuid}', [TenantController::class, 'show']);

@@ -7,6 +7,7 @@ import { Card, CardBody } from '@/components/ui'
 import { AreaTrend, ComparisonCard, Donut, KpiCard, RankBars, RingProgress, StatusPill, type StatusKey } from '@/components/visual'
 import { FunnelBoard, RankedRingBoard, TrendsBoard, type RankedMetric, type RankedRow } from '@/components/boards'
 import { platformColor } from '@/components/charts'
+import { OTHER, SERIES } from '@/components/charts/palette'
 import type { KpiKey, SharedReportData } from '@/features/reportShares'
 import { formatCompact, formatMoneyCompact, formatNumber } from '@/lib/format'
 import { cn } from '@/lib/cn'
@@ -269,6 +270,8 @@ function metricsFor(ctx: Ctx, rows: Record<string, unknown>[], keys: string[], l
     key,
     label: label(key),
     format: (v: number) => (key === 'roas' ? `${v}x` : ['spend', 'cpl', 'cac', 'revenue'].includes(key) ? money(v) : key === 'response_minutes' ? `${num(v)}` : num(v)),
+    // Averages, costs and returns are not parts of a whole: they never feed the ring.
+    additive: !['response_minutes', 'score', 'roas', 'cpl', 'cac'].includes(key),
   }))
 }
 
@@ -337,13 +340,20 @@ export function AttributionSection({ ctx }: { ctx: Ctx }) {
   )
 }
 
+/** The people on the shared ring and ranked board; only the figures the owner chose reach the page, so only those are offered. */
 export function TeamSection({ ctx }: { ctx: Ctx }) {
   const { t } = useTranslation()
+  const rows = ctx.data.team ?? []
+
+  if (rows.length === 0) return null
+
+  const metrics = metricsFor(ctx, rows as unknown as Record<string, unknown>[], ['won', 'leads', 'contacted', 'qualified', 'interested', 'visits', 'reservations', 'response_minutes', 'score'], (k) => t(`reportView.col.${k === 'response_minutes' ? 'response' : k}`, { defaultValue: t(`revenue.kpi.${k}`) }))
+  const ranked: RankedRow[] = rows.map((m, i) => ({ key: `${m.name}-${i}`, label: m.name, color: SERIES[i] ?? OTHER, values: m as unknown as Record<string, number | null> }))
 
   return (
     <Card data-testid="shared-team"><CardBody>
       <h2 className="t-card-title mb-3">{t('manager.team')}</h2>
-      <RankBars limit={8} items={(ctx.data.team ?? []).map((m) => ({ key: m.name, label: m.name, value: m.won, note: <span className="tabular-nums" dir="ltr">{m.leads} · {m.won}{m.response_minutes !== null && m.response_minutes !== undefined ? ` · ${t('reportView.minutes', { count: m.response_minutes })}` : ''}</span> }))} />
+      <RankedRingBoard rows={ranked} metrics={metrics} testId="team-board" />
     </CardBody></Card>
   )
 }

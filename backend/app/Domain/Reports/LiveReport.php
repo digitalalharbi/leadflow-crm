@@ -101,7 +101,7 @@ class LiveReport
                 'platforms' => $out + ['platforms' => $this->narrow($this->platforms($share, $window, $money, $earnings), $chosen[$section] ?? null, ['key'])],
                 'campaigns' => $out + ['campaigns' => $this->narrow($this->campaigns($share, $window, $money, $earnings), $chosen[$section] ?? null, ['name', 'platform'])],
                 'attribution' => $out + ['attribution' => $this->attribution($share, $window, $earnings)],
-                'team' => $out + ['team' => $this->team($share, $window)],
+                'team' => $out + ['team' => $this->narrow($this->team($share, $window), $chosen[$section] ?? null, ['name'])],
                 'sources' => $out + ['sources' => $this->narrow($this->sources($share, $window), $chosen[$section] ?? null, ['platform'])],
                 'comparison' => $out + ['comparison' => $this->comparison($share, $window, $money, $earnings, $chosen[$section] ?? null)],
                 'automation' => $out + ['automation' => $this->automation($window)],

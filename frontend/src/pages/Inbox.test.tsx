@@ -7,15 +7,22 @@ import { InboxPage } from './Inbox'
 
 const post = vi.fn().mockResolvedValue({ done: 1, skipped: [] })
 vi.mock('@/lib/api', () => ({
-  apiGet: vi.fn().mockResolvedValue({ unread: 2, awaiting: 3, snoozed: 1, closed: 0 }),
+  apiGet: vi.fn().mockResolvedValue({ show: { all: 9, awaiting: 3, unread: 2 }, where: { open: 9, snoozed: 1, closed: 0 }, channel: { all: 9, whatsapp: 7, email: 2 }, who: { all: 9, mine: 4, unassigned: 5 } }),
   apiPost: (...args: unknown[]) => post(...args),
   apiGetPaginated: vi.fn().mockResolvedValue({
-    data: [{ lead: { id: 'l1', full_name: 'عميل' }, owner: null, owner_id: null, stage: 'new', unread: true, snoozed_until: null, closed: false, channel: 'whatsapp', direction: 'inbound', awaiting_reply: true, preview: 'هلا', at: null }],
+    data: [{ lead: { id: 'l1', full_name: 'عميل' }, owner: null, owner_id: null, stage: 'new', unread: true, snoozed_until: null, closed: false, channel: 'whatsapp', direction: 'inbound', awaiting_reply: true, qualification: null, sla: { state: 'breached', target_minutes: 30, deadline: '2020-01-01T00:00:00Z', minutes_left: -90 }, preview: 'هلا', at: null }],
     meta: undefined,
   }),
 }))
 vi.mock('@/features/leads', () => ({ fetchLead: vi.fn().mockResolvedValue({ lead: { id: 'l1' } }), fetchAssignableUsers: vi.fn().mockResolvedValue([]), assignLead: vi.fn() }))
-vi.mock('@/components/email/LeadMessaging', () => ({ LeadMessaging: () => <div /> }))
+vi.mock('@/features/conversations', () => ({
+  fetchLeadMessages: vi.fn().mockResolvedValue({ data: [], meta: undefined }),
+  fetchMessageTemplates: vi.fn().mockResolvedValue({ templates: [], variables: [] }),
+  fetchWhatsappCapability: vi.fn().mockResolvedValue({ can_send: true, mode: 'mock' }),
+  sendLeadMessage: vi.fn(),
+}))
+vi.mock('@/features/email', () => ({ sendLeadEmail: vi.fn() }))
+vi.mock('@/components/ai/DraftReplyButton', () => ({ DraftReplyButton: () => null }))
 
 describe('Inbox', () => {
   it('shows unread with counts, and opening a conversation marks it read', async () => {
@@ -25,6 +32,11 @@ describe('Inbox', () => {
       </QueryClientProvider>,
     )
     expect(await screen.findByTestId('inbox-unread-dot')).toBeTruthy()
+    // Each chip carries the number of the list it opens; the card carries its answer clock.
+    expect(await screen.findByTestId('inbox-show-awaiting')).toHaveTextContent('3')
+    expect(screen.getByTestId('inbox-channel-email')).toHaveTextContent('2')
+    expect(screen.getByTestId('inbox-who-unassigned')).toHaveTextContent('5')
+    expect(screen.getByTestId('inbox-sla')).toHaveAttribute('data-state', 'breached')
     await userEvent.click(screen.getByTestId('inbox-item'))
     await waitFor(() => expect(post).toHaveBeenCalledWith('/inbox/l1/state', { action: 'read' }))
     await userEvent.click(await screen.findByTestId('inbox-close'))

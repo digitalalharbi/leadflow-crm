@@ -3871,6 +3871,17 @@ export default {
   },
 
   inbox: {
+    state_awaiting: 'بانتظارك', state_answered: 'تم الرد', state_snoozed: 'مؤجّلة', state_closed: 'مغلقة',
+    act: { reply: 'رد', template: 'رسالة جاهزة' },
+    sla: {
+      left: 'باقي {{n}} {{unit}}', late: 'متأخر {{n}} {{unit}}', unit_m: 'د', unit_h: 'س', unit_d: 'يوم',
+      hint: 'الهدف: الرد خلال {{n}} دقيقة', none: 'ما أحد ينتظر ردّنا',
+    },
+    reply: {
+      channel: 'قناة الرد', write: 'اكتب ردك', sent: 'انرسل الرد',
+      optedOut: 'طلب التوقف', noAddress: 'ما عنده وسيلة تواصل', bounced: 'البريد مرتجع',
+      dropped: 'ما عندنا هذي المعلومة، تنحذف من الرسالة',
+    },
     who_all: 'الكل',
     who_mine: 'لي',
     who_unassigned: 'بلا مسؤول',

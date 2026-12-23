@@ -683,6 +683,8 @@ export default {
     },
   },
   automation: {
+    failureFix: 'افتح الإصلاح',
+    failureSteps: 'عرض الخطوات',
     slow: 'الاستجابة بطيئة. أعد المحاولة.',
     workload: { title: 'نصيب الأتمتة من العمل', minutes: '≈ {{n}} دقيقة وفّرتها', estimate: 'تقدير' },
     estimatedSaved: 'تقدير: {{n}} إجراء يدوي بمساعدة الأتمتة خلال {{days}} يومًا، نحو {{minutes}} دقيقة. رقم تقديري وليس قياسًا.',
@@ -1974,10 +1976,11 @@ export default {
       opted_out: 'العميل أوقف الرسائل', window_closed: 'نافذة 24 ساعة مغلقة', invalid_number: 'رقم أو بريد غير صالح', rate_limited: 'حد الإرسال', provider_error: 'خطأ من المزوّد', other: 'سبب آخر',
     },
     fix: {
-      mail_credentials: 'غيّر كلمة مرور بريد الإرسال (MAIL_PASSWORD)', whatsapp_not_connected: 'اربط واتساب من التكاملات', no_project_files: 'أضف ملفات لمشروع العميل',
+      mail_credentials: 'غيّر كلمة مرور بريد الإرسال', whatsapp_not_connected: 'اربط واتساب من التكاملات', no_project_files: 'أضف ملفات لمشروع العميل',
       template_not_approved: 'سجّل اعتماد Meta للقالب', opted_out: 'اختيار العميل — لا يُعاد الإرسال', window_closed: 'استخدم قالبًا معتمدًا لبدء المحادثة',
       invalid_number: 'صحّح الرقم أو البريد', rate_limited: 'يزول تلقائيًا', provider_error: 'تُعاد المحاولة تلقائيًا', other: 'راجع تفاصيل الخطوة',
     },
+    kind: { setup: 'إعداد ناقص', consent: 'اختيار العميل', delivery: 'تعذّر التسليم' },
     actor: { owner: 'على مالك المنصة', admin: 'على مدير المساحة', rep: 'على المندوب', none: 'بدون إجراء' },
     approval: {
       draft: 'مسودة', pending: 'عند Meta', approved: 'معتمد', rejected: 'مرفوض', unknown: 'غير مسجّل',

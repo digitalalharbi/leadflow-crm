@@ -137,6 +137,8 @@ Schedule::command('leadflow:sweep-scheduled')->everyTenMinutes()->withoutOverlap
 Schedule::command('leadflow:sweep-proposals')->everyTenMinutes()->withoutOverlapping();
 
 // An email whose worker stopped mid-send (a deploy, a dead connection) is counted as a failed try and sent again.
+// Customers' replies in a workspace's own Gmail or Outlook, into the lead's conversation.
+Schedule::command('leadflow:sync-mailboxes')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('leadflow:read-bounces')->everyFifteenMinutes()->withoutOverlapping()->when(fn () => (bool) config('services.bounce_mailbox.enabled'));
 Schedule::command('leadflow:recover-emails')->everyTenMinutes()->withoutOverlapping();
 

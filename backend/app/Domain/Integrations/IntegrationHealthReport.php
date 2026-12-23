@@ -2,6 +2,7 @@
 
 namespace App\Domain\Integrations;
 
+use App\Domain\Mail\Mailbox\Mailbox;
 use App\Enums\IntegrationProvider;
 use App\Models\Call;
 use App\Models\Integration;
@@ -60,7 +61,7 @@ class IntegrationHealthReport
             return $row;
         }, array_merge(
             $this->leadSources(),
-            [$this->sheets(), $this->whatsapp(), $this->email(), $this->calls(), $this->github()],
+            [$this->sheets(), $this->whatsapp(), $this->email(), $this->mailbox(), $this->calls(), $this->github()],
         ));
     }
 
@@ -79,6 +80,7 @@ class IntegrationHealthReport
             'whatsapp' => app(WhatsappManager::class)->isLive(app(WhatsappManager::class)->integration()),
             'calls' => (bool) $row['configured'],
             'email' => (bool) $row['configured'],
+            'mailbox' => (bool) $row['connected'],
             'github' => (bool) $row['connected'],
             default => (bool) $row['configured'],
         };
@@ -278,7 +280,7 @@ class IntegrationHealthReport
         $live = $manager->isLive($integration);
 
         $heard = LeadMessage::where('channel', 'email')
-            ->whereIn('provider', ['smtp', 'platform'])
+            ->whereIn('provider', ['smtp', 'platform', 'gmail', 'outlook'])
             ->whereNotNull('read_at')
             ->latest('read_at')
             ->first();
@@ -297,6 +299,53 @@ class IntegrationHealthReport
             'blocker' => match (true) {
                 $heard !== null => null,
                 ! $live && $manager->provider() === 'mock' => 'credentials_missing',
+                default => 'awaiting_first_event',
+            },
+        ];
+    }
+
+    /**
+     * The workspace's own Gmail or Outlook account.
+     *
+     * Evidence is a customer's reply that the sync read out of the real mailbox and matched to a lead of this
+     * workspace, or an email we sent through it that the customer's client opened. The provider accepting a test
+     * message proves the grant and our code; it does not prove a customer is on the other end.
+     */
+    private function mailbox(): array
+    {
+        $connection = $this->integration(IntegrationProvider::Gmail->value);
+        $outlook = $this->integration(IntegrationProvider::Outlook->value);
+
+        // One mailbox sends for a workspace; when both rows exist the connected one is the one that counts.
+        if ($outlook !== null && ($connection === null || $connection->status !== Integration::CONNECTED)) {
+            $connection = $outlook;
+        }
+
+        $provider = $connection !== null ? Mailbox::providerOf($connection) : null;
+        $linked = filled($connection?->credentials['refresh_token'] ?? null);
+
+        $reply = $linked ? LeadMessage::where('channel', 'email')->where('direction', 'inbound')->where('provider', $provider)->latest('id')->first() : null;
+        $opened = $linked ? LeadMessage::where('channel', 'email')->where('provider', $provider)->whereNotNull('read_at')->latest('read_at')->first() : null;
+        $evidence = $reply?->created_at ?? $opened?->read_at;
+        $reconnect = Mailbox::needsReconnect($connection);
+
+        return [
+            'key' => 'mailbox',
+            'kind' => 'messaging',
+            'connected' => $linked && $connection->status === Integration::CONNECTED,
+            'configured' => $linked,
+            'last_event_at' => $evidence?->toIso8601String(),
+            'last_sync_at' => $connection?->last_synced_at?->toIso8601String(),
+            'last_error' => $connection?->last_error,
+            'events' => $linked ? (int) LeadMessage::where('channel', 'email')->where('provider', $provider)->count() : 0,
+            'flow' => 'outbound',
+            'needs_reconnect' => $reconnect,
+            'verification' => $evidence ? self::EXTERNALLY_VERIFIED : self::IMPLEMENTED,
+            'blocker' => match (true) {
+                $evidence !== null => null,
+                $reconnect => 'needs_reconnect',
+                ! $linked && blank(config('integrations.mailbox_google.client_id')) && blank(config('integrations.mailbox_microsoft.client_id')) => 'platform_not_configured',
+                ! $linked => 'not_connected',
                 default => 'awaiting_first_event',
             },
         ];

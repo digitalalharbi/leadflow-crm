@@ -72,6 +72,14 @@ counters are being unified by another change, so a remaining difference between 
     days of sending on the same channel; failures written before a code existed are grouped from their wording. Not tried with a real
     WhatsApp provider or mailbox. (M)
 
+14. Mailbox (Gmail and Outlook per workspace): OAuth with PKCE and signed state, encrypted tokens renewed ahead of expiry under a lock,
+    `needs reconnect` marking, sending through the Gmail API and Microsoft Graph as the workspace's address, replies read every five
+    minutes into the lead (matched by sender within the workspace only, keyed by the provider's message id), a health row and a tile.
+    `AWAITING_CREDENTIALS`: the platform owner enters the apps' ids and secrets in the console (group Gmail and Outlook) and registers
+    the two return addresses shown there. Limits: Gmail's scopes are restricted and need Google's app review beyond 100 users; Graph
+    sends MIME and answers 202 with no id, so the Message-ID is ours; one mailbox per workspace (connecting the second replaces the
+    first); bounce notices in the mailbox are skipped, not parsed. `IMPLEMENTED_NOT_VERIFIED`: tested against faked HTTP only. (M)
+
 ## Sales intelligence: what is not done
 
 - Shared reports have no owner filter (the share form has none); the analytics tab does. A person's row never carries a cost: ad spend belongs to a campaign.

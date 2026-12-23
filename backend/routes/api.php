@@ -59,6 +59,8 @@ use App\Http\Controllers\Api\V1\LeadController;
 use App\Http\Controllers\Api\V1\LeadEmailController;
 use App\Http\Controllers\Api\V1\LeadMessageController;
 use App\Http\Controllers\Api\V1\LeadPrivacyController;
+use App\Http\Controllers\Api\V1\MailboxController;
+use App\Http\Controllers\Api\V1\MailboxOAuthController;
 use App\Http\Controllers\Api\V1\McpController;
 use App\Http\Controllers\Api\V1\MessageCampaignController;
 use App\Http\Controllers\Api\V1\MessageDeliveryController;
@@ -215,6 +217,8 @@ Route::prefix('v1')->group(function () {
         Route::post('/oauth/token', [AssistantApprovalController::class, 'token'])->middleware('throttle:30,1');
         // Where an ad platform sends the browser back to after an admin approves; everything it trusts is in the sealed state.
         Route::get('/oauth/ads/{platform}/callback', [AdOAuthController::class, 'callback'])->middleware('throttle:30,1');
+        // The same for a workspace's own Gmail or Outlook: state and one-time verifier prove the way back.
+        Route::get('/oauth/mailbox/{provider}/callback', [MailboxOAuthController::class, 'callback'])->whereIn('provider', ['gmail', 'outlook'])->middleware('throttle:30,1');
         Route::post('/integrations/meta/deauthorize', [MetaOAuthController::class, 'deauthorize']);
         Route::post('/integrations/meta/data-deletion', [MetaOAuthController::class, 'dataDeletion']);
         Route::get('/integrations/meta/data-deletion/{code}', [MetaOAuthController::class, 'deletionStatus'])
@@ -761,6 +765,13 @@ Route::prefix('v1')->group(function () {
             Route::put('/integrations/calls', [CallSettingsController::class, 'update']);
             Route::post('/integrations/calls/test', [CallSettingsController::class, 'test']);
             Route::delete('/integrations/calls', [CallSettingsController::class, 'destroy']);
+
+            // A workspace's own Gmail or Outlook: sends its email and reads customers' replies.
+            Route::get('/integrations/mailbox', [MailboxController::class, 'show']);
+            Route::post('/integrations/mailbox/{provider}/authorize', [MailboxController::class, 'authorizeUrl'])->whereIn('provider', ['gmail', 'outlook'])->middleware('throttle:20,1');
+            Route::post('/integrations/mailbox/{provider}/test', [MailboxController::class, 'test'])->whereIn('provider', ['gmail', 'outlook'])->middleware('throttle:10,1');
+            Route::post('/integrations/mailbox/{provider}/sync', [MailboxController::class, 'sync'])->whereIn('provider', ['gmail', 'outlook'])->middleware('throttle:10,1');
+            Route::delete('/integrations/mailbox/{provider}', [MailboxController::class, 'disconnect'])->whereIn('provider', ['gmail', 'outlook']);
 
             Route::post('/integrations/google/authorize', [GoogleOAuthController::class, 'start']);
             Route::post('/integrations/google/picker', [GoogleOAuthController::class, 'picker']);

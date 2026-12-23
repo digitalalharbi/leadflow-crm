@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Support\Facades\DB;
 
 /*
  * Who may listen to what.
@@ -36,7 +37,10 @@ Broadcast::channel('tenant.{tenantUuid}.leads', function (User $user, string $te
     return $user->tenant?->uuid === $tenantUuid
         && ($user->isAdmin() || $user->isManager())
         // The feed is the whole company's leads.
-        && ! $user->isProjectScoped();
+        && ! $user->isProjectScoped()
+        // And the whole workspace's: someone who belongs to some companies only is told nothing about the others'. (The
+        // pivot, not the relation: this route binds no workspace, and a scoped relation would answer "none" for everyone.)
+        && ($user->isAdmin() || ! DB::table('company_user')->where('user_id', $user->id)->exists());
 }, $guards);
 
 /**

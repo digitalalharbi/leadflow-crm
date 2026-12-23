@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Messaging\CampaignAudience;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\ResolveCompanyContext;
 use App\Jobs\RunMessageCampaign;
 use App\Models\LeadMessage;
 use App\Models\MessageCampaign;
@@ -12,6 +13,7 @@ use App\Services\AuditLogger;
 use App\Support\ApiResponse;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 /** Bulk email to an audience. Writing one is a manager's job and sending it needs that person's explicit approval. */
 class MessageCampaignController extends Controller
@@ -117,9 +119,19 @@ class MessageCampaignController extends Controller
             return ApiResponse::error('The audience changed. Review it again before approving.', ['audience_count' => $size], 409);
         }
 
+        // What the person was allowed to see, and the company or project they had chosen, travels with the approval: the
+        // queued run has no request, and without it the audience they approved would widen to the whole workspace.
+        $company = $request->header(ResolveCompanyContext::HEADER);
+        $project = $request->header('X-Project-Id');
+        $filters = (array) $campaign->filters;
+        $filters[CampaignAudience::SCOPE_KEY] = [
+            'company' => is_string($company) && Str::isUuid($company) ? $company : null,
+            'project' => is_string($project) && Str::isUuid($project) ? $project : null,
+        ];
+
         MessageCampaign::whereKey($campaign->id)->where('status', 'draft')->update([
             'status' => $startsAt ? 'scheduled' : 'approved', 'approved_by' => $request->user()->id, 'approved_at' => now(),
-            'scheduled_at' => $startsAt, 'audience_count' => $size,
+            'scheduled_at' => $startsAt, 'audience_count' => $size, 'filters' => json_encode($filters),
         ]);
 
         $this->audit->log('message_campaign.approved', $request->user(), $campaign, ['audience_count' => $size, 'scheduled_at' => $startsAt?->toIso8601String()]);

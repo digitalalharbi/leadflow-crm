@@ -51,6 +51,7 @@ final class ResendMailer implements MailerProvider
                     'subject' => $email->subject,
                     'html' => $email->html,
                     'text' => $email->text,
+                    'attachments' => array_map(fn ($f) => ['filename' => $f['name'], 'content' => base64_encode($f['data'])], $email->attachments) ?: null,
                     // Threading and list headers ride along as given; Resend keeps its own Message-ID.
                     'headers' => array_filter($email->headers, fn ($v, $k) => filled($v) && strtolower($k) !== 'message-id', ARRAY_FILTER_USE_BOTH) ?: null,
                     'tags' => array_map(fn ($k, $v) => ['name' => $k, 'value' => $v], array_keys($email->tags), array_values($email->tags)) ?: null,

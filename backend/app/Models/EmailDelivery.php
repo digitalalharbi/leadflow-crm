@@ -31,14 +31,14 @@ class EmailDelivery extends Model
 
     protected $fillable = [
         'kind', 'to_email', 'to_name', 'subject', 'html', 'text', 'provider', 'status', 'attempts', 'max_attempts', 'provider_message_id', 'last_error',
-        'subject_type', 'subject_id', 'idempotency_key', 'created_by', 'next_attempt_at', 'sent_at', 'failed_at',
+        'subject_type', 'subject_id', 'idempotency_key', 'created_by', 'next_attempt_at', 'sent_at', 'failed_at', 'attachment',
     ];
 
     protected $hidden = ['html', 'text'];
 
     protected function casts(): array
     {
-        return ['attempts' => 'integer', 'max_attempts' => 'integer', 'html' => EncryptedBody::class, 'text' => EncryptedBody::class, 'next_attempt_at' => 'datetime', 'sent_at' => 'datetime', 'failed_at' => 'datetime'];
+        return ['attachment' => 'array', 'attempts' => 'integer', 'max_attempts' => 'integer', 'html' => EncryptedBody::class, 'text' => EncryptedBody::class, 'next_attempt_at' => 'datetime', 'sent_at' => 'datetime', 'failed_at' => 'datetime'];
     }
 
     public function attemptsLog(): HasMany

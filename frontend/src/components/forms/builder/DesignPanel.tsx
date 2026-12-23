@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
+import { Hint } from '@/components/boards/Hint'
 import { Check, ImagePlus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Input, Select } from '@/components/ui'
+import { Button, Input, ChoiceSelect } from '@/components/ui'
 import { HEADER_LAYOUTS, PALETTE, uploadFormAsset, type FormDesign } from '@/features/hub'
 import { useApiError } from '@/hooks/useApiError'
 import { contrast, inkOn, PALETTE_HEX } from '@/lib/formDesign'
@@ -34,7 +35,7 @@ function ImageField({ label, value, onChange, testId }: { label: string; value: 
         </div>
         <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" tabIndex={-1} aria-label={label} onChange={(e) => void pick(e.target.files?.[0])} data-testid={`${testId}-file`} />
       </div>
-      <p className="t-caption mt-1 text-[var(--color-ink-subtle)]">{t('hub.builder.design.imageHint')}</p>
+      <Hint text={t('hub.builder.design.imageHint')} />
     </div>
   )
 }
@@ -58,9 +59,9 @@ function Swatches({ label, value, onChange, testId }: { label: string; value: st
 }
 
 const Choice = <T extends string>({ label, value, options, onChange, testId, names }: { label: string; value: T; options: readonly T[]; onChange: (v: T) => void; testId: string; names: (v: T) => string }) => (
-  <Select label={label} value={value} onChange={(e) => onChange(e.target.value as T)} data-testid={testId}>
+  <ChoiceSelect label={label} value={value} onChange={(e) => onChange(e.target.value as T)} data-testid={testId}>
     {options.map((o) => <option key={o} value={o}>{names(o)}</option>)}
-  </Select>
+  </ChoiceSelect>
 )
 
 /** The header and the look of the form: choices from closed lists, a logo and a hero image that are uploaded, never any CSS. */

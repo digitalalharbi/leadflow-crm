@@ -35,11 +35,12 @@ class AutomationActionLog extends Model
     protected $fillable = [
         'lead_id', 'automation_rule_id', 'scheduled_action_id', 'rule_name', 'trigger', 'action_type',
         'channel', 'mode', 'result', 'before', 'after', 'description', 'happened_at', 'action', 'decided_by', 'decided_at',
+        'failure_group', 'attempts', 'next_retry_at', 'attempt_trail',
     ];
 
     protected function casts(): array
     {
-        return ['happened_at' => 'datetime', 'action' => 'array', 'decided_at' => 'datetime'];
+        return ['happened_at' => 'datetime', 'action' => 'array', 'decided_at' => 'datetime', 'next_retry_at' => 'datetime', 'attempt_trail' => 'array'];
     }
 
     public function lead(): BelongsTo

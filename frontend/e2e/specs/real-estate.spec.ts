@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { choose } from '../fixtures/choose'
 import { apiGet, apiLogin, inboundWhatsappMessage, postWhatsappWebhook } from '../fixtures/api'
 import { ALPHA, LEADS } from '../fixtures/data'
 import { authenticateAs, openLeadByName } from '../fixtures/pages'
@@ -31,7 +32,7 @@ test.describe('Real estate model', () => {
     await units.getByTestId('add-unit').click()
     const form = page.getByTestId('unit-form')
     await form.getByTestId('unit-code').fill('E2E-204')
-    await form.getByTestId('unit-type').selectOption('villa')
+    await choose(form, 'unit-type', { key: 'villa' })
     await form.getByTestId('unit-price').fill('2400000')
     await form.getByTestId('unit-bedrooms').fill('5')
     await form.getByTestId('unit-district').fill('النرجس')
@@ -44,7 +45,7 @@ test.describe('Real estate model', () => {
 
     // Reserve it: the card, the count and the filter all say so.
     await card.getByRole('button').click()
-    await page.getByTestId('unit-status').selectOption('reserved')
+    await choose(page, 'unit-status', { key: 'reserved' })
     await page.getByTestId('save-unit').click()
     await expect(units.getByTestId('units-count-reserved')).toHaveText('1')
     await expect(units.getByTestId('units-count-available')).toHaveText('0')

@@ -24,9 +24,15 @@ on:
         required: true
         default: ''
 
-concurrency:
-  group: deploy-production
-  cancel-in-progress: false
+# No workflow-level concurrency on purpose. Only the job that touches the server holds the
+# `deploy-production` lock (see `deploy` below). Waiting for CI takes hours and used to hold
+# that lock, so every later release queued behind a run that was only waiting. Now:
+#   - the CI gate of every push runs in parallel, without the lock;
+#   - a deploy in flight is never cancelled (cancel-in-progress: false);
+#   - when the lock is busy GitHub keeps one pending deploy and replaces an older pending one
+#     with the newest: queued releases collapse to the newest main commit;
+#   - a deploy that gets the lock but is no longer the head of main ships nothing and says so.
+# Release train rule: docs/GITHUB_FLOW.md.
 
 permissions:
   contents: read
@@ -164,13 +170,82 @@ jobs:
       - name: Refuse a deploy path that bypasses GitHub
         run: ./scripts/check-deploy-source.sh
 
-  deploy:
-    name: Deploy to production VPS
-    needs: [branch, verify]
+  # Waits for CI of this exact commit, and says what it found. It does not hold the deploy
+  # lock: a slow CI must not block a release that is already green.
+  gate:
+    name: CI gate (this exact commit)
+    needs: [branch]
     if: github.ref == 'refs/heads/main' && vars.PRODUCTION_ENABLED == 'true' && (github.event_name == 'push' || github.event.inputs.confirm == 'deploy')
     runs-on: ubuntu-latest
-    # Waiting for CI (200 minutes at most, below) + the deploy, health and smoke (25).
-    timeout-minutes: 225
+    # Longer than the end-to-end job may run (180 minutes), never open-ended.
+    timeout-minutes: 205
+    outputs:
+      state: ${{ steps.ci.outputs.green }}
+      proceed: ${{ steps.decide.outputs.proceed }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: CI must have passed for this commit
+        id: ci
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Stop waiting the moment main moves past this commit: the newer run ships it.
+          CI_GATE_BRANCH: main
+        run: ./scripts/ci/ci-is-green.sh "${{ github.sha }}" 12000 | tee -a "$GITHUB_OUTPUT"
+
+      # One heading per state, so the run page says what happened. Only a real CI failure is red:
+      # "CI has not finished" and "CI was cancelled" are not failures of the code, and a newer
+      # commit taking over is not a failure at all. In every state but `true` nothing is deployed
+      # and the summary says NOT DEPLOYED or SUPERSEDED; green here never means "deployed".
+      - name: Decide
+        id: decide
+        env:
+          STATE: ${{ steps.ci.outputs.green }}
+          SHA: ${{ github.sha }}
+        run: |
+          proceed=false
+          case "$STATE" in
+            true)
+              proceed=true
+              echo "### CI PASSED for ${SHA:0:8} — deploying" >> "$GITHUB_STEP_SUMMARY" ;;
+            superseded)
+              echo "### SUPERSEDED — ${SHA:0:8} is no longer the head of main" >> "$GITHUB_STEP_SUMMARY"
+              echo "Nothing was deployed by this run. The run for the newer commit ships it, and everything before it." >> "$GITHUB_STEP_SUMMARY"
+              echo "::notice title=Superseded::a newer main commit takes over; nothing deployed by this run." ;;
+            pending)
+              echo "### NOT DEPLOYED — CI did not finish in time for ${SHA:0:8}" >> "$GITHUB_STEP_SUMMARY"
+              echo "CI was still running (or never started) when the gate stopped waiting. It did not fail. Re-run this workflow when CI has finished." >> "$GITHUB_STEP_SUMMARY"
+              echo "::warning title=Not deployed::CI did not finish; this is waiting, not a failure." ;;
+            cancelled)
+              echo "### NOT DEPLOYED — CI was cancelled for ${SHA:0:8}" >> "$GITHUB_STEP_SUMMARY"
+              echo "A cancelled CI is not an answer. Run CI for this commit again (workflow CI, Run workflow on main), then re-run this deploy." >> "$GITHUB_STEP_SUMMARY"
+              echo "::warning title=Not deployed::CI was cancelled; re-run CI, then this deploy." ;;
+            blocked)
+              echo "### NOT DEPLOYED — BLOCKED: GitHub Actions billing" >> "$GITHUB_STEP_SUMMARY"
+              echo "CI could not start. This is not a code failure." >> "$GITHUB_STEP_SUMMARY"
+              echo "::warning title=Blocked::GitHub Actions billing; nothing deployed." ;;
+            *)
+              echo "### NOT DEPLOYED — CI FAILED for ${SHA:0:8}" >> "$GITHUB_STEP_SUMMARY"
+              echo "The CI gate step above names the job and why. The server was not contacted." >> "$GITHUB_STEP_SUMMARY"
+              echo "::error title=Production deploy refused::CI failed for this commit (${STATE}). The server was not contacted."
+              echo "proceed=false" >> "$GITHUB_OUTPUT"
+              exit 1 ;;
+          esac
+          echo "proceed=$proceed" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    name: Deploy to production VPS
+    needs: [branch, verify, gate]
+    if: github.ref == 'refs/heads/main' && vars.PRODUCTION_ENABLED == 'true' && needs.gate.outputs.proceed == 'true'
+    runs-on: ubuntu-latest
+    # The deploy, health and smoke (25 minutes). Waiting for CI happens in `gate`, and
+    # waiting for the lock is not counted against this limit.
+    timeout-minutes: 45
+    # The one lock on the server. A deploy in flight is never cancelled; of the deploys waiting
+    # behind it only the newest is kept.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
     environment:
       name: production
       url: https://${{ vars.PRODUCTION_DOMAIN || 'app.example.com' }}
@@ -178,21 +253,29 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Ship only what CI has passed. A push starts CI and this together, so this waits
-      # for it: longer than the end-to-end job may run (180 minutes), never open-ended.
-      - name: CI must have passed for this commit
-        id: ci
+      # CI for this exact commit passed in `gate`. This job may have waited hours for the lock:
+      # if main has moved on meanwhile, this commit is stale, and shipping it would only put an
+      # older build in front of the newer one that is queued behind it.
+      - name: Is this still the newest main commit?
+        id: fresh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./scripts/ci/ci-is-green.sh "${{ github.sha }}" 12000 | tee -a "$GITHUB_OUTPUT"
-
-      - name: Refuse — CI is not green
-        if: steps.ci.outputs.green != 'true'
+          SHA: ${{ github.sha }}
         run: |
-          echo "::error title=Production deploy refused::CI is not green for this commit (${{ steps.ci.outputs.green }}). The step above and the job summary name the job and why. The server was not contacted."
-          exit 1
+          head="$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq '.sha' 2>/dev/null || true)"
+          if [ -n "$head" ] && [ "$head" != "$SHA" ]; then
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+            {
+              echo "### SUPERSEDED — ${SHA:0:8} is no longer the head of main (now ${head:0:8})"
+              echo "Nothing was deployed by this run and the server was not contacted. The run for ${head:0:8} ships it, and everything before it."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice title=Superseded::main is at ${head:0:8}; nothing deployed by this run."
+          else
+            echo "stale=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Require the deployment secrets
+        if: steps.fresh.outputs.stale != 'true'
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
@@ -260,6 +343,7 @@ jobs:
           echo "### Deploying to production" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Set up the SSH key
+        if: steps.fresh.outputs.stale != 'true'
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
@@ -281,6 +365,7 @@ jobs:
       # The SSH key is forced through a root-owned dispatcher. It cannot open a
       # shell or invoke Docker directly; only fixed LeadFlow actions are accepted.
       - name: Refuse a server whose working tree is not clean
+        if: steps.fresh.outputs.stale != 'true'
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
@@ -292,16 +377,22 @@ jobs:
             "leadflow-deploy verify $DEPLOY_COMMIT"
 
       - name: Deploy
+        id: deploy
+        if: steps.fresh.outputs.stale != 'true'
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
           VPS_PORT: ${{ secrets.VPS_PORT || 22 }}
         run: |
+          # The output is kept so the evidence step can read the verdicts back (serving commit,
+          # first-client smoke, restore check, migrations). pipefail: ssh's exit code decides.
+          set -o pipefail
           ssh -i ~/.ssh/deploy_key -p "$VPS_PORT" -o StrictHostKeyChecking=yes \
             "$VPS_USER@$VPS_HOST" \
-            "leadflow-deploy deploy ${{ github.sha }}"
+            "leadflow-deploy deploy ${{ github.sha }}" 2>&1 | tee "$RUNNER_TEMP/deploy.log"
 
       - name: Verify production is healthy
+        if: steps.fresh.outputs.stale != 'true'
         env:
           PRODUCTION_DOMAIN: ${{ vars.PRODUCTION_DOMAIN }}
         run: |
@@ -343,6 +434,8 @@ jobs:
       # endpoint, no debug output, HSTS — and that the commit answering is the commit shipped.
       # A failure here fails the run; it does not pass quietly.
       - name: Smoke test the release
+        id: smoke
+        if: steps.fresh.outputs.stale != 'true'
         env:
           PRODUCTION_DOMAIN: ${{ vars.PRODUCTION_DOMAIN }}
           PRODUCTION_API_DOMAIN: ${{ vars.PRODUCTION_API_DOMAIN }}
@@ -365,9 +458,15 @@ jobs:
 
           export DEPLOY_SSH_KEY="$HOME/.ssh/deploy_key"
           set -o pipefail
-          ./scripts/smoke-production.sh | tee -a "$GITHUB_STEP_SUMMARY"
+          ./scripts/smoke-production.sh | tee -a "$GITHUB_STEP_SUMMARY" "$RUNNER_TEMP/smoke.log"
 
           echo "::notice title=Production deployed and verified::${EXPECTED_COMMIT:0:8} at https://${PRODUCTION_DOMAIN}"
+
+      # Verification in one read: which commit is serving, SMOKE, FIRST_CLIENT_SMOKE, RESTORE
+      # CHECK and the migrations, even when an earlier step failed. Never PASS unless it was printed.
+      - name: Record the deploy evidence
+        if: always() && steps.fresh.outputs.stale == 'false' && steps.deploy.outcome != 'skipped'
+        run: ./scripts/ci/deploy-evidence.sh "${{ github.sha }}" "$RUNNER_TEMP/deploy.log" "$RUNNER_TEMP/smoke.log"
 
       - name: Clean up the key
         if: always()

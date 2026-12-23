@@ -11,6 +11,7 @@ enum Platform: string
     case Snapchat = 'snapchat';
     case GoogleAds = 'google_ads';
     case LinkedIn = 'linkedin';
+    case X = 'x';
     case Website = 'website';
     case LandingPage = 'landing_page';
     case GoogleSheets = 'google_sheets';
@@ -47,6 +48,7 @@ enum Platform: string
             self::Snapchat => 'Snapchat',
             self::GoogleAds => 'Google Ads',
             self::LinkedIn => 'LinkedIn',
+            self::X => 'X',
             self::GoogleSheets => 'Google Sheets',
             self::Website => 'الموقع الإلكتروني',
             self::LandingPage => 'صفحة هبوط',

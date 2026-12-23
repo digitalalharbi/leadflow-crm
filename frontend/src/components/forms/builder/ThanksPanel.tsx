@@ -1,6 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Input, Select, Textarea } from '@/components/ui'
+import { Button, Input, ChoiceSelect, Textarea } from '@/components/ui'
 import { THANK_ACTIONS, type FormSettings, type ThankAction } from '@/features/hub'
 
 /** What the customer sees once the lead is kept: the thanks, up to four things to do next, and an optional redirect after a pause. */
@@ -23,9 +23,9 @@ export function ThanksPanel({ title, message, settings, onTitle, onMessage, onSe
         </div>
         {th.actions.map((a, i) => (
           <div key={i} className="grid gap-2 rounded-xl border border-[var(--color-border)] p-2" data-testid={`thanks-action-${i}`}>
-            <Select aria-label={t('hub.builder.thanks.type')} value={a.type} onChange={(e) => setActions(th.actions.map((x, n) => (n === i ? { ...x, type: e.target.value as ThankAction['type'] } : x)))} data-testid={`thanks-type-${i}`}>
+            <ChoiceSelect aria-label={t('hub.builder.thanks.type')} value={a.type} onChange={(e) => setActions(th.actions.map((x, n) => (n === i ? { ...x, type: e.target.value as ThankAction['type'] } : x)))} data-testid={`thanks-type-${i}`}>
               {THANK_ACTIONS.map((ty) => <option key={ty} value={ty}>{t(`hub.builder.thanks.types.${ty}`)}</option>)}
-            </Select>
+            </ChoiceSelect>
             <Input aria-label={t('hub.builder.thanks.label')} placeholder={t('hub.builder.thanks.label')} value={a.label} onChange={(e) => setActions(th.actions.map((x, n) => (n === i ? { ...x, label: e.target.value } : x)))} data-testid={`thanks-label-${i}`} />
             <div className="flex items-start gap-2">
               <Input aria-label={t('hub.builder.thanks.value')} containerClassName="flex-1" dir="ltr" placeholder={a.type === 'whatsapp' || a.type === 'call' ? '+9665…' : 'https://'} value={a.value} onChange={(e) => setActions(th.actions.map((x, n) => (n === i ? { ...x, value: e.target.value } : x)))} data-testid={`thanks-value-${i}`} />

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Reports\ReportAttachment;
 use App\Domain\Reports\ReportSchedules;
 use App\Http\Controllers\Controller;
 use App\Models\ReportSchedule;
@@ -36,6 +37,7 @@ class ReportScheduleController extends Controller
         abort_if($share->schedules()->count() >= self::MAX_PER_REPORT, 422, 'A report can have up to '.self::MAX_PER_REPORT.' schedules.');
 
         $data = $this->validated($request, false);
+        $this->assertAttachable($share, $data);
 
         $schedule = new ReportSchedule(['report_share_id' => $share->id, 'created_by' => $request->user()->id] + $this->fields($data) + ['enabled' => $data['enabled'] ?? true]);
         $schedule->save();
@@ -52,6 +54,7 @@ class ReportScheduleController extends Controller
         $this->authorize('update', $schedule->share);
 
         $data = $this->validated($request, true);
+        $this->assertAttachable($schedule->share, $data);
         $schedule->fill($this->fields($data));
 
         if (array_key_exists('enabled', $data)) {
@@ -81,6 +84,12 @@ class ReportScheduleController extends Controller
         return ApiResponse::success(['deleted' => true]);
     }
 
+    /** A file in an inbox would walk around a link's password, so a protected report is mailed as its link alone. */
+    private function assertAttachable(ReportShare $share, array $data): void
+    {
+        abort_if(! empty($data['attach']) && $share->hasPassword(), 422, 'A report with a password cannot be attached: remove the password first.');
+    }
+
     /** @return array<string,mixed> */
     private function validated(Request $request, bool $partial): array
     {
@@ -94,6 +103,7 @@ class ReportScheduleController extends Controller
             'recipients' => [$req, 'array', 'min:1', 'max:20'],
             'recipients.*' => ['required', 'email:rfc', 'max:190'],
             'message' => ['sometimes', 'nullable', 'string', 'max:1000'],
+            'attach' => ['sometimes', 'nullable', Rule::in(ReportAttachment::FORMATS)],
             'enabled' => ['sometimes', 'boolean'],
         ]);
 
@@ -111,7 +121,7 @@ class ReportScheduleController extends Controller
     /** @param  array<string,mixed>  $data @return array<string,mixed> */
     private function fields(array $data): array
     {
-        $out = array_intersect_key($data, array_flip(['frequency', 'weekday', 'month_day', 'send_hour', 'message']));
+        $out = array_intersect_key($data, array_flip(['frequency', 'weekday', 'month_day', 'send_hour', 'message', 'attach']));
 
         if (isset($data['recipients'])) {
             $out['recipients'] = array_values(array_unique(array_map('strtolower', $data['recipients'])));
@@ -135,7 +145,7 @@ class ReportScheduleController extends Controller
     {
         return [
             'id' => $s->uuid, 'frequency' => $s->frequency, 'weekday' => $s->weekday, 'month_day' => $s->month_day, 'send_hour' => $s->send_hour,
-            'recipients' => $s->recipients, 'message' => $s->message, 'enabled' => $s->enabled,
+            'recipients' => $s->recipients, 'message' => $s->message, 'attach' => $s->attach, 'enabled' => $s->enabled,
             'next_run_at' => $s->next_run_at?->toIso8601String(), 'last_run_at' => $s->last_run_at?->toIso8601String(), 'last_status' => $s->last_status,
         ];
     }

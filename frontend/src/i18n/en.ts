@@ -2580,6 +2580,19 @@ export default {
   },
 
   adConnections: {
+    needsReconnect: 'Needs reconnect', renewedAt: 'Last renewed {{when}}', neverRenewed: 'Never renewed',
+    reconnectReason: { expired: 'The connection ended', refused: 'The platform refused the renewal' },
+    flow: {
+      off: 'Off', waiting: 'Waiting for the first lead', ok: 'Arriving', error: 'Failing',
+      hint: { off: 'Lead intake is not switched on for this platform', waiting: 'On, and no lead has arrived yet', ok: 'Leads are arriving', error: 'Lead intake is failing' },
+      lastLead: 'Last lead {{when}}', lastPull: 'Last pull {{when}}', count: '{{count}} leads',
+    },
+    snapForms: {
+      title: 'Snapchat forms', none: 'No forms yet', noneHint: 'Update the account first so your forms show here',
+      register: 'Register form', again: 'Register again', secret: 'Secret key', onceHint: 'Shown once, and never again',
+      done: 'Copied', failed: '{{count}} failed',
+      state: { waiting: 'Waiting for the first lead', ok: 'Delivering', error: 'Delivery is failing' },
+    },
     reconnect: 'Reconnect',
     pageId: 'Lead form page id', pullLeads: 'Pull leads from this account', pullLeadsOne: 'Tick one account to pull leads.', pullingLeads: 'Leads are now read from this account every five minutes',
     accountsFailed: 'The accounts could not be read. Connect again and retry.',

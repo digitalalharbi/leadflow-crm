@@ -1,15 +1,17 @@
 import { AdAccountsChoice } from './AdAccountsChoice'
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Check, CircleSlash, Link2, Plug, RotateCcw, ShieldCheck, Unplug, X as XIcon } from 'lucide-react'
+import { Check, CircleSlash, Link2, Plug, RotateCcw, Settings2, ShieldCheck, Unplug, X as XIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, Drawer, Input, PendingBlock } from '@/components/ui'
 import { platformColor } from '@/components/charts'
 import { ConversionHealthPanel } from './ConversionHealthPanel'
 import { CapabilityChips } from './CapabilityChips'
+import { LeadFlowChip } from './LeadFlowChip'
+import { SnapchatForms } from './SnapchatForms'
 import { useCapabilities } from '@/features/integrationCapabilities'
 import {
-  AD_PLATFORMS, LADDER, disconnectAdConnection, saveAdConnection, testAdConnection, authorizeAdConnection, useAdConnection, type AdConnectionView,
+  AD_PLATFORMS, LADDER, LEAD_FLOW_PLATFORMS, disconnectAdConnection, saveAdConnection, testAdConnection, authorizeAdConnection, useAdConnection, type AdConnectionView,
 } from '@/features/adConnections'
 import type { AdPlatformKey } from '@/features/campaigns'
 import { useApiError } from '@/hooks/useApiError'
@@ -72,8 +74,15 @@ function PlatformCard({ platform, onOpen }: { platform: AdPlatformKey; onOpen: (
 
   const supported = ACTIONS.filter((a) => data.capabilities[a]?.supported).length
 
+  const needsReconnect = data.reconnect?.needed === true
+  // One tooltip for the one reconnect action: why, and when the token was last renewed.
+  const reconnectHint = [
+    data.reconnect?.reason ? t(`adConnections.reconnectReason.${data.reconnect.reason}`) : null,
+    data.reconnect?.renewed_at ? t('adConnections.renewedAt', { when: formatRelative(data.reconnect.renewed_at, i18n.language) }) : t('adConnections.neverRenewed'),
+  ].filter(Boolean).join('\n')
+
   return (
-    <Card data-testid={`ad-connection-${platform}`}>
+    <Card data-testid={`ad-connection-${platform}`} className={cn(needsReconnect && 'border-[var(--color-danger)]/50')}>
       <CardBody className="space-y-3">
         <div className="flex items-center gap-2.5">
           <span className="grid size-10 place-items-center rounded-full text-white" style={{ background: platformColor(platform) }} aria-hidden>
@@ -81,22 +90,29 @@ function PlatformCard({ platform, onOpen }: { platform: AdPlatformKey; onOpen: (
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-[1.0625rem] font-semibold">{t(`platforms.${platform}`)}</p>
-            <p className="text-[0.875rem] text-[var(--color-ink-muted)]">{t(`integrationState.${data.state}`)}{data.mode === 'sandbox' ? ` · ${t('adConnections.sandbox')}` : ''}</p>
+            <p className={cn('text-[0.875rem]', needsReconnect ? 'font-medium text-[var(--color-danger)]' : 'text-[var(--color-ink-muted)]')} data-testid={`state-${platform}`} data-needs-reconnect={needsReconnect ? 'yes' : 'no'}>
+              {needsReconnect ? t('adConnections.needsReconnect') : t(`integrationState.${data.state}`)}{data.mode === 'sandbox' ? ` · ${t('adConnections.sandbox')}` : ''}
+            </p>
           </div>
-          <Button size="sm" variant={data.filled.length > 0 ? 'outline' : 'primary'} onClick={onOpen} data-testid={`connect-${platform}`}>
-            {data.filled.length > 0 ? t('adConnections.manage') : t('adConnections.connect')}
-          </Button>
+          {needsReconnect && (
+            <Button size="sm" variant="danger" icon={<RotateCcw className="size-4" />} loading={approve.isPending} onClick={() => approve.mutate()} title={reconnectHint} data-testid={`reconnect-${platform}`}>
+              {t('adConnections.reconnect')}
+            </Button>
+          )}
+          {needsReconnect ? (
+            <Button size="sm" variant="ghost" aria-label={t('adConnections.manage')} title={t('adConnections.manage')} icon={<Settings2 className="size-4" />} onClick={onOpen} data-testid={`connect-${platform}`} />
+          ) : (
+            <Button size="sm" variant={data.filled.length > 0 ? 'outline' : 'primary'} onClick={onOpen} data-testid={`connect-${platform}`}>
+              {data.filled.length > 0 ? t('adConnections.manage') : t('adConnections.connect')}
+            </Button>
+          )}
         </div>
 
         <Ladder state={data.state} />
 
         <CapabilityChips row={matrix?.[platform]} />
 
-        {data.reconnect?.needed && (
-          <Button size="sm" className="w-full" variant="outline" icon={<RotateCcw className="size-4" />} loading={approve.isPending} onClick={() => approve.mutate()} data-testid={`reconnect-${platform}`}>
-            {t('adConnections.reconnect')}
-          </Button>
-        )}
+        {LEAD_FLOW_PLATFORMS.includes(platform) && <LeadFlowChip platform={platform} />}
 
         <div className="flex flex-wrap gap-1" aria-label={t('adConnections.actions')}>
           {ACTIONS.map((a) => {
@@ -203,6 +219,7 @@ function ConnectDrawer({ platform, onClose }: { platform: AdPlatformKey; onClose
             </div>
           )}
           {data.filled.length > 0 && <AdAccountsChoice platform={platform} />}
+          {platform === 'snapchat' && data.filled.length > 0 && data.config.via === 'oauth' && <SnapchatForms />}
           {data.oauth?.supported && !data.oauth.available && (
             <p className="notice notice-warning" data-testid="ad-connection-no-app">{t('adConnections.noApp')}</p>
           )}

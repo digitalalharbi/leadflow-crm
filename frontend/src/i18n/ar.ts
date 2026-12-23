@@ -2816,6 +2816,19 @@ export default {
   },
 
   adConnections: {
+    needsReconnect: 'يحتاج إعادة ربط', renewedAt: 'آخر تجديد {{when}}', neverRenewed: 'ما تجدد من قبل',
+    reconnectReason: { expired: 'انتهت مدة الربط', refused: 'المنصة رفضت التجديد' },
+    flow: {
+      off: 'غير مفعّل', waiting: 'ينتظر أول عميل', ok: 'يوصل', error: 'متعثر',
+      hint: { off: 'سحب العملاء ما انفعّل لهذه المنصة', waiting: 'مفعّل وما وصل عميل للحين', ok: 'العملاء يوصلون', error: 'وصول العملاء متعثر' },
+      lastLead: 'آخر عميل {{when}}', lastPull: 'آخر سحب {{when}}', count: '{{count}} عميل',
+    },
+    snapForms: {
+      title: 'نماذج سناب', none: 'لا نماذج بعد', noneHint: 'حدّث الحساب أولًا ليظهر ما عندك من نماذج',
+      register: 'سجّل النموذج', again: 'أعد التسجيل', secret: 'المفتاح السري', onceHint: 'يظهر مرة وحدة فقط ولا يرجع يظهر',
+      done: 'نسختُه', failed: 'تعثر {{count}}',
+      state: { waiting: 'ينتظر أول عميل', ok: 'يوصل', error: 'التسليم متعثر' },
+    },
     reconnect: 'أعد الربط',
     pageId: 'رقم صفحة النموذج', pullLeads: 'اسحب العملاء من هذا الحساب', pullLeadsOne: 'اختر حسابًا واحدًا لسحب العملاء.', pullingLeads: 'بنسحب العملاء من هذا الحساب كل خمس دقايق',
     accountsFailed: 'ما قدرنا نقرأ الحسابات. أعد الربط وجرّب مرة ثانية.',

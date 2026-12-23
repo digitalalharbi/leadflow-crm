@@ -2,6 +2,8 @@
 
 namespace App\Domain\Campaigns;
 
+use App\Domain\Analytics\LeadFunnel;
+use App\Domain\Leads\LeadCounters;
 use App\Models\Lead;
 use App\Models\MetricSnapshot;
 use App\Models\User;
@@ -22,7 +24,12 @@ final class QualityBreakdown
     /** `source` ranks where leads come from, whether or not a campaign is known (sheets, manual, webhooks). */
     public const LEVELS = ['source', 'platform', 'campaign', 'ad_set', 'ad', 'creative'];
 
-    public function __construct(private ?User $user, private CarbonInterface $from, private CarbonInterface $to) {}
+    /**
+     * @param  array{platforms?: list<string>, project_id?: int|null, owner?: int|null, partner_id?: int|null}  $filters
+     *                                                                                                                    narrow the leads (and, where spend can follow, the spend) the way the analytics screen and a report do. With one
+     *                                                                                                                    person chosen there is no spend at all: an ad's cost belongs to a campaign, never to a person.
+     */
+    public function __construct(private ?User $user, private CarbonInterface $from, private CarbonInterface $to, private array $filters = []) {}
 
     /** @return list<array<string, mixed>> */
     public function rows(string $level): array
@@ -47,25 +54,30 @@ final class QualityBreakdown
             ->leftJoin('ads', 'ads.id', '=', 'leads.ad_ref_id')
             ->leftJoin('creatives', 'creatives.id', '=', 'ads.creative_id')
             ->whereBetween('leads.created_at', [$this->from->copy()->startOfDay(), $this->to->copy()->endOfDay()])
+            ->when($this->filters['platforms'] ?? [], fn ($q, $p) => $q->whereIn('leads.platform', $p))
+            ->when($this->filters['project_id'] ?? null, fn ($q, $id) => $q->where('leads.project_id', $id))
+            ->when($this->filters['owner'] ?? null, fn ($q, $id) => $q->where('leads.assigned_to', $id))
+            ->when($this->filters['partner_id'] ?? null, fn ($q, $id) => $q->where('leads.partner_id', $id))
             ->whereNotNull(DB::raw($leadKey))
-            ->selectRaw("{$leadKey} as k, min({$leadLabel}) as label, min(campaigns.platform) as platform,
-                count(*) as leads,
+            // The funnel's own conditions (`LeadFunnel::aggregates`), so a row here counts "qualified" exactly as the
+            // dashboard, the pipeline and a report do; valid and contactable are about the data, so they stay here.
+            ->selectRaw("{$leadKey} as k, min({$leadLabel}) as label, min(campaigns.platform) as platform, ".LeadFunnel::aggregateSelect(['leads', 'qualified', 'interested', 'visits', 'reservations', 'appointments', 'won']).",
                 count(*) filter (where leads.status <> 'invalid') as valid,
-                count(*) filter (where leads.status <> 'invalid' and ((leads.phone_normalized is not null and leads.whatsapp_opt_out_at is null) or (leads.email is not null and leads.email_opt_out_at is null and leads.email_bounced_at is null))) as contactable,
                 count(*) filter (where leads.first_response_at is not null or leads.status in ('replied', 'qualified', 'appointment', 'negotiation', 'won')) as engaged,
-                count(*) filter (where leads.qualification_status = 'qualified' or leads.status in ('qualified', 'appointment', 'negotiation', 'won')) as qualified,
-                count(*) filter (where leads.status in ('appointment', 'negotiation', 'won')) as appointments,
-                count(*) filter (where leads.status = 'won') as won,
-                coalesce(sum(leads.deal_value_minor), 0) as revenue_minor")
+                count(*) filter (where leads.status <> 'invalid' and ((leads.phone_normalized is not null and leads.whatsapp_opt_out_at is null) or (leads.email is not null and leads.email_opt_out_at is null and leads.email_bounced_at is null))) as contactable,
+                coalesce(sum(leads.deal_value_minor) filter (where leads.status = 'won'), 0) as revenue_minor")
             ->groupBy(DB::raw($leadKey))
             ->get()->keyBy('k');
 
-        $spend = MetricSnapshot::query()
+        // Spend follows the platform and the project; it cannot follow one person, so it is absent (not zero) then.
+        $spend = ($this->filters['owner'] ?? null) !== null ? collect() : MetricSnapshot::query()
             ->join('campaigns', 'campaigns.id', '=', 'metric_snapshots.campaign_id')
             ->leftJoin('ad_sets', 'ad_sets.id', '=', 'metric_snapshots.ad_set_id')
             ->leftJoin('ads', 'ads.id', '=', 'metric_snapshots.ad_id')
             ->leftJoin('creatives', 'creatives.id', '=', 'ads.creative_id')
             ->whereBetween('metric_snapshots.date', [$this->from->toDateString(), $this->to->toDateString()])
+            ->when($this->filters['platforms'] ?? [], fn ($q, $p) => $q->whereIn('campaigns.platform', $p))
+            ->when($this->filters['project_id'] ?? null, fn ($q, $id) => $q->where('campaigns.project_id', $id))
             ->whereNotNull(DB::raw($spendKey))
             ->selectRaw("{$spendKey} as k, sum(metric_snapshots.spend_minor) as spend, sum(metric_snapshots.clicks) as clicks, sum(metric_snapshots.impressions) as impressions")
             ->groupBy(DB::raw($spendKey))
@@ -90,6 +102,9 @@ final class QualityBreakdown
                 'valid' => $n('valid'),
                 'contactable' => $n('contactable'),
                 'engaged' => $n('engaged'),
+                'interested' => $n('interested'),
+                'visits' => $n('visits'),
+                'reservations' => $n('reservations'),
                 'qualified' => $n('qualified'),
                 'appointments' => $n('appointments'),
                 'won' => $n('won'),
@@ -100,21 +115,16 @@ final class QualityBreakdown
                 'cac' => $per($n('won')),
                 'roas' => $spendMinor && ($n('won') === 0 || $revenueMinor > 0) ? round($revenueMinor / $spendMinor, 2) : null,
                 // Every stage as a share of the leads that arrived: the shape of the funnel, per source.
-                'valid_rate' => $this->rate($n('valid'), $n('leads')),
-                'contactable_rate' => $this->rate($n('contactable'), $n('leads')),
-                'engaged_rate' => $this->rate($n('engaged'), $n('leads')),
-                'appointment_rate' => $this->rate($n('appointments'), $n('leads')),
+                'valid_rate' => LeadCounters::rate($n('valid'), $n('leads')),
+                'contactable_rate' => LeadCounters::rate($n('contactable'), $n('leads')),
+                'engaged_rate' => LeadCounters::rate($n('engaged'), $n('leads')),
+                'appointment_rate' => LeadCounters::rate($n('appointments'), $n('leads')),
                 'revenue_per_lead' => $n('leads') > 0 ? round($revenueMinor / $n('leads') / 100, 2) : null,
                 'index' => $this->index($n('leads'), $n('valid'), $n('contactable'), $n('engaged'), $n('qualified'), $n('appointments'), $n('won')),
-                'qualified_rate' => $n('leads') > 0 ? round($n('qualified') / $n('leads') * 100, 1) : null,
-                'won_rate' => $n('leads') > 0 ? round($n('won') / $n('leads') * 100, 1) : null,
+                'qualified_rate' => LeadCounters::rate($n('qualified'), $n('leads')),
+                'won_rate' => LeadCounters::rate($n('won'), $n('leads')),
             ];
         })->sortByDesc(fn ($r) => [$r['qualified'], $r['leads']])->values()->all();
-    }
-
-    private function rate(int $part, int $whole): ?float
-    {
-        return $whole > 0 ? round($part / $whole * 100, 1) : null;
     }
 
     /**

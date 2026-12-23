@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Integrations\ConnectionTruth;
 use App\Domain\Notifications\ImportantAlerts;
 use App\Models\AdConnection;
 use App\Models\Integration;
@@ -14,7 +15,7 @@ use Throwable;
 /** Tells the admins a week before a connection's access ends, instead of after the leads have stopped. */
 class WatchConnections extends Command
 {
-    private const WARN_DAYS = 7;
+    private const WARN_DAYS = ConnectionTruth::WARN_DAYS;
 
     protected $signature = 'leadflow:watch-connections';
 
@@ -57,8 +58,10 @@ class WatchConnections extends Command
         }
 
         foreach (AdConnection::query()->where('is_active', true)->get() as $connection) {
-            // A refresh token renews itself; only an access token that simply ends needs a person.
-            if (blank($connection->credential('refresh_token')) && $ending($connection->setting('expires_at'))) {
+            // `expires_at` is the end of the grant itself: an access token with nothing to renew it, or a refresh token
+            // that is not extended by use (LinkedIn's, 365 days). A short-lived access token that a refresh token renews
+            // is kept in `access_expires_at`, which is never a deadline, so it is not read here.
+            if ($ending($connection->setting('expires_at'))) {
                 $found[] = ['ads:'.$connection->id, ucfirst(str_replace('_', ' ', $connection->platform))];
             }
         }

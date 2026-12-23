@@ -248,9 +248,9 @@ export function ReportsPage() {
 
       {tab === 'intel' && <SalesIntelTab dateFrom={dateFrom || undefined} dateTo={dateTo || undefined} projectId={projectId || undefined} source={platform || undefined} ownerId={assignedTo || undefined} />}
 
-      {tab === 'marketing' && <MarketingSalesTab dateFrom={dateFrom || undefined} dateTo={dateTo || undefined} />}
+      {tab === 'marketing' && <MarketingSalesTab filters={filters} />}
 
-      {tab === 'quality' && <QualityTab dateFrom={dateFrom || undefined} dateTo={dateTo || undefined} />}
+      {tab === 'quality' && <QualityTab filters={filters} />}
 
       {tab === 'weekly' && <WeeklyReportsTab />}
       {tab === 'share' && <ShareTab startOpen={params.get('new') === '1'} />}

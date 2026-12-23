@@ -67,7 +67,10 @@ export const leadsFromAccount = (platform: AdPlatformKey, body: { account_id: st
 export const testAdConnection = (platform: AdPlatformKey) =>
   apiPost<{ ok: boolean; accounts?: number; error?: string; connection: AdConnectionView }>(`/ad-connections/${platform}/test`)
 
-export const disconnectAdConnection = (platform: AdPlatformKey) => apiDelete(`/ad-connections/${platform}`)
+/** What the platform did with the grant: handed back, not asked (documents no way), failed, or a token the person pasted. */
+export type RevokeResult = 'revoked' | 'unsupported' | 'failed' | 'not_ours'
+
+export const disconnectAdConnection = (platform: AdPlatformKey) => apiDelete<{ revoke: RevokeResult }>(`/ad-connections/${platform}`)
 
 export interface SnapchatFormRow {
   form_id: string

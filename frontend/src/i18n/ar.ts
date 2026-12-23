@@ -315,8 +315,8 @@ export default {
     presetHint: { executive_management: 'التسويق والمبيعات والأتمتة والتتبع — ٣٠ يومًا مع المقارنة', marketing: 'الإنفاق والحملات والإسناد', sales: 'الفريق والمسار والزيارات', client: 'بلا تكلفة ولا إيراد', investor: 'العائد والحجوزات — ٩٠ يومًا', partner: 'عملاء شريك واحد فقط' },
     presetUnavailable: 'يحتاج صلاحية لا تملكها',
     layouts: { title: 'قوالبي', save: 'احفظ كقالب', rename: 'غيّر اسم القالب', renamed: 'تغيّر اسم القالب.', copy: 'انسخ القالب', copied: 'نسخنا القالب.' }, export: { csv: 'نزّل CSV', xlsx: 'نزّل Excel', done: 'الملف ينزل الحين.' }, draftError: 'تعذّرت المعاينة', draftPreview: 'معاينة قبل الحفظ', figures: 'الأرقام',
-    metric: { leads: 'العملاء', interested: 'المهتمون', visits: 'الزيارات', reservations: 'الحجوزات', won: 'الصفقات', spend: 'الإنفاق', cpl: 'تكلفة العميل', cac: 'تكلفة الاكتساب', roas: 'العائد', revenue: 'الإيراد', qualified: 'مؤهلون', contacted: 'تم التواصل', response_minutes: 'سرعة الرد', score: 'الجودة', rate: 'النسبة', lost: 'الفاقد', cost: 'التكلفة', opportunities: 'فرص', quality: 'جودة العملاء', qualification_rate: 'نسبة التأهيل', conversion_rate: 'نسبة التحويل', cycle_days: 'مدة الإغلاق', cost_per_opportunity: 'تكلفة الفرصة', avg_deal: 'متوسط الصفقة', share: 'نصيب الأتمتة', events: 'الإجراءات', tasks: 'المهام', takeover_rate: 'تدخّل الفريق', estimated_minutes: 'الوقت الموفَّر' },
-    section: { comparison: 'مقارنة بالفترة السابقة', sources: 'المصادر وجودة العملاء', exec_marketing: 'الإدارة: التسويق', exec_sales: 'الإدارة: المبيعات', exec_automation: 'الإدارة: الأتمتة', exec_tracking: 'الإدارة: التتبع', kpi_volume: 'الأرقام (عملاء، مهتمون، زيارات، حجوزات، صفقات)', kpi_cost: 'التكلفة (الإنفاق، تكلفة العميل، تكلفة الصفقة، العائد)', kpi_revenue: 'الإيراد', funnel: 'المسار', interested: 'المهتمون', qualification: 'التأهيل', visits: 'الزيارات', reservations: 'الحجوزات', trend: 'الاتجاه اليومي', platforms: 'المنصات', campaigns: 'جدول الحملات', attribution: 'نسب الفضل', team: 'فريق المبيعات', automation: 'الأتمتة', tracking_health: 'صحة التتبع', insights: 'الرؤى', recommendations: 'التوصيات', statement: 'كشف الشريك', sales_intel: 'أداء المبيعات', sales_breakdown: 'تفصيل المبيعات', loss_reasons: 'أسباب الخسارة', automation_share: 'نصيب الأتمتة' },
+    metric: { leads: 'العملاء', interested: 'المهتمون', visits: 'الزيارات', reservations: 'الحجوزات', won: 'الصفقات', spend: 'الإنفاق', cpl: 'تكلفة العميل', cac: 'تكلفة الاكتساب', roas: 'العائد', revenue: 'الإيراد', qualified: 'مؤهلون', contacted: 'تم التواصل', response_minutes: 'سرعة الرد', score: 'الجودة', rate: 'النسبة', lost: 'الفاقد', cost: 'التكلفة', opportunities: 'فرص', quality: 'جودة العملاء', qualification_rate: 'نسبة التأهيل', conversion_rate: 'نسبة التحويل', cycle_days: 'مدة الإغلاق', cost_per_opportunity: 'تكلفة الفرصة', avg_deal: 'متوسط الصفقة', share: 'نصيب الأتمتة', events: 'الإجراءات', tasks: 'المهام', takeover_rate: 'تدخّل الفريق', estimated_minutes: 'الوقت الموفَّر', valid: 'صالحون', contactable: 'قابلون للتواصل', engaged: 'تفاعلوا', appointments: 'مواعيد', cpql: 'تكلفة المؤهل', qualified_rate: 'نسبة التأهيل' },
+    section: { comparison: 'مقارنة بالفترة السابقة', sources: 'المصادر وجودة العملاء', exec_marketing: 'الإدارة: التسويق', exec_sales: 'الإدارة: المبيعات', exec_automation: 'الإدارة: الأتمتة', exec_tracking: 'الإدارة: التتبع', kpi_volume: 'الأرقام (عملاء، مهتمون، زيارات، حجوزات، صفقات)', kpi_cost: 'التكلفة (الإنفاق، تكلفة العميل، تكلفة الصفقة، العائد)', kpi_revenue: 'الإيراد', funnel: 'المسار', interested: 'المهتمون', qualification: 'التأهيل', visits: 'الزيارات', reservations: 'الحجوزات', trend: 'الاتجاه اليومي', platforms: 'المنصات', campaigns: 'جدول الحملات', attribution: 'نسب الفضل', team: 'فريق المبيعات', automation: 'الأتمتة', tracking_health: 'صحة التتبع', insights: 'الرؤى', recommendations: 'التوصيات', statement: 'كشف الشريك', sales_intel: 'أداء المبيعات', sales_breakdown: 'تفصيل المبيعات', loss_reasons: 'أسباب الخسارة', automation_share: 'نصيب الأتمتة', quality: 'جودة العملاء', marketing_sales: 'التسويق والمبيعات' },
     layoutHint: 'رتّب الأقسام بالسحب أو بالأسهم، وفعّل ما تريد، وحدّد من يراه وأي فترة.', moveUp: 'أعلى', moveDown: 'أسفل', visibility: 'من يراه', scope: 'الفترة', scopeReport: 'كما في التقرير',
     visibleTo: { public: 'كل من لديه الرابط', team: 'الفريق فقط' },
     allowDownload: 'السماح لصاحب الرابط بالتنزيل (Excel وCSV)', compare: 'قارن بالفترة السابقة', compareHint: 'بجانب كل رقم الفترة التي قبلها.', refresh: 'تحديث الصفحة المفتوحة', refreshEvery: { 30: 'كل ٣٠ ثانية', 60: 'كل دقيقة', 300: 'كل ٥ دقائق', 900: 'كل ١٥ دقيقة' },
@@ -1576,6 +1576,15 @@ export default {
     group: 'التجميع', byCampaign: 'حملة حملة', byPlatform: 'حسب المنصة',
   },
   home: {
+    now: {
+      clear: 'تمام، ما عليك شي',
+      sla: { title: 'أول تواصل', hint: 'عملاء جدد ما كلمهم أحد وتعدّوا مهلة {{minutes}} دقيقة', why: '{{count}} ينتظرون ردّك', do: 'كلّمهم الحين' },
+      hot: { title: 'الحارّين', hint: 'عملاء درجتهم عالية وما انقفلوا', why: '{{count}} عميل حار', do: 'ابدأ بهم' },
+      tasks: { title: 'مهام اليوم', hint: 'الرقم هو المتأخر، ومتابعات اليوم تحته', why: '{{count}} متأخرة · {{today}} اليوم', do: 'افتح المهام' },
+      unassigned: { title: 'بلا مسؤول', hint: 'عملاء ما انوزعوا على أحد', why: '{{count}} بدون مسؤول', do: 'وزّعهم' },
+      movement: { title: 'حركة المسار', hint: 'نسبة التحويل، وكل مرحلة مقارنة بالفترة السابقة', why: '', do: 'افتح المسار' },
+      stage: { qualified: 'مؤهلين', appointments: 'مواعيد', won: 'صفقات' },
+    },
     views: { label: 'العرض', overview: 'اليوم', team: 'الفريق والأتمتة' },
     managerWindow: 'آخر {{days}} يوم، كل المشاريع وكل المسؤولين (ما يتأثر بفلتر المشروع أو المسؤول)',
     startWork: 'ابدأ الشغل',
@@ -2920,6 +2929,7 @@ export default {
     by: { platform: 'حسب المنصة', project: 'حسب المشروع', company: 'حسب الشركة' },
     qualifiedBy: 'المؤهلون',
     unassigned: 'غير مرتبط',
+    byPerson: 'الصرف يتبع الحملة مو الشخص، فما تظهر حملات مع اختيار شخص.',
   },
   weekly: {
     title: 'التقرير الأسبوعي',
@@ -2932,6 +2942,10 @@ export default {
   },
 
   adConnections: {
+    revoke: {
+      unsupported: 'انحذف من عندنا. المنصة ما توفر لنا إلغاء الربط من جهتها، احذف التطبيق من حسابك هناك كمان.',
+      failed: 'انحذف من عندنا، بس المنصة ما أكدت إلغاء الربط. احذف التطبيق من حسابك هناك.',
+    },
     linkedinRealtime: {
       on: 'فوري · {{when}}', off: 'فوري مطفي', unavailable: 'فوري ينتظر المنصة',
       enable: 'فعّل الوصول الفوري', again: 'جدّد التفعيل', done: 'طلبنا من لينكدإن يرسل العملاء فورًا',
@@ -3057,7 +3071,7 @@ export default {
     ranking: 'ترتيب جودة المصادر',
     perLead: 'إيراد/عميل',
     rate: { valid_rate: 'صالح', contactable_rate: 'يمكن التواصل', engaged_rate: 'تفاعل', qualified_rate: 'مؤهل', appointment_rate: 'موعد', won_rate: 'صفقة' },
-    col: { spend: 'الصرف', leads: 'عملاء', valid: 'صالحون', contactable: 'قابلون للتواصل', engaged: 'تفاعلوا', qualified: 'مؤهلون', appointments: 'مواعيد', won: 'صفقات', revenue: 'الإيراد', revenue_per_lead: 'إيراد/عميل', cpl: 'تكلفة العميل', cpql: 'تكلفة المؤهل', cac: 'تكلفة الصفقة', roas: 'العائد' },
+    col: { spend: 'الصرف', leads: 'عملاء', valid: 'صالحون', contactable: 'قابلون للتواصل', engaged: 'تفاعلوا', qualified: 'مؤهلون', appointments: 'مواعيد', won: 'صفقات', revenue: 'الإيراد', revenue_per_lead: 'إيراد/عميل', cpl: 'تكلفة العميل', cpql: 'تكلفة المؤهل', cac: 'تكلفة الصفقة', roas: 'العائد', index: 'مؤشر الجودة' },
   },
   capabilities: {
     name: { oauth: 'ربط بالموافقة', lead_pull: 'سحب العملاء', webhook: 'استقبال مباشر', periodic_sync: 'مزامنة دورية', history_import: 'استيراد السجل', conversions: 'إرسال النتائج للمنصة', messaging: 'مراسلة', reconnect: 'إعادة الربط' },
@@ -4424,6 +4438,7 @@ export default {
     action: { view: 'عرض', create: 'إنشاء', edit: 'تعديل', execute: 'تنفيذ', approve: 'اعتماد', export: 'تصدير', share: 'مشاركة', disable: 'إيقاف' },
   },
   setHome: {
+    group: { workspace: 'مساحة العمل', leads: 'العملاء', messaging: 'الرسائل والتنبيهات', account: 'الحساب والفريق' },
     open: 'فتح', back: 'الإعدادات', on: 'مفعّل', locked: 'مقفل بالباقة', ready: 'جاهز', auto: 'توزيع آلي', manual: 'توزيع يدوي',
     reasonsCount: '{{count}} أسباب خسارة', fieldsCount: '{{count}} حقول',
     scoreLine: 'دافئ من {{warm}} · حار من {{hot}}',
@@ -5021,7 +5036,17 @@ export default {
     title: 'مركز القنوات',
     tone: { ok: 'شغّال', warn: 'جاهز بانتظار أول وصول', error: 'يحتاج تدخل', idle: 'غير مربوط', paused: 'موقوف' },
     stat: { in: 'وصل', out: 'خرج', failed: 'فشل', last: 'آخر مزامنة', next: 'التالية' },
-    action: { connect: 'اربط', reconnect: 'أعد الربط', retry: 'جرّب الحين', resume: 'شغّل', pause: 'أوقف' },
+    action: { connect: 'اربط', reconnect: 'أعد الربط', retry: 'جرّب الحين', resume: 'شغّل', pause: 'أوقف', test: 'افحص' },
+    status: {
+      awaiting_credentials: 'بانتظار مفاتيح المنصة', idle: 'غير مربوط', connected: 'مربوط', expiring: 'قارب على الانتهاء',
+      backing_off: 'في انتظار المحاولة', failing: 'يفشل', reconnect: 'يحتاج موافقة جديدة', paused: 'موقوف',
+    },
+    awaitingTip: 'الربط بضغطة يبدأ لما صاحب المنصة يدخل مفاتيح تطبيق هذي المنصة في اللوحة. وتقدر تلصق التوكن يدوي.',
+    expiresIn: '{{n}} يوم',
+    expiresTip: 'ينتهي الربط في {{date}}. وافق من جديد قبلها.',
+    backoffTip: 'المنصة رفضت آخر الطلبات. المحاولة الجاية الساعة {{time}}.',
+    testOk: 'الربط رد علينا.',
+    testFailed: 'الربط ما رد.',
     paused: 'تم إيقاف القناة.',
     resumed: 'رجعت القناة تشتغل.',
     allGood: 'كل القنوات سليمة',

@@ -34,6 +34,7 @@ class OpsPulse
         $counts = LeadCounters::tally($leads(), ['new_today', 'interested', 'hot', 'needs_follow_up', 'needs_human'], LeadCounters::timezoneFor($user), $target);
 
         $interested = $leads()->whereRaw(LeadCounters::rule('interested'))
+            ->with('project:id,scoring,automation_settings')
             ->get(['leads.id', 'leads.tenant_id', 'leads.project_id', 'leads.status', 'leads.interest_level', 'leads.interest_level_changed_at', 'leads.interest_at', 'leads.last_customer_message_at', 'leads.last_contact_at', 'leads.created_at']);
 
         $late = $interested->filter(fn (Lead $l) => (InterestSla::for($l)['state'] ?? null) === 'breached')->count();

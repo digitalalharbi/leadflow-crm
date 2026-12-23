@@ -92,6 +92,7 @@ class InsightEngine
     private function interestedWaiting(User $user): ?array
     {
         $late = Lead::query()->visibleTo($user)->reorder()->whereIn('leads.interest_level', array_keys(InterestSla::KEYS))->whereNotIn('leads.status', ['won', 'lost', 'invalid', 'no_response'])
+            ->with('project:id,scoring,automation_settings')
             ->limit(500)->get(['leads.id', 'leads.tenant_id', 'leads.project_id', 'leads.status', 'leads.interest_level', 'leads.interest_level_changed_at', 'leads.interest_at', 'leads.last_customer_message_at', 'leads.last_contact_at', 'leads.created_at'])
             ->filter(fn (Lead $l) => (InterestSla::for($l)['state'] ?? null) === 'breached')->count();
 

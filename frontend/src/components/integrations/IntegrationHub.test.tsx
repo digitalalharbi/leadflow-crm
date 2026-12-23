@@ -7,7 +7,8 @@ import i18n from '@/i18n'
 
 const channel = (over: Record<string, unknown>) => ({
   key: 'meta', kind: 'lead_source', tone: 'ok', state: 'live_verified', last_sync_at: null, last_event_at: null, next_run_at: null,
-  rows_in: null, rows_out: null, failed: 0, error: null, action: 'none', can_pause: false, paused: false, integration_id: null, ...over,
+  rows_in: null, rows_out: null, failed: 0, error: null, action: 'none', can_pause: false, paused: false, integration_id: null,
+  status: 'connected', expires_at: null, backing_off_until: null, oauth_available: null, test_via: null, ...over,
 })
 
 const failure = (over: Record<string, unknown>) => ({
@@ -79,5 +80,33 @@ describe('IntegrationHub', () => {
     renderWithProviders(<IntegrationHub onConfigure={vi.fn()} />)
 
     expect((await screen.findAllByRole('button', { name: /إعادة|حاول|retry/i }, { timeout: 6000 })).length).toBeGreaterThan(0)
+  })
+
+  it('names the truth of each connection in one chip and the one thing to press', async () => {
+    const soon = new Date(Date.now() + 3 * 86_400_000).toISOString()
+    mockApi([
+      channel({ key: 'tiktok', tone: 'idle', status: 'awaiting_credentials', action: 'connect', oauth_available: false }),
+      channel({ key: 'meta', tone: 'warn', status: 'expiring', action: 'reconnect', expires_at: soon }),
+      channel({ key: 'snapchat', status: 'connected', action: 'test', test_via: 'ads' }),
+      channel({ key: 'google_ads', tone: 'error', status: 'backing_off', action: 'retry', integration_id: 'x', backing_off_until: new Date(Date.now() + 1_200_000).toISOString() }),
+    ], [])
+    renderWithProviders(<IntegrationHub onConfigure={() => {}} />)
+
+    expect((await screen.findByTestId('status-tiktok')).getAttribute('data-status')).toBe('awaiting_credentials')
+    expect(screen.getByTestId('status-meta').getAttribute('data-status')).toBe('expiring')
+    expect(screen.getByTestId('expires-meta').textContent).toMatch(/3|٣/)
+    expect(screen.getByTestId('backoff-google_ads')).toBeTruthy()
+    expect(screen.getByTestId('action-meta').textContent).toContain('أعد الربط')
+    expect(screen.getByTestId('action-snapchat').textContent).toContain('افحص')
+  })
+
+  it('tests a connection through its own endpoint and reports whether it answered', async () => {
+    mockApi([channel({ key: 'snapchat', status: 'connected', action: 'test', test_via: 'ads' })], [])
+    const post = vi.spyOn(api, 'apiPost').mockResolvedValue({ ok: true } as never)
+    renderWithProviders(<IntegrationHub onConfigure={() => {}} />)
+
+    fireEvent.click(await screen.findByTestId('action-snapchat'))
+
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/ad-connections/snapchat/test', {}))
   })
 })

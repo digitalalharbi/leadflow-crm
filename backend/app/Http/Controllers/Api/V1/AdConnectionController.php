@@ -214,10 +214,21 @@ class AdConnectionController extends Controller
     public function destroy(Request $request, string $platform)
     {
         $this->authorize('create', Integration::class);
-        AdConnection::query()->where('platform', $platform)->update(['is_active' => false, 'credentials' => null]);
-        $this->audit->log('ad_connection.removed', $request->user(), null, ['platform' => $platform]);
+        $connection = AdConnection::query()->where('platform', $platform)->first();
+        // Handed back to the platform first where it documents a way, while the token is still ours to present.
+        $revoke = $connection !== null && $connection->is_active ? app(AdOAuth::class)->revoke($connection) : AdOAuth::REVOKE_NOT_OURS;
 
-        return ApiResponse::success(['connection' => $this->present($platform)]);
+        if ($connection !== null) {
+            // The end dates and the "reconnect" flag belong to the grant that is gone: left behind they would warn about it forever.
+            $connection->forceFill([
+                'is_active' => false, 'credentials' => null, 'last_error' => null,
+                'config' => array_diff_key((array) $connection->config, array_flip(['expires_at', 'access_expires_at', 'needs_reconnect', 'reconnect_reason'])),
+            ])->save();
+        }
+
+        $this->audit->log('ad_connection.removed', $request->user(), null, ['platform' => $platform, 'revoke' => $revoke]);
+
+        return ApiResponse::success(['connection' => $this->present($platform), 'revoke' => $revoke]);
     }
 
     public function leadForms(string $platform)

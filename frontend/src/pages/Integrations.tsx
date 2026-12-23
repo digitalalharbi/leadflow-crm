@@ -10,7 +10,7 @@ import { ApiKeysCard } from '@/components/integrations/ApiKeysCard'
 import { WebhooksCard } from '@/components/integrations/WebhooksCard'
 import { CallSettingsCard } from '@/components/integrations/CallSettingsCard'
 import { AdConnectionsPanel } from '@/components/integrations/AdConnectionsPanel'
-import { IntegrationGrid } from '@/components/integrations/IntegrationGrid'
+import { IntegrationHub } from '@/components/integrations/IntegrationHub'
 import { SyncHistory } from '@/components/integrations/SyncHistory'
 import { SheetSources } from '@/components/integrations/SheetSources'
 import { projectListQuery } from '@/features/leads'
@@ -30,7 +30,7 @@ import { WhatsappSettingsCard } from '@/components/whatsapp/WhatsappSettingsCard
 import { EmailSettingsCard } from '@/components/email/EmailSettingsCard'
 import { ChartCard, IngestionChart, IngestionSources } from '@/components/charts'
 import { fetchIngestion } from '@/features/ingestion'
-import { IntegrationStatusStrip, useHealthRows } from '@/components/integrations/IntegrationStatusStrip'
+import { useHealthRows } from '@/components/integrations/IntegrationStatusStrip'
 import { SourceCard, CopyButton, type SourceCardActions } from '@/components/integrations/SourceCard'
 
 
@@ -377,9 +377,6 @@ export function IntegrationsPage() {
         }
       />
 
-      {/* Above every tab: the question anybody opens this page with is whether anything needs them. */}
-      <IntegrationStatusStrip onFix={goTo} />
-
       <div className="mb-3">
         <Tabs testId="integrations-tabs" value={view} onChange={setView} items={tabs} />
       </div>
@@ -401,7 +398,8 @@ export function IntegrationsPage() {
 
       {view === 'sources' && (
         <div className="space-y-3">
-          <IntegrationGrid onConfigure={goTo} />
+          {/* The command centre: every channel, its failures and the one thing to press. */}
+          <IntegrationHub onConfigure={goTo} />
 
           {isError ? (
             <Card><ErrorState message={translateError(error)} onRetry={() => void refetch()} /></Card>

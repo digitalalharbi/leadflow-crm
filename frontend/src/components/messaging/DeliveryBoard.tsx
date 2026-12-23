@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Mail, MessageCircle } from 'lucide-react'
+import { Mail, MessageCircle, X } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Card, CardBody, EmptyState, ErrorState, Skeleton } from '@/components/ui'
-import { fetchDelivery, type ChannelDelivery } from '@/features/messaging'
+import { fetchAffectedLeads, fetchDelivery, type ChannelDelivery, type Reason } from '@/features/messaging'
 import { formatNumber } from '@/lib/format'
 import { ChoiceChips } from './ChoiceChips'
 import { DeliveryChips } from './DeliveryChips'
-import { FailureReason } from './FailureReason'
+import { FailureReason, FIX_LINK } from './FailureReason'
+import { SenderHealth } from './SenderHealth'
 
 const DAYS = [1, 7, 30, 90] as const
 
@@ -29,6 +31,8 @@ export function DeliveryBoard() {
         <ChoiceChips label={t('messaging.channel')} value={channel} onChange={setChannel} tone="soft" options={[{ key: '', label: t('studio.all') }, { key: 'whatsapp', label: t('messaging.whatsapp') }, { key: 'email', label: t('messaging.email') }]} testId="delivery-channel" />
       </div>
 
+      <SenderHealth />
+
       {isLoading ? (
         <Skeleton className="h-48" />
       ) : isError || !data ? (
@@ -37,7 +41,7 @@ export function DeliveryBoard() {
         <>
           <div className="grid gap-3 lg:grid-cols-2">
             {(['whatsapp', 'email'] as const).filter((c) => data.channels[c]).map((c) => (
-              <ChannelCard key={c} channel={c} data={data.channels[c]!} />
+              <ChannelCard key={c} channel={c} data={data.channels[c]!} days={days} />
             ))}
           </div>
 
@@ -72,14 +76,17 @@ export function DeliveryBoard() {
   )
 }
 
-function ChannelCard({ channel, data }: { channel: 'whatsapp' | 'email'; data: ChannelDelivery }) {
+function ChannelCard({ channel, data, days }: { channel: 'whatsapp' | 'email'; data: ChannelDelivery; days: number }) {
   const { t, i18n } = useTranslation()
+  const [open, setOpen] = useState<Reason | 'opt_out' | null>(null)
   const Icon = channel === 'email' ? Mail : MessageCircle
   const steps = [
     { key: 'sent', value: data.sent },
     { key: 'delivered', value: data.delivered },
     { key: 'read', value: data.read },
     { key: 'replied', value: data.replied },
+    { key: 'bounced', value: data.bounced ?? null },
+    { key: 'opted_out', value: data.opted_out ?? null },
   ] as const
 
   return (
@@ -100,7 +107,11 @@ function ChannelCard({ channel, data }: { channel: 'whatsapp' | 'email'; data: C
                 <span className="h-2 overflow-hidden rounded-full bg-[var(--color-chrome-fill)]">
                   {value !== null && <span className="block h-full rounded-full bg-[var(--brand)]" style={{ width: `${Math.min(100, (value / data.total) * 100)}%` }} />}
                 </span>
-                <span className="text-end font-semibold tabular-nums">{value === null ? '—' : formatNumber(value, i18n.language)}</span>
+                {key === 'opted_out' && value ? (
+                  <button type="button" onClick={() => setOpen(open === 'opt_out' ? null : 'opt_out')} className="text-end font-semibold tabular-nums underline decoration-dotted" data-testid={`delivery-${channel}-optout`}>{formatNumber(value, i18n.language)}</button>
+                ) : (
+                  <span className="text-end font-semibold tabular-nums">{value === null ? '—' : formatNumber(value, i18n.language)}</span>
+                )}
               </li>
             ))}
           </ul>
@@ -110,11 +121,46 @@ function ChannelCard({ channel, data }: { channel: 'whatsapp' | 'email'; data: C
           {data.failures.length === 0 ? (
             <span className="t-caption">{t('messaging.noFailures')}</span>
           ) : (
-            data.failures.map((f) => <FailureReason key={f.group} {...f} />)
+            data.failures.map((f) => (
+              <button key={f.group} type="button" onClick={() => setOpen(open === f.group ? null : f.group)} aria-pressed={open === f.group} className="max-w-full rounded-full focus-visible:outline-2" data-testid={`open-${channel}-${f.group}`}>
+                <FailureReason {...f} plain />
+              </button>
+            ))
           )}
           {data.simulated > 0 && <span className="t-caption" title={t('messaging.simulatedHint')}>{t('messaging.simulated', { n: data.simulated })}</span>}
         </div>
+        {open && <AffectedLeads channel={channel} days={days} group={open} onClose={() => setOpen(null)} />}
       </CardBody>
     </Card>
+  )
+}
+
+/** The people behind one number: a tap on the reason shows who, and each one opens their lead. */
+function AffectedLeads({ channel, days, group, onClose }: { channel: 'whatsapp' | 'email'; days: number; group: Reason | 'opt_out'; onClose: () => void }) {
+  const { t } = useTranslation()
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['messaging-delivery-leads', channel, days, group], queryFn: () => fetchAffectedLeads(days, channel, group) })
+  const fix = group === 'opt_out' ? undefined : FIX_LINK[group]
+
+  return (
+    <div className="space-y-2 rounded-[var(--radius-control)] bg-[var(--color-chrome-fill)] p-2.5" data-testid={`affected-${channel}`}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="t-caption font-semibold">{t(group === 'opt_out' ? 'messaging.metric.opted_out' : `messaging.reason.${group}`)}</span>
+        <span className="flex items-center gap-2">
+          {fix && <Link to={fix} className="t-caption font-semibold text-[var(--brand)]">{t('messaging.fixNow')}</Link>}
+          <button type="button" onClick={onClose} aria-label={t('common.close')} className="rounded-full p-1"><X className="size-4" aria-hidden /></button>
+        </span>
+      </div>
+      {isLoading ? <Skeleton className="h-10" /> : isError || !data ? <ErrorState onRetry={() => void refetch()} /> : data.leads.length === 0 ? (
+        <span className="t-caption">—</span>
+      ) : (
+        <ul className="flex flex-wrap gap-1.5">
+          {data.leads.map((lead) => (
+            <li key={lead.id} className="min-w-0 max-w-full">
+              <Link to={`/leads/${lead.id}`} title={lead.reason ?? lead.name ?? undefined} className="inline-block max-w-full truncate rounded-full bg-[var(--color-surface)] px-2.5 py-1 text-[0.8125rem] font-medium" data-testid="affected-lead">{lead.name || '—'}</Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }

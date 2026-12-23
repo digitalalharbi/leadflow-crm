@@ -6,6 +6,9 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { BillingPanel } from '@/components/billing/BillingPanel'
 import { apiGet, apiPatch, apiPost } from '@/lib/api'
+import { fetchQualificationRules } from '@/features/qualification'
+import { fetchAnomalySettings } from '@/features/anomalySettings'
+import { fetchSelfApproval } from '@/features/selfApproval'
 import { can, useAuth, useEntitled } from '@/stores/auth'
 import type { Thresholds } from '@/features/automation'
 import { useUi } from '@/stores/ui'
@@ -80,6 +83,11 @@ export function SettingsPage() {
   })
 
   const canManage = can.manageTenant(user)
+  // Light status reads for the home cards only; a failed read leaves the dash, never a made-up value.
+  const onHome = asked === null || !canManage
+  const rulesQ = useQuery({ queryKey: ['settings-home', 'qualification'], queryFn: fetchQualificationRules, enabled: canManage && onHome })
+  const alertsQ = useQuery({ queryKey: ['settings-home', 'alerts'], queryFn: () => fetchAnomalySettings(), enabled: canManage && onHome })
+  const approvalQ = useQuery({ queryKey: ['settings-home', 'approvals'], queryFn: () => fetchSelfApproval(), enabled: canManage && onHome })
   const tabs: Tab[] = canManage
     ? ['general', 'branding', 'leads', 'scoring', 'qualify', 'alerts', 'approvals', 'delivery', 'privacy', 'subscription']
     : ['subscription']
@@ -95,6 +103,7 @@ export function SettingsPage() {
   const settings = data?.settings
   const activeReasons = data?.lost_reasons.filter((r) => r.is_active).length ?? 0
   const fieldCount = data?.custom_fields.length ?? 0
+  const alertsOn = alertsQ.data?.alerts.filter((a) => a.enabled).length ?? 0
   const cards: HomeCard[] = [
     ...(canManage ? [
       cardOf('general', <SlidersHorizontal />, settings ? { label: settings.assignment_mode === 'round_robin' ? t('setHome.auto') : t('setHome.manual'), tone: 'info' } : unknown,
@@ -105,9 +114,12 @@ export function SettingsPage() {
         data ? [activeReasons > 0 ? t('setHome.reasonsCount', { count: activeReasons }) : null, fieldCount > 0 ? t('setHome.fieldsCount', { count: fieldCount }) : null].filter(Boolean).join(' · ') || dash : dash),
       cardOf('scoring', <Gauge />, unknown,
         settings ? t('setHome.scoreLine', { warm: settings.score_warm_threshold, hot: settings.score_hot_threshold }) : dash),
-      cardOf('qualify', <Target />, unknown, dash),
-      cardOf('alerts', <BellRing />, unknown, dash),
-      cardOf('approvals', <UserCheck />, unknown, dash),
+      cardOf('qualify', <Target />, rulesQ.data ? { label: rulesQ.data.is_enabled ? t('setHome.on') : t('setHome.off'), tone: rulesQ.data.is_enabled ? 'success' : 'neutral' } : unknown,
+        rulesQ.data?.is_enabled ? t('setHome.minMatches', { count: rulesQ.data.min_matches }) : dash),
+      cardOf('alerts', <BellRing />, alertsQ.data ? (alertsOn > 0 ? { label: t('setHome.on'), tone: 'success' } : { label: t('setHome.off'), tone: 'neutral' }) : unknown,
+        alertsQ.data ? t('setHome.alertsLine', { on: alertsOn, total: alertsQ.data.alerts.length }) : dash),
+      cardOf('approvals', <UserCheck />, approvalQ.data ? { label: approvalQ.data.enabled ? t('setHome.on') : t('setHome.off'), tone: approvalQ.data.enabled ? 'success' : 'neutral' } : unknown,
+        approvalQ.data?.enabled ? t('setHome.approvalsLine', { count: approvalQ.data.actions.length }) : dash),
       cardOf('delivery', <Mail />, unknown, dash),
       cardOf('privacy', <ShieldCheck />, unknown, dash),
     ] : []),

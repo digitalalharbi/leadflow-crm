@@ -4312,6 +4312,7 @@ export default {
     reasonsCount: '{{count}} أسباب خسارة', fieldsCount: '{{count}} حقول',
     scoreLine: 'دافئ من {{warm}} · حار من {{hot}}',
     team: 'الفريق', access: 'الصلاحيات',
+    off: 'متوقف', minMatches: 'يكفي {{count}} معايير', alertsLine: '{{on}} من {{total}} تنبيه شغّال', approvalsLine: 'يمشي فورًا: {{count}} إجراءات',
   },
   permBoard: {
     tab: 'وش يشوف', person: 'الشخص', pickPerson: 'اختر شخصًا', allProjects: 'كل المشاريع',

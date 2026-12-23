@@ -641,6 +641,8 @@ export default {
     outcome: { applied: 'Applied', skipped: 'Skipped', failed: 'Failed' },
     result: { completed: 'Completed', recovered: 'Recovered on another channel', waiting: 'Waiting', needs_human: 'Needs human', failed: 'Failed', skipped: 'Skipped' },
     history: {
+      tries: 'Try {{n}} of {{max}}',
+      nextTry: 'Next try {{time}}',
       approve: 'Approve', ignore: 'Ignore', retry: 'Retry',
       filter: 'Filter by result',
       all: 'All',

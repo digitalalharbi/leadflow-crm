@@ -18,6 +18,8 @@ class LeadMessageResource extends JsonResource
             'subject' => $this->subject,
             'body' => $this->body,
             'status' => $this->status?->value,
+            // Written by the system — a rule or an auto-reply — and not by a person of ours.
+            'automated' => $this->direction?->value === 'outbound' && $this->user_id === null,
 
             'scheduled_for' => $this->scheduled_for?->toIso8601String(),
             'sent_at' => $this->sent_at?->toIso8601String(),

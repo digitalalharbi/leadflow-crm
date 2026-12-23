@@ -29,6 +29,7 @@ interface InboxItem {
   closed: boolean
   channel: 'whatsapp' | 'email' | null
   direction: 'inbound' | 'outbound' | null
+  automated?: boolean
   awaiting_reply: boolean
   preview: string | null
   at: string | null
@@ -201,7 +202,7 @@ export function InboxPage() {
                         {item.stage && <StatusBadge status={item.stage} className="ms-auto !py-0 !text-[0.75rem]" />}
                       </span>
                       <span className="block truncate text-[0.8125rem] text-[var(--color-ink-3)]">
-                        {item.direction === 'outbound' ? `${t('inbox.you')}: ` : ''}
+                        {item.direction === 'outbound' ? `${t(item.automated ? 'whatsapp.automated' : 'inbox.you')}: ` : ''}
                         {item.preview}
                       </span>
                     </span>

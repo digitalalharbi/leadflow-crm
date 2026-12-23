@@ -4,7 +4,8 @@ import { Check, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
-import { Badge, Button, Card, CardBody, CardHeader, Input, Select } from '@/components/ui'
+import { OptionChips } from '@/components/boards/FilterChips'
+import { Badge, Button, Card, CardBody, CardHeader, Input } from '@/components/ui'
 import { completeTask, createTask, fetchTasks, type TaskPriority } from '@/features/tasks'
 import { formatDateTime } from '@/lib/format'
 
@@ -49,9 +50,16 @@ export function LeadTasks({ leadId }: { leadId: string }) {
         >
           <Input label={t('tasks.new')} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} data-testid="task-title" />
           <Input label={t('tasks.due')} type="datetime-local" dir="ltr" value={due} onChange={(e) => setDue(e.target.value)} data-testid="task-due" />
-          <Select label={t('tasks.priority')} value={priority} onChange={(e) => setPriority(e.target.value as TaskPriority)}>
-            {(['urgent', 'high', 'normal', 'low'] as const).map((p) => <option key={p} value={p}>{t(`tasks.priorities.${p}`)}</option>)}
-          </Select>
+          <div className="space-y-1">
+            <span className="t-caption">{t('tasks.priority')}</span>
+            <OptionChips
+              label={t('tasks.priority')}
+              testId="task-priority"
+              value={priority}
+              onChange={(next) => setPriority(next as TaskPriority)}
+              options={(['urgent', 'high', 'normal', 'low'] as const).map((p) => ({ key: p, label: t(`tasks.priorities.${p}`) }))}
+            />
+          </div>
           <Button type="submit" icon={<Plus className="size-4" />} loading={add.isPending} disabled={!title.trim()} data-testid="task-add">{t('tasks.add')}</Button>
         </form>
 

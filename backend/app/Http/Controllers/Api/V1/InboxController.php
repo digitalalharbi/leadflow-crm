@@ -31,11 +31,18 @@ class InboxController extends Controller
             ->whereHas('lead', function ($lead) use ($user, $request) {
                 $lead->visibleTo($user);
 
+                // Whose conversations: mine, or the ones nobody owns yet. Both narrow what visibleTo already allows.
+                if ($request->boolean('mine')) {
+                    $lead->where('assigned_to', $user->id);
+                } elseif ($request->boolean('unassigned')) {
+                    $lead->whereNull('assigned_to');
+                }
+
                 if (filled($search = trim((string) $request->input('search', '')))) {
                     $lead->where('full_name', 'ilike', '%'.addcslashes($search, '%_\\').'%');
                 }
             })
-            ->with('lead:id,uuid,full_name')
+            ->with('lead:id,uuid,full_name,assigned_to', 'lead.assignee:id,name')
             ->latest('id');
 
         if ($request->boolean('awaiting')) {

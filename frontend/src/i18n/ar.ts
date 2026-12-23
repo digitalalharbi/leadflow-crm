@@ -682,6 +682,10 @@ export default {
       error: 'خطأ',
     },
   },
+  picker: {
+    search: 'ابحث',
+    none: 'ما فيه نتيجة',
+  },
   automation: {
     failureFix: 'افتح الإصلاح',
     failureSteps: 'عرض الخطوات',
@@ -3116,6 +3120,9 @@ export default {
     platformNotice: 'تخرج الرسائل الآن عبر خادم المنصة. اربط خادمك لتخرج من عنوان شركتك.',
     host: 'خادم SMTP',
     port: 'المنفذ',
+    provider: 'المزوّد',
+    otherProvider: 'غيره',
+    appPasswordHint: 'Gmail وOutlook يطلبان كلمة مرور تطبيق، مو كلمة مرور حسابك.',
     encryption: 'التشفير',
     username: 'اسم المستخدم',
     password: 'كلمة المرور',
@@ -3624,6 +3631,9 @@ export default {
   },
 
   inbox: {
+    who_all: 'الكل',
+    who_mine: 'لي',
+    who_unassigned: 'بلا مسؤول',
     openLead: 'فتح ملف العميل',
     title: 'صندوق الرسائل',
     show_awaiting: 'بانتظار ردّنا',

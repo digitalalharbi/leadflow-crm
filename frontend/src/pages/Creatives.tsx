@@ -6,7 +6,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, CardBody, Drawer, EmptyState, PageHeader, Select, Skeleton, Textarea } from '@/components/ui'
+import { Button, Card, CardBody, Drawer, EmptyState, PageHeader, Skeleton, Textarea } from '@/components/ui'
 import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
 import { RingProgress, StatusPill, type StatusKey } from '@/components/visual'
 import { platformColor } from '@/components/charts'
@@ -280,10 +280,16 @@ function ProposeModal({ ask, candidates, onClose }: { ask: NonNullable<Ask>; can
       <div className="space-y-4">
         <p className="text-[0.9375rem] font-semibold" dir="auto">{ad.name}</p>
         {kind === 'replace' && (
-          <Select label={t('creatives.replaceWith')} value={replacement} onChange={(e) => setReplacement(e.target.value)}>
-            <option value="">—</option>
-            {others.map((c) => <option key={c.id} value={c.creative!.external_id!}>{c.name}</option>)}
-          </Select>
+          <div className="space-y-1">
+            <span className="t-caption">{t('creatives.replaceWith')}</span>
+            <OptionChips
+              label={t('creatives.replaceWith')}
+              testId="creative-replacement"
+              value={replacement}
+              onChange={(next) => setReplacement(next === replacement ? '' : next)}
+              options={others.map((c) => ({ key: c.creative!.external_id!, label: c.name }))}
+            />
+          </div>
         )}
         <Textarea label={t('proposals.reason')} value={reason} onChange={(e) => setReason(e.target.value)} data-testid="creative-reason" />
       </div>

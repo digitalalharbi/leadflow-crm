@@ -1436,6 +1436,17 @@ export default {
       message_failures: 'رسائل فشل إرسالها (٧ أيام)',
     },
   },
+  home: {
+    startWork: 'ابدأ الشغل',
+    attentionTotal: 'ينتظرون تدخلك',
+    clear: 'كل شي تمام، ما فيه شي معلّق',
+    conversion: 'التحويل',
+    performance: 'من وين يجون',
+    sources: 'المصادر',
+    campaigns: 'الحملات',
+    qualifiedShare: '{{pct}}٪ مؤهل',
+    costPerLead: '{{value}} للعميل',
+  },
   dashboard: {
     greeting: 'مرحبًا{{name}}',
     welcomeBack: 'مرحبًا بعودتك،',

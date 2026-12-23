@@ -91,6 +91,10 @@ counters are being unified by another change, so a remaining difference between 
 
 - Report link cards: copy, edit, preview and email stay as labelled buttons; schedule, analytics, regenerate, pause/resume, duplicate, saved copy, archive, revoke and delete are icon buttons with a name on hover and for screen readers. Same handlers and test ids. `IMPLEMENTED_NOT_VERIFIED`. Frontend only, no tenant-isolation test applies.
 
+### 2026-12-23 — Home redesign (`feat/radical-home`)
+
+- Home order is now: what is waiting on you (one-press rows and a labelled start button), six KPI tiles with change against the previous period, where leads come from (sources, and campaigns for report readers), lead flow, who to start with; then today, ops pulse, journey, insights, manager and operations home. Neutral surface instead of the dark green card. Frontend only, existing endpoints, test ids kept. `IMPLEMENTED_NOT_VERIFIED` until e2e (balance, dashboard, command-center, operations-home) passes in CI and it is seen in a browser.
+
 ### 2026-12-20 — Reports platforms tab on the ring and ranked board (`feat/reports-platforms-board`)
 
 - Reports → Platforms: the grouped bars become the shared ring and ranked board (platform share, switchable measure: leads, qualified, appointments, won). The Dashboard keeps its own platform chart. Frontend only; `IMPLEMENTED_NOT_VERIFIED`.

@@ -70,17 +70,18 @@ class AttributionBackfillTest extends TestCase
     public function test_a_pull_that_meets_a_row_again_gives_its_lead_the_campaign_it_now_names(): void
     {
         $integration = $this->asTenant($this->a['tenant'], fn () => Integration::create([
-            'provider' => 'snapchat', 'name' => 'Snap', 'status' => Integration::CONNECTED, 'is_active' => true,
-            'credentials' => ['access_token' => 'tok', 'ad_account_id' => 'acc'],
+            'provider' => 'tiktok', 'name' => 'TikTok', 'status' => Integration::CONNECTED, 'is_active' => true,
+            'credentials' => ['access_token' => 'tok', 'advertiser_id' => 'acc'],
         ]));
         $row = ['lead_id' => 'L-1', 'full_name' => 'نورة', 'phone_number' => '0553332222'];
 
         // The row was taken on an earlier poll, before its source named a campaign.
         $lead = $this->lead($this->a, ['provider_lead_id' => 'L-1', 'full_name' => 'نورة', 'phone_normalized' => '+966553332222']);
-        $this->asTenant($this->a['tenant'], fn () => LeadSourceEvent::create(['lead_id' => $lead->id, 'provider' => 'snapchat', 'platform' => 'snapchat', 'provider_lead_id' => 'L-1', 'was_duplicate' => false, 'received_at' => now()]));
+        $this->asTenant($this->a['tenant'], fn () => LeadSourceEvent::create(['lead_id' => $lead->id, 'provider' => 'tiktok', 'platform' => 'tiktok', 'provider_lead_id' => 'L-1', 'was_duplicate' => false, 'received_at' => now()]));
         $this->assertNull($lead->campaign_ref_id);
 
-        Http::fake(['adsapi.snapchat.com/*' => Http::response(['leads' => [$row + ['Campaign Name' => 'حملة الشتاء', 'campaign_id' => 'c-1', 'ad_squad_id' => 's-1']]])]);
+        // Snapchat no longer pulls (its leads arrive by signed webhook), so the re-pull is shown on TikTok, which does.
+        Http::fake(['business-api.tiktok.com/*' => Http::response(['code' => 0, 'data' => ['list' => [$row + ['Campaign Name' => 'حملة الشتاء', 'campaign_id' => 'c-1', 'ad_squad_id' => 's-1']]]])]);
         $result = $this->asTenant($this->a['tenant'], fn () => app(LeadPuller::class)->pull($this->a['tenant'], $integration));
 
         $this->assertSame(1, $result['skipped']);

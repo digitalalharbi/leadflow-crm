@@ -1301,6 +1301,17 @@ export default {
       message_failures: 'Messages that failed to send (7 days)',
     },
   },
+  home: {
+    startWork: 'Start working',
+    attentionTotal: 'waiting on you',
+    clear: 'All clear, nothing is waiting',
+    conversion: 'Conversion',
+    performance: 'Where they come from',
+    sources: 'Sources',
+    campaigns: 'Campaigns',
+    qualifiedShare: '{{pct}}% qualified',
+    costPerLead: '{{value}} per lead',
+  },
   dashboard: {
     greeting: 'Welcome{{name}}',
     welcomeBack: 'Welcome back,',

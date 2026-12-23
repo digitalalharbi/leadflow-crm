@@ -94,8 +94,6 @@ export function DashboardPage() {
   // so this only decides what a phone shows before the first tap.
   const [analyticsOpen, setAnalyticsOpen] = useState(false)
 
-  const trend = data?.charts.trend.map((point) => point.count) ?? []
-
   return (
     <>
       <LastUpdated at={dataUpdatedAt} />
@@ -135,35 +133,28 @@ export function DashboardPage() {
         </div>
       ) : (
         <div className="space-y-3">
+          {/* A brand-new workspace has nothing to show: what to do about that comes first, and leaves for good when done. */}
+          <OnboardingChecklist />
+
           {/* Holding → company → project, when the workspace has companies at all. */}
           <Gate element="dashboard.widget.holding"><HoldingOverview /></Gate>
 
-          {/* The numbers first: today in nine answers, then the period's figures — on the first screen, whatever loads below. */}
+          {/*
+            The hierarchy: what is waiting on a person, the six figures with
+            their change, where the leads come from, who to start with.
+          */}
+          <Gate element="dashboard.widget.board">
+            <DashboardBoard data={data} campaigns={canViewReports ? campaigns?.rows ?? null : null} />
+          </Gate>
+
+          {/* What has to happen today, and what is already late. */}
+          <Gate element="dashboard.widget.today"><TodayStrip data={data} /></Gate>
+
+          {/* Today in nine answers and four lights for the machinery. */}
           <Gate element="dashboard.widget.ops_pulse"><OpsPulse /></Gate>
 
-          {/*
-            The reference arrangement: what needs a person (the green card), the
-            month as bars, the headline figure, the funnel, and who to start
-            with. Everything on it is the same data as before, in the same
-            places the tests and the links expect it.
-          */}
-          <Gate element="dashboard.widget.board"><DashboardBoard data={data} trend={trend} /></Gate>
-
-          {/* The operations centre: what needs a person and how everything is doing — ahead of the journey strip. */}
-          <Gate element="dashboard.widget.operations_home"><OperationsHome /></Gate>
-
-          {/* The whole promise in one row: arrived → automated → reached → followed up → waiting for the team → outcome. */}
+          {/* The whole promise in one row: arrived, automated, reached, followed up, waiting for the team, outcome. */}
           <Gate element="dashboard.widget.journey"><JourneyStrip days={journeyDays} /></Gate>
-
-          {/*
-            A brand-new workspace has nothing to show, so the first thing an
-            admin sees should be what to do about that. The checklist takes
-            itself off the page for good once the five steps are done.
-          */}
-          <OnboardingChecklist />
-
-          {/* How today is going, and whether the machinery is healthy. */}
-          
 
           {/* What moved outside its normal range, and the few things to look at first. */}
           <Gate element="dashboard.widget.insights"><InsightCards /></Gate>
@@ -172,8 +163,8 @@ export function DashboardPage() {
           {/* The manager's own screen: figures, SLA, team, sources, funnel and trend. */}
           {can.viewReports(user) && <Gate element="dashboard.widget.manager"><ManagerCommandCenter /></Gate>}
 
-          {/* What has to happen today, and what is already late. */}
-          <Gate element="dashboard.widget.today"><TodayStrip data={data} /></Gate>
+          {/* Campaigns, tracking, automation, revenue, ranking and the month's best. */}
+          <Gate element="dashboard.widget.operations_home"><OperationsHome /></Gate>
 
           {/*
             The six analytics cards stack to roughly sixteen screens on a phone

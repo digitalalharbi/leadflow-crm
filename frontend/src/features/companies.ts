@@ -19,7 +19,8 @@ export interface CompanyMetrics {
   hot: number
   won: number
   new_30d: number
-  conversion_rate: number
+  /** Null when the company has no leads: nothing measured, shown as a dash. */
+  conversion_rate: number | null
 }
 
 export interface CompanyProjectRow {
@@ -32,7 +33,8 @@ export interface CompanyProjectRow {
   hot: number
   won: number
   new_30d: number
-  conversion_rate: number
+  /** Null when the company has no leads: nothing measured, shown as a dash. */
+  conversion_rate: number | null
 }
 
 export interface CompaniesResponse {

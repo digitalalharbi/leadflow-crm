@@ -109,5 +109,8 @@ return [
         'report.section.sales_breakdown' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
         'report.section.loss_reasons' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
         'report.section.automation_share' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
+        // Lead quality along the chain, and marketing against sales. Their cost and revenue figures leave with the cost and revenue sections.
+        'report.section.quality' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
+        'report.section.marketing_sales' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
     ],
 ];

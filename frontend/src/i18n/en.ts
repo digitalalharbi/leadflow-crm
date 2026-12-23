@@ -246,8 +246,8 @@ export default {
     presetHint: { executive_management: 'Marketing, sales, automation and tracking — 30 days with the comparison', marketing: 'Spend, campaigns and attribution', sales: 'The team, the funnel and the visits', client: 'No cost, no revenue', investor: 'Return and reservations — 90 days', partner: 'One partner’s leads only' },
     presetUnavailable: 'Needs a permission you do not hold',
     layouts: { title: 'My layouts', save: 'Save as layout', rename: 'Rename layout', renamed: 'Layout renamed.', copy: 'Copy layout', copied: 'Layout copied.' }, export: { csv: 'Download CSV', xlsx: 'Download Excel', done: 'The file is downloading.' }, draftError: 'The preview could not be built', draftPreview: 'Preview before saving', figures: 'Figures',
-    metric: { leads: 'Leads', interested: 'Interested', visits: 'Visits', reservations: 'Reservations', won: 'Won', spend: 'Spend', cpl: 'Cost per lead', cac: 'Cost per deal', roas: 'Return', revenue: 'Revenue', qualified: 'Qualified', contacted: 'Contacted', response_minutes: 'Response time', score: 'Quality', rate: 'Rate', lost: 'Lost', cost: 'Cost', opportunities: 'Opportunities', quality: 'Lead quality', qualification_rate: 'Qualification rate', conversion_rate: 'Conversion rate', cycle_days: 'Sales cycle', cost_per_opportunity: 'Cost per opportunity', avg_deal: 'Average deal', share: 'Automation share', events: 'Actions', tasks: 'Tasks', takeover_rate: 'Human takeover', estimated_minutes: 'Time saved' },
-    section: { comparison: 'Against the previous period', sources: 'Sources and lead quality', exec_marketing: 'Management: marketing', exec_sales: 'Management: sales', exec_automation: 'Management: automation', exec_tracking: 'Management: tracking', kpi_volume: 'Figures (leads, interested, visits, reservations, won)', kpi_cost: 'Cost (spend, CPL, CAC, ROAS)', kpi_revenue: 'Revenue', funnel: 'Funnel', interested: 'Interested', qualification: 'Qualification', visits: 'Visits', reservations: 'Reservations', trend: 'Daily trend', platforms: 'Platforms', campaigns: 'Campaign table', attribution: 'Attribution', team: 'Sales team', automation: 'Automation', tracking_health: 'Tracking health', insights: 'Insights', recommendations: 'Recommendations', statement: 'Partner statement', sales_intel: 'Sales performance', sales_breakdown: 'Sales breakdown', loss_reasons: 'Loss reasons', automation_share: 'Automation share' },
+    metric: { leads: 'Leads', interested: 'Interested', visits: 'Visits', reservations: 'Reservations', won: 'Won', spend: 'Spend', cpl: 'Cost per lead', cac: 'Cost per deal', roas: 'Return', revenue: 'Revenue', qualified: 'Qualified', contacted: 'Contacted', response_minutes: 'Response time', score: 'Quality', rate: 'Rate', lost: 'Lost', cost: 'Cost', opportunities: 'Opportunities', quality: 'Lead quality', qualification_rate: 'Qualification rate', conversion_rate: 'Conversion rate', cycle_days: 'Sales cycle', cost_per_opportunity: 'Cost per opportunity', avg_deal: 'Average deal', share: 'Automation share', events: 'Actions', tasks: 'Tasks', takeover_rate: 'Human takeover', estimated_minutes: 'Time saved', valid: 'Valid', contactable: 'Reachable', engaged: 'Engaged', appointments: 'Appointments', cpql: 'Cost per qualified', qualified_rate: 'Qualification rate' },
+    section: { comparison: 'Against the previous period', sources: 'Sources and lead quality', exec_marketing: 'Management: marketing', exec_sales: 'Management: sales', exec_automation: 'Management: automation', exec_tracking: 'Management: tracking', kpi_volume: 'Figures (leads, interested, visits, reservations, won)', kpi_cost: 'Cost (spend, CPL, CAC, ROAS)', kpi_revenue: 'Revenue', funnel: 'Funnel', interested: 'Interested', qualification: 'Qualification', visits: 'Visits', reservations: 'Reservations', trend: 'Daily trend', platforms: 'Platforms', campaigns: 'Campaign table', attribution: 'Attribution', team: 'Sales team', automation: 'Automation', tracking_health: 'Tracking health', insights: 'Insights', recommendations: 'Recommendations', statement: 'Partner statement', sales_intel: 'Sales performance', sales_breakdown: 'Sales breakdown', loss_reasons: 'Loss reasons', automation_share: 'Automation share', quality: 'Lead quality', marketing_sales: 'Marketing and sales' },
     layoutHint: 'Order the sections by dragging or with the arrows, switch on what you want, and choose who sees it and for which period.', moveUp: 'Up', moveDown: 'Down', visibility: 'Who sees it', scope: 'Period', scopeReport: 'As the report',
     visibleTo: { public: 'Anyone with the link', team: 'Team only' },
     allowDownload: 'Let the link holder download (Excel, CSV)', compare: 'Compare with the previous period', compareHint: 'Beside every figure, the period before it.', refresh: 'Refresh an open page', refreshEvery: { 30: 'Every 30 seconds', 60: 'Every minute', 300: 'Every 5 minutes', 900: 'Every 15 minutes' },
@@ -1445,6 +1445,15 @@ export default {
     group: 'Group', byCampaign: 'Per campaign', byPlatform: 'Per platform',
   },
   home: {
+    now: {
+      clear: 'All clear',
+      sla: { title: 'First contact', hint: 'New leads nobody has called, past the {{minutes}}-minute promise', why: '{{count}} waiting for a reply', do: 'Call them now' },
+      hot: { title: 'Hot leads', hint: 'High score and still open', why: '{{count}} hot', do: 'Start with them' },
+      tasks: { title: 'Tasks today', hint: 'The number is what is overdue; today\'s follow-ups sit under it', why: '{{count}} overdue · {{today}} today', do: 'Open tasks' },
+      unassigned: { title: 'No owner', hint: 'Leads nobody has been given', why: '{{count}} without an owner', do: 'Assign them' },
+      movement: { title: 'Pipeline movement', hint: 'Conversion, and each stage against the previous period', why: '', do: 'Open pipeline' },
+      stage: { qualified: 'Qualified', appointments: 'Appointments', won: 'Won' },
+    },
     views: { label: 'View', overview: 'Today', team: 'Team and automation' },
     managerWindow: 'Last {{days}} days, all projects and owners (not affected by the project or owner filter)',
     startWork: 'Start working',
@@ -2684,6 +2693,7 @@ export default {
     by: { platform: 'By platform', project: 'By project', company: 'By company' },
     qualifiedBy: 'Qualified',
     unassigned: 'Unassigned',
+    byPerson: 'Spend belongs to a campaign, not a person, so campaigns are not shown for one person.',
   },
   weekly: {
     title: 'Weekly report',
@@ -2696,6 +2706,10 @@ export default {
   },
 
   adConnections: {
+    revoke: {
+      unsupported: 'Removed here. This platform has no way for us to cancel the grant: remove the app from your account there too.',
+      failed: 'Removed here, but the platform did not confirm cancelling the grant. Remove the app from your account there.',
+    },
     linkedinRealtime: {
       on: 'Instant · {{when}}', off: 'Instant is off', unavailable: 'Instant waits for the platform',
       enable: 'Turn on instant leads', again: 'Renew', done: 'LinkedIn was asked to send leads instantly',
@@ -2819,7 +2833,7 @@ export default {
     ranking: 'Source quality ranking',
     perLead: 'Revenue/lead',
     rate: { valid_rate: 'Valid', contactable_rate: 'Reachable', engaged_rate: 'Engaged', qualified_rate: 'Qualified', appointment_rate: 'Booked', won_rate: 'Won' },
-    col: { spend: 'Spend', leads: 'Leads', valid: 'Valid', contactable: 'Reachable', engaged: 'Engaged', qualified: 'Qualified', appointments: 'Appointments', won: 'Won', revenue: 'Revenue', revenue_per_lead: 'Revenue/lead', cpl: 'CPL', cpql: 'CPQL', cac: 'CAC', roas: 'ROAS' },
+    col: { spend: 'Spend', leads: 'Leads', valid: 'Valid', contactable: 'Reachable', engaged: 'Engaged', qualified: 'Qualified', appointments: 'Appointments', won: 'Won', revenue: 'Revenue', revenue_per_lead: 'Revenue/lead', cpl: 'CPL', cpql: 'CPQL', cac: 'CAC', roas: 'ROAS', index: 'Quality index' },
   },
   capabilities: {
     name: { oauth: 'Connect by approval', lead_pull: 'Lead pull', webhook: 'Webhook delivery', periodic_sync: 'Periodic sync', history_import: 'History import', conversions: 'Send results to platform', messaging: 'Messaging', reconnect: 'Reconnect' },
@@ -4064,6 +4078,7 @@ export default {
     },
     action: { view: 'View', create: 'Create', edit: 'Edit', execute: 'Execute', approve: 'Approve', export: 'Export', share: 'Share', disable: 'Disable' }, admin: 'Admin', manager: 'Sales manager', sales: 'Sales rep', super_admin: 'Platform admin' },
   setHome: {
+    group: { workspace: 'Workspace', leads: 'Leads', messaging: 'Messages and alerts', account: 'Account and team' },
     open: 'Open', back: 'Settings', on: 'On', locked: 'Not in plan', ready: 'Ready', auto: 'Auto assign', manual: 'Manual assign',
     reasonsCount: '{{count}} lost reasons', fieldsCount: '{{count}} fields',
     scoreLine: 'Warm from {{warm}} · hot from {{hot}}',
@@ -4604,7 +4619,17 @@ export default {
     title: 'Channel centre',
     tone: { ok: 'Working', warn: 'Ready, waiting for first arrival', error: 'Needs attention', idle: 'Not connected', paused: 'Paused' },
     stat: { in: 'In', out: 'Out', failed: 'Failed', last: 'Last sync', next: 'Next' },
-    action: { connect: 'Connect', reconnect: 'Reconnect', retry: 'Retry now', resume: 'Resume', pause: 'Pause' },
+    action: { connect: 'Connect', reconnect: 'Reconnect', retry: 'Retry now', resume: 'Resume', pause: 'Pause', test: 'Test' },
+    status: {
+      awaiting_credentials: 'Awaiting platform keys', idle: 'Not connected', connected: 'Connected', expiring: 'Ending soon',
+      backing_off: 'Backing off', failing: 'Failing', reconnect: 'Needs approval again', paused: 'Paused',
+    },
+    awaitingTip: 'One-press approval starts once the platform owner enters this platform app keys in the console. You can still paste a token by hand.',
+    expiresIn: '{{n}}d',
+    expiresTip: 'The grant ends on {{date}}. Approve again before then.',
+    backoffTip: 'The platform refused the last calls. Next try at {{time}}.',
+    testOk: 'The connection answered.',
+    testFailed: 'The connection did not answer.',
     paused: 'Channel paused.',
     resumed: 'Channel running again.',
     allGood: 'Every channel is healthy',

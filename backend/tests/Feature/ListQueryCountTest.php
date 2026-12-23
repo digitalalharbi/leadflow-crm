@@ -2,13 +2,22 @@
 
 namespace Tests\Feature;
 
+use App\Enums\IntegrationProvider;
 use App\Models\Appointment;
+use App\Models\EmailDelivery;
 use App\Models\FollowUp;
+use App\Models\Integration;
+use App\Models\IntegrationSyncRun;
 use App\Models\Lead;
 use App\Models\LeadActivity;
 use App\Models\LeadMessage;
 use App\Models\Project;
+use App\Models\PullFailure;
+use App\Models\SheetSource;
+use App\Models\SheetSyncRun;
 use App\Models\Task;
+use App\Models\WebhookDelivery;
+use App\Models\WebhookSubscription;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -28,6 +37,11 @@ class ListQueryCountTest extends TestCase
         '/api/v1/campaigns', '/api/v1/message-templates', '/api/v1/email-messages', '/api/v1/partners', '/api/v1/automation/rules',
         '/api/v1/leads/overview', '/api/v1/dashboard', '/api/v1/audit', '/api/v1/report-shares', '/api/v1/properties',
         '/api/v1/tracking/links', '/api/v1/message-campaigns',
+        // Boards and hubs: each one reads a handful of aggregates and must not grow with the rows behind them.
+        '/api/v1/integrations/sync-health', '/api/v1/integrations/hub', '/api/v1/integrations/hub/failures', '/api/v1/my-day', '/api/v1/my-day/team',
+        '/api/v1/tasks/board', '/api/v1/pipeline/forecast', '/api/v1/reports/boards?sections[]=platforms&sections[]=campaigns&sections[]=sources&sections[]=loss_reasons&sections[]=team&sections[]=funnel', '/api/v1/reports/insights', '/api/v1/reports/drivers',
+        '/api/v1/reports/marketing-sales', '/api/v1/reports/quality', '/api/v1/reports/campaign-quality', '/api/v1/reports/performance',
+        '/api/v1/reports/sales-performance', '/api/v1/reports/sales-intelligence', '/api/v1/reports/sales-team',
     ];
 
     private int $seq = 0;
@@ -45,8 +59,27 @@ class ListQueryCountTest extends TestCase
                 LeadActivity::create(['lead_id' => $lead->id, 'user_id' => $rep->id, 'type' => 'called', 'description' => 'x']);
                 Task::create(['lead_id' => $lead->id, 'assigned_to' => $rep->id, 'created_by' => $rep->id, 'title' => 't', 'due_at' => now()->addDay(), 'status' => 'open']);
                 Appointment::create(['lead_id' => $lead->id, 'project_id' => $project->id, 'assigned_to' => $rep->id, 'created_by' => $rep->id, 'scheduled_at' => now()->addDay(), 'status' => 'scheduled']);
+                $this->growChannels($n);
             }
         });
+    }
+
+    /** A channel in trouble per row: a source with runs and stuck rows, a sheet whose last pass failed, a subscriber and an email that bounced. */
+    private function growChannels(int $n): void
+    {
+        $providers = [IntegrationProvider::Meta, IntegrationProvider::TikTok, IntegrationProvider::Snapchat, IntegrationProvider::GoogleAds, IntegrationProvider::LinkedIn, IntegrationProvider::X];
+        $source = Integration::create(['provider' => $providers[$n % count($providers)], 'name' => 'Source '.$n, 'is_active' => true, 'last_error' => 'HTTP 500 timeout', 'consecutive_failures' => 1, 'last_synced_at' => now()->subHour()]);
+        IntegrationSyncRun::create(['integration_id' => $source->id, 'fetched' => 3, 'created' => 1, 'ran_at' => now()->subMinutes($n)]);
+        PullFailure::create(['integration_id' => $source->id, 'row_key' => 'row'.$n, 'error' => 'phone missing', 'first_failed_at' => now(), 'last_failed_at' => now()]);
+
+        $sheets = Integration::create(['provider' => IntegrationProvider::GoogleSheets, 'name' => 'Sheets '.$n, 'is_active' => true]);
+        $sheet = SheetSource::create(['integration_id' => $sheets->id, 'spreadsheet_id' => 'x'.$n, 'sheet_name' => 'Leads', 'is_active' => true]);
+        SheetSyncRun::create(['sheet_source_id' => $sheet->id, 'trigger' => 'schedule', 'status' => SheetSyncRun::FAILED, 'error' => 'header missing', 'started_at' => now(), 'finished_at' => now()]);
+
+        $hook = WebhookSubscription::create(['name' => 'Hook '.$n, 'url' => 'https://example.test/hook'.$n, 'secret' => 'whsec_test', 'events' => ['lead.created'], 'is_active' => true]);
+        WebhookDelivery::create(['tenant_id' => $hook->tenant_id, 'subscription_id' => $hook->id, 'event' => 'lead.created', 'event_id' => (string) str()->uuid(), 'payload' => [], 'status' => WebhookDelivery::FAILED, 'attempts' => 3, 'error' => 'HTTP 500']);
+
+        EmailDelivery::create(['kind' => 'alert', 'to_email' => 'n'.$n.'@example.test', 'subject' => 's', 'html' => '<p>x</p>', 'provider' => 'smtp', 'status' => EmailDelivery::FAILED, 'attempts' => 3, 'max_attempts' => 3, 'last_error' => 'timeout', 'idempotency_key' => 'k'.$n, 'failed_at' => now()]);
     }
 
     private function queries(string $url, $admin): int

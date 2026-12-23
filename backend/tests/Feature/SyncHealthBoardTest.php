@@ -132,4 +132,24 @@ class SyncHealthBoardTest extends TestCase
         $sales = $this->makeUser($this->a['tenant'], Role::Sales);
         $this->actingAs($sales)->getJson('/api/v1/integrations/sync-health')->assertForbidden();
     }
+
+    public function test_a_source_with_a_long_history_reports_the_newest_dozen_and_the_whole_day(): void
+    {
+        $mine = $this->source($this->a, 'tiktok');
+        $theirs = $this->source($this->b, 'tiktok');
+
+        foreach (range(1, 30) as $minutes) {
+            $this->recordRun($this->a, $mine, ['fetched' => $minutes, 'created' => 1, 'ran_at' => now()->subMinutes($minutes)]);
+            $this->recordRun($this->b, $theirs, ['fetched' => 999, 'created' => 9, 'ran_at' => now()->subSeconds($minutes)]);
+        }
+
+        $row = $this->row($this->board($this->a), 'tiktok');
+
+        $this->assertCount(12, $row['trend']);
+        // The last run is the newest of mine (one minute ago), never the other workspace's.
+        $this->assertSame(1, $row['last_run']['fetched']);
+        // The day still counts every run of the day, not only the twelve of the trend.
+        $this->assertSame(30, $row['day']['runs']);
+        $this->assertSame(30, $row['day']['created']);
+    }
 }

@@ -82,7 +82,7 @@ function Tiles({ m }: { m?: CompanyMetrics }) {
         {formatNumber(m?.hot ?? 0)}
       </span>
       <span className="text-[0.9375rem] tabular-nums text-[var(--color-ink-muted)]">
-        {formatNumber(m?.conversion_rate ?? 0)}%
+        {m?.conversion_rate == null ? '—' : `${formatNumber(m.conversion_rate)}%`}
       </span>
     </span>
   )
@@ -142,7 +142,7 @@ function CompanyLevel({
                         <Flame className="me-0.5 inline size-3" aria-hidden />
                         {formatNumber(project.hot)}
                       </span>
-                      <span>{formatNumber(project.conversion_rate)}%</span>
+                      <span>{project.conversion_rate == null ? '—' : `${formatNumber(project.conversion_rate)}%`}</span>
                     </span>
                   </Link>
                 </li>

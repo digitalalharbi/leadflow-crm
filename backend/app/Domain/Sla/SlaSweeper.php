@@ -55,7 +55,7 @@ class SlaSweeper
             ->whereNull('first_contact_at')
             ->whereNotNull('assigned_to')
             ->whereIn('status', [LeadStatus::New->value, LeadStatus::Contacted->value])
-            ->with(['project:id,automation_settings', 'assignee'])
+            ->with(['project:id,automation_settings,scoring', 'assignee'])
             // Newest first: a backlog of old ones must not keep a new lead from being looked at.
             ->orderByDesc('created_at')
             ->limit(2000)

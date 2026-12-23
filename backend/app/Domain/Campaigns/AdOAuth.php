@@ -3,7 +3,9 @@
 namespace App\Domain\Campaigns;
 
 use App\Models\AdConnection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 /**
@@ -141,6 +143,54 @@ class AdOAuth
         if ($connection->platform === 'snapchat' && filled($refresh)) {
             Cache::forget('ad-token:'.$connection->id.':'.md5((string) $refresh));
         }
+    }
+
+    public const REVOKED = 'revoked';
+
+    public const REVOKE_FAILED = 'failed';
+
+    /** The platform documents no way for an app to hand a grant back, so the person removes the app on its side. */
+    public const REVOKE_UNSUPPORTED = 'unsupported';
+
+    /** A token the person pasted is theirs and may serve other tools: it is dropped here and never revoked. */
+    public const REVOKE_NOT_OURS = 'not_ours';
+
+    /**
+     * Hands an approved grant back to the platform where its documentation says an app may, so a removed connection is
+     * not still authorised there. Google Ads: the revoke endpoint. Meta: removing the app's permissions from the person.
+     * Snapchat, LinkedIn and TikTok document no such call for the Marketing/Ads APIs, so nothing is invented for them:
+     * the grant simply ends when it expires or the person removes the app from their account on the platform.
+     * Best effort; the caller drops its own copy whatever this answers. Never logs a token or a reply body.
+     *
+     * @return self::REVOKED|self::REVOKE_FAILED|self::REVOKE_UNSUPPORTED|self::REVOKE_NOT_OURS
+     */
+    public function revoke(AdConnection $connection): string
+    {
+        if ($connection->setting('via') !== 'oauth') {
+            return self::REVOKE_NOT_OURS;
+        }
+
+        try {
+            if ($connection->platform === 'google_ads') {
+                $token = $connection->credential('refresh_token') ?: $connection->credential('access_token');
+
+                return filled($token) && Http::asForm()->timeout(10)->post('https://oauth2.googleapis.com/revoke', ['token' => $token])->successful()
+                    ? self::REVOKED : self::REVOKE_FAILED;
+            }
+
+            if ($connection->platform === 'meta') {
+                $token = $connection->credential('access_token');
+
+                return filled($token) && Http::timeout(10)->delete('https://graph.facebook.com/'.config('integrations.meta.graph_version').'/me/permissions', ['access_token' => $token])->successful()
+                    ? self::REVOKED : self::REVOKE_FAILED;
+            }
+        } catch (\Throwable $e) {
+            Log::info('ad_revoke_failed', ['platform' => $connection->platform, 'exception' => $e::class]);
+
+            return self::REVOKE_FAILED;
+        }
+
+        return self::REVOKE_UNSUPPORTED;
     }
 
     /** Replaces whatever was there: an approval is a new connection, and nothing is proven until it syncs. */

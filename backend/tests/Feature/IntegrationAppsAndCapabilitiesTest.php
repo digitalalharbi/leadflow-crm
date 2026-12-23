@@ -151,9 +151,13 @@ class IntegrationAppsAndCapabilitiesTest extends TestCase
     {
         $matrix = (new IntegrationCapabilities)->matrix();
 
-        foreach (['tiktok', 'snapchat', 'linkedin', 'meta'] as $platform) {
+        foreach (['tiktok', 'linkedin', 'meta'] as $platform) {
             $this->assertNotNull($matrix[$platform]['lead_pull']['status'], "$platform pulls leads in code");
         }
+        // Snapchat's API lists no leads; it pushes them by signed webhook.
+        $this->assertNull($matrix['snapchat']['lead_pull']['status']);
+        $this->assertSame('platform_pushes_only', $matrix['snapchat']['lead_pull']['reason']);
+        $this->assertNotNull($matrix['snapchat']['webhook']['status']);
         // The conversions column follows the exporters that exist in code, platform by platform.
         $exporters = app(ExporterRegistry::class);
         foreach (['meta', 'tiktok', 'snapchat', 'google_ads', 'linkedin', 'x'] as $platform) {

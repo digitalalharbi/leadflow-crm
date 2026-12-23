@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  GitBranch, Mail, Megaphone, MessageCircle, Music2, Phone, RefreshCw, Search, Sheet, Webhook,
+  GitBranch, Inbox, Mail, Megaphone, MessageCircle, Music2, Phone, RefreshCw, Search, Sheet, Webhook,
   Ghost, Briefcase,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -25,6 +25,7 @@ const ICON: Record<string, LucideIcon> = {
   google_sheets: Sheet,
   whatsapp: MessageCircle,
   email: Mail,
+  mailbox: Inbox,
   calls: Phone,
   github: GitBranch,
 }
@@ -85,6 +86,7 @@ export interface HealthRow {
     | 'not_connected'
     | 'awaiting_first_event'
     | 'no_provider_selected'
+    | 'needs_reconnect'
     | null
 }
 

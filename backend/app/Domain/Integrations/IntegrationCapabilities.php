@@ -48,9 +48,10 @@ class IntegrationCapabilities
             'history_import' => self::IMPLEMENTED, 'conversions' => self::IMPLEMENTED, 'reconnect' => self::IMPLEMENTED,
             'messaging' => [null, 'not_offered'],
         ],
+        // Leads come by a signed webhook per form; the Marketing API has no call that lists them.
         'snapchat' => [
-            'oauth' => self::IMPLEMENTED, 'lead_pull' => self::IMPLEMENTED, 'webhook' => [null, 'platform_has_no_push'], 'periodic_sync' => self::IMPLEMENTED,
-            'history_import' => self::IMPLEMENTED, 'conversions' => [null, 'not_built'], 'reconnect' => self::IMPLEMENTED,
+            'oauth' => self::IMPLEMENTED, 'lead_pull' => [null, 'platform_pushes_only'], 'webhook' => self::IMPLEMENTED, 'periodic_sync' => self::IMPLEMENTED,
+            'history_import' => [null, 'platform_pushes_only'], 'conversions' => [null, 'not_built'], 'reconnect' => self::IMPLEMENTED,
             'messaging' => [null, 'not_offered'],
         ],
         'google_ads' => [

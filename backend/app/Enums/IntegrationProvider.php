@@ -16,6 +16,9 @@ enum IntegrationProvider: string
     case GitHub = 'github';
     case TwilioVoice = 'twilio_voice';
     case Email = 'email';
+    /** A workspace's own Gmail or Outlook account, connected by OAuth: sends and reads its email. */
+    case Gmail = 'gmail';
+    case Outlook = 'outlook';
     case Manual = 'manual';
     /** A landing page of ours: the form on it is a lead source, and the link that opened it says which. */
     case LandingForm = 'landing_form';
@@ -40,7 +43,7 @@ enum IntegrationProvider: string
             // the product got built — neither is a lead source. A lead that
             // first appears over WhatsApp keeps whatever platform brought it in,
             // and GitHub never creates one at all.
-            self::Whatsapp, self::GitHub, self::TwilioVoice, self::Email, self::Manual => Platform::Manual,
+            self::Whatsapp, self::GitHub, self::TwilioVoice, self::Email, self::Gmail, self::Outlook, self::Manual => Platform::Manual,
             self::LandingForm => Platform::LandingPage,
         };
     }

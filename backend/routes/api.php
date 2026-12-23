@@ -51,6 +51,7 @@ use App\Http\Controllers\Api\V1\ImportController;
 use App\Http\Controllers\Api\V1\InboxController;
 use App\Http\Controllers\Api\V1\InsightController;
 use App\Http\Controllers\Api\V1\IntegrationController;
+use App\Http\Controllers\Api\V1\IntegrationHubController;
 use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\JourneyController;
 use App\Http\Controllers\Api\V1\LandingFormController;
@@ -440,6 +441,11 @@ Route::prefix('v1')->group(function () {
             Route::delete('/leads/{uuid}/emails/{message}', [LeadEmailController::class, 'cancel']);
             Route::post('/leads/{uuid}/email-opt-out', [LeadEmailController::class, 'optOut']);
             Route::get('/email/capability', [EmailSettingsController::class, 'capability']);
+            // The mailboxes a person may send from (the workspace's and their own), and connecting or letting go of their own.
+            Route::get('/email/mailboxes', [MailboxController::class, 'mine']);
+            Route::post('/email/mailboxes/{provider}/authorize', [MailboxController::class, 'authorizePersonal'])->whereIn('provider', ['gmail', 'outlook'])->middleware('throttle:20,1');
+            Route::post('/email/mailboxes/{uuid}/sync', [MailboxController::class, 'syncConnection'])->middleware('throttle:10,1');
+            Route::delete('/email/mailboxes/{uuid}', [MailboxController::class, 'disconnectConnection']);
 
             // Qualification
             Route::get('/qualification/options', [QualificationController::class, 'options']);
@@ -737,6 +743,10 @@ Route::prefix('v1')->group(function () {
             // ones are written. Computed from evidence, never asserted.
             Route::get('/integrations/health', [IntegrationController::class, 'health']);
             Route::get('/integrations/capabilities', [IntegrationController::class, 'capabilities']);
+            // One board for every channel, its failures, and trying them again.
+            Route::get('/integrations/hub', [IntegrationHubController::class, 'show']);
+            Route::get('/integrations/hub/failures', [IntegrationHubController::class, 'failures']);
+            Route::post('/integrations/hub/retry', [IntegrationHubController::class, 'retry'])->middleware('throttle:20,1');
             Route::post('/integrations/sync', [IntegrationController::class, 'syncAll']);
             Route::get('/integrations/sync-runs', [IntegrationController::class, 'syncRuns']);
             Route::post('/integrations', [IntegrationController::class, 'store']);
@@ -784,6 +794,10 @@ Route::prefix('v1')->group(function () {
             Route::post('/integrations/mailbox/{provider}/test', [MailboxController::class, 'test'])->whereIn('provider', ['gmail', 'outlook'])->middleware('throttle:10,1');
             Route::post('/integrations/mailbox/{provider}/sync', [MailboxController::class, 'sync'])->whereIn('provider', ['gmail', 'outlook'])->middleware('throttle:10,1');
             Route::delete('/integrations/mailbox/{provider}', [MailboxController::class, 'disconnect'])->whereIn('provider', ['gmail', 'outlook']);
+            // One mailbox by its id: the workspace's or a person's own (an admin sees and manages all of them).
+            Route::post('/integrations/mailbox/connections/{uuid}/test', [MailboxController::class, 'testConnection'])->middleware('throttle:10,1');
+            Route::post('/integrations/mailbox/connections/{uuid}/sync', [MailboxController::class, 'syncConnection'])->middleware('throttle:10,1');
+            Route::delete('/integrations/mailbox/connections/{uuid}', [MailboxController::class, 'disconnectConnection']);
 
             Route::post('/integrations/google/authorize', [GoogleOAuthController::class, 'start']);
             Route::post('/integrations/google/picker', [GoogleOAuthController::class, 'picker']);

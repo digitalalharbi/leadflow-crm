@@ -41,6 +41,8 @@ class MailboxOAuthController extends Controller
             return $this->back($provider, 'invalid_state');
         }
 
+        $personal = ($payload['scope'] ?? 'workspace') === 'personal';
+
         // The verifier is spent by the first return that reaches here, good or bad: a state cannot be tried twice.
         $verifier = Cache::pull('mailbox-oauth:'.$payload['nonce']);
 
@@ -49,45 +51,52 @@ class MailboxOAuthController extends Controller
         }
 
         if (filled($error = $request->string('error')->toString())) {
-            return $this->back($provider, $error === 'access_denied' ? 'declined' : 'refused');
+            return $this->back($provider, $error === 'access_denied' ? 'declined' : 'refused', $personal);
         }
 
         if (blank($code = $request->string('code')->toString())) {
-            return $this->back($provider, 'no_code');
+            return $this->back($provider, 'no_code', $personal);
         }
 
         $tenant = Tenant::find($payload['tenant']);
         $user = User::find($payload['user']);
 
-        // Whoever started it must still be an admin of that workspace: a person removed in the meantime cannot finish.
-        if (! $tenant || ! $user || (int) $user->tenant_id !== (int) $tenant->id || ! $user->is_active || ! $user->isAdmin()) {
-            return $this->back($provider, 'invalid_state');
+        // Whoever started it must still belong to that workspace: a person removed in the meantime cannot finish. The
+        // workspace's shared mailbox is an admin's to connect; a personal one is its own person's.
+        if (! $tenant || ! $user || (int) $user->tenant_id !== (int) $tenant->id || ! $user->is_active
+            || ($personal ? $user->isExternal() : ! $user->isAdmin())) {
+            return $this->back($provider, 'invalid_state', $personal);
         }
 
         try {
             $tokens = $this->oauth->exchange($provider, $code, $verifier);
             $profile = $this->oauth->profile($provider, $tokens['access_token']);
         } catch (RuntimeException $e) {
-            return $this->back($provider, $e->getMessage());
+            return $this->back($provider, $e->getMessage(), $personal);
         }
 
         // Inside the workspace's own context, explicitly: nothing about this request carries a tenant.
-        $this->tenants->withTenant($tenant, function () use ($provider, $tokens, $profile, $user) {
-            $other = $provider === Mailbox::OUTLOOK ? Mailbox::GMAIL : Mailbox::OUTLOOK;
-            $existing = Integration::where('provider', Mailbox::enum($other)->value)->first();
+        $this->tenants->withTenant($tenant, function () use ($provider, $tokens, $profile, $user, $personal) {
+            $ownerId = $personal ? $user->id : null;
 
-            // One mailbox sends for a workspace. Connecting the second lets go of the first, and the trail says so.
-            if ($existing && $existing->status !== Integration::NOT_CONNECTED) {
+            // One mailbox is the workspace's shared one, and one is each person's own. Connecting a second of the
+            // same kind lets go of the first (a different account), and the trail says so.
+            $replaced = Integration::whereIn('provider', array_map(fn (string $p) => Mailbox::enum($p)->value, Mailbox::PROVIDERS))->get()
+                ->filter(fn (Integration $i) => Mailbox::ownerId($i) === $ownerId
+                    && $i->status !== Integration::NOT_CONNECTED
+                    && ! (Mailbox::providerOf($i) === $provider && strtolower((string) ($i->config['address'] ?? '')) === $profile['address']));
+
+            foreach ($replaced as $existing) {
                 $this->oauth->revoke($existing);
-                $this->audit->log('mailbox.replaced', $user, $existing, ['provider' => $other, 'by' => $provider]);
+                $this->audit->log('mailbox.replaced', $user, $existing, ['provider' => Mailbox::providerOf($existing), 'by' => $provider]);
             }
 
-            $connection = $this->oauth->store($provider, $tokens, $profile);
+            $connection = $this->oauth->store($provider, $tokens, $profile, $ownerId);
 
-            $this->audit->log('mailbox.connected', $user, $connection, ['provider' => $provider, 'scope' => $tokens['scope']]);
+            $this->audit->log('mailbox.connected', $user, $connection, ['provider' => $provider, 'scope' => $tokens['scope'], 'personal' => $personal]);
         });
 
-        return $this->back($provider, null);
+        return $this->back($provider, null, $personal);
     }
 
     /** @return array{tenant:int,user:int,provider:string,nonce:string}|null */
@@ -114,11 +123,12 @@ class MailboxOAuthController extends Controller
         return $payload;
     }
 
-    private function back(string $provider, ?string $reason)
+    private function back(string $provider, ?string $reason, bool $personal = false)
     {
         $app = rtrim((string) config('integrations.app_url'), '/');
 
-        return redirect()->away($app.'/integrations?mailbox='.$provider.'&result='.($reason === null ? 'connected' : 'error')
-            .($reason === null ? '' : '&reason='.urlencode($reason)).'#settings-email');
+        // A person's own mailbox is connected from the conversation, and they may not have the integrations screen.
+        return redirect()->away($app.($personal ? '/inbox' : '/integrations').'?mailbox='.$provider.'&result='.($reason === null ? 'connected' : 'error')
+            .($reason === null ? '' : '&reason='.urlencode($reason)).($personal ? '' : '#settings-email'));
     }
 }

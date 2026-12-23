@@ -203,18 +203,28 @@ class MailboxOAuth
     }
 
     /**
-     * Stores the grant against the workspace's one connection to this provider.
+     * Stores the grant against the connection for this account.
+     *
+     * A connection is one provider account: connecting the same address again updates its row (and carries on where
+     * its reading stopped); a different address is a row of its own. `$ownerId` makes it a person's own mailbox
+     * rather than the workspace's shared one.
      *
      * `inbound_cursor` starts at the moment of connecting: a mailbox's history is somebody's private mail, and only
      * what arrives from now on is read.
      */
-    public function store(string $provider, array $tokens, array $profile): Integration
+    public function store(string $provider, array $tokens, array $profile, ?int $ownerId = null): Integration
     {
-        $connection = Integration::firstOrNew(['provider' => Mailbox::enum($provider)->value]);
-        $sameAccount = ($connection->config['address'] ?? null) === $profile['address'];
+        $enum = Mailbox::enum($provider)->value;
+        $rows = Integration::where('provider', $enum)->get();
+        $connection = $rows->first(fn (Integration $i) => strtolower((string) ($i->config['address'] ?? '')) === $profile['address'] && Mailbox::ownerId($i) === $ownerId)
+            // A disconnected shared row left by an earlier connection is reused rather than piling up.
+            ?? ($ownerId === null ? $rows->first(fn (Integration $i) => ! Mailbox::isPersonal($i) && $i->status === Integration::NOT_CONNECTED && blank($i->config['address'] ?? null)) : null)
+            ?? new Integration(['provider' => $enum]);
+        $sameAccount = strtolower((string) ($connection->config['address'] ?? '')) === $profile['address'];
 
         $connection->fill([
-            'name' => Mailbox::label($provider),
+            // Unique per workspace and provider by its address: two accounts of one provider can live side by side.
+            'name' => Mailbox::label($provider).' · '.$profile['address'],
             'status' => Integration::CONNECTED,
             'is_active' => true,
             'last_error' => null,
@@ -225,6 +235,7 @@ class MailboxOAuth
         $connection->config = array_merge($connection->config ?? [], [
             'address' => $profile['address'],
             'name' => $profile['name'],
+            'owner_user_id' => $ownerId,
             // Reconnecting the same account carries on where it stopped; a different account starts from now.
             'inbound_cursor' => $sameAccount ? ($connection->config['inbound_cursor'] ?? now()->toIso8601String()) : now()->toIso8601String(),
         ]);

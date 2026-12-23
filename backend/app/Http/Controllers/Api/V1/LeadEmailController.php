@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Mail\Mailbox\Mailbox;
 use App\Domain\Privacy\SuppressionList;
 use App\Enums\ActivityType;
 use App\Enums\MessageChannel;
@@ -13,6 +14,7 @@ use App\Models\LeadMessage;
 use App\Models\MessageTemplate;
 use App\Models\Suppression;
 use App\Services\AuditLogger;
+use App\Services\Email\EmailManager;
 use App\Services\Email\EmailSender;
 use App\Services\Leads\ActivityLogger;
 use App\Support\ApiResponse;
@@ -25,6 +27,7 @@ class LeadEmailController extends Controller
 {
     public function __construct(
         private EmailSender $sender,
+        private EmailManager $email,
         private ActivityLogger $activities,
         private AuditLogger $audit,
     ) {}
@@ -39,7 +42,21 @@ class LeadEmailController extends Controller
             'body' => ['nullable', 'string', 'max:20000'],
             'template_uuid' => ['nullable', 'uuid'],
             'scheduled_for' => ['nullable', 'date', 'after:now', 'before:+90 days'],
+            'mailbox' => ['nullable', 'uuid'],
         ]);
+
+        // A mailbox the sender may use: the workspace's, or their own. Another person's is not found, not refused.
+        $mailboxId = null;
+
+        if (filled($data['mailbox'] ?? null)) {
+            $chosen = $this->email->mailboxes()->firstWhere('uuid', $data['mailbox']);
+
+            if (! $chosen || (Mailbox::isPersonal($chosen) && Mailbox::ownerId($chosen) !== (int) $request->user()->id)) {
+                return ApiResponse::error('That mailbox is not available.', ['mailbox' => ['mailbox.not_available']], 422);
+            }
+
+            $mailboxId = $chosen->id;
+        }
 
         $at = filled($data['scheduled_for'] ?? null) ? Carbon::parse($data['scheduled_for']) : null;
 
@@ -56,8 +73,8 @@ class LeadEmailController extends Controller
 
         try {
             $message = $template
-                ? $this->sender->sendSaved($lead, $template, $request->user(), $data['subject'] ?? null, $data['body'] ?? null, $at)
-                : $this->sender->send($lead, (string) ($data['subject'] ?? ''), (string) ($data['body'] ?? ''), $request->user(), at: $at);
+                ? $this->sender->sendSaved($lead, $template, $request->user(), $data['subject'] ?? null, $data['body'] ?? null, $at, mailboxId: $mailboxId)
+                : $this->sender->send($lead, (string) ($data['subject'] ?? ''), (string) ($data['body'] ?? ''), $request->user(), at: $at, mailboxId: $mailboxId);
         } catch (RuntimeException $e) {
             return ApiResponse::error($e->getMessage(), null, 422);
         }

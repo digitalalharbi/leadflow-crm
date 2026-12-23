@@ -9,11 +9,13 @@ use App\Models\Integration;
 use App\Models\Lead;
 use App\Models\Tenant;
 use App\Support\CsvWriter;
+use App\Support\JobFailures;
 use App\Support\TenantContext;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * An optional copy of a new lead on a spreadsheet the company chose. Mohtam stays the source of truth: this runs after the lead
@@ -75,5 +77,13 @@ class MirrorLeadToSheet implements ShouldQueue
                 ImportantAlerts::integrationFailure($this->tenantId, 'sheet_mirror_failed', 'mirror:'.$this->spreadsheetId);
             }
         });
+    }
+
+    /** The copy on the sheet is lost; the lead is not. The admins are told once a day, and the trail records which lead. */
+    public function failed(?Throwable $e): void
+    {
+        ImportantAlerts::integrationFailure($this->tenantId, 'sheet_mirror_failed', 'mirror:'.$this->spreadsheetId);
+
+        JobFailures::record($this->tenantId, 'MirrorLeadToSheet', $e, null, ['lead_id' => $this->leadId]);
     }
 }

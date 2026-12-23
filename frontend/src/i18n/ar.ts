@@ -2008,7 +2008,7 @@ export default {
     title: 'الحملات', name: 'اسم الحملة', template: 'الرسالة', who: 'لمن', source: 'المصدر', project: 'المشروع', delivery: { pending: 'بالانتظار', sent: 'أُرسلت', delivered: 'وصلت', read: 'فُتحت', failed: 'فشلت' }, save: 'حفظ كمسودة', empty: 'ما فيه حملات بعد',
     audience: '{{n}} عميل', approve: 'اعتماد وإرسال ({{n}})', cancel: 'إلغاء', saved: 'حُفظت المسودة.', approved: 'اعتُمدت وبدأ الإرسال.',
     result: 'أُرسل {{sent}} · تخطّى {{skipped}}',
-    state: { draft: 'مسودة', approved: 'معتمدة', scheduled: 'مجدولة', sending: 'يُرسل', done: 'اكتملت', cancelled: 'ملغاة' },
+    state: { draft: 'مسودة', approved: 'معتمدة', scheduled: 'مجدولة', sending: 'يُرسل', done: 'اكتملت', cancelled: 'ملغاة', failed: 'تعثّرت' },
     start: { label: 'البدء', now: 'الحين', evening: 'اليوم ٦ مساءً', morning: 'بكرة ٩ صباحاً', pick: 'وقت ثاني' },
     approveLater: 'اعتماد وجدولة ({{n}})', cancelSchedule: 'إلغاء الجدولة', scheduledToast: 'اعتُمدت وبتبدأ بالوقت اللي اخترته.',
     engagement: { opened: 'الفتح', clicked: 'النقر', note: 'فتح الإيميل والنقر عليه ما يُسجَّل بعد، عشان كذا ما نعرض نسبة.' },

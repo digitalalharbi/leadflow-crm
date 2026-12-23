@@ -32,6 +32,7 @@ import {
 } from '@/lib/formBuilder'
 import { can, useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
+import { Hint } from '@/components/boards/Hint'
 
 interface Doc extends Draft {
   basics: Basics
@@ -357,8 +358,7 @@ export function FormBuilderPage() {
       {published !== null && (
         <div role="dialog" aria-modal="true" aria-label={t('hub.builder.published.title')} className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" data-testid="published-dialog">
           <div className="w-full max-w-md space-y-3 rounded-2xl bg-[var(--color-surface)] p-5 shadow-xl">
-            <h2 className="text-[1.25rem] font-extrabold">{t('hub.builder.published.title', { n: published })}</h2>
-            <p className="text-[0.9375rem] text-[var(--color-ink-muted)]">{t('hub.builder.published.body')}</p>
+            <h2 className="flex items-center gap-1 text-[1.25rem] font-extrabold">{t('hub.builder.published.title', { n: published })}<Hint text={t('hub.builder.published.body')} /></h2>
             {(links ?? []).length === 0 ? <p className="text-[0.9375rem]">{t('hub.builder.published.noLink')}</p> : (
               <ul className="space-y-1.5">
                 {(links ?? []).map((l) => (

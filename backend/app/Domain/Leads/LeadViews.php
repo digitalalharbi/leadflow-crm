@@ -18,6 +18,8 @@ class LeadViews
     public const KEYS = [
         'needs_human', 'no_reply', 'high_value', 'new_today', 'qualified', 'stalled', 'interested',
         'hot', 'awaiting_contact', 'overdue', 'needs_follow_up', 'priority', 'unassigned', 'replied', 'uncontacted', 'wrong_fit', 'attention', 'attention_all',
+        'hot_unassigned', 'no_reply_48h', 'due_today', 'mine_today',
+
         'not_qualified', 'needs_review', 'unassessed',
     ];
 
@@ -25,15 +27,15 @@ class LeadViews
      * @param  string  $timezone  The workspace's, because "today" is a local day.
      * @return array<string,string>
      */
-    public static function sql(string $timezone = 'UTC', int $targetMinutes = LeadCounters::DEFAULT_TARGET_MINUTES): array
+    public static function sql(string $timezone = 'UTC', int $targetMinutes = LeadCounters::DEFAULT_TARGET_MINUTES, int $userId = 0): array
     {
-        return array_intersect_key(LeadCounters::sql($timezone, $targetMinutes), array_flip(self::KEYS));
+        return array_intersect_key(LeadCounters::sql($timezone, $targetMinutes, $userId), array_flip(self::KEYS));
     }
 
-    public static function apply(Builder $query, ?string $key, string $timezone = 'UTC', int $targetMinutes = LeadCounters::DEFAULT_TARGET_MINUTES): void
+    public static function apply(Builder $query, ?string $key, string $timezone = 'UTC', int $targetMinutes = LeadCounters::DEFAULT_TARGET_MINUTES, int $userId = 0): void
     {
         if ($key !== null && in_array($key, self::KEYS, true)) {
-            LeadCounters::apply($query, $key, $timezone, $targetMinutes);
+            LeadCounters::apply($query, $key, $timezone, $targetMinutes, $userId);
         }
     }
 }

@@ -114,6 +114,31 @@ class TemplateRenderer
     }
 
     /**
+     * The placeholders a text uses that nothing honest can fill for this lead, and that carry no fallback of their own.
+     * Exactly the ones `render` will drop, so a preview can say so before anything is sent.
+     *
+     * @return list<string>
+     */
+    public function dropped(string $template, Lead $lead, ?User $agent = null, ?string $company = null): array
+    {
+        $values = $this->values($lead, $agent, $company);
+        $out = [];
+
+        preg_match_all('/\{\{\s*([a-z_]+)\s*(\|[^{}]*)?\}\}/iu', $template, $matches, PREG_SET_ORDER);
+
+        foreach ($matches as $match) {
+            $key = strtolower($match[1]);
+            $fallback = isset($match[2]) ? trim(substr($match[2], 1)) : '';
+
+            if (! filled($values[$key] ?? null) && $fallback === '') {
+                $out[$key] = $key;
+            }
+        }
+
+        return array_values($out);
+    }
+
+    /**
      * The first word of a full name, or nothing if it is not a name at all.
      *
      * "مرحبًا عبدالله" reads as a person; "مرحبًا عبدالله الكريم المحترم" reads

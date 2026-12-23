@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { Input, ChoiceSelect } from '@/components/ui'
 import { fetchLostReasons } from '@/features/leads'
 import type { Outcome } from '@/features/work'
+import { QuickTimeChips } from '@/components/leads/QuickTimeChips'
+import { toLocalInput } from '@/lib/quickTimes'
 
 /** What an outcome needs beyond the tap, so the record says what actually happened. */
 export interface OutcomeExtras {
@@ -17,12 +19,7 @@ const FOLLOW_UP_HOURS: Partial<Record<Outcome, number>> = { interested: 48, rese
 
 const LOST: Outcome[] = ['lost', 'not_interested']
 
-/** A value for an `<input type="datetime-local">`, in the device's own time. */
-function localInput(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0')
-
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
-}
+const localInput = toLocalInput
 
 export function defaultExtras(choice: Outcome | null): OutcomeExtras {
   const hours = choice ? FOLLOW_UP_HOURS[choice] : undefined
@@ -81,8 +78,11 @@ export function OutcomeDetails({ choice, value, onChange }: { choice: Outcome | 
 
   if (choice && FOLLOW_UP_HOURS[choice]) {
     return (
-      <Input type="datetime-local" dir="ltr" label={t('work.details.nextFollowUp')} hint={t('work.details.nextFollowUpHint')}
-        min={localInput(new Date())} value={value.follow_up_at ?? ''} onChange={(e) => onChange({ ...value, follow_up_at: e.target.value })} data-testid="outcome-follow-up-at" />
+      <div className="space-y-2">
+        <QuickTimeChips value={value.follow_up_at ?? ''} onPick={(local) => onChange({ ...value, follow_up_at: local })} testId="outcome-quick-time" />
+        <Input type="datetime-local" dir="ltr" label={t('work.details.nextFollowUp')} hint={t('work.details.nextFollowUpHint')}
+          min={localInput(new Date())} value={value.follow_up_at ?? ''} onChange={(e) => onChange({ ...value, follow_up_at: e.target.value })} data-testid="outcome-follow-up-at" />
+      </div>
     )
   }
 

@@ -56,7 +56,13 @@ class InboxController extends Controller
         );
     }
 
-    /** The numbers on the filter chips: what is unread, what waits for us, what is put aside or closed. */
+    /**
+     * The numbers on the filter chips.
+     *
+     * The flat keys are the long-standing ones (what is unread, what waits for us, what is put aside or closed).
+     * `show`, `where`, `channel` and `who` are one count for every chip of that row, each taken with the other rows
+     * held at what the request has chosen — so a chip's number is the length of the list it opens.
+     */
     public function counts(Request $request)
     {
         $user = $request->user();
@@ -65,12 +71,45 @@ class InboxController extends Controller
             ->when($unread, fn ($q) => $q->whereRaw(InboxThreads::UNREAD_SQL, [$user->id, $user->id]))
             ->count();
 
+        $now = $this->selection($request);
+        $tally = fn (array $over) => $this->tally($request, $over + $now);
+
         return ApiResponse::success([
             'unread' => $count('open', unread: true),
             'awaiting' => $count('open', awaiting: true),
             'snoozed' => $count('snoozed'),
             'closed' => $count('closed'),
+            'show' => ['all' => $tally(['show' => 'all']), 'awaiting' => $tally(['show' => 'awaiting']), 'unread' => $tally(['show' => 'unread'])],
+            'where' => ['open' => $tally(['where' => 'open']), 'snoozed' => $tally(['where' => 'snoozed']), 'closed' => $tally(['where' => 'closed'])],
+            'channel' => ['all' => $tally(['channel' => 'all']), 'whatsapp' => $tally(['channel' => 'whatsapp']), 'email' => $tally(['channel' => 'email'])],
+            'who' => ['all' => $tally(['who' => 'all']), 'mine' => $tally(['who' => 'mine']), 'unassigned' => $tally(['who' => 'unassigned'])],
         ]);
+    }
+
+    /** What the request has chosen on each row of chips, the same reading the list itself makes. */
+    private function selection(Request $request): array
+    {
+        return [
+            'show' => $request->boolean('awaiting') ? 'awaiting' : ($request->boolean('unread') ? 'unread' : 'all'),
+            'where' => in_array($state = $request->input('state'), ['closed', 'snoozed'], true) ? $state : 'open',
+            'channel' => in_array($channel = $request->input('channel'), ['whatsapp', 'email'], true) ? $channel : 'all',
+            'who' => $request->boolean('mine') ? 'mine' : ($request->boolean('unassigned') ? 'unassigned' : 'all'),
+        ];
+    }
+
+    /** How many conversations one combination of the four rows lists. */
+    private function tally(Request $request, array $on): int
+    {
+        $user = $request->user();
+
+        $query = $this->base($request, $on['who'] === 'mine', $on['who'] === 'unassigned');
+        $this->threads->whereState($query, $on['where']);
+
+        return $query
+            ->when($on['show'] === 'awaiting', fn ($q) => $q->where('direction', 'inbound'))
+            ->when($on['show'] === 'unread', fn ($q) => $q->whereRaw(InboxThreads::UNREAD_SQL, [$user->id, $user->id]))
+            ->when($on['channel'] !== 'all', fn ($q) => $q->where('channel', $on['channel']))
+            ->count();
     }
 
     /** Read, unread, snooze, close, reopen. Reading is personal; the rest are the team's. */
@@ -164,8 +203,10 @@ class InboxController extends Controller
     }
 
     /** One row per person: the latest message of each lead this user may see, before any state filter. */
-    private function base(Request $request)
+    private function base(Request $request, ?bool $mine = null, ?bool $unassigned = null)
     {
+        $mine ??= $request->boolean('mine');
+        $unassigned ??= $request->boolean('unassigned');
         $user = $request->user();
 
         // Same rule as a lead's own conversation: a window for outsiders is not the conversations.
@@ -175,13 +216,13 @@ class InboxController extends Controller
 
         $query = LeadMessage::query()
             ->whereIn('lead_messages.id', $latest)
-            ->whereHas('lead', function ($lead) use ($user, $request) {
+            ->whereHas('lead', function ($lead) use ($user, $request, $mine, $unassigned) {
                 $lead->visibleTo($user);
 
                 // Whose conversations: mine, or the ones nobody owns yet. Both narrow what visibleTo already allows.
-                if ($request->boolean('mine')) {
+                if ($mine) {
                     $lead->where('assigned_to', $user->id);
-                } elseif ($request->boolean('unassigned')) {
+                } elseif ($unassigned) {
                     $lead->whereNull('assigned_to');
                 }
 
@@ -189,7 +230,7 @@ class InboxController extends Controller
                     $lead->where('full_name', 'ilike', '%'.addcslashes($search, '%_\\').'%');
                 }
             })
-            ->with('lead:id,uuid,full_name,assigned_to,status', 'lead.assignee:id,uuid,name')
+            ->with('lead:id,uuid,tenant_id,project_id,full_name,assigned_to,status,qualification_status', 'lead.assignee:id,uuid,name')
             ->latest('lead_messages.id');
 
         return $query;

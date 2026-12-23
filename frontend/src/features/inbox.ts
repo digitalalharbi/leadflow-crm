@@ -34,3 +34,66 @@ export function saveAutoReplies(payload: {
 }) {
   return apiPatch<AutoReplySettings>('/settings/inbox-auto-replies', payload)
 }
+
+/* ------------------------------------------------------------- the board */
+
+export type InboxChannel = 'whatsapp' | 'email'
+export type SlaState = 'ok' | 'due_soon' | 'breached'
+
+/** How long the customer has waited against the team's own target. Null when nobody owes them an answer. */
+export interface InboxSla { state: SlaState; target_minutes: number; deadline: string; minutes_left: number }
+
+export interface InboxItem {
+  lead: { id: string; full_name: string | null }
+  owner: string | null
+  owner_id: string | null
+  stage: import('@/types/api').LeadStatus | null
+  qualification: import('@/types/api').QualificationStatus | null
+  unread: boolean
+  snoozed_until: string | null
+  closed: boolean
+  channel: InboxChannel | null
+  direction: 'inbound' | 'outbound' | null
+  automated?: boolean
+  awaiting_reply: boolean
+  sla: InboxSla | null
+  preview: string | null
+  at: string | null
+}
+
+export type ShowKey = 'awaiting' | 'unread' | 'all'
+export type WhereKey = 'open' | 'snoozed' | 'closed'
+export type ChannelKey = 'all' | InboxChannel
+export type WhoKey = 'all' | 'mine' | 'unassigned'
+
+export interface InboxSelection { show: ShowKey; where: WhereKey; channel: ChannelKey; who: WhoKey; search: string }
+
+/** One number per chip, each the length of the list that chip opens with the other rows as chosen. */
+export interface InboxCounts {
+  show: Record<ShowKey, number>
+  where: Record<WhereKey, number>
+  channel: Record<ChannelKey, number>
+  who: Record<WhoKey, number>
+}
+
+/** The query both the list and the counts speak, so a chip and its list can never read different filters. */
+export function inboxParams(s: InboxSelection) {
+  return {
+    awaiting: s.show === 'awaiting' ? 1 : undefined,
+    unread: s.show === 'unread' ? 1 : undefined,
+    state: s.where === 'open' ? undefined : s.where,
+    channel: s.channel === 'all' ? undefined : s.channel,
+    mine: s.who === 'mine' ? 1 : undefined,
+    unassigned: s.who === 'unassigned' ? 1 : undefined,
+    search: s.search.trim() || undefined,
+  }
+}
+
+export function fetchInboxCounts(s: InboxSelection) {
+  return apiGet<InboxCounts>('/inbox/counts', inboxParams(s))
+}
+
+/** The draft as the customer would read it, and the placeholders that had nothing to fill them. */
+export function previewDraft(leadId: string, body: string) {
+  return apiPost<{ body: string; dropped: string[] }>(`/leads/${leadId}/messages/preview`, { body })
+}

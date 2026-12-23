@@ -132,7 +132,7 @@ class LeadController extends Controller
         $perPage = min((int) $request->input('per_page', 25), 100);
 
         $leads = $this->queries->build($request, $request->user())
-            ->with(['assignee:id,uuid,name', 'project:id,uuid,name,automation_settings'])
+            ->with(['assignee:id,uuid,name', 'project:id,uuid,name,automation_settings,scoring'])
             ->paginate($perPage)
             ->withQueryString();
 

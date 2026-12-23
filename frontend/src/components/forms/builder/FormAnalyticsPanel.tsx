@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { ErrorState, Select, Skeleton } from '@/components/ui'
+import { ErrorState, ChoiceSelect, Skeleton } from '@/components/ui'
 import { fetchFormAnalytics } from '@/features/hub'
 import { formatNumber } from '@/lib/format'
 
@@ -24,9 +24,9 @@ export function FormAnalyticsPanel({ formId }: { formId: string }) {
 
   return (
     <div className="space-y-6" data-testid="form-analytics">
-      <Select value={String(days)} onChange={(e) => setDays(Number(e.target.value))} className="filter-pill min-w-32" aria-label={t('common.date')} data-testid="form-analytics-range">
+      <ChoiceSelect value={String(days)} onChange={(e) => setDays(Number(e.target.value))} className="filter-pill min-w-32" aria-label={t('common.date')} data-testid="form-analytics-range">
         {[7, 30, 90].map((d) => <option key={d} value={d}>{t('dashboard.lastDays', { count: d })}</option>)}
-      </Select>
+      </ChoiceSelect>
 
       {data.page && (
         <section className="space-y-3" data-testid="page-analytics">

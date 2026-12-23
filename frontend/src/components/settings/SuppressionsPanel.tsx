@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Ban, Search, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Badge, Button, Card, CardBody, CardHeader, EmptyState, Input, Select, Skeleton } from '@/components/ui'
+import { Badge, Button, Card, CardBody, CardHeader, EmptyState, Input, ChoiceSelect, Skeleton } from '@/components/ui'
 import { addSuppression, fetchSuppressions, removeSuppression, type SuppressionChannel } from '@/features/suppressions'
 import { useApiError } from '@/hooks/useApiError'
 import { useDebounced } from '@/hooks/useDebounced'
@@ -49,10 +49,10 @@ export function SuppressionsPanel() {
       <CardHeader title={t('suppressions.title')} description={t('suppressions.hint')} />
       <CardBody className="space-y-4">
         <form className="grid gap-2 sm:grid-cols-[8rem_1fr_1fr_auto]" onSubmit={submit} data-testid="suppression-form">
-          <Select value={channel} onChange={(e) => setChannel(e.target.value as SuppressionChannel)} aria-label={t('suppressions.channel')} data-testid="suppression-channel">
+          <ChoiceSelect value={channel} onChange={(e) => setChannel(e.target.value as SuppressionChannel)} aria-label={t('suppressions.channel')} data-testid="suppression-channel">
             <option value="phone">{t('suppressions.channels.phone')}</option>
             <option value="email">{t('suppressions.channels.email')}</option>
-          </Select>
+          </ChoiceSelect>
           <Input
             dir="ltr"
             value={value}

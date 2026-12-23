@@ -12,6 +12,8 @@ export interface ReportSchedule {
   send_hour: number
   recipients: string[]
   message: string | null
+  /** The figures travel as a file as well as the link. */
+  attach: 'xlsx' | 'csv' | null
   enabled: boolean
   next_run_at: string | null
   last_run_at: string | null
@@ -26,6 +28,7 @@ export interface ScheduleInput {
   send_hour?: number
   recipients: string[]
   message?: string | null
+  attach?: 'xlsx' | 'csv' | null
   enabled?: boolean
 }
 

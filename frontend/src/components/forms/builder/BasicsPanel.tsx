@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Input, Select, Textarea } from '@/components/ui'
+import { Input, ChoiceSelect, Textarea } from '@/components/ui'
 import type { LandingForm } from '@/features/hub'
 
 export type Basics = Pick<LandingForm, 'name' | 'headline' | 'description' | 'benefits' | 'cta_label' | 'consent_required' | 'consent_text' | 'privacy_url'> & { project_id: string }
@@ -11,10 +11,10 @@ export function BasicsPanel({ basics, projects, onChange }: { basics: Basics; pr
   return (
     <div className="space-y-4" data-testid="basics-panel">
       <Input label={t('hub.forms.name')} value={basics.name} onChange={(e) => onChange({ name: e.target.value })} data-testid="form-name" />
-      <Select label={t('tracking.project')} value={basics.project_id} onChange={(e) => onChange({ project_id: e.target.value })} data-testid="form-project">
+      <ChoiceSelect label={t('tracking.project')} value={basics.project_id} onChange={(e) => onChange({ project_id: e.target.value })} data-testid="form-project">
         <option value="">—</option>
         {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-      </Select>
+      </ChoiceSelect>
       <Input label={t('hub.forms.headline')} value={basics.headline ?? ''} onChange={(e) => onChange({ headline: e.target.value })} data-testid="form-headline" />
       <Textarea label={t('hub.forms.description')} rows={2} value={basics.description ?? ''} onChange={(e) => onChange({ description: e.target.value })} data-testid="form-description" />
       <Textarea label={t('hub.forms.benefits')} hint={t('hub.forms.benefitsHint')} rows={3} value={(basics.benefits ?? []).join('\n')} onChange={(e) => onChange({ benefits: e.target.value.split('\n').slice(0, 6) })} data-testid="form-benefits" />

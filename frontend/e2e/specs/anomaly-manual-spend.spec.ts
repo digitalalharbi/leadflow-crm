@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { choose } from '../fixtures/choose'
 import { ALPHA } from '../fixtures/data'
 import { authenticateAs } from '../fixtures/pages'
 import { resetFixtures } from '../fixtures/seed'
@@ -26,15 +27,15 @@ test.describe('Anomaly settings — entered spend', () => {
     await expect(page.getByTestId('alert-source-manual_spend_stale')).toContainText('من المساحة')
 
     // A project: entered spend does not count for it, the workspace is untouched.
-    await page.getByTestId('anomaly-scope').selectOption({ label: ALPHA.projects[0] })
+    await choose(page, 'anomaly-scope', { label: ALPHA.projects[0] })
     await expect(page.getByTestId('alert-value-manual_spend_stale')).toHaveValue('7')
     await page.getByTestId('alert-enabled-manual_spend_counts').click()
     await expect(page.getByTestId('alert-manual_spend_counts')).toHaveAttribute('data-enabled', 'false')
-    await page.getByTestId('anomaly-scope').selectOption({ label: 'كل المساحة' })
+    await choose(page, 'anomaly-scope', { label: 'كل المساحة' })
     await expect(page.getByTestId('alert-manual_spend_counts')).toHaveAttribute('data-enabled', 'true')
 
     // Tracking is judged per project too: the line is offered under the project, not greyed out.
-    await page.getByTestId('anomaly-scope').selectOption({ label: ALPHA.projects[0] })
+    await choose(page, 'anomaly-scope', { label: ALPHA.projects[0] })
     await expect(page.getByTestId('alert-value-tracking_drop')).toBeEnabled()
   })
 })

@@ -11,6 +11,7 @@ use App\Models\Lead;
 use App\Models\Project;
 use App\Models\Scopes\CompanyScope;
 use App\Models\User;
+use App\Services\AuditLogger;
 use App\Support\ApiResponse;
 use App\Support\CompanyContext;
 use Illuminate\Http\Request;
@@ -60,6 +61,7 @@ class CompanyController extends Controller
         $this->authorize('create', Company::class);
 
         $company = Company::create($this->validated($request) + ['is_active' => true]);
+        app(AuditLogger::class)->log('company.created', $request->user(), $company, ['after' => ['name' => $company->name]]);
 
         return ApiResponse::created(['company' => new CompanyResource($company)]);
     }
@@ -70,11 +72,12 @@ class CompanyController extends Controller
         $this->authorize('update', $company);
 
         $company->update($this->validated($request, partial: true));
+        app(AuditLogger::class)->log('company.updated', $request->user(), $company, ['fields' => array_values(array_diff(array_keys($company->getChanges()), ['updated_at']))]);
 
         return ApiResponse::success(['company' => new CompanyResource($company->refresh())]);
     }
 
-    public function destroy(string $uuid)
+    public function destroy(Request $request, string $uuid)
     {
         $company = Company::where('uuid', $uuid)->firstOrFail();
         $this->authorize('delete', $company);
@@ -86,6 +89,7 @@ class CompanyController extends Controller
         }
 
         $company->delete();
+        app(AuditLogger::class)->log('company.deleted', $request->user(), $company, ['before' => ['name' => $company->name]]);
 
         return ApiResponse::success(null, 'Company deleted.');
     }
@@ -103,10 +107,15 @@ class CompanyController extends Controller
 
         // Resolved against this workspace: naming somebody else's user selects
         // nobody, rather than reaching into their workspace.
-        $company->members()->sync(
+        $moved = $company->members()->sync(
             User::query()->where('tenant_id', $company->tenant_id)
                 ->where('is_active', true)->whereIn('uuid', $data['user_ids'])->pluck('id'),
         );
+
+        // Membership decides who sees a company's projects and leads: it is access, so it is recorded.
+        if ($moved['attached'] || $moved['detached']) {
+            app(AuditLogger::class)->log('company.members_changed', $request->user(), $company, ['added' => count($moved['attached']), 'removed' => count($moved['detached'])]);
+        }
 
         return ApiResponse::success(['company' => new CompanyResource($company->load('members:id,uuid,name'))]);
     }

@@ -3996,6 +3996,7 @@ export default {
     reasonsCount: '{{count}} lost reasons', fieldsCount: '{{count}} fields',
     scoreLine: 'Warm from {{warm}} · hot from {{hot}}',
     team: 'Team', access: 'Access',
+    off: 'Off', minMatches: '{{count}} criteria are enough', alertsLine: '{{on}} of {{total}} alerts on', approvalsLine: 'Runs at once: {{count}} actions',
   },
   permBoard: {
     tab: 'What they see', person: 'Person', pickPerson: 'Pick a person', allProjects: 'All projects',

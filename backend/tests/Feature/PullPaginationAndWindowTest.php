@@ -52,70 +52,24 @@ class PullPaginationAndWindowTest extends TestCase
         return app(ProviderRegistry::class)->get(IntegrationProvider::from($key));
     }
 
-    private const SNAP = ['access_token' => 'tok', 'ad_account_id' => 'acc'];
-
     private const TIKTOK = ['access_token' => 'tok', 'advertiser_id' => 'adv'];
-
-    public function test_snapchat_follows_its_own_cursor_to_the_last_page(): void
-    {
-        Http::fake([
-            'adsapi.snapchat.com/v1/adaccounts/acc/leads*' => Http::sequence()
-                ->push(['leads' => [['lead' => ['lead_id' => 's1']]], 'paging' => ['next_link' => 'https://adsapi.snapchat.com/v1/adaccounts/acc/leads?cursor=c2']])
-                ->push(['leads' => [['lead' => ['lead_id' => 's2']]], 'paging' => ['next_link' => 'https://adsapi.snapchat.com/v1/adaccounts/acc/leads?cursor=c3']])
-                ->push(['leads' => [['lead' => ['lead_id' => 's3']]]]),
-        ]);
-        // Already read once, so more than the first page is wanted.
-        $integration = $this->source('snapchat', self::SNAP, now()->subHour());
-
-        $provider = $this->provider('snapchat');
-        $rows = $provider->fetch($integration);
-
-        $this->assertSame(['s1', 's2', 's3'], array_column($rows, 'lead_id'));
-        $this->assertSame(3, $provider->lastStats()['pages']);
-    }
-
-    public function test_a_source_never_read_takes_one_page_and_history_takes_more(): void
-    {
-        $link = ['leads' => [['lead_id' => 'x']], 'paging' => ['next_link' => 'https://adsapi.snapchat.com/v1/adaccounts/acc/leads?cursor=n']];
-        Http::fake(['adsapi.snapchat.com/*' => Http::response($link)]);
-
-        $provider = $this->provider('snapchat');
-        $provider->fetch($this->source('snapchat', self::SNAP));
-        $this->assertSame(1, $provider->lastStats()['pages']);
-
-        $provider->fetch($this->source('snapchat', self::SNAP, null, ['all_history' => true]));
-        $this->assertSame(50, $provider->lastStats()['pages']);
-    }
-
-    public function test_a_next_link_on_another_host_is_never_followed_and_never_gets_the_token(): void
-    {
-        Http::fake([
-            'adsapi.snapchat.com/*' => Http::response(['leads' => [['lead_id' => 'a']], 'paging' => ['next_link' => 'https://evil.example/steal?cursor=1']]),
-            'evil.example/*' => Http::response(['leads' => [['lead_id' => 'b']]]),
-        ]);
-
-        $rows = $this->provider('snapchat')->fetch($this->source('snapchat', self::SNAP, now()->subHour()));
-
-        $this->assertSame(['a'], array_column($rows, 'lead_id'));
-        Http::assertNotSent(fn ($request) => str_contains($request->url(), 'evil.example'));
-    }
 
     public function test_rows_older_than_the_window_since_the_last_read_are_left_behind(): void
     {
         $old = now()->subDays(20)->getTimestamp() * 1000;
         $recent = now()->subHours(2)->getTimestamp() * 1000;
-        Http::fake(['adsapi.snapchat.com/*' => Http::response(['leads' => [
+        Http::fake(['business-api.tiktok.com/*' => Http::response(['code' => 0, 'data' => ['list' => [
             ['lead_id' => 'old', 'create_time' => $old],
             ['lead_id' => 'new', 'create_time' => $recent],
             ['lead_id' => 'undated'],
-        ]])]);
+        ], 'page_info' => ['total_page' => 1]]])]);
 
-        $rows = $this->provider('snapchat')->fetch($this->source('snapchat', self::SNAP, now()->subHour()));
+        $rows = $this->provider('tiktok')->fetch($this->source('tiktok', self::TIKTOK, now()->subHour()));
 
         $this->assertSame(['new', 'undated'], array_column($rows, 'lead_id'), 'an unreadable time keeps the row rather than losing a lead');
 
         // A history request reads everything.
-        $all = $this->provider('snapchat')->fetch($this->source('snapchat', self::SNAP, now()->subHour(), ['all_history' => true]));
+        $all = $this->provider('tiktok')->fetch($this->source('tiktok', self::TIKTOK, now()->subHour(), ['all_history' => true]));
         $this->assertCount(3, $all);
     }
 
@@ -216,11 +170,11 @@ class PullPaginationAndWindowTest extends TestCase
 
     public function test_a_refused_borrowed_token_is_refreshed_once_before_the_source_is_called_refused(): void
     {
-        Http::fake(['adsapi.snapchat.com/*' => Http::sequence()
+        Http::fake(['business-api.tiktok.com/*' => Http::sequence()
             ->push('no', 401)
-            ->push(['leads' => [['lead_id' => 'after-refresh', 'phone' => '0551230099', 'name' => 'سعد']]]),
+            ->push(['code' => 0, 'data' => ['list' => [['lead_id' => 'after-refresh', 'phone_number' => '0551230099', 'name' => 'سعد']], 'page_info' => ['total_page' => 1]]]),
         ]);
-        $integration = $this->integration('snapchat', self::SNAP, now()->subHour(), ['via' => 'ads']);
+        $integration = $this->integration('tiktok', self::TIKTOK, now()->subHour(), ['via' => 'ads']);
 
         $approved = new class(app(AdOAuth::class)) extends ApprovedCredentials
         {

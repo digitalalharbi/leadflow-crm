@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Domain\Integrations\IntegrationHub;
+use App\Http\Controllers\Controller;
+use App\Models\Integration;
+use App\Services\AuditLogger;
+use App\Support\ApiResponse;
+use App\Support\TenantContext;
+use Illuminate\Http\Request;
+
+/**
+ * The one board for integrations: every channel, what failed, and trying it again.
+ *
+ * Admin-only like every integration screen. Everything it reads is tenant-scoped, and a retry can
+ * only reach a row of the caller's own company.
+ */
+class IntegrationHubController extends Controller
+{
+    public function __construct(private IntegrationHub $hub, private AuditLogger $audit) {}
+
+    public function show()
+    {
+        $this->authorize('viewAny', Integration::class);
+
+        $channels = $this->hub->channels();
+
+        return ApiResponse::success([
+            'channels' => $channels,
+            'failed_total' => array_sum(array_column($channels, 'failed')),
+        ]);
+    }
+
+    public function failures(Request $request)
+    {
+        $this->authorize('viewAny', Integration::class);
+
+        $data = $request->validate(['channel' => ['nullable', 'string', 'max:40', 'regex:/^[a-z_]+$/']]);
+
+        return ApiResponse::success(['failures' => $this->hub->failures($data['channel'] ?? null)]);
+    }
+
+    public function retry(Request $request, TenantContext $context)
+    {
+        $this->authorize('create', Integration::class);
+
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:'.IntegrationHub::MAX_BULK],
+            'ids.*' => ['required', 'string', 'max:80'],
+        ]);
+
+        $results = [];
+
+        foreach (array_values(array_unique($data['ids'])) as $id) {
+            $results[] = $this->hub->retry($id, $context);
+        }
+
+        $this->audit->log('integration.hub_retried', $request->user(), null, [
+            'requested' => count($results),
+            'done' => count(array_filter($results, fn ($r) => $r['ok'])),
+        ]);
+
+        return ApiResponse::success(['results' => $results]);
+    }
+}

@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Automation\ActionLog;
 use App\Domain\Automation\AutomationInsights;
 use App\Domain\Automation\ConditionEvaluator;
+use App\Domain\Automation\RuleDailyCap;
+use App\Domain\Automation\RuleDryRun;
 use App\Domain\Automation\RuleSimulator;
 use App\Domain\Automation\RuleTemplates;
 use App\Domain\Automation\ScheduledRules;
@@ -118,6 +120,7 @@ class AutomationRuleController extends Controller
         $projects = Project::whereIn('uuid', $projectIds->all())->pluck('name', 'uuid');
 
         return ApiResponse::success(['rules' => $rules->map(fn ($r) => $this->present($r) + [
+            'cap_today' => $r->daily_action_cap ? RuleDailyCap::state($r) : null,
             'stats' => ['applied' => (int) ($stats[$r->id]->applied ?? 0), 'failed' => (int) ($stats[$r->id]->failed ?? 0)],
             'last_run' => isset($lastRuns[$r->id]) ? ['outcome' => $lastRuns[$r->id]->outcome, 'at' => Carbon::parse($lastRuns[$r->id]->created_at)->toIso8601String()] : null,
             'project' => ($uuid = collect($r->conditions ?? [])->firstWhere('field', 'project_id')['value'] ?? null) ? ($projects[$uuid] ?? null) : null,
@@ -231,6 +234,7 @@ class AutomationRuleController extends Controller
             'priority' => $original->priority,
             'schedule' => $original->schedule,
             'stops_processing' => $original->stops_processing,
+            'daily_action_cap' => $original->daily_action_cap,
             'is_enabled' => false,
             'created_by' => $request->user()->id,
         ]);
@@ -387,6 +391,20 @@ class AutomationRuleController extends Controller
     }
 
     /**
+     * One rule against one lead: which conditions held, and what each action would do. Sends nothing.
+     * The lead is found through the caller's own visibility, so another workspace's lead is a 404.
+     */
+    public function dryRun(Request $request, string $uuid, string $leadUuid)
+    {
+        $this->authorize('viewAny', AutomationRule::class);
+
+        $rule = AutomationRule::where('uuid', $uuid)->firstOrFail();
+        $lead = Lead::query()->visibleTo($request->user())->where('uuid', $leadUuid)->firstOrFail();
+
+        return ApiResponse::success(['dry_run' => app(RuleDryRun::class)->run($rule, $lead)]);
+    }
+
+    /**
      * "If this rule had run over the last seven days": leads affected, messages,
      * stage changes, hand-offs. Nothing is executed, sent, queued or notified.
      */
@@ -492,6 +510,8 @@ class AutomationRuleController extends Controller
             'schedule.weekday' => ['sometimes', 'integer', 'min:0', 'max:6'],
             'schedule.repeat_after_days' => ['sometimes', 'integer', 'min:1', 'max:90'],
             'stops_processing' => ['sometimes', 'boolean'],
+            // How many actions this rule may carry out in a day; null lifts the ceiling.
+            'daily_action_cap' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:5000'],
 
             /*
              * `present`, not `required`: Laravel's `required` rejects an empty
@@ -719,6 +739,7 @@ class AutomationRuleController extends Controller
             'priority' => $rule->priority,
             'schedule' => $rule->schedule,
             'stops_processing' => $rule->stops_processing,
+            'daily_action_cap' => $rule->daily_action_cap,
             'conditions' => $rule->conditions,
             'condition_match' => $rule->condition_match,
             'else_actions' => $rule->else_actions ?? [],

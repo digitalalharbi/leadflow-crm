@@ -5,6 +5,8 @@ import { Plus, Sparkles, Zap } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { SimulationPanel } from '@/components/automation/SimulationPanel'
+import { DryRunPanel } from '@/components/automation/DryRunPanel'
+import { RuleFlowBoard } from '@/components/automation/RuleFlowBoard'
 import {
   createRule, deleteRule, fetchAutomationSummary, fetchInsights, fetchRules, fetchSchema, fetchTemplates,
   installTemplate, previewRule, updateRule, type AutomationRule, type HistoryResult,
@@ -351,6 +353,8 @@ export function AutomationPage() {
         testId="automation-preview-drawer"
         title={t('automation.previewTitle', { name: previewing?.name ?? '' })}
       >
+        {previewing && <div className="mb-4"><RuleFlowBoard rule={previewing} testId="preview-board" /></div>}
+        {previewing && previewing.trigger !== SCHEDULE_TRIGGER && <div className="mb-4 border-b border-[var(--color-border)] pb-4"><DryRunPanel key={previewing.id} rule={previewing} /></div>}
         {preview.isLoading ? (
           <SkeletonCards count={1} />
         ) : preview.data ? (

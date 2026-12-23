@@ -17,7 +17,7 @@ class DeliveryReport
     {
         $text = self::readable($raw);
 
-        if (! preg_match('/(delivery status notification|undelivered mail returned|mail delivery (?:failed|system|subsystem)|returned mail|failure notice|address not found|couldn.t be found)/i', $text)) {
+        if (! preg_match('/(delivery status notification|undelivered mail returned|mail delivery (?:failed|system|subsystem)|returned mail|failure notice|address not found|couldn.t be found|couldn.t be delivered|wasn.t delivered)/i', $text)) {
             return null;
         }
 
@@ -43,9 +43,11 @@ class DeliveryReport
     {
         $patterns = [
             '/Final-Recipient:\s*rfc822;\s*<?([^\s<>;]+@[^\s<>;]+)>?/i',
+            '/^X-Failed-Recipients:\s*<?([^\s<>;,]+@[^\s<>;,]+)>?/im',
             '/Original-Recipient:\s*rfc822;\s*<?([^\s<>;]+@[^\s<>;]+)>?/i',
             '/wasn.t delivered to\s+<?([^\s<>]+@[^\s<>]+?)>?\s+because/i',
             '/^\s*<([^\s<>]+@[^\s<>]+)>:\s/m',
+            '/(?:your )?message to\s+<?([^\s<>]+@[^\s<>]+?)>?\s+couldn.t be delivered/i',
             '/could not be delivered to\s+<?([^\s<>]+@[^\s<>]+)>?/i',
         ];
 
@@ -62,7 +64,7 @@ class DeliveryReport
 
     private static function reason(string $text): string
     {
-        foreach (['/said:\s*(.+)/i', '/The response was:\s*(.+)/is', '/Diagnostic-Code:\s*(.+)/i', '/(Address not found.*)/i'] as $pattern) {
+        foreach (['/said:\s*(.+)/i', '/Remote Server returned\s*[\'"]?(.+)/i', '/The response was:\s*(.+)/is', '/Diagnostic-Code:\s*(.+)/i', '/(Address not found.*)/i'] as $pattern) {
             if (preg_match($pattern, $text, $m)) {
                 return mb_substr(trim(preg_replace('/\s+/', ' ', $m[1]) ?? ''), 0, 200);
             }

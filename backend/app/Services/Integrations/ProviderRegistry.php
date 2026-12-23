@@ -13,6 +13,7 @@ use App\Services\Integrations\Providers\ManualProvider;
 use App\Services\Integrations\Providers\MetaLeadProvider;
 use App\Services\Integrations\Providers\SnapchatLeadProvider;
 use App\Services\Integrations\Providers\TikTokLeadProvider;
+use App\Services\Integrations\Providers\XLeadProvider;
 use InvalidArgumentException;
 
 class ProviderRegistry
@@ -26,6 +27,7 @@ class ProviderRegistry
         IntegrationProvider::GoogleAds->value => GoogleAdsLeadProvider::class,
         IntegrationProvider::LinkedIn->value => LinkedInLeadProvider::class,
         IntegrationProvider::Snapchat->value => SnapchatLeadProvider::class,
+        IntegrationProvider::X->value => XLeadProvider::class,
         IntegrationProvider::CsvImport->value => CsvImportProvider::class,
         IntegrationProvider::Manual->value => ManualProvider::class,
     ];

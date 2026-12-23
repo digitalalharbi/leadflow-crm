@@ -10,7 +10,7 @@ import { ApiKeysCard } from '@/components/integrations/ApiKeysCard'
 import { WebhooksCard } from '@/components/integrations/WebhooksCard'
 import { CallSettingsCard } from '@/components/integrations/CallSettingsCard'
 import { AdConnectionsPanel } from '@/components/integrations/AdConnectionsPanel'
-import { IntegrationGrid } from '@/components/integrations/IntegrationGrid'
+import { IntegrationHub } from '@/components/integrations/IntegrationHub'
 import { SyncHealthBoard } from '@/components/integrations/SyncHealthBoard'
 import { SyncHistory } from '@/components/integrations/SyncHistory'
 import { SheetSources } from '@/components/integrations/SheetSources'
@@ -29,9 +29,10 @@ import type { IntegrationCard, SyncResult } from '@/types/api'
 import { MessageTemplates } from '@/components/whatsapp/MessageTemplates'
 import { WhatsappSettingsCard } from '@/components/whatsapp/WhatsappSettingsCard'
 import { EmailSettingsCard } from '@/components/email/EmailSettingsCard'
+import { MailboxCard } from '@/components/email/MailboxCard'
 import { ChartCard, IngestionChart, IngestionSources } from '@/components/charts'
 import { fetchIngestion } from '@/features/ingestion'
-import { IntegrationStatusStrip, useHealthRows } from '@/components/integrations/IntegrationStatusStrip'
+import { useHealthRows } from '@/components/integrations/IntegrationStatusStrip'
 import { SourceCard, CopyButton, type SourceCardActions } from '@/components/integrations/SourceCard'
 
 
@@ -91,6 +92,32 @@ export function IntegrationsPage() {
     next.delete('reason')
     setParams(next, { replace: true })
   }, [googleResult, params, setParams, toast, t, queryClient])
+
+  // Back from Gmail or Outlook's approval screen: open the channels, say how it went, and clean the address.
+  const mailboxResult = params.get('result')
+  const mailboxProvider = params.get('mailbox')
+
+  useEffect(() => {
+    if (!mailboxProvider || !mailboxResult) return
+
+    setView('channels')
+
+    if (mailboxResult === 'connected') {
+      toast(t('mailbox.connectedMsg'), 'success')
+    } else {
+      const reason = params.get('reason') ?? 'refused'
+      toast(t(`mailbox.error.${reason}`, { defaultValue: t('mailbox.error.refused') }), 'error')
+    }
+
+    void queryClient.invalidateQueries({ queryKey: ['mailbox'] })
+    void queryClient.invalidateQueries({ queryKey: ['integration-health'] })
+
+    const next = new URLSearchParams(params)
+    next.delete('mailbox')
+    next.delete('result')
+    next.delete('reason')
+    setParams(next, { replace: true })
+  }, [mailboxProvider, mailboxResult, params, setParams, toast, t, queryClient])
 
   /* What came back from Meta, announced once like Google's above. */
   // Back from an ad platform's approval screen: open the ad accounts, say how it went, and clean the address.
@@ -263,12 +290,12 @@ export function IntegrationsPage() {
 
   /** Opens the place a source is set up, then brings that place into view once it has rendered. */
   function goTo(key: string) {
-    const tab: View = ['whatsapp', 'email', 'calls'].includes(key) ? 'channels'
+    const tab: View = ['whatsapp', 'email', 'mailbox', 'calls'].includes(key) ? 'channels'
       : key === 'google_sheets' ? 'sheets'
         : cards?.some((card) => card.provider === key) ? 'sources'
           : 'webhooks'
     setView(tab)
-    const anchor = ['whatsapp', 'email', 'calls'].includes(key) ? `settings-${key}` : `source-card-${key}`
+    const anchor = ['whatsapp', 'email', 'mailbox', 'calls'].includes(key) ? `settings-${key}` : `source-card-${key}`
     setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 120)
   }
 
@@ -278,6 +305,7 @@ export function IntegrationsPage() {
     <>
       {/* WhatsApp is the only integration a customer configures end to end, so it gets a full card. */}
       {whatsappOn && <div id="settings-whatsapp"><WhatsappSettingsCard /></div>}
+      {admin && <div id="settings-mailbox"><MailboxCard /></div>}
       {admin && <div id="settings-email"><EmailSettingsCard /></div>}
       {admin && <div id="settings-calls"><CallSettingsCard /></div>}
       {/* What the workspace says, and which of it may open a conversation. */}
@@ -379,9 +407,6 @@ export function IntegrationsPage() {
         }
       />
 
-      {/* Above every tab: the question anybody opens this page with is whether anything needs them. */}
-      <IntegrationStatusStrip onFix={goTo} />
-
       <div className="mb-3">
         <Tabs testId="integrations-tabs" value={view} onChange={setView} items={tabs} />
       </div>
@@ -403,7 +428,8 @@ export function IntegrationsPage() {
 
       {view === 'sources' && (
         <div className="space-y-3">
-          <IntegrationGrid onConfigure={goTo} />
+          {/* The command centre: every channel, its failures and the one thing to press. */}
+          <IntegrationHub onConfigure={goTo} />
 
           {isError ? (
             <Card><ErrorState message={translateError(error)} onRetry={() => void refetch()} /></Card>

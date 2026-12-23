@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, Ban, Clock, Mail, MailCheck, MailOpen, Paperclip, Send } from 'lucide-react'
+import { AlertTriangle, Ban, Clock, Inbox, Mail, MailCheck, MailOpen, MailX, Paperclip, Plug, Send } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { fetchEmailCapability, sendLeadEmail, setEmailOptOut } from '@/features/email'
 import { fetchLeadMessages, fetchMessageTemplates } from '@/features/conversations'
 import { cancelScheduledEmail } from '@/features/emailStudio'
 import { fetchFilesForLead, shareFileWithLead } from '@/features/files'
+import { authorizePersonalMailbox, myMailboxesQuery } from '@/features/mailbox'
+import { OptionChips } from '@/components/boards/FilterChips'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { formatDateTime } from '@/lib/format'
@@ -35,6 +37,8 @@ export function EmailPanel({ lead }: { lead: Lead }) {
   const [body, setBody] = useState('')
   const [templateId, setTemplateId] = useState('')
   const [sendAt, setSendAt] = useState('')
+  // The mailbox the rep picked; none picked means the default one (their own, else the workspace's).
+  const [mailboxId, setMailboxId] = useState<string | null>(null)
 
   const optedOut = Boolean(lead.email_opt_out_at)
   const noAddress = !lead.email
@@ -44,6 +48,7 @@ export function EmailPanel({ lead }: { lead: Lead }) {
     queryFn: fetchEmailCapability,
     staleTime: 5 * 60 * 1000,
   })
+  const { data: senders } = useQuery(myMailboxesQuery)
   const { data: templates } = useQuery({
     queryKey: ['message-templates', 'email'],
     queryFn: () => fetchMessageTemplates(false, 'email'),
@@ -79,6 +84,18 @@ export function EmailPanel({ lead }: { lead: Lead }) {
     onError: (e) => toast(translateError(e), 'error'),
   })
 
+  const mailboxes = senders?.mailboxes ?? []
+  // Only a mailbox that is still connected can be chosen; otherwise the default is sent.
+  const chosenMailbox = mailboxId && mailboxes.some((m) => m.id === mailboxId) ? mailboxId : undefined
+  const activeMailbox = chosenMailbox ?? mailboxes.find((m) => m.default)?.id ?? ''
+
+  const connectMine = useMutation({
+    mutationFn: authorizePersonalMailbox,
+    // The provider's own consent screen; it brings the person back to the inbox with the result in the address.
+    onSuccess: ({ url }) => window.location.assign(url),
+    onError: (e) => toast(translateError(e), 'error'),
+  })
+
   const emails = (data?.data ?? []).filter((m) => m.channel === 'email').toReversed()
 
   const send = useMutation({
@@ -88,6 +105,7 @@ export function EmailPanel({ lead }: { lead: Lead }) {
         body: body || undefined,
         template_uuid: templateId || undefined,
         scheduled_for: sendAt ? new Date(sendAt).toISOString() : undefined,
+        mailbox: chosenMailbox,
       }),
     onSuccess: () => {
       setSubject('')
@@ -197,6 +215,34 @@ export function EmailPanel({ lead }: { lead: Lead }) {
           </Select>
         )}
 
+        {(mailboxes.length > 0 || (senders?.can_connect.length ?? 0) > 0) && (
+          <div className="flex flex-wrap items-center gap-2" data-testid="email-sender">
+            <Send className="size-3.5 shrink-0 text-[var(--color-ink-muted)]" aria-label={t('mailbox.sender')} />
+            {mailboxes.length > 0 && (
+              <OptionChips
+                label={t('mailbox.sender')}
+                testId="email-mailbox"
+                value={activeMailbox}
+                onChange={setMailboxId}
+                options={mailboxes.map((m) => ({ key: m.id, label: m.address }))}
+              />
+            )}
+            {senders?.can_connect.map((provider) => (
+              <Button
+                key={provider}
+                size="sm"
+                variant="ghost"
+                loading={connectMine.isPending && connectMine.variables === provider}
+                onClick={() => connectMine.mutate(provider)}
+                icon={<Plug className="size-3.5" />}
+                data-testid={`email-connect-mine-${provider}`}
+              >
+                {t('mailbox.connectMine')} · {t(`mailbox.name.${provider}`)}
+              </Button>
+            ))}
+          </div>
+        )}
+
         <Input
           value={subject}
           disabled={blocked}
@@ -251,7 +297,7 @@ function EmailRow({ message, onCancel }: { message: LeadMessage; onCancel: () =>
   const { t } = useTranslation()
   const opened = Boolean(message.read_at)
   const inbound = message.direction === 'inbound'
-  const bounced = message.status === 'failed' && message.failure_code === 'bounced'
+  const bounced = message.delivery === 'bounced' || (message.status === 'failed' && message.failure_code === 'bounced')
 
   const mark = {
     pending: { icon: Clock, tone: 'text-[var(--color-ink-subtle)]' },
@@ -287,9 +333,16 @@ function EmailRow({ message, onCancel }: { message: LeadMessage; onCancel: () =>
       <p className="mt-1 line-clamp-2 whitespace-pre-wrap break-words text-[0.9375rem] text-[var(--color-ink-muted)]">
         {message.body}
       </p>
-      <p className="mt-1 text-[0.8125rem] text-[var(--color-ink-subtle)] tabular">
-        {formatDateTime(message.created_at)}
-      </p>
+      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <p className="text-[0.8125rem] text-[var(--color-ink-subtle)] tabular">{formatDateTime(message.created_at)}</p>
+        {message.via && (
+          <span dir="ltr" className="flex max-w-48 items-center gap-1 truncate text-[0.75rem] text-[var(--color-ink-subtle)]" title={t('email.via', { address: message.via })} data-testid="email-via">
+            {inbound ? <Inbox className="size-3 shrink-0" aria-hidden /> : <Send className="size-3 shrink-0" aria-hidden />}
+            <span className="truncate">{message.via}</span>
+          </span>
+        )}
+      </div>
+      {!inbound && message.delivery && <DeliveryTrack delivery={message.delivery} />}
       {message.status === 'pending' && message.scheduled_for && (
         <p className="mt-1 flex flex-wrap items-center gap-2 text-[0.8125rem]">
           {t('studio.scheduledFor', { time: formatDateTime(message.scheduled_for) })}
@@ -300,5 +353,46 @@ function EmailRow({ message, onCancel }: { message: LeadMessage; onCancel: () =>
         <p className="mt-1 text-[0.8125rem] text-[var(--color-status-lost)]">{message.failure_reason}</p>
       )}
     </li>
+  )
+}
+
+const TRACK = ['queued', 'sent', 'delivered', 'opened'] as const
+
+/**
+ * Where an email stands, drawn: waiting, sent, delivered, opened. A bounce stops the line in red at the step it
+ * reached, and its reason sits beside it; email has no read receipt, so "opened" means the customer's software
+ * fetched the pixel and nothing more.
+ */
+function DeliveryTrack({ delivery }: { delivery: NonNullable<LeadMessage['delivery']> }) {
+  const { t } = useTranslation()
+  const failed = delivery === 'bounced' || delivery === 'failed'
+  const reached = failed ? 1 : Math.max(0, TRACK.indexOf(delivery as (typeof TRACK)[number]))
+
+  return (
+    <div className="mt-2 flex items-center gap-1" data-testid="email-delivery" data-delivery={delivery} aria-label={t(`email.delivery.${delivery}`)}>
+      {TRACK.map((step, i) => {
+        const done = i <= reached
+        const broken = failed && i === reached
+
+        return (
+          <span key={step} className="flex min-w-0 flex-1 items-center gap-1" title={t(`email.delivery.${step}`)}>
+            <span
+              className={cn(
+                'grid size-4 shrink-0 place-items-center rounded-full',
+                broken ? 'bg-[var(--color-danger)] text-white' : done ? 'bg-[var(--color-success)] text-white' : 'bg-[var(--color-surface-muted)] text-[var(--color-ink-subtle)]',
+              )}
+            >
+              {broken ? <MailX className="size-2.5" aria-hidden /> : <span className="size-1.5 rounded-full bg-current" />}
+            </span>
+            {i < TRACK.length - 1 && (
+              <span className={cn('h-0.5 flex-1 rounded-full', failed && i >= reached ? 'bg-[var(--color-line)]' : i < reached ? 'bg-[var(--color-success)]' : 'bg-[var(--color-line)]')} />
+            )}
+          </span>
+        )
+      })}
+      {failed && (
+        <span className="ms-1 shrink-0 text-[0.75rem] font-medium text-[var(--color-danger)]">{t(`email.delivery.${delivery}`)}</span>
+      )}
+    </div>
   )
 }

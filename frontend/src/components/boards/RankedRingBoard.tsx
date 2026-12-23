@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ArrowDownUp, Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { arcs } from '@/components/visual/Donut'
 import { isNum, rankRows, shareOf, type RankRow } from './boardMath'
 import { cn } from '@/lib/cn'
 
-export interface RankedRow extends RankRow { color: string }
+export interface RankedRow extends RankRow { color: string; /** The list this row counts: the row's name opens it. */ href?: string }
 /** `additive: false` is for rates: the ring and the share column would add percentages, so they stay empty. */
 export interface RankedMetric { key: string; label: string; format: (v: number) => string; additive?: boolean }
 
@@ -105,7 +106,9 @@ export function RankedRingBoard({ rows, metrics, initialMetric, limit = 8, class
                   className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 rounded-lg px-1.5 py-1', active === r.key && 'bg-[var(--color-surface-muted)]')}>
                   <span className="flex min-w-0 items-center gap-1.5" title={r.label}>
                     <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: r.color }} />
-                    <span className="truncate text-[0.9375rem] font-medium">{r.label}</span>
+                    {r.href
+                      ? <Link to={r.href} className="truncate text-[0.9375rem] font-medium hover:underline" data-testid={`ranked-link-${r.key}`}>{r.label}</Link>
+                      : <span className="truncate text-[0.9375rem] font-medium">{r.label}</span>}
                   </span>
                   <span className="flex items-center gap-1.5">
                     {share !== null && <span className="t-caption tabular-nums" dir="ltr">{Math.round(share)}%</span>}

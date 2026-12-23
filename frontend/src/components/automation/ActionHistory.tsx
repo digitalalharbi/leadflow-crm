@@ -10,6 +10,7 @@ import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { REASONS } from '@/features/messaging'
 import { FailureReason } from '@/components/messaging/FailureReason'
+import { RetryTimeline } from '@/components/automation/RetryTimeline'
 import { cn } from '@/lib/cn'
 
 const RESULTS: Array<HistoryResult | ''> = ['', 'completed', 'recovered', 'waiting', 'needs_human', 'failed', 'skipped']
@@ -130,6 +131,9 @@ export function ActionHistory({ initialResult = '', initialReason = '' }: { init
                   <span className={cn('w-fit rounded-full px-2 py-0.5 text-[0.8125rem] font-semibold', RESULT_STYLE[entry.result])} data-testid={`result-${entry.result}`}>
                     {t(`automation.result.${entry.result}`)}
                   </span>
+                  {(entry.attempts ?? 1) > 1 && (
+                    <span className="lg:col-span-full" data-testid="history-attempts"><RetryTimeline entry={entry} time={time} /></span>
+                  )}
                   {entry.reason && (
                     <span className="lg:col-span-full" data-testid="history-reason"><FailureReason {...entry.reason} /></span>
                   )}

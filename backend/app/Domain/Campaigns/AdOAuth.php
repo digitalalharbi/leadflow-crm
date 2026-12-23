@@ -3,7 +3,6 @@
 namespace App\Domain\Campaigns;
 
 use App\Models\AdConnection;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -62,7 +61,7 @@ class AdOAuth
             // Offline with a fresh consent: without both, Google gives no refresh token and the sync stops within the hour.
             'google_ads' => 'https://accounts.google.com/o/oauth2/v2/auth?'.http_build_query($common + ['scope' => self::GOOGLE_SCOPE, 'access_type' => 'offline', 'prompt' => 'consent']),
             'snapchat' => 'https://accounts.snapchat.com/login/oauth2/authorize?'.http_build_query($common + ['scope' => 'snapchat-marketing-api']),
-            'linkedin' => 'https://www.linkedin.com/oauth/v2/authorization?'.http_build_query($common + ['scope' => 'r_ads r_ads_reporting']),
+            'linkedin' => 'https://www.linkedin.com/oauth/v2/authorization?'.http_build_query($common + ['scope' => 'r_ads r_ads_reporting'.(config('integrations.linkedin.lead_sync') ? ' r_marketing_leadgen_automation' : '')]),
         };
     }
 
@@ -99,7 +98,18 @@ class AdOAuth
             };
             $reply = $http->asForm()->post($url, $form);
             $tokens = ['access_token' => $reply->json('access_token'), 'refresh_token' => $reply->json('refresh_token')];
-            $lasts = $platform === 'linkedin' ? (int) $reply->json('expires_in') : 0;
+            $access = (int) $reply->json('expires_in');
+
+            if ($platform === 'snapchat' && $access > 0) {
+                $tokens['access_expires_at'] = now()->addSeconds($access)->toIso8601String();
+            }
+
+            if ($platform === 'linkedin') {
+                // With a refresh token the grant lasts as long as that does; without one it ends with the access token.
+                $refreshLasts = (int) $reply->json('refresh_token_expires_in');
+                $tokens['access_expires_at'] = $access > 0 ? now()->addSeconds($access)->toIso8601String() : null;
+                $lasts = filled($tokens['refresh_token']) && $refreshLasts > 0 ? $refreshLasts : $access;
+            }
         }
 
         $tokens = array_filter($tokens, fn ($t) => is_string($t) && $t !== '');
@@ -117,24 +127,10 @@ class AdOAuth
         return $tokens;
     }
 
-    /** A token that works now: platforms whose tokens last minutes are asked for a new one, kept a little while. */
+    /** A token that works now: platforms whose tokens end are renewed ahead of time (see AdTokenLifecycle). */
     public function accessToken(AdConnection $connection): ?string
     {
-        $refresh = $connection->credential('refresh_token');
-
-        if ($connection->platform !== 'snapchat' || blank($refresh)) {
-            return $connection->credential('access_token');
-        }
-
-        return Cache::remember('ad-token:'.$connection->id.':'.md5((string) $refresh), 1200, function () use ($connection, $refresh) {
-            $reply = Http::asForm()->acceptJson()->timeout(20)->post('https://accounts.snapchat.com/login/oauth2/access_token', [
-                'grant_type' => 'refresh_token', 'refresh_token' => $refresh,
-                'client_id' => $connection->credential('client_id'), 'client_secret' => $connection->credential('client_secret'),
-            ]);
-
-            // A refused refresh leaves the old token, which the platform will then refuse with 401: "reconnect".
-            return $reply->json('access_token') ?: $connection->credential('access_token');
-        });
+        return app(AdTokenLifecycle::class)->accessToken($connection);
     }
 
     /** Drops the kept token so the next ask refreshes it: for a pull the platform refused with 401 mid-window. */
@@ -151,9 +147,10 @@ class AdOAuth
     public function store(string $platform, array $tokens): AdConnection
     {
         $connection = AdConnection::query()->firstOrNew(['platform' => $platform]);
-        $expires = $tokens['expires_at'] ?? null;
-        unset($tokens['expires_at']);
-        $config = array_filter(['via' => 'oauth', 'expires_at' => $expires] + array_diff_key($connection->config ?? [], ['expires_at' => true]));
+        $meta = array_intersect_key($tokens, ['expires_at' => 1, 'access_expires_at' => 1]);
+        $tokens = array_diff_key($tokens, $meta);
+        // A new approval clears an earlier "reconnect" flag along with the old end dates.
+        $config = array_filter(['via' => 'oauth'] + $meta + array_diff_key($connection->config ?? [], ['expires_at' => 1, 'access_expires_at' => 1, 'needs_reconnect' => 1, 'reconnect_reason' => 1]));
         $connection->fill(['credentials' => $tokens, 'config' => $config, 'mode' => 'live', 'is_active' => true]);
         $connection->forceFill(['last_test_ok_at' => null, 'last_sync_ok_at' => null, 'last_error' => null])->save();
 

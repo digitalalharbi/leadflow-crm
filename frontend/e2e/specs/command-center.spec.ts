@@ -20,7 +20,6 @@ test.describe('Command center', () => {
 
   test('says what needs attention and offers the way in', async ({ page }) => {
     await expect(page.getByTestId('command-center')).toBeVisible()
-    await expect(page.getByTestId('attention-list')).toBeVisible()
     await expect(page.getByTestId('start-work')).toBeVisible()
   })
 
@@ -41,10 +40,9 @@ test.describe('Command center', () => {
   })
 
   test('an attention row leads to the place that fixes it', async ({ page }) => {
-    await page.getByTestId('attention-overdue_follow_ups').click()
-    // The row counts leads whose follow-up is overdue (LeadCounters 'overdue'), so it opens that
-    // list of leads, filtered by the same named view, not the follow-up task page.
-    await expect(page).toHaveURL(/\/leads\?view=overdue$/)
+    // The overdue figure is a tile of the one board; it opens the follow-ups it counts.
+    await page.getByTestId('kpi-overdue').click()
+    await expect(page).toHaveURL(/\/follow-ups\?bucket=overdue/)
   })
 
   test('the period figures are still on the first screen', async ({ page }) => {

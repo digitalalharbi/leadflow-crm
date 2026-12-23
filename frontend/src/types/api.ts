@@ -697,7 +697,7 @@ export interface CustomField {
 export interface EmailSettings {
   configured: boolean
   /** Where a message would actually go: its own server, ours, or nowhere (log). */
-  mode: 'smtp' | 'platform' | 'mock'
+  mode: 'smtp' | 'platform' | 'mock' | 'gmail' | 'outlook'
   host: string | null
   port: number | null
   username: string | null

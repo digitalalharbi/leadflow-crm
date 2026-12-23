@@ -267,7 +267,10 @@ class AdConnectionController extends Controller
         $ended = $expires !== null && now()->greaterThan($expires);
         $refused = filled($connection->last_error) && preg_match('/\b(401|403)\b|token|unauthori[sz]ed|expired|invalid_grant/i', (string) $connection->last_error) === 1;
 
-        return ['needed' => $ended || $refused, 'reason' => $ended ? 'expired' : ($refused ? 'refused' : null), 'expires_at' => $expires];
+        // Set by the scheduled renewal when the platform refused the refresh token itself.
+        $flagged = $connection->setting('needs_reconnect') === true;
+
+        return ['needed' => $ended || $refused || $flagged, 'reason' => $ended ? 'expired' : ($refused || $flagged ? 'refused' : null), 'expires_at' => $expires];
     }
 
     private function present(string $platform): array

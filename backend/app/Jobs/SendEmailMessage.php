@@ -102,7 +102,8 @@ class SendEmailMessage implements ShouldQueue
                 $from['address'], $from['name'],
                 $messageId, ['kind' => 'lead_message'],
                 // With nowhere of its own to answer to, a reply goes to the mailbox the product reads, never to a dead address.
-                replyTo: $this->replyAddress($token) ?? ($integration?->config['from_address'] ?? (config('leadflow_mail.reply_to') ?: null)),
+                // With its own mailbox connected, the answer comes back to that mailbox, where it is read and put in the thread.
+                replyTo: $manager->mailbox() ? null : ($this->replyAddress($token) ?? ($integration?->config['from_address'] ?? (config('leadflow_mail.reply_to') ?: null))),
                 headers: array_filter([
                     'Message-ID' => $messageId,
                     // The thread: the customer's client shows this under the email it answers.

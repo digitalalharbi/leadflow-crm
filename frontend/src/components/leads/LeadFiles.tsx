@@ -5,7 +5,8 @@ import { useState } from 'react'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { formatRelative } from '@/lib/format'
-import { Badge, Button, Card, CardBody, CardHeader, Select, Skeleton } from '@/components/ui'
+import { OptionChips } from '@/components/boards/FilterChips'
+import { Badge, Button, Card, CardBody, CardHeader, Skeleton } from '@/components/ui'
 import { fetchFilesForLead, fetchLeadShares, revokeLeadShare, sendFileToLead, shareFileWithLead } from '@/features/files'
 import type { Lead } from '@/types/api'
 
@@ -139,19 +140,16 @@ export function LeadFiles({ lead }: { lead: Lead }) {
             )}
 
             <div className="flex flex-wrap items-end gap-2">
-              <Select
-                className="min-w-48 flex-1"
-                label={t('files.file')}
-                value={selected}
-                onChange={(e) => setChosen(e.target.value)}
-                data-testid="lead-file-select"
-              >
-                {available.map((file) => (
-                  <option key={file.id} value={file.id}>
-                    {file.name}
-                  </option>
-                ))}
-              </Select>
+              <div className="min-w-48 flex-1 space-y-1">
+                <span className="t-caption">{t('files.file')}</span>
+                <OptionChips
+                  label={t('files.file')}
+                  testId="lead-file-select"
+                  value={selected}
+                  onChange={(key) => setChosen(key)}
+                  options={available.map((file) => ({ key: file.id, label: file.name }))}
+                />
+              </div>
 
               <Button
                 icon={<Send className="size-4" />}

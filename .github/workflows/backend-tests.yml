@@ -47,6 +47,7 @@ jobs:
 
     steps:
       - name: What this run covers
+        working-directory: .
         env:
           E2E: ${{ inputs.e2e }}
           EVENT: ${{ github.event_name }}

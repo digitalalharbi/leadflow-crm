@@ -2047,7 +2047,15 @@ export default {
   messaging: {
     delivery: 'التسليم', period: 'الفترة', channel: 'القناة', whatsapp: 'واتساب', email: 'بريد', you: 'شركتك',
     days: { 1: 'اليوم', 7: '7 أيام', 30: '30 يوم', 90: '90 يوم' },
-    metric: { sent: 'أُرسلت', delivered: 'وصلت', read: 'قُرئت', replied: 'ردّ العميل', failed: 'فشلت' },
+    metric: { sent: 'أُرسلت', delivered: 'وصلت', read: 'قُرئت', replied: 'ردّ العميل', failed: 'فشلت', bounced: 'ارتدّت', opted_out: 'أوقفوا' },
+    fixNow: 'عالج الآن',
+    sender: {
+      test: 'أرسل لي تجربة', testHint: 'ترسل رسالة لبريدك أنت فقط، وما تصل لأي عميل', recheck: 'أعد الفحص',
+      testSent: 'أرسلنا تجربة إلى {{to}}', testSimulated: 'مزوّد تجريبي: ما أُرسل شيء فعلًا',
+      failed: 'تعذّر الفحص', unreachable: 'ما قدرنا نقرأ DNS الآن، فما نعرف إن كانت السجلات موجودة',
+      shared: 'نطاق بريد مشترك: مصادقته عند المزوّد', none: 'ما فيه مرسل حقيقي بعد',
+      state: { ok: 'موجود', missing: 'غير موجود', error: 'فيه خطأ', unknown: 'غير معروف' },
+    },
     noSignal: 'المزوّد ما يعطي هذه الإشارة', noFailures: 'ما فيه فشل', byTemplate: 'حسب الرسالة', noTemplates: 'ما فيه رسائل مسجّلة بعد',
     simulated: '{{n}} تجريبية', simulatedHint: 'رسائل مزوّد تجريبي: ما وصلت لأحد ولا تُحسب',
     whyFailed: 'ليش فشلت', reasonFilter: 'السبب', usedBy: 'في {{n}} قاعدة',

@@ -69,6 +69,7 @@ use App\Http\Controllers\Api\V1\MailboxOAuthController;
 use App\Http\Controllers\Api\V1\McpController;
 use App\Http\Controllers\Api\V1\MessageCampaignController;
 use App\Http\Controllers\Api\V1\MessageDeliveryController;
+use App\Http\Controllers\Api\V1\MessageSenderController;
 use App\Http\Controllers\Api\V1\MessageTemplateController;
 use App\Http\Controllers\Api\V1\MetaLeadgenController;
 use App\Http\Controllers\Api\V1\MetaOAuthController;
@@ -862,6 +863,9 @@ Route::prefix('v1')->group(function () {
             Route::post('/message-templates/gallery/install', [MessageTemplateController::class, 'installGallery']);
             Route::post('/message-templates/{uuid}/approval', [MessageTemplateController::class, 'approval']);
             Route::get('/messaging/delivery', [MessageDeliveryController::class, 'show']);
+            Route::get('/messaging/delivery/leads', [MessageDeliveryController::class, 'leads']);
+            Route::get('/messaging/sender-domain', [MessageSenderController::class, 'domain'])->middleware('throttle:10,1');
+            Route::post('/messaging/test-send', [MessageSenderController::class, 'testSend'])->middleware('throttle:5,1');
             Route::post('/message-templates/preview', [MessageTemplateController::class, 'preview'])->middleware('throttle:60,1');
             Route::post('/message-templates/preview-text', [MessageTemplateController::class, 'previewText'])->middleware('throttle:60,1');
             Route::post('/message-templates/test', [MessageTemplateController::class, 'test'])->middleware('throttle:5,1');

@@ -174,3 +174,6 @@ Schedule::command('leadflow:heartbeat')->everyMinute();
 
 // Reports that send themselves: each workspace's daily, weekly and monthly deliveries, at their own hour.
 Schedule::command('leadflow:send-report-schedules')->hourly()->withoutOverlapping();
+
+// Messages that are failing to arrive: managers hear once per cause per channel per day.
+Schedule::command('leadflow:watch-delivery')->hourly()->withoutOverlapping();

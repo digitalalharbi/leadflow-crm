@@ -1879,7 +1879,15 @@ export default {
   messaging: {
     delivery: 'Delivery', period: 'Period', channel: 'Channel', whatsapp: 'WhatsApp', email: 'Email', you: 'Your company',
     days: { 1: 'Today', 7: '7 days', 30: '30 days', 90: '90 days' },
-    metric: { sent: 'Sent', delivered: 'Delivered', read: 'Read', replied: 'Replied', failed: 'Failed' },
+    metric: { sent: 'Sent', delivered: 'Delivered', read: 'Read', replied: 'Replied', failed: 'Failed', bounced: 'Bounced', opted_out: 'Opted out' },
+    fixNow: 'Fix now',
+    sender: {
+      test: 'Send me a test', testHint: 'Sends to your own address only; no customer ever receives it', recheck: 'Check again',
+      testSent: 'Test sent to {{to}}', testSimulated: 'Demo provider: nothing was actually sent',
+      failed: 'Could not check', unreachable: 'DNS could not be read right now, so we cannot tell whether the records exist',
+      shared: 'Shared mail domain: its authentication belongs to the provider', none: 'No real sender yet',
+      state: { ok: 'Published', missing: 'Missing', error: 'Has an error', unknown: 'Unknown' },
+    },
     noSignal: 'The provider gives no such signal', noFailures: 'No failures', byTemplate: 'By message', noTemplates: 'No tracked messages yet',
     simulated: '{{n}} demo', simulatedHint: 'Sent by a demo provider: reached nobody and not counted',
     whyFailed: 'Why they failed', reasonFilter: 'Reason', usedBy: 'In {{n}} rules',

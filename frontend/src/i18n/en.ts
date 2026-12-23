@@ -201,7 +201,7 @@ export default {
     weekday: { 1: 'Monday', 2: 'Tuesday', 3: 'Wednesday', 4: 'Thursday', 5: 'Friday', 6: 'Saturday', 7: 'Sunday' },
     whenDaily: 'Every day at {{at}}', whenWeekly: 'Every {{day}} at {{at}}', whenMonthly: 'On day {{day}} of every month at {{at}}',
     to: 'To {{count}} recipient(s)', next: 'Next {{when}}', stopped: 'Stopped: the report is closed', on: 'On', off: 'Off', add: 'Add schedule', created: 'Schedule added.', deleted: 'Schedule removed.',
-    recipientsHint: 'Addresses separated by a comma or a new line (up to 20). In the workspace’s time zone.',
+    recipientsHint: 'Addresses separated by a comma or a new line (up to 20). In the workspace’s time zone.', attach: 'Attached file', attachNone: 'Link only',
   },
   partners: {
     title: 'Partners', subtitle: 'Brokers, influencers and affiliates — each with their own link, QR code and results',

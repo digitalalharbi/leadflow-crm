@@ -723,6 +723,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/integrations/health', [IntegrationController::class, 'health']);
             Route::get('/integrations/capabilities', [IntegrationController::class, 'capabilities']);
             Route::post('/integrations/sync', [IntegrationController::class, 'syncAll']);
+            Route::get('/integrations/sync-health', [IntegrationController::class, 'syncHealth']);
             Route::get('/integrations/sync-runs', [IntegrationController::class, 'syncRuns']);
             Route::post('/integrations', [IntegrationController::class, 'store']);
             // WhatsApp Business. Secrets are written here and never read back.

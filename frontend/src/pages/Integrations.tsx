@@ -11,6 +11,7 @@ import { WebhooksCard } from '@/components/integrations/WebhooksCard'
 import { CallSettingsCard } from '@/components/integrations/CallSettingsCard'
 import { AdConnectionsPanel } from '@/components/integrations/AdConnectionsPanel'
 import { IntegrationGrid } from '@/components/integrations/IntegrationGrid'
+import { SyncHealthBoard } from '@/components/integrations/SyncHealthBoard'
 import { SyncHistory } from '@/components/integrations/SyncHistory'
 import { SheetSources } from '@/components/integrations/SheetSources'
 import { projectListQuery } from '@/features/leads'
@@ -290,6 +291,7 @@ export function IntegrationsPage() {
     <>
       {/* Arrivals first: a form that stopped posting eleven days ago still shows a green badge and a valid secret. */}
       <IngestionCard />
+      <SyncHealthBoard />
       <SyncHistory />
       {admin && <WebhooksCard />}
       <Card className="overflow-hidden" data-testid="webhook-logs">

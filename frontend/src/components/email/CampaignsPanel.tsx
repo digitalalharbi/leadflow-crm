@@ -8,6 +8,7 @@ import { FilterChips } from '@/components/boards/FilterChips'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { apiGet } from '@/lib/api'
+import { ApiError } from '@/lib/apiError'
 import {
   approveCampaign, cancelCampaign, CAMPAIGN_PLATFORMS, CAMPAIGN_STATUSES, createCampaign, fetchCampaigns, previewAudience, startAt, type CampaignFilters, type MessageCampaign, type StartChoice,
 } from '@/features/messageCampaigns'
@@ -55,7 +56,11 @@ export function CampaignsPanel() {
   const cancel = useMutation({ mutationFn: (uuid: string) => cancelCampaign(uuid), onSuccess: refresh, onError: (e) => toast(translateError(e), 'error') })
 
   if (list.isLoading || templates.isLoading) return <Skeleton className="h-64" />
-  if (list.isError || !list.data) return <ErrorState onRetry={() => void list.refetch()} />
+  if (list.isError || !list.data) {
+    // A refusal is not fixed by trying again: say it plainly and offer no retry.
+    const refused = list.error instanceof ApiError && list.error.status === 403
+    return <ErrorState message={refused ? translateError(list.error) : undefined} onRetry={refused ? undefined : () => void list.refetch()} />
+  }
 
   const count = audience.data?.count ?? 0
   const when = startAt(start, picked)

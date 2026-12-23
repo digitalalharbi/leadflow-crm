@@ -71,21 +71,22 @@ test.describe('الأتمتة — rules', () => {
     await page.getByRole('button', { name: 'قاعدة جديدة' }).click()
 
     const dialog = page.getByRole('dialog')
-    const actions = dialog.getByRole('combobox').nth(1)
+    // The action type is a row of option chips, one per action the schema lists; each chip's test id ends with its key.
+    const actions = dialog.getByTestId('action-type-0').getByRole('radio')
 
     /*
      * Wait for the options before reading them.
      *
-     * The editor fills this select from the schema endpoint, so for the first
+     * The editor fills these options from the schema endpoint, so for the first
      * moments after the dialog opens it is legitimately empty — and an empty
      * list compared against an empty list is the one case where this test
      * would pass while proving nothing. Reading it early instead produced a
      * flake that failed once in a full run and passed on its own.
      */
-    await expect(actions.locator('option')).not.toHaveCount(0)
+    await expect(actions).not.toHaveCount(0)
 
-    const offered = await actions.locator('option').evaluateAll((options) =>
-      options.map((option) => (option as HTMLOptionElement).value),
+    const offered = await actions.evaluateAll((chips) =>
+      chips.map((chip) => (chip.getAttribute('data-testid') ?? '').replace('action-type-0-', '')),
     )
 
     expect(offered.length).toBeGreaterThan(0)

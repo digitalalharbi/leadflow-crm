@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/lib/api'
-import { Button, Drawer, Input, Select, Skeleton } from '@/components/ui'
+import { Button, Drawer, Input, Skeleton } from '@/components/ui'
+import { OptionChips } from '@/components/boards/FilterChips'
 import { projectListQuery } from '@/features/leads'
 import { CHANNELS, createLink, deleteLink, fetchLink, PLACEMENTS, updateLink, type Channel, type LinkInput, type Placement } from '@/features/tracking'
 import { fetchPartners } from '@/features/partners'
@@ -116,28 +117,24 @@ export function LinkDrawer({ open, linkId, onClose, canEdit, preset }: { open: b
 
           <div className="grid gap-4 sm:grid-cols-2" data-testid="link-form">
             <Input label={t('tracking.name')} data-testid="link-name" {...text('name')} disabled={!canEdit} />
-            <Select label={t('tracking.channel')} data-testid="link-channel" value={form.channel ?? 'other'} disabled={!canEdit} onChange={(e) => setForm((f) => ({ ...f, channel: e.target.value as Channel }))}>
-              {CHANNELS.map((c) => <option key={c} value={c}>{t(`tracking.channels.${c}`)}</option>)}
-            </Select>
-            <Select label={t('tracking.project')} data-testid="link-project" value={form.project_id ?? ''} disabled={!canEdit} onChange={(e) => setForm((f) => ({ ...f, project_id: e.target.value || null }))}>
-              <option value="">—</option>
-              {(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </Select>
-            <Select label={t('tracking.kind')} data-testid="link-kind" value={form.kind ?? 'link'} disabled={!canEdit || linkId !== null} onChange={(e) => setForm((f) => ({ ...f, kind: e.target.value as 'link' | 'qr' }))}>
-              <option value="link">{t('tracking.kinds.link')}</option>
-              <option value="qr">{t('tracking.kinds.qr')}</option>
-            </Select>
+            <ChipField label={t('tracking.channel')} locked={!canEdit}>
+              <OptionChips label={t('tracking.channel')} testId="link-channel" value={form.channel ?? 'other'} onChange={(k) => setForm((f) => ({ ...f, channel: k as Channel }))} options={CHANNELS.map((c) => ({ key: c, label: t(`tracking.channels.${c}`) }))} />
+            </ChipField>
+            <ChipField label={t('tracking.project')} locked={!canEdit}>
+              <OptionChips label={t('tracking.project')} testId="link-project" value={form.project_id ?? ''} onChange={(k) => setForm((f) => ({ ...f, project_id: k || null }))} options={[{ key: '', label: '—' }, ...(projects ?? []).map((p) => ({ key: p.id, label: p.name }))]} />
+            </ChipField>
+            <ChipField label={t('tracking.kind')} locked={!canEdit || linkId !== null}>
+              <OptionChips label={t('tracking.kind')} testId="link-kind" value={form.kind ?? 'link'} onChange={(k) => setForm((f) => ({ ...f, kind: k as 'link' | 'qr' }))} options={[{ key: 'link', label: t('tracking.kinds.link') }, { key: 'qr', label: t('tracking.kinds.qr') }]} />
+            </ChipField>
             {/* A broker's, an influencer's, an agent's: whoever brings the customer by this link is credited with it. */}
-            <Select label={t('tracking.partner')} data-testid="link-partner" value={form.partner_id ?? ''} disabled={!canEdit} onChange={(e) => setForm((f) => ({ ...f, partner_id: e.target.value || null }))}>
-              <option value="">—</option>
-              {(partners ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </Select>
+            <ChipField label={t('tracking.partner')} locked={!canEdit}>
+              <OptionChips label={t('tracking.partner')} testId="link-partner" value={form.partner_id ?? ''} onChange={(k) => setForm((f) => ({ ...f, partner_id: k || null }))} options={[{ key: '', label: '—' }, ...(partners ?? []).map((p) => ({ key: p.id, label: p.name }))]} />
+            </ChipField>
             {/* What a QR code is printed on: a flyer for a project, a stand at an event, a billboard. */}
             {form.kind === 'qr' && (
-              <Select label={t('tracking.placement')} data-testid="link-placement" value={form.placement ?? ''} disabled={!canEdit} onChange={(e) => setForm((f) => ({ ...f, placement: (e.target.value || null) as Placement | null }))}>
-                <option value="">—</option>
-                {PLACEMENTS.map((p) => <option key={p} value={p}>{t(`tracking.placements.${p}`)}</option>)}
-              </Select>
+              <ChipField label={t('tracking.placement')} locked={!canEdit}>
+                <OptionChips label={t('tracking.placement')} testId="link-placement" value={form.placement ?? ''} onChange={(k) => setForm((f) => ({ ...f, placement: (k || null) as Placement | null }))} options={[{ key: '', label: '—' }, ...PLACEMENTS.map((p) => ({ key: p, label: t(`tracking.placements.${p}`) }))]} />
+              </ChipField>
             )}
             <div className="sm:col-span-2">
               <Input label={t('tracking.destination')} dir="ltr" placeholder="https://" data-testid="link-destination" {...text('destination_url')} disabled={!canEdit} />
@@ -146,10 +143,9 @@ export function LinkDrawer({ open, linkId, onClose, canEdit, preset }: { open: b
             <Input label="utm_medium" dir="ltr" {...text('utm_medium')} disabled={!canEdit} />
             <Input label="utm_campaign" dir="ltr" {...text('utm_campaign')} disabled={!canEdit} />
             {linkId && (
-              <Select label={t('tracking.status')} data-testid="link-active" value={form.is_active === false ? '0' : '1'} disabled={!canEdit} onChange={(e) => setForm((f) => ({ ...f, is_active: e.target.value === '1' }))}>
-                <option value="1">{t('tracking.live')}</option>
-                <option value="0">{t('tracking.off')}</option>
-              </Select>
+              <ChipField label={t('tracking.status')} locked={!canEdit}>
+                <OptionChips label={t('tracking.status')} testId="link-active" value={form.is_active === false ? '0' : '1'} onChange={(k) => setForm((f) => ({ ...f, is_active: k === '1' }))} options={[{ key: '1', label: t('tracking.live') }, { key: '0', label: t('tracking.off') }]} />
+              </ChipField>
             )}
           </div>
           {error && <p role="alert" className="text-[0.9375rem] font-semibold text-[var(--color-danger)]" data-testid="link-error">{error}</p>}
@@ -171,5 +167,15 @@ export function LinkDrawer({ open, linkId, onClose, canEdit, preset }: { open: b
         </div>
       )}
     </Drawer>
+  )
+}
+
+/** A caption over a row of option chips; a locked field dims and takes no clicks. */
+function ChipField({ label, locked, children }: { label: string; locked?: boolean; children: ReactNode }) {
+  return (
+    <div className={locked ? 'pointer-events-none opacity-60' : undefined} aria-disabled={locked || undefined}>
+      <span className="t-caption mb-1 block">{label}</span>
+      {children}
+    </div>
   )
 }

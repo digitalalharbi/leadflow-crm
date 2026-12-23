@@ -7,7 +7,7 @@
  * run later without somebody present. Page navigations go to the network; when there is none they
  * get the offline page, not a stale copy of the app.
  *
- * Built by the Vite plugin in vite.config.ts, which replaces __BUILD_ID__ with a hash of the bundle:
+ * Built by the Vite plugin in vite.config.ts, which replaces every build-id placeholder with a hash of the bundle:
  * a new build is a new file, so the browser sees an update and the app can offer it.
  */
 const BUILD = '__BUILD_ID__'

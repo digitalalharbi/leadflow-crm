@@ -59,25 +59,77 @@ class BounceRecorder
 
         $lead = Lead::withoutGlobalScopes()->find($message->lead_id);
 
-        return $this->context->withTenant($lead->tenant, function () use ($lead, $message, $reason) {
-            $message->forceFill([
-                'status' => MessageStatus::Failed,
-                'failed_at' => now(),
-                'failure_code' => 'bounced',
-                'failure_reason' => Str::limit($reason !== '' ? $reason : 'Bounced', 250, ''),
-            ])->save();
+        return $this->context->withTenant($lead->tenant, fn () => $this->apply($lead, $message, $reason, true));
+    }
 
-            $lead->forceFill(['email_bounced_at' => now()])->saveQuietly();
+    /**
+     * A bounce read out of one workspace's own connected mailbox: found and recorded inside that workspace only.
+     *
+     * The notice names the original message when the provider kept its headers; otherwise it is the latest email this
+     * workspace sent that address through that mailbox. Nothing is sent again, by any channel: the address is marked
+     * and the lead is left for a person.
+     *
+     * Must run inside the workspace's context. The queries are tenant-scoped on purpose: that is the isolation.
+     *
+     * @param  list<string>  $messageIds  Message-IDs found in the notice
+     * @return 'bounces'|'duplicate'|'unmatched'
+     */
+    public function recordInWorkspace(string $email, string $reason, array $messageIds, ?int $mailboxId): string
+    {
+        $email = mb_strtolower(trim($email));
 
-            if ($lead->email) {
-                app(SuppressionList::class)->add($lead->tenant_id, 'email', $lead->email, 'bounced', null, Str::limit($reason, 200, ''));
-            }
-            $this->activities->log($lead, ActivityType::EmailBounced, null, Str::limit($reason, 140));
+        if ($email === '') {
+            return 'unmatched';
+        }
 
-            // An automated email that bounced: the same message on WhatsApp, else a person.
+        $sent = fn () => LeadMessage::query()
+            ->where('channel', MessageChannel::Email->value)
+            ->where('direction', MessageDirection::Outbound->value)
+            ->whereIn('lead_id', Lead::query()->whereRaw('lower(email) = ?', [$email])->select('id'));
+
+        $message = $messageIds === [] ? null : $sent()->whereIn('provider_message_id', $messageIds)->latest('id')->first();
+
+        // Without the original, only mail this mailbox sent to that address in the last week can be what bounced.
+        $message ??= $sent()->whereIn('status', [MessageStatus::Sent->value, MessageStatus::Delivered->value, MessageStatus::Read->value, MessageStatus::Failed->value])
+            ->where('created_at', '>=', now()->subDays(7))
+            ->when($mailboxId !== null, fn ($q) => $q->where('context->mailbox_id', $mailboxId))
+            ->latest('id')->first();
+
+        if (! $message) {
+            return 'unmatched';
+        }
+
+        if ($message->failure_code === 'bounced') {
+            return 'duplicate';
+        }
+
+        $lead = Lead::find($message->lead_id);
+
+        return $lead ? $this->apply($lead, $message, $reason, false) : 'unmatched';
+    }
+
+    private function apply(Lead $lead, LeadMessage $message, string $reason, bool $recover): string
+    {
+        $message->forceFill([
+            'status' => MessageStatus::Failed,
+            'failed_at' => now(),
+            'failure_code' => 'bounced',
+            'failure_reason' => Str::limit($reason !== '' ? $reason : 'Bounced', 250, ''),
+        ])->save();
+
+        $lead->forceFill(['email_bounced_at' => now()])->saveQuietly();
+
+        if ($lead->email) {
+            app(SuppressionList::class)->add($lead->tenant_id, 'email', $lead->email, 'bounced', null, Str::limit($reason, 200, ''));
+        }
+        $this->activities->log($lead, ActivityType::EmailBounced, null, Str::limit($reason, 140));
+
+        // An automated email that bounced: the same message on WhatsApp, else a person. Not for a bounce read from a
+        // workspace's own mailbox: that one is only recorded.
+        if ($recover) {
             app(Recovery::class)->afterDeliveryFailure($message->refresh());
+        }
 
-            return 'bounces';
-        });
+        return 'bounces';
     }
 }

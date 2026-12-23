@@ -8,10 +8,12 @@ use App\Models\Lead;
 use App\Models\LeadMessage;
 use App\Services\Whatsapp\WhatsappManager;
 use App\Services\Whatsapp\WslaWhatsappProvider;
+use App\Support\JobFailures;
 use App\Support\TenantContext;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Asks WSLA whether a message really arrived.
@@ -122,5 +124,16 @@ class PollWslaMessageStatus implements ShouldQueue
         if (isset(self::SCHEDULE[$next])) {
             self::dispatch($this->messageId, $next)->delay(self::SCHEDULE[$next]);
         }
+    }
+
+    /**
+     * The message may well have arrived; what is lost is the answer. Its status is left as it was — guessing "failed" for a
+     * message that was delivered would send a second one — and the trail records that following it stopped.
+     */
+    public function failed(?Throwable $e): void
+    {
+        $message = LeadMessage::withoutGlobalScopes()->find($this->messageId);
+
+        JobFailures::record($message?->tenant_id, 'PollWslaMessageStatus', $e, $message, ['attempt' => $this->attempt]);
     }
 }

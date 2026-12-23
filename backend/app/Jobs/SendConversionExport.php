@@ -5,12 +5,14 @@ namespace App\Jobs;
 use App\Domain\Conversions\ConversionCredentials;
 use App\Domain\Conversions\ExporterRegistry;
 use App\Models\ConversionExport;
+use App\Support\JobFailures;
 use App\Support\TenantContext;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Throwable;
 
 /**
  * Uploads one conversion.
@@ -74,5 +76,17 @@ class SendConversionExport implements ShouldQueue
                 $this->release($this->backoff[$this->attempts() - 1] ?? 1800);
             }
         });
+    }
+
+    /** After the last try the conversion is failed, with a clean reason — not left "pending" for a sweep to try for ever. */
+    public function failed(?Throwable $e): void
+    {
+        $export = ConversionExport::withoutGlobalScopes()->find($this->exportId);
+
+        if ($export && $export->status !== ConversionExport::SENT) {
+            $export->forceFill(['status' => ConversionExport::FAILED, 'last_error' => JobFailures::reason($e)])->save();
+        }
+
+        JobFailures::record($export?->tenant_id, 'SendConversionExport', $e, $export);
     }
 }

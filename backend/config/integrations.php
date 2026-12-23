@@ -43,9 +43,28 @@ return [
         'picker_api_key' => env('GOOGLE_PICKER_API_KEY'),
         'picker_app_id' => env('GOOGLE_PROJECT_NUMBER'),
     ],
+    /*
+     * Mailbox connections: a workspace sends and reads its email through its own Gmail or Outlook account.
+     *
+     * Their own OAuth apps, separate from the Sheets one: Gmail's scopes are restricted and are reviewed by Google
+     * per app, and Microsoft's app lives in the platform owner's Entra tenant. Entered in the platform console.
+     * `tenant` is Entra's authority: `common` takes work and personal accounts alike.
+     */
+    'mailbox_google' => [
+        'client_id' => env('MAILBOX_GOOGLE_CLIENT_ID'),
+        'client_secret' => env('MAILBOX_GOOGLE_CLIENT_SECRET'),
+    ],
+    'mailbox_microsoft' => [
+        'client_id' => env('MAILBOX_MICROSOFT_CLIENT_ID'),
+        'client_secret' => env('MAILBOX_MICROSOFT_CLIENT_SECRET'),
+        'tenant' => env('MAILBOX_MICROSOFT_TENANT', 'common'),
+    ],
     'linkedin' => [
         'client_id' => env('LINKEDIN_CLIENT_ID'),
         'client_secret' => env('LINKEDIN_CLIENT_SECRET'),
+        'lead_sync' => (bool) env('LINKEDIN_LEAD_SYNC', false),
+        // The dated REST API version header LinkedIn requires on /rest calls.
+        'api_version' => env('LINKEDIN_API_VERSION', '202506'),
     ],
     'snapchat' => [
         'client_id' => env('SNAPCHAT_CLIENT_ID'),

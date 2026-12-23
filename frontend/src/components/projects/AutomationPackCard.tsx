@@ -1,9 +1,10 @@
 import { useState } from 'react'
+import { Hint } from '@/components/boards/Hint'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { Check, Circle, Pause, Play, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, CardBody, Input, Select } from '@/components/ui'
+import { Button, Card, CardBody, Input, ChoiceSelect } from '@/components/ui'
 import { RingProgress } from '@/components/visual'
 import { ThresholdsPanel } from '@/components/projects/ThresholdsPanel'
 import { activateAutomationPack, completeAutomationPack, fetchAutomationPack, pauseAutomationPack, type Cadence, type PackStep } from '@/features/automation'
@@ -98,7 +99,7 @@ export function AutomationPackCard({ projectId }: { projectId: string }) {
         <div className="space-y-3">
           <div>
             <h2 className="t-card-title flex items-center gap-2"><Sparkles className="size-4 text-[var(--brand)]" aria-hidden />{t('pack.title')}</h2>
-            <p className="t-caption">{t('pack.hint')}</p>
+            <Hint text={t('pack.hint')} />
           </div>
 
           <ul className="grid gap-1.5 sm:grid-cols-2">
@@ -187,10 +188,10 @@ export function AutomationPackCard({ projectId }: { projectId: string }) {
               {needsService && (
                 <Input className="min-w-48 flex-1" label={t('pack.step.service')} placeholder={t('pack.servicePlaceholder')} value={service} onChange={(e) => setService(e.target.value)} data-testid="pack-service-input" />
               )}
-              <Select className="min-w-32" label={t('pack.step.language')} value={language} onChange={(e) => setLanguage(e.target.value)}>
+              <ChoiceSelect className="min-w-32" label={t('pack.step.language')} value={language} onChange={(e) => setLanguage(e.target.value)}>
                 <option value="ar">{t('files.arabic')}</option>
                 <option value="en">{t('files.english')}</option>
-              </Select>
+              </ChoiceSelect>
               <Button loading={complete.isPending} onClick={() => complete.mutate()} data-testid="complete-pack">
                 {t('pack.complete')}
               </Button>

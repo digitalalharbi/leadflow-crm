@@ -43,6 +43,12 @@ class PlatformSettings
         'mail.smtp_username' => ['mail', self::TEXT, ['mail.mailers.smtp.username'], ['max:255']],
         'mail.smtp_password' => ['mail', self::SECRET, ['mail.mailers.smtp.password']],
 
+        'mailbox.google_client_id' => ['mailbox', self::TEXT, ['integrations.mailbox_google.client_id'], ['max:200']],
+        'mailbox.google_client_secret' => ['mailbox', self::SECRET, ['integrations.mailbox_google.client_secret']],
+        'mailbox.microsoft_client_id' => ['mailbox', self::TEXT, ['integrations.mailbox_microsoft.client_id'], ['max:200']],
+        'mailbox.microsoft_client_secret' => ['mailbox', self::SECRET, ['integrations.mailbox_microsoft.client_secret']],
+        'mailbox.microsoft_tenant' => ['mailbox', self::TEXT, ['integrations.mailbox_microsoft.tenant'], ['regex:/^(common|organizations|consumers|[A-Za-z0-9.-]{3,100})$/']],
+
         'bounce.enabled' => ['bounce', self::BOOL, ['services.bounce_mailbox.enabled']],
         'bounce.host' => ['bounce', self::TEXT, ['services.bounce_mailbox.host'], ['regex:/^[A-Za-z0-9.-]{1,253}$/']],
         'bounce.port' => ['bounce', self::INT, ['services.bounce_mailbox.port'], ['min:1', 'max:65535']],
@@ -61,6 +67,8 @@ class PlatformSettings
 
         'linkedin.client_id' => ['linkedin', self::TEXT, ['integrations.linkedin.client_id'], ['max:200']],
         'linkedin.client_secret' => ['linkedin', self::SECRET, ['integrations.linkedin.client_secret']],
+        // On only once LinkedIn has approved the app for the Lead Sync program: asking for its scope before then makes LinkedIn refuse the whole approval.
+        'linkedin.lead_sync' => ['linkedin', self::BOOL, ['integrations.linkedin.lead_sync']],
 
         'google_ads.client_id' => ['google', self::TEXT, ['integrations.google_ads.client_id'], ['max:200', 'regex:/^[A-Za-z0-9._-]+\.apps\.googleusercontent\.com$/']],
         'google_ads.client_secret' => ['google', self::SECRET, ['integrations.google_ads.client_secret']],

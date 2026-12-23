@@ -10,7 +10,7 @@ import { ApiError } from '@/lib/api'
 import { can, useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
-import { Badge, Button, Card, CardBody, CardHeader, Drawer, EmptyState, Input, Select, Skeleton } from '@/components/ui'
+import { Badge, Button, Card, CardBody, CardHeader, Drawer, EmptyState, Input, ChoiceSelect, Skeleton } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
 
 const TYPES: QuestionType[] = ['select', 'boolean', 'number', 'text']
@@ -203,7 +203,7 @@ export function ProjectQuestions({ projectId }: { projectId: string }) {
             onChange={(e) => setForm((f) => ({ ...f, label: e.target.value }))}
           />
 
-          <Select
+          <ChoiceSelect
             label={t('pq.typeLabel')}
             value={form.type}
             disabled={Boolean(editing)}
@@ -212,7 +212,7 @@ export function ProjectQuestions({ projectId }: { projectId: string }) {
             onChange={(e) => setForm((f) => ({ ...f, type: e.target.value as QuestionType, rules: [], options: [] }))}
           >
             {TYPES.map((type) => <option key={type} value={type}>{t(`pq.type.${type}`)}</option>)}
-          </Select>
+          </ChoiceSelect>
 
           {form.type === 'select' && (
             <fieldset className="space-y-2" data-testid="question-options">
@@ -295,15 +295,15 @@ function RuleRow({
   return (
     <div className="space-y-2 rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] p-2.5" data-testid="rule-row">
       <div className="grid gap-2 sm:grid-cols-[1fr_1fr_5rem_auto]">
-        <Select aria-label={t('pq.when')} value={rule.op} data-testid="rule-op" onChange={(e) => onChange({ op: e.target.value as RuleOp, value: null })}>
+        <ChoiceSelect aria-label={t('pq.when')} value={rule.op} data-testid="rule-op" onChange={(e) => onChange({ op: e.target.value as RuleOp, value: null })}>
           {ops.map((op) => <option key={op} value={op}>{t(`pq.op.${op}`)}</option>)}
-        </Select>
+        </ChoiceSelect>
 
         {rule.op === 'equals' && (
-          <Select aria-label={t('pq.value')} value={String(rule.value ?? '')} data-testid="rule-value" onChange={(e) => onChange({ value: e.target.value })}>
+          <ChoiceSelect aria-label={t('pq.value')} value={String(rule.value ?? '')} data-testid="rule-value" onChange={(e) => onChange({ value: e.target.value })}>
             <option value="">—</option>
             {options.map((o) => <option key={o.value} value={o.value}>{o.label || o.value}</option>)}
-          </Select>
+          </ChoiceSelect>
         )}
         {rule.op === 'in' && (
           <Input

@@ -6,14 +6,21 @@
 #
 #   scripts/ci/ci-is-green.sh [sha] [max-wait-seconds]
 #
-# Always exits 0 and prints one line, `green=true|false|blocked`, so the caller can
-# branch without `continue-on-error`:
-#   true     CI finished for this commit and every job passed
-#   false    CI finished and something failed or was cancelled, or it never finished
-#   blocked  CI could not start (GitHub Actions billing) — not a code failure
+# Always exits 0 and prints one line, `green=<state>`, so the caller can branch without
+# `continue-on-error`. The states tell "CI failed" apart from "CI has not finished":
+#   true        CI finished for this commit and every job passed
+#   false       CI finished and something really failed (or timed out, was skipped)
+#   cancelled   CI finished as cancelled: it did not give an answer, it did not fail
+#   pending     CI was still going at the deadline, or never started: it did not finish
+#   blocked     CI could not start (GitHub Actions billing) — not a code failure
+#   superseded  only when CI_GATE_BRANCH is set: a newer commit is now the head of that
+#               branch, so this commit is no longer the one to ship — the newer one is
 #
-# Only success is green: a cancelled or timed-out run, a run still going at the
-# deadline and a commit with no run are all false.
+# Only `true` is green: a caller that ships on anything else is wrong. The other states
+# exist so the caller can say what happened instead of calling every non-answer a failure.
+#
+# CI_GATE_BRANCH=main  also stops waiting as soon as main has moved past this commit, so a
+#                      gate for a stale commit gives its runner back instead of waiting hours.
 #
 # It reads the run that tested this exact commit (a push, or a re-run by hand). A pull
 # request whose head is the same commit — main syncing back into develop — tests a merge
@@ -72,8 +79,25 @@ diagnose() {
 }
 
 RUN_ID=""
+BRANCH="${CI_GATE_BRANCH:-}"
+
+# Is this commit still the head of the branch it ships from? Unknown (the API said nothing)
+# counts as current: a gate must never drop a deploy because a lookup failed.
+superseded() {
+  [ -n "$BRANCH" ] || return 1
+  local head
+  head="$(gh api "repos/${REPO}/commits/${BRANCH}" --jq '.sha' 2>/dev/null || true)"
+  [ -n "$head" ] && [ "$head" != "$SHA" ] && { HEAD_NOW="$head"; return 0; }
+  return 1
+}
 
 while :; do
+  if superseded; then
+    say "Superseded: ${BRANCH} is now at ${HEAD_NOW}, ahead of ${SHA}. This commit is not deployed by this run; the run for ${HEAD_NOW} ships it (and everything before it)."
+    echo "green=superseded"
+    exit 0
+  fi
+
   ROW="$(gh api "repos/${REPO}/actions/workflows/ci.yml/runs?head_sha=${SHA}&per_page=30" --jq '[.workflow_runs[] | select(.event == "push" or .event == "workflow_dispatch")][0] | select(. != null) | [.id, .status, (.conclusion // "")] | @tsv' 2>/dev/null || true)"
 
   if [ -n "$ROW" ]; then
@@ -88,7 +112,14 @@ while :; do
 
       if [ "${BILLING:-0}" -gt 0 ]; then say "CI could not start: GitHub Actions billing."; echo "green=blocked"; exit 0; fi
 
-      say "CI finished with: ${CONCLUSION:-unknown}. Nothing was deployed."
+      if [ "$CONCLUSION" = "cancelled" ]; then
+        say "CI was cancelled before it gave an answer (not a failure). Nothing was deployed. Re-run CI for this commit, then re-run this deploy."
+        diagnose "$RUN_ID"
+        echo "green=cancelled"
+        exit 0
+      fi
+
+      say "CI FAILED: ${CONCLUSION:-unknown}. Nothing was deployed."
       diagnose "$RUN_ID"
       echo "green=false"
       exit 0
@@ -105,7 +136,7 @@ while :; do
       say "No CI run for ${SHA} after ${WAIT}s (pending: never started). Nothing was deployed."
     fi
 
-    echo "green=false"
+    echo "green=pending"
     exit 0
   fi
 

@@ -11,7 +11,7 @@ import { formatMoneyCompact } from '@/lib/format'
 import { can, useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
-import { Button, Card, CardBody, CardHeader, Drawer, EmptyState, Input, Select, Skeleton } from '@/components/ui'
+import { Button, Card, CardBody, CardHeader, Drawer, EmptyState, Input, ChoiceSelect, Skeleton } from '@/components/ui'
 import { Donut } from '@/components/visual'
 import { cn } from '@/lib/cn'
 
@@ -195,16 +195,16 @@ export function ProjectUnits({ projectId }: { projectId: string }) {
         <div className="space-y-4" data-testid="unit-form">
           <div className="grid gap-4 sm:grid-cols-2">
             <Input label={t('propertyUnits.code')} data-testid="unit-code" {...text('code')} />
-            <Select label={t('propertyUnits.type')} data-testid="unit-type" value={form.property_type} onChange={(e) => setForm((f) => ({ ...f, property_type: e.target.value as PropertyType }))}>
+            <ChoiceSelect label={t('propertyUnits.type')} data-testid="unit-type" value={form.property_type} onChange={(e) => setForm((f) => ({ ...f, property_type: e.target.value as PropertyType }))}>
               {PROPERTY_TYPES.map((type) => <option key={type} value={type}>{t(`propertyUnits.types.${type}`)}</option>)}
-            </Select>
-            <Select label={t('propertyUnits.transaction')} data-testid="unit-transaction" value={form.transaction_type ?? 'sale'} onChange={(e) => setForm((f) => ({ ...f, transaction_type: e.target.value as 'sale' | 'rent' }))}>
+            </ChoiceSelect>
+            <ChoiceSelect label={t('propertyUnits.transaction')} data-testid="unit-transaction" value={form.transaction_type ?? 'sale'} onChange={(e) => setForm((f) => ({ ...f, transaction_type: e.target.value as 'sale' | 'rent' }))}>
               <option value="sale">{t('propertyUnits.sale')}</option>
               <option value="rent">{t('propertyUnits.rent')}</option>
-            </Select>
-            <Select label={t('propertyUnits.statusLabel')} data-testid="unit-status" value={form.status ?? 'available'} onChange={(e) => setForm((f) => ({ ...f, status: e.target.value as PropertyStatus }))}>
+            </ChoiceSelect>
+            <ChoiceSelect label={t('propertyUnits.statusLabel')} data-testid="unit-status" value={form.status ?? 'available'} onChange={(e) => setForm((f) => ({ ...f, status: e.target.value as PropertyStatus }))}>
               {PROPERTY_STATUSES.map((status) => <option key={status} value={status}>{t(`propertyUnits.status.${status}`)}</option>)}
-            </Select>
+            </ChoiceSelect>
             <Input label={t('propertyUnits.price')} type="number" dir="ltr" data-testid="unit-price" {...num('price')} />
             <Input label={t('propertyUnits.area')} type="number" dir="ltr" data-testid="unit-area" {...num('area_sqm')} />
             <Input label={t('propertyUnits.bedrooms')} type="number" dir="ltr" data-testid="unit-bedrooms" {...num('bedrooms')} />

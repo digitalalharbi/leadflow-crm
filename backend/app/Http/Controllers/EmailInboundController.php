@@ -3,11 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Mail\BounceRecorder;
-use App\Enums\ActivityType;
+use App\Domain\Mail\InboundEmailRecorder;
 use App\Enums\MessageChannel;
-use App\Enums\MessageDirection;
-use App\Enums\MessageStatus;
-use App\Events\LeadReplied;
 use App\Models\Lead;
 use App\Models\LeadMessage;
 use App\Services\Leads\ActivityLogger;
@@ -15,7 +12,6 @@ use App\Services\Leads\LeadScoringService;
 use App\Support\ApiResponse;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 /**
  * The customer's answer, back in the conversation it answers.
@@ -170,39 +166,7 @@ class EmailInboundController extends Controller
         }
 
         return $this->context->withTenant($lead->tenant, function () use ($lead, $event) {
-            $messageId = trim((string) ($event['message_id'] ?? ''), '<> ') ?: null;
-
-            // Providers retry; the same reply twice is one reply.
-            if ($messageId && LeadMessage::where('lead_id', $lead->id)->where('provider_message_id', $messageId)->exists()) {
-                return 'replies';
-            }
-
-            $last = LeadMessage::where('lead_id', $lead->id)->latest('id')->value('direction');
-            $isReply = $last === null || $last === MessageDirection::Outbound->value || $last === MessageDirection::Outbound;
-
-            LeadMessage::create([
-                'lead_id' => $lead->id,
-                'direction' => MessageDirection::Inbound,
-                'channel' => MessageChannel::Email,
-                'provider' => 'email_inbound',
-                'provider_message_id' => $messageId,
-                'message_type' => 'text',
-                'subject' => Str::limit(trim((string) ($event['subject'] ?? '')), 250, ''),
-                'body' => Str::limit(trim((string) ($event['body'] ?? '')), 10000, ''),
-                'status' => MessageStatus::Received,
-            ]);
-
-            $lead->first_response_at ??= now();
-            $lead->last_contact_at = now();
-            $this->scoring->apply($lead);
-            $lead->saveQuietly();
-
-            $this->activities->log($lead, ActivityType::EmailReceived, null, Str::limit((string) ($event['subject'] ?? ''), 140));
-
-            if ($isReply) {
-                $lead->stopWaitingForReply();
-                LeadReplied::dispatch($lead, null, ['channel' => 'email']);
-            }
+            app(InboundEmailRecorder::class)->record($lead, 'email_inbound', $event['message_id'] ?? null, (string) ($event['subject'] ?? ''), (string) ($event['body'] ?? ''));
 
             return 'replies';
         });

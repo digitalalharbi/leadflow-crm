@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { Hint } from '@/components/boards/Hint'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { RotateCcw, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Card, CardBody, CardHeader, Input, Select, PendingBlock } from '@/components/ui'
+import { Card, CardBody, CardHeader, Input, ChoiceSelect, PendingBlock } from '@/components/ui'
 import type { Source } from '@/features/anomalySettings'
 import { projectListQuery } from '@/features/leads'
 import { fetchSelfApproval, saveSelfApproval, type SelfApproveAction } from '@/features/selfApproval'
@@ -65,11 +66,11 @@ export function SelfApprovalPanel() {
     <Card data-testid="self-approval">
       <CardHeader title={t('selfApproval.title')} description={t('selfApproval.hint')} />
       <CardBody className="space-y-4">
-        <Select label={t('anomalySettings.scope')} value={projectId} onChange={(e) => { setProjectId(e.target.value); setGuard(null) }} data-testid="self-approve-scope" className="max-w-xs">
+        <ChoiceSelect label={t('anomalySettings.scope')} value={projectId} onChange={(e) => { setProjectId(e.target.value); setGuard(null) }} data-testid="self-approve-scope" className="max-w-xs">
           <option value="">{t('anomalySettings.workspace')}</option>
           {(projects.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </Select>
-        {projectId && <p className="t-caption">{t('selfApproval.projectHint')}</p>}
+        </ChoiceSelect>
+        {projectId && <Hint text={t('selfApproval.projectHint')} />}
 
         {!data ? <PendingBlock className="h-56" failed={isError} onRetry={() => void refetch()} /> : (
           <>
@@ -121,7 +122,7 @@ export function SelfApprovalPanel() {
 
             <div className="rounded-xl border border-[var(--color-line)] px-3 py-2.5" data-testid="self-approve-always-manual">
               <p className="text-[0.9375rem] font-semibold">{t('selfApproval.alwaysManual')}</p>
-              <p className="t-caption">{t('selfApproval.alwaysManualHint')}</p>
+              <Hint text={t('selfApproval.alwaysManualHint')} />
               <ul className="mt-1.5 flex flex-wrap gap-1.5">
                 {data.always_manual.map((a) => <li key={a} className="rounded-full bg-[var(--color-chrome-fill)] px-2.5 py-0.5 text-[0.8125rem] font-semibold">{t(`proposals.action.${a}`, { defaultValue: a })}</li>)}
                 <li className="rounded-full bg-[var(--color-chrome-fill)] px-2.5 py-0.5 text-[0.8125rem] font-semibold">{t('selfApproval.agents')}</li>

@@ -107,12 +107,25 @@ class ReportBoardsTest extends TestCase
         $this->assertEqualsCanonicalizing(['name', 'platform', 'leads', 'spend'], array_keys($row));
     }
 
+    public function test_the_team_board_carries_only_the_figures_chosen_and_names_nothing_else(): void
+    {
+        $layout = fn (array $options) => [['key' => 'kpi_volume', 'on' => true], ['key' => 'team', 'on' => true] + $options];
+
+        $share = $this->make(['template' => 'client', 'layout' => $layout(['options' => ['metrics' => ['leads', 'response_minutes']]])]);
+        $row = $this->open($share)->assertOk()->json('data.team.0');
+        $this->assertSame(['name', 'leads', 'response_minutes'], array_keys($row), 'what was not chosen is not in the response');
+
+        $all = $this->make(['template' => 'client', 'layout' => $layout([])]);
+        $this->assertContains('won', array_keys($this->open($all)->json('data.team.0')));
+    }
+
     public function test_choices_are_cleaned_against_the_registry_and_old_layouts_keep_working(): void
     {
         $this->assertNull(ReportTemplates::cleanMetrics('campaigns', ['nonsense']));
         $this->assertNull(ReportTemplates::cleanMetrics('campaigns', ReportTemplates::COMPONENTS['campaigns']['metrics']), 'choosing everything is choosing nothing');
         $this->assertSame(['leads', 'won'], ReportTemplates::cleanMetrics('campaigns', ['won', 'leads', 'bogus']), 'registry order, known figures only');
-        $this->assertNull(ReportTemplates::cleanMetrics('team', ['leads']), 'a section with no choice of figures ignores one');
+        $this->assertSame(['leads', 'won'], ReportTemplates::cleanMetrics('team', ['won', 'leads']), 'the team board is a registered component: its figures can be chosen');
+        $this->assertNull(ReportTemplates::cleanMetrics('attribution', ['leads']), 'a section with no choice of figures ignores one');
 
         // A layout saved before any of this (no options, no comparison) still reads, with the new board off.
         $share = $this->make(['template' => 'executive']);

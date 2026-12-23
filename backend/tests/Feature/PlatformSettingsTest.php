@@ -47,7 +47,10 @@ class PlatformSettingsTest extends TestCase
 
         $byKey = collect($response->json('data.settings'))->keyBy('key');
         $this->assertSame('console', $byKey['meta.app_id']['source']);
-        $this->assertSame('1234567890', $byKey['meta.app_id']['value']);
+        // An app id is write-only too: the console learns that it is set and its last four characters, never the id.
+        $this->assertNull($byKey['meta.app_id']['value']);
+        $this->assertSame('••••7890', $byKey['meta.app_id']['mask']);
+        $this->assertStringNotContainsString('1234567890', $response->getContent());
         $this->assertSame('console', $byKey['meta.app_secret']['source']);
         $this->assertTrue($byKey['meta.app_secret']['configured']);
         $this->assertNull($byKey['meta.app_secret']['value']);

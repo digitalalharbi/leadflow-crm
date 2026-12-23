@@ -10,7 +10,9 @@ use App\Jobs\RunDataExport;
 use App\Models\DataExport;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\Leads\LeadQueryBuilder;
 use App\Support\ApiResponse;
+use App\Support\Uuid;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
@@ -22,10 +24,10 @@ class DataExportController extends Controller
     private const MAX_PENDING = 3;
 
     /** The filters a lead export may carry; anything else is dropped. */
-    private const LEAD_FILTERS = [
+    public const LEAD_FILTERS = [
         'search', 'status', 'temperature', 'interest_level', 'classification', 'platform', 'project_id', 'assigned_to',
         'date_from', 'date_to', 'overdue', 'priority', 'wrong_fit', 'unassigned', 'data_issue', 'awaiting_contact',
-        'replied', 'view', 'campaign_name', 'follow_up', 'tag', 'source', 'qualification_status', 'sort', 'direction',
+        'replied', 'view', 'campaign_name', 'follow_up', 'tag', 'source', 'qualification_status', 'open', 'ids', 'cf', 'sort', 'direction',
     ];
 
     public function __construct(private AuditLogger $audit) {}
@@ -58,6 +60,13 @@ class DataExportController extends Controller
         $filters = null;
         if ($data['kind'] === 'leads') {
             $filters = array_intersect_key((array) ($data['filters'] ?? []), array_flip(self::LEAD_FILTERS));
+            // The leads ticked on the list: only well-formed ids, and no more than the list can hold.
+            if (isset($filters['ids'])) {
+                $filters['ids'] = array_slice(Uuid::onlyValid($filters['ids']), 0, LeadQueryBuilder::MAX_IDS);
+
+                // An empty choice must never fall back to "everything": the filter would simply not apply.
+                abort_if($filters['ids'] === [], 422, 'Choose at least one lead to export.');
+            }
             if (filled($request->header(ResolveCompanyContext::HEADER))) {
                 $filters['_company'] = (string) $request->header(ResolveCompanyContext::HEADER);
             }

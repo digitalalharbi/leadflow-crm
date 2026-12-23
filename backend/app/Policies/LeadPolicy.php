@@ -63,6 +63,12 @@ class LeadPolicy
         return $user->belongsToTenant($lead->tenant_id) && $user->isAdmin();
     }
 
+    /** Repairing historical data rewrites records people rely on: the people who may reassign and merge, not a rep. */
+    public function repair(User $user): bool
+    {
+        return $user->seesAllLeads() && ! $user->isSuperAdmin();
+    }
+
     public function export(User $user): bool
     {
         return $user->seesAllLeads();

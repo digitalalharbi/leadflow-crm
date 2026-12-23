@@ -35,6 +35,7 @@ use App\Http\Controllers\Api\V1\CustomAgentController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DataExportController;
 use App\Http\Controllers\Api\V1\DataQualityController;
+use App\Http\Controllers\Api\V1\DataRepairController;
 use App\Http\Controllers\Api\V1\DemoController;
 use App\Http\Controllers\Api\V1\EmailDeliveryController;
 use App\Http\Controllers\Api\V1\EmailMessageController;
@@ -106,6 +107,7 @@ use App\Http\Controllers\Api\V1\SnapchatLeadWebhookController;
 use App\Http\Controllers\Api\V1\SuperAdmin\InvoiceController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlanController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlatformController;
+use App\Http\Controllers\Api\V1\SuperAdmin\PlatformOAuthAppsController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlatformSettingsController;
 use App\Http\Controllers\Api\V1\SuperAdmin\QueueHealthController;
 use App\Http\Controllers\Api\V1\SuperAdmin\SubscriptionController;
@@ -397,6 +399,8 @@ Route::prefix('v1')->group(function () {
             Route::post('/leads/saved-views', [SavedViewController::class, 'store']);
             Route::delete('/leads/saved-views/{uuid}', [SavedViewController::class, 'destroy'])->whereUuid('uuid');
             Route::post('/leads/bulk', LeadBulkController::class)->middleware('throttle:30,1');
+            Route::get('/leads/bulk/{uuid}', [LeadBulkController::class, 'show'])->whereUuid('uuid');
+            Route::get('/leads/custom-fields', [LeadController::class, 'customFields']);
             Route::get('/leads/overview', [LeadController::class, 'overview']);
             Route::get('/leads', [LeadController::class, 'index']);
             Route::post('/leads', [LeadController::class, 'store']);
@@ -477,6 +481,12 @@ Route::prefix('v1')->group(function () {
             Route::get('/automation/schema', [AutomationRuleController::class, 'schema']);
             Route::get('/search', SearchController::class);
             Route::get('/data-quality', DataQualityController::class);
+            // The repair centre: preview first, apply by an authorised person, undo within thirty days.
+            Route::get('/data-quality/repairs', [DataRepairController::class, 'summary']);
+            Route::get('/data-quality/repairs/applied', [DataRepairController::class, 'applied']);
+            Route::post('/data-quality/repairs/applied/{uuid}/undo', [DataRepairController::class, 'undo']);
+            Route::get('/data-quality/repairs/{kind}', [DataRepairController::class, 'preview']);
+            Route::post('/data-quality/repairs/{kind}/apply', [DataRepairController::class, 'apply']);
 
             // "Does any of this actually work for us?" — the first-day question.
             Route::get('/onboarding/checklist', [TestLeadController::class, 'checklist']);
@@ -677,6 +687,7 @@ Route::prefix('v1')->group(function () {
             Route::put('/ad-connections/{platform}/accounts', [AdConnectionController::class, 'chooseAccounts']);
             Route::post('/ad-connections/{platform}/sync', [AdConnectionController::class, 'sync'])->middleware('throttle:6,1');
             Route::post('/ad-connections/{platform}/leads', [AdConnectionController::class, 'leadsFrom']);
+            Route::get('/ad-connections/snapchat/lead-webhook', [SnapchatLeadWebhookController::class, 'forms']);
             Route::post('/ad-connections/snapchat/lead-webhook', [SnapchatLeadWebhookController::class, 'register'])->middleware('throttle:20,1');
             Route::delete('/ad-connections/{platform}', [AdConnectionController::class, 'destroy']);
             Route::get('/ad-connections/{platform}/lead-forms', [AdConnectionController::class, 'leadForms']);
@@ -913,6 +924,9 @@ Route::prefix('v1')->group(function () {
             Route::get('/settings', [PlatformSettingsController::class, 'index']);
             Route::patch('/settings', [PlatformSettingsController::class, 'update']);
             Route::post('/settings/{group}/test', [PlatformSettingsController::class, 'test'])->middleware('throttle:10,1');
+            // One screen per provider app: checklist, addresses, keys, a harmless check, and who is connected through it.
+            Route::get('/oauth-apps', [PlatformOAuthAppsController::class, 'index']);
+            Route::post('/oauth-apps/{provider}/test', [PlatformOAuthAppsController::class, 'test'])->middleware('throttle:10,1');
             Route::get('/stats', [TenantController::class, 'stats']);
             Route::get('/tenants', [TenantController::class, 'index']);
             Route::post('/tenants', [TenantController::class, 'store']);

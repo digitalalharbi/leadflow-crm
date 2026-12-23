@@ -9,6 +9,7 @@ use App\Enums\Role;
 use App\Models\AdConnection;
 use App\Models\EmailDelivery;
 use App\Models\Lead;
+use App\Models\LeadSourceEvent;
 use App\Models\User;
 use App\Notifications\Channels\ProviderMailChannel;
 use App\Notifications\Channels\TenantDatabaseChannel;
@@ -159,7 +160,13 @@ class EmailAlertsAndDigestsTest extends TestCase
 
     public function test_a_connected_platform_that_stopped_delivering_alerts_the_managers_once_a_day(): void
     {
-        $this->asTenant($this->t['tenant'], fn () => AdConnection::create(['platform' => 'meta', 'credentials' => ['access_token' => 'tok'], 'is_active' => true]));
+        $lead = $this->lead();
+        $this->asTenant($this->t['tenant'], function () use ($lead) {
+            AdConnection::create(['platform' => 'meta', 'credentials' => ['access_token' => 'tok'], 'is_active' => true]);
+            // It did deliver once, a month ago, and nothing since: silence counts as a risk only on that evidence
+            // (a connected platform that never delivered is waiting for its first lead, not failing).
+            LeadSourceEvent::create(['lead_id' => $lead->id, 'provider' => 'meta', 'platform' => 'meta', 'provider_lead_id' => 'M-1', 'was_duplicate' => false, 'received_at' => now()->subDays(30)]);
+        });
         Notification::fake();
 
         Artisan::call('leadflow:watch-tracking');

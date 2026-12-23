@@ -8,7 +8,7 @@ import type { Actor, Reason, ReasonKind } from '@/features/messaging'
 const ACTOR_ICON: Record<Actor, LucideIcon> = { owner: KeyRound, admin: Settings2, rep: UserRound, none: Info }
 
 /** Where the person who must act goes next; the platform owner's own steps have no link here. */
-const FIX_LINK: Partial<Record<Reason, string>> = {
+export const FIX_LINK: Partial<Record<Reason, string>> = {
   whatsapp_not_connected: '/integrations',
   template_not_approved: '/emails?tab=library',
   no_project_files: '/projects',

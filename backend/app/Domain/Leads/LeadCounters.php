@@ -45,6 +45,9 @@ use Illuminate\Database\Eloquent\Builder;
  *                      (what is already past is `overdue`, so the two never share a lead).
  *   qualified          open and qualification_status = 'qualified' (a current state; the funnel's
  *                      "reached qualified" is a different, cohort measure and is named as such).
+ *   not_qualified      open and qualification_status = 'not_qualified' (a person or a rule said no, with a reason).
+ *   needs_review       open and qualification_status = 'needs_review' (the rules could not decide).
+ *   unassessed         open and not judged yet: 'unqualified' or 'partially_qualified'.
  *
  * Response-time measures (first contact speed, first response) never include imported history:
  * a lead imported from a spreadsheet was "created" today and contacted months ago.
@@ -82,6 +85,7 @@ final class LeadCounters
         'needs_human', 'no_reply', 'high_value', 'new_today', 'qualified', 'stalled', 'interested',
         'hot', 'awaiting_contact', 'uncontacted', 'overdue', 'needs_follow_up', 'priority', 'unassigned',
         'replied', 'wrong_fit', 'attention', 'attention_all', 'open', 'reply_waiting', 'due_today',
+        'not_qualified', 'needs_review', 'unassessed',
     ];
 
     /**
@@ -129,6 +133,10 @@ final class LeadCounters
             'high_value' => sprintf('(%s and %s >= %s)', $open, PipelineOverview::VALUE, Thresholds::sql('high_value_from', Thresholds::workspace('high_value_from'))),
             'new_today' => sprintf("(leads.created_at >= '%s')", now()->setTimezone($timezone)->startOfDay()->utc()->format('Y-m-d H:i:s')),
             'qualified' => "({$open} and leads.qualification_status = 'qualified')",
+            // The qualification board: a person or a rule said no; the rules could not tell; nobody has judged.
+            'not_qualified' => "({$open} and leads.qualification_status = 'not_qualified')",
+            'needs_review' => "({$open} and leads.qualification_status = 'needs_review')",
+            'unassessed' => "({$open} and leads.qualification_status in ('unqualified','partially_qualified'))",
             'stalled' => PipelineOverview::stalledSql(),
             // Coming toward us: interested or better, and still open.
             'interested' => "({$open} and leads.interest_level in ('interested','hot','visit_ready','reservation_ready'))",

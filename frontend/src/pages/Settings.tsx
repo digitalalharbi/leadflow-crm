@@ -1,17 +1,23 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Hint } from '@/components/boards/Hint'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus } from 'lucide-react'
+import { BellRing, CreditCard, Gauge, ListChecks, Mail, Palette, Plus, ShieldCheck, SlidersHorizontal, Target, UserCheck, Users as UsersIcon, KeyRound, ArrowRight } from 'lucide-react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { BillingPanel } from '@/components/billing/BillingPanel'
 import { apiGet, apiPatch, apiPost } from '@/lib/api'
+import { fetchQualificationRules } from '@/features/qualification'
+import { fetchAnomalySettings } from '@/features/anomalySettings'
+import { fetchSelfApproval } from '@/features/selfApproval'
 import { can, useAuth, useEntitled } from '@/stores/auth'
 import type { Thresholds } from '@/features/automation'
 import { useUi } from '@/stores/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
+import { SettingsHome, type HomeCard } from '@/components/settings/SettingsHome'
 import { SetupCheck } from '@/components/onboarding/SetupCheck'
 import { AnomalySettingsPanel } from '@/components/settings/AnomalySettingsPanel'
 import { EmailDeliveryPanel } from '@/components/settings/EmailDeliveryPanel'
+import { QualificationRulesPanel } from '@/components/settings/QualificationRulesPanel'
 import { SelfApprovalPanel } from '@/components/settings/SelfApprovalPanel'
 import { PrivacyTab } from '@/components/settings/PrivacyTab'
 import { SlaRulesCard } from '@/components/settings/SlaRulesCard'
@@ -33,7 +39,11 @@ interface SettingsResponse {
   custom_fields: CustomField[]
 }
 
-type Tab = 'general' | 'branding' | 'leads' | 'scoring' | 'alerts' | 'approvals' | 'delivery' | 'privacy' | 'subscription'
+const SUB_TONE: Record<string, HomeCard['status']['tone']> = {
+  active: 'success', trialing: 'info', past_due: 'warning', suspended: 'danger', cancelled: 'danger', trial_expired: 'danger', expired: 'danger', disabled: 'danger',
+}
+
+type Tab = 'general' | 'branding' | 'leads' | 'scoring' | 'qualify' | 'alerts' | 'approvals' | 'delivery' | 'privacy' | 'subscription'
 
 
 /**
@@ -60,7 +70,12 @@ export function SettingsPage() {
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
 
-  const [tab, setTab] = useState<Tab>('general')
+  const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  // The board is the home; a section opens from it and the address remembers which, so a reload
+  // or a shared link lands in the same place.
+  const asked = params.get('s')
+  const setTab = (next: Tab | null) => setParams(next ? { s: next } : {}, { replace: false })
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['settings'],
@@ -68,9 +83,51 @@ export function SettingsPage() {
   })
 
   const canManage = can.manageTenant(user)
+  // Light status reads for the home cards only; a failed read leaves the dash, never a made-up value.
+  const onHome = asked === null || !canManage
+  const rulesQ = useQuery({ queryKey: ['settings-home', 'qualification'], queryFn: fetchQualificationRules, enabled: canManage && onHome })
+  const alertsQ = useQuery({ queryKey: ['settings-home', 'alerts'], queryFn: () => fetchAnomalySettings(), enabled: canManage && onHome })
+  const approvalQ = useQuery({ queryKey: ['settings-home', 'approvals'], queryFn: () => fetchSelfApproval(), enabled: canManage && onHome })
   const tabs: Tab[] = canManage
-    ? ['general', 'branding', 'leads', 'scoring', 'alerts', 'approvals', 'delivery', 'privacy', 'subscription']
+    ? ['general', 'branding', 'leads', 'scoring', 'qualify', 'alerts', 'approvals', 'delivery', 'privacy', 'subscription']
     : ['subscription']
+  const tab: Tab | null = tabs.includes(asked as Tab) ? (asked as Tab) : null
+
+
+  const session = useAuth((s) => s.subscription)
+  const dash = '—'
+  const cardOf = (key: Tab, icon: React.ReactNode, status: HomeCard['status'], line: string): HomeCard => ({
+    key, icon, status, line, title: t(`settings.${key}`), onOpen: () => setTab(key), testId: `settings-tab-${key}`,
+  })
+  const unknown: HomeCard['status'] = { label: dash, tone: 'neutral' }
+  const settings = data?.settings
+  const activeReasons = data?.lost_reasons.filter((r) => r.is_active).length ?? 0
+  const fieldCount = data?.custom_fields.length ?? 0
+  const alertsOn = alertsQ.data?.alerts.filter((a) => a.enabled).length ?? 0
+  const cards: HomeCard[] = [
+    ...(canManage ? [
+      cardOf('general', <SlidersHorizontal />, settings ? { label: settings.assignment_mode === 'round_robin' ? t('setHome.auto') : t('setHome.manual'), tone: 'info' } : unknown,
+        settings ? `${settings.currency} · ${settings.timezone}` : dash),
+      cardOf('branding', <Palette />, !data ? unknown : brandingOn ? { label: t('setHome.on'), tone: 'success' } : { label: t('setHome.locked'), tone: 'warning' },
+        data?.branding.company_name || dash),
+      cardOf('leads', <ListChecks />, !data ? unknown : activeReasons > 0 ? { label: t('setHome.ready'), tone: 'success' } : { label: dash, tone: 'neutral' },
+        data ? [activeReasons > 0 ? t('setHome.reasonsCount', { count: activeReasons }) : null, fieldCount > 0 ? t('setHome.fieldsCount', { count: fieldCount }) : null].filter(Boolean).join(' · ') || dash : dash),
+      cardOf('scoring', <Gauge />, unknown,
+        settings ? t('setHome.scoreLine', { warm: settings.score_warm_threshold, hot: settings.score_hot_threshold }) : dash),
+      cardOf('qualify', <Target />, rulesQ.data ? { label: rulesQ.data.is_enabled ? t('setHome.on') : t('setHome.off'), tone: rulesQ.data.is_enabled ? 'success' : 'neutral' } : unknown,
+        rulesQ.data?.is_enabled ? t('setHome.minMatches', { count: rulesQ.data.min_matches }) : dash),
+      cardOf('alerts', <BellRing />, alertsQ.data ? (alertsOn > 0 ? { label: t('setHome.on'), tone: 'success' } : { label: t('setHome.off'), tone: 'neutral' }) : unknown,
+        alertsQ.data ? t('setHome.alertsLine', { on: alertsOn, total: alertsQ.data.alerts.length }) : dash),
+      cardOf('approvals', <UserCheck />, approvalQ.data ? { label: approvalQ.data.enabled ? t('setHome.on') : t('setHome.off'), tone: approvalQ.data.enabled ? 'success' : 'neutral' } : unknown,
+        approvalQ.data?.enabled ? t('setHome.approvalsLine', { count: approvalQ.data.actions.length }) : dash),
+      cardOf('delivery', <Mail />, unknown, dash),
+      cardOf('privacy', <ShieldCheck />, unknown, dash),
+    ] : []),
+    cardOf('subscription', <CreditCard />, !session ? unknown : { label: t(`billing.state.${session.state}`), tone: SUB_TONE[session.state] ?? 'neutral' },
+      session?.plan?.name ?? dash),
+    ...(can.has(user, 'users.view') ? [{ key: 'team', icon: <UsersIcon />, title: t('setHome.team'), status: unknown, line: dash, onOpen: () => navigate('/users'), testId: 'settings-link-team' } satisfies HomeCard] : []),
+    ...(can.has(user, 'users.edit') ? [{ key: 'access', icon: <KeyRound />, title: t('setHome.access'), status: unknown, line: dash, onOpen: () => navigate('/access'), testId: 'settings-link-access' } satisfies HomeCard] : []),
+  ]
 
   if (isError) {
     return (
@@ -85,30 +142,18 @@ export function SettingsPage() {
     <>
       <PageHeader title={t('settings.title')} subtitle={t('settings.subtitle')} />
 
-      {/* A settings page is navigated, not scrolled: the sections are named
-          and switched rather than stacked into one long column. */}
-      <div className="scroll-x mb-4 flex gap-1 max-sm:flex-wrap max-sm:overflow-visible rounded-[var(--radius-control)] bg-[var(--color-surface-sunken)] p-1">
-        {tabs.map((key) => (
-          <button
-            key={key}
-            type="button"
-            data-testid={`settings-tab-${key}`}
-            aria-current={tab === key}
-            onClick={() => setTab(key)}
-            className={cn(
-              'rounded-[calc(var(--radius-control)-0.125rem)] px-3 py-1.5',
-              'text-[0.9375rem] font-medium whitespace-nowrap transition-colors',
-              tab === key
-                ? 'bg-[var(--color-surface)] text-[var(--color-ink)] shadow-[var(--shadow-card)]'
-                : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]',
-            )}
-          >
-            {t(`settings.${key}`)}
+      {tab === null ? (
+        <SettingsHome cards={cards} />
+      ) : (
+        <div className="mb-4 flex min-w-0 flex-wrap items-center gap-2" data-testid="settings-section-bar">
+          <button type="button" data-testid="settings-home-back" onClick={() => setTab(null)} aria-label={t('setHome.back')} title={t('setHome.back')} className="pressable inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-chrome-fill)]">
+            <ArrowRight aria-hidden className="size-4 rtl:rotate-0 ltr:rotate-180" />
           </button>
-        ))}
-      </div>
+          <OptionChips label={t('settings.title')} testId="settings-tab" value={tab} onChange={(k) => setTab(k as Tab)} options={tabs.map((key) => ({ key, label: t(`settings.${key}`) }))} />
+        </div>
+      )}
 
-      {isLoading || !data ? (
+      {tab === null ? null : isLoading || !data ? (
         <Skeleton className="h-96" />
       ) : (
         <>
@@ -167,6 +212,8 @@ export function SettingsPage() {
               <CustomFieldsPanel fields={data.custom_fields} />
             </div>
           )}
+
+          {tab === 'qualify' && canManage && <QualificationRulesPanel />}
 
           {tab === 'alerts' && canManage && <AnomalySettingsPanel />}
 

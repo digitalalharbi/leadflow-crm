@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Leads\PipelineOverview;
+use App\Domain\Pipeline\PipelineForecast;
+use App\Domain\Pipeline\WinLossAnalysis;
 use App\Enums\LeadStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\LeadListResource;
 use App\Models\Lead;
+use App\Services\AuditLogger;
 use App\Services\Leads\LeadQueryBuilder;
 use App\Support\ApiResponse;
 use App\Support\TenantContext;
@@ -19,7 +22,7 @@ use Illuminate\Support\Facades\DB;
  */
 class PipelineController extends Controller
 {
-    public function __construct(private LeadQueryBuilder $queries, private TenantContext $context) {}
+    public function __construct(private LeadQueryBuilder $queries, private TenantContext $context, private AuditLogger $audit) {}
 
     public function index(Request $request)
     {
@@ -81,5 +84,77 @@ class PipelineController extends Controller
             // So a value is never drawn in a currency the screen guessed.
             'currency' => $this->context->get()?->settings?->currency ?? 'SAR',
         ]);
+    }
+
+    /** Per open stage: count, entered value, weighted forecast, average age and the stalled leads. */
+    public function forecast(Request $request)
+    {
+        $this->authorize('viewAny', Lead::class);
+
+        $tenant = $request->user()->tenant;
+
+        return ApiResponse::success((new PipelineForecast($this->queries->build($request, $request->user()), $tenant?->settings))->build() + [
+            'currency' => $tenant?->settings?->currency ?? 'SAR',
+            // What the workspace itself set, so the screen can tell its own number from a derived one.
+            'configured' => (object) PipelineForecast::configured($tenant?->settings),
+        ]);
+    }
+
+    /** Win rate by source, campaign and owner, and why leads are lost, over the leads that closed. */
+    public function winLoss(Request $request)
+    {
+        $this->authorize('viewAny', Lead::class);
+
+        return ApiResponse::success((new WinLossAnalysis($this->queries->build($request, $request->user())))->build());
+    }
+
+    /** The workspace's own chance of closing per stage. A null puts the stage back to "from history". */
+    public function setProbabilities(Request $request)
+    {
+        $tenant = $request->user()->tenant;
+        $this->authorize('update', $tenant);
+
+        $data = $request->validate([
+            'probabilities' => ['required', 'array:'.implode(',', PipelineForecast::STAGES)],
+            'probabilities.*' => ['nullable', 'numeric', 'min:0', 'max:100'],
+        ]);
+
+        $current = PipelineForecast::configured($tenant->settings);
+
+        foreach ($data['probabilities'] as $stage => $value) {
+            if ($value === null) {
+                unset($current[$stage]);
+            } else {
+                $current[$stage] = round((float) $value, 1);
+            }
+        }
+
+        $tenant->settings->update(['stage_probabilities' => $current === [] ? null : $current]);
+        $this->audit->log('tenant.settings_updated', $request->user(), $tenant, ['fields' => ['stage_probabilities']]);
+
+        return ApiResponse::success(['configured' => (object) PipelineForecast::configured($tenant->settings->fresh())]);
+    }
+
+    /** What an open deal is expected to close for. Null removes it: a missing value is a dash, never a zero. */
+    public function setValue(Request $request, string $uuid)
+    {
+        $lead = Lead::where('uuid', $uuid)->firstOrFail();
+        $this->authorize('update', $lead);
+
+        abort_if($lead->status->isClosed(), 422, 'A closed lead has its closing value, not an expected one.');
+
+        $data = $request->validate(['expected_value' => ['present', 'nullable', 'numeric', 'min:0', 'max:999999999']]);
+
+        $before = $lead->expected_value_minor;
+        $lead->expected_value_minor = $data['expected_value'] === null ? null : (int) round((float) $data['expected_value'] * 100);
+        $lead->save();
+
+        if ($before !== $lead->expected_value_minor) {
+            $this->audit->log('lead.expected_value_changed', $request->user(), $lead, [
+                'lead' => $lead->full_name, 'before' => $before, 'after' => $lead->expected_value_minor,
+            ]);
+        }
+
+        return ApiResponse::success(['id' => $lead->uuid, 'expected_value' => $lead->expected_value_minor === null ? null : $lead->expected_value_minor / 100]);
     }
 }

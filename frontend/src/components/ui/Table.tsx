@@ -107,10 +107,16 @@ export function Th({ className, ...props }: ThHTMLAttributes<HTMLTableCellElemen
   )
 }
 
+/** A plain-text cell longer than this is clipped with an ellipsis and its full text on hover. */
+export const LONG_CELL = 36
+
 export function Td({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
+  const text = typeof props.children === 'string' ? props.children : null
+  const long = text !== null && text.length > LONG_CELL
   return (
     <td
-      className={cn('border-b border-[var(--color-line)] px-4 py-2 align-middle', className)}
+      title={long && !props.title ? text : props.title}
+      className={cn('border-b border-[var(--color-line)] px-4 py-2 align-middle', long && 'max-w-[18rem] truncate', className)}
       {...props}
     />
   )

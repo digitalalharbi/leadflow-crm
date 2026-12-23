@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { MarketingNav } from '@/components/public/MarketingNav'
 import { PublicLayout } from '@/components/public/PublicLayout'
+import { OptionChips } from '@/components/boards/FilterChips'
 import { Button, Input } from '@/components/ui'
 import { usePublicMeta } from '@/hooks/usePublicMeta'
 import { brandTitle } from '@/lib/brand'
@@ -188,13 +189,8 @@ export function SignupPage() {
             <Input dir="ltr" type="email" label={copy.email} value={form.email} error={errors.email} onChange={set('email')} autoComplete="email" placeholder="name@company.com" />
             <Input dir="ltr" type="tel" label={copy.phone} hint={copy.optional} value={form.phone} error={errors.phone} onChange={set('phone')} autoComplete="tel" />
             {data && data.plans.length > 0 && (
-              <label className="block text-[0.9375rem] font-medium">
-                {copy.plan}
-                <select className="mt-1 h-12 w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-3" value={form.plan} onChange={set('plan')} data-testid="signup-plan">
-                  <option value="">{copy.anyPlan}</option>
-                  {data.plans.map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}
-                </select>
-              </label>
+              <OptionChips label={copy.plan} testId="signup-plan" value={form.plan} onChange={(key) => setForm((f) => ({ ...f, plan: key }))}
+                options={[{ key: '', label: copy.anyPlan }, ...data.plans.map((p) => ({ key: p.key, label: p.name }))]} />
             )}
             {/* For bots only: no person sees or tabs into it. */}
             <div aria-hidden className="absolute -start-[9999px] h-0 w-0 overflow-hidden"><label>Website<input tabIndex={-1} autoComplete="off" value={form.website} onChange={set('website')} /></label></div>

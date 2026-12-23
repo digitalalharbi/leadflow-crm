@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Drawer, EmptyState, ErrorState, Input, Select, Skeleton } from '@/components/ui'
+import { Button, Drawer, EmptyState, ErrorState, Input, ChoiceSelect, Skeleton } from '@/components/ui'
 import { ApiError } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { useApiError } from '@/hooks/useApiError'
 import { createDestination, deleteDestination, fetchDestinationCatalogue, fetchDestinations, updateDestination, type Destination, type DestinationInput } from '@/features/hub'
 import { formatRelative } from '@/lib/format'
 import { useUi } from '@/stores/ui'
+import { Hint } from '@/components/boards/Hint'
 
 const TONE: Record<string, string> = {
   ready: 'bg-[color-mix(in_srgb,var(--color-success)_16%,transparent)] text-[var(--color-success)]',
@@ -37,7 +38,7 @@ export function DestinationsPanel({ canEdit }: { canEdit: boolean }) {
   return (
     <div className="space-y-3" data-testid="destinations-panel">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.9375rem] text-[var(--color-ink-muted)]">{t('hub.destinations.intro')}</p>
+        <Hint text={t('hub.destinations.intro')} />
         {canEdit && <Button icon={<Plus className="size-4" />} onClick={() => setEditing(null)} data-testid="new-destination">{t('hub.destinations.new')}</Button>}
       </div>
       {isLoading ? <Skeleton className="h-40" /> : isError ? <ErrorState onRetry={() => void refetch()} /> : (data ?? []).length === 0 ? (
@@ -117,9 +118,9 @@ function DestinationEditor({ open, id, destinations, canEdit, onClose }: { open:
       ) : undefined}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Select label={t('hub.destinations.kind')} value={form.kind} onChange={(e) => setForm({ ...BLANK, kind: e.target.value, name: form.name, events: catalogue?.default_events ?? [] })} disabled={!canEdit || id !== null} data-testid="destination-kind">
+          <ChoiceSelect label={t('hub.destinations.kind')} value={form.kind} onChange={(e) => setForm({ ...BLANK, kind: e.target.value, name: form.name, events: catalogue?.default_events ?? [] })} disabled={!canEdit || id !== null} data-testid="destination-kind">
             {(catalogue?.kinds ?? []).map((k) => <option key={k.kind} value={k.kind}>{k.label}</option>)}
-          </Select>
+          </ChoiceSelect>
           <Input label={t('hub.destinations.name')} value={form.name ?? ''} onChange={(e) => setForm({ ...form, name: e.target.value })} disabled={!canEdit} data-testid="destination-name" />
           {(kind?.config ?? []).map((key) => (
             <Input key={key} label={t(`hub.destinations.config.${key}`, { defaultValue: key })} dir="ltr" value={form.config?.[key] ?? ''} onChange={(e) => setForm({ ...form, config: { ...form.config, [key]: e.target.value } })} disabled={!canEdit} data-testid={`config-${key}`} />
@@ -143,11 +144,10 @@ function DestinationEditor({ open, id, destinations, canEdit, onClose }: { open:
         </fieldset>
 
         <fieldset data-testid="event-map">
-          <legend className="mb-1.5 font-semibold">{t('hub.destinations.eventMap')}</legend>
-          <p className="t-caption mb-2">{t('hub.destinations.eventMapHint')}</p>
+          <legend className="mb-1.5 font-semibold">{t('hub.destinations.eventMap')} <Hint text={t('hub.destinations.eventMapHint')} /></legend>
           <div className="grid gap-2 sm:grid-cols-2">
             {['form_submitted', 'qualified', 'appointment_booked', 'reservation_created', 'won'].map((e) => (
-              <Select key={e} label={t(`hub.destinations.eventNames.${e}`)} value={form.event_map?.[e] ?? ''} disabled={!canEdit} data-testid={`event-map-${e}`}
+              <ChoiceSelect key={e} label={t(`hub.destinations.eventNames.${e}`)} value={form.event_map?.[e] ?? ''} disabled={!canEdit} data-testid={`event-map-${e}`}
                 onChange={(ev) => setForm((f) => {
                   const next = { ...f.event_map }
 
@@ -158,7 +158,7 @@ function DestinationEditor({ open, id, destinations, canEdit, onClose }: { open:
                 })}>
                 <option value="">{t('hub.destinations.eventMapDefault')}</option>
                 {(catalogue?.platform_events ?? []).map((name) => <option key={name} value={name}>{name}</option>)}
-              </Select>
+              </ChoiceSelect>
             ))}
           </div>
           {['Purchase', 'purchase'].includes(form.event_map?.form_submitted ?? '') && <p role="alert" className="notice notice-warning mt-2 text-[0.875rem]" data-testid="event-map-warning">{t('hub.destinations.eventMapWarning')}</p>}
@@ -167,10 +167,10 @@ function DestinationEditor({ open, id, destinations, canEdit, onClose }: { open:
         <div className="space-y-2">
           <label className="flex items-center gap-2 text-[0.9375rem]"><input type="checkbox" className="size-5" checked={form.send_value ?? true} onChange={(e) => setForm({ ...form, send_value: e.target.checked })} disabled={!canEdit} />{t('hub.destinations.sendValue')}</label>
           <label className="flex items-center gap-2 text-[0.9375rem]"><input type="checkbox" className="size-5" checked={form.hash_identifiers ?? true} onChange={(e) => setForm({ ...form, hash_identifiers: e.target.checked })} disabled={!canEdit} data-testid="hash-identifiers" />{t('hub.destinations.hash')}</label>
-          <Select label={t('hub.destinations.consentMode')} value={form.consent_mode} onChange={(e) => setForm({ ...form, consent_mode: e.target.value as 'required' })} disabled={!canEdit} data-testid="consent-mode">
+          <ChoiceSelect label={t('hub.destinations.consentMode')} value={form.consent_mode} onChange={(e) => setForm({ ...form, consent_mode: e.target.value as 'required' })} disabled={!canEdit} data-testid="consent-mode">
             <option value="required">{t('hub.destinations.consent.required')}</option>
             <option value="unless_denied">{t('hub.destinations.consent.unless_denied')}</option>
-          </Select>
+          </ChoiceSelect>
           <label className="flex items-center gap-2 text-[0.9375rem] font-semibold"><input type="checkbox" className="size-5" checked={form.is_enabled ?? false} onChange={(e) => setForm({ ...form, is_enabled: e.target.checked })} disabled={!canEdit} data-testid="destination-enabled" />{t('hub.destinations.enabled')}</label>
         </div>
 

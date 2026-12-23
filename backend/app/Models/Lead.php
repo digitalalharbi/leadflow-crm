@@ -8,6 +8,7 @@ use App\Domain\Leads\InterestEngine;
 use App\Domain\Leads\LeadCounters;
 use App\Domain\Notifications\ImportantAlerts;
 use App\Domain\Privacy\SuppressionList;
+use App\Domain\Qualification\QualificationEngine;
 use App\Domain\Tracking\EventRecorder;
 use App\Domain\Tracking\EventType;
 use App\Domain\Visits\VisitWorkflow;
@@ -66,6 +67,18 @@ class Lead extends Model
                     'from' => (int) $lead->getOriginal('score'),
                     'to' => (int) $lead->score,
                 ]);
+            }
+        });
+
+        /*
+         * The workspace's own qualification rules, when on, follow the lead: a first contact, an answer, a
+         * budget or a city changes what they can say. Only the facts they read start it, and the verdict is
+         * saved quietly, so it cannot start itself again.
+         */
+        static::updated(function (Lead $lead) {
+            if ($lead->wasChanged(['first_contact_at', 'first_response_at', 'budget_min', 'budget_max', 'city', 'platform', 'source',
+                'purchase_purpose', 'payment_method', 'financing_status', 'preferred_property_type', 'preferred_location', 'purchase_timeline'])) {
+                app(QualificationEngine::class)->apply($lead);
             }
         });
 
@@ -315,6 +328,7 @@ class Lead extends Model
         'click_id', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content',
         'status', 'is_test', 'temperature', 'score',
         'qualification_status', 'qualified_at', 'appointment_interest',
+        'qualification_source', 'qualification_reason', 'qualification_note', 'qualification_explain', 'qualification_decided_at', 'qualification_decided_by',
         'budget_min', 'budget_max',
         'purchase_purpose', 'payment_method', 'financing_status',
         'preferred_property_type', 'preferred_location', 'purchase_timeline',
@@ -322,7 +336,7 @@ class Lead extends Model
         'next_follow_up_at', 'last_contact_at', 'assigned_at',
         'first_contact_at', 'first_response_at',
         'whatsapp_opt_in_at', 'whatsapp_opt_out_at',
-        'won_at', 'lost_at', 'lost_reason_id', 'lost_note', 'deal_value_minor', 'stage_entered_at', 'merged_into_id', 'merged_at',
+        'won_at', 'lost_at', 'lost_reason_id', 'lost_note', 'deal_value_minor', 'expected_value_minor', 'stage_entered_at', 'merged_into_id', 'merged_at',
         'provider', 'provider_lead_id', 'provider_payload',
         'created_by', 're_engaged_count',
     ];
@@ -360,6 +374,8 @@ class Lead extends Model
             'next_follow_up_at' => 'datetime',
             'last_contact_at' => 'datetime',
             'qualified_at' => 'datetime',
+            'qualification_explain' => 'array',
+            'qualification_decided_at' => 'datetime',
             'first_contact_at' => 'datetime',
             'first_response_at' => 'datetime',
             'whatsapp_opt_in_at' => 'datetime',
@@ -368,6 +384,7 @@ class Lead extends Model
             'assigned_at' => 'datetime',
             'won_at' => 'datetime',
             'deal_value_minor' => 'integer',
+            'expected_value_minor' => 'integer',
             'lost_at' => 'datetime',
             'provider_payload' => 'array',
             're_engaged_count' => 'integer',

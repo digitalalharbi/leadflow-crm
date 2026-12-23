@@ -2,6 +2,7 @@
 
 namespace App\Domain\Messaging;
 
+use App\Models\Lead;
 use App\Models\LeadMessage;
 use App\Models\MessageTemplate;
 use App\Models\User;
@@ -60,6 +61,9 @@ class DeliveryBoard
             ? ['delivered' => $total > 0, 'read' => $total > 0]
             : ['delivered' => false, 'read' => $total > 0];
 
+        $bounced = (clone $real)->where('status', 'failed')->where('failure_code', 'bounced')->count();
+        $optedOut = $this->optedOut($channel, $from, $viewer);
+
         $failed = (clone $real)->where('status', 'failed')
             ->selectRaw(FailureReasons::sqlCase(['failure_code', 'failure_reason']).' as reason, count(*) as total, max(failed_at) as last_at')
             ->groupBy('reason')->orderByDesc('total')->get()
@@ -78,11 +82,54 @@ class DeliveryBoard
             'read' => $signals['read'] ? (int) $counts->read : null,
             'replied' => $total > 0 ? (int) $counts->replied : null,
             'failed' => (int) $counts->failed,
+            // Only email can bounce. A dash where the channel has no such signal, never a zero.
+            'bounced' => $channel === 'email' ? $bounced : null,
+            'opted_out' => $optedOut,
             'pending' => (int) $counts->pending,
             'simulated' => $simulated,
             'signals' => $signals,
             'failures' => $failed,
         ];
+    }
+
+    /** Customers who asked to stop on this channel inside the window, among the leads the viewer may see. */
+    private function optedOut(string $channel, Carbon $from, ?User $viewer): int
+    {
+        return $this->optedOutLeads($channel, $from, $viewer)->count();
+    }
+
+    private function optedOutLeads(string $channel, Carbon $from, ?User $viewer): Builder
+    {
+        $column = $channel === 'whatsapp' ? 'whatsapp_opt_out_at' : 'email_opt_out_at';
+
+        return Lead::query()->where($column, '>=', $from)
+            ->when($viewer && (! $viewer->seesAllLeads() || $viewer->isProjectScoped()), fn ($q) => $q->visibleTo($viewer));
+    }
+
+    /**
+     * The leads behind one number of the board: those whose message failed for a reason group, or who opted out.
+     * Inside the workspace by the model scope and inside what the viewer may see.
+     *
+     * @return list<array{id:string,name:?string,at:?string,reason:?string}>
+     */
+    public function leads(int $days, string $channel, string $group, ?User $viewer = null, int $limit = 50): array
+    {
+        $from = now()->subDays($days);
+
+        if ($group === 'opt_out') {
+            $column = $channel === 'whatsapp' ? 'whatsapp_opt_out_at' : 'email_opt_out_at';
+
+            return $this->optedOutLeads($channel, $from, $viewer)->orderByDesc($column)->limit($limit)->get(['uuid', 'full_name', $column])
+                ->map(fn (Lead $l) => ['id' => $l->uuid, 'name' => $l->full_name, 'at' => $l->{$column}?->toIso8601String(), 'reason' => null])->all();
+        }
+
+        $rows = $this->real($channel, $from, $viewer)->where('status', 'failed')
+            ->whereRaw(FailureReasons::sqlCase(['failure_code', 'failure_reason']).' = ?', [$group])
+            ->with('lead:id,uuid,full_name')->orderByDesc('failed_at')->limit($limit * 3)->get();
+
+        return $rows->filter(fn (LeadMessage $m) => $m->lead !== null)->unique('lead_id')->take($limit)
+            ->map(fn (LeadMessage $m) => ['id' => $m->lead->uuid, 'name' => $m->lead->full_name, 'at' => $m->failed_at?->toIso8601String(), 'reason' => $m->failure_reason ? mb_substr($m->failure_reason, 0, 140) : null])
+            ->values()->all();
     }
 
     /** @return list<array<string,mixed>> */

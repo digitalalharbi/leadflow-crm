@@ -6,6 +6,7 @@ import { humaniseDuration } from '@/components/charts/duration'
 import { Donut, KpiCard, PipelineFunnel, RankBars, StatusPill, type DonutSegment } from '@/components/visual'
 import { CLASSIFICATION_COLOR, CLASSIFICATION_ORDER } from '@/components/visual/classification'
 import { formatCompact, formatNumber } from '@/lib/format'
+import type { PipelineForecastData } from '@/features/pipelineForecast'
 import type { PipelineOverviewData, WatchedLead } from './overview'
 
 const OPEN_STAGES = ['new', 'contacted', 'replied', 'qualified', 'appointment', 'negotiation'] as const
@@ -18,7 +19,7 @@ const OPEN_STAGES = ['new', 'contacted', 'replied', 'qualified', 'appointment', 
  * going quiet. The board below is for moving leads; this is for knowing
  * whether the pipeline is healthy before touching it.
  */
-export function PipelineHero({ data }: { data: PipelineOverviewData | undefined }) {
+export function PipelineHero({ data, forecast }: { data: PipelineOverviewData | undefined; forecast?: PipelineForecastData }) {
   const { t, i18n } = useTranslation()
 
   if (!data) {
@@ -56,7 +57,8 @@ export function PipelineHero({ data }: { data: PipelineOverviewData | undefined 
         <KpiCard
           label={t('pipelineBoard.openValue')}
           icon={Wallet}
-          value={health.open_value > 0 ? formatCompact(health.open_value, i18n.language) : '—'}
+          // Entered values only: a budget or a project's starting price is not what this deal is worth.
+          value={forecast?.totals.pipeline_value != null ? formatCompact(forecast.totals.pipeline_value, i18n.language) : '—'}
           valueTestId="kpi-open-value"
         />
         <KpiCard

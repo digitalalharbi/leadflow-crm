@@ -204,15 +204,16 @@ class DeploymentSourceOfTruthTest extends TestCase
         return ['id' => 77, 'status' => $status, 'conclusion' => $conclusion, 'event' => $event];
     }
 
-    private function job(string $name, string $conclusion): array
+    private function job(string $name, ?string $conclusion): array
     {
-        return ['id' => 5, 'name' => $name, 'status' => 'completed', 'conclusion' => $conclusion, 'started_at' => '2026-11-01T10:00:00Z', 'completed_at' => '2026-11-01T10:30:18Z'];
+        return ['id' => 5, 'name' => $name, 'status' => $conclusion === null ? 'in_progress' : 'completed', 'conclusion' => $conclusion, 'started_at' => '2026-11-01T10:00:00Z', 'completed_at' => '2026-11-01T10:30:18Z'];
     }
 
     public function test_only_a_finished_successful_run_of_this_commit_is_green(): void
     {
-        $this->assertSame('green=true', $this->gate([$this->ciRun('completed', 'success')])[0]);
-        $this->assertSame('green=true', $this->gate([$this->ciRun('completed', 'success', 'workflow_dispatch')])[0]);
+        $passed = [$this->job('Backend', 'success'), $this->job('Playwright', 'success')];
+        $this->assertSame('green=true', $this->gate([$this->ciRun('completed', 'success')], $passed)[0]);
+        $this->assertSame('green=true', $this->gate([$this->ciRun('completed', 'success', 'workflow_dispatch')], $passed)[0]);
 
         foreach (['failure', 'timed_out', 'skipped', 'neutral', 'startup_failure'] as $conclusion) {
             $this->assertSame('green=false', $this->gate([$this->ciRun('completed', $conclusion)])[0], $conclusion);
@@ -224,6 +225,18 @@ class DeploymentSourceOfTruthTest extends TestCase
         $this->assertSame('green=pending', $this->gate([])[0]);
     }
 
+    public function test_a_failed_job_refuses_at_once_while_the_end_to_end_suite_is_still_running(): void
+    {
+        // Backend failed at minute 10; Playwright runs for hours. Waiting for it cannot make CI green.
+        [$answer, $why] = $this->gate([$this->ciRun('in_progress', null)], [$this->job('Backend', 'failure'), $this->job('Playwright', null)]);
+        $this->assertSame('green=false', $answer);
+        $this->assertStringContainsString('FAILED early', $why);
+
+        // Nothing failed yet, or only a cancelled job: it still waits for CI's own answer.
+        $this->assertSame('green=pending', $this->gate([$this->ciRun('in_progress', null)], [$this->job('Backend', 'success'), $this->job('Playwright', null)])[0]);
+        $this->assertSame('green=pending', $this->gate([$this->ciRun('in_progress', null)], [$this->job('Backend', 'cancelled')])[0]);
+    }
+
     public function test_a_commit_that_is_no_longer_the_head_of_its_branch_is_superseded_not_red(): void
     {
         // Even a green CI: the newer commit is the one to ship.
@@ -232,11 +245,42 @@ class DeploymentSourceOfTruthTest extends TestCase
         $this->assertStringContainsString('Superseded', $why);
 
         // Still the head: the answer is CI's own.
-        $this->assertSame('green=true', $this->gate([$this->ciRun('completed', 'success')], [], [], 0, 'abc123')[0]);
+        $this->assertSame('green=true', $this->gate([$this->ciRun('completed', 'success')], [$this->job('Playwright', 'success')], [], 0, 'abc123')[0]);
         $this->assertSame('green=false', $this->gate([$this->ciRun('completed', 'failure')], [], [], 0, 'abc123')[0]);
 
         // A lookup that returns nothing never drops a deploy.
-        $this->assertSame('green=true', $this->gate([$this->ciRun('completed', 'success')], [], [], 0, '')[0]);
+        $this->assertSame('green=true', $this->gate([$this->ciRun('completed', 'success')], [$this->job('Playwright', 'success')], [], 0, '')[0]);
+    }
+
+    public function test_a_green_run_whose_browser_suite_was_skipped_is_never_a_commit_to_ship(): void
+    {
+        // Feature pull requests skip Playwright by design and still conclude `success`; a push to main never may.
+        foreach ([[], [$this->job('Backend', 'success'), $this->job('Playwright', 'skipped')]] as $jobs) {
+            [$answer, $why] = $this->gate([$this->ciRun('completed', 'success')], $jobs);
+            $this->assertSame('green=false', $answer);
+            $this->assertStringContainsString('Playwright', $why);
+        }
+    }
+
+    public function test_the_browser_suite_runs_on_develop_main_release_and_manual_runs_and_a_feature_pull_request_says_it_skipped_it(): void
+    {
+        $ci = File::get($this->root.'/.github/workflows/ci.yml');
+        $backend = File::get($this->root.'/.github/workflows/backend-tests.yml');
+        $expression = "github.event_name != 'pull_request' || github.base_ref == 'main' || startsWith(github.head_ref, 'release/')";
+
+        // The job condition and the value the summary reports are the same expression, so they cannot drift apart.
+        $this->assertStringContainsString("    if: {$expression}\n    uses: ./.github/workflows/e2e-tests.yml", $ci);
+        $this->assertStringContainsString("      e2e: \${{ {$expression} }}", $ci);
+
+        // Backend and Frontend are never conditional: every pull request, push and manual run.
+        $this->assertSame(0, preg_match('/^  (backend|frontend):\n(?:.*\n)*?    if:/m', preg_replace('/^  e2e:\n(?:.*\n)*/m', '', $ci)));
+        $this->assertStringContainsString('push:', $ci);
+        $this->assertStringContainsString('branches: [develop, main]', $ci);
+        $this->assertStringContainsString('workflow_dispatch:', $ci);
+
+        // No extra runner just to read the other jobs' results: the run's own conclusion is the verdict.
+        $this->assertDoesNotMatchRegularExpression('/^  result:/m', $ci);
+        $this->assertStringContainsString('intentionally NOT run on this feature pull request', $backend);
     }
 
     public function test_a_pull_request_on_the_same_commit_is_neither_its_answer_nor_hides_it(): void
@@ -244,7 +288,7 @@ class DeploymentSourceOfTruthTest extends TestCase
         // main syncing back into develop: a green pull request is not a green push.
         $this->assertSame('green=pending', $this->gate([$this->ciRun('completed', 'success', 'pull_request')])[0]);
         $this->assertSame('green=false', $this->gate([$this->ciRun('completed', 'success', 'pull_request'), $this->ciRun('completed', 'failure')])[0]);
-        $this->assertSame('green=true', $this->gate([$this->ciRun('in_progress', null, 'pull_request'), $this->ciRun('completed', 'success')])[0]);
+        $this->assertSame('green=true', $this->gate([$this->ciRun('in_progress', null, 'pull_request'), $this->ciRun('completed', 'success')], [$this->job('Playwright', 'success')])[0]);
     }
 
     public function test_a_refusal_names_the_workflow_job_conclusion_time_and_kind(): void

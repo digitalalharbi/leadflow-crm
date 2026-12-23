@@ -10,6 +10,7 @@ import { useUi } from '@/stores/ui'
 import type { Feature } from '@/types/api'
 import { ALL_FEATURES, LIMIT_KEYS, type PlatformInvoice, type PlatformPlan, type PlatformSubscription } from './types'
 import { AccessMatrix } from './AccessMatrix'
+import { Hint } from '@/components/boards/Hint'
 
 type Action = 'activate' | 'extend' | 'past_due' | 'suspend' | 'reactivate' | 'cancel'
 
@@ -216,8 +217,7 @@ function Entitlements({ sub, pending, onSave }: { sub: PlatformSubscription; pen
         </div>
       </fieldset>
       <fieldset data-testid="workspace-modules">
-        <legend className="mb-1 text-[0.9375rem] font-medium">{t('platformAdmin.modules')}</legend>
-        <p className="t-caption mb-1">{t('platformAdmin.modulesHint')}</p>
+        <legend className="mb-1 text-[0.9375rem] font-medium">{t('platformAdmin.modules')} <Hint text={t('platformAdmin.modulesHint')} /></legend>
         <div className="grid gap-1 sm:grid-cols-2">
           {(sub.modules ?? []).map((module) => (
             <label key={module} className="flex min-h-9 items-center gap-2 text-[0.9375rem]">

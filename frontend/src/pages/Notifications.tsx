@@ -115,8 +115,8 @@ export function NotificationsPage() {
         <NotificationPrefsCard />
       ) : (
         <>
-          <Card className="space-y-2.5 p-3" data-testid="notifications-filters">
-            <label className="relative block">
+          <Card className="flex flex-wrap items-center gap-x-4 gap-y-2 p-3" data-testid="notifications-filters">
+            <label className="relative block min-w-48 flex-1">
               <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-[var(--color-ink-muted)]" aria-hidden />
               <input
                 type="search"

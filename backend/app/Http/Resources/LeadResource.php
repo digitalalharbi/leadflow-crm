@@ -51,6 +51,11 @@ class LeadResource extends JsonResource
             'score' => $this->score,
             'qualification_status' => $this->qualification_status?->value,
             'qualified_at' => $this->qualified_at?->toIso8601String(),
+            // Who decided it (a rule, a person), why, and for a rule which criteria matched.
+            'qualification_source' => $this->qualification_source,
+            'qualification_reason' => $this->qualification_reason,
+            'qualification_note' => $this->qualification_note,
+            'qualification_criteria' => $this->qualification_explain['criteria'] ?? null,
 
             'platform' => $this->platform,
             'source' => $this->source,

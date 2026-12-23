@@ -28,6 +28,8 @@ class LeadListResource extends JsonResource
             'email' => $this->email,
             'city' => $this->city,
             'status' => $this->status?->value,
+            'qualification_status' => $this->qualification_status?->value,
+            'qualification_source' => $this->qualification_source,
             'temperature' => $this->temperature?->value,
             // How interested they are, from what they do — apart from how good a fit.
             'interest_level' => $this->interest_level,

@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { apiGetPaginated } from '@/lib/api'
 import { fetchLead } from '@/features/leads'
 import { LeadMessaging } from '@/components/email/LeadMessaging'
+import { QualifyChips } from '@/components/leads/QualifyChips'
 import { useApiError } from '@/hooks/useApiError'
 import { formatRelative } from '@/lib/format'
 import { Button, Card, Drawer, EmptyState, ErrorState, Input, PageHeader, Pagination, SkeletonTable } from '@/components/ui'
@@ -177,7 +178,12 @@ function ThreadDrawer({ item, onClose }: { item: InboxItem; onClose: () => void 
       onClose={onClose}
       testId="inbox-thread"
       title={item.lead.full_name ?? t('inbox.title')}
-      footer={<Link to={`/leads/${item.lead.id}`}><Button variant="outline">{t('inbox.openLead')}</Button></Link>}
+      footer={(
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+          <QualifyChips ids={[item.lead.id]} status={data?.lead.qualification_status} testId="inbox-qualify" />
+          <Link to={`/leads/${item.lead.id}`}><Button variant="outline">{t('inbox.openLead')}</Button></Link>
+        </div>
+      )}
     >
       {isError ? (
         <ErrorState message={translateError(error)} onRetry={() => void refetch()} />

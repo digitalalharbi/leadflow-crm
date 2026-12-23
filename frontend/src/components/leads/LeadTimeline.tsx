@@ -145,6 +145,15 @@ export function LeadTimeline({ activities }: { activities: LeadActivity[] }) {
                   </span>
                 )}
 
+                {activity.type === 'qualification_updated' && Boolean(activity.meta?.decision) && (
+                  <span className="text-[var(--color-ink-muted)]" data-testid="timeline-qualification">
+                    {' '}
+                    {t(`qualify.status.${String(activity.meta?.decision)}`, { defaultValue: String(activity.meta?.decision) })}
+                    {activity.meta?.source ? ` · ${t(`qualify.source.${String(activity.meta?.source)}`, { defaultValue: '' })}` : ''}
+                    {activity.meta?.reason ? ` · ${t(`qualify.reason.${String(activity.meta?.reason)}`, { defaultValue: String(activity.meta?.reason) })}` : ''}
+                  </span>
+                )}
+
                 {activity.type === 'follow_up_outcome' && Boolean(activity.meta?.outcome) && (
                   <span className="text-[var(--color-ink-muted)]">
                     {' '}

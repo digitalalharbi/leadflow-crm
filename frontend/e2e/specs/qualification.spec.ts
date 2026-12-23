@@ -17,7 +17,7 @@ test.describe('Qualification', () => {
     await openLeadByName(page, LEADS.qualify)
 
     await expect(page.getByTestId('qualification-card')).toBeVisible()
-    await expect(page.getByTestId('qualification-status')).toHaveText('غير مؤهل')
+    await expect(page.getByTestId('qualification-status')).toHaveText('لم يُقيَّم')
   })
 
   test('filling the form moves the score, the temperature and the status', async ({ page }) => {

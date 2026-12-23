@@ -16,6 +16,7 @@ use App\Models\ProjectFile;
 use App\Models\ProjectQuestion;
 use App\Models\TenantSetting;
 use App\Models\User;
+use App\Services\AuditLogger;
 use App\Support\ApiResponse;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
@@ -172,6 +173,8 @@ class ProjectController extends Controller
             );
         }
 
+        app(AuditLogger::class)->log('project.created', $request->user(), $project, ['after' => ['name' => $project->name, 'status' => $project->status]]);
+
         return ApiResponse::created(['project' => new ProjectResource($project->load(['team', 'company']))]);
     }
 
@@ -195,6 +198,7 @@ class ProjectController extends Controller
         $data = $this->withCompany($data);
 
         $project->update($data);
+        $changed = array_keys($project->getChanges());
 
         /*
          * The team, if the request named one. Scoped to this workspace when it
@@ -207,18 +211,28 @@ class ProjectController extends Controller
                 ->whereIn('uuid', $request->input('team') ?: [])
                 ->pluck('id');
 
-            $project->team()->sync($ids);
+            $moved = $project->team()->sync($ids);
+
+            if ($moved['attached'] || $moved['detached']) {
+                $changed[] = 'team';
+            }
+        }
+
+        // Who may work the project is access: a changed team is recorded with the other changed fields.
+        if ($changed !== []) {
+            app(AuditLogger::class)->log('project.updated', $request->user(), $project, ['fields' => array_values(array_diff($changed, ['updated_at']))]);
         }
 
         return ApiResponse::success(['project' => new ProjectResource($project->fresh()->load(['team', 'company']))]);
     }
 
-    public function destroy(string $uuid)
+    public function destroy(Request $request, string $uuid)
     {
         $project = Project::where('uuid', $uuid)->firstOrFail();
         $this->authorize('delete', $project);
 
         $project->delete(); // soft delete; existing leads keep their reference
+        app(AuditLogger::class)->log('project.deleted', $request->user(), $project, ['before' => ['name' => $project->name]]);
 
         return ApiResponse::success(null, 'Project deleted.');
     }

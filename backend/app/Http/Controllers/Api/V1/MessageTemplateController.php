@@ -12,6 +12,7 @@ use App\Models\AutomationRule;
 use App\Models\Lead;
 use App\Models\MessageTemplate;
 use App\Models\Project;
+use App\Services\AuditLogger;
 use App\Services\Email\LeadEmailDraft;
 use App\Services\Email\LeadEmailLayout;
 use App\Support\ApiResponse;
@@ -260,6 +261,7 @@ class MessageTemplateController extends Controller
         $this->authorize('delete', $template);
 
         $template->delete();
+        app(AuditLogger::class)->log('message_template.deleted', $request->user(), $template, ['before' => ['name' => $template->name]]);
 
         return ApiResponse::noContent();
     }

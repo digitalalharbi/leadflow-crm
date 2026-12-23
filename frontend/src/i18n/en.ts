@@ -592,6 +592,8 @@ export default {
     },
   },
   automation: {
+    failureFix: 'Open fix',
+    failureSteps: 'Show steps',
     slow: 'Slow to answer. Try again.',
     workload: { title: 'Share of work done by automation', minutes: '≈ {{n}} min saved', estimate: 'Estimate' },
     estimatedSaved: 'Estimate: {{n}} manual actions assisted by automation in {{days}} days, about {{minutes}} minutes. An estimate, not a measurement.',
@@ -1806,6 +1808,7 @@ export default {
       template_not_approved: 'Record the template\'s Meta approval', opted_out: 'The customer\'s choice — never retried', window_closed: 'Use an approved template to open the conversation',
       invalid_number: 'Correct the number or email', rate_limited: 'Clears by itself', provider_error: 'Retried automatically', other: 'Read the step\'s details',
     },
+    kind: { setup: 'Set-up gap', consent: 'Customer choice', delivery: 'Not delivered' },
     actor: { owner: 'Platform owner\'s move', admin: 'Workspace admin\'s move', rep: 'The rep\'s move', none: 'No action needed' },
     approval: {
       draft: 'Draft', pending: 'With Meta', approved: 'Approved', rejected: 'Rejected', unknown: 'Not tracked',

@@ -56,7 +56,7 @@ export function PipelineHero({ data }: { data: PipelineOverviewData | undefined 
         <KpiCard
           label={t('pipelineBoard.openValue')}
           icon={Wallet}
-          value={formatCompact(health.open_value, i18n.language)}
+          value={health.open_value > 0 ? formatCompact(health.open_value, i18n.language) : '—'}
           valueTestId="kpi-open-value"
         />
         <KpiCard

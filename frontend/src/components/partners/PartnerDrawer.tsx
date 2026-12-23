@@ -3,7 +3,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/lib/api'
-import { Button, Drawer, Input, Select, Textarea } from '@/components/ui'
+import { Button, Drawer, Input, Textarea } from '@/components/ui'
+import { OptionChips } from '@/components/boards/FilterChips'
 import { COMMISSION_TYPES, createPartner, deletePartner, PARTNER_TYPES, updatePartner, type CommissionType, type Partner, type PartnerInput, type PartnerType } from '@/features/partners'
 import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
@@ -70,16 +71,18 @@ export function PartnerDrawer({ open, partner, onClose }: { open: boolean; partn
     >
       <div className="grid gap-4 sm:grid-cols-2" data-testid="partner-form">
         <Input label={t('partners.name')} data-testid="partner-name" {...text('name')} />
-        <Select label={t('partners.type')} data-testid="partner-type" value={form.type} onChange={(e) => setForm((f) => ({ ...f, type: e.target.value as PartnerType }))}>
-          {PARTNER_TYPES.map((type) => <option key={type} value={type}>{t(`partners.types.${type}`)}</option>)}
-        </Select>
+        <div>
+          <span className="t-caption mb-1 block">{t('partners.type')}</span>
+          <OptionChips label={t('partners.type')} testId="partner-type" value={form.type} onChange={(k) => setForm((f) => ({ ...f, type: k as PartnerType }))} options={PARTNER_TYPES.map((type) => ({ key: type, label: t(`partners.types.${type}`) }))} />
+        </div>
         <Input label={t('partners.company')} {...text('company')} />
         <Input label={t('partners.contact')} {...text('contact_name')} />
         <Input label={t('auth.email')} dir="ltr" type="email" {...text('email')} />
         <Input label={t('leads.phone')} dir="ltr" {...text('phone')} />
-        <Select label={t('partners.commissionType')} value={form.commission_type ?? 'percentage'} data-testid="partner-commission-type" onChange={(e) => setForm((f) => ({ ...f, commission_type: e.target.value as CommissionType }))}>
-          {COMMISSION_TYPES.map((c) => <option key={c} value={c}>{t(`partners.commissionTypes.${c}`)}</option>)}
-        </Select>
+        <div>
+          <span className="t-caption mb-1 block">{t('partners.commissionType')}</span>
+          <OptionChips label={t('partners.commissionType')} testId="partner-commission-type" value={form.commission_type ?? 'percentage'} onChange={(k) => setForm((f) => ({ ...f, commission_type: k as CommissionType }))} options={COMMISSION_TYPES.map((c) => ({ key: c, label: t(`partners.commissionTypes.${c}`) }))} />
+        </div>
         {(form.commission_type ?? 'percentage') === 'percentage' ? (
           <Input
             label={t('partners.commission')}

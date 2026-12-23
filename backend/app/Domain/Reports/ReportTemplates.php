@@ -48,6 +48,7 @@ class ReportTemplates
         'platforms' => ['type' => 'chart', 'metrics' => ['leads', 'spend', 'revenue'], 'money_metrics' => ['spend', 'revenue']],
         'campaigns' => ['type' => 'table', 'metrics' => ['leads', 'qualified', 'interested', 'visits', 'reservations', 'won', 'spend', 'cpl', 'cac', 'roas', 'revenue'], 'money_metrics' => ['spend', 'cpl', 'cac', 'roas', 'revenue']],
         'sources' => ['type' => 'table', 'metrics' => ['leads', 'contacted', 'qualified', 'won', 'response_minutes', 'score']],
+        'team' => ['type' => 'chart', 'metrics' => ['leads', 'contacted', 'qualified', 'interested', 'visits', 'reservations', 'won', 'response_minutes', 'score']],
         'sales_intel' => ['type' => 'card', 'metrics' => SalesIntelligence::FIGURES, 'money_metrics' => ['cpl', 'cost_per_opportunity', 'revenue', 'avg_deal']],
         'sales_breakdown' => ['type' => 'table', 'metrics' => SalesIntelligence::FIGURES, 'money_metrics' => ['cpl', 'cost_per_opportunity', 'revenue', 'avg_deal']],
         'loss_reasons' => ['type' => 'chart', 'metrics' => []],

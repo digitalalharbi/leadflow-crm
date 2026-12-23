@@ -9,11 +9,13 @@ use App\Domain\Leads\LeadTags;
 use App\Domain\Leads\LeadViews;
 use App\Enums\LeadStatus;
 use App\Models\ConversionExport;
+use App\Models\CustomField;
 use App\Models\Lead;
 use App\Models\User;
 use App\Support\Uuid;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Shared filter/sort/search logic for the leads table, the pipeline board and
@@ -25,6 +27,9 @@ class LeadQueryBuilder
         'created_at', 'updated_at', 'full_name', 'score',
         'next_follow_up_at', 'last_contact_at', 'status',
     ];
+
+    /** The most ids one `ids` filter reads. */
+    public const MAX_IDS = 5000;
 
     public function __construct(private PhoneNormalizer $phones) {}
 
@@ -139,6 +144,79 @@ class LeadQueryBuilder
         });
     }
 
+    /**
+     * Filter by what the workspace asks about its leads: `cf[<key>]=value`, one entry per custom field.
+     *
+     * What a value means follows the field's own type, read from this company's field definitions — so a key from
+     * another company, or one that is switched off, matches nothing rather than everything. Text is "contains",
+     * a choice or yes/no is "is one of", and a number or a date takes `{from, to}`. The tenant is checked on both
+     * the value and the field row, on top of the global scope.
+     *
+     * @param  array<string, mixed>  $wanted
+     */
+    private function applyCustomFields(Builder $query, array $wanted): void
+    {
+        $wanted = array_slice($wanted, 0, 5, true);
+        $fields = CustomField::where('is_active', true)->whereIn('key', array_map('strval', array_keys($wanted)))->get()->keyBy('key');
+
+        foreach ($wanted as $key => $condition) {
+            $field = $fields->get((string) $key);
+
+            if (! $field) {
+                $query->whereRaw('false');
+
+                continue;
+            }
+
+            $query->whereExists(function ($sub) use ($field, $condition) {
+                $sub->selectRaw('1')->from('custom_field_values as cfv')
+                    ->whereColumn('cfv.lead_id', 'leads.id')
+                    ->whereColumn('cfv.tenant_id', 'leads.tenant_id')
+                    ->where('cfv.custom_field_id', $field->id)
+                    ->where('cfv.tenant_id', $field->tenant_id);
+
+                match ($field->type) {
+                    'text' => $sub->where('cfv.value', 'ilike', '%'.addcslashes(trim((string) (is_array($condition) ? ($condition[0] ?? '') : $condition)), '%_\\').'%'),
+                    'boolean' => $this->booleanCondition($sub, $condition),
+                    'number' => $this->rangeCondition($sub, $condition, true),
+                    'date' => $this->rangeCondition($sub, $condition, false),
+                    default => $sub->whereIn(DB::raw('lower(cfv.value)'), array_map(fn ($v) => mb_strtolower((string) $v), array_filter((array) $condition, 'is_scalar'))),
+                };
+            });
+        }
+    }
+
+    private function booleanCondition($sub, mixed $condition): void
+    {
+        $yes = in_array(mb_strtolower((string) (is_array($condition) ? ($condition[0] ?? '') : $condition)), ['1', 'true', 'yes'], true);
+        $truthy = ['1', 'true'];
+
+        $yes
+            ? $sub->whereIn(DB::raw('lower(cfv.value)'), $truthy)
+            : $sub->where(fn ($q) => $q->whereNull('cfv.value')->orWhereNotIn(DB::raw('lower(cfv.value)'), $truthy));
+    }
+
+    /** `{from, to}` on a number or an ISO date; anything that is not one is ignored, never an error. */
+    private function rangeCondition($sub, mixed $condition, bool $numeric): void
+    {
+        $condition = (array) $condition;
+        $from = $condition['from'] ?? null;
+        $to = $condition['to'] ?? null;
+
+        if ($numeric) {
+            // The value is free text: only a well-formed number is compared, so one bad row cannot fail the query.
+            $number = "(case when cfv.value ~ '^[-]{0,1}[0-9]+([.][0-9]+){0,1}$' then cfv.value::numeric end)";
+            is_numeric($from) && $sub->whereRaw("$number >= ?", [$from]);
+            is_numeric($to) && $sub->whereRaw("$number <= ?", [$to]);
+
+            return;
+        }
+
+        $date = "(case when cfv.value ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}' then substr(cfv.value, 1, 10) end)";
+        is_string($from) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $from) && $sub->whereRaw("$date >= ?", [$from]);
+        is_string($to) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $to) && $sub->whereRaw("$date <= ?", [$to]);
+    }
+
     private function applyFilters(Builder $query, Request $request): void
     {
         $query
@@ -148,6 +226,9 @@ class LeadQueryBuilder
             ->when($request->filled('temperature'), fn ($q) => $q->whereIn('temperature', (array) $request->input('temperature')))
             ->when($request->filled('platform'), fn ($q) => $q->whereIn('platform', (array) $request->input('platform')))
             ->when($request->filled('source'), fn ($q) => $q->where('source', $request->input('source')))
+            // Exactly these leads — the ones ticked on the list. Still inside tenant, company and ownership limits.
+            ->when($request->filled('ids'), fn ($q) => $q->whereIn('leads.uuid', array_slice(Uuid::onlyValid($request->input('ids')), 0, self::MAX_IDS)))
+            ->when($request->filled('cf'), fn ($q) => $this->applyCustomFields($q, (array) $request->input('cf')))
             ->when($request->filled('tag'), fn ($q) => $this->applyTags($q, (array) $request->input('tag')))
             ->when($request->filled('campaign_name'), fn ($q) => $q->where('campaign_name', $request->input('campaign_name')))
             ->when($request->filled('project_id'), fn ($q) => $q->whereHas('project', fn ($p) => $p->whereIn('uuid', Uuid::onlyValid($request->input('project_id')))))

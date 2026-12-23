@@ -127,12 +127,12 @@ test.describe('الحملات — the campaign command center', () => {
     await page.getByTestId('tab-marketing').click()
 
     const tab = page.getByTestId('marketing-sales')
-    await expect(tab.getByTestId('marketing-group-card').first()).toBeVisible()
-    const platforms = await tab.getByTestId('marketing-group-card').count()
-    expect(platforms).toBeGreaterThan(1)
+    const board = tab.getByTestId('marketing-board')
+    await expect(board.locator('[data-testid^="ranked-row-"]').first()).toBeVisible()
+    expect(await board.locator('[data-testid^="ranked-row-"]').count()).toBeGreaterThan(1)
 
     await tab.getByTestId('marketing-group').getByRole('tab', { name: 'حسب المشروع' }).click()
-    await expect(tab.getByTestId('marketing-group-card').first()).toBeVisible()
+    await expect(tab.getByTestId('marketing-board').locator('[data-testid^="ranked-row-"]').first()).toBeVisible()
   })
 
   test('the reports agent writes a weekly report that says where its numbers came from', async ({ page }) => {
@@ -162,10 +162,10 @@ test.describe('الحملات — the campaign command center', () => {
     await page.goto('/reports')
     await page.getByTestId('tab-quality').click()
     const report = page.getByTestId('quality-report')
-    await expect(report.getByTestId('quality-table').locator('tbody tr').first()).toBeVisible()
+    await expect(report.getByTestId('quality-board').locator('[data-testid^="ranked-row-"]').first()).toBeVisible()
 
     await report.getByTestId('quality-level').getByRole('tab', { name: 'الحملة' }).click()
-    await expect(report.getByTestId('quality-table').locator('tbody tr').first()).toBeVisible()
+    await expect(report.getByTestId('quality-board').locator('[data-testid^="ranked-row-"]').first()).toBeVisible()
   })
 
   test('the ad accounts view says whether results reach each platform', async ({ page }) => {

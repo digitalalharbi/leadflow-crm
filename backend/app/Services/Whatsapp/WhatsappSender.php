@@ -9,6 +9,8 @@ use App\Enums\MessageDirection;
 use App\Enums\MessageStatus;
 use App\Jobs\PollWslaMessageStatus;
 use App\Jobs\RetryWhatsappMessage;
+use App\Jobs\SendScheduledWhatsappMessage;
+use App\Models\Integration;
 use App\Models\Lead;
 use App\Models\LeadMessage;
 use App\Models\MessageTemplate;
@@ -16,6 +18,7 @@ use App\Models\ProjectFile;
 use App\Models\User;
 use App\Services\Leads\ActivityLogger;
 use App\Services\Leads\PhoneNormalizer;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -228,6 +231,172 @@ class WhatsappSender
     }
 
     /**
+     * Whether free text will be accepted at a later moment: the customer's last message must be less than a
+     * day old at that time. A window that is open now says nothing about tomorrow.
+     */
+    public function windowOpenAt(Lead $lead, \DateTimeInterface $at): bool
+    {
+        return LeadMessage::inbound()
+            ->where('lead_id', $lead->id)
+            ->where('channel', MessageChannel::Whatsapp->value)
+            ->where('created_at', '>=', Carbon::instance($at)->subHours(self::WINDOW_HOURS))
+            ->exists();
+    }
+
+    /**
+     * Writes a message down to be sent later, by a rep, at a time they chose.
+     *
+     * Everything that can be known now is refused now, so the rep is told at the moment of scheduling and not
+     * after the hour passed: a customer who opted out, a number nobody can reach, a time when WhatsApp would
+     * refuse free text and no approved template can start the conversation. What can only be known then —
+     * an opt-out in between, a window that closed — is checked again when the time comes.
+     *
+     * @throws RuntimeException
+     */
+    public function schedule(Lead $lead, \DateTimeInterface $at, ?string $body, ?MessageTemplate $template, ?User $actor = null): LeadMessage
+    {
+        $integration = $this->manager->integration();
+
+        if (! $this->manager->canSend($integration)) {
+            throw new RuntimeException('WhatsApp is not connected for this workspace.');
+        }
+
+        if (! $lead->acceptsWhatsapp()) {
+            throw new RuntimeException('This lead has asked not to receive WhatsApp messages.');
+        }
+
+        if (! ($lead->phone_normalized ?: $this->phones->normalize((string) $lead->phone))) {
+            throw new RuntimeException('This lead has no usable phone number.');
+        }
+
+        // What the rep edited goes as text; a saved message left as it is can still start a conversation as its template.
+        $saved = $template !== null && $body === null;
+        $text = $saved ? $this->renderer->render($template->body, $lead, $actor) : (string) $body;
+
+        if (trim($text) === '') {
+            throw new RuntimeException('The message is empty.');
+        }
+
+        $live = $this->manager->isLive($integration);
+
+        if ($live && ! $this->windowOpenAt($lead, $at)) {
+            if (! $saved) {
+                throw new RuntimeException('At that time the conversation will be outside WhatsApp\'s 24-hour window. Only an approved template can start it.');
+            }
+
+            if (blank($template->meta_template_name) || ! $template->canStartConversation()) {
+                throw new RuntimeException('At that time the conversation will be outside WhatsApp\'s 24-hour window, and this message has no approved template to start it with.');
+            }
+        }
+
+        $message = LeadMessage::create([
+            'lead_id' => $lead->id,
+            'user_id' => $actor?->id,
+            'direction' => MessageDirection::Outbound,
+            'channel' => MessageChannel::Whatsapp,
+            'provider' => $this->manager->providerFor($integration)->key(),
+            'message_type' => 'text',
+            'template_name' => $template?->name,
+            'message_template_id' => $template?->id,
+            'body' => $text,
+            'status' => MessageStatus::Pending,
+            'attempts' => 0,
+            'scheduled_for' => $at,
+            'send_spec' => ['kind' => SendSpec::TEXT, 'scheduled_mode' => $saved ? 'saved' : 'text'],
+        ]);
+
+        SendScheduledWhatsappMessage::dispatch($message->id)->delay($at);
+
+        return $message->refresh();
+    }
+
+    /**
+     * Takes back a message that is still waiting for its time. Only a person's own scheduled message, only before it left.
+     */
+    public function cancelScheduled(LeadMessage $message): bool
+    {
+        return LeadMessage::query()
+            ->whereKey($message->id)
+            ->where('channel', MessageChannel::Whatsapp->value)
+            ->where('status', MessageStatus::Pending->value)
+            ->where('scheduled_for', '>', now())
+            ->update([
+                'status' => MessageStatus::Failed->value,
+                'failed_at' => now(),
+                'failure_code' => 'cancelled',
+                'failure_reason' => 'أُلغي قبل موعد إرساله',
+            ]) === 1;
+    }
+
+    /**
+     * The scheduled message's time has come: look at the world again, then send it the way that will work.
+     *
+     * Returns false when it was not due or was no longer pending (a job delivered twice sends once).
+     */
+    public function deliverScheduled(LeadMessage $message, Lead $lead): bool
+    {
+        if ($message->status !== MessageStatus::Pending || $message->attempts > 0 || $message->scheduled_for === null || $message->scheduled_for->isFuture()) {
+            return false;
+        }
+
+        $fail = function (string $code, string $reason) use ($message) {
+            $message->forceFill(['status' => MessageStatus::Failed, 'failed_at' => now(), 'failure_code' => $code, 'failure_reason' => $reason])->save();
+
+            return true;
+        };
+
+        $integration = $this->manager->integration();
+
+        if (! $this->manager->canSend($integration)) {
+            return $fail('not_connected', 'WhatsApp is no longer connected for this workspace.');
+        }
+
+        if (! $lead->acceptsWhatsapp()) {
+            return $fail('opted_out', 'This lead asked not to receive WhatsApp messages.');
+        }
+
+        $to = $lead->phone_normalized ?: $this->phones->normalize((string) $lead->phone);
+
+        if (! $to) {
+            return $fail('no_phone', 'This lead has no usable phone number.');
+        }
+
+        $provider = $this->manager->providerFor($integration);
+        $spec = SendSpec::text();
+
+        if ($this->manager->isLive($integration) && ! $this->windowOpen($lead)) {
+            $template = $message->message_template_id && ($message->send_spec['scheduled_mode'] ?? null) === 'saved'
+                ? MessageTemplate::query()->find($message->message_template_id)
+                : null;
+
+            if (! $template || blank($template->meta_template_name) || ! $template->canStartConversation()) {
+                return $fail('window_closed', 'The conversation is outside WhatsApp\'s 24-hour window, and no approved template can start it.');
+            }
+
+            $values = $this->renderer->values($lead, $message->user_id ? User::find($message->user_id) : null);
+            $parameters = [];
+
+            foreach ((array) $template->meta_parameters as $key) {
+                if (blank($values[$key] ?? null)) {
+                    return $fail('missing_parameter', "This template needs the lead's {$key}, and this lead does not have one.");
+                }
+
+                $parameters[] = (string) $values[$key];
+            }
+
+            $spec = SendSpec::template($template->meta_template_name, $template->meta_language ?: 'ar', $parameters);
+            $message->forceFill(['message_type' => 'template', 'template_name' => $template->meta_template_name]);
+        }
+
+        // The recipe is stored first, so a transient failure retried a minute later is the same message.
+        $message->forceFill(['send_spec' => $spec])->save();
+
+        $this->transmit($message, $lead, $integration, $provider, $to, $spec, $message->user_id ? User::find($message->user_id) : null);
+
+        return true;
+    }
+
+    /**
      * The one path every kind of message takes.
      *
      * @param  array{message_type:string,template_name:?string,message_template_id?:?int,body:string}  $attributes
@@ -317,6 +486,21 @@ class WhatsappSender
             // same words.
             'send_spec' => $spec,
         ]);
+
+        return $this->transmit($message, $lead, $integration, $provider, $to, $spec, $actor);
+    }
+
+    /**
+     * Hands a written message to the provider and records what came of it.
+     *
+     * Shared by the immediate path and by a message that waited for its time: one place decides what a
+     * failure, a transient failure and an acceptance mean, so a scheduled message cannot behave differently.
+     *
+     * @param  array<string,mixed>  $spec
+     */
+    private function transmit(LeadMessage $message, Lead $lead, Integration $integration, WhatsappProviderInterface $provider, string $to, array $spec, ?User $actor): LeadMessage
+    {
+        $attributes = ['body' => (string) $message->body, 'message_type' => $message->message_type];
 
         $result = SendSpec::run($provider, $integration, $to, $spec, $attributes['body']);
 

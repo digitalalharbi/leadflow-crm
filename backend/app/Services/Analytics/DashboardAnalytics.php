@@ -2,11 +2,11 @@
 
 namespace App\Services\Analytics;
 
+use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Leads\LeadCounters;
 use App\Domain\Leads\PipelineOverview;
 use App\Enums\LeadStatus;
 use App\Enums\LeadTemperature;
-use App\Enums\QualificationStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -30,21 +30,16 @@ class DashboardAnalytics
      */
     public function funnel(Builder $query): array
     {
-        $row = (clone $query)->selectRaw(
-            'count(*) as total,
-             count(*) filter (where first_contact_at is not null or status <> ?) as contacted,
-             count(*) filter (where first_response_at is not null) as replied,
-             count(*) filter (where qualification_status = ? or status in (?, ?, ?)) as qualified,
-             count(*) filter (where status in (?, ?)) as appointment,
-             count(*) filter (where status = ?) as won',
-            [
-                LeadStatus::New->value,
-                QualificationStatus::Qualified->value,
-                LeadStatus::Qualified->value, LeadStatus::Appointment->value, LeadStatus::Won->value,
-                LeadStatus::Appointment->value, LeadStatus::Won->value,
-                LeadStatus::Won->value,
-            ],
-        )->first();
+        // The same reach rules as the shared report and the leads overview: LeadFunnel is the one definition.
+        $reached = LeadFunnel::full($query);
+        $row = (object) [
+            'total' => $reached['leads'],
+            'contacted' => $reached['contacted'],
+            'replied' => $reached['replied'],
+            'qualified' => $reached['qualified'],
+            'appointment' => $reached['appointment'],
+            'won' => $reached['won'],
+        ];
 
         $total = (int) $row->total;
 

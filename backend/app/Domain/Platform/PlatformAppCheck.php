@@ -3,6 +3,7 @@
 namespace App\Domain\Platform;
 
 use App\Domain\Campaigns\AdOAuth;
+use App\Domain\Sheets\GoogleOAuth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -30,39 +31,56 @@ class PlatformAppCheck
 
     public function __construct(private PlatformSettings $settings, private AdOAuth $oauth) {}
 
+    /** The console groups that hold more than one provider's app: the check is per provider, the route is per group. */
+    private const GROUP_PROVIDER = ['google' => 'google_ads'];
+
     /** @return array{code: string, at: string} */
     public function run(string $group): array
     {
-        $this->settings->apply();
-        $state = $this->settings->completeness()[$group] ?? null;
+        return $this->runProvider(self::GROUP_PROVIDER[$group] ?? $group);
+    }
 
-        if ($state === null) {
-            return $this->remember($group, self::UNCHECKED);
+    /** @return array{code: string, at: string} */
+    public function runProvider(string $provider): array
+    {
+        $this->settings->apply();
+
+        if (! PlatformAppCatalog::has($provider)) {
+            return $this->remember($provider, self::UNCHECKED);
         }
 
-        if (! $state['ready']) {
-            return $this->remember($group, self::INCOMPLETE);
+        $byKey = collect($this->settings->describe())->keyBy('key');
+
+        if (array_filter(PlatformAppCatalog::required($provider), fn (string $k) => ! ($byKey[$k]['configured'] ?? false))) {
+            return $this->remember($provider, self::INCOMPLETE);
         }
 
         try {
-            $code = match ($group) {
+            $code = match ($provider) {
                 'meta' => $this->meta(),
-                'google' => $this->tokenEndpoint('https://oauth2.googleapis.com/token', 'google_ads'),
-                'snapchat' => $this->tokenEndpoint('https://accounts.snapchat.com/login/oauth2/access_token', 'snapchat'),
-                'linkedin' => $this->tokenEndpoint('https://www.linkedin.com/oauth/v2/accessToken', 'linkedin'),
-                default => self::UNCHECKED, // TikTok offers no call that proves an app without a person's approval.
+                'google_ads' => $this->tokenEndpoint('https://oauth2.googleapis.com/token', config('integrations.google_ads.client_id'), config('integrations.google_ads.client_secret'), $this->oauth->redirectUri('google_ads')),
+                'google_sheets' => $this->tokenEndpoint('https://oauth2.googleapis.com/token', config('integrations.google_sheets.client_id'), config('integrations.google_sheets.client_secret'), app(GoogleOAuth::class)->redirectUri()),
+                'snapchat' => $this->tokenEndpoint('https://accounts.snapchat.com/login/oauth2/access_token', config('integrations.snapchat.client_id'), config('integrations.snapchat.client_secret'), $this->oauth->redirectUri('snapchat')),
+                'linkedin' => $this->tokenEndpoint('https://www.linkedin.com/oauth/v2/accessToken', config('integrations.linkedin.client_id'), config('integrations.linkedin.client_secret'), $this->oauth->redirectUri('linkedin')),
+                'gmail' => $this->tokenEndpoint('https://oauth2.googleapis.com/token', config('integrations.mailbox_google.client_id'), config('integrations.mailbox_google.client_secret'), PlatformAppCatalog::addresses('gmail')['redirect'][0]),
+                'outlook' => $this->tokenEndpoint(
+                    'https://login.microsoftonline.com/'.rawurlencode((string) (config('integrations.mailbox_microsoft.tenant') ?: 'common')).'/oauth2/v2.0/token',
+                    config('integrations.mailbox_microsoft.client_id'), config('integrations.mailbox_microsoft.client_secret'), PlatformAppCatalog::addresses('outlook')['redirect'][0],
+                ),
+                // TikTok offers no call that proves an app without a person's approval; X has no app of the platform's.
+                default => self::UNCHECKED,
             };
         } catch (Throwable) {
             $code = self::UNREACHABLE;
         }
 
-        return $this->remember($group, $code);
+        return $this->remember($provider, $code);
     }
 
-    /** The last result for each group, as it was remembered; none until a check has been run. */
+    /** The last result for a group or a provider, as it was remembered; none until a check has been run. */
     public function last(string $group): ?array
     {
-        return Cache::get($this->cacheKey($group));
+        return Cache::get($this->cacheKey(self::GROUP_PROVIDER[$group] ?? $group));
     }
 
     private function meta(): string
@@ -76,13 +94,11 @@ class PlatformAppCheck
         return $reply->successful() && filled($reply->json('access_token')) ? self::ACCEPTED : ($reply->clientError() ? self::REJECTED : self::UNREACHABLE);
     }
 
-    private function tokenEndpoint(string $url, string $platform): string
+    /** A token request with a code that cannot be real: a wrong app answers "unknown client", a right one "bad code". */
+    private function tokenEndpoint(string $url, ?string $id, ?string $secret, string $redirect): string
     {
-        $id = config("integrations.{$platform}.client_id");
-        $secret = config("integrations.{$platform}.client_secret");
-
         $reply = Http::asForm()->acceptJson()->timeout(15)->post($url, [
-            'grant_type' => 'authorization_code', 'code' => 'mohtam-app-check', 'redirect_uri' => $this->oauth->redirectUri($platform),
+            'grant_type' => 'authorization_code', 'code' => 'mohtam-app-check', 'redirect_uri' => $redirect,
             'client_id' => $id, 'client_secret' => $secret,
         ]);
 

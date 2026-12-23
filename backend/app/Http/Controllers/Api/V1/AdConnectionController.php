@@ -257,12 +257,12 @@ class AdConnectionController extends Controller
      * Whether an approval needs doing again, and why: the grant has ended (Meta and LinkedIn tokens last about sixty
      * days) or the platform refused the token on the last read. A connection typed in by hand has no approval to redo.
      *
-     * @return array{needed: bool, reason: ?string, expires_at: ?string}
+     * @return array{needed: bool, reason: ?string, expires_at: ?string, renewed_at: ?string}
      */
     private function reconnect(?AdConnection $connection): array
     {
         if ($connection === null || ! $connection->exists || $connection->setting('via') !== 'oauth') {
-            return ['needed' => false, 'reason' => null, 'expires_at' => null];
+            return ['needed' => false, 'reason' => null, 'expires_at' => null, 'renewed_at' => null];
         }
 
         $expires = $connection->setting('expires_at');
@@ -272,7 +272,7 @@ class AdConnectionController extends Controller
         // Set by the scheduled renewal when the platform refused the refresh token itself.
         $flagged = $connection->setting('needs_reconnect') === true;
 
-        return ['needed' => $ended || $refused || $flagged, 'reason' => $ended ? 'expired' : ($refused || $flagged ? 'refused' : null), 'expires_at' => $expires];
+        return ['needed' => $ended || $refused || $flagged, 'reason' => $ended ? 'expired' : ($refused || $flagged ? 'refused' : null), 'expires_at' => $expires, 'renewed_at' => $connection->setting('renewed_at')];
     }
 
     private function present(string $platform): array

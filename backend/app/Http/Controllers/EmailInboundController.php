@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Inbox\AutoReplies;
 use App\Domain\Mail\BounceRecorder;
 use App\Domain\Mail\InboundEmailRecorder;
 use App\Enums\MessageChannel;
+use App\Enums\MessageDirection;
 use App\Models\Lead;
 use App\Models\LeadMessage;
 use App\Services\Leads\ActivityLogger;
@@ -166,7 +168,22 @@ class EmailInboundController extends Controller
         }
 
         return $this->context->withTenant($lead->tenant, function () use ($lead, $event) {
-            app(InboundEmailRecorder::class)->record($lead, 'email_inbound', $event['message_id'] ?? null, (string) ($event['subject'] ?? ''), (string) ($event['body'] ?? ''));
+            $result = app(InboundEmailRecorder::class)->record($lead, 'email_inbound', $event['message_id'] ?? null, (string) ($event['subject'] ?? ''), (string) ($event['body'] ?? ''));
+
+            // The same reply twice is one reply: nothing more to do, and no second auto-reply.
+            if ($result === 'duplicate') {
+                return 'replies';
+            }
+
+            $inbound = LeadMessage::where('lead_id', $lead->id)
+                ->where('provider', 'email_inbound')
+                ->where('direction', MessageDirection::Inbound)
+                ->latest('id')
+                ->first();
+
+            if ($inbound) {
+                app(AutoReplies::class)->onInbound($inbound);
+            }
 
             return 'replies';
         });

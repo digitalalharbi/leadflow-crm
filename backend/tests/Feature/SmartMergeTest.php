@@ -186,7 +186,7 @@ class SmartMergeTest extends TestCase
     public function test_a_lead_cannot_be_merged_into_itself_or_across_workspaces(): void
     {
         $a = $this->lead();
-        $this->actingAs($this->t['admin'])->postJson("/api/v1/leads/{$a->uuid}/merge", ['duplicate_id' => $a->uuid])->assertStatus(500)->assertJsonPath('success', false);
+        $this->actingAs($this->t['admin'])->postJson("/api/v1/leads/{$a->uuid}/merge", ['duplicate_id' => $a->uuid])->assertStatus(422)->assertJsonValidationErrors('duplicate_id');
 
         $other = $this->provisionTenant('Other Co');
         $foreign = $this->asTenant($other['tenant'], fn () => Lead::create(['full_name' => 'س', 'phone' => '0551111111', 'phone_normalized' => '+966551111111', 'status' => 'new']));

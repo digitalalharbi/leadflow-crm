@@ -14,6 +14,7 @@ import { cn } from '@/lib/cn'
 
 interface InboxItem {
   lead: { id: string; full_name: string | null }
+  owner: string | null
   channel: 'whatsapp' | 'email' | null
   direction: 'inbound' | 'outbound' | null
   awaiting_reply: boolean
@@ -23,9 +24,11 @@ interface InboxItem {
 
 type Show = 'all' | 'awaiting'
 type Channel = 'all' | 'whatsapp' | 'email'
+type Who = 'all' | 'mine' | 'unassigned'
 
 const SHOW: Show[] = ['awaiting', 'all']
 const CHANNELS: Channel[] = ['all', 'whatsapp', 'email']
+const WHO: Who[] = ['all', 'mine', 'unassigned']
 
 /**
  * Every conversation in one list, one row per person.
@@ -39,19 +42,22 @@ export function InboxPage() {
 
   const [show, setShow] = useState<Show>('awaiting')
   const [channel, setChannel] = useState<Channel>('all')
+  const [who, setWho] = useState<Who>('all')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   // The conversation open beside the list: answering does not cost the reader their place in it.
   const [open, setOpen] = useState<InboxItem | null>(null)
 
   const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['inbox', show, channel, search, page],
+    queryKey: ['inbox', show, channel, who, search, page],
     queryFn: () =>
       apiGetPaginated<InboxItem[]>('/inbox', {
         page,
         per_page: 25,
         awaiting: show === 'awaiting' ? 1 : undefined,
         channel: channel === 'all' ? undefined : channel,
+        mine: who === 'mine' ? 1 : undefined,
+        unassigned: who === 'unassigned' ? 1 : undefined,
         search: search.trim() || undefined,
       }) as Promise<{ data: InboxItem[]; meta: PaginationMeta | undefined }>,
     refetchInterval: 60_000,
@@ -86,6 +92,12 @@ export function InboxPage() {
         {CHANNELS.map((value) => (
           <button key={value} type="button" className={pill(channel === value)} onClick={() => choose(setChannel)(value)} data-testid={`inbox-channel-${value}`}>
             {t(`inbox.channel_${value}`)}
+          </button>
+        ))}
+        <span className="mx-1 h-5 w-px bg-[var(--color-line)]" aria-hidden />
+        {WHO.map((value) => (
+          <button key={value} type="button" className={pill(who === value)} onClick={() => choose(setWho)(value)} data-testid={`inbox-who-${value}`}>
+            {t(`inbox.who_${value}`)}
           </button>
         ))}
         <div className="ms-auto w-full sm:w-64">
@@ -132,7 +144,12 @@ export function InboxPage() {
                         {item.preview}
                       </span>
                     </span>
-                    <span className="tabular shrink-0 text-[0.75rem] text-[var(--color-ink-3)]">{formatRelative(item.at, i18n.language)}</span>
+                    <span className="flex shrink-0 flex-col items-end gap-0.5">
+                      <span className="tabular text-[0.75rem] text-[var(--color-ink-3)]">{formatRelative(item.at, i18n.language)}</span>
+                      <span className={cn('max-w-28 truncate text-[0.75rem]', item.owner ? 'text-[var(--color-ink-3)]' : 'font-medium text-[var(--color-warning)]')} title={item.owner ?? t('inbox.who_unassigned')}>
+                        {item.owner ?? t('inbox.who_unassigned')}
+                      </span>
+                    </span>
                   </button>
                 </li>
               ))}

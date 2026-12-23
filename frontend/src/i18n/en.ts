@@ -3292,6 +3292,9 @@ export default {
   },
 
   inbox: {
+    who_all: 'Everyone',
+    who_mine: 'Mine',
+    who_unassigned: 'Unassigned',
     openLead: 'Open lead',
     title: 'Inbox',
     show_awaiting: 'Waiting for us',

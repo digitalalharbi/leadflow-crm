@@ -86,4 +86,28 @@ class TheInboxListsEveryConversationOnceTest extends TestCase
             ->assertJsonCount(0, 'data')
             ->assertJsonMissing(['full_name' => 'عميل بيتا']);
     }
+
+    public function test_mine_and_unassigned_narrow_the_list_and_the_owner_is_shown(): void
+    {
+        $t = $this->provisionTenant('Owner Co');
+        $rep = $this->makeUser($t['tenant'], Role::Sales);
+        $mine = $this->lead($t, 'عميلي', $rep->id);
+        $free = $this->lead($t, 'بلا مسؤول');
+        $this->say($t, $mine, 'inbound', 'أ');
+        $this->say($t, $free, 'inbound', 'ب');
+
+        $this->actingAs($t['admin'])->getJson('/api/v1/inbox')->assertOk()->assertJsonCount(2, 'data');
+
+        $this->actingAs($rep)->getJson('/api/v1/inbox?mine=1')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.lead.full_name', 'عميلي')
+            ->assertJsonPath('data.0.owner', $rep->name);
+
+        $this->actingAs($t['admin'])->getJson('/api/v1/inbox?unassigned=1')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.lead.full_name', 'بلا مسؤول')
+            ->assertJsonPath('data.0.owner', null);
+    }
 }

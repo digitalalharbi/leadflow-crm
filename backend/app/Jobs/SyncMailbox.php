@@ -4,10 +4,12 @@ namespace App\Jobs;
 
 use App\Domain\Mail\Mailbox\MailboxInbox;
 use App\Models\Integration;
+use App\Support\JobFailures;
 use App\Support\TenantContext;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Throwable;
 
 /**
  * One pass over one workspace's connected mailbox: customers' replies into their leads.
@@ -43,5 +45,15 @@ class SyncMailbox implements ShouldBeUnique, ShouldQueue
         }
 
         $context->withTenant($connection->tenant, fn () => $inbox->sync($connection));
+    }
+
+    /** A pass that crashed leaves the reason on the connection and in the trail; the next pass starts from the saved cursor. */
+    public function failed(?Throwable $e): void
+    {
+        $connection = Integration::withoutGlobalScopes()->find($this->integrationId);
+
+        $connection?->forceFill(['last_error' => mb_substr(JobFailures::reason($e), 0, 250)])->saveQuietly();
+
+        JobFailures::record($connection?->tenant_id, 'SyncMailbox', $e, $connection);
     }
 }

@@ -48,7 +48,7 @@ class InboxController extends Controller
 
         $query->select('lead_messages.*')
             ->selectRaw(InboxThreads::UNREAD_SQL.' as is_unread', [$user->id, $user->id])
-            ->with('lead.inboxConversation');
+            ->with(['lead.inboxConversation', 'lead.assignee:id,uuid,name', 'lead.project:id,uuid,name,scoring,automation_settings']);
 
         return ApiResponse::paginated(
             $query->paginate(max(1, min((int) $request->input('per_page', 25), 100))),

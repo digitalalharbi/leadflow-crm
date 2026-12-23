@@ -6,9 +6,11 @@ use App\Enums\MessageStatus;
 use App\Models\Lead;
 use App\Models\LeadMessage;
 use App\Services\Whatsapp\WhatsappSender;
+use App\Support\JobFailures;
 use App\Support\TenantContext;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Throwable;
 
 /**
  * Sends a WhatsApp message a rep wrote for a later time.
@@ -57,5 +59,17 @@ class SendScheduledWhatsappMessage implements ShouldQueue
                 $sender->deliverScheduled($fresh, Lead::query()->find($lead->id) ?? $lead);
             }
         });
+    }
+
+    /** A scheduled message that crashed is marked failed with the reason, so the rep sees it did not go rather than that it is still waiting. */
+    public function failed(?Throwable $e): void
+    {
+        $message = LeadMessage::withoutGlobalScopes()->find($this->messageId);
+
+        if ($message && $message->status === MessageStatus::Pending) {
+            $message->forceFill(['status' => MessageStatus::Failed, 'failure_reason' => mb_substr(JobFailures::reason($e), 0, 250)])->saveQuietly();
+        }
+
+        JobFailures::record($message?->tenant_id, 'SendScheduledWhatsappMessage', $e, $message);
     }
 }

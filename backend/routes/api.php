@@ -60,6 +60,7 @@ use App\Http\Controllers\Api\V1\LeadController;
 use App\Http\Controllers\Api\V1\LeadEmailController;
 use App\Http\Controllers\Api\V1\LeadMessageController;
 use App\Http\Controllers\Api\V1\LeadPrivacyController;
+use App\Http\Controllers\Api\V1\LinkedInLeadNotificationController;
 use App\Http\Controllers\Api\V1\MailboxController;
 use App\Http\Controllers\Api\V1\MailboxOAuthController;
 use App\Http\Controllers\Api\V1\McpController;
@@ -233,6 +234,12 @@ Route::prefix('v1')->group(function () {
     Route::middleware('throttle:600,1')->group(function () {
         Route::get('/integrations/meta/webhook', [MetaLeadgenController::class, 'verify']);
         Route::post('/integrations/meta/webhook', [MetaLeadgenController::class, 'receive']);
+    });
+
+    // LinkedIn's lead notifications: one callback for the app, challenge-checked and signed (HMAC), never a session.
+    Route::middleware('throttle:600,1')->group(function () {
+        Route::get('/integrations/linkedin/webhook', [LinkedInLeadNotificationController::class, 'verify']);
+        Route::post('/integrations/linkedin/webhook', [LinkedInLeadNotificationController::class, 'receive']);
     });
 
     // Snapchat lead forms: signed by Snapchat (HMAC), never a session.
@@ -666,6 +673,8 @@ Route::prefix('v1')->group(function () {
             Route::put('/ad-connections/{platform}/accounts', [AdConnectionController::class, 'chooseAccounts']);
             Route::post('/ad-connections/{platform}/sync', [AdConnectionController::class, 'sync'])->middleware('throttle:6,1');
             Route::post('/ad-connections/{platform}/leads', [AdConnectionController::class, 'leadsFrom']);
+            Route::get('/ad-connections/linkedin/lead-notifications', [LinkedInLeadNotificationController::class, 'status']);
+            Route::post('/ad-connections/linkedin/lead-notifications', [LinkedInLeadNotificationController::class, 'subscribe'])->middleware('throttle:10,1');
             Route::get('/ad-connections/snapchat/lead-webhook', [SnapchatLeadWebhookController::class, 'forms']);
             Route::post('/ad-connections/snapchat/lead-webhook', [SnapchatLeadWebhookController::class, 'register'])->middleware('throttle:20,1');
             Route::delete('/ad-connections/{platform}', [AdConnectionController::class, 'destroy']);

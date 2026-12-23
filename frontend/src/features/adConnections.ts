@@ -90,3 +90,10 @@ export const fetchSnapchatForms = () =>
 /** The secret comes back in this reply only: keep it in memory, never in a cache or storage. */
 export const registerSnapchatForm = (formId: string) =>
   apiPost<{ ok: boolean; form_id: string; webhook_url: string; secret: string }>('/ad-connections/snapchat/lead-webhook', { form_id: formId })
+
+export interface LinkedInNotifications { available: boolean; subscribed_at: string | null }
+
+export const fetchLinkedInNotifications = () => apiGet<LinkedInNotifications>('/ad-connections/linkedin/lead-notifications')
+
+/** Asks LinkedIn to notify the workspace's own sponsored account's leads at the platform's callback. */
+export const subscribeLinkedInNotifications = () => apiPost<{ ok: boolean; subscribed_at: string }>('/ad-connections/linkedin/lead-notifications')

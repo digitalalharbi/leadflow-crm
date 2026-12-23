@@ -9,6 +9,7 @@ import { ConversionHealthPanel } from './ConversionHealthPanel'
 import { CapabilityChips } from './CapabilityChips'
 import { LeadFlowChip } from './LeadFlowChip'
 import { SnapchatForms } from './SnapchatForms'
+import { LinkedInRealtime } from './LinkedInRealtime'
 import { useCapabilities } from '@/features/integrationCapabilities'
 import {
   AD_PLATFORMS, LADDER, LEAD_FLOW_PLATFORMS, disconnectAdConnection, saveAdConnection, testAdConnection, authorizeAdConnection, useAdConnection, type AdConnectionView,
@@ -219,6 +220,7 @@ function ConnectDrawer({ platform, onClose }: { platform: AdPlatformKey; onClose
             </div>
           )}
           {data.filled.length > 0 && <AdAccountsChoice platform={platform} />}
+          {platform === 'linkedin' && data.filled.length > 0 && data.config.via === 'oauth' && <LinkedInRealtime />}
           {platform === 'snapchat' && data.filled.length > 0 && data.config.via === 'oauth' && <SnapchatForms />}
           {data.oauth?.supported && !data.oauth.available && (
             <p className="notice notice-warning" data-testid="ad-connection-no-app">{t('adConnections.noApp')}</p>

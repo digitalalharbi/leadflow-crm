@@ -2519,6 +2519,11 @@ export default {
   },
 
   adConnections: {
+    linkedinRealtime: {
+      on: 'Instant · {{when}}', off: 'Instant is off', unavailable: 'Instant waits for the platform',
+      enable: 'Turn on instant leads', again: 'Renew', done: 'LinkedIn was asked to send leads instantly',
+      hint: 'LinkedIn sends the lead the moment the form is filled, instead of waiting for the next pull', unavailableHint: 'Needs the LinkedIn app and the Lead Sync program, switched on by the platform admin. Verify with LinkedIn.',
+    },
     needsReconnect: 'Needs reconnect', renewedAt: 'Last renewed {{when}}', neverRenewed: 'Never renewed',
     reconnectReason: { expired: 'The connection ended', refused: 'The platform refused the renewal' },
     flow: {

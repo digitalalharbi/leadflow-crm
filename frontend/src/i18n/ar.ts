@@ -2759,6 +2759,11 @@ export default {
   },
 
   adConnections: {
+    linkedinRealtime: {
+      on: 'فوري · {{when}}', off: 'فوري مطفي', unavailable: 'فوري ينتظر المنصة',
+      enable: 'فعّل الوصول الفوري', again: 'جدّد التفعيل', done: 'طلبنا من لينكدإن يرسل العملاء فورًا',
+      hint: 'لينكدإن يرسل العميل لحظة تعبئة النموذج بدل انتظار السحب', unavailableHint: 'يحتاج تطبيق لينكدإن وبرنامج مزامنة العملاء، ويفعّله مدير المنصة من لوحته. تحقق من لينكدإن.',
+    },
     needsReconnect: 'يحتاج إعادة ربط', renewedAt: 'آخر تجديد {{when}}', neverRenewed: 'ما تجدد من قبل',
     reconnectReason: { expired: 'انتهت مدة الربط', refused: 'المنصة رفضت التجديد' },
     flow: {

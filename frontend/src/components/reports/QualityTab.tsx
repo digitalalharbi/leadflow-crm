@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Card, CardBody, Skeleton, Tabs } from '@/components/ui'
-import { PipelineFunnel } from '@/components/visual'
-import { RankedRingBoard, type RankedRow } from '@/components/boards'
+import { FunnelBoard, RankedRingBoard, TrendsBoard, type RankedMetric, type RankedRow } from '@/components/boards'
+import { beforeOf, rangeLabel } from './boardKit'
 import { platformColor } from '@/components/charts'
 import { OTHER, SERIES } from '@/components/charts/palette'
 import { apiGet } from '@/lib/api'
@@ -39,7 +39,13 @@ interface Row {
   index: number | null
 }
 
-const COLUMNS = ['spend', 'leads', 'valid', 'contactable', 'engaged', 'qualified', 'appointments', 'won', 'revenue', 'revenue_per_lead', 'cpl', 'cpql', 'cac', 'roas'] as const
+const STAGES = ['leads', 'valid', 'engaged', 'qualified', 'appointments', 'won'] as const
+
+/** Every figure of the old table now rides the board's chips; costs, rates and returns never feed the ring. */
+const COUNTS = ['leads', 'valid', 'contactable', 'engaged', 'qualified', 'appointments', 'won'] as const
+const MONEY_SUM = ['spend', 'revenue'] as const
+const AVERAGES = ['revenue_per_lead', 'cpl', 'cpql', 'cac', 'roas', 'qualified_rate'] as const
+const METRIC_KEYS = [...COUNTS, ...MONEY_SUM, ...AVERAGES] as const
 
 /** The funnel as shares of the leads that arrived: each is a column of the ranking. */
 const RATES = ['valid_rate', 'contactable_rate', 'engaged_rate', 'qualified_rate', 'appointment_rate', 'won_rate'] as const
@@ -60,16 +66,40 @@ export function QualityTab({ dateFrom, dateTo }: { dateFrom?: string; dateTo?: s
     queryFn: () => apiGet<{ rows: Row[]; currency: string }>('/reports/quality', { level, date_from: dateFrom, date_to: dateTo, days: dateFrom ? undefined : 30 }),
   })
 
+  const before = beforeOf(dateFrom, dateTo)
+  const earlier = useQuery({
+    queryKey: ['quality-report-before', level, before],
+    queryFn: () => apiGet<{ rows: Row[]; currency: string }>('/reports/quality', { level, date_from: before?.from, date_to: before?.to }),
+    enabled: before !== null,
+  })
+
   const money = (v: number | null) => formatMoneyCompact(v, data?.currency ?? 'SAR', i18n.language)
   const label = (r: Row) => (level === 'platform' || level === 'source' ? t(`platforms.${r.key}`, { defaultValue: r.key }) : r.label)
-  const sum = (k: keyof Row) => (data?.rows ?? []).reduce((a, r) => a + (Number(r[k]) || 0), 0)
+  const sum = (k: keyof Row, rows: Row[] | undefined = data?.rows): number | null => (rows ? rows.reduce((a, r) => a + (Number(r[k]) || 0), 0) : null)
+  /** A cost is worked out from the period's own totals (spend over its leads), never averaged from the rows. */
+  const ratio = (top: keyof Row, bottom: keyof Row, rows: Row[] | undefined): number | null => {
+    const a = sum(top, rows)
+    const b = sum(bottom, rows)
 
-  const cell = (r: Row, c: (typeof COLUMNS)[number]) => {
-    const v = r[c]
-    if (['spend', 'revenue', 'revenue_per_lead', 'cpl', 'cpql', 'cac'].includes(c)) return money(v as number | null)
-    if (c === 'roas') return v === null ? '—' : `${v}x`
-    return formatNumber(v as number, i18n.language)
+    return a !== null && b !== null && b > 0 && a > 0 ? a / b : null
   }
+
+  /** What reaching a stage cost on average; absent when nothing was spent or nobody reached it. */
+  const spendPer = (k: (typeof STAGES)[number]) => {
+    const v = ratio('spend', k, data?.rows)
+
+    return v === null ? null : money(v)
+  }
+
+  const metrics: RankedMetric[] = METRIC_KEYS.map((k): RankedMetric => {
+    const additive = !(AVERAGES as readonly string[]).includes(k)
+    const format = k === 'roas' ? (v: number) => `${v}x`
+      : k === 'qualified_rate' ? (v: number) => `${formatNumber(v, i18n.language)}%`
+      : (MONEY_SUM as readonly string[]).includes(k) || ['revenue_per_lead', 'cpl', 'cpql', 'cac'].includes(k) ? (v: number) => money(v)
+      : (v: number) => formatNumber(v, i18n.language)
+
+    return { key: k, label: t(`qualityReport.col.${k === 'qualified_rate' ? 'qualified' : k}`) + (k === 'qualified_rate' ? ' %' : ''), format, additive }
+  })
 
   return (
     <div className="space-y-3" data-testid="quality-report">
@@ -87,8 +117,7 @@ export function QualityTab({ dateFrom, dateTo }: { dateFrom?: string; dateTo?: s
           <div className="grid gap-3 lg:grid-cols-12">
             <Card className="lg:col-span-5">
               <CardBody>
-                <h2 className="t-card-title mb-3">{t('campaigns.quality')}</h2>
-                <PipelineFunnel steps={(['leads', 'valid', 'engaged', 'qualified', 'appointments', 'won'] as const).map((k) => ({ key: k, label: t(`campaigns.stage.${k}`), count: sum(k) }))} />
+                <FunnelBoard testId="quality-funnel" stages={STAGES.map((k) => ({ key: k, label: t(`campaigns.stage.${k}`), count: sum(k), cost: spendPer(k) }))} />
               </CardBody>
             </Card>
             <Card className="lg:col-span-7">
@@ -101,15 +130,9 @@ export function QualityTab({ dateFrom, dateTo }: { dateFrom?: string; dateTo?: s
                     key: r.key,
                     label: label(r),
                     color: r.platform ? platformColor(r.platform) : (SERIES[i] ?? OTHER),
-                    values: { leads: r.leads, qualified: r.qualified, won: r.won, revenue: r.revenue, qualified_rate: r.qualified_rate },
+                    values: Object.fromEntries(METRIC_KEYS.map((k) => [k, r[k]])),
                   }))}
-                  metrics={[
-                    { key: 'qualified', label: t('campaignQuality.qualified'), format: (v) => formatNumber(v, i18n.language) },
-                    { key: 'leads', label: t('campaignQuality.leads'), format: (v) => formatNumber(v, i18n.language) },
-                    { key: 'won', label: t('campaignQuality.won'), format: (v) => formatNumber(v, i18n.language) },
-                    { key: 'revenue', label: t('qualityReport.col.revenue'), format: (v) => money(v) },
-                    { key: 'qualified_rate', label: t('qualityReport.rate.qualified_rate'), format: (v) => `${formatNumber(v, i18n.language)}%`, additive: false },
-                  ]}
+                  metrics={metrics}
                 />
               </CardBody>
             </Card>
@@ -117,31 +140,18 @@ export function QualityTab({ dateFrom, dateTo }: { dateFrom?: string; dateTo?: s
 
           <QualityRanking rows={data.rows} label={label} money={money} />
 
-          <Card>
-            <div className="max-h-[28rem] overflow-auto" data-testid="quality-table">
-              <table className="w-full text-[0.875rem]">
-                <thead className="sticky top-0 bg-[var(--color-surface)]">
-                  <tr className="text-[var(--color-ink-subtle)]">
-                    <th className="px-3 py-2 text-start font-medium">{t(`qualityReport.level.${level}`)}</th>
-                    {COLUMNS.map((c) => <th key={c} className="px-2 py-2 text-end font-medium whitespace-nowrap">{t(`qualityReport.col.${c}`)}</th>)}
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.rows.map((r) => (
-                    <tr key={r.key} className="border-t border-[var(--color-line)]">
-                      <td className="max-w-56 px-3 py-1.5">
-                        <span className="flex items-center gap-1.5">
-                          <span className="size-2 shrink-0 rounded-full" style={{ background: platformColor(r.platform ?? '') }} aria-hidden />
-                          <span className="truncate" dir="auto">{label(r)}</span>
-                        </span>
-                      </td>
-                      {COLUMNS.map((c) => <td key={c} className="px-2 py-1.5 text-end tabular-nums whitespace-nowrap" dir="ltr">{cell(r, c)}</td>)}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Card>
+          {before && (
+            <Card data-testid="quality-trends"><CardBody>
+              <h2 className="t-card-title mb-3">{t('boards.compare')}</h2>
+              <TrendsBoard testId="quality-trends-board" currentLabel={rangeLabel(dateFrom, dateTo)} previousLabel={rangeLabel(before.from, before.to)}
+                rows={[
+                  ...STAGES.map((k) => ({ key: k, label: t(`campaigns.stage.${k}`), current: sum(k), previous: sum(k, earlier.data?.rows), format: (v: number) => formatNumber(v, i18n.language) })),
+                  { key: 'revenue', label: t('qualityReport.col.revenue'), current: sum('revenue'), previous: sum('revenue', earlier.data?.rows), format: (v: number) => money(v) },
+                  { key: 'cpl', label: t('qualityReport.col.cpl'), current: ratio('spend', 'leads', data.rows), previous: ratio('spend', 'leads', earlier.data?.rows), format: (v: number) => money(v), invert: true },
+                  { key: 'cpql', label: t('qualityReport.col.cpql'), current: ratio('spend', 'qualified', data.rows), previous: ratio('spend', 'qualified', earlier.data?.rows), format: (v: number) => money(v), invert: true },
+                ]} />
+            </CardBody></Card>
+          )}
         </>
       )}
     </div>

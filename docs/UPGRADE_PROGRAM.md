@@ -58,8 +58,9 @@ is stated only where it was verified.
 
 The drivers tab (response speed and score) moved to the ring and ranked board in `feat/reports-drivers-board`: leads, won and win rate switch in one component; the rate never feeds the ring (`additive: false`). `IMPLEMENTED_NOT_VERIFIED`.
 
-Still on the older charts or plain tables (use the three boards next): reports tabs team, campaigns (table), platforms,
-quality and marketing-sales (the lost-reasons tab moved to the ring + ranked board, `IMPLEMENTED_NOT_VERIFIED`:
+Reports tabs team, quality and marketing-sales moved to the boards in `feat/reports-boards-legacy` (2026-12-23, below);
+the shared team section too. Still on the older charts or plain tables: campaigns (table), platforms
+(the lost-reasons tab moved to the ring + ranked board, `IMPLEMENTED_NOT_VERIFIED`:
 unit-tested, not seen in a browser); the manager command centre and ops home on the dashboard; the
 campaign-revenue panel; tracking hub funnels. The `/integrations` skeleton that stays under the first card was reported
 live and is not investigated here. Reports and the dashboard now both open on the last 30 days; the backend lead
@@ -171,3 +172,10 @@ counters are being unified by another change, so a remaining difference between 
 
 - Gap: a person holding a live or saved report link could read and print it, but not take the figures away as a file; the team's own export existed only behind login. Now each link has an owner switch "allow download" (off by default; also on saved copies), and the reader gets Excel and CSV chips on the page. `GET /shared/reports/{token}/export` runs the exact gates of the page (unknown/revoked/archived 404, paused/expired 410, password 401 with the same throttle) then a 403 when the switch is off, and writes the payload the page itself reads, so withheld sections never appear. Downloads are counted (`report_shares.download_count`). Additive migration `2026_12_23_150000`.
 - Proof: `SharedReportDownloadTest` (includes the link-never-reads-another-workspace case), `SharedReportSlides.test.tsx`. `IMPLEMENTED_NOT_VERIFIED`: not seen in a browser or on production.
+
+### 2026-12-23 — legacy report tabs on the three boards (`feat/reports-boards-legacy`)
+
+- Reports → team, quality and marketing-sales each read as the funnel (overall rate, biggest leak, cost per stage when spend exists), the ring + ranked list in one component (chips switch the measure; costs, rates and returns never feed the ring) and this period against the one before (second request over `previousRange`; no before for an open-ended period). The quality table became chips of the same board; the marketing group cards and source list became boards; `TeamComparisonChart` and the team table are gone, not kept. Response time is not ranked on the team board (a ranking would put the slowest first); the per-person cards keep it.
+- Shared report: the `team` section is now a registered component (`ReportTemplates::COMPONENTS['team']`, figures: leads, contacted, qualified, interested, visits, reservations, won, response_minutes, score). The owner can choose its figures in the builder and the server drops the rest from the response (`LiveReport::team` through `narrow`). On the page it is the same ring + ranked board; averages (response, score, cost, return) are not additive.
+- Tests: `ReportBoardsTest::test_the_team_board_carries_only_the_figures_chosen…` (and `ReportFiltersTest` "another workspaces leads are never counted" for isolation; no new endpoint), Vitest `TeamBoard`, `MarketingSalesTab`, `QualityTab`, `ReportSections`; e2e specs updated (campaigns, source-quality, charts), not run locally. `IMPLEMENTED_NOT_VERIFIED`.
+- Left: the three tabs still read three different endpoints (`/reports/sales-team`, `/reports/quality`, `/reports/marketing-sales`), each counting through its own builder; unifying them on one `LeadFunnel` source is backend work not done here. Campaigns and platforms tabs remain as listed above.

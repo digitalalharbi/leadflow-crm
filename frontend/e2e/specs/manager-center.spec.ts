@@ -69,7 +69,7 @@ test.describe('Manager view of the home board', () => {
 
     await signInAs(page, ALPHA.rep1.email)
     await page.goto('/dashboard')
-    await expect(page.getByTestId('toggle-analytics')).toBeVisible()
+    await expect(page.getByTestId('analytics-board')).toBeVisible()
     await expect(page.getByTestId('home-view-team')).toHaveCount(0)
     expect(asked).toEqual([])
   })

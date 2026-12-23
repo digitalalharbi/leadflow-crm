@@ -1389,8 +1389,13 @@ export default {
       message_failures: 'Messages that failed to send (7 days)',
     },
   },
+  analyticsBoard: {
+    speed: 'Speed', campaigns: 'Campaigns', map: 'Volume and quality', quality: 'Lead quality',
+    group: 'Group', byCampaign: 'Per campaign', byPlatform: 'Per platform',
+  },
   home: {
     views: { label: 'View', overview: 'Today', team: 'Team and automation' },
+    managerWindow: 'Last {{days}} days, all projects and owners (not affected by the project or owner filter)',
     startWork: 'Start working',
     attentionTotal: 'waiting on you',
     clear: 'All clear, nothing is waiting',

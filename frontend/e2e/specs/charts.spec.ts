@@ -97,15 +97,11 @@ test.describe('الرسوم البيانية — charts', () => {
    * forty reached an appointment, this says how long the ten waited.
    */
   test('the dashboard says where deals stall', async ({ page }) => {
-    // The analytics section folds by default — a rep opening the app at 9am
-    // wants the numbers and the two lists, not eight charts. A manager reading
-    // the funnel opens it, and so does this test.
-    await page.getByTestId('toggle-analytics').click()
-
-    const card = page.getByTestId('velocity-card')
+    // The analytics board opens on speed: three steps, the median wait at each.
+    const card = page.getByTestId('analytics-board')
 
     await expect(card).toBeVisible()
-    await expect(card).toContainText('من الوصول إلى أول تواصل')
+    await expect(card.getByTestId('velocity-steps')).toContainText('من الوصول إلى أول تواصل')
   })
 
   /**
@@ -119,9 +115,7 @@ test.describe('الرسوم البيانية — charts', () => {
    * VelocityChart.test.tsx; what belongs here is that real data arrives.
    */
   test('every step of the velocity chart carries a median', async ({ page }) => {
-    await page.getByTestId('toggle-analytics').click()
-
-    const steps = page.getByTestId('velocity-card').getByTestId('velocity-steps')
+    const steps = page.getByTestId('analytics-board').getByTestId('velocity-steps')
 
     await expect(steps).toBeVisible()
 

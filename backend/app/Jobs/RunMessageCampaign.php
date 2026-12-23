@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Domain\Exports\ActingScope;
 use App\Domain\Messaging\CampaignAudience;
 use App\Models\Lead;
 use App\Models\MessageCampaign;
@@ -41,22 +42,34 @@ class RunMessageCampaign implements ShouldQueue
                 return;
             }
 
-            $actor = User::find($campaign->approved_by);
+            // The worker has no request, so the company and project limits of the person who approved are re-entered
+            // here: the audience they saw and approved is the audience that is written to, never the whole workspace.
+            // With nobody to answer for those limits (the approver is gone) nothing goes out.
+            $actor = $campaign->approved_by ? User::find($campaign->approved_by) : null;
+
+            if ($actor === null || ! $actor->is_active) {
+                $campaign->forceFill(['status' => 'failed', 'finished_at' => now()])->save();
+
+                return;
+            }
+
             $queued = 0;
             $skipped = 0;
             $position = 0;
 
-            $audience->query((array) $campaign->filters)->orderBy('id')->limit(CampaignAudience::MAX)->get()
-                ->each(function (Lead $lead) use ($campaign, $sender, $actor, &$queued, &$skipped, &$position) {
-                    try {
-                        // A few seconds apart, so a large list never leaves the server in one burst.
-                        $sender->sendSaved($lead, $campaign->template, $actor, at: now()->addSeconds(5 + $position * 3), campaignId: $campaign->id);
-                        $queued++;
-                        $position++;
-                    } catch (RuntimeException) {
-                        $skipped++;
-                    }
-                });
+            app(ActingScope::class)->run($actor, null, function () use ($audience, $campaign, $sender, $actor, &$queued, &$skipped, &$position) {
+                $audience->query((array) $campaign->filters)->orderBy('id')->limit(CampaignAudience::MAX)->get()
+                    ->each(function (Lead $lead) use ($campaign, $sender, $actor, &$queued, &$skipped, &$position) {
+                        try {
+                            // A few seconds apart, so a large list never leaves the server in one burst.
+                            $sender->sendSaved($lead, $campaign->template, $actor, at: now()->addSeconds(5 + $position * 3), campaignId: $campaign->id);
+                            $queued++;
+                            $position++;
+                        } catch (RuntimeException) {
+                            $skipped++;
+                        }
+                    });
+            });
 
             $campaign->forceFill(['status' => 'done', 'queued_count' => $queued, 'skipped_count' => $skipped, 'finished_at' => now()])->save();
         });

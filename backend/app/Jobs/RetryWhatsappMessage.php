@@ -8,9 +8,11 @@ use App\Models\LeadMessage;
 use App\Services\Whatsapp\SendFailure;
 use App\Services\Whatsapp\SendSpec;
 use App\Services\Whatsapp\WhatsappManager;
+use App\Support\JobFailures;
 use App\Support\TenantContext;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Throwable;
 
 /**
  * Sends again, for the failures that describe the attempt rather than the
@@ -161,5 +163,20 @@ class RetryWhatsappMessage implements ShouldQueue
             'failure_code' => $code,
             'failure_reason' => $reason,
         ])->save();
+    }
+
+    /**
+     * A retry that crashed leaves a message "pending" for ever, which tells the rep it is on its way. It is marked failed,
+     * with a reason a person can read, so the rep can send it again.
+     */
+    public function failed(?Throwable $e): void
+    {
+        $message = LeadMessage::withoutGlobalScopes()->find($this->messageId);
+
+        if ($message && $message->status === MessageStatus::Pending) {
+            $this->giveUp($message, 'job_failed', 'The retry stopped before the message was sent.');
+        }
+
+        JobFailures::record($message?->tenant_id, 'RetryWhatsappMessage', $e, $message);
     }
 }

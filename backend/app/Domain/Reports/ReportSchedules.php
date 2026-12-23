@@ -100,7 +100,7 @@ class ReportSchedules
 
             $this->deliveries->queue(
                 new OutboundEmail((string) $address, null, $mail['subject'], $mail['html'], null, '', '', hash('sha256', "schedule|{$schedule->id}|{$address}|{$day}"), ['kind' => 'report', 'schedule' => $schedule->frequency]),
-                ['kind' => 'report', 'subject_type' => 'report_schedule', 'subject_id' => $schedule->id],
+                ['kind' => 'report', 'subject_type' => 'report_schedule', 'subject_id' => $schedule->id, 'attachment' => $schedule->attach ? ['share_id' => $share->id, 'format' => $schedule->attach] : null],
                 $schedule->creator,
             );
             $queued++;

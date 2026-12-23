@@ -151,9 +151,15 @@ class Thresholds
         $project = null;
 
         if ($lead->project_id) {
-            $project = array_key_exists($lead->project_id, self::$projectCache)
-                ? self::$projectCache[$lead->project_id]
-                : (self::$projectCache[$lead->project_id] = Project::withoutGlobalScopes()->find($lead->project_id));
+            // A list that already loaded each lead's project, with the two columns that matter, is not asked again.
+            $loaded = $lead->relationLoaded('project') ? $lead->project : null;
+            $attributes = $loaded?->getAttributes() ?? [];
+
+            $project = $loaded && array_key_exists('scoring', $attributes) && array_key_exists('automation_settings', $attributes)
+                ? $loaded
+                : (array_key_exists($lead->project_id, self::$projectCache)
+                    ? self::$projectCache[$lead->project_id]
+                    : (self::$projectCache[$lead->project_id] = Project::withoutGlobalScopes()->find($lead->project_id)));
         }
 
         return self::describe($settings, $project)[$key]['value'];

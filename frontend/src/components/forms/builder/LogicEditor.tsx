@@ -1,6 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Select } from '@/components/ui'
+import { Button, ChoiceSelect } from '@/components/ui'
 import { LOGIC_OPS, type FormField, type LogicCondition, type LogicGroup } from '@/features/hub'
 
 const VALUELESS = ['empty', 'not_empty']
@@ -36,10 +36,10 @@ export function LogicEditor({ title, group, fields, selfKey, onChange, testId }:
       {g.conditions.length === 0 ? <p className="t-caption mt-1 text-[var(--color-ink-subtle)]">{t('hub.builder.logic.none')}</p> : (
         <div className="mt-2 space-y-2">
           {g.conditions.length > 1 && (
-            <Select aria-label={t('hub.builder.logic.match')} value={g.match} onChange={(e) => set(g.conditions, e.target.value as 'all' | 'any')} data-testid={`${testId}-match`}>
+            <ChoiceSelect aria-label={t('hub.builder.logic.match')} value={g.match} onChange={(e) => set(g.conditions, e.target.value as 'all' | 'any')} data-testid={`${testId}-match`}>
               <option value="all">{t('hub.builder.logic.all')}</option>
               <option value="any">{t('hub.builder.logic.any')}</option>
-            </Select>
+            </ChoiceSelect>
           )}
           {g.conditions.map((c, i) => {
             const target = candidates.find((f) => f.key === c.field)
@@ -48,17 +48,17 @@ export function LogicEditor({ title, group, fields, selfKey, onChange, testId }:
             return (
               <div key={i} className="grid grid-cols-[1fr_auto] items-start gap-2" data-testid={`${testId}-cond-${i}`}>
                 <div className="grid gap-2 sm:grid-cols-3">
-                  <Select aria-label={t('hub.builder.logic.field')} value={c.field} onChange={(e) => patch(i, { field: e.target.value, value: '' })} data-testid={`${testId}-field-${i}`}>
+                  <ChoiceSelect aria-label={t('hub.builder.logic.field')} value={c.field} onChange={(e) => patch(i, { field: e.target.value, value: '' })} data-testid={`${testId}-field-${i}`}>
                     {candidates.map((f) => <option key={f.key} value={f.key}>{f.label || f.key}</option>)}
-                  </Select>
-                  <Select aria-label={t('hub.builder.logic.op')} value={c.op} onChange={(e) => patch(i, { op: e.target.value as LogicCondition['op'] })} data-testid={`${testId}-op-${i}`}>
+                  </ChoiceSelect>
+                  <ChoiceSelect aria-label={t('hub.builder.logic.op')} value={c.op} onChange={(e) => patch(i, { op: e.target.value as LogicCondition['op'] })} data-testid={`${testId}-op-${i}`}>
                     {LOGIC_OPS.map((o) => <option key={o} value={o}>{t(`hub.builder.logic.ops.${o}`)}</option>)}
-                  </Select>
+                  </ChoiceSelect>
                   {!VALUELESS.includes(c.op) && (choices && !NUMERIC.includes(c.op) ? (
-                    <Select aria-label={t('hub.builder.logic.value')} value={String(c.value ?? '')} onChange={(e) => patch(i, { value: e.target.value })} data-testid={`${testId}-value-${i}`}>
+                    <ChoiceSelect aria-label={t('hub.builder.logic.value')} value={String(c.value ?? '')} onChange={(e) => patch(i, { value: e.target.value })} data-testid={`${testId}-value-${i}`}>
                       <option value="">—</option>
                       {choices.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </Select>
+                    </ChoiceSelect>
                   ) : (
                     <input aria-label={t('hub.builder.logic.value')} value={String(c.value ?? '')} inputMode={NUMERIC.includes(c.op) ? 'decimal' : undefined}
                       onChange={(e) => patch(i, { value: NUMERIC.includes(c.op) && e.target.value !== '' && !Number.isNaN(Number(e.target.value)) ? Number(e.target.value) : e.target.value })}

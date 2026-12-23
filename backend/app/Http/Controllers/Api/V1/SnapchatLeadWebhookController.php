@@ -70,9 +70,36 @@ class SnapchatLeadWebhookController extends Controller
             'credentials' => array_merge((array) $integration->credentials, ['hmac_secrets' => $secrets]),
             'status' => Integration::CONNECTED, 'is_active' => true, 'last_error' => null,
         ])->save();
+        $this->noteForm($integration, $data['form_id'], ['registered_at' => now()->toIso8601String()]);
         $this->audit->log('integration.snapchat_form_webhook', $request->user(), $integration, ['form_id' => $data['form_id']]);
 
-        return ApiResponse::success(['ok' => true, 'forms' => count($secrets)]);
+        // The secret goes back in this one reply and is never readable again (the list below carries none).
+        return ApiResponse::success(['ok' => true, 'forms' => count($secrets), 'form_id' => $data['form_id'], 'webhook_url' => $url, 'secret' => $secret]);
+    }
+
+    /** The forms this workspace has registered, with how each one is delivering. Never a secret. */
+    public function forms()
+    {
+        $this->authorize('viewAny', Integration::class);
+        $integration = Integration::query()->where('provider', 'snapchat')->first();
+        $endpoint = $integration ? WebhookEndpoint::query()->where('integration_id', $integration->id)->where('is_active', true)->first() : null;
+        $forms = [];
+
+        foreach ((array) ($integration?->config['snapchat_forms'] ?? []) as $id => $meta) {
+            $forms[] = [
+                'form_id' => (string) $id,
+                'registered_at' => $meta['registered_at'] ?? null,
+                'last_delivery_at' => $meta['last_delivery_at'] ?? null,
+                // Null until a delivery has been counted: shown as a dash, never as zero.
+                'received' => isset($meta['received']) ? (int) $meta['received'] : null,
+                'failed' => (int) ($meta['failed'] ?? 0),
+            ];
+        }
+
+        return ApiResponse::success([
+            'webhook_url' => $endpoint ? rtrim((string) config('integrations.app_url'), '/').'/api/v1/integrations/snapchat/webhook/'.$endpoint->key : null,
+            'forms' => $forms,
+        ]);
     }
 
     /** Public: signed by Snapchat. Anything unproven answers the same 401. */
@@ -100,10 +127,14 @@ class SnapchatLeadWebhookController extends Controller
         $provider = app(SnapchatLeadProvider::class);
         $counts = ['created' => 0, 'duplicates' => 0, 'skipped' => 0, 'failed' => 0];
 
+        $perForm = [];
+
         foreach (array_slice($leads, 0, 100) as $row) {
             if (! is_array($row)) {
                 continue;
             }
+
+            $form = is_string($row['form_id'] ?? null) && preg_match('/^[A-Za-z0-9_\-]{1,64}$/', $row['form_id']) === 1 ? $row['form_id'] : null;
 
             try {
                 $incoming = $provider->toIncomingLead($row, $integration);
@@ -117,13 +148,22 @@ class SnapchatLeadWebhookController extends Controller
 
                 $outcome = $this->ingestion->ingest($tenant, $incoming, $this->historical($row));
                 $outcome->isDuplicate() ? $counts['duplicates']++ : ($outcome->wasAccepted() ? $counts['created']++ : $counts['failed']++);
+                if ($form !== null) {
+                    $key = $outcome->wasAccepted() || $outcome->isDuplicate() ? 'received' : 'failed';
+                    $perForm[$form][$key] = ($perForm[$form][$key] ?? 0) + 1;
+                }
             } catch (Throwable $e) {
                 $counts['failed']++;
+                $form !== null && $perForm[$form]['failed'] = ($perForm[$form]['failed'] ?? 0) + 1;
                 Log::error('snapchat.webhook_ingest_failed', ['endpoint' => $endpoint->uuid, 'exception' => $e::class]);
             }
         }
 
-        $this->context->withTenant($tenant, function () use ($endpoint, $integration, $counts) {
+        $this->context->withTenant($tenant, function () use ($endpoint, $integration, $counts, $perForm) {
+            foreach ($perForm as $form => $n) {
+                $this->noteForm($integration, (string) $form, $n, true);
+            }
+
             $endpoint->forceFill(['last_received_at' => now()])->saveQuietly();
             $endpoint->increment('received_count', $counts['created'] + $counts['duplicates']);
             $integration->forceFill(['last_synced_at' => now()])->saveQuietly();
@@ -133,6 +173,28 @@ class SnapchatLeadWebhookController extends Controller
         return $counts['failed'] > 0 && $counts['created'] + $counts['duplicates'] + $counts['skipped'] === 0
             ? ApiResponse::error('Could not process this lead.', null, 500)
             : ApiResponse::success($counts);
+    }
+
+    /** Per-form delivery figures, kept on the workspace's own integration row (one tenant, never shared). */
+    private function noteForm(Integration $integration, string $form, array $add, bool $delivery = false): void
+    {
+        $integration = $integration->fresh() ?? $integration;
+        $config = (array) $integration->config;
+        $forms = (array) ($config['snapchat_forms'] ?? []);
+        $meta = (array) ($forms[$form] ?? []);
+
+        if ($delivery) {
+            // A signed delivery proves the form is ours even when it was registered before this record existed.
+            $meta['last_delivery_at'] = now()->toIso8601String();
+            $meta['received'] = (int) ($meta['received'] ?? 0) + (int) ($add['received'] ?? 0);
+            $meta['failed'] = (int) ($meta['failed'] ?? 0) + (int) ($add['failed'] ?? 0);
+        } else {
+            $meta = $add + $meta;
+        }
+
+        unset($forms[$form]);
+        $forms[$form] = $meta;
+        $integration->forceFill(['config' => array_merge($config, ['snapchat_forms' => array_slice($forms, -self::MAX_SECRETS, null, true)])])->saveQuietly();
     }
 
     private function endpoint(Integration $integration): WebhookEndpoint

@@ -2,13 +2,17 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Card, CardBody, Skeleton, Tabs } from '@/components/ui'
-import { PipelineFunnel, RankBars, RingProgress } from '@/components/visual'
+import { FunnelBoard, RankedRingBoard, TrendsBoard, type RankedMetric, type RankedRow } from '@/components/boards'
+import { beforeOf, rangeLabel } from './boardKit'
 import { platformColor } from '@/components/charts'
+import { OTHER, SERIES } from '@/components/charts/palette'
 import { apiGet } from '@/lib/api'
 import { formatMoneyCompact, formatNumber } from '@/lib/format'
 import type { CampaignTotals } from '@/features/campaigns'
 
 type Group = 'platform' | 'project' | 'company'
+
+const STAGES = ['leads', 'valid', 'engaged', 'qualified', 'appointments', 'won'] as const
 
 interface Data {
   group: Group
@@ -40,9 +44,33 @@ export function MarketingSalesTab({ dateFrom, dateTo }: { dateFrom?: string; dat
     queryFn: () => apiGet<Data>('/reports/marketing-sales', { group, date_from: dateFrom, date_to: dateTo, days: dateFrom ? undefined : 30 }),
   })
 
+  const before = beforeOf(dateFrom, dateTo)
+  const earlier = useQuery({
+    queryKey: ['marketing-sales-before', group, before],
+    queryFn: () => apiGet<Data>('/reports/marketing-sales', { group, date_from: before?.from, date_to: before?.to }),
+    enabled: before !== null,
+  })
+
   const money = (v: number | null) => formatMoneyCompact(v, data?.currency ?? 'SAR', i18n.language)
   const label = (row: Data['rows'][number]) =>
     group === 'platform' ? t(`platforms.${row.key}`, { defaultValue: row.key }) : row.name ?? t('marketingSales.unassigned')
+
+  /** What reaching a stage cost: the period's spend over its count; absent when nothing was spent or nobody got there. */
+  const perStage = (key: (typeof STAGES)[number]) => {
+    const spend = data?.totals.spend
+    const count = data?.totals[key]
+
+    return typeof spend === 'number' && spend > 0 && typeof count === 'number' && count > 0 ? money(spend / count) : null
+  }
+
+  const metrics: RankedMetric[] = [
+    ...(['leads', 'qualified', 'won'] as const).map((k): RankedMetric => ({ key: k, label: t(`campaigns.stage.${k}`), format: (v) => formatNumber(v, i18n.language) })),
+    { key: 'spend', label: t('campaigns.figure.spend'), format: (v) => money(v) },
+    { key: 'cpl', label: t('campaigns.figure.cpl'), format: (v) => money(v), additive: false },
+    { key: 'cpql', label: t('campaigns.figure.cpql'), format: (v) => money(v), additive: false },
+    { key: 'roas', label: t('campaigns.figure.roas'), format: (v) => `${v}x`, additive: false },
+    { key: 'qualified_rate', label: t('qualityReport.rate.qualified_rate'), format: (v) => `${formatNumber(v, i18n.language)}%`, additive: false },
+  ]
 
   return (
     <div className="space-y-3" data-testid="marketing-sales">
@@ -64,25 +92,24 @@ export function MarketingSalesTab({ dateFrom, dateTo }: { dateFrom?: string; dat
           {data.source_attribution && (
             <Card data-testid="source-attribution">
               <CardBody>
-                <h2 className="t-card-title">{t('marketingSales.sourceTitle')}</h2>
-                <p className="t-caption mb-3">{t('marketingSales.sourceHint')}</p>
+                <h2 className="t-card-title mb-3">{t('marketingSales.sourceTitle')}</h2>
                 {data.source_attribution.rows.length === 0 ? (
                   <p className="t-caption">{t('marketingSales.noLeads')}</p>
                 ) : (
-                  <ul className="divide-y divide-[var(--color-line)]">
-                    {data.source_attribution.rows.map((row) => (
-                      <li key={row.source} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 text-[0.9375rem]" data-testid={`source-row-${row.source}`}>
-                        <span className="flex min-w-32 items-center gap-2 font-medium">
-                          {row.source !== 'unknown' && <span className="size-2.5 rounded-full" style={{ background: platformColor(row.source) }} aria-hidden />}
-                          {row.source === 'unknown' ? t('marketingSales.unknownSource') : t(`platforms.${row.source}`, { defaultValue: row.source })}
-                        </span>
-                        {(['leads', 'qualified', 'interested', 'visit', 'won'] as const).map((key) => (
-                          <span key={key} className="tabular-nums"><span className="t-caption">{t(`manager.reFunnel.${key}`)} </span>{formatNumber(row[key], i18n.language)}</span>
-                        ))}
-                        <span className="tabular-nums" dir="ltr">{money(row.revenue)}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  <RankedRingBoard
+                    testId="source-board"
+                    initialMetric="leads"
+                    rows={data.source_attribution.rows.map((row, i): RankedRow => ({
+                      key: row.source,
+                      label: row.source === 'unknown' ? t('marketingSales.unknownSource') : t(`platforms.${row.source}`, { defaultValue: row.source }),
+                      color: row.source === 'unknown' ? OTHER : platformColor(row.source) ?? SERIES[i] ?? OTHER,
+                      values: { leads: row.leads, qualified: row.qualified, interested: row.interested, visit: row.visit, reservation: row.reservation, won: row.won, revenue: row.revenue },
+                    }))}
+                    metrics={[
+                      ...(['leads', 'qualified', 'interested', 'visit', 'won'] as const).map((k): RankedMetric => ({ key: k, label: t(`manager.reFunnel.${k}`), format: (v) => formatNumber(v, i18n.language) })),
+                      { key: 'revenue', label: t('qualityReport.col.revenue'), format: (v) => money(v) },
+                    ]}
+                  />
                 )}
               </CardBody>
             </Card>
@@ -96,53 +123,40 @@ export function MarketingSalesTab({ dateFrom, dateTo }: { dateFrom?: string; dat
           <div className="grid gap-3 lg:grid-cols-12">
             <Card className="lg:col-span-5">
               <CardBody>
-                <h2 className="t-card-title mb-3">{t('campaigns.quality')}</h2>
-                <PipelineFunnel
-                  steps={(['leads', 'valid', 'engaged', 'qualified', 'appointments', 'won'] as const).map((key) => ({ key, label: t(`campaigns.stage.${key}`), count: data.totals[key] }))}
-                />
+                <FunnelBoard testId="marketing-funnel" stages={STAGES.map((key) => ({ key, label: t(`campaigns.stage.${key}`), count: data.totals[key], cost: perStage(key) }))} />
               </CardBody>
             </Card>
             <Card className="lg:col-span-7">
               <CardBody>
                 <h2 className="t-card-title mb-3">{t('marketingSales.qualifiedBy')}</h2>
-                <RankBars
-                  limit={6}
-                  items={data.rows.map((row) => ({ key: row.key, label: label(row), value: row.qualified, note: row.qualified_rate === null ? undefined : `${row.qualified_rate}%` }))}
+                <RankedRingBoard
+                  testId="marketing-board"
+                  initialMetric="qualified"
+                  rows={data.rows.map((row, i): RankedRow => ({
+                    key: row.key,
+                    label: label(row),
+                    color: group === 'platform' ? platformColor(row.key) : SERIES[i] ?? OTHER,
+                    values: { spend: row.spend, leads: row.leads, qualified: row.qualified, won: row.won, cpl: row.cpl, cpql: row.cpql, roas: row.roas, qualified_rate: row.qualified_rate },
+                  }))}
+                  metrics={metrics}
                 />
               </CardBody>
             </Card>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="marketing-groups">
-            {data.rows.map((row) => (
-              <Card key={row.key} data-testid="marketing-group-card">
-                <CardBody className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    {group === 'platform' && <span className="size-2.5 rounded-full" style={{ background: platformColor(row.key) }} aria-hidden />}
-                    <p className="min-w-0 flex-1 truncate text-[1rem] font-semibold" dir="auto">{label(row)}</p>
-                    <RingProgress size={36} thickness={4} tone="good" value={row.qualified_rate ?? 0}>
-                      <span className="text-[0.8125rem] font-bold tabular-nums">{row.qualified_rate === null ? '—' : `${Math.round(row.qualified_rate)}%`}</span>
-                    </RingProgress>
-                  </div>
-                  <dl className="grid grid-cols-3 gap-y-2 text-center">
-                    {[
-                      ['spend', money(row.spend)],
-                      ['leads', formatNumber(row.leads, i18n.language)],
-                      ['won', formatNumber(row.won, i18n.language)],
-                      ['cpl', money(row.cpl)],
-                      ['cpql', money(row.cpql)],
-                      ['roas', row.roas === null ? '—' : `${row.roas}x`],
-                    ].map(([key, value]) => (
-                      <div key={key} className="min-w-0">
-                        <dd className="truncate text-[1rem] font-semibold tabular-nums" dir="ltr">{value}</dd>
-                        <dt className="truncate text-[0.8125rem] text-[var(--color-ink-subtle)]">{t(`campaigns.figure.${key}`)}</dt>
-                      </div>
-                    ))}
-                  </dl>
-                </CardBody>
-              </Card>
-            ))}
-          </div>
+          {before && (
+            <Card data-testid="marketing-trends"><CardBody>
+              <h2 className="t-card-title mb-3">{t('boards.compare')}</h2>
+              <TrendsBoard testId="marketing-trends-board" currentLabel={rangeLabel(dateFrom, dateTo)} previousLabel={rangeLabel(before.from, before.to)}
+                rows={[
+                  ...STAGES.map((k) => ({ key: k, label: t(`campaigns.stage.${k}`), current: data.totals[k], previous: earlier.data?.totals[k], format: (v: number) => formatNumber(v, i18n.language) })),
+                  { key: 'spend', label: t('campaigns.figure.spend'), current: data.totals.spend, previous: earlier.data?.totals.spend, format: (v: number) => money(v) },
+                  { key: 'cpl', label: t('campaigns.figure.cpl'), current: data.totals.cpl, previous: earlier.data?.totals.cpl, format: (v: number) => money(v), invert: true },
+                  { key: 'cpql', label: t('campaigns.figure.cpql'), current: data.totals.cpql, previous: earlier.data?.totals.cpql, format: (v: number) => money(v), invert: true },
+                  { key: 'roas', label: t('campaigns.figure.roas'), current: data.totals.roas, previous: earlier.data?.totals.roas, format: (v: number) => `${v}x` },
+                ]} />
+            </CardBody></Card>
+          )}
           </>
           )}
         </>

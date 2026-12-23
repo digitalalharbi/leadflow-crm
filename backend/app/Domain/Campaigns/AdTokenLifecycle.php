@@ -137,6 +137,7 @@ class AdTokenLifecycle
         }
 
         $config = array_diff_key((array) $connection->config, ['needs_reconnect' => true, 'reconnect_reason' => true]);
+        $config['renewed_at'] = now()->toIso8601String();
         $lasts = (int) $reply->json('expires_in');
 
         if ($lasts > 0) {

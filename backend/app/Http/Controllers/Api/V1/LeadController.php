@@ -21,7 +21,7 @@ use App\Domain\Leads\LeadTags;
 use App\Domain\Leads\LeadViews;
 use App\Domain\Leads\NextBestAction;
 use App\Domain\Leads\PipelineOverview;
-use App\Domain\Leads\StageAnnouncer;
+use App\Domain\Leads\StageChanger;
 use App\Domain\Leads\WhyNow;
 use App\Domain\Qualification\QualificationGaps;
 use App\Enums\ActivityType;
@@ -44,7 +44,6 @@ use App\Models\CustomField;
 use App\Models\CustomFieldValue;
 use App\Models\Lead;
 use App\Models\LeadNote;
-use App\Models\LostReason;
 use App\Models\Project;
 use App\Models\Property;
 use App\Models\TenantSetting;
@@ -60,7 +59,6 @@ use App\Support\ApiResponse;
 use App\Support\CsvWriter;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -465,83 +463,11 @@ class LeadController extends Controller
             return ApiResponse::success(['lead' => new LeadResource($lead->fresh(['assignee', 'project', 'lostReason']))]);
         }
 
-        $lead->status = $new;
-
-        // Status changes carry side effects the reports depend on.
-        if ($new === LeadStatus::Lost) {
-            $reason = LostReason::where('uuid', $request->input('lost_reason_id'))->first();
-
-            if (! $reason) {
-                throw ValidationException::withMessages(['lost_reason_id' => ['Unknown lost reason.']]);
-            }
-
-            $lead->lost_reason_id = $reason->id;
-            $lead->lost_note = $request->input('lost_note');
-            $lead->lost_at = now();
-            $lead->won_at = null;
-        } elseif ($new === LeadStatus::Won) {
-            $lead->won_at = now();
-            $lead->lost_at = null;
-            $lead->lost_reason_id = null;
-            $lead->next_follow_up_at = null;
-
-            if ($request->filled('deal_value')) {
-                $lead->deal_value_minor = (int) round((float) $request->input('deal_value') * 100);
-            }
-        } else {
-            $lead->won_at = null;
-            $lead->lost_at = null;
-            $lead->lost_reason_id = null;
-            /*
-             * A deal that is no longer won has no value. Leaving the figure
-             * behind would keep it in the revenue a campaign is credited with,
-             * which is the quiet kind of wrong: the sale is visibly gone from
-             * the pipeline and still counted in the return.
-             */
-            $lead->deal_value_minor = null;
-        }
-
-        if (in_array($new, [LeadStatus::Contacted, LeadStatus::Qualified, LeadStatus::Appointment], true)) {
-            $lead->last_contact_at = now();
-            $lead->first_contact_at ??= now();
-        }
-
-        // A booked appointment is the strongest possible form of "wants to
-        // visit", so the stage records the fact the score reads rather than the
-        // score carrying a separate bonus for the stage.
-        if ($new === LeadStatus::Appointment) {
-            $lead->appointment_interest = true;
-        }
-
-        // apply() sets the score and the temperature together, reading the
-        // tenant's own thresholds.
-        $this->scoring->apply($lead);
-        $lead->qualification_status = $this->scoring->qualificationStatus($lead);
-
-        // The lead row and its activity rows have to land together: the reports
-        // read the activities, so a half-applied change would misreport a win.
-        DB::transaction(function () use ($lead, $new, $previous, $request) {
-            $lead->save();
-
-            $this->activities->log($lead, ActivityType::StatusChanged, $request->user(), null, [
-                'from' => $previous?->value,
-                'to' => $new->value,
-            ]);
-
-            if ($new === LeadStatus::Won) {
-                $this->activities->log($lead, ActivityType::Won, $request->user());
-            } elseif ($new === LeadStatus::Lost) {
-                $this->activities->log($lead, ActivityType::Lost, $request->user(), null, [
-                    'reason' => $lead->lostReason?->label,
-                ]);
-            } elseif ($new === LeadStatus::Appointment) {
-                $this->activities->log($lead, ActivityType::AppointmentCreated, $request->user());
-            }
-        });
-
-        // After the commit: a listener must read the finished lead, and must not
-        // be able to undo the change a person just made.
-        app(StageAnnouncer::class)->announce($lead, $previous, $request->user(), ['via' => 'stage']);
+        app(StageChanger::class)->change($lead, $new, $request->user(), [
+            'lost_reason_id' => $request->input('lost_reason_id'),
+            'lost_note' => $request->input('lost_note'),
+            'deal_value' => $request->filled('deal_value') ? $request->input('deal_value') : null,
+        ]);
 
         return ApiResponse::success(['lead' => new LeadResource($lead->fresh(['assignee', 'project', 'lostReason']))]);
     }

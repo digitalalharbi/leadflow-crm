@@ -56,7 +56,7 @@ export const RUNG_COLOR: Record<IntegrationState, string> = {
  * they match is read at a glance, which is the only way ten of them fit above
  * the fold.
  */
-interface HealthRow {
+export interface HealthRow {
   key: string
   kind: string
   connected: boolean

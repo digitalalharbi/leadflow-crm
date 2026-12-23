@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Archive, ArrowDown, ArrowUp, BarChart3, CalendarClock, Camera, Copy, CopyPlus, Pause, Play, Mail, Eye, EyeOff, GripVertical, KeyRound, Link2, Plus, RefreshCw, ShieldOff, Trash2 } from 'lucide-react'
+import { Archive, ArrowDown, ArrowUp, BarChart3, CalendarClock, Camera, Copy, CopyPlus, Download, FileSpreadsheet, Pause, Pencil, Play, Mail, Eye, EyeOff, GripVertical, KeyRound, Link2, Plus, RefreshCw, ShieldOff, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Badge, Button, Card, CardBody, Drawer, EmptyState, ErrorState, Input, Select, Skeleton } from '@/components/ui'
 import {
-  createShare, deleteLayout, deleteShare, fetchDraft, fetchLayouts, fetchShareAnalytics, fetchSharePreview, fetchShares, MONEY_SECTIONS, saveLayout, REPORT_TEMPLATES, regenerateShare, revokeShare, shareAction, updateShare,
+  createShare, deleteLayout, deleteShare, duplicateLayout, exportShare, fetchDraft, fetchLayouts, fetchShareAnalytics, fetchSharePreview, fetchShares, MONEY_SECTIONS, saveLayout, REPORT_TEMPLATES, regenerateShare, renameLayout, revokeShare, shareAction, updateShare,
   type LayoutItem, type ReportComponent, type ShareInput, type ReportLayoutTemplate, type ReportPreset, type ReportPresetKey, type ReportSection, type ReportShare, type ReportTemplate, type SectionVisibility, type ShareStatus,
 } from '@/features/reportShares'
 import { createSchedule, deleteSchedule, fetchSchedules, updateSchedule, type ScheduleFrequency } from '@/features/reportSchedules'
@@ -58,6 +58,12 @@ export function ShareTab({ startOpen = false }: { startOpen?: boolean }) {
       else await deleteShare(id)
     },
     onSuccess: (_, { kind }) => { toast(t(`share.done.${kind}`), 'success'); refresh() },
+    onError: (caught) => toast(translateError(caught), 'error'),
+  })
+
+  const download = useMutation({
+    mutationFn: ({ id, name, format }: { id: string; name: string; format: 'csv' | 'xlsx' }) => exportShare(id, format, name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'report'),
+    onSuccess: () => toast(t('share.export.done'), 'success'),
     onError: (caught) => toast(translateError(caught), 'error'),
   })
 
@@ -125,6 +131,8 @@ export function ShareTab({ startOpen = false }: { startOpen?: boolean }) {
                 <Button size="sm" variant="secondary" onClick={() => setEditing(share)} data-testid="share-edit">{t('share.edit')}</Button>
                 <Button size="sm" variant="outline" icon={<Eye className="size-3.5" aria-hidden />} onClick={() => setPreview(share)} data-testid="share-preview">{t('share.preview')}</Button>
                 {share.status === 'active' && <Button size="sm" variant="outline" icon={<Mail className="size-3.5" aria-hidden />} onClick={() => setMailing(share)} data-testid="share-email">{t('emailDelivery.send')}</Button>}
+                <Button size="icon" aria-label={t('share.export.csv')} title={t('share.export.csv')} variant="outline" icon={<Download className="size-4" aria-hidden />} onClick={() => download.mutate({ id: share.id, name: share.name, format: 'csv' })} data-testid="share-export-csv"/>
+                <Button size="icon" aria-label={t('share.export.xlsx')} title={t('share.export.xlsx')} variant="outline" icon={<FileSpreadsheet className="size-4" aria-hidden />} onClick={() => download.mutate({ id: share.id, name: share.name, format: 'xlsx' })} data-testid="share-export-xlsx"/>
                 <Button size="icon" aria-label={t('schedule.action')} title={t('schedule.action')} variant="outline" icon={<CalendarClock className="size-4" aria-hidden />} onClick={() => setScheduling(share)} data-testid="share-schedule"/>
                 <Button size="icon" aria-label={t('share.analytics')} title={t('share.analytics')} variant="outline" icon={<BarChart3 className="size-4" aria-hidden />} onClick={() => setAnalytics(share)} data-testid="share-analytics"/>
                 <Button size="icon" aria-label={t('share.regenerate')} title={t('share.regenerate')} variant="outline" icon={<RefreshCw className="size-4" aria-hidden />} loading={act.isPending} onClick={() => act.mutate({ kind: 'regenerate', id: share.id })} data-testid="share-regenerate"/>
@@ -407,10 +415,7 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
         <div className="flex flex-wrap items-center gap-1.5" data-testid="share-layouts">
           <span className="t-caption">{t('share.layouts.title')}</span>
           {(layouts.data ?? []).map((l) => (
-            <span key={l.id} className="inline-flex max-w-44 items-center rounded-full bg-[var(--color-chrome-fill)]">
-              <button type="button" title={l.name} data-testid="share-layout-apply" onClick={() => applyLayout(l)} className="pressable min-w-0 truncate rounded-full px-2.5 py-0.5 text-[0.875rem] font-medium">{l.name}</button>
-              <button type="button" aria-label={t('common.delete')} data-testid="share-layout-delete" onClick={() => dropLayout.mutate(l.id)} className="pressable px-1.5 text-[var(--color-ink-subtle)] hover:text-[var(--color-danger)]">×</button>
-            </span>
+            <LayoutChip key={l.id} layout={l} onApply={() => applyLayout(l)} onDelete={() => dropLayout.mutate(l.id)} />
           ))}
           <Button size="sm" variant="outline" disabled={!name.trim()} loading={keepLayout.isPending} onClick={() => keepLayout.mutate()} data-testid="share-layout-save">{t('share.layouts.save')}</Button>
         </div>
@@ -745,5 +750,44 @@ function ScheduleDialog({ share, onClose, onChanged }: { share: ReportShare | nu
         <Textarea label={t('emailDelivery.message')} rows={2} value={message} onChange={(e) => setMessage(e.target.value)} />
       </div>
     </Modal>
+  )
+}
+
+/** One saved layout: tap to start from it; rename, copy or remove it without leaving the form. */
+function LayoutChip({ layout, onApply, onDelete }: { layout: ReportLayoutTemplate; onApply: () => void; onDelete: () => void }) {
+  const { t } = useTranslation()
+  const queryClient = useQueryClient()
+  const toast = useUi((s) => s.toast)
+  const translateError = useApiError()
+  const [renaming, setRenaming] = useState(false)
+  const [draft, setDraft] = useState(layout.name)
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: ['report-layouts'] })
+  const rename = useMutation({
+    mutationFn: () => renameLayout(layout.id, draft.trim()),
+    onSuccess: () => { toast(t('share.layouts.renamed'), 'success'); setRenaming(false); refresh() },
+    onError: (caught) => toast(translateError(caught), 'error'),
+  })
+  const copy = useMutation({
+    mutationFn: () => duplicateLayout(layout.id),
+    onSuccess: () => { toast(t('share.layouts.copied'), 'success'); refresh() },
+    onError: (caught) => toast(translateError(caught), 'error'),
+  })
+
+  if (renaming) {
+    return (
+      <form className="inline-flex items-center gap-1" onSubmit={(e) => { e.preventDefault(); if (draft.trim()) rename.mutate() }}>
+        <Input aria-label={t('share.layouts.rename')} value={draft} maxLength={120} onChange={(e) => setDraft(e.target.value)} data-testid="share-layout-name" autoFocus />
+        <Button size="sm" type="submit" disabled={!draft.trim()} loading={rename.isPending} data-testid="share-layout-rename-save">{t('common.save')}</Button>
+      </form>
+    )
+  }
+
+  return (
+    <span className="inline-flex max-w-64 items-center rounded-full bg-[var(--color-chrome-fill)]">
+      <button type="button" title={layout.name} data-testid="share-layout-apply" onClick={onApply} className="pressable min-w-0 truncate rounded-full px-2.5 py-0.5 text-[0.875rem] font-medium">{layout.name}</button>
+      <button type="button" aria-label={t('share.layouts.rename')} title={t('share.layouts.rename')} data-testid="share-layout-rename" onClick={() => { setDraft(layout.name); setRenaming(true) }} className="pressable px-1 text-[var(--color-ink-subtle)]"><Pencil className="size-3.5" aria-hidden /></button>
+      <button type="button" aria-label={t('share.layouts.copy')} title={t('share.layouts.copy')} data-testid="share-layout-copy" disabled={copy.isPending} onClick={() => copy.mutate()} className="pressable px-1 text-[var(--color-ink-subtle)]"><CopyPlus className="size-3.5" aria-hidden /></button>
+      <button type="button" aria-label={t('common.delete')} data-testid="share-layout-delete" onClick={onDelete} className="pressable px-1.5 text-[var(--color-ink-subtle)] hover:text-[var(--color-danger)]">×</button>
+    </span>
   )
 }

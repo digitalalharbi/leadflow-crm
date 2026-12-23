@@ -40,8 +40,8 @@ test.describe('Command center', () => {
   })
 
   test('an attention row leads to the place that fixes it', async ({ page }) => {
-    // The overdue figure is a tile of the one board; it opens the follow-ups it counts.
-    await page.getByTestId('kpi-overdue').click()
+    // The overdue figure is a card of the now board; it opens the follow-ups it counts.
+    await page.getByTestId('now-tasks-go').click()
     await expect(page).toHaveURL(/\/follow-ups\?bucket=overdue/)
   })
 

@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Hint } from '@/components/boards/Hint'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BellRing, CreditCard, Gauge, ListChecks, Mail, Palette, Plus, ShieldCheck, SlidersHorizontal, Target, UserCheck, Users as UsersIcon, KeyRound, ArrowRight } from 'lucide-react'
+import { BellRing, CreditCard, Gauge, ListChecks, Mail, Palette, Plus, ShieldCheck, SlidersHorizontal, Target, UserCheck, Users as UsersIcon, KeyRound, ArrowRight, Lock } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { BillingPanel } from '@/components/billing/BillingPanel'
@@ -13,7 +13,7 @@ import { can, useAuth, useEntitled } from '@/stores/auth'
 import type { Thresholds } from '@/features/automation'
 import { useUi } from '@/stores/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
-import { SettingsHome, type HomeCard } from '@/components/settings/SettingsHome'
+import { SettingsHome, type HomeCard, type SettingsGroup } from '@/components/settings/SettingsHome'
 import { SetupCheck } from '@/components/onboarding/SetupCheck'
 import { AnomalySettingsPanel } from '@/components/settings/AnomalySettingsPanel'
 import { EmailDeliveryPanel } from '@/components/settings/EmailDeliveryPanel'
@@ -96,8 +96,14 @@ export function SettingsPage() {
 
   const session = useAuth((s) => s.subscription)
   const dash = '—'
+  const GROUP: Record<Tab, SettingsGroup> = {
+    general: 'workspace', branding: 'workspace', privacy: 'workspace',
+    leads: 'leads', scoring: 'leads', qualify: 'leads',
+    alerts: 'messaging', delivery: 'messaging', approvals: 'messaging',
+    subscription: 'account',
+  }
   const cardOf = (key: Tab, icon: React.ReactNode, status: HomeCard['status'], line: string): HomeCard => ({
-    key, icon, status, line, title: t(`settings.${key}`), onOpen: () => setTab(key), testId: `settings-tab-${key}`,
+    key, icon, status, line, title: t(`settings.${key}`), onOpen: () => setTab(key), testId: `settings-tab-${key}`, group: GROUP[key],
   })
   const unknown: HomeCard['status'] = { label: dash, tone: 'neutral' }
   const settings = data?.settings
@@ -125,8 +131,8 @@ export function SettingsPage() {
     ] : []),
     cardOf('subscription', <CreditCard />, !session ? unknown : { label: t(`billing.state.${session.state}`), tone: SUB_TONE[session.state] ?? 'neutral' },
       session?.plan?.name ?? dash),
-    ...(can.has(user, 'users.view') ? [{ key: 'team', icon: <UsersIcon />, title: t('setHome.team'), status: unknown, line: dash, onOpen: () => navigate('/users'), testId: 'settings-link-team' } satisfies HomeCard] : []),
-    ...(can.has(user, 'users.edit') ? [{ key: 'access', icon: <KeyRound />, title: t('setHome.access'), status: unknown, line: dash, onOpen: () => navigate('/access'), testId: 'settings-link-access' } satisfies HomeCard] : []),
+    ...(can.has(user, 'users.view') ? [{ key: 'team', icon: <UsersIcon />, title: t('setHome.team'), status: unknown, line: dash, onOpen: () => navigate('/users'), testId: 'settings-link-team', group: 'account' } satisfies HomeCard] : []),
+    ...(can.has(user, 'users.edit') ? [{ key: 'access', icon: <KeyRound />, title: t('setHome.access'), status: unknown, line: dash, onOpen: () => navigate('/access'), testId: 'settings-link-access', group: 'account' } satisfies HomeCard] : []),
   ]
 
   if (isError) {
@@ -140,7 +146,7 @@ export function SettingsPage() {
 
   return (
     <>
-      <PageHeader title={t('settings.title')} subtitle={t('settings.subtitle')} />
+      <PageHeader title={t('settings.title')} />
 
       {tab === null ? (
         <SettingsHome cards={cards} />
@@ -158,7 +164,11 @@ export function SettingsPage() {
       ) : (
         <>
           {tab === 'branding' && canManage && !brandingOn && (
-            <p className="mb-3 rounded-[var(--radius-md)] bg-[var(--color-surface-sunken)] p-3 text-[0.9375rem]" data-testid="branding-locked">{t('billing.brandingLocked')}</p>
+            <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-3 py-1 text-[0.875rem] font-semibold" data-testid="branding-locked">
+              <Lock className="size-4" aria-hidden />
+              {t('setHome.locked')}
+              <Hint text={t('billing.brandingLocked')} />
+            </p>
           )}
           {tab === 'branding' && canManage && (
             <BrandingForm

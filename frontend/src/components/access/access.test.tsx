@@ -2,7 +2,7 @@ import { fireEvent, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '@/test/utils'
-import { SettingsHome, type HomeCard } from '@/components/settings/SettingsHome'
+import { SettingsHome, groupCards, type HomeCard } from '@/components/settings/SettingsHome'
 import { CapabilityMatrix } from './CapabilityMatrix'
 import { SeenBoard } from './SeenBoard'
 
@@ -51,14 +51,23 @@ describe('CapabilityMatrix and SeenBoard', () => {
 })
 
 describe('SettingsHome', () => {
-  const card = (key: string, onOpen = vi.fn()): HomeCard => ({ key, icon: <i />, title: key, status: { label: '—', tone: 'neutral' }, line: '—', onOpen, testId: `settings-tab-${key}` })
+  const card = (key: string, onOpen = vi.fn(), group?: HomeCard['group']): HomeCard => ({ key, icon: <i />, title: key, status: { label: '—', tone: 'neutral' }, line: '—', onOpen, testId: `settings-tab-${key}`, group })
 
-  it('draws one card per area with a dash for what is not known, and opens from its foot action', () => {
+  it('draws one card per area with a dash for what is not known, and opens with one press on the card', () => {
     const open = vi.fn()
     renderWithProviders(<SettingsHome cards={[card('general', open), card('privacy')]} />)
     expect(screen.getByTestId('settings-card-general')).toHaveTextContent('—')
     fireEvent.click(screen.getByTestId('settings-tab-general'))
     expect(open).toHaveBeenCalledTimes(1)
     expect(screen.queryByTestId('settings-tab-delivery')).toBeNull()
+  })
+
+  it('puts cards in their clusters in a fixed order and draws no empty cluster', () => {
+    const grouped = groupCards([card('subscription', vi.fn(), 'account'), card('alerts', vi.fn(), 'messaging'), card('general'), card('privacy', vi.fn(), 'workspace')])
+    expect(grouped.map((g) => g.group)).toEqual(['workspace', 'messaging', 'account'])
+    expect(grouped[0].cards.map((c) => c.key)).toEqual(['general', 'privacy'])
+    renderWithProviders(<SettingsHome cards={[card('general'), card('subscription', vi.fn(), 'account')]} />)
+    expect(screen.getByTestId('settings-group-workspace')).toContainElement(screen.getByTestId('settings-card-general'))
+    expect(screen.queryByTestId('settings-group-leads')).toBeNull()
   })
 })

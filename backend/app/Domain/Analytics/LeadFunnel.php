@@ -63,6 +63,41 @@ class LeadFunnel
     }
 
     /**
+     * The aggregate columns every grouped report selects, built from the funnel's own conditions, so a platform
+     * row, a campaign row, a person's row and the funnel itself cannot count "qualified" or "appointment" in
+     * different ways. Each entry is `alias => "count(*) filter (where …)"`; add them with `selectRaw`.
+     *
+     * `contacted` is "reached, not recorded" (a stamp or a moved stage), `replied` needs an inbound message.
+     *
+     * @return array<string,string>
+     */
+    public static function aggregates(): array
+    {
+        $s = self::stages();
+
+        return [
+            'leads' => 'count(*)',
+            'contacted' => "count(*) filter (where leads.first_contact_at is not null or leads.first_response_at is not null or leads.status <> 'new')",
+            'replied' => 'count(*) filter (where leads.first_response_at is not null)',
+            'qualified' => "count(*) filter (where {$s['qualified']})",
+            'interested' => "count(*) filter (where {$s['interested']})",
+            'visits' => "count(*) filter (where {$s['visit']})",
+            'reservations' => "count(*) filter (where {$s['reservation']})",
+            'appointments' => "count(*) filter (where {$s['booked']})",
+            'won' => "count(*) filter (where {$s['won']})",
+            'lost' => "count(*) filter (where leads.status = 'lost')",
+        ];
+    }
+
+    /** `aggregates()` as one select list, optionally only some of them. */
+    public static function aggregateSelect(?array $only = null): string
+    {
+        return collect(self::aggregates())
+            ->when($only !== null, fn ($c) => $c->only($only))
+            ->map(fn (string $sql, string $alias) => "{$sql} as {$alias}")->implode(', ');
+    }
+
+    /**
      * "Reached an appointment, or anything past it": a booked appointment, or a stage the lead was moved
      * to by hand (appointment, negotiation, won), or a visit that happened. A lead a rep walked through the
      * pipeline by stage has no appointment row, and a report that counted only rows showed a won lead

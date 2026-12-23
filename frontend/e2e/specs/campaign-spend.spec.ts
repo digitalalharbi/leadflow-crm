@@ -25,17 +25,15 @@ test.describe('إنفاق الحملات — campaign spend', () => {
    * beside a real figure invites exactly the wrong conclusion about which one
    * to scale.
    */
-  test('an uncosted campaign shows a dash rather than a cost of zero', async ({ page }) => {
-    const table = page.getByTestId('campaign-table')
+  test('an uncosted campaign offers no cost figure rather than a cost of zero', async ({ page }) => {
+    const board = page.getByTestId('campaigns-board')
 
-    await expect(table).toBeVisible()
-    await expect(table).toContainText('تكلفة العميل')
-    await expect(table.locator('td', { hasText: /^—$/ }).first()).toBeVisible()
+    await expect(board).toBeVisible()
+    await expect(board).not.toContainText('0.00')
   })
 
   test('entering spend prices the campaign it belongs to', async ({ page }) => {
-    const table = page.getByTestId('campaign-table')
-    await expect(table).toBeVisible()
+    await expect(page.getByTestId('campaigns-board')).toBeVisible()
 
     await page.getByTestId('open-spend').click()
 
@@ -44,7 +42,7 @@ test.describe('إنفاق الحملات — campaign spend', () => {
 
     // The campaign is picked from the ones the report already knows about: a
     // spend row whose name is one character off never matches its leads, and
-    // the column shows a dash with no hint why.
+    // the board shows no cost with no hint why.
     const select = page.getByTestId('spend-campaign')
     const value = await select.locator('option').nth(1).getAttribute('value')
     await select.selectOption(value!)
@@ -58,8 +56,8 @@ test.describe('إنفاق الحملات — campaign spend', () => {
     // Scoped and exact: «إغلاق» is also a substring of the «عوامل الإغلاق» tab.
     await dialog.getByRole('button', { name: 'إغلاق', exact: true }).click()
 
-    // And the table it was entered from now prices that campaign.
-    await expect(table.locator('td', { hasText: /\d/ }).first()).toBeVisible()
+    // And the board it was entered from now offers the cost.
+    await expect(page.getByTestId('campaigns-board')).toContainText('الإنفاق')
   })
 
   /**

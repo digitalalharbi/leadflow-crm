@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Analytics\ConversionInsights;
+use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Analytics\ReportInsights;
+use App\Domain\Leads\LeadCounters;
 use App\Enums\LeadStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Lead;
@@ -162,34 +164,27 @@ class ReportController extends Controller
         }
 
         $rows = $base
-            ->select([
-                DB::raw("coalesce({$select}, '—') as label"),
-                DB::raw('count(*) as total'),
-                DB::raw("count(*) filter (where leads.status = 'qualified') as qualified"),
-                DB::raw("count(*) filter (where leads.status = 'appointment') as appointments"),
-                DB::raw("count(*) filter (where leads.status = 'won') as won"),
-                DB::raw("count(*) filter (where leads.status = 'lost') as lost"),
-            ])
+            ->selectRaw("coalesce({$select}, '—') as label, ".LeadFunnel::aggregateSelect(['leads', 'qualified', 'appointments', 'won', 'lost']))
             ->groupBy(DB::raw("coalesce({$groupBy}, '—')"))
-            ->orderByDesc('total')
+            ->orderByDesc('leads')
             ->limit(200)
             ->get();
 
         // Share of the whole report, which is the number that matters on a lost
         // analysis: "budget" meaning 8% of losses and meaning 60% are different
         // problems with different answers.
-        $grandTotal = (int) $rows->sum('total');
+        $grandTotal = (int) $rows->sum('leads');
 
         return $rows->map(fn ($row) => [
             'key' => (string) $row->label,
             'label' => (string) $row->label,
-            'total' => (int) $row->total,
+            'total' => (int) $row->leads,
             'qualified' => (int) $row->qualified,
             'appointments' => (int) $row->appointments,
             'won' => (int) $row->won,
             'lost' => (int) $row->lost,
-            'conversion_rate' => $row->total > 0 ? round($row->won / $row->total * 100, 1) : 0.0,
-            'share' => $grandTotal > 0 ? round($row->total / $grandTotal * 100, 1) : 0.0,
+            'conversion_rate' => LeadCounters::rate((int) $row->won, (int) $row->leads),
+            'share' => LeadCounters::rate((int) $row->leads, $grandTotal),
         ])->all();
     }
 
@@ -205,7 +200,7 @@ class ReportController extends Controller
             'appointments' => $sum('appointments'),
             'won' => $won,
             'lost' => $sum('lost'),
-            'conversion_rate' => $total > 0 ? round($won / $total * 100, 1) : 0.0,
+            'conversion_rate' => LeadCounters::rate($won, $total),
         ];
     }
 }

@@ -7,14 +7,12 @@ export { ResponseTimeChart, formatDuration, type ResponseTime } from './Response
 export { CampaignQualityChart } from './CampaignQualityChart'
 export { CampaignMatrix } from './CampaignMatrix'
 export { MetricCard } from './MetricCard'
-export { LostReasonsChart } from './LostReasonsChart'
 export { PlatformPerformanceChart } from './PlatformPerformanceChart'
 export { AutomationActivityChart, type AutomationDay } from './AutomationActivityChart'
 export { LeadFlowChart, FLOW_SERIES, type FlowSeries, type TimelinePoint } from './LeadFlowChart'
 export { VelocityChart, type VelocityStep } from './VelocityChart'
 export { StackedDayChart, type DayPoint } from './StackedDayChart'
 export { DriversBoard } from './DriversBoard'
-export { PlatformsBoard } from './PlatformsBoard'
 export { ConversionDriversChart, type DriverRow } from './ConversionDriversChart'
 export {
   IngestionChart, IngestionSources,

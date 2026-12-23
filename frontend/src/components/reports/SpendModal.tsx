@@ -51,6 +51,7 @@ export function SpendModal({
     // The costs live on the campaign report, so it has to be refetched too or
     // the figure somebody just entered is not the figure they see.
     void queryClient.invalidateQueries({ queryKey: ['reports-campaigns'] })
+    void queryClient.invalidateQueries({ queryKey: ['report-boards'] })
   }
 
   const save = useMutation({

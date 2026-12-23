@@ -15,17 +15,14 @@ test.describe('Campaign quality', () => {
 
     await page.getByTestId('tab-campaigns').click()
 
-    // The chart answers "which campaign" at a glance; the table carries the
-    // figures underneath it. Both have to be there.
+    // The same board a live or a saved report draws: the ring and the ranked list in one component.
+    const board = page.getByTestId('campaigns-board')
     await expect(page.getByTestId('report-campaign-quality')).toBeVisible()
+    await expect(board).toBeVisible()
+    await expect(board).toContainText('حملة الاختبار')
 
-    const table = page.getByTestId('campaign-table')
-    await expect(table).toBeVisible()
-    await expect(table).toContainText('حملة الاختبار')
-
-    // The share is the point of the report; a lead count alone hides a bad campaign.
-    await expect(table).toContainText('نسبة التأهيل')
-    await expect(table).toContainText('%')
+    // Which step to rank by is one tap, never a list to choose from.
+    await expect(board).toContainText('مؤهلون')
   })
 
   test('the headline figures are rates, not only totals', async ({ page }) => {

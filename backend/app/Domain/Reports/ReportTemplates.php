@@ -45,7 +45,7 @@ class ReportTemplates
         'kpi_revenue' => ['type' => 'card', 'metrics' => ['revenue'], 'money_metrics' => ['revenue']],
         'funnel' => ['type' => 'funnel', 'metrics' => ['rate', 'lost', 'cost'], 'money_metrics' => ['cost']],
         'trend' => ['type' => 'chart', 'metrics' => ['leads', 'interested', 'visits', 'reservations', 'won', 'spend', 'revenue'], 'money_metrics' => ['spend', 'revenue']],
-        'platforms' => ['type' => 'chart', 'metrics' => ['leads', 'spend', 'revenue'], 'money_metrics' => ['spend', 'revenue']],
+        'platforms' => ['type' => 'chart', 'metrics' => ['leads', 'qualified', 'interested', 'visits', 'reservations', 'won', 'spend', 'revenue'], 'money_metrics' => ['spend', 'revenue']],
         'campaigns' => ['type' => 'table', 'metrics' => ['leads', 'qualified', 'interested', 'visits', 'reservations', 'won', 'spend', 'cpl', 'cac', 'roas', 'revenue'], 'money_metrics' => ['spend', 'cpl', 'cac', 'roas', 'revenue']],
         'sources' => ['type' => 'table', 'metrics' => ['leads', 'contacted', 'qualified', 'won', 'response_minutes', 'score']],
         'team' => ['type' => 'chart', 'metrics' => ['leads', 'contacted', 'qualified', 'interested', 'visits', 'reservations', 'won', 'response_minutes', 'score']],

@@ -281,7 +281,7 @@ export function PlatformsSection({ ctx }: { ctx: Ctx }) {
 
   if (rows.every((p) => p.leads === 0)) return null
 
-  const metrics = metricsFor(ctx, rows as unknown as Record<string, unknown>[], ['leads', 'spend', 'revenue'], (k) => t(`revenue.kpi.${k}`))
+  const metrics = metricsFor(ctx, rows as unknown as Record<string, unknown>[], ['leads', 'qualified', 'interested', 'visits', 'reservations', 'won', 'spend', 'revenue'], (k) => t(`revenue.kpi.${k}`))
   const ranked: RankedRow[] = rows.map((p) => ({ key: p.key, label: t(`platforms.${p.key}`, { defaultValue: p.key }), color: platformColor(p.key), values: p as unknown as Record<string, number | null> }))
 
   return (

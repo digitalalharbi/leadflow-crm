@@ -24,10 +24,10 @@ test.describe('Operations home', () => {
     await expect(home.getByTestId('home-revenue')).toBeVisible()
     await expect(home.getByTestId('home-tops')).toBeVisible()
 
-    // The operations centre comes before the journey strip and the board: first thing on the page.
+    // Attention first: the board and the journey lead; the operations centre closes the page.
     const homeY = (await home.boundingBox())!.y
-    const board = page.getByTestId('journey-strip')
-    if (await board.count()) expect((await board.boundingBox())!.y).toBeGreaterThan(homeY)
+    const journey = page.getByTestId('journey-strip')
+    if (await journey.count()) expect((await journey.boundingBox())!.y).toBeLessThan(homeY)
   })
 
   test('an attention row opens what it counts', async ({ page }) => {

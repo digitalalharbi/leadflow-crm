@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Bot, Pause, Pencil, Play, Plus, Trash2, Zap } from 'lucide-react'
+import { ArrowRight, Bot, Check, CircleAlert, Info, Pause, Pencil, Play, Plus, RotateCw, Trash2, X, Zap } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, EmptyState, Input, Modal, PendingBlock, Textarea } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
@@ -8,6 +8,7 @@ import {
   createCustomAgent, deleteCustomAgent, runCustomAgent, setCustomAgentPaused, updateCustomAgent, useCustomAgentRuns, useCustomAgents,
   type CustomAgent, type CustomAgentInput, type CustomAgentRun, type CustomCadence, type CustomMode, type CustomTrigger,
 } from '@/features/customAgents'
+import { approveProposal, rejectProposal, type Proposal } from '@/features/proposals'
 import { useAuth } from '@/stores/auth'
 import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
@@ -63,7 +64,7 @@ export function CustomAgentsPanel() {
               <AgentCard key={agent.id} agent={agent} active={open?.id === agent.id} canWrite={canWrite} dailyRuns={limits.daily_runs} onOpen={() => setSelected(agent.id)} onEdit={() => setEditing(agent)} onDelete={() => setDeleting(agent)} />
             ))}
           </div>
-          <div className="lg:col-span-7">{open && <RunLog agent={open} />}</div>
+          <div className="lg:col-span-7">{open && <RunLog agent={open} canWrite={canWrite} />}</div>
         </div>
       )}
 
@@ -126,9 +127,21 @@ function AgentCard({ agent, active, canWrite, dailyRuns, onOpen, onEdit, onDelet
   )
 }
 
-function RunLog({ agent }: { agent: CustomAgent }) {
+function RunLog({ agent, canWrite }: { agent: CustomAgent; canWrite: boolean }) {
   const { t, i18n } = useTranslation()
+  const queryClient = useQueryClient()
+  const toast = useUi((s) => s.toast)
+  const translateError = useApiError()
   const runs = useCustomAgentRuns(agent.id)
+  const retry = useMutation({
+    mutationFn: () => runCustomAgent(agent.id),
+    onSuccess: ({ run }) => {
+      void queryClient.invalidateQueries({ queryKey: ['custom-agents'] })
+      void queryClient.invalidateQueries({ queryKey: ['custom-agent-runs', agent.id] })
+      toast(outcomeText(t, run), run.outcome === 'failed' || run.outcome === 'skipped' ? 'error' : 'success')
+    },
+    onError: (e) => toast(translateError(e), 'error'),
+  })
 
   return (
     <Card data-testid="custom-agent-log">
@@ -140,22 +153,116 @@ function RunLog({ agent }: { agent: CustomAgent }) {
           <p className="py-6 text-center text-[0.9375rem] text-[var(--color-ink-muted)]">{t('agents.custom.logEmpty')}</p>
         ) : (
           <ul className="divide-y divide-[var(--color-border)]">
-            {runs.data.map((run) => (
-              <li key={run.id} className="space-y-1 py-2" data-testid="custom-agent-run-row" data-outcome={run.outcome}>
+            {runs.data.map((run, index) => (
+              <li key={run.id} className="space-y-1.5 py-2" data-testid="custom-agent-run-row" data-outcome={run.outcome}>
                 <div className="flex flex-wrap items-center gap-1.5 text-[0.8125rem]">
                   <Chip tone={run.outcome === 'failed' ? 'bad' : run.outcome === 'skipped' ? 'warn' : run.outcome === 'ok' ? 'ok' : undefined}>{t(`agents.custom.outcome.${run.outcome}`)}</Chip>
                   <Chip>{t(`agents.custom.trigger.${run.trigger}`)}</Chip>
                   {run.engine && <Chip>{t(`agents.custom.engine.${run.engine}`)}</Chip>}
                   <span className="text-[var(--color-ink-subtle)]">{formatDateTime(run.at, i18n.language)}</span>
                 </div>
-                <p className="text-[0.875rem]" dir="auto">{outcomeText(t, run)}</p>
-                {run.note && <p className="whitespace-pre-wrap text-[0.875rem] text-[var(--color-ink-muted)] [overflow-wrap:anywhere]" dir="auto">{run.note}</p>}
+                {run.outcome === 'failed' ? (
+                  <FailedState
+                    why={run.note}
+                    // The newest failed run is the one a retry is about: waiting on the clock, or waiting on a person.
+                    retryAt={index === 0 ? agent.retry_at : null}
+                    onRetry={canWrite && index === 0 ? () => retry.mutate() : undefined}
+                    retrying={retry.isPending}
+                  />
+                ) : (
+                  <p className="text-[0.875rem]" dir="auto">{outcomeText(t, run)}</p>
+                )}
+                {run.note && run.outcome !== 'failed' && <p className="whitespace-pre-wrap text-[0.875rem] text-[var(--color-ink-muted)] [overflow-wrap:anywhere]" dir="auto">{run.note}</p>}
+                <RunProposals run={run} />
               </li>
             ))}
           </ul>
         )}
       </CardBody>
     </Card>
+  )
+}
+
+/** What happened → what is needed, in the state's own colour: the same card logic as the automation board. */
+function FailedState({ why, retryAt, onRetry, retrying }: { why: string | null; retryAt: string | null; onRetry?: () => void; retrying: boolean }) {
+  const { t, i18n } = useTranslation()
+
+  return (
+    <div className="flex flex-wrap items-stretch gap-1.5" data-testid="custom-agent-failed">
+      <div className="min-w-0 flex-1 basis-40 rounded-[var(--radius-control)] bg-[color-mix(in_srgb,var(--color-danger)_10%,transparent)] px-2.5 py-1.5">
+        <p className="flex items-center gap-1 text-[0.8125rem] font-medium text-[var(--color-danger)]"><CircleAlert className="size-3.5 shrink-0" aria-hidden />{t('agents.custom.failed')}</p>
+        {why && <p className="line-clamp-2 text-[0.8125rem] text-[var(--color-ink-muted)] [overflow-wrap:anywhere]" title={why} dir="auto">{why}</p>}
+      </div>
+      <ArrowRight className="size-4 shrink-0 self-center text-[var(--color-ink-subtle)] rtl:rotate-180" aria-hidden />
+      <div className="min-w-0 flex-1 basis-40 rounded-[var(--radius-control)] bg-[color-mix(in_srgb,var(--color-warning)_12%,transparent)] px-2.5 py-1.5">
+        {retryAt ? (
+          <p className="text-[0.8125rem] font-medium text-[var(--color-warning)]" data-testid="custom-agent-retry-at">{t('agents.custom.retryAt', { when: formatDateTime(retryAt, i18n.language) })}</p>
+        ) : (
+          <p className="text-[0.8125rem] font-medium text-[var(--color-warning)]">{t('agents.custom.needsYou')}</p>
+        )}
+        {onRetry && (
+          <Button size="sm" variant="outline" className="mt-1" icon={<RotateCw className="size-4" />} loading={retrying} onClick={onRetry} data-testid="custom-agent-retry">{t('agents.custom.retry')}</Button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * What a run filed, decided on the spot. The buttons call the approval inbox's own endpoints, so the server checks
+ * the person (and the client's rules) again; a person without that right gets no rows, only the count.
+ */
+function RunProposals({ run }: { run: CustomAgentRun }) {
+  const { t } = useTranslation()
+
+  if (run.proposals === 0) return null
+
+  return (
+    <div className="space-y-1" data-testid="custom-agent-run-proposals">
+      {run.items.map((p) => <RunProposal key={p.id} initial={p} />)}
+      {run.items.length < run.proposals && (
+        <p className="flex items-center gap-1 text-[0.8125rem] text-[var(--color-ink-subtle)]" title={t('agents.custom.noRights')} data-testid="custom-agent-no-rights">
+          <Info className="size-3.5 shrink-0" aria-hidden />{t('agents.custom.hiddenProposals', { n: run.proposals - run.items.length })}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function RunProposal({ initial }: { initial: Proposal }) {
+  const { t } = useTranslation()
+  const queryClient = useQueryClient()
+  const toast = useUi((s) => s.toast)
+  const translateError = useApiError()
+  const [p, setP] = useState(initial)
+  const open = p.status === 'pending' || p.status === 'blocked'
+  const decide = useMutation({
+    mutationFn: (how: 'approve' | 'reject') => (how === 'approve' ? approveProposal(p.id) : rejectProposal(p.id)),
+    onSuccess: ({ proposal }) => {
+      setP(proposal)
+      void queryClient.invalidateQueries({ queryKey: ['proposals'] })
+      toast(t(`proposals.result.${proposal.status}`, { defaultValue: t('proposals.result.default') }), proposal.status === 'failed' || proposal.status === 'blocked' ? 'error' : 'success')
+    },
+    onError: (e) => toast(translateError(e), 'error'),
+  })
+
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] px-2.5 py-1.5" data-testid="run-proposal" data-status={p.status}>
+      <div className="min-w-0 flex-1 basis-40">
+        <p className="truncate text-[0.875rem] font-medium" dir="auto" title={p.campaign?.name ?? undefined}>
+          {t(`proposals.action.${p.action}`, { defaultValue: p.action })}{p.campaign ? ` · ${p.campaign.name}` : ''}
+        </p>
+        <p className="line-clamp-2 text-[0.8125rem] text-[var(--color-ink-muted)] [overflow-wrap:anywhere]" dir="auto" title={p.reason}>{p.reason}</p>
+      </div>
+      {open ? (
+        <div className="flex shrink-0 gap-1">
+          <Button size="sm" icon={<Check className="size-4" />} loading={decide.isPending && decide.variables === 'approve'} disabled={decide.isPending || p.status === 'blocked'} onClick={() => decide.mutate('approve')} data-testid="run-proposal-approve">{t('proposals.approve')}</Button>
+          <Button size="sm" variant="outline" icon={<X className="size-4" />} loading={decide.isPending && decide.variables === 'reject'} disabled={decide.isPending} onClick={() => decide.mutate('reject')} data-testid="run-proposal-reject">{t('proposals.reject')}</Button>
+        </div>
+      ) : (
+        <Chip tone={p.status === 'executed' || p.status === 'approved' ? 'ok' : p.status === 'failed' ? 'bad' : undefined}>{t(`proposals.result.${p.status}`, { defaultValue: t('proposals.result.default') })}</Chip>
+      )}
+    </div>
   )
 }
 

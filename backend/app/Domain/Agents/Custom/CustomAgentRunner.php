@@ -10,6 +10,7 @@ use App\Domain\Agents\Brain\BrainFactory;
 use App\Domain\Agents\CampaignAgent;
 use App\Domain\Agents\Finding;
 use App\Domain\Notifications\AlertGate;
+use App\Domain\Notifications\ImportantAlerts;
 use App\Models\CustomAgent;
 use App\Models\CustomAgentRun;
 use App\Models\User;
@@ -26,6 +27,9 @@ use Throwable;
  */
 final class CustomAgentRunner
 {
+    /** Minutes to wait before the first and the second retry of a failed unattended run. */
+    public const RETRY_MINUTES = [10, 60];
+
     public function __construct(
         private BrainFactory $brains,
         private AgentToolbox $tools,
@@ -52,6 +56,11 @@ final class CustomAgentRunner
     public function run(CustomAgent $agent, string $trigger, ?User $by = null): CustomAgentRun
     {
         if ($reason = CustomAgentGuardrails::refusal($agent)) {
+            // A retry that may not run (paused, daily cap) gives up; it must not come back every tick.
+            if ($trigger === 'retry') {
+                $agent->forceFill(['retry_count' => 0, 'retry_at' => null])->save();
+            }
+
             return $this->record($agent, $trigger, $by, ['outcome' => 'skipped', 'reason' => $reason]);
         }
 
@@ -60,6 +69,12 @@ final class CustomAgentRunner
         } catch (Throwable $e) {
             report($e);
             $run = $this->record($agent, $trigger, $by, ['outcome' => 'failed', 'note' => mb_substr($e->getMessage(), 0, 300)]);
+            $this->afterFailure($agent, $trigger, $run);
+        }
+
+        // A go that worked clears the retry clock; a skipped one says nothing about the last failure.
+        if (in_array($run->outcome, ['ok', 'quiet', 'duplicate'], true) && ($agent->retry_count > 0 || $agent->retry_at !== null)) {
+            $agent->forceFill(['retry_count' => 0, 'retry_at' => null])->save();
         }
 
         $this->audit->log('agents.custom_run', $by, $agent, ['trigger' => $trigger, 'outcome' => $run->outcome]);
@@ -89,9 +104,12 @@ final class CustomAgentRunner
         }
 
         $proposals = 0;
+        $proposalIds = [];
 
         if ($agent->mode === 'auto' && in_array('analyze_campaigns', $agent->tools, true)) {
-            $proposals = count($this->campaigns->act($this->analyst->analyze()));
+            $filed = $this->campaigns->act($this->analyst->analyze());
+            $proposals = count($filed);
+            $proposalIds = array_values(array_unique(array_map(fn ($p) => (int) $p->id, $filed)));
         }
 
         $digest = md5(json_encode([$facts, $proposals], JSON_UNESCAPED_UNICODE));
@@ -101,7 +119,7 @@ final class CustomAgentRunner
 
         $run = $this->record($agent, $trigger, $by, [
             'outcome' => $outcome, 'engine' => $ai ? 'ai' : 'rules', 'findings' => min($findings, 65000), 'proposals' => $proposals,
-            'tools_used' => $used, 'digest' => $digest, 'note' => $note,
+            'tools_used' => $used, 'digest' => $digest, 'note' => $note, 'proposal_ids' => $proposalIds ?: null,
         ]);
 
         // Told once per finding set per day, and never for a person's own manual run.
@@ -112,6 +130,29 @@ final class CustomAgentRunner
         }
 
         return $run;
+    }
+
+    /**
+     * A scheduled or triggered run that failed is tried again twice (after 10 minutes, then after an hour) before a
+     * manager is told, once for the day. A person's own manual run is never retried or announced: they are looking.
+     */
+    private function afterFailure(CustomAgent $agent, string $trigger, CustomAgentRun $run): void
+    {
+        if ($trigger === 'manual') {
+            return;
+        }
+
+        $tries = (int) $agent->retry_count;
+        $delay = self::RETRY_MINUTES[$tries] ?? null;
+
+        if ($delay !== null) {
+            $agent->forceFill(['retry_count' => $tries + 1, 'retry_at' => now()->addMinutes($delay)])->save();
+
+            return;
+        }
+
+        $agent->forceFill(['retry_count' => 0, 'retry_at' => null])->save();
+        ImportantAlerts::agentFailed($agent->uuid, $agent->name, $run->note);
     }
 
     /** @return array{0: string, 1: list<string>, 2: array<string, mixed>, 3: int} */

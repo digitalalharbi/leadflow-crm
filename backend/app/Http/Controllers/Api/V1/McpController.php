@@ -2,14 +2,17 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Actions\ActionGateway;
 use App\Domain\Automation\ActionLog;
 use App\Domain\Mcp\AppAccess;
 use App\Enums\ActivityType;
 use App\Enums\LeadStatus;
 use App\Http\Controllers\Controller;
+use App\Models\ActionProposal;
 use App\Models\ApiKey;
 use App\Models\AutomationActionLog;
 use App\Models\AutomationRule;
+use App\Models\Campaign;
 use App\Models\Lead;
 use App\Models\LeadNote;
 use App\Models\MessageTemplate;
@@ -73,9 +76,15 @@ class McpController extends Controller
             'channel' => ['type' => 'string', 'enum' => ['whatsapp', 'email']],
             'template_id' => ['type' => 'string', 'description' => 'From app_read message-templates.'],
         ]],
+        'propose_ad_change' => ['app:write', 'Ask for a change to a campaign (pause, resume, budget). It waits in Mohtam until a person approves it; nothing changes on the ad platform before that.', [
+            'campaign_id' => ['type' => 'string', 'description' => 'From app_read campaigns.'],
+            'action' => ['type' => 'string', 'enum' => ['pause', 'resume', 'update_budget']],
+            'daily_budget_minor' => ['type' => 'integer', 'description' => 'For update_budget: the new daily budget in minor units.'],
+            'reason' => ['type' => 'string'],
+        ]],
     ];
 
-    private const WRITES = ['add_lead_note', 'create_follow_up_task', 'app_change', 'propose_message'];
+    private const WRITES = ['add_lead_note', 'create_follow_up_task', 'app_change', 'propose_message', 'propose_ad_change'];
 
     public function __construct(private PublicApiController $leads, private AppAccess $access) {}
 
@@ -157,6 +166,7 @@ class McpController extends Controller
             'app_read' => $this->app($request, $key, 'GET', $arguments, 'query'),
             'app_change' => in_array($arguments['method'] ?? null, ['POST', 'PATCH', 'PUT'], true) ? $this->app($request, $key, $arguments['method'], $arguments, 'body') : null,
             'propose_message' => $this->proposeMessage($key, $arguments),
+            'propose_ad_change' => $this->proposeAdChange($key, $arguments),
         };
 
         if ($data === null) {
@@ -287,6 +297,30 @@ class McpController extends Controller
         app(AuditLogger::class)->log('mcp.message_proposed', $user, $lead, ['api_key' => $key->name, 'template' => $template->name]);
 
         return ['waiting_for_approval' => true, 'id' => $entry?->uuid];
+    }
+
+    /** Always filed as an assistant's proposal: it is never approved by itself, whatever the workspace lets a person do in one click. */
+    private function proposeAdChange(ApiKey $key, array $arguments): ?array
+    {
+        $user = $this->issuer($key);
+        $campaign = is_string($arguments['campaign_id'] ?? null) && Str::isUuid($arguments['campaign_id'])
+            ? Campaign::query()->where('uuid', $arguments['campaign_id'])->first() : null;
+        $action = $arguments['action'] ?? null;
+        $reason = trim((string) ($arguments['reason'] ?? ''));
+        $budget = $arguments['daily_budget_minor'] ?? null;
+
+        if (! $user || ! $campaign || $reason === '' || ! in_array($action, ['pause', 'resume', 'update_budget'], true)
+            || ($action === 'update_budget' && (! is_int($budget) || $budget < 1))
+            || ! $user->can('export', Lead::class)) {
+            return null;
+        }
+
+        $proposal = app(ActionGateway::class)->propose([
+            'action' => $action, 'platform' => $campaign->platform, 'campaign_id' => $campaign->id, 'project_id' => $campaign->project_id,
+            'payload' => $action === 'update_budget' ? ['daily_budget_minor' => $budget] : [], 'reason' => Str::limit($reason, 2000, ''),
+        ], $user, 'assistant');
+
+        return ['waiting_for_approval' => $proposal->status === ActionProposal::PENDING, 'status' => $proposal->status, 'id' => $proposal->uuid];
     }
 
     private function issuer(ApiKey $key): ?User

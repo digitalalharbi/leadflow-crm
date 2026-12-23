@@ -2041,7 +2041,7 @@ export default {
 
   exports: {
     title: 'Export leads', hint: 'A CSV straight away, or an Excel file made in the background for long lists. Files are kept for 24 hours, then deleted.',
-    csvNow: 'CSV now', xlsxBackground: 'Excel in the background', download: 'Download',
+    csvBackground: 'CSV in the background', csvNow: 'CSV now', xlsxBackground: 'Excel in the background', download: 'Download',
     emptyTitle: 'No files yet', emptyBody: 'What you export appears here until it is deleted after a day.',
     rows_one: '{{count}} row', rows_other: '{{count}} rows',
     kinds: { leads: 'Leads', company: 'All company data' },
@@ -2082,6 +2082,10 @@ export default {
     neverContacted: 'Not contacted yet',
     bulk: {
       selected: '{{count}} selected',
+      export: 'Export',
+      failed: 'The action could not finish',
+      selectAllMatching: 'Select all {{total}} that match',
+      tooMany: 'Up to {{max}} only — narrow the filters',
       selectPage: 'Select page',
       selectRow: 'Select {{name}}',
       clear: 'Clear selection',

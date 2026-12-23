@@ -697,6 +697,7 @@ export default {
     result: { completed: 'Completed', recovered: 'Recovered on another channel', waiting: 'Waiting', needs_human: 'Needs human', failed: 'Failed', skipped: 'Skipped' },
     history: {
       tries: 'Try {{n}} of {{max}}',
+      export: 'Download history CSV', clearRule: 'Clear rule filter',
       nextTry: 'Next try {{time}}',
       try_failed: 'Try {{n}} failed', try_ok: 'Try {{n}} succeeded', try_pending: 'Try {{n}} waiting', try_unused: 'Try {{n}} not needed',
       approve: 'Approve', ignore: 'Ignore', retry: 'Retry',

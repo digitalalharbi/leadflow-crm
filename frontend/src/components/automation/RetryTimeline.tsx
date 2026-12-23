@@ -36,7 +36,8 @@ export function RetryTimeline({ entry, time }: { entry: HistoryEntry; time: (iso
       } else {
         state = 'failed'
         at = entry.at
-        group = entry.failure_group ?? null
+        // What the server stored, or what it read from the failure text when nothing was stored.
+        group = entry.failure_group ?? entry.reason?.group ?? null
       }
     }
 
@@ -56,7 +57,7 @@ export function RetryTimeline({ entry, time }: { entry: HistoryEntry; time: (iso
       {nodes.map((node, i) => {
         const Icon = ICON[node.state]
         const why = node.group ? t(`messaging.reason.${node.group}`, { defaultValue: node.group }) : null
-        const title = [t(`automation.history.try_${node.state}`, { n: node.n }), node.at ? time(node.at) : null, why].filter(Boolean).join(' · ')
+        const title = [t(`automation.history.try_${node.state}`, { n: node.n }), node.at ? time(node.at) : null, why, node.state === 'failed' && node.n === attempts ? entry.description : null].filter(Boolean).join(' · ')
 
         return (
           <li key={node.n} className="flex min-w-0 flex-1 flex-col items-center gap-0.5" data-testid={`retry-node-${node.n}`} data-state={node.state} title={title}>

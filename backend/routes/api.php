@@ -505,6 +505,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/automation/insights', [AutomationRuleController::class, 'insights']);
             Route::get('/automation/summary', [AutomationCentreController::class, 'summary']);
             Route::get('/automation/history', [AutomationCentreController::class, 'history']);
+            Route::get('/automation/history/export', [AutomationCentreController::class, 'exportHistory']);
             Route::get('/automation/routines', [AutomationCentreController::class, 'routines']);
             Route::patch('/automation/routines/{key}', [AutomationCentreController::class, 'toggleRoutine']);
             Route::post('/automation/history/{uuid}/{decision}', [AutomationCentreController::class, 'decide'])->whereIn('decision', ['approve', 'ignore', 'retry']);

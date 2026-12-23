@@ -784,6 +784,7 @@ export default {
     result: { completed: 'اكتمل', recovered: 'استُرد بقناة أخرى', waiting: 'ينتظر', needs_human: 'يحتاج تدخلًا', failed: 'فشل', skipped: 'تُجووز' },
     history: {
       tries: 'محاولة {{n}} من {{max}}',
+      export: 'نزّل السجل CSV', clearRule: 'شيل تصفية القاعدة',
       nextTry: 'المحاولة الجاية {{time}}',
       try_failed: 'محاولة {{n}} فشلت', try_ok: 'محاولة {{n}} نجحت', try_pending: 'محاولة {{n}} بالانتظار', try_unused: 'محاولة {{n}} ما احتيجت',
       approve: 'اعتماد', ignore: 'تجاهل', retry: 'إعادة المحاولة',

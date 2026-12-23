@@ -45,6 +45,7 @@ class LeadListResource extends JsonResource
             // The project's own questions say this is not a buyer for it.
             'wrong_fit' => (bool) $this->wrong_fit,
             'score' => $this->score,
+            'expected_value' => $this->expected_value_minor === null ? null : $this->expected_value_minor / 100,
             'platform' => $this->platform,
             'campaign_name' => $this->campaign_name,
             'project' => $this->whenLoaded('project', fn () => $this->project ? [

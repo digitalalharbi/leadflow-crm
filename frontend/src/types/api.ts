@@ -141,6 +141,8 @@ export interface LeadListItem {
   health?: { value: number; level: 'high' | 'medium' | 'low' } | null
   temperature: LeadTemperature
   score: number
+  /** What a person expects the deal to close for; null when nobody entered one. */
+  expected_value?: number | null
   platform: string | null
   campaign_name: string | null
   project: Ref | null

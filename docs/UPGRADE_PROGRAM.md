@@ -251,3 +251,14 @@ Production held 1,574 leads, all "unqualified", because the only path that judge
 
 
 - 2026-12-23: Every queued job now ends a final failure somewhere a person can see it (`IMPLEMENTED_NOT_VERIFIED`). 19 jobs gained `failed()`: a message stuck "pending" (WhatsApp retry, email) is marked failed with a reason; an export or a campaign whose worker died stops saying running or sending; a lost Meta lead is recorded on the connection with its id at Meta and the admins are alerted (new `lead_intake_failed` notification); sheet sync, ad sync, history import and the sheet mirror write the reason on their own row. Each also writes one `job.failed` row in that company's audit trail with the job name and a cleaned reason, never the payload (`JobFailures`). `QueueHeartbeat` is exempt on purpose: a missed pulse is the signal. `JobFailedHandlersTest` fails the build for any new queued job without `failed()`.
+
+### 2026-12-23 — the pipeline as a revenue tool (`feat/pipeline-forecast`)
+
+`IMPLEMENTED_NOT_VERIFIED`: built and proven by tests here, not seen on production.
+
+- **Forecast.** `GET /pipeline/forecast` (`Domain/Pipeline/PipelineForecast`): per open stage the count, the sum of the expected values people entered, the stage's chance of closing, the weighted value, the average time in the stage and the stalled leads. A stage with no entered value is a dash, never zero and never the project's starting price. The chance is the workspace's own (`PUT /pipeline/stage-probabilities`, admin, `tenant_settings.stage_probabilities`), otherwise worked out from that workspace's own history (won ÷ reached the stage) and only with at least 10 leads behind it and one win; otherwise a dash. The weighted total says when it is partial.
+- **Expected value.** `leads.expected_value_minor`, set with `PUT /pipeline/leads/{uuid}/value` from a chips and number-pad sheet on every board card (open leads only; separate from the closing `deal_value_minor`). Hidden with the other revenue fields.
+- **Stalled.** The count is `LeadCounters` `stalled` (the workspace's `stalled_after_days`); `/leads?status[]=x&stalled=1` opens exactly it. The column's stalled chip opens a sheet with call, WhatsApp and three one-tap nudges that create a follow-up (which also leaves "stalled").
+- **Win and loss.** `GET /pipeline/win-loss`: win rate by source, campaign and owner, and lost reasons, on the ranked ring board with chips; each row opens its list (`platform`, `campaign_name`, `assigned_to`, and the new `lost_reason` filter). Leads without a platform or campaign are not folded into an invented "other".
+- Tests: `PipelineForecastTest` (backend, including the tenant-isolation case), `pipelineForecast.test.tsx`, and one e2e case in `pipeline.spec.ts` (runs in CI only).
+- Not done: the e2e spec needs a CI run; a weighted forecast over time (history of the forecast) is not stored; the stalled nudge creates a follow-up only (no message is sent to a customer).

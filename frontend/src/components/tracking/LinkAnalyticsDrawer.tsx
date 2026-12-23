@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Drawer, ErrorState, Select, Skeleton } from '@/components/ui'
+import { Drawer, ErrorState, ChoiceSelect, Skeleton } from '@/components/ui'
 import { AreaTrend } from '@/components/visual'
 import { fetchLinkAnalytics } from '@/features/hub'
 import { formatMoneyCompact, formatNumber, formatRelative } from '@/lib/format'
@@ -27,9 +27,9 @@ export function LinkAnalyticsDrawer({ linkId, onClose }: { linkId: string | null
         <div className="space-y-6">
           <div className="flex items-center justify-between gap-2">
             <HealthBadge status={data.health.status} testId="analytics-health" />
-            <Select value={String(days)} onChange={(e) => setDays(Number(e.target.value))} className="filter-pill min-w-32" aria-label={t('common.date')} data-testid="analytics-range">
+            <ChoiceSelect value={String(days)} onChange={(e) => setDays(Number(e.target.value))} className="filter-pill min-w-32" aria-label={t('common.date')} data-testid="analytics-range">
               {[7, 30, 90].map((d) => <option key={d} value={d}>{t('dashboard.lastDays', { count: d })}</option>)}
-            </Select>
+            </ChoiceSelect>
           </div>
 
           <section>

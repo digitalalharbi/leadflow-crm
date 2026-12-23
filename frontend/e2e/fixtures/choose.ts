@@ -20,3 +20,14 @@ export async function choose(scope: Page | Locator, testId: string, pick: { key?
     : scope.getByTestId(testId).getByRole('radio', { name: pick.label, exact: true })
   await chip.click()
 }
+
+/** Picks the first real option (not the "all" / empty one) of a ChoiceSelect, whichever form it took. */
+export async function chooseFirst(scope: Page | Locator, testId: string): Promise<void> {
+  const trigger = scope.getByTestId(`${testId}-trigger`)
+  if (await trigger.count()) {
+    await trigger.click()
+    await scope.getByTestId(testId).getByRole('option').nth(1).click()
+    return
+  }
+  await scope.getByTestId(testId).getByRole('radio').nth(1).click()
+}

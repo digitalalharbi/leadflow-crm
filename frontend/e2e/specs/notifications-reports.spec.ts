@@ -3,6 +3,7 @@ import { apiLogin } from '../fixtures/api'
 import { ALPHA } from '../fixtures/data'
 import { signInAs } from '../fixtures/pages'
 import { resetFixtures } from '../fixtures/seed'
+import { choose } from '../fixtures/choose'
 
 /**
  * Notifications and reporting, closed: the monthly summary, WhatsApp alerts to a person's own phone
@@ -138,9 +139,9 @@ test.describe('Notifications and reports', () => {
     await expect(page.getByTestId('schedule-dialog')).toBeVisible()
     await expect(page.getByTestId('schedule-add')).toBeDisabled()
 
-    await page.getByTestId('schedule-frequency').selectOption('weekly')
-    await page.getByTestId('schedule-weekday').selectOption('5')
-    await page.getByTestId('schedule-hour').selectOption('9')
+    await choose(page, 'schedule-frequency', { key: 'weekly' })
+    await choose(page, 'schedule-weekday', { key: '5' })
+    await choose(page, 'schedule-hour', { key: '9' })
     await page.getByTestId('schedule-recipients').fill('owner@example.com, partner@example.com')
     await page.getByTestId('schedule-add').click()
 

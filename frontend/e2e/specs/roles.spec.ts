@@ -208,6 +208,7 @@ test.describe('Roles and permissions', () => {
       await expect(page.getByTestId(`role-row-${role}`)).toBeVisible()
     }
     // Finance reads revenue but cannot edit a lead — the same table the server enforces.
+    await page.getByTestId('role-row-finance').click()
     await expect(page.getByTestId('cell-finance-revenue')).toHaveAttribute('data-actions', 'view')
     await expect(page.getByTestId('cell-finance-leads')).toHaveAttribute('data-actions', 'view')
     await page.keyboard.press('Escape')

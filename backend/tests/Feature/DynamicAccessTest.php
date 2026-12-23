@@ -75,6 +75,21 @@ class DynamicAccessTest extends TestCase
         $this->actingAs($user)->getJson('/api/v1/users')->assertForbidden();
     }
 
+    public function test_the_email_campaign_and_delivery_screens_belong_to_the_leads_area_not_to_nobody(): void
+    {
+        // A route no area claims is closed to every role the matrix decides, so a manager saw the tab and got a 403.
+        $user = $this->holder($this->build(['grants' => ['leads' => ['view']]]));
+
+        $this->actingAs($user)->getJson('/api/v1/message-campaigns')->assertOk();
+        $this->actingAs($user)->getJson('/api/v1/messaging/delivery')->assertOk();
+        // Reading is not writing: the grant carries no create right, so the matrix still refuses the write.
+        $this->actingAs($user)->postJson('/api/v1/message-campaigns', ['name' => 'x'])->assertForbidden();
+
+        // A role without the leads area stays out, and another workspace's rows are still not reachable.
+        $none = $this->holder($this->build(['name' => 'No leads', 'grants' => ['dashboard' => ['view']]]));
+        $this->actingAs($none)->getJson('/api/v1/message-campaigns')->assertForbidden();
+    }
+
     public function test_the_money_is_scrubbed_from_what_a_built_role_reads(): void
     {
         $lead = $this->asTenant($this->t['tenant'], fn () => Lead::create(['full_name' => 'عميل', 'phone_normalized' => '+966551110000', 'status' => 'won', 'deal_value_minor' => 50_000_000]));

@@ -2,10 +2,11 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import i18n from '@/i18n'
+import { ApiError } from '@/lib/apiError'
 import { CampaignsPanel } from './CampaignsPanel'
 
 const api = vi.hoisted(() => ({ apiGet: vi.fn(), apiPost: vi.fn() }))
-vi.mock('@/lib/api', () => ({ apiGet: api.apiGet, apiPost: api.apiPost }))
+vi.mock('@/lib/api', async (original) => ({ ...(await original<typeof import('@/lib/api')>()), apiGet: api.apiGet, apiPost: api.apiPost }))
 
 const draft = { uuid: 'c1', name: 'عرض الشتاء', status: 'draft', filters: {}, template: { uuid: 't1', name: 'ترحيب' }, audience_count: 7, queued_count: 0, skipped_count: 0, approved_at: null, finished_at: null, created_at: null, delivery: { pending: 0, sent: 0, delivered: 0, read: 0, failed: 0 } }
 
@@ -82,5 +83,16 @@ describe('email campaigns panel', () => {
 
     expect(await screen.findByTestId('campaign-engagement-c2-opened')).toHaveTextContent('—')
     expect(screen.getByTestId('campaign-engagement-c2-clicked')).toHaveTextContent('—')
+  })
+
+  it('says plainly that the role is refused, with no retry that cannot help', async () => {
+    api.apiGet.mockImplementation(async (url: string) => {
+      if (url === '/message-campaigns') throw new ApiError('forbidden', 403)
+      return url === '/projects' ? { projects: [] } : { templates: [] }
+    })
+    mount()
+
+    expect(await screen.findByText('ما عندك صلاحية للقيام بهذا الإجراء.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: i18n.t('common.retry') })).toBeNull()
   })
 })

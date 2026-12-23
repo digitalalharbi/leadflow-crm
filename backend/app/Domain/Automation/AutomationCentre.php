@@ -92,7 +92,7 @@ class AutomationCentre
      */
     public function failures(Carbon $from, Carbon $to): array
     {
-        $ownMail = app(EmailManager::class)->provider() === 'smtp';
+        $ownMail = app(EmailManager::class)->ownsSender();
 
         $rows = $this->logs($from, $to)->where('result', AutomationActionLog::FAILED)
             ->selectRaw(FailureReasons::sqlCase(['description']).' as reason, count(*) as total')

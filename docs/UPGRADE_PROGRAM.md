@@ -94,6 +94,12 @@ counters are being unified by another change, so a remaining difference between 
 ### 2026-12-20 — Reports platforms tab on the ring and ranked board (`feat/reports-platforms-board`)
 
 - Reports → Platforms: the grouped bars become the shared ring and ranked board (platform share, switchable measure: leads, qualified, appointments, won). The Dashboard keeps its own platform chart. Frontend only; `IMPLEMENTED_NOT_VERIFIED`.
+### 2026-12-23 — agents the workspace writes (`feat/radical-agents`)
+
+- Gap vs CampaignsHub: Mohtam's agents were a fixed set (chat + eight built-in routines). A workspace can now write its own: name, job in its own words, tools from a **server-side whitelist** (reads only: performance, campaigns, analysis, client rules, creatives review, lead quality), trigger (by hand, schedule hourly/daily/weekly, or condition: serious problem / quality drop / spend spike) and mode (recommend only, or automatic with limits).
+- Guardrails held by the server (`CustomAgentGuardrails`, `CustomAgentRunner`): whitelist (a model asking for `propose_action` is refused), at most 5 agents, 6 runs a day each, an automatic agent needs the analysis tool and only files proposals through the gateway (they wait for a person; nothing reaches an ad account, a customer or a budget), a paused agent never runs even by hand, a repeat finding is not announced twice a day (dedupe by digest + `AlertGate`), only administrators write (`CustomAgentPolicy`). Every run is a row (`custom_agent_runs`): trigger, outcome (done / quiet / repeat / skipped with reason / failed), tools, findings, proposals, engine (AI or rules), and the model's note.
+- Agents page: new "My agents" tab (cards with pause / resume / run now / edit / delete, run log beside them). Without an AI key the agent still runs from rules and says so. Additive migration `2026_12_23_100000_create_custom_agents`; scheduler `leadflow:run-custom-agents` every five minutes.
+- Proof: `CustomAgentsTest` (tenant isolation: `test_another_company_cannot_see_change_pause_run_or_delete_an_agent`), `CustomAgentsPanel.test.tsx`. `IMPLEMENTED_NOT_VERIFIED` on production; not tried with a real AI key. Event triggers (a new lead, a call) and per-agent memory beyond its last three notes are not built.
 ### 2026-12-20 — agents page picker (`feat/agents-tiles`)
 
 - Agents: the plain name list becomes icon tiles, each with a one-line role (orchestrator, campaigns, analyst, creative, leads, reports). Same test ids. Frontend only. `IMPLEMENTED_NOT_VERIFIED`.

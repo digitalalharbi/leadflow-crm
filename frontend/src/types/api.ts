@@ -152,6 +152,8 @@ export interface LeadListItem {
   next_follow_up_at: string | null
   /** When anybody — a rep or automation — last reached them. */
   last_contact_at?: string | null
+  /** The first-contact clock while it still runs; null once somebody reached the lead. */
+  sla?: { target_minutes: number; elapsed_minutes: number; breached: boolean } | null
   is_overdue: boolean
   created_at: string
 }

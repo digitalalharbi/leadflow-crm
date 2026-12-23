@@ -398,6 +398,7 @@ export default {
       appointment: 'Appointment', followup: 'Follow-up', stage: 'Stage', score: 'Score', revenue: 'Revenue', note: 'Note',
     },
     actor: { customer: 'Customer', automation: 'Automation', person: 'Rep', system: 'System' },
+    actorFilter: 'Filter by who',
   },
   intel: {
     health: 'Health',
@@ -4635,6 +4636,8 @@ export default {
     followUp: 'Follow-up',
     reason: 'Reason (optional)',
     outcome: 'How did it go?',
+    sla: { ok: 'First contact: {{time}} left', late: 'First contact late by {{time}}', min: '{{n}}m', hour: '{{n}}h' },
+    stage: { title: 'Move stage', lostReason: 'Lost reason', apply: 'Confirm', moved: 'Moved to', open: 'Change stage' },
   },
 
 }

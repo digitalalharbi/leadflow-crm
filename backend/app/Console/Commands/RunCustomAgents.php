@@ -34,6 +34,18 @@ class RunCustomAgents extends Command
                     $now = CarbonImmutable::now($tenant->settings?->timezone ?: 'Asia/Riyadh');
 
                     foreach (CustomAgent::query()->where('is_paused', false)->whereIn('trigger', ['schedule', 'condition'])->get() as $agent) {
+                        // A failed unattended run waits on its own short clock, ahead of the schedule.
+                        if ($agent->retry_at !== null && $agent->retry_at->lte(now())) {
+                            $runner->run($agent, 'retry');
+                            $ran++;
+
+                            continue;
+                        }
+
+                        if ($agent->retry_at !== null) {
+                            continue;
+                        }
+
                         $go = $agent->trigger === 'schedule'
                             ? CustomAgentGuardrails::due($agent, $now)
                             : ($agent->last_run_at === null || $agent->last_run_at->lte(now()->subMinutes(CustomAgentGuardrails::CONDITION_GAP_MINUTES))) && Cache::add("custom-agent-check:{$agent->id}", 1, 1800) && $runner->conditionHolds($agent);

@@ -91,25 +91,15 @@ class ProcessLinkedInLead implements ShouldQueue
         });
     }
 
-    /**
-     * A lead LinkedIn told us about and we could not read. The account may belong to one workspace: then its connection says so
-     * and the trail records it with the response id (never the lead); otherwise it is only logged.
-     */
+    /** A response that could not be read after every try leaves the reason on the connection and in the trail. */
     public function failed(?Throwable $e): void
     {
-        $matches = Integration::withoutGlobalScopes()
-            ->where('provider', IntegrationProvider::LinkedIn->value)->where('is_active', true)->get()
+        $matches = Integration::withoutGlobalScopes()->where('provider', IntegrationProvider::LinkedIn->value)->where('is_active', true)->get()
             ->filter(fn (Integration $i) => (string) ($i->credentials['account_id'] ?? '') === $this->accountId)->values();
+        $integration = $matches->count() === 1 ? $matches->first() : null;
 
-        if ($matches->count() !== 1) {
-            JobFailures::record(null, 'ProcessLinkedInLead', $e);
+        $integration?->forceFill(['last_error' => mb_substr(JobFailures::reason($e), 0, 250)])->saveQuietly();
 
-            return;
-        }
-
-        $integration = $matches->first();
-        $integration->forceFill(['last_error' => 'A lead from LinkedIn could not be read, so it was not added. Check the connection.'])->saveQuietly();
-
-        JobFailures::record($integration->tenant_id, 'ProcessLinkedInLead', $e, $integration, ['response_id' => $this->responseId]);
+        JobFailures::record($integration?->tenant_id, 'ProcessLinkedInLead', $e, $integration);
     }
 }

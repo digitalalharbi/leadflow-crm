@@ -18,6 +18,7 @@ import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
 import { formatLastSeen, formatDate } from '@/lib/format'
 import { cn } from '@/lib/cn'
+import { Hint } from '@/components/boards/Hint'
 
 const STATUS_TONE: Record<ShareStatus, 'success' | 'warning' | 'danger' | 'neutral'> = { active: 'success', paused: 'warning', archived: 'neutral', expired: 'warning', revoked: 'danger' }
 
@@ -73,7 +74,7 @@ export function ShareTab({ startOpen = false }: { startOpen?: boolean }) {
   return (
     <div className="space-y-3" data-testid="share-tab">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="t-caption">{t('share.intro')}</p>
+        <Hint text={t('share.intro')} />
         <Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')} data-testid="new-share">{t('share.new')}</Button>
       </div>
 
@@ -103,7 +104,7 @@ export function ShareTab({ startOpen = false }: { startOpen?: boolean }) {
             <li key={share.id} className="space-y-2 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)]" data-testid={`share-${share.id}`} data-status={share.status}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <h3 className="t-section-title truncate">{share.name}</h3>
+                  <h3 className="t-section-title truncate" title={share.name}>{share.name}</h3>
                   <p className="t-caption">{t(`share.template.${share.template}`)}{share.partner ? ` · ${share.partner.name}` : ''} · {share.filters?.from ? `${share.filters.from} — ${share.filters.to}` : t('share.lastDays', { count: share.days })}{share.project ? ` · ${share.project.name}` : ''}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -409,7 +410,7 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
           <div className="space-y-1" data-testid="share-partner-box">
             <OptionChips label={t('share.partner')} value={partnerId} testId="share-partner" onChange={setPartnerId}
               options={(partners ?? []).map((p) => ({ key: p.id, label: p.name }))} />
-            <p className="t-caption">{t('share.partnerHint')}</p>
+            <Hint text={t('share.partnerHint')} />
           </div>
         )}
 
@@ -423,8 +424,7 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
         </div>
 
         <fieldset className="space-y-2">
-          <legend className="t-small mb-1 font-medium">{t('share.step.sections')}</legend>
-          <p className="t-caption">{t('share.layoutHint')}</p>
+          <legend className="t-small mb-1 flex items-center gap-1 font-medium">{t('share.step.sections')}<Hint text={t('share.layoutHint')} /></legend>
           <ol className="space-y-1" data-testid="share-sections">
             {layout.map((row, index) => row.key === 'statement' && template !== 'partner' ? null : (
               <li
@@ -531,7 +531,7 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
               </button>
             ))}
           </div>
-          <p className="t-caption">{t('share.platformsHint')}</p>
+          <Hint text={t('share.platformsHint')} />
         </fieldset>
 
         <div className="space-y-1">
@@ -714,7 +714,7 @@ function ScheduleDialog({ share, onClose, onChanged }: { share: ReportShare | nu
   return (
     <Modal open={share !== null} onClose={onClose} title={share ? t('schedule.title', { name: share.name }) : ''} size="lg" footer={<Button disabled={list.length === 0 || list.length > 20} loading={add.isPending} onClick={() => add.mutate()} data-testid="schedule-add">{t('schedule.add')}</Button>}>
       <div className="space-y-4" data-testid="schedule-dialog">
-        <p className="t-caption">{t('schedule.hint')}</p>
+        <Hint text={t('schedule.hint')} />
 
         {(data?.schedules ?? []).length > 0 && (
           <ul className="space-y-1.5" data-testid="schedule-list">

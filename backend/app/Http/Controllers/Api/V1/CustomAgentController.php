@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Actions\ProposalPresenter;
 use App\Domain\Agents\AgentToolbox;
 use App\Domain\Agents\Custom\CustomAgentGuardrails;
 use App\Domain\Agents\Custom\CustomAgentRunner;
 use App\Http\Controllers\Controller;
+use App\Models\ActionProposal;
 use App\Models\CustomAgent;
 use App\Models\CustomAgentRun;
+use App\Models\Lead;
 use App\Services\AuditLogger;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
@@ -83,12 +86,32 @@ class CustomAgentController extends Controller
         return ApiResponse::success(['run' => $this->presentRun($runner->run($agent, 'manual', $request->user()))]);
     }
 
-    public function runs(string $uuid)
+    public function runs(Request $request, string $uuid)
     {
         $this->authorize('viewAny', CustomAgent::class);
         $agent = CustomAgent::query()->where('uuid', $uuid)->firstOrFail();
 
-        return ApiResponse::success(['runs' => $agent->runs()->limit(30)->get()->map(fn (CustomAgentRun $r) => $this->presentRun($r))->all()]);
+        $runs = $agent->runs()->limit(30)->get();
+
+        // The proposals the runs filed, in one query. Only a person who may decide them sees them: the same rule as the
+        // approval inbox (`export` on leads) and, for someone limited to some projects, only those projects' campaigns.
+        // Deciding itself goes through the inbox's own endpoints, so the server checks the person again there.
+        $proposals = collect();
+
+        if ($request->user()->can('export', Lead::class)) {
+            $ids = $runs->pluck('proposal_ids')->flatten()->filter()->unique()->values();
+            $proposals = $ids->isEmpty() ? collect() : ActionProposal::query()
+                ->whereIn('id', $ids)
+                ->when($request->user()->isProjectScoped(), fn ($q) => $q->whereHas('campaign'))
+                ->with(['campaign', 'adSet', 'ad', 'proposer', 'decider', 'log'])
+                ->get()->keyBy('id');
+        }
+
+        return ApiResponse::success([
+            'runs' => $runs->map(fn (CustomAgentRun $r) => array_merge($this->presentRun($r), [
+                'items' => collect($r->proposal_ids ?? [])->map(fn ($id) => $proposals->get($id))->filter()->map(fn (ActionProposal $p) => ProposalPresenter::present($p))->values()->all(),
+            ]))->all(),
+        ]);
     }
 
     private function setPaused(Request $request, string $uuid, bool $paused)
@@ -106,7 +129,7 @@ class CustomAgentController extends Controller
         return [
             'id' => $a->uuid, 'name' => $a->name, 'role' => $a->role, 'tools' => $a->tools,
             'trigger' => $a->trigger, 'trigger_config' => $a->trigger_config, 'mode' => $a->mode, 'is_paused' => $a->is_paused,
-            'last_run_at' => $a->last_run_at?->toIso8601String(), 'last_outcome' => $a->last_outcome, 'runs_today' => $runsToday,
+            'last_run_at' => $a->last_run_at?->toIso8601String(), 'last_outcome' => $a->last_outcome, 'runs_today' => $runsToday, 'retry_at' => $a->retry_at?->toIso8601String(),
         ];
     }
 
@@ -115,7 +138,7 @@ class CustomAgentController extends Controller
         return [
             'id' => $r->uuid, 'trigger' => $r->trigger, 'outcome' => $r->outcome, 'reason' => $r->reason, 'mode' => $r->mode, 'engine' => $r->engine,
             'findings' => $r->findings, 'proposals' => $r->proposals, 'tools' => $r->tools_used ?? [], 'note' => $r->note,
-            'at' => $r->created_at?->toIso8601String(),
+            'at' => $r->created_at?->toIso8601String(), 'items' => [],
         ];
     }
 }

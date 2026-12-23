@@ -47,12 +47,12 @@ class SyncMailbox implements ShouldBeUnique, ShouldQueue
         $context->withTenant($connection->tenant, fn () => $inbox->sync($connection));
     }
 
-    /** A pass that died: the connection carries a reason a person can read, and the trail records it. The next round tries again. */
+    /** A pass that crashed leaves the reason on the connection and in the trail; the next pass starts from the saved cursor. */
     public function failed(?Throwable $e): void
     {
         $connection = Integration::withoutGlobalScopes()->find($this->integrationId);
 
-        $connection?->forceFill(['last_error' => 'The last read of the mailbox did not finish. It will try again at the next round.'])->saveQuietly();
+        $connection?->forceFill(['last_error' => mb_substr(JobFailures::reason($e), 0, 250)])->saveQuietly();
 
         JobFailures::record($connection?->tenant_id, 'SyncMailbox', $e, $connection);
     }

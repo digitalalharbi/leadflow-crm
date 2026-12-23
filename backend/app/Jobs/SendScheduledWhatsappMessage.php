@@ -61,16 +61,13 @@ class SendScheduledWhatsappMessage implements ShouldQueue
         });
     }
 
-    /** A scheduled message that died is not left "pending" (it would tell the rep it is still on its way): it is failed, with a reason, so it can be sent again. */
+    /** A scheduled message that crashed is marked failed with the reason, so the rep sees it did not go rather than that it is still waiting. */
     public function failed(?Throwable $e): void
     {
         $message = LeadMessage::withoutGlobalScopes()->find($this->messageId);
 
         if ($message && $message->status === MessageStatus::Pending) {
-            $message->forceFill([
-                'status' => MessageStatus::Failed, 'failed_at' => now(), 'failure_code' => 'job_failed',
-                'failure_reason' => 'The scheduled send stopped before the message went out.',
-            ])->save();
+            $message->forceFill(['status' => MessageStatus::Failed, 'failure_reason' => mb_substr(JobFailures::reason($e), 0, 250)])->saveQuietly();
         }
 
         JobFailures::record($message?->tenant_id, 'SendScheduledWhatsappMessage', $e, $message);

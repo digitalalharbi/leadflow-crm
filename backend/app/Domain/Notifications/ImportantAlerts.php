@@ -204,6 +204,18 @@ class ImportantAlerts
         ));
     }
 
+    /** An agent the workspace wrote failed and its retries are spent: one message per agent per day, to the managers. */
+    public static function agentFailed(string $agentId, string $agentName, ?string $why): void
+    {
+        if (! AlertGate::once('agent_failed:'.$agentId.':'.now()->toDateString())) {
+            return;
+        }
+
+        self::send(self::managers(), new ImportantNotification(
+            'agent_failed', 'تعذّر تشغيل وكيل', trim("الوكيل «{$agentName}»: ".($why ? mb_substr($why, 0, 160) : 'لم يكتمل التشغيل.')), null, '/agents', 'warning',
+        ));
+    }
+
     /** A template about a lead, in each person's own language: its owner, and the people above them when asked. */
     public static function aboutLead(string $template, Lead $lead, array $variables = [], bool $andManagers = false): void
     {

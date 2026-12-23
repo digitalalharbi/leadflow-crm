@@ -6,7 +6,7 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Skeleton } from '@/components/ui'
-import { fetchJourney, JOURNEY_KINDS, type JourneyEntry, type JourneyKind } from '@/features/journey'
+import { fetchJourney, JOURNEY_KINDS, type JourneyActor, type JourneyEntry, type JourneyKind } from '@/features/journey'
 import { formatDate, formatTime } from '@/lib/format'
 import { cn } from '@/lib/cn'
 
@@ -37,6 +37,7 @@ const KIND: Record<JourneyKind, { icon: LucideIcon; color: string }> = {
 export function JourneyTimeline({ leadId, version }: { leadId: string; version?: number }) {
   const { t, i18n } = useTranslation()
   const [only, setOnly] = useState<JourneyKind | null>(null)
+  const [who, setWho] = useState<JourneyActor | null>(null)
 
   const { data, isLoading } = useQuery({
     placeholderData: (previous) => previous, queryKey: ['lead-journey', leadId, version], queryFn: () => fetchJourney(leadId) })
@@ -44,7 +45,8 @@ export function JourneyTimeline({ leadId, version }: { leadId: string; version?:
   if (isLoading && !data) return <Skeleton className="h-48" />
   if (!data) return null
 
-  const entries = data.entries.filter((entry) => only === null || entry.kind === only)
+  const actors = (['customer', 'person', 'automation', 'system'] as JourneyActor[]).filter((actor) => data.entries.some((entry) => entry.actor === actor))
+  const entries = data.entries.filter((entry) => (only === null || entry.kind === only) && (who === null || entry.actor === who))
   const days = groupByDay(entries)
 
   return (
@@ -74,6 +76,23 @@ export function JourneyTimeline({ leadId, version }: { leadId: string; version?:
             </div>
           )
         })}
+        {/* Whose move it was: the customer, a colleague, or the automation — one story, three voices. */}
+        {actors.length > 1 && (
+          <span role="group" aria-label={t('leadJourney.actorFilter')} className="ms-auto inline-flex rounded-full bg-[var(--color-chrome-fill)] p-0.5" data-testid="journey-actors">
+            {actors.map((actor) => (
+              <button
+                key={actor}
+                type="button"
+                aria-pressed={who === actor}
+                data-testid={`journey-actor-filter-${actor}`}
+                onClick={() => setWho(who === actor ? null : actor)}
+                className={cn('pressable rounded-full px-2.5 py-1 text-[0.875rem] font-medium', who === actor ? 'bg-[var(--brand)] text-[var(--brand-ink)]' : 'text-[var(--color-ink-muted)]')}
+              >
+                {t(`leadJourney.actor.${actor}`)}
+              </button>
+            ))}
+          </span>
+        )}
       </div>
 
       {entries.length === 0 ? (
@@ -108,7 +127,7 @@ function Entry({ entry }: { entry: JourneyEntry }) {
     : entry.title
 
   return (
-    <li className="relative flex items-start gap-3" data-testid="journey-entry" data-kind={entry.kind} data-actor={entry.actor}>
+    <li className={cn('relative flex items-start gap-3', entry.actor === 'customer' && 'rounded-[var(--radius-control)] bg-[color-mix(in_srgb,var(--brand)_6%,transparent)] py-1 pe-2')} data-testid="journey-entry" data-kind={entry.kind} data-actor={entry.actor}>
       <span
         className="relative z-10 grid size-8 shrink-0 place-items-center rounded-full"
         style={{ background: `color-mix(in srgb, ${color} 16%, var(--color-surface))`, color }}

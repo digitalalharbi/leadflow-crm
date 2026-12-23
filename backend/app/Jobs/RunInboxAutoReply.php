@@ -36,13 +36,13 @@ class RunInboxAutoReply implements ShouldQueue
         }
     }
 
-    /** A reply that died is not left "pending": the row says it was stopped, and the trail records why. */
+    /** An auto-reply that crashed is stopped with the reason, so the thread shows one that never went rather than one still waiting. */
     public function failed(?Throwable $e): void
     {
         $row = InboxAutoReply::withoutGlobalScopes()->find($this->autoReplyId);
 
         if ($row && $row->status === InboxAutoReply::PENDING) {
-            $row->resolve(InboxAutoReply::STOPPED, 'job_failed');
+            $row->forceFill(['status' => InboxAutoReply::STOPPED, 'reason' => mb_substr(JobFailures::reason($e), 0, 200), 'resolved_at' => now()])->saveQuietly();
         }
 
         JobFailures::record($row?->tenant_id, 'RunInboxAutoReply', $e, $row);

@@ -37,6 +37,9 @@ class ActingScope
         // see no user and apply no company or project limit at all.
         $request->setUserResolver(fn () => $user);
 
+        // After the binding: binding a request replaces its user resolver with the guard's, which knows nobody here.
+        $request->setUserResolver(fn () => $user);
+
         try {
             // Full closures, not arrow functions: an arrow function captures by value and the inner by-reference
             // would bind to its copy.

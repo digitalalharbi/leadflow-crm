@@ -467,6 +467,7 @@ export default {
       appointment: 'موعد', followup: 'متابعة', stage: 'المرحلة', score: 'التقييم', revenue: 'الإيراد', note: 'ملاحظة',
     },
     actor: { customer: 'العميل', automation: 'الأتمتة', person: 'مندوب', system: 'النظام' },
+    actorFilter: 'تصفية بمن',
   },
   intel: {
     health: 'الصحة',
@@ -2862,7 +2863,9 @@ export default {
       name: 'الاسم', role: 'مهمته', roleHint: 'اكتب بكلامك وش تبغاه يراقب. ما يعطيه صلاحية فوق الأدوات اللي تختارها.',
       tools: 'وش يقرأ', toolsHint: 'قراءة فقط. ما يغيّر شي في حساباتك.',
       when: 'متى يشتغل', cadence: 'التكرار', hour: 'الساعة', weekday: 'اليوم', condition: 'الشرط',
-      trigger: { manual: 'يدويًا', schedule: 'بجدول', condition: 'عند شرط' },
+      trigger: { manual: 'يدويًا', schedule: 'بجدول', condition: 'عند شرط', retry: 'إعادة محاولة' },
+      retry: 'جرّب مرة ثانية', retryAt: 'تُعاد المحاولة تلقائيًا {{when}}', needsYou: 'ما اشتغل. شغّله بنفسك.',
+      noRights: 'القرار لمن عنده صلاحية الموافقة على التغييرات.', hiddenProposals: '{{n}} طلب ينتظر من يملك الصلاحية',
       cadences: { hourly: 'كل ساعة', daily: 'يوميًا', weekly: 'أسبوعيًا' },
       every: { daily: 'يوميًا {{hour}}:00', weekly: '{{day}} {{hour}}:00' },
       days: { 0: 'الأحد', 1: 'الاثنين', 2: 'الثلاثاء', 3: 'الأربعاء', 4: 'الخميس', 5: 'الجمعة', 6: 'السبت' },
@@ -5039,6 +5042,8 @@ export default {
     followUp: 'متابعة',
     reason: 'السبب (اختياري)',
     outcome: 'كيف كانت؟',
+    sla: { ok: 'أول تواصل: باقي {{time}}', late: 'تأخر أول تواصل {{time}}', min: '{{n}} د', hour: '{{n}} س' },
+    stage: { title: 'نقل المرحلة', lostReason: 'سبب الخسارة', apply: 'تأكيد', moved: 'تحرك للمرحلة', open: 'غيّر المرحلة' },
   },
 
 }

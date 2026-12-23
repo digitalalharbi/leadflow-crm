@@ -3606,6 +3606,9 @@ export default {
   },
 
   inbox: {
+    who_all: 'الكل',
+    who_mine: 'لي',
+    who_unassigned: 'بلا مسؤول',
     openLead: 'فتح ملف العميل',
     title: 'صندوق الرسائل',
     show_awaiting: 'بانتظار ردّنا',

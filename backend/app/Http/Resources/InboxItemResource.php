@@ -17,6 +17,8 @@ class InboxItemResource extends JsonResource
                 'id' => $this->lead?->uuid,
                 'full_name' => $this->lead?->full_name,
             ],
+            // Who owns the person: a conversation nobody owns is the one to pick up.
+            'owner' => $this->lead?->assignee?->name,
             'channel' => $this->channel?->value,
             'direction' => $this->direction?->value,
             // The customer spoke last: somebody owes them an answer.

@@ -62,6 +62,9 @@ return [
     'linkedin' => [
         'client_id' => env('LINKEDIN_CLIENT_ID'),
         'client_secret' => env('LINKEDIN_CLIENT_SECRET'),
+        'lead_sync' => (bool) env('LINKEDIN_LEAD_SYNC', false),
+        // The dated REST API version header LinkedIn requires on /rest calls.
+        'api_version' => env('LINKEDIN_API_VERSION', '202506'),
     ],
     'snapchat' => [
         'client_id' => env('SNAPCHAT_CLIENT_ID'),

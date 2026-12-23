@@ -59,8 +59,9 @@ class IntegrationCapabilities
             'history_import' => [null, 'platform_pushes_only'], 'conversions' => [null, 'not_built'], 'reconnect' => self::IMPLEMENTED,
             'messaging' => [null, 'not_offered'],
         ],
+        // LinkedIn offers leadNotifications webhooks (validated public URL); this product polls instead — not built, said so.
         'linkedin' => [
-            'oauth' => self::IMPLEMENTED, 'lead_pull' => self::IMPLEMENTED, 'webhook' => [null, 'platform_has_no_push'], 'periodic_sync' => self::IMPLEMENTED,
+            'oauth' => self::IMPLEMENTED, 'lead_pull' => self::IMPLEMENTED, 'webhook' => [null, 'not_built'], 'periodic_sync' => self::IMPLEMENTED,
             'history_import' => self::IMPLEMENTED, 'conversions' => [null, 'not_built'], 'reconnect' => self::IMPLEMENTED,
             'messaging' => [null, 'not_offered'],
         ],

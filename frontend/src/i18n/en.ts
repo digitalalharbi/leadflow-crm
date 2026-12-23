@@ -3100,7 +3100,7 @@ export default {
     platforms: { meta: 'Meta', tiktok: 'TikTok', snapchat: 'Snapchat', google_ads: 'Google', x: 'X', linkedin: 'LinkedIn', whatsapp: 'WhatsApp', landing_page: 'Landing pages' },
     health: {
       connected: 'Connected', receiving: 'Receiving events', atRisk: 'At risk', window: 'Period', success: 'Share accepted', events: 'events', never: 'Nothing yet',
-      offline: 'Offline conversions', wonWaiting: '{{count}} won not sent', rejected: '{{count}} rejected', duplicates: '{{count}} repeated', noUtm: '{{percent}}% no UTM', unattributed: '{{percent}}% unattributed',
+      offline: 'Offline conversions', wonWaiting: '{{count}} won not sent', organicUnknown: '{{count}} organic/unknown', syncError: 'Connection refused', rejected: '{{count}} rejected', duplicates: '{{count}} repeated', noUtm: '{{percent}}% no UTM', unattributed: '{{percent}}% unattributed',
       status: { healthy: 'Healthy', attention: 'Needs attention', risk: 'At risk', idle: 'No activity' },
     },
     origins: {

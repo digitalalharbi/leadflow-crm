@@ -1,0 +1,162 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Domain\Integrations\IntegrationHub;
+use App\Enums\IntegrationProvider;
+use App\Enums\Role;
+use App\Jobs\SendQueuedEmail;
+use App\Models\EmailDelivery;
+use App\Models\Integration;
+use App\Models\PullFailure;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
+use Tests\TestCase;
+
+/**
+ * The integrations board: one card per channel, one list of failures, one retry that goes through the
+ * existing server paths. Fakes only — nothing here reaches a platform.
+ */
+class IntegrationHubTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private array $a;
+
+    private array $b;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->a = $this->provisionTenant('Alpha Realty');
+        $this->b = $this->provisionTenant('Beta Realty');
+    }
+
+    private function metaWithFailure(array $t): Integration
+    {
+        return $this->asTenant($t['tenant'], function () {
+            $i = Integration::create(['provider' => IntegrationProvider::Meta, 'name' => 'Meta', 'status' => Integration::ERROR, 'credentials' => ['access_token' => 'fake'], 'is_active' => true, 'last_error' => 'Token expired (401)']);
+            PullFailure::create(['integration_id' => $i->id, 'row_key' => 'row-1', 'error' => 'Invalid phone format', 'attempts' => 2, 'first_failed_at' => now(), 'last_failed_at' => now()]);
+
+            return $i;
+        });
+    }
+
+    private function failedEmail(array $t): EmailDelivery
+    {
+        return $this->asTenant($t['tenant'], fn () => EmailDelivery::create([
+            'kind' => 'report', 'to_email' => 'x@example.test', 'subject' => 'S', 'html' => 'H', 'provider' => 'log',
+            'status' => EmailDelivery::FAILED, 'attempts' => 3, 'last_error' => 'Connection timed out', 'failed_at' => now(),
+        ]));
+    }
+
+    public function test_every_channel_is_a_card_with_its_failed_count_and_one_action(): void
+    {
+        $this->metaWithFailure($this->a);
+
+        $data = $this->actingAs($this->a['admin'])->getJson('/api/v1/integrations/hub')->assertOk()->json('data');
+        $keys = array_column($data['channels'], 'key');
+
+        foreach (['meta', 'tiktok', 'snapchat', 'google_ads', 'linkedin', 'whatsapp', 'email', 'google_sheets', 'generic_webhook', 'landing_form'] as $key) {
+            $this->assertContains($key, $keys);
+        }
+
+        $meta = collect($data['channels'])->firstWhere('key', 'meta');
+        $this->assertSame('error', $meta['tone']);
+        $this->assertSame(1, $meta['failed']);
+        $this->assertContains($meta['action'], ['retry', 'reconnect']);
+        $this->assertSame(1, $data['failed_total']);
+
+        // Nothing configured stays honest: no invented counts, and the action is to connect.
+        $tiktok = collect($data['channels'])->firstWhere('key', 'tiktok');
+        $this->assertSame('connect', $tiktok['action']);
+        $this->assertNull($tiktok['rows_in']);
+    }
+
+    public function test_failures_are_grouped_by_reason_and_never_carry_a_secret(): void
+    {
+        $this->metaWithFailure($this->a);
+        $this->failedEmail($this->a);
+
+        $rows = $this->actingAs($this->a['admin'])->getJson('/api/v1/integrations/hub/failures')->assertOk()->json('data.failures');
+
+        $this->assertContains('data', array_column($rows, 'group'));
+        $this->assertContains('network', array_column($rows, 'group'));
+        $this->assertStringNotContainsString('fake', json_encode($rows));
+
+        $only = $this->actingAs($this->a['admin'])->getJson('/api/v1/integrations/hub/failures?channel=email')->json('data.failures');
+        $this->assertCount(1, $only);
+        $this->assertTrue($only[0]['retryable']);
+    }
+
+    public function test_one_tenant_cannot_see_or_retry_anothers_failures(): void
+    {
+        $i = $this->metaWithFailure($this->b);
+        $email = $this->failedEmail($this->b);
+        Queue::fake();
+
+        $admin = $this->actingAs($this->a['admin']);
+        $this->assertSame(0, $admin->getJson('/api/v1/integrations/hub')->json('data.failed_total'));
+        $this->assertSame([], $admin->getJson('/api/v1/integrations/hub/failures')->json('data.failures'));
+        $this->assertNull(collect($admin->getJson('/api/v1/integrations/hub')->json('data.channels'))->firstWhere('key', 'meta')['integration_id']);
+
+        $results = $admin->postJson('/api/v1/integrations/hub/retry', ['ids' => ['pull:'.$i->uuid, 'email:'.$email->uuid]])->assertOk()->json('data.results');
+
+        foreach ($results as $r) {
+            $this->assertFalse($r['ok']);
+            $this->assertSame('not_found', $r['result']);
+        }
+
+        Queue::assertNothingPushed();
+        $this->assertSame(EmailDelivery::FAILED, $this->asTenant($this->b['tenant'], fn () => $email->fresh()->status));
+    }
+
+    public function test_retry_uses_the_existing_email_path_and_bulk_is_deduplicated(): void
+    {
+        $email = $this->failedEmail($this->a);
+        Queue::fake();
+
+        $results = $this->actingAs($this->a['admin'])
+            ->postJson('/api/v1/integrations/hub/retry', ['ids' => ['email:'.$email->uuid, 'email:'.$email->uuid, 'message:'.$email->uuid]])
+            ->assertOk()->json('data.results');
+
+        $this->assertCount(2, $results);
+        $this->assertTrue($results[0]['ok']);
+        $this->assertSame('not_retryable', $results[1]['result']);
+        Queue::assertPushed(SendQueuedEmail::class, 1);
+    }
+
+    public function test_retry_rejects_malformed_and_oversized_requests(): void
+    {
+        $admin = $this->actingAs($this->a['admin']);
+
+        $admin->postJson('/api/v1/integrations/hub/retry', ['ids' => []])->assertStatus(422);
+        $admin->postJson('/api/v1/integrations/hub/retry', ['ids' => array_fill(0, IntegrationHub::MAX_BULK + 1, 'x')])->assertStatus(422);
+
+        $r = $admin->postJson('/api/v1/integrations/hub/retry', ['ids' => ['pull:not-a-uuid']])->assertOk()->json('data.results.0');
+        $this->assertSame('not_found', $r['result']);
+    }
+
+    public function test_only_an_admin_reaches_the_board(): void
+    {
+        $sales = $this->makeUser($this->a['tenant'], Role::Sales);
+
+        $this->actingAs($sales)->getJson('/api/v1/integrations/hub')->assertForbidden();
+        $this->actingAs($sales)->getJson('/api/v1/integrations/hub/failures')->assertForbidden();
+        $this->actingAs($sales)->postJson('/api/v1/integrations/hub/retry', ['ids' => ['pull:x']])->assertForbidden();
+    }
+
+    public function test_a_visitor_is_refused(): void
+    {
+        $this->getJson('/api/v1/integrations/hub')->assertUnauthorized();
+    }
+
+    public function test_the_reason_groups(): void
+    {
+        $this->assertSame('auth', IntegrationHub::group('HTTP 401 Unauthorized'));
+        $this->assertSame('limit', IntegrationHub::group('429 rate limit'));
+        $this->assertSame('network', IntegrationHub::group('cURL timeout'));
+        $this->assertSame('data', IntegrationHub::group('Invalid phone'));
+        $this->assertSame('other', IntegrationHub::group('boom'));
+    }
+}

@@ -215,7 +215,8 @@ export function FollowUpsPage() {
                       {followUp.lead ? (
                         <Link
                           to={`/leads/${followUp.lead.id}`}
-                          className="truncate font-medium hover:text-[var(--brand)]"
+                          className="max-w-full truncate font-medium hover:text-[var(--brand)]"
+                          title={followUp.lead.full_name}
                         >
                           {followUp.lead.full_name}
                         </Link>

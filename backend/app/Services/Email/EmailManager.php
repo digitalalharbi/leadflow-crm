@@ -10,6 +10,8 @@ use App\Domain\Mail\MailerRegistry;
 use App\Domain\Mail\Providers\TenantSmtpMailer;
 use App\Enums\IntegrationProvider;
 use App\Models\Integration;
+use App\Models\User;
+use Illuminate\Support\Collection;
 
 /**
  * Which door an email to a lead leaves by.
@@ -59,18 +61,49 @@ class EmailManager
     }
 
     /**
-     * The workspace's connected Gmail or Outlook account, when it has one that can send.
+     * Every mailbox of this workspace that can send right now, the workspace's shared one first.
      *
      * A connection that must be authorised again is passed over, not used: the message then leaves by the next door
      * and the screen says the mailbox needs reconnecting, rather than the email failing for good.
+     *
+     * @return Collection<int,Integration>
+     */
+    public function mailboxes(): Collection
+    {
+        return Integration::whereIn('provider', [IntegrationProvider::Gmail->value, IntegrationProvider::Outlook->value])
+            ->orderBy('id')
+            ->get()
+            ->filter(fn (Integration $i) => Mailbox::usable($i))
+            ->sortBy(fn (Integration $i) => Mailbox::isPersonal($i) ? 1 : 0)
+            ->values();
+    }
+
+    /**
+     * The workspace's shared Gmail or Outlook account, when it has one that can send. Nothing automatic ever sends
+     * from a person's own mailbox.
      */
     public function mailbox(): ?Integration
     {
-        return Integration::whereIn('provider', [IntegrationProvider::Gmail->value, IntegrationProvider::Outlook->value])
-            ->where('is_active', true)
-            ->where('status', Integration::CONNECTED)
-            ->get()
-            ->first(fn (Integration $i) => filled($i->credentials['refresh_token'] ?? null) && filled($i->config['address'] ?? null));
+        return $this->mailboxes()->first(fn (Integration $i) => ! Mailbox::isPersonal($i));
+    }
+
+    /**
+     * The mailbox a message leaves from.
+     *
+     * The one that was chosen, if it is still usable and the sender may use it (the workspace's shared one, or their
+     * own); otherwise the sender's own mailbox; otherwise the workspace's shared one; otherwise none — and the message
+     * leaves by the next door (own server, platform) exactly as before.
+     */
+    public function mailboxFor(?User $sender, ?int $chosenId = null): ?Integration
+    {
+        $mine = $this->mailboxes()->filter(fn (Integration $i) => ! Mailbox::isPersonal($i) || ($sender !== null && Mailbox::ownerId($i) === (int) $sender->id));
+
+        if ($chosenId !== null && ($chosen = $mine->firstWhere('id', $chosenId))) {
+            return $chosen;
+        }
+
+        return $mine->first(fn (Integration $i) => $sender !== null && Mailbox::ownerId($i) === (int) $sender->id)
+            ?? $mine->first(fn (Integration $i) => ! Mailbox::isPersonal($i));
     }
 
     /** Whether mail leaves from an address the workspace owns (its mailbox or its own server), not the platform's. */
@@ -105,9 +138,9 @@ class EmailManager
     }
 
     /** The door itself: the workspace's own server when it gave one, else the product's provider. */
-    public function door(?Integration $integration = null): MailerProvider
+    public function door(?Integration $integration = null, ?Integration $mailbox = null): MailerProvider
     {
-        if ($mailbox = $this->mailbox()) {
+        if ($mailbox ??= $this->mailbox()) {
             return Mailbox::providerOf($mailbox) === Mailbox::OUTLOOK ? new OutlookMailer($mailbox) : new GmailMailer($mailbox);
         }
 
@@ -125,9 +158,9 @@ class EmailManager
      *
      * @return array{address:string,name:string}
      */
-    public function from(?Integration $integration, ?string $company): array
+    public function from(?Integration $integration, ?string $company, ?Integration $mailbox = null): array
     {
-        if ($mailbox = $this->mailbox()) {
+        if ($mailbox ??= $this->mailbox()) {
             return ['address' => (string) $mailbox->config['address'], 'name' => $company ?: (string) ($mailbox->config['name'] ?? '')];
         }
 

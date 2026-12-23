@@ -1,6 +1,6 @@
 import {
   BarChart3, Building2, Columns3, LayoutDashboard, Network, Plug, Rocket, Settings,
-  ShieldCheck, Target, Users2, CalendarClock, CalendarCheck, Inbox, Contact2, Workflow, Megaphone, Bot, Radar, HandCoins, ScrollText, Mail,
+  ShieldCheck, Target, Users2, CalendarClock, CalendarCheck, Inbox, Contact2, Workflow, Megaphone, Bot, Radar, HandCoins, ScrollText, Mail, ListChecks,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
@@ -89,6 +89,7 @@ export function useNavigation(): Navigation {
         ...((has('visits.view') || has('reservations.view')) && seesPage(user, '/visits') ? [{ to: '/visits', labelKey: 'nav.visits', Icon: CalendarCheck }] : []),
         // Overdue count sits next to "Follow-ups" — it is the number that should
         // pull a rep back into the app.
+        ...item('/tasks', 'nav.tasks', ListChecks, 'leads.execute'),
         ...item('/follow-ups', 'nav.followUps', CalendarClock, 'leads.execute', { badge: (counts?.overdue ?? 0) + (counts?.today ?? 0) }),
       ],
     },

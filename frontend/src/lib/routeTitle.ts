@@ -1,7 +1,7 @@
 /** The i18n key that names each screen in the browser tab, by the first part of its address. Public pages name themselves. */
 const ROUTE_TITLES: Record<string, string> = {
   dashboard: 'titles.dashboard', work: 'nav.work', leads: 'nav.leads', pipeline: 'nav.pipeline', visits: 'nav.visits',
-  campaigns: 'nav.campaigns', tracking: 'nav.tracking', partners: 'nav.partners', agents: 'nav.agents', 'follow-ups': 'nav.followUps',
+  campaigns: 'nav.campaigns', tracking: 'nav.tracking', partners: 'nav.partners', agents: 'nav.agents', 'follow-ups': 'nav.followUps', tasks: 'nav.tasks',
   companies: 'nav.companies', projects: 'nav.projects', automation: 'nav.automation', reports: 'nav.reports', 'report-library': 'nav.reportLibrary',
   'client-reports': 'nav.clientReports', audit: 'nav.audit', integrations: 'nav.integrations', users: 'nav.users', access: 'nav.access',
   settings: 'nav.settings', 'data-quality': 'nav.dataQuality', readiness: 'nav.readiness', platform: 'titles.platform',

@@ -135,6 +135,7 @@ export default {
     organizationHint: 'اتركه فاضي إذا عندك حساب واحد',
   },
   nav: {
+    tasks: 'المهام',
     emails: 'البريد',
     administration: 'الإدارة',
     section: { sales: 'البيع', marketing: 'التسويق', business: 'المنشأة' }, expand: 'إظهار الأسماء', collapse: 'طي القائمة',
@@ -1750,6 +1751,14 @@ export default {
     },
   },
 
+  taskBoard: {
+    title: 'مهامي', overdue: 'متأخرة', today: 'اليوم', upcoming: 'قادمة', all: 'الكل',
+    done: 'تم', postpone: 'أجّل', clear: 'ما عليك شي',
+    doneMsg: 'تم.', movedMsg: 'انتقلت للموعد الجديد.',
+    loadHint: 'اضغط على اسم عشان تشوف مهامه',
+    kind: { follow_up: 'متابعة', task: 'مهمة' },
+    when: { hour: 'بعد ساعة', tomorrow: 'بكرة', three: 'بعد ٣ أيام', week: 'الأسبوع الجاي' },
+  },
   tasks: {
     dueNow: 'مهام مستحقة الآن',
     title: 'المهام', new: 'مهمة جديدة', due: 'الموعد', priority: 'الأولوية', add: 'إضافة', done: 'تمّت',

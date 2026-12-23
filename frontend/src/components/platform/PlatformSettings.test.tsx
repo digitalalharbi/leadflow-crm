@@ -6,12 +6,13 @@ import * as api from '@/lib/api'
 import i18n from '@/i18n'
 
 const PAYLOAD = {
-  groups: ['marketing', 'meta'],
+  groups: ['marketing', 'mail', 'meta', 'mailbox'],
   settings: [
     { key: 'marketing.workspace', group: 'marketing', type: 'text', source: 'server', configured: true, value: 'mohtam' },
-    { key: 'meta.app_id', group: 'meta', type: 'text', source: 'console', configured: true, value: '12345' },
-    { key: 'meta.app_secret', group: 'meta', type: 'secret', source: 'console', configured: true, value: null },
-    { key: 'meta.verify_token', group: 'meta', type: 'secret', source: 'unset', configured: false, value: null },
+    { key: 'mail.smtp_host', group: 'mail', type: 'text', source: 'console', configured: true, value: 'smtp.example.test' },
+    { key: 'mail.smtp_password', group: 'mail', type: 'secret', source: 'console', configured: true, value: null },
+    { key: 'mail.reply_to', group: 'mail', type: 'text', source: 'unset', configured: false, value: null },
+    { key: 'meta.app_id', group: 'meta', type: 'text', source: 'console', configured: true, value: null, mask: '••••7890' },
   ],
 }
 
@@ -23,19 +24,20 @@ describe('the platform settings tab', () => {
   })
   beforeEach(() => vi.restoreAllMocks())
 
-  it('shows a secret as set without ever showing its value', async () => {
+  it('leaves the provider apps to their own screens and shows a secret as set without its value', async () => {
     vi.spyOn(api, 'apiGet').mockResolvedValue(PAYLOAD)
     renderWithProviders(<PlatformSettings />)
 
     expect(await screen.findByTestId('setting-input-marketing_workspace')).toHaveValue('mohtam')
+    expect(screen.queryByText('ميتا')).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByText('ميتا'))
-    expect(await screen.findByTestId('setting-input-meta_app_id')).toHaveValue('12345')
-    const secret = screen.getByTestId('setting-input-meta_app_secret')
+    fireEvent.click(screen.getByTestId('tab-mail'))
+    expect(await screen.findByTestId('setting-input-mail_smtp_host')).toHaveValue('smtp.example.test')
+    const secret = screen.getByTestId('setting-input-mail_smtp_password')
     expect(secret).toHaveAttribute('type', 'password')
     expect(secret).toHaveValue('')
     expect(secret).toHaveAttribute('placeholder', '••••••••')
-    expect(screen.getByTestId('setting-input-meta_verify_token')).not.toHaveAttribute('placeholder')
+    expect(screen.getByTestId('setting-input-mail_reply_to')).not.toHaveAttribute('placeholder')
   })
 
   it('sends only what changed, and hands a setting back to the server with null', async () => {
@@ -43,31 +45,14 @@ describe('the platform settings tab', () => {
     const patch = vi.spyOn(api, 'apiPatch').mockResolvedValue(PAYLOAD)
     renderWithProviders(<PlatformSettings />)
 
-    fireEvent.click(await screen.findByText('ميتا'))
+    fireEvent.click(await screen.findByTestId('tab-mail'))
     expect(screen.getByTestId('settings-save')).toBeDisabled()
 
-    fireEvent.change(await screen.findByTestId('setting-input-meta_verify_token'), { target: { value: 'a-new-token' } })
-    fireEvent.click(screen.getByTestId('setting-reset-meta_app_id'))
+    fireEvent.change(await screen.findByTestId('setting-input-mail_reply_to'), { target: { value: 'reply@example.test' } })
+    fireEvent.click(screen.getByTestId('setting-reset-mail_smtp_host'))
     fireEvent.click(screen.getByTestId('settings-save'))
 
     await waitFor(() => expect(patch).toHaveBeenCalled())
-    expect(patch).toHaveBeenCalledWith('/super-admin/settings', { values: { 'meta.verify_token': 'a-new-token', 'meta.app_id': null } })
-  })
-  it('shows what an app still lacks, tests only saved keys, and never prints a value', async () => {
-    const apps = { meta: { required: ['meta.app_id', 'meta.app_secret'], missing: [], ready: true, last_check: { code: 'rejected', at: '2026-12-20T10:00:00Z' }, capabilities: {} } }
-    vi.spyOn(api, 'apiGet').mockResolvedValue({ ...PAYLOAD, apps })
-    const post = vi.spyOn(api, 'apiPost').mockResolvedValue({ result: { code: 'accepted' }, apps: { meta: { ...apps.meta, last_check: { code: 'accepted', at: '2026-12-20T10:01:00Z' } } } })
-    renderWithProviders(<PlatformSettings />)
-
-    fireEvent.click(await screen.findByText('ميتا'))
-    expect(await screen.findByTestId('app-last-check')).toHaveTextContent('رفضتها المنصة')
-    fireEvent.click(screen.getByTestId('app-test'))
-
-    await waitFor(() => expect(post).toHaveBeenCalledWith('/super-admin/settings/meta/test'))
-    expect(await screen.findByText('قبلتها المنصة', { selector: '[data-testid="app-last-check"]' })).toBeInTheDocument()
-
-    // An unsaved draft would be testing keys the server does not have.
-    fireEvent.change(screen.getByTestId('setting-input-meta_verify_token'), { target: { value: 'new' } })
-    expect(screen.getByTestId('app-test')).toBeDisabled()
+    expect(patch).toHaveBeenCalledWith('/super-admin/settings', { values: { 'mail.reply_to': 'reply@example.test', 'mail.smtp_host': null } })
   })
 })

@@ -12,6 +12,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AdAccount;
 use App\Models\AdConnection;
 use App\Models\Integration;
+use App\Models\WebhookEndpoint;
 use App\Services\AuditLogger;
 use App\Services\Integrations\ApprovedCredentials;
 use App\Support\ApiResponse;
@@ -165,9 +166,11 @@ class AdConnectionController extends Controller
     public function leadsFrom(Request $request, string $platform)
     {
         $this->authorize('create', Integration::class);
-        abort_unless(isset(ApprovedCredentials::ACCOUNT_KEY[$platform]), 404);
+        $accountKey = ApprovedCredentials::ACCOUNT_KEY[$platform] ?? ($platform === 'x' ? 'account_id' : null);
+        abort_unless($accountKey !== null, 404);
         [$connection] = $this->connected($platform);
-        abort_unless($connection->exists && $connection->setting('via') === 'oauth', 422, 'Connect this platform by approving it first.');
+        // X has no approval to redo: it is connected with the workspace's own keys.
+        abort_unless($connection->exists && ($connection->setting('via') === 'oauth' || $platform === 'x'), 422, 'Connect this platform by approving it first.');
 
         $data = $request->validate([
             'account_id' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9_\-]+$/'],
@@ -181,13 +184,20 @@ class AdConnectionController extends Controller
             'status' => Integration::CONNECTED,
             'is_active' => true,
             'last_error' => null,
-            'credentials' => [ApprovedCredentials::ACCOUNT_KEY[$platform] => $data['account_id']],
+            'credentials' => [$accountKey => $data['account_id']],
             'config' => array_filter(['via' => 'ads', 'page_id' => $data['page_id'] ?? null] + ($integration->config ?? [])),
         ]);
         $integration->forceFill(['consecutive_failures' => 0, 'next_attempt_at' => null])->save();
         $this->audit->log('integration.from_approval', $request->user(), $integration, ['platform' => $platform]);
 
-        return ApiResponse::success(['ok' => true]);
+        // Snapchat sends its leads to us by webhook: the workspace's own address is made here, forms are added after.
+        $webhook = null;
+        if ($platform === 'snapchat') {
+            $endpoint = WebhookEndpoint::query()->where('integration_id', $integration->id)->where('is_active', true)->first() ?? WebhookEndpoint::issue($integration->id, 'Snapchat lead forms')[0];
+            $webhook = rtrim((string) config('integrations.app_url'), '/').'/api/v1/integrations/snapchat/webhook/'.$endpoint->key;
+        }
+
+        return ApiResponse::success(['ok' => true, 'webhook_url' => $webhook]);
     }
 
     /** @return array{AdConnection, AdPlatformAdapter} */

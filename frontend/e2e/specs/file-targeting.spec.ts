@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { choose } from '../fixtures/choose'
 import { ALPHA, PASSWORD } from '../fixtures/data'
 import { apiGet, apiLogin } from '../fixtures/api'
 import { authenticateAs } from '../fixtures/pages'
@@ -42,7 +43,7 @@ test.describe('File targeting', () => {
 
     await page.getByTestId('upload-targeting').locator('summary').click()
     await page.getByTestId('file-campaign').fill('حملة الشتاء')
-    await page.getByTestId('file-audience').selectOption('investor')
+    await choose(page, 'file-audience', { key: 'investor' })
     await page.getByTestId('file-stage-qualified').click()
 
     await page.locator('input[type="file"]').setInputFiles({

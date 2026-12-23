@@ -75,7 +75,7 @@ class AutomationCentreController extends Controller
             'reason' => ['nullable', Rule::in(FailureReasons::groups())],
         ]);
 
-        $ownMail = app(EmailManager::class)->provider() === 'smtp';
+        $ownMail = app(EmailManager::class)->ownsSender();
         $page = $this->centre->history($filters, viewer: $request->user());
 
         return ApiResponse::success([

@@ -127,6 +127,8 @@ function PlatformCard({ p, name, lang }: { p: PlatformHealth; name: string; lang
         {p.rejected > 0 && <Chip tone="bad" testId={`health-${p.platform}-rejected`}>{t('tracking.health.rejected', { count: p.rejected })}</Chip>}
         {p.duplicates > 0 && <Chip tone="warn" testId={`health-${p.platform}-duplicates`}>{t('tracking.health.duplicates', { count: p.duplicates })}</Chip>}
         {(p.missing_utm_percent ?? 0) > 0 && <Chip tone="warn" testId={`health-${p.platform}-utm`}>{t('tracking.health.noUtm', { percent: p.missing_utm_percent })}</Chip>}
+        {p.organic_unknown > 0 && <Chip tone="neutral" testId={`health-${p.platform}-organic`}>{t('tracking.health.organicUnknown', { count: p.organic_unknown })}</Chip>}
+        {p.sync_state === 'error' && <Chip tone="bad" testId={`health-${p.platform}-sync`}>{t('tracking.health.syncError')}</Chip>}
         {(p.unattributed_percent ?? 0) > 0 && <Chip tone="warn" testId={`health-${p.platform}-unattributed`}>{t('tracking.health.unattributed', { percent: p.unattributed_percent })}</Chip>}
       </ul>
 
@@ -141,6 +143,6 @@ function PlatformCard({ p, name, lang }: { p: PlatformHealth; name: string; lang
   )
 }
 
-function Chip({ tone, children, testId }: { tone: 'bad' | 'warn'; children: React.ReactNode; testId: string }) {
+function Chip({ tone, children, testId }: { tone: 'bad' | 'warn' | 'neutral'; children: React.ReactNode; testId: string }) {
   return <li data-testid={testId} className="rounded-full px-2 py-0.5" style={{ background: `color-mix(in srgb, ${TONE_VAR[tone]} 14%, transparent)`, color: TONE_VAR[tone] }}>{children}</li>
 }

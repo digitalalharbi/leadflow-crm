@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Mail, MessageCircle, Phone, RotateCw, Users } from 'lucide-react'
+import { ArrowLeft, Mail, MessageCircle, Phone, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, EmptyState, Skeleton } from '@/components/ui'
-import { decideHistory, fetchHistory, MAX_ATTEMPTS, type HistoryResult } from '@/features/automation'
+import { decideHistory, fetchHistory, type HistoryResult } from '@/features/automation'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { REASONS } from '@/features/messaging'
 import { FailureReason } from '@/components/messaging/FailureReason'
+import { RetryTimeline } from '@/components/automation/RetryTimeline'
 import { cn } from '@/lib/cn'
 
 const RESULTS: Array<HistoryResult | ''> = ['', 'completed', 'recovered', 'waiting', 'needs_human', 'failed', 'skipped']
@@ -131,14 +132,7 @@ export function ActionHistory({ initialResult = '', initialReason = '' }: { init
                     {t(`automation.result.${entry.result}`)}
                   </span>
                   {(entry.attempts ?? 1) > 1 && (
-                    <span
-                      className="inline-flex w-fit items-center gap-1 rounded-full bg-[var(--color-chrome-fill)] px-2 py-0.5 text-[0.8125rem] font-medium text-[var(--color-ink-muted)] lg:col-span-full"
-                      title={entry.next_retry_at ? t('automation.history.nextTry', { time: time(entry.next_retry_at) }) : t('automation.history.tries', { n: entry.attempts, max: MAX_ATTEMPTS })}
-                      data-testid="history-attempts"
-                    >
-                      <RotateCw className="size-3.5" aria-hidden />
-                      {t('automation.history.tries', { n: entry.attempts, max: MAX_ATTEMPTS })}
-                    </span>
+                    <span className="lg:col-span-full" data-testid="history-attempts"><RetryTimeline entry={entry} time={time} /></span>
                   )}
                   {entry.reason && (
                     <span className="lg:col-span-full" data-testid="history-reason"><FailureReason {...entry.reason} /></span>

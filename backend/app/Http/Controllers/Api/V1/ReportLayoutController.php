@@ -56,6 +56,35 @@ class ReportLayoutController extends Controller
         return ApiResponse::created(['layout' => $this->present($layout)]);
     }
 
+    /** Rename a saved layout: the one thing about it that is not already its content. */
+    public function update(Request $request, string $uuid)
+    {
+        $this->authorize('create', ReportShare::class);
+
+        $data = $request->validate(['name' => ['required', 'string', 'max:120']]);
+        $layout = ReportLayout::query()->where('uuid', $uuid)->firstOrFail();
+        $before = $layout->name;
+        $layout->update(['name' => $data['name']]);
+        $this->audit->log('report_layout.renamed', $request->user(), $layout, ['before' => ['name' => $before], 'after' => ['name' => $layout->name]]);
+
+        return ApiResponse::success(['layout' => $this->present($layout)]);
+    }
+
+    /** A copy to start from and change, leaving the original alone. */
+    public function duplicate(Request $request, string $uuid)
+    {
+        $this->authorize('create', ReportShare::class);
+
+        $source = ReportLayout::query()->where('uuid', $uuid)->firstOrFail();
+        $copy = ReportLayout::create([
+            'name' => mb_substr($source->name.' — نسخة', 0, 120),
+            'layout' => $source->layout, 'compare' => $source->compare, 'days' => $source->days, 'created_by' => $request->user()->id,
+        ]);
+        $this->audit->log('report_layout.duplicated', $request->user(), $copy, ['after' => ['name' => $copy->name], 'from' => $source->uuid]);
+
+        return ApiResponse::created(['layout' => $this->present($copy)]);
+    }
+
     public function destroy(Request $request, string $uuid)
     {
         $this->authorize('create', ReportShare::class);

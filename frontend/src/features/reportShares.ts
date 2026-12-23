@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiPatch, apiPost, http } from '@/lib/api'
+import { apiDelete, apiDownload, apiGet, apiPatch, apiPost, http } from '@/lib/api'
 
 export const REPORT_TEMPLATES = ['executive', 'executive_management', 'marketing', 'sales', 'client', 'investor', 'partner', 'management'] as const
 export type ReportTemplate = (typeof REPORT_TEMPLATES)[number]
@@ -135,6 +135,10 @@ export function fetchDraft(payload: ShareInput) {
 
 export const fetchLayouts = () => apiGet<{ layouts: ReportLayoutTemplate[] }>('/report-layouts')
 export const saveLayout = (payload: { name: string; layout: LayoutItem[]; compare: boolean; days: number }) => apiPost<{ layout: ReportLayoutTemplate }>('/report-layouts', payload)
+export const renameLayout = (id: string, name: string) => apiPatch<{ layout: ReportLayoutTemplate }>(`/report-layouts/${id}`, { name })
+export const duplicateLayout = (id: string) => apiPost<{ layout: ReportLayoutTemplate }>(`/report-layouts/${id}/duplicate`)
+/** The report as a spreadsheet: exactly what its preview shows this person. */
+export const exportShare = (id: string, format: 'csv' | 'xlsx', filename: string) => apiDownload(`/report-shares/${id}/export`, { format }, `${filename}.${format}`)
 export const deleteLayout = (id: string) => apiDelete<{ deleted: boolean }>(`/report-layouts/${id}`)
 
 export function createShare(payload: ShareInput) {

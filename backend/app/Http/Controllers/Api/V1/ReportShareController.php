@@ -7,6 +7,7 @@ use App\Domain\Mail\EmailDeliveries;
 use App\Domain\Mail\OutboundEmail;
 use App\Domain\Mail\ReportEmail;
 use App\Domain\Reports\LiveReport;
+use App\Domain\Reports\ReportExport;
 use App\Domain\Reports\ReportPresets;
 use App\Domain\Reports\ReportTemplates;
 use App\Enums\Platform;
@@ -22,6 +23,7 @@ use App\Support\TenantContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -304,6 +306,39 @@ class ReportShareController extends Controller
         $withheld = array_values(array_filter(array_keys(array_filter($share->sections ?? [])), fn (string $s) => ! $sees($s)));
 
         return ApiResponse::success(app(LiveReport::class)->build($share->setRelation('tenant', $request->user()->tenant), 'team', $sees) + ['withheld' => $withheld]);
+    }
+
+    /**
+     * The report as a spreadsheet: CSV or XLSX of exactly what the preview shows this viewer (a snapshot exports its
+     * frozen figures). Built from the already-gated payload, so a person without the cost section gets no cost rows.
+     */
+    public function export(Request $request, string $uuid)
+    {
+        $share = $this->shares()->where('uuid', $uuid)->with('partner')->firstOrFail();
+        $this->authorize('view', $share);
+        $format = $request->validate(['format' => ['sometimes', Rule::in(['csv', 'xlsx'])]])['format'] ?? 'csv';
+
+        $sees = fn (string $section) => Permissions::sees($request->user(), "report.section.{$section}");
+        $payload = $share->isSnapshot() && is_array($share->frozen_payload)
+            ? $share->frozen_payload
+            : app(LiveReport::class)->build($share->setRelation('tenant', $request->user()->tenant), 'team', $sees);
+
+        $locale = (string) ($request->user()->locale ?? 'ar');
+        $name = (Str::slug($share->name) ?: 'report').'-'.now()->toDateString().'.'.$format;
+        $this->audit->log('report_share.exported', $request->user(), $share, ['format' => $format]);
+
+        if ($format === 'xlsx') {
+            $path = tempnam(sys_get_temp_dir(), 'rep');
+            ReportExport::xlsx($payload, $locale, $path, mb_substr($share->name, 0, 31));
+
+            return response()->download($path, $name, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])->deleteFileAfterSend(true);
+        }
+
+        return response()->streamDownload(function () use ($payload, $locale) {
+            $out = fopen('php://output', 'w');
+            ReportExport::csv($payload, $locale, $out);
+            fclose($out);
+        }, $name, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     /**

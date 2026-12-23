@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
+import { Hint } from '@/components/boards/Hint'
 import { AUDIENCES, FILE_STAGES, type Audience } from '@/features/files'
-import { Input, Select } from '@/components/ui'
+import { Input, ChoiceSelect } from '@/components/ui'
 import { cn } from '@/lib/cn'
 
 export interface Targeting {
@@ -33,7 +34,7 @@ export function FileTargeting({ value, onChange }: { value: Targeting; onChange:
           data-testid="file-campaign"
           onChange={(e) => onChange({ ...value, campaign: e.target.value })}
         />
-        <Select
+        <ChoiceSelect
           label={t('files.audience')}
           value={value.audience}
           data-testid="file-audience"
@@ -43,12 +44,12 @@ export function FileTargeting({ value, onChange }: { value: Targeting; onChange:
           {AUDIENCES.map((audience) => (
             <option key={audience} value={audience}>{t(`files.audienceOf.${audience}`)}</option>
           ))}
-        </Select>
+        </ChoiceSelect>
       </div>
 
       <fieldset className="space-y-1.5">
         <legend className="t-small font-medium">{t('files.stages')}</legend>
-        <p className="t-caption">{t('files.stagesHint')}</p>
+        <Hint text={t('files.stagesHint')} />
         <div className="flex flex-wrap gap-1.5" data-testid="file-stages">
           {FILE_STAGES.map((stage) => {
             const chosen = value.stages.includes(stage)

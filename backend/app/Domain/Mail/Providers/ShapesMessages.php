@@ -26,6 +26,10 @@ trait ShapesMessages
             $message->replyTo($email->replyTo);
         }
 
+        foreach ($email->attachments as $file) {
+            $message->attachData($file['data'], $file['name'], ['mime' => $file['mime']]);
+        }
+
         $symfony = $message->getSymfonyMessage();
 
         if ($email->text !== null) {

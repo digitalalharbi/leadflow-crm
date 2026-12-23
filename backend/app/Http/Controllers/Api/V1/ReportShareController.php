@@ -79,6 +79,7 @@ class ReportShareController extends Controller
             'days' => $data['days'] ?? $preset['days'] ?? 30,
             'filters' => $this->filters($data),
             'default_view' => $data['default_view'] ?? null,
+            'allow_download' => (bool) ($data['allow_download'] ?? false),
             'project_id' => $this->projectId($data),
             'partner_id' => $this->partnerId($data),
             'expires_at' => $data['expires_at'] ?? null,
@@ -98,8 +99,8 @@ class ReportShareController extends Controller
         $share = $this->shares()->where('uuid', $uuid)->firstOrFail();
         $this->authorize('update', $share);
 
-        // A snapshot can be renamed, and that is all: what it shows is what it showed.
-        abort_if($share->isSnapshot() && array_diff(array_keys($request->all()), ['name']) !== [], 422, 'A snapshot cannot be changed.');
+        // A snapshot can be renamed and have its download switched, and that is all: what it shows is what it showed.
+        abort_if($share->isSnapshot() && array_diff(array_keys($request->all()), ['name', 'allow_download']) !== [], 422, 'A snapshot cannot be changed.');
 
         $data = $this->validated($request, partial: true);
         $before = $this->trail($share);
@@ -121,7 +122,7 @@ class ReportShareController extends Controller
             $share->filters = $this->filters($data);
         }
 
-        foreach (['compare', 'refresh_seconds', 'default_view'] as $field) {
+        foreach (['compare', 'refresh_seconds', 'default_view', 'allow_download'] as $field) {
             if (array_key_exists($field, $data)) {
                 $share->{$field} = $data[$field];
             }
@@ -238,7 +239,7 @@ class ReportShareController extends Controller
 
     private function copyOf(Request $request, ReportShare $source, string $name): ReportShare
     {
-        $copy = new ReportShare($source->only(['template', 'sections', 'layout', 'compare', 'refresh_seconds', 'days', 'project_id', 'partner_id', 'filters', 'default_view']) + [
+        $copy = new ReportShare($source->only(['template', 'sections', 'layout', 'compare', 'refresh_seconds', 'days', 'project_id', 'partner_id', 'filters', 'default_view', 'allow_download']) + [
             'name' => mb_substr($name, 0, 190), 'created_by' => $request->user()->id,
         ]);
         $copy->rotateToken();
@@ -419,6 +420,7 @@ class ReportShareController extends Controller
             'compare' => ['sometimes', 'boolean'],
             'refresh_seconds' => ['sometimes', 'integer', Rule::in([30, 60, 300, 900])],
             'default_view' => ['sometimes', 'nullable', Rule::in(['page', 'slides'])],
+            'allow_download' => ['sometimes', 'boolean'],
             'days' => ['sometimes', 'integer', 'min:1', 'max:365'],
             'project_id' => ['sometimes', 'nullable', 'uuid'],
             'partner_id' => ['sometimes', 'nullable', 'uuid'],
@@ -508,7 +510,7 @@ class ReportShareController extends Controller
     {
         return [
             'name' => $share->name, 'template' => $share->template, 'sections' => $share->sections, 'days' => $share->days,
-            'filters' => $share->filters,
+            'filters' => $share->filters, 'allow_download' => (bool) $share->allow_download,
             'project_id' => $share->project_id, 'partner_id' => $share->partner_id, 'expires_at' => $share->expires_at?->toIso8601String(), 'has_password' => $share->hasPassword(),
         ];
     }
@@ -529,6 +531,7 @@ class ReportShareController extends Controller
             'days' => $share->days,
             'filters' => $share->filters,
             'default_view' => $share->default_view ?? 'page',
+            'allow_download' => (bool) $share->allow_download,
             'project' => $share->relationLoaded('project') && $share->project ? ['id' => $share->project->uuid, 'name' => $share->project->name] : null,
             'url' => $share->url(),
             'status' => $share->status(),

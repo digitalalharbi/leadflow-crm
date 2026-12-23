@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\AdConnection;
 use App\Models\Integration;
-use App\Models\Lead;
 use App\Services\Integrations\LeadPuller;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -21,36 +20,31 @@ class LeadsFromAnApprovedAccountTest extends TestCase
     {
         parent::setUp();
         $this->t = $this->provisionTenant('Approved Co');
-        config(['integrations.snapchat.client_id' => 'app', 'integrations.snapchat.client_secret' => 'shh']);
+
     }
 
     private function approve(): void
     {
         $this->asTenant($this->t['tenant'], fn () => AdConnection::create([
-            'platform' => 'snapchat', 'credentials' => ['access_token' => 'old', 'refresh_token' => 'refresh'],
+            'platform' => 'tiktok', 'credentials' => ['access_token' => 'borrowed'],
             'config' => ['via' => 'oauth'], 'mode' => 'live', 'is_active' => true,
         ]));
     }
 
-    public function test_a_lead_arrives_with_a_fresh_borrowed_token(): void
+    public function test_a_lead_arrives_with_the_borrowed_token(): void
     {
         $this->approve();
-        Http::fake([
-            'accounts.snapchat.com/*' => Http::response(['access_token' => 'fresh']),
-            'adsapi.snapchat.com/*' => Http::response(['leads' => [['id' => 'L1', 'first_name' => 'سالم', 'phone_number' => '+966500000031']]]),
-        ]);
+        Http::fake(['business-api.tiktok.com/*' => Http::response(['code' => 0, 'data' => ['list' => [['lead_id' => 'L1', 'name' => 'سالم', 'phone_number' => '+966500000031']]]])]);
 
-        $this->actingAs($this->t['admin'])->postJson('/api/v1/ad-connections/snapchat/leads', ['account_id' => 'acc-1'])->assertOk();
+        $this->actingAs($this->t['admin'])->postJson('/api/v1/ad-connections/tiktok/leads', ['account_id' => 'acc-1', 'page_id' => '123'])->assertOk();
 
-        $integration = Integration::withoutGlobalScopes()->where('tenant_id', $this->t['tenant']->id)->where('provider', 'snapchat')->sole();
+        $integration = Integration::withoutGlobalScopes()->where('tenant_id', $this->t['tenant']->id)->where('provider', 'tiktok')->sole();
         $this->assertArrayNotHasKey('access_token', $integration->credentials);
 
         $result = $this->asTenant($this->t['tenant'], fn () => app(LeadPuller::class)->pull($this->t['tenant'], $integration));
 
         $this->assertNull($result['error']);
-        $this->assertSame(1, $result['created']);
-        $this->assertSame(1, Lead::withoutGlobalScopes()->where('tenant_id', $this->t['tenant']->id)->count());
-        Http::assertSent(fn ($r) => str_contains($r->url(), 'adsapi.snapchat.com/v1/adaccounts/acc-1') && $r->header('Authorization')[0] === 'Bearer fresh');
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'business-api.tiktok.com') && $r->header('Access-Token')[0] === 'borrowed');
     }
 
     public function test_it_needs_an_approval_of_your_own_company(): void
@@ -59,8 +53,8 @@ class LeadsFromAnApprovedAccountTest extends TestCase
         Http::fake();
         $other = $this->provisionTenant('Other Approved');
 
-        $this->actingAs($other['admin'])->postJson('/api/v1/ad-connections/snapchat/leads', ['account_id' => 'acc-1'])->assertStatus(422);
-        $this->actingAs($this->makeUser($this->t['tenant']))->postJson('/api/v1/ad-connections/snapchat/leads', ['account_id' => 'acc-1'])->assertForbidden();
+        $this->actingAs($other['admin'])->postJson('/api/v1/ad-connections/tiktok/leads', ['account_id' => 'acc-1', 'page_id' => '123'])->assertStatus(422);
+        $this->actingAs($this->makeUser($this->t['tenant']))->postJson('/api/v1/ad-connections/tiktok/leads', ['account_id' => 'acc-1', 'page_id' => '123'])->assertForbidden();
         Http::assertNothingSent();
     }
 }

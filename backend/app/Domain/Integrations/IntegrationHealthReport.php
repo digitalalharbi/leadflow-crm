@@ -2,7 +2,9 @@
 
 namespace App\Domain\Integrations;
 
+use App\Domain\Mail\Mailbox\Mailbox;
 use App\Enums\IntegrationProvider;
+use App\Models\AdConnection;
 use App\Models\Call;
 use App\Models\Integration;
 use App\Models\LeadMessage;
@@ -60,7 +62,7 @@ class IntegrationHealthReport
             return $row;
         }, array_merge(
             $this->leadSources(),
-            [$this->sheets(), $this->whatsapp(), $this->email(), $this->calls(), $this->github()],
+            [$this->sheets(), $this->whatsapp(), $this->email(), $this->mailbox(), $this->calls(), $this->github()],
         ));
     }
 
@@ -79,6 +81,7 @@ class IntegrationHealthReport
             'whatsapp' => app(WhatsappManager::class)->isLive(app(WhatsappManager::class)->integration()),
             'calls' => (bool) $row['configured'],
             'email' => (bool) $row['configured'],
+            'mailbox' => (bool) $row['connected'],
             'github' => (bool) $row['connected'],
             default => (bool) $row['configured'],
         };
@@ -99,6 +102,7 @@ class IntegrationHealthReport
             IntegrationProvider::GoogleAds,
             IntegrationProvider::Snapchat,
             IntegrationProvider::LinkedIn,
+            IntegrationProvider::X,
             IntegrationProvider::GenericWebhook,
         ];
 
@@ -129,7 +133,7 @@ class IntegrationHealthReport
                 'events' => (int) ($integration?->leads_received ?? 0),
                 'next_sync_at' => $this->nextPull($provider, $integration)?->toIso8601String(),
                 // The source refused the credential itself: only connecting again helps.
-                'needs_reconnect' => $integration !== null && $integration->status === Integration::ERROR,
+                'needs_reconnect' => ($integration !== null && $integration->status === Integration::ERROR) || $this->approvalNeedsReconnect($integration),
                 // How this one arrives, which is what a reader needs to know
                 // before asking why nothing has.
                 'flow' => $provider === IntegrationProvider::GoogleAds ? 'pull' : 'webhook',
@@ -153,6 +157,18 @@ class IntegrationHealthReport
         }
 
         return $rows;
+    }
+
+    /** A source that borrows an approved ad account's token is as dead as that approval. */
+    private function approvalNeedsReconnect(?Integration $integration): bool
+    {
+        if ($integration === null || ($integration->config['via'] ?? null) !== 'ads') {
+            return false;
+        }
+
+        $platform = $integration->provider instanceof \BackedEnum ? $integration->provider->value : (string) $integration->provider;
+
+        return AdConnection::query()->where('platform', $platform)->where('is_active', true)->first()?->setting('needs_reconnect') === true;
     }
 
     /** When this source is next asked: after its back-off, else the next five-minute round. Null if it is not asked. */
@@ -278,7 +294,7 @@ class IntegrationHealthReport
         $live = $manager->isLive($integration);
 
         $heard = LeadMessage::where('channel', 'email')
-            ->whereIn('provider', ['smtp', 'platform'])
+            ->whereIn('provider', ['smtp', 'platform', 'gmail', 'outlook'])
             ->whereNotNull('read_at')
             ->latest('read_at')
             ->first();
@@ -297,6 +313,53 @@ class IntegrationHealthReport
             'blocker' => match (true) {
                 $heard !== null => null,
                 ! $live && $manager->provider() === 'mock' => 'credentials_missing',
+                default => 'awaiting_first_event',
+            },
+        ];
+    }
+
+    /**
+     * The workspace's own Gmail or Outlook account.
+     *
+     * Evidence is a customer's reply that the sync read out of the real mailbox and matched to a lead of this
+     * workspace, or an email we sent through it that the customer's client opened. The provider accepting a test
+     * message proves the grant and our code; it does not prove a customer is on the other end.
+     */
+    private function mailbox(): array
+    {
+        $connection = $this->integration(IntegrationProvider::Gmail->value);
+        $outlook = $this->integration(IntegrationProvider::Outlook->value);
+
+        // One mailbox sends for a workspace; when both rows exist the connected one is the one that counts.
+        if ($outlook !== null && ($connection === null || $connection->status !== Integration::CONNECTED)) {
+            $connection = $outlook;
+        }
+
+        $provider = $connection !== null ? Mailbox::providerOf($connection) : null;
+        $linked = filled($connection?->credentials['refresh_token'] ?? null);
+
+        $reply = $linked ? LeadMessage::where('channel', 'email')->where('direction', 'inbound')->where('provider', $provider)->latest('id')->first() : null;
+        $opened = $linked ? LeadMessage::where('channel', 'email')->where('provider', $provider)->whereNotNull('read_at')->latest('read_at')->first() : null;
+        $evidence = $reply?->created_at ?? $opened?->read_at;
+        $reconnect = Mailbox::needsReconnect($connection);
+
+        return [
+            'key' => 'mailbox',
+            'kind' => 'messaging',
+            'connected' => $linked && $connection->status === Integration::CONNECTED,
+            'configured' => $linked,
+            'last_event_at' => $evidence?->toIso8601String(),
+            'last_sync_at' => $connection?->last_synced_at?->toIso8601String(),
+            'last_error' => $connection?->last_error,
+            'events' => $linked ? (int) LeadMessage::where('channel', 'email')->where('provider', $provider)->count() : 0,
+            'flow' => 'outbound',
+            'needs_reconnect' => $reconnect,
+            'verification' => $evidence ? self::EXTERNALLY_VERIFIED : self::IMPLEMENTED,
+            'blocker' => match (true) {
+                $evidence !== null => null,
+                $reconnect => 'needs_reconnect',
+                ! $linked && blank(config('integrations.mailbox_google.client_id')) && blank(config('integrations.mailbox_microsoft.client_id')) => 'platform_not_configured',
+                ! $linked => 'not_connected',
                 default => 'awaiting_first_event',
             },
         ];

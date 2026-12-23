@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { choose } from '../fixtures/choose'
 import { apiGet, apiLogin } from '../fixtures/api'
 import { ALPHA } from '../fixtures/data'
 import { authenticateAs } from '../fixtures/pages'
@@ -20,7 +21,7 @@ test.describe('Tracking hub', () => {
     await page.getByRole('tab', { name: 'النماذج' }).click()
     await page.getByTestId('new-form').click()
     await page.getByTestId('new-form-name').fill('نموذج الاهتمام — الياسمين')
-    await page.getByTestId('new-form-project').selectOption({ label: ALPHA.projects[0] })
+    await choose(page, 'new-form-project', { label: ALPHA.projects[0] })
     await page.getByTestId('template-real_estate_interest').click()
     await page.getByTestId('new-form-create').click()
     await expect(page.getByTestId('form-builder')).toBeVisible()
@@ -33,12 +34,12 @@ test.describe('Tracking hub', () => {
     await page.getByRole('tab', { name: 'الروابط' }).click()
     await page.getByTestId('new-link').click()
     await expect(page.getByTestId('wizard-next')).toBeDisabled()
-    await page.getByTestId('wizard-project').selectOption({ label: ALPHA.projects[0] })
+    await choose(page, 'wizard-project', { label: ALPHA.projects[0] })
     await page.getByTestId('wizard-next').click()
     await page.getByTestId('wizard-channel-meta').click()
     await page.getByTestId('wizard-name').fill('إعلان ميتا الرئيسي')
     await page.getByTestId('wizard-next').click()
-    await page.getByTestId('wizard-form').selectOption({ label: 'نموذج الاهتمام — الياسمين' })
+    await choose(page, 'wizard-form', { label: 'نموذج الاهتمام — الياسمين' })
     await page.getByTestId('wizard-next').click()
     await expect(page.getByTestId('wizard-utm-source')).toHaveValue('facebook')
     await page.getByTestId('wizard-next').click()
@@ -108,7 +109,7 @@ test.describe('Tracking hub', () => {
     await page.goto('/tracking')
     await page.getByRole('tab', { name: 'الوجهات' }).click()
     await page.getByTestId('new-destination').click()
-    await page.getByTestId('destination-kind').selectOption('ga4')
+    await choose(page, 'destination-kind', { key: 'ga4' })
     await page.getByTestId('destination-name').fill('تحليلات الموقع')
     await page.getByTestId('config-measurement_id').fill('G-ABCD1234')
     await page.getByTestId('destination-enabled').check()

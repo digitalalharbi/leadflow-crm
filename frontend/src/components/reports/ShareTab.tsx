@@ -246,6 +246,7 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
   const [compare, setCompare] = useState(share?.compare ?? false)
   const [refreshSeconds, setRefreshSeconds] = useState(String(share?.refresh_seconds ?? 60))
   const [defaultView, setDefaultView] = useState<'page' | 'slides'>(share?.default_view ?? 'page')
+  const [allowDownload, setAllowDownload] = useState(share?.allow_download ?? false)
   const [dragging, setDragging] = useState<number | null>(null)
   const [days, setDays] = useState(share?.filters?.from ? 'custom' : String(share?.days ?? 30))
   const [from, setFrom] = useState(share?.filters?.from ?? '')
@@ -297,6 +298,7 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
         compare,
         refresh_seconds: Number(refreshSeconds) || 60,
         default_view: defaultView,
+        allow_download: allowDownload,
         days: Number(days) || 30,
         filters: (days === 'custom' && from && to) || platforms.length
           ? { ...(days === 'custom' && from && to ? { from, to } : {}), ...(platforms.length ? { platforms } : {}) }
@@ -500,6 +502,10 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
             options={[30, 60, 300, 900].map((v) => ({ key: String(v), label: t(`share.refreshEvery.${v}`) }))} />
           <OptionChips label={t('share.public.view')} value={defaultView} testId="share-default-view" onChange={(k) => setDefaultView(k === 'slides' ? 'slides' : 'page')}
             options={[{ key: 'page', label: t('share.public.page') }, { key: 'slides', label: t('share.public.slides') }]} />
+          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-1.5 hover:bg-[var(--color-surface-muted)]">
+            <span className="t-small">{t('share.allowDownload')}</span>
+            <input type="checkbox" role="switch" checked={allowDownload} data-testid="share-allow-download" onChange={(e) => setAllowDownload(e.target.checked)} className="size-4 accent-[var(--brand)]" />
+          </label>
         </fieldset>
 
         <div className="grid gap-3 sm:grid-cols-2">
@@ -673,6 +679,7 @@ function ScheduleDialog({ share, onClose, onChanged }: { share: ReportShare | nu
   const [hour, setHour] = useState('8')
   const [recipients, setRecipients] = useState('')
   const [message, setMessage] = useState('')
+  const [attach, setAttach] = useState<'' | 'xlsx' | 'csv'>('')
 
   const key = ['report-schedules', share?.id]
   const { data } = useQuery({ queryKey: key, queryFn: () => fetchSchedules(share!.id), enabled: share !== null })
@@ -681,7 +688,7 @@ function ScheduleDialog({ share, onClose, onChanged }: { share: ReportShare | nu
 
   const add = useMutation({
     mutationFn: () => createSchedule(share!.id, {
-      frequency, send_hour: Number(hour), recipients: list, message: message || null,
+      frequency, send_hour: Number(hour), recipients: list, message: message || null, attach: attach || null,
       ...(frequency === 'weekly' ? { weekday: Number(weekday) } : {}), ...(frequency === 'monthly' ? { month_day: Number(monthDay) } : {}),
     }),
     onSuccess: () => { setRecipients(''); setMessage(''); toast(t('schedule.created'), 'success'); done() },
@@ -715,7 +722,7 @@ function ScheduleDialog({ share, onClose, onChanged }: { share: ReportShare | nu
               <li key={s.id} data-testid={`schedule-${s.id}`} data-enabled={s.enabled} className="flex flex-wrap items-center gap-2 rounded-lg bg-[var(--color-surface-muted)] px-2.5 py-1.5">
                 <span className="t-small min-w-0 flex-1">
                   <strong>{t(`schedule.frequency.${s.frequency}`)}</strong> · {when(s)}
-                  <span className="t-caption block">{t('schedule.to', { count: s.recipients.length })}{s.next_run_at ? ` · ${t('schedule.next', { when: formatLastSeen(s.next_run_at, i18n.language) })}` : ''}{s.last_status === 'stopped' ? ` · ${t('schedule.stopped')}` : ''}</span>
+                  <span className="t-caption block">{t('schedule.to', { count: s.recipients.length })}{s.next_run_at ? ` · ${t('schedule.next', { when: formatLastSeen(s.next_run_at, i18n.language) })}` : ''}{s.attach ? ` · ${s.attach === 'xlsx' ? 'Excel' : 'CSV'}` : ''}{s.last_status === 'stopped' ? ` · ${t('schedule.stopped')}` : ''}</span>
                 </span>
                 <label className="flex cursor-pointer items-center gap-1.5 text-[0.875rem]">
                   <input type="checkbox" role="switch" checked={s.enabled} data-testid={`schedule-enabled-${s.id}`} onChange={(e) => toggle.mutate({ id: s.id, enabled: e.target.checked })} className="size-4 accent-[var(--brand)]" />
@@ -747,6 +754,10 @@ function ScheduleDialog({ share, onClose, onChanged }: { share: ReportShare | nu
         </div>
 
         <Textarea label={t('emailDelivery.recipients')} hint={t('schedule.recipientsHint')} dir="ltr" rows={2} value={recipients} onChange={(e) => setRecipients(e.target.value)} data-testid="schedule-recipients" />
+        {!share?.has_password && (
+          <OptionChips label={t('schedule.attach')} value={attach} testId="schedule-attach" onChange={(k) => setAttach(k === 'xlsx' || k === 'csv' ? k : '')}
+            options={[{ key: '', label: t('schedule.attachNone') }, { key: 'xlsx', label: 'Excel' }, { key: 'csv', label: 'CSV' }]} />
+        )}
         <Textarea label={t('emailDelivery.message')} rows={2} value={message} onChange={(e) => setMessage(e.target.value)} />
       </div>
     </Modal>

@@ -40,7 +40,7 @@ final class LogMailer implements MailerProvider
 
         Log::info('email.logged', [
             'id' => $id, 'to' => $email->toEmail, 'subject' => $email->subject, 'tags' => $email->tags,
-            'reply_to' => $email->replyTo, 'headers' => array_keys($email->headers),
+            'reply_to' => $email->replyTo, 'headers' => array_keys($email->headers), 'attachments' => array_column($email->attachments, 'name'),
         ]);
 
         return DeliveryResult::logged($id);

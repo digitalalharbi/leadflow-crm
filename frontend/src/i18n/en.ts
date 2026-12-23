@@ -1851,7 +1851,7 @@ export default {
     title: 'Campaigns', name: 'Campaign name', template: 'Message', who: 'Who', source: 'Source', project: 'Project', delivery: { pending: 'Waiting', sent: 'Sent', delivered: 'Delivered', read: 'Opened', failed: 'Failed' }, save: 'Save as draft', empty: 'No campaigns yet',
     audience: '{{n}} leads', approve: 'Approve and send ({{n}})', cancel: 'Cancel', saved: 'Draft saved.', approved: 'Approved, sending has started.',
     result: 'Sent {{sent}} · skipped {{skipped}}',
-    state: { draft: 'Draft', approved: 'Approved', scheduled: 'Scheduled', sending: 'Sending', done: 'Done', cancelled: 'Cancelled' },
+    state: { draft: 'Draft', approved: 'Approved', scheduled: 'Scheduled', sending: 'Sending', done: 'Done', cancelled: 'Cancelled', failed: 'Failed' },
     start: { label: 'Start', now: 'Now', evening: 'Today 6 PM', morning: 'Tomorrow 9 AM', pick: 'Pick a time' },
     approveLater: 'Approve and schedule ({{n}})', cancelSchedule: 'Cancel schedule', scheduledToast: 'Approved. It will start at the time you chose.',
     engagement: { opened: 'Opens', clicked: 'Clicks', note: 'Email opens and clicks are not tracked yet, so no rate is shown.' },

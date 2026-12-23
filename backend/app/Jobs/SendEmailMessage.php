@@ -12,10 +12,12 @@ use App\Services\Email\EmailManager;
 use App\Services\Email\LeadEmailLayout;
 use App\Services\Email\TrackedLinks;
 use App\Services\Leads\ActivityLogger;
+use App\Support\JobFailures;
 use App\Support\TenantContext;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Sends one email that is already written down.
@@ -194,5 +196,17 @@ class SendEmailMessage implements ShouldQueue
             ->value('provider_message_id');
 
         return $previous ? trim((string) $previous, '<> ') : null;
+    }
+
+    /** A crash after the message was claimed leaves it "pending", which tells the rep it is on its way: it is failed with a reason. */
+    public function failed(?Throwable $e): void
+    {
+        $message = LeadMessage::withoutGlobalScopes()->find($this->messageId);
+
+        if ($message && $message->status === MessageStatus::Pending) {
+            $this->fail_($message, 'job_failed', 'The send stopped before the email left.');
+        }
+
+        JobFailures::record($message?->tenant_id, 'SendEmailMessage', $e, $message);
     }
 }

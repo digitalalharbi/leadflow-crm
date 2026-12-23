@@ -2,6 +2,8 @@
 
 namespace App\Domain\Mail\Mailbox;
 
+use App\Domain\Mail\BounceRecorder;
+use App\Domain\Mail\DeliveryReport;
 use App\Domain\Mail\InboundEmailRecorder;
 use App\Enums\MessageChannel;
 use App\Enums\MessageDirection;
@@ -32,14 +34,14 @@ class MailboxInbox
     /** Pages of fifty read per run: a mailbox that has been silent for a day is caught up in a few runs, not one long one. */
     private const PAGES = 4;
 
-    public function __construct(private MailboxTokens $tokens, private InboundEmailRecorder $recorder) {}
+    public function __construct(private MailboxTokens $tokens, private InboundEmailRecorder $recorder, private BounceRecorder $bounces) {}
 
     /**
-     * @return array{looked:int, recorded:int, duplicate:int, unmatched:int, skipped:int, failed:?string}
+     * @return array{looked:int, recorded:int, duplicate:int, unmatched:int, skipped:int, bounced:int, failed:?string}
      */
     public function sync(Integration $connection): array
     {
-        $result = ['looked' => 0, 'recorded' => 0, 'duplicate' => 0, 'unmatched' => 0, 'skipped' => 0, 'failed' => null];
+        $result = ['looked' => 0, 'recorded' => 0, 'duplicate' => 0, 'unmatched' => 0, 'skipped' => 0, 'bounced' => 0, 'failed' => null];
         $provider = Mailbox::providerOf($connection);
         $since = Carbon::parse((string) ($connection->config['inbound_cursor'] ?? now()->toIso8601String()));
         $address = strtolower((string) ($connection->config['address'] ?? ''));
@@ -60,6 +62,14 @@ class MailboxInbox
             $result['looked']++;
             $latest = $message['received_at']->greaterThan($latest) ? $message['received_at'] : $latest;
 
+            // A mail system telling us an address is dead: recorded against the email we sent it and its lead, never answered.
+            if ($message['bounce'] && ($report = DeliveryReport::parse($message['notice'])) !== null) {
+                $outcome = $this->bounces->recordInWorkspace($report['email'], $report['reason'], $message['original_ids'], $connection->id);
+                $result[$outcome === 'bounces' ? 'bounced' : ($outcome === 'duplicate' ? 'duplicate' : 'unmatched')]++;
+
+                continue;
+            }
+
             if ($message['auto'] || $message['from'] === '' || $message['from'] === $address) {
                 $result['skipped']++;
 
@@ -74,7 +84,7 @@ class MailboxInbox
                 continue;
             }
 
-            $outcome = $this->recorder->record($lead, $provider, $message['id'], $message['subject'], $message['body']);
+            $outcome = $this->recorder->record($lead, $provider, $message['id'], $message['subject'], $message['body'], $connection->id);
             $result[$outcome]++;
         }
 
@@ -127,7 +137,7 @@ class MailboxInbox
             ?? $candidates->sortByDesc(fn (Lead $l) => $l->last_contact_at?->timestamp ?? 0)->first();
     }
 
-    /** @param  array{looked:int, recorded:int, duplicate:int, unmatched:int, skipped:int, failed:?string}  $result */
+    /** @param  array{looked:int, recorded:int, duplicate:int, unmatched:int, skipped:int, bounced:int, failed:?string}  $result */
     private function failed(Integration $connection, array $result, string $reason): array
     {
         $failures = (int) $connection->consecutive_failures + 1;
@@ -199,12 +209,39 @@ class MailboxInbox
             $text = ReplyText::fromHtml($this->gmailPart((array) ($m['payload'] ?? []), 'text/html'));
         }
 
+        // The whole notice, read only when it came from a mail system: nothing of a person's mail is gathered here.
+        $notice = $this->isMailSystem($headers) ? $this->gmailEverything((array) ($m['payload'] ?? [])) : '';
+
         return $this->shape(
             (string) ($m['id'] ?? ''),
             $headers,
             $text,
             Carbon::createFromTimestampMs((int) ($m['internalDate'] ?? now()->getTimestampMs())),
+            $notice,
         );
+    }
+
+    /** Every part of a notice as text, with the headers of the original message it carries (that is where its Message-ID is). */
+    private function gmailEverything(array $part): string
+    {
+        $out = '';
+
+        foreach ((array) ($part['headers'] ?? []) as $h) {
+            $out .= ($h['name'] ?? '').': '.($h['value'] ?? '')."\n";
+        }
+
+        $mime = (string) ($part['mimeType'] ?? '');
+
+        if (filled($part['body']['data'] ?? null) && (str_starts_with($mime, 'text/') || str_starts_with($mime, 'message/'))) {
+            $text = (string) base64_decode(strtr((string) $part['body']['data'], '-_', '+/'));
+            $out .= ($mime === 'text/html' ? ReplyText::fromHtml($text) : $text)."\n";
+        }
+
+        foreach ((array) ($part['parts'] ?? []) as $child) {
+            $out .= $this->gmailEverything((array) $child);
+        }
+
+        return $out;
     }
 
     private function gmailPart(array $part, string $mime): string
@@ -255,7 +292,18 @@ class MailboxInbox
                 $body = (string) ($m['uniqueBody']['content'] ?? $m['body']['content'] ?? '');
                 $isHtml = strtolower((string) ($m['uniqueBody']['contentType'] ?? $m['body']['contentType'] ?? 'text')) === 'html';
 
-                $out[] = $this->shape((string) ($m['id'] ?? ''), $headers, $isHtml ? ReplyText::fromHtml($body) : $body, Carbon::parse((string) ($m['receivedDateTime'] ?? now())));
+                $text = $isHtml ? ReplyText::fromHtml($body) : $body;
+                $notice = '';
+
+                if ($this->isMailSystem($headers)) {
+                    foreach ((array) ($m['internetMessageHeaders'] ?? []) as $h) {
+                        $notice .= ($h['name'] ?? '').': '.($h['value'] ?? '')."\n";
+                    }
+
+                    $notice .= $text;
+                }
+
+                $out[] = $this->shape((string) ($m['id'] ?? ''), $headers, $text, Carbon::parse((string) ($m['receivedDateTime'] ?? now())), $notice);
             }
 
             // The next page carries the whole query already.
@@ -269,7 +317,7 @@ class MailboxInbox
     // ------------------------------------------------------------------- shared
 
     /** @param  array<string,string>  $headers  lower-cased header name => value */
-    private function shape(string $id, array $headers, string $text, Carbon $at): array
+    private function shape(string $id, array $headers, string $text, Carbon $at, string $notice = ''): array
     {
         $from = strtolower(trim((string) (preg_match('/<([^>]+)>/', $headers['from'] ?? '', $m) ? $m[1] : ($headers['from'] ?? ''))));
         $auto = strtolower($headers['auto-submitted'] ?? 'no') !== 'no'
@@ -285,7 +333,24 @@ class MailboxInbox
             'references' => array_values(array_filter(array_map(fn (string $r) => trim($r, '<> '), preg_split('/[\s,]+/', trim(($headers['in-reply-to'] ?? '').' '.($headers['references'] ?? ''))) ?: []))),
             'received_at' => $at,
             'auto' => $auto,
+            'bounce' => $notice !== '',
+            'notice' => $notice,
+            // The ids a bounce can name its original by: its own references, and the Message-ID lines of the original it carries.
+            'original_ids' => $notice === '' ? [] : array_values(array_unique(array_merge(
+                array_values(array_filter(array_map(fn (string $r) => trim($r, '<> '), preg_split('/[\s,]+/', trim(($headers['in-reply-to'] ?? '').' '.($headers['references'] ?? ''))) ?: []))),
+                preg_match_all('/^Message-ID:\s*<?([^\s<>]+@[^\s<>]+)>?/im', $notice, $ids) ? $ids[1] : [],
+            ))),
         ];
+    }
+
+    /** Whether the sender is a mail system rather than a person: the only senders whose mail is read as a delivery notice. */
+    private function isMailSystem(array $headers): bool
+    {
+        $from = strtolower((string) ($headers['from'] ?? ''));
+
+        return preg_match('/(mailer-daemon|postmaster|microsoftexchange[0-9a-f]*)@/', $from) === 1
+            || str_contains(strtolower((string) ($headers['content-type'] ?? '')), 'delivery-status')
+            || isset($headers['x-failed-recipients']);
     }
 
     /** A request with a good token; a refusal becomes a reason the sync can record. */

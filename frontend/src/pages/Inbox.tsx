@@ -14,6 +14,7 @@ import { AutoRepliesDrawer } from '@/components/inbox/AutoRepliesDrawer'
 import { InboxBulkBar } from '@/components/inbox/InboxBulkBar'
 import { can, useAuth } from '@/stores/auth'
 import { useApiError } from '@/hooks/useApiError'
+import { useMailboxReturn } from '@/hooks/useMailboxReturn'
 import { formatRelative } from '@/lib/format'
 import { Button, Card, Drawer, EmptyState, ErrorState, Input, PageHeader, Pagination, SkeletonTable } from '@/components/ui'
 import type { PaginationMeta } from '@/types/api'
@@ -53,6 +54,7 @@ const WHO: Who[] = ['all', 'mine', 'unassigned']
 export function InboxPage() {
   const { t, i18n } = useTranslation()
   const translateError = useApiError()
+  useMailboxReturn()
 
   const [show, setShow] = useState<Show>('awaiting')
   const [channel, setChannel] = useState<Channel>('all')

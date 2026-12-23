@@ -30,7 +30,7 @@ class DeliveryBoard
     public function summary(int $days, ?User $viewer = null, ?string $channel = null): array
     {
         $from = now()->subDays($days);
-        $ownMail = app(EmailManager::class)->provider() === 'smtp';
+        $ownMail = app(EmailManager::class)->ownsSender();
 
         $channels = [];
 

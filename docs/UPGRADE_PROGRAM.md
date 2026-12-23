@@ -36,6 +36,8 @@ is stated only where it was verified.
 | Report component registry (`ReportTemplates::components()`): type, choosable figures, per-component metric choice enforced on the data, `comparison` section, unsaved preview (`POST /report-shares/draft`), saved layouts (`report_layouts`, additive migration) | Built in the shared-boards change — IMPLEMENTED_NOT_VERIFIED |
 | Sales intelligence: conversion, qualification rate, quality, cost per lead and per opportunity, first-contact speed, sales cycle, revenue and average deal, by source / campaign / person, loss reasons, and the measured share of work done by automation (events, people and follow-up tasks kept apart; time saved an estimate with its per-action minutes stated). One code path (`App\Domain\Sales\SalesIntelligence` under `SalesFilters`); the analytics tab (`/reports?tab=intel`), live and saved reports (four registered sections: `sales_intel`, `sales_breakdown`, `loss_reasons`, `automation_share`) and the weekly and monthly executive e-mails read it. Money is withheld on the server; imported history is out of the speed and cycle figures; an unknown figure is null | Built (`feat/sales-analytics-automation-share`) — IMPLEMENTED_NOT_VERIFIED: proven by `SalesIntelligenceTest` on PostgreSQL and by Vitest, not seen in a browser or on production data |
 
+| Snapchat leads by signed webhook (`feat/ad-platform-snap-webhook`): Snapchat documents no call that lists leads, so the invented pull was removed; a form is registered through the approved connection (`POST /ad-connections/snapchat/lead-webhook`), each delivery is verified by HMAC-SHA256 over `t.body` with the per-form secret (kept encrypted), taken once per lead id, phone formats collapse to one lead | Built — IMPLEMENTED_NOT_VERIFIED — AWAITING_CREDENTIALS; `SnapchatLeadWebhookTest`. Snapchat's exact reply shape for the secret and the header casing are read from its docs, not seen live |
+
 | Ad token lifecycle (`feat/ad-platform-token-lifecycle`): Snapchat and LinkedIn access tokens renewed ahead of expiry by `leadflow:refresh-ad-tokens` (every ten minutes), a rotated refresh token replaces the old one, a refused refresh flags `needs_reconnect` (connection card, health report, one alert a day), a platform that is only down flags nothing. TikTok's advertiser token has no refresh grant | Built — IMPLEMENTED_NOT_VERIFIED — AWAITING_CREDENTIALS; proven with faked platforms by `AdTokenLifecycleTest` |
 
 ## Gaps, in order of value
@@ -73,6 +75,14 @@ counters are being unified by another change, so a remaining difference between 
     "delivered" has no provider receipt (only bounces) and "read" is an open pixel, an indication; replies are counted within 7
     days of sending on the same channel; failures written before a code existed are grouped from their wording. Not tried with a real
     WhatsApp provider or mailbox. (M)
+
+14. Mailbox (Gmail and Outlook per workspace): OAuth with PKCE and signed state, encrypted tokens renewed ahead of expiry under a lock,
+    `needs reconnect` marking, sending through the Gmail API and Microsoft Graph as the workspace's address, replies read every five
+    minutes into the lead (matched by sender within the workspace only, keyed by the provider's message id), a health row and a tile.
+    `AWAITING_CREDENTIALS`: the platform owner enters the apps' ids and secrets in the console (group Gmail and Outlook) and registers
+    the two return addresses shown there. Limits: Gmail's scopes are restricted and need Google's app review beyond 100 users; Graph
+    sends MIME and answers 202 with no id, so the Message-ID is ours; one mailbox per workspace (connecting the second replaces the
+    first); bounce notices in the mailbox are skipped, not parsed. `IMPLEMENTED_NOT_VERIFIED`: tested against faked HTTP only. (M)
 
 ## Sales intelligence: what is not done
 
@@ -168,6 +178,11 @@ counters are being unified by another change, so a remaining difference between 
 - Saved layouts can be renamed (`PATCH /report-layouts/{uuid}`) and copied (`POST /report-layouts/{uuid}/duplicate`) from the builder; both audited, no migration.
 - Tests: `ReportExportAndLayoutLibraryTest` (tenant isolation: another workspace gets 404 on export, rename and copy), `ShareExportAndLayouts.test.tsx`. `IMPLEMENTED_NOT_VERIFIED`: not seen in a browser or on production; the XLSX was asserted by headers, not opened in Excel.
 - Left: export column labels are the report's own figure keys (not translated per figure); a scheduled email still carries only the link (gap 10 stands).
+
+### 2026-12-23 — scheduled report emails can carry the figures as a file (`feat/reports-schedule-attachments`)
+
+- Item 10 above ("report file attached to a scheduled email") was waiting on the owner. Built as strictly opt-in, so the default is unchanged (link only): a schedule may choose Excel or CSV. The file is never stored; the delivery keeps a pointer (`email_deliveries.attachment`) and `ReportAttachment` builds it at send time inside the report's workspace from the same payload a link holder reads. A report with a password cannot be attached (the schedule is refused, and the builder returns nothing), a closed report yields no file, and another workspace's report id builds nothing. SMTP (platform and workspace), SES, Resend and the log provider carry attachments. PDF is not offered: the server has no PDF writer; the page's print-to-PDF stays. Additive migration `2026_12_23_160000`.
+- Proof: `ReportScheduleAttachmentTest` (includes `test_a_file_is_never_built_for_another_workspaces_report`). `IMPLEMENTED_NOT_VERIFIED`: no real mailbox received a file; platform mail still fails authentication (owner).
 
 ### 2026-12-23 — download from a shared report link (`feat/reports-link-download`)
 

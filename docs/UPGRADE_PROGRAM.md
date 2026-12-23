@@ -36,6 +36,8 @@ is stated only where it was verified.
 | Report component registry (`ReportTemplates::components()`): type, choosable figures, per-component metric choice enforced on the data, `comparison` section, unsaved preview (`POST /report-shares/draft`), saved layouts (`report_layouts`, additive migration) | Built in the shared-boards change — IMPLEMENTED_NOT_VERIFIED |
 | Sales intelligence: conversion, qualification rate, quality, cost per lead and per opportunity, first-contact speed, sales cycle, revenue and average deal, by source / campaign / person, loss reasons, and the measured share of work done by automation (events, people and follow-up tasks kept apart; time saved an estimate with its per-action minutes stated). One code path (`App\Domain\Sales\SalesIntelligence` under `SalesFilters`); the analytics tab (`/reports?tab=intel`), live and saved reports (four registered sections: `sales_intel`, `sales_breakdown`, `loss_reasons`, `automation_share`) and the weekly and monthly executive e-mails read it. Money is withheld on the server; imported history is out of the speed and cycle figures; an unknown figure is null | Built (`feat/sales-analytics-automation-share`) — IMPLEMENTED_NOT_VERIFIED: proven by `SalesIntelligenceTest` on PostgreSQL and by Vitest, not seen in a browser or on production data |
 
+| Ad token lifecycle (`feat/ad-platform-token-lifecycle`): Snapchat and LinkedIn access tokens renewed ahead of expiry by `leadflow:refresh-ad-tokens` (every ten minutes), a rotated refresh token replaces the old one, a refused refresh flags `needs_reconnect` (connection card, health report, one alert a day), a platform that is only down flags nothing. TikTok's advertiser token has no refresh grant | Built — IMPLEMENTED_NOT_VERIFIED — AWAITING_CREDENTIALS; proven with faked platforms by `AdTokenLifecycleTest` |
+
 ## Gaps, in order of value
 
 1. Historical lead import: built (lead-history change). A progress figure while it runs is left. (S)
@@ -71,6 +73,14 @@ counters are being unified by another change, so a remaining difference between 
     "delivered" has no provider receipt (only bounces) and "read" is an open pixel, an indication; replies are counted within 7
     days of sending on the same channel; failures written before a code existed are grouped from their wording. Not tried with a real
     WhatsApp provider or mailbox. (M)
+
+14. Mailbox (Gmail and Outlook per workspace): OAuth with PKCE and signed state, encrypted tokens renewed ahead of expiry under a lock,
+    `needs reconnect` marking, sending through the Gmail API and Microsoft Graph as the workspace's address, replies read every five
+    minutes into the lead (matched by sender within the workspace only, keyed by the provider's message id), a health row and a tile.
+    `AWAITING_CREDENTIALS`: the platform owner enters the apps' ids and secrets in the console (group Gmail and Outlook) and registers
+    the two return addresses shown there. Limits: Gmail's scopes are restricted and need Google's app review beyond 100 users; Graph
+    sends MIME and answers 202 with no id, so the Message-ID is ours; one mailbox per workspace (connecting the second replaces the
+    first); bounce notices in the mailbox are skipped, not parsed. `IMPLEMENTED_NOT_VERIFIED`: tested against faked HTTP only. (M)
 
 ## Sales intelligence: what is not done
 
@@ -171,3 +181,8 @@ counters are being unified by another change, so a remaining difference between 
 
 - Item 10 above ("report file attached to a scheduled email") was waiting on the owner. Built as strictly opt-in, so the default is unchanged (link only): a schedule may choose Excel or CSV. The file is never stored; the delivery keeps a pointer (`email_deliveries.attachment`) and `ReportAttachment` builds it at send time inside the report's workspace from the same payload a link holder reads. A report with a password cannot be attached (the schedule is refused, and the builder returns nothing), a closed report yields no file, and another workspace's report id builds nothing. SMTP (platform and workspace), SES, Resend and the log provider carry attachments. PDF is not offered: the server has no PDF writer; the page's print-to-PDF stays. Additive migration `2026_12_23_160000`.
 - Proof: `ReportScheduleAttachmentTest` (includes `test_a_file_is_never_built_for_another_workspaces_report`). `IMPLEMENTED_NOT_VERIFIED`: no real mailbox received a file; platform mail still fails authentication (owner).
+
+### 2026-12-23 — download from a shared report link (`feat/reports-link-download`)
+
+- Gap: a person holding a live or saved report link could read and print it, but not take the figures away as a file; the team's own export existed only behind login. Now each link has an owner switch "allow download" (off by default; also on saved copies), and the reader gets Excel and CSV chips on the page. `GET /shared/reports/{token}/export` runs the exact gates of the page (unknown/revoked/archived 404, paused/expired 410, password 401 with the same throttle) then a 403 when the switch is off, and writes the payload the page itself reads, so withheld sections never appear. Downloads are counted (`report_shares.download_count`). Additive migration `2026_12_23_150000`.
+- Proof: `SharedReportDownloadTest` (includes the link-never-reads-another-workspace case), `SharedReportSlides.test.tsx`. `IMPLEMENTED_NOT_VERIFIED`: not seen in a browser or on production.

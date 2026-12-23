@@ -190,6 +190,9 @@ export interface PlatformHealth {
   unattributed: number
   unattributed_percent: number | null
   origin_action: OriginAction | null
+  /** Organic and untraceable leads: how people arrive, never an error. */
+  organic_unknown: number
+  sync_state: 'error' | 'failing' | null
   offline: {
     state: string
     configured: boolean

@@ -1325,6 +1325,7 @@ export default {
     },
   },
   home: {
+    views: { label: 'View', overview: 'Today', team: 'Team and automation' },
     startWork: 'Start working',
     attentionTotal: 'waiting on you',
     clear: 'All clear, nothing is waiting',

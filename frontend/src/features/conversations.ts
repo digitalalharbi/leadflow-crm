@@ -14,8 +14,13 @@ export function fetchLeadMessages(leadId: string, page = 1) {
   }>
 }
 
-export function sendLeadMessage(leadId: string, payload: { body?: string; template_uuid?: string }) {
+export function sendLeadMessage(leadId: string, payload: { body?: string; template_uuid?: string; scheduled_for?: string }) {
   return apiPost<{ message: LeadMessage }>(`/leads/${leadId}/messages`, payload)
+}
+
+/** Take back a WhatsApp message that is still waiting for its time. */
+export function cancelScheduledWhatsapp(leadId: string, messageId: string) {
+  return apiPost<unknown>(`/leads/${leadId}/messages/${messageId}/cancel`, {})
 }
 
 export function previewTemplate(leadId: string, templateId: string) {

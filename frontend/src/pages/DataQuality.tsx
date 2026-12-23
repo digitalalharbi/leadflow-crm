@@ -7,6 +7,7 @@ import { useApiError } from '@/hooks/useApiError'
 import { formatDateTime, formatNumber } from '@/lib/format'
 import { Badge, Card, CardBody, ErrorState, PageHeader, SkeletonCards } from '@/components/ui'
 import { cn } from '@/lib/cn'
+import { RepairBoard } from '@/components/quality/RepairBoard'
 
 /**
  * What is quietly wrong with the data the workspace is paying to collect.
@@ -50,6 +51,8 @@ export function DataQualityPage() {
             : t('dataQuality.subtitle')
         }
       />
+
+      <RepairBoard />
 
       {isLoading ? (
         <SkeletonCards count={6} />

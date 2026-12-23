@@ -34,6 +34,10 @@ export function DuplicatesBanner({ leadId, onMerged }: { leadId: string; onMerge
       setConfirming(null)
       setOpen(false)
       void queryClient.invalidateQueries({ queryKey: ['lead-duplicates', leadId] })
+      // The retired record must leave every list on screen, and what it carried now counts for the kept lead.
+      for (const queryKey of [['leads'], ['pipeline'], ['dashboard'], ['follow-ups'], ['follow-up-counts'], ['work-next'], ['work-summary'], ['inbox']]) {
+        void queryClient.invalidateQueries({ queryKey })
+      }
       onMerged()
     },
     onError: (caught) => toast(translateError(caught), 'error'),

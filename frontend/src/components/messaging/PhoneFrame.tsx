@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { CheckCheck } from 'lucide-react'
 import { cn } from '@/lib/cn'
 
@@ -5,7 +6,7 @@ import { cn } from '@/lib/cn'
  * A WhatsApp message as the customer will see it: a phone's chat, the bubble, the time.
  * Pure presentation — the text comes from the server's own renderer (or the library's sample).
  */
-export function PhoneFrame({ title, text, className, testId }: { title: string; text: string; className?: string; testId?: string }) {
+export function PhoneFrame({ title, text, className, testId }: { title: string; text: ReactNode; className?: string; testId?: string }) {
   return (
     <div className={cn('mx-auto w-full max-w-[17rem] overflow-hidden rounded-[1.5rem] border-[5px] border-[var(--color-ink)] bg-[#e7ddd3]', className)} data-testid={testId}>
       <div className="flex items-center gap-2 bg-[#075e54] px-3 py-2 text-white">

@@ -6,7 +6,7 @@ import { Download, MessageCircle, Phone, Plug, Plus, Users2 } from 'lucide-react
 import { useTranslation } from 'react-i18next'
 import { InterestBadge, RingProgress } from '@/components/visual'
 import { ExportsModal } from '@/components/exports/ExportsModal'
-import { fetchAssignableUsers, fetchLeads, projectListQuery, type LeadFilters } from '@/features/leads'
+import { BULK_FILTER_MAX, fetchAssignableUsers, fetchLeads, projectListQuery, type LeadFilters } from '@/features/leads'
 import { can, useAuth, useEntitled } from '@/stores/auth'
 import { useDebounced } from '@/hooks/useDebounced'
 import { useApiError } from '@/hooks/useApiError'
@@ -59,6 +59,8 @@ export function LeadsPage() {
   const [exportOpen, setExportOpen] = useState(false)
   // The leads ticked for a bulk action. They belong to the list on screen: a new filter or page starts a new choice.
   const [selected, setSelected] = useState<string[]>([])
+  // "Every lead that matches the filters", beyond the page on screen — the server resolves the same filters itself.
+  const [allMatching, setAllMatching] = useState(false)
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebounced(search)
 
@@ -142,17 +144,29 @@ export function LeadsPage() {
     Boolean(filters.wrong_fit) ||
     Boolean(filters.data_issue) ||
     Boolean(filters.view) ||
-    Boolean(filters.unassigned)
+    Boolean(filters.unassigned) ||
+    Boolean(filters.cf)
 
   const exportsOn = useEntitled('exports')
 
   useEffect(() => {
     setSelected([])
+    setAllMatching(false)
   }, [query])
 
   const pageIds = leads.map((lead) => lead.id)
   const allOnPage = pageIds.length > 0 && pageIds.every((id) => selected.includes(id))
-  const toggle = (id: string) => setSelected((current) => (current.includes(id) ? current.filter((x) => x !== id) : [...current, id]))
+  const toggle = (id: string) => {
+    setAllMatching(false)
+    setSelected((current) => (current.includes(id) ? current.filter((x) => x !== id) : [...current, id]))
+  }
+  const clearSelection = () => {
+    setSelected([])
+    setAllMatching(false)
+  }
+  const total = data?.meta?.total ?? leads.length
+  // The page and its size describe the screen, not the set: the server takes the rest and resolves it again itself.
+  const matchingFilters = { ...query, page: undefined, per_page: undefined }
 
   function resetFilters() {
     setSearch('')
@@ -267,7 +281,7 @@ export function LeadsPage() {
                       <input
                         type="checkbox"
                         checked={allOnPage}
-                        onChange={() => setSelected(allOnPage ? [] : pageIds)}
+                        onChange={() => { setAllMatching(false); setSelected(allOnPage ? [] : pageIds) }}
                         aria-label={t('leads.bulk.selectPage')}
                         title={t('leads.bulk.selectPage')}
                         data-testid="leads-select-page"
@@ -445,7 +459,10 @@ export function LeadsPage() {
           people={users.map((u) => ({ id: u.id, name: u.name }))}
           canAssign={can.assignLeads(user)}
           canDelete={user?.role === 'admin'}
-          onClear={() => setSelected([])}
+          canExport={can.seeAllLeads(user) && exportsOn}
+          scope={allMatching ? { filters: matchingFilters as Record<string, unknown>, total } : undefined}
+          selectAll={allOnPage && total > pageIds.length ? { total, max: BULK_FILTER_MAX, onSelect: () => setAllMatching(true) } : undefined}
+          onClear={clearSelection}
         />
       )}
 

@@ -2,20 +2,20 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Leads\BulkLeadActions;
 use App\Domain\Leads\LeadTags;
-use App\Domain\Leads\StageChanger;
-use App\Enums\ActivityType;
 use App\Enums\LeadStatus;
 use App\Enums\LeadTemperature;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\ResolveCompanyContext;
+use App\Jobs\RunLeadBulkOperation;
 use App\Models\Lead;
-use App\Models\User;
+use App\Models\LeadBulkOperation;
+use App\Models\LostReason;
 use App\Services\AuditLogger;
-use App\Services\Leads\ActivityLogger;
-use App\Services\Leads\LeadAssignmentService;
+use App\Services\Leads\LeadQueryBuilder;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -23,19 +23,26 @@ use Illuminate\Validation\ValidationException;
  * One action on many leads at once — assign, move stage, set temperature, add or remove tags, delete.
  *
  * Nothing here is a shortcut around the single-lead rules: every lead goes through the same policy, the same
- * stage logic and the same history rows as when it is changed by hand, one by one. A lead the person may not
- * touch, or that is not in their workspace, is reported as skipped — never silently changed, and never confirmed
- * to exist. Losing a lead needs its reason, and deleting needs the person's explicit confirmation.
+ * stage logic and the same history rows as when it is changed by hand, one by one (BulkLeadActions). A lead the
+ * person may not touch, or that is not in their workspace, is reported as skipped — never silently changed, and
+ * never confirmed to exist. Losing a lead needs its reason, and deleting needs the person's explicit confirmation.
+ *
+ * Two ways to choose the leads: the ones ticked on the page (up to MAX, applied before the answer), or every lead
+ * matching the filters on screen (up to FILTER_MAX, frozen now and applied in the background with progress).
  */
 class LeadBulkController extends Controller
 {
     public const MAX = 200;
 
+    /** The most leads one "everything that matches" run may cover. */
+    public const FILTER_MAX = 5000;
+
+    /** Unfinished background runs one person may have at once. */
+    private const MAX_PENDING = 2;
+
     public function __construct(
-        private StageChanger $stages,
-        private LeadAssignmentService $assignment,
-        private ActivityLogger $activities,
-        private LeadTags $tags,
+        private BulkLeadActions $actions,
+        private LeadQueryBuilder $queries,
         private AuditLogger $audit,
     ) {}
 
@@ -43,10 +50,15 @@ class LeadBulkController extends Controller
     {
         $this->authorize('viewAny', Lead::class);
 
+        $byFilter = $request->input('select') === 'filter';
+
         $data = $request->validate([
-            'action' => ['required', Rule::in(['assign', 'status', 'temperature', 'tags', 'delete'])],
-            'ids' => ['required', 'array', 'min:1', 'max:'.self::MAX],
+            'action' => ['required', Rule::in(BulkLeadActions::ACTIONS)],
+            'select' => ['nullable', Rule::in(['ids', 'filter'])],
+            'ids' => [Rule::requiredIf(! $byFilter), 'array', 'min:1', 'max:'.self::MAX],
             'ids.*' => ['uuid', 'distinct'],
+            // An empty list of filters is a real choice — every lead — so it must be present, not non-empty.
+            'filters' => $byFilter ? ['present', 'array'] : ['nullable', 'array'],
             'assigned_to' => ['nullable', 'uuid'],
             'status' => [Rule::requiredIf(fn () => $request->input('action') === 'status'), Rule::in(LeadStatus::values())],
             // A lost lead must say why — in bulk too, or the Lost Reasons report stops meaning anything.
@@ -71,13 +83,15 @@ class LeadBulkController extends Controller
             throw ValidationException::withMessages(['add_tags' => ['Name a tag to add or remove.']]);
         }
 
-        $assignee = null;
-        if ($action === 'assign' && filled($data['assigned_to'] ?? null)) {
-            $assignee = User::where('tenant_id', $user->tenant_id)->where('uuid', $data['assigned_to'])->where('is_active', true)->first();
+        // Said once, before anything runs: an unknown reason would otherwise skip every lead one by one.
+        if ($action === 'status' && $data['status'] === LeadStatus::Lost->value && ! LostReason::where('uuid', $data['lost_reason_id'])->exists()) {
+            throw ValidationException::withMessages(['lost_reason_id' => ['Unknown lost reason.']]);
+        }
 
-            if (! $assignee) {
-                throw ValidationException::withMessages(['assigned_to' => ['This user is not available.']]);
-            }
+        $assignee = $action === 'assign' ? $this->actions->assignee($user, $data['assigned_to'] ?? null) : null;
+
+        if ($byFilter) {
+            return $this->queue($request, $data);
         }
 
         $done = [];
@@ -94,33 +108,13 @@ class LeadBulkController extends Controller
                 continue;
             }
 
-            $ability = match ($action) {
-                'assign' => 'assign',
-                'delete' => 'delete',
-                default => 'update',
-            };
+            $outcome = $this->actions->apply($lead, $action, $data, $assignee, $user);
 
-            if (! Gate::forUser($user)->allows($ability, $lead)) {
-                $skipped[] = ['id' => $id, 'reason' => 'forbidden'];
+            $outcome === BulkLeadActions::DONE ? $done[] = $id : $skipped[] = ['id' => $id, 'reason' => $outcome];
+        }
 
-                continue;
-            }
-
-            try {
-                $changed = match ($action) {
-                    'assign' => $this->assignOne($lead, $assignee, $user),
-                    'status' => $this->statusOne($lead, $data, $user),
-                    'temperature' => $this->temperatureOne($lead, LeadTemperature::from($data['temperature']), $user),
-                    'tags' => $this->tagsOne($lead, $data, $user),
-                    'delete' => $this->deleteOne($lead, $user),
-                };
-            } catch (ValidationException $e) {
-                $skipped[] = ['id' => $id, 'reason' => 'invalid'];
-
-                continue;
-            }
-
-            $changed ? $done[] = $id : $skipped[] = ['id' => $id, 'reason' => 'unchanged'];
+        if ($done !== []) {
+            $this->actions->announce($user);
         }
 
         $this->audit->log('lead.bulk_'.$action, $user, null, [
@@ -136,70 +130,75 @@ class LeadBulkController extends Controller
         ]);
     }
 
-    private function assignOne(Lead $lead, ?User $assignee, User $by): bool
+    /** Every lead matching the filters, frozen now and worked through in the background. */
+    private function queue(Request $request, array $data)
     {
-        if ($lead->assigned_to === $assignee?->id) {
-            return false;
+        $user = $request->user();
+
+        $pending = LeadBulkOperation::where('user_id', $user->id)->whereIn('status', [LeadBulkOperation::QUEUED, LeadBulkOperation::RUNNING])->count();
+
+        if ($pending >= self::MAX_PENDING) {
+            return ApiResponse::error('Wait for your bulk actions in progress to finish.', null, 429);
         }
 
-        $this->assignment->assign($lead, $assignee, $by);
+        // The same filters, the same query as the list on screen — tenant, company, project and ownership limits included.
+        $sub = Request::create('/', 'GET', array_intersect_key((array) $data['filters'], array_flip(DataExportController::LEAD_FILTERS)));
+        $sub->setUserResolver(fn () => $user);
 
-        return true;
-    }
+        $query = $this->queries->build($sub, $user)->reorder();
+        $total = (clone $query)->count();
 
-    private function statusOne(Lead $lead, array $data, User $by): bool
-    {
-        $new = LeadStatus::from($data['status']);
-
-        if ($lead->status === $new) {
-            return false;
+        if ($total === 0) {
+            throw ValidationException::withMessages(['filters' => ['No leads match these filters.']]);
         }
 
-        $this->stages->change($lead, $new, $by, [
-            'lost_reason_id' => $data['lost_reason_id'] ?? null,
-            'lost_note' => $data['lost_note'] ?? null,
+        $max = (int) config('leads.bulk_filter_max', self::FILTER_MAX);
+
+        if ($total > $max) {
+            throw ValidationException::withMessages(['filters' => ['Too many leads for one action: narrow the filters to '.$max.' or fewer.']]);
+        }
+
+        $ids = $query->orderBy('leads.id')->pluck('leads.uuid')->all();
+
+        $params = array_intersect_key($data, array_flip(['assigned_to', 'status', 'lost_reason_id', 'lost_note', 'temperature', 'add_tags', 'remove_tags']));
+
+        $operation = LeadBulkOperation::create([
+            'user_id' => $user->id,
+            'action' => $data['action'],
+            'params' => $params,
+            'lead_ids' => $ids,
+            'company' => filled($request->header(ResolveCompanyContext::HEADER)) ? (string) $request->header(ResolveCompanyContext::HEADER) : null,
+            'status' => LeadBulkOperation::QUEUED,
+            'total' => count($ids),
         ]);
 
-        return true;
+        $this->audit->log('lead.bulk_'.$data['action'].'_queued', $user, null, ['total' => count($ids)]);
+
+        RunLeadBulkOperation::dispatch($operation->id, $operation->tenant_id);
+
+        return ApiResponse::created(['operation' => $this->present($operation->fresh())]);
     }
 
-    private function temperatureOne(Lead $lead, LeadTemperature $to, User $by): bool
+    /** Progress of a background run — only for the person who started it. */
+    public function show(Request $request, string $uuid)
     {
-        $previous = $lead->temperature;
+        $operation = LeadBulkOperation::where('uuid', $uuid)->where('user_id', $request->user()->id)->firstOrFail();
 
-        if ($previous === $to) {
-            return false;
-        }
-
-        $lead->temperature = $to;
-        $lead->save();
-
-        $this->activities->log($lead, ActivityType::TemperatureChanged, $by, null, ['from' => $previous?->value, 'to' => $to->value]);
-
-        return true;
+        return ApiResponse::success(['operation' => $this->present($operation)]);
     }
 
-    private function tagsOne(Lead $lead, array $data, User $by): bool
+    private function present(LeadBulkOperation $op): array
     {
-        $current = LeadTags::of($lead);
-        $remove = LeadTags::normalise($data['remove_tags'] ?? []);
-
-        $kept = array_values(array_filter($current, fn ($t) => ! LeadTags::has($remove, $t)));
-        $next = LeadTags::normalise([...$kept, ...($data['add_tags'] ?? [])]);
-
-        // A lead already at the ceiling keeps what it has: the new tag is the one left out.
-        $next = array_slice($next, 0, LeadTags::MAX_PER_LEAD);
-
-        $result = $this->tags->set($lead, $next, $by, ['via' => 'bulk']);
-
-        return $result['added'] !== [] || $result['removed'] !== [];
-    }
-
-    private function deleteOne(Lead $lead, User $by): bool
-    {
-        $lead->delete(); // soft delete, as on the lead page — nothing is destroyed
-        $this->audit->log('lead.deleted', $by, $lead, ['via' => 'bulk']);
-
-        return true;
+        return [
+            'id' => $op->uuid,
+            'action' => $op->action,
+            'status' => $op->status,
+            'total' => $op->total,
+            'processed' => $op->processed,
+            'done' => $op->done,
+            'skipped' => (object) ($op->skipped ?? []),
+            'error' => $op->error,
+            'finished_at' => $op->finished_at?->toIso8601String(),
+        ];
     }
 }

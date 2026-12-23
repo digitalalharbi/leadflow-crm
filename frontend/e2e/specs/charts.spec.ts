@@ -129,25 +129,20 @@ test.describe('الرسوم البيانية — charts', () => {
     expect(text).toMatch(/أيام|يوم|يومان/)
   })
 
-  /**
-   * A ranked bar chart silently means "longer is better". That is true of
-   * every measure on the team tab except response time, where the longest bar
-   * is the worst rep — so the chart says which way it is pointing, every time,
-   * and sorts accordingly. A chart that reverses its meaning without saying so
-   * is worse than no chart: it is confidently wrong.
+  /*
+   * The team tab is the three shared boards: the funnel, the people on one ring and ranked list, and
+   * this period against the one before. A rate switches the list but never feeds the ring.
    */
-  test('the team comparison says which direction is good', async ({ page }) => {
+  test('the team is on the shared boards and a rate never feeds the ring', async ({ page }) => {
     await page.goto('/reports')
     await page.getByRole('button', { name: 'فريق المبيعات' }).click()
 
-    const chart = page.getByTestId('team-comparison')
-    await expect(chart).toBeVisible()
-    await expect(chart).toContainText('الأعلى أفضل')
+    await expect(page.getByTestId('team-funnel')).toBeVisible()
+    const board = page.getByTestId('team-board')
+    await expect(board).toBeVisible()
 
-    await page.getByTestId('team-measure-avg_first_contact_seconds').click()
-
-    await expect(chart).toContainText('الأقل أفضل')
-    await expect(chart).not.toContainText('الأعلى أفضل')
+    await board.getByTestId('ranked-metric-win_rate').click()
+    await expect(board.getByTestId('ranked-total')).toHaveText('—')
   })
 
   test('the time axis is not mirrored by the RTL page', async ({ page }) => {

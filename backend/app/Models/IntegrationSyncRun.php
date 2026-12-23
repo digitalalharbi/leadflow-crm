@@ -13,11 +13,11 @@ class IntegrationSyncRun extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['integration_id', 'fetched', 'created', 'duplicates', 'failed', 'error', 'ran_at'];
+    protected $fillable = ['integration_id', 'fetched', 'created', 'duplicates', 'updated', 'skipped', 'pages', 'window_from', 'failed', 'error', 'ran_at'];
 
     protected function casts(): array
     {
-        return ['ran_at' => 'datetime'];
+        return ['ran_at' => 'datetime', 'window_from' => 'datetime'];
     }
 
     public function integration(): BelongsTo

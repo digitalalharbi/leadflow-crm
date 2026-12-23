@@ -19,10 +19,12 @@ use App\Models\TenantSetting;
 use App\Services\AuditLogger;
 use App\Services\Email\EmailManager;
 use App\Support\ApiResponse;
+use App\Support\CsvWriter;
 use App\Support\RoutineClock;
 use App\Support\TenantCache;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * The automation centre's numbers, its Action History, and the scoring each
@@ -30,6 +32,9 @@ use Illuminate\Validation\Rule;
  */
 class AutomationCentreController extends Controller
 {
+    /** The most rows one export carries. */
+    private const EXPORT_ROWS = 5000;
+
     /** What a project may tune, and the workspace default for each. */
     private const SCORING = [
         'whatsapp_reply' => ['scoring.weights.replied_on_whatsapp', -50, 50],
@@ -107,6 +112,41 @@ class AutomationCentreController extends Controller
             ])->all(),
             'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total()],
         ]);
+    }
+
+    /**
+     * The history as a spreadsheet: one row per step, with every try of it. Same filters and the same visibility as the
+     * screen, written through CsvWriter so a lead's name can never run as a formula in the manager's spreadsheet.
+     */
+    public function exportHistory(Request $request): StreamedResponse
+    {
+        $this->authorize('viewAny', AutomationRule::class);
+
+        $filters = $request->validate([
+            'result' => ['nullable', Rule::in(AutomationActionLog::RESULTS)],
+            'action' => ['nullable', 'string', 'max:40'],
+            'rule' => ['nullable', 'uuid'],
+            'lead' => ['nullable', 'uuid'],
+            'reason' => ['nullable', Rule::in(FailureReasons::groups())],
+        ]);
+
+        $query = $this->centre->historyQuery($filters, $request->user())->limit(self::EXPORT_ROWS);
+        $ownMail = app(EmailManager::class)->ownsSender();
+
+        return response()->streamDownload(function () use ($query, $ownMail) {
+            $csv = CsvWriter::open(fopen('php://output', 'w'));
+            $csv->writeRow(['Time', 'Rule', 'Lead', 'Action', 'Channel', 'Mode', 'Result', 'Tries', 'Failure group', 'Next try', 'Tries trail', 'Description']);
+
+            foreach ($query->get() as $log) {
+                $group = $log->failure_group ?? ($log->result === AutomationActionLog::FAILED ? FailureReasons::classify(null, $log->description, $ownMail)['group'] : null);
+                $trail = collect($log->attempt_trail ?? [])->map(fn ($a) => '#'.($a['attempt'] ?? '?').' '.($a['at'] ?? '').' '.($a['group'] ?? ''))->implode(' | ');
+
+                $csv->writeRow([
+                    $log->happened_at?->toIso8601String(), $log->rule_name, $log->lead?->full_name, $log->action_type, $log->channel, $log->mode,
+                    $log->result, (int) $log->attempts, $group, $log->next_retry_at?->toIso8601String(), $trail, $log->description,
+                ]);
+            }
+        }, 'automation-history-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function decide(Request $request, string $uuid, string $decision, HistoryDecisions $decisions)

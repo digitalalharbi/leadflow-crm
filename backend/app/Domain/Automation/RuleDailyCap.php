@@ -2,6 +2,7 @@
 
 namespace App\Domain\Automation;
 
+use App\Domain\Notifications\ImportantAlerts;
 use App\Models\AutomationActionLog;
 use App\Models\AutomationRule;
 use App\Models\TenantSetting;
@@ -37,6 +38,17 @@ class RuleDailyCap
         return $cap > 0 && self::used($rule) >= $cap;
     }
 
+    /**
+     * Tell the managers, once for this rule and this workspace day, that the allowance is spent. Safe to call at every
+     * place that checks the cap: the gate keeps all but the first quiet.
+     */
+    public static function announceIfReached(AutomationRule $rule): void
+    {
+        if (self::reached($rule)) {
+            ImportantAlerts::ruleDailyCapReached($rule, self::startOfDay($rule)->toDateString());
+        }
+    }
+
     /** @return array{cap:?int, used:int, left:?int} */
     public static function state(AutomationRule $rule): array
     {
@@ -51,7 +63,7 @@ class RuleDailyCap
         return "بلغت القاعدة سقفها اليومي ({$rule->daily_action_cap}) — يُستأنف غدًا.";
     }
 
-    private static function startOfDay(AutomationRule $rule): Carbon
+    public static function startOfDay(AutomationRule $rule): Carbon
     {
         $tz = TenantSetting::withoutGlobalScopes()->where('tenant_id', $rule->tenant_id)->value('timezone') ?: config('app.timezone');
 

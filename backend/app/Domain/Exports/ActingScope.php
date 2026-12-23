@@ -29,6 +29,11 @@ class ActingScope
         $result = null;
         $ran = false;
 
+        // Code that asks "who is looking?" through the global request (the lead search hides contact details from a
+        // role that may not read them) must see this person, not nobody.
+        $previous = app()->bound('request') ? app('request') : null;
+        app()->instance('request', $request);
+
         try {
             // Full closures, not arrow functions: an arrow function captures by value and the inner by-reference
             // would bind to its copy.
@@ -41,6 +46,9 @@ class ActingScope
                 });
             });
         } finally {
+            if ($previous) {
+                app()->instance('request', $previous);
+            }
             $this->companyContext->clear();
             $this->projectContext->clear();
         }

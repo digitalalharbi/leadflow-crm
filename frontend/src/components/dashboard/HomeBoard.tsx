@@ -75,12 +75,14 @@ const CELL = 'min-w-0 flex-1 basis-[calc(50%-0.375rem)] sm:basis-[calc(33.333%-0
  * ranking read from the same payloads the rest of the product does, so nothing here is arithmetic
  * of its own except a change percentage taken from raw values.
  */
-export function HomeBoard({ data, campaigns, days }: {
+export function HomeBoard({ data, campaigns, days, scoped = false }: {
   data: DashboardData
   /** Null while loading or when this person cannot see reports. */
   campaigns?: CampaignQualityRow[] | null
   /** Length of the page's period, to pick the manager window. */
   days: number
+  /** A project or owner is chosen: the manager's figures cover everyone, so they are not mixed into a filtered page. */
+  scoped?: boolean
 }) {
   const { t } = useTranslation()
   const user = useAuth((s) => s.user)
@@ -91,6 +93,9 @@ export function HomeBoard({ data, campaigns, days }: {
   const { data: ops } = useQuery({ queryKey: ['ops-pulse'], queryFn: fetchOps, refetchInterval: 60_000, staleTime: 30_000 })
   const window = managerWindow(days)
   const { data: manager } = useQuery({ queryKey: ['manager-center', window], queryFn: () => fetchManager(window), refetchInterval: 120_000, enabled: canReports })
+  // The manager endpoint takes a window only (7, 30, 90 days), not a project or an owner. On a filtered page its
+  // revenue and SLA would describe a different set of leads than the tiles beside them, so they are left out there.
+  const managerFigures = scoped ? null : manager
 
   const spend = useMemo(() => {
     const costed = (campaigns ?? []).filter((r) => r.spend !== null)
@@ -100,9 +105,9 @@ export function HomeBoard({ data, campaigns, days }: {
 
   return (
     <div className="space-y-3" data-testid="dashboard-board">
-      <Header command={command} loading={commandLoading} ops={ops} showViews={Boolean(manager)} view={view} onView={setView} />
+      <Header command={command} loading={commandLoading} ops={ops} showViews={Boolean(manager)} view={view} onView={setView} windowHint={t('home.managerWindow', { days: window })} />
 
-      <Tiles data={data} revenue={manager?.kpis.revenue ?? null} />
+      <Tiles data={data} revenue={managerFigures?.kpis.revenue ?? null} windowHint={t('home.managerWindow', { days: window })} />
 
       {view === 'team' && manager ? (
         <TeamAutomationView data={manager} />
@@ -114,8 +119,8 @@ export function HomeBoard({ data, campaigns, days }: {
                 ? <p className="py-6 text-center text-[var(--color-ink-muted)]">—</p>
                 : <DashboardFunnel funnel={data.funnel} byPlatform={data.charts.by_platform} spend={spend} />}
             </Panel>
-            <Panel className="lg:col-span-5" title={t('dashboard.responseTitle')} hint={t('dashboard.responseHint')} testId="response-card" gate="dashboard.chart.response_time">
-              <ResponseGauge data={data} sla={manager?.sla ?? null} />
+            <Panel className="lg:col-span-5" title={t('dashboard.responseTitle')} hint={managerFigures ? `${t('dashboard.responseHint')} · ${t('home.managerWindow', { days: window })}` : t('dashboard.responseHint')} testId="response-card" gate="dashboard.chart.response_time">
+              <ResponseGauge data={data} sla={managerFigures?.sla ?? null} />
             </Panel>
           </div>
 
@@ -137,7 +142,7 @@ export function HomeBoard({ data, campaigns, days }: {
 
 /* ---------------------------------------------------------------- shell */
 
-function Panel({ title, hint, to, toLabel, testId, gate, className, children }: {
+export function Panel({ title, hint, to, toLabel, testId, gate, className, children }: {
   title: string
   hint?: string
   to?: string
@@ -173,13 +178,15 @@ function Panel({ title, hint, to, toLabel, testId, gate, className, children }: 
  * What is waiting on a person, in one number and one way in; the four lights of the machinery;
  * and, for someone who reads reports, the switch between today's board and the team's.
  */
-function Header({ command, loading, ops, showViews, view, onView }: {
+function Header({ command, loading, ops, showViews, view, onView, windowHint }: {
   command?: CommandCenterData
   loading: boolean
   ops?: OpsPulseData
   showViews: boolean
   view: 'overview' | 'team'
   onView: (next: 'overview' | 'team') => void
+  /** The window the team view covers, as a tooltip. */
+  windowHint: string
 }) {
   const { t, i18n } = useTranslation()
   const user = useAuth((s) => s.user)
@@ -236,6 +243,7 @@ function Header({ command, loading, ops, showViews, view, onView }: {
           </ul>
         )}
         {showViews && (
+          <span className="inline-flex items-center gap-1">
           <OptionChips
             label={t('home.views.label')}
             testId="home-view"
@@ -243,6 +251,8 @@ function Header({ command, loading, ops, showViews, view, onView }: {
             onChange={(next) => onView(next as 'overview' | 'team')}
             options={[{ key: 'overview', label: t('home.views.overview') }, { key: 'team', label: t('home.views.team') }]}
           />
+          <Hint text={windowHint} />
+          </span>
         )}
       </div>
     </section>
@@ -265,6 +275,8 @@ interface Tile {
   spark?: number[]
   gate?: string
   revenue?: boolean
+  /** A tooltip for a figure whose period differs from the page's. */
+  hint?: string
 }
 
 /**
@@ -272,7 +284,7 @@ interface Tile {
  * is waiting today. All counts are the dashboard payload's own (LeadCounters rules), and each tile
  * opens the list it counts.
  */
-function Tiles({ data, revenue }: { data: DashboardData; revenue: number | null }) {
+function Tiles({ data, revenue, windowHint }: { data: DashboardData; revenue: number | null; windowHint?: string }) {
   const { t, i18n } = useTranslation()
   const user = useAuth((s) => s.user)
   const c = data.comparison
@@ -298,7 +310,7 @@ function Tiles({ data, revenue }: { data: DashboardData; revenue: number | null 
   ]
 
   if (revenue !== null && can.has(user, 'revenue.view')) {
-    tiles.push({ key: 'revenue', label: t('manager.kpi.revenue'), icon: Coins, value: revenue, shown: formatMoneyCompact(revenue, 'SAR', i18n.language), to: '/reports', testId: 'kpi-revenue', gate: 'dashboard.kpi.revenue', revenue: true })
+    tiles.push({ key: 'revenue', label: t('manager.kpi.revenue'), icon: Coins, value: revenue, shown: formatMoneyCompact(revenue, 'SAR', i18n.language), to: '/reports', testId: 'kpi-revenue', gate: 'dashboard.kpi.revenue', revenue: true, hint: windowHint })
   }
 
   return (
@@ -310,6 +322,7 @@ function Tiles({ data, revenue }: { data: DashboardData; revenue: number | null 
             key={tile.key}
             to={tile.to}
             data-testid={tile.testId}
+            title={tile.hint}
             className={cn(
               'pressable flex h-full min-w-0 flex-col justify-between gap-1.5 rounded-[var(--radius-card)] border p-3 shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-raised)]',
               tile.urgent ? 'border-[color-mix(in_srgb,var(--color-danger)_35%,var(--color-line))] bg-[color-mix(in_srgb,var(--color-danger)_7%,var(--color-surface))]' : 'border-[var(--color-line)] bg-[var(--color-surface)]',

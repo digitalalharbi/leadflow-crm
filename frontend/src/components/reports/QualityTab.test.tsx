@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import i18n from '@/i18n'
 import { renderWithProviders } from '@/test/utils'
 
@@ -18,10 +18,16 @@ import { QualityTab } from './QualityTab'
 describe('QualityTab', () => {
   beforeEach(async () => { HTMLElement.prototype.scrollTo = vi.fn(); await i18n.changeLanguage('ar') })
 
-  it('shows the platforms on the shared ring board with the table kept below', async () => {
-    renderWithProviders(<QualityTab />)
+  it('shows the funnel with its leak, the platforms on the ring board and the period against the one before — no plain table', async () => {
+    renderWithProviders(<QualityTab dateFrom="2026-12-01" dateTo="2026-12-10" />)
     await waitFor(() => expect(screen.getByTestId('quality-board')).toBeInTheDocument())
-    expect(screen.getByTestId('quality-table')).toBeInTheDocument()
+    expect(screen.getByTestId('quality-funnel')).toBeInTheDocument()
+    expect(screen.queryByTestId('quality-table')).toBeNull()
+    await waitFor(() => expect(screen.getByTestId('quality-trends-board')).toBeInTheDocument())
+    // Every figure of the old table is a chip of the board; a cost never feeds the ring.
+    expect(screen.getByTestId('ranked-metric-cac')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('ranked-metric-cpl'))
+    expect(screen.getByTestId('ranked-total').textContent).toBe('—')
     expect(screen.getByTestId('quality-ranking')).toBeInTheDocument()
     expect(screen.getByTestId('ranked-row-tiktok')).toBeInTheDocument()
   })

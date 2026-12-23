@@ -3,9 +3,19 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Events\LeadAssigned;
+use App\Events\LeadCreated;
+use App\Events\LeadLost;
+use App\Events\LeadOutcomeRecorded;
+use App\Events\LeadQualified;
+use App\Events\LeadReplied;
+use App\Events\LeadSignal;
+use App\Events\LeadStageChanged;
+use App\Events\LeadWon;
 use App\Models\Lead;
 use App\Models\LostReason;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -21,6 +31,8 @@ class LeadBulkActionsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // What follows a stage change (automation, live updates) is not under test here.
+        Event::fake([LeadSignal::class, LeadAssigned::class, LeadQualified::class, LeadWon::class, LeadLost::class, LeadStageChanged::class, LeadReplied::class, LeadCreated::class, LeadOutcomeRecorded::class]);
         $this->a = $this->provisionTenant('Bulk A');
         $this->b = $this->provisionTenant('Bulk B');
     }

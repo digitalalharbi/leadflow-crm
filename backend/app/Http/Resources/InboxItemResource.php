@@ -28,6 +28,7 @@ class InboxItemResource extends JsonResource
             'closed' => $this->lead?->inboxConversation?->closed_at !== null,
             'channel' => $this->channel?->value,
             'direction' => $this->direction?->value,
+            'automated' => $this->direction?->value === 'outbound' && $this->user_id === null,
             // The customer spoke last: somebody owes them an answer.
             'awaiting_reply' => $inbound,
             'preview' => $this->body !== null ? mb_substr(trim($this->body), 0, 140) : null,

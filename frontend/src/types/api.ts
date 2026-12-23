@@ -238,6 +238,8 @@ export interface LeadMessage {
   subject?: string | null
   body: string | null
   status: MessageStatus
+  /** Sent by the system (a rule or an auto-reply), not by a person on the team. */
+  automated?: boolean
   scheduled_for?: string | null
   sent_at: string | null
   delivered_at: string | null

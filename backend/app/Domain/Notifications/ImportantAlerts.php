@@ -4,7 +4,9 @@ namespace App\Domain\Notifications;
 
 use App\Domain\Automation\Thresholds;
 use App\Domain\Leads\NextBestAction;
+use App\Domain\Messaging\DeliveryWatch;
 use App\Enums\Platform;
+use App\Models\AutomationRule;
 use App\Models\Lead;
 use App\Models\Project;
 use App\Models\Task;
@@ -251,6 +253,46 @@ class ImportantAlerts
         }
     }
 
+    /**
+     * Messages are failing for one cause on one channel. Once per cause per channel per workspace day, to the managers,
+     * each in their own language. True when this call was the one that raised it.
+     */
+    public static function deliveryFailing(int $tenantId, string $channel, string $group, int $count): bool
+    {
+        try {
+            $tenant = Tenant::query()->find($tenantId);
+
+            if ($tenant === null) {
+                return false;
+            }
+
+            return (bool) app(TenantContext::class)->withTenant($tenant, function () use ($tenantId, $channel, $group, $count) {
+                if (! AlertGate::once("delivery:{$channel}:{$group}:".now()->toDateString())) {
+                    return false;
+                }
+
+                foreach (self::managers($tenantId)->filter(fn (User $u) => $u->is_active) as $person) {
+                    $lang = ($person->locale ?? 'ar') === 'en' ? 'en' : 'ar';
+                    $copy = NotificationTemplates::render('delivery_failing', $person->locale, [
+                        'channel_name' => DeliveryWatch::channelName($channel, $lang),
+                        'reason_name' => DeliveryWatch::reasonName($group, $lang),
+                        'count' => (string) $count,
+                    ]);
+
+                    if ($copy !== null) {
+                        $person->notify(new ImportantNotification($copy['kind'], $copy['title'], $copy['body'], null, '/emails?tab=delivery', $copy['severity']));
+                    }
+                }
+
+                return true;
+            });
+        } catch (\Throwable $e) {
+            Log::warning('important_alert_failed', ['template' => 'delivery_failing', 'error' => $e->getMessage()]);
+
+            return false;
+        }
+    }
+
     private static function fromTemplate(string $template, Collection $people, array $variables, ?string $leadUuid, ?string $link): void
     {
         foreach ($people as $person) {
@@ -275,6 +317,30 @@ class ImportantAlerts
      *
      * @return Collection<int,User>
      */
+    /**
+     * A rule used up its allowance for the day. Managers hear once per rule per workspace day, with a link to that
+     * rule's history; the rest of the day's blocked steps are only written to the history.
+     */
+    public static function ruleDailyCapReached(AutomationRule $rule, string $day): void
+    {
+        try {
+            if (! AlertGate::once("rule_cap:{$rule->id}:{$day}")) {
+                return;
+            }
+
+            self::send(self::managers($rule->tenant_id), new ImportantNotification(
+                'rule_daily_cap',
+                'قاعدة بلغت سقفها اليومي',
+                "«{$rule->name}» نفّذت {$rule->daily_action_cap} إجراءً اليوم وتوقفت حتى الغد.",
+                null,
+                '/automation?tab=history&rule='.$rule->uuid,
+                'warning',
+            ));
+        } catch (\Throwable $e) {
+            Log::warning('important_alert_failed', ['rule' => $rule->id, 'error' => $e->getMessage()]);
+        }
+    }
+
     private static function managers(?int $tenantId = null, ?Lead $lead = null): Collection
     {
         return User::query()->inWorkspace($tenantId)->managers()->get()

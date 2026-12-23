@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { LastUpdated } from '@/components/ui/LastUpdated'
-import { Link } from 'react-router-dom'
-import { ChevronDown } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { apiGet } from '@/lib/api'
 import { fetchCampaignQuality } from '@/features/conversations'
@@ -17,18 +15,13 @@ import { OperationsHome } from '@/components/dashboard/OperationsHome'
 import { Gate } from '@/components/access/Gate'
 import { OnboardingChecklist } from '@/components/OnboardingChecklist'
 import { HomeBoard } from '@/components/dashboard/HomeBoard'
+import { AnalyticsBoard } from '@/components/dashboard/AnalyticsBoard'
 import { HoldingOverview } from '@/components/company/HoldingOverview'
 import { useApiError } from '@/hooks/useApiError'
-import { cn } from '@/lib/cn'
 import type { DashboardData } from '@/types/api'
 import {
   Card, ErrorState, PageHeader, Skeleton, SkeletonCards,
 } from '@/components/ui'
-import {
-  CampaignMatrix, CampaignQualityChart, ChartCard, DistributionBar,
-  PlatformPerformanceChart, TEMPERATURE_COLOR,
-  VelocityChart,
-} from '@/components/charts'
 
 /**
  * The first screen.
@@ -85,10 +78,6 @@ export function DashboardPage() {
     enabled: canViewReports,
   })
 
-  // Open by default: on a wide screen the class that hides it never applies,
-  // so this only decides what a phone shows before the first tap.
-  const [analyticsOpen, setAnalyticsOpen] = useState(false)
-
   return (
     <>
       <LastUpdated at={dataUpdatedAt} />
@@ -136,7 +125,7 @@ export function DashboardPage() {
 
           {/* One board: figures, funnel, response gauge, work queue, sources, flow and people. */}
           <Gate element="dashboard.widget.board">
-            <HomeBoard data={data} campaigns={canViewReports ? campaigns?.rows ?? null : null} days={journeyDays} />
+            <HomeBoard data={data} campaigns={canViewReports ? campaigns?.rows ?? null : null} days={journeyDays} scoped={Boolean(projectId || assignedTo)} />
           </Gate>
 
           {/* The whole promise in one row: arrived, automated, reached, followed up, waiting for the team, outcome. */}
@@ -149,139 +138,8 @@ export function DashboardPage() {
           {/* Campaigns, tracking, automation, revenue, ranking and the month's best. */}
           <Gate element="dashboard.widget.operations_home"><OperationsHome /></Gate>
 
-          {/*
-            The six analytics cards stack to roughly sixteen screens on a phone
-            and four on a laptop, which buries the two lists at the bottom that
-            a rep actually opens the app for.
-
-            They now fold at every size, not only below `sm`. A manager reading
-            the funnel opens it deliberately; a rep opening the app at 9am wants
-            the numbers and the two lists, and should not scroll past eight
-            charts to reach them. One press, and it stays open for the session.
-          */}
-          <button
-            type="button"
-            onClick={() => setAnalyticsOpen((open) => !open)}
-            aria-expanded={analyticsOpen}
-            data-testid="toggle-analytics"
-            className={cn(
-              'pressable flex w-full items-center justify-between gap-2',
-              'rounded-[var(--radius-card)] border border-[var(--color-line)]',
-              'bg-[var(--color-surface)] px-3 py-2 text-[0.9375rem] font-medium',
-            )}
-          >
-            {t('dashboard.analytics')}
-            <ChevronDown
-              className={cn('size-4 transition-transform', analyticsOpen && 'rotate-180')}
-              aria-hidden
-            />
-          </button>
-
-          <div className={cn('space-y-3', !analyticsOpen && 'hidden')}>
-          <section className="grid gap-3 lg:grid-cols-2">
-            {/*
-              Beside the funnel, because it is the question the funnel provokes.
-              The funnel says ten of forty reached an appointment; this says the
-              ones that did waited three weeks for a first call — and that is
-              the half somebody can act on this afternoon.
-            */}
-            <Gate element="dashboard.chart.velocity"><ChartCard
-              title={t('charts.velocity.title')}
-              description={t('charts.velocity.hint')}
-              height={290}
-              testId="velocity-card"
-              empty={(data.velocity ?? []).every((step) => step.count === 0)}
-              emptyMessage={t('dashboard.noLeadsYet')}
-              table={{
-                head: [
-                  t('charts.velocity.step'),
-                  t('charts.velocity.median'),
-                  t('charts.velocity.sample'),
-                ],
-                rows: (data.velocity ?? []).map((step) => [
-                  t(`charts.velocity.${step.step}`),
-                  step.median_hours === null ? '—' : `${step.median_hours}h`,
-                  step.count,
-                ]),
-              }}
-            >
-              <VelocityChart steps={data.velocity ?? []} />
-            </ChartCard></Gate>
-
-            {canViewReports && (
-              <Gate element="dashboard.chart.campaign_quality"><ChartCard
-                title={t('campaignQuality.title')}
-                description={t('campaignQuality.subtitle')}
-                height={290}
-                loading={campaignsLoading}
-                empty={(campaigns?.rows.length ?? 0) === 0}
-                emptyMessage={t('campaignQuality.empty')}
-                action={
-                  <Link to="/reports" className="t-caption hover:text-[var(--brand)]">
-                    {t('dashboard.viewReports')}
-                  </Link>
-                }
-                testId="campaign-card"
-              >
-                <CampaignQualityChart rows={campaigns?.rows ?? []} />
-              </ChartCard></Gate>
-            )}
-          </section>
-
-          {canViewReports && (
-            <Gate element="dashboard.chart.campaign_quality"><ChartCard
-              title={t('campaignQuality.matrixTitle')}
-              description={t('campaignQuality.matrixHint')}
-              height={270}
-              loading={campaignsLoading}
-              empty={(campaigns?.rows.length ?? 0) < 2}
-              emptyMessage={t('campaignQuality.needMoreCampaigns')}
-              testId="matrix-card"
-            >
-              <CampaignMatrix rows={campaigns?.rows ?? []} />
-            </ChartCard></Gate>
-          )}
-
-          <section className="grid gap-3 lg:grid-cols-2">
-            {canViewReports && (
-              <Gate element="dashboard.chart.platforms"><ChartCard
-                title={t('dashboard.platformsTitle')}
-                description={t('dashboard.platformsHint')}
-                height={290}
-                loading={campaignsLoading}
-                empty={(campaigns?.rows.length ?? 0) === 0}
-                emptyMessage={t('campaignQuality.empty')}
-                testId="platforms-card"
-              >
-                <PlatformPerformanceChart rows={campaigns?.rows ?? []} />
-              </ChartCard></Gate>
-            )}
-
-            <div className="grid gap-3">
-              <Gate element="dashboard.chart.lead_quality"><ChartCard
-                title={t('dashboard.qualityTitle')}
-                description={t('dashboard.qualityHint')}
-                height={120}
-                empty={data.quality.every((segment) => segment.count === 0)}
-                emptyMessage={t('dashboard.noOpenLeads')}
-                testId="quality-card"
-              >
-                <DistributionBar
-                  testId="quality-distribution"
-                  segments={data.quality.map((segment) => ({
-                    key: segment.key,
-                    label: t(`temperature.${segment.key}`),
-                    count: segment.count,
-                    share: segment.share,
-                    color: TEMPERATURE_COLOR[segment.key],
-                    to: segment.key === 'hot' ? '/leads?view=hot' : `/leads?temperature[]=${segment.key}&open=1`,
-                  }))}
-                />
-              </ChartCard></Gate>
-
-            </div>
-          </section>
-          </div>
+          {/* The second board: speed, campaigns, volume against quality and lead quality, as one component. */}
+          <AnalyticsBoard data={data} campaigns={canViewReports ? campaigns?.rows ?? [] : null} loading={campaignsLoading} />
 
         </div>
       )}

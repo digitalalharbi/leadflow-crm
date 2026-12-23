@@ -26,6 +26,9 @@ Schedule::command('leadflow:sweep-sla')->everyFiveMinutes()->withoutOverlapping(
  */
 Schedule::command('leadflow:sweep-conversions')->everyFifteenMinutes()->withoutOverlapping();
 
+// A scheduled WhatsApp message and an inbox auto-reply start from delayed jobs; this catches the ones whose job was lost.
+Schedule::command('leadflow:sweep-inbox-messaging')->everyTenMinutes()->withoutOverlapping();
+
 // A scheduled email campaign starts from its delayed job; this catches one whose job was lost.
 Schedule::command('leadflow:sweep-campaigns')->everyFiveMinutes()->withoutOverlapping();
 
@@ -174,3 +177,6 @@ Schedule::command('leadflow:heartbeat')->everyMinute();
 
 // Reports that send themselves: each workspace's daily, weekly and monthly deliveries, at their own hour.
 Schedule::command('leadflow:send-report-schedules')->hourly()->withoutOverlapping();
+
+// Messages that are failing to arrive: managers hear once per cause per channel per day.
+Schedule::command('leadflow:watch-delivery')->hourly()->withoutOverlapping();

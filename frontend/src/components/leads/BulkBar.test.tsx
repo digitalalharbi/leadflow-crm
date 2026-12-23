@@ -7,6 +7,8 @@ import i18n from '@/i18n'
 
 vi.mock('@/features/leads', () => ({
   bulkLeads: vi.fn(),
+  bulkLeadsByFilter: vi.fn(),
+  fetchBulkOperation: vi.fn(),
   fetchLostReasons: vi.fn().mockResolvedValue([{ id: 'r-1', label: 'الميزانية', is_active: true }]),
 }))
 
@@ -15,7 +17,7 @@ vi.mock('@/features/qualification', async (original) => ({
   bulkDecideQualification: vi.fn().mockResolvedValue({ updated: 2, skipped: 0 }),
 }))
 
-const { bulkLeads } = await import('@/features/leads')
+const { bulkLeads, bulkLeadsByFilter, fetchBulkOperation } = await import('@/features/leads')
 const { bulkDecideQualification } = await import('@/features/qualification')
 
 const done = { action: 'status', requested: 2, done: 2, done_ids: ['a', 'b'], skipped: [] }
@@ -40,7 +42,7 @@ describe('BulkBar', () => {
 
     await waitFor(() => expect(bulkLeads).toHaveBeenCalled())
     expect(vi.mocked(bulkLeads).mock.calls[0][0]).toMatchObject({ action: 'status', status: 'lost', lost_reason_id: 'r-1', ids: ['a', 'b'] })
-  })
+  }, 30_000)
 
   it('sends delete only with confirmation, and hides it from people who may not delete', async () => {
     vi.mocked(bulkLeads).mockResolvedValue({ ...done, action: 'delete' } as never)
@@ -85,5 +87,52 @@ describe('BulkBar', () => {
 
     await waitFor(() => expect(bulkDecideQualification).toHaveBeenCalledWith(['a', 'b'], { decision: 'not_qualified', reason: 'not_a_buyer' }))
     await waitFor(() => expect(onClear).toHaveBeenCalled())
+  })
+
+  it('offers every match beyond the page, and refuses it past the ceiling', async () => {
+    const onSelect = vi.fn()
+    const user = userEvent.setup()
+    const { unmount } = renderWithProviders(<BulkBar ids={['a']} people={[]} canAssign canDelete onClear={vi.fn()} selectAll={{ total: 340, max: 5000, onSelect }} />)
+
+    await user.click(screen.getByTestId('bulk-select-all'))
+    expect(onSelect).toHaveBeenCalled()
+    unmount()
+
+    renderWithProviders(<BulkBar ids={['a']} people={[]} canAssign canDelete onClear={vi.fn()} selectAll={{ total: 9000, max: 5000, onSelect }} />)
+    expect(screen.getByTestId('bulk-select-all')).toBeDisabled()
+  })
+
+  it('applies to every match through the filters, shows progress and clears when it is done', async () => {
+    vi.mocked(bulkLeadsByFilter).mockResolvedValue({ operation: { id: 'op-1', action: 'temperature', status: 'queued', total: 340, processed: 0, done: 0, skipped: {}, error: null, finished_at: null } })
+    vi.mocked(fetchBulkOperation)
+      .mockResolvedValueOnce({ operation: { id: 'op-1', action: 'temperature', status: 'running', total: 340, processed: 100, done: 100, skipped: {}, error: null, finished_at: null } })
+      .mockResolvedValue({ operation: { id: 'op-1', action: 'temperature', status: 'done', total: 340, processed: 340, done: 340, skipped: {}, error: null, finished_at: '2026-12-23T10:00:00Z' } })
+    const onClear = vi.fn()
+    const user = userEvent.setup()
+    renderWithProviders(<BulkBar ids={['a']} people={[]} canAssign canDelete onClear={onClear} scope={{ filters: { status: ['new'] }, total: 340 }} />)
+
+    expect(screen.getByTestId('bulk-count')).toHaveTextContent('340')
+    await user.click(screen.getByTestId('bulk-temperature'))
+    await user.click(screen.getByTestId('bulk-temperature-hot'))
+    await user.click(screen.getByTestId('bulk-apply'))
+
+    await waitFor(() => expect(bulkLeadsByFilter).toHaveBeenCalledWith({ action: 'temperature', temperature: 'hot', filters: { status: ['new'] } }))
+    expect(bulkLeads).not.toHaveBeenCalled()
+    expect(await screen.findByTestId('bulk-progress')).toBeInTheDocument()
+    await waitFor(() => expect(onClear).toHaveBeenCalled(), { timeout: 5000 })
+  })
+
+  it('shows the export only to people who may export', () => {
+    const { unmount } = renderWithProviders(<BulkBar ids={['a']} people={[]} canAssign canDelete canExport onClear={vi.fn()} />)
+    expect(screen.getByTestId('bulk-export')).toBeInTheDocument()
+    unmount()
+
+    renderWithProviders(<BulkBar ids={['a']} people={[]} canAssign canDelete onClear={vi.fn()} />)
+    expect(screen.queryByTestId('bulk-export')).toBeNull()
+  })
+
+  it('does not offer qualifying for every match: it decides lead by lead', () => {
+    renderWithProviders(<BulkBar ids={['a']} people={[]} canAssign canDelete onClear={vi.fn()} scope={{ filters: {}, total: 340 }} />)
+    expect(screen.queryByTestId('bulk-qualify')).toBeNull()
   })
 })

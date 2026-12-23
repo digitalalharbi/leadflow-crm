@@ -277,7 +277,9 @@ class MetaAdsAdapter extends AbstractAdAdapter
             }
 
             array_push($rows, ...($response->json('data') ?? []));
-            $url = $response->json('paging.next');
+            // The token travels with every request, so the next page is followed only on Meta's own host.
+            $next = (string) $response->json('paging.next', '');
+            $url = str_starts_with($next, 'https://graph.facebook.com/') ? $next : null;
             $params = [];
         }
 

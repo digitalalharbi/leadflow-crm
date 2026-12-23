@@ -39,13 +39,13 @@ class LeadPuller
     ) {}
 
     /**
-     * @return array{fetched:int, created:int, duplicates:int, skipped:int, rejected:int, failed:int, error:?string}
+     * @return array{fetched:int, created:int, duplicates:int, skipped:int, updated:int, pages:int, rejected:int, failed:int, error:?string}
      */
     public function pull(Tenant $tenant, Integration $integration, bool $history = false): array
     {
         $result = [
             'fetched' => 0, 'created' => 0, 'duplicates' => 0,
-            'skipped' => 0, 'rejected' => 0, 'failed' => 0, 'error' => null,
+            'skipped' => 0, 'updated' => 0, 'pages' => 0, 'rejected' => 0, 'failed' => 0, 'error' => null,
         ];
 
         // WhatsApp shares this table and is not a lead source, so ask before
@@ -67,8 +67,22 @@ class LeadPuller
             $source = (clone $source)->forceFill(['last_synced_at' => null, 'config' => ['all_history' => true] + (array) $source->config]);
         }
 
+        $windowFrom = PullWindow::since($source);
+
         try {
-            $rows = $provider->fetch($source);
+            try {
+                $rows = $provider->fetch($source);
+            } catch (Throwable $first) {
+                // A token borrowed from an approval can be stale inside its kept window. Ask for a new one once
+                // before calling the source "refused": that is what separates "reconnect" from "try again".
+                if (! $this->approved->borrows($integration) || preg_match('/\b401\b/', $first->getMessage()) !== 1) {
+                    throw $first;
+                }
+
+                app(TenantContext::class)->withTenant($tenant, fn () => $this->approved->forget($integration));
+                $source = app(TenantContext::class)->withTenant($tenant, fn () => $this->approved->resolved($integration));
+                $rows = $provider->fetch($source);
+            }
         } catch (Throwable $e) {
             /*
              * `last_synced_at` is deliberately not touched on failure.
@@ -82,7 +96,8 @@ class LeadPuller
             $update = [
                 'last_error' => Str::limit($e->getMessage(), 500),
                 'consecutive_failures' => $failures,
-                'next_attempt_at' => now()->addMinutes(Integration::backoffMinutes($failures)),
+                'next_attempt_at' => now()->addMinutes(Integration::backoffMinutes($failures))
+                    ->max($e instanceof RateLimited ? now()->addSeconds($e->retryAfterSeconds) : now()),
             ];
 
             // A provider that answers 401 or 403 is refusing the credential itself, and retrying every
@@ -94,12 +109,13 @@ class LeadPuller
 
             $integration->forceFill($update)->save();
             report($e);
-            $this->recordRun($tenant, $integration, [...$result, 'error' => $e->getMessage()]);
+            $this->recordRun($tenant, $integration, [...$result, 'error' => $e->getMessage()], $windowFrom);
 
             return [...$result, 'error' => $e->getMessage()];
         }
 
         $result['fetched'] = count($rows);
+        $result['pages'] = (int) ($provider->lastStats()['pages'] ?? 0);
 
         foreach ($rows as $row) {
             $rowKey = $this->rowKey((array) $row);
@@ -119,7 +135,7 @@ class LeadPuller
                  */
                 if ($this->alreadyTaken($tenant, $integration, $incoming->providerLeadId)) {
                     $result['skipped']++;
-                    $this->enrichTaken($tenant, $integration, $incoming);
+                    $result['updated'] += $this->enrichTaken($tenant, $integration, $incoming) ? 1 : 0;
 
                     continue;
                 }
@@ -152,15 +168,15 @@ class LeadPuller
         ])->save();
 
         // A poll that found nothing new is the ordinary case, hundreds of times a day: it is not history.
-        if ($result['created'] + $result['duplicates'] + $result['failed'] + $result['rejected'] > 0) {
-            $this->recordRun($tenant, $integration, $result);
+        if ($result['created'] + $result['duplicates'] + $result['failed'] + $result['rejected'] + $result['updated'] > 0) {
+            $this->recordRun($tenant, $integration, $result, $windowFrom);
         }
 
         return $result;
     }
 
-    /** @param  array{fetched:int, created:int, duplicates:int, failed:int, rejected:int, error:?string}  $result */
-    private function recordRun(Tenant $tenant, Integration $integration, array $result): void
+    /** @param  array<string,mixed>  $result */
+    private function recordRun(Tenant $tenant, Integration $integration, array $result, ?CarbonImmutable $windowFrom = null): void
     {
         try {
             app(TenantContext::class)->withTenant($tenant, fn () => IntegrationSyncRun::create([
@@ -168,6 +184,10 @@ class LeadPuller
                 'fetched' => $result['fetched'],
                 'created' => $result['created'],
                 'duplicates' => $result['duplicates'],
+                'updated' => $result['updated'],
+                'skipped' => $result['skipped'],
+                'pages' => $result['pages'],
+                'window_from' => $windowFrom,
                 'failed' => $result['failed'] + $result['rejected'],
                 'error' => $result['error'] === null ? null : Str::limit($result['error'], 290),
                 'ran_at' => now(),
@@ -178,30 +198,9 @@ class LeadPuller
         }
     }
 
-    /** When the platform says the person asked; null when it does not say, or says something unreadable. */
     private function submittedAt(array $row): ?CarbonImmutable
     {
-        foreach (['created_time', 'create_time', 'submitted_at', 'created_at'] as $key) {
-            $value = $row[$key] ?? null;
-
-            if (! is_scalar($value) || blank($value)) {
-                continue;
-            }
-
-            try {
-                $number = is_numeric($value) ? (int) $value : null;
-                $at = $number !== null
-                    ? CarbonImmutable::createFromTimestamp($number > 100_000_000_000 ? intdiv($number, 1000) : $number)
-                    : CarbonImmutable::parse((string) $value);
-            } catch (Throwable) {
-                return null;
-            }
-
-            // A date in the future or before these platforms existed is not one to file a lead under.
-            return $at->year >= 2015 && $at->lte(now()->addDay()) ? $at->setTimezone(config('app.timezone')) : null;
-        }
-
-        return null;
+        return PullWindow::submittedAt($row);
     }
 
     /** The provider's own id when it gave one, otherwise a hash of the row. Never the row itself. */
@@ -284,19 +283,19 @@ class LeadPuller
     }
 
     /** Whatever the source now says about the campaign that the lead we already made from this row lacks. Never costs the pull. */
-    private function enrichTaken(Tenant $tenant, Integration $integration, IncomingLead $incoming): void
+    private function enrichTaken(Tenant $tenant, Integration $integration, IncomingLead $incoming): bool
     {
         try {
-            app(TenantContext::class)->withTenant($tenant, function () use ($integration, $incoming) {
+            return (bool) app(TenantContext::class)->withTenant($tenant, function () use ($integration, $incoming) {
                 $leadId = LeadSourceEvent::query()->where('provider', $integration->provider->value)->where('provider_lead_id', $incoming->providerLeadId)->value('lead_id');
                 $lead = $leadId ? Lead::query()->reorder()->find($leadId) : null;
 
-                if ($lead !== null) {
-                    app(AttributionBackfill::class)->enrich($lead, $incoming);
-                }
+                return $lead !== null && app(AttributionBackfill::class)->enrich($lead, $incoming);
             });
         } catch (Throwable $e) {
             report($e);
+
+            return false;
         }
     }
 

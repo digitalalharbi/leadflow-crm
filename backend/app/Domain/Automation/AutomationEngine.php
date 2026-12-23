@@ -205,6 +205,7 @@ class AutomationEngine
             // The rule's own ceiling for the day: what is over it is written down, not done. A wait is a
             // promise and is judged when it falls due, in RunScheduledAction.
             if ($delay === 0 && RuleDailyCap::reached($rule)) {
+                RuleDailyCap::announceIfReached($rule);
                 Cache::forget($step);
                 $this->logs->record($lead, $rule, $event->name(), $action, AutomationActionLog::SKIPPED, ['description' => RuleDailyCap::words($rule)]);
                 $applied[] = ['type' => $action['type'] ?? 'unknown', 'ok' => true, 'description' => RuleDailyCap::words($rule)];
@@ -225,6 +226,11 @@ class AutomationEngine
             }
 
             $this->logs->fromResult($lead, $rule, $event->name(), $action, $result);
+
+            if ($result['ok'] && $rule->daily_action_cap) {
+                RuleDailyCap::announceIfReached($rule);
+            }
+
             $applied[] = [
                 'type' => $action['type'] ?? 'unknown',
                 'ok' => $result['ok'],

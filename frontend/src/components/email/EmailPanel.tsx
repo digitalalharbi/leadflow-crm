@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, Ban, Clock, Inbox, Mail, MailCheck, MailOpen, MailX, Paperclip, Plug, Send } from 'lucide-react'
+import { AlertTriangle, Ban, Bot, Clock, Inbox, Mail, MailCheck, MailOpen, MailX, Paperclip, Plug, Send } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { fetchEmailCapability, sendLeadEmail, setEmailOptOut } from '@/features/email'
 import { fetchLeadMessages, fetchMessageTemplates } from '@/features/conversations'
@@ -321,7 +321,10 @@ function EmailRow({ message, onCancel }: { message: LeadMessage; onCancel: () =>
       data-testid="email-row"
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="min-w-0 truncate font-medium">{message.subject}</p>
+        <p className="flex min-w-0 items-center gap-1.5 font-medium">
+          {message.automated && <Bot className="size-3.5 shrink-0 text-[var(--color-ink-subtle)]" aria-label={t('whatsapp.automated')} data-testid="email-automated" />}
+          <span className="truncate">{message.subject}</span>
+        </p>
         <span
           className={cn('flex shrink-0 items-center gap-1 text-[0.8125rem]', mark.tone)}
           data-testid={`email-status-${message.status}`}

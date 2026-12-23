@@ -89,4 +89,14 @@ describe('rule board and dry run', () => {
 
     expect(['1', '2'].map((n) => screen.getByTestId(`retry-node-${n}`).getAttribute('data-state'))).toEqual(['failed', 'ok'])
   })
+
+  it('names the final failure from the classified reason when no group was stored', () => {
+    const entry = { id: 'h-3', at: '2026-12-23T10:00:00Z', result: 'failed', attempts: 1, failure_group: null, reason: { group: 'invalid_number', kind: 'delivery', actor: 'none' }, description: 'رقم غير صالح', attempt_trail: [] } as unknown as HistoryEntry
+    renderWithProviders(<RetryTimeline entry={entry} time={(iso) => String(iso)} />)
+
+    const node = screen.getByTestId('retry-node-1')
+    expect(node.getAttribute('data-state')).toBe('failed')
+    expect(node.textContent).toContain(i18n.t('messaging.reason.invalid_number'))
+    expect(node.getAttribute('title')).toContain('رقم غير صالح')
+  })
 })

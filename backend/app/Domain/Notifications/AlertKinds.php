@@ -33,6 +33,7 @@ class AlertKinds
         'sla' => 'sla_breach',
         'automation_failed' => 'automation_failure',
         'delivery_failed' => 'automation_failure',
+        'rule_daily_cap' => 'automation_failure',
         'high_value_lead' => 'high_value',
         'tracking_failure' => 'tracking_failure',
         'budget_anomaly' => 'budget_anomaly',
@@ -54,6 +55,7 @@ class AlertKinds
         'provider_disconnected' => 'integration_failure',
         'connection_expiring' => 'integration_failure',
         'webhook_failed' => 'integration_failure',
+        'delivery_failing' => 'integration_failure',
     ];
 
     /** What every alert must not be: all the same. Anything not named takes its priority from how serious the sender said it was. */

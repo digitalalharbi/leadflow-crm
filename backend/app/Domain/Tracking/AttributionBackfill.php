@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 class AttributionBackfill
 {
     /** Columns it may fill. */
-    private const COLUMNS = ['campaign_id', 'campaign_name', 'adset_id', 'adset_name', 'ad_id', 'ad_name', 'form_id', 'form_name', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'click_id'];
+    public const COLUMNS = ['campaign_id', 'campaign_name', 'adset_id', 'adset_name', 'ad_id', 'ad_name', 'form_id', 'form_name', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'click_id'];
 
     public function __construct(private CampaignResolver $campaigns) {}
 

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useEffect, useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlarmClock, CircleDot, Inbox as InboxIcon, Mail, MailOpen, MessageCircle, Archive, RotateCcw } from 'lucide-react'
+import { AlarmClock, Check, CircleDot, Inbox as InboxIcon, Mail, MailOpen, MessageCircle, Archive, RotateCcw, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { apiGet, apiGetPaginated, apiPost } from '@/lib/api'
 import { assignLead, fetchAssignableUsers, fetchLead } from '@/features/leads'
@@ -11,6 +11,9 @@ import { StatusBadge } from '@/components/ui/Badge'
 import type { LeadStatus } from '@/types/api'
 import { LeadMessaging } from '@/components/email/LeadMessaging'
 import { QualifyChips } from '@/components/leads/QualifyChips'
+import { AutoRepliesDrawer } from '@/components/inbox/AutoRepliesDrawer'
+import { InboxBulkBar } from '@/components/inbox/InboxBulkBar'
+import { can, useAuth } from '@/stores/auth'
 import { useApiError } from '@/hooks/useApiError'
 import { useMailboxReturn } from '@/hooks/useMailboxReturn'
 import { formatRelative } from '@/lib/format'
@@ -28,6 +31,7 @@ interface InboxItem {
   closed: boolean
   channel: 'whatsapp' | 'email' | null
   direction: 'inbound' | 'outbound' | null
+  automated?: boolean
   awaiting_reply: boolean
   preview: string | null
   at: string | null
@@ -62,6 +66,9 @@ export function InboxPage() {
   const [page, setPage] = useState(1)
   // The conversation open beside the list: answering does not cost the reader their place in it.
   const [open, setOpen] = useState<InboxItem | null>(null)
+  const user = useAuth((s) => s.user)
+  const [picked, setPicked] = useState<string[]>([])
+  const [autoOpen, setAutoOpen] = useState(false)
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['inbox', show, channel, who, where, search, page],
@@ -87,8 +94,13 @@ export function InboxPage() {
     return (value: T) => {
       setter(value)
       setPage(1)
+      // A different list is a different selection: ticks never follow a person to rows they cannot see.
+      setPicked([])
     }
   }
+
+  const toggle = (id: string) => setPicked((current) => (current.includes(id) ? current.filter((x) => x !== id) : [...current, id]))
+  const allShown = items.length > 0 && items.every((item) => picked.includes(item.lead.id))
 
   const pill = (active: boolean) =>
     cn(
@@ -98,7 +110,12 @@ export function InboxPage() {
 
   return (
     <div>
-      <PageHeader title={t('inbox.title')} />
+      <PageHeader
+        title={t('inbox.title')}
+        actions={can.manageTenant(user) && (
+          <Button size="sm" variant="outline" icon={<Sparkles className="size-4" />} onClick={() => setAutoOpen(true)} data-testid="inbox-auto-replies">{t('inbox.auto.title')}</Button>
+        )}
+      />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {SHOW.map((value) => (
@@ -138,6 +155,14 @@ export function InboxPage() {
         </div>
       </div>
 
+      {items.length > 0 && (
+        <div className="mb-2 flex justify-end">
+          <button type="button" role="checkbox" aria-checked={allShown} onClick={() => setPicked(allShown ? [] : items.map((item) => item.lead.id))} className="pressable rounded-full bg-[var(--color-chrome-fill)] px-3 py-1 text-[0.8125rem] font-medium text-[var(--color-ink-muted)]" data-testid="inbox-select-all">
+            {allShown ? t('inbox.bulk.clear') : t('inbox.bulk.selectAll')}
+          </button>
+        </div>
+      )}
+
       <Card className="overflow-hidden">
         {isError ? (
           <ErrorState message={translateError(error)} onRetry={() => void refetch()} />
@@ -149,11 +174,24 @@ export function InboxPage() {
           <>
             <ul className="divide-y divide-[var(--color-line)]" data-testid="inbox-list">
               {items.map((item) => (
-                <li key={item.lead.id}>
+                <li key={item.lead.id} className={cn('flex items-center', picked.includes(item.lead.id) && 'bg-[var(--brand-soft)]')}>
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={picked.includes(item.lead.id)}
+                    aria-label={t('inbox.bulk.select', { name: item.lead.full_name ?? '' })}
+                    onClick={() => toggle(item.lead.id)}
+                    data-testid="inbox-select"
+                    className="grid size-11 shrink-0 place-items-center ps-3"
+                  >
+                    <span className={cn('grid size-5 place-items-center rounded-full border', picked.includes(item.lead.id) ? 'border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-ink)]' : 'border-[var(--color-line)]')}>
+                      {picked.includes(item.lead.id) && <Check className="size-3.5" aria-hidden />}
+                    </span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => setOpen(item)}
-                    className="flex w-full items-center gap-3 px-4 py-3 text-start hover:bg-[var(--color-surface-2)]"
+                    className="flex min-w-0 flex-1 items-center gap-3 py-3 pe-4 text-start hover:bg-[var(--color-surface-2)]"
                     data-testid="inbox-item"
                   >
                     <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--color-surface-2)] text-[var(--color-ink-2)]">
@@ -167,7 +205,7 @@ export function InboxPage() {
                         {item.stage && <StatusBadge status={item.stage} className="ms-auto !py-0 !text-[0.75rem]" />}
                       </span>
                       <span className="block truncate text-[0.8125rem] text-[var(--color-ink-3)]">
-                        {item.direction === 'outbound' ? `${t('inbox.you')}: ` : ''}
+                        {item.direction === 'outbound' ? `${t(item.automated ? 'whatsapp.automated' : 'inbox.you')}: ` : ''}
                         {item.preview}
                       </span>
                     </span>
@@ -181,11 +219,20 @@ export function InboxPage() {
                 </li>
               ))}
             </ul>
-            <Pagination meta={data?.meta} onPageChange={setPage} />
+            <Pagination meta={data?.meta} onPageChange={(next) => { setPage(next); setPicked([]) }} />
           </>
         )}
       </Card>
 
+      {picked.length > 0 && (
+        <InboxBulkBar
+          ids={picked}
+          canAssign={can.assignLeads(user)}
+          onClear={() => setPicked([])}
+          onDone={() => { setPicked([]); void refetch(); void counts.refetch() }}
+        />
+      )}
+      {autoOpen && <AutoRepliesDrawer onClose={() => setAutoOpen(false)} />}
       {open && <ThreadDrawer key={open.lead.id} item={open} onClose={() => { setOpen(null); void refetch(); void counts.refetch() }} />}
     </div>
   )

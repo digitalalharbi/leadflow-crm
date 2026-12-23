@@ -175,6 +175,7 @@ class RunScheduledAction implements ShouldQueue
             $rule = $scheduled->automation_rule_id ? AutomationRule::find($scheduled->automation_rule_id) : null;
 
             if ($rule && RuleDailyCap::reached($rule)) {
+                RuleDailyCap::announceIfReached($rule);
                 $scheduled->resolve(ScheduledAction::CANCELLED, RuleDailyCap::words($rule));
                 app(ActionLog::class)->resolveScheduled($scheduled->id, $scheduled->action ?? [], [], RuleDailyCap::words($rule));
 
@@ -188,6 +189,10 @@ class RunScheduledAction implements ShouldQueue
                 $result['ok'] ? ScheduledAction::DONE : ScheduledAction::FAILED,
                 $result['description'] ?? null,
             );
+
+            if ($rule && $result['ok'] && $rule->daily_action_cap) {
+                RuleDailyCap::announceIfReached($rule);
+            }
 
             // Then it asks again whether the rest is still wanted: continue, escalate, or stop.
             if (! empty($scheduled->action['plan'])) {

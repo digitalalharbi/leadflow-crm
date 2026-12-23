@@ -11,6 +11,7 @@ import { useCampaignRevenue, type CampaignRevenueData, type CampaignRow, type Re
 import { formatCompact, formatMoneyCompact, formatNumber } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { can, useAuth } from '@/stores/auth'
+import { Hint } from '@/components/boards/Hint'
 
 const ROLE_RAMP = ['var(--brand)', 'var(--color-info)', 'var(--color-warning)', 'var(--color-success)', 'var(--color-temp-hot)', 'var(--color-status-appointment)']
 
@@ -190,7 +191,7 @@ function TrendCard({ data, className }: { data: CampaignRevenueData; className?:
           formatValue={(v) => (isMoney ? money(v) : formatNumber(v, i18n.language))}
           points={data.trend.map((p) => ({ label: day.format(new Date(p.date)), value: p[key] }))}
         />
-        <p className="t-caption mt-1">{t('revenue.cohortNote')}</p>
+        <div className="mt-1 flex justify-end"><Hint text={t('revenue.cohortNote')} /></div>
       </CardBody>
     </Card>
   )

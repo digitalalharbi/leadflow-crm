@@ -23,7 +23,7 @@ import { useApiError } from '@/hooks/useApiError'
 import { formatDateTime, formatNumber } from '@/lib/format'
 import {
   Badge, Button, Card, CardHeader, Drawer, EmptyState, ErrorState,
-  Modal, PageHeader, Select, Skeleton, Table, TableWrap, Td, Th, Tr, Tabs,
+  Modal, PageHeader, ChoiceSelect, Skeleton, Table, TableWrap, Td, Th, Tr, Tabs,
 } from '@/components/ui'
 import type { IntegrationCard, SyncResult } from '@/types/api'
 import { MessageTemplates } from '@/components/whatsapp/MessageTemplates'
@@ -881,7 +881,7 @@ function ImportModal({ open, onClose, projectFromLink: fromLink }: { open: boole
               <code className="min-w-0 flex-1 truncate rounded-[var(--radius-control)] bg-[var(--color-surface-sunken)] px-3 py-2 text-[0.9375rem]">
                 {header}
               </code>
-              <Select
+              <ChoiceSelect
                 value={mapping[header] ?? ''}
                 onChange={(e) => {
                   const next = { ...mapping }
@@ -898,7 +898,7 @@ function ImportModal({ open, onClose, projectFromLink: fromLink }: { open: boole
                     {t(`leads.${field}`, { defaultValue: field })}
                   </option>
                 ))}
-              </Select>
+              </ChoiceSelect>
             </div>
           ))}
         </div>

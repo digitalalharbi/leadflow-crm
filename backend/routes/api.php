@@ -109,6 +109,7 @@ use App\Http\Controllers\Api\V1\SettingsController;
 use App\Http\Controllers\Api\V1\SheetSourceController;
 use App\Http\Controllers\Api\V1\SnapchatLeadWebhookController;
 use App\Http\Controllers\Api\V1\SuperAdmin\InvoiceController;
+use App\Http\Controllers\Api\V1\SuperAdmin\OrganizationBoardController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlanController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlatformController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlatformOAuthAppsController;
@@ -130,6 +131,7 @@ use App\Http\Controllers\Api\V1\WebhookController;
 use App\Http\Controllers\Api\V1\WebhookSubscriptionController;
 use App\Http\Controllers\Api\V1\WhatsappSettingsController;
 use App\Http\Controllers\Api\V1\WhatsappWebhookController;
+use App\Http\Controllers\Api\V1\WorkBoardController;
 use App\Http\Controllers\Api\V1\WorkQueueController;
 use App\Http\Controllers\Api\V1\WorkspaceController;
 use App\Http\Controllers\Api\V1\WslaWebhookController;
@@ -393,6 +395,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/companies/{uuid}/projects', [CompanyController::class, 'projects']);
 
             // Tasks
+            Route::get('/tasks/board', [WorkBoardController::class, 'show']);
             Route::get('/tasks', [TaskController::class, 'index']);
             Route::post('/tasks', [TaskController::class, 'store']);
             Route::patch('/tasks/{uuid}', [TaskController::class, 'update'])->whereUuid('uuid');
@@ -479,6 +482,10 @@ Route::prefix('v1')->group(function () {
 
             Route::get('/pipeline', [PipelineController::class, 'index']);
             Route::get('/pipeline/overview', [PipelineController::class, 'overview']);
+            Route::get('/pipeline/forecast', [PipelineController::class, 'forecast']);
+            Route::get('/pipeline/win-loss', [PipelineController::class, 'winLoss']);
+            Route::put('/pipeline/stage-probabilities', [PipelineController::class, 'setProbabilities']);
+            Route::put('/pipeline/leads/{uuid}/value', [PipelineController::class, 'setValue']);
 
             // Follow-ups
             Route::get('/follow-ups', [FollowUpController::class, 'index']);
@@ -953,6 +960,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/oauth-apps', [PlatformOAuthAppsController::class, 'index']);
             Route::post('/oauth-apps/{provider}/test', [PlatformOAuthAppsController::class, 'test'])->middleware('throttle:10,1');
             Route::get('/stats', [TenantController::class, 'stats']);
+            Route::get('/organizations/board', [OrganizationBoardController::class, 'index']);
             Route::get('/tenants', [TenantController::class, 'index']);
             Route::post('/tenants', [TenantController::class, 'store']);
             Route::get('/tenants/{uuid}', [TenantController::class, 'show']);

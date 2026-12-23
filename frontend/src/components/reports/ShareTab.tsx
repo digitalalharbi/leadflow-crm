@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Archive, ArrowDown, ArrowUp, BarChart3, CalendarClock, Camera, Copy, CopyPlus, Download, FileSpreadsheet, Pause, Pencil, Play, Mail, Eye, EyeOff, GripVertical, KeyRound, Link2, Plus, RefreshCw, ShieldOff, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Badge, Button, Card, CardBody, Drawer, EmptyState, ErrorState, Input, Select, Skeleton } from '@/components/ui'
+import { Badge, Button, Card, CardBody, Drawer, EmptyState, ErrorState, Input, ChoiceSelect, Skeleton } from '@/components/ui'
 import {
   createShare, deleteLayout, deleteShare, duplicateLayout, exportShare, fetchDraft, fetchLayouts, fetchShareAnalytics, fetchSharePreview, fetchShares, MONEY_SECTIONS, saveLayout, REPORT_TEMPLATES, regenerateShare, renameLayout, revokeShare, shareAction, updateShare,
   type LayoutItem, type ReportComponent, type ShareInput, type ReportLayoutTemplate, type ReportPreset, type ReportPresetKey, type ReportSection, type ReportShare, type ReportTemplate, type SectionVisibility, type ShareStatus,
@@ -735,22 +735,22 @@ function ScheduleDialog({ share, onClose, onChanged }: { share: ReportShare | nu
         )}
 
         <div className="grid gap-3 sm:grid-cols-3">
-          <Select label={t('schedule.every')} value={frequency} data-testid="schedule-frequency" onChange={(e) => setFrequency(e.target.value as ScheduleFrequency)}>
+          <ChoiceSelect label={t('schedule.every')} value={frequency} data-testid="schedule-frequency" onChange={(e) => setFrequency(e.target.value as ScheduleFrequency)}>
             {(['daily', 'weekly', 'monthly'] as const).map((f) => <option key={f} value={f}>{t(`schedule.frequency.${f}`)}</option>)}
-          </Select>
+          </ChoiceSelect>
           {frequency === 'weekly' && (
-            <Select label={t('schedule.onWeekday')} value={weekday} data-testid="schedule-weekday" onChange={(e) => setWeekday(e.target.value)}>
+            <ChoiceSelect label={t('schedule.onWeekday')} value={weekday} data-testid="schedule-weekday" onChange={(e) => setWeekday(e.target.value)}>
               {WEEKDAYS.map((d) => <option key={d} value={d}>{t(`schedule.weekday.${d}`)}</option>)}
-            </Select>
+            </ChoiceSelect>
           )}
           {frequency === 'monthly' && (
-            <Select label={t('schedule.onDay')} value={monthDay} data-testid="schedule-monthday" onChange={(e) => setMonthDay(e.target.value)}>
+            <ChoiceSelect label={t('schedule.onDay')} value={monthDay} data-testid="schedule-monthday" onChange={(e) => setMonthDay(e.target.value)}>
               {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => <option key={d} value={d}>{d}</option>)}
-            </Select>
+            </ChoiceSelect>
           )}
-          <Select label={t('schedule.atHour')} value={hour} data-testid="schedule-hour" onChange={(e) => setHour(e.target.value)}>
+          <ChoiceSelect label={t('schedule.atHour')} value={hour} data-testid="schedule-hour" onChange={(e) => setHour(e.target.value)}>
             {Array.from({ length: 24 }, (_, h) => h).map((h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}
-          </Select>
+          </ChoiceSelect>
         </div>
 
         <Textarea label={t('emailDelivery.recipients')} hint={t('schedule.recipientsHint')} dir="ltr" rows={2} value={recipients} onChange={(e) => setRecipients(e.target.value)} data-testid="schedule-recipients" />

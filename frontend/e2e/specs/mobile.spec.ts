@@ -153,11 +153,12 @@ test.describe('Mobile layout', () => {
 
   test('the leads list shows stage and interest without horizontal scrolling', async ({ page }) => {
     await page.goto('/leads')
-    await expect(page.locator('table tbody tr').first()).toBeVisible()
+    // On a phone the list is cards by default: status, temperature and the actions sit in the card itself.
+    await expect(page.getByTestId('lead-card').first()).toBeVisible()
 
-    // Status and temperature move under the name on a phone, so the two things
-    // a rep scans for are visible without swiping the table.
-    const firstRow = page.locator('table tbody tr').first()
+    // Status and temperature are on the card, so the two things
+    // a rep scans for are visible without swiping anything.
+    const firstRow = page.getByTestId('lead-card').first()
     await expect(firstRow.getByText(/جديد|تم التواصل|مؤهل|موعد|تم البيع|فرصة خاسرة/).first()).toBeVisible()
 
     const overflow = await page.evaluate(

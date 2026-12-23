@@ -77,8 +77,13 @@ class LeadMessageController extends Controller
             }
         }
 
-        // A rep may edit a template before sending; what they typed wins.
-        $override = filled($data['body'] ?? null) ? $data['body'] : null;
+        // A rep may edit a template before sending; what they typed wins. It is filled in like a saved message: a
+        // placeholder typed or left in an edited draft is never a customer's to read.
+        $override = filled($data['body'] ?? null) ? $this->renderer->render($data['body'], $lead, $request->user()) : null;
+
+        if ($override === '') {
+            return ApiResponse::error('The message is empty.', null, 422);
+        }
 
         if ($override === null && $template === null) {
             return ApiResponse::error('The message is empty.', null, 422);
@@ -133,12 +138,20 @@ class LeadMessageController extends Controller
         $lead = $this->lead($uuid);
         $this->authorize('view', $lead);
 
-        $data = $request->validate(['template_uuid' => ['required', 'uuid']]);
+        $data = $request->validate([
+            'template_uuid' => ['required_without:body', 'nullable', 'uuid'],
+            // What is being written right now: filled in for this lead exactly as it would be sent.
+            'body' => ['required_without:template_uuid', 'nullable', 'string', 'max:'.config('services.whatsapp.max_body_length')],
+        ]);
 
-        $template = MessageTemplate::where('uuid', $data['template_uuid'])->active()->firstOrFail();
+        $source = filled($data['template_uuid'] ?? null)
+            ? MessageTemplate::where('uuid', $data['template_uuid'])->active()->firstOrFail()->body
+            : (string) $data['body'];
 
         return ApiResponse::success([
-            'body' => $this->renderer->render($template->body, $lead, $request->user()),
+            'body' => $this->renderer->render($source, $lead, $request->user()),
+            // The placeholders that had nothing to fill them: dropped from the message, and said so.
+            'dropped' => $this->renderer->dropped($source, $lead, $request->user()),
         ]);
     }
 

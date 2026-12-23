@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { ALPHA } from '../fixtures/data'
 import { signInAs } from '../fixtures/pages'
 import { resetFixtures } from '../fixtures/seed'
+import { choose } from '../fixtures/choose'
 
 /**
  * What the ads cost, so the leads they produced can be priced.
@@ -45,9 +46,8 @@ test.describe('إنفاق الحملات — campaign spend', () => {
     // The campaign is picked from the ones the report already knows about: a
     // spend row whose name is one character off never matches its leads, and
     // the column shows a dash with no hint why.
-    const select = page.getByTestId('spend-campaign')
-    const value = await select.locator('option').nth(1).getAttribute('value')
-    await select.selectOption(value!)
+    await page.getByTestId('spend-campaign-trigger').click()
+    await page.getByRole('option').nth(1).click()
 
     await page.getByTestId('spend-amount').fill('1000')
     await page.getByTestId('save-spend').click()

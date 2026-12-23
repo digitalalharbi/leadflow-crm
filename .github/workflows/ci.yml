@@ -7,6 +7,17 @@ name: CI
 #
 #   feat/*  ->  PR to develop  ->  CI  ->  merge to develop  ->  CI again on develop
 #   main is touched only for a release.
+#
+# What runs where (runner time is the scarce thing: the end-to-end suite is ~90% of every run):
+#   Backend + Frontend   every pull request, every push to develop and main, every manual run
+#   End-to-end           push to develop, push to main, a pull request into main, a release/* pull
+#                        request, a manual run. NOT on a feature pull request into develop: the run
+#                        summary says so in words. Nothing reaches main without it on that exact commit,
+#                        and the production gate (scripts/ci/ci-is-green.sh) refuses a run whose
+#                        Playwright job did not pass.
+#   The verdict          is the run's own conclusion. There is no separate `CI result` job: a job that
+#                        only reads the others still needs a runner, and under contention it stayed
+#                        `queued` for up to 28 minutes after everything else had finished.
 on:
   pull_request:
     branches: [main, develop]
@@ -31,6 +42,8 @@ jobs:
   backend:
     name: Backend (Pint, migrations, PHPUnit, tenant isolation)
     uses: ./.github/workflows/backend-tests.yml
+    with:
+      e2e: ${{ github.event_name != 'pull_request' || github.base_ref == 'main' || startsWith(github.head_ref, 'release/') }}
 
   frontend:
     name: Frontend (lint, typecheck, Vitest, build)
@@ -38,24 +51,7 @@ jobs:
 
   e2e:
     name: End-to-end (Playwright)
+    # Same expression as `with.e2e` above (a test keeps them equal). A skipped job is not a pass:
+    # the production gate looks for a Playwright job that succeeded.
+    if: github.event_name != 'pull_request' || github.base_ref == 'main' || startsWith(github.head_ref, 'release/')
     uses: ./.github/workflows/e2e-tests.yml
-
-  # The one check that says whether CI as a whole passed. Failing means a real
-  # job failed; it never goes green on a job that did not pass.
-  result:
-    name: CI result
-    needs: [backend, frontend, e2e]
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    steps:
-      - name: Every job passed
-        env:
-          BACKEND: ${{ needs.backend.result }}
-          FRONTEND: ${{ needs.frontend.result }}
-          E2E: ${{ needs.e2e.result }}
-        run: |
-          echo "backend=$BACKEND frontend=$FRONTEND e2e=$E2E"
-          for r in "$BACKEND" "$FRONTEND" "$E2E"; do
-            [ "$r" = "success" ] || { echo "::error title=CI did not pass::backend=$BACKEND frontend=$FRONTEND e2e=$E2E"; exit 1; }
-          done

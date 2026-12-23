@@ -8,6 +8,7 @@ import { fetchStatement, recordPayment, removePayment, statementLink, type Partn
 import { useApiError } from '@/hooks/useApiError'
 import { formatDate, formatMoneyCompact, formatNumber } from '@/lib/format'
 import { useUi } from '@/stores/ui'
+import { Hint } from '@/components/boards/Hint'
 
 /**
  * A partner's statement: what they brought, what they are owed on the terms agreed, what has been
@@ -128,8 +129,7 @@ export function PartnerStatementDrawer({ partner, onClose }: { partner: Partner 
           </details>
 
           <section className="space-y-2 rounded-xl bg-[var(--brand-soft)] p-3">
-            <h3 className="t-small font-semibold">{t('partners.statement.linkTitle')}</h3>
-            <p className="t-caption">{t('partners.statement.linkHint')}</p>
+            <h3 className="t-small font-semibold">{t('partners.statement.linkTitle')} <Hint text={t('partners.statement.linkHint')} /></h3>
             <div className="flex flex-wrap items-center gap-2">
               <Button icon={<Link2 className="size-4" />} loading={share.isPending} onClick={() => share.mutate()} data-testid="statement-link">{t('partners.statement.linkButton')}</Button>
               {link && (

@@ -13,6 +13,7 @@ use App\Models\AutomationRule;
 use App\Models\ConversionExport;
 use App\Models\CustomField;
 use App\Models\Lead;
+use App\Models\LostReason;
 use App\Models\User;
 use App\Support\Uuid;
 use Illuminate\Database\Eloquent\Builder;
@@ -267,10 +268,25 @@ class LeadQueryBuilder
             ->when($request->boolean('priority'), fn ($q) => LeadCounters::apply($q, 'priority'))
             ->when($request->boolean('wrong_fit'), fn ($q) => LeadCounters::apply($q, 'wrong_fit'))
             ->when($request->boolean('open'), fn ($q) => LeadCounters::apply($q, 'open'))
+            // The pipeline board's stalled counts open this: the same SQL as the count (LeadCounters 'stalled').
+            ->when($request->boolean('stalled'), fn ($q) => LeadCounters::apply($q, 'stalled'))
+            // Leads with an expected value entered (or, with `0`, still without one).
+            ->when($request->filled('has_value'), fn ($q) => $request->boolean('has_value')
+                ? $q->whereNotNull('leads.expected_value_minor')
+                : $q->whereNull('leads.expected_value_minor'))
+            // Why a lost lead was lost: the workspace's own reason key, or `unspecified` for none chosen.
+            ->when($request->filled('lost_reason'), function ($q) use ($request) {
+                $keys = array_map('strval', (array) $request->input('lost_reason'));
+                $ids = LostReason::query()->whereIn('key', $keys)->pluck('id');
+
+                return $q->where(fn ($inner) => $inner
+                    ->whereIn('leads.lost_reason_id', $ids)
+                    ->when(in_array('unspecified', $keys, true), fn ($w) => $w->orWhereNull('leads.lost_reason_id')));
+            })
             ->when($request->boolean('overdue'), fn ($q) => $q->overdueFollowUp())
             // The named lists (needs a person, hot, first contact overdue, and the rest): the same
             // SQL the counts behind the dashboard cards and the segments use. See LeadCounters.
-            ->when($request->filled('view'), fn ($q) => LeadViews::apply($q, (string) $request->input('view'), LeadCounters::timezoneFor($request->user()), LeadCounters::targetFor($request->user())))
+            ->when($request->filled('view'), fn ($q) => LeadViews::apply($q, (string) $request->input('view'), LeadCounters::timezoneFor($request->user()), LeadCounters::targetFor($request->user()), (int) $request->user()?->id))
             ->when($request->boolean('unassigned'), fn ($q) => LeadCounters::apply($q, 'unassigned'))
             // Arrived and still untouched past the workspace's own target. The
             // dashboard panel links here, so the list has to mean the same thing

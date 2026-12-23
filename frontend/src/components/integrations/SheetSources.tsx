@@ -9,7 +9,7 @@ import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { formatLastSeen } from '@/lib/format'
 import {
-  Badge, Button, Card, CardBody, CardHeader, Modal, Select, Skeleton,
+  Badge, Button, Card, CardBody, CardHeader, Modal, ChoiceSelect, Skeleton,
 } from '@/components/ui'
 import {
   appsScriptFor, confidenceLevel, connectSheet, disconnectGoogle, disconnectSheet, fetchPickerCredentials, fetchSheets,
@@ -385,15 +385,15 @@ function ConnectSheet({
         </div>
 
         {spreadsheet && (
-          <Select label={t('sheets.tab')} value={tab} data-testid="sheet-tab" onChange={(e) => setTab(e.target.value)}>
+          <ChoiceSelect label={t('sheets.tab')} value={tab} data-testid="sheet-tab" onChange={(e) => setTab(e.target.value)}>
             <option value="">—</option>
             {tabs?.tabs.map((name) => <option key={name} value={name}>{name}</option>)}
-          </Select>
+          </ChoiceSelect>
         )}
-        <Select label={t('imports.project')} value={project} data-testid="sheet-project" onChange={(e) => setProject(e.target.value)}>
+        <ChoiceSelect label={t('imports.project')} value={project} data-testid="sheet-project" onChange={(e) => setProject(e.target.value)}>
           <option value="">{t('imports.noProject')}</option>
           {projects?.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
-        </Select>
+        </ChoiceSelect>
 
         {preview && (
           <>

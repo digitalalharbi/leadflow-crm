@@ -10,7 +10,15 @@ the product, [`docs/REQUIREMENTS_MATRIX.md`](REQUIREMENTS_MATRIX.md) carries req
 and [`docs/GITHUB_FLOW.md`](GITHUB_FLOW.md) owns the branch and CI rules. Where this file and Git
 disagree, **Git is right and this file is stale.**
 
-Updated 2026-12-20.
+Updated 2026-12-23.
+
+## 2026-12-23 — v0.9.29 is on `main` but NOT deployed: End-to-end failed
+
+`main` = `7a71bb39` (#414, radical upgrade: integrations, home, reports, agents, notifications). CI run 51334650639:
+Backend and Frontend passed, End-to-end 1102 passed / 3 failed, so the deploy (run 51334650697) refused. Not tagged.
+The three specs still described the old layout; `fix/v0929-e2e` updates them (the two spec files pass locally, 29/29).
+Next: merge that PR into `develop` when green, open `develop` -> `main`, merge when green, tag `v0.9.29` on the merge
+commit, verify the deploy.
 
 ## 2026-12-20 — release #359: deployed to production, `DEPLOYED_SMOKE_PASS`; not seen by eye
 

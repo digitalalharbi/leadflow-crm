@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { LastUpdated } from '@/components/ui/LastUpdated'
-import { Download, MessageCircle, Phone, Plug, Plus, Users2 } from 'lucide-react'
+import { Download, LayoutGrid, List, MessageCircle, Phone, Plug, Plus, Users2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { InterestBadge, RingProgress } from '@/components/visual'
 import { ExportsModal } from '@/components/exports/ExportsModal'
@@ -17,6 +17,7 @@ import { LeadFiltersBar } from '@/components/leads/LeadFilters'
 import { LeadAvatar } from '@/components/leads/LeadAvatar'
 import { LeadsOverview } from '@/components/leads/LeadsOverview'
 import { LeadSegments } from '@/components/leads/LeadSegments'
+import { LeadCard } from '@/components/leads/LeadCard'
 import { NextActionChip } from '@/components/leads/NextActionChip'
 import { LeadFormDrawer } from '@/components/leads/LeadFormDrawer'
 import { BulkBar } from '@/components/leads/BulkBar'
@@ -57,6 +58,16 @@ export function LeadsPage() {
     }
   }
   const [exportOpen, setExportOpen] = useState(false)
+  // Cards on a phone, the table on a laptop, and whichever the person chose last.
+  const [layout, setLayoutState] = useState<'cards' | 'table'>(() => {
+    const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('leads.layout') : null
+
+    return saved === 'cards' || saved === 'table' ? saved : typeof window !== 'undefined' && window.innerWidth < 768 ? 'cards' : 'table'
+  })
+  const setLayout = (next: 'cards' | 'table') => {
+    setLayoutState(next)
+    try { localStorage.setItem('leads.layout', next) } catch { /* private mode: the choice lasts until reload */ }
+  }
   // The leads ticked for a bulk action. They belong to the list on screen: a new filter or page starts a new choice.
   const [selected, setSelected] = useState<string[]>([])
   // "Every lead that matches the filters", beyond the page on screen — the server resolves the same filters itself.
@@ -181,6 +192,23 @@ export function LeadsPage() {
         subtitle={t('leads.subtitle')}
         actions={
           <>
+            <span role="radiogroup" aria-label={t('leadsHub.layout')} className="inline-flex rounded-full bg-[var(--color-chrome-fill)] p-0.5">
+              {([['cards', LayoutGrid], ['table', List]] as const).map(([key, Icon]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="radio"
+                  aria-checked={layout === key}
+                  aria-label={t(`leadsHub.layouts.${key}`)}
+                  title={t(`leadsHub.layouts.${key}`)}
+                  data-testid={`leads-layout-${key}`}
+                  onClick={() => setLayout(key)}
+                  className={cn('pressable grid size-9 place-items-center rounded-full', layout === key ? 'bg-[var(--brand)] text-[var(--brand-ink)]' : 'text-[var(--color-ink-muted)]')}
+                >
+                  <Icon className="size-4" aria-hidden />
+                </button>
+              ))}
+            </span>
             {can.seeAllLeads(user) && exportsOn && (
               <Button
                 variant="outline"
@@ -251,6 +279,19 @@ export function LeadsPage() {
               )
             }
           />
+        ) : layout === 'cards' ? (
+          <>
+            <label className="flex items-center gap-2 px-3 pb-1 pt-2 text-[0.875rem] text-[var(--color-ink-muted)]">
+              <input type="checkbox" checked={allOnPage} onChange={() => { setAllMatching(false); setSelected(allOnPage ? [] : pageIds) }} data-testid="leads-select-page" className="size-4 accent-[var(--brand)]" />
+              {t('leads.bulk.selectPage')}
+            </label>
+            <div data-testid="leads-cards" className={cn('grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 xl:grid-cols-3', isFetching && 'opacity-60 transition-opacity')}>
+              {leads.map((lead) => (
+                <LeadCard key={lead.id} lead={lead} selected={selected.includes(lead.id)} onToggle={() => toggle(lead.id)} />
+              ))}
+            </div>
+            <Pagination meta={data?.meta} onPageChange={(page) => setFilters((current) => ({ ...current, page }))} />
+          </>
         ) : (
           <>
             {/*

@@ -4838,4 +4838,19 @@ export default {
     kinds: { pull: 'سحب', call: 'اتصال', sheet: 'جدول', send: 'إرسال', inbound: 'استقبال' },
   },
 
+  leadsHub: {
+    layout: 'طريقة العرض',
+    layouts: { cards: 'بطاقات', table: 'جدول' },
+    segments: { mine_today: 'مهامي اليوم', hot_unassigned: 'حار بدون مسؤول', due_today: 'متابعات اليوم', no_reply_48h: 'ما رد من ٤٨ ساعة' },
+    when: { label: 'متى', hours3: 'بعد ٣ ساعات', tomorrow: 'بكرة الصبح', days3: 'بعد ٣ أيام', week: 'الأسبوع الجاي' },
+    owner: 'المسؤول',
+    noOwner: 'بدون مسؤول',
+    email: 'إيميل',
+    note: 'ملاحظة',
+    noteSaved: 'انحفظت الملاحظة',
+    followUp: 'متابعة',
+    reason: 'السبب (اختياري)',
+    outcome: 'كيف كانت؟',
+  },
+
 }

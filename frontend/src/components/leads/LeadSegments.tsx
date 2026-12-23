@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  AlertTriangle, BadgeCheck, BellRing, Bookmark, Flame, Gem, HeartHandshake, MessageCircleReply, MessageCircleOff, Snowflake, Sparkles, Star, UserCog, UserX, Users2, X,
+  AlertTriangle, BadgeCheck, BellRing, Bookmark, CalendarCheck, CalendarClock, Flame, Hourglass, Gem, HeartHandshake, MessageCircleReply, MessageCircleOff, Snowflake, Sparkles, Star, UserCog, UserX, Users2, X,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -13,11 +13,16 @@ import { cn } from '@/lib/cn'
 type SegmentKey =
   | 'all' | 'priority' | 'hot' | 'awaiting_contact' | 'overdue' | 'unassigned' | 'replied'
   | 'needs_human' | 'no_reply' | 'high_value' | 'new_today' | 'qualified' | 'stalled' | 'interested'
+  | 'mine_today' | 'hot_unassigned' | 'due_today' | 'no_reply_48h'
 
 type Counts = Record<SegmentKey, number>
 
 const SEGMENTS: Array<{ key: SegmentKey; Icon: LucideIcon; apply: Partial<LeadFilters> }> = [
   { key: 'all', Icon: Users2, apply: {} },
+  { key: 'mine_today', Icon: CalendarCheck, apply: { view: 'mine_today' } },
+  { key: 'hot_unassigned', Icon: Flame, apply: { view: 'hot_unassigned' } },
+  { key: 'due_today', Icon: CalendarClock, apply: { view: 'due_today' } },
+  { key: 'no_reply_48h', Icon: Hourglass, apply: { view: 'no_reply_48h' } },
   { key: 'priority', Icon: Star, apply: { priority: true } },
   { key: 'hot', Icon: Flame, apply: { view: 'hot' } },
   { key: 'awaiting_contact', Icon: AlertTriangle, apply: { awaiting_contact: true } },
@@ -32,6 +37,9 @@ const SEGMENTS: Array<{ key: SegmentKey; Icon: LucideIcon; apply: Partial<LeadFi
   { key: 'stalled', Icon: Snowflake, apply: { view: 'stalled' } },
   { key: 'interested', Icon: HeartHandshake, apply: { view: 'interested' } },
 ]
+
+/** The four lists added with the card board; their words live in their own namespace. */
+const NEW_KEYS: SegmentKey[] = ['mine_today', 'hot_unassigned', 'due_today', 'no_reply_48h']
 
 /** Everything a segment can set, so choosing one clears the others. */
 const CLEARED: Partial<LeadFilters> = {
@@ -77,6 +85,10 @@ function isActive(key: SegmentKey, filters: LeadFilters): boolean {
     qualified: filters.view === 'qualified',
     stalled: filters.view === 'stalled',
     interested: filters.view === 'interested',
+    mine_today: filters.view === 'mine_today',
+    hot_unassigned: filters.view === 'hot_unassigned',
+    due_today: filters.view === 'due_today',
+    no_reply_48h: filters.view === 'no_reply_48h',
   }
 
   if (key === 'all') return !Object.values(on).some(Boolean)
@@ -124,7 +136,7 @@ export function LeadSegments({
       className="flex gap-1.5 px-3 pb-2 pt-3 max-sm:flex-wrap sm:overflow-x-auto"
       data-testid="lead-segments"
     >
-      {SEGMENTS.filter((segment) => segment.key !== 'unassigned' || showUnassigned).map(({ key, Icon, apply }) => {
+      {SEGMENTS.filter((segment) => (segment.key !== 'unassigned' && segment.key !== 'hot_unassigned') || showUnassigned).map(({ key, Icon, apply }) => {
         const active = isActive(key, filters)
         const count = data?.[key]
         const urgent = (key === 'awaiting_contact' || key === 'overdue' || key === 'priority' || key === 'needs_human') && (count ?? 0) > 0
@@ -144,7 +156,7 @@ export function LeadSegments({
             )}
           >
             <Icon className="size-3.5" aria-hidden />
-            {t(`leads.segments.${key}`)}
+            {NEW_KEYS.includes(key) ? t(`leadsHub.segments.${key}`) : t(`leads.segments.${key}`)}
             <span
               className={cn(
                 'tabular-nums rounded-full px-1.5 text-[0.8125rem]',

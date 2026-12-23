@@ -95,6 +95,11 @@ class AutomationCentreController extends Controller
                 'description' => $log->description,
                 'can_approve' => $log->awaitsDecision(),
                 'can_retry' => $log->canRetry(),
+                // Tries so far, when the next one is due, and what every earlier one said: nothing is overwritten by a retry.
+                'attempts' => (int) $log->attempts,
+                'next_retry_at' => $log->next_retry_at?->toIso8601String(),
+                'failure_group' => $log->failure_group,
+                'attempt_trail' => collect($log->attempt_trail ?? [])->map(fn ($a) => ['attempt' => $a['attempt'] ?? null, 'at' => $a['at'] ?? null, 'group' => $a['group'] ?? null])->all(),
                 // Why a failed step failed and whose move it is, so the history says "reconnect WhatsApp" and not a sentence to decode.
                 'reason' => $log->result === AutomationActionLog::FAILED
                     ? FailureReasons::classify(null, $log->description, $ownMail)

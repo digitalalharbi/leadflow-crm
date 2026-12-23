@@ -732,6 +732,8 @@ export default {
     outcome: { applied: 'نُفِّذت', skipped: 'تُجووزت', failed: 'فشلت' },
     result: { completed: 'اكتمل', recovered: 'استُرد بقناة أخرى', waiting: 'ينتظر', needs_human: 'يحتاج تدخلًا', failed: 'فشل', skipped: 'تُجووز' },
     history: {
+      tries: 'محاولة {{n}} من {{max}}',
+      nextTry: 'المحاولة الجاية {{time}}',
       approve: 'اعتماد', ignore: 'تجاهل', retry: 'إعادة المحاولة',
       filter: 'تصفية حسب النتيجة',
       all: 'الكل',

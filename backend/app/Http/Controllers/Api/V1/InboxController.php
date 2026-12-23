@@ -230,7 +230,7 @@ class InboxController extends Controller
                     $lead->where('full_name', 'ilike', '%'.addcslashes($search, '%_\\').'%');
                 }
             })
-            ->with('lead:id,uuid,tenant_id,project_id,full_name,assigned_to,status,qualification_status', 'lead.assignee:id,uuid,name')
+            ->with('lead:id,uuid,tenant_id,project_id,full_name,assigned_to,status,qualification_status', 'lead.assignee:id,uuid,name', 'lead.project:id,automation_settings,scoring')
             ->latest('lead_messages.id');
 
         return $query;

@@ -242,8 +242,14 @@ class IntegrationHub
         }
 
         // A sheet whose latest pass failed.
-        foreach (SheetSource::query()->where('is_active', true)->get() as $source) {
-            $run = SheetSyncRun::query()->where('sheet_source_id', $source->id)->latest('id')->first();
+        $sources = SheetSource::query()->where('is_active', true)->get();
+        // The latest pass of every sheet in one read, not one read per sheet.
+        $latestRuns = SheetSyncRun::query()
+            ->whereIn('id', SheetSyncRun::query()->whereIn('sheet_source_id', $sources->modelKeys())->selectRaw('max(id)')->groupBy('sheet_source_id'))
+            ->get()->keyBy('sheet_source_id');
+
+        foreach ($sources as $source) {
+            $run = $latestRuns->get($source->id);
 
             if ($run !== null && $run->status === SheetSyncRun::FAILED) {
                 $items->push($this->item(

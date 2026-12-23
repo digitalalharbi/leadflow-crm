@@ -3613,6 +3613,19 @@ export default {
     uncontacted: '{{count}} leads have not been contacted at all — not counted above.',
   },
 
+  sendSafety: {
+    clear: 'Ready to send', clear_tip: 'Every check is clear',
+    connected: 'Channel not connected', connected_tip: 'WhatsApp is not connected for this workspace. Connect it under Integrations.',
+    contact: 'No way to reach them', contact_tip: 'This lead has no valid number or address for this channel.',
+    opt_out: 'Asked to stop', opt_out_tip: 'The customer asked not to be messaged on this channel. Nothing will be sent.',
+    bounced: 'Email bounced', bounced_tip: 'The last email to this address came back. Correct the address first.',
+    window: 'Outside 24-hour window', window_tip: 'The conversation is outside WhatsApp\'s window. Only an approved template can start it.',
+    burst: 'Too many messages', burst_tip: 'Many messages went to this lead in a few minutes. Wait a moment.',
+    quiet_hours: 'Quiet hours', quiet_hours_tip: 'It is quiet hours for this customer now. You may send, or schedule it for when they end.',
+    duplicate: 'Same message', duplicate_tip: 'The same words went to this lead a moment ago.',
+    placeholders: 'Missing variables', placeholders_tip: 'Variables with no value here, removed from the message.',
+    retry: 'Send again', retry_tip: 'Sends the same message again after checking the channel and consent', retried: 'Sent again',
+  },
   inbox: {
     state_awaiting: 'Waiting for you', state_answered: 'Answered', state_snoozed: 'Snoozed', state_closed: 'Closed',
     act: { reply: 'Reply', template: 'Saved message' },

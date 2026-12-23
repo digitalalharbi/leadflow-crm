@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Domain\Leads\FirstContactClock;
 use App\Domain\Leads\LeadClassification;
 use App\Domain\Leads\LeadTags;
 use App\Domain\Leads\NextBestAction;
@@ -69,6 +70,8 @@ class LeadListResource extends JsonResource
                 && $this->next_follow_up_at->isPast()
                 && ! $this->status?->isClosed(),
             'created_at' => $this->created_at?->toIso8601String(),
+            // The first-contact clock while it is still running; null once somebody reached the lead (see sla()).
+            'sla' => FirstContactClock::for($this->resource, $request),
             // Health and the reason behind it, when the page was computed with them.
             'health' => $this->relationLoaded('intelligence')
                 ? ['value' => $this->getRelation('intelligence')['health']['value'], 'level' => $this->getRelation('intelligence')['health']['level']]

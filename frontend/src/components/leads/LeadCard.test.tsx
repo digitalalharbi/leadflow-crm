@@ -52,4 +52,25 @@ describe('LeadCard', () => {
 
     expect(screen.getByLabelText('إيميل').className).toContain('pointer-events-none')
   })
+
+  it('draws the first-contact ring only while the clock runs, red once late', () => {
+    const { rerender } = renderWithProviders(<LeadCard lead={{ ...lead, status: 'new', sla: { target_minutes: 30, elapsed_minutes: 95, breached: true } }} selected={false} onToggle={() => undefined} />)
+    expect(screen.getByTestId('sla-ring')).toHaveAttribute('data-state', 'late')
+
+    rerender(<LeadCard lead={{ ...lead, sla: null }} selected={false} onToggle={() => undefined} />)
+    expect(screen.queryByTestId('sla-ring')).toBeNull()
+  })
+
+  it('moves the stage from the card and refuses Lost until a reason is picked', async () => {
+    renderWithProviders(<LeadCard lead={lead} selected={false} onToggle={() => undefined} />)
+
+    fireEvent.click(screen.getByTestId('lead-card-stage'))
+    expect(screen.getByTestId('quick-stage-sheet')).toBeInTheDocument()
+    expect(screen.getByTestId('stage-apply')).toBeDisabled()
+
+    fireEvent.click(screen.getByTestId('quick-stage-lost'))
+    expect(screen.getByTestId('stage-apply')).toBeDisabled()
+    expect(screen.getByTestId('quick-lost-reason')).toBeInTheDocument()
+    expect(document.querySelector('select')).toBeNull()
+  })
 })

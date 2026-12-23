@@ -467,6 +467,7 @@ export default {
       appointment: 'موعد', followup: 'متابعة', stage: 'المرحلة', score: 'التقييم', revenue: 'الإيراد', note: 'ملاحظة',
     },
     actor: { customer: 'العميل', automation: 'الأتمتة', person: 'مندوب', system: 'النظام' },
+    actorFilter: 'تصفية بمن',
   },
   intel: {
     health: 'الصحة',
@@ -5039,6 +5040,8 @@ export default {
     followUp: 'متابعة',
     reason: 'السبب (اختياري)',
     outcome: 'كيف كانت؟',
+    sla: { ok: 'أول تواصل: باقي {{time}}', late: 'تأخر أول تواصل {{time}}', min: '{{n}} د', hour: '{{n}} س' },
+    stage: { title: 'نقل المرحلة', lostReason: 'سبب الخسارة', apply: 'تأكيد', moved: 'تحرك للمرحلة', open: 'غيّر المرحلة' },
   },
 
 }

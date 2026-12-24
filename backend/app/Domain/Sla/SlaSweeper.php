@@ -105,7 +105,7 @@ class SlaSweeper
 
         $lead->forceFill(['sla_reminded_at' => now()])->saveQuietly();
         $this->activities->log($lead, ActivityType::NoteAdded, null,
-            "تذكير آلي: لم يتم التواصل بعد {$age} دقيقة",
+            "تذكير آلي: ما تواصلنا معه بعد {$age} دقيقة",
             ['by' => 'sla', 'sla' => 'remind', 'age_minutes' => $age]);
 
         /*

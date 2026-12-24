@@ -2590,6 +2590,18 @@ export default {
     unspecified: 'No reason',
   },
 
+  contactCard: {
+    title: 'Contact attempts',
+    people: 'Team attempts',
+    firstAttempt: 'First attempt',
+    reached: 'First real contact',
+    last: 'Last attempt',
+    reply: 'Last reply from them',
+    auto: 'Automatic messages',
+    noWhatsapp: 'Opted out of WhatsApp',
+    noEmail: 'Opted out of email',
+    outcome: { reached: 'Reached', no_answer: 'No answer', wrong_number: 'Wrong number', busy: 'Busy', callback: 'Call back', declined: 'Declined', pending: 'Result pending' },
+  },
   leadView: {
     edit: 'Edit',
     accept: 'Accept',

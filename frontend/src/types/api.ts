@@ -733,6 +733,7 @@ export interface EmailSettings {
   from_address: string | null
   from_name: string | null
   has_password: boolean
+  mailbox_ready?: boolean
   status: string
   last_error: string | null
 }

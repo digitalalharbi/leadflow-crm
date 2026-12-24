@@ -28,6 +28,7 @@ export interface AdConnectionView {
   app_state?: 'missing' | 'awaiting_review' | 'ready' | 'per_workspace'
   /** Still holds keys typed in by hand before approval existed: working, and offered the approval to move to. */
   legacy_manual?: boolean
+  migration?: { state: 'verifying' | 'failed' | 'done'; note: string | null; at: string | null } | null
 }
 
 export const AD_PLATFORMS: AdPlatformKey[] = ['meta', 'tiktok', 'google_ads', 'snapchat', 'x', 'linkedin']

@@ -6,7 +6,7 @@ import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { STATE_TONE, useIntegrationStates } from '@/features/integrationState'
 import {
-  disconnectEmail, fetchEmailSettings, saveEmailSettings, testEmailSettings,
+  disconnectEmail, fetchEmailSettings, retireEmailPassword, saveEmailSettings, testEmailSettings,
 } from '@/features/email'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { Badge, Button, Card, CardBody, CardHeader, Input, Skeleton } from '@/components/ui'
@@ -90,6 +90,15 @@ export function EmailSettingsCard() {
       refresh()
       toast(translateError(e), 'error')
     },
+  })
+
+  const retire = useMutation({
+    mutationFn: retireEmailPassword,
+    onSuccess: () => {
+      refresh()
+      toast(t('common.saved'), 'success')
+    },
+    onError: (e) => toast(translateError(e), 'error'),
   })
 
   const disconnect = useMutation({
@@ -240,6 +249,17 @@ export function EmailSettingsCard() {
           >
             {t('email.test')}
           </Button>
+          {legacy && data.mailbox_ready && (
+            <Button
+              variant="outline"
+              onClick={() => retire.mutate()}
+              loading={retire.isPending}
+              title={t('email.retirePasswordHint')}
+              data-testid="email-retire-password"
+            >
+              {t('email.retirePassword')}
+            </Button>
+          )}
           {data.configured && (
             <Button
               variant="ghost"

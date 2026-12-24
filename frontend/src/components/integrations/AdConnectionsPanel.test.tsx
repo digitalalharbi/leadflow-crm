@@ -69,4 +69,13 @@ describe('AdConnectionsPanel', () => {
     expect(await screen.findByTestId('legacy-tiktok')).toBeInTheDocument()
     expect(screen.queryByTestId('legacy-snapchat')).toBeNull()
   })
+
+  it('says a move to approval is being checked, and that the old connection still works when it fails', async () => {
+    withConnections((p) => (p === 'tiktok' ? { legacy_manual: true, migration: { state: 'failed', note: 'accounts_lost', at: null } } : {}))
+    renderWithProviders(<AdConnectionsPanel />)
+
+    const line = await screen.findByTestId('migration-tiktok')
+    expect(line.getAttribute('title')).toMatch(/\S/)
+    expect(screen.queryByTestId('migration-snapchat')).toBeNull()
+  })
 })

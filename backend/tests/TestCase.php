@@ -183,6 +183,17 @@ abstract class TestCase extends BaseTestCase
         ]));
     }
 
+    /** The platform's AI key, opened and with a quota for this workspace's plan: what the owner does in the console. */
+    protected function openPlatformAi(Tenant $tenant, int $quota = 100): void
+    {
+        $plan = $tenant->subscriptionPlan?->key ?? $tenant->plan;
+        config([
+            'services.anthropic.key' => 'test-key-not-real',
+            'services.anthropic.enabled' => true,
+            'services.anthropic.plan_quotas' => json_encode([$plan => $quota]),
+        ]);
+    }
+
     protected function asTenant(Tenant $tenant, callable $callback): mixed
     {
         return app(TenantContext::class)->withTenant($tenant, $callback);

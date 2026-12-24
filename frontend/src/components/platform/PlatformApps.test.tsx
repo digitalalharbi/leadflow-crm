@@ -36,6 +36,16 @@ const MAIL: PlatformService = {
   ],
 }
 
+const AI: PlatformService = {
+  service: 'ai', state: 'missing', missing: ['ai.enabled'],
+  usage: { calls: 12, workspaces: 3, input_tokens: 100, output_tokens: 40 },
+  keys: [
+    { key: 'ai.anthropic_key', type: 'secret', source: 'console', configured: true, mask: null, value: null, required: true },
+    { key: 'ai.enabled', type: 'bool', source: 'unset', configured: false, mask: null, value: null, required: true },
+    { key: 'ai.plan_quotas', type: 'text', source: 'unset', configured: false, mask: null, value: null, required: false },
+  ],
+}
+
 describe('the provider app screens', () => {
   beforeAll(async () => {
     await i18n.changeLanguage('ar')
@@ -112,5 +122,16 @@ describe('the provider app screens', () => {
     expect(await screen.findByTestId('app-screen-mail')).toHaveTextContent('المفاتيح ناقصة')
     expect(screen.getByTestId('setting-input-mail_smtp_password')).toHaveValue('')
     expect(screen.getByTestId('setting-input-mail_smtp_password')).toHaveAttribute('type', 'password')
+  })
+
+  it('draws the AI service closed by default, with counts only and the key write-only', async () => {
+    vi.spyOn(api, 'apiGet').mockResolvedValue({ providers: [META], services: [MAIL, AI] })
+    renderWithProviders(<PlatformApps />)
+
+    fireEvent.click(await screen.findByTestId('app-tile-ai'))
+    expect(await screen.findByTestId('app-screen-ai')).toHaveTextContent('المفاتيح ناقصة')
+    expect(screen.getByTestId('ai-usage')).toHaveTextContent('12')
+    expect(screen.getByTestId('setting-input-ai_anthropic_key')).toHaveValue('')
+    expect(screen.getByTestId('setting-input-ai_enabled')).toBeInTheDocument()
   })
 })

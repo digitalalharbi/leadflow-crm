@@ -44,7 +44,7 @@ class ReplyDraftTest extends TestCase
 
     public function test_it_drafts_without_sending_and_keeps_contact_details_home(): void
     {
-        config(['services.anthropic.key' => 'test-key-not-real']);
+        $this->openPlatformAi($this->t['tenant']);
         Http::fake(['*' => Http::response(['content' => [['type' => 'text', 'text' => 'أهلًا سالم']], 'stop_reason' => 'end_turn'])]);
         $this->asTenant($this->t['tenant'], fn () => LeadMessage::create([
             'lead_id' => $this->lead->id, 'channel' => 'whatsapp', 'direction' => 'inbound', 'status' => 'received',
@@ -65,7 +65,7 @@ class ReplyDraftTest extends TestCase
 
     public function test_another_workspace_cannot_draft_for_this_lead(): void
     {
-        config(['services.anthropic.key' => 'test-key-not-real']);
+        $this->openPlatformAi($this->t['tenant']);
         Http::fake();
 
         $this->draft($this->provisionTenant('Other Co'))->assertNotFound();

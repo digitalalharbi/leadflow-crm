@@ -67,8 +67,10 @@ export const settingLabelKey = (key: string) => key.replaceAll('.', '_')
 
 /** A platform service that is not an OAuth app (the mail that sends system notifications). */
 export interface PlatformService {
-  service: 'mail'
+  service: 'mail' | 'ai'
   state: 'missing' | 'ready'
   missing: string[]
   keys: AppKey[]
+  /** The AI service only: this month's counts across all workspaces. */
+  usage?: { calls: number; workspaces: number; input_tokens: number; output_tokens: number }
 }

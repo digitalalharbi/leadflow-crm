@@ -757,7 +757,6 @@ Route::prefix('v1')->group(function () {
             Route::post('/agents/custom/{uuid}/run', [CustomAgentController::class, 'run'])->whereUuid('uuid')->middleware('throttle:12,1');
             Route::get('/agents/custom/{uuid}/runs', [CustomAgentController::class, 'runs'])->whereUuid('uuid');
             Route::get('/agents/ai', [AgentController::class, 'ai']);
-            Route::put('/agents/ai', [AgentController::class, 'setKey']);
             Route::delete('/agents/ai', [AgentController::class, 'forgetKey']);
             Route::get('/creatives', [CreativeController::class, 'index']);
             Route::get('/creatives/{uuid}/drafts', [CreativeController::class, 'drafts'])->whereUuid('uuid');

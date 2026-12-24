@@ -6,6 +6,7 @@ use App\Domain\Agents\AgentConversation;
 use App\Domain\Agents\AgentDirectory;
 use App\Domain\Agents\Brain\BrainFactory;
 use App\Domain\Agents\Orchestrator;
+use App\Domain\Platform\AiQuota;
 use App\Http\Controllers\Controller;
 use App\Models\Agent;
 use App\Models\AgentReport;
@@ -144,30 +145,13 @@ class AgentController extends Controller
 
         return ApiResponse::success([
             'status' => $brains->make()->status(),
+            // 'workspace' is a key saved before keys moved to the platform: it keeps working, and nobody can add another.
             'source' => filled($settings?->ai_api_key) ? 'workspace' : (filled(config('services.anthropic.key')) ? 'platform' : null),
+            'quota' => filled($settings?->ai_api_key) ? null : app(AiQuota::class)->forWorkspace(app(TenantContext::class)->get()),
             'verified_at' => $settings?->ai_verified_at?->toIso8601String(),
             'last_error' => $settings?->ai_last_error,
             'models' => config('services.anthropic.models'),
         ]);
-    }
-
-    public function setKey(Request $request, BrainFactory $brains)
-    {
-        $this->authorize('viewAny', Integration::class);
-        $data = $request->validate(['api_key' => ['required', 'string', 'min:20', 'max:300']]);
-        $settings = app(TenantContext::class)->get()->settings;
-        $settings->forceFill(['ai_api_key' => $data['api_key'], 'ai_verified_at' => null, 'ai_last_error' => null])->save();
-        app(AuditLogger::class)->log('ai_key.set', $request->user(), null, []);
-
-        // The cheapest call that proves the key: one short turn, no tools.
-        try {
-            $brains->make()->think('leads', [['type' => 'text', 'text' => 'Reply with OK.']], [['role' => 'user', 'content' => [['type' => 'text', 'text' => 'ping']]]], []);
-            $settings->forceFill(['ai_verified_at' => now()])->save();
-        } catch (\Throwable $e) {
-            $settings->forceFill(['ai_last_error' => mb_substr($e->getMessage(), 0, 300)])->save();
-        }
-
-        return $this->ai($brains);
     }
 
     public function forgetKey(Request $request, BrainFactory $brains)

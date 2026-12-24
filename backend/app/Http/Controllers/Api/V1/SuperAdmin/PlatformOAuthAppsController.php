@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\SuperAdmin;
 
 use App\Domain\Integrations\IntegrationCapabilities;
+use App\Domain\Platform\AiQuota;
 use App\Domain\Platform\AppRotation;
 use App\Domain\Platform\PlatformAppCatalog;
 use App\Domain\Platform\PlatformAppCheck;
@@ -90,24 +91,43 @@ class PlatformOAuthAppsController extends Controller
     private function services(): array
     {
         $byKey = collect($this->settings->describe())->keyBy('key');
-        $keys = ['mail.from_address', 'mail.from_name', 'mail.smtp_host', 'mail.smtp_port', 'mail.smtp_username', 'mail.smtp_password'];
-        $required = ['mail.from_address', 'mail.smtp_host', 'mail.smtp_username', 'mail.smtp_password'];
-        $missing = array_values(array_filter($required, fn (string $k) => ! ($byKey[$k]['configured'] ?? false)));
+        $row = fn (string $key, bool $required) => [
+            'key' => $key,
+            'type' => $byKey[$key]['type'],
+            'source' => $byKey[$key]['source'],
+            'configured' => $byKey[$key]['configured'],
+            'mask' => $byKey[$key]['mask'],
+            'value' => $byKey[$key]['value'],
+            'required' => $required,
+        ];
 
-        return [[
-            'service' => 'mail',
-            'state' => $missing === [] ? 'ready' : 'missing',
-            'missing' => $missing,
-            'keys' => array_map(fn (string $key) => [
-                'key' => $key,
-                'type' => $byKey[$key]['type'],
-                'source' => $byKey[$key]['source'],
-                'configured' => $byKey[$key]['configured'],
-                'mask' => $byKey[$key]['mask'],
-                'value' => $byKey[$key]['value'],
-                'required' => in_array($key, $required, true),
-            ], $keys),
-        ]];
+        $mailKeys = ['mail.from_address', 'mail.from_name', 'mail.smtp_host', 'mail.smtp_port', 'mail.smtp_username', 'mail.smtp_password'];
+        $mailRequired = ['mail.from_address', 'mail.smtp_host', 'mail.smtp_username', 'mail.smtp_password'];
+        $mailMissing = array_values(array_filter($mailRequired, fn (string $k) => ! ($byKey[$k]['configured'] ?? false)));
+
+        // The AI service is ready only when its key is set AND the owner has opened it: closed is "missing" here.
+        $aiKeys = ['ai.anthropic_key', 'ai.enabled', 'ai.plan_quotas', 'ai.monthly_call_cap'];
+        $aiMissing = array_values(array_filter(['ai.anthropic_key'], fn (string $k) => ! ($byKey[$k]['configured'] ?? false)));
+        if (config('services.anthropic.enabled') !== true) {
+            $aiMissing[] = 'ai.enabled';
+        }
+
+        return [
+            [
+                'service' => 'mail',
+                'state' => $mailMissing === [] ? 'ready' : 'missing',
+                'missing' => $mailMissing,
+                'keys' => array_map(fn (string $key) => $row($key, in_array($key, $mailRequired, true)), $mailKeys),
+            ],
+            [
+                'service' => 'ai',
+                'state' => $aiMissing === [] ? 'ready' : 'missing',
+                'missing' => $aiMissing,
+                'keys' => array_map(fn (string $key) => $row($key, in_array($key, ['ai.anthropic_key', 'ai.enabled'], true)), $aiKeys),
+                // Counts only, this month: never a prompt, an answer or a workspace's name.
+                'usage' => app(AiQuota::class)->platformUsage(),
+            ],
+        ];
     }
 
     /** @return list<array<string, mixed>> */

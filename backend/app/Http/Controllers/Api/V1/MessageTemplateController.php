@@ -15,6 +15,8 @@ use App\Models\Project;
 use App\Services\AuditLogger;
 use App\Services\Email\LeadEmailDraft;
 use App\Services\Email\LeadEmailLayout;
+use App\Services\Whatsapp\WhatsappManager;
+use App\Services\Whatsapp\WslaWhatsappProvider;
 use App\Support\ApiResponse;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
@@ -92,6 +94,12 @@ class MessageTemplateController extends Controller
             $data += blank($data['meta_template_name'])
                 ? ['approval_status' => null, 'approval_reason' => null, 'approval_changed_at' => null]
                 : ['approval_status' => 'draft', 'approval_reason' => null, 'approval_changed_at' => now()];
+        }
+
+        // What the provider validated was a name and a language; either changing makes it unvalidated.
+        if ((array_key_exists('meta_template_name', $data) && $data['meta_template_name'] !== $template->meta_template_name)
+            || (array_key_exists('meta_language', $data) && $data['meta_language'] !== $template->meta_language)) {
+            $data += ['provider_validation' => null, 'provider_validated_key' => null, 'provider_validated_at' => null];
         }
 
         $template->update($data);
@@ -178,6 +186,13 @@ class MessageTemplateController extends Controller
             return ApiResponse::error('Register the Meta template name first.', null, 422);
         }
 
+        // Through WSLA a template is approved for use only after WSLA itself has accepted its name and language, so the
+        // team never marks approved something the provider would refuse. Other providers keep the manual record.
+        if ($data['status'] === 'approved' && app(WhatsappManager::class)->usesWsla(app(WhatsappManager::class)->integration())
+            && ($template->provider_validation !== 'validated' || $template->provider_validated_key !== $this->validationKey($template))) {
+            return ApiResponse::error('Check this template with WSLA first: it has not confirmed this name and language.', null, 422);
+        }
+
         if ($data['status'] === 'rejected' && blank($data['reason'] ?? null)) {
             return ApiResponse::error('Say why Meta refused it, so the next attempt can fix it.', null, 422);
         }
@@ -189,6 +204,53 @@ class MessageTemplateController extends Controller
         ]);
 
         return ApiResponse::success(['template' => new MessageTemplateResource($template->refresh()->load('project:id,uuid,name'))]);
+    }
+
+    /**
+     * Asks WSLA whether this template's Meta name and language are valid, and records what it said. A yes is recorded only
+     * when WSLA said yes in a field we can read; "answered but unclear" is recorded as unproven and never unlocks approval.
+     */
+    public function validateWithProvider(Request $request, string $uuid)
+    {
+        $template = MessageTemplate::where('uuid', $uuid)->firstOrFail();
+        $this->authorize('update', $template);
+
+        abort_unless(($template->channel?->value ?? $template->channel) === 'whatsapp', 422, 'Only a WhatsApp message has a Meta template.');
+
+        $manager = app(WhatsappManager::class);
+        $integration = $manager->integration();
+
+        if (! $integration || ! $manager->usesWsla($integration)) {
+            return ApiResponse::error('WSLA is not connected for this workspace.', null, 422);
+        }
+
+        if (blank($template->meta_template_name)) {
+            return ApiResponse::error('Register the Meta template name first.', null, 422);
+        }
+
+        $result = app(WslaWhatsappProvider::class)->validateTemplate($integration, (string) $template->meta_template_name, (string) ($template->meta_language ?: 'ar'));
+
+        if (! $result['ok']) {
+            return ApiResponse::error($result['detail'], null, 422);
+        }
+
+        $template->update([
+            'provider_validation' => $result['valid'] === true ? 'validated' : ($result['valid'] === false ? 'invalid' : 'unproven'),
+            'provider_validated_key' => $this->validationKey($template),
+            'provider_validated_at' => now(),
+        ]);
+
+        return ApiResponse::success([
+            'validation' => $template->provider_validation,
+            'proven' => $result['proven'],
+            'detail' => $result['detail'],
+            'template' => new MessageTemplateResource($template->refresh()->load('project:id,uuid,name')),
+        ]);
+    }
+
+    private function validationKey(MessageTemplate $template): string
+    {
+        return $template->meta_template_name.'|'.($template->meta_language ?: 'ar');
     }
 
     /**

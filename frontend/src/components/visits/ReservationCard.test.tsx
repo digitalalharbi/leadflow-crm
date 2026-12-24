@@ -7,7 +7,7 @@ import * as visits from '@/features/visits'
 import type { Reservation } from '@/features/visits'
 
 const reservation = (price: number | null) => ({
-  id: 'r1', status: 'confirmed', moves: ['convert', 'cancel'], lead: { id: 'l1', full_name: 'Rana' }, project: null, expires_at: null,
+  id: 'r1', status: 'confirmed', moves: ['convert', 'release'], lead: { id: 'l1', full_name: 'Rana' }, project: null, expires_at: null,
   property: price === null ? null : { id: 'p1', title: 'Unit 4', price },
 }) as unknown as Reservation
 
@@ -39,5 +39,27 @@ describe('a sale from a reservation', () => {
     expect(screen.getByTestId('reservation-convert-confirm')).toBeDisabled()
     fireEvent.change(screen.getByTestId('reservation-deal-value'), { target: { value: '750000' } })
     expect(screen.getByTestId('reservation-convert-confirm')).toBeEnabled()
+  })
+})
+
+describe('a hold with a clock', () => {
+  it('extends a pending hold and releases it only with a reason', async () => {
+    const act = vi.spyOn(visits, 'actOnReservation').mockResolvedValue({ reservation: reservation(1) })
+    show({ ...reservation(1), status: 'pending', moves: ['confirm', 'extend', 'release'] } as Reservation)
+
+    fireEvent.click(screen.getByTestId('reservation-extend'))
+    await waitFor(() => expect(act).toHaveBeenCalledWith('r1', 'extend', { days: 3 }))
+
+    fireEvent.click(screen.getByTestId('reservation-release'))
+    expect(screen.getByTestId('reservation-release-confirm')).toBeDisabled()
+    fireEvent.click(screen.getByTestId('reservation-release-reason-changedMind'))
+    fireEvent.click(screen.getByTestId('reservation-release-confirm'))
+    await waitFor(() => expect(act).toHaveBeenCalledWith('r1', 'release', { reason: expect.any(String) }))
+  })
+
+  it('offers neither move to someone the server gave none', () => {
+    show({ ...reservation(1), status: 'pending', moves: [] } as Reservation)
+    expect(screen.queryByTestId('reservation-extend')).toBeNull()
+    expect(screen.queryByTestId('reservation-release')).toBeNull()
   })
 })

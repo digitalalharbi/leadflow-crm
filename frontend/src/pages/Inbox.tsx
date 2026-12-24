@@ -6,6 +6,7 @@ import { apiGetPaginated } from '@/lib/api'
 import { ChannelStatusStrip } from '@/components/communications/ChannelStatusStrip'
 import { AutoRepliesDrawer } from '@/components/inbox/AutoRepliesDrawer'
 import { InboxBulkBar } from '@/components/inbox/InboxBulkBar'
+import { NeedsAssignmentBoard } from '@/components/inbox/NeedsAssignmentBoard'
 import { ThreadCard } from '@/components/inbox/ThreadCard'
 import { ThreadDrawer } from '@/components/inbox/ThreadDrawer'
 import { fetchInboxCounts, inboxParams, type ChannelKey, type InboxItem, type InboxSelection, type ShowKey, type WhereKey, type WhoKey } from '@/features/inbox'
@@ -81,6 +82,8 @@ export function InboxPage() {
       />
 
       <ChannelStatusStrip />
+
+      <NeedsAssignmentBoard />
 
       <div className="mb-4 flex flex-wrap items-center gap-2" data-testid="inbox-chips">
         {SHOW.map((value) => (

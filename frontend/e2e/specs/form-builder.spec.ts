@@ -109,7 +109,7 @@ test.describe('Form builder', () => {
     await page.getByTestId('wizard-channel-meta').click()
     await page.getByTestId('wizard-name').fill('إعلان ميتا — المتقدم')
     await page.getByTestId('wizard-next').click()
-    await expect(page.getByTestId('wizard-form').locator('[aria-checked="true"], [data-testid$="-trigger"]').first()).toBeVisible()
+    await expect(page.getByTestId('wizard-step-destination').locator('[aria-checked="true"], [data-testid$="-trigger"]').first()).toBeVisible()
     await page.getByTestId('wizard-next').click()
     await page.getByTestId('wizard-next').click()
     await page.getByTestId('wizard-create').click()
@@ -126,9 +126,11 @@ test.describe('Form builder', () => {
     await expectNoSidewaysScroll(landing, 'step 1')
 
     await landing.getByTestId('input-name').fill('فهد المستثمر')
-    await landing.getByTestId('country-mobile').selectOption('SA')
+    await landing.getByTestId('country-mobile').click()
+    await landing.getByTestId('country-mobile-option-SA').click()
     await landing.getByTestId('input-mobile').fill('0555667788')
-    await landing.getByLabel('نوع العقار').selectOption('فيلا')
+    await landing.getByLabel('نوع العقار').click()
+    await landing.getByRole('option', { name: 'فيلا' }).click()
     await landing.getByTestId('landing-submit').click()                        // → step 2
     await expect(landing.getByTestId('form-progress')).toHaveAttribute('aria-valuenow', '2')
     await expectNoSidewaysScroll(landing, 'step 2')

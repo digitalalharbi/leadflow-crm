@@ -8,6 +8,7 @@ use App\Domain\Leads\LeadClassification;
 use App\Domain\Leads\LeadCounters;
 use App\Domain\Leads\LeadTags;
 use App\Domain\Leads\LeadViews;
+use App\Domain\Sla\LateLeads;
 use App\Enums\LeadStatus;
 use App\Models\AutomationRule;
 use App\Models\ConversionExport;
@@ -301,6 +302,8 @@ class LeadQueryBuilder
             // The contact-coverage board opens these: the cohort rules are LeadCounters' own (with date_from/date_to).
             ->when(in_array($request->input('contact'), ['attempted', 'unattempted', 'reached', 'attempted_in_target'], true) && ! $request->boolean('history'),
                 fn (Builder $q) => LeadCounters::apply($q, (string) $request->input('contact'), 'UTC', LeadCounters::targetFor($request->user())))
+            // The team board's «late»: the lead's own first-contact deadline or an overdue follow-up, the one definition (LateLeads).
+            ->when($request->boolean('late'), fn (Builder $q) => LateLeads::applyLate($q, $request->user()?->tenant?->settings, LeadCounters::timezoneFor($request->user()), LeadCounters::targetFor($request->user())))
             ->when($request->boolean('awaiting_contact'), fn (Builder $q) => LeadCounters::apply($q, 'awaiting_contact', 'UTC', LeadCounters::targetFor($request->user())))
             /*
              * The drill-down behind the data quality screen. One parameter

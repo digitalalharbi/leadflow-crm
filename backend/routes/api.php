@@ -133,6 +133,7 @@ use App\Http\Controllers\Api\V1\SuperAdmin\PlatformSettingsController;
 use App\Http\Controllers\Api\V1\SuperAdmin\QueueHealthController;
 use App\Http\Controllers\Api\V1\SuperAdmin\SubscriptionController;
 use App\Http\Controllers\Api\V1\SuperAdmin\TenantController;
+use App\Http\Controllers\Api\V1\SuperAdmin\WslaCapturesController;
 use App\Http\Controllers\Api\V1\SuppressionController;
 use App\Http\Controllers\Api\V1\TaskController;
 use App\Http\Controllers\Api\V1\TestLeadController;
@@ -153,6 +154,7 @@ use App\Http\Controllers\Api\V1\WhatsappWebhookController;
 use App\Http\Controllers\Api\V1\WorkBoardController;
 use App\Http\Controllers\Api\V1\WorkQueueController;
 use App\Http\Controllers\Api\V1\WorkspaceController;
+use App\Http\Controllers\Api\V1\WslaAssignmentsController;
 use App\Http\Controllers\Api\V1\WslaWebhookController;
 use App\Http\Controllers\EmailInboundController;
 use App\Http\Middleware\AuthenticateApiKey;
@@ -480,6 +482,9 @@ Route::prefix('v1')->group(function () {
             // Every conversation in one list
             Route::get('/inbox', [InboxController::class, 'index']);
             Route::get('/inbox/counts', [InboxController::class, 'counts']);
+            // Customer WhatsApp messages that fit several opportunities and wait for a person to place them.
+            Route::get('/inbox/needs-assignment', [WslaAssignmentsController::class, 'index']);
+            Route::post('/inbox/needs-assignment/{uuid}/assign', [WslaAssignmentsController::class, 'assign']);
             Route::post('/inbox/bulk', [InboxController::class, 'bulk']);
             Route::post('/inbox/{uuid}/state', [InboxController::class, 'state']);
 
@@ -545,6 +550,8 @@ Route::prefix('v1')->group(function () {
             // The repair centre: preview first, apply by an authorised person, undo within thirty days.
             Route::get('/data-quality/repairs', [DataRepairController::class, 'summary']);
             Route::get('/data-quality/attribution-gaps', [DataRepairController::class, 'attributionGaps']);
+            Route::get('/data-quality/attribution-run/preview', [DataRepairController::class, 'attributionPreview']);
+            Route::post('/data-quality/attribution-run/apply', [DataRepairController::class, 'attributionApply']);
             Route::get('/data-quality/repairs/applied', [DataRepairController::class, 'applied']);
             Route::post('/data-quality/repairs/applied/{uuid}/undo', [DataRepairController::class, 'undo']);
             Route::get('/data-quality/repairs/{kind}', [DataRepairController::class, 'preview']);
@@ -606,7 +613,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/appointments/{uuid}/outcome', [AppointmentController::class, 'outcome']);
             Route::get('/reservations', [ReservationController::class, 'index']);
             Route::post('/reservations', [ReservationController::class, 'store']);
-            Route::post('/reservations/{uuid}/{action}', [ReservationController::class, 'act'])->whereUuid('uuid')->whereIn('action', ['confirm', 'cancel', 'convert']);
+            Route::post('/reservations/{uuid}/{action}', [ReservationController::class, 'act'])->whereUuid('uuid')->whereIn('action', ['confirm', 'cancel', 'convert', 'extend', 'release']);
 
             // Projects
             Route::apiResource('projects', ProjectController::class)
@@ -955,7 +962,9 @@ Route::prefix('v1')->group(function () {
             Route::patch('/integrations/whatsapp', [WhatsappSettingsController::class, 'update']);
             Route::post('/integrations/whatsapp/test', [WhatsappSettingsController::class, 'test']);
             Route::post('/integrations/whatsapp/rotate-wsla-webhook', [WhatsappSettingsController::class, 'rotateWslaWebhook']);
-            Route::get('/integrations/whatsapp/wsla-captures', [WhatsappSettingsController::class, 'wslaCaptures']);
+            Route::get('/integrations/whatsapp/templates', [WhatsappSettingsController::class, 'providerTemplates']);
+            Route::get('/integrations/whatsapp/reviews', [WhatsappSettingsController::class, 'reviews']);
+            Route::post('/integrations/whatsapp/reviews/{uuid}/resolve', [WhatsappSettingsController::class, 'resolveReview']);
             Route::post('/integrations/whatsapp/rotate-verify-token', [WhatsappSettingsController::class, 'rotateVerifyToken']);
             Route::delete('/integrations/whatsapp', [WhatsappSettingsController::class, 'disconnect']);
             Route::get('/integrations/email', [EmailSettingsController::class, 'show']);
@@ -971,6 +980,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/message-templates/gallery', [MessageTemplateController::class, 'gallery']);
             Route::post('/message-templates/gallery/install', [MessageTemplateController::class, 'installGallery']);
             Route::post('/message-templates/{uuid}/approval', [MessageTemplateController::class, 'approval']);
+            Route::post('/message-templates/{uuid}/validate', [MessageTemplateController::class, 'validateWithProvider']);
             Route::get('/messaging/delivery', [MessageDeliveryController::class, 'show']);
             Route::get('/messaging/delivery/leads', [MessageDeliveryController::class, 'leads']);
             Route::get('/messaging/sender-domain', [MessageSenderController::class, 'domain'])->middleware('throttle:10,1');
@@ -1050,6 +1060,9 @@ Route::prefix('v1')->group(function () {
         Route::prefix('super-admin')->middleware(EnsureSuperAdmin::class)->group(function () {
             Route::get('/readiness', [ReadinessController::class, 'platform']);
             Route::get('/queue-health', [QueueHealthController::class, 'show']);
+            // Scrubbed WSLA webhook samples: the platform owner's, never a workspace's.
+            Route::get('/wsla/captures', [WslaCapturesController::class, 'index']);
+            Route::delete('/wsla/captures', [WslaCapturesController::class, 'purge']);
             Route::get('/settings', [PlatformSettingsController::class, 'index']);
             Route::patch('/settings', [PlatformSettingsController::class, 'update']);
             Route::post('/settings/{group}/test', [PlatformSettingsController::class, 'test'])->middleware('throttle:10,1');

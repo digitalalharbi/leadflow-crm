@@ -128,6 +128,7 @@ class MessageTemplate extends Model
         'meta_template_name', 'meta_language', 'meta_parameters',
         'project_id', 'purpose', 'language', 'stage', 'audience',
         'approval_status', 'approval_reason', 'approval_changed_at', 'library_key',
+        'provider_validation', 'provider_validated_key', 'provider_validated_at',
     ];
 
     protected function casts(): array
@@ -138,6 +139,7 @@ class MessageTemplate extends Model
             'is_active' => 'boolean',
             'meta_parameters' => 'array',
             'approval_changed_at' => 'datetime',
+            'provider_validated_at' => 'datetime',
         ];
     }
 

@@ -4,13 +4,16 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Copy, MessageSquare, RefreshCw, Unplug } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
-  disconnectWhatsapp, fetchWhatsappSettings, fetchWslaCaptures, rotateVerifyToken,
+  disconnectWhatsapp, fetchWhatsappSettings, rotateVerifyToken,
   rotateWslaWebhook, saveWhatsappSettings, testWhatsappConnection,
 } from '@/features/conversations'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { Badge, Button, Card, CardBody, CardHeader, Input, Modal, Skeleton } from '@/components/ui'
 import { Hint } from '@/components/boards/Hint'
+import { ChannelStateStrip } from './ChannelStateStrip'
+import { WhatsappTemplatesPanel } from './WhatsappTemplatesPanel'
+import { WhatsappReviewQueue } from './WhatsappReviewQueue'
 
 const STATUS_TONE = {
   connected: 'success',
@@ -43,7 +46,6 @@ export function WhatsappSettingsCard() {
   })
   const [provider, setProvider] = useState<'meta' | 'wsla'>('meta')
   const [wslaUrl, setWslaUrl] = useState<string | null>(null)
-  const [capturesOpen, setCapturesOpen] = useState(false)
   const [templateCount, setTemplateCount] = useState<number | null>(null)
   const [rotated, setRotated] = useState<string | null>(null)
   const [disconnectOpen, setDisconnectOpen] = useState(false)
@@ -111,12 +113,6 @@ export function WhatsappSettingsCard() {
     onError: (e) => toast(translateError(e), 'error'),
   })
 
-  const captures = useQuery({
-    queryKey: ['wsla-captures'],
-    queryFn: fetchWslaCaptures,
-    enabled: capturesOpen,
-  })
-
   const disconnect = useMutation({
     mutationFn: disconnectWhatsapp,
     onSuccess: () => {
@@ -171,6 +167,8 @@ export function WhatsappSettingsCard() {
           }
         />
         <CardBody className="space-y-4">
+          <ChannelStateStrip state={data.channel_state ?? 'not_configured'} last4={data.wsla_token_last4} hasToken={data.has_wsla_token} />
+
           {data.mode === 'mock' && (
             <p className="notice notice-warning">{t('whatsapp.mockNotice')}</p>
           )}
@@ -202,10 +200,13 @@ export function WhatsappSettingsCard() {
                 type="password"
                 autoComplete="off"
                 label={t('whatsapp.wslaToken')}
+                disabled={data.wsla_token_locked === true}
                 hint={
-                  data.has_wsla_token
-                    ? t('whatsapp.wslaTokenLast4', { last4: data.wsla_token_last4 ?? '' })
-                    : t('whatsapp.secretMissing')
+                  data.wsla_token_locked
+                    ? t('whatsapp.wslaTokenLocked')
+                    : data.has_wsla_token
+                      ? t('whatsapp.wslaTokenLast4', { last4: data.wsla_token_last4 ?? '' })
+                      : t('whatsapp.secretMissing')
                 }
                 placeholder={data.has_wsla_token ? '••••••••••••' : ''}
                 value={form.wsla_token}
@@ -229,15 +230,6 @@ export function WhatsappSettingsCard() {
                 >
                   <RefreshCw className="size-4" />
                   {t('whatsapp.wslaWebhookNew')}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setCapturesOpen(true)}
-                  disabled={!data.has_wsla_token}
-                  data-testid="wa-wsla-captures"
-                >
-                  {t('whatsapp.wslaCaptures')}
                 </Button>
               </div>
             </div>
@@ -327,6 +319,13 @@ export function WhatsappSettingsCard() {
           </>
           )}
 
+          {provider === 'wsla' && data.has_wsla_token && (
+            <>
+              <WhatsappTemplatesPanel />
+              <WhatsappReviewQueue />
+            </>
+          )}
+
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => save.mutate()} loading={save.isPending} data-testid="wa-save">
               {t('common.save')}
@@ -366,21 +365,6 @@ export function WhatsappSettingsCard() {
         <code dir="ltr" className="block break-all rounded-[var(--radius-control)] bg-[var(--color-surface-sunken)] p-3 text-sm">
           {wslaUrl}
         </code>
-      </Modal>
-
-      <Modal
-        open={capturesOpen}
-        onClose={() => setCapturesOpen(false)}
-        title={t('whatsapp.wslaCaptures')}
-        footer={<Button onClick={() => setCapturesOpen(false)}>{t('common.close')}</Button>}
-      >
-        {captures.data && captures.data.captures.length === 0 ? (
-          <p className="text-sm text-[var(--color-ink-muted)]">{t('whatsapp.wslaCapturesEmpty')}</p>
-        ) : (
-          <pre dir="ltr" className="max-h-[50vh] overflow-auto whitespace-pre-wrap break-all rounded-[var(--radius-control)] bg-[var(--color-surface-sunken)] p-3 text-xs">
-            {JSON.stringify(captures.data?.captures.slice(0, 5).map((c) => c.payload) ?? [], null, 2)}
-          </pre>
-        )}
       </Modal>
 
       <Modal

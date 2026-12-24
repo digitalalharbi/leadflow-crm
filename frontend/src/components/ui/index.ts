@@ -1,7 +1,7 @@
 export { Button, ButtonLink, buttonClasses } from './Button'
 export { Card, CardHeader, CardBody } from './Card'
 export { Badge, StatusBadge, TemperatureBadge } from './Badge'
-export { Input, Textarea, Select, OtpInput } from './Input'
+export { Input, Textarea, OtpInput } from './Input'
 export { OptionPicker, type PickerOption } from './OptionPicker'
 export { ChoiceSelect } from './ChoiceSelect'
 export { Skeleton, SkeletonTable, SkeletonCards, EmptyState, ErrorState, PendingBlock } from './States'

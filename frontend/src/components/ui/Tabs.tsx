@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 
 /**
@@ -32,36 +32,13 @@ export function Tabs<T extends string>({
   className?: string
   testId?: string
 }) {
-  const strip = useRef<HTMLDivElement>(null)
-
-  /*
-   * Keeps the chosen tab in view.
-   *
-   * With nine tabs the strip scrolls inside itself on a phone, and the selected
-   * one can sit entirely off-screen — which reads as nothing being selected at
-   * all. Scrolled by hand rather than with `scrollIntoView`, which would also
-   * scroll the *page* to bring the strip into the viewport.
-   */
-  useEffect(() => {
-    const container = strip.current
-    const active = container?.querySelector<HTMLElement>('[aria-selected="true"]')
-
-    if (!container || !active) return
-
-    const left = active.offsetLeft - container.offsetLeft
-    const target = left - (container.clientWidth - active.offsetWidth) / 2
-
-    container.scrollTo({ left: target, behavior: 'auto' })
-  }, [value])
-
   return (
     <div
-      ref={strip}
       role="tablist"
       data-testid={testId}
       className={cn(
-        // On a phone the tabs wrap onto rows rather than scrolling sideways, so every one is in view.
-        'inline-flex max-w-full items-center gap-0.5 overflow-x-auto max-sm:flex max-sm:flex-wrap max-sm:overflow-visible',
+        // Tabs wrap onto rows rather than scrolling sideways, at every width, so every one is in view and the page never swipes.
+        'inline-flex max-w-full flex-wrap items-center gap-0.5 max-sm:flex',
         'rounded-[var(--radius-pill)] bg-[var(--color-surface-muted)] p-1',
         className,
       )}

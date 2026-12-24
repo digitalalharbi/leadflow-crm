@@ -32,6 +32,9 @@ Schedule::command('leadflow:sweep-conversions')->everyFifteenMinutes()->withoutO
 // A scheduled WhatsApp message and an inbox auto-reply start from delayed jobs; this catches the ones whose job was lost.
 Schedule::command('leadflow:sweep-inbox-messaging')->everyTenMinutes()->withoutOverlapping();
 
+// An outbox message whose job was lost goes back on the queue; a claim nobody finished becomes a manual review, never a resend.
+Schedule::command('leadflow:sweep-whatsapp-outbox')->everyTenMinutes()->withoutOverlapping();
+
 // A scheduled email campaign starts from its delayed job; this catches one whose job was lost.
 Schedule::command('leadflow:sweep-campaigns')->everyFiveMinutes()->withoutOverlapping();
 
@@ -122,6 +125,7 @@ Schedule::command('leadflow:watch-tracking')->hourly()->withoutOverlapping();
 
 // A hold nobody confirmed lapses, and the unit goes back on the market.
 Schedule::command('leadflow:expire-reservations')->hourly()->withoutOverlapping();
+Schedule::command('leadflow:warn-expiring-reservations')->hourly()->withoutOverlapping();
 Schedule::command('leadflow:sweep-reminders')->everyTenMinutes()->withoutOverlapping();
 
 Schedule::command('leadflow:sweep-no-reply')->everyFiveMinutes()->withoutOverlapping()
@@ -165,6 +169,9 @@ Schedule::command('horizon:snapshot')->everyFiveMinutes();
  * large delete on tables nothing is waiting on.
  */
 Schedule::command('leadflow:prune-payloads')->dailyAt('03:30')->withoutOverlapping();
+
+// WSLA webhook captures are scrubbed samples for the live test, kept for hours.
+Schedule::command('wsla:purge-captures')->hourly()->withoutOverlapping();
 
 // Export files live a day; stuck exports are failed so the screen stops waiting.
 Schedule::command('leadflow:prune-exports')->hourly()->withoutOverlapping();

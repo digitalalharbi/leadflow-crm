@@ -170,7 +170,8 @@ class WslaWhatsappTest extends TestCase
         try {
             $this->asTenant($this->a['tenant'], fn () => app(WhatsappSender::class)->send($lead, 'hello'));
         } finally {
-            $this->assertSame([], $this->sent());
+            // The window was asked about (a GET that sends nothing); no message was sent.
+            $this->assertSame([], array_values(array_filter($this->sent(), fn ($r) => str_contains($r->url(), '/send/'))));
         }
     }
 
@@ -185,7 +186,9 @@ class WslaWhatsappTest extends TestCase
         $this->assertSame(MessageStatus::Failed, $message->status);
         $this->assertSame('401', $message->failure_code);
         $this->assertSame(Integration::ERROR, $this->integration->refresh()->status);
-        Queue::assertNothingPushed();
+        // No retry; the only job is the admin's notification.
+        Queue::assertNotPushed(RetryWhatsappMessage::class);
+        Queue::assertNotPushed(PollWslaMessageStatus::class);
     }
 
     public function test_a_wsla_outage_is_retried_not_failed(): void
@@ -294,15 +297,17 @@ class WslaWhatsappTest extends TestCase
         return $this->postJson("/api/v1/integrations/wsla/webhook/{$uuid}/{$secret}", $body);
     }
 
-    public function test_the_right_address_keeps_the_delivery_exactly_as_it_arrived(): void
+    public function test_the_right_address_keeps_a_scrubbed_sample_of_the_delivery(): void
     {
-        $this->deliver($this->integration->uuid, self::SECRET, ['anything' => ['nested' => 'مرحبا']])
+        $this->deliver($this->integration->uuid, self::SECRET, ['anything' => ['nested' => 'مرحبا', 'type' => 'text']])
             ->assertOk();
 
         $event = $this->asTenant($this->a['tenant'], fn () => WhatsappEvent::query()
             ->where('event_type', WhatsappEvent::TYPE_WSLA_CAPTURE)->firstOrFail());
 
-        $this->assertSame(['anything' => ['nested' => 'مرحبا']], $event->payload);
+        // The shape survives; the words do not. (The full proof is WslaCaptureHardeningTest.)
+        $this->assertEquals(['anything' => ['nested' => '[text:5]', 'type' => 'text']], $event->payload);
+        $this->assertSame('quarantined', $event->outcome);
         $this->assertSame($this->a['tenant']->id, $event->tenant_id);
     }
 
@@ -340,7 +345,7 @@ class WslaWhatsappTest extends TestCase
         $rows = WhatsappEvent::withoutGlobalScopes()
             ->where('event_type', WhatsappEvent::TYPE_WSLA_CAPTURE)->orderBy('id')->get();
 
-        $this->assertCount(50, $rows);
+        $this->assertCount((int) config('retention.wsla_capture_max'), $rows);
         $this->assertSame(54, $rows->last()->payload['n']);
     }
 
@@ -379,18 +384,13 @@ class WslaWhatsappTest extends TestCase
         $this->assertStringEndsWith('/api/oficial/templates', $this->sent()[0]->url());
     }
 
-    public function test_a_workspace_reads_only_its_own_captures(): void
+    public function test_a_workspace_never_reads_captures_not_even_its_own(): void
     {
         $this->deliver($this->integration->uuid, self::SECRET, ['mine' => 'alpha'])->assertOk();
 
-        $this->connect($this->b['tenant'], 'wsla-token-BBBBBBBBBBBBBBBB', 'B3b3B3b3B3b3B3b3B3b3B3b3B3b3B3b3B3b3B3b3B3b3');
-
-        $this->actingAs($this->b['admin'])->getJson('/api/v1/integrations/whatsapp/wsla-captures')
-            ->assertOk()->assertJsonCount(0, 'data.captures');
-
-        $this->actingAs($this->a['admin'])->getJson('/api/v1/integrations/whatsapp/wsla-captures')
-            ->assertOk()->assertJsonCount(1, 'data.captures')
-            ->assertJsonPath('data.captures.0.payload.mine', 'alpha');
+        // The tenant-side reader is gone: a sample is the provider's wire format, for the platform owner only.
+        $this->actingAs($this->a['admin'])->getJson('/api/v1/integrations/whatsapp/wsla-captures')->assertNotFound();
+        $this->actingAs($this->a['admin'])->getJson('/api/v1/super-admin/wsla/captures')->assertNotFound();
     }
 
     public function test_rotating_the_address_kills_the_old_one(): void

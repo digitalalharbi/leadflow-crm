@@ -30,6 +30,7 @@ const ICON = {
   google: Search,
   google_sheets: Table2,
   whatsapp: MessageCircle,
+  wsla: MessageCircle,
   generic_webhook: Webhook,
   webhook: Webhook,
   csv_import: FileUp,

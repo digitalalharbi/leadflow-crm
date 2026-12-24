@@ -134,6 +134,25 @@ class ImportantAlerts
         }
     }
 
+    /**
+     * A customer wrote on WhatsApp and the message fits opportunities in more than one project, with nothing to say which: it waits
+     * on the "needs assignment" list. The managers hear once per half hour per workspace, not once per message.
+     */
+    public static function whatsappNeedsAssignment(int $tenantId): void
+    {
+        try {
+            if (! AlertGate::once("wa_needs_assignment:{$tenantId}:".intdiv(now()->getTimestamp(), 1800))) {
+                return;
+            }
+
+            self::send(self::managers($tenantId), new ImportantNotification(
+                'customer_reply_unassigned', 'ردّ واتساب يحتاج إسناد', 'وصلت رسالة واتساب من عميل له أكثر من فرصة — حدّد الفرصة الصحيحة.', null, '/inbox?view=needs_assignment', 'warning',
+            ));
+        } catch (\Throwable $e) {
+            Log::warning('important_alert_failed', ['tenant' => $tenantId, 'error' => $e->getMessage()]);
+        }
+    }
+
     /** An assistant (or a rule) asked to message a customer: it waits in the decisions list for a person's yes. */
     public static function messageNeedsApproval(Lead $lead, string $channel, string $by): void
     {

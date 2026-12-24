@@ -10,6 +10,7 @@ use App\Domain\Mail\EmailDnsReadiness;
 use App\Domain\Mail\MailerRegistry;
 use App\Domain\Platform\AiQuota;
 use App\Domain\Platform\PlatformAppCatalog;
+use App\Domain\Platform\WslaPlatformStatus;
 use App\Domain\Sheets\GoogleOAuth;
 use App\Jobs\QueueHeartbeat;
 use App\Models\AgentMessage;
@@ -137,6 +138,9 @@ class ProductionReadiness
     {
         $word = ['missing' => 'AWAITING_CREDENTIALS', 'awaiting_review' => 'AWAITING_PROVIDER_APPROVAL', 'ready' => 'READY_TO_CONNECT'];
         $rows = array_map(fn (string $p) => ['provider' => $p, 'status' => $word[PlatformAppCatalog::liveState($p)] ?? 'AWAITING_CREDENTIALS'], PlatformAppCatalog::providers());
+
+        // WSLA is shared by every workspace but proves nothing alone: the word is the owner's record of its approval.
+        $rows[] = ['provider' => 'wsla', 'status' => app(WslaPlatformStatus::class)->state()];
 
         $ai = app(AiQuota::class)->serviceState();
         $rows[] = ['provider' => 'ai', 'status' => ['missing' => 'AWAITING_CREDENTIALS', 'closed' => 'CLOSED', 'open' => 'READY_TO_CONNECT'][$ai]];

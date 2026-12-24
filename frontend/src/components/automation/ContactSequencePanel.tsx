@@ -116,6 +116,53 @@ function MessageCard({ sequence, busy, onSave }: { sequence: ContactSequence; bu
   )
 }
 
+/** A different wording for each attempt: pick the attempt, write it, see the bubble the rep will be offered. Blank means the general wording. */
+function StepMessagesCard({ sequence, busy, onSave }: { sequence: ContactSequence; busy: boolean; onSave: (steps: (string | null)[]) => void }) {
+  const { t } = useTranslation()
+  const attempts = Array.from({ length: sequence.max_attempts }, (_, i) => i)
+  const [steps, setSteps] = useState<string[]>(() => attempts.map((i) => sequence.step_messages[i] ?? ''))
+  const [at, setAt] = useState(0)
+  const own = steps[at] ?? ''
+  const general = sequence.message_template?.trim() || sequence.defaults.message_template
+  const sample: Record<string, string> = { name: t('automation.sequence.sample.name'), agent: t('automation.sequence.sample.agent'), company: t('automation.sequence.sample.company'), project: t('automation.sequence.sample.project') }
+  const text = (own.trim() || general).replace(/\{\{\s*(\w+)\s*\}\}/g, (_, key: string) => sample[key] ?? '').replace(/[ \t]{2,}/g, ' ').trim()
+  const saved = attempts.map((i) => (sequence.step_messages[i] ?? '').trim())
+  const changed = steps.some((value, i) => value.trim() !== saved[i])
+  const unknown = [...own.matchAll(/\{\{\s*([^{}\s]*)\s*\}\}/g)].map((m) => m[1].toLowerCase()).filter((key) => !sequence.placeholders.includes(key))
+  const edit = (value: string) => setSteps((all) => all.map((v, i) => (i === at ? value : v)))
+
+  return (
+    <Card>
+      <CardBody className="space-y-3" data-testid="sequence-steps">
+        <h3 className="text-[1.0625rem] font-bold">{t('automation.sequence.stepsTitle')}</h3>
+        <OptionChips label={t('automation.sequence.stepsTitle')} testId="sequence-step-pick" value={String(at)} onChange={(key) => setAt(Number(key))}
+          options={attempts.map((i) => ({ key: String(i), label: `${i + 1}${steps[i]?.trim() ? ' ●' : ''}` }))} />
+        <Textarea value={own} maxLength={sequence.limits.template} placeholder={general} aria-label={t('automation.sequence.stepWording', { n: at + 1 })} data-testid="sequence-step-text"
+          aria-invalid={unknown.length > 0} onChange={(e) => edit(e.target.value)} />
+        <div className="flex flex-wrap items-center gap-1" role="group" aria-label={t('automation.sequence.placeholders')}>
+          {PLACEHOLDERS.map((key) => (
+            <button key={key} type="button" data-testid={`sequence-step-ph-${key}`} onClick={() => edit(`${own}${own && !own.endsWith(' ') ? ' ' : ''}{{${key}}}`)}
+              className="pressable rounded-full bg-[var(--color-chrome-fill)] px-2.5 py-0.5 text-[0.8125rem] font-medium">{t(`automation.sequence.sample.${key}Tag`)}</button>
+          ))}
+          {own.trim() && (
+            <button type="button" title={t('automation.sequence.useGeneral')} aria-label={t('automation.sequence.useGeneral')} data-testid="sequence-step-clear" onClick={() => edit('')}
+              className="pressable ms-auto grid size-8 place-items-center rounded-full bg-[var(--color-chrome-fill)]"><RotateCcw className="size-4" aria-hidden /></button>
+          )}
+        </div>
+        {unknown.length > 0 && <p role="alert" data-testid="sequence-step-problem" className="text-[0.8125rem] font-medium text-[var(--color-status-lost)]">{t('automation.sequence.unknownPlaceholder', { name: unknown.join('، ') })}</p>}
+        <div className="max-w-sm rounded-2xl rounded-ss-sm bg-[color-mix(in_srgb,var(--color-success)_14%,transparent)] p-3 text-[0.9375rem] leading-relaxed" data-testid="sequence-step-bubble" title={t('automation.sequence.sampleHint')}>
+          <p className="whitespace-pre-wrap break-words">{text}</p>
+        </div>
+        <button type="button" disabled={!changed || busy || unknown.length > 0} data-testid="sequence-steps-save"
+          onClick={() => onSave(steps.map((value) => value.trim() || null))}
+          className="pressable inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--brand)] px-3.5 text-[0.875rem] font-semibold text-[var(--brand-ink)] disabled:opacity-40">
+          <Check className="size-4" aria-hidden />{t('automation.sequence.apply')}
+        </button>
+      </CardBody>
+    </Card>
+  )
+}
+
 /**
  * The follow-up sequence in a few chips: pace, attempts, working hours, on or off. Below it, what is running and
  * what was stopped and why, with a safe "try again" on a run that got stuck.
@@ -183,6 +230,8 @@ export function ContactSequencePanel() {
       </Card>
 
       <MessageCard key={`${s.message_template}|${s.opt_out_footer}`} sequence={s} busy={save.isPending} onSave={(patch) => save.mutate(patch)} />
+
+      <StepMessagesCard key={`${s.max_attempts}|${(s.step_messages ?? []).join('¦')}|${s.message_template}`} sequence={s} busy={save.isPending} onSave={(steps) => save.mutate({ step_messages: steps })} />
 
       <div className="flex flex-wrap gap-2" data-testid="sequence-stats">
         {STATUSES.map((status) => (

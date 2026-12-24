@@ -88,3 +88,31 @@ export interface AttributionGaps {
 
 export const fetchAttributionGaps = (platform: string | null) =>
   apiGet<AttributionGaps>('/data-quality/attribution-gaps', platform ? { platform } : undefined)
+
+export interface AttributionRunPreview {
+  platform: string | null
+  counts: { scanned: number; matched: number; enriched: number; unmatched: number; duplicate: number }
+  /** False when more candidates wait beyond this batch: the figures are for this batch only. */
+  complete: boolean
+  effect: {
+    before: { leads: number; with_campaign: number; unknown: number }
+    after: { leads: number; with_campaign: number; unknown: number }
+    campaigns: Array<{ name: string; before: number; after: number; delta: number }>
+  }
+  token: string
+  can_apply: boolean
+}
+
+export interface AttributionRunResult {
+  applied: number
+  skipped: number
+  matches_preview: boolean
+  actual_after: { leads: number; with_campaign: number; unknown: number }
+}
+
+export const fetchAttributionRunPreview = (platform: string | null) =>
+  apiGet<AttributionRunPreview>('/data-quality/attribution-run/preview', platform ? { platform } : undefined)
+
+/** Applies exactly the previewed run: the token names it, the confirmation is the person's. */
+export const applyAttributionRun = (platform: string | null, token: string) =>
+  apiPost<AttributionRunResult>('/data-quality/attribution-run/apply', { platform, token, confirm: true })

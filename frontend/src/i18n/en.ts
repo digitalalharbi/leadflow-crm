@@ -688,6 +688,10 @@ export default {
         reason: { fixable_payload: 'Fixable from the payload', fixable_structure: 'Fixable from the account structure', ids_not_synced: 'Ad id, campaign unknown', partial_names: 'A name, no id', no_attribution_keys: 'Source sent no campaign', empty_payload: 'Nothing stored' },
         action: { repair: 'Fix it in the repair centre', sync_account: 'Sync the ad account so the campaign is known', fix_feed: 'Add campaign and ad to the source columns, or connect the form officially', create_link: 'Create a tracking link for the ad' },
       },
+      run: {
+        preview: 'Preview the fix', matched: 'Get a campaign', enriched: 'Get details', unmatched: 'Stay unknown', duplicate: 'Repeats', unknown: 'No campaign',
+        partial: 'First batch only', apply: 'Apply to {{count}}', confirm: 'Confirm for {{count}}', cancel: 'Cancel', nothing: 'Nothing to fix', done: '{{count}} leads fixed',
+      },
       evidence: {
         structure: 'From the ad account structure',
         payload: 'From the stored platform payload',

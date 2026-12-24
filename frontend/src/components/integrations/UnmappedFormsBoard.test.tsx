@@ -10,7 +10,7 @@ let answer: unknown = queue
 
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
-  apiGet: vi.fn((url: string) => Promise.resolve(url.includes('unmapped-forms') ? answer : url.startsWith('/projects') ? { projects: [{ id: 'p1', name: 'رواق' }] } : { supported: false, error: 'not_connected', forms: [] })),
+  apiGet: vi.fn((url: string) => Promise.resolve(url.includes('unmapped-forms') ? answer : url.includes('lead-sources/forms') ? { supported: false, error: 'not_connected', forms: [] } : url === '/projects' ? { projects: [{ id: 'p1', name: 'رواق' }] } : { supported: false, error: 'not_connected', forms: [] })),
   apiPost: vi.fn().mockResolvedValue({ sample_from: 'none', project: { id: 'p1', name: 'رواق' }, mapped: [], unmapped_questions: [], suggested_mapping: {}, identity: { phone: false, email: false }, accepted: null, consent: { question: null, mapped: false }, phone_normalised: null, matches_existing: null }),
 }))
 

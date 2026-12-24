@@ -32,7 +32,7 @@ export function ConnectFormDialog({ projectId, onClose, initial }: { projectId: 
   const [seeded, setSeeded] = useState('')
 
   const forms = useQuery({ queryKey: ['platform-forms', projectId, provider], queryFn: () => fetchPlatformForms(projectId, provider), retry: false })
-  const chosen: PlatformFormRow | undefined = forms.data?.forms.find((f) => f.form_ref === formRef.trim())
+  const chosen: PlatformFormRow | undefined = forms.data?.forms?.find((f) => f.form_ref === formRef.trim())
 
   const [result, setResult] = useState<MappingPreview | null>(null)
   const seedKey = `${provider}|${formRef.trim()}`
@@ -106,7 +106,7 @@ export function ConnectFormDialog({ projectId, onClose, initial }: { projectId: 
           </p>
           {forms.isLoading && <Skeleton className="h-16" />}
           {forms.isError && <ErrorState message={translateError(forms.error)} onRetry={() => void forms.refetch()} />}
-          {(forms.data?.forms.length ?? 0) > 0 && (
+          {(forms.data?.forms?.length ?? 0) > 0 && (
             <ul className="grid max-h-48 gap-1.5 overflow-y-auto sm:grid-cols-2" data-testid="form-choices">
               {forms.data!.forms.map((f) => (
                 <li key={f.form_ref} className="min-w-0">

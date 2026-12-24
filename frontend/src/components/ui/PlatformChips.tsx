@@ -1,4 +1,4 @@
-import { platformColor } from '@/components/charts'
+import { platformColor } from '@/components/charts/palette'
 import { FilterChips } from '@/components/boards/FilterChips'
 
 /**

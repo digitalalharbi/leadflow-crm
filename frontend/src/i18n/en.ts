@@ -3264,6 +3264,15 @@ export default {
         unknownField: 'Before any field', versions: 'Versions', seconds: '{{n}} s', minutes: '{{n}} min',
       },
     },
+    journey: {
+      period: 'Period', sessions: '{{n}} sessions', sample: 'Sessions behind this number', lowSample: 'Small sample: this moves a lot, do not lean on it alone.',
+      by: { label: 'Split by', campaign: 'Campaign', source: 'Source', device: 'Device', version: 'Version', page: 'Page', day: 'Day' },
+      step: { eligible: 'Saw the page', started: 'Started', attempted: 'Pressed send', accepted: 'Accepted' },
+      rate: { start_rate: 'Start', completion_rate: 'Completion', conversion_rate: 'Conversion' },
+      tip: { start_rate: 'Sessions that started the form ÷ sessions that saw the page', completion_rate: 'Sessions the form was accepted for ÷ sessions that started it', conversion_rate: 'Accepted sessions ÷ sessions that saw the page' },
+      people: { unique_leads: 'Leads', qualified: 'Qualified', visits: 'Visits', won: 'Won' },
+      rejected: 'Refused: {{n}}', duplicate: 'Repeated: {{n}}', empty: 'No sessions in this period.', none: 'None', fields: 'Where people stopped', errors: 'Errors: {{n}}', leftHere: 'Left here: {{n}}',
+    },
     sources: {
       title: 'Lead Sources', hint: 'Every way a lead reaches this project. They all end in one pipeline.', add: 'Add lead source', addHint: 'Where does the interest come from?',
       logo: 'Project logo', logoSaved: 'Logo saved', emptyTitle: 'No sources yet', emptyBody: 'Add a landing page or connect an advertising platform.',

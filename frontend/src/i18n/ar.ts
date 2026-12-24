@@ -3537,6 +3537,15 @@ export default {
         unknownField: 'قبل أي حقل', versions: 'الإصدارات', seconds: '{{n}} ث', minutes: '{{n}} د',
       },
     },
+    journey: {
+      period: 'الفترة', sessions: '{{n}} جلسة', sample: 'عدد الجلسات خلف الرقم', lowSample: 'عينة صغيرة: الرقم يتحرك كثيرًا، لا تعتمد عليه وحده.',
+      by: { label: 'التقسيم', campaign: 'الحملة', source: 'المصدر', device: 'الجهاز', version: 'الإصدار', page: 'الصفحة', day: 'اليوم' },
+      step: { eligible: 'شاهدوا الصفحة', started: 'بدؤوا', attempted: 'ضغطوا إرسال', accepted: 'قُبلوا' },
+      rate: { start_rate: 'بدء', completion_rate: 'إكمال', conversion_rate: 'تحويل' },
+      tip: { start_rate: 'الجلسات التي بدأت النموذج ÷ الجلسات التي شاهدت الصفحة', completion_rate: 'الجلسات التي قُبل نموذجها ÷ الجلسات التي بدأته', conversion_rate: 'الجلسات المقبولة ÷ الجلسات التي شاهدت الصفحة' },
+      people: { unique_leads: 'عملاء', qualified: 'مؤهلون', visits: 'زيارات', won: 'صفقات' },
+      rejected: 'مرفوضة: {{n}}', duplicate: 'مكررة: {{n}}', empty: 'لا جلسات في هذه الفترة.', none: 'بدون', fields: 'أين توقف الناس', errors: 'أخطاء: {{n}}', leftHere: 'غادروا هنا: {{n}}',
+    },
     sources: {
       title: 'مصادر الاهتمام', hint: 'كل طريق يصل منه عميل إلى هذا المشروع، وكلها تنتهي في مسار واحد.', add: 'إضافة مصدر اهتمام', addHint: 'من أين يأتي الاهتمام؟',
       logo: 'شعار المشروع', logoSaved: 'حُفظ الشعار', emptyTitle: 'لا مصادر بعد', emptyBody: 'أضف صفحة هبوط أو اربط منصة إعلانية.',

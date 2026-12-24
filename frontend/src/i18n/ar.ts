@@ -1551,6 +1551,16 @@ export default {
       unresolved: '{{n}} سجل ما انضاف',
       kind: { fetched: 'وصل', created: 'جديد', updated: 'تحدّث', deduped: 'مكرر', failed: 'فشل' },
       state: { ok: 'يشتغل', late: 'متأخر', failing: 'يفشل', backoff: 'ينتظر', awaiting: 'بانتظار أول سحب', paused: 'موقوف', push: 'يوصل تلقائيًا' },
+      connection: {
+        connected: 'مربوط', reconnect: 'أعد الربط', awaiting: 'ما اكتمل الربط', paused: 'موقوف',
+        why: { token_refused: 'المنصة رفضت التصريح', not_configured: 'ناقص إعداد الربط' },
+      },
+      delivery: {
+        ok: 'العملاء يوصلون', partial: 'بعضهم ما انضاف', late: 'السحب متأخر', failing: 'ما يوصل', silent: 'ساكت', never: 'ما وصل أحد', idle: 'موقوف',
+        why: { backoff: 'ينتظر قبل المحاولة', read_failed: 'آخر سحب فشل', row_failures: 'سجلات ما انضافت', read_late: 'السحب فات موعده', signature_rejected: 'التوقيع مرفوض: المنصة تتصل وما تُقبل', no_leads_7d: 'ما وصل أحد من أسبوع' },
+      },
+      rejected: '{{n}} طلب مرفوض لتوقيع غير صحيح',
+      attempt: 'آخر محاولة',
     },
     reconnect: 'أعد الربط', nextSync: 'التحديث القادم {{time}}', history: 'سجل التحديث', run: 'جديد {{created}} · مكرر {{duplicates}} · ما انضاف {{failed}}',
     connected: 'مربوط',
@@ -4421,6 +4431,18 @@ export default {
     tracking: 'صحة التتبع', insights: 'الرؤى', recommendations: 'التوصيات', open: 'افتح',
   },
   findings: {
+    volume_vs_quality: {
+      finding: 'حملة «{{a}}» تجيب أكثر عملاء ({{leads_a}}، {{share_a}}% من الكل) لكن بس {{rate_a}}% منهم مؤهلين، مقابل {{rate_b}}% من {{leads_b}} في «{{b}}».',
+      impact: 'كمية ما تتحول لعملاء جادين.', action: 'راجع جمهورها وأسئلة النموذج، وقارن قبل ما تنقل أي ميزانية.',
+    },
+    slow_first_contact: {
+      finding: 'عملاء «{{name}}» ينتظرون {{minutes}} دقيقة لأول محاولة، مقابل {{norm}} دقيقة في المساحة (تم التواصل مع {{contacted}} من {{leads}}).',
+      impact: 'كل ما تأخرت أول محاولة برد العميل.', action: 'خصّص لهذي الحملة مسؤول أو مهلة رد أقصر.',
+    },
+    untouched_leads: {
+      finding: '{{count}} من {{total}} عميل ({{percent}}%) مرّ عليهم أكثر من يوم وما حاول أحد معهم.',
+      impact: 'عملاء مدفوع ثمنهم وما انتصل عليهم.', action: 'افتح قائمة العمل وابدأ بالأقدم.',
+    },
     cheap_but_weak: {
       finding: 'الحملة {{a}} أرخص تكلفة للعميل ({{cpl_a}} {{currency}}) لكن حجوزاتها أضعف: {{rate_a}}٪ مقابل {{rate_b}}٪ لـ«{{b}}».',
       impact: 'تكلفة الحجز الفعلية أعلى مما يبدو.', action: 'جرّب نقل جزء من الميزانية إلى «{{b}}».',

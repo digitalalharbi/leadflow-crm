@@ -444,6 +444,8 @@ Route::prefix('v1')->group(function () {
             Route::post('/leads/{uuid}/conversation/analyze', [LeadController::class, 'analyzeConversation']);
             Route::get('/leads/{uuid}/duplicates', [LeadController::class, 'duplicates']);
             Route::post('/leads/{uuid}/merge', [LeadController::class, 'merge']);
+            Route::post('/leads/{uuid}/merge/preview', [LeadController::class, 'mergePreview']);
+            Route::get('/leads/{uuid}/opportunities', [LeadController::class, 'opportunities']);
             Route::patch('/leads/{uuid}', [LeadController::class, 'update']);
             Route::delete('/leads/{uuid}', [LeadController::class, 'destroy']);
             Route::post('/leads/{uuid}/assign', [LeadController::class, 'assign']);

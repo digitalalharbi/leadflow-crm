@@ -110,7 +110,8 @@ class DuplicateRepair extends RepairKind
         $leads = Lead::query()->reorder()->whereRaw($this->tailSql().' = ?', [$tail])->orderBy('id')->limit(20)->get();
 
         // The tail is a cheap net; the normaliser is the rule. Two numbers that merely end alike are not one person.
-        $byKey = $leads->groupBy(fn (Lead $l) => $this->phones->normalize((string) ($l->phone_normalized ?: $l->phone)) ?? "unreadable-{$l->id}")
+        // One person per project: the same number in another project is a second opportunity, not a duplicate.
+        $byKey = $leads->groupBy(fn (Lead $l) => ($this->phones->normalize((string) ($l->phone_normalized ?: $l->phone)) ?? "unreadable-{$l->id}").'|'.(int) $l->project_id)
             ->filter(fn ($group) => $group->count() > 1);
 
         $out = [];

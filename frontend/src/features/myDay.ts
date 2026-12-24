@@ -60,6 +60,8 @@ export interface TeamRep {
   name: string
   open: number
   late: number
+  /** Of those, the first contacts past their own deadline: the same number as the «يومي» chip. */
+  breached?: number
   no_touch: number
   waiting: number
   due_later_today: number
@@ -101,7 +103,7 @@ export function teamLink(repId: string, metric: 'open' | 'late' | 'no_touch' | '
 
   return {
     open: `${base}&open=1`,
-    late: `${base}&view=needs_follow_up`,
+    late: `${base}&late=1`,
     no_touch: `${base}&view=uncontacted`,
     waiting: `${base}&view=reply_waiting`,
   }[metric]

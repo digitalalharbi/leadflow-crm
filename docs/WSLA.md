@@ -67,8 +67,26 @@
 
 أسئلة لدعم WSLA تختصر الاختبار: شكل الـ payload وهل من توقيع؟ هل نحدد القسم للمحادثة من `send/template`؟ هل Hybrid يستخدم `/api/oficial/*`؟ سياسة إعادة المحاولة والمهلة؟
 
+## الإرسال الصادر المكتمل (2026-12-26) — `IMPLEMENTED_NOT_VERIFIED`
+
+مبني ومختبر بـ`Http::fake` فقط (`WslaOutboundTest`)، ولم يُجرَّب مع WSLA الحقيقي. حقول ردود `validate-template` و`check-window` و`media-limits` غير موثقة، فتُقرأ بتحفظ: ما لم يقل الرد نعم/لا في حقل نعرفه فهو «غير مثبت» ولا يفتح أي بوابة.
+
+| | السلوك |
+|---|---|
+| القوالب | `GET templates` يعرض الاسم واللغة والحالة (إن أرسلتها WSLA). `POST /message-templates/{uuid}/validate` يسأل WSLA، ولا يُسمح بـ«معتمد» على مساحة WSLA قبل تحقق ناجح لنفس الاسم واللغة. تغيير الاسم أو اللغة يلغي التحقق |
+| نافذة الـ24 ساعة | الرد الحر والملفات يلزمهما نافذة مثبتة: سجلنا الوارد، أو `check-window` يقول مفتوحة بحقل منطقي واضح. غير ذلك: قالب معتمد فقط |
+| الوسائط | `send/image|video|audio|document` بملف multipart (`media`). حدود Meta تُفحص محليًا قبل الرفع بسبب مفهوم (`MediaLimits`). الصوت بلا caption. رد `media-limits` يُعرض فقط ولا يدخل في القرار |
+| الرقم | `WhatsappNumber`: مُطبِّع واحد (E.164) لكل مسارات الإرسال، ويرفض الخطوط الأرضية والأرقام غير الصالحة قبل أي اتصال |
+| الصادر | `LeadMessage` هو الـoutbox: صف pending بمفتاح idempotency ومرجع ثابت (`WAM-…`) و`integration_id` للاتصال الذي أرسله، ثم `TransmitWhatsappMessage`. حفظ العميل لا يرسل. الحجز ذري قبل الاتصال، فإعادة تشغيل الوظيفة لا ترسل مرتين |
+| المجهول | انقطاع/مهلة بعد الإرسال، أو 504، أو 200 بلا messageId: لا إعادة محاولة ولا قناة بديلة. تبقى pending بعلامة `unknown_outcome_at` وصف في `whatsapp_manual_reviews` يحسمه المسؤول («أُرسلت» / «لم تُرسل»). لا مصالحة بالمرجع: WSLA لا تسمح (`reconcile_by_reference = no`). `leadflow:sweep-whatsapp-outbox` يعيد وظيفة ضائعة ويحوّل حجزًا لم يكتمل إلى مراجعة |
+| الأخطاء | 401/403: توقف وإشعار للمسؤولين وحالة التكامل `error`. 429: backoff بحسب Retry-After بسقف 15 دقيقة. 500/502/503: حتى 3 محاولات. انقطاع قبل الاتصال (DNS/رفض): آمن للإعادة. `hasStatus=false`: ليست فشلًا ولا تسليمًا |
+| حالة القناة | `ChannelState`: غير مهيأة / تنتظر اعتماد (توكن بلا اختبار) / اتصال مختبر / جاهزة للإرسال (اتصال + قالب معتمد ومتحقق منه) / استقبال مختبر (`receive_tested_at`، يكتبه مسار الاستقبال) / تعطلت. تغيير التوكن يصفّرها |
+| التوكن | لكل مساحة، مشفر، write-only، يظهر آخر 4 فقط. Mock فقط في local/testing |
+
+غير مبني: أزرار/ترويسة القالب (`template_header_button_components = no`)، واجهة المراجعات والقوالب في الـSPA (الـAPI جاهز: `GET /integrations/whatsapp/templates|reviews`، `POST /integrations/whatsapp/reviews/{uuid}/resolve`).
+
 ## الاختبارات
 
 ```bash
-cd backend && php artisan test --filter='WslaWhatsappTest|WslaAutomationChainTest'
+cd backend && php artisan test --filter='WslaWhatsappTest|WslaAutomationChainTest|WslaOutboundTest'
 ```

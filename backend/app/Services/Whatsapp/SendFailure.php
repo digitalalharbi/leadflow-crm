@@ -46,6 +46,18 @@ final class SendFailure
      */
     public const OUTSIDE_WINDOW = '131047';
 
+    /**
+     * The provider may have accepted the message: the request was sent and the answer never came back (a timeout, a
+     * connection cut, a 504 from a gateway). Neither retried nor moved to another channel, because either could put the
+     * same message in front of the customer twice. It goes to a person instead.
+     */
+    public const UNKNOWN_OUTCOME = 'unknown_outcome';
+
+    public static function isUnknownOutcome(?string $code): bool
+    {
+        return $code === self::UNKNOWN_OUTCOME;
+    }
+
     public static function isTransient(?string $code): bool
     {
         return $code !== null && in_array($code, self::TRANSIENT, true);

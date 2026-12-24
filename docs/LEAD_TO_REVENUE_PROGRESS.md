@@ -133,6 +133,12 @@
 | #538 | لوحة صحة البيانات (فشل المزامنة، مصادر ساكتة، عملاء بلا مشروع، فجوة الإسناد) | `86dbf818` | MERGED، CI_PASSED، IMPLEMENTED_NOT_VERIFIED | Backend: نجح، Frontend: نجح | DataQualityTest، ListQueryCountTest، DataQuality.test.tsx | لا تحقق حي |
 | #544 | مسح عزل Lead-to-Revenue وفهارس المسارات الساخنة (ترحيل 201000) | `97667225` | MERGED، CI_PASSED، IMPLEMENTED_NOT_VERIFIED | Backend: نجح، Frontend: نجح | LeadToRevenueIsolationTest، HotPathIndexGuardTest | الفهارس لم تُطبَّق على الإنتاج؛ لم يُقَس الأداء بحجم واقعي |
 
+### L: التصميم والتنقل والجوال
+
+| المسار | البند | PR | SHA | الحالة | الدليل | الفجوة |
+|---|---|---|---|---|---|---|
+| L | مسح الشاشات 320/390/768 (موظف + عام + المنصة) ومنع القوائم الأصلية | PR هذا الفرع | انظر الـPR | IMPLEMENTED_NOT_VERIFIED | `mobile-sweep.spec.ts` محليًا على Chromium (Pixel 7): 96 + 32 نجحت، Vitest 876 نجح، lint/typecheck/build نظيفة | لا WebKit ولا تحقق حي؛ `integrations` ما زالت تحت «الإدارة» لا «مصادر التسويق»؛ نصوص التسويق/القانون فيها «ماذا/لماذا» خارج فحص المعجم |
+
 ### إصلاحات تكامل وتنسيق
 
 | PR | البند | دمج develop | الحالة | CI على رأس الـPR | ما يثبته | ما لم يثبت |

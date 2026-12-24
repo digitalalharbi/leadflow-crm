@@ -105,6 +105,7 @@ use App\Http\Controllers\Api\V1\QualificationDecisionController;
 use App\Http\Controllers\Api\V1\QualificationRulesController;
 use App\Http\Controllers\Api\V1\ReadinessController;
 use App\Http\Controllers\Api\V1\RealEstateController;
+use App\Http\Controllers\Api\V1\RealEstateReportController;
 use App\Http\Controllers\Api\V1\ReplyDraftController;
 use App\Http\Controllers\Api\V1\ReportBoardsController;
 use App\Http\Controllers\Api\V1\ReportController;
@@ -849,6 +850,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/reports/performance', [SalesPerformanceController::class, 'performance']);
             Route::get('/reports/sales-performance', RepPerformanceController::class);
             Route::get('/reports/sales-intelligence', SalesIntelligenceController::class);
+            Route::get('/reports/real-estate', RealEstateReportController::class);
             Route::get('/reports/sales-team', [SalesPerformanceController::class, 'salesTeam']);
             // Attempt coverage, reach and first-attempt speed, each with its whole and sample (lane F, §7.ب).
             Route::get('/reports/contact-coverage', [ContactCoverageController::class, 'show']);

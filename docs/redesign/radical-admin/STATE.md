@@ -9,10 +9,13 @@ Updated 2026-12-25. Nothing here is LIVE_VERIFIED.
 - #594 `feat/radical2-admin-2`: service centre, usage and AI quotas, filterable audit, app cards with drawer.
 - slice 3 `feat/radical2-admin-3`: plans cards + 4-step confirm sheet, access cards, security card, queue pills, platform health (`GET /super-admin/service-health`), tests (`PlatformControlBoards.test.tsx`, `ServiceHealthBoardTest`), `MATRIX-platform.md`.
 
+## Screenshots
+Tried 2026-12-25: backend seeded (leadflow:seed-e2e + e2e platform owner), vite dev and system chrome. The tab crashed or timed out on this 2-CPU, 8 GB machine shared by ~15 agents (vite dev compile; the production build waited behind 26 jobs on /tmp/heavy.lock). No picture was taken, so every route in MATRIX-platform.md stays IMPLEMENTED_NOT_VERIFIED visually. Script: /tmp/radadmin_shot.mjs (token via /platform/auth/login, external hosts blocked).
+
 ## Next
-1. Reconcile `components/status` StateFlowCard with M1's extended BoardCard (mark, subtitle, badge, active, onOpen, as) once pushed: thin wrapper, keep testids and ConnState tones.
+1. StateFlowCard now wraps BoardCard (done by M1 in #606); new state cards use BoardCard directly.
 2. Before/after screenshots at 390 and 1440 for every route in MATRIX-platform.md.
-3. PlatformSettings restyle, support sessions, platform login/access pages, confirm step for access change.
+3. (settings are cards with a confirm sheet; done) support sessions, platform login/access pages, confirm step for access change.
 4. Dedicated PlansManager and access matrix tests.
 
 ## Tenant isolation proofs

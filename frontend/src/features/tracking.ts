@@ -376,6 +376,8 @@ export interface WhatsappMetrics {
     new_conversations: number | null
     accepted_leads: number | null
     human_replies: number | null
+    qualified_leads: number | null
+    appointments: number | null
     conversations: { verified: number; inferred: number; unattributed: number } | null
   }
 }

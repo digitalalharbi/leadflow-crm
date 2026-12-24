@@ -166,6 +166,9 @@ Schedule::command('horizon:snapshot')->everyFiveMinutes();
  */
 Schedule::command('leadflow:prune-payloads')->dailyAt('03:30')->withoutOverlapping();
 
+// WSLA webhook captures are scrubbed samples for the live test, kept for hours.
+Schedule::command('wsla:purge-captures')->hourly()->withoutOverlapping();
+
 // Export files live a day; stuck exports are failed so the screen stops waiting.
 Schedule::command('leadflow:prune-exports')->hourly()->withoutOverlapping();
 

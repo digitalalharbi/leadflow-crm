@@ -48,9 +48,11 @@ use App\Policies\ProjectPolicy;
 use App\Policies\TenantSettingsPolicy;
 use App\Policies\TrackingLinkPolicy;
 use App\Policies\UserPolicy;
+use App\Services\Whatsapp\Wsla\WslaParserRegistry;
 use App\Support\CompanyContext;
 use App\Support\PlatformRetry;
 use App\Support\ProjectContext;
+use App\Support\SecretAddressScrubber;
 use App\Support\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -74,6 +76,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(ProjectContext::class);
         // One per app: it remembers what the server's environment gave each setting, so clearing one can hand it back.
         $this->app->singleton(PlatformSettings::class);
+        // The parsers that may read a WSLA delivery. Empty today, on purpose.
+        $this->app->singleton(WslaParserRegistry::class);
 
         // Manual until a payment provider is configured; the subscription model does not change when one is.
         $this->app->bind(BillingProvider::class, fn () => match (config('billing.provider')) {
@@ -113,6 +117,12 @@ class AppServiceProvider extends ServiceProvider
     {
         // One token write a minute, not one per call (see the model).
         Sanctum::usePersonalAccessTokenModel(PersonalAccessToken::class);
+
+        // The WSLA webhook address holds its secret in the path: it must never reach an error tracker.
+        config([
+            'sentry.before_send' => [SecretAddressScrubber::class, 'beforeSend'],
+            'sentry.before_send_transaction' => [SecretAddressScrubber::class, 'beforeSend'],
+        ]);
 
         // What the platform owner set in the console wins over the server's environment.
         $this->app->make(PlatformSettings::class)->apply();

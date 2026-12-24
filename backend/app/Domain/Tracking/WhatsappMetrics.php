@@ -4,6 +4,8 @@ namespace App\Domain\Tracking;
 
 use App\Enums\MessageChannel;
 use App\Enums\MessageDirection;
+use App\Enums\QualificationStatus;
+use App\Models\Appointment;
 use App\Models\Lead;
 use App\Models\LeadMessage;
 use App\Models\TrackingEvent;
@@ -52,7 +54,7 @@ class WhatsappMetrics
             // Taps on a link that opens a chat. A tap is not a message.
             'link_clicks' => (clone $taps)->count(),
             'estimated_unique_visits' => (clone $taps)->distinct()->count('visitor_id'),
-            'metrics' => array_fill_keys(['inbound_messages', 'unique_senders', 'new_conversations', 'accepted_leads', 'human_replies'], null) + ['conversations' => null],
+            'metrics' => array_fill_keys(['inbound_messages', 'unique_senders', 'new_conversations', 'accepted_leads', 'human_replies', 'qualified_leads', 'appointments'], null) + ['conversations' => null],
             'reason' => $availability === 'unavailable' ? 'not_connected' : null,
         ];
 
@@ -78,6 +80,14 @@ class WhatsappMetrics
                 ? LeadMessage::query()->whereIn('lead_id', $leadIds)->where('channel', MessageChannel::Whatsapp)->where('direction', MessageDirection::Outbound)
                     ->whereNotNull('user_id')->whereIn('status', ['sent', 'delivered', 'read'])->whereBetween('created_at', [$from, $to])->count()
                 : ($availability === 'connected' ? 0 : null),
+            // What became of the people who wrote: qualified by the workspace's own rules, and booked. Simulated messages have no
+            // person behind them, so in test mode these stay "unavailable" rather than a 0 that was never measured.
+            'qualified_leads' => $availability === 'connected'
+                ? ($leadIds->isEmpty() ? 0 : Lead::query()->whereIn('id', $leadIds)->where('qualification_status', QualificationStatus::Qualified->value)->count())
+                : null,
+            'appointments' => $availability === 'connected'
+                ? ($leadIds->isEmpty() ? 0 : Appointment::query()->whereIn('lead_id', $leadIds)->whereBetween('created_at', [$from, $to])->count())
+                : null,
         ];
         $out['by_basis'] = (clone $rows)->selectRaw('attribution_basis as b, count(*) as n')->groupBy('attribution_basis')->pluck('n', 'b')->map(fn ($n) => (int) $n)->all();
 

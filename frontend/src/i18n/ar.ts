@@ -3696,7 +3696,7 @@ export default {
     wam: {
       title: 'واتساب', tip: 'النقرة غير الرسالة. أرقام الرسائل تُحسب من رسائل وصلت فعلًا فقط، والمنسوب منها له دليل داخل الرسالة.',
       unavailable: 'غير متاح، ما فيه ربط واتساب', test: 'بيانات تجريبية',
-      clicks: 'نقرات', visits: 'زيارات تقديرية', messages: 'رسائل واردة', senders: 'مرسلين', conversations: 'محادثات جديدة', verified: 'منسوبة بدليل', unattributed: 'غير منسوبة', leads: 'عملاء مقبولين', replies: 'ردود بشرية',
+      clicks: 'نقرات', visits: 'زيارات تقديرية', messages: 'رسائل واردة', senders: 'مرسلين', conversations: 'محادثات جديدة', verified: 'منسوبة بدليل', unattributed: 'غير منسوبة', leads: 'عملاء مقبولين', replies: 'ردود بشرية', qualified: 'مؤهلين', appointments: 'مواعيد',
       simulate: 'جرّب برسائل تجريبية', clear: 'امسح التجريبي', status: { verified: 'منسوبة بدليل', inferred: 'مستنتجة', unattributed: 'غير منسوبة' },
     },
     type: { whatsapp: 'واتساب', landing_page: 'صفحة هبوط', form: 'فورم مهتم', web: 'رابط ويب' },
@@ -4266,6 +4266,10 @@ export default {
     approvals: 'بانتظار اعتمادك {{n}}',
   },
   inbox: {
+    needs: {
+      title: 'ردود تنتظر إسناد', tip: 'العميل عنده أكثر من فرصة في مشاريع مختلفة، وما في الرسالة ما يحدد أيها. اختر الفرصة الصحيحة.',
+      placed: 'تم الإسناد', received: 'وصلت', open: 'جاري الإسناد…',
+    },
     state_awaiting: 'بانتظارك', state_answered: 'تم الرد', state_snoozed: 'مؤجّلة', state_closed: 'مغلقة',
     act: { reply: 'رد', template: 'رسالة جاهزة' },
     sla: {
@@ -5089,6 +5093,9 @@ export default {
     perMonth: '{{price}} / شهر',
   },
   platformAdmin: {
+    wsla: {
+      title: 'عيّنات WSLA', parser: 'المحلل', noParser: 'ما فيه محلل', hasParser: 'مسجّل', keep: 'تُحفظ {{hours}} ساعة', waiting: 'ردود تنتظر إسناد', empty: 'ما وصل شيء بعد', purge: 'امسح العيّنات', purged: 'تم المسح', quarantined: 'معزولة', parsed: 'مفهومة', tip: 'عيّنات مصفّاة: الشكل بس، بدون أسماء ولا أرقام ولا نصوص. تُرسل لدعم WSLA لبناء المحلل.',
+    },
     userModules: 'وحدات هذا الشخص',
     auditDetail: 'ما تغيّر',
     matrix: 'من يوصل لإيش',

@@ -255,6 +255,7 @@ export function App() {
         <Route path="/contact" element={<Suspense fallback={<PageFallback />}><ContactPage /></Suspense>} />
         <Route path="/about" element={<Suspense fallback={<PageFallback />}><AboutPage /></Suspense>} />
         {/* The page a tracking link opens: the project, and the form that turns interest into a lead. No session, no chrome. */}
+        <Route path="/p/:token" element={<Suspense fallback={<PageFallback />}><PublicLeadPage /></Suspense>} />
         <Route path="/l/:token" element={<Suspense fallback={<PageFallback />}><PublicLeadPage /></Suspense>} />
         {/* A live report behind a link: no session, no app chrome. */}
         <Route path="/reports/share/:token" element={<Suspense fallback={<PageFallback />}><SharedReportPage /></Suspense>} />

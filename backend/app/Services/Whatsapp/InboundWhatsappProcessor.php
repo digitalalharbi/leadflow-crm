@@ -2,6 +2,7 @@
 
 namespace App\Services\Whatsapp;
 
+use App\Domain\Automation\ConsentSignals;
 use App\Domain\Automation\Recovery;
 use App\Domain\Contacts\Opportunities;
 use App\Domain\Inbox\AutoReplies;
@@ -187,6 +188,7 @@ class InboundWhatsappProcessor
             $lead->forceFill(['whatsapp_opt_out_at' => now()])->saveQuietly();
             app(SuppressionList::class)->add($lead->tenant_id, 'phone', (string) ($lead->phone_normalized ?? $lead->phone), 'opt_out', null, 'whatsapp');
             $this->activities->log($lead, ActivityType::WhatsappOptedOut, null, 'طلب إيقاف الرسائل عبر واتساب');
+            ConsentSignals::revoked($lead, 'whatsapp');
         }
 
         if ($isReply) {

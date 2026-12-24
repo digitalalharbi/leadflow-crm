@@ -8,6 +8,8 @@ use App\Domain\Campaigns\AdPlatformRegistry;
 use App\Domain\Campaigns\CampaignSyncer;
 use App\Domain\Campaigns\Contracts\AdPlatformAdapter;
 use App\Domain\Campaigns\PlatformVerification;
+use App\Domain\Platform\PlatformAppCatalog;
+use App\Domain\Platform\ProviderKeys;
 use App\Http\Controllers\Controller;
 use App\Models\AdAccount;
 use App\Models\AdConnection;
@@ -18,6 +20,7 @@ use App\Services\Integrations\ApprovedCredentials;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
@@ -59,6 +62,16 @@ class AdConnectionController extends Controller
         ]);
 
         $connection = AdConnection::query()->firstOrNew(['platform' => $platform]);
+
+        // The platform's app is the owner's: a workspace connects by approving, and only a connection that already holds
+        // hand-typed keys may go on being written until it is moved. Nothing a workspace types can start a new one.
+        if (! ProviderKeys::mayTypeKeys($platform, $connection) && filled(array_filter($data['credentials'] ?? [], 'filled'))) {
+            throw ValidationException::withMessages(['credentials' => ['keys_by_approval']]);
+        }
+        // Sandbox is a demo of the platform, not something a workspace switches on for itself.
+        if (AdOAuth::supports($platform) && ($data['mode'] ?? null) === 'sandbox' && $connection->mode !== 'sandbox') {
+            throw ValidationException::withMessages(['mode' => ['keys_by_approval']]);
+        }
 
         // Only the keys this platform uses are stored; a blank one keeps what is there.
         $credentials = $connection->credentials ?? [];
@@ -283,7 +296,9 @@ class AdConnectionController extends Controller
         // Set by the scheduled renewal when the platform refused the refresh token itself.
         $flagged = $connection->setting('needs_reconnect') === true;
 
-        return ['needed' => $ended || $refused || $flagged, 'reason' => $ended ? 'expired' : ($refused || $flagged ? 'refused' : null), 'expires_at' => $expires, 'renewed_at' => $connection->setting('renewed_at')];
+        $replaced = $flagged && $connection->setting('reconnect_reason') === 'app_changed';
+
+        return ['needed' => $ended || $refused || $flagged, 'reason' => $ended ? 'expired' : ($replaced ? 'app_changed' : ($refused || $flagged ? 'refused' : null)), 'expires_at' => $expires, 'renewed_at' => $connection->setting('renewed_at')];
     }
 
     private function present(string $platform): array
@@ -309,6 +324,10 @@ class AdConnectionController extends Controller
             'stand_in' => $connection !== null && ! $connection->exists,
             'reconnect' => $this->reconnect($connection),
             'oauth' => ['supported' => AdOAuth::supports($platform), 'available' => app(AdOAuth::class)->available($platform)],
+            // Where the platform's app stands (the console's word), and whether this connection still holds hand-typed keys.
+            'app_state' => PlatformAppCatalog::liveState($platform),
+            'legacy_manual' => ProviderKeys::isLegacyManual($stored),
+            'migration' => $stored?->migration_state ? ['state' => $stored->migration_state, 'note' => $stored->migration_note, 'at' => $stored->migration_at?->toIso8601String()] : null,
         ];
     }
 }

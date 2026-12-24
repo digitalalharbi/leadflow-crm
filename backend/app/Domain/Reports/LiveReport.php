@@ -2,6 +2,7 @@
 
 namespace App\Domain\Reports;
 
+use App\Domain\Analytics\DecisionMetrics;
 use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Campaigns\CampaignRevenue;
 use App\Domain\Conversions\ConversionHealth;
@@ -124,6 +125,7 @@ class LiveReport
                     $window['from'], $window['to'], $share->compare ? $window['prev_from'] : null, $share->compare ? $window['prev_to'] : null,
                     (string) ($share->filters['group'] ?? 'platform'), $this->breakdownFilters($share), $money, $earnings, $chosen[$section] ?? null,
                 )],
+                'decision_metrics' => $out + ['decision_metrics' => $this->decision($share, $window, $money, $earnings, $chosen[$section] ?? null)],
                 'statement' => $out + ['statement' => $this->statement($share, $window)],
                 'insights', 'recommendations' => $this->findings($out, $share, $section, $window, $money, $currency, $audience),
                 default => $out,
@@ -258,6 +260,28 @@ class LiveReport
         $known = collect($engine['mix']['platforms'])->whereIn('key', $platforms)->pluck('spend')->filter(fn ($v) => $v !== null);
 
         return $known->isEmpty() ? null : (float) $known->sum();
+    }
+
+    /**
+     * The decision metrics of the window's cohort, by the one definition (`DecisionMetrics`). Cost figures come only with
+     * the cost section and revenue only with the revenue section; an owner's choice of figures only narrows.
+     *
+     * @param  list<string>|null  $metrics
+     * @return array<string,mixed>
+     */
+    private function decision(ReportShare $share, array $window, bool $money, bool $earnings, ?array $metrics): array
+    {
+        $engine = $this->revenue($share, $window['from'], $window['to']);
+        $spend = $this->spend($share, $window['from'], $window['to']);
+        $terms = ['from' => $window['from']->toDateString(), 'to' => $window['to']->toDateString(), 'timezone' => (string) ($share->tenant?->settings?->timezone ?: 'UTC'), 'currency' => $share->tenant?->settings?->currency ?? 'SAR'];
+        $out = DecisionMetrics::summary($this->leads($share, $window), $spend !== null && $spend > 0 ? $spend : null, (bool) ($engine['totals']['mixed_currencies'] ?? false), $money, $earnings, $terms);
+
+        if ($metrics !== null) {
+            $out['metrics'] = array_intersect_key($out['metrics'], array_flip($metrics));
+            $out['counts'] = array_intersect_key($out['counts'], array_flip(array_merge($metrics, ['eligible'])));
+        }
+
+        return $out;
     }
 
     private const KPI_KEYS = [

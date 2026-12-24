@@ -21,9 +21,14 @@ export interface AdConnectionView {
   last_error: string | null
   stand_in: boolean
   /** Whether the approval has ended or was refused, so one tap should redo it. */
-  reconnect?: { needed: boolean; reason: 'expired' | 'refused' | null; expires_at: string | null; renewed_at?: string | null }
+  reconnect?: { needed: boolean; reason: 'expired' | 'refused' | 'app_changed' | null; expires_at: string | null; renewed_at?: string | null }
   /** Whether this platform can be connected by approving there, and whether the server has its app set up. */
   oauth?: { supported: boolean; available: boolean }
+  /** Where the platform's app stands (the owner's console decides): no keys yet, keys awaiting the provider's review, or ready. */
+  app_state?: 'missing' | 'awaiting_review' | 'ready' | 'per_workspace'
+  /** Still holds keys typed in by hand before approval existed: working, and offered the approval to move to. */
+  legacy_manual?: boolean
+  migration?: { state: 'verifying' | 'failed' | 'done'; note: string | null; at: string | null } | null
 }
 
 export const AD_PLATFORMS: AdPlatformKey[] = ['meta', 'tiktok', 'google_ads', 'snapchat', 'x', 'linkedin']

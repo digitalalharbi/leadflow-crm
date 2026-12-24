@@ -136,7 +136,7 @@ class LeadSourcesAndLandingPagesTest extends TestCase
     {
         $form = $this->published();
 
-        $this->assertSame('/l/'.$form['slug'], $form['public_path']);
+        $this->assertSame('/p/'.$form['slug'], $form['public_path']);
         $page = $this->public($form['slug'])->assertOk()->json('data');
         $this->assertSame('بيتك في رواق', $page['landing']['headline']);
         $this->assertSame('real_estate_lead', $page['landing']['page']['template']);

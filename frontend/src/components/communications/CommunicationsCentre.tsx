@@ -1,0 +1,92 @@
+import { useQuery } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { OptionChips } from '@/components/boards/FilterChips'
+import { ApprovalsBoard } from '@/components/communications/ApprovalsBoard'
+import { CentreBoard } from '@/components/communications/CentreBoard'
+import { ConversationsBoard } from '@/components/communications/ConversationsBoard'
+import { CampaignsPanel } from '@/components/email/CampaignsPanel'
+import { EmailGallery } from '@/components/email/EmailGallery'
+import { EmailLog } from '@/components/email/EmailLog'
+import { EmailStudio } from '@/components/email/EmailStudio'
+import { DeliveryBoard } from '@/components/messaging/DeliveryBoard'
+import { TemplateLibrary } from '@/components/messaging/TemplateLibrary'
+import { PageHeader, Tabs } from '@/components/ui'
+import { fetchCentre } from '@/features/communications'
+import { useMailboxReturn } from '@/hooks/useMailboxReturn'
+import { can, useAuth } from '@/stores/auth'
+
+/** The pages of the centre; the three kinds of saved message share one tab, told apart by a chip row inside it. */
+const PAGES = ['conversations', 'approvals', 'studio', 'campaigns', 'delivery', 'log'] as const
+type Page = (typeof PAGES)[number]
+const STUDIO = ['templates', 'library', 'gallery'] as const
+type Studio = (typeof STUDIO)[number]
+
+/** Older links (`/emails?tab=library`) keep working: a studio kind names the studio tab and the kind inside it. */
+function resolve(requested: string | null, fallback: Page): { page: Page; studio: Studio } {
+  if ((STUDIO as readonly string[]).includes(requested ?? '')) return { page: 'studio', studio: requested as Studio }
+  if ((PAGES as readonly string[]).includes(requested ?? '')) return { page: requested as Page, studio: 'templates' }
+
+  return { page: fallback, studio: 'templates' }
+}
+
+/**
+ * Email, WhatsApp and the inbox as one place. The top is the board of what needs a person now (decision cards that
+ * open the list they counted); under it, pill tabs: the conversations, what waits for approval before it can reach a
+ * customer, the saved messages, campaigns, delivery truth and the log. Both addresses (`/inbox`, `/emails`) open this
+ * same centre — they differ only in the tab they land on.
+ */
+export function CommunicationsCentre({ landing }: { landing: Page }) {
+  const { t } = useTranslation()
+  const user = useAuth((s) => s.user)
+  const [params, setParams] = useSearchParams()
+  useMailboxReturn()
+  const { page, studio } = resolve(params.get('tab'), landing)
+  const centre = useQuery({ queryKey: ['communications-centre'], queryFn: fetchCentre, staleTime: 30_000, refetchInterval: 60_000 })
+
+  const count = (key: string) => centre.data?.cards.find((card) => card.key === key)?.count ?? undefined
+  const automation = can.has(user, 'automation.view')
+  const manager = can.seeAllLeads(user)
+
+  const go = (next: string) => {
+    // Conversations is the default tab, so it is the one address with no `tab`; the list's own chips travel only with it.
+    setParams(next === 'conversations' ? {} : { tab: next }, { replace: true })
+  }
+
+  const items = [
+    { key: 'conversations', label: t('centre.tab.conversations'), count: count('waiting') },
+    ...(automation && manager ? [{ key: 'approvals', label: t('centre.tab.approvals'), count: count('approvals') }] : []),
+    ...(automation ? [
+      { key: 'studio', label: t('centre.tab.studio') },
+      { key: 'campaigns', label: t('centre.tab.campaigns'), count: count('campaigns') },
+      { key: 'delivery', label: t('centre.tab.delivery'), count: count('failed') },
+      { key: 'log', label: t('centre.tab.log') },
+    ] : []),
+  ] as { key: Page; label: string; count?: number }[]
+
+  return (
+    <div className="space-y-3" data-testid="communications-centre">
+      <PageHeader title={t('centre.title')} />
+      <CentreBoard />
+      <Tabs items={items} value={page} onChange={go} testId="centre-tabs" />
+
+      {page === 'conversations' && <ConversationsBoard />}
+      {page === 'approvals' && <ApprovalsBoard />}
+      {page === 'studio' && (
+        <div className="space-y-3">
+          <OptionChips
+            label={t('centre.studio.kind')}
+            testId="studio-kind"
+            value={studio}
+            onChange={(key) => setParams({ tab: key }, { replace: true })}
+            options={STUDIO.map((key) => ({ key, label: t(`centre.studio.${key}`) }))}
+          />
+          {studio === 'library' ? <TemplateLibrary /> : studio === 'gallery' ? <EmailGallery /> : <EmailStudio />}
+        </div>
+      )}
+      {page === 'campaigns' && <CampaignsPanel />}
+      {page === 'delivery' && <DeliveryBoard />}
+      {page === 'log' && <EmailLog />}
+    </div>
+  )
+}

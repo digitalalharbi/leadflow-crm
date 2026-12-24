@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlarmClock, Archive, ArrowUpRight, Check, Mail, MessageCircle, MessageSquareText, Reply, ShieldCheck, UserRound } from 'lucide-react'
+import { AlarmClock, Archive, ArrowLeft, ArrowRight, Check, Hourglass, Mail, MessageCircle, MessageSquareText, Reply, ShieldCheck, UserRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { QualifyChips } from '@/components/leads/QualifyChips'
@@ -31,7 +31,8 @@ export function ThreadCard({ item, picked, canAssign, onPick, onOpen, i18nLang }
   onOpen: (templates: boolean) => void
   i18nLang: string
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const Arrow = i18n.dir() === 'rtl' ? ArrowLeft : ArrowRight
   const queryClient = useQueryClient()
   const [panel, setPanel] = useState<Panel>(null)
   const [owner, setOwner] = useState(item.owner_id ?? '')
@@ -48,13 +49,12 @@ export function ThreadCard({ item, picked, canAssign, onPick, onOpen, i18nLang }
   })
 
   const state = item.closed ? 'closed' : item.snoozed_until ? 'snoozed' : item.awaiting_reply ? 'awaiting' : 'answered'
-  const stateTone = {
-    awaiting: 'bg-[var(--status-warn-bg)] text-[var(--status-warn-ink)]',
-    answered: 'bg-[var(--brand-soft)] text-[var(--brand-text)]',
-    snoozed: 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]',
-    closed: 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]',
-  }[state]
-  const StateIcon = { awaiting: ArrowUpRight, answered: Check, snoozed: AlarmClock, closed: Archive }[state]
+  // What the card asks: a reply, in the colour of how late it is, or nothing because the ball is with the customer.
+  const need = state === 'awaiting'
+    ? { key: item.sla?.state === 'breached' ? 'reply_late' : 'reply', color: item.sla?.state === 'breached' ? 'var(--color-danger)' : 'var(--color-warning)' }
+    : state === 'answered' ? { key: 'wait_customer', color: 'var(--color-success)' }
+      : { key: state, color: 'var(--color-ink-subtle)' }
+  const NeedIcon = state === 'awaiting' ? Reply : state === 'answered' ? Hourglass : state === 'snoozed' ? AlarmClock : Archive
 
   const action = 'pressable inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--color-chrome-fill)] px-3 text-[0.8125rem] font-semibold text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
 
@@ -85,19 +85,26 @@ export function ThreadCard({ item, picked, canAssign, onPick, onOpen, i18nLang }
         <SlaClock sla={item.sla} />
       </div>
 
+      {(item.stage || item.qualification === 'qualified') && (
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.75rem] font-semibold', stateTone)} data-testid="inbox-state">
-          <StateIcon className="size-3.5" aria-hidden />
-          {t(`inbox.state_${state}`)}
-        </span>
         {item.stage && <StatusBadge status={item.stage} className="!py-0 !text-[0.75rem]" />}
         {item.qualification === 'qualified' && <span className="inline-flex items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--color-status-won)_14%,transparent)] px-2 py-0.5 text-[0.75rem] font-semibold text-[var(--color-status-won)]" title={t('qualify.yes')}><ShieldCheck className="size-3.5" aria-hidden />{t('qualify.yes')}</span>}
       </div>
+      )}
 
-      <p className="line-clamp-2 min-w-0 break-words text-[0.875rem] text-[var(--color-ink-2)]">
-        {item.direction === 'outbound' && <span className="font-semibold text-[var(--color-ink-3)]">{t(item.automated ? 'whatsapp.automated' : 'inbox.you')}: </span>}
-        {item.preview ?? '—'}
-      </p>
+      <div className="grid grid-cols-[minmax(0,1.3fr)_auto_minmax(0,1fr)] items-stretch gap-1.5" data-testid="inbox-flow">
+        <div className="min-w-0 rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] p-2 text-[0.8125rem] leading-snug text-[var(--color-ink-muted)]">
+          <p className="line-clamp-3 break-words" title={item.preview ?? undefined}>
+            {item.direction === 'outbound' && <span className="font-semibold text-[var(--color-ink-3)]">{t(item.automated ? 'whatsapp.automated' : 'inbox.you')}: </span>}
+            {item.preview ?? '—'}
+          </p>
+        </div>
+        <Arrow className="size-4 self-center text-[var(--color-ink-subtle)]" aria-hidden />
+        <div className="flex min-w-0 items-start gap-1 rounded-[var(--radius-control)] p-2 text-[0.8125rem] font-medium leading-snug" style={{ background: `color-mix(in srgb, ${need.color} 13%, transparent)` }} data-testid="inbox-required" data-need={need.key}>
+          <NeedIcon className="mt-0.5 size-3.5 shrink-0" style={{ color: need.color }} aria-hidden />
+          <span className="min-w-0">{t(`inbox.need.${need.key}`)}</span>
+        </div>
+      </div>
 
       <div className="mt-auto flex flex-wrap items-center gap-1.5">
         <button type="button" onClick={() => onOpen(false)} className={cn(action, 'bg-[var(--brand)] text-[var(--brand-ink)] hover:text-[var(--brand-ink)]')} data-testid="inbox-reply">

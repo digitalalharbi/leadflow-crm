@@ -4019,12 +4019,40 @@ export default {
     },
     approvals: '{{n}} awaiting approval',
   },
+  centre: {
+    title: 'Communications', fine: 'All good',
+    tab: { conversations: 'Conversations', approvals: 'Approvals', studio: 'Messages', campaigns: 'Campaigns', delivery: 'Delivery', log: 'Log' },
+    studio: { kind: 'Kind', templates: 'My templates', library: 'Ready-made', gallery: 'Gallery' },
+    card: {
+      waiting: 'Waiting on us', unassigned: 'No owner', approvals: 'Awaiting approval', placing: 'Replies to place', failed: 'Not delivered',
+      campaigns: 'Campaigns to approve', reviews: 'Unconfirmed sends', whatsapp: 'WhatsApp', email: 'Email',
+    },
+    happened: {
+      clear: 'Nothing pending', customers_wait: '{{n}} waiting, the oldest for {{span}}', no_owner: '{{n}} conversations have no owner',
+      drafts_wait: '{{n}} proposed messages not sent', replies_unplaced: '{{n}} replies match no opportunity', not_delivered: '{{n}} messages not delivered this week',
+      audience_unapproved: '{{n}} campaigns with an unapproved audience', outcome_unknown: '{{n}} sends with an unknown outcome',
+      state_not_connected: 'Not connected', state_awaiting_credentials: 'Awaiting credentials', state_sandbox: 'Sandbox, reaches no customers',
+      state_configured: 'Connected', mailbox_reconnect: '{{n}} mailbox needs reconnecting',
+    },
+    required: {
+      reply: 'Reply to the customer', approve: 'Approve or ignore', assign: 'Choose an owner', place: 'Pick the right opportunity', fix_or_retry: 'Fix the cause and retry',
+      approve_audience: 'Review the audience and approve', resolve_review: 'Check whether it arrived', connect: 'Connect the channel', connect_real: 'Connect a real account',
+      reconnect: 'Reconnect it', approve_one: 'Approve before it sends',
+    },
+    actor: { rep: 'Rep', admin: 'Manager', owner: 'Owner', none: '' },
+    open: {
+      waiting: 'Open conversations', unassigned: 'Assign', approvals: 'Review', placing: 'Place', failed: 'See why',
+      campaigns: 'Review', reviews: 'Resolve', whatsapp: 'Connection', email: 'Connection',
+    },
+    approvals: { empty: 'Nothing waits for your approval', approve: 'Approve', ignore: 'Ignore', approved: 'Approved', ignored: 'Ignored' },
+  },
   inbox: {
     needs: {
       title: 'Replies to place', tip: 'This person has opportunities in more than one project, and nothing in the message says which. Pick the right one.',
       placed: 'Placed', received: 'Received', open: 'Placing…',
     },
     state_awaiting: 'Waiting for you', state_answered: 'Answered', state_snoozed: 'Snoozed', state_closed: 'Closed',
+    need: { reply: 'Reply now', reply_late: 'Late, reply now', wait_customer: 'Waiting on the customer', snoozed: 'Snoozed', closed: 'Closed' },
     act: { reply: 'Reply', template: 'Saved message' },
     sla: {
       left: '{{n}} {{unit}} left', late: '{{n}} {{unit}} late', unit_m: 'm', unit_h: 'h', unit_d: 'd',

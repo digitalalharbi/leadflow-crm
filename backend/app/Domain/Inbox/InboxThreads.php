@@ -59,6 +59,36 @@ class InboxThreads
         );
     }
 
+    /**
+     * One row per person: the latest message of each lead this user may see, before any state filter.
+     *
+     * The single definition of "a conversation" — the inbox list, its chip counts and the communications centre all
+     * read it, so a number on a card is the length of the list it opens.
+     */
+    public function latestFor(User $user, bool $mine = false, bool $unassigned = false, string $search = ''): Builder
+    {
+        $latest = LeadMessage::query()->selectRaw('max(id)')->groupBy('lead_id');
+
+        return LeadMessage::query()
+            ->whereIn('lead_messages.id', $latest)
+            ->whereHas('lead', function ($lead) use ($user, $mine, $unassigned, $search) {
+                $lead->visibleTo($user);
+
+                // Whose conversations: mine, or the ones nobody owns yet. Both narrow what visibleTo already allows.
+                if ($mine) {
+                    $lead->where('assigned_to', $user->id);
+                } elseif ($unassigned) {
+                    $lead->whereNull('assigned_to');
+                }
+
+                if ($search !== '') {
+                    $lead->where('full_name', 'ilike', '%'.addcslashes($search, '%_\\').'%');
+                }
+            })
+            ->with('lead:id,uuid,tenant_id,project_id,full_name,assigned_to,status,qualification_status', 'lead.assignee:id,uuid,name', 'lead.project:id,automation_settings,scoring')
+            ->latest('lead_messages.id');
+    }
+
     /** Narrow a query over the latest message of each lead to one state: open, snoozed or closed. */
     public function whereState(Builder $messages, string $state): Builder
     {

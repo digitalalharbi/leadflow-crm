@@ -4328,12 +4328,40 @@ export default {
     },
     approvals: 'بانتظار اعتمادك {{n}}',
   },
+  centre: {
+    title: 'التواصل', fine: 'تمام',
+    tab: { conversations: 'المحادثات', approvals: 'الموافقات', studio: 'الرسائل', campaigns: 'الحملات', delivery: 'التسليم', log: 'السجل' },
+    studio: { kind: 'النوع', templates: 'قوالبي', library: 'مكتبة جاهزة', gallery: 'معرض' },
+    card: {
+      waiting: 'ينتظرون ردّنا', unassigned: 'بدون مسؤول', approvals: 'تنتظر موافقتك', placing: 'ردود تنتظر إسناد', failed: 'ما وصلت',
+      campaigns: 'حملات تنتظر الاعتماد', reviews: 'إرسال غير مؤكد', whatsapp: 'واتساب', email: 'الإيميل',
+    },
+    happened: {
+      clear: 'ما في شي معلّق', customers_wait: '{{n}} عميل ينتظر، أقدمهم من {{span}}', no_owner: '{{n}} محادثة ما لها مسؤول',
+      drafts_wait: '{{n}} رسالة مقترحة ما انرسلت', replies_unplaced: '{{n}} رد ما عُرف لأي فرصة', not_delivered: '{{n}} رسالة ما وصلت هالأسبوع',
+      audience_unapproved: '{{n}} حملة جمهورها ما اعتُمد', outcome_unknown: '{{n}} إرسال ما نعرف نتيجته',
+      state_not_connected: 'غير مربوطة', state_awaiting_credentials: 'بانتظار بيانات الاعتماد', state_sandbox: 'تجريبية، ما توصل لعملاء',
+      state_configured: 'مربوطة', mailbox_reconnect: '{{n}} صندوق بريد يحتاج إعادة ربط',
+    },
+    required: {
+      reply: 'ردّ على العميل', approve: 'وافق أو تجاهل', assign: 'حدّد مسؤول', place: 'اختر الفرصة الصحيحة', fix_or_retry: 'عالج السبب وأعد المحاولة',
+      approve_audience: 'راجع الجمهور واعتمد', resolve_review: 'تأكد هل وصلت', connect: 'اربط القناة', connect_real: 'اربط حساب حقيقي',
+      reconnect: 'أعد الربط', approve_one: 'وافق قبل الإرسال',
+    },
+    actor: { rep: 'الموظف', admin: 'المدير', owner: 'المالك', none: '' },
+    open: {
+      waiting: 'افتح المحادثات', unassigned: 'وزّعها', approvals: 'راجعها', placing: 'أسندها', failed: 'شوف السبب',
+      campaigns: 'راجعها', reviews: 'احسمها', whatsapp: 'الربط', email: 'الربط',
+    },
+    approvals: { empty: 'ما في شي ينتظر موافقتك', approve: 'وافق', ignore: 'تجاهل', approved: 'تمت الموافقة', ignored: 'تم التجاهل' },
+  },
   inbox: {
     needs: {
       title: 'ردود تنتظر إسناد', tip: 'العميل عنده أكثر من فرصة في مشاريع مختلفة، وما في الرسالة ما يحدد أيها. اختر الفرصة الصحيحة.',
       placed: 'تم الإسناد', received: 'وصلت', open: 'جاري الإسناد…',
     },
     state_awaiting: 'بانتظارك', state_answered: 'تم الرد', state_snoozed: 'مؤجّلة', state_closed: 'مغلقة',
+    need: { reply: 'ردّ الحين', reply_late: 'متأخر، ردّ الحين', wait_customer: 'بانتظار العميل', snoozed: 'مؤجّلة', closed: 'مغلقة' },
     act: { reply: 'رد', template: 'رسالة جاهزة' },
     sla: {
       left: 'باقي {{n}} {{unit}}', late: 'متأخر {{n}} {{unit}}', unit_m: 'د', unit_h: 'س', unit_d: 'يوم',

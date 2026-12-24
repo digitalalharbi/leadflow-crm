@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\InboxItemResource;
 use App\Models\InboxConversation;
 use App\Models\Lead;
-use App\Models\LeadMessage;
 use App\Models\User;
 use App\Services\Leads\LeadAssignmentService;
 use App\Support\ApiResponse;
@@ -205,34 +204,14 @@ class InboxController extends Controller
     /** One row per person: the latest message of each lead this user may see, before any state filter. */
     private function base(Request $request, ?bool $mine = null, ?bool $unassigned = null)
     {
-        $mine ??= $request->boolean('mine');
-        $unassigned ??= $request->boolean('unassigned');
-        $user = $request->user();
-
         // Same rule as a lead's own conversation: a window for outsiders is not the conversations.
-        abort_if($user->isExternal(), 403, 'Your role does not include this.');
+        abort_if($request->user()->isExternal(), 403, 'Your role does not include this.');
 
-        $latest = LeadMessage::query()->selectRaw('max(id)')->groupBy('lead_id');
-
-        $query = LeadMessage::query()
-            ->whereIn('lead_messages.id', $latest)
-            ->whereHas('lead', function ($lead) use ($user, $request, $mine, $unassigned) {
-                $lead->visibleTo($user);
-
-                // Whose conversations: mine, or the ones nobody owns yet. Both narrow what visibleTo already allows.
-                if ($mine) {
-                    $lead->where('assigned_to', $user->id);
-                } elseif ($unassigned) {
-                    $lead->whereNull('assigned_to');
-                }
-
-                if (filled($search = trim((string) $request->input('search', '')))) {
-                    $lead->where('full_name', 'ilike', '%'.addcslashes($search, '%_\\').'%');
-                }
-            })
-            ->with('lead:id,uuid,tenant_id,project_id,full_name,assigned_to,status,qualification_status', 'lead.assignee:id,uuid,name', 'lead.project:id,automation_settings,scoring')
-            ->latest('lead_messages.id');
-
-        return $query;
+        return $this->threads->latestFor(
+            $request->user(),
+            $mine ?? $request->boolean('mine'),
+            $unassigned ?? $request->boolean('unassigned'),
+            trim((string) $request->input('search', '')),
+        );
     }
 }

@@ -63,7 +63,7 @@ class ProjectScope implements Scope
             return;
         }
 
-        if (in_array($table, ['leads', 'campaigns', 'properties', 'tracking_links', 'landing_forms'], true)) {
+        if (in_array($table, ['leads', 'campaigns', 'properties', 'tracking_links', 'landing_forms', 'intake_events'], true)) {
             $builder->whereIn("{$table}.project_id", $ids);
 
             return;

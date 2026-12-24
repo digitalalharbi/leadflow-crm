@@ -5,6 +5,7 @@ namespace App\Services\Leads;
 use App\DataTransferObjects\IncomingLead;
 use App\DataTransferObjects\IngestionResult;
 use App\Domain\Campaigns\CampaignResolver;
+use App\Domain\Intake\IntakeLedger;
 use App\Domain\Leads\DuplicateMatcher;
 use App\Domain\LeadSources\LeadFormMappings;
 use App\Domain\Notifications\ImportantAlerts;
@@ -17,6 +18,7 @@ use App\Events\LeadCreated;
 use App\Events\LeadSignal;
 use App\Models\CustomField;
 use App\Models\CustomFieldValue;
+use App\Models\IntakeEvent;
 use App\Models\Lead;
 use App\Models\LeadSourceEvent;
 use App\Models\Project;
@@ -64,10 +66,13 @@ class LeadIngestionService
 
             $validation = $this->validate($incoming, $normalizedPhone);
             if ($validation !== null) {
+                // Kept in the intake ledger: a rejection that leaves no row is a lead nobody can ask about.
+                app(IntakeLedger::class)->safely(fn () => app(IntakeLedger::class)->record($incoming, IntakeEvent::REJECTED, null, $validation, $historicalAt));
+
                 return IngestionResult::rejected($validation);
             }
 
-            return DB::transaction(function () use ($tenant, $incoming, $normalizedPhone, $settings, $historicalAt) {
+            $result = DB::transaction(function () use ($tenant, $incoming, $normalizedPhone, $settings, $historicalAt) {
                 // Phone alone missed the same person arriving from a second
                 // platform with a different number on the form. See
                 // DuplicateMatcher for why the order of signals matters.
@@ -91,6 +96,31 @@ class LeadIngestionService
 
                 return $this->create($tenant, $incoming, $normalizedPhone, $settings, $historicalAt);
             });
+
+            $this->ledger($incoming, $result, $historicalAt);
+
+            return $result;
+        });
+    }
+
+    /**
+     * What arrived goes in the intake ledger after the lead is safe: the same provider event again is the same row, and a
+     * lead from a platform form that no project claims is listed as unmapped instead of vanishing into "no project".
+     */
+    private function ledger(IncomingLead $incoming, IngestionResult $result, ?CarbonInterface $historicalAt): void
+    {
+        $lead = $result->lead;
+        $unmapped = $lead !== null && $lead->project_id === null && (filled($incoming->formId) || filled($incoming->campaignId));
+        $outcome = match (true) {
+            $unmapped => IntakeEvent::UNMAPPED,
+            $result->isDuplicate() => IntakeEvent::RE_ENGAGED,
+            default => IntakeEvent::ACCEPTED,
+        };
+
+        app(IntakeLedger::class)->safely(function () use ($incoming, $lead, $outcome, $unmapped, $historicalAt) {
+            $sourceEventId = $lead ? LeadSourceEvent::query()->where('lead_id', $lead->id)->latest('id')->value('id') : null;
+
+            return app(IntakeLedger::class)->record($incoming, $outcome, $lead, $unmapped ? 'no_project_mapping' : null, $historicalAt, $sourceEventId);
         });
     }
 

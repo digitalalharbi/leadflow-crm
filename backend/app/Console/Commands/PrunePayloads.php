@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\DestinationDelivery;
+use App\Models\IntakeEvent;
 use App\Models\IntegrationSyncRun;
 use App\Models\LeadSourceEvent;
 use App\Models\VisitorSession;
@@ -79,7 +80,11 @@ class PrunePayloads extends Command
         $sessions = VisitorSession::withoutGlobalScopes()->where('last_seen_at', '<', $sessionCutoff)
             ->where(fn ($q) => $q->whereNotNull('ip_hash')->orWhereNotNull('browser')->orWhereNotNull('os')->orWhereRaw("(first_touch->'click_ids') is not null")->orWhereRaw("(last_touch->'click_ids') is not null"));
 
+        // The intake ledger keeps its row (attribution coverage is counted from it); only the redacted raw body is dropped, on its own clock.
+        $intake = IntakeEvent::withoutGlobalScopes()->whereNotNull('payload')->where('retention_until', '<', Carbon::now());
+
         $counts = [
+            'intake_event_payloads' => (clone $intake)->count(),
             'destination_deliveries' => (clone $deliveries)->count(),
             'visitor_session_identifiers' => (clone $sessions)->count(),
             'webhook_logs' => (clone $logs)->count(),
@@ -92,6 +97,7 @@ class PrunePayloads extends Command
             $logs->delete();
             $events->delete();
             $sourceEvents->update(['payload' => null]);
+            $intake->update(['payload' => null, 'payload_purged_at' => Carbon::now()]);
             $deliveries->delete();
             $sessions->update([
                 'ip_hash' => null, 'browser' => null, 'os' => null,

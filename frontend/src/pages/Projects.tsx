@@ -1,8 +1,10 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { Hint } from '@/components/boards/Hint'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlarmClock, Building2, CalendarCheck, Flame, Pencil, Plus, Search, Star, Target, Trophy, Users } from 'lucide-react'
-import { Donut, KpiCard, brandRamp, type DonutSegment } from '@/components/visual'
+import { AlarmClock, Building2, Check, Flame, Pencil, Plus, Search, Star } from 'lucide-react'
+import { brandRamp } from '@/components/visual'
+import type { Tone } from '@/components/visual/tones'
+import { RankedRingBoard, type RankedRow } from '@/components/boards/RankedRingBoard'
 import { useTranslation } from 'react-i18next'
 import { apiPatch, apiPost, ApiError } from '@/lib/api'
 import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
@@ -15,7 +17,7 @@ import { Link } from 'react-router-dom'
 import { formatCurrency, formatNumber } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import {
-  Badge, Button, Card, CardBody, Drawer, EmptyState, ErrorState, Input, PageHeader,
+  Badge, BoardCard, BoardGrid, Button, Card, CardBody, Drawer, EmptyState, ErrorState, Input, PageHeader,
   SkeletonTable,
 } from '@/components/ui'
 import { MiniTrend } from '@/components/charts/MiniTrend'
@@ -199,7 +201,7 @@ export function ProjectsPage() {
               </div>
             </div>
             {shownProjects.length === 0 && <p className="py-6 text-center text-[var(--color-ink-subtle)]">{t('common.noResults')}</p>}
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] gap-3">
+            <BoardGrid min="20rem" className="gap-3" testId="projects-grid">
             {shownProjects.map((project) => (
               <ProjectCard
                 key={project.id}
@@ -210,7 +212,7 @@ export function ProjectsPage() {
                 onEdit={() => openEdit(project)}
               />
             ))}
-            </div>
+            </BoardGrid>
           </div>
         )}
       </Card>
@@ -341,17 +343,12 @@ export function ProjectsPage() {
 }
 
 /**
- * One project, as the numbers that say whether it is working.
- *
- * Every metric is a link into the leads it counts, so the card is a way in
- * rather than a summary to read and leave.
+ * One project as a board card: the head carries the name and the lead count, the left box says what is happening
+ * (the conversion, drawn), the arrow leads to the right box, which says what the project needs, and the foot holds
+ * the ways in. Every number opens the leads it counts.
  */
 function ProjectCard({
-  project,
-  metrics,
-  currency,
-  canManage,
-  onEdit,
+  project, metrics, currency, canManage, onEdit,
 }: {
   project: Project
   metrics?: ProjectMetrics
@@ -364,205 +361,94 @@ function ProjectCard({
   // A project with no metrics row has not been measured: it reads as a dash, never as zero.
   const measured = metrics !== undefined
   const leads = metrics?.leads ?? 0
-  const qualified = metrics?.qualified ?? 0
-  const appointments = metrics?.appointments ?? 0
-  const won = metrics?.won ?? 0
-  const rate = metrics?.qualification_rate ?? 0
+  const priority = metrics?.priority ?? 0
+  const awaiting = metrics?.awaiting_contact ?? 0
+  const hot = metrics?.hot ?? 0
+  const color = project.company?.color ?? 'var(--brand)'
+  const tone: Tone = project.status !== 'active' ? 'neutral' : priority > 0 || awaiting > 0 ? 'bad' : hot > 0 ? 'warn' : 'good'
+  const rate = measured && leads > 0 ? Math.round(((metrics?.qualified ?? 0) / leads) * 100) : null
+  const statusLabel = t(project.status === 'active' ? 'projects.statusActive' : project.status === 'paused' ? 'projects.statusPaused' : 'projects.statusSoldOut')
+  const base = `/leads?project_id=${project.id}`
 
-  const tone =
-    project.status === 'active' ? 'success' : project.status === 'paused' ? 'warning' : 'neutral'
-
-  const statusLabel = t(
-    project.status === 'active'
-      ? 'projects.statusActive'
-      : project.status === 'paused'
-        ? 'projects.statusPaused'
-        : 'projects.statusSoldOut',
+  const stat = (label: string, value: number | null, to: string, testId?: string) => (
+    <Link to={to} data-testid={testId} className="flex items-baseline justify-between gap-2 rounded-md px-1 hover:bg-[var(--color-surface-sunken)]">
+      <span className="truncate text-[0.8125rem]">{label}</span>
+      <span className="tabular text-[1rem] font-bold">{value === null ? '—' : formatNumber(value, i18n.language)}</span>
+    </Link>
   )
 
   return (
-    <article
-      className="relative flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-surface)] shadow-[var(--shadow-card)]"
-      data-testid="project-card"
-    >
-      {/* The company's colour, or the workspace's: a card's owner at a glance,
-          and a quiet reason for a row of cards to look like a family. */}
-      <span
-        aria-hidden
-        className="absolute inset-x-0 top-0 h-1"
-        style={{ background: project.company?.color ?? 'var(--brand)' }}
-      />
-      <header className="flex items-start justify-between gap-3 border-b border-[var(--color-line)] px-4 py-3">
-        <div className="min-w-0">
-          {/* The name is the way in: everything about a project that is not on
-              this card — its development activity, its own tabs — lives behind
-              it, and a card with no link is a dead end people stop clicking. */}
-          <Link to={`/projects/${project.id}`} className="t-card-title truncate hover:underline">
-            {project.name}
+    <BoardCard
+      testId="project-card"
+      tone={tone}
+      icon={Building2}
+      title={project.name}
+      figure={
+        <Link to={base} data-testid="project-leads" className="hover:underline">
+          {measured ? formatNumber(leads, i18n.language) : '—'}
+        </Link>
+      }
+      share={rate}
+      what={
+        <span className="flex w-full min-w-0 flex-col gap-1">
+          {stat(t('campaignQuality.qualified'), measured ? (metrics?.qualified ?? 0) : null, `${base}&qualification_status=qualified`, 'project-qualified')}
+          {stat(t('campaignQuality.appointments'), measured ? (metrics?.appointments ?? 0) : null, `${base}&status[]=appointment`)}
+          {stat(t('campaignQuality.won'), measured ? (metrics?.won ?? 0) : null, `${base}&status[]=won`)}
+          {metrics?.trend && (
+            <MiniTrend values={metrics.trend} color={color} label={t('projects.trend', { count: metrics.trend.reduce((sum, n) => sum + n, 0) })} />
+          )}
+        </span>
+      }
+      decision={
+        <span className="flex min-w-0 flex-col items-start gap-1" data-testid="project-attention">
+          {priority > 0 && (
+            <AttentionChip tone="danger" icon={<Star className="size-3 fill-current" />} to={`${base}&priority=1`}>
+              {t('projects.attention.priority', { count: priority })}
+            </AttentionChip>
+          )}
+          {awaiting > 0 && (
+            <AttentionChip tone="danger" icon={<AlarmClock className="size-3" />} to={`${base}&awaiting_contact=1`}>
+              {t('projects.attention.awaiting', { count: awaiting })}
+            </AttentionChip>
+          )}
+          {hot > 0 && (
+            <AttentionChip tone="warning" icon={<Flame className="size-3" />} to={`${base}&temperature[]=hot`}>
+              {t('projects.attention.hot', { count: hot })}
+            </AttentionChip>
+          )}
+          {!(priority || awaiting || hot) && <span className="inline-flex items-center gap-1"><Check className="size-3.5" aria-hidden />{t('projects.attention.none')}</span>}
+        </span>
+      }
+      foot={
+        <>
+          <Link to={`/projects/${project.id}`} className="inline-flex items-center gap-1 text-[var(--brand)] hover:underline" data-testid="project-open">
+            {t('projects.open')}
           </Link>
-          <p className="t-caption mt-0.5 truncate">
-            {project.company && (
-              <span className="me-1.5 inline-flex items-center gap-1 font-medium text-[var(--color-ink)]" data-testid="project-company-chip">
-                <span aria-hidden className="size-1.5 rounded-full" style={{ background: project.company.color ?? 'var(--brand)' }} />
-                {project.company.name}
-                {' · '}
-              </span>
-            )}
-            {[project.location, project.developer_name].filter(Boolean).join(' · ') || '—'}
-          </p>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-1">
-          <Badge tone={tone}>{statusLabel}</Badge>
+          <Badge tone={project.status === 'active' ? 'success' : project.status === 'paused' ? 'warning' : 'neutral'}>{statusLabel}</Badge>
           {canManage && (
             <Button variant="ghost" size="icon" aria-label={t('common.edit')} onClick={onEdit}>
               <Pencil className="size-4" />
             </Button>
           )}
-        </div>
-      </header>
-
-      <div className="flex items-baseline justify-between gap-3 px-4 pt-3">
-        <Link
-          to={`/leads?project_id=${project.id}`}
-          className="group min-w-0"
-          data-testid="project-leads"
-        >
-          <span className="t-metric block group-hover:text-[var(--brand)]">
-            {measured ? formatNumber(leads, i18n.language) : '—'}
-          </span>
-          <span className="t-caption">{t('projects.leadsCount')}</span>
-        </Link>
-
-        {/* Whether it is moving: the last fortnight, drawn small. */}
-        {metrics?.trend && (
-          <MiniTrend
-            values={metrics.trend}
-            color={project.company?.color ?? 'var(--brand)'}
-            label={t('projects.trend', { count: metrics.trend.reduce((sum, n) => sum + n, 0) })}
-          />
-        )}
-
-        {project.starting_price != null && (
-          <span className="text-end">
-            <span className="tabular block text-[1.0625rem] font-semibold" dir="ltr">
-              {formatCurrency(project.starting_price, currency, i18n.language)}
-            </span>
-            <span className="t-caption">{t('projects.startingPrice')}</span>
-          </span>
-        )}
-      </div>
-
-      {/* The conversion in one bar: how much of this project's interest is
-          real, and how much of that closed. */}
-      <div className="px-4 pt-3">
-        <div className="flex h-2 w-full overflow-hidden rounded-full bg-[var(--color-surface-sunken)]">
-          <span
-            className="h-full transition-[width] duration-[var(--duration-slow)]"
-            style={{
-              width: `${leads > 0 ? (qualified / leads) * 100 : 0}%`,
-              background: 'var(--chart-1)',
-            }}
-          />
-          <span
-            className="h-full transition-[width] duration-[var(--duration-slow)]"
-            style={{
-              width: `${leads > 0 ? (won / leads) * 100 : 0}%`,
-              background: 'var(--color-success)',
-            }}
-          />
-        </div>
-      </div>
-
-      <dl className="grid grid-cols-3 gap-2 px-4 py-3">
-        <ProjectMetric
-          label={t('campaignQuality.qualified')}
-          value={measured ? qualified : null}
-          hint={measured ? `${rate}%` : undefined}
-          to={`/leads?project_id=${project.id}&qualification_status=qualified`}
-          testId="project-qualified"
-        />
-        <ProjectMetric
-          label={t('campaignQuality.appointments')}
-          value={measured ? appointments : null}
-          to={`/leads?project_id=${project.id}&status[]=appointment`}
-        />
-        <ProjectMetric
-          label={t('campaignQuality.won')}
-          value={measured ? won : null}
-          to={`/leads?project_id=${project.id}&status[]=won`}
-        />
-      </dl>
-
-      {/*
-        What needs somebody, and only that. A card that lists four things that
-        are fine is a card nobody reads; when nothing is waiting it says so in
-        one quiet line, which is the answer a manager is glad to get.
-      */}
-      <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--color-line)] px-4 py-2.5" data-testid="project-attention">
-        {(metrics?.priority ?? 0) > 0 && (
-          <AttentionChip tone="danger" icon={<Star className="size-3 fill-current" />} to={`/leads?project_id=${project.id}&priority=1`}>
-            {t('projects.attention.priority', { count: metrics?.priority })}
-          </AttentionChip>
-        )}
-        {(metrics?.awaiting_contact ?? 0) > 0 && (
-          <AttentionChip tone="danger" icon={<AlarmClock className="size-3" />} to={`/leads?project_id=${project.id}&awaiting_contact=1`}>
-            {t('projects.attention.awaiting', { count: metrics?.awaiting_contact })}
-          </AttentionChip>
-        )}
-        {(metrics?.hot ?? 0) > 0 && (
-          <AttentionChip tone="warning" icon={<Flame className="size-3" />} to={`/leads?project_id=${project.id}&temperature[]=hot`}>
-            {t('projects.attention.hot', { count: metrics?.hot })}
-          </AttentionChip>
-        )}
-        {!(metrics?.priority || metrics?.awaiting_contact || metrics?.hot) && (
-          <span className="t-caption">{t('projects.attention.none')}</span>
-        )}
-
-        <span className="ms-auto flex items-center gap-3 text-[0.8125rem] text-[var(--color-ink-subtle)]">
           <Link to={`/projects/${project.id}`} className="hover:text-[var(--brand)]" data-testid="project-files-count">
             {t('projects.filesCount', { count: metrics?.files ?? 0 })}
           </Link>
-          <Link to={`/projects/${project.id}`} className="hover:text-[var(--brand)]">
-            {t('projects.questionsCount', { count: metrics?.questions ?? 0 })}
-          </Link>
+        </>
+      }
+      meta={
+        <span className="flex min-w-0 items-center gap-1.5" title={[project.company?.name, project.location, project.developer_name].filter(Boolean).join(' · ')}>
+          {project.company && (
+            <span className="inline-flex items-center gap-1 font-medium text-[var(--color-ink)]" data-testid="project-company-chip">
+              <span aria-hidden className="size-1.5 rounded-full" style={{ background: color }} />
+              {project.company.name}
+            </span>
+          )}
+          {project.starting_price != null && (
+            <span className="tabular" dir="ltr">{formatCurrency(project.starting_price, currency, i18n.language)}</span>
+          )}
         </span>
-      </div>
-    </article>
-  )
-}
-
-function ProjectMetric({
-  label,
-  value,
-  hint,
-  to,
-  testId,
-}: {
-  label: string
-  value: number | null
-  hint?: string
-  to: string
-  testId?: string
-}) {
-  const { i18n } = useTranslation()
-
-  return (
-    <Link
-      to={to}
-      data-testid={testId}
-      className="rounded-[var(--radius-control)] px-2 py-1.5 transition-colors hover:bg-[var(--color-surface-sunken)]"
-    >
-      <dt className="t-caption truncate text-[0.8125rem]">{label}</dt>
-      <dd className="mt-0.5 flex items-baseline gap-1.5">
-        <span className="t-metric-sm">{value === null ? '—' : formatNumber(value, i18n.language)}</span>
-        {hint && (
-          <span className="tabular text-[0.8125rem] text-[var(--color-ink-subtle)]" dir="ltr">
-            {hint}
-          </span>
-        )}
-      </dd>
-    </Link>
+      }
+    />
   )
 }
 
@@ -578,47 +464,57 @@ function AttentionChip({
     <Link
       to={to}
       className={cn(
-        'pressable inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.875rem] font-medium',
+        'pressable inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-[0.8125rem] font-medium',
         tone === 'danger'
           ? 'bg-[color-mix(in_srgb,var(--color-danger)_12%,transparent)] text-[var(--color-danger)]'
           : 'bg-[color-mix(in_srgb,var(--color-warning)_14%,transparent)] text-[var(--color-warning)]',
       )}
     >
       {icon}
-      {children}
+      <span className="truncate">{children}</span>
     </Link>
   )
 }
 
-/** The portfolio in one row: four totals and a donut of leads by project. */
+/**
+ * The portfolio in ONE board: a ring and a ranked list of projects, the metric chips switch what both measure,
+ * clicking a project opens it. A project with no measurement stays in the list as a dash, never as zero.
+ */
 function ProjectsSummary({ projects, metrics }: { projects: Project[]; metrics: ProjectMetrics[] }) {
   const { t, i18n } = useTranslation()
-  const sum = (key: 'leads' | 'qualified' | 'appointments' | 'won') => metrics.reduce((total, row) => total + (row[key] ?? 0), 0)
+  const fmt = (v: number) => formatNumber(v, i18n.language)
   const names = new Map(projects.map((p) => [p.id, p]))
-  const segments: DonutSegment[] = metrics
-    .filter((row) => row.leads > 0)
-    .map((row, index) => ({
-      key: row.id,
-      label: names.get(row.id)?.name ?? '—',
-      value: row.leads,
-      color: names.get(row.id)?.company?.color ?? brandRamp(Math.max(3, metrics.length))[index % Math.max(3, metrics.length)],
-      href: `/projects/${row.id}`,
-    }))
+  const ramp = brandRamp(Math.max(3, metrics.length))
+  const rows: RankedRow[] = metrics.map((row, index) => ({
+    key: row.id,
+    label: names.get(row.id)?.name ?? '—',
+    color: names.get(row.id)?.company?.color ?? ramp[index % ramp.length],
+    href: `/projects/${row.id}`,
+    values: {
+      leads: row.leads,
+      qualified: row.qualified,
+      appointments: row.appointments,
+      won: row.won,
+      rate: row.leads > 0 ? Math.round((row.qualified / row.leads) * 100) : null,
+    },
+  }))
 
   return (
-    <div className="mb-3 grid gap-3 lg:grid-cols-12" data-testid="projects-summary">
-      <div className="grid min-w-0 grid-cols-2 gap-3 lg:col-span-7 [&>*]:min-w-0">
-        <KpiCard label={t('projects.summary.leads')} icon={Users} value={formatNumber(sum('leads'), i18n.language)} />
-        <KpiCard label={t('projects.summary.qualified')} icon={Target} tone="good" value={formatNumber(sum('qualified'), i18n.language)} />
-        <KpiCard label={t('projects.summary.appointments')} icon={CalendarCheck} tone="warn" value={formatNumber(sum('appointments'), i18n.language)} />
-        <KpiCard label={t('projects.summary.won')} icon={Trophy} tone="good" value={formatNumber(sum('won'), i18n.language)} />
-      </div>
-      <Card className="min-w-0 lg:col-span-5">
-        <CardBody>
-          <h2 className="t-card-title mb-3">{t('projects.summary.byProject')}</h2>
-          <Donut size={128} thickness={15} legend="side" segments={segments} centerValue={formatNumber(sum('leads'), i18n.language)} testId="projects-donut" />
-        </CardBody>
-      </Card>
-    </div>
+    <Card className="mb-3 min-w-0" data-testid="projects-summary">
+      <CardBody>
+        <RankedRingBoard
+          rows={rows}
+          initialMetric="leads"
+          testId="projects-board"
+          metrics={[
+            { key: 'leads', label: t('projects.summary.leads'), format: fmt },
+            { key: 'qualified', label: t('projects.summary.qualified'), format: fmt },
+            { key: 'appointments', label: t('projects.summary.appointments'), format: fmt },
+            { key: 'won', label: t('projects.summary.won'), format: fmt },
+            { key: 'rate', label: t('projects.summary.rate'), format: (v) => `${v}%`, additive: false },
+          ]}
+        />
+      </CardBody>
+    </Card>
   )
 }

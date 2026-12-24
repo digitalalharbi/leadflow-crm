@@ -7,7 +7,9 @@ use App\Models\Lead;
 use App\Models\LeadMessage;
 use App\Services\Whatsapp\SendFailure;
 use App\Services\Whatsapp\SendSpec;
+use App\Services\Whatsapp\UnknownOutcome;
 use App\Services\Whatsapp\WhatsappManager;
+use App\Services\Whatsapp\WhatsappNumber;
 use App\Support\JobFailures;
 use App\Support\TenantContext;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -49,7 +51,8 @@ class RetryWhatsappMessage implements ShouldQueue
         $message = LeadMessage::withoutGlobalScopes()->find($this->messageId);
 
         // Nothing to do if it was sent in the meantime, or was given up on.
-        if (! $message || $message->status !== MessageStatus::Pending) {
+        // An unknown outcome is never retried: the provider may already have the message.
+        if (! $message || $message->status !== MessageStatus::Pending || $message->unknown_outcome_at !== null) {
             return;
         }
 
@@ -74,7 +77,8 @@ class RetryWhatsappMessage implements ShouldQueue
          * lookup below would quietly find nothing.
          */
         $tenants->withTenant($lead->tenant, function () use ($manager, $message, $lead) {
-            $integration = $manager->integration();
+            // The connection that took the first attempt, not whichever one the workspace holds now.
+            $integration = $manager->integrationFor($message);
 
             if (! $manager->canSend($integration)) {
                 $this->giveUp($message, 'not_connected', 'WhatsApp is no longer connected for this workspace.');
@@ -93,7 +97,19 @@ class RetryWhatsappMessage implements ShouldQueue
                 return;
             }
 
-            $to = $lead->phone_normalized ?: (string) $lead->phone;
+            if ($manager->providerFor($integration)->key() !== $message->provider) {
+                $this->giveUp($message, 'channel_changed', 'The workspace changed its WhatsApp provider after this message was written; it was not sent.');
+
+                return;
+            }
+
+            $to = app(WhatsappNumber::class)->forLead($lead);
+
+            if (! $to) {
+                $this->giveUp($message, 'no_phone', 'This lead has no usable phone number.');
+
+                return;
+            }
 
             /*
              * The stored recipe, not the body.
@@ -105,6 +121,9 @@ class RetryWhatsappMessage implements ShouldQueue
              * and no file. Anything that predates the column has no recipe and
              * is text, which is what it always was.
              */
+            // Claimed before the call, as on the first attempt: a worker that dies mid-call leaves a claim the sweep finds.
+            $message->forceFill(['claimed_at' => now()])->save();
+
             $result = SendSpec::run(
                 $manager->providerFor($integration),
                 $integration,
@@ -113,7 +132,13 @@ class RetryWhatsappMessage implements ShouldQueue
                 (string) $message->body,
             );
 
-            $message->forceFill(['attempts' => $message->attempts + 1]);
+            $message->forceFill(['attempts' => $message->attempts + 1, 'claimed_at' => null]);
+
+            if (! $result->accepted && SendFailure::isUnknownOutcome($result->failureCode)) {
+                UnknownOutcome::record($message, (string) $result->failureReason, $result->payload);
+
+                return;
+            }
 
             if ($result->accepted) {
                 $message->forceFill([
@@ -145,14 +170,17 @@ class RetryWhatsappMessage implements ShouldQueue
 
             $message->save();
 
-            self::dispatch($message->id)->delay(self::delayFor($message->attempts));
+            self::dispatch($message->id)->delay(self::delayFor($message->attempts, (int) ($result->payload['retry_after'] ?? 0)));
         });
     }
 
-    /** A minute, then five. Long enough to outlast a blip, short enough to matter. */
-    public static function delayFor(int $attempts): int
+    /**
+     * A minute, then five. Long enough to outlast a blip, short enough to matter. When the provider said how long it
+     * wants us to wait (429 Retry-After) that is honoured, up to fifteen minutes and no more.
+     */
+    public static function delayFor(int $attempts, int $retryAfter = 0): int
     {
-        return [1 => 60, 2 => 300][$attempts] ?? 300;
+        return min(900, max([1 => 60, 2 => 300][$attempts] ?? 300, $retryAfter));
     }
 
     private function giveUp(LeadMessage $message, ?string $code, ?string $reason): void
@@ -160,6 +188,7 @@ class RetryWhatsappMessage implements ShouldQueue
         $message->forceFill([
             'status' => MessageStatus::Failed,
             'failed_at' => now(),
+            'claimed_at' => null,
             'failure_code' => $code,
             'failure_reason' => $reason,
         ])->save();

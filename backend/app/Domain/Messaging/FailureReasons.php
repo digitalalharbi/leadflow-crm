@@ -41,7 +41,7 @@ final class FailureReasons
         'window_closed' => [self::DELIVERY, 'admin', ['%24-hour window%', '%131047%', '%outside whatsapp%', '%re-engagement%']],
         'invalid_number' => [self::DELIVERY, 'rep', ['%not on whatsapp%', '%131026%', '%no usable phone%', '%not a valid%', '%invalid%', '%لا رقم%', '%bounced%', '%no email address%', '%mailbox%', '%user unknown%', '%does not exist%', '%550%']],
         'rate_limited' => [self::DELIVERY, 'none', ['%too many%', '%rate limit%', '%130429%', '%429%']],
-        'provider_error' => [self::DELIVERY, 'none', ['%api error%', '%timed out%', '%timeout%', '%unavailable%', '%transport_error%', '%delivery failed%', '%gave_up%', '%rejected%', '%500%', '%502%', '%503%', '%131000%']],
+        'provider_error' => [self::DELIVERY, 'none', ['%api error%', '%timed out%', '%timeout%', '%unavailable%', '%transport_error%', '%unknown_outcome%', '%delivery failed%', '%gave_up%', '%rejected%', '%500%', '%502%', '%503%', '%131000%']],
     ];
 
     /** @return list<string> */

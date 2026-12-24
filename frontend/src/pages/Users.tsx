@@ -13,7 +13,7 @@ import { formatDate, formatLastSeen } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { fetchSalesTeam } from '@/features/conversations'
 import {
-  Badge, Button, ButtonLink, Card, EmptyState, ErrorState, Input, PageHeader,
+  Button, ButtonLink, Card, EmptyState, ErrorState, Input, PageHeader,
   ChoiceSelect, Sheet, SkeletonTable,
 } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'

@@ -31,6 +31,7 @@ class Property extends Model
     protected $fillable = [
         'project_id', 'code', 'title', 'property_type', 'transaction_type', 'price_minor',
         'city', 'district', 'bedrooms', 'bathrooms', 'area_sqm', 'floor', 'status', 'features', 'notes',
+        'unit_type', 'availability_source', 'availability_verified_at', 'availability_verified_by',
     ];
 
     /** The database defaults, so a model that was just created says the same as one read back. */
@@ -45,6 +46,7 @@ class Property extends Model
             'floor' => 'integer',
             'area_sqm' => 'decimal:2',
             'features' => 'array',
+            'availability_verified_at' => 'datetime',
         ];
     }
 

@@ -5,6 +5,8 @@ namespace App\Domain\Tracking;
 use App\DataTransferObjects\IncomingLead;
 use App\Domain\Campaigns\AdPlatform;
 use App\Domain\Campaigns\CampaignResolver;
+use App\Models\Ad;
+use App\Models\AdSet;
 use App\Models\Integration;
 use App\Models\Lead;
 use App\Models\LeadSourceEvent;
@@ -66,7 +68,68 @@ class AttributionBackfill
             }
         }
 
+        // A lead that still names no campaign but names its ad or ad set: the platform's own structure (synced, or learned from
+        // other leads that named both) says which campaign that ad belongs to. Ids only, never a name match.
+        if (blank($lead->campaign_id) && blank($lead->campaign_name) && ! isset($fill['campaign_id']) && ! isset($fill['campaign_name'])) {
+            $found = $this->structure($lead, $fill);
+
+            if ($found !== []) {
+                $fill += $found;
+                $from = 'structure';
+            }
+        }
+
         return ['fill' => $fill, 'from' => $from];
+    }
+
+    /**
+     * The campaign (and the ad set / ad names it was missing) that an ad id or an ad set id belongs to, when exactly one
+     * campaign of this platform holds it. Two campaigns claiming the same id is a conflict, and the lead is left alone.
+     *
+     * @param  array<string,string>  $fill  what the payload already gave
+     * @return array<string,string>
+     */
+    public function structure(Lead $lead, array $fill = []): array
+    {
+        $platform = AdPlatform::fromLeadPlatform($lead->platform)?->value;
+        $adId = trim((string) ($lead->ad_id ?: ($fill['ad_id'] ?? '')));
+        $adsetId = trim((string) ($lead->adset_id ?: ($fill['adset_id'] ?? '')));
+
+        if ($platform === null || ($adId === '' && $adsetId === '')) {
+            return [];
+        }
+
+        $campaigns = collect();
+        $ad = null;
+        $set = null;
+
+        if ($adId !== '') {
+            $ads = Ad::query()->where('external_id', $adId)->whereHas('campaign', fn ($q) => $q->where('platform', $platform))->with(['campaign', 'adSet'])->limit(3)->get();
+            $ad = $ads->first();
+            $campaigns = $ads->pluck('campaign')->filter();
+        }
+
+        if ($campaigns->isEmpty() && $adsetId !== '') {
+            $sets = AdSet::query()->where('external_id', $adsetId)->whereHas('campaign', fn ($q) => $q->where('platform', $platform))->with('campaign')->limit(3)->get();
+            $set = $sets->first();
+            $campaigns = $sets->pluck('campaign')->filter();
+        }
+
+        if ($campaigns->unique('id')->count() !== 1) {
+            return [];
+        }
+
+        $campaign = $campaigns->first();
+        $found = array_filter([
+            'campaign_id' => $campaign->external_id,
+            'campaign_name' => $campaign->name,
+            'adset_id' => blank($lead->adset_id) ? ($ad?->adSet?->external_id ?? $set?->external_id) : null,
+            'adset_name' => blank($lead->adset_name) ? ($ad?->adSet?->name ?? $set?->name) : null,
+            'ad_name' => blank($lead->ad_name) ? $ad?->name : null,
+        ], fn ($v) => filled($v));
+
+        // Only what the lead lacks, and nothing the payload already supplied.
+        return array_diff_key($found, $fill);
     }
 
     /**

@@ -25,6 +25,9 @@ class SlaBreachNotification extends Notification implements ShouldQueue
 
     public const ESCALATE = 'escalate';
 
+    /** Nobody owns the lead and the first-contact target has passed: told to the managers. */
+    public const UNASSIGNED = 'unassigned';
+
     public function __construct(
         public Lead $lead,
         /** `remind` to the owner, `escalate` to the people above them. */
@@ -46,18 +49,22 @@ class SlaBreachNotification extends Notification implements ShouldQueue
 
     public function toDatabase(?object $notifiable): array
     {
-        $title = $this->stage === self::ESCALATE
-            ? 'تصعيد: عميل بلا تواصل'
-            : 'تذكير: عميل ينتظر أول تواصل';
+        $title = match ($this->stage) {
+            self::ESCALATE => 'تصعيد: عميل بلا تواصل',
+            self::UNASSIGNED => 'عميل بلا مسؤول تجاوز المهلة',
+            default => 'تذكير: عميل ينتظر أول تواصل',
+        };
 
         /*
          * The name and the number, because the point of this is that somebody
          * picks up the phone — not that they open the product, find the lead,
          * and then pick up the phone.
          */
-        $body = $this->stage === self::ESCALATE
-            ? "{$this->lead->full_name} مضى عليه {$this->ageMinutes} دقيقة دون تواصل من المندوب."
-            : "{$this->lead->full_name} ينتظر أول تواصل منذ {$this->ageMinutes} دقيقة.";
+        $body = match ($this->stage) {
+            self::ESCALATE => "{$this->lead->full_name} مضى عليه {$this->ageMinutes} دقيقة دون تواصل من المندوب.",
+            self::UNASSIGNED => "{$this->lead->full_name} ما انسند لأحد منذ {$this->ageMinutes} دقيقة — وزّعه أو خذه بنفسك.",
+            default => "{$this->lead->full_name} ينتظر أول تواصل منذ {$this->ageMinutes} دقيقة.",
+        };
 
         return [
             'type' => 'sla',

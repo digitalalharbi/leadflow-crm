@@ -53,9 +53,10 @@ class LandingJourneyTest extends TestCase
         ]);
     }
 
+    /** The journey only: `lead_created` is written by the lead's own listener, in whichever queue mode runs, so it is not part of the order under test. */
     private function types(?int $tenantId = null): array
     {
-        return TrackingEvent::withoutGlobalScopes()->where('tenant_id', $tenantId ?? $this->t['tenant']->id)->orderBy('id')->pluck('event_type')->all();
+        return TrackingEvent::withoutGlobalScopes()->where('tenant_id', $tenantId ?? $this->t['tenant']->id)->where('event_type', '!=', 'lead_created')->orderBy('id')->pluck('event_type')->all();
     }
 
     public function test_a_good_submit_is_attempt_then_validated_then_accepted_and_keeps_the_campaign_context(): void

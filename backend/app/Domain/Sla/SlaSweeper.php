@@ -95,6 +95,56 @@ class SlaSweeper
         return $counts;
     }
 
+    /**
+     * Leads nobody owns, left past the first-contact target: the managers are told, once each.
+     *
+     * Measured in the workspace's working minutes against the project's target, the same clock a rep's lead runs
+     * on. The lead keeps showing in the unassigned queue; this is only the rung that makes a person look at it,
+     * with the reason distribution could not place it. Returns how many managers' alerts were raised for leads.
+     */
+    public function escalateUnassigned(Tenant $tenant): int
+    {
+        $settings = $tenant->settings;
+
+        if (! $settings) {
+            return 0;
+        }
+
+        $this->context->set($tenant);
+        $hours = BusinessHours::for($settings);
+        $workspaceTarget = (int) ($settings->first_contact_target_minutes ?: 30);
+        $escalated = 0;
+
+        $leads = Lead::query()
+            ->whereNull('history_imported_at')
+            ->whereNull('assigned_to')
+            ->whereNull('unassigned_escalated_at')
+            ->whereNull('first_contact_at')
+            ->whereNotIn('status', array_map(fn (LeadStatus $s) => $s->value, array_filter(LeadStatus::cases(), fn (LeadStatus $s) => $s->isClosed())))
+            ->with(['project:id,automation_settings,scoring'])
+            ->orderByDesc('created_at')
+            ->limit(500)
+            ->get();
+
+        foreach ($leads as $lead) {
+            $lead->setRelation('tenant', $tenant);
+            $age = $hours->minutesBetween($lead->created_at, now());
+
+            if ($age < ProjectSettings::firstContactTarget($lead, $workspaceTarget)) {
+                continue;
+            }
+
+            $lead->forceFill(['unassigned_escalated_at' => now()])->saveQuietly();
+            $this->activities->log($lead, ActivityType::NoteAdded, null,
+                "عميل بلا مسؤول بعد {$age} دقيقة — تم إبلاغ الإدارة",
+                ['by' => 'sla', 'sla' => 'unassigned', 'age_minutes' => $age, 'reason' => $lead->unassigned_reason]);
+            $this->tell($this->management($lead), $lead, SlaBreachNotification::UNASSIGNED, $age);
+            $escalated++;
+        }
+
+        return $escalated;
+    }
+
     private function maybeRemind(Lead $lead, $settings, int $age): int
     {
         $after = (int) $settings->sla_remind_after_minutes;

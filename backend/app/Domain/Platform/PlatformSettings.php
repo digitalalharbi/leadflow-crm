@@ -78,6 +78,13 @@ class PlatformSettings
         'google_sheets.picker_api_key' => ['google', self::SECRET, ['integrations.google_sheets.picker_api_key']],
         'google_sheets.project_number' => ['google', self::TEXT, ['integrations.google_sheets.picker_app_id'], ['regex:/^[0-9]{4,20}$/']],
 
+        'outcome_feedback.meta' => ['outcome_feedback', self::BOOL, ['integrations.outcome_feedback.meta']],
+        'outcome_feedback.google_ads' => ['outcome_feedback', self::BOOL, ['integrations.outcome_feedback.google_ads']],
+        'outcome_feedback.tiktok' => ['outcome_feedback', self::BOOL, ['integrations.outcome_feedback.tiktok']],
+        'outcome_feedback.snapchat' => ['outcome_feedback', self::BOOL, ['integrations.outcome_feedback.snapchat']],
+        'outcome_feedback.linkedin' => ['outcome_feedback', self::BOOL, ['integrations.outcome_feedback.linkedin']],
+        'outcome_feedback.x' => ['outcome_feedback', self::BOOL, ['integrations.outcome_feedback.x']],
+
         'ai.anthropic_key' => ['ai', self::SECRET, ['services.anthropic.key']],
     ];
 

@@ -5,6 +5,7 @@ namespace App\Domain\Conversions;
 use App\Domain\Campaigns\AdPlatform;
 use App\Models\ConversionExport;
 use App\Models\Lead;
+use Illuminate\Database\UniqueConstraintViolationException;
 
 /**
  * Turns a sales outcome into a row waiting to be uploaded.
@@ -30,46 +31,45 @@ class ConversionRecorder
         // never reported back to the campaign that produced it.
         $platform = AdPlatform::fromLeadPlatform($lead->platform)?->value;
 
-        // Somebody who refused tracking is not reported to an advertising platform.
-        if ($lead->tracking_consent === 'denied') {
-            return null;
-        }
-
         if (! $this->registry->has($platform)) {
             return null;
         }
 
-        return ConversionExport::firstOrCreate(
-            [
-                'lead_id' => $lead->id,
-                'platform' => $platform,
-                'event' => $event->value,
-            ],
-            [
-                'occurred_at' => now(),
-                'value' => $event === ConversionEvent::Won ? $this->dealValue($lead) : null,
-                'currency' => $lead->tenant?->settings?->currency ?? 'SAR',
-                'status' => $this->matchable($lead)
-                    ? ConversionExport::PENDING
-                    : ConversionExport::UNMATCHABLE,
-            ],
-        );
-    }
+        $existing = ConversionExport::query()->where('lead_id', $lead->id)->where('platform', $platform)->where('event', $event->value)->first();
 
-    /**
-     * Is there anything the platform could match on?
-     *
-     * Uploading a conversion with no identifier is not a failure that shows up
-     * anywhere — the platform accepts it, matches nothing, and the workspace
-     * sees a successful upload that improved nothing. Better to mark it and say
-     * so on the data quality screen.
-     */
-    private function matchable(Lead $lead): bool
-    {
-        return filled($lead->click_id)
-            || filled($lead->phone_normalized)
-            || filled($lead->email)
-            || filled($lead->provider_lead_id);
+        if ($existing) {
+            return $existing;
+        }
+
+        $value = $event === ConversionEvent::Won ? $this->dealValue($lead) : null;
+
+        $export = new ConversionExport([
+            'lead_id' => $lead->id,
+            'project_id' => $lead->project_id,
+            'platform' => $platform,
+            'event' => $event->value,
+            'event_id' => ConversionExport::eventIdFor((int) $lead->tenant_id, (int) $lead->id, $platform, $event->value),
+            'occurred_at' => now(),
+            'value' => $value,
+            'value_basis' => $value === null ? null : ($lead->deal_value_minor !== null && $lead->deal_value_minor > 0 ? 'confirmed' : 'estimated'),
+            'currency' => $lead->tenant?->settings?->currency ?? 'SAR',
+            'consent_state' => OutcomeGate::consentState($lead),
+        ]);
+
+        // Somebody who refused tracking is not reported to an advertising platform. The refusal is written down
+        // rather than skipped, so the ledger shows the outcome that was deliberately not sent.
+        $verdict = OutcomeGate::evaluate($export, $lead);
+        $export->status = $verdict['status'];
+        $export->blocked_reason = $verdict['reason'];
+
+        try {
+            $export->save();
+        } catch (UniqueConstraintViolationException) {
+            // A parallel worker recorded the same outcome first: that row is the outcome.
+            return ConversionExport::query()->where('lead_id', $lead->id)->where('platform', $platform)->where('event', $event->value)->first();
+        }
+
+        return $export;
     }
 
     /**

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\IntegrationProvider;
 use App\Models\Appointment;
+use App\Models\ConversionExport;
 use App\Models\EmailDelivery;
 use App\Models\FollowUp;
 use App\Models\Integration;
@@ -42,6 +43,7 @@ class ListQueryCountTest extends TestCase
         '/api/v1/tasks/board', '/api/v1/pipeline/forecast', '/api/v1/reports/boards?sections[]=platforms&sections[]=campaigns&sections[]=sources&sections[]=loss_reasons&sections[]=team&sections[]=funnel', '/api/v1/reports/insights', '/api/v1/reports/drivers',
         '/api/v1/reports/marketing-sales', '/api/v1/reports/quality', '/api/v1/reports/campaign-quality', '/api/v1/reports/performance',
         '/api/v1/reports/sales-performance', '/api/v1/reports/sales-intelligence', '/api/v1/reports/sales-team',
+        '/api/v1/conversions/ledger', '/api/v1/conversions/health',
     ];
 
     private int $seq = 0;
@@ -58,6 +60,7 @@ class ListQueryCountTest extends TestCase
                 LeadMessage::create(['lead_id' => $lead->id, 'direction' => 'inbound', 'channel' => 'whatsapp', 'provider' => 'x', 'provider_message_id' => 'm'.$n, 'message_type' => 'text', 'body' => 'hi', 'status' => 'delivered']);
                 LeadActivity::create(['lead_id' => $lead->id, 'user_id' => $rep->id, 'type' => 'called', 'description' => 'x']);
                 Task::create(['lead_id' => $lead->id, 'assigned_to' => $rep->id, 'created_by' => $rep->id, 'title' => 't', 'due_at' => now()->addDay(), 'status' => 'open']);
+                ConversionExport::create(['lead_id' => $lead->id, 'project_id' => $project->id, 'platform' => 'meta', 'event' => 'won', 'event_id' => ConversionExport::eventIdFor((int) $t['tenant']->id, (int) $lead->id, 'meta', 'won'), 'occurred_at' => now(), 'status' => 'sent']);
                 Appointment::create(['lead_id' => $lead->id, 'project_id' => $project->id, 'assigned_to' => $rep->id, 'created_by' => $rep->id, 'scheduled_at' => now()->addDay(), 'status' => 'scheduled']);
                 $this->growChannels($n);
             }

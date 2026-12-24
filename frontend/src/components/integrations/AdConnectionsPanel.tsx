@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, Drawer, Input, PendingBlock } from '@/components/ui'
 import { platformColor } from '@/components/charts'
 import { ConversionHealthPanel } from './ConversionHealthPanel'
+import { OutcomeLedger } from './OutcomeLedger'
 import { CapabilityChips } from './CapabilityChips'
 import { LeadFlowChip } from './LeadFlowChip'
 import { SnapchatForms } from './SnapchatForms'
@@ -46,6 +47,7 @@ export function AdConnectionsPanel() {
       </div>
       {open && <ConnectDrawer platform={open} onClose={() => setOpen(null)} />}
       <div className="mt-4"><ConversionHealthPanel /></div>
+      <div className="mt-4"><OutcomeLedger /></div>
     </section>
   )
 }

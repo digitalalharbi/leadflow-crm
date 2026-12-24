@@ -52,7 +52,16 @@ use Illuminate\Database\Eloquent\Builder;
  *                      "reached qualified" is a different, cohort measure and is named as such).
  *   not_qualified      open and qualification_status = 'not_qualified' (a person or a rule said no, with a reason).
  *   needs_review       open and qualification_status = 'needs_review' (the rules could not decide).
+ *   unreachable        open and qualification_status = 'unreachable' (the whole contact sequence ran and nobody answered).
  *   unassessed         open and not judged yet: 'unqualified' or 'partially_qualified'.
+ *   ready              open and the customer is visit-ready or reservation-ready: the customers to act on now.
+ *
+ * ATTRIBUTION COVERAGE (not a work queue: these answer "can we say where the lead came from")
+ *   attribution_eligible    a lead that arrived by a channel that can carry evidence: not a manual entry, not imported
+ *                           history, not merged into another. The denominator.
+ *   attribution_evidenced   eligible, and its current attribution is verified or inferred (a documented touch exists).
+ *   attribution_unattributed eligible and not evidenced: unattributed, or not yet evaluated.
+ *   Coverage = evidenced / eligible, as `attributionCoverage()`. Only the lead rules above count as work; these never do.
  *
  * The contact-coverage rules are COHORT rules (they count a lead whatever its stage is now) and never include
  * imported history. They read the two clocks a person sets, never an automatic message:
@@ -102,7 +111,8 @@ final class LeadCounters
         'hot', 'awaiting_contact', 'uncontacted', 'overdue', 'needs_follow_up', 'priority', 'unassigned',
         'replied', 'wrong_fit', 'attention', 'attention_all', 'open', 'reply_waiting', 'due_later_today',
         'hot_unassigned', 'no_reply_48h', 'due_today', 'mine_today',
-        'not_qualified', 'needs_review', 'unassessed',
+        'not_qualified', 'needs_review', 'unassessed', 'unreachable', 'ready',
+        'attribution_eligible', 'attribution_evidenced', 'attribution_unattributed',
         'attempted', 'unattempted', 'reached', 'attempted_in_target', 'cohort_qualified', 'cohort_visit', 'cohort_won',
     ];
 
@@ -154,7 +164,9 @@ final class LeadCounters
             // The qualification board: a person or a rule said no; the rules could not tell; nobody has judged.
             'not_qualified' => "({$open} and leads.qualification_status = 'not_qualified')",
             'needs_review' => "({$open} and leads.qualification_status = 'needs_review')",
+            'unreachable' => "({$open} and leads.qualification_status = 'unreachable')",
             'unassessed' => "({$open} and leads.qualification_status in ('unqualified','partially_qualified'))",
+            'ready' => "({$open} and leads.interest_level in ('visit_ready','reservation_ready'))",
             'stalled' => PipelineOverview::stalledSql(),
             // Coming toward us: interested or better, and still open.
             'interested' => "({$open} and leads.interest_level in ('interested','hot','visit_ready','reservation_ready'))",
@@ -177,6 +189,9 @@ final class LeadCounters
             'mine_today' => $userId > 0
                 ? sprintf('(leads.assigned_to = %d and (%s or %s))', $userId, self::build('due_today', $timezone, $targetMinutes), self::build('awaiting_contact', $timezone, $targetMinutes))
                 : 'false',
+            'attribution_eligible' => "(leads.history_imported_at is null and leads.merged_into_id is null and coalesce(leads.provider, '') <> 'manual')",
+            'attribution_evidenced' => '('.self::build('attribution_eligible', $timezone, $targetMinutes).' and exists (select 1 from lead_attributions la where la.lead_id = leads.id and la.is_current and la.status in (\'verified\', \'inferred\')))',
+            'attribution_unattributed' => '('.self::build('attribution_eligible', $timezone, $targetMinutes).' and not exists (select 1 from lead_attributions la where la.lead_id = leads.id and la.is_current and la.status in (\'verified\', \'inferred\')))',
             'cohort_qualified' => "(leads.qualification_status = 'qualified' or leads.status in ('qualified','appointment','negotiation','won'))",
             'cohort_visit' => "(leads.status in ('appointment','negotiation','won'))",
             'cohort_won' => "(leads.status = 'won')",
@@ -217,6 +232,52 @@ final class LeadCounters
         $row = (clone $leads)->reorder()->selectRaw(implode(', ', $select))->first();
 
         return ['total' => (int) $row->total] + collect($keys)->mapWithKeys(fn (string $key) => [$key => (int) $row->{$key}])->all();
+    }
+
+    /**
+     * How much of the intake can say where it came from: evidence-qualified leads over accepted eligible leads.
+     * A lead nobody has evaluated yet is not evidence-qualified, so the number can only go up when evidence is found.
+     * `percent` is null (a dash) when there are no eligible leads, never zero.
+     *
+     * @param  Builder<Lead>  $leads  already scoped: tenant, visibility, period, project
+     * @return array{eligible:int,evidenced:int,verified:int,inferred:int,unattributed:int,percent:?float}
+     */
+    public static function attributionCoverage(Builder $leads): array
+    {
+        $eligible = self::build('attribution_eligible', 'UTC', self::DEFAULT_TARGET_MINUTES);
+        $status = fn (string $s) => "count(*) filter (where {$eligible} and exists (select 1 from lead_attributions la where la.lead_id = leads.id and la.is_current and la.status = '{$s}'))";
+
+        $row = (clone $leads)->reorder()->selectRaw("count(*) filter (where {$eligible}) as eligible, {$status('verified')} as verified, {$status('inferred')} as inferred")->first();
+        $eligibleN = (int) $row->eligible;
+        $evidenced = (int) $row->verified + (int) $row->inferred;
+
+        return [
+            'eligible' => $eligibleN, 'evidenced' => $evidenced, 'verified' => (int) $row->verified, 'inferred' => (int) $row->inferred,
+            'unattributed' => $eligibleN - $evidenced, 'percent' => self::rate($evidenced, $eligibleN),
+        ];
+    }
+
+    /**
+     * People and opportunities are different numbers: one person asking about two projects is one person and two opportunities,
+     * and a person who filled in three forms for the same project is one opportunity. `people` counts linked contacts only;
+     * leads not yet linked to a contact are reported as `unlinked` rather than guessed into the count.
+     *
+     * @param  Builder<Lead>  $leads  already scoped: tenant, visibility, period, project
+     * @return array{opportunities:int,people:int,unlinked:int,multi_project_people:int}
+     */
+    public static function peopleCounts(Builder $leads): array
+    {
+        $row = (clone $leads)->reorder()->selectRaw('count(*) as opportunities, count(distinct leads.contact_id) as people, count(*) filter (where leads.contact_id is null) as unlinked')->first();
+
+        $multi = (clone $leads)->reorder()->whereNotNull('leads.contact_id')->selectRaw('leads.contact_id')->groupBy('leads.contact_id')
+            ->havingRaw('count(distinct coalesce(leads.project_id, 0)) > 1')->toBase();
+
+        return [
+            'opportunities' => (int) $row->opportunities,
+            'people' => (int) $row->people,
+            'unlinked' => (int) $row->unlinked,
+            'multi_project_people' => (int) \DB::query()->fromSub($multi, 'm')->count(),
+        ];
     }
 
     /** Restricts a query to a named rule: the list behind the number. */

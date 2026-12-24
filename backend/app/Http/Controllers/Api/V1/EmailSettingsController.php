@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Mail\Mailbox\Mailbox;
 use App\Domain\Mail\OutboundEmail;
 use App\Enums\IntegrationProvider;
 use App\Http\Controllers\Controller;
@@ -12,6 +13,7 @@ use App\Services\Email\EmailManager;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Connecting a workspace to its own mail server.
@@ -56,6 +58,12 @@ class EmailSettingsController extends Controller
             'from_address' => ['nullable', 'email', 'max:255'],
             'from_name' => ['nullable', 'string', 'max:120'],
         ]);
+
+        // A new workspace connects its mail by approving its Gmail or Outlook; a server password is only kept for the
+        // workspace that already has one working, so that connection is not cut off before it is moved.
+        if (filled($data['password'] ?? null) && ! filled(($this->manager->integration()?->credentials ?? [])['password'] ?? null)) {
+            throw ValidationException::withMessages(['password' => ['keys_by_approval']]);
+        }
 
         $integration = $this->manager->integration() ?? Integration::create([
             'provider' => IntegrationProvider::Email,
@@ -155,9 +163,47 @@ class EmailSettingsController extends Controller
         return ApiResponse::success($this->present($integration?->refresh()));
     }
 
+    /**
+     * Lets go of the server password once the workspace's own Gmail or Outlook is connected and able to send: the
+     * approval has replaced it, so the old secret is cleared (and the trail names the key, never the value).
+     */
+    public function retirePassword(Request $request)
+    {
+        $this->authorize('create', Integration::class);
+
+        $integration = $this->manager->integration();
+
+        if (! filled($integration?->credentials['password'] ?? null)) {
+            return ApiResponse::success($this->present($integration));
+        }
+
+        if (! $this->mailboxReady()) {
+            return ApiResponse::error('Connect your Gmail or Outlook first.', null, 422);
+        }
+
+        $integration->forceFill(['credentials' => array_diff_key((array) $integration->credentials, ['password' => 1]), 'status' => Integration::NOT_CONNECTED, 'last_error' => null])->save();
+        $this->audit->log('integration.email_password_retired', $request->user(), $integration, ['cleared_keys' => ['password']]);
+
+        return ApiResponse::success($this->present($integration->refresh()), 'Saved.');
+    }
+
+    private function mailboxReady(): bool
+    {
+        foreach (Mailbox::PROVIDERS as $provider) {
+            $row = Mailbox::sharedRow($provider);
+
+            if ($row && Mailbox::usable($row)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private function present(?Integration $integration): array
     {
         return [
+            'mailbox_ready' => $this->mailboxReady(),
             'configured' => $this->manager->isLive($integration),
             'mode' => $this->manager->provider($integration),
             'host' => $integration?->config['host'] ?? null,

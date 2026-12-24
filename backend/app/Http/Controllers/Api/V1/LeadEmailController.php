@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Automation\ConsentSignals;
 use App\Domain\Mail\Mailbox\Mailbox;
 use App\Domain\Privacy\SuppressionList;
 use App\Enums\ActivityType;
@@ -135,6 +136,10 @@ class LeadEmailController extends Controller
         );
 
         $this->audit->log('lead.email_opt_out', $request->user(), $lead, ['opted_out' => $data['opted_out']]);
+
+        if ($data['opted_out']) {
+            ConsentSignals::revoked($lead, 'email', $request->user());
+        }
 
         return ApiResponse::success(['email_opt_out_at' => $lead->email_opt_out_at?->toIso8601String()]);
     }

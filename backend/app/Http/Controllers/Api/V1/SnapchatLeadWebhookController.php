@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Campaigns\AdOAuth;
+use App\Domain\Integrations\RejectedDeliveries;
 use App\Http\Controllers\Controller;
 use App\Models\AdConnection;
 use App\Models\Integration;
@@ -112,7 +113,13 @@ class SnapchatLeadWebhookController extends Controller
         $endpoint = $this->context->withoutScope(fn () => WebhookEndpoint::with('integration')->where('key', $key)->where('is_active', true)->first());
         $integration = $endpoint?->integration;
 
-        if ($integration === null || (string) ($integration->provider->value ?? $integration->provider) !== 'snapchat' || ! $this->signed($request, (array) ($integration->credentials['hmac_secrets'] ?? []))) {
+        if ($integration === null || (string) ($integration->provider->value ?? $integration->provider) !== 'snapchat') {
+            return ApiResponse::error('Invalid signature.', null, 401);
+        }
+
+        if (! $this->signed($request, (array) ($integration->credentials['hmac_secrets'] ?? []))) {
+            $this->noteRejected($integration, $endpoint);
+
             return ApiResponse::error('Invalid signature.', null, 401);
         }
 
@@ -195,6 +202,12 @@ class SnapchatLeadWebhookController extends Controller
         unset($forms[$form]);
         $forms[$form] = $meta;
         $integration->forceFill(['config' => array_merge($config, ['snapchat_forms' => array_slice($forms, -self::MAX_SECRETS, null, true)])])->saveQuietly();
+    }
+
+    /** A delivery turned away for its signature: counted on the workspace's own row (see RejectedDeliveries). */
+    private function noteRejected(Integration $integration, WebhookEndpoint $endpoint): void
+    {
+        app(RejectedDeliveries::class)->note($integration);
     }
 
     private function endpoint(Integration $integration): WebhookEndpoint

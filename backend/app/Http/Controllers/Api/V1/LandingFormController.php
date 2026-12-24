@@ -11,6 +11,7 @@ use App\Domain\Tracking\Forms\FormLayout;
 use App\Domain\Tracking\Forms\FormPublisher;
 use App\Domain\Tracking\Forms\FormSchema;
 use App\Domain\Tracking\Forms\FormTemplates;
+use App\Domain\Tracking\Forms\LandingJourneyReport;
 use App\Domain\Tracking\Forms\LandingPageConfig;
 use App\Domain\Tracking\Forms\LandingSlugs;
 use App\Domain\Tracking\Forms\PhoneCountries;
@@ -24,6 +25,7 @@ use App\Models\TrackingLink;
 use App\Services\AuditLogger;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -176,6 +178,30 @@ class LandingFormController extends Controller
         ])->values()]);
     }
 
+    /**
+     * Puts an earlier version back as the DRAFT. Nothing the world sees changes until it is published again: restoring is a way to start
+     * from what used to work, not a way to switch a running campaign by accident. The live version and every version stay as they were.
+     */
+    public function restoreVersion(Request $request, string $uuid, string $version)
+    {
+        $form = LandingForm::where('uuid', $uuid)->firstOrFail();
+        $this->authorize('update', $form);
+
+        $old = $form->versions()->where('uuid', $version)->firstOrFail();
+        $snapshot = (array) $old->snapshot;
+
+        DB::transaction(function () use ($form, $snapshot) {
+            $form->update(array_intersect_key($snapshot, array_flip([
+                'headline', 'description', 'benefits', 'cta_label', 'logo_url', 'image_url', 'thank_you_title', 'thank_you_message',
+                'consent_required', 'consent_text', 'privacy_url', 'fields', 'layout', 'design', 'settings',
+            ])) + ['page' => $snapshot['page'] ?? null]);
+        });
+
+        $this->audit->log('landing_form.version_restored', $request->user(), $form, ['after' => ['from_version' => $old->version]]);
+
+        return ApiResponse::success(['form' => $this->shape($form->refresh()->load(['project:id,uuid,name', 'publishedVersion'])->loadCount('links'))]);
+    }
+
     public function analytics(Request $request, string $uuid, FormAnalytics $analytics)
     {
         $form = LandingForm::where('uuid', $uuid)->with('publishedVersion')->firstOrFail();
@@ -186,6 +212,39 @@ class LandingFormController extends Controller
         $to = now()->endOfDay();
 
         return ApiResponse::success(['form' => ['id' => $form->uuid, 'name' => $form->name], 'range' => ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'days' => $days]] + $analytics->for($form, $from, $to));
+    }
+
+    /**
+     * How one page performs in sessions: eligible, started, attempted, accepted, rejected, and who they became — by campaign, source, device,
+     * version or day, with the sample behind every number and the fields people stopped at (keys and counts, never answers).
+     */
+    public function journey(Request $request, string $uuid, LandingJourneyReport $report)
+    {
+        $form = LandingForm::where('uuid', $uuid)->with('publishedVersion')->firstOrFail();
+        $this->authorize('viewAnalytics', $form);
+        [$from, $to, $days] = $this->period($request);
+
+        return ApiResponse::success(['form' => ['id' => $form->uuid, 'name' => $form->name]] + $report->build(collect([$form]), $from, $to, (string) $request->query('by', 'campaign'), withFields: true) + ['days' => $days]);
+    }
+
+    /** The same, across every page this person may see: the page itself becomes a way to group. */
+    public function journeyAll(Request $request, LandingJourneyReport $report)
+    {
+        $this->authorize('viewAny', LandingForm::class);
+        abort_unless(Permissions::has($request->user(), 'tracking.view'), 403);
+        [$from, $to, $days] = $this->period($request);
+
+        $forms = LandingForm::query()->when($request->query('project'), fn ($q, $uuid) => $q->whereHas('project', fn ($p) => $p->where('uuid', $uuid)))->get();
+
+        return ApiResponse::success($report->build($forms, $from, $to, (string) $request->query('by', 'page')) + ['days' => $days, 'pages' => $forms->count()]);
+    }
+
+    /** @return array{0:Carbon,1:Carbon,2:int} */
+    private function period(Request $request): array
+    {
+        $days = (int) ($request->validate(['days' => ['nullable', 'integer', 'min:1', 'max:365']])['days'] ?? 30);
+
+        return [now()->subDays($days - 1)->startOfDay(), now()->endOfDay(), $days];
     }
 
     /** A page holds its address from the moment it exists. It cannot give one up: a page always has somewhere it can be reached. */
@@ -481,7 +540,7 @@ class LandingFormController extends Controller
             'settings' => $snapshot['settings'],
             'slug' => $form->slug,
             'page' => $form->page === null ? null : $this->pageFor($form),
-            'public_path' => $form->slug ? '/l/'.$form->slug : null,
+            'public_path' => $form->slug ? '/p/'.$form->slug : null,
             'steps' => FormDefinition::steps($snapshot),
             'published_version' => $live ? ['id' => $live->uuid, 'version' => $live->version, 'published_at' => $live->published_at->toIso8601String()] : null,
             'has_unpublished_changes' => $live !== null && $live->checksum !== FormDefinition::checksum($snapshot),

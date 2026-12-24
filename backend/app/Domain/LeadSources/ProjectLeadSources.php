@@ -82,7 +82,7 @@ class ProjectLeadSources
 
         return $forms->map(fn (LandingForm $f) => $this->line($f->uuid, 'landing_page', $f->name, $f->status === 'published' ? self::CONNECTED : self::AWAITING, $stats->where('landing_form_id', $f->id), [
             'state' => $f->status,
-            'path' => $f->slug ? '/l/'.$f->slug : null,
+            'path' => $f->slug ? '/p/'.$f->slug : null,
             'tracking_health' => $f->status !== 'published' ? 'not_applicable' : (($viewed[$f->default_link_id] ?? 0) > 0 ? 'receiving' : 'quiet'),
         ]))->all();
     }
@@ -153,7 +153,7 @@ class ProjectLeadSources
             $n = (int) ($row->leads ?? 0);
 
             return [
-                'id' => $f->uuid, 'name' => $f->name, 'status' => $f->status, 'path' => $f->slug ? '/l/'.$f->slug : null,
+                'id' => $f->uuid, 'name' => $f->name, 'status' => $f->status, 'path' => $f->slug ? '/p/'.$f->slug : null,
                 'views' => $seen, 'leads' => $n, 'conversion_rate' => $seen > 0 ? round($n / $seen * 100, 1) : null,
                 'qualified' => (int) ($row->qualified ?? 0), 'appointments' => (int) ($row->appointments ?? 0), 'sales' => (int) ($row->sales ?? 0), 'revenue_minor' => (int) ($row->revenue_minor ?? 0),
             ];

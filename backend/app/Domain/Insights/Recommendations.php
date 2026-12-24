@@ -49,6 +49,8 @@ class Recommendations
             $this->trackingStale(),
             $this->slaLate($from, $to, $projectId, $partnerId),
             $partnerId === null ? $this->noAttribution($from, $to, $projectId) : null,
+            // Hints about where the serious customer comes from. Money-free, sample sizes in the values, never an action.
+            ...($partnerId === null ? (new OptimisationHints)->build($from, $to, $projectId) : []),
         ]));
 
         $order = ['critical' => 0, 'warning' => 1, 'info' => 2];

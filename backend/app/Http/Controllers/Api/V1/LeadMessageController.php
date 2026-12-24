@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Automation\ConsentSignals;
 use App\Domain\Messaging\SendPreflight;
 use App\Enums\ActivityType;
 use App\Enums\MessageDirection;
@@ -284,6 +285,10 @@ class LeadMessageController extends Controller
         );
 
         $this->audit->log('lead.whatsapp_opt_out', $request->user(), $lead, ['opted_out' => $data['opted_out']]);
+
+        if ($data['opted_out']) {
+            ConsentSignals::revoked($lead, 'whatsapp', $request->user());
+        }
 
         return ApiResponse::success([
             'whatsapp_opt_out_at' => $lead->whatsapp_opt_out_at?->toIso8601String(),

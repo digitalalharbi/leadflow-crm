@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Campaigns\AdOAuth;
 use App\Http\Controllers\Controller;
+use App\Jobs\MigrateManualConnection;
 use App\Jobs\SyncAdConnection;
 use App\Models\Integration;
 use App\Models\Tenant;
@@ -81,13 +82,16 @@ class AdOAuthController extends Controller
             return $this->back($platform, 'exchange_failed');
         }
 
-        $this->tenants->withTenant($tenant, function () use ($platform, $tokens, $user) {
+        $verifying = $this->tenants->withTenant($tenant, function () use ($platform, $tokens, $user) {
             $connection = $this->oauth->store($platform, $tokens);
             $this->audit->log('ad_connection.approved', $user, $connection, ['platform' => $platform]);
+
+            return $connection->migration_state === 'verifying';
         });
 
-        // The campaigns come in by themselves; nobody has to press anything after approving.
-        SyncAdConnection::dispatch($tenant->id, $platform);
+        // The campaigns come in by themselves; nobody has to press anything after approving. A hand-typed connection
+        // is first checked against what it already holds, and only then moved (and read).
+        $verifying ? MigrateManualConnection::dispatch($tenant->id, $platform) : SyncAdConnection::dispatch($tenant->id, $platform);
 
         return $this->back($platform, null);
     }

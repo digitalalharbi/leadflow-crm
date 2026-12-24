@@ -117,6 +117,16 @@ function PlatformCard({ platform, onOpen }: { platform: AdPlatformKey; onOpen: (
           )}
         </div>
 
+        {(data.migration?.state === 'verifying' || data.migration?.state === 'failed') && (
+          <p
+            className={cn('text-[0.8125rem]', data.migration.state === 'failed' ? 'text-[var(--color-danger)]' : 'text-[var(--color-ink-muted)]')}
+            title={data.migration.note ? t(`adConnections.migrationNote.${data.migration.note}`, { defaultValue: '' }) : undefined}
+            data-testid={`migration-${platform}`}
+          >
+            {t(`adConnections.migration.${data.migration.state}`)}
+          </p>
+        )}
+
         <Ladder state={data.state} />
 
         <CapabilityChips row={matrix?.[platform]} />

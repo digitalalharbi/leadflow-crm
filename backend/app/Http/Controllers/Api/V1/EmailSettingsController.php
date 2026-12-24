@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Mail\Mailbox\Mailbox;
 use App\Domain\Mail\OutboundEmail;
 use App\Enums\IntegrationProvider;
 use App\Http\Controllers\Controller;
@@ -162,9 +163,47 @@ class EmailSettingsController extends Controller
         return ApiResponse::success($this->present($integration?->refresh()));
     }
 
+    /**
+     * Lets go of the server password once the workspace's own Gmail or Outlook is connected and able to send: the
+     * approval has replaced it, so the old secret is cleared (and the trail names the key, never the value).
+     */
+    public function retirePassword(Request $request)
+    {
+        $this->authorize('create', Integration::class);
+
+        $integration = $this->manager->integration();
+
+        if (! filled($integration?->credentials['password'] ?? null)) {
+            return ApiResponse::success($this->present($integration));
+        }
+
+        if (! $this->mailboxReady()) {
+            return ApiResponse::error('Connect your Gmail or Outlook first.', null, 422);
+        }
+
+        $integration->forceFill(['credentials' => array_diff_key((array) $integration->credentials, ['password' => 1]), 'status' => Integration::NOT_CONNECTED, 'last_error' => null])->save();
+        $this->audit->log('integration.email_password_retired', $request->user(), $integration, ['cleared_keys' => ['password']]);
+
+        return ApiResponse::success($this->present($integration->refresh()), 'Saved.');
+    }
+
+    private function mailboxReady(): bool
+    {
+        foreach (Mailbox::PROVIDERS as $provider) {
+            $row = Mailbox::sharedRow($provider);
+
+            if ($row && Mailbox::usable($row)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private function present(?Integration $integration): array
     {
         return [
+            'mailbox_ready' => $this->mailboxReady(),
             'configured' => $this->manager->isLive($integration),
             'mode' => $this->manager->provider($integration),
             'host' => $integration?->config['host'] ?? null,

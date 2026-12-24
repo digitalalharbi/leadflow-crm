@@ -906,6 +906,7 @@ Route::prefix('v1')->group(function () {
             Route::patch('/integrations/email', [EmailSettingsController::class, 'update']);
             Route::post('/integrations/email/test', [EmailSettingsController::class, 'test']);
             Route::delete('/integrations/email', [EmailSettingsController::class, 'disconnect']);
+            Route::delete('/integrations/email/password', [EmailSettingsController::class, 'retirePassword']);
 
             Route::get('/message-templates', [MessageTemplateController::class, 'index']);
             Route::post('/message-templates', [MessageTemplateController::class, 'store']);

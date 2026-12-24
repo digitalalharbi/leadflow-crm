@@ -327,6 +327,7 @@ class AdConnectionController extends Controller
             // Where the platform's app stands (the console's word), and whether this connection still holds hand-typed keys.
             'app_state' => PlatformAppCatalog::liveState($platform),
             'legacy_manual' => ProviderKeys::isLegacyManual($stored),
+            'migration' => $stored?->migration_state ? ['state' => $stored->migration_state, 'note' => $stored->migration_note, 'at' => $stored->migration_at?->toIso8601String()] : null,
         ];
     }
 }

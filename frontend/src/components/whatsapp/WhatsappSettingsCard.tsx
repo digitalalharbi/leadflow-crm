@@ -11,6 +11,9 @@ import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { Badge, Button, Card, CardBody, CardHeader, Input, Modal, Skeleton } from '@/components/ui'
 import { Hint } from '@/components/boards/Hint'
+import { ChannelStateStrip } from './ChannelStateStrip'
+import { WhatsappTemplatesPanel } from './WhatsappTemplatesPanel'
+import { WhatsappReviewQueue } from './WhatsappReviewQueue'
 
 const STATUS_TONE = {
   connected: 'success',
@@ -164,6 +167,8 @@ export function WhatsappSettingsCard() {
           }
         />
         <CardBody className="space-y-4">
+          <ChannelStateStrip state={data.channel_state ?? 'not_configured'} last4={data.wsla_token_last4} hasToken={data.has_wsla_token} />
+
           {data.mode === 'mock' && (
             <p className="notice notice-warning">{t('whatsapp.mockNotice')}</p>
           )}
@@ -309,6 +314,13 @@ export function WhatsappSettingsCard() {
           </div>
 
           </>
+          )}
+
+          {provider === 'wsla' && data.has_wsla_token && (
+            <>
+              <WhatsappTemplatesPanel />
+              <WhatsappReviewQueue />
+            </>
           )}
 
           <div className="flex flex-wrap gap-2">

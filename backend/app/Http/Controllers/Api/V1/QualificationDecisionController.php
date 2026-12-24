@@ -75,7 +75,7 @@ class QualificationDecisionController extends Controller
         $this->authorize('viewAny', Lead::class);
 
         $user = $request->user();
-        $keys = ['qualified', 'not_qualified', 'needs_review', 'unassessed', 'open'];
+        $keys = ['qualified', 'not_qualified', 'needs_review', 'unreachable', 'unassessed', 'open'];
         $counts = LeadCounters::tally(Lead::query()->visibleTo($user), $keys, LeadCounters::timezoneFor($user), LeadCounters::targetFor($user));
 
         $open = fn () => Lead::query()->visibleTo($user)->whereRaw(LeadCounters::rule('open'));

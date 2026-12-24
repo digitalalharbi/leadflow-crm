@@ -850,7 +850,22 @@ export default {
     estimatedSaved: 'تقدير: {{n}} إجراء يدوي بمساعدة الأتمتة خلال {{days}} يومًا، نحو {{minutes}} دقيقة. رقم تقديري وليس قياسًا.',
     allTemplates: 'عرض كل القوالب ({{count}})',
     fewerTemplates: 'عرض أقل',
-    tabs: { rules: 'القواعد', history: 'سجل الإجراءات', routines: 'الروتين', agents: 'الوكلاء' },
+    tabs: { rules: 'القواعد', history: 'سجل الإجراءات', routines: 'الروتين', agents: 'الوكلاء', sequence: 'المتابعة' },
+    sequence: {
+      title: 'تسلسل المتابعة',
+      hint: 'كم مرة نتصل بالعميل وكم نفصل بين كل محاولة، وبعدها يوصل المدير.',
+      on: 'شغّال', off: 'موقوف',
+      pace: 'الإيقاع', gentle: 'هادئ', standard: 'عادي', intensive: 'مكثّف', custom: 'مخصص',
+      attempts: 'المحاولات', hours: 'ساعات الدوام فقط', yes: 'نعم', no: 'لا',
+      saved: 'انحفظ التسلسل',
+      active: 'جارية', completed: 'تمّت', stopped: 'وقفت', exhausted: 'خلصت المحاولات', failed: 'تعثّرت',
+      runs: 'آخر المتابعات', empty: 'ما فيه متابعات للحين', retry: 'جرّب مرة ثانية', retried: 'رجعت المتابعة تشتغل',
+      next: 'الموعد', attemptsOf: '{{n}} من {{max}}',
+      reason: {
+        replied: 'رد العميل', consent_revoked: 'رفض الرسائل', closed: 'انقفل الطلب', invalid: 'رقم غلط',
+        not_interested: 'غير مهتم', reached: 'تم الوصول له', rule_disabled: 'أوقفت التسلسل', attempts: 'خلصت المحاولات', missed: 'تأخر الفريق',
+      },
+    },
     summaryTitle: 'ملخص الأتمتة',
     period: 'الفترة',
     period_1: 'اليوم',
@@ -1016,6 +1031,10 @@ export default {
     previewSampled_other: 'من آخر {{count}} عميل',
     previewNote: 'المعاينة لا تنفّذ أي إجراء.',
     cap: { label: 'سقف يومي للإجراءات', none: 'بلا سقف', today: 'نُفّذ اليوم {{used}} من {{cap}}' },
+    draftTry: {
+      title: 'جرّبها قبل الحفظ', stage: 'المرحلة', platform: 'المصدر', hasPhone: 'له رقم', replied: 'ردّ', outcome: 'النتيجة المسجّلة', run: 'جرّب',
+      o_no_answer: 'ما ردّ', o_call_later: 'اتصل لاحقًا', o_interested: 'مهتم', o_not_interested: 'غير مهتم',
+    },
     dryRun: { title: 'جرّبها على عميل', search: 'ابحث عن عميل', pick: 'اختر عميلًا', matched: 'تنطبق عليه', notMatched: 'لا تنطبق عليه' },
     board: {
       conditions: 'الشروط', actions: 'الإجراءات', always: 'كل الأحداث', else: 'وإلا', wait: 'انتظار', held: 'موقوف', passed: 'تحقق', failed: 'لم يتحقق',
@@ -1150,6 +1169,9 @@ export default {
       'lead.won': 'عند نجاح الصفقة',
       'lead.lost': 'عند خسارة العميل',
       'lead.outcome_recorded': 'عند تسجيل المندوب نتيجة',
+      'lead.qualification_changed': 'عند تغيّر التأهيل',
+      'lead.consent_revoked': 'عند سحب العميل موافقته',
+      'lead.followup_due': 'عند حلول موعد متابعة',
     },
     /*
      * الحقول بأسمائها، لا بمفاتيحها.

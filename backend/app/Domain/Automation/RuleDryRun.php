@@ -19,11 +19,11 @@ class RuleDryRun
     public function __construct(private ConditionEvaluator $evaluator, private Guardrails $guardrails) {}
 
     /** @return array<string,mixed> */
-    public function run(AutomationRule $rule, Lead $lead): array
+    public function run(AutomationRule $rule, Lead $lead, array $context = []): array
     {
         $match = $rule->condition_match ?? ConditionEvaluator::MATCH_ALL;
-        $conditions = collect($rule->conditions ?? [])->values()->map(function (array $condition, int $i) use ($lead) {
-            $verdict = $this->evaluator->evaluate($lead, [$condition], [], ConditionEvaluator::MATCH_ALL);
+        $conditions = collect($rule->conditions ?? [])->values()->map(function (array $condition, int $i) use ($lead, $context) {
+            $verdict = $this->evaluator->evaluate($lead, [$condition], $context, ConditionEvaluator::MATCH_ALL);
 
             return [
                 'index' => $i,
@@ -36,7 +36,7 @@ class RuleDryRun
             ];
         })->all();
 
-        $overall = $this->evaluator->evaluate($lead, $rule->conditions ?? [], [], $match);
+        $overall = $this->evaluator->evaluate($lead, $rule->conditions ?? [], $context, $match);
         $branch = $overall['matched'] ? 'then' : (empty($rule->else_actions) ? 'none' : 'else');
         $actions = $branch === 'then' ? (array) $rule->actions : ($branch === 'else' ? (array) $rule->else_actions : []);
         $mode = $rule->mode ?: AutomationRule::MODE_AUTO;

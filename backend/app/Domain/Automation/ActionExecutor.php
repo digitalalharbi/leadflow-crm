@@ -520,7 +520,7 @@ class ActionExecutor
          * depends on the clock and a rule is written once.
          */
         try {
-            $message = $this->whatsapp->sendSaved($lead, $template);
+            $message = $this->whatsapp->sendSaved($lead, $template, null, null, ...$this->outbox($action, $lead, $template));
         } catch (RuntimeException $e) {
             /*
              * Reported, not thrown. The reasons a send is refused are ordinary
@@ -536,7 +536,9 @@ class ActionExecutor
         // of a message whether a rep or a rule sent it.
         $this->reached($lead, $message);
 
-        return ['ok' => true, 'channel' => 'whatsapp', 'description' => "أُرسلت رسالة واتساب '{$template->name}'."];
+        $words = $message->status === MessageStatus::Pending ? 'أُدرجت رسالة واتساب' : 'أُرسلت رسالة واتساب';
+
+        return ['ok' => true, 'channel' => 'whatsapp', 'description' => "{$words} '{$template->name}'."];
     }
 
     /**
@@ -688,6 +690,22 @@ class ActionExecutor
      * and a lead marked as being looked after by a message nobody received is
      * a lead hidden from every rep.
      */
+    /**
+     * How a rule's WhatsApp goes out: written to the outbox and sent by a job, under a key made from the rule step that
+     * asked for it, so the same step for the same lead and message is one send. A call without a key (a person's
+     * action, a plan step) keeps its own path.
+     *
+     * @return array{deferred:bool, idempotencyKey:?string}
+     */
+    private function outbox(array $action, Lead $lead, MessageTemplate $template): array
+    {
+        $key = $action['idempotency_key'] ?? null;
+
+        return $key === null
+            ? ['deferred' => false, 'idempotencyKey' => null]
+            : ['deferred' => true, 'idempotencyKey' => 'wa:'.hash('sha256', implode(':', [$key, $lead->id, $template->id]))];
+    }
+
     private function reached(Lead $lead, ?LeadMessage $message): void
     {
         if ($message === null || $message->provider === 'mock' || $message->status === MessageStatus::Failed) {
@@ -725,7 +743,7 @@ class ActionExecutor
         }
 
         try {
-            $message = $this->whatsapp->sendSaved($lead, $template);
+            $message = $this->whatsapp->sendSaved($lead, $template, null, null, ...$this->outbox($action, $lead, $template));
         } catch (RuntimeException $e) {
             return ['ok' => false, 'description' => 'لم تُرسل أسئلة التأهيل: '.$e->getMessage()];
         }

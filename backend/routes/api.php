@@ -956,6 +956,9 @@ Route::prefix('v1')->group(function () {
             Route::post('/integrations/whatsapp/test', [WhatsappSettingsController::class, 'test']);
             Route::post('/integrations/whatsapp/rotate-wsla-webhook', [WhatsappSettingsController::class, 'rotateWslaWebhook']);
             Route::get('/integrations/whatsapp/wsla-captures', [WhatsappSettingsController::class, 'wslaCaptures']);
+            Route::get('/integrations/whatsapp/templates', [WhatsappSettingsController::class, 'providerTemplates']);
+            Route::get('/integrations/whatsapp/reviews', [WhatsappSettingsController::class, 'reviews']);
+            Route::post('/integrations/whatsapp/reviews/{uuid}/resolve', [WhatsappSettingsController::class, 'resolveReview']);
             Route::post('/integrations/whatsapp/rotate-verify-token', [WhatsappSettingsController::class, 'rotateVerifyToken']);
             Route::delete('/integrations/whatsapp', [WhatsappSettingsController::class, 'disconnect']);
             Route::get('/integrations/email', [EmailSettingsController::class, 'show']);
@@ -971,6 +974,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/message-templates/gallery', [MessageTemplateController::class, 'gallery']);
             Route::post('/message-templates/gallery/install', [MessageTemplateController::class, 'installGallery']);
             Route::post('/message-templates/{uuid}/approval', [MessageTemplateController::class, 'approval']);
+            Route::post('/message-templates/{uuid}/validate', [MessageTemplateController::class, 'validateWithProvider']);
             Route::get('/messaging/delivery', [MessageDeliveryController::class, 'show']);
             Route::get('/messaging/delivery/leads', [MessageDeliveryController::class, 'leads']);
             Route::get('/messaging/sender-domain', [MessageSenderController::class, 'domain'])->middleware('throttle:10,1');

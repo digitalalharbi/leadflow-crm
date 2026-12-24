@@ -32,6 +32,9 @@ Schedule::command('leadflow:sweep-conversions')->everyFifteenMinutes()->withoutO
 // A scheduled WhatsApp message and an inbox auto-reply start from delayed jobs; this catches the ones whose job was lost.
 Schedule::command('leadflow:sweep-inbox-messaging')->everyTenMinutes()->withoutOverlapping();
 
+// An outbox message whose job was lost goes back on the queue; a claim nobody finished becomes a manual review, never a resend.
+Schedule::command('leadflow:sweep-whatsapp-outbox')->everyTenMinutes()->withoutOverlapping();
+
 // A scheduled email campaign starts from its delayed job; this catches one whose job was lost.
 Schedule::command('leadflow:sweep-campaigns')->everyFiveMinutes()->withoutOverlapping();
 

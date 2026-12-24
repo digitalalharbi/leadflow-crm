@@ -40,6 +40,7 @@ class WhatsappProviderRegistry
                 'inbound_webhook' => 'yes', 'signed_webhook' => 'yes', 'delivery_receipts' => 'yes',
                 // Click-to-WhatsApp referral arrives only for the campaign types Meta documents; never assumed for a link.
                 'referral_attribution' => 'conditional',
+                'check_window' => 'no', 'media_kinds' => 'no', 'reconcile_by_reference' => 'no',
             ],
         ],
         self::WSLA => [
@@ -51,6 +52,11 @@ class WhatsappProviderRegistry
                 // Capture only: its payload shape is undocumented, so no reply is mapped to a lead from it yet.
                 'inbound_webhook' => 'conditional', 'signed_webhook' => 'no', 'delivery_receipts' => 'conditional',
                 'referral_attribution' => 'no',
+                // Endpoints WSLA lists, whose reply fields are undocumented: read defensively, "not proven" never opens a gate.
+                'check_window' => 'conditional', 'validate_template' => 'conditional', 'media_kinds' => 'conditional',
+                'media_limits' => 'conditional', 'template_header_button_components' => 'no',
+                // WSLA's message-status takes the provider's message id; there is no lookup by our own reference.
+                'reconcile_by_reference' => 'no',
             ],
         ],
         self::MOCK => [

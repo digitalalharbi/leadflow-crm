@@ -288,6 +288,7 @@ export default {
     table: { campaign: 'Campaign' },
   },
   visits: {
+    board: { requested: 'Requested', upcoming: 'Upcoming', needs_result: 'Needs a result', no_show: 'No-shows', holds: 'Units on hold', calendar: 'Calendar' },
     title: 'Visits & reservations',
     subtitle: 'From asking to visit to holding a unit and the sale',
     area: { visits: 'Visits', calendar: 'Calendar', reservations: 'Reservations' },
@@ -426,6 +427,8 @@ export default {
     completenessHint: 'How much we know about this lead',
   },
   myDay: {
+    decision: { sla_breached: 'Call now', first_contact: 'Call before time runs out', reply: 'Reply', ready: 'Start contact', appointment: 'Prepare for the visit', overdue: 'Do the follow-up', today: "Today's follow-up", unassigned: 'Take it' },
+    hero: { first: 'Start here', appointment: 'Next visit', open: 'Open', none: 'No visits' },
     title: 'My day',
     view: 'View',
     mine: 'Mine',
@@ -1787,6 +1790,7 @@ export default {
   },
 
   taskBoard: {
+    decision: { overdue: 'Close it now', today: 'Finish it today', upcoming: 'Get ready' },
     title: 'My tasks', overdue: 'Overdue', today: 'Today', upcoming: 'Upcoming', all: 'See all',
     hot: 'Hot lead', done: 'Done', postpone: 'Postpone', clear: 'All clear',
     doneMsg: 'Done.', movedMsg: 'Moved to the new time.',
@@ -2673,6 +2677,7 @@ export default {
     closed: 'Outcome',
   },
 
+  leadsBoard: { more: '{{count}} more lists', less: 'Less', total: 'All' },
   leadsOverview: {
     today: 'Today',
     ofTotal: 'of {{count}} leads',

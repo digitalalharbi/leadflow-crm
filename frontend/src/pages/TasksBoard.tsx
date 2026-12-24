@@ -5,7 +5,8 @@ import { AlarmClock, CalendarClock, Check, CheckSquare, ChevronsDown, Clock, Fla
 import { useTranslation } from 'react-i18next'
 import { Hint } from '@/components/boards/Hint'
 import { OptionChips } from '@/components/boards/FilterChips'
-import { Card, ErrorState, PageHeader, Skeleton } from '@/components/ui'
+import { BoardCard, Card, ErrorState, PageHeader, Skeleton } from '@/components/ui'
+import type { Tone } from '@/components/visual/tones'
 import { useApiError } from '@/hooks/useApiError'
 import { cn } from '@/lib/cn'
 import { formatClock, formatDue, whatsappLink } from '@/lib/format'
@@ -108,7 +109,7 @@ export function TasksBoardPage() {
                 <ul className="space-y-2">
                   {isLoading && [0, 1].map((n) => <li key={n}><Skeleton className="h-24 w-full" /></li>)}
                   {items.map((item) => (
-                    <BoardCard key={`${item.kind}-${item.id}`} item={item} onDone={() => done.mutate(item)} onPostpone={(when) => postpone.mutate({ item, when })} />
+                    <TaskCard key={`${item.kind}-${item.id}`} item={item} onDone={() => done.mutate(item)} onPostpone={(when) => postpone.mutate({ item, when })} />
                   ))}
                   {!isLoading && items.length === 0 && (
                     <li className="grid place-items-center py-6 text-[var(--color-ink-subtle)]" title={t('taskBoard.clear')}>
@@ -165,80 +166,67 @@ function LoadStrip({ load, value, onChange }: { load: BoardLoad[]; value: string
   )
 }
 
-function BoardCard({ item, onDone, onPostpone }: { item: BoardItem; onDone: () => void; onPostpone: (when: PostponeKey) => void }) {
+function TaskCard({ item, onDone, onPostpone }: { item: BoardItem; onDone: () => void; onPostpone: (when: PostponeKey) => void }) {
   const { t, i18n } = useTranslation()
   const [moving, setMoving] = useState(false)
   const late = item.bucket === 'overdue'
   const Kind = item.kind === 'follow_up' ? PhoneCall : CheckSquare
   const name = item.lead?.name ?? null
   const heading = item.title ?? name ?? '—'
+  const hot = item.lead?.temperature === 'hot'
+  const urgent = item.priority === 'urgent' || item.priority === 'high'
+  const tone: Tone = late ? 'bad' : item.bucket === 'today' ? 'brand' : 'neutral'
+  const what = [item.title && name ? name : null, item.note, urgent ? t(`tasks.priorities.${item.priority}`) : null].filter(Boolean).join(' · ')
 
   return (
-    <li data-testid="board-card" data-kind={item.kind} className="rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)]">
-      <div className="flex items-start gap-2.5">
-        <span title={t(`taskBoard.kind.${item.kind}`)} className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]">
-          <Kind className="size-3.5" aria-hidden />
-        </span>
-
-        <div className="min-w-0 flex-1">
-          {item.lead ? (
-            <Link to={`/leads/${item.lead.id}`} title={heading} className="block truncate font-medium hover:text-[var(--brand)]">{heading}</Link>
-          ) : (
-            <p title={heading} className="truncate font-medium">{heading}</p>
-          )}
-          {item.title && name && <p className="t-caption truncate" title={name}>{name}</p>}
-          {(item.priority === 'urgent' || item.priority === 'high' || item.lead?.temperature === 'hot') && (
-            <p className="mt-0.5 flex items-center gap-1.5 text-[0.8125rem]" data-testid="board-flags">
-              {(item.priority === 'urgent' || item.priority === 'high') && (
-                <span title={t(`tasks.priorities.${item.priority}`)} className="rounded-full px-1.5 font-medium" style={{ color: 'var(--color-danger)', background: 'color-mix(in srgb, var(--color-danger) 10%, transparent)' }}>{t(`tasks.priorities.${item.priority}`)}</span>
-              )}
-              {item.lead?.temperature === 'hot' && <Flame className="size-3.5 text-[var(--color-danger)]" aria-label={t('taskBoard.hot')} />}
-            </p>
-          )}
-          {item.note && <p className="t-caption truncate text-[var(--color-ink-subtle)]" title={item.note}>{item.note}</p>}
-        </div>
-
-        <span
-          className={cn('tabular inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[0.8125rem] font-medium', late ? 'bg-[color-mix(in_srgb,var(--color-danger)_12%,transparent)] text-[var(--color-danger)]' : 'bg-[var(--color-surface-sunken)] text-[var(--color-ink-muted)]')}
-          title={item.due_at ? formatClock(item.due_at) : undefined}
-        >
-          <Clock className="size-3" aria-hidden />
-          {item.due_at ? formatDue(item.due_at, i18n.language, late) : '—'}
-        </span>
-      </div>
-
-      <div className="mt-2.5 flex items-center gap-1.5">
-        {item.lead?.phone && (
-          <a href={`tel:${item.lead.phone}`} aria-label={t('leads.call')} title={t('leads.call')} className="pressable grid size-9 place-items-center rounded-[var(--radius-control)] border border-[var(--color-line)] text-[var(--color-ink-muted)] hover:text-[var(--brand)]">
-            <Phone className="size-4" aria-hidden />
-          </a>
-        )}
-        {item.lead?.whatsapp && (
-          <a href={whatsappLink(item.lead.whatsapp) ?? '#'} target="_blank" rel="noreferrer" aria-label={t('leads.whatsapp')} title={t('leads.whatsapp')} className="pressable grid size-9 place-items-center rounded-[var(--radius-control)] border border-[var(--color-line)] text-[var(--color-ink-muted)] hover:text-[var(--color-status-won)]">
-            <MessageCircle className="size-4" aria-hidden />
-          </a>
-        )}
-        <span className="flex-1" />
-        <button type="button" aria-pressed={moving} aria-label={t('taskBoard.postpone')} title={t('taskBoard.postpone')} data-testid="board-postpone" onClick={() => setMoving((v) => !v)}
-          className={cn('pressable grid size-9 place-items-center rounded-[var(--radius-control)] border border-[var(--color-line)]', moving ? 'bg-[var(--brand-soft)] text-[var(--brand)]' : 'text-[var(--color-ink-muted)]')}>
-          <AlarmClock className="size-4" aria-hidden />
-        </button>
-        <button type="button" aria-label={t('taskBoard.done')} title={t('taskBoard.done')} data-testid="board-done" onClick={onDone}
-          className="pressable grid size-9 place-items-center rounded-[var(--radius-control)] bg-[var(--brand)] text-[var(--brand-contrast)]">
-          <Check className="size-4" aria-hidden />
-        </button>
-      </div>
-
-      {moving && (
-        <OptionChips
-          className="mt-2"
-          label={t('taskBoard.postpone')}
-          testId="board-postpone-times"
-          value=""
-          onChange={(when) => { setMoving(false); onPostpone(when as PostponeKey) }}
-          options={POSTPONE.map((p) => ({ key: p, label: t(`taskBoard.when.${p}`) }))}
-        />
-      )}
+    <li data-testid="board-card" data-kind={item.kind} className="h-full">
+      <BoardCard
+        title={heading}
+        tone={tone}
+        icon={Kind}
+        figure={
+          <span className="tabular inline-flex items-center gap-1 text-[0.8125rem] font-medium" title={item.due_at ? formatClock(item.due_at) : undefined}>
+            <Clock className="size-3" aria-hidden />
+            {item.due_at ? formatDue(item.due_at, i18n.language, late) : '—'}
+          </span>
+        }
+        what={<span title={what || undefined}>{what || t(`taskBoard.kind.${item.kind}`)}{hot && <Flame className="ms-1 inline size-3.5 text-[var(--color-danger)]" aria-label={t('taskBoard.hot')} />}</span>}
+        decision={
+          item.lead ? <Link to={`/leads/${item.lead.id}`} title={heading} className="font-semibold hover:underline">{t(`taskBoard.decision.${item.bucket}`)}</Link> : <span className="font-semibold">{t(`taskBoard.decision.${item.bucket}`)}</span>
+        }
+        foot={
+          <>
+            {item.lead?.phone && (
+              <a href={`tel:${item.lead.phone}`} aria-label={t('leads.call')} title={t('leads.call')} className="pressable grid size-9 place-items-center rounded-full bg-[var(--brand-soft)] text-[var(--brand)]">
+                <Phone className="size-4" aria-hidden />
+              </a>
+            )}
+            {item.lead?.whatsapp && (
+              <a href={whatsappLink(item.lead.whatsapp) ?? '#'} target="_blank" rel="noreferrer" aria-label={t('leads.whatsapp')} title={t('leads.whatsapp')} className="pressable grid size-9 place-items-center rounded-full bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)] hover:text-[var(--color-status-won)]">
+                <MessageCircle className="size-4" aria-hidden />
+              </a>
+            )}
+            <button type="button" aria-pressed={moving} aria-label={t('taskBoard.postpone')} title={t('taskBoard.postpone')} data-testid="board-postpone" onClick={() => setMoving((v) => !v)}
+              className={cn('pressable ms-auto grid size-9 place-items-center rounded-full', moving ? 'bg-[var(--brand-soft)] text-[var(--brand)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]')}>
+              <AlarmClock className="size-4" aria-hidden />
+            </button>
+            <button type="button" aria-label={t('taskBoard.done')} title={t('taskBoard.done')} data-testid="board-done" onClick={onDone}
+              className="pressable grid size-9 place-items-center rounded-full bg-[var(--brand)] text-[var(--brand-contrast)]">
+              <Check className="size-4" aria-hidden />
+            </button>
+            {moving && (
+              <OptionChips
+                className="w-full"
+                label={t('taskBoard.postpone')}
+                testId="board-postpone-times"
+                value=""
+                onChange={(when) => { setMoving(false); onPostpone(when as PostponeKey) }}
+                options={POSTPONE.map((p) => ({ key: p, label: t(`taskBoard.when.${p}`) }))}
+              />
+            )}
+          </>
+        }
+      />
     </li>
   )
 }

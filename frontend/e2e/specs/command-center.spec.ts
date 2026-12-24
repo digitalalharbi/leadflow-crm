@@ -96,6 +96,6 @@ test.describe('The journey strip', () => {
     await page.goto('/leads?temperature=hot')
     await waitForLeadsTable(page)
 
-    await expect(page.locator('table tbody tr')).toHaveCount(Math.min(hot, 25))
+    await expect(page.getByTestId('lead-row')).toHaveCount(Math.min(hot, 25))
   })
 })

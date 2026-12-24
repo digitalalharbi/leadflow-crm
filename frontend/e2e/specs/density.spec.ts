@@ -138,12 +138,12 @@ test.describe('A laptop screen', () => {
     const overflows = await scroller.evaluate((node) => node.scrollHeight > node.clientHeight + 1)
     expect(overflows, 'the table did not overflow, so this proves nothing').toBe(true)
 
-    const headerTop = async () =>
-      scroller.locator('thead th').first().evaluate((node) => Math.round(node.getBoundingClientRect().top))
+    // The select-all bar sits outside the scroller, so it stays put while the rows move.
+    const barTop = async () => page.getByTestId('leads-select-page').evaluate((node) => Math.round(node.getBoundingClientRect().top))
 
-    const before = await headerTop()
+    const before = await barTop()
     await scroller.evaluate((node) => { node.scrollTop = 240 })
-    expect(await headerTop()).toBe(before)
+    expect(await barTop()).toBe(before)
   })
 
   /**

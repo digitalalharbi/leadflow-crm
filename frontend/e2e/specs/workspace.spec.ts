@@ -47,7 +47,7 @@ test.describe('Project workspace', () => {
 
     await page.goto('/leads')
     await page.waitForLoadState('networkidle')
-    const all = await page.getByTestId('leads-table-scroller').locator('tbody tr').count()
+    const all = await page.getByTestId('lead-row').count()
 
     expect(here).toBeGreaterThan(0)
     expect(here).toBeLessThan(all + 1)

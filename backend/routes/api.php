@@ -95,6 +95,7 @@ use App\Http\Controllers\Api\V1\QualificationController;
 use App\Http\Controllers\Api\V1\QualificationDecisionController;
 use App\Http\Controllers\Api\V1\QualificationRulesController;
 use App\Http\Controllers\Api\V1\ReadinessController;
+use App\Http\Controllers\Api\V1\RealEstateController;
 use App\Http\Controllers\Api\V1\ReplyDraftController;
 use App\Http\Controllers\Api\V1\ReportBoardsController;
 use App\Http\Controllers\Api\V1\ReportController;
@@ -634,6 +635,11 @@ Route::prefix('v1')->group(function () {
             Route::get('/tracking/attribution/options', [AttributionController::class, 'options']);
             Route::get('/tracking/health', TrackingHealthController::class);
             Route::get('/tracking/origins', TrackingOriginsController::class);
+
+            // The real-estate template: a project's switch and settings, and one customer's opportunity read through it.
+            Route::get('/leads/{uuid}/opportunity', [RealEstateController::class, 'opportunity'])->whereUuid('uuid');
+            Route::get('/projects/{uuid}/sales-template', [RealEstateController::class, 'template'])->whereUuid('uuid');
+            Route::put('/projects/{uuid}/sales-template', [RealEstateController::class, 'update'])->whereUuid('uuid');
 
             // The units a project sells or lets.
             Route::get('/properties', [PropertyController::class, 'index']);

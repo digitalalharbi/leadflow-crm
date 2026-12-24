@@ -16,7 +16,10 @@ class RealEstate
     public const PROPERTY_TRANSACTIONS = ['sale', 'rent'];
 
     /** What a lead wants to do. */
-    public const LEAD_TRANSACTIONS = ['buy', 'rent'];
+    public const LEAD_TRANSACTIONS = ['buy', 'rent', 'invest'];
+
+    /** Where a unit's availability comes from; a feed or the developer outranks somebody's say-so. */
+    public const AVAILABILITY_SOURCES = ['manual', 'inventory_feed', 'developer_confirmed'];
 
     public const PROPERTY_STATUSES = ['available', 'reserved', 'sold', 'rented', 'hidden'];
 
@@ -27,7 +30,7 @@ class RealEstate
             'apartment' => 'شقة', 'villa' => 'فيلا', 'townhouse' => 'تاون هاوس', 'duplex' => 'دوبلكس',
             'land' => 'أرض', 'office' => 'مكتب', 'shop' => 'محل', 'other' => 'أخرى',
         ],
-        'transaction_type' => ['buy' => 'شراء', 'rent' => 'إيجار', 'sale' => 'بيع'],
+        'transaction_type' => ['buy' => 'شراء', 'rent' => 'إيجار', 'invest' => 'استثمار', 'sale' => 'بيع'],
         'property_status' => ['available' => 'متاح', 'reserved' => 'محجوز', 'sold' => 'مباع', 'rented' => 'مؤجر', 'hidden' => 'مخفي'],
         'preferred_channel' => ['whatsapp' => 'واتساب', 'call' => 'اتصال', 'email' => 'بريد'],
     ];

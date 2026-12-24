@@ -170,8 +170,8 @@ class CustomAgentsTest extends TestCase
 
     public function test_a_schedule_runs_when_due_and_a_repeat_finding_is_not_announced_twice(): void
     {
+        $this->travelTo('2026-12-23 06:05:00'); // 09:05 in Riyadh; before the data, so snapshots and leads are dated by it, not by the real day
         $this->wastefulCampaign();
-        $this->travelTo('2026-12-23 06:05:00'); // 09:05 in Riyadh
         $this->make(['name' => 'يومي', 'trigger' => 'schedule', 'cadence' => 'daily', 'hour' => 9]);
 
         $this->artisan('leadflow:run-custom-agents')->assertSuccessful();

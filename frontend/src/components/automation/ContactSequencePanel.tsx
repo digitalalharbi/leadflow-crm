@@ -40,13 +40,13 @@ export function ContactSequencePanel() {
 
   const save = useMutation({
     mutationFn: saveSequence,
-    onSuccess: () => { refresh(); toast('success', t('automation.sequence.saved')) },
-    onError: (error) => toast('error', translateError(error)),
+    onSuccess: () => { refresh(); toast(t('automation.sequence.saved'), 'success') },
+    onError: (error) => toast(translateError(error), 'error'),
   })
   const retry = useMutation({
     mutationFn: retrySequenceRun,
-    onSuccess: () => { refresh(); toast('success', t('automation.sequence.retried')) },
-    onError: (error) => toast('error', translateError(error)),
+    onSuccess: () => { refresh(); toast(t('automation.sequence.retried'), 'success') },
+    onError: (error) => toast(translateError(error), 'error'),
   })
 
   if (!sequence.data) return <PendingBlock className="h-48" failed={sequence.isError} onRetry={() => void sequence.refetch()} />

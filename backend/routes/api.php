@@ -33,6 +33,7 @@ use App\Http\Controllers\Api\V1\CommandCenterController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\ContactCoverageController;
 use App\Http\Controllers\Api\V1\ContactSequenceController;
+use App\Http\Controllers\Api\V1\ConversionLedgerController;
 use App\Http\Controllers\Api\V1\CreativeController;
 use App\Http\Controllers\Api\V1\CustomAgentController;
 use App\Http\Controllers\Api\V1\DashboardController;
@@ -824,6 +825,10 @@ Route::prefix('v1')->group(function () {
             Route::get('/reports/marketing-sales', [CampaignController::class, 'marketingSales']);
             Route::get('/reports/quality', [CampaignController::class, 'quality']);
             Route::get('/conversions/health', [CampaignController::class, 'conversionHealth']);
+            Route::get('/conversions/capabilities', [ConversionLedgerController::class, 'capabilities']);
+            Route::get('/conversions/ledger', [ConversionLedgerController::class, 'index']);
+            Route::get('/conversions/ledger/{eventId}', [ConversionLedgerController::class, 'show']);
+            Route::post('/conversions/ledger/{eventId}/retry', [ConversionLedgerController::class, 'retry'])->middleware('throttle:20,1');
             Route::get('/client-rules', [ClientRuleController::class, 'show']);
             Route::put('/client-rules', [ClientRuleController::class, 'update']);
 

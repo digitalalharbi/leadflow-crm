@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, ArrowLeft, Clock, Info, Link2, PackageCheck, ShieldAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardBody } from '@/components/ui'
+import { CatchUpPanel } from '@/components/integrations/CatchUpPanel'
 import { ProviderMark } from '@/components/integrations/ProviderMark'
 import { CONNECTION_TONE, DELIVERY_TONE, runSegments, syncHealthQuery, SYNC_TONE, type SyncSource } from '@/features/syncHealth'
 import { formatClock, formatElapsed, formatLastSeen, formatNumber } from '@/lib/format'
@@ -194,6 +195,8 @@ function SourceHealth({ source }: { source: SyncSource }) {
                 </span>
               )}
             </div>
+
+            {source.active && <CatchUpPanel integrationId={source.id} provider={source.provider} />}
           </>
         ) : (
           <p className="t-small flex items-center gap-1.5 text-[var(--color-ink-muted)]" data-testid="sync-health-push">

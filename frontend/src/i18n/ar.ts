@@ -3790,6 +3790,10 @@ export default {
   hub: {
     unmapped: { title: 'نماذج بلا ربط', count: '{{forms}} نموذج · {{leads}} عميل ينتظرون', leads: 'عملاء', noProject: 'بلا مشروع', connect: 'ربط بمشروع', pick: 'اختر المشروع', noProjects: 'لا مشاريع مطابقة' },
     builder: {
+      test: {
+        open: 'جرّب التعبئة', title: 'تجربة الإكمال', run: 'جرّب', consent: 'أوافق', passed: 'الصفحة تستقبل', failed: 'فيها نقص',
+        saveFirst: 'احفظ التعديلات أول', phone: 'الجوال', person: 'العميل', rejoin: 'مسجّل من قبل', new: 'جديد', written: 'المحفوظ', none: 'ولا شي',
+      },
       ready: {
         title: 'جاهزية الصفحة',
         blocked: 'ما ينفع تنشر قبل جوال إجباري',

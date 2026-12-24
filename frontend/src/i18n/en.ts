@@ -3518,6 +3518,10 @@ export default {
   hub: {
     unmapped: { title: 'Forms not tied yet', count: '{{forms}} forms · {{leads}} leads waiting', leads: 'Leads', noProject: 'No project', connect: 'Tie to a project', pick: 'Choose the project', noProjects: 'No matching projects' },
     builder: {
+      test: {
+        open: 'Try filling it', title: 'Completion test', run: 'Try it', consent: 'I agree', passed: 'The page accepts this', failed: 'Something is missing',
+        saveFirst: 'Save your changes first', phone: 'Phone', person: 'Customer', rejoin: 'Already a lead', new: 'New', written: 'Saved', none: 'Nothing',
+      },
       ready: {
         title: 'Page readiness',
         blocked: 'Cannot be reached yet: add a required phone',

@@ -34,6 +34,7 @@ import {
 import { can, useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 import { Hint } from '@/components/boards/Hint'
+import { CompletionTest } from '@/components/forms/builder/CompletionTest'
 import { ReadinessStrip } from '@/components/forms/builder/ReadinessStrip'
 import { blockers, readiness } from '@/lib/formReadiness'
 
@@ -330,6 +331,7 @@ export function FormBuilderPage() {
 
       <div className="mb-3 flex min-w-0 flex-wrap items-center gap-2 rounded-[var(--radius-card)] bg-[var(--color-surface)] px-3 py-2" data-testid="builder-readiness">
         <ReadinessStrip items={ready} />
+        {canEdit && <CompletionTest formId={id} fields={doc.fields} consentRequired={doc.basics.consent_required} disabled={dirty} />}
         {blockers(ready).length > 0 && <span className="text-[0.8125rem] font-semibold text-[var(--color-danger)]" data-testid="ready-blocked">{t('hub.builder.ready.blocked')}</span>}
       </div>
 

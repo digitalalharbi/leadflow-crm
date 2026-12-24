@@ -507,3 +507,14 @@ export const fetchLandingDomains = (formId?: string) => apiGet<{ domains: Landin
 export const claimLandingDomain = (input: { hostname: string; form_id?: string }) => apiPost<{ domain: LandingDomainInfo }>('/tracking/domains', input).then((r) => r.domain)
 export const verifyLandingDomain = (id: string) => apiPost<{ domain: LandingDomainInfo; result: NonNullable<LandingDomainInfo['last_result']> }>(`/tracking/domains/${id}/verify`, {})
 export const removeLandingDomain = (id: string) => apiDelete(`/tracking/domains/${id}`)
+
+/** The completion test's answer: what a visitor's answers would do on the page as it is now. Nothing is ever written. */
+export interface DryRunResult {
+  ok: boolean
+  written: false
+  errors?: Record<string, string>
+  lead?: { name: string | null; phone: string | null; project: string | null }
+  would_rejoin?: boolean
+  reaches?: boolean
+}
+export const dryRunForm = (id: string, answers: Record<string, string>, consent: boolean) => apiPost<DryRunResult>(`/tracking/forms/${id}/dry-run`, { answers, consent })

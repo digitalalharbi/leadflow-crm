@@ -356,7 +356,8 @@ export default {
   visits: {
     title: 'الزيارات والحجوزات',
     subtitle: 'من طلب الزيارة إلى الحجز والبيع',
-    area: { visits: 'الزيارات', reservations: 'الحجوزات' },
+    area: { visits: 'الزيارات', calendar: 'التقويم', reservations: 'الحجوزات' },
+    calendar: { everyone: 'الكل', person: 'الشخص', assign: 'إسناد الزيارة', assigned: 'أُسندت الزيارة.', prev: 'الأسبوع السابق', next: 'الأسبوع التالي', today: 'اليوم', empty: 'لا زيارات هذا الأسبوع' },
     bucket: { requested: 'طلبات زيارة', upcoming: 'قادمة', needs_result: 'بانتظار النتيجة', no_show: 'لم يحضروا' },
     status: { requested: 'بانتظار موعد', confirmed: 'مؤكدة', rescheduled: 'أُعيدت جدولتها', completed: 'تمت', no_show: 'لم يحضر', cancelled: 'ملغاة' },
     outcome: { interested: 'مهتم', follow_up: 'متابعة', reservation: 'حجز', lost: 'صفقة خاسرة' },
@@ -1114,6 +1115,7 @@ export default {
       'lead.sale_completed': 'عند إتمام صفقة',
       'lead.task_due': 'عند حلول وقت مهمة',
       'lead.task_overdue': 'عند تأخر مهمة',
+      'lead.consent_revoked': 'عند إيقاف العميل للتواصل',
       'lead.schedule': 'بجدول زمني (وكيل)',
       'lead.created': 'عند وصول عميل جديد',
       'lead.assigned': 'عند إسناد العميل',

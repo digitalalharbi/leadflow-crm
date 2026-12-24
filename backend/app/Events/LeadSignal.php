@@ -19,6 +19,8 @@ class LeadSignal extends LeadEvent
         'lead.updated', 'lead.sla_warning', 'lead.appointment_updated', 'lead.visit_completed', 'lead.no_show',
         'lead.reservation_updated', 'lead.reservation_expiring', 'lead.reservation_cancelled', 'lead.sale_completed',
         'lead.task_due', 'lead.task_overdue', 'lead.schedule',
+        // The customer stopped a channel: every follow-up of the lead must end.
+        'lead.consent_revoked',
     ];
 
     public function __construct(Lead $lead, public readonly string $signal, array $context = [], ?User $actor = null)

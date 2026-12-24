@@ -287,7 +287,8 @@ export default {
   visits: {
     title: 'Visits & reservations',
     subtitle: 'From asking to visit to holding a unit and the sale',
-    area: { visits: 'Visits', reservations: 'Reservations' },
+    area: { visits: 'Visits', calendar: 'Calendar', reservations: 'Reservations' },
+    calendar: { everyone: 'Everyone', person: 'Person', assign: 'Assign the visit', assigned: 'Visit assigned.', prev: 'Previous week', next: 'Next week', today: 'Today', empty: 'No visits this week' },
     bucket: { requested: 'Visit requests', upcoming: 'Upcoming', needs_result: 'Needs a result', no_show: 'No-shows' },
     status: { requested: 'Waiting for a time', confirmed: 'Confirmed', rescheduled: 'Rescheduled', completed: 'Completed', no_show: 'No show', cancelled: 'Cancelled' },
     outcome: { interested: 'Interested', follow_up: 'Follow-up', reservation: 'Reservation', lost: 'Lost' },
@@ -1007,6 +1008,7 @@ export default {
       'lead.sale_completed': 'Sale completed',
       'lead.task_due': 'Task due',
       'lead.task_overdue': 'Task overdue',
+      'lead.consent_revoked': 'Customer stopped contact',
       'lead.schedule': 'On a timetable (agent)',
       'lead.created': 'A new lead arrives',
       'lead.assigned': 'A lead is assigned',

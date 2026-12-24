@@ -58,7 +58,7 @@ class AutomationRuleController extends Controller
         'lead.form_submitted', 'lead.whatsapp_click', 'lead.call_click',
         'lead.updated', 'lead.sla_warning', 'lead.appointment_updated', 'lead.visit_completed', 'lead.no_show',
         'lead.reservation_updated', 'lead.reservation_expiring', 'lead.reservation_cancelled', 'lead.sale_completed',
-        'lead.task_due', 'lead.task_overdue',
+        'lead.task_due', 'lead.task_overdue', 'lead.consent_revoked',
         AutomationRule::TRIGGER_SCHEDULE,
     ];
 

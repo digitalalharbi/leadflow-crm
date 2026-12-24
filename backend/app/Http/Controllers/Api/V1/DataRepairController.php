@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Repairs\RepairCentre;
+use App\Domain\Tracking\AttributionGaps;
+use App\Domain\Tracking\PlatformCapabilities;
 use App\Http\Controllers\Controller;
 use App\Models\DataRepair;
 use App\Models\Lead;
@@ -30,6 +32,15 @@ class DataRepairController extends Controller
             'can_apply' => $request->user()->can('repair', Lead::class),
             'undo_days' => DataRepair::UNDO_DAYS,
         ]);
+    }
+
+    /** Why paid leads have no campaign: a count per cause and per source, from what each lead stored. Reads only. */
+    public function attributionGaps(Request $request, AttributionGaps $gaps)
+    {
+        $this->authorize('export', Lead::class);
+        $data = $request->validate(['platform' => ['nullable', 'string', 'in:'.implode(',', PlatformCapabilities::PAID)]]);
+
+        return ApiResponse::success($gaps->report($data['platform'] ?? null));
     }
 
     public function preview(Request $request, string $kind)

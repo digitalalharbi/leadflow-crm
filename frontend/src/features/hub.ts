@@ -245,6 +245,8 @@ export interface LinkAnalyticsData {
     stages?: { visit: number; tracked_click: number; redirect: number; filtered: number }
     method?: { clicks: string; unique_visitors: string; cross_device: boolean }
   }
+  /** The same length of time just before; counts only. Absent on an older server. */
+  previous?: Record<string, number | null>
   health: { status: Health; checks: HealthCheck[] }
   recent: { event: string; at: string; device: string | null; lead_id: string | null }[]
 }

@@ -34,6 +34,8 @@ import {
 import { can, useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 import { Hint } from '@/components/boards/Hint'
+import { ReadinessStrip } from '@/components/forms/builder/ReadinessStrip'
+import { blockers, readiness } from '@/lib/formReadiness'
 
 interface Doc extends Draft {
   basics: Basics
@@ -300,6 +302,8 @@ export function FormBuilderPage() {
     </div>
   )
 
+  const ready = readiness({ fields: doc.fields, consentRequired: doc.basics.consent_required, consentText: doc.basics.consent_text, privacyUrl: doc.basics.privacy_url, projectId: doc.basics.project_id, ctaLabel: doc.basics.cta_label, linkCount: (links ?? []).length })
+
   return (
     <div data-testid="form-builder">
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -322,6 +326,11 @@ export function FormBuilderPage() {
         {canEdit && doc.page && <Button size="sm" variant="ghost" loading={duplicate.isPending} onClick={() => duplicate.mutate()} data-testid="page-duplicate">{t('hub.page.builder.duplicate')}</Button>}
         {doc.page && form.public_path && form.status === 'published' && <a href={form.public_path} target="_blank" rel="noopener noreferrer" className="t-small underline" dir="ltr" data-testid="page-public-link">{form.public_path}</a>}
         {canEdit && <Button size="sm" icon={<Rocket className="size-4" />} loading={publish.isPending} disabled={!dirty && !form.has_unpublished_changes && form.published_version !== null} onClick={() => publish.mutate()} data-testid="publish-form">{t('hub.builder.publish')}</Button>}
+      </div>
+
+      <div className="mb-3 flex min-w-0 flex-wrap items-center gap-2 rounded-[var(--radius-card)] bg-[var(--color-surface)] px-3 py-2" data-testid="builder-readiness">
+        <ReadinessStrip items={ready} />
+        {blockers(ready).length > 0 && <span className="text-[0.8125rem] font-semibold text-[var(--color-danger)]" data-testid="ready-blocked">{t('hub.builder.ready.blocked')}</span>}
       </div>
 
       <Tabs testId="builder-panes" value={pane} onChange={setPane} items={PANES.map((k) => ({ key: k, label: t(`hub.builder.panes.${k}`) }))} className="mb-3" />

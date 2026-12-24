@@ -3478,6 +3478,14 @@ export default {
     types: { apartment: 'Apartment', villa: 'Villa', townhouse: 'Townhouse', duplex: 'Duplex', land: 'Land', office: 'Office', shop: 'Shop', other: 'Other' },
   },
   linkCentre: {
+    centre: {
+      name: 'Link name', url: 'Destination https://…', phone: 'WhatsApp number', make: 'Make it', more: 'More options',
+      state: { paused: 'Paused', expired: 'Expired', quiet: 'Nobody tapped', leaky: 'Taps, no leads', earning: 'Bringing leads', running: 'Running' },
+      decision: { paused: 'Resume when ready', expired: 'Extend the date or make a new link', quiet: 'Test the link and check the ad', leaky: 'Check the destination and the form', earning: 'Keep it going and add more', running: 'Needs more taps to judge' },
+      rate: 'Conversion', waClicks: 'WhatsApp clicks', before: 'before', attention: 'Needs action', preview: 'Preview', edit: 'Destination and settings', unknown: 'Unknown', unknownShare: 'of all leads',
+      unknownTip: 'Leads no link can claim. They stay apart and are never attributed by guessing. A WhatsApp click is not a message.',
+      pause: 'Pause', resume: 'Resume', confirmPause: 'Confirm pause', confirmResume: 'Confirm resume', noneTitle: 'No links match this filter',
+    },
     wam: {
       title: 'WhatsApp', tip: 'A tap is not a message. Message numbers count only messages that really arrived; attributed ones carry evidence inside the message.',
       unavailable: 'Unavailable, WhatsApp not connected', test: 'Test data',
@@ -3510,6 +3518,16 @@ export default {
   hub: {
     unmapped: { title: 'Forms not tied yet', count: '{{forms}} forms · {{leads}} leads waiting', leads: 'Leads', noProject: 'No project', connect: 'Tie to a project', pick: 'Choose the project', noProjects: 'No matching projects' },
     builder: {
+      ready: {
+        title: 'Page readiness',
+        blocked: 'Cannot be reached yet: add a required phone',
+        phone: { name: 'Required phone', ok: 'The person can be reached', no: 'Needs a required phone field' },
+        name: { name: 'Name', ok: 'Name is asked', no: 'Add a name field' },
+        consent: { name: 'Consent', ok: 'Consent is clear', no: 'Word the consent and add the privacy link' },
+        project: { name: 'Project', ok: 'Leads land in its project', no: 'Link it to a project' },
+        button: { name: 'Button', ok: 'The button says something', no: 'Write the button text' },
+        link: { name: 'Link', ok: 'A link opens it', no: 'Make a link that opens it' },
+      },
       phoneNote: 'On a phone you edit the text and settings. Arranging fields and sections takes a larger screen.',
       back: 'Back', undo: 'Undo', redo: 'Redo', publish: 'Publish', unsaved: 'unsaved changes', unpublished: 'changes not published', fixProblems: 'Some things need fixing before this can be saved.',
       liveVersion: 'Live · version {{n}}', version: 'Version {{n}}', live: 'live', moveUp: 'Move up', moveDown: 'Move down', duplicate: 'Duplicate', duplicateForm: 'Copy',
@@ -3660,6 +3678,9 @@ export default {
       landsOn: 'The visitor arrives at',
     },
     forms: {
+      state: { live: 'Live', unpublished: 'Has edits', draft: 'Draft', paused: 'Paused', archived: 'Archived' },
+      next: { live: 'Ready for ads', unpublished: 'Publish the edits', draft: 'Finish and publish', paused: 'Turn it back on', archived: 'Duplicate to reuse' },
+      questions: 'Questions', steps: 'Steps', links: 'Links',
       leadCount: '{{n}} leads', copyLink: 'Copy link', viewLive: 'Open page',
       status: { draft: 'Draft', published: 'Published', archived: 'Archived' }, statusLabel: 'Status',
       intro: 'The questions a landing page asks, and where each answer lands on the lead.',

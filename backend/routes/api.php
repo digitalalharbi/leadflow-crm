@@ -608,7 +608,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/appointments/{uuid}/outcome', [AppointmentController::class, 'outcome']);
             Route::get('/reservations', [ReservationController::class, 'index']);
             Route::post('/reservations', [ReservationController::class, 'store']);
-            Route::post('/reservations/{uuid}/{action}', [ReservationController::class, 'act'])->whereUuid('uuid')->whereIn('action', ['confirm', 'cancel', 'convert']);
+            Route::post('/reservations/{uuid}/{action}', [ReservationController::class, 'act'])->whereUuid('uuid')->whereIn('action', ['confirm', 'cancel', 'convert', 'extend', 'release']);
 
             // Projects
             Route::apiResource('projects', ProjectController::class)

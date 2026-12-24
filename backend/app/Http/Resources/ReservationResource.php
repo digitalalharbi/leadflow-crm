@@ -23,8 +23,8 @@ class ReservationResource extends JsonResource
             'notes' => $this->notes,
             // What a screen may offer next.
             'moves' => match ($this->status) {
-                'pending' => ['confirm', 'cancel', 'convert'],
-                'confirmed' => ['cancel', 'convert'],
+                'pending' => ['confirm', 'extend', 'release'],
+                'confirmed' => ['release', 'convert'],
                 default => [],
             },
             'lead' => $this->whenLoaded('lead', fn () => $this->lead ? [

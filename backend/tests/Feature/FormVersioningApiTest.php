@@ -287,7 +287,7 @@ class FormVersioningApiTest extends TestCase
         $schema = new FormSchema;
         $templates = FormTemplates::all();
 
-        $this->assertEqualsCanonicalizing(['real_estate_interest', 'property_visit', 'reservation_interest', 'investment_qualification', 'broker_lead', 'general_contact'], array_keys($templates));
+        $this->assertEqualsCanonicalizing(['real_estate_interest', 'property_visit', 'reservation_interest', 'investment_qualification', 'broker_lead', 'service_lead', 'appointment_request', 'general_contact'], array_keys($templates));
 
         foreach ($templates as $key => $t) {
             $this->assertSame([], $schema->definitionErrors($t['definition']['fields'], $t['definition']['layout']), "template {$key}");
@@ -296,7 +296,7 @@ class FormVersioningApiTest extends TestCase
 
     public function test_a_form_starts_from_a_template_and_anything_given_overrides_it(): void
     {
-        $this->assertSame(['real_estate_interest', 'property_visit', 'reservation_interest', 'investment_qualification', 'broker_lead', 'general_contact'], array_column($this->actingAs($this->t['admin'])->getJson('/api/v1/tracking/forms/templates')->assertOk()->json('data.templates'), 'key'));
+        $this->assertSame(['real_estate_interest', 'property_visit', 'reservation_interest', 'investment_qualification', 'broker_lead', 'service_lead', 'appointment_request', 'general_contact'], array_column($this->actingAs($this->t['admin'])->getJson('/api/v1/tracking/forms/templates')->assertOk()->json('data.templates'), 'key'));
 
         $form = $this->actingAs($this->t['admin'])->postJson('/api/v1/tracking/forms', ['template' => 'investment_qualification', 'name' => 'تأهيل المستثمرين', 'project_id' => $this->project->uuid])->assertCreated()->json('data.form');
 

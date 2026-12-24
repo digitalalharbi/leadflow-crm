@@ -4,6 +4,7 @@ namespace App\Services\Leads;
 
 use App\Domain\Automation\FollowUpPlanner;
 use App\Domain\Automation\HumanTakeover;
+use App\Domain\Leads\ContactAttempts;
 use App\Enums\ActivityType;
 use App\Models\Lead;
 use App\Models\LeadActivity;
@@ -25,6 +26,9 @@ class ActivityLogger
             'description' => $description,
             'meta' => $meta ?: null,
         ]);
+
+        // The attempt clocks: only a person's attempt counts, and a tap is not a reach (see ContactAttempts).
+        ContactAttempts::observe($lead, $type, $actor, $meta, $activity);
 
         // A person making contact takes the lead from automation; a person
         // recording that nobody answered gives it back. Rules log with no actor.

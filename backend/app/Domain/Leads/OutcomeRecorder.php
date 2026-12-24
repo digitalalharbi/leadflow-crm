@@ -116,6 +116,16 @@ class OutcomeRecorder
      * What the rep's word does to the interest level: a person's "interested" is a floor and "not
      * interested" forces cold, over whatever the numbers say.
      */
+    /**
+     * What an outcome says about the attempt to reach the customer. A word a rep records after a conversation is a
+     * reach; "I'll call again" and "lost" are not claims that the customer was reached.
+     */
+    private const ATTEMPT = [
+        'interested' => 'reached', 'reservation' => 'reached', 'contacted' => 'reached', 'meeting_booked' => 'reached',
+        'won' => 'reached', 'not_interested' => 'reached', 'call_later' => 'callback',
+        'no_answer' => 'no_answer', 'invalid' => 'wrong_number',
+    ];
+
     private const OVERRIDES = ['interested' => 'interested', 'not_interested' => 'not_interested'];
 
     public function __construct(private readonly ActivityLogger $activities) {}
@@ -148,7 +158,7 @@ class OutcomeRecorder
         return DB::transaction(function () use ($lead, $spec, $outcome, $actor, $note, $from, $via, $details) {
             $this->activities->log($lead, $spec['activity'], $actor,
                 $note ?: $spec['label'],
-                ['outcome' => $outcome, 'via' => $via]);
+                ['outcome' => $outcome, 'via' => $via] + (isset(self::ATTEMPT[$outcome]) ? ['attempt_outcome' => self::ATTEMPT[$outcome]] : []));
 
             /*
              * Recording an outcome is the act of having worked the lead.

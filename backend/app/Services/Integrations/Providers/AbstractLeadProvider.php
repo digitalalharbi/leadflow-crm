@@ -84,7 +84,7 @@ abstract class AbstractLeadProvider implements LeadProviderInterface
     protected function pageBudget(Integration $integration, int $normal = 20, int $history = 50): int
     {
         return match (true) {
-            (bool) Arr::get($integration->config, 'all_history') => $history,
+            (bool) Arr::get($integration->config, 'all_history'), filled(Arr::get($integration->config, 'catchup_from')) => $history,
             $integration->last_synced_at === null => 1,
             default => $normal,
         };

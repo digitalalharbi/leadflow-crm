@@ -53,6 +53,7 @@ use App\Http\Controllers\Api\V1\ImportController;
 use App\Http\Controllers\Api\V1\InboxAutoReplyController;
 use App\Http\Controllers\Api\V1\InboxController;
 use App\Http\Controllers\Api\V1\InsightController;
+use App\Http\Controllers\Api\V1\IntegrationCatchupController;
 use App\Http\Controllers\Api\V1\IntegrationController;
 use App\Http\Controllers\Api\V1\IntegrationHubController;
 use App\Http\Controllers\Api\V1\InvitationController;
@@ -914,6 +915,9 @@ Route::prefix('v1')->group(function () {
             Route::delete('/integrations/{uuid}', [IntegrationController::class, 'destroy']);
             Route::post('/integrations/{uuid}/sync', [IntegrationController::class, 'sync']);
             Route::post('/integrations/{uuid}/history', [IntegrationController::class, 'history'])->middleware('throttle:3,1');
+            Route::get('/integrations/{uuid}/catch-ups', [IntegrationCatchupController::class, 'index']);
+            Route::post('/integrations/{uuid}/catch-ups', [IntegrationCatchupController::class, 'store'])->middleware('throttle:6,1');
+            Route::post('/integrations/{uuid}/catch-ups/{catchup}/resume', [IntegrationCatchupController::class, 'resume'])->whereUuid('catchup')->middleware('throttle:6,1');
             Route::post('/integrations/{uuid}/test', [IntegrationController::class, 'test']);
             Route::get('/integrations/{uuid}/failures', [IntegrationController::class, 'failures']);
             Route::post('/integrations/{uuid}/webhooks', [IntegrationController::class, 'createWebhook']);

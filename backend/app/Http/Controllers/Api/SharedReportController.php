@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Domain\Reports\LiveReport;
 use App\Domain\Reports\ReportExport;
+use App\Domain\Reports\ReportTemplates;
 use App\Enums\Platform;
 use App\Http\Controllers\Controller;
 use App\Models\ReportShare;
@@ -143,7 +144,22 @@ class SharedReportController extends Controller
             $view->filters = array_merge((array) $share->filters, ['platforms' => $picked]);
         }
 
+        // A reader may shorten the period, never widen it past what the owner chose, and never on fixed dates.
+        $periods = $this->periodOptions($share);
+        $days = (int) $request->query('days');
+
+        if ($days > 0 && in_array($days, $periods, true) && $days !== (int) $share->days) {
+            $view->days = $days;
+            // A section's own period would win over the reader's pick: the pick applies to the whole page.
+            $view->layout = empty($share->layout) ? $share->layout : collect((array) $share->layout)->map(fn ($row) => is_array($row) ? array_merge($row, ['days' => null]) : $row)->all();
+        }
+
         $data = $this->report->build($view);
+
+        if (count($periods) > 1) {
+            $data['report']['period_options'] = $periods;
+            $data['report']['period_picked'] = in_array($days, $periods, true) ? $days : (int) $share->days;
+        }
 
         // Chips only make sense when there is a choice between at least two.
         if (count($options) > 1) {
@@ -152,6 +168,21 @@ class SharedReportController extends Controller
         }
 
         return $data;
+    }
+
+    /**
+     * The periods a reader may switch between: the standard ones up to the link's own, and none for a link
+     * pinned to dates. A snapshot never reaches this: its numbers are frozen.
+     *
+     * @return list<int>
+     */
+    private function periodOptions(ReportShare $share): array
+    {
+        if (isset($share->filters['from'])) {
+            return [];
+        }
+
+        return array_values(array_filter(ReportTemplates::PERIODS, fn (int $d) => $d <= (int) $share->days));
     }
 
     /**

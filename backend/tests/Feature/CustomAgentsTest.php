@@ -198,7 +198,7 @@ class CustomAgentsTest extends TestCase
 
     public function test_with_a_model_the_agent_still_cannot_use_a_tool_it_was_not_given(): void
     {
-        config(['services.anthropic.key' => 'test-key-not-real']);
+        $this->openPlatformAi($this->t['tenant']);
         Http::fake(['*' => Http::sequence()
             ->push(['content' => [['type' => 'tool_use', 'id' => 't1', 'name' => 'propose_action', 'input' => ['action' => 'pause', 'reason' => 'x']]], 'stop_reason' => 'tool_use'])
             ->push(['content' => [['type' => 'text', 'text' => 'لا شيء جديد.']], 'stop_reason' => 'end_turn'])]);

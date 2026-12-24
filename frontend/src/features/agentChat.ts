@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/api'
+import { apiDelete, apiGet, apiPost } from '@/lib/api'
 import type { Proposal } from '@/features/proposals'
 import type { AgentFinding } from '@/features/agents'
 
@@ -45,6 +45,8 @@ export interface ChatThread {
 export interface AiStatus {
   status: { state: 'ready' | 'blocked'; reason: string | null }
   source: 'workspace' | 'platform' | null
+  /** The workspace's own numbers against its plan's quota on the platform's key; never anything of the platform's. */
+  quota?: { limit: number | null; used: number | null; reason: string | null } | null
   verified_at: string | null
   last_error: string | null
 }
@@ -74,5 +76,4 @@ export const startConversation = (message: string, agent?: AgentKey) =>
 export const sendMessage = (id: string, message: string, agent?: AgentKey) =>
   apiPost<{ thread: ChatThread }>(`/agents/conversations/${id}/messages`, { message, agent }).then((r) => r.thread)
 
-export const saveAiKey = (apiKey: string) => apiPut<AiStatus>('/agents/ai', { api_key: apiKey })
 export const forgetAiKey = () => apiDelete<AiStatus>('/agents/ai')

@@ -45,6 +45,7 @@ class PlatformSettings
 
         'mailbox.google_client_id' => ['mailbox', self::TEXT, ['integrations.mailbox_google.client_id'], ['max:200']],
         'mailbox.google_client_secret' => ['mailbox', self::SECRET, ['integrations.mailbox_google.client_secret']],
+        'mailbox.google_review_status' => ['mailbox', self::TEXT, ['integrations.mailbox_google.review_status'], ['in:submitted,approved']],
         'mailbox.microsoft_client_id' => ['mailbox', self::TEXT, ['integrations.mailbox_microsoft.client_id'], ['max:200']],
         'mailbox.microsoft_client_secret' => ['mailbox', self::SECRET, ['integrations.mailbox_microsoft.client_secret']],
         'mailbox.microsoft_tenant' => ['mailbox', self::TEXT, ['integrations.mailbox_microsoft.tenant'], ['regex:/^(common|organizations|consumers|[A-Za-z0-9.-]{3,100})$/']],
@@ -58,21 +59,27 @@ class PlatformSettings
         'meta.app_id' => ['meta', self::TEXT, ['integrations.meta.app_id'], ['max:120', 'regex:/^\d{3,24}$/']],
         'meta.app_secret' => ['meta', self::SECRET, ['integrations.meta.app_secret']],
         'meta.verify_token' => ['meta', self::SECRET, ['integrations.meta.verify_token']],
+        // Where the provider's own review stands, set by the owner: empty until submitted. Not a secret, and not a gate on connecting.
+        'meta.review_status' => ['meta', self::TEXT, ['integrations.meta.review_status'], ['in:submitted,approved']],
 
         'tiktok.app_id' => ['tiktok', self::TEXT, ['integrations.tiktok.app_id'], ['max:120']],
         'tiktok.app_secret' => ['tiktok', self::SECRET, ['integrations.tiktok.app_secret']],
+        'tiktok.review_status' => ['tiktok', self::TEXT, ['integrations.tiktok.review_status'], ['in:submitted,approved']],
 
         'snapchat.client_id' => ['snapchat', self::TEXT, ['integrations.snapchat.client_id'], ['max:200']],
         'snapchat.client_secret' => ['snapchat', self::SECRET, ['integrations.snapchat.client_secret']],
+        'snapchat.review_status' => ['snapchat', self::TEXT, ['integrations.snapchat.review_status'], ['in:submitted,approved']],
 
         'linkedin.client_id' => ['linkedin', self::TEXT, ['integrations.linkedin.client_id'], ['max:200']],
         'linkedin.client_secret' => ['linkedin', self::SECRET, ['integrations.linkedin.client_secret']],
+        'linkedin.review_status' => ['linkedin', self::TEXT, ['integrations.linkedin.review_status'], ['in:submitted,approved']],
         // On only once LinkedIn has approved the app for the Lead Sync program: asking for its scope before then makes LinkedIn refuse the whole approval.
         'linkedin.lead_sync' => ['linkedin', self::BOOL, ['integrations.linkedin.lead_sync']],
 
         'google_ads.client_id' => ['google', self::TEXT, ['integrations.google_ads.client_id'], ['max:200', 'regex:/^[A-Za-z0-9._-]+\.apps\.googleusercontent\.com$/']],
         'google_ads.client_secret' => ['google', self::SECRET, ['integrations.google_ads.client_secret']],
         'google_ads.developer_token' => ['google', self::SECRET, ['integrations.google_ads.developer_token']],
+        'google_ads.review_status' => ['google', self::TEXT, ['integrations.google_ads.review_status'], ['in:submitted,approved']],
         'google_sheets.client_id' => ['google', self::TEXT, ['integrations.google_sheets.client_id'], ['max:200']],
         'google_sheets.client_secret' => ['google', self::SECRET, ['integrations.google_sheets.client_secret']],
         'google_sheets.picker_api_key' => ['google', self::SECRET, ['integrations.google_sheets.picker_api_key']],
@@ -86,6 +93,12 @@ class PlatformSettings
         'outcome_feedback.x' => ['outcome_feedback', self::BOOL, ['integrations.outcome_feedback.x']],
 
         'ai.anthropic_key' => ['ai', self::SECRET, ['services.anthropic.key']],
+        // Closed by default: the platform's key serves no workspace until the owner turns this on and gives a plan a quota.
+        'ai.enabled' => ['ai', self::BOOL, ['services.anthropic.enabled']],
+        // Calls per workspace per month, by plan key, as JSON: {"starter":0,"growth":300}. A plan that is not listed gets none.
+        'ai.plan_quotas' => ['ai', self::TEXT, ['services.anthropic.plan_quotas'], ['json', 'max:2000']],
+        // The most calls all workspaces together may spend in a month. Empty means no ceiling beyond the plans' own.
+        'ai.monthly_call_cap' => ['ai', self::INT, ['services.anthropic.monthly_call_cap'], ['min:0', 'max:100000000']],
     ];
 
     /**

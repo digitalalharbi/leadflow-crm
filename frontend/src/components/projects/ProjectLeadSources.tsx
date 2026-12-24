@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileSpreadsheet, Globe, Megaphone, MessageCircle, Phone, Plus, Upload, Webhook, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Badge, Button, Card, CardBody, CardHeader, EmptyState, ErrorState, Input, Modal, ChoiceSelect, Skeleton } from '@/components/ui'
+import { Badge, Button, Card, CardBody, CardHeader, EmptyState, ErrorState, Input, Modal, Skeleton } from '@/components/ui'
+import { OptionChips } from '@/components/boards/FilterChips'
 import { createForm, uploadFormAsset, type PageTemplate } from '@/features/hub'
 import { createLeadFormMapping, deleteLeadFormMapping, fetchLeadSources, updateLeadFormMapping, fetchPageComparison, LEAD_FORM_PROVIDERS, MAPPING_TARGETS, setProjectLogo, type LeadSource, type SourceType } from '@/features/leadSources'
 import { useApiError } from '@/hooks/useApiError'
@@ -13,7 +14,7 @@ import { useUi } from '@/stores/ui'
 
 const ICON: Record<SourceType, LucideIcon> = { landing_page: Globe, platform_form: Megaphone, google_sheet: FileSpreadsheet, whatsapp: MessageCircle, call: Phone, api: Webhook, import: Upload }
 const TONE = { connected: 'success', awaiting_setup: 'neutral', error: 'danger' } as const
-const TEMPLATES: PageTemplate[] = ['real_estate_lead', 'project_showcase', 'minimal_lead']
+const TEMPLATES: PageTemplate[] = ['real_estate_lead', 'project_showcase', 'service_offer', 'minimal_lead']
 const ADD: Array<{ key: string; icon: LucideIcon }> = [
   { key: 'landing_page', icon: Globe }, { key: 'platform_form', icon: Megaphone }, { key: 'google_sheet', icon: FileSpreadsheet },
   { key: 'whatsapp', icon: MessageCircle }, { key: 'call', icon: Phone }, { key: 'api', icon: Webhook }, { key: 'import', icon: Upload },
@@ -175,9 +176,7 @@ function NewPageDialog({ projectId, projectName, onClose }: { projectId: string;
     <Modal open onClose={onClose} title={t('hub.sources.newPage')} footer={<><Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button><Button loading={create.isPending} disabled={!name.trim()} onClick={() => create.mutate()} data-testid="new-page-create">{t('hub.sources.createPage')}</Button></>}>
       <div className="space-y-3">
         <Input label={t('hub.forms.name')} value={name} onChange={(e) => setName(e.target.value)} data-testid="new-page-name" />
-        <ChoiceSelect label={t('hub.page.builder.template')} value={template} onChange={(e) => setTemplate(e.target.value as PageTemplate)} data-testid="new-page-template">
-          {TEMPLATES.map((k) => <option key={k} value={k}>{t(`hub.page.templates.${k}`)}</option>)}
-        </ChoiceSelect>
+        <OptionChips label={t('hub.page.builder.template')} testId="new-page-template" value={template} onChange={(k) => setTemplate(k as PageTemplate)} options={TEMPLATES.map((k) => ({ key: k, label: t(`hub.page.templates.${k}`) }))} />
         <p className="t-caption">{t(`hub.page.templateHint.${template}`)}</p>
       </div>
     </Modal>
@@ -203,19 +202,18 @@ function NewPlatformFormDialog({ projectId, onClose }: { projectId: string; onCl
   return (
     <Modal open onClose={onClose} title={t('hub.sources.types.platform_form')} description={t('hub.sources.platformHint')} footer={<><Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button><Button loading={create.isPending} disabled={!formRef.trim()} onClick={() => create.mutate()} data-testid="platform-activate">{t('hub.sources.activate')}</Button></>}>
       <div className="space-y-3">
-        <ChoiceSelect label={t('hub.sources.platform')} value={provider} onChange={(e) => setProvider(e.target.value)} data-testid="platform-provider">
-          {LEAD_FORM_PROVIDERS.map((p) => <option key={p} value={p}>{t(`hub.sources.providers.${p}`)}</option>)}
-        </ChoiceSelect>
+        <div>
+          <span className="mb-1.5 block text-[0.9375rem] font-semibold text-[var(--color-ink)]">{t('hub.sources.platform')}</span>
+          <OptionChips label={t('hub.sources.platform')} value={provider} onChange={setProvider} testId="platform-provider" options={LEAD_FORM_PROVIDERS.map((p) => ({ key: p, label: t(`hub.sources.providers.${p}`) }))} />
+        </div>
         <Input label={t('hub.sources.formId')} dir="ltr" value={formRef} onChange={(e) => setFormRef(e.target.value)} data-testid="platform-form-id" />
         <Input label={t('hub.forms.name')} value={formName} onChange={(e) => setFormName(e.target.value)} data-testid="platform-form-name" />
         <fieldset className="space-y-2">
           <legend className="t-label">{t('hub.sources.mapFields')}</legend>
           {rows.map((row, i) => (
-            <div key={i} className="grid grid-cols-2 gap-2">
+            <div key={i} className="space-y-1.5 rounded-xl border border-[var(--color-line)] p-2">
               <Input aria-label={t('hub.sources.platformField')} placeholder={t('hub.sources.platformField')} dir="ltr" value={row.source} onChange={(e) => setRows(rows.map((r, j) => (j === i ? { ...r, source: e.target.value } : r)))} data-testid={`map-source-${i}`} />
-              <ChoiceSelect aria-label={t('hub.sources.mohtamField')} value={row.target} onChange={(e) => setRows(rows.map((r, j) => (j === i ? { ...r, target: e.target.value } : r)))} data-testid={`map-target-${i}`}>
-                {MAPPING_TARGETS.map((k) => <option key={k} value={k}>{t(`hub.sources.targets.${k}`)}</option>)}
-              </ChoiceSelect>
+              <OptionChips label={t('hub.sources.mohtamField')} value={row.target} onChange={(target) => setRows(rows.map((r, j) => (j === i ? { ...r, target } : r)))} testId={`map-target-${i}`} options={MAPPING_TARGETS.map((k) => ({ key: k, label: t(`hub.sources.targets.${k}`) }))} />
             </div>
           ))}
           <Button size="sm" variant="ghost" icon={<Plus className="size-4" />} onClick={() => setRows([...rows, { source: '', target: 'city' }])}>{t('hub.sources.addField')}</Button>

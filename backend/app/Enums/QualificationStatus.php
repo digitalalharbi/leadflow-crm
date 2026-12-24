@@ -17,6 +17,8 @@ enum QualificationStatus: string
     case NotQualified = 'not_qualified';
     /** The rules could not decide: something they need is unknown. Never guessed. */
     case NeedsReview = 'needs_review';
+    /** Tried the whole sequence and never got an answer. A fact about contact, not a verdict on the person; it lifts when they reply. */
+    case Unreachable = 'unreachable';
 
     public static function values(): array
     {

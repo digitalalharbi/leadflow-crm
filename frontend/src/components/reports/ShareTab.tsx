@@ -559,7 +559,7 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
 }
 
 /** The report as the form stands, before anything is saved or shared: built by the server, kept nowhere. */
-function DraftPreviewDrawer({ open, body, onClose }: { open: boolean; body: ShareInput | null; onClose: () => void }) {
+export function DraftPreviewDrawer({ open, body, onClose }: { open: boolean; body: ShareInput | null; onClose: () => void }) {
   const { t } = useTranslation()
   const { data, isLoading, isError } = useQuery({
     queryKey: ['share-draft', JSON.stringify(body)],

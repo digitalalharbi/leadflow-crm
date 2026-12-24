@@ -25,6 +25,7 @@ use App\Services\Leads\LeadIngestionService;
 use App\Support\TenantContext;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * What happens when somebody presses the button.
@@ -52,7 +53,7 @@ class LandingSubmission
 
     /**
      * @param  array<string,mixed>  $in  the validated body
-     * @param  array{ip?:?string, user_agent?:?string, referer?:?string}  $request
+     * @param  array{ip?:?string, user_agent?:?string, referer?:?string, external?:?string}  $request
      * @return array{status:int, body:array<string,mixed>}
      */
     public function handle(TrackingLink $link, LandingFormVersion $version, Tenant $tenant, array $in, array $request): array
@@ -109,6 +110,16 @@ class LandingSubmission
                 return ['status' => 422, 'body' => ['success' => false, 'message' => 'Some answers need attention.', 'errors' => $result['errors']]];
             }
 
+            // Anyone can type someone's number into a public form. The same number on the same page is let through a few times an hour and no more:
+            // a loop of submissions is how a person ends up being contacted again and again by a company they never asked.
+            $phone = (string) ($this->schema->toLead($fields, $result['values'])['phone'] ?? '');
+
+            if ($phone !== '' && ! $this->withinPhoneAllowance($link, $phone)) {
+                $this->journey(EventType::FormRejected, $ids, $session->session_id, $in, ['reason' => 'rate_limit']);
+
+                return ['status' => 429, 'body' => ['success' => false, 'message' => 'Too many attempts.', 'errors' => ['_form' => 'too_many']]];
+            }
+
             $this->journey(EventType::FormValidated, $ids, $session->session_id, $in);
 
             $incoming = $this->incoming($link, $version, $def, $fields, $result, $in, $visitor, $session->session_id, $clickIds, $utm, $agent);
@@ -145,7 +156,7 @@ class LandingSubmission
                 'ip_hash' => Visitor::ipHash($request['ip'] ?? null),
                 'form_version_id' => $version->id,
                 // What was chosen on a matrix is aggregated on the form's analytics: choices only, never a name or a number.
-                'meta' => array_filter(['form' => $version->form->uuid, 'version' => $version->version, 'duplicate_customer' => $ingested->isDuplicate(), 'matrix' => $this->matrixChoices($fields, $result['values'])]),
+                'meta' => array_filter(['form' => $version->form->uuid, 'version' => $version->version, 'duplicate_customer' => $ingested->isDuplicate(), 'external_key' => $request['external'] ?? null, 'matrix' => $this->matrixChoices($fields, $result['values'])]),
             ] + $agent);
 
             // The server's word that this press became (or rejoined) a lead. One per submission; `duplicate_customer` says the person was already known.
@@ -175,6 +186,20 @@ class LandingSubmission
         } catch (\Throwable $e) {
             Log::warning('landing_journey_failed', ['type' => $type->value, 'error' => $e::class]);
         }
+    }
+
+    private function withinPhoneAllowance(TrackingLink $link, string $phone): bool
+    {
+        $key = 'landing-phone:'.$link->id.':'.sha1($phone);
+        $max = (int) config('integrations.landing.phone_per_hour', 5);
+
+        if (RateLimiter::tooManyAttempts($key, $max)) {
+            return false;
+        }
+
+        RateLimiter::hit($key, 3600);
+
+        return true;
     }
 
     /** @param  list<string|int>  $keys @return list<string> */

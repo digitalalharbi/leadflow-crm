@@ -112,5 +112,6 @@ return [
         // Lead quality along the chain, and marketing against sales. Their cost and revenue figures leave with the cost and revenue sections.
         'report.section.quality' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
         'report.section.marketing_sales' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
+        'report.section.decision_metrics' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
     ],
 ];

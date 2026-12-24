@@ -23,8 +23,16 @@ class AdConnectionsTest extends TestCase
         $this->t = $this->provisionTenant('Connect Co');
     }
 
+    /** A connection typed in by hand before approval existed: the only kind that may still hold keys of its own. */
+    private function legacyTikTok(): void
+    {
+        $this->asTenant($this->t['tenant'], fn () => AdConnection::create(['platform' => 'tiktok', 'credentials' => ['access_token' => 'old-token'], 'config' => [], 'mode' => 'live', 'is_active' => true]));
+    }
+
     public function test_credentials_are_stored_encrypted_and_never_returned(): void
     {
+        $this->legacyTikTok();
+
         $data = $this->actingAs($this->t['admin'])->putJson('/api/v1/ad-connections/tiktok', [
             'credentials' => ['access_token' => 'secret-token', 'unrelated' => 'x'],
             'config' => ['account_ids' => ['700']],
@@ -41,7 +49,8 @@ class AdConnectionsTest extends TestCase
 
     public function test_a_successful_connection_test_makes_it_ready_and_a_failed_one_says_why(): void
     {
-        $this->actingAs($this->t['admin'])->putJson('/api/v1/ad-connections/tiktok', ['credentials' => ['access_token' => 't'], 'config' => ['account_ids' => ['700']]]);
+        $this->legacyTikTok();
+        $this->actingAs($this->t['admin'])->putJson('/api/v1/ad-connections/tiktok', ['credentials' => ['access_token' => 't'], 'config' => ['account_ids' => ['700']]])->assertOk();
 
         Http::fake(['*' => Http::response(['code' => 0, 'data' => ['list' => [['advertiser_id' => '700', 'name' => 'x', 'currency' => 'SAR', 'status' => 'STATUS_ENABLE']]]])]);
         $ok = $this->actingAs($this->t['admin'])->postJson('/api/v1/ad-connections/tiktok/test')->assertOk()->json('data');
@@ -75,6 +84,39 @@ class AdConnectionsTest extends TestCase
 
         $this->asProductionDeployment();
         $this->assertSame('production_verified', $v->state($adapter, $c));
+    }
+
+    public function test_a_workspace_cannot_type_the_keys_of_a_platform_that_connects_by_approval(): void
+    {
+        foreach (['meta', 'tiktok', 'snapchat', 'linkedin', 'google_ads'] as $platform) {
+            $this->actingAs($this->t['admin'])->putJson("/api/v1/ad-connections/{$platform}", ['credentials' => ['access_token' => 'typed-by-hand']])
+                ->assertStatus(422)->assertJsonValidationErrors(['credentials']);
+        }
+
+        // Nothing was stored, sandbox is not for a workspace to switch on, and the card says what to do instead.
+        $this->assertSame(0, $this->asTenant($this->t['tenant'], fn () => AdConnection::count()));
+        $this->actingAs($this->t['admin'])->putJson('/api/v1/ad-connections/meta', ['mode' => 'sandbox'])->assertStatus(422);
+        $card = $this->actingAs($this->t['admin'])->getJson('/api/v1/ad-connections/snapchat')->assertOk()->json('data.connection');
+        $this->assertSame('missing', $card['app_state']);
+        $this->assertFalse($card['legacy_manual']);
+    }
+
+    public function test_a_connection_already_typed_in_keeps_working_and_is_marked_so_it_can_be_moved(): void
+    {
+        $this->legacyTikTok();
+
+        $card = $this->actingAs($this->t['admin'])->getJson('/api/v1/ad-connections/tiktok')->assertOk()->json('data.connection');
+        $this->assertTrue($card['legacy_manual']);
+        $this->assertSame(['access_token'], $card['filled']);
+
+        // It may still be kept alive with a fresh token until it is moved; a different platform may not start one.
+        $this->actingAs($this->t['admin'])->putJson('/api/v1/ad-connections/tiktok', ['credentials' => ['access_token' => 'renewed']])->assertOk();
+        $this->actingAs($this->t['admin'])->putJson('/api/v1/ad-connections/meta', ['credentials' => ['access_token' => 'x']])->assertStatus(422);
+    }
+
+    public function test_x_has_no_approval_flow_yet_and_still_takes_its_own_keys(): void
+    {
+        $this->actingAs($this->t['admin'])->putJson('/api/v1/ad-connections/x', ['credentials' => ['consumer_key' => 'k', 'consumer_secret' => 's', 'access_token' => 't', 'access_token_secret' => 'ts']])->assertOk();
     }
 
     public function test_only_admins_hold_the_keys(): void

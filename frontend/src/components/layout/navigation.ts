@@ -97,6 +97,8 @@ export function useNavigation(): Navigation {
     {
       heading: 'nav.section.marketing',
       items: [
+        // Where leads come from comes first in this group: every ad account, form, sheet and webhook is a marketing source.
+        ...item('/integrations', 'nav.integrations', Plug, 'integrations.view'),
         // Money and ad accounts: the people who may read them.
         ...item('/campaigns', 'nav.campaigns', Megaphone, 'campaigns.view'),
         // Where leads come from: the connections sit with the sources, not in the administration tail.

@@ -4,7 +4,7 @@ export const publicPageEn = {
     whatsappMessage: 'Hello, I am interested in {{project}}',
     byDeveloper: 'By {{name}}', privacy: 'Privacy', terms: 'Terms',
     cta: { form: 'Register your interest', whatsapp: 'Message on WhatsApp', phone: 'Call now' },
-    facts: { location: 'Location', project_type: 'Project type', price_from: 'Prices from', unit_types: 'Unit types', delivery: 'Delivery' },
+    facts: { location: 'Location', project_type: 'Project type', price_from: 'Prices from', unit_types: 'Unit types', delivery: 'Delivery', offer: 'Offer', service_area: 'Service area', hours: 'Hours' },
   },
   public: {
     unavailable: 'This page is not available.',

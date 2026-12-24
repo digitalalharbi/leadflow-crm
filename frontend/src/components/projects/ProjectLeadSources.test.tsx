@@ -49,6 +49,26 @@ describe('Project → Lead Sources', () => {
     await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/projects/p/lead-sources/mappings', expect.objectContaining({ provider: 'meta', form_ref: '123', field_mapping: { 'Full Name': 'full_name' } })))
   })
 
+  it('chooses the platform and each field as chips, never from a list', async () => {
+    renderWithProviders(<ProjectLeadSources projectId="p" projectName="رواق" />)
+    fireEvent.click(await screen.findByTestId('add-source'))
+    fireEvent.click(screen.getByTestId('add-platform_form'))
+
+    expect(document.querySelector('select')).toBeNull()
+    expect(screen.queryByTestId('platform-provider-trigger')).toBeNull()
+    fireEvent.click(screen.getByTestId('platform-provider-snapchat'))
+    expect(screen.getByTestId('platform-provider-snapchat')).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByTestId('platform-provider-meta')).toHaveAttribute('aria-checked', 'false')
+
+    fireEvent.change(screen.getByTestId('platform-form-id'), { target: { value: 'f-9' } })
+    fireEvent.change(screen.getByTestId('map-source-0'), { target: { value: 'Mobile' } })
+    fireEvent.click(screen.getByTestId('map-target-0-phone'))
+    expect(screen.queryByTestId('map-target-0-trigger')).toBeNull()
+    fireEvent.click(screen.getByTestId('platform-activate'))
+
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/projects/p/lead-sources/mappings', expect.objectContaining({ provider: 'snapchat', form_ref: 'f-9', field_mapping: { Mobile: 'phone' } })))
+  })
+
   it('someone who can only read cannot add', async () => {
     useAuth.setState({ user: { id: 'u', role: 'sales_manager', permissions: ['tracking.view'] } as unknown as User })
     renderWithProviders(<ProjectLeadSources projectId="p" projectName="رواق" />)

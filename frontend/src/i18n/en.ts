@@ -3324,7 +3324,7 @@ export default {
       back: 'Back', undo: 'Undo', redo: 'Redo', publish: 'Publish', unsaved: 'unsaved changes', unpublished: 'changes not published', fixProblems: 'Some things need fixing before this can be saved.',
       liveVersion: 'Live · version {{n}}', version: 'Version {{n}}', live: 'live', moveUp: 'Move up', moveDown: 'Move down', duplicate: 'Duplicate', duplicateForm: 'Copy',
       settings: 'Settings', settingsOf: 'Settings: {{name}}', rowSettings: 'Row', sectionSettings: 'Section', sectionTitle: 'Section title', stepTitle: 'Step title',
-      panes: { build: 'Build', preview: 'Preview', analytics: 'Results', submissions: 'Leads' },
+      panes: { build: 'Build', preview: 'Preview', analytics: 'Results', submissions: 'Leads', history: 'Versions' },
       tabs: { page: 'Page', basics: 'Basics', design: 'Design', thanks: 'After sending', tracking: 'Tracking', intent: 'Intent' },
       library: { title: 'Fields', basic: 'Basic', choice: 'Choices', display: 'Text and layout', advanced: 'Advanced', realEstate: 'Real estate' },
       canvas: {
@@ -3380,6 +3380,22 @@ export default {
         unknownField: 'Before any field', versions: 'Versions', seconds: '{{n}} s', minutes: '{{n}} min',
       },
     },
+    domains: {
+      title: 'Your own domain', hint: 'Prove you own the domain with one TXT record. This is ownership proof only: serving the page on it and its certificate are an external step.', host: 'Domain', claim: 'Add domain', empty: 'No custom domain. The /p/ address works without one.',
+      status: { pending: 'Waiting for the record', verified: 'Ownership proven', lapsed: 'Record is gone' }, recordName: 'Name', recordValue: 'Value', verify: 'Check now', wait: 'Wait a moment, then check again.',
+      serviceHint: 'Domain serving and its certificate (TLS) are not available yet: an external step.',
+      result: { ok: 'Ownership proven.', no_record: 'The record is not there yet. DNS can be slow.', mismatch: 'A record is there but its value does not match.', taken: 'Another workspace has already proven this domain.' },
+      problem: { invalid: 'Write the domain like this: offers.example.com', reserved: 'This domain is not allowed.', platform: 'That is the platform’s own domain.', exists: 'You already added it.' },
+    },
+    keys: {
+      title: 'Your website keys', hint: 'Put the form on your own site: a key opens this form only, and only from the sites you allow. The server decides whether the customer is accepted.', new: 'New key', name: 'Key name', origins: 'Allowed sites', addOrigin: 'Add site',
+      badOrigin: 'Write the site like this: https://www.example.com', create: 'Create key', empty: 'No keys yet.', publishFirst: 'Publish the form first, then the key works.', serverOnly: 'Server only (signed)',
+      accepted: '{{n}} accepted', refused: '{{n}} refused', revoke: 'Revoke key', confirmRevoke: 'Confirm revoke', revoked: 'The key is revoked.',
+      madeOnce: 'Copy them now — they are not shown again', publicKey: 'Page key', secret: 'Signing secret', copyPage: 'Copy page code', copyWebhook: 'Copy webhook address', done: 'Done',
+    },
+    versions: {
+      live: 'Live now', restore: 'Restore as draft', confirm: 'Confirm: replaces the current draft', restored: 'The draft is back at version {{n}}. Publish it to go live.', empty: 'Nothing published yet.', by: 'Published by {{name}}', leads: '{{n}} leads', draftLost: 'Replaces the current draft',
+    },
     journey: {
       period: 'Period', sessions: '{{n}} sessions', sample: 'Sessions behind this number', lowSample: 'Small sample: this moves a lot, do not lean on it alone.',
       by: { label: 'Split by', campaign: 'Campaign', source: 'Source', device: 'Device', version: 'Version', page: 'Page', day: 'Day' },
@@ -3405,8 +3421,8 @@ export default {
       targets: { full_name: 'Name', phone: 'Phone', email: 'Email', city: 'City', budget_max: 'Budget', purchase_purpose: 'Purchase purpose', payment_method: 'Payment method', preferred_property_type: 'Unit type', preferred_location: 'Preferred location', purchase_timeline: 'Purchase timeline' },
     },
     page: {
-      templates: { real_estate_lead: 'Real estate lead', project_showcase: 'Project showcase', minimal_lead: 'Minimal' },
-      templateHint: { real_estate_lead: 'Picture, project facts and the form on the first screen.', project_showcase: 'Like the short one, with more selling points below the first screen.', minimal_lead: 'Logo, headline and form only.' },
+      templates: { real_estate_lead: 'Real estate lead', project_showcase: 'Project showcase', minimal_lead: 'Minimal', service_offer: 'Service or offer' },
+      templateHint: { real_estate_lead: 'Picture, project facts and the form on the first screen.', project_showcase: 'Like the short one, with more selling points below the first screen.', minimal_lead: 'Logo, headline and form only.', service_offer: 'Any business: the offer, selling points and the form, no property facts.' },
       sections: { title: 'Sections and their order', benefits: 'Benefits', gallery: 'Project photos', location: 'Location', financing: 'Financing', galleryHint: 'One image address per line, up to 6' },
       builder: {
         address: 'Page address', slug: 'Link', slugProblem: { invalid: 'Lowercase letters, numbers and hyphens only.', reserved: 'This name is reserved.', taken: 'This link is taken.' },

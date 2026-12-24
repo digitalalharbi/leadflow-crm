@@ -72,3 +72,14 @@
 ```bash
 cd backend && php artisan test --filter='WslaWhatsappTest|WslaAutomationChainTest'
 ```
+
+## Platform console ownership (2026-12-24)
+
+The shared side of WSLA is managed from the platform console (settings group "WSLA", owner only, 404 to any workspace):
+`wsla.base_url` (https only), `wsla.timeout`, `wsla.messages_per_lead_per_minute`, `wsla.review_status`
+(`submitted` / `approved`, recorded by the owner) and `wsla.token_policy` (`admin` / `locked`). A value saved there wins;
+clearing it hands the setting back to `config/services.php`, so nothing breaks while the console is empty. Each change
+writes `platform.wsla.updated` (keys only, never values). Each workspace keeps its own number and its own write-only
+token (last four characters only); `locked` pauses entering or replacing a token and never touches a saved one.
+Readiness shows WSLA as `AWAITING_CREDENTIALS` (no review recorded), `AWAITING_PROVIDER_APPROVAL` (submitted) or
+`READY_TO_CONNECT` (approved); none of them claims a message travelled. Status: `IMPLEMENTED_NOT_VERIFIED`.

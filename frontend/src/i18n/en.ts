@@ -4788,7 +4788,7 @@ export default {
     perMonth: '{{price}} / month',
   },
   platformAdmin: {
-    svc: {
+    svc: { health: { title: 'Platform health', live: 'Live', sandbox: 'Sandbox', lastSync: 'Last sync', class: { sign_in: 'Sign-in failing on {{count}} connections', rate: 'Rate limit on {{count}} connections', network: 'Network failures on {{count}} connections', other: 'Unclassified error on {{count}} connections' }, platform: { meta: 'Meta', tiktok: 'TikTok', snapchat: 'Snapchat', google_ads: 'Google', linkedin: 'LinkedIn', x: 'X' } }, 
       noCheck: 'Not checked yet',       ready: 'Ready', blocked: 'Blocked', degraded: 'Degraded', workspaces: 'Connected workspaces', lastFailure: 'Last failure', fix: 'Open and fix',
       adsWhat: '{{connected}} workspaces connected, {{trouble}} need attention', adsNeed: '{{missing}} awaiting keys, {{review}} awaiting provider approval', adsTrouble: '{{count}} workspaces must reconnect',
       aiWhat: '{{calls}} calls this month across {{workspaces}} workspaces', mailWhat: 'System notifications', missingKeys: '{{count}} keys missing',
@@ -4801,6 +4801,9 @@ export default {
       reason: { platform_closed: 'Service closed', plan_no_quota: 'Plan has no quota', plan_quota_reached: 'Quota used up', platform_cap_reached: 'Platform cap reached' }, meters: { seats: 'Seats', projects: 'Projects', leads_per_month: 'Leads a month', storage_mb: 'Storage' },
       over: 'Over', near: 'Close', unlimited: 'Unlimited',
     },
+    plansBoard: { seats: 'Seats', companies: 'Companies', stepBasics: 'Basics', stepLimits: 'Limits', stepFeatures: 'Features', stepConfirm: 'Confirm', affects: 'Affects {{count}} companies', affectsNone: 'No company is on it', priceChange: 'Price from {{from}} to {{to}}', seatChange: 'Seats from {{from}} to {{to}}', offeredAgain: 'Offered again', retiring: 'Retired from the catalogue (current companies are not affected)', noChange: 'No change that touches companies', audited: 'Recorded in the audit trail' },
+    accessRole: 'Role', accessOff: 'Switched off by the owner', accessOpen: 'Opened by {{count}} roles', accessNone: 'No role opens it',
+    mfaDoneNext: 'Sign-in asks for the code',
     audit2: { all: 'All', period: 'Period', d1: '24 hours', d7: '7 days', d30: '30 days', d90: '90 days', search: 'Search action or company', kind: 'Kind', before: 'Before', after: 'After', none: 'No records match', kinds: { subscription: 'Subscriptions', platform: 'Settings', impersonation: 'Support', tenant: 'Companies', plan: 'Plans', invoice: 'Invoices', owner: 'Ownership' } },
     leads30Short: 'Leads, 30 days', setPrices: 'Set prices', usageOver: 'Over the limit', usageNear: 'Close to the limit', openCompany: 'Open company',
     wsla: {

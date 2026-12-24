@@ -59,6 +59,7 @@ use App\Http\Controllers\Api\V1\IntegrationController;
 use App\Http\Controllers\Api\V1\IntegrationHubController;
 use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\JourneyController;
+use App\Http\Controllers\Api\V1\LandingDomainController;
 use App\Http\Controllers\Api\V1\LandingFormController;
 use App\Http\Controllers\Api\V1\LeadAnswerController;
 use App\Http\Controllers\Api\V1\LeadBulkController;
@@ -624,6 +625,10 @@ Route::prefix('v1')->group(function () {
             Route::get('/tracking/forms/{uuid}/journey', [LandingFormController::class, 'journey'])->whereUuid('uuid');
             Route::get('/tracking/forms/{uuid}/analytics', [LandingFormController::class, 'analytics'])->whereUuid('uuid');
             Route::get('/tracking/forms/{uuid}/submissions', [LandingFormController::class, 'submissions'])->whereUuid('uuid');
+            Route::get('/tracking/domains', [LandingDomainController::class, 'index']);
+            Route::post('/tracking/domains', [LandingDomainController::class, 'store']);
+            Route::post('/tracking/domains/{uuid}/verify', [LandingDomainController::class, 'verify'])->whereUuid('uuid');
+            Route::delete('/tracking/domains/{uuid}', [LandingDomainController::class, 'destroy'])->whereUuid('uuid');
             Route::get('/tracking/forms/{uuid}/keys', [FormPublicKeyController::class, 'index'])->whereUuid('uuid');
             Route::post('/tracking/forms/{uuid}/keys', [FormPublicKeyController::class, 'store'])->whereUuid('uuid');
             Route::patch('/tracking/forms/{uuid}/keys/{key}', [FormPublicKeyController::class, 'update'])->whereUuid(['uuid', 'key']);

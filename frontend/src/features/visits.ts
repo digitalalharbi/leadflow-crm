@@ -1,4 +1,4 @@
-import { ApiError, apiGetPaginated, apiPost } from '@/lib/api'
+import { ApiError, apiGetPaginated, apiPatch, apiPost } from '@/lib/api'
 
 export type VisitStatus = 'requested' | 'confirmed' | 'rescheduled' | 'completed' | 'no_show' | 'cancelled'
 export type VisitOutcome = 'interested' | 'follow_up' | 'reservation' | 'lost'
@@ -73,4 +73,14 @@ export function fetchReservations(bucket: 'open' | 'all', page = 1) {
 
 export function actOnReservation(id: string, action: 'confirm' | 'cancel' | 'convert', payload: { reason?: string; deal_value?: number } = {}) {
   return apiPost<{ reservation: Reservation }>(`/reservations/${id}/${action}`, payload)
+}
+
+/** The visits with a time inside a window of days, optionally one person's: what the calendar draws. */
+export function fetchVisitsRange(from: string, to: string, assignee = '') {
+  return apiGetPaginated<Visit[]>('/appointments', { from, to, assignee: assignee || undefined, per_page: 100 })
+}
+
+/** Hand a visit to somebody else. A busy diary answers 409 with what it collides with. */
+export function assignVisit(id: string, assignedTo: string, overrideConflicts = false) {
+  return apiPatch<{ appointment: Visit }>(`/appointments/${id}`, { assigned_to: assignedTo, override_conflicts: overrideConflicts || undefined })
 }

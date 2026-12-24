@@ -5,11 +5,12 @@ import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { EmptyState, ErrorState, PageHeader, Pagination, Skeleton, Tabs } from '@/components/ui'
 import { VisitCard } from '@/components/visits/VisitCard'
+import { VisitsCalendar } from '@/components/visits/VisitsCalendar'
 import { ReservationCard } from '@/components/visits/ReservationCard'
 import { fetchReservations, fetchVisits, VISIT_BUCKETS, type VisitBucket } from '@/features/visits'
 import { cn } from '@/lib/cn'
 
-const AREAS = ['visits', 'reservations'] as const
+const AREAS = ['visits', 'calendar', 'reservations'] as const
 type Area = (typeof AREAS)[number]
 
 const BUCKET_ICON: Record<VisitBucket, LucideIcon> = {
@@ -38,7 +39,7 @@ export function VisitsPage() {
     refetchInterval: 60_000,
   })
 
-  const active = area === 'visits' ? visits : reservations
+  const active = area === 'reservations' ? reservations : visits
 
   return (
     <>
@@ -75,7 +76,7 @@ export function VisitsPage() {
           </div>
         )}
 
-        {active.isLoading ? (
+        {area === 'calendar' ? <VisitsCalendar /> : active.isLoading ? (
           <Skeleton className="h-40" />
         ) : active.isError ? (
           <ErrorState onRetry={() => void active.refetch()} />
@@ -89,7 +90,7 @@ export function VisitsPage() {
           </ul>
         )}
 
-        {active.data?.meta && <Pagination meta={active.data.meta} onPageChange={setPage} />}
+        {area !== 'calendar' && active.data?.meta && <Pagination meta={active.data.meta} onPageChange={setPage} />}
       </div>
     </>
   )

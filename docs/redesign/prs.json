@@ -1,0 +1,201 @@
+[
+ {
+  "number": 586,
+  "title": "feat(reports): overview as one funnel+trends board; shared report without tab bar",
+  "sha": "d1134e302b41eaf1f1c4c082bd7499dac00d7794",
+  "state": "merged",
+  "files": [
+   "e2e/specs/campaign-quality.spec.ts",
+   "e2e/specs/conversion-drivers.spec.ts",
+   "src/components/reports/sharedTabs.ts",
+   "src/pages/Reports.tsx",
+   "src/pages/ReportsDrivers.test.tsx",
+   "src/pages/ReportsOverview.test.tsx",
+   "src/pages/SharedReport.tsx",
+   "src/pages/SharedReportSlides.test.tsx"
+  ]
+ },
+ {
+  "number": 587,
+  "title": "feat(design): shared component library + design sweep guards (radical lane)",
+  "sha": "62171c00c75c9bb4a1a02d6356f3316edceb079f",
+  "state": "merged",
+  "files": [
+   "docs/DESIGN_SYSTEM.md",
+   "e2e/fixtures/routes.ts",
+   "e2e/specs/design-sweep.spec.ts",
+   "playwright.config.ts",
+   "src/components/automation/FailureCards.tsx",
+   "src/components/ui/BoardCard.tsx",
+   "src/components/ui/MetricPill.tsx",
+   "src/components/ui/PlatformChips.tsx",
+   "src/components/ui/Sheet.tsx",
+   "src/components/ui/States.tsx",
+   "src/components/ui/StatusMark.tsx",
+   "src/components/ui/designSystem.test.tsx",
+   "src/components/ui/index.ts",
+   "src/routerInventory.test.ts"
+  ]
+ },
+ {
+  "number": 588,
+  "title": "feat(admin): platform console as routed boards, shared connection-state kit, integrations under marketing sources",
+  "sha": "61ee778caa63f6539020b51886970c8aff17b59b",
+  "state": "merged",
+  "files": [
+   "e2e/specs/platform-console.spec.ts",
+   "e2e/specs/saas.spec.ts",
+   "src/App.tsx",
+   "src/components/layout/MoreSheet.tsx",
+   "src/components/layout/navigation.ts",
+   "src/components/platform/BusinessOverview.tsx",
+   "src/components/platform/PlatformApps.tsx",
+   "src/components/platform/PlatformBoards.test.tsx",
+   "src/components/platform/TenantDetail.tsx",
+   "src/components/status/StateKit.test.tsx",
+   "src/components/status/StateKit.tsx",
+   "src/components/status/index.ts",
+   "src/features/connState.test.ts",
+   "src/features/connState.ts",
+   "src/i18n/ar.ts",
+   "src/i18n/en.ts",
+   "src/pages/Platform.tsx"
+  ]
+ },
+ {
+  "number": 590,
+  "title": "feat(home): one tabbed command board (M4 slice 1)",
+  "sha": "9dc0a9593560a53b01589b8a53957ea898eb5026",
+  "state": "merged",
+  "files": [
+   "docs/redesign/workspace/after-dashboard-1440.png",
+   "docs/redesign/workspace/after-dashboard-390.png",
+   "docs/redesign/workspace/before-dashboard-1440.png",
+   "docs/redesign/workspace/before-dashboard-390.png",
+   "docs/redesign/workspace/before-projects-1440.png",
+   "docs/redesign/workspace/before-projects-390.png",
+   "e2e/specs/charts.spec.ts",
+   "e2e/specs/command-center.spec.ts",
+   "e2e/specs/manager-center.spec.ts",
+   "e2e/specs/operations-home.spec.ts",
+   "src/components/OnboardingChecklist.tsx",
+   "src/i18n/ar.ts",
+   "src/i18n/en.ts",
+   "src/pages/Dashboard.tsx"
+  ]
+ },
+ {
+  "number": 591,
+  "title": "feat(messaging): communications centre — decision cards, approvals queue, card-logic inbox (M6 slice 1)",
+  "sha": "bfa37b6a9a5a4e197dc80811474a8cf055569cb8",
+  "state": "merged",
+  "files": [
+   "backend/app/Domain/Communications/CentreBoard.php",
+   "backend/app/Domain/Inbox/InboxThreads.php",
+   "backend/app/Http/Controllers/Api/V1/CommunicationsController.php",
+   "backend/app/Http/Controllers/Api/V1/InboxController.php",
+   "backend/routes/api.php",
+   "backend/tests/Feature/CommunicationsCentreBoardTest.php",
+   "src/components/communications/ApprovalsBoard.tsx",
+   "src/components/communications/Centre.test.tsx",
+   "src/components/communications/CentreBoard.tsx",
+   "src/components/communications/ChannelStatusStrip.tsx",
+   "src/components/communications/CommunicationsCentre.tsx",
+   "src/components/communications/ConversationsBoard.tsx",
+   "src/components/communications/SendRules.tsx",
+   "src/components/inbox/ThreadCard.tsx",
+   "src/features/communications.ts",
+   "src/i18n/ar.ts",
+   "src/i18n/en.ts",
+   "src/pages/Emails.tsx",
+   "src/pages/Inbox.test.tsx",
+   "src/pages/Inbox.tsx"
+  ]
+ },
+ {
+  "number": 592,
+  "title": "fix: the last two red Backend tests on develop (My Day visit order, migration 547 plan)",
+  "sha": "af59972a01bea4d4cdd04ad8840e68cab869f1ba",
+  "state": "merged",
+  "files": [
+   "backend/app/Domain/Work/MyDay.php",
+   "backend/tests/Feature/Migration547SafetyTest.php"
+  ]
+ },
+ {
+  "number": 593,
+  "title": "fix(release): the two red Backend tests (#592) into release/2026-12-24-e",
+  "sha": "af59972a01bea4d4cdd04ad8840e68cab869f1ba",
+  "state": "merged",
+  "files": [
+   "backend/app/Domain/Work/MyDay.php",
+   "backend/tests/Feature/Migration547SafetyTest.php"
+  ]
+ },
+ {
+  "number": 594,
+  "title": "feat(platform): M2 service centre, usage/AI quotas, audit board, app cards",
+  "sha": "926d664cd0e30deb4f6c79a16c99ea80a6c0f503",
+  "state": "open",
+  "files": [
+   "backend/app/Http/Controllers/Api/V1/SuperAdmin/PlatformController.php",
+   "backend/app/Http/Controllers/Api/V1/SuperAdmin/PlatformUsageController.php",
+   "backend/routes/api.php",
+   "backend/tests/Feature/PlatformUsageAndAuditBoardTest.php",
+   "docs/DESIGN_SYSTEM.md",
+   "e2e/fixtures/routes.ts",
+   "e2e/specs/design-sweep.spec.ts",
+   "playwright.config.ts",
+   "src/components/automation/FailureCards.tsx",
+   "src/components/platform/PlatformApps.test.tsx",
+   "src/components/platform/PlatformApps.tsx",
+   "src/components/platform/ServiceCentre.tsx",
+   "src/components/platform/SupportAndAudit.tsx",
+   "src/components/platform/UsageBoard.tsx",
+   "src/components/ui/BoardCard.tsx",
+   "src/components/ui/MetricPill.tsx",
+   "src/components/ui/PlatformChips.tsx",
+   "src/components/ui/Sheet.tsx",
+   "src/components/ui/States.tsx",
+   "src/components/ui/StatusMark.tsx",
+   "src/components/ui/designSystem.test.tsx",
+   "src/components/ui/index.ts",
+   "src/features/connState.ts",
+   "src/i18n/ar.ts",
+   "src/i18n/en.ts",
+   "src/pages/Platform.tsx",
+   "src/routerInventory.test.ts"
+  ]
+ },
+ {
+  "number": 595,
+  "title": "feat(automation): one overview board and one rules board (M9 slice 1)",
+  "sha": "8c344bf2e2c669b2076f649d5683384456160295",
+  "state": "open",
+  "files": [
+   "docs/DESIGN_SYSTEM.md",
+   "docs/redesign/automation-settings/after-automation-1440.png",
+   "docs/redesign/automation-settings/after-automation-390.png",
+   "e2e/fixtures/routes.ts",
+   "e2e/specs/automation.spec.ts",
+   "e2e/specs/design-sweep.spec.ts",
+   "playwright.config.ts",
+   "src/components/automation/AutomationBoard.tsx",
+   "src/components/automation/CentreSummary.tsx",
+   "src/components/automation/FailureCards.tsx",
+   "src/components/automation/QueryPanel.test.tsx",
+   "src/components/ui/BoardCard.tsx",
+   "src/components/ui/MetricPill.tsx",
+   "src/components/ui/PlatformChips.tsx",
+   "src/components/ui/Sheet.tsx",
+   "src/components/ui/States.tsx",
+   "src/components/ui/StatusMark.tsx",
+   "src/components/ui/designSystem.test.tsx",
+   "src/components/ui/index.ts",
+   "src/i18n/ar.ts",
+   "src/i18n/en.ts",
+   "src/pages/Automation.tsx",
+   "src/routerInventory.test.ts"
+  ]
+ }
+]

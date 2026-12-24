@@ -2001,6 +2001,7 @@ export default {
     state: { draft: 'Draft', approved: 'Approved', scheduled: 'Scheduled', sending: 'Sending', done: 'Done', cancelled: 'Cancelled', failed: 'Failed' },
     start: { label: 'Start', now: 'Now', evening: 'Today 6 PM', morning: 'Tomorrow 9 AM', pick: 'Pick a time' },
     approveLater: 'Approve and schedule ({{n}})', cancelSchedule: 'Cancel schedule', scheduledToast: 'Approved. It will start at the time you chose.',
+    report: { open: 'Report', queued: 'Queued', sent: 'Sent', delivered: 'Delivered', read: 'Opened', failed: 'failed', bounced: 'Bounced', resend: 'Resend to the failed ({{n}})', drafted: 'A draft for the failed people is ready. Approve it from the list when you want.' },
     engagement: { opened: 'Opens', clicked: 'Clicks', note: 'Email opens and clicks are not tracked yet, so no rate is shown.' },
   },
   studio: {

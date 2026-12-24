@@ -31,7 +31,7 @@ class RunMessageCampaign implements ShouldQueue
         $acting ??= app(ActingScope::class);
         $tenant = Tenant::findOrFail($this->tenantId);
 
-        $context->withTenant($tenant, function () use ($audience, $sender, $acting) {
+        $context->withTenant($tenant, function () use ($audience, $sender, $acting, $tenant) {
             $campaign = MessageCampaign::with('template')->find($this->campaignId);
 
             // A scheduled campaign waits for its time; the delayed job and the sweep both come back for it.
@@ -57,7 +57,7 @@ class RunMessageCampaign implements ShouldQueue
             if ($actor !== null && $actor->is_active) {
                 try {
                     $leads = $acting->run($actor, $scope['company'] ?? null,
-                        fn () => $audience->query((array) $campaign->filters)->orderBy('id')->limit(CampaignAudience::MAX)->get(),
+                        fn () => $audience->query((array) $campaign->filters)->with(['project', 'assignee'])->orderBy('id')->limit(CampaignAudience::MAX)->get(),
                         $scope['project'] ?? null);
                 } catch (HttpException) {
                     $leads = null;
@@ -71,7 +71,12 @@ class RunMessageCampaign implements ShouldQueue
                 return;
             }
 
-            $leads->each(function (Lead $lead) use ($campaign, $sender, $actor, &$queued, &$skipped, &$position) {
+            $leads->each(function (Lead $lead) use ($campaign, $sender, $actor, $tenant, &$queued, &$skipped, &$position) {
+                // The sender fills the words from the lead's project, owner and company. Two or more leads loaded together
+                // would each fetch those lazily, which the development guard refuses (and a refusal is counted as a
+                // skipped lead): project and owner are loaded with the audience, the company is the one already in hand.
+                $lead->setRelation('tenant', $tenant);
+
                 try {
                     // A few seconds apart, so a large list never leaves the server in one burst.
                     $sender->sendSaved($lead, $campaign->template, $actor, at: now()->addSeconds(5 + $position * 3), campaignId: $campaign->id);

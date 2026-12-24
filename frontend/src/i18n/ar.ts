@@ -2169,6 +2169,7 @@ export default {
     state: { draft: 'مسودة', approved: 'معتمدة', scheduled: 'مجدولة', sending: 'يُرسل', done: 'اكتملت', cancelled: 'ملغاة', failed: 'تعثّرت' },
     start: { label: 'البدء', now: 'الحين', evening: 'اليوم ٦ مساءً', morning: 'بكرة ٩ صباحاً', pick: 'وقت ثاني' },
     approveLater: 'اعتماد وجدولة ({{n}})', cancelSchedule: 'إلغاء الجدولة', scheduledToast: 'اعتُمدت وبتبدأ بالوقت اللي اخترته.',
+    report: { open: 'التقرير', queued: 'المُدرجة', sent: 'أُرسلت', delivered: 'وصلت', read: 'فُتحت', failed: 'فشلت', bounced: 'ارتدّت', resend: 'أعد الإرسال للفاشلين ({{n}})', drafted: 'جهّزنا مسودة للفاشلين. اعتمدها من القائمة وقتما تبي.' },
     engagement: { opened: 'الفتح', clicked: 'النقر', note: 'فتح الإيميل والنقر عليه ما يُسجَّل بعد، عشان كذا ما نعرض نسبة.' },
   },
   studio: {

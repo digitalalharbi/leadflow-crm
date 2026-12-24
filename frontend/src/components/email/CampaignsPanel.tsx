@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarClock, Send, Users, X } from 'lucide-react'
+import { BarChart3, CalendarClock, Send, Users, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, EmptyState, ErrorState, Input, Skeleton } from '@/components/ui'
 import { ChoiceChips } from '@/components/messaging/ChoiceChips'
@@ -10,9 +10,10 @@ import { useApiError } from '@/hooks/useApiError'
 import { apiGet } from '@/lib/api'
 import { ApiError } from '@/lib/apiError'
 import {
-  approveCampaign, cancelCampaign, CAMPAIGN_PLATFORMS, CAMPAIGN_STATUSES, createCampaign, fetchCampaigns, previewAudience, startAt, type CampaignFilters, type MessageCampaign, type StartChoice,
+  approveCampaign, cancelCampaign, CAMPAIGN_PLATFORMS, CAMPAIGN_STATUSES, createCampaign, fetchCampaigns, previewAudience, resendFailed, startAt, type CampaignFilters, type MessageCampaign, type StartChoice,
 } from '@/features/messageCampaigns'
 import { projectListQuery } from '@/features/leads'
+import { CampaignReportBoard } from './CampaignReportBoard'
 
 interface TemplateOption { uuid: string; name: string }
 
@@ -32,6 +33,7 @@ export function CampaignsPanel() {
   const [project, setProject] = useState('')
   const [start, setStart] = useState<StartChoice>('now')
   const [picked, setPicked] = useState('')
+  const [openReport, setOpenReport] = useState('')
 
   const list = useQuery({ queryKey: ['message-campaigns'], queryFn: fetchCampaigns })
   const templates = useQuery({
@@ -52,6 +54,11 @@ export function CampaignsPanel() {
     mutationFn: (c: MessageCampaign) => approveCampaign(c.uuid, c.audience_count, when),
     onSuccess: () => { toast(t(when ? 'emailCampaigns.scheduledToast' : 'emailCampaigns.approved'), 'success'); refresh() },
     onError: (e) => { toast(translateError(e), 'error'); refresh() },
+  })
+  const resend = useMutation({
+    mutationFn: (uuid: string) => resendFailed(uuid),
+    onSuccess: () => { toast(t('emailCampaigns.report.drafted'), 'success'); refresh() },
+    onError: (e) => toast(translateError(e), 'error'),
   })
   const cancel = useMutation({ mutationFn: (uuid: string) => cancelCampaign(uuid), onSuccess: refresh, onError: (e) => toast(translateError(e), 'error') })
 
@@ -134,7 +141,7 @@ export function CampaignsPanel() {
                 <span className="text-[0.875rem]" data-testid={`campaign-state-${c.uuid}`}>
                   {t(`emailCampaigns.state.${c.status}`)}{c.status === 'scheduled' ? ` ${fmt(c.scheduled_at)}` : ''} · {c.status === 'done' ? t('emailCampaigns.result', { sent: c.queued_count, skipped: c.skipped_count }) : t('emailCampaigns.audience', { n: c.audience_count })}
                 </span>
-                {(c.status === 'sending' || c.status === 'done') && (
+                {(c.status === 'sending' || c.status === 'done' || c.status === 'failed') && (
                   <span className="flex w-full flex-wrap gap-1.5 text-[0.8125rem]" data-testid={`campaign-delivery-${c.uuid}`}>
                     {(['pending', 'sent', 'delivered', 'read', 'failed'] as const).map((k) => (
                       <span key={k} className="rounded-full bg-[var(--color-chrome-fill)] px-2 py-0.5 text-[var(--color-ink-muted)]" data-testid={`campaign-delivery-${c.uuid}-${k}`}>
@@ -152,6 +159,12 @@ export function CampaignsPanel() {
                     ))}
                   </span>
                 )}
+                {(c.status === 'done' || c.status === 'failed') && (
+                  <Button size="sm" variant="outline" icon={<BarChart3 className="size-4" />} aria-pressed={openReport === c.uuid} onClick={() => setOpenReport(openReport === c.uuid ? '' : c.uuid)} data-testid={`campaign-report-toggle-${c.uuid}`}>
+                    {t('emailCampaigns.report.open')}
+                  </Button>
+                )}
+                {openReport === c.uuid && <CampaignReportBoard uuid={c.uuid} onResend={() => resend.mutate(c.uuid)} resending={resend.isPending} />}
                 {c.status === 'scheduled' && (
                   <Button size="sm" variant="outline" icon={<X className="size-4" />} onClick={() => cancel.mutate(c.uuid)} data-testid={`campaign-cancel-${c.uuid}`}>
                     {t('emailCampaigns.cancelSchedule')}

@@ -3379,6 +3379,7 @@ export default {
       reports: 'التقارير',
       integrations: 'المصادر',
       development: 'التطوير',
+      tracking: 'التتبّع',
     },
     workspace: {
       total: 'إجمالي العملاء',

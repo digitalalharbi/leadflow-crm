@@ -79,6 +79,7 @@ export default {
     organization: 'Organisation', organizationHint: 'Leave blank if you only have one account',
   },
   nav: {
+    tracking: 'Tracking',
     tasks: 'Tasks',
     emails: 'Email',
     administration: 'Administration',
@@ -1635,7 +1636,7 @@ export default {
 
     title: 'Overview', subtitle: "Your team's activity at a glance",
     totalLeads: 'Total leads', newLeads: 'New leads', qualified: 'Qualified',
-    appointments: 'Appointments', won: 'Won', lost: 'Lost', conversionRate: 'Conversion rate',
+    appointments: 'Appointments', won: 'Won', lost: 'Lost', invalid: 'Invalid', no_response: 'No response', conversionRate: 'Conversion rate',
     hotLeads: 'Hot leads', unassigned: 'Awaiting assignment', todayTitle: "Today's tasks", funnelTitle: 'Funnel summary',
     newToday: 'new today', followUpsToday: 'due today', followUpsOverdue: 'overdue',
     appointmentsCount: 'appointments', byPlatform: 'Leads by platform',

@@ -114,7 +114,7 @@ export default {
     sla: { ok: 'On time', due_soon: 'Reply soon', breached: 'Past the window', done: 'Answered' },
   },
   conversation: {
-    transaction: { buy: 'Buy', rent: 'Rent' },
+    transaction: { buy: 'Buy', rent: 'Rent', invest: 'Invest' },
     payment: { cash: 'Cash', financing: 'Financing' },
     purpose: { residence: 'Residence', investment: 'Investment' },
     reservation: { ready: 'Ready to reserve', interested: 'Asking about reserving' },
@@ -3195,7 +3195,33 @@ export default {
     },
   },
 
+  realEstate: {
+    title: 'Real-estate opportunity', path: 'Customer path', candidates: 'Matching units', noReason: 'No reason recorded', more: '{{count}} more', less: 'Less',
+    priority: { high: 'High priority', medium: 'Medium', low: 'Low', unrated: 'Unrated', none: 'Nothing declared yet' },
+    reason: {
+      timeline_within_month: 'Buying within a month', timeline_within_3_months: 'Within 3 months', timeline_within_6_months: 'Within 6 months',
+      financing_ready: 'Financing ready', financing_in_progress: 'Financing in progress', pays_cash: 'Pays cash', budget_fits_unit: 'Budget fits the unit',
+      budget_below_unit: 'Budget below the unit', asked_for_visit: 'Asked for a visit', visit_done: 'Visited', wants_to_reserve: 'Wants to reserve',
+    },
+    milestone: {
+      inbound: 'Inbound', first_attempt: 'First attempt', contacted: 'Contacted', qualified: 'Qualified', visit_booked: 'Visit booked', visit_done: 'Visit done',
+      no_show: 'No show', negotiation: 'Offer', reservation: 'Reserved', closed: 'Closed',
+    },
+    value: { expected: 'Expected', reserved: 'Reserved', realised: 'Realised', expectedHint: 'A value a rep entered', reservedHint: 'Amount on the open reservation', realisedHint: 'From a confirmed sale only' },
+    unit: {
+      none: 'No unit chosen yet', unverified: 'Availability not confirmed', verifiedBy: 'Confirmed by {{source}} · {{at}}', cannotOffer: 'This unit cannot be offered',
+      source: { manual: 'Project team', inventory_feed: 'Inventory system', developer_confirmed: 'Developer' },
+    },
+    task: { task: 'Task', follow_up: 'Follow-up' },
+    history: { status_changed: 'Stage', appointment_created: 'Visit booked', visit_updated: 'Visit', reservation_created: 'Reserved', reservation_updated: 'Reservation', won: 'Won', lost: 'Lost', assigned: 'Assigned' },
+    template: {
+      title: 'Real-estate template', on: 'On', off: 'Off', offHint: 'This project runs as the general CRM.', stages: 'Stages', holdDays: 'Hold length', capacity: 'Visits per slot',
+      noLimit: 'No limit', collisions: 'Refuse a clash of', rep_overlap: 'Rep', unit_overlap: 'Unit', buffer: 'Gap between visits', stallDays: 'Stalled after',
+      noReplyHours: 'Follow up after no reply', day: 'd', hour: 'h', minute: 'min',
+    },
+  },
   propertyUnits: {
+    unitType: 'Unit class (e.g. 2 bedrooms)',
     title: 'Units', add: 'Add a unit', edit: 'Edit the unit', filter: 'Unit status', all: 'All',
     emptyTitle: 'No units yet', emptyBody: 'Add the project\'s units to see what is left to sell and to match every lead with what suits them.',
     code: 'Unit code', type: 'Type', transaction: 'For sale or rent', sale: 'Sale', rent: 'Rent', statusLabel: 'Status',
@@ -3457,6 +3483,7 @@ export default {
     },
     transaction: 'Buy or rent',
     district: 'Preferred district',
+    unitType: 'Unit type (e.g. 2 bedrooms)', consentNote: 'Contact consent note',
     bedrooms: 'Bedrooms',
     area: 'Area (m²)',
     nationality: 'Nationality',

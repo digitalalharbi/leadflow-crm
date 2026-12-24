@@ -41,7 +41,7 @@ class Qualification
             'not_required' => 'غير مطلوب',
             'unknown' => 'غير محدد',
         ],
-        'transaction_type' => ['buy' => 'شراء', 'rent' => 'إيجار'],
+        'transaction_type' => ['buy' => 'شراء', 'rent' => 'إيجار', 'invest' => 'استثمار'],
         'preferred_channel' => ['whatsapp' => 'واتساب', 'call' => 'اتصال', 'email' => 'بريد'],
         'purchase_timeline' => [
             'within_month' => 'خلال شهر',

@@ -183,7 +183,7 @@ export default {
     sla: { ok: 'في الوقت', due_soon: 'ردّ قريبًا', breached: 'تجاوز المهلة', done: 'تم الرد' },
   },
   conversation: {
-    transaction: { buy: 'شراء', rent: 'إيجار' },
+    transaction: { buy: 'شراء', rent: 'إيجار', invest: 'استثمار' },
     payment: { cash: 'كاش', financing: 'تمويل' },
     purpose: { residence: 'سكن', investment: 'استثمار' },
     reservation: { ready: 'جاهز للحجز', interested: 'يسأل عن الحجز' },
@@ -3468,10 +3468,35 @@ export default {
     },
   },
 
+  realEstate: {
+    title: 'الفرصة العقارية', path: 'مسار العميل', candidates: 'وحدات مناسبة', noReason: 'بلا سبب مسجّل', more: 'و{{count}} أخرى', less: 'أقل',
+    priority: { high: 'أولوية عالية', medium: 'متوسطة', low: 'منخفضة', unrated: 'غير مقيّم', none: 'لا معلومات مُعلنة بعد' },
+    reason: {
+      timeline_within_month: 'يشتري خلال شهر', timeline_within_3_months: 'خلال 3 أشهر', timeline_within_6_months: 'خلال 6 أشهر',
+      financing_ready: 'التمويل جاهز', financing_in_progress: 'التمويل جارٍ', pays_cash: 'دفع نقدي', budget_fits_unit: 'الميزانية تناسب الوحدة',
+      budget_below_unit: 'الميزانية أقل من الوحدة', asked_for_visit: 'طلب زيارة', visit_done: 'زار الموقع', wants_to_reserve: 'يريد الحجز',
+    },
+    milestone: {
+      inbound: 'وارد', first_attempt: 'أول محاولة', contacted: 'تم التواصل', qualified: 'مؤهل', visit_booked: 'موعد زيارة', visit_done: 'زيارة تمت',
+      no_show: 'لم يحضر', negotiation: 'عرض وتفاوض', reservation: 'حجز', closed: 'إغلاق',
+    },
+    value: { expected: 'المتوقعة', reserved: 'محجوز', realised: 'محقق', expectedHint: 'قيمة أدخلها المندوب', reservedHint: 'مبلغ الحجز المفتوح', realisedHint: 'من صفقة مؤكدة فقط' },
+    unit: {
+      none: 'لم تُحدَّد وحدة بعد', unverified: 'التوفر غير مؤكد', verifiedBy: 'أكّده: {{source}} · {{at}}', cannotOffer: 'الوحدة غير متاحة للعرض',
+      source: { manual: 'فريق المشروع', inventory_feed: 'نظام المخزون', developer_confirmed: 'المطوّر' },
+    },
+    task: { task: 'مهمة', follow_up: 'متابعة' },
+    history: { status_changed: 'المرحلة', appointment_created: 'موعد', visit_updated: 'زيارة', reservation_created: 'حجز', reservation_updated: 'الحجز', won: 'صفقة ناجحة', lost: 'خسارة', assigned: 'إسناد' },
+    template: {
+      title: 'قالب العقار', on: 'يعمل', off: 'متوقف', offHint: 'المشروع يعمل كنظام عام.', stages: 'المراحل', holdDays: 'مدة الحجز', capacity: 'سعة الزيارات في الموعد',
+      noLimit: 'بلا حد', collisions: 'يُمنع تعارض', rep_overlap: 'المندوب', unit_overlap: 'الوحدة', buffer: 'فاصل بين الزيارات', stallDays: 'تعثّر بعد',
+      noReplyHours: 'متابعة بلا رد بعد', day: 'يوم', hour: 'ساعة', minute: 'د',
+    },
+  },
   propertyUnits: {
     title: 'الوحدات', add: 'إضافة وحدة', edit: 'تعديل الوحدة', filter: 'حالة الوحدة', all: 'الكل',
     emptyTitle: 'لا وحدات بعد', emptyBody: 'أضف وحدات المشروع ليظهر ما تبقّى للبيع وليُطابَق كل عميل مع ما يناسبه.',
-    code: 'رمز الوحدة', type: 'النوع', transaction: 'للبيع أو الإيجار', sale: 'بيع', rent: 'إيجار', statusLabel: 'الحالة',
+    unitType: 'تصنيف الوحدة (مثلًا غرفتين)', code: 'رمز الوحدة', type: 'النوع', transaction: 'للبيع أو الإيجار', sale: 'بيع', rent: 'إيجار', statusLabel: 'الحالة',
     price: 'السعر', area: 'المساحة (م²)', bedrooms: 'الغرف', bathrooms: 'دورات المياه', city: 'المدينة', district: 'الحي',
     status: { available: 'متاحة', reserved: 'محجوزة', sold: 'مباعة', rented: 'مؤجرة', hidden: 'مخفية' },
     types: { apartment: 'شقة', villa: 'فيلا', townhouse: 'تاون هاوس', duplex: 'دوبلكس', land: 'أرض', office: 'مكتب', shop: 'محل', other: 'أخرى' },
@@ -3730,6 +3755,7 @@ export default {
     },
     transaction: 'شراء أم إيجار',
     district: 'الحي المفضل',
+    unitType: 'نوع الوحدة (مثلًا غرفتين)', consentNote: 'ملاحظة الموافقة على التواصل',
     bedrooms: 'عدد الغرف',
     area: 'المساحة (م²)',
     nationality: 'الجنسية',

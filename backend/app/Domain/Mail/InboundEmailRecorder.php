@@ -2,6 +2,7 @@
 
 namespace App\Domain\Mail;
 
+use App\Domain\Notifications\ImportantAlerts;
 use App\Enums\ActivityType;
 use App\Enums\MessageChannel;
 use App\Enums\MessageDirection;
@@ -70,6 +71,7 @@ class InboundEmailRecorder
         if ($isReply) {
             $lead->stopWaitingForReply();
             LeadReplied::dispatch($lead, null, ['channel' => 'email']);
+            ImportantAlerts::customerReplied($lead, 'email');
         }
 
         return 'recorded';

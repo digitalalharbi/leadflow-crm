@@ -120,7 +120,7 @@ class SendPreflight
         $checks[] = ['key' => 'opt_out', 'level' => $lead->acceptsWhatsapp() ? self::OK : self::BLOCK];
 
         // Free text and files need the customer's window; a saved template may open one. The mock keeps its demo leniency.
-        $live = $connected && in_array($this->whatsapp->providerFor($integration)->key(), ['whatsapp_cloud', 'wsla'], true);
+        $live = $connected && $this->whatsapp->registry()->can($this->whatsapp->providerFor($integration)->key(), 'window_enforced');
         $freeText = ! $asTemplate && ($kind === null || in_array($kind, [SendSpec::TEXT, SendSpec::DOCUMENT], true));
         $moment = $at ?? now();
         $open = $at !== null ? $this->sender->windowOpenAt($lead, $at) : $this->sender->windowOpen($lead);

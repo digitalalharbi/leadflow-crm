@@ -84,6 +84,7 @@ class ProductionReadiness
             $workspace ? $this->twilio($rows, $last) : $this->perWorkspace('twilio'),
             $workspace ? $this->ads($rows, $last) : $this->perWorkspace('ads'),
             $workspace ? $this->email($rows, $last) : $this->perWorkspace('email'),
+            $workspace ? $this->communications() : $this->perWorkspace('communications'),
             $workspace ? $this->claude() : $this->perWorkspace('claude'),
             $workspace ? $this->calendar() : $this->perWorkspace('calendar'),
         ];
@@ -162,6 +163,8 @@ class ProductionReadiness
                 'google' => ! $workspace && $item['status'] === self::LIVE ? ['state' => IntegrationState::LIVE_VERIFIED, 'evidence' => []] : $ladder->integration($health('google_sheets'), $last['google'] ?? null),
                 'whatsapp' => $ladder->integration($health('whatsapp'), $last['whatsapp'] ?? null),
                 'twilio' => $ladder->integration($health('calls'), $last['twilio'] ?? null),
+                // The best of the two customer channels: the row is as proven as the channel that has been seen working.
+                'communications' => $ladder->best(array_values(array_filter([$health('whatsapp'), $health('email')])), null),
                 'email' => $ladder->integration($health('email'), $last['email'] ?? null),
                 'ads' => $ladder->best(
                     array_values(array_filter(array_map($health, ['meta', 'tiktok', 'google_ads', 'snapchat', 'linkedin']))),
@@ -434,6 +437,23 @@ class ProductionReadiness
             'opened_by_a_customer' => $proven,
             'replies_routed' => $replies,
         ], commissionable: true, last: $last['email'] ?? null);
+    }
+
+    /**
+     * The communication centre as one row: can this workspace reach a customer at all, and through what.
+     * Ready when either channel has real credentials; never more, because a message nobody has seen arrive
+     * proves nothing (the channel rows above carry that proof).
+     */
+    private function communications(): array
+    {
+        $whatsapp = $this->whatsapp->isLive($this->whatsapp->integration());
+        $email = app(EmailManager::class)->provider() !== 'mock';
+        $status = $whatsapp || $email ? self::READY : self::EXTERNAL;
+
+        return $this->item('communications', $status, $status === self::READY ? 'awaiting_first_event' : 'credentials_missing', [
+            'whatsapp_credentials' => $whatsapp,
+            'email_server' => $email,
+        ], commissionable: false);
     }
 
     /**

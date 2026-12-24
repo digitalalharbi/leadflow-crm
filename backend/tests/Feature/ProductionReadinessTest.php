@@ -75,7 +75,7 @@ class ProductionReadinessTest extends TestCase
         );
 
         $this->assertSame(
-            ['vps', 'domain', 'google', 'mail', 'google_login', 'automation', 'landing', 'reports', 'whatsapp', 'twilio', 'ads', 'email', 'claude', 'calendar'],
+            ['vps', 'domain', 'google', 'mail', 'google_login', 'automation', 'landing', 'reports', 'whatsapp', 'twilio', 'ads', 'email', 'communications', 'claude', 'calendar'],
             $items->pluck('key')->all(),
         );
 

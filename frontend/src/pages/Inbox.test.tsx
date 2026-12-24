@@ -6,8 +6,32 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { InboxPage } from './Inbox'
 
 const post = vi.fn().mockResolvedValue({ done: 1, skipped: [] })
+const { CHANNELS, TIMELINE } = vi.hoisted(() => ({
+  CHANNELS: {
+    whatsapp: {
+      provider: 'whatsapp_cloud', label: 'Meta Cloud API', official: true, state: 'awaiting_credentials', can_send: false, templates: { active: 2, approved: 1 }, catalogue: [],
+      capabilities: { text: 'yes', template: 'yes', document: 'yes', inbound_webhook: 'yes', delivery_receipts: 'yes', referral_attribution: 'conditional' },
+    },
+    email: { provider: 'mock', state: 'sandbox', can_send: true, replies_tracked: false },
+    rules: { whatsapp_window_hours: 24, template_only_outside_window: true, opt_out_respected: true, per_lead_per_minute: 10, quiet_hours: { enabled: true, start: '21:00', end: '08:00' } },
+    approvals: { waiting: 2 },
+  },
+  TIMELINE: {
+    items: [
+      { type: 'message', at: '2026-12-01T13:00:00Z', message: { id: 'm2', direction: 'inbound', channel: 'whatsapp', message_type: 'text', template_name: null, body: 'ردّ العميل', status: 'received', sent_at: null, delivered_at: null, read_at: null, failed_at: null, failure_code: null, failure_reason: null, created_at: '2026-12-01T13:00:00Z' } },
+      { type: 'note', at: '2026-12-01T12:00:00Z', note: { id: 'n1', body: 'ملاحظة الفريق', user: { id: 'u1', name: 'عضو' }, created_at: '2026-12-01T12:00:00Z' } },
+    ],
+    counts: { all: 2, whatsapp: 1, email: 0, note: 1 },
+    kind: 'all',
+    meta: { page: 1, per_page: 30, total: 2, has_more: false },
+  },
+}))
 vi.mock('@/lib/api', () => ({
-  apiGet: vi.fn().mockResolvedValue({ show: { all: 9, awaiting: 3, unread: 2 }, where: { open: 9, snoozed: 1, closed: 0 }, channel: { all: 9, whatsapp: 7, email: 2 }, who: { all: 9, mine: 4, unassigned: 5 } }),
+  apiGet: vi.fn((path: string) => Promise.resolve(
+    path === '/communications/channels' ? CHANNELS
+      : path.endsWith('/timeline') ? TIMELINE
+        : { show: { all: 9, awaiting: 3, unread: 2 }, where: { open: 9, snoozed: 1, closed: 0 }, channel: { all: 9, whatsapp: 7, email: 2 }, who: { all: 9, mine: 4, unassigned: 5 } },
+  )),
   apiPost: (...args: unknown[]) => post(...args),
   apiGetPaginated: vi.fn().mockResolvedValue({
     data: [{ lead: { id: 'l1', full_name: 'عميل' }, owner: null, owner_id: null, stage: 'new', unread: true, snoozed_until: null, closed: false, channel: 'whatsapp', direction: 'inbound', awaiting_reply: true, qualification: null, sla: { state: 'breached', target_minutes: 30, deadline: '2020-01-01T00:00:00Z', minutes_left: -90 }, preview: 'هلا', at: null }],
@@ -37,8 +61,18 @@ describe('Inbox', () => {
     expect(screen.getByTestId('inbox-channel-email')).toHaveTextContent('2')
     expect(screen.getByTestId('inbox-who-unassigned')).toHaveTextContent('5')
     expect(screen.getByTestId('inbox-sla')).toHaveAttribute('data-state', 'breached')
+    // A channel without credentials says it is waiting for them; a sandbox says it is one.
+    expect(await screen.findByTestId('channel-whatsapp-state')).toHaveTextContent('بانتظار الاعتماد')
+    expect(screen.getByTestId('channel-email-state')).toHaveTextContent('تجريبي')
+    expect(screen.getByTestId('cap-referral_attribution')).toHaveAttribute('data-value', 'conditional')
+    expect(screen.getByTestId('approvals-waiting')).toHaveTextContent('2')
     await userEvent.click(screen.getByTestId('inbox-item'))
     await waitFor(() => expect(post).toHaveBeenCalledWith('/inbox/l1/state', { action: 'read' }))
+    // The drawer holds the person's whole timeline: the customer's message and the team's note, each chip with its count.
+    expect(await screen.findByTestId('timeline-note')).toHaveTextContent('ملاحظة الفريق')
+    expect(screen.getByTestId('thread-inbound')).toHaveTextContent('ردّ العميل')
+    expect(screen.getByTestId('timeline-kind-note')).toHaveTextContent('1')
+    expect(screen.getByTestId('timeline-kind-all')).toHaveTextContent('2')
     await userEvent.click(await screen.findByTestId('inbox-close'))
     expect(post).toHaveBeenCalledWith('/inbox/l1/state', { action: 'close' })
   })

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { AlarmClock, Archive, Inbox as InboxIcon, Mail, MessageCircle, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { apiGetPaginated } from '@/lib/api'
+import { ChannelStatusStrip } from '@/components/communications/ChannelStatusStrip'
 import { AutoRepliesDrawer } from '@/components/inbox/AutoRepliesDrawer'
 import { InboxBulkBar } from '@/components/inbox/InboxBulkBar'
 import { ThreadCard } from '@/components/inbox/ThreadCard'
@@ -78,6 +79,8 @@ export function InboxPage() {
           <Button size="sm" variant="outline" icon={<Sparkles className="size-4" />} onClick={() => setAutoOpen(true)} data-testid="inbox-auto-replies">{t('inbox.auto.title')}</Button>
         )}
       />
+
+      <ChannelStatusStrip />
 
       <div className="mb-4 flex flex-wrap items-center gap-2" data-testid="inbox-chips">
         {SHOW.map((value) => (

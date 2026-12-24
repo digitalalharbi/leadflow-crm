@@ -6,6 +6,7 @@ use App\Domain\Automation\ConsentSignals;
 use App\Domain\Automation\Recovery;
 use App\Domain\Contacts\Opportunities;
 use App\Domain\Inbox\AutoReplies;
+use App\Domain\Notifications\ImportantAlerts;
 use App\Domain\Privacy\SuppressionList;
 use App\Domain\Tracking\Forms\WhatsappAttribution;
 use App\Domain\Tracking\WhatsappLedger;
@@ -210,6 +211,7 @@ class InboundWhatsappProcessor
         if ($isReply) {
             $lead->stopWaitingForReply();
             LeadReplied::dispatch($lead, null, ['channel' => 'whatsapp']);
+            ImportantAlerts::customerReplied($lead, 'whatsapp');
         }
 
         if ($before !== $lead->score) {

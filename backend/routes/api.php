@@ -30,6 +30,7 @@ use App\Http\Controllers\Api\V1\CampaignController;
 use App\Http\Controllers\Api\V1\CampaignSpendController;
 use App\Http\Controllers\Api\V1\ClientRuleController;
 use App\Http\Controllers\Api\V1\CommandCenterController;
+use App\Http\Controllers\Api\V1\CommunicationsController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\ContactCoverageController;
 use App\Http\Controllers\Api\V1\ContactSequenceController;
@@ -470,6 +471,10 @@ Route::prefix('v1')->group(function () {
 
             // Whether messaging is available at all, for anyone who works leads.
             Route::get('/whatsapp/capability', [WhatsappSettingsController::class, 'capability']);
+
+            // The communication centre: a person's whole timeline, and where each channel stands.
+            Route::get('/leads/{uuid}/timeline', [CommunicationsController::class, 'timeline']);
+            Route::get('/communications/channels', [CommunicationsController::class, 'channels']);
 
             // Every conversation in one list
             Route::get('/inbox', [InboxController::class, 'index']);

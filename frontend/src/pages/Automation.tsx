@@ -26,6 +26,7 @@ import { ActionHistory } from '@/components/automation/ActionHistory'
 import { AgentsPanel, RoutinesPanel, ScoringCard } from '@/components/automation/CentrePanels'
 import { RuleEditor } from '@/features/automation/RuleEditor'
 import { RuleFlow } from '@/components/automation/RuleFlow'
+import { ContactSequencePanel } from '@/components/automation/ContactSequencePanel'
 import { QueryPanel, useStalled } from '@/components/automation/QueryPanel'
 import { Hint } from '@/components/boards/Hint'
 
@@ -55,7 +56,7 @@ export function AutomationPage() {
   // An alert links here with `?tab=history&rule=<id>`: open that rule's history.
   const [params] = useSearchParams()
   const linkedRule = /^[0-9a-f-]{36}$/i.test(params.get('rule') ?? '') ? (params.get('rule') as string) : ''
-  const [tab, setTab] = useState<'rules' | 'history' | 'routines' | 'agents'>(params.get('tab') === 'history' ? 'history' : 'rules')
+  const [tab, setTab] = useState<'rules' | 'history' | 'routines' | 'agents' | 'sequence'>(params.get('tab') === 'history' ? 'history' : 'rules')
   const [days, setDays] = useState(7)
   const [search, setSearch] = useState('')
   const [showAllTemplates, setShowAllTemplates] = useState(false)
@@ -191,6 +192,7 @@ export function AutomationPage() {
                 { key: 'history', label: t('automation.tabs.history') },
                 { key: 'routines', label: t('automation.tabs.routines') },
                 { key: 'agents', label: t('automation.tabs.agents') },
+                { key: 'sequence', label: t('automation.tabs.sequence') },
               ]}
             />
             <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => setEditing('new')}>
@@ -351,6 +353,7 @@ export function AutomationPage() {
       {tab === 'history' && <ActionHistory key={`${historyResult}:${historyReason}`} initialResult={historyResult} initialReason={historyReason} initialRule={linkedRule} />}
       {tab === 'routines' && <RoutinesPanel />}
       {tab === 'agents' && <AgentsPanel />}
+      {tab === 'sequence' && <ContactSequencePanel />}
 
       <EnableSheet
         rule={enabling}

@@ -30,11 +30,12 @@ final class TriggerVocabulary
         'SlaBreached' => ['trigger' => 'lead.sla_breached', 'aliases' => [], 'label' => 'تجاوز مهلة المتابعة'],
         'DealWon' => ['trigger' => 'lead.won', 'aliases' => ['lead.sale_completed'], 'label' => 'صفقة ناجحة'],
         'DealLost' => ['trigger' => 'lead.lost', 'aliases' => [], 'label' => 'صفقة مفقودة'],
+        'ContactExhausted' => ['trigger' => 'lead.contact_exhausted', 'aliases' => [], 'label' => 'انتهت محاولات التواصل بلا رد'],
         'ConsentRevoked' => ['trigger' => 'lead.consent_revoked', 'aliases' => [], 'label' => 'سحب العميل موافقته'],
     ];
 
     /** The triggers that did not exist before the vocabulary, with their own signals. */
-    public const NEW_TRIGGERS = ['lead.qualification_changed', 'lead.consent_revoked', 'lead.followup_due'];
+    public const NEW_TRIGGERS = ['lead.qualification_changed', 'lead.consent_revoked', 'lead.followup_due', 'lead.contact_exhausted'];
 
     /** @return list<array{event:string, trigger:string, aliases:list<string>, label:string}> */
     public static function all(): array

@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiPatch, apiPost } from '@/lib/api'
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from '@/lib/api'
 
 /**
  * Rules the workspace writes, and the vocabulary it may write them in.
@@ -466,3 +466,37 @@ export function fetchProjectThresholds(projectId: string) {
 export function updateProjectThresholds(projectId: string, values: Partial<Record<ThresholdKey, number | null>>) {
   return apiPatch<{ thresholds: Thresholds }>(`/projects/${projectId}/thresholds`, values)
 }
+
+/** The follow-up sequence: how many times and how far apart a lead is tried before it goes to the manager. */
+export interface ContactSequence {
+  id: string | null
+  is_enabled: boolean
+  first_due_minutes: number
+  gaps: number[]
+  max_attempts: number
+  working_hours_only: boolean
+  missed_grace_minutes: number
+  max_missed: number
+  version: number
+}
+
+export type SequenceStatus = 'active' | 'completed' | 'stopped' | 'exhausted' | 'failed'
+
+export interface SequenceRun {
+  id: string
+  status: SequenceStatus
+  stop_reason: string | null
+  attempts: number
+  missed: number
+  next_due_at: string | null
+  last_error: string | null
+  lead: { id: string | null; name: string | null }
+}
+
+export const fetchSequence = () => apiGet<{ sequence: ContactSequence; stats: Record<SequenceStatus, number> }>('/automation/sequence')
+
+export const saveSequence = (patch: Partial<Omit<ContactSequence, 'id' | 'version'>>) => apiPut<{ sequence: ContactSequence }>('/automation/sequence', patch)
+
+export const fetchSequenceRuns = (status = '') => apiGet<{ runs: SequenceRun[] }>('/automation/sequence/runs', status ? { status } : {})
+
+export const retrySequenceRun = (id: string) => apiPost<{ run: { id: string; status: string } }>(`/automation/sequence/runs/${id}/retry`, {})

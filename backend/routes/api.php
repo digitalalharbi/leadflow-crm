@@ -30,6 +30,7 @@ use App\Http\Controllers\Api\V1\CampaignSpendController;
 use App\Http\Controllers\Api\V1\ClientRuleController;
 use App\Http\Controllers\Api\V1\CommandCenterController;
 use App\Http\Controllers\Api\V1\CompanyController;
+use App\Http\Controllers\Api\V1\ContactSequenceController;
 use App\Http\Controllers\Api\V1\CreativeController;
 use App\Http\Controllers\Api\V1\CustomAgentController;
 use App\Http\Controllers\Api\V1\DashboardController;
@@ -550,6 +551,10 @@ Route::prefix('v1')->group(function () {
             Route::get('/automation/rules/{uuid}/preview', [AutomationRuleController::class, 'preview']);
             Route::get('/automation/rules/{uuid}/simulate', [AutomationRuleController::class, 'simulate']);
             Route::get('/automation/rules/{uuid}/dry-run/{leadUuid}', [AutomationRuleController::class, 'dryRun'])->whereUuid(['uuid', 'leadUuid']);
+            Route::get('/automation/sequence', [ContactSequenceController::class, 'show']);
+            Route::put('/automation/sequence', [ContactSequenceController::class, 'update']);
+            Route::get('/automation/sequence/runs', [ContactSequenceController::class, 'runs']);
+            Route::post('/automation/sequence/runs/{uuid}/retry', [ContactSequenceController::class, 'retry'])->whereUuid('uuid');
             Route::post('/automation/dry-run', [AutomationRuleController::class, 'draftDryRun']);
             Route::post('/automation/rules/{uuid}/duplicate', [AutomationRuleController::class, 'duplicate']);
             Route::get('/leads/{leadUuid}/automation-runs', [AutomationRuleController::class, 'runsForLead']);

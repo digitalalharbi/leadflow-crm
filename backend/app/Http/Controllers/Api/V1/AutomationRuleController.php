@@ -63,7 +63,7 @@ class AutomationRuleController extends Controller
         'lead.reservation_updated', 'lead.reservation_expiring', 'lead.reservation_cancelled', 'lead.sale_completed',
         'lead.task_due', 'lead.task_overdue',
         // The unified vocabulary's moments that had no trigger of their own (see TriggerVocabulary).
-        'lead.qualification_changed', 'lead.consent_revoked', 'lead.followup_due',
+        'lead.qualification_changed', 'lead.consent_revoked', 'lead.followup_due', 'lead.contact_exhausted',
         AutomationRule::TRIGGER_SCHEDULE,
     ];
 

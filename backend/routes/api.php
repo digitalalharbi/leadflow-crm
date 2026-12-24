@@ -129,6 +129,7 @@ use App\Http\Controllers\Api\V1\TrackingHealthController;
 use App\Http\Controllers\Api\V1\TrackingLinkController;
 use App\Http\Controllers\Api\V1\TrackingOriginsController;
 use App\Http\Controllers\Api\V1\TwilioStatusController;
+use App\Http\Controllers\Api\V1\UnassignedLeadController;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\WebhookController;
 use App\Http\Controllers\Api\V1\WebhookSubscriptionController;
@@ -433,6 +434,8 @@ Route::prefix('v1')->group(function () {
             Route::patch('/leads/{uuid}', [LeadController::class, 'update']);
             Route::delete('/leads/{uuid}', [LeadController::class, 'destroy']);
             Route::post('/leads/{uuid}/assign', [LeadController::class, 'assign']);
+            Route::post('/leads/{uuid}/claim', [UnassignedLeadController::class, 'claim']);
+            Route::post('/leads/unassigned/distribute', [UnassignedLeadController::class, 'distribute']);
             Route::post('/leads/{uuid}/status', [LeadController::class, 'changeStatus']);
             Route::post('/leads/{uuid}/temperature', [LeadController::class, 'changeTemperature']);
             Route::put('/leads/{uuid}/tags', [LeadController::class, 'setTags']);

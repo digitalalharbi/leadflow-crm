@@ -26,6 +26,10 @@ class UserResource extends JsonResource
             // Empty means every city; one means an equal share.
             'covers_cities' => $this->covers_cities ?? [],
             'assignment_weight' => (int) ($this->assignment_weight ?? 1),
+            'max_open_leads' => $this->max_open_leads,
+            'work_days' => $this->work_days,
+            'work_starts_at' => $this->work_starts_at,
+            'work_ends_at' => $this->work_ends_at,
             'handles' => $this->handles ?? [],
             // The projects a project-scoped role was given; empty for everybody else.
             'partner' => $this->whenLoaded('partner', fn () => $this->partner ? ['id' => $this->partner->uuid, 'name' => $this->partner->name] : null, null),

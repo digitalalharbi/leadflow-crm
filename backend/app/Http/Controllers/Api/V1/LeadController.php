@@ -463,6 +463,11 @@ class LeadController extends Controller
             if (! $assignee) {
                 throw ValidationException::withMessages(['assigned_to' => ['This user is not available.']]);
             }
+
+            // Never beyond the project: a person who cannot see the lead's project cannot be given its lead.
+            if (! $assignee->reaches($lead->project_id)) {
+                throw ValidationException::withMessages(['assigned_to' => ['This user does not work on the lead\'s project.']]);
+            }
         }
 
         $this->assignment->assign($lead, $assignee, $request->user());

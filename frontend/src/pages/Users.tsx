@@ -41,6 +41,10 @@ export function UsersPage() {
   const [currentPassword, setCurrentPassword] = useState('')
   const [cities, setCities] = useState('')
   const [weight, setWeight] = useState('1')
+  const [maxOpen, setMaxOpen] = useState('')
+  const [workDays, setWorkDays] = useState<number[]>([])
+  const [workStart, setWorkStart] = useState('09:00')
+  const [workEnd, setWorkEnd] = useState('17:00')
   const [speaks, setSpeaks] = useState<string[]>([])
   const [handles, setHandles] = useState<('buy' | 'rent')[]>([])
   const [projectIds, setProjectIds] = useState<string[]>([])
@@ -110,6 +114,11 @@ export function UsersPage() {
       .map((city) => city.trim())
       .filter(Boolean),
     assignment_weight: Number(weight) || 1,
+    // A ceiling of open leads (empty: none) and the person's own hours (no day ticked: the workspace's).
+    max_open_leads: maxOpen.trim() === '' ? null : Math.max(1, Number(maxOpen) || 1),
+    work_days: workDays.length ? workDays : null,
+    work_starts_at: workDays.length ? workStart : null,
+    work_ends_at: workDays.length ? workEnd : null,
     speaks,
     handles,
   })
@@ -183,6 +192,10 @@ export function UsersPage() {
     setAllProjects(false)
     setCities('')
     setWeight('1')
+    setMaxOpen('')
+    setWorkDays([])
+    setWorkStart('09:00')
+    setWorkEnd('17:00')
     setSpeaks([])
     setProjectIds([])
     setPartnerId('')
@@ -195,6 +208,10 @@ export function UsersPage() {
     setForm({ name: user.name, email: user.email, password: '', role: user.access_role ? `custom:${user.access_role}` : user.role, phone: user.phone ?? '' })
     setCities((user.covers_cities ?? []).join('، '))
     setWeight(String(user.assignment_weight ?? 1))
+    setMaxOpen(user.max_open_leads ? String(user.max_open_leads) : '')
+    setWorkDays(user.work_days ?? [])
+    setWorkStart(user.work_starts_at ?? '09:00')
+    setWorkEnd(user.work_ends_at ?? '17:00')
     setSpeaks(user.speaks ?? [])
     setHandles(user.handles ?? [])
     setProjectIds(user.project_ids ?? [])
@@ -437,6 +454,55 @@ export function UsersPage() {
                 onChange={(e) => setWeight(e.target.value)}
               />
             </div>
+          )}
+
+          {/* A ceiling of open leads, and the person's own hours: both narrow who a new lead goes to. */}
+          {editing && (
+            <fieldset className="space-y-2" data-testid="rep-capacity">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Input
+                  type="number"
+                  min="1"
+                  dir="ltr"
+                  label={t('users.maxOpen')}
+                  hint={t('users.maxOpenHint')}
+                  value={maxOpen}
+                  data-testid="max-open-leads"
+                  error={fieldErrors.max_open_leads}
+                  onChange={(e) => setMaxOpen(e.target.value)}
+                />
+                <div className="space-y-1">
+                  <span className="t-small flex items-center gap-1 font-medium">{t('users.ownHours')}<Hint text={t('users.ownHoursHint')} /></span>
+                  <div className="flex flex-wrap gap-1.5" data-testid="rep-work-days">
+                    {[7, 1, 2, 3, 4, 5, 6].map((iso) => {
+                      const on = workDays.includes(iso)
+
+                      return (
+                        <button
+                          key={iso}
+                          type="button"
+                          aria-pressed={on}
+                          data-testid={`rep-work-day-${iso}`}
+                          onClick={() => setWorkDays((prev) => (on ? prev.filter((d) => d !== iso) : [...prev, iso].sort((a, b) => a - b)))}
+                          className={cn(
+                            'pressable rounded-full border px-2.5 py-0.5 text-[0.875rem]',
+                            on ? 'border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-ink)]' : 'border-[var(--color-border)] text-[var(--color-ink-muted)]',
+                          )}
+                        >
+                          {t(`users.day.${iso}`)}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              </div>
+              {workDays.length > 0 && (
+                <div className="grid grid-cols-2 gap-4">
+                  <Input type="time" dir="ltr" label={t('settings.workStarts')} value={workStart} data-testid="rep-work-starts" error={fieldErrors.work_starts_at} onChange={(e) => setWorkStart(e.target.value)} />
+                  <Input type="time" dir="ltr" label={t('settings.workEnds')} value={workEnd} data-testid="rep-work-ends" error={fieldErrors.work_ends_at} onChange={(e) => setWorkEnd(e.target.value)} />
+                </div>
+              )}
+            </fieldset>
           )}
 
           {/*

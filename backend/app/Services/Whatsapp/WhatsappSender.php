@@ -11,6 +11,7 @@ use App\Enums\MessageStatus;
 use App\Jobs\PollWslaMessageStatus;
 use App\Jobs\RetryWhatsappMessage;
 use App\Jobs\SendScheduledWhatsappMessage;
+use App\Jobs\TransmitWhatsappMessage;
 use App\Models\Integration;
 use App\Models\Lead;
 use App\Models\LeadMessage;
@@ -18,10 +19,11 @@ use App\Models\MessageTemplate;
 use App\Models\ProjectFile;
 use App\Models\User;
 use App\Services\Leads\ActivityLogger;
-use App\Services\Leads\PhoneNormalizer;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -53,7 +55,7 @@ class WhatsappSender
 
     public function __construct(
         private WhatsappManager $manager,
-        private PhoneNormalizer $phones,
+        private WhatsappNumber $numbers,
         private ActivityLogger $activities,
         private TemplateRenderer $renderer,
     ) {}
@@ -76,16 +78,61 @@ class WhatsappSender
     }
 
     /**
+     * Whether free text may go out, proven: our own record of what the customer sent, or — when that says no and the
+     * provider can answer — the provider's own `check-window`. An answer that does not say "open" in a field we
+     * recognise, or no answer, is "not proven", and not proven means template only.
+     */
+    public function windowProven(Lead $lead, Integration $integration, WhatsappProviderInterface $provider, string $to): bool
+    {
+        if ($this->windowOpen($lead)) {
+            return true;
+        }
+
+        return $provider instanceof WslaWhatsappProvider
+            && $provider->checkWindow($integration, $to)['open'] === true;
+    }
+
+    /**
+     * An image, video, audio file or document from a project file, sent as a file the customer opens in WhatsApp.
+     *
+     * Free-form, so it needs the window; the type and size are checked here against WhatsApp's own limits and a file
+     * that cannot arrive is refused in words, before a message row exists or anything is uploaded.
+     *
+     * @throws RuntimeException
+     */
+    public function sendMedia(Lead $lead, ProjectFile $file, ?string $caption = null, ?User $actor = null, bool $deferred = false, ?string $idempotencyKey = null): LeadMessage
+    {
+        $mime = (string) ($file->mime ?: 'application/octet-stream');
+        $kind = MediaLimits::kindOf($mime);
+        $disk = Storage::disk('local');
+        $check = MediaLimits::check($kind, $mime, $file->path && $disk->exists((string) $file->path) ? (int) $disk->size((string) $file->path) : 0);
+
+        if (! $check['ok']) {
+            throw new RuntimeException($check['reason']);
+        }
+
+        if (! $this->manager->providerFor($this->manager->integration()) instanceof SendsMedia) {
+            throw new RuntimeException('This WhatsApp connection cannot send images, video or audio.');
+        }
+
+        return $this->dispatch($lead, [
+            'message_type' => $kind,
+            'template_name' => null,
+            'body' => $caption ?: $file->name,
+        ], SendSpec::media($kind, (string) $file->path, $mime, (string) $file->name, $caption), $actor, $deferred, $idempotencyKey);
+    }
+
+    /**
      * @throws RuntimeException when the workspace or the lead cannot be messaged
      */
-    public function send(Lead $lead, string $body, ?User $actor = null, ?string $templateName = null, ?int $templateId = null): LeadMessage
+    public function send(Lead $lead, string $body, ?User $actor = null, ?string $templateName = null, ?int $templateId = null, bool $deferred = false, ?string $idempotencyKey = null): LeadMessage
     {
         return $this->dispatch($lead, [
             'message_type' => $templateName ? 'template' : 'text',
             'template_name' => $templateName,
             'message_template_id' => $templateId,
             'body' => $body,
-        ], SendSpec::text(), $actor);
+        ], SendSpec::text(), $actor, $deferred, $idempotencyKey);
     }
 
     /**
@@ -99,7 +146,7 @@ class WhatsappSender
      *
      * @throws RuntimeException
      */
-    public function sendSaved(Lead $lead, MessageTemplate $template, ?User $actor = null, ?string $bodyOverride = null): LeadMessage
+    public function sendSaved(Lead $lead, MessageTemplate $template, ?User $actor = null, ?string $bodyOverride = null, bool $deferred = false, ?string $idempotencyKey = null): LeadMessage
     {
         $body = $bodyOverride ?? $this->renderer->render($template->body, $lead, $actor);
 
@@ -117,7 +164,7 @@ class WhatsappSender
         $live = $this->manager->isLive($this->manager->integration());
 
         if ($bodyOverride !== null || ! $live || $this->windowOpen($lead)) {
-            return $this->send($lead, $body, $actor, $template->name, $template->id);
+            return $this->send($lead, $body, $actor, $template->name, $template->id, $deferred, $idempotencyKey);
         }
 
         if (blank($template->meta_template_name)) {
@@ -134,13 +181,13 @@ class WhatsappSender
             );
         }
 
-        return $this->sendTemplate($lead, $template, $actor, $body);
+        return $this->sendTemplate($lead, $template, $actor, $body, [], $deferred, $idempotencyKey);
     }
 
     /**
      * @throws RuntimeException
      */
-    private function sendTemplate(Lead $lead, MessageTemplate $template, ?User $actor, string $previewBody, array $extra = []): LeadMessage
+    private function sendTemplate(Lead $lead, MessageTemplate $template, ?User $actor, string $previewBody, array $extra = [], bool $deferred = false, ?string $idempotencyKey = null): LeadMessage
     {
         $values = $this->renderer->values($lead, $actor, null, $extra);
         $parameters = [];
@@ -176,7 +223,7 @@ class WhatsappSender
             $template->meta_template_name,
             $template->meta_language ?: 'ar',
             $parameters,
-        ), $actor);
+        ), $actor, $deferred, $idempotencyKey);
     }
 
     /**
@@ -266,7 +313,7 @@ class WhatsappSender
             throw new RuntimeException('This lead has asked not to receive WhatsApp messages.');
         }
 
-        if (! ($lead->phone_normalized ?: $this->phones->normalize((string) $lead->phone))) {
+        if (! $this->numbers->forLead($lead)) {
             throw new RuntimeException('This lead has no usable phone number.');
         }
 
@@ -296,6 +343,8 @@ class WhatsappSender
             'direction' => MessageDirection::Outbound,
             'channel' => MessageChannel::Whatsapp,
             'provider' => $this->manager->providerFor($integration)->key(),
+            'integration_id' => $integration?->id,
+            'log_reference' => self::reference(),
             'message_type' => 'text',
             'template_name' => $template?->name,
             'message_template_id' => $template?->id,
@@ -346,7 +395,8 @@ class WhatsappSender
             return true;
         };
 
-        $integration = $this->manager->integration();
+        // The connection that took it when it was scheduled, never whichever one the workspace holds by now.
+        $integration = $this->manager->integrationFor($message);
 
         if (! $this->manager->canSend($integration)) {
             return $fail('not_connected', 'WhatsApp is no longer connected for this workspace.');
@@ -356,7 +406,7 @@ class WhatsappSender
             return $fail('opted_out', 'This lead asked not to receive WhatsApp messages.');
         }
 
-        $to = $lead->phone_normalized ?: $this->phones->normalize((string) $lead->phone);
+        $to = $this->numbers->forLead($lead);
 
         if (! $to) {
             return $fail('no_phone', 'This lead has no usable phone number.');
@@ -400,13 +450,21 @@ class WhatsappSender
     /**
      * The one path every kind of message takes.
      *
+     * With `$deferred` the message is only written down (an outbox row) and a job transmits it: nothing reaches a
+     * provider inside the request or the listener that asked. With an `$idempotencyKey` the same intention asked twice
+     * is one row and one send; the second call gets the first message back.
+     *
      * @param  array{message_type:string,template_name:?string,message_template_id?:?int,body:string}  $attributes
      * @param  array<string,mixed>  $spec
      *
      * @throws RuntimeException
      */
-    private function dispatch(Lead $lead, array $attributes, array $spec, ?User $actor): LeadMessage
+    private function dispatch(Lead $lead, array $attributes, array $spec, ?User $actor, bool $deferred = false, ?string $idempotencyKey = null): LeadMessage
     {
+        if ($idempotencyKey !== null && ($existing = LeadMessage::query()->where('idempotency_key', $idempotencyKey)->first())) {
+            return $existing;
+        }
+
         $integration = $this->manager->integration();
 
         if (! $this->manager->canSend($integration)) {
@@ -434,7 +492,8 @@ class WhatsappSender
             throw new RuntimeException('Too many messages to this lead. Wait a moment before sending again.');
         }
 
-        $to = $lead->phone_normalized ?: $this->phones->normalize((string) $lead->phone);
+        // One rule for every path: the shared normaliser, then "can this be a WhatsApp number at all".
+        $to = $this->numbers->forLead($lead);
 
         if (! $to) {
             throw new RuntimeException('This lead has no usable phone number.');
@@ -454,21 +513,20 @@ class WhatsappSender
          * free: it is a rate-limit hit, and a line on the customer's history
          * that says they were contacted and the contact failed.
          *
+         * The window must be proven (our record, or the provider's own answer).
          * Applied to the live provider and to files, and not to the demo mock's
-         * plain text. That leniency is deliberate and bounded: the mock is what
-         * lets a prospect watch a message "send" on a fresh lead, and the
-         * integration is reported as unverified for exactly as long as it is
-         * the one answering. A file has no such history to preserve, so the
-         * rule holds for it everywhere.
+         * plain text: the mock is what lets a prospect watch a message "send" on
+         * a fresh lead, and the integration is reported as unverified for exactly
+         * as long as it is the one answering.
          */
         $kind = $spec['kind'] ?? SendSpec::TEXT;
 
-        $needsWindow = $kind === SendSpec::DOCUMENT
+        $needsWindow = in_array($kind, [SendSpec::DOCUMENT, SendSpec::MEDIA], true)
             || ($kind === SendSpec::TEXT && $this->manager->registry()->can($provider->key(), 'window_enforced'));
 
-        if ($needsWindow && ! $this->windowOpen($lead)) {
+        if ($needsWindow && ! $this->windowProven($lead, $integration, $provider, $to)) {
             throw new RuntimeException(
-                'This conversation is outside WhatsApp\'s 24-hour window. Only an approved template can start it.',
+                'This conversation is outside WhatsApp\'s 24-hour window, or the window cannot be proven. Only an approved template can start it.',
             );
         }
 
@@ -480,32 +538,104 @@ class WhatsappSender
          * Written before the call, not after. If the provider accepts the
          * message and we then fail to record it, the customer has been
          * contacted and the CRM says otherwise — the one inconsistency that
-         * matters here.
+         * matters here. It also carries the connection that will send it, so
+         * a later question about it goes to that connection and no other.
          */
-        $message = LeadMessage::create([
-            'lead_id' => $lead->id,
-            'user_id' => $actor?->id,
-            'direction' => MessageDirection::Outbound,
-            'channel' => MessageChannel::Whatsapp,
-            'provider' => $provider->key(),
-            'message_type' => $attributes['message_type'],
-            'template_name' => $attributes['template_name'],
-            'message_template_id' => $attributes['message_template_id'] ?? null,
-            'body' => $attributes['body'],
-            'status' => MessageStatus::Pending,
-            // The recipe, so a retry is the same message and not merely the
-            // same words.
-            'send_spec' => $spec,
-        ]);
+        try {
+            $message = LeadMessage::create([
+                'lead_id' => $lead->id,
+                'user_id' => $actor?->id,
+                'direction' => MessageDirection::Outbound,
+                'channel' => MessageChannel::Whatsapp,
+                'provider' => $provider->key(),
+                'integration_id' => $integration->id,
+                'idempotency_key' => $idempotencyKey,
+                'log_reference' => self::reference($idempotencyKey),
+                'message_type' => $attributes['message_type'],
+                'template_name' => $attributes['template_name'],
+                'message_template_id' => $attributes['message_template_id'] ?? null,
+                'body' => $attributes['body'],
+                'status' => MessageStatus::Pending,
+                // The recipe, so a retry is the same message and not merely the
+                // same words.
+                'send_spec' => $spec,
+            ]);
+        } catch (UniqueConstraintViolationException $e) {
+            // Two workers asked for the same intention at once: the other one's row is the message.
+            if ($idempotencyKey !== null && ($existing = LeadMessage::query()->where('idempotency_key', $idempotencyKey)->first())) {
+                return $existing;
+            }
+
+            throw $e;
+        }
+
+        if ($deferred) {
+            TransmitWhatsappMessage::dispatch($message->id)->afterCommit();
+
+            return $message->refresh();
+        }
 
         return $this->transmit($message, $lead, $integration, $provider, $to, $spec, $actor);
     }
 
     /**
+     * The outbox worker's entry: sends a deferred message, once.
+     *
+     * The message is claimed with one conditional UPDATE before anything is called, so a job delivered twice, two
+     * workers, or a restart after the claim cannot send it again. It goes through the connection written on the row —
+     * if that connection is gone, switched to another provider or disconnected, the message fails here and is never
+     * handed to whatever the workspace holds today.
+     */
+    public function transmitQueued(LeadMessage $message, Lead $lead): void
+    {
+        $fail = function (string $code, string $reason) use ($message) {
+            $message->forceFill(['status' => MessageStatus::Failed, 'failed_at' => now(), 'claimed_at' => null, 'failure_code' => $code, 'failure_reason' => $reason])->save();
+        };
+
+        if ($message->status !== MessageStatus::Pending || $message->attempts > 0 || $message->claimed_at !== null || $message->unknown_outcome_at !== null) {
+            return;
+        }
+
+        $integration = $this->manager->integrationFor($message);
+
+        if (! $integration || ! $this->manager->canSend($integration)) {
+            $fail('not_connected', 'The WhatsApp connection this message was written for is no longer connected.');
+
+            return;
+        }
+
+        $provider = $this->manager->providerFor($integration);
+
+        if ($provider->key() !== $message->provider) {
+            $fail('channel_changed', 'The workspace changed its WhatsApp provider after this message was written; it was not sent.');
+
+            return;
+        }
+
+        if (! $lead->acceptsWhatsapp()) {
+            $fail('opted_out', 'This lead asked not to receive WhatsApp messages.');
+
+            return;
+        }
+
+        $to = $this->numbers->forLead($lead);
+
+        if (! $to) {
+            $fail('no_phone', 'This lead has no usable phone number.');
+
+            return;
+        }
+
+        $actor = $message->user_id ? User::find($message->user_id) : null;
+
+        $this->transmit($message, $lead, $integration, $provider, $to, (array) ($message->send_spec ?? SendSpec::text()), $actor);
+    }
+
+    /**
      * Hands a written message to the provider and records what came of it.
      *
-     * Shared by the immediate path and by a message that waited for its time: one place decides what a
-     * failure, a transient failure and an acceptance mean, so a scheduled message cannot behave differently.
+     * Shared by the immediate path, the outbox and a message that waited for its time: one place decides what a
+     * failure, a transient failure, an unknown outcome and an acceptance mean, so none of them can behave differently.
      *
      * @param  array<string,mixed>  $spec
      */
@@ -513,17 +643,42 @@ class WhatsappSender
     {
         $attributes = ['body' => (string) $message->body, 'message_type' => $message->message_type];
 
-        $result = SendSpec::run($provider, $integration, $to, $spec, $attributes['body']);
+        /*
+         * Claimed before the call, atomically. A worker that dies between here and the answer leaves `claimed_at` set,
+         * which is how the sweep finds a message nobody can vouch for, instead of sending it again.
+         */
+        $claimed = LeadMessage::withoutGlobalScopes()
+            ->whereKey($message->id)
+            ->where('status', MessageStatus::Pending->value)
+            ->whereNull('claimed_at')
+            ->whereNull('unknown_outcome_at')
+            ->update(['claimed_at' => now(), 'attempts' => 1]);
 
-        $message->forceFill(['attempts' => 1]);
+        if ($claimed !== 1) {
+            return $message->refresh();
+        }
+
+        $message->forceFill(['claimed_at' => now(), 'attempts' => 1])->syncOriginal();
+
+        $result = SendSpec::run($provider, $integration, $to, $spec, $attributes['body']);
 
         if (! $result->accepted) {
             /*
-             * A failure that describes the attempt rather than the message is
-             * worth trying again: the network dropped, or Meta answered 503.
-             * The message stays pending and a job carries it, so the rep is
-             * told "sending" rather than "failed" for something that is about
-             * to succeed — and is told "failed" once it genuinely has.
+             * The provider may have taken it: not retried, not moved to another channel, not called failed. A person
+             * settles it from the provider's own record.
+             */
+            if (SendFailure::isUnknownOutcome($result->failureCode)) {
+                UnknownOutcome::record($message, (string) $result->failureReason, $result->payload);
+
+                return $message->refresh();
+            }
+
+            /*
+             * A failure that describes the attempt rather than the message
+             * is worth trying again: the network never connected, or the
+             * provider answered 429 or 503. The message stays pending and a
+             * job carries it, so the rep is told "sending" rather than
+             * "failed" for something that is about to succeed.
              *
              * Not retried inline: the rep's request has to come back now, and
              * waiting out a backoff inside it would hold the browser.
@@ -531,13 +686,14 @@ class WhatsappSender
             if (SendFailure::isTransient($result->failureCode)) {
                 $message->forceFill([
                     'status' => MessageStatus::Pending,
+                    'claimed_at' => null,
                     'failure_code' => $result->failureCode,
                     'failure_reason' => $result->failureReason,
                     'provider_payload' => $result->payload ?: null,
                 ])->save();
 
                 RetryWhatsappMessage::dispatch($message->id)
-                    ->delay(RetryWhatsappMessage::delayFor(1));
+                    ->delay(RetryWhatsappMessage::delayFor(1, (int) ($result->payload['retry_after'] ?? 0)));
 
                 return $message;
             }
@@ -545,6 +701,7 @@ class WhatsappSender
             $message->forceFill([
                 'status' => MessageStatus::Failed,
                 'failed_at' => now(),
+                'claimed_at' => null,
                 'failure_code' => $result->failureCode,
                 'failure_reason' => $result->failureReason,
                 'provider_payload' => $result->payload ?: null,
@@ -557,6 +714,7 @@ class WhatsappSender
             $message->forceFill([
                 'status' => MessageStatus::Sent,
                 'sent_at' => now(),
+                'claimed_at' => null,
                 'provider_message_id' => $result->providerMessageId,
                 'provider_payload' => $result->payload ?: null,
             ])->save();
@@ -579,5 +737,11 @@ class WhatsappSender
         });
 
         return $message->refresh();
+    }
+
+    /** The reference a person and a provider ticket can quote: stable for one intention, short, no customer data. */
+    public static function reference(?string $idempotencyKey = null): string
+    {
+        return 'WAM-'.strtoupper($idempotencyKey !== null ? substr(sha1($idempotencyKey), 0, 12) : Str::random(12));
     }
 }

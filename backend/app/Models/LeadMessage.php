@@ -36,6 +36,7 @@ class LeadMessage extends Model
         'provider_message_id', 'message_type', 'template_name', 'message_template_id', 'message_campaign_id', 'subject', 'tracking_token', 'body',
         'status', 'attempts', 'sent_at', 'delivered_at', 'read_at', 'failed_at',
         'failure_code', 'failure_reason', 'provider_payload', 'send_spec', 'context', 'design', 'scheduled_for',
+        'integration_id', 'idempotency_key', 'log_reference', 'claimed_at', 'unknown_outcome_at',
     ];
 
     /** The raw provider envelope repeats the body and carries routing metadata. */
@@ -53,10 +54,18 @@ class LeadMessage extends Model
             'delivered_at' => 'datetime',
             'read_at' => 'datetime',
             'failed_at' => 'datetime',
+            'claimed_at' => 'datetime',
+            'unknown_outcome_at' => 'datetime',
             'provider_payload' => 'array',
             'send_spec' => 'array',
             'context' => 'array',
         ];
+    }
+
+    /** The connection that sent it: every later question about this message goes there and nowhere else. */
+    public function integration(): BelongsTo
+    {
+        return $this->belongsTo(Integration::class);
     }
 
     public function lead(): BelongsTo

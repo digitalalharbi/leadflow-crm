@@ -114,7 +114,7 @@ describe('My day', () => {
   })
 
   it('opens each team number on the list the server counted it from', () => {
-    expect(teamLink('r1', 'late')).toBe('/leads?assigned_to=r1&view=needs_follow_up')
+    expect(teamLink('r1', 'late')).toBe('/leads?assigned_to=r1&late=1')
     expect(teamLink('r1', 'waiting')).toBe('/leads?assigned_to=r1&view=reply_waiting')
     expect(teamLink('r1', 'no_touch')).toBe('/leads?assigned_to=r1&view=uncontacted')
   })

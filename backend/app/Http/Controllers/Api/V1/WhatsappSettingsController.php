@@ -5,8 +5,11 @@ namespace App\Http\Controllers\Api\V1;
 use App\Enums\IntegrationProvider;
 use App\Http\Controllers\Controller;
 use App\Models\Integration;
+use App\Models\MessageTemplate;
 use App\Models\WhatsappEvent;
+use App\Models\WhatsappManualReview;
 use App\Services\AuditLogger;
+use App\Services\Whatsapp\UnknownOutcome;
 use App\Services\Whatsapp\WhatsappCloudProvider;
 use App\Services\Whatsapp\WhatsappManager;
 use App\Services\Whatsapp\WslaWhatsappProvider;
@@ -109,6 +112,11 @@ class WhatsappSettingsController extends Controller
                 $config['provider'] = $data['provider'];
             }
 
+            // A different token or provider is a different connection: what was tested about the old one proves nothing.
+            if (filled($data['wsla_token'] ?? null) || filled($data['access_token'] ?? null) || (filled($data['provider'] ?? null) && $data['provider'] !== ($integration->config['provider'] ?? null))) {
+                unset($config['connection_tested_at'], $config['receive_tested_at']);
+            }
+
             // A blank secret means "leave it alone", not "erase it" — otherwise
             // saving the form to change a phone number would wipe the token.
             $credentials = $integration->credentials ?? [];
@@ -204,6 +212,7 @@ class WhatsappSettingsController extends Controller
                 'status' => Integration::CONNECTED,
                 'last_error' => null,
                 'last_synced_at' => now(),
+                'config' => ($integration->config ?? []) + ['connection_tested_at' => now()->toIso8601String()],
             ])->save();
         }
 
@@ -263,6 +272,78 @@ class WhatsappSettingsController extends Controller
             ]);
 
         return ApiResponse::success(['captures' => $rows]);
+    }
+
+    /**
+     * The templates WSLA lists for this workspace's own connection, each marked with the local message it is registered
+     * on and what the provider said when it was last asked to validate it. Names and languages only; a status is shown
+     * only when WSLA sent one.
+     */
+    public function providerTemplates(Request $request)
+    {
+        $this->authorize('create', Integration::class);
+
+        $integration = $this->manager->integration();
+
+        if (! $integration || ! $this->manager->usesWsla($integration)) {
+            return ApiResponse::error('WSLA is not connected for this workspace.', null, 422);
+        }
+
+        $result = app(WslaWhatsappProvider::class)->templates($integration);
+
+        $local = MessageTemplate::query()->whereNotNull('meta_template_name')->get(['uuid', 'name', 'meta_template_name', 'meta_language', 'provider_validation', 'approval_status'])
+            ->keyBy(fn (MessageTemplate $t) => $t->meta_template_name.'|'.($t->meta_language ?: ''));
+
+        return ApiResponse::success([
+            'ok' => $result['ok'],
+            'detail' => $result['detail'],
+            'templates' => array_map(function (array $t) use ($local) {
+                $match = $local->get($t['name'].'|'.($t['language'] ?? '')) ?? $local->first(fn ($l) => $l->meta_template_name === $t['name'] && blank($t['language']));
+
+                return $t + [
+                    'message_uuid' => $match?->uuid,
+                    'validation' => $match?->provider_validation,
+                    'approval_status' => $match?->approval_status,
+                ];
+            }, $result['templates']),
+        ]);
+    }
+
+    /** Messages whose outcome nobody can prove, for a person to settle from the provider's own record. */
+    public function reviews(Request $request)
+    {
+        $this->authorize('create', Integration::class);
+
+        $rows = WhatsappManualReview::query()
+            ->where('status', WhatsappManualReview::OPEN)
+            ->with('message:id,uuid,lead_id,message_type,template_name,unknown_outcome_at,failure_reason')
+            ->latest('id')->limit(50)->get()
+            ->map(fn (WhatsappManualReview $r) => [
+                'uuid' => $r->uuid,
+                'reference' => $r->log_reference,
+                'reason' => $r->reason,
+                'message_type' => $r->message?->message_type,
+                'template_name' => $r->message?->template_name,
+                'detail' => $r->message?->failure_reason,
+                'since' => $r->created_at?->toIso8601String(),
+            ]);
+
+        return ApiResponse::success(['reviews' => $rows]);
+    }
+
+    public function resolveReview(Request $request, string $uuid)
+    {
+        $this->authorize('create', Integration::class);
+
+        $data = $request->validate(['sent' => ['required', 'boolean']]);
+
+        $review = WhatsappManualReview::query()->where('uuid', $uuid)->where('status', WhatsappManualReview::OPEN)->firstOrFail();
+
+        UnknownOutcome::resolve($review, (bool) $data['sent'], $request->user()->id);
+
+        $this->audit->log('integration.whatsapp_review_resolved', $request->user(), $this->manager->integration(), ['sent' => (bool) $data['sent'], 'reference' => $review->log_reference]);
+
+        return ApiResponse::success(['resolved' => true]);
     }
 
     public function rotateVerifyToken(Request $request)
@@ -364,6 +445,7 @@ class WhatsappSettingsController extends Controller
             'has_app_secret' => filled($credentials['app_secret'] ?? null),
             'has_verify_token' => filled($credentials['verify_token'] ?? null),
             'webhook_url' => url('/api/v1/integrations/whatsapp/webhook'),
+            'channel_state' => $this->manager->channelState($integration),
             'last_error' => $integration?->last_error,
             'last_synced_at' => $integration?->last_synced_at?->toIso8601String(),
         ];

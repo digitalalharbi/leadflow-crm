@@ -79,13 +79,13 @@ test.describe('Project questions', () => {
     await expect(card).toBeVisible()
 
     // The key is made from the label, so the field is found by what it is.
-    const answer = card.locator('[data-testid^="answer-"]').first()
-    await answer.selectOption('true')
+    const yes = card.locator('[role="radio"][data-testid$="-true"]').first()
+    await yes.click()
     await page.getByTestId('save-answers').click()
     await expect(page.getByText('تم الحفظ.')).toBeVisible()
 
     await page.reload()
-    await expect(page.getByTestId('project-answers').locator('[data-testid^="answer-"]').first()).toHaveValue('true')
+    await expect(page.getByTestId('project-answers').locator('[role="radio"][data-testid$="-true"]').first()).toHaveAttribute('aria-checked', 'true')
   })
 
   test('a rep can answer but cannot write questions', async ({ page }) => {

@@ -551,6 +551,22 @@ class WslaPipelineTest extends TestCase
         }
     }
 
+    public function test_the_first_real_inbound_marks_the_channel_receive_tested_and_a_test_message_does_not(): void
+    {
+        $this->lead();
+        Event::fake([LeadReplied::class, LeadSignal::class]);
+
+        $this->feed($this->in('wamid.T1', 'تجربة', ['test' => true]));
+        $this->assertNull($this->integration->fresh()->config['receive_tested_at'] ?? null);
+
+        $this->feed($this->in('wamid.R1', 'مرحبا'));
+        $first = $this->integration->fresh()->config['receive_tested_at'] ?? null;
+        $this->assertNotNull($first);
+
+        $this->feed($this->in('wamid.R2', 'مرة ثانية'));
+        $this->assertSame($first, $this->integration->fresh()->config['receive_tested_at']);
+    }
+
     public function test_a_reply_stops_the_follow_up_sequence(): void
     {
         $lead = $this->lead();

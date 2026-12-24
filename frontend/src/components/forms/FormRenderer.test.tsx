@@ -118,8 +118,10 @@ describe('the phone', () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined)
     render(<FormRenderer form={make([f('mobile', { type: 'phone', label: 'الجوال', required: true })], [[['mobile']]], { settings: { ...DEFAULT_SETTINGS, mode: 'single', default_country: 'AE' } })} onSubmit={onSubmit} />)
 
-    expect(screen.getByTestId('country-mobile')).toHaveValue('AE')
-    await user.selectOptions(screen.getByTestId('country-mobile'), 'KW')
+    expect(screen.getByTestId('country-mobile')).toHaveTextContent('AE +971')
+    await user.click(screen.getByTestId('country-mobile'))
+    await user.click(screen.getByTestId('country-mobile-option-KW'))
+    expect(screen.getByTestId('country-mobile')).toHaveTextContent('KW +965')
     await user.type(screen.getByTestId('input-mobile'), '55123456')
     await user.click(screen.getByTestId('landing-submit'))
 

@@ -50,6 +50,7 @@ class AlertKinds
         'follow_up_due' => 'task_due',
         'reservation_created' => 'reservation',
         'reservation_expiring' => 'reservation',
+        'reservation_expiring_soon' => 'reservation',
         'reservation_cancelled' => 'reservation',
         'sale_completed' => 'sale',
         'sheet_sync_failed' => 'integration_failure',
@@ -68,7 +69,7 @@ class AlertKinds
     private const PRIORITY = [
         'new_lead' => 'normal', 'lead_reassigned' => 'normal', 'interested_lead' => 'normal', 'task_due' => 'normal', 'follow_up_due' => 'normal',
         'appointment_reminder' => 'normal', 'visit_completed' => 'normal', 'reservation_created' => 'normal', 'sale_completed' => 'normal',
-        'budget_anomaly' => 'low', 'customer_reply' => 'high', 'customer_reply_unassigned' => 'high',
+        'budget_anomaly' => 'low', 'customer_reply' => 'high', 'customer_reply_unassigned' => 'high', 'reservation_expiring_soon' => 'critical',
     ];
 
     /** low · normal · high · critical */

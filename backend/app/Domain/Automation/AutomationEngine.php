@@ -219,6 +219,9 @@ class AutomationEngine
                 continue;
             }
 
+            // The same step of the same rule for the same event is one send, even if this job runs twice.
+            $action['idempotency_key'] = $step;
+
             $result = $this->actions->execute($lead->fresh() ?? $lead, $action);
 
             if (! $result['ok']) {

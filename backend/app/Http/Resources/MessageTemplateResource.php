@@ -31,6 +31,7 @@ class MessageTemplateResource extends JsonResource
             // thing the screen needs to know about it.
             'can_start_conversation' => $this->canStartConversation(),
             'approval_status' => $this->approval_status,
+            'provider_validation' => $this->provider_validation,
             'approval_reason' => $this->approval_reason,
             'approval_changed_at' => $this->approval_changed_at?->toIso8601String(),
             'library_key' => $this->library_key,

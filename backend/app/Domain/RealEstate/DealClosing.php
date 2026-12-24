@@ -33,9 +33,9 @@ use Illuminate\Validation\ValidationException;
  */
 class DealClosing
 {
-    public const MAX_EXTENSIONS = 3;
+    public const MAX_EXTENSIONS = ReservationService::MAX_EXTENSIONS;
 
-    public const MAX_EXTEND_DAYS = 14;
+    public const MAX_EXTEND_DAYS = ReservationService::MAX_EXTEND_DAYS;
 
     public function __construct(private ActivityLogger $activities, private ReservationService $reservations, private OutcomeRecorder $outcomes) {}
 
@@ -139,24 +139,12 @@ class DealClosing
         return $booking->refresh();
     }
 
-    /** More time on a hold nobody has confirmed yet, a few times at most. */
+    /** More time on a hold nobody has confirmed yet, a few times at most (the rule is the reservation's own). */
     public function extend(DealStep $booking, User $actor, int $days): DealStep
     {
-        $reservation = $this->openReservation($booking);
-
-        if ($reservation->status !== 'pending' || $reservation->expires_at === null) {
-            throw ValidationException::withMessages(['status' => ['Only a hold that is still running can be extended.']]);
-        }
-
-        if ($reservation->extended_count >= self::MAX_EXTENSIONS) {
-            throw ValidationException::withMessages(['days' => ['This hold was extended as many times as allowed.']]);
-        }
-
-        $days = max(1, min(self::MAX_EXTEND_DAYS, $days));
-        $from = $reservation->expires_at->isFuture() ? $reservation->expires_at : now();
-        $reservation->forceFill(['expires_at' => $from->copy()->addDays($days), 'extended_count' => $reservation->extended_count + 1])->save();
+        $reservation = $this->reservations->extend($this->openReservation($booking), $actor, $days);
         $booking->forceFill(['valid_until' => $reservation->expires_at])->save();
-        $this->log($booking->lead, $actor, $booking, 'booking_extended', ['days' => $days]);
+        $this->log($booking->lead, $actor, $booking, 'booking_extended', ['days' => max(1, min(ReservationService::MAX_EXTEND_DAYS, $days))]);
 
         return $booking->refresh();
     }

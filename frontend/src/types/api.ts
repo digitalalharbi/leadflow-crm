@@ -93,6 +93,12 @@ export interface User {
   handles?: ('buy' | 'rent')[]
   /** How many leads they take for every one an ordinary rep takes. */
   assignment_weight?: number
+  /** A ceiling of open leads; empty means none. */
+  max_open_leads?: number | null
+  /** The person's own working days (ISO, 1 = Monday) and hours; empty means the workspace's. */
+  work_days?: number[] | null
+  work_starts_at?: string | null
+  work_ends_at?: string | null
   /**
    * Languages this rep can sell in. Empty means every language — it is a claim
    * that narrows, not a permission. Distinct from `locale`, which is their own
@@ -205,8 +211,10 @@ export interface Lead extends LeadListItem {
   interest_override?: 'interested' | 'not_interested' | null
   interest_signals?: { key: string; points: number; count?: number }[]
   /** Real estate facts: what they want, where, how big, and how they want to be reached. */
-  transaction_type?: 'buy' | 'rent' | null
+  transaction_type?: 'buy' | 'rent' | 'invest' | null
   preferred_district?: string | null
+  preferred_unit_type?: string | null
+  consent_note?: string | null
   bedrooms?: number | null
   area_sqm?: number | null
   nationality?: string | null
@@ -337,6 +345,8 @@ export interface QualificationInput {
   appointment_interest?: boolean | null
   transaction_type?: string | null
   preferred_district?: string | null
+  preferred_unit_type?: string | null
+  consent_note?: string | null
   bedrooms?: number | null
   area_sqm?: number | null
   nationality?: string | null

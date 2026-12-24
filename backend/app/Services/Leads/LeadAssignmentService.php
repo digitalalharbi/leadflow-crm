@@ -3,10 +3,12 @@
 namespace App\Services\Leads;
 
 use App\Domain\Leads\WorkloadBalancer;
+use App\Domain\Sla\BusinessHours;
 use App\Enums\ActivityType;
 use App\Enums\Role;
 use App\Models\Lead;
 use App\Models\Tenant;
+use App\Models\TenantSetting;
 use App\Models\User;
 use App\Notifications\LeadAssignedNotification;
 use Illuminate\Support\Collection;
@@ -28,7 +30,12 @@ class LeadAssignmentService
     {
         $settings = $tenant->settings;
 
+        $this->unassignedReason = null;
+
         if (! $settings || $settings->assignment_mode !== 'round_robin') {
+            // Not a failure: this workspace triages by hand, and the queue says so.
+            $this->unassignedReason = 'manual';
+
             return null;
         }
 
@@ -57,9 +64,12 @@ class LeadAssignmentService
          * language beats sharing a city, because a rep who cannot be understood
          * is no nearer for being in the same place.
          */
-        $everyone = $this->assignable($tenant);
+        $this->unassignedReason = null;
+        $everyone = $this->assignable($tenant, $lead);
 
         if ($everyone->isEmpty()) {
+            $this->unassignedReason ??= 'nobody_available';
+
             return null;
         }
 
@@ -111,6 +121,9 @@ class LeadAssignmentService
         return $picked;
     }
 
+    /** Why the most recent pick found nobody (null when it found someone, or was never asked). */
+    private ?string $unassignedReason = null;
+
     /** The reasons behind the most recent pick, until `assign()` writes them onto the lead's story. */
     private ?array $lastWhy = null;
 
@@ -133,13 +146,24 @@ class LeadAssignmentService
     }
 
     /**
-     * Everyone who can take a lead right now, falling back to the whole team
-     * when all of them are away — a lead that belongs to nobody is worse than
-     * one waiting on a rep who is back on Sunday.
+     * Everyone who can take THIS lead right now.
+     *
+     * Three hard limits, then one soft one, in this order:
+     *
+     *   1. Away or deactivated people are left out, falling back to the whole active team when all of them are
+     *      away — a lead that belongs to nobody is worse than one waiting on a rep who is back on Sunday.
+     *   2. A person who cannot see the lead's project is never a candidate. Distribution never goes beyond
+     *      project membership, however idle they are. (No lead in hand: no project to check.)
+     *   3. A person at their own ceiling of open leads is full, and is left out.
+     *   4. Of what is left, those who are on shift now come first; when nobody is, everybody stays — a lead that
+     *      arrives at night is owned by someone who will see it in the morning rather than by no one.
+     *
+     * An empty answer records WHY (`no_project_member`, `at_capacity`, `nobody_available`) so the unassigned
+     * queue can say what to fix instead of only that it is full.
      *
      * @return Collection<int,User>
      */
-    private function assignable(Tenant $tenant): Collection
+    private function assignable(Tenant $tenant, ?Lead $lead = null): Collection
     {
         $base = fn () => User::query()
             ->where('tenant_id', $tenant->id)
@@ -147,8 +171,45 @@ class LeadAssignmentService
             ->orderBy('id');
 
         $available = $base()->available()->get();
+        $pool = $available->isNotEmpty() ? $available : $base()->where('is_active', true)->get();
 
-        return $available->isNotEmpty() ? $available : $base()->where('is_active', true)->get();
+        if ($pool->isEmpty()) {
+            $this->unassignedReason = 'nobody_available';
+
+            return $pool;
+        }
+
+        if ($lead !== null) {
+            $members = $pool->filter(fn (User $user) => $user->reaches($lead->project_id))->values();
+
+            if ($members->isEmpty()) {
+                $this->unassignedReason = 'no_project_member';
+
+                return $members;
+            }
+
+            $pool = $members;
+        }
+
+        $capped = $pool->filter(fn (User $user) => $user->max_open_leads !== null)->pluck('id')->all();
+
+        if ($capped !== []) {
+            $open = $this->workload->openCounts($tenant, $capped);
+            $room = $pool->filter(fn (User $user) => $user->max_open_leads === null || ($open[$user->id] ?? 0) < $user->max_open_leads)->values();
+
+            if ($room->isEmpty()) {
+                $this->unassignedReason = 'at_capacity';
+
+                return $room;
+            }
+
+            $pool = $room;
+        }
+
+        $settings = $tenant->settings ?? TenantSetting::withoutGlobalScopes()->where('tenant_id', $tenant->id)->first();
+        $onShift = $pool->filter(fn (User $user) => BusinessHours::forPerson($user, $settings)->isOpenAt(now()))->values();
+
+        return $onShift->isNotEmpty() ? $onShift : $pool;
     }
 
     /**
@@ -324,6 +385,68 @@ class LeadAssignmentService
         });
     }
 
+    /** Why the last pick left nobody: `manual`, `no_project_member`, `at_capacity` or `nobody_available`. */
+    public function lastUnassignedReason(): ?string
+    {
+        return $this->unassignedReason;
+    }
+
+    /** Writes the reason a lead was left with nobody, quietly: it is a fact about the queue, not an edit to the lead. */
+    public function noteUnassigned(Lead $lead, ?string $reason = null): void
+    {
+        $reason ??= $this->unassignedReason ?? 'nobody_available';
+        Lead::withoutGlobalScopes()->whereKey($lead->id)->whereNull('assigned_to')->update(['unassigned_reason' => $reason]);
+        $lead->setAttribute('unassigned_reason', $reason);
+        $lead->syncOriginalAttribute('unassigned_reason');
+    }
+
+    /**
+     * Distributes one lead by the workspace's strategy, safely under concurrency.
+     *
+     * The workspace's settings row is the mutex of its distribution: whoever holds it counts the loads, picks and
+     * claims; the next caller waits and then counts again, so two workers can neither hand the same lead to two
+     * people nor overfill a person's ceiling together. The lead row is locked and re-read inside the claim, so a
+     * lead somebody else took a moment ago is left with them (null: it was not ours to give).
+     */
+    public function distribute(Tenant $tenant, Lead $lead, ?User $actor = null, bool $notify = true): ?User
+    {
+        return DB::transaction(function () use ($tenant, $lead, $actor, $notify) {
+            TenantSetting::withoutGlobalScopes()->where('tenant_id', $tenant->id)->lockForUpdate()->first();
+
+            $picked = $this->byStrategy($tenant, $lead);
+
+            if ($picked === null) {
+                $this->noteUnassigned($lead);
+
+                return null;
+            }
+
+            return $this->claim($lead, $picked, $actor, $notify) ? $picked : null;
+        });
+    }
+
+    /**
+     * Gives an UNASSIGNED lead to a person, once. The row is locked and read again, so a lead that gained an owner
+     * since the caller looked is never overwritten; false says "somebody got there first".
+     */
+    public function claim(Lead $lead, User $assignee, ?User $actor = null, bool $notify = true): bool
+    {
+        return DB::transaction(function () use ($lead, $assignee, $actor, $notify) {
+            $fresh = Lead::withoutGlobalScopes()->whereKey($lead->id)->lockForUpdate()->first();
+
+            if ($fresh === null || $fresh->assigned_to !== null) {
+                $lead->refresh();
+
+                return false;
+            }
+
+            $lead->refresh();
+            $this->assign($lead, $assignee, $actor, $notify);
+
+            return true;
+        });
+    }
+
     public function assign(Lead $lead, ?User $assignee, ?User $actor = null, bool $notify = true): Lead
     {
         $previous = $lead->assigned_to;
@@ -332,6 +455,12 @@ class LeadAssignmentService
 
         $lead->assigned_to = $assignee?->id;
         $lead->assigned_at = $assignee ? now() : null;
+
+        // An owner ends the queue's reason for the lead being there.
+        if ($assignee) {
+            $lead->unassigned_reason = null;
+        }
+
         $lead->save();
 
         if ($assignee && $previous !== $assignee->id) {

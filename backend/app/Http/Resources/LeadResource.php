@@ -79,6 +79,8 @@ class LeadResource extends JsonResource
             // Real estate facts: what they want, where, and how they want to be reached.
             'transaction_type' => $this->transaction_type,
             'preferred_district' => $this->preferred_district,
+            'preferred_unit_type' => $this->preferred_unit_type,
+            'consent_note' => $this->consent_note,
             'bedrooms' => $this->bedrooms,
             'area_sqm' => $this->area_sqm !== null ? (float) $this->area_sqm : null,
             'nationality' => $this->nationality,

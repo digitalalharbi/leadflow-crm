@@ -506,8 +506,14 @@ class TrackingEngineTest extends TestCase
             'landing_viewed', 'link_clicked', 'form_started', 'form_submitted', 'whatsapp_started', 'call_started', 'brochure_opened', 'project_viewed', 'property_viewed',
             'appointment_requested', 'visit_completed', 'reservation_created', 'won', 'form_step_completed', 'form_abandoned', 'lead_created', 'qualified', 'interested', 'appointment_booked', 'lost', 'revenue_recorded',
             'cta_click', 'form_view', 'form_error',
+            'form_submit_attempted', 'form_validated', 'lead_accepted', 'form_duplicate', 'form_rejected',
         ], array_map(fn (EventType $t) => $t->canonical(), EventType::cases()));
         $this->assertNotContains('won', EventType::browserSafeValues());
+        // The browser may say it tried; only the server says the lead was kept, kept as a duplicate, or refused.
+        foreach (['form_submit', 'form_validated', 'lead_accepted', 'form_duplicate', 'form_rejected'] as $serverOnly) {
+            $this->assertNotContains($serverOnly, EventType::browserSafeValues());
+        }
+        $this->assertContains('form_submit_attempt', EventType::browserSafeValues());
         foreach (['lead_created', 'qualified', 'interested', 'appointment_booked', 'lost', 'revenue'] as $serverOnly) {
             $this->assertNotContains($serverOnly, EventType::browserSafeValues(), "{$serverOnly} must never be claimable by a browser");
             $this->assertTrue(EventType::from($serverOnly)->isOutcome());

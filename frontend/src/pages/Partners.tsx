@@ -4,7 +4,8 @@ import { FileText, HandCoins, Link2, Pencil, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Badge, Button, Card, CardBody, EmptyState, ErrorState, PageHeader, Skeleton } from '@/components/ui'
 import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
-import { RingProgress } from '@/components/visual'
+import { RingProgress, brandRamp } from '@/components/visual'
+import { RankedRingBoard, type RankedRow } from '@/components/boards/RankedRingBoard'
 import { LinkDrawer } from '@/components/tracking/LinkDrawer'
 import { PartnerDrawer } from '@/components/partners/PartnerDrawer'
 import { PartnerStatementDrawer } from '@/components/partners/PartnerStatementDrawer'
@@ -34,6 +35,7 @@ export function PartnersPage() {
   const partners = (data?.partners ?? []).filter((p) => !type || p.type === type)
 
   const money = (v: number | null | undefined) => formatMoneyCompact(v ?? null, 'SAR', i18n.language)
+  const ramp = brandRamp(Math.max(3, partners.length))
 
   return (
     <>
@@ -58,6 +60,35 @@ export function PartnersPage() {
       ) : partners.length === 0 ? (
         <Card><CardBody><EmptyState icon={<HandCoins className="size-6" />} title={t('partners.emptyTitle')} body={t('partners.emptyBody')} /></CardBody></Card>
       ) : (
+        <>
+        {partners.length > 1 && (
+          <Card className="mb-3" data-testid="partners-board">
+            <CardBody>
+              {/* The partners side by side: one ring and ranked list, the chips choose the measure; a click opens the partner's leads. */}
+              <RankedRingBoard
+                testId="partners-ranking"
+                initialMetric="leads"
+                rows={partners.map((p, index): RankedRow => ({
+                  key: p.id,
+                  label: p.name,
+                  color: ramp[index % ramp.length],
+                  values: {
+                    clicks: p.stats.clicks, leads: p.stats.leads, won: p.stats.won,
+                    rate: p.stats.leads > 0 ? Math.round((p.stats.won / p.stats.leads) * 100) : null,
+                    ...(seesRevenue ? { revenue: p.stats.revenue } : {}),
+                  },
+                }))}
+                metrics={[
+                  { key: 'leads', label: t('partners.stat.leads'), format: (v) => formatNumber(v, i18n.language) },
+                  { key: 'won', label: t('partners.stat.won'), format: (v) => formatNumber(v, i18n.language) },
+                  { key: 'clicks', label: t('partners.stat.clicks'), format: (v) => formatNumber(v, i18n.language) },
+                  ...(seesRevenue ? [{ key: 'revenue', label: t('partners.revenue'), format: money }] : []),
+                  { key: 'rate', label: t('partners.wonRate'), format: (v) => `${v}%`, additive: false },
+                ]}
+              />
+            </CardBody>
+          </Card>
+        )}
         <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" data-testid="partner-list">
           {partners.map((partner) => {
             const s = partner.stats
@@ -123,6 +154,7 @@ export function PartnersPage() {
             )
           })}
         </ul>
+        </>
       )}
 
       <PartnerStatementDrawer partner={statementFor} onClose={() => setStatementFor(null)} />

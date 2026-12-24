@@ -39,6 +39,8 @@ export interface HubFailure {
   channel: string
   kind: 'pull' | 'call' | 'sheet' | 'send' | 'inbound'
   group: FailureGroup
+  /** Whose problem it is (credential, permission, timeout, provider, server, data); null on an older server. */
+  category?: string
   reason: string
   at: string | null
   attempts: number
@@ -50,7 +52,7 @@ export interface RetryResult { id: string; ok: boolean; result: string }
 
 export const hubQuery = {
   queryKey: ['integration-hub'] as const,
-  queryFn: () => apiGet<{ channels: HubChannel[]; failed_total: number }>('/integrations/hub', undefined, { timeout: 12_000 }),
+  queryFn: () => apiGet<{ channels: HubChannel[]; failed_total: number; summary?: { days: number; received: number; last_received_at: string | null } }>('/integrations/hub', undefined, { timeout: 12_000 }),
   staleTime: 20_000,
   retry: 1,
 }

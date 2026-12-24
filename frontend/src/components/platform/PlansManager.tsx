@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Plus } from 'lucide-react'
-import { Badge, Button, Card, CardBody, CardHeader, ErrorState, Input, Modal, SkeletonCards } from '@/components/ui'
+import { Building2, Plus, Tag, Users } from 'lucide-react'
+import { BoardCard, BoardGrid, Button, ErrorState, Input, MetricPill, Sheet, SkeletonCards } from '@/components/ui'
+import { OptionChips } from '@/components/boards'
+import { cn } from '@/lib/cn'
 import { apiGet, apiPatch, apiPost } from '@/lib/api'
 import { formatCurrency, formatNumber } from '@/lib/format'
 import { useApiError } from '@/hooks/useApiError'
@@ -33,25 +35,31 @@ export function PlansManager() {
       <div className="flex justify-end">
         <Button icon={<Plus className="size-4" />} onClick={() => setEditing({ ...BLANK })} data-testid="plan-new">{t('platformAdmin.newPlan')}</Button>
       </div>
-      <div className="grid gap-3 md:grid-cols-2">
-        {data.plans.map((plan) => (
-          <Card key={plan.id} data-testid={`plan-${plan.key}`}>
-            <CardHeader
-              title={<span className="flex items-center gap-2">{plan.name}{!plan.is_active && <Badge tone="neutral">{t('platformAdmin.retired')}</Badge>}</span>}
-              description={plan.price_monthly !== null ? t('billing.perMonth', { price: formatCurrency(Number(plan.price_monthly), plan.currency, lang) }) : t('platformAdmin.notPriced')}
-              action={<Button size="sm" variant="ghost" onClick={() => setEditing(plan)} data-testid={`plan-edit-${plan.key}`}>{t('common.edit')}</Button>}
+      <BoardGrid min="18rem" testId="plans-grid">
+        {data.plans.map((plan) => {
+          const priced = plan.price_monthly !== null
+          const used = plan.tenants_count ?? 0
+          return (
+            <BoardCard
+              key={plan.id}
+              testId={`plan-${plan.key}`}
+              title={plan.name}
+              icon={Tag}
+              tone={!plan.is_active ? 'neutral' : priced ? 'good' : 'warn'}
+              figure={priced ? formatCurrency(Number(plan.price_monthly), plan.currency, lang) : '—'}
+              what={<span className="flex flex-wrap gap-1">
+                <MetricPill icon={Users} label={t('platformAdmin.plansBoard.seats')} value={plan.max_seats ? `${plan.included_seats}/${plan.max_seats}` : plan.included_seats} />
+                <MetricPill icon={Building2} label={t('platformAdmin.plansBoard.companies')} value={formatNumber(used, lang)} />
+                {LIMIT_KEYS.map((key) => (
+                  <MetricPill key={key} label={t(`billing.meters.${key}`)} value={plan.limits[key] === null ? t('billing.unlimited') : formatNumber(plan.limits[key] as number, lang)} />
+                ))}
+              </span>}
+              decision={!plan.is_active ? t('platformAdmin.retired') : priced ? (plan.features.map((f) => t(`billing.features.${f}`)).join('، ') || t('platformAdmin.coreOnly')) : t('platformAdmin.notPriced')}
+              foot={<Button size="sm" variant="ghost" onClick={() => setEditing(plan)} data-testid={`plan-edit-${plan.key}`}>{t('common.edit')}</Button>}
             />
-            <CardBody className="space-y-2 text-[0.9375rem]">
-              <p>{t('billing.seatsIncluded', { count: plan.included_seats })}{plan.max_seats ? ` · ${t('platformAdmin.maxSeats', { count: plan.max_seats })}` : ''}</p>
-              <p className="t-caption">
-                {LIMIT_KEYS.map((key) => `${t(`billing.meters.${key}`)}: ${plan.limits[key] === null ? t('billing.unlimited') : formatNumber(plan.limits[key] as number, lang)}`).join(' · ')}
-              </p>
-              <p className="t-caption">{plan.features.map((f) => t(`billing.features.${f}`)).join('، ') || t('platformAdmin.coreOnly')}</p>
-              <p className="t-caption">{t('platformAdmin.companiesOnPlan', { count: plan.tenants_count ?? 0 })}</p>
-            </CardBody>
-          </Card>
-        ))}
-      </div>
+          )
+        })}
+      </BoardGrid>
       {editing && <PlanEditor plan={editing} onClose={() => setEditing(null)} />}
     </div>
   )
@@ -73,7 +81,6 @@ function PlanEditor({ plan, onClose }: { plan: Partial<PlatformPlan>; onClose: (
 
   const save = useMutation({
     mutationFn: () => {
-      const num = (v: string) => (v === '' ? null : Number(v))
       const body = {
         ...form,
         description: form.description || null,
@@ -93,53 +100,87 @@ function PlanEditor({ plan, onClose }: { plan: Partial<PlatformPlan>; onClose: (
     onError: (caught) => toast(translateError(caught), 'error'),
   })
 
+  const num = (v: string) => (v === '' ? null : Number(v))
+  const changes: string[] = []
+  if (plan.id) {
+    if (String(plan.price_monthly ?? '') !== String(form.price_monthly)) changes.push(t('platformAdmin.plansBoard.priceChange', { from: plan.price_monthly ?? '—', to: String(form.price_monthly) || '—' }))
+    if ((plan.is_active ?? true) !== form.is_active) changes.push(form.is_active ? t('platformAdmin.plansBoard.offeredAgain') : t('platformAdmin.plansBoard.retiring'))
+    if (String(plan.included_seats ?? '') !== form.included_seats) changes.push(t('platformAdmin.plansBoard.seatChange', { from: plan.included_seats, to: form.included_seats }))
+  }
+  const affected = plan.id ? (plan.tenants_count ?? 0) : 0
+
   const field = (key: keyof typeof form, label: string, extra: Record<string, unknown> = {}) => (
     <Input label={label} value={String(form[key])} onChange={(e) => setForm((c) => ({ ...c, [key]: e.target.value }))} {...extra} />
   )
 
   return (
-    <Modal
+    <Sheet
       open
       onClose={onClose}
       title={plan.id ? t('platformAdmin.editPlan', { name: plan.name }) : t('platformAdmin.newPlan')}
-      footer={<><Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button><Button loading={save.isPending} onClick={() => save.mutate()} data-testid="plan-save">{t('common.save')}</Button></>}
-    >
-      <div className="space-y-3">
-        <div className="grid gap-3 sm:grid-cols-2">
-          {field('name', t('platformAdmin.planName'), { 'data-testid': 'plan-name' })}
-          {field('key', t('platformAdmin.planKey'), { dir: 'ltr', disabled: Boolean(plan.id), 'data-testid': 'plan-key' })}
-        </div>
-        <div className="grid gap-3 sm:grid-cols-4">
-          {field('price_monthly', t('platformAdmin.priceMonthly'), { type: 'number', min: 0, 'data-testid': 'plan-price' })}
-          {field('price_yearly', t('platformAdmin.priceYearly'), { type: 'number', min: 0 })}
-          {field('extra_seat_price', t('platformAdmin.seatPrice'), { type: 'number', min: 0 })}
-          {field('currency', t('settings.currency'), { dir: 'ltr', maxLength: 3 })}
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {field('included_seats', t('platformAdmin.includedSeats'), { type: 'number', min: 1 })}
-          {field('max_seats', t('platformAdmin.maxSeatsLabel'), { type: 'number', min: 1, hint: t('platformAdmin.blankUnlimited') })}
-        </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {LIMIT_KEYS.map((key) => (
-            <Input key={key} type="number" min={0} label={t(`billing.meters.${key}`)} hint={t('platformAdmin.blankUnlimited')} value={limits[key]} onChange={(e) => setLimits((c) => ({ ...c, [key]: e.target.value }))} />
-          ))}
-        </div>
-        <fieldset>
-          <legend className="mb-1 text-[0.9375rem] font-medium">{t('billing.included')}</legend>
-          <div className="grid gap-1 sm:grid-cols-2">
-            {ALL_FEATURES.map((feature) => (
-              <label key={feature} className="flex items-center gap-2 text-[0.9375rem]">
-                <input type="checkbox" checked={features.includes(feature)} onChange={() => setFeatures((c) => (c.includes(feature) ? c.filter((f) => f !== feature) : [...c, feature]))} data-testid={`plan-feature-${feature}`} />
-                {t(`billing.features.${feature}`)}
-              </label>
-            ))}
+      onDone={() => save.mutate()}
+      doneLabel={t('common.save')}
+      busy={save.isPending}
+      canAdvance={form.name.trim() !== '' && form.key.trim() !== ''}
+      testId="plan-sheet"
+      steps={[
+        { key: 'basics', title: t('platformAdmin.plansBoard.stepBasics'), body: (
+          <div className="space-y-3">
+            <div className="grid gap-3 sm:grid-cols-2">
+              {field('name', t('platformAdmin.planName'), { 'data-testid': 'plan-name' })}
+              {field('key', t('platformAdmin.planKey'), { dir: 'ltr', disabled: Boolean(plan.id), 'data-testid': 'plan-key' })}
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {field('price_monthly', t('platformAdmin.priceMonthly'), { type: 'number', min: 0, 'data-testid': 'plan-price' })}
+              {field('price_yearly', t('platformAdmin.priceYearly'), { type: 'number', min: 0 })}
+              {field('extra_seat_price', t('platformAdmin.seatPrice'), { type: 'number', min: 0 })}
+              {field('currency', t('settings.currency'), { dir: 'ltr', maxLength: 3 })}
+            </div>
           </div>
-        </fieldset>
-        <label className="flex items-center gap-2 text-[0.9375rem]">
-          <input type="checkbox" checked={form.is_active} onChange={(e) => setForm((c) => ({ ...c, is_active: e.target.checked }))} />
-          {t('platformAdmin.offered')}
-        </label>
-      </div>
-    </Modal>
+        ) },
+        { key: 'limits', title: t('platformAdmin.plansBoard.stepLimits'), body: (
+          <div className="space-y-3">
+            <div className="grid gap-3 sm:grid-cols-2">
+              {field('included_seats', t('platformAdmin.includedSeats'), { type: 'number', min: 1 })}
+              {field('max_seats', t('platformAdmin.maxSeatsLabel'), { type: 'number', min: 1, hint: t('platformAdmin.blankUnlimited') })}
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {LIMIT_KEYS.map((key) => (
+                <Input key={key} type="number" min={0} label={t(`billing.meters.${key}`)} hint={t('platformAdmin.blankUnlimited')} value={limits[key]} onChange={(e) => setLimits((c) => ({ ...c, [key]: e.target.value }))} />
+              ))}
+            </div>
+          </div>
+        ) },
+        { key: 'features', title: t('platformAdmin.plansBoard.stepFeatures'), body: (
+          <div className="space-y-3">
+            <div role="group" aria-label={t('billing.included')} data-testid="plan-features" className="flex flex-wrap gap-1">
+              {ALL_FEATURES.map((f) => {
+                const on = features.includes(f)
+                return (
+                  <button key={f} type="button" aria-pressed={on} data-testid={`plan-feature-${f}`} onClick={() => setFeatures((c) => (on ? c.filter((x) => x !== f) : [...c, f]))}
+                    className={cn('pressable rounded-full px-2.5 py-0.5 text-[0.8125rem] font-medium', on ? 'bg-[var(--brand)] text-[var(--brand-ink)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]')}>
+                    {t(`billing.features.${f}`)}
+                  </button>
+                )
+              })}
+            </div>
+            <OptionChips
+              label={t('platformAdmin.offered')}
+              testId="plan-offered"
+              value={form.is_active ? 'on' : 'off'}
+              options={[{ key: 'on', label: t('platformAdmin.offered') }, { key: 'off', label: t('platformAdmin.retired') }]}
+              onChange={(next) => setForm((c) => ({ ...c, is_active: next !== 'off' }))}
+            />
+          </div>
+        ) },
+        { key: 'confirm', title: t('platformAdmin.plansBoard.stepConfirm'), body: (
+          <div className="space-y-2" data-testid="plan-confirm">
+            <p className="text-[0.9375rem] font-semibold">{affected > 0 ? t('platformAdmin.plansBoard.affects', { count: affected }) : t('platformAdmin.plansBoard.affectsNone')}</p>
+            <ul className="space-y-1 text-[0.875rem]">{(changes.length ? changes : [t('platformAdmin.plansBoard.noChange')]).map((line) => <li key={line}>{line}</li>)}</ul>
+            <p className="t-caption">{t('platformAdmin.plansBoard.audited')}</p>
+          </div>
+        ) },
+      ]}
+    />
   )
 }

@@ -30,6 +30,8 @@ class ReportTemplates
         'sales_intel', 'sales_breakdown', 'loss_reasons', 'automation_share',
         // What the spend became: lead quality along the whole chain, and marketing against sales by platform, project or company.
         'quality', 'marketing_sales',
+        // The real-estate sales template: source to reservation, project and unit type, stage durations, stalls, losses, value.
+        'real_estate',
     ];
 
     /**
@@ -57,6 +59,7 @@ class ReportTemplates
         'automation_share' => ['type' => 'chart', 'metrics' => ['share', 'events', 'leads', 'tasks', 'takeover_rate', 'estimated_minutes']],
         'quality' => ['type' => 'chart', 'metrics' => ['leads', 'valid', 'contactable', 'engaged', 'qualified', 'appointments', 'won', 'spend', 'cpl', 'cpql', 'cac', 'roas', 'revenue', 'qualified_rate'], 'money_metrics' => ['spend', 'cpl', 'cpql', 'cac', 'roas', 'revenue']],
         'marketing_sales' => ['type' => 'chart', 'metrics' => ['leads', 'qualified', 'won', 'spend', 'cpl', 'cpql', 'cac', 'roas', 'revenue', 'qualified_rate'], 'money_metrics' => ['spend', 'cpl', 'cpql', 'cac', 'roas', 'revenue']],
+        'real_estate' => ['type' => 'chart', 'metrics' => ['funnel', 'rates', 'costs', 'sources', 'projects', 'unit_types', 'stage_days', 'stalled', 'losses', 'money'], 'money_metrics' => ['costs', 'money']],
         'comparison' => ['type' => 'table', 'metrics' => ['leads', 'interested', 'visits', 'reservations', 'won', 'spend', 'cpl', 'cac', 'roas', 'revenue'], 'money_metrics' => ['spend', 'cpl', 'cac', 'roas', 'revenue']],
     ];
 
@@ -91,7 +94,7 @@ class ReportTemplates
     ];
 
     /** What a partner's report may never carry, whatever was switched on: the company's own cost and other people's data. */
-    public const NOT_FOR_PARTNERS = ['kpi_cost', 'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking', 'sales_intel', 'sales_breakdown', 'loss_reasons', 'automation_share', 'quality', 'marketing_sales'];
+    public const NOT_FOR_PARTNERS = ['kpi_cost', 'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking', 'sales_intel', 'sales_breakdown', 'loss_reasons', 'automation_share', 'quality', 'marketing_sales', 'real_estate'];
 
     /**
      * Every section's descriptor: what it is and which figures it can carry. Built from SECTIONS so a

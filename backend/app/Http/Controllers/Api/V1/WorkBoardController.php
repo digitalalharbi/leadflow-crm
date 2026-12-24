@@ -23,6 +23,9 @@ class WorkBoardController extends Controller
 {
     private const PER_BUCKET = 40;
 
+    /** A lane the person opened in full: the cards behind its count, up to this many. */
+    private const EXPANDED = 200;
+
     public function __construct(private TaskVisibility $visibility) {}
 
     public function show(Request $request)
@@ -30,7 +33,12 @@ class WorkBoardController extends Controller
         $user = $request->user();
         $manager = $user->seesAllLeads();
 
-        $data = $request->validate(['assignee' => ['nullable', 'uuid']]);
+        $data = $request->validate([
+            'assignee' => ['nullable', 'uuid'],
+            'expand' => ['nullable', 'array', 'max:3'],
+            'expand.*' => ['string', 'in:overdue,today,upcoming'],
+        ]);
+        $expand = $data['expand'] ?? [];
         $person = null;
         if ($manager && ! empty($data['assignee'])) {
             $person = User::query()->where('tenant_id', $user->tenant_id)->where('uuid', $data['assignee'])->value('id');
@@ -55,21 +63,22 @@ class WorkBoardController extends Controller
         $items = [];
 
         foreach ($buckets as $key => [$followUpRange, $taskRange]) {
+            $cap = in_array($key, $expand, true) ? self::EXPANDED : self::PER_BUCKET;
             $fq = $followUpRange($followUps());
             $tq = $taskRange($tasks());
 
             $counts[$key] = (clone $fq)->count() + (clone $tq)->count();
 
             $rows = (clone $fq)->with(['lead:id,uuid,full_name,phone,phone_normalized,temperature', 'assignee:id,uuid,name'])
-                ->orderBy('due_at')->limit(self::PER_BUCKET)->get()
+                ->orderBy('due_at')->limit($cap)->get()
                 ->map(fn (FollowUp $f) => $this->followUp($f, $key));
             $rows = $rows->concat(
                 (clone $tq)->with(['lead:id,uuid,full_name,phone,phone_normalized,temperature', 'assignee:id,uuid,name'])
-                    ->orderByRaw('due_at is null')->orderBy('due_at')->limit(self::PER_BUCKET)->get()
+                    ->orderByRaw('due_at is null')->orderBy('due_at')->limit($cap)->get()
                     ->map(fn (Task $t) => $this->task($t, $key))
             )->sortBy(fn (array $i) => $i['due_at'] ?? '9999')->values();
 
-            $shown = $rows->take(self::PER_BUCKET);
+            $shown = $rows->take($cap);
             $more[$key] = $counts[$key] > $shown->count();
             $items = array_merge($items, $shown->all());
         }

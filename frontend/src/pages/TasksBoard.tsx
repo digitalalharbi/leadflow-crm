@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlarmClock, ArrowUpRight, CalendarClock, Check, CheckSquare, Clock, MessageCircle, Phone, PhoneCall, Sun } from 'lucide-react'
+import { AlarmClock, CalendarClock, Check, CheckSquare, ChevronsDown, Clock, Flame, MessageCircle, Phone, PhoneCall, Sun } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Hint } from '@/components/boards/Hint'
 import { OptionChips } from '@/components/boards/FilterChips'
@@ -30,9 +30,14 @@ export function TasksBoardPage() {
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
   const [person, setPerson] = useState('')
+  const [picked, setPicked] = useState<Urgency | null>(null)
+  const [expanded, setExpanded] = useState<Urgency[]>([])
 
-  const key = ['task-board', person]
-  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: key, queryFn: () => fetchBoard(person || undefined), refetchInterval: 60_000 })
+  const key = ['task-board', person, expanded.join(',')]
+  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: key, queryFn: () => fetchBoard(person || undefined, expanded), refetchInterval: 60_000 })
+
+  // On a phone one lane shows at a time: the one the person chose, else the most urgent one that has work.
+  const active: Urgency = picked ?? LANES.find(({ key: lane }) => (data?.counts[lane] ?? 0) > 0)?.key ?? 'today'
 
   const refresh = () => {
     for (const k of ['task-board', 'follow-up-counts', 'follow-ups', 'tasks', 'dashboard', 'lead']) void queryClient.invalidateQueries({ queryKey: [k] })
@@ -69,6 +74,15 @@ export function TasksBoardPage() {
 
       {data?.load && data.load.length > 0 && <LoadStrip load={data.load} value={person} onChange={setPerson} />}
 
+      <OptionChips
+        className="mb-3 lg:hidden"
+        label={t('taskBoard.title')}
+        testId="lane-switch"
+        value={active}
+        onChange={(lane) => setPicked(lane as Urgency)}
+        options={LANES.map(({ key: lane }) => ({ key: lane, label: `${t(`taskBoard.${lane}`)} ${countText(data?.counts[lane])}` }))}
+      />
+
       {isError ? (
         <ErrorState message={translateError(error)} onRetry={() => void refetch()} />
       ) : (
@@ -77,14 +91,14 @@ export function TasksBoardPage() {
             const items = (data?.items ?? []).filter((i) => i.bucket === lane)
 
             return (
-              <section key={lane} data-testid={`lane-${lane}`} className="min-w-0 rounded-[var(--radius-card)] bg-[var(--color-surface-sunken)] p-2">
+              <section key={lane} data-testid={`lane-${lane}`} className={cn('min-w-0 rounded-[var(--radius-card)] bg-[var(--color-surface-sunken)] p-2', lane !== active && 'hidden lg:block')}>
                 <header className="mb-2 flex items-center gap-2 px-2 pt-1">
                   <Icon className="size-4 shrink-0" style={{ color: tone }} aria-hidden />
                   <h2 className="t-section-title flex-1">{t(`taskBoard.${lane}`)}</h2>
                   {data?.more[lane] && (
-                    <Link to={`/follow-ups?bucket=${lane}`} title={t('taskBoard.all')} aria-label={t('taskBoard.all')} className="text-[var(--color-ink-subtle)] hover:text-[var(--brand)]">
-                      <ArrowUpRight className="size-4" aria-hidden />
-                    </Link>
+                    <button type="button" data-testid={`more-${lane}`} title={t('taskBoard.all')} aria-label={t('taskBoard.all')} onClick={() => setExpanded((e) => (e.includes(lane) ? e : [...e, lane]))} className="pressable text-[var(--color-ink-subtle)] hover:text-[var(--brand)]">
+                      <ChevronsDown className="size-4" aria-hidden />
+                    </button>
                   )}
                   <span data-testid={`count-${lane}`} className="tabular rounded-full px-2 py-0.5 text-[0.8125rem] font-semibold text-white" style={{ background: tone }}>
                     {countText(data?.counts[lane])}
@@ -173,6 +187,14 @@ function BoardCard({ item, onDone, onPostpone }: { item: BoardItem; onDone: () =
             <p title={heading} className="truncate font-medium">{heading}</p>
           )}
           {item.title && name && <p className="t-caption truncate" title={name}>{name}</p>}
+          {(item.priority === 'urgent' || item.priority === 'high' || item.lead?.temperature === 'hot') && (
+            <p className="mt-0.5 flex items-center gap-1.5 text-[0.8125rem]" data-testid="board-flags">
+              {(item.priority === 'urgent' || item.priority === 'high') && (
+                <span title={t(`tasks.priorities.${item.priority}`)} className="rounded-full px-1.5 font-medium" style={{ color: 'var(--color-danger)', background: 'color-mix(in srgb, var(--color-danger) 10%, transparent)' }}>{t(`tasks.priorities.${item.priority}`)}</span>
+              )}
+              {item.lead?.temperature === 'hot' && <Flame className="size-3.5 text-[var(--color-danger)]" aria-label={t('taskBoard.hot')} />}
+            </p>
+          )}
           {item.note && <p className="t-caption truncate text-[var(--color-ink-subtle)]" title={item.note}>{item.note}</p>}
         </div>
 

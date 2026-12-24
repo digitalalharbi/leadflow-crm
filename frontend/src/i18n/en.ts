@@ -3319,6 +3319,30 @@ export default {
     status: { available: 'Available', reserved: 'Reserved', sold: 'Sold', rented: 'Rented', hidden: 'Hidden' },
     types: { apartment: 'Apartment', villa: 'Villa', townhouse: 'Townhouse', duplex: 'Duplex', land: 'Land', office: 'Office', shop: 'Shop', other: 'Other' },
   },
+  linkCentre: {
+    type: { whatsapp: 'WhatsApp', landing_page: 'Landing page', form: 'Mohtam form', web: 'Web link' },
+    typeTitle: 'Where does the customer land?',
+    wa: { number: 'WhatsApp number', text: 'Opening message', textPlaceholder: 'Hello, I would like more details', refTip: 'A short reference (Ref) is added to your message automatically. It carries no personal data.', ref: 'Reference', preview: 'Message preview' },
+    pickPage: 'Choose the page', pickForm: 'Choose the form', noPages: 'No pages or forms yet.',
+    web: { url: 'Destination link', approveTip: 'Links open only the hosts your workspace has approved.' },
+    host: { approve: 'Approve {{host}}', approved: 'Approved', title: 'Approved hosts', empty: 'No hosts yet', remove: 'Remove', add: 'Add', placeholder: 'example.com', tip: 'A link opens only an approved host. Removing a host stops its links at once.', blocked: 'This address is not allowed.' },
+    source: { title: 'Link source', declared: 'Declared', account: 'Account', campaign: 'Campaign', adset: 'Ad set', ad: 'Ad', tip: 'A source you wrote. It is not confirmed by the platform.', matched: 'Matched to a platform campaign', matchedTip: 'The campaign exists in the platform data. That proves the campaign, not the clicks.' },
+    edit: {
+      log: 'Edit log', empty: 'No edits', reason: 'Reason for the change', reasonPlaceholder: 'Optional', pause: 'Pause link', resume: 'Resume link',
+      futureOnly: 'An edit applies to later clicks. The past stays as recorded.', version: 'Version {{n}}',
+      action: { created: 'Created', destination_changed: 'Destination changed', paused: 'Paused', resumed: 'Resumed', source_changed: 'Source changed', renamed: 'Renamed', updated: 'Edited' },
+    },
+    test: { open: 'Test without counting', tip: 'Opens the real destination and is not counted as a click.', blocked: 'The destination is not allowed or the link is paused.' },
+    stat: {
+      devices: 'Devices', sources: 'Where from', filtered: 'Filtered', direct: 'Unknown',
+      device: { mobile: 'Mobile', desktop: 'Desktop', tablet: 'Tablet', unknown: 'Unknown' },
+      reason: { bot: 'Robot', prefetch: 'Prefetch', preview: 'Preview', repeat: 'Repeat tap' },
+    },
+    board: { title: 'By campaign', links: 'Links', noCampaign: 'No campaign', ahead: 'Ahead', clicks: 'Clicks', leads: 'Leads', conv: 'Conversion', live: 'Live', view: { links: 'Links', campaigns: 'Campaigns' } },
+    stage: { title: 'Measurement stages', visit: 'Visit', tracked_click: 'Counted click', redirect: 'Redirect', filtered: 'Filtered' },
+    method: { clicks: 'Counted taps only. Robots, prefetches and repeat taps within seconds are filtered out.', unique: 'An estimate: one browser is one visitor. It does not join a person\'s devices.' },
+  },
+
   hub: {
     builder: {
       phoneNote: 'On a phone you edit the text and settings. Arranging fields and sections takes a larger screen.',
@@ -3446,7 +3470,7 @@ export default {
     wizard: {
       title: 'New tracking link', madeTitle: 'Your link is ready', madeBody: 'Created and live. Use it anywhere.',
       done: 'Done', back: 'Back', next: 'Next', create: 'Create the link', copy: 'Copy the link', qr: 'QR code', preview: 'Preview the page', test: 'Try the link', analytics: 'Open analytics',
-      testHint: 'Opening the link yourself records a visit: use it to check the page, then watch it arrive in the analytics.',
+      testHint: 'The test button opens the real destination and is not counted as a click.',
       steps: 'Steps', choose: 'Choose…',
       step: { project: 'Project', source: 'Source', destination: 'Destination', tracking: 'Tracking', review: 'Review' },
       projectHint: 'Every link belongs to a project, so each customer it brings is credited to it.',

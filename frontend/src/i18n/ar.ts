@@ -3591,6 +3591,30 @@ export default {
     status: { available: 'متاحة', reserved: 'محجوزة', sold: 'مباعة', rented: 'مؤجرة', hidden: 'مخفية' },
     types: { apartment: 'شقة', villa: 'فيلا', townhouse: 'تاون هاوس', duplex: 'دوبلكس', land: 'أرض', office: 'مكتب', shop: 'محل', other: 'أخرى' },
   },
+  linkCentre: {
+    type: { whatsapp: 'واتساب', landing_page: 'صفحة هبوط', form: 'فورم مهتم', web: 'رابط ويب' },
+    typeTitle: 'وين يروح العميل؟',
+    wa: { number: 'رقم واتساب', text: 'رسالة الافتتاح', textPlaceholder: 'السلام عليكم، أبغى تفاصيل أكثر', refTip: 'يُضاف لرسالتك مرجع قصير تلقائيًا (Ref) بدون أي بيانات شخصية.', ref: 'المرجع', preview: 'شكل الرسالة' },
+    pickPage: 'اختر الصفحة', pickForm: 'اختر الفورم', noPages: 'ما فيه صفحات أو فورمات بعد.',
+    web: { url: 'رابط الوجهة', approveTip: 'الروابط تفتح فقط النطاقات المعتمدة عندك.' },
+    host: { approve: 'اعتمد {{host}}', approved: 'تم الاعتماد', title: 'النطاقات المعتمدة', empty: 'ما فيه نطاقات بعد', remove: 'إزالة', add: 'إضافة', placeholder: 'النطاق، مثل example.com', tip: 'الرابط يفتح فقط نطاق معتمد. إزالة النطاق توقف روابطه فورًا.', blocked: 'هذا العنوان غير مسموح.' },
+    source: { title: 'مصدر الرابط', declared: 'مصرّح به', account: 'الحساب', campaign: 'الحملة', adset: 'المجموعة', ad: 'الإعلان', tip: 'مصدر كتبته أنت. ما هو تأكيد من المنصة.', matched: 'مرتبط بحملة المنصة', matchedTip: 'الحملة موجودة في بيانات المنصة. هذا يثبت الحملة، مو النقرات.' },
+    edit: {
+      log: 'سجل التعديلات', empty: 'ما فيه تعديلات', reason: 'سبب التعديل', reasonPlaceholder: 'اختياري', pause: 'إيقاف الرابط', resume: 'تشغيل الرابط',
+      futureOnly: 'التعديل يسري على النقرات القادمة. الماضي يبقى كما سُجّل.', version: 'نسخة {{n}}',
+      action: { created: 'إنشاء', destination_changed: 'تغيير الوجهة', paused: 'إيقاف', resumed: 'تشغيل', source_changed: 'تغيير المصدر', renamed: 'تغيير الاسم', updated: 'تعديل' },
+    },
+    test: { open: 'جرّب بدون عدّ', tip: 'يفتح الوجهة الحقيقية ولا يُحسب نقرة.', blocked: 'الوجهة غير مسموحة أو الرابط موقوف.' },
+    stat: {
+      devices: 'الأجهزة', sources: 'من وين', filtered: 'مستبعدة', direct: 'غير معروف',
+      device: { mobile: 'جوال', desktop: 'حاسب', tablet: 'لوحي', unknown: 'غير معروف' },
+      reason: { bot: 'روبوت', prefetch: 'تحميل مسبق', preview: 'معاينة', repeat: 'نقر مكرر' },
+    },
+    board: { title: 'حسب الحملة', links: 'الروابط', noCampaign: 'بدون حملة', ahead: 'الأفضل', clicks: 'نقرات', leads: 'عملاء', conv: 'تحويل', live: 'شغّال', view: { links: 'الروابط', campaigns: 'الحملات' } },
+    stage: { title: 'مراحل القياس', visit: 'زيارة', tracked_click: 'نقرة محتسبة', redirect: 'تحويل', filtered: 'مستبعدة' },
+    method: { clicks: 'نقرات محتسبة فقط. الروبوتات والتحميل المسبق والنقر المكرر خلال ثوانٍ مستبعدة.', unique: 'تقدير: كل متصفح زائر. لا يربط بين أجهزة الشخص الواحد.' },
+  },
+
   hub: {
     builder: {
       phoneNote: 'على الهاتف تعدّل النصوص والإعدادات. ترتيب الحقول والأقسام من شاشة أكبر.',
@@ -3718,7 +3742,7 @@ export default {
     wizard: {
       title: 'رابط تتبّع جديد', madeTitle: 'رابطك جاهز', madeBody: 'تم إنشاؤه وهو يعمل الآن. استخدمه في أي مكان.',
       done: 'تم', back: 'رجوع', next: 'التالي', create: 'إنشاء الرابط', copy: 'نسخ الرابط', qr: 'رمز QR', preview: 'معاينة الصفحة', test: 'جرّب الرابط', analytics: 'فتح التحليلات',
-      testHint: 'فتحك للرابط بنفسك يسجّل زيارة: استخدمه لفحص الصفحة ثم شاهد وصولها في التحليلات.',
+      testHint: 'زر التجربة يفتح الوجهة الحقيقية ولا يُحسب نقرة.',
       steps: 'الخطوات', choose: 'اختر…',
       step: { project: 'المشروع', source: 'المصدر', destination: 'الوجهة', tracking: 'التتبّع', review: 'المراجعة' },
       projectHint: 'كل رابط يتبع مشروعًا، فيُنسب إليه كل عميل يجلبه.',

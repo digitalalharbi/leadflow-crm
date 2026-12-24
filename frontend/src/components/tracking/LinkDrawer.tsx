@@ -1,12 +1,15 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Copy, Trash2 } from 'lucide-react'
+import { Copy, FlaskConical, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/lib/api'
 import { Button, Drawer, Input, Skeleton } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { projectListQuery } from '@/features/leads'
-import { CHANNELS, createLink, deleteLink, fetchLink, PLACEMENTS, updateLink, type Channel, type LinkInput, type Placement } from '@/features/tracking'
+import { CHANNELS, createLink, deleteLink, fetchLink, PLACEMENTS, testLink, updateLink, type Channel, type LinkInput, type Placement } from '@/features/tracking'
+import { fetchForms } from '@/features/hub'
+import { BLANK_DESTINATION, DestinationFields, destinationInput, destinationProblem, hostToApprove, type DestinationDraft } from './DestinationFields'
+import { LinkRevisionsPanel } from './LinkRevisionsPanel'
 import { fetchPartners } from '@/features/partners'
 import { formatRelative } from '@/lib/format'
 import { useApiError } from '@/hooks/useApiError'
@@ -27,7 +30,12 @@ export function LinkDrawer({ open, linkId, onClose, canEdit, preset }: { open: b
   // By value, not identity: a caller that builds the preset inline must not reset the form on every render.
   const presetKey = JSON.stringify(preset ?? {})
   const [error, setError] = useState<string | null>(null)
+  const [dest, setDest] = useState<DestinationDraft>(BLANK_DESTINATION)
+  const [destStart, setDestStart] = useState<string>(JSON.stringify(BLANK_DESTINATION))
+  const [reason, setReason] = useState('')
+  const [hostError, setHostError] = useState<string | null>(null)
 
+  const { data: forms } = useQuery({ queryKey: ['landing-forms'], queryFn: fetchForms, enabled: open })
   const { data: projects } = useQuery({ ...projectListQuery, enabled: open })
   const { data: partners } = useQuery({ queryKey: ['partners-simple'], queryFn: () => fetchPartners(30), enabled: open, select: (d) => d.partners })
   const { data: detail, isLoading } = useQuery({ queryKey: ['tracking-link', linkId], queryFn: () => fetchLink(linkId!), enabled: open && linkId !== null })
@@ -35,20 +43,30 @@ export function LinkDrawer({ open, linkId, onClose, canEdit, preset }: { open: b
   useEffect(() => {
     if (!open) return
     setError(null)
+    setHostError(null)
+    setReason('')
     if (linkId === null) setForm({ ...BLANK, ...(JSON.parse(presetKey) as Partial<LinkInput>) })
   }, [open, linkId, presetKey])
 
   useEffect(() => {
     const l = detail?.link
+    if (l) {
+      const start: DestinationDraft = { dtype: l.destination_type ?? (l.mode === 'landing' ? 'landing_page' : 'web'), landing_form_id: l.landing_form?.id ?? '', destination_url: l.destination_type === 'whatsapp' ? '' : l.destination_url ?? '', wa_number: l.whatsapp?.number ?? '', wa_text: l.whatsapp?.text ?? '' }
+      setDest(start)
+      setDestStart(JSON.stringify(start))
+    }
     if (l) setForm({ name: l.name, channel: l.channel, kind: l.kind, project_id: l.project?.id ?? null, partner_id: l.partner?.id ?? null, placement: l.placement ?? null, destination_url: l.destination_url ?? '', utm_source: l.utm.source ?? '', utm_medium: l.utm.medium ?? '', utm_campaign: l.utm.campaign ?? '', is_active: l.is_active })
   }, [detail])
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ['tracking-links'] })
     void queryClient.invalidateQueries({ queryKey: ['tracking-link'] })
+    void queryClient.invalidateQueries({ queryKey: ['tracking-link-revisions'] })
   }
 
-  const clean = (): LinkInput => ({ ...form, destination_url: form.destination_url || null, project_id: form.project_id || null, partner_id: form.partner_id || null, placement: form.kind === 'qr' ? form.placement || null : null, utm_source: form.utm_source || null, utm_medium: form.utm_medium || null, utm_campaign: form.utm_campaign || null })
+  // Only a destination that was touched is sent: a link made before types existed (a call, a mail) is never re-typed by a save.
+  const destChanged = JSON.stringify(dest) !== destStart
+  const clean = (): LinkInput => ({ ...form, ...(linkId === null || destChanged ? destinationInput(dest) : { destination_url: undefined }), ...(linkId ? { reason: reason || null } : {}), project_id: form.project_id || null, partner_id: form.partner_id || null, placement: form.kind === 'qr' ? form.placement || null : null, utm_source: form.utm_source || null, utm_medium: form.utm_medium || null, utm_campaign: form.utm_campaign || null })
 
   const save = useMutation({
     mutationFn: () => (linkId ? updateLink(linkId, clean()) : createLink(clean())),
@@ -58,9 +76,17 @@ export function LinkDrawer({ open, linkId, onClose, canEdit, preset }: { open: b
       onClose()
     },
     onError: (caught) => {
-      if (caught instanceof ApiError && caught.errors) setError(Object.values(caught.errors)[0]?.[0] ?? t('errors.validation'))
+      const message = caught instanceof ApiError && caught.errors ? (Object.values(caught.errors)[0]?.[0] ?? t('errors.validation')) : null
+      if (hostToApprove(message)) setHostError(message)
+      else if (message) setError(message)
       else toast(translateError(caught), 'error')
     },
+  })
+
+  const test = useMutation({
+    mutationFn: () => testLink(linkId!),
+    onSuccess: ({ test: result }) => { if (result.open_url) window.open(result.open_url, '_blank', 'noopener,noreferrer'); else toast(t('linkCentre.test.blocked'), 'error') },
+    onError: (caught) => toast(translateError(caught), 'error'),
   })
 
   const remove = useMutation({
@@ -95,7 +121,7 @@ export function LinkDrawer({ open, linkId, onClose, canEdit, preset }: { open: b
         canEdit ? (
           <>
             {linkId && <Button variant="ghost" icon={<Trash2 className="size-4" />} loading={remove.isPending} onClick={() => remove.mutate()} data-testid="delete-link">{t('common.delete')}</Button>}
-            <Button onClick={() => save.mutate()} loading={save.isPending} disabled={!form.name} data-testid="save-link">{t('common.save')}</Button>
+            <Button onClick={() => save.mutate()} loading={save.isPending} disabled={!form.name || ((linkId === null || destChanged) && destinationProblem(dest) !== null)} data-testid="save-link">{t('common.save')}</Button>
           </>
         ) : undefined
       }
@@ -112,6 +138,7 @@ export function LinkDrawer({ open, linkId, onClose, canEdit, preset }: { open: b
                 <code className="min-w-0 flex-1 truncate rounded-lg bg-[var(--color-surface-muted)] px-3 py-1.5 text-[0.875rem]" dir="ltr">{detail.embed.script}</code>
                 <Button size="sm" variant="outline" icon={<Copy className="size-4" />} onClick={() => void copy(detail.embed.script)} data-testid="copy-embed-script">{t('tracking.script')}</Button>
               </div>
+              <Button size="sm" variant="secondary" icon={<FlaskConical className="size-4" />} loading={test.isPending} onClick={() => test.mutate()} data-testid="test-link">{t('linkCentre.test.open')}</Button>
             </section>
           )}
 
@@ -137,8 +164,9 @@ export function LinkDrawer({ open, linkId, onClose, canEdit, preset }: { open: b
               </ChipField>
             )}
             <div className="sm:col-span-2">
-              <Input label={t('tracking.destination')} dir="ltr" placeholder="https://" data-testid="link-destination" {...text('destination_url')} disabled={!canEdit} />
+              <DestinationFields value={dest} onChange={(next) => { setHostError(null); setDest(next) }} forms={forms} hostError={hostError} onApproved={() => setHostError(null)} locked={!canEdit} />
             </div>
+            {linkId && canEdit && <div className="sm:col-span-2"><Input label={t('linkCentre.edit.reason')} placeholder={t('linkCentre.edit.reasonPlaceholder')} value={reason} onChange={(e) => setReason(e.target.value)} data-testid="link-reason" /></div>}
             <Input label="utm_source" dir="ltr" {...text('utm_source')} disabled={!canEdit} />
             <Input label="utm_medium" dir="ltr" {...text('utm_medium')} disabled={!canEdit} />
             <Input label="utm_campaign" dir="ltr" {...text('utm_campaign')} disabled={!canEdit} />
@@ -149,6 +177,15 @@ export function LinkDrawer({ open, linkId, onClose, canEdit, preset }: { open: b
             )}
           </div>
           {error && <p role="alert" className="text-[0.9375rem] font-semibold text-[var(--color-danger)]" data-testid="link-error">{error}</p>}
+
+          {link?.link_source && (
+            <section className="flex flex-wrap items-center gap-1.5 text-[0.875rem]" data-testid="link-declared">
+              <span className="rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-[0.75rem] font-bold" title={t('linkCentre.source.tip')}>{t('linkCentre.source.declared')}</span>
+              {(['platform', 'account', 'campaign', 'adset', 'ad'] as const).filter((k) => link.link_source?.[k]).map((k) => <span key={k} className="max-w-full truncate rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 font-semibold" title={String(link.link_source?.[k])}>{String(link.link_source?.[k])}</span>)}
+            </section>
+          )}
+
+          {linkId && <LinkRevisionsPanel linkId={linkId} />}
 
           {detail && detail.recent.length > 0 && (
             <section data-testid="link-recent">

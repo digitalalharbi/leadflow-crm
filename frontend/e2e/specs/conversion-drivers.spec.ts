@@ -28,57 +28,33 @@ test.describe('عوامل الإغلاق — conversion drivers', () => {
   })
 
   test('speed is measured against the outcome, not against itself', async ({ page }) => {
-    const card = page.getByTestId('drivers-speed')
+    const card = page.getByTestId('drivers-board')
 
     await expect(card).toBeVisible()
     await expect(card).toContainText('خلال 5 دقائق')
     await expect(card).toContainText('بعد أكثر من يوم')
-
     // The bucket that is usually the largest and always the worst performing.
-    // A chart of only the leads somebody got round to calling is a chart of
-    // the team's good days.
     await expect(card).toContainText('ما تم التواصل')
   })
 
-  test('the score bands report their own win rate', async ({ page }) => {
-    const card = page.getByTestId('drivers-score')
+  test('the score bands are one chip away and report their own win rate', async ({ page }) => {
+    const card = page.getByTestId('drivers-board')
 
-    await expect(card).toBeVisible()
+    await card.getByTestId('drivers-dim-score').click()
     await expect(card).toContainText('تقييم 80 فأكثر')
     await expect(card).toContainText('تقييم أقل من 20')
     await expect(card).toContainText('%')
   })
 
-  /**
-   * A win rate with no window is a number nobody can argue with, which is the
-   * opposite of useful. Leads too young to have converted are excluded, and
-   * the card says so rather than leaving the reader to wonder.
-   */
-  test('both cards state the cohort they were cut from', async ({ page }) => {
-    await expect(page.getByTestId('drivers-speed')).toContainText('يشمل العملاء الذين وصلوا قبل')
-    await expect(page.getByTestId('drivers-score')).toContainText('يشمل العملاء الذين وصلوا قبل')
+  /** The cohort cut is a note behind an icon, never a line of text: it is still on the page for a reader who asks. */
+  test('the board states the cohort it was cut from', async ({ page }) => {
+    await expect(page.getByTestId('drivers-board').getByRole('button', { name: /يشمل العملاء الذين وصلوا قبل/ })).toBeVisible()
   })
 
-  /**
-   * A band nobody landed in has no win rate, so it shows a dash. A band with leads and no wins
-   * is a real 0%, and it must stay one: "never contacted" is usually that.
-   */
+  /** A band nobody landed in has no win rate, so it shows a dash. A band with leads and no wins is a real 0%. */
   test('an empty band is a dash, never a zero', async ({ page }) => {
-    const card = page.getByTestId('drivers-speed')
-
-    // The board opens on lead counts. The rate is the next chip.
+    const card = page.getByTestId('drivers-board')
     await card.getByTestId('ranked-metric-win_rate').click()
-
-    const list = card.getByTestId('ranked-list')
-    await expect(list).toContainText('—')
-  })
-
-  /** The obligation that lets a chart encode a rate as a length. */
-  test('the figures are available as a table', async ({ page }) => {
-    await page.getByTestId('drivers-speed-table-toggle').click()
-
-    const card = page.getByTestId('drivers-speed')
-    await expect(card.getByRole('columnheader', { name: 'أثر سرعة التواصل' })).toBeVisible()
-    await expect(card.getByRole('cell', { name: 'ما تم التواصل' })).toBeVisible()
+    await expect(card.getByTestId('ranked-list')).toContainText('—')
   })
 })

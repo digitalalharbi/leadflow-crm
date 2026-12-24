@@ -58,7 +58,7 @@ export function MoreSheet() {
   }, [open])
   const dragFrom = useRef<number | null>(null)
 
-  // The last group is the administrative one (integrations, people, access) when there is more than one; it reads as rows.
+  // The last group is the administrative one (people, access) when there is more than one; it reads as rows.
   const cardGroups = groups.length > 1 ? groups.slice(0, -1) : groups
   const adminRows: NavItem[] = [...(groups.length > 1 ? groups[groups.length - 1] : []), ...(settings ? [settings] : [])]
 

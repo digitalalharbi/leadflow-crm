@@ -47,8 +47,12 @@ final class MyDay
      */
     public const KINDS = ['sla_breached', 'first_contact', 'reply', 'ready', 'appointment', 'overdue', 'today', 'unassigned'];
 
-    /** The kinds a lead's row can BE, most urgent first. A lead on several takes the first of these it carries. */
-    public const PRIMARY = ['first_contact', 'reply', 'ready', 'appointment', 'overdue', 'today', 'unassigned'];
+    /**
+     * The kinds a lead's row can BE, most urgent first. A lead on several takes the first of these it carries.
+     * A visit comes before `ready`: booking one makes the lead visit-ready (InterestEngine), so the other way round
+     * no row could ever say "visit".
+     */
+    public const PRIMARY = ['first_contact', 'reply', 'appointment', 'ready', 'overdue', 'today', 'unassigned'];
 
     /** Rows read per kind. The counts are exact; `truncated` says when a list is shorter than its count. */
     private const CAP = 100;

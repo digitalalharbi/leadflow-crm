@@ -13,7 +13,8 @@ import { Button, Card, CardBody, EmptyState, ErrorState, PageHeader, Skeleton, T
 import { AreaTrend, KpiCard, PipelineFunnel, RankBars, RingProgress } from '@/components/visual'
 import { TONE_COLOR, TONE_TINT } from '@/components/visual/tones'
 import { platformColor } from '@/components/charts'
-import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
+import { OptionChips } from '@/components/boards/FilterChips'
+import { PlatformChips } from '@/components/ui/PlatformChips'
 import { CampaignCard } from '@/components/campaigns/CampaignCard'
 import { OperationsPanel } from '@/components/campaigns/OperationsPanel'
 import { RevenuePanel } from '@/components/campaigns/RevenuePanel'
@@ -80,8 +81,8 @@ export function CampaignsPage() {
           <div className="flex flex-wrap items-center gap-2">
             <OptionChips label={t('common.date')} value={String(days)} onChange={(k) => setDays(Number(k))} testId="campaigns-range"
               options={[7, 30, 90].map((d) => ({ key: String(d), label: t('dashboard.lastDays', { count: d }) }))} />
-            <FilterChips label={t('leads.platform')} value={platform} onChange={setPlatform} allLabel={t('campaigns.allPlatforms')} testId="campaigns-platform"
-              options={(platforms.data?.platforms ?? []).map((p) => ({ key: p.key, label: t(`platforms.${p.key}`, { defaultValue: p.key }), color: platformColor(p.key) }))} />
+            <PlatformChips label={t('leads.platform')} value={platform} onChange={setPlatform} allLabel={t('campaigns.allPlatforms')} testId="campaigns-platform"
+              platforms={(platforms.data?.platforms ?? []).map((p) => p.key)} names={Object.fromEntries((platforms.data?.platforms ?? []).map((p) => [p.key, t(`platforms.${p.key}`, { defaultValue: p.key })]))} />
             <Link to="/creatives" data-testid="open-creatives">
               <Button variant="outline" icon={<Images className="size-4" />}>{t('creatives.title')}</Button>
             </Link>

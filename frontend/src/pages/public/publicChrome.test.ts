@@ -14,10 +14,10 @@ const authPages: Record<string, string> = import.meta.glob(['/src/pages/Login.ts
 const OTHER_CHROME = ['/src/pages/public/pages.tsx', '/src/pages/public/LeadPage.tsx']
 
 describe('public chrome', () => {
-  const pages = Object.entries(publicPages).filter(([path]) => !path.endsWith('.test.tsx') && !OTHER_CHROME.includes(path))
+  const pages = Object.entries(publicPages).filter(([path]) => !/\.test\.tsx?$/.test(path) && !OTHER_CHROME.includes(path))
 
   it('finds the public pages', () => {
-    expect(pages.length).toBeGreaterThanOrEqual(6)
+    expect(pages.length).toBeGreaterThanOrEqual(5)
   })
 
   it('draws every public page with the shared PublicLayout', () => {

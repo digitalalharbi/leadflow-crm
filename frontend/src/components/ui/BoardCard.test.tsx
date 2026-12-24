@@ -14,7 +14,7 @@ describe('BoardCard', () => {
 
   it('paints the decision box in the state tone and floors a non-zero share so it stays visible', () => {
     const { container } = render(<BoardCard title="t" tone="bad" share={0.4} what="a" decision="b" />)
-    expect(container.querySelector('article')?.getAttribute('data-tone')).toBe('bad')
+    expect(container.querySelector('[data-tone]')?.getAttribute('data-tone')).toBe('bad')
     expect((container.querySelector('[style*="width"]') as HTMLElement).style.width).toBe('4%')
   })
 
@@ -28,5 +28,21 @@ describe('BoardCard', () => {
   it('a grid with one card still fills the row', () => {
     render(<BoardGrid testId="g"><BoardCard title="t" what="a" decision="b" /></BoardGrid>)
     expect(screen.getByTestId('g').style.gridTemplateColumns).toContain('1fr')
+  })
+
+  it('takes a mark, a subtitle, a badge and a selected ring, and is a list item on request', () => {
+    const { container } = render(<ul><BoardCard as="li" title="Org" subtitle="org.example" mark={<i data-testid="m" />} badge={<b data-testid="b" />} active what="a" decision="b" testId="c" /></ul>)
+    expect(screen.getByTestId('c').tagName).toBe('LI')
+    expect(screen.getByTestId('c').className).toContain('ring-[var(--brand)]')
+    expect(screen.getByTestId('m')).toBeTruthy()
+    expect(screen.getByTestId('b')).toBeTruthy()
+    expect(container.textContent).toContain('org.example')
+  })
+
+  it('makes the name a button that opens the thing when asked', () => {
+    let opened = 0
+    render(<BoardCard title="Open me" onOpen={() => { opened += 1 }} what="a" decision="b" />)
+    screen.getByRole('button', { name: 'Open me' }).click()
+    expect(opened).toBe(1)
   })
 })

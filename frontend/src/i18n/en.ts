@@ -4078,6 +4078,18 @@ export default {
     tracking: 'Tracking health', insights: 'Insights', recommendations: 'Recommendations', open: 'Open',
   },
   findings: {
+    volume_vs_quality: {
+      finding: 'Campaign “{{a}}” brings the most leads ({{leads_a}}, {{share_a}}% of all) but only {{rate_a}}% qualify, against {{rate_b}}% of {{leads_b}} for “{{b}}”.',
+      impact: 'Volume that does not turn into serious customers.', action: 'Review its audience and form questions; compare before moving any budget.',
+    },
+    slow_first_contact: {
+      finding: 'Leads of “{{name}}” wait {{minutes}} min for a first attempt, against {{norm}} min for the workspace ({{contacted}} of {{leads}} contacted).',
+      impact: 'The slower the first attempt, the colder the lead.', action: 'Give this campaign its own owner or a shorter reply window.',
+    },
+    untouched_leads: {
+      finding: '{{count}} of {{total}} leads ({{percent}}%) older than a day have had no attempt.',
+      impact: 'Paid-for leads nobody has called.', action: 'Open the work list and start with the oldest.',
+    },
     cheap_but_weak: {
       finding: 'Campaign {{a}} has the lower cost per lead ({{cpl_a}} {{currency}}) but weaker reservations: {{rate_a}}% against {{rate_b}}% for “{{b}}”.',
       impact: 'The real cost per reservation is higher than it looks.', action: 'Try moving part of the budget to “{{b}}”.',

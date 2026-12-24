@@ -618,6 +618,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/tracking/forms/{uuid}/analytics', [LandingFormController::class, 'analytics'])->whereUuid('uuid');
             Route::get('/tracking/forms/{uuid}/submissions', [LandingFormController::class, 'submissions'])->whereUuid('uuid');
             Route::get('/tracking/forms/{uuid}/versions', [LandingFormController::class, 'versions'])->whereUuid('uuid');
+            Route::post('/tracking/forms/{uuid}/versions/{version}/restore', [LandingFormController::class, 'restoreVersion'])->whereUuid(['uuid', 'version']);
             Route::post('/tracking/forms/{uuid}/duplicate', [LandingFormController::class, 'duplicate'])->whereUuid('uuid');
             Route::post('/tracking/forms/{uuid}/links', [LandingFormController::class, 'addLink'])->whereUuid('uuid');
             Route::get('/tracking/forms', [LandingFormController::class, 'index']);

@@ -144,9 +144,9 @@ export interface LandingTag {
   submit_event?: string | null
 }
 
-export type PageTemplate = 'real_estate_lead' | 'project_showcase' | 'minimal_lead'
+export type PageTemplate = 'real_estate_lead' | 'project_showcase' | 'minimal_lead' | 'service_offer'
 export type PageCtaKind = 'form' | 'whatsapp' | 'phone'
-export type PageFactKey = 'location' | 'project_type' | 'price_from' | 'unit_types' | 'delivery'
+export type PageFactKey = 'location' | 'project_type' | 'price_from' | 'unit_types' | 'delivery' | 'offer' | 'service_area' | 'hours'
 
 /** What makes a form a campaign page: a closed list, so a manager chooses within a page that stays good. */
 export interface LandingPageConfig {
@@ -381,6 +381,7 @@ export const fetchFormTemplates = () => apiGet<{ templates: FormTemplateInfo[] }
 export const publishForm = (id: string) => apiPost<{ form: LandingForm }>(`/tracking/forms/${id}/publish`, {})
 export const duplicateForm = (id: string) => apiPost<{ form: LandingForm }>(`/tracking/forms/${id}/duplicate`, {})
 export const fetchFormVersions = (id: string) => apiGet<{ versions: FormVersionInfo[] }>(`/tracking/forms/${id}/versions`).then((r) => r.versions)
+export const restoreFormVersion = (id: string, version: string) => apiPost<{ form: LandingForm }>(`/tracking/forms/${id}/versions/${version}/restore`, {}).then((r) => r.form)
 export const fetchForm = (id: string) => apiGet<{ form: LandingForm }>(`/tracking/forms/${id}`).then((r) => r.form)
 
 export async function uploadFormAsset(file: File): Promise<{ url: string; width: number; height: number }> {

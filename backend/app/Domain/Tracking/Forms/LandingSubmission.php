@@ -25,6 +25,7 @@ use App\Services\Leads\LeadIngestionService;
 use App\Support\TenantContext;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * What happens when somebody presses the button.
@@ -109,6 +110,16 @@ class LandingSubmission
                 return ['status' => 422, 'body' => ['success' => false, 'message' => 'Some answers need attention.', 'errors' => $result['errors']]];
             }
 
+            // Anyone can type someone's number into a public form. The same number on the same page is let through a few times an hour and no more:
+            // a loop of submissions is how a person ends up being contacted again and again by a company they never asked.
+            $phone = (string) ($this->schema->toLead($fields, $result['values'])['phone'] ?? '');
+
+            if ($phone !== '' && ! $this->withinPhoneAllowance($link, $phone)) {
+                $this->journey(EventType::FormRejected, $ids, $session->session_id, $in, ['reason' => 'rate_limit']);
+
+                return ['status' => 429, 'body' => ['success' => false, 'message' => 'Too many attempts.', 'errors' => ['_form' => 'too_many']]];
+            }
+
             $this->journey(EventType::FormValidated, $ids, $session->session_id, $in);
 
             $incoming = $this->incoming($link, $version, $def, $fields, $result, $in, $visitor, $session->session_id, $clickIds, $utm, $agent);
@@ -175,6 +186,20 @@ class LandingSubmission
         } catch (\Throwable $e) {
             Log::warning('landing_journey_failed', ['type' => $type->value, 'error' => $e::class]);
         }
+    }
+
+    private function withinPhoneAllowance(TrackingLink $link, string $phone): bool
+    {
+        $key = 'landing-phone:'.$link->id.':'.sha1($phone);
+        $max = (int) config('integrations.landing.phone_per_hour', 5);
+
+        if (RateLimiter::tooManyAttempts($key, $max)) {
+            return false;
+        }
+
+        RateLimiter::hit($key, 3600);
+
+        return true;
     }
 
     /** @param  list<string|int>  $keys @return list<string> */

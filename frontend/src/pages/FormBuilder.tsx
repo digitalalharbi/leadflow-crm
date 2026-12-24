@@ -9,6 +9,7 @@ import { Button, ErrorState, Skeleton, Tabs } from '@/components/ui'
 import { Canvas, type Selection } from '@/components/forms/builder/Canvas'
 import { DesignPanel } from '@/components/forms/builder/DesignPanel'
 import { FieldSettings } from '@/components/forms/builder/FieldSettings'
+import { VersionsPanel } from '@/components/forms/builder/VersionsPanel'
 import { FormAnalyticsPanel } from '@/components/forms/builder/FormAnalyticsPanel'
 import { BasicsPanel, type Basics } from '@/components/forms/builder/BasicsPanel'
 import { Library, type DragPayload } from '@/components/forms/builder/Library'
@@ -60,7 +61,7 @@ const toDoc = (f: LandingForm): Doc => ({
   slug: f.slug ?? '',
 })
 
-const PANES = ['build', 'preview', 'analytics', 'submissions'] as const
+const PANES = ['build', 'preview', 'analytics', 'submissions', 'history'] as const
 type Pane = (typeof PANES)[number]
 const FORM_TABS = ['basics', 'design', 'thanks', 'tracking', 'intent'] as const
 type FormTab = (typeof FORM_TABS)[number] | 'page'
@@ -351,6 +352,13 @@ export function FormBuilderPage() {
       {pane === 'preview' && renderForm && <PreviewPane page={doc.page ? { page: doc.page, design: doc.design, headline: doc.basics.headline, description: doc.basics.description, benefits: doc.basics.benefits ?? [], logo: doc.logo_url, image: doc.image_url, project: form?.project?.name ?? null, cta_label: doc.basics.cta_label } : undefined} form={renderForm} thanks={{ title: doc.thank_title || null, message: doc.thank_message || null }} device={device} onDevice={setDevice} />}
       {pane === 'analytics' && <FormAnalyticsPanel formId={id} />}
       {pane === 'submissions' && <SubmissionsPane formId={id} />}
+      {pane === 'history' && <VersionsPanel formId={id} canEdit={canEdit} onRestored={(restored) => {
+        loaded.current = false
+        queryClient.setQueryData(['landing-form', id], restored)
+        void queryClient.invalidateQueries({ queryKey: ['landing-forms'] })
+        void queryClient.invalidateQueries({ queryKey: ['landing-form-versions', id] })
+        setPane('build')
+      }} />}
 
       <LinkWizard open={wizard} preset={{ project_id: doc.basics.project_id || undefined, landing_form_id: id }} onClose={() => setWizard(false)} onAnalytics={(l) => { setWizard(false); navigate(`/tracking?link=${l.id}`) }} onQr={setQr} />
       <QrDialog link={qr} onClose={() => setQr(null)} />

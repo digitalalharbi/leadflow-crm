@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileSpreadsheet, Globe, Megaphone, MessageCircle, Phone, Plus, Upload, Webhook, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { OptionChips } from '@/components/boards/FilterChips'
 import { Badge, Button, Card, CardBody, CardHeader, EmptyState, ErrorState, Input, Modal, ChoiceSelect, Skeleton } from '@/components/ui'
 import { createForm, uploadFormAsset, type PageTemplate } from '@/features/hub'
 import { createLeadFormMapping, deleteLeadFormMapping, fetchLeadSources, updateLeadFormMapping, fetchPageComparison, LEAD_FORM_PROVIDERS, MAPPING_TARGETS, setProjectLogo, type LeadSource, type SourceType } from '@/features/leadSources'
@@ -13,7 +14,7 @@ import { useUi } from '@/stores/ui'
 
 const ICON: Record<SourceType, LucideIcon> = { landing_page: Globe, platform_form: Megaphone, google_sheet: FileSpreadsheet, whatsapp: MessageCircle, call: Phone, api: Webhook, import: Upload }
 const TONE = { connected: 'success', awaiting_setup: 'neutral', error: 'danger' } as const
-const TEMPLATES: PageTemplate[] = ['real_estate_lead', 'project_showcase', 'minimal_lead']
+const TEMPLATES: PageTemplate[] = ['real_estate_lead', 'project_showcase', 'service_offer', 'minimal_lead']
 const ADD: Array<{ key: string; icon: LucideIcon }> = [
   { key: 'landing_page', icon: Globe }, { key: 'platform_form', icon: Megaphone }, { key: 'google_sheet', icon: FileSpreadsheet },
   { key: 'whatsapp', icon: MessageCircle }, { key: 'call', icon: Phone }, { key: 'api', icon: Webhook }, { key: 'import', icon: Upload },
@@ -175,9 +176,7 @@ function NewPageDialog({ projectId, projectName, onClose }: { projectId: string;
     <Modal open onClose={onClose} title={t('hub.sources.newPage')} footer={<><Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button><Button loading={create.isPending} disabled={!name.trim()} onClick={() => create.mutate()} data-testid="new-page-create">{t('hub.sources.createPage')}</Button></>}>
       <div className="space-y-3">
         <Input label={t('hub.forms.name')} value={name} onChange={(e) => setName(e.target.value)} data-testid="new-page-name" />
-        <ChoiceSelect label={t('hub.page.builder.template')} value={template} onChange={(e) => setTemplate(e.target.value as PageTemplate)} data-testid="new-page-template">
-          {TEMPLATES.map((k) => <option key={k} value={k}>{t(`hub.page.templates.${k}`)}</option>)}
-        </ChoiceSelect>
+        <OptionChips label={t('hub.page.builder.template')} testId="new-page-template" value={template} onChange={(k) => setTemplate(k as PageTemplate)} options={TEMPLATES.map((k) => ({ key: k, label: t(`hub.page.templates.${k}`) }))} />
         <p className="t-caption">{t(`hub.page.templateHint.${template}`)}</p>
       </div>
     </Modal>

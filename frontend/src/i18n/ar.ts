@@ -3481,7 +3481,7 @@ export default {
       back: 'رجوع', undo: 'تراجع', redo: 'إعادة', publish: 'نشر', unsaved: 'تعديلات غير محفوظة', unpublished: 'تعديلات غير منشورة', fixProblems: 'هناك ما يحتاج تصحيحًا قبل الحفظ.',
       liveVersion: 'منشور · الإصدار {{n}}', version: 'الإصدار {{n}}', live: 'منشور', moveUp: 'تحريك للأعلى', moveDown: 'تحريك للأسفل', duplicate: 'تكرار', duplicateForm: 'نسخ',
       settings: 'الإعدادات', settingsOf: 'إعدادات: {{name}}', rowSettings: 'الصف', sectionSettings: 'القسم', sectionTitle: 'عنوان القسم', stepTitle: 'عنوان الخطوة',
-      panes: { build: 'البناء', preview: 'المعاينة', analytics: 'النتائج', submissions: 'العملاء' },
+      panes: { build: 'البناء', preview: 'المعاينة', analytics: 'النتائج', submissions: 'العملاء', history: 'الإصدارات' },
       tabs: { page: 'الصفحة', basics: 'الأساسيات', design: 'التصميم', thanks: 'بعد الإرسال', tracking: 'التتبّع', intent: 'الاهتمام' },
       library: { title: 'الحقول', basic: 'أساسية', choice: 'اختيارات', display: 'نصوص وتنسيق', advanced: 'متقدمة', realEstate: 'عقارية' },
       canvas: {
@@ -3537,6 +3537,9 @@ export default {
         unknownField: 'قبل أي حقل', versions: 'الإصدارات', seconds: '{{n}} ث', minutes: '{{n}} د',
       },
     },
+    versions: {
+      live: 'الحي الآن', restore: 'استعادة كمسودة', confirm: 'تأكيد: تستبدل المسودة الحالية', restored: 'رجعت المسودة للإصدار {{n}}. انشرها ليعمل.', empty: 'ما نُشر إصدار بعد.', by: 'نشره {{name}}', leads: '{{n}} عميل', draftLost: 'تتبدل المسودة الحالية',
+    },
     journey: {
       period: 'الفترة', sessions: '{{n}} جلسة', sample: 'عدد الجلسات خلف الرقم', lowSample: 'عينة صغيرة: الرقم يتحرك كثيرًا، لا تعتمد عليه وحده.',
       by: { label: 'التقسيم', campaign: 'الحملة', source: 'المصدر', device: 'الجهاز', version: 'الإصدار', page: 'الصفحة', day: 'اليوم' },
@@ -3562,8 +3565,8 @@ export default {
       targets: { full_name: 'الاسم', phone: 'الجوال', email: 'البريد', city: 'المدينة', budget_max: 'الميزانية', purchase_purpose: 'الغرض من الشراء', payment_method: 'طريقة الدفع', preferred_property_type: 'نوع الوحدة', preferred_location: 'الموقع المفضل', purchase_timeline: 'موعد الشراء' },
     },
     page: {
-      templates: { real_estate_lead: 'عقاري مختصر', project_showcase: 'عرض المشروع', minimal_lead: 'بسيط' },
-      templateHint: { real_estate_lead: 'صورة وحقائق المشروع والنموذج في الشاشة الأولى.', project_showcase: 'مثل المختصر مع نقاط بيع أكثر أسفل الشاشة الأولى.', minimal_lead: 'الشعار والعنوان والنموذج فقط.' },
+      templates: { real_estate_lead: 'عقاري مختصر', project_showcase: 'عرض المشروع', minimal_lead: 'بسيط', service_offer: 'خدمة أو عرض' },
+      templateHint: { real_estate_lead: 'صورة وحقائق المشروع والنموذج في الشاشة الأولى.', project_showcase: 'مثل المختصر مع نقاط بيع أكثر أسفل الشاشة الأولى.', minimal_lead: 'الشعار والعنوان والنموذج فقط.', service_offer: 'لأي نشاط: العرض والمزايا والنموذج، بلا حقائق عقارية.' },
       sections: { title: 'الأقسام وترتيبها', benefits: 'المزايا', gallery: 'صور المشروع', location: 'الموقع', financing: 'التمويل', galleryHint: 'رابط صورة في كل سطر، حتى 6 صور' },
       builder: {
         address: 'عنوان الصفحة', slug: 'الرابط', slugProblem: { invalid: 'أحرف إنجليزية صغيرة وأرقام وشرطات فقط.', reserved: 'هذا الاسم محجوز.', taken: 'هذا الرابط مستخدم.' },

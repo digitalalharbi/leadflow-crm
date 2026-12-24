@@ -3,14 +3,16 @@ import { Hint } from '@/components/boards/Hint'
 import { useMutation } from '@tanstack/react-query'
 import { Copy, QrCode } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Input, ChoiceSelect, Textarea } from '@/components/ui'
+import { Button, Input, Textarea } from '@/components/ui'
+import { OptionChips } from '@/components/boards/FilterChips'
 import { addPageLink, checkPageSlug, uploadFormAsset, type LandingPageConfig, type PageCtaKind, type PageFactKey, type PageTemplate } from '@/features/hub'
 import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
 import { PAGE_SECTIONS } from '@/lib/landingSections'
 
-const TEMPLATES: PageTemplate[] = ['real_estate_lead', 'project_showcase', 'minimal_lead']
-const FACTS: PageFactKey[] = ['location', 'project_type', 'price_from', 'unit_types', 'delivery']
+const TEMPLATES: PageTemplate[] = ['real_estate_lead', 'project_showcase', 'service_offer', 'minimal_lead']
+const PROPERTY_FACTS: PageFactKey[] = ['location', 'project_type', 'price_from', 'unit_types', 'delivery']
+const SERVICE_FACTS: PageFactKey[] = ['offer', 'service_area', 'hours']
 const CTAS: PageCtaKind[] = ['form', 'whatsapp', 'phone']
 const PLATFORMS = ['meta', 'tiktok', 'snapchat', 'google', 'linkedin', 'x', 'other'] as const
 
@@ -46,7 +48,7 @@ export function PagePanel({ page, slug, formId, published, onPage, onSlug, onQr 
     onPage({ ...page, facts: [...page.facts.filter((f) => f.key !== key), { ...current, ...patch }] })
   }
 
-  const address = `${window.location.origin}/l/${slug || '…'}`
+  const address = `${window.location.origin}/p/${slug || '…'}`
   const campaignUrl = () => {
     const q = new URLSearchParams()
     q.set('utm_source', campaign.platform)
@@ -81,9 +83,8 @@ export function PagePanel({ page, slug, formId, published, onPage, onSlug, onQr 
       </section>
 
       <section className="space-y-2">
-        <ChoiceSelect label={t('hub.page.builder.template')} value={page.template} onChange={(e) => onPage({ ...page, template: e.target.value as PageTemplate })} data-testid="page-template">
-          {TEMPLATES.map((k) => <option key={k} value={k}>{t(`hub.page.templates.${k}`)}</option>)}
-        </ChoiceSelect>
+        <OptionChips label={t('hub.page.builder.template')} testId="page-template" value={page.template} onChange={(k) => onPage({ ...page, template: k as PageTemplate })} options={TEMPLATES.map((k) => ({ key: k, label: t(`hub.page.templates.${k}`) }))} />
+        <p className="t-caption" data-testid="page-template-hint">{t(`hub.page.templateHint.${page.template}`)}</p>
         <Input label={t('hub.page.builder.developer')} value={page.developer_name ?? ''} onChange={(e) => onPage({ ...page, developer_name: e.target.value || null })} />
         <label className="block text-[0.875rem]">{t('hub.page.builder.developerLogo')}
           <input type="file" accept="image/png,image/webp,image/svg+xml" className="mt-1 block w-full text-[0.875rem]" onChange={(e) => { const f = e.target.files?.[0]; if (f) logo.mutate(f) }} />
@@ -92,7 +93,7 @@ export function PagePanel({ page, slug, formId, published, onPage, onSlug, onQr 
 
       <section className="space-y-2" data-testid="page-facts-editor">
         <h3 className="font-semibold">{t('hub.page.builder.facts')}</h3>
-        {FACTS.map((key) => (
+        {(page.template === 'service_offer' ? SERVICE_FACTS : PROPERTY_FACTS).map((key) => (
           <div key={key} className="flex items-end gap-2">
             <Input className="min-w-0 flex-1" label={t(`hub.page.facts.${key}`)} value={fact(key)?.value ?? ''} maxLength={120} onChange={(e) => setFact(key, { value: e.target.value })} data-testid={`page-fact-input-${key}`} />
             <label className="flex min-h-11 items-center gap-1.5 text-[0.8125rem]"><input type="checkbox" className="size-4" checked={fact(key)?.visible ?? true} onChange={(e) => setFact(key, { visible: e.target.checked })} />{t('hub.page.builder.show')}</label>
@@ -108,10 +109,7 @@ export function PagePanel({ page, slug, formId, published, onPage, onSlug, onQr 
           <div className="space-y-2 ps-7">
             <Input label={t('hub.page.builder.number')} dir="ltr" placeholder="+9665XXXXXXXX" value={cta.whatsapp.number ?? ''} onChange={(e) => setCta({ whatsapp: { ...cta.whatsapp, number: e.target.value } })} data-testid="page-whatsapp-number" />
             <Textarea label={t('hub.page.builder.message')} hint={t('hub.page.builder.messageHint')} rows={2} value={cta.whatsapp.message ?? ''} onChange={(e) => setCta({ whatsapp: { ...cta.whatsapp, message: e.target.value } })} />
-            <ChoiceSelect label={t('hub.page.builder.whatsappMode')} value={cta.whatsapp.mode ?? 'inbound'} onChange={(e) => setCta({ whatsapp: { ...cta.whatsapp, mode: e.target.value as 'track' | 'inbound' } })} data-testid="page-whatsapp-mode">
-              <option value="inbound">{t('hub.page.builder.modes.inbound')}</option>
-              <option value="track">{t('hub.page.builder.modes.track')}</option>
-            </ChoiceSelect>
+            <OptionChips label={t('hub.page.builder.whatsappMode')} testId="page-whatsapp-mode" value={cta.whatsapp.mode ?? 'inbound'} onChange={(k) => setCta({ whatsapp: { ...cta.whatsapp, mode: k as 'track' | 'inbound' } })} options={[{ key: 'inbound', label: t('hub.page.builder.modes.inbound') }, { key: 'track', label: t('hub.page.builder.modes.track') }]} />
             <label className="flex items-center gap-2 text-[0.875rem]"><input type="checkbox" className="size-4" checked={cta.floating_whatsapp} onChange={(e) => setCta({ floating_whatsapp: e.target.checked })} data-testid="page-floating-whatsapp" />{t('hub.page.builder.floating')}</label>
           </div>
         )}
@@ -122,9 +120,7 @@ export function PagePanel({ page, slug, formId, published, onPage, onSlug, onQr 
             <label className="flex items-center gap-2 text-[0.875rem]"><input type="checkbox" className="size-4" checked={cta.floating_call} onChange={(e) => setCta({ floating_call: e.target.checked })} data-testid="page-floating-call" />{t('hub.page.builder.floating')}</label>
           </div>
         )}
-        <ChoiceSelect label={t('hub.page.builder.primary')} value={cta.primary} onChange={(e) => setCta({ primary: e.target.value as PageCtaKind })} data-testid="page-cta-primary">
-          {CTAS.filter((k) => cta[k].enabled).map((k) => <option key={k} value={k}>{t(`hub.page.cta.${k}`)}</option>)}
-        </ChoiceSelect>
+        <OptionChips label={t('hub.page.builder.primary')} testId="page-cta-primary" value={cta.primary} onChange={(k) => setCta({ primary: k as PageCtaKind })} options={CTAS.filter((k) => cta[k].enabled).map((k) => ({ key: k, label: t(`hub.page.cta.${k}`) }))} />
       </section>
 
       <section className="space-y-2">
@@ -162,9 +158,7 @@ export function PagePanel({ page, slug, formId, published, onPage, onSlug, onQr 
 
       <section className="space-y-2" data-testid="page-campaign-link">
         <h3 className="font-semibold">{t('hub.page.builder.campaignLink')}</h3>
-        <ChoiceSelect label={t('hub.page.builder.platform')} value={campaign.platform} onChange={(e) => setCampaign({ ...campaign, platform: e.target.value })} data-testid="campaign-platform">
-          {PLATFORMS.map((k) => <option key={k} value={k}>{t(`platforms.${k}`, { defaultValue: k })}</option>)}
-        </ChoiceSelect>
+        <OptionChips label={t('hub.page.builder.platform')} testId="campaign-platform" value={campaign.platform} onChange={(k) => setCampaign({ ...campaign, platform: k })} options={PLATFORMS.map((k) => ({ key: k, label: t(`platforms.${k}`, { defaultValue: k }) }))} />
         <Input label={t('hub.page.builder.campaign')} dir="ltr" value={campaign.campaign} onChange={(e) => setCampaign({ ...campaign, campaign: e.target.value })} data-testid="campaign-name" />
         <Input label={t('hub.page.builder.adGroup')} dir="ltr" value={campaign.group} onChange={(e) => setCampaign({ ...campaign, group: e.target.value })} />
         <Input label={t('hub.page.builder.ad')} dir="ltr" value={campaign.ad} onChange={(e) => setCampaign({ ...campaign, ad: e.target.value })} />

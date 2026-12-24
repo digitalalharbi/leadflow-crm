@@ -178,6 +178,30 @@ class LandingFormController extends Controller
         ])->values()]);
     }
 
+    /**
+     * Puts an earlier version back as the DRAFT. Nothing the world sees changes until it is published again: restoring is a way to start
+     * from what used to work, not a way to switch a running campaign by accident. The live version and every version stay as they were.
+     */
+    public function restoreVersion(Request $request, string $uuid, string $version)
+    {
+        $form = LandingForm::where('uuid', $uuid)->firstOrFail();
+        $this->authorize('update', $form);
+
+        $old = $form->versions()->where('uuid', $version)->firstOrFail();
+        $snapshot = (array) $old->snapshot;
+
+        DB::transaction(function () use ($form, $snapshot) {
+            $form->update(array_intersect_key($snapshot, array_flip([
+                'headline', 'description', 'benefits', 'cta_label', 'logo_url', 'image_url', 'thank_you_title', 'thank_you_message',
+                'consent_required', 'consent_text', 'privacy_url', 'fields', 'layout', 'design', 'settings',
+            ])) + ['page' => $snapshot['page'] ?? null]);
+        });
+
+        $this->audit->log('landing_form.version_restored', $request->user(), $form, ['after' => ['from_version' => $old->version]]);
+
+        return ApiResponse::success(['form' => $this->shape($form->refresh()->load(['project:id,uuid,name', 'publishedVersion'])->loadCount('links'))]);
+    }
+
     public function analytics(Request $request, string $uuid, FormAnalytics $analytics)
     {
         $form = LandingForm::where('uuid', $uuid)->with('publishedVersion')->firstOrFail();
@@ -516,7 +540,7 @@ class LandingFormController extends Controller
             'settings' => $snapshot['settings'],
             'slug' => $form->slug,
             'page' => $form->page === null ? null : $this->pageFor($form),
-            'public_path' => $form->slug ? '/l/'.$form->slug : null,
+            'public_path' => $form->slug ? '/p/'.$form->slug : null,
             'steps' => FormDefinition::steps($snapshot),
             'published_version' => $live ? ['id' => $live->uuid, 'version' => $live->version, 'published_at' => $live->published_at->toIso8601String()] : null,
             'has_unpublished_changes' => $live !== null && $live->checksum !== FormDefinition::checksum($snapshot),

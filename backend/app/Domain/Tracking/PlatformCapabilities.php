@@ -39,6 +39,8 @@ final class PlatformCapabilities
     private const MATRIX = [
         // Meta's lead API is asked for all of these (MetaLeadProvider::formLeads); an instant form carries no UTM and no click id.
         'meta' => ['campaign' => 'yes', 'adset' => 'yes', 'ad' => 'yes', 'form' => 'yes', 'lead_id' => 'yes', 'click_id' => 'no', 'utm' => 'no'],
+        // Snapchat's signed lead webhook always carries campaign, ad squad, ad and form ids and names (developers.snap.com, Lead Generation Ads Guide,
+        // read 2026-12-24); a Snapchat lead with no campaign therefore came by another road (a sheet, Zapier, a file), not by that webhook.
         // TikTok and Snapchat: what arrives depends on how the form is delivered (API pull, webhook, sheet), so nothing is promised.
         'tiktok' => ['campaign' => 'partial', 'adset' => 'partial', 'ad' => 'partial', 'form' => 'partial', 'lead_id' => 'partial', 'click_id' => 'no', 'utm' => 'no'],
         'snapchat' => ['campaign' => 'partial', 'adset' => 'partial', 'ad' => 'partial', 'form' => 'partial', 'lead_id' => 'partial', 'click_id' => 'no', 'utm' => 'no'],

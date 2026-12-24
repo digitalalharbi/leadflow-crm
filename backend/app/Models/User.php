@@ -31,6 +31,7 @@ class User extends Authenticatable
         'tenant_id', 'name', 'email', 'password', 'role', 'access_role_id', 'all_projects',
         'phone', 'avatar_url', 'is_active', 'locale', 'away_until',
         'covers_cities', 'assignment_weight', 'speaks', 'handles', 'notification_prefs', 'partner_id',
+        'max_open_leads', 'work_days', 'work_starts_at', 'work_ends_at',
     ];
 
     protected $hidden = ['password', 'remember_token', 'mfa_secret', 'mfa_recovery_codes'];
@@ -51,6 +52,8 @@ class User extends Authenticatable
             'covers_cities' => 'array',
             'speaks' => 'array',
             'assignment_weight' => 'integer',
+            'max_open_leads' => 'integer',
+            'work_days' => 'array',
             'handles' => 'array',
             'notification_prefs' => 'array',
             'role' => Role::class,

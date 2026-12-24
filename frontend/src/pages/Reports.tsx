@@ -19,6 +19,7 @@ import { SalesIntelligence } from '@/components/reports/SalesIntelligence'
 import { ShareTab } from '@/components/reports/ShareTab'
 import { QualityTab } from '@/components/reports/QualityTab'
 import { TeamBoard } from '@/components/reports/TeamBoard'
+import { ContactCoverageBoard } from '@/components/reports/ContactCoverageBoard'
 import { ReportBoards } from '@/components/reports/ReportBoards'
 import { CampaignsSection, PlatformsSection, SourcesSection } from '@/components/reports/ReportSections'
 import { LossReasonsSection } from '@/components/reports/SalesIntelSections'
@@ -233,6 +234,7 @@ export function ReportsPage() {
       {tab === 'team' && (
         <div className="space-y-4">
           {/* Who is doing what with the leads they were given — fairly, with the volume each carried. */}
+          <ContactCoverageBoard filters={filters} translateError={translateError} />
           <SalesIntelligence dateFrom={dateFrom} projectId={projectId} />
           <TeamBoard filters={filters} translateError={translateError} />
         </div>

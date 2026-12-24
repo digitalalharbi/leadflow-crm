@@ -28,6 +28,8 @@ describe('AdConnectionsPanel', () => {
     vi.spyOn(api, 'apiGet').mockImplementation((url: string) => {
       if (url.startsWith('/ad-connections/')) return Promise.resolve({ connection: connection(url.split('/')[2]) }) as never
       if (url === '/integrations/health') return Promise.resolve({ integrations: [] }) as never
+      if (url === '/conversions/capabilities') return Promise.resolve({ matrix: [] }) as never
+      if (url === '/conversions/ledger') return Promise.resolve({ items: [], totals: {}, meta: { page: 1, last_page: 1, total: 0 } }) as never
       return Promise.resolve({}) as never
     })
     renderWithProviders(<AdConnectionsPanel />)
@@ -50,6 +52,8 @@ describe('AdConnectionsPanel', () => {
     vi.spyOn(api, 'apiGet').mockImplementation((url: string) => {
       if (url.startsWith('/ad-connections/')) return Promise.resolve({ connection: connection(url.split('/')[2]) }) as never
       if (url === '/integrations/health') return Promise.resolve({ integrations: [] }) as never
+      if (url === '/conversions/capabilities') return Promise.resolve({ matrix: [] }) as never
+      if (url === '/conversions/ledger') return Promise.resolve({ items: [], totals: {}, meta: { page: 1, last_page: 1, total: 0 } }) as never
       return Promise.resolve({}) as never
     })
   }

@@ -59,6 +59,7 @@ class ConversionExportTest extends TestCase
 
     public function test_a_won_lead_is_recorded_for_upload(): void
     {
+        config(['integrations.outcome_feedback.meta' => true]);
         $export = $this->record($this->lead());
 
         $this->assertNotNull($export);
@@ -167,6 +168,7 @@ class ConversionExportTest extends TestCase
      */
     public function test_an_unconnected_platform_waits_rather_than_failing(): void
     {
+        config(['integrations.outcome_feedback.meta' => true]);
         Http::fake();
         $export = $this->record($this->lead());
 
@@ -317,6 +319,9 @@ class ConversionExportTest extends TestCase
 
     private function connectMeta(): void
     {
+        // Sending is off until the owner switches a platform on in the console; these tests are about what happens once it is.
+        config(['integrations.outcome_feedback.meta' => true]);
+
         $this->asTenant($this->t['tenant'], fn () => Integration::create([
             'provider' => 'meta',
             'name' => 'Meta',

@@ -51,7 +51,7 @@ class XConversionExporter extends AbstractConversionExporter
         return ['conversions' => [array_filter([
             'conversion_time' => $export->occurred_at->utc()->format('Y-m-d\TH:i:s.v\Z'),
             'event_id' => (string) $eventId,
-            'conversion_id' => 'leadflow-'.$export->id,
+            'conversion_id' => $export->externalEventId(),
             'value' => $export->value !== null ? (string) $export->value : null,
             'identifiers' => array_values(array_filter([
                 ($e = Hashing::email($lead->email)) ? ['hashed_email' => $e] : null,

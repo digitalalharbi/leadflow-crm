@@ -34,6 +34,7 @@ use App\Http\Controllers\Api\V1\CommunicationsController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\ContactCoverageController;
 use App\Http\Controllers\Api\V1\ContactSequenceController;
+use App\Http\Controllers\Api\V1\ConversionLedgerController;
 use App\Http\Controllers\Api\V1\CreativeController;
 use App\Http\Controllers\Api\V1\CustomAgentController;
 use App\Http\Controllers\Api\V1\DashboardController;
@@ -60,6 +61,7 @@ use App\Http\Controllers\Api\V1\InboxAutoReplyController;
 use App\Http\Controllers\Api\V1\InboxController;
 use App\Http\Controllers\Api\V1\InsightController;
 use App\Http\Controllers\Api\V1\IntakeLedgerController;
+use App\Http\Controllers\Api\V1\IntegrationCatchupController;
 use App\Http\Controllers\Api\V1\IntegrationController;
 use App\Http\Controllers\Api\V1\IntegrationHubController;
 use App\Http\Controllers\Api\V1\InvitationController;
@@ -104,6 +106,7 @@ use App\Http\Controllers\Api\V1\QualificationDecisionController;
 use App\Http\Controllers\Api\V1\QualificationRulesController;
 use App\Http\Controllers\Api\V1\ReadinessController;
 use App\Http\Controllers\Api\V1\RealEstateController;
+use App\Http\Controllers\Api\V1\RealEstateReportController;
 use App\Http\Controllers\Api\V1\ReplyDraftController;
 use App\Http\Controllers\Api\V1\ReportBoardsController;
 use App\Http\Controllers\Api\V1\ReportController;
@@ -133,10 +136,12 @@ use App\Http\Controllers\Api\V1\SuppressionController;
 use App\Http\Controllers\Api\V1\TaskController;
 use App\Http\Controllers\Api\V1\TestLeadController;
 use App\Http\Controllers\Api\V1\TrackBeaconController;
+use App\Http\Controllers\Api\V1\TrackingApprovedHostController;
 use App\Http\Controllers\Api\V1\TrackingDestinationController;
 use App\Http\Controllers\Api\V1\TrackingHealthController;
 use App\Http\Controllers\Api\V1\TrackingLinkController;
 use App\Http\Controllers\Api\V1\TrackingOriginsController;
+use App\Http\Controllers\Api\V1\TrackingWhatsappController;
 use App\Http\Controllers\Api\V1\TwilioStatusController;
 use App\Http\Controllers\Api\V1\UnassignedLeadController;
 use App\Http\Controllers\Api\V1\UserController;
@@ -445,6 +450,8 @@ Route::prefix('v1')->group(function () {
             Route::post('/leads/{uuid}/conversation/analyze', [LeadController::class, 'analyzeConversation']);
             Route::get('/leads/{uuid}/duplicates', [LeadController::class, 'duplicates']);
             Route::post('/leads/{uuid}/merge', [LeadController::class, 'merge']);
+            Route::post('/leads/{uuid}/merge/preview', [LeadController::class, 'mergePreview']);
+            Route::get('/leads/{uuid}/opportunities', [LeadController::class, 'opportunities']);
             Route::patch('/leads/{uuid}', [LeadController::class, 'update']);
             Route::delete('/leads/{uuid}', [LeadController::class, 'destroy']);
             Route::post('/leads/{uuid}/assign', [LeadController::class, 'assign']);
@@ -608,6 +615,15 @@ Route::prefix('v1')->group(function () {
             Route::post('/tracking/links', [TrackingLinkController::class, 'store']);
             Route::get('/tracking/links/{uuid}', [TrackingLinkController::class, 'show'])->whereUuid('uuid');
             Route::get('/tracking/links/{uuid}/qr', [TrackingLinkController::class, 'qr'])->whereUuid('uuid');
+            Route::get('/tracking/links/{uuid}/revisions', [TrackingLinkController::class, 'revisions'])->whereUuid('uuid');
+            Route::post('/tracking/links/{uuid}/test', [TrackingLinkController::class, 'test'])->whereUuid('uuid');
+            Route::get('/tracking/whatsapp/metrics', [TrackingWhatsappController::class, 'metrics']);
+            Route::get('/tracking/whatsapp/inbound', [TrackingWhatsappController::class, 'inbound']);
+            Route::post('/tracking/whatsapp/simulate', [TrackingWhatsappController::class, 'simulate']);
+            Route::delete('/tracking/whatsapp/simulate', [TrackingWhatsappController::class, 'clearSimulation']);
+            Route::get('/tracking/approved-hosts', [TrackingApprovedHostController::class, 'index']);
+            Route::post('/tracking/approved-hosts', [TrackingApprovedHostController::class, 'store']);
+            Route::delete('/tracking/approved-hosts/{id}', [TrackingApprovedHostController::class, 'destroy'])->whereNumber('id');
             Route::get('/tracking/links/{uuid}/analytics', [TrackingLinkController::class, 'analytics'])->whereUuid('uuid');
             Route::get('/partners', [PartnerController::class, 'index']);
             Route::post('/partners', [PartnerController::class, 'store']);
@@ -630,6 +646,8 @@ Route::prefix('v1')->group(function () {
             // Everything that brings a project its leads, on one list.
             Route::get('/projects/{uuid}/lead-sources', [ProjectLeadSourceController::class, 'index'])->whereUuid('uuid');
             Route::get('/projects/{uuid}/lead-sources/compare', [ProjectLeadSourceController::class, 'compare'])->whereUuid('uuid');
+            Route::get('/projects/{uuid}/lead-sources/forms', [ProjectLeadSourceController::class, 'forms'])->whereUuid('uuid');
+            Route::post('/projects/{uuid}/lead-sources/mappings/preview', [ProjectLeadSourceController::class, 'previewMapping'])->whereUuid('uuid')->middleware('throttle:30,1');
             Route::get('/projects/{uuid}/lead-sources/mappings', [ProjectLeadSourceController::class, 'mappings'])->whereUuid('uuid');
             Route::post('/projects/{uuid}/lead-sources/mappings', [ProjectLeadSourceController::class, 'storeMapping'])->whereUuid('uuid');
             Route::patch('/projects/{uuid}/lead-sources/mappings/{mapping}', [ProjectLeadSourceController::class, 'updateMapping'])->whereUuid(['uuid', 'mapping']);
@@ -815,6 +833,10 @@ Route::prefix('v1')->group(function () {
             Route::get('/reports/marketing-sales', [CampaignController::class, 'marketingSales']);
             Route::get('/reports/quality', [CampaignController::class, 'quality']);
             Route::get('/conversions/health', [CampaignController::class, 'conversionHealth']);
+            Route::get('/conversions/capabilities', [ConversionLedgerController::class, 'capabilities']);
+            Route::get('/conversions/ledger', [ConversionLedgerController::class, 'index']);
+            Route::get('/conversions/ledger/{eventId}', [ConversionLedgerController::class, 'show']);
+            Route::post('/conversions/ledger/{eventId}/retry', [ConversionLedgerController::class, 'retry'])->middleware('throttle:20,1');
             Route::get('/client-rules', [ClientRuleController::class, 'show']);
             Route::put('/client-rules', [ClientRuleController::class, 'update']);
 
@@ -833,6 +855,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/reports/performance', [SalesPerformanceController::class, 'performance']);
             Route::get('/reports/sales-performance', RepPerformanceController::class);
             Route::get('/reports/sales-intelligence', SalesIntelligenceController::class);
+            Route::get('/reports/real-estate', RealEstateReportController::class);
             Route::get('/reports/sales-team', [SalesPerformanceController::class, 'salesTeam']);
             // Attempt coverage, reach and first-attempt speed, each with its whole and sample (lane F, §7.ب).
             Route::get('/reports/contact-coverage', [ContactCoverageController::class, 'show']);
@@ -847,6 +870,7 @@ Route::prefix('v1')->group(function () {
             // One board for every channel, its failures, and trying them again.
             Route::get('/integrations/hub', [IntegrationHubController::class, 'show']);
             Route::get('/integrations/hub/failures', [IntegrationHubController::class, 'failures']);
+            Route::get('/integrations/unmapped-forms', [IntegrationHubController::class, 'unmappedForms']);
             Route::post('/integrations/hub/retry', [IntegrationHubController::class, 'retry'])->middleware('throttle:20,1');
             Route::post('/integrations/sync', [IntegrationController::class, 'syncAll']);
             Route::get('/integrations/sync-health', [IntegrationController::class, 'syncHealth']);
@@ -960,6 +984,9 @@ Route::prefix('v1')->group(function () {
             Route::delete('/integrations/{uuid}', [IntegrationController::class, 'destroy']);
             Route::post('/integrations/{uuid}/sync', [IntegrationController::class, 'sync']);
             Route::post('/integrations/{uuid}/history', [IntegrationController::class, 'history'])->middleware('throttle:3,1');
+            Route::get('/integrations/{uuid}/catch-ups', [IntegrationCatchupController::class, 'index']);
+            Route::post('/integrations/{uuid}/catch-ups', [IntegrationCatchupController::class, 'store'])->middleware('throttle:6,1');
+            Route::post('/integrations/{uuid}/catch-ups/{catchup}/resume', [IntegrationCatchupController::class, 'resume'])->whereUuid('catchup')->middleware('throttle:6,1');
             Route::post('/integrations/{uuid}/test', [IntegrationController::class, 'test']);
             Route::get('/integrations/{uuid}/failures', [IntegrationController::class, 'failures']);
             Route::post('/integrations/{uuid}/webhooks', [IntegrationController::class, 'createWebhook']);

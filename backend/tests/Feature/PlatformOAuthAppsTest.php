@@ -65,11 +65,12 @@ class PlatformOAuthAppsTest extends TestCase
             }
         }
 
-        // X has no app of the platform's: nothing to register, nothing to check.
+        // X's app is the platform's like every other: a consumer pair in the console, no longer typed by each workspace.
         $x = $rows->firstWhere('provider', 'x');
-        $this->assertTrue($x['per_workspace']);
-        $this->assertSame([], $x['keys']);
+        $this->assertFalse($x['per_workspace']);
+        $this->assertSame(['x.consumer_key', 'x.consumer_secret'], array_column($x['keys'], 'key'));
         $this->assertFalse($x['ready']);
+        $this->assertSame('AWAITING_CREDENTIALS', $x['status']);
     }
 
     public function test_the_addresses_follow_the_configured_url_and_the_secret_and_whole_id_never_leave(): void
@@ -135,7 +136,7 @@ class PlatformOAuthAppsTest extends TestCase
 
     public function test_tiktok_and_x_say_they_cannot_be_checked_instead_of_pretending(): void
     {
-        $this->save(['tiktok.app_id' => 'tt-id-1', 'tiktok.app_secret' => 'tt-secret']);
+        $this->save(['tiktok.app_id' => 'tt-id-1', 'tiktok.app_secret' => 'tt-secret', 'x.consumer_key' => 'x-consumer-1', 'x.consumer_secret' => 'x-secret']);
         Http::fake();
 
         $this->actingAs($this->owner)->postJson('/api/v1/super-admin/oauth-apps/tiktok/test')->assertOk()->assertJsonPath('data.result.code', 'unchecked');
@@ -212,11 +213,11 @@ class PlatformOAuthAppsTest extends TestCase
         $this->save(['snapchat.review_status' => 'approved']);
         $this->assertSame('ready', $this->provider('snapchat')['state']);
 
-        // An app with no review of its own is ready as soon as its keys are, and X has no app here at all.
+        // An app with no review of its own is ready as soon as its keys are.
         $this->save(['mailbox.microsoft_client_id' => 'ms-id-1', 'mailbox.microsoft_client_secret' => 'ms-secret']);
         $this->assertSame('ready', $this->provider('outlook')['state']);
         $this->assertNull($this->provider('outlook')['review']);
-        $this->assertSame('per_workspace', $this->provider('x')['state']);
+        $this->assertSame('missing', $this->provider('x')['state']);
 
         // Nothing but the two words is accepted for a review.
         $this->actingAs($this->owner)->patchJson('/api/v1/super-admin/settings', ['values' => ['snapchat.review_status' => 'yes please']])->assertUnprocessable();

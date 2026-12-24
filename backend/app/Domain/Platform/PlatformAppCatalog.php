@@ -85,13 +85,15 @@ class PlatformAppCatalog
             ],
             'owner' => ['sheets_client_create', 'sheets_redirect_set'],
         ],
-        // X has no app of the platform's: every workspace holds its own OAuth 1.0a keys. Nothing to register here.
+        // X: the app's consumer pair is the platform's (OAuth 1.0a); each workspace approves to mint its own access pair.
         'x' => [
-            'group' => null, 'mark' => 'x', 'testable' => false, 'id' => null, 'secret' => null, 'extras' => [],
+            'group' => 'x', 'mark' => 'x', 'testable' => false,
+            'review' => 'x.review_status',
+            'id' => 'x.consumer_key', 'secret' => 'x.consumer_secret', 'extras' => [],
             'lines' => [
-                ['access', 'x_devaccount'], ['access', 'x_form'], ['app', 'x_tiers'], ['lifetime', 'x_keys'], ['review', 'x_timeline', true],
+                ['access', 'x_devaccount'], ['access', 'x_form'], ['app', 'x_tiers'], ['redirect', 'x_callback'], ['lifetime', 'x_keys'], ['review', 'x_timeline', true],
             ],
-            'owner' => [],
+            'owner' => ['x_create', 'x_callback_set'],
         ],
         'gmail' => [
             'group' => 'mailbox', 'mark' => 'gmail', 'testable' => true,
@@ -123,7 +125,7 @@ class PlatformAppCatalog
         return isset(self::PROVIDERS[$provider]);
     }
 
-    /** The console settings group a provider's keys live in (`null` for X, which has none). */
+    /** The console settings group a provider's keys live in. */
     public static function group(string $provider): ?string
     {
         return self::PROVIDERS[$provider]['group'] ?? null;
@@ -166,7 +168,7 @@ class PlatformAppCatalog
                 'deauthorize' => [$base.'/api/v1/integrations/meta/deauthorize'],
                 'deletion' => [$base.'/api/v1/integrations/meta/data-deletion'],
             ],
-            'tiktok', 'snapchat', 'linkedin' => ['redirect' => [$ads->redirectUri($provider)]],
+            'tiktok', 'snapchat', 'linkedin', 'x' => ['redirect' => [$ads->redirectUri($provider)]],
             'google_ads' => ['redirect' => [$ads->redirectUri('google_ads')]],
             'google_sheets' => ['redirect' => [app(GoogleOAuth::class)->redirectUri()]],
             'gmail', 'outlook' => ['redirect' => [$base."/api/v1/oauth/mailbox/{$provider}/callback"]],

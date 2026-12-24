@@ -8,6 +8,7 @@ use App\Domain\Privacy\SuppressionList;
 use App\Enums\ActivityType;
 use App\Enums\MessageChannel;
 use App\Enums\MessageStatus;
+use App\Events\LeadSignal;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\LeadMessageResource;
 use App\Models\Lead;
@@ -121,6 +122,10 @@ class LeadEmailController extends Controller
             app(SuppressionList::class)->add($lead->tenant_id, 'email', $lead->email, 'opt_out', $request->user()->id, 'manual_toggle');
         } elseif ($lead->email) {
             Suppression::query()->where('channel', 'email')->where('value', mb_strtolower($lead->email))->delete();
+        }
+
+        if ($data['opted_out']) {
+            LeadSignal::dispatch($lead, 'lead.consent_revoked', ['channel' => 'email'], $request->user());
         }
 
         $this->activities->log(

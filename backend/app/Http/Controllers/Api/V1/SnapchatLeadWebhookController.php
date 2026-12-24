@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Campaigns\AdOAuth;
+use App\Domain\Integrations\RejectedDeliveries;
 use App\Http\Controllers\Controller;
 use App\Models\AdConnection;
 use App\Models\Integration;
@@ -203,25 +204,10 @@ class SnapchatLeadWebhookController extends Controller
         $integration->forceFill(['config' => array_merge($config, ['snapchat_forms' => array_slice($forms, -self::MAX_SECRETS, null, true)])])->saveQuietly();
     }
 
-    /**
-     * A delivery turned away for its signature: counted on the workspace's own row so the health board can say "Snapchat is
-     * calling and being refused". At most one write a minute, so a flood of forged calls cannot become a flood of updates.
-     */
+    /** A delivery turned away for its signature: counted on the workspace's own row (see RejectedDeliveries). */
     private function noteRejected(Integration $integration, WebhookEndpoint $endpoint): void
     {
-        $tenant = $this->context->withoutScope(fn () => $endpoint->tenant()->first());
-        $last = $integration->config['rejected_signatures']['last_at'] ?? null;
-
-        if (! $tenant || ($last !== null && CarbonImmutable::parse($last)->gt(now()->subMinute()))) {
-            return;
-        }
-
-        $this->context->withTenant($tenant, function () use ($integration) {
-            $fresh = $integration->fresh() ?? $integration;
-            $config = (array) $fresh->config;
-            $count = (int) ($config['rejected_signatures']['count'] ?? 0) + 1;
-            $fresh->forceFill(['config' => array_merge($config, ['rejected_signatures' => ['count' => $count, 'last_at' => now()->toIso8601String()]])])->saveQuietly();
-        });
+        app(RejectedDeliveries::class)->note($integration);
     }
 
     private function endpoint(Integration $integration): WebhookEndpoint

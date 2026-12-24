@@ -23,6 +23,9 @@ export interface ChecklistLine {
   verify: boolean
 }
 
+/** The status board's vocabulary: where a provider stands, from what the console holds right now. */
+export type ProviderStatus = 'AWAITING_CREDENTIALS' | 'AWAITING_PROVIDER_APPROVAL' | 'READY_TO_CONNECT' | 'CLOSED' | 'PER_WORKSPACE'
+
 export type AppState = 'missing' | 'awaiting_review' | 'ready' | 'per_workspace'
 
 export interface AppRotation { at: string; by: string | null; keys: string[]; reapproved: number }
@@ -46,6 +49,7 @@ export interface ProviderApp {
   testable: boolean
   ready: boolean
   state: AppState
+  status?: ProviderStatus
   /** Where the provider's own review stands; null for an app that needs none. */
   review: { key: string; value: 'submitted' | 'approved' | null } | null
   rotations: AppRotation[]
@@ -60,7 +64,7 @@ export interface ProviderApp {
 }
 
 /** Settings groups whose keys now live on the provider screens, not in the general settings tabs. */
-export const APP_GROUPS = ['meta', 'tiktok', 'snapchat', 'linkedin', 'google', 'mailbox'] as const
+export const APP_GROUPS = ['meta', 'tiktok', 'snapchat', 'linkedin', 'x', 'google', 'mailbox'] as const
 
 /** i18n keys cannot hold dots, so `meta.app_id` is looked up as `meta_app_id`. */
 export const settingLabelKey = (key: string) => key.replaceAll('.', '_')
@@ -69,6 +73,7 @@ export const settingLabelKey = (key: string) => key.replaceAll('.', '_')
 export interface PlatformService {
   service: 'mail' | 'ai'
   state: 'missing' | 'ready'
+  status?: ProviderStatus
   missing: string[]
   keys: AppKey[]
   /** The AI service only: this month's counts across all workspaces. */

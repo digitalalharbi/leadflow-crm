@@ -2,8 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Conversions\OutcomeGate;
 use App\Jobs\SendConversionExport;
 use App\Models\ConversionExport;
+use App\Models\Tenant;
+use App\Support\TenantContext;
 use Illuminate\Console\Command;
 
 /**
@@ -22,6 +25,18 @@ class SweepConversionExports extends Command
 
     public function handle(): int
     {
+        // A worker that died mid-send leaves `sending` behind. The platform dedupes on the stable event id, so
+        // putting it back in the queue cannot make a conversion count twice.
+        ConversionExport::withoutGlobalScopes()->where('status', ConversionExport::SENDING)
+            ->where('updated_at', '<', now()->subMinutes(15))
+            ->update(['status' => ConversionExport::PENDING]);
+
+        // A platform switched on after outcomes were recorded: bring what waited for it forward, workspace by workspace.
+        foreach (ConversionExport::withoutGlobalScopes()->where('status', ConversionExport::AWAITING_APPROVAL)->distinct()->pluck('tenant_id') as $tenantId) {
+            $tenant = Tenant::query()->find($tenantId);
+            $tenant && app(TenantContext::class)->withTenant($tenant, fn () => OutcomeGate::promoteWaiting());
+        }
+
         $pending = ConversionExport::withoutGlobalScopes()
             ->sendable()
             ->orderBy('id')

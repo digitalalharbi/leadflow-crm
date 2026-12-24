@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus, Trash2 } from 'lucide-react'
+import { Link2, Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, Drawer, EmptyState, ErrorState, Input, ChoiceSelect, Skeleton } from '@/components/ui'
 import { ApiError } from '@/lib/api'
@@ -125,7 +125,12 @@ function DestinationEditor({ open, id, destinations, canEdit, onClose }: { open:
           {(kind?.config ?? []).map((key) => (
             <Input key={key} label={t(`hub.destinations.config.${key}`, { defaultValue: key })} dir="ltr" value={form.config?.[key] ?? ''} onChange={(e) => setForm({ ...form, config: { ...form.config, [key]: e.target.value } })} disabled={!canEdit} data-testid={`config-${key}`} />
           ))}
-          {(kind?.credentials ?? []).map((key) => (
+          {(kind?.credentials ?? []).map((key) => (kind?.from_approval?.includes(key) && !current?.credentials_set.includes(key)) ? (
+            <div key={key} className="flex items-center gap-2 self-end rounded-[var(--radius-control)] bg-[var(--color-chrome-fill)] px-3 py-3 text-[0.875rem] text-[var(--color-ink-muted)]" data-testid={`credential-derived-${key}`}>
+              <Link2 className="size-4 shrink-0 text-[var(--color-success)]" aria-hidden />
+              <span className="min-w-0 truncate">{t('hub.destinations.fromApproval', { name: t(`hub.destinations.credential.${key}`, { defaultValue: key }) })}</span>
+            </div>
+          ) : (
             <Input key={key} type="password" autoComplete="off" label={t(`hub.destinations.credential.${key}`, { defaultValue: key })} dir="ltr"
               hint={current?.credentials_set.includes(key) ? t('hub.destinations.credentialSet') : t('hub.destinations.credentialNotSet')}
               value={form.credentials?.[key] ?? ''} onChange={(e) => setForm({ ...form, credentials: { ...form.credentials, [key]: e.target.value } })} disabled={!canEdit} data-testid={`credential-${key}`} />

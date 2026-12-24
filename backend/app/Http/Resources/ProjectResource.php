@@ -19,6 +19,7 @@ class ProjectResource extends JsonResource
             'starting_price' => $this->starting_price !== null ? (float) $this->starting_price : null,
             'status' => $this->status,
             'notes' => $this->notes,
+            'sales_template' => $this->sales_template,
             'company' => $this->whenLoaded('company', fn () => $this->company ? [
                 'id' => $this->company->uuid,
                 'name' => $this->company->name,

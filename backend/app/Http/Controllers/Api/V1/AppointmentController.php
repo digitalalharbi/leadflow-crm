@@ -9,7 +9,9 @@ use App\Http\Resources\AppointmentResource;
 use App\Models\Appointment;
 use App\Models\Lead;
 use App\Models\Property;
+use App\Models\User;
 use App\Support\ApiResponse;
+use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -30,6 +32,8 @@ class AppointmentController extends Controller
     {
         $this->authorize('viewAny', Lead::class);
 
+        $request->validate(['from' => ['nullable', 'date'], 'to' => ['nullable', 'date'], 'assignee' => ['nullable', 'uuid']]);
+
         $appointments = Appointment::query()
             ->with(['lead:id,uuid,full_name,phone,status', 'assignee:id,uuid,name', 'project:id,uuid,name', 'property:id,uuid,title'])
             ->when($request->filled('lead_id'), fn ($q) => $q->whereHas('lead',
@@ -40,6 +44,10 @@ class AppointmentController extends Controller
             // Done, and nobody has said what came of it.
             ->when($request->input('bucket') === 'needs_result', fn ($q) => $q->where(fn ($w) => $w->where('status', Appointment::COMPLETED)->whereNull('outcome')))
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->input('status')))
+            // A calendar window: the visits with a time between two days, optionally one person's.
+            ->when($request->filled('from'), fn ($q) => $q->where('scheduled_at', '>=', Carbon::parse($request->input('from'))->startOfDay()))
+            ->when($request->filled('to'), fn ($q) => $q->where('scheduled_at', '<=', Carbon::parse($request->input('to'))->endOfDay()))
+            ->when($request->filled('assignee'), fn ($q) => $q->whereHas('assignee', fn ($u) => $u->where('uuid', $request->input('assignee'))))
             // A rep sees their own meetings unless they are allowed all leads.
             ->when(! $request->user()->seesAllLeads(),
                 fn ($q) => $q->where('assigned_to', $request->user()->id))
@@ -100,7 +108,22 @@ class AppointmentController extends Controller
             'location' => ['sometimes', 'nullable', 'string', 'max:255'],
             'outcome_note' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'override_conflicts' => ['sometimes', 'boolean'],
+            'assigned_to' => ['sometimes', 'uuid'],
         ]);
+
+        // Handing a visit to somebody else is the floor manager's call; the person is looked up inside this workspace.
+        if (isset($data['assigned_to'])) {
+            abort_unless($request->user()->seesAllLeads(), 403);
+            $assignee = User::query()->where('tenant_id', app(TenantContext::class)->id())->where('uuid', $data['assigned_to'])->where('is_active', true)->firstOrFail();
+
+            try {
+                $appointment = $this->visits->assign($appointment, $assignee, $request->user(), $data);
+            } catch (VisitConflict $e) {
+                return $this->conflict($e);
+            }
+        }
+
+        unset($data['assigned_to']);
 
         $to = $data['status'] ?? null;
         $to = $to === 'scheduled' ? Appointment::CONFIRMED : $to;

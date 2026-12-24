@@ -1,4 +1,4 @@
-import { CircleCheck, CircleHelp, CircleX } from 'lucide-react'
+import { CircleCheck, CircleHelp, CircleX, PhoneOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { QualificationStatus } from '@/types/api'
 
@@ -9,9 +9,9 @@ import type { QualificationStatus } from '@/types/api'
 export function QualificationMark({ status }: { status?: QualificationStatus }) {
   const { t } = useTranslation()
 
-  if (status !== 'qualified' && status !== 'not_qualified' && status !== 'needs_review') return null
+  if (status !== 'qualified' && status !== 'not_qualified' && status !== 'needs_review' && status !== 'unreachable') return null
 
-  const Icon = status === 'qualified' ? CircleCheck : status === 'not_qualified' ? CircleX : CircleHelp
+  const Icon = status === 'qualified' ? CircleCheck : status === 'not_qualified' ? CircleX : status === 'unreachable' ? PhoneOff : CircleHelp
   const color = status === 'qualified' ? 'var(--color-status-won)' : status === 'not_qualified' ? 'var(--color-status-lost)' : 'var(--color-status-contacted)'
 
   return (

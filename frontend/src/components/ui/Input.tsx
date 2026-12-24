@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
+import type { InputHTMLAttributes, TextareaHTMLAttributes } from 'react'
 import { useId } from 'react'
 import { AlertCircle } from 'lucide-react'
 import { cn } from '@/lib/cn'
@@ -146,48 +146,6 @@ export function Textarea({
         )}
         {...props}
       />
-      {error && <ErrorText id={errorId}>{error}</ErrorText>}
-    </div>
-  )
-}
-
-export function Select({
-  label,
-  error,
-  hint,
-  containerClassName,
-  className,
-  id,
-  children,
-  ...props
-}: FieldProps & SelectHTMLAttributes<HTMLSelectElement>) {
-  const generated = useId()
-  const fieldId = id ?? generated
-  const errorId = `${fieldId}-error`
-
-  return (
-    <div className={containerClassName}>
-      {label && (
-        <Label htmlFor={fieldId} hint={hint}>
-          {label}
-        </Label>
-      )}
-      <select
-        id={fieldId}
-        data-filled={props.value ? '' : undefined}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
-        className={cn(
-          fieldBase,
-          'cursor-pointer appearance-none bg-no-repeat pe-9',
-          "bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%2364748b'%3E%3Cpath d='M5.2 7.5 10 12.3l4.8-4.8'  stroke='%2364748b' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E\")]",
-          '[background-position:left_0.65rem_center] [background-size:1.1rem] rtl:[background-position:left_0.65rem_center] ltr:[background-position:right_0.65rem_center]',
-          className,
-        )}
-        {...props}
-      >
-        {children}
-      </select>
       {error && <ErrorText id={errorId}>{error}</ErrorText>}
     </div>
   )

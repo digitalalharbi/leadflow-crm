@@ -98,6 +98,12 @@
 | K | صحة البيانات | #538 | `4a73022b` | MERGED، IMPLEMENTED_NOT_VERIFIED | Backend: نجح، Frontend: نجح، E2E: تخطّاه التصميم (PR فرعي) | لا تحقق حي |
 | K | مسح العزل وفهارس | #544 | `abcd5a8e` | IMPLEMENTED_NOT_VERIFIED | Backend: نجح، Frontend: نجح، E2E: تخطّاه التصميم (PR فرعي) | لا تحقق حي؛ الفهارس لم تُطبَّق على الإنتاج |
 
+## L: التصميم والتنقل والجوال
+
+| المسار | البند | PR | SHA | الحالة | الدليل | الفجوة |
+|---|---|---|---|---|---|---|
+| L | مسح الشاشات 320/390/768 (موظف + عام + المنصة) ومنع القوائم الأصلية | PR هذا الفرع | انظر الـPR | IMPLEMENTED_NOT_VERIFIED | `mobile-sweep.spec.ts` محليًا على Chromium (Pixel 7): 96 + 32 نجحت، Vitest 876 نجح، lint/typecheck/build نظيفة | لا WebKit ولا تحقق حي؛ `integrations` ما زالت تحت «الإدارة» لا «مصادر التسويق»؛ نصوص التسويق/القانون فيها «ماذا/لماذا» خارج فحص المعجم |
+
 ## قيد المالك
 
 1. `MAIL_PASSWORD`: تدويره في Hostinger وفي `.env.production`.

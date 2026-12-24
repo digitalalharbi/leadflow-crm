@@ -1,10 +1,11 @@
-import { useId, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { FormField, RepeaterSubfield } from '@/features/hub'
 import { cn } from '@/lib/cn'
 import { COUNTRY_NAMES, DIAL } from '@/lib/phoneCountries'
 import { phoneOf } from '@/lib/formValidation'
+import { FormSelect, FormSelectPanel, FormSelectTrigger, type FormOption } from './FormSelect'
 
 /**
  * The fields of a form, drawn once for the public page and for the builder's preview. Every control reads its size, radius and colour from
@@ -75,23 +76,54 @@ function Group({ field, error, required, children, legendId }: { field: FormFiel
   )
 }
 
+/** The countries a phone can start with, as choices: the code and dial prefix on the field, the name in the list. */
+function countryOptions(lang: 'ar' | 'en', named: boolean): FormOption[] {
+  return Object.keys(DIAL).map((c) => ({ key: c, label: named ? `${COUNTRY_NAMES[c][lang]}` : `${c} +${DIAL[c]}`, hint: named ? `${c} +${DIAL[c]}` : undefined }))
+}
+
+/** The country in front of a phone number: a compact field that opens its list under the whole row. */
+function useCountryPick({ phone, onChange, disabled, onFocus, testId, className, lang }: {
+  phone: { country: string; number: string }
+  onChange: (value: { country: string; number: string }) => void
+  disabled?: boolean
+  onFocus?: () => void
+  testId?: string
+  className: string
+  lang: 'ar' | 'en'
+}) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+
+  return {
+    trigger: (
+      <FormSelectTrigger testId={testId} open={open} onToggle={() => setOpen((v) => !v)} disabled={disabled} onFocus={onFocus} label={t('hub.public.country')} className={className}>
+        <span dir="ltr" className="truncate">{`${phone.country} +${DIAL[phone.country] ?? ''}`}</span>
+      </FormSelectTrigger>
+    ),
+    panel: open ? (
+      <div dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+        <FormSelectPanel options={countryOptions(lang, true)} value={phone.country} testId={testId} label={t('hub.public.country')} onClose={() => setOpen(false)} onPick={(country) => { onChange({ ...phone, country }); setOpen(false) }} />
+      </div>
+    ) : null,
+  }
+}
+
 export function PhoneField({ field, value, error, required, defaultCountry, disabled, onChange, onFocus }: FieldProps) {
-  const { t, i18n } = useTranslation()
+  const { i18n } = useTranslation()
   const id = useId()
   const phone = phoneOf(value, defaultCountry)
   const lang = i18n.language.startsWith('ar') ? 'ar' : 'en'
+  const pick = useCountryPick({ phone, onChange, disabled, onFocus, testId: `country-${field.key}`, className: 'w-[7.5rem] shrink-0 px-2', lang })
 
   return (
     <Frame field={field} id={id} error={error} required={required}>
       <div className="flex gap-2" dir="ltr">
-        <select aria-label={t('hub.public.country')} value={phone.country} disabled={disabled} onFocus={onFocus} onChange={(e) => onChange({ ...phone, country: e.target.value })}
-          className={cn(INPUT, 'w-[7.5rem] shrink-0 px-2')} data-testid={`country-${field.key}`}>
-          {Object.keys(DIAL).map((c) => <option key={c} value={c}>{`${c} +${DIAL[c]} — ${COUNTRY_NAMES[c][lang]}`}</option>)}
-        </select>
+        {pick.trigger}
         <input id={id} type="tel" inputMode="tel" autoComplete="tel-national" dir="ltr" value={phone.number} disabled={disabled} placeholder={field.placeholder ?? undefined}
           aria-invalid={error ? true : undefined} aria-required={required || undefined} aria-describedby={describe(id, field, error)} onFocus={onFocus}
           onChange={(e) => onChange({ ...phone, number: e.target.value })} className={cn(INPUT, 'min-w-0 flex-1')} data-testid={`input-${field.key}`} />
       </div>
+      {pick.panel}
     </Frame>
   )
 }
@@ -150,26 +182,26 @@ export function MatrixField({ field, value, error, required, disabled, onChange,
 }
 
 function Cell({ sub, value, onChange, defaultCountry, error, id }: { sub: RepeaterSubfield; value: unknown; onChange: (v: unknown) => void; defaultCountry: string; error?: string; id: string }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const message = error ? t(`hub.public.problem.${error}`, { defaultValue: t('hub.public.problem.invalid') }) : undefined
   const common = { id, 'aria-invalid': error ? true : undefined, 'aria-describedby': error ? `${id}-err` : undefined, placeholder: sub.placeholder ?? undefined }
   const phone = phoneOf(value, defaultCountry)
+  const pick = useCountryPick({ phone, onChange, className: 'w-[5.5rem] shrink-0 px-1', lang: i18n.language.startsWith('ar') ? 'ar' : 'en' })
 
   return (
     <div className="min-w-0">
       <label htmlFor={id} className="mb-1 block text-[0.875rem] font-semibold text-[var(--f-ink)]">{sub.label}{sub.required && <span aria-hidden className="ms-1 text-[#B42318]">*</span>}</label>
       {sub.type === 'select' ? (
-        <select {...common} value={typeof value === 'string' ? value : ''} onChange={(e) => onChange(e.target.value)} className={INPUT}>
-          <option value="">{t('hub.public.choose')}</option>
-          {(sub.options ?? []).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
+        <FormSelect id={id} testId={id} value={typeof value === 'string' ? value : ''} options={(sub.options ?? []).map((o) => ({ key: o.value, label: o.label }))} onChange={onChange}
+          placeholder={t('hub.public.choose')} invalid={Boolean(error)} describedBy={error ? `${id}-err` : undefined} />
       ) : sub.type === 'phone' ? (
-        <div className="flex gap-2" dir="ltr">
-          <select aria-label={t('hub.public.country')} value={phone.country} onChange={(e) => onChange({ ...phone, country: e.target.value })} className={cn(INPUT, 'w-[5.5rem] shrink-0 px-1')}>
-            {Object.keys(DIAL).map((c) => <option key={c} value={c}>{`${c} +${DIAL[c]}`}</option>)}
-          </select>
-          <input {...common} type="tel" inputMode="tel" dir="ltr" value={phone.number} onChange={(e) => onChange({ ...phone, number: e.target.value })} className={cn(INPUT, 'min-w-0 flex-1')} />
-        </div>
+        <>
+          <div className="flex gap-2" dir="ltr">
+            {pick.trigger}
+            <input {...common} type="tel" inputMode="tel" dir="ltr" value={phone.number} onChange={(e) => onChange({ ...phone, number: e.target.value })} className={cn(INPUT, 'min-w-0 flex-1')} />
+          </div>
+          {pick.panel}
+        </>
       ) : sub.type === 'textarea' ? (
         <textarea {...common} value={typeof value === 'string' ? value : ''} onChange={(e) => onChange(e.target.value)} rows={2} className={cn(INPUT, 'h-auto py-2')} />
       ) : (
@@ -273,11 +305,8 @@ export function FieldView(props: FieldProps) {
     case 'select':
       return (
         <Frame field={field} id={id} error={error} required={required}>
-          <select id={id} value={text} disabled={disabled} onFocus={onFocus} onChange={(e) => onChange(e.target.value)} aria-invalid={error ? true : undefined} aria-required={required || undefined} aria-describedby={describe(id, field, error)}
-            className={INPUT} data-testid={`input-${field.key}`}>
-            <option value="">{field.placeholder || t('hub.public.choose')}</option>
-            {(field.options ?? []).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
+          <FormSelect id={id} testId={`input-${field.key}`} value={text} options={(field.options ?? []).map((o) => ({ key: o.value, label: o.label }))} onChange={onChange}
+            placeholder={field.placeholder || t('hub.public.choose')} disabled={disabled} onFocus={onFocus} invalid={Boolean(error)} required={required} describedBy={describe(id, field, error)} />
         </Frame>
       )
     case 'textarea':

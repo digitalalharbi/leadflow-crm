@@ -2,7 +2,9 @@
 
 namespace App\Services\Whatsapp;
 
+use App\Domain\Automation\ConsentSignals;
 use App\Domain\Automation\Recovery;
+use App\Domain\Contacts\Opportunities;
 use App\Domain\Inbox\AutoReplies;
 use App\Domain\Privacy\SuppressionList;
 use App\Domain\Tracking\Forms\WhatsappAttribution;
@@ -119,7 +121,8 @@ class InboundWhatsappProcessor
     private function attach(Integration $integration, array $message, string $providerId, array $value): string
     {
         $from = $this->phones->normalize((string) ($message['from'] ?? ''));
-        $lead = $from ? Lead::where('phone_normalized', $from)->first() : null;
+        // A person with opportunities in several projects: the live one, then the latest. Never an arbitrary one.
+        $lead = $from ? Opportunities::continuing(Lead::where('phone_normalized', $from), null)->first() : null;
 
         // A message carrying a landing page's reference: this person tapped WhatsApp on that page. The page gets its credit.
         $lead = app(WhatsappAttribution::class)->resolve($lead, $from, $this->extractBody($message));
@@ -185,6 +188,7 @@ class InboundWhatsappProcessor
             $lead->forceFill(['whatsapp_opt_out_at' => now()])->saveQuietly();
             app(SuppressionList::class)->add($lead->tenant_id, 'phone', (string) ($lead->phone_normalized ?? $lead->phone), 'opt_out', null, 'whatsapp');
             $this->activities->log($lead, ActivityType::WhatsappOptedOut, null, 'طلب إيقاف الرسائل عبر واتساب');
+            ConsentSignals::revoked($lead, 'whatsapp');
         }
 
         if ($isReply) {

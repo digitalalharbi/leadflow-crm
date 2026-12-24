@@ -70,3 +70,21 @@ export const undoRepair = (id: string) =>
 export function undoDaysLeft(expiresAt: string, now = Date.now()): number {
   return Math.max(0, Math.ceil((new Date(expiresAt).getTime() - now) / 86_400_000))
 }
+
+export type GapReason = 'fixable_payload' | 'fixable_structure' | 'ids_not_synced' | 'partial_names' | 'no_attribution_keys' | 'empty_payload'
+export type GapAction = 'repair' | 'sync_account' | 'fix_feed' | 'create_link'
+
+export interface AttributionGaps {
+  platform: string | null
+  total: number
+  /** How many of the newest were read for their cause; the causes below add up to this, not to the total. */
+  sampled: number
+  by_platform: Record<string, number>
+  by_provider: Record<string, number>
+  reasons: Array<{ reason: GapReason; count: number; action: GapAction }>
+  reasons_by_provider: Record<string, Partial<Record<GapReason, number>>>
+  payload_keys: Array<{ key: string; count: number }>
+}
+
+export const fetchAttributionGaps = (platform: string | null) =>
+  apiGet<AttributionGaps>('/data-quality/attribution-gaps', platform ? { platform } : undefined)

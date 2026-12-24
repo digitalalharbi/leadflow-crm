@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Events\LeadSignal;
 use App\Models\FollowUp;
 use App\Models\Tenant;
 use App\Notifications\FollowUpDueNotification;
@@ -32,12 +33,14 @@ class DispatchFollowUpReminders extends Command
 
                 foreach ($due as $followUp) {
                     $followUp->assignee?->notify(new FollowUpDueNotification($followUp, overdue: false));
+                    $followUp->lead && LeadSignal::dispatch($followUp->lead, 'lead.followup_due', ['follow_up' => $followUp->uuid, 'overdue' => false]);
                     $followUp->forceFill(['reminded_at' => now()])->saveQuietly();
                     $sent++;
                 }
 
                 foreach ($overdue as $followUp) {
                     $followUp->assignee?->notify(new FollowUpDueNotification($followUp, overdue: true));
+                    $followUp->lead && LeadSignal::dispatch($followUp->lead, 'lead.followup_due', ['follow_up' => $followUp->uuid, 'overdue' => true]);
                     $followUp->forceFill(['reminded_at' => $followUp->reminded_at ?? now(), 'overdue_reminded_at' => now()])->saveQuietly();
                     $sent++;
                 }

@@ -121,9 +121,7 @@ class MailGoesThroughOneDoorTest extends TestCase
     {
         $registry = $this->fakeMailer(delivers: true);
 
-        $this->actingAs($this->t['admin'])->patchJson('/api/v1/integrations/email', [
-            'host' => '127.0.0.1', 'port' => 1, 'username' => 'u', 'password' => 'p-p-p-p-p', 'from_address' => 'sales@example.test',
-        ])->assertOk();
+        $this->legacySmtp($this->t['tenant']);
 
         $manager = app(EmailManager::class);
         $this->asTenant($this->t['tenant'], function () use ($manager) {

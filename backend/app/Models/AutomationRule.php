@@ -48,7 +48,32 @@ class AutomationRule extends Model
             'last_matched_at' => 'datetime',
             'schedule' => 'array',
             'schedule_ran_at' => 'datetime',
+            'approved_at' => 'datetime',
         ];
+    }
+
+    /**
+     * What the rule DOES, as one fingerprint. An approval is for this behaviour: change the trigger, a condition,
+     * an action, the mode or the timetable and the rule needs looking at again before it runs over real leads.
+     * Name, priority and the daily ceiling are not behaviour and do not reset an approval.
+     */
+    public function behaviourHash(): string
+    {
+        return hash('sha256', json_encode([
+            $this->trigger, $this->condition_match ?? 'all', $this->conditions ?? [], $this->actions ?? [],
+            $this->else_actions ?? [], $this->mode ?? self::MODE_AUTO, $this->schedule ?? null,
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+
+    /** Whether an admin has seen the preview of exactly this behaviour and approved it. */
+    public function isApproved(): bool
+    {
+        return $this->approved_at !== null && $this->approved_hash === $this->behaviourHash();
+    }
+
+    public function approver()
+    {
+        return $this->belongsTo(User::class, 'approved_by');
     }
 
     public function creator()

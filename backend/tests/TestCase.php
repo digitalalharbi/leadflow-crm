@@ -6,8 +6,10 @@ use App\Domain\Access\AccessResolver;
 use App\Domain\Automation\JourneyInstaller;
 use App\Domain\Automation\Thresholds;
 use App\Domain\Mail\MailerRegistry;
+use App\Enums\IntegrationProvider;
 use App\Enums\Role;
 use App\Models\AutomationRule;
+use App\Models\Integration;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
@@ -166,6 +168,32 @@ abstract class TestCase extends BaseTestCase
     }
 
     /** Runs a closure with the tenant context bound, for direct model work in tests. */
+    /**
+     * A workspace that had its own mail server typed in before mail went by approval: the one case that may still hold a
+     * server password. A new workspace cannot create this through the API any more, so tests that need one seed it.
+     *
+     * @param  array<string,mixed>  $config
+     */
+    protected function legacySmtp(Tenant $tenant, array $config = [], string $password = 'p-p-p-p-p'): void
+    {
+        $this->asTenant($tenant, fn () => Integration::create([
+            'provider' => IntegrationProvider::Email, 'name' => 'Email', 'status' => Integration::CONFIGURATION_REQUIRED,
+            'config' => $config + ['host' => '127.0.0.1', 'port' => 1, 'username' => 'u', 'encryption' => 'tls', 'from_address' => 'sales@example.test'],
+            'credentials' => ['password' => $password], 'is_active' => true,
+        ]));
+    }
+
+    /** The platform's AI key, opened and with a quota for this workspace's plan: what the owner does in the console. */
+    protected function openPlatformAi(Tenant $tenant, int $quota = 100): void
+    {
+        $plan = $tenant->subscriptionPlan?->key ?? $tenant->plan;
+        config([
+            'services.anthropic.key' => 'test-key-not-real',
+            'services.anthropic.enabled' => true,
+            'services.anthropic.plan_quotas' => json_encode([$plan => $quota]),
+        ]);
+    }
+
     protected function asTenant(Tenant $tenant, callable $callback): mixed
     {
         return app(TenantContext::class)->withTenant($tenant, $callback);

@@ -2,6 +2,7 @@ import { Copy, Link2 } from 'lucide-react'
 import { Hint } from '@/components/boards/Hint'
 import { useTranslation } from 'react-i18next'
 import { Button, ChoiceSelect } from '@/components/ui'
+import { ExternalKeysPanel } from '@/components/forms/builder/ExternalKeysPanel'
 import { DEFAULT_SETTINGS, type FormField, type FormSettings } from '@/features/hub'
 import { DIAL } from '@/lib/phoneCountries'
 import type { TrackingLink } from '@/features/tracking'
@@ -13,7 +14,10 @@ const HIDDEN: { key: string; mapping: string; token: string }[] = [
 ]
 
 /** How the form is measured: which link opens it, the hidden fields the server fills from that link, the steps and the country, the dataLayer. */
-export function TrackingPanel({ fields, settings, links, onSettings, onToggleHidden, onNewLink, onCopy }: {
+export function TrackingPanel({ formId, canEdit, published, fields, settings, links, onSettings, onToggleHidden, onNewLink, onCopy }: {
+  formId: string
+  canEdit: boolean
+  published: boolean
   fields: FormField[]
   settings: FormSettings
   links: TrackingLink[]
@@ -55,6 +59,8 @@ export function TrackingPanel({ fields, settings, links, onSettings, onToggleHid
           )
         })}
       </section>
+
+      <ExternalKeysPanel formId={formId} canEdit={canEdit} published={published} />
 
       <section className="space-y-3">
         <ChoiceSelect label={t('hub.builder.tracking.mode')} value={settings.mode} onChange={(e) => onSettings({ ...settings, mode: e.target.value as 'single' | 'multi' })} data-testid="settings-mode">

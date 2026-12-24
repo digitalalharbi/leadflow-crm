@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, ArrowLeft, Clock, Info } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Clock, Info, Link2, PackageCheck, ShieldAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardBody } from '@/components/ui'
 import { ProviderMark } from '@/components/integrations/ProviderMark'
-import { runSegments, syncHealthQuery, SYNC_TONE, type SyncSource } from '@/features/syncHealth'
+import { CONNECTION_TONE, DELIVERY_TONE, runSegments, syncHealthQuery, SYNC_TONE, type SyncSource } from '@/features/syncHealth'
 import { formatClock, formatElapsed, formatLastSeen, formatNumber } from '@/lib/format'
 import { cn } from '@/lib/cn'
 
@@ -48,6 +48,50 @@ function Dot({ tone }: { tone: string }) {
   return <span className="inline-block size-2 rounded-full" style={{ background: tone }} aria-hidden />
 }
 
+/** Two separate answers: the link (and why it fails) and the leads (and why they stop), plus refused deliveries. */
+function TruthChips({ source }: { source: SyncSource }) {
+  const { t } = useTranslation()
+  const { connection, delivery, signature_rejections: rejected } = source
+  if (!connection || !delivery) return null
+  const connectionWhy = connection.reason ? t(`health.board.connection.why.${connection.reason}`) : t(`health.board.connection.${connection.status}`)
+  const deliveryWhy = delivery.reason ? t(`health.board.delivery.why.${delivery.reason}`) : t(`health.board.delivery.${delivery.status}`)
+
+  return (
+    <div className="flex flex-wrap items-center gap-1.5" data-testid="sync-health-truth">
+      <span
+        className="t-small flex items-center gap-1 rounded-full border border-[var(--color-line)] px-2 py-0.5"
+        style={{ color: CONNECTION_TONE[connection.status] }}
+        title={connectionWhy}
+        data-testid="sync-health-connection"
+        data-status={connection.status}
+      >
+        <Link2 className="size-3.5" aria-hidden />
+        {t(`health.board.connection.${connection.status}`)}
+      </span>
+      <span
+        className="t-small flex items-center gap-1 rounded-full border border-[var(--color-line)] px-2 py-0.5"
+        style={{ color: DELIVERY_TONE[delivery.status] }}
+        title={deliveryWhy}
+        data-testid="sync-health-delivery"
+        data-status={delivery.status}
+      >
+        <PackageCheck className="size-3.5" aria-hidden />
+        {t(`health.board.delivery.${delivery.status}`)}
+      </span>
+      {rejected && rejected.count > 0 && (
+        <span
+          className="t-small flex items-center gap-1 rounded-full px-2 py-0.5 text-[var(--color-danger)]"
+          title={t('health.board.rejected', { n: rejected.count })}
+          data-testid="sync-health-rejected"
+        >
+          <ShieldAlert className="size-3.5" aria-hidden />
+          {formatNumber(rejected.count)}
+        </span>
+      )}
+    </div>
+  )
+}
+
 function SourceHealth({ source }: { source: SyncSource }) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
@@ -81,6 +125,8 @@ function SourceHealth({ source }: { source: SyncSource }) {
             </span>
           )}
         </div>
+
+        <TruthChips source={source} />
 
         {source.mode === 'pull' ? (
           <>
@@ -133,7 +179,9 @@ function SourceHealth({ source }: { source: SyncSource }) {
             <div className="t-small flex items-center justify-between gap-2 text-[var(--color-ink-muted)]" data-testid="sync-health-times">
               <span className="flex min-w-0 items-center gap-1.5" title={t('health.board.last')}>
                 <Clock className="size-3.5 shrink-0" aria-hidden />
-                <span className="truncate">{source.last_synced_at ? formatLastSeen(source.last_synced_at, lang) : t('health.never')}</span>
+                <span className="truncate" title={source.last_attempt_at ? `${t('health.board.attempt')}: ${formatLastSeen(source.last_attempt_at, lang)}` : undefined}>
+                  {source.last_synced_at ? formatLastSeen(source.last_synced_at, lang) : t('health.never')}
+                </span>
               </span>
               <ArrowLeft className="size-3.5 shrink-0 rtl:rotate-0 ltr:rotate-180" aria-hidden />
               <span className="truncate" title={t('health.board.next')}>

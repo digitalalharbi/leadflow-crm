@@ -18,6 +18,7 @@ Disallow: /api/
 Disallow: /r/
 Disallow: /s/
 Disallow: /f/
+Disallow: /p/
 Disallow: /t/
 Disallow: /i/
 # /l/ pages say for themselves whether a search engine may index them (noindex unless their manager opens them).

@@ -333,6 +333,7 @@ class LeadQueryBuilder
                         ->select('lead_id')
                         ->where('status', ConversionExport::UNMATCHABLE);
                 }),
+                'missing_project' => $q->whereNull('leads.project_id')->whereIn('status', LeadStatus::openValues()),
                 'missing_campaign' => $q->whereNotNull('platform')
                     ->whereNull('campaign_name')->whereNull('campaign_id'),
                 'stale' => $q->whereIn('status', LeadStatus::openValues())

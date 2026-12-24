@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, CheckCircle2, Plug } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Plug, Wrench } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { fetchDataQuality, type QualityCheck } from '@/features/dataQuality'
 import { useApiError } from '@/hooks/useApiError'
@@ -8,6 +8,7 @@ import { formatDateTime, formatNumber } from '@/lib/format'
 import { Badge, Card, CardBody, ErrorState, PageHeader, SkeletonCards } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import { RepairBoard } from '@/components/quality/RepairBoard'
+import { platformColor } from '@/components/charts'
 
 /**
  * What is quietly wrong with the data the workspace is paying to collect.
@@ -117,10 +118,14 @@ export function DataQualityPage() {
   )
 }
 
-function QualityCard({ check, total }: { check: QualityCheck; total: number }) {
+function QualityCard({ check, total: leadTotal }: { check: QualityCheck; total: number }) {
   const { t, i18n } = useTranslation()
   const clean = check.count === 0
   const query = new URLSearchParams(check.filter).toString()
+  // A check about sources is out of the sources, not out of the leads.
+  const total = check.total ?? leadTotal
+  const target = check.fix?.kind === 'integrations' && check.fix.to ? check.fix.to : `/leads?${query}`
+  const unit = check.fix?.kind === 'integrations' ? 'sources' : 'leads'
 
   /*
    * The share, not only the count.
@@ -172,13 +177,33 @@ function QualityCard({ check, total }: { check: QualityCheck; total: number }) {
             />
           </div>
           <p className="t-caption">
-            {t('dataQuality.shareOfLeads', {
+            {t(unit === 'sources' ? 'dataQuality.shareOfSources' : 'dataQuality.shareOfLeads', {
               count: check.count,
               total: formatNumber(total, i18n.language),
               percent: share >= 1 ? Math.round(share) : share.toFixed(1),
             })}
           </p>
         </div>
+      )}
+
+      {!clean && check.breakdown && check.breakdown.length > 0 && (
+        <ul className="flex min-w-0 flex-wrap gap-1" data-testid={`check-${check.key}-breakdown`}>
+          {check.breakdown.map((row) => (
+            <li key={row.key} className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-[var(--color-chrome-fill)] px-2 py-0.5 text-[0.8125rem]" title={row.label ?? row.key}>
+              <span className="size-2 shrink-0 rounded-full" style={{ background: platformColor(row.provider ?? row.key) }} aria-hidden />
+              <span className="truncate">{row.label ?? t(`platforms.${row.key}`, { defaultValue: row.key })}</span>
+              {row.count !== undefined && <span className="tabular-nums text-[var(--color-ink-muted)]">{row.count}</span>}
+              {row.minutes != null && <span className="tabular-nums text-[var(--color-ink-muted)]">{formatLag(row.minutes, t)}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {!clean && check.fix && (
+        <p className="flex items-center gap-1.5 text-[0.8125rem] font-medium text-[var(--brand)]" data-testid={`check-${check.key}-fix`} data-fix={check.fix.kind}>
+          <Wrench className="size-3.5 shrink-0" aria-hidden />
+          <span className="truncate">{t(`dataQuality.fix.${check.key}`)}</span>
+        </p>
       )}
     </CardBody>
   )
@@ -190,8 +215,15 @@ function QualityCard({ check, total }: { check: QualityCheck; total: number }) {
   }
 
   return (
-    <Link to={`/leads?${query}`} data-testid={`check-${check.key}`} className="block">
+    <Link to={target} data-testid={`check-${check.key}`} className="block">
       <Card className="h-full transition hover:border-[var(--color-border-strong)]">{body}</Card>
     </Link>
   )
+}
+
+/** How long a source has been quiet, in the largest whole unit: never a bare number of minutes. */
+function formatLag(minutes: number, t: (key: string, o?: Record<string, unknown>) => string): string {
+  if (minutes >= 1440) return t('dataQuality.lag.days', { count: Math.floor(minutes / 1440) })
+  if (minutes >= 60) return t('dataQuality.lag.hours', { count: Math.floor(minutes / 60) })
+  return t('dataQuality.lag.minutes', { count: minutes })
 }

@@ -42,7 +42,7 @@ class TrackBeaconController extends Controller
         $body = $request->isJson() ? $request->json()->all() : (json_decode($request->getContent(), true) ?: $request->all());
 
         $v = Validator::make(is_array($body) ? $body : [], [
-            'event' => ['required', 'string', 'in:'.implode(',', EventType::browserSafeValues())],
+            'event' => ['required', 'string', 'in:'.implode(',', [...EventType::browserSafeValues(), 'form_submit'])],
             'visitor_id' => ['nullable', 'string', 'max:40'],
             'session_id' => ['nullable', 'string', 'max:40'],
             // The id the browser's own pixel used for the same thing, so a platform counts it once.
@@ -85,11 +85,16 @@ class TrackBeaconController extends Controller
                     'ip_hash' => Visitor::ipHash($request->ip()), 'consent' => $data['consent'] ?? null,
                 ] + $agent);
 
-                $recorded = $this->events->record(EventType::from($data['event']), [
+                // A page saying "the form was sent" is saying the visitor TRIED: only the server, having kept the lead, may say it was
+                // accepted. The older spelling is still understood (a script already embedded on someone's site) and counts as an attempt.
+                $type = $data['event'] === 'form_submit' ? EventType::FormSubmitAttempt : EventType::from($data['event']);
+
+                $recorded = $this->events->record($type, [
                     'tracking_link_id' => $link->id,
                     'visitor_id' => $visitor,
                     'session_id' => $session->session_id,
-                    'event_id' => $data['event_id'] ?? null,
+                    // An attempt never takes the id the server's accepted submit will carry: one id is one event.
+                    'event_id' => $type === EventType::FormSubmitAttempt ? null : ($data['event_id'] ?? null),
                     'campaign_id' => $link->campaign_id,
                     'platform' => Attribution::platformOf($link->channel),
                     'consent' => $session->consent,
@@ -105,7 +110,7 @@ class TrackBeaconController extends Controller
                     'utm_content' => $data['utm_content'] ?? null,
                     'click_id' => ClickIds::primary($clickIds) ?? ($data['click_id'] ?? null),
                     'ip_hash' => Visitor::ipHash($request->ip()),
-                    'meta' => isset($data['meta']) ? $this->trustedRef($this->small($data['meta'], $data['event']), $session->session_id) : null,
+                    'meta' => isset($data['meta']) ? $this->trustedRef($this->small($data['meta'], $type->value), $session->session_id) : null,
                     'dedupe_key' => isset($data['dedupe_key']) ? $link->id.':'.$data['dedupe_key'] : null,
                 ] + $agent);
 

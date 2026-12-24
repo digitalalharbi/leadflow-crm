@@ -63,7 +63,7 @@ class PublicLandingController extends Controller
             $view = $this->events->record(EventType::Visit, [
                 'tracking_link_id' => $link->id, 'visitor_id' => $visitor, 'session_id' => $session->session_id,
                 'project_id' => $link->project_id, 'property_id' => $link->property_id, 'campaign_id' => $link->campaign_id,
-                'platform' => Attribution::platformOf($link->channel), 'consent' => $session->consent,
+                'platform' => Attribution::platformOf($link->channel), 'consent' => $session->consent, 'form_version_id' => $version->id,
                 'referrer' => $request->headers->get('referer'), 'click_id' => ClickIds::primary($clickIds),
                 'ip_hash' => Visitor::ipHash($request->ip()),
             ] + $agent);

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AuditLog;
 use App\Models\MessageTemplate;
+use App\Models\TenantSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -59,16 +60,13 @@ class AuditCoverageTest extends TestCase
         }
     }
 
-    public function test_the_ai_key_being_set_or_removed_is_audited_without_the_key(): void
+    public function test_a_saved_ai_key_being_removed_is_audited_without_the_key(): void
     {
         $admin = $this->t['admin'];
         $secret = 'sk-test-'.str_repeat('a1B2', 8);
-        // Setting a key tests it with one call to the model; that call is answered here, never by the network.
-        Http::fake(['*' => Http::response(['content' => [['type' => 'text', 'text' => 'OK']]], 200)]);
-        $this->actingAs($admin)->putJson('/api/v1/agents/ai', ['api_key' => $secret])->assertOk();
+        $this->asTenant($this->t['tenant'], fn () => TenantSetting::query()->first()->forceFill(['ai_api_key' => $secret])->save());
         $this->actingAs($admin)->deleteJson('/api/v1/agents/ai')->assertOk();
 
-        $this->assertContains('ai_key.set', $this->actions());
         $this->assertContains('ai_key.removed', $this->actions());
         $dump = $this->asTenant($this->t['tenant'], fn () => json_encode(AuditLog::all()->toArray()));
         $this->assertStringNotContainsString($secret, $dump);

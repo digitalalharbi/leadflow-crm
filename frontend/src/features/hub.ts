@@ -144,9 +144,9 @@ export interface LandingTag {
   submit_event?: string | null
 }
 
-export type PageTemplate = 'real_estate_lead' | 'project_showcase' | 'minimal_lead'
+export type PageTemplate = 'real_estate_lead' | 'project_showcase' | 'minimal_lead' | 'service_offer'
 export type PageCtaKind = 'form' | 'whatsapp' | 'phone'
-export type PageFactKey = 'location' | 'project_type' | 'price_from' | 'unit_types' | 'delivery'
+export type PageFactKey = 'location' | 'project_type' | 'price_from' | 'unit_types' | 'delivery' | 'offer' | 'service_area' | 'hours'
 
 /** What makes a form a campaign page: a closed list, so a manager chooses within a page that stays good. */
 export interface LandingPageConfig {
@@ -241,6 +241,9 @@ export interface LinkAnalyticsData {
     rates: Record<string, number | null>
     funnel: FunnelRow[]
     trend: { date: string; clicks: number; views: number; submissions: number; leads: number; won: number }[]
+    /** Three different claims, never one number: a page loaded, a tap was counted, the server sent them on. Absent on an older server. */
+    stages?: { visit: number; tracked_click: number; redirect: number; filtered: number }
+    method?: { clicks: string; unique_visitors: string; cross_device: boolean }
   }
   health: { status: Health; checks: HealthCheck[] }
   recent: { event: string; at: string; device: string | null; lead_id: string | null }[]
@@ -381,6 +384,7 @@ export const fetchFormTemplates = () => apiGet<{ templates: FormTemplateInfo[] }
 export const publishForm = (id: string) => apiPost<{ form: LandingForm }>(`/tracking/forms/${id}/publish`, {})
 export const duplicateForm = (id: string) => apiPost<{ form: LandingForm }>(`/tracking/forms/${id}/duplicate`, {})
 export const fetchFormVersions = (id: string) => apiGet<{ versions: FormVersionInfo[] }>(`/tracking/forms/${id}/versions`).then((r) => r.versions)
+export const restoreFormVersion = (id: string, version: string) => apiPost<{ form: LandingForm }>(`/tracking/forms/${id}/versions/${version}/restore`, {}).then((r) => r.form)
 export const fetchForm = (id: string) => apiGet<{ form: LandingForm }>(`/tracking/forms/${id}`).then((r) => r.form)
 
 export async function uploadFormAsset(file: File): Promise<{ url: string; width: number; height: number }> {
@@ -416,4 +420,84 @@ export interface FormAnalyticsData {
   versions: { version: number; variant: string; submits: number; is_live: boolean }[]
 }
 
+/** One group (a campaign, a device, a version, a day) of the session report, with the sample behind it. */
+export interface JourneyCounts {
+  eligible_sessions: number
+  started_sessions: number
+  attempted_sessions: number
+  validated_sessions: number
+  accepted_sessions: number
+  rejected_sessions: number
+  duplicate_sessions: number
+  start_rate: number | null
+  completion_rate: number | null
+  conversion_rate: number | null
+  unique_leads: number
+  qualified: number
+  visits: number
+  won: number
+  revenue_minor: number
+  sample_size: number
+  low_sample: boolean
+}
+
+export type JourneyBy = 'campaign' | 'source' | 'device' | 'version' | 'page' | 'day'
+
+export interface JourneyData {
+  by: JourneyBy
+  days: number
+  range: { from: string; to: string }
+  totals: JourneyCounts
+  groups: ({ key: string; label: string | null } & JourneyCounts)[]
+  fields: { field: string; label: string | null; error_sessions: number; left_here_sessions: number; share_of_started: number }[]
+  truncated: boolean
+  min_sample: number
+  pages?: number
+}
+
+export const fetchFormJourney = (id: string, days: number, by: JourneyBy) => apiGet<JourneyData>(`/tracking/forms/${id}/journey`, { days, by })
+export const fetchAllJourney = (days: number, by: JourneyBy, project?: string) => apiGet<JourneyData>('/tracking/forms/journey', { days, by, ...(project ? { project } : {}) })
+
 export const fetchFormAnalytics = (id: string, days: number) => apiGet<FormAnalyticsData>(`/tracking/forms/${id}/analytics`, { days })
+
+/* ------------------------------------------------------------------ keys of a form on the customer's own website */
+
+export interface FormPublicKeyInfo { id: string; name: string; prefix: string; origins: string[]; status: 'active' | 'revoked'; last_used_at: string | null; accepted: number; refused: number; created_at: string | null; revoked_at: string | null }
+/** What making a key returns — the only time the key and the secret are ever in a response. */
+export interface MadeFormKey { key: FormPublicKeyInfo; public_key: string; signing_secret: string }
+
+export const fetchFormKeys = (formId: string) => apiGet<{ keys: FormPublicKeyInfo[] }>(`/tracking/forms/${formId}/keys`).then((r) => r.keys)
+export const createFormKey = (formId: string, input: { name: string; origins: string[] }) => apiPost<MadeFormKey>(`/tracking/forms/${formId}/keys`, input)
+export const updateFormKey = (formId: string, keyId: string, input: { name?: string; origins?: string[] }) => apiPatch<{ key: FormPublicKeyInfo }>(`/tracking/forms/${formId}/keys/${keyId}`, input).then((r) => r.key)
+export const revokeFormKey = (formId: string, keyId: string) => apiDelete(`/tracking/forms/${formId}/keys/${keyId}`)
+
+/** The two things a developer pastes: the page script with the form markup, and the address a server posts to. Built from the key shown once. */
+export function externalSnippets(apiBase: string, publicKey: string): { page: string; webhook: string } {
+  const root = apiBase.replace(/\/$/, '')
+
+  return {
+    page: `<script src="${root}/public/external/sdk.js" data-key="${publicKey}" defer></script>\n<form data-mohtam-form>\n  <input name="name" required>\n  <input name="mobile" type="tel" required>\n  <input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px">\n  <label><input type="checkbox" name="consent" value="1"> ...</label>\n  <button type="submit">...</button>\n</form>`,
+    webhook: `${root}/public/external/${publicKey}/webhook`,
+  }
+}
+
+/* ------------------------------------------------------------------ a custom domain: ownership proof only */
+
+export interface LandingDomainInfo {
+  id: string
+  hostname: string
+  status: 'pending' | 'verified' | 'lapsed'
+  record: { type: 'TXT'; name: string; value: string }
+  verified_at: string | null
+  last_checked_at: string | null
+  last_result: 'ok' | 'no_record' | 'mismatch' | 'taken' | null
+  checks: number
+  /** Serving the page on this name and its certificate are outside the product: always BLOCKED_EXTERNAL. */
+  service: 'BLOCKED_EXTERNAL'
+  form: { id: string; name: string } | null
+}
+
+export const fetchLandingDomains = (formId?: string) => apiGet<{ domains: LandingDomainInfo[] }>('/tracking/domains', formId ? { form: formId } : undefined).then((r) => r.domains)
+export const claimLandingDomain = (input: { hostname: string; form_id?: string }) => apiPost<{ domain: LandingDomainInfo }>('/tracking/domains', input).then((r) => r.domain)
+export const verifyLandingDomain = (id: string) => apiPost<{ domain: LandingDomainInfo; result: NonNullable<LandingDomainInfo['last_result']> }>(`/tracking/domains/${id}/verify`, {})
+export const removeLandingDomain = (id: string) => apiDelete(`/tracking/domains/${id}`)

@@ -56,7 +56,7 @@ class TrackerScriptController extends Controller
   document.addEventListener('focusin', function (e) {
     var f = e.target.form; if (!f || started) return; started = true; fill(f); send('form_start');
   });
-  document.addEventListener('submit', function (e) { fill(e.target); send('form_submit'); }, true);
+  document.addEventListener('submit', function (e) { fill(e.target); send('form_submit_attempt'); }, true);
   window.mahtam = { track: send, visitorId: function () { return vid; } };
 })();
 JS;

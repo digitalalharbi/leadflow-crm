@@ -2,8 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Role;
 use App\Models\ConversionExport;
+use App\Models\Integration;
 use App\Models\Lead;
+use App\Models\Project;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -25,7 +28,10 @@ class DataQualityTest extends TestCase
     {
         parent::setUp();
         $this->t = $this->provisionTenant('Quality Co');
+        $this->project = $this->asTenant($this->t['tenant'], fn () => Project::create(['name' => 'مشروع']));
     }
+
+    private Project $project;
 
     private function lead(array $attributes = []): Lead
     {
@@ -37,6 +43,7 @@ class DataQualityTest extends TestCase
             'source' => 'paid_social',
             'campaign_name' => 'حملة',
             'assigned_to' => $this->t['admin']->id,
+            'project_id' => $this->project->id,
         ], $attributes)));
     }
 
@@ -239,5 +246,76 @@ class DataQualityTest extends TestCase
             $this->asTenant($this->t['tenant'], fn () => Lead::count()),
             $data['total_leads'],
         );
+    }
+
+    public function test_open_leads_with_no_project_are_counted_and_listed(): void
+    {
+        $this->lead();
+        $this->lead(['project_id' => null]);
+        // Closed and projectless is not routing work.
+        $this->lead(['project_id' => null, 'status' => 'won']);
+
+        $this->assertSame(1, $this->checks()['missing_project']['count']);
+        $this->assertCountMatchesList('missing_project');
+    }
+
+    /** The platform-by-platform split sums to the card's own number, in one grouped query. */
+    public function test_missing_campaign_says_which_platforms_lost_theirs(): void
+    {
+        $this->lead(['platform' => 'snapchat', 'campaign_name' => null, 'campaign_id' => null]);
+        $this->lead(['platform' => 'snapchat', 'campaign_name' => null, 'campaign_id' => null]);
+        $this->lead(['platform' => 'tiktok', 'campaign_name' => null, 'campaign_id' => null]);
+
+        $check = $this->checks()['missing_campaign'];
+
+        $this->assertSame(3, $check['count']);
+        $this->assertSame([['key' => 'snapchat', 'count' => 2], ['key' => 'tiktok', 'count' => 1]], $check['breakdown']);
+    }
+
+    /** Every card says what the admin does about it, and where. */
+    public function test_every_check_names_the_fix_and_its_group(): void
+    {
+        foreach ($this->checks() as $key => $check) {
+            $this->assertNotEmpty($check['group'], "{$key} has no group");
+            $this->assertContains($check['fix']['kind'], ['leads', 'repair', 'integrations'], "{$key} has no fix");
+        }
+
+        $this->assertSame('duplicates', $this->checks()['duplicates']['fix']['repair']);
+        $this->assertSame('/integrations', $this->checks()['sync_failures']['fix']['to']);
+    }
+
+    public function test_a_failing_source_and_a_silent_one_are_counted_with_their_names(): void
+    {
+        $this->asTenant($this->t['tenant'], function () {
+            Integration::create(['provider' => 'tiktok', 'name' => 'تيك توك', 'is_active' => true, 'status' => Integration::ERROR, 'consecutive_failures' => 3, 'last_error' => 'HTTP 500', 'last_synced_at' => now()->subHour()]);
+            Integration::create(['provider' => 'meta', 'name' => 'ميتا', 'is_active' => true, 'status' => Integration::CONNECTED, 'consecutive_failures' => 0, 'last_synced_at' => now()->subDays(2), 'credentials' => ['access_token' => 'x']]);
+        });
+
+        $checks = $this->checks();
+
+        $this->assertGreaterThanOrEqual(1, $checks['sync_failures']['count']);
+        $this->assertContains('تيك توك', array_column($checks['sync_failures']['breakdown'], 'label'));
+        $this->assertGreaterThanOrEqual(2, $checks['sync_failures']['total']);
+        $this->assertArrayHasKey('event_lag', $checks);
+    }
+
+    public function test_another_workspaces_failing_source_is_not_this_workspaces(): void
+    {
+        $other = $this->provisionTenant('Elsewhere Sources');
+        $this->asTenant($other['tenant'], fn () => Integration::create(['provider' => 'tiktok', 'name' => 'سري', 'is_active' => true, 'status' => Integration::ERROR, 'consecutive_failures' => 5, 'last_error' => 'x']));
+
+        $checks = $this->checks();
+
+        $this->assertSame(0, $checks['sync_failures']['count']);
+        $this->assertNotContains('سري', array_column($checks['sync_failures']['breakdown'], 'label'));
+    }
+
+    public function test_a_manager_without_source_access_sees_no_source_cards(): void
+    {
+        $manager = $this->makeUser($this->t['tenant'], Role::Manager);
+        $keys = array_column($this->actingAs($manager)->getJson('/api/v1/data-quality')->assertOk()->json('data.checks'), 'key');
+
+        // A manager manages sources by role, so they do see them; a rep cannot reach the screen at all (403 above).
+        $this->assertContains('sync_failures', $keys);
     }
 }

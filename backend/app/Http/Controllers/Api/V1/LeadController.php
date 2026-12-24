@@ -7,6 +7,7 @@ use App\Domain\Access\Permissions;
 use App\Domain\Automation\FollowUpPlanner;
 use App\Domain\Calls\CallProviderRegistry;
 use App\Domain\Calls\Exceptions\CallCannotBePlaced;
+use App\Domain\Contacts\Opportunities;
 use App\Domain\Conversation\ConversationIntelligence;
 use App\Domain\Exports\LeadExportColumns;
 use App\Domain\Leads\ContactAttempts;
@@ -264,11 +265,16 @@ class LeadController extends Controller
         $keep = $this->findLead($uuid);
         $this->authorize('merge', $keep);
 
-        $data = $request->validate(['duplicate_id' => ['required', 'uuid', Rule::notIn([$uuid])]]);
+        $data = $request->validate(['duplicate_id' => ['required', 'uuid', Rule::notIn([$uuid])], 'confirm_cross_project' => ['sometimes', 'boolean']]);
         $duplicate = $this->findLead($data['duplicate_id']);
         $this->authorize('merge', $duplicate);
 
-        $result = app(LeadMerger::class)->merge($keep, $duplicate, $request->user());
+        // Two projects, two opportunities: merged only when the person says they are one.
+        if (LeadMerger::crossProject($keep, $duplicate) && ! ($data['confirm_cross_project'] ?? false)) {
+            throw ValidationException::withMessages(['duplicate_id' => ['These are opportunities in different projects. Confirm to merge them.']]);
+        }
+
+        $result = app(LeadMerger::class)->merge($keep, $duplicate, $request->user(), (bool) ($data['confirm_cross_project'] ?? false));
 
         // The other screens open on this workspace show two people where there is now one.
         $tenantUuid = Tenant::withoutGlobalScopes()->whereKey($request->user()->tenant_id)->value('uuid');
@@ -280,6 +286,28 @@ class LeadController extends Controller
             'lead' => new LeadResource($result['lead']->load(['assignee:id,uuid,name', 'project:id,uuid,name'])),
             'moved' => $result['moved'],
         ]);
+    }
+
+    /** What merging would do, and nothing done: the history that follows and the warning when the projects differ. */
+    public function mergePreview(Request $request, string $uuid)
+    {
+        $keep = $this->findLead($uuid);
+        $this->authorize('merge', $keep);
+
+        $data = $request->validate(['duplicate_id' => ['required', 'uuid', Rule::notIn([$uuid])]]);
+        $duplicate = $this->findLead($data['duplicate_id']);
+        $this->authorize('merge', $duplicate);
+
+        return ApiResponse::success(app(LeadMerger::class)->preview($keep, $duplicate));
+    }
+
+    /** The same person's other opportunities, in other projects. */
+    public function opportunities(Request $request, string $uuid)
+    {
+        $lead = $this->findLead($uuid);
+        $this->authorize('view', $lead);
+
+        return ApiResponse::success(['opportunities' => app(DuplicateFinder::class)->relatedOpportunities($lead, $request->user())->values()]);
     }
 
     /** Everything that has happened to this lead, as one list. */
@@ -322,7 +350,8 @@ class LeadController extends Controller
         }
 
         $match = fn ($query) => $phone !== null ? $query->where('phone_normalized', $phone) : $query->whereRaw('lower(email) = ?', [$email]);
-        $id = $match(Lead::withoutGlobalScopes()->withTrashed()->where('tenant_id', $user->tenant_id))->value('id');
+        // Only the opportunity this arrival would continue: the same person in another project is a new opportunity, not a taken number.
+        $id = Opportunities::continuing($match(Lead::withoutGlobalScopes()->withTrashed()->where('tenant_id', $user->tenant_id)), isset($data['project_id']) ? (int) $data['project_id'] : null)->value('leads.id');
 
         if ($id !== null && ! Lead::query()->withTrashed()->visibleTo($user)->whereKey($id)->exists()) {
             throw ValidationException::withMessages(['phone' => ['This number is already registered. Ask your manager about it.']]);
@@ -406,7 +435,9 @@ class LeadController extends Controller
             }
 
             // Changing a phone must not collide with another lead in this tenant.
-            $clash = Lead::where('phone_normalized', $normalized)->where('id', '!=', $lead->id)->exists();
+            // The same number is allowed in another project (a second opportunity), never twice in one.
+            $project = array_key_exists('project_id', $data) ? $data['project_id'] : $lead->project_id;
+            $clash = Lead::withTrashed()->where('phone_normalized', $normalized)->where('id', '!=', $lead->id)->whereRaw('coalesce(project_id, 0) = ?', [(int) $project])->exists();
 
             if ($clash) {
                 throw ValidationException::withMessages([
@@ -415,6 +446,12 @@ class LeadController extends Controller
             }
 
             $data['phone_normalized'] = $normalized;
+        }
+
+        // Moving an opportunity into a project where this person already has one would make two of the same.
+        if (array_key_exists('project_id', $data) && ! array_key_exists('phone_normalized', $data) && filled($lead->phone_normalized)
+            && Lead::withTrashed()->where('phone_normalized', $lead->phone_normalized)->where('id', '!=', $lead->id)->whereRaw('coalesce(project_id, 0) = ?', [(int) $data['project_id']])->exists()) {
+            throw ValidationException::withMessages(['project_id' => ['This person already has an opportunity in that project.']]);
         }
 
         $custom = $data['custom'] ?? null;

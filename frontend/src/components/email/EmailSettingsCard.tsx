@@ -6,7 +6,7 @@ import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { STATE_TONE, useIntegrationStates } from '@/features/integrationState'
 import {
-  disconnectEmail, fetchEmailSettings, saveEmailSettings, testEmailSettings,
+  disconnectEmail, fetchEmailSettings, retireEmailPassword, saveEmailSettings, testEmailSettings,
 } from '@/features/email'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { Badge, Button, Card, CardBody, CardHeader, Input, Skeleton } from '@/components/ui'
@@ -68,7 +68,11 @@ export function EmailSettingsCard() {
 
   const save = useMutation({
     mutationFn: () =>
-      saveEmailSettings({ ...form, port: Number(form.port) || undefined, password: form.password || undefined }),
+      saveEmailSettings(
+        data?.has_password
+          ? { ...form, port: Number(form.port) || undefined, password: form.password || undefined }
+          : { from_address: form.from_address, from_name: form.from_name },
+      ),
     onSuccess: () => {
       refresh()
       toast(t('common.saved'), 'success')
@@ -88,6 +92,15 @@ export function EmailSettingsCard() {
     },
   })
 
+  const retire = useMutation({
+    mutationFn: retireEmailPassword,
+    onSuccess: () => {
+      refresh()
+      toast(t('common.saved'), 'success')
+    },
+    onError: (e) => toast(translateError(e), 'error'),
+  })
+
   const disconnect = useMutation({
     mutationFn: disconnectEmail,
     onSuccess: () => {
@@ -105,6 +118,7 @@ export function EmailSettingsCard() {
     )
   }
 
+  const legacy = data.has_password
   const set = (key: keyof typeof form) => (value: string) => setForm((p) => ({ ...p, [key]: value }))
 
   return (
@@ -130,6 +144,8 @@ export function EmailSettingsCard() {
         {data.mode === 'platform' && <p className="notice">{t('email.platformNotice')}</p>}
         {data.last_error && <p className="notice notice-danger">{data.last_error}</p>}
 
+        {legacy ? (
+          <>
         <div className="flex flex-wrap items-center gap-2">
           <OptionChips
             label={t('email.provider')}
@@ -198,6 +214,12 @@ export function EmailSettingsCard() {
             className="font-mono" data-testid="email-password"
             onChange={(e) => set('password')(e.target.value)}
           />
+        </div>
+          </>
+        ) : (
+          <p className="notice" data-testid="email-use-mailbox">{t('email.useMailbox')}</p>
+        )}
+        <div className="grid gap-4 sm:grid-cols-2">
           <Input
             dir="ltr"
             type="email"
@@ -227,6 +249,17 @@ export function EmailSettingsCard() {
           >
             {t('email.test')}
           </Button>
+          {legacy && data.mailbox_ready && (
+            <Button
+              variant="outline"
+              onClick={() => retire.mutate()}
+              loading={retire.isPending}
+              title={t('email.retirePasswordHint')}
+              data-testid="email-retire-password"
+            >
+              {t('email.retirePassword')}
+            </Button>
+          )}
           {data.configured && (
             <Button
               variant="ghost"

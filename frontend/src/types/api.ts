@@ -211,8 +211,10 @@ export interface Lead extends LeadListItem {
   interest_override?: 'interested' | 'not_interested' | null
   interest_signals?: { key: string; points: number; count?: number }[]
   /** Real estate facts: what they want, where, how big, and how they want to be reached. */
-  transaction_type?: 'buy' | 'rent' | null
+  transaction_type?: 'buy' | 'rent' | 'invest' | null
   preferred_district?: string | null
+  preferred_unit_type?: string | null
+  consent_note?: string | null
   bedrooms?: number | null
   area_sqm?: number | null
   nationality?: string | null
@@ -231,7 +233,7 @@ export interface Lead extends LeadListItem {
   email_opt_out_at: string | null
 }
 
-export type QualificationStatus = 'unqualified' | 'partially_qualified' | 'qualified' | 'not_qualified' | 'needs_review'
+export type QualificationStatus = 'unqualified' | 'partially_qualified' | 'qualified' | 'not_qualified' | 'needs_review' | 'unreachable'
 
 /** One rule's finding for a lead: matched, plainly failed, or not known yet (never guessed). */
 export interface QualificationCriterion { key: string; mode: 'required' | 'optional'; state: 'match' | 'no_match' | 'unknown'; detail: string | null }
@@ -343,6 +345,8 @@ export interface QualificationInput {
   appointment_interest?: boolean | null
   transaction_type?: string | null
   preferred_district?: string | null
+  preferred_unit_type?: string | null
+  consent_note?: string | null
   bedrooms?: number | null
   area_sqm?: number | null
   nationality?: string | null
@@ -619,6 +623,10 @@ export interface WebhookEndpoint {
 export interface IntegrationCard {
   provider: string
   required_credentials: string[]
+  /** Connected by approving on the platform: a workspace types no keys for it. */
+  approval_only?: boolean
+  /** Where that platform's app stands in the owner's console; null where there is no app to wait for. */
+  app_state?: 'missing' | 'awaiting_review' | 'ready' | 'per_workspace' | null
   /** Polled by us, rather than calling our webhook. */
   pulls_leads: boolean
   status: Integration['status']
@@ -735,6 +743,7 @@ export interface EmailSettings {
   from_address: string | null
   from_name: string | null
   has_password: boolean
+  mailbox_ready?: boolean
   status: string
   last_error: string | null
 }

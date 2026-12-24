@@ -4,6 +4,7 @@ namespace App\Listeners;
 
 use App\Domain\Automation\AutomationEngine;
 use App\Domain\Automation\FollowUpPlanner;
+use App\Domain\Sequences\ContactSequenceEngine;
 use App\Events\Contracts\LeadDomainEvent;
 use App\Support\TenantContext;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -43,6 +44,14 @@ class RunAutomationRules implements ShouldQueue
         $this->context->set($tenant);
 
         $this->engine->handle($event);
+
+        // The contact sequence (a person's repeated attempts) reacts to the same moments, and stands on its own:
+        // a rule that failed above must not stop it, and it must not stop the follow-up plan below.
+        try {
+            app(ContactSequenceEngine::class)->onEvent($event);
+        } catch (\Throwable $e) {
+            Log::warning('contact_sequence_event_failed', ['lead' => $event->lead()->id, 'trigger' => $event->name(), 'error' => $e->getMessage()]);
+        }
 
         // After the rules, so what the journey scheduled is known: the plan fills in around it.
         try {

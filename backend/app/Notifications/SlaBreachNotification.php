@@ -25,6 +25,9 @@ class SlaBreachNotification extends Notification implements ShouldQueue
 
     public const ESCALATE = 'escalate';
 
+    /** The contact sequence tried the lead as many times as it was allowed to and nobody answered. */
+    public const EXHAUSTED = 'exhausted';
+
     /** Nobody owns the lead and the first-contact target has passed: told to the managers. */
     public const UNASSIGNED = 'unassigned';
 
@@ -33,6 +36,7 @@ class SlaBreachNotification extends Notification implements ShouldQueue
         /** `remind` to the owner, `escalate` to the people above them. */
         public string $stage,
         public int $ageMinutes,
+        public int $attempts = 0,
     ) {}
 
     public function alertCategory(): ?string
@@ -50,6 +54,7 @@ class SlaBreachNotification extends Notification implements ShouldQueue
     public function toDatabase(?object $notifiable): array
     {
         $title = match ($this->stage) {
+            self::EXHAUSTED => 'تعذّر الوصول لعميل',
             self::ESCALATE => 'تصعيد: عميل بلا تواصل',
             self::UNASSIGNED => 'عميل بلا مسؤول تجاوز المهلة',
             default => 'تذكير: عميل ينتظر أول تواصل',
@@ -61,6 +66,7 @@ class SlaBreachNotification extends Notification implements ShouldQueue
          * and then pick up the phone.
          */
         $body = match ($this->stage) {
+            self::EXHAUSTED => "{$this->lead->full_name}: {$this->attempts} محاولات اتصال بلا رد.",
             self::ESCALATE => "{$this->lead->full_name} مضى عليه {$this->ageMinutes} دقيقة دون تواصل من المندوب.",
             self::UNASSIGNED => "{$this->lead->full_name} ما انسند لأحد منذ {$this->ageMinutes} دقيقة — وزّعه أو خذه بنفسك.",
             default => "{$this->lead->full_name} ينتظر أول تواصل منذ {$this->ageMinutes} دقيقة.",

@@ -29,12 +29,13 @@ class LinkStats
         $events = TrackingEvent::query()->whereIn('tracking_link_id', $linkIds)->when($since, fn ($q) => $q->where('occurred_at', '>=', $since))
             ->selectRaw("tracking_link_id,
                 count(*) filter (where event_type in ('click','whatsapp_click','call_click')) as clicks,
-                count(distinct visitor_id) as visitors,
+                count(distinct visitor_id) filter (where event_type in ('click','whatsapp_click','call_click','visit')) as visitors,
                 count(*) filter (where event_type = 'visit') as visits,
                 count(*) filter (where event_type = 'form_submit') as forms,
                 count(*) filter (where event_type = 'whatsapp_click') as whatsapp,
                 count(*) filter (where event_type = 'call_click') as calls,
-                max(occurred_at) as last_at")
+                count(*) filter (where event_type = 'filtered_click') as filtered,
+                max(occurred_at) filter (where event_type <> 'filtered_click') as last_at")
             ->groupBy('tracking_link_id')->get()->keyBy('tracking_link_id');
 
         $stage = LeadFunnel::stages();
@@ -62,6 +63,7 @@ class LinkStats
                 'forms' => (int) ($e->forms ?? 0),
                 'whatsapp_clicks' => (int) ($e->whatsapp ?? 0),
                 'call_clicks' => (int) ($e->calls ?? 0),
+                'filtered_total' => (int) ($e->filtered ?? 0),
                 'leads' => (int) ($l->leads ?? 0),
                 'qualified' => (int) ($l->qualified ?? 0),
                 'interested' => (int) ($l->interested ?? 0),

@@ -23,11 +23,17 @@ export interface ChecklistLine {
   verify: boolean
 }
 
+export type AppState = 'missing' | 'awaiting_review' | 'ready' | 'per_workspace'
+
+export interface AppRotation { at: string; by: string | null; keys: string[]; reapproved: number }
+
 export interface AppWorkspaces {
   total: number
   connected: number
   reconnect: number
   error: number
+  /** The newest failure among the workspaces, with anything key-like already removed on the server. */
+  last_error: { text: string; workspace: string; at: string | null } | null
   workspaces: Array<{ name: string; state: WorkspaceState; at: string | null }>
 }
 
@@ -39,6 +45,10 @@ export interface ProviderApp {
   per_workspace: boolean
   testable: boolean
   ready: boolean
+  state: AppState
+  /** Where the provider's own review stands; null for an app that needs none. */
+  review: { key: string; value: 'submitted' | 'approved' | null } | null
+  rotations: AppRotation[]
   missing: string[]
   keys: AppKey[]
   addresses: Record<string, string[]>
@@ -54,3 +64,13 @@ export const APP_GROUPS = ['meta', 'tiktok', 'snapchat', 'linkedin', 'google', '
 
 /** i18n keys cannot hold dots, so `meta.app_id` is looked up as `meta_app_id`. */
 export const settingLabelKey = (key: string) => key.replaceAll('.', '_')
+
+/** A platform service that is not an OAuth app (the mail that sends system notifications). */
+export interface PlatformService {
+  service: 'mail' | 'ai'
+  state: 'missing' | 'ready'
+  missing: string[]
+  keys: AppKey[]
+  /** The AI service only: this month's counts across all workspaces. */
+  usage?: { calls: number; workspaces: number; input_tokens: number; output_tokens: number }
+}

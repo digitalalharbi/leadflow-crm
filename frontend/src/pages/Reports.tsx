@@ -2,7 +2,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { LastUpdated } from '@/components/ui/LastUpdated'
-import { DashboardFunnel, FilterChips, TrendsBoard, type TrendRow } from '@/components/boards'
+import { DashboardFunnel, FilterChips, Hint, OptionChips, RankedRingBoard, TrendsBoard, type TrendRow } from '@/components/boards'
 import { defaultPeriod, previousRange } from '@/lib/dateRange'
 import { platformColor } from '@/components/charts'
 import { DateRangeBar } from '@/components/ui/DateRangeBar'
@@ -33,8 +33,8 @@ import { formatDate, formatNumber } from '@/lib/format'
 import {
   Button, Card, ErrorState, Input, PageHeader, Skeleton,
 } from '@/components/ui'
+import { SERIES } from '@/components/charts/palette'
 import {
-  ChartCard, DriversBoard,
   DistributionBar,
   TEMPERATURE_COLOR,
 } from '@/components/charts'
@@ -262,14 +262,8 @@ export function ReportsPage() {
 }
 
 /**
- * Does any of it actually predict a sale?
- *
- * Two charts rather than one: speed and score are different claims, and a
- * reader who finds that speed matters and the score does not needs to be able
- * to see that, which a single combined chart would hide.
- *
- * Both state the cohort they were cut from. A win rate with no window is a
- * number nobody can argue with, which is the opposite of useful.
+ * Does any of it actually predict a sale? Speed and score are two claims, so two chips pick which one the single ring + ranked
+ * board shows; leads and won add up on the ring, the win rate never does (it ranks, it does not slice). Both state the cohort cut.
  */
 function DriversTab({
   query,
@@ -279,93 +273,48 @@ function DriversTab({
   translateError: (error: unknown) => string
 }) {
   const { t, i18n } = useTranslation()
+  const [dim, setDim] = useState<'speed' | 'score'>('speed')
   const data = query.data
 
   if (query.isError) {
     return <Card><ErrorState message={translateError(query.error)} onRetry={() => void query.refetch()} /></Card>
   }
+  if (query.isLoading || !data) return <Skeleton className="h-64" />
 
-  const matured = data
-    ? t('charts.drivers.matured', { date: formatDate(data.speed.matured_before, i18n.language) })
-    : undefined
-
-  /*
-   * An empty answer here is almost always "this workspace is younger than the
-   * window", not "nothing converts". Saying only "not enough data" sends an
-   * admin looking for a fault that is not there.
-   */
-  const emptyMessage = data
-    ? t('charts.drivers.emptyYoung', { date: formatDate(data.speed.matured_before, i18n.language) })
-    : t('charts.drivers.empty')
+  const list = dim === 'speed'
+    ? data.speed.buckets.map((b) => ({ ...b, key: b.bucket }))
+    : data.score.bands.map((b) => ({ ...b, key: b.band }))
+  const empty = list.every((row) => row.leads === 0)
+  const cut = formatDate(data.speed.matured_before, i18n.language)
+  const num = (v: number) => formatNumber(v, i18n.language)
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <ChartCard
-        title={t('charts.drivers.speedTitle')}
-        description={t('charts.drivers.speedHint')}
-        height={300}
-        loading={query.isLoading}
-        empty={Boolean(data) && data!.speed.buckets.every((bucket) => bucket.leads === 0)}
-        emptyMessage={emptyMessage}
-        testId="drivers-speed"
-        footer={
-          <div className="space-y-1">
-            <p className="t-caption">{matured}</p>
-            {/* Rows dropped for an impossible timestamp are declared, not hidden. */}
-            {data && data.speed.excluded > 0 && (
-              <p className="t-caption">
-                {t('charts.drivers.excluded', { count: data.speed.excluded })}
-              </p>
-            )}
-          </div>
-        }
-        table={
-          data && {
-            head: [t('charts.drivers.speedTitle'), t('campaignQuality.leads'), t('campaignQuality.won'), '%'],
-            rows: data.speed.buckets.map((bucket) => [
-              t(`charts.drivers.${bucket.bucket}`),
-              bucket.leads,
-              bucket.won,
-              bucket.win_rate === null ? '—' : `${bucket.win_rate}%`,
-            ]),
-          }
-        }
-      >
-        <DriversBoard
-          rows={data?.speed.buckets.map((bucket) => ({ ...bucket, key: bucket.bucket })) ?? []}
-          label={(key) => t(`charts.drivers.${key}`)}
-          testId="drivers-speed-bars"
+    <Card className="min-w-0 space-y-3 p-4" data-testid="drivers-board">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <OptionChips
+          label={t('boards.metric')}
+          testId="drivers-dim"
+          value={dim}
+          onChange={(k) => setDim(k as 'speed' | 'score')}
+          options={[{ key: 'speed', label: t('charts.drivers.speedTitle') }, { key: 'score', label: t('charts.drivers.scoreTitle') }]}
         />
-      </ChartCard>
-
-      <ChartCard
-        title={t('charts.drivers.scoreTitle')}
-        description={t('charts.drivers.scoreHint')}
-        height={300}
-        loading={query.isLoading}
-        empty={Boolean(data) && data!.score.bands.every((band) => band.leads === 0)}
-        emptyMessage={emptyMessage}
-        testId="drivers-score"
-        footer={<p className="t-caption">{matured}</p>}
-        table={
-          data && {
-            head: [t('charts.drivers.scoreTitle'), t('campaignQuality.leads'), t('campaignQuality.won'), '%'],
-            rows: data.score.bands.map((band) => [
-              t(`charts.drivers.${band.band}`),
-              band.leads,
-              band.won,
-              band.win_rate === null ? '—' : `${band.win_rate}%`,
-            ]),
-          }
-        }
-      >
-        <DriversBoard
-          rows={data?.score.bands.map((band) => ({ ...band, key: band.band })) ?? []}
-          label={(key) => t(`charts.drivers.${key}`)}
-          testId="drivers-score-bars"
+        <Hint text={`${t(dim === 'speed' ? 'charts.drivers.speedHint' : 'charts.drivers.scoreHint')} · ${t('charts.drivers.matured', { date: cut })}${data.speed.excluded > 0 && dim === 'speed' ? ` · ${t('charts.drivers.excluded', { count: data.speed.excluded })}` : ''}`} />
+      </div>
+      {empty ? (
+        <p className="py-6 text-center text-[var(--color-ink-muted)]" data-testid="drivers-empty" title={t('charts.drivers.emptyYoung', { date: cut })}>—</p>
+      ) : (
+        <RankedRingBoard
+          testId="drivers-ranked"
+          rows={list.map((row, i) => ({ key: row.key, label: t(`charts.drivers.${row.key}`), color: SERIES[i % SERIES.length], values: { leads: row.leads, won: row.won, win_rate: row.win_rate } }))}
+          metrics={[
+            { key: 'leads', label: t('campaignQuality.leads'), format: num },
+            { key: 'won', label: t('campaignQuality.won'), format: num },
+            { key: 'win_rate', label: t('campaignQuality.winRate'), format: (v) => `${v}%`, additive: false },
+          ]}
+          initialMetric="win_rate"
         />
-      </ChartCard>
-    </div>
+      )}
+    </Card>
   )
 }
 

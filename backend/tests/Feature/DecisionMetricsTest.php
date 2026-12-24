@@ -56,9 +56,13 @@ class DecisionMetricsTest extends TestCase
         for ($i = 0; $i < 7; $i++) {
             $this->lead($t);
         }
-        $this->lead($t, ['status' => 'contacted', 'first_contact_at' => now()->subDays(2)]);
-        $this->lead($t, ['status' => 'replied', 'first_contact_at' => now()->subDays(2), 'first_response_at' => now()->subDays(2)]);
-        $this->lead($t, ['status' => 'qualified', 'qualification_status' => 'qualified', 'first_contact_at' => now()->subDays(2), 'first_response_at' => now()->subDays(2)]);
+        // A person's attempt and reach are their own clocks (`first_attempt_at`, `first_reached_at`), which is what
+        // LeadCounters counts; the status and `first_contact_at` alone are not a person's attempt.
+        $tried = ['first_contact_at' => now()->subDays(2), 'first_attempt_at' => now()->subDays(2)];
+        $answered = $tried + ['first_response_at' => now()->subDays(2), 'first_reached_at' => now()->subDays(2)];
+        $this->lead($t, ['status' => 'contacted'] + $tried);
+        $this->lead($t, ['status' => 'replied'] + $answered);
+        $this->lead($t, ['status' => 'qualified', 'qualification_status' => 'qualified'] + $answered);
     }
 
     private function board(string $surface, array $query = [], ?array $as = null)

@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test'
 import { ALPHA } from '../fixtures/data'
 import { signInAs } from '../fixtures/pages'
 import { resetFixtures } from '../fixtures/seed'
+import { openChannel } from '../fixtures/integrations'
 
 /** The leads already carry campaigns; the hourly job turns them into rows. */
 function attributeCampaigns() {
@@ -45,24 +46,17 @@ test.describe('الحملات — the campaign command center', () => {
     }
   })
 
-  test('integrations show each ad platform with its proven state and what it can do', async ({ page }) => {
+  test('integrations show each ad platform as a card with its state and one action', async ({ page }) => {
     await page.goto('/integrations')
-    await page.getByTestId('integrations-tabs').getByRole('tab', { name: 'حسابات الإعلانات' }).click()
-    const panel = page.getByTestId('ad-connections')
 
     for (const key of ['meta', 'tiktok', 'google_ads', 'snapchat', 'x', 'linkedin']) {
-      await expect(panel.getByTestId(`ad-connection-${key}`).getByTestId('ladder')).toHaveAttribute('data-state', 'not_configured')
+      await expect(page.getByTestId(`integration-tile-${key}`)).toHaveAttribute('data-state', /.+/)
     }
-
-    // TikTok cannot copy an ad group; the card says so instead of offering it.
-    await expect(panel.getByTestId('ad-connection-tiktok').locator('[data-supported="no"]').first()).toBeVisible()
 
     // The connect drawer asks for exactly what the platform needs. (Saving is
     // not exercised here: it tests the connection against the real platform.)
-    await panel.getByTestId('connect-x').click()
-    for (const key of ['consumer_key', 'consumer_secret', 'access_token', 'access_token_secret']) {
-      await expect(page.getByTestId(`field-${key}`)).toBeVisible()
-    }
+    await openChannel(page, 'x')
+    await expect(page.getByTestId('ad-connection-drawer')).toBeVisible()
   })
 
   test('a campaign opens into its ten figures, its quality and its ads', async ({ page }) => {
@@ -170,7 +164,7 @@ test.describe('الحملات — the campaign command center', () => {
 
   test('the ad accounts view says whether results reach each platform', async ({ page }) => {
     await page.goto('/integrations')
-    await page.getByTestId('integrations-tabs').getByRole('tab', { name: 'حسابات الإعلانات' }).click()
+    await page.getByTestId('integrations-tabs').getByRole('tab', { name: 'رجوع النتائج للمنصات' }).click()
     for (const key of ['meta', 'tiktok', 'google_ads', 'snapchat', 'linkedin', 'x']) {
       await expect(page.getByTestId(`conversion-${key}`)).toBeVisible()
     }

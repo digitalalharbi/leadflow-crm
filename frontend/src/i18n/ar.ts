@@ -724,6 +724,8 @@ export default {
     },
   },
   dataQuality: {
+    checksBroken: 'فحوصات فيها مشاكل', leadsChecked: 'عملاء مفحوصون', group: 'المجموعة',
+    groupName: { sync: 'المزامنة', duplicates: 'التكرار', fields: 'الحقول', attribution: 'الإسناد', lag: 'التأخر' },
       shareOfLeads_zero: 'لا عملاء',
       shareOfLeads_one: 'عميل واحد من {{total}} — {{percent}}%',
       shareOfLeads_two: 'عميلان من {{total}} — {{percent}}%',
@@ -5478,6 +5480,42 @@ export default {
     dashboard: 'لوحة التحكم', platform: 'إدارة المنصة', login: 'تسجيل الدخول', platformLogin: 'دخول إدارة المنصة',
     invitation: 'دعوة للانضمام', setPassword: 'اختيار كلمة المرور', forgotPassword: 'استعادة كلمة المرور', report: 'تقرير', form: 'نموذج',
     poweredBy: 'مدعوم بواسطة مهتم', notFound: 'الصفحة غير موجودة',
+  },
+  icmd: {
+    title: 'مركز الربط', channels: 'القنوات', channel: 'القناة', reason: 'السبب', groupLabel: 'نوع القناة', details: 'التفاصيل', done: 'تم', awaitingReady: 'ينتظر جاهزية المنصة',
+    noneInFilter: 'ما فيه قنوات بهالتصفية', syncDone: 'جاء {{fetched}} · جديد {{created}} · مكرر {{duplicates}} · فشل {{failed}}',
+    tab: { channels: 'القنوات', attribution: 'جودة الإسناد', feedback: 'رجوع النتائج للمنصات' },
+    header: {
+      ready: 'الجاهزية', readyTip: 'متصل ما يعني يستقبل. الجاهزية تحسب القنوات اللي وصلها عملاء فعلًا بدون فشل', receivingOf: 'يستقبل {{n}} من {{m}}',
+      connected: 'القنوات المتصلة', connectedTip: 'قنوات مربوطة وشغّالة. اضغط عشان تشوفها', channels: 'قناة',
+      last: 'آخر نجاح', lastTip: 'آخر مرة وصل فيها عميل أو تمت مزامنة ناجحة', received: 'وصل آخر {{n}} يوم', receivedTip: 'العملاء المقبولون من كل المصادر. اضغط لليوميات والمصادر',
+      attention: 'يحتاج انتباه', attentionTip: 'صفوف فشلت ونماذج وصلت بدون مشروع', attentionSplit: 'فشل {{failed}} · بدون مشروع {{unmapped}}',
+    },
+    group: { ads: 'منصات الإعلان', sources: 'المصادر والنماذج', messaging: 'المراسلة' },
+    happened: {
+      error: 'فيه مشكلة', receiving: 'وصل عملاء', quiet: 'متصل وما وصل أحد', idle: 'غير مربوط', awaiting_credentials: 'ينتظر جاهزية المنصة', awaiting_provider_approval: 'ينتظر موافقة المنصة',
+      reconnect: 'انتهى الربط', paused: 'موقوف',
+    },
+    need: {
+      ownerOnly: 'عند المالك', firstLead: 'ينتظر أول عميل', idle: 'اربطه', awaiting_credentials: 'المالك يجهّز المنصة', awaiting_provider_approval: 'ننتظر موافقة المنصة', reconnect: 'أعد الربط', paused: 'شغّله',
+      error: 'راجع المشكلة', connected: 'ما يحتاج شي',
+    },
+    fix: { reconnect: 'أعد الربط', ask_owner: 'اطلب الصلاحية من المالك', retry: 'جرّب الحين', wait: 'انتظر المنصة وأعد المحاولة', map: 'صحّح ربط الحقول', open: 'افتح التفاصيل' },
+    cat: { credential: 'الاعتماد', permission: 'الصلاحية', timeout: 'المهلة', provider: 'المنصة', server: 'الخادم', data: 'البيانات', unknown: 'غير معروف' },
+    tool: { sync: 'اسحب الحين', history: 'استورد السجل', test: 'افحص' },
+    wizard: {
+      title: 'ربط {{platform}}', steps: 'خطوات الربط', approved: 'تمت الموافقة', enabled: 'الاستقبال شغّال', connected: 'تم الربط',
+      step: { approve: 'موافقة', accounts: 'الحسابات', project: 'المشروع', form: 'النموذج', done: 'تشغيل' },
+    },
+    log: {
+      title: 'سجل المزامنة', open: 'السجل', none: 'ما فيه محاولات', kind: { pull: 'سحب', webhook: 'استقبال' },
+      count: { created: 'جديد', duplicates: 'مكرر', failed: 'فشل' },
+    },
+    attr: {
+      empty: 'ما فيه عملاء بعد في الفترة', verified: 'مؤكد', inferred: 'مستدل', unknown: 'مجهول', duplicates: 'مكرر', fix: 'صلّح', coverage: 'التغطية',
+      stage: { accepted: 'مقبول', attributed: 'منسوب', campaign: 'بحملة', verified: 'مؤكد' },
+      reason: { manual_entry: 'إدخال يدوي', imported_history: 'سجل مستورد', outside_window: 'خارج نافذة الإسناد', paid_platform_missing_ids: 'المنصة ما أرسلت أرقام الحملة', no_touch: 'بدون أثر', not_platform_delivery: 'مو من تسليم المنصة' },
+    },
   },
   ihub: {
     title: 'مركز القنوات',

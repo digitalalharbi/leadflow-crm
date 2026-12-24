@@ -273,3 +273,10 @@
 - لا اتصال حقيقي بمنصة إعلانية أو مزود واتساب أو بريد.
 - لا فحص بحجم بيانات واقعي لترحيل #547 ولا للفهارس.
 - المسارات: L وWSLA (الإرسال المتقدم والاستقبال) وJourney وAttribution وQA لم تبدأ على GitHub.
+
+## M3 integrations delivery matrix (radical2, 2026-12-25)
+
+| Route | Rebuilt | Proof | Status |
+| --- | --- | --- | --- |
+| `/integrations` | command header, channel cards, connect wizard, failures/sync-log drawers, attribution board | `Integrations.test.tsx`, `ChannelBoard.test.tsx`, `integrationCommand.test.ts`, `IntegrationHubTest` | IMPLEMENTED_NOT_VERIFIED |
+| `/data-quality` | summary strip, check cards, integration state cards | `DataQuality.test.tsx` | IMPLEMENTED_NOT_VERIFIED |

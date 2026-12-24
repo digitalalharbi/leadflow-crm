@@ -642,6 +642,8 @@ export default {
     },
   },
   dataQuality: {
+    checksBroken: 'Checks with problems', leadsChecked: 'Leads checked', group: 'Group',
+    groupName: { sync: 'Sync', duplicates: 'Duplicates', fields: 'Fields', attribution: 'Attribution', lag: 'Lag' },
       shareOfLeads_one: '1 lead of {{total}} — {{percent}}%',
       shareOfLeads_other: '{{count}} leads of {{total}} — {{percent}}%',
     title: 'Data quality',
@@ -5073,6 +5075,42 @@ export default {
     dashboard: 'Dashboard', platform: 'Platform Administration', login: 'Sign In', platformLogin: 'Platform Sign In',
     verifyEmail: 'Confirm your email', invitation: 'Invitation', setPassword: 'Set Password', forgotPassword: 'Forgot Password', report: 'Report', form: 'Form',
     poweredBy: 'Powered by Mohtam', notFound: 'Page not found',
+  },
+  icmd: {
+    title: 'Connections', channels: 'Channels', channel: 'Channel', reason: 'Reason', groupLabel: 'Channel type', details: 'Details', done: 'Done', awaitingReady: 'Waiting for the platform to be ready',
+    noneInFilter: 'No channels match', syncDone: 'Fetched {{fetched}} · new {{created}} · duplicate {{duplicates}} · failed {{failed}}',
+    tab: { channels: 'Channels', attribution: 'Attribution quality', feedback: 'Results to platforms' },
+    header: {
+      ready: 'Readiness', readyTip: 'Connected is not receiving. Readiness counts the channels that really got leads with no failures', receivingOf: 'Receiving {{n}} of {{m}}',
+      connected: 'Connected channels', connectedTip: 'Linked and working channels. Press to see them', channels: 'channels',
+      last: 'Last success', lastTip: 'The last time a lead arrived or a sync succeeded', received: 'Received, last {{n}} days', receivedTip: 'Accepted leads from every source. Press for the days and sources',
+      attention: 'Needs attention', attentionTip: 'Rows that failed and forms that arrived without a project', attentionSplit: 'Failed {{failed}} · no project {{unmapped}}',
+    },
+    group: { ads: 'Ad platforms', sources: 'Sources and forms', messaging: 'Messaging' },
+    happened: {
+      error: 'There is a problem', receiving: 'Leads arriving', quiet: 'Connected, nothing received', idle: 'Not connected', awaiting_credentials: 'Waiting for the platform to be ready', awaiting_provider_approval: 'Waiting for the platform to approve',
+      reconnect: 'Connection ended', paused: 'Paused',
+    },
+    need: {
+      ownerOnly: 'Owner only', firstLead: 'Waiting for the first lead', idle: 'Connect it', awaiting_credentials: 'The owner prepares the platform', awaiting_provider_approval: 'Waiting for platform approval', reconnect: 'Reconnect', paused: 'Resume it',
+      error: 'Review the problem', connected: 'Nothing needed',
+    },
+    fix: { reconnect: 'Reconnect', ask_owner: 'Ask the owner for access', retry: 'Try now', wait: 'Wait for the platform, then retry', map: 'Fix the field mapping', open: 'Open details' },
+    cat: { credential: 'Credential', permission: 'Permission', timeout: 'Timeout', provider: 'Platform', server: 'Server', data: 'Data', unknown: 'Unknown' },
+    tool: { sync: 'Pull now', history: 'Import history', test: 'Test' },
+    wizard: {
+      title: 'Connect {{platform}}', steps: 'Connection steps', approved: 'Approved', enabled: 'Intake is on', connected: 'Connected',
+      step: { approve: 'Approve', accounts: 'Accounts', project: 'Project', form: 'Form', done: 'Enable' },
+    },
+    log: {
+      title: 'Sync log', open: 'Log', none: 'No attempts yet', kind: { pull: 'Pull', webhook: 'Arrival' },
+      count: { created: 'New', duplicates: 'Duplicate', failed: 'Failed' },
+    },
+    attr: {
+      empty: 'No leads in this period yet', verified: 'Confirmed', inferred: 'Inferred', unknown: 'Unknown', duplicates: 'Duplicates', fix: 'Fix', coverage: 'Coverage',
+      stage: { accepted: 'Accepted', attributed: 'Attributed', campaign: 'With campaign', verified: 'Confirmed' },
+      reason: { manual_entry: 'Manual entry', imported_history: 'Imported history', outside_window: 'Outside the attribution window', paid_platform_missing_ids: 'The platform sent no campaign ids', no_touch: 'No touch', not_platform_delivery: 'Not a platform delivery' },
+    },
   },
   ihub: {
     title: 'Channel centre',

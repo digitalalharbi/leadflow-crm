@@ -119,12 +119,6 @@ export function rotateWslaWebhook() {
   return apiPost<{ webhook_url: string; notice: string }>('/integrations/whatsapp/rotate-wsla-webhook', {})
 }
 
-export function fetchWslaCaptures() {
-  return apiGet<{ captures: { received_at: string | null; detail: string | null; payload: unknown }[] }>(
-    '/integrations/whatsapp/wsla-captures',
-  )
-}
-
 export function fetchProviderTemplates() {
   return apiGet<{ ok: boolean; detail: string | null; templates: ProviderTemplate[] }>('/integrations/whatsapp/templates')
 }

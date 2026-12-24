@@ -94,6 +94,8 @@ class TrackingWhatsappMetricsTest extends TestCase
         $this->assertNull($m['metrics']['unique_senders']);
         $this->assertNull($m['metrics']['new_conversations']);
         $this->assertNull($m['metrics']['human_replies']);
+        $this->assertNull($m['metrics']['qualified_leads']);
+        $this->assertNull($m['metrics']['appointments']);
     }
 
     public function test_ten_snapchat_and_five_tiktok_taps_never_show_as_fifteen_messages(): void
@@ -116,6 +118,9 @@ class TrackingWhatsappMetricsTest extends TestCase
         $this->assertSame(15, $m['link_clicks']);
         $this->assertSame(4, $m['metrics']['inbound_messages']);
         $this->assertSame(4, $m['metrics']['unique_senders']);
+        // Simulated messages have no person behind them: what became of the people is not measured, so it is not 0.
+        $this->assertNull($m['metrics']['qualified_leads']);
+        $this->assertNull($m['metrics']['appointments']);
         $this->assertSame(3, $m['metrics']['conversations']['verified']);
         $this->assertSame(1, $m['metrics']['conversations']['unattributed']);
 

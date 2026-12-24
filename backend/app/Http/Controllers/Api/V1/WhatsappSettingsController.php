@@ -225,7 +225,11 @@ class WhatsappSettingsController extends Controller
         $secret = Str::random(48);
         $integration->forceFill([
             'credentials' => array_merge($integration->credentials ?? [], ['wsla_webhook_secret' => $secret]),
+            'config' => array_merge($integration->config ?? [], ['wsla_secret_rotated_at' => now()->toIso8601String()]),
         ])->save();
+
+        // Whatever was captured while the old address was live goes with it: a rotation is what an exposure is answered with.
+        WhatsappEvent::query()->where('event_type', WhatsappEvent::TYPE_WSLA_CAPTURE)->where('integration_id', $integration->id)->delete();
 
         $this->audit->log('integration.wsla_webhook_rotated', $request->user(), $integration);
 
@@ -233,34 +237,6 @@ class WhatsappSettingsController extends Controller
             'webhook_url' => url("/api/v1/integrations/wsla/webhook/{$integration->uuid}/{$secret}"),
             'notice' => 'Copy this address into WSLA now — it cannot be shown again.',
         ]);
-    }
-
-    /**
-     * What WSLA's webhook has actually sent, newest first.
-     *
-     * WSLA does not document the shape of a delivery, so until the live test has
-     * read a few of these nothing maps them to a lead. Admin-only, because a
-     * delivery is the customer's own message.
-     */
-    public function wslaCaptures(Request $request)
-    {
-        $this->authorize('create', Integration::class);
-
-        $integration = $this->manager->integration();
-
-        $rows = WhatsappEvent::query()
-            ->where('event_type', WhatsappEvent::TYPE_WSLA_CAPTURE)
-            ->where('integration_id', $integration?->id)
-            ->latest('id')
-            ->limit(20)
-            ->get()
-            ->map(fn (WhatsappEvent $e) => [
-                'received_at' => $e->created_at?->toIso8601String(),
-                'detail' => $e->detail,
-                'payload' => $e->payload,
-            ]);
-
-        return ApiResponse::success(['captures' => $rows]);
     }
 
     /**

@@ -850,7 +850,22 @@ export default {
     estimatedSaved: 'تقدير: {{n}} إجراء يدوي بمساعدة الأتمتة خلال {{days}} يومًا، نحو {{minutes}} دقيقة. رقم تقديري وليس قياسًا.',
     allTemplates: 'عرض كل القوالب ({{count}})',
     fewerTemplates: 'عرض أقل',
-    tabs: { rules: 'القواعد', history: 'سجل الإجراءات', routines: 'الروتين', agents: 'الوكلاء' },
+    tabs: { rules: 'القواعد', history: 'سجل الإجراءات', routines: 'الروتين', agents: 'الوكلاء', sequence: 'المتابعة' },
+    sequence: {
+      title: 'تسلسل المتابعة',
+      hint: 'كم مرة نتصل بالعميل وكم نفصل بين كل محاولة، وبعدها يوصل المدير.',
+      on: 'شغّال', off: 'موقوف',
+      pace: 'الإيقاع', gentle: 'هادئ', standard: 'عادي', intensive: 'مكثّف', custom: 'مخصص',
+      attempts: 'المحاولات', hours: 'ساعات الدوام فقط', yes: 'نعم', no: 'لا',
+      saved: 'انحفظ التسلسل',
+      active: 'جارية', completed: 'تمّت', stopped: 'وقفت', exhausted: 'خلصت المحاولات', failed: 'تعثّرت',
+      runs: 'آخر المتابعات', empty: 'ما فيه متابعات للحين', retry: 'جرّب مرة ثانية', retried: 'رجعت المتابعة تشتغل',
+      next: 'الموعد', attemptsOf: '{{n}} من {{max}}',
+      reason: {
+        replied: 'رد العميل', consent_revoked: 'رفض الرسائل', closed: 'انقفل الطلب', invalid: 'رقم غلط',
+        not_interested: 'غير مهتم', reached: 'تم الوصول له', rule_disabled: 'أوقفت التسلسل', attempts: 'خلصت المحاولات', missed: 'تأخر الفريق',
+      },
+    },
     summaryTitle: 'ملخص الأتمتة',
     period: 'الفترة',
     period_1: 'اليوم',
@@ -1016,6 +1031,10 @@ export default {
     previewSampled_other: 'من آخر {{count}} عميل',
     previewNote: 'المعاينة لا تنفّذ أي إجراء.',
     cap: { label: 'سقف يومي للإجراءات', none: 'بلا سقف', today: 'نُفّذ اليوم {{used}} من {{cap}}' },
+    draftTry: {
+      title: 'جرّبها قبل الحفظ', stage: 'المرحلة', platform: 'المصدر', hasPhone: 'له رقم', replied: 'ردّ', outcome: 'النتيجة المسجّلة', run: 'جرّب',
+      o_no_answer: 'ما ردّ', o_call_later: 'اتصل لاحقًا', o_interested: 'مهتم', o_not_interested: 'غير مهتم',
+    },
     dryRun: { title: 'جرّبها على عميل', search: 'ابحث عن عميل', pick: 'اختر عميلًا', matched: 'تنطبق عليه', notMatched: 'لا تنطبق عليه' },
     board: {
       conditions: 'الشروط', actions: 'الإجراءات', always: 'كل الأحداث', else: 'وإلا', wait: 'انتظار', held: 'موقوف', passed: 'تحقق', failed: 'لم يتحقق',
@@ -1150,6 +1169,9 @@ export default {
       'lead.won': 'عند نجاح الصفقة',
       'lead.lost': 'عند خسارة العميل',
       'lead.outcome_recorded': 'عند تسجيل المندوب نتيجة',
+      'lead.qualification_changed': 'عند تغيّر التأهيل',
+      'lead.consent_revoked': 'عند سحب العميل موافقته',
+      'lead.followup_due': 'عند حلول موعد متابعة',
     },
     /*
      * الحقول بأسمائها، لا بمفاتيحها.
@@ -1529,6 +1551,16 @@ export default {
       unresolved: '{{n}} سجل ما انضاف',
       kind: { fetched: 'وصل', created: 'جديد', updated: 'تحدّث', deduped: 'مكرر', failed: 'فشل' },
       state: { ok: 'يشتغل', late: 'متأخر', failing: 'يفشل', backoff: 'ينتظر', awaiting: 'بانتظار أول سحب', paused: 'موقوف', push: 'يوصل تلقائيًا' },
+      connection: {
+        connected: 'مربوط', reconnect: 'أعد الربط', awaiting: 'ما اكتمل الربط', paused: 'موقوف',
+        why: { token_refused: 'المنصة رفضت التصريح', not_configured: 'ناقص إعداد الربط' },
+      },
+      delivery: {
+        ok: 'العملاء يوصلون', partial: 'بعضهم ما انضاف', late: 'السحب متأخر', failing: 'ما يوصل', silent: 'ساكت', never: 'ما وصل أحد', idle: 'موقوف',
+        why: { backoff: 'ينتظر قبل المحاولة', read_failed: 'آخر سحب فشل', row_failures: 'سجلات ما انضافت', read_late: 'السحب فات موعده', signature_rejected: 'التوقيع مرفوض: المنصة تتصل وما تُقبل', no_leads_7d: 'ما وصل أحد من أسبوع' },
+      },
+      rejected: '{{n}} طلب مرفوض لتوقيع غير صحيح',
+      attempt: 'آخر محاولة',
     },
     reconnect: 'أعد الربط', nextSync: 'التحديث القادم {{time}}', history: 'سجل التحديث', run: 'جديد {{created}} · مكرر {{duplicates}} · ما انضاف {{failed}}',
     connected: 'مربوط',
@@ -4400,6 +4432,18 @@ export default {
     tracking: 'صحة التتبع', insights: 'الرؤى', recommendations: 'التوصيات', open: 'افتح',
   },
   findings: {
+    volume_vs_quality: {
+      finding: 'حملة «{{a}}» تجيب أكثر عملاء ({{leads_a}}، {{share_a}}% من الكل) لكن بس {{rate_a}}% منهم مؤهلين، مقابل {{rate_b}}% من {{leads_b}} في «{{b}}».',
+      impact: 'كمية ما تتحول لعملاء جادين.', action: 'راجع جمهورها وأسئلة النموذج، وقارن قبل ما تنقل أي ميزانية.',
+    },
+    slow_first_contact: {
+      finding: 'عملاء «{{name}}» ينتظرون {{minutes}} دقيقة لأول محاولة، مقابل {{norm}} دقيقة في المساحة (تم التواصل مع {{contacted}} من {{leads}}).',
+      impact: 'كل ما تأخرت أول محاولة برد العميل.', action: 'خصّص لهذي الحملة مسؤول أو مهلة رد أقصر.',
+    },
+    untouched_leads: {
+      finding: '{{count}} من {{total}} عميل ({{percent}}%) مرّ عليهم أكثر من يوم وما حاول أحد معهم.',
+      impact: 'عملاء مدفوع ثمنهم وما انتصل عليهم.', action: 'افتح قائمة العمل وابدأ بالأقدم.',
+    },
     cheap_but_weak: {
       finding: 'الحملة {{a}} أرخص تكلفة للعميل ({{cpl_a}} {{currency}}) لكن حجوزاتها أضعف: {{rate_a}}٪ مقابل {{rate_b}}٪ لـ«{{b}}».',
       impact: 'تكلفة الحجز الفعلية أعلى مما يبدو.', action: 'جرّب نقل جزء من الميزانية إلى «{{b}}».',

@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\V1\ApiKeyController;
 use App\Http\Controllers\Api\V1\AppointmentController;
 use App\Http\Controllers\Api\V1\AssistantApprovalController;
 use App\Http\Controllers\Api\V1\AttributionController;
+use App\Http\Controllers\Api\V1\AttributionCoverageController;
 use App\Http\Controllers\Api\V1\AuditTrailController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\AutomationCentreController;
@@ -31,6 +32,7 @@ use App\Http\Controllers\Api\V1\ClientRuleController;
 use App\Http\Controllers\Api\V1\CommandCenterController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\ContactCoverageController;
+use App\Http\Controllers\Api\V1\ContactSequenceController;
 use App\Http\Controllers\Api\V1\CreativeController;
 use App\Http\Controllers\Api\V1\CustomAgentController;
 use App\Http\Controllers\Api\V1\DashboardController;
@@ -53,6 +55,7 @@ use App\Http\Controllers\Api\V1\ImportController;
 use App\Http\Controllers\Api\V1\InboxAutoReplyController;
 use App\Http\Controllers\Api\V1\InboxController;
 use App\Http\Controllers\Api\V1\InsightController;
+use App\Http\Controllers\Api\V1\IntakeLedgerController;
 use App\Http\Controllers\Api\V1\IntegrationController;
 use App\Http\Controllers\Api\V1\IntegrationHubController;
 use App\Http\Controllers\Api\V1\InvitationController;
@@ -424,6 +427,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/leads', [LeadController::class, 'store']);
             Route::get('/leads/{uuid}', [LeadController::class, 'show']);
             Route::get('/leads/{uuid}/journey', [LeadController::class, 'journey']);
+            Route::get('/leads/{uuid}/attribution', [AttributionCoverageController::class, 'lead']);
             Route::get('/leads/{uuid}/follow-up-plan', [FollowUpPlanController::class, 'show']);
             Route::post('/leads/{uuid}/follow-up-plan/pause', [FollowUpPlanController::class, 'pause']);
             Route::post('/leads/{uuid}/follow-up-plan/resume', [FollowUpPlanController::class, 'resume']);
@@ -556,6 +560,11 @@ Route::prefix('v1')->group(function () {
             Route::get('/automation/rules/{uuid}/preview', [AutomationRuleController::class, 'preview']);
             Route::get('/automation/rules/{uuid}/simulate', [AutomationRuleController::class, 'simulate']);
             Route::get('/automation/rules/{uuid}/dry-run/{leadUuid}', [AutomationRuleController::class, 'dryRun'])->whereUuid(['uuid', 'leadUuid']);
+            Route::get('/automation/sequence', [ContactSequenceController::class, 'show']);
+            Route::put('/automation/sequence', [ContactSequenceController::class, 'update']);
+            Route::get('/automation/sequence/runs', [ContactSequenceController::class, 'runs']);
+            Route::post('/automation/sequence/runs/{uuid}/retry', [ContactSequenceController::class, 'retry'])->whereUuid('uuid');
+            Route::post('/automation/dry-run', [AutomationRuleController::class, 'draftDryRun']);
             Route::post('/automation/rules/{uuid}/duplicate', [AutomationRuleController::class, 'duplicate']);
             Route::get('/leads/{leadUuid}/automation-runs', [AutomationRuleController::class, 'runsForLead']);
 
@@ -635,9 +644,11 @@ Route::prefix('v1')->group(function () {
             Route::patch('/tracking/links/{uuid}', [TrackingLinkController::class, 'update'])->whereUuid('uuid');
             Route::delete('/tracking/links/{uuid}', [TrackingLinkController::class, 'destroy'])->whereUuid('uuid');
             Route::get('/tracking/attribution', AttributionController::class);
+            Route::get('/tracking/attribution/coverage', [AttributionCoverageController::class, 'coverage']);
             Route::get('/tracking/attribution/compare', [AttributionController::class, 'compare']);
             Route::get('/tracking/attribution/options', [AttributionController::class, 'options']);
             Route::get('/tracking/health', TrackingHealthController::class);
+            Route::get('/tracking/intake', IntakeLedgerController::class);
             Route::get('/tracking/origins', TrackingOriginsController::class);
 
             // The real-estate template: a project's switch and settings, and one customer's opportunity read through it.

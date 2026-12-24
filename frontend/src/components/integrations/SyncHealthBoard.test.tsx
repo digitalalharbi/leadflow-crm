@@ -55,4 +55,25 @@ describe('SyncHealthBoard', () => {
     expect(screen.getByTestId('sync-health-stats')).toHaveTextContent('—')
     expect(screen.queryByTestId('sync-health-error')).toBeNull()
   })
+
+  it('tells the link apart from the delivery, and shows refused signatures', () => {
+    renderBoard([
+      source({
+        provider: 'snapchat', mode: 'push', state: 'push',
+        connection: { status: 'connected', reason: null },
+        delivery: { status: 'failing', reason: 'signature_rejected', last_event_at: null },
+        signature_rejections: { count: 4, last_at: '2026-12-23T10:00:00Z' },
+      }),
+    ])
+
+    expect(screen.getByTestId('sync-health-connection')).toHaveAttribute('data-status', 'connected')
+    expect(screen.getByTestId('sync-health-delivery')).toHaveAttribute('data-status', 'failing')
+    expect(screen.getByTestId('sync-health-rejected')).toHaveTextContent('4')
+  })
+
+  it('shows no refused-signature chip when none was refused', () => {
+    renderBoard([source({ connection: { status: 'connected', reason: null }, delivery: { status: 'ok', reason: null, last_event_at: null }, signature_rejections: { count: 0, last_at: null } })])
+    expect(screen.queryByTestId('sync-health-rejected')).toBeNull()
+    expect(screen.getByTestId('sync-health-truth')).toBeInTheDocument()
+  })
 })

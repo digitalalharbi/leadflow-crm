@@ -305,3 +305,10 @@ Production held 1,574 leads, all "unqualified", because the only path that judge
 - **Visible.** `LeadMessageResource.deferred` and the email list carry `{code, until}`; the WhatsApp and email message cards show a "quiet hours, sends <time>" chip.
 - Proof: `QuietHoursDeferralTest` (includes `test_another_workspace_without_quiet_hours_is_not_held_and_cannot_see_the_deferral` for tenant isolation), `JobFailedHandlersTest` unchanged and green. No migration. `IMPLEMENTED_NOT_VERIFIED`: not seen on production.
 - Not done: there is no sweep for lost email timers (WhatsApp has one); the campaign run itself starts at its scheduled time, only each message waits.
+
+### Lead sources: sync truth (lane C, PR 3)
+
+- **Connection apart from delivery.** `SyncHealthBoard` rows now carry `connection` (`connected`, `reconnect`, `awaiting`, `paused`; reason `token_refused` or `not_configured`) and `delivery` (`ok`, `partial`, `late`, `failing`, `silent`, `never`, `idle`; the real reason, e.g. `backoff`, `read_failed`, `signature_rejected`), plus `last_attempt_at`, `last_success_at` and `checkpoint_at` (where the next read resumes). Absent stays null, never 0.
+- **Refused Snapchat deliveries are counted.** A webhook call with a wrong signature used to answer 401 and vanish. It is now tallied on the workspace's own integration (`config.rejected_signatures`, one write a minute) and shown as "the platform calls and is turned away". An unknown endpoint writes nothing.
+- Proof: `SyncHealthBoardTest` (includes `test_a_snapchat_delivery_with_a_bad_signature_is_counted_once_a_minute_and_only_for_its_own_workspace` for tenant isolation), `SnapchatLeadWebhookTest`, `SyncHealthBoard.test.tsx`. No migration. `IMPLEMENTED_NOT_VERIFIED`: not seen on production, no real platform call.
+- Not done: signature rejection counting for Meta and LinkedIn; retrospective windows; spend matching (audited, `CampaignMetrics` already reads platform then manual spend with currency).

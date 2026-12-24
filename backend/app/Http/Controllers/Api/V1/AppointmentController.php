@@ -60,6 +60,33 @@ class AppointmentController extends Controller
         return ApiResponse::paginated($appointments, AppointmentResource::class);
     }
 
+    /**
+     * What the month and day views draw: one thin row per visit with a time inside a window of at most 62 days
+     * (its moment, status and who holds it), under the same visibility as the list. Thin on purpose: a month of
+     * chips needs no customer names, and the day view opens the full list for the one day.
+     */
+    public function calendar(Request $request)
+    {
+        $this->authorize('viewAny', Lead::class);
+
+        $data = $request->validate(['from' => ['required', 'date'], 'to' => ['required', 'date', 'after_or_equal:from'], 'assignee' => ['nullable', 'uuid']]);
+        $from = Carbon::parse($data['from'])->startOfDay();
+        $to = Carbon::parse($data['to'])->endOfDay();
+        abort_if($from->diffInDays($to) > 62, 422, 'A calendar window covers at most two months.');
+
+        $rows = Appointment::query()
+            ->whereBetween('scheduled_at', [$from, $to])
+            ->whereNotIn('status', [Appointment::CANCELLED])
+            ->when($request->filled('assignee'), fn ($q) => $q->whereHas('assignee', fn ($u) => $u->where('uuid', $data['assignee'])))
+            ->when(! $request->user()->seesAllLeads(), fn ($q) => $q->where('assigned_to', $request->user()->id))
+            ->orderBy('scheduled_at')->limit(1500)
+            ->get(['id', 'uuid', 'scheduled_at', 'status']);
+
+        return ApiResponse::success(['visits' => $rows->map(fn (Appointment $a) => [
+            'id' => $a->uuid, 'at' => $a->scheduled_at?->toIso8601String(), 'status' => $a->status === 'scheduled' ? 'confirmed' : $a->status,
+        ])->all(), 'truncated' => $rows->count() >= 1500]);
+    }
+
     public function store(Request $request)
     {
         $data = $request->validate([

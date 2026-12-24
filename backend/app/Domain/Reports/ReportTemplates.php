@@ -59,7 +59,7 @@ class ReportTemplates
         'automation_share' => ['type' => 'chart', 'metrics' => ['share', 'events', 'leads', 'tasks', 'takeover_rate', 'estimated_minutes']],
         'quality' => ['type' => 'chart', 'metrics' => ['leads', 'valid', 'contactable', 'engaged', 'qualified', 'appointments', 'won', 'spend', 'cpl', 'cpql', 'cac', 'roas', 'revenue', 'qualified_rate'], 'money_metrics' => ['spend', 'cpl', 'cpql', 'cac', 'roas', 'revenue']],
         'marketing_sales' => ['type' => 'chart', 'metrics' => ['leads', 'qualified', 'won', 'spend', 'cpl', 'cpql', 'cac', 'roas', 'revenue', 'qualified_rate'], 'money_metrics' => ['spend', 'cpl', 'cpql', 'cac', 'roas', 'revenue']],
-        'real_estate' => ['type' => 'chart', 'metrics' => ['funnel', 'rates', 'costs', 'sources', 'projects', 'unit_types', 'stage_days', 'stalled', 'losses', 'money'], 'money_metrics' => ['costs', 'money']],
+        'real_estate' => ['type' => 'chart', 'metrics' => ['funnel', 'rates', 'costs', 'sources', 'projects', 'unit_types', 'stage_days', 'stalled', 'losses', 'money', 'confirmed'], 'money_metrics' => ['costs', 'money', 'confirmed']],
         'comparison' => ['type' => 'table', 'metrics' => ['leads', 'interested', 'visits', 'reservations', 'won', 'spend', 'cpl', 'cac', 'roas', 'revenue'], 'money_metrics' => ['spend', 'cpl', 'cac', 'roas', 'revenue']],
     ];
 
@@ -90,6 +90,8 @@ class ReportTemplates
         'statement' => ['kpi_volume', 'statement', 'funnel', 'trend'],
         // The management report: marketing, sales, automation and tracking in one place, then the funnel, the trend and what to do.
         'executive_management' => ['exec_marketing', 'exec_sales', 'funnel', 'exec_automation', 'exec_tracking', 'trend', 'insights', 'recommendations'],
+        // The owner's real-estate report: arrivals, the visit-to-sale funnel, the hold on units, then the real-estate board (confirmed cost and revenue inside it).
+        'real_estate' => ['kpi_volume', 'kpi_revenue', 'funnel', 'real_estate', 'reservations', 'trend'],
         'management' => self::SECTIONS,
     ];
 

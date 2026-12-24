@@ -38,4 +38,21 @@ describe('the real-estate report', () => {
     expect(screen.getByTestId('re-reserved').textContent).toBe('SAR 900000')
     expect(screen.getByTestId('re-revenue').textContent).toBe('—')
   })
+
+  it('shows the confirmed cost and revenue apart from the derived money, and a dash when nothing was confirmed', () => {
+    const { rerender } = render(<RealEstateBody d={data({ confirmed: { cost: { entries: 2, total: 20000, reason: null, per: { sale: 20000, visit_done: null } }, revenue: { entries: 1, total: 700000, reason: null } } })} ctx={ctx} />)
+    expect(screen.getByTestId('re-confirmed-cost').textContent).toBe('SAR 20000')
+    expect(screen.getByTestId('re-confirmed-revenue').textContent).toBe('SAR 700000')
+    expect(screen.getByTestId('re-confirmed-per-sale').textContent).toBe('SAR 20000')
+    expect(screen.getByTestId('re-confirmed-per-visit_done').textContent).toBe('—')
+
+    rerender(<RealEstateBody d={data({ confirmed: { cost: { entries: 0, total: null, reason: 'no_entries' }, revenue: { entries: 0, total: null, reason: 'no_entries' } } })} ctx={ctx} />)
+    expect(screen.getByTestId('re-confirmed-cost').textContent).toBe('—')
+    expect(screen.getByTestId('re-confirmed-revenue').textContent).toBe('—')
+  })
+
+  it('has no confirmed card for a viewer who may see neither cost nor revenue', () => {
+    render(<RealEstateBody d={data()} ctx={ctx} />)
+    expect(screen.queryByTestId('re-confirmed')).toBeNull()
+  })
 })

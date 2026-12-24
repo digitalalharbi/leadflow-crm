@@ -6,6 +6,7 @@ use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Leads\LeadCounters;
 use App\Domain\Sales\SalesFilters;
 use App\Domain\Sales\SalesIntelligence;
+use App\Models\DealEntry;
 use App\Models\Lead;
 use App\Models\LeadActivity;
 use App\Models\Project;
@@ -57,6 +58,8 @@ class RealEstateReport
             'stalled' => self::stalled(clone $cohort, $stallDays),
             'losses' => SalesIntelligence::lossReasons(clone $cohort),
             'money' => self::money(clone $cohort, $earnings),
+            // Absent (not null) for a viewer who may not see money: the key itself would tell a shared report there is revenue.
+            ...(($costs || $earnings) ? ['confirmed' => self::confirmed($filters, $funnel, $costs, $earnings)] : []),
             'stall_days' => $stallDays,
         ];
     }
@@ -210,5 +213,39 @@ class RealEstateReport
             'revenue' => $earnings && (int) $won->priced > 0 ? round(((int) $won->revenue_minor) / 100, 2) : null,
             'unpriced_sales' => (int) $won->won - (int) $won->priced,
         ];
+    }
+
+    /**
+     * What a person confirmed, apart from everything the report derives: costs entered against the project and the
+     * revenue of confirmed sales, by the day they were entered (not by the day the customer arrived). A step's cost
+     * is the confirmed cost ÷ the customers who reached it. With nothing confirmed a figure is null with its reason
+     * (`no_entries`), never zero. Cost needs the cost permission, revenue the revenue permission.
+     *
+     * @param  array<string,int>  $funnel
+     * @return array<string,array<string,mixed>>
+     */
+    private static function confirmed(SalesFilters $filters, array $funnel, bool $costs, bool $earnings): array
+    {
+        $window = fn () => DealEntry::query()->whereBetween('occurred_on', [$filters->from->toDateString(), $filters->to->toDateString()])
+            ->when($filters->projectId, fn ($q, $id) => $q->where('project_id', $id));
+
+        $out = [];
+
+        if ($costs) {
+            $row = $window()->where('kind', 'cost')->toBase()->selectRaw('count(*) as n, coalesce(sum(amount_minor), 0) as total')->first();
+            $total = (int) $row->n > 0 ? round(((int) $row->total) / 100, 2) : null;
+            $out['cost'] = ['entries' => (int) $row->n, 'total' => $total, 'reason' => $total === null ? 'no_entries' : null,
+                'per' => $total === null ? null : array_map(fn (array $c) => $c['value'], self::costs($funnel, $total))];
+        }
+
+        if ($earnings) {
+            // A person who sees only their own customers sees only the revenue of those customers.
+            $row = $window()->where('kind', 'revenue')->whereIn('lead_id', $filters->scope()->select('leads.id'))->toBase()
+                ->selectRaw('count(*) as n, coalesce(sum(amount_minor), 0) as total')->first();
+            $total = (int) $row->n > 0 ? round(((int) $row->total) / 100, 2) : null;
+            $out['revenue'] = ['entries' => (int) $row->n, 'total' => $total, 'reason' => $total === null ? 'no_entries' : null];
+        }
+
+        return $out;
     }
 }

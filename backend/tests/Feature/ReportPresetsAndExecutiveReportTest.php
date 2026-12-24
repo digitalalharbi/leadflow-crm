@@ -64,14 +64,14 @@ class ReportPresetsAndExecutiveReportTest extends TestCase
 
     // ------------------------------------------------------------ presets
 
-    public function test_six_presets_come_ready_each_with_its_reader_its_period_and_its_sections(): void
+    public function test_seven_presets_come_ready_each_with_its_reader_its_period_and_its_sections(): void
     {
-        $this->assertSame(['executive_management', 'marketing', 'sales', 'client', 'investor', 'partner'], array_keys(ReportPresets::PRESETS));
+        $this->assertSame(['executive_management', 'marketing', 'sales', 'client', 'investor', 'real_estate', 'partner'], array_keys(ReportPresets::PRESETS));
 
         $directory = $this->actingAs($this->t['admin'])->getJson('/api/v1/report-shares')->assertOk()->json('data');
         $presets = collect($directory['presets'])->keyBy('key');
 
-        $this->assertCount(6, $presets);
+        $this->assertCount(7, $presets);
         foreach ($presets as $preset) {
             $this->assertArrayHasKey($preset['template'], ReportTemplates::TEMPLATES, "{$preset['key']} sits on a template");
             $this->assertNotEmpty(array_filter($preset['sections']), "{$preset['key']} carries sections");

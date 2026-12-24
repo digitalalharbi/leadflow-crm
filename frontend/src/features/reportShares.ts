@@ -1,6 +1,6 @@
 import { apiDelete, apiDownload, apiGet, apiPatch, apiPost, http } from '@/lib/api'
 
-export const REPORT_TEMPLATES = ['executive', 'executive_management', 'marketing', 'sales', 'client', 'investor', 'partner', 'management'] as const
+export const REPORT_TEMPLATES = ['executive', 'executive_management', 'marketing', 'sales', 'client', 'investor', 'real_estate', 'partner', 'management'] as const
 export type ReportTemplate = (typeof REPORT_TEMPLATES)[number]
 
 export const REPORT_SECTIONS = [
@@ -16,7 +16,7 @@ export type ReportSection = (typeof REPORT_SECTIONS)[number]
 export const MONEY_SECTIONS: ReportSection[] = ['kpi_cost', 'kpi_revenue', 'exec_marketing', 'exec_sales']
 
 /** The reports a workspace starts from, ready-made. */
-export const REPORT_PRESETS = ['executive_management', 'marketing', 'sales', 'client', 'investor', 'partner'] as const
+export const REPORT_PRESETS = ['executive_management', 'marketing', 'sales', 'client', 'investor', 'real_estate', 'partner'] as const
 export type ReportPresetKey = (typeof REPORT_PRESETS)[number]
 
 export interface ReportPreset {
@@ -306,8 +306,12 @@ export interface RealEstateReportData {
   stalled: { stage: string; open: number; stalled: number }[]
   losses: { total: number; rows: { key: string; label: string | null; count: number; share: number | null }[] }
   money: { reservations: { open: number; converted: number; lapsed: number }; reserved_value?: number | null; sales: number; revenue?: number | null; unpriced_sales?: number }
+  confirmed?: { cost?: ConfirmedFigure; revenue?: ConfirmedFigure }
   stall_days: number
 }
+
+/** What a person confirmed in the period: absent entries are a null total with a reason, never zero. */
+export interface ConfirmedFigure { entries: number; total: number | null; reason: 'no_entries' | null; per?: Record<string, number | null> | null }
 
 export const fetchRealEstateReport = (params: Record<string, unknown>) => apiGet<{ report: { from: string; to: string; currency: string; costs: boolean; earnings: boolean }; real_estate: RealEstateReportData }>('/reports/real-estate', params)
 

@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next'
 import {
   AppWindow, BadgeCheck, Sparkles, CalendarClock, Check, Copy, FlaskConical, Gauge, History, KeyRound, Link2, ListChecks, Mail, PlugZap, ShieldCheck, ShieldQuestion, TriangleAlert, Undo2, Users, type LucideIcon,
 } from 'lucide-react'
-import { Badge, Button, Card, CardBody, ErrorState, Input, SkeletonCards } from '@/components/ui'
+import { Badge, Button, Card, CardBody, Drawer, ErrorState, Input, SkeletonCards } from '@/components/ui'
 import { Hint } from '@/components/boards/Hint'
 import { OptionChips } from '@/components/boards/FilterChips'
-import { StatePill, StateRibbon } from '@/components/status'
+import { StateFlowCard, StateRibbon } from '@/components/status'
 import { fromApp, fromProvider, type ConnState } from '@/features/connState'
 import { CapabilityChips } from '@/components/integrations/CapabilityChips'
 import { ProviderMark } from '@/components/integrations/ProviderMark'
@@ -51,7 +51,7 @@ type Draft = Record<string, string | null>
  * calls nothing but a token endpoint, and which workspaces connected through it.
  */
 export function PlatformApps() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
@@ -89,90 +89,98 @@ export function PlatformApps() {
   if (isError || !data) return <ErrorState onRetry={() => void refetch()} />
 
   const service = services.find((x) => x.service === picked)
-  const current = data.find((p) => p.provider === picked) ?? data[0]
-  const choose = (key: string) => { setPicked(key); setDraft({}) }
+  const current = data.find((p) => p.provider === picked)
+  const choose = (key: string | null) => { setPicked(key); setDraft({}) }
+  const dateLocale = i18n.language
 
   return (
     <div className="space-y-3" data-testid="platform-apps">
       <StateRibbon states={[...data.map(appState), ...services.map(serviceState)]} value={stateFilter} onChange={setStateFilter} testId="apps-ribbon" />
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" role="radiogroup" aria-label={t('platformAdmin.apps.title')} data-testid="app-picker">
-        {data.filter((app) => !stateFilter || appState(app) === stateFilter).map((app) => (
-          <ProviderTile key={app.provider} app={app} active={!service && app.provider === current.provider} onPick={() => choose(app.provider)} />
-        ))}
-        {services.filter((x) => !stateFilter || serviceState(x) === stateFilter).map((x) => <ServiceTile key={x.service} service={x} active={service?.service === x.service} onPick={() => choose(x.service)} />)}
-      </div>
 
-      {service ? (
-        <ServiceScreen key={service.service} service={service} draft={draft} setDraft={setDraft} saving={save.isPending} onSave={() => save.mutate(draft)} />
-      ) : (
-        <ProviderScreen
-          key={current.provider}
-          app={current}
-          draft={draft}
-          setDraft={setDraft}
-          saving={save.isPending}
-          testing={test.isPending}
-          onSave={() => save.mutate(draft)}
-          onTest={() => test.mutate(current.provider)}
-        />
-      )}
+      <ul className="grid min-w-0 gap-2 md:grid-cols-2 xl:grid-cols-3" data-testid="app-picker">
+        {data.filter((app) => !stateFilter || appState(app) === stateFilter).map((app) => (
+          <AppCard key={app.provider} app={app} onOpen={() => choose(app.provider)} locale={dateLocale} />
+        ))}
+        {services.filter((x) => !stateFilter || serviceState(x) === stateFilter).map((x) => <ServiceCard key={x.service} service={x} onOpen={() => choose(x.service)} />)}
+      </ul>
+
+      <Drawer
+        open={Boolean(service || current)}
+        onClose={() => choose(null)}
+        size="lg"
+        title={service ? t(`platformAdmin.apps.services.${service.service}`) : current ? t(`platformAdmin.apps.names.${current.provider}`) : ''}
+        testId="app-drawer"
+      >
+        {service ? (
+          <ServiceScreen key={service.service} service={service} draft={draft} setDraft={setDraft} saving={save.isPending} onSave={() => save.mutate(draft)} />
+        ) : current ? (
+          <ProviderScreen
+            key={current.provider}
+            app={current}
+            draft={draft}
+            setDraft={setDraft}
+            saving={save.isPending}
+            testing={test.isPending}
+            onSave={() => save.mutate(draft)}
+            onTest={() => test.mutate(current.provider)}
+          />
+        ) : null}
+      </Drawer>
     </div>
   )
 }
 
-function ProviderTile({ app, active, onPick }: { app: ProviderApp; active: boolean; onPick: () => void }) {
+/**
+ * One app of the catalogue as a card in the card logic: its mark, where it stands, what is true (who is connected
+ * through it and how its last check went) and what is needed (keys, or the provider's approval), then one button that
+ * opens the drawer with the checklist, the addresses, the write-only keys and the rotation record.
+ */
+function AppCard({ app, onOpen, locale }: { app: ProviderApp; onOpen: () => void; locale: string }) {
   const { t } = useTranslation()
+  const state = appState(app)
   const trouble = app.workspaces.reconnect + app.workspaces.error
+  const need = app.missing.length > 0 ? t('platformAdmin.svc.missingKeys', { count: app.missing.length })
+    : state === 'awaiting_provider_approval' ? t('connState.awaiting_provider_approval')
+      : trouble > 0 ? t('platformAdmin.svc.adsTrouble', { count: trouble }) : undefined
 
   return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={active}
-      onClick={onPick}
-      data-testid={`app-tile-${app.provider}`}
-      className={cn(
-        'pressable flex min-w-0 items-center gap-2 rounded-[var(--radius-lg)] border p-2 text-start',
-        active ? 'border-[var(--brand)] bg-[var(--brand-soft)]' : 'border-[var(--color-line)] bg-[var(--color-surface)]',
-      )}
-    >
-      <ProviderMark provider={app.mark} size="sm" />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[0.875rem] font-semibold">{t(`platformAdmin.apps.names.${app.provider}`)}</span>
-        <span className="flex items-center gap-1.5 text-[0.75rem] text-[var(--color-ink-muted)]">
-          <StatePill state={appState(app)} className="px-1.5 py-0 text-[0.6875rem]" />
-          <Users className="size-3" aria-hidden />
-          <span dir="ltr">{app.workspaces.connected}/{app.workspaces.total}</span>
-          {trouble > 0 && <span className="font-semibold text-[var(--color-warning)]" dir="ltr">!{trouble}</span>}
-        </span>
-      </span>
-    </button>
+    <StateFlowCard
+      state={state}
+      testId={`app-card-${app.provider}`}
+      mark={<ProviderMark provider={app.mark} />}
+      title={t(`platformAdmin.apps.names.${app.provider}`)}
+      onOpen={onOpen}
+      happened={{
+        icon: Users,
+        text: app.last_check ? t(`platformAdmin.settings.check.${app.last_check.code}`) : t('platformAdmin.svc.noCheck'),
+        value: `${app.workspaces.connected}/${app.workspaces.total}`,
+      }}
+      required={need ? { text: need } : undefined}
+      foot={
+        <>
+          <Button size="sm" variant={state === 'connected' ? 'outline' : 'primary'} onClick={onOpen} data-testid={`app-tile-${app.provider}`}>{t('platformAdmin.apps.open')}</Button>
+          {app.last_check && <span className="ms-auto text-[0.75rem] text-[var(--color-ink-muted)]">{formatRelative(app.last_check.at, locale)}</span>}
+        </>
+      }
+    />
   )
 }
 
-function ServiceTile({ service, active, onPick }: { service: PlatformService; active: boolean; onPick: () => void }) {
+function ServiceCard({ service, onOpen }: { service: PlatformService; onOpen: () => void }) {
   const { t } = useTranslation()
+  const state = serviceState(service)
 
   return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={active}
-      onClick={onPick}
-      data-testid={`app-tile-${service.service}`}
-      className={cn(
-        'pressable flex min-w-0 items-center gap-2 rounded-[var(--radius-lg)] border p-2 text-start',
-        active ? 'border-[var(--brand)] bg-[var(--brand-soft)]' : 'border-[var(--color-line)] bg-[var(--color-surface)]',
-      )}
-    >
-      <span className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]">{service.service === 'ai' ? <Sparkles className="size-4" aria-hidden /> : <Mail className="size-4" aria-hidden />}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[0.875rem] font-semibold">{t(`platformAdmin.apps.services.${service.service}`)}</span>
-        <span className="flex items-center gap-1.5 text-[0.75rem] text-[var(--color-ink-muted)]">
-          <StatePill state={serviceState(service)} className="px-1.5 py-0 text-[0.6875rem]" />
-        </span>
-      </span>
-    </button>
+    <StateFlowCard
+      state={state}
+      testId={`app-card-${service.service}`}
+      mark={<span className="grid size-9 place-items-center rounded-full bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]">{service.service === 'ai' ? <Sparkles className="size-4" aria-hidden /> : <Mail className="size-4" aria-hidden />}</span>}
+      title={t(`platformAdmin.apps.services.${service.service}`)}
+      onOpen={onOpen}
+      happened={{ text: service.usage ? t('platformAdmin.svc.aiWhat', { calls: service.usage.calls, workspaces: service.usage.workspaces }) : t('platformAdmin.svc.mailWhat') }}
+      required={service.missing.length > 0 ? { text: t('platformAdmin.svc.missingKeys', { count: service.missing.length }) } : undefined}
+      foot={<Button size="sm" variant={state === 'connected' ? 'outline' : 'primary'} onClick={onOpen} data-testid={`app-tile-${service.service}`}>{t('platformAdmin.apps.open')}</Button>}
+    />
   )
 }
 

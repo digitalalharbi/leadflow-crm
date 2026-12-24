@@ -19,6 +19,11 @@ describe('router inventory', () => {
     expect(declared.filter((path) => !known.has(path))).toEqual([])
   })
 
+  it('sees the routes registered through a mapped array of paths', () => {
+    expect(declared).toContain('/platform/:section')
+    expect(declared).toContain('/platform/companies/:id')
+  })
+
   it('names no route the router does not declare', () => {
     const swept = [...PUBLIC_ROUTES, ...WORKSPACE_ROUTES, ...PARAM_ROUTES.map((r) => r.pattern), ...PLATFORM_PATTERNS]
     expect(swept.filter((path) => !declared.includes(path))).toEqual([])

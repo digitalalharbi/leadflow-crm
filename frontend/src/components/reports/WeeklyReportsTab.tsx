@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileText, Info, Play } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, Drawer, Skeleton } from '@/components/ui'
-import { Delta, KpiCard } from '@/components/visual'
+import { RankedRingBoard, TrendsBoard } from '@/components/boards'
 import { platformColor } from '@/components/charts'
 import { apiGet } from '@/lib/api'
 import { runRoutine } from '@/features/agents'
@@ -47,6 +47,7 @@ export function WeeklyReportsTab() {
   })
 
   const money = (v: number | null) => formatMoneyCompact(v, 'SAR', i18n.language)
+  const num = (v: number) => formatNumber(v, i18n.language)
   const period = (r: { period_from: string; period_to: string }) => `${formatDate(r.period_from, i18n.language)} – ${formatDate(r.period_to, i18n.language)}`
 
   return (
@@ -90,39 +91,41 @@ export function WeeklyReportsTab() {
           const d = report.data.report.data
           return (
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <KpiCard label={t('campaigns.figure.leads')} icon={FileText} value={formatNumber(d.totals.leads, i18n.language)} delta={<Delta value={d.totals.leads} previous={d.previous.leads} />} />
-                <KpiCard label={t('campaigns.figure.qualified')} icon={FileText} tone="good" value={formatNumber(d.totals.qualified, i18n.language)} delta={<Delta value={d.totals.qualified} previous={d.previous.qualified} />} />
-                <KpiCard label={t('campaigns.figure.spend')} icon={FileText} tone="neutral" value={money(d.totals.spend)} />
-                <KpiCard label={t('campaigns.figure.cpql')} icon={FileText} tone="brand" value={money(d.totals.cpql)} />
-              </div>
+              {/* This week against the one before, with the change pills; cost figures are a dash when nothing was spent. */}
+              <TrendsBoard
+                testId="weekly-trends"
+                currentLabel={period(report.data.report)}
+                previousLabel="—"
+                rows={[
+                  { key: 'leads', label: t('campaigns.figure.leads'), current: d.totals.leads, previous: d.previous.leads, format: num },
+                  { key: 'qualified', label: t('campaigns.figure.qualified'), current: d.totals.qualified, previous: d.previous.qualified, format: num },
+                  { key: 'won', label: t('campaigns.figure.won'), current: d.totals.won, previous: d.previous.won, format: num },
+                  { key: 'spend', label: t('campaigns.figure.spend'), current: d.totals.spend, previous: d.previous.spend, format: money, invert: true },
+                  { key: 'cpql', label: t('campaigns.figure.cpql'), current: d.totals.cpql, previous: d.previous.cpql, format: money, invert: true },
+                ]}
+              />
 
-              <section>
-                <h3 className="t-card-title mb-2">{t('weekly.platforms')}</h3>
-                <ul className="space-y-1.5">
-                  {d.by_platform.map((p) => (
-                    <li key={p.platform} className="flex items-center gap-2 text-[0.9375rem]">
-                      <span className="size-2.5 rounded-full" style={{ background: platformColor(p.platform) }} aria-hidden />
-                      <span className="flex-1">{t(`platforms.${p.platform}`, { defaultValue: p.platform })}</span>
-                      <span className="tabular-nums text-[var(--color-ink-muted)]" dir="ltr">{p.qualified}/{p.leads} · {money(p.spend)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
+              <RankedRingBoard
+                testId="weekly-platforms"
+                rows={d.by_platform.map((p) => ({ key: p.platform, label: t(`platforms.${p.platform}`, { defaultValue: p.platform }), color: platformColor(p.platform), values: { leads: p.leads, qualified: p.qualified, won: p.won, spend: p.spend } }))}
+                metrics={[
+                  { key: 'leads', label: t('campaigns.figure.leads'), format: num },
+                  { key: 'qualified', label: t('campaigns.figure.qualified'), format: num },
+                  { key: 'won', label: t('campaigns.figure.won'), format: num },
+                  { key: 'spend', label: t('campaigns.figure.spend'), format: money },
+                ]}
+              />
 
               {(['best', 'worst'] as const).map((k) => d[k].length > 0 && (
-                <section key={k}>
-                  <h3 className="t-card-title mb-2">{t(`weekly.${k}`)}</h3>
-                  <ul className="space-y-1.5">
-                    {d[k].map((c) => (
-                      <li key={c.id} className="flex items-center gap-2 text-[0.9375rem]">
-                        <span className="size-2 rounded-full" style={{ background: platformColor(c.platform) }} aria-hidden />
-                        <span className="min-w-0 flex-1 truncate" dir="auto">{c.name}</span>
-                        <span className="tabular-nums text-[var(--color-ink-muted)]" dir="ltr">{k === 'best' ? `${c.qualified} · ${c.qualified_rate ?? 0}%` : money(c.cpql)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
+                <RankedRingBoard
+                  key={k}
+                  testId={`weekly-${k}`}
+                  limit={5}
+                  rows={d[k].map((c) => ({ key: c.id, label: c.name, color: platformColor(c.platform), values: { qualified: c.qualified, cpql: c.cpql, qualified_rate: c.qualified_rate } }))}
+                  metrics={k === 'best'
+                    ? [{ key: 'qualified', label: t('campaigns.figure.qualified'), format: num }, { key: 'qualified_rate', label: t('campaignQuality.qualificationRate'), format: (v) => `${v}%`, additive: false }]
+                    : [{ key: 'cpql', label: t('campaigns.figure.cpql'), format: money, additive: false }]}
+                />
               ))}
 
               <section className="rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] p-3" data-testid="report-notes">

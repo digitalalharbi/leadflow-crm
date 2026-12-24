@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { ALPHA } from '../fixtures/data'
-import { signInAs } from '../fixtures/pages'
+import { openReportTab, signInAs } from '../fixtures/pages'
 import { resetFixtures } from '../fixtures/seed'
 
 /**
@@ -17,7 +17,7 @@ test.describe('عوامل الإغلاق — conversion drivers', () => {
   test.beforeEach(async ({ page }) => {
     await signInAs(page, ALPHA.admin.email)
     await page.goto('/reports')
-    await page.getByRole('button', { name: 'عوامل الإغلاق' }).click()
+    await openReportTab(page, 'drivers')
 
     /*
      * Reports opens on the last thirty days, like the dashboard. A win rate

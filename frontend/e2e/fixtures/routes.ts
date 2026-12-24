@@ -15,7 +15,7 @@ export const WORKSPACE_ROUTES = [
 ]
 
 /** The owner's console (a platform session): `/platform` and one address per section, swept once each, plus one company page. */
-export const PLATFORM_SECTIONS = ['companies', 'business', 'plans', 'apps', 'settings', 'support', 'audit', 'security', 'queues']
+export const PLATFORM_SECTIONS = ['companies', 'services', 'usage', 'business', 'plans', 'apps', 'settings', 'support', 'audit', 'security', 'queues']
 export const PLATFORM_ROUTES = ['/platform', ...PLATFORM_SECTIONS.map((section) => `/platform/${section}`)]
 export const PLATFORM_PATTERNS = ['/platform', '/platform/:section', '/platform/companies/:id']
 

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { ALPHA } from '../../fixtures/data'
-import { signIn, signInAs } from '../../fixtures/pages'
+import { openReportTab, signIn, signInAs } from '../../fixtures/pages'
 import { resetFixtures } from '../../fixtures/seed'
 import { collectPageErrors, expectNoSidewaysScroll, firstLeadId, makeSharedReport } from './helpers'
 
@@ -73,7 +73,7 @@ test.describe('Critical paths, in every browser', () => {
     // The insight strip arrives on its own and pushes the tabs down; press the tab once it has landed.
     await page.goto('/reports')
     await expect(page.getByTestId('insight-strip')).toBeVisible()
-    await page.getByTestId('tab-share').click()
+    await openReportTab(page, 'share')
     await expect(page.getByTestId('share-tab')).toBeVisible()
     await page.getByTestId('new-share').click()
     await expect(page.getByTestId('share-builder')).toBeVisible()

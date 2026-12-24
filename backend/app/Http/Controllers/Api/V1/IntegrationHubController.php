@@ -30,6 +30,7 @@ class IntegrationHubController extends Controller
         return ApiResponse::success([
             'channels' => $channels,
             'failed_total' => array_sum(array_column($channels, 'failed')),
+            'summary' => $this->hub->summary((int) request()->integer('days', 30) ?: 30),
         ]);
     }
 

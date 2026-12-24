@@ -6,7 +6,7 @@ import { fetchLeadAnswers, saveLeadAnswers, type LeadQuestion } from '@/features
 import { ApiError } from '@/lib/api'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
-import { Badge, Button, Card, CardBody, CardHeader, Input, Select, Skeleton } from '@/components/ui'
+import { Badge, Button, Card, CardBody, CardHeader, Input, ChoiceSelect, Skeleton } from '@/components/ui'
 import type { Lead } from '@/types/api'
 
 /**
@@ -125,22 +125,22 @@ function Field({
 
   if (question.type === 'select') {
     return (
-      <Select label={label} value={value} error={error} data-testid={testId} onChange={(e) => onChange(e.target.value)}>
+      <ChoiceSelect label={label} value={value} error={error} data-testid={testId} onChange={(e) => onChange(e.target.value)}>
         <option value="">{t('pq.unanswered')}</option>
         {question.options.map((option) => (
           <option key={option.value} value={option.value}>{option.label}</option>
         ))}
-      </Select>
+      </ChoiceSelect>
     )
   }
 
   if (question.type === 'boolean') {
     return (
-      <Select label={label} value={value} error={error} data-testid={testId} onChange={(e) => onChange(e.target.value)}>
+      <ChoiceSelect label={label} value={value} error={error} data-testid={testId} onChange={(e) => onChange(e.target.value)}>
         <option value="">{t('pq.unanswered')}</option>
         <option value="true">{t('common.yes')}</option>
         <option value="false">{t('common.no')}</option>
-      </Select>
+      </ChoiceSelect>
     )
   }
 

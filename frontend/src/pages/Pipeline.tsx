@@ -204,11 +204,11 @@ export function PipelinePage() {
             On a phone the board is swiped one stage at a time, so it snaps:
             without it a swipe ends wherever the finger left off and the screen
             shows two half-columns, which reads as a broken layout rather than
-            as "there is more to the right". Above `sm` the board scrolls
+            as "there is more to the right". Above `lg` the board scrolls
             freely, because there the point is to see several stages at once.
           */}
           {/* A phone picks the stage from a row that wraps, and sees that stage in full; no sideways swiping to find the others. */}
-          <div role="tablist" aria-label={t('pipeline.title')} className="flex flex-wrap gap-1.5 pb-3 sm:hidden" data-testid="pipeline-stage-tabs">
+          <div role="tablist" aria-label={t('pipeline.title')} className="flex flex-wrap gap-1.5 pb-3 lg:hidden" data-testid="pipeline-stage-tabs">
             {data.columns.map((column) => {
               const active = column.status === (phoneStage ?? data.columns[0]?.status)
 
@@ -333,8 +333,8 @@ function PipelineColumn({ column, overview, forecast, onStalled, onValue, hidden
          * scroll sideways is a list with extra steps.
          */
         'flex w-[13rem] shrink-0 flex-col rounded-[var(--radius-card)] border',
-        'max-sm:w-full',
-        hiddenOnPhone && 'max-sm:hidden',
+        'max-lg:w-full',
+        hiddenOnPhone && 'max-lg:hidden',
         'bg-[var(--color-surface-muted)] transition-colors',
         isOver
           ? 'border-[var(--brand)] bg-[var(--brand-soft)]'

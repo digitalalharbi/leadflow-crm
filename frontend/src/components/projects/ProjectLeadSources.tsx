@@ -71,7 +71,7 @@ export function ProjectLeadSources({ projectId, projectName }: { projectId: stri
         <CardBody className="space-y-3">
           {canEdit && (
             <label className="block text-[0.875rem]">{t('hub.sources.logo')}
-              <input type="file" accept="image/png,image/webp,image/svg+xml" className="mt-1 block text-[0.875rem]" data-testid="project-logo" onChange={(e) => { const f = e.target.files?.[0]; if (f) logo.mutate(f) }} />
+              <input type="file" accept="image/png,image/webp,image/svg+xml" className="mt-1 block w-full text-[0.875rem]" data-testid="project-logo" onChange={(e) => { const f = e.target.files?.[0]; if (f) logo.mutate(f) }} />
             </label>
           )}
           {data.sources.length === 0

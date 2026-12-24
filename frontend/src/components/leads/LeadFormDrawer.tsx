@@ -7,7 +7,7 @@ import type { Lead } from '@/types/api'
 import { can, useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
-import { Button, Drawer, Input, Select } from '@/components/ui'
+import { Button, Drawer, Input, ChoiceSelect } from '@/components/ui'
 
 /**
  * The new-lead form, and the same form for correcting one.
@@ -173,7 +173,7 @@ export function LeadFormDrawer({ open, onClose, lead }: { open: boolean; onClose
             value={form.city}
             onChange={(e) => setForm((prev) => ({ ...prev, city: e.target.value }))}
           />
-          <Select
+          <ChoiceSelect
             label={t('leads.project')}
             hint={t('common.optional')}
             value={form.project_id}
@@ -183,7 +183,7 @@ export function LeadFormDrawer({ open, onClose, lead }: { open: boolean; onClose
             {projects.map((p) => (
               <option key={p.id} value={p.id}>{p.name}</option>
             ))}
-          </Select>
+          </ChoiceSelect>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -205,7 +205,7 @@ export function LeadFormDrawer({ open, onClose, lead }: { open: boolean; onClose
         </div>
 
         {!lead && can.assignLeads(user) && (
-          <Select
+          <ChoiceSelect
             label={t('leads.assignedTo')}
             hint={t('common.optional')}
             value={form.assigned_to}
@@ -215,7 +215,7 @@ export function LeadFormDrawer({ open, onClose, lead }: { open: boolean; onClose
             {users.map((u) => (
               <option key={u.id} value={u.id}>{u.name}</option>
             ))}
-          </Select>
+          </ChoiceSelect>
         )}
       </form>
     </Drawer>

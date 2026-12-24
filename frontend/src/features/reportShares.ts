@@ -1,6 +1,6 @@
 import { apiDelete, apiDownload, apiGet, apiPatch, apiPost, http } from '@/lib/api'
 
-export const REPORT_TEMPLATES = ['executive', 'executive_management', 'marketing', 'sales', 'client', 'investor', 'partner', 'management'] as const
+export const REPORT_TEMPLATES = ['executive', 'executive_management', 'marketing', 'sales', 'client', 'investor', 'real_estate', 'partner', 'management'] as const
 export type ReportTemplate = (typeof REPORT_TEMPLATES)[number]
 
 export const REPORT_SECTIONS = [
@@ -8,7 +8,7 @@ export const REPORT_SECTIONS = [
   'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'statement',
   'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking', 'comparison',
   'sales_intel', 'sales_breakdown', 'loss_reasons', 'automation_share',
-  'quality', 'marketing_sales', 'decision_metrics',
+  'quality', 'marketing_sales', 'decision_metrics', 'real_estate',
 ] as const
 export type ReportSection = (typeof REPORT_SECTIONS)[number]
 
@@ -16,7 +16,7 @@ export type ReportSection = (typeof REPORT_SECTIONS)[number]
 export const MONEY_SECTIONS: ReportSection[] = ['kpi_cost', 'kpi_revenue', 'exec_marketing', 'exec_sales']
 
 /** The reports a workspace starts from, ready-made. */
-export const REPORT_PRESETS = ['executive_management', 'marketing', 'sales', 'client', 'investor', 'partner'] as const
+export const REPORT_PRESETS = ['executive_management', 'marketing', 'sales', 'client', 'investor', 'real_estate', 'partner'] as const
 export type ReportPresetKey = (typeof REPORT_PRESETS)[number]
 
 export interface ReportPreset {
@@ -285,6 +285,7 @@ export interface SharedReportData {
   sources?: { platform: string; leads: number; contacted: number; qualified: number; won: number; score: number | null; response_minutes: number | null }[]
   /** Lead quality along the whole chain at one level, counted through the funnel's own conditions. */
   quality?: { level: QualityLevel; rows: ChainRow[]; totals: ChainFigures; previous_totals: ChainFigures | null }
+  real_estate?: RealEstateReportData
   /** Marketing against sales: synced campaigns grouped, and every lead by the platform it came from. */
   marketing_sales?: {
     group: MarketingGroup
@@ -295,6 +296,27 @@ export interface SharedReportData {
     sources: { rows: SourceRow[]; totals: Partial<Record<'leads' | 'qualified' | 'interested' | 'visit' | 'reservation' | 'won' | 'revenue', number>>; previous_totals: Partial<Record<string, number>> | null }
   }
 }
+
+/** The real-estate sales report. A block the viewer may not see is absent or null, never zero. */
+export interface RealEstateReportData {
+  funnel: Record<string, number>
+  rates: Record<string, number | null>
+  costs: Record<string, { value: number | null; reason: 'no_spend' | 'no_events' | null }> | null
+  sources: { key: string; label?: string; leads: number }[]
+  projects: { name: string | null; leads: number; qualified: number; visits_booked: number; visits_done: number; reservations: number; sales: number; reserved_value?: number | null; revenue?: number | null }[]
+  unit_types: { unit_type: string; leads: number; qualified: number; visits_done: number; reservations: number; sales: number }[]
+  stage_days: { stage: string; median_days: number; n: number }[]
+  stalled: { stage: string; open: number; stalled: number }[]
+  losses: { total: number; rows: { key: string; label: string | null; count: number; share: number | null }[] }
+  money: { reservations: { open: number; converted: number; lapsed: number }; reserved_value?: number | null; sales: number; revenue?: number | null; unpriced_sales?: number }
+  confirmed?: { cost?: ConfirmedFigure; revenue?: ConfirmedFigure }
+  stall_days: number
+}
+
+/** What a person confirmed in the period: absent entries are a null total with a reason, never zero. */
+export interface ConfirmedFigure { entries: number; total: number | null; reason: 'no_entries' | null; per?: Record<string, number | null> | null }
+
+export const fetchRealEstateReport = (params: Record<string, unknown>) => apiGet<{ report: { from: string; to: string; currency: string; costs: boolean; earnings: boolean }; real_estate: RealEstateReportData }>('/reports/real-estate', params)
 
 export type SharedReportResult =
   | { kind: 'ok'; data: SharedReportData }

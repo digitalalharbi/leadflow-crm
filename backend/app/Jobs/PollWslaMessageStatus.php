@@ -61,7 +61,9 @@ class PollWslaMessageStatus implements ShouldQueue
         }
 
         $tenants->withTenant($lead->tenant, function () use ($manager, $wsla, $message) {
-            $integration = $manager->integration();
+            // Asked of the connection that sent the message. If that one is gone (or is another workspace's, which the
+            // tenant scope makes invisible) the question is dropped; it is never put to whichever connection is current.
+            $integration = $manager->integrationFor($message);
 
             if (! $integration || ! $manager->usesWsla($integration)) {
                 return;

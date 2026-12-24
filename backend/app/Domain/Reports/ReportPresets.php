@@ -20,6 +20,7 @@ class ReportPresets
         'sales' => ['template' => 'sales', 'days' => 30, 'compare' => true, 'refresh_seconds' => 60, 'audience' => 'sales', 'needs_partner' => false],
         'client' => ['template' => 'client', 'days' => 30, 'compare' => false, 'refresh_seconds' => 900, 'audience' => 'client', 'needs_partner' => false],
         'investor' => ['template' => 'investor', 'days' => 90, 'compare' => true, 'refresh_seconds' => 900, 'audience' => 'investor', 'needs_partner' => false],
+        'real_estate' => ['template' => 'real_estate', 'days' => 30, 'compare' => true, 'refresh_seconds' => 300, 'audience' => 'management', 'needs_partner' => false],
         'partner' => ['template' => 'partner', 'days' => 30, 'compare' => false, 'refresh_seconds' => 900, 'audience' => 'partner', 'needs_partner' => true],
     ];
 

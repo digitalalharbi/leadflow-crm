@@ -37,6 +37,7 @@ class RouteGroupGuardsTest extends TestCase
         '#^api/v1/integrations/meta/data-deletion/\{code\}$#' => 'an unguessable status code',
         '#^api/v1/public/(contact|plans|form-assets/\{name\}|calendar/\{token\}\.ics|landing/\{token\}|landing/\{token\}/submit|invitations/\{token\}|invitations/\{token\}/accept)$#' => 'the front door, or a token naming one page, feed or invitation',
         '#^api/v1/shared/reports/\{token\}(/export)?$#' => 'a 40 character link token, optional password',
+        '#^api/v1/public/external/(sdk\.js|\{key\}/(submit|webhook))$#' => 'the SDK is a static script; submit needs a key whose Origin list admits the caller, webhook an HMAC signature over the body; both throttled and every refusal on the key is one answer',
         '#^api/v1/track/\{token\}$#' => 'a tracking token naming one page',
     ];
 

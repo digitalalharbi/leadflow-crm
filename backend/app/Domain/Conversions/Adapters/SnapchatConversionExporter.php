@@ -34,7 +34,7 @@ class SnapchatConversionExporter extends AbstractConversionExporter
             'event_name' => $export->event->standardName(),
             'event_time' => $export->occurred_at->timestamp,
             'action_source' => 'OFFLINE',
-            'event_id' => 'leadflow-'.$export->id,
+            'event_id' => $export->externalEventId(),
             'user_data' => array_filter([
                 'ph' => Hashing::phone($lead->phone_normalized ?? $lead->phone),
                 'em' => Hashing::email($lead->email),

@@ -59,9 +59,9 @@ export function VisitCard({ visit }: { visit: Visit }) {
   return (
     <li className="rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)]" data-testid={`visit-${visit.id}`} data-status={visit.status}>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0 space-y-0.5">
-          <Link to={`/leads/${visit.lead?.id}`} className="t-section-title hover:underline" data-testid="visit-lead">{visit.lead?.full_name}</Link>
-          <p className="t-caption flex flex-wrap items-center gap-x-2">
+        <div className="min-w-0 max-w-full flex-1 space-y-0.5">
+          <Link to={`/leads/${visit.lead?.id}`} title={visit.lead?.full_name} className="t-section-title block max-w-full truncate hover:underline" data-testid="visit-lead">{visit.lead?.full_name}</Link>
+          <p className="t-caption flex min-w-0 flex-wrap items-center gap-x-2 break-words">
             {[visit.project?.name, visit.property?.title].filter(Boolean).join(' · ') || t('visits.noUnit')}
             {visit.location && <span className="inline-flex items-center gap-0.5"><MapPin className="size-3" aria-hidden />{visit.location}</span>}
           </p>

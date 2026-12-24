@@ -233,7 +233,7 @@ export interface Lead extends LeadListItem {
   email_opt_out_at: string | null
 }
 
-export type QualificationStatus = 'unqualified' | 'partially_qualified' | 'qualified' | 'not_qualified' | 'needs_review'
+export type QualificationStatus = 'unqualified' | 'partially_qualified' | 'qualified' | 'not_qualified' | 'needs_review' | 'unreachable'
 
 /** One rule's finding for a lead: matched, plainly failed, or not known yet (never guessed). */
 export interface QualificationCriterion { key: string; mode: 'required' | 'optional'; state: 'match' | 'no_match' | 'unknown'; detail: string | null }
@@ -488,6 +488,8 @@ export interface Project {
   starting_price: number | null
   status: 'active' | 'paused' | 'sold_out'
   notes: string | null
+  /** The sales template this project runs on (`real_estate`), or null for the general CRM. */
+  sales_template?: string | null
   /** The company this project belongs to; null means the holding's own. */
   company?: { id: string; name: string; color: string | null } | null
   /**

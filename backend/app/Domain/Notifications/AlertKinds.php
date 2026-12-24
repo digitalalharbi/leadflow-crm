@@ -11,7 +11,7 @@ namespace App\Domain\Notifications;
  */
 class AlertKinds
 {
-    public const CATEGORIES = ['new_lead', 'hot_lead', 'interested_lead', 'visit_requested', 'reservation_intent', 'sla_breach', 'automation_failure', 'high_value', 'tracking_failure', 'budget_anomaly', 'appointment', 'task_due', 'reservation', 'sale', 'integration_failure'];
+    public const CATEGORIES = ['new_lead', 'hot_lead', 'interested_lead', 'visit_requested', 'reservation_intent', 'sla_breach', 'automation_failure', 'high_value', 'tracking_failure', 'budget_anomaly', 'appointment', 'task_due', 'reservation', 'sale', 'integration_failure', 'customer_reply', 'approval_needed'];
 
     /** How a person can hear about a category. */
     public const MODES = ['instant', 'daily', 'weekly', 'off'];
@@ -50,6 +50,7 @@ class AlertKinds
         'follow_up_due' => 'task_due',
         'reservation_created' => 'reservation',
         'reservation_expiring' => 'reservation',
+        'reservation_expiring_soon' => 'reservation',
         'reservation_cancelled' => 'reservation',
         'sale_completed' => 'sale',
         'sheet_sync_failed' => 'integration_failure',
@@ -58,6 +59,8 @@ class AlertKinds
         'connection_expiring' => 'integration_failure',
         'webhook_failed' => 'integration_failure',
         'delivery_failing' => 'integration_failure',
+        'customer_reply' => 'customer_reply',
+        'message_approval_needed' => 'approval_needed',
         'lead_intake_failed' => 'integration_failure',
     ];
 
@@ -65,7 +68,7 @@ class AlertKinds
     private const PRIORITY = [
         'new_lead' => 'normal', 'lead_reassigned' => 'normal', 'interested_lead' => 'normal', 'task_due' => 'normal', 'follow_up_due' => 'normal',
         'appointment_reminder' => 'normal', 'visit_completed' => 'normal', 'reservation_created' => 'normal', 'sale_completed' => 'normal',
-        'budget_anomaly' => 'low',
+        'budget_anomaly' => 'low', 'customer_reply' => 'high', 'reservation_expiring_soon' => 'critical',
     ];
 
     /** low · normal · high · critical */

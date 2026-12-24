@@ -3,6 +3,7 @@
 namespace App\Domain\Conversions\Adapters;
 
 use App\Domain\Conversions\ConversionExporterInterface;
+use App\Domain\Conversions\ConversionLedger;
 use App\Models\ConversionExport;
 use Illuminate\Support\Facades\Http;
 
@@ -56,18 +57,31 @@ abstract class AbstractConversionExporter implements ConversionExporterInterface
                 ->post($url, $body);
         } catch (\Throwable $e) {
             // The message, never the payload: it holds hashed identifiers.
-            return ['ok' => false, 'summary' => isset($body) ? $this->summarise($body) : [], 'error' => $e->getMessage()];
+            return ['ok' => false, 'summary' => isset($body) ? $this->summarise($body) : [], 'error' => $e->getMessage(), 'status' => null, 'response' => null];
         }
 
         if ($response->successful() && $this->accepted($response->json() ?? [])) {
-            return ['ok' => true, 'summary' => $this->summarise($body)];
+            return ['ok' => true, 'summary' => $this->summarise($body), 'status' => $response->status(), 'response' => $response->body()];
         }
 
         return [
             'ok' => false,
             'summary' => $this->summarise($body),
-            'error' => 'HTTP '.$response->status().': '.mb_substr($response->body(), 0, 500),
+            'error' => 'HTTP '.$response->status().': '.ConversionLedger::excerpt($response->body()),
+            'status' => $response->status(),
+            'response' => $response->body(),
         ];
+    }
+
+    /**
+     * What would be sent, as a shape: the event, the fields, which kinds of identifier — never a value or a hash.
+     * Needs no credentials, so a workspace can see it before it has connected anything.
+     *
+     * @return array<string,mixed>
+     */
+    public function preview(ConversionExport $export, array $credentials = []): array
+    {
+        return $this->summarise($this->body($export, $credentials));
     }
 
     /** Some platforms answer 200 and refuse in the body. */

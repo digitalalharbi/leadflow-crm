@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft, ArrowRight, CalendarCheck, CalendarPlus, Check, ClipboardCheck, FileText, Flame, Mail,
@@ -37,6 +37,7 @@ import { ScoreRing } from '@/components/leads/ScoreRing'
 import { ChartCard, LeadJourney, buildJourney, humaniseDuration, platformColor } from '@/components/charts'
 import { QualificationCard, QualificationDrawer } from '@/components/leads/QualificationCard'
 import { ProjectAnswers } from '@/components/leads/ProjectAnswers'
+import { ContactCard } from '@/components/leads/ContactCard'
 import { LeadMessaging, rememberedChannel } from '@/components/email/LeadMessaging'
 import { cn } from '@/lib/cn'
 import { CLASSIFICATION_COLOR } from '@/components/visual/classification'
@@ -77,12 +78,21 @@ export function LeadDetailPage() {
   const [channel, setChannel] = useState<'whatsapp' | 'email'>(rememberedChannel)
   const [history, setHistory] = useState<'timeline' | 'automation'>('timeline')
   const messagingRef = useRef<HTMLDivElement>(null)
+  // A notification about a reply opens this lead on that conversation: `?view=whatsapp|email|timeline`.
+  const [searchParams] = useSearchParams()
+  const view = searchParams.get('view')
+  const linkedView = view === 'whatsapp' || view === 'email' || view === 'timeline' ? view : undefined
 
   const { data, dataUpdatedAt, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['lead', id],
     queryFn: () => fetchLead(id),
     enabled: Boolean(id),
   })
+
+  const loaded = Boolean(data)
+  useEffect(() => {
+    if (linkedView && loaded) messagingRef.current?.scrollIntoView?.({ block: 'start' })
+  }, [linkedView, loaded])
 
   const { data: users = [] } = useQuery({
     queryKey: ['assignable-users'],
@@ -652,7 +662,7 @@ export function LeadDetailPage() {
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <div ref={messagingRef}>
-            <LeadMessaging lead={lead} channel={channel} onChannel={setChannel} />
+            <LeadMessaging lead={lead} channel={channel} onChannel={setChannel} initialView={linkedView} />
           </div>
 
           <OpportunityCard leadId={lead.id} version={dataUpdatedAt} />
@@ -750,6 +760,7 @@ export function LeadDetailPage() {
           <WhyThisLead lead={lead} signals={data.signals ?? []} />
           <ConversationCard leadId={lead.id} conversation={data.conversation} />
           <AutomationStatus lead={lead} onShowSteps={() => { setHistory('automation'); document.querySelector('[data-testid="history-tabs"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }} />
+          {data.contact && <ContactCard contact={data.contact} />}
           <Engagement lead={lead} />
           <QualificationCard lead={lead} gaps={data.qualification_gaps} />
           <ProjectAnswers lead={lead} />

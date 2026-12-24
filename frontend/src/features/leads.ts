@@ -23,6 +23,8 @@ export interface LeadFilters {
   /** One of the data-quality issue keys; see DataQualityController. */
   data_issue?: string
   awaiting_contact?: boolean
+  /** A missed first-contact deadline or an overdue follow-up (LateLeads on the server). */
+  late?: boolean
   replied?: boolean
   /** Only leads still being worked (not won, lost, invalid or no response). */
   open?: boolean
@@ -143,8 +145,20 @@ export function analyzeConversation(leadId: string) {
   return apiPost<{ conversation: ConversationFacts }>(`/leads/${leadId}/conversation/analyze`, {})
 }
 
+/** A person's contact attempts and the system's messages, kept apart, plus the customer's consent. */
+export interface LeadContactSummary {
+  first_attempt_at: string | null
+  first_reached_at: string | null
+  human_attempts: number
+  automatic_messages: number
+  last_attempt: { at: string; outcome: 'reached' | 'no_answer' | 'wrong_number' | 'busy' | 'callback' | 'declined' | 'pending'; by: string | null } | null
+  last_inbound_at: string | null
+  consent: { whatsapp: boolean; email: boolean }
+}
+
 export interface LeadDetailResponse {
   lead: Lead
+  contact?: LeadContactSummary
   conversation?: ConversationFacts
   qualification_gaps?: QualificationGaps
   /** Present while a person holds a lead automation handed over. */

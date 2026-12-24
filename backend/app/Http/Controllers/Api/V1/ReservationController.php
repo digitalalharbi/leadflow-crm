@@ -66,10 +66,13 @@ class ReservationController extends Controller
         $data = $request->validate([
             'reason' => ['nullable', 'string', 'max:255'],
             'deal_value' => ['nullable', 'numeric', 'min:0'],
+            'days' => ['nullable', 'integer', 'min:1', 'max:'.ReservationService::MAX_EXTEND_DAYS],
         ]);
 
         $reservation = match ($action) {
             'confirm' => $this->reservations->confirm($reservation, $request->user()),
+            'extend' => $this->reservations->extend($reservation, $request->user(), (int) ($data['days'] ?? 3)),
+            'release' => $this->reservations->release($reservation, $request->user(), $data['reason'] ?? null),
             'cancel' => $this->reservations->cancel($reservation, $request->user(), $data['reason'] ?? null),
             'convert' => $this->reservations->convert($reservation, $request->user(), isset($data['deal_value']) ? (int) round($data['deal_value'] * 100) : null),
             default => abort(404),

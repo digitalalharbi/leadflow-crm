@@ -12,6 +12,7 @@ import { CallSettingsCard } from '@/components/integrations/CallSettingsCard'
 import { AdConnectionsPanel } from '@/components/integrations/AdConnectionsPanel'
 import { IntegrationHub } from '@/components/integrations/IntegrationHub'
 import { SyncHealthBoard } from '@/components/integrations/SyncHealthBoard'
+import { UnmappedFormsBoard } from '@/components/integrations/UnmappedFormsBoard'
 import { SyncHistory } from '@/components/integrations/SyncHistory'
 import { SheetSources } from '@/components/integrations/SheetSources'
 import { projectListQuery } from '@/features/leads'
@@ -323,6 +324,7 @@ export function IntegrationsPage() {
     <>
       {/* Arrivals first: a form that stopped posting eleven days ago still shows a green badge and a valid secret. */}
       <IngestionCard />
+      {admin && <UnmappedFormsBoard />}
       <SyncHealthBoard />
       <SyncHistory />
       {admin && <WebhooksCard />}

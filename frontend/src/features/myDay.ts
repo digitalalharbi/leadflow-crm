@@ -1,7 +1,10 @@
-import { apiGet } from '@/lib/api'
+import { apiGet, apiPost } from '@/lib/api'
 
-/** The five kinds of work in a person's day, most urgent first: the order the queue is worked in. */
-export const DAY_KINDS = ['first_contact', 'reply', 'appointment', 'overdue', 'today'] as const
+/**
+ * The lists in a person's day, in chip order. `sla_breached` is a tag on a first contact that ran past its clock, not a
+ * place a lead lives; every other kind is what a row can be, most urgent first.
+ */
+export const DAY_KINDS = ['sla_breached', 'first_contact', 'reply', 'ready', 'appointment', 'overdue', 'today', 'unassigned'] as const
 export type DayKind = (typeof DAY_KINDS)[number]
 
 export interface DaySla {
@@ -9,7 +12,13 @@ export interface DaySla {
   deadline: string
   minutes_left: number
   state: 'ok' | 'due_soon' | 'breached' | 'done'
+  /** The lead's own target in minutes and where it comes from, for a first-contact clock. */
+  target_minutes?: number
+  basis?: 'workspace' | 'project' | 'source' | 'priority'
 }
+
+/** The WhatsApp wording the running contact sequence offers; the footer is always the last line. */
+export interface DayMessage { text: string; footer: string; full: string }
 
 export interface DayItem {
   id: string
@@ -22,10 +31,16 @@ export interface DayItem {
   kind: DayKind
   kinds: DayKind[]
   sla: DaySla | null
+  message?: DayMessage | null
   waiting_since: string | null
   due_at: string | null
   follow_up_id: string | null
   appointment_at: string | null
+  project?: { id: string; name: string } | null
+  priority?: boolean
+  /** Why distribution left it with nobody (kind `unassigned` only). */
+  unassigned_reason?: 'manual' | 'no_project_member' | 'at_capacity' | 'nobody_available' | null
+  can_claim?: boolean
 }
 
 export interface MyDayBoard {
@@ -34,6 +49,7 @@ export interface MyDayBoard {
   truncated: boolean
   /** Worked out in the workspace's clock by the server, so the phone's timezone never decides what "tonight" is. */
   snooze: { hour: string; tonight: string; tomorrow: string }
+  filters?: { project: string | null; priority: boolean; owner: string | null }
   generated_at: string
 }
 
@@ -44,6 +60,8 @@ export interface TeamRep {
   name: string
   open: number
   late: number
+  /** Of those, the first contacts past their own deadline: the same number as the «يومي» chip. */
+  breached?: number
   no_touch: number
   waiting: number
   due_later_today: number
@@ -58,7 +76,22 @@ export interface TeamBoard {
   generated_at: string
 }
 
-export const fetchMyDay = () => apiGet<MyDayBoard>('/my-day')
+export interface DayFilters { project?: string; owner?: string; priority?: boolean }
+
+export const fetchMyDay = (filters: DayFilters = {}) =>
+  apiGet<MyDayBoard>('/my-day', { project: filters.project || undefined, owner: filters.owner || undefined, priority: filters.priority ? 1 : undefined })
+
+/** Why a follow-up is put off. */
+export const SNOOZE_REASONS = ['asked_later', 'no_answer', 'waiting_docs', 'busy', 'other'] as const
+export type SnoozeReason = (typeof SNOOZE_REASONS)[number]
+
+export interface DistributeResult { assigned: number; left: number; reasons: Record<string, number>; truncated: boolean }
+
+/** A manager hands out what nobody owns, by the workspace's own strategy. */
+export const distributeUnassigned = () => apiPost<DistributeResult>('/leads/unassigned/distribute')
+
+/** A person takes a lead nobody owns. */
+export const claimLead = (leadId: string) => apiPost(`/leads/${leadId}/claim`)
 export const fetchTeamDay = () => apiGet<TeamBoard>('/my-day/team')
 
 /**
@@ -70,7 +103,7 @@ export function teamLink(repId: string, metric: 'open' | 'late' | 'no_touch' | '
 
   return {
     open: `${base}&open=1`,
-    late: `${base}&view=needs_follow_up`,
+    late: `${base}&late=1`,
     no_touch: `${base}&view=uncontacted`,
     waiting: `${base}&view=reply_waiting`,
   }[metric]

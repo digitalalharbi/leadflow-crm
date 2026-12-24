@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardBody, Tabs } from '@/components/ui'
 import { Conversation } from '@/components/whatsapp/Conversation'
 import { EmailPanel } from '@/components/email/EmailPanel'
+import { ContactTimeline } from '@/components/inbox/ContactTimeline'
 import type { Lead } from '@/types/api'
 
 /**
@@ -22,17 +23,30 @@ export function LeadMessaging({
   lead,
   channel: controlled,
   onChannel,
+  initialView,
 }: {
   lead: Lead
+  /** A link (a notification about a reply) can open the screen on the conversation it is about. */
+  initialView?: 'timeline' | 'whatsapp' | 'email'
   /** Set by a parent that also has buttons which open a channel (the lead's action dock). */
   channel?: 'whatsapp' | 'email'
   onChannel?: (channel: 'whatsapp' | 'email') => void
 }) {
   const { t } = useTranslation()
-  const [own, setOwn] = useState<'whatsapp' | 'email'>(lastChannel)
-  const channel = controlled ?? own
+  const [, setOwn] = useState<'whatsapp' | 'email'>(lastChannel)
+  // The whole timeline first: one list for the person, the channels one press away.
+  const [view, setView] = useState<'timeline' | 'whatsapp' | 'email'>(initialView ?? 'timeline')
 
-  const choose = (next: 'whatsapp' | 'email') => {
+  // A button elsewhere on the page (the action dock) that opens a channel shows that channel, not the timeline.
+  const seen = useRef(controlled)
+  useEffect(() => {
+    if (controlled && controlled !== seen.current) setView(controlled)
+    seen.current = controlled
+  }, [controlled])
+
+  const choose = (next: 'timeline' | 'whatsapp' | 'email') => {
+    setView(next)
+    if (next === 'timeline') return
     lastChannel = next
     setOwn(next)
     onChannel?.(next)
@@ -42,15 +56,22 @@ export function LeadMessaging({
     <div className="space-y-3" data-testid="lead-messaging">
       <Tabs
         testId="messaging-tabs"
-        value={channel}
+        value={view}
         onChange={choose}
         items={[
+          { key: 'timeline', label: t('timeline.title') },
           { key: 'whatsapp', label: t('whatsapp.channel') },
           { key: 'email', label: t('email.channel') },
         ]}
       />
 
-      {channel === 'whatsapp' ? (
+      {view === 'timeline' ? (
+        <Card data-testid="timeline-card">
+          <CardBody>
+            <ContactTimeline leadId={lead.id} />
+          </CardBody>
+        </Card>
+      ) : view === 'whatsapp' ? (
         <Conversation lead={lead} />
       ) : (
         <Card data-testid="email-card">

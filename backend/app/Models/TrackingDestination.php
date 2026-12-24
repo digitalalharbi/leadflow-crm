@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Domain\Conversions\ConversionCredentials;
 use App\Domain\Conversions\ExporterRegistry;
+use App\Domain\Tracking\Destinations\DestinationCredentials;
 use App\Domain\Tracking\Destinations\DestinationKind;
 use App\Models\Concerns\BelongsToTenant;
 use App\Models\Concerns\HasUuid;
@@ -49,7 +50,7 @@ class TrackingDestination extends Model
 
     public function readiness(): string
     {
-        return $this->destinationKind()->readiness((array) $this->config, (array) $this->credentials);
+        return $this->destinationKind()->readiness((array) $this->config, DestinationCredentials::effective($this));
     }
 
     /** The events it may be told about: its own list, or the default one. @return list<string> */

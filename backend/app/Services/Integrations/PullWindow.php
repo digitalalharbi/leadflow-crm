@@ -19,6 +19,17 @@ final class PullWindow
 
     public static function since(Integration $integration): ?CarbonImmutable
     {
+        // A catch-up asked for a date on purpose: that date is the window, with no slack and no "last read".
+        $catchUp = $integration->config['catchup_from'] ?? null;
+
+        if (is_string($catchUp) && $catchUp !== '') {
+            try {
+                return CarbonImmutable::parse($catchUp);
+            } catch (Throwable) {
+                // An unreadable date falls through to the ordinary window rather than reading everything.
+            }
+        }
+
         if ((bool) ($integration->config['all_history'] ?? false) || $integration->last_synced_at === null) {
             return null;
         }

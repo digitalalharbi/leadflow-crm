@@ -30,6 +30,8 @@ class SweepSlaBreaches extends Command
                     $interest->sweep($tenant);
                     // Leads nobody owns have their own rung: the managers hear, once.
                     $sweeper->escalateUnassigned($tenant);
+                    // A lead's own first-contact deadline: past it, the managers hear.
+                    $sweeper->escalateMissedDeadlines($tenant);
 
                     foreach ($counts as $key => $value) {
                         $totals[$key] += $value;

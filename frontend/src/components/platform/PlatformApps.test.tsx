@@ -24,8 +24,13 @@ const META: ProviderApp = {
 }
 
 const X: ProviderApp = {
-  provider: 'x', mark: 'x', group: null, per_workspace: true, testable: false, ready: false, state: 'per_workspace', review: null, rotations: [], missing: [], keys: [], addresses: {},
-  checklist: [{ kind: 'access', key: 'x_devaccount', verify: false }], owner_actions: [], last_check: null, capabilities: null, workspaces: empty,
+  provider: 'x', mark: 'x', group: 'x', per_workspace: false, testable: false, ready: false, state: 'missing', status: 'AWAITING_CREDENTIALS', review: { key: 'x.review_status', value: null }, rotations: [], missing: ['x.consumer_key', 'x.consumer_secret'],
+  keys: [
+    { key: 'x.consumer_key', type: 'text', source: 'unset', configured: false, mask: null, value: null, required: true },
+    { key: 'x.consumer_secret', type: 'secret', source: 'unset', configured: false, mask: null, value: null, required: true },
+  ],
+  addresses: { redirect: ['https://crm.example.test/api/v1/oauth/ads/x/callback'] },
+  checklist: [{ kind: 'access', key: 'x_devaccount', verify: false }], owner_actions: ['x_create'], last_check: null, capabilities: null, workspaces: empty,
 }
 
 const MAIL: PlatformService = {
@@ -37,7 +42,7 @@ const MAIL: PlatformService = {
 }
 
 const AI: PlatformService = {
-  service: 'ai', state: 'missing', missing: ['ai.enabled'],
+  service: 'ai', state: 'missing', status: 'CLOSED', missing: ['ai.enabled'],
   usage: { calls: 12, workspaces: 3, input_tokens: 100, output_tokens: 40 },
   keys: [
     { key: 'ai.anthropic_key', type: 'secret', source: 'console', configured: true, mask: null, value: null, required: true },
@@ -88,14 +93,15 @@ describe('the provider app screens', () => {
     await waitFor(() => expect(patch).toHaveBeenCalledWith('/super-admin/settings', { values: { 'meta.verify_token': 'a-new-token' } }))
   })
 
-  it('shows X as keys held by each workspace: nothing to enter, nothing to test', async () => {
+  it('shows X as an app of the platform like the others: its consumer keys are entered here, write-only', async () => {
     vi.spyOn(api, 'apiGet').mockResolvedValue({ providers: [META, X], services: [MAIL] })
     renderWithProviders(<PlatformApps />)
 
     fireEvent.click(await screen.findByTestId('app-tile-x'))
     expect(await screen.findByTestId('app-screen-x')).toBeInTheDocument()
-    expect(screen.queryByTestId('app-keys')).not.toBeInTheDocument()
-    expect(screen.queryByTestId('app-test')).not.toBeInTheDocument()
+    expect(screen.getByTestId('app-keys-state')).toHaveTextContent('المفاتيح ناقصة')
+    expect(screen.getByTestId('setting-input-x_consumer_secret')).toHaveAttribute('type', 'password')
+    expect(screen.getByTestId('setting-input-x_consumer_secret')).toHaveValue('')
     expect(screen.getByTestId('line-x_devaccount')).toBeInTheDocument()
   })
 
@@ -129,7 +135,7 @@ describe('the provider app screens', () => {
     renderWithProviders(<PlatformApps />)
 
     fireEvent.click(await screen.findByTestId('app-tile-ai'))
-    expect(await screen.findByTestId('app-screen-ai')).toHaveTextContent('المفاتيح ناقصة')
+    expect(await screen.findByTestId('app-screen-ai')).toHaveTextContent('مغلق')
     expect(screen.getByTestId('ai-usage')).toHaveTextContent('12')
     expect(screen.getByTestId('setting-input-ai_anthropic_key')).toHaveValue('')
     expect(screen.getByTestId('setting-input-ai_enabled')).toBeInTheDocument()

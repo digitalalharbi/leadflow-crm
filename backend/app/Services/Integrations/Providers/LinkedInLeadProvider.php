@@ -4,6 +4,7 @@ namespace App\Services\Integrations\Providers;
 
 use App\Enums\IntegrationProvider;
 use App\Models\Integration;
+use App\Services\Integrations\PullWindow;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 
@@ -57,9 +58,12 @@ class LinkedInLeadProvider extends AbstractLeadProvider
         $http = $this->client((string) $integration->credentials['access_token']);
         $owner = '(sponsoredAccount:urn%3Ali%3AsponsoredAccount%3A'.rawurlencode((string) $integration->credentials['account_id']).')';
         // A little before the last pull so a late-arriving answer is not missed; what was taken is skipped by lead id.
-        $since = $integration->last_synced_at && ! data_get($integration->config, 'all_history')
-            ? ($integration->last_synced_at->getTimestamp() - 86400) * 1000
-            : null;
+        $catchUp = PullWindow::since($integration);
+        $since = filled(data_get($integration->config, 'catchup_from')) && $catchUp !== null
+            ? $catchUp->getTimestamp() * 1000
+            : ($integration->last_synced_at && ! data_get($integration->config, 'all_history')
+                ? ($integration->last_synced_at->getTimestamp() - 86400) * 1000
+                : null);
 
         $rows = [];
         $forms = [];

@@ -166,7 +166,7 @@ class VisitsAndReservationsTest extends TestCase
 
         $first = $this->api()->postJson('/api/v1/reservations', ['lead_id' => $a->uuid, 'property_id' => $this->unit->uuid, 'amount' => 5000])->assertCreated()->json('data.reservation');
         $this->assertSame('pending', $first['status']);
-        $this->assertSame(['confirm', 'cancel', 'convert'], $first['moves']);
+        $this->assertSame(['confirm', 'extend', 'release'], $first['moves']);
         $this->assertSame('reserved', $this->asTenant($this->t['tenant'], fn () => $this->unit->fresh()->status));
 
         // Nobody else can promise the same unit.

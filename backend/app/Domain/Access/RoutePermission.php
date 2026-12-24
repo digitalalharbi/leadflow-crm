@@ -24,7 +24,7 @@ class RoutePermission
     private const AREAS = [
         'dashboard' => 'dashboard', 'audit' => 'audit', 'insights' => 'analytics', 'anomalies' => 'analytics', 'anomaly-settings' => 'automation',
         'leads' => 'leads', 'tasks' => 'leads', 'work' => 'leads', 'my-day' => 'leads', 'pipeline' => 'leads', 'follow-ups' => 'leads', 'qualification' => 'leads',
-        'imports' => 'leads', 'search' => 'leads', 'data-quality' => 'leads', 'message-templates' => 'leads', 'message-campaigns' => 'leads', 'messaging' => 'leads', 'inbox' => 'leads', 'email-messages' => 'leads', 'saved-views' => 'leads',
+        'imports' => 'leads', 'search' => 'leads', 'data-quality' => 'leads', 'message-templates' => 'leads', 'message-campaigns' => 'leads', 'messaging' => 'leads', 'inbox' => 'leads', 'communications' => 'leads', 'email-messages' => 'leads', 'saved-views' => 'leads',
         'appointments' => 'visits', 'reservations' => 'reservations', 'properties' => 'properties',
         'projects' => 'projects', 'project-questions' => 'projects', 'companies' => 'companies',
         'campaigns' => 'campaigns', 'campaign-spend' => 'campaigns', 'ad-connections' => 'campaigns', 'creatives' => 'campaigns',
@@ -91,13 +91,15 @@ class RoutePermission
             $method === 'GET' && $last === 'export' => 'export',
             $method === 'GET' || $method === 'HEAD' => 'view',
             // Counting who a campaign would reach is a read that takes a body; it changes nothing, so reading is enough.
-            $method === 'POST' && $last === 'audience' => 'view',
+            $method === 'POST' && in_array($last, ['audience', 'preview'], true) => 'view',
             $method === 'DELETE' => 'disable',
+            // Putting a held-back outcome back in the queue is working the campaign, not creating one.
+            $method === 'POST' && $segments[0] === 'conversions' && $last === 'retry' => 'execute',
             in_array($last, ['approve', 'reject'], true) => 'approve',
             $area === 'reports_share' && in_array($last, ['revoke', 'regenerate', 'email'], true) => 'share',
             // POST /leads makes one; POST on anything under a lead works it.
             $method === 'POST' && $area === 'leads' && ($segments[0] === 'leads' && count($segments) === 1) => 'create',
-            $method === 'POST' && in_array($last, ['sync', 'run', 'generate', 'test', 'commission', 'simulate', 'process', 'convert', 'confirm', 'cancel', 'transition', 'outcome', 'assign', 'status', 'temperature', 'interest', 'contact', 'notes', 'messages', 'emails', 'merge', 'pause', 'resume', 'stop', 'reschedule', 'share', 'send', 'duplicate', 'operate', 'email'], true) => $area === 'leads' ? 'execute' : (in_array($area, ['visits', 'reservations'], true) ? 'edit' : 'execute'),
+            $method === 'POST' && in_array($last, ['sync', 'run', 'generate', 'test', 'commission', 'simulate', 'process', 'convert', 'confirm', 'cancel', 'extend', 'release', 'transition', 'outcome', 'assign', 'status', 'temperature', 'interest', 'contact', 'notes', 'messages', 'emails', 'merge', 'pause', 'resume', 'stop', 'reschedule', 'share', 'send', 'duplicate', 'operate', 'email'], true) => $area === 'leads' ? 'execute' : (in_array($area, ['visits', 'reservations'], true) ? 'edit' : 'execute'),
             $method === 'POST' && $area === 'leads' => 'execute',
             $method === 'POST' => 'create',
             default => 'edit',

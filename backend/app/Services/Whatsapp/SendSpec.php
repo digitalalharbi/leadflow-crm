@@ -23,6 +23,9 @@ final class SendSpec
 
     public const DOCUMENT = 'document';
 
+    /** An image, video or audio file (or a document) through a provider that implements SendsMedia. */
+    public const MEDIA = 'media';
+
     /** @return array{kind:string} */
     public static function text(): array
     {
@@ -62,6 +65,21 @@ final class SendSpec
     }
 
     /**
+     * @return array<string,mixed>
+     */
+    public static function media(string $kind, string $path, string $mime, string $filename, ?string $caption): array
+    {
+        return [
+            'kind' => self::MEDIA,
+            'media_kind' => $kind,
+            'path' => $path,
+            'mime' => $mime,
+            'filename' => $filename,
+            'caption' => $caption,
+        ];
+    }
+
+    /**
      * Transmits whatever the spec says, with `$body` as the text of a text send.
      *
      * @param  array<string,mixed>|null  $spec  null means text — every message
@@ -87,8 +105,42 @@ final class SendSpec
                 $provider, $integration, $to, $spec,
             ),
 
+            self::MEDIA => self::transmitMedia($provider, $integration, $to, $spec),
+
             default => $provider->sendText($integration, $to, $body),
         };
+    }
+
+    /**
+     * Read from storage as it is now, checked against WhatsApp's limits again (the file may have changed since the
+     * message was written), and refused in words if the provider has no such endpoint.
+     */
+    private static function transmitMedia(
+        WhatsappProviderInterface $provider,
+        Integration $integration,
+        string $to,
+        array $spec,
+    ): SentMessage {
+        $disk = Storage::disk('local');
+        $path = (string) ($spec['path'] ?? '');
+
+        if ($path === '' || ! $disk->exists($path)) {
+            return SentMessage::failed('file_missing', 'The file is no longer available.');
+        }
+
+        if (! $provider instanceof SendsMedia) {
+            return SentMessage::failed('media_unsupported_provider', 'This WhatsApp connection cannot send images, video or audio.');
+        }
+
+        $kind = (string) ($spec['media_kind'] ?? '');
+        $mime = (string) ($spec['mime'] ?? '');
+        $check = MediaLimits::check($kind, $mime, (int) $disk->size($path));
+
+        if (! $check['ok']) {
+            return SentMessage::failed($check['code'], $check['reason']);
+        }
+
+        return $provider->sendMedia($integration, $to, $kind, $disk->get($path), $mime, (string) ($spec['filename'] ?? 'file'), $spec['caption'] ?? null);
     }
 
     private static function transmitDocument(

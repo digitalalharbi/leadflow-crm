@@ -4,6 +4,7 @@ namespace App\Services\Whatsapp;
 
 use App\Enums\IntegrationProvider;
 use App\Models\Integration;
+use App\Models\LeadMessage;
 use App\Support\TenantContext;
 
 /**
@@ -19,9 +20,7 @@ class WhatsappManager
 {
     public function __construct(
         private TenantContext $context,
-        private WhatsappCloudProvider $cloud,
-        private MockWhatsappProvider $mock,
-        private WslaWhatsappProvider $wsla,
+        private WhatsappProviderRegistry $registry,
     ) {}
 
     /** The current tenant's WhatsApp integration, if one has been created. */
@@ -29,6 +28,25 @@ class WhatsappManager
     {
         return Integration::query()
             ->where('provider', IntegrationProvider::Whatsapp)
+            ->first();
+    }
+
+    /**
+     * The connection that sent (or will send) this message, read under the current tenant's scope.
+     *
+     * A message carries the connection it was written for. A status question, a retry or a review goes to that one: if
+     * it is gone or belongs to another workspace the answer is null, and nothing falls back to today's connection.
+     * Only a message that predates the column (no `integration_id`) uses the workspace's current one.
+     */
+    public function integrationFor(LeadMessage $message): ?Integration
+    {
+        if ($message->integration_id === null) {
+            return $this->integration();
+        }
+
+        return Integration::query()
+            ->where('provider', IntegrationProvider::Whatsapp)
+            ->whereKey($message->integration_id)
             ->first();
     }
 
@@ -55,11 +73,29 @@ class WhatsappManager
 
     public function providerFor(Integration $integration): WhatsappProviderInterface
     {
-        if (! $this->isLive($integration)) {
-            return $this->mock;
-        }
+        return $this->registry->adapter($this->registry->keyFor($integration, $this->isLive($integration)));
+    }
 
-        return $this->usesWsla($integration) ? $this->wsla : $this->cloud;
+    /** What the workspace's WhatsApp is, can do and is waiting for: provider, state and capability flags. */
+    public function describe(?Integration $integration = null): array
+    {
+        $integration ??= $this->integration();
+
+        return $this->registry->describe($integration, $this->isLive($integration), $this->canSend($integration))
+            + ['channel_state' => $this->channelState($integration)];
+    }
+
+    /** not_configured · awaiting_approval · connection_tested · ready_to_send · receive_tested · failed */
+    public function channelState(?Integration $integration = null): string
+    {
+        $integration ??= $this->integration();
+
+        return ChannelState::of($integration, $this->isLive($integration));
+    }
+
+    public function registry(): WhatsappProviderRegistry
+    {
+        return $this->registry;
     }
 
     /**

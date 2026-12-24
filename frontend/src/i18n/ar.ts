@@ -755,7 +755,13 @@ export default {
       parityOk: 'العدّادات والقوائم متطابقة ({{count}})',
       parityBad: 'اختلاف في: {{rules}}',
       moves: { lead_messages: '{{count}} رسالة', lead_notes: '{{count}} ملاحظة', calls: '{{count}} مكالمة', follow_ups: '{{count}} متابعة', appointments: '{{count}} موعد' },
+      gaps: {
+        title: 'ليش بلا حملة', count: '{{total}} عميل بلا حملة · قُرئ منهم {{sampled}}', platform: 'المنصة', all: 'الكل', sources: 'وصلوا من', keys: 'حقول وصلت',
+        reason: { fixable_payload: 'يُصلح من الحمولة', fixable_structure: 'يُصلح من هيكل الحساب', ids_not_synced: 'رقم إعلان بلا حملة معروفة', partial_names: 'اسم بلا رقم', no_attribution_keys: 'المصدر ما أرسل حملة', empty_payload: 'ما حُفظ شيء' },
+        action: { repair: 'صحّحها من مركز التصحيح', sync_account: 'حدّث الحساب الإعلاني ليعرف الحملة', fix_feed: 'أضف الحملة والإعلان لأعمدة المصدر أو اربط النموذج رسميًا', create_link: 'أنشئ رابط تتبع للإعلان' },
+      },
       evidence: {
+        structure: 'من هيكل الحساب الإعلاني',
         payload: 'من حمولة المنصة المحفوظة',
         source_event: 'من وصول سابق للعميل',
         phone: 'نفس الرقم بعد التوحيد',

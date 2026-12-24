@@ -38,7 +38,9 @@ test.describe('Tracking health center', () => {
     const admin = await apiLogin(ALPHA.admin.email)
     let token = ''
     try {
-      const made = await apiPost(admin, '/api/v1/tracking/links', { name: 'صفحة هبوط الصحة', channel: 'landing_page', destination_url: 'https://landing.example.test/h' })
+      // A web link may open only a host the workspace approved.
+      expect((await apiPost(admin, '/api/v1/tracking/approved-hosts', { host: 'landing.example.test' })).ok()).toBeTruthy()
+      const made = await apiPost(admin, '/api/v1/tracking/links', { name: 'صفحة هبوط الصحة', channel: 'landing_page', destination_type: 'web', destination_url: 'https://landing.example.test/h' })
       expect(made.ok(), await made.text()).toBeTruthy()
       token = (await made.json()).data.link.token
     } finally {

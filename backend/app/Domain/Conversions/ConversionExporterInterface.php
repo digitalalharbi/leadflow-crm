@@ -27,6 +27,10 @@ interface ConversionExporterInterface
      *
      * @return array{ok: bool, summary: array<string,mixed>, error?: string}
      *                                                                       `summary` is what was sent with every personal identifier removed.
+     *                                                                       `status` and `response` are the platform's HTTP status and raw reply, when it answered.
      */
     public function send(ConversionExport $export, array $credentials): array;
+
+    /** @return array<string,mixed> the shape of what would be sent, with no identifier and no secret */
+    public function preview(ConversionExport $export, array $credentials = []): array;
 }

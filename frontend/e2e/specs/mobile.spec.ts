@@ -315,7 +315,7 @@ test.describe('Mobile layout', () => {
     await page.getByTestId(`form-${id}`).scrollIntoViewIfNeeded()
     await expect(page.getByTestId(`copy-form-link-${id}`)).toBeVisible()
     await expect(page.getByTestId(`form-leads-${id}`)).toBeVisible()
-    await expect(page.getByTestId(`view-form-${id}`)).toHaveAttribute('href', `/l/${slug}`)
+    await expect(page.getByTestId(`view-form-${id}`)).toHaveAttribute('href', `/p/${slug}`)
 
     await page.goto(`/tracking/forms/${id}`)
     await expect(page.getByTestId('builder-phone-note')).toBeVisible()

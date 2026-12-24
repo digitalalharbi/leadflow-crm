@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, Copy, KeyRound, Link2, RefreshCw, Wrench } from 'lucide-react'
+import { Check, Copy, Hourglass, Link2, RefreshCw, Wrench } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Badge, Button, Card, CardBody } from '@/components/ui'
 import { ProviderMark } from '@/components/integrations/ProviderMark'
@@ -17,14 +17,13 @@ const STATUS_LABEL = {
   error: 'integrations.error',
 } as const
 
-export type SourceFix = 'reconnect' | 'credentials' | 'retry' | 'endpoint' | null
+export type SourceFix = 'reconnect' | 'retry' | 'endpoint' | null
 
 /** The one press that is most likely to mend this source, or null when nothing is wrong. */
 export function fixFor(card: IntegrationCard, health?: HealthRow): SourceFix {
   const broken = Boolean(health?.needs_reconnect || card.integration?.last_error || card.status === 'error')
   if (!broken) return null
-  if (card.provider === 'meta') return 'reconnect'
-  if (card.required_credentials.length > 0) return 'credentials'
+  if (card.provider === 'meta' || card.approval_only || card.required_credentials.length > 0) return 'reconnect'
   if (card.pulls_leads && card.integration) return 'retry'
   return 'endpoint'
 }
@@ -34,7 +33,8 @@ export interface SourceCardActions {
   connecting: (provider: string) => boolean
   authorizeMeta: () => void
   authorizing: boolean
-  editCredentials: (card: IntegrationCard) => void
+  /** Opens the place a platform account is approved (the ad accounts tab): there is no key to type here. */
+  openAccount: (provider: string) => void
   sync: (id: string) => void
   syncing: (id: string) => boolean
   importHistory: (id: string) => void
@@ -60,8 +60,10 @@ export function SourceCard({ card, health, actions }: { card: IntegrationCard; h
     : null
 
   const runFix = () => {
-    if (fix === 'reconnect') actions.authorizeMeta()
-    else if (fix === 'credentials') actions.editCredentials(card)
+    if (fix === 'reconnect') {
+      if (card.provider === 'meta') actions.authorizeMeta()
+      else actions.openAccount(card.provider)
+    }
     else if (fix === 'retry' && integration) actions.sync(integration.id)
     else actions.connect(card.provider)
   }
@@ -130,10 +132,11 @@ export function SourceCard({ card, health, actions }: { card: IntegrationCard; h
           </p>
         )}
 
-        {card.required_credentials.length > 0 && card.status !== 'connected' && (
-          <p className="mt-2 inline-flex items-center gap-1 text-[0.875rem] text-[var(--color-ink-subtle)]" title={card.required_credentials.join(', ')} data-testid={`credentials-needed-${card.provider}`}>
-            <KeyRound className="size-3.5" aria-hidden />
-            {t('integrations.credentialsNeeded')}
+        {/* The owner has not registered this platform's app yet: nothing to type, nothing to press. */}
+        {card.app_state === 'missing' && (
+          <p className="mt-2 inline-flex items-center gap-1 text-[0.875rem] text-[var(--color-ink-subtle)]" title={t('adConnections.awaitingKeysHint')} data-testid={`awaiting-keys-${card.provider}`}>
+            <Hourglass className="size-3.5" aria-hidden />
+            {t('adConnections.awaitingKeys')}
           </p>
         )}
 
@@ -188,9 +191,9 @@ export function SourceCard({ card, health, actions }: { card: IntegrationCard; h
             </Button>
           )}
 
-          {card.required_credentials.length > 0 && (
-            <Button variant="outline" size="sm" className="w-full" icon={<KeyRound className="size-4" />} onClick={() => actions.editCredentials(card)} data-testid={`credentials-${card.provider}`}>
-              {integration?.configured_credentials.length ? t('integrations.editCredentials') : t('integrations.addCredentials')}
+          {(card.approval_only || card.required_credentials.length > 0) && card.provider !== 'meta' && card.app_state !== 'missing' && (
+            <Button variant="outline" size="sm" className="w-full" icon={<Link2 className="size-4" />} onClick={() => actions.openAccount(card.provider)} data-testid={`account-${card.provider}`}>
+              {t('integrations.connectAccount')}
             </Button>
           )}
 

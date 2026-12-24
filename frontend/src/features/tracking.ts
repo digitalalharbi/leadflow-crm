@@ -20,6 +20,25 @@ export interface LinkStats {
   interested?: number
   visits_done?: number
   reservations?: number
+  /** Counted taps by device, and where they came from (the page the tap happened on; "direct" means not known). Absent on an older server. */
+  devices?: Record<'mobile' | 'desktop' | 'tablet' | 'unknown', number>
+  sources?: { source: string; count: number }[]
+  /** Hits seen and NOT counted, by reason: bot, prefetch, preview, repeat. */
+  filtered?: Record<string, number>
+}
+
+export const DESTINATION_TYPES = ['whatsapp', 'landing_page', 'form', 'web'] as const
+export type DestinationType = (typeof DESTINATION_TYPES)[number]
+
+/** What the marketer declared the link is for. A declaration — never a verification. */
+export interface LinkSource {
+  kind: 'declared'
+  platform?: string
+  account?: string
+  campaign?: string
+  adset?: string
+  ad?: string
+  declared_at?: string
 }
 
 export interface TrackingLink {
@@ -51,6 +70,12 @@ export interface TrackingLink {
   is_live: boolean
   expires_at: string | null
   stats: LinkStats
+  destination_type?: DestinationType | null
+  destination_host?: string | null
+  link_source?: LinkSource | null
+  provider_campaign_matched?: boolean
+  whatsapp?: { number: string; text: string | null; ref: string } | null
+  revision?: number
 }
 
 export const PLACEMENTS = ['project', 'property', 'event', 'billboard', 'rep', 'broker', 'other'] as const
@@ -65,6 +90,11 @@ export interface LinkInput {
   project_id?: string | null
   campaign_id?: string | null
   destination_url?: string | null
+  destination_type?: DestinationType
+  whatsapp_number?: string | null
+  whatsapp_text?: string | null
+  link_source?: Partial<Omit<LinkSource, 'kind' | 'declared_at'>> | null
+  reason?: string | null
   landing_page?: string | null
   branch?: string | null
   utm_source?: string | null
@@ -118,7 +148,19 @@ export interface AttributionData {
   rows: AttributionRow[]
 }
 
-export const fetchLinks = (days?: number) => apiGet<{ links: TrackingLink[] }>('/tracking/links', days ? { days } : undefined)
+/** One campaign's links side by side. `ahead` is named only when two links each have enough clicks to compare. */
+export interface CampaignBoardRow {
+  campaign: { id: string; name: string } | null
+  links: number
+  live: number
+  clicks: number
+  leads: number
+  conversion: number | null
+  ahead: string | null
+  link_ids: string[]
+}
+
+export const fetchLinks = (days?: number) => apiGet<{ links: TrackingLink[]; campaigns?: CampaignBoardRow[] }>('/tracking/links', days ? { days } : undefined)
 export const fetchLink = (id: string) => apiGet<LinkDetail>(`/tracking/links/${id}`)
 export const createLink = (input: LinkInput) => apiPost<{ link: TrackingLink }>('/tracking/links', input)
 export const updateLink = (id: string, input: Partial<LinkInput>) => apiPatch<{ link: TrackingLink }>(`/tracking/links/${id}`, input)
@@ -300,3 +342,45 @@ p { margin: 0; color: #444; font-size: 11pt }
 .url { direction: ltr; font-family: ui-monospace, monospace; font-size: 10pt }
 </style></head><body><main><h1>${escapeHtml(opts.title)}</h1>${opts.subtitle ? `<p>${escapeHtml(opts.subtitle)}</p>` : ''}<div class="qr">${svg}</div><p class="url">${escapeHtml(opts.url)}</p></main></body></html>`
 }
+
+export interface LinkRevision {
+  id: number
+  revision: number
+  action: 'created' | 'destination_changed' | 'paused' | 'resumed' | 'source_changed' | 'renamed' | 'updated'
+  at: string
+  by: string | null
+  reason: string | null
+  changes: { before?: Record<string, unknown>; after?: Record<string, unknown>; applies_from?: string; affects_attribution?: string[] }
+}
+
+export const fetchRevisions = (id: string) => apiGet<{ revisions: LinkRevision[]; revision: number }>(`/tracking/links/${id}/revisions`)
+
+export interface LinkTest { live: boolean; allowed: boolean; type: DestinationType | null; host: string | null; resolved_url: string | null; open_url: string | null }
+
+/** Where the link goes right now and an address that opens it without being counted. Nothing is fetched by the server. */
+export const testLink = (id: string) => apiPost<{ test: LinkTest }>(`/tracking/links/${id}/test`, {})
+
+export interface ApprovedHost { id: number; host: string; created_at: string }
+export const fetchApprovedHosts = () => apiGet<{ hosts: ApprovedHost[] }>('/tracking/approved-hosts')
+export const approveHost = (host: string) => apiPost<{ host: ApprovedHost }>('/tracking/approved-hosts', { host })
+export const removeApprovedHost = (id: number) => apiDelete(`/tracking/approved-hosts/${id}`)
+
+export type WhatsappAvailability = 'connected' | 'test' | 'unavailable'
+export interface WhatsappMetrics {
+  availability: WhatsappAvailability
+  link_clicks: number
+  estimated_unique_visits: number
+  metrics: {
+    inbound_messages: number | null
+    unique_senders: number | null
+    new_conversations: number | null
+    accepted_leads: number | null
+    human_replies: number | null
+    conversations: { verified: number; inferred: number; unattributed: number } | null
+  }
+}
+export interface WhatsappInboundRow { at: string; opens_conversation: boolean; status: 'verified' | 'inferred' | 'unattributed'; basis: string | null; link: { id: string; name: string } | null; is_test: boolean; lead_created: boolean }
+export const fetchWhatsappMetrics = (days: number, linkId?: string) => apiGet<WhatsappMetrics>('/tracking/whatsapp/metrics', { days, ...(linkId ? { link_id: linkId } : {}) })
+export const fetchWhatsappInbound = () => apiGet<{ messages: WhatsappInboundRow[]; availability: WhatsappAvailability }>('/tracking/whatsapp/inbound')
+export const simulateWhatsapp = (body: { link_id?: string; with_reference?: number; without_reference?: number; with_referral?: number }) => apiPost<{ created: number }>('/tracking/whatsapp/simulate', body)
+export const clearWhatsappSimulation = () => apiDelete<{ deleted: number }>('/tracking/whatsapp/simulate')

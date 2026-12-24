@@ -12,17 +12,18 @@ import { CallSettingsCard } from '@/components/integrations/CallSettingsCard'
 import { AdConnectionsPanel } from '@/components/integrations/AdConnectionsPanel'
 import { IntegrationHub } from '@/components/integrations/IntegrationHub'
 import { SyncHealthBoard } from '@/components/integrations/SyncHealthBoard'
+import { UnmappedFormsBoard } from '@/components/integrations/UnmappedFormsBoard'
 import { SyncHistory } from '@/components/integrations/SyncHistory'
 import { SheetSources } from '@/components/integrations/SheetSources'
 import { projectListQuery } from '@/features/leads'
 import { startMetaAuthorization } from '@/features/meta'
-import { apiDelete, apiGet, apiPatch, apiPost, http } from '@/lib/api'
+import { apiDelete, apiGet, apiPost, http } from '@/lib/api'
 import { can, useAuth, useEntitled } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { formatDateTime, formatNumber } from '@/lib/format'
 import {
-  Badge, Button, Card, CardHeader, Drawer, EmptyState, ErrorState,
+  Badge, Button, Card, CardHeader, EmptyState, ErrorState,
   Modal, PageHeader, ChoiceSelect, Skeleton, Table, TableWrap, Td, Th, Tr, Tabs,
 } from '@/components/ui'
 import type { IntegrationCard, SyncResult } from '@/types/api'
@@ -200,7 +201,6 @@ export function IntegrationsPage() {
   const [logStatus, setLogStatus] = useState('')
   const [logProvider, setLogProvider] = useState('')
   const shownLogs = (logs ?? []).filter((l) => (!logStatus || l.status === logStatus) && (!logProvider || l.provider === logProvider))
-  const [credentialsFor, setCredentialsFor] = useState<IntegrationCard | null>(null)
   const [syncResult, setSyncResult] = useState<{ provider: string; result: SyncResult } | null>(null)
 
   /**
@@ -280,7 +280,8 @@ export function IntegrationsPage() {
     connecting: (provider) => connect.isPending && connect.variables === provider,
     authorizeMeta: () => authorizeMeta.mutate(),
     authorizing: authorizeMeta.isPending,
-    editCredentials: setCredentialsFor,
+    // There is no key to type for any source: the account is approved on the ad accounts tab.
+    openAccount: () => setView('ads'),
     sync: (id) => sync.mutate(id),
     syncing: (id) => sync.isPending && sync.variables === id,
     importHistory: (id) => history.mutate(id),
@@ -323,6 +324,7 @@ export function IntegrationsPage() {
     <>
       {/* Arrivals first: a form that stopped posting eleven days ago still shows a green badge and a valid secret. */}
       <IngestionCard />
+      {admin && <UnmappedFormsBoard />}
       <SyncHealthBoard />
       <SyncHistory />
       {admin && <WebhooksCard />}
@@ -480,17 +482,6 @@ export function IntegrationsPage() {
         </div>
       )}
 
-      {/* The secret is shown exactly once; the dialog says so plainly. */}
-      <CredentialsModal
-        card={credentialsFor}
-        onClose={() => setCredentialsFor(null)}
-        onSaved={() => {
-          setCredentialsFor(null)
-          void queryClient.invalidateQueries({ queryKey: ['integrations'] })
-          void queryClient.invalidateQueries({ queryKey: ['integration-health'] })
-        }}
-      />
-
       <Modal
         open={Boolean(syncResult)}
         onClose={() => setSyncResult(null)}
@@ -635,101 +626,6 @@ function IngestionCard() {
         )}
       </div>
     </ChartCard>
-  )
-}
-
-/**
- * Where an access token is actually entered.
- *
- * The page named the credentials each source needs and offered no way to
- * supply them, so every pull-based provider — TikTok, Snapchat, LinkedIn,
- * Google Sheets — could be "connected" and could never deliver a lead. The
- * only route in was an API call the customer was never told about.
- *
- * Values are write-only. The server returns which keys are set and never what
- * they are, so a saved secret shows as saved and an empty field means "leave
- * it alone" rather than "clear it".
- */
-function CredentialsModal({
-  card,
-  onClose,
-  onSaved,
-}: {
-  card: IntegrationCard | null
-  onClose: () => void
-  onSaved: () => void
-}) {
-  const { t } = useTranslation()
-  const toast = useUi((s) => s.toast)
-  const translateError = useApiError()
-  const [values, setValues] = useState<Record<string, string>>({})
-
-  const save = useMutation({
-    mutationFn: async () => {
-      const filled = Object.fromEntries(
-        Object.entries(values).filter(([, value]) => value.trim() !== ''),
-      )
-
-      // A provider with no integration row yet has to be created before it can
-      // be given anything to hold.
-      const id =
-        card?.integration?.id ??
-        (await apiPost<{ integration: { id: string } }>('/integrations', { provider: card?.provider }))
-          .integration.id
-
-      return apiPatch(`/integrations/${id}`, { credentials: filled })
-    },
-    onSuccess: () => {
-      setValues({})
-      toast(t('integrations.credentialsSaved'), 'success')
-      onSaved()
-    },
-    onError: (caught) => toast(translateError(caught), 'error'),
-  })
-
-  return (
-    /*
-      A source's settings are a drawer, not a dialog: the grid of sources stays
-      visible beside it, which is how somebody checks one source's keys against
-      the state of the rest without losing their place.
-    */
-    <Drawer
-      open={Boolean(card)}
-      onClose={onClose}
-      testId="credentials-drawer"
-      title={t('integrations.credentialsTitle')}
-      description={t('integrations.credentialsHint')}
-      footer={
-        <>
-          <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
-          <Button loading={save.isPending} onClick={() => save.mutate()} data-testid="save-credentials">
-            {t('common.save')}
-          </Button>
-        </>
-      }
-    >
-      <div className="space-y-4">
-        {card?.required_credentials.map((key) => {
-          const stored = card.integration?.configured_credentials.includes(key)
-
-          return (
-            <label key={key} className="block">
-              <span className="t-small mb-1 block font-medium" dir="ltr">{key}</span>
-              <input
-                type="password"
-                autoComplete="off"
-                dir="ltr"
-                data-testid={`credential-${key}`}
-                placeholder={stored ? t('integrations.credentialStored') : ''}
-                value={values[key] ?? ''}
-                onChange={(event) => setValues((previous) => ({ ...previous, [key]: event.target.value }))}
-                className="field"
-              />
-            </label>
-          )
-        })}
-      </div>
-    </Drawer>
   )
 }
 

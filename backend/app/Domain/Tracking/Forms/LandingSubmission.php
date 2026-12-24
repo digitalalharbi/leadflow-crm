@@ -24,6 +24,8 @@ use App\Models\TrackingLink;
 use App\Services\Leads\LeadIngestionService;
 use App\Support\TenantContext;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * What happens when somebody presses the button.
@@ -51,7 +53,7 @@ class LandingSubmission
 
     /**
      * @param  array<string,mixed>  $in  the validated body
-     * @param  array{ip?:?string, user_agent?:?string, referer?:?string}  $request
+     * @param  array{ip?:?string, user_agent?:?string, referer?:?string, external?:?string}  $request
      * @return array{status:int, body:array<string,mixed>}
      */
     public function handle(TrackingLink $link, LandingFormVersion $version, Tenant $tenant, array $in, array $request): array
@@ -60,42 +62,73 @@ class LandingSubmission
         $def = $version->snapshot;
 
         return $this->context->withTenant($tenant, function () use ($link, $version, $def, $tenant, $in, $request) {
-            // A bot fills what a person cannot see. It is thanked and nothing is made.
-            if (filled($in['website'] ?? null)) {
-                return $this->ok($def, $in['submission_id'], duplicate: false);
-            }
+            $visitor = Visitor::clean($in['visitor_id'] ?? null) ?? Visitor::newId();
+            $agent = Visitor::agent($request['user_agent'] ?? null);
+            $ids = ['tracking_link_id' => $link->id, 'visitor_id' => $visitor, 'project_id' => $link->project_id ?? $version->form->project_id, 'property_id' => $link->property_id,
+                'campaign_id' => $link->campaign_id, 'platform' => Attribution::platformOf($link->channel), 'form_version_id' => $version->id,
+                'utm_source' => $link->utm_source, 'utm_medium' => $link->utm_medium, 'utm_campaign' => $link->utm_campaign, 'utm_content' => $link->utm_content, 'utm_term' => $link->utm_term,
+                'ip_hash' => Visitor::ipHash($request['ip'] ?? null), 'url' => $in['url'] ?? null] + $agent;
 
-            if (($def['consent_required'] ?? true) && ($in['consent'] ?? false) !== true) {
-                return ['status' => 422, 'body' => ['success' => false, 'message' => 'Consent is required.', 'errors' => ['consent' => 'required']]];
+            // A bot fills what a person cannot see. It is thanked and nothing is made — but it is counted, as what it is.
+            if (filled($in['website'] ?? null)) {
+                $this->journey(EventType::FormSubmitAttempt, $ids, null, $in);
+                $this->journey(EventType::FormRejected, $ids, null, $in, ['reason' => 'spam']);
+
+                return $this->ok($def, $in['submission_id'], duplicate: false);
             }
 
             // The same submission twice (a retry, a double tap) is the first one.
             if (TrackingEvent::where('event_type', EventType::FormSubmit->value)->where('event_id', $in['submission_id'])->exists()) {
+                $this->journey(EventType::FormDuplicate, $ids, Sessions::clean($in['session_id'] ?? null), $in, ['reason' => 'same_submission'], once: true);
+
                 return $this->ok($def, $in['submission_id'], duplicate: true, link: $link);
+            }
+
+            // Every press of the button is an attempt, whatever becomes of it. The session carries the visit's context from here on.
+            $clickIds = ClickIds::from((array) ($in['click_ids'] ?? []));
+            $utm = array_filter(array_intersect_key($in, array_flip(self::UTM_KEYS)));
+            $session = $this->sessions->touch($visitor, $in['session_id'] ?? null, $link, [
+                'click_ids' => $clickIds, 'utm' => $utm, 'landing_url' => $in['url'] ?? null, 'referrer' => $in['referrer'] ?? ($request['referer'] ?? null),
+                'ip_hash' => Visitor::ipHash($request['ip'] ?? null), 'consent' => ($in['consent'] ?? false) === true ? 'granted' : 'denied',
+            ] + $agent);
+            $ids += ['click_id' => ClickIds::primary($clickIds), 'referrer' => $in['referrer'] ?? ($request['referer'] ?? null)];
+            $this->journey(EventType::FormSubmitAttempt, $ids, $session->session_id, $in);
+
+            if (($def['consent_required'] ?? true) && ($in['consent'] ?? false) !== true) {
+                $this->journey(EventType::FormRejected, $ids, $session->session_id, $in, ['reason' => 'consent', 'fields' => ['consent']]);
+
+                return ['status' => 422, 'body' => ['success' => false, 'message' => 'Consent is required.', 'errors' => ['consent' => 'required']]];
             }
 
             $fields = $this->schema->normalize($def['fields'] ?? []);
             $result = $this->schema->validateSubmission($fields, (array) ($in['answers'] ?? []), $this->context($link, $in), $def['layout'] ?? null, ['default_country' => $def['settings']['default_country'] ?? 'SA']);
 
             if ($result['errors'] !== []) {
+                // Which fields refused — their keys, never what was typed in them: that is what the drop-off by field is made of.
+                $this->journey(EventType::FormRejected, $ids, $session->session_id, $in, ['reason' => 'validation', 'fields' => $this->fieldKeys(array_keys($result['errors']))]);
+
                 return ['status' => 422, 'body' => ['success' => false, 'message' => 'Some answers need attention.', 'errors' => $result['errors']]];
             }
 
-            $visitor = Visitor::clean($in['visitor_id'] ?? null) ?? Visitor::newId();
-            $clickIds = ClickIds::from((array) ($in['click_ids'] ?? []));
-            $utm = array_filter(array_intersect_key($in, array_flip(self::UTM_KEYS)));
-            $agent = Visitor::agent($request['user_agent'] ?? null);
+            // Anyone can type someone's number into a public form. The same number on the same page is let through a few times an hour and no more:
+            // a loop of submissions is how a person ends up being contacted again and again by a company they never asked.
+            $phone = (string) ($this->schema->toLead($fields, $result['values'])['phone'] ?? '');
 
-            $session = $this->sessions->touch($visitor, $in['session_id'] ?? null, $link, [
-                'click_ids' => $clickIds, 'utm' => $utm, 'landing_url' => $in['url'] ?? null, 'referrer' => $in['referrer'] ?? ($request['referer'] ?? null),
-                'ip_hash' => Visitor::ipHash($request['ip'] ?? null), 'consent' => ($in['consent'] ?? false) === true ? 'granted' : 'denied',
-            ] + $agent);
+            if ($phone !== '' && ! $this->withinPhoneAllowance($link, $phone)) {
+                $this->journey(EventType::FormRejected, $ids, $session->session_id, $in, ['reason' => 'rate_limit']);
+
+                return ['status' => 429, 'body' => ['success' => false, 'message' => 'Too many attempts.', 'errors' => ['_form' => 'too_many']]];
+            }
+
+            $this->journey(EventType::FormValidated, $ids, $session->session_id, $in);
 
             $incoming = $this->incoming($link, $version, $def, $fields, $result, $in, $visitor, $session->session_id, $clickIds, $utm, $agent);
 
             $ingested = $this->ingestion->ingest($tenant, $incoming);
 
             if (! $ingested->wasAccepted()) {
+                $this->journey(EventType::FormRejected, $ids, $session->session_id, $in, ['reason' => 'ingestion']);
+
                 return ['status' => 422, 'body' => ['success' => false, 'message' => 'We could not take these details.', 'errors' => ['_form' => 'rejected']]];
             }
 
@@ -123,11 +156,56 @@ class LandingSubmission
                 'ip_hash' => Visitor::ipHash($request['ip'] ?? null),
                 'form_version_id' => $version->id,
                 // What was chosen on a matrix is aggregated on the form's analytics: choices only, never a name or a number.
-                'meta' => array_filter(['form' => $version->form->uuid, 'version' => $version->version, 'duplicate_customer' => $ingested->isDuplicate(), 'matrix' => $this->matrixChoices($fields, $result['values'])]),
+                'meta' => array_filter(['form' => $version->form->uuid, 'version' => $version->version, 'duplicate_customer' => $ingested->isDuplicate(), 'external_key' => $request['external'] ?? null, 'matrix' => $this->matrixChoices($fields, $result['values'])]),
             ] + $agent);
+
+            // The server's word that this press became (or rejoined) a lead. One per submission; `duplicate_customer` says the person was already known.
+            $this->journey(EventType::LeadAccepted, $ids, $session->session_id, $in, ['duplicate_customer' => $ingested->isDuplicate()], lead: $lead, once: true);
 
             return $this->ok($def, $in['submission_id'], duplicate: false, link: $link, projectUuid: Project::whereKey($version->form->project_id)->value('uuid'), version: $version);
         });
+    }
+
+    /**
+     * One step of the press-of-the-button journey, on the trail. Never allowed to cost the visitor their submission: a journey that cannot be written is
+     * logged and the lead is kept. Only the keys of fields and a reason go in `meta` — nothing a person typed.
+     *
+     * @param  array<string,mixed>  $ids
+     * @param  array<string,mixed>  $meta
+     */
+    private function journey(EventType $type, array $ids, ?string $sessionId, array $in, array $meta = [], ?Lead $lead = null, bool $once = false): void
+    {
+        try {
+            $this->events->record($type, $ids + [
+                'session_id' => $sessionId,
+                'lead_id' => $lead?->id,
+                // One id per submission for the outcomes (a replay is the same outcome); an attempt or a validation failure is each its own.
+                'dedupe_key' => $once ? $type->value.':'.($in['submission_id'] ?? '') : null,
+                'meta' => array_filter(['submission' => $in['submission_id'] ?? null] + $meta, fn ($v) => $v !== null && $v !== []),
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('landing_journey_failed', ['type' => $type->value, 'error' => $e::class]);
+        }
+    }
+
+    private function withinPhoneAllowance(TrackingLink $link, string $phone): bool
+    {
+        $key = 'landing-phone:'.$link->id.':'.sha1($phone);
+        $max = (int) config('integrations.landing.phone_per_hour', 5);
+
+        if (RateLimiter::tooManyAttempts($key, $max)) {
+            return false;
+        }
+
+        RateLimiter::hit($key, 3600);
+
+        return true;
+    }
+
+    /** @param  list<string|int>  $keys @return list<string> */
+    private function fieldKeys(array $keys): array
+    {
+        return array_slice(array_values(array_filter(array_map(fn ($k) => preg_match('/^[a-z][a-z0-9_]{0,30}$/', (string) $k) ? (string) $k : null, $keys))), 0, 20);
     }
 
     /**

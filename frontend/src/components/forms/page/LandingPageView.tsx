@@ -46,7 +46,7 @@ export function LandingPageView({ content, form, preview = false, onCta }: {
   const { page, design } = content
   const { cta } = page
   const minimal = page.template === 'minimal_lead'
-  const showcase = page.template === 'project_showcase'
+  const showcase = page.template === 'project_showcase' || page.template === 'service_offer'
   const message = whatsappMessage(content.project, cta.whatsapp.message, content.ref, t('hub.page.whatsappMessage'))
 
   const action = (kind: PageCtaKind, weight: 'primary' | 'secondary', place: 'hero' | 'floating' = 'hero') => {

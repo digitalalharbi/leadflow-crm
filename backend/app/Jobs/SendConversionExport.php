@@ -3,8 +3,11 @@
 namespace App\Jobs;
 
 use App\Domain\Conversions\ConversionCredentials;
+use App\Domain\Conversions\ConversionLedger;
 use App\Domain\Conversions\ExporterRegistry;
+use App\Domain\Conversions\OutcomeGate;
 use App\Models\ConversionExport;
+use App\Models\ConversionExportAttempt;
 use App\Support\JobFailures;
 use App\Support\TenantContext;
 use Illuminate\Bus\Queueable;
@@ -45,23 +48,46 @@ class SendConversionExport implements ShouldQueue
         }
 
         $tenants->withTenant($export->tenant, function () use ($export, $registry) {
-            $exporter = $registry->get($export->platform);
+            $export = ConversionExport::query()->with('lead')->find($export->id);
+            $lead = $export?->lead;
+
+            if (! $export || ! $lead || $export->status === ConversionExport::SENT) {
+                return;
+            }
 
             $credentials = ConversionCredentials::for($export->platform);
 
-            if (! $exporter->isConfigured($credentials)) {
-                // Waiting, not failing. The sweep picks these up again once the
-                // workspace connects the account, including ones recorded
-                // months earlier.
+            // Every decision that needs no network call, made again now: consent can be withdrawn and a platform
+            // switched off after the outcome was recorded.
+            $verdict = OutcomeGate::evaluate($export, $lead, $credentials, checkCredentials: true);
+
+            if ($verdict['status'] !== ConversionExport::PENDING) {
                 $export->update([
-                    'status' => ConversionExport::AWAITING_CREDENTIALS,
+                    'status' => $verdict['status'],
+                    'blocked_reason' => $verdict['reason'],
+                    'consent_state' => OutcomeGate::consentState($lead),
                     'last_error' => null,
                 ]);
+
+                // A held-back outcome is written to the response log only when it is a refusal worth explaining.
+                if (in_array($verdict['status'], [ConversionExport::BLOCKED_CONSENT, ConversionExport::UNSUPPORTED], true)) {
+                    ConversionLedger::attempt($export, ConversionExportAttempt::BLOCKED, reason: $verdict['reason']);
+                }
 
                 return;
             }
 
-            $result = $exporter->send($export, $credentials);
+            // Claimed with one UPDATE: of two workers holding the same job only one gets a row back.
+            $claimed = ConversionExport::query()->whereKey($export->id)
+                ->whereIn('status', [ConversionExport::PENDING, ConversionExport::AWAITING_CREDENTIALS, ConversionExport::FAILED])
+                ->update(['status' => ConversionExport::SENDING, 'blocked_reason' => null]);
+
+            if ($claimed === 0) {
+                return;
+            }
+
+            $export->refresh();
+            $result = $registry->get($export->platform)->send($export, $credentials);
 
             $export->update([
                 'attempts' => $export->attempts + 1,
@@ -70,6 +96,16 @@ class SendConversionExport implements ShouldQueue
                 'last_error' => $result['ok'] ? null : ($result['error'] ?? 'Unknown error'),
                 'sent_at' => $result['ok'] ? now() : null,
             ]);
+
+            $httpStatus = $result['status'] ?? null;
+            ConversionLedger::attempt(
+                $export,
+                $result['ok'] ? ConversionExportAttempt::ACCEPTED : ($httpStatus === null ? ConversionExportAttempt::ERROR : ConversionExportAttempt::REJECTED),
+                $httpStatus,
+                null,
+                $result['ok'] ? ($result['response'] ?? null) : ($result['response'] ?? $result['error'] ?? null),
+                $result['summary'] ?? [],
+            );
 
             // Retried by the queue, not by a loop here, so the backoff applies.
             if (! $result['ok']) {

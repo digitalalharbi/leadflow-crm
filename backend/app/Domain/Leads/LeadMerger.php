@@ -46,8 +46,40 @@ class LeadMerger
 
     public function __construct(private LeadScoringService $scoring) {}
 
-    /** @return array{lead:Lead, moved:array<string,int>} */
-    public function merge(Lead $keep, Lead $duplicate, User $by): array
+    /** Two opportunities in different projects are two opportunities: merging them is allowed only when somebody says so. */
+    public static function crossProject(Lead $keep, Lead $duplicate): bool
+    {
+        return $keep->project_id !== null && $duplicate->project_id !== null && $keep->project_id !== $duplicate->project_id;
+    }
+
+    /**
+     * What a merge would do, without doing it: the history that follows, the fields that fill, the stage that wins.
+     *
+     * @return array{moves:array<string,int>,fills:list<string>,status_after:?string,cross_project:bool,same_person:bool,keep:array<string,mixed>,duplicate:array<string,mixed>}
+     */
+    public function preview(Lead $keep, Lead $duplicate): array
+    {
+        $this->guard($keep, $duplicate);
+
+        $moves = [];
+        foreach (self::MOVED as $table) {
+            $moves[$table] = DB::table($table)->where('lead_id', $duplicate->id)->count();
+        }
+
+        $fills = collect(self::FILL)->filter(fn (string $f) => $f !== 'phone' && blank($keep->{$f}) && filled($duplicate->{$f}))->values()->all();
+        $card = fn (Lead $l) => ['id' => $l->uuid, 'name' => $l->full_name, 'project_id' => $l->project_id, 'status' => $l->status?->value, 'created_at' => $l->created_at?->toIso8601String()];
+
+        return [
+            'moves' => array_filter($moves),
+            'fills' => $fills,
+            'status_after' => ($this->rank($duplicate->status) > $this->rank($keep->status) ? $duplicate->status : $keep->status)?->value,
+            'cross_project' => self::crossProject($keep, $duplicate),
+            'same_person' => $keep->contact_id !== null && $keep->contact_id === $duplicate->contact_id,
+            'keep' => $card($keep), 'duplicate' => $card($duplicate),
+        ];
+    }
+
+    private function guard(Lead $keep, Lead $duplicate): void
     {
         if ($keep->is($duplicate)) {
             throw new InvalidArgumentException('A lead cannot be merged into itself.');
@@ -55,6 +87,16 @@ class LeadMerger
 
         if ($keep->tenant_id !== $duplicate->tenant_id) {
             throw new InvalidArgumentException('Leads of different workspaces cannot be merged.');
+        }
+    }
+
+    /** @return array{lead:Lead, moved:array<string,int>} */
+    public function merge(Lead $keep, Lead $duplicate, User $by, bool $acrossProjects = false): array
+    {
+        $this->guard($keep, $duplicate);
+
+        if (self::crossProject($keep, $duplicate) && ! $acrossProjects) {
+            throw new InvalidArgumentException('These are opportunities in different projects; merging them needs an explicit confirmation.');
         }
 
         return DB::transaction(function () use ($keep, $duplicate, $by) {
@@ -138,6 +180,16 @@ class LeadMerger
 
             $dup->forceFill(['merged_into_id' => $keep->id, 'merged_at' => now()])->saveQuietly();
             $dup->delete();
+
+            // One person: the duplicate's contact (and any other opportunity under it) joins the kept lead's contact.
+            if ($dup->contact_id !== null && $dup->contact_id !== $fresh->contact_id) {
+                if ($fresh->contact_id === null) {
+                    $fresh->forceFill(['contact_id' => $dup->contact_id])->saveQuietly();
+                } else {
+                    DB::table('leads')->where('tenant_id', $keep->tenant_id)->where('contact_id', $dup->contact_id)->update(['contact_id' => $fresh->contact_id]);
+                    DB::table('contacts')->where('tenant_id', $keep->tenant_id)->where('id', $dup->contact_id)->delete();
+                }
+            }
 
             LeadActivity::create([
                 'lead_id' => $keep->id,

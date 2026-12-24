@@ -18,6 +18,13 @@ use Illuminate\Support\Facades\DB;
  */
 class LinkAnalytics
 {
+    /**
+     * How the numbers are counted, stated with them. Clicks are every counted tap (a robot, a preload and a double tap within
+     * seconds are not counted); unique visitors are an ESTIMATE — distinct browser ids, so one person on two devices, or with
+     * cookies cleared, is two, and a visitor who asked not to be followed is a click and not a visitor.
+     */
+    public const METHOD = ['clicks' => 'counted_taps', 'unique_visitors' => 'browser_estimate', 'cross_device' => false];
+
     /** The funnel, in order: what a visitor did, then what became of the lead. */
     public const FUNNEL = ['click', 'view', 'form_start', 'submit', 'qualified', 'interested', 'visit', 'reservation', 'won'];
 
@@ -35,6 +42,9 @@ class LinkAnalytics
 
         return [
             'counts' => $counts,
+            // Three different claims, never one number: a page said it loaded, a person's tap was counted, the server sent them on.
+            'stages' => ['visit' => $counts['landing_views'], 'tracked_click' => $counts['clicks'], 'redirect' => $counts['redirects'], 'filtered' => $counts['filtered']],
+            'method' => self::METHOD,
             'rates' => $this->rates($counts),
             'funnel' => $this->funnel($counts),
             'trend' => $this->trend($linkIds, $from, $to),
@@ -51,12 +61,14 @@ class LinkAnalytics
         $e = TrackingEvent::query()->whereIn('tracking_link_id', $linkIds)->whereBetween('occurred_at', [$from, $to])
             ->selectRaw("
                 count(*) filter (where event_type = 'click' or meta->>'via' = 'link') as clicks,
-                count(distinct visitor_id) as unique_visitors,
+                count(distinct visitor_id) filter (where event_type in ('click','whatsapp_click','call_click','visit')) as unique_visitors,
                 count(*) filter (where event_type = 'visit') as landing_views,
                 count(*) filter (where event_type = 'form_start') as form_starts,
                 count(*) filter (where event_type = 'form_submit') as form_submissions,
                 count(*) filter (where event_type = 'whatsapp_click') as whatsapp,
-                count(*) filter (where event_type = 'call_click') as calls
+                count(*) filter (where event_type = 'call_click') as calls,
+                count(*) filter (where event_type = 'redirect') as redirects,
+                count(*) filter (where event_type = 'filtered_click') as filtered
             ")->first();
 
         $leads = LeadFunnel::counts(Lead::query()->reorder()->whereIn('first_touch_link_id', $linkIds)->whereBetween('leads.created_at', [$from, $to]));
@@ -65,6 +77,8 @@ class LinkAnalytics
         return [
             'clicks' => (int) $e->clicks,
             'unique_visitors' => (int) $e->unique_visitors,
+            'redirects' => (int) $e->redirects,
+            'filtered' => (int) $e->filtered,
             'landing_views' => (int) $e->landing_views,
             'form_starts' => (int) $e->form_starts,
             'form_submissions' => (int) $e->form_submissions,
@@ -85,7 +99,7 @@ class LinkAnalytics
     /** @return array<string,mixed> */
     private function empty(): array
     {
-        return array_fill_keys(['clicks', 'unique_visitors', 'landing_views', 'form_starts', 'form_submissions', 'leads', 'qualified', 'interested', 'whatsapp', 'calls', 'appointments', 'visits', 'reservations', 'won'], 0) + ['revenue' => 0.0];
+        return array_fill_keys(['clicks', 'unique_visitors', 'redirects', 'filtered', 'landing_views', 'form_starts', 'form_submissions', 'leads', 'qualified', 'interested', 'whatsapp', 'calls', 'appointments', 'visits', 'reservations', 'won'], 0) + ['revenue' => 0.0];
     }
 
     /**

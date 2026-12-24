@@ -162,7 +162,7 @@ test.describe('Lead sources and landing pages', () => {
     const source = sources.sources.find((s) => s.id === page1.id)
     expect(source?.status).toBe('connected')
     expect(source?.leads).toBeGreaterThan(0)
-    expect(source?.path).toBe(`/l/${slug}`)
+    expect(source?.path).toBe(`/p/${slug}`)
 
     // Inside the project, with its tag and where it came from.
     const leads = await apiGet<{ phone: string | null; tags?: string[]; utm_source?: string | null; campaign_name?: string | null }[]>(admin, `/api/v1/leads?project_id=${projectId}&tag=riwaq&per_page=5`)

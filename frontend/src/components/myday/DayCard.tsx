@@ -36,7 +36,7 @@ export function DayCard({ item, snooze, now, onDone, onOutcome, onSnooze, onCall
   onCall: (item: DayItem, channel: 'call' | 'whatsapp') => void
   busy: boolean
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { Icon, color } = KIND_STYLE[item.kind]
   const [dx, setDx] = useState(0)
   const start = useRef<number | null>(null)
@@ -44,6 +44,9 @@ export function DayCard({ item, snooze, now, onDone, onOutcome, onSnooze, onCall
   const canSnooze = item.follow_up_id !== null && (item.kind === 'overdue' || item.kind === 'today')
 
   // The countdown keeps ticking from the deadline, not from the moment the list was fetched.
+  const slaTip = item.sla?.kind === 'first_contact' && item.sla.target_minutes && item.sla.basis
+    ? t('myDay.slaTip', { target: item.sla.target_minutes, time: new Date(item.sla.deadline).toLocaleTimeString(i18n.language, { hour: 'numeric', minute: '2-digit' }), basis: t(`myDay.slaBasis.${item.sla.basis}`) })
+    : item.sla ? t(`myDay.sla.${item.sla.kind}`) : undefined
   const left = item.sla ? Math.round((new Date(item.sla.deadline).getTime() - now) / 60_000) : null
   // The server's reading at fetch time only ever gets worse as the minutes pass, so it is a floor for what is shown.
   const state = item.sla?.state === 'done' ? 'done' : left === null ? null : left < 0 ? 'breached' : item.sla?.state !== 'ok' || left <= 5 ? 'due_soon' : 'ok'
@@ -102,7 +105,7 @@ export function DayCard({ item, snooze, now, onDone, onOutcome, onSnooze, onCall
             <span
               data-testid={`sla-${item.id}`}
               data-state={state}
-              title={t(`myDay.sla.${item.sla.kind}`)}
+              title={slaTip}
               className={cn(
                 'shrink-0 rounded-full px-2 py-0.5 text-[0.8125rem] font-semibold tabular-nums',
                 state === 'breached' && 'bg-[var(--color-danger)]/12 text-[var(--color-danger)]',
@@ -120,7 +123,7 @@ export function DayCard({ item, snooze, now, onDone, onOutcome, onSnooze, onCall
             className="pressable inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--brand)] px-3.5 text-[0.875rem] font-semibold text-[var(--brand-ink)]">
             <Phone className="size-4" aria-hidden />{t('myDay.call')}
           </a>
-          <a href={whatsappLink(item.whatsapp) ?? undefined} target="_blank" rel="noreferrer" onClick={() => onCall(item, 'whatsapp')} aria-label={t('myDay.whatsapp')} data-testid={`wa-${item.id}`}
+          <a href={whatsappLink(item.whatsapp, item.message?.full) ?? undefined} title={item.message ? t('myDay.withMessage') : undefined} target="_blank" rel="noreferrer" onClick={() => onCall(item, 'whatsapp')} aria-label={t('myDay.whatsapp')} data-testid={`wa-${item.id}`}
             className="pressable inline-flex size-9 items-center justify-center rounded-full bg-[var(--color-chrome-fill)] text-[var(--color-ink)]">
             <MessageCircle className="size-4" aria-hidden />
           </a>

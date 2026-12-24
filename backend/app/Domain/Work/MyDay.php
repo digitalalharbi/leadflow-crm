@@ -4,13 +4,17 @@ namespace App\Domain\Work;
 
 use App\Domain\Leads\InterestSla;
 use App\Domain\Leads\LeadCounters;
+use App\Domain\Sequences\SequenceMessage;
+use App\Domain\Sla\FirstContactDeadline;
 use App\Enums\Role;
 use App\Models\Appointment;
+use App\Models\ContactSequenceRun;
 use App\Models\FollowUp;
 use App\Models\Lead;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 
 /**
  * One person's day as one ordered queue, and the same day for a whole team.
@@ -68,7 +72,7 @@ final class MyDay
             $counts[$kind] = $total;
             $truncated = $truncated || $total > self::CAP;
 
-            foreach ($query->orderBy('leads.created_at')->limit(self::CAP)->get() as $lead) {
+            foreach ($query->with('project:id,name,automation_settings,scoring')->orderBy('leads.created_at')->limit(self::CAP)->get() as $lead) {
                 $rows[$lead->id] ??= ['lead' => $lead, 'kinds' => []];
                 $rows[$lead->id]['kinds'][] = $kind;
             }
@@ -93,8 +97,14 @@ final class MyDay
             ->whereIn('lead_id', array_keys($rows))
             ->orderBy('due_at')->get()->groupBy('lead_id')->map->first();
 
+        // The WhatsApp wording each lead's running contact sequence offers: one query for all of them.
+        $runs = ContactSequenceRun::query()->where('status', ContactSequenceRun::ACTIVE)->whereIn('lead_id', array_keys($rows))
+            ->with('sequence')->get()->keyBy('lead_id');
+        $settings = $user->tenant?->settings;
+        $company = $user->tenant?->branding?->company_name ?: $user->tenant?->name;
+
         $items = collect($rows)
-            ->map(fn (array $row) => $this->item($row, $followUps[$row['lead']->id] ?? null, $target, $now))
+            ->map(fn (array $row) => $this->item($row, $followUps[$row['lead']->id] ?? null, $target, $now, $settings, $runs[$row['lead']->id] ?? null, $user, $company))
             ->sortBy(fn (array $item) => [array_search($item['kind'], self::KINDS, true), $item['order_at']])
             ->values()
             ->map(fn (array $item) => collect($item)->except('order_at')->all())
@@ -201,7 +211,7 @@ final class MyDay
      * @param  array{lead:Lead,kinds:list<string>,appointment?:Appointment}  $row
      * @return array<string,mixed>
      */
-    private function item(array $row, ?FollowUp $followUp, int $target, CarbonInterface $now): array
+    private function item(array $row, ?FollowUp $followUp, int $target, CarbonInterface $now, $settings = null, ?ContactSequenceRun $run = null, ?User $user = null, ?string $company = null): array
     {
         /** @var Lead $lead */
         $lead = $row['lead'];
@@ -212,11 +222,11 @@ final class MyDay
         // The clock the person is racing: the first-contact target, or the interest window of a customer who is waiting.
         $sla = null;
 
-        if ($lead->first_contact_at === null && $lead->history_imported_at === null) {
-            $deadline = $lead->created_at->copy()->addMinutes($target);
-            $left = (int) $now->diffInMinutes($deadline, false);
-            $sla = ['kind' => 'first_contact', 'deadline' => $deadline->toIso8601String(), 'minutes_left' => $left,
-                'state' => $left < 0 ? 'breached' : ($left <= max(1, (int) floor($target / 4)) ? 'due_soon' : 'ok')];
+        $first = FirstContactDeadline::for($lead, $settings, Carbon::instance($now));
+
+        if ($first !== null) {
+            $sla = ['kind' => 'first_contact', 'deadline' => $first['deadline']->toIso8601String(), 'minutes_left' => $first['minutes_left'],
+                'state' => $first['state'], 'target_minutes' => $first['target_minutes'], 'basis' => $first['basis']];
         } elseif ($interest = InterestSla::for($lead, $now)) {
             $sla = ['kind' => 'interest', 'deadline' => $interest['deadline'], 'minutes_left' => $interest['minutes_left'], 'state' => $interest['state']];
         }
@@ -239,12 +249,22 @@ final class MyDay
             'kind' => $kind,
             'kinds' => $kinds->all(),
             'sla' => $sla,
+            // Words for the attempt the running sequence is on; null when no sequence runs or the customer opted out.
+            'message' => $run?->sequence ? $this->message($run, $lead, $user, $company) : null,
             'waiting_since' => $lead->last_customer_message_at?->toIso8601String(),
             'due_at' => ($kind === 'appointment' ? $visit?->scheduled_at : ($followUp?->due_at ?? $lead->next_follow_up_at))?->toIso8601String(),
             'follow_up_id' => $followUp?->uuid,
             'appointment_at' => $visit?->scheduled_at?->toIso8601String(),
             'order_at' => $orderAt->getTimestamp(),
         ];
+    }
+
+    /** @return ?array{text:string, footer:string, full:string} */
+    private function message(ContactSequenceRun $run, Lead $lead, ?User $user, ?string $company): ?array
+    {
+        $message = SequenceMessage::for($run->sequence, $lead, $user?->name, $company);
+
+        return $message['full'] === null ? null : ['text' => $message['text'], 'footer' => $message['footer'], 'full' => $message['full']];
     }
 
     /**

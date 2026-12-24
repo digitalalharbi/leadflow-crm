@@ -200,10 +200,13 @@ export function WhatsappSettingsCard() {
                 type="password"
                 autoComplete="off"
                 label={t('whatsapp.wslaToken')}
+                disabled={data.wsla_token_locked === true}
                 hint={
-                  data.has_wsla_token
-                    ? t('whatsapp.wslaTokenLast4', { last4: data.wsla_token_last4 ?? '' })
-                    : t('whatsapp.secretMissing')
+                  data.wsla_token_locked
+                    ? t('whatsapp.wslaTokenLocked')
+                    : data.has_wsla_token
+                      ? t('whatsapp.wslaTokenLast4', { last4: data.wsla_token_last4 ?? '' })
+                      : t('whatsapp.secretMissing')
                 }
                 placeholder={data.has_wsla_token ? '••••••••••••' : ''}
                 value={form.wsla_token}

@@ -10,6 +10,7 @@ use App\Domain\Platform\AppRotation;
 use App\Domain\Platform\PlatformAppCheck;
 use App\Domain\Platform\PlatformAudit;
 use App\Domain\Platform\PlatformSettings;
+use App\Domain\Platform\WslaPlatformStatus;
 use App\Domain\Sheets\GoogleOAuth;
 use App\Http\Controllers\Controller;
 use App\Models\PlatformSetting;
@@ -32,6 +33,7 @@ class PlatformSettingsController extends Controller
             'settings' => $this->settings->describe(),
             'callbacks' => $this->callbacks(),
             'apps' => $this->apps(),
+            'wsla' => app(WslaPlatformStatus::class)->describe(),
         ]);
     }
 
@@ -151,11 +153,21 @@ class PlatformSettingsController extends Controller
             $this->audit->log('platform.settings.updated', $request->user(), null, null, ['set' => $set, 'cleared' => $cleared, 'rotated' => $rotated, 'reapproval' => $reapproval]);
         }
 
+        // WSLA is shared by every workspace, so a change to it gets a named entry of its own: which keys, never a value.
+        $wslaTouched = array_values(array_filter(array_merge($set, $cleared), fn (string $k) => str_starts_with($k, 'wsla.')));
+        if ($wslaTouched !== []) {
+            $this->audit->log('platform.wsla.updated', $request->user(), null, null, [
+                'set' => array_values(array_intersect($set, $wslaTouched)),
+                'cleared' => array_values(array_intersect($cleared, $wslaTouched)),
+            ]);
+        }
+
         return ApiResponse::success([
             'groups' => PlatformSettings::groups(),
             'settings' => $this->settings->describe(),
             'callbacks' => $this->callbacks(),
             'apps' => $this->apps(),
+            'wsla' => app(WslaPlatformStatus::class)->describe(),
         ]);
     }
 

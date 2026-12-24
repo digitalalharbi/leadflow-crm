@@ -78,6 +78,11 @@ class WhatsappSettingsController extends Controller
             'is_active' => ['nullable', 'boolean'],
         ]);
 
+        // Who may enter or replace a WSLA token is the platform owner's policy. Locking it never touches a saved token.
+        if (filled($data['wsla_token'] ?? null) && config('services.wsla.token_policy') === 'locked') {
+            return ApiResponse::error('Entering a WSLA token is paused by the platform. Ask the platform owner.', null, 403);
+        }
+
         /*
          * One transaction around the whole save. Creating the row before
          * validating the number left a rejected first save behind as an orphan
@@ -95,6 +100,7 @@ class WhatsappSettingsController extends Controller
 
             $this->guardPhoneNumberIsNotClaimedElsewhere($data['phone_number_id'] ?? null, $integration);
 
+            $hadToken = filled(($integration->credentials ?? [])['wsla_token'] ?? null);
             $config = $integration->config ?? [];
             foreach (['phone_number_id', 'business_account_id'] as $key) {
                 if (array_key_exists($key, $data)) {
@@ -140,6 +146,11 @@ class WhatsappSettingsController extends Controller
                 ? Integration::CONNECTED
                 : Integration::CONFIGURATION_REQUIRED;
             $integration->save();
+
+            if (filled($data['wsla_token'] ?? null)) {
+                // That a token was entered or replaced, and by whom: the token itself and even its tail stay out of the trail.
+                $this->audit->log('integration.wsla_token_saved', $request->user(), $integration, ['replaced' => $hadToken]);
+            }
 
             // Which keys were set, never their values.
             $this->audit->log('integration.whatsapp_updated', $request->user(), $integration, [
@@ -397,6 +408,8 @@ class WhatsappSettingsController extends Controller
             'provider' => $config['provider'] ?? 'meta',
             // Presence and the last four characters, so a token can be told
             // apart from another; the value itself never leaves the database.
+            // The platform owner may pause entering or replacing a token; a saved one keeps working.
+            'wsla_token_locked' => config('services.wsla.token_policy') === 'locked',
             'has_wsla_token' => filled($credentials['wsla_token'] ?? null),
             'wsla_token_last4' => filled($credentials['wsla_token'] ?? null)
                 ? substr((string) $credentials['wsla_token'], -4)

@@ -51,11 +51,18 @@ return [
     /*
      * WSLA (api.wsla.io): an official WhatsApp API reseller. Only the address
      * and the timeout live here; each workspace brings its own connection
-     * token, stored encrypted on its integration row.
+     * token, stored encrypted on its integration row. The console may override
+     * every value below; with none saved these are what runs.
      */
     'wsla' => [
         'base_url' => env('WSLA_BASE_URL', 'https://api.wsla.io'),
         'timeout' => env('WSLA_TIMEOUT', 15),
+        // Set from the platform console (or here): null leaves each limit to the general WhatsApp one.
+        'messages_per_lead_per_minute' => env('WSLA_MESSAGES_PER_LEAD') !== null ? (int) env('WSLA_MESSAGES_PER_LEAD') : null,
+        // Where WSLA's own approval stands: submitted | approved. Empty until the owner records it.
+        'review_status' => env('WSLA_REVIEW_STATUS'),
+        // Who may enter or replace a workspace's token: admin | locked.
+        'token_policy' => env('WSLA_TOKEN_POLICY', 'admin'),
     ],
 
     'slack' => [

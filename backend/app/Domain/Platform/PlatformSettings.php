@@ -90,6 +90,16 @@ class PlatformSettings
         'google_sheets.picker_api_key' => ['google', self::SECRET, ['integrations.google_sheets.picker_api_key']],
         'google_sheets.project_number' => ['google', self::TEXT, ['integrations.google_sheets.picker_app_id'], ['regex:/^[0-9]{4,20}$/']],
 
+        // WSLA is a shared reseller, not an app each workspace registers: the platform owns where it is reached, how long
+        // a call may take, how fast one conversation may be written to, where its approval stands and who may enter a
+        // workspace's token. A workspace keeps its own number and its own write-only token; none of that lives here.
+        'wsla.base_url' => ['wsla', self::TEXT, ['services.wsla.base_url'], ['regex:/^https:\/\/[A-Za-z0-9][A-Za-z0-9.-]{0,200}(:[0-9]{2,5})?$/']],
+        'wsla.timeout' => ['wsla', self::INT, ['services.wsla.timeout'], ['min:3', 'max:60']],
+        'wsla.messages_per_lead_per_minute' => ['wsla', self::INT, ['services.wsla.messages_per_lead_per_minute'], ['min:1', 'max:60']],
+        'wsla.review_status' => ['wsla', self::TEXT, ['services.wsla.review_status'], ['in:submitted,approved']],
+        // admin: a workspace's admin may enter or replace its token. locked: nobody may until the owner opens it again; a token already saved keeps working.
+        'wsla.token_policy' => ['wsla', self::TEXT, ['services.wsla.token_policy'], ['in:admin,locked']],
+
         'outcome_feedback.meta' => ['outcome_feedback', self::BOOL, ['integrations.outcome_feedback.meta']],
         'outcome_feedback.google_ads' => ['outcome_feedback', self::BOOL, ['integrations.outcome_feedback.google_ads']],
         'outcome_feedback.tiktok' => ['outcome_feedback', self::BOOL, ['integrations.outcome_feedback.tiktok']],
@@ -151,6 +161,18 @@ class PlatformSettings
         return '••••'.(mb_strlen($value) > 8 ? mb_substr($value, -4) : '');
     }
 
+    /** @return list<string>|null The named values a setting may take, from its own `in:` rule. */
+    public static function options(string $key): ?array
+    {
+        foreach (self::REGISTRY[$key][3] ?? [] as $rule) {
+            if (str_starts_with($rule, 'in:')) {
+                return explode(',', substr($rule, 3));
+            }
+        }
+
+        return null;
+    }
+
     public static function groups(): array
     {
         return array_values(array_unique(array_map(fn ($d) => $d[0], self::REGISTRY)));
@@ -210,6 +232,8 @@ class PlatformSettings
                 'updated_at' => $saved[$key] ?? null,
                 'value' => $type === self::SECRET || $source === 'unset' || in_array($key, self::MASKED, true) ? null : config($path),
                 'mask' => in_array($key, self::MASKED, true) && $source !== 'unset' ? self::lastFour((string) config($path)) : null,
+                // A setting that is a choice between named values says which, so the console draws chips instead of a free box.
+                'options' => self::options($key),
             ];
         })->values()->all();
     }

@@ -9,6 +9,7 @@ use App\Domain\Calls\CallProviderRegistry;
 use App\Domain\Calls\Exceptions\CallCannotBePlaced;
 use App\Domain\Conversation\ConversationIntelligence;
 use App\Domain\Exports\LeadExportColumns;
+use App\Domain\Leads\ContactAttempts;
 use App\Domain\Leads\DuplicateFinder;
 use App\Domain\Leads\HandoffBrief;
 use App\Domain\Leads\InterestEngine;
@@ -695,6 +696,11 @@ class LeadController extends Controller
         ]);
 
         $call->forceFill($data + ['ended_at' => now()])->save();
+
+        // Somebody picking up is a reach; a call that rang out is not, and an unmeasured status says nothing.
+        if (in_array($data['status'], ['answered', 'completed'], true)) {
+            ContactAttempts::markReached($lead, $request->user());
+        }
 
         LeadSignal::dispatch($lead, 'lead.call_completed', ['call_status' => $data['status'], 'outcome' => $data['outcome'] ?? null], $request->user());
 

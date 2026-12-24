@@ -10,7 +10,6 @@ use App\Models\TenantSetting;
 use App\Models\User;
 use App\Services\Email\EmailManager;
 use App\Services\Whatsapp\WhatsappManager;
-use App\Services\Whatsapp\WhatsappProviderRegistry;
 use App\Services\Whatsapp\WhatsappSender;
 
 /**

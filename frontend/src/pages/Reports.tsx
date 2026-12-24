@@ -2,16 +2,15 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { LastUpdated } from '@/components/ui/LastUpdated'
-import { ChangePill, DashboardFunnel, FilterChips, pctChange } from '@/components/boards'
+import { DashboardFunnel, FilterChips, TrendsBoard, type TrendRow } from '@/components/boards'
 import { defaultPeriod, previousRange } from '@/lib/dateRange'
 import { platformColor } from '@/components/charts'
 import { DateRangeBar } from '@/components/ui/DateRangeBar'
-import { CalendarCheck, Download, Flame, PhoneCall, ShieldAlert, Target, Trophy, Users } from 'lucide-react'
-import { KpiCard, RingProgress } from '@/components/visual'
+import { Download, ShieldAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useEntitled } from '@/stores/auth'
 import { apiDownload, apiGet } from '@/lib/api'
-import { fetchCampaignQuality, fetchSalesPerformance } from '@/features/conversations'
+import { fetchCampaignQuality } from '@/features/conversations'
 import { fetchDrivers, type Drivers } from '@/features/drivers'
 import { MarketingSalesTab } from '@/components/reports/MarketingSalesTab'
 import { WeeklyReportsTab } from '@/components/reports/WeeklyReportsTab'
@@ -37,7 +36,6 @@ import {
 import {
   ChartCard, DriversBoard,
   DistributionBar,
-  ResponseTimeChart,
   TEMPERATURE_COLOR,
 } from '@/components/charts'
 import type { DashboardData, Project, Ref } from '@/types/api'
@@ -106,12 +104,6 @@ export function ReportsPage() {
     queryKey: ['reports-campaigns', filters],
     queryFn: () => fetchCampaignQuality(filters),
     enabled: tab === 'campaigns' || tab === 'platforms',
-  })
-
-  const performance = useQuery({
-    queryKey: ['reports-performance', filters],
-    queryFn: () => fetchSalesPerformance(filters),
-    enabled: tab === 'overview',
   })
 
   /*
@@ -210,7 +202,7 @@ export function ReportsPage() {
       </Card>
 
       {tab === 'overview' && (
-        <OverviewTab query={overview} before={overviewBefore.data} performance={performance} translateError={translateError} />
+        <OverviewTab query={overview} before={overviewBefore.data} translateError={translateError} range={{ from: dateFrom, to: dateTo }} previous={before} />
       )}
 
       {tab === 'campaigns' && (
@@ -377,17 +369,23 @@ function DriversTab({
   )
 }
 
-/** The same shape as the dashboard, because they answer the same question. */
+/**
+ * The overview as one board: the conversion funnel (overall rate, biggest leak, platform marks) over the period-against-previous
+ * trends, and the lead quality as a strip under them. The same components the dashboard, a live link and a saved report draw.
+ * A figure with no earlier period is a dash, never a fall; each rate is worked from the stage before it.
+ */
 function OverviewTab({
   query,
   before,
-  performance,
   translateError,
+  range,
+  previous,
 }: {
   query: ReturnType<typeof useQuery<DashboardData>>
   before?: DashboardData
-  performance: ReturnType<typeof useQuery>
   translateError: (error: unknown) => string
+  range: { from: string; to: string }
+  previous: { from: string; to: string } | null
 }) {
   const { t, i18n } = useTranslation()
   const data = query.data
@@ -399,87 +397,48 @@ function OverviewTab({
   if (query.isLoading || !data) {
     return (
       <div className="space-y-4">
-        <Skeleton className="h-24" />
         <Skeleton className="h-80" />
       </div>
     )
   }
 
-  const rates = (performance.data as { rates?: Record<string, number | null> } | undefined)?.rates
-
   /** How many leads reached a stage, which is what the funnel and rates mean. */
-  const stage = (key: string) => data.funnel.find((row) => row.key === key)?.count ?? 0
-  const beforeStage = (key: string) => before?.funnel.find((row) => row.key === key)?.count
+  const stage = (d: DashboardData | undefined, key: string) => d?.funnel.find((row) => row.key === key)?.count
+  const num = (v: number) => formatNumber(v, i18n.language)
+  const pct = (v: number) => `${v < 10 ? v.toFixed(1) : Math.round(v)}%`
+  const rows: TrendRow[] = [
+    { key: 'total', label: t('dashboard.totalLeads'), current: data.summary.total_leads, previous: before?.summary.total_leads, format: num },
+    { key: 'contacted', label: t('campaignQuality.contacted'), current: stage(data, 'contacted'), previous: stage(before, 'contacted'), format: num },
+    { key: 'qualified', label: t('dashboard.qualified'), current: stage(data, 'qualified'), previous: stage(before, 'qualified'), format: num },
+    { key: 'hot', label: t('dashboard.hotLeads'), current: data.summary.hot_leads, previous: before?.summary.hot_leads, format: num },
+    { key: 'appointment', label: t('dashboard.appointments'), current: stage(data, 'appointment'), previous: stage(before, 'appointment'), format: num },
+    { key: 'won', label: t('dashboard.won'), current: stage(data, 'won'), previous: stage(before, 'won'), format: num },
+    { key: 'conversion', label: t('boards.overall'), current: data.summary.conversion_rate, previous: before?.summary.conversion_rate, format: pct },
+    { key: 'lost', label: t('dashboard.lost'), current: data.summary.lost, previous: before?.summary.lost, format: num, invert: true },
+  ]
 
   return (
-    <div className="space-y-4">
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        {/*
-          Every stage figure here comes from the funnel, because the rates
-          directly beneath them are computed the same way: a card reading
-          "qualified 31" above a rate of 41.7% of 180 is two measurements
-          wearing one word. The dashboard's summary counts leads *sitting in* a
-          stage, which is the right question there and the wrong one here.
-        */}
-        {([
-          ['total', t('dashboard.totalLeads'), Users, 'neutral', data.summary.total_leads, before?.summary.total_leads, '/leads', data.timeline.map((p) => p.leads)],
-          ['contacted', t('campaignQuality.contacted'), PhoneCall, 'neutral', stage('contacted'), before ? beforeStage('contacted') : undefined, '/leads?status[]=contacted', undefined],
-          ['qualified', t('dashboard.qualified'), Target, 'good', stage('qualified'), before ? beforeStage('qualified') : undefined, '/leads?status[]=qualified', data.timeline.map((p) => p.qualified)],
-          ['hot', t('dashboard.hotLeads'), Flame, 'bad', data.summary.hot_leads, before?.summary.hot_leads, '/leads?temperature[]=hot', undefined],
-          ['appointment', t('dashboard.appointments'), CalendarCheck, 'warn', stage('appointment'), before ? beforeStage('appointment') : undefined, '/leads?status[]=appointment', undefined],
-          ['won', t('dashboard.won'), Trophy, 'good', stage('won'), before ? beforeStage('won') : undefined, '/leads?status[]=won', data.timeline.map((p) => p.won)],
-        ] as const).map(([key, label, icon, tone, value, was, to, spark]) => (
-          <KpiCard key={key} testId={`report-kpi-${key}`} label={label} icon={icon} tone={tone} value={formatNumber(value, i18n.language)} to={to}
-            spark={spark ? [...spark] : undefined} delta={before ? <ChangePill change={pctChange(value, was)} /> : undefined} />
-        ))}
-      </section>
-
-      {/* Each rate as a ring: how much of the stage before made it to this one. */}
-      {rates && (
-        <Card>
-          <div data-testid="report-rates" className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-5">
-            {([
-              ['contact_rate', 'campaignQuality.contactRate'],
-              ['reply_rate', 'campaignQuality.replyRate'],
-              ['qualification_rate', 'campaignQuality.qualificationRate'],
-              ['appointment_rate', 'campaignQuality.appointmentRate'],
-              ['win_rate', 'campaignQuality.winRate'],
-            ] as const).map(([key, label]) => (
-              <div key={key} className="flex items-center gap-3">
-                <RingProgress value={rates[key] ?? 0} size={64} thickness={7} tone={(rates[key] ?? 0) >= 50 ? 'good' : (rates[key] ?? 0) >= 20 ? 'warn' : 'bad'} label={t(label)}>
-                  <span className="text-[1rem] font-extrabold tabular-nums" dir="ltr">{rates[key] === null || rates[key] === undefined ? '—' : `${rates[key]}%`}</span>
-                </RingProgress>
-                <p className="text-[1rem] font-medium">{t(label)}</p>
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
-
-      <section className="grid gap-4 lg:grid-cols-2">
-        <ChartCard title={t('dashboard.funnelTitle')} height={320}>
-          <DashboardFunnel funnel={data.funnel} byPlatform={data.charts.by_platform} />
-        </ChartCard>
-
-        <div className="grid gap-4">
-          <ChartCard title={t('dashboard.qualityTitle')} height={120}>
-            <DistributionBar
-              segments={data.quality.map((segment) => ({
-                key: segment.key,
-                label: t(`temperature.${segment.key}`),
-                count: segment.count,
-                share: segment.share,
-                color: TEMPERATURE_COLOR[segment.key],
-                to: `/leads?temperature[]=${segment.key}`,
-              }))}
-            />
-          </ChartCard>
-
-          <ChartCard title={t('dashboard.responseTitle')} height={160}>
-            <ResponseTimeChart data={data.response_time} />
-          </ChartCard>
-        </div>
-      </section>
-    </div>
+    <Card className="min-w-0 space-y-4 p-4" data-testid="report-overview">
+      <DashboardFunnel funnel={data.funnel} byPlatform={data.charts.by_platform} />
+      <div className="border-t border-[var(--color-line)] pt-3">
+        <TrendsBoard
+          rows={rows}
+          currentLabel={`${range.from} → ${range.to}`}
+          previousLabel={previous ? `${previous.from} → ${previous.to}` : '—'}
+          testId="report-trends"
+        />
+      </div>
+      <DistributionBar
+        testId="report-quality"
+        segments={data.quality.map((segment) => ({
+          key: segment.key,
+          label: t(`temperature.${segment.key}`),
+          count: segment.count,
+          share: segment.share,
+          color: TEMPERATURE_COLOR[segment.key],
+          to: `/leads?temperature[]=${segment.key}`,
+        }))}
+      />
+    </Card>
   )
 }

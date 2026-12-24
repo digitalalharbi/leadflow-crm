@@ -148,7 +148,7 @@ test.describe('الحملات — the campaign command center', () => {
   test('a project opens into its own campaigns, priced and qualified', async ({ page }) => {
     await page.goto('/projects')
     await page.locator('a[href^="/projects/"]').first().click()
-    await openReportTab(page, 'campaigns')
+    await page.getByTestId('tab-campaigns').click()
 
     const cards = page.getByTestId('project-campaign-cards').getByTestId('campaign-card')
     await expect(cards.first()).toBeVisible()

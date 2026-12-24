@@ -124,7 +124,7 @@ test.describe('SaaS', () => {
     await signInPlatform(page, OWNER)
     await page.getByTestId(`tenant-row-${ALPHA.slug}`).click()
 
-    const panel = page.getByRole('dialog')
+    const panel = page.getByTestId('tenant-detail')
     await panel.getByTestId('support-reason').fill('E2E ticket: check the import')
     await panel.getByTestId('support-enter').click()
 

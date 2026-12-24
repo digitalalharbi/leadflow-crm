@@ -478,6 +478,7 @@ Route::prefix('v1')->group(function () {
             // The communication centre: a person's whole timeline, and where each channel stands.
             Route::get('/leads/{uuid}/timeline', [CommunicationsController::class, 'timeline']);
             Route::get('/communications/channels', [CommunicationsController::class, 'channels']);
+            Route::get('/communications/centre', [CommunicationsController::class, 'centre']);
 
             // Every conversation in one list
             Route::get('/inbox', [InboxController::class, 'index']);

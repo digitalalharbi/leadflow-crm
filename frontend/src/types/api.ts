@@ -245,6 +245,8 @@ export interface LeadMessage {
   /** Sent by the system (a rule or an auto-reply), not by a person on the team. */
   automated?: boolean
   scheduled_for?: string | null
+  /** Held back by quiet hours: the message waits for `until`, it is not lost. */
+  deferred?: { code: 'quiet_hours'; until: string | null; from?: string | null } | null
   sent_at: string | null
   delivered_at: string | null
   read_at: string | null

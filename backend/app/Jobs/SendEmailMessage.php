@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Domain\Mail\DeliveryResult;
 use App\Domain\Mail\OutboundEmail;
+use App\Domain\Messaging\QuietHoursDeferral;
 use App\Enums\ActivityType;
 use App\Enums\MessageStatus;
 use App\Models\Lead;
@@ -68,6 +69,15 @@ class SendEmailMessage implements ShouldQueue
         }
 
         $tenants->withTenant($lead->tenant, function () use ($manager, $links, $activities, $message, $lead) {
+            // A timed send (scheduled, or a campaign step) that fell due in quiet hours waits for their end, on the same row.
+            if (($until = app(QuietHoursDeferral::class)->deferIfQuiet($message, $lead)) !== null) {
+                if (config('queue.default') !== 'sync') {
+                    self::dispatch($message->id)->delay($until);
+                }
+
+                return;
+            }
+
             // Checked again, not assumed from when it was queued: an unsubscribe
             // between the click and the send must win.
             if (! $lead->acceptsEmail()) {

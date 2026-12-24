@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Domain\Messaging\QuietHoursDeferral;
 use App\Enums\MessageStatus;
 use App\Models\Lead;
 use App\Models\LeadMessage;
@@ -54,6 +55,15 @@ class SendScheduledWhatsappMessage implements ShouldQueue
         $tenants->withTenant($lead->tenant, function () use ($sender, $message, $lead) {
             // Re-read inside the workspace: the scope now applies, and a cancel that raced this job wins.
             $fresh = LeadMessage::query()->find($message->id);
+
+            if ($fresh && ($until = app(QuietHoursDeferral::class)->deferIfQuiet($fresh, Lead::query()->find($lead->id) ?? $lead))) {
+                // Due inside quiet hours: the same row waits for their end, and one job comes back for it.
+                if (config('queue.default') !== 'sync') {
+                    self::dispatch($fresh->id)->delay($until);
+                }
+
+                return;
+            }
 
             if ($fresh) {
                 $sender->deliverScheduled($fresh, Lead::query()->find($lead->id) ?? $lead);

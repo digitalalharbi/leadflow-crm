@@ -2176,7 +2176,7 @@ export default {
     blocks: 'أجزاء إضافية (اسحب لترتيبها)', moveUp: 'أعلى', moveDown: 'أسفل', block: { heading: 'عنوان', text: 'نص', button: 'زر', image: 'صورة', divider: 'فاصل' },
     subject: 'الموضوع', heading: 'العنوان داخل الرسالة', buttonLabel: 'نص الزر', buttonUrl: 'رابط الزر', accent: 'لون الرسالة', brandAccent: 'لون الشركة', showLogo: 'إظهار الشعار',
     preview: 'المعاينة', write: 'الكتابة', device: 'الجهاز', phone: 'جوال', desktop: 'حاسوب', dropped: 'هذي المتغيّرات غير متاحة وتنحذف قبل الإرسال: {{list}}', previewNote: 'معاينة ببيانات تجريبية', test: 'إرسال تجربة لي', testSent: 'أُرسلت التجربة إلى {{email}}', confirmDelete: 'حذف هذا النموذج؟',
-    all: 'الكل', logEmpty: 'ما فيه رسائل', logEmptyHint: 'تظهر هنا كل رسالة تُرسل لعميل وحالتها.', schedule: 'وقت الإرسال (اختياري)', cancelSchedule: 'إلغاء الإرسال', scheduledFor: 'مجدولة {{time}}',
+    all: 'الكل', quietDeferred: 'ساعات الهدوء، ترسل {{time}}', logEmpty: 'ما فيه رسائل', logEmptyHint: 'تظهر هنا كل رسالة تُرسل لعميل وحالتها.', schedule: 'وقت الإرسال (اختياري)', cancelSchedule: 'إلغاء الإرسال', scheduledFor: 'مجدولة {{time}}',
     status: { pending: 'بانتظار الإرسال', sent: 'أُرسلت', delivered: 'وصلت', read: 'فُتحت', failed: 'لم تُرسل' },
   },
   templates: {
@@ -3442,7 +3442,7 @@ export default {
     conversation: 'المحادثة',
     noMessages: 'ما فيه رسائل بعد',
     when: 'وقت الإرسال', when_now: 'الحين', when_hour: 'بعد ساعة', when_tomorrow: 'بكرة ٩ص', when_custom: 'وقت محدد',
-    automated: 'تلقائي', schedule: 'جدولة', scheduledFor: 'مجدولة {{time}}', cancelSchedule: 'إلغاء الإرسال',
+    automated: 'تلقائي', schedule: 'جدولة', quietDeferred: 'ساعات الهدوء، ترسل {{time}}', scheduledFor: 'مجدولة {{time}}', cancelSchedule: 'إلغاء الإرسال',
     noMessagesHint: 'ابدأ المحادثة برسالة واتساب.',
     send: 'إرسال',
     suggestReply: 'اقترح ردًا', sendVia: 'إرسال عبر مهتم',

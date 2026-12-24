@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, Ban, Bot, Check, CheckCheck, Clock, ExternalLink, Send, X } from 'lucide-react'
+import { AlertTriangle, Ban, Bot, Check, CheckCheck, Clock, ExternalLink, Moon, Send, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   cancelScheduledWhatsapp, fetchLeadMessages, fetchMessageTemplates, fetchWhatsappCapability,
@@ -309,6 +309,11 @@ function MessageBubble({ message, onCancel }: { message: LeadMessage; onCancel: 
           {outbound && <StatusMark message={message} />}
         </div>
 
+        {message.status === 'pending' && message.deferred?.until && (
+          <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-[var(--color-surface-sunken)] px-2 py-0.5 text-[0.8125rem] text-[var(--color-ink-muted)]" data-testid="message-quiet-deferred">
+            <Moon className="size-3" aria-hidden />{t('whatsapp.quietDeferred', { time: formatDateTime(message.deferred.until) })}
+          </p>
+        )}
         {message.status === 'pending' && message.scheduled_for && new Date(message.scheduled_for) > new Date() && (
           <p className="mt-1 flex flex-wrap items-center gap-2 text-[0.8125rem] text-[var(--color-ink-muted)]" data-testid="message-scheduled">
             <Clock className="size-3" aria-hidden />

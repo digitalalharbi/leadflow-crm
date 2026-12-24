@@ -50,6 +50,7 @@ class EmailMessageController extends Controller
                 'status' => $m->status?->value,
                 'failure_reason' => $m->failure_reason,
                 'scheduled_for' => $m->scheduled_for?->toIso8601String(),
+                'deferred' => $m->status?->value === 'pending' && ($m->context['deferred']['code'] ?? null) !== null ? ['code' => $m->context['deferred']['code'], 'until' => $m->scheduled_for?->toIso8601String()] : null,
                 'sent_at' => $m->sent_at?->toIso8601String(),
                 'read_at' => $m->read_at?->toIso8601String(),
                 'created_at' => $m->created_at?->toIso8601String(),

@@ -11,9 +11,12 @@ test.describe('Dashboard', () => {
     const board = page.getByTestId('dashboard-board')
     await expect(board).toBeVisible()
 
-    // Each figure lives once, as a tile that opens the list it counts.
-    for (const key of ['total', 'new', 'hot', 'qualified', 'appointments', 'won', 'conversion', 'due', 'overdue', 'awaiting']) {
+    // Each figure lives once: the period tiles, and the decision cards that open the list they count.
+    for (const key of ['total', 'new']) {
       await expect(board.getByTestId(`kpi-${key}`), key).toBeVisible()
+    }
+    for (const key of ['sla', 'hot', 'tasks', 'movement']) {
+      await expect(board.getByTestId(`now-${key}`), key).toBeVisible()
     }
     for (const id of ['funnel-card', 'funnel-leak', 'sla-ring', 'work-queue', 'home-performance', 'lead-flow']) {
       await expect(board.getByTestId(id), id).toBeVisible()
@@ -36,26 +39,26 @@ test.describe('Dashboard', () => {
     expect(value).toBeGreaterThan(0)
   })
 
-  test('each daily tile links to the list it names', async ({ page }) => {
-    await page.getByTestId('kpi-overdue').click()
+  test('each decision card links to the list it names', async ({ page }) => {
+    await page.getByTestId('now-tasks-go').click()
     await expect(page).toHaveURL(/\/follow-ups\?bucket=overdue/)
     await expect(page.getByRole('button', { name: /متأخرة/ })).toBeVisible()
 
     await page.goBack()
 
-    await page.getByTestId('kpi-hot').click()
+    await page.getByTestId('now-hot-go').click()
     // The hot tile counts the 'hot' rule of LeadCounters (open leads only); the named view applies the same rule.
     await expect(page).toHaveURL(/\/leads\?view=hot$/)
     await expect(page.getByRole('heading', { name: 'العملاء المحتملون', level: 1 })).toBeVisible()
   })
 
-  test('the overdue tile count matches the follow-ups page', async ({ page }) => {
-    const tile = page.getByTestId('kpi-overdue')
+  test('the overdue card count matches the follow-ups page', async ({ page }) => {
+    const tile = page.getByTestId('now-tasks-count')
     const tileCount = Number(((await tile.textContent()) ?? '').replace(/\D/g, ''))
 
     expect(tileCount).toBe(FOLLOW_UPS.overdue)
 
-    await tile.click()
+    await page.getByTestId('now-tasks-go').click()
     await expect(page.getByRole('button', { name: `متأخرة ${FOLLOW_UPS.overdue}` })).toBeVisible()
   })
 

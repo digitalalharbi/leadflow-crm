@@ -19,7 +19,8 @@ export interface CompanyMetrics {
   hot: number
   won: number
   new_30d: number
-  conversion_rate: number
+  /** Null when the company has no leads: nothing measured, shown as a dash. */
+  conversion_rate: number | null
 }
 
 export interface CompanyProjectRow {
@@ -32,7 +33,8 @@ export interface CompanyProjectRow {
   hot: number
   won: number
   new_30d: number
-  conversion_rate: number
+  /** Null when the company has no leads: nothing measured, shown as a dash. */
+  conversion_rate: number | null
 }
 
 export interface CompaniesResponse {
@@ -52,9 +54,10 @@ export function fetchCompanies(all = false) {
 export function useCompanies() {
   // Not asked by a role the permission matrix refuses (marketing got a 403 on every page). The long-standing roles
   // keep reading the companies they belong to — a rep's company label comes from here.
-  // A person the matrix describes (a built role) is asked only when it grants companies; the base role decides only where
-  // no matrix came with the account.
-  const allowed = useAuth((s) => !s.isSuperAdmin && (can.has(s.user, 'companies.view') || (!s.user?.permissions && ['admin', 'manager', 'sales'].includes(s.user?.role ?? ''))))
+  // A person the matrix decides (a role the workspace built, or one of the specialised roles) is asked only when it grants
+  // companies. The three long-standing roles without a built role are not matrix-governed on the server — every sign-in
+  // carries their permission list all the same, so its presence says nothing — and always read their own companies.
+  const allowed = useAuth((s) => !s.isSuperAdmin && (can.has(s.user, 'companies.view') || (!s.user?.access_role && ['admin', 'manager', 'sales'].includes(s.user?.role ?? ''))))
 
   return useQuery({
     queryKey: COMPANIES_KEY,

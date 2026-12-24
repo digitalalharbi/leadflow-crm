@@ -104,7 +104,9 @@ test.describe('Interested queue — اعمل الآن', () => {
 
     await page.getByTestId('outcome-not_interested').click()
     // A loss is recorded with its reason.
-    await page.getByTestId('outcome-lost-reason').locator('[role=radio],[role=option]').first().click()
+    // The reasons are a picker once there are more than a few: wait for it (until they load there is only the placeholder chip).
+    await page.getByTestId('outcome-lost-reason-trigger').click()
+    await page.locator('[data-testid^="outcome-lost-reason-option-"]:not([data-testid$="-option-"])').first().click()
     await page.getByTestId('outcome-details-save').click()
     await expect(page.getByTestId('work-empty')).toBeVisible()
   })

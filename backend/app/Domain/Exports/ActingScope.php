@@ -17,12 +17,17 @@ class ActingScope
 {
     public function __construct(private ResolveCompanyContext $companies, private ResolveProjectScope $projects, private CompanyContext $companyContext, private ProjectContext $projectContext) {}
 
-    public function run(User $user, ?string $companyUuid, callable $work): mixed
+    public function run(User $user, ?string $companyUuid, callable $work, ?string $projectUuid = null): mixed
     {
         $request = Request::create('/api/v1/exports', 'POST');
 
         if (filled($companyUuid)) {
             $request->headers->set(ResolveCompanyContext::HEADER, $companyUuid);
+        }
+
+        // The one project they were looking at, when they chose one: it only ever narrows, exactly as in a request.
+        if (filled($projectUuid)) {
+            $request->headers->set('X-Project-Id', $projectUuid);
         }
 
         $result = null;
@@ -32,6 +37,10 @@ class ActingScope
         // role that may not read them) must see this person, not nobody.
         $previous = app()->bound('request') ? app('request') : null;
         app()->instance('request', $request);
+        // After the binding, not before: rebinding 'request' makes the framework replace the request's user resolver with
+        // the auth guard's, and in a worker (no session, no token) the guard knows nobody — the middleware below would then
+        // see no user and apply no company or project limit at all.
+        $request->setUserResolver(fn () => $user);
 
         // After the binding: binding a request replaces its user resolver with the guard's, which knows nobody here.
         $request->setUserResolver(fn () => $user);

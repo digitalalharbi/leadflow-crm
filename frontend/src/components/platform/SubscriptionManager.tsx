@@ -37,6 +37,7 @@ export function SubscriptionManager({ tenantId }: { tenantId: string }) {
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ['platform-subscription', tenantId] })
     void queryClient.invalidateQueries({ queryKey: ['platform-tenants'] })
+    void queryClient.invalidateQueries({ queryKey: ['platform-org-board'] })
     void queryClient.invalidateQueries({ queryKey: ['platform-dashboard'] })
     void queryClient.invalidateQueries({ queryKey: ['platform-tenant', tenantId] })
   }

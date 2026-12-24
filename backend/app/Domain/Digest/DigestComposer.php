@@ -72,7 +72,7 @@ class DigestComposer
         $target = (int) (TenantSetting::query()->value('first_contact_target_minutes') ?? 30);
         $uncontacted = LeadCounters::apply($leads(), 'awaiting_contact', 'UTC', $target)->count();
         $hot = LeadCounters::apply($leads(), 'hot')->count();
-        $interested = $leads()->whereNotIn('leads.status', $closed)->whereIn('leads.interest_level', InterestEngine::INTERESTED)->orderBy('leads.interest_level_changed_at')->limit(300)->get(['leads.id', 'leads.uuid', 'leads.tenant_id', 'leads.project_id', 'leads.status', 'leads.full_name', 'leads.interest_level', 'leads.interest_level_changed_at', 'leads.interest_at', 'leads.last_customer_message_at', 'leads.last_contact_at', 'leads.created_at']);
+        $interested = $leads()->with('project:id,scoring,automation_settings')->whereNotIn('leads.status', $closed)->whereIn('leads.interest_level', InterestEngine::INTERESTED)->orderBy('leads.interest_level_changed_at')->limit(300)->get(['leads.id', 'leads.uuid', 'leads.tenant_id', 'leads.project_id', 'leads.status', 'leads.full_name', 'leads.interest_level', 'leads.interest_level_changed_at', 'leads.interest_at', 'leads.last_customer_message_at', 'leads.last_contact_at', 'leads.created_at']);
         $late = $interested->filter(fn (Lead $l) => (InterestSla::for($l)['state'] ?? null) === 'breached');
 
         $followUps = FollowUp::query()->pending()->where('due_at', '<', now())->when(! $user->seesAllLeads(), fn ($q) => $q->where('assigned_to', $user->id))->count();

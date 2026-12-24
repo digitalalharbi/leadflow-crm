@@ -40,19 +40,23 @@ test.describe('Command center', () => {
   })
 
   test('an attention row leads to the place that fixes it', async ({ page }) => {
-    // The overdue figure is a tile of the one board; it opens the follow-ups it counts.
-    await page.getByTestId('kpi-overdue').click()
+    // The overdue figure is a card of the now board; it opens the follow-ups it counts.
+    await page.getByTestId('now-tasks-go').click()
     await expect(page).toHaveURL(/\/follow-ups\?bucket=overdue/)
   })
 
-  test('the period figures are still on the first screen', async ({ page }) => {
-    const box = await page.getByTestId('kpi-total').boundingBox()
+  test('the decision board is on the first screen and the period figures follow it directly', async ({ page }) => {
+    // The home opens on the decision board (what needs this person now); the period figures are the next block,
+    // never buried: right under the board and within the second screen, not past the charts.
     const viewport = page.viewportSize()
+    const board = await page.getByTestId('now-board').boundingBox()
+    const box = await page.getByTestId('kpi-total').boundingBox()
 
+    expect(board).not.toBeNull()
     expect(box).not.toBeNull()
-    // Top of the figures inside the viewport — the command panel must not
-    // push them below the fold.
-    expect(box!.y).toBeLessThan(viewport!.height)
+    expect(board!.y).toBeLessThan(viewport!.height)
+    expect(box!.y).toBeGreaterThanOrEqual(board!.y + board!.height - 1)
+    expect(box!.y).toBeLessThan(viewport!.height * 2)
   })
 
   test('shows the product name and nothing else', async ({ page }) => {

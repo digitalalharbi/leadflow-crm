@@ -28,6 +28,8 @@ class ReportTemplates
         'comparison',
         // Sales intelligence: the headline figures, the same figures cut three ways, why leads were lost, and what automation did.
         'sales_intel', 'sales_breakdown', 'loss_reasons', 'automation_share',
+        // What the spend became: lead quality along the whole chain, and marketing against sales by platform, project or company.
+        'quality', 'marketing_sales',
     ];
 
     /**
@@ -53,6 +55,8 @@ class ReportTemplates
         'sales_breakdown' => ['type' => 'table', 'metrics' => SalesIntelligence::FIGURES, 'money_metrics' => ['cpl', 'cost_per_opportunity', 'revenue', 'avg_deal']],
         'loss_reasons' => ['type' => 'chart', 'metrics' => []],
         'automation_share' => ['type' => 'chart', 'metrics' => ['share', 'events', 'leads', 'tasks', 'takeover_rate', 'estimated_minutes']],
+        'quality' => ['type' => 'chart', 'metrics' => ['leads', 'valid', 'contactable', 'engaged', 'qualified', 'appointments', 'won', 'spend', 'cpl', 'cpql', 'cac', 'roas', 'revenue', 'qualified_rate'], 'money_metrics' => ['spend', 'cpl', 'cpql', 'cac', 'roas', 'revenue']],
+        'marketing_sales' => ['type' => 'chart', 'metrics' => ['leads', 'qualified', 'won', 'spend', 'cpl', 'cpql', 'cac', 'roas', 'revenue', 'qualified_rate'], 'money_metrics' => ['spend', 'cpl', 'cpql', 'cac', 'roas', 'revenue']],
         'comparison' => ['type' => 'table', 'metrics' => ['leads', 'interested', 'visits', 'reservations', 'won', 'spend', 'cpl', 'cac', 'roas', 'revenue'], 'money_metrics' => ['spend', 'cpl', 'cac', 'roas', 'revenue']],
     ];
 
@@ -87,7 +91,7 @@ class ReportTemplates
     ];
 
     /** What a partner's report may never carry, whatever was switched on: the company's own cost and other people's data. */
-    public const NOT_FOR_PARTNERS = ['kpi_cost', 'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking', 'sales_intel', 'sales_breakdown', 'loss_reasons', 'automation_share'];
+    public const NOT_FOR_PARTNERS = ['kpi_cost', 'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking', 'sales_intel', 'sales_breakdown', 'loss_reasons', 'automation_share', 'quality', 'marketing_sales'];
 
     /**
      * Every section's descriptor: what it is and which figures it can carry. Built from SECTIONS so a

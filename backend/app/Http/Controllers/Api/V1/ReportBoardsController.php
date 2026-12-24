@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Access\Permissions;
+use App\Domain\Campaigns\QualityBreakdown;
+use App\Domain\Reports\AnalyticsBoards;
 use App\Domain\Reports\LiveReport;
 use App\Domain\Reports\ReportTemplates;
 use App\Http\Controllers\Controller;
@@ -30,7 +32,7 @@ use Illuminate\Validation\Rule;
 class ReportBoardsController extends Controller
 {
     /** What this endpoint can build: the legacy tabs that now run on the shared boards. */
-    public const SECTIONS = ['platforms', 'campaigns', 'sources', 'loss_reasons', 'team', 'funnel'];
+    public const SECTIONS = ['platforms', 'campaigns', 'sources', 'loss_reasons', 'team', 'funnel', 'quality', 'marketing_sales'];
 
     public function __invoke(Request $request)
     {
@@ -39,7 +41,9 @@ class ReportBoardsController extends Controller
         abort_if($user->isExternal(), 403);
 
         $data = $request->validate([
-            'sections' => ['required', 'array', 'min:1', 'max:6'],
+            'sections' => ['required', 'array', 'min:1', 'max:8'],
+            // How the two chain sections are cut; a saved or live report carries the default.
+            'level' => ['nullable', Rule::in(QualityBreakdown::LEVELS)], 'group' => ['nullable', Rule::in(AnalyticsBoards::GROUPS)],
             'sections.*' => ['string', Rule::in(self::SECTIONS)],
             'date_from' => ['nullable', 'date_format:Y-m-d'], 'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],
             'days' => ['nullable', 'integer', 'min:1', 'max:365'],
@@ -56,6 +60,8 @@ class ReportBoardsController extends Controller
         $filters = array_filter([
             'platforms' => array_values($data['platform'] ?? []) ?: null,
             'owner' => $owner?->id,
+            'level' => $data['level'] ?? null,
+            'group' => $data['group'] ?? null,
         ]);
         if (isset($data['date_from'], $data['date_to'])) {
             abort_if(CarbonImmutable::parse($data['date_from'])->diffInDays(CarbonImmutable::parse($data['date_to'])) > 365, 422, 'A report covers at most a year.');

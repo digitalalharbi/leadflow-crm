@@ -2,19 +2,20 @@ import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import {
-  AlarmClock, AlertTriangle, ArrowUpRight, BellRing, CalendarCheck, CalendarClock, Coins, Flame, Gauge, Inbox, KeyRound, Megaphone,
-  PhoneOff, Radar, Rocket, Snowflake, Sparkles, Target, TrendingUp, UserPlus, Users2, Workflow, Bot, BadgeCheck, Trophy,
+  ArrowUpRight, BellRing, CalendarCheck, CalendarClock, Coins, Flame, Gauge, Inbox, KeyRound, Megaphone,
+  Radar, Rocket, Snowflake, Sparkles, Target, UserPlus, Users2, Workflow, Bot, Table2, BarChart3,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Gate } from '@/components/access/Gate'
 import { Skeleton } from '@/components/ui'
-import { LeadFlowChart, FLOW_SERIES, type FlowSeries, platformColor } from '@/components/charts'
+import { ChartDataTable, LeadFlowChart, FLOW_SERIES, type FlowSeries, platformColor } from '@/components/charts'
 import { MiniTrend } from '@/components/charts/MiniTrend'
 import {
   ChangePill, DashboardFunnel, Hint, OptionChips, RankedRingBoard, pctChange, type RankedMetric, type RankedRow,
 } from '@/components/boards'
 import { RingProgress } from '@/components/visual'
+import { NowBoard } from '@/components/dashboard/NowBoard'
 import { TeamAutomationView } from '@/components/dashboard/TeamAutomationView'
 import { useCommandCenter, type AttentionKey, type CommandCenterData } from '@/features/commandCenter'
 import { fetchManager } from '@/features/manager'
@@ -107,6 +108,8 @@ export function HomeBoard({ data, campaigns, days, scoped = false }: {
     <div className="space-y-3" data-testid="dashboard-board">
       <Header command={command} loading={commandLoading} ops={ops} showViews={Boolean(manager)} view={view} onView={setView} windowHint={t('home.managerWindow', { days: window })} />
 
+      <Gate element="dashboard.widget.today"><NowBoard data={data} /></Gate>
+
       <Tiles data={data} revenue={managerFigures?.kpis.revenue ?? null} windowHint={t('home.managerWindow', { days: window })} />
 
       {view === 'team' && manager ? (
@@ -142,9 +145,11 @@ export function HomeBoard({ data, campaigns, days, scoped = false }: {
 
 /* ---------------------------------------------------------------- shell */
 
-export function Panel({ title, hint, to, toLabel, testId, gate, className, children }: {
+export function Panel({ title, hint, to, toLabel, testId, gate, className, action, children }: {
   title: string
   hint?: string
+  /** A control for the panel's corner, beside the link out (a table view toggle, for instance). */
+  action?: React.ReactNode
   to?: string
   toLabel?: string
   testId?: string
@@ -159,10 +164,15 @@ export function Panel({ title, hint, to, toLabel, testId, gate, className, child
           <span className="truncate">{title}</span>
           {hint && <Hint text={hint} />}
         </h2>
-        {to && (
-          <Link to={to} className="chrome-circle !size-9 shrink-0" aria-label={toLabel ?? title}>
-            <ArrowUpRight className="size-4 rtl:-scale-x-100" aria-hidden />
-          </Link>
+        {(action || to) && (
+          <div className="flex shrink-0 items-center gap-1.5" data-print="hide">
+            {action}
+            {to && (
+              <Link to={to} className="chrome-circle !size-9 shrink-0" aria-label={toLabel ?? title}>
+                <ArrowUpRight className="size-4 rtl:-scale-x-100" aria-hidden />
+              </Link>
+            )}
+          </div>
         )}
       </div>
       {children}
@@ -290,23 +300,10 @@ function Tiles({ data, revenue, windowHint }: { data: DashboardData; revenue: nu
   const c = data.comparison
   const s = data.summary
   const series = (key: 'leads' | 'qualified' | 'won') => (data.timeline ?? []).map((point) => point[key])
-  const rate = s.conversion_rate
-  const previousRate = c && c.total > 0 ? (c.won / c.total) * 100 : null
 
   const tiles: Tile[] = [
     { key: 'total', label: t('dashboard.totalLeads'), icon: Users2, value: s.total_leads, to: '/leads', testId: 'kpi-total', change: pctChange(s.total_leads, c?.total), spark: series('leads') },
     { key: 'new', label: t('dashboard.newToday'), icon: UserPlus, value: data.today.new_leads, to: '/leads?view=new_today', testId: 'kpi-new', gate: 'dashboard.kpi.leads_today' },
-    { key: 'hot', label: t('dashboard.hotLeads'), icon: Flame, value: s.hot_leads, to: '/leads?view=hot', testId: 'kpi-hot', change: pctChange(s.hot_leads, c?.hot) },
-    { key: 'qualified', label: t('dashboard.qualified'), icon: BadgeCheck, value: s.qualified, to: '/leads?status[]=qualified', testId: 'kpi-qualified', change: pctChange(s.qualified, c?.qualified), spark: series('qualified'), gate: 'dashboard.kpi.qualified' },
-    { key: 'appointments', label: t('dashboard.appointments'), icon: CalendarCheck, value: s.appointments, to: '/leads?status[]=appointment', testId: 'kpi-appointments', change: pctChange(s.appointments, c?.appointments) },
-    { key: 'won', label: t('dashboard.won'), icon: Trophy, value: s.won, to: '/leads?status[]=won', testId: 'kpi-won', change: pctChange(s.won, c?.won), spark: series('won') },
-    {
-      key: 'conversion', label: t('home.conversion'), icon: TrendingUp, value: rate, shown: rate === null ? '—' : `${rate.toFixed(1)}%`,
-      to: '/reports', testId: 'kpi-conversion', change: pctChange(rate, previousRate), gate: 'dashboard.kpi.conversion',
-    },
-    { key: 'due', label: t('dashboard.followUpsToday'), icon: AlarmClock, value: data.today.follow_ups_today, to: '/follow-ups?bucket=today', testId: 'kpi-due' },
-    { key: 'overdue', label: t('dashboard.followUpsOverdue'), icon: AlertTriangle, value: data.today.follow_ups_overdue, to: '/follow-ups?bucket=overdue', testId: 'kpi-overdue', urgent: data.today.follow_ups_overdue > 0, gate: 'dashboard.kpi.overdue' },
-    { key: 'awaiting', label: t('dashboard.awaitingContact'), icon: PhoneOff, value: data.today.awaiting_first_contact, to: '/leads?awaiting_contact=1', testId: 'kpi-awaiting', urgent: data.today.awaiting_first_contact > 0 },
   ]
 
   if (revenue !== null && can.has(user, 'revenue.view')) {
@@ -588,6 +585,7 @@ function Sources({ data, campaigns }: { data: DashboardData; campaigns: Campaign
 function FlowAndPeople({ data, command }: { data: DashboardData; command?: CommandCenterData }) {
   const { t } = useTranslation()
   const [series, setSeries] = useState<FlowSeries>('leads')
+  const [showTable, setShowTable] = useState(false)
   const appointments = command?.appointments_today ?? []
   const workload = command?.workload ?? []
   const hasPeople = appointments.length > 0 || workload.length > 0
@@ -595,10 +593,27 @@ function FlowAndPeople({ data, command }: { data: DashboardData; command?: Comma
 
   return (
     <div className="grid gap-3 lg:grid-cols-12">
-      <Panel className={hasPeople ? 'lg:col-span-8' : 'lg:col-span-12'} title={t('charts.leadFlow.title')} testId="lead-flow">
-        <OptionChips label={t('charts.leadFlow.title')} testId="series" value={series} onChange={(k) => setSeries(k as FlowSeries)}
-          options={FLOW_SERIES.map((key) => ({ key, label: t(`charts.leadFlow.${key}`) }))} className="mb-2" />
-        {empty ? <p className="py-10 text-center text-[var(--color-ink-muted)]">—</p> : <LeadFlowChart points={data.timeline ?? []} series={series} height={210} />}
+      <Panel
+        className={hasPeople ? 'lg:col-span-8' : 'lg:col-span-12'} title={t('charts.leadFlow.title')} testId="lead-flow"
+        action={!empty && (
+          // Colour never carries the series alone: every figure behind the bars is one press away.
+          <button type="button" onClick={() => setShowTable((previous) => !previous)} aria-pressed={showTable}
+            aria-label={t(showTable ? 'charts.showChart' : 'charts.showTable')} title={t(showTable ? 'charts.showChart' : 'charts.showTable')}
+            data-testid="lead-flow-table-toggle" className="chrome-circle !size-9">
+            {showTable ? <BarChart3 className="size-4" aria-hidden /> : <Table2 className="size-4" aria-hidden />}
+          </button>
+        )}
+      >
+        {!showTable && (
+          <OptionChips label={t('charts.leadFlow.title')} testId="series" value={series} onChange={(k) => setSeries(k as FlowSeries)}
+            options={FLOW_SERIES.map((key) => ({ key, label: t(`charts.leadFlow.${key}`) }))} className="mb-2" />
+        )}
+        {empty ? <p className="py-10 text-center text-[var(--color-ink-muted)]">—</p> : showTable ? (
+          <ChartDataTable height={210} table={{
+            head: [t('charts.leadFlow.day'), t('charts.leadFlow.leads'), t('charts.leadFlow.qualified'), t('charts.leadFlow.won')],
+            rows: (data.timeline ?? []).map((point) => [point.date, point.leads, point.qualified, point.won]),
+          }} />
+        ) : <LeadFlowChart points={data.timeline ?? []} series={series} height={210} />}
       </Panel>
 
       {hasPeople && (

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlertTriangle, ArrowDownToLine, ArrowUpFromLine, Briefcase, CalendarClock, CheckCircle2, Clock, GitBranch, Ghost, LayoutTemplate,
-  Link2, Mail, Megaphone, MessageCircle, Music2, Pause, Phone, Play, RefreshCw, RotateCcw, Search, Send, Sheet, Webhook,
+  KeyRound, Link2, Mail, Megaphone, MessageCircle, Music2, Pause, Phone, Play, RefreshCw, RotateCcw, Search, Send, Sheet, ShieldCheck, TimerReset, Webhook,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -11,8 +11,8 @@ import { Button, Drawer, EmptyState, ErrorState, Skeleton } from '@/components/u
 import { RUNG_COLOR, type HealthRow } from '@/components/integrations/IntegrationGrid'
 import { INTEGRATION_STATES, isProven } from '@/features/integrationState'
 import {
-  hubFailuresQuery, hubQuery, retryFailures, retryableOf, setSourceActive,
-  type FailureGroup, type HubChannel, type HubFailure, type HubTone,
+  hubFailuresQuery, hubQuery, retryFailures, retryableOf, setSourceActive, testConnection,
+  type FailureGroup, type HubChannel, type HubFailure, type HubStatus, type HubTone,
 } from '@/features/integrationHub'
 import { useHealthRows } from '@/components/integrations/IntegrationStatusStrip'
 import { useApiError } from '@/hooks/useApiError'
@@ -36,6 +36,18 @@ const TONE_COLOR: Record<HubTone, string> = {
   paused: 'var(--color-ink-subtle)',
 }
 
+/** The status word's colour: the same four as the card, so the chip and the stripe never disagree. */
+const STATUS_COLOR: Record<HubStatus, string> = {
+  connected: 'var(--color-success)',
+  expiring: 'var(--color-warning)',
+  awaiting_credentials: 'var(--color-warning)',
+  failing: 'var(--color-danger)',
+  backing_off: 'var(--color-danger)',
+  reconnect: 'var(--color-danger)',
+  idle: 'var(--color-ink-subtle)',
+  paused: 'var(--color-ink-subtle)',
+}
+
 const GROUP_COLOR: Record<FailureGroup, string> = {
   auth: 'var(--color-danger)',
   limit: 'var(--color-warning)',
@@ -44,6 +56,8 @@ const GROUP_COLOR: Record<FailureGroup, string> = {
   other: 'var(--color-ink-subtle)',
 }
 
+/** The last card of seven across takes what the row has left, so no row ends in an empty cell (keyed by the remainder). */
+const LAST_SPAN: Record<number, string> = { 1: 'xl:col-span-7', 2: 'xl:col-span-6', 3: 'xl:col-span-5', 4: 'xl:col-span-4', 5: 'xl:col-span-3', 6: 'xl:col-span-2' }
 const GROUPS: FailureGroup[] = ['auth', 'limit', 'network', 'data', 'other']
 
 /**
@@ -82,6 +96,12 @@ export function IntegrationHub({ onConfigure }: { onConfigure: (key: string) => 
     onError: (caught) => toast(translateError(caught), 'error'),
   })
 
+  const test = useMutation({
+    mutationFn: testConnection,
+    onSuccess: (ok) => { toast(t(ok ? 'ihub.testOk' : 'ihub.testFailed'), ok ? 'success' : 'error'); void refresh() },
+    onError: (caught) => toast(translateError(caught), 'error'),
+  })
+
   const toggle = useMutation({
     mutationFn: ({ uuid, active }: { uuid: string; active: boolean }) => setSourceActive(uuid, active),
     onSuccess: (_, { active }) => { toast(t(active ? 'ihub.resumed' : 'ihub.paused'), 'success'); void refresh() },
@@ -104,6 +124,7 @@ export function IntegrationHub({ onConfigure }: { onConfigure: (key: string) => 
   /** The card's one action. A channel with rows to retry retries those; a sheet asks all sheets; a source pulls. */
   function act(channel: HubChannel) {
     if (channel.action === 'connect' || channel.action === 'reconnect') return onConfigure(channel.key)
+    if (channel.action === 'test') return test.mutate(channel)
     if (channel.action === 'resume' && channel.integration_id) return toggle.mutate({ uuid: channel.integration_id, active: true })
     if (channel.action !== 'retry') return
 
@@ -153,18 +174,19 @@ export function IntegrationHub({ onConfigure }: { onConfigure: (key: string) => 
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6" data-testid="integration-grid">
-        {channels.map((channel) => (
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-7" data-testid="integration-grid">
+        {channels.map((channel, index) => (
+          <div key={channel.key} className={cn('flex min-w-0 flex-col [&>*]:flex-1', index === channels.length - 1 && LAST_SPAN[channels.length % 7])}>
           <ChannelCard
-            key={channel.key}
             channel={channel}
             health={healthByKey.get(channel.key)}
-            busy={retry.isPending || syncSheets.isPending || toggle.isPending}
+            busy={retry.isPending || syncSheets.isPending || toggle.isPending || test.isPending}
             onAct={() => act(channel)}
             onPause={() => channel.integration_id && toggle.mutate({ uuid: channel.integration_id, active: false })}
             onFailures={() => setDrawer({ channel: channel.key })}
             onOpen={() => onConfigure(channel.key)}
           />
+          </div>
         ))}
       </div>
 
@@ -196,11 +218,14 @@ function ChannelCard({ channel, health, busy, onAct, onPause, onFailures, onOpen
   const { t, i18n } = useTranslation()
   const Icon = ICON[channel.key] ?? Webhook
   const name = t(`health.name.${channel.key}`, { defaultValue: channel.key })
-  const next = channel.next_run_at
-    ? new Intl.DateTimeFormat(i18n.language.startsWith('ar') ? 'ar-SA-u-nu-latn' : 'en-US', { hour: 'numeric', minute: '2-digit' }).format(new Date(channel.next_run_at))
-    : null
+  const next = channel.next_run_at ? timeOf(channel.next_run_at, i18n.language) : null
   const last = channel.last_sync_at ?? channel.last_event_at
-  const tip = [t(`ihub.tone.${channel.tone}`), channel.error, health?.blocker ? t(`health.blocker.${health.blocker}`) : null].filter(Boolean).join(' — ')
+  const days = channel.expires_at ? Math.max(0, Math.ceil((new Date(channel.expires_at).getTime() - Date.now()) / 86_400_000)) : null
+  const backoff = channel.backing_off_until ? timeOf(channel.backing_off_until, i18n.language) : null
+  const tip = [
+    t(`ihub.tone.${channel.tone}`), channel.error, health?.blocker ? t(`health.blocker.${health.blocker}`) : null,
+    channel.status === 'awaiting_credentials' ? t('ihub.awaitingTip') : null,
+  ].filter(Boolean).join(' — ')
 
   return (
     <div
@@ -216,6 +241,23 @@ function ChannelCard({ channel, health, busy, onAct, onPause, onFailures, onOpen
         <span className="size-2 shrink-0 rounded-full" style={{ background: TONE_COLOR[channel.tone] }} aria-hidden />
         <span className="sr-only" data-testid={`state-${channel.key}`}>{t(`ihub.tone.${channel.tone}`)}</span>
       </button>
+
+      {channel.status !== null && (
+        <div className="flex min-w-0 items-center gap-1.5 text-[0.8125rem]" data-testid={`status-${channel.key}`} data-status={channel.status}>
+          <span className="flex min-w-0 items-center gap-1 font-medium" style={{ color: STATUS_COLOR[channel.status] }}>
+            <StatusIcon status={channel.status} />
+            <span className="truncate">{t(`ihub.status.${channel.status}`)}</span>
+          </span>
+          {days !== null && channel.status === 'expiring' && (
+            <span className="ms-auto shrink-0 rounded-full bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-1.5 tabular-nums text-[var(--color-ink)]" title={t('ihub.expiresTip', { date: dateOf(channel.expires_at, i18n.language) })} data-testid={`expires-${channel.key}`}>
+              {t('ihub.expiresIn', { n: days })}
+            </span>
+          )}
+          {channel.status === 'backing_off' && backoff && (
+            <span className="ms-auto shrink-0 tabular-nums text-[var(--color-ink-muted)]" title={t('ihub.backoffTip', { time: backoff })} data-testid={`backoff-${channel.key}`}>{backoff}</span>
+          )}
+        </div>
+      )}
 
       <dl className="grid grid-cols-3 gap-1 text-center">
         <Stat icon={<ArrowDownToLine className="size-3.5" />} tip={t('ihub.stat.in')} value={channel.rows_in} />
@@ -248,11 +290,11 @@ function ChannelCard({ channel, health, busy, onAct, onPause, onFailures, onOpen
         {channel.action !== 'none' ? (
           <Button
             size="sm"
-            variant={channel.tone === 'error' || channel.action === 'connect' ? 'primary' : 'outline'}
+            variant={channel.tone === 'error' || channel.action === 'connect' || channel.action === 'reconnect' ? 'primary' : 'outline'}
             className="min-w-0 flex-1"
-            loading={busy && channel.action === 'retry'}
+            loading={busy && (channel.action === 'retry' || channel.action === 'test')}
             onClick={onAct}
-            icon={channel.action === 'retry' ? <RefreshCw className="size-3.5" /> : channel.action === 'resume' ? <Play className="size-3.5" /> : channel.action === 'reconnect' ? <RotateCcw className="size-3.5" /> : <Link2 className="size-3.5" />}
+            icon={channel.action === 'retry' ? <RefreshCw className="size-3.5" /> : channel.action === 'test' ? <ShieldCheck className="size-3.5" /> : channel.action === 'resume' ? <Play className="size-3.5" /> : channel.action === 'reconnect' ? <RotateCcw className="size-3.5" /> : <Link2 className="size-3.5" />}
             data-testid={`action-${channel.key}`}
           >
             <span className="truncate">{t(`ihub.action.${channel.action}`)}</span>
@@ -266,6 +308,24 @@ function ChannelCard({ channel, health, busy, onAct, onPause, onFailures, onOpen
       </div>
     </div>
   )
+}
+
+function StatusIcon({ status }: { status: HubStatus }) {
+  const cls = 'size-3.5 shrink-0'
+
+  if (status === 'awaiting_credentials') return <KeyRound className={cls} aria-hidden />
+  if (status === 'expiring') return <TimerReset className={cls} aria-hidden />
+  if (status === 'connected') return <CheckCircle2 className={cls} aria-hidden />
+  if (status === 'failing' || status === 'backing_off' || status === 'reconnect') return <AlertTriangle className={cls} aria-hidden />
+  return <Link2 className={cls} aria-hidden />
+}
+
+function timeOf(iso: string, language: string): string {
+  return new Intl.DateTimeFormat(language.startsWith('ar') ? 'ar-SA-u-nu-latn' : 'en-US', { hour: 'numeric', minute: '2-digit' }).format(new Date(iso))
+}
+
+function dateOf(iso: string | null, language: string): string {
+  return iso ? new Intl.DateTimeFormat(language.startsWith('ar') ? 'ar-SA-u-nu-latn' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso)) : '—'
 }
 
 function Stat({ icon, tip, value }: { icon: React.ReactNode; tip: string; value: number | null }) {

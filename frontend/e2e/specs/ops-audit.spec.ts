@@ -9,26 +9,44 @@ test.describe('Operations home, history and the command palette', () => {
   test.beforeAll(() => resetFixtures())
   test.afterAll(() => resetFixtures())
 
-  test('the home answers the nine questions and shows four lights, each a link to what it counts', async ({ page }) => {
+  test('the home answers what is waiting, shows four lights, and each answer is a link to what it counts', async ({ page }) => {
     await authenticateAs(page, ALPHA.admin.email)
+    // The nine answers come from one endpoint; the home draws the ones with something waiting as cards.
+    const pulse = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/v1/dashboard/ops' && r.ok())
     await page.goto('/dashboard')
+    const answers = (await (await pulse).json()).data.answers as Record<string, number>
+    expect(Object.keys(answers)).toEqual(expect.arrayContaining(['leads_today', 'interested', 'hot', 'needs_human', 'visits_today', 'reservations_pending', 'won_today', 'sla_late']))
 
-    for (const key of ['leads_today', 'interested', 'hot', 'needs_human', 'visits_today', 'reservations_pending', 'won_today', 'revenue_today', 'sla_late']) {
-      await expect(page.getByTestId(`ops-${key}`)).toBeVisible()
-    }
+    await expect(page.getByTestId('dashboard-board')).toBeVisible()
+    await expect(page.getByTestId('attention-total')).toBeVisible()
     for (const key of ['automation', 'tracking', 'campaigns', 'backlog']) {
       await expect(page.getByTestId(`health-${key}`)).toBeVisible()
     }
 
+    // The ones that wait on a person — handed over, visits, reservations — show as a card when they are above zero, and not before.
+    for (const [key, to] of [['needs_human', /\/leads\?view=needs_human/], ['visits_today', /\/visits/], ['reservations_pending', /\/visits/]] as const) {
+      const card = page.getByTestId(`ops-${key}`)
+
+      if (answers[key] > 0) {
+        await expect(card).toBeVisible()
+        await expect(card).toHaveAttribute('href', to)
+      } else {
+        await expect(card).toHaveCount(0)
+      }
+    }
+
     // Who automation handed over and nobody has picked up opens exactly that list.
-    await page.getByTestId('ops-needs_human').click()
-    await expect(page).toHaveURL(/\/leads\?view=needs_human/)
+    if (answers.needs_human > 0) {
+      await page.getByTestId('ops-needs_human').click()
+      await expect(page).toHaveURL(/\/leads\?view=needs_human/)
+    }
   })
 
-  test('a rep sees their own nine answers and no health lights', async ({ page }) => {
+  test('a rep sees their own board and no health lights', async ({ page }) => {
     await authenticateAs(page, ALPHA.rep1.email)
     await page.goto('/dashboard')
-    await expect(page.getByTestId('ops-answers')).toBeVisible()
+    await expect(page.getByTestId('dashboard-board')).toBeVisible()
+    await expect(page.getByTestId('attention-total')).toBeVisible()
     await expect(page.getByTestId('ops-health')).toHaveCount(0)
   })
 

@@ -2,7 +2,8 @@ import { apiGet, apiPatch, apiPost } from '@/lib/api'
 import type { IntegrationState } from '@/features/integrationState'
 
 export type HubTone = 'ok' | 'warn' | 'error' | 'idle' | 'paused'
-export type HubAction = 'connect' | 'reconnect' | 'retry' | 'resume' | 'none'
+export type HubAction = 'connect' | 'reconnect' | 'retry' | 'resume' | 'test' | 'none'
+export type HubStatus = 'awaiting_credentials' | 'idle' | 'connected' | 'expiring' | 'backing_off' | 'failing' | 'reconnect' | 'paused'
 export type FailureGroup = 'auth' | 'limit' | 'network' | 'data' | 'other'
 
 export interface HubChannel {
@@ -22,6 +23,15 @@ export interface HubChannel {
   can_pause: boolean
   paused: boolean
   integration_id: string | null
+  /** The truth in one word; null for a channel that has no connection of its own (the product's own mail). */
+  status: HubStatus | null
+  /** When the grant itself ends, when the platform said so. A token a refresh token renews is never a date here. */
+  expires_at: string | null
+  backing_off_until: string | null
+  /** Null where a channel is not approved on a platform; false while the console holds no app keys. */
+  oauth_available: boolean | null
+  /** Which existing test endpoint answers for this channel. */
+  test_via: 'ads' | 'integration' | null
 }
 
 export interface HubFailure {
@@ -59,3 +69,14 @@ export const setSourceActive = (uuid: string, active: boolean) => apiPatch(`/int
 
 /** The failures of a channel that can be tried again from here. */
 export const retryableOf = (failures: HubFailure[], channel: string) => failures.filter((f) => f.channel === channel && f.retryable)
+
+/** Ask the connection itself, through the endpoint its own screen uses. True when it answered. */
+export async function testConnection(channel: Pick<HubChannel, 'key' | 'test_via' | 'integration_id'>): Promise<boolean> {
+  const path = channel.test_via === 'ads' ? `/ad-connections/${channel.key}/test` : channel.test_via === 'integration' && channel.integration_id ? `/integrations/${channel.integration_id}/test` : null
+
+  if (path === null) return false
+
+  const reply = await apiPost<{ ok?: boolean }>(path, {})
+
+  return reply?.ok === true
+}

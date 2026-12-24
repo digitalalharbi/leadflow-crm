@@ -14,6 +14,9 @@ class CampaignAudience
 {
     public const MAX = 2000;
 
+    /** Set at approval: the company and project the approver was looking at, replayed when the queued run starts. */
+    public const SCOPE_KEY = '_scope';
+
     public function query(array $filters): Builder
     {
         $q = Lead::query()

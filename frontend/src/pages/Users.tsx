@@ -342,6 +342,7 @@ export function UsersPage() {
                 if (!editing) setAllProjects(e.target.value !== 'sales')
               }}
               disabled={editing?.id === currentUser?.id}
+              data-testid="user-role"
             >
               {(roles.data?.roles ?? [{ role: 'sales' }, { role: 'manager' }, { role: 'admin' }] as { role: string; id?: string; custom?: boolean; label?: string }[]).map((role) => (
                 <option key={roleValue(role)} value={roleValue(role)}>{role.custom ? role.label : t(`roles.${role.role}`)}</option>

@@ -298,6 +298,9 @@ class LeadQueryBuilder
                 'qualification_status',
                 (array) $request->input('qualification_status'),
             ))
+            // The contact-coverage board opens these: the cohort rules are LeadCounters' own (with date_from/date_to).
+            ->when(in_array($request->input('contact'), ['attempted', 'unattempted', 'reached', 'attempted_in_target'], true) && ! $request->boolean('history'),
+                fn (Builder $q) => LeadCounters::apply($q, (string) $request->input('contact'), 'UTC', LeadCounters::targetFor($request->user())))
             ->when($request->boolean('awaiting_contact'), fn (Builder $q) => LeadCounters::apply($q, 'awaiting_contact', 'UTC', LeadCounters::targetFor($request->user())))
             /*
              * The drill-down behind the data quality screen. One parameter
@@ -333,6 +336,7 @@ class LeadQueryBuilder
                         ->select('lead_id')
                         ->where('status', ConversionExport::UNMATCHABLE);
                 }),
+                'missing_project' => $q->whereNull('leads.project_id')->whereIn('status', LeadStatus::openValues()),
                 'missing_campaign' => $q->whereNotNull('platform')
                     ->whereNull('campaign_name')->whereNull('campaign_id'),
                 'stale' => $q->whereIn('status', LeadStatus::openValues())

@@ -44,6 +44,7 @@ import { StageTrack } from '@/components/lead/StageTrack'
 import { NextActionBanner } from '@/components/lead/NextActionBanner'
 import { SlaRing } from '@/components/leads/SlaRing'
 import { AppointmentDialog } from '@/components/lead/AppointmentDialog'
+import { OpportunityCard } from '@/components/lead/OpportunityCard'
 import { AppointmentsPanel, CallsPanel, SourceChain } from '@/components/lead/SidePanels'
 import { AutomationStatus, Engagement, WhyThisLead } from '@/components/lead/WorkspaceSide'
 import { LeadFormDrawer } from '@/components/leads/LeadFormDrawer'
@@ -653,6 +654,8 @@ export function LeadDetailPage() {
           <div ref={messagingRef}>
             <LeadMessaging lead={lead} channel={channel} onChannel={setChannel} />
           </div>
+
+          <OpportunityCard leadId={lead.id} version={dataUpdatedAt} />
 
           <Card>
             <div className="px-4 pt-4">

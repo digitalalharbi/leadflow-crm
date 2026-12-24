@@ -90,7 +90,7 @@ export function ServiceCentre() {
     ...(readiness.data?.infrastructure ?? []).filter((i: InfraItem) => !['queues'].includes(i.key)).map((i: InfraItem): Service => ({
       key: `infra-${i.key}`, icon: INFRA_ICON[i.key] ?? Server, to: '/readiness', proof: t(`integrationState.${i.ladder}`),
       state: i.last_error ? 'error' : i.state === 'live_verified' ? 'connected' : i.state === 'ready' ? 'awaiting_provider_approval' : 'idle',
-      what: i.last_error ?? formatLastSeen(i.last_check, i18n.language), need: i.required_action ? t(`readiness.action.${i.required_action}`, { defaultValue: i.required_action }) : t('connState.nothingNeeded'),
+      what: i.last_error ?? formatLastSeen(i.last_check, i18n.language), need: i.required_action ? t(`readiness.infra.action.${i.required_action}`, { defaultValue: i.required_action }) : t('connState.nothingNeeded'),
     })),
   ].toSorted((a, b) => CONN_SEVERITY[a.state] - CONN_SEVERITY[b.state])
 

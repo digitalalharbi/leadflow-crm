@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { BadgeCheck, CircleHelp, CircleSlash, Hourglass, UserRound, Workflow } from 'lucide-react'
+import { BadgeCheck, CircleHelp, CircleSlash, Hourglass, PhoneOff, UserRound, Workflow } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { fetchQualificationBoard, type QualificationBoardData } from '@/features/qualification'
@@ -7,11 +7,12 @@ import { formatNumber } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import type { LeadFilters } from '@/features/leads'
 
-type Key = 'qualified' | 'needs_review' | 'not_qualified' | 'unassessed'
+type Key = 'qualified' | 'needs_review' | 'unreachable' | 'not_qualified' | 'unassessed'
 
 const TILES: Array<{ key: Key; Icon: LucideIcon; tone: string }> = [
   { key: 'qualified', Icon: BadgeCheck, tone: 'var(--color-status-won)' },
   { key: 'needs_review', Icon: CircleHelp, tone: 'var(--color-status-contacted)' },
+  { key: 'unreachable', Icon: PhoneOff, tone: 'var(--color-status-contacted)' },
   { key: 'not_qualified', Icon: CircleSlash, tone: 'var(--color-status-lost)' },
   { key: 'unassessed', Icon: Hourglass, tone: 'var(--color-ink-muted)' },
 ]
@@ -34,7 +35,7 @@ export function QualificationBoard({ filters, onChange }: { filters: LeadFilters
 
   return (
     <div className="space-y-2 border-b border-[var(--color-line)] px-3 py-2.5" data-testid="qualification-board">
-      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4" role="group" aria-label={t('qualify.board')}>
+      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5" role="group" aria-label={t('qualify.board')}>
         {TILES.map(({ key, Icon, tone }) => {
           const on = filters.view === key
           const count = data.counts[key]

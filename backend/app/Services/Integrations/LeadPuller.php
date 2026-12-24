@@ -32,6 +32,9 @@ class LeadPuller
     /** An enquiry older than this when it first reaches us is history: filed, never greeted as new. */
     public const HISTORY_AFTER_DAYS = 7;
 
+    /** A catch-up reports its place after this many rows, so a stopped one resumes close to where it was. */
+    public const PROGRESS_EVERY = 25;
+
     public function __construct(
         private ProviderRegistry $registry,
         private LeadIngestionService $ingestion,
@@ -39,13 +42,20 @@ class LeadPuller
     ) {}
 
     /**
-     * @return array{fetched:int, created:int, duplicates:int, skipped:int, updated:int, pages:int, rejected:int, failed:int, error:?string}
+     * A catch-up (`$catchUpFrom`) is a read of one chosen window on request: rows older than that date are dropped, the
+     * rows are taken oldest first and `$progress` is told after every batch (rows processed so far, and the latest filing
+     * time taken in, which is the checkpoint a resume starts from). It never moves the source's own last-read time, never
+     * opens its back-off, and never marks it refused: the live sync's state belongs to the live sync.
+     *
+     * @param  (callable(array<string,mixed>):void)|null  $progress
+     * @return array{fetched:int, created:int, duplicates:int, skipped:int, updated:int, pages:int, rejected:int, failed:int, error:?string, processed:int, latest_at:?CarbonImmutable}
      */
-    public function pull(Tenant $tenant, Integration $integration, bool $history = false): array
+    public function pull(Tenant $tenant, Integration $integration, bool $history = false, ?CarbonImmutable $catchUpFrom = null, ?callable $progress = null): array
     {
         $result = [
             'fetched' => 0, 'created' => 0, 'duplicates' => 0,
             'skipped' => 0, 'updated' => 0, 'pages' => 0, 'rejected' => 0, 'failed' => 0, 'error' => null,
+            'processed' => 0, 'latest_at' => null,
         ];
 
         // WhatsApp shares this table and is not a lead source, so ask before
@@ -65,6 +75,10 @@ class LeadPuller
         if ($history) {
             // Asked for on purpose: read the source from its beginning. A copy, so the flag is never saved.
             $source = (clone $source)->forceFill(['last_synced_at' => null, 'config' => ['all_history' => true] + (array) $source->config]);
+        }
+
+        if ($catchUpFrom !== null) {
+            $source = (clone $source)->forceFill(['config' => ['catchup_from' => $catchUpFrom->toIso8601String()] + (array) $source->config]);
         }
 
         $windowFrom = PullWindow::since($source);
@@ -92,6 +106,12 @@ class LeadPuller
              * as synced a minute ago, which is the same lie the arrivals chart
              * was telling before its timestamps carried a timezone.
              */
+            if ($catchUpFrom !== null) {
+                $this->recordRun($tenant, $integration, [...$result, 'error' => $e->getMessage()], $windowFrom);
+
+                return [...$result, 'error' => $e->getMessage()];
+            }
+
             $failures = $integration->consecutive_failures + 1;
             $update = [
                 'last_error' => Str::limit($e->getMessage(), 500),
@@ -114,11 +134,25 @@ class LeadPuller
             return [...$result, 'error' => $e->getMessage()];
         }
 
+        if ($catchUpFrom !== null) {
+            $rows = $this->oldestFirst(PullWindow::fresh($rows, $catchUpFrom));
+        }
+
         $result['fetched'] = count($rows);
         $result['pages'] = (int) ($provider->lastStats()['pages'] ?? 0);
 
         foreach ($rows as $row) {
             $rowKey = $this->rowKey((array) $row);
+            $result['processed']++;
+            $filed = $this->submittedAt((array) $row);
+
+            if ($filed !== null && ($result['latest_at'] === null || $filed->gt($result['latest_at']))) {
+                $result['latest_at'] = $filed;
+            }
+
+            if ($progress !== null && $result['processed'] % self::PROGRESS_EVERY === 0) {
+                $progress($result);
+            }
 
             try {
                 $incoming = $provider->toIncomingLead((array) $row, $integration);
@@ -162,10 +196,12 @@ class LeadPuller
             }
         }
 
-        $integration->forceFill([
-            'last_synced_at' => now(), 'last_error' => null,
-            'consecutive_failures' => 0, 'next_attempt_at' => null,
-        ])->save();
+        if ($catchUpFrom === null) {
+            $integration->forceFill([
+                'last_synced_at' => now(), 'last_error' => null,
+                'consecutive_failures' => 0, 'next_attempt_at' => null,
+            ])->save();
+        }
 
         // A poll that found nothing new is the ordinary case, hundreds of times a day: it is not history.
         if ($result['created'] + $result['duplicates'] + $result['failed'] + $result['rejected'] + $result['updated'] > 0) {
@@ -173,6 +209,21 @@ class LeadPuller
         }
 
         return $result;
+    }
+
+    /**
+     * Rows in the order the source filed them, so the checkpoint only ever moves forward over rows already taken. A row
+     * whose time cannot be read goes last: it cannot move the checkpoint, and it is skipped by id on the next pass anyway.
+     *
+     * @param  array<int,mixed>  $rows
+     * @return array<int,mixed>
+     */
+    private function oldestFirst(array $rows): array
+    {
+        $keyed = array_map(fn ($row, $i) => [is_array($row) ? PullWindow::submittedAt($row)?->getTimestamp() : null, $i, $row], $rows, array_keys($rows));
+        usort($keyed, fn ($a, $b) => [$a[0] === null, $a[0], $a[1]] <=> [$b[0] === null, $b[0], $b[1]]);
+
+        return array_map(fn ($k) => $k[2], $keyed);
     }
 
     /** @param  array<string,mixed>  $result */

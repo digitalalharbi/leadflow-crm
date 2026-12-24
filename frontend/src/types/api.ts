@@ -233,7 +233,7 @@ export interface Lead extends LeadListItem {
   email_opt_out_at: string | null
 }
 
-export type QualificationStatus = 'unqualified' | 'partially_qualified' | 'qualified' | 'not_qualified' | 'needs_review'
+export type QualificationStatus = 'unqualified' | 'partially_qualified' | 'qualified' | 'not_qualified' | 'needs_review' | 'unreachable'
 
 /** One rule's finding for a lead: matched, plainly failed, or not known yet (never guessed). */
 export interface QualificationCriterion { key: string; mode: 'required' | 'optional'; state: 'match' | 'no_match' | 'unknown'; detail: string | null }

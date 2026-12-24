@@ -61,6 +61,17 @@ use Illuminate\Database\Eloquent\Builder;
  *   attribution_unattributed eligible and not evidenced: unattributed, or not yet evaluated.
  *   Coverage = evidenced / eligible, as `attributionCoverage()`. Only the lead rules above count as work; these never do.
  *
+ * The contact-coverage rules are COHORT rules (they count a lead whatever its stage is now) and never include
+ * imported history. They read the two clocks a person sets, never an automatic message:
+ *
+ *   attempted            a person tried to reach the lead at least once (reached or not).
+ *   unattempted          nobody has tried: the leads behind "N without an attempt".
+ *   reached              a person actually reached the lead (a conversation, or the customer answered).
+ *   cohort_qualified     qualified by the rules or a person, or past that stage, whatever its stage is now.
+ *   cohort_visit         reached the visit stage or beyond (appointment, negotiation, won).
+ *   cohort_won           won.
+ *   attempted_in_target  the first attempt came within the workspace's first-contact target of the lead arriving.
+ *
  * Response-time measures (first contact speed, first response) never include imported history:
  * a lead imported from a spreadsheet was "created" today and contacted months ago.
  */
@@ -100,6 +111,7 @@ final class LeadCounters
         'hot_unassigned', 'no_reply_48h', 'due_today', 'mine_today',
         'not_qualified', 'needs_review', 'unassessed',
         'attribution_eligible', 'attribution_evidenced', 'attribution_unattributed',
+        'attempted', 'unattempted', 'reached', 'attempted_in_target', 'cohort_qualified', 'cohort_visit', 'cohort_won',
     ];
 
     /**
@@ -176,6 +188,16 @@ final class LeadCounters
             'attribution_eligible' => "(leads.history_imported_at is null and leads.merged_into_id is null and coalesce(leads.provider, '') <> 'manual')",
             'attribution_evidenced' => '('.self::build('attribution_eligible', $timezone, $targetMinutes).' and exists (select 1 from lead_attributions la where la.lead_id = leads.id and la.is_current and la.status in (\'verified\', \'inferred\')))',
             'attribution_unattributed' => '('.self::build('attribution_eligible', $timezone, $targetMinutes).' and not exists (select 1 from lead_attributions la where la.lead_id = leads.id and la.is_current and la.status in (\'verified\', \'inferred\')))',
+            'cohort_qualified' => "(leads.qualification_status = 'qualified' or leads.status in ('qualified','appointment','negotiation','won'))",
+            'cohort_visit' => "(leads.status in ('appointment','negotiation','won'))",
+            'cohort_won' => "(leads.status = 'won')",
+            'attempted' => '(leads.history_imported_at is null and leads.first_attempt_at is not null)',
+            'unattempted' => '(leads.history_imported_at is null and leads.first_attempt_at is null)',
+            'reached' => '(leads.history_imported_at is null and leads.first_reached_at is not null)',
+            'attempted_in_target' => sprintf(
+                "(leads.history_imported_at is null and leads.first_attempt_at is not null and leads.first_attempt_at <= leads.created_at + interval '%d minutes')",
+                max(0, $targetMinutes),
+            ),
             'attention', 'attention_all' => '('.implode(' or ', array_filter([
                 self::build('priority', $timezone, $targetMinutes),
                 self::build('awaiting_contact', $timezone, $targetMinutes),

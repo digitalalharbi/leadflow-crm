@@ -377,6 +377,8 @@ class Lead extends Model
             'qualification_explain' => 'array',
             'qualification_decided_at' => 'datetime',
             'first_contact_at' => 'datetime',
+            'first_attempt_at' => 'datetime',
+            'first_reached_at' => 'datetime',
             'first_response_at' => 'datetime',
             'whatsapp_opt_in_at' => 'datetime',
             'whatsapp_opt_out_at' => 'datetime',

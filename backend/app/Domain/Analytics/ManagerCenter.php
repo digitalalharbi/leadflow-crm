@@ -34,6 +34,9 @@ class ManagerCenter
         $open = PipelineOverview::openSql();
         $overdueSql = LeadCounters::rule('overdue');
         $hotSql = LeadCounters::rule('hot');
+        $qualifiedSql = LeadCounters::rule('cohort_qualified');
+        $visitSql = LeadCounters::rule('cohort_visit');
+        $wonSql = LeadCounters::rule('cohort_won');
 
         $leads = fn () => Lead::query()->visibleTo($user)->reorder();
 
@@ -41,9 +44,9 @@ class ManagerCenter
             "count(*) as total,
              count(*) filter (where leads.status <> 'invalid') as valid,
              count(*) filter (where leads.first_response_at is not null or leads.status in ('replied','qualified','appointment','negotiation','won')) as engaged,
-             count(*) filter (where leads.qualification_status = 'qualified' or leads.status in ('qualified','appointment','negotiation','won')) as qualified,
-             count(*) filter (where leads.status in ('appointment','negotiation','won')) as appointments,
-             count(*) filter (where leads.status = 'won') as won"
+             count(*) filter (where {$qualifiedSql}) as qualified,
+             count(*) filter (where {$visitSql}) as appointments,
+             count(*) filter (where {$wonSql}) as won"
         )->first();
 
         $now = $leads()->selectRaw(

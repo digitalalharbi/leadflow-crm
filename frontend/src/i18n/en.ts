@@ -769,6 +769,7 @@ export default {
     none: 'No match',
   },
   automation: {
+    ctr: { activity: 'Rule activity', funnel: 'Funnel', view: 'View', all: 'All', ok: 'On', attention: 'Needs attention', off: 'Off', ready: 'Ready-made' },
     failureFix: 'Open fix',
     failureSteps: 'Show steps',
     slow: 'Slow to answer. Try again.',

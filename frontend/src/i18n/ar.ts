@@ -855,6 +855,7 @@ export default {
     none: 'ما فيه نتيجة',
   },
   automation: {
+    ctr: { activity: 'نشاط القواعد', funnel: 'المسار', view: 'العرض', all: 'الكل', ok: 'شغّالة', attention: 'تحتاج انتباه', off: 'متوقفة', ready: 'جاهزة' },
     failureFix: 'افتح الإصلاح',
     failureSteps: 'عرض الخطوات',
     slow: 'الاستجابة بطيئة. أعد المحاولة.',

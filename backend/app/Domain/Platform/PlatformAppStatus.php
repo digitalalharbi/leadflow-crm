@@ -23,7 +23,7 @@ class PlatformAppStatus
     /** The most workspaces listed per provider; the counts always cover all of them. */
     private const LIST_LIMIT = 8;
 
-    /** @return array{total:int,connected:int,reconnect:int,error:int,workspaces:list<array{name:string,state:string,at:?string}>} */
+    /** @return array{total:int,connected:int,reconnect:int,error:int,last_error:?array,workspaces:list<array{name:string,state:string,at:?string}>} */
     public function for(string $provider): array
     {
         $rows = match ($provider) {
@@ -33,18 +33,45 @@ class PlatformAppStatus
         };
 
         $counts = array_count_values(array_column($rows, 'state'));
+        $lastError = $this->lastError($rows);
+        $rows = array_map(fn (array $r) => array_intersect_key($r, ['name' => 1, 'state' => 1, 'at' => 1]), $this->worstFirst($rows));
 
         return [
             'total' => count($rows),
             'connected' => $counts[self::CONNECTED] ?? 0,
             'reconnect' => $counts[self::RECONNECT] ?? 0,
             'error' => $counts[self::ERROR] ?? 0,
+            // The newest failure among them, in words that cannot carry a credential: "why it did not work at company X".
+            'last_error' => $lastError,
             // Trouble first: the owner opens this to find what needs a hand.
-            'workspaces' => array_slice($this->worstFirst($rows), 0, self::LIST_LIMIT),
+            'workspaces' => array_slice($rows, 0, self::LIST_LIMIT),
         ];
     }
 
-    /** @return list<array{name:string,state:string,at:?string}> */
+    /**
+     * @param  list<array<string,mixed>>  $rows
+     * @return array{text:string,workspace:string,at:?string}|null
+     */
+    private function lastError(array $rows): ?array
+    {
+        $failing = array_values(array_filter($rows, fn ($r) => filled($r['error'] ?? null)));
+        usort($failing, fn ($a, $b) => strcmp((string) ($b['error_at'] ?? ''), (string) ($a['error_at'] ?? '')));
+
+        return $failing === [] ? null : ['text' => self::safeError((string) $failing[0]['error']), 'workspace' => $failing[0]['name'], 'at' => $failing[0]['error_at'] ?? null];
+    }
+
+    /**
+     * A platform's own words, shortened, with anything that looks like a token or key (a long unbroken run of letters,
+     * digits and symbols) replaced: an error line may echo what was sent, and this screen is shown to people.
+     */
+    public static function safeError(string $text): string
+    {
+        $text = preg_replace('/[A-Za-z0-9_\-.~+\/=]{24,}/', '…', $text) ?? '';
+
+        return mb_substr(trim($text), 0, 160);
+    }
+
+    /** @return list<array<string,mixed>> */
     private function adRows(string $platform): array
     {
         return DB::table('ad_connections as c')
@@ -61,11 +88,14 @@ class PlatformAppStatus
                     default => self::IDLE,
                 };
 
-                return ['name' => (string) $r->name, 'state' => $state, 'at' => $r->last_sync_ok_at ?? $r->updated_at];
+                return [
+                    'name' => (string) $r->name, 'state' => $state, 'at' => $r->last_sync_ok_at ?? $r->updated_at,
+                    'error' => $r->last_error, 'error_at' => $r->updated_at,
+                ];
             })->all();
     }
 
-    /** @return list<array{name:string,state:string,at:?string}> */
+    /** @return list<array<string,mixed>> */
     private function integrationRows(string $provider): array
     {
         return DB::table('integrations as i')
@@ -81,10 +111,11 @@ class PlatformAppStatus
                     default => self::IDLE,
                 },
                 'at' => $r->last_synced_at ?? $r->updated_at,
+                'error' => $r->last_error, 'error_at' => $r->updated_at,
             ])->all();
     }
 
-    /** @param list<array{name:string,state:string,at:?string}> $rows */
+    /** @param list<array<string,mixed>> $rows */
     private function worstFirst(array $rows): array
     {
         $rank = [self::RECONNECT => 0, self::ERROR => 1, self::IDLE => 2, self::CONNECTED => 3];

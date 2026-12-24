@@ -11,9 +11,9 @@ use App\Domain\Leads\LeadTags;
  */
 final class LandingPageConfig
 {
-    public const TEMPLATES = ['real_estate_lead', 'project_showcase', 'minimal_lead'];
+    public const TEMPLATES = ['real_estate_lead', 'project_showcase', 'service_offer', 'minimal_lead'];
 
-    public const FACTS = ['location', 'project_type', 'price_from', 'unit_types', 'delivery'];
+    public const FACTS = ['location', 'project_type', 'price_from', 'unit_types', 'delivery', 'offer', 'service_area', 'hours'];
 
     public const CTA_KINDS = ['form', 'whatsapp', 'phone'];
 

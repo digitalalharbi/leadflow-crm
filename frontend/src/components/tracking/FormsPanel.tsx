@@ -5,6 +5,7 @@ import { Copy, ExternalLink, Eye, FilePlus2, Link2, Users2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, EmptyState, ErrorState, Skeleton } from '@/components/ui'
 import { NewFormDialog } from '@/components/forms/builder/NewFormDialog'
+import { JourneyBoard } from '@/components/forms/builder/JourneyBoard'
 import { duplicateForm, fetchForms } from '@/features/hub'
 import { useApiError } from '@/hooks/useApiError'
 import { cn } from '@/lib/cn'
@@ -69,6 +70,7 @@ export function FormsPanel({ canEdit }: { canEdit: boolean }) {
           ))}
         </ul>
       )}
+      {(data ?? []).length > 0 && <JourneyBoard groups={['page', 'campaign', 'source', 'device', 'day']} />}
       <NewFormDialog open={creating} onClose={() => setCreating(false)} onCreated={(id) => { setCreating(false); void queryClient.invalidateQueries({ queryKey: ['landing-forms'] }); navigate(`/tracking/forms/${id}`) }} />
     </div>
   )

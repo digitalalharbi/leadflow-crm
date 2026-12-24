@@ -152,7 +152,7 @@ class WorkloadBalancer
      * @param  array<int,int>  $userIds
      * @return array<int,int>
      */
-    private function openCounts(Tenant $tenant, array $userIds): array
+    public function openCounts(Tenant $tenant, array $userIds): array
     {
         $closed = array_map(
             fn (LeadStatus $s) => $s->value,

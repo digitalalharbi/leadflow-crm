@@ -23,6 +23,7 @@ import { ContactCoverageBoard } from '@/components/reports/ContactCoverageBoard'
 import { ReportBoards } from '@/components/reports/ReportBoards'
 import { CampaignsSection, PlatformsSection, SourcesSection } from '@/components/reports/ReportSections'
 import { LossReasonsSection } from '@/components/reports/SalesIntelSections'
+import { DecisionTab } from '@/components/reports/DecisionTab'
 import { SalesIntelTab } from '@/components/reports/SalesIntelTab'
 import { SpendModal } from '@/components/reports/SpendModal'
 import { InsightStrip } from '@/components/reports/InsightStrip'
@@ -40,7 +41,7 @@ import {
 import type { DashboardData, Project, Ref } from '@/types/api'
 import { cn } from '@/lib/cn'
 
-const TABS = ['overview', 'intel', 'marketing', 'quality', 'campaigns', 'platforms', 'team', 'lost', 'drivers', 'weekly', 'share'] as const
+const TABS = ['overview', 'decision', 'intel', 'marketing', 'quality', 'campaigns', 'platforms', 'team', 'lost', 'drivers', 'weekly', 'share'] as const
 type Tab = (typeof TABS)[number]
 
 /** The analyses that come with the advanced-reports feature; the server refuses their data on a plan without it. */
@@ -247,6 +248,8 @@ export function ReportsPage() {
       )}
 
       {tab === 'drivers' && <DriversTab query={drivers} translateError={translateError} />}
+
+      {tab === 'decision' && <DecisionTab filters={{ from: dateFrom || undefined, to: dateTo || undefined, project_id: projectId || undefined, platform: platform || undefined }} />}
 
       {tab === 'intel' && <SalesIntelTab dateFrom={dateFrom || undefined} dateTo={dateTo || undefined} projectId={projectId || undefined} source={platform || undefined} ownerId={assignedTo || undefined} />}
 

@@ -2,6 +2,7 @@
 
 namespace App\Domain\Campaigns;
 
+use App\Domain\Platform\ProviderKeys;
 use App\Models\AdConnection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -194,15 +195,29 @@ class AdOAuth
     }
 
     /** Replaces whatever was there: an approval is a new connection, and nothing is proven until it syncs. */
-    public function store(string $platform, array $tokens): AdConnection
+    public function store(string $platform, array $tokens, bool $promote = false): AdConnection
     {
         $connection = AdConnection::query()->firstOrNew(['platform' => $platform]);
+
+        // A working hand-typed connection is not overwritten by an approval: the new tokens wait, and are promoted only
+        // after a read with them is shown to lose nothing (ManualConnectionMigration).
+        if (! $promote && ProviderKeys::isLegacyManual($connection)) {
+            $connection->forceFill([
+                'pending_credentials' => $tokens,
+                'migration_state' => 'verifying',
+                'migration_note' => null,
+                'migration_at' => now(),
+            ])->save();
+
+            return $connection;
+        }
+
         $meta = array_intersect_key($tokens, ['expires_at' => 1, 'access_expires_at' => 1]);
         $tokens = array_diff_key($tokens, $meta);
         // A new approval clears an earlier "reconnect" flag along with the old end dates.
         $config = array_filter(['via' => 'oauth', 'renewed_at' => now()->toIso8601String()] + $meta + array_diff_key($connection->config ?? [], ['expires_at' => 1, 'access_expires_at' => 1, 'needs_reconnect' => 1, 'reconnect_reason' => 1, 'renewed_at' => 1]));
         $connection->fill(['credentials' => $tokens, 'config' => $config, 'mode' => 'live', 'is_active' => true]);
-        $connection->forceFill(['last_test_ok_at' => null, 'last_sync_ok_at' => null, 'last_error' => null])->save();
+        $connection->forceFill(['last_test_ok_at' => null, 'last_sync_ok_at' => null, 'last_error' => null, 'pending_credentials' => null, 'migration_state' => $promote ? 'done' : null, 'migration_note' => null, 'migration_at' => $promote ? now() : null])->save();
 
         return $connection;
     }

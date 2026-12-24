@@ -44,7 +44,7 @@ class AuditSearchAndOpsTest extends TestCase
     public function test_the_changes_the_workspace_cares_about_each_leave_a_record(): void
     {
         $rule = $this->api()->postJson('/api/v1/automation/rules', ['name' => 'قاعدة', 'trigger' => 'lead.created', 'conditions' => [], 'actions' => [['type' => 'notify', 'audience' => 'owner', 'message' => 'x']], 'is_enabled' => false])->assertCreated()->json('data.rule.id');
-        $this->api()->patchJson("/api/v1/automation/rules/{$rule}", ['is_enabled' => true])->assertOk();
+        $this->api()->patchJson("/api/v1/automation/rules/{$rule}", ['is_enabled' => true, 'approved_preview' => true])->assertOk();
         $this->api()->deleteJson("/api/v1/automation/rules/{$rule}")->assertOk();
 
         // A sale, and then its value corrected: money on the record.

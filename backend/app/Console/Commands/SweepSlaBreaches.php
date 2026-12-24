@@ -28,6 +28,8 @@ class SweepSlaBreaches extends Command
                     $counts = $sweeper->sweep($tenant);
                     // Interested leads have their own, shorter clocks.
                     $interest->sweep($tenant);
+                    // Leads nobody owns have their own rung: the managers hear, once.
+                    $sweeper->escalateUnassigned($tenant);
 
                     foreach ($counts as $key => $value) {
                         $totals[$key] += $value;

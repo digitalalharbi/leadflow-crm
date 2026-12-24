@@ -99,7 +99,7 @@ export interface ConversationFacts {
     sentiment: 'positive' | 'neutral' | 'negative' | null
     objections: string[]
     /** Real estate facts the customer volunteered. */
-    transaction?: 'buy' | 'rent' | null
+    transaction?: 'buy' | 'rent' | 'invest' | null
     payment?: 'cash' | 'financing' | null
     purpose?: 'residence' | 'investment' | null
     reservation_intent?: 'ready' | 'interested' | null

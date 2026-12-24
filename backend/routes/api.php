@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\V1\ApiKeyController;
 use App\Http\Controllers\Api\V1\AppointmentController;
 use App\Http\Controllers\Api\V1\AssistantApprovalController;
 use App\Http\Controllers\Api\V1\AttributionController;
+use App\Http\Controllers\Api\V1\AttributionCoverageController;
 use App\Http\Controllers\Api\V1\AuditTrailController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\AutomationCentreController;
@@ -31,19 +32,23 @@ use App\Http\Controllers\Api\V1\ClientRuleController;
 use App\Http\Controllers\Api\V1\CommandCenterController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\ContactCoverageController;
+use App\Http\Controllers\Api\V1\ContactSequenceController;
 use App\Http\Controllers\Api\V1\CreativeController;
 use App\Http\Controllers\Api\V1\CustomAgentController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DataExportController;
 use App\Http\Controllers\Api\V1\DataQualityController;
 use App\Http\Controllers\Api\V1\DataRepairController;
+use App\Http\Controllers\Api\V1\DecisionBoardController;
 use App\Http\Controllers\Api\V1\DemoController;
 use App\Http\Controllers\Api\V1\EmailDeliveryController;
 use App\Http\Controllers\Api\V1\EmailMessageController;
 use App\Http\Controllers\Api\V1\EmailSettingsController;
+use App\Http\Controllers\Api\V1\ExternalFormController;
 use App\Http\Controllers\Api\V1\FollowUpController;
 use App\Http\Controllers\Api\V1\FollowUpPlanController;
 use App\Http\Controllers\Api\V1\FormAssetController;
+use App\Http\Controllers\Api\V1\FormPublicKeyController;
 use App\Http\Controllers\Api\V1\GitHubController;
 use App\Http\Controllers\Api\V1\GitHubWebhookController;
 use App\Http\Controllers\Api\V1\GoogleLoginController;
@@ -54,10 +59,12 @@ use App\Http\Controllers\Api\V1\InboxAutoReplyController;
 use App\Http\Controllers\Api\V1\InboxController;
 use App\Http\Controllers\Api\V1\InsightController;
 use App\Http\Controllers\Api\V1\IntegrationCatchupController;
+use App\Http\Controllers\Api\V1\IntakeLedgerController;
 use App\Http\Controllers\Api\V1\IntegrationController;
 use App\Http\Controllers\Api\V1\IntegrationHubController;
 use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\JourneyController;
+use App\Http\Controllers\Api\V1\LandingDomainController;
 use App\Http\Controllers\Api\V1\LandingFormController;
 use App\Http\Controllers\Api\V1\LeadAnswerController;
 use App\Http\Controllers\Api\V1\LeadBulkController;
@@ -96,6 +103,7 @@ use App\Http\Controllers\Api\V1\QualificationController;
 use App\Http\Controllers\Api\V1\QualificationDecisionController;
 use App\Http\Controllers\Api\V1\QualificationRulesController;
 use App\Http\Controllers\Api\V1\ReadinessController;
+use App\Http\Controllers\Api\V1\RealEstateController;
 use App\Http\Controllers\Api\V1\ReplyDraftController;
 use App\Http\Controllers\Api\V1\ReportBoardsController;
 use App\Http\Controllers\Api\V1\ReportController;
@@ -125,11 +133,14 @@ use App\Http\Controllers\Api\V1\SuppressionController;
 use App\Http\Controllers\Api\V1\TaskController;
 use App\Http\Controllers\Api\V1\TestLeadController;
 use App\Http\Controllers\Api\V1\TrackBeaconController;
+use App\Http\Controllers\Api\V1\TrackingApprovedHostController;
 use App\Http\Controllers\Api\V1\TrackingDestinationController;
 use App\Http\Controllers\Api\V1\TrackingHealthController;
 use App\Http\Controllers\Api\V1\TrackingLinkController;
 use App\Http\Controllers\Api\V1\TrackingOriginsController;
+use App\Http\Controllers\Api\V1\TrackingWhatsappController;
 use App\Http\Controllers\Api\V1\TwilioStatusController;
+use App\Http\Controllers\Api\V1\UnassignedLeadController;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\WebhookController;
 use App\Http\Controllers\Api\V1\WebhookSubscriptionController;
@@ -199,6 +210,10 @@ Route::prefix('v1')->group(function () {
     // The landing page a tracking link opens, and its form. Public by nature; the token is the only thing the visitor holds.
     Route::get('/public/form-assets/{name}', [FormAssetController::class, 'show'])->middleware('throttle:landing-asset')->where('name', '[a-f0-9]{32}\.(png|jpg|webp|svg)');
     Route::get('/public/landing/{token}', [PublicLandingController::class, 'show'])->middleware('throttle:landing-view')->where('token', '[A-Za-z0-9-]{3,64}');
+    // A form on the customer's own website. The key names the form; the browser path needs an allowed Origin, the server path a signature.
+    Route::get('/public/external/sdk.js', [ExternalFormController::class, 'sdk'])->middleware('throttle:landing-asset');
+    Route::post('/public/external/{key}/submit', [ExternalFormController::class, 'submit'])->middleware('throttle:external-form')->where('key', 'mtpk_[A-Za-z0-9]{32}');
+    Route::post('/public/external/{key}/webhook', [ExternalFormController::class, 'webhook'])->middleware('throttle:external-form')->where('key', 'mtpk_[A-Za-z0-9]{32}');
     Route::post('/public/landing/{token}/submit', [PublicLandingController::class, 'submit'])->middleware('throttle:landing-submit')->where('token', '[A-Za-z0-9-]{3,64}');
 
     // A live report behind a link. The token is the credential; a password may be the second. Throttled hard.
@@ -423,6 +438,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/leads', [LeadController::class, 'store']);
             Route::get('/leads/{uuid}', [LeadController::class, 'show']);
             Route::get('/leads/{uuid}/journey', [LeadController::class, 'journey']);
+            Route::get('/leads/{uuid}/attribution', [AttributionCoverageController::class, 'lead']);
             Route::get('/leads/{uuid}/follow-up-plan', [FollowUpPlanController::class, 'show']);
             Route::post('/leads/{uuid}/follow-up-plan/pause', [FollowUpPlanController::class, 'pause']);
             Route::post('/leads/{uuid}/follow-up-plan/resume', [FollowUpPlanController::class, 'resume']);
@@ -431,9 +447,13 @@ Route::prefix('v1')->group(function () {
             Route::post('/leads/{uuid}/conversation/analyze', [LeadController::class, 'analyzeConversation']);
             Route::get('/leads/{uuid}/duplicates', [LeadController::class, 'duplicates']);
             Route::post('/leads/{uuid}/merge', [LeadController::class, 'merge']);
+            Route::post('/leads/{uuid}/merge/preview', [LeadController::class, 'mergePreview']);
+            Route::get('/leads/{uuid}/opportunities', [LeadController::class, 'opportunities']);
             Route::patch('/leads/{uuid}', [LeadController::class, 'update']);
             Route::delete('/leads/{uuid}', [LeadController::class, 'destroy']);
             Route::post('/leads/{uuid}/assign', [LeadController::class, 'assign']);
+            Route::post('/leads/{uuid}/claim', [UnassignedLeadController::class, 'claim']);
+            Route::post('/leads/unassigned/distribute', [UnassignedLeadController::class, 'distribute']);
             Route::post('/leads/{uuid}/status', [LeadController::class, 'changeStatus']);
             Route::post('/leads/{uuid}/temperature', [LeadController::class, 'changeTemperature']);
             Route::put('/leads/{uuid}/tags', [LeadController::class, 'setTags']);
@@ -516,6 +536,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/data-quality', DataQualityController::class);
             // The repair centre: preview first, apply by an authorised person, undo within thirty days.
             Route::get('/data-quality/repairs', [DataRepairController::class, 'summary']);
+            Route::get('/data-quality/attribution-gaps', [DataRepairController::class, 'attributionGaps']);
             Route::get('/data-quality/repairs/applied', [DataRepairController::class, 'applied']);
             Route::post('/data-quality/repairs/applied/{uuid}/undo', [DataRepairController::class, 'undo']);
             Route::get('/data-quality/repairs/{kind}', [DataRepairController::class, 'preview']);
@@ -552,6 +573,11 @@ Route::prefix('v1')->group(function () {
             Route::get('/automation/rules/{uuid}/preview', [AutomationRuleController::class, 'preview']);
             Route::get('/automation/rules/{uuid}/simulate', [AutomationRuleController::class, 'simulate']);
             Route::get('/automation/rules/{uuid}/dry-run/{leadUuid}', [AutomationRuleController::class, 'dryRun'])->whereUuid(['uuid', 'leadUuid']);
+            Route::get('/automation/sequence', [ContactSequenceController::class, 'show']);
+            Route::put('/automation/sequence', [ContactSequenceController::class, 'update']);
+            Route::get('/automation/sequence/runs', [ContactSequenceController::class, 'runs']);
+            Route::post('/automation/sequence/runs/{uuid}/retry', [ContactSequenceController::class, 'retry'])->whereUuid('uuid');
+            Route::post('/automation/dry-run', [AutomationRuleController::class, 'draftDryRun']);
             Route::post('/automation/rules/{uuid}/duplicate', [AutomationRuleController::class, 'duplicate']);
             Route::get('/leads/{leadUuid}/automation-runs', [AutomationRuleController::class, 'runsForLead']);
 
@@ -582,6 +608,15 @@ Route::prefix('v1')->group(function () {
             Route::post('/tracking/links', [TrackingLinkController::class, 'store']);
             Route::get('/tracking/links/{uuid}', [TrackingLinkController::class, 'show'])->whereUuid('uuid');
             Route::get('/tracking/links/{uuid}/qr', [TrackingLinkController::class, 'qr'])->whereUuid('uuid');
+            Route::get('/tracking/links/{uuid}/revisions', [TrackingLinkController::class, 'revisions'])->whereUuid('uuid');
+            Route::post('/tracking/links/{uuid}/test', [TrackingLinkController::class, 'test'])->whereUuid('uuid');
+            Route::get('/tracking/whatsapp/metrics', [TrackingWhatsappController::class, 'metrics']);
+            Route::get('/tracking/whatsapp/inbound', [TrackingWhatsappController::class, 'inbound']);
+            Route::post('/tracking/whatsapp/simulate', [TrackingWhatsappController::class, 'simulate']);
+            Route::delete('/tracking/whatsapp/simulate', [TrackingWhatsappController::class, 'clearSimulation']);
+            Route::get('/tracking/approved-hosts', [TrackingApprovedHostController::class, 'index']);
+            Route::post('/tracking/approved-hosts', [TrackingApprovedHostController::class, 'store']);
+            Route::delete('/tracking/approved-hosts/{id}', [TrackingApprovedHostController::class, 'destroy'])->whereNumber('id');
             Route::get('/tracking/links/{uuid}/analytics', [TrackingLinkController::class, 'analytics'])->whereUuid('uuid');
             Route::get('/partners', [PartnerController::class, 'index']);
             Route::post('/partners', [PartnerController::class, 'store']);
@@ -615,9 +650,20 @@ Route::prefix('v1')->group(function () {
             Route::post('/tracking/forms/slug', [LandingFormController::class, 'slug']);
             Route::post('/tracking/forms/assets', [FormAssetController::class, 'store']);
             Route::post('/tracking/forms/{uuid}/publish', [LandingFormController::class, 'publish'])->whereUuid('uuid');
+            Route::get('/tracking/forms/journey', [LandingFormController::class, 'journeyAll']);
+            Route::get('/tracking/forms/{uuid}/journey', [LandingFormController::class, 'journey'])->whereUuid('uuid');
             Route::get('/tracking/forms/{uuid}/analytics', [LandingFormController::class, 'analytics'])->whereUuid('uuid');
             Route::get('/tracking/forms/{uuid}/submissions', [LandingFormController::class, 'submissions'])->whereUuid('uuid');
+            Route::get('/tracking/domains', [LandingDomainController::class, 'index']);
+            Route::post('/tracking/domains', [LandingDomainController::class, 'store']);
+            Route::post('/tracking/domains/{uuid}/verify', [LandingDomainController::class, 'verify'])->whereUuid('uuid');
+            Route::delete('/tracking/domains/{uuid}', [LandingDomainController::class, 'destroy'])->whereUuid('uuid');
+            Route::get('/tracking/forms/{uuid}/keys', [FormPublicKeyController::class, 'index'])->whereUuid('uuid');
+            Route::post('/tracking/forms/{uuid}/keys', [FormPublicKeyController::class, 'store'])->whereUuid('uuid');
+            Route::patch('/tracking/forms/{uuid}/keys/{key}', [FormPublicKeyController::class, 'update'])->whereUuid(['uuid', 'key']);
+            Route::delete('/tracking/forms/{uuid}/keys/{key}', [FormPublicKeyController::class, 'destroy'])->whereUuid(['uuid', 'key']);
             Route::get('/tracking/forms/{uuid}/versions', [LandingFormController::class, 'versions'])->whereUuid('uuid');
+            Route::post('/tracking/forms/{uuid}/versions/{version}/restore', [LandingFormController::class, 'restoreVersion'])->whereUuid(['uuid', 'version']);
             Route::post('/tracking/forms/{uuid}/duplicate', [LandingFormController::class, 'duplicate'])->whereUuid('uuid');
             Route::post('/tracking/forms/{uuid}/links', [LandingFormController::class, 'addLink'])->whereUuid('uuid');
             Route::get('/tracking/forms', [LandingFormController::class, 'index']);
@@ -628,10 +674,17 @@ Route::prefix('v1')->group(function () {
             Route::patch('/tracking/links/{uuid}', [TrackingLinkController::class, 'update'])->whereUuid('uuid');
             Route::delete('/tracking/links/{uuid}', [TrackingLinkController::class, 'destroy'])->whereUuid('uuid');
             Route::get('/tracking/attribution', AttributionController::class);
+            Route::get('/tracking/attribution/coverage', [AttributionCoverageController::class, 'coverage']);
             Route::get('/tracking/attribution/compare', [AttributionController::class, 'compare']);
             Route::get('/tracking/attribution/options', [AttributionController::class, 'options']);
             Route::get('/tracking/health', TrackingHealthController::class);
+            Route::get('/tracking/intake', IntakeLedgerController::class);
             Route::get('/tracking/origins', TrackingOriginsController::class);
+
+            // The real-estate template: a project's switch and settings, and one customer's opportunity read through it.
+            Route::get('/leads/{uuid}/opportunity', [RealEstateController::class, 'opportunity'])->whereUuid('uuid');
+            Route::get('/projects/{uuid}/sales-template', [RealEstateController::class, 'template'])->whereUuid('uuid');
+            Route::put('/projects/{uuid}/sales-template', [RealEstateController::class, 'update'])->whereUuid('uuid');
 
             // The units a project sells or lets.
             Route::get('/properties', [PropertyController::class, 'index']);
@@ -684,6 +737,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/reports', [ReportController::class, 'index']);
             Route::get('/reports/insights', [ReportController::class, 'insights']);
             Route::get('/reports/boards', ReportBoardsController::class)->middleware('throttle:60,1');
+            Route::get('/reports/decision/{surface}', DecisionBoardController::class)->middleware('throttle:60,1')->where('surface', 'command|marketing|sales|team|whatsapp|health');
             Route::get('/report-shares', [ReportShareController::class, 'index']);
             Route::post('/report-shares', [ReportShareController::class, 'store']);
             Route::post('/report-shares/draft', [ReportShareController::class, 'draft']);
@@ -759,7 +813,6 @@ Route::prefix('v1')->group(function () {
             Route::post('/agents/custom/{uuid}/run', [CustomAgentController::class, 'run'])->whereUuid('uuid')->middleware('throttle:12,1');
             Route::get('/agents/custom/{uuid}/runs', [CustomAgentController::class, 'runs'])->whereUuid('uuid');
             Route::get('/agents/ai', [AgentController::class, 'ai']);
-            Route::put('/agents/ai', [AgentController::class, 'setKey']);
             Route::delete('/agents/ai', [AgentController::class, 'forgetKey']);
             Route::get('/creatives', [CreativeController::class, 'index']);
             Route::get('/creatives/{uuid}/drafts', [CreativeController::class, 'drafts'])->whereUuid('uuid');
@@ -884,6 +937,7 @@ Route::prefix('v1')->group(function () {
             Route::patch('/integrations/email', [EmailSettingsController::class, 'update']);
             Route::post('/integrations/email/test', [EmailSettingsController::class, 'test']);
             Route::delete('/integrations/email', [EmailSettingsController::class, 'disconnect']);
+            Route::delete('/integrations/email/password', [EmailSettingsController::class, 'retirePassword']);
 
             Route::get('/message-templates', [MessageTemplateController::class, 'index']);
             Route::post('/message-templates', [MessageTemplateController::class, 'store']);

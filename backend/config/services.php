@@ -113,6 +113,10 @@ return [
 
     'anthropic' => [
         'key' => env('ANTHROPIC_API_KEY'),
+        // Closed until the platform owner opens it in the console and gives a plan a quota (see AiQuota).
+        'enabled' => false,
+        'plan_quotas' => null,
+        'monthly_call_cap' => null,
         'base_url' => env('ANTHROPIC_BASE_URL', 'https://api.anthropic.com'),
         'version' => '2023-06-01',
         'timeout' => (int) env('ANTHROPIC_TIMEOUT', 60),

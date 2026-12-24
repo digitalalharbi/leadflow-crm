@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Access\Permissions;
+use App\Domain\Integrations\SyncHealthBoard;
 use App\Enums\LeadStatus;
 use App\Http\Controllers\Controller;
 use App\Models\ConversionExport;
 use App\Models\Integration;
 use App\Models\Lead;
 use App\Support\ApiResponse;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 
 /**
@@ -29,21 +31,38 @@ class DataQualityController extends Controller
     /** A lead nobody has touched for this long has gone cold on its own. */
     private const STALE_DAYS = 14;
 
+    /** @var array<string, array{group:string, fix:array<string,string>}> */
+    private const FIX = [
+        'unreachable_phones' => ['group' => 'fields', 'fix' => ['kind' => 'leads']],
+        'duplicates' => ['group' => 'duplicates', 'fix' => ['kind' => 'repair', 'repair' => 'duplicates']],
+        'missing_attribution' => ['group' => 'attribution', 'fix' => ['kind' => 'repair', 'repair' => 'attribution']],
+        'unassigned' => ['group' => 'fields', 'fix' => ['kind' => 'leads']],
+        'stale' => ['group' => 'fields', 'fix' => ['kind' => 'leads']],
+        'missing_campaign' => ['group' => 'attribution', 'fix' => ['kind' => 'repair', 'repair' => 'attribution']],
+        'missing_project' => ['group' => 'fields', 'fix' => ['kind' => 'leads']],
+        'unmatchable_conversions' => ['group' => 'attribution', 'fix' => ['kind' => 'leads']],
+        'sync_failures' => ['group' => 'sync', 'fix' => ['kind' => 'integrations', 'to' => '/integrations']],
+        'event_lag' => ['group' => 'lag', 'fix' => ['kind' => 'integrations', 'to' => '/integrations']],
+    ];
+
     public function __invoke(Request $request)
     {
         // The same authority as the reports: these counts span the workspace,
         // and a rep seeing only their own slice would read it as the whole.
         $this->authorize('export', Lead::class);
 
-        $checks = [
+        $checks = array_values(array_filter([
             $this->unreachablePhones(),
             $this->duplicates(),
             $this->missingAttribution(),
             $this->unassigned(),
             $this->stale(),
             $this->missingCampaign(),
+            $this->missingProject(),
             $this->unmatchableConversions(),
-        ];
+            // How the sources are doing is for those who manage them: a rep sees no count of a thing they cannot open.
+            ...($this->mayReadSources($request->user()) ? $this->sourceChecks() : []),
+        ]));
 
         return ApiResponse::success([
             'checks' => $checks,
@@ -162,13 +181,53 @@ class DataQualityController extends Controller
      */
     private function missingCampaign(): array
     {
-        $count = Lead::query()
+        $byPlatform = Lead::query()->reorder()
             ->whereNotNull('platform')
             ->whereNull('campaign_name')
             ->whereNull('campaign_id')
-            ->count();
+            ->selectRaw('platform, count(*) as n')->groupBy('platform')->orderByDesc('n')->limit(8)->pluck('n', 'platform');
 
-        return $this->check('missing_campaign', $count, ['data_issue' => 'missing_campaign']);
+        return $this->check('missing_campaign', (int) $byPlatform->sum(), ['data_issue' => 'missing_campaign'], breakdown: $byPlatform->map(fn ($n, $platform) => ['key' => (string) $platform, 'count' => (int) $n])->values()->all());
+    }
+
+    /**
+     * Open leads that belong to no project: nothing routes them, no project report counts them, and the project's
+     * own funnel is missing a customer it paid for.
+     */
+    private function missingProject(): array
+    {
+        $count = Lead::query()->whereNull('project_id')->whereIn('status', LeadStatus::openValues())->count();
+
+        return $this->check('missing_project', $count, ['data_issue' => 'missing_project']);
+    }
+
+    /**
+     * The two source problems that are not about a lead row: a source that is failing, and one that has gone quiet.
+     * Read from the sync board the integrations screen already shows, so the two screens cannot disagree.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function sourceChecks(): array
+    {
+        $sources = collect(app(SyncHealthBoard::class)->build()['sources'])->where('active', true);
+        $total = $sources->count();
+        $now = CarbonImmutable::now();
+
+        $failing = $sources->filter(fn ($s) => in_array($s['state'], ['failing', 'backoff'], true) || $s['consecutive_failures'] > 0 || $s['unresolved_rows'] > 0)->values();
+
+        // Silent: a pull source that stopped reading, or a push source that used to send and has not for three days.
+        $silent = $sources->filter(fn ($s) => $s['state'] === 'late'
+            || ($s['mode'] === 'push' && $s['last_event_at'] !== null && CarbonImmutable::parse($s['last_event_at'])->lt($now->subHours(72))))->values();
+
+        $shape = fn ($rows, string $clock) => $rows->take(5)->map(fn ($s) => [
+            'key' => $s['id'], 'label' => $s['name'], 'provider' => $s['provider'],
+            'minutes' => ($s[$clock] ?? null) ? (int) CarbonImmutable::parse($s[$clock])->diffInMinutes($now) : null,
+        ])->all();
+
+        return [
+            $this->check('sync_failures', $failing->count(), [], total: $total, breakdown: $shape($failing, 'last_synced_at')),
+            $this->check('event_lag', $silent->count(), [], total: $total, breakdown: $shape($silent, 'last_event_at')),
+        ];
     }
 
     /**
@@ -194,11 +253,14 @@ class DataQualityController extends Controller
      * A broken integration does not announce itself: leads simply stop
      * arriving, and a quiet morning looks exactly like a slow one.
      */
+    private function mayReadSources($user): bool
+    {
+        return ! ($user->isLimited() || $user->isExternal() || ! ($user->isAdmin() || $user->isManager() || Permissions::has($user, 'integrations')));
+    }
+
     private function integrationHealth(): array
     {
-        $user = request()->user();
-
-        if ($user->isLimited() || $user->isExternal() || ! ($user->isAdmin() || $user->isManager() || Permissions::has($user, 'integrations'))) {
+        if (! $this->mayReadSources(request()->user())) {
             return [];
         }
 
@@ -221,8 +283,18 @@ class DataQualityController extends Controller
      * @param  array<string, string>  $filter  what to send the leads list, so the
      *                                         number opens the work behind it
      */
-    private function check(string $key, int $count, array $filter): array
+    private function check(string $key, int $count, array $filter, ?int $total = null, array $breakdown = []): array
     {
-        return ['key' => $key, 'count' => $count, 'filter' => $filter];
+        return [
+            'key' => $key,
+            'count' => $count,
+            'filter' => $filter,
+            'group' => self::FIX[$key]['group'],
+            // What the admin does about it, and where: a list of the leads, a repair on this screen, or a source to open.
+            'fix' => self::FIX[$key]['fix'],
+            // The denominator when it is not the lead count (sources, not leads).
+            'total' => $total,
+            'breakdown' => $breakdown,
+        ];
     }
 }

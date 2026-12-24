@@ -17,6 +17,9 @@ Schedule::command('leadflow:follow-up-reminders')->hourly()->withoutOverlapping(
 Schedule::command('leadflow:sweep-sla')->everyFiveMinutes()->withoutOverlapping()
     ->after(fn () => RoutineClock::stamp('sla_guardian'));
 
+// The repeated contact attempts: a step nobody acted on becomes "missed" and a manager hears of it.
+Schedule::command('leadflow:sweep-contact-sequences')->everyFiveMinutes()->withoutOverlapping();
+
 // Horizon metrics snapshot for the queue dashboard.
 /*
  * Conversions go up every fifteen minutes rather than instantly. Ad platforms

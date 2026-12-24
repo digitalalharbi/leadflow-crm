@@ -3,10 +3,12 @@
 namespace App\Domain\Conversation;
 
 use App\Domain\Leads\InterestEngine;
+use App\Domain\Platform\AiQuota;
 use App\Enums\MessageDirection;
 use App\Models\Lead;
 use App\Models\LeadFact;
 use App\Models\LeadMessage;
+use App\Models\Tenant;
 use App\Models\TenantSetting;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -97,6 +99,10 @@ class ConversationIntelligence
             $turns = $messages->map(fn (LeadMessage $m) => ['who' => $this->isCustomer($m) ? 'customer' : 'us', 'text' => (string) $m->body])->all();
             $facts = (new ClaudeExtractor($key))->extract($turns);
 
+            if ($key === config('services.anthropic.key') && ($tenant = Tenant::find($lead->tenant_id))) {
+                app(AiQuota::class)->record($tenant);
+            }
+
             if ($facts !== []) {
                 return [$facts, 'claude', null];
             }
@@ -113,9 +119,16 @@ class ConversationIntelligence
     private function apiKey(Lead $lead): ?string
     {
         $own = TenantSetting::withoutGlobalScopes()->where('tenant_id', $lead->tenant_id)->first()?->ai_api_key;
-        $key = $own ?: config('services.anthropic.key');
 
-        return filled($key) ? (string) $key : null;
+        if (filled($own)) {
+            return (string) $own;
+        }
+
+        // The platform's key reads a conversation only inside the workspace plan's quota; outside it the rules still do.
+        $tenant = Tenant::find($lead->tenant_id);
+        $key = config('services.anthropic.key');
+
+        return filled($key) && app(AiQuota::class)->refusal($tenant) === null ? (string) $key : null;
     }
 
     private function isCustomer(LeadMessage $message): bool

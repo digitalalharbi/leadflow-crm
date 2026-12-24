@@ -198,6 +198,11 @@ class AppServiceProvider extends ServiceProvider
         ]);
         RateLimiter::for('landing-beacon', fn (Request $request) => Limit::perMinute(240)->by('lb:'.$request->ip().':'.$request->route('token')));
         RateLimiter::for('landing-submit', fn (Request $request) => Limit::perMinute(30)->by('ls:'.$request->ip().':'.$request->route('token')));
+        // A key on somebody else's site: counted per key and per caller, so one noisy site cannot starve another, and a guessed key is slowed to nothing.
+        RateLimiter::for('external-form', fn (Request $request) => [
+            Limit::perMinute(60)->by('ex:'.sha1((string) $request->route('key')).':'.$request->ip()),
+            Limit::perMinute(600)->by('ex-ip:'.$request->ip()),
+        ]);
         RateLimiter::for('landing-asset', fn (Request $request) => Limit::perMinute(240)->by('la:'.$request->ip()));
 
         RateLimiter::for('login', fn (Request $request) => [

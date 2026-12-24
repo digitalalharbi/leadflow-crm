@@ -8,11 +8,12 @@ import { ApiError } from '@/lib/api'
 import { useApiError } from '@/hooks/useApiError'
 import { projectListQuery } from '@/features/leads'
 import { fetchProjectProperties } from '@/features/properties'
-import { CHANNELS, createLink, fetchAttributionOptions, type Channel, type LinkInput, type TrackingLink } from '@/features/tracking'
+import { CHANNELS, createLink, fetchAttributionOptions, testLink, type Channel, type LinkInput, type TrackingLink } from '@/features/tracking'
 import { fetchDestinations, fetchForms, UTM_DEFAULTS, utmSlug, validParamName, withParams } from '@/features/hub'
 import { useUi } from '@/stores/ui'
 import { CHANNEL_ICON } from './channels'
 import { Hint } from '@/components/boards/Hint'
+import { BLANK_DESTINATION, DestinationFields, destinationInput, destinationProblem, hostToApprove, type DestinationDraft } from './DestinationFields'
 
 const STEPS = ['project', 'source', 'destination', 'tracking', 'review'] as const
 type Step = (typeof STEPS)[number]
@@ -26,9 +27,9 @@ interface Draft {
   ad_id: string
   creative_id: string
   partner_id: string
-  mode: 'redirect' | 'landing'
-  landing_form_id: string
-  destination_url: string
+  dest: DestinationDraft
+  /** What the marketer says this link is for: a declaration, kept as one. */
+  src: { account: string; campaign: string; adset: string; ad: string }
   utm_source: string
   utm_medium: string
   utm_campaign: string
@@ -38,7 +39,7 @@ interface Draft {
 }
 
 const BLANK: Draft = {
-  project_id: '', property_id: '', channel: 'meta', name: '', campaign_id: '', ad_id: '', creative_id: '', partner_id: '', mode: 'landing', landing_form_id: '', destination_url: '',
+  project_id: '', property_id: '', channel: 'meta', name: '', campaign_id: '', ad_id: '', creative_id: '', partner_id: '', dest: BLANK_DESTINATION, src: { account: '', campaign: '', adset: '', ad: '' },
   utm_source: UTM_DEFAULTS.meta.source, utm_medium: UTM_DEFAULTS.meta.medium, utm_campaign: '', utm_term: '', utm_content: '', custom: [],
 }
 
@@ -57,6 +58,7 @@ export function LinkWizard({ open, onClose, onAnalytics, onQr, preset }: { open:
   const [made, setMade] = useState<TrackingLink | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [touchedUtm, setTouchedUtm] = useState(false)
+  const [hostError, setHostError] = useState<string | null>(null)
 
   const { data: projects } = useQuery({ ...projectListQuery, enabled: open })
   const { data: options } = useQuery({ queryKey: ['attribution-options'], queryFn: fetchAttributionOptions, enabled: open })
@@ -68,16 +70,17 @@ export function LinkWizard({ open, onClose, onAnalytics, onQr, preset }: { open:
     if (!open) return
     // Started from a form: its project and the form itself are already chosen, so the first question is the source.
     setStep(preset?.project_id ? 'source' : 'project')
-    setDraft({ ...BLANK, ...(preset?.project_id ? { project_id: preset.project_id } : {}), ...(preset?.landing_form_id ? { landing_form_id: preset.landing_form_id, mode: 'landing' as const } : {}), ...(preset?.channel ? { channel: preset.channel, ...(UTM_DEFAULTS[preset.channel] ? { utm_source: UTM_DEFAULTS[preset.channel]!.source, utm_medium: UTM_DEFAULTS[preset.channel]!.medium } : {}) } : {}) })
+    setDraft({ ...BLANK, ...(preset?.project_id ? { project_id: preset.project_id } : {}), ...(preset?.landing_form_id ? { dest: { ...BLANK_DESTINATION, dtype: 'landing_page' as const, landing_form_id: preset.landing_form_id } } : {}), ...(preset?.channel ? { channel: preset.channel, ...(UTM_DEFAULTS[preset.channel] ? { utm_source: UTM_DEFAULTS[preset.channel]!.source, utm_medium: UTM_DEFAULTS[preset.channel]!.medium } : {}) } : {}) })
     setMade(null)
     setError(null)
+    setHostError(null)
     setTouchedUtm(false)
   }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }))
   const project = projects?.find((p) => p.id === draft.project_id)
   const campaign = options?.campaigns.find((c) => c.id === draft.campaign_id)
-  const form = forms?.find((f) => f.id === draft.landing_form_id)
+  const form = forms?.find((f) => f.id === draft.dest.landing_form_id)
 
   // The UTMs a platform expects, until the person writes their own.
   const pickChannel = (channel: Channel) => setDraft((d) => {
@@ -95,7 +98,7 @@ export function LinkWizard({ open, onClose, onAnalytics, onQr, preset }: { open:
   const problem: Record<Step, string | null> = {
     project: draft.project_id === '' ? 'project' : null,
     source: name.trim() === '' ? 'name' : null,
-    destination: draft.mode === 'landing' ? (draft.landing_form_id === '' ? 'form' : null) : (!/^(https?:\/\/|tel:|mailto:)/i.test(draft.destination_url) ? 'url' : null),
+    destination: destinationProblem(draft.dest),
     tracking: customErrors.some(Boolean) ? 'custom' : null,
     review: null,
   }
@@ -104,15 +107,14 @@ export function LinkWizard({ open, onClose, onAnalytics, onQr, preset }: { open:
     name: name.trim(),
     kind: draft.channel === 'qr' ? 'qr' : 'link',
     channel: draft.channel,
-    mode: draft.mode,
     project_id: draft.project_id,
     property_id: draft.property_id || null,
     campaign_id: draft.campaign_id || null,
     ad_id: draft.ad_id || null,
     creative_id: draft.creative_id || null,
     partner_id: draft.partner_id || null,
-    landing_form_id: draft.mode === 'landing' ? draft.landing_form_id : null,
-    destination_url: draft.mode === 'redirect' ? draft.destination_url : null,
+    ...destinationInput(draft.dest),
+    link_source: { platform: draft.channel, ...Object.fromEntries(Object.entries(draft.src).filter(([, v]) => v.trim() !== '')) },
     utm_source: draft.utm_source || null,
     utm_medium: draft.utm_medium || null,
     utm_campaign: campaignSlug || null,
@@ -130,9 +132,18 @@ export function LinkWizard({ open, onClose, onAnalytics, onQr, preset }: { open:
       setMade(link)
     },
     onError: (caught) => {
-      if (caught instanceof ApiError && caught.errors) setError(Object.values(caught.errors)[0]?.[0] ?? t('errors.validation'))
+      const message = caught instanceof ApiError && caught.errors ? (Object.values(caught.errors)[0]?.[0] ?? t('errors.validation')) : null
+      // An address on a host nobody has approved yet: back to the destination, where one press approves it.
+      if (hostToApprove(message)) { setHostError(message); setStep('destination') }
+      else if (message) setError(message)
       else toast(translateError(caught), 'error')
     },
+  })
+
+  const testIt = useMutation({
+    mutationFn: (id: string) => testLink(id),
+    onSuccess: ({ test }) => { if (test.open_url) window.open(test.open_url, '_blank', 'noopener,noreferrer'); else toast(t('linkCentre.test.blocked'), 'error') },
+    onError: (caught) => toast(translateError(caught), 'error'),
   })
 
   const copy = async (text: string) => {
@@ -148,7 +159,9 @@ export function LinkWizard({ open, onClose, onAnalytics, onQr, preset }: { open:
   const next = () => { if (!problem[step]) setStep(STEPS[index + 1]) }
 
   const landsOn = useMemo(() => {
-    const base = draft.mode === 'landing' ? `${window.location.origin}/l/…` : draft.destination_url
+    const d = draft.dest
+    if (d.dtype === 'whatsapp') return `https://wa.me/${d.wa_number.replace(/\D/g, '')}?text=…`
+    const base = d.dtype === 'web' ? d.destination_url : `${window.location.origin}/l/…`
     if (!base) return ''
 
     return withParams(base, { utm_source: draft.utm_source, utm_medium: draft.utm_medium, utm_campaign: campaignSlug, utm_term: draft.utm_term, utm_content: draft.utm_content, ...Object.fromEntries(draft.custom.filter((c) => c.name && c.value).map((c) => [c.name, c.value])) })
@@ -177,8 +190,8 @@ export function LinkWizard({ open, onClose, onAnalytics, onQr, preset }: { open:
           <div className="grid grid-cols-2 gap-2">
             <Button variant="secondary" icon={<Copy className="size-4" />} onClick={() => void copy(made.url)} data-testid="wizard-copy">{t('hub.wizard.copy')}</Button>
             <Button variant="secondary" icon={<QrCode className="size-4" />} onClick={() => onQr(made)} data-testid="wizard-qr">{t('hub.wizard.qr')}</Button>
-            <Button variant="secondary" icon={<ExternalLink className="size-4" />} onClick={() => window.open(made.landing_url ?? made.url, '_blank', 'noopener,noreferrer')} data-testid="wizard-preview">{t('hub.wizard.preview')}</Button>
-            <Button variant="secondary" icon={<ExternalLink className="size-4" />} onClick={() => window.open(made.url, '_blank', 'noopener,noreferrer')} data-testid="wizard-test">{t('hub.wizard.test')}</Button>
+            {made.landing_url && <Button variant="secondary" icon={<ExternalLink className="size-4" />} onClick={() => window.open(made.landing_url!, '_blank', 'noopener,noreferrer')} data-testid="wizard-preview">{t('hub.wizard.preview')}</Button>}
+            <Button variant="secondary" icon={<ExternalLink className="size-4" />} loading={testIt.isPending} onClick={() => testIt.mutate(made.id)} data-testid="wizard-test">{t('linkCentre.test.open')}</Button>
             <Button className="col-span-2" icon={<BarChart3 className="size-4" />} onClick={() => onAnalytics(made)} data-testid="wizard-analytics">{t('hub.wizard.analytics')}</Button>
           </div>
           <div className="flex justify-center"><Hint text={t('hub.wizard.testHint')} /></div>
@@ -244,33 +257,23 @@ export function LinkWizard({ open, onClose, onAnalytics, onQr, preset }: { open:
                 </ChoiceSelect>
               </div>
               <Input label={t('tracking.name')} value={draft.name} placeholder={suggested} onChange={(e) => set('name', e.target.value)} data-testid="wizard-name" />
+              <div data-testid="wizard-declared">
+                <p className="mb-2 flex items-center gap-1 font-semibold">{t('linkCentre.source.title')} <span className="rounded-full bg-[var(--color-surface-muted)] px-2 text-[0.75rem] font-bold">{t('linkCentre.source.declared')}</span><Hint text={t('linkCentre.source.tip')} /></p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {(['account', 'campaign', 'adset', 'ad'] as const).map((k) => (
+                    <Input key={k} label={t(`linkCentre.source.${k}`)} value={draft.src[k]} onChange={(e) => set('src', { ...draft.src, [k]: e.target.value })} data-testid={`wizard-src-${k}`} />
+                  ))}
+                </div>
+              </div>
             </section>
           )}
 
           {step === 'destination' && (
-            <section className="space-y-4" data-testid="wizard-step-destination">
-              <div role="radiogroup" aria-label={t('hub.wizard.destination')} className="grid grid-cols-2 gap-2">
-                {(['landing', 'redirect'] as const).map((m) => (
-                  <button key={m} type="button" role="radio" aria-checked={draft.mode === m} onClick={() => set('mode', m)} data-testid={`wizard-mode-${m}`}
-                    className={cn('pressable rounded-xl border p-3 text-start', draft.mode === m ? 'border-[var(--brand)] bg-[var(--brand-soft)]' : 'border-[var(--color-border)]')}>
-                    <span className="block font-bold">{t(`hub.wizard.mode.${m}`)}</span>
-                    <span className="block text-[0.8125rem] text-[var(--color-ink-muted)]">{t(`hub.wizard.modeHint.${m}`)}</span>
-                  </button>
-                ))}
-              </div>
-              {draft.mode === 'landing' ? (
-                <div className="space-y-2">
-                  <ChoiceSelect label={t('hub.wizard.form')} value={draft.landing_form_id} onChange={(e) => set('landing_form_id', e.target.value)} data-testid="wizard-form">
-                    <option value="" disabled>{t('hub.wizard.choose')}</option>
-                    {(forms ?? []).filter((f) => f.status !== 'archived').map((f) => <option key={f.id} value={f.id}>{f.name}{f.status === 'draft' ? ` (${t('hub.forms.status.draft')})` : ''}</option>)}
-                  </ChoiceSelect>
-                  {forms?.length === 0 && <p className="t-caption text-[var(--color-ink-subtle)]" data-testid="wizard-no-forms">{t('hub.wizard.noForms')}</p>}
-                  {form?.status === 'draft' && <p className="t-caption text-[var(--color-warning)]" data-testid="wizard-draft-form">{t('hub.wizard.draftForm')}</p>}
-                </div>
-              ) : (
-                <Input label={t('tracking.destination')} dir="ltr" placeholder="https://" value={draft.destination_url} onChange={(e) => set('destination_url', e.target.value)} data-testid="wizard-destination-url" />
-              )}
-            </section>
+            <div data-testid="wizard-step-destination">
+              <DestinationFields value={draft.dest} onChange={(dest) => { setHostError(null); set('dest', dest) }} forms={forms} hostError={hostError} onApproved={() => setHostError(null)} />
+              {forms?.length === 0 && (draft.dest.dtype === 'landing_page' || draft.dest.dtype === 'form') && <p className="t-caption mt-2 text-[var(--color-ink-subtle)]" data-testid="wizard-no-forms">{t('hub.wizard.noForms')}</p>}
+              {form?.status === 'draft' && <p className="t-caption mt-2 text-[var(--color-warning)]" data-testid="wizard-draft-form">{t('hub.wizard.draftForm')}</p>}
+            </div>
           )}
 
           {step === 'tracking' && (
@@ -317,7 +320,7 @@ export function LinkWizard({ open, onClose, onAnalytics, onQr, preset }: { open:
                 <dt className="text-[var(--color-ink-subtle)]">{t('tracking.channel')}</dt><dd>{t(`tracking.channels.${draft.channel}`)}</dd>
                 {campaign && (<><dt className="text-[var(--color-ink-subtle)]">{t('hub.wizard.campaign')}</dt><dd>{campaign.name}</dd></>)}
                 <dt className="text-[var(--color-ink-subtle)]">{t('hub.wizard.destination')}</dt>
-                <dd>{draft.mode === 'landing' ? `${t('hub.wizard.mode.landing')} · ${form?.name ?? ''}` : t('hub.wizard.mode.redirect')}</dd>
+                <dd>{t(`linkCentre.type.${draft.dest.dtype}`)}{form ? ` · ${form.name}` : ''}</dd>
               </dl>
               <div>
                 <p className="t-caption text-[var(--color-ink-subtle)]">{t('hub.wizard.landsOn')}</p>

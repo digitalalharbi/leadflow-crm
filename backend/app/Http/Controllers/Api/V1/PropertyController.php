@@ -6,12 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\PropertyResource;
 use App\Models\Project;
 use App\Models\Property;
+use App\Models\Reservation;
 use App\Services\AuditLogger;
 use App\Support\ApiResponse;
 use App\Support\RealEstate;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * The units a project sells or lets.
@@ -84,7 +86,20 @@ class PropertyController extends Controller
         $this->authorize('update', $property->project);
 
         $before = $property->only(['code', 'status', 'price_minor']);
-        $property->update($this->validated($request, $property->project, $property));
+        $data = $this->validated($request, $property->project, $property);
+
+        // A unit someone is holding is not put back on the market by hand: the hold ends it, or the sale does.
+        if (isset($data['status']) && $data['status'] !== $property->status && $data['status'] !== 'reserved'
+            && Reservation::where('property_id', $property->id)->whereIn('status', Reservation::OPEN)->exists()) {
+            throw ValidationException::withMessages(['status' => ['This unit has an open reservation.']]);
+        }
+
+        // Who said it is free, and when: availability that nobody confirmed is not shown as confirmed.
+        if (isset($data['status']) && $data['status'] !== $property->status) {
+            $data += ['availability_verified_at' => now(), 'availability_verified_by' => $request->user()->id];
+        }
+
+        $property->update($data);
 
         $this->audit->log('property.updated', $request->user(), $property, ['before' => $before, 'after' => $property->only(['code', 'status', 'price_minor'])]);
 
@@ -137,6 +152,8 @@ class PropertyController extends Controller
             'area_sqm' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
             'floor' => ['nullable', 'integer', 'min:-5', 'max:200'],
             'status' => ['sometimes', Rule::in(RealEstate::PROPERTY_STATUSES)],
+            'unit_type' => ['nullable', 'string', 'max:60'],
+            'availability_source' => ['sometimes', Rule::in(RealEstate::AVAILABILITY_SOURCES)],
             'features' => ['nullable', 'array', 'max:30'],
             'features.*' => ['string', 'max:60'],
             'notes' => ['nullable', 'string', 'max:2000'],

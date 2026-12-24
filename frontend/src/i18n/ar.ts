@@ -1551,6 +1551,16 @@ export default {
       unresolved: '{{n}} سجل ما انضاف',
       kind: { fetched: 'وصل', created: 'جديد', updated: 'تحدّث', deduped: 'مكرر', failed: 'فشل' },
       state: { ok: 'يشتغل', late: 'متأخر', failing: 'يفشل', backoff: 'ينتظر', awaiting: 'بانتظار أول سحب', paused: 'موقوف', push: 'يوصل تلقائيًا' },
+      connection: {
+        connected: 'مربوط', reconnect: 'أعد الربط', awaiting: 'ما اكتمل الربط', paused: 'موقوف',
+        why: { token_refused: 'المنصة رفضت التصريح', not_configured: 'ناقص إعداد الربط' },
+      },
+      delivery: {
+        ok: 'العملاء يوصلون', partial: 'بعضهم ما انضاف', late: 'السحب متأخر', failing: 'ما يوصل', silent: 'ساكت', never: 'ما وصل أحد', idle: 'موقوف',
+        why: { backoff: 'ينتظر قبل المحاولة', read_failed: 'آخر سحب فشل', row_failures: 'سجلات ما انضافت', read_late: 'السحب فات موعده', signature_rejected: 'التوقيع مرفوض: المنصة تتصل وما تُقبل', no_leads_7d: 'ما وصل أحد من أسبوع' },
+      },
+      rejected: '{{n}} طلب مرفوض لتوقيع غير صحيح',
+      attempt: 'آخر محاولة',
     },
     reconnect: 'أعد الربط', nextSync: 'التحديث القادم {{time}}', history: 'سجل التحديث', run: 'جديد {{created}} · مكرر {{duplicates}} · ما انضاف {{failed}}',
     connected: 'مربوط',

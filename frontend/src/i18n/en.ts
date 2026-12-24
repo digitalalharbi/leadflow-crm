@@ -1420,6 +1420,16 @@ export default {
       unresolved: '{{n}} rows not added',
       kind: { fetched: 'Read', created: 'New', updated: 'Updated', deduped: 'Repeated', failed: 'Failed' },
       state: { ok: 'Running', late: 'Late', failing: 'Failing', backoff: 'Waiting', awaiting: 'Awaiting first pull', paused: 'Paused', push: 'Delivered live' },
+      connection: {
+        connected: 'Linked', reconnect: 'Reconnect', awaiting: 'Not set up', paused: 'Paused',
+        why: { token_refused: 'The platform refused the token', not_configured: 'Setup is incomplete' },
+      },
+      delivery: {
+        ok: 'Leads arriving', partial: 'Some not added', late: 'Read is late', failing: 'Not arriving', silent: 'Silent', never: 'None yet', idle: 'Paused',
+        why: { backoff: 'Waiting before the next try', read_failed: 'The last read failed', row_failures: 'Rows were not added', read_late: 'The read missed its time', signature_rejected: 'Signature refused: the platform calls and is turned away', no_leads_7d: 'No lead for a week' },
+      },
+      rejected: '{{n}} calls refused for a bad signature',
+      attempt: 'Last try',
     },
     reconnect: 'Reconnect', nextSync: 'Next update {{time}}', history: 'Update history', run: '{{created}} new · {{duplicates}} duplicate · {{failed}} not added',
     connected: 'Connected',

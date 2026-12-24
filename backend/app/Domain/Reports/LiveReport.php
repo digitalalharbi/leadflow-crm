@@ -402,11 +402,21 @@ class LiveReport
             $this->salesFilters($share, $window), $money ? $this->spend($share, $window['from'], $window['to']) : null, $money, $earnings,
         );
 
+        // Confirmed figures follow the same permissions as the rest of the money: removed from the data, not only hidden.
+        if (! $money) {
+            unset($data['confirmed']['cost']);
+        }
+
         if (! $earnings) {
+            unset($data['confirmed']['revenue']);
             unset($data['money']['reserved_value'], $data['money']['revenue'], $data['money']['unpriced_sales']);
             $strip = fn (array $rows) => array_map(fn (array $row) => array_diff_key($row, array_flip(['revenue', 'avg_deal', 'reserved_value'])), $rows);
             $data['sources'] = $strip($data['sources']);
             $data['projects'] = $strip($data['projects']);
+        }
+
+        if (empty($data['confirmed'])) {
+            unset($data['confirmed']);
         }
 
         return $metrics === null ? $data : array_intersect_key($data, array_flip($metrics) + ['stall_days' => 1]);

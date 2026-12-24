@@ -1,4 +1,4 @@
-import { ApiError, apiGetPaginated, apiPatch, apiPost } from '@/lib/api'
+import { ApiError, apiGet, apiGetPaginated, apiPatch, apiPost } from '@/lib/api'
 
 export type VisitStatus = 'requested' | 'confirmed' | 'rescheduled' | 'completed' | 'no_show' | 'cancelled'
 export type VisitOutcome = 'interested' | 'follow_up' | 'reservation' | 'lost'
@@ -83,4 +83,12 @@ export function fetchVisitsRange(from: string, to: string, assignee = '') {
 /** Hand a visit to somebody else. A busy diary answers 409 with what it collides with. */
 export function assignVisit(id: string, assignedTo: string, overrideConflicts = false) {
   return apiPatch<{ appointment: Visit }>(`/appointments/${id}`, { assigned_to: assignedTo, override_conflicts: overrideConflicts || undefined })
+}
+
+/** A visit as the month grid draws it: its moment and status, nothing more. */
+export interface CalendarVisit { id: string; at: string | null; status: VisitStatus }
+
+/** The thin rows behind the month's chips: every visit with a time in a window of at most two months. */
+export function fetchVisitsCalendar(from: string, to: string, assignee = '') {
+  return apiGet<{ visits: CalendarVisit[]; truncated: boolean }>('/appointments/calendar', { from, to, assignee: assignee || undefined })
 }

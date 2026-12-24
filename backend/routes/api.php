@@ -41,6 +41,7 @@ use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DataExportController;
 use App\Http\Controllers\Api\V1\DataQualityController;
 use App\Http\Controllers\Api\V1\DataRepairController;
+use App\Http\Controllers\Api\V1\DealClosingController;
 use App\Http\Controllers\Api\V1\DecisionBoardController;
 use App\Http\Controllers\Api\V1\DemoController;
 use App\Http\Controllers\Api\V1\EmailDeliveryController;
@@ -597,6 +598,7 @@ Route::prefix('v1')->group(function () {
 
             // Appointments
             Route::get('/appointments', [AppointmentController::class, 'index']);
+            Route::get('/appointments/calendar', [AppointmentController::class, 'calendar']);
             Route::post('/appointments', [AppointmentController::class, 'store']);
             Route::patch('/appointments/{uuid}', [AppointmentController::class, 'update']);
             Route::get('/appointments/{uuid}/ics', [CalendarController::class, 'appointment']);
@@ -692,6 +694,14 @@ Route::prefix('v1')->group(function () {
 
             // The real-estate template: a project's switch and settings, and one customer's opportunity read through it.
             Route::get('/leads/{uuid}/opportunity', [RealEstateController::class, 'opportunity'])->whereUuid('uuid');
+            // Offer → booking → closing of one customer's deal, and the cost and revenue a person confirmed.
+            Route::get('/leads/{uuid}/deal-steps', [DealClosingController::class, 'index'])->whereUuid('uuid');
+            Route::post('/leads/{uuid}/deal-steps', [DealClosingController::class, 'store'])->whereUuid('uuid');
+            Route::post('/leads/{uuid}/deal-steps/{stepUuid}/decide', [DealClosingController::class, 'decide'])->whereUuid(['uuid', 'stepUuid']);
+            Route::post('/leads/{uuid}/revenue-entry', [DealClosingController::class, 'revenue'])->whereUuid('uuid');
+            Route::get('/projects/{uuid}/cost-entries', [DealClosingController::class, 'costs'])->whereUuid('uuid');
+            Route::post('/projects/{uuid}/cost-entries', [DealClosingController::class, 'storeCost'])->whereUuid('uuid');
+            Route::delete('/projects/{uuid}/cost-entries/{entryUuid}', [DealClosingController::class, 'destroyCost'])->whereUuid(['uuid', 'entryUuid']);
             Route::get('/projects/{uuid}/sales-template', [RealEstateController::class, 'template'])->whereUuid('uuid');
             Route::put('/projects/{uuid}/sales-template', [RealEstateController::class, 'update'])->whereUuid('uuid');
 

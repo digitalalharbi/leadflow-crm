@@ -4,6 +4,7 @@ import { Banknote, Building2, CalendarCheck, CalendarX2, CircleCheck, ClipboardL
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Badge, Card, CardBody, CardHeader, Skeleton } from '@/components/ui'
+import { DealClosingPanel } from '@/components/lead/DealClosingPanel'
 import { fetchOpportunity, type MilestoneKey, type Opportunity, type OpportunityUnit } from '@/features/realEstate'
 import { formatCurrency, formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/cn'
@@ -118,6 +119,8 @@ export function OpportunityCard({ leadId, version }: { leadId: string; version?:
             ))}
           </ul>
         )}
+
+        <DealClosingPanel o={o} />
 
         {o.today_task && (
           <p className={cn('t-small flex items-center gap-1.5 rounded-xl p-2', o.today_task.overdue ? 'bg-[var(--color-danger-soft)] text-[var(--color-danger)]' : 'bg-[var(--color-surface-muted)]')} data-testid="opp-task">

@@ -2,9 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Building2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardBody, CardHeader, Skeleton } from '@/components/ui'
+import { CostEntriesPanel } from '@/components/projects/CostEntriesPanel'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { fetchSalesTemplate, saveSalesTemplate, type SalesTemplateInput } from '@/features/realEstate'
 import { useApiError } from '@/hooks/useApiError'
+import { can, useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 import { cn } from '@/lib/cn'
 
@@ -26,6 +28,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
  */
 export function SalesTemplatePanel({ projectId, canEdit }: { projectId: string; canEdit: boolean }) {
   const { t } = useTranslation()
+  const user = useAuth((s) => s.user)
   const queryClient = useQueryClient()
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
@@ -49,6 +52,7 @@ export function SalesTemplatePanel({ projectId, canEdit }: { projectId: string; 
   const toggle = (stage: string) => patch({ stages: c.stages.includes(stage) ? c.stages.filter((s) => s !== stage) : [...c.stages, stage] })
 
   return (
+    <>
     <Card data-testid="sales-template">
       <CardHeader
         title={t('realEstate.template.title')}
@@ -96,5 +100,7 @@ export function SalesTemplatePanel({ projectId, canEdit }: { projectId: string; 
       )}
       {!data.active && <CardBody><p className="t-caption flex items-center gap-1.5"><Building2 className="size-4" aria-hidden />{t('realEstate.template.offHint')}</p></CardBody>}
     </Card>
+    {data.active && can.has(user, 'spend.view') && <CostEntriesPanel projectId={projectId} />}
+    </>
   )
 }

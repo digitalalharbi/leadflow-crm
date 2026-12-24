@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { Info } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardBody } from '@/components/ui'
@@ -38,6 +39,19 @@ export function RealEstateBody({ d, ctx }: { d: RealEstateReportData; ctx: Pick<
         <FunnelBoard stages={stages} testId="real-estate-funnel" />
         {costReason && <p className="t-caption mt-2 flex items-center gap-1" data-testid="re-cost-reason"><Info className="size-3.5" aria-hidden />{t(`reRep.costReason.${costReason}`)}</p>}
       </CardBody></Card>
+
+      {d.confirmed && (d.confirmed.cost || d.confirmed.revenue) && (
+        <Card data-testid="re-confirmed"><CardBody>
+          <h3 className="t-card-title mb-2">{t('reRep.confirmed.title')}</h3>
+          <dl className="grid grid-cols-2 gap-2 text-[0.9375rem]">
+            {d.confirmed.cost && <><dt className="text-[var(--color-ink-muted)]">{t('reRep.confirmed.cost')}</dt><dd className="text-end tabular-nums" data-testid="re-confirmed-cost" title={d.confirmed.cost.reason ? t('reRep.confirmed.reason') : undefined}>{isNum(d.confirmed.cost.total) ? ctx.money(d.confirmed.cost.total) : '—'}</dd></>}
+            {d.confirmed.cost?.per && Object.entries(d.confirmed.cost.per).map(([key, value]) => (
+              <Fragment key={key}><dt className="text-[var(--color-ink-muted)]">{t('reRep.confirmed.costPer', { step: t(`reRep.step.${key}`) })}</dt><dd className="text-end tabular-nums" data-testid={`re-confirmed-per-${key}`}>{isNum(value) ? ctx.money(value) : '—'}</dd></Fragment>
+            ))}
+            {d.confirmed.revenue && <><dt className="text-[var(--color-ink-muted)]">{t('reRep.confirmed.revenue')}</dt><dd className="text-end tabular-nums" data-testid="re-confirmed-revenue" title={d.confirmed.revenue.reason ? t('reRep.confirmed.reason') : undefined}>{isNum(d.confirmed.revenue.total) ? ctx.money(d.confirmed.revenue.total) : '—'}</dd></>}
+          </dl>
+        </CardBody></Card>
+      )}
 
       <div className="grid gap-3 md:grid-cols-2">
         <Card data-testid="re-money"><CardBody>

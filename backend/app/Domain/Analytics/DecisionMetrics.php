@@ -112,8 +112,10 @@ final class DecisionMetrics
         $origin = '('.LeadOrigins::caseSql().')';
         $known = self::in(self::KNOWN);
         $credited = self::in(self::CREDITED);
-        $contacted = "(leads.first_contact_at is not null or leads.first_response_at is not null or leads.status <> 'new')";
-        $reached = "(leads.first_response_at is not null or leads.status in ('replied','qualified','appointment','negotiation','won'))";
+        // A person's attempt and reach, when the contact-attempt clocks exist (`LeadCounters` owns that rule: only a
+        // person attempts, a reach implies an attempt). Until they do, the funnel's own `contacted` / `replied` steps.
+        $contacted = in_array('attempted', LeadCounters::KEYS, true) ? LeadCounters::rule('attempted') : "(leads.first_contact_at is not null or leads.first_response_at is not null or leads.status <> 'new')";
+        $reached = in_array('reached', LeadCounters::KEYS, true) ? LeadCounters::rule('reached') : "(leads.first_response_at is not null or leads.status in ('replied','qualified','appointment','negotiation','won'))";
 
         return [
             'accepted' => 'count(*)',

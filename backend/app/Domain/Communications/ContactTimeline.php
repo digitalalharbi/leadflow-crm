@@ -5,6 +5,7 @@ namespace App\Domain\Communications;
 use App\Models\Lead;
 use App\Models\LeadMessage;
 use App\Models\LeadNote;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
@@ -21,7 +22,7 @@ class ContactTimeline
     /** Most rows read from one source for one page: the page is cut from the merge of two newest-first lists. */
     public const MAX_WINDOW = 600;
 
-    /** @return array{0: Collection<int,array{type:string,at:\Illuminate\Support\Carbon,row:LeadMessage|LeadNote}>, 1: array<string,int>} */
+    /** @return array{0: Collection<int,array{type:string,at:Carbon,row:LeadMessage|LeadNote}>, 1: array<string,int>} */
     public function page(Lead $lead, string $kind, int $page, int $perPage): array
     {
         $window = min($page * $perPage, self::MAX_WINDOW);

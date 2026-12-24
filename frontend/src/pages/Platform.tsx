@@ -102,6 +102,7 @@ export function PlatformPage() {
       setForm(EMPTY_FORM)
       setCreated({ url: result.webhook.url, secret: result.webhook.secret, setupLink: result.admin.setup_link ?? null })
       void queryClient.invalidateQueries({ queryKey: ['platform-tenants'] })
+      void queryClient.invalidateQueries({ queryKey: ['platform-org-board'] })
       void queryClient.invalidateQueries({ queryKey: ['platform-stats'] })
       toast(t('superAdmin.created'), 'success')
     },
@@ -377,6 +378,7 @@ function TenantPanel({ tenant, onClose }: { tenant: TenantSummary | null; onClos
     mutationFn: (payload: Record<string, unknown>) => apiPatch(`/super-admin/tenants/${tenant?.id}`, payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['platform-tenants'] })
+      void queryClient.invalidateQueries({ queryKey: ['platform-org-board'] })
       void queryClient.invalidateQueries({ queryKey: ['platform-stats'] })
       void queryClient.invalidateQueries({ queryKey: ['platform-tenant', tenant?.id] })
       toast(t('settings.saved'), 'success')
@@ -400,6 +402,7 @@ function TenantPanel({ tenant, onClose }: { tenant: TenantSummary | null; onClos
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['platform-tenant', tenant?.id] })
       void queryClient.invalidateQueries({ queryKey: ['platform-tenants'] })
+      void queryClient.invalidateQueries({ queryKey: ['platform-org-board'] })
       toast(t('settings.saved'), 'success')
     },
     onError: (caught) => toast(translateError(caught), 'error'),

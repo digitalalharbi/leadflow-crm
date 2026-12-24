@@ -386,3 +386,18 @@ export const fetchWhatsappMetrics = (days: number, linkId?: string) => apiGet<Wh
 export const fetchWhatsappInbound = () => apiGet<{ messages: WhatsappInboundRow[]; availability: WhatsappAvailability }>('/tracking/whatsapp/inbound')
 export const simulateWhatsapp = (body: { link_id?: string; with_reference?: number; without_reference?: number; with_referral?: number }) => apiPost<{ created: number }>('/tracking/whatsapp/simulate', body)
 export const clearWhatsappSimulation = () => apiDelete<{ deleted: number }>('/tracking/whatsapp/simulate')
+
+/** The links centre read: this period against the one before, the funnel, what no link can claim, a small trend per link. */
+export interface LinkCentreData {
+  range: { from: string; to: string; days: number }
+  counts: Record<string, number | null>
+  previous: Record<string, number | null>
+  funnel: { key: string; count: number; drop_off: number | null; of_start: number | null }[]
+  trend: { date: string; clicks: number; views: number; submissions: number; leads: number; won: number }[]
+  /** Leads in the period that no link claimed: kept apart, never folded into a link. */
+  unknown: { leads: number; claimed: number; previous: number }
+  /** By link id: one number per day of the period. */
+  sparks: Record<string, { clicks: number[]; leads: number[] }>
+}
+
+export const fetchCentre = (days: number, channel?: string) => apiGet<LinkCentreData>('/tracking/centre', { days, ...(channel ? { channel } : {}) })

@@ -5,6 +5,7 @@ import { Copy, QrCode } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, Input, Textarea } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
+import { DomainPanel } from '@/components/forms/builder/DomainPanel'
 import { addPageLink, checkPageSlug, uploadFormAsset, type LandingPageConfig, type PageCtaKind, type PageFactKey, type PageTemplate } from '@/features/hub'
 import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
@@ -17,11 +18,12 @@ const CTAS: PageCtaKind[] = ['form', 'whatsapp', 'phone']
 const PLATFORMS = ['meta', 'tiktok', 'snapchat', 'google', 'linkedin', 'x', 'other'] as const
 
 /** What makes a form a campaign page: the shape, the facts, the ways to act, its address, and how it travels. */
-export function PagePanel({ page, slug, formId, published, onPage, onSlug, onQr }: {
+export function PagePanel({ page, slug, formId, published, canEdit = true, onPage, onSlug, onQr }: {
   page: LandingPageConfig
   slug: string
   formId: string
   published: boolean
+  canEdit?: boolean
   onPage: (page: LandingPageConfig) => void
   onSlug: (slug: string) => void
   onQr: (link: { id: string; token: string; name: string }) => void
@@ -141,6 +143,8 @@ export function PagePanel({ page, slug, formId, published, onPage, onSlug, onQr 
         <label className="flex items-center gap-2 text-[0.9375rem]"><input type="checkbox" className="size-5" checked={page.auto_steps} onChange={(e) => onPage({ ...page, auto_steps: e.target.checked })} data-testid="page-auto-steps" />{t('hub.page.builder.autoSteps')}</label>
         <Input label={t('hub.page.builder.tags')} hint={t('hub.page.builder.tagsHint')} value={(page.tags ?? []).join('، ')} onChange={(e) => onPage({ ...page, tags: e.target.value.split(/[,،]/).map((v) => v.trimStart()).slice(0, 5) })} data-testid="page-tags" />
       </section>
+
+      <DomainPanel formId={formId} canEdit={canEdit} />
 
       <section className="space-y-2" data-testid="page-seo-editor">
         <h3 className="font-semibold">{t('hub.page.builder.seo')}</h3>

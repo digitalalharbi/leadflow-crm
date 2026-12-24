@@ -53,7 +53,7 @@ class LandingSubmission
 
     /**
      * @param  array<string,mixed>  $in  the validated body
-     * @param  array{ip?:?string, user_agent?:?string, referer?:?string}  $request
+     * @param  array{ip?:?string, user_agent?:?string, referer?:?string, external?:?string}  $request
      * @return array{status:int, body:array<string,mixed>}
      */
     public function handle(TrackingLink $link, LandingFormVersion $version, Tenant $tenant, array $in, array $request): array
@@ -156,7 +156,7 @@ class LandingSubmission
                 'ip_hash' => Visitor::ipHash($request['ip'] ?? null),
                 'form_version_id' => $version->id,
                 // What was chosen on a matrix is aggregated on the form's analytics: choices only, never a name or a number.
-                'meta' => array_filter(['form' => $version->form->uuid, 'version' => $version->version, 'duplicate_customer' => $ingested->isDuplicate(), 'matrix' => $this->matrixChoices($fields, $result['values'])]),
+                'meta' => array_filter(['form' => $version->form->uuid, 'version' => $version->version, 'duplicate_customer' => $ingested->isDuplicate(), 'external_key' => $request['external'] ?? null, 'matrix' => $this->matrixChoices($fields, $result['values'])]),
             ] + $agent);
 
             // The server's word that this press became (or rejoined) a lead. One per submission; `duplicate_customer` says the person was already known.

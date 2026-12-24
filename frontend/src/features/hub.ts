@@ -456,3 +456,45 @@ export const fetchFormJourney = (id: string, days: number, by: JourneyBy) => api
 export const fetchAllJourney = (days: number, by: JourneyBy, project?: string) => apiGet<JourneyData>('/tracking/forms/journey', { days, by, ...(project ? { project } : {}) })
 
 export const fetchFormAnalytics = (id: string, days: number) => apiGet<FormAnalyticsData>(`/tracking/forms/${id}/analytics`, { days })
+
+/* ------------------------------------------------------------------ keys of a form on the customer's own website */
+
+export interface FormPublicKeyInfo { id: string; name: string; prefix: string; origins: string[]; status: 'active' | 'revoked'; last_used_at: string | null; accepted: number; refused: number; created_at: string | null; revoked_at: string | null }
+/** What making a key returns — the only time the key and the secret are ever in a response. */
+export interface MadeFormKey { key: FormPublicKeyInfo; public_key: string; signing_secret: string }
+
+export const fetchFormKeys = (formId: string) => apiGet<{ keys: FormPublicKeyInfo[] }>(`/tracking/forms/${formId}/keys`).then((r) => r.keys)
+export const createFormKey = (formId: string, input: { name: string; origins: string[] }) => apiPost<MadeFormKey>(`/tracking/forms/${formId}/keys`, input)
+export const updateFormKey = (formId: string, keyId: string, input: { name?: string; origins?: string[] }) => apiPatch<{ key: FormPublicKeyInfo }>(`/tracking/forms/${formId}/keys/${keyId}`, input).then((r) => r.key)
+export const revokeFormKey = (formId: string, keyId: string) => apiDelete(`/tracking/forms/${formId}/keys/${keyId}`)
+
+/** The two things a developer pastes: the page script with the form markup, and the address a server posts to. Built from the key shown once. */
+export function externalSnippets(apiBase: string, publicKey: string): { page: string; webhook: string } {
+  const root = apiBase.replace(/\/$/, '')
+
+  return {
+    page: `<script src="${root}/public/external/sdk.js" data-key="${publicKey}" defer></script>\n<form data-mohtam-form>\n  <input name="name" required>\n  <input name="mobile" type="tel" required>\n  <input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px">\n  <label><input type="checkbox" name="consent" value="1"> ...</label>\n  <button type="submit">...</button>\n</form>`,
+    webhook: `${root}/public/external/${publicKey}/webhook`,
+  }
+}
+
+/* ------------------------------------------------------------------ a custom domain: ownership proof only */
+
+export interface LandingDomainInfo {
+  id: string
+  hostname: string
+  status: 'pending' | 'verified' | 'lapsed'
+  record: { type: 'TXT'; name: string; value: string }
+  verified_at: string | null
+  last_checked_at: string | null
+  last_result: 'ok' | 'no_record' | 'mismatch' | 'taken' | null
+  checks: number
+  /** Serving the page on this name and its certificate are outside the product: always BLOCKED_EXTERNAL. */
+  service: 'BLOCKED_EXTERNAL'
+  form: { id: string; name: string } | null
+}
+
+export const fetchLandingDomains = (formId?: string) => apiGet<{ domains: LandingDomainInfo[] }>('/tracking/domains', formId ? { form: formId } : undefined).then((r) => r.domains)
+export const claimLandingDomain = (input: { hostname: string; form_id?: string }) => apiPost<{ domain: LandingDomainInfo }>('/tracking/domains', input).then((r) => r.domain)
+export const verifyLandingDomain = (id: string) => apiPost<{ domain: LandingDomainInfo; result: NonNullable<LandingDomainInfo['last_result']> }>(`/tracking/domains/${id}/verify`, {})
+export const removeLandingDomain = (id: string) => apiDelete(`/tracking/domains/${id}`)

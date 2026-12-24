@@ -97,6 +97,8 @@ export function useNavigation(): Navigation {
     {
       heading: 'nav.section.marketing',
       items: [
+        // Where leads come from comes first in this group: every ad account, form, sheet and webhook is a marketing source.
+        ...item('/integrations', 'nav.integrations', Plug, 'integrations.view'),
         // Money and ad accounts: the people who may read them.
         ...item('/campaigns', 'nav.campaigns', Megaphone, 'campaigns.view'),
         // A screen the plan does not include is not offered (the server refuses its data either way).
@@ -121,7 +123,6 @@ export function useNavigation(): Navigation {
     {
       heading: 'nav.administration',
       items: [
-        ...item('/integrations', 'nav.integrations', Plug, 'integrations.view'),
         ...item('/users', 'nav.users', Users2, 'users.view'),
         // Building roles and deciding what each sees: the admin's.
         ...item('/access', 'nav.access', ShieldCheck, 'users.edit'),

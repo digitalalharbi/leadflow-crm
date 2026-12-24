@@ -3,6 +3,7 @@ import { chooseFirst } from '../fixtures/choose'
 import { ALPHA, LEADS } from '../fixtures/data'
 import { authenticateAs, openLeadByName } from '../fixtures/pages'
 import { resetFixtures } from '../fixtures/seed'
+import { openChannel } from '../fixtures/integrations'
 
 /**
  * Email beside WhatsApp, on the same lead.
@@ -80,8 +81,7 @@ test.describe('Email settings', () => {
   test('an admin sees the mail card, with no password ever shown', async ({ page }) => {
     await authenticateAs(page, ALPHA.admin.email)
     await page.goto('/integrations')
-    // The cards sit behind the page's detail toggle, closed by default.
-    await page.getByTestId('toggle-integration-detail').click()
+    await openChannel(page, 'email')
 
     const card = page.getByTestId('email-settings')
     await expect(card).toBeVisible()
@@ -94,7 +94,7 @@ test.describe('Email settings', () => {
   test('a workspace with no server password is sent to mailbox approval, with no password field', async ({ page }) => {
     await authenticateAs(page, ALPHA.admin.email)
     await page.goto('/integrations')
-    await page.getByTestId('toggle-integration-detail').click()
+    await openChannel(page, 'email')
 
     await expect(page.getByTestId('email-use-mailbox')).toBeVisible()
     await expect(page.getByTestId('email-host')).toHaveCount(0)
@@ -119,10 +119,8 @@ test.describe('Email settings', () => {
     await authenticateAs(page, ALPHA.rep1.email)
     await page.goto('/integrations')
 
-    // Opened first when it can be: a closed section would pass this either way.
-    const toggle = page.getByTestId('toggle-integration-detail')
-    if (await toggle.count()) await toggle.click()
-
+    // No card of the owner's channels exists for a rep: nothing to open and nothing hidden behind a toggle.
+    await expect(page.getByTestId('open-email')).toHaveCount(0)
     await expect(page.getByTestId('email-settings')).toHaveCount(0)
   })
 })

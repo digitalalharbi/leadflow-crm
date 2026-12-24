@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { apiLogin } from '../fixtures/api'
 import { ALPHA } from '../fixtures/data'
-import { signInAs } from '../fixtures/pages'
+import { signInAs, openReportTab } from '../fixtures/pages'
 import { resetFixtures } from '../fixtures/seed'
 import { choose } from '../fixtures/choose'
 
@@ -94,7 +94,7 @@ test.describe('Notifications and reports', () => {
   test('six ready-made reports; the management one fills the form in, and its four pages appear on the live link', async ({ page, browser }) => {
     await signInAs(page, ALPHA.admin.email)
     await page.goto('/reports')
-    await page.getByTestId('tab-share').click()
+    await openReportTab(page, 'share')
     await page.getByTestId('new-share').click()
 
     for (const preset of ['executive_management', 'marketing', 'sales', 'client', 'investor', 'partner']) await expect(page.getByTestId(`share-preset-${preset}`)).toBeVisible()
@@ -129,7 +129,7 @@ test.describe('Notifications and reports', () => {
   test('a report sends itself: a schedule is made, listed, paused and removed', async ({ page }) => {
     await signInAs(page, ALPHA.admin.email)
     await page.goto('/reports')
-    await page.getByTestId('tab-share').click()
+    await openReportTab(page, 'share')
     await page.getByTestId('new-share').click()
     await page.getByTestId('share-preset-sales').click()
     await page.getByTestId('share-save').click()

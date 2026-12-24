@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Activity, ChevronDown, Clock, Layers } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Card, CardBody, EmptyState, ErrorState, SkeletonCards } from '@/components/ui'
+import { Card, CardBody, EmptyState, ErrorState, MetricPill, SkeletonCards } from '@/components/ui'
 import { FilterChips, Hint } from '@/components/boards'
 import { apiGet } from '@/lib/api'
 import { cn } from '@/lib/cn'
@@ -97,31 +97,11 @@ export function QueueBoard() {
 
   return (
     <div className="space-y-4" data-testid="queue-board">
-      <div className="grid grid-cols-3 gap-3">
-        <Card>
-          <CardBody>
-            <p className="t-caption flex items-center gap-1.5"><Activity className="size-4" aria-hidden />{t('queueBoard.failed24')}</p>
-            <p className={cn('mt-1 text-[1.5rem] font-semibold tabular-nums', data.totals.failed_24h > 0 && 'text-[var(--color-danger)]')} data-testid="queue-failed-24h">{formatNumber(data.totals.failed_24h, lang)}</p>
-          </CardBody>
-        </Card>
-        <Card>
-          <CardBody>
-            <p className="t-caption flex items-center gap-1.5"><Layers className="size-4" aria-hidden />{t('queueBoard.classes')}</p>
-            <p className="mt-1 text-[1.5rem] font-semibold tabular-nums" data-testid="queue-classes">{formatNumber(data.totals.classes, lang)}</p>
-          </CardBody>
-        </Card>
-        <Card>
-          <CardBody>
-            <p className="t-caption flex items-center gap-1.5">
-              <Clock className="size-4" aria-hidden />{t('queueBoard.worker')}
-              <Hint text={t('queueBoard.workerHint')} />
-            </p>
-            <p className="mt-1 flex items-center gap-2 text-[1.5rem] font-semibold tabular-nums" data-testid="queue-heartbeat">
-              <span aria-hidden className={cn('size-2.5 rounded-full', TONE_BG[heartbeatTone])} />
-              {age(heartbeat)}
-            </p>
-          </CardBody>
-        </Card>
+      <div className="flex flex-wrap gap-2" data-testid="queue-pills">
+        <MetricPill icon={Activity} tone={data.totals.failed_24h > 0 ? 'bad' : 'good'} label={t('queueBoard.failed24')} testId="queue-failed-24h" value={formatNumber(data.totals.failed_24h, lang)} />
+        <MetricPill icon={Layers} label={t('queueBoard.classes')} testId="queue-classes" value={formatNumber(data.totals.classes, lang)} />
+        <MetricPill icon={Clock} tone={heartbeatTone === 'success' ? 'good' : heartbeatTone === 'danger' ? 'bad' : 'neutral'} label={t('queueBoard.worker')} testId="queue-heartbeat" value={age(heartbeat)} />
+        <Hint text={t('queueBoard.workerHint')} />
       </div>
 
       <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(11rem,1fr))]" data-testid="queue-depths">

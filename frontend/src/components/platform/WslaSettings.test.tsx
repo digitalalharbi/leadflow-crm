@@ -61,6 +61,7 @@ describe('the WSLA group of the platform settings', () => {
     fireEvent.click(await screen.findByTestId('setting-options-wsla_review_status-submitted'))
     fireEvent.click(screen.getByTestId('setting-options-wsla_token_policy-locked'))
     fireEvent.click(screen.getByTestId('settings-save'))
+    fireEvent.click(await screen.findByTestId('settings-confirm-done'))
 
     await waitFor(() => expect(patch).toHaveBeenCalled())
     expect(patch).toHaveBeenCalledWith('/super-admin/settings', { values: { 'wsla.review_status': 'submitted', 'wsla.token_policy': 'locked' } })

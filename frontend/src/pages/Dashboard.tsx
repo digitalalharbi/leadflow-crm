@@ -1,4 +1,8 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { SlidersHorizontal } from 'lucide-react'
+import { Tabs } from '@/components/ui/Tabs'
+import { cn } from '@/lib/cn'
 import { useQuery } from '@tanstack/react-query'
 import { LastUpdated } from '@/components/ui/LastUpdated'
 import { useTranslation } from 'react-i18next'
@@ -33,11 +37,22 @@ import {
  * decoration, and a dashboard full of decoration is why people stop opening
  * dashboards.
  */
+type HomeTab = 'today' | 'performance' | 'health'
+
 export function DashboardPage() {
   const { t } = useTranslation()
   const user = useAuth((s) => s.user)
   const translateError = useApiError()
 
+  /*
+   * One board, three faces. The home used to be eight blocks stacked into a 3,800 px column; it is now one
+   * surface with pill tabs (today / performance / health) and a filter chip that opens the scope row only when asked.
+   */
+  const [params, setParams] = useSearchParams()
+  const rawTab = params.get('tab')
+  const tab: HomeTab = rawTab === 'performance' || rawTab === 'health' ? rawTab : 'today'
+  const setTab = (next: HomeTab) => setParams(next === 'today' ? {} : { tab: next }, { replace: true })
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [projectId, setProjectId] = useState('')
   const [assignedTo, setAssignedTo] = useState('')
   const [period, setPeriod] = useState(() => defaultPeriod())
@@ -92,8 +107,41 @@ export function DashboardPage() {
         }
       />
 
-      {((data?.filters.projects.length ?? 0) > 0 || (data?.filters.users.length ?? 0) > 0) && (
-        <div className="mb-3 flex flex-col gap-1.5" data-testid="dashboard-filters">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2" data-testid="dashboard-toolbar">
+        <Tabs<HomeTab>
+          testId="home-tabs"
+          value={tab}
+          onChange={setTab}
+          items={[
+            { key: 'today', label: t('dashboard.tabs.today') },
+            { key: 'performance', label: t('dashboard.tabs.performance') },
+            { key: 'health', label: t('dashboard.tabs.health') },
+          ]}
+        />
+        {((data?.filters.projects.length ?? 0) > 0 || (data?.filters.users.length ?? 0) > 0) && (
+          <button
+            type="button"
+            data-testid="dashboard-filters-toggle"
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen((v) => !v)}
+            className={cn(
+              'pressable inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] border px-3 py-1.5 text-[0.9375rem] font-medium',
+              projectId || assignedTo || filtersOpen
+                ? 'border-[var(--brand)] bg-[var(--brand-tint)] text-[var(--brand)]'
+                : 'border-[var(--color-border)] text-[var(--color-ink-muted)]',
+            )}
+          >
+            <SlidersHorizontal className="size-4" aria-hidden />
+            {t('dashboard.filters')}
+            {(projectId ? 1 : 0) + (assignedTo ? 1 : 0) > 0 && (
+              <span className="tabular rounded-full bg-[var(--brand)] px-1.5 text-[0.75rem] text-white">{(projectId ? 1 : 0) + (assignedTo ? 1 : 0)}</span>
+            )}
+          </button>
+        )}
+      </div>
+
+      {(filtersOpen || projectId || assignedTo) && ((data?.filters.projects.length ?? 0) > 0 || (data?.filters.users.length ?? 0) > 0) && (
+        <div className="mb-3 flex flex-col gap-1.5 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-2.5" data-testid="dashboard-filters">
           {(data?.filters.projects.length ?? 0) > 0 && (
             <FilterChips testId="project-filter" label={t('leads.project')} allLabel={t('dashboard.allProjects')} value={projectId} onChange={setProjectId}
               options={(data?.filters.projects ?? []).map((p) => ({ key: p.id, label: p.name }))} />
@@ -117,30 +165,41 @@ export function DashboardPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          {/* A brand-new workspace has nothing to show: what to do about that comes first, and leaves for good when done. */}
-          <OnboardingChecklist />
+          {tab === 'today' && (
+            <>
+              {/* A brand-new workspace has nothing to show: what to do about that comes first, and leaves for good when done. */}
+              <OnboardingChecklist />
 
-          {/* Holding → company → project, when the workspace has companies at all. */}
-          <Gate element="dashboard.widget.holding"><HoldingOverview /></Gate>
+              {/* Holding → company → project, when the workspace has companies at all. */}
+              <Gate element="dashboard.widget.holding"><HoldingOverview /></Gate>
 
-          {/* One board: figures, funnel, response gauge, work queue, sources, flow and people. */}
-          <Gate element="dashboard.widget.board">
-            <HomeBoard data={data} campaigns={canViewReports ? campaigns?.rows ?? null : null} days={journeyDays} scoped={Boolean(projectId || assignedTo)} />
-          </Gate>
+              {/* One board: figures, funnel, response gauge, work queue, sources, flow and people. */}
+              <Gate element="dashboard.widget.board">
+                <HomeBoard data={data} campaigns={canViewReports ? campaigns?.rows ?? null : null} days={journeyDays} scoped={Boolean(projectId || assignedTo)} />
+              </Gate>
 
-          {/* The whole promise in one row: arrived, automated, reached, followed up, waiting for the team, outcome. */}
-          <Gate element="dashboard.widget.journey"><JourneyStrip days={journeyDays} /></Gate>
+              {/* What moved outside its normal range, and the few things to look at first. */}
+              <div className="space-y-3">
+                <Gate element="dashboard.widget.insights"><InsightCards /></Gate>
+                {canViewReports && <Gate element="dashboard.widget.recommendations"><RecommendationCards /></Gate>}
+              </div>
+            </>
+          )}
 
-          {/* What moved outside its normal range, and the few things to look at first. */}
-          <Gate element="dashboard.widget.insights"><InsightCards /></Gate>
-          {can.viewReports(user) && <Gate element="dashboard.widget.recommendations"><RecommendationCards /></Gate>}
+          {tab === 'performance' && (
+            <>
+              {/* The whole promise in one row: arrived, automated, reached, followed up, waiting for the team, outcome. */}
+              <Gate element="dashboard.widget.journey"><JourneyStrip days={journeyDays} /></Gate>
 
-          {/* Campaigns, tracking, automation, revenue, ranking and the month's best. */}
-          <Gate element="dashboard.widget.operations_home"><OperationsHome /></Gate>
+              {/* The second board: speed, campaigns, volume against quality and lead quality, as one component. */}
+              <AnalyticsBoard data={data} campaigns={canViewReports ? campaigns?.rows ?? [] : null} loading={campaignsLoading} />
+            </>
+          )}
 
-          {/* The second board: speed, campaigns, volume against quality and lead quality, as one component. */}
-          <AnalyticsBoard data={data} campaigns={canViewReports ? campaigns?.rows ?? [] : null} loading={campaignsLoading} />
-
+          {tab === 'health' && (
+            /* Campaigns, tracking, automation, revenue, ranking and the month's best. */
+            <Gate element="dashboard.widget.operations_home"><OperationsHome /></Gate>
+          )}
         </div>
       )}
     </>

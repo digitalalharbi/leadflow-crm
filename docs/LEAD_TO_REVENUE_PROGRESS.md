@@ -280,3 +280,10 @@
 | --- | --- | --- | --- |
 | `/integrations` | command header, channel cards, connect wizard, failures/sync-log drawers, attribution board | `Integrations.test.tsx`, `ChannelBoard.test.tsx`, `integrationCommand.test.ts`, `IntegrationHubTest` | IMPLEMENTED_NOT_VERIFIED |
 | `/data-quality` | summary strip, check cards, integration state cards | `DataQuality.test.tsx` | IMPLEMENTED_NOT_VERIFIED |
+
+### L: التصميم والتنقل والجوال
+
+| المسار | البند | PR | SHA | الحالة | الدليل | الفجوة |
+|---|---|---|---|---|---|---|
+| L | مسح الشاشات 320/390/768 (موظف + عام + المنصة) ومنع القوائم الأصلية | PR هذا الفرع | انظر الـPR | IMPLEMENTED_NOT_VERIFIED | `mobile-sweep.spec.ts` محليًا على Chromium (Pixel 7): 96 + 32 نجحت، Vitest 876 نجح، lint/typecheck/build نظيفة | لا WebKit ولا تحقق حي؛ `integrations` ما زالت تحت «الإدارة» لا «مصادر التسويق»؛ نصوص التسويق/القانون فيها «ماذا/لماذا» خارج فحص المعجم |
+

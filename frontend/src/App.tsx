@@ -321,14 +321,17 @@ export function App() {
                   {import.meta.env.DEV && (
                     <Route path="/dev/design-system" element={<DesignSystemPage />} />
                   )}
-                  <Route
-                    path="/platform"
-                    element={
-                      <RequireSuperAdmin>
-                        <PlatformPage />
-                      </RequireSuperAdmin>
-                    }
-                  />
+                  {['/platform', '/platform/:section', '/platform/companies/:id'].map((path) => (
+                    <Route
+                      key={path}
+                      path={path}
+                      element={
+                        <RequireSuperAdmin>
+                          <PlatformPage />
+                        </RequireSuperAdmin>
+                      }
+                    />
+                  ))}
                   <Route path="*" element={<Navigate to={HOME} replace />} />
                 </Routes>
               </Suspense>

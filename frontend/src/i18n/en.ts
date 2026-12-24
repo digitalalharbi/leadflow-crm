@@ -78,6 +78,10 @@ export default {
     remember: 'Remember me on this device', forgot: 'Forgot your password?', moreOrganizations: 'More than one organisation?', about: 'What is Mohtam?',
     organization: 'Organisation', organizationHint: 'Leave blank if you only have one account',
   },
+  connState: {
+    connected: 'Connected', awaiting_credentials: 'Awaiting keys', awaiting_provider_approval: 'Awaiting approval', reconnect: 'Reconnect', error: 'Error', idle: 'Not connected', paused: 'Paused',
+    nothingNeeded: 'Nothing needed', ribbon: 'Connection status',
+  },
   nav: {
     tracking: 'Tracking',
     tasks: 'Tasks',
@@ -4754,6 +4758,7 @@ export default {
     perMonth: '{{price}} / month',
   },
   platformAdmin: {
+    leads30Short: 'Leads, 30 days', setPrices: 'Set prices', usageOver: 'Over the limit', usageNear: 'Close to the limit', openCompany: 'Open company',
     wsla: {
       title: 'WSLA samples', parser: 'Parser', noParser: 'None registered', hasParser: 'Registered', keep: 'Kept {{hours}} h', waiting: 'Replies to place', empty: 'Nothing received yet', purge: 'Clear samples', purged: 'Cleared', quarantined: 'Quarantined', parsed: 'Understood', tip: 'Scrubbed samples: shape only, no names, numbers or text. Used with WSLA support to build the parser.', capabilities: 'What it can do', limits: 'Limits', timeout: 'Timeout', perLead: 'Per customer / min', fromConsole: 'from console', workspaces: 'Workspaces', connected: 'Connected', error: 'Error', idle: 'Idle', caps: { text: 'Text', template: 'Template', document: 'Document', window_enforced: '24h window', template_only_outside_window: 'Template outside window', inbound_webhook: 'Inbound', signed_webhook: 'Signed webhook', delivery_receipts: 'Delivery receipts', referral_attribution: 'Ad attribution' }, state: { yes: 'Yes', no: 'No', conditional: 'Conditional' },
     },

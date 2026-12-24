@@ -7,6 +7,7 @@ import { useApiError } from '@/hooks/useApiError'
 import { formatDateTime, formatNumber } from '@/lib/format'
 import { Badge, Card, CardBody, ErrorState, PageHeader, SkeletonCards } from '@/components/ui'
 import { cn } from '@/lib/cn'
+import { AttributionGapsBoard } from '@/components/quality/AttributionGapsBoard'
 import { RepairBoard } from '@/components/quality/RepairBoard'
 import { platformColor } from '@/components/charts'
 
@@ -54,6 +55,7 @@ export function DataQualityPage() {
       />
 
       <RepairBoard />
+      <AttributionGapsBoard />
 
       {isLoading ? (
         <SkeletonCards count={6} />

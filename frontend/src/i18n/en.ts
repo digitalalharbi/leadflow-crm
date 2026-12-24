@@ -668,7 +668,13 @@ export default {
       parityOk: 'Counters and lists agree ({{count}})',
       parityBad: 'Differs: {{rules}}',
       moves: { lead_messages: '{{count}} messages', lead_notes: '{{count}} notes', calls: '{{count}} calls', follow_ups: '{{count}} follow-ups', appointments: '{{count}} appointments' },
+      gaps: {
+        title: 'Why no campaign', count: '{{total}} leads with no campaign · {{sampled}} read', platform: 'Platform', all: 'All', sources: 'Arrived from', keys: 'Fields received',
+        reason: { fixable_payload: 'Fixable from the payload', fixable_structure: 'Fixable from the account structure', ids_not_synced: 'Ad id, campaign unknown', partial_names: 'A name, no id', no_attribution_keys: 'Source sent no campaign', empty_payload: 'Nothing stored' },
+        action: { repair: 'Fix it in the repair centre', sync_account: 'Sync the ad account so the campaign is known', fix_feed: 'Add campaign and ad to the source columns, or connect the form officially', create_link: 'Create a tracking link for the ad' },
+      },
       evidence: {
+        structure: 'From the ad account structure',
         payload: 'From the stored platform payload',
         source_event: 'From an earlier arrival of the lead',
         phone: 'Same number once normalised',

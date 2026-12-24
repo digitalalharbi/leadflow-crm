@@ -11,6 +11,7 @@ import { formatMoneyCompact } from '@/lib/format'
 import { can, useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
+import { SalesTemplatePanel } from '@/components/projects/SalesTemplatePanel'
 import { Button, Card, CardBody, CardHeader, Drawer, EmptyState, Input, ChoiceSelect, Skeleton } from '@/components/ui'
 import { Donut } from '@/components/visual'
 import { cn } from '@/lib/cn'
@@ -86,7 +87,7 @@ export function ProjectUnits({ projectId }: { projectId: string }) {
     setForm({
       code: property.code, title: property.title, property_type: property.property_type, transaction_type: property.transaction_type,
       price: property.price, city: property.city, district: property.district, bedrooms: property.bedrooms, bathrooms: property.bathrooms,
-      area_sqm: property.area_sqm, floor: property.floor, status: property.status, notes: property.notes,
+      area_sqm: property.area_sqm, floor: property.floor, status: property.status, unit_type: property.unit_type, notes: property.notes,
     })
     setError(null)
     setOpen(true)
@@ -109,6 +110,8 @@ export function ProjectUnits({ projectId }: { projectId: string }) {
   const summary = data?.summary
 
   return (
+    <div className="space-y-4">
+    <SalesTemplatePanel projectId={projectId} canEdit={canEdit} />
     <Card data-testid="project-units">
       <CardHeader
         title={t('propertyUnits.title')}
@@ -211,10 +214,12 @@ export function ProjectUnits({ projectId }: { projectId: string }) {
             <Input label={t('propertyUnits.bathrooms')} type="number" dir="ltr" {...num('bathrooms')} />
             <Input label={t('propertyUnits.city')} {...text('city')} />
             <Input label={t('propertyUnits.district')} data-testid="unit-district" {...text('district')} />
+            <Input label={t('propertyUnits.unitType')} data-testid="unit-unit-type" {...text('unit_type')} />
           </div>
           {error && <p role="alert" className="text-[0.9375rem] font-semibold text-[var(--color-danger)]" data-testid="unit-error">{error}</p>}
         </div>
       </Drawer>
     </Card>
+    </div>
   )
 }

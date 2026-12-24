@@ -6,11 +6,13 @@ use App\Domain\Conversions\ConversionEvent;
 use App\Domain\Conversions\ConversionRecorder;
 use App\Domain\Leads\OutcomeRecorder;
 use App\Domain\Notifications\ImportantAlerts;
+use App\Domain\RealEstate\SalesTemplate;
 use App\Domain\Tracking\EventRecorder;
 use App\Domain\Tracking\EventType;
 use App\Enums\ActivityType;
 use App\Events\LeadSignal;
 use App\Models\Lead;
+use App\Models\Project;
 use App\Models\Property;
 use App\Models\Reservation;
 use App\Models\User;
@@ -49,14 +51,23 @@ class ReservationService
 
         $property ??= $lead->interested_property_id ? Property::find($lead->interested_property_id) : null;
 
-        if ($property && $property->status !== 'available') {
-            // A unit that is not on the market cannot be held for somebody else.
-            if ($property->status !== 'reserved' || ! $this->heldFor($property, $lead)) {
-                throw ValidationException::withMessages(['property_id' => ['This unit is not available.']]);
-            }
-        }
-
         return DB::transaction(function () use ($lead, $actor, $property, $data) {
+            if ($property) {
+                // The row is locked for the length of the hold: two reps pressing at once serialise here,
+                // and the second one reads what the first one wrote.
+                $property = Property::query()->whereKey($property->id)->lockForUpdate()->firstOrFail();
+
+                $heldByOther = Reservation::where('property_id', $property->id)->whereIn('status', Reservation::OPEN)->where('lead_id', '!=', $lead->id)->exists();
+
+                if ($heldByOther || ($property->status !== 'available' && ! ($property->status === 'reserved' && $this->heldFor($property, $lead)))) {
+                    // A unit that is not on the market cannot be held for somebody else.
+                    throw ValidationException::withMessages(['property_id' => ['This unit is not available.']]);
+                }
+            }
+
+            $project = ($property?->project_id ?? $lead->project_id) ? Project::find($property?->project_id ?? $lead->project_id) : null;
+            $holdDays = SalesTemplate::active($project) ? (int) SalesTemplate::config($project)['hold_days'] : self::HOLD_DAYS;
+
             $reservation = Reservation::create([
                 'lead_id' => $lead->id,
                 'project_id' => $property?->project_id ?? $lead->project_id,
@@ -65,7 +76,7 @@ class ReservationService
                 'status' => 'pending',
                 'amount_minor' => $data['amount_minor'] ?? null,
                 'reserved_at' => now(),
-                'expires_at' => $data['expires_at'] ?? now()->addDays(self::HOLD_DAYS),
+                'expires_at' => $data['expires_at'] ?? now()->addDays($holdDays),
                 'notes' => $data['notes'] ?? null,
             ]);
 

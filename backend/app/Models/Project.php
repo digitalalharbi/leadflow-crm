@@ -27,12 +27,12 @@ class Project extends Model
     }
 
     protected $fillable = [
-        'company_id', 'name', 'service', 'language', 'developer_name', 'location', 'starting_price', 'status', 'notes', 'automation_settings',
+        'company_id', 'name', 'service', 'language', 'developer_name', 'location', 'starting_price', 'status', 'notes', 'automation_settings', 'sales_template', 'sales_template_config',
     ];
 
     protected function casts(): array
     {
-        return ['starting_price' => 'decimal:2', 'scoring' => 'array', 'automation_settings' => 'array', 'anomaly_settings' => 'array', 'self_approval' => 'array'];
+        return ['starting_price' => 'decimal:2', 'scoring' => 'array', 'automation_settings' => 'array', 'anomaly_settings' => 'array', 'self_approval' => 'array', 'sales_template_config' => 'array'];
     }
 
     public function company(): BelongsTo

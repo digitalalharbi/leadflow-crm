@@ -16,10 +16,10 @@ class QualificationProfile extends Model
 {
     use BelongsToTenant;
 
-    protected $fillable = ['is_enabled', 'criteria', 'min_matches', 'updated_by'];
+    protected $fillable = ['is_enabled', 'criteria', 'min_matches', 'updated_by', 'project_id', 'version'];
 
     protected function casts(): array
     {
-        return ['is_enabled' => 'boolean', 'criteria' => 'array', 'min_matches' => 'integer'];
+        return ['is_enabled' => 'boolean', 'criteria' => 'array', 'min_matches' => 'integer', 'version' => 'integer'];
     }
 }

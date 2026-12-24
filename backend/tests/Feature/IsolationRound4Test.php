@@ -63,7 +63,19 @@ class IsolationRound4Test extends TestCase
     {
         $this->lead(['phone' => '0551234567', 'phone_normalized' => '+966551234567', 'project_id' => $this->other->id]);
 
+        // The same person in another project is a second opportunity in this one: a row of the manager's own, not the other
+        // project's lead handed over, reopened or named.
         $response = $this->actingAs($this->limited)->postJson('/api/v1/leads', ['full_name' => 'x', 'phone' => '0551234567', 'project_id' => $this->mine->uuid]);
+
+        $response->assertCreated()->assertJsonPath('data.duplicate', false);
+        $this->assertStringNotContainsString('سارة', (string) $response->getContent());
+    }
+
+    public function test_the_same_number_without_a_project_is_still_refused_when_it_belongs_to_a_project_out_of_reach(): void
+    {
+        $this->lead(['phone' => '0551234567', 'phone_normalized' => '+966551234567', 'project_id' => $this->other->id]);
+
+        $response = $this->actingAs($this->limited)->postJson('/api/v1/leads', ['full_name' => 'x', 'phone' => '0551234567']);
 
         $response->assertUnprocessable();
         $this->assertStringNotContainsString('سارة', (string) $response->getContent());

@@ -56,7 +56,7 @@ class LinkedInConversionExporter extends AbstractConversionExporter
             'conversionValue' => $export->event === ConversionEvent::Won && $export->value
                 ? ['currencyCode' => $export->currency, 'amount' => number_format((float) $export->value, 2, '.', '')]
                 : null,
-            'eventId' => 'leadflow-'.$export->id,
+            'eventId' => $export->externalEventId(),
             'user' => ['userIds' => array_values(array_filter([
                 $email ? ['idType' => 'SHA256_EMAIL', 'idValue' => $email] : null,
                 $lead->click_id ? ['idType' => 'LINKEDIN_FIRST_PARTY_ADS_TRACKING_UUID', 'idValue' => $lead->click_id] : null,

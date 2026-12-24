@@ -3203,6 +3203,7 @@ export default {
     types: { apartment: 'Apartment', villa: 'Villa', townhouse: 'Townhouse', duplex: 'Duplex', land: 'Land', office: 'Office', shop: 'Shop', other: 'Other' },
   },
   hub: {
+    unmapped: { title: 'Forms not tied yet', count: '{{forms}} forms · {{leads}} leads waiting', leads: 'Leads', noProject: 'No project', connect: 'Tie to a project', pick: 'Choose the project', noProjects: 'No matching projects' },
     builder: {
       phoneNote: 'On a phone you edit the text and settings. Arranging fields and sections takes a larger screen.',
       back: 'Back', undo: 'Undo', redo: 'Redo', publish: 'Publish', unsaved: 'unsaved changes', unpublished: 'changes not published', fixProblems: 'Some things need fixing before this can be saved.',
@@ -3265,6 +3266,17 @@ export default {
       },
     },
     sources: {
+      connect: {
+        pickForm: 'Choose the form', skip: 'Skip', sample: 'Sample', test: 'Try it', leadsCount: '{{n}} leads',
+        noList: 'This platform does not list forms. Type the form id.', notConnected: 'The account is not connected yet. Type the form id or connect the account.', refused: 'The platform refused to list forms. Reconnect.',
+        noQuestions: 'No lead has come through this form yet. Add the field name as the platform writes it.', needIdentity: 'Map a phone or email field, otherwise no lead is accepted.',
+        adopt: 'Move {{n}} earlier leads with no project', savedAdopted: 'Form tied; {{n}} leads joined the project',
+        wouldAccept: 'Would be accepted', nothingToTest: 'No sample to try', known: 'Number already known', consent: 'Consent question not mapped',
+        consentUnmapped: 'The consent question "{{q}}" is not mapped to a field.',
+        reason: { phone_invalid: 'Phone is invalid', no_identity: 'No phone or email' },
+        state: { unmapped: 'Not tied', mapped_here: 'Tied here', mapped_elsewhere: 'Tied to another project' },
+        taken: { mapped_here: 'This form is already tied to the project.', mapped_elsewhere: 'This form is tied to another project. One form feeds one project.' },
+      },
       title: 'Lead Sources', hint: 'Every way a lead reaches this project. They all end in one pipeline.', add: 'Add lead source', addHint: 'Where does the interest come from?',
       logo: 'Project logo', logoSaved: 'Logo saved', emptyTitle: 'No sources yet', emptyBody: 'Add a landing page or connect an advertising platform.',
       pause: 'Pause', resume: 'Resume', remove: 'Remove', removeConfirm: 'Remove this form from the project? Leads already received stay.',

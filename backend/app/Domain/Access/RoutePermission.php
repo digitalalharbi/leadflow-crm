@@ -91,7 +91,7 @@ class RoutePermission
             $method === 'GET' && $last === 'export' => 'export',
             $method === 'GET' || $method === 'HEAD' => 'view',
             // Counting who a campaign would reach is a read that takes a body; it changes nothing, so reading is enough.
-            $method === 'POST' && $last === 'audience' => 'view',
+            $method === 'POST' && in_array($last, ['audience', 'preview'], true) => 'view',
             $method === 'DELETE' => 'disable',
             in_array($last, ['approve', 'reject'], true) => 'approve',
             $area === 'reports_share' && in_array($last, ['revoke', 'regenerate', 'email'], true) => 'share',

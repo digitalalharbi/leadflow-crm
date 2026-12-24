@@ -5,7 +5,8 @@ import { FileSpreadsheet, Globe, Megaphone, MessageCircle, Phone, Plus, Upload, 
 import { useTranslation } from 'react-i18next'
 import { Badge, Button, Card, CardBody, CardHeader, EmptyState, ErrorState, Input, Modal, ChoiceSelect, Skeleton } from '@/components/ui'
 import { createForm, uploadFormAsset, type PageTemplate } from '@/features/hub'
-import { createLeadFormMapping, deleteLeadFormMapping, fetchLeadSources, updateLeadFormMapping, fetchPageComparison, LEAD_FORM_PROVIDERS, MAPPING_TARGETS, setProjectLogo, type LeadSource, type SourceType } from '@/features/leadSources'
+import { ConnectFormDialog } from '@/components/projects/ConnectFormDialog'
+import { deleteLeadFormMapping, fetchLeadSources, updateLeadFormMapping, fetchPageComparison, setProjectLogo, type LeadSource, type SourceType } from '@/features/leadSources'
 import { useApiError } from '@/hooks/useApiError'
 import { formatLastSeen } from '@/lib/format'
 import { can, useAuth } from '@/stores/auth'
@@ -152,7 +153,7 @@ export function ProjectLeadSources({ projectId, projectName }: { projectId: stri
       </Modal>
 
       {kind === 'page' && <NewPageDialog projectId={projectId} projectName={projectName} onClose={() => setKind(null)} />}
-      {kind === 'platform' && <NewPlatformFormDialog projectId={projectId} onClose={() => setKind(null)} />}
+      {kind === 'platform' && <ConnectFormDialog projectId={projectId} onClose={() => setKind(null)} />}
     </div>
   )
 }
@@ -179,47 +180,6 @@ function NewPageDialog({ projectId, projectName, onClose }: { projectId: string;
           {TEMPLATES.map((k) => <option key={k} value={k}>{t(`hub.page.templates.${k}`)}</option>)}
         </ChoiceSelect>
         <p className="t-caption">{t(`hub.page.templateHint.${template}`)}</p>
-      </div>
-    </Modal>
-  )
-}
-
-function NewPlatformFormDialog({ projectId, onClose }: { projectId: string; onClose: () => void }) {
-  const { t } = useTranslation()
-  const toast = useUi((s) => s.toast)
-  const translateError = useApiError()
-  const queryClient = useQueryClient()
-  const [provider, setProvider] = useState<string>('meta')
-  const [formRef, setFormRef] = useState('')
-  const [formName, setFormName] = useState('')
-  const [rows, setRows] = useState<Array<{ source: string; target: string }>>([{ source: '', target: 'full_name' }])
-
-  const create = useMutation({
-    mutationFn: () => createLeadFormMapping(projectId, { provider, form_ref: formRef.trim(), form_name: formName.trim() || null, field_mapping: Object.fromEntries(rows.filter((r) => r.source.trim()).map((r) => [r.source.trim(), r.target])) }),
-    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['lead-sources', projectId] }); toast(t('hub.sources.platformSaved'), 'success'); onClose() },
-    onError: (caught) => toast(translateError(caught), 'error'),
-  })
-
-  return (
-    <Modal open onClose={onClose} title={t('hub.sources.types.platform_form')} description={t('hub.sources.platformHint')} footer={<><Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button><Button loading={create.isPending} disabled={!formRef.trim()} onClick={() => create.mutate()} data-testid="platform-activate">{t('hub.sources.activate')}</Button></>}>
-      <div className="space-y-3">
-        <ChoiceSelect label={t('hub.sources.platform')} value={provider} onChange={(e) => setProvider(e.target.value)} data-testid="platform-provider">
-          {LEAD_FORM_PROVIDERS.map((p) => <option key={p} value={p}>{t(`hub.sources.providers.${p}`)}</option>)}
-        </ChoiceSelect>
-        <Input label={t('hub.sources.formId')} dir="ltr" value={formRef} onChange={(e) => setFormRef(e.target.value)} data-testid="platform-form-id" />
-        <Input label={t('hub.forms.name')} value={formName} onChange={(e) => setFormName(e.target.value)} data-testid="platform-form-name" />
-        <fieldset className="space-y-2">
-          <legend className="t-label">{t('hub.sources.mapFields')}</legend>
-          {rows.map((row, i) => (
-            <div key={i} className="grid grid-cols-2 gap-2">
-              <Input aria-label={t('hub.sources.platformField')} placeholder={t('hub.sources.platformField')} dir="ltr" value={row.source} onChange={(e) => setRows(rows.map((r, j) => (j === i ? { ...r, source: e.target.value } : r)))} data-testid={`map-source-${i}`} />
-              <ChoiceSelect aria-label={t('hub.sources.mohtamField')} value={row.target} onChange={(e) => setRows(rows.map((r, j) => (j === i ? { ...r, target: e.target.value } : r)))} data-testid={`map-target-${i}`}>
-                {MAPPING_TARGETS.map((k) => <option key={k} value={k}>{t(`hub.sources.targets.${k}`)}</option>)}
-              </ChoiceSelect>
-            </div>
-          ))}
-          <Button size="sm" variant="ghost" icon={<Plus className="size-4" />} onClick={() => setRows([...rows, { source: '', target: 'city' }])}>{t('hub.sources.addField')}</Button>
-        </fieldset>
       </div>
     </Modal>
   )

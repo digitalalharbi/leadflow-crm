@@ -225,7 +225,6 @@ class CampaignMetricsSpendRulesTest extends TestCase
         $this->assertCount(1, $out['rows']);
         $this->assertNull($out['rows'][0]['spend']);
         $this->assertNull($out['totals']['cpl']);
-        $this->assertSame([], $this->metrics($this->b)['rows'][0]['daily'] === [] ? [] : []);
         $this->assertSame(9000.0, $this->metrics($this->b)['rows'][0]['spend']);
     }
 }

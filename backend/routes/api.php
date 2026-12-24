@@ -128,6 +128,7 @@ use App\Http\Controllers\Api\V1\TrackingDestinationController;
 use App\Http\Controllers\Api\V1\TrackingHealthController;
 use App\Http\Controllers\Api\V1\TrackingLinkController;
 use App\Http\Controllers\Api\V1\TrackingOriginsController;
+use App\Http\Controllers\Api\V1\TrackingWhatsappController;
 use App\Http\Controllers\Api\V1\TwilioStatusController;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\WebhookController;
@@ -583,6 +584,10 @@ Route::prefix('v1')->group(function () {
             Route::get('/tracking/links/{uuid}/qr', [TrackingLinkController::class, 'qr'])->whereUuid('uuid');
             Route::get('/tracking/links/{uuid}/revisions', [TrackingLinkController::class, 'revisions'])->whereUuid('uuid');
             Route::post('/tracking/links/{uuid}/test', [TrackingLinkController::class, 'test'])->whereUuid('uuid');
+            Route::get('/tracking/whatsapp/metrics', [TrackingWhatsappController::class, 'metrics']);
+            Route::get('/tracking/whatsapp/inbound', [TrackingWhatsappController::class, 'inbound']);
+            Route::post('/tracking/whatsapp/simulate', [TrackingWhatsappController::class, 'simulate']);
+            Route::delete('/tracking/whatsapp/simulate', [TrackingWhatsappController::class, 'clearSimulation']);
             Route::get('/tracking/approved-hosts', [TrackingApprovedHostController::class, 'index']);
             Route::post('/tracking/approved-hosts', [TrackingApprovedHostController::class, 'store']);
             Route::delete('/tracking/approved-hosts/{id}', [TrackingApprovedHostController::class, 'destroy'])->whereNumber('id');

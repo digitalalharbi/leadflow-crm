@@ -6,6 +6,7 @@ use App\Domain\Automation\Recovery;
 use App\Domain\Inbox\AutoReplies;
 use App\Domain\Privacy\SuppressionList;
 use App\Domain\Tracking\Forms\WhatsappAttribution;
+use App\Domain\Tracking\WhatsappLedger;
 use App\Enums\ActivityType;
 use App\Enums\MessageChannel;
 use App\Enums\MessageDirection;
@@ -121,8 +122,23 @@ class InboundWhatsappProcessor
         $from = $this->phones->normalize((string) ($message['from'] ?? ''));
         $lead = $from ? Lead::where('phone_normalized', $from)->first() : null;
 
+        $known = $lead !== null;
+
         // A message carrying a landing page's reference: this person tapped WhatsApp on that page. The page gets its credit.
         $lead = app(WhatsappAttribution::class)->resolve($lead, $from, $this->extractBody($message));
+
+        // The ledger of what customers really sent: this message, once, with the evidence (if any) that ties it to a link. A message
+        // from a number nobody knows is in it too — it was sent — and so is one that carries no reference at all, as unattributed.
+        app(WhatsappLedger::class)->record(
+            ($integration->config['provider'] ?? null) === 'wsla' ? 'wsla' : 'cloud',
+            $message,
+            $this->extractBody($message),
+            is_array($message['referral'] ?? null) ? $message['referral'] : null,
+            ! app(WhatsappManager::class)->isLive($integration),
+            $integration->id,
+            $lead,
+            ! $known && $lead !== null,
+        );
 
         if (! $lead) {
             /*

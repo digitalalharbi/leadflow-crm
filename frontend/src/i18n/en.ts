@@ -3290,6 +3290,13 @@ export default {
         unknownField: 'Before any field', versions: 'Versions', seconds: '{{n}} s', minutes: '{{n}} min',
       },
     },
+    domains: {
+      title: 'Your own domain', hint: 'Prove you own the domain with one TXT record. This is ownership proof only: serving the page on it and its certificate are an external step.', host: 'Domain', claim: 'Add domain', empty: 'No custom domain. The /p/ address works without one.',
+      status: { pending: 'Waiting for the record', verified: 'Ownership proven', lapsed: 'Record is gone' }, recordName: 'Name', recordValue: 'Value', verify: 'Check now', wait: 'Wait a moment, then check again.',
+      serviceHint: 'Domain serving and its certificate (TLS) are not available yet: an external step.',
+      result: { ok: 'Ownership proven.', no_record: 'The record is not there yet. DNS can be slow.', mismatch: 'A record is there but its value does not match.', taken: 'Another workspace has already proven this domain.' },
+      problem: { invalid: 'Write the domain like this: offers.example.com', reserved: 'This domain is not allowed.', platform: 'That is the platform’s own domain.', exists: 'You already added it.' },
+    },
     keys: {
       title: 'Your website keys', hint: 'Put the form on your own site: a key opens this form only, and only from the sites you allow. The server decides whether the customer is accepted.', new: 'New key', name: 'Key name', origins: 'Allowed sites', addOrigin: 'Add site',
       badOrigin: 'Write the site like this: https://www.example.com', create: 'Create key', empty: 'No keys yet.', publishFirst: 'Publish the form first, then the key works.', serverOnly: 'Server only (signed)',

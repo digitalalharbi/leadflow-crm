@@ -477,3 +477,24 @@ export function externalSnippets(apiBase: string, publicKey: string): { page: st
     webhook: `${root}/public/external/${publicKey}/webhook`,
   }
 }
+
+/* ------------------------------------------------------------------ a custom domain: ownership proof only */
+
+export interface LandingDomainInfo {
+  id: string
+  hostname: string
+  status: 'pending' | 'verified' | 'lapsed'
+  record: { type: 'TXT'; name: string; value: string }
+  verified_at: string | null
+  last_checked_at: string | null
+  last_result: 'ok' | 'no_record' | 'mismatch' | 'taken' | null
+  checks: number
+  /** Serving the page on this name and its certificate are outside the product: always BLOCKED_EXTERNAL. */
+  service: 'BLOCKED_EXTERNAL'
+  form: { id: string; name: string } | null
+}
+
+export const fetchLandingDomains = (formId?: string) => apiGet<{ domains: LandingDomainInfo[] }>('/tracking/domains', formId ? { form: formId } : undefined).then((r) => r.domains)
+export const claimLandingDomain = (input: { hostname: string; form_id?: string }) => apiPost<{ domain: LandingDomainInfo }>('/tracking/domains', input).then((r) => r.domain)
+export const verifyLandingDomain = (id: string) => apiPost<{ domain: LandingDomainInfo; result: NonNullable<LandingDomainInfo['last_result']> }>(`/tracking/domains/${id}/verify`, {})
+export const removeLandingDomain = (id: string) => apiDelete(`/tracking/domains/${id}`)

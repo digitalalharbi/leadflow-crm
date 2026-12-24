@@ -10,6 +10,8 @@ import { KpiCard } from '@/components/visual'
 import { AttributionPanel } from '@/components/tracking/AttributionPanel'
 import { HealthPanel } from '@/components/tracking/HealthPanel'
 import { LinkCard } from '@/components/tracking/LinkCard'
+import { CampaignBoard } from '@/components/tracking/CampaignBoard'
+import { ApprovedHostsPanel } from '@/components/tracking/ApprovedHostsPanel'
 import { LinkDrawer } from '@/components/tracking/LinkDrawer'
 import { QrCenter } from '@/components/tracking/QrCenter'
 import { DestinationsPanel } from '@/components/tracking/DestinationsPanel'
@@ -58,6 +60,7 @@ export function TrackingPage() {
   const [wizardChannel, setWizardChannel] = useState<Channel | null>(null)
   const navigate = useNavigate()
   const [analyticsId, setAnalyticsId] = useState<string | null>(null)
+  const [view, setView] = useState<'links' | 'campaigns'>('links')
 
   const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ['tracking-links', days], queryFn: () => fetchLinks(days), enabled: canSee && hasLinks })
 
@@ -130,11 +133,21 @@ export function TrackingPage() {
                 </div>
               ) : undefined} />
             ) : (
-              <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" data-testid="link-list">
-                {links.map((link) => (
-                  <LinkCard key={link.id} link={link} onOpen={() => { setOpenId(link.id); setDrawer(true) }} onCopy={() => void copy(link.url)} onQr={() => setQr(link)} onAnalytics={() => setAnalyticsId(link.id)} />
-                ))}
-              </ul>
+              <>
+                {(data?.campaigns?.length ?? 0) > 0 && (
+                  <OptionChips label={t('linkCentre.board.title')} testId="links-view" value={view} onChange={(k) => setView(k as 'links' | 'campaigns')} options={[{ key: 'links', label: t('linkCentre.board.view.links') }, { key: 'campaigns', label: t('linkCentre.board.view.campaigns') }]} />
+                )}
+                {view === 'campaigns' && data?.campaigns ? (
+                  <CampaignBoard rows={data.campaigns} links={links} onOpen={(id) => { setOpenId(id); setDrawer(true) }} onCopy={(url) => void copy(url)} onQr={setQr} onAnalytics={setAnalyticsId} />
+                ) : (
+                  <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" data-testid="link-list">
+                    {links.map((link) => (
+                      <LinkCard key={link.id} link={link} onOpen={() => { setOpenId(link.id); setDrawer(true) }} onCopy={() => void copy(link.url)} onQr={() => setQr(link)} onAnalytics={() => setAnalyticsId(link.id)} />
+                    ))}
+                  </ul>
+                )}
+                <ApprovedHostsPanel canEdit={canEdit} />
+              </>
             )}
           </>
         )}

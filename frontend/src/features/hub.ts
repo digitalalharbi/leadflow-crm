@@ -241,6 +241,9 @@ export interface LinkAnalyticsData {
     rates: Record<string, number | null>
     funnel: FunnelRow[]
     trend: { date: string; clicks: number; views: number; submissions: number; leads: number; won: number }[]
+    /** Three different claims, never one number: a page loaded, a tap was counted, the server sent them on. Absent on an older server. */
+    stages?: { visit: number; tracked_click: number; redirect: number; filtered: number }
+    method?: { clicks: string; unique_visitors: string; cross_device: boolean }
   }
   health: { status: Health; checks: HealthCheck[] }
   recent: { event: string; at: string; device: string | null; lead_id: string | null }[]

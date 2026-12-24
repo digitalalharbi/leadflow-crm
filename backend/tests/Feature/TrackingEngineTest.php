@@ -51,9 +51,10 @@ class TrackingEngineTest extends TestCase
         ]));
     }
 
-    private function events(?TrackingLink $link = null)
+    /** What visitors did — not the server's own redirect and filtered-hit rows, which have their own tests. */
+    private function events(?TrackingLink $link = null, bool $beats = false)
     {
-        return $this->asTenant($this->t['tenant'], fn () => TrackingEvent::query()->when($link, fn ($q) => $q->where('tracking_link_id', $link->id))->orderBy('id')->get());
+        return $this->asTenant($this->t['tenant'], fn () => TrackingEvent::query()->when($link, fn ($q) => $q->where('tracking_link_id', $link->id))->when(! $beats, fn ($q) => $q->whereNotIn('event_type', ['redirect', 'filtered_click']))->orderBy('id')->get());
     }
 
     // ------------------------------------------------------------ making links
@@ -61,6 +62,7 @@ class TrackingEngineTest extends TestCase
     public function test_a_manager_makes_a_link_that_knows_what_it_is_for(): void
     {
         $campaign = $this->asTenant($this->t['tenant'], fn () => Campaign::create(['platform' => 'meta', 'external_id' => 'c1', 'name' => 'حملة أكتوبر', 'origin' => 'manual']));
+        $this->actingAs($this->t['admin'])->postJson('/api/v1/tracking/approved-hosts', ['host' => 'nargis.example'])->assertCreated();
 
         $response = $this->actingAs($this->t['admin'])->postJson('/api/v1/tracking/links', [
             'name' => 'لوحة طريق الملك فهد', 'channel' => 'qr', 'kind' => 'qr', 'project_id' => $this->project->uuid, 'campaign_id' => $campaign->uuid,
@@ -505,8 +507,11 @@ class TrackingEngineTest extends TestCase
         $this->assertSame([
             'landing_viewed', 'link_clicked', 'form_started', 'form_submitted', 'whatsapp_started', 'call_started', 'brochure_opened', 'project_viewed', 'property_viewed',
             'appointment_requested', 'visit_completed', 'reservation_created', 'won', 'form_step_completed', 'form_abandoned', 'lead_created', 'qualified', 'interested', 'appointment_booked', 'lost', 'revenue_recorded',
-            'cta_click', 'form_view', 'form_error',
+            'cta_click', 'form_view', 'form_error', 'redirect', 'filtered_click',
         ], array_map(fn (EventType $t) => $t->canonical(), EventType::cases()));
+        // The server's own beats can no more be claimed by a page than a sale can.
+        $this->assertNotContains('redirect', EventType::browserSafeValues());
+        $this->assertNotContains('filtered_click', EventType::browserSafeValues());
         $this->assertNotContains('won', EventType::browserSafeValues());
         foreach (['lead_created', 'qualified', 'interested', 'appointment_booked', 'lost', 'revenue'] as $serverOnly) {
             $this->assertNotContains($serverOnly, EventType::browserSafeValues(), "{$serverOnly} must never be claimable by a browser");

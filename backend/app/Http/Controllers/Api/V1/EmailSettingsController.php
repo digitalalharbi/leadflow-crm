@@ -12,6 +12,7 @@ use App\Services\Email\EmailManager;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Connecting a workspace to its own mail server.
@@ -56,6 +57,12 @@ class EmailSettingsController extends Controller
             'from_address' => ['nullable', 'email', 'max:255'],
             'from_name' => ['nullable', 'string', 'max:120'],
         ]);
+
+        // A new workspace connects its mail by approving its Gmail or Outlook; a server password is only kept for the
+        // workspace that already has one working, so that connection is not cut off before it is moved.
+        if (filled($data['password'] ?? null) && ! filled(($this->manager->integration()?->credentials ?? [])['password'] ?? null)) {
+            throw ValidationException::withMessages(['password' => ['keys_by_approval']]);
+        }
 
         $integration = $this->manager->integration() ?? Integration::create([
             'provider' => IntegrationProvider::Email,

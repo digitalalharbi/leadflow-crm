@@ -623,6 +623,10 @@ export interface WebhookEndpoint {
 export interface IntegrationCard {
   provider: string
   required_credentials: string[]
+  /** Connected by approving on the platform: a workspace types no keys for it. */
+  approval_only?: boolean
+  /** Where that platform's app stands in the owner's console; null where there is no app to wait for. */
+  app_state?: 'missing' | 'awaiting_review' | 'ready' | 'per_workspace' | null
   /** Polled by us, rather than calling our webhook. */
   pulls_leads: boolean
   status: Integration['status']

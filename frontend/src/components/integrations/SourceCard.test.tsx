@@ -4,7 +4,8 @@ import type { IntegrationCard } from '@/types/api'
 
 const card = (over: Partial<IntegrationCard> & { error?: string }): IntegrationCard => ({
   provider: 'tiktok',
-  required_credentials: ['access_token'],
+  required_credentials: [],
+  approval_only: true,
   pulls_leads: true,
   status: 'connected',
   integration: { id: '1', provider: 'tiktok', last_error: over.error ?? null } as IntegrationCard['integration'],
@@ -20,15 +21,15 @@ describe('fixFor', () => {
     expect(fixFor(card({ provider: 'meta', error: 'token expired' }))).toBe('reconnect')
   })
 
-  it('opens the keys when a source with keys fails', () => {
-    expect(fixFor(card({ error: 'invalid token' }))).toBe('credentials')
+  it('sends a source that connects by approval back to its approval, never to a key form', () => {
+    expect(fixFor(card({ error: 'invalid token' }))).toBe('reconnect')
   })
 
   it('retries a pulled source that has no keys to fix', () => {
-    expect(fixFor(card({ required_credentials: [], error: 'timeout' }))).toBe('retry')
+    expect(fixFor(card({ approval_only: false, error: 'timeout' }))).toBe('retry')
   })
 
   it('issues a fresh link for a pushed source', () => {
-    expect(fixFor(card({ required_credentials: [], pulls_leads: false, error: 'x' }))).toBe('endpoint')
+    expect(fixFor(card({ approval_only: false, pulls_leads: false, error: 'x' }))).toBe('endpoint')
   })
 })

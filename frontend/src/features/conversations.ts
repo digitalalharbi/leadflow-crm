@@ -2,7 +2,7 @@ import { apiDelete, apiGet, apiGetPaginated, apiPatch, apiPost } from '@/lib/api
 import type {
   CampaignQualityRow, Lead, LeadMessage, MessageTemplate, PaginationMeta,
   QualificationInput, QualificationOptions, SalesPerformance, ScoreBreakdown,
-  WhatsappSettings,
+  WhatsappSettings, ProviderTemplate, TemplateValidation, WhatsappReview,
 } from '@/types/api'
 
 /* ---------------------------------------------------------------- messages */
@@ -123,6 +123,24 @@ export function fetchWslaCaptures() {
   return apiGet<{ captures: { received_at: string | null; detail: string | null; payload: unknown }[] }>(
     '/integrations/whatsapp/wsla-captures',
   )
+}
+
+export function fetchProviderTemplates() {
+  return apiGet<{ ok: boolean; detail: string | null; templates: ProviderTemplate[] }>('/integrations/whatsapp/templates')
+}
+
+export function validateTemplate(id: string) {
+  return apiPost<{ validation: TemplateValidation; proven: boolean; detail: string; template: MessageTemplate }>(
+    `/message-templates/${id}/validate`, {},
+  )
+}
+
+export function fetchWhatsappReviews() {
+  return apiGet<{ reviews: WhatsappReview[] }>('/integrations/whatsapp/reviews')
+}
+
+export function resolveWhatsappReview(uuid: string, sent: boolean) {
+  return apiPost<{ resolved: boolean }>(`/integrations/whatsapp/reviews/${uuid}/resolve`, { sent })
 }
 
 export function rotateVerifyToken() {

@@ -36,6 +36,7 @@ use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DataExportController;
 use App\Http\Controllers\Api\V1\DataQualityController;
 use App\Http\Controllers\Api\V1\DataRepairController;
+use App\Http\Controllers\Api\V1\DecisionBoardController;
 use App\Http\Controllers\Api\V1\DemoController;
 use App\Http\Controllers\Api\V1\EmailDeliveryController;
 use App\Http\Controllers\Api\V1\EmailMessageController;
@@ -682,6 +683,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/reports', [ReportController::class, 'index']);
             Route::get('/reports/insights', [ReportController::class, 'insights']);
             Route::get('/reports/boards', ReportBoardsController::class)->middleware('throttle:60,1');
+            Route::get('/reports/decision/{surface}', DecisionBoardController::class)->middleware('throttle:60,1')->where('surface', 'command|marketing|sales|team|whatsapp|health');
             Route::get('/report-shares', [ReportShareController::class, 'index']);
             Route::post('/report-shares', [ReportShareController::class, 'store']);
             Route::post('/report-shares/draft', [ReportShareController::class, 'draft']);

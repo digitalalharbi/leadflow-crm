@@ -8,7 +8,7 @@ export const REPORT_SECTIONS = [
   'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'statement',
   'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking', 'comparison',
   'sales_intel', 'sales_breakdown', 'loss_reasons', 'automation_share',
-  'quality', 'marketing_sales',
+  'quality', 'marketing_sales', 'decision_metrics',
 ] as const
 export type ReportSection = (typeof REPORT_SECTIONS)[number]
 
@@ -275,6 +275,7 @@ export interface SharedReportData {
   platforms?: { key: string; leads: number; qualified?: number; interested?: number; visits?: number; reservations?: number; won?: number; spend?: number; revenue?: number }[]
   campaigns?: { name: string; platform: string; leads: number; qualified: number; interested: number; visits: number; reservations: number; won: number; spend?: number | null; cpl?: number | null; cac?: number | null; roas?: number | null; revenue?: number }[]
   team?: { name: string; leads: number; contacted: number; interested: number; visits: number; reservations: number; won: number; response_minutes: number | null }[]
+  decision_metrics?: import('./decision').DecisionCohort
   sales_intel?: { figures: IntelFigures; previous: IntelFigures | null }
   sales_breakdown?: Record<IntelDimension, IntelRow[]>
   loss_reasons?: { total: number; rows: { key: string; label: string | null; count: number; share: number | null }[] }

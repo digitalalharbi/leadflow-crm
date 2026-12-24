@@ -11,6 +11,7 @@ import {
   QualificationSection, RecommendationsSection, ReservationsSection, StatementSection, SourcesSection, TeamSection, TrackingHealthSection, TrendSection, useReportCtx, VisitsSection,
 } from '@/components/reports/ReportSections'
 import { AutomationShareSection, LossReasonsSection, SalesBreakdownSection, SalesIntelSection } from '@/components/reports/SalesIntelSections'
+import { DecisionMetricsSection } from '@/components/reports/DecisionBoards'
 import { MarketingSalesSection, QualitySection } from '@/components/reports/ChainSections'
 import { useBrandingTheme, usesOwnColours } from '@/hooks/useBrandingTheme'
 import { useDocumentTitle } from '@/lib/brand'
@@ -142,6 +143,7 @@ export function ReportView({ data, refreshing = false, platform = '', onPlatform
       case 'sales_intel': return <SalesIntelSection ctx={ctx} />
       case 'sales_breakdown': return <SalesBreakdownSection ctx={ctx} />
       case 'loss_reasons': return <LossReasonsSection ctx={ctx} />
+      case 'decision_metrics': return <DecisionMetricsSection ctx={ctx} />
       case 'quality': return <QualitySection ctx={ctx} />
       case 'marketing_sales': return <MarketingSalesSection ctx={ctx} />
       case 'automation_share': return <AutomationShareSection ctx={ctx} />

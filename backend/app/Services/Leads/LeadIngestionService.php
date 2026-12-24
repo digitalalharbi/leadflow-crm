@@ -219,6 +219,9 @@ class LeadIngestionService
 
         if ($assignee) {
             $this->assignment->assign($lead, $assignee);
+        } elseif (! $incoming->assignedTo) {
+            // Nobody: the queue records why (manual workspace, nobody on the project, everyone full), not only that it is empty.
+            $this->assignment->noteUnassigned($lead);
         }
 
         $lead->refresh();

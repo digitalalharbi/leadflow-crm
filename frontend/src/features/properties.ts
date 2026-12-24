@@ -19,6 +19,7 @@ export interface Property {
   area_sqm: number | null
   floor: number | null
   status: PropertyStatus
+  unit_type?: string | null
   features: string[]
   notes: string | null
 }
@@ -39,6 +40,7 @@ export interface PropertyInput {
   area_sqm?: number | null
   floor?: number | null
   status?: PropertyStatus
+  unit_type?: string | null
   notes?: string | null
 }
 

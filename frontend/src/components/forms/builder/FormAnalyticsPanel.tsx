@@ -1,32 +1,23 @@
-import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { ErrorState, ChoiceSelect, Skeleton } from '@/components/ui'
+import { ErrorState, Skeleton } from '@/components/ui'
+import { JourneyBoard } from './JourneyBoard'
 import { fetchFormAnalytics } from '@/features/hub'
 import { formatNumber } from '@/lib/format'
 
 /** How the form is doing: who saw it, started it and finished it, where people stopped, what a matrix said — and nothing anybody typed. */
 export function FormAnalyticsPanel({ formId }: { formId: string }) {
   const { t, i18n } = useTranslation()
-  const [days, setDays] = useState(30)
+  const days = 30
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['form-analytics', formId, days], queryFn: () => fetchFormAnalytics(formId, days) })
   const n = (v: number | null) => (v === null ? '—' : formatNumber(v, i18n.language))
-  const pct = (v: number | null) => (v === null ? '—' : `${v}%`)
-  const secs = (v: number | null) => (v === null ? '—' : v >= 60 ? t('hub.builder.analytics.minutes', { n: Math.round(v / 6) / 10 }) : t('hub.builder.analytics.seconds', { n: v }))
 
   if (isLoading) return <Skeleton className="h-64" />
   if (isError || !data) return <ErrorState onRetry={() => void refetch()} />
 
-  const tot = data.totals
-  const cards: [string, string][] = [
-    ['views', n(tot.views)], ['starts', n(tot.starts)], ['submits', n(tot.submits)], ['completion', pct(tot.completion_rate)], ['abandonment', pct(tot.abandonment_rate)], ['avgTime', secs(tot.avg_completion_seconds)],
-  ]
-
   return (
     <div className="space-y-6" data-testid="form-analytics">
-      <ChoiceSelect value={String(days)} onChange={(e) => setDays(Number(e.target.value))} className="filter-pill min-w-32" aria-label={t('common.date')} data-testid="form-analytics-range">
-        {[7, 30, 90].map((d) => <option key={d} value={d}>{t('dashboard.lastDays', { count: d })}</option>)}
-      </ChoiceSelect>
+      <JourneyBoard formId={formId} groups={['campaign', 'source', 'device', 'version', 'day']} />
 
       {data.page && (
         <section className="space-y-3" data-testid="page-analytics">
@@ -63,15 +54,6 @@ export function FormAnalyticsPanel({ formId }: { formId: string }) {
           )}
         </section>
       )}
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3" data-testid="form-analytics-totals">
-        {cards.map(([k, v]) => (
-          <div key={k} className="rounded-xl bg-[var(--color-surface-muted)] px-3 py-2" data-testid={`fa-${k}`}>
-            <dd className="text-[1.25rem] font-extrabold tabular-nums">{v}</dd>
-            <dt className="t-caption text-[var(--color-ink-subtle)]">{t(`hub.builder.analytics.${k}`)}</dt>
-          </div>
-        ))}
-      </dl>
-
       <section>
         <h3 className="mb-2 font-extrabold">{t('hub.builder.analytics.steps')}</h3>
         <ol className="space-y-2" data-testid="fa-steps">
@@ -82,15 +64,6 @@ export function FormAnalyticsPanel({ formId }: { formId: string }) {
             </li>
           ))}
         </ol>
-      </section>
-
-      <section>
-        <h3 className="mb-2 font-extrabold">{t('hub.builder.analytics.abandoned')}</h3>
-        {data.abandoned_at.length === 0 ? <p className="t-caption text-[var(--color-ink-subtle)]">{t('hub.builder.analytics.noAbandon')}</p> : (
-          <ul className="space-y-1" data-testid="fa-abandoned">
-            {data.abandoned_at.map((a, i) => <li key={i} className="flex justify-between text-[0.9375rem]"><span>{a.field ?? t('hub.builder.analytics.unknownField')}{a.step ? <span className="ms-2 text-[var(--color-ink-subtle)]">{t('hub.builder.canvas.step', { n: a.step })}</span> : null}</span><span className="tabular-nums font-bold">{n(a.count)}</span></li>)}
-          </ul>
-        )}
       </section>
 
       {data.matrix.map((m) => (
@@ -114,12 +87,6 @@ export function FormAnalyticsPanel({ formId }: { formId: string }) {
         </section>
       ))}
 
-      <section>
-        <h3 className="mb-2 font-extrabold">{t('hub.builder.analytics.versions')}</h3>
-        <ul className="space-y-1" data-testid="fa-versions">
-          {data.versions.map((v) => <li key={v.version} className="flex justify-between text-[0.9375rem]"><span>{t('hub.builder.version', { n: v.version })}{v.is_live && <span className="ms-2 rounded-full bg-[var(--brand-soft)] px-2 text-[0.75rem] font-bold text-[var(--brand-text)]">{t('hub.builder.live')}</span>}</span><span className="tabular-nums">{n(v.submits)}</span></li>)}
-        </ul>
-      </section>
     </div>
   )
 }

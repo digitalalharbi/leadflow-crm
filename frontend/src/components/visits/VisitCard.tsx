@@ -5,7 +5,8 @@ import { CalendarCheck, CalendarClock, Check, MapPin, Phone, UserX, X, CalendarP
 import { useTranslation } from 'react-i18next'
 import { apiDownload } from '@/lib/api'
 import { Badge, Button, Input, Modal } from '@/components/ui'
-import { moveVisit, recordVisitOutcome, VISIT_OUTCOMES, type Visit, type VisitOutcome, type VisitStatus } from '@/features/visits'
+import { moveVisit, recordVisitOutcome, visitConflictsOf, VISIT_OUTCOMES, type Visit, type VisitConflict, type VisitOutcome, type VisitStatus } from '@/features/visits'
+import { VisitConflictNotice } from '@/components/visits/VisitConflictNotice'
 import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
 import { formatDateTime, formatLastSeen, telLink } from '@/lib/format'
@@ -27,6 +28,7 @@ export function VisitCard({ visit }: { visit: Visit }) {
   const [timing, setTiming] = useState<'confirmed' | 'rescheduled' | null>(null)
   const [at, setAt] = useState('')
   const [resulting, setResulting] = useState(false)
+  const [conflicts, setConflicts] = useState<VisitConflict[] | null>(null)
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ['visits'] })
@@ -35,9 +37,13 @@ export function VisitCard({ visit }: { visit: Visit }) {
   }
 
   const move = useMutation({
-    mutationFn: (payload: { to: VisitStatus; scheduled_at?: string }) => moveVisit(visit.id, payload),
-    onSuccess: () => { toast(t('visits.moved'), 'success'); setTiming(null); setAt(''); refresh() },
-    onError: (caught) => toast(translateError(caught), 'error'),
+    mutationFn: (payload: { to: VisitStatus; scheduled_at?: string; override_conflicts?: boolean }) => moveVisit(visit.id, payload),
+    onSuccess: () => { toast(t('visits.moved'), 'success'); setTiming(null); setAt(''); setConflicts(null); refresh() },
+    onError: (caught) => {
+      const found = visitConflictsOf(caught)
+      if (found) setConflicts(found)
+      else toast(translateError(caught), 'error')
+    },
   })
 
   const result = useMutation({
@@ -111,7 +117,10 @@ export function VisitCard({ visit }: { visit: Visit }) {
         size="sm"
         footer={<Button disabled={!at} loading={move.isPending} data-testid="visit-time-save" onClick={() => timing && move.mutate({ to: timing, scheduled_at: new Date(at).toISOString() })}>{t('common.save')}</Button>}
       >
-        <Input type="datetime-local" label={t('leadView.when')} value={at} data-testid="visit-time" onChange={(e) => setAt(e.target.value)} />
+        <div className="space-y-3">
+          <Input type="datetime-local" label={t('leadView.when')} value={at} data-testid="visit-time" onChange={(e) => { setAt(e.target.value); setConflicts(null) }} />
+          {conflicts && timing && <VisitConflictNotice conflicts={conflicts} busy={move.isPending} onOverride={() => move.mutate({ to: timing, scheduled_at: new Date(at).toISOString(), override_conflicts: true })} />}
+        </div>
       </Modal>
 
       {/* What came of it: four big presses, never a form. */}

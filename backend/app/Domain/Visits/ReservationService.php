@@ -17,6 +17,7 @@ use App\Models\Property;
 use App\Models\Reservation;
 use App\Models\User;
 use App\Services\Leads\ActivityLogger;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -31,6 +32,10 @@ use Illuminate\Validation\ValidationException;
 class ReservationService
 {
     public const HOLD_DAYS = 3;
+
+    public const MAX_EXTENSIONS = 3;
+
+    public const MAX_EXTEND_DAYS = 14;
 
     private const ENDED = ['cancelled', 'expired', 'converted'];
 
@@ -68,6 +73,21 @@ class ReservationService
             $project = ($property?->project_id ?? $lead->project_id) ? Project::find($property?->project_id ?? $lead->project_id) : null;
             $holdDays = SalesTemplate::active($project) ? (int) SalesTemplate::config($project)['hold_days'] : self::HOLD_DAYS;
 
+            try {
+                $reservation = $this->hold($lead, $actor, $property, $data, $holdDays);
+            } catch (UniqueConstraintViolationException) {
+                // The database said what the lock above should already have: somebody else holds this unit.
+                throw ValidationException::withMessages(['property_id' => ['This unit is not available.']]);
+            }
+
+            return $reservation;
+        });
+    }
+
+    /** @param  array{amount_minor?:?int, expires_at?:mixed, notes?:?string}  $data */
+    private function hold(Lead $lead, ?User $actor, ?Property $property, array $data, int $holdDays): Reservation
+    {
+        return DB::transaction(function () use ($lead, $actor, $property, $data, $holdDays) {
             $reservation = Reservation::create([
                 'lead_id' => $lead->id,
                 'project_id' => $property?->project_id ?? $lead->project_id,
@@ -106,6 +126,39 @@ class ReservationService
         return $reservation->refresh();
     }
 
+    /**
+     * More time on a hold nobody has confirmed yet, a few times at most. Never on one that already ended, never on a
+     * confirmed one (it does not lapse), and never past the allowance: a hold is a promise with a clock, not a way to
+     * take a unit off the market forever.
+     */
+    public function extend(Reservation $reservation, ?User $actor, int $days): Reservation
+    {
+        if ($reservation->status !== 'pending' || $reservation->expires_at === null) {
+            throw ValidationException::withMessages(['status' => ['Only a hold that is still running can be extended.']]);
+        }
+
+        if ($reservation->extended_count >= self::MAX_EXTENSIONS) {
+            throw ValidationException::withMessages(['days' => ['This hold was extended as many times as allowed.']]);
+        }
+
+        $days = max(1, min(self::MAX_EXTEND_DAYS, $days));
+        $from = $reservation->expires_at->isFuture() ? $reservation->expires_at : now();
+        $reservation->forceFill(['expires_at' => $from->copy()->addDays($days), 'extended_count' => $reservation->extended_count + 1])->save();
+        $this->activities->log($reservation->lead, ActivityType::ReservationUpdated, $actor, null, ['reservation_id' => $reservation->uuid, 'to' => 'extended', 'days' => $days]);
+
+        return $reservation->refresh();
+    }
+
+    /** Let the unit go back on the market now, with the reason a person gave. The same end as a cancelled hold. */
+    public function release(Reservation $reservation, ?User $actor, ?string $reason): Reservation
+    {
+        if (blank($reason)) {
+            throw ValidationException::withMessages(['reason' => ['A reason is required.']]);
+        }
+
+        return $this->cancel($reservation, $actor, trim((string) $reason));
+    }
+
     public function cancel(Reservation $reservation, ?User $actor, ?string $reason = null): Reservation
     {
         $this->mustBe($reservation, Reservation::OPEN);
@@ -119,7 +172,9 @@ class ReservationService
     /** The sale: the reservation converts, the unit is sold, the lead is won at the unit's price unless told otherwise. */
     public function convert(Reservation $reservation, User $actor, ?int $dealValueMinor = null): Reservation
     {
-        $this->mustBe($reservation, Reservation::OPEN);
+        // Revenue starts at a CONFIRMED hold (the deposit agreed). A pending one is a promise with a clock, not a sale:
+        // converting it would put the unit's list price into the report as money nobody confirmed.
+        $this->mustBe($reservation, ['confirmed']);
 
         DB::transaction(function () use ($reservation, $actor, $dealValueMinor) {
             $lead = $reservation->lead;

@@ -481,6 +481,9 @@ export interface ContactSequence {
   /** The wording a rep is offered on WhatsApp; null means the product's own. */
   message_template: string | null
   opt_out_footer: string | null
+  /** One wording per attempt (index 0 is attempt 1); null where the general wording applies. */
+  step_messages: (string | null)[]
+  placeholders: string[]
   /** Made-up customer, so it is always labelled a sample. */
   preview: { text: string | null; footer: string; sample: boolean }
   defaults: { message_template: string; opt_out_footer: string }

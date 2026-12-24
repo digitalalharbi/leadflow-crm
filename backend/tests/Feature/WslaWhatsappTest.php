@@ -170,7 +170,8 @@ class WslaWhatsappTest extends TestCase
         try {
             $this->asTenant($this->a['tenant'], fn () => app(WhatsappSender::class)->send($lead, 'hello'));
         } finally {
-            $this->assertSame([], $this->sent());
+            // The window was asked about (a GET that sends nothing); no message was sent.
+            $this->assertSame([], array_values(array_filter($this->sent(), fn ($r) => str_contains($r->url(), '/send/'))));
         }
     }
 
@@ -185,7 +186,9 @@ class WslaWhatsappTest extends TestCase
         $this->assertSame(MessageStatus::Failed, $message->status);
         $this->assertSame('401', $message->failure_code);
         $this->assertSame(Integration::ERROR, $this->integration->refresh()->status);
-        Queue::assertNothingPushed();
+        // No retry; the only job is the admin's notification.
+        Queue::assertNotPushed(RetryWhatsappMessage::class);
+        Queue::assertNotPushed(PollWslaMessageStatus::class);
     }
 
     public function test_a_wsla_outage_is_retried_not_failed(): void

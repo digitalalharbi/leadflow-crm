@@ -1,11 +1,13 @@
 import { expect, test, type Page } from '@playwright/test'
 import { apiGet, apiLogin } from '../fixtures/api'
 import { ALPHA } from '../fixtures/data'
-import { signInAs } from '../fixtures/pages'
-import { resetFixtures } from '../fixtures/seed'
+import { authenticateAsPlatform, signInAs } from '../fixtures/pages'
+import { ensurePlatformOwner, resetFixtures } from '../fixtures/seed'
+import { PASSWORD } from '../fixtures/data'
 
 /**
- * Every signed-in screen at 390px, the width of the phone most of this product's users hold.
+ * Every screen, signed in and public, at 320px (the smallest phone still in use), 390px (the phone most of this product's users hold) and at 768px (a tablet,
+ * and a phone held sideways).
  *
  * mobile.spec.ts already proves that the pages do not scroll sideways at 412px. This sweep asks the
  * questions that one cannot: is anything drawn past the edge, is a control's own label cut off, did a
@@ -13,13 +15,14 @@ import { resetFixtures } from '../fixtures/seed'
  * still the everyday Saudi it is meant to be. It also opens every tab of every screen, because a tab
  * is where the wide table or the long row hides.
  */
-const WIDTH = 390
+const WIDTHS = [320, 390, 768]
 
 /** The turns of phrase the interface keeps drifting back to (the same list `glossary.test.ts` holds for the dictionary). */
 const FORMAL = ['لا توجد', 'لا يوجد', 'ماذا', 'لماذا', 'يرجى', 'الرجاء', 'سوف ', ' قم ب', 'ليس لديك', 'لم يتم']
 
 /** What the sweep looks at, inside the page, so a finding names the element and not a guess about it. */
-async function audit(page: Page): Promise<string[]> {
+/** `wording` is off for the marketing and legal pages: their copy is written for a visitor, not drawn from the product's glossary. */
+async function audit(page: Page, width: number, wording = true): Promise<string[]> {
   return page.evaluate(({ width, formal }) => {
     const found: string[] = []
     const name = (el: Element) => {
@@ -100,20 +103,21 @@ async function audit(page: Page): Promise<string[]> {
     if (/\b(undefined|NaN|null)\b/.test(text)) found.push('«undefined / NaN / null» is on screen')
 
     return Array.from(new Set(found))
-  }, { width: WIDTH, formal: FORMAL })
+  }, { width, formal: wording ? FORMAL : [] })
 }
 
 async function settled(page: Page) {
-  await expect(page.getByTestId('page-title').or(page.getByRole('heading', { level: 1 })).first()).toBeVisible()
+  await expect(page.getByTestId('page-title').or(page.getByRole('heading', { level: 1 })).or(page.getByRole('heading', { level: 2 })).first()).toBeVisible()
   await page.waitForLoadState('networkidle').catch(() => {})
 }
 
-test.describe('Every signed-in screen at 390px', () => {
-  test.use({ viewport: { width: WIDTH, height: 844 } })
+for (const WIDTH of WIDTHS) test.describe(`Every signed-in screen at ${WIDTH}px`, () => {
+  test.use({ viewport: { width: WIDTH, height: WIDTH > 500 ? 1024 : 844 } })
 
   let leadId = ''
   let campaignId = ''
   let projectId = ''
+  let formId = ''
 
   test.beforeAll(async () => {
     resetFixtures()
@@ -124,6 +128,11 @@ test.describe('Every signed-in screen at 390px', () => {
       leadId = (Array.isArray(leads) ? leads : (leads.leads ?? []))[0]?.id ?? ''
       const projects = await apiGet<{ id: string }[] | { projects: { id: string }[] }>(admin, '/api/v1/projects')
       projectId = (Array.isArray(projects) ? projects : projects.projects)[0]?.id ?? ''
+      const forms = await admin.context.get('/api/v1/tracking/forms')
+      if (forms.ok()) {
+        const body = (await forms.json()) as { data: { id: string }[] | { forms?: { id: string }[] } }
+        formId = (Array.isArray(body.data) ? body.data : (body.data.forms ?? []))[0]?.id ?? ''
+      }
       const campaigns = await admin.context.get('/api/v1/campaigns')
       if (campaigns.ok()) {
         const body = (await campaigns.json()) as { data: { id: string }[] | { campaigns?: { id: string }[] } }
@@ -150,7 +159,7 @@ test.describe('Every signed-in screen at 390px', () => {
       await page.goto(path)
       await settled(page)
 
-      const problems: string[] = (await audit(page)).map((line) => `${path}: ${line}`)
+      const problems: string[] = (await audit(page, WIDTH)).map((line) => `${path}: ${line}`)
 
       // Every tab on the screen, opened: the wide table or the long row is usually on the second one.
       const tabs = page.locator('main [role="tablist"]:visible [role="tab"]:visible')
@@ -161,10 +170,10 @@ test.describe('Every signed-in screen at 390px', () => {
         await tab.scrollIntoViewIfNeeded().catch(() => {})
         await tab.click({ timeout: 5000 }).catch(() => {})
         await page.waitForLoadState('networkidle').catch(() => {})
-        problems.push(...(await audit(page)).map((line) => `${path} › ${label}: ${line}`))
+        problems.push(...(await audit(page, WIDTH)).map((line) => `${path} › ${label}: ${line}`))
       }
 
-      expect(Array.from(new Set(problems)), `${path} does not fit a 390px phone`).toEqual([])
+      expect(Array.from(new Set(problems)), `${path} does not fit ${WIDTH}px`).toEqual([])
     })
   }
 
@@ -174,6 +183,7 @@ test.describe('Every signed-in screen at 390px', () => {
       leadId && `/leads/${leadId}`,
       campaignId && `/campaigns/${campaignId}`,
       projectId && `/projects/${projectId}`,
+      formId && `/tracking/forms/${formId}`,
     ].filter(Boolean) as string[]
 
     expect(paths.length, 'the fixtures give a lead and a project to open').toBeGreaterThanOrEqual(2)
@@ -181,7 +191,7 @@ test.describe('Every signed-in screen at 390px', () => {
     for (const path of paths) {
       await page.goto(path)
       await settled(page)
-      problems.push(...(await audit(page)).map((line) => `${path.replace(/[0-9a-f-]{36}/, ':id')}: ${line}`))
+      problems.push(...(await audit(page, WIDTH)).map((line) => `${path.replace(/[0-9a-f-]{36}/, ':id')}: ${line}`))
 
       const tabs = page.locator('main [role="tablist"]:visible [role="tab"]:visible')
       const count = Math.min(await tabs.count(), 12)
@@ -191,7 +201,7 @@ test.describe('Every signed-in screen at 390px', () => {
         await tab.scrollIntoViewIfNeeded().catch(() => {})
         await tab.click({ timeout: 5000 }).catch(() => {})
         await page.waitForLoadState('networkidle').catch(() => {})
-        problems.push(...(await audit(page)).map((line) => `${path.replace(/[0-9a-f-]{36}/, ':id')} › ${label}: ${line}`))
+        problems.push(...(await audit(page, WIDTH)).map((line) => `${path.replace(/[0-9a-f-]{36}/, ':id')} › ${label}: ${line}`))
       }
     }
 
@@ -201,22 +211,83 @@ test.describe('Every signed-in screen at 390px', () => {
   test('the sheets and dialogs a phone opens fit too: More, notifications, the new-lead form', async ({ page }) => {
     const problems: string[] = []
 
-    await page.getByTestId('bottom-nav-more').click()
-    await expect(page.getByTestId('more-menu')).toBeVisible()
-    await page.waitForTimeout(400)
-    problems.push(...(await audit(page)).map((line) => `More: ${line}`))
-    await page.getByTestId('more-close').click()
+    // The phone's tab bar (More, the centre add) exists below the tablet breakpoint only; wider, the side menu does that work.
+    const phoneBar = await page.getByTestId('bottom-nav-more').isVisible()
+
+    if (phoneBar) {
+      await page.getByTestId('bottom-nav-more').click()
+      await expect(page.getByTestId('more-menu')).toBeVisible()
+      await page.waitForTimeout(400)
+      problems.push(...(await audit(page, WIDTH)).map((line) => `More: ${line}`))
+      await page.getByTestId('more-close').click()
+    }
 
     await page.getByTestId('notifications-toggle').click()
     await expect(page.getByTestId('notification-center')).toBeVisible()
-    problems.push(...(await audit(page)).map((line) => `notifications: ${line}`))
+    problems.push(...(await audit(page, WIDTH)).map((line) => `notifications: ${line}`))
     await page.getByTestId('notifications-close').click()
 
+    expect(phoneBar, 'the phone tab bar is drawn below the large breakpoint').toBe(true)
     await page.getByTestId('bottom-nav-add').click()
     await expect(page.getByRole('dialog')).toBeVisible()
     await page.waitForTimeout(400)
-    problems.push(...(await audit(page)).map((line) => `new lead: ${line}`))
+    problems.push(...(await audit(page, WIDTH)).map((line) => `new lead: ${line}`))
 
     expect(Array.from(new Set(problems))).toEqual([])
   })
 })
+
+/** What a visitor sees with no session: the marketing pages, the doors in, and the legal pages. */
+const PUBLIC = [
+  '/', '/features', '/pricing', '/signup', '/contact', '/about', '/vision', '/insights', '/privacy', '/terms', '/data-deletion', '/security',
+  '/login', '/forgot-password', '/platform/login',
+]
+
+for (const WIDTH of WIDTHS) {
+  test.describe(`Every public screen at ${WIDTH}px`, () => {
+    test.use({ viewport: { width: WIDTH, height: WIDTH > 500 ? 1024 : 844 } })
+
+    for (const path of PUBLIC) {
+      test(`${path}: nothing past the edge, no native list, no raw key`, async ({ page }) => {
+        await page.goto(path)
+        await settled(page)
+        // Lazy sections draw as they scroll in: walk to the bottom so the whole page is what gets measured.
+        await page.evaluate(async () => {
+          for (let y = 0; y < document.body.scrollHeight; y += 600) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 40)) }
+          window.scrollTo(0, 0)
+        })
+        await page.waitForTimeout(250)
+
+        expect(await audit(page, WIDTH, false), `${path} does not fit ${WIDTH}px`).toEqual([])
+      })
+    }
+  })
+
+  test.describe(`The platform console at ${WIDTH}px`, () => {
+    test.use({ viewport: { width: WIDTH, height: WIDTH > 500 ? 1024 : 844 } })
+    const OWNER = 'owner@e2e-sweep.test'
+
+    test('every section of the console fits', async ({ page }) => {
+      resetFixtures()
+      ensurePlatformOwner(OWNER, PASSWORD)
+      await authenticateAsPlatform(page, OWNER)
+      await page.goto('/platform')
+      await settled(page)
+
+      const problems = (await audit(page, WIDTH)).map((line) => `/platform: ${line}`)
+      const tabs = page.getByTestId('platform-tabs').locator('[role="tab"]:visible')
+      const count = await tabs.count()
+      expect(count, 'the console has its sections').toBeGreaterThan(3)
+      for (let index = 0; index < count; index++) {
+        const tab = tabs.nth(index)
+        const label = ((await tab.textContent()) ?? '').trim().slice(0, 30)
+        await tab.scrollIntoViewIfNeeded().catch(() => {})
+        await tab.click({ timeout: 5000 }).catch(() => {})
+        await page.waitForLoadState('networkidle').catch(() => {})
+        problems.push(...(await audit(page, WIDTH)).map((line) => `/platform › ${label}: ${line}`))
+      }
+
+      expect(Array.from(new Set(problems))).toEqual([])
+    })
+  })
+}

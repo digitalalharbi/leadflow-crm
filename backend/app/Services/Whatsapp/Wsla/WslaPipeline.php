@@ -17,9 +17,9 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\WhatsappInboundMessage;
 use App\Models\WslaEvent;
-use App\Services\Leads\PhoneNormalizer;
 use App\Services\Whatsapp\InboundReplyEffects;
 use App\Services\Whatsapp\WhatsappManager;
+use App\Services\Whatsapp\WhatsappNumber;
 use App\Support\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -40,7 +40,7 @@ class WslaPipeline
 {
     public function __construct(
         private TenantContext $context,
-        private PhoneNormalizer $phones,
+        private WhatsappNumber $numbers,
         private WhatsappManager $manager,
         private WhatsappLedger $ledger,
         private InboundReplyEffects $effects,
@@ -76,7 +76,7 @@ class WslaPipeline
         // The claim and the write share one transaction: a failure rolls the claim back, and the provider's retry is handled
         // properly instead of being answered "already seen" with the customer's message lost.
         DB::transaction(function () use ($integration, $e, &$outcome) {
-            $phone = $this->phones->normalize((string) $e->contactPhone);
+            $phone = $this->numbers->e164((string) $e->contactPhone);
             $isTest = $e->isTest || ! $this->manager->isLive($integration);
 
             if (! $this->claim($integration, $e, ['sender_key' => $phone ? $this->senderKey($phone) : null, 'message_type' => $e->messageType, 'is_test' => $isTest])) {
@@ -91,6 +91,8 @@ class WslaPipeline
 
                 return;
             }
+
+            $this->markReceiveTested($integration);
 
             [$lead, $reason, $candidates] = $this->place($integration, $e, $phone);
 
@@ -121,6 +123,18 @@ class WslaPipeline
         });
 
         return $outcome;
+    }
+
+    /** The first real inbound message is the proof the receive path works: the channel state reads it, nothing else writes it. */
+    private function markReceiveTested(Integration $integration): void
+    {
+        $config = $integration->config ?? [];
+
+        if (filled($config['receive_tested_at'] ?? null)) {
+            return;
+        }
+
+        $integration->forceFill(['config' => $config + ['receive_tested_at' => now()->toIso8601String()]])->save();
     }
 
     /**

@@ -113,10 +113,10 @@ export function VisitsCalendar() {
   const empty = view === 'month' ? (month.data?.visits.length ?? 0) === 0 : (week.data?.data.length ?? 0) === 0
 
   return (
-    <div className="space-y-3" data-testid="visits-calendar">
+    <div className="min-w-0 max-w-full space-y-3" data-testid="visits-calendar">
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="secondary" icon={<ChevronRight className="size-4 rtl:rotate-180" aria-hidden />} aria-label={t('visits.calendar.prev')} onClick={() => step(-1)} data-testid="cal-prev" />
-        <span className="t-small min-w-0 flex-1 text-center font-semibold" data-testid="cal-range" dir={view === 'month' ? undefined : 'ltr'}>{view === 'month' ? monthLabel.format(anchor) : view === 'day' ? from : `${from} → ${to}`}</span>
+        <span className="t-small min-w-0 flex-1 truncate text-center font-semibold" data-testid="cal-range" dir={view === 'month' ? undefined : 'ltr'}>{view === 'month' ? monthLabel.format(anchor) : view === 'day' ? from : `${from} → ${to}`}</span>
         <Button size="sm" variant="secondary" icon={<ChevronLeft className="size-4 rtl:rotate-180" aria-hidden />} aria-label={t('visits.calendar.next')} onClick={() => step(1)} data-testid="cal-next" />
         <Button size="sm" variant="ghost" onClick={() => setAnchor(new Date())} data-testid="cal-today">{t('visits.calendar.today')}</Button>
       </div>
@@ -167,7 +167,7 @@ function MonthGrid({ weeks, anchor, counts, empty, onOpen }: { weeks: Date[][]; 
 
   return (
     <div className="space-y-2" data-testid="cal-month">
-      <div className="grid grid-cols-7 gap-1 text-center">
+      <div className="grid w-full min-w-0 grid-cols-7 gap-1 text-center">
         {names.map((n, i) => <span key={i} className="t-caption">{n}</span>)}
         {weeks.flat().map((day) => {
           const key = iso(day)
@@ -176,11 +176,11 @@ function MonthGrid({ weeks, anchor, counts, empty, onOpen }: { weeks: Date[][]; 
 
           return (
             <button key={key} type="button" onClick={() => onOpen(day)} data-testid={`cal-cell-${key}`} aria-label={`${key} · ${total}`}
-              className={cn('pressable flex min-h-14 min-w-0 flex-col items-center gap-0.5 rounded-lg p-1 text-[0.8125rem]', day.getMonth() === anchor.getMonth() ? 'bg-[var(--color-surface)] shadow-[var(--shadow-card)]' : 'opacity-40', key === today && 'ring-2 ring-[var(--brand)]')}>
+              className={cn('pressable flex min-h-14 min-w-0 flex-col items-center gap-0.5 overflow-hidden rounded-lg p-0.5 text-[0.8125rem] sm:p-1', day.getMonth() === anchor.getMonth() ? 'bg-[var(--color-surface)] shadow-[var(--shadow-card)]' : 'opacity-40', key === today && 'ring-2 ring-[var(--brand)]')}>
               <span className="tabular-nums">{day.getDate()}</span>
-              <span className="flex flex-wrap justify-center gap-0.5">
+              <span className="flex min-w-0 max-w-full flex-wrap justify-center gap-0.5">
                 {CHIP_ORDER.filter((s) => row?.[s]).map((s) => (
-                  <span key={s} title={t(`visits.status.${s}`, { defaultValue: s })} data-testid={`cal-chip-${key}-${s}`} className={cn('min-w-4 rounded-full px-1 text-center text-[0.6875rem] font-bold tabular-nums', CHIP_TONE[s])}>{row?.[s]}</span>
+                  <span key={s} title={t(`visits.status.${s}`, { defaultValue: s })} data-testid={`cal-chip-${key}-${s}`} className={cn('min-w-4 rounded-full px-0.5 text-center text-[0.6875rem] font-bold tabular-nums sm:px-1', CHIP_TONE[s])}>{row?.[s]}</span>
                 ))}
               </span>
             </button>

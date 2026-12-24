@@ -1,7 +1,8 @@
+import { useState } from 'react'
 import { BrandLockup, Logo, type LogoVariant } from '@/components/brand'
 import { ActionCard, Donut, KpiCard, PipelineFunnel, RankBars, RingProgress, StatusPill, ProgressBar, type StatusKey } from '@/components/visual'
 import { Users, Phone } from 'lucide-react'
-import { Badge, Button, Card, CardBody, CardHeader, Input, Select, StatusBadge, TemperatureBadge, Textarea } from '@/components/ui'
+import { Badge, Button, Card, CardBody, CardHeader, Input, ChoiceSelect, StatusBadge, TemperatureBadge, Textarea } from '@/components/ui'
 
 /**
  * The design system, on one page, in the running app.
@@ -12,6 +13,8 @@ import { Badge, Button, Card, CardBody, CardHeader, Input, Select, StatusBadge, 
  * and a customer finding it would be reading our notes.
  */
 export function DesignSystemPage() {
+  const [choice, setChoice] = useState('first')
+
   return (
     <div className="space-y-8 pb-16">
       <header>
@@ -170,10 +173,10 @@ export function DesignSystemPage() {
         <div className="grid gap-4 sm:grid-cols-2">
           <Input label="حقل نصي" placeholder="اكتب هنا" />
           <Input label="حقل به خطأ" error="هذا الحقل مطلوب" />
-          <Select label="قائمة">
-            <option>خيار أول</option>
-            <option>خيار ثانٍ</option>
-          </Select>
+          <ChoiceSelect label="اختيار" value={choice} onChange={(e) => setChoice(e.target.value)}>
+            <option value="first">خيار أول</option>
+            <option value="second">خيار ثانٍ</option>
+          </ChoiceSelect>
           <Textarea label="نص طويل" placeholder="اكتب هنا" />
         </div>
       </Section>

@@ -3431,7 +3431,7 @@ export default {
     wam: {
       title: 'WhatsApp', tip: 'A tap is not a message. Message numbers count only messages that really arrived; attributed ones carry evidence inside the message.',
       unavailable: 'Unavailable, WhatsApp not connected', test: 'Test data',
-      clicks: 'Taps', visits: 'Est. visits', messages: 'Inbound messages', senders: 'Senders', conversations: 'New conversations', verified: 'Evidence-attributed', unattributed: 'Unattributed', leads: 'Accepted leads', replies: 'Human replies',
+      clicks: 'Taps', visits: 'Est. visits', messages: 'Inbound messages', senders: 'Senders', conversations: 'New conversations', verified: 'Evidence-attributed', unattributed: 'Unattributed', leads: 'Accepted leads', replies: 'Human replies', qualified: 'Qualified', appointments: 'Appointments',
       simulate: 'Try with test messages', clear: 'Clear test data', status: { verified: 'Evidence-attributed', inferred: 'Inferred', unattributed: 'Unattributed' },
     },
     type: { whatsapp: 'WhatsApp', landing_page: 'Landing page', form: 'Mohtam form', web: 'Web link' },
@@ -3964,6 +3964,10 @@ export default {
     approvals: '{{n}} awaiting approval',
   },
   inbox: {
+    needs: {
+      title: 'Replies to place', tip: 'This person has opportunities in more than one project, and nothing in the message says which. Pick the right one.',
+      placed: 'Placed', received: 'Received', open: 'Placing…',
+    },
     state_awaiting: 'Waiting for you', state_answered: 'Answered', state_snoozed: 'Snoozed', state_closed: 'Closed',
     act: { reply: 'Reply', template: 'Saved message' },
     sla: {
@@ -4700,6 +4704,9 @@ export default {
     perMonth: '{{price}} / month',
   },
   platformAdmin: {
+    wsla: {
+      title: 'WSLA samples', parser: 'Parser', noParser: 'None registered', hasParser: 'Registered', keep: 'Kept {{hours}} h', waiting: 'Replies to place', empty: 'Nothing received yet', purge: 'Clear samples', purged: 'Cleared', quarantined: 'Quarantined', parsed: 'Understood', tip: 'Scrubbed samples: shape only, no names, numbers or text. Used with WSLA support to build the parser.',
+    },
     userModules: 'This person’s modules',
     auditDetail: 'What changed',
     matrix: 'Who can reach what',

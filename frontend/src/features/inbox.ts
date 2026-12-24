@@ -97,3 +97,17 @@ export function fetchInboxCounts(s: InboxSelection) {
 export function previewDraft(leadId: string, body: string) {
   return apiPost<{ body: string; dropped: string[] }>(`/leads/${leadId}/messages/preview`, { body })
 }
+
+/* ------------------------------------------------- replies waiting to be placed */
+
+export interface WaitingOpportunity { id: string; name: string; project: string | null; status: string | null; owner: string | null }
+export interface WaitingMessage { id: string; received_at: string | null; text: string | null; message_type: string | null; opportunities: WaitingOpportunity[] }
+
+/** WhatsApp messages that fit several of one person's opportunities with nothing saying which: a manager places each. */
+export function fetchWaitingMessages() {
+  return apiGet<{ items: WaitingMessage[]; count: number }>('/inbox/needs-assignment')
+}
+
+export function placeWaitingMessage(id: string, leadId: string) {
+  return apiPost<{ assigned: boolean }>(`/inbox/needs-assignment/${id}/assign`, { lead_id: leadId })
+}

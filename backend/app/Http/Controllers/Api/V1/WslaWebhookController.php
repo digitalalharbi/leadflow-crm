@@ -4,10 +4,14 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\IntegrationProvider;
 use App\Http\Controllers\Controller;
+use App\Jobs\ProcessWslaEvent;
 use App\Models\Integration;
 use App\Models\Tenant;
 use App\Models\WhatsappEvent;
 use App\Services\Whatsapp\WhatsappManager;
+use App\Services\Whatsapp\Wsla\SampleScrubber;
+use App\Services\Whatsapp\Wsla\WslaEventKind;
+use App\Services\Whatsapp\Wsla\WslaParserRegistry;
 use App\Support\ApiResponse;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
@@ -23,23 +27,23 @@ use Illuminate\Support\Str;
  *
  * What WSLA sends is not documented — field names, whether every message
  * arrives or only status changes, whether our own messages come back. So this
- * endpoint does one honest thing: it keeps what arrived, exactly as it arrived,
- * under the workspace that owns the address, for the live test to read. It does
- * not guess a mapping from a payload to a lead; a wrong guess would write a
- * stranger's words into a customer's record. The mapping is added the day the
- * test has shown the real shape, and it will reuse this authentication.
+ * endpoint never guesses. It does two things:
+ *
+ *  1. keeps a SCRUBBED sample of the delivery (shape only: no person, no text, no token, no header value, no part of the
+ *     address) for a short time, for the live test and for whoever writes the parser — see SampleScrubber;
+ *  2. offers the body to the registered parsers. TODAY THERE ARE NONE, so every delivery is quarantined as `unknown` and
+ *     touches no lead. When a parser exists, what it understands goes to the pipeline as a normalized event.
  */
 class WslaWebhookController extends Controller
 {
-    /** Newest deliveries kept per workspace; older ones are discarded. */
-    private const KEEP = 50;
-
-    /** Header names whose values never reach the stored record. */
-    private const NEVER_STORED = ['authorization', 'cookie', 'x-forwarded-for', 'x-real-ip'];
+    /** Events taken from one delivery; a provider batching more than this is not one we understand. */
+    private const MAX_EVENTS = 100;
 
     public function __construct(
         private WhatsappManager $manager,
         private TenantContext $context,
+        private SampleScrubber $scrubber,
+        private WslaParserRegistry $parsers,
     ) {}
 
     public function receive(Request $request, string $uuid, string $secret)
@@ -61,47 +65,46 @@ class WslaWebhookController extends Controller
             // and cannot be made to grow by probing.
             WhatsappEvent::recordRejection(null, null, null, 'wsla_bad_secret');
 
-            return ApiResponse::error('Not found.', null, 404);
+            return $this->answer(ApiResponse::error('Not found.', null, 404));
         }
 
         $raw = $request->getContent();
 
         if (strlen($raw) > (int) config('integrations.webhooks.max_body_bytes')) {
-            return ApiResponse::error('Payload too large.', null, 413);
+            return $this->answer(ApiResponse::error('Payload too large.', null, 413));
         }
 
         $decoded = json_decode($raw, true);
+        $events = is_array($decoded) ? $this->parsers->parse($decoded) : [];
+        $understood = array_values(array_filter($events, fn ($e) => $e->kind !== WslaEventKind::Unknown && $e->isActionable()));
 
-        $payload = is_array($decoded)
-            ? $decoded
-            : ['raw' => Str::limit($raw, 4000, '')];
-
-        $headers = collect($request->headers->all())
-            ->except(self::NEVER_STORED)
-            ->map(fn ($v) => Str::limit((string) ($v[0] ?? ''), 200, ''))
-            ->all();
+        $detail = json_encode([
+            'method' => $request->method(),
+            'content_type' => Str::before((string) $request->header('Content-Type'), ';'),
+            // Names only. A header's value can carry a token or an address; its presence is all a parser author needs.
+            'header_names' => SampleScrubber::headerNames($request->headers->all()),
+            'events' => count($understood),
+        ], JSON_UNESCAPED_UNICODE);
 
         $tenant = Tenant::query()->find($integration->tenant_id);
 
-        $this->context->withTenant($tenant, function () use ($integration, $payload, $headers, $request) {
+        $this->context->withTenant($tenant, function () use ($integration, $decoded, $raw, $detail, $understood) {
             WhatsappEvent::create([
                 'integration_id' => $integration->id,
                 'event_id' => (string) Str::uuid(),
                 'event_type' => WhatsappEvent::TYPE_WSLA_CAPTURE,
-                'outcome' => 'captured',
-                'detail' => json_encode([
-                    'method' => $request->method(),
-                    'content_type' => $request->header('Content-Type'),
-                    'headers' => $headers,
-                ], JSON_UNESCAPED_UNICODE),
-                'payload' => $payload,
+                // `quarantined`: nothing understood this body, so nothing was done with it.
+                'outcome' => $understood === [] ? 'quarantined' : 'parsed',
+                'detail' => $detail,
+                'payload' => is_array($decoded) ? $this->scrubber->scrub($decoded) : $this->scrubber->opaque($raw),
             ]);
 
+            $max = (int) config('retention.wsla_capture_max');
             $cutoff = WhatsappEvent::query()
                 ->where('integration_id', $integration->id)
                 ->where('event_type', WhatsappEvent::TYPE_WSLA_CAPTURE)
                 ->orderByDesc('id')
-                ->skip(self::KEEP)
+                ->skip($max)
                 ->value('id');
 
             if ($cutoff) {
@@ -113,9 +116,19 @@ class WslaWebhookController extends Controller
             }
         });
 
+        foreach (array_slice($understood, 0, self::MAX_EVENTS) as $event) {
+            ProcessWslaEvent::dispatch($integration->id, $event->toArray());
+        }
+
         // Answered at once and nothing processed inline: WSLA's own retry
         // behaviour is undocumented, and a slow answer is the likelier way to
         // trigger one.
-        return ApiResponse::success(['received' => true]);
+        return $this->answer(ApiResponse::success(['received' => true]));
+    }
+
+    /** Nothing about this address may be cached or indexed by anything between WSLA and us. */
+    private function answer($response)
+    {
+        return $response->withHeaders(['Cache-Control' => 'no-store', 'X-Robots-Tag' => 'noindex, nofollow']);
     }
 }

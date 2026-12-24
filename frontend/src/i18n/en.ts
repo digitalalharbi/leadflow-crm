@@ -764,7 +764,22 @@ export default {
     estimatedSaved: 'Estimate: {{n}} manual actions assisted by automation in {{days}} days, about {{minutes}} minutes. An estimate, not a measurement.',
     allTemplates: 'Show all templates ({{count}})',
     fewerTemplates: 'Show fewer',
-    tabs: { rules: 'Rules', history: 'Action history', routines: 'Routines', agents: 'Agents' },
+    tabs: { rules: 'Rules', history: 'Action history', routines: 'Routines', agents: 'Agents', sequence: 'Follow-up' },
+    sequence: {
+      title: 'Follow-up sequence',
+      hint: 'How many times a lead is tried and how far apart, before the manager steps in.',
+      on: 'On', off: 'Off',
+      pace: 'Pace', gentle: 'Gentle', standard: 'Standard', intensive: 'Intensive', custom: 'Custom',
+      attempts: 'Attempts', hours: 'Working hours only', yes: 'Yes', no: 'No',
+      saved: 'Sequence saved',
+      active: 'Running', completed: 'Done', stopped: 'Stopped', exhausted: 'Out of tries', failed: 'Stuck',
+      runs: 'Latest sequences', empty: 'No sequences yet', retry: 'Try again', retried: 'The sequence is running again',
+      next: 'Due', attemptsOf: '{{n}} of {{max}}',
+      reason: {
+        replied: 'Customer replied', consent_revoked: 'Opted out', closed: 'Lead closed', invalid: 'Wrong number',
+        not_interested: 'Not interested', reached: 'Reached', rule_disabled: 'Sequence switched off', attempts: 'Out of attempts', missed: 'Team was late',
+      },
+    },
     summaryTitle: 'Automation summary',
     period: 'Period',
     period_1: 'Today',
@@ -922,6 +937,10 @@ export default {
     previewSampled_other: 'of the last {{count}} leads',
     previewNote: 'Preview does not carry out any action.',
     cap: { label: 'Daily action cap', none: 'No cap', today: '{{used}} of {{cap}} carried out today' },
+    draftTry: {
+      title: 'Try it before saving', stage: 'Stage', platform: 'Source', hasPhone: 'Has a number', replied: 'Replied', outcome: 'Recorded outcome', run: 'Try',
+      o_no_answer: 'No answer', o_call_later: 'Call later', o_interested: 'Interested', o_not_interested: 'Not interested',
+    },
     dryRun: { title: 'Try it on a lead', search: 'Search for a lead', pick: 'Pick a lead', matched: 'matches', notMatched: 'does not match' },
     board: {
       conditions: 'Conditions', actions: 'Actions', always: 'Every event', else: 'Otherwise', wait: 'Wait', held: 'Held', passed: 'Passed', failed: 'Did not pass',
@@ -1034,6 +1053,9 @@ export default {
       'lead.reservation_cancelled': 'Reservation cancelled',
       'lead.sale_completed': 'Sale completed',
       'lead.task_due': 'Task due',
+      'lead.qualification_changed': 'Qualification changes',
+      'lead.consent_revoked': 'Customer withdraws consent',
+      'lead.followup_due': 'A follow-up falls due',
       'lead.task_overdue': 'Task overdue',
       'lead.schedule': 'On a timetable (agent)',
       'lead.created': 'A new lead arrives',
@@ -1399,6 +1421,16 @@ export default {
       unresolved: '{{n}} rows not added',
       kind: { fetched: 'Read', created: 'New', updated: 'Updated', deduped: 'Repeated', failed: 'Failed' },
       state: { ok: 'Running', late: 'Late', failing: 'Failing', backoff: 'Waiting', awaiting: 'Awaiting first pull', paused: 'Paused', push: 'Delivered live' },
+      connection: {
+        connected: 'Linked', reconnect: 'Reconnect', awaiting: 'Not set up', paused: 'Paused',
+        why: { token_refused: 'The platform refused the token', not_configured: 'Setup is incomplete' },
+      },
+      delivery: {
+        ok: 'Leads arriving', partial: 'Some not added', late: 'Read is late', failing: 'Not arriving', silent: 'Silent', never: 'None yet', idle: 'Paused',
+        why: { backoff: 'Waiting before the next try', read_failed: 'The last read failed', row_failures: 'Rows were not added', read_late: 'The read missed its time', signature_rejected: 'Signature refused: the platform calls and is turned away', no_leads_7d: 'No lead for a week' },
+      },
+      rejected: '{{n}} calls refused for a bad signature',
+      attempt: 'Last try',
     },
     reconnect: 'Reconnect', nextSync: 'Next update {{time}}', history: 'Update history', run: '{{created}} new · {{duplicates}} duplicate · {{failed}} not added',
     connected: 'Connected',
@@ -4057,6 +4089,18 @@ export default {
     tracking: 'Tracking health', insights: 'Insights', recommendations: 'Recommendations', open: 'Open',
   },
   findings: {
+    volume_vs_quality: {
+      finding: 'Campaign “{{a}}” brings the most leads ({{leads_a}}, {{share_a}}% of all) but only {{rate_a}}% qualify, against {{rate_b}}% of {{leads_b}} for “{{b}}”.',
+      impact: 'Volume that does not turn into serious customers.', action: 'Review its audience and form questions; compare before moving any budget.',
+    },
+    slow_first_contact: {
+      finding: 'Leads of “{{name}}” wait {{minutes}} min for a first attempt, against {{norm}} min for the workspace ({{contacted}} of {{leads}} contacted).',
+      impact: 'The slower the first attempt, the colder the lead.', action: 'Give this campaign its own owner or a shorter reply window.',
+    },
+    untouched_leads: {
+      finding: '{{count}} of {{total}} leads ({{percent}}%) older than a day have had no attempt.',
+      impact: 'Paid-for leads nobody has called.', action: 'Open the work list and start with the oldest.',
+    },
     cheap_but_weak: {
       finding: 'Campaign {{a}} has the lower cost per lead ({{cpl_a}} {{currency}}) but weaker reservations: {{rate_a}}% against {{rate_b}}% for “{{b}}”.',
       impact: 'The real cost per reservation is higher than it looks.', action: 'Try moving part of the budget to “{{b}}”.',

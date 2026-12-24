@@ -80,6 +80,36 @@ class BusinessHours
     }
 
     /**
+     * The first moment at or after `$moment` that falls inside working time. Unconfigured means always open, so it
+     * is the moment itself. Looks ahead two weeks; a workspace that is never open gets the moment back unchanged
+     * rather than a loop.
+     */
+    public function nextOpenAt(Carbon $moment): Carbon
+    {
+        if ($this->alwaysOpen() || $this->isOpenAt($moment)) {
+            return $moment->copy();
+        }
+
+        $local = $moment->copy()->setTimezone($this->timezone);
+
+        for ($i = 0; $i < 15; $i++) {
+            $day = $local->copy()->startOfDay()->addDays($i);
+
+            if (! in_array($day->dayOfWeekIso, $this->days, true)) {
+                continue;
+            }
+
+            $opens = $day->copy()->addMinutes($this->minuteOf($this->startsAt));
+
+            if ($opens->greaterThan($local)) {
+                return $opens->setTimezone($moment->getTimezone());
+            }
+        }
+
+        return $moment->copy();
+    }
+
+    /**
      * Working minutes between two moments.
      *
      * Walks day by day in the workspace's own timezone rather than doing

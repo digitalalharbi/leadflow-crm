@@ -112,7 +112,13 @@ class SnapchatLeadWebhookController extends Controller
         $endpoint = $this->context->withoutScope(fn () => WebhookEndpoint::with('integration')->where('key', $key)->where('is_active', true)->first());
         $integration = $endpoint?->integration;
 
-        if ($integration === null || (string) ($integration->provider->value ?? $integration->provider) !== 'snapchat' || ! $this->signed($request, (array) ($integration->credentials['hmac_secrets'] ?? []))) {
+        if ($integration === null || (string) ($integration->provider->value ?? $integration->provider) !== 'snapchat') {
+            return ApiResponse::error('Invalid signature.', null, 401);
+        }
+
+        if (! $this->signed($request, (array) ($integration->credentials['hmac_secrets'] ?? []))) {
+            $this->noteRejected($integration, $endpoint);
+
             return ApiResponse::error('Invalid signature.', null, 401);
         }
 
@@ -195,6 +201,27 @@ class SnapchatLeadWebhookController extends Controller
         unset($forms[$form]);
         $forms[$form] = $meta;
         $integration->forceFill(['config' => array_merge($config, ['snapchat_forms' => array_slice($forms, -self::MAX_SECRETS, null, true)])])->saveQuietly();
+    }
+
+    /**
+     * A delivery turned away for its signature: counted on the workspace's own row so the health board can say "Snapchat is
+     * calling and being refused". At most one write a minute, so a flood of forged calls cannot become a flood of updates.
+     */
+    private function noteRejected(Integration $integration, WebhookEndpoint $endpoint): void
+    {
+        $tenant = $this->context->withoutScope(fn () => $endpoint->tenant()->first());
+        $last = $integration->config['rejected_signatures']['last_at'] ?? null;
+
+        if (! $tenant || ($last !== null && CarbonImmutable::parse($last)->gt(now()->subMinute()))) {
+            return;
+        }
+
+        $this->context->withTenant($tenant, function () use ($integration) {
+            $fresh = $integration->fresh() ?? $integration;
+            $config = (array) $fresh->config;
+            $count = (int) ($config['rejected_signatures']['count'] ?? 0) + 1;
+            $fresh->forceFill(['config' => array_merge($config, ['rejected_signatures' => ['count' => $count, 'last_at' => now()->toIso8601String()]])])->saveQuietly();
+        });
     }
 
     private function endpoint(Integration $integration): WebhookEndpoint

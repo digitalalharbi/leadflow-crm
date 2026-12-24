@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Repairs\RepairCentre;
 use App\Domain\Tracking\AttributionGaps;
+use App\Domain\Tracking\AttributionRun;
 use App\Domain\Tracking\PlatformCapabilities;
 use App\Http\Controllers\Controller;
 use App\Models\DataRepair;
@@ -41,6 +42,32 @@ class DataRepairController extends Controller
         $data = $request->validate(['platform' => ['nullable', 'string', 'in:'.implode(',', PlatformCapabilities::PAID)]]);
 
         return ApiResponse::success($gaps->report($data['platform'] ?? null));
+    }
+
+    /** What re-attributing from stored evidence would do, counted and shown against the report totals. Writes nothing. */
+    public function attributionPreview(Request $request, AttributionRun $run)
+    {
+        $this->authorize('export', Lead::class);
+        $data = $request->validate(['platform' => ['nullable', 'string', 'in:'.implode(',', PlatformCapabilities::PAID)]]);
+
+        return ApiResponse::success($run->preview($data['platform'] ?? null) + ['can_apply' => $request->user()->can('repair', Lead::class)]);
+    }
+
+    /** Applies exactly the previewed run, after the person confirmed it. A preview that no longer matches the rows writes nothing. */
+    public function attributionApply(Request $request, AttributionRun $run)
+    {
+        $this->authorize('repair', Lead::class);
+        $data = $request->validate([
+            'platform' => ['nullable', 'string', 'in:'.implode(',', PlatformCapabilities::PAID)],
+            'confirm' => ['required', 'accepted'],
+            'token' => ['required', 'string', 'size:40'],
+        ]);
+
+        $result = $run->apply($data['platform'] ?? null, $data['token'], $request->user());
+
+        return $result['stale']
+            ? ApiResponse::error('تغيّرت البيانات منذ المعاينة. عاين من جديد قبل التطبيق.', $result, 409)
+            : ApiResponse::success($result);
     }
 
     public function preview(Request $request, string $kind)

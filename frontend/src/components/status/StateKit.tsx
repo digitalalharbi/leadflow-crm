@@ -1,8 +1,13 @@
 import type { ReactNode } from 'react'
-import { AlertTriangle, ArrowLeft, CheckCircle2, CircleDashed, Hourglass, KeyRound, Pause, PlugZap, type LucideIcon } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, CircleDashed, Hourglass, KeyRound, Pause, PlugZap, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { CONN_STATES, CONN_TONE, countStates, type ConnState, type ConnTone } from '@/features/connState'
 import { cn } from '@/lib/cn'
+import { BoardCard } from '@/components/ui/BoardCard'
+import type { Tone } from '@/components/visual/tones'
+
+/** A connection tone, as the one card draws it: waiting reads as the brand, nothing needed as neutral. */
+const BOARD_TONE: Record<ConnTone, Tone> = { good: 'good', warn: 'warn', bad: 'bad', wait: 'brand', neutral: 'neutral' }
 
 export const CONN_COLOR: Record<ConnTone, string> = {
   good: 'var(--color-success)',
@@ -65,54 +70,32 @@ export function StateFlowCard({
   className?: string
   testId?: string
 }) {
-  const tone = CONN_TONE[state]
-  const color = CONN_COLOR[tone]
-  const HappenedIcon = happened.icon ?? CONN_ICON[state]
-  const NeedIcon = required?.icon
   const { t } = useTranslation()
+  const tone = CONN_TONE[state]
 
+  // One card for the whole product: this only maps a connection state onto `BoardCard`'s tone, icons and test ids.
   return (
-    <li
-      className={cn('flex min-w-0 flex-col gap-2.5 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)] ring-1', active ? 'ring-[var(--brand)]' : 'ring-transparent', className)}
-      data-state={state}
-      data-testid={testId}
-    >
-      <header className="flex min-w-0 items-center gap-2.5">
-        <span className="shrink-0">{mark}</span>
-        <div className="min-w-0 flex-1">
-          {onOpen ? (
-            <button type="button" onClick={onOpen} className="pressable block max-w-full truncate text-start text-[1rem] font-bold hover:underline" title={title}>{title}</button>
-          ) : (
-            <h3 className="truncate text-[1rem] font-bold" title={title}>{title}</h3>
-          )}
-          {subtitle && <p className="truncate text-[0.8125rem] text-[var(--color-ink-muted)]" title={subtitle}>{subtitle}</p>}
-        </div>
-        <StatePill state={state} />
-      </header>
-
-      <div className="grid flex-1 grid-cols-1 items-stretch gap-1.5 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-        <div className="flex min-w-0 items-center gap-2 rounded-xl bg-[var(--color-surface-muted)] p-2.5" data-testid={testId ? `${testId}-why` : undefined}>
-          <HappenedIcon className="size-4 shrink-0" style={{ color }} aria-hidden />
-          <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold" title={happened.text}>{happened.text}</span>
-          {happened.value && <span className="shrink-0 text-[0.9375rem] font-bold tabular-nums" dir="ltr">{happened.value}</span>}
-        </div>
-
-        <ArrowLeft className="mx-auto size-5 shrink-0 rotate-[-90deg] self-center text-[var(--color-ink-subtle)] sm:rotate-0 ltr:sm:rotate-180" aria-hidden />
-
-        <div
-          className="flex min-w-0 items-center gap-2 rounded-xl p-2.5"
-          style={{ background: tint(tone, 12) }}
-          data-testid={testId ? `${testId}-need` : undefined}
-        >
-          {NeedIcon && <NeedIcon className="size-4 shrink-0" style={{ color }} aria-hidden />}
-          <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold" style={{ color }} title={required?.text ?? t('connState.nothingNeeded')}>
-            {required?.text ?? t('connState.nothingNeeded')}
-          </span>
-        </div>
-      </div>
-
-      {foot && <footer className="flex min-w-0 flex-wrap items-center gap-1.5">{foot}</footer>}
-    </li>
+    <BoardCard
+      as="li"
+      tone={BOARD_TONE[tone]}
+      mark={mark}
+      title={title}
+      subtitle={subtitle}
+      badge={<StatePill state={state} />}
+      active={active}
+      onOpen={onOpen}
+      what={happened.text}
+      whatValue={happened.value}
+      whatIcon={happened.icon ?? CONN_ICON[state]}
+      whatTestId={testId ? `${testId}-why` : undefined}
+      decision={required?.text ?? t('connState.nothingNeeded')}
+      decisionIcon={required?.icon}
+      decisionTestId={testId ? `${testId}-need` : undefined}
+      foot={foot}
+      attrs={{ 'data-state': state }}
+      className={className}
+      testId={testId}
+    />
   )
 }
 

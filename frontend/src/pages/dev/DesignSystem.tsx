@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { BrandLockup, Logo, type LogoVariant } from '@/components/brand'
 import { ActionCard, Donut, KpiCard, PipelineFunnel, RankBars, RingProgress, StatusPill, ProgressBar, type StatusKey } from '@/components/visual'
-import { Users, Phone } from 'lucide-react'
-import { Badge, Button, Card, CardBody, CardHeader, Input, ChoiceSelect, StatusBadge, TemperatureBadge, Textarea } from '@/components/ui'
+import { Users, Phone, AlertTriangle, PlugZap, CheckCircle2 } from 'lucide-react'
+import { Badge, BoardCard, BoardGrid, Button, Card, CardBody, CardHeader, EmptyState, Input, ChoiceSelect, MetricPill, Sheet, StatusBadge, StatusMark, TemperatureBadge, Textarea } from '@/components/ui'
+import { PlatformChips } from '@/components/ui/PlatformChips'
+import { OptionChips, RankedRingBoard } from '@/components/boards'
 
 /**
  * The design system, on one page, in the running app.
@@ -14,6 +16,9 @@ import { Badge, Button, Card, CardBody, CardHeader, Input, ChoiceSelect, StatusB
  */
 export function DesignSystemPage() {
   const [choice, setChoice] = useState('first')
+  const [platform, setPlatform] = useState('')
+  const [option, setOption] = useState('week')
+  const [sheet, setSheet] = useState(false)
 
   return (
     <div className="space-y-8 pb-16">
@@ -132,6 +137,37 @@ export function DesignSystemPage() {
             <StatusPill key={k} status={k} />
           ))}
         </div>
+      </Section>
+
+      <Section title="لوحات القرار (بيانات مثال)">
+        <BoardGrid testId="ds-board-grid">
+          <BoardCard title="اسم حملة طويل جدا جدا جدا لاختبار القص مع الاسم الكامل عند المرور" figure={12} tone="bad" icon={AlertTriangle} share={60} what="فشل التسليم" decision="اربط الرقم من التكاملات" meta="المدير" foot={<Button size="sm" variant="outline">افتح</Button>} />
+          <BoardCard title="ربط ناقص" figure={4} tone="warn" icon={PlugZap} share={25} what="ما وصلت بيانات" decision="أعد الربط" foot={<Button size="sm" variant="outline">أعد الربط</Button>} />
+          <BoardCard title="جاهز" figure={30} tone="good" icon={CheckCircle2} share={null} what="كل شيء يعمل" decision="ما يحتاج إجراء" />
+        </BoardGrid>
+        <div className="mt-4 space-y-3">
+          <PlatformChips label="المنصة" allLabel="الكل" platforms={['meta', 'tiktok', 'snapchat', 'google_ads']} value={platform} onChange={setPlatform} />
+          <OptionChips label="الفترة" value={option} onChange={setOption} options={[{ key: 'week', label: 'أسبوع' }, { key: 'month', label: 'شهر' }]} />
+          <div className="flex flex-wrap items-center gap-2">
+            <MetricPill label="التكلفة" value="—" />
+            <MetricPill label="العملاء" value="1,240" tone="good" />
+            <StatusMark tone="good" label="يعمل" />
+            <StatusMark tone="bad" label="متوقف" icon={AlertTriangle} />
+            <Button size="sm" variant="outline" onClick={() => setSheet(true)}>ورقة بخطوات</Button>
+          </div>
+        </div>
+        <div className="mt-4">
+          <RankedRingBoard
+            rows={[
+              { key: 'meta', label: 'Meta', color: 'var(--chart-1)', values: { leads: 54, won: 5 } },
+              { key: 'tiktok', label: 'TikTok', color: 'var(--chart-3)', values: { leads: 31, won: null } },
+              { key: 'google', label: 'Google', color: 'var(--chart-2)', values: { leads: 12, won: 2 } },
+            ]}
+            metrics={[{ key: 'leads', label: 'العملاء', format: String }, { key: 'won', label: 'الصفقات', format: String }]}
+          />
+        </div>
+        <EmptyState title="لا شيء هنا بعد" body="أول خطوة تعبّي هذي الشاشة." next={{ label: 'ابدأ', onClick: () => setSheet(true) }} className="mt-4 py-8" />
+        <Sheet open={sheet} onClose={() => setSheet(false)} title="مثال" onDone={() => setSheet(false)} steps={[{ key: 'a', title: 'الخطوة الأولى', body: 'اختر' }, { key: 'b', title: 'الخطوة الثانية', body: 'أكّد' }]} />
       </Section>
 
       <Section title="الأزرار">

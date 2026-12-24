@@ -131,7 +131,8 @@ test.describe('Tenant onboarding', () => {
     await page.getByLabel('اللون الأساسي').fill(colour)
     await page.getByLabel('بريد الدعم').fill(`support@${slug}.test`)
     await page.getByRole('button', { name: 'حفظ' }).first().click()
-    await expect(page.getByText('تم الحفظ.')).toBeVisible()
+    // A save toast from the previous step can still be on screen: any one of them proves a save.
+    await expect(page.getByText('تم الحفظ.').first()).toBeVisible()
 
     await page.getByTestId('settings-tab-general').click()
     await page.getByLabel('العملة').fill('AED')
@@ -139,7 +140,8 @@ test.describe('Tenant onboarding', () => {
     await page.getByRole('button', { name: 'المنطقة الزمنية' }).click()
     await page.getByRole('option', { name: 'Asia/Dubai', exact: true }).click()
     await page.getByRole('button', { name: 'حفظ' }).first().click()
-    await expect(page.getByText('تم الحفظ.')).toBeVisible()
+    // A save toast from the previous step can still be on screen: any one of them proves a save.
+    await expect(page.getByText('تم الحفظ.').first()).toBeVisible()
 
     // What a visitor to their login page now sees.
     const session = await apiLogin(adminEmail)

@@ -12,7 +12,13 @@ export interface DaySla {
   deadline: string
   minutes_left: number
   state: 'ok' | 'due_soon' | 'breached' | 'done'
+  /** The lead's own target in minutes and where it comes from, for a first-contact clock. */
+  target_minutes?: number
+  basis?: 'workspace' | 'project' | 'source' | 'priority'
 }
+
+/** The WhatsApp wording the running contact sequence offers; the footer is always the last line. */
+export interface DayMessage { text: string; footer: string; full: string }
 
 export interface DayItem {
   id: string
@@ -25,6 +31,7 @@ export interface DayItem {
   kind: DayKind
   kinds: DayKind[]
   sla: DaySla | null
+  message?: DayMessage | null
   waiting_since: string | null
   due_at: string | null
   follow_up_id: string | null

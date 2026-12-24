@@ -13,7 +13,7 @@ const soon = new Date(Date.now() + 10 * 60_000).toISOString()
 
 const board = {
   items: [
-    { id: 'a', name: 'عميل جديد', phone: '0500000001', whatsapp: '966500000001', city: 'الرياض', status: 'new', temperature: null, kind: 'first_contact', kinds: ['first_contact'], sla: { kind: 'first_contact', deadline: soon, minutes_left: 10, state: 'ok' }, waiting_since: null, due_at: null, follow_up_id: null, appointment_at: null },
+    { id: 'a', name: 'عميل جديد', phone: '0500000001', whatsapp: '966500000001', city: 'الرياض', status: 'new', temperature: null, kind: 'first_contact', kinds: ['first_contact'], sla: { kind: 'first_contact', deadline: soon, minutes_left: 10, state: 'ok', target_minutes: 15, basis: 'project' }, message: { text: 'هلا', footer: 'للإيقاف أرسل: إيقاف', full: 'هلا\n\nللإيقاف أرسل: إيقاف' }, waiting_since: null, due_at: null, follow_up_id: null, appointment_at: null },
     { id: 'b', name: 'متابعة متأخرة', phone: '0500000002', whatsapp: '966500000002', city: null, status: 'contacted', temperature: null, kind: 'overdue', kinds: ['overdue', 'reply'], sla: null, waiting_since: null, due_at: new Date(Date.now() - 3_600_000).toISOString(), follow_up_id: 'f1', appointment_at: null },
     { id: 'c', name: 'زيارة اليوم', phone: null, whatsapp: null, city: null, status: 'appointment', temperature: null, kind: 'appointment', kinds: ['appointment'], sla: null, waiting_since: null, due_at: null, follow_up_id: null, appointment_at: new Date().toISOString() },
     { id: 'd', name: 'بلا مسؤول', phone: '0500000004', whatsapp: null, city: null, status: 'new', temperature: null, kind: 'unassigned', kinds: ['unassigned'], sla: null, waiting_since: null, due_at: null, follow_up_id: null, appointment_at: null, project: { id: 'p1', name: 'مشروع أ' }, priority: false, unassigned_reason: 'at_capacity', can_claim: true },
@@ -51,6 +51,16 @@ describe('My day', () => {
     await userEvent.click(screen.getByTestId('day-kind-reply'))
     expect(screen.getAllByTestId(/^day-card-/)).toHaveLength(1)
     expect(screen.getByTestId('day-card-b')).toBeTruthy()
+  })
+
+  it('shows where the first-contact deadline comes from, and opens WhatsApp with the sequence wording and its opt-out line', async () => {
+    mount()
+    const clock = await screen.findByTestId('sla-a')
+    expect(clock.getAttribute('title')).toContain('15')
+    const wa = screen.getByTestId('wa-a').getAttribute('href') ?? ''
+    expect(decodeURIComponent(wa)).toContain('للإيقاف أرسل: إيقاف')
+    // A lead with no sequence message opens a plain chat.
+    expect(screen.getByTestId('wa-b').getAttribute('href')).toBe('https://wa.me/966500000002')
   })
 
   it('completes with one tap, snoozes a follow-up with a chip, and offers neither on a visit', async () => {

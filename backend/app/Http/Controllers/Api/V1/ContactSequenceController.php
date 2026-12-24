@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Sequences\ContactSequenceEngine;
+use App\Domain\Sequences\SequenceMessage;
 use App\Http\Controllers\Controller;
 use App\Models\AutomationRule;
 use App\Models\ContactSequence;
@@ -58,7 +59,16 @@ class ContactSequenceController extends Controller
             'working_hours_only' => ['sometimes', 'boolean'],
             'missed_grace_minutes' => ['sometimes', 'integer', 'between:5,1440'],
             'max_missed' => ['sometimes', 'integer', 'between:1,5'],
+            'message_template' => ['sometimes', 'nullable', 'string', 'max:'.SequenceMessage::MAX_TEMPLATE],
+            // The line that tells a customer how to stop. It must name a word the inbound processor really honours.
+            'opt_out_footer' => ['sometimes', 'nullable', 'string', 'max:'.SequenceMessage::MAX_FOOTER, fn ($attr, $value, $fail) => blank($value) || SequenceMessage::footerWorks((string) $value) ? null : $fail('The opt-out line must tell the customer a word that stops messages.')],
         ]);
+
+        foreach (['message_template', 'opt_out_footer'] as $key) {
+            if (array_key_exists($key, $data) && blank($data[$key])) {
+                $data[$key] = null;
+            }
+        }
 
         $project = $this->project($data['project'] ?? null);
         unset($data['project']);
@@ -143,6 +153,8 @@ class ContactSequenceController extends Controller
     {
         $sequence ??= new ContactSequence(['gaps' => ContactSequence::DEFAULT_GAPS, 'is_enabled' => false, 'first_due_minutes' => 15, 'max_attempts' => 5, 'working_hours_only' => true, 'missed_grace_minutes' => 60, 'max_missed' => 2, 'version' => 0]);
 
+        $preview = SequenceMessage::for($sequence, (new Lead)->forceFill(['full_name' => 'عميل تجريبي', 'phone_normalized' => '+966500000000', 'city' => 'الرياض']), 'اسم المندوب', 'اسم الشركة');
+
         return [
             'id' => $sequence->uuid,
             'project_id' => $project?->uuid,
@@ -154,6 +166,12 @@ class ContactSequenceController extends Controller
             'missed_grace_minutes' => (int) $sequence->missed_grace_minutes,
             'max_missed' => (int) $sequence->max_missed,
             'version' => (int) $sequence->version,
+            'message_template' => $sequence->message_template,
+            'opt_out_footer' => $sequence->opt_out_footer,
+            // What a rep will be offered, with a made-up customer: sample wording, never a real person's.
+            'preview' => ['text' => $preview['text'], 'footer' => $preview['footer'], 'sample' => true],
+            'defaults' => ['message_template' => SequenceMessage::DEFAULT_TEMPLATE, 'opt_out_footer' => SequenceMessage::DEFAULT_FOOTER],
+            'limits' => ['first_due' => [1, 10080], 'gap' => [5, 43200], 'gaps' => [1, 8], 'attempts' => [1, 15], 'template' => SequenceMessage::MAX_TEMPLATE, 'footer' => SequenceMessage::MAX_FOOTER],
         ];
     }
 }

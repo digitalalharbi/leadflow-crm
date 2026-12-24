@@ -50,12 +50,15 @@ export function EmptyState({
   title,
   body,
   actions,
+  next,
   className,
 }: {
   icon?: ReactNode
   title: string
   body?: string
   actions?: ReactNode
+  /** The one step that fills this screen: a link when it goes somewhere, a button when it does something. */
+  next?: { label: string; to?: string; onClick?: () => void; testId?: string }
   className?: string
 }) {
   return (
@@ -69,7 +72,13 @@ export function EmptyState({
           {body}
         </p>
       )}
-      {actions && <div className="mt-5 flex flex-wrap justify-center gap-2">{actions}</div>}
+      {(actions || next) && (
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          {next?.to && <Link to={next.to} className={buttonClasses('primary', 'sm')} data-testid={next.testId ?? 'empty-next'}>{next.label}</Link>}
+          {next && !next.to && <Button size="sm" onClick={next.onClick} data-testid={next.testId ?? 'empty-next'}>{next.label}</Button>}
+          {actions}
+        </div>
+      )}
     </div>
   )
 }

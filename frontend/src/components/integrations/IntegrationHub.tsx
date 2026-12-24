@@ -56,6 +56,8 @@ const GROUP_COLOR: Record<FailureGroup, string> = {
   other: 'var(--color-ink-subtle)',
 }
 
+/** The last card of seven across takes what the row has left, so no row ends in an empty cell (keyed by the remainder). */
+const LAST_SPAN: Record<number, string> = { 1: 'xl:col-span-7', 2: 'xl:col-span-6', 3: 'xl:col-span-5', 4: 'xl:col-span-4', 5: 'xl:col-span-3', 6: 'xl:col-span-2' }
 const GROUPS: FailureGroup[] = ['auth', 'limit', 'network', 'data', 'other']
 
 /**
@@ -172,10 +174,10 @@ export function IntegrationHub({ onConfigure }: { onConfigure: (key: string) => 
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6" data-testid="integration-grid">
-        {channels.map((channel) => (
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-7" data-testid="integration-grid">
+        {channels.map((channel, index) => (
+          <div key={channel.key} className={cn('flex min-w-0 flex-col [&>*]:flex-1', index === channels.length - 1 && LAST_SPAN[channels.length % 7])}>
           <ChannelCard
-            key={channel.key}
             channel={channel}
             health={healthByKey.get(channel.key)}
             busy={retry.isPending || syncSheets.isPending || toggle.isPending || test.isPending}
@@ -184,6 +186,7 @@ export function IntegrationHub({ onConfigure }: { onConfigure: (key: string) => 
             onFailures={() => setDrawer({ channel: channel.key })}
             onOpen={() => onConfigure(channel.key)}
           />
+          </div>
         ))}
       </div>
 

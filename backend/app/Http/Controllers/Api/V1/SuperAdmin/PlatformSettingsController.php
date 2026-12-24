@@ -167,7 +167,7 @@ class PlatformSettingsController extends Controller
     private function apps(): array
     {
         $capabilities = (new IntegrationCapabilities)->matrix();
-        $platformsOf = ['meta' => ['meta'], 'tiktok' => ['tiktok'], 'snapchat' => ['snapchat'], 'linkedin' => ['linkedin'], 'google' => ['google_ads']];
+        $platformsOf = ['meta' => ['meta'], 'tiktok' => ['tiktok'], 'snapchat' => ['snapchat'], 'linkedin' => ['linkedin'], 'x' => ['x'], 'google' => ['google_ads']];
 
         return collect($this->settings->completeness())->map(fn (array $state, string $group) => $state + [
             'last_check' => $this->check->last($group),
@@ -189,6 +189,7 @@ class PlatformSettingsController extends Controller
             'tiktok' => [$ads->redirectUri('tiktok')],
             'snapchat' => [$ads->redirectUri('snapchat')],
             'linkedin' => [$ads->redirectUri('linkedin')],
+            'x' => [$ads->redirectUri('x')],
             'google' => [app(GoogleOAuth::class)->redirectUri(), $ads->redirectUri('google_ads')],
             'mailbox' => [app(MailboxOAuth::class)->redirectUri('gmail'), app(MailboxOAuth::class)->redirectUri('outlook')],
         ];

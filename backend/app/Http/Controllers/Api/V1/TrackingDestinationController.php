@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Tracking\Destinations\DestinationCredentials;
 use App\Domain\Tracking\Destinations\DestinationKind;
 use App\Http\Controllers\Controller;
+use App\Models\AdConnection;
 use App\Models\DestinationDelivery;
 use App\Models\Project;
 use App\Models\TrackingDestination;
@@ -31,7 +33,24 @@ class TrackingDestinationController extends Controller
             'kind' => $k->value, 'label' => $k->label(), 'browser' => $k->browser(), 'server' => $k->server(),
             'config' => $k->config(), 'credentials' => array_merge($k->credentials(), $k->optionalCredentials()),
             'conversion_platform' => $k->conversionPlatform(),
+            // What the approved ad account of this platform supplies on its own: the form does not ask for it again.
+            'from_approval' => $this->approvedKeys($k),
         ], DestinationKind::cases()), 'events' => DestinationKind::EVENTS, 'default_events' => DestinationKind::DEFAULT_EVENTS, 'platform_events' => DestinationKind::PLATFORM_EVENTS]);
+    }
+
+    /** @return list<string> */
+    private function approvedKeys(DestinationKind $kind): array
+    {
+        $wanted = DestinationCredentials::DERIVABLE[$kind->value] ?? [];
+
+        if ($wanted === []) {
+            return [];
+        }
+
+        $connection = AdConnection::query()->where('platform', $kind->value)->where('is_active', true)->get()
+            ->first(fn ($c) => $c->setting('via') === 'oauth' || filled($c->credential('access_token')));
+
+        return $connection !== null ? $wanted : [];
     }
 
     public function index(Request $request)
@@ -194,6 +213,8 @@ class TrackingDestinationController extends Controller
             'config' => (array) $d->config,
             // Which credentials it holds — never what they are.
             'credentials_set' => array_keys(array_filter((array) $d->credentials, fn ($v) => filled($v))),
+            // Names the approved ad account supplies on its own: no second entry of the same secret.
+            'credentials_derived' => DestinationCredentials::derivedKeys($d),
             'events' => $d->allowedEvents(),
             'send_value' => (bool) $d->send_value,
             'hash_identifiers' => (bool) $d->hash_identifiers,

@@ -55,7 +55,7 @@ class SendConversionExport implements ShouldQueue
                 return;
             }
 
-            $credentials = ConversionCredentials::for($export->platform);
+            $credentials = ConversionCredentials::for($export->platform, true);
 
             // Every decision that needs no network call, made again now: consent can be withdrawn and a platform
             // switched off after the outcome was recorded.

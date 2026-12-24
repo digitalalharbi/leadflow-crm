@@ -21,6 +21,7 @@ never logged, shown masked).
 | `GOOGLE_ADS_CLIENT_ID`, `GOOGLE_ADS_CLIENT_SECRET`, `GOOGLE_ADS_DEVELOPER_TOKEN` | platform | Google Ads | optional |
 | `TIKTOK_APP_ID`, `TIKTOK_APP_SECRET` | platform | TikTok Lead Generation | optional |
 | `SNAPCHAT_CLIENT_ID`, `SNAPCHAT_CLIENT_SECRET` | platform | Snapchat | optional |
+| `X_CONSUMER_KEY`, `X_CONSUMER_SECRET` | platform | X Ads (OAuth 1.0a app; each workspace approves for its own access pair) | optional (console wins) |
 | `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | platform | LinkedIn | optional |
 | Ad-account OAuth tokens | workspace | each company's ad accounts | per company |
 | Tracking destination keys (GA4 API secret, Meta CAPI token, TikTok token, webhook signing secret) | workspace | conversions out | per company |

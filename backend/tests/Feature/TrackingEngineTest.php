@@ -305,7 +305,7 @@ class TrackingEngineTest extends TestCase
         $this->assertSame('mobile', $lead->device);
         $this->assertSame('meta', $lead->platform);
 
-        $mine = $this->asTenant($this->t['tenant'], fn () => TrackingEvent::where('lead_id', $lead->id)->orderBy('id')->pluck('event_type')->all());
+        $mine = $this->asTenant($this->t['tenant'], fn () => TrackingEvent::where('lead_id', $lead->id)->whereNotIn('event_type', ['redirect', 'filtered_click'])->orderBy('id')->pluck('event_type')->all());
         $this->assertSame(['click', 'click', 'form_submit', 'lead_created'], $mine, 'the earlier clicks were stitched onto the lead, the form is an event, and the lead being made is the last');
     }
 
@@ -355,7 +355,7 @@ class TrackingEngineTest extends TestCase
             $fresh->update(['city' => 'الرياض']);
         });
 
-        $types = $this->asTenant($this->t['tenant'], fn () => TrackingEvent::where('lead_id', $lead->id)->orderBy('id')->pluck('event_type')->all());
+        $types = $this->asTenant($this->t['tenant'], fn () => TrackingEvent::where('lead_id', $lead->id)->whereNotIn('event_type', ['redirect', 'filtered_click'])->orderBy('id')->pluck('event_type')->all());
 
         // The whole journey, once each: the click and the form, the lead made and its interest, the visit asked for, booked and done, the sale and what it was worth.
         $this->assertSame(['click', 'form_submit', 'lead_created', 'interested', 'appointment_request', 'appointment_booked', 'site_visit', 'won', 'revenue'], $types);

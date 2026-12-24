@@ -30,6 +30,7 @@ use App\Http\Controllers\Api\V1\CampaignSpendController;
 use App\Http\Controllers\Api\V1\ClientRuleController;
 use App\Http\Controllers\Api\V1\CommandCenterController;
 use App\Http\Controllers\Api\V1\CompanyController;
+use App\Http\Controllers\Api\V1\ContactCoverageController;
 use App\Http\Controllers\Api\V1\ContactSequenceController;
 use App\Http\Controllers\Api\V1\CreativeController;
 use App\Http\Controllers\Api\V1\CustomAgentController;
@@ -794,6 +795,8 @@ Route::prefix('v1')->group(function () {
             Route::get('/reports/sales-performance', RepPerformanceController::class);
             Route::get('/reports/sales-intelligence', SalesIntelligenceController::class);
             Route::get('/reports/sales-team', [SalesPerformanceController::class, 'salesTeam']);
+            // Attempt coverage, reach and first-attempt speed, each with its whole and sample (lane F, §7.ب).
+            Route::get('/reports/contact-coverage', [ContactCoverageController::class, 'show']);
 
             // Integrations (admin only, enforced by policy)
             Route::get('/integrations', [IntegrationController::class, 'index']);

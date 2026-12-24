@@ -45,6 +45,27 @@ final class AiQuota
         return $cap > 0 && $this->platformCalls() >= $cap ? self::PLATFORM_REACHED : null;
     }
 
+    /**
+     * Where the platform's AI service stands, from what the console holds: `missing` (no key), `closed` (a key, but the owner has
+     * not opened the service) or `open`. A key found in the server environment alone never opens it.
+     *
+     * @return 'missing'|'closed'|'open'
+     */
+    public function serviceState(): string
+    {
+        return match (true) {
+            ! filled(config('services.anthropic.key')) => 'missing',
+            config('services.anthropic.enabled') !== true => 'closed',
+            default => 'open',
+        };
+    }
+
+    /** Whether the service is open to this workspace's plan: a quota above zero. A used-up month is still open, only spent. */
+    public function openFor(?Tenant $tenant): bool
+    {
+        return $tenant !== null && $this->serviceState() === 'open' && $this->limit($tenant) > 0;
+    }
+
     /** Calls this month the workspace's plan allows; 0 when the plan is not listed. */
     public function limit(Tenant $tenant): int
     {

@@ -166,7 +166,7 @@ function ServiceTile({ service, active, onPick }: { service: PlatformService; ac
         <span className="block truncate text-[0.875rem] font-semibold">{t(`platformAdmin.apps.services.${service.service}`)}</span>
         <span className="flex items-center gap-1.5 text-[0.75rem] text-[var(--color-ink-muted)]">
           <span className={cn('size-2 rounded-full', STATE_DOT[service.state])} aria-hidden />
-          {t(`platformAdmin.apps.stateWord.${service.state}`)}
+          {service.status ? t(`platformAdmin.apps.statusWord.${service.status}`) : t(`platformAdmin.apps.stateWord.${service.state}`)}
         </span>
       </span>
     </button>
@@ -182,7 +182,7 @@ function ServiceScreen({ service, draft, setDraft, saving, onSave }: { service: 
         <CardBody className="flex flex-wrap items-center gap-2">
           <h2 className="me-1 text-[1.0625rem] font-bold">{t(`platformAdmin.apps.services.${service.service}`)}</h2>
           <Hint text={t(`platformAdmin.apps.services.${service.service}Hint`)} />
-          <Badge tone={STATE_BADGE[service.state]} testId="app-keys-state">{t(`platformAdmin.apps.stateWord.${service.state}`)}</Badge>
+          <Badge tone={STATE_BADGE[service.state]} testId="app-keys-state">{service.status ? t(`platformAdmin.apps.statusWord.${service.status}`) : t(`platformAdmin.apps.stateWord.${service.state}`)}</Badge>
           {service.usage && <span className="text-[0.8125rem] text-[var(--color-ink-muted)]" data-testid="ai-usage">{t('platformAdmin.apps.services.aiUsage', { calls: service.usage.calls, workspaces: service.usage.workspaces })}</span>}
         </CardBody>
       </Card>

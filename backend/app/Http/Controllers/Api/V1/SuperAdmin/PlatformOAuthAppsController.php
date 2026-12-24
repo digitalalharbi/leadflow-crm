@@ -116,12 +116,15 @@ class PlatformOAuthAppsController extends Controller
             [
                 'service' => 'mail',
                 'state' => $mailMissing === [] ? 'ready' : 'missing',
+                'status' => $mailMissing === [] ? 'READY_TO_CONNECT' : 'AWAITING_CREDENTIALS',
                 'missing' => $mailMissing,
                 'keys' => array_map(fn (string $key) => $row($key, in_array($key, $mailRequired, true)), $mailKeys),
             ],
             [
                 'service' => 'ai',
                 'state' => $aiMissing === [] ? 'ready' : 'missing',
+                // No key: awaiting credentials. A key the owner has not opened: closed, which is the default and spends nothing.
+                'status' => ['missing' => 'AWAITING_CREDENTIALS', 'closed' => 'CLOSED', 'open' => 'READY_TO_CONNECT'][app(AiQuota::class)->serviceState()],
                 'missing' => $aiMissing,
                 'keys' => array_map(fn (string $key) => $row($key, in_array($key, ['ai.anthropic_key', 'ai.enabled'], true)), $aiKeys),
                 // Counts only, this month: never a prompt, an answer or a workspace's name.
@@ -140,18 +143,19 @@ class PlatformOAuthAppsController extends Controller
         return collect(PlatformAppCatalog::providers())->map(function (string $provider) use ($byKey, $matrix, $rotations) {
             $required = PlatformAppCatalog::required($provider);
             $missing = array_values(array_filter($required, fn (string $k) => ! ($byKey[$k]['configured'] ?? false)));
-            $own = $provider === 'x';
+            $state = PlatformAppCatalog::state($provider, $byKey->all());
 
             return [
                 'provider' => $provider,
                 'mark' => PlatformAppCatalog::mark($provider),
                 'group' => PlatformAppCatalog::group($provider),
-                // X is signed by each workspace's own keys: there is no app here to register or to check.
-                'per_workspace' => $own,
+                'per_workspace' => $state === 'per_workspace',
                 'testable' => PlatformAppCatalog::testable($provider),
-                'ready' => ! $own && $missing === [],
+                'ready' => $missing === [],
                 // missing keys, keys waiting for the provider's own review, or ready: the one word the workspace reads too.
-                'state' => PlatformAppCatalog::state($provider, $byKey->all()),
+                'state' => $state,
+                // The same state in the vocabulary of the status board.
+                'status' => ['missing' => 'AWAITING_CREDENTIALS', 'awaiting_review' => 'AWAITING_PROVIDER_APPROVAL', 'ready' => 'READY_TO_CONNECT', 'per_workspace' => 'PER_WORKSPACE'][$state],
                 'review' => ($reviewKey = PlatformAppCatalog::reviewKey($provider)) === null ? null : [
                     'key' => $reviewKey, 'value' => $byKey[$reviewKey]['value'] ?? null,
                 ],
@@ -169,7 +173,7 @@ class PlatformOAuthAppsController extends Controller
                 'addresses' => PlatformAppCatalog::addresses($provider),
                 'checklist' => PlatformAppCatalog::checklist($provider),
                 'owner_actions' => PlatformAppCatalog::ownerActions($provider),
-                'last_check' => $own ? null : $this->check->last($provider),
+                'last_check' => $this->check->last($provider),
                 'capabilities' => $matrix[$provider] ?? null,
                 'workspaces' => $this->status->for($provider),
             ];

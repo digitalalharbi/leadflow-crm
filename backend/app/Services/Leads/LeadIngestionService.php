@@ -4,6 +4,7 @@ namespace App\Services\Leads;
 
 use App\DataTransferObjects\IncomingLead;
 use App\DataTransferObjects\IngestionResult;
+use App\Domain\Attribution\AttributionLedger;
 use App\Domain\Campaigns\CampaignResolver;
 use App\Domain\Intake\IntakeLedger;
 use App\Domain\Leads\DuplicateMatcher;
@@ -122,6 +123,11 @@ class LeadIngestionService
 
             return app(IntakeLedger::class)->record($incoming, $outcome, $lead, $unmapped ? 'no_project_mapping' : null, $historicalAt, $sourceEventId);
         });
+
+        // Where it came from, from the evidence that is now on file. A history row, not a field: never overwrites a past answer.
+        if ($lead !== null) {
+            app(AttributionLedger::class)->refreshSafely($lead);
+        }
     }
 
     private function validate(IncomingLead $incoming, ?string $normalizedPhone): ?string
@@ -249,6 +255,9 @@ class LeadIngestionService
 
         if ($assignee) {
             $this->assignment->assign($lead, $assignee);
+        } elseif (! $incoming->assignedTo) {
+            // Nobody: the queue records why (manual workspace, nobody on the project, everyone full), not only that it is empty.
+            $this->assignment->noteUnassigned($lead);
         }
 
         $lead->refresh();

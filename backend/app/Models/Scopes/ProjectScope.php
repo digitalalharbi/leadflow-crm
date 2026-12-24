@@ -36,7 +36,7 @@ class ProjectScope implements Scope
                 $builder->where('tracking_links.partner_id', $partner);
 
                 return;
-            } elseif (in_array($table, ['appointments', 'follow_ups', 'reservations'], true)) {
+            } elseif (in_array($table, ['appointments', 'follow_ups', 'reservations', 'lead_attributions', 'intake_events'], true)) {
                 $builder->whereIn("{$table}.lead_id", fn ($q) => $q->select('leads.id')->from('leads')->where('leads.partner_id', $partner));
             }
         }
@@ -63,7 +63,7 @@ class ProjectScope implements Scope
             return;
         }
 
-        if (in_array($table, ['leads', 'campaigns', 'properties', 'tracking_links', 'landing_forms', 'intake_events'], true)) {
+        if (in_array($table, ['leads', 'campaigns', 'properties', 'tracking_links', 'landing_forms', 'intake_events', 'lead_attributions'], true)) {
             $builder->whereIn("{$table}.project_id", $ids);
 
             return;

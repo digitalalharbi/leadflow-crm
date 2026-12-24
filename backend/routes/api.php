@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\V1\ApiKeyController;
 use App\Http\Controllers\Api\V1\AppointmentController;
 use App\Http\Controllers\Api\V1\AssistantApprovalController;
 use App\Http\Controllers\Api\V1\AttributionController;
+use App\Http\Controllers\Api\V1\AttributionCoverageController;
 use App\Http\Controllers\Api\V1\AuditTrailController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\AutomationCentreController;
@@ -31,6 +32,7 @@ use App\Http\Controllers\Api\V1\ClientRuleController;
 use App\Http\Controllers\Api\V1\CommandCenterController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\ContactCoverageController;
+use App\Http\Controllers\Api\V1\ContactSequenceController;
 use App\Http\Controllers\Api\V1\CreativeController;
 use App\Http\Controllers\Api\V1\CustomAgentController;
 use App\Http\Controllers\Api\V1\DashboardController;
@@ -96,6 +98,7 @@ use App\Http\Controllers\Api\V1\QualificationController;
 use App\Http\Controllers\Api\V1\QualificationDecisionController;
 use App\Http\Controllers\Api\V1\QualificationRulesController;
 use App\Http\Controllers\Api\V1\ReadinessController;
+use App\Http\Controllers\Api\V1\RealEstateController;
 use App\Http\Controllers\Api\V1\ReplyDraftController;
 use App\Http\Controllers\Api\V1\ReportBoardsController;
 use App\Http\Controllers\Api\V1\ReportController;
@@ -130,6 +133,7 @@ use App\Http\Controllers\Api\V1\TrackingHealthController;
 use App\Http\Controllers\Api\V1\TrackingLinkController;
 use App\Http\Controllers\Api\V1\TrackingOriginsController;
 use App\Http\Controllers\Api\V1\TwilioStatusController;
+use App\Http\Controllers\Api\V1\UnassignedLeadController;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\WebhookController;
 use App\Http\Controllers\Api\V1\WebhookSubscriptionController;
@@ -423,6 +427,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/leads', [LeadController::class, 'store']);
             Route::get('/leads/{uuid}', [LeadController::class, 'show']);
             Route::get('/leads/{uuid}/journey', [LeadController::class, 'journey']);
+            Route::get('/leads/{uuid}/attribution', [AttributionCoverageController::class, 'lead']);
             Route::get('/leads/{uuid}/follow-up-plan', [FollowUpPlanController::class, 'show']);
             Route::post('/leads/{uuid}/follow-up-plan/pause', [FollowUpPlanController::class, 'pause']);
             Route::post('/leads/{uuid}/follow-up-plan/resume', [FollowUpPlanController::class, 'resume']);
@@ -434,6 +439,8 @@ Route::prefix('v1')->group(function () {
             Route::patch('/leads/{uuid}', [LeadController::class, 'update']);
             Route::delete('/leads/{uuid}', [LeadController::class, 'destroy']);
             Route::post('/leads/{uuid}/assign', [LeadController::class, 'assign']);
+            Route::post('/leads/{uuid}/claim', [UnassignedLeadController::class, 'claim']);
+            Route::post('/leads/unassigned/distribute', [UnassignedLeadController::class, 'distribute']);
             Route::post('/leads/{uuid}/status', [LeadController::class, 'changeStatus']);
             Route::post('/leads/{uuid}/temperature', [LeadController::class, 'changeTemperature']);
             Route::put('/leads/{uuid}/tags', [LeadController::class, 'setTags']);
@@ -516,6 +523,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/data-quality', DataQualityController::class);
             // The repair centre: preview first, apply by an authorised person, undo within thirty days.
             Route::get('/data-quality/repairs', [DataRepairController::class, 'summary']);
+            Route::get('/data-quality/attribution-gaps', [DataRepairController::class, 'attributionGaps']);
             Route::get('/data-quality/repairs/applied', [DataRepairController::class, 'applied']);
             Route::post('/data-quality/repairs/applied/{uuid}/undo', [DataRepairController::class, 'undo']);
             Route::get('/data-quality/repairs/{kind}', [DataRepairController::class, 'preview']);
@@ -552,6 +560,11 @@ Route::prefix('v1')->group(function () {
             Route::get('/automation/rules/{uuid}/preview', [AutomationRuleController::class, 'preview']);
             Route::get('/automation/rules/{uuid}/simulate', [AutomationRuleController::class, 'simulate']);
             Route::get('/automation/rules/{uuid}/dry-run/{leadUuid}', [AutomationRuleController::class, 'dryRun'])->whereUuid(['uuid', 'leadUuid']);
+            Route::get('/automation/sequence', [ContactSequenceController::class, 'show']);
+            Route::put('/automation/sequence', [ContactSequenceController::class, 'update']);
+            Route::get('/automation/sequence/runs', [ContactSequenceController::class, 'runs']);
+            Route::post('/automation/sequence/runs/{uuid}/retry', [ContactSequenceController::class, 'retry'])->whereUuid('uuid');
+            Route::post('/automation/dry-run', [AutomationRuleController::class, 'draftDryRun']);
             Route::post('/automation/rules/{uuid}/duplicate', [AutomationRuleController::class, 'duplicate']);
             Route::get('/leads/{leadUuid}/automation-runs', [AutomationRuleController::class, 'runsForLead']);
 
@@ -615,6 +628,8 @@ Route::prefix('v1')->group(function () {
             Route::post('/tracking/forms/slug', [LandingFormController::class, 'slug']);
             Route::post('/tracking/forms/assets', [FormAssetController::class, 'store']);
             Route::post('/tracking/forms/{uuid}/publish', [LandingFormController::class, 'publish'])->whereUuid('uuid');
+            Route::get('/tracking/forms/journey', [LandingFormController::class, 'journeyAll']);
+            Route::get('/tracking/forms/{uuid}/journey', [LandingFormController::class, 'journey'])->whereUuid('uuid');
             Route::get('/tracking/forms/{uuid}/analytics', [LandingFormController::class, 'analytics'])->whereUuid('uuid');
             Route::get('/tracking/forms/{uuid}/submissions', [LandingFormController::class, 'submissions'])->whereUuid('uuid');
             Route::get('/tracking/forms/{uuid}/versions', [LandingFormController::class, 'versions'])->whereUuid('uuid');
@@ -628,11 +643,17 @@ Route::prefix('v1')->group(function () {
             Route::patch('/tracking/links/{uuid}', [TrackingLinkController::class, 'update'])->whereUuid('uuid');
             Route::delete('/tracking/links/{uuid}', [TrackingLinkController::class, 'destroy'])->whereUuid('uuid');
             Route::get('/tracking/attribution', AttributionController::class);
+            Route::get('/tracking/attribution/coverage', [AttributionCoverageController::class, 'coverage']);
             Route::get('/tracking/attribution/compare', [AttributionController::class, 'compare']);
             Route::get('/tracking/attribution/options', [AttributionController::class, 'options']);
             Route::get('/tracking/health', TrackingHealthController::class);
             Route::get('/tracking/intake', IntakeLedgerController::class);
             Route::get('/tracking/origins', TrackingOriginsController::class);
+
+            // The real-estate template: a project's switch and settings, and one customer's opportunity read through it.
+            Route::get('/leads/{uuid}/opportunity', [RealEstateController::class, 'opportunity'])->whereUuid('uuid');
+            Route::get('/projects/{uuid}/sales-template', [RealEstateController::class, 'template'])->whereUuid('uuid');
+            Route::put('/projects/{uuid}/sales-template', [RealEstateController::class, 'update'])->whereUuid('uuid');
 
             // The units a project sells or lets.
             Route::get('/properties', [PropertyController::class, 'index']);

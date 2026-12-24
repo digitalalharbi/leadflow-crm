@@ -273,6 +273,8 @@ export function QualificationDrawer({
         appointment_interest: lead.appointment_interest,
         transaction_type: lead.transaction_type ?? '',
         preferred_district: lead.preferred_district ?? '',
+        preferred_unit_type: lead.preferred_unit_type ?? '',
+        consent_note: lead.consent_note ?? '',
         bedrooms: lead.bedrooms ?? null,
         area_sqm: lead.area_sqm ?? null,
         nationality: lead.nationality ?? '',
@@ -294,6 +296,8 @@ export function QualificationDrawer({
         preferred_location: form.preferred_location || null,
         transaction_type: form.transaction_type || null,
         preferred_district: form.preferred_district || null,
+        preferred_unit_type: form.preferred_unit_type || null,
+        consent_note: form.consent_note || null,
         nationality: form.nationality || null,
         preferred_channel: form.preferred_channel || null,
         bedrooms: form.bedrooms === null || form.bedrooms === undefined || form.bedrooms === ('' as unknown) ? null : Number(form.bedrooms),
@@ -379,6 +383,8 @@ export function QualificationDrawer({
         <div className="grid gap-4 sm:grid-cols-2" data-testid="q-realestate">
           <Pick label={t('qualification.transaction')} testId="q-transaction" value={field('transaction_type').value} onChange={(v) => field('transaction_type').onChange({ target: { value: v } })} options={[{ key: '', label: t('qualification.appointmentUnknown') }, ...(options?.transaction_type ?? []).map((o) => ({ key: o.value, label: o.label }))]} />
           <Input label={t('qualification.district')} data-testid="q-district" {...field('preferred_district')} />
+          <Input label={t('qualification.unitType')} hint={t('common.optional')} data-testid="q-unit-type" {...field('preferred_unit_type')} />
+          <Input label={t('qualification.consentNote')} hint={t('common.optional')} data-testid="q-consent" {...field('consent_note')} />
           <Input label={t('qualification.bedrooms')} type="number" dir="ltr" data-testid="q-bedrooms" {...field('bedrooms')} />
           <Input label={t('qualification.area')} type="number" dir="ltr" data-testid="q-area" {...field('area_sqm')} />
           <Input label={t('qualification.nationality')} data-testid="q-nationality" {...field('nationality')} />

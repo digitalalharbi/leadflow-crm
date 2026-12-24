@@ -11,6 +11,7 @@ use App\Domain\Tracking\Forms\FormLayout;
 use App\Domain\Tracking\Forms\FormPublisher;
 use App\Domain\Tracking\Forms\FormSchema;
 use App\Domain\Tracking\Forms\FormTemplates;
+use App\Domain\Tracking\Forms\LandingJourneyReport;
 use App\Domain\Tracking\Forms\LandingPageConfig;
 use App\Domain\Tracking\Forms\LandingSlugs;
 use App\Domain\Tracking\Forms\PhoneCountries;
@@ -24,6 +25,7 @@ use App\Models\TrackingLink;
 use App\Services\AuditLogger;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -186,6 +188,39 @@ class LandingFormController extends Controller
         $to = now()->endOfDay();
 
         return ApiResponse::success(['form' => ['id' => $form->uuid, 'name' => $form->name], 'range' => ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'days' => $days]] + $analytics->for($form, $from, $to));
+    }
+
+    /**
+     * How one page performs in sessions: eligible, started, attempted, accepted, rejected, and who they became — by campaign, source, device,
+     * version or day, with the sample behind every number and the fields people stopped at (keys and counts, never answers).
+     */
+    public function journey(Request $request, string $uuid, LandingJourneyReport $report)
+    {
+        $form = LandingForm::where('uuid', $uuid)->with('publishedVersion')->firstOrFail();
+        $this->authorize('viewAnalytics', $form);
+        [$from, $to, $days] = $this->period($request);
+
+        return ApiResponse::success(['form' => ['id' => $form->uuid, 'name' => $form->name]] + $report->build(collect([$form]), $from, $to, (string) $request->query('by', 'campaign'), withFields: true) + ['days' => $days]);
+    }
+
+    /** The same, across every page this person may see: the page itself becomes a way to group. */
+    public function journeyAll(Request $request, LandingJourneyReport $report)
+    {
+        $this->authorize('viewAny', LandingForm::class);
+        abort_unless(Permissions::has($request->user(), 'tracking.view'), 403);
+        [$from, $to, $days] = $this->period($request);
+
+        $forms = LandingForm::query()->when($request->query('project'), fn ($q, $uuid) => $q->whereHas('project', fn ($p) => $p->where('uuid', $uuid)))->get();
+
+        return ApiResponse::success($report->build($forms, $from, $to, (string) $request->query('by', 'page')) + ['days' => $days, 'pages' => $forms->count()]);
+    }
+
+    /** @return array{0:Carbon,1:Carbon,2:int} */
+    private function period(Request $request): array
+    {
+        $days = (int) ($request->validate(['days' => ['nullable', 'integer', 'min:1', 'max:365']])['days'] ?? 30);
+
+        return [now()->subDays($days - 1)->startOfDay(), now()->endOfDay(), $days];
     }
 
     /** A page holds its address from the moment it exists. It cannot give one up: a page always has somewhere it can be reached. */

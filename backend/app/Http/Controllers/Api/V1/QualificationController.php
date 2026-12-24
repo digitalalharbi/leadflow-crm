@@ -56,6 +56,8 @@ class QualificationController extends Controller
             // The real estate facts: what they want, where, how big, and how they want to be reached.
             'transaction_type' => ['nullable', Rule::in(Qualification::TRANSACTIONS)],
             'preferred_district' => ['nullable', 'string', 'max:120'],
+            'preferred_unit_type' => ['nullable', 'string', 'max:60'],
+            'consent_note' => ['nullable', 'string', 'max:1000'],
             'bedrooms' => ['nullable', 'integer', 'min:0', 'max:50'],
             'area_sqm' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
             'nationality' => ['nullable', 'string', 'max:60'],

@@ -37,11 +37,18 @@ enum EventType: string
     case CtaClick = 'cta_click';
     case FormView = 'form_view';
     case FormError = 'form_error';
+    // The journey of one press of the button, in the order it happens: attempt → validated → accepted | duplicate | rejected.
+    // Every one of them is the SERVER's word (a browser may only say it tried): the conversion is never decided by JavaScript.
+    case FormSubmitAttempt = 'form_submit_attempt';
+    case FormValidated = 'form_validated';
+    case LeadAccepted = 'lead_accepted';
+    case FormDuplicate = 'form_duplicate';
+    case FormRejected = 'form_rejected';
 
     /** What a landing page or a link may report about a visitor. */
     public static function browserSafe(): array
     {
-        return [self::Visit, self::Click, self::CtaClick, self::FormView, self::FormError, self::FormStart, self::FormStep, self::FormAbandon, self::FormSubmit, self::WhatsappClick, self::CallClick, self::BrochureOpen, self::ProjectView, self::PropertyView];
+        return [self::Visit, self::Click, self::CtaClick, self::FormView, self::FormError, self::FormStart, self::FormStep, self::FormAbandon, self::FormSubmitAttempt, self::WhatsappClick, self::CallClick, self::BrochureOpen, self::ProjectView, self::PropertyView];
     }
 
     /** @return array<int,string> */
@@ -65,7 +72,7 @@ enum EventType: string
     /** What sales did, as opposed to what the visitor did. */
     public function isOutcome(): bool
     {
-        return in_array($this, [self::AppointmentRequest, self::SiteVisit, self::Reservation, self::Won, self::LeadCreated, self::Qualified, self::Interested, self::AppointmentBooked, self::Lost, self::Revenue], true);
+        return in_array($this, [self::AppointmentRequest, self::SiteVisit, self::Reservation, self::Won, self::LeadCreated, self::Qualified, self::Interested, self::AppointmentBooked, self::Lost, self::Revenue, self::FormSubmit, self::FormValidated, self::LeadAccepted, self::FormDuplicate, self::FormRejected], true);
     }
 
     /**
@@ -90,6 +97,7 @@ enum EventType: string
             self::BrochureOpen => 'brochure_opened',
             self::ProjectView => 'project_viewed',
             self::PropertyView => 'property_viewed',
+            self::FormSubmitAttempt => 'form_submit_attempted',
             default => $this->value,   // lead_created · qualified · interested · appointment_booked · won · lost
         };
     }

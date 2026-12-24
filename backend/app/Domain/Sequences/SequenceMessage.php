@@ -24,6 +24,17 @@ final class SequenceMessage
 
     public const MAX_FOOTER = 160;
 
+    /** The only placeholders a template may carry: each one has a real value behind it at send time. */
+    public const PLACEHOLDERS = ['name', 'agent', 'company', 'project', 'city'];
+
+    /** @return list<string> the placeholders in a template that nothing can fill (a typo like {{nmae}}). */
+    public static function unknownPlaceholders(?string $template): array
+    {
+        preg_match_all('/\{\{\s*([^{}\s]*)\s*\}\}/u', (string) $template, $found);
+
+        return array_values(array_unique(array_filter(array_map('strtolower', $found[1]), fn (string $key) => ! in_array($key, self::PLACEHOLDERS, true))));
+    }
+
     /** Whether an opt-out line tells the customer a word that really stops messages. */
     public static function footerWorks(string $footer): bool
     {
@@ -41,7 +52,7 @@ final class SequenceMessage
     /**
      * @return array{text:?string, footer:string, full:?string, blocked:?string}
      */
-    public static function for(ContactSequence $sequence, Lead $lead, ?string $agent, ?string $company): array
+    public static function for(ContactSequence $sequence, Lead $lead, ?string $agent, ?string $company, int $attempt = 1): array
     {
         $footer = trim((string) $sequence->opt_out_footer) !== '' && self::footerWorks((string) $sequence->opt_out_footer)
             ? trim((string) $sequence->opt_out_footer) : self::DEFAULT_FOOTER;
@@ -54,7 +65,8 @@ final class SequenceMessage
             return ['text' => null, 'footer' => $footer, 'full' => null, 'blocked' => 'no_phone'];
         }
 
-        $template = trim((string) $sequence->message_template) !== '' ? (string) $sequence->message_template : self::DEFAULT_TEMPLATE;
+        // This attempt's own wording, else the sequence's general one, else the product's.
+        $template = $sequence->messageForAttempt($attempt) ?? (trim((string) $sequence->message_template) !== '' ? (string) $sequence->message_template : self::DEFAULT_TEMPLATE);
         $text = self::fill($template, [
             'name' => self::givenName($lead->first_name ?: $lead->full_name),
             'agent' => $agent,
@@ -62,6 +74,11 @@ final class SequenceMessage
             'project' => $lead->project?->name,
             'city' => $lead->city,
         ]);
+
+        // Nothing honest left to say once the unfillable parts are dropped: offer nothing rather than a stub of words.
+        if (mb_strlen($text) < 4 || str_contains($text, '{{') || str_contains($text, '}}')) {
+            return ['text' => null, 'footer' => $footer, 'full' => null, 'blocked' => 'unfilled'];
+        }
 
         return ['text' => $text, 'footer' => $footer, 'full' => $text."\n\n".$footer, 'blocked' => null];
     }

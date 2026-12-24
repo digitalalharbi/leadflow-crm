@@ -101,6 +101,7 @@ class FirstRealClientFlowTest extends TestCase
         $reservation = $this->asTenant($tenant, fn () => Reservation::where('lead_id', $lead->id)->firstOrFail());
 
         // Sale + Revenue
+        $this->as($rep)->postJson("/api/v1/reservations/{$reservation->uuid}/confirm")->assertOk();
         $this->as($rep)->postJson("/api/v1/reservations/{$reservation->uuid}/convert", ['deal_value' => 750000])->assertOk();
         $this->assertSame(75000000, (int) $lead->fresh()->deal_value_minor);
         $this->assertSame('won', $this->asTenant($tenant, fn () => $lead->fresh()->status->value));

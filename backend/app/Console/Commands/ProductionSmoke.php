@@ -135,6 +135,7 @@ class ProductionSmoke extends Command
         $reservation = app(TenantContext::class)->withTenant($tenant, fn () => Reservation::where('lead_id', $lead->id)->firstOrFail());
 
         $this->step('sale and revenue');
+        $this->api('POST', "/reservations/{$reservation->uuid}/confirm", [], $rep);
         $this->api('POST', "/reservations/{$reservation->uuid}/convert", ['deal_value' => 750000], $rep);
 
         $this->step('report');

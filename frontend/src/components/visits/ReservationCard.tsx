@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { BadgeCheck, Check, Handshake, X } from 'lucide-react'
+import { BadgeCheck, CalendarPlus, Check, Handshake, Undo2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Badge, Button, Input } from '@/components/ui'
+import { OptionChips } from '@/components/boards/FilterChips'
 import { actOnReservation, type Reservation, type ReservationStatus } from '@/features/visits'
 import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
@@ -24,10 +25,16 @@ export function ReservationCard({ reservation }: { reservation: Reservation }) {
   const [converting, setConverting] = useState(false)
   const [value, setValue] = useState(reservation.property?.price != null ? String(reservation.property.price) : '')
 
+  const [releasing, setReleasing] = useState(false)
+  const [why, setWhy] = useState('')
+  const reasons = ['noDeposit', 'changedMind', 'unitSold', 'other'].map((key) => ({ key, label: t(`visits.releaseReason.${key}`) }))
+
+  type Action = 'confirm' | 'extend' | 'release' | 'convert'
   const act = useMutation({
-    mutationFn: (action: 'confirm' | 'cancel' | 'convert') => actOnReservation(reservation.id, action, action === 'convert' ? { deal_value: Number(value) } : {}),
+    mutationFn: (action: Action) => actOnReservation(reservation.id, action, action === 'convert' ? { deal_value: Number(value) } : action === 'extend' ? { days: 3 } : action === 'release' ? { reason: reasons.find((r) => r.key === why)?.label } : {}),
     onSuccess: (_, action) => {
       setConverting(false)
+      setReleasing(false)
       toast(t(`visits.reservationDone.${action}`), 'success')
       void queryClient.invalidateQueries({ queryKey: ['reservations'] })
       void queryClient.invalidateQueries({ queryKey: ['work-next'] })
@@ -35,13 +42,13 @@ export function ReservationCard({ reservation }: { reservation: Reservation }) {
     onError: (caught) => toast(translateError(caught), 'error'),
   })
 
-  const has = (move: 'confirm' | 'cancel' | 'convert') => reservation.moves.includes(move)
+  const has = (move: 'confirm' | 'extend' | 'release' | 'convert') => reservation.moves.includes(move)
 
   return (
     <li className="rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)]" data-testid={`reservation-${reservation.id}`} data-status={reservation.status}>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0 space-y-0.5">
-          <Link to={`/leads/${reservation.lead?.id}`} className="t-section-title hover:underline">{reservation.lead?.full_name}</Link>
+        <div className="min-w-0 max-w-full flex-1 space-y-0.5">
+          <Link to={`/leads/${reservation.lead?.id}`} title={reservation.lead?.full_name} className="t-section-title block max-w-full truncate hover:underline">{reservation.lead?.full_name}</Link>
           <p className="t-caption">
             {[reservation.project?.name, reservation.property?.title].filter(Boolean).join(' · ') || t('visits.noUnit')}
             {reservation.property?.price != null && <span className="ms-2 font-semibold tabular-nums">{formatCurrency(reservation.property.price, 'SAR', i18n.language)}</span>}
@@ -57,9 +64,20 @@ export function ReservationCard({ reservation }: { reservation: Reservation }) {
       <div className="mt-2 flex flex-wrap gap-1.5">
         {has('confirm') && <Button size="sm" icon={<BadgeCheck className="size-3.5" aria-hidden />} loading={act.isPending} onClick={() => act.mutate('confirm')} data-testid="reservation-confirm">{t('visits.reservationConfirm')}</Button>}
         {has('convert') && <Button size="sm" variant="secondary" icon={<Handshake className="size-3.5" aria-hidden />} onClick={() => setConverting(true)} data-testid="reservation-convert">{t('visits.reservationConvert')}</Button>}
-        {has('cancel') && <Button size="sm" variant="ghost" icon={<X className="size-3.5" aria-hidden />} loading={act.isPending} onClick={() => act.mutate('cancel')} data-testid="reservation-cancel">{t('visits.cancel')}</Button>}
+        {has('extend') && <Button size="sm" variant="secondary" icon={<CalendarPlus className="size-3.5" aria-hidden />} loading={act.isPending} onClick={() => act.mutate('extend')} data-testid="reservation-extend">{t('visits.reservationExtend')}</Button>}
+        {has('release') && <Button size="sm" variant="ghost" icon={<Undo2 className="size-3.5" aria-hidden />} onClick={() => setReleasing(true)} data-testid="reservation-release">{t('visits.reservationRelease')}</Button>}
         {reservation.status === 'converted' && <span className="t-caption inline-flex items-center gap-1"><Check className="size-3.5" aria-hidden />{t('visits.reservationStatus.converted')}</span>}
       </div>
+
+      {releasing && (
+        <div className="mt-2 space-y-2" data-testid="reservation-release-form">
+          <OptionChips label={t('visits.reservationRelease')} testId="reservation-release-reason" value={why} onChange={setWhy} options={reasons} />
+          <div className="flex gap-2">
+            <Button size="sm" loading={act.isPending} disabled={!why} onClick={() => act.mutate('release')} data-testid="reservation-release-confirm">{t('visits.reservationRelease')}</Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setReleasing(false)}>{t('common.cancel')}</Button>
+          </div>
+        </div>
+      )}
 
       {converting && (
         <form

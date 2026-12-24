@@ -23,6 +23,8 @@ export interface LeadFilters {
   /** One of the data-quality issue keys; see DataQualityController. */
   data_issue?: string
   awaiting_contact?: boolean
+  /** A missed first-contact deadline or an overdue follow-up (LateLeads on the server). */
+  late?: boolean
   replied?: boolean
   /** Only leads still being worked (not won, lost, invalid or no response). */
   open?: boolean

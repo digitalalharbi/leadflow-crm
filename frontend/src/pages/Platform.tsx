@@ -21,6 +21,7 @@ import { PlatformApps } from '@/components/platform/PlatformApps'
 import { PlatformSettings } from '@/components/platform/PlatformSettings'
 import { PlatformAuditList, SupportSessions } from '@/components/platform/SupportAndAudit'
 import { QueueBoard } from '@/components/platform/QueueBoard'
+import { WslaSamplesBoard } from '@/components/platform/WslaSamplesBoard'
 import { PlatformSecurity } from '@/components/platform/PlatformSecurity'
 import { SubscriptionManager } from '@/components/platform/SubscriptionManager'
 import { stashPlatformToken } from '@/lib/support'
@@ -148,7 +149,7 @@ export function PlatformPage() {
       {section === 'support' && <SupportSessions />}
       {section === 'audit' && <PlatformAuditList />}
       {section === 'security' && <PlatformSecurity />}
-      {section === 'queues' && <QueueBoard />}
+      {section === 'queues' && (<><QueueBoard /><WslaSamplesBoard /></>)}
 
       {section === 'companies' && (<>
       {/*

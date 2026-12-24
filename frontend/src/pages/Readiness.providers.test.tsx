@@ -13,6 +13,7 @@ const REPORT = {
     { provider: 'tiktok', status: 'AWAITING_CREDENTIALS' },
     { provider: 'snapchat', status: 'AWAITING_PROVIDER_APPROVAL' },
     { provider: 'linkedin', status: 'READY_TO_CONNECT' },
+    { provider: 'wsla', status: 'AWAITING_CREDENTIALS' },
     { provider: 'ai', status: 'CLOSED' },
   ],
 }
@@ -28,6 +29,7 @@ describe('Readiness providers', () => {
     expect(screen.getByTestId('provider-tiktok')).toHaveTextContent('ينتظر المفاتيح')
     expect(screen.getByTestId('provider-snapchat')).toHaveTextContent('ينتظر اعتماد المزوّد')
     expect(screen.getByTestId('provider-linkedin')).toHaveTextContent('جاهز للربط')
+    expect(screen.getByTestId('provider-wsla')).toHaveTextContent('ينتظر المفاتيح')
     expect(screen.getByTestId('provider-ai')).toHaveTextContent('مغلق')
   })
 })

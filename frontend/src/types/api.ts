@@ -301,6 +301,8 @@ export interface MessageTemplate {
   /** Where Meta's approval stands (WhatsApp only); null is a template registered before it was tracked. */
   approval_status?: 'draft' | 'pending' | 'approved' | 'rejected' | null
   approval_reason?: string | null
+  /** WSLA's own answer on this name and language; absent on other providers. */
+  provider_validation?: TemplateValidation
   /** The names of the rules that write with this message. */
   used_by_rules?: string[]
   library_key?: string | null
@@ -362,6 +364,7 @@ export interface WhatsappSettings {
   is_active: boolean
   provider: 'meta' | 'wsla'
   has_wsla_token: boolean
+  wsla_token_locked?: boolean
   wsla_token_last4: string | null
   phone_number_id: string | null
   business_account_id: string | null
@@ -369,8 +372,35 @@ export interface WhatsappSettings {
   has_app_secret: boolean
   has_verify_token: boolean
   webhook_url: string
+  /** Where the channel really stands, computed on the server from recorded facts. */
+  channel_state?: WhatsappChannelState
   last_error: string | null
   last_synced_at: string | null
+}
+
+export type WhatsappChannelState =
+  | 'not_configured' | 'awaiting_approval' | 'connection_tested' | 'ready_to_send' | 'receive_tested' | 'failed'
+
+/** What the provider said when this template was last checked; null means never checked. */
+export type TemplateValidation = 'validated' | 'invalid' | 'unproven' | null
+
+export interface ProviderTemplate {
+  name: string
+  language: string | null
+  status?: string | null
+  message_uuid: string | null
+  validation: TemplateValidation
+  approval_status: 'draft' | 'pending' | 'approved' | 'rejected' | null
+}
+
+export interface WhatsappReview {
+  uuid: string
+  reference: string | null
+  reason: string
+  message_type: string | null
+  template_name: string | null
+  detail: string | null
+  since: string | null
 }
 
 export type FollowUpOutcome =

@@ -38,4 +38,17 @@ return [
      * attribution coverage is counted from it. Only the redacted raw payload goes, after this many days. Ninety.
      */
     'intake_payload_days' => (int) env('RETENTION_INTAKE_PAYLOAD_DAYS', 90),
+
+    /*
+     * A captured WSLA delivery is a SCRUBBED sample (shape only, never a person), kept for the live test and no longer: hours,
+     * not days. The most that is kept per workspace is bounded as well.
+     */
+    'wsla_capture_hours' => (int) env('WSLA_CAPTURE_RETENTION_HOURS', 48),
+    'wsla_capture_max' => (int) env('WSLA_CAPTURE_MAX', 20),
+
+    /*
+     * A customer message waiting on the "needs assignment" list holds its text until a person places it. Left alone it is
+     * dropped after this many days; the message was still counted, only its text goes.
+     */
+    'wsla_waiting_days' => (int) env('WSLA_WAITING_RETENTION_DAYS', 30),
 ];

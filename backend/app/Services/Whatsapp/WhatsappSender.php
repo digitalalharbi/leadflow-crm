@@ -483,6 +483,11 @@ class WhatsappSender
          */
         $perMinute = (int) config('integrations.whatsapp.messages_per_lead_per_minute');
 
+        // WSLA's own ceiling, when the platform owner set one for it: it replaces the general one for a WSLA workspace only.
+        if ($this->manager->usesWsla($integration) && config('services.wsla.messages_per_lead_per_minute') !== null) {
+            $perMinute = (int) config('services.wsla.messages_per_lead_per_minute');
+        }
+
         if ($perMinute > 0 && RateLimiter::tooManyAttempts($key = 'wa-send:'.$lead->id, $perMinute)) {
             throw new RuntimeException('Too many messages to this lead. Wait a moment before sending again.');
         }

@@ -30,7 +30,7 @@ export function WhatsappMetricsPanel({ days, linkId, canSimulate }: { days: numb
   const m = data.metrics
   const tiles: Array<[string, number | null | undefined]> = [
     ['clicks', data.link_clicks], ['visits', data.estimated_unique_visits], ['messages', m.inbound_messages], ['senders', m.unique_senders],
-    ['conversations', m.new_conversations], ['verified', m.conversations?.verified], ['unattributed', m.conversations?.unattributed], ['leads', m.accepted_leads], ['replies', m.human_replies],
+    ['conversations', m.new_conversations], ['verified', m.conversations?.verified], ['unattributed', m.conversations?.unattributed], ['leads', m.accepted_leads], ['replies', m.human_replies], ['qualified', m.qualified_leads], ['appointments', m.appointments],
   ]
 
   return (
@@ -40,9 +40,9 @@ export function WhatsappMetricsPanel({ days, linkId, canSimulate }: { days: numb
         {unavailable && <span className="rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-[0.75rem] font-bold" data-testid="wa-unavailable">{t('linkCentre.wam.unavailable')}</span>}
         {data.availability === 'test' && <span className="rounded-full bg-[var(--color-warning-soft,var(--color-surface-muted))] px-2 py-0.5 text-[0.75rem] font-bold" data-testid="wa-test">{t('linkCentre.wam.test')}</span>}
       </h3>
-      <dl className="grid grid-cols-3 gap-2 md:grid-cols-5 xl:grid-cols-9">
+      <dl className="flex flex-wrap gap-2">
         {tiles.map(([k, v]) => (
-          <div key={k} className="min-w-0 rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] px-2 py-1.5" data-testid={`wa-${k}`}>
+          <div key={k} className="min-w-0 flex-1 basis-[6.5rem] rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] px-2 py-1.5" data-testid={`wa-${k}`}>
             <dd className="text-[1.125rem] font-extrabold tabular-nums">{num(v)}</dd>
             <dt className="truncate text-[0.75rem] text-[var(--color-ink-subtle)]" title={t(`linkCentre.wam.${k}`)}>{t(`linkCentre.wam.${k}`)}</dt>
           </div>

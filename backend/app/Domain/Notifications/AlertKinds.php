@@ -60,6 +60,7 @@ class AlertKinds
         'webhook_failed' => 'integration_failure',
         'delivery_failing' => 'integration_failure',
         'customer_reply' => 'customer_reply',
+        'customer_reply_unassigned' => 'customer_reply',
         'message_approval_needed' => 'approval_needed',
         'lead_intake_failed' => 'integration_failure',
     ];
@@ -68,7 +69,7 @@ class AlertKinds
     private const PRIORITY = [
         'new_lead' => 'normal', 'lead_reassigned' => 'normal', 'interested_lead' => 'normal', 'task_due' => 'normal', 'follow_up_due' => 'normal',
         'appointment_reminder' => 'normal', 'visit_completed' => 'normal', 'reservation_created' => 'normal', 'sale_completed' => 'normal',
-        'budget_anomaly' => 'low', 'customer_reply' => 'high', 'reservation_expiring_soon' => 'critical',
+        'budget_anomaly' => 'low', 'customer_reply' => 'high', 'customer_reply_unassigned' => 'high', 'reservation_expiring_soon' => 'critical',
     ];
 
     /** low · normal · high · critical */

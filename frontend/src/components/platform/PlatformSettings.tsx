@@ -8,6 +8,8 @@ import { APP_GROUPS, settingLabelKey as labelKey } from '@/features/platformApps
 import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
 import { cn } from '@/lib/cn'
+import { OptionChips } from '@/components/boards/FilterChips'
+import { WslaStatusCard, type WslaStatus } from '@/components/platform/WslaStatusCard'
 
 type SettingType = 'text' | 'secret' | 'bool' | 'int'
 type Source = 'console' | 'server' | 'unset'
@@ -20,11 +22,14 @@ interface PlatformSettingRow {
   configured: boolean
   value: string | number | boolean | null
   mask?: string | null
+  /** The named values a choice setting may take: drawn as chips, never a list. */
+  options?: string[] | null
 }
 
 interface SettingsPayload {
   groups: string[]
   settings: PlatformSettingRow[]
+  wsla?: WslaStatus
 }
 
 /** `null` in a draft means "hand this back to the server"; a string or boolean is the new value. */
@@ -81,6 +86,8 @@ export function PlatformSettings() {
         items={groups.map((g) => ({ key: g, label: t(`platformAdmin.settings.groups.${g}`), count: dirtyInGroup(g) || undefined }))}
       />
 
+      {group === 'wsla' && data.wsla ? <WslaStatusCard wsla={data.wsla} /> : null}
+
       <Card>
         <CardBody className="grid gap-4 md:grid-cols-2">
           {rows.map((row) => {
@@ -111,7 +118,15 @@ export function PlatformSettings() {
                   </span>
                 </div>
 
-                {row.type === 'bool' ? (
+                {row.options ? (
+                  <OptionChips
+                    label={label}
+                    testId={`setting-options-${labelKey(row.key)}`}
+                    options={row.options.map((o) => ({ key: o, label: t(`platformAdmin.settings.opt.${o}`) }))}
+                    value={cleared ? '' : typeof draft[row.key] === 'string' ? (draft[row.key] as string) : String(row.value ?? '')}
+                    onChange={(value) => set(row.key, value)}
+                  />
+                ) : row.type === 'bool' ? (
                   <div className="flex gap-2" role="group" aria-label={label}>
                     {[true, false].map((on) => {
                       const current = pending && !cleared ? draft[row.key] === on : row.value === on

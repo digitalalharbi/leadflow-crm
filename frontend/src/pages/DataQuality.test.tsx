@@ -23,6 +23,7 @@ describe('DataQualityPage', () => {
     vi.restoreAllMocks()
     vi.spyOn(api, 'apiGet').mockImplementation((url: string) => {
       if (url === '/data-quality') return Promise.resolve(report) as never
+      if (url === '/data-quality/attribution-gaps') return Promise.resolve({ total: 0, sampled: 0, by_platform: {}, reasons: [] }) as never
       if (url === '/data-quality/repairs/applied') return Promise.resolve([]) as never
       if (url === '/data-quality/repairs') return Promise.resolve({ kinds: [], can_apply: false, undo_days: 14 }) as never
       return Promise.resolve({ items: [], next: null, meta: {} }) as never

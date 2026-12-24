@@ -48,7 +48,7 @@ export interface LayoutItem {
   /** A period of its own for this section; null follows the report. */
   days: number | null
   /** The figures this component carries; absent means all of them. */
-  options?: { metrics?: string[] }
+  options?: { metrics?: string[]; /** The sources this component alone is narrowed to; absent means the report's own. */ platforms?: string[] }
 }
 
 /** One entry of the server's component registry: what a section is and which figures can be chosen. */
@@ -58,6 +58,8 @@ export interface ReportComponent {
   money: boolean
   metrics: string[]
   money_metrics: string[]
+  /** False for a section built from an engine that cannot be cut by platform. */
+  by_platform?: boolean
 }
 
 export interface ReportLayoutTemplate { id: string; name: string; layout: LayoutItem[]; compare: boolean; days: number }

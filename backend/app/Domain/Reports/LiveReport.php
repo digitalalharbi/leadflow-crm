@@ -66,6 +66,8 @@ class LiveReport
         $days = array_column($plan, 'days', 'key');
         // The figures an owner chose for a component; absent means all of them. Only ever narrows what the money gates allow.
         $chosen = array_column($plan, 'metrics', 'key');
+        // The sources an owner chose for one component; it only ever narrows what the whole report already shows.
+        $sources = array_column($plan, 'platforms', 'key');
         $has = fn (string $section) => in_array($section, $keys, true);
         $money = $has('kpi_cost');
         $earnings = $has('kpi_revenue');
@@ -91,7 +93,10 @@ class LiveReport
             'sections' => $keys,
         ];
 
+        $whole = $share;
+
         foreach ($keys as $section) {
+            $share = $this->scoped($whole, $sources[$section] ?? null);
             $window = $this->window($share, $days[$section] ?? null);
 
             $out = match ($section) {
@@ -133,6 +138,8 @@ class LiveReport
                 default => $out,
             };
         }
+
+        $share = $whole;
 
         return $out;
     }
@@ -185,6 +192,31 @@ class LiveReport
     }
 
     /** @return list<string> the platforms this report is narrowed to; none means all of them */
+    /**
+     * The share as one component sees it: the report's own platform narrowing, cut further by the component's own
+     * sources. A component asking for platforms the report excluded keeps the report's view, never widens it.
+     *
+     * @param  list<string>|null  $sources
+     */
+    private function scoped(ReportShare $share, ?array $sources): ReportShare
+    {
+        if ($sources === null) {
+            return $share;
+        }
+
+        $whole = $this->platformsOf($share);
+        $use = $whole === [] ? $sources : array_values(array_intersect($whole, $sources));
+
+        if ($use === []) {
+            return $share;
+        }
+
+        $view = clone $share;
+        $view->filters = array_merge((array) $share->filters, ['platforms' => $use]);
+
+        return $view;
+    }
+
     private function platformsOf(ReportShare $share): array
     {
         return array_values((array) ($share->filters['platforms'] ?? []));

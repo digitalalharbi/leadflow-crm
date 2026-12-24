@@ -15,6 +15,8 @@ export interface FunnelBoardStage {
   cost?: string | null
   /** Where the stage's leads link to. */
   href?: string
+  /** A page that already has tests on this figure keeps its id here. */
+  valueTestId?: string
 }
 
 export interface FunnelBoardSource { key: string; label: string; color: string; count: number }
@@ -94,7 +96,7 @@ export function FunnelBoard({ stages, sources, activeSource = '', onSourceChange
                   <span className="h-3 min-w-0 overflow-hidden rounded-full bg-[var(--color-chrome-fill)]" aria-hidden>
                     <span className={cn('block h-full rounded-full', isLeak && 'opacity-70')} style={{ width: `${width}%`, background: isLeak ? 'var(--color-danger)' : 'var(--brand)' }} />
                   </span>
-                  <span className="text-end text-[0.9375rem] font-bold tabular-nums" dir="ltr">{num(stage.count)}</span>
+                  <span className="text-end text-[0.9375rem] font-bold tabular-nums" dir="ltr" data-testid={stage.valueTestId}>{num(stage.count)}</span>
                   <span className={cn('hidden w-12 text-end text-[0.8125rem] tabular-nums sm:block', isLeak ? 'font-semibold text-[var(--color-danger)]' : 'text-[var(--color-ink-muted)]')} dir="ltr">{step === null ? '' : `${Math.round(step)}%`}</span>
                 </button>
                 {selected && (

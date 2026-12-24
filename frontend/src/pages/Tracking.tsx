@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { HOME } from '@/lib/routes'
 import { Navigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Eye, MousePointerClick, Plus, Target, TrendingUp, Users } from 'lucide-react'
+import { CircleDollarSign, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { OptionChips } from '@/components/boards/FilterChips'
-import { Button, EmptyState, ErrorState, PageHeader, Skeleton, Tabs } from '@/components/ui'
-import { KpiCard } from '@/components/visual'
+import { Button, Card, CardBody, EmptyState, ErrorState, PageHeader, Skeleton, Tabs } from '@/components/ui'
+import { FunnelBoard } from '@/components/boards/FunnelBoard'
 import { AttributionPanel } from '@/components/tracking/AttributionPanel'
 import { HealthPanel } from '@/components/tracking/HealthPanel'
 import { LinkCard } from '@/components/tracking/LinkCard'
@@ -21,9 +21,9 @@ import { LinkAnalyticsDrawer } from '@/components/tracking/LinkAnalyticsDrawer'
 import { LinkWizard } from '@/components/tracking/LinkWizard'
 import { QrDialog } from '@/components/tracking/QrDialog'
 import { fetchLinks, fetchOrigins, type Channel, type TrackingLink } from '@/features/tracking'
-import { countOrDash, linkablePlatforms } from '@/lib/trackingOrigins'
+import { linkablePlatforms } from '@/lib/trackingOrigins'
 import { useNavigate } from 'react-router-dom'
-import { formatMoneyCompact, formatNumber } from '@/lib/format'
+import { formatMoneyCompact } from '@/lib/format'
 import { can, entitled, useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 
@@ -77,8 +77,6 @@ export function TrackingPage() {
   const hasStats = links.length > 0
   const sum = (key: 'clicks' | 'visitors' | 'leads' | 'won' | 'revenue') => links.reduce((n, l) => n + (l.stats[key] ?? 0), 0)
 
-  const dash = (n: number | null) => (n === null ? '—' : formatNumber(n, i18n.language))
-
   const copy = async (url: string) => {
     try {
       await navigator.clipboard.writeText(url)
@@ -113,13 +111,24 @@ export function TrackingPage() {
       <div className="mt-3 space-y-3">
         {tab === 'links' && (
           <>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5" data-testid="tracking-kpis">
-              <KpiCard testId="tk-clicks" valueTestId="tk-clicks-value" label={t('tracking.stat.clicks')} value={dash(countOrDash(sum('clicks'), hasStats))} icon={MousePointerClick} />
-              <KpiCard testId="tk-visitors" valueTestId="tk-visitors-value" label={t('tracking.stat.visitors')} value={dash(countOrDash(sum('visitors'), hasStats))} icon={Eye} />
-              <KpiCard testId="tk-leads" valueTestId="tk-leads-value" label={t('tracking.stat.leads')} value={dash(countOrDash(sum('leads'), hasStats))} icon={Users} />
-              <KpiCard testId="tk-won" valueTestId="tk-won-value" label={t('tracking.stat.won')} value={dash(countOrDash(sum('won'), hasStats))} icon={Target} />
-              {can.has(user, 'revenue.view') && <KpiCard testId="tk-revenue" valueTestId="tk-revenue-value" label={t('tracking.stat.revenue')} value={hasStats ? formatMoneyCompact(sum('revenue'), 'SAR', i18n.language) : '—'} icon={TrendingUp} />}
-            </div>
+            <Card data-testid="tracking-kpis">
+              <CardBody className="space-y-3">
+                {/* Click, visit, lead, deal: the same funnel as everywhere, from the links' own counts. */}
+                <FunnelBoard
+                  testId="tracking-funnel"
+                  stages={([['clicks', 'tk-clicks-value'], ['visitors', 'tk-visitors-value'], ['leads', 'tk-leads-value'], ['won', 'tk-won-value']] as const).map(([key, valueTestId]) => ({
+                    key, valueTestId, label: t(`tracking.stat.${key}`), count: hasStats ? sum(key) : null,
+                  }))}
+                />
+                {can.has(user, 'revenue.view') && (
+                  <div className="flex min-w-0 items-center gap-2 rounded-xl bg-[var(--color-chrome-fill)] px-3 py-2" data-testid="tk-revenue" title={t('tracking.stat.revenue')}>
+                    <CircleDollarSign className="size-4 shrink-0 text-[var(--color-ink-muted)]" aria-hidden />
+                    <span className="t-caption min-w-0 truncate">{t('tracking.stat.revenue')}</span>
+                    <span className="ms-auto font-bold tabular-nums" dir="ltr" data-testid="tk-revenue-value">{hasStats ? formatMoneyCompact(sum('revenue'), 'SAR', i18n.language) : '—'}</span>
+                  </div>
+                )}
+              </CardBody>
+            </Card>
 
             {isLoading ? <Skeleton className="h-48" /> : isError ? (
               <ErrorState message={error instanceof Error ? error.message : undefined} onRetry={() => void refetch()} />

@@ -27,6 +27,10 @@ export function saveEmailSettings(payload: Record<string, unknown>) {
   return apiPatch<EmailSettings>('/integrations/email', payload)
 }
 
+export function retireEmailPassword() {
+  return apiDelete<EmailSettings>('/integrations/email/password')
+}
+
 export function testEmailSettings() {
   return apiPost<{ sent_to: string }>('/integrations/email/test')
 }

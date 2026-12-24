@@ -71,12 +71,24 @@ class CampaignMetrics
             $p = $platform[$campaign->id] ?? null;
             $c = $crm[$campaign->id] ?? $this->emptyCrm();
 
+            // Where the spend came from and in which currency. Spend is only ever what a platform reported or somebody typed in,
+            // for this campaign and this period; it is never worked out from the number of leads or from the budget.
             $spendMinor = $p['spend_minor'] ?? null;
             $spendSource = $spendMinor !== null && $spendMinor > 0 ? 'platform' : null;
+            $spendCurrency = $spendSource === 'platform' ? ($p['currency'] ?? null) : null;
+            $blocked = $spendSource === 'platform' && ($p['mixed_currency'] ?? false);
 
             if ($spendSource === null && isset($manual["{$campaign->platform}|{$campaign->name}"])) {
-                $spendMinor = $manual["{$campaign->platform}|{$campaign->name}"];
+                $m = $manual["{$campaign->platform}|{$campaign->name}"];
+                $spendMinor = $m['minor'];
                 $spendSource = 'manual';
+                $spendCurrency = $m['currency'];
+                $blocked = $m['mixed_currency'];
+            }
+
+            // Two currencies on one campaign cannot be one number: no spend, and no cost, rather than their sum.
+            if ($blocked) {
+                $spendMinor = null;
             }
 
             return array_merge([
@@ -89,7 +101,9 @@ class CampaignMetrics
                 'project' => $campaign->project ? ['id' => $campaign->project->uuid, 'name' => $campaign->project->name] : null,
                 'account' => $campaign->account?->name,
                 'daily_budget' => $campaign->daily_budget_minor !== null ? round($campaign->daily_budget_minor / 100, 2) : null,
-                'currency' => $campaign->currency,
+                // The currency the spend is in (what the platform or the person recorded); the campaign's own when there is none.
+                'currency' => $spendCurrency ?? $campaign->currency,
+                'spend_blocked' => $blocked ? 'mixed_currency' : null,
                 'last_synced_at' => $campaign->last_synced_at?->toIso8601String(),
                 'quality_score' => $campaign->quality_score,
                 'quality_previous' => $campaign->quality_previous,
@@ -106,10 +120,18 @@ class CampaignMetrics
     public function totals(array $rows): array
     {
         $sum = fn (string $key) => array_sum(array_map(fn ($r) => $r[$key] ?? 0, $rows));
-        $currencies = array_values(array_unique(array_filter(array_column($rows, 'currency'))));
+        // The currencies the spend is actually in. A campaign with no currency recorded is counted in the workspace's own;
+        // two different stated currencies are never added, whatever their amounts: the spend and every cost made from it
+        // are absent (never a sum in no currency), and the per-currency amounts are given so nothing is hidden.
+        $spending = collect($rows)->filter(fn ($r) => ($r['spend'] ?? null) !== null);
+        $currencies = $spending->pluck('currency')->filter()->unique()->values()->all();
+        $mixed = count($currencies) > 1;
+        $byCurrency = $spending->filter(fn ($r) => filled($r['currency'] ?? null))->groupBy('currency')->map(fn ($g) => round($g->sum('spend'), 2))->all();
 
-        $spend = collect($rows)->filter(fn ($r) => $r['spend'] !== null)->sum('spend');
-        $any = collect($rows)->contains(fn ($r) => $r['spend'] !== null);
+        $spend = $mixed ? 0 : $spending->sum('spend');
+        $any = ! $mixed && $spending->isNotEmpty();
+        // Costs need money actually spent: a reported zero is a real zero, not a cost of nothing per lead.
+        $costable = $any && $spend > 0;
         $leads = $sum('leads');
         $qualified = $sum('qualified');
         $interested = $sum('interested');
@@ -131,19 +153,19 @@ class CampaignMetrics
             'appointments' => $sum('appointments'),
             'won' => $won,
             'revenue' => round($revenue, 2),
-            'cpl' => $any && $leads > 0 ? round($spend / $leads, 2) : null,
-            'cpql' => $any && $qualified > 0 ? round($spend / $qualified, 2) : null,
-            'cost_per_interested' => $any && $interested > 0 ? round($spend / $interested, 2) : null,
-            'cost_per_visit' => $any && $visits > 0 ? round($spend / $visits, 2) : null,
-            'cost_per_reservation' => $any && $reservations > 0 ? round($spend / $reservations, 2) : null,
-            'cpa' => $any && $won > 0 ? round($spend / $won, 2) : null,
-            'cac' => $any && $won > 0 ? round($spend / $won, 2) : null,
-            'roas' => $any && $spend > 0 && ($won === 0 || $revenue > 0) ? round($revenue / $spend, 2) : null,
+            'cpl' => $costable && $leads > 0 ? round($spend / $leads, 2) : null,
+            'cpql' => $costable && $qualified > 0 ? round($spend / $qualified, 2) : null,
+            'cost_per_interested' => $costable && $interested > 0 ? round($spend / $interested, 2) : null,
+            'cost_per_visit' => $costable && $visits > 0 ? round($spend / $visits, 2) : null,
+            'cost_per_reservation' => $costable && $reservations > 0 ? round($spend / $reservations, 2) : null,
+            'cpa' => $costable && $won > 0 ? round($spend / $won, 2) : null,
+            'cac' => $costable && $won > 0 ? round($spend / $won, 2) : null,
+            'roas' => $costable && ($won === 0 || $revenue > 0) ? round($revenue / $spend, 2) : null,
             'qualified_rate' => $leads > 0 ? round($qualified / $leads * 100, 1) : null,
             'won_rate' => $leads > 0 ? round($won / $leads * 100, 1) : null,
-            // Different currencies are never added together: a total across them
-            // would be a number in no currency at all.
-            'mixed_currencies' => count($currencies) > 1,
+            // Different currencies are never added together: a total across them would be a number in no currency at all.
+            'mixed_currencies' => $mixed,
+            'spend_by_currency' => $mixed ? $byCurrency : null,
         ];
     }
 
@@ -180,7 +202,8 @@ class CampaignMetrics
                 $p = $adSpend->get($ad->id);
                 $c = $adCrm->get($ad->id);
                 $crm = $c ? $this->crmRow($c) : $this->emptyCrm();
-                $spend = $p ? (int) $p->spend : null;
+                // A campaign whose spend is in two currencies has no spend, and neither do its ads.
+                $spend = $p && ! ($row['spend_blocked'] ?? null) ? (int) $p->spend : null;
                 $impressions = $p ? (int) $p->impressions : 0;
 
                 return array_merge([
@@ -243,8 +266,8 @@ class CampaignMetrics
     {
         $rows = MetricSnapshot::query()
             ->whereBetween('date', [$this->from->toDateString(), $this->to->toDateString()])
-            ->selectRaw('campaign_id, date, sum(spend_minor) as spend, sum(impressions) as impressions, sum(clicks) as clicks')
-            ->groupBy('campaign_id', 'date')
+            ->selectRaw('campaign_id, date, currency, sum(spend_minor) as spend, sum(impressions) as impressions, sum(clicks) as clicks')
+            ->groupBy('campaign_id', 'date', 'currency')
             ->orderBy('date')
             ->get();
 
@@ -256,6 +279,15 @@ class CampaignMetrics
             $o['impressions'] = ($o['impressions'] ?? 0) + (int) $row->impressions;
             $o['clicks'] = ($o['clicks'] ?? 0) + (int) $row->clicks;
             $o['daily'][] = ['date' => $row->date->toDateString(), 'spend' => round(((int) $row->spend) / 100, 2)];
+
+            // A row with no currency is read in the campaign's own; two different ones on one campaign make it mixed.
+            if (filled($row->currency)) {
+                $seen = $o['currencies'] ?? [];
+                $seen[$row->currency] = true;
+                $o['currencies'] = $seen;
+                $o['currency'] = array_key_first($seen);
+                $o['mixed_currency'] = count($seen) > 1;
+            }
             unset($o);
         }
 
@@ -342,16 +374,21 @@ class CampaignMetrics
         return ['leads' => 0, 'valid' => 0, 'engaged' => 0, 'qualified' => 0, 'interested' => 0, 'visits' => 0, 'reservations' => 0, 'appointments' => 0, 'won' => 0, 'cold' => 0, 'hot' => 0, 'revenue' => 0.0, '_revenue_minor' => 0];
     }
 
-    /** @return array<string, int> minor units keyed "platform|name" */
+    /** @return array<string, array{minor:int, currency:?string, mixed_currency:bool}> keyed "platform|name" */
     private function manualSpend($campaigns): array
     {
         return CampaignSpend::query()
             ->whereBetween('spend_date', [$this->from->toDateString(), $this->to->toDateString()])
             ->whereIn('campaign_name', $campaigns->pluck('name')->unique()->all())
-            ->selectRaw('platform, campaign_name, sum(amount_minor) as total')
-            ->groupBy('platform', 'campaign_name')
+            ->selectRaw('platform, campaign_name, currency, sum(amount_minor) as total')
+            ->groupBy('platform', 'campaign_name', 'currency')
             ->get()
-            ->mapWithKeys(fn ($row) => ["{$row->platform}|{$row->campaign_name}" => (int) $row->total])
+            ->groupBy(fn ($row) => "{$row->platform}|{$row->campaign_name}")
+            ->map(fn ($rows) => [
+                'minor' => (int) $rows->sum('total'),
+                'currency' => $rows->count() === 1 ? ($rows->first()->currency ?: null) : null,
+                'mixed_currency' => $rows->pluck('currency')->filter()->unique()->count() > 1,
+            ])
             ->all();
     }
 
@@ -364,7 +401,8 @@ class CampaignMetrics
      */
     private function costs(?int $spendMinor, array $crm): array
     {
-        $per = fn (int $divisor) => $spendMinor !== null && $divisor > 0 ? round($spendMinor / $divisor / 100, 2) : null;
+        // A cost needs money actually spent: a reported zero is a real zero spend, not a cost of nothing per lead.
+        $per = fn (int $divisor) => $spendMinor !== null && $spendMinor > 0 && $divisor > 0 ? round($spendMinor / $divisor / 100, 2) : null;
         $share = fn (int $part) => $crm['leads'] > 0 ? round($part / $crm['leads'] * 100, 1) : null;
 
         return [

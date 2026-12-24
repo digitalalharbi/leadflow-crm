@@ -377,29 +377,57 @@ class RuleTemplates
         ],
     ];
 
+    /**
+     * Templates a specialised pack adds at boot (the real-estate transition rules, for one), kept apart from the
+     * built-in list so a pack never edits this file. Same shape as an entry above; a key already built in wins.
+     *
+     * @var array<string,array<string,mixed>>
+     */
+    private static array $registered = [];
+
+    /**
+     * Offer more installable templates. Idempotent per key. Every one installs switched off, like the built-in ones.
+     *
+     * @param  array<string,array<string,mixed>>  $templates  key => name, description, trigger, priority, conditions, actions[, mode, schedule]
+     */
+    public static function register(array $templates): void
+    {
+        foreach ($templates as $key => $template) {
+            if (! isset(self::TEMPLATES[$key])) {
+                self::$registered[$key] = $template + ['priority' => 100, 'conditions' => [], 'description' => ''];
+            }
+        }
+    }
+
+    /** @return array<string,array<string,mixed>> */
+    private static function every(): array
+    {
+        return self::TEMPLATES + self::$registered;
+    }
+
     /** @return array<int, array<string, mixed>> */
     public static function all(): array
     {
         return array_map(
-            fn (string $key) => ['key' => $key] + self::TEMPLATES[$key],
-            array_keys(self::TEMPLATES),
+            fn (string $key) => ['key' => $key] + self::every()[$key],
+            array_keys(self::every()),
         );
     }
 
     public static function has(string $key): bool
     {
-        return isset(self::TEMPLATES[$key]);
+        return isset(self::every()[$key]);
     }
 
     /** @return array<string, mixed> */
     public static function get(string $key): array
     {
-        return ['key' => $key] + self::TEMPLATES[$key];
+        return ['key' => $key] + self::every()[$key];
     }
 
     /** @return array<int, string> */
     public static function keys(): array
     {
-        return array_keys(self::TEMPLATES);
+        return array_keys(self::every());
     }
 }

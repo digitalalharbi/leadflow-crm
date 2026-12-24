@@ -17,6 +17,8 @@ final class FormTemplates
             'reservation_interest' => ['name' => 'الاهتمام بالحجز', 'description' => 'لمن وصل إلى مرحلة اختيار الوحدة: الوحدة، الدفعة، وطريقة الدفع.', 'definition' => self::reservation()],
             'investment_qualification' => ['name' => 'تأهيل مستثمر', 'description' => 'أولويات المستثمر وميزانيته وأفقه، مع تقييم تلقائي لجدّية الاهتمام.', 'definition' => self::investment()],
             'broker_lead' => ['name' => 'عميل من وسيط', 'description' => 'يسجّله الوسيط عن عميله: بيانات الوسيط وبيانات العميل.', 'definition' => self::broker()],
+            'service_lead' => ['name' => 'طلب خدمة أو عرض', 'description' => 'لأي نشاط: الاسم والجوال والخدمة المطلوبة والوقت المناسب للتواصل.', 'definition' => self::service()],
+            'appointment_request' => ['name' => 'طلب موعد', 'description' => 'لأي نشاط: يوم ووقت مفضّلان وملاحظة، بلا أسئلة عقارية.', 'definition' => self::appointment()],
             'general_contact' => ['name' => 'تواصل عام', 'description' => 'اسم وجوال ورسالة. للاستفسارات التي لا تخص مشروعًا بعينه.', 'definition' => self::contact()],
         ];
     }
@@ -177,6 +179,40 @@ final class FormTemplates
 
         return self::wrap('تواصل معنا', 'اكتب لنا وسنردّ عليك.', 'أرسل', $fields, [
             self::section(null, [[['name'], ['mobile']], [['email']], [['message']]]),
+        ]);
+    }
+
+    private static function service(): array
+    {
+        $fields = [
+            self::f('name', 'text', 'الاسم', 'lead.full_name', ['required' => true]),
+            self::f('mobile', 'phone', 'رقم الجوال', 'lead.phone', ['required' => true]),
+            self::f('email', 'email', 'البريد الإلكتروني', 'lead.email'),
+            self::f('city', 'text', 'المدينة', 'lead.city'),
+            self::f('service', 'select', 'ما الذي تحتاجه؟', 'custom.requested_service', ['options' => [['value' => 'quote', 'label' => 'عرض سعر'], ['value' => 'info', 'label' => 'معلومات'], ['value' => 'demo', 'label' => 'تجربة أو عرض توضيحي'], ['value' => 'other', 'label' => 'غير ذلك']]]),
+            self::f('best_time', 'select', 'أنسب وقت للتواصل', 'custom.best_time_to_call', ['options' => [['value' => 'morning', 'label' => 'صباحًا'], ['value' => 'afternoon', 'label' => 'عصرًا'], ['value' => 'evening', 'label' => 'مساءً']]]),
+            self::f('message', 'textarea', 'تفاصيل إضافية', 'custom.message', ['validation' => ['max_length' => 600]]),
+            ...self::hidden(),
+        ];
+
+        return self::wrap('اطلب عرضك', 'اترك بياناتك وسنتواصل معك في الوقت المناسب لك.', 'اطلب الآن', $fields, [
+            self::section(null, [[['name'], ['mobile']], [['email'], ['city']], [['service'], ['best_time']], [['message']]]),
+        ]);
+    }
+
+    private static function appointment(): array
+    {
+        $fields = [
+            self::f('name', 'text', 'الاسم', 'lead.full_name', ['required' => true]),
+            self::f('mobile', 'phone', 'رقم الجوال', 'lead.phone', ['required' => true]),
+            self::f('day', 'date', 'اليوم المفضّل', 'custom.preferred_day', ['required' => true]),
+            self::f('time', 'select', 'الوقت المفضّل', 'custom.preferred_time', ['options' => [['value' => 'morning', 'label' => 'صباحًا'], ['value' => 'afternoon', 'label' => 'عصرًا'], ['value' => 'evening', 'label' => 'مساءً']]]),
+            self::f('note', 'textarea', 'ملاحظات', 'custom.appointment_note'),
+            ...self::hidden(),
+        ];
+
+        return self::wrap('احجز موعدك', 'اختر اليوم والوقت المناسبين وسنؤكد معك.', 'احجز الموعد', $fields, [
+            self::section(null, [[['name'], ['mobile']], [['day'], ['time']], [['note']]]),
         ]);
     }
 }

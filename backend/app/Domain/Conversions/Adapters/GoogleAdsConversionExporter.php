@@ -55,11 +55,14 @@ class GoogleAdsConversionExporter extends AbstractConversionExporter
 
         return [
             'conversions' => [array_filter([
+                // One conversion action per outcome: qualified and sold are different signals, and sending both to one
+                // action would make Google count them as the same conversion.
                 'conversionAction' => 'customers/'.($credentials['customer_id'] ?? '')
-                    .'/conversionActions/'.($credentials['conversion_action_id'] ?? ''),
+                    .'/conversionActions/'.($credentials['conversion_action_'.$export->event->value]
+                        ?? ($export->event->value === 'won' ? ($credentials['conversion_action_id'] ?? '') : '')),
                 'conversionDateTime' => $export->occurred_at->format('Y-m-d H:i:sP'),
                 // Google's deduplication key: the same order id is one conversion.
-                'orderId' => 'leadflow-'.$export->id,
+                'orderId' => $export->externalEventId(),
                 'conversionValue' => $export->value,
                 'currencyCode' => $export->currency,
                 'gclid' => $lead->click_id,

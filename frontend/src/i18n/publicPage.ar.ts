@@ -4,7 +4,7 @@ export const publicPageAr = {
     whatsappMessage: 'مرحبًا، أنا مهتم بمشروع {{project}}',
     byDeveloper: 'من تطوير {{name}}', privacy: 'الخصوصية', terms: 'الشروط',
     cta: { form: 'سجل اهتمامك', whatsapp: 'تواصل عبر واتساب', phone: 'اتصل الآن' },
-    facts: { location: 'الموقع', project_type: 'نوع المشروع', price_from: 'الأسعار تبدأ من', unit_types: 'أنواع الوحدات', delivery: 'التسليم' },
+    facts: { location: 'الموقع', project_type: 'نوع المشروع', price_from: 'الأسعار تبدأ من', unit_types: 'أنواع الوحدات', delivery: 'التسليم', offer: 'العرض', service_area: 'منطقة الخدمة', hours: 'ساعات العمل' },
   },
   public: {
     unavailable: 'هذه الصفحة غير متاحة.',

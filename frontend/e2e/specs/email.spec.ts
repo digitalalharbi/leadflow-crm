@@ -86,26 +86,22 @@ test.describe('Email settings', () => {
     const card = page.getByTestId('email-settings')
     await expect(card).toBeVisible()
     await expect(page.getByTestId('email-state')).toBeVisible()
-    await expect(page.getByTestId('email-password')).toHaveValue('')
+    await expect(page.getByTestId('email-password')).toHaveCount(0)
     // A test cannot be sent before there is a server to test.
     await expect(page.getByTestId('email-test')).toBeDisabled()
   })
 
-  test('a saved password is stored and never read back', async ({ page }) => {
+  test('a workspace with no server password is sent to mailbox approval, with no password field', async ({ page }) => {
     await authenticateAs(page, ALPHA.admin.email)
     await page.goto('/integrations')
     await page.getByTestId('toggle-integration-detail').click()
 
-    await page.getByTestId('email-host').fill('smtp.customer.test')
-    await page.getByTestId('email-username').fill('apikey')
-    await page.getByTestId('email-password').fill('a-very-secret-password')
+    await expect(page.getByTestId('email-use-mailbox')).toBeVisible()
+    await expect(page.getByTestId('email-host')).toHaveCount(0)
+    await expect(page.getByTestId('email-password')).toHaveCount(0)
     await page.getByTestId('email-from-address').fill('sales@customer.test')
     await page.getByTestId('email-save').click()
-
     await expect(page.getByText('تم الحفظ.')).toBeVisible()
-    await expect(page.getByTestId('email-password')).toHaveValue('')
-    await expect(page.locator('body')).not.toContainText('a-very-secret-password')
-    // Entered, not proven: the word is the ladder's, never "connected".
     await expect(page.getByTestId('email-state')).not.toContainText('متصل')
   })
 

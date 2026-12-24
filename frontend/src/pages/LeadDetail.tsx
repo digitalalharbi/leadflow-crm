@@ -37,6 +37,7 @@ import { ScoreRing } from '@/components/leads/ScoreRing'
 import { ChartCard, LeadJourney, buildJourney, humaniseDuration, platformColor } from '@/components/charts'
 import { QualificationCard, QualificationDrawer } from '@/components/leads/QualificationCard'
 import { ProjectAnswers } from '@/components/leads/ProjectAnswers'
+import { ContactCard } from '@/components/leads/ContactCard'
 import { LeadMessaging, rememberedChannel } from '@/components/email/LeadMessaging'
 import { cn } from '@/lib/cn'
 import { CLASSIFICATION_COLOR } from '@/components/visual/classification'
@@ -44,6 +45,7 @@ import { StageTrack } from '@/components/lead/StageTrack'
 import { NextActionBanner } from '@/components/lead/NextActionBanner'
 import { SlaRing } from '@/components/leads/SlaRing'
 import { AppointmentDialog } from '@/components/lead/AppointmentDialog'
+import { OpportunityCard } from '@/components/lead/OpportunityCard'
 import { AppointmentsPanel, CallsPanel, SourceChain } from '@/components/lead/SidePanels'
 import { AutomationStatus, Engagement, WhyThisLead } from '@/components/lead/WorkspaceSide'
 import { LeadFormDrawer } from '@/components/leads/LeadFormDrawer'
@@ -654,6 +656,8 @@ export function LeadDetailPage() {
             <LeadMessaging lead={lead} channel={channel} onChannel={setChannel} />
           </div>
 
+          <OpportunityCard leadId={lead.id} version={dataUpdatedAt} />
+
           <Card>
             <div className="px-4 pt-4">
               <Tabs
@@ -747,6 +751,7 @@ export function LeadDetailPage() {
           <WhyThisLead lead={lead} signals={data.signals ?? []} />
           <ConversationCard leadId={lead.id} conversation={data.conversation} />
           <AutomationStatus lead={lead} onShowSteps={() => { setHistory('automation'); document.querySelector('[data-testid="history-tabs"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }} />
+          {data.contact && <ContactCard contact={data.contact} />}
           <Engagement lead={lead} />
           <QualificationCard lead={lead} gaps={data.qualification_gaps} />
           <ProjectAnswers lead={lead} />

@@ -3,11 +3,16 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Access\Permissions;
+use App\Domain\Tracking\CampaignLinkBoard;
+use App\Domain\Tracking\DestinationGuard;
 use App\Domain\Tracking\EventType;
 use App\Domain\Tracking\LinkAnalytics;
+use App\Domain\Tracking\LinkBreakdown;
 use App\Domain\Tracking\LinkHealth;
+use App\Domain\Tracking\LinkRevisions;
 use App\Domain\Tracking\LinkStats;
 use App\Domain\Tracking\QrCode;
+use App\Domain\Tracking\TestToken;
 use App\Domain\Tracking\TrackingLinks;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\TrackingLinkResource;
@@ -20,6 +25,7 @@ use App\Models\Project;
 use App\Models\Property;
 use App\Models\TrackingEvent;
 use App\Models\TrackingLink;
+use App\Models\TrackingLinkRevision;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Support\ApiResponse;
@@ -39,7 +45,7 @@ class TrackingLinkController extends Controller
 {
     private const WITH = ['landingForm:id,uuid,name,status', 'partner:id,uuid,name,type', 'project:id,uuid,name', 'property:id,uuid,code', 'campaign:id,uuid,name', 'ad:id,uuid,name', 'creative:id,uuid,name', 'rep:id,uuid,name'];
 
-    public function __construct(private TrackingLinks $links, private LinkStats $stats, private AuditLogger $audit, private LinkAnalytics $analytics, private LinkHealth $health) {}
+    public function __construct(private TrackingLinks $links, private LinkStats $stats, private AuditLogger $audit, private LinkAnalytics $analytics, private LinkHealth $health, private DestinationGuard $guard, private LinkRevisions $revisions) {}
 
     public function index(Request $request)
     {
@@ -49,6 +55,7 @@ class TrackingLinkController extends Controller
             'channel' => ['nullable', Rule::in(TrackingLink::CHANNELS)],
             'kind' => ['nullable', Rule::in(TrackingLink::KINDS)],
             'project_id' => ['nullable', 'uuid'],
+            'campaign_id' => ['nullable', 'uuid'],
             'active' => ['nullable', 'boolean'],
             'days' => ['nullable', 'integer', 'min:1', 'max:365'],
         ]);
@@ -57,14 +64,20 @@ class TrackingLinkController extends Controller
             ->when($f['channel'] ?? null, fn ($q, $v) => $q->where('channel', $v))
             ->when($f['kind'] ?? null, fn ($q, $v) => $q->where('kind', $v))
             ->when($f['project_id'] ?? null, fn ($q, $uuid) => $q->whereIn('project_id', Project::where('uuid', $uuid)->select('id')))
+            ->when($f['campaign_id'] ?? null, fn ($q, $uuid) => $q->whereIn('campaign_id', Campaign::where('uuid', $uuid)->select('id')))
             ->when(isset($f['active']), fn ($q) => $q->where('is_active', (bool) $f['active']))
             ->latest('id')->limit(300)->get();
 
-        $stats = $this->stats->for($links->pluck('id')->all(), isset($f['days']) ? now()->subDays((int) $f['days'])->startOfDay() : null);
+        $since = isset($f['days']) ? now()->subDays((int) $f['days'])->startOfDay() : null;
+        $stats = $this->stats->for($links->pluck('id')->all(), $since);
+        $breakdown = app(LinkBreakdown::class)->for($links->pluck('id')->all(), $since);
+        $rows = $links->map(fn (TrackingLink $l) => (new TrackingLinkResource($l))->resolve() + ['stats' => $stats[$l->id] + $breakdown[$l->id]])->values();
 
         return ApiResponse::success([
-            'links' => $links->map(fn (TrackingLink $l) => (new TrackingLinkResource($l))->resolve() + ['stats' => $stats[$l->id]])->values(),
+            'links' => $rows,
+            'campaigns' => app(CampaignLinkBoard::class)->build($rows->all()),
             'channels' => TrackingLink::CHANNELS,
+            'destination_types' => DestinationGuard::TYPES,
         ]);
     }
 
@@ -73,7 +86,7 @@ class TrackingLinkController extends Controller
         $link = TrackingLink::where('uuid', $uuid)->with(self::WITH)->firstOrFail();
         $this->authorize('view', $link);
 
-        $recent = TrackingEvent::where('tracking_link_id', $link->id)->latest('occurred_at')->latest('id')->limit(25)->get()
+        $recent = TrackingEvent::where('tracking_link_id', $link->id)->whereNotIn('event_type', ['redirect', 'filtered_click'])->latest('occurred_at')->latest('id')->limit(25)->get()
             ->map(fn (TrackingEvent $e) => [
                 'type' => $e->event_type, 'at' => $e->occurred_at->toIso8601String(), 'device' => $e->device, 'browser' => $e->browser,
                 'referrer' => $e->referrer, 'lead_id' => $e->lead_id ? $e->lead()->withoutGlobalScopes()->value('uuid') : null,
@@ -121,7 +134,7 @@ class TrackingLinkController extends Controller
         $from = now()->subDays($days - 1)->startOfDay();
         $to = now()->endOfDay();
 
-        $recent = TrackingEvent::where('tracking_link_id', $link->id)->latest('occurred_at')->latest('id')->limit(20)->get()
+        $recent = TrackingEvent::where('tracking_link_id', $link->id)->whereNotIn('event_type', ['redirect', 'filtered_click'])->latest('occurred_at')->latest('id')->limit(20)->get()
             ->map(fn (TrackingEvent $e) => [
                 'event' => EventType::from($e->event_type)->canonical(), 'at' => $e->occurred_at->toIso8601String(), 'device' => $e->device,
                 'lead_id' => $e->lead_id ? $e->lead()->withoutGlobalScopes()->value('uuid') : null,
@@ -143,7 +156,9 @@ class TrackingLinkController extends Controller
         // Held to some projects: a link belongs to one of them, or it would be nobody's they can see.
         abort_if($request->user()->isProjectScoped() && blank($request->input('project_id')), 422, 'Choose a project.');
 
-        $link = $this->links->create($this->validated($request), $request->user()->id);
+        $data = $this->destination($this->validated($request), null, $request->user());
+        $link = $this->links->create($data, $request->user()->id);
+        $this->revisions->record($link, $request->user()->id, [], ['name' => $link->name, 'destination_type' => $link->destination_type, 'destination_url' => $link->destination_url, 'channel' => $link->channel], null, 'created');
         $this->audit->log('tracking_link.created', $request->user(), $link, ['after' => ['name' => $link->name, 'channel' => $link->channel, 'token' => $link->token]]);
 
         return ApiResponse::created(['link' => new TrackingLinkResource($link->load(self::WITH))]);
@@ -154,11 +169,53 @@ class TrackingLinkController extends Controller
         $link = TrackingLink::where('uuid', $uuid)->firstOrFail();
         $this->authorize('update', $link);
 
-        $before = $link->only(['name', 'channel', 'project_id', 'campaign_id', 'ad_id', 'is_active', 'destination_url']);
-        $link->update($this->validated($request, partial: true));
+        $watched = ['name', 'channel', 'project_id', 'campaign_id', 'ad_id', 'creative_id', 'is_active', 'destination_type', 'destination_url', 'landing_form_id', 'mode', 'wa_number', 'wa_text', 'link_source', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
+        $before = $link->only($watched);
+        $reason = $request->validate(['reason' => ['nullable', 'string', 'max:200']])['reason'] ?? null;
+        $data = $this->destination($this->validated($request, partial: true), $link, $request->user());
+
+        // The project a link credits is the one thing an edit may not move once it has earned anything: that would re-credit the past.
+        if (array_key_exists('project_id', $data) && $data['project_id'] !== $link->project_id && TrackingEvent::where('tracking_link_id', $link->id)->exists()) {
+            abort(422, 'A link that has already been used cannot move to another project. Make a new link.');
+        }
+
+        $link->update($data);
+        $this->revisions->record($link, $request->user()->id, $before, $link->only($watched), $reason);
         $this->audit->log('tracking_link.updated', $request->user(), $link, ['before' => $before, 'after' => $link->only(array_keys($before))]);
 
         return ApiResponse::success(['link' => new TrackingLinkResource($link->refresh()->load(self::WITH))]);
+    }
+
+    /** What was changed on a link, newest first. */
+    public function revisions(string $uuid)
+    {
+        $link = TrackingLink::where('uuid', $uuid)->firstOrFail();
+        $this->authorize('view', $link);
+
+        $rows = TrackingLinkRevision::where('tracking_link_id', $link->id)->with('user:id,uuid,name')->orderByDesc('id')->limit(50)->get()
+            ->map(fn (TrackingLinkRevision $r) => ['id' => $r->id, 'revision' => $r->revision, 'action' => $r->action, 'at' => $r->created_at->toIso8601String(), 'by' => $r->user?->name, 'reason' => $r->reason, 'changes' => $r->changes]);
+
+        return ApiResponse::success(['revisions' => $rows, 'revision' => $link->revision]);
+    }
+
+    /**
+     * The safe test: where the link goes right now, and a way to open it that is not counted. Nothing is fetched from
+     * here — a server that follows addresses a person typed is a server that can be pointed inward.
+     */
+    public function test(string $uuid)
+    {
+        $link = TrackingLink::where('uuid', $uuid)->firstOrFail();
+        $this->authorize('view', $link);
+
+        $resolved = $this->links->destination($link, '', null, []);
+        $allowed = $this->guard->allowsRedirect($link, $resolved);
+
+        return ApiResponse::success(['test' => [
+            'live' => $link->isLive(), 'allowed' => $allowed, 'type' => $link->destination_type,
+            'host' => parse_url($resolved, PHP_URL_HOST) ?: parse_url($resolved, PHP_URL_SCHEME),
+            'resolved_url' => $allowed ? $resolved : null,
+            'open_url' => $link->isLive() && $allowed ? $link->url().'?mt_test='.TestToken::for($link->token) : null,
+        ]]);
     }
 
     public function destroy(Request $request, string $uuid)
@@ -196,7 +253,16 @@ class TrackingLinkController extends Controller
             'placement' => ['nullable', Rule::in(TrackingLink::PLACEMENTS)],
             'landing_page' => ['nullable', 'string', 'max:160'],
             'branch' => ['nullable', 'string', 'max:120'],
-            'destination_url' => ['nullable', 'string', 'max:2000', 'regex:#^(https?://|tel:|mailto:)#i'],
+            'destination_type' => ['sometimes', Rule::in(DestinationGuard::TYPES)],
+            'destination_url' => ['nullable', 'string', 'max:2000', 'regex:#^https?://#i'],
+            'whatsapp_number' => ['nullable', 'string', 'max:30'],
+            'whatsapp_text' => ['nullable', 'string', 'max:240'],
+            'link_source' => ['nullable', 'array'],
+            'link_source.platform' => ['nullable', 'string', 'max:40'],
+            'link_source.account' => ['nullable', 'string', 'max:160'],
+            'link_source.campaign' => ['nullable', 'string', 'max:160'],
+            'link_source.adset' => ['nullable', 'string', 'max:160'],
+            'link_source.ad' => ['nullable', 'string', 'max:160'],
             'utm_source' => ['nullable', 'string', 'max:255'],
             'utm_medium' => ['nullable', 'string', 'max:255'],
             'utm_campaign' => ['nullable', 'string', 'max:255'],
@@ -219,6 +285,71 @@ class TrackingLinkController extends Controller
         if (isset($data['expires_at'])) {
             $data['expires_at'] = Carbon::parse($data['expires_at']);
         }
+
+        return $data;
+    }
+
+    /**
+     * Turns what the marketer chose into what the link stores: the destination type decides where the address comes
+     * from, and only these four ways exist. A WhatsApp chat is built here from a number; a page or form is ours; a web
+     * address must be on a host the workspace approved. The source the marketer declares is kept as a declaration.
+     *
+     * @param  array<string,mixed>  $data
+     * @return array<string,mixed>
+     */
+    private function destination(array $data, ?TrackingLink $link, User $user): array
+    {
+        $has = fn (string $k) => array_key_exists($k, $data);
+
+        if ($has('link_source')) {
+            $source = array_filter((array) $data['link_source'], fn ($v) => filled($v));
+            $data['link_source'] = $source === [] ? null : $source + ['declared_by' => $user->id, 'declared_at' => now()->toIso8601String()];
+        }
+
+        $type = $data['destination_type'] ?? $link?->destination_type;
+
+        // A link sent with an address and no type is a web link: it is checked like one.
+        if ($type === null && ($has('destination_url') || $link === null && ! $has('landing_form_id') && ! $has('whatsapp_number')) && filled($data['destination_url'] ?? $link?->destination_url)) {
+            $type = 'web';
+        }
+
+        if ($type === null || ($link !== null && ! $has('destination_type') && ! $has('destination_url') && ! $has('whatsapp_number') && ! $has('whatsapp_text') && ! $has('landing_form_id'))) {
+            unset($data['whatsapp_number'], $data['whatsapp_text']);
+
+            return $data;
+        }
+
+        $data['destination_type'] = $type;
+
+        switch ($type) {
+            case 'whatsapp':
+                $number = $this->guard->whatsappNumber((string) ($data['whatsapp_number'] ?? ($link?->wa_number ? '+'.$link->wa_number : '')));
+                $ref = $link?->wa_ref ?? $this->guard->newRef();
+                $text = array_key_exists('whatsapp_text', $data) ? $data['whatsapp_text'] : $link?->wa_text;
+                $data['mode'] = 'redirect';
+                $data['wa_number'] = $number;
+                $data['wa_text'] = $text;
+                $data['wa_ref'] = $ref;
+                $data['landing_form_id'] = null;
+                $data['destination_url'] = $this->guard->whatsappUrl($number, $text, $ref);
+                break;
+
+            case 'landing_page':
+            case 'form':
+                $formId = $has('landing_form_id') ? $data['landing_form_id'] : $link?->landing_form_id;
+                abort_if($formId === null, 422, 'Choose a page or form.');
+                $data['landing_form_id'] = $formId;
+                $data['mode'] = 'landing';
+                $data['destination_url'] = null;
+                break;
+
+            default:   // web
+                $data['mode'] = 'redirect';
+                $data['landing_form_id'] = null;
+                $data['destination_url'] = $this->guard->web((string) ($data['destination_url'] ?? $link?->destination_url ?? ''));
+        }
+
+        unset($data['whatsapp_number'], $data['whatsapp_text']);
 
         return $data;
     }

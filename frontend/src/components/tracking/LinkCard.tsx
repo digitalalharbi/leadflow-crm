@@ -1,4 +1,4 @@
-import { BarChart3, Copy, Eye, HandCoins, MousePointerClick, QrCode, TrendingUp, Users } from 'lucide-react'
+import { BarChart3, Copy, Eye, HandCoins, MousePointerClick, QrCode, Trophy, TrendingUp, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { platformColor } from '@/components/charts'
 import { formatMoneyCompact, formatNumber } from '@/lib/format'
@@ -10,7 +10,7 @@ import { cn } from '@/lib/cn'
  * One link: what it is for, how many people it drew, how many became leads and sales.
  * The three numbers that matter are large; the URL is one press from the clipboard.
  */
-export function LinkCard({ link, onOpen, onCopy, onQr, onAnalytics }: { link: TrackingLink; onOpen: () => void; onCopy: () => void; onQr?: () => void; onAnalytics?: () => void }) {
+export function LinkCard({ link, onOpen, onCopy, onQr, onAnalytics, ahead }: { link: TrackingLink; onOpen: () => void; onCopy: () => void; onQr?: () => void; onAnalytics?: () => void; ahead?: boolean }) {
   const { t, i18n } = useTranslation()
   const Icon = CHANNEL_ICON[link.channel]
   const color = CHANNEL_PLATFORM[link.channel] ? platformColor(CHANNEL_PLATFORM[link.channel]) : 'var(--color-ink-muted)'
@@ -38,6 +38,15 @@ export function LinkCard({ link, onOpen, onCopy, onQr, onAnalytics }: { link: Tr
         </span>
       </div>
 
+      {(ahead || link.destination_type || link.link_source) && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[0.75rem] font-bold">
+          {ahead && <span className="inline-flex items-center gap-1 rounded-full bg-[var(--brand)] px-2 py-0.5 text-[var(--brand-ink)]" data-testid={`ahead-${link.token}`}><Trophy className="size-3" aria-hidden />{t('linkCentre.board.ahead')}</span>}
+          {link.destination_type && <span className="rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5" data-testid={`dest-${link.token}`}>{t(`linkCentre.type.${link.destination_type}`)}</span>}
+          {link.link_source && <span className="rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5" title={t('linkCentre.source.tip')} data-testid={`declared-${link.token}`}>{t('linkCentre.source.declared')}</span>}
+          {link.provider_campaign_matched && <span className="rounded-full bg-[color-mix(in_srgb,var(--color-success)_16%,transparent)] px-2 py-0.5 text-[var(--color-success)]" title={t('linkCentre.source.matchedTip')} data-testid={`matched-${link.token}`}>{t('linkCentre.source.matched')}</span>}
+        </div>
+      )}
+
       <dl className="mt-3 grid grid-cols-4 gap-2 text-center">
         {([
           [MousePointerClick, 'clicks', s.clicks], [Eye, 'visitors', s.visitors], [Users, 'leads', s.leads], [TrendingUp, 'won', s.won],
@@ -49,6 +58,8 @@ export function LinkCard({ link, onOpen, onCopy, onQr, onAnalytics }: { link: Tr
           </div>
         ))}
       </dl>
+
+      <DeviceSplit stats={s} />
 
       <div className="mt-3 flex items-center justify-between gap-2">
         <button type="button" onClick={onCopy} data-testid={`copy-link-${link.token}`}
@@ -70,5 +81,23 @@ export function LinkCard({ link, onOpen, onCopy, onQr, onAnalytics }: { link: Tr
         {s.revenue > 0 && <span className="text-[0.9375rem] font-extrabold tabular-nums" dir="ltr">{formatMoneyCompact(s.revenue, 'SAR', i18n.language)}</span>}
       </div>
     </li>
+  )
+}
+
+const DEVICE_COLOR = { mobile: 'var(--brand)', desktop: 'var(--color-ink-muted)', tablet: 'var(--color-warning)', unknown: 'var(--color-border)' } as const
+
+/** Who tapped, as one bar: phone, computer, tablet — drawn only when there is something to split. */
+function DeviceSplit({ stats }: { stats: TrackingLink['stats'] }) {
+  const { t, i18n } = useTranslation()
+  const d = stats.devices
+  const total = d ? d.mobile + d.desktop + d.tablet + d.unknown : 0
+  if (!d || total === 0) return null
+
+  return (
+    <div className="mt-2" data-testid="device-split">
+      <div className="flex h-1.5 overflow-hidden rounded-full bg-[var(--color-surface-muted)]" role="img" aria-label={t('linkCentre.stat.devices')}>
+        {(['mobile', 'desktop', 'tablet', 'unknown'] as const).filter((k) => d[k] > 0).map((k) => <span key={k} style={{ width: `${(d[k] / total) * 100}%`, background: DEVICE_COLOR[k] }} title={`${t(`linkCentre.stat.device.${k}`)} ${formatNumber(d[k], i18n.language)}`} />)}
+      </div>
+    </div>
   )
 }

@@ -124,4 +124,18 @@ return [
         'max_body_bytes' => (int) env('WEBHOOK_MAX_BODY_BYTES', 65536),
         'rate_limit_per_minute' => (int) env('WEBHOOK_RATE_LIMIT_PER_MINUTE', 120),
     ],
+    /*
+     * Sending sales outcomes (qualified / appointment / sale) back to an ad platform. Off everywhere until the owner
+     * has confirmed, per platform, that the platform officially accepts that event for the account type in use
+     * (AWAITING_PROVIDER_APPROVAL). The console switch `outcome_feedback.<platform>` feeds these.
+     */
+    'outcome_feedback' => [
+        'meta' => (bool) env('OUTCOME_FEEDBACK_META', false),
+        'google_ads' => (bool) env('OUTCOME_FEEDBACK_GOOGLE_ADS', false),
+        'tiktok' => (bool) env('OUTCOME_FEEDBACK_TIKTOK', false),
+        'snapchat' => (bool) env('OUTCOME_FEEDBACK_SNAPCHAT', false),
+        'linkedin' => (bool) env('OUTCOME_FEEDBACK_LINKEDIN', false),
+        'x' => (bool) env('OUTCOME_FEEDBACK_X', false),
+    ],
+
 ];

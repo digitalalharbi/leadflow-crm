@@ -6,6 +6,7 @@ use App\Domain\Campaigns\AdOAuth;
 use App\Domain\Integrations\IntegrationCapabilities;
 use App\Domain\Integrations\MetaOAuth;
 use App\Domain\Mail\Mailbox\MailboxOAuth;
+use App\Domain\Platform\AppRotation;
 use App\Domain\Platform\PlatformAppCheck;
 use App\Domain\Platform\PlatformAudit;
 use App\Domain\Platform\PlatformSettings;
@@ -123,6 +124,19 @@ class PlatformSettingsController extends Controller
         // A key that already had a console value is being replaced: that is a rotation, and the trail says so.
         $rotated = array_values(array_intersect(array_keys($clean), PlatformSetting::query()->whereIn('key', array_keys($clean))->pluck('key')->all()));
 
+        // An app id handed to a different value ends every grant made under the old one; a secret alone does not.
+        // Compared before anything is written, against what is in force now (console or server), never shown.
+        $this->settings->apply();
+        $idChanged = [];
+        foreach (array_keys(AppRotation::idKeys()) as $idKey) {
+            if (isset($clean[$idKey])) {
+                $current = (string) config(PlatformSettings::REGISTRY[$idKey][2][0]);
+                if ($current !== '' && $current !== $clean[$idKey]) {
+                    $idChanged[] = $idKey;
+                }
+            }
+        }
+
         foreach ($clean as $key => $text) {
             $this->settings->put($key, $text, $request->user()->id);
             $set[] = $key;
@@ -131,8 +145,10 @@ class PlatformSettingsController extends Controller
             $this->settings->forget($key);
         }
 
+        $reapproval = $idChanged === [] ? [] : app(AppRotation::class)->reapprove($idChanged);
+
         if ($set || $cleared) {
-            $this->audit->log('platform.settings.updated', $request->user(), null, null, ['set' => $set, 'cleared' => $cleared, 'rotated' => $rotated]);
+            $this->audit->log('platform.settings.updated', $request->user(), null, null, ['set' => $set, 'cleared' => $cleared, 'rotated' => $rotated, 'reapproval' => $reapproval]);
         }
 
         return ApiResponse::success([

@@ -17,7 +17,13 @@ class MyDayController extends Controller
     {
         $this->authorize('viewAny', Lead::class);
 
-        return ApiResponse::success($this->day->board($request->user()));
+        $filters = $request->validate([
+            'project' => ['sometimes', 'nullable', 'uuid'],
+            'owner' => ['sometimes', 'nullable', 'uuid'],
+            'priority' => ['sometimes', 'boolean'],
+        ]);
+
+        return ApiResponse::success($this->day->board($request->user(), $filters));
     }
 
     /** Every person's queue health. Only for those who see every lead: a rep has no business reading a colleague's day. */

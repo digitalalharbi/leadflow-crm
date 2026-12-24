@@ -53,6 +53,7 @@ use Illuminate\Database\Eloquent\Builder;
  *   not_qualified      open and qualification_status = 'not_qualified' (a person or a rule said no, with a reason).
  *   needs_review       open and qualification_status = 'needs_review' (the rules could not decide).
  *   unassessed         open and not judged yet: 'unqualified' or 'partially_qualified'.
+ *   ready              open and the customer is visit-ready or reservation-ready: the customers to act on now.
  *
  * The contact-coverage rules are COHORT rules (they count a lead whatever its stage is now) and never include
  * imported history. They read the two clocks a person sets, never an automatic message:
@@ -102,7 +103,7 @@ final class LeadCounters
         'hot', 'awaiting_contact', 'uncontacted', 'overdue', 'needs_follow_up', 'priority', 'unassigned',
         'replied', 'wrong_fit', 'attention', 'attention_all', 'open', 'reply_waiting', 'due_later_today',
         'hot_unassigned', 'no_reply_48h', 'due_today', 'mine_today',
-        'not_qualified', 'needs_review', 'unassessed',
+        'not_qualified', 'needs_review', 'unassessed', 'ready',
         'attempted', 'unattempted', 'reached', 'attempted_in_target', 'cohort_qualified', 'cohort_visit', 'cohort_won',
     ];
 
@@ -155,6 +156,7 @@ final class LeadCounters
             'not_qualified' => "({$open} and leads.qualification_status = 'not_qualified')",
             'needs_review' => "({$open} and leads.qualification_status = 'needs_review')",
             'unassessed' => "({$open} and leads.qualification_status in ('unqualified','partially_qualified'))",
+            'ready' => "({$open} and leads.interest_level in ('visit_ready','reservation_ready'))",
             'stalled' => PipelineOverview::stalledSql(),
             // Coming toward us: interested or better, and still open.
             'interested' => "({$open} and leads.interest_level in ('interested','hot','visit_ready','reservation_ready'))",

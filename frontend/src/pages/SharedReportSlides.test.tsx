@@ -17,11 +17,12 @@ const data: SharedReportData = {
 describe('a report opens as a page and reads as slides', () => {
   beforeEach(async () => { await i18n.changeLanguage('ar') })
 
-  it('shows every section as a page by default, with no slide controls', () => {
+  it('shows the first tab as a page by default, with no slide controls', () => {
     renderWithProviders(<ReportView data={data} />)
     expect(screen.getByTestId('shared-view-page')).toHaveAttribute('aria-checked', 'true')
     expect(screen.queryByTestId('shared-slides-nav')).toBeNull()
-    expect(document.querySelectorAll('[data-section]:not(.hidden)').length).toBe(3)
+    expect(document.querySelectorAll('[data-section]:not(.hidden)').length).toBe(2)
+    expect(document.querySelectorAll('[data-section]').length).toBe(3)
   })
 
   it('slides show one section at a time and move with next and previous', () => {
@@ -80,5 +81,51 @@ describe('a reader narrows a shared report to a platform', () => {
     renderWithProviders(<ReportView data={{ ...data, report: { ...data.report, allow_download: true } }} download={{ token: 't' }} />)
     expect(screen.getByTestId('shared-download-xlsx')).toBeInTheDocument()
     expect(screen.getByTestId('shared-download-csv')).toBeInTheDocument()
+  })
+})
+
+describe('tabs, period and refresh on a shared report', () => {
+  beforeEach(async () => { await i18n.changeLanguage('ar') })
+
+  const live: SharedReportData = { ...data, report: { ...data.report, days: 30, period_options: [7, 30], period_picked: 30 } }
+
+  it('offers only the tabs that have sections, and switching shows that tab', () => {
+    renderWithProviders(<ReportView data={live} />)
+    expect(screen.getByTestId('shared-tabs-summary')).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByTestId('shared-tabs-campaigns')).toBeInTheDocument()
+    expect(screen.queryByTestId('shared-tabs-team')).toBeNull()
+    expect(screen.queryByTestId('shared-tabs-pages')).toBeNull()
+    fireEvent.click(screen.getByTestId('shared-tabs-campaigns'))
+    const shown = [...document.querySelectorAll('[data-section]:not(.hidden)')].map((n) => n.getAttribute('data-section'))
+    expect(shown).toEqual(['platforms'])
+  })
+
+  it('a report whose sections share one tab shows no tab bar', () => {
+    renderWithProviders(<ReportView data={{ ...live, sections: ['kpi_volume', 'funnel'] }} />)
+    expect(screen.queryByTestId('shared-tabs')).toBeNull()
+  })
+
+  it('a live report offers a shorter period and a refresh; the period asks the server', () => {
+    const onDays = vi.fn()
+    const onRefresh = vi.fn()
+    renderWithProviders(<ReportView data={live} days={0} onDays={onDays} onRefresh={onRefresh} />)
+    expect(screen.getByTestId('shared-days-30')).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(screen.getByTestId('shared-days-7'))
+    expect(onDays).toHaveBeenCalledWith(7)
+    fireEvent.click(screen.getByTestId('shared-days-30'))
+    expect(onDays).toHaveBeenLastCalledWith(0)
+    fireEvent.click(screen.getByTestId('shared-refresh'))
+    expect(onRefresh).toHaveBeenCalled()
+  })
+
+  it('a frozen snapshot has no period and no refresh, whatever the page is given', () => {
+    renderWithProviders(<ReportView data={{ ...live, snapshot: { generated_at: '2026-12-19' } }} days={0} onDays={vi.fn()} onRefresh={vi.fn()} />)
+    expect(screen.queryByTestId('shared-bar')).toBeNull()
+    expect(screen.queryByTestId('shared-refresh')).toBeNull()
+  })
+
+  it('shows the workspace logo when the workspace has its own colours', () => {
+    renderWithProviders(<ReportView data={{ ...live, workspace: { name: 'شركة', color: '#ff0000', logo_url: 'https://example.test/l.png' } }} />)
+    expect(screen.getByTestId('shared-logo')).toHaveAttribute('src', 'https://example.test/l.png')
   })
 })

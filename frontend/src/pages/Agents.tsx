@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Bot, FileBarChart, KeyRound, LineChart, Megaphone, Palette, Info, Plus, Users, Workflow, Send, ShieldOff, Sparkles, User as UserIcon, Wrench } from 'lucide-react'
+import { Bot, FileBarChart, LineChart, Megaphone, Palette, Info, Plus, Users, Workflow, Send, ShieldOff, Sparkles, User as UserIcon, Wrench } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, CardBody, Input, Modal, PageHeader, Tabs } from '@/components/ui'
+import { Button, Card, CardBody, PageHeader, Tabs } from '@/components/ui'
 import { CustomAgentsPanel } from '@/components/agents/CustomAgentsPanel'
 import { MemoryCard } from '@/components/agents/MemoryCard'
 import { MessageBlocks } from '@/components/agents/MessageBlocks'
 import {
-  AGENT_KEYS, forgetAiKey, saveAiKey, sendMessage, startConversation, useAiStatus, useConversations, useThread,
+  AGENT_KEYS, forgetAiKey, sendMessage, startConversation, useAiStatus, useConversations, useThread,
   type AgentKey, type ChatMessage,
 } from '@/features/agentChat'
 import { can, useAuth } from '@/stores/auth'
@@ -41,8 +41,6 @@ export function AgentsPage() {
   const [threadId, setThreadId] = useState<string | null>(null)
   const [agent, setAgent] = useState<AgentKey>('orchestrator')
   const [text, setText] = useState('')
-  const [keyOpen, setKeyOpen] = useState(false)
-  const [key, setKey] = useState('')
   const bottom = useRef<HTMLDivElement>(null)
 
   const ai = useAiStatus()
@@ -57,17 +55,6 @@ export function AgentsPage() {
       queryClient.setQueryData(['agent-thread', result.id], result)
       void queryClient.invalidateQueries({ queryKey: ['agent-conversations'] })
       void queryClient.invalidateQueries({ queryKey: ['proposals'] })
-    },
-    onError: (caught) => toast(translateError(caught), 'error'),
-  })
-
-  const storeKey = useMutation({
-    mutationFn: () => saveAiKey(key),
-    onSuccess: (status) => {
-      queryClient.setQueryData(['agent-ai'], status)
-      setKey('')
-      setKeyOpen(false)
-      toast(status.verified_at ? t('agentChat.keyOk') : (status.last_error ?? t('agentChat.keyFailed')), status.verified_at ? 'success' : 'error')
     },
     onError: (caught) => toast(translateError(caught), 'error'),
   })
@@ -115,22 +102,18 @@ export function AgentsPage() {
                 {ready ? t('agentChat.aiOn') : t('agentChat.aiOff')}
               </p>
               {ready ? (
-                <p className="truncate text-[0.875rem] text-[var(--color-ink-muted)]">{t(`agentChat.source.${ai.data?.source ?? 'platform'}`)}</p>
+                <p className="truncate text-[0.875rem] text-[var(--color-ink-muted)]" data-testid="ai-source">
+                  {t(`agentChat.source.${ai.data?.source ?? 'platform'}`)}
+                  {ai.data?.quota?.limit != null && <span dir="ltr"> · {ai.data.quota.used ?? 0} / {ai.data.quota.limit}</span>}
+                </p>
               ) : (
-                <span className="inline-flex" title={t('agentChat.aiOffHint')} aria-label={t('agentChat.aiOffHint')} role="img" data-testid="ai-off-hint">
+                <span className="inline-flex" title={t(`agentChat.reason.${ai.data?.quota?.reason ?? ai.data?.status.reason ?? 'platform_closed'}`, { defaultValue: t('agentChat.aiOffHint') })} aria-label={t('agentChat.aiOffHint')} role="img" data-testid="ai-off-hint">
                   <Info className="size-4 text-[var(--color-ink-subtle)]" aria-hidden />
                 </span>
               )}
               {ai.data?.last_error && <p className="text-[0.8125rem] text-[var(--color-danger)]">{ai.data.last_error}</p>}
-              {can.manageIntegrations(user) && (
-                <div className="flex gap-2">
-                  <Button size="sm" variant="outline" icon={<KeyRound className="size-4" />} onClick={() => setKeyOpen(true)} data-testid="ai-key-open">
-                    {ai.data?.source === 'workspace' ? t('agentChat.changeKey') : t('agentChat.addKey')}
-                  </Button>
-                  {ai.data?.source === 'workspace' && (
-                    <Button size="sm" variant="ghost" loading={dropKey.isPending} onClick={() => dropKey.mutate()}>{t('agentChat.removeKey')}</Button>
-                  )}
-                </div>
+              {can.manageIntegrations(user) && ai.data?.source === 'workspace' && (
+                <Button size="sm" variant="ghost" loading={dropKey.isPending} onClick={() => dropKey.mutate()} data-testid="ai-key-remove">{t('agentChat.removeKey')}</Button>
               )}
             </CardBody>
           </Card>
@@ -242,22 +225,6 @@ export function AgentsPage() {
           </form>
         </section>
       </div>
-
-      <Modal
-        open={keyOpen}
-        onClose={() => setKeyOpen(false)}
-        title={t('agentChat.keyTitle')}
-        description={t('agentChat.keyHint')}
-        size="sm"
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setKeyOpen(false)}>{t('common.cancel')}</Button>
-            <Button loading={storeKey.isPending} disabled={key.trim().length < 20} onClick={() => storeKey.mutate()} data-testid="ai-key-save">{t('adConnections.saveAndTest')}</Button>
-          </>
-        }
-      >
-        <Input label="Anthropic API key" type="password" autoComplete="off" dir="ltr" value={key} onChange={(e) => setKey(e.target.value)} data-testid="ai-key-input" />
-      </Modal>
     </>
   )
 }

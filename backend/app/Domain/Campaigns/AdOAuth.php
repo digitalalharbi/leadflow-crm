@@ -2,7 +2,9 @@
 
 namespace App\Domain\Campaigns;
 
+use App\Domain\Platform\ProviderKeys;
 use App\Models\AdConnection;
+use App\Support\OAuth1;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -13,7 +15,8 @@ use RuntimeException;
  *
  * The platform's own app (its id and secret) belongs to whoever runs «مهتم» and stays in the server's environment; only
  * the tokens a company's approval produces are stored for that company, encrypted. A platform with no app set up is not
- * offered. X signs differently (OAuth 1.0a) and is still set up by hand.
+ * offered. X signs with OAuth 1.0a: its consumer pair is the platform's (console) and each workspace approves through the
+ * three-legged flow below to get its own access pair.
  */
 class AdOAuth
 {
@@ -26,7 +29,10 @@ class AdOAuth
         'google_ads' => ['client_id', 'client_secret'],
         'snapchat' => ['client_id', 'client_secret'],
         'linkedin' => ['client_id', 'client_secret'],
+        'x' => ['consumer_key', 'consumer_secret'],
     ];
+
+    private const X_API = 'https://api.x.com';
 
     public static function supports(string $platform): bool
     {
@@ -63,8 +69,60 @@ class AdOAuth
             // Offline with a fresh consent: without both, Google gives no refresh token and the sync stops within the hour.
             'google_ads' => 'https://accounts.google.com/o/oauth2/v2/auth?'.http_build_query($common + ['scope' => self::GOOGLE_SCOPE, 'access_type' => 'offline', 'prompt' => 'consent']),
             'snapchat' => 'https://accounts.snapchat.com/login/oauth2/authorize?'.http_build_query($common + ['scope' => 'snapchat-marketing-api']),
+            // X's address needs a request token first (requestXToken); there is no code flow to build here.
+            'x' => throw new RuntimeException('x_uses_request_token'),
             'linkedin' => 'https://www.linkedin.com/oauth/v2/authorization?'.http_build_query($common + ['scope' => 'r_ads r_ads_reporting'.(config('integrations.linkedin.lead_sync') ? ' r_marketing_leadgen_automation' : '')]),
         };
+    }
+
+    /**
+     * X, first leg: a request token for this approval. X has no `state` parameter, so the caller keeps what it needs
+     * (who is approving) under the returned token and reads it back when X sends the browser home.
+     *
+     * @return array{token:string,secret:string,url:string}
+     *
+     * @throws RuntimeException with a reason code only
+     */
+    public function requestXToken(): array
+    {
+        [$key, $secret] = $this->app('x');
+        $url = self::X_API.'/oauth/request_token';
+        $header = OAuth1::header('POST', $url, [], (string) $key, (string) $secret, '', '', null, null, ['oauth_callback' => $this->redirectUri('x')]);
+        $reply = Http::withHeaders(['Authorization' => $header])->timeout(20)->post($url);
+        parse_str($reply->body(), $out);
+
+        if (! $reply->successful() || blank($out['oauth_token'] ?? null) || blank($out['oauth_token_secret'] ?? null) || ($out['oauth_callback_confirmed'] ?? '') !== 'true') {
+            throw new RuntimeException('exchange_failed');
+        }
+
+        return [
+            'token' => (string) $out['oauth_token'],
+            'secret' => (string) $out['oauth_token_secret'],
+            'url' => self::X_API.'/oauth/authorize?'.http_build_query(['oauth_token' => $out['oauth_token']]),
+        ];
+    }
+
+    /**
+     * X, last leg: the access pair a workspace's approval produces, under the names the Ads adapter reads.
+     *
+     * @return array<string,string>
+     *
+     * @throws RuntimeException with a reason code only
+     */
+    public function exchangeX(string $requestToken, string $requestSecret, string $verifier): array
+    {
+        [$key, $secret] = $this->app('x');
+        $url = self::X_API.'/oauth/access_token';
+        $header = OAuth1::header('POST', $url, [], (string) $key, (string) $secret, $requestToken, $requestSecret, null, null, ['oauth_verifier' => $verifier]);
+        $reply = Http::withHeaders(['Authorization' => $header])->timeout(20)->post($url);
+        parse_str($reply->body(), $out);
+
+        if (! $reply->successful() || blank($out['oauth_token'] ?? null) || blank($out['oauth_token_secret'] ?? null)) {
+            throw new RuntimeException('exchange_failed');
+        }
+
+        // X's tokens do not expire; no end date is invented.
+        return ['access_token' => (string) $out['oauth_token'], 'access_token_secret' => (string) $out['oauth_token_secret']];
     }
 
     /**
@@ -194,15 +252,29 @@ class AdOAuth
     }
 
     /** Replaces whatever was there: an approval is a new connection, and nothing is proven until it syncs. */
-    public function store(string $platform, array $tokens): AdConnection
+    public function store(string $platform, array $tokens, bool $promote = false): AdConnection
     {
         $connection = AdConnection::query()->firstOrNew(['platform' => $platform]);
+
+        // A working hand-typed connection is not overwritten by an approval: the new tokens wait, and are promoted only
+        // after a read with them is shown to lose nothing (ManualConnectionMigration).
+        if (! $promote && ProviderKeys::isLegacyManual($connection)) {
+            $connection->forceFill([
+                'pending_credentials' => $tokens,
+                'migration_state' => 'verifying',
+                'migration_note' => null,
+                'migration_at' => now(),
+            ])->save();
+
+            return $connection;
+        }
+
         $meta = array_intersect_key($tokens, ['expires_at' => 1, 'access_expires_at' => 1]);
         $tokens = array_diff_key($tokens, $meta);
         // A new approval clears an earlier "reconnect" flag along with the old end dates.
         $config = array_filter(['via' => 'oauth', 'renewed_at' => now()->toIso8601String()] + $meta + array_diff_key($connection->config ?? [], ['expires_at' => 1, 'access_expires_at' => 1, 'needs_reconnect' => 1, 'reconnect_reason' => 1, 'renewed_at' => 1]));
         $connection->fill(['credentials' => $tokens, 'config' => $config, 'mode' => 'live', 'is_active' => true]);
-        $connection->forceFill(['last_test_ok_at' => null, 'last_sync_ok_at' => null, 'last_error' => null])->save();
+        $connection->forceFill(['last_test_ok_at' => null, 'last_sync_ok_at' => null, 'last_error' => null, 'pending_credentials' => null, 'migration_state' => $promote ? 'done' : null, 'migration_note' => null, 'migration_at' => $promote ? now() : null])->save();
 
         return $connection;
     }

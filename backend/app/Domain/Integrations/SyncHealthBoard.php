@@ -163,6 +163,8 @@ class SyncHealthBoard
             return match (true) {
                 $integration->isBackingOff() => ['status' => 'failing', 'reason' => 'backoff', 'last_event_at' => $at],
                 $integration->consecutive_failures > 0 => ['status' => 'failing', 'reason' => 'read_failed', 'last_event_at' => $at],
+                // The read works but the platform's own push is being turned away since the last lead that got in.
+                $rejectedAt !== null && ($lastEvent === null || CarbonImmutable::parse($rejectedAt)->gt($lastEvent)) => ['status' => 'partial', 'reason' => 'signature_rejected', 'last_event_at' => $at],
                 $integration->last_synced_at === null => ['status' => 'never', 'reason' => null, 'last_event_at' => $at],
                 $latest !== null && $latest->failed > 0 => ['status' => 'partial', 'reason' => 'row_failures', 'last_event_at' => $at],
                 $integration->last_synced_at->lt($now->subMinutes(self::TICK_MINUTES * self::LATE_AFTER_TICKS)) => ['status' => 'late', 'reason' => 'read_late', 'last_event_at' => $at],

@@ -16,6 +16,7 @@ import { useUi } from '@/stores/ui'
 import { applyLocale } from '@/i18n'
 import { formatRelative, initials } from '@/lib/format'
 import { Dropdown, DropdownItem } from '@/components/ui'
+import { notificationTarget } from '@/features/notifications'
 import type { AppNotification } from '@/types/api'
 import { cn } from '@/lib/cn'
 
@@ -163,8 +164,8 @@ export function Topbar() {
                       onClick={() => {
                         setNotificationsOpen(false)
                         if (!notification.read_at) markRead.mutate(notification.id)
-                        if (notification.data.lead_id) navigate(`/leads/${notification.data.lead_id}`)
-                        else if (notification.data.link) navigate(notification.data.link)
+                        const target = notificationTarget(notification)
+                        if (target) navigate(target)
                       }}
                       className={cn(
                         'block w-full border-b border-[var(--color-border)] px-4 py-3 text-start last:border-0',

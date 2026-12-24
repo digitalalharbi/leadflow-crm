@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarCheck, CalendarClock, Check, MessageCircle, MessagesSquare, Phone, TimerReset, Zap } from 'lucide-react'
+import { AlarmClockOff, CalendarCheck, CalendarClock, Check, Flag, HandHeart, MessageCircle, MessagesSquare, Phone, Rocket, TimerReset, Zap } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/cn'
@@ -9,6 +9,9 @@ import type { DayItem, DayKind, MyDayBoard } from '@/features/myDay'
 
 /** One colour per kind, from the product's own status colours: a red that means "late" never turns brand-coloured. */
 export const KIND_STYLE: Record<DayKind, { Icon: LucideIcon; color: string }> = {
+  sla_breached: { Icon: AlarmClockOff, color: 'var(--color-danger)' },
+  ready: { Icon: Rocket, color: 'var(--color-success)' },
+  unassigned: { Icon: HandHeart, color: 'var(--color-warning)' },
   first_contact: { Icon: Zap, color: 'var(--color-warning)' },
   reply: { Icon: MessagesSquare, color: 'var(--brand)' },
   appointment: { Icon: CalendarCheck, color: 'var(--color-success)' },
@@ -25,7 +28,7 @@ function span(minutes: number, t: (k: string, o?: Record<string, unknown>) => st
   return abs < 60 ? t('myDay.min', { count: abs }) : t('myDay.hour', { count: Math.round(abs / 60) })
 }
 
-export function DayCard({ item, snooze, now, onDone, onOutcome, onSnooze, onCall, busy }: {
+export function DayCard({ item, snooze, now, onDone, onOutcome, onSnooze, onCall, onClaim, onSnoozeWhy, busy }: {
   item: DayItem
   snooze: MyDayBoard['snooze']
   /** Epoch ms; the page ticks it once a minute so every countdown moves together. */
@@ -34,13 +37,18 @@ export function DayCard({ item, snooze, now, onDone, onOutcome, onSnooze, onCall
   onOutcome: (item: DayItem) => void
   onSnooze: (item: DayItem, until: string) => void
   onCall: (item: DayItem, channel: 'call' | 'whatsapp') => void
+  /** Take a lead nobody owns. */
+  onClaim?: (item: DayItem) => void
+  /** Put a follow-up off with a reason and a date of one's own. */
+  onSnoozeWhy?: (item: DayItem) => void
   busy: boolean
 }) {
   const { t, i18n } = useTranslation()
   const { Icon, color } = KIND_STYLE[item.kind]
   const [dx, setDx] = useState(0)
   const start = useRef<number | null>(null)
-  const canDone = item.kind !== 'appointment'
+  const unassigned = item.kind === 'unassigned'
+  const canDone = item.kind !== 'appointment' && !unassigned
   const canSnooze = item.follow_up_id !== null && (item.kind === 'overdue' || item.kind === 'today')
 
   // The countdown keeps ticking from the deadline, not from the moment the list was fetched.
@@ -58,7 +66,9 @@ export function DayCard({ item, snooze, now, onDone, onOutcome, onSnooze, onCall
         ? t('myDay.reason.today', { time: new Date(item.due_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })
         : item.kind === 'reply' && item.waiting_since
           ? t('myDay.reason.reply', { span: span(Math.round((new Date(item.waiting_since).getTime() - now) / 60_000), t) })
-          : t(`myDay.reason.${item.kind}`)
+          : unassigned && item.unassigned_reason
+            ? t(`myDay.unassignedWhy.${item.unassigned_reason}`)
+            : t(`myDay.reason.${item.kind}`)
 
   const onDown = (e: React.PointerEvent) => {
     if (!canDone || busy) return
@@ -98,8 +108,11 @@ export function DayCard({ item, snooze, now, onDone, onOutcome, onSnooze, onCall
             <Icon className="size-4" aria-hidden />
           </span>
           <div className="min-w-0 flex-1">
-            <Link to={`/leads/${item.id}`} title={item.name} className="t-small block truncate font-semibold hover:underline">{item.name}</Link>
-            <p className="t-caption truncate" title={reason}>{[reason, item.city].filter(Boolean).join(' · ')}</p>
+            <Link to={`/leads/${item.id}`} title={item.name} className="t-small flex items-center gap-1 font-semibold hover:underline">
+              <span className="truncate">{item.name}</span>
+              {item.priority && <Flag className="size-3.5 shrink-0 text-[var(--color-danger)]" aria-label={t('myDay.priority')} />}
+            </Link>
+            <p className="t-caption truncate" title={reason}>{[reason, item.project?.name, item.city].filter(Boolean).join(' · ')}</p>
           </div>
           {state && item.sla && state !== 'done' && left !== null && (
             <span
@@ -119,16 +132,22 @@ export function DayCard({ item, snooze, now, onDone, onOutcome, onSnooze, onCall
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 ps-2">
-          <a href={telLink(item.phone) ?? undefined} onClick={() => onCall(item, 'call')} aria-label={t('myDay.call')} data-testid={`call-${item.id}`}
+          {unassigned && item.can_claim && (
+            <button type="button" onClick={() => onClaim?.(item)} disabled={busy} data-testid={`claim-${item.id}`}
+              className="pressable inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--brand)] px-3.5 text-[0.875rem] font-semibold text-[var(--brand-ink)]">
+              <HandHeart className="size-4" aria-hidden />{t('myDay.claim')}
+            </button>
+          )}
+          {!unassigned && <a href={telLink(item.phone) ?? undefined} onClick={() => onCall(item, 'call')} aria-label={t('myDay.call')} data-testid={`call-${item.id}`}
             className="pressable inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--brand)] px-3.5 text-[0.875rem] font-semibold text-[var(--brand-ink)]">
             <Phone className="size-4" aria-hidden />{t('myDay.call')}
-          </a>
-          <a href={whatsappLink(item.whatsapp, item.message?.full) ?? undefined} title={item.message ? t('myDay.withMessage') : undefined} target="_blank" rel="noreferrer" onClick={() => onCall(item, 'whatsapp')} aria-label={t('myDay.whatsapp')} data-testid={`wa-${item.id}`}
+          </a>}
+          {!unassigned && <a href={whatsappLink(item.whatsapp, item.message?.full) ?? undefined} title={item.message ? t('myDay.withMessage') : undefined} target="_blank" rel="noreferrer" onClick={() => onCall(item, 'whatsapp')} aria-label={t('myDay.whatsapp')} data-testid={`wa-${item.id}`}
             className="pressable inline-flex size-9 items-center justify-center rounded-full bg-[var(--color-chrome-fill)] text-[var(--color-ink)]">
             <MessageCircle className="size-4" aria-hidden />
-          </a>
-          <button type="button" onClick={() => onOutcome(item)} data-testid={`outcome-${item.id}`}
-            className="pressable inline-flex h-9 items-center rounded-full bg-[var(--color-chrome-fill)] px-3 text-[0.875rem] font-medium">{t('myDay.result')}</button>
+          </a>}
+          {!unassigned && <button type="button" onClick={() => onOutcome(item)} data-testid={`outcome-${item.id}`}
+            className="pressable inline-flex h-9 items-center rounded-full bg-[var(--color-chrome-fill)] px-3 text-[0.875rem] font-medium">{t('myDay.result')}</button>}
           {canDone && (
             <button type="button" onClick={() => onDone(item)} disabled={busy} aria-label={t('myDay.done')} title={t('myDay.done')} data-testid={`done-${item.id}`}
               className="pressable ms-auto inline-flex size-9 items-center justify-center rounded-full bg-[var(--color-success)]/15 text-[var(--color-success)]">
@@ -145,6 +164,10 @@ export function DayCard({ item, snooze, now, onDone, onOutcome, onSnooze, onCall
                 {t(`myDay.snooze.${key}`)}
               </button>
             ))}
+            <button type="button" onClick={() => onSnoozeWhy?.(item)} data-testid={`snooze-why-${item.id}`}
+              className="pressable rounded-full border border-[var(--color-border)] px-2.5 py-0.5 text-[0.8125rem] font-medium text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]">
+              {t('myDay.snooze.custom')}
+            </button>
           </div>
         )}
       </div>

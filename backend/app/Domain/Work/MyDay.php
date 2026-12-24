@@ -11,6 +11,7 @@ use App\Models\Appointment;
 use App\Models\ContactSequenceRun;
 use App\Models\FollowUp;
 use App\Models\Lead;
+use App\Models\Project;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -37,30 +38,71 @@ use Illuminate\Support\Carbon;
  */
 final class MyDay
 {
-    /** Most urgent first. The order the queue is worked in. */
-    public const KINDS = ['first_contact', 'reply', 'appointment', 'overdue', 'today'];
+    /**
+     * Every list the queue has a chip for, in the order the chips are shown.
+     *
+     * `sla_breached` is a TAG, not a place a lead lives: a lead past its first-contact target is still a first
+     * contact (its row says so), and the chip is how the late ones are pulled out of that pile.
+     */
+    public const KINDS = ['sla_breached', 'first_contact', 'reply', 'ready', 'appointment', 'overdue', 'today', 'unassigned'];
+
+    /** The kinds a lead's row can BE, most urgent first. A lead on several takes the first of these it carries. */
+    public const PRIMARY = ['first_contact', 'reply', 'ready', 'appointment', 'overdue', 'today', 'unassigned'];
 
     /** Rows read per kind. The counts are exact; `truncated` says when a list is shorter than its count. */
     private const CAP = 100;
 
-    /** @return array<string,mixed> */
-    public function board(User $user): array
+    /**
+     * One person's queue.
+     *
+     * `$filters` narrows every list the same way: `project` (a project's uuid), `priority` (priority leads only) and,
+     * for those who see every lead, `owner` (another person's day). A project or owner that is not in this workspace
+     * is an empty day, never the whole one.
+     *
+     * @param  array{project?:?string,priority?:?bool,owner?:?string}  $filters
+     * @return array<string,mixed>
+     */
+    public function board(User $user, array $filters = []): array
     {
         $timezone = LeadCounters::timezoneFor($user);
         $target = LeadCounters::targetFor($user);
         $now = now();
 
-        $mine = fn (): Builder => Lead::query()->reorder()->where('leads.assigned_to', $user->id);
+        $subject = $user;
+        $empty = false;
+
+        if (! empty($filters['owner']) && $user->seesAllLeads()) {
+            $subject = User::query()->inWorkspace()->where('uuid', $filters['owner'])->first();
+            $empty = $subject === null;
+        }
+
+        $projectId = ! empty($filters['project']) ? Project::query()->where('uuid', $filters['project'])->value('id') : null;
+        $empty = $empty || (! empty($filters['project']) && $projectId === null);
+        $priority = ! empty($filters['priority']);
+
+        $narrow = fn (Builder $q): Builder => $q
+            ->with('project:id,uuid,name')
+            ->when($projectId, fn (Builder $b) => $b->where('leads.project_id', $projectId))
+            ->when($priority, fn (Builder $b) => $b->where('leads.is_priority', true))
+            ->when($empty, fn (Builder $b) => $b->whereRaw('false'));
+
+        $mine = fn (): Builder => $narrow(Lead::query()->reorder()->where('leads.assigned_to', $subject?->id ?? 0));
         $rule = fn (string $key): Builder => LeadCounters::apply($mine(), $key, $timezone, $target);
 
         $sets = [
+            'sla_breached' => $rule('awaiting_contact'),
             'first_contact' => $rule('uncontacted')->where('leads.status', 'new'),
             'reply' => $rule('reply_waiting'),
+            'ready' => $rule('ready'),
             'overdue' => $rule('overdue'),
             'today' => $rule('due_later_today'),
+            // Nobody's yet: the leads a person may take. Never external windows (they work no leads).
+            'unassigned' => $user->isExternal()
+                ? $narrow(Lead::query()->reorder())->whereRaw('false')
+                : LeadCounters::apply($narrow(Lead::query()->reorder()), 'unassigned', $timezone, $target)->where('leads.status', 'new'),
         ];
 
-        $appointments = $this->todaysVisits($user, $timezone)->get()->groupBy('lead_id');
+        $appointments = $empty || $subject === null ? collect()->groupBy('lead_id') : $this->upcomingVisits($subject, $timezone)->get()->groupBy('lead_id');
 
         /** @var array<int,array<string,mixed>> $rows keyed by lead id */
         $rows = [];
@@ -79,7 +121,9 @@ final class MyDay
         }
 
         // A visit is a lead with a time on the calendar; the lead may not be in any set above.
-        $visitLeads = Lead::query()->reorder()->whereIn('leads.id', $appointments->keys())
+        $visitLeads = Lead::query()->reorder()->with('project:id,uuid,name')->whereIn('leads.id', $appointments->keys())
+            ->when($projectId, fn (Builder $b) => $b->where('leads.project_id', $projectId))
+            ->when($priority, fn (Builder $b) => $b->where('leads.is_priority', true))
             ->whereRaw(LeadCounters::rule('open', $timezone, $target))->get()->keyBy('id');
 
         foreach ($appointments as $leadId => $visits) {
@@ -103,9 +147,11 @@ final class MyDay
         $settings = $user->tenant?->settings;
         $company = $user->tenant?->branding?->company_name ?: $user->tenant?->name;
 
+        $canClaim = ! $user->isExternal();
+
         $items = collect($rows)
-            ->map(fn (array $row) => $this->item($row, $followUps[$row['lead']->id] ?? null, $target, $now, $settings, $runs[$row['lead']->id] ?? null, $user, $company))
-            ->sortBy(fn (array $item) => [array_search($item['kind'], self::KINDS, true), $item['order_at']])
+            ->map(fn (array $row) => $this->item($row, $followUps[$row['lead']->id] ?? null, $target, $now, $canClaim && $user->reaches($row['lead']->project_id), $settings, $runs[$row['lead']->id] ?? null, $user, $company))
+            ->sortBy(fn (array $item) => [array_search($item['kind'], self::PRIMARY, true), $item['order_at']])
             ->values()
             ->map(fn (array $item) => collect($item)->except('order_at')->all())
             ->all();
@@ -116,6 +162,7 @@ final class MyDay
             'counts' => $counts + ['total' => count($items)],
             'truncated' => $truncated,
             'snooze' => $this->snoozePresets($now, $timezone),
+            'filters' => ['project' => $filters['project'] ?? null, 'priority' => $priority, 'owner' => $subject?->id !== $user->id ? ($filters['owner'] ?? null) : null],
             'generated_at' => $now->toIso8601String(),
         ];
     }
@@ -194,11 +241,16 @@ final class MyDay
         };
     }
 
-    /** @return Builder<Appointment> */
-    private function todaysVisits(User $user, string $timezone): Builder
+    /**
+     * Visits from the start of today to the end of tomorrow, in the workspace's own days: what a person prepares for,
+     * not only what is on in the next hours.
+     *
+     * @return Builder<Appointment>
+     */
+    private function upcomingVisits(User $user, string $timezone): Builder
     {
         $from = now()->setTimezone($timezone)->startOfDay()->utc();
-        $to = now()->setTimezone($timezone)->endOfDay()->utc();
+        $to = now()->setTimezone($timezone)->addDay()->endOfDay()->utc();
 
         return Appointment::query()
             ->whereIn('status', Appointment::BOOKED)
@@ -211,12 +263,12 @@ final class MyDay
      * @param  array{lead:Lead,kinds:list<string>,appointment?:Appointment}  $row
      * @return array<string,mixed>
      */
-    private function item(array $row, ?FollowUp $followUp, int $target, CarbonInterface $now, $settings = null, ?ContactSequenceRun $run = null, ?User $user = null, ?string $company = null): array
+    private function item(array $row, ?FollowUp $followUp, int $target, CarbonInterface $now, bool $canClaim = false, $settings = null, ?ContactSequenceRun $run = null, ?User $user = null, ?string $company = null): array
     {
         /** @var Lead $lead */
         $lead = $row['lead'];
         $kinds = collect(self::KINDS)->filter(fn (string $k) => in_array($k, $row['kinds'], true))->values();
-        $kind = $kinds->first();
+        $kind = collect(self::PRIMARY)->first(fn (string $k) => in_array($k, $row['kinds'], true));
         $visit = $row['appointment'] ?? null;
 
         // The clock the person is racing: the first-contact target, or the interest window of a customer who is waiting.
@@ -232,7 +284,8 @@ final class MyDay
         }
 
         $orderAt = match ($kind) {
-            'first_contact' => $lead->created_at,
+            'first_contact', 'unassigned' => $lead->created_at,
+            'ready' => $lead->interest_at ?? $lead->created_at,
             'reply' => $lead->last_customer_message_at ?? $lead->created_at,
             'appointment' => $visit?->scheduled_at ?? $now,
             default => $followUp?->due_at ?? $lead->next_follow_up_at ?? $now,
@@ -244,6 +297,10 @@ final class MyDay
             'phone' => $lead->phone,
             'whatsapp' => $lead->phone_normalized ? ltrim($lead->phone_normalized, '+') : null,
             'city' => $lead->city,
+            'project' => $lead->project ? ['id' => $lead->project->uuid, 'name' => $lead->project->name] : null,
+            'priority' => (bool) $lead->is_priority,
+            'unassigned_reason' => $kind === 'unassigned' ? $lead->unassigned_reason : null,
+            'can_claim' => $kind === 'unassigned' && $canClaim,
             'status' => $lead->status?->value,
             'temperature' => $lead->temperature?->value,
             'kind' => $kind,

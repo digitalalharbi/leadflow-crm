@@ -5,6 +5,7 @@ import { Drawer, ErrorState, ChoiceSelect, Skeleton } from '@/components/ui'
 import { AreaTrend } from '@/components/visual'
 import { fetchLinkAnalytics } from '@/features/hub'
 import { formatMoneyCompact, formatNumber, formatRelative } from '@/lib/format'
+import { Hint } from '@/components/boards/Hint'
 import { FunnelBars } from './FunnelBars'
 import { HealthBadge, HealthChecks } from './HealthChecks'
 
@@ -32,6 +33,20 @@ export function LinkAnalyticsDrawer({ linkId, onClose }: { linkId: string | null
             </ChoiceSelect>
           </div>
 
+          {a.stages && (
+            <section data-testid="analytics-stages">
+              <h3 className="mb-2 flex items-center gap-1 font-extrabold">{t('linkCentre.stage.title')}<Hint text={t('linkCentre.method.clicks')} /></h3>
+              <dl className="grid grid-cols-4 gap-2">
+                {(['visit', 'tracked_click', 'redirect', 'filtered'] as const).map((k) => (
+                  <div key={k} className="rounded-xl bg-[var(--color-surface-muted)] px-2 py-2 text-center" data-testid={`stage-${k}`}>
+                    <dd className="text-[1.125rem] font-extrabold tabular-nums">{formatNumber(a.stages![k], i18n.language)}</dd>
+                    <dt className="text-[0.8125rem] text-[var(--color-ink-subtle)]">{t(`linkCentre.stage.${k}`)}</dt>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
+
           <section>
             <h3 className="mb-2 font-extrabold">{t('hub.funnel.title')}</h3>
             <FunnelBars rows={a.funnel} />
@@ -42,7 +57,7 @@ export function LinkAnalyticsDrawer({ linkId, onClose }: { linkId: string | null
               {COUNTS.map((k) => (
                 <div key={k} className="rounded-xl bg-[var(--color-surface-muted)] px-3 py-2" data-testid={`count-${k}`}>
                   <dd className="text-[1.25rem] font-extrabold tabular-nums">{formatNumber(a.counts[k] ?? 0, i18n.language)}</dd>
-                  <dt className="t-caption text-[var(--color-ink-subtle)]">{t(`hub.analytics.count.${k}`)}</dt>
+                  <dt className="t-caption text-[var(--color-ink-subtle)]">{t(`hub.analytics.count.${k}`)}{k === 'unique_visitors' && <Hint text={t('linkCentre.method.unique')} />}</dt>
                 </div>
               ))}
               {a.counts.revenue !== null && a.counts.revenue !== undefined && (

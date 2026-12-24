@@ -5,16 +5,13 @@ import { AlarmClock, Archive, CircleDot, MailOpen, RotateCcw } from 'lucide-reac
 import { useTranslation } from 'react-i18next'
 import { apiPost } from '@/lib/api'
 import { assignLead, fetchAssignableUsers, fetchLead } from '@/features/leads'
-import { fetchLeadMessages } from '@/features/conversations'
-import { retryLeadMessage } from '@/features/sendSafety'
-import { useUi } from '@/stores/ui'
 import type { InboxChannel, InboxItem } from '@/features/inbox'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { StatusBadge } from '@/components/ui/Badge'
 import { QualifyChips } from '@/components/leads/QualifyChips'
 import { ReplyComposer } from '@/components/inbox/ReplyComposer'
 import { SlaClock } from '@/components/inbox/SlaClock'
-import { ThreadBubbles } from '@/components/inbox/ThreadBubbles'
+import { ContactTimeline } from '@/components/inbox/ContactTimeline'
 import { Button, Drawer, ErrorState, SkeletonTable } from '@/components/ui'
 import { can, useAuth } from '@/stores/auth'
 import { useApiError } from '@/hooks/useApiError'
@@ -39,28 +36,16 @@ export function ThreadDrawer({ item, templates = false, onClose }: { item: Inbox
   const translateError = useApiError()
   const user = useAuth((s) => s.user)
   const lead = useQuery({ queryKey: ['lead', item.lead.id], queryFn: () => fetchLead(item.lead.id) })
-  const thread = useQuery({ queryKey: ['lead-messages', item.lead.id, 1], queryFn: () => fetchLeadMessages(item.lead.id, 1), refetchInterval: 20_000 })
   const users = useQuery({ queryKey: ['assignable-users'], queryFn: fetchAssignableUsers, staleTime: 5 * 60_000, enabled: can.assignLeads(user) })
   const [channel, setChannel] = useState<InboxChannel>(item.channel ?? 'whatsapp')
   const [owner, setOwner] = useState(item.owner_id ?? '')
   const [closed, setClosed] = useState(item.closed)
   const [snoozed, setSnoozed] = useState(Boolean(item.snoozed_until))
   const [unread, setUnread] = useState(false)
-  const end = useRef<HTMLDivElement>(null)
 
   const act = useMutation({
     mutationFn: (body: { action: 'read' | 'unread' | 'snooze' | 'close' | 'reopen'; until?: string }) => apiPost(`/inbox/${item.lead.id}/state`, body),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['inbox-counts'] }),
-  })
-  const toast = useUi((s) => s.toast)
-  const retry = useMutation({
-    mutationFn: (messageId: string) => retryLeadMessage(item.lead.id, messageId),
-    onSuccess: ({ message }) => {
-      for (const key of ['lead-messages', 'inbox', 'inbox-counts']) void queryClient.invalidateQueries({ queryKey: [key] })
-      if (message.status === 'failed') toast(message.failure_reason ?? t('whatsapp.status.failed'), 'error')
-      else toast(t('sendSafety.retried'), 'success')
-    },
-    onError: (e) => toast(translateError(e), 'error'),
   })
   const reassign = useMutation({ mutationFn: (to: string) => assignLead(item.lead.id, to || null), onSuccess: (_, to) => setOwner(to) })
 
@@ -71,8 +56,6 @@ export function ThreadDrawer({ item, templates = false, onClose }: { item: Inbox
     act.mutate({ action: 'read' })
   }, [act])
 
-  const messages = (thread.data?.data ?? []).toReversed()
-  useEffect(() => { end.current?.scrollIntoView?.({ block: 'end' }) }, [messages.length])
 
   return (
     <Drawer
@@ -130,16 +113,7 @@ export function ThreadDrawer({ item, templates = false, onClose }: { item: Inbox
         )}
       </div>
 
-      {thread.isError ? (
-        <ErrorState message={translateError(thread.error)} onRetry={() => void thread.refetch()} />
-      ) : thread.isLoading ? (
-        <SkeletonTable rows={3} cols={1} />
-      ) : messages.length === 0 ? (
-        <p className="py-4 text-center text-[0.9375rem] text-[var(--color-ink-subtle)]" data-testid="thread-empty">—</p>
-      ) : (
-        <ThreadBubbles messages={messages} onRetry={(m) => retry.mutate(m.id)} retrying={retry.isPending ? retry.variables : null} />
-      )}
-      <div ref={end} />
+      <ContactTimeline leadId={item.lead.id} live />
 
       <div className="mt-4 border-t border-[var(--color-line)] pt-3">
         {lead.isError ? (

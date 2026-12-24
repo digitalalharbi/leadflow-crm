@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Campaigns\AdOAuth;
 use App\Http\Controllers\Controller;
+use App\Jobs\MigrateManualConnection;
 use App\Jobs\SyncAdConnection;
 use App\Models\Integration;
 use App\Models\Tenant;
@@ -35,6 +36,10 @@ class AdOAuthController extends Controller
             return ApiResponse::error('This platform’s app is not set up on the server yet.', null, 503);
         }
 
+        if ($platform === 'x') {
+            return $this->startX($request);
+        }
+
         $state = Crypt::encryptString(json_encode([
             'p' => 'ads:'.$platform,
             'tenant' => $request->user()->tenant_id,
@@ -50,6 +55,11 @@ class AdOAuthController extends Controller
     public function callback(Request $request, string $platform)
     {
         abort_unless(AdOAuth::supports($platform), 404);
+
+        if ($platform === 'x') {
+            return $this->callbackX($request);
+        }
+
         $state = $this->readState($request->string('state')->toString(), $platform);
 
         if ($state === null) {
@@ -81,15 +91,83 @@ class AdOAuthController extends Controller
             return $this->back($platform, 'exchange_failed');
         }
 
-        $this->tenants->withTenant($tenant, function () use ($platform, $tokens, $user) {
+        $verifying = $this->tenants->withTenant($tenant, function () use ($platform, $tokens, $user) {
             $connection = $this->oauth->store($platform, $tokens);
             $this->audit->log('ad_connection.approved', $user, $connection, ['platform' => $platform]);
+
+            return $connection->migration_state === 'verifying';
         });
 
-        // The campaigns come in by themselves; nobody has to press anything after approving.
-        SyncAdConnection::dispatch($tenant->id, $platform);
+        // The campaigns come in by themselves; nobody has to press anything after approving. A hand-typed connection
+        // is first checked against what it already holds, and only then moved (and read).
+        $verifying ? MigrateManualConnection::dispatch($tenant->id, $platform) : SyncAdConnection::dispatch($tenant->id, $platform);
 
         return $this->back($platform, null);
+    }
+
+    /** X's first leg: the request token is kept, sealed with who is approving, under the token X will send back. */
+    private function startX(Request $request)
+    {
+        try {
+            $leg = $this->oauth->requestXToken();
+        } catch (Throwable $e) {
+            return ApiResponse::error('X did not accept the request.', null, 502);
+        }
+
+        Cache::put('x-oauth:'.$leg['token'], Crypt::encryptString(json_encode([
+            'secret' => $leg['secret'], 'tenant' => $request->user()->tenant_id, 'user' => $request->user()->id,
+        ])), self::STATE_TTL_SECONDS);
+
+        return ApiResponse::success(['url' => $leg['url']]);
+    }
+
+    /** X sends back `oauth_token` and `oauth_verifier` (or `denied`); the sealed entry is read once and then gone. */
+    private function callbackX(Request $request)
+    {
+        $token = $request->string('oauth_token')->toString();
+        $sealed = $token === '' ? null : Cache::pull('x-oauth:'.$token);
+
+        try {
+            $held = $sealed === null ? null : json_decode(Crypt::decryptString($sealed), true, 8, JSON_THROW_ON_ERROR);
+        } catch (DecryptException|\JsonException) {
+            $held = null;
+        }
+
+        if (! is_array($held)) {
+            return $this->back('x', 'invalid_state');
+        }
+
+        $verifier = $request->string('oauth_verifier')->toString();
+
+        if (filled($request->string('denied')->toString()) || $verifier === '') {
+            return $this->back('x', 'declined');
+        }
+
+        $tenant = Tenant::query()->whereKey($held['tenant'])->where('is_active', true)->first();
+        $user = $tenant ? User::withoutGlobalScopes()->whereKey($held['user'])->where('tenant_id', $tenant->id)->where('is_active', true)->first() : null;
+
+        if (! $user) {
+            return $this->back('x', 'invalid_state');
+        }
+
+        try {
+            $tokens = $this->oauth->exchangeX($token, (string) $held['secret'], $verifier);
+        } catch (Throwable $e) {
+            logger()->warning('Ad platform token exchange failed', ['platform' => 'x', 'error' => $e::class]);
+
+            return $this->back('x', 'exchange_failed');
+        }
+
+        $verifying = $this->tenants->withTenant($tenant, function () use ($tokens, $user) {
+            $connection = $this->oauth->store('x', $tokens);
+            $this->audit->log('ad_connection.approved', $user, $connection, ['platform' => 'x']);
+
+            return $connection->migration_state === 'verifying';
+        });
+
+        $verifying ? MigrateManualConnection::dispatch($tenant->id, 'x') : SyncAdConnection::dispatch($tenant->id, 'x');
+
+        return $this->back('x', null);
     }
 
     private function readState(string $state, string $platform): ?array

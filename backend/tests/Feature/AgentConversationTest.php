@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Domain\Agents\AgentToolbox;
-use App\Enums\Role;
 use App\Models\ActionProposal;
 use App\Models\Ad;
 use App\Models\AgentMessage;
@@ -168,20 +167,17 @@ class AgentConversationTest extends TestCase
         $this->assertStringContainsString('overloaded', $reply['data']['detail']);
     }
 
-    public function test_the_key_is_verified_stored_encrypted_and_never_returned(): void
+    public function test_a_workspace_can_no_longer_type_a_key_but_a_saved_one_keeps_working_and_is_never_returned(): void
     {
-        Http::fake(['api.anthropic.com/*' => Http::response($this->text('OK'))]);
+        $this->actingAs($this->t['admin'])->putJson('/api/v1/agents/ai', ['api_key' => 'sk-ant-secret-key-1234567890'])->assertStatus(405);
 
-        $data = $this->actingAs($this->t['admin'])->putJson('/api/v1/agents/ai', ['api_key' => 'sk-ant-secret-key-1234567890'])->assertOk()->json('data');
+        $this->withKey();
+        $data = $this->actingAs($this->t['admin'])->getJson('/api/v1/agents/ai')->assertOk()->json('data');
 
         $this->assertSame('ready', $data['status']['state']);
         $this->assertSame('workspace', $data['source']);
-        $this->assertNotNull($data['verified_at']);
-        $this->assertStringNotContainsString('sk-ant-secret', json_encode($data));
-        $this->assertStringNotContainsString('sk-ant-secret', (string) DB::table('tenant_settings')->value('ai_api_key'));
-
-        $manager = $this->makeUser($this->t['tenant'], Role::Manager);
-        $this->actingAs($manager)->putJson('/api/v1/agents/ai', ['api_key' => 'sk-ant-other-key-1234567890'])->assertForbidden();
+        $this->assertStringNotContainsString('sk-ant-test', json_encode($data));
+        $this->assertStringNotContainsString('sk-ant-test', (string) DB::table('tenant_settings')->value('ai_api_key'));
     }
 
     public function test_threads_are_private_to_their_author_and_workspace(): void

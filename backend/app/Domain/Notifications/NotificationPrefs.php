@@ -22,9 +22,9 @@ class NotificationPrefs
     /** How long a person can pause the interruptions for: an hour, four hours, or until eight tomorrow morning. */
     public const SNOOZES = ['1h', '4h', 'tomorrow', 'off'];
 
-    private const REP_INSTANT = ['hot_lead', 'interested_lead', 'visit_requested', 'reservation_intent', 'sla_breach', 'appointment', 'task_due', 'reservation'];
+    private const REP_INSTANT = ['hot_lead', 'interested_lead', 'visit_requested', 'reservation_intent', 'sla_breach', 'appointment', 'task_due', 'reservation', 'customer_reply'];
 
-    private const MANAGER_INSTANT = ['hot_lead', 'interested_lead', 'visit_requested', 'reservation_intent', 'sla_breach', 'automation_failure', 'tracking_failure', 'appointment', 'reservation', 'integration_failure'];
+    private const MANAGER_INSTANT = ['hot_lead', 'interested_lead', 'visit_requested', 'reservation_intent', 'sla_breach', 'automation_failure', 'tracking_failure', 'appointment', 'reservation', 'integration_failure', 'customer_reply', 'approval_needed'];
 
     /** @return array{alerts: array<string,string>, digests: array<string,bool>} */
     public static function defaults(User $user): array

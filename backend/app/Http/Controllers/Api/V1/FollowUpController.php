@@ -19,6 +19,9 @@ use Illuminate\Validation\ValidationException;
 
 class FollowUpController extends Controller
 {
+    /** Why a follow-up is put off: the customer asked, did not answer, a document is awaited, the rep is busy, other. */
+    public const SNOOZE_REASONS = ['asked_later', 'no_answer', 'waiting_docs', 'busy', 'other'];
+
     public function __construct(
         private ActivityLogger $activities,
         private LeadScoringService $scoring,
@@ -198,10 +201,25 @@ class FollowUpController extends Controller
         $data = $request->validate([
             'due_at' => ['sometimes', 'date'],
             'note' => ['nullable', 'string', 'max:1000'],
+            // Why it was put off, when it was: a snooze with a reason is a decision, without one it is a slip.
+            'reason' => ['sometimes', 'nullable', Rule::in(self::SNOOZE_REASONS)],
         ]);
+
+        $reason = $data['reason'] ?? null;
+        unset($data['reason']);
+        $previous = $followUp->due_at;
 
         $followUp->update($data);
         $this->refreshLeadNextFollowUp($followUp->lead);
+
+        if ($reason !== null && isset($data['due_at'])) {
+            $this->activities->log($followUp->lead, ActivityType::NoteAdded, $request->user(), 'تأجيل المتابعة', [
+                'snooze' => true,
+                'reason' => $reason,
+                'from' => $previous?->toIso8601String(),
+                'to' => $followUp->fresh()->due_at->toIso8601String(),
+            ]);
+        }
 
         return ApiResponse::success(['follow_up' => new FollowUpResource($followUp->fresh(['lead', 'assignee']))]);
     }

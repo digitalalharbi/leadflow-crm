@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AdConnection;
 use App\Models\AuditLog;
+use App\Support\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -22,6 +23,8 @@ class IntegrationSecretsIsolationTest extends TestCase
         $b = $this->provisionTenant('Beta Realty');
         $secret = 'EAAG-super-secret-token-123';
 
+        // A hand-typed connection from before approval existed: the one kind a workspace may still hold keys for.
+        app(TenantContext::class)->withTenant($a['tenant'], fn () => AdConnection::create(['platform' => 'meta', 'credentials' => ['access_token' => 'older'], 'config' => [], 'mode' => 'live', 'is_active' => true]));
         $this->actingAs($a['admin'])->putJson('/api/v1/ad-connections/meta', ['credentials' => ['access_token' => $secret]])->assertOk();
 
         $raw = DB::table('ad_connections')->where('tenant_id', $a['tenant']->id)->value('credentials');

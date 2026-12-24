@@ -1,11 +1,12 @@
 import { AdAccountsChoice } from './AdAccountsChoice'
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Check, CircleSlash, Link2, Plug, RotateCcw, Settings2, ShieldCheck, Unplug, X as XIcon } from 'lucide-react'
+import { Check, CircleSlash, Hourglass, Link2, Plug, RotateCcw, Settings2, ShieldCheck, Unplug, X as XIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, Drawer, Input, PendingBlock } from '@/components/ui'
 import { platformColor } from '@/components/charts'
 import { ConversionHealthPanel } from './ConversionHealthPanel'
+import { OutcomeLedger } from './OutcomeLedger'
 import { CapabilityChips } from './CapabilityChips'
 import { LeadFlowChip } from './LeadFlowChip'
 import { SnapchatForms } from './SnapchatForms'
@@ -46,6 +47,7 @@ export function AdConnectionsPanel() {
       </div>
       {open && <ConnectDrawer platform={open} onClose={() => setOpen(null)} />}
       <div className="mt-4"><ConversionHealthPanel /></div>
+      <div className="mt-4"><OutcomeLedger /></div>
     </section>
   )
 }
@@ -77,6 +79,7 @@ function PlatformCard({ platform, onOpen }: { platform: AdPlatformKey; onOpen: (
   const supported = ACTIONS.filter((a) => data.capabilities[a]?.supported).length
 
   const needsReconnect = data.reconnect?.needed === true
+  const awaitingKeys = data.oauth?.supported === true && data.app_state === 'missing' && data.filled.length === 0
   // One tooltip for the one reconnect action: why, and when the token was last renewed.
   const reconnectHint = [
     data.reconnect?.reason ? t(`adConnections.reconnectReason.${data.reconnect.reason}`) : null,
@@ -93,7 +96,7 @@ function PlatformCard({ platform, onOpen }: { platform: AdPlatformKey; onOpen: (
           <div className="min-w-0 flex-1">
             <p className="text-[1.0625rem] font-semibold">{t(`platforms.${platform}`)}</p>
             <p className={cn('text-[0.875rem]', needsReconnect ? 'font-medium text-[var(--color-danger)]' : 'text-[var(--color-ink-muted)]')} data-testid={`state-${platform}`} data-needs-reconnect={needsReconnect ? 'yes' : 'no'}>
-              {needsReconnect ? t('adConnections.needsReconnect') : t(`integrationState.${data.state}`)}{data.mode === 'sandbox' ? ` · ${t('adConnections.sandbox')}` : ''}
+              {needsReconnect ? t('adConnections.needsReconnect') : t(`integrationState.${data.state}`)}
             </p>
           </div>
           {needsReconnect && (
@@ -103,12 +106,28 @@ function PlatformCard({ platform, onOpen }: { platform: AdPlatformKey; onOpen: (
           )}
           {needsReconnect ? (
             <Button size="sm" variant="ghost" aria-label={t('adConnections.manage')} title={t('adConnections.manage')} icon={<Settings2 className="size-4" />} onClick={onOpen} data-testid={`connect-${platform}`} />
+          ) : awaitingKeys ? (
+            /* The owner has not registered this platform's app: nothing to type, nothing to press. */
+            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-chrome-fill)] px-2.5 py-1 text-[0.8125rem] text-[var(--color-ink-muted)]" title={t('adConnections.awaitingKeysHint')} data-testid={`awaiting-keys-${platform}`}>
+              <Hourglass className="size-3.5" aria-hidden />
+              {t('adConnections.awaitingKeys')}
+            </span>
           ) : (
             <Button size="sm" variant={data.filled.length > 0 ? 'outline' : 'primary'} onClick={onOpen} data-testid={`connect-${platform}`}>
               {data.filled.length > 0 ? t('adConnections.manage') : t('adConnections.connect')}
             </Button>
           )}
         </div>
+
+        {(data.migration?.state === 'verifying' || data.migration?.state === 'failed') && (
+          <p
+            className={cn('text-[0.8125rem]', data.migration.state === 'failed' ? 'text-[var(--color-danger)]' : 'text-[var(--color-ink-muted)]')}
+            title={data.migration.note ? t(`adConnections.migrationNote.${data.migration.note}`, { defaultValue: '' }) : undefined}
+            data-testid={`migration-${platform}`}
+          >
+            {t(`adConnections.migration.${data.migration.state}`)}
+          </p>
+        )}
 
         <Ladder state={data.state} />
 
@@ -137,6 +156,11 @@ function PlatformCard({ platform, onOpen }: { platform: AdPlatformKey; onOpen: (
           <span>{t('adConnections.supported', { count: supported, total: ACTIONS.length })}</span>
           {data.last_sync_ok_at && <span>{t('adConnections.synced', { when: formatRelative(data.last_sync_ok_at, i18n.language) })}</span>}
         </p>
+        {data.legacy_manual && !needsReconnect && !awaitingKeys && (
+          <Button size="sm" variant="outline" className="w-full" icon={<RotateCcw className="size-4" />} loading={approve.isPending} onClick={() => approve.mutate()} title={t('adConnections.legacyHint')} data-testid={`legacy-${platform}`}>
+            {t('adConnections.legacy')}
+          </Button>
+        )}
         {data.last_error && <p className="truncate text-[0.8125rem] text-[var(--color-danger)]" title={data.last_error}>{data.last_error}</p>}
       </CardBody>
     </Card>
@@ -151,7 +175,6 @@ function ConnectDrawer({ platform, onClose }: { platform: AdPlatformKey; onClose
   const { data } = useAdConnection(platform)
   const [values, setValues] = useState<Record<string, string>>({})
   const [accounts, setAccounts] = useState<string>('')
-  const [mode, setMode] = useState<'live' | 'sandbox' | null>(null)
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ['ad-connection', platform] })
@@ -163,7 +186,7 @@ function ConnectDrawer({ platform, onClose }: { platform: AdPlatformKey; onClose
       const secretKeys = new Set([...(data?.required ?? []), 'app_id', 'secret', 'refresh_token', 'client_id', 'client_secret', 'login_customer_id'])
       const credentials = Object.fromEntries(Object.entries(values).filter(([k, v]) => secretKeys.has(k) && v.trim() !== ''))
       const ids = accounts.split(/[,\s]+/).map((s) => s.trim()).filter(Boolean)
-      await saveAdConnection(platform, { credentials, config: ids.length ? { ...data?.config, account_ids: ids } : data?.config, mode: mode ?? data?.mode })
+      await saveAdConnection(platform, { credentials, config: ids.length ? { ...data?.config, account_ids: ids } : data?.config })
       return testAdConnection(platform)
     },
     onSuccess: (result) => {
@@ -206,7 +229,7 @@ function ConnectDrawer({ platform, onClose }: { platform: AdPlatformKey; onClose
             <Button variant="ghost" icon={<Unplug className="size-4" />} loading={disconnect.isPending} onClick={() => disconnect.mutate()}>{t('adConnections.disconnect')}</Button>
           )}
           <Button variant="ghost" icon={<XIcon className="size-4" />} onClick={onClose}>{t('common.cancel')}</Button>
-          {!data?.oauth?.available && (
+          {!data?.oauth?.supported && (
             <Button icon={<ShieldCheck className="size-4" />} loading={save.isPending} onClick={() => save.mutate()} data-testid="ad-connection-save">{t('adConnections.saveAndTest')}</Button>
           )}
         </>
@@ -214,22 +237,25 @@ function ConnectDrawer({ platform, onClose }: { platform: AdPlatformKey; onClose
     >
       {data && (
         <div className="space-y-4">
+          {data.oauth?.supported && data.app_state === 'missing' && (
+            <div className="notice notice-warning flex items-center gap-2" title={t('adConnections.awaitingKeysHint')} data-testid="ad-connection-no-app">
+              <Hourglass className="size-4 shrink-0" aria-hidden />
+              {t('adConnections.awaitingKeys')}
+            </div>
+          )}
           {data.oauth?.available && (
             <div className="space-y-1.5">
               <Button className="w-full" icon={<Link2 className="size-4" />} loading={approve.isPending} onClick={() => approve.mutate()} data-testid="ad-connection-approve">
-                {t('adConnections.approve', { platform: t(`platforms.${platform}`) })}
+                {data.legacy_manual || data.reconnect?.needed ? t('adConnections.legacy') : t('adConnections.approve', { platform: t(`platforms.${platform}`) })}
               </Button>
-              <Hint text={t('adConnections.approveHint')} />
+              <Hint text={data.legacy_manual ? t('adConnections.legacyHint') : t('adConnections.approveHint')} />
             </div>
           )}
           {data.filled.length > 0 && <AdAccountsChoice platform={platform} />}
           {platform === 'linkedin' && data.filled.length > 0 && data.config.via === 'oauth' && <LinkedInRealtime />}
           {platform === 'snapchat' && data.filled.length > 0 && data.config.via === 'oauth' && <SnapchatForms />}
-          {data.oauth?.supported && !data.oauth.available && (
-            <p className="notice notice-warning" data-testid="ad-connection-no-app">{t('adConnections.noApp')}</p>
-          )}
           {/* Where the platform's app is set up, a workspace only approves; keys are pasted only while there is no app. */}
-          {!data.oauth?.available && (
+          {!data.oauth?.supported && (
           <details open data-testid="ad-connection-manual">
           <summary className="t-label mb-3 cursor-pointer">{t('adConnections.manual')}</summary>
           <div className="space-y-4">
@@ -254,20 +280,6 @@ function ConnectDrawer({ platform, onClose }: { platform: AdPlatformKey; onClose
             onChange={(e) => setAccounts(e.target.value)}
             data-testid="field-account_ids"
           />
-          <div className="flex gap-2" role="radiogroup" aria-label={t('adConnections.mode')}>
-            {(['live', 'sandbox'] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                role="radio"
-                aria-checked={(mode ?? data.mode) === m}
-                onClick={() => setMode(m)}
-                className={cn('flex-1 rounded-[var(--radius-control)] border px-3 py-2 text-[0.9375rem]', (mode ?? data.mode) === m ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)]' : 'border-[var(--color-line)]')}
-              >
-                {t(`adConnections.${m}`)}
-              </button>
-            ))}
-          </div>
           </div>
           </details>
           )}

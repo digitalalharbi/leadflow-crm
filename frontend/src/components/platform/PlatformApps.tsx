@@ -7,6 +7,8 @@ import {
 import { Badge, Button, Card, CardBody, ErrorState, Input, SkeletonCards } from '@/components/ui'
 import { Hint } from '@/components/boards/Hint'
 import { OptionChips } from '@/components/boards/FilterChips'
+import { StatePill, StateRibbon } from '@/components/status'
+import { fromApp, fromProvider, type ConnState } from '@/features/connState'
 import { CapabilityChips } from '@/components/integrations/CapabilityChips'
 import { ProviderMark } from '@/components/integrations/ProviderMark'
 import { apiGet, apiPatch, apiPost } from '@/lib/api'
@@ -30,13 +32,13 @@ const STATE_TONE: Record<WorkspaceState, 'success' | 'warning' | 'danger' | 'neu
   connected: 'success', reconnect: 'warning', error: 'danger', idle: 'neutral',
 }
 
-const STATE_DOT: Record<AppState, string> = {
-  missing: 'bg-[var(--color-warning)]', awaiting_review: 'bg-[var(--color-info)]', ready: 'bg-[var(--color-success)]', per_workspace: 'bg-[var(--color-ink-subtle)]',
-}
-
 const STATE_BADGE: Record<AppState, 'success' | 'warning' | 'info' | 'neutral'> = {
   missing: 'warning', awaiting_review: 'info', ready: 'success', per_workspace: 'neutral',
 }
+
+/** One word for where a provider app stands: the console's status when it has one, else the app's own state. */
+export const appState = (app: ProviderApp): ConnState => (app.status ? fromProvider(app.status) : fromApp(app.state))
+export const serviceState = (service: PlatformService): ConnState => (service.status ? fromProvider(service.status) : fromApp(service.state))
 
 interface Overview { providers: ProviderApp[]; services: PlatformService[] }
 
@@ -54,6 +56,7 @@ export function PlatformApps() {
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
   const [picked, setPicked] = useState<string | null>(null)
+  const [stateFilter, setStateFilter] = useState<ConnState | ''>('')
   const [draft, setDraft] = useState<Draft>({})
 
   const { data: overview, isLoading, isError, refetch } = useQuery({
@@ -91,11 +94,12 @@ export function PlatformApps() {
 
   return (
     <div className="space-y-3" data-testid="platform-apps">
+      <StateRibbon states={[...data.map(appState), ...services.map(serviceState)]} value={stateFilter} onChange={setStateFilter} testId="apps-ribbon" />
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" role="radiogroup" aria-label={t('platformAdmin.apps.title')} data-testid="app-picker">
-        {data.map((app) => (
+        {data.filter((app) => !stateFilter || appState(app) === stateFilter).map((app) => (
           <ProviderTile key={app.provider} app={app} active={!service && app.provider === current.provider} onPick={() => choose(app.provider)} />
         ))}
-        {services.map((x) => <ServiceTile key={x.service} service={x} active={service?.service === x.service} onPick={() => choose(x.service)} />)}
+        {services.filter((x) => !stateFilter || serviceState(x) === stateFilter).map((x) => <ServiceTile key={x.service} service={x} active={service?.service === x.service} onPick={() => choose(x.service)} />)}
       </div>
 
       {service ? (
@@ -136,7 +140,7 @@ function ProviderTile({ app, active, onPick }: { app: ProviderApp; active: boole
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[0.875rem] font-semibold">{t(`platformAdmin.apps.names.${app.provider}`)}</span>
         <span className="flex items-center gap-1.5 text-[0.75rem] text-[var(--color-ink-muted)]">
-          <span className={cn('size-2 rounded-full', STATE_DOT[app.state])} title={t(`platformAdmin.apps.stateWord.${app.state}`)} aria-hidden />
+          <StatePill state={appState(app)} className="px-1.5 py-0 text-[0.6875rem]" />
           <Users className="size-3" aria-hidden />
           <span dir="ltr">{app.workspaces.connected}/{app.workspaces.total}</span>
           {trouble > 0 && <span className="font-semibold text-[var(--color-warning)]" dir="ltr">!{trouble}</span>}
@@ -165,8 +169,7 @@ function ServiceTile({ service, active, onPick }: { service: PlatformService; ac
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[0.875rem] font-semibold">{t(`platformAdmin.apps.services.${service.service}`)}</span>
         <span className="flex items-center gap-1.5 text-[0.75rem] text-[var(--color-ink-muted)]">
-          <span className={cn('size-2 rounded-full', STATE_DOT[service.state])} aria-hidden />
-          {service.status ? t(`platformAdmin.apps.statusWord.${service.status}`) : t(`platformAdmin.apps.stateWord.${service.state}`)}
+          <StatePill state={serviceState(service)} className="px-1.5 py-0 text-[0.6875rem]" />
         </span>
       </span>
     </button>

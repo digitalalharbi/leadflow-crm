@@ -6,7 +6,17 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { InboxPage } from './Inbox'
 
 const post = vi.fn().mockResolvedValue({ done: 1, skipped: [] })
-const { CHANNELS, TIMELINE } = vi.hoisted(() => ({
+const { CHANNELS, TIMELINE, CENTRE } = vi.hoisted(() => ({
+  CENTRE: {
+    attention: 3,
+    cards: [
+      { key: 'waiting', channel: 'all', tone: 'attention', count: 3, happened: { code: 'customers_wait', n: 3, minutes: 90 }, required: { code: 'reply', actor: 'rep' }, to: '/inbox?show=awaiting' },
+      { key: 'approvals', channel: 'all', tone: 'attention', count: 2, happened: { code: 'drafts_wait', n: 2 }, required: { code: 'approve', actor: 'admin' }, to: '/inbox?tab=approvals' },
+      { key: 'whatsapp', channel: 'whatsapp', tone: 'blocked', count: null, happened: { code: 'state_awaiting_credentials', n: null }, required: { code: 'connect', actor: 'admin' }, to: '/integrations', state: 'awaiting_credentials' },
+      { key: 'email', channel: 'email', tone: 'attention', count: null, happened: { code: 'state_sandbox', n: null }, required: { code: 'connect_real', actor: 'admin' }, to: '/integrations', state: 'sandbox', replies_tracked: false },
+      { key: 'failed', channel: 'all', tone: 'ok', count: 0, happened: { code: 'clear', n: 0 }, required: null, to: '/inbox?tab=delivery' },
+    ],
+  },
   CHANNELS: {
     whatsapp: {
       provider: 'whatsapp_cloud', label: 'Meta Cloud API', official: true, state: 'awaiting_credentials', can_send: false, templates: { active: 2, approved: 1 }, catalogue: [],
@@ -29,6 +39,7 @@ const { CHANNELS, TIMELINE } = vi.hoisted(() => ({
 vi.mock('@/lib/api', () => ({
   apiGet: vi.fn((path: string) => Promise.resolve(
     path === '/communications/channels' ? CHANNELS
+      : path === '/communications/centre' ? CENTRE
       : path.endsWith('/timeline') ? TIMELINE
         : { show: { all: 9, awaiting: 3, unread: 2 }, where: { open: 9, snoozed: 1, closed: 0 }, channel: { all: 9, whatsapp: 7, email: 2 }, who: { all: 9, mine: 4, unassigned: 5 } },
   )),
@@ -61,11 +72,16 @@ describe('Inbox', () => {
     expect(screen.getByTestId('inbox-channel-email')).toHaveTextContent('2')
     expect(screen.getByTestId('inbox-who-unassigned')).toHaveTextContent('5')
     expect(screen.getByTestId('inbox-sla')).toHaveAttribute('data-state', 'breached')
-    // A channel without credentials says it is waiting for them; a sandbox says it is one.
-    expect(await screen.findByTestId('channel-whatsapp-state')).toHaveTextContent('بانتظار الاعتماد')
-    expect(screen.getByTestId('channel-email-state')).toHaveTextContent('تجريبي')
-    expect(screen.getByTestId('cap-referral_attribution')).toHaveAttribute('data-value', 'conditional')
-    expect(screen.getByTestId('approvals-waiting')).toHaveTextContent('2')
+    // The centre asks in cards: a channel without credentials is blocked and says what is required; a clear card is a chip, not a card.
+    expect(await screen.findByTestId('centre-card-whatsapp')).toHaveAttribute('data-tone', 'blocked')
+    expect(screen.getByTestId('centre-happened-whatsapp')).toHaveTextContent('بانتظار بيانات الاعتماد')
+    expect(screen.getByTestId('centre-required-whatsapp')).toHaveTextContent('اربط القناة')
+    expect(screen.getByTestId('centre-card-email')).toHaveAttribute('data-tone', 'attention')
+    expect(screen.getByTestId('centre-count-approvals')).toHaveTextContent('2')
+    expect(screen.getByTestId('centre-open-waiting')).toHaveAttribute('href', '/inbox?show=awaiting')
+    expect(screen.queryByTestId('centre-card-failed')).toBeNull()
+    expect(screen.getByTestId('centre-fine-failed')).toBeTruthy()
+    expect(screen.getByTestId('rule-window')).toBeTruthy()
     await userEvent.click(screen.getByTestId('inbox-item'))
     await waitFor(() => expect(post).toHaveBeenCalledWith('/inbox/l1/state', { action: 'read' }))
     // The drawer holds the person's whole timeline: the customer's message and the team's note, each chip with its count.

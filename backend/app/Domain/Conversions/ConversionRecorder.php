@@ -35,6 +35,11 @@ class ConversionRecorder
             return null;
         }
 
+        // Somebody who refused tracking is not reported, and nothing about them is queued or written.
+        if (OutcomeGate::consentState($lead) === 'denied') {
+            return null;
+        }
+
         $existing = ConversionExport::query()->where('lead_id', $lead->id)->where('platform', $platform)->where('event', $event->value)->first();
 
         if ($existing) {
@@ -56,8 +61,7 @@ class ConversionRecorder
             'consent_state' => OutcomeGate::consentState($lead),
         ]);
 
-        // Somebody who refused tracking is not reported to an advertising platform. The refusal is written down
-        // rather than skipped, so the ledger shows the outcome that was deliberately not sent.
+        // Platform approval, credentials and support decide whether it waits or goes.
         $verdict = OutcomeGate::evaluate($export, $lead);
         $export->status = $verdict['status'];
         $export->blocked_reason = $verdict['reason'];

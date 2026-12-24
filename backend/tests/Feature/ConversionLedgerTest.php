@@ -53,7 +53,7 @@ class ConversionLedgerTest extends TestCase
         });
     }
 
-    private function record(Lead $lead, ConversionEvent $event = ConversionEvent::Won, ?array $tenant = null): ConversionExport
+    private function record(Lead $lead, ConversionEvent $event = ConversionEvent::Won, ?array $tenant = null): ?ConversionExport
     {
         return $this->asTenant(($tenant ?? $this->t)['tenant'], fn () => app(ConversionRecorder::class)->record($lead, $event));
     }
@@ -141,13 +141,11 @@ class ConversionLedgerTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_consent_refused_is_written_down_and_never_sent(): void
+    public function test_consent_refused_is_never_recorded_or_sent(): void
     {
         config(['integrations.outcome_feedback.meta' => true]);
-        $export = $this->record($this->lead(attributes: ['tracking_consent' => 'denied']));
-
-        $this->assertSame(ConversionExport::BLOCKED_CONSENT, $export->status);
-        $this->assertSame('denied', $export->consent_state);
+        $this->assertNull($this->record($this->lead(attributes: ['tracking_consent' => 'denied'])));
+        $this->assertSame(0, ConversionExport::withoutGlobalScopes()->count());
     }
 
     public function test_consent_withdrawn_after_recording_is_honoured_at_the_moment_of_sending(): void

@@ -3467,7 +3467,7 @@ export default {
       response_fast: 'أول تواصل سريع: الوسيط {{median}} دقيقة وهدفكم {{target}}.',
       biggest_leak: 'أكبر تسرّب بين «{{from}}» و«{{to}}»: يضيع {{lost}}٪ من العملاء.',
     },
-    tabs: { overview: 'نظرة عامة', marketing: 'تسويق + مبيعات', quality: 'جودة المبيعات', weekly: 'التقارير الأسبوعية', campaigns: 'الحملات', platforms: 'المنصات', team: 'فريق المبيعات', lost: 'أسباب الفقد', drivers: 'عوامل الإغلاق', intel: 'ذكاء المبيعات', real_estate: 'العقار', decision: 'مؤشرات القرار', share: 'مشاركة مباشرة' },
+    groups: { summary: 'الملخص', performance: 'الأداء', sources: 'المصادر والحملات', sales: 'المبيعات والجودة' }, tabs: { overview: 'نظرة عامة', marketing: 'تسويق + مبيعات', quality: 'جودة المبيعات', weekly: 'التقارير الأسبوعية', campaigns: 'الحملات', platforms: 'المنصات', team: 'فريق المبيعات', lost: 'أسباب الفقد', drivers: 'عوامل الإغلاق', intel: 'ذكاء المبيعات', real_estate: 'العقار', decision: 'مؤشرات القرار', share: 'مشاركة مباشرة' },
     teamHint: 'قياسات لكل مسؤول — وليست ترتيبًا للأشخاص',
     lostHint: 'أكبر سبب أولًا — هذا هو ما يجب معالجته',
     noLost: 'ما فيه فرص خاسرة في هذه الفترة',

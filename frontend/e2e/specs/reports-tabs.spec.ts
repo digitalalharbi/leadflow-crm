@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { ALPHA } from '../fixtures/data'
-import { signInAs } from '../fixtures/pages'
+import { signInAs, openReportTab } from '../fixtures/pages'
 
 /**
  * Reports is five questions sharing one period.
@@ -20,16 +20,16 @@ test.describe('Reports', () => {
   test('every tab is reachable and renders its own report', async ({ page }) => {
     await expect(page.getByTestId('tab-overview')).toBeVisible()
 
-    await page.getByTestId('tab-campaigns').click()
+    await openReportTab(page, 'campaigns')
     await expect(page.getByTestId('tab-campaigns')).toHaveAttribute('aria-current', 'true')
 
-    await page.getByTestId('tab-platforms').click()
+    await openReportTab(page, 'platforms')
     await expect(page.getByTestId('tab-platforms')).toHaveAttribute('aria-current', 'true')
 
-    await page.getByTestId('tab-team').click()
+    await openReportTab(page, 'team')
     await expect(page.getByTestId('tab-team')).toHaveAttribute('aria-current', 'true')
 
-    await page.getByTestId('tab-lost').click()
+    await openReportTab(page, 'lost')
     await expect(page.getByTestId('tab-lost')).toHaveAttribute('aria-current', 'true')
   })
 
@@ -37,10 +37,10 @@ test.describe('Reports', () => {
     const from = page.getByTestId('report-date-from')
     await from.fill('2026-01-01')
 
-    await page.getByTestId('tab-team').click()
+    await openReportTab(page, 'team')
     await expect(from).toHaveValue('2026-01-01')
 
-    await page.getByTestId('tab-campaigns').click()
+    await openReportTab(page, 'campaigns')
     await expect(from).toHaveValue('2026-01-01')
   })
 
@@ -63,7 +63,7 @@ test.describe('Reports', () => {
   })
 
   test('the team report measures people without ranking them', async ({ page }) => {
-    await page.getByTestId('tab-team').click()
+    await openReportTab(page, 'team')
 
     // Every rep who owns a lead appears on the people board (ring and ranked list). Scoped to it: the name is also
     // one of the owner filter's options.

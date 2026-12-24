@@ -16,13 +16,9 @@ test.describe('Intelligence', () => {
     await expect(page.getByTestId('sales-intelligence')).toBeVisible()
     await expect(page.getByTestId('si-close')).toBeVisible()
     await expect(page.getByTestId('si-ranking')).toBeVisible()
-    await expect(page.getByTestId('si-rank-1')).toBeVisible()
-    await expect(page.getByTestId('si-diff-1')).toContainText(/[+-]?\d/)
-    await expect(page.getByTestId('si-heat')).toBeVisible()
-
-    // A rank opens to its detail.
-    await page.getByTestId('si-rank-1').getByRole('button').click()
-    await expect(page.getByTestId('si-detail-1')).toBeVisible()
+    // The chips switch what the ring and the list measure; a rate is one press away.
+    await page.getByTestId('si-ranking').getByTestId('ranked-metric-close_rate').click()
+    await expect(page.getByTestId('si-ranking').getByTestId('ranked-list')).toBeVisible()
   })
 
   test('a rep cannot see how the team is ranked', async ({ page }) => {

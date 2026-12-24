@@ -125,6 +125,8 @@ class XLeadExportTest extends TestCase
 
         $this->assertNotNull($matrix['x']['lead_pull']['status']);
         $this->assertSame('platform_has_no_push', $matrix['x']['webhook']['reason']);
-        $this->assertSame('signs_per_workspace', $matrix['x']['oauth']['reason']);
+        // X sign-in is built (OAuth 1.0a, each workspace approves for its own access pair): the cell holds a status, not a "not offered" reason.
+        $this->assertNotNull($matrix['x']['oauth']['status']);
+        $this->assertArrayNotHasKey('reason', $matrix['x']['oauth']);
     }
 }

@@ -30,29 +30,54 @@ class ConversionDestinationsTest extends TestCase
         ];
     }
 
-    /** @param array<string,string> $credentials */
+    /**
+     * The adapters still build a correct, hashed request for every platform; whether the job may SEND it is the gate's
+     * decision, and only a platform whose event is confirmed and which the owner switched on gets that far.
+     *
+     * @param  array<string,string>  $credentials
+     */
     #[DataProvider('destinations')]
-    public function test_a_won_lead_reaches_the_platform_with_hashed_phone(string $platform, array $credentials, string $url): void
+    public function test_the_request_for_each_platform_carries_only_hashed_identifiers(string $platform, array $credentials, string $url): void
     {
         $t = $this->provisionTenant('Dest '.$platform);
         Http::fake([$url => Http::response(['code' => 0, 'data' => []], 200)]);
 
-        $export = $this->asTenant($t['tenant'], function () use ($platform, $credentials) {
-            Integration::create(['provider' => $platform, 'name' => $platform, 'status' => Integration::CONNECTED, 'is_active' => true, 'credentials' => $credentials]);
+        $export = $this->asTenant($t['tenant'], function () use ($platform) {
             $lead = Lead::create(['full_name' => 'عميل', 'phone_normalized' => '+966500000071', 'email' => 'buyer71@example.test', 'status' => 'won', 'platform' => $platform]);
 
             return app(ConversionRecorder::class)->record($lead, ConversionEvent::Won);
         });
 
         $this->assertNotNull($export, "$platform records the conversion");
-        (new SendConversionExport($export->id))->handle(app(ExporterRegistry::class), app(TenantContext::class));
 
-        $this->assertSame(ConversionExport::SENT, $export->refresh()->status);
+        $result = $this->asTenant($t['tenant'], fn () => app(ExporterRegistry::class)->get($platform)->send($export->load('lead'), $credentials));
+
+        $this->assertTrue($result['ok']);
         Http::assertSent(function ($request) {
             $body = json_encode($request->data());
 
             return ! str_contains($body, '966500000071') && ! str_contains($body, '0500000071') && ! str_contains($body, 'buyer71@example.test');
         });
+    }
+
+    /** Unconfirmed event names are never sent, even to a workspace that connected the platform and a platform that is on. */
+    public function test_an_unverified_platform_is_held_back_not_sent(): void
+    {
+        config(['integrations.outcome_feedback.snapchat' => true]);
+        $t = $this->provisionTenant('Dest unverified');
+        Http::fake();
+
+        $export = $this->asTenant($t['tenant'], function () {
+            Integration::create(['provider' => 'snapchat', 'name' => 'snapchat', 'status' => Integration::CONNECTED, 'is_active' => true, 'credentials' => ['access_token' => 'tok', 'pixel_id' => 'px1']]);
+            $lead = Lead::create(['full_name' => 'عميل', 'phone_normalized' => '+966500000072', 'status' => 'won', 'platform' => 'snapchat']);
+
+            return app(ConversionRecorder::class)->record($lead, ConversionEvent::Won);
+        });
+
+        $this->assertSame(ConversionExport::UNSUPPORTED, $export->status);
+        (new SendConversionExport($export->id))->handle(app(ExporterRegistry::class), app(TenantContext::class));
+        $this->assertSame(ConversionExport::UNSUPPORTED, $export->refresh()->status);
+        Http::assertNothingSent();
     }
 
     public function test_another_workspaces_keys_are_never_used(): void

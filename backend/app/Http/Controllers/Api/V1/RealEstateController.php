@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Access\Permissions;
 use App\Domain\RealEstate\Opportunity;
 use App\Domain\RealEstate\SalesTemplate;
 use App\Http\Controllers\Controller;
+use App\Models\DealEntry;
 use App\Models\Lead;
 use App\Models\Project;
 use App\Services\AuditLogger;
@@ -23,7 +25,13 @@ class RealEstateController extends Controller
         $lead = Lead::where('uuid', $uuid)->firstOrFail();
         $this->authorize('view', $lead);
 
-        return ApiResponse::success(['opportunity' => Opportunity::for($lead)]);
+        $revenue = Permissions::has(request()->user(), 'revenue.view') ? DealEntry::where('lead_id', $lead->id)->where('kind', 'revenue')->first() : null;
+
+        return ApiResponse::success(['opportunity' => Opportunity::for($lead) + [
+            // Offer → booking → closing as recorded, and the revenue a person confirmed (only for who may see money).
+            'steps' => DealClosingController::steps($lead),
+            'confirmed_revenue' => $revenue ? ['amount' => $revenue->amount_minor / 100, 'confirmed_at' => $revenue->confirmed_at?->toIso8601String()] : null,
+        ]]);
     }
 
     public function template(string $uuid)

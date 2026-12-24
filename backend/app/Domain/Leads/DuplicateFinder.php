@@ -30,6 +30,11 @@ class DuplicateFinder
             if ($other->id === $lead->id || ($reachable !== null && ! $reachable($other->id))) {
                 return;
             }
+
+            // The same person (one contact) asking about another project is a second opportunity, not a duplicate (see relatedOpportunities).
+            if ($lead->contact_id !== null && $other->contact_id === $lead->contact_id && $other->project_id !== null && $lead->project_id !== null && $other->project_id !== $lead->project_id) {
+                return;
+            }
             $found[$other->id] ??= ['lead' => $other, 'reasons' => []];
             $found[$other->id]['reasons'][] = $reason;
         };
@@ -74,6 +79,23 @@ class DuplicateFinder
                 'reasons' => array_values(array_unique($row['reasons'])),
             ])
             ->values();
+    }
+
+    /**
+     * The same person's other opportunities: their leads in other projects. Never offered for merging.
+     *
+     * @return Collection<int,array<string,mixed>>
+     */
+    public function relatedOpportunities(Lead $lead, ?User $viewer = null): Collection
+    {
+        if ($lead->contact_id === null) {
+            return collect();
+        }
+
+        return Lead::query()->where('contact_id', $lead->contact_id)->where('id', '!=', $lead->id)
+            ->when($viewer !== null, fn ($q) => $q->visibleTo($viewer))
+            ->with('project:id,uuid,name')->orderByDesc('id')->limit(20)->get()
+            ->map(fn (Lead $o) => ['id' => $o->uuid, 'project' => $o->project?->name, 'project_id' => $o->project?->uuid, 'status' => $o->status?->value, 'created_at' => $o->created_at?->toIso8601String()]);
     }
 
     /** The last nine digits: what is left of a Saudi mobile once the country code and trunk zero are gone. */

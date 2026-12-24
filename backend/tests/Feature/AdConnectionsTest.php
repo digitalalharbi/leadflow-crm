@@ -114,9 +114,18 @@ class AdConnectionsTest extends TestCase
         $this->actingAs($this->t['admin'])->putJson('/api/v1/ad-connections/meta', ['credentials' => ['access_token' => 'x']])->assertStatus(422);
     }
 
-    public function test_x_has_no_approval_flow_yet_and_still_takes_its_own_keys(): void
+    public function test_x_is_connected_by_approval_like_the_others_and_takes_no_typed_keys(): void
     {
-        $this->actingAs($this->t['admin'])->putJson('/api/v1/ad-connections/x', ['credentials' => ['consumer_key' => 'k', 'consumer_secret' => 's', 'access_token' => 't', 'access_token_secret' => 'ts']])->assertOk();
+        $this->actingAs($this->t['admin'])->putJson('/api/v1/ad-connections/x', ['credentials' => ['consumer_key' => 'k', 'consumer_secret' => 's', 'access_token' => 't', 'access_token_secret' => 'ts']])->assertUnprocessable();
+    }
+
+    public function test_a_working_hand_typed_x_connection_can_still_be_kept_current_until_it_is_moved(): void
+    {
+        $this->asTenant($this->t['tenant'], fn () => AdConnection::create([
+            'platform' => 'x', 'credentials' => ['consumer_key' => 'k', 'consumer_secret' => 's', 'access_token' => 't', 'access_token_secret' => 'ts'], 'config' => [], 'mode' => 'live', 'is_active' => true,
+        ]));
+
+        $this->actingAs($this->t['admin'])->putJson('/api/v1/ad-connections/x', ['credentials' => ['access_token' => 'rotated']])->assertOk();
     }
 
     public function test_only_admins_hold_the_keys(): void

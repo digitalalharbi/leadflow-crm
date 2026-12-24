@@ -25,6 +25,12 @@ class SuppressionList
 
     public function __construct(private PhoneNormalizer $phones, private TenantContext $context) {}
 
+    /** The words a customer may answer with to stop messages; an opt-out line must name at least one of them. */
+    public static function stopWords(): array
+    {
+        return self::STOP_WORDS;
+    }
+
     public function isStopMessage(?string $body): bool
     {
         $text = mb_strtolower(trim((string) preg_replace('/[\s\p{P}]+/u', ' ', (string) $body)));

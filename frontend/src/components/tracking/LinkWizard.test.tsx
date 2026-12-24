@@ -5,6 +5,7 @@ import { renderWithProviders } from '@/test/utils'
 import { LinkWizard } from './LinkWizard'
 
 const createLink = vi.fn()
+const approveHost = vi.fn()
 
 vi.mock('@/features/leads', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/leads')>()),
@@ -19,6 +20,8 @@ vi.mock('@/features/tracking', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/tracking')>()),
   fetchAttributionOptions: () => Promise.resolve({ campaigns: [{ id: 'c1', name: 'Summer Launch' }], ads: [], creatives: [], partners: [], reps: [], platforms: [] }),
   createLink: (...a: unknown[]) => createLink(...a),
+  approveHost: (...a: unknown[]) => approveHost(...a),
+  testLink: () => Promise.resolve({ test: { live: true, allowed: true, type: 'landing_page', host: 'mohtam.test', resolved_url: null, open_url: null } }),
 }))
 vi.mock('@/features/hub', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/hub')>()),
@@ -30,7 +33,10 @@ const made = { id: 'l1', token: 'tok123', url: 'https://mohtam.test/t/tok123', l
 
 const setup = () => renderWithProviders(<LinkWizard open onClose={vi.fn()} onAnalytics={vi.fn()} onQr={vi.fn()} />)
 
-beforeEach(() => createLink.mockReset().mockResolvedValue({ link: made }))
+beforeEach(() => {
+  createLink.mockReset().mockResolvedValue({ link: made })
+  approveHost.mockReset().mockResolvedValue({ host: { id: 1, host: 'example.sa', created_at: '' } })
+})
 
 async function toDestination(user: ReturnType<typeof userEvent.setup>) {
   await screen.findByTestId('wizard-step-project')
@@ -68,20 +74,57 @@ describe('the link builder', () => {
     await toDestination(user)
 
     expect(screen.getByTestId('wizard-next')).toBeDisabled()
-    await user.click(screen.getByTestId('wizard-form-f1'))
+    await user.click(screen.getByTestId('dest-form-pick-f1'))
     expect(screen.getByTestId('wizard-next')).toBeEnabled()
 
-    await user.click(screen.getByTestId('wizard-mode-redirect'))
+    await user.click(screen.getByTestId('dest-type-web'))
     expect(screen.getByTestId('wizard-next')).toBeDisabled()
-    await user.type(screen.getByTestId('wizard-destination-url'), 'https://example.sa/p')
+    await user.type(screen.getByTestId('dest-url'), 'https://example.sa/p')
     expect(screen.getByTestId('wizard-next')).toBeEnabled()
+  })
+
+  it('a WhatsApp link is made from a number, and says a short reference is added', async () => {
+    const user = userEvent.setup()
+    setup()
+    await toDestination(user)
+    await user.click(screen.getByTestId('dest-type-whatsapp'))
+
+    expect(screen.getByTestId('wizard-next')).toBeDisabled()
+    await user.type(screen.getByTestId('dest-wa-number'), '0512345678')
+    await user.type(screen.getByTestId('dest-wa-text'), 'السلام عليكم')
+    expect(screen.getByTestId('wizard-next')).toBeEnabled()
+    await user.click(screen.getByTestId('wizard-next'))
+    await user.click(screen.getByTestId('wizard-next'))
+    await user.click(screen.getByTestId('wizard-create'))
+
+    await screen.findByTestId('wizard-made')
+    expect(createLink).toHaveBeenCalledWith(expect.objectContaining({ destination_type: 'whatsapp', whatsapp_number: '0512345678', whatsapp_text: 'السلام عليكم', landing_form_id: null, destination_url: null }))
+  })
+
+  it('an address on a host nobody approved goes back to the destination, where one press approves it', async () => {
+    const { ApiError } = await import('@/lib/apiError')
+    createLink.mockRejectedValueOnce(new ApiError('validation', 422, { destination_url: ['approve_host:example.sa'] }))
+    const user = userEvent.setup()
+    setup()
+    await toDestination(user)
+    await user.click(screen.getByTestId('dest-type-web'))
+    await user.type(screen.getByTestId('dest-url'), 'https://example.sa/p')
+    await user.click(screen.getByTestId('wizard-next'))
+    await user.click(screen.getByTestId('wizard-next'))
+    await user.click(screen.getByTestId('wizard-create'))
+
+    const approve = await screen.findByTestId('dest-approve')
+    expect(approve).toHaveTextContent('example.sa')
+    await user.click(approve)
+    expect(approveHost).toHaveBeenCalledWith('example.sa')
+    expect(await screen.findByTestId('dest-approved')).toBeInTheDocument()
   })
 
   it('fills the UTMs a platform expects, and the campaign from its name', async () => {
     const user = userEvent.setup()
     setup()
     await toDestination(user)
-    await user.click(screen.getByTestId('wizard-form-f1'))
+    await user.click(screen.getByTestId('dest-form-pick-f1'))
     await user.click(screen.getByTestId('wizard-next'))
 
     expect(screen.getByTestId('wizard-utm-source')).toHaveValue('facebook')
@@ -94,7 +137,7 @@ describe('the link builder', () => {
     const user = userEvent.setup()
     setup()
     await toDestination(user)
-    await user.click(screen.getByTestId('wizard-form-f1'))
+    await user.click(screen.getByTestId('dest-form-pick-f1'))
     await user.click(screen.getByTestId('wizard-next'))
     await user.click(screen.getByTestId('wizard-add-param'))
     await user.type(within0('wizard-param-0')[0], 'bad name')
@@ -107,7 +150,7 @@ describe('the link builder', () => {
     const user = userEvent.setup()
     setup()
     await toDestination(user)
-    await user.click(screen.getByTestId('wizard-form-f1'))
+    await user.click(screen.getByTestId('dest-form-pick-f1'))
     await user.click(screen.getByTestId('wizard-next'))
     await user.click(screen.getByTestId('wizard-add-param'))
     await user.type(within0('wizard-param-0')[0], 'agent_code')
@@ -120,7 +163,8 @@ describe('the link builder', () => {
 
     await screen.findByTestId('wizard-made')
     expect(createLink).toHaveBeenCalledWith(expect.objectContaining({
-      project_id: 'p1', campaign_id: 'c1', channel: 'meta', mode: 'landing', landing_form_id: 'f1', destination_url: null,
+      project_id: 'p1', campaign_id: 'c1', channel: 'meta', destination_type: 'landing_page', landing_form_id: 'f1', destination_url: null,
+      link_source: { platform: 'meta' },
       utm_source: 'facebook', utm_medium: 'paid_social', utm_campaign: 'summer_launch', custom_params: { agent_code: 'A7' },
     }))
     expect(screen.getByTestId('wizard-url')).toHaveTextContent('https://mohtam.test/t/tok123')

@@ -35,6 +35,7 @@ class AdConnection extends Model
     /** A credential's name => where this platform's own app keeps it, for connections made by approval. */
     private const APP_CREDENTIALS = [
         'app_id' => 'app_id', 'secret' => 'app_secret', 'client_id' => 'client_id', 'client_secret' => 'client_secret', 'developer_token' => 'developer_token',
+        'consumer_key' => 'consumer_key', 'consumer_secret' => 'consumer_secret',
     ];
 
     public function credential(string $key): mixed

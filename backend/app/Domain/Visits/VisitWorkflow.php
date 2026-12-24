@@ -218,6 +218,26 @@ class VisitWorkflow
     }
 
     /**
+     * Hand a visit to another person. A booked visit with a time is checked against the new person's own
+     * diary first, exactly like a booking; a request with no time has nothing to collide with.
+     */
+    public function assign(Appointment $visit, User $to, ?User $actor, array $data = []): Appointment
+    {
+        $visit->loadMissing('lead');
+
+        if ($visit->scheduled_at !== null && in_array($visit->status, Appointment::BOOKED, true)) {
+            $this->guard($visit->lead, $visit->project_id ? Project::find($visit->project_id) : null, $to->id, $visit->property_id,
+                $visit->scheduled_at, (int) ($visit->duration_minutes ?: 60), $visit->id, $actor, $data);
+        }
+
+        $from = $visit->assigned_to;
+        $visit->forceFill(['assigned_to' => $to->id])->save();
+        $this->activities->log($visit->lead, ActivityType::VisitUpdated, $actor, null, ['appointment_id' => $visit->uuid, 'assigned_from' => $from, 'assigned_to' => $to->id]);
+
+        return $visit;
+    }
+
+    /**
      * Refuse a booking that collides, unless a person who sees the whole floor says to go ahead.
      * Only `override_conflicts` from such a person passes, and the activity records that it did.
      */

@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { PartyPopper } from 'lucide-react'
+import { Flag, PartyPopper, Shuffle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Card, CardBody, EmptyState, ErrorState, PageHeader, Skeleton } from '@/components/ui'
+import { Button, Card, CardBody, EmptyState, ErrorState, PageHeader, Skeleton } from '@/components/ui'
 import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
 import { LastUpdated } from '@/components/ui/LastUpdated'
 import { DayCard, KIND_STYLE } from '@/components/myday/DayCard'
 import { OutcomeSheet } from '@/components/myday/OutcomeSheet'
+import { SnoozeSheet } from '@/components/myday/SnoozeSheet'
 import { TeamBoard } from '@/components/myday/TeamBoard'
-import { DAY_KINDS, fetchMyDay, type DayItem, type DayKind } from '@/features/myDay'
+import { claimLead, DAY_KINDS, distributeUnassigned, fetchMyDay, fetchTeamDay, type DayFilters, type DayItem, type DayKind, type SnoozeReason } from '@/features/myDay'
 import { logContact, recordOutcome } from '@/features/work'
 import { apiPatch } from '@/lib/api'
 import { useApiError } from '@/hooks/useApiError'
@@ -34,6 +35,11 @@ export function MyDayPage() {
   const [view, setView] = useState<'mine' | 'team'>('mine')
   const [kind, setKind] = useState<'' | DayKind>('')
   const [sheet, setSheet] = useState<DayItem | null>(null)
+  const [snoozing, setSnoozing] = useState<DayItem | null>(null)
+  const [project, setProject] = useState('')
+  const [owner, setOwner] = useState('')
+  const [priority, setPriority] = useState(false)
+  const filters: DayFilters = { project, owner, priority }
 
   // One clock for every countdown on the page.
   const [now, setNow] = useState(() => Date.now())
@@ -43,7 +49,7 @@ export function MyDayPage() {
     return () => window.clearInterval(id)
   }, [])
 
-  const { data, isLoading, isError, error, refetch, dataUpdatedAt } = useQuery({ queryKey: ['my-day'], queryFn: fetchMyDay, refetchInterval: 60_000 })
+  const { data, isLoading, isError, error, refetch, dataUpdatedAt } = useQuery({ queryKey: ['my-day', project, owner, priority], queryFn: () => fetchMyDay(filters), refetchInterval: 60_000 })
 
   const refresh = () => {
     for (const key of ['my-day', 'my-day-team', 'work-summary', 'work-next', 'leads', 'follow-up-counts']) void queryClient.invalidateQueries({ queryKey: [key] })
@@ -56,10 +62,32 @@ export function MyDayPage() {
   })
 
   const snooze = useMutation({
-    mutationFn: ({ item, until }: { item: DayItem; until: string }) => apiPatch(`/follow-ups/${item.follow_up_id}`, { due_at: until }),
-    onSuccess: () => { toast(t('myDay.snoozed'), 'success'); refresh() },
+    mutationFn: ({ item, until, reason }: { item: DayItem; until: string; reason?: SnoozeReason }) =>
+      apiPatch(`/follow-ups/${item.follow_up_id}`, reason ? { due_at: until, reason } : { due_at: until }),
+    onSuccess: () => { toast(t('myDay.snoozed'), 'success'); setSnoozing(null); refresh() },
     onError: (caught) => toast(translateError(caught), 'error'),
   })
+
+  const claim = useMutation({
+    mutationFn: (item: DayItem) => claimLead(item.id),
+    onSuccess: () => { toast(t('myDay.claimed'), 'success'); refresh() },
+    onError: (caught) => toast(translateError(caught), 'error'),
+  })
+
+  const distribute = useMutation({
+    mutationFn: distributeUnassigned,
+    onSuccess: (r) => { toast(t('myDay.distributed', { assigned: r.assigned, left: r.left }), r.assigned > 0 ? 'success' : 'info'); refresh() },
+    onError: (caught) => toast(translateError(caught), 'error'),
+  })
+
+  // Only a manager reads the team; its reps are the owners the queue can be narrowed to.
+  const { data: team } = useQuery({ queryKey: ['my-day-team'], queryFn: fetchTeamDay, enabled: isManager, staleTime: 60_000 })
+  const projects = useMemo(() => {
+    const seen = new Map<string, string>()
+    for (const i of data?.items ?? []) if (i.project) seen.set(i.project.id, i.project.name)
+
+    return [...seen].map(([key, label]) => ({ key, label }))
+  }, [data])
 
   // Pressing call or WhatsApp is the contact: it starts the record the result sheet then closes.
   const contact = (item: DayItem, channel: 'call' | 'whatsapp') => { void logContact(item.id, { channel }).then(refresh).catch(() => undefined) }
@@ -95,6 +123,24 @@ export function MyDayPage() {
             allLabel={`${t('myDay.all')} ${data.counts.total}`}
             options={DAY_KINDS.map((k) => ({ key: k, label: `${t(`myDay.kind.${k}`)} ${data.counts[k]}`, color: KIND_STYLE[k].color }))}
           />
+          {(projects.length > 1 || project) && (
+            <FilterChips label={t('myDay.project')} testId="day-project" value={project} onChange={setProject} allLabel={t('myDay.all')} options={projects} />
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" aria-pressed={priority} onClick={() => setPriority((v) => !v)} data-testid="day-priority"
+              className={`pressable inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[0.875rem] font-medium ${priority ? 'border-[var(--color-danger)] text-[var(--color-danger)]' : 'border-[var(--color-border)]'}`}>
+              <Flag className="size-4" aria-hidden />{t('myDay.priority')}
+            </button>
+            {isManager && data.counts.unassigned > 0 && (
+              <Button variant="secondary" onClick={() => distribute.mutate()} loading={distribute.isPending} data-testid="day-distribute">
+                <Shuffle className="size-4" aria-hidden />{t('myDay.distribute')}
+              </Button>
+            )}
+          </div>
+          {isManager && team && team.reps.length > 0 && (
+            <FilterChips label={t('myDay.owner')} testId="day-owner" value={owner} onChange={setOwner} allLabel={t('myDay.all')}
+              options={team.reps.map((r) => ({ key: r.id, label: r.name }))} />
+          )}
           {items.length === 0 ? (
             <Card><CardBody data-testid="day-empty"><EmptyState icon={<PartyPopper className="size-6" aria-hidden />} title={t('myDay.empty.title')} body={t('myDay.empty.body')} /></CardBody></Card>
           ) : (
@@ -102,11 +148,14 @@ export function MyDayPage() {
               {items.map((item) => (
                 <DayCard key={item.id} item={item} snooze={data.snooze} now={now} busy={done.isPending}
                   onDone={(i) => done.mutate(i)} onOutcome={setSheet} onCall={contact}
-                  onSnooze={(i, until) => snooze.mutate({ item: i, until })} />
+                  onSnooze={(i, until) => snooze.mutate({ item: i, until })}
+                  onClaim={(i) => claim.mutate(i)} onSnoozeWhy={setSnoozing} />
               ))}
             </div>
           )}
           {data.truncated && <p className="t-caption" data-testid="day-truncated">{t('myDay.truncated')}</p>}
+          <SnoozeSheet item={snoozing} snooze={data.snooze} busy={snooze.isPending} onClose={() => setSnoozing(null)}
+            onSave={(until, reason) => snoozing && snooze.mutate({ item: snoozing, until, reason })} />
           <OutcomeSheet item={sheet} snooze={data.snooze} onClose={() => setSheet(null)} />
         </>
       )}

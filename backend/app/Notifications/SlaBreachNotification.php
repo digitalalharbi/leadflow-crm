@@ -31,6 +31,9 @@ class SlaBreachNotification extends Notification implements ShouldQueue
     /** Nobody owns the lead and the first-contact target has passed: told to the managers. */
     public const UNASSIGNED = 'unassigned';
 
+    /** The lead's own first-contact deadline (its project, source and priority counted) passed with nobody having reached out. */
+    public const DEADLINE = 'deadline';
+
     public function __construct(
         public Lead $lead,
         /** `remind` to the owner, `escalate` to the people above them. */
@@ -57,6 +60,7 @@ class SlaBreachNotification extends Notification implements ShouldQueue
             self::EXHAUSTED => 'تعذّر الوصول لعميل',
             self::ESCALATE => 'تصعيد: عميل بلا تواصل',
             self::UNASSIGNED => 'عميل بلا مسؤول تجاوز المهلة',
+            self::DEADLINE => 'تجاوز مهلة أول تواصل',
             default => 'تذكير: عميل ينتظر أول تواصل',
         };
 
@@ -68,6 +72,7 @@ class SlaBreachNotification extends Notification implements ShouldQueue
         $body = match ($this->stage) {
             self::EXHAUSTED => "{$this->lead->full_name}: {$this->attempts} محاولات اتصال بلا رد.",
             self::ESCALATE => "{$this->lead->full_name} مضى عليه {$this->ageMinutes} دقيقة دون تواصل من المندوب.",
+            self::DEADLINE => "{$this->lead->full_name} فاتت مهلة أول تواصل بـ{$this->ageMinutes} دقيقة".($this->lead->assignee ? " — المسؤول: {$this->lead->assignee->name}." : '.'),
             self::UNASSIGNED => "{$this->lead->full_name} ما انسند لأحد منذ {$this->ageMinutes} دقيقة — وزّعه أو خذه بنفسك.",
             default => "{$this->lead->full_name} ينتظر أول تواصل منذ {$this->ageMinutes} دقيقة.",
         };

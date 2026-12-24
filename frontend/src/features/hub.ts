@@ -241,6 +241,9 @@ export interface LinkAnalyticsData {
     rates: Record<string, number | null>
     funnel: FunnelRow[]
     trend: { date: string; clicks: number; views: number; submissions: number; leads: number; won: number }[]
+    /** Three different claims, never one number: a page loaded, a tap was counted, the server sent them on. Absent on an older server. */
+    stages?: { visit: number; tracked_click: number; redirect: number; filtered: number }
+    method?: { clicks: string; unique_visitors: string; cross_device: boolean }
   }
   health: { status: Health; checks: HealthCheck[] }
   recent: { event: string; at: string; device: string | null; lead_id: string | null }[]
@@ -281,6 +284,8 @@ export interface DestinationKindInfo {
   config: string[]
   credentials: string[]
   conversion_platform: string | null
+  /** Credentials the workspace's approved ad account of this platform supplies on its own. */
+  from_approval?: string[]
 }
 
 export interface Destination {
@@ -292,6 +297,8 @@ export interface Destination {
   is_enabled: boolean
   config: Record<string, string>
   credentials_set: string[]
+  /** Names the approved ad account supplies, so nothing is typed twice. */
+  credentials_derived?: string[]
   /** Mohtam's event → the platform's, when the workspace says so. */
   event_map?: Record<string, string> | null
   events: string[]

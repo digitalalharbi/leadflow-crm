@@ -25,6 +25,8 @@ const base = (over: Partial<Opportunity> = {}): Opportunity => ({
     { key: 'reservation', at: null, applies: true }, { key: 'closed', at: null, applies: true },
   ],
   next_stage: 'qualified',
+  steps: [],
+  confirmed_revenue: null,
   history: [],
   ...over,
 })

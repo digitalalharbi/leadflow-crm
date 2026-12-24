@@ -13,6 +13,11 @@ return [
         // Pinned, as every other Meta call in the product is, so an upgrade is a decision rather than a surprise.
         'graph_version' => 'v21.0',
     ],
+    // X signs with OAuth 1.0a: the app's consumer pair is the platform's (console); each workspace approves to get its own access pair.
+    'x' => [
+        'consumer_key' => env('X_CONSUMER_KEY'),
+        'consumer_secret' => env('X_CONSUMER_SECRET'),
+    ],
     'tiktok' => [
         'app_id' => env('TIKTOK_APP_ID'),
         'app_secret' => env('TIKTOK_APP_SECRET'),
@@ -124,4 +129,18 @@ return [
         'max_body_bytes' => (int) env('WEBHOOK_MAX_BODY_BYTES', 65536),
         'rate_limit_per_minute' => (int) env('WEBHOOK_RATE_LIMIT_PER_MINUTE', 120),
     ],
+    /*
+     * Sending sales outcomes (qualified / appointment / sale) back to an ad platform. Off everywhere until the owner
+     * has confirmed, per platform, that the platform officially accepts that event for the account type in use
+     * (AWAITING_PROVIDER_APPROVAL). The console switch `outcome_feedback.<platform>` feeds these.
+     */
+    'outcome_feedback' => [
+        'meta' => (bool) env('OUTCOME_FEEDBACK_META', false),
+        'google_ads' => (bool) env('OUTCOME_FEEDBACK_GOOGLE_ADS', false),
+        'tiktok' => (bool) env('OUTCOME_FEEDBACK_TIKTOK', false),
+        'snapchat' => (bool) env('OUTCOME_FEEDBACK_SNAPCHAT', false),
+        'linkedin' => (bool) env('OUTCOME_FEEDBACK_LINKEDIN', false),
+        'x' => (bool) env('OUTCOME_FEEDBACK_X', false),
+    ],
+
 ];

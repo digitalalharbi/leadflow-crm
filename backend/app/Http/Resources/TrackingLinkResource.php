@@ -33,6 +33,14 @@ class TrackingLinkResource extends JsonResource
             'landing_page' => $this->landing_page,
             'branch' => $this->branch,
             'destination_url' => $this->destination_url,
+            'destination_type' => $this->destination_type,
+            'destination_host' => $this->destination_url ? (parse_url($this->destination_url, PHP_URL_HOST) ?: null) : null,
+            // What the marketer SAID this link is for. It is a declaration, never a verification: only a campaign matched to one the
+            // platform itself synced says anything the provider has confirmed, and even that confirms the campaign, not the clicks.
+            'link_source' => $this->link_source ? ['kind' => 'declared'] + array_diff_key((array) $this->link_source, ['declared_by' => 1]) : null,
+            'provider_campaign_matched' => $this->whenLoaded('campaign', fn () => $this->campaign !== null && filled($this->campaign->external_id)),
+            'whatsapp' => $this->wa_ref ? ['number' => $this->wa_number, 'text' => $this->wa_text, 'ref' => $this->wa_ref] : null,
+            'revision' => (int) $this->revision,
             'utm' => array_filter([
                 'source' => $this->utm_source, 'medium' => $this->utm_medium, 'campaign' => $this->utm_campaign,
                 'term' => $this->utm_term, 'content' => $this->utm_content,

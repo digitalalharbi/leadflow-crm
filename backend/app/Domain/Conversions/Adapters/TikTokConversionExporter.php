@@ -47,7 +47,7 @@ class TikTokConversionExporter extends AbstractConversionExporter
             'data' => [[
                 'event' => $export->event->standardName(),
                 'event_time' => $export->occurred_at->timestamp,
-                'event_id' => 'leadflow-'.$export->id,
+                'event_id' => $export->externalEventId(),
                 'user' => array_filter([
                     'phone' => Hashing::phone($lead->phone_normalized ?? $lead->phone),
                     'email' => Hashing::email($lead->email),

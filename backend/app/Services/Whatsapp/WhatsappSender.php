@@ -459,7 +459,7 @@ class WhatsappSender
         $kind = $spec['kind'] ?? SendSpec::TEXT;
 
         $needsWindow = $kind === SendSpec::DOCUMENT
-            || ($kind === SendSpec::TEXT && in_array($provider->key(), ['whatsapp_cloud', 'wsla'], true));
+            || ($kind === SendSpec::TEXT && $this->manager->registry()->can($provider->key(), 'window_enforced'));
 
         if ($needsWindow && ! $this->windowOpen($lead)) {
             throw new RuntimeException(

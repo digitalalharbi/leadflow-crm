@@ -37,6 +37,10 @@ enum EventType: string
     case CtaClick = 'cta_click';
     case FormView = 'form_view';
     case FormError = 'form_error';
+    // The server's own two beats of a tracked link, apart from what a page reports: the redirect it issued, and a hit it
+    // refused to count (a preview robot, a double tap). Neither is a visitor and neither is ever sent to a destination.
+    case Redirect = 'redirect';
+    case FilteredClick = 'filtered_click';
     // The journey of one press of the button, in the order it happens: attempt → validated → accepted | duplicate | rejected.
     // Every one of them is the SERVER's word (a browser may only say it tried): the conversion is never decided by JavaScript.
     case FormSubmitAttempt = 'form_submit_attempt';
@@ -67,6 +71,21 @@ enum EventType: string
     public static function touchValues(): array
     {
         return array_map(fn (self $t) => $t->value, self::touches());
+    }
+
+    /**
+     * The measurement stage an event belongs to: `visit` (a page loaded and said so), `tracked_click` (a person tapped the
+     * link and it was counted) and `redirect` (the server sent them on). Three different claims, never one number.
+     */
+    public function stage(): ?string
+    {
+        return match ($this) {
+            self::Visit => 'visit',
+            self::Click, self::WhatsappClick, self::CallClick => 'tracked_click',
+            self::Redirect => 'redirect',
+            self::FilteredClick => 'filtered',
+            default => null,
+        };
     }
 
     /** What sales did, as opposed to what the visitor did. */

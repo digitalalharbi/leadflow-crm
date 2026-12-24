@@ -12,7 +12,7 @@ class ContactSequence extends Model
 {
     use BelongsToTenant, HasUuid;
 
-    protected $fillable = ['project_id', 'name', 'is_enabled', 'first_due_minutes', 'gaps', 'max_attempts', 'working_hours_only', 'missed_grace_minutes', 'max_missed', 'version', 'updated_by'];
+    protected $fillable = ['project_id', 'name', 'is_enabled', 'first_due_minutes', 'gaps', 'max_attempts', 'working_hours_only', 'missed_grace_minutes', 'max_missed', 'message_template', 'opt_out_footer', 'version', 'updated_by'];
 
     /** What a workspace gets when it says nothing: gentle in the first day, then daily. */
     public const DEFAULT_GAPS = [180, 1440, 2880, 4320];

@@ -11,6 +11,7 @@ import { AttributionPanel } from '@/components/tracking/AttributionPanel'
 import { HealthPanel } from '@/components/tracking/HealthPanel'
 import { LinkCard } from '@/components/tracking/LinkCard'
 import { CampaignBoard } from '@/components/tracking/CampaignBoard'
+import { WhatsappMetricsPanel } from '@/components/tracking/WhatsappMetricsPanel'
 import { ApprovedHostsPanel } from '@/components/tracking/ApprovedHostsPanel'
 import { LinkDrawer } from '@/components/tracking/LinkDrawer'
 import { QrCenter } from '@/components/tracking/QrCenter'
@@ -146,6 +147,7 @@ export function TrackingPage() {
                     ))}
                   </ul>
                 )}
+                <WhatsappMetricsPanel days={days} canSimulate={canEdit} />
                 <ApprovedHostsPanel canEdit={canEdit} />
               </>
             )}

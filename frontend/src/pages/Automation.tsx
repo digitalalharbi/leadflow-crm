@@ -18,9 +18,9 @@ import {
   Badge, Button, Card, CardBody, Drawer, EmptyState, ErrorState, Modal,
   PageHeader, SkeletonCards, Tabs,
 } from '@/components/ui'
-import { AutomationActivityChart, ChartCard, ChartLegend, SERIES } from '@/components/charts'
-import { CentreSummary } from '@/components/automation/CentreSummary'
-import { RuleCard } from '@/components/automation/RuleCard'
+import { AutomationActivityChart, ChartLegend, SERIES } from '@/components/charts'
+import { AutomationBoard } from '@/components/automation/AutomationBoard'
+import { RuleCard, ruleState } from '@/components/automation/RuleCard'
 import { EnableSheet } from '@/components/automation/EnableSheet'
 import { ActionHistory } from '@/components/automation/ActionHistory'
 import { AgentsPanel, RoutinesPanel, ScoringCard } from '@/components/automation/CentrePanels'
@@ -29,6 +29,7 @@ import { RuleFlow } from '@/components/automation/RuleFlow'
 import { ContactSequencePanel } from '@/components/automation/ContactSequencePanel'
 import { QueryPanel, useStalled } from '@/components/automation/QueryPanel'
 import { Hint } from '@/components/boards/Hint'
+import { FilterChips } from '@/components/boards/FilterChips'
 
 /**
  * The rules screen.
@@ -60,6 +61,8 @@ export function AutomationPage() {
   const [days, setDays] = useState(7)
   const [search, setSearch] = useState('')
   const [showAllTemplates, setShowAllTemplates] = useState(false)
+  // The rules board's one filter: the state a rule is in, or the ready-made ones not installed yet.
+  const [stateFilter, setStateFilter] = useState('')
   const [historyResult, setHistoryResult] = useState<HistoryResult | ''>('')
   const [historyReason, setHistoryReason] = useState('')
   const navigate = useNavigate()
@@ -84,6 +87,8 @@ export function AutomationPage() {
     mutationFn: installTemplate,
     onSuccess: () => {
       refresh()
+      // Back to the list, where the new rule now is (switched off).
+      setStateFilter('')
       // Says "added, switched off" rather than "added": somebody who assumes
       // it is live will not come back to turn it on.
       toast(t('automation.templateInstalled'), 'success')
@@ -153,9 +158,24 @@ export function AutomationPage() {
   }
 
   const uninstalled = (templates.data?.templates ?? []).filter((template) => !template.installed)
-  const shownRules = (rules.data?.rules ?? []).filter((rule) =>
-    search.trim() === '' ? true : rule.name.includes(search.trim()),
-  )
+  const allRules = rules.data?.rules ?? []
+  const counts = { ok: 0, attention: 0, off: 0 }
+  for (const rule of allRules) {
+    const state = ruleState(rule)
+    if (state === 'ok') counts.ok += 1
+    else if (state === 'off') counts.off += 1
+    else counts.attention += 1
+  }
+  // A workspace with no rules yet lands on the ready-made ones: there is nothing else to show.
+  const view = stateFilter || (allRules.length === 0 && uninstalled.length > 0 ? 'ready' : '')
+  const shownRules = allRules.filter((rule) => {
+    if (search.trim() !== '' && !rule.name.includes(search.trim())) return false
+    if (view === 'ok') return ruleState(rule) === 'ok'
+    if (view === 'attention') return ruleState(rule) === 'bad' || ruleState(rule) === 'hold'
+    if (view === 'off') return ruleState(rule) === 'off'
+
+    return true
+  })
 
   function drill(target: HistoryResult | 'rules' | 'leads' | '', reason = '') {
     if (target === 'rules') {
@@ -204,79 +224,103 @@ export function AutomationPage() {
 
       {tab === 'rules' && (
         <>
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="t-h3">{t('automation.summaryTitle')}</h2>
-            <div className="flex gap-1 rounded-full bg-[var(--color-chrome-fill)] p-1" role="group" aria-label={t('automation.period')}>
-              {[1, 7, 30].map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  onClick={() => setDays(d)}
-                  aria-pressed={days === d}
-                  className={days === d ? 'rounded-full bg-[var(--color-surface)] px-3 py-1 text-[0.875rem] font-semibold shadow-[var(--shadow-card)]' : 'rounded-full px-3 py-1 text-[0.875rem] text-[var(--color-ink-muted)]'}
-                >
-                  {t(`automation.period_${d}`)}
-                </button>
-              ))}
-            </div>
-          </div>
-
           <QueryPanel query={summary} count={4} testId="automation-summary">
-            {(data) => <CentreSummary data={data} onDrill={drill} />}
+            {(data) => (
+              <AutomationBoard
+                data={data}
+                onDrill={drill}
+                days={days}
+                onDays={setDays}
+                activity={
+                  insights.data && insights.data.summary.runs > 0 ? (
+                    <div data-testid="automation-activity" className="space-y-2">
+                      <ChartLegend
+                        items={[
+                          { key: 'applied', label: t('charts.automation.applied'), color: SERIES[0] },
+                          { key: 'skipped', label: t('charts.automation.skipped'), color: SERIES[1] },
+                          { key: 'failed', label: t('charts.automation.failed'), color: 'var(--color-status-lost)' },
+                        ]}
+                      />
+                      <div style={{ height: 190 }}><AutomationActivityChart days={insights.data.daily} /></div>
+                    </div>
+                  ) : undefined
+                }
+              />
+            )}
           </QueryPanel>
 
-          {/*
-            Which rules fired, which did not apply and which failed, day by
-            day: a workspace with twelve rules and a flat line has a problem
-            the cards alone would not show.
-          */}
-          {(insights.data?.summary.estimated_manual?.actions ?? 0) > 0 && (
-            <p className="t-caption mb-3" data-testid="automation-estimated">
-              {t('automation.estimatedSaved', { n: insights.data?.summary.estimated_manual?.actions, minutes: insights.data?.summary.estimated_manual?.minutes, days: insights.data?.summary.days })}
-            </p>
-          )}
-          {insights.data && insights.data.summary.runs > 0 && (
-            <ChartCard
-              title={t('charts.automation.title')}
-              description={t('charts.automation.hint')}
-              height={190}
-              testId="automation-activity"
-              legend={
-                <ChartLegend
-                  items={[
-                    { key: 'applied', label: t('charts.automation.applied'), color: SERIES[0] },
-                    { key: 'skipped', label: t('charts.automation.skipped'), color: SERIES[1] },
-                    { key: 'failed', label: t('charts.automation.failed'), color: 'var(--color-status-lost)' },
-                  ]}
-                />
-              }
-              table={{
-                head: [t('charts.automation.rule'), t('charts.automation.applied'), t('charts.automation.skipped'), t('charts.automation.failed')],
-                rows: insights.data.by_rule.map((row) => [row.rule, row.applied, row.skipped, row.failed]),
-              }}
-            >
-              <AutomationActivityChart days={insights.data.daily} />
-            </ChartCard>
-          )}
-
-          <section className="space-y-3">
+          {/* One board for the rules: the chips are the states, and the ready-made rules are one more state. */}
+          <section className="space-y-3" data-testid="rules-board">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="t-h3">{t('automation.rulesTitle')}</h2>
-              <input
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={t('automation.searchRules')}
-                className="field !h-10 w-64 max-w-full"
-                data-testid="rules-search"
+              <FilterChips
+                label={t('automation.rulesTitle')}
+                testId="rules-state"
+                value={view}
+                onChange={setStateFilter}
+                allLabel={`${t('automation.ctr.all')} · ${allRules.length}`}
+                options={[
+                  { key: 'ok', label: `${t('automation.ctr.ok')} · ${counts.ok}`, color: 'var(--color-success)' },
+                  { key: 'attention', label: `${t('automation.ctr.attention')} · ${counts.attention}`, color: 'var(--color-warning)' },
+                  { key: 'off', label: `${t('automation.ctr.off')} · ${counts.off}`, color: 'var(--color-border-strong)' },
+                  ...(uninstalled.length > 0 ? [{ key: 'ready', label: `${t('automation.ctr.ready')} · ${uninstalled.length}`, color: 'var(--brand)' }] : []),
+                ]}
               />
+              {view !== 'ready' && (
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={t('automation.searchRules')}
+                  className="field !h-10 w-64 max-w-full"
+                  data-testid="rules-search"
+                />
+              )}
             </div>
 
-            {rulesStalled ? (
+            {templates.isError && view === 'ready' && (
+              <ErrorState className="py-6" message={translateError(templates.error)} onRetry={() => void templates.refetch()} />
+            )}
+
+            {view === 'ready' ? (
+              <div data-testid="template-gallery" className="space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {(showAllTemplates ? uninstalled : uninstalled.slice(0, 9)).map((template) => (
+                    <Card key={template.key} className="border border-dashed border-[var(--brand)]">
+                      <CardBody className="flex h-full flex-col gap-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="min-w-0 truncate text-[1.0625rem] font-semibold" title={template.name}>{template.name}</h3>
+                          <Badge tone="neutral">{t(`automation.trigger.${template.trigger}`)}</Badge>
+                        </div>
+                        <RuleFlow trigger={template.trigger} conditions={template.conditions} actions={template.actions} />
+                        <div className="mt-auto flex justify-end">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            icon={<Sparkles className="size-3.5" aria-hidden />}
+                            loading={install.isPending && install.variables === template.key}
+                            data-testid={`install-${template.key}`}
+                            onClick={() => install.mutate(template.key)}
+                          >
+                            {t('automation.useTemplate')}
+                          </Button>
+                        </div>
+                      </CardBody>
+                    </Card>
+                  ))}
+                </div>
+                {uninstalled.length > 9 && (
+                  <div className="flex justify-center">
+                    <Button size="sm" variant="ghost" onClick={() => setShowAllTemplates((v) => !v)} data-testid="toggle-templates">
+                      {showAllTemplates ? t('automation.fewerTemplates') : t('automation.allTemplates', { count: uninstalled.length })}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            ) : rulesStalled ? (
               <ErrorState className="py-6" message={t('automation.slow')} onRetry={() => void rules.refetch()} />
             ) : rules.isLoading ? (
               <SkeletonCards count={3} />
-            ) : (rules.data?.rules.length ?? 0) === 0 ? (
+            ) : allRules.length === 0 ? (
               <Card>
                 <CardBody>
                   <EmptyState icon={<Zap className="size-6" aria-hidden />} title={t('automation.empty.title')} body={t('automation.empty.description')} />
@@ -301,50 +345,6 @@ export function AutomationPage() {
               </ul>
             )}
           </section>
-
-          {/* One press each: ready rules, installed switched off so a person reads them first. */}
-          {templates.isError && (
-            <ErrorState className="py-6" message={translateError(templates.error)} onRetry={() => void templates.refetch()} />
-          )}
-          {uninstalled.length > 0 && (
-            <section className="space-y-3" data-testid="template-gallery">
-              <h2 className="t-h3 flex items-center gap-2">
-                <Sparkles className="size-4 text-[var(--brand)]" aria-hidden />
-                {t('automation.templatesTitle')}
-              </h2>
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {(showAllTemplates ? uninstalled : uninstalled.slice(0, 9)).map((template) => (
-                  <Card key={template.key}>
-                    <CardBody className="flex h-full flex-col gap-2.5">
-                      <div className="flex items-start justify-between gap-2">
-                        <h3 className="text-[1.0625rem] font-semibold">{template.name}</h3>
-                        <Badge tone="neutral">{t(`automation.trigger.${template.trigger}`)}</Badge>
-                      </div>
-                      <RuleFlow trigger={template.trigger} conditions={template.conditions} actions={template.actions} />
-                      <div className="mt-auto flex justify-end">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          loading={install.isPending && install.variables === template.key}
-                          data-testid={`install-${template.key}`}
-                          onClick={() => install.mutate(template.key)}
-                        >
-                          {t('automation.useTemplate')}
-                        </Button>
-                      </div>
-                    </CardBody>
-                  </Card>
-                ))}
-              </div>
-              {uninstalled.length > 9 && (
-                <div className="flex justify-center">
-                  <Button size="sm" variant="ghost" onClick={() => setShowAllTemplates((v) => !v)} data-testid="toggle-templates">
-                    {showAllTemplates ? t('automation.fewerTemplates') : t('automation.allTemplates', { count: uninstalled.length })}
-                  </Button>
-                </div>
-              )}
-            </section>
-          )}
 
           <ScoringCard />
         </>

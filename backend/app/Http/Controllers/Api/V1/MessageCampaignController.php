@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Messaging\CampaignAudience;
+use App\Domain\Messaging\CampaignReport;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\ResolveCompanyContext;
 use App\Jobs\RunMessageCampaign;
@@ -10,6 +11,7 @@ use App\Models\LeadMessage;
 use App\Models\MessageCampaign;
 use App\Models\MessageTemplate;
 use App\Services\AuditLogger;
+use App\Services\Email\EmailManager;
 use App\Support\ApiResponse;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -18,7 +20,7 @@ use Illuminate\Support\Str;
 /** Bulk email to an audience. Writing one is a manager's job and sending it needs that person's explicit approval. */
 class MessageCampaignController extends Controller
 {
-    public function __construct(private CampaignAudience $audience, private AuditLogger $audit) {}
+    public function __construct(private CampaignAudience $audience, private AuditLogger $audit, private CampaignReport $report) {}
 
     private function guard(Request $request): void
     {
@@ -154,5 +156,51 @@ class MessageCampaignController extends Controller
 
         return $done === 1 ? ApiResponse::success(['campaign' => $this->row($campaign->refresh()->load('template:id,uuid,name'))])
             : ApiResponse::error('Only a draft or a scheduled campaign can be cancelled.', null, 422);
+    }
+
+    /** The campaign's delivery report: steps, failure reasons with whose move it is, and where the people came from. */
+    public function report(Request $request, string $uuid)
+    {
+        $this->guard($request);
+        $campaign = MessageCampaign::where('uuid', $uuid)->firstOrFail();
+        $ownMail = app(EmailManager::class)->ownsSender();
+
+        return ApiResponse::success(['report' => $this->report->for($campaign, $ownMail)]);
+    }
+
+    /**
+     * "Resend to the failed": writes a new draft whose audience is the people this campaign could not reach. It sends
+     * nothing. It waits for a person to approve the count like any other campaign, so the approval rule is unchanged.
+     * Pressing it again returns the draft already waiting.
+     */
+    public function resendFailed(Request $request, string $uuid)
+    {
+        $this->guard($request);
+        $source = MessageCampaign::with('template:id,uuid,name')->where('uuid', $uuid)->firstOrFail();
+
+        if (! in_array($source->status, ['done', 'failed'], true)) {
+            return ApiResponse::error('Only a finished campaign can be sent again.', null, 422);
+        }
+
+        $existing = MessageCampaign::where('status', 'draft')->where('filters->resend_failed_of', $source->uuid)->latest('id')->first();
+
+        if ($existing) {
+            return ApiResponse::success(['campaign' => $this->row($existing->load('template:id,uuid,name'))]);
+        }
+
+        $filters = ['resend_failed_of' => $source->uuid];
+        $size = $this->audience->size($filters);
+
+        if ($size['count'] === 0 || $source->message_template_id === null || ! $source->template?->exists) {
+            return ApiResponse::error('Nobody who failed can be emailed again.', null, 422);
+        }
+
+        $campaign = MessageCampaign::create([
+            'name' => Str::limit($source->name, 100, '').' ↻', 'message_template_id' => $source->message_template_id, 'filters' => $filters,
+            'status' => 'draft', 'audience_count' => $size['count'], 'created_by' => $request->user()->id,
+        ]);
+        $this->audit->log('message_campaign.resend_drafted', $request->user(), $campaign, ['source' => $source->uuid, 'audience_count' => $size['count']]);
+
+        return ApiResponse::created(['campaign' => $this->row($campaign->load('template:id,uuid,name'))]);
     }
 }

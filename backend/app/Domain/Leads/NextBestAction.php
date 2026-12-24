@@ -147,7 +147,7 @@ class NextBestAction
         // a cold call, and the money is already spent.
         if ($neverContacted && $minutesSinceCreated >= $target) {
             return $this->result('call_now', 'critical',
-                'لم يتم التواصل منذ '.ArabicDuration::fromMinutes($minutesSinceCreated).' — تجاوز هدف '.ArabicDuration::fromMinutes($target).'.',
+                'ما تواصلنا معه منذ '.ArabicDuration::fromMinutes($minutesSinceCreated).' — تجاوز هدف '.ArabicDuration::fromMinutes($target).'.',
                 0);
         }
 
@@ -192,7 +192,7 @@ class NextBestAction
         }
 
         return $this->fromIntelligence($lead) ?? $this->result('schedule_follow_up', 'medium',
-            'لا توجد خطوة تالية محددة لهذا العميل.');
+            'ما فيه خطوة تالية محددة لهذا العميل.');
     }
 
     /**

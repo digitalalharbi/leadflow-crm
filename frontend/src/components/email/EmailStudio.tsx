@@ -42,9 +42,9 @@ export function EmailStudio() {
           <Button size="sm" variant="outline" className="mb-2 w-full" icon={<Plus className="size-4" />} onClick={() => setSelected('new')} data-testid="new-email-template">
             {t('studio.add')}
           </Button>
-          <ul className="flex gap-2 overflow-x-auto lg:block lg:space-y-1" data-testid="email-templates">
+          <ul className="flex flex-wrap gap-2 lg:block lg:space-y-1" data-testid="email-templates">
             {templates.map((template) => (
-              <li key={template.id} className="shrink-0">
+              <li key={template.id} className="min-w-0 max-w-full">
                 <button
                   type="button"
                   onClick={() => setSelected(template.id)}

@@ -95,4 +95,24 @@ describe('email campaigns panel', () => {
     expect(await screen.findByText('ما عندك صلاحية للقيام بهذا الإجراء.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: i18n.t('common.retry') })).toBeNull()
   })
+
+  it('opens the delivery report of a finished campaign and resends to the failed only as a draft that still needs approval', async () => {
+    const done = { ...draft, uuid: 'c3', status: 'done', queued_count: 5, delivery: { pending: 0, sent: 3, delivered: 1, read: 0, failed: 2 } }
+    const report = { total: 5, pending: 0, sent: 5, delivered: 0, read: 0, failed: 2, bounced: 0, failures: [{ group: 'provider_error', kind: 'delivery', actor: 'none', count: 2 }], sources: [{ platform: 'meta', count: 3, failed: 1 }, { platform: 'snapchat', count: 2, failed: 1 }], resendable: 2 }
+    api.apiGet.mockImplementation(async (url: string) => (url === '/message-campaigns' ? { campaigns: [done] }
+      : url === '/message-campaigns/c3/report' ? { report }
+        : url === '/projects' ? { projects: [] } : { templates: [{ uuid: 't1', name: 'ترحيب' }] }))
+    mount()
+
+    fireEvent.click(await screen.findByTestId('campaign-report-toggle-c3'))
+
+    expect(await screen.findByTestId('campaign-funnel-c3')).toBeInTheDocument()
+    expect(screen.getByTestId('reason-provider_error')).toHaveTextContent('2')
+    // Mail reported no delivery or opens: a dash, never a zero.
+    expect(screen.getByTestId('funnel-stage-delivered')).toHaveTextContent('—')
+
+    fireEvent.click(screen.getByTestId('campaign-resend-c3'))
+    await waitFor(() => expect(api.apiPost).toHaveBeenCalledWith('/message-campaigns/c3/resend-failed'))
+    expect(api.apiPost).not.toHaveBeenCalledWith(expect.stringContaining('/approve'), expect.anything())
+  })
 })

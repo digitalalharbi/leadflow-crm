@@ -25,7 +25,14 @@ export interface Board {
   load: BoardLoad[] | null
 }
 
-export const fetchBoard = (assignee?: string) => apiGet<Board>('/tasks/board', assignee ? { assignee } : undefined)
+/** `expand` names the lanes opened in full, so a lane's count and the cards behind it stay equal. */
+export const fetchBoard = (assignee?: string, expand: Urgency[] = []) => {
+  const params: Record<string, unknown> = {}
+  if (assignee) params.assignee = assignee
+  if (expand.length > 0) params.expand = expand
+
+  return apiGet<Board>('/tasks/board', Object.keys(params).length > 0 ? params : undefined)
+}
 
 /** Marking done goes through the endpoint each kind already has: no second place that completes work. */
 export const doneItem = (item: Pick<BoardItem, 'kind' | 'id'>) =>

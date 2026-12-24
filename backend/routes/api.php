@@ -904,6 +904,8 @@ Route::prefix('v1')->group(function () {
             Route::post('/message-campaigns/audience', [MessageCampaignController::class, 'audience'])->middleware('throttle:60,1');
             Route::post('/message-campaigns/{uuid}/approve', [MessageCampaignController::class, 'approve'])->whereUuid('uuid');
             Route::post('/message-campaigns/{uuid}/cancel', [MessageCampaignController::class, 'cancel'])->whereUuid('uuid');
+            Route::get('/message-campaigns/{uuid}/report', [MessageCampaignController::class, 'report'])->whereUuid('uuid');
+            Route::post('/message-campaigns/{uuid}/resend-failed', [MessageCampaignController::class, 'resendFailed'])->whereUuid('uuid');
 
             Route::patch('/integrations/{uuid}', [IntegrationController::class, 'update']);
             Route::delete('/integrations/{uuid}', [IntegrationController::class, 'destroy']);

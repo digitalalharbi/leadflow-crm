@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, Ban, Bot, Clock, Inbox, Mail, MailCheck, MailOpen, MailX, Paperclip, Plug, Send } from 'lucide-react'
+import { AlertTriangle, Ban, Bot, Clock, Inbox, Mail, MailCheck, MailOpen, MailX, Moon, Paperclip, Plug, Send } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { fetchEmailCapability, sendLeadEmail, setEmailOptOut } from '@/features/email'
 import { fetchLeadMessages, fetchMessageTemplates } from '@/features/conversations'
@@ -346,6 +346,11 @@ function EmailRow({ message, onCancel }: { message: LeadMessage; onCancel: () =>
         )}
       </div>
       {!inbound && message.delivery && <DeliveryTrack delivery={message.delivery} />}
+      {message.status === 'pending' && message.deferred?.until && (
+        <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-[var(--color-surface-sunken)] px-2 py-0.5 text-[0.8125rem] text-[var(--color-ink-muted)]" data-testid="message-quiet-deferred">
+            <Moon className="size-3" aria-hidden />{t('studio.quietDeferred', { time: formatDateTime(message.deferred.until) })}
+          </p>
+        )}
       {message.status === 'pending' && message.scheduled_for && (
         <p className="mt-1 flex flex-wrap items-center gap-2 text-[0.8125rem]">
           {t('studio.scheduledFor', { time: formatDateTime(message.scheduled_for) })}

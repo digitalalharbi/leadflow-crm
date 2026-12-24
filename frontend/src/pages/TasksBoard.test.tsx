@@ -67,4 +67,24 @@ describe('the tasks board', () => {
 
     expect(screen.getByTestId('count-overdue')).toHaveTextContent('—')
   })
+
+  it('opens a cut lane in full on the same board instead of leaving for a list that lacks tasks', async () => {
+    const get = vi.spyOn(api, 'apiGet').mockResolvedValue(board({ counts: { overdue: 50, today: 1, upcoming: 0 }, more: { overdue: true, today: false, upcoming: false } }) as never)
+    renderWithProviders(<TasksBoardPage />)
+
+    fireEvent.click(await screen.findByTestId('more-overdue'))
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/tasks/board', { expand: ['overdue'] }))
+  })
+
+  it('has one chip per lane with its count, and flags urgent work and hot leads', async () => {
+    vi.spyOn(api, 'apiGet').mockResolvedValue(board({ items: [item({}), item({ kind: 'task', id: 't1', bucket: 'today', title: 'أرسل المخطط', priority: 'urgent' })] }) as never)
+    renderWithProviders(<TasksBoardPage />)
+
+    await screen.findAllByTestId('board-card')
+    expect(screen.getByTestId('lane-switch-overdue')).toHaveTextContent('1')
+    expect(screen.getByTestId('lane-switch-upcoming')).toHaveTextContent('0')
+    expect(screen.getAllByTestId('board-flags').length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByTestId('lane-switch-today'))
+    expect(screen.getByTestId('lane-switch-today')).toHaveAttribute('aria-checked', 'true')
+  })
 })

@@ -3476,6 +3476,12 @@ export default {
     types: { apartment: 'شقة', villa: 'فيلا', townhouse: 'تاون هاوس', duplex: 'دوبلكس', land: 'أرض', office: 'مكتب', shop: 'محل', other: 'أخرى' },
   },
   linkCentre: {
+    wam: {
+      title: 'واتساب', tip: 'النقرة غير الرسالة. أرقام الرسائل تُحسب من رسائل وصلت فعلًا فقط، والمنسوب منها له دليل داخل الرسالة.',
+      unavailable: 'غير متاح، ما فيه ربط واتساب', test: 'بيانات تجريبية',
+      clicks: 'نقرات', visits: 'زيارات تقديرية', messages: 'رسائل واردة', senders: 'مرسلين', conversations: 'محادثات جديدة', verified: 'منسوبة بدليل', unattributed: 'غير منسوبة', leads: 'عملاء مقبولين', replies: 'ردود بشرية',
+      simulate: 'جرّب برسائل تجريبية', clear: 'امسح التجريبي', status: { verified: 'منسوبة بدليل', inferred: 'مستنتجة', unattributed: 'غير منسوبة' },
+    },
     type: { whatsapp: 'واتساب', landing_page: 'صفحة هبوط', form: 'فورم مهتم', web: 'رابط ويب' },
     typeTitle: 'وين يروح العميل؟',
     wa: { number: 'رقم واتساب', text: 'رسالة الافتتاح', textPlaceholder: 'السلام عليكم، أبغى تفاصيل أكثر', refTip: 'يُضاف لرسالتك مرجع قصير تلقائيًا (Ref) بدون أي بيانات شخصية.', ref: 'المرجع', preview: 'شكل الرسالة' },

@@ -364,3 +364,23 @@ export interface ApprovedHost { id: number; host: string; created_at: string }
 export const fetchApprovedHosts = () => apiGet<{ hosts: ApprovedHost[] }>('/tracking/approved-hosts')
 export const approveHost = (host: string) => apiPost<{ host: ApprovedHost }>('/tracking/approved-hosts', { host })
 export const removeApprovedHost = (id: number) => apiDelete(`/tracking/approved-hosts/${id}`)
+
+export type WhatsappAvailability = 'connected' | 'test' | 'unavailable'
+export interface WhatsappMetrics {
+  availability: WhatsappAvailability
+  link_clicks: number
+  estimated_unique_visits: number
+  metrics: {
+    inbound_messages: number | null
+    unique_senders: number | null
+    new_conversations: number | null
+    accepted_leads: number | null
+    human_replies: number | null
+    conversations: { verified: number; inferred: number; unattributed: number } | null
+  }
+}
+export interface WhatsappInboundRow { at: string; opens_conversation: boolean; status: 'verified' | 'inferred' | 'unattributed'; basis: string | null; link: { id: string; name: string } | null; is_test: boolean; lead_created: boolean }
+export const fetchWhatsappMetrics = (days: number, linkId?: string) => apiGet<WhatsappMetrics>('/tracking/whatsapp/metrics', { days, ...(linkId ? { link_id: linkId } : {}) })
+export const fetchWhatsappInbound = () => apiGet<{ messages: WhatsappInboundRow[]; availability: WhatsappAvailability }>('/tracking/whatsapp/inbound')
+export const simulateWhatsapp = (body: { link_id?: string; with_reference?: number; without_reference?: number; with_referral?: number }) => apiPost<{ created: number }>('/tracking/whatsapp/simulate', body)
+export const clearWhatsappSimulation = () => apiDelete<{ deleted: number }>('/tracking/whatsapp/simulate')

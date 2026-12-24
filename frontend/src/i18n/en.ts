@@ -3203,6 +3203,12 @@ export default {
     types: { apartment: 'Apartment', villa: 'Villa', townhouse: 'Townhouse', duplex: 'Duplex', land: 'Land', office: 'Office', shop: 'Shop', other: 'Other' },
   },
   linkCentre: {
+    wam: {
+      title: 'WhatsApp', tip: 'A tap is not a message. Message numbers count only messages that really arrived; attributed ones carry evidence inside the message.',
+      unavailable: 'Unavailable, WhatsApp not connected', test: 'Test data',
+      clicks: 'Taps', visits: 'Est. visits', messages: 'Inbound messages', senders: 'Senders', conversations: 'New conversations', verified: 'Evidence-attributed', unattributed: 'Unattributed', leads: 'Accepted leads', replies: 'Human replies',
+      simulate: 'Try with test messages', clear: 'Clear test data', status: { verified: 'Evidence-attributed', inferred: 'Inferred', unattributed: 'Unattributed' },
+    },
     type: { whatsapp: 'WhatsApp', landing_page: 'Landing page', form: 'Mohtam form', web: 'Web link' },
     typeTitle: 'Where does the customer land?',
     wa: { number: 'WhatsApp number', text: 'Opening message', textPlaceholder: 'Hello, I would like more details', refTip: 'A short reference (Ref) is added to your message automatically. It carries no personal data.', ref: 'Reference', preview: 'Message preview' },

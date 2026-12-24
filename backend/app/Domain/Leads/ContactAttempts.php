@@ -6,6 +6,8 @@ use App\Enums\ActivityType;
 use App\Models\Lead;
 use App\Models\LeadActivity;
 use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * What counts as a person trying to reach a lead, and what counts as having reached them.
@@ -122,5 +124,50 @@ final class ContactAttempts
         if (isset($columns['first_reached_at']) && $lead->first_attempt_at === null) {
             self::stamp($lead, ['first_attempt_at' => $columns['first_reached_at']]);
         }
+    }
+
+    /**
+     * The customer card's contact block: what people did, what the customer did, and — kept apart on purpose —
+     * what the system sent for them. An automatic message is shown as automatic and never as a person's attempt.
+     *
+     * Two queries whatever the history's length.
+     *
+     * @return array<string,mixed>
+     */
+    public static function summary(Lead $lead): array
+    {
+        $types = array_map(fn (ActivityType $t) => $t->value, self::ATTEMPT_TYPES);
+        $inbound = array_map(fn (ActivityType $t) => $t->value, self::INBOUND_TYPES);
+
+        $row = DB::table('lead_activities')
+            ->where('lead_id', $lead->id)
+            ->selectRaw('count(*) filter (where attempt_outcome is not null) as human_attempts')
+            ->selectRaw('count(*) filter (where user_id is null and type in ('.implode(',', array_fill(0, count($types), '?')).')) as automatic', $types)
+            ->selectRaw('max(created_at) filter (where type in ('.implode(',', array_fill(0, count($inbound), '?')).')) as last_inbound_at', $inbound)
+            ->first();
+
+        $last = DB::table('lead_activities')
+            ->leftJoin('users', 'users.id', '=', 'lead_activities.user_id')
+            ->where('lead_activities.lead_id', $lead->id)
+            ->whereNotNull('lead_activities.attempt_outcome')
+            ->orderByDesc('lead_activities.id')
+            ->first(['lead_activities.created_at', 'lead_activities.attempt_outcome', 'users.name as by']);
+
+        return [
+            'first_attempt_at' => $lead->first_attempt_at?->toIso8601String(),
+            'first_reached_at' => $lead->first_reached_at?->toIso8601String(),
+            'human_attempts' => (int) ($row->human_attempts ?? 0),
+            'automatic_messages' => (int) ($row->automatic ?? 0),
+            'last_attempt' => $last ? [
+                'at' => Carbon::parse($last->created_at)->toIso8601String(),
+                'outcome' => $last->attempt_outcome,
+                'by' => $last->by,
+            ] : null,
+            'last_inbound_at' => $row?->last_inbound_at ? Carbon::parse($row->last_inbound_at)->toIso8601String() : null,
+            'consent' => [
+                'whatsapp' => $lead->whatsapp_opt_out_at === null,
+                'email' => $lead->email_opt_out_at === null,
+            ],
+        ];
     }
 }

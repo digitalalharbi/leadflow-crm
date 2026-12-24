@@ -2740,6 +2740,18 @@ export default {
     unspecified: 'بدون سبب',
   },
 
+  contactCard: {
+    title: 'محاولات التواصل',
+    people: 'محاولات الفريق',
+    firstAttempt: 'أول محاولة',
+    reached: 'أول رد فعلي',
+    last: 'آخر محاولة',
+    reply: 'آخر رد منه',
+    auto: 'رسائل تلقائية',
+    noWhatsapp: 'ما يبي واتساب',
+    noEmail: 'ما يبي بريد',
+    outcome: { reached: 'وصلنا له', no_answer: 'ما رد', wrong_number: 'رقم خطأ', busy: 'مشغول', callback: 'يبي نعاود', declined: 'رفض', pending: 'بانتظار النتيجة' },
+  },
   leadView: {
     edit: 'تعديل',
     reject: 'رفض',

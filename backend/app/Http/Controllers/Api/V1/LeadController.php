@@ -183,6 +183,8 @@ class LeadController extends Controller
             // The next week of automatic follow-up, and what it will do about this lead.
             'follow_up' => app(FollowUpPlanner::class)->view($lead),
             'signals' => WhyNow::signals($lead),
+            // The people's attempts and the system's messages, counted apart, with the customer's consent.
+            'contact' => ContactAttempts::summary($lead),
             // Where the reply clock stands for an interested lead — the same one the work queue shows, so a phone's lead screen can say it.
             'sla' => InterestSla::for($lead),
             // The rep's name comes from a join, not an eager load: an eager load is

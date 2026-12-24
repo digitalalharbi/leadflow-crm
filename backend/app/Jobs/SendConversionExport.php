@@ -47,7 +47,7 @@ class SendConversionExport implements ShouldQueue
         $tenants->withTenant($export->tenant, function () use ($export, $registry) {
             $exporter = $registry->get($export->platform);
 
-            $credentials = ConversionCredentials::for($export->platform);
+            $credentials = ConversionCredentials::for($export->platform, true);
 
             if (! $exporter->isConfigured($credentials)) {
                 // Waiting, not failing. The sweep picks these up again once the

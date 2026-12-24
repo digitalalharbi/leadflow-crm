@@ -25,6 +25,7 @@ final class OAuth1
         string $tokenSecret,
         ?string $nonce = null,
         ?int $timestamp = null,
+        array $extra = [],
     ): string {
         $oauth = [
             'oauth_consumer_key' => $consumerKey,
@@ -33,7 +34,12 @@ final class OAuth1
             'oauth_timestamp' => (string) ($timestamp ?? time()),
             'oauth_token' => $token,
             'oauth_version' => '1.0',
-        ];
+        ] + $extra;
+
+        // The first leg of the 3-legged flow has no token yet: the header then carries none.
+        if ($token === '') {
+            unset($oauth['oauth_token']);
+        }
 
         $oauth['oauth_signature'] = self::signature($method, $url, array_merge($params, $oauth), $consumerSecret, $tokenSecret);
 

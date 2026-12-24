@@ -281,6 +281,8 @@ export interface DestinationKindInfo {
   config: string[]
   credentials: string[]
   conversion_platform: string | null
+  /** Credentials the workspace's approved ad account of this platform supplies on its own. */
+  from_approval?: string[]
 }
 
 export interface Destination {
@@ -292,6 +294,8 @@ export interface Destination {
   is_enabled: boolean
   config: Record<string, string>
   credentials_set: string[]
+  /** Names the approved ad account supplies, so nothing is typed twice. */
+  credentials_derived?: string[]
   /** Mohtam's event → the platform's, when the workspace says so. */
   event_map?: Record<string, string> | null
   events: string[]

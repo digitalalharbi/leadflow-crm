@@ -459,15 +459,53 @@ class ProductionReadinessTest extends TestCase
         $this->assertSame(ProductionReadiness::LIVE, $row()['status']);
     }
 
-    public function test_claude_is_ready_with_a_key_and_live_only_once_it_answered(): void
+    public function test_ai_is_ready_only_when_the_owner_opened_it_for_the_plan_never_from_a_key_alone(): void
     {
         $row = fn () => collect($this->actingAs($this->t['admin'])->getJson('/api/v1/readiness')->json('data.items'))->firstWhere('key', 'claude');
+        $plan = $this->t['tenant']->subscriptionPlan?->key ?? $this->t['tenant']->plan;
 
         config(['services.anthropic.key' => null]);
         $this->assertSame(ProductionReadiness::EXTERNAL, $row()['status']);
+        $this->assertSame('credentials_missing', $row()['blocker']);
 
-        config(['services.anthropic.key' => 'sk-test']);
+        // A key in the environment is not a service: closed until the owner opens it.
+        config(['services.anthropic.key' => 'sk-test', 'services.anthropic.enabled' => false, 'services.anthropic.plan_quotas' => json_encode([$plan => 100])]);
+        $this->assertSame(ProductionReadiness::EXTERNAL, $row()['status']);
+        $this->assertSame('ai_closed', $row()['blocker']);
+
+        // Open, but this workspace's plan has no quota: still not ready.
+        config(['services.anthropic.enabled' => true, 'services.anthropic.plan_quotas' => json_encode(['nobody' => 5])]);
+        $this->assertSame(ProductionReadiness::EXTERNAL, $row()['status']);
+        $this->assertSame('ai_no_plan_quota', $row()['blocker']);
+
+        config(['services.anthropic.plan_quotas' => json_encode([$plan => 100])]);
         $this->assertSame(ProductionReadiness::READY, $row()['status']);
+    }
+
+    public function test_a_key_a_workspace_saved_before_keys_moved_to_the_platform_does_not_make_ai_ready(): void
+    {
+        config(['services.anthropic.key' => null, 'services.anthropic.enabled' => false]);
+        $this->asTenant($this->t['tenant'], fn () => $this->t['tenant']->settings->forceFill(['ai_api_key' => 'sk-old-workspace'])->save());
+
+        $row = collect($this->actingAs($this->t['admin'])->getJson('/api/v1/readiness')->json('data.items'))->firstWhere('key', 'claude');
+
+        $this->assertSame(ProductionReadiness::EXTERNAL, $row['status']);
+    }
+
+    public function test_the_board_names_each_provider_by_its_real_state(): void
+    {
+        config(['integrations.tiktok.app_id' => null, 'integrations.tiktok.app_secret' => null,
+            'integrations.snapchat.client_id' => 'id', 'integrations.snapchat.client_secret' => 's', 'integrations.snapchat.review_status' => 'submitted',
+            'integrations.linkedin.client_id' => 'id', 'integrations.linkedin.client_secret' => 's', 'integrations.linkedin.review_status' => 'approved',
+            'services.anthropic.key' => 'sk-test', 'services.anthropic.enabled' => false]);
+
+        $board = collect($this->actingAs($this->t['admin'])->getJson('/api/v1/readiness')->json('data.providers'))->pluck('status', 'provider');
+
+        $this->assertSame('AWAITING_CREDENTIALS', $board['tiktok']);
+        $this->assertSame('AWAITING_PROVIDER_APPROVAL', $board['snapchat']);
+        $this->assertSame('READY_TO_CONNECT', $board['linkedin']);
+        $this->assertSame('CLOSED', $board['ai']);
+        $this->assertArrayHasKey('x', $board->all());
     }
 
     public function test_landing_and_reports_are_only_ready_on_real_evidence(): void

@@ -13,6 +13,11 @@ return [
         // Pinned, as every other Meta call in the product is, so an upgrade is a decision rather than a surprise.
         'graph_version' => 'v21.0',
     ],
+    // X signs with OAuth 1.0a: the app's consumer pair is the platform's (console); each workspace approves to get its own access pair.
+    'x' => [
+        'consumer_key' => env('X_CONSUMER_KEY'),
+        'consumer_secret' => env('X_CONSUMER_SECRET'),
+    ],
     'tiktok' => [
         'app_id' => env('TIKTOK_APP_ID'),
         'app_secret' => env('TIKTOK_APP_SECRET'),

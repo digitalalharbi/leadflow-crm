@@ -66,6 +66,11 @@ class PlatformSettings
         'tiktok.app_secret' => ['tiktok', self::SECRET, ['integrations.tiktok.app_secret']],
         'tiktok.review_status' => ['tiktok', self::TEXT, ['integrations.tiktok.review_status'], ['in:submitted,approved']],
 
+        // X's app is the platform's too: a consumer pair, and each workspace approves to get its own access pair.
+        'x.consumer_key' => ['x', self::TEXT, ['integrations.x.consumer_key'], ['max:200']],
+        'x.consumer_secret' => ['x', self::SECRET, ['integrations.x.consumer_secret']],
+        'x.review_status' => ['x', self::TEXT, ['integrations.x.review_status'], ['in:submitted,approved']],
+
         'snapchat.client_id' => ['snapchat', self::TEXT, ['integrations.snapchat.client_id'], ['max:200']],
         'snapchat.client_secret' => ['snapchat', self::SECRET, ['integrations.snapchat.client_secret']],
         'snapchat.review_status' => ['snapchat', self::TEXT, ['integrations.snapchat.review_status'], ['in:submitted,approved']],
@@ -104,6 +109,7 @@ class PlatformSettings
         'meta' => ['meta.app_id', 'meta.app_secret'],
         'tiktok' => ['tiktok.app_id', 'tiktok.app_secret'],
         'snapchat' => ['snapchat.client_id', 'snapchat.client_secret'],
+        'x' => ['x.consumer_key', 'x.consumer_secret'],
         'linkedin' => ['linkedin.client_id', 'linkedin.client_secret'],
         'google' => ['google_ads.client_id', 'google_ads.client_secret', 'google_ads.developer_token'],
     ];
@@ -115,7 +121,7 @@ class PlatformSettings
      * @var list<string>
      */
     public const MASKED = [
-        'meta.app_id', 'tiktok.app_id', 'snapchat.client_id', 'linkedin.client_id', 'google_ads.client_id',
+        'meta.app_id', 'x.consumer_key', 'tiktok.app_id', 'snapchat.client_id', 'linkedin.client_id', 'google_ads.client_id',
         'google_sheets.client_id', 'mailbox.google_client_id', 'mailbox.microsoft_client_id',
     ];
 

@@ -65,12 +65,12 @@ class IntegrationCapabilities
             'history_import' => self::IMPLEMENTED, 'conversions' => [null, 'not_built'], 'reconnect' => self::IMPLEMENTED,
             'messaging' => [null, 'not_offered'],
         ],
-        // X signs with OAuth 1.0a keys the workspace holds, has no lead forms in its ads API, and its token does not expire.
+        // X signs with OAuth 1.0a: the app is the platform's (console), each workspace approves for its own access pair, which does not expire.
         'x' => [
             // Lead gen cards exist; their leads come by an asynchronous export job (admins only), never a list or a webhook.
-            'oauth' => [null, 'signs_per_workspace'], 'lead_pull' => self::IMPLEMENTED, 'webhook' => [null, 'platform_has_no_push'],
+            'oauth' => self::IMPLEMENTED, 'lead_pull' => self::IMPLEMENTED, 'webhook' => [null, 'platform_has_no_push'],
             'periodic_sync' => self::IMPLEMENTED, 'history_import' => [null, 'not_built'], 'conversions' => [null, 'not_built'],
-            'messaging' => [null, 'not_offered'], 'reconnect' => [null, 'signs_per_workspace'],
+            'messaging' => [null, 'not_offered'], 'reconnect' => self::IMPLEMENTED,
         ],
         'whatsapp' => [
             'oauth' => [null, 'token_per_workspace'], 'lead_pull' => [null, 'not_offered'], 'webhook' => self::IMPLEMENTED, 'periodic_sync' => [null, 'not_offered'],

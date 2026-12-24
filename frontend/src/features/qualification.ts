@@ -8,7 +8,7 @@ export type NotQualifiedReason = (typeof NOT_QUALIFIED_REASONS)[number]
 export type QualifyDecision = { decision: 'qualified' } | { decision: 'not_qualified'; reason: NotQualifiedReason; note?: string }
 
 export interface QualificationBoardData {
-  counts: { qualified: number; not_qualified: number; needs_review: number; unassessed: number; open: number }
+  counts: { qualified: number; not_qualified: number; needs_review: number; unreachable: number; unassessed: number; open: number }
   by_source: { rule: number; manual: number; none: number }
   reasons: { reason: string; count: number }[]
   rules_on: boolean
@@ -23,6 +23,10 @@ export interface CriterionConfig {
 }
 
 export interface QualificationRules {
+  /** Moves whenever the way a lead is judged moves; each verdict stores the version that gave it. */
+  version?: number
+  project_id?: string | null
+  inherits_workspace?: boolean
   is_enabled: boolean
   min_matches: number
   criteria: Record<CriterionKey, CriterionConfig>
@@ -54,7 +58,12 @@ export function fetchQualificationRules() {
   return apiGet<QualificationRules>('/settings/qualification-rules')
 }
 
-export function saveQualificationRules(payload: { is_enabled?: boolean; min_matches?: number; criteria?: Partial<Record<CriterionKey, Partial<CriterionConfig>>> }) {
+/** One project's own rules; a project without any follows the workspace's (`inherits_workspace`). */
+export function fetchProjectQualificationRules(project: string) {
+  return apiGet<QualificationRules>('/settings/qualification-rules', project ? { project } : {})
+}
+
+export function saveQualificationRules(payload: { project?: string; is_enabled?: boolean; min_matches?: number; criteria?: Partial<Record<CriterionKey, Partial<CriterionConfig>>> }) {
   return apiPatch<QualificationRules>('/settings/qualification-rules', payload)
 }
 

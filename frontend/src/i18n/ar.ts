@@ -3765,6 +3765,7 @@ export default {
       qualified: 'مؤهل',
       not_qualified: 'غير مؤهل',
       needs_review: 'يحتاج مراجعة',
+      unreachable: 'ما رد',
     },
     purpose: 'الغرض من الشراء',
     budget: 'الميزانية',
@@ -3796,10 +3797,10 @@ export default {
     board: 'لوحة التأهيل',
     split: 'من قرّر',
     decidedBy: 'قرّره',
-    status: { qualified: 'مؤهل', not_qualified: 'غير مؤهل', needs_review: 'يحتاج مراجعة', unassessed: 'لم يُقيَّم', unqualified: 'لم يُقيَّم', partially_qualified: 'مؤهل جزئيًا' },
+    status: { qualified: 'مؤهل', not_qualified: 'غير مؤهل', needs_review: 'يحتاج مراجعة', unreachable: 'ما رد', unassessed: 'لم يُقيَّم', unqualified: 'لم يُقيَّم', partially_qualified: 'مؤهل جزئيًا' },
     source: { rule: 'القواعد', manual: 'شخص', none: 'لم يُقيَّم' },
     state: { match: 'تحقق', no_match: 'لم يتحقق', unknown: 'غير معروف' },
-    reason: { wrong_number: 'رقم خاطئ', not_interested: 'غير مهتم', outside_area: 'خارج النطاق', budget_mismatch: 'ميزانية لا تناسب', not_a_buyer: 'مو مشتري', duplicate: 'مكرر', other: 'غير ذلك', rule_reached: 'ما تم الوصول له', rule_replied: 'ما ردّ', rule_responded_within: 'تأخر ردّه', rule_budget: 'ميزانية أقل', rule_form_answers: 'إجابات ناقصة', rule_city: 'مدينة خارج القائمة', rule_source: 'مصدر خارج القائمة' },
+    reason: { wrong_number: 'رقم خاطئ', not_interested: 'غير مهتم', outside_area: 'خارج النطاق', budget_mismatch: 'ميزانية لا تناسب', not_a_buyer: 'مو مشتري', duplicate: 'مكرر', other: 'غير ذلك', no_answer: 'ما رد بعد كل المحاولات', rule_reached: 'ما تم الوصول له', rule_replied: 'ما ردّ', rule_responded_within: 'تأخر ردّه', rule_budget: 'ميزانية أقل', rule_form_answers: 'إجابات ناقصة', rule_city: 'مدينة خارج القائمة', rule_source: 'مصدر خارج القائمة' },
     criteria: {
       reached: { name: 'تم الوصول له', hint: 'سُجّل أول تواصل معه' },
       replied: { name: 'ردّ علينا', hint: 'ردّ العميل، أو مرّ يوم على التواصل بلا ردّ' },
@@ -3812,6 +3813,7 @@ export default {
     rules: {
       title: 'قواعد التأهيل', hint: 'بدون ذكاء اصطناعي. المجهول يبقى «يحتاج مراجعة» ولا يُخمَّن.',
       auto: 'التأهيل التلقائي', on: 'شغّال', off: 'متوقف', optional: 'اختياري', required: 'إلزامي',
+      scope: 'قواعد', wholeWorkspace: 'كل الشركة', inherits: 'هذا المشروع يمشي على قواعد الشركة لين تغيّر شي هنا.',
       minutes: 'المدة', hours: '{{n}} ساعة', mins: '{{n}} د', budgetMin: 'الحد الأدنى', anyBudget: 'أي ميزانية', answersMin: 'أقل عدد إجابات', answers: '{{n}} إجابات', addCity: 'أضف مدينة',
       minMatches: 'الاختياري المطلوب', try: 'جرّب على العملاء', apply: 'طبّق ({{n}})', applied: 'تم تحديث {{n}} عميل',
       wouldChange: 'سيتغير {{n}} من {{scanned}}', changed: 'تغيّر {{n}} من {{scanned}}',

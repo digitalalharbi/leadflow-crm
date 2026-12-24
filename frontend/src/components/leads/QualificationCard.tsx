@@ -22,6 +22,7 @@ const STATUS_TONE = {
   qualified: 'success',
   not_qualified: 'danger',
   needs_review: 'info',
+  unreachable: 'warning',
 } as const
 
 /** A short fixed choice as chips, with its caption — never a dropdown. */

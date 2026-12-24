@@ -3,8 +3,10 @@
 namespace App\Domain\Sequences;
 
 use App\Domain\Notifications\ImportantAlerts;
+use App\Domain\Qualification\QualificationEngine;
 use App\Domain\Sla\BusinessHours;
 use App\Enums\ActivityType;
+use App\Enums\QualificationStatus;
 use App\Enums\Role;
 use App\Events\Contracts\LeadDomainEvent;
 use App\Events\LeadSignal;
@@ -63,7 +65,7 @@ class ContactSequenceEngine
         match ($event->name()) {
             'lead.created', 'lead.assigned' => $this->start($lead),
             'lead.outcome_recorded' => $this->outcome($lead, (string) ($event->context['outcome'] ?? '')),
-            'lead.replied' => $this->stopFor($lead, 'replied'),
+            'lead.replied' => $this->repliedAfterUnreachable($lead) ?: $this->stopFor($lead, 'replied'),
             'lead.consent_revoked' => $this->stopFor($lead, 'consent_revoked'),
             'lead.stage_changed', 'lead.won', 'lead.lost' => $lead->status?->isClosed() ? $this->stopFor($lead, 'closed') : null,
             'lead.qualification_changed' => in_array($event->context['to'] ?? null, ['not_qualified', 'unreachable'], true) ? $this->stopFor($lead, 'qualification') : null,
@@ -379,6 +381,20 @@ class ContactSequenceEngine
         $this->step($run, $kind, $run->attempts, 'ok', $detail);
     }
 
+    /** A reply lifts "unreachable": the rules judge the lead again. Returns false so the sequence's own stop still runs. */
+    private function repliedAfterUnreachable(Lead $lead): bool
+    {
+        if ($lead->qualification_status === QualificationStatus::Unreachable) {
+            try {
+                app(QualificationEngine::class)->apply($lead);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        return false;
+    }
+
     private function exhaust(ContactSequenceRun $run, string $why): void
     {
         $lead = $run->lead ?? Lead::query()->find($run->lead_id);
@@ -396,7 +412,16 @@ class ContactSequenceEngine
         $this->activities->log($lead, ActivityType::NoteAdded, null, "تعذّر الوصول للعميل بعد {$run->attempts} محاولة — أُبلغ المدير", ['by' => 'sequence', 'sequence' => 'exhausted', 'attempts' => $run->attempts]);
         $this->tellManagers($lead, SlaBreachNotification::EXHAUSTED, 0, $run->attempts);
 
-        // A moment other parts of the product (qualification: unreachable) and the rules react to.
+        // The customer never answered: qualification says "unreachable" (only where the workspace's rules are on).
+        if ($why === 'attempts') {
+            try {
+                app(QualificationEngine::class)->markUnreachable($lead, $run->attempts);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        // A moment other parts of the product and the rules react to.
         LeadSignal::dispatch($lead, 'lead.contact_exhausted', ['attempts' => $run->attempts, 'why' => $why]);
     }
 

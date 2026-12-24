@@ -131,7 +131,7 @@ test.describe('الحملات — the campaign command center', () => {
     await expect(board.locator('[data-testid^="ranked-row-"]').first()).toBeVisible()
     expect(await board.locator('[data-testid^="ranked-row-"]').count()).toBeGreaterThan(1)
 
-    await tab.getByTestId('marketing-group').getByRole('tab', { name: 'حسب المشروع' }).click()
+    await page.getByTestId('marketing-group').getByRole('tab', { name: 'حسب المشروع' }).click()
     await expect(tab.getByTestId('marketing-board').locator('[data-testid^="ranked-row-"]').first()).toBeVisible()
   })
 
@@ -164,7 +164,7 @@ test.describe('الحملات — the campaign command center', () => {
     const report = page.getByTestId('quality-report')
     await expect(report.getByTestId('quality-board').locator('[data-testid^="ranked-row-"]').first()).toBeVisible()
 
-    await report.getByTestId('quality-level').getByRole('tab', { name: 'الحملة' }).click()
+    await page.getByTestId('quality-level').getByRole('tab', { name: 'الحملة' }).click()
     await expect(report.getByTestId('quality-board').locator('[data-testid^="ranked-row-"]').first()).toBeVisible()
   })
 

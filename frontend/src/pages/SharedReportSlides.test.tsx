@@ -17,11 +17,11 @@ const data: SharedReportData = {
 describe('a report opens as a page and reads as slides', () => {
   beforeEach(async () => { await i18n.changeLanguage('ar') })
 
-  it('shows the first tab as a page by default, with no slide controls', () => {
+  it('shows every section as a page by default, with no slide controls', () => {
     renderWithProviders(<ReportView data={data} />)
     expect(screen.getByTestId('shared-view-page')).toHaveAttribute('aria-checked', 'true')
     expect(screen.queryByTestId('shared-slides-nav')).toBeNull()
-    expect(document.querySelectorAll('[data-section]:not(.hidden)').length).toBe(2)
+    expect(document.querySelectorAll('[data-section]:not(.hidden)').length).toBe(3)
     expect(document.querySelectorAll('[data-section]').length).toBe(3)
   })
 
@@ -89,20 +89,17 @@ describe('tabs, period and refresh on a shared report', () => {
 
   const live: SharedReportData = { ...data, report: { ...data.report, days: 30, period_options: [7, 30], period_picked: 30 } }
 
-  it('offers only the tabs that have sections, and switching shows that tab', () => {
+  it('has no category tab bar: every section is on the page', () => {
     renderWithProviders(<ReportView data={live} />)
-    expect(screen.getByTestId('shared-tabs-summary')).toHaveAttribute('aria-checked', 'true')
-    expect(screen.getByTestId('shared-tabs-campaigns')).toBeInTheDocument()
-    expect(screen.queryByTestId('shared-tabs-team')).toBeNull()
-    expect(screen.queryByTestId('shared-tabs-pages')).toBeNull()
-    fireEvent.click(screen.getByTestId('shared-tabs-campaigns'))
+    expect(screen.queryByTestId('shared-tabs')).toBeNull()
     const shown = [...document.querySelectorAll('[data-section]:not(.hidden)')].map((n) => n.getAttribute('data-section'))
-    expect(shown).toEqual(['platforms'])
+    expect(shown).toEqual(['kpi_volume', 'funnel', 'platforms'])
   })
 
-  it('a report whose sections share one tab shows no tab bar', () => {
-    renderWithProviders(<ReportView data={{ ...live, sections: ['kpi_volume', 'funnel'] }} />)
-    expect(screen.queryByTestId('shared-tabs')).toBeNull()
+  it('a dot jumps straight to its slide', () => {
+    renderWithProviders(<ReportView data={{ ...live, report: { ...live.report, default_view: 'slides' } }} />)
+    fireEvent.click(screen.getByTestId('shared-slide-dot-2'))
+    expect(screen.getByTestId('shared-slide-count')).toHaveTextContent('3 / 3')
   })
 
   it('a live report offers a shorter period and a refresh; the period asks the server', () => {

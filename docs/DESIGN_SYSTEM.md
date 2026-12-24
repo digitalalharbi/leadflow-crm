@@ -108,7 +108,7 @@ One place to import from — `@/components/ui` (and `@/components/boards` for th
 |---|---|---|
 | A state with a reason and a decision | `BoardCard` in a `BoardGrid` | Head (clipped name + figure) → drawn "what happened" box → arrow (turns in RTL) → "required" box in the state's tone → action at the foot. `h-full`; the grid is `auto-fit` + `auto-rows-fr`, so rows fill the width and cards in a row are one height. A missing base draws no bar |
 | Ranked ring + list, funnel, period vs previous | `RankedRingBoard`, `FunnelBoard`, `TrendsBoard` + `ChangePill` | See the boards section |
-| Platform filter | `PlatformChips` | One chip per platform with its colour mark from the chart palette, never the tenant brand; choosing it again clears |
+| Platform filter | `PlatformChips` (import from `@/components/ui/PlatformChips`, not the barrel: the phone lead screen must not reach the charts) | One chip per platform with its colour mark from the chart palette, never the tenant brand; choosing it again clears |
 | Any other filter / required choice | `FilterChips`, `OptionChips` | No native select anywhere (`noNativeSelect.test.ts`) |
 | A small figure | `MetricPill` | Absent value is "—", never 0 |
 | A state without a word | `StatusMark` (dot or icon disc), `StatusPill` (the nine-word vocabulary) | The word is the tooltip and the accessible name |

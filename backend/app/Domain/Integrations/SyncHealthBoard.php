@@ -65,6 +65,13 @@ class SyncHealthBoard
                 'active' => (bool) $integration->is_active,
                 'state' => $this->state($integration, $pull, $configured, $now),
                 'last_synced_at' => $integration->last_synced_at?->toIso8601String(),
+                // The read that counted (last success) apart from the last try and the point the next read resumes from.
+                'last_attempt_at' => $latest?->ran_at?->toIso8601String(),
+                'last_success_at' => $integration->last_synced_at?->toIso8601String(),
+                'checkpoint_at' => $latest?->window_from?->toIso8601String(),
+                'connection' => $this->connection($integration, $pull, $configured),
+                'delivery' => $this->delivery($integration, $pull, $now, $latest, ($events[$integration->provider->value] ?? null) ? CarbonImmutable::parse($events[$integration->provider->value]) : null),
+                'signature_rejections' => ['count' => (int) ($integration->config['rejected_signatures']['count'] ?? 0), 'last_at' => $integration->config['rejected_signatures']['last_at'] ?? null],
                 'last_event_at' => ($events[$integration->provider->value] ?? null) ? CarbonImmutable::parse($events[$integration->provider->value])->toIso8601String() : null,
                 'next_run_at' => $next?->toIso8601String(),
                 'last_error' => $integration->last_error,
@@ -119,6 +126,56 @@ class SyncHealthBoard
             $integration->last_synced_at === null => 'awaiting',
             $integration->last_synced_at->lt($now->subMinutes(self::TICK_MINUTES * self::LATE_AFTER_TICKS)) => 'late',
             default => 'ok',
+        };
+    }
+
+    /**
+     * Whether the link itself stands, apart from whether leads are arriving. The reason is the real one the platform gave.
+     *
+     * @return array{status: string, reason: ?string}
+     */
+    private function connection(Integration $integration, bool $pull, bool $configured): array
+    {
+        return match (true) {
+            ! $integration->is_active => ['status' => 'paused', 'reason' => null],
+            $pull && ! $configured => ['status' => 'awaiting', 'reason' => 'not_configured'],
+            $integration->status === Integration::ERROR && preg_match('/\b(401|403)\b/', (string) $integration->last_error) === 1 => ['status' => 'reconnect', 'reason' => 'token_refused'],
+            default => ['status' => 'connected', 'reason' => null],
+        };
+    }
+
+    /**
+     * Whether leads are actually arriving, apart from whether the link stands: a connected source can be silent, and a
+     * failing read can sit on a link that is fine.
+     *
+     * @return array{status: string, reason: ?string, last_event_at: ?string}
+     */
+    private function delivery(Integration $integration, bool $pull, CarbonImmutable $now, ?IntegrationSyncRun $latest, ?CarbonImmutable $lastEvent): array
+    {
+        $at = $lastEvent?->toIso8601String();
+        $rejectedAt = $integration->config['rejected_signatures']['last_at'] ?? null;
+
+        if (! $integration->is_active) {
+            return ['status' => 'idle', 'reason' => null, 'last_event_at' => $at];
+        }
+
+        if ($pull) {
+            return match (true) {
+                $integration->isBackingOff() => ['status' => 'failing', 'reason' => 'backoff', 'last_event_at' => $at],
+                $integration->consecutive_failures > 0 => ['status' => 'failing', 'reason' => 'read_failed', 'last_event_at' => $at],
+                $integration->last_synced_at === null => ['status' => 'never', 'reason' => null, 'last_event_at' => $at],
+                $latest !== null && $latest->failed > 0 => ['status' => 'partial', 'reason' => 'row_failures', 'last_event_at' => $at],
+                $integration->last_synced_at->lt($now->subMinutes(self::TICK_MINUTES * self::LATE_AFTER_TICKS)) => ['status' => 'late', 'reason' => 'read_late', 'last_event_at' => $at],
+                default => ['status' => 'ok', 'reason' => null, 'last_event_at' => $at],
+            };
+        }
+
+        return match (true) {
+            // Deliveries refused for a bad signature since the last lead that got in: the sender is calling and being turned away.
+            $rejectedAt !== null && ($lastEvent === null || CarbonImmutable::parse($rejectedAt)->gt($lastEvent)) => ['status' => 'failing', 'reason' => 'signature_rejected', 'last_event_at' => $at],
+            $lastEvent === null => ['status' => 'never', 'reason' => null, 'last_event_at' => null],
+            $lastEvent->lt($now->subDays(7)) => ['status' => 'silent', 'reason' => 'no_leads_7d', 'last_event_at' => $at],
+            default => ['status' => 'ok', 'reason' => null, 'last_event_at' => $at],
         };
     }
 

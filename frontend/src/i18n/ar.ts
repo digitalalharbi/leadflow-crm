@@ -761,6 +761,10 @@ export default {
         reason: { fixable_payload: 'يُصلح من الحمولة', fixable_structure: 'يُصلح من هيكل الحساب', ids_not_synced: 'رقم إعلان بلا حملة معروفة', partial_names: 'اسم بلا رقم', no_attribution_keys: 'المصدر ما أرسل حملة', empty_payload: 'ما حُفظ شيء' },
         action: { repair: 'صحّحها من مركز التصحيح', sync_account: 'حدّث الحساب الإعلاني ليعرف الحملة', fix_feed: 'أضف الحملة والإعلان لأعمدة المصدر أو اربط النموذج رسميًا', create_link: 'أنشئ رابط تتبع للإعلان' },
       },
+      run: {
+        preview: 'عاين الإصلاح', matched: 'تُربط بحملة', enriched: 'تكتمل تفاصيلها', unmatched: 'تبقى مجهولة', duplicate: 'مكررة', unknown: 'بلا حملة',
+        partial: 'هذي أول دفعة فقط', apply: 'طبّق على {{count}}', confirm: 'أكّد التطبيق على {{count}}', cancel: 'إلغاء', nothing: 'ما فيه شي يُصلح', done: 'صُحّح {{count}} عميل',
+      },
       evidence: {
         structure: 'من هيكل الحساب الإعلاني',
         payload: 'من حمولة المنصة المحفوظة',

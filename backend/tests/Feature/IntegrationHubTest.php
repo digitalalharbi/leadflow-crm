@@ -8,6 +8,8 @@ use App\Enums\Role;
 use App\Jobs\SendQueuedEmail;
 use App\Models\EmailDelivery;
 use App\Models\Integration;
+use App\Models\Lead;
+use App\Models\LeadMessage;
 use App\Models\PullFailure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
@@ -48,6 +50,33 @@ class IntegrationHubTest extends TestCase
             'kind' => 'report', 'to_email' => 'x@example.test', 'subject' => 'S', 'html' => 'H', 'provider' => 'log',
             'status' => EmailDelivery::FAILED, 'attempts' => 3, 'last_error' => 'Connection timed out', 'failed_at' => now(),
         ]));
+    }
+
+    /** A message to a lead that failed is listed as a failure; its channel is an enum on the model, not a string. */
+    public function test_a_failed_message_to_a_lead_is_listed_without_breaking_the_board(): void
+    {
+        $this->asTenant($this->a['tenant'], function () {
+            $lead = Lead::create([
+                'full_name' => 'عميل', 'phone' => '0551234567', 'phone_normalized' => '+966551234567',
+                'email' => 'c@example.com', 'status' => 'contacted', 'assigned_to' => $this->a['admin']->id,
+            ]);
+            LeadMessage::create([
+                'lead_id' => $lead->id, 'direction' => 'outbound', 'channel' => 'whatsapp', 'provider' => 'whatsapp_cloud',
+                'message_type' => 'text', 'body' => 'x', 'status' => 'failed', 'failed_at' => now(), 'failure_code' => '131047', 'failure_reason' => 'Re-engagement message',
+            ]);
+        });
+
+        $admin = $this->actingAs($this->a['admin']);
+
+        $failures = $admin->getJson('/api/v1/integrations/hub/failures')->assertOk()->json('data.failures');
+        $this->assertSame('whatsapp', $failures[0]['channel']);
+        $this->assertFalse($failures[0]['retryable']);
+
+        $whatsapp = collect($admin->getJson('/api/v1/integrations/hub')->assertOk()->json('data.channels'))->firstWhere('key', 'whatsapp');
+        $this->assertSame(1, $whatsapp['failed']);
+
+        // Another company sees none of it.
+        $this->assertSame([], $this->actingAs($this->b['admin'])->getJson('/api/v1/integrations/hub/failures')->json('data.failures'));
     }
 
     public function test_every_channel_is_a_card_with_its_failed_count_and_one_action(): void

@@ -29,4 +29,15 @@ describe('TeamBoard', () => {
     renderWithProviders(<TeamBoard members={members} language="ar" />)
     expect(screen.getAllByTestId(/^team-card-/)[0]).toHaveAttribute('data-testid', 'team-card-1')
   })
+
+  it('shows a pending invitation on the board and filters it with the invited chip', () => {
+    const invitations = [{ id: 'i1', email: 'new@example.test', name: null, roleKey: 'sales', roleLabel: 'مبيعات', expired: false, note: 'ينتهي قريبًا' }]
+    renderWithProviders(<TeamBoard members={members} invitations={invitations} language="ar" />)
+    expect(screen.getByTestId('invitation-new@example.test')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('team-status-invited'))
+    expect(screen.getByTestId('invitation-new@example.test')).toBeInTheDocument()
+    expect(screen.queryByTestId('team-card-1')).toBeNull()
+    fireEvent.click(screen.getByTestId('team-status-active'))
+    expect(screen.queryByTestId('invitation-new@example.test')).toBeNull()
+  })
 })

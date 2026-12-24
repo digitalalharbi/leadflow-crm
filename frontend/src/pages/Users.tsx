@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { Hint } from '@/components/boards/Hint'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FolderLock, Pencil, Plus, ShieldCheck, Users2 } from 'lucide-react'
@@ -13,8 +13,8 @@ import { formatDate, formatLastSeen } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { fetchSalesTeam } from '@/features/conversations'
 import {
-  Badge, Button, ButtonLink, Card, EmptyState, ErrorState, Input, Modal, PageHeader,
-  ChoiceSelect, SkeletonTable,
+  Badge, Button, ButtonLink, Card, EmptyState, ErrorState, Input, PageHeader,
+  ChoiceSelect, Sheet, SkeletonTable,
 } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { TeamBoard } from '@/components/users/TeamBoard'
@@ -84,6 +84,7 @@ export function UsersPage() {
   })
 
   const users = directory?.users ?? []
+  const invites = useInvitations(canManage)
 
   // Every role the workspace offers, from the server — a role added there appears here without a release.
   const roles = useQuery({ queryKey: ['roles'], queryFn: fetchRoles, enabled: canManage, staleTime: 5 * 60_000 })
@@ -226,110 +227,10 @@ export function UsersPage() {
     setEditing(null)
   }
 
-  function handleSubmit(event: FormEvent) {
-    event.preventDefault()
-    setFieldErrors({})
-    mutation.mutate()
-  }
+  const sheetReady = form.name.trim() !== '' && /.+@.+/.test(form.email)
 
-
-  return (
+  const whoFields = (
     <>
-      <PageHeader
-        title={t('users.title')}
-        subtitle={t('users.subtitle')}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" icon={<ShieldCheck className="size-4" />} onClick={() => setMatrixOpen(true)} data-testid="open-roles-matrix">{t('roles.matrix')}</Button>
-            {can.has(currentUser, 'users.edit') && <ButtonLink variant="outline" href="/access" data-testid="open-role-builder" onClick={(event) => { event.preventDefault(); navigate('/access') }}>{t('access.manage')}</ButtonLink>}
-            {canManage && <Button icon={<Plus className="size-4" />} onClick={openCreate}>{t('users.addUser')}</Button>}
-          </div>
-        }
-      />
-
-      <Card className="overflow-hidden">
-        {isError ? (
-          <ErrorState message={translateError(error)} onRetry={() => void refetch()} />
-        ) : isLoading ? (
-          <SkeletonTable rows={5} cols={5} />
-        ) : users.length === 0 ? (
-          <EmptyState
-            icon={<Users2 className="size-6" />}
-            title={t('users.emptyTitle')}
-            body={t('users.emptyBody')}
-            actions={canManage ? <Button onClick={openCreate}>{t('users.addUser')}</Button> : undefined}
-          />
-        ) : (
-          <div className="p-3 sm:p-4">
-            <TeamBoard
-              language={i18n.language}
-              members={users.map((user) => {
-                const m = metricsByName.get(user.name)
-                const seen = user.last_active_at ?? user.last_login_at
-                return {
-                  id: user.id,
-                  name: user.name,
-                  email: user.email,
-                  roleKey: user.access_role ? `custom:${user.access_role}` : user.role,
-                  roleLabel: roles.data?.roles.find((role) => role.id && role.id === user.access_role)?.label ?? t(`roles.${user.role}`),
-                  active: user.is_active,
-                  isYou: user.id === currentUser?.id,
-                  leads: user.leads_count ?? null,
-                  qualified: m ? m.qualified : null,
-                  won: m ? m.won : null,
-                  lastSeen: seen ? formatLastSeen(seen, i18n.language) : null,
-                  actions: (canManage || currentUser?.role === 'manager') ? (
-                    <>
-                      {canRoute(user) && (
-                        <Button variant="ghost" size="icon" aria-label={t('common.edit')} onClick={() => openEdit(user)}>
-                          <Pencil className="size-4" />
-                        </Button>
-                      )}
-                      {canManage && user.id !== currentUser?.id && (
-                        <Button variant="ghost" size="sm" onClick={() => toggleActive.mutate(user)} disabled={toggleActive.isPending}>
-                          {user.is_active ? t('users.deactivate') : t('users.activate')}
-                        </Button>
-                      )}
-                    </>
-                  ) : undefined,
-                }
-              })}
-            />
-          </div>
-        )}
-      </Card>
-
-      {canManage && <PendingInvitations />}
-
-      <RolesMatrix open={matrixOpen} onClose={() => setMatrixOpen(false)} />
-
-      <ManualLinkDialog link={manualLink} onClose={() => setManualLink(null)} />
-
-      <Modal
-        open={open}
-        onClose={close}
-        title={editing ? t('common.edit') : t('account.inviteTitleShort')}
-        footer={
-          <>
-            <Button variant="ghost" onClick={close}>{t('common.cancel')}</Button>
-            <Button type="submit" form="user-form" loading={mutation.isPending} data-testid="user-form-submit">{editing ? t('common.save') : t('account.sendInvite')}</Button>
-          </>
-        }
-      >
-        <form id="user-form" onSubmit={handleSubmit} className="space-y-4" noValidate>
-          {/*
-            The account itself is an admin's to change. A manager opening this
-            is here to say how their team's leads are shared out, so they get
-            that part and are not shown fields their own request would be
-            refused for carrying.
-          */}
-          {routingOnly ? (
-            <p className="t-small">
-              <span className="font-medium">{editing?.name}</span>
-              <span className="t-caption ms-2"><bdi dir="ltr">{editing?.email}</bdi></span>
-            </p>
-          ) : (
-          <>
           <Input
             required
             label={t('users.name')}
@@ -350,7 +251,18 @@ export function UsersPage() {
             <Input dir="ltr" type="password" autoComplete="current-password" label={t('auth.currentPassword')} value={currentPassword} error={fieldErrors.current_password} onChange={(e) => setCurrentPassword(e.target.value)} data-testid="user-current-password" />
           )}
           {!editing && <span data-testid="invite-note"><Hint text={t('account.inviteNote')} /></span>}
-          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              dir="ltr"
+              label={t('leads.phone')}
+              hint={t('common.optional')}
+              value={form.phone}
+              onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))}
+            />
+    </>
+  )
+
+  const accessFields = (
+    <>
             <ChoiceSelect
               label={t('users.role')}
               value={form.role}
@@ -365,15 +277,6 @@ export function UsersPage() {
                 <option key={roleValue(role)} value={roleValue(role)}>{role.custom ? role.label : t(`roles.${role.role}`)}</option>
               ))}
             </ChoiceSelect>
-            <Input
-              dir="ltr"
-              label={t('leads.phone')}
-              hint={t('common.optional')}
-              value={form.phone}
-              onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))}
-            />
-          </div>
-
           {/* A broker login belongs to one partner: it sees their leads and their links, and nobody else's. */}
           {baseRole === 'broker_viewer' && (
             <div className="space-y-1" data-testid="user-partner">
@@ -420,8 +323,11 @@ export function UsersPage() {
               {projectIds.length === 0 && <p className="t-caption text-[var(--color-warning)]" data-testid="user-projects-none">{t('roles.noProjectsWarning')}</p>}
             </fieldset>
           )}
-          </>
-          )}
+    </>
+  )
+
+  const routingFields = (
+    <>
 
           {/*
             How this rep's share of the leads is decided.
@@ -582,8 +488,120 @@ export function UsersPage() {
               )}
             </fieldset>
           )}
-        </form>
-      </Modal>
+    </>
+  )
+
+  return (
+    <>
+      <PageHeader
+        title={t('users.title')}
+        subtitle={t('users.subtitle')}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" icon={<ShieldCheck className="size-4" />} onClick={() => setMatrixOpen(true)} data-testid="open-roles-matrix">{t('roles.matrix')}</Button>
+            {can.has(currentUser, 'users.edit') && <ButtonLink variant="outline" href="/access" data-testid="open-role-builder" onClick={(event) => { event.preventDefault(); navigate('/access') }}>{t('access.manage')}</ButtonLink>}
+            {canManage && <Button icon={<Plus className="size-4" />} onClick={openCreate}>{t('users.addUser')}</Button>}
+          </div>
+        }
+      />
+
+      <Card className="overflow-hidden">
+        {isError ? (
+          <ErrorState message={translateError(error)} onRetry={() => void refetch()} />
+        ) : isLoading ? (
+          <SkeletonTable rows={5} cols={5} />
+        ) : users.length === 0 ? (
+          <EmptyState
+            icon={<Users2 className="size-6" />}
+            title={t('users.emptyTitle')}
+            body={t('users.emptyBody')}
+            actions={canManage ? <Button onClick={openCreate}>{t('users.addUser')}</Button> : undefined}
+          />
+        ) : (
+          <div className="p-3 sm:p-4">
+            <TeamBoard
+              language={i18n.language}
+              invitations={invites.rows.map((row) => ({
+                id: row.id,
+                email: row.email,
+                name: row.name,
+                roleKey: row.role,
+                roleLabel: t(`roles.${row.role}`, { defaultValue: row.role }),
+                expired: row.expired,
+                note: row.expired ? t('account.expired') : t('account.expires', { date: formatDate(row.expires_at, i18n.language) }),
+                actions: (
+                  <>
+                    <Button size="sm" variant="ghost" onClick={() => invites.act.mutate({ id: row.id, action: 'resend' })} data-testid={`resend-${row.email}`}>{t('account.resend')}</Button>
+                    <Button size="sm" variant="ghost" onClick={() => invites.act.mutate({ id: row.id, action: 'revoke' })} data-testid={`revoke-${row.email}`}>{t('account.revoke')}</Button>
+                  </>
+                ),
+              }))}
+              members={users.map((user) => {
+                const m = metricsByName.get(user.name)
+                const seen = user.last_active_at ?? user.last_login_at
+                return {
+                  id: user.id,
+                  name: user.name,
+                  email: user.email,
+                  roleKey: user.access_role ? `custom:${user.access_role}` : user.role,
+                  roleLabel: roles.data?.roles.find((role) => role.id && role.id === user.access_role)?.label ?? t(`roles.${user.role}`),
+                  active: user.is_active,
+                  isYou: user.id === currentUser?.id,
+                  leads: user.leads_count ?? null,
+                  qualified: m ? m.qualified : null,
+                  won: m ? m.won : null,
+                  lastSeen: seen ? formatLastSeen(seen, i18n.language) : null,
+                  actions: (canManage || currentUser?.role === 'manager') ? (
+                    <>
+                      {canRoute(user) && (
+                        <Button variant="ghost" size="icon" aria-label={t('common.edit')} onClick={() => openEdit(user)}>
+                          <Pencil className="size-4" />
+                        </Button>
+                      )}
+                      {canManage && user.id !== currentUser?.id && (
+                        <Button variant="ghost" size="sm" onClick={() => toggleActive.mutate(user)} disabled={toggleActive.isPending}>
+                          {user.is_active ? t('users.deactivate') : t('users.activate')}
+                        </Button>
+                      )}
+                    </>
+                  ) : undefined,
+                }
+              })}
+            />
+          </div>
+        )}
+      </Card>
+
+      <RolesMatrix open={matrixOpen} onClose={() => setMatrixOpen(false)} />
+
+      <ManualLinkDialog link={manualLink ?? invites.manualLink} onClose={() => { setManualLink(null); invites.closeLink() }} />
+
+      {/* One person, three named steps (who, access, routing) instead of one tall scrolling form. */}
+      <Sheet
+        open={open}
+        onClose={close}
+        title={editing ? t('common.edit') : t('account.inviteTitleShort')}
+        testId="user-sheet"
+        doneLabel={editing ? t('common.save') : t('account.sendInvite')}
+        busy={mutation.isPending}
+        canAdvance={routingOnly || sheetReady}
+        onDone={() => { setFieldErrors({}); mutation.mutate() }}
+        steps={routingOnly ? [
+          { key: 'routing', title: t('users.step.routing'), body: (
+            <div className="space-y-4">
+              <p className="t-small">
+                <span className="font-medium">{editing?.name}</span>
+                <span className="t-caption ms-2"><bdi dir="ltr">{editing?.email}</bdi></span>
+              </p>
+              {routingFields}
+            </div>
+          ) },
+        ] : [
+          { key: 'who', title: t('users.step.who'), body: <div className="space-y-4" data-testid="user-form">{whoFields}</div> },
+          { key: 'access', title: t('users.step.access'), body: <div className="space-y-4">{accessFields}</div> },
+          ...(editing ? [{ key: 'routing', title: t('users.step.routing'), body: <div className="space-y-4">{routingFields}</div> }] : []),
+        ]}
+      />
     </>
   )
 }
@@ -598,15 +616,14 @@ interface Invitation {
   expired: boolean
 }
 
-/** Invitations not yet accepted: each holds a seat until it is accepted, revoked or expires. */
-function PendingInvitations() {
-  const { t, i18n } = useTranslation()
+/** Invitations not yet accepted: each holds a seat until it is accepted, revoked or expires. They sit on the team board beside the people. */
+function useInvitations(enabled: boolean) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
-  const { data } = useQuery({ queryKey: ['invitations'], queryFn: () => apiGet<{ invitations: Invitation[] }>('/invitations') })
-
   const [manualLink, setManualLink] = useState<string | null>(null)
+  const { data } = useQuery({ queryKey: ['invitations'], queryFn: () => apiGet<{ invitations: Invitation[] }>('/invitations'), enabled })
 
   const act = useMutation({
     mutationFn: ({ id, action }: { id: string; action: 'resend' | 'revoke' }) => (action === 'resend' ? apiPost(`/invitations/${id}/resend`) : apiDelete(`/invitations/${id}`)),
@@ -619,28 +636,5 @@ function PendingInvitations() {
     onError: (caught) => toast(translateError(caught), 'error'),
   })
 
-  const rows = data?.invitations ?? []
-
-  if (rows.length === 0) return null
-
-  return (
-    <Card className="mt-4" data-testid="pending-invitations">
-      <ManualLinkDialog link={manualLink} onClose={() => setManualLink(null)} />
-      <div className="border-b border-[var(--color-line)] px-4 py-3 font-semibold">{t('account.pending')}</div>
-      <ul className="divide-y divide-[var(--color-line)]">
-        {rows.map((row) => (
-          <li key={row.id} className="flex flex-wrap items-center gap-2 px-4 py-2.5 text-[0.9375rem]" data-testid={`invitation-${row.email}`}>
-            <span className="font-medium">{row.name ?? '—'}</span>
-            <span className="t-caption"><bdi dir="ltr">{row.email}</bdi></span>
-            <span className="t-caption">· {t(`roles.${row.role}`, { defaultValue: row.role })}</span>
-            <Badge tone={row.expired ? 'neutral' : 'info'}>{row.expired ? t('account.expired') : t('account.expires', { date: formatDate(row.expires_at, i18n.language) })}</Badge>
-            <span className="ms-auto flex gap-1">
-              <Button size="sm" variant="ghost" onClick={() => act.mutate({ id: row.id, action: 'resend' })} data-testid={`resend-${row.email}`}>{t('account.resend')}</Button>
-              <Button size="sm" variant="ghost" onClick={() => act.mutate({ id: row.id, action: 'revoke' })} data-testid={`revoke-${row.email}`}>{t('account.revoke')}</Button>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </Card>
-  )
+  return { rows: data?.invitations ?? [], act, manualLink, closeLink: () => setManualLink(null) }
 }

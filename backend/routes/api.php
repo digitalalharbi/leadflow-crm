@@ -130,6 +130,7 @@ use App\Http\Controllers\Api\V1\SuperAdmin\PlanController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlatformController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlatformOAuthAppsController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlatformSettingsController;
+use App\Http\Controllers\Api\V1\SuperAdmin\PlatformUsageController;
 use App\Http\Controllers\Api\V1\SuperAdmin\QueueHealthController;
 use App\Http\Controllers\Api\V1\SuperAdmin\SubscriptionController;
 use App\Http\Controllers\Api\V1\SuperAdmin\TenantController;
@@ -1086,6 +1087,7 @@ Route::prefix('v1')->group(function () {
 
             // The SaaS business: catalogue, subscriptions, invoices, the owner's dashboard and trail.
             Route::get('/dashboard', [PlatformController::class, 'dashboard']);
+            Route::get('/usage', [PlatformUsageController::class, 'index']);
             Route::get('/audit', [PlatformController::class, 'audit']);
             Route::get('/plans', [PlanController::class, 'index']);
             Route::post('/plans', [PlanController::class, 'store']);

@@ -25,5 +25,5 @@ export const PARAM_ROUTES: { pattern: string; resource: 'leads' | 'projects' | '
 /** Routes that need a token the fixtures cannot hold, a redirect, or a platform session: swept elsewhere or not a screen. */
 export const NOT_SWEPT = [
   '/invite/:token', '/i/:token', '/set-password/:token', '/reset-password', '/accept-invite', '/welcome', '/insights/:slug', '/p/:token', '/l/:token',
-  '/reports/share/:token', '/r/:token', '/dev/design-system', '/platform', '*',
+  '/reports/share/:token', '/r/:token', '/dev/design-system', '/platform', '/platform/:section', '/platform/companies/:id', '*',
 ]

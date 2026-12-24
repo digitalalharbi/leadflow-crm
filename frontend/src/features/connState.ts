@@ -93,3 +93,14 @@ export function worstOf(states: ConnState[]): ConnState {
 export function countStates(states: ConnState[]): Array<{ state: ConnState; count: number }> {
   return CONN_STATES.map((state) => ({ state, count: states.filter((s) => s === state).length })).filter((row) => row.count > 0)
 }
+
+/** The design system's tone for a state, so a BoardCard and a StatePill never disagree about a colour. */
+export const CONN_VISUAL_TONE: Record<ConnState, 'good' | 'warn' | 'bad' | 'neutral' | 'brand'> = {
+  connected: 'good',
+  awaiting_credentials: 'warn',
+  awaiting_provider_approval: 'brand',
+  reconnect: 'warn',
+  error: 'bad',
+  idle: 'neutral',
+  paused: 'neutral',
+}

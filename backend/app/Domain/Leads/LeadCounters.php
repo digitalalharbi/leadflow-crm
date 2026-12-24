@@ -231,6 +231,29 @@ final class LeadCounters
         ];
     }
 
+    /**
+     * People and opportunities are different numbers: one person asking about two projects is one person and two opportunities,
+     * and a person who filled in three forms for the same project is one opportunity. `people` counts linked contacts only;
+     * leads not yet linked to a contact are reported as `unlinked` rather than guessed into the count.
+     *
+     * @param  Builder<Lead>  $leads  already scoped: tenant, visibility, period, project
+     * @return array{opportunities:int,people:int,unlinked:int,multi_project_people:int}
+     */
+    public static function peopleCounts(Builder $leads): array
+    {
+        $row = (clone $leads)->reorder()->selectRaw('count(*) as opportunities, count(distinct leads.contact_id) as people, count(*) filter (where leads.contact_id is null) as unlinked')->first();
+
+        $multi = (clone $leads)->reorder()->whereNotNull('leads.contact_id')->selectRaw('leads.contact_id')->groupBy('leads.contact_id')
+            ->havingRaw('count(distinct coalesce(leads.project_id, 0)) > 1')->toBase();
+
+        return [
+            'opportunities' => (int) $row->opportunities,
+            'people' => (int) $row->people,
+            'unlinked' => (int) $row->unlinked,
+            'multi_project_people' => (int) \DB::query()->fromSub($multi, 'm')->count(),
+        ];
+    }
+
     /** Restricts a query to a named rule: the list behind the number. */
     public static function apply(Builder $query, string $key, string $timezone = 'UTC', int $targetMinutes = self::DEFAULT_TARGET_MINUTES, int $userId = 0): Builder
     {

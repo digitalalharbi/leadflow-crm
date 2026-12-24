@@ -6,6 +6,7 @@ use App\DataTransferObjects\IncomingLead;
 use App\DataTransferObjects\IngestionResult;
 use App\Domain\Attribution\AttributionLedger;
 use App\Domain\Campaigns\CampaignResolver;
+use App\Domain\Contacts\ContactResolver;
 use App\Domain\Intake\IntakeLedger;
 use App\Domain\Leads\DuplicateMatcher;
 use App\Domain\LeadSources\LeadFormMappings;
@@ -77,7 +78,7 @@ class LeadIngestionService
                 // Phone alone missed the same person arriving from a second
                 // platform with a different number on the form. See
                 // DuplicateMatcher for why the order of signals matters.
-                $existing = $this->duplicates->find($incoming, $normalizedPhone);
+                $existing = $this->duplicates->find($incoming, $normalizedPhone, $this->resolveProjectId($incoming->projectId));
 
                 // The provider sent this same submission again: nothing new happened, so nothing changes and no rule fires.
                 if ($existing && $normalizedPhone === $existing->phone_normalized && $this->duplicates->byProviderLeadId($incoming)?->is($existing)) {
@@ -220,6 +221,9 @@ class LeadIngestionService
         }
 
         $lead->save();
+
+        // The person behind it: one contact per number in the workspace, however many projects they ask about.
+        app(ContactResolver::class)->attach($lead);
 
         /*
          * Scored after the row exists, by the same engine the qualification

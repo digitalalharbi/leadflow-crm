@@ -144,6 +144,17 @@ test.beforeAll(async () => {
   } finally {
     await admin.dispose()
   }
+  // The owner's company page needs a company id: the first one the owner's own list holds.
+  const owner = await apiLogin(OWNER, PASSWORD, '/api/v1/platform/auth/login')
+  try {
+    const body = await apiGet<any>(owner, '/api/v1/super-admin/tenants')
+    const list = Array.isArray(body) ? body : (body.tenants ?? body.data ?? [])
+    ids['/platform/companies/:id'] = list[0]?.id ?? list[0]?.uuid ?? ''
+  } catch {
+    ids['/platform/companies/:id'] = ''
+  } finally {
+    await owner.dispose()
+  }
 })
 
 const swept = (r: Route, role: string) => {

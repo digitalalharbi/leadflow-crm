@@ -19,6 +19,9 @@ export const SHARED_KIT = [
   'KpiCard', 'MetricCard', 'AreaTrend', 'PipelineFunnel', 'ComparisonCard', 'ProviderMark', 'DateRangeBar', 'ChoiceSelect', 'OptionPicker', 'Drawer', 'ConnectionState',
 ]
 const prsFile = join(docs, 'prs.json')
+/** The shared library of the redesign (components/ui, owned by M1) against the cards it replaces. Counted as JSX uses in the files a page reaches. */
+export const ADOPT = ['BoardCard', 'BoardGrid', 'PlatformChips', 'MetricPill', 'StatusMark', 'Sheet']
+export const LEGACY = ['KpiCard', 'ChartCard', 'StatCard', 'MetricCard']
 const REQUIRED = ['pr', 'beforeAfter', 'interaction', 'viewports', 'ci', 'gaps']
 
 const LIVE = '—'
@@ -33,8 +36,12 @@ export function build() {
       const text = readFileSync(join(root, f), 'utf8')
       for (const n of SHARED_KIT) if (new RegExp(`\\b${n}\\b`).test(text) && !f.endsWith(`/${n}.tsx`)) names.add(n)
     }
+    const uses = (names) => Object.fromEntries(names.map((n) => [n, r.reach.reduce((a, f) => a + (readFileSync(join(root, f), 'utf8').match(new RegExp(`<${n}[\\s>/]`, 'g')) ?? []).length, 0)]).filter(([, c]) => c > 0))
+    const adopted = uses(ADOPT)
+    const legacy = uses(LEGACY)
+    const adoption = !Object.keys(adopted).length ? (Object.keys(legacy).length ? 'LEGACY' : 'NONE') : Object.keys(legacy).length ? 'MIXED' : 'ADOPTED'
     const role = r.group === 'public' ? 'عام' : r.group === 'platform' ? 'مالك المنصة' : r.permissions.length ? [...new Set(r.permissions)].join(' | ') : 'أي مستخدم مسجّل'
-    const base = { id: r.path, route: r.path, group: r.group, role, shared: [...names].sort(), page: r.components.join(' + ') || (r.redirectTo ? `→ ${r.redirectTo}` : '—'), features: r.features }
+    const base = { id: r.path, route: r.path, group: r.group, role, shared: [...names].sort(), adopted, legacy, adoption, page: r.components.join(' + ') || (r.redirectTo ? `→ ${r.redirectTo}` : '—'), features: r.features }
     out.push(base)
     const seen = new Set()
     for (const t of r.tabs) for (const key of t.keys) {
@@ -64,6 +71,8 @@ export function build() {
 const cell = (v) => (v == null || v === '' ? '—' : String(v).replace(/\|/g, '\\|').replace(/\n/g, ' '))
 
 export function render({ rows, orphans }) {
+  const pages = rows.filter((r) => !r.tab && r.group !== 'public')
+  const adoption = pages.reduce((a, r) => ((a[r.adoption] = (a[r.adoption] ?? 0) + 1), a), {})
   const counts = rows.reduce((a, r) => ((a[r.status] = (a[r.status] ?? 0) + 1), a), {})
   const head = `# مصفوفة التسليم — صفحة / تبويب (M10)
 
@@ -71,16 +80,16 @@ export function render({ rows, orphans }) {
 > الأدلة (PR, قبل/بعد, اختبار, CI, نشر حي, نواقص) تُضاف في \`docs/redesign/matrix-evidence.json\` بمفتاح الصفّ، ثم تُعاد التوليد.
 > الحالة: \`NO_EVIDENCE\` لا شيء مسجَّل · \`OPEN\` أدلة ناقصة · \`IMPLEMENTED_NOT_VERIFIED\` أدلة محلية كاملة بلا تحقق حي · \`LIVE_VERIFIED\` يتطلب حقل \`live\` بدليل خارجي فقط.
 
-الصفوف: ${rows.length} (${Object.entries(counts).map(([k, v]) => `${k}: ${v}`).join(' · ')}). صفحات يتيمة (ملف صفحة لا يصل إليه أي مسار): ${orphans.length ? orphans.join(', ') : 'لا شيء'}.
+الصفوف: ${rows.length} (${Object.entries(counts).map(([k, v]) => `${k}: ${v}`).join(' · ')}). اعتماد مكتبة التصميم المشتركة في صفحات التطبيق (${pages.length}): ${Object.entries(adoption).map(([k, v]) => `${k}: ${v}`).join(' · ')} — ADOPTED تستعمل المكتبة فقط، MIXED مع بطاقات قديمة، LEGACY قديمة فقط، NONE لا هذا ولا ذاك. صفحات يتيمة (ملف صفحة لا يصل إليه أي مسار): ${orphans.length ? orphans.join(', ') : 'لا شيء'}.
 
-| الصفحة/المسار | الدور | PR + SHA | رابط قبل/بعد | مكونات مشتركة | تجربة تفاعل | مقاس/لغة/وضع | حالة CI | دليل نشر حي | نواقص | الحالة |
-|---|---|---|---|---|---|---|---|---|---|---|
+| الصفحة/المسار | الدور | PR + SHA | رابط قبل/بعد | مكونات مشتركة | اعتماد مكتبة التصميم | تجربة تفاعل | مقاس/لغة/وضع | حالة CI | دليل نشر حي | نواقص | الحالة |
+|---|---|---|---|---|---|---|---|---|---|---|---|
 `
   const lines = rows.map((r) => {
     const e = r.evidence
     const name = r.tab ? `\`${r.route}\` ▸ تبويب \`${r.tab}\`` : `\`${r.route}\` (${r.page})`
     const gaps = [e.gaps, r.missing.length && r.status !== 'NO_EVIDENCE' ? `ينقص: ${r.missing.join(', ')}` : ''].filter(Boolean).join(' · ')
-    return `| ${[name, r.role, e.pr, e.beforeAfter, r.tab ? '↑ صفحة المسار' : r.shared.length ? r.shared.join(', ') : 'لا مكوّن مشترك', e.interaction, e.viewports, e.ci, e.live ?? LIVE, gaps || (r.status === 'NO_EVIDENCE' ? 'لا دليل مسجَّل' : ''), r.status].map(cell).join(' | ')} |`
+    return `| ${[name, r.role, e.pr, e.beforeAfter, r.tab ? '↑ صفحة المسار' : r.shared.length ? r.shared.join(', ') : 'لا مكوّن مشترك', r.tab ? '↑' : `${r.adoption}${Object.keys(r.adopted).length ? ' ' + Object.entries(r.adopted).map(([k, v]) => `${k}×${v}`).join(' ') : ''}${Object.keys(r.legacy).length ? ' · قديم: ' + Object.entries(r.legacy).map(([k, v]) => `${k}×${v}`).join(' ') : ''}`, e.interaction, e.viewports, e.ci, e.live ?? LIVE, gaps || (r.status === 'NO_EVIDENCE' ? 'لا دليل مسجَّل' : ''), r.status].map(cell).join(' | ')} |`
   })
   return head + lines.join('\n') + '\n'
 }

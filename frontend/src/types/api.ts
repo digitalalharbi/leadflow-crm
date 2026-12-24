@@ -488,6 +488,8 @@ export interface Project {
   starting_price: number | null
   status: 'active' | 'paused' | 'sold_out'
   notes: string | null
+  /** The sales template this project runs on (`real_estate`), or null for the general CRM. */
+  sales_template?: string | null
   /** The company this project belongs to; null means the holding's own. */
   company?: { id: string; name: string; color: string | null } | null
   /**

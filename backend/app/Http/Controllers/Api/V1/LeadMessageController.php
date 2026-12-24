@@ -7,6 +7,7 @@ use App\Domain\Messaging\SendPreflight;
 use App\Enums\ActivityType;
 use App\Enums\MessageDirection;
 use App\Enums\MessageStatus;
+use App\Events\LeadSignal;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\LeadMessageResource;
 use App\Jobs\RetryWhatsappMessage;
@@ -271,6 +272,10 @@ class LeadMessageController extends Controller
         $lead->forceFill([
             'whatsapp_opt_out_at' => $data['opted_out'] ? now() : null,
         ])->saveQuietly();
+
+        if ($data['opted_out']) {
+            LeadSignal::dispatch($lead, 'lead.consent_revoked', ['channel' => 'whatsapp'], $request->user());
+        }
 
         $this->activities->log(
             $lead,

@@ -42,15 +42,10 @@ test.describe('Platform console', () => {
     await expect(page.getByRole('link', { name: 'مسار البيع' })).toHaveCount(0)
   })
 
-  test('the headline figures are judged, not just counted', async ({ page }) => {
-    const active = page.getByTestId('platform-active-tenants')
-    await expect(active).toBeVisible()
-
-    // "5" alone needs the reader to remember what normal is; "of 5" does not.
-    await expect(active).toContainText('من أصل')
-
-    await expect(page.getByTestId('platform-trialing')).toBeVisible()
-    await expect(page.getByTestId('platform-leads-30')).toBeVisible()
+  test('the headline is two ring boards and judged pills, not four bare numbers', async ({ page }) => {
+    await expect(page.getByTestId('biz-pills')).toBeVisible()
+    await expect(page.getByTestId('biz-states-board')).toBeVisible()
+    await expect(page.getByTestId('biz-plans-board')).toBeVisible()
   })
 
   test('each tenant shows its subscription and its recent activity', async ({ page }) => {
@@ -79,8 +74,9 @@ test.describe('Platform console', () => {
   test('opening a tenant shows who can sign in and what they are paying for', async ({ page }) => {
     await page.getByTestId(`tenant-row-${ALPHA.slug}`).click()
 
-    const panel = page.getByRole('dialog')
+    const panel = page.getByTestId('tenant-detail')
     await expect(panel).toBeVisible()
+    await expect(page).toHaveURL(/\/platform\/companies\//)
     await expect(panel).toContainText(ALPHA.companyName)
 
     // The subscription is run from here, which is the point of the panel: its state, its plan, the catalogue to move it to.
@@ -97,7 +93,7 @@ test.describe('Platform console', () => {
   test('activating a plan from the catalogue is written through to the API', async ({ page }) => {
     await page.getByTestId(`tenant-row-${ALPHA.slug}`).click()
 
-    const panel = page.getByRole('dialog')
+    const panel = page.getByTestId('tenant-detail')
     await panel.getByTestId('activate-plan').getByRole('radio', { name: 'Growth' }).click()
     await panel.getByTestId('sub-activate').click()
 
@@ -120,7 +116,7 @@ test.describe('Platform console', () => {
   test('suspension is separated from the form it would otherwise hide inside', async ({ page }) => {
     await page.getByTestId(`tenant-row-${BETA.slug}`).click()
 
-    const panel = page.getByRole('dialog')
+    const panel = page.getByTestId('tenant-detail')
     // It says what it does before it is pressed.
     await expect(panel.getByText('يُنهي جلسات كل المستخدمين فورًا ويمنع الدخول.')).toBeVisible()
     await expect(panel.getByRole('button', { name: 'تعطيل' })).toBeVisible()

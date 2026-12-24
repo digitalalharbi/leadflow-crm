@@ -54,6 +54,7 @@ use Illuminate\Database\Eloquent\Builder;
  *   needs_review       open and qualification_status = 'needs_review' (the rules could not decide).
  *   unreachable        open and qualification_status = 'unreachable' (the whole contact sequence ran and nobody answered).
  *   unassessed         open and not judged yet: 'unqualified' or 'partially_qualified'.
+ *   ready              open and the customer is visit-ready or reservation-ready: the customers to act on now.
  *
  * ATTRIBUTION COVERAGE (not a work queue: these answer "can we say where the lead came from")
  *   attribution_eligible    a lead that arrived by a channel that can carry evidence: not a manual entry, not imported
@@ -110,7 +111,7 @@ final class LeadCounters
         'hot', 'awaiting_contact', 'uncontacted', 'overdue', 'needs_follow_up', 'priority', 'unassigned',
         'replied', 'wrong_fit', 'attention', 'attention_all', 'open', 'reply_waiting', 'due_later_today',
         'hot_unassigned', 'no_reply_48h', 'due_today', 'mine_today',
-        'not_qualified', 'needs_review', 'unassessed', 'unreachable',
+        'not_qualified', 'needs_review', 'unassessed', 'unreachable', 'ready',
         'attribution_eligible', 'attribution_evidenced', 'attribution_unattributed',
         'attempted', 'unattempted', 'reached', 'attempted_in_target', 'cohort_qualified', 'cohort_visit', 'cohort_won',
     ];
@@ -165,6 +166,7 @@ final class LeadCounters
             'needs_review' => "({$open} and leads.qualification_status = 'needs_review')",
             'unreachable' => "({$open} and leads.qualification_status = 'unreachable')",
             'unassessed' => "({$open} and leads.qualification_status in ('unqualified','partially_qualified'))",
+            'ready' => "({$open} and leads.interest_level in ('visit_ready','reservation_ready'))",
             'stalled' => PipelineOverview::stalledSql(),
             // Coming toward us: interested or better, and still open.
             'interested' => "({$open} and leads.interest_level in ('interested','hot','visit_ready','reservation_ready'))",

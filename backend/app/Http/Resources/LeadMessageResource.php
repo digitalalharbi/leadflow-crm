@@ -23,6 +23,10 @@ class LeadMessageResource extends JsonResource
             'automated' => $this->direction?->value === 'outbound' && $this->user_id === null,
 
             'scheduled_for' => $this->scheduled_for?->toIso8601String(),
+            // Held back by the workspace's quiet hours: why, and the time it now waits for. Null for everything else.
+            'deferred' => $this->status?->value === 'pending' && ($this->context['deferred']['code'] ?? null) !== null
+                ? ['code' => $this->context['deferred']['code'], 'until' => $this->scheduled_for?->toIso8601String(), 'from' => $this->context['deferred']['from'] ?? null]
+                : null,
             'sent_at' => $this->sent_at?->toIso8601String(),
             'delivered_at' => $this->delivered_at?->toIso8601String(),
             'read_at' => $this->read_at?->toIso8601String(),

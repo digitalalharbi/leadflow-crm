@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import { Activity, Bot, Database, Mail, MessageCircle, Megaphone, Server, ShieldCheck, Workflow, type LucideIcon } from 'lucide-react'
+import { Activity, Bot, Clock, Database, Mail, MessageCircle, Megaphone, Server, ShieldCheck, Workflow, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { BoardCard, BoardGrid, ErrorState, MetricPill, SkeletonCards } from '@/components/ui'
 import { StateRibbon } from '@/components/status'
@@ -29,6 +29,18 @@ interface Service {
   proof?: string
 }
 
+interface PlatformHealth {
+  platform: string
+  connections: number
+  live: number
+  sandbox: number
+  failing: number
+  error_rate: number | null
+  error_classes: Record<string, number>
+  last_sync_ok_at: string | null
+  last_test_ok_at: string | null
+}
+
 const INFRA_ICON: Record<string, LucideIcon> = { database: Database, redis: Server, queues: Workflow, horizon: Activity, backups: Database, logs: Activity, error_tracking: ShieldCheck }
 
 /**
@@ -44,6 +56,7 @@ export function ServiceCentre() {
 
   const apps = useQuery({ queryKey: ['platform-oauth-apps'], queryFn: () => apiGet<{ providers: ProviderApp[]; services: PlatformService[] }>('/super-admin/oauth-apps') })
   const readiness = useQuery({ queryKey: ['platform-readiness'], queryFn: () => fetchReadiness(true) })
+  const health = useQuery({ queryKey: ['platform-service-health'], queryFn: () => apiGet<{ platforms: PlatformHealth[] }>('/super-admin/service-health') })
   const queues = useQuery({ queryKey: ['platform-queue-health'], queryFn: () => apiGet<QueueBoardData>('/super-admin/queue-health') })
 
   if (apps.isLoading || readiness.isLoading) return <SkeletonCards count={4} />
@@ -128,6 +141,35 @@ export function ServiceCentre() {
           />
         ))}
       </BoardGrid>
+
+      {(health.data?.platforms.length ?? 0) > 0 && (
+        <section className="space-y-2" data-testid="service-health">
+          <h3 className="label-caps">{t('platformAdmin.svc.health.title')}</h3>
+          <BoardGrid testId="service-health-grid" min="15rem">
+            {health.data!.platforms.map((p) => {
+              const worst = (Object.entries(p.error_classes).toSorted((a, b) => b[1] - a[1])[0] ?? [null])[0]
+              return (
+                <BoardCard
+                  key={p.platform}
+                  testId={`health-${p.platform}`}
+                  title={t(`platformAdmin.svc.health.platform.${p.platform}`, { defaultValue: p.platform })}
+                  icon={Clock}
+                  tone={p.failing > 0 ? (p.error_rate !== null && p.error_rate >= 0.5 ? 'bad' : 'warn') : 'good'}
+                  figure={p.error_rate === null ? '—' : `${Math.round(p.error_rate * 100)}%`}
+                  share={p.error_rate === null ? null : p.error_rate * 100}
+                  what={<span className="flex flex-wrap gap-1">
+                    <MetricPill label={t('platformAdmin.svc.health.live')} value={p.live} tone="good" />
+                    <MetricPill label={t('platformAdmin.svc.health.sandbox')} value={p.sandbox} tone={p.sandbox > 0 ? 'warn' : 'neutral'} />
+                    <MetricPill label={t('platformAdmin.svc.health.lastSync')} value={p.last_sync_ok_at ? formatLastSeen(p.last_sync_ok_at, i18n.language) : null} />
+                  </span>}
+                  decision={worst ? t(`platformAdmin.svc.health.class.${worst}`, { count: p.failing }) : t('connState.nothingNeeded')}
+                  foot={p.failing > 0 ? <button type="button" onClick={() => navigate('/platform/apps')} className="pressable rounded-full bg-[var(--color-chrome-fill)] px-3 py-1 text-[0.8125rem] font-bold" data-testid={`health-fix-${p.platform}`}>{t('platformAdmin.svc.fix')}</button> : undefined}
+                />
+              )
+            })}
+          </BoardGrid>
+        </section>
+      )}
     </div>
   )
 }

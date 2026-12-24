@@ -264,7 +264,8 @@ export default {
       gone: 'This link is not available', goneHint: 'It may have been revoked or is no longer valid.',
       generated: 'Numbers updated {{when}}',
       savePdf: 'Save report as PDF', download: 'Download {{format}}',
-      view: 'View', page: 'Page', slides: 'Slides', platform: 'Platform', allPlatforms: 'All', prev: 'Previous', next: 'Next',
+      view: 'View', page: 'Page', period: 'Period', days: '{{count}} days', refresh: 'Refresh', frozen: 'Frozen copy',
+      tabs: { label: 'Sections', summary: 'Summary', campaigns: 'Campaigns', sources: 'Sources and links', pages: 'Pages and forms', quality: 'Quality and sales', team: 'Team', details: 'Details' }, slides: 'Slides', platform: 'Platform', allPlatforms: 'All', prev: 'Previous', next: 'Next',
     },
   },
   revenue: {

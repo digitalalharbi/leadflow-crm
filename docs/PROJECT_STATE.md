@@ -10,7 +10,20 @@ the product, [`docs/REQUIREMENTS_MATRIX.md`](REQUIREMENTS_MATRIX.md) carries req
 and [`docs/GITHUB_FLOW.md`](GITHUB_FLOW.md) owns the branch and CI rules. Where this file and Git
 disagree, **Git is right and this file is stale.**
 
-Updated 2026-12-23.
+Updated 2026-12-24.
+
+## 2026-12-24 — release #509 deployed to production, `DEPLOYED_SMOKE_PASS`; not seen by eye
+
+`main` = `5fe04aea` (#509, `release/2026-12-24-a`). CI run 51495706794 passed; Deploy production run 51495706791
+succeeded: `serving 5fe04aea`, `FIRST_CLIENT_SMOKE=PASS`, `RESTORE CHECK: PASS`, `SMOKE: PASS 9 passed, 0 failed`.
+By curl at 04:09 UTC: `/`, `/api/v1/public/plans`, `/api/health` 200; `/api/v1/email-messages` 401. No signed-in
+look on production. This supersedes the "v0.9.29 NOT deployed" entry below. No tag since `v0.9.28`.
+
+The autopilot queue is empty; the owner's interactive session disables the `mohtam-autopilot` task.
+
+Platform mail still fails authentication (`email_auth_failure count=813 last=2026-12-23 23:15 sent_after=0`).
+Owner only: `MAIL_PASSWORD`, `mohtam:demo-access` on the VPS, plan prices, the Google sign-in invitation, the old
+demo workspace decision, the off-server backup destination.
 
 ## 2026-12-23 — v0.9.29 is on `main` but NOT deployed: End-to-end failed
 

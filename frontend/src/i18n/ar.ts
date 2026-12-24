@@ -134,6 +134,10 @@ export default {
     organization: 'الشركة',
     organizationHint: 'اتركه فاضي إذا عندك حساب واحد',
   },
+  connState: {
+    connected: 'متصل', awaiting_credentials: 'ينتظر المفاتيح', awaiting_provider_approval: 'ينتظر موافقة المنصة', reconnect: 'يبي ربط جديد', error: 'فيه خطأ', idle: 'غير مربوط', paused: 'موقوف',
+    nothingNeeded: 'ما يحتاج شي', ribbon: 'حالة الربط',
+  },
   nav: {
     tasks: 'المهام',
     emails: 'البريد',
@@ -5149,6 +5153,7 @@ export default {
     perMonth: '{{price}} / شهر',
   },
   platformAdmin: {
+    leads30Short: 'عملاء ٣٠ يوم', setPrices: 'حدّد الأسعار', usageOver: 'تجاوز الحد', usageNear: 'قرّب من الحد', openCompany: 'افتح الشركة',
     wsla: {
       title: 'عيّنات WSLA', parser: 'المحلل', noParser: 'ما فيه محلل', hasParser: 'مسجّل', keep: 'تُحفظ {{hours}} ساعة', waiting: 'ردود تنتظر إسناد', empty: 'ما وصل شيء بعد', purge: 'امسح العيّنات', purged: 'تم المسح', quarantined: 'معزولة', parsed: 'مفهومة', tip: 'عيّنات مصفّاة: الشكل بس، بدون أسماء ولا أرقام ولا نصوص. تُرسل لدعم WSLA لبناء المحلل.', capabilities: 'وش يقدر يسوي', limits: 'الحدود', timeout: 'المهلة', perLead: 'للعميل بالدقيقة', fromConsole: 'من اللوحة', workspaces: 'المساحات', connected: 'متصلة', error: 'فيها خطأ', idle: 'غير مفعّلة', caps: { text: 'نص', template: 'قالب', document: 'ملف', window_enforced: 'نافذة 24 ساعة', template_only_outside_window: 'قالب خارج النافذة', inbound_webhook: 'استقبال', signed_webhook: 'توقيع الويب هوك', delivery_receipts: 'حالة التسليم', referral_attribution: 'إسناد الإعلان' }, state: { yes: 'نعم', no: 'لا', conditional: 'بشرط' },
     },

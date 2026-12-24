@@ -68,7 +68,12 @@ class ContactSequenceEngine
             'lead.replied' => $this->repliedAfterUnreachable($lead) ?: $this->stopFor($lead, 'replied'),
             'lead.consent_revoked' => $this->stopFor($lead, 'consent_revoked'),
             'lead.stage_changed', 'lead.won', 'lead.lost' => $lead->status?->isClosed() ? $this->stopFor($lead, 'closed') : null,
-            'lead.qualification_changed' => in_array($event->context['to'] ?? null, ['not_qualified', 'unreachable'], true) ? $this->stopFor($lead, 'qualification') : null,
+            'lead.qualification_changed' => match ($event->context['to'] ?? null) {
+                // The lead is a buyer now: the contact job is done. A "no" or "unreachable" ends it without a win.
+                'qualified' => ($run = $this->active($lead)) ? $this->finish($run, ContactSequenceRun::COMPLETED, 'qualified', 'completed', 'تأهّل العميل') : null,
+                'not_qualified', 'unreachable' => $this->stopFor($lead, 'qualification'),
+                default => null,
+            },
             default => null,
         };
     }

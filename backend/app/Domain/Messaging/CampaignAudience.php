@@ -3,6 +3,8 @@
 namespace App\Domain\Messaging;
 
 use App\Models\Lead;
+use App\Models\LeadMessage;
+use App\Models\MessageCampaign;
 use App\Models\Project;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -35,6 +37,16 @@ class CampaignAudience
 
         if (! empty($filters['project_uuids'])) {
             $q->whereIn('project_id', Project::query()->whereIn('uuid', (array) $filters['project_uuids'])->select('id'));
+        }
+
+        // A resend: only the people whose email in that campaign failed, and who still can be emailed (the lines above),
+        // and who did not get through since, in it or in an earlier resend of it. The source id is read under the tenant scope.
+        if (! empty($filters['resend_failed_of'])) {
+            $source = MessageCampaign::where('uuid', (string) $filters['resend_failed_of'])->value('id');
+            $related = MessageCampaign::where('filters->resend_failed_of', (string) $filters['resend_failed_of'])->pluck('id')->push($source)->filter()->all();
+
+            $q->whereIn('id', LeadMessage::query()->where('message_campaign_id', $source ?? 0)->where('status', 'failed')->select('lead_id'))
+                ->whereNotIn('id', LeadMessage::query()->whereIn('message_campaign_id', $related)->where('status', '<>', 'failed')->select('lead_id'));
         }
 
         return $q;

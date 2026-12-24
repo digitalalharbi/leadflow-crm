@@ -1,4 +1,5 @@
 import { apiGet, apiPost } from '@/lib/api'
+import type { FailureGroup } from '@/features/messaging'
 
 export const CAMPAIGN_PLATFORMS = ['meta', 'tiktok', 'snapchat', 'google_ads', 'linkedin', 'x', 'website', 'landing_page', 'google_sheets'] as const
 
@@ -9,7 +10,7 @@ export const CAMPAIGN_STATUSES = ['new', 'contacted', 'replied', 'qualified', 'a
 export interface MessageCampaign {
   uuid: string
   name: string
-  status: 'draft' | 'approved' | 'scheduled' | 'sending' | 'done' | 'cancelled'
+  status: 'draft' | 'approved' | 'scheduled' | 'sending' | 'done' | 'cancelled' | 'failed'
   filters: Partial<CampaignFilters> | null
   template: { uuid: string; name: string } | null
   audience_count: number
@@ -53,4 +54,28 @@ export function approveCampaign(uuid: string, audienceCount: number, startsAt: D
 
 export function cancelCampaign(uuid: string) {
   return apiPost<{ campaign: MessageCampaign }>(`/message-campaigns/${uuid}/cancel`)
+}
+
+/** What became of one campaign's emails. `delivered` and `read` are null where nothing reported them: unknown, never zero. */
+export interface CampaignReport {
+  total: number
+  pending: number
+  sent: number
+  delivered: number
+  read: number
+  failed: number
+  bounced: number
+  failures: FailureGroup[]
+  sources: { platform: string; count: number; failed: number }[]
+  /** How many failed people can still be written to; null while the campaign has not finished. */
+  resendable: number | null
+}
+
+export function fetchCampaignReport(uuid: string) {
+  return apiGet<{ report: CampaignReport }>(`/message-campaigns/${uuid}/report`).then((r) => r.report)
+}
+
+/** Writes a draft for the failed people. It sends nothing: the draft waits for the same approval as any campaign. */
+export function resendFailed(uuid: string) {
+  return apiPost<{ campaign: MessageCampaign }>(`/message-campaigns/${uuid}/resend-failed`)
 }

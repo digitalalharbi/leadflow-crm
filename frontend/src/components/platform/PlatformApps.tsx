@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import {
-  AppWindow, BadgeCheck, CalendarClock, Check, Copy, FlaskConical, Gauge, History, KeyRound, Link2, ListChecks, Mail, PlugZap, ShieldCheck, ShieldQuestion, TriangleAlert, Undo2, Users, type LucideIcon,
+  AppWindow, BadgeCheck, Sparkles, CalendarClock, Check, Copy, FlaskConical, Gauge, History, KeyRound, Link2, ListChecks, Mail, PlugZap, ShieldCheck, ShieldQuestion, TriangleAlert, Undo2, Users, type LucideIcon,
 } from 'lucide-react'
 import { Badge, Button, Card, CardBody, ErrorState, Input, SkeletonCards } from '@/components/ui'
 import { Hint } from '@/components/boards/Hint'
@@ -161,7 +161,7 @@ function ServiceTile({ service, active, onPick }: { service: PlatformService; ac
         active ? 'border-[var(--brand)] bg-[var(--brand-soft)]' : 'border-[var(--color-line)] bg-[var(--color-surface)]',
       )}
     >
-      <span className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]"><Mail className="size-4" aria-hidden /></span>
+      <span className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]">{service.service === 'ai' ? <Sparkles className="size-4" aria-hidden /> : <Mail className="size-4" aria-hidden />}</span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[0.875rem] font-semibold">{t(`platformAdmin.apps.services.${service.service}`)}</span>
         <span className="flex items-center gap-1.5 text-[0.75rem] text-[var(--color-ink-muted)]">
@@ -183,6 +183,7 @@ function ServiceScreen({ service, draft, setDraft, saving, onSave }: { service: 
           <h2 className="me-1 text-[1.0625rem] font-bold">{t(`platformAdmin.apps.services.${service.service}`)}</h2>
           <Hint text={t(`platformAdmin.apps.services.${service.service}Hint`)} />
           <Badge tone={STATE_BADGE[service.state]} testId="app-keys-state">{t(`platformAdmin.apps.stateWord.${service.state}`)}</Badge>
+          {service.usage && <span className="text-[0.8125rem] text-[var(--color-ink-muted)]" data-testid="ai-usage">{t('platformAdmin.apps.services.aiUsage', { calls: service.usage.calls, workspaces: service.usage.workspaces })}</span>}
         </CardBody>
       </Card>
       <KeysCard keys={service.keys} draft={draft} setDraft={setDraft} saving={saving} onSave={onSave} />
@@ -321,6 +322,15 @@ function KeyField({ row, draft, set, undo }: { row: AppKey; draft: Draft; set: (
           ) : null}
         </span>
       </div>
+      {row.type === 'bool' ? (
+        <OptionChips
+          label={label}
+          testId={`setting-input-${id}`}
+          value={(typed ?? (row.value === true ? '1' : '0')) === '1' || typed === 'true' ? '1' : '0'}
+          onChange={(next) => set(row.key, next)}
+          options={[{ key: '0', label: t('platformAdmin.settings.off') }, { key: '1', label: t('platformAdmin.settings.on') }]}
+        />
+      ) : (
       <Input
         aria-label={label}
         dir="ltr"
@@ -332,6 +342,7 @@ function KeyField({ row, draft, set, undo }: { row: AppKey; draft: Draft; set: (
         onChange={(event) => set(row.key, event.target.value)}
         data-testid={`setting-input-${id}`}
       />
+      )}
     </div>
   )
 }

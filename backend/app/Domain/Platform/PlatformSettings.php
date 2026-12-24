@@ -86,6 +86,12 @@ class PlatformSettings
         'google_sheets.project_number' => ['google', self::TEXT, ['integrations.google_sheets.picker_app_id'], ['regex:/^[0-9]{4,20}$/']],
 
         'ai.anthropic_key' => ['ai', self::SECRET, ['services.anthropic.key']],
+        // Closed by default: the platform's key serves no workspace until the owner turns this on and gives a plan a quota.
+        'ai.enabled' => ['ai', self::BOOL, ['services.anthropic.enabled']],
+        // Calls per workspace per month, by plan key, as JSON: {"starter":0,"growth":300}. A plan that is not listed gets none.
+        'ai.plan_quotas' => ['ai', self::TEXT, ['services.anthropic.plan_quotas'], ['json', 'max:2000']],
+        // The most calls all workspaces together may spend in a month. Empty means no ceiling beyond the plans' own.
+        'ai.monthly_call_cap' => ['ai', self::INT, ['services.anthropic.monthly_call_cap'], ['min:0', 'max:100000000']],
     ];
 
     /**

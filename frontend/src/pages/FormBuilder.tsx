@@ -293,7 +293,7 @@ export function FormBuilderPage() {
           {formTab === 'basics' && <BasicsPanel basics={doc.basics} projects={projects ?? []} onChange={(p) => change((d) => ({ ...d, basics: { ...d.basics, ...p } }))} />}
           {formTab === 'design' && <DesignPanel design={doc.design} logoUrl={doc.logo_url} imageUrl={doc.image_url} onDesign={(design) => change((d) => ({ ...d, design }))} onLogo={(logo_url) => change((d) => ({ ...d, logo_url }))} onImage={(image_url) => change((d) => ({ ...d, image_url }))} />}
           {formTab === 'thanks' && <ThanksPanel title={doc.thank_title} message={doc.thank_message} settings={doc.settings} onTitle={(v) => change((d) => ({ ...d, thank_title: v }))} onMessage={(v) => change((d) => ({ ...d, thank_message: v }))} onSettings={(settings) => change((d) => ({ ...d, settings }))} />}
-          {formTab === 'tracking' && <TrackingPanel fields={doc.fields} settings={doc.settings} links={links ?? []} onSettings={(settings) => change((d) => ({ ...d, settings }))} onToggleHidden={toggleHidden} onNewLink={() => setWizard(true)} onCopy={(u) => void copy(u)} />}
+          {formTab === 'tracking' && <TrackingPanel formId={id} canEdit={canEdit} published={form?.status === 'published'} fields={doc.fields} settings={doc.settings} links={links ?? []} onSettings={(settings) => change((d) => ({ ...d, settings }))} onToggleHidden={toggleHidden} onNewLink={() => setWizard(true)} onCopy={(u) => void copy(u)} />}
           {formTab === 'intent' && <SignalsPanel fields={doc.fields} settings={doc.settings} onSettings={(settings) => change((d) => ({ ...d, settings }))} />}
         </>
       )}

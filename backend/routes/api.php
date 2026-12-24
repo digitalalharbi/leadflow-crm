@@ -41,9 +41,11 @@ use App\Http\Controllers\Api\V1\DemoController;
 use App\Http\Controllers\Api\V1\EmailDeliveryController;
 use App\Http\Controllers\Api\V1\EmailMessageController;
 use App\Http\Controllers\Api\V1\EmailSettingsController;
+use App\Http\Controllers\Api\V1\ExternalFormController;
 use App\Http\Controllers\Api\V1\FollowUpController;
 use App\Http\Controllers\Api\V1\FollowUpPlanController;
 use App\Http\Controllers\Api\V1\FormAssetController;
+use App\Http\Controllers\Api\V1\FormPublicKeyController;
 use App\Http\Controllers\Api\V1\GitHubController;
 use App\Http\Controllers\Api\V1\GitHubWebhookController;
 use App\Http\Controllers\Api\V1\GoogleLoginController;
@@ -198,6 +200,10 @@ Route::prefix('v1')->group(function () {
     // The landing page a tracking link opens, and its form. Public by nature; the token is the only thing the visitor holds.
     Route::get('/public/form-assets/{name}', [FormAssetController::class, 'show'])->middleware('throttle:landing-asset')->where('name', '[a-f0-9]{32}\.(png|jpg|webp|svg)');
     Route::get('/public/landing/{token}', [PublicLandingController::class, 'show'])->middleware('throttle:landing-view')->where('token', '[A-Za-z0-9-]{3,64}');
+    // A form on the customer's own website. The key names the form; the browser path needs an allowed Origin, the server path a signature.
+    Route::get('/public/external/sdk.js', [ExternalFormController::class, 'sdk'])->middleware('throttle:landing-asset');
+    Route::post('/public/external/{key}/submit', [ExternalFormController::class, 'submit'])->middleware('throttle:external-form')->where('key', 'mtpk_[A-Za-z0-9]{32}');
+    Route::post('/public/external/{key}/webhook', [ExternalFormController::class, 'webhook'])->middleware('throttle:external-form')->where('key', 'mtpk_[A-Za-z0-9]{32}');
     Route::post('/public/landing/{token}/submit', [PublicLandingController::class, 'submit'])->middleware('throttle:landing-submit')->where('token', '[A-Za-z0-9-]{3,64}');
 
     // A live report behind a link. The token is the credential; a password may be the second. Throttled hard.
@@ -618,6 +624,10 @@ Route::prefix('v1')->group(function () {
             Route::get('/tracking/forms/{uuid}/journey', [LandingFormController::class, 'journey'])->whereUuid('uuid');
             Route::get('/tracking/forms/{uuid}/analytics', [LandingFormController::class, 'analytics'])->whereUuid('uuid');
             Route::get('/tracking/forms/{uuid}/submissions', [LandingFormController::class, 'submissions'])->whereUuid('uuid');
+            Route::get('/tracking/forms/{uuid}/keys', [FormPublicKeyController::class, 'index'])->whereUuid('uuid');
+            Route::post('/tracking/forms/{uuid}/keys', [FormPublicKeyController::class, 'store'])->whereUuid('uuid');
+            Route::patch('/tracking/forms/{uuid}/keys/{key}', [FormPublicKeyController::class, 'update'])->whereUuid(['uuid', 'key']);
+            Route::delete('/tracking/forms/{uuid}/keys/{key}', [FormPublicKeyController::class, 'destroy'])->whereUuid(['uuid', 'key']);
             Route::get('/tracking/forms/{uuid}/versions', [LandingFormController::class, 'versions'])->whereUuid('uuid');
             Route::post('/tracking/forms/{uuid}/versions/{version}/restore', [LandingFormController::class, 'restoreVersion'])->whereUuid(['uuid', 'version']);
             Route::post('/tracking/forms/{uuid}/duplicate', [LandingFormController::class, 'duplicate'])->whereUuid('uuid');

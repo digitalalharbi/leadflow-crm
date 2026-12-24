@@ -3290,6 +3290,12 @@ export default {
         unknownField: 'Before any field', versions: 'Versions', seconds: '{{n}} s', minutes: '{{n}} min',
       },
     },
+    keys: {
+      title: 'Your website keys', hint: 'Put the form on your own site: a key opens this form only, and only from the sites you allow. The server decides whether the customer is accepted.', new: 'New key', name: 'Key name', origins: 'Allowed sites', addOrigin: 'Add site',
+      badOrigin: 'Write the site like this: https://www.example.com', create: 'Create key', empty: 'No keys yet.', publishFirst: 'Publish the form first, then the key works.', serverOnly: 'Server only (signed)',
+      accepted: '{{n}} accepted', refused: '{{n}} refused', revoke: 'Revoke key', confirmRevoke: 'Confirm revoke', revoked: 'The key is revoked.',
+      madeOnce: 'Copy them now — they are not shown again', publicKey: 'Page key', secret: 'Signing secret', copyPage: 'Copy page code', copyWebhook: 'Copy webhook address', done: 'Done',
+    },
     versions: {
       live: 'Live now', restore: 'Restore as draft', confirm: 'Confirm: replaces the current draft', restored: 'The draft is back at version {{n}}. Publish it to go live.', empty: 'Nothing published yet.', by: 'Published by {{name}}', leads: '{{n}} leads', draftLost: 'Replaces the current draft',
     },

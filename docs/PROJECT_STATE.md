@@ -12,6 +12,16 @@ disagree, **Git is right and this file is stale.**
 
 Updated 2026-12-24.
 
+## 2026-12-24 — release #519 deployed to production, `DEPLOYED_SMOKE_PASS`; not seen by eye
+
+`main` = `fba3571d` (#519, `release/2026-12-24-b`). CI run 51554351790 passed; Deploy production run 51554351831
+succeeded: `serving fba3571d`, `FIRST_CLIENT_SMOKE=PASS`, `RESTORE CHECK: PASS`, `SMOKE: PASS 9 passed, 0 failed`.
+By curl at 13:09 UTC: `/`, `/api/v1/public/plans`, `/api/health` 200; `/api/v1/email-messages` 401. No signed-in
+look on production, so not `LIVE_VERIFIED`. No tag since `v0.9.28`; no open PR at the time of this check.
+
+Platform mail still fails authentication (`email_auth_failure count=789 last=2026-12-24 10:35 sent_after=0`).
+Owner only: `MAIL_PASSWORD`. The autopilot queue stays empty; the owner's interactive session disables `mohtam-autopilot`.
+
 ## 2026-12-24 — release #509 deployed to production, `DEPLOYED_SMOKE_PASS`; not seen by eye
 
 `main` = `5fe04aea` (#509, `release/2026-12-24-a`). CI run 51495706794 passed; Deploy production run 51495706791

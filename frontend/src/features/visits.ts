@@ -1,4 +1,4 @@
-import { apiGetPaginated, apiPost } from '@/lib/api'
+import { ApiError, apiGetPaginated, apiPost } from '@/lib/api'
 
 export type VisitStatus = 'requested' | 'confirmed' | 'rescheduled' | 'completed' | 'no_show' | 'cancelled'
 export type VisitOutcome = 'interested' | 'follow_up' | 'reservation' | 'lost'
@@ -33,7 +33,19 @@ export function fetchVisits(bucket: VisitBucket, page = 1) {
   return apiGetPaginated<Visit[]>('/appointments', { ...query, page, per_page: 20 })
 }
 
-export function moveVisit(id: string, payload: { to: VisitStatus; scheduled_at?: string; reason?: string }) {
+/** What a booking collides with: the same person, the same unit, or a project already full in that window. */
+export type VisitConflictKind = 'rep' | 'unit' | 'capacity'
+export interface VisitConflict { kind: VisitConflictKind; appointment_id: string | null; at: string | null }
+
+/** The collisions a 409 carries, or null when the error is something else. */
+export function visitConflictsOf(error: unknown): VisitConflict[] | null {
+  if (!(error instanceof ApiError) || error.status !== 409) return null
+  const list = (error.errors as unknown as { conflicts?: VisitConflict[] } | null)?.conflicts
+
+  return Array.isArray(list) && list.length > 0 ? list : null
+}
+
+export function moveVisit(id: string, payload: { to: VisitStatus; scheduled_at?: string; reason?: string; override_conflicts?: boolean }) {
   return apiPost<{ appointment: Visit }>(`/appointments/${id}/transition`, payload)
 }
 

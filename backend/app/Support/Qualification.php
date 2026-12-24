@@ -19,7 +19,7 @@ class Qualification
 
     public const TIMELINES = ['within_month', 'within_3_months', 'within_6_months', 'over_6_months', 'unknown'];
 
-    public const TRANSACTIONS = ['buy', 'rent'];
+    public const TRANSACTIONS = ['buy', 'rent', 'invest'];
 
     public const CHANNELS = ['whatsapp', 'call', 'email'];
 

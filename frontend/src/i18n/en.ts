@@ -297,6 +297,7 @@ export default {
     confirm: 'Confirm a time', reschedule: 'Reschedule', done: 'Visit done', recordResult: 'Record the result', noShow: 'No show', cancel: 'Cancel',
     dealValue: 'Sale value',
     reservationConfirm: 'Confirm reservation', reservationConvert: 'Complete sale',
+    conflict: { title: 'This time collides', rep: 'The rep has a visit', unit: 'The unit is being shown', capacity: 'The project is full', override: 'Book anyway' },
     resultTitle: 'How did the visit go?',
     moved: 'Updated.', resultSaved: 'Result recorded.',
     noUnit: 'No unit chosen',

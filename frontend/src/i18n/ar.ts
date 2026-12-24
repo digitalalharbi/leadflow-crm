@@ -372,6 +372,7 @@ export default {
     noTime: 'طُلبت {{when}} — بلا موعد',
     rescheduled_one: 'أُعيدت مرة', rescheduled_two: 'أُعيدت مرتين', rescheduled_few: 'أُعيدت {{count}} مرات', rescheduled_many: 'أُعيدت {{count}} مرة', rescheduled_other: 'أُعيدت {{count}} مرة',
     holdUntil: 'محجوزة حتى {{when}}',
+    conflict: { title: 'الموعد يتعارض', rep: 'المندوب عنده زيارة', unit: 'الوحدة تُعرض في هذا الوقت', capacity: 'المشروع وصل سعته', override: 'احجز رغم التعارض' },
   },
   thresholds: {
     title: 'الحدود والمهل',

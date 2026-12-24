@@ -332,7 +332,7 @@ class Lead extends Model
         'budget_min', 'budget_max',
         'purchase_purpose', 'payment_method', 'financing_status',
         'preferred_property_type', 'preferred_location', 'purchase_timeline',
-        'transaction_type', 'preferred_district', 'bedrooms', 'area_sqm', 'nationality', 'preferred_channel', 'reservation_intent', 'interested_property_id',
+        'transaction_type', 'preferred_unit_type', 'consent_note', 'preferred_district', 'bedrooms', 'area_sqm', 'nationality', 'preferred_channel', 'reservation_intent', 'interested_property_id',
         'next_follow_up_at', 'last_contact_at', 'assigned_at',
         'first_contact_at', 'first_response_at',
         'whatsapp_opt_in_at', 'whatsapp_opt_out_at',

@@ -30,6 +30,9 @@ class PropertyResource extends JsonResource
             'area_sqm' => $this->area_sqm !== null ? (float) $this->area_sqm : null,
             'floor' => $this->floor,
             'status' => $this->status,
+            'unit_type' => $this->unit_type,
+            // Where "available" comes from, and whether anyone confirmed it: never a bare claim.
+            'availability' => ['source' => $this->availability_source, 'verified_at' => $this->availability_verified_at?->toIso8601String(), 'verified' => $this->availability_verified_at !== null],
             'features' => $this->features ?? [],
             'notes' => $this->notes,
             'created_at' => $this->created_at?->toIso8601String(),

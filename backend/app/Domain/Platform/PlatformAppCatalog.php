@@ -224,6 +224,29 @@ class PlatformAppCatalog
         return $review === null || ($byKey[$review]['value'] ?? null) === 'approved' ? 'ready' : 'awaiting_review';
     }
 
+    /**
+     * The same word as `state()`, from what the app is configured with right now (console or server), for a workspace's
+     * screens: they need the word and nothing else, and never the console's list of settings.
+     *
+     * @return 'missing'|'awaiting_review'|'ready'|'per_workspace'
+     */
+    public static function liveState(string $provider): string
+    {
+        if (! self::has($provider)) {
+            return 'per_workspace';
+        }
+
+        $byKey = [];
+        foreach ([...self::required($provider), self::reviewKey($provider)] as $key) {
+            if ($key !== null && PlatformSettings::known($key)) {
+                $value = config(PlatformSettings::REGISTRY[$key][2][0]);
+                $byKey[$key] = ['configured' => filled($value), 'value' => $value];
+            }
+        }
+
+        return self::state($provider, $byKey);
+    }
+
     public static function mark(string $provider): string
     {
         return self::PROVIDERS[$provider]['mark'];

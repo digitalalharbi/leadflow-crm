@@ -68,7 +68,11 @@ export function EmailSettingsCard() {
 
   const save = useMutation({
     mutationFn: () =>
-      saveEmailSettings({ ...form, port: Number(form.port) || undefined, password: form.password || undefined }),
+      saveEmailSettings(
+        data?.has_password
+          ? { ...form, port: Number(form.port) || undefined, password: form.password || undefined }
+          : { from_address: form.from_address, from_name: form.from_name },
+      ),
     onSuccess: () => {
       refresh()
       toast(t('common.saved'), 'success')
@@ -105,6 +109,7 @@ export function EmailSettingsCard() {
     )
   }
 
+  const legacy = data.has_password
   const set = (key: keyof typeof form) => (value: string) => setForm((p) => ({ ...p, [key]: value }))
 
   return (
@@ -130,6 +135,8 @@ export function EmailSettingsCard() {
         {data.mode === 'platform' && <p className="notice">{t('email.platformNotice')}</p>}
         {data.last_error && <p className="notice notice-danger">{data.last_error}</p>}
 
+        {legacy ? (
+          <>
         <div className="flex flex-wrap items-center gap-2">
           <OptionChips
             label={t('email.provider')}
@@ -198,6 +205,12 @@ export function EmailSettingsCard() {
             className="font-mono" data-testid="email-password"
             onChange={(e) => set('password')(e.target.value)}
           />
+        </div>
+          </>
+        ) : (
+          <p className="notice" data-testid="email-use-mailbox">{t('email.useMailbox')}</p>
+        )}
+        <div className="grid gap-4 sm:grid-cols-2">
           <Input
             dir="ltr"
             type="email"

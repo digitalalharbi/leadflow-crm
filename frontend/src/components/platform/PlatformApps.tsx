@@ -2,19 +2,20 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import {
-  AppWindow, BadgeCheck, CalendarClock, Check, Copy, FlaskConical, Gauge, KeyRound, Link2, ListChecks, PlugZap, ShieldCheck, ShieldQuestion, Undo2, Users, type LucideIcon,
+  AppWindow, BadgeCheck, CalendarClock, Check, Copy, FlaskConical, Gauge, History, KeyRound, Link2, ListChecks, Mail, PlugZap, ShieldCheck, ShieldQuestion, TriangleAlert, Undo2, Users, type LucideIcon,
 } from 'lucide-react'
 import { Badge, Button, Card, CardBody, ErrorState, Input, SkeletonCards } from '@/components/ui'
 import { Hint } from '@/components/boards/Hint'
+import { OptionChips } from '@/components/boards/FilterChips'
 import { CapabilityChips } from '@/components/integrations/CapabilityChips'
 import { ProviderMark } from '@/components/integrations/ProviderMark'
 import { apiGet, apiPatch, apiPost } from '@/lib/api'
 import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
 import { cn } from '@/lib/cn'
-import { formatDate } from '@/lib/format'
+import { formatDate, formatRelative } from '@/lib/format'
 import {
-  settingLabelKey, type AppCheckCode, type AppKey, type ChecklistKind, type ProviderApp, type WorkspaceState,
+  settingLabelKey, type AppCheckCode, type AppKey, type AppState, type ChecklistKind, type PlatformService, type ProviderApp, type WorkspaceState,
 } from '@/features/platformApps'
 
 const KIND_ICON: Record<ChecklistKind, LucideIcon> = {
@@ -28,6 +29,16 @@ const CHECK_TONE: Record<AppCheckCode, 'success' | 'danger' | 'warning' | 'neutr
 const STATE_TONE: Record<WorkspaceState, 'success' | 'warning' | 'danger' | 'neutral'> = {
   connected: 'success', reconnect: 'warning', error: 'danger', idle: 'neutral',
 }
+
+const STATE_DOT: Record<AppState, string> = {
+  missing: 'bg-[var(--color-warning)]', awaiting_review: 'bg-[var(--color-info)]', ready: 'bg-[var(--color-success)]', per_workspace: 'bg-[var(--color-ink-subtle)]',
+}
+
+const STATE_BADGE: Record<AppState, 'success' | 'warning' | 'info' | 'neutral'> = {
+  missing: 'warning', awaiting_review: 'info', ready: 'success', per_workspace: 'neutral',
+}
+
+interface Overview { providers: ProviderApp[]; services: PlatformService[] }
 
 /** A draft maps a setting to its new text; `null` hands it back to the server's environment. */
 type Draft = Record<string, string | null>
@@ -45,10 +56,12 @@ export function PlatformApps() {
   const [picked, setPicked] = useState<string | null>(null)
   const [draft, setDraft] = useState<Draft>({})
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data: overview, isLoading, isError, refetch } = useQuery({
     queryKey: ['platform-oauth-apps'],
-    queryFn: () => apiGet<{ providers: ProviderApp[] }>('/super-admin/oauth-apps').then((r) => r.providers),
+    queryFn: () => apiGet<Overview>('/super-admin/oauth-apps'),
   })
+  const data = overview?.providers
+  const services = overview?.services ?? []
 
   const save = useMutation({
     mutationFn: (values: Draft) => apiPatch('/super-admin/settings', { values }),
@@ -61,9 +74,9 @@ export function PlatformApps() {
   })
 
   const test = useMutation({
-    mutationFn: (provider: string) => apiPost<{ result: { code: AppCheckCode }; providers: ProviderApp[] }>(`/super-admin/oauth-apps/${provider}/test`),
+    mutationFn: (provider: string) => apiPost<{ result: { code: AppCheckCode } } & Overview>(`/super-admin/oauth-apps/${provider}/test`),
     onSuccess: (reply) => {
-      queryClient.setQueryData(['platform-oauth-apps'], reply.providers)
+      queryClient.setQueryData(['platform-oauth-apps'], { providers: reply.providers, services: reply.services })
       toast(t(`platformAdmin.settings.check.${reply.result.code}`), reply.result.code === 'accepted' ? 'success' : 'info')
     },
     onError: (caught) => toast(translateError(caught), 'error'),
@@ -72,39 +85,39 @@ export function PlatformApps() {
   if (isLoading) return <SkeletonCards count={3} />
   if (isError || !data) return <ErrorState onRetry={() => void refetch()} />
 
+  const service = services.find((x) => x.service === picked)
   const current = data.find((p) => p.provider === picked) ?? data[0]
-  const choose = (provider: string) => { setPicked(provider); setDraft({}) }
+  const choose = (key: string) => { setPicked(key); setDraft({}) }
 
   return (
     <div className="space-y-3" data-testid="platform-apps">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" role="radiogroup" aria-label={t('platformAdmin.apps.title')} data-testid="app-picker">
         {data.map((app) => (
-          <ProviderTile key={app.provider} app={app} active={app.provider === current.provider} onPick={() => choose(app.provider)} />
+          <ProviderTile key={app.provider} app={app} active={!service && app.provider === current.provider} onPick={() => choose(app.provider)} />
         ))}
+        {services.map((x) => <ServiceTile key={x.service} service={x} active={service?.service === x.service} onPick={() => choose(x.service)} />)}
       </div>
 
-      <ProviderScreen
-        key={current.provider}
-        app={current}
-        draft={draft}
-        setDraft={setDraft}
-        saving={save.isPending}
-        testing={test.isPending}
-        onSave={() => save.mutate(draft)}
-        onTest={() => test.mutate(current.provider)}
-      />
+      {service ? (
+        <ServiceScreen key={service.service} service={service} draft={draft} setDraft={setDraft} saving={save.isPending} onSave={() => save.mutate(draft)} />
+      ) : (
+        <ProviderScreen
+          key={current.provider}
+          app={current}
+          draft={draft}
+          setDraft={setDraft}
+          saving={save.isPending}
+          testing={test.isPending}
+          onSave={() => save.mutate(draft)}
+          onTest={() => test.mutate(current.provider)}
+        />
+      )}
     </div>
   )
 }
 
-function tileTone(app: ProviderApp): 'success' | 'warning' | 'neutral' {
-  if (app.per_workspace) return 'neutral'
-  return app.ready ? 'success' : 'warning'
-}
-
 function ProviderTile({ app, active, onPick }: { app: ProviderApp; active: boolean; onPick: () => void }) {
   const { t } = useTranslation()
-  const tone = tileTone(app)
   const trouble = app.workspaces.reconnect + app.workspaces.error
 
   return (
@@ -123,13 +136,57 @@ function ProviderTile({ app, active, onPick }: { app: ProviderApp; active: boole
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[0.875rem] font-semibold">{t(`platformAdmin.apps.names.${app.provider}`)}</span>
         <span className="flex items-center gap-1.5 text-[0.75rem] text-[var(--color-ink-muted)]">
-          <span className={cn('size-2 rounded-full', tone === 'success' ? 'bg-[var(--color-success)]' : tone === 'warning' ? 'bg-[var(--color-warning)]' : 'bg-[var(--color-ink-subtle)]')} aria-hidden />
+          <span className={cn('size-2 rounded-full', STATE_DOT[app.state])} title={t(`platformAdmin.apps.stateWord.${app.state}`)} aria-hidden />
           <Users className="size-3" aria-hidden />
           <span dir="ltr">{app.workspaces.connected}/{app.workspaces.total}</span>
           {trouble > 0 && <span className="font-semibold text-[var(--color-warning)]" dir="ltr">!{trouble}</span>}
         </span>
       </span>
     </button>
+  )
+}
+
+function ServiceTile({ service, active, onPick }: { service: PlatformService; active: boolean; onPick: () => void }) {
+  const { t } = useTranslation()
+
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={active}
+      onClick={onPick}
+      data-testid={`app-tile-${service.service}`}
+      className={cn(
+        'pressable flex min-w-0 items-center gap-2 rounded-[var(--radius-lg)] border p-2 text-start',
+        active ? 'border-[var(--brand)] bg-[var(--brand-soft)]' : 'border-[var(--color-line)] bg-[var(--color-surface)]',
+      )}
+    >
+      <span className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]"><Mail className="size-4" aria-hidden /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[0.875rem] font-semibold">{t(`platformAdmin.apps.services.${service.service}`)}</span>
+        <span className="flex items-center gap-1.5 text-[0.75rem] text-[var(--color-ink-muted)]">
+          <span className={cn('size-2 rounded-full', STATE_DOT[service.state])} aria-hidden />
+          {t(`platformAdmin.apps.stateWord.${service.state}`)}
+        </span>
+      </span>
+    </button>
+  )
+}
+
+function ServiceScreen({ service, draft, setDraft, saving, onSave }: { service: PlatformService; draft: Draft; setDraft: ScreenProps['setDraft']; saving: boolean; onSave: () => void }) {
+  const { t } = useTranslation()
+
+  return (
+    <div className="space-y-3" data-testid={`app-screen-${service.service}`}>
+      <Card>
+        <CardBody className="flex flex-wrap items-center gap-2">
+          <h2 className="me-1 text-[1.0625rem] font-bold">{t(`platformAdmin.apps.services.${service.service}`)}</h2>
+          <Hint text={t(`platformAdmin.apps.services.${service.service}Hint`)} />
+          <Badge tone={STATE_BADGE[service.state]} testId="app-keys-state">{t(`platformAdmin.apps.stateWord.${service.state}`)}</Badge>
+        </CardBody>
+      </Card>
+      <KeysCard keys={service.keys} draft={draft} setDraft={setDraft} saving={saving} onSave={onSave} />
+    </div>
   )
 }
 
@@ -157,9 +214,11 @@ function ProviderScreen({ app, draft, setDraft, saving, testing, onSave, onTest 
           {app.per_workspace ? (
             <Badge tone="info">{t('platformAdmin.apps.perWorkspace')}</Badge>
           ) : (
-            <Badge tone={app.ready ? 'success' : 'warning'} testId="app-keys-state">
-              {app.ready ? t('platformAdmin.settings.keysComplete') : t('platformAdmin.settings.keysMissing', { count: app.missing.length })}
-            </Badge>
+            <span title={t(`platformAdmin.apps.stateHint.${app.state}`)}>
+              <Badge tone={STATE_BADGE[app.state]} testId="app-keys-state">
+                {t(`platformAdmin.apps.stateWord.${app.state}`)}{app.state === 'missing' && app.missing.length > 0 && <span dir="ltr"> · {app.missing.length}</span>}
+              </Badge>
+            </span>
           )}
           {app.last_check && <Badge tone={CHECK_TONE[app.last_check.code]} testId="app-last-check">{t(`platformAdmin.settings.check.${app.last_check.code}`)}</Badge>}
           <span className="flex-1" />
@@ -177,17 +236,18 @@ function ProviderScreen({ app, draft, setDraft, saving, testing, onSave, onTest 
       </Card>
 
       <div className="grid gap-3 md:grid-cols-2">
-        {!app.per_workspace && <KeysCard app={app} draft={draft} setDraft={setDraft} saving={saving} onSave={onSave} />}
+        {!app.per_workspace && <KeysCard keys={app.keys} review={app.review} draft={draft} setDraft={setDraft} saving={saving} onSave={onSave} />}
         {!app.per_workspace && <AddressesCard app={app} />}
         <ChecklistCard app={app} />
         <ActionsCard app={app} />
-        <WorkspacesCard app={app} className="md:col-span-2" />
+        {!app.per_workspace && <RotationsCard app={app} />}
+        <WorkspacesCard app={app} className={app.per_workspace ? 'md:col-span-2' : undefined} />
       </div>
     </div>
   )
 }
 
-function KeysCard({ app, draft, setDraft, saving, onSave }: Pick<ScreenProps, 'app' | 'draft' | 'setDraft' | 'saving' | 'onSave'>) {
+function KeysCard({ keys, review, draft, setDraft, saving, onSave }: { keys: AppKey[]; review?: ProviderApp['review']; draft: Draft; setDraft: ScreenProps['setDraft']; saving: boolean; onSave: () => void }) {
   const { t } = useTranslation()
   const dirty = Object.keys(draft).length
   const set = (key: string, value: string | null) => setDraft((current) => ({ ...current, [key]: value }))
@@ -197,15 +257,39 @@ function KeysCard({ app, draft, setDraft, saving, onSave }: Pick<ScreenProps, 'a
     <Card data-testid="app-keys">
       <CardBody className="space-y-3">
         <p className="flex items-center gap-1.5 text-[0.9375rem] font-semibold"><KeyRound className="size-4" aria-hidden />{t('platformAdmin.apps.keys')}</p>
-        {app.keys.map((row) => (
+        {keys.map((row) => (
           <KeyField key={row.key} row={row} draft={draft} set={set} undo={undo} />
         ))}
+        {review && <ReviewChips review={review} draft={draft} set={set} />}
         <div className="flex justify-end gap-2">
           <Button size="sm" variant="ghost" disabled={dirty === 0 || saving} onClick={() => setDraft({})}>{t('platformAdmin.settings.discard')}</Button>
           <Button size="sm" disabled={dirty === 0} loading={saving} onClick={onSave} data-testid="settings-save">{t('platformAdmin.settings.save')}</Button>
         </div>
       </CardBody>
     </Card>
+  )
+}
+
+/** Where the provider's own review stands: the owner's word, written like any other setting and saved with them. */
+function ReviewChips({ review, draft, set }: { review: NonNullable<ProviderApp['review']>; draft: Draft; set: (key: string, value: string | null) => void }) {
+  const { t } = useTranslation()
+  const value = review.key in draft ? (draft[review.key] ?? '') : (review.value ?? '')
+
+  return (
+    <div className="space-y-1" data-testid="app-review">
+      <span className="flex items-center gap-1 text-[0.875rem] font-semibold"><BadgeCheck className="size-4" aria-hidden />{t('platformAdmin.apps.review.label')}</span>
+      <OptionChips
+        label={t('platformAdmin.apps.review.label')}
+        testId="app-review-chips"
+        value={value}
+        onChange={(next) => set(review.key, next === '' ? null : next)}
+        options={[
+          { key: '', label: t('platformAdmin.apps.review.none') },
+          { key: 'submitted', label: t('platformAdmin.apps.review.submitted') },
+          { key: 'approved', label: t('platformAdmin.apps.review.approved') },
+        ]}
+      />
+    </div>
   )
 }
 
@@ -341,6 +425,32 @@ function ActionsCard({ app }: { app: ProviderApp }) {
   )
 }
 
+function RotationsCard({ app }: { app: ProviderApp }) {
+  const { t, i18n } = useTranslation()
+
+  return (
+    <Card data-testid="app-rotations">
+      <CardBody className="space-y-2">
+        <p className="flex items-center gap-1.5 text-[0.9375rem] font-semibold"><History className="size-4" aria-hidden />{t('platformAdmin.apps.rotated')}</p>
+        {app.rotations.length === 0 ? (
+          <p className="text-[0.875rem] text-[var(--color-ink-muted)]">{t('platformAdmin.apps.rotatedNone')}</p>
+        ) : (
+          <ul className="space-y-1.5">
+            {app.rotations.map((r) => (
+              <li key={r.at} className="flex flex-wrap items-center gap-1.5 text-[0.875rem]" data-testid="app-rotation">
+                <span className="text-[var(--color-ink-muted)]">{formatRelative(r.at, i18n.language)}</span>
+                {r.by && <span className="min-w-0 max-w-32 truncate font-medium" title={r.by}>{r.by}</span>}
+                {r.keys.map((k) => <Badge key={k} tone="neutral">{t(`platformAdmin.apps.keyNames.${settingLabelKey(k)}`)}</Badge>)}
+                {r.reapproved > 0 && <Badge tone="warning">{t('platformAdmin.apps.reapproved', { count: r.reapproved })}</Badge>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardBody>
+    </Card>
+  )
+}
+
 function WorkspacesCard({ app, className }: { app: ProviderApp; className?: string }) {
   const { t } = useTranslation()
   const w = app.workspaces
@@ -355,6 +465,13 @@ function WorkspacesCard({ app, className }: { app: ProviderApp; className?: stri
           <Badge tone={w.reconnect ? 'warning' : 'neutral'}>{t('platformAdmin.apps.state.reconnect')} <span dir="ltr">{w.reconnect}</span></Badge>
           <Badge tone={w.error ? 'danger' : 'neutral'}>{t('platformAdmin.apps.state.error')} <span dir="ltr">{w.error}</span></Badge>
         </div>
+        {w.last_error && (
+          <p className="flex items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-danger-soft)] px-2.5 py-1.5 text-[0.8125rem] text-[var(--color-danger)]" data-testid="app-last-error">
+            <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
+            <span className="shrink-0 font-semibold" title={t('platformAdmin.apps.lastError')}>{w.last_error.workspace}</span>
+            <span className="min-w-0 flex-1 truncate" dir="auto" title={w.last_error.text}>{w.last_error.text}</span>
+          </p>
+        )}
         {w.workspaces.length === 0 ? (
           <p className="text-[0.875rem] text-[var(--color-ink-muted)]">{t('platformAdmin.apps.noWorkspaces')}</p>
         ) : (

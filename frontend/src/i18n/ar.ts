@@ -1736,6 +1736,8 @@ export default {
     costPerLead: '{{value}} للعميل',
   },
   dashboard: {
+    tabs: { today: 'اليوم', performance: 'الأداء', health: 'الصحة' },
+    filters: 'فلترة',
     greeting: 'مرحبًا{{name}}',
     welcomeBack: 'مرحبًا بعودتك،',
     openLeadList: 'فتح قائمة العملاء',

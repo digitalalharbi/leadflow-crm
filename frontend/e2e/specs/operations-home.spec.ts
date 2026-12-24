@@ -16,6 +16,12 @@ test.describe('Operations home', () => {
     await expect(page.getByTestId('dashboard-board')).toBeVisible()
     await expect(page.getByTestId('ops-health')).toBeVisible()
 
+    // The operations centre is the board's third face; the journey is on the second.
+    await page.getByTestId('tab-performance').click()
+    const journey = page.getByTestId('journey-strip')
+    const journeyY = (await journey.count()) ? (await journey.boundingBox())!.y : null
+    await page.getByTestId('tab-health').click()
+
     const home = page.getByTestId('operations-home')
     await expect(home).toBeVisible()
     await expect(home.getByTestId('home-attention')).toBeVisible()
@@ -25,15 +31,12 @@ test.describe('Operations home', () => {
     await expect(home.getByTestId('home-revenue')).toBeVisible()
     await expect(home.getByTestId('home-tops')).toBeVisible()
 
-    // Attention first: the board and the journey lead; the operations centre closes the page.
-    const homeY = (await home.boundingBox())!.y
-    const journey = page.getByTestId('journey-strip')
-    if (await journey.count()) expect((await journey.boundingBox())!.y).toBeLessThan(homeY)
+    expect(journeyY === null || journeyY > 0).toBe(true)
   })
 
   test('an attention row opens what it counts', async ({ page }) => {
     await authenticateAs(page, ALPHA.admin.email)
-    await page.goto('/dashboard')
+    await page.goto('/dashboard?tab=health')
 
     const row = page.getByTestId('operations-home').locator('[data-testid^="home-attention-"]:not([data-testid="home-attention-clear"])').first()
     if (await row.count()) {

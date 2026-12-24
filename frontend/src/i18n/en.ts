@@ -1606,6 +1606,8 @@ export default {
     costPerLead: '{{value}} per lead',
   },
   dashboard: {
+    tabs: { today: 'Today', performance: 'Performance', health: 'Health' },
+    filters: 'Filters',
     greeting: 'Welcome{{name}}',
     welcomeBack: 'Welcome back,',
     openLeadList: 'Open the lead list',

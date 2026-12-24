@@ -68,7 +68,7 @@ test.describe('Manager view of the home board', () => {
     page.on('request', (request) => { if (request.url().includes('/dashboard/manager')) asked.push(request.url()) })
 
     await signInAs(page, ALPHA.rep1.email)
-    await page.goto('/dashboard')
+    await page.goto('/dashboard?tab=performance')
     await expect(page.getByTestId('analytics-board')).toBeVisible()
     await expect(page.getByTestId('home-view-team')).toHaveCount(0)
     expect(asked).toEqual([])

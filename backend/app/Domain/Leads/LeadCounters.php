@@ -54,6 +54,13 @@ use Illuminate\Database\Eloquent\Builder;
  *   needs_review       open and qualification_status = 'needs_review' (the rules could not decide).
  *   unassessed         open and not judged yet: 'unqualified' or 'partially_qualified'.
  *
+ * ATTRIBUTION COVERAGE (not a work queue: these answer "can we say where the lead came from")
+ *   attribution_eligible    a lead that arrived by a channel that can carry evidence: not a manual entry, not imported
+ *                           history, not merged into another. The denominator.
+ *   attribution_evidenced   eligible, and its current attribution is verified or inferred (a documented touch exists).
+ *   attribution_unattributed eligible and not evidenced: unattributed, or not yet evaluated.
+ *   Coverage = evidenced / eligible, as `attributionCoverage()`. Only the lead rules above count as work; these never do.
+ *
  * Response-time measures (first contact speed, first response) never include imported history:
  * a lead imported from a spreadsheet was "created" today and contacted months ago.
  */
@@ -92,6 +99,7 @@ final class LeadCounters
         'replied', 'wrong_fit', 'attention', 'attention_all', 'open', 'reply_waiting', 'due_later_today',
         'hot_unassigned', 'no_reply_48h', 'due_today', 'mine_today',
         'not_qualified', 'needs_review', 'unassessed',
+        'attribution_eligible', 'attribution_evidenced', 'attribution_unattributed',
     ];
 
     /**
@@ -165,6 +173,9 @@ final class LeadCounters
             'mine_today' => $userId > 0
                 ? sprintf('(leads.assigned_to = %d and (%s or %s))', $userId, self::build('due_today', $timezone, $targetMinutes), self::build('awaiting_contact', $timezone, $targetMinutes))
                 : 'false',
+            'attribution_eligible' => "(leads.history_imported_at is null and leads.merged_into_id is null and coalesce(leads.provider, '') <> 'manual')",
+            'attribution_evidenced' => '('.self::build('attribution_eligible', $timezone, $targetMinutes).' and exists (select 1 from lead_attributions la where la.lead_id = leads.id and la.is_current and la.status in (\'verified\', \'inferred\')))',
+            'attribution_unattributed' => '('.self::build('attribution_eligible', $timezone, $targetMinutes).' and not exists (select 1 from lead_attributions la where la.lead_id = leads.id and la.is_current and la.status in (\'verified\', \'inferred\')))',
             'attention', 'attention_all' => '('.implode(' or ', array_filter([
                 self::build('priority', $timezone, $targetMinutes),
                 self::build('awaiting_contact', $timezone, $targetMinutes),
@@ -195,6 +206,29 @@ final class LeadCounters
         $row = (clone $leads)->reorder()->selectRaw(implode(', ', $select))->first();
 
         return ['total' => (int) $row->total] + collect($keys)->mapWithKeys(fn (string $key) => [$key => (int) $row->{$key}])->all();
+    }
+
+    /**
+     * How much of the intake can say where it came from: evidence-qualified leads over accepted eligible leads.
+     * A lead nobody has evaluated yet is not evidence-qualified, so the number can only go up when evidence is found.
+     * `percent` is null (a dash) when there are no eligible leads, never zero.
+     *
+     * @param  Builder<Lead>  $leads  already scoped: tenant, visibility, period, project
+     * @return array{eligible:int,evidenced:int,verified:int,inferred:int,unattributed:int,percent:?float}
+     */
+    public static function attributionCoverage(Builder $leads): array
+    {
+        $eligible = self::build('attribution_eligible', 'UTC', self::DEFAULT_TARGET_MINUTES);
+        $status = fn (string $s) => "count(*) filter (where {$eligible} and exists (select 1 from lead_attributions la where la.lead_id = leads.id and la.is_current and la.status = '{$s}'))";
+
+        $row = (clone $leads)->reorder()->selectRaw("count(*) filter (where {$eligible}) as eligible, {$status('verified')} as verified, {$status('inferred')} as inferred")->first();
+        $eligibleN = (int) $row->eligible;
+        $evidenced = (int) $row->verified + (int) $row->inferred;
+
+        return [
+            'eligible' => $eligibleN, 'evidenced' => $evidenced, 'verified' => (int) $row->verified, 'inferred' => (int) $row->inferred,
+            'unattributed' => $eligibleN - $evidenced, 'percent' => self::rate($evidenced, $eligibleN),
+        ];
     }
 
     /** Restricts a query to a named rule: the list behind the number. */

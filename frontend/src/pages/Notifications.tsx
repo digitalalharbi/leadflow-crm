@@ -18,7 +18,7 @@ import { useUi } from '@/stores/ui'
 import type { AppNotification } from '@/types/api'
 
 const SEVERITIES: NotificationSeverity[] = ['critical', 'warning', 'info']
-const CATEGORIES: AlertCategory[] = ['new_lead', 'hot_lead', 'interested_lead', 'visit_requested', 'reservation_intent', 'sla_breach', 'task_due', 'appointment', 'reservation', 'sale', 'high_value', 'automation_failure', 'tracking_failure', 'budget_anomaly', 'integration_failure']
+const CATEGORIES: AlertCategory[] = ['customer_reply', 'approval_needed', 'new_lead', 'hot_lead', 'interested_lead', 'visit_requested', 'reservation_intent', 'sla_breach', 'task_due', 'appointment', 'reservation', 'sale', 'high_value', 'automation_failure', 'tracking_failure', 'budget_anomaly', 'integration_failure']
 
 /**
  * The notification centre: everything the bell has ever said to this person, filterable by what matters
@@ -190,7 +190,7 @@ export function NotificationsPage() {
                         <span className="mt-1 flex flex-wrap items-center gap-2 text-[0.8125rem] text-[var(--color-ink-subtle)]">
                           {n.category && <span>{t(`alerts.category.${n.category}`, { defaultValue: '' })}</span>}
                           <span>{formatRelative(n.created_at, i18n.language)}</span>
-                          {target && <span className="font-semibold text-[var(--brand)]">{n.data.lead_id ? t('notifications.centre.openLead') : t('notifications.centre.openLink')}</span>}
+                          {target && <span className="font-semibold text-[var(--brand)]">{n.category === 'customer_reply' ? t('notifications.centre.openConversation') : n.data.lead_id ? t('notifications.centre.openLead') : t('notifications.centre.openLink')}</span>}
                         </span>
                       </button>
                       <button

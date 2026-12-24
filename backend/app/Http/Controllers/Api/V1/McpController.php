@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Actions\ActionGateway;
 use App\Domain\Automation\ActionLog;
 use App\Domain\Mcp\AppAccess;
+use App\Domain\Notifications\ImportantAlerts;
 use App\Enums\ActivityType;
 use App\Enums\LeadStatus;
 use App\Http\Controllers\Controller;
@@ -294,6 +295,7 @@ class McpController extends Controller
         $entry = app(ActionLog::class)->record($lead, null, 'mcp.proposal', $action, AutomationActionLog::NEEDS_HUMAN, [
             'description' => "اقتراح من المساعد — ينتظر موافقتك: إرسال «{$template->name}»",
         ], AutomationRule::MODE_RECOMMEND);
+        ImportantAlerts::messageNeedsApproval($lead, (string) $channel, (string) $key->name);
         app(AuditLogger::class)->log('mcp.message_proposed', $user, $lead, ['api_key' => $key->name, 'template' => $template->name]);
 
         return ['waiting_for_approval' => true, 'id' => $entry?->uuid];

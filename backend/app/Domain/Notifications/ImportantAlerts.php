@@ -108,6 +108,53 @@ class ImportantAlerts
         }
     }
 
+    /**
+     * The customer wrote back: the owner (or the managers when nobody owns the lead) hears it, once per half hour
+     * per person, with a link that opens that conversation and not just the lead.
+     */
+    public static function customerReplied(Lead $lead, string $channel): void
+    {
+        try {
+            if (! AlertGate::once("customer_reply:{$lead->id}:".intdiv(now()->getTimestamp(), 1800))) {
+                return;
+            }
+
+            $view = $channel === 'email' ? 'email' : 'whatsapp';
+
+            self::send(self::recipients($lead), new ImportantNotification(
+                'customer_reply',
+                $channel === 'email' ? 'ردّ عميل بالبريد' : 'ردّ عميل على واتساب',
+                "{$lead->full_name} ردّ عليك".self::about($lead).' — جاوبه الآن.',
+                $lead->uuid,
+                "/leads/{$lead->uuid}?view={$view}",
+                'warning',
+            ));
+        } catch (\Throwable $e) {
+            Log::warning('important_alert_failed', ['lead' => $lead->id, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /** An assistant (or a rule) asked to message a customer: it waits in the decisions list for a person's yes. */
+    public static function messageNeedsApproval(Lead $lead, string $channel, string $by): void
+    {
+        try {
+            if (! AlertGate::once("message_approval:{$lead->id}:{$channel}:".intdiv(now()->getTimestamp(), 3600))) {
+                return;
+            }
+
+            self::send(self::managers($lead->tenant_id, $lead), new ImportantNotification(
+                'message_approval_needed',
+                'رسالة بانتظار اعتمادك',
+                "{$by} اقترح رسالة إلى {$lead->full_name}".self::about($lead).' — ولن تُرسل قبل موافقتك.',
+                $lead->uuid,
+                '/automation?tab=history',
+                'warning',
+            ));
+        } catch (\Throwable $e) {
+            Log::warning('important_alert_failed', ['lead' => $lead->id, 'error' => $e->getMessage()]);
+        }
+    }
+
     /** What the system would do next with this lead, and why — a sentence, so the alert is also an instruction. */
     private static function suggestion(Lead $lead): string
     {

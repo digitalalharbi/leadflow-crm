@@ -416,4 +416,42 @@ export interface FormAnalyticsData {
   versions: { version: number; variant: string; submits: number; is_live: boolean }[]
 }
 
+/** One group (a campaign, a device, a version, a day) of the session report, with the sample behind it. */
+export interface JourneyCounts {
+  eligible_sessions: number
+  started_sessions: number
+  attempted_sessions: number
+  validated_sessions: number
+  accepted_sessions: number
+  rejected_sessions: number
+  duplicate_sessions: number
+  start_rate: number | null
+  completion_rate: number | null
+  conversion_rate: number | null
+  unique_leads: number
+  qualified: number
+  visits: number
+  won: number
+  revenue_minor: number
+  sample_size: number
+  low_sample: boolean
+}
+
+export type JourneyBy = 'campaign' | 'source' | 'device' | 'version' | 'page' | 'day'
+
+export interface JourneyData {
+  by: JourneyBy
+  days: number
+  range: { from: string; to: string }
+  totals: JourneyCounts
+  groups: ({ key: string; label: string | null } & JourneyCounts)[]
+  fields: { field: string; label: string | null; error_sessions: number; left_here_sessions: number; share_of_started: number }[]
+  truncated: boolean
+  min_sample: number
+  pages?: number
+}
+
+export const fetchFormJourney = (id: string, days: number, by: JourneyBy) => apiGet<JourneyData>(`/tracking/forms/${id}/journey`, { days, by })
+export const fetchAllJourney = (days: number, by: JourneyBy, project?: string) => apiGet<JourneyData>('/tracking/forms/journey', { days, by, ...(project ? { project } : {}) })
+
 export const fetchFormAnalytics = (id: string, days: number) => apiGet<FormAnalyticsData>(`/tracking/forms/${id}/analytics`, { days })

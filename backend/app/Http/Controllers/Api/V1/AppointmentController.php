@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\RealEstate\VisitConflict;
 use App\Domain\Visits\VisitWorkflow;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AppointmentResource;
@@ -61,6 +62,7 @@ class AppointmentController extends Controller
             'location' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'property_id' => ['nullable', 'string'],
+            'override_conflicts' => ['nullable', 'boolean'],
         ]);
 
         $lead = Lead::where('uuid', $data['lead_id'])->firstOrFail();
@@ -73,9 +75,13 @@ class AppointmentController extends Controller
             'property_id' => ! empty($data['property_id']) ? Property::where('uuid', $data['property_id'])->value('id') : null,
         ], fn ($value) => $value !== null);
 
-        $appointment = empty($data['scheduled_at'])
-            ? $this->visits->request($lead, $request->user(), 'rep', $extra)
-            : $this->visits->book($lead, $request->user(), Carbon::parse($data['scheduled_at']), $extra);
+        try {
+            $appointment = empty($data['scheduled_at'])
+                ? $this->visits->request($lead, $request->user(), 'rep', $extra)
+                : $this->visits->book($lead, $request->user(), Carbon::parse($data['scheduled_at']), $extra + ['override_conflicts' => (bool) ($data['override_conflicts'] ?? false)]);
+        } catch (VisitConflict $e) {
+            return $this->conflict($e);
+        }
 
         return ApiResponse::created([
             'appointment' => new AppointmentResource($appointment->fresh()->load('lead', 'assignee', 'project', 'property')),
@@ -93,6 +99,7 @@ class AppointmentController extends Controller
             'duration_minutes' => ['sometimes', 'integer', 'min:5', 'max:480'],
             'location' => ['sometimes', 'nullable', 'string', 'max:255'],
             'outcome_note' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'override_conflicts' => ['sometimes', 'boolean'],
         ]);
 
         $to = $data['status'] ?? null;
@@ -112,11 +119,17 @@ class AppointmentController extends Controller
 
         $plain = array_diff_key($data, ['scheduled_at' => 1]);
 
-        if ($to !== null && $to !== $appointment->status && ! ($to === Appointment::CONFIRMED && $appointment->status === 'scheduled')) {
-            $appointment = $this->visits->transition($appointment, $to, $request->user(), $data);
-            $plain = array_diff_key($plain, ['location' => 1, 'outcome_note' => 1]);
-        } elseif (isset($data['scheduled_at'])) {
-            $plain['scheduled_at'] = $data['scheduled_at'];
+        unset($plain['override_conflicts']);
+
+        try {
+            if ($to !== null && $to !== $appointment->status && ! ($to === Appointment::CONFIRMED && $appointment->status === 'scheduled')) {
+                $appointment = $this->visits->transition($appointment, $to, $request->user(), $data);
+                $plain = array_diff_key($plain, ['location' => 1, 'outcome_note' => 1]);
+            } elseif (isset($data['scheduled_at'])) {
+                $plain['scheduled_at'] = $data['scheduled_at'];
+            }
+        } catch (VisitConflict $e) {
+            return $this->conflict($e);
         }
 
         $plain && $appointment->update($plain);
@@ -137,9 +150,14 @@ class AppointmentController extends Controller
             'scheduled_at' => ['nullable', 'date', 'after:now'],
             'reason' => ['nullable', 'string', 'max:2000'],
             'location' => ['nullable', 'string', 'max:255'],
+            'override_conflicts' => ['nullable', 'boolean'],
         ]);
 
-        $appointment = $this->visits->transition($appointment, $data['to'], $request->user(), $data);
+        try {
+            $appointment = $this->visits->transition($appointment, $data['to'], $request->user(), $data);
+        } catch (VisitConflict $e) {
+            return $this->conflict($e);
+        }
 
         return ApiResponse::success(['appointment' => new AppointmentResource($appointment->load('lead', 'assignee', 'project', 'property'))]);
     }
@@ -158,5 +176,11 @@ class AppointmentController extends Controller
         $appointment = $this->visits->outcome($appointment, $data['outcome'], $request->user(), $data['note'] ?? null);
 
         return ApiResponse::success(['appointment' => new AppointmentResource($appointment->load('lead', 'assignee', 'project', 'property'))]);
+    }
+
+    /** The booking collides: 409 with what it collides with, so the screen can offer another time or an override. */
+    private function conflict(VisitConflict $e)
+    {
+        return ApiResponse::error('visit_conflict', ['conflicts' => $e->conflicts], 409);
     }
 }

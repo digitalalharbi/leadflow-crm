@@ -5,6 +5,7 @@ namespace App\Domain\Leads;
 use App\Enums\LeadStatus;
 use App\Events\LeadLost;
 use App\Events\LeadQualified;
+use App\Events\LeadSignal;
 use App\Events\LeadStageChanged;
 use App\Events\LeadWon;
 use App\Models\Lead;
@@ -49,6 +50,12 @@ class StageAnnouncer
     public function qualifiedByAnswers(Lead $lead, ?string $before, ?User $actor): void
     {
         $after = $lead->qualification_status?->value;
+
+        // Any change of verdict, not only the good one: rules and follow-up sequences react to "not suitable" and
+        // "unreachable" as much as to "qualified".
+        if ($after !== $before) {
+            LeadSignal::dispatch($lead, 'lead.qualification_changed', ['from' => $before, 'to' => $after], $actor);
+        }
 
         if ($after === 'qualified' && $before !== 'qualified' && $lead->status !== LeadStatus::Qualified) {
             LeadQualified::dispatch($lead, $actor, ['via' => 'answers']);

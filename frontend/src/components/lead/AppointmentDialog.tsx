@@ -6,6 +6,8 @@ import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
 import { Button, Input, Modal } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
+import { VisitConflictNotice } from '@/components/visits/VisitConflictNotice'
+import { visitConflictsOf, type VisitConflict } from '@/features/visits'
 
 /**
  * Book a visit without leaving the lead.
@@ -33,23 +35,30 @@ export function AppointmentDialog({
   const [at, setAt] = useState('')
   const [minutes, setMinutes] = useState('60')
   const [location, setLocation] = useState('')
+  const [conflicts, setConflicts] = useState<VisitConflict[] | null>(null)
 
   const book = useMutation({
-    mutationFn: () =>
+    mutationFn: (override: boolean = false) =>
       apiPost('/appointments', {
         lead_id: leadId,
         scheduled_at: new Date(at).toISOString(),
         duration_minutes: Number(minutes),
         location: location || undefined,
+        override_conflicts: override || undefined,
       }),
     onSuccess: () => {
       toast(t('leadView.booked'), 'success')
       setAt('')
       setLocation('')
+      setConflicts(null)
       onBooked()
       onClose()
     },
-    onError: (caught) => toast(translateError(caught), 'error'),
+    onError: (caught) => {
+      const found = visitConflictsOf(caught)
+      if (found) setConflicts(found)
+      else toast(translateError(caught), 'error')
+    },
   })
 
   return (
@@ -61,7 +70,7 @@ export function AppointmentDialog({
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
-          <Button disabled={!at} loading={book.isPending} onClick={() => book.mutate()} data-testid="confirm-appointment">
+          <Button disabled={!at} loading={book.isPending} onClick={() => book.mutate(false)} data-testid="confirm-appointment">
             {t('leadView.book')}
           </Button>
         </>
@@ -73,9 +82,10 @@ export function AppointmentDialog({
           type="datetime-local"
           dir="ltr"
           value={at}
-          onChange={(e) => setAt(e.target.value)}
+          onChange={(e) => { setAt(e.target.value); setConflicts(null) }}
           data-testid="appointment-at"
         />
+        {conflicts && <VisitConflictNotice conflicts={conflicts} busy={book.isPending} onOverride={() => book.mutate(true)} />}
         <div className="min-w-0 space-y-1">
           <p className="text-[0.8125rem] font-medium text-[var(--color-ink-muted)]">{t('leadView.duration')}</p>
           <OptionChips

@@ -3,6 +3,9 @@ import { apiGet } from '@/lib/api'
 
 export type SyncState = 'ok' | 'late' | 'failing' | 'backoff' | 'awaiting' | 'paused' | 'push'
 
+export type ConnectionStatus = 'connected' | 'reconnect' | 'awaiting' | 'paused'
+export type DeliveryStatus = 'ok' | 'partial' | 'late' | 'failing' | 'silent' | 'never' | 'idle'
+
 export interface SyncRunShape {
   ran_at: string
   fetched: number
@@ -23,6 +26,12 @@ export interface SyncSource {
   active: boolean
   state: SyncState
   last_synced_at: string | null
+  last_attempt_at?: string | null
+  last_success_at?: string | null
+  checkpoint_at?: string | null
+  connection?: { status: ConnectionStatus; reason: string | null }
+  delivery?: { status: DeliveryStatus; reason: string | null; last_event_at: string | null }
+  signature_rejections?: { count: number; last_at: string | null }
   last_event_at: string | null
   next_run_at: string | null
   last_error: string | null
@@ -63,4 +72,22 @@ export const SYNC_TONE: Record<SyncState, string> = {
   awaiting: 'var(--color-ink-subtle)',
   paused: 'var(--color-ink-subtle)',
   push: 'var(--color-info)',
+}
+
+/** Tone of the two separate answers: is the link standing, and are leads arriving. */
+export const CONNECTION_TONE: Record<ConnectionStatus, string> = {
+  connected: 'var(--color-success)',
+  reconnect: 'var(--color-danger)',
+  awaiting: 'var(--color-ink-subtle)',
+  paused: 'var(--color-ink-subtle)',
+}
+
+export const DELIVERY_TONE: Record<DeliveryStatus, string> = {
+  ok: 'var(--color-success)',
+  partial: 'var(--color-warning)',
+  late: 'var(--color-warning)',
+  failing: 'var(--color-danger)',
+  silent: 'var(--color-warning)',
+  never: 'var(--color-ink-subtle)',
+  idle: 'var(--color-ink-subtle)',
 }

@@ -1646,7 +1646,7 @@ export default {
 
   taskBoard: {
     title: 'My tasks', overdue: 'Overdue', today: 'Today', upcoming: 'Upcoming', all: 'See all',
-    done: 'Done', postpone: 'Postpone', clear: 'All clear',
+    hot: 'Hot lead', done: 'Done', postpone: 'Postpone', clear: 'All clear',
     doneMsg: 'Done.', movedMsg: 'Moved to the new time.',
     loadHint: 'Tap a name to see their tasks',
     kind: { follow_up: 'Follow-up', task: 'Task' },

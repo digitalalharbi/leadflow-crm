@@ -110,4 +110,23 @@ class WorkBoardTest extends TestCase
         $this->assertSame([], $filtered['items']);
         $this->assertStringNotContainsString('Beta', json_encode($filtered));
     }
+
+    public function test_a_long_lane_is_cut_with_more_and_opens_in_full_with_the_same_count(): void
+    {
+        $admin = $this->a['admin'];
+        foreach (range(1, 45) as $n) {
+            $this->task($this->a, "Late $n", $admin, now()->subMinutes($n));
+        }
+
+        $cut = $this->actingAs($admin)->getJson('/api/v1/tasks/board')->assertOk()->json('data');
+        $this->assertSame(45, $cut['counts']['overdue']);
+        $this->assertTrue($cut['more']['overdue']);
+        $this->assertCount(40, array_filter($cut['items'], fn ($i) => $i['bucket'] === 'overdue'));
+
+        $full = $this->actingAs($admin)->getJson('/api/v1/tasks/board?expand[]=overdue')->assertOk()->json('data');
+        $this->assertFalse($full['more']['overdue']);
+        $this->assertCount(45, array_filter($full['items'], fn ($i) => $i['bucket'] === 'overdue'));
+
+        $this->actingAs($admin)->getJson('/api/v1/tasks/board?expand[]=nonsense')->assertStatus(422);
+    }
 }

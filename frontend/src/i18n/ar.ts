@@ -1812,7 +1812,7 @@ export default {
 
   taskBoard: {
     title: 'مهامي', overdue: 'متأخرة', today: 'اليوم', upcoming: 'قادمة', all: 'الكل',
-    done: 'تم', postpone: 'أجّل', clear: 'ما عليك شي',
+    hot: 'حار', done: 'تم', postpone: 'أجّل', clear: 'ما عليك شي',
     doneMsg: 'تم.', movedMsg: 'انتقلت للموعد الجديد.',
     loadHint: 'اضغط على اسم عشان تشوف مهامه',
     kind: { follow_up: 'متابعة', task: 'مهمة' },

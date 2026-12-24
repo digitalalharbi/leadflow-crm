@@ -6,6 +6,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
+import { findDuplicateKeys } from './lib/i18nDuplicates.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const problems = []
@@ -18,6 +19,13 @@ for (const name of ['ar', 'en']) {
     const { line, character } = source.getLineAndCharacterOfPosition(d.start ?? 0)
     problems.push(`${name}.ts:${line + 1}:${character + 1} ${ts.flattenDiagnosticMessageText(d.messageText, '\n')}`)
   }
+}
+
+// Duplicate keys (see scripts/lib/i18nDuplicates.mjs): checked in both languages and the public-page bundles.
+for (const name of ['ar', 'en', 'publicPage.ar', 'publicPage.en']) {
+  let text
+  try { text = readFileSync(join(root, 'src', 'i18n', `${name}.ts`), 'utf8') } catch { continue }
+  problems.push(...findDuplicateKeys(text, `${name}.ts`))
 }
 
 const marker = /^(<{7}( |$)|={7}$|>{7}( |$))/m

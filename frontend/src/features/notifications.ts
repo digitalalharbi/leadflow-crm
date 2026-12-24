@@ -36,8 +36,12 @@ export const markNotificationRead = (id: string) => apiPost(`/notifications/${id
 export const markNotificationUnread = (id: string) => apiPost(`/notifications/${id}/unread`)
 export const markAllNotificationsRead = (scope: { severity?: string; category?: string } = {}) => apiPost('/notifications/read-all', scope)
 
-/** Where a notification leads: the lead it is about, else the screen it names, else nowhere. */
+/**
+ * Where a notification leads: the exact place it is about. A link that stays inside the lead it names (the
+ * conversation a customer replied in) wins; else the lead; else the screen the link names; else nowhere.
+ */
 export function notificationTarget(n: AppNotification): string | null {
-  if (n.data.lead_id) return `/leads/${n.data.lead_id}`
+  const link = typeof n.data.link === 'string' && n.data.link.startsWith('/') ? n.data.link : null
+  if (n.data.lead_id) return link?.startsWith(`/leads/${n.data.lead_id}`) ? link : `/leads/${n.data.lead_id}`
   return typeof n.data.link === 'string' && n.data.link.startsWith('/') ? n.data.link : null
 }

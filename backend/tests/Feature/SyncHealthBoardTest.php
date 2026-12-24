@@ -216,4 +216,59 @@ class SyncHealthBoardTest extends TestCase
 
         $this->assertSame(0, $this->row($this->board($this->a), 'snapchat')['signature_rejections']['count']);
     }
+
+    public function test_a_meta_delivery_with_a_bad_signature_is_counted_for_the_workspace_that_owns_the_page_only(): void
+    {
+        config(['integrations.meta.app_secret' => 'app-secret']);
+        $this->source($this->a, 'meta', ['config' => ['page_ids' => ['111222333']]]);
+        $this->source($this->b, 'meta', ['config' => ['page_ids' => ['999888777']]]);
+        $body = json_encode(['object' => 'page', 'entry' => [['id' => '111222333', 'changes' => [['field' => 'leadgen', 'value' => ['page_id' => '111222333', 'leadgen_id' => '555']]]]]]);
+        $headers = ['HTTP_X_HUB_SIGNATURE_256' => 'sha256=forged', 'CONTENT_TYPE' => 'application/json'];
+
+        $this->call('POST', '/api/v1/integrations/meta/webhook', [], [], [], $headers, $body)->assertStatus(403);
+        $this->call('POST', '/api/v1/integrations/meta/webhook', [], [], [], $headers, $body)->assertStatus(403);
+
+        $row = $this->row($this->board($this->a), 'meta');
+        $this->assertSame(1, $row['signature_rejections']['count'], 'one write a minute');
+        $this->assertSame('partial', $row['delivery']['status']);
+        $this->assertSame('signature_rejected', $row['delivery']['reason']);
+        $this->assertSame(0, $this->row($this->board($this->b), 'meta')['signature_rejections']['count'], 'tenant B never sees tenant A refusals');
+    }
+
+    public function test_a_meta_delivery_naming_no_known_page_or_a_page_two_workspaces_claim_writes_nothing(): void
+    {
+        config(['integrations.meta.app_secret' => 'app-secret']);
+        $this->source($this->a, 'meta', ['config' => ['page_ids' => ['111']]]);
+        $this->source($this->b, 'meta', ['config' => ['page_ids' => ['111']]]);
+        $headers = ['HTTP_X_HUB_SIGNATURE_256' => 'sha256=forged', 'CONTENT_TYPE' => 'application/json'];
+
+        foreach ([['id' => '424242'], ['id' => '111'], ['id' => 'not-digits']] as $entry) {
+            $this->call('POST', '/api/v1/integrations/meta/webhook', [], [], [], $headers, json_encode(['object' => 'page', 'entry' => [$entry]]))->assertStatus(403);
+        }
+        $this->call('POST', '/api/v1/integrations/meta/webhook', [], [], [], $headers, 'not json')->assertStatus(403);
+
+        $this->assertSame(0, $this->row($this->board($this->a), 'meta')['signature_rejections']['count']);
+        $this->assertSame(0, $this->row($this->board($this->b), 'meta')['signature_rejections']['count']);
+    }
+
+    public function test_a_linkedin_delivery_with_a_bad_signature_is_counted_for_the_workspace_that_reads_the_account_only(): void
+    {
+        config(['integrations.linkedin.client_secret' => 'li-secret']);
+        $this->source($this->a, 'linkedin', ['credentials' => ['access_token' => 't', 'account_id' => '501234567']]);
+        $this->source($this->b, 'linkedin', ['credentials' => ['access_token' => 't', 'account_id' => '509999999']]);
+        $body = json_encode([['type' => 'LEAD_ACTION', 'leadAction' => 'CREATED', 'leadGenFormResponse' => 'urn:li:leadGenFormResponse:abc', 'owner' => ['sponsoredAccount' => 'urn:li:sponsoredAccount:501234567']]]);
+        $headers = ['HTTP_X_LI_SIGNATURE' => 'deadbeef', 'CONTENT_TYPE' => 'application/json'];
+
+        $this->call('POST', '/api/v1/integrations/linkedin/webhook', [], [], [], $headers, $body)->assertStatus(403);
+        $this->call('POST', '/api/v1/integrations/linkedin/webhook', [], [], [], $headers, $body)->assertStatus(403);
+
+        $row = $this->row($this->board($this->a), 'linkedin');
+        $this->assertSame(1, $row['signature_rejections']['count']);
+        $this->assertSame('signature_rejected', $row['delivery']['reason']);
+        $this->assertSame(0, $this->row($this->board($this->b), 'linkedin')['signature_rejections']['count']);
+
+        $unknown = json_encode([['owner' => ['sponsoredAccount' => 'urn:li:sponsoredAccount:1']]]);
+        $this->call('POST', '/api/v1/integrations/linkedin/webhook', [], [], [], $headers, $unknown)->assertStatus(403);
+        $this->assertSame(1, $this->row($this->board($this->a), 'linkedin')['signature_rejections']['count'], 'an unknown account writes nothing');
+    }
 }

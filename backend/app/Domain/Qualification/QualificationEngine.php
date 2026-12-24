@@ -51,18 +51,33 @@ class QualificationEngine
     /** After how long without an answer a contacted lead counts as "did not reply". */
     private const REPLY_WAIT_HOURS = 24;
 
-    /** The profile a workspace has, or the default it would start from (off, never saved by reading). */
-    public function profileFor(?Tenant $tenant = null): QualificationProfile
+    /**
+     * The workspace's own profile, or the default it would start from (off, never saved by reading). With a project, that
+     * project's own profile when it has one, otherwise the workspace's.
+     */
+    public function profileFor(?Tenant $tenant = null, ?int $projectId = null): QualificationProfile
     {
-        $profile = QualificationProfile::query()->first();
+        $profile = null;
+
+        if ($projectId !== null) {
+            $profile = QualificationProfile::query()->where('project_id', $projectId)->first();
+        }
+
+        $profile ??= QualificationProfile::query()->whereNull('project_id')->first();
 
         if ($profile === null) {
-            $profile = new QualificationProfile(['is_enabled' => false, 'criteria' => [], 'min_matches' => 2]);
+            $profile = new QualificationProfile(['is_enabled' => false, 'criteria' => [], 'min_matches' => 2, 'version' => 0]);
         }
 
         $profile->criteria = $this->normalise($profile->criteria ?? []);
 
         return $profile;
+    }
+
+    /** The profile that judges this lead: its project's own, or the workspace's. */
+    public function profileForLead(Lead $lead): QualificationProfile
+    {
+        return $this->profileFor(null, $lead->project_id);
     }
 
     /** Stored criteria merged over the defaults, so a criterion added later shows up switched off. */
@@ -83,10 +98,10 @@ class QualificationEngine
         return $out;
     }
 
-    /** @return array{status: QualificationStatus, reason: ?string, criteria: list<array<string,mixed>>, matched: int, required: int} */
+    /** @return array{status: QualificationStatus, reason: ?string, criteria: list<array<string,mixed>>, matched: int, required: int, version: int, confidence: int} */
     public function evaluate(Lead $lead, ?QualificationProfile $profile = null): array
     {
-        $profile ??= $this->profileFor();
+        $profile ??= $this->profileForLead($lead);
         $rows = [];
 
         foreach ($profile->criteria as $key => $config) {
@@ -117,6 +132,9 @@ class QualificationEngine
             'criteria' => $rows,
             'matched' => count(array_filter($rows, fn ($r) => $r['state'] === 'match')),
             'required' => count($required),
+            'version' => (int) $profile->version,
+            // How much of what the rules ask was actually known. Not a probability: 3 known of 4 asked is 75.
+            'confidence' => $rows === [] ? 0 : (int) round(100 * count(array_filter($rows, fn ($r) => $r['state'] !== 'unknown')) / count($rows)),
         ];
     }
 
@@ -145,7 +163,7 @@ class QualificationEngine
      */
     public function fill(Lead $lead): ?QualificationStatus
     {
-        $profile = $this->profileFor();
+        $profile = $this->profileForLead($lead);
 
         if (! $profile->is_enabled || ! $this->eligible($lead)) {
             return null;
@@ -165,7 +183,7 @@ class QualificationEngine
      */
     public function apply(Lead $lead, bool $dryRun = false, bool $requireEnabled = true, ?QualificationProfile $profile = null, bool $announce = true): array
     {
-        $profile ??= $this->profileFor();
+        $profile ??= $this->profileForLead($lead);
 
         if (($requireEnabled && ! $profile->is_enabled) || ! $this->eligible($lead)) {
             return ['changed' => false, 'status' => null, 'verdict' => null];
@@ -174,7 +192,8 @@ class QualificationEngine
         $verdict = $this->evaluate($lead, $profile);
         $same = $lead->qualification_status === $verdict['status']
             && $lead->qualification_source === self::SOURCE_RULE
-            && ($lead->qualification_explain['criteria'] ?? null) === $verdict['criteria'];
+            && ($lead->qualification_explain['criteria'] ?? null) === $verdict['criteria']
+            && (int) $lead->qualification_rule_version === $verdict['version'];
 
         if ($same) {
             return ['changed' => false, 'status' => $verdict['status'], 'verdict' => $verdict];
@@ -212,20 +231,22 @@ class QualificationEngine
      */
     public function backfill(bool $dryRun = true, ?int $limit = null): array
     {
-        $profile = $this->profileFor();
+        $profiles = [];
         $out = ['scanned' => 0, 'changed' => 0, 'skipped' => 0, 'by_status' => [], 'samples' => []];
 
         $query = Lead::query()->whereRaw(PipelineOverview::openSql())->where(fn ($q) => $q
             ->whereNull('qualification_source')->orWhere('qualification_source', self::SOURCE_RULE)
             ->orWhere('qualification_status', QualificationStatus::Unqualified->value));
 
-        $query->orderBy('id')->chunkById(200, function ($leads) use (&$out, $dryRun, $profile, $limit) {
+        $query->orderBy('id')->chunkById(200, function ($leads) use (&$out, &$profiles, $dryRun, $limit) {
             foreach ($leads as $lead) {
                 if ($limit !== null && $out['scanned'] >= $limit) {
                     return false;
                 }
 
                 $out['scanned']++;
+                // One profile lookup per project, however many leads it has.
+                $profile = $profiles[$lead->project_id ?? 0] ??= $this->profileForLead($lead);
                 $result = $this->apply($lead, $dryRun, false, $profile, false);
 
                 if ($result['verdict'] === null) {
@@ -249,6 +270,48 @@ class QualificationEngine
         return $out;
     }
 
+    /**
+     * The whole contact sequence ran and nobody answered. Only where the workspace's rules are on (a workspace that
+     * never assessed its leads keeps them "not assessed"), never over a person's decision, and never over a lead the
+     * rules already called qualified: an unanswered phone does not undo what the answers earned. It is a fact about
+     * contact, so it lifts the moment the customer replies and the rules judge the lead again.
+     */
+    public function markUnreachable(Lead $lead, int $attempts): bool
+    {
+        $profile = $this->profileForLead($lead);
+
+        if (! $profile->is_enabled || ! $this->eligible($lead) || $lead->qualification_status === QualificationStatus::Qualified) {
+            return false;
+        }
+
+        if ($lead->qualification_status === QualificationStatus::Unreachable) {
+            return false;
+        }
+
+        $before = $lead->qualification_status?->value;
+
+        $lead->qualification_status = QualificationStatus::Unreachable;
+        $lead->qualification_source = self::SOURCE_RULE;
+        $lead->qualification_reason = 'no_answer';
+        $lead->qualification_note = null;
+        $lead->qualification_explain = ['criteria' => [], 'attempts' => $attempts];
+        $lead->qualification_rule_version = (int) $profile->version;
+        $lead->qualification_confidence = 100;
+        $lead->qualification_decided_at = now();
+        $lead->qualification_decided_by = null;
+        $lead->saveQuietly();
+
+        app(ActivityLogger::class)->log($lead, ActivityType::QualificationUpdated, null, null, [
+            'decision' => QualificationStatus::Unreachable->value,
+            'source' => self::SOURCE_RULE,
+            'reason' => 'no_answer',
+            'attempts' => $attempts,
+            'from' => $before,
+        ]);
+
+        return true;
+    }
+
     /** A person's decision. Never overwritten by a rule afterwards. */
     public function decide(Lead $lead, QualificationStatus $decision, User $actor, ?string $reason = null, ?string $note = null): bool
     {
@@ -261,6 +324,8 @@ class QualificationEngine
             'qualification_reason' => $decision === QualificationStatus::NotQualified ? $reason : null,
             'qualification_note' => $decision === QualificationStatus::NotQualified ? ($note !== null ? mb_substr($note, 0, 255) : null) : null,
             'qualification_explain' => null,
+            'qualification_rule_version' => null,
+            'qualification_confidence' => null,
             'qualification_decided_at' => now(),
             'qualification_decided_by' => $actor->id,
         ]);
@@ -283,6 +348,8 @@ class QualificationEngine
         $lead->qualification_reason = $verdict['reason'];
         $lead->qualification_note = null;
         $lead->qualification_explain = ['criteria' => $verdict['criteria']];
+        $lead->qualification_rule_version = $verdict['version'];
+        $lead->qualification_confidence = $verdict['confidence'];
         $lead->qualification_decided_at = now();
         $lead->qualification_decided_by = null;
 

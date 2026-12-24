@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Integrations\IntegrationHub;
+use App\Domain\LeadSources\FormCatalog;
 use App\Http\Controllers\Controller;
 use App\Models\Integration;
 use App\Services\AuditLogger;
@@ -39,6 +40,15 @@ class IntegrationHubController extends Controller
         $data = $request->validate(['channel' => ['nullable', 'string', 'max:40', 'regex:/^[a-z_]+$/']]);
 
         return ApiResponse::success(['failures' => $this->hub->failures($data['channel'] ?? null)]);
+    }
+
+    /** Forms whose leads arrived with no mapping: a queue that empties only when somebody ties the form to a project. */
+    public function unmappedForms(FormCatalog $catalog)
+    {
+        $this->authorize('viewAny', Integration::class);
+        $forms = $catalog->unmapped();
+
+        return ApiResponse::success(['forms' => $forms, 'total' => count($forms), 'leads' => array_sum(array_column($forms, 'leads'))]);
     }
 
     public function retry(Request $request, TenantContext $context)

@@ -2,7 +2,9 @@
 
 namespace App\Domain\Intake;
 
+use App\Domain\Leads\LeadCounters;
 use App\Models\IntakeEvent;
+use App\Models\Lead;
 use Illuminate\Support\Carbon;
 
 /**
@@ -13,7 +15,7 @@ use Illuminate\Support\Carbon;
 final class IntakeSummary
 {
     /**
-     * @return array{days:int,received:int,unique:int,repeated:int,outcomes:array<string,int>,channels:list<array<string,mixed>>,unmapped:list<array<string,mixed>>}
+     * @return array{days:int,received:int,unique:int,repeated:int,outcomes:array<string,int>,channels:list<array<string,mixed>>,unmapped:list<array<string,mixed>>,people:array<string,int>}
      */
     public function build(int $days = 7, ?int $projectId = null): array
     {
@@ -58,6 +60,8 @@ final class IntakeSummary
             'outcomes' => $outcomes,
             'channels' => $channels,
             'unmapped' => $unmapped,
+            // Forms and conversations are not people: the same person across projects is one contact and several opportunities.
+            'people' => LeadCounters::peopleCounts(Lead::query()->where('leads.created_at', '>=', $from)->when($projectId, fn ($q) => $q->where('leads.project_id', $projectId))),
         ];
     }
 }

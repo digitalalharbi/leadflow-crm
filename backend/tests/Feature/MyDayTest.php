@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Domain\Leads\LeadCounters;
+use App\Domain\Work\MyDay;
 use App\Enums\Role;
 use App\Events\LeadOutcomeRecorded;
 use App\Models\Appointment;
@@ -100,13 +101,13 @@ class MyDayTest extends TestCase
         $this->assertContains('overdue', collect($data['items'])->firstWhere('id', $both->uuid)['kinds']);
 
         // Most urgent kind first, and in the order the kinds are listed.
-        $order = collect($data['items'])->pluck('kind')->map(fn ($k) => array_search($k, ['first_contact', 'reply', 'appointment', 'overdue', 'today']))->all();
+        $order = collect($data['items'])->pluck('kind')->map(fn ($k) => array_search($k, MyDay::PRIMARY))->all();
         $sorted = $order;
         sort($sorted);
         $this->assertSame($sorted, $order);
 
         $this->assertSame(6, $data['counts']['total']);
-        $this->assertSame(['first_contact' => 1, 'reply' => 2, 'appointment' => 1, 'overdue' => 2, 'today' => 1], collect($data['counts'])->except('total')->all());
+        $this->assertEquals(['first_contact' => 1, 'reply' => 2, 'appointment' => 1, 'overdue' => 2, 'today' => 1], collect($data['counts'])->except(['total', 'sla_breached', 'ready', 'unassigned'])->all());
     }
 
     public function test_a_first_contact_lead_carries_a_visible_countdown(): void

@@ -8,16 +8,18 @@ use App\Domain\Integrations\IntegrationHealthReport;
 use App\Domain\Integrations\IntegrationState;
 use App\Domain\Mail\EmailDnsReadiness;
 use App\Domain\Mail\MailerRegistry;
+use App\Domain\Platform\AiQuota;
+use App\Domain\Platform\PlatformAppCatalog;
 use App\Domain\Sheets\GoogleOAuth;
 use App\Jobs\QueueHeartbeat;
 use App\Models\AgentMessage;
 use App\Models\CommissioningRun;
 use App\Models\SheetSyncRun;
-use App\Models\TenantSetting;
 use App\Models\User;
 use App\Services\Email\EmailManager;
 use App\Services\Whatsapp\WhatsappManager;
 use App\Support\Deployment;
+use App\Support\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -82,6 +84,7 @@ class ProductionReadiness
             $workspace ? $this->twilio($rows, $last) : $this->perWorkspace('twilio'),
             $workspace ? $this->ads($rows, $last) : $this->perWorkspace('ads'),
             $workspace ? $this->email($rows, $last) : $this->perWorkspace('email'),
+            $workspace ? $this->communications() : $this->perWorkspace('communications'),
             $workspace ? $this->claude() : $this->perWorkspace('claude'),
             $workspace ? $this->calendar() : $this->perWorkspace('calendar'),
         ];
@@ -104,6 +107,8 @@ class ProductionReadiness
             // observable, so the screen can say it before it says anything else.
             'deployment' => Deployment::describe(),
             'items' => $items,
+            // Where each provider's app and the AI service stand, from what the console holds right now: the same words everywhere.
+            'providers' => $this->providers(),
             /*
              * What the platform stands on. Apart from `items` on purpose: those
              * are things a customer connects, these are things the deployment
@@ -119,6 +124,24 @@ class ProductionReadiness
                 self::EXTERNAL => $summary[self::EXTERNAL] ?? 0,
             ],
         ];
+    }
+
+    /**
+     * AWAITING_CREDENTIALS (no app keys in the console), AWAITING_PROVIDER_APPROVAL (keys in, the provider's own review
+     * pending) or READY_TO_CONNECT (workspaces can approve) per provider; the AI service is `closed` until the owner opens it.
+     * Nothing here says a provider is live: that needs a real round trip, which the rows above carry.
+     *
+     * @return list<array{provider:string,status:string}>
+     */
+    private function providers(): array
+    {
+        $word = ['missing' => 'AWAITING_CREDENTIALS', 'awaiting_review' => 'AWAITING_PROVIDER_APPROVAL', 'ready' => 'READY_TO_CONNECT'];
+        $rows = array_map(fn (string $p) => ['provider' => $p, 'status' => $word[PlatformAppCatalog::liveState($p)] ?? 'AWAITING_CREDENTIALS'], PlatformAppCatalog::providers());
+
+        $ai = app(AiQuota::class)->serviceState();
+        $rows[] = ['provider' => 'ai', 'status' => ['missing' => 'AWAITING_CREDENTIALS', 'closed' => 'CLOSED', 'open' => 'READY_TO_CONNECT'][$ai]];
+
+        return $rows;
     }
 
     /**
@@ -140,6 +163,8 @@ class ProductionReadiness
                 'google' => ! $workspace && $item['status'] === self::LIVE ? ['state' => IntegrationState::LIVE_VERIFIED, 'evidence' => []] : $ladder->integration($health('google_sheets'), $last['google'] ?? null),
                 'whatsapp' => $ladder->integration($health('whatsapp'), $last['whatsapp'] ?? null),
                 'twilio' => $ladder->integration($health('calls'), $last['twilio'] ?? null),
+                // The best of the two customer channels: the row is as proven as the channel that has been seen working.
+                'communications' => $ladder->best(array_values(array_filter([$health('whatsapp'), $health('email')])), null),
                 'email' => $ladder->integration($health('email'), $last['email'] ?? null),
                 'ads' => $ladder->best(
                     array_values(array_filter(array_map($health, ['meta', 'tiktok', 'google_ads', 'snapchat', 'linkedin']))),
@@ -151,7 +176,8 @@ class ProductionReadiness
                     : ['state' => 'not_configured', 'evidence' => []],
                 'claude' => $workspace
                     ? $ladder->claude(
-                        filled(config('services.anthropic.key')) || filled(TenantSetting::query()->value('ai_api_key')),
+                        // A key in the environment is not a service: it is ready only when the owner opened it for this workspace's plan.
+                        app(AiQuota::class)->openFor(app(TenantContext::class)->get()),
                         AgentMessage::query()->where('data->mode', 'ai')->latest('id')->first()?->created_at?->toIso8601String(),
                     )
                     : ['state' => 'not_configured', 'evidence' => []],
@@ -414,26 +440,50 @@ class ProductionReadiness
     }
 
     /**
-     * Claude for the agents: a key is "ready"; an answer the model actually
-     * gave is the proof. Without a key the agents work from their rules.
+     * The communication centre as one row: can this workspace reach a customer at all, and through what.
+     * Ready when either channel has real credentials; never more, because a message nobody has seen arrive
+     * proves nothing (the channel rows above carry that proof).
+     */
+    private function communications(): array
+    {
+        $whatsapp = $this->whatsapp->isLive($this->whatsapp->integration());
+        $email = app(EmailManager::class)->provider() !== 'mock';
+        $status = $whatsapp || $email ? self::READY : self::EXTERNAL;
+
+        return $this->item('communications', $status, $status === self::READY ? 'awaiting_first_event' : 'credentials_missing', [
+            'whatsapp_credentials' => $whatsapp,
+            'email_server' => $email,
+        ], commissionable: false);
+    }
+
+    /**
+     * AI for the agents is a service of the platform, closed until the owner opens it and gives the workspace's plan a quota.
+     * A key alone is "waiting for the owner", never "ready": nothing is spent, and the agents work from their rules. An answer
+     * the model actually gave is the proof it is live.
      */
     private function claude(): array
     {
-        $key = filled(config('services.anthropic.key')) || filled(TenantSetting::query()->value('ai_api_key'));
+        $ai = app(AiQuota::class);
+        $service = $ai->serviceState();
+        $open = $ai->openFor(app(TenantContext::class)->get());
         $answered = AgentMessage::query()->where('data->mode', 'ai')->exists();
 
         $status = match (true) {
-            $key && $answered => self::LIVE,
-            $key => self::READY,
+            $open && $answered => self::LIVE,
+            $open => self::READY,
             default => self::EXTERNAL,
         };
 
-        return $this->item('claude', $status, match ($status) {
-            self::LIVE => null,
-            self::READY => 'awaiting_first_event',
-            default => 'credentials_missing',
+        return $this->item('claude', $status, match (true) {
+            $status === self::LIVE => null,
+            $status === self::READY => 'awaiting_first_event',
+            $service === 'missing' => 'credentials_missing',
+            $service === 'closed' => 'ai_closed',
+            default => 'ai_no_plan_quota',
         }, [
-            'api_key' => $key,
+            'api_key' => $service !== 'missing',
+            'service_open' => $service === 'open',
+            'plan_has_quota' => $open,
             'model_answered' => $answered,
         ], commissionable: false);
     }

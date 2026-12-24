@@ -7,6 +7,8 @@ use App\Domain\Integrations\IntegrationCapabilities;
 use App\Domain\Integrations\IntegrationHealthReport;
 use App\Domain\Integrations\SyncHealthBoard;
 use App\Domain\Mail\AccountEmail;
+use App\Domain\Platform\PlatformAppCatalog;
+use App\Domain\Platform\ProviderKeys;
 use App\Enums\IntegrationProvider;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\IntegrationResource;
@@ -194,7 +196,10 @@ class IntegrationController extends Controller
 
             return [
                 'provider' => $provider->value,
-                'required_credentials' => $driver->requiredCredentials(),
+                // Where a workspace connects by approving, it has no keys to type: the list is empty and the card says why.
+                'required_credentials' => ProviderKeys::approvalOnly($provider->value) ? [] : $driver->requiredCredentials(),
+                'approval_only' => ProviderKeys::approvalOnly($provider->value),
+                'app_state' => ProviderKeys::approvalOnly($provider->value) ? PlatformAppCatalog::liveState($provider->value) : null,
                 // Whether this source is polled or calls us. The screen needs
                 // it to decide between offering a webhook URL and offering a
                 // "sync now" button; they are not the same integration at all.
@@ -223,6 +228,7 @@ class IntegrationController extends Controller
             : ['field_mapping' => ['nullable', 'array'], 'defaults' => ['nullable', 'array']]));
 
         $data['defaults'] = $this->normaliseDefaults($data['defaults'] ?? null, $data['provider']);
+        $this->guardKeysByApproval($data['provider'], $data['credentials'] ?? null, Integration::where('provider', $data['provider'])->where('name', $data['name'] ?? null)->first());
 
         $integration = Integration::updateOrCreate(
             ['provider' => $data['provider'], 'name' => $data['name'] ?? null],
@@ -262,6 +268,8 @@ class IntegrationController extends Controller
             $data['defaults'] = $this->normaliseDefaults($data['defaults'], $integration->provider->value);
         }
 
+        $this->guardKeysByApproval($integration->provider->value, $data['credentials'] ?? null, $integration);
+
         // Merge credentials so an untouched secret is not wiped by a partial save.
         if (isset($data['credentials'])) {
             $data['credentials'] = array_filter(
@@ -280,6 +288,25 @@ class IntegrationController extends Controller
         ]);
 
         return ApiResponse::success(['integration' => new IntegrationResource($integration->fresh('webhookEndpoints'))]);
+    }
+
+    /**
+     * A provider with an approval flow takes no keys from a workspace. A source that already holds hand-typed keys is the
+     * one exception, so a connection that works today is never cut off by this rule before it has been moved.
+     *
+     * @param  array<string,mixed>|null  $credentials
+     */
+    private function guardKeysByApproval(string $provider, ?array $credentials, ?Integration $existing): void
+    {
+        if (! ProviderKeys::approvalOnly($provider) || array_filter($credentials ?? [], 'filled') === []) {
+            return;
+        }
+
+        if ($existing !== null && ($existing->config['via'] ?? null) !== 'ads' && array_filter((array) $existing->credentials, 'filled') !== []) {
+            return;
+        }
+
+        throw ValidationException::withMessages(['credentials' => ['keys_by_approval']]);
     }
 
     public function destroy(Request $request, string $uuid)

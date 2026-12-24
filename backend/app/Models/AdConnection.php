@@ -15,14 +15,16 @@ class AdConnection extends Model
 {
     use BelongsToTenant, HasUuid;
 
-    protected $fillable = ['platform', 'credentials', 'config', 'mode', 'is_active', 'last_test_ok_at', 'last_sync_ok_at', 'last_error'];
+    protected $fillable = ['platform', 'credentials', 'config', 'mode', 'is_active', 'last_test_ok_at', 'last_sync_ok_at', 'last_error', 'pending_credentials', 'migration_state', 'migration_note', 'migration_at'];
 
-    protected $hidden = ['credentials'];
+    protected $hidden = ['credentials', 'pending_credentials'];
 
     protected function casts(): array
     {
         return [
             'credentials' => 'encrypted:array',
+            'pending_credentials' => 'encrypted:array',
+            'migration_at' => 'datetime',
             'config' => 'array',
             'is_active' => 'boolean',
             'last_test_ok_at' => 'datetime',
@@ -33,6 +35,7 @@ class AdConnection extends Model
     /** A credential's name => where this platform's own app keeps it, for connections made by approval. */
     private const APP_CREDENTIALS = [
         'app_id' => 'app_id', 'secret' => 'app_secret', 'client_id' => 'client_id', 'client_secret' => 'client_secret', 'developer_token' => 'developer_token',
+        'consumer_key' => 'consumer_key', 'consumer_secret' => 'consumer_secret',
     ];
 
     public function credential(string $key): mixed

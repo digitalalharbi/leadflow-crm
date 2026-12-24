@@ -76,4 +76,17 @@ describe('SyncHealthBoard', () => {
     expect(screen.queryByTestId('sync-health-rejected')).toBeNull()
     expect(screen.getByTestId('sync-health-truth')).toBeInTheDocument()
   })
+  it('shows a pull source whose own push is refused as partial, with the refusal count', () => {
+    renderBoard([
+      source({
+        provider: 'meta', mode: 'pull',
+        connection: { status: 'connected', reason: null },
+        delivery: { status: 'partial', reason: 'signature_rejected', last_event_at: null },
+        signature_rejections: { count: 2, last_at: '2026-12-24T10:00:00Z' },
+      }),
+    ])
+
+    expect(screen.getByTestId('sync-health-delivery')).toHaveAttribute('data-status', 'partial')
+    expect(screen.getByTestId('sync-health-rejected')).toHaveTextContent('2')
+  })
 })

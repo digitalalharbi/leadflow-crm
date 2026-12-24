@@ -5,9 +5,10 @@ import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, CardHeader, Input, PendingBlock } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
 import {
-  fetchQualificationRules, runQualificationRules, saveQualificationRules,
+  fetchProjectQualificationRules, runQualificationRules, saveQualificationRules,
   type CriterionConfig, type CriterionKey, type RulesRun,
 } from '@/features/qualification'
+import { projectListQuery } from '@/features/leads'
 import { useApiError } from '@/hooks/useApiError'
 import { formatNumber } from '@/lib/format'
 import { useUi } from '@/stores/ui'
@@ -34,13 +35,16 @@ export function QualificationRulesPanel() {
   const translateError = useApiError()
   const [preview, setPreview] = useState<RulesRun | null>(null)
   const [city, setCity] = useState('')
+  // '' is the workspace's own rules; a project's id is that project's.
+  const [project, setProject] = useState('')
+  const projects = useQuery(projectListQuery)
 
-  const { data, isError, refetch } = useQuery({ queryKey: ['qualification-rules'], queryFn: fetchQualificationRules })
+  const { data, isError, refetch } = useQuery({ queryKey: ['qualification-rules', project], queryFn: () => fetchProjectQualificationRules(project) })
 
   const save = useMutation({
-    mutationFn: saveQualificationRules,
+    mutationFn: (payload: Parameters<typeof saveQualificationRules>[0]) => saveQualificationRules(project ? { ...payload, project } : payload),
     onSuccess: (rules) => {
-      queryClient.setQueryData(['qualification-rules'], rules)
+      queryClient.setQueryData(['qualification-rules', project], rules)
       void queryClient.invalidateQueries({ queryKey: ['qualification-board'] })
       setPreview(null)
       toast(t('common.saved'), 'success')
@@ -71,6 +75,18 @@ export function QualificationRulesPanel() {
     <Card data-testid="qualification-rules">
       <CardHeader title={t('qualify.rules.title')} description={t('qualify.rules.hint')} />
       <CardBody className="space-y-4">
+        {(projects.data?.length ?? 0) > 0 && (
+          <div className="space-y-1" data-testid="qrules-scope">
+            <OptionChips
+              label={t('qualify.rules.scope')}
+              testId="qrules-project"
+              value={project}
+              onChange={setProject}
+              options={[{ key: '', label: t('qualify.rules.wholeWorkspace') }, ...(projects.data ?? []).slice(0, 12).map((p) => ({ key: p.id, label: p.name }))]}
+            />
+            {project !== '' && data.inherits_workspace && <p className="t-caption">{t('qualify.rules.inherits')}</p>}
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[var(--color-surface-muted)] px-3 py-2.5">
           <span className="text-[0.9375rem] font-semibold">{t('qualify.rules.auto')}</span>
           <OptionChips

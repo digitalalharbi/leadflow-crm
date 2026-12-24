@@ -1,9 +1,10 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { apiPost } from '@/lib/api'
+import i18n from '@/i18n'
 import { useAuth } from '@/stores/auth'
 import { renderWithProviders } from '@/test/utils'
 import type { User } from '@/types/api'
+import { apiPost } from '@/lib/api'
 import { ProjectLeadSources } from './ProjectLeadSources'
 
 const base = { qualified: 1, appointments: 0, sales: 0, conversion_rate: 0, last_lead_at: null, tracking_health: 'not_applicable' }
@@ -20,7 +21,7 @@ vi.mock('@/lib/api', async (original) => ({
       { ...base, id: 'm1', type: 'platform_form', name: 'نموذج ميتا', status: 'awaiting_setup', leads: 0, provider: 'meta' },
       { ...base, id: 'whatsapp', type: 'whatsapp', name: 'WhatsApp', status: 'awaiting_setup', leads: 0, clicks: 4 },
     ] })),
-  apiPost: vi.fn().mockResolvedValue({ mapping: { id: 'x' } }),
+  apiPost: vi.fn().mockResolvedValue({ mapping: { id: 'x' }, suggested_mapping: {}, mapped: [], unmapped_questions: [], accepted: true }),
 }))
 
 describe('Project → Lead Sources', () => {
@@ -35,18 +36,35 @@ describe('Project → Lead Sources', () => {
     await waitFor(() => expect(screen.getAllByTestId('comparison-row')).toHaveLength(2))
   })
 
-  it('offers every way to add a source, and ties a platform form to the project with its fields', async () => {
+  it('offers every way to add a source, and the platform form opens the form connector', async () => {
     renderWithProviders(<ProjectLeadSources projectId="p" projectName="رواق" />)
     fireEvent.click(await screen.findByTestId('add-source'))
 
     for (const key of ['landing_page', 'platform_form', 'google_sheet', 'whatsapp', 'call', 'api', 'import']) expect(screen.getByTestId(`add-${key}`)).toBeInTheDocument()
 
     fireEvent.click(screen.getByTestId('add-platform_form'))
-    fireEvent.change(screen.getByTestId('platform-form-id'), { target: { value: ' 123 ' } })
-    fireEvent.change(screen.getByTestId('map-source-0'), { target: { value: 'Full Name' } })
+    expect(await screen.findByTestId('connect-form')).toBeInTheDocument()
+  })
+
+  it('chooses the platform and each field as chips, never from a list', async () => {
+    renderWithProviders(<ProjectLeadSources projectId="p" projectName="رواق" />)
+    fireEvent.click(await screen.findByTestId('add-source'))
+    fireEvent.click(screen.getByTestId('add-platform_form'))
+
+    expect(document.querySelector('select')).toBeNull()
+    expect(screen.queryByTestId('platform-provider-trigger')).toBeNull()
+    fireEvent.click(screen.getByTestId('platform-provider-snapchat'))
+    expect(screen.getByTestId('platform-provider-snapchat')).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByTestId('platform-provider-meta')).toHaveAttribute('aria-checked', 'false')
+
+    fireEvent.change(screen.getByTestId('platform-form-id'), { target: { value: 'f-9' } })
+    fireEvent.change(await screen.findByTestId('map-new-question'), { target: { value: 'Mobile' } })
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('hub.sources.addField') }))
+    fireEvent.click(screen.getByTestId('map-target-phone'))
+    expect(screen.queryByTestId('map-target-trigger')).toBeNull()
     fireEvent.click(screen.getByTestId('platform-activate'))
 
-    await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/projects/p/lead-sources/mappings', expect.objectContaining({ provider: 'meta', form_ref: '123', field_mapping: { 'Full Name': 'full_name' } })))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/projects/p/lead-sources/mappings', expect.objectContaining({ provider: 'snapchat', form_ref: 'f-9', field_mapping: { mobile: 'phone' } })))
   })
 
   it('someone who can only read cannot add', async () => {

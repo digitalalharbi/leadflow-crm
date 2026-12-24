@@ -47,12 +47,12 @@ class TrackingLink extends Model
     protected $fillable = [
         'token', 'name', 'kind', 'mode', 'landing_form_id', 'channel', 'project_id', 'property_id', 'campaign_id', 'ad_id', 'creative_id', 'user_id', 'partner_id', 'placement',
         'landing_page', 'branch', 'destination_url', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'custom_params',
-        'is_active', 'expires_at', 'created_by',
+        'is_active', 'expires_at', 'created_by', 'destination_type', 'link_source', 'wa_number', 'wa_text', 'wa_ref', 'revision',
     ];
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean', 'expires_at' => 'datetime', 'custom_params' => 'array'];
+        return ['is_active' => 'boolean', 'expires_at' => 'datetime', 'custom_params' => 'array', 'link_source' => 'array', 'revision' => 'integer'];
     }
 
     public function project(): BelongsTo
@@ -93,6 +93,11 @@ class TrackingLink extends Model
     public function landingForm(): BelongsTo
     {
         return $this->belongsTo(LandingForm::class)->withTrashed();
+    }
+
+    public function revisions(): HasMany
+    {
+        return $this->hasMany(TrackingLinkRevision::class)->orderByDesc('id');
     }
 
     public function events(): HasMany

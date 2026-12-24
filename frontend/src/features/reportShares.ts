@@ -8,7 +8,7 @@ export const REPORT_SECTIONS = [
   'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'statement',
   'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking', 'comparison',
   'sales_intel', 'sales_breakdown', 'loss_reasons', 'automation_share',
-  'quality', 'marketing_sales', 'real_estate',
+  'quality', 'marketing_sales', 'decision_metrics', 'real_estate',
 ] as const
 export type ReportSection = (typeof REPORT_SECTIONS)[number]
 
@@ -236,8 +236,10 @@ export type KpiKey = 'leads' | 'interested' | 'visits' | 'reservations' | 'won' 
 
 /** What a shared link shows. Only the sections that are on are present, in the order the owner chose. */
 export interface SharedReportData {
-  report: { name: string; template: ReportTemplate; days: number; from: string; to: string; generated_at: string; currency: string; compare: boolean; refresh_seconds: number; default_view?: 'page' | 'slides'; allow_download?: boolean; platform_options?: string[]; platform_picked?: string[]; previous?: { from: string; to: string } }
+  report: { name: string; template: ReportTemplate; days: number; from: string; to: string; generated_at: string; currency: string; compare: boolean; refresh_seconds: number; default_view?: 'page' | 'slides'; allow_download?: boolean; platform_options?: string[]; platform_picked?: string[]; period_options?: number[]; period_picked?: number; fixed?: boolean; previous?: { from: string; to: string } }
   sections: ReportSection[]
+  /** Present only on a frozen snapshot: when it was taken. Its numbers, period and filters never change. */
+  snapshot?: Record<string, unknown> | null
   workspace: { name: string | null; color: string | null; logo_url: string | null }
   kpis?: Partial<Record<KpiKey, number | null>>
   /** The period-against-period board: each figure this report may show, with the raw value a period earlier (null when there was none). */
@@ -275,6 +277,7 @@ export interface SharedReportData {
   platforms?: { key: string; leads: number; qualified?: number; interested?: number; visits?: number; reservations?: number; won?: number; spend?: number; revenue?: number }[]
   campaigns?: { name: string; platform: string; leads: number; qualified: number; interested: number; visits: number; reservations: number; won: number; spend?: number | null; cpl?: number | null; cac?: number | null; roas?: number | null; revenue?: number }[]
   team?: { name: string; leads: number; contacted: number; interested: number; visits: number; reservations: number; won: number; response_minutes: number | null }[]
+  decision_metrics?: import('./decision').DecisionCohort
   sales_intel?: { figures: IntelFigures; previous: IntelFigures | null }
   sales_breakdown?: Record<IntelDimension, IntelRow[]>
   loss_reasons?: { total: number; rows: { key: string; label: string | null; count: number; share: number | null }[] }
@@ -325,10 +328,10 @@ export type SharedReportResult =
  * Opens a shared report. Public — no session — so it asks the server directly and reads the
  * status itself: "a password is needed" and "this ended" are screens, not errors.
  */
-export async function fetchSharedReport(token: string, password?: string, refresh = false, platform = ''): Promise<SharedReportResult> {
+export async function fetchSharedReport(token: string, password?: string, refresh = false, platform = '', days = 0): Promise<SharedReportResult> {
   const response = await http.get(`/shared/reports/${token}`, {
     // A reader narrowing to a platform: the server does the narrowing and only within what the owner allows.
-    params: platform ? { platforms: platform } : undefined,
+    params: platform || days ? { ...(platform ? { platforms: platform } : {}), ...(days ? { days } : {}) } : undefined,
     // An open page asking again is the same view, not another one.
     headers: { ...(password ? { 'X-Share-Password': password } : {}), ...(refresh ? { 'X-Share-Refresh': '1' } : {}) },
     validateStatus: () => true,
@@ -342,9 +345,9 @@ export async function fetchSharedReport(token: string, password?: string, refres
 }
 
 /** The report as a file, for a reader of the link. The owner has to have allowed it; the server refuses otherwise. */
-export async function downloadSharedReport(token: string, format: 'csv' | 'xlsx', password?: string, platform = ''): Promise<boolean> {
+export async function downloadSharedReport(token: string, format: 'csv' | 'xlsx', password?: string, platform = '', days = 0): Promise<boolean> {
   const response = await http.get(`/shared/reports/${token}/export`, {
-    params: { format, ...(platform ? { platforms: platform } : {}) },
+    params: { format, ...(platform ? { platforms: platform } : {}), ...(days ? { days } : {}) },
     headers: password ? { 'X-Share-Password': password } : {},
     responseType: 'blob',
     validateStatus: () => true,

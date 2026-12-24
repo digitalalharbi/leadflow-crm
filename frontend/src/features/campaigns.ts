@@ -75,6 +75,8 @@ export interface CampaignTotals {
   qualified_rate: number | null
   won_rate: number | null
   mixed_currencies: boolean
+  /** Present only when mixed: each currency's own spend, since the total is deliberately absent. */
+  spend_by_currency?: Record<string, number> | null
 }
 
 export interface CampaignsData {

@@ -154,6 +154,42 @@ class BusinessHours
         return $minutes;
     }
 
+    /**
+     * The moment that is `$minutes` of working time after `$from`: the clock a first-contact deadline runs on.
+     * Always open means wall-clock minutes. A workspace that is never open gets the wall-clock answer too, never a loop.
+     */
+    public function addMinutes(Carbon $from, int $minutes): Carbon
+    {
+        $minutes = max(0, $minutes);
+
+        if ($this->alwaysOpen()) {
+            return $from->copy()->addMinutes($minutes);
+        }
+
+        $cursor = $this->nextOpenAt($from);
+        $remaining = $minutes;
+
+        for ($i = 0; $i < 60 && $remaining > 0; $i++) {
+            $local = $cursor->copy()->setTimezone($this->timezone);
+            $closes = $local->copy()->startOfDay()->addMinutes($this->minuteOf($this->endsAt));
+            $room = max(0, (int) $local->diffInMinutes($closes, false));
+
+            if ($remaining <= $room) {
+                return $local->addMinutes($remaining)->setTimezone($from->getTimezone());
+            }
+
+            $remaining -= $room;
+            $cursor = $this->nextOpenAt($closes->copy()->setTimezone($from->getTimezone()));
+
+            if ($cursor->lessThanOrEqualTo($closes)) {
+                // Never open again inside the look-ahead: stop rather than loop.
+                return $from->copy()->addMinutes($minutes);
+            }
+        }
+
+        return $cursor;
+    }
+
     private function minuteOf(string $time): int
     {
         [$hour, $minute] = array_pad(array_map('intval', explode(':', $time)), 2, 0);

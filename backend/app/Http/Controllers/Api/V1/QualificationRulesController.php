@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Qualification\QualificationEngine;
 use App\Http\Controllers\Controller;
+use App\Models\Project;
 use App\Models\QualificationProfile;
 use App\Services\AuditLogger;
 use App\Support\ApiResponse;
@@ -22,7 +23,7 @@ class QualificationRulesController extends Controller
     {
         $this->authorize('view', $request->user()->tenant);
 
-        return ApiResponse::success($this->present());
+        return ApiResponse::success($this->present($this->project($request->query('project'))));
     }
 
     public function update(Request $request)
@@ -30,6 +31,7 @@ class QualificationRulesController extends Controller
         $this->authorize('update', $request->user()->tenant);
 
         $data = $request->validate([
+            'project' => ['nullable', 'uuid'],
             'is_enabled' => ['sometimes', 'boolean'],
             'min_matches' => ['sometimes', 'integer', 'between:0,7'],
             'criteria' => ['sometimes', 'array'],
@@ -43,7 +45,11 @@ class QualificationRulesController extends Controller
         ]);
 
         // Only the criteria this product knows: an unknown key is ignored, never stored.
-        $before = $this->engine->profileFor();
+        $project = $this->project($data['project'] ?? null);
+        $own = QualificationProfile::query()->where('project_id', $project?->id)->first();
+        // A project without a profile of its own starts from the workspace's, so the first edit changes only what it names.
+        $before = $own ?? $this->engine->profileFor();
+        $before->criteria = $this->engine->normalise($before->criteria ?? []);
         $merged = $this->engine->normalise(array_replace_recursive(
             $before->criteria,
             array_intersect_key($data['criteria'] ?? [], QualificationEngine::CRITERIA),
@@ -56,12 +62,18 @@ class QualificationRulesController extends Controller
             }
         }
 
-        $profile = QualificationProfile::query()->first() ?? new QualificationProfile;
+        $profile = $own ?? new QualificationProfile;
+        $behaviour = fn ($criteria, $min) => json_encode([$criteria, (int) $min]);
+        $changed = $own === null || $behaviour($before->criteria, $before->min_matches) !== $behaviour($merged, $data['min_matches'] ?? $before->min_matches);
+
         $profile->fill([
+            'project_id' => $project?->id,
             'is_enabled' => $data['is_enabled'] ?? $before->is_enabled,
             'min_matches' => $data['min_matches'] ?? $before->min_matches,
             'criteria' => $merged,
             'updated_by' => $request->user()->id,
+            // The version moves only when the way a lead is judged moves, so a verdict can say which rules gave it.
+            'version' => $own === null ? 1 : (int) $own->version + ($changed ? 1 : 0),
         ])->save();
 
         $this->audit->log('qualification.rules_changed', $request->user(), $profile, [
@@ -69,7 +81,7 @@ class QualificationRulesController extends Controller
             'min_matches' => [$before->min_matches, $profile->min_matches],
         ]);
 
-        return ApiResponse::success($this->present());
+        return ApiResponse::success($this->present($project));
     }
 
     /** Dry run by default: says what would change, by verdict, and writes nothing. */
@@ -89,12 +101,20 @@ class QualificationRulesController extends Controller
         return ApiResponse::success(['dry_run' => $dry] + $result);
     }
 
-    /** @return array<string,mixed> */
-    private function present(): array
+    private function project(?string $uuid): ?Project
     {
-        $profile = $this->engine->profileFor();
+        return $uuid ? Project::query()->where('uuid', $uuid)->firstOrFail() : null;
+    }
+
+    /** @return array<string,mixed> */
+    private function present(?Project $project = null): array
+    {
+        $profile = $this->engine->profileFor(null, $project?->id);
 
         return [
+            'project_id' => $project?->uuid,
+            'inherits_workspace' => $project !== null && $profile->project_id === null,
+            'version' => (int) $profile->version,
             'is_enabled' => (bool) $profile->is_enabled,
             'min_matches' => (int) $profile->min_matches,
             'criteria' => $profile->criteria,

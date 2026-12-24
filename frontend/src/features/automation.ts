@@ -478,6 +478,14 @@ export interface ContactSequence {
   missed_grace_minutes: number
   max_missed: number
   version: number
+  /** The wording a rep is offered on WhatsApp; null means the product's own. */
+  message_template: string | null
+  opt_out_footer: string | null
+  /** Made-up customer, so it is always labelled a sample. */
+  preview: { text: string | null; footer: string; sample: boolean }
+  defaults: { message_template: string; opt_out_footer: string }
+  /** Minutes, inclusive, as the server enforces them. */
+  limits: { first_due: [number, number]; gap: [number, number]; gaps: [number, number]; attempts: [number, number]; template: number; footer: number }
 }
 
 export type SequenceStatus = 'active' | 'completed' | 'stopped' | 'exhausted' | 'failed'
@@ -495,7 +503,7 @@ export interface SequenceRun {
 
 export const fetchSequence = () => apiGet<{ sequence: ContactSequence; stats: Record<SequenceStatus, number> }>('/automation/sequence')
 
-export const saveSequence = (patch: Partial<Omit<ContactSequence, 'id' | 'version'>>) => apiPut<{ sequence: ContactSequence }>('/automation/sequence', patch)
+export const saveSequence = (patch: Partial<Omit<ContactSequence, 'id' | 'version' | 'preview' | 'defaults' | 'limits'>>) => apiPut<{ sequence: ContactSequence }>('/automation/sequence', patch)
 
 export const fetchSequenceRuns = (status = '') => apiGet<{ runs: SequenceRun[] }>('/automation/sequence/runs', status ? { status } : {})
 

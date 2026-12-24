@@ -44,7 +44,7 @@ class AgentMemoryTest extends TestCase
 
     public function test_the_model_is_told_only_the_askers_notes(): void
     {
-        config(['services.anthropic.key' => 'test-key-not-real']);
+        $this->openPlatformAi($this->t['tenant']);
         Http::fake(['*' => Http::response(['content' => [['type' => 'text', 'text' => 'تم']], 'stop_reason' => 'end_turn'])]);
         $other = $this->provisionTenant('Other Memory');
         $this->add('أحب الإجابة القصيرة')->assertCreated();

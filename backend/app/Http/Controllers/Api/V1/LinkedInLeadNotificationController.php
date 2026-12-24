@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Campaigns\AdOAuth;
+use App\Domain\Integrations\RejectedDeliveries;
 use App\Enums\IntegrationProvider;
 use App\Http\Controllers\Controller;
 use App\Jobs\ProcessLinkedInLead;
@@ -31,7 +32,7 @@ class LinkedInLeadNotificationController extends Controller
 
     private const MAX_NOTIFICATIONS = 100;
 
-    public function __construct(private AuditLogger $audit) {}
+    public function __construct(private AuditLogger $audit, private RejectedDeliveries $rejected) {}
 
     /** LinkedIn's address check: proves this endpoint holds the app's client secret. */
     public function verify(Request $request)
@@ -59,6 +60,10 @@ class LinkedInLeadNotificationController extends Controller
 
         // Checked against the raw bytes before anything in the body is believed.
         if ($secret === '' || $given === '' || ! hash_equals(hash_hmac('sha256', 'hmacsha256='.$raw, $secret), $given)) {
+            if (($integration = $this->rejected->forLinkedInBody($raw)) !== null) {
+                $this->rejected->note($integration);
+            }
+
             return response('Invalid signature.', 403);
         }
 

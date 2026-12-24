@@ -3,6 +3,7 @@
 namespace App\Domain\Tracking\Destinations\Adapters;
 
 use App\Domain\Tracking\Destinations\DestinationAdapter;
+use App\Domain\Tracking\Destinations\DestinationCredentials;
 use App\Models\TrackingDestination;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -53,7 +54,7 @@ abstract class AbstractAdapter implements DestinationAdapter
 
     protected function credential(TrackingDestination $destination, string $key): string
     {
-        return (string) (((array) $destination->credentials)[$key] ?? '');
+        return (string) (DestinationCredentials::effective($destination, true)[$key] ?? '');
     }
 
     protected function config(TrackingDestination $destination, string $key): string

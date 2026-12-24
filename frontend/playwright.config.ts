@@ -52,7 +52,7 @@ export default defineConfig({
       // The mobile spec asserts drawer behaviour and stacked layouts that only
       // exist below the `lg` breakpoint, so it belongs to the mobile project.
       // The density spec runs at a smaller laptop size of its own, below.
-      testIgnore: /mobile(-390)?\.spec\.ts|density\.spec\.ts/,
+      testIgnore: /mobile(-sweep)?\.spec\.ts|density\.spec\.ts/,
     },
     {
       /*
@@ -84,7 +84,7 @@ export default defineConfig({
       // suite on mobile would double the time to catch the same regressions.
       name: 'mobile',
       use: { ...devices['Pixel 7'] },
-      testMatch: /mobile(-390)?\.spec\.ts/,
+      testMatch: /mobile(-sweep)?\.spec\.ts/,
     },
   ],
 

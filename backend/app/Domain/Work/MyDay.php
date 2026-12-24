@@ -6,6 +6,7 @@ use App\Domain\Leads\InterestSla;
 use App\Domain\Leads\LeadCounters;
 use App\Domain\Sequences\SequenceMessage;
 use App\Domain\Sla\FirstContactDeadline;
+use App\Domain\Sla\LateLeads;
 use App\Enums\Role;
 use App\Models\Appointment;
 use App\Models\ContactSequenceRun;
@@ -89,8 +90,12 @@ final class MyDay
         $mine = fn (): Builder => $narrow(Lead::query()->reorder()->where('leads.assigned_to', $subject?->id ?? 0));
         $rule = fn (string $key): Builder => LeadCounters::apply($mine(), $key, $timezone, $target);
 
+        // Late is the lead's OWN first-contact deadline (FirstContactDeadline in working minutes), the same one the team board reads.
+        $settings = $user->tenant?->settings;
+        $breached = array_keys(LateLeads::breached($mine(), $settings, $now));
+
         $sets = [
-            'sla_breached' => $rule('awaiting_contact'),
+            'sla_breached' => $mine()->whereRaw(LateLeads::sqlIn($breached)),
             'first_contact' => $rule('uncontacted')->where('leads.status', 'new'),
             'reply' => $rule('reply_waiting'),
             'ready' => $rule('ready'),
@@ -144,7 +149,6 @@ final class MyDay
         // The WhatsApp wording each lead's running contact sequence offers: one query for all of them.
         $runs = ContactSequenceRun::query()->where('status', ContactSequenceRun::ACTIVE)->whereIn('lead_id', array_keys($rows))
             ->with('sequence')->get()->keyBy('lead_id');
-        $settings = $user->tenant?->settings;
         $company = $user->tenant?->branding?->company_name ?: $user->tenant?->name;
 
         $canClaim = ! $user->isExternal();
@@ -179,12 +183,17 @@ final class MyDay
         $target = LeadCounters::targetFor($viewer);
         $sql = LeadCounters::sql($timezone, $target);
 
+        // The same late as «يومي»: each lead's own first-contact deadline, not a flat workspace number.
+        $breached = LateLeads::breached(Lead::query()->whereNotNull('leads.assigned_to')->whereRaw($sql['open']), $viewer->tenant?->settings);
+        $late = LateLeads::sqlIn(array_keys($breached));
+        $breachedBy = array_count_values(array_filter($breached, fn ($owner) => $owner !== null));
+
         $rows = Lead::query()->reorder()
             ->whereNotNull('leads.assigned_to')
             ->whereRaw($sql['open'])
             ->selectRaw("leads.assigned_to,
                 count(*) as open,
-                count(*) filter (where {$sql['overdue']} or {$sql['awaiting_contact']}) as late,
+                count(*) filter (where {$sql['overdue']} or {$late}) as late,
                 count(*) filter (where {$sql['uncontacted']}) as no_touch,
                 count(*) filter (where {$sql['reply_waiting']}) as waiting,
                 count(*) filter (where {$sql['due_later_today']}) as due_later_today")
@@ -193,7 +202,7 @@ final class MyDay
         $people = User::query()->whereIn('id', $rows->pluck('assigned_to'))->where('is_active', true)
             ->get(['id', 'uuid', 'name', 'role'])->keyBy('id');
 
-        $reps = $rows->filter(fn ($r) => isset($people[$r->assigned_to]))->map(function ($r) use ($people) {
+        $reps = $rows->filter(fn ($r) => isset($people[$r->assigned_to]))->map(function ($r) use ($people, $breachedBy) {
             $late = (int) $r->late;
             $noTouch = (int) $r->no_touch;
             $waiting = (int) $r->waiting;
@@ -203,6 +212,7 @@ final class MyDay
                 'name' => $people[$r->assigned_to]->name,
                 'open' => (int) $r->open,
                 'late' => $late,
+                'breached' => $breachedBy[(int) $r->assigned_to] ?? 0,
                 'no_touch' => $noTouch,
                 'waiting' => $waiting,
                 'due_later_today' => (int) $r->due_later_today,
@@ -218,7 +228,7 @@ final class MyDay
                 ->whereNotIn('id', $rows->pluck('assigned_to'))->count(),
             'unassigned' => Lead::query()->reorder()->whereRaw($sql['unassigned'])->count(),
             'totals' => [
-                'open' => (int) $reps->sum('open'), 'late' => (int) $reps->sum('late'),
+                'open' => (int) $reps->sum('open'), 'late' => (int) $reps->sum('late'), 'breached' => (int) $reps->sum('breached'),
                 'no_touch' => (int) $reps->sum('no_touch'), 'waiting' => (int) $reps->sum('waiting'),
             ],
             'generated_at' => now()->toIso8601String(),
@@ -316,12 +326,12 @@ final class MyDay
         ];
     }
 
-    /** @return ?array{text:string, footer:string, full:string} */
+    /** @return ?array{text:string, footer:string, full:string, attempt:int} */
     private function message(ContactSequenceRun $run, Lead $lead, ?User $user, ?string $company): ?array
     {
-        $message = SequenceMessage::for($run->sequence, $lead, $user?->name, $company);
+        $message = SequenceMessage::for($run->sequence, $lead, $user?->name, $company, $run->attempts + 1);
 
-        return $message['full'] === null ? null : ['text' => $message['text'], 'footer' => $message['footer'], 'full' => $message['full']];
+        return $message['full'] === null ? null : ['text' => $message['text'], 'footer' => $message['footer'], 'full' => $message['full'], 'attempt' => $run->attempts + 1];
     }
 
     /**

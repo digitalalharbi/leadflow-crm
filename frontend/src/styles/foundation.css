@@ -347,6 +347,12 @@
     border-color: var(--color-border);
   }
 
+  /* A file field is as wide as its file name by default, which pushed a 320px page sideways: it never outgrows its parent. */
+  input[type='file'] {
+    max-width: 100%;
+    min-width: 0;
+  }
+
   html {
     -webkit-text-size-adjust: 100%;
     color-scheme: light;

@@ -79,6 +79,12 @@ class DealClosingController extends Controller
 
         $actor = $request->user();
 
+        // The hold is a promise on a unit: confirming, extending, releasing or closing it takes the reservations permission
+        // in addition to working the customer, the same one the reservations screen asks for.
+        if (in_array($data['decision'], ['confirm', 'extend', 'cancel', 'close'], true)) {
+            abort_unless(Permissions::has($actor, 'reservations.edit', $lead->project_id), 403);
+        }
+
         match ($data['decision']) {
             'accept', 'reject', 'withdraw' => $this->closing->decideOffer($step, $actor, $data['decision'], $data['reason'] ?? null),
             'confirm' => $this->closing->confirmBooking($step, $actor),
@@ -157,10 +163,14 @@ class DealClosingController extends Controller
     /** @return array<string,mixed> */
     public static function present(DealStep $s): array
     {
+        // A hold is moved only by someone who may edit reservations: the screen offers nothing the server would refuse.
+        $user = request()->user();
+        $mayHold = $user !== null && Permissions::has($user, 'reservations.edit', $s->project_id);
+
         $moves = match (true) {
             $s->kind === 'offer' && $s->status === 'open' => ['accept', 'reject', 'withdraw'],
-            $s->kind === 'booking' && $s->status === 'open' => ['confirm', 'extend', 'cancel'],
-            $s->kind === 'booking' && $s->status === 'accepted' => ['close', 'cancel'],
+            $s->kind === 'booking' && $s->status === 'open' && $mayHold => ['confirm', 'extend', 'cancel'],
+            $s->kind === 'booking' && $s->status === 'accepted' && $mayHold => ['close', 'cancel'],
             default => [],
         };
 

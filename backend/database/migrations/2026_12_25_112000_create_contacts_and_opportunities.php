@@ -46,7 +46,9 @@ return new class extends Migration
 
     public function down(): void
     {
-        $clash = DB::table('leads')->whereNotNull('phone_normalized')->groupBy('tenant_id', 'phone_normalized')->havingRaw('count(*) > 1')->exists();
+        // Raw on purpose: the query builder's exists() wraps a GROUP BY query as `select *`, which PostgreSQL refuses (42803),
+        // so this guard used to fail with a SQL error instead of its message, and on a clean table too.
+        $clash = DB::selectOne('select 1 as clash from leads where phone_normalized is not null group by tenant_id, phone_normalized having count(*) > 1 limit 1') !== null;
 
         if ($clash) {
             throw new RuntimeException('Cannot restore the one-lead-per-phone index: a person already has opportunities in several projects.');

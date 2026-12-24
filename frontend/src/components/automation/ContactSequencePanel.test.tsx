@@ -14,7 +14,7 @@ vi.mock('@/lib/api', async (original) => ({
   apiPost: (...args: unknown[]) => post(...args),
 }))
 
-const base = { id: 'x', is_enabled: false, first_due_minutes: 15, gaps: [180, 1440, 2880, 4320], max_attempts: 5, working_hours_only: true, missed_grace_minutes: 60, max_missed: 2, version: 1, message_template: null, opt_out_footer: null, preview: { text: 'x', footer: 'f', sample: true }, defaults: { message_template: 'هلا {{name}}', opt_out_footer: 'للإيقاف أرسل: إيقاف' }, limits: { first_due: [1, 10080], gap: [5, 43200], gaps: [1, 8], attempts: [1, 15], template: 600, footer: 160 } }
+const base = { id: 'x', is_enabled: false, first_due_minutes: 15, gaps: [180, 1440, 2880, 4320], max_attempts: 5, working_hours_only: true, missed_grace_minutes: 60, max_missed: 2, version: 1, message_template: null, opt_out_footer: null, step_messages: [null, null, null, null, null], placeholders: ['name', 'agent', 'company', 'project', 'city'], preview: { text: 'x', footer: 'f', sample: true }, defaults: { message_template: 'هلا {{name}}', opt_out_footer: 'للإيقاف أرسل: إيقاف' }, limits: { first_due: [1, 10080], gap: [5, 43200], gaps: [1, 8], attempts: [1, 15], template: 600, footer: 160 } }
 
 describe('ContactSequencePanel', () => {
   beforeEach(async () => {
@@ -99,5 +99,28 @@ describe('ContactSequencePanel', () => {
     fireEvent.click(screen.getByTestId('sequence-ph-name'))
     fireEvent.click(screen.getByTestId('sequence-message-save'))
     await waitFor(() => expect(put).toHaveBeenCalledWith('/automation/sequence', { message_template: '{{name}}', opt_out_footer: 'رد بكلمة إيقاف لو ما تبي رسائل' }))
+  })
+
+  it('writes a different message per attempt, previews it, and falls back to the general one when blank', async () => {
+    renderWithProviders(<ContactSequencePanel />)
+
+    // No wording of its own: the bubble shows the general (default) one.
+    expect(await screen.findByTestId('sequence-step-bubble')).toHaveTextContent('هلا')
+    expect(screen.getByTestId('sequence-steps-save')).toBeDisabled()
+
+    fireEvent.change(screen.getByTestId('sequence-step-text'), { target: { value: 'أول مرة' } })
+    expect(screen.getByTestId('sequence-step-bubble')).toHaveTextContent('أول مرة')
+
+    fireEvent.click(screen.getByTestId('sequence-step-pick-2'))
+    fireEvent.change(screen.getByTestId('sequence-step-text'), { target: { value: 'آخر محاولة' } })
+    // A field nothing can fill is refused before it is sent, like the server does.
+    fireEvent.click(screen.getByTestId('sequence-step-ph-name'))
+    fireEvent.change(screen.getByTestId('sequence-step-text'), { target: { value: 'هلا {{nmae}}' } })
+    expect(screen.getByTestId('sequence-step-problem')).toBeInTheDocument()
+    expect(screen.getByTestId('sequence-steps-save')).toBeDisabled()
+    fireEvent.change(screen.getByTestId('sequence-step-text'), { target: { value: 'آخر محاولة' } })
+    fireEvent.click(screen.getByTestId('sequence-steps-save'))
+
+    await waitFor(() => expect(put).toHaveBeenCalledWith('/automation/sequence', { step_messages: ['أول مرة', null, 'آخر محاولة', null, null] }))
   })
 })

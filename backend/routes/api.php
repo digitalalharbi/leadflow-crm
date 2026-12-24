@@ -545,6 +545,8 @@ Route::prefix('v1')->group(function () {
             // The repair centre: preview first, apply by an authorised person, undo within thirty days.
             Route::get('/data-quality/repairs', [DataRepairController::class, 'summary']);
             Route::get('/data-quality/attribution-gaps', [DataRepairController::class, 'attributionGaps']);
+            Route::get('/data-quality/attribution-run/preview', [DataRepairController::class, 'attributionPreview']);
+            Route::post('/data-quality/attribution-run/apply', [DataRepairController::class, 'attributionApply']);
             Route::get('/data-quality/repairs/applied', [DataRepairController::class, 'applied']);
             Route::post('/data-quality/repairs/applied/{uuid}/undo', [DataRepairController::class, 'undo']);
             Route::get('/data-quality/repairs/{kind}', [DataRepairController::class, 'preview']);
@@ -606,7 +608,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/appointments/{uuid}/outcome', [AppointmentController::class, 'outcome']);
             Route::get('/reservations', [ReservationController::class, 'index']);
             Route::post('/reservations', [ReservationController::class, 'store']);
-            Route::post('/reservations/{uuid}/{action}', [ReservationController::class, 'act'])->whereUuid('uuid')->whereIn('action', ['confirm', 'cancel', 'convert']);
+            Route::post('/reservations/{uuid}/{action}', [ReservationController::class, 'act'])->whereUuid('uuid')->whereIn('action', ['confirm', 'cancel', 'convert', 'extend', 'release']);
 
             // Projects
             Route::apiResource('projects', ProjectController::class)

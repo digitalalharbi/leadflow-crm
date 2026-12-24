@@ -105,6 +105,8 @@ export function LeadsPage() {
       priority: searchParams.get('priority') === '1' || undefined,
       // The dashboard's "first contact overdue" and "replied" links: the URL carries the filter and the list applies it.
       awaiting_contact: searchParams.get('awaiting_contact') === '1' || undefined,
+      // The team board's «late» number: a missed first-contact deadline or an overdue follow-up, defined once on the server.
+      late: searchParams.get('late') === '1' || undefined,
       replied: searchParams.get('replied') === '1' || undefined,
       open: searchParams.get('open') === '1' || undefined,
       wrong_fit: searchParams.get('wrong_fit') === '1' || undefined,
@@ -154,6 +156,7 @@ export function LeadsPage() {
     Boolean(filters.overdue) ||
     Boolean(filters.priority) ||
     Boolean(filters.awaiting_contact) ||
+    Boolean(filters.late) ||
     Boolean(filters.replied) ||
     Boolean(filters.open) ||
     Boolean(filters.wrong_fit) ||

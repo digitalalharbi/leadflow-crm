@@ -3,6 +3,7 @@
 namespace App\Domain\Sla;
 
 use App\Models\TenantSetting;
+use App\Models\User;
 use Illuminate\Support\Carbon;
 
 /**
@@ -38,6 +39,21 @@ class BusinessHours
             $settings?->work_ends_at,
             $settings?->timezone ?: config('app.timezone'),
         );
+    }
+
+    /**
+     * One person's hours: their own when they have set all three of days, start and end, otherwise the workspace's.
+     * Never half of each: a person with a start and no end has said nothing usable.
+     */
+    public static function forPerson(?User $user, ?TenantSetting $settings): self
+    {
+        $days = $user?->work_days ?: null;
+
+        if ($user !== null && $days !== null && $user->work_starts_at && $user->work_ends_at) {
+            return new self($days, $user->work_starts_at, $user->work_ends_at, $settings?->timezone ?: config('app.timezone'));
+        }
+
+        return self::for($settings);
     }
 
     /** Nothing has been said about when this workspace works. */

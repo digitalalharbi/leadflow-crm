@@ -93,6 +93,12 @@ export interface User {
   handles?: ('buy' | 'rent')[]
   /** How many leads they take for every one an ordinary rep takes. */
   assignment_weight?: number
+  /** A ceiling of open leads; empty means none. */
+  max_open_leads?: number | null
+  /** The person's own working days (ISO, 1 = Monday) and hours; empty means the workspace's. */
+  work_days?: number[] | null
+  work_starts_at?: string | null
+  work_ends_at?: string | null
   /**
    * Languages this rep can sell in. Empty means every language — it is a claim
    * that narrows, not a permission. Distinct from `locale`, which is their own

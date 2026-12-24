@@ -1192,7 +1192,6 @@ export default {
       'lead.lost': 'عند خسارة العميل',
       'lead.outcome_recorded': 'عند تسجيل المندوب نتيجة',
       'lead.qualification_changed': 'عند تغيّر التأهيل',
-      'lead.consent_revoked': 'عند سحب العميل موافقته',
       'lead.followup_due': 'عند حلول موعد متابعة',
     },
     /*

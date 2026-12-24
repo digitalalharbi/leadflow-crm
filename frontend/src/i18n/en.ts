@@ -1077,7 +1077,6 @@ export default {
       'lead.consent_revoked': 'Customer withdraws consent',
       'lead.followup_due': 'A follow-up falls due',
       'lead.task_overdue': 'Task overdue',
-      'lead.consent_revoked': 'Customer stopped contact',
       'lead.schedule': 'On a timetable (agent)',
       'lead.created': 'A new lead arrives',
       'lead.assigned': 'A lead is assigned',

@@ -91,7 +91,7 @@ class RoutePermission
             $method === 'GET' && $last === 'export' => 'export',
             $method === 'GET' || $method === 'HEAD' => 'view',
             // Counting who a campaign would reach is a read that takes a body; it changes nothing, so reading is enough.
-            $method === 'POST' && $last === 'audience' => 'view',
+            $method === 'POST' && in_array($last, ['audience', 'preview'], true) => 'view',
             $method === 'DELETE' => 'disable',
             // Putting a held-back outcome back in the queue is working the campaign, not creating one.
             $method === 'POST' && $segments[0] === 'conversions' && $last === 'retry' => 'execute',

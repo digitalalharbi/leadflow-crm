@@ -640,6 +640,8 @@ Route::prefix('v1')->group(function () {
             // Everything that brings a project its leads, on one list.
             Route::get('/projects/{uuid}/lead-sources', [ProjectLeadSourceController::class, 'index'])->whereUuid('uuid');
             Route::get('/projects/{uuid}/lead-sources/compare', [ProjectLeadSourceController::class, 'compare'])->whereUuid('uuid');
+            Route::get('/projects/{uuid}/lead-sources/forms', [ProjectLeadSourceController::class, 'forms'])->whereUuid('uuid');
+            Route::post('/projects/{uuid}/lead-sources/mappings/preview', [ProjectLeadSourceController::class, 'previewMapping'])->whereUuid('uuid')->middleware('throttle:30,1');
             Route::get('/projects/{uuid}/lead-sources/mappings', [ProjectLeadSourceController::class, 'mappings'])->whereUuid('uuid');
             Route::post('/projects/{uuid}/lead-sources/mappings', [ProjectLeadSourceController::class, 'storeMapping'])->whereUuid('uuid');
             Route::patch('/projects/{uuid}/lead-sources/mappings/{mapping}', [ProjectLeadSourceController::class, 'updateMapping'])->whereUuid(['uuid', 'mapping']);
@@ -861,6 +863,7 @@ Route::prefix('v1')->group(function () {
             // One board for every channel, its failures, and trying them again.
             Route::get('/integrations/hub', [IntegrationHubController::class, 'show']);
             Route::get('/integrations/hub/failures', [IntegrationHubController::class, 'failures']);
+            Route::get('/integrations/unmapped-forms', [IntegrationHubController::class, 'unmappedForms']);
             Route::post('/integrations/hub/retry', [IntegrationHubController::class, 'retry'])->middleware('throttle:20,1');
             Route::post('/integrations/sync', [IntegrationController::class, 'syncAll']);
             Route::get('/integrations/sync-health', [IntegrationController::class, 'syncHealth']);

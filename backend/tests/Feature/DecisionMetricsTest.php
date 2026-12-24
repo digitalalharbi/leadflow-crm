@@ -34,6 +34,8 @@ class DecisionMetricsTest extends TestCase
     private function lead(array $t, array $attributes = []): Lead
     {
         return $this->asTenant($t['tenant'], function () use ($t, $attributes) {
+            // Created plain, then the history written quietly: whatever a creation hook stamps or resets (the CI queue
+            // runs jobs inline) must not decide what a test says about attempts.
             $lead = (new Lead)->forceFill(array_merge([
                 'full_name' => 'عميل '.random_int(100, 999),
                 'phone_normalized' => '+9665'.random_int(10000000, 99999999),
@@ -42,7 +44,7 @@ class DecisionMetricsTest extends TestCase
                 'assigned_to' => $t['admin']->id,
             ], $attributes));
             $lead->save();
-            $lead->forceFill(['created_at' => now()->subDays(3)])->saveQuietly();
+            $lead->forceFill(array_merge(['created_at' => now()->subDays(3)], $attributes))->saveQuietly();
 
             return $lead->fresh();
         });

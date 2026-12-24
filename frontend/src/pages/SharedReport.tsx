@@ -18,6 +18,7 @@ import { useDocumentTitle } from '@/lib/brand'
 import { Logo } from '@/components/brand'
 import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
 import { platformColor } from '@/components/charts'
+import { tabOf, tabsFor, type SharedTab } from '@/components/reports/sharedTabs'
 import { downloadSharedReport, fetchSharedReport, type SharedReportData } from '@/features/reportShares'
 import type { Branding } from '@/types/api'
 
@@ -43,13 +44,15 @@ export function SharedReportPage() {
   const [draft, setDraft] = useState('')
   // The platform a reader narrowed to; the server answers with that report, the link itself never changes.
   const [platform, setPlatform] = useState('')
+  // A shorter period a reader chose (0 = the link's own); live links only, and never wider than the owner's.
+  const [days, setDays] = useState(0)
 
   // The first answer is a view; the page asking again on its own is not another one.
   const loaded = useRef(false)
 
   const query = useQuery({
-    queryKey: ['shared-report', token, password, platform],
-    queryFn: () => fetchSharedReport(token, password, loaded.current, platform),
+    queryKey: ['shared-report', token, password, platform, days],
+    queryFn: () => fetchSharedReport(token, password, loaded.current, platform, days),
     // Choosing a platform keeps the page on screen while the narrowed report loads.
     placeholderData: keepPreviousData,
     // A link is never out of date: it asks again as often as the owner chose (a minute unless said otherwise).
@@ -104,7 +107,7 @@ export function SharedReportPage() {
     )
   }
 
-  return <ReportView data={result.data} refreshing={query.isFetching} platform={platform} onPlatform={setPlatform} download={{ token, password }} />
+  return <ReportView data={result.data} refreshing={query.isFetching} platform={platform} onPlatform={setPlatform} days={days} onDays={setDays} onRefresh={() => void query.refetch()} download={{ token, password }} />
 }
 
 function Shell({ children, workspace }: { children: React.ReactNode; workspace?: string | null }) {
@@ -121,12 +124,18 @@ function Shell({ children, workspace }: { children: React.ReactNode; workspace?:
 /** The sections that read best side by side take half a row; everything else a whole one. */
 const HALF = new Set(['statement', 'interested', 'qualification', 'visits', 'reservations', 'automation', 'platforms', 'team', 'funnel', 'comparison', 'loss_reasons', 'automation_share'])
 
-export function ReportView({ data, refreshing = false, platform = '', onPlatform, download }: { data: SharedReportData; refreshing?: boolean; platform?: string; onPlatform?: (key: string) => void; download?: { token: string; password?: string } }) {
+export function ReportView({ data, refreshing = false, platform = '', onPlatform, days = 0, onDays, onRefresh, download }: { data: SharedReportData; refreshing?: boolean; platform?: string; onPlatform?: (key: string) => void; days?: number; onDays?: (days: number) => void; onRefresh?: () => void; download?: { token: string; password?: string } }) {
   const { t, i18n } = useTranslation()
   const ctx = useReportCtx(data)
   // A report opens as a page; the same sections can be read one at a time as slides.
   const [mode, setMode] = useState<'page' | 'slides'>(data.report.default_view === 'slides' ? 'slides' : 'page')
   const [slide, setSlide] = useState(0)
+  // Tabs group the sections; only the tabs this report has are offered, the first is where it opens.
+  const tabs = tabsFor(data.sections)
+  const [picked, setPicked] = useState<SharedTab | ''>('')
+  const tab: SharedTab | '' = tabs.length > 1 ? (tabs.includes(picked as SharedTab) ? picked : tabs[0]) : ''
+  // A frozen report keeps its numbers, period and filters: no period, no refresh.
+  const frozen = data.snapshot != null
 
   const render = (section: string) => {
     switch (section) {
@@ -188,7 +197,10 @@ export function ReportView({ data, refreshing = false, platform = '', onPlatform
   // Two half-width sections share a row; one left on its own takes the whole row instead of leaving a hole beside it.
   const spans = new Map<number, 'half' | 'full'>()
   let pending: number | null = null
+  // A tab shows its own sections on screen; print still carries them all.
+  const inTab = (block: (typeof blocks)[number]) => mode !== 'page' || tab === '' || tabOf(block.kind === 'kpi' ? block.sections[0] : block.section) === tab
   blocks.forEach((block, i) => {
+    if (!inTab(block)) return
     if (block.kind === 'section' && HALF.has(block.section)) {
       if (pending === null) pending = i
       else { spans.set(pending, 'half'); spans.set(i, 'half'); pending = null }
@@ -205,7 +217,10 @@ export function ReportView({ data, refreshing = false, platform = '', onPlatform
 
       <header className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <p className="t-caption">{data.workspace.name}</p>
+          <div className="flex items-center gap-2">
+            {data.workspace.logo_url && !platformLook && <img src={data.workspace.logo_url} alt={data.workspace.name ?? ''} className="size-8 rounded-md object-contain" data-testid="shared-logo" />}
+            <p className="t-caption">{data.workspace.name}</p>
+          </div>
           <h1 className="text-[1.5rem] font-extrabold" data-testid="shared-title">{data.report.name}</h1>
         </div>
         <div className="text-end">
@@ -214,17 +229,23 @@ export function ReportView({ data, refreshing = false, platform = '', onPlatform
             <Printer className="size-3.5" aria-hidden />
             {t('share.public.savePdf')}
           </button>
+          {!frozen && onRefresh && (
+            <button type="button" onClick={onRefresh} title={t('share.public.refresh')} aria-label={t('share.public.refresh')} className="pressable mb-1 ms-1 inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-semibold ring-1 ring-inset ring-[var(--color-border-strong)] hover:bg-[var(--color-chrome-fill)] print:hidden" data-testid="shared-refresh">
+              <RefreshCw className={cn('size-3.5', refreshing && 'animate-spin')} aria-hidden />
+              {t('share.public.refresh')}
+            </button>
+          )}
           {download && data.report.allow_download && (
             <span className="mb-1 ms-1 inline-flex gap-1 print:hidden" data-testid="shared-download">
               {(['xlsx', 'csv'] as const).map((format) => (
-                <button key={format} type="button" onClick={() => void downloadSharedReport(download.token, format, download.password, platform)} title={t('share.public.download', { format: format.toUpperCase() })} aria-label={t('share.public.download', { format: format.toUpperCase() })} className="pressable inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-semibold ring-1 ring-inset ring-[var(--color-border-strong)] hover:bg-[var(--color-chrome-fill)]" data-testid={`shared-download-${format}`}>
+                <button key={format} type="button" onClick={() => void downloadSharedReport(download.token, format, download.password, platform, days)} title={t('share.public.download', { format: format.toUpperCase() })} aria-label={t('share.public.download', { format: format.toUpperCase() })} className="pressable inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-semibold ring-1 ring-inset ring-[var(--color-border-strong)] hover:bg-[var(--color-chrome-fill)]" data-testid={`shared-download-${format}`}>
                   <Download className="size-3.5" aria-hidden />
                   {format.toUpperCase()}
                 </button>
               ))}
             </span>
           )}
-          <p className="t-caption tabular-nums" data-testid="shared-period">{data.report.from} → {data.report.to} · {t('share.public.live')}</p>
+          <p className="t-caption tabular-nums" data-testid="shared-period">{data.report.from} → {data.report.to} · {frozen ? t('share.public.frozen') : t('share.public.live')}</p>
           {data.report.previous && <p className="t-caption tabular-nums" data-testid="shared-previous-period">{t('reportView.comparedWith', { from: data.report.previous.from, to: data.report.previous.to })}</p>}
         </div>
       </header>
@@ -239,6 +260,23 @@ export function ReportView({ data, refreshing = false, platform = '', onPlatform
           options={data.report.platform_options!.map((k) => ({ key: k, label: t(`platforms.${k}`, { defaultValue: k }), color: platformColor(k) }))}
           className="print:hidden"
         />
+      )}
+
+      {/* One bar: the period and the refresh belong to a live link only, and only within what the owner allows. */}
+      {!frozen && onDays && (data.report.period_options?.length ?? 0) > 1 && (
+        <div className="flex flex-wrap items-center gap-2 print:hidden" data-testid="shared-bar">
+          <OptionChips
+            label={t('share.public.period')}
+            testId="shared-days"
+            value={String(days || data.report.period_picked || data.report.days)}
+            onChange={(key) => { onDays(Number(key) === data.report.days ? 0 : Number(key)); setSlide(0) }}
+            options={data.report.period_options!.map((d) => ({ key: String(d), label: t('share.public.days', { count: d }) }))}
+          />
+        </div>
+      )}
+
+      {tabs.length > 1 && mode === 'page' && (
+        <OptionChips label={t('share.public.tabs.label')} testId="shared-tabs" value={tab} onChange={(key) => setPicked(key as SharedTab)} options={tabs.map((k) => ({ key: k, label: t(`share.public.tabs.${k}`) }))} className="print:hidden" />
       )}
 
       {blocks.length > 1 && (
@@ -265,7 +303,7 @@ export function ReportView({ data, refreshing = false, platform = '', onPlatform
         }}
       >
         {blocks.map((block, index) => {
-          const hidden = mode === 'slides' && index !== slide ? 'hidden print:block' : ''
+          const hidden = (mode === 'slides' && index !== slide) || !inTab(block) ? 'hidden print:block' : ''
 
           return block.kind === 'kpi' ? (
             // Consecutive figures flow as one grid, whatever mix of volume, cost and revenue they are.
@@ -273,7 +311,7 @@ export function ReportView({ data, refreshing = false, platform = '', onPlatform
               {block.sections.map((section) => <KpiCards key={section} ctx={ctx} section={section as 'kpi_volume'} />)}
             </div>
           ) : (
-            <div key={block.section} data-section={block.section} className={cn('min-w-0', (mode === 'slides' || spans.get(index) !== 'half') && 'lg:col-span-2', hidden)}>{render(block.section)}</div>
+            <div key={block.section} data-section={block.section} className={cn('min-w-0', (mode === 'slides' || !inTab(block) || spans.get(index) !== 'half') && 'lg:col-span-2', hidden)}>{render(block.section)}</div>
           )
         })}
       </div>

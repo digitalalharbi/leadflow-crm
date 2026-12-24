@@ -333,7 +333,8 @@ export default {
       gone: 'هذا الرابط غير متاح', goneHint: 'ربما أُوقف أو لم يعد صحيحًا.',
       generated: 'حُدّثت الأرقام {{when}}',
       savePdf: 'حفظ التقرير PDF', download: 'تنزيل {{format}}',
-      view: 'العرض', page: 'صفحة', slides: 'شرائح', platform: 'المنصة', allPlatforms: 'الكل', prev: 'السابق', next: 'التالي',
+      view: 'العرض', page: 'صفحة', period: 'الفترة', days: '{{count}} يوم', refresh: 'تحديث', frozen: 'نسخة مجمّدة',
+      tabs: { label: 'الأقسام', summary: 'الملخص', campaigns: 'الحملات', sources: 'المصادر والروابط', pages: 'الصفحات والنماذج', quality: 'الجودة والمبيعات', team: 'الفريق', details: 'التفاصيل' }, slides: 'شرائح', platform: 'المنصة', allPlatforms: 'الكل', prev: 'السابق', next: 'التالي',
     },
   },
   revenue: {

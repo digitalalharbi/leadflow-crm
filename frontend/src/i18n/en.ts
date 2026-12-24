@@ -3207,7 +3207,7 @@ export default {
       response_fast: 'First contact is quick: median {{median}} minutes against a target of {{target}}.',
       biggest_leak: 'The biggest leak is between "{{from}}" and "{{to}}": {{lost}}% of leads are lost there.',
     },
-    tabs: { overview: 'Overview', marketing: 'Marketing + sales', quality: 'Sales quality', weekly: 'Weekly reports', campaigns: 'Campaigns', platforms: 'Platforms', team: 'Sales team', lost: 'Lost reasons', drivers: 'Conversion drivers', intel: 'Sales intelligence', real_estate: 'Real estate', decision: 'Decision metrics', share: 'Live sharing' },
+    groups: { summary: 'Summary', performance: 'Performance', sources: 'Sources and campaigns', sales: 'Sales and quality' }, tabs: { overview: 'Overview', marketing: 'Marketing + sales', quality: 'Sales quality', weekly: 'Weekly reports', campaigns: 'Campaigns', platforms: 'Platforms', team: 'Sales team', lost: 'Lost reasons', drivers: 'Conversion drivers', intel: 'Sales intelligence', real_estate: 'Real estate', decision: 'Decision metrics', share: 'Live sharing' },
     teamHint: 'Measurements per owner — not a ranking of people',
     lostHint: 'Largest reason first — that is the one to fix',
     noLost: 'No lost deals in this period',

@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { expect, test } from '@playwright/test'
 import { ALPHA } from '../fixtures/data'
-import { signInAs } from '../fixtures/pages'
+import { signInAs, openReportTab } from '../fixtures/pages'
 import { resetFixtures } from '../fixtures/seed'
 
 /** The leads already carry campaigns; the hourly job turns them into rows. */
@@ -124,7 +124,7 @@ test.describe('الحملات — the campaign command center', () => {
 
   test('reports join marketing and sales, by platform, project and company', async ({ page }) => {
     await page.goto('/reports')
-    await page.getByTestId('tab-marketing').click()
+    await openReportTab(page, 'marketing')
 
     const tab = page.getByTestId('marketing-sales')
     const board = tab.getByTestId('marketing-board')
@@ -137,7 +137,7 @@ test.describe('الحملات — the campaign command center', () => {
 
   test('the reports agent writes a weekly report that says where its numbers came from', async ({ page }) => {
     await page.goto('/reports')
-    await page.getByTestId('tab-weekly').click()
+    await openReportTab(page, 'weekly')
     await page.getByTestId('generate-report').click()
 
     await page.getByTestId('weekly-report-card').first().click()
@@ -148,7 +148,7 @@ test.describe('الحملات — the campaign command center', () => {
   test('a project opens into its own campaigns, priced and qualified', async ({ page }) => {
     await page.goto('/projects')
     await page.locator('a[href^="/projects/"]').first().click()
-    await page.getByTestId('tab-campaigns').click()
+    await openReportTab(page, 'campaigns')
 
     const cards = page.getByTestId('project-campaign-cards').getByTestId('campaign-card')
     await expect(cards.first()).toBeVisible()
@@ -160,7 +160,7 @@ test.describe('الحملات — the campaign command center', () => {
 
   test('the sales-quality report drills from platform to creative', async ({ page }) => {
     await page.goto('/reports')
-    await page.getByTestId('tab-quality').click()
+    await openReportTab(page, 'quality')
     const report = page.getByTestId('quality-report')
     await expect(report.getByTestId('quality-board').locator('[data-testid^="ranked-row-"]').first()).toBeVisible()
 

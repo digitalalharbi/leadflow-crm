@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { apiLogin } from '../fixtures/api'
 import { ALPHA } from '../fixtures/data'
-import { signInAs } from '../fixtures/pages'
+import { signInAs, openReportTab } from '../fixtures/pages'
 import { resetFixtures } from '../fixtures/seed'
 
 /** A report behind a link: live, lockable, revocable, and showing only what its sections allow. */
@@ -25,7 +25,7 @@ test.describe('Live shared reports', () => {
   test('a manager builds a client report in three steps, and the link opens without signing in', async ({ page, browser }) => {
     await signInAs(page, ALPHA.admin.email)
     await page.goto('/reports')
-    await page.getByTestId('tab-share').click()
+    await openReportTab(page, 'share')
     await page.getByTestId('new-share').click()
 
     await page.getByTestId('share-name').fill('تقرير العميل')
@@ -73,7 +73,7 @@ test.describe('Live shared reports', () => {
   test('a password is asked for, and the report opens only with it', async ({ page, browser }) => {
     await signInAs(page, ALPHA.admin.email)
     await page.goto('/reports')
-    await page.getByTestId('tab-share').click()
+    await openReportTab(page, 'share')
     await page.getByTestId('new-share').click()
     await page.getByTestId('share-name').fill('تقرير محمي')
     await page.getByTestId('share-password').fill('pass-1234')
@@ -101,7 +101,7 @@ test.describe('Live shared reports', () => {
   test('revoking closes the link, and a new link opens the report again', async ({ page, browser }) => {
     await signInAs(page, ALPHA.admin.email)
     await page.goto('/reports')
-    await page.getByTestId('tab-share').click()
+    await openReportTab(page, 'share')
     await page.getByTestId('new-share').click()
     await page.getByTestId('share-name').fill('تقرير يُوقف')
     await page.getByTestId('share-save').click()
@@ -133,7 +133,7 @@ test.describe('Live shared reports', () => {
   test('opens are counted and shown beside the link', async ({ page, browser }) => {
     await signInAs(page, ALPHA.admin.email)
     await page.goto('/reports')
-    await page.getByTestId('tab-share').click()
+    await openReportTab(page, 'share')
     await page.getByTestId('new-share').click()
     await page.getByTestId('share-name').fill('تقرير يُعدّ')
     await page.getByTestId('share-save').click()
@@ -146,7 +146,7 @@ test.describe('Live shared reports', () => {
     await context.close()
 
     await page.reload()
-    await page.getByTestId('tab-share').click()
+    await openReportTab(page, 'share')
     const card = page.getByTestId(`share-${mine.id}`)
     await expect(card.getByTestId('share-views')).not.toContainText('لم يُفتح')
     await expect(card.getByTestId('share-last')).toContainText('آخر فتح')

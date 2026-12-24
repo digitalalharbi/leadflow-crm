@@ -1,6 +1,6 @@
 import { apiGet, apiPatch } from '@/lib/api'
 
-export type AlertCategory = 'new_lead' | 'interested_lead' | 'hot_lead' | 'visit_requested' | 'reservation_intent' | 'sla_breach' | 'automation_failure' | 'high_value' | 'tracking_failure' | 'budget_anomaly' | 'appointment' | 'task_due' | 'reservation' | 'sale' | 'integration_failure'
+export type AlertCategory = 'new_lead' | 'interested_lead' | 'hot_lead' | 'visit_requested' | 'reservation_intent' | 'sla_breach' | 'automation_failure' | 'high_value' | 'tracking_failure' | 'budget_anomaly' | 'appointment' | 'task_due' | 'reservation' | 'sale' | 'integration_failure' | 'customer_reply' | 'approval_needed'
 export type SnoozePreset = '1h' | '4h' | 'tomorrow' | 'off'
 export type AlertMode = 'instant' | 'daily' | 'weekly' | 'off'
 export type DigestKind = 'daily_sales' | 'weekly_marketing' | 'weekly_executive' | 'monthly_executive'

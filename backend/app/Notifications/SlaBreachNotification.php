@@ -25,11 +25,21 @@ class SlaBreachNotification extends Notification implements ShouldQueue
 
     public const ESCALATE = 'escalate';
 
+    /** The contact sequence tried the lead as many times as it was allowed to and nobody answered. */
+    public const EXHAUSTED = 'exhausted';
+
+    /** Nobody owns the lead and the first-contact target has passed: told to the managers. */
+    public const UNASSIGNED = 'unassigned';
+
+    /** The lead's own first-contact deadline (its project, source and priority counted) passed with nobody having reached out. */
+    public const DEADLINE = 'deadline';
+
     public function __construct(
         public Lead $lead,
         /** `remind` to the owner, `escalate` to the people above them. */
         public string $stage,
         public int $ageMinutes,
+        public int $attempts = 0,
     ) {}
 
     public function alertCategory(): ?string
@@ -46,18 +56,26 @@ class SlaBreachNotification extends Notification implements ShouldQueue
 
     public function toDatabase(?object $notifiable): array
     {
-        $title = $this->stage === self::ESCALATE
-            ? 'تصعيد: عميل بلا تواصل'
-            : 'تذكير: عميل ينتظر أول تواصل';
+        $title = match ($this->stage) {
+            self::EXHAUSTED => 'تعذّر الوصول لعميل',
+            self::ESCALATE => 'تصعيد: عميل بلا تواصل',
+            self::UNASSIGNED => 'عميل بلا مسؤول تجاوز المهلة',
+            self::DEADLINE => 'تجاوز مهلة أول تواصل',
+            default => 'تذكير: عميل ينتظر أول تواصل',
+        };
 
         /*
          * The name and the number, because the point of this is that somebody
          * picks up the phone — not that they open the product, find the lead,
          * and then pick up the phone.
          */
-        $body = $this->stage === self::ESCALATE
-            ? "{$this->lead->full_name} مضى عليه {$this->ageMinutes} دقيقة دون تواصل من المندوب."
-            : "{$this->lead->full_name} ينتظر أول تواصل منذ {$this->ageMinutes} دقيقة.";
+        $body = match ($this->stage) {
+            self::EXHAUSTED => "{$this->lead->full_name}: {$this->attempts} محاولات اتصال بلا رد.",
+            self::ESCALATE => "{$this->lead->full_name} مضى عليه {$this->ageMinutes} دقيقة دون تواصل من المندوب.",
+            self::DEADLINE => "{$this->lead->full_name} فاتت مهلة أول تواصل بـ{$this->ageMinutes} دقيقة".($this->lead->assignee ? " — المسؤول: {$this->lead->assignee->name}." : '.'),
+            self::UNASSIGNED => "{$this->lead->full_name} ما انسند لأحد منذ {$this->ageMinutes} دقيقة — وزّعه أو خذه بنفسك.",
+            default => "{$this->lead->full_name} ينتظر أول تواصل منذ {$this->ageMinutes} دقيقة.",
+        };
 
         return [
             'type' => 'sla',

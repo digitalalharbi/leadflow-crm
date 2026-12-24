@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\IntegrationProvider;
 use App\Models\Appointment;
+use App\Models\ConversionExport;
 use App\Models\EmailDelivery;
 use App\Models\FollowUp;
 use App\Models\Integration;
@@ -36,12 +37,13 @@ class ListQueryCountTest extends TestCase
         '/api/v1/projects', '/api/v1/companies', '/api/v1/users', '/api/v1/notifications', '/api/v1/pipeline', '/api/v1/work/next',
         '/api/v1/campaigns', '/api/v1/message-templates', '/api/v1/email-messages', '/api/v1/partners', '/api/v1/automation/rules',
         '/api/v1/leads/overview', '/api/v1/dashboard', '/api/v1/audit', '/api/v1/report-shares', '/api/v1/properties',
-        '/api/v1/tracking/links', '/api/v1/message-campaigns',
+        '/api/v1/tracking/links', '/api/v1/message-campaigns', '/api/v1/data-quality',
         // Boards and hubs: each one reads a handful of aggregates and must not grow with the rows behind them.
         '/api/v1/integrations/sync-health', '/api/v1/integrations/hub', '/api/v1/integrations/hub/failures', '/api/v1/my-day', '/api/v1/my-day/team',
         '/api/v1/tasks/board', '/api/v1/pipeline/forecast', '/api/v1/reports/boards?sections[]=platforms&sections[]=campaigns&sections[]=sources&sections[]=loss_reasons&sections[]=team&sections[]=funnel', '/api/v1/reports/insights', '/api/v1/reports/drivers',
         '/api/v1/reports/marketing-sales', '/api/v1/reports/quality', '/api/v1/reports/campaign-quality', '/api/v1/reports/performance',
         '/api/v1/reports/sales-performance', '/api/v1/reports/sales-intelligence', '/api/v1/reports/sales-team',
+        '/api/v1/conversions/ledger', '/api/v1/conversions/health',
     ];
 
     private int $seq = 0;
@@ -58,6 +60,7 @@ class ListQueryCountTest extends TestCase
                 LeadMessage::create(['lead_id' => $lead->id, 'direction' => 'inbound', 'channel' => 'whatsapp', 'provider' => 'x', 'provider_message_id' => 'm'.$n, 'message_type' => 'text', 'body' => 'hi', 'status' => 'delivered']);
                 LeadActivity::create(['lead_id' => $lead->id, 'user_id' => $rep->id, 'type' => 'called', 'description' => 'x']);
                 Task::create(['lead_id' => $lead->id, 'assigned_to' => $rep->id, 'created_by' => $rep->id, 'title' => 't', 'due_at' => now()->addDay(), 'status' => 'open']);
+                ConversionExport::create(['lead_id' => $lead->id, 'project_id' => $project->id, 'platform' => 'meta', 'event' => 'won', 'event_id' => ConversionExport::eventIdFor((int) $t['tenant']->id, (int) $lead->id, 'meta', 'won'), 'occurred_at' => now(), 'status' => 'sent']);
                 Appointment::create(['lead_id' => $lead->id, 'project_id' => $project->id, 'assigned_to' => $rep->id, 'created_by' => $rep->id, 'scheduled_at' => now()->addDay(), 'status' => 'scheduled']);
                 $this->growChannels($n);
             }

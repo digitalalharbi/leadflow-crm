@@ -19,9 +19,7 @@ class WhatsappManager
 {
     public function __construct(
         private TenantContext $context,
-        private WhatsappCloudProvider $cloud,
-        private MockWhatsappProvider $mock,
-        private WslaWhatsappProvider $wsla,
+        private WhatsappProviderRegistry $registry,
     ) {}
 
     /** The current tenant's WhatsApp integration, if one has been created. */
@@ -55,11 +53,20 @@ class WhatsappManager
 
     public function providerFor(Integration $integration): WhatsappProviderInterface
     {
-        if (! $this->isLive($integration)) {
-            return $this->mock;
-        }
+        return $this->registry->adapter($this->registry->keyFor($integration, $this->isLive($integration)));
+    }
 
-        return $this->usesWsla($integration) ? $this->wsla : $this->cloud;
+    /** What the workspace's WhatsApp is, can do and is waiting for: provider, state and capability flags. */
+    public function describe(?Integration $integration = null): array
+    {
+        $integration ??= $this->integration();
+
+        return $this->registry->describe($integration, $this->isLive($integration), $this->canSend($integration));
+    }
+
+    public function registry(): WhatsappProviderRegistry
+    {
+        return $this->registry;
     }
 
     /**

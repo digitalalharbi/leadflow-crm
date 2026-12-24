@@ -2,12 +2,14 @@
 
 namespace App\Domain\Reports;
 
+use App\Domain\Analytics\DecisionMetrics;
 use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Campaigns\CampaignRevenue;
 use App\Domain\Conversions\ConversionHealth;
 use App\Domain\Insights\Recommendations;
 use App\Domain\Leads\InterestSlaStats;
 use App\Domain\Partners\CommissionLedger;
+use App\Domain\RealEstate\RealEstateReport;
 use App\Domain\Sales\RepPerformance;
 use App\Domain\Sales\SalesFilters;
 use App\Domain\Sales\SalesIntelligence;
@@ -124,6 +126,8 @@ class LiveReport
                     $window['from'], $window['to'], $share->compare ? $window['prev_from'] : null, $share->compare ? $window['prev_to'] : null,
                     (string) ($share->filters['group'] ?? 'platform'), $this->breakdownFilters($share), $money, $earnings, $chosen[$section] ?? null,
                 )],
+                'real_estate' => $out + ['real_estate' => $this->realEstate($share, $window, $money, $earnings, $chosen[$section] ?? null)],
+                'decision_metrics' => $out + ['decision_metrics' => $this->decision($share, $window, $money, $earnings, $chosen[$section] ?? null)],
                 'statement' => $out + ['statement' => $this->statement($share, $window)],
                 'insights', 'recommendations' => $this->findings($out, $share, $section, $window, $money, $currency, $audience),
                 default => $out,
@@ -260,6 +264,28 @@ class LiveReport
         return $known->isEmpty() ? null : (float) $known->sum();
     }
 
+    /**
+     * The decision metrics of the window's cohort, by the one definition (`DecisionMetrics`). Cost figures come only with
+     * the cost section and revenue only with the revenue section; an owner's choice of figures only narrows.
+     *
+     * @param  list<string>|null  $metrics
+     * @return array<string,mixed>
+     */
+    private function decision(ReportShare $share, array $window, bool $money, bool $earnings, ?array $metrics): array
+    {
+        $engine = $this->revenue($share, $window['from'], $window['to']);
+        $spend = $this->spend($share, $window['from'], $window['to']);
+        $terms = ['from' => $window['from']->toDateString(), 'to' => $window['to']->toDateString(), 'timezone' => (string) ($share->tenant?->settings?->timezone ?: 'UTC'), 'currency' => $share->tenant?->settings?->currency ?? 'SAR'];
+        $out = DecisionMetrics::summary($this->leads($share, $window), $spend !== null && $spend > 0 ? $spend : null, (bool) ($engine['totals']['mixed_currencies'] ?? false), $money, $earnings, $terms);
+
+        if ($metrics !== null) {
+            $out['metrics'] = array_intersect_key($out['metrics'], array_flip($metrics));
+            $out['counts'] = array_intersect_key($out['counts'], array_flip(array_merge($metrics, ['eligible'])));
+        }
+
+        return $out;
+    }
+
     private const KPI_KEYS = [
         'kpi_volume' => ['leads', 'interested', 'visits', 'reservations', 'won'],
         // A cost nobody has entered is null — a dash on the page, not a zero.
@@ -361,6 +387,39 @@ class LiveReport
                 ? $pick(SalesIntelligence::figures($this->salesFilters($share, $window, true)->cohort(), $money ? $this->spend($share, $window['prev_from'], $window['prev_to']) : null, $money, $earnings))
                 : null,
         ];
+    }
+
+    /**
+     * The real-estate sales report inside a shared or saved report: the same engine as the analytics screen.
+     * The cost and value blocks exist only when their sections are on; a chosen subset hides the rest server-side.
+     *
+     * @param  list<string>|null  $metrics
+     * @return array<string,mixed>
+     */
+    private function realEstate(ReportShare $share, array $window, bool $money, bool $earnings, ?array $metrics): array
+    {
+        $data = RealEstateReport::build(
+            $this->salesFilters($share, $window), $money ? $this->spend($share, $window['from'], $window['to']) : null, $money, $earnings,
+        );
+
+        // Confirmed figures follow the same permissions as the rest of the money: removed from the data, not only hidden.
+        if (! $money) {
+            unset($data['confirmed']['cost']);
+        }
+
+        if (! $earnings) {
+            unset($data['confirmed']['revenue']);
+            unset($data['money']['reserved_value'], $data['money']['revenue'], $data['money']['unpriced_sales']);
+            $strip = fn (array $rows) => array_map(fn (array $row) => array_diff_key($row, array_flip(['revenue', 'avg_deal', 'reserved_value'])), $rows);
+            $data['sources'] = $strip($data['sources']);
+            $data['projects'] = $strip($data['projects']);
+        }
+
+        if (empty($data['confirmed'])) {
+            unset($data['confirmed']);
+        }
+
+        return $metrics === null ? $data : array_intersect_key($data, array_flip($metrics) + ['stall_days' => 1]);
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Integrations\MetaOAuth;
+use App\Domain\Integrations\RejectedDeliveries;
 use App\Http\Controllers\Controller;
 use App\Jobs\ProcessMetaLeadgen;
 use Illuminate\Http\Request;
@@ -19,7 +20,7 @@ class MetaLeadgenController extends Controller
     /** More changes than this in one delivery is not how Meta batches. */
     private const MAX_CHANGES = 100;
 
-    public function __construct(private readonly MetaOAuth $oauth) {}
+    public function __construct(private readonly MetaOAuth $oauth, private readonly RejectedDeliveries $rejected) {}
 
     /** Meta's subscription handshake. */
     public function verify(Request $request)
@@ -45,6 +46,11 @@ class MetaLeadgenController extends Controller
 
         // Checked against the raw bytes, before anything in the body is believed.
         if (! $this->oauth->verifyDelivery($raw, $request->header('X-Hub-Signature-256'))) {
+            // Counted for the workspace that owns the named Page, if exactly one does; otherwise nothing is written.
+            if (($integration = $this->rejected->forMetaBody($raw)) !== null) {
+                $this->rejected->note($integration);
+            }
+
             return response('Invalid signature.', 403);
         }
 

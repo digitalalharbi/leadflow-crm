@@ -39,9 +39,7 @@ class EmailCommissioningTest extends TestCase
 
     public function test_a_server_that_refuses_and_missing_dkim_both_show_and_nothing_turns_live(): void
     {
-        $this->actingAs($this->t['admin'])->patchJson('/api/v1/integrations/email', [
-            'host' => '127.0.0.1', 'port' => 1, 'username' => 'u', 'password' => 'p-p-p-p-p', 'from_address' => 'sales@example.test',
-        ])->assertOk();
+        $this->legacySmtp($this->t['tenant']);
 
         $data = $this->actingAs($this->t['admin'])->postJson('/api/v1/readiness/email/commission')->assertOk()->json('data');
         $steps = collect($data['result']['steps'])->keyBy('key');

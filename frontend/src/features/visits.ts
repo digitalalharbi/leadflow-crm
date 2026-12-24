@@ -1,4 +1,4 @@
-import { apiGetPaginated, apiPost } from '@/lib/api'
+import { ApiError, apiGet, apiGetPaginated, apiPatch, apiPost } from '@/lib/api'
 
 export type VisitStatus = 'requested' | 'confirmed' | 'rescheduled' | 'completed' | 'no_show' | 'cancelled'
 export type VisitOutcome = 'interested' | 'follow_up' | 'reservation' | 'lost'
@@ -33,7 +33,19 @@ export function fetchVisits(bucket: VisitBucket, page = 1) {
   return apiGetPaginated<Visit[]>('/appointments', { ...query, page, per_page: 20 })
 }
 
-export function moveVisit(id: string, payload: { to: VisitStatus; scheduled_at?: string; reason?: string }) {
+/** What a booking collides with: the same person, the same unit, or a project already full in that window. */
+export type VisitConflictKind = 'rep' | 'unit' | 'capacity'
+export interface VisitConflict { kind: VisitConflictKind; appointment_id: string | null; at: string | null }
+
+/** The collisions a 409 carries, or null when the error is something else. */
+export function visitConflictsOf(error: unknown): VisitConflict[] | null {
+  if (!(error instanceof ApiError) || error.status !== 409) return null
+  const list = (error.errors as unknown as { conflicts?: VisitConflict[] } | null)?.conflicts
+
+  return Array.isArray(list) && list.length > 0 ? list : null
+}
+
+export function moveVisit(id: string, payload: { to: VisitStatus; scheduled_at?: string; reason?: string; override_conflicts?: boolean }) {
   return apiPost<{ appointment: Visit }>(`/appointments/${id}/transition`, payload)
 }
 
@@ -61,4 +73,22 @@ export function fetchReservations(bucket: 'open' | 'all', page = 1) {
 
 export function actOnReservation(id: string, action: 'confirm' | 'cancel' | 'convert', payload: { reason?: string; deal_value?: number } = {}) {
   return apiPost<{ reservation: Reservation }>(`/reservations/${id}/${action}`, payload)
+}
+
+/** The visits with a time inside a window of days, optionally one person's: what the calendar draws. */
+export function fetchVisitsRange(from: string, to: string, assignee = '') {
+  return apiGetPaginated<Visit[]>('/appointments', { from, to, assignee: assignee || undefined, per_page: 100 })
+}
+
+/** Hand a visit to somebody else. A busy diary answers 409 with what it collides with. */
+export function assignVisit(id: string, assignedTo: string, overrideConflicts = false) {
+  return apiPatch<{ appointment: Visit }>(`/appointments/${id}`, { assigned_to: assignedTo, override_conflicts: overrideConflicts || undefined })
+}
+
+/** A visit as the month grid draws it: its moment and status, nothing more. */
+export interface CalendarVisit { id: string; at: string | null; status: VisitStatus }
+
+/** The thin rows behind the month's chips: every visit with a time in a window of at most two months. */
+export function fetchVisitsCalendar(from: string, to: string, assignee = '') {
+  return apiGet<{ visits: CalendarVisit[]; truncated: boolean }>('/appointments/calendar', { from, to, assignee: assignee || undefined })
 }

@@ -1,5 +1,6 @@
 import { apiGet, apiPost } from '@/lib/api'
 import type { IntegrationState } from '@/features/integrationState'
+import type { ProviderStatus } from '@/features/platformApps'
 
 /**
  * Is this deployment live, and what is it waiting for.
@@ -66,6 +67,8 @@ export interface ReadinessReport {
   /** Every row on the screen, counted by rung. */
   ladder: Record<IntegrationState, number>
   items: ReadinessItem[]
+  /** Each provider's app and the AI service, from what the console holds right now. */
+  providers?: Array<{ provider: string; status: ProviderStatus }>
   infrastructure: InfraItem[]
   infrastructure_summary: Partial<Record<InfraState, number>>
   summary: Record<ReadinessStatus, number>

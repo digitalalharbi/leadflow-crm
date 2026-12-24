@@ -95,6 +95,113 @@ class SlaSweeper
         return $counts;
     }
 
+    /**
+     * Leads nobody owns, left past the first-contact target: the managers are told, once each.
+     *
+     * Measured in the workspace's working minutes against the project's target, the same clock a rep's lead runs
+     * on. The lead keeps showing in the unassigned queue; this is only the rung that makes a person look at it,
+     * with the reason distribution could not place it. Returns how many managers' alerts were raised for leads.
+     */
+    public function escalateUnassigned(Tenant $tenant): int
+    {
+        $settings = $tenant->settings;
+
+        if (! $settings) {
+            return 0;
+        }
+
+        $this->context->set($tenant);
+        $hours = BusinessHours::for($settings);
+        $workspaceTarget = (int) ($settings->first_contact_target_minutes ?: 30);
+        $escalated = 0;
+
+        $leads = Lead::query()
+            ->whereNull('history_imported_at')
+            ->whereNull('assigned_to')
+            ->whereNull('unassigned_escalated_at')
+            ->whereNull('first_contact_at')
+            ->whereNotIn('status', array_map(fn (LeadStatus $s) => $s->value, array_filter(LeadStatus::cases(), fn (LeadStatus $s) => $s->isClosed())))
+            ->with(['project:id,automation_settings,scoring'])
+            ->orderByDesc('created_at')
+            ->limit(500)
+            ->get();
+
+        foreach ($leads as $lead) {
+            $lead->setRelation('tenant', $tenant);
+            $age = $hours->minutesBetween($lead->created_at, now());
+
+            if ($age < ProjectSettings::firstContactTarget($lead, $workspaceTarget)) {
+                continue;
+            }
+
+            $lead->forceFill(['unassigned_escalated_at' => now()])->saveQuietly();
+            $this->activities->log($lead, ActivityType::NoteAdded, null,
+                "عميل بلا مسؤول بعد {$age} دقيقة — تم إبلاغ الإدارة",
+                ['by' => 'sla', 'sla' => 'unassigned', 'age_minutes' => $age, 'reason' => $lead->unassigned_reason]);
+            $this->tell($this->management($lead), $lead, SlaBreachNotification::UNASSIGNED, $age);
+            $escalated++;
+        }
+
+        return $escalated;
+    }
+
+    /**
+     * The lead's own first-contact deadline passed and nobody has reached out: the managers are told, once.
+     *
+     * The deadline is the lead's own ({@see FirstContactDeadline}: workspace, project, source and priority, in working
+     * minutes), not a workspace-wide number. The escalation fence is `sla_escalated_at`, claimed with a conditional
+     * update, so this sweep, the age-based rung above and a retried or racing run say it once between them. Rules only.
+     *
+     * @return int how many leads were escalated by this run
+     */
+    public function escalateMissedDeadlines(Tenant $tenant): int
+    {
+        $settings = $tenant->settings;
+
+        if (! $settings) {
+            return 0;
+        }
+
+        $this->context->set($tenant);
+        $escalated = 0;
+
+        $leads = Lead::query()
+            ->whereNull('history_imported_at')
+            ->whereNull('first_contact_at')
+            ->whereNull('sla_escalated_at')
+            ->whereNotNull('assigned_to')
+            ->whereIn('status', [LeadStatus::New->value, LeadStatus::Contacted->value])
+            ->with(['project:id,automation_settings,scoring', 'assignee'])
+            ->orderBy('created_at')
+            ->limit(500)
+            ->get();
+
+        foreach ($leads as $lead) {
+            $lead->setRelation('tenant', $tenant);
+            $deadline = FirstContactDeadline::for($lead, $settings);
+
+            if ($deadline === null || $deadline['state'] !== 'breached') {
+                continue;
+            }
+
+            // The first to move the fence owns the announcement; a second run finds it gone.
+            $claimed = Lead::query()->whereKey($lead->id)->whereNull('sla_escalated_at')->update(['sla_escalated_at' => now()]);
+
+            if ($claimed !== 1) {
+                continue;
+            }
+
+            $late = abs($deadline['minutes_left']);
+            $this->activities->log($lead, ActivityType::NoteAdded, null,
+                "فاتت مهلة أول تواصل ({$deadline['target_minutes']} دقيقة) — تم إبلاغ الإدارة",
+                ['by' => 'sla', 'sla' => 'deadline', 'target_minutes' => $deadline['target_minutes'], 'late_minutes' => $late, 'basis' => $deadline['basis']]);
+            $this->tell($this->management($lead), $lead, SlaBreachNotification::DEADLINE, $late);
+            $escalated++;
+        }
+
+        return $escalated;
+    }
+
     private function maybeRemind(Lead $lead, $settings, int $age): int
     {
         $after = (int) $settings->sla_remind_after_minutes;

@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\RealEstate\VisitConflict;
 use App\Domain\Visits\VisitWorkflow;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AppointmentResource;
 use App\Models\Appointment;
 use App\Models\Lead;
 use App\Models\Property;
+use App\Models\User;
 use App\Support\ApiResponse;
+use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -29,6 +32,8 @@ class AppointmentController extends Controller
     {
         $this->authorize('viewAny', Lead::class);
 
+        $request->validate(['from' => ['nullable', 'date'], 'to' => ['nullable', 'date'], 'assignee' => ['nullable', 'uuid']]);
+
         $appointments = Appointment::query()
             ->with(['lead:id,uuid,full_name,phone,status', 'assignee:id,uuid,name', 'project:id,uuid,name', 'property:id,uuid,title'])
             ->when($request->filled('lead_id'), fn ($q) => $q->whereHas('lead',
@@ -39,6 +44,10 @@ class AppointmentController extends Controller
             // Done, and nobody has said what came of it.
             ->when($request->input('bucket') === 'needs_result', fn ($q) => $q->where(fn ($w) => $w->where('status', Appointment::COMPLETED)->whereNull('outcome')))
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->input('status')))
+            // A calendar window: the visits with a time between two days, optionally one person's.
+            ->when($request->filled('from'), fn ($q) => $q->where('scheduled_at', '>=', Carbon::parse($request->input('from'))->startOfDay()))
+            ->when($request->filled('to'), fn ($q) => $q->where('scheduled_at', '<=', Carbon::parse($request->input('to'))->endOfDay()))
+            ->when($request->filled('assignee'), fn ($q) => $q->whereHas('assignee', fn ($u) => $u->where('uuid', $request->input('assignee'))))
             // A rep sees their own meetings unless they are allowed all leads.
             ->when(! $request->user()->seesAllLeads(),
                 fn ($q) => $q->where('assigned_to', $request->user()->id))
@@ -51,6 +60,33 @@ class AppointmentController extends Controller
         return ApiResponse::paginated($appointments, AppointmentResource::class);
     }
 
+    /**
+     * What the month and day views draw: one thin row per visit with a time inside a window of at most 62 days
+     * (its moment, status and who holds it), under the same visibility as the list. Thin on purpose: a month of
+     * chips needs no customer names, and the day view opens the full list for the one day.
+     */
+    public function calendar(Request $request)
+    {
+        $this->authorize('viewAny', Lead::class);
+
+        $data = $request->validate(['from' => ['required', 'date'], 'to' => ['required', 'date', 'after_or_equal:from'], 'assignee' => ['nullable', 'uuid']]);
+        $from = Carbon::parse($data['from'])->startOfDay();
+        $to = Carbon::parse($data['to'])->endOfDay();
+        abort_if($from->diffInDays($to) > 62, 422, 'A calendar window covers at most two months.');
+
+        $rows = Appointment::query()
+            ->whereBetween('scheduled_at', [$from, $to])
+            ->whereNotIn('status', [Appointment::CANCELLED])
+            ->when($request->filled('assignee'), fn ($q) => $q->whereHas('assignee', fn ($u) => $u->where('uuid', $data['assignee'])))
+            ->when(! $request->user()->seesAllLeads(), fn ($q) => $q->where('assigned_to', $request->user()->id))
+            ->orderBy('scheduled_at')->limit(1500)
+            ->get(['id', 'uuid', 'scheduled_at', 'status']);
+
+        return ApiResponse::success(['visits' => $rows->map(fn (Appointment $a) => [
+            'id' => $a->uuid, 'at' => $a->scheduled_at?->toIso8601String(), 'status' => $a->status === 'scheduled' ? 'confirmed' : $a->status,
+        ])->all(), 'truncated' => $rows->count() >= 1500]);
+    }
+
     public function store(Request $request)
     {
         $data = $request->validate([
@@ -61,6 +97,7 @@ class AppointmentController extends Controller
             'location' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'property_id' => ['nullable', 'string'],
+            'override_conflicts' => ['nullable', 'boolean'],
         ]);
 
         $lead = Lead::where('uuid', $data['lead_id'])->firstOrFail();
@@ -73,9 +110,13 @@ class AppointmentController extends Controller
             'property_id' => ! empty($data['property_id']) ? Property::where('uuid', $data['property_id'])->value('id') : null,
         ], fn ($value) => $value !== null);
 
-        $appointment = empty($data['scheduled_at'])
-            ? $this->visits->request($lead, $request->user(), 'rep', $extra)
-            : $this->visits->book($lead, $request->user(), Carbon::parse($data['scheduled_at']), $extra);
+        try {
+            $appointment = empty($data['scheduled_at'])
+                ? $this->visits->request($lead, $request->user(), 'rep', $extra)
+                : $this->visits->book($lead, $request->user(), Carbon::parse($data['scheduled_at']), $extra + ['override_conflicts' => (bool) ($data['override_conflicts'] ?? false)]);
+        } catch (VisitConflict $e) {
+            return $this->conflict($e);
+        }
 
         return ApiResponse::created([
             'appointment' => new AppointmentResource($appointment->fresh()->load('lead', 'assignee', 'project', 'property')),
@@ -93,7 +134,23 @@ class AppointmentController extends Controller
             'duration_minutes' => ['sometimes', 'integer', 'min:5', 'max:480'],
             'location' => ['sometimes', 'nullable', 'string', 'max:255'],
             'outcome_note' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'override_conflicts' => ['sometimes', 'boolean'],
+            'assigned_to' => ['sometimes', 'uuid'],
         ]);
+
+        // Handing a visit to somebody else is the floor manager's call; the person is looked up inside this workspace.
+        if (isset($data['assigned_to'])) {
+            abort_unless($request->user()->seesAllLeads(), 403);
+            $assignee = User::query()->where('tenant_id', app(TenantContext::class)->id())->where('uuid', $data['assigned_to'])->where('is_active', true)->firstOrFail();
+
+            try {
+                $appointment = $this->visits->assign($appointment, $assignee, $request->user(), $data);
+            } catch (VisitConflict $e) {
+                return $this->conflict($e);
+            }
+        }
+
+        unset($data['assigned_to']);
 
         $to = $data['status'] ?? null;
         $to = $to === 'scheduled' ? Appointment::CONFIRMED : $to;
@@ -112,11 +169,17 @@ class AppointmentController extends Controller
 
         $plain = array_diff_key($data, ['scheduled_at' => 1]);
 
-        if ($to !== null && $to !== $appointment->status && ! ($to === Appointment::CONFIRMED && $appointment->status === 'scheduled')) {
-            $appointment = $this->visits->transition($appointment, $to, $request->user(), $data);
-            $plain = array_diff_key($plain, ['location' => 1, 'outcome_note' => 1]);
-        } elseif (isset($data['scheduled_at'])) {
-            $plain['scheduled_at'] = $data['scheduled_at'];
+        unset($plain['override_conflicts']);
+
+        try {
+            if ($to !== null && $to !== $appointment->status && ! ($to === Appointment::CONFIRMED && $appointment->status === 'scheduled')) {
+                $appointment = $this->visits->transition($appointment, $to, $request->user(), $data);
+                $plain = array_diff_key($plain, ['location' => 1, 'outcome_note' => 1]);
+            } elseif (isset($data['scheduled_at'])) {
+                $plain['scheduled_at'] = $data['scheduled_at'];
+            }
+        } catch (VisitConflict $e) {
+            return $this->conflict($e);
         }
 
         $plain && $appointment->update($plain);
@@ -137,9 +200,14 @@ class AppointmentController extends Controller
             'scheduled_at' => ['nullable', 'date', 'after:now'],
             'reason' => ['nullable', 'string', 'max:2000'],
             'location' => ['nullable', 'string', 'max:255'],
+            'override_conflicts' => ['nullable', 'boolean'],
         ]);
 
-        $appointment = $this->visits->transition($appointment, $data['to'], $request->user(), $data);
+        try {
+            $appointment = $this->visits->transition($appointment, $data['to'], $request->user(), $data);
+        } catch (VisitConflict $e) {
+            return $this->conflict($e);
+        }
 
         return ApiResponse::success(['appointment' => new AppointmentResource($appointment->load('lead', 'assignee', 'project', 'property'))]);
     }
@@ -158,5 +226,11 @@ class AppointmentController extends Controller
         $appointment = $this->visits->outcome($appointment, $data['outcome'], $request->user(), $data['note'] ?? null);
 
         return ApiResponse::success(['appointment' => new AppointmentResource($appointment->load('lead', 'assignee', 'project', 'property'))]);
+    }
+
+    /** The booking collides: 409 with what it collides with, so the screen can offer another time or an override. */
+    private function conflict(VisitConflict $e)
+    {
+        return ApiResponse::error('visit_conflict', ['conflicts' => $e->conflicts], 409);
     }
 }

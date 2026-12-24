@@ -4,6 +4,8 @@ namespace App\Domain\Visits;
 
 use App\Domain\Leads\OutcomeRecorder;
 use App\Domain\Notifications\ImportantAlerts;
+use App\Domain\RealEstate\VisitConflict;
+use App\Domain\RealEstate\VisitConflicts;
 use App\Domain\Tracking\EventRecorder;
 use App\Domain\Tracking\EventType;
 use App\Enums\ActivityType;
@@ -13,9 +15,11 @@ use App\Events\LeadStageChanged;
 use App\Models\Appointment;
 use App\Models\FollowUp;
 use App\Models\Lead;
+use App\Models\Project;
 use App\Models\User;
 use App\Notifications\ImportantNotification;
 use App\Services\Leads\ActivityLogger;
+use Carbon\Carbon;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -88,11 +92,17 @@ class VisitWorkflow
     /** A rep books a visit. If the customer had already asked for one, that request is the one that gets its time. */
     public function book(Lead $lead, User $actor, \DateTimeInterface $at, array $attributes = []): Appointment
     {
+        $override = ['override_conflicts' => ! empty($attributes['override_conflicts'])];
+        unset($attributes['override_conflicts']);
+
         $requested = Appointment::where('lead_id', $lead->id)->where('status', Appointment::REQUESTED)->latest('id')->first();
 
         if ($requested) {
-            return $this->transition($requested, Appointment::CONFIRMED, $actor, ['scheduled_at' => $at] + $attributes);
+            return $this->transition($requested, Appointment::CONFIRMED, $actor, ['scheduled_at' => $at] + $override + $attributes);
         }
+
+        $this->guard($lead, $lead->project_id ? Project::find($lead->project_id) : null, $lead->assigned_to ?? $actor->id, $attributes['property_id'] ?? $lead->interested_property_id,
+            $at, (int) ($attributes['duration_minutes'] ?? 60), null, $actor, $override);
 
         $visit = Appointment::create($attributes + [
             'lead_id' => $lead->id,
@@ -128,6 +138,11 @@ class VisitWorkflow
         // Confirming or moving a visit needs a time; nothing else does.
         if (in_array($to, [Appointment::CONFIRMED, Appointment::RESCHEDULED], true) && empty($data['scheduled_at'])) {
             throw ValidationException::withMessages(['scheduled_at' => ['A time is needed.']]);
+        }
+
+        if (in_array($to, [Appointment::CONFIRMED, Appointment::RESCHEDULED], true)) {
+            $this->guard($visit->lead, $visit->project_id ? Project::find($visit->project_id) : null, $visit->assigned_to, $visit->property_id,
+                Carbon::parse($data['scheduled_at']), (int) ($visit->duration_minutes ?: 60), $visit->id, $actor, $data);
         }
 
         $stamp = ['status' => $to];
@@ -200,6 +215,48 @@ class VisitWorkflow
         $this->outcomes->record($lead, self::OUTCOME_TO_RESULT[$outcome], $actor, $note, 'visit');
 
         return $visit->refresh();
+    }
+
+    /**
+     * Hand a visit to another person. A booked visit with a time is checked against the new person's own
+     * diary first, exactly like a booking; a request with no time has nothing to collide with.
+     */
+    public function assign(Appointment $visit, User $to, ?User $actor, array $data = []): Appointment
+    {
+        $visit->loadMissing('lead');
+
+        if ($visit->scheduled_at !== null && in_array($visit->status, Appointment::BOOKED, true)) {
+            $this->guard($visit->lead, $visit->project_id ? Project::find($visit->project_id) : null, $to->id, $visit->property_id,
+                $visit->scheduled_at, (int) ($visit->duration_minutes ?: 60), $visit->id, $actor, $data);
+        }
+
+        $from = $visit->assigned_to;
+        $visit->forceFill(['assigned_to' => $to->id])->save();
+        $this->activities->log($visit->lead, ActivityType::VisitUpdated, $actor, null, ['appointment_id' => $visit->uuid, 'assigned_from' => $from, 'assigned_to' => $to->id]);
+
+        return $visit;
+    }
+
+    /**
+     * Refuse a booking that collides, unless a person who sees the whole floor says to go ahead.
+     * Only `override_conflicts` from such a person passes, and the activity records that it did.
+     */
+    private function guard(Lead $lead, ?Project $project, ?int $assignee, ?int $property, \DateTimeInterface $at, int $minutes, ?int $ignoreId, ?User $actor, array $data): void
+    {
+        $conflicts = app(VisitConflicts::class)->find($project, $assignee, $property, Carbon::instance($at), $minutes, $ignoreId);
+
+        if ($conflicts === []) {
+            return;
+        }
+
+        if (! empty($data['override_conflicts']) && $actor?->seesAllLeads()) {
+            // Allowed, and on the record: who went past which kind of collision.
+            $this->activities->log($lead, ActivityType::VisitUpdated, $actor, null, ['conflict_override' => array_values(array_unique(array_column($conflicts, 'kind')))]);
+
+            return;
+        }
+
+        throw VisitConflict::because($conflicts);
     }
 
     private function confirmed(Appointment $visit, Lead $lead, ?User $actor): void

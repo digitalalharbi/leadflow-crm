@@ -3,6 +3,7 @@
 namespace App\Domain\Leads;
 
 use App\DataTransferObjects\IncomingLead;
+use App\Domain\Contacts\Opportunities;
 use App\Models\Lead;
 use App\Models\LeadSourceEvent;
 
@@ -21,16 +22,19 @@ use App\Models\LeadSourceEvent;
  *   4. Email, lowercased — weakest, because families and companies share them,
  *      so it only matches when it is the *only* thing we have to go on.
  *
+ * The same number in a DIFFERENT project is the same person with a second opportunity, not a duplicate: it is not matched
+ * here, so it gets a lead of its own (see Opportunities). Provider ids still match across projects: that is the same submission.
+ *
  * Deliberately no fuzzy name matching. "محمد العتيبي" is not a person, it is a
  * few thousand of them, and a near-miss merge silently loses a real customer.
  */
 class DuplicateMatcher
 {
-    public function find(IncomingLead $incoming, ?string $normalizedPhone): ?Lead
+    public function find(IncomingLead $incoming, ?string $normalizedPhone, ?int $projectId = null): ?Lead
     {
         return $this->byProviderLeadId($incoming)
-            ?? $this->byPhone($normalizedPhone)
-            ?? $this->byEmail($incoming, $normalizedPhone);
+            ?? $this->byPhone($normalizedPhone, $projectId)
+            ?? $this->byEmail($incoming, $normalizedPhone, $projectId);
     }
 
     /**
@@ -53,14 +57,13 @@ class DuplicateMatcher
         return $event?->lead()->withTrashed()->lockForUpdate()->first();
     }
 
-    private function byPhone(?string $normalizedPhone): ?Lead
+    private function byPhone(?string $normalizedPhone, ?int $projectId): ?Lead
     {
         if (blank($normalizedPhone)) {
             return null;
         }
 
-        return Lead::withTrashed()
-            ->where('phone_normalized', $normalizedPhone)
+        return Opportunities::continuing(Lead::withTrashed()->where('phone_normalized', $normalizedPhone), $projectId)
             ->lockForUpdate()
             ->first();
     }
@@ -70,14 +73,13 @@ class DuplicateMatcher
      * company would otherwise merge two genuinely different enquiries, and the
      * second person's lead would vanish into the first one's timeline.
      */
-    private function byEmail(IncomingLead $incoming, ?string $normalizedPhone): ?Lead
+    private function byEmail(IncomingLead $incoming, ?string $normalizedPhone, ?int $projectId): ?Lead
     {
         if (filled($normalizedPhone) || blank($incoming->email)) {
             return null;
         }
 
-        return Lead::withTrashed()
-            ->whereRaw('lower(email) = ?', [mb_strtolower(trim($incoming->email))])
+        return Opportunities::continuing(Lead::withTrashed()->whereRaw('lower(email) = ?', [mb_strtolower(trim($incoming->email))]), $projectId)
             ->lockForUpdate()
             ->first();
     }

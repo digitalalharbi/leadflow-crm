@@ -421,6 +421,8 @@ class TheEmailChannelTest extends TestCase
 
     public function test_the_password_is_stored_and_never_returned(): void
     {
+        $this->legacySmtp($this->t['tenant'], ['host' => 'smtp.example.test'], 'an-earlier-secret');
+
         $response = $this->actingAs($this->t['admin'])->patchJson('/api/v1/integrations/email', [
             'host' => 'smtp.example.test', 'port' => 587, 'username' => 'apikey',
             'password' => 'a-very-secret-value', 'from_address' => 'sales@example.test', 'from_name' => 'المبيعات',
@@ -434,10 +436,7 @@ class TheEmailChannelTest extends TestCase
 
     public function test_saving_with_a_blank_password_keeps_the_one_stored(): void
     {
-        $this->actingAs($this->t['admin'])->patchJson('/api/v1/integrations/email', [
-            'host' => 'smtp.example.test', 'username' => 'apikey', 'password' => 'a-very-secret-value',
-            'from_address' => 'sales@example.test',
-        ])->assertOk();
+        $this->legacySmtp($this->t['tenant'], ['host' => 'smtp.example.test'], 'a-very-secret-value');
 
         $this->actingAs($this->t['admin'])->patchJson('/api/v1/integrations/email', [
             'from_name' => 'اسم جديد', 'password' => '',
@@ -456,10 +455,7 @@ class TheEmailChannelTest extends TestCase
 
     public function test_a_failed_test_is_recorded_as_a_failure_and_never_as_ready(): void
     {
-        $this->actingAs($this->t['admin'])->patchJson('/api/v1/integrations/email', [
-            'host' => '127.0.0.1', 'port' => 1, 'username' => 'u', 'password' => 'p-p-p-p-p',
-            'from_address' => 'sales@example.test',
-        ])->assertOk();
+        $this->legacySmtp($this->t['tenant']);
 
         $this->actingAs($this->t['admin'])->postJson('/api/v1/integrations/email/test')->assertStatus(422);
 
@@ -476,9 +472,7 @@ class TheEmailChannelTest extends TestCase
 
     public function test_one_workspace_never_sees_anothers_mail_server(): void
     {
-        $this->actingAs($this->t['admin'])->patchJson('/api/v1/integrations/email', [
-            'host' => 'smtp.mine.test', 'username' => 'u', 'password' => 'p-p-p-p-p', 'from_address' => 'a@mine.test',
-        ])->assertOk();
+        $this->legacySmtp($this->t['tenant'], ['host' => 'smtp.mine.test', 'from_address' => 'a@mine.test']);
 
         $other = $this->provisionTenant('Elsewhere');
 
@@ -511,9 +505,7 @@ class TheEmailChannelTest extends TestCase
 
     public function test_credentials_alone_are_only_code_verified_and_a_server_that_accepted_a_test_is_ready(): void
     {
-        $this->actingAs($this->t['admin'])->patchJson('/api/v1/integrations/email', [
-            'host' => 'smtp.example.test', 'username' => 'u', 'password' => 'p-p-p-p-p', 'from_address' => 'a@example.test',
-        ])->assertOk();
+        $this->legacySmtp($this->t['tenant'], ['host' => 'smtp.example.test', 'from_address' => 'a@example.test']);
 
         $this->assertSame('code_verified', $this->emailState());
 
@@ -524,9 +516,7 @@ class TheEmailChannelTest extends TestCase
 
     public function test_a_customers_own_software_opening_a_real_message_is_what_makes_it_live(): void
     {
-        $this->actingAs($this->t['admin'])->patchJson('/api/v1/integrations/email', [
-            'host' => 'smtp.example.test', 'username' => 'u', 'password' => 'p-p-p-p-p', 'from_address' => 'a@example.test',
-        ])->assertOk();
+        $this->legacySmtp($this->t['tenant'], ['host' => 'smtp.example.test', 'from_address' => 'a@example.test']);
 
         $this->send()->assertCreated();
         $message = $this->message();
@@ -546,5 +536,18 @@ class TheEmailChannelTest extends TestCase
     public function test_the_provider_enum_knows_email_and_it_is_not_a_lead_source(): void
     {
         $this->assertSame('manual', IntegrationProvider::Email->defaultPlatform()->value);
+    }
+
+    public function test_a_workspace_with_no_server_password_cannot_type_one_and_is_sent_to_its_mailbox_approval(): void
+    {
+        $this->actingAs($this->t['admin'])->patchJson('/api/v1/integrations/email', [
+            'host' => 'smtp.example.test', 'username' => 'u', 'password' => 'p-p-p-p-p', 'from_address' => 'a@example.test',
+        ])->assertStatus(422)->assertJsonValidationErrors(['password']);
+
+        // Nothing was stored, and another workspace's server is neither readable nor writable from here.
+        $this->actingAs($this->t['admin'])->getJson('/api/v1/integrations/email')->assertJsonPath('data.has_password', false);
+
+        // The sender's name and address (no secret) can still be set by anyone who may.
+        $this->actingAs($this->t['admin'])->patchJson('/api/v1/integrations/email', ['from_name' => 'المبيعات'])->assertOk();
     }
 }

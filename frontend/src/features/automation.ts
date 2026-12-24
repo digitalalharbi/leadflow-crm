@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiPatch, apiPost } from '@/lib/api'
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from '@/lib/api'
 
 /**
  * Rules the workspace writes, and the vocabulary it may write them in.
@@ -25,6 +25,8 @@ export interface AutomationSchema {
    * matches nothing and reports no error.
    */
   field_values?: Record<string, string[]>
+  /** The product's own names for the moments, and the trigger each one is. */
+  vocabulary?: Array<{ event: string; trigger: string; aliases: string[]; label: string }>
 }
 
 export interface RuleCondition {
@@ -164,6 +166,20 @@ export interface DryRun {
 
 export function dryRunRule(ruleId: string, leadId: string) {
   return apiGet<{ dry_run: DryRun }>(`/automation/rules/${ruleId}/dry-run/${leadId}`)
+}
+
+/** The pretend lead's facts and the pretend event a draft is tried against. Nothing here is a real person. */
+export interface DraftSample {
+  status?: string
+  platform?: string
+  has_phone?: boolean
+  has_replied?: boolean
+  was_contacted?: boolean
+  minutes_since_created?: number
+}
+
+export function dryRunDraft(draft: Record<string, unknown>, sample: DraftSample, event: { outcome?: string } = {}) {
+  return apiPost<{ dry_run: DryRun & { draft: true } }>('/automation/dry-run', { ...draft, sample, event })
 }
 
 export function simulateRule(id: string, days: SimulationDays = 7) {
@@ -450,3 +466,45 @@ export function fetchProjectThresholds(projectId: string) {
 export function updateProjectThresholds(projectId: string, values: Partial<Record<ThresholdKey, number | null>>) {
   return apiPatch<{ thresholds: Thresholds }>(`/projects/${projectId}/thresholds`, values)
 }
+
+/** The follow-up sequence: how many times and how far apart a lead is tried before it goes to the manager. */
+export interface ContactSequence {
+  id: string | null
+  is_enabled: boolean
+  first_due_minutes: number
+  gaps: number[]
+  max_attempts: number
+  working_hours_only: boolean
+  missed_grace_minutes: number
+  max_missed: number
+  version: number
+  /** The wording a rep is offered on WhatsApp; null means the product's own. */
+  message_template: string | null
+  opt_out_footer: string | null
+  /** Made-up customer, so it is always labelled a sample. */
+  preview: { text: string | null; footer: string; sample: boolean }
+  defaults: { message_template: string; opt_out_footer: string }
+  /** Minutes, inclusive, as the server enforces them. */
+  limits: { first_due: [number, number]; gap: [number, number]; gaps: [number, number]; attempts: [number, number]; template: number; footer: number }
+}
+
+export type SequenceStatus = 'active' | 'completed' | 'stopped' | 'exhausted' | 'failed'
+
+export interface SequenceRun {
+  id: string
+  status: SequenceStatus
+  stop_reason: string | null
+  attempts: number
+  missed: number
+  next_due_at: string | null
+  last_error: string | null
+  lead: { id: string | null; name: string | null }
+}
+
+export const fetchSequence = () => apiGet<{ sequence: ContactSequence; stats: Record<SequenceStatus, number> }>('/automation/sequence')
+
+export const saveSequence = (patch: Partial<Omit<ContactSequence, 'id' | 'version' | 'preview' | 'defaults' | 'limits'>>) => apiPut<{ sequence: ContactSequence }>('/automation/sequence', patch)
+
+export const fetchSequenceRuns = (status = '') => apiGet<{ runs: SequenceRun[] }>('/automation/sequence/runs', status ? { status } : {})
+
+export const retrySequenceRun = (id: string) => apiPost<{ run: { id: string; status: string } }>(`/automation/sequence/runs/${id}/retry`, {})

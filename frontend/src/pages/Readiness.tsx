@@ -14,11 +14,13 @@ import {
 } from '@/components/ui'
 import { ProgressBar, RingProgress } from '@/components/visual'
 import { RUNG_COLOR } from '@/components/integrations/IntegrationGrid'
+import { ProviderMark } from '@/components/integrations/ProviderMark'
 import { INTEGRATION_STATES, STATE_TONE } from '@/features/integrationState'
 import {
   commission, fetchReadiness, type Evidence, type InfraItem, type ReadinessItem, type ReadinessReport, type ReadinessStatus,
 } from '@/features/readiness'
 import { cn } from '@/lib/cn'
+import type { ProviderStatus } from '@/features/platformApps'
 
 /**
  * One screen for "is this live, and if not, what is it waiting for".
@@ -71,6 +73,8 @@ export function ReadinessPage() {
         <>
           <DeploymentBanner deployment={data.deployment} />
           <ReadinessHero report={data} />
+
+          <ProvidersStrip providers={data.providers ?? []} />
 
           <div className="grid gap-3 lg:grid-cols-2" data-testid="readiness-items">
             {data.items.map((item) => (
@@ -205,6 +209,34 @@ function ReadinessHero({ report }: { report: ReadinessReport }) {
             </ul>
           )}
         </div>
+      </div>
+    </Card>
+  )
+}
+
+const PROVIDER_TONE: Record<ProviderStatus, 'success' | 'info' | 'warning' | 'neutral'> = {
+  READY_TO_CONNECT: 'success', AWAITING_PROVIDER_APPROVAL: 'info', AWAITING_CREDENTIALS: 'warning', CLOSED: 'neutral', PER_WORKSPACE: 'neutral',
+}
+
+/** Every provider's app and the AI service in one row of chips: a mark, a name, and the one word for where it stands. */
+function ProvidersStrip({ providers }: { providers: Array<{ provider: string; status: ProviderStatus }> }) {
+  const { t } = useTranslation()
+
+  if (providers.length === 0) return null
+
+  return (
+    <Card className="mb-3" data-testid="readiness-providers">
+      <CardHeader title={t('readiness.providersTitle')} />
+      <div className="grid grid-cols-1 gap-2 p-4 pt-0 sm:grid-cols-2 lg:grid-cols-3">
+        {providers.map((p) => (
+          <div key={p.provider} className="flex min-w-0 items-center gap-2 rounded-[var(--radius-lg)] border border-[var(--color-line)] p-2" data-testid={`provider-${p.provider}`} data-status={p.status}>
+            <ProviderMark provider={p.provider} size="sm" />
+            <span className="min-w-0 flex-1 truncate text-[0.875rem] font-semibold" title={t(p.provider === 'ai' ? 'platformAdmin.apps.services.ai' : `platformAdmin.apps.names.${p.provider}`)}>
+              {t(p.provider === 'ai' ? 'platformAdmin.apps.services.ai' : `platformAdmin.apps.names.${p.provider}`)}
+            </span>
+            <Badge tone={PROVIDER_TONE[p.status]}>{t(`platformAdmin.apps.statusWord.${p.status}`)}</Badge>
+          </div>
+        ))}
       </div>
     </Card>
   )

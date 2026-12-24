@@ -65,11 +65,12 @@ class PlatformOAuthAppsTest extends TestCase
             }
         }
 
-        // X has no app of the platform's: nothing to register, nothing to check.
+        // X's app is the platform's like every other: a consumer pair in the console, no longer typed by each workspace.
         $x = $rows->firstWhere('provider', 'x');
-        $this->assertTrue($x['per_workspace']);
-        $this->assertSame([], $x['keys']);
+        $this->assertFalse($x['per_workspace']);
+        $this->assertSame(['x.consumer_key', 'x.consumer_secret'], array_column($x['keys'], 'key'));
         $this->assertFalse($x['ready']);
+        $this->assertSame('AWAITING_CREDENTIALS', $x['status']);
     }
 
     public function test_the_addresses_follow_the_configured_url_and_the_secret_and_whole_id_never_leave(): void
@@ -135,7 +136,7 @@ class PlatformOAuthAppsTest extends TestCase
 
     public function test_tiktok_and_x_say_they_cannot_be_checked_instead_of_pretending(): void
     {
-        $this->save(['tiktok.app_id' => 'tt-id-1', 'tiktok.app_secret' => 'tt-secret']);
+        $this->save(['tiktok.app_id' => 'tt-id-1', 'tiktok.app_secret' => 'tt-secret', 'x.consumer_key' => 'x-consumer-1', 'x.consumer_secret' => 'x-secret']);
         Http::fake();
 
         $this->actingAs($this->owner)->postJson('/api/v1/super-admin/oauth-apps/tiktok/test')->assertOk()->assertJsonPath('data.result.code', 'unchecked');
@@ -197,5 +198,94 @@ class PlatformOAuthAppsTest extends TestCase
                 $this->assertTrue(PlatformSettings::known($key), "$provider needs unknown key $key");
             }
         }
+    }
+
+    public function test_an_app_is_missing_then_awaiting_review_then_ready_and_the_review_is_the_owners_word(): void
+    {
+        $this->assertSame('missing', $this->provider('snapchat')['state']);
+
+        $this->save(['snapchat.client_id' => 'snap-id-1', 'snapchat.client_secret' => 'snap-secret-xyz']);
+        $snap = $this->provider('snapchat');
+        $this->assertSame('awaiting_review', $snap['state']);
+        $this->assertTrue($snap['ready']);
+        $this->assertSame(['key' => 'snapchat.review_status', 'value' => null], $snap['review']);
+
+        $this->save(['snapchat.review_status' => 'approved']);
+        $this->assertSame('ready', $this->provider('snapchat')['state']);
+
+        // An app with no review of its own is ready as soon as its keys are.
+        $this->save(['mailbox.microsoft_client_id' => 'ms-id-1', 'mailbox.microsoft_client_secret' => 'ms-secret']);
+        $this->assertSame('ready', $this->provider('outlook')['state']);
+        $this->assertNull($this->provider('outlook')['review']);
+        $this->assertSame('missing', $this->provider('x')['state']);
+
+        // Nothing but the two words is accepted for a review.
+        $this->actingAs($this->owner)->patchJson('/api/v1/super-admin/settings', ['values' => ['snapchat.review_status' => 'yes please']])->assertUnprocessable();
+        $this->save(['snapchat.review_status' => null]);
+        $this->assertSame('awaiting_review', $this->provider('snapchat')['state']);
+    }
+
+    public function test_replacing_an_app_id_asks_connected_workspaces_to_approve_again_but_a_new_secret_does_not(): void
+    {
+        $a = $this->provisionTenant('Alpha Realty');
+        $b = $this->provisionTenant('Beta Realty');
+        $tenants = app(TenantContext::class);
+        $this->save(['snapchat.client_id' => 'snap-id-1', 'snapchat.client_secret' => 'snap-secret-1']);
+
+        $tenants->withTenant($a['tenant'], fn () => AdConnection::create(['platform' => 'snapchat', 'credentials' => ['refresh_token' => 'ALPHA-REFRESH'], 'config' => ['via' => 'oauth'], 'mode' => 'live', 'is_active' => true]));
+        // A hand-entered connection is not an approval: replacing the platform's app changes nothing for it.
+        $tenants->withTenant($b['tenant'], fn () => AdConnection::create(['platform' => 'snapchat', 'credentials' => ['refresh_token' => 'BETA-HAND'], 'config' => [], 'mode' => 'live', 'is_active' => true]));
+        $tenants->withTenant($b['tenant'], fn () => AdConnection::create(['platform' => 'tiktok', 'credentials' => ['access_token' => 'BETA-TT'], 'config' => ['via' => 'oauth'], 'mode' => 'live', 'is_active' => true]));
+
+        $flag = fn ($tenant, string $platform) => $tenants->withTenant($tenant, fn () => AdConnection::query()->where('platform', $platform)->first()->setting('needs_reconnect'));
+
+        // Same app, new secret: every grant stays valid, nobody is asked for anything.
+        $this->save(['snapchat.client_secret' => 'snap-secret-2']);
+        $this->assertNotTrue($flag($a['tenant'], 'snapchat'));
+        $this->assertSame(0, $this->provider('snapchat')['rotations'][0]['reapproved']);
+
+        // A different app: the approvals made under the old one cannot be renewed.
+        $this->save(['snapchat.client_id' => 'snap-id-2']);
+        $this->assertTrue($flag($a['tenant'], 'snapchat'));
+        $this->assertNotTrue($flag($b['tenant'], 'snapchat'));
+        $this->assertNotTrue($flag($b['tenant'], 'tiktok'));
+        $this->assertSame('app_changed', $tenants->withTenant($a['tenant'], fn () => AdConnection::query()->where('platform', 'snapchat')->first()->setting('reconnect_reason')));
+
+        $snap = $this->provider('snapchat');
+        $this->assertSame(1, $snap['workspaces']['reconnect']);
+        $this->assertSame(1, $snap['rotations'][0]['reapproved']);
+        $this->assertSame(['snapchat.client_id'], $snap['rotations'][0]['keys']);
+
+        // The record names keys and counts, never a value.
+        $body = json_encode($this->provider('snapchat'));
+        foreach (['snap-id-1', 'snap-id-2', 'snap-secret-1', 'snap-secret-2', 'ALPHA-REFRESH'] as $leak) {
+            $this->assertStringNotContainsString($leak, $body);
+        }
+    }
+
+    public function test_the_last_error_is_shown_without_anything_that_looks_like_a_credential(): void
+    {
+        $a = $this->provisionTenant('Alpha Realty');
+        app(TenantContext::class)->withTenant($a['tenant'], function () {
+            $c = AdConnection::create(['platform' => 'linkedin', 'credentials' => ['access_token' => 'x'], 'config' => ['via' => 'oauth'], 'mode' => 'live', 'is_active' => true]);
+            $c->forceFill(['last_error' => 'invalid token AQXdSP7Zk3pQw9LmN2vB8rT5yU1iO6eH4aGfJc0DsKxW in request'])->save();
+        });
+
+        $errors = $this->provider('linkedin')['workspaces']['last_error'];
+        $this->assertSame('Alpha Realty', $errors['workspace']);
+        $this->assertSame('invalid token … in request', $errors['text']);
+        $this->assertNull($this->provider('outlook')['workspaces']['last_error']);
+    }
+
+    public function test_the_platform_mail_service_has_its_own_state_and_never_returns_the_password(): void
+    {
+        $rows = $this->actingAs($this->owner)->getJson('/api/v1/super-admin/oauth-apps')->assertOk()->json('data.services');
+        $mail = collect($rows)->firstWhere('service', 'mail');
+        $this->assertSame('missing', $mail['state']);
+
+        $this->save(['mail.from_address' => 'no-reply@example.test', 'mail.smtp_host' => 'smtp.example.test', 'mail.smtp_username' => 'u', 'mail.smtp_password' => 'MAIL-PASSWORD-123']);
+        $response = $this->actingAs($this->owner)->getJson('/api/v1/super-admin/oauth-apps')->assertOk();
+        $this->assertStringNotContainsString('MAIL-PASSWORD-123', $response->getContent());
+        $this->assertSame('ready', collect($response->json('data.services'))->firstWhere('service', 'mail')['state']);
     }
 }

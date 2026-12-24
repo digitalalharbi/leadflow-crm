@@ -35,7 +35,7 @@ class ConnectionTruth
     public const WARN_DAYS = 7;
 
     /** Channels whose card can be approved on the platform. */
-    private const OAUTH = ['meta', 'tiktok', 'google_ads', 'snapchat', 'linkedin'];
+    private const OAUTH = ['meta', 'tiktok', 'google_ads', 'snapchat', 'linkedin', 'x'];
 
     /** @var array<int|string,Collection<string,AdConnection>> read once per workspace, never shared between two */
     private array $ads = [];

@@ -19,10 +19,14 @@ import { SalesIntelligence } from '@/components/reports/SalesIntelligence'
 import { ShareTab } from '@/components/reports/ShareTab'
 import { QualityTab } from '@/components/reports/QualityTab'
 import { TeamBoard } from '@/components/reports/TeamBoard'
+import { ContactCoverageBoard } from '@/components/reports/ContactCoverageBoard'
 import { ReportBoards } from '@/components/reports/ReportBoards'
 import { CampaignsSection, PlatformsSection, SourcesSection } from '@/components/reports/ReportSections'
 import { LossReasonsSection } from '@/components/reports/SalesIntelSections'
+import { DecisionTab } from '@/components/reports/DecisionTab'
 import { SalesIntelTab } from '@/components/reports/SalesIntelTab'
+import { RealEstateTab } from '@/components/reports/RealEstateTab'
+import { fetchProjects } from '@/features/leads'
 import { SpendModal } from '@/components/reports/SpendModal'
 import { InsightStrip } from '@/components/reports/InsightStrip'
 import { useApiError } from '@/hooks/useApiError'
@@ -39,7 +43,7 @@ import {
 import type { DashboardData, Project, Ref } from '@/types/api'
 import { cn } from '@/lib/cn'
 
-const TABS = ['overview', 'intel', 'marketing', 'quality', 'campaigns', 'platforms', 'team', 'lost', 'drivers', 'weekly', 'share'] as const
+const TABS = ['overview', 'decision', 'real_estate', 'intel', 'marketing', 'quality', 'campaigns', 'platforms', 'team', 'lost', 'drivers', 'weekly', 'share'] as const
 type Tab = (typeof TABS)[number]
 
 /** The analyses that come with the advanced-reports feature; the server refuses their data on a plan without it. */
@@ -61,7 +65,10 @@ export function ReportsPage() {
   // `?tab=share&new=1` is where the command palette's "create a report" lands: the builder is already open.
   const advanced = useEntitled('advanced_reports')
   const exportsOn = useEntitled('exports')
-  const visibleTabs = TABS.filter((key) => advanced || !ADVANCED.includes(key))
+  // The real-estate tab exists only where a project runs on the real-estate template: no empty tab for anybody else.
+  const templates = useQuery({ queryKey: ['projects-lite'], queryFn: fetchProjects, staleTime: 60_000 })
+  const hasRealEstate = (templates.data ?? []).some((p) => p.sales_template === 'real_estate')
+  const visibleTabs = TABS.filter((key) => (advanced || !ADVANCED.includes(key)) && (key !== 'real_estate' || hasRealEstate))
   const [tab, setTab] = useState<Tab>(() => (visibleTabs as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'overview')
   // The same period the dashboard opens on, so the two screens count the same leads until somebody chooses otherwise.
   const [dateFrom, setDateFrom] = useState(() => defaultPeriod().from)
@@ -233,6 +240,7 @@ export function ReportsPage() {
       {tab === 'team' && (
         <div className="space-y-4">
           {/* Who is doing what with the leads they were given — fairly, with the volume each carried. */}
+          <ContactCoverageBoard filters={filters} translateError={translateError} />
           <SalesIntelligence dateFrom={dateFrom} projectId={projectId} />
           <TeamBoard filters={filters} translateError={translateError} />
         </div>
@@ -245,6 +253,9 @@ export function ReportsPage() {
       )}
 
       {tab === 'drivers' && <DriversTab query={drivers} translateError={translateError} />}
+
+      {tab === 'real_estate' && <RealEstateTab dateFrom={dateFrom || undefined} dateTo={dateTo || undefined} projectId={projectId || undefined} source={platform || undefined} ownerId={assignedTo || undefined} />}
+      {tab === 'decision' && <DecisionTab filters={{ from: dateFrom || undefined, to: dateTo || undefined, project_id: projectId || undefined, platform: platform || undefined }} />}
 
       {tab === 'intel' && <SalesIntelTab dateFrom={dateFrom || undefined} dateTo={dateTo || undefined} projectId={projectId || undefined} source={platform || undefined} ownerId={assignedTo || undefined} />}
 

@@ -370,6 +370,64 @@ class RuleTemplates
             'conditions' => [['field' => 'minutes_since_last_contact', 'operator' => 'greater_than', 'value' => 43200]],
             'actions' => [['type' => 'send_whatsapp', 'purpose' => 'nurture', 'unless' => 'replied']],
         ],
+        // ---- The real-estate sales pack. All install switched off; each is read and previewed before it is turned on. ----
+        're_first_contact_task' => [
+            'pack' => 'real_estate',
+            'name' => 'عقار: مهمة أول اتصال',
+            'description' => 'عميل جديد ← مهمة اتصال خلال ساعة للمندوب.',
+            'trigger' => 'lead.created', 'priority' => 12, 'conditions' => [['field' => 'has_phone', 'operator' => 'equals', 'value' => true]],
+            'actions' => [['type' => 'create_call_task', 'in_hours' => 1, 'note' => 'أول اتصال بعميل جديد']],
+        ],
+        're_no_reply_followup' => [
+            'pack' => 'real_estate',
+            'name' => 'عقار: متابعة بعد عدم الرد',
+            'description' => 'لا رد بعد المدة التي تحددها (الافتراضي 24 ساعة، غيّر الشرط) ← مهمة متابعة للمندوب.',
+            'trigger' => 'lead.no_reply', 'priority' => 14, 'conditions' => [['field' => 'no_reply_minutes', 'operator' => 'equals', 'value' => 1440]],
+            'actions' => [['type' => 'create_call_task', 'in_hours' => 1, 'note' => 'العميل لم يرد: تابعه']],
+        ],
+        're_qualified_suggest_visit' => [
+            'pack' => 'real_estate',
+            'name' => 'عقار: اقتراح موعد زيارة',
+            'description' => 'العميل صار مؤهلًا ← مهمة للمندوب لاقتراح موعد زيارة (لا يُرسل شيء للعميل).',
+            'trigger' => 'lead.qualified', 'priority' => 22, 'conditions' => [],
+            'actions' => [['type' => 'create_task', 'title' => 'اقترح على العميل موعد زيارة', 'in_hours' => 4, 'priority' => 'high']],
+        ],
+        're_visit_confirmed_reminder' => [
+            'pack' => 'real_estate',
+            'name' => 'عقار: تذكير داخلي بتغيّر الموعد',
+            'description' => 'تأكد موعد الزيارة أو تغيّر أو أُلغي ← تنبيه داخلي للمندوب.',
+            'trigger' => 'lead.appointment_updated', 'priority' => 30, 'conditions' => [],
+            'actions' => [['type' => 'notify', 'audience' => 'owner', 'message' => 'تحدّث موعد الزيارة: راجع الوقت وأكّد مع العميل.']],
+        ],
+        're_after_visit_offer_followup' => [
+            'pack' => 'real_estate',
+            'name' => 'عقار: بعد الزيارة، متابعة العرض',
+            'description' => 'تمت الزيارة ← مهمة بعد يوم لمتابعة العرض ورأي العميل.',
+            'trigger' => 'lead.visit_completed', 'priority' => 42, 'conditions' => [],
+            'actions' => [['type' => 'create_task', 'title' => 'تابع العرض مع العميل بعد الزيارة', 'in_hours' => 24, 'priority' => 'high']],
+        ],
+        're_no_show_reschedule' => [
+            'pack' => 'real_estate',
+            'name' => 'عقار: لم يحضر، أعد الجدولة',
+            'description' => 'العميل لم يحضر الزيارة ← مهمة اتصال خلال ساعتين لإعادة الجدولة.',
+            'trigger' => 'lead.no_show', 'priority' => 40, 'conditions' => [],
+            'actions' => [['type' => 'create_call_task', 'in_hours' => 2, 'note' => 'لم يحضر الزيارة: أعد جدولتها']],
+        ],
+        're_stalled_escalate' => [
+            'pack' => 'real_estate',
+            'name' => 'عقار: تصعيد العميل المتعثر',
+            'description' => 'كل صباح: عميل في مرحلة متقدمة دون تواصل منذ 7 أيام ← تنبيه الإدارة ومهمة للمندوب.',
+            'trigger' => 'lead.schedule', 'priority' => 36, 'schedule' => ['frequency' => 'daily', 'hour' => 9, 'repeat_after_days' => 7],
+            'conditions' => [['field' => 'status', 'operator' => 'in', 'value' => ['qualified', 'appointment', 'negotiation']], ['field' => 'minutes_since_last_contact', 'operator' => 'greater_than', 'value' => 10080]],
+            'actions' => [['type' => 'notify', 'audience' => 'managers', 'message' => 'عميل متعثر في مرحلته منذ أسبوع.'], ['type' => 'create_call_task', 'in_hours' => 2, 'note' => 'عميل متعثر: تواصل معه اليوم']],
+        ],
+        're_consent_revoked_stop' => [
+            'pack' => 'real_estate',
+            'name' => 'عقار: رفض التواصل، إيقاف كل شيء',
+            'description' => 'العميل أوقف رسائله ← تتوقف المتابعات والأتمتة ويُسجَّل ذلك في ملاحظة.',
+            'trigger' => 'lead.consent_revoked', 'priority' => 1, 'conditions' => [],
+            'actions' => [['type' => 'stop_follow_ups'], ['type' => 'stop_automation'], ['type' => 'add_note', 'body' => 'أوقف العميل التواصل: أُوقفت المتابعات والأتمتة.']],
+        ],
         'brochure_opened' => [
             'name' => 'فتح البروشور', 'description' => 'فتح البروشور ← تقييم +15.',
             'trigger' => 'lead.file_opened', 'priority' => 20, 'conditions' => [],
@@ -377,29 +435,57 @@ class RuleTemplates
         ],
     ];
 
+    /**
+     * Templates a specialised pack adds at boot (the real-estate transition rules, for one), kept apart from the
+     * built-in list so a pack never edits this file. Same shape as an entry above; a key already built in wins.
+     *
+     * @var array<string,array<string,mixed>>
+     */
+    private static array $registered = [];
+
+    /**
+     * Offer more installable templates. Idempotent per key. Every one installs switched off, like the built-in ones.
+     *
+     * @param  array<string,array<string,mixed>>  $templates  key => name, description, trigger, priority, conditions, actions[, mode, schedule]
+     */
+    public static function register(array $templates): void
+    {
+        foreach ($templates as $key => $template) {
+            if (! isset(self::TEMPLATES[$key])) {
+                self::$registered[$key] = $template + ['priority' => 100, 'conditions' => [], 'description' => ''];
+            }
+        }
+    }
+
+    /** @return array<string,array<string,mixed>> */
+    private static function every(): array
+    {
+        return self::TEMPLATES + self::$registered;
+    }
+
     /** @return array<int, array<string, mixed>> */
     public static function all(): array
     {
         return array_map(
-            fn (string $key) => ['key' => $key] + self::TEMPLATES[$key],
-            array_keys(self::TEMPLATES),
+            fn (string $key) => ['key' => $key] + self::every()[$key],
+            array_keys(self::every()),
         );
     }
 
     public static function has(string $key): bool
     {
-        return isset(self::TEMPLATES[$key]);
+        return isset(self::every()[$key]);
     }
 
     /** @return array<string, mixed> */
     public static function get(string $key): array
     {
-        return ['key' => $key] + self::TEMPLATES[$key];
+        return ['key' => $key] + self::every()[$key];
     }
 
     /** @return array<int, string> */
     public static function keys(): array
     {
-        return array_keys(self::TEMPLATES);
+        return array_keys(self::every());
     }
 }

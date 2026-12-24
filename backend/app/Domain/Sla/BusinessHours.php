@@ -3,6 +3,7 @@
 namespace App\Domain\Sla;
 
 use App\Models\TenantSetting;
+use App\Models\User;
 use Illuminate\Support\Carbon;
 
 /**
@@ -40,6 +41,21 @@ class BusinessHours
         );
     }
 
+    /**
+     * One person's hours: their own when they have set all three of days, start and end, otherwise the workspace's.
+     * Never half of each: a person with a start and no end has said nothing usable.
+     */
+    public static function forPerson(?User $user, ?TenantSetting $settings): self
+    {
+        $days = $user?->work_days ?: null;
+
+        if ($user !== null && $days !== null && $user->work_starts_at && $user->work_ends_at) {
+            return new self($days, $user->work_starts_at, $user->work_ends_at, $settings?->timezone ?: config('app.timezone'));
+        }
+
+        return self::for($settings);
+    }
+
     /** Nothing has been said about when this workspace works. */
     public function alwaysOpen(): bool
     {
@@ -61,6 +77,36 @@ class BusinessHours
         $minute = $local->hour * 60 + $local->minute;
 
         return $minute >= $this->minuteOf($this->startsAt) && $minute < $this->minuteOf($this->endsAt);
+    }
+
+    /**
+     * The first moment at or after `$moment` that falls inside working time. Unconfigured means always open, so it
+     * is the moment itself. Looks ahead two weeks; a workspace that is never open gets the moment back unchanged
+     * rather than a loop.
+     */
+    public function nextOpenAt(Carbon $moment): Carbon
+    {
+        if ($this->alwaysOpen() || $this->isOpenAt($moment)) {
+            return $moment->copy();
+        }
+
+        $local = $moment->copy()->setTimezone($this->timezone);
+
+        for ($i = 0; $i < 15; $i++) {
+            $day = $local->copy()->startOfDay()->addDays($i);
+
+            if (! in_array($day->dayOfWeekIso, $this->days, true)) {
+                continue;
+            }
+
+            $opens = $day->copy()->addMinutes($this->minuteOf($this->startsAt));
+
+            if ($opens->greaterThan($local)) {
+                return $opens->setTimezone($moment->getTimezone());
+            }
+        }
+
+        return $moment->copy();
     }
 
     /**
@@ -106,6 +152,42 @@ class BusinessHours
         }
 
         return $minutes;
+    }
+
+    /**
+     * The moment that is `$minutes` of working time after `$from`: the clock a first-contact deadline runs on.
+     * Always open means wall-clock minutes. A workspace that is never open gets the wall-clock answer too, never a loop.
+     */
+    public function addMinutes(Carbon $from, int $minutes): Carbon
+    {
+        $minutes = max(0, $minutes);
+
+        if ($this->alwaysOpen()) {
+            return $from->copy()->addMinutes($minutes);
+        }
+
+        $cursor = $this->nextOpenAt($from);
+        $remaining = $minutes;
+
+        for ($i = 0; $i < 60 && $remaining > 0; $i++) {
+            $local = $cursor->copy()->setTimezone($this->timezone);
+            $closes = $local->copy()->startOfDay()->addMinutes($this->minuteOf($this->endsAt));
+            $room = max(0, (int) $local->diffInMinutes($closes, false));
+
+            if ($remaining <= $room) {
+                return $local->addMinutes($remaining)->setTimezone($from->getTimezone());
+            }
+
+            $remaining -= $room;
+            $cursor = $this->nextOpenAt($closes->copy()->setTimezone($from->getTimezone()));
+
+            if ($cursor->lessThanOrEqualTo($closes)) {
+                // Never open again inside the look-ahead: stop rather than loop.
+                return $from->copy()->addMinutes($minutes);
+            }
+        }
+
+        return $cursor;
     }
 
     private function minuteOf(string $time): int

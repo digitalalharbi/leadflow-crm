@@ -270,7 +270,7 @@ class IntegrationHub
         LeadMessage::query()->where('direction', MessageDirection::Outbound)->where('status', MessageStatus::Failed)
             ->whereIn('channel', ['whatsapp', 'email'])->latest('id')->limit(self::PER_SOURCE)->get()
             ->each(fn (LeadMessage $m) => $items->push($this->item(
-                'message:'.$m->uuid, (string) $m->channel, 'send', (string) ($m->failure_reason ?: $m->failure_code),
+                'message:'.$m->uuid, $this->value($m->channel), 'send', (string) ($m->failure_reason ?: $m->failure_code),
                 $m->failed_at?->toIso8601String(), (int) $m->attempts, false,
             )));
 

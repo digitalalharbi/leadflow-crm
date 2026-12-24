@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Automation\ConsentSignals;
 use App\Domain\Messaging\SendPreflight;
 use App\Enums\ActivityType;
 use App\Enums\MessageDirection;
 use App\Enums\MessageStatus;
+use App\Events\LeadSignal;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\LeadMessageResource;
 use App\Jobs\RetryWhatsappMessage;
@@ -271,6 +273,10 @@ class LeadMessageController extends Controller
             'whatsapp_opt_out_at' => $data['opted_out'] ? now() : null,
         ])->saveQuietly();
 
+        if ($data['opted_out']) {
+            LeadSignal::dispatch($lead, 'lead.consent_revoked', ['channel' => 'whatsapp'], $request->user());
+        }
+
         $this->activities->log(
             $lead,
             ActivityType::WhatsappOptedOut,
@@ -279,6 +285,10 @@ class LeadMessageController extends Controller
         );
 
         $this->audit->log('lead.whatsapp_opt_out', $request->user(), $lead, ['opted_out' => $data['opted_out']]);
+
+        if ($data['opted_out']) {
+            ConsentSignals::revoked($lead, 'whatsapp', $request->user());
+        }
 
         return ApiResponse::success([
             'whatsapp_opt_out_at' => $lead->whatsapp_opt_out_at?->toIso8601String(),

@@ -32,4 +32,10 @@ return [
      * long. Which source the visitor came from stays, because a lead's credit rests on it. A year.
      */
     'session_days' => (int) env('RETENTION_SESSION_DAYS', 365),
+
+    /*
+     * The intake ledger keeps its row (what arrived, from where, with what evidence) for as long as the workspace does, because
+     * attribution coverage is counted from it. Only the redacted raw payload goes, after this many days. Ninety.
+     */
+    'intake_payload_days' => (int) env('RETENTION_INTAKE_PAYLOAD_DAYS', 90),
 ];

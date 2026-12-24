@@ -7,6 +7,8 @@ import { Button, Input, Modal, OptionPicker } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { FlowBuilder } from '@/components/automation/FlowBuilder'
 import { LiveMatch } from '@/components/automation/LiveMatch'
+import { DraftTryPanel } from '@/components/automation/DraftTryPanel'
+import type { BoardRule } from '@/components/automation/RuleFlowBoard'
 import { SimulationPanel } from '@/components/automation/SimulationPanel'
 import { fetchAssignableUsers, fetchLostReasons } from '@/features/leads'
 import { fetchMessageTemplates } from '@/features/conversations'
@@ -610,6 +612,20 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
         </section>
 
         {/* What the saved version of this rule would have done over the last days; nothing is carried out. */}
+        {view === 'flow' && (
+          <DraftTryPanel
+            board={{ trigger, conditions, condition_match: conditionMatch, actions, else_actions: scheduled ? [] : elseActions, mode: mode as BoardRule['mode'] }}
+            payload={{
+              name,
+              trigger,
+              condition_match: conditionMatch,
+              conditions: conditions.map((item) => (isGroup(item) ? { group: item.group, conditions: item.conditions.map(cleanCondition) } : cleanCondition(item))),
+              actions,
+              else_actions: scheduled ? [] : elseActions,
+              mode,
+            }}
+          />
+        )}
         {view === 'flow' && rule && <SimulationPanel ruleId={rule.id} />}
       </div>
     </Modal>

@@ -962,6 +962,10 @@ export default {
     previewSampled_other: 'من آخر {{count}} عميل',
     previewNote: 'المعاينة لا تنفّذ أي إجراء.',
     cap: { label: 'سقف يومي للإجراءات', none: 'بلا سقف', today: 'نُفّذ اليوم {{used}} من {{cap}}' },
+    draftTry: {
+      title: 'جرّبها قبل الحفظ', stage: 'المرحلة', platform: 'المصدر', hasPhone: 'له رقم', replied: 'ردّ', outcome: 'النتيجة المسجّلة', run: 'جرّب',
+      o_no_answer: 'ما ردّ', o_call_later: 'اتصل لاحقًا', o_interested: 'مهتم', o_not_interested: 'غير مهتم',
+    },
     dryRun: { title: 'جرّبها على عميل', search: 'ابحث عن عميل', pick: 'اختر عميلًا', matched: 'تنطبق عليه', notMatched: 'لا تنطبق عليه' },
     board: {
       conditions: 'الشروط', actions: 'الإجراءات', always: 'كل الأحداث', else: 'وإلا', wait: 'انتظار', held: 'موقوف', passed: 'تحقق', failed: 'لم يتحقق',
@@ -1096,6 +1100,9 @@ export default {
       'lead.won': 'عند نجاح الصفقة',
       'lead.lost': 'عند خسارة العميل',
       'lead.outcome_recorded': 'عند تسجيل المندوب نتيجة',
+      'lead.qualification_changed': 'عند تغيّر التأهيل',
+      'lead.consent_revoked': 'عند سحب العميل موافقته',
+      'lead.followup_due': 'عند حلول موعد متابعة',
     },
     /*
      * الحقول بأسمائها، لا بمفاتيحها.

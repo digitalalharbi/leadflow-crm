@@ -92,7 +92,9 @@ export function AutomationPage() {
 
   const toggle = useMutation({
     mutationFn: ({ rule, enabled }: { rule: AutomationRule; enabled: boolean }) =>
-      updateRule(rule.id, { is_enabled: enabled }),
+      // Switching ON goes through the enable sheet (who it reaches, the board, a dry run): that is the preview the
+      // server asks the admin to have seen. Switching OFF never asks.
+      updateRule(rule.id, enabled ? { is_enabled: true, approved_preview: true } : { is_enabled: false }),
     onSuccess: (_result, { enabled }) => {
       setEnabling(null)
       refresh()

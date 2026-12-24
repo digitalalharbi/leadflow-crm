@@ -25,6 +25,8 @@ export interface AutomationSchema {
    * matches nothing and reports no error.
    */
   field_values?: Record<string, string[]>
+  /** The product's own names for the moments, and the trigger each one is. */
+  vocabulary?: Array<{ event: string; trigger: string; aliases: string[]; label: string }>
 }
 
 export interface RuleCondition {
@@ -164,6 +166,20 @@ export interface DryRun {
 
 export function dryRunRule(ruleId: string, leadId: string) {
   return apiGet<{ dry_run: DryRun }>(`/automation/rules/${ruleId}/dry-run/${leadId}`)
+}
+
+/** The pretend lead's facts and the pretend event a draft is tried against. Nothing here is a real person. */
+export interface DraftSample {
+  status?: string
+  platform?: string
+  has_phone?: boolean
+  has_replied?: boolean
+  was_contacted?: boolean
+  minutes_since_created?: number
+}
+
+export function dryRunDraft(draft: Record<string, unknown>, sample: DraftSample, event: { outcome?: string } = {}) {
+  return apiPost<{ dry_run: DryRun & { draft: true } }>('/automation/dry-run', { ...draft, sample, event })
 }
 
 export function simulateRule(id: string, days: SimulationDays = 7) {

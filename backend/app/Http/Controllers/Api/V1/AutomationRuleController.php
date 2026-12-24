@@ -5,12 +5,15 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Automation\ActionLog;
 use App\Domain\Automation\AutomationInsights;
 use App\Domain\Automation\ConditionEvaluator;
+use App\Domain\Automation\DraftDryRun;
 use App\Domain\Automation\RuleDailyCap;
 use App\Domain\Automation\RuleDryRun;
 use App\Domain\Automation\RuleMatcher;
 use App\Domain\Automation\RuleSimulator;
 use App\Domain\Automation\RuleTemplates;
 use App\Domain\Automation\ScheduledRules;
+use App\Domain\Automation\TemplateInstaller;
+use App\Domain\Automation\TriggerVocabulary;
 use App\Domain\Leads\OutcomeRecorder;
 use App\Enums\LeadStatus;
 use App\Enums\LeadTemperature;
@@ -59,6 +62,8 @@ class AutomationRuleController extends Controller
         'lead.updated', 'lead.sla_warning', 'lead.appointment_updated', 'lead.visit_completed', 'lead.no_show',
         'lead.reservation_updated', 'lead.reservation_expiring', 'lead.reservation_cancelled', 'lead.sale_completed',
         'lead.task_due', 'lead.task_overdue',
+        // The unified vocabulary's moments that had no trigger of their own (see TriggerVocabulary).
+        'lead.qualification_changed', 'lead.consent_revoked', 'lead.followup_due',
         AutomationRule::TRIGGER_SCHEDULE,
     ];
 
@@ -138,6 +143,8 @@ class AutomationRuleController extends Controller
 
         return $this->cacheable(request(), ApiResponse::success([
             'triggers' => self::TRIGGERS,
+            // The product's own names for the moments, and the trigger each one is.
+            'vocabulary' => TriggerVocabulary::all(),
             'fields' => self::FIELDS,
             'operators' => self::OPERATORS,
             'condition_matches' => ConditionEvaluator::matches(),
@@ -181,6 +188,7 @@ class AutomationRuleController extends Controller
 
         $data = $this->validated($request);
         $this->refuseUnsafe($data);
+        unset($data['approved_preview']);
 
         $rule = AutomationRule::create($data + ['created_by' => $request->user()->id]);
         $this->audited('automation_rule.created', $request, $rule, ['after' => $this->trail($rule)]);
@@ -199,10 +207,56 @@ class AutomationRuleController extends Controller
         $before = $this->trail($rule);
         $data = $this->validated($request, partial: true);
         $this->refuseUnsafe($data, $rule);
-        $rule->update($data);
+
+        $sawPreview = (bool) ($data['approved_preview'] ?? false);
+        unset($data['approved_preview']);
+
+        $rule->fill($data);
+        $this->approveEnabling($request, $rule, $sawPreview);
+        $rule->save();
         $this->audited('automation_rule.updated', $request, $rule, ['before' => $before, 'after' => $this->trail($rule->fresh())]);
 
         return ApiResponse::success(['rule' => $this->present($rule->fresh())]);
+    }
+
+    /**
+     * Switching a rule ON over real leads is a workspace admin's decision, taken after seeing who it would reach.
+     *
+     * Only the move from off to on is gated: an edit to a rule that is already running, and switching one off,
+     * never ask. The approval is recorded against the rule's behaviour (see AutomationRule::behaviourHash), so a
+     * rule changed after it was approved asks again. Rules that were already enabled before this existed keep
+     * running as they were.
+     */
+    private function approveEnabling(Request $request, AutomationRule $rule, bool $sawPreview): void
+    {
+        if (! $rule->isDirty('is_enabled') || ! $rule->is_enabled) {
+            return;
+        }
+
+        if ($rule->isApproved()) {
+            return;
+        }
+
+        abort_unless($request->user()->isAdmin(), 403, 'Only a workspace admin can switch a rule on.');
+
+        if (! $sawPreview) {
+            throw ValidationException::withMessages(['is_enabled' => ['Look at who this rule would reach, then approve it.']])->status(422);
+        }
+
+        $count = null;
+
+        try {
+            $count = app(RuleMatcher::class)->forRule($rule, $request->user(), 0)['count'];
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        $rule->forceFill([
+            'approved_by' => $request->user()->id,
+            'approved_at' => now(),
+            'approved_hash' => $rule->behaviourHash(),
+            'approved_match_count' => $count,
+        ]);
     }
 
     /**
@@ -434,6 +488,27 @@ class AutomationRuleController extends Controller
     }
 
     /**
+     * A rule that is still a draft, against a lead that does not exist: pick the facts, see which conditions hold
+     * and what each action would do. Nothing is saved, queued, sent or logged, and no real lead is read — the
+     * designer's "try it" before the rule has a name, let alone an approval.
+     */
+    public function draftDryRun(Request $request)
+    {
+        $this->authorize('viewAny', AutomationRule::class);
+
+        $data = $this->validated($request);
+        $this->refuseUnsafe($data);
+        $sample = $request->validate([
+            'sample' => ['sometimes', 'array', 'max:40'],
+            'sample.*' => ['nullable'],
+            'event' => ['sometimes', 'array', 'max:10'],
+            'event.*' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        return ApiResponse::success(['dry_run' => app(DraftDryRun::class)->run($data, (array) ($sample['sample'] ?? []), (array) ($sample['event'] ?? []))]);
+    }
+
+    /**
      * "If this rule had run over the last seven days": leads affected, messages,
      * stage changes, hand-offs. Nothing is executed, sent, queued or notified.
      */
@@ -530,6 +605,8 @@ class AutomationRuleController extends Controller
             'name' => [$required, 'string', 'max:120'],
             'trigger' => [$required, Rule::in(self::TRIGGERS)],
             'is_enabled' => ['sometimes', 'boolean'],
+            // "I saw the preview": the admin's confirmation that goes with switching a rule on. Never stored as is.
+            'approved_preview' => ['sometimes', 'boolean'],
             'mode' => ['sometimes', Rule::in(AutomationRule::MODES)],
             'priority' => ['sometimes', 'integer', 'min:1', 'max:1000'],
             // The timetable of a scheduled agent.
@@ -777,6 +854,9 @@ class AutomationRuleController extends Controller
             'last_matched_at' => $rule->last_matched_at?->toIso8601String(),
             'runs_count' => $rule->runs_count ?? null,
             'created_at' => $rule->created_at?->toIso8601String(),
+            'approved_at' => $rule->approved_at?->toIso8601String(),
+            'approved' => $rule->isApproved(),
+            'approved_match_count' => $rule->approved_match_count,
         ];
     }
 
@@ -807,57 +887,17 @@ class AutomationRuleController extends Controller
         $this->authorize('create', AutomationRule::class);
         $this->refuseProjectLimited($request);
 
-        if (! RuleTemplates::has($key)) {
-            return ApiResponse::error('لا يوجد قالب بهذا الاسم.', status: 404);
+        try {
+            $installed = app(TemplateInstaller::class)->install($key, $request->user());
+        } catch (\InvalidArgumentException $e) {
+            return $e->getMessage() === 'unknown_template'
+                ? ApiResponse::error('لا يوجد قالب بهذا الاسم.', status: 404)
+                : ApiResponse::error('هذا القالب مُضاف بالفعل.', status: 422);
         }
 
-        $template = RuleTemplates::get($key);
+        $this->audited('automation_rule.installed', $request, $installed['rule'], ['after' => $this->trail($installed['rule']), 'template' => $key]);
 
-        $existing = AutomationRule::withTrashed()->where('template_key', $key)->first();
-
-        if ($existing && ! $existing->trashed()) {
-            return ApiResponse::error('هذا القالب مُضاف بالفعل.', status: 422);
-        }
-
-        /*
-         * Deleted once and wanted back. The old row still holds the template's
-         * key, so a fresh insert would collide with it; the rule comes back as
-         * the template describes it today, switched off like any install.
-         */
-        if ($existing) {
-            $existing->restore();
-            $existing->forceFill([
-                'name' => $template['name'],
-                'trigger' => $template['trigger'],
-                'priority' => $template['priority'],
-                'schedule' => $template['schedule'] ?? null,
-                'conditions' => $template['conditions'],
-                'actions' => $this->stampRuleName($template['actions'], $template['name']),
-                'is_enabled' => false,
-                'mode' => $template['mode'] ?? AutomationRule::MODE_AUTO,
-            ])->save();
-
-            $this->audited('automation_rule.installed', $request, $existing, ['after' => $this->trail($existing), 'template' => $key]);
-
-            return ApiResponse::success(['rule' => $this->present($existing->refresh())], status: 201);
-        }
-
-        $rule = AutomationRule::create([
-            'name' => $template['name'],
-            'trigger' => $template['trigger'],
-            'priority' => $template['priority'],
-            'schedule' => $template['schedule'] ?? null,
-            'conditions' => $template['conditions'],
-            'actions' => $this->stampRuleName($template['actions'], $template['name']),
-            'is_enabled' => false,
-            'mode' => $template['mode'] ?? AutomationRule::MODE_AUTO,
-            'template_key' => $key,
-            'created_by' => $request->user()->id,
-        ]);
-
-        $this->audited('automation_rule.installed', $request, $rule, ['after' => $this->trail($rule), 'template' => $key]);
-
-        return ApiResponse::success(['rule' => $this->present($rule)], status: 201);
+        return ApiResponse::success(['rule' => $this->present($installed['rule'])], status: 201);
     }
 
     /** Who changed which rule, and from what to what — a rule is how the workspace talks to its customers. */
@@ -870,21 +910,6 @@ class AutomationRuleController extends Controller
     private function trail(AutomationRule $rule): array
     {
         return ['name' => $rule->name, 'trigger' => $rule->trigger, 'is_enabled' => (bool) $rule->is_enabled, 'actions' => count((array) $rule->actions), 'conditions' => count((array) $rule->conditions)];
-    }
-
-    /**
-     * Notifications carry the rule's name so a recipient can find what sent it.
-     * Stamped at install rather than read at send time, so renaming a rule does
-     * not rewrite the history of messages already delivered under the old name.
-     */
-    private function stampRuleName(array $actions, string $ruleName): array
-    {
-        return array_map(
-            fn (array $action) => ($action['type'] ?? '') === 'notify'
-                ? $action + ['rule_name' => $ruleName]
-                : $action,
-            $actions,
-        );
     }
 
     /**

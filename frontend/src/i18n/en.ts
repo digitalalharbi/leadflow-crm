@@ -867,6 +867,10 @@ export default {
     previewSampled_other: 'of the last {{count}} leads',
     previewNote: 'Preview does not carry out any action.',
     cap: { label: 'Daily action cap', none: 'No cap', today: '{{used}} of {{cap}} carried out today' },
+    draftTry: {
+      title: 'Try it before saving', stage: 'Stage', platform: 'Source', hasPhone: 'Has a number', replied: 'Replied', outcome: 'Recorded outcome', run: 'Try',
+      o_no_answer: 'No answer', o_call_later: 'Call later', o_interested: 'Interested', o_not_interested: 'Not interested',
+    },
     dryRun: { title: 'Try it on a lead', search: 'Search for a lead', pick: 'Pick a lead', matched: 'matches', notMatched: 'does not match' },
     board: {
       conditions: 'Conditions', actions: 'Actions', always: 'Every event', else: 'Otherwise', wait: 'Wait', held: 'Held', passed: 'Passed', failed: 'Did not pass',
@@ -979,6 +983,9 @@ export default {
       'lead.reservation_cancelled': 'Reservation cancelled',
       'lead.sale_completed': 'Sale completed',
       'lead.task_due': 'Task due',
+      'lead.qualification_changed': 'Qualification changes',
+      'lead.consent_revoked': 'Customer withdraws consent',
+      'lead.followup_due': 'A follow-up falls due',
       'lead.task_overdue': 'Task overdue',
       'lead.schedule': 'On a timetable (agent)',
       'lead.created': 'A new lead arrives',

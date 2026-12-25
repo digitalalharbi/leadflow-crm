@@ -31,10 +31,12 @@ test.describe('الإعلانات — creative operations', () => {
     await page.goto('/creatives')
   })
 
-  test('each ad is a preview with what it brought and six actions', async ({ page }) => {
+  test('each ad is a small preview with what it brought, one action and the rest behind more', async ({ page }) => {
     const card = page.getByTestId('creative-card').filter({ hasText: 'فيديو الواجهة' })
     await expect(card).toBeVisible()
     await expect(card).toContainText('2%')
+    await expect(card.getByTestId('act-copy')).toBeVisible()
+    await card.getByTestId('creative-more').click()
     for (const id of ['act-copy', 'act-hook', 'act-variation', 'act-duplicate', 'act-pause', 'act-replace']) {
       await expect(card.getByTestId(id)).toBeVisible()
     }
@@ -42,6 +44,7 @@ test.describe('الإعلانات — creative operations', () => {
 
   test('without AI, asking the agent says so and a person writes the draft', async ({ page }) => {
     const card = page.getByTestId('creative-card').filter({ hasText: 'فيديو الواجهة' })
+    await card.getByTestId('creative-more').click()
     await card.getByTestId('act-hook').click()
 
     const drawer = page.getByTestId('drafts-drawer')
@@ -55,6 +58,7 @@ test.describe('الإعلانات — creative operations', () => {
 
   test('pausing an ad is a proposal, not a pause', async ({ page }) => {
     const card = page.getByTestId('creative-card').filter({ hasText: 'فيديو الواجهة' })
+    await card.getByTestId('creative-more').click()
     await card.getByTestId('act-pause').click()
     await page.getByTestId('creative-reason').fill('إرهاق واضح')
     await page.getByTestId('creative-propose').click()

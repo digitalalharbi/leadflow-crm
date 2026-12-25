@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Domain\Leads\PipelineOverview;
 use App\Enums\ActivityType;
 use App\Enums\IntegrationProvider;
 use App\Enums\LeadStatus;
@@ -599,10 +600,9 @@ class E2ESeeder extends Seeder
     /** Two overdue, two due today, two upcoming — exact, so counts can be asserted. */
     private function followUps(Tenant $tenant, User $owner): void
     {
-        $targets = Lead::whereIn('full_name', [
-            'عميل تجريبي 01', 'عميل تجريبي 02', 'عميل تجريبي 03',
-            'عميل تجريبي 04', 'عميل تجريبي 05', 'عميل تجريبي 06',
-        ])->orderBy('full_name')->get();
+        // Open leads only: a call on a won, lost or invalid lead is owed to nobody and is counted in no bucket.
+        $targets = Lead::where('full_name', 'like', 'عميل تجريبي %')->whereRaw(PipelineOverview::openSql())
+            ->orderBy('full_name')->limit(6)->get();
 
         // Two already missed, two still ahead today, two on later days. The "today" pair sits at the very end of the
         // day, not a fraction of the way to it: the suite runs for an hour and a half after seeding, and a slot a few

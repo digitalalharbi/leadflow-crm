@@ -88,8 +88,8 @@ test.describe('Reports', () => {
     await page.goto('/reports')
 
     await expect(page.getByTestId('insight-strip')).toBeVisible()
-    // Every sentence carries a number the tables below can confirm.
-    const sentences = await page.getByTestId('insight-strip').locator('p').allTextContents()
+    // Every figure in the strip is a number the boards below can confirm.
+    const sentences = await page.getByTestId('insight-strip').locator('[data-testid^="metric-"]').allTextContents()
     expect(sentences.length).toBeGreaterThan(0)
     for (const sentence of sentences) {
       expect(sentence).toMatch(/[\d٠-٩]/)

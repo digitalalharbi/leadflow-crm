@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next'
 import { Gate } from '@/components/access/Gate'
 import { sees } from '@/lib/permissions'
 import { useAuth } from '@/stores/auth'
-import { BoardCard, BoardGrid, Button, Card, CardBody, EmptyState, ErrorState, PageHeader, Skeleton, Tabs } from '@/components/ui'
+import { Button, CompactList, CompactRow, Card, CardBody, EmptyState, ErrorState, PageHeader, Skeleton, Tabs } from '@/components/ui'
 import { AreaTrend } from '@/components/visual'
 import { FunnelBoard } from '@/components/boards/FunnelBoard'
 import { TONE_COLOR, TONE_TINT } from '@/components/visual/tones'
@@ -185,24 +185,23 @@ function DerivedCampaigns({ rows }: { rows: NonNullable<CampaignsData['derived']
     <Card>
       <CardBody>
         <p className="t-caption mb-3" data-testid="derived-note">{t('campaigns.derivedNote')}</p>
-        <BoardGrid min="17rem" testId="derived-campaigns">
+        <CompactList testId="derived-campaigns" label={t('campaigns.derivedNote')}>
           {rows.map((c) => {
             const rate = c.leads > 0 ? Math.round((c.qualified / c.leads) * 100) : null
 
             return (
-              <BoardCard
+              <CompactRow
                 key={`${c.platform}:${c.name}`}
                 testId="derived-campaign"
                 tone={c.qualified > 0 ? 'good' : 'neutral'}
+                mark={c.qualified > 0 ? t('campaigns.qualified') : t('campaigns.leads')}
                 title={c.name}
-                subtitle={t(`platforms.${c.platform}`, { defaultValue: c.platform })}
-                figure={<span className="text-[1.125rem] font-bold tabular-nums" dir="ltr">{formatNumber(c.leads, i18n.language)}</span>}
-                what={`${t('campaigns.leads')} ${formatNumber(c.leads, i18n.language)} · ${t('campaigns.qualified')} ${formatNumber(c.qualified, i18n.language)}`}
-                decision={rate === null ? '—' : `${rate}%`}
+                subtitle={`${t(`platforms.${c.platform}`, { defaultValue: c.platform })} · ${t('campaigns.qualified')} ${formatNumber(c.qualified, i18n.language)}${rate === null ? '' : ` · ${rate}%`}`}
+                figure={formatNumber(c.leads, i18n.language)}
               />
             )
           })}
-        </BoardGrid>
+        </CompactList>
       </CardBody>
     </Card>
   )

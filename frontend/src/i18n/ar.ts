@@ -1763,6 +1763,7 @@ export default {
     costPerLead: '{{value}} للعميل',
   },
   dashboard: {
+    awaitingFirst: 'ينتظرون أول تواصل',
     tabs: { today: 'اليوم', performance: 'الأداء', health: 'الصحة' },
     filters: 'فلترة',
     greeting: 'مرحبًا{{name}}',
@@ -2741,6 +2742,7 @@ export default {
     other: 'أخرى',
   },
   pipeline: {
+    view: { board: 'التشغيل', analysis: 'التحليل' },
     noFollowUp: 'بدون متابعة',
     title: 'مسار البيع',
     subtitle: 'اسحب العميل لتغيير مرحلته',

@@ -1633,6 +1633,7 @@ export default {
     costPerLead: '{{value}} per lead',
   },
   dashboard: {
+    awaitingFirst: 'Awaiting first contact',
     tabs: { today: 'Today', performance: 'Performance', health: 'Health' },
     filters: 'Filters',
     greeting: 'Welcome{{name}}',
@@ -2520,6 +2521,7 @@ export default {
     webhook: 'Webhook', import: 'Import', manual: 'Manual', other: 'Other',
   },
   pipeline: {
+    view: { board: 'Board', analysis: 'Analysis' },
     noFollowUp: 'No follow-up',
     title: 'Pipeline', subtitle: 'Drag a lead to move it between stages',
     moveError: 'Could not move that lead. It has been put back.',

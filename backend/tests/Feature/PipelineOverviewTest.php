@@ -40,7 +40,7 @@ class PipelineOverviewTest extends TestCase
 
         $this->asTenant($t['tenant'], function () use ($t) {
             $this->lead();
-            $this->lead(['status' => 'contacted', 'first_contact_at' => now()->subHour(), 'created_at' => now()->subHours(3)]);
+            $this->lead(['status' => 'contacted', 'first_contact_at' => now()->subHour(), 'created_at' => now()->subHours(3)])->forceFill(['first_attempt_at' => now()->subHour()])->saveQuietly();
             $this->lead(['status' => 'qualified', 'temperature' => 'hot', 'first_contact_at' => now(), 'budget_max' => 900000, 'assigned_to' => $t['admin']->id]);
             $this->lead(['status' => 'appointment', 'first_contact_at' => now(), 'budget_max' => 100000]);
             $this->lead(['status' => 'won', 'first_contact_at' => now(), 'deal_value_minor' => 250000]);

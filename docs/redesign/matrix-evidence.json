@@ -148,7 +148,7 @@
     "interaction": "Projects.test",
     "viewports": "390/1440",
     "gaps": "IMPLEMENTED_NOT_VERIFIED",
-    "legacy": "LegacyWorkspace.test.tsx: مشروع قديم بلا حقول عقار ولا مقاييس يظهر «—» بلا أصفار مخترعة؛ تبويبات العملاء والنشاط والمصادر الفارغة حالة فراغ حقيقية. قراءة فقط، لا زرع في نصل/رواق"
+    "legacy": "LegacyWorkspace.test.tsx: مشروع قديم بلا حقول عقار ولا مقاييس يظهر «—» بلا أصفار مخترعة؛ تبويبات العملاء والنشاط والمصادر الفارغة حالة فراغ حقيقية. قراءة فقط، لا زرع في نصل/رواق LegacyProjectTabs.test.tsx (وحدات/ملفات/أسئلة: حقول فارغة، أسماء طويلة، سعر ضخم، تبويب فارغ)"
   },
   "/projects/:id": {
     "pr": "#625, #633, #641-free slice f",
@@ -156,7 +156,8 @@
     "interaction": "ProjectWorkspace.test, ProjectDevelopment.test, ProjectLeadSources.test",
     "viewports": "320/390/768/1440 للتطوير، فيض أفقي 0",
     "gaps": "كل التبويبات الـ13 على بطاقات مشتركة ولقطاتها 320/390/768/1440؛ لا لقطات «قبل» مقترنة؛ IMPLEMENTED_NOT_VERIFIED",
-    "legacy": "LegacyWorkspace.test.tsx: مشروع قديم بلا حقول عقار ولا مقاييس يظهر «—» بلا أصفار مخترعة؛ تبويبات العملاء والنشاط والمصادر الفارغة حالة فراغ حقيقية. قراءة فقط، لا زرع في نصل/رواق"
+    "legacy": "LegacyWorkspace.test.tsx: مشروع قديم بلا حقول عقار ولا مقاييس يظهر «—» بلا أصفار مخترعة؛ تبويبات العملاء والنشاط والمصادر الفارغة حالة فراغ حقيقية. قراءة فقط، لا زرع في نصل/رواق LegacyProjectTabs.test.tsx (وحدات/ملفات/أسئلة: حقول فارغة، أسماء طويلة، سعر ضخم، تبويب فارغ)",
+    "arTabShots": "docs/redesign/workspace/ar-{light,dark}-tab-*-{320,768}.png (12 تبويبًا، h:false)"
   },
   "/companies": {
     "pr": "#623 merged",
@@ -170,21 +171,24 @@
     "beforeAfter": "docs/redesign/workspace/after-ops-*, final-ops-*, final-revenue-* (390/1440)",
     "interaction": "CampaignPanels.test, RevenuePanel chips on OptionChips",
     "viewports": "390/1440 (+320/768 داكن للعمليات)",
-    "gaps": "لقطة «قبل» للعمليات غير ممكنة: الجدول القديم يُعطّل كروم الآلي"
+    "gaps": "لقطة «قبل» للعمليات غير ممكنة: الجدول القديم يُعطّل كروم الآلي",
+    "legacy": "LegacyCampaigns.test.tsx (حملة بلا إنفاق، إعلان بلا حملة، لا صفر مخترع)"
   },
   "/campaigns/:id": {
     "pr": "#610, #633",
     "beforeAfter": "docs/redesign/workspace/t-campaign-detail-320/390/768/1440.png (داكن LTR، حملة تجريبية مُعلَّمة من seed-e2e --with-workspace)",
     "interaction": "CampaignFeedback.test (AdCard verdict)",
     "viewports": "320/390/768/1440، فيض أفقي 0",
-    "gaps": "فيض أفقي عند 320/390 من شريط الإجراءات أُصلح (flex-wrap)؛ IMPLEMENTED_NOT_VERIFIED"
+    "gaps": "فيض أفقي عند 320/390 من شريط الإجراءات أُصلح (flex-wrap)؛ IMPLEMENTED_NOT_VERIFIED",
+    "legacy": "LegacyCampaigns.test.tsx (حملة بلا إنفاق، إعلان بلا حملة، لا صفر مخترع)"
   },
   "/creatives": {
     "pr": "#625 merged",
     "beforeAfter": "docs/redesign/workspace/dark-creatives-320/390/768/1440.png",
     "interaction": "Creatives.test",
     "viewports": "320/390/768/1440، فيض أفقي 0",
-    "gaps": "IMPLEMENTED_NOT_VERIFIED"
+    "gaps": "IMPLEMENTED_NOT_VERIFIED",
+    "legacy": "LegacyCampaigns.test.tsx (حملة بلا إنفاق، إعلان بلا حملة، لا صفر مخترع)"
   },
   "/partners": {
     "pr": "#625 merged, slice f (seed)",

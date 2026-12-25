@@ -29,14 +29,20 @@ const WORKSPACE_ROUTES = [
 const OWNER_ROUTES = ['/platform']
 
 /** Console messages that are the browser talking about the network rather than the page failing. */
-const NOISE = [/favicon/i, /Failed to load resource: the server responded with a status of (401|403|404)/i, /net::ERR_(ABORTED|BLOCKED_BY_CLIENT)/i, /ResizeObserver loop/i]
+const NOISE = [/favicon/i, /Failed to load resource: the server responded with a status of (401|403|404)/i, /net::ERR_(ABORTED|BLOCKED_BY_CLIENT)/i, /ResizeObserver loop/i,
+  // The email preview is a sandboxed iframe on purpose. Playwright's tracing injects its recorder into every frame and the browser
+  // logs that block; with tracing off the page is silent (checked on /emails), so it is the recorder talking, not the page.
+  /Blocked script execution in 'about:srcdoc'/i]
 
 function watch(page: Page): () => string[] {
   const seen: string[] = []
+  // The browser's own "Failed to load resource" line carries no address; the response that failed does.
+  let failedAt = ''
+  page.on('response', (response) => { if (response.status() >= 400) failedAt = `${response.status()} ${response.request().method()} ${new URL(response.url()).pathname}` })
   page.on('pageerror', (error) => seen.push(`exception: ${error.message}`))
   page.on('console', (message) => {
     if (message.type() === 'error' && !NOISE.some((pattern) => pattern.test(message.text()))) {
-      seen.push(`console.error: ${message.text().slice(0, 200)}`)
+      seen.push(`console.error: ${message.text().slice(0, 200)}${/Failed to load resource/i.test(message.text()) && failedAt ? ` [${failedAt}]` : ''}`)
     }
   })
 
@@ -83,15 +89,16 @@ test.describe('Route sweep: workspace', () => {
       test.setTimeout(10 * 60_000)
       await authenticateAs(page, ALPHA.admin.email)
 
-      const routes = [...WORKSPACE_ROUTES, ...(leadId ? [`/leads/${leadId}`] : []), ...(projectId ? [`/projects/${projectId}`] : [])]
-      expect(routes.length).toBeGreaterThan(25)
+      const only = process.env.SWEEP_ONLY?.split(',').filter(Boolean)
+      const routes = (only && only.length > 0 ? only : [...WORKSPACE_ROUTES, ...(leadId ? [`/leads/${leadId}`] : []), ...(projectId ? [`/projects/${projectId}`] : [])])
+      if (!only) expect(routes.length).toBeGreaterThan(25)
 
       const failures: string[] = []
       for (const path of routes) {
         try {
           await sweep(page, path, width)
         } catch (error) {
-          failures.push(`${path}: ${(error as Error).message.split('\n').slice(0, 3).join(' | ')}`)
+          failures.push(`${path}: ${(error as Error).message.split('\n').filter((line) => line.trim() !== '').slice(0, 10).join(' | ')}`)
         }
       }
 
@@ -131,7 +138,7 @@ test.describe('Route sweep: owner console', () => {
         try {
           await sweep(page, path, width)
         } catch (error) {
-          failures.push(`${path}: ${(error as Error).message.split('\n').slice(0, 3).join(' | ')}`)
+          failures.push(`${path}: ${(error as Error).message.split('\n').filter((line) => line.trim() !== '').slice(0, 10).join(' | ')}`)
         }
       }
 

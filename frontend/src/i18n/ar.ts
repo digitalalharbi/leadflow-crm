@@ -5820,6 +5820,7 @@ export default {
     },
     reason: { no_denominator: 'ما فيه عملاء في هذا النطاق', no_spend: 'ما انسجل إنفاق للفترة', mixed_currency: 'إنفاق بعملات مختلفة', revenue_not_recorded: 'صفقات بلا قيمة مسجلة', not_connected: 'القناة غير مربوطة' },
     step: { leads: 'مقبولون', contacted: 'تم التواصل', replied: 'ردّوا', qualified: 'مؤهلون', interested: 'مهتمون', appointment: 'مواعيد', visit: 'زيارات', reservation: 'حجوزات', negotiation: 'تفاوض', won: 'صفقات' },
+    nowChip: 'الآن', nowHint: 'شغل اليوم الحالي، ولا يتبع الفترة المختارة فوق.',
     inventory: { awaiting_contact: 'بانتظار أول تواصل', overdue: 'متابعة متأخرة', reply_waiting: 'ردود تنتظر', hot_unassigned: 'ساخنون بلا مسؤول', unassigned: 'بلا مسؤول', needs_human: 'يحتاجون موظف', no_reply_48h: 'بلا رد ٤٨ ساعة', due_today: 'متابعات اليوم' },
     origin: { tracked: 'رابط تتبع', campaign: 'حملة معروفة', organic: 'عضوي', untraceable: 'لا يمكن تتبعه', paid_missing: 'إعلان بلا حملة' },
     model: { evidence: 'حسب الدليل' },

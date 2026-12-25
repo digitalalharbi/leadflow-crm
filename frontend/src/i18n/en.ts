@@ -5414,6 +5414,7 @@ export default {
     },
     reason: { no_denominator: 'No leads in this scope', no_spend: 'No spend recorded for the period', mixed_currency: 'Spend in several currencies', revenue_not_recorded: 'Won deals carry no value', not_connected: 'Channel not connected' },
     step: { leads: 'Accepted', contacted: 'Contacted', replied: 'Replied', qualified: 'Qualified', interested: 'Interested', appointment: 'Appointments', visit: 'Visits', reservation: 'Reservations', negotiation: 'Negotiation', won: 'Won' },
+    nowChip: 'Now', nowHint: 'Work on hand today. It does not follow the period chosen above.',
     inventory: { awaiting_contact: 'Awaiting first contact', overdue: 'Overdue follow-up', reply_waiting: 'Replies waiting', hot_unassigned: 'Hot, no owner', unassigned: 'No owner', needs_human: 'Need a person', no_reply_48h: 'No reply 48h', due_today: 'Due today' },
     origin: { tracked: 'Tracking link', campaign: 'Known campaign', organic: 'Organic', untraceable: 'Untraceable', paid_missing: 'Ad, no campaign' },
     model: { evidence: 'by evidence' },

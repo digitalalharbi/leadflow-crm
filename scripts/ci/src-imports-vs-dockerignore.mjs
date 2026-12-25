@@ -10,7 +10,9 @@ const ignored = readFileSync(join(root, '.dockerignore'), 'utf8')
 const walk = (d) => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p] })
 const spec = /(?:from\s+|import\s*\(\s*|import\s+|require\s*\(\s*|new URL\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g
 const bad = []
-for (const file of walk(src).filter((f) => /\.(ts|tsx|js|jsx|mts|mjs)$/.test(f))) {
+// Tests and their helpers never enter the image (.dockerignore), so only what ships is read.
+const ships = (f) => /\.(ts|tsx|js|jsx|mts|mjs)$/.test(f) && !/\.test\.tsx?$/.test(f) && !f.startsWith(join(src, 'test') + sep)
+for (const file of walk(src).filter(ships)) {
   const text = readFileSync(file, 'utf8')
   for (const m of text.matchAll(spec)) {
     const target = resolve(file, '..', m[1].replace(/\?.*$/, ''))

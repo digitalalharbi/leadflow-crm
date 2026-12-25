@@ -157,7 +157,10 @@ export function ProjectLeadSources({ projectId, projectName }: { projectId: stri
                   key: p.id, label: p.name, color: brandRamp(Math.max(3, compare!.pages.length))[i % Math.max(3, compare!.pages.length)], href: `/tracking/forms/${p.id}`,
                   values: { views: p.views, leads: p.leads, qualified: p.qualified, appointments: p.appointments, sales: p.sales, rate: p.conversion_rate },
                 }))}
-                metrics={(['leads', 'views', 'qualified', 'appointments', 'sales'] as const).map((k) => ({ key: k, label: t(`hub.sources.columns.${k}`), format: (v: number) => String(v) })).concat([{ key: 'rate', label: t('hub.sources.columns.rate'), format: (v: number) => `${v}%` }])}
+                metrics={[
+                  ...(['leads', 'views', 'qualified', 'appointments', 'sales'] as const).map((k) => ({ key: k as string, label: t(`hub.sources.columns.${k}`), format: (v: number) => String(v) })),
+                  { key: 'rate', label: t('hub.sources.columns.rate'), format: (v: number) => `${v}%`, additive: false },
+                ]}
               />
               <BoardGrid min="16rem">
                 {compare!.pages.map((p) => (

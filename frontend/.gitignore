@@ -33,3 +33,7 @@ dist-ssr
 # The production build the PWA specs drive, and their results.
 dist-pwa
 e2e/.results-pwa
+
+# QA sweep output
+e2e/.qa-report
+e2e/.results-qa

@@ -12,10 +12,10 @@ import { useAuth } from '@/stores/auth'
 import { Button, Card, CardBody, EmptyState, ErrorState, PageHeader, Skeleton, Tabs } from '@/components/ui'
 import { AreaTrend } from '@/components/visual'
 import { FunnelBoard } from '@/components/boards/FunnelBoard'
-import { RankedRingBoard } from '@/components/boards/RankedRingBoard'
 import { TONE_COLOR, TONE_TINT } from '@/components/visual/tones'
 import { platformColor } from '@/components/charts'
-import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
+import { OptionChips } from '@/components/boards/FilterChips'
+import { RankedRingBoard } from '@/components/boards/RankedRingBoard'
 import { CampaignCard } from '@/components/campaigns/CampaignCard'
 import { OperationsPanel } from '@/components/campaigns/OperationsPanel'
 import { RevenuePanel } from '@/components/campaigns/RevenuePanel'
@@ -82,8 +82,6 @@ export function CampaignsPage() {
           <div className="flex flex-wrap items-center gap-2">
             <OptionChips label={t('common.date')} value={String(days)} onChange={(k) => setDays(Number(k))} testId="campaigns-range"
               options={[7, 30, 90].map((d) => ({ key: String(d), label: t('dashboard.lastDays', { count: d }) }))} />
-            <FilterChips label={t('leads.platform')} value={platform} onChange={setPlatform} allLabel={t('campaigns.allPlatforms')} testId="campaigns-platform"
-              options={(platforms.data?.platforms ?? []).map((p) => ({ key: p.key, label: t(`platforms.${p.key}`, { defaultValue: p.key }), color: platformColor(p.key) }))} />
             <Link to="/creatives" data-testid="open-creatives">
               <Button variant="outline" icon={<Images className="size-4" />}>{t('creatives.title')}</Button>
             </Link>
@@ -100,14 +98,27 @@ export function CampaignsPage() {
       />
 
       {/* Which platforms are wired, honestly: built and connected, built and waiting, or not built yet. */}
-      <div className="mb-3 flex flex-wrap gap-2" data-testid="platform-strip">
+      <div className="mb-3 flex flex-wrap items-center gap-2" data-testid="platform-strip" role="group" aria-label={t('leads.platform')}>
+        <button
+          type="button"
+          aria-pressed={platform === ''}
+          data-testid="platform-all"
+          onClick={() => setPlatform('')}
+          className={cn('pressable rounded-full px-3 py-1 text-[0.875rem] font-semibold', platform === '' ? 'bg-[var(--brand)] text-[var(--brand-ink)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]')}
+        >
+          {t('campaigns.allPlatforms')}
+        </button>
         {(platforms.data?.platforms ?? []).map((p) => (
-          <span
+          <button
             key={p.key}
+            type="button"
+            aria-pressed={platform === p.key}
             data-testid={`platform-${p.key}`}
             data-state={p.connected ? 'connected' : p.built ? 'available' : 'coming'}
+            onClick={() => setPlatform(platform === p.key ? '' : p.key)}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[0.875rem] font-medium',
+              'pressable inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[0.875rem] font-medium',
+              platform === p.key ? 'ring-2 ring-[var(--brand)]' : '',
               p.connected ? 'bg-[var(--color-surface)] shadow-[var(--shadow-card)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]',
             )}
             title={p.last_error ?? undefined}
@@ -118,7 +129,7 @@ export function CampaignsPage() {
               {p.connected ? t('campaigns.platformState.connected', { count: p.accounts }) : p.built ? t('campaigns.platformState.available') : t('campaigns.platformState.coming')}
               {p.connected && ` · ${t(`integrationState.${p.state}`)}`}
             </span>
-          </span>
+          </button>
         ))}
       </div>
 

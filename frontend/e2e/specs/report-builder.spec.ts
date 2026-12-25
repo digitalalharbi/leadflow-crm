@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { apiLogin } from '../fixtures/api'
 import { ALPHA } from '../fixtures/data'
-import { signInAs } from '../fixtures/pages'
+import { signInAs, openReportTab } from '../fixtures/pages'
 import { resetFixtures } from '../fixtures/seed'
 
 /**
@@ -17,7 +17,7 @@ test.describe('Report builder', () => {
   test('an owner orders the sections, keeps one for the team, compares, and reads the views', async ({ page, browser }) => {
     await signInAs(page, ALPHA.admin.email)
     await page.goto('/reports')
-    await page.getByTestId('tab-share').click()
+    await openReportTab(page, 'share')
     await page.getByTestId('new-share').click()
 
     await page.getByTestId('share-name').fill('تقرير المستثمر')
@@ -51,7 +51,7 @@ test.describe('Report builder', () => {
 
     // The team's preview has it.
     await page.reload()
-    await page.getByTestId('tab-share').click()
+    await openReportTab(page, 'share')
     await page.getByTestId(`share-${mine.id}`).getByTestId('share-preview').click()
     await expect(page.getByTestId('share-preview-drawer')).toBeVisible()
     await expect(page.getByTestId('share-preview-drawer').locator('[data-section="recommendations"]')).toHaveCount(1)
@@ -67,7 +67,7 @@ test.describe('Report builder', () => {
   test('the arrows keep the order exact, and the first section cannot go up', async ({ page }) => {
     await signInAs(page, ALPHA.admin.email)
     await page.goto('/reports')
-    await page.getByTestId('tab-share').click()
+    await openReportTab(page, 'share')
     await page.getByTestId('new-share').click()
 
     const rows = page.locator('[data-testid^="share-row-"]')

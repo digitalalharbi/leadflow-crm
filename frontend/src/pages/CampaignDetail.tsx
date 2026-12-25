@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Film, Image as ImageIcon, LayoutGrid, RefreshCcw, Type, Users, Waves } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, CardBody, ErrorState, PageHeader, Skeleton } from '@/components/ui'
+import { Button, Card, CardBody, ErrorState, MetricPill, PageHeader, Skeleton } from '@/components/ui'
+import { TONE_TINT } from '@/components/visual/tones'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { FunnelBoard } from '@/components/boards/FunnelBoard'
 import { AreaTrend, Donut, RingProgress, StatusPill, healthTone, type DonutSegment, type StatusKey } from '@/components/visual'
@@ -103,15 +104,23 @@ export function CampaignDetailPage() {
         }
       />
 
-      <Card>
-        <dl className="grid grid-cols-2 divide-[var(--color-line)] sm:grid-cols-5" data-testid="campaign-figures">
-          {figures.map(([key, value]) => (
-            <div key={key} className="px-4 py-3" data-testid={`cf-${key}`}>
-              <dd className="text-[1.25rem] font-bold leading-tight tabular-nums" dir="ltr">{value}</dd>
-              <dt className="text-[0.8125rem] text-[var(--color-ink-muted)]">{t(`campaigns.figure.${key}`)}</dt>
-            </div>
-          ))}
-        </dl>
+      {/* One board of figures: the three that decide (spend, revenue, return) as tiles, the counts and unit costs as pills. */}
+      <Card data-testid="campaign-figures">
+        <CardBody className="space-y-2.5">
+          <div className="grid grid-cols-3 gap-2">
+            {figures.slice(0, 3).map(([key, value], index) => (
+              <div key={key} data-testid={`cf-${key}`} className="min-w-0 rounded-[var(--radius-control)] px-3 py-2" style={{ background: TONE_TINT[index === 2 ? 'good' : index === 1 ? 'brand' : 'neutral'] }}>
+                <span className="block truncate text-[1.375rem] font-extrabold leading-tight tabular-nums" dir="ltr" title={value}>{value}</span>
+                <span className="block truncate text-[0.8125rem] text-[var(--color-ink-muted)]">{t(`campaigns.figure.${key}`)}</span>
+              </div>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-7">
+            {figures.slice(3).map(([key, value]) => (
+              <MetricPill key={key} testId={`cf-${key}`} label={t(`campaigns.figure.${key}`)} value={value === '—' ? null : value} tone={['leads', 'qualified', 'won'].includes(key) ? 'brand' : 'neutral'} className="w-full justify-between px-3 py-1.5" />
+            ))}
+          </div>
+        </CardBody>
       </Card>
 
       <div className="grid gap-3 lg:grid-cols-12">

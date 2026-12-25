@@ -4,8 +4,7 @@ import { FilterChips } from '@/components/boards/FilterChips'
 /**
  * The platform filter the live report uses, for any list: one chip per platform with its own colour mark, "all" clears.
  * Colours come from the chart palette, never from the tenant's brand, so a platform looks the same in every screen.
- */
-/**
+ *
  * Imported by path (`@/components/ui/PlatformChips`), never through the ui barrel: it reads the chart palette, and the barrel
  * is on the phone lead screen's import chain, which must stay free of `components/charts` (mobileLeadImports.test.ts).
  */

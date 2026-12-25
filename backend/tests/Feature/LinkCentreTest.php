@@ -29,7 +29,7 @@ class LinkCentreTest extends TestCase
                 $lead = Lead::create(['full_name' => 'x', 'phone_normalized' => '+9665512'.self::uniqueDigits(5), 'status' => 'new', 'project_id' => $project->id]);
                 $lead->forceFill(['first_touch_link_id' => $link->id, 'created_at' => now()->subDay()])->saveQuietly();
                 $orphan = Lead::create(['full_name' => 'y', 'phone_normalized' => '+9665512'.self::uniqueDigits(5), 'status' => 'new', 'project_id' => $project->id]);
-                $orphan->forceFill(['created_at' => now()->subDay()])->saveQuietly();
+                $orphan->forceFill(['created_at' => now()->subDay(), 'platform' => 'snapchat'])->saveQuietly();
 
                 return $link;
             });
@@ -44,6 +44,9 @@ class LinkCentreTest extends TestCase
         $this->assertSame(0, $d['previous']['clicks'] - $d['previous']['clicks']);
         $this->assertSame(1, $d['unknown']['leads']);
         $this->assertSame(1, $d['unknown']['claimed']);
+        $this->assertSame(2, $d['unknown']['total']);
+        // The decision list: snapchat sent a lead no link claimed, and no snapchat link exists (the only link is meta).
+        $this->assertSame([['platform' => 'snapchat', 'leads' => 1, 'has_link' => false]], $d['unknown']['sources']);
         $this->assertCount(30, $d['sparks'][$linkA->uuid]['clicks']);
         $this->assertSame(2, array_sum($d['sparks'][$linkA->uuid]['clicks']));
         // A channel narrows the links the figures are drawn from; unknown stays the workspace's own.

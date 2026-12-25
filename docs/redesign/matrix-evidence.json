@@ -130,31 +130,31 @@
     "beforeAfter": "لا لقطات محفوظة بعد",
     "interaction": "VisitsCalendar.test.tsx، VisitsCalendar.layout.test.tsx، VisitConflictNotice.test.tsx",
     "viewports": "لم تُلتقط",
-    "gaps": "لقطات غير موجودة؛ منع ازدواج حجز الوحدة في الخادم لم أراجعه",
+    "gaps": "منع ازدواج الوحدة موجود في الخادم ومختبر: VisitConflicts (kind=unit) وRealEstateIntegrityTest::test_a_unit_is_not_shown_to_two_parties_at_once_even_with_different_reps وعزل المستأجر في RealEstateVisitCalendarTest::test_another_workspace_cannot_be_handed_a_visit_or_see_this_calendar؛ ثغرتان مسجلتان: المشروع بلا قالب عقار لا يُفحص، والفحص قراءة ثم كتابة بلا قيد في قاعدة البيانات (سباق متزامن ممكن؛ منع الحجز المزدوج للوحدة المحجوزة له قيد قاعدة بيانات). لا هجرة أضفتُها؛ لقطات بعد غير ملتقطة",
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/follow-ups": {
     "pr": "#609 مدموج",
     "beforeAfter": "لا لقطات محفوظة بعد",
-    "interaction": "لا اختبار تفاعل مخصص للصفحة",
+    "interaction": "FollowUps.test.tsx (إنجاز بعد التأكيد، تأجيل بزمن ثم سبب بشرائح، عميل بلا اسم، عدد المتأخر الحقيقي)",
     "viewports": "لم تُلتقط",
-    "gaps": "لقطات واختبار تفاعل غير موجودين",
+    "gaps": "«تخطي» غير موجود للمتابعة في الخادم (إنجاز/تأجيل فقط)، فلم يُنفَّذ؛ لقطات بعد غير ملتقطة (عائق القفل)",
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/pipeline": {
     "pr": "#609 مدموج",
     "beforeAfter": "docs/redesign/sales/before-pipeline-* فقط",
-    "interaction": "pipelineForecast.test.tsx (قيمة المرحلة وتعثرها)",
+    "interaction": "pipelineForecast.test.tsx، Pipeline.phone.test.tsx (مرحلة واحدة في الشاشة، شريط تبويبات يلتف، العدد الحقيقي، عميل بلا اسم)",
     "viewports": "لقطة قبل واحدة",
-    "gaps": "لقطات بعد غير موجودة؛ بديل الجوال لم يُراجَع",
+    "gaps": "بديل الجوال موجود (تبويبات مراحل + عمود واحد w-full) وصار له اختبار؛ لقطات بعد غير ملتقطة (عائق القفل)",
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/leads": {
-    "pr": "#609 مدموج",
+    "pr": "#609 مدموج؛ الحارات على BoardCard في PR هذا الفرع",
     "beforeAfter": "docs/redesign/sales/before-leads-* / after-leads-*",
-    "interaction": "LeadsBoard.test.tsx، LeadFilters، BulkBar",
+    "interaction": "LeadsBoard.test.tsx (الحارة بطاقة، aria-pressed للقائمة المقروءة، العدد = طول القائمة من /leads/segments)",
     "viewports": "لقطة واحدة فقط لكل جانب؛ لم تُلتقط بقية المقاسات",
-    "gaps": "لقطات 320/390 داكن غير مكتملة لهذه الشاشة",
+    "gaps": "لا KpiCard في /leads أصلًا (كان رأي M10 قديمًا)؛ لقطات 320/390 بعد: عائق القفل المشترك",
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/dashboard": {

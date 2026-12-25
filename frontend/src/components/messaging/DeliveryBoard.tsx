@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { Card, CardBody, EmptyState, ErrorState, Skeleton } from '@/components/ui'
 import { fetchAffectedLeads, fetchDelivery, type ChannelDelivery, type Reason } from '@/features/messaging'
 import { formatNumber } from '@/lib/format'
+import { EmailPerformance } from '@/components/communications/EmailPerformance'
 import { ChoiceChips } from './ChoiceChips'
 import { DeliveryChips } from './DeliveryChips'
 import { FailureReason, FIX_LINK } from './FailureReason'
@@ -30,6 +31,8 @@ export function DeliveryBoard() {
         <ChoiceChips label={t('messaging.period')} value={String(days)} onChange={(v) => setDays(Number(v))} options={DAYS.map((d) => ({ key: String(d), label: t(`messaging.days.${d}`) }))} testId="delivery-days" />
         <ChoiceChips label={t('messaging.channel')} value={channel} onChange={setChannel} tone="soft" options={[{ key: '', label: t('studio.all') }, { key: 'whatsapp', label: t('messaging.whatsapp') }, { key: 'email', label: t('messaging.email') }]} testId="delivery-channel" />
       </div>
+
+      {channel !== 'whatsapp' && <EmailPerformance />}
 
       <SenderHealth />
 

@@ -83,7 +83,9 @@ export function LeadsBoard({ query, filters, onChange, showUnassigned }: {
   const open = Math.max(1, health.total)
   const num = (n: number | undefined) => (n === undefined ? '·' : formatNumber(n, i18n.language))
   const laneKeys = new Set(LANES.map((l) => l.key))
-  const rest = SEGMENTS.filter((s) => !laneKeys.has(s.key) && (s.key !== 'hot_unassigned' || showUnassigned) && s.key !== 'unassigned')
+  // "All" has a chip of its own at the start of the row, so it is not one of the others: every list is drawn once.
+  const rest = SEGMENTS.filter((s) => s.key !== 'all' && !laneKeys.has(s.key) && (s.key !== 'hot_unassigned' || showUnassigned) && s.key !== 'unassigned')
+  const shown = more ? rest : rest.filter((s) => ['mine_today', 'priority', 'due_today', 'qualified'].includes(s.key) || isActive(s.key, filters))
   const sourceNames = Object.fromEntries(overview.sources.map((s) => [s.key, s.key === 'other' ? t('leadsOverview.other') : t(`platforms.${s.key}`, { defaultValue: s.key })]))
   const classTotal = Math.max(1, overview.classification.reduce((sum, c) => sum + c.count, 0))
   const trend = overview.trend.map((p) => ({
@@ -126,7 +128,7 @@ export function LeadsBoard({ query, filters, onChange, showUnassigned }: {
             {/* Every other list, as chips. The list being read always shows, even one that lives behind "more". */}
             <div className="flex flex-wrap items-center gap-1.5">
               <Chip testId="segment-all" on={isActive('all', filters)} Icon={Users2} label={t('leads.segments.all')} count={counts?.all} lang={i18n.language} onClick={() => onChange({ ...CLEARED })} />
-              {(more ? rest : rest.filter((s) => ['mine_today', 'priority', 'due_today', 'qualified'].includes(s.key) || isActive(s.key, filters))).map(({ key, Icon, apply }) => (
+              {shown.map(({ key, Icon, apply }) => (
                 <Chip
                   key={key}
                   testId={`segment-${key}`}
@@ -138,9 +140,6 @@ export function LeadsBoard({ query, filters, onChange, showUnassigned }: {
                   onClick={() => onChange({ ...CLEARED, ...apply })}
                 />
               ))}
-              {showUnassigned && more && (
-                <Chip testId="segment-hot_unassigned" on={isActive('hot_unassigned', filters)} Icon={Flame} label={t('leadsHub.segments.hot_unassigned')} count={counts?.hot_unassigned} lang={i18n.language} onClick={() => onChange({ ...CLEARED, view: 'hot_unassigned' })} />
-              )}
               <button
                 type="button"
                 aria-expanded={more}
@@ -148,7 +147,7 @@ export function LeadsBoard({ query, filters, onChange, showUnassigned }: {
                 onClick={() => setMore((v) => !v)}
                 className="pressable inline-flex items-center rounded-full border border-dashed border-[var(--color-border-strong)] px-2.5 py-1 text-[0.875rem] font-medium text-[var(--color-ink-muted)]"
               >
-                {more ? t('leadsBoard.less') : t('leadsBoard.more', { count: rest.length - 4 })}
+                {more ? t('leadsBoard.less') : t('leadsBoard.more', { count: rest.length - shown.length })}
               </button>
               <SavedViews filters={filters} onChange={onChange} />
             </div>

@@ -92,12 +92,12 @@ export function PipelineHero({ data, forecast }: { data: PipelineOverviewData | 
         />
         <BoardCard
           testId="signal-response"
-          tone={health.avg_response_seconds === null ? 'neutral' : health.avg_response_seconds > 3600 ? 'warn' : 'good'}
+          tone={(health.median_response_seconds ?? null) === null ? 'neutral' : (health.median_response_seconds as number) > 3600 ? 'warn' : 'good'}
           icon={Clock3}
           title={t('pipelineBoard.response')}
-          figure={<span data-testid="kpi-response">{health.avg_response_seconds === null ? '—' : humaniseDuration(health.avg_response_seconds, t)}</span>}
+          figure={<span data-testid="kpi-response">{(health.median_response_seconds ?? null) === null ? '—' : humaniseDuration(health.median_response_seconds as number, t)}</span>}
           what={t('pipelineBoard.decide.responseWhat')}
-          decision={health.avg_response_seconds !== null && health.avg_response_seconds > 3600 ? t('pipelineBoard.decide.responseSlow') : t('pipelineBoard.decide.responseOk')}
+          decision={(health.median_response_seconds ?? 0) > 3600 ? t('pipelineBoard.decide.responseSlow') : t('pipelineBoard.decide.responseOk')}
         />
         <BoardCard
           testId="signal-win"

@@ -8,7 +8,8 @@ import { FunnelBoard } from './FunnelBoard'
 /** Where each stage's leads are listed: "reached this stage" is not "is in this stage", so the links say the same as the bars. */
 const TARGET: Record<string, string> = {
   total: '/leads',
-  contacted: '/leads?status[]=contacted&status[]=qualified&status[]=appointment&status[]=won',
+  // The card counts everyone reached (a stamp, a reply or a moved stage), so it opens that same list, not four stage names.
+  contacted: '/leads?funnel=contacted',
   replied: '/leads?replied=1',
   qualified: '/leads?qualification_status=qualified',
   appointment: '/leads?status[]=appointment&status[]=won',

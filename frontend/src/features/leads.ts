@@ -380,6 +380,13 @@ export function fetchDuplicates(leadId: string) {
   return apiGet<{ duplicates: DuplicateCandidate[] }>(`/leads/${leadId}/duplicates`)
 }
 
+/** Other records that repeat this number, email or submission: only those the viewer may open. Read only; merging stays with managers. */
+export interface SameNumber { items: DuplicateCandidate[]; total: number; can_merge: boolean }
+
+export function fetchSameNumber(leadId: string) {
+  return apiGet<SameNumber>(`/leads/${leadId}/same-number`)
+}
+
 export function mergeLead(leadId: string, duplicateId: string) {
   return apiPost<{ lead: Lead; moved: Record<string, number> }>(`/leads/${leadId}/merge`, { duplicate_id: duplicateId })
 }

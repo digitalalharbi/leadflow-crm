@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
+import { useAuth } from '@/stores/auth'
+import type { User } from '@/types/api'
 import i18n from '@/i18n'
 import { renderWithProviders } from '@/test/utils'
 import { VisitsCalendar } from './VisitsCalendar'
@@ -46,5 +48,20 @@ describe('the visits calendar layout contract', () => {
     const name = await screen.findByTestId('visit-lead')
     expect(name).toHaveClass('truncate', 'max-w-full')
     expect(name).toHaveAttribute('title', LONG)
+  })
+
+  it('shows each person\'s load as the server counted it, not as many as the page of 100 holds', async () => {
+    useAuth.setState({ user: { id: 'u', role: 'manager', permissions: ['leads.view'] } as unknown as User })
+    get.mockImplementation((url: string) => {
+      if (url.includes('users/assignable')) return Promise.resolve({ users: [{ id: 'r1', name: 'مندوب', role: 'sales' }] })
+      if (url.includes('appointments/load')) return Promise.resolve({ people: [{ id: 'r1', name: 'مندوب', visits: 137 }], unassigned: 0, total: 137 })
+
+      return Promise.resolve({ data: [visit], meta: {}, visits: [] })
+    })
+    await i18n.changeLanguage('ar')
+    renderWithProviders(<VisitsCalendar />)
+
+    await waitFor(() => expect(screen.getByTestId('cal-people-r1').textContent).toContain('137'))
+    useAuth.setState({ user: null })
   })
 })

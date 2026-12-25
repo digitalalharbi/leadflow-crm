@@ -97,3 +97,10 @@ export interface CalendarVisit { id: string; at: string | null; status: VisitSta
 export function fetchVisitsCalendar(from: string, to: string, assignee = '') {
   return apiGet<{ visits: CalendarVisit[]; truncated: boolean }>('/appointments/calendar', { from, to, assignee: assignee || undefined })
 }
+
+/** Visits held per person in a window, counted by the server over every visit the viewer may see (not the page the week view loaded). */
+export interface VisitsLoad { people: Array<{ id: string; name: string; visits: number }>; unassigned: number; total: number }
+
+export function fetchVisitsLoad(from: string, to: string) {
+  return apiGet<VisitsLoad>('/appointments/load', { from, to })
+}

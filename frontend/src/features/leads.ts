@@ -32,6 +32,13 @@ export interface LeadFilters {
   /** A named list; the server defines each once (LeadCounters): needs_human, hot, awaiting_contact, overdue, uncontacted and the rest. */
   view?: string
   campaign_name?: string
+  /** The leads one tracking link claimed first (its public id), the list behind a link's number. */
+  tracking_link?: string[]
+  /** Any link claimed them first ('1') or none did ('0'). */
+  touched?: '0' | '1'
+  touch_channel?: string
+  /** Reached this funnel step or a later one: qualified, interested, booked, visit, reservation, won. */
+  funnel?: string
   /** The leads one automation rule matches right now: the list behind the rule card's count. */
   rule_match?: string
   /** Any of these tags, without case. */
@@ -378,6 +385,13 @@ export interface DuplicateCandidate {
 
 export function fetchDuplicates(leadId: string) {
   return apiGet<{ duplicates: DuplicateCandidate[] }>(`/leads/${leadId}/duplicates`)
+}
+
+/** Other records that repeat this number, email or submission: only those the viewer may open. Read only; merging stays with managers. */
+export interface SameNumber { items: DuplicateCandidate[]; total: number; can_merge: boolean }
+
+export function fetchSameNumber(leadId: string) {
+  return apiGet<SameNumber>(`/leads/${leadId}/same-number`)
 }
 
 export function mergeLead(leadId: string, duplicateId: string) {

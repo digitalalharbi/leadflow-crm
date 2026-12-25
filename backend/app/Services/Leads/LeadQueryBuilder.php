@@ -3,6 +3,7 @@
 namespace App\Services\Leads;
 
 use App\Domain\Access\Permissions;
+use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Automation\RuleMatcher;
 use App\Domain\Leads\LeadClassification;
 use App\Domain\Leads\LeadCounters;
@@ -15,6 +16,7 @@ use App\Models\ConversionExport;
 use App\Models\CustomField;
 use App\Models\Lead;
 use App\Models\LostReason;
+use App\Models\TrackingLink;
 use App\Models\User;
 use App\Support\Uuid;
 use App\Support\WorkspaceDay;
@@ -251,6 +253,13 @@ class LeadQueryBuilder
             ->when($request->filled('rule_match'), fn ($q) => $this->applyRuleMatch($q, (string) $request->input('rule_match')))
             ->when($request->filled('cf'), fn ($q) => $this->applyCustomFields($q, (array) $request->input('cf')))
             ->when($request->filled('tag'), fn ($q) => $this->applyTags($q, (array) $request->input('tag')))
+            // The list behind a tracking number. A link is named by its public id (another workspace's id matches nothing: the link
+            // query is tenant-scoped), `touched` says whether any link claimed the lead first, `touch_channel` narrows to a channel.
+            ->when($request->filled('tracking_link'), fn ($q) => $q->whereIn('leads.first_touch_link_id', TrackingLink::query()->whereIn('uuid', Uuid::onlyValid((array) $request->input('tracking_link')))->select('id')))
+            ->when($request->filled('touch_channel'), fn ($q) => $q->whereIn('leads.first_touch_link_id', TrackingLink::query()->where('channel', (string) $request->input('touch_channel'))->select('id')))
+            ->when(in_array((string) $request->input('touched'), ['0', '1'], true), fn ($q) => $request->input('touched') === '1' ? $q->whereNotNull('leads.first_touch_link_id') : $q->whereNull('leads.first_touch_link_id'))
+            // "Reached this step or any later one", from the funnel's own conditions (LeadFunnel), so the count on a funnel and the list it opens cannot differ.
+            ->when(array_key_exists((string) $request->input('funnel'), LeadFunnel::stages()), fn ($q) => $q->whereRaw(LeadFunnel::stages()[(string) $request->input('funnel')]))
             ->when($request->filled('campaign_name'), fn ($q) => $q->where('campaign_name', $request->input('campaign_name')))
             ->when($request->filled('project_id'), fn ($q) => $q->whereHas('project', fn ($p) => $p->whereIn('uuid', Uuid::onlyValid($request->input('project_id')))))
             ->when($request->filled('assigned_to'), function ($q) use ($request) {

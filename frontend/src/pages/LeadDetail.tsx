@@ -46,6 +46,7 @@ import { StageTrack } from '@/components/lead/StageTrack'
 import { NextActionBanner } from '@/components/lead/NextActionBanner'
 import { SlaRing } from '@/components/leads/SlaRing'
 import { AppointmentDialog } from '@/components/lead/AppointmentDialog'
+import { LeadBrief } from '@/components/lead/LeadBrief'
 import { SourceChain } from '@/components/lead/SidePanels'
 import { AutomationStatus, Engagement, WhyThisLead } from '@/components/lead/WorkspaceSide'
 import { LeadFormDrawer } from '@/components/leads/LeadFormDrawer'
@@ -657,6 +658,9 @@ export function LeadDetailPage() {
 
 
       {data.handoff && <div className="mb-4"><HandoffBriefCard brief={data.handoff} onAct={actOnNext} /></div>}
+
+      {/* Why this lead now, and the path so far: under the hand-off, so the next step stays on a laptop's first screen. */}
+      <LeadBrief lead={lead} appointments={data.appointments} revenueHidden={Boolean(user?.hidden_data?.includes('revenue'))} />
 
       <IntelligenceStrip intelligence={data.intelligence} />
 

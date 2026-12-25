@@ -6,7 +6,7 @@ import { Button, EmptyState, ErrorState, Skeleton } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { VisitCard } from '@/components/visits/VisitCard'
 import { VisitConflictNotice } from '@/components/visits/VisitConflictNotice'
-import { assignVisit, fetchVisitsCalendar, fetchVisitsRange, visitConflictsOf, type CalendarVisit, type Visit, type VisitConflict, type VisitStatus } from '@/features/visits'
+import { assignVisit, fetchVisitsCalendar, fetchVisitsRange, fetchVisitsLoad, visitConflictsOf, type CalendarVisit, type Visit, type VisitConflict, type VisitStatus } from '@/features/visits'
 import { cn } from '@/lib/cn'
 import { fetchAssignableUsers } from '@/features/leads'
 import { useApiError } from '@/hooks/useApiError'
@@ -85,13 +85,11 @@ export function VisitsCalendar() {
   // Day and week read the full visits; the month reads thin rows, so a busy month stays one cheap request.
   const week = useQuery({ queryKey: ['visits', 'week', from, to, rep], queryFn: () => fetchVisitsRange(from, to, rep), enabled: view !== 'month' })
   const month = useQuery({ queryKey: ['visits', 'month', from, to, rep], queryFn: () => fetchVisitsCalendar(from, to, rep), enabled: view === 'month' })
-  // The whole window's load per person, whatever chip is chosen.
-  const all = useQuery({ queryKey: ['visits', 'week', from, to, ''], queryFn: () => fetchVisitsRange(from, to), enabled: rep !== '' && view !== 'month' })
+  // The whole window's load per person, counted by the server over every visit (not the 100 the week view loads).
+  const loadQuery = useQuery({ queryKey: ['visits', 'load', from, to], queryFn: () => fetchVisitsLoad(from, to), enabled: view !== 'month' && manager })
   const team = useQuery({ queryKey: ['assignable-users'], queryFn: fetchAssignableUsers, enabled: manager })
 
-  const loadSource = (rep === '' ? week.data : all.data)?.data ?? []
-  const load = new Map<string, number>()
-  for (const v of loadSource) if (v.assignee) load.set(v.assignee.id, (load.get(v.assignee.id) ?? 0) + 1)
+  const load = new Map<string, number>((loadQuery.data?.people ?? []).map((p) => [p.id, p.visits]))
   const chips = [{ key: '', label: t('visits.calendar.everyone') }, ...(team.data ?? []).map((u) => ({ key: u.id, label: view === 'month' ? u.name : `${u.name} · ${load.get(u.id) ?? 0}` }))]
 
   const assign = useMutation({

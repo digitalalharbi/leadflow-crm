@@ -16,6 +16,7 @@ import { useUi } from '@/stores/ui'
 import { ErrorState, Modal, Skeleton, StatusBadge, TemperatureBadge } from '@/components/ui'
 import { InterestBadge } from '@/components/visual/InterestBadge'
 import { AppointmentDialog } from '@/components/lead/AppointmentDialog'
+import { briefReasons } from '@/components/lead/LeadBrief'
 import { MobileConversation } from '@/components/mobile/MobileConversation'
 import { ReasonDecision } from '@/components/work/ReasonDecision'
 import { OutcomeSheet } from '@/components/mobile/OutcomeSheet'
@@ -166,6 +167,13 @@ export function MobileLeadScreen() {
             <Info className="size-5" aria-hidden />
           </button>
         </div>
+
+        <ul className="flex flex-wrap gap-1" data-testid="mobile-reasons">
+          {briefReasons(lead, data.appointments, t as never, i18n.language).slice(0, 4).map((r) => (
+            <li key={r.key} data-tone={r.tone} title={r.text} className="max-w-full truncate rounded-full bg-[var(--color-chrome-fill)] px-2.5 py-0.5 text-[0.8125rem] font-medium"
+              style={r.tone === 'bad' ? { color: 'var(--color-danger)' } : r.tone === 'warn' ? { color: 'var(--color-warning)' } : undefined}>{r.text}</li>
+          ))}
+        </ul>
 
         <dl className="grid grid-cols-3 gap-1 text-center">
           <Fact label={t('mobileSales.interest')} value={lead.interest_level ? t(`interest.level.${lead.interest_level}`, { defaultValue: lead.interest_level }) : '—'} />

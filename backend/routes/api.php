@@ -454,6 +454,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/leads/{uuid}/follow-up-plan/reschedule', [FollowUpPlanController::class, 'reschedule']);
             Route::post('/leads/{uuid}/conversation/analyze', [LeadController::class, 'analyzeConversation']);
             Route::get('/leads/{uuid}/duplicates', [LeadController::class, 'duplicates']);
+            Route::get('/leads/{uuid}/same-number', [LeadController::class, 'sameNumber']);
             Route::post('/leads/{uuid}/merge', [LeadController::class, 'merge']);
             Route::post('/leads/{uuid}/merge/preview', [LeadController::class, 'mergePreview']);
             Route::get('/leads/{uuid}/opportunities', [LeadController::class, 'opportunities']);
@@ -546,6 +547,7 @@ Route::prefix('v1')->group(function () {
 
             // One person's day as one queue, and the team's queue health for those who see every lead.
             Route::get('/my-day', [MyDayController::class, 'show']);
+            Route::get('/my-day/risk', [MyDayController::class, 'risk']);
             Route::get('/my-day/team', [MyDayController::class, 'team']);
 
             // Automation rules — written by the workspace, not by a developer.
@@ -611,6 +613,8 @@ Route::prefix('v1')->group(function () {
             // Appointments
             Route::get('/appointments', [AppointmentController::class, 'index']);
             Route::get('/appointments/calendar', [AppointmentController::class, 'calendar']);
+            Route::get('/appointments/summary', [AppointmentController::class, 'summary']);
+            Route::get('/appointments/load', [AppointmentController::class, 'load']);
             Route::post('/appointments', [AppointmentController::class, 'store']);
             Route::patch('/appointments/{uuid}', [AppointmentController::class, 'update']);
             Route::get('/appointments/{uuid}/ics', [CalendarController::class, 'appointment']);

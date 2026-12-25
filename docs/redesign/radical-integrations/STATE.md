@@ -2,6 +2,12 @@
 
 Branch `feat/radical2-integrations`. Status words per CLAUDE.md; nothing here is LIVE_VERIFIED.
 
+## Tracking journey batch (`feat/radical2-tracking-journey`) — IMPLEMENTED_NOT_VERIFIED
+- Every lead number in the links analytics (centre funnel, trend rows, the analytics drawer, the unknown pill) opens `/leads` with the same link, period and funnel step; `LeadQueryBuilder` filters `tracking_link`, `touch_channel`, `touched`, `funnel` use `LeadFunnel::stages()` so list total equals the card (`LinkNumbersOpenTheirListsTest`).
+- The weakest link and campaign are judged on the server (`LinkCentre::weakest`) from every link of the workspace, not the loaded page; action: leads list, analytics, fix destination, pause (two-step). Paused links are never named; nothing is invented when nothing is weak.
+- Isolation: `test_another_workspaces_link_opens_nothing_here_and_its_leads_are_never_listed`; weakest: rival workspace gets `weakest.link = null`.
+- Shots 390/320 before/after in `qa/` (`*-tracking-board-*`, `*-analytics-drawer-*`, `after-weakest-panel-*`, `after-leads-deeplink-390`), seeded e2e DB, not production. Not seen on Nasl/Rawaq; nothing run against a real platform.
+
 ## Open
 - #603 slice 1: command centre + data-quality board.
 - Slice 2 (same branch, pushed after #603): tests for FailuresDrawer, AttributionBoard, ConnectWizard, SyncLog; linked accounts and capability marks on each card; opportunity/won stages in the attribution chain (`stages` in `/tracking/attribution/coverage`); project chips scoping the attribution board and the wizard.

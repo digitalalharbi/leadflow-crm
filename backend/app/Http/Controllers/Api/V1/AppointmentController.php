@@ -9,6 +9,7 @@ use App\Http\Resources\AppointmentResource;
 use App\Models\Appointment;
 use App\Models\Lead;
 use App\Models\Property;
+use App\Models\Reservation;
 use App\Models\User;
 use App\Support\ApiResponse;
 use App\Support\TenantContext;
@@ -63,6 +64,84 @@ class AppointmentController extends Controller
     }
 
     /**
+     * Where the visits stand, counted over EVERY visit this person may see (never the loaded page): the four lists'
+     * lengths, the funnel of the last 90 days, the no-show rate, and the visits that need someone first, ranked here
+     * so the screen shows the same order whatever page it has loaded.
+     *
+     * A request nobody answered for a day, a visit that happened with no result for a day, a booked time that
+     * passed with nothing said, and a no-show the customer was never offered another time for.
+     */
+    public function summary(Request $request)
+    {
+        $this->authorize('viewAny', Lead::class);
+
+        $base = fn () => Appointment::query()
+            ->when(! $request->user()->seesAllLeads(), fn ($q) => $q->where('assigned_to', $request->user()->id));
+
+        $buckets = [
+            'requested' => $base()->requested()->count(),
+            'upcoming' => $base()->upcoming()->count(),
+            'needs_result' => $base()->where('status', Appointment::COMPLETED)->whereNull('outcome')->count(),
+            'no_show' => $base()->where('status', Appointment::NO_SHOW)->count(),
+        ];
+
+        $since = now()->subDays(90);
+        $window = $base()->where(fn ($q) => $q->where('requested_at', '>=', $since)->orWhere('scheduled_at', '>=', $since));
+        $held = (clone $window)->where('status', Appointment::COMPLETED)->count();
+        $missed = (clone $window)->where('status', Appointment::NO_SHOW)->count();
+        $funnel = [
+            'asked' => (clone $window)->count(),
+            'booked' => (clone $window)->whereIn('status', [...Appointment::BOOKED, Appointment::COMPLETED, Appointment::NO_SHOW])->count(),
+            'held' => $held,
+            'reservation' => (clone $window)->where('outcome', 'reservation')->count(),
+        ];
+
+        $day = now()->subDay();
+        $waiting = $base()
+            ->where(function ($q) use ($day) {
+                $q->where(fn ($w) => $w->where('status', Appointment::REQUESTED)->where('requested_at', '<', $day))
+                    ->orWhere(fn ($w) => $w->where('status', Appointment::COMPLETED)->whereNull('outcome')->where('completed_at', '<', $day))
+                    ->orWhere(fn ($w) => $w->whereIn('status', Appointment::BOOKED)->where('scheduled_at', '<', now()))
+                    ->orWhere(fn ($w) => $w->where('status', Appointment::NO_SHOW)->where('no_show_at', '>=', now()->subDays(7)));
+            });
+        // Counted and ranked by the database over every one of them, so neither the number nor the first five depend on a cap.
+        $attentionTotal = (clone $waiting)->count();
+        $rows = $waiting->with(['lead:id,uuid,full_name'])
+            ->orderByRaw('case status when ? then 1 when ? then 3 when ? then 4 else 2 end', [Appointment::REQUESTED, Appointment::COMPLETED, Appointment::NO_SHOW])
+            ->orderByRaw('case status when ? then requested_at when ? then completed_at when ? then no_show_at else scheduled_at end', [Appointment::REQUESTED, Appointment::COMPLETED, Appointment::NO_SHOW])
+            ->orderBy('id')->limit(5)->get();
+
+        $attention = $rows->map(function (Appointment $a) {
+            [$kind, $since] = match (true) {
+                $a->status === Appointment::REQUESTED => ['unanswered', $a->requested_at],
+                $a->status === Appointment::COMPLETED => ['no_result', $a->completed_at],
+                $a->status === Appointment::NO_SHOW => ['missed', $a->no_show_at],
+                default => ['past_unclosed', $a->scheduled_at],
+            };
+
+            return ['id' => $a->uuid, 'kind' => $kind, 'hours' => $since ? (int) $since->diffInHours(now()) : 0,
+                'lead' => $a->lead ? ['id' => $a->lead->uuid, 'name' => $a->lead->full_name] : null];
+        });
+
+        // Units held for a customer, under the visibility the reservations list uses (a rep: their own leads').
+        $holds = fn () => Reservation::query()->whereIn('status', Reservation::OPEN)
+            ->when(! $request->user()->seesAllLeads(), fn ($q) => $q->whereHas('lead', fn ($l) => $l->where('assigned_to', $request->user()->id)));
+
+        return ApiResponse::success([
+            'holds' => [
+                'open' => $holds()->count(),
+                // A pending hold that lapses within a day: confirm or extend it, or the unit goes back on sale.
+                'expiring' => $holds()->where('status', 'pending')->whereNotNull('expires_at')->whereBetween('expires_at', [now(), now()->addDay()])->count(),
+            ],
+            'buckets' => $buckets,
+            'funnel' => $funnel,
+            'no_show_rate' => ($held + $missed) > 0 ? round($missed / ($held + $missed) * 100) : null,
+            'attention_total' => $attentionTotal,
+            'attention' => $attention->all(),
+        ]);
+    }
+
+    /**
      * What the month and day views draw: one thin row per visit with a time inside a window of at most 62 days
      * (its moment, status and who holds it), under the same visibility as the list. Thin on purpose: a month of
      * chips needs no customer names, and the day view opens the full list for the one day.
@@ -87,6 +166,37 @@ class AppointmentController extends Controller
         return ApiResponse::success(['visits' => $rows->map(fn (Appointment $a) => [
             'id' => $a->uuid, 'at' => $a->scheduled_at?->toIso8601String(), 'status' => $a->status === 'scheduled' ? 'confirmed' : $a->status,
         ])->all(), 'truncated' => $rows->count() >= 1500]);
+    }
+
+    /**
+     * How many live visits each person holds in a window, counted by the server over every visit the viewer may see.
+     * The week view reads a page of at most 100 rows, so a number added up from that page undercounts a busy week; this
+     * is the number the chips show. Cancelled visits do not count, a rep sees only their own, and unassigned requests
+     * are counted apart (they hold nobody's diary yet).
+     */
+    public function load(Request $request)
+    {
+        $this->authorize('viewAny', Lead::class);
+
+        $data = $request->validate(['from' => ['required', 'date'], 'to' => ['required', 'date', 'after_or_equal:from']]);
+        $from = Carbon::parse($data['from'])->startOfDay();
+        $to = Carbon::parse($data['to'])->endOfDay();
+        abort_if($from->diffInDays($to) > 62, 422, 'A calendar window covers at most two months.');
+
+        $base = fn () => Appointment::query()
+            ->whereBetween('scheduled_at', [$from, $to])
+            ->whereNotIn('status', [Appointment::CANCELLED])
+            ->when(! $request->user()->seesAllLeads(), fn ($q) => $q->where('assigned_to', $request->user()->id));
+
+        $per = $base()->whereNotNull('assigned_to')->selectRaw('assigned_to, count(*) as visits')->groupBy('assigned_to')->pluck('visits', 'assigned_to');
+        $names = User::query()->whereIn('id', $per->keys())->get(['id', 'uuid', 'name'])->keyBy('id');
+
+        return ApiResponse::success([
+            'people' => $per->map(fn ($visits, $id) => ['id' => $names[$id]->uuid ?? null, 'name' => $names[$id]->name ?? null, 'visits' => (int) $visits])
+                ->filter(fn (array $row) => $row['id'] !== null)->sortByDesc('visits')->values()->all(),
+            'unassigned' => $base()->whereNull('assigned_to')->count(),
+            'total' => $base()->count(),
+        ]);
     }
 
     public function store(Request $request)

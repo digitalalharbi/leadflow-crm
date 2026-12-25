@@ -24,7 +24,7 @@ import { SlaRulesCard } from '@/components/settings/SlaRulesCard'
 import { useApiError } from '@/hooks/useApiError'
 import { TIMEZONES } from '@/lib/locales'
 import {
-  Badge, BoardCard, BoardGrid, Button, Card, CardBody, CardHeader, ErrorState, Input, Modal,
+  BoardCard, BoardGrid, Button, Card, CardBody, CardHeader, CompactList, CompactRow, ErrorState, Input, Modal,
   PageHeader, ChoiceSelect, Skeleton, Textarea,
 } from '@/components/ui'
 import type { Branding, CustomField, LostReason, TenantSettings } from '@/types/api'
@@ -800,18 +800,23 @@ function LostReasonsPanel({ reasons }: { reasons: LostReason[] }) {
   return (
     <BoardCard icon={Ban} tone="brand" title={t('settings.lostReasons')} testId="lost-reasons-card" figure={String(reasons.length)}>
       <div className="space-y-3">
-        <ul className="divide-y divide-[var(--color-border)]">
+        <CompactList testId="lost-reasons-list">
           {reasons.map((reason) => (
-            <li key={reason.id} className="flex items-center justify-between gap-3 py-2.5">
-              <span className={cn('text-[1rem]', !reason.is_active && 'text-[var(--color-ink-subtle)] line-through')}>
-                {reason.label}
-              </span>
-              <Button variant="ghost" size="sm" onClick={() => toggle.mutate(reason)}>
-                {reason.is_active ? t('users.deactivate') : t('users.activate')}
-              </Button>
-            </li>
+            <CompactRow
+              key={reason.id}
+              testId={`lost-reason-${reason.id}`}
+              tone={reason.is_active ? 'good' : 'neutral'}
+              mark={reason.is_active ? t('users.activate') : t('users.deactivate')}
+              title={reason.label}
+              className={cn(!reason.is_active && 'text-[var(--color-ink-subtle)]')}
+              action={(
+                <Button variant="ghost" size="sm" onClick={() => toggle.mutate(reason)}>
+                  {reason.is_active ? t('users.deactivate') : t('users.activate')}
+                </Button>
+              )}
+            />
           ))}
-        </ul>
+        </CompactList>
 
         <form
           onSubmit={(e) => {
@@ -876,17 +881,17 @@ function CustomFieldsPanel({ fields }: { fields: CustomField[] }) {
               {t('common.noResults')}
             </p>
           ) : (
-            <ul className="divide-y divide-[var(--color-border)]">
+            <CompactList testId="custom-fields-list">
               {fields.map((field) => (
-                <li key={field.id} className="flex items-center justify-between gap-3 py-2.5">
-                  <div className="min-w-0">
-                    <p className="truncate text-[1rem] font-medium">{field.label}</p>
-                    <p className="text-[0.875rem] text-[var(--color-ink-subtle)]"><bdi dir="ltr">{field.key}</bdi></p>
-                  </div>
-                  <Badge>{t(`settings.type${(field.type ?? 'text')[0].toUpperCase()}${(field.type ?? 'text').slice(1)}`, { defaultValue: field.type ?? '—' })}</Badge>
-                </li>
+                <CompactRow
+                  key={field.id}
+                  testId={`custom-field-${field.id}`}
+                  title={field.label}
+                  subtitle={field.key}
+                  figure={t(`settings.type${(field.type ?? 'text')[0].toUpperCase()}${(field.type ?? 'text').slice(1)}`, { defaultValue: field.type ?? '—' })}
+                />
               ))}
-            </ul>
+            </CompactList>
           )}
         </div>
       </BoardCard>

@@ -124,7 +124,14 @@ class LiveReport
                 'exec_tracking' => $out + ['exec_tracking' => $this->execTracking($share, $window)],
                 'sales_intel' => $out + ['sales_intel' => $this->salesIntel($share, $window, $money, $earnings, $chosen[$section] ?? null)],
                 'sales_breakdown' => $out + ['sales_breakdown' => $this->salesBreakdown($share, $window, $money, $earnings, $chosen[$section] ?? null)],
-                'loss_reasons' => $out + ['loss_reasons' => SalesIntelligence::lossReasons($this->salesFilters($share, $window)->cohort())],
+                'loss_reasons' => $out + ['loss_reasons' => $this->narrowLosses(SalesIntelligence::lossReasons($this->salesFilters($share, $window)->cohort()), $chosen[$section] ?? null)],
+                'sales_funnel' => $out + ['sales_funnel' => [
+                    'stages' => $this->narrow($this->funnel($share, $window, $money), $chosen[$section] ?? null, ['key', 'count']),
+                    // Why people were lost travels only when "reasons" is among the chosen figures (or nothing was chosen).
+                    'losses' => ($chosen[$section] ?? null) === null || in_array('reasons', $chosen[$section], true)
+                        ? SalesIntelligence::lossReasons($this->salesFilters($share, $window)->cohort())
+                        : null,
+                ]],
                 'automation_share' => $out + ['automation_share' => $this->narrowAutomationShare(SalesIntelligence::automationShare($this->salesFilters($share, $window)), $chosen[$section] ?? null)],
                 'quality' => $out + ['quality' => AnalyticsBoards::quality(
                     $window['from'], $window['to'], $share->compare ? $window['prev_from'] : null, $share->compare ? $window['prev_to'] : null,
@@ -522,6 +529,18 @@ class LiveReport
     }
 
     /** @param array<string,mixed> $share @param list<string>|null $metrics @return array<string,mixed> */
+    /** @param array<string,mixed> $losses @param list<string>|null $metrics @return array<string,mixed> */
+    private function narrowLosses(array $losses, ?array $metrics): array
+    {
+        if ($metrics === null) {
+            return $losses;
+        }
+
+        $losses['rows'] = $this->narrow($losses['rows'] ?? [], $metrics, ['key', 'label']);
+
+        return $losses;
+    }
+
     private function narrowAutomationShare(array $share, ?array $metrics): array
     {
         if ($metrics === null) {

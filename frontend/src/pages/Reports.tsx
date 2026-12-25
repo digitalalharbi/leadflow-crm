@@ -19,6 +19,7 @@ import { ShareTab } from '@/components/reports/ShareTab'
 import { QualityTab } from '@/components/reports/QualityTab'
 import { TeamBoard } from '@/components/reports/TeamBoard'
 import { ContentSection, SiteSection } from '@/components/reports/ContentSiteBoards'
+import { SalesFunnelSection } from '@/components/reports/SalesFunnelBoard'
 import { ContactCoverageBoard } from '@/components/reports/ContactCoverageBoard'
 import { ReportBoards } from '@/components/reports/ReportBoards'
 import { CampaignsSection, PlatformsSection, SourcesSection } from '@/components/reports/ReportSections'
@@ -47,13 +48,13 @@ export const TAB_GROUPS = [
   { id: 'summary', tabs: ['overview', 'weekly'] },
   { id: 'performance', tabs: ['decision', 'drivers', 'marketing'] },
   { id: 'sources', tabs: ['platforms', 'campaigns', 'content', 'site'] },
-  { id: 'sales', tabs: ['quality', 'intel', 'lost'] },
+  { id: 'sales', tabs: ['quality', 'intel', 'salesfunnel', 'lost'] },
   { id: 'team', tabs: ['team'] },
   { id: 'real_estate', tabs: ['real_estate'] },
   { id: 'share', tabs: ['share'] },
 ] as const
 
-const TABS = ['overview', 'decision', 'real_estate', 'intel', 'marketing', 'quality', 'campaigns', 'platforms', 'content', 'site', 'team', 'lost', 'drivers', 'weekly', 'share'] as const
+const TABS = ['overview', 'decision', 'real_estate', 'intel', 'marketing', 'quality', 'campaigns', 'platforms', 'content', 'site', 'salesfunnel', 'team', 'lost', 'drivers', 'weekly', 'share'] as const
 type Tab = (typeof TABS)[number]
 
 /** The analyses that come with the advanced-reports feature; the server refuses their data on a plan without it. */
@@ -275,6 +276,12 @@ export function ReportsPage() {
       {tab === 'lost' && (
         <ReportBoards sections={['loss_reasons']} filters={filters} hasData={(d) => (d.loss_reasons?.rows.length ?? 0) > 0} testId="report-lost">
           {(ctx) => <LossReasonsSection ctx={ctx} />}
+        </ReportBoards>
+      )}
+
+      {tab === 'salesfunnel' && (
+        <ReportBoards sections={['sales_funnel']} filters={filters} hasData={(d) => (d.sales_funnel?.stages.length ?? 0) > 0} testId="report-sales-funnel">
+          {(ctx) => <SalesFunnelSection ctx={ctx} />}
         </ReportBoards>
       )}
 

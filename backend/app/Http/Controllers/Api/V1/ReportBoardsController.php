@@ -32,7 +32,7 @@ use Illuminate\Validation\Rule;
 class ReportBoardsController extends Controller
 {
     /** What this endpoint can build: the legacy tabs that now run on the shared boards. */
-    public const SECTIONS = ['platforms', 'campaigns', 'sources', 'loss_reasons', 'team', 'funnel', 'quality', 'marketing_sales', 'content', 'site'];
+    public const SECTIONS = ['platforms', 'campaigns', 'sources', 'loss_reasons', 'team', 'funnel', 'quality', 'marketing_sales', 'content', 'site', 'sales_funnel'];
 
     public function __invoke(Request $request)
     {

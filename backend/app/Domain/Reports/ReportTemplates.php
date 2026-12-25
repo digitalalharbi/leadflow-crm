@@ -37,7 +37,7 @@ class ReportTemplates
         // The decision metrics: contact coverage, qualification, attribution coverage, cost per outcome and return, from `DecisionMetrics`.
         'decision_metrics',
         // The ads and the site: which creatives and which tracking links brought the people.
-        'content', 'site',
+        'content', 'site', 'sales_funnel',
     ];
 
     /**
@@ -61,7 +61,9 @@ class ReportTemplates
         'team' => ['type' => 'chart', 'metrics' => ['leads', 'contacted', 'qualified', 'interested', 'visits', 'reservations', 'won', 'response_minutes', 'score']],
         'sales_intel' => ['type' => 'card', 'metrics' => SalesIntelligence::FIGURES, 'money_metrics' => ['cpl', 'cost_per_opportunity', 'revenue', 'avg_deal']],
         'sales_breakdown' => ['type' => 'table', 'metrics' => SalesIntelligence::FIGURES, 'money_metrics' => ['cpl', 'cost_per_opportunity', 'revenue', 'avg_deal']],
-        'loss_reasons' => ['type' => 'chart', 'metrics' => []],
+        'loss_reasons' => ['type' => 'chart', 'metrics' => ['count', 'share']],
+        // The sales funnel as one view: the stages with their rates, and why people were lost, from one cohort.
+        'sales_funnel' => ['type' => 'funnel', 'metrics' => ['rate', 'lost', 'cost', 'reasons'], 'money_metrics' => ['cost']],
         'automation_share' => ['type' => 'chart', 'metrics' => ['share', 'events', 'leads', 'tasks', 'takeover_rate', 'estimated_minutes']],
         'quality' => ['type' => 'chart', 'metrics' => ['leads', 'valid', 'contactable', 'engaged', 'qualified', 'appointments', 'won', 'spend', 'cpl', 'cpql', 'cac', 'roas', 'revenue', 'qualified_rate'], 'money_metrics' => ['spend', 'cpl', 'cpql', 'cac', 'roas', 'revenue']],
         'marketing_sales' => ['type' => 'chart', 'metrics' => ['leads', 'qualified', 'won', 'spend', 'cpl', 'cpql', 'cac', 'roas', 'revenue', 'qualified_rate'], 'money_metrics' => ['spend', 'cpl', 'cpql', 'cac', 'roas', 'revenue']],
@@ -105,7 +107,7 @@ class ReportTemplates
     ];
 
     /** What a partner's report may never carry, whatever was switched on: the company's own cost and other people's data. */
-    public const NOT_FOR_PARTNERS = ['content', 'site', 'kpi_cost', 'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking', 'sales_intel', 'sales_breakdown', 'loss_reasons', 'automation_share', 'quality', 'marketing_sales', 'decision_metrics', 'real_estate'];
+    public const NOT_FOR_PARTNERS = ['content', 'site', 'sales_funnel', 'kpi_cost', 'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking', 'sales_intel', 'sales_breakdown', 'loss_reasons', 'automation_share', 'quality', 'marketing_sales', 'decision_metrics', 'real_estate'];
 
     /**
      * Every section's descriptor: what it is and which figures it can carry. Built from SECTIONS so a

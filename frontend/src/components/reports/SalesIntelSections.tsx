@@ -120,8 +120,8 @@ export function LossReasonsSection({ ctx }: { ctx: Ctx }) {
   const metrics: RankedMetric[] = [
     { key: 'count', label: t('reportView.intel.lostCount'), format: (v) => ctx.num(v) },
     { key: 'share', label: t('reportView.intel.lostShare'), format: (v) => `${v}%` },
-  ]
-  const ranked: RankedRow[] = d.rows.map((r, i) => ({ key: r.key, label: r.label ?? t('reportView.intel.unspecified'), color: PALETTE[i % PALETTE.length], values: { count: r.count, share: r.share } }))
+  ].filter((m) => d.rows.some((r) => (r as Record<string, unknown>)[m.key] !== undefined))
+  const ranked: RankedRow[] = d.rows.map((r, i) => ({ key: r.key, label: r.label ?? t('reportView.intel.unspecified'), color: PALETTE[i % PALETTE.length], values: { count: r.count ?? null, share: r.share ?? null } }))
 
   return (
     <Card data-testid="shared-loss-reasons"><CardBody>

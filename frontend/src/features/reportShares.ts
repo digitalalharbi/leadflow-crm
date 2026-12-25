@@ -8,7 +8,7 @@ export const REPORT_SECTIONS = [
   'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'statement',
   'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking', 'comparison',
   'sales_intel', 'sales_breakdown', 'loss_reasons', 'automation_share',
-  'quality', 'marketing_sales', 'decision_metrics', 'real_estate', 'content', 'site',
+  'quality', 'marketing_sales', 'decision_metrics', 'real_estate', 'content', 'site', 'sales_funnel',
 ] as const
 export type ReportSection = (typeof REPORT_SECTIONS)[number]
 
@@ -284,7 +284,8 @@ export interface SharedReportData {
   site?: { name: string; channel: string; clicks: number; visitors: number; leads: number; qualified: number; won: number }[]
   sales_intel?: { figures: IntelFigures; previous: IntelFigures | null }
   sales_breakdown?: Record<IntelDimension, IntelRow[]>
-  loss_reasons?: { total: number; rows: { key: string; label: string | null; count: number; share: number | null }[] }
+  loss_reasons?: { total: number; rows: { key: string; label: string | null; count?: number; share?: number | null }[] }
+  sales_funnel?: { stages: NonNullable<SharedReportData['funnel']>; losses: SharedReportData['loss_reasons'] | null }
   automation_share?: AutomationShareData
   sources?: { platform: string; leads: number; contacted: number; qualified: number; won: number; score: number | null; response_minutes: number | null }[]
   /** Lead quality along the whole chain at one level, counted through the funnel's own conditions. */

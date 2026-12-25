@@ -4,7 +4,7 @@
 > الأدلة (PR, قبل/بعد, اختبار, CI, نشر حي, نواقص) تُضاف في `docs/redesign/matrix-evidence.json` بمفتاح الصفّ، ثم تُعاد التوليد.
 > الحالة: `NO_EVIDENCE` لا شيء مسجَّل · `OPEN` أدلة ناقصة · `IMPLEMENTED_NOT_VERIFIED` أدلة محلية كاملة بلا تحقق حي · `LIVE_VERIFIED` يتطلب حقل `live` بدليل خارجي فقط.
 
-الصفوف: 172 (NO_EVIDENCE: 172). اعتماد مكتبة التصميم المشتركة في صفحات التطبيق (37): NONE: 25 · MIXED: 3 · LEGACY: 8 · ADOPTED: 1 — ADOPTED تستعمل المكتبة فقط، MIXED مع بطاقات قديمة، LEGACY قديمة فقط، NONE لا هذا ولا ذاك. صفحات يتيمة (ملف صفحة لا يصل إليه أي مسار): لا شيء.
+الصفوف: 171 (NO_EVIDENCE: 164 · OPEN: 7). اعتماد مكتبة التصميم المشتركة في صفحات التطبيق (37): NONE: 18 · ADOPTED: 11 · LEGACY: 5 · MIXED: 3 — ADOPTED تستعمل المكتبة فقط، MIXED مع بطاقات قديمة، LEGACY قديمة فقط، NONE لا هذا ولا ذاك. صفحات يتيمة (ملف صفحة لا يصل إليه أي مسار): لا شيء.
 
 | الصفحة/المسار | الدور | PR + SHA | رابط قبل/بعد | مكونات مشتركة | اعتماد مكتبة التصميم | تجربة تفاعل | مقاس/لغة/وضع | حالة CI | دليل نشر حي | نواقص | الحالة |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -45,10 +45,10 @@
 | `/work` ▸ تبويب `timeline` | leads.execute | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/work` ▸ تبويب `whatsapp` | leads.execute | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/work` ▸ تبويب `email` | leads.execute | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/data-quality` (DataQualityPage) | leads.view | — | — | FilterChips, MetricCard, OptionChips | NONE | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/automation` (AutomationPage) | automation.view | #587@62171c0 merged, #595@226f86c merged | — | AreaTrend, BoardCard, BoardGrid, ComparisonCard, Drawer, EmptyState, FilterChips, KpiCard, MetricCard, OptionChips, OptionPicker, PipelineFunnel, Tabs | MIXED BoardCard×1 BoardGrid×1 · قديم: ChartCard×1 | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
+| `/data-quality` (DataQualityPage) | leads.view | #588@61ee778 merged, #594@f75d17a merged | — | BoardCard, FilterChips, MetricCard, OptionChips, ProviderMark | ADOPTED BoardCard×1 | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
+| `/automation` (AutomationPage) | automation.view | #595 merged | docs/redesign/automation-settings/before-automation-*.png / after-automation-*.png (390, 1440) | AreaTrend, BoardCard, BoardGrid, ComparisonCard, Drawer, EmptyState, FilterChips, KpiCard, MetricCard, MetricPill, OptionChips, OptionPicker, PipelineFunnel, Tabs | ADOPTED BoardCard×1 BoardGrid×1 MetricPill×1 | AutomationBoard.test.tsx (drill, change pills, chart chips, period) | 390 و1440، فيض أفقي 0 | — | — | محرر القاعدة بخطوات (#615)؛ لم تُشغَّل e2e محليًا · ينقص: ci | OPEN |
 | `/automation` ▸ تبويب `rules` | automation.view | #587@62171c0 merged, #595@226f86c merged | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/automation` ▸ تبويب `history` | automation.view | #587@62171c0 merged, #595@226f86c merged | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
+| `/automation` ▸ تبويب `history` | automation.view | #611 open | docs/redesign/automation-settings/before-history-*.png / after-history-*.png (390, 1440) | ↑ صفحة المسار | ↑ | ActionHistory.test.tsx (runStages، البطاقات، أزرار القرار) | 390 و1440، فيض أفقي 0 | — | — | بيانات اللقطات صفوف محلية للتجربة فقط · ينقص: ci | OPEN |
 | `/automation` ▸ تبويب `routines` | automation.view | #587@62171c0 merged, #595@226f86c merged | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/automation` ▸ تبويب `agents` | automation.view | #587@62171c0 merged, #595@226f86c merged | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/automation` ▸ تبويب `sequence` | automation.view | #587@62171c0 merged, #595@226f86c merged | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
@@ -75,21 +75,21 @@
 | `/tracking/forms/:id` ▸ تبويب `tracking` | tracking.view | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/tracking/forms/:id` ▸ تبويب `intent` | tracking.view | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/tracking/forms/:id` ▸ تبويب `page` | tracking.view | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/connect/authorize` (ConnectAssistantPage) | أي مستخدم مسجّل | — | — | لا مكوّن مشترك | NONE | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/audit` (AuditPage) | audit.view | — | — | EmptyState, FilterChips, OptionChips | NONE | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
+| `/connect/authorize` (ConnectAssistantPage) | أي مستخدم مسجّل | #613 open | — | لا مكوّن مشترك | NONE | ConnectAssistant.test.tsx | — | — | — | لا لقطات قبل/بعد: تحتاج عميل OAuth حقيقيًا · ينقص: beforeAfter, viewports, ci | OPEN |
+| `/audit` (AuditPage) | audit.view | — | — | EmptyState, FilterChips, MetricPill, OptionChips | ADOPTED MetricPill×1 | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/partners` (PartnersPage) | partners.view | #600@d8f725b open | — | AreaTrend, ComparisonCard, Drawer, EmptyState, FilterChips, KpiCard, OptionChips, PipelineFunnel | NONE | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/visits` (VisitsPage) | visits.view \| reservations.view | — | — | EmptyState, FilterChips, OptionChips, Tabs | NONE | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/agents` (AgentsPage) | campaigns.view | — | — | AreaTrend, ComparisonCard, EmptyState, FilterChips, KpiCard, OptionChips, PipelineFunnel, Tabs | NONE | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
+| `/agents` (AgentsPage) | campaigns.view | #616 open | — | AreaTrend, ComparisonCard, EmptyState, FilterChips, KpiCard, OptionChips, PipelineFunnel, Tabs | NONE | agents.spec.ts معرّفاتها محفوظة (لم تُشغَّل محليًا) | — | — | — | لا لقطات قبل/بعد بعد · ينقص: beforeAfter, viewports, ci | OPEN |
 | `/agents` ▸ تبويب `chat` | campaigns.view | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/agents` ▸ تبويب `mine` | campaigns.view | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/creatives` (CreativesPage) | campaigns.view | #600@d8f725b open | — | AreaTrend, ComparisonCard, Drawer, EmptyState, FilterChips, KpiCard, MetricCard, OptionChips, PipelineFunnel | NONE | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/campaigns/:id` (CampaignDetailPage) | campaigns.view | #600@d8f725b open | — | AreaTrend, ComparisonCard, FilterChips, KpiCard, MetricCard, OptionChips, PipelineFunnel | NONE | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
+| `/creatives` (CreativesPage) | campaigns.view | #600@d8f725b open | — | AreaTrend, ComparisonCard, Drawer, EmptyState, FilterChips, KpiCard, MetricCard, OptionChips, PipelineFunnel, PlatformChips | ADOPTED PlatformChips×1 | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
+| `/campaigns/:id` (CampaignDetailPage) | campaigns.view | #600@d8f725b open | — | AreaTrend, ComparisonCard, FilterChips, KpiCard, MetricCard, MetricPill, OptionChips, PipelineFunnel | ADOPTED MetricPill×1 | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/inbox` (InboxPage) | leads.view | #591@bfa37b6 merged | — | EmptyState, FilterChips, OptionChips, Tabs | NONE | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/tasks` (TasksBoardPage) | leads.execute | — | — | BoardCard, FilterChips, OptionChips | ADOPTED BoardCard×1 | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/follow-ups` (FollowUpsPage) | leads.view | — | — | EmptyState, FilterChips, OptionChips | NONE | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/companies` (CompaniesPage) | companies.view | — | — | Drawer, EmptyState | NONE | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/projects` (ProjectsPage) | projects.view | #600@d8f725b open | — | AreaTrend, ComparisonCard, Drawer, EmptyState, FilterChips, KpiCard, OptionChips, PipelineFunnel | LEGACY · قديم: KpiCard×4 | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/projects/:id` (ProjectDetailPage) | projects.view | #600@d8f725b open | — | AreaTrend, ChoiceSelect, ComparisonCard, Drawer, EmptyState, FilterChips, KpiCard, OptionChips, PipelineFunnel, StatCard, Tabs | LEGACY · قديم: StatCard×5 | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
+| `/projects` (ProjectsPage) | projects.view | #600@d8f725b open | — | AreaTrend, BoardCard, BoardGrid, ComparisonCard, Drawer, EmptyState, FilterChips, KpiCard, OptionChips, PipelineFunnel | ADOPTED BoardCard×1 BoardGrid×1 | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
+| `/projects/:id` (ProjectDetailPage) | projects.view | #600@d8f725b open | — | AreaTrend, ChoiceSelect, ComparisonCard, Drawer, EmptyState, FilterChips, KpiCard, MetricPill, OptionChips, PipelineFunnel, Tabs | ADOPTED MetricPill×1 | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/projects/:id` ▸ تبويب `overview` | projects.view | #600@d8f725b open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/projects/:id` ▸ تبويب `leads` | projects.view | #600@d8f725b open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/projects/:id` ▸ تبويب `sources` | projects.view | #600@d8f725b open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
@@ -103,7 +103,7 @@
 | `/projects/:id` ▸ تبويب `reports` | projects.view | #600@d8f725b open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/projects/:id` ▸ تبويب `integrations` | projects.view | #600@d8f725b open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/projects/:id` ▸ تبويب `development` | projects.view | #600@d8f725b open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/reports` (ReportsPage) | analytics.view | #586@d1134e3 merged | — | AreaTrend, ChoiceSelect, ComparisonCard, DateRangeBar, Drawer, EmptyState, FilterChips, KpiCard, MetricCard, OptionChips, PipelineFunnel, Tabs | LEGACY · قديم: KpiCard×18 | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
+| `/reports` (ReportsPage) | analytics.view | #586@d1134e3 merged | — | AreaTrend, ChoiceSelect, ComparisonCard, DateRangeBar, Drawer, EmptyState, FilterChips, KpiCard, MetricCard, OptionChips, PipelineFunnel, Tabs | LEGACY · قديم: KpiCard×10 | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/reports` ▸ تبويب `overview` | analytics.view | #586@d1134e3 merged | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/reports` ▸ تبويب `decision` | analytics.view | #586@d1134e3 merged | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/reports` ▸ تبويب `real_estate` | analytics.view | #586@d1134e3 merged | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
@@ -118,24 +118,17 @@
 | `/reports` ▸ تبويب `weekly` | analytics.view | #586@d1134e3 merged | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/reports` ▸ تبويب `share` | analytics.view | #586@d1134e3 merged | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/emails` (EmailsPage) | automation.view | #591@bfa37b6 merged | — | EmptyState, FilterChips, OptionChips, Tabs | NONE | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/integrations` (IntegrationsPage) | integrations.view | — | — | ChoiceSelect, Drawer, EmptyState, FilterChips, MetricCard, OptionChips, ProviderMark, Sheet, Tabs | MIXED Sheet×2 · قديم: ChartCard×1 | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/integrations` ▸ تبويب `sources` | integrations.view | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/integrations` ▸ تبويب `sheets` | integrations.view | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/integrations` ▸ تبويب `ads` | integrations.view | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/integrations` ▸ تبويب `channels` | integrations.view | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/integrations` ▸ تبويب `api` | integrations.view | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/integrations` ▸ تبويب `webhooks` | integrations.view | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/integrations` ▸ تبويب `whatsapp` | integrations.view | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/integrations` ▸ تبويب `email` | integrations.view | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/integrations` ▸ تبويب `mailbox` | integrations.view | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/integrations` ▸ تبويب `calls` | integrations.view | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
+| `/integrations` (IntegrationsPage) | integrations.view | #588@61ee778 merged, #594@f75d17a merged | — | BoardCard, ChoiceSelect, Drawer, EmptyState, FilterChips, MetricCard, MetricPill, OptionChips, PlatformChips, ProviderMark, Sheet, Tabs | MIXED PlatformChips×1 MetricPill×5 Sheet×2 · قديم: ChartCard×1 | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
+| `/integrations` ▸ تبويب `channels` | integrations.view | #588@61ee778 merged, #594@f75d17a merged | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
+| `/integrations` ▸ تبويب `attribution` | integrations.view | #588@61ee778 merged, #594@f75d17a merged | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
+| `/integrations` ▸ تبويب `feedback` | integrations.view | #588@61ee778 merged, #594@f75d17a merged | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/readiness` (ReadinessPage) | أي مستخدم مسجّل | — | — | AreaTrend, ComparisonCard, KpiCard, MetricCard, PipelineFunnel, ProviderMark, Sheet | NONE | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/access` (AccessPage) | users.edit | — | — | ChoiceSelect, FilterChips, OptionChips, OptionPicker, Tabs | NONE | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/access` ▸ تبويب `roles` | users.edit | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
+| `/access` ▸ تبويب `roles` | users.edit | #618 open | — | ↑ صفحة المسار | ↑ | RoleCard.test.tsx | — | — | — | لا لقطات قبل/بعد بعد · ينقص: beforeAfter, viewports, ci | OPEN |
 | `/access` ▸ تبويب `interface` | users.edit | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/access` ▸ تبويب `overrides` | users.edit | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/access` ▸ تبويب `preview` | users.edit | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/users` (UsersPage) | users.view | — | — | ChoiceSelect, Drawer, EmptyState, FilterChips, OptionChips | NONE | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
+| `/users` (UsersPage) | users.view | #608 open | docs/redesign/automation-settings/before-users-*.png / after-users-*.png (390, 1440) | ChoiceSelect, Drawer, EmptyState, FilterChips, OptionChips | NONE | TeamBoard.test.tsx (الدعوات) | 390 و1440، فيض أفقي 0 | — | — | لا لقطة لنموذج المستخدم (Sheet) نفسه · ينقص: ci | OPEN |
 | `/settings` (SettingsPage) | settings.view | — | — | AreaTrend, ChoiceSelect, ComparisonCard, EmptyState, FilterChips, KpiCard, OptionChips, PipelineFunnel | NONE | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/settings` ▸ تبويب `general` | settings.view | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/settings` ▸ تبويب `branding` | settings.view | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
@@ -147,11 +140,13 @@
 | `/settings` ▸ تبويب `delivery` | settings.view | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/settings` ▸ تبويب `privacy` | settings.view | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/settings` ▸ تبويب `subscription` | settings.view | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/settings/profile` (ProfilePage) | أي مستخدم مسجّل | — | — | لا مكوّن مشترك | NONE | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
+| `/settings/profile` (ProfilePage) | أي مستخدم مسجّل | #612 open | docs/redesign/automation-settings/before-profile-*.png / after-profile-*.png (390, 1440) | لا مكوّن مشترك | NONE | ProfileHero.test.tsx | 390 و1440، فيض أفقي 0 | — | — | بطاقات التنبيهات والأمان لم تُعد بناءها · ينقص: ci | OPEN |
 | `/notifications` (NotificationsPage) | أي مستخدم مسجّل | — | — | EmptyState, FilterChips, OptionChips | NONE | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/dev/design-system` (DesignSystemPage) | أي مستخدم مسجّل | — | — | AreaTrend, ChoiceSelect, ComparisonCard, KpiCard, PipelineFunnel | LEGACY · قديم: KpiCard×1 | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/platform` (PlatformPage) | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | ChoiceSelect, EmptyState, FilterChips, OptionChips, ProviderMark, Tabs | NONE | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
+| `/dev/design-system` (DesignSystemPage) | أي مستخدم مسجّل | — | — | AreaTrend, BoardCard, BoardGrid, ChoiceSelect, ComparisonCard, EmptyState, FilterChips, KpiCard, MetricPill, OptionChips, PipelineFunnel, PlatformChips, Sheet, StatusMark | MIXED BoardCard×3 BoardGrid×1 PlatformChips×1 MetricPill×2 StatusMark×2 Sheet×1 · قديم: KpiCard×1 | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
+| `/platform` (PlatformPage) | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | BoardCard, BoardGrid, ChoiceSelect, Drawer, EmptyState, FilterChips, MetricPill, OptionChips, ProviderMark, Sheet, Tabs | ADOPTED BoardCard×5 BoardGrid×5 MetricPill×18 Sheet×3 | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/platform` ▸ تبويب `companies` | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
+| `/platform` ▸ تبويب `services` | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
+| `/platform` ▸ تبويب `usage` | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/platform` ▸ تبويب `business` | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/platform` ▸ تبويب `plans` | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/platform` ▸ تبويب `apps` | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
@@ -160,8 +155,10 @@
 | `/platform` ▸ تبويب `audit` | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/platform` ▸ تبويب `security` | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/platform` ▸ تبويب `queues` | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/platform/:section` (PlatformPage) | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | ChoiceSelect, EmptyState, FilterChips, OptionChips, ProviderMark, Tabs | NONE | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
+| `/platform/:section` (PlatformPage) | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | BoardCard, BoardGrid, ChoiceSelect, Drawer, EmptyState, FilterChips, MetricPill, OptionChips, ProviderMark, Sheet, Tabs | ADOPTED BoardCard×5 BoardGrid×5 MetricPill×18 Sheet×3 | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/platform/:section` ▸ تبويب `companies` | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
+| `/platform/:section` ▸ تبويب `services` | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
+| `/platform/:section` ▸ تبويب `usage` | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/platform/:section` ▸ تبويب `business` | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/platform/:section` ▸ تبويب `plans` | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/platform/:section` ▸ تبويب `apps` | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
@@ -170,8 +167,10 @@
 | `/platform/:section` ▸ تبويب `audit` | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/platform/:section` ▸ تبويب `security` | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/platform/:section` ▸ تبويب `queues` | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/platform/companies/:id` (PlatformPage) | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | ChoiceSelect, EmptyState, FilterChips, OptionChips, ProviderMark, Tabs | NONE | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
+| `/platform/companies/:id` (PlatformPage) | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | BoardCard, BoardGrid, ChoiceSelect, Drawer, EmptyState, FilterChips, MetricPill, OptionChips, ProviderMark, Sheet, Tabs | ADOPTED BoardCard×5 BoardGrid×5 MetricPill×18 Sheet×3 | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/platform/companies/:id` ▸ تبويب `companies` | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
+| `/platform/companies/:id` ▸ تبويب `services` | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
+| `/platform/companies/:id` ▸ تبويب `usage` | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/platform/companies/:id` ▸ تبويب `business` | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/platform/companies/:id` ▸ تبويب `plans` | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/platform/companies/:id` ▸ تبويب `apps` | مالك المنصة | #588@61ee778 merged, #594@f75d17a merged, #599@8d91bc0 open | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |

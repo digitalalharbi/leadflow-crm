@@ -46,6 +46,7 @@ const PAGES: Record<string, { sample: string; load: () => Promise<ComponentType>
   '/tasks': { sample: '/tasks', load: async () => (await import('@/pages/TasksBoard')).TasksBoardPage },
   '/follow-ups': { sample: '/follow-ups', load: async () => (await import('@/pages/FollowUps')).FollowUpsPage },
   '/companies': { sample: '/companies', load: async () => (await import('@/pages/Companies')).CompaniesPage },
+  '/companies/:id': { sample: '/companies/00000000-0000-4000-8000-000000000001', load: async () => (await import('@/pages/CompanyDetail')).CompanyDetailPage },
   '/projects': { sample: '/projects', load: async () => (await import('@/pages/Projects')).ProjectsPage },
   '/projects/:id': { sample: '/projects/00000000-0000-4000-8000-000000000001', load: async () => (await import('@/pages/ProjectDetail')).ProjectDetailPage },
   '/reports': { sample: '/reports', load: async () => (await import('@/pages/Reports')).ReportsPage },

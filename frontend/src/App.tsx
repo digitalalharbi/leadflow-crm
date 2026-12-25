@@ -59,6 +59,7 @@ const InboxPage = lazy(() => import('@/pages/Inbox').then((m) => ({ default: m.I
 const TasksBoardPage = lazy(() => import('@/pages/TasksBoard').then((m) => ({ default: m.TasksBoardPage })))
 const FollowUpsPage = lazy(() => import('@/pages/FollowUps').then((m) => ({ default: m.FollowUpsPage })))
 const CompaniesPage = lazy(() => import('@/pages/Companies').then((m) => ({ default: m.CompaniesPage })))
+const CompanyDetailPage = lazy(() => import('@/pages/CompanyDetail').then((m) => ({ default: m.CompanyDetailPage })))
 const ProjectsPage = lazy(() => import('@/pages/Projects').then((m) => ({ default: m.ProjectsPage })))
 const ProjectDetailPage = lazy(() => import('@/pages/ProjectDetail').then((m) => ({ default: m.ProjectDetailPage })))
 const AgentsPage = lazy(() => import('@/pages/Agents').then((m) => ({ default: m.AgentsPage })))
@@ -301,6 +302,7 @@ export function App() {
                   <Route path="/tasks" element={<RequirePermission any={['leads.execute']}><TasksBoardPage /></RequirePermission>} />
                   <Route path="/follow-ups" element={<RequirePermission any={['leads.view']}><FollowUpsPage /></RequirePermission>} />
                   <Route path="/companies" element={<RequirePermission any={['companies.view']}><CompaniesPage /></RequirePermission>} />
+                  <Route path="/companies/:id" element={<RequirePermission any={['companies.view']}><CompanyDetailPage /></RequirePermission>} />
                   <Route path="/projects" element={<RequirePermission any={['projects.view']}><ProjectsPage /></RequirePermission>} />
                   <Route path="/projects/:id" element={<RequirePermission any={['projects.view']}><ProjectDetailPage /></RequirePermission>} />
                   <Route path="/reports" element={<RequirePermission any={['analytics.view']}><ReportsPage /></RequirePermission>} />

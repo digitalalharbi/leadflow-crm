@@ -124,6 +124,22 @@ export function FollowUpsPage() {
     onError: (caught) => toast(translateError(caught), 'error'),
   })
 
+  // The late backlog (a workspace can hold over a thousand) is cleared a page at a time: one time, one reason, the whole page.
+  const [bulk, setBulk] = useState<'closed' | 'time' | PostponeKey>('closed')
+  const bulkMutation = useMutation({
+    mutationFn: ({ ids, when, reason }: { ids: string[]; when: PostponeKey; reason: string }) =>
+      apiPost<{ moved: number; skipped: number }>('/follow-ups/bulk-postpone', { ids, due_at: postponeTo(when), reason }),
+    onSuccess: (result) => {
+      toast(t('followUps.bulkDone', { count: result?.moved ?? 0 }), 'success')
+      setBulk('closed')
+      void queryClient.invalidateQueries({ queryKey: ['follow-ups'] })
+      void queryClient.invalidateQueries({ queryKey: ['follow-up-counts'] })
+      void queryClient.invalidateQueries({ queryKey: ['lead'] })
+      void queryClient.invalidateQueries({ queryKey: ['my-day'] })
+    },
+    onError: (caught) => toast(translateError(caught), 'error'),
+  })
+
   const followUps = data?.data ?? []
 
   const emptyText: Record<Bucket, string> = {
@@ -175,6 +191,39 @@ export function FollowUpsPage() {
             )
           })}
         </div>
+
+        {bucket === 'overdue' && followUps.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 border-b border-[var(--color-line)] px-3 py-2" data-testid="bulk-bar">
+            <button
+              type="button"
+              aria-pressed={bulk !== 'closed'}
+              data-testid="bulk-open"
+              onClick={() => setBulk((v) => (v === 'closed' ? 'time' : 'closed'))}
+              className="pressable inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[var(--color-chrome-fill)] px-3 text-[0.9375rem] font-medium"
+            >
+              <AlarmClock className="size-4" aria-hidden />
+              {t('followUps.bulkPage', { count: followUps.length })}
+            </button>
+            {bulk === 'time' && (
+              <OptionChips
+                label={t('taskBoard.postpone')}
+                testId="bulk-times"
+                value=""
+                onChange={(when) => setBulk(when as PostponeKey)}
+                options={(['hour', 'tomorrow', 'three', 'week'] as const).map((k) => ({ key: k, label: t(`taskBoard.when.${k}`) }))}
+              />
+            )}
+            {bulk !== 'closed' && bulk !== 'time' && (
+              <OptionChips
+                label={t('myDay.snooze.why')}
+                testId="bulk-reasons"
+                value=""
+                onChange={(reason) => bulkMutation.mutate({ ids: followUps.map((f) => f.id), when: bulk, reason })}
+                options={SNOOZE_REASONS.map((r) => ({ key: r, label: t(`myDay.snooze.reasons.${r}`) }))}
+              />
+            )}
+          </div>
+        )}
 
         {isError ? (
           <ErrorState message={translateError(error)} onRetry={() => void refetch()} />

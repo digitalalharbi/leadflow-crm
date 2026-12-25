@@ -324,6 +324,22 @@ class HoldingCompanyProjectTest extends TestCase
 
     // ---------------------------------------------------------- the isolation
 
+    public function test_another_workspaces_company_detail_answers_not_found_with_none_of_its_projects(): void
+    {
+        $other = $this->provisionTenant('Elsewhere');
+        $foreign = $this->asTenant($other['tenant'], function () {
+            $company = Company::create(['name' => 'غريبة', 'is_active' => true]);
+            Project::create(['name' => 'مشروع غريب', 'company_id' => $company->id]);
+
+            return $company;
+        });
+
+        $response = $this->as($this->t['admin'])->getJson('/api/v1/companies/'.$foreign->uuid.'/projects')->assertNotFound();
+
+        $this->assertStringNotContainsString('مشروع غريب', $response->getContent());
+        $this->assertStringNotContainsString('غريبة', $response->getContent());
+    }
+
     public function test_one_workspace_never_sees_anothers_companies(): void
     {
         $other = $this->provisionTenant('Elsewhere');

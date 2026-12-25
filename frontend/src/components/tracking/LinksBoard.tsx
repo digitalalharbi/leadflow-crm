@@ -54,8 +54,9 @@ export function LinksBoard({ links, campaigns, days, canMoney, canEdit, actionsF
     return true
   }), [links, channel, stateFilter])
 
-  const attention = links.filter((l) => needsAction(linkState(l))).length
   const c = centre.data
+  // The server counts every link of the workspace; the loaded page (at most 300 links) is only what the cards below draw.
+  const attention = c?.states?.attention ?? links.filter((l) => needsAction(linkState(l))).length
 
   // Every figure that counts leads opens the list it names: the same period, the same channel, the same funnel step.
   const scope = c ? { channel: channel || undefined, range: c.range } : null

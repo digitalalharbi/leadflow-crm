@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Activity, ChevronDown, Clock, Layers, RotateCcw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { ActionPill } from './ActionPill'
 import { Button, Card, CardBody, EmptyState, ErrorState, MetricPill, Sheet, SkeletonCards } from '@/components/ui'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
@@ -73,6 +74,7 @@ export function QueueBoard() {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   const [queue, setQueue] = useState('')
+  const [onlyDay, setOnlyDay] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
   const [retrying, setRetrying] = useState<FailedClass | null>(null)
   const queryClient = useQueryClient()
@@ -106,15 +108,15 @@ export function QueueBoard() {
   }
 
   const deepest = Math.max(1, ...data.queues.map((q) => q.waiting ?? 0))
-  const classes = data.classes.filter((c) => !queue || c.queue === queue)
+  const classes = data.classes.filter((c) => (!queue || c.queue === queue) && (!onlyDay || c.count_24h > 0))
   const heartbeat = data.worker_heartbeat_age_seconds
   const heartbeatTone: Tone = heartbeat === null ? 'muted' : heartbeat <= 600 ? 'success' : 'danger'
 
   return (
     <div className="space-y-4" data-testid="queue-board">
       <div className="flex flex-wrap gap-2" data-testid="queue-pills">
-        <MetricPill icon={Activity} tone={data.totals.failed_24h > 0 ? 'bad' : 'good'} label={t('queueBoard.failed24')} testId="queue-failed-24h" value={formatNumber(data.totals.failed_24h, lang)} />
-        <MetricPill icon={Layers} label={t('queueBoard.classes')} testId="queue-classes" value={formatNumber(data.totals.classes, lang)} />
+        <ActionPill icon={Activity} tone={data.totals.failed_24h > 0 ? 'bad' : 'good'} label={t('queueBoard.failed24')} pressed={onlyDay} onPress={() => setOnlyDay(!onlyDay)} testId="queue-failed-24h" value={formatNumber(data.totals.failed_24h, lang)} />
+        <ActionPill icon={Layers} label={t('queueBoard.classes')} pressed={!onlyDay && !queue} onPress={() => { setOnlyDay(false); setQueue('') }} testId="queue-classes" value={formatNumber(data.totals.classes, lang)} />
         <MetricPill icon={Clock} tone={heartbeatTone === 'success' ? 'good' : heartbeatTone === 'danger' ? 'bad' : 'neutral'} label={t('queueBoard.worker')} testId="queue-heartbeat" value={age(heartbeat)} />
         <Hint text={t('queueBoard.workerHint')} />
       </div>

@@ -46,10 +46,10 @@ test.describe('الحملات — from spend to revenue', () => {
 
   test('the trend switches between money and every step, one axis at a time', async ({ page }) => {
     await expect(page.getByTestId('revenue-trend')).toBeVisible()
-    await expect(page.getByTestId('trend-revenue')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByTestId('trend-revenue')).toHaveAttribute('aria-checked', 'true')
 
     await page.getByTestId('trend-leads').click()
-    await expect(page.getByTestId('trend-leads')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByTestId('trend-leads')).toHaveAttribute('aria-checked', 'true')
     await expect(page.getByTestId('revenue-trend-total')).not.toHaveText('')
   })
 
@@ -59,7 +59,7 @@ test.describe('الحملات — from spend to revenue', () => {
 
     await expect(page.getByTestId('ranking-bars')).toBeVisible()
     await page.getByTestId('ranking-wasted').click()
-    await expect(page.getByTestId('ranking-wasted')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByTestId('ranking-wasted')).toHaveAttribute('aria-checked', 'true')
 
     await expect(page.getByTestId('revenue-heatmap')).toBeVisible()
     expect(await page.getByTestId('heat-cell').count()).toBeGreaterThanOrEqual(5)

@@ -125,7 +125,7 @@ export function BoardCard({
 export function BoardGrid({ children, min = '15rem', className, testId, as: Tag = 'div', fill = false }: { children: ReactNode; min?: string; className?: string; testId?: string; /** `ul` when the cards are `li` items. */ as?: 'div' | 'ul'; /** Wrap in rows whose cards all stretch to the row's width, so a short last row leaves no blank cell. */ fill?: boolean }) {
   if (fill) {
     return (
-      <Tag data-testid={testId} data-fill className={cn('flex flex-wrap gap-2 [&>*]:min-w-0 [&>*]:grow [&>*]:basis-[var(--bg-min)]', className)} style={{ '--bg-min': `min(${min}, 100%)` } as React.CSSProperties}>
+      <Tag data-testid={testId} data-fill className={cn('flex flex-wrap items-stretch gap-2 [&>*]:!h-auto [&>*]:min-w-0 [&>*]:grow [&>*]:basis-[var(--bg-min)]', className)} style={{ '--bg-min': `min(${min}, 100%)` } as React.CSSProperties}>
         {children}
       </Tag>
     )

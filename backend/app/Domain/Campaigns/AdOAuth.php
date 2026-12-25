@@ -58,6 +58,31 @@ class AdOAuth
         return rtrim((string) config('integrations.app_url'), '/')."/api/v1/oauth/ads/{$platform}/callback";
     }
 
+    /**
+     * What the approval asks for, by name; the same list the address above sends. A platform that says nothing about scopes
+     * (TikTok's are numbered permissions, X's flow has none) asks for none here, so nothing can be reported missing for it.
+     *
+     * @return array<int,string>
+     */
+    public function requiredScopes(string $platform): array
+    {
+        return match ($platform) {
+            'meta' => ['ads_read', 'ads_management', 'leads_retrieval', 'pages_show_list', 'business_management'],
+            'google_ads' => [self::GOOGLE_SCOPE],
+            'snapchat' => ['snapchat-marketing-api'],
+            'linkedin' => array_values(array_filter(['r_ads', 'r_ads_reporting', config('integrations.linkedin.lead_sync') ? 'r_marketing_leadgen_automation' : null])),
+            default => [],
+        };
+    }
+
+    /** @return array<int,string> */
+    private function scopeNames(mixed $scope): array
+    {
+        $names = is_array($scope) ? $scope : preg_split('/[\s,]+/', (string) $scope, -1, PREG_SPLIT_NO_EMPTY);
+
+        return array_values(array_unique(array_filter(array_map('strval', $names ?: []), fn ($n) => $n !== '')));
+    }
+
     public function authorizeUrl(string $platform, string $state): string
     {
         [$id] = $this->app($platform);
@@ -139,6 +164,7 @@ class AdOAuth
         $form = ['client_id' => $id, 'client_secret' => $secret, 'code' => $code, 'redirect_uri' => $redirect, 'grant_type' => 'authorization_code'];
         $http = Http::acceptJson()->timeout(30);
         $lasts = 0;
+        $granted = null;   // null = the platform did not say; never guessed
 
         if ($platform === 'meta') {
             $url = 'https://graph.facebook.com/'.config('integrations.meta.graph_version').'/oauth/access_token';
@@ -147,6 +173,14 @@ class AdOAuth
             $long = $short ? $http->get($url, ['grant_type' => 'fb_exchange_token', 'client_id' => $id, 'client_secret' => $secret, 'fb_exchange_token' => $short]) : null;
             $lasts = (int) $long?->json('expires_in');
             $tokens = ['access_token' => $long?->json('access_token')];
+
+            // Meta lets a person untick single permissions in the dialog, so the token's own list is read back (names and status only).
+            if (is_string($tokens['access_token']) && $tokens['access_token'] !== '') {
+                $permissions = $http->get('https://graph.facebook.com/'.config('integrations.meta.graph_version').'/me/permissions', ['access_token' => $tokens['access_token']]);
+                $granted = $permissions->successful() && is_array($permissions->json('data'))
+                    ? array_column(array_filter($permissions->json('data'), fn ($row) => ($row['status'] ?? null) === 'granted'), 'permission')
+                    : null;
+            }
         } elseif ($platform === 'tiktok') {
             $reply = $http->post('https://business-api.tiktok.com/open_api/v1.3/oauth2/access_token/', ['app_id' => $id, 'secret' => $secret, 'auth_code' => $code]);
             $tokens = ['access_token' => $reply->json('data.access_token')];
@@ -159,6 +193,7 @@ class AdOAuth
             $reply = $http->asForm()->post($url, $form);
             $tokens = ['access_token' => $reply->json('access_token'), 'refresh_token' => $reply->json('refresh_token')];
             $access = (int) $reply->json('expires_in');
+            $granted = $reply->json('scope') !== null ? $this->scopeNames($reply->json('scope')) : null;
 
             if ($platform === 'snapchat' && $access > 0) {
                 $tokens['access_expires_at'] = now()->addSeconds($access)->toIso8601String();
@@ -182,6 +217,10 @@ class AdOAuth
         // Meta's long-lived token and LinkedIn's end after about sixty days and renew only by approving again.
         if ($lasts) {
             $tokens['expires_at'] = now()->addSeconds($lasts)->toIso8601String();
+        }
+
+        if ($granted !== null) {
+            $tokens['granted_scopes'] = $this->scopeNames($granted);
         }
 
         return $tokens;
@@ -269,10 +308,10 @@ class AdOAuth
             return $connection;
         }
 
-        $meta = array_intersect_key($tokens, ['expires_at' => 1, 'access_expires_at' => 1]);
+        $meta = array_intersect_key($tokens, ['expires_at' => 1, 'access_expires_at' => 1, 'granted_scopes' => 1]);
         $tokens = array_diff_key($tokens, $meta);
         // A new approval clears an earlier "reconnect" flag along with the old end dates.
-        $config = array_filter(['via' => 'oauth', 'renewed_at' => now()->toIso8601String()] + $meta + array_diff_key($connection->config ?? [], ['expires_at' => 1, 'access_expires_at' => 1, 'needs_reconnect' => 1, 'reconnect_reason' => 1, 'renewed_at' => 1]));
+        $config = array_filter(['via' => 'oauth', 'renewed_at' => now()->toIso8601String()] + $meta + array_diff_key($connection->config ?? [], ['expires_at' => 1, 'access_expires_at' => 1, 'granted_scopes' => 1, 'needs_reconnect' => 1, 'reconnect_reason' => 1, 'renewed_at' => 1]));
         $connection->fill(['credentials' => $tokens, 'config' => $config, 'mode' => 'live', 'is_active' => true]);
         $connection->forceFill(['last_test_ok_at' => null, 'last_sync_ok_at' => null, 'last_error' => null, 'pending_credentials' => null, 'migration_state' => $promote ? 'done' : null, 'migration_note' => null, 'migration_at' => $promote ? now() : null])->save();
 

@@ -132,10 +132,10 @@ export function LeadsBoard({ query, filters, onChange, showUnassigned }: {
               })}
             </div>
 
-            {/* Every other list, as chips: all of them stay one tap away, none is hidden behind a menu. */}
+            {/* Every other list, as chips. The list being read always shows, even one that lives behind "more". */}
             <div className="flex flex-wrap items-center gap-1.5">
               <Chip testId="segment-all" on={isActive('all', filters)} Icon={Users2} label={t('leads.segments.all')} count={counts?.all} lang={i18n.language} onClick={() => onChange({ ...CLEARED })} />
-              {(more ? rest : rest.filter((s) => ['mine_today', 'priority', 'due_today', 'qualified'].includes(s.key))).map(({ key, Icon, apply }) => (
+              {(more ? rest : rest.filter((s) => ['mine_today', 'priority', 'due_today', 'qualified'].includes(s.key) || isActive(s.key, filters))).map(({ key, Icon, apply }) => (
                 <Chip
                   key={key}
                   testId={`segment-${key}`}

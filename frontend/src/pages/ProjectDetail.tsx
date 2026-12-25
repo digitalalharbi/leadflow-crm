@@ -116,7 +116,7 @@ export function ProjectDetailPage() {
       {tab === 'team' && <ProjectTeam projectId={id} team={project?.team} />}
       {tab === 'settings' && project && <ProjectEditor key={project.id} project={project} variant="inline" />}
       {tab === 'activities' && <ProjectActivities projectId={id} />}
-      {tab === 'reports' && <div className="space-y-3"><ProjectLiveReports projectId={id} projectName={project?.name ?? ''} /><ProjectReports projectId={id} /></div>}
+      {tab === 'reports' && <div className="space-y-3">{can.has(user, 'reports_share.view') && <ProjectLiveReports projectId={id} projectName={project?.name ?? ''} />}<ProjectReports projectId={id} /></div>}
       {tab === 'integrations' && <ProjectIntegrations projectId={id} />}
       {tab === 'development' && <Development projectId={id} />}
     </>

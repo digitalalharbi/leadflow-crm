@@ -9,9 +9,9 @@ import { resolve } from 'node:path'
 import app from '@/App.tsx?raw'
 import { http } from '@/lib/api'
 import { hasAny, seesPage } from '@/lib/permissions'
-import { useAuth } from '@/stores/auth'
+import { can, useAuth } from '@/stores/auth'
 import type { Feature, User } from '@/types/api'
-import roles from './rolePermissions.json'
+import builtIn from './rolePermissions.json'
 import { useNavigation } from '@/components/layout/navigation'
 import { requiredPermission } from './routePermission'
 
@@ -66,6 +66,11 @@ const SKIPPED: Record<string, string> = {
   '/readiness': 'the platform owner’s and the settings holder’s screen; swept by its own test',
 }
 
+let currentRole = ''
+
+const internalOnly = new Set<string>()
+for (const m of (app as string).matchAll(/<Route path="([^"]+)" element=\{<RequirePermission any=\{\[[^\]]*\]\} internal>/g)) internalOnly.add(m[1])
+
 const routes = new Map<string, string[]>()
 for (const m of (app as string).matchAll(/<Route path="([^"]+)" element=\{<RequirePermission any=\{\[([^\]]*)\]\}/g)) {
   routes.set(m[1], Array.from(m[2].matchAll(/'([^']+)'/g)).map((p) => p[1]))
@@ -73,8 +78,24 @@ for (const m of (app as string).matchAll(/<Route path="([^"]+)" element=\{<Requi
 
 const ALL_FEATURES = ['automations', 'tracking_hub', 'advanced_forms', 'attribution'] as unknown as Feature[]
 
+/**
+ * Roles a workspace builds in the matrix on /access: any selection of permissions, with the role name `custom`.
+ * The server treats them like the built-in ones (the same table), so each is swept the same way: one that may
+ * read a single area, that area beside the dashboard, everything it may read, and everything except leads.
+ */
+const AREAS = ['leads', 'visits', 'reservations', 'properties', 'projects', 'companies', 'campaigns', 'tracking', 'analytics', 'partners', 'reports_share', 'automation', 'integrations', 'users', 'settings', 'audit']
+const VIEW_ALL = Object.keys(builtIn).length ? (builtIn as Record<string, string[]>).admin.filter((p) => p.endsWith('.view')) : []
+const custom: Record<string, string[]> = {
+  ...Object.fromEntries(AREAS.map((a) => [`custom: only ${a}`, [`${a}.view`]])),
+  ...Object.fromEntries(AREAS.map((a) => [`custom: ${a} and dashboard`, ['dashboard.view', `${a}.view`]])),
+  'custom: read everything': VIEW_ALL,
+  'custom: everything but leads': (builtIn as Record<string, string[]>).admin.filter((p) => !p.startsWith('leads.')),
+  'custom: leads work only': ['leads.view', 'leads.execute', 'leads.edit'],
+}
+const roles: Record<string, string[]> = { ...(builtIn as Record<string, string[]>), ...custom }
+
 function userOf(role: string): User {
-  return { id: 'u1', name: 'Test', email: 't@e2e.test', role, phone: null, avatar_url: null, is_active: true, permissions: (roles as Record<string, string[]>)[role] } as unknown as User
+  return { id: 'u1', name: 'Test', email: 't@e2e.test', role: role.startsWith('custom') ? 'custom' : role, phone: null, avatar_url: null, is_active: true, permissions: roles[role] } as unknown as User
 }
 
 class Quiet extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -112,8 +133,9 @@ describe('every role, every screen it may open', () => {
       const user = useAuth.getState().user
       calls.push(`${(config.method ?? 'get').toUpperCase()} ${path}`)
       const response = { data: { success: true, data: [], meta: {} }, status: 200, statusText: 'OK', headers: {}, config }
-      if (need && !hasAny(user, [need])) {
-        refused.push(`${user?.role}: ${(config.method ?? 'get').toUpperCase()} ${path} needs ${need}`)
+      const extra = user ? requiredPermission.beyondMatrix({ role: user.role, permissions: user.permissions ?? [], external: can.external(user), seesAll: can.seeAllLeads(user) }, config.method ?? 'get', path) : null
+      if ((need && !hasAny(user, [need])) || extra) {
+        refused.push(`${currentRole}: ${(config.method ?? 'get').toUpperCase()} ${path} needs ${extra ?? need}`)
         throw new AxiosError('Forbidden', 'ERR_BAD_REQUEST', config, null, { ...response, status: 403, statusText: 'Forbidden', data: { success: false, message: 'Forbidden' } })
       }
       return response
@@ -124,6 +146,7 @@ describe('every role, every screen it may open', () => {
 
   it.each(Object.keys(roles))('%s opens no screen that asks for what the role cannot read', async (role) => {
     const user = userOf(role)
+    currentRole = role
     useAuth.setState({ user, status: 'authenticated', isSuperAdmin: false, subscription: { plan: null, status: 'active', state: 'active', usable: true, trial_ends_at: null, subscription_ends_at: null, features: ALL_FEATURES, limits: { projects: null, leads_per_month: null, storage_mb: null }, seat_limit: null } })
 
     let opened = 0
@@ -135,7 +158,7 @@ describe('every role, every screen it may open', () => {
 
     for (const [path, any, sample] of visits) {
       const page = PAGES[path]
-      if (!page || !hasAny(user, any) || !seesPage(user, page.sample)) continue
+      if (!page || !hasAny(user, any) || !seesPage(user, page.sample) || (internalOnly.has(path) && can.external(user))) continue
 
       const Page = await page.load()
       const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } } })
@@ -160,7 +183,7 @@ describe('every role, every screen it may open', () => {
       for (const line of refused.slice(before)) found.add(`${sample}  <-  ${line}`)
     }
 
-    expect(opened, `${role} opens at least one screen`).toBeGreaterThan(0)
+    if (!role.startsWith('custom')) expect(opened, `${role} opens at least one screen`).toBeGreaterThan(0)
     expect([...found], `${role}: a screen asked for what the role cannot read`).toEqual([])
   }, 240_000)
 })
@@ -172,7 +195,8 @@ describe('the menu, for every role', () => {
     useAuth.setState({ user, status: 'authenticated', isSuperAdmin: false, subscription: { plan: null, status: 'active', state: 'active', usable: true, trial_ends_at: null, subscription_ends_at: null, features: ALL_FEATURES, limits: { projects: null, leads_per_month: null, storage_mb: null }, seat_limit: null } })
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
     const { result } = renderHook(() => useNavigation(), { wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={queryClient}><MemoryRouter>{children}</MemoryRouter></QueryClientProvider> })
-    await waitFor(() => expect(result.current.all.length).toBeGreaterThan(0))
+    // A custom role that reads one area with no screen of its own (properties, shared reports) is offered nothing.
+    if (!role.startsWith('custom')) await waitFor(() => expect(result.current.all.length).toBeGreaterThan(0))
 
     const bounced: string[] = []
     const offered = new Set([...result.current.all, ...result.current.tabs, ...result.current.primary].map((i) => i.to))
@@ -180,7 +204,7 @@ describe('the menu, for every role', () => {
     for (const to of offered) {
       const guard = routes.get(to)
       if (guard === undefined) { if (to !== '/settings' && to !== '/dashboard') bounced.push(`${to}: no guarded route`); continue }
-      if (!hasAny(user, guard) || !seesPage(user, to)) bounced.push(`${to}: the route refuses ${role}`)
+      if (!hasAny(user, guard) || !seesPage(user, to) || (internalOnly.has(to) && can.external(user))) bounced.push(`${to}: the route refuses ${role}`)
     }
 
     expect(bounced).toEqual([])

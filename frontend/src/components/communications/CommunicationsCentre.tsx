@@ -48,6 +48,7 @@ export function CommunicationsCentre({ landing }: { landing: Page }) {
   const count = (key: string) => centre.data?.cards?.find((card) => card.key === key)?.count ?? undefined
   const automation = can.has(user, 'automation.view')
   const manager = can.seeAllLeads(user)
+  const integrations = can.has(user, 'integrations.view')
 
   const go = (next: string) => {
     // Conversations is the default tab, so it is the one address with no `tab`; the list's own chips travel only with it.
@@ -60,8 +61,11 @@ export function CommunicationsCentre({ landing }: { landing: Page }) {
     ...(automation ? [
       { key: 'studio', label: t('centre.tab.studio') },
       { key: 'campaigns', label: t('centre.tab.campaigns'), count: count('campaigns') },
-      { key: 'whatsapp', label: t('centre.tab.whatsapp') },
-      { key: 'delivery', label: t('centre.tab.delivery'), count: count('failed') },
+      // The channel settings and the mailbox are read through the integrations route.
+      ...(integrations ? [
+        { key: 'whatsapp', label: t('centre.tab.whatsapp') },
+        { key: 'delivery', label: t('centre.tab.delivery'), count: count('failed') },
+      ] : []),
       { key: 'log', label: t('centre.tab.log') },
     ] : []),
   ] as { key: Page; label: string; count?: number }[]

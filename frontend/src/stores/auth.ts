@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { apiGet, apiPost, tokenStorage } from '@/lib/api'
 import { disconnectEcho } from '@/lib/echo'
-import { hasAny, hasPermission, sees } from '@/lib/permissions'
+import { hasAny, hasPermission, isExternal, sees } from '@/lib/permissions'
 import type { Branding, Feature, Subscription, User } from '@/types/api'
 
 interface Access {
@@ -217,6 +217,8 @@ export const can = {
   /** Any permission by name — `can.has(user, 'campaigns.edit')`. The helpers below are the common ones. */
   has: hasPermission,
   any: hasAny,
+  /** A client or broker: refused the working screens by the server, whatever the matrix says. */
+  external: isExternal,
   /** A piece of the interface the workspace shows this person — `can.see(user, 'dashboard.kpi.revenue')`. */
   see: sees,
   manageTenant: (user: User | null) => hasPermission(user, 'settings.edit'),

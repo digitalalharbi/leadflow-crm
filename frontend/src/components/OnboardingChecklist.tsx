@@ -28,7 +28,7 @@ export function OnboardingChecklist() {
 
   // Managers see it too: somebody being asked why leads are not getting
   // assigned should not need an admin to find out.
-  const maySee = can.seeAllLeads(user)
+  const maySee = can.seeAllLeads(user) && can.has(user, 'users.view') && !can.external(user)
 
   const { data } = useQuery({
     queryKey: ['setup-checklist'],

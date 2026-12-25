@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { can, useAuth } from '@/stores/auth'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, Mail, Plus, Send, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -126,10 +127,13 @@ function TemplateEditor({
     return () => clearTimeout(timer)
   }, [serialised])
 
+  const user = useAuth((s) => s.user)
   const preview = useQuery({
     queryKey: ['email-preview', settled],
     queryFn: () => previewEmail({ ...settled, body: settled.body.trim() || '—' }),
     placeholderData: (previous) => previous,
+    // Writing a template is the team's: a rep who only reads one is not refused asking for its preview.
+    enabled: can.seeAllLeads(user),
   })
 
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['message-templates'] })

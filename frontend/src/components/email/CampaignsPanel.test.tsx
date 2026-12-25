@@ -1,3 +1,5 @@
+import { useAuth } from '@/stores/auth'
+import type { User } from '@/types/api'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -12,6 +14,7 @@ const draft = { uuid: 'c1', name: 'عرض الشتاء', status: 'draft', filter
 
 beforeAll(async () => { await i18n.changeLanguage('ar') })
 beforeEach(() => {
+    useAuth.setState({ user: { id: 'u', role: 'admin', permissions: ['projects.view', 'leads.view', 'leads.export', 'dashboard.view', 'analytics.view', 'automation.view'] } as unknown as User })
   api.apiGet.mockReset(); api.apiPost.mockReset()
   api.apiGet.mockImplementation(async (url: string) => (url === '/message-campaigns' ? { campaigns: [draft] } : url === '/projects' ? { projects: [{ id: 'p1', name: 'أبراج النخيل' }] } : { templates: [{ uuid: 't1', name: 'ترحيب' }] }))
   api.apiPost.mockImplementation(async (url: string) => (url.endsWith('/audience') ? { count: 7, capped: false } : { campaign: { ...draft, status: 'approved' } }))

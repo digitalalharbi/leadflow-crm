@@ -53,4 +53,24 @@ function of(method: string, rawPath: string): string | null {
   return `${area}.${action}`
 }
 
-export const requiredPermission = { of, areas: AREA_PAIRS.map(([k, v]) => `${k}=${v}`) }
+/**
+ * What the controllers refuse beyond the matrix (read from InboxController, CommunicationsController, InsightController,
+ * DataQualityController, RepPerformanceController, TestLeadController): the paths a client or a broker is never given, and the few
+ * that need one more right. Returns the reason a request is refused, or null.
+ */
+function beyondMatrix(user: { role: string; permissions: string[]; external: boolean; seesAll: boolean }, method: string, rawPath: string): string | null {
+  const path = rawPath.replace(/^\/?(api\/v1\/)?/, '').replace(/\/+$/, '')
+  const first = path.split('/')[0]
+  const has = (p: string) => user.permissions.includes(p)
+
+  if (user.external && (first === 'inbox' || first === 'communications')) return 'external role'
+  if (path === 'insights/recommendations' && !(user.seesAll && !user.external)) return 'team read, not for a rep or an outsider'
+  if (path === 'reports/sales-performance' && (!has('leads.export') || user.external)) return 'needs leads.export, not for an outsider'
+  if (first === 'data-quality' && method.toUpperCase() === 'GET' && !has('leads.export')) return 'needs leads.export'
+  if (path === 'onboarding/checklist' && !has('users.view')) return 'needs users.view'
+  if (path === 'message-templates/preview' && !user.seesAll) return 'writing a template is the team’s'
+
+  return null
+}
+
+export const requiredPermission = { of, beyondMatrix, areas: AREA_PAIRS.map(([k, v]) => `${k}=${v}`) }

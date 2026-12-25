@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '@/i18n'
 import { useAuth } from '@/stores/auth'
@@ -32,8 +32,12 @@ describe('Project → Lead Sources', () => {
 
     await waitFor(() => expect(screen.getAllByTestId('source-card')).toHaveLength(3))
     expect(screen.getAllByTestId('source-card').map((c) => c.getAttribute('data-type'))).toEqual(['landing_page', 'platform_form', 'whatsapp'])
-    expect(screen.getByText('رواق الرئيسية')).toBeInTheDocument()
+    expect(within(screen.getAllByTestId('source-card')[0]).getByText('رواق الرئيسية')).toBeInTheDocument()
+    // The ranking above the cards lists the same sources, one row each: the count it shows equals the cards below.
+    expect(within(within(screen.getByTestId('sources-ranking')).getByTestId('ranked-list')).getAllByTestId(/^ranked-row-/)).toHaveLength(3)
     await waitFor(() => expect(screen.getAllByTestId('comparison-row')).toHaveLength(2))
+    // The page comparison is a ranking too, one row per page, so the cards equal the ranked rows.
+    expect(within(within(screen.getByTestId('page-comparison-ranking')).getByTestId('ranked-list')).getAllByTestId(/^ranked-row-/)).toHaveLength(2)
   })
 
   it('offers every way to add a source, and the platform form opens the form connector', async () => {

@@ -29,4 +29,38 @@ describe('TeamBoard', () => {
     renderWithProviders(<TeamBoard members={members} language="ar" />)
     expect(screen.getAllByTestId(/^team-card-/)[0]).toHaveAttribute('data-testid', 'team-card-1')
   })
+
+  it('shows a pending invitation on the board and filters it with the invited chip', () => {
+    const invitations = [{ id: 'i1', email: 'new@example.test', name: null, roleKey: 'sales', roleLabel: 'مبيعات', expired: false, note: 'ينتهي قريبًا' }]
+    renderWithProviders(<TeamBoard members={members} invitations={invitations} language="ar" />)
+    expect(screen.getByTestId('invitation-new@example.test')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('team-status-invited'))
+    expect(screen.getByTestId('invitation-new@example.test')).toBeInTheDocument()
+    expect(screen.queryByTestId('team-card-1')).toBeNull()
+    fireEvent.click(screen.getByTestId('team-status-active'))
+    expect(screen.queryByTestId('invitation-new@example.test')).toBeNull()
+  })
+
+  it('flags leads left on a stopped account with a way to reassign them, and an active person with none', () => {
+    const rows: TeamMember[] = [
+      { ...base, id: 'a', name: 'موقوف', email: 'a@example.test', active: false, leads: 7 },
+      { ...base, id: 'b', name: 'فاضي', email: 'b@example.test', leads: 0 },
+      { ...base, id: 'c', name: 'قديم', email: 'c@example.test', leads: null, qualified: null, won: null },
+    ]
+    renderWithProviders(<TeamBoard members={rows} language="ar" />)
+    expect(screen.getByTestId('team-card-a')).toHaveAttribute('data-state', 'orphaned')
+    expect(screen.getByTestId('team-reassign-a')).toHaveAttribute('href', '/leads?assigned_to=a')
+    expect(screen.getByTestId('team-card-b')).toHaveAttribute('data-state', 'idle')
+    expect(screen.getByTestId('team-card-c')).toHaveAttribute('data-state', 'active')
+    expect(screen.getByTestId('team-card-c')).toHaveTextContent('—')
+    fireEvent.click(screen.getByTestId('team-status-orphaned'))
+    expect(screen.queryByTestId('team-card-b')).toBeNull()
+    expect(screen.getByTestId('team-card-a')).toBeInTheDocument()
+  })
+
+  it('reads the team total as a dash when nobody has a measured figure', () => {
+    renderWithProviders(<TeamBoard members={[{ ...base, id: 'x', name: 'عضو', email: 'x@example.test', leads: null, qualified: null, won: null }]} language="ar" />)
+    expect(screen.getByTestId('team-total-leads')).toHaveTextContent('—')
+    expect(screen.getByTestId('team-win-rate')).toHaveTextContent('—')
+  })
 })

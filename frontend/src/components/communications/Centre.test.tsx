@@ -5,7 +5,10 @@ import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ApprovalsBoard } from './ApprovalsBoard'
 import { CentreBoard } from './CentreBoard'
+import i18n from '@/i18n'
 import { CommunicationsCentre } from './CommunicationsCentre'
+import { useAuth } from '@/stores/auth'
+import type { User } from '@/types/api'
 
 const post = vi.fn().mockResolvedValue({ result: 'completed', description: null })
 const { CENTRE, HISTORY } = vi.hoisted(() => {
@@ -48,7 +51,7 @@ describe('communications centre', () => {
   it('asks in decision cards, with the late one marked, and folds what is fine into a chip', async () => {
     render(wrap(<CentreBoard />))
     const waiting = await screen.findByTestId('centre-card-waiting')
-    expect(waiting).toHaveAttribute('data-tone', 'blocked')
+    expect(waiting).toHaveAttribute('data-tone', 'bad')
     expect(screen.getByTestId('centre-count-waiting')).toHaveTextContent('4')
     // The oldest wait is 3000 minutes: two days, said as days and not as a number of minutes.
     expect(screen.getByTestId('centre-happened-waiting')).toHaveTextContent('2 يوم')
@@ -79,5 +82,18 @@ describe('communications centre', () => {
     expect(await screen.findByTestId('stub-library')).toBeTruthy()
     expect(screen.queryByTestId('stub-conversations')).toBeNull()
     expect(screen.getByTestId('studio-kind-library')).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('hides the email log, which names each customer, from a person who holds only the studio screen', async () => {
+    const logTab = i18n.t('centre.tab.log')
+    useAuth.setState({ user: { id: 'u', role: 'marketing_manager', permissions: ['automation.view'] } as unknown as User })
+    const { unmount } = render(wrap(<CommunicationsCentre landing="studio" />))
+    expect(await screen.findByTestId('stub-studio')).toBeTruthy()
+    expect(screen.queryByText(logTab)).toBeNull()
+    unmount()
+
+    useAuth.setState({ user: { id: 'u', role: 'manager', permissions: ['leads.view', 'automation.view'] } as unknown as User })
+    render(wrap(<CommunicationsCentre landing="studio" />))
+    expect(await screen.findByText(logTab)).toBeTruthy()
   })
 })

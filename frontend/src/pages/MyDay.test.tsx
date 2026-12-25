@@ -24,8 +24,10 @@ const board = {
   generated_at: new Date().toISOString(),
 }
 
+const risk = { items: [{ id: 'b', name: 'متابعة متأخرة', phone: '0500000002', whatsapp: '966500000002', project: null, status: 'contacted', temperature: 'hot', priority: false, breached: false, due_at: new Date(Date.now() - 3 * 86_400_000).toISOString() }, { id: 'z', name: null, phone: null, whatsapp: null, project: null, status: 'contacted', temperature: null, priority: true, breached: true, due_at: null }], total: 1603, breached: 1, generated_at: new Date().toISOString() }
+
 vi.mock('@/lib/api', () => ({
-  apiGet: vi.fn().mockImplementation((url: string) => Promise.resolve(url === '/my-day' ? board : { reps: [], idle: 0, unassigned: 0, totals: { open: 0, late: 0, no_touch: 0, waiting: 0 } })),
+  apiGet: vi.fn().mockImplementation((url: string) => Promise.resolve(url === '/my-day' ? board : url === '/my-day/risk' ? risk : { reps: [], idle: 0, unassigned: 0, totals: { open: 0, late: 0, no_touch: 0, waiting: 0 } })),
   apiPost: (...args: unknown[]) => post(...args),
   apiPatch: (...args: unknown[]) => patch(...args),
 }))
@@ -117,5 +119,24 @@ describe('My day', () => {
     expect(teamLink('r1', 'late')).toBe('/leads?assigned_to=r1&late=1')
     expect(teamLink('r1', 'waiting')).toBe('/leads?assigned_to=r1&view=reply_waiting')
     expect(teamLink('r1', 'no_touch')).toBe('/leads?assigned_to=r1&view=uncontacted')
+  })
+
+  it('shows the server-ranked at-risk customers, legacy rows included, and the total opens the late list', async () => {
+    mount()
+    const card = await screen.findByTestId('day-risk')
+    expect(within(card).getByTestId('risk-b')).toBeTruthy()
+    expect(within(card).getByTestId('risk-call-b').getAttribute('href')).toBe('tel:0500000002')
+    // A lead with no name, no phone and no promise still renders.
+    expect(within(card).getByTestId('risk-z').textContent).toContain('—')
+    // The number is the server's real total, not the cards on screen, and it links to the list that counts it.
+    expect(within(card).getByTestId('day-risk-all').textContent).toContain('1603')
+    expect(within(card).getByTestId('day-risk-all').getAttribute('href')).toBe('/leads?late=1')
+  })
+
+  it('books a visit from the card without leaving the day', async () => {
+    mount()
+    await userEvent.click(await screen.findByTestId('visit-a'))
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+    expect(screen.queryByTestId('visit-d')).toBeNull()
   })
 })

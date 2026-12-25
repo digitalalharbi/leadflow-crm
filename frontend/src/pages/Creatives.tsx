@@ -8,7 +8,9 @@ import type { LucideIcon } from 'lucide-react'
 import { TONE_TINT } from '@/components/visual/tones'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, Drawer, EmptyState, PageHeader, Skeleton, Textarea } from '@/components/ui'
-import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
+import { OptionChips } from '@/components/boards/FilterChips'
+import { RankedRingBoard } from '@/components/boards/RankedRingBoard'
+import { PlatformChips } from '@/components/ui/PlatformChips'
 import { RingProgress, StatusPill, type StatusKey } from '@/components/visual'
 import { platformColor } from '@/components/charts'
 import { ApiError } from '@/lib/api'
@@ -33,6 +35,8 @@ type Ask = { ad: CreativeRow; kind: 'pause' | 'duplicate' | 'replace' } | null
  * AI is on, from a person when it is not). Pausing, duplicating and replacing a
  * live ad are proposals, decided in the approval inbox like every change.
  */
+const CREATIVE_PLATFORMS = ['meta', 'tiktok', 'google_ads', 'snapchat', 'x', 'linkedin']
+
 export function CreativesPage() {
   const { t, i18n } = useTranslation()
   const [days, setDays] = useState(30)
@@ -50,8 +54,8 @@ export function CreativesPage() {
           <div className="flex flex-wrap items-center gap-2">
             <OptionChips label={t('common.date')} value={String(days)} onChange={(k) => setDays(Number(k))} testId="creatives-range"
               options={[7, 30, 90].map((d) => ({ key: String(d), label: t('dashboard.lastDays', { count: d }) }))} />
-            <FilterChips label={t('leads.platform')} value={platform} onChange={setPlatform} allLabel={t('campaigns.allPlatforms')} testId="creatives-platform"
-              options={['meta', 'tiktok', 'google_ads', 'snapchat', 'x', 'linkedin'].map((p) => ({ key: p, label: t(`platforms.${p}`), color: platformColor(p) }))} />
+            <PlatformChips label={t('leads.platform')} value={platform} onChange={setPlatform} allLabel={t('campaigns.allPlatforms')} testId="creatives-platform"
+              platforms={CREATIVE_PLATFORMS} names={Object.fromEntries(CREATIVE_PLATFORMS.map((p) => [p, t(`platforms.${p}`)]))} />
           </div>
         }
       />
@@ -65,10 +69,35 @@ export function CreativesPage() {
       ) : data.creatives.length === 0 ? (
         <Card><CardBody><EmptyState icon={<Sparkles className="size-6" />} title={t('creatives.emptyTitle')} body={t('creatives.emptyBody')} /></CardBody></Card>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="creative-grid">
+        <div className="space-y-3">
+        <Card data-testid="creative-board">
+          <CardBody>
+            {/* One board: a ring and the ranked ads. Qualified first: volume flatters the cheapest creative. */}
+            <RankedRingBoard
+              testId="creative-ranking"
+              initialMetric="qualified"
+              rows={data.creatives.map((c) => ({
+                key: c.id,
+                label: c.name,
+                color: platformColor(c.platform ?? ''),
+                values: { qualified: c.qualified, leads: c.leads, won: c.won, ctr: c.ctr, fatigue: c.fatigue, spend: c.spend },
+              }))}
+              metrics={[
+                { key: 'qualified', label: t('campaigns.stage.qualified'), format: (v) => formatNumber(v, i18n.language) },
+                { key: 'leads', label: t('campaigns.leads'), format: (v) => formatNumber(v, i18n.language) },
+                { key: 'won', label: t('campaigns.stage.won'), format: (v) => formatNumber(v, i18n.language) },
+                { key: 'ctr', label: 'CTR', format: (v) => `${v}%`, additive: false },
+                { key: 'fatigue', label: t('creatives.fatigue'), format: (v) => `${v}%`, additive: false },
+                ...(data.creatives.some((c) => c.spend !== null) ? [{ key: 'spend', label: t('campaigns.spend'), format: (v: number) => formatMoneyCompact(v, data.currency, i18n.language) }] : []),
+              ]}
+            />
+          </CardBody>
+        </Card>
+        <div className="flex flex-wrap gap-3 [&>*]:min-w-0 [&>*]:grow [&>*]:basis-[19rem]" data-testid="creative-grid">
           {data.creatives.map((c) => (
             <CreativeCard key={c.id} row={c} currency={data.currency} onDrafts={() => setDraftsFor(c)} onAsk={(kind) => setAsk({ ad: c, kind })} />
           ))}
+        </div>
         </div>
       )}
 
@@ -106,9 +135,9 @@ function CreativeCard({ row, currency, onDrafts, onAsk }: { row: CreativeRow; cu
 
       <div className="space-y-3 p-3">
         <div>
-          <p className="truncate text-[1rem] font-semibold" dir="auto">{row.name}</p>
-          {row.creative?.headline && <p className="truncate text-[0.875rem] text-[var(--color-ink-muted)]" dir="auto">{row.creative.headline}</p>}
-          <p className="truncate text-[0.8125rem] text-[var(--color-ink-subtle)]" dir="auto">{row.campaign?.name}</p>
+          <p className="truncate text-[1rem] font-semibold" dir="auto" title={row.name}>{row.name}</p>
+          {row.creative?.headline && <p className="truncate text-[0.875rem] text-[var(--color-ink-muted)]" dir="auto" title={row.creative.headline}>{row.creative.headline}</p>}
+          <p className="truncate text-[0.8125rem] text-[var(--color-ink-subtle)]" dir="auto" title={row.campaign?.name}>{row.campaign?.name}</p>
         </div>
 
         <dl className="grid grid-cols-4 gap-1 text-center">

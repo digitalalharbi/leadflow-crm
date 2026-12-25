@@ -34,7 +34,7 @@ export function OriginsPanel({ days, canEdit, onCreateLink, onReconnect }: { day
     <div className="space-y-3" data-testid="origins-panel">
       <section className="space-y-2 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)]" data-testid="origins-board">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="t-card-title truncate">{t('tracking.origins.title')}</h3>
+          <h3 className="t-card-title truncate" title={t('tracking.origins.title')}>{t('tracking.origins.title')}</h3>
           {data.paid.percent !== null && (
             <span className="shrink-0 rounded-full px-2.5 py-0.5 text-[0.875rem] font-bold" data-testid="origins-paid-gap"
               style={{ background: `color-mix(in srgb, ${data.paid.missing > 0 ? CLASS_COLOR.paid_missing : 'var(--color-success)'} 14%, transparent)`, color: data.paid.missing > 0 ? CLASS_COLOR.paid_missing : 'var(--color-success)' }}>

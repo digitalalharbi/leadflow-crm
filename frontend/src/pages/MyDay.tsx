@@ -5,11 +5,14 @@ import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, EmptyState, ErrorState, PageHeader, Skeleton } from '@/components/ui'
 import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
 import { LastUpdated } from '@/components/ui/LastUpdated'
-import { DayCard, KIND_STYLE } from '@/components/myday/DayCard'
+import { DayCard } from '@/components/myday/DayCard'
+import { DayHero } from '@/components/myday/DayHero'
+import { DayRisk } from '@/components/myday/DayRisk'
+import { AppointmentDialog } from '@/components/lead/AppointmentDialog'
 import { OutcomeSheet } from '@/components/myday/OutcomeSheet'
 import { SnoozeSheet } from '@/components/myday/SnoozeSheet'
 import { TeamBoard } from '@/components/myday/TeamBoard'
-import { claimLead, DAY_KINDS, distributeUnassigned, fetchMyDay, fetchTeamDay, type DayFilters, type DayItem, type DayKind, type SnoozeReason } from '@/features/myDay'
+import { claimLead, distributeUnassigned, fetchMyDay, fetchTeamDay, type DayFilters, type DayItem, type DayKind, type SnoozeReason } from '@/features/myDay'
 import { logContact, recordOutcome } from '@/features/work'
 import { apiPatch } from '@/lib/api'
 import { useApiError } from '@/hooks/useApiError'
@@ -36,6 +39,7 @@ export function MyDayPage() {
   const [kind, setKind] = useState<'' | DayKind>('')
   const [sheet, setSheet] = useState<DayItem | null>(null)
   const [snoozing, setSnoozing] = useState<DayItem | null>(null)
+  const [visiting, setVisiting] = useState<DayItem | null>(null)
   const [project, setProject] = useState('')
   const [owner, setOwner] = useState('')
   const [priority, setPriority] = useState(false)
@@ -52,7 +56,7 @@ export function MyDayPage() {
   const { data, isLoading, isError, error, refetch, dataUpdatedAt } = useQuery({ queryKey: ['my-day', project, owner, priority], queryFn: () => fetchMyDay(filters), refetchInterval: 60_000 })
 
   const refresh = () => {
-    for (const key of ['my-day', 'my-day-team', 'work-summary', 'work-next', 'leads', 'follow-up-counts']) void queryClient.invalidateQueries({ queryKey: [key] })
+    for (const key of ['my-day', 'my-day-team', 'work-summary', 'work-next', 'leads', 'my-day-risk', 'follow-up-counts']) void queryClient.invalidateQueries({ queryKey: [key] })
   }
 
   const done = useMutation({
@@ -115,14 +119,8 @@ export function MyDayPage() {
         <ErrorState message={translateError(error)} onRetry={() => void refetch()} />
       ) : data && (
         <>
-          <FilterChips
-            label={t('myDay.kinds')}
-            testId="day-kind"
-            value={kind}
-            onChange={(k) => setKind(k as '' | DayKind)}
-            allLabel={`${t('myDay.all')} ${data.counts.total}`}
-            options={DAY_KINDS.map((k) => ({ key: k, label: `${t(`myDay.kind.${k}`)} ${data.counts[k]}`, color: KIND_STYLE[k].color }))}
-          />
+          <DayHero board={data} items={items} kind={kind} onKind={setKind} now={now} onCall={contact} />
+          <DayRisk now={now} onCall={(item, channel) => contact(item as DayItem, channel)} />
           {(projects.length > 1 || project) && (
             <FilterChips label={t('myDay.project')} testId="day-project" value={project} onChange={setProject} allLabel={t('myDay.all')} options={projects} />
           )}
@@ -144,10 +142,10 @@ export function MyDayPage() {
           {items.length === 0 ? (
             <Card><CardBody data-testid="day-empty"><EmptyState icon={<PartyPopper className="size-6" aria-hidden />} title={t('myDay.empty.title')} body={t('myDay.empty.body')} /></CardBody></Card>
           ) : (
-            <div className="grid grid-cols-1 gap-2 lg:grid-cols-2" data-testid="day-list">
+            <div className="grid auto-rows-fr grid-cols-1 gap-2 lg:grid-cols-2 2xl:grid-cols-3" data-testid="day-list">
               {items.map((item) => (
                 <DayCard key={item.id} item={item} snooze={data.snooze} now={now} busy={done.isPending}
-                  onDone={(i) => done.mutate(i)} onOutcome={setSheet} onCall={contact}
+                  onDone={(i) => done.mutate(i)} onOutcome={setSheet} onCall={contact} onVisit={setVisiting}
                   onSnooze={(i, until) => snooze.mutate({ item: i, until })}
                   onClaim={(i) => claim.mutate(i)} onSnoozeWhy={setSnoozing} />
               ))}
@@ -156,6 +154,10 @@ export function MyDayPage() {
           {data.truncated && <p className="t-caption" data-testid="day-truncated">{t('myDay.truncated')}</p>}
           <SnoozeSheet item={snoozing} snooze={data.snooze} busy={snooze.isPending} onClose={() => setSnoozing(null)}
             onSave={(until, reason) => snoozing && snooze.mutate({ item: snoozing, until, reason })} />
+          {visiting && (
+            <AppointmentDialog leadId={visiting.id} open onClose={() => setVisiting(null)}
+              onBooked={() => { toast(t('myDay.visitBooked'), 'success'); setVisiting(null); refresh() }} />
+          )}
           <OutcomeSheet item={sheet} snooze={data.snooze} onClose={() => setSheet(null)} />
         </>
       )}

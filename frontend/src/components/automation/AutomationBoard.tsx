@@ -5,8 +5,8 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardBody, MetricPill } from '@/components/ui'
-import { ChangePill, Hint, OptionChips, pctChange } from '@/components/boards'
-import { AreaTrend, Donut, PipelineFunnel, RingProgress, type DonutSegment } from '@/components/visual'
+import { ChangePill, FunnelBoard, Hint, OptionChips, pctChange } from '@/components/boards'
+import { AreaTrend, Donut, RingProgress, type DonutSegment } from '@/components/visual'
 import type { AutomationSummary, HistoryResult } from '@/features/automation'
 import { formatNumber } from '@/lib/format'
 import { cn } from '@/lib/cn'
@@ -110,20 +110,23 @@ export function AutomationBoard({
           </div>
 
           <div className="grid gap-3 lg:grid-cols-[auto_minmax(0,1fr)]">
-            <button
-              type="button"
-              onClick={() => onDrill(failed > 0 ? 'failed' : '')}
-              className="pressable flex flex-col items-center justify-center gap-1.5 rounded-[var(--radius-card)] bg-[var(--color-surface-muted)] p-3 lg:w-44"
-              data-testid="automation-success"
-            >
+            {/* The hint is a button of its own, so it sits beside the drill-down button, never inside it. */}
+            <div className="flex flex-col items-center justify-center gap-1.5 rounded-[var(--radius-card)] bg-[var(--color-surface-muted)] p-3 lg:w-44">
               <span className="flex items-center gap-1 text-[0.875rem] font-semibold">{t('automation.chart.success')}<Hint text={t('automation.chart.successHint')} /></span>
+              <button
+                type="button"
+                onClick={() => onDrill(failed > 0 ? 'failed' : '')}
+                className="pressable flex w-full flex-col items-center gap-1.5 rounded-[var(--radius-control)]"
+                data-testid="automation-success"
+              >
               <RingProgress value={rate ?? 0} size={104} thickness={11} tone={ringTone} label={t('automation.chart.success')}>
                 <span className="text-[1.5rem] font-extrabold tabular-nums" dir="ltr">{rate === null || rate === undefined ? '—' : `${rate}%`}</span>
               </RingProgress>
               <span data-testid="automation-failed" className={cn('text-[0.8125rem] font-semibold tabular-nums', failed > 0 && 'text-[var(--color-danger)]')}>
                 {t('automation.chart.failed')} · {formatNumber(failed, i18n.language)}
               </span>
-            </button>
+              </button>
+            </div>
 
             <div className="grid auto-rows-fr grid-cols-2 gap-2 md:grid-cols-4">
               {TILES.map(({ key, icon: Icon, tone, drill, invert }) => {
@@ -140,7 +143,7 @@ export function AutomationBoard({
                   >
                     <span className="flex min-w-0 items-center gap-1.5">
                       <span className={cn('grid size-6 shrink-0 place-items-center rounded-full', TILE_TINT[tone])} aria-hidden><Icon className="size-3.5" /></span>
-                      <span className="min-w-0 flex-1 truncate text-[0.8125rem] text-[var(--color-ink-muted)]">{t(`automation.card.${key}`)}</span>
+                      <span className="min-w-0 flex-1 truncate text-[0.8125rem] text-[var(--color-ink-muted)]" title={t(`automation.card.${key}`)}>{t(`automation.card.${key}`)}</span>
                     </span>
                     <span className="flex items-end justify-between gap-1">
                       <span className="text-[1.5rem] font-extrabold leading-none tabular-nums">{formatNumber(card.value, i18n.language)}</span>
@@ -182,9 +185,9 @@ export function AutomationBoard({
             />
           )}
           {view === 'funnel' && (
-            <PipelineFunnel
+            <FunnelBoard
               testId="automation-funnel"
-              steps={data.funnel.map((step) => ({ key: step.key, label: t(`automation.funnel.${step.key}`), count: step.count }))}
+              stages={data.funnel.map((step) => ({ key: step.key, label: t(`automation.funnel.${step.key}`), count: step.count }))}
             />
           )}
           {view === 'qualification' && <Donut size={140} thickness={16} legend="side" segments={qualification} testId="automation-qualification" />}

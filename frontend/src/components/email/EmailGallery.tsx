@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { can, useAuth } from '@/stores/auth'
 import { Button, Card, CardBody, ErrorState, Skeleton } from '@/components/ui'
 import { ChoiceChips } from '@/components/messaging/ChoiceChips'
 import { useUi } from '@/stores/ui'
@@ -14,6 +15,7 @@ import { fetchGallery, GALLERY_LAYOUTS, installFromGallery, sampleFill, type Gal
  */
 export function EmailGallery() {
   const { t } = useTranslation()
+  const editable = can.editMessages(useAuth((s) => s.user))
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
   const queryClient = useQueryClient()
@@ -41,14 +43,14 @@ export function EmailGallery() {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <ChoiceChips label={t('emailGallery.language')} value={language} onChange={setLanguage} testId="gallery-language" options={[{ key: 'all', label: t('studio.all') }, { key: 'ar', label: t('emailGallery.ar') }, { key: 'en', label: t('emailGallery.en') }]} />
         <ChoiceChips label={t('emailGallery.layout')} value={layout} onChange={setLayout} tone="soft" testId="gallery-layout" options={[{ key: 'all', label: t('studio.all') }, ...GALLERY_LAYOUTS.map((l) => ({ key: l, label: t(`emailGallery.layouts.${l}`) }))]} />
-        <Button size="sm" variant="outline" className="ms-auto" icon={<Plus className="size-4" />} disabled={missing.length === 0} loading={install.isPending} onClick={() => install.mutate(missing)} data-testid="gallery-add-all">
+        <Button size="sm" variant="outline" className="ms-auto" icon={<Plus className="size-4" />} disabled={!editable || missing.length === 0} title={editable ? undefined : t('studio.readOnly')} loading={install.isPending} onClick={() => install.mutate(missing)} data-testid="gallery-add-all">
           {t('messaging.library.addShown', { n: missing.length })}
         </Button>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-testid="gallery-grid">
         {shown.map((entry) => (
-          <GalleryCard key={entry.key} entry={entry} busy={install.isPending} onAdd={() => install.mutate([entry.key])} />
+          <GalleryCard key={entry.key} entry={entry} busy={install.isPending || !editable} onAdd={() => install.mutate([entry.key])} />
         ))}
       </div>
     </div>

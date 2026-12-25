@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarCheck, Check, MessageCircle, Phone } from 'lucide-react'
+import { AlarmClock, CalendarCheck, Check, MessageCircle, Phone } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { FilterChips } from '@/components/boards/FilterChips'
-import { apiGetPaginated, apiPost } from '@/lib/api'
+import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
+import { apiGetPaginated, apiPatch, apiPost } from '@/lib/api'
+import { postponeTo, type PostponeKey } from '@/features/taskBoard'
+import { SNOOZE_REASONS } from '@/features/myDay'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { formatClock, formatDateTime, formatDue, whatsappLink } from '@/lib/format'
@@ -106,6 +108,38 @@ export function FollowUpsPage() {
     onError: (caught) => toast(translateError(caught), 'error'),
   })
 
+  // A call put off is a decision with a reason: the time first, then why, and the move is sent on the second tap.
+  const [postponing, setPostponing] = useState<string | null>(null)
+  const [postponeWhen, setPostponeWhen] = useState<PostponeKey | null>(null)
+  const postponeMutation = useMutation({
+    mutationFn: ({ id, when, reason }: { id: string; when: PostponeKey; reason: string }) => apiPatch(`/follow-ups/${id}`, { due_at: postponeTo(when), reason }),
+    onSuccess: () => {
+      toast(t('taskBoard.movedMsg'), 'success')
+      setPostponing(null)
+      setPostponeWhen(null)
+      void queryClient.invalidateQueries({ queryKey: ['follow-ups'] })
+      void queryClient.invalidateQueries({ queryKey: ['follow-up-counts'] })
+      void queryClient.invalidateQueries({ queryKey: ['lead'] })
+    },
+    onError: (caught) => toast(translateError(caught), 'error'),
+  })
+
+  // The late backlog (a workspace can hold over a thousand) is cleared a page at a time: one time, one reason, the whole page.
+  const [bulk, setBulk] = useState<'closed' | 'time' | PostponeKey>('closed')
+  const bulkMutation = useMutation({
+    mutationFn: ({ ids, when, reason }: { ids: string[]; when: PostponeKey; reason: string }) =>
+      apiPost<{ moved: number; skipped: number }>('/follow-ups/bulk-postpone', { ids, due_at: postponeTo(when), reason }),
+    onSuccess: (result) => {
+      toast(t('followUps.bulkDone', { count: result?.moved ?? 0 }), 'success')
+      setBulk('closed')
+      void queryClient.invalidateQueries({ queryKey: ['follow-ups'] })
+      void queryClient.invalidateQueries({ queryKey: ['follow-up-counts'] })
+      void queryClient.invalidateQueries({ queryKey: ['lead'] })
+      void queryClient.invalidateQueries({ queryKey: ['my-day'] })
+    },
+    onError: (caught) => toast(translateError(caught), 'error'),
+  })
+
   const followUps = data?.data ?? []
 
   const emptyText: Record<Bucket, string> = {
@@ -126,40 +160,70 @@ export function FollowUpsPage() {
       <DueTasks />
 
       <Card className="overflow-hidden">
-        {/* Buckets as tabs: a rep works overdue first, then today. */}
-        <div className="scroll-x flex gap-1 max-sm:flex-wrap max-sm:overflow-visible border-b border-[var(--color-line)] p-2">
+        {/* Buckets as one board: the late ones are coloured and their number is the list they open. */}
+        <div className="flex flex-wrap gap-2 border-b border-[var(--color-line)] p-2.5" data-testid="follow-up-buckets">
           {BUCKETS.map((key) => {
             const count = badge(key)
+            const late = key === 'overdue' && (count ?? 0) > 0
+            const on = bucket === key
 
             return (
               <button
                 key={key}
                 type="button"
+                aria-pressed={on}
+                data-testid={`follow-up-bucket-${key}`}
                 onClick={() => selectBucket(key)}
                 className={cn(
-                  'flex items-center gap-2 rounded-[var(--radius-control)] px-3 py-1.5 text-[0.9375rem] font-medium whitespace-nowrap transition-colors',
-                  bucket === key
-                    ? 'bg-[var(--brand-soft)] text-[var(--brand)]'
-                    : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)]',
+                  'pressable flex min-h-11 min-w-0 flex-[1_1_7rem] items-center justify-between gap-2 rounded-[var(--radius-card)] border px-3 py-2 text-start transition-colors',
+                  on
+                    ? 'border-transparent bg-[var(--brand)] text-[var(--brand-ink)] shadow-[var(--shadow-card)]'
+                    : late
+                      ? 'border-[var(--color-danger)] bg-[color-mix(in_srgb,var(--color-danger)_8%,transparent)]'
+                      : 'border-[var(--color-line)] bg-[var(--color-surface)] hover:bg-[var(--color-surface-muted)]',
                 )}
               >
-                {t(`followUps.${key}`)}
-                {count !== undefined && count > 0 && (
-                  <span
-                    className={cn(
-                      'tabular rounded-full px-1.5 py-0.5 text-[0.8125rem] font-semibold',
-                      key === 'overdue'
-                        ? 'bg-[var(--color-danger)] text-white'
-                        : 'bg-[var(--color-surface-sunken)] text-[var(--color-ink-muted)]',
-                    )}
-                  >
-                    {count}
-                  </span>
-                )}
+                <span className="min-w-0 truncate text-[0.9375rem] font-medium" title={t(`followUps.${key}`)}>{t(`followUps.${key}`)}</span>
+                <span className={cn('tabular text-[1.25rem] font-extrabold leading-none', late && !on && 'text-[var(--color-danger)]')} dir="ltr">
+                  {count === undefined ? '' : count}
+                </span>
               </button>
             )
           })}
         </div>
+
+        {bucket === 'overdue' && followUps.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 border-b border-[var(--color-line)] px-3 py-2" data-testid="bulk-bar">
+            <button
+              type="button"
+              aria-pressed={bulk !== 'closed'}
+              data-testid="bulk-open"
+              onClick={() => setBulk((v) => (v === 'closed' ? 'time' : 'closed'))}
+              className="pressable inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[var(--color-chrome-fill)] px-3 text-[0.9375rem] font-medium"
+            >
+              <AlarmClock className="size-4" aria-hidden />
+              {t('followUps.bulkPage', { count: followUps.length })}
+            </button>
+            {bulk === 'time' && (
+              <OptionChips
+                label={t('taskBoard.postpone')}
+                testId="bulk-times"
+                value=""
+                onChange={(when) => setBulk(when as PostponeKey)}
+                options={(['hour', 'tomorrow', 'three', 'week'] as const).map((k) => ({ key: k, label: t(`taskBoard.when.${k}`) }))}
+              />
+            )}
+            {bulk !== 'closed' && bulk !== 'time' && (
+              <OptionChips
+                label={t('myDay.snooze.why')}
+                testId="bulk-reasons"
+                value=""
+                onChange={(reason) => bulkMutation.mutate({ ids: followUps.map((f) => f.id), when: bulk, reason })}
+                options={SNOOZE_REASONS.map((r) => ({ key: r, label: t(`myDay.snooze.reasons.${r}`) }))}
+              />
+            )}
+          </div>
+        )}
 
         {isError ? (
           <ErrorState message={translateError(error)} onRetry={() => void refetch()} />
@@ -218,7 +282,7 @@ export function FollowUpsPage() {
                           className="max-w-full truncate font-medium hover:text-[var(--brand)]"
                           title={followUp.lead.full_name}
                         >
-                          {followUp.lead.full_name}
+                          {followUp.lead.full_name || '—'}
                         </Link>
                       ) : (
                         <span className="text-[var(--color-ink-subtle)]">—</span>
@@ -265,6 +329,19 @@ export function FollowUpsPage() {
                       </a>
                     )}
                     {followUp.status === 'pending' && (
+                      <button
+                        type="button"
+                        aria-pressed={postponing === followUp.id}
+                        aria-label={t('taskBoard.postpone')}
+                        title={t('taskBoard.postpone')}
+                        data-testid="postpone-follow-up"
+                        onClick={() => { setPostponing((cur) => (cur === followUp.id ? null : followUp.id)); setPostponeWhen(null) }}
+                        className={cn('pressable grid size-9 place-items-center rounded-[var(--radius-control)] border border-[var(--color-line)]', postponing === followUp.id ? 'bg-[var(--brand-soft)] text-[var(--brand)]' : 'text-[var(--color-ink-muted)]')}
+                      >
+                        <AlarmClock className="size-4" aria-hidden />
+                      </button>
+                    )}
+                    {followUp.status === 'pending' && (
                       <Button
                         size="sm"
                         icon={<Check className="size-4" />}
@@ -275,6 +352,26 @@ export function FollowUpsPage() {
                       </Button>
                     )}
                   </div>
+                  {postponing === followUp.id && !postponeWhen && (
+                    <OptionChips
+                      className="w-full"
+                      label={t('taskBoard.postpone')}
+                      testId="postpone-times"
+                      value=""
+                      onChange={(when) => setPostponeWhen(when as PostponeKey)}
+                      options={(['hour', 'tomorrow', 'three', 'week'] as const).map((k) => ({ key: k, label: t(`taskBoard.when.${k}`) }))}
+                    />
+                  )}
+                  {postponing === followUp.id && postponeWhen && (
+                    <OptionChips
+                      className="w-full"
+                      label={t('myDay.snooze.why')}
+                      testId="postpone-reasons"
+                      value=""
+                      onChange={(reason) => postponeMutation.mutate({ id: followUp.id, when: postponeWhen, reason })}
+                      options={SNOOZE_REASONS.map((r) => ({ key: r, label: t(`myDay.snooze.reasons.${r}`) }))}
+                    />
+                  )}
                 </li>
               ))}
             </ul>

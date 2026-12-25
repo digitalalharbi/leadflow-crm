@@ -109,7 +109,7 @@ while :; do
         # `success` too, but it is not an answer for a commit that ships: the browser suite must have
         # PASSED on this exact commit. Fail closed; a lookup that returned nothing is retried until
         # the deadline rather than counted as a pass or a failure.
-        PLAYWRIGHT_OK="$(gh api "repos/${REPO}/actions/runs/${RUN_ID}/jobs?per_page=50" --jq '[.jobs[] | select((.name | test("Playwright")) and .conclusion == "success")] | length' 2>/dev/null || true)"
+        PLAYWRIGHT_OK="$(gh api "repos/${REPO}/actions/runs/${RUN_ID}/jobs?per_page=50" --jq '[.jobs[] | select(.name | test("Playwright"))] | if length > 0 and all(.[]; .conclusion == "success") then length else 0 end' 2>/dev/null || true)"
         if [ -n "$PLAYWRIGHT_OK" ]; then
           if [ "$PLAYWRIGHT_OK" -gt 0 ] 2>/dev/null; then echo "green=true"; exit 0; fi
           say "CI finished green but its end-to-end (Playwright) job did not pass on this commit (skipped or missing). Nothing was deployed."

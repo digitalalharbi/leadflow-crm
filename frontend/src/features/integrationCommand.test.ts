@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '@/lib/apiError'
-import { categoryOf, categoryOfRequest, categoryOfText, channelState, isReceiving, summarize } from './integrationCommand'
+import { categoryOf, categoryOfRequest, categoryOfText, channelState, isReceiving, reasonOf, summarize } from './integrationCommand'
 import type { HubChannel } from './integrationHub'
 
 const channel = (over: Partial<HubChannel>): HubChannel => ({
@@ -40,5 +40,19 @@ describe('integration command logic', () => {
     expect(s.readiness).toBe(50)
     expect(s.attention).toBe(2)
     expect(s.lastSuccessAt).toBe('2026-12-25T10:00:00Z')
+  })
+
+  it('explains a channel only by what the hub really tracks', () => {
+    const now = Date.parse('2026-12-25T12:00:00Z')
+
+    expect(reasonOf(channel({ status: 'awaiting_credentials', oauth_available: false }), now)?.key).toBe('appMissing')
+    expect(reasonOf(channel({ status: 'connected', missing_scopes: ['r_ads_reporting'] }), now)).toEqual({ key: 'scopes', at: null, detail: 'r_ads_reporting' })
+    expect(reasonOf(channel({ status: 'connected', missing_scopes: [] }), now)).toBeNull()
+    expect(reasonOf(channel({ status: 'connected', missing_scopes: null }), now)).toBeNull()
+    expect(reasonOf(channel({ status: 'reconnect', expires_at: '2026-12-24T00:00:00Z' }), now)).toEqual({ key: 'tokenExpired', at: '2026-12-24T00:00:00Z' })
+    expect(reasonOf(channel({ status: 'reconnect', expires_at: null }), now)?.key).toBe('reauth')
+    expect(reasonOf(channel({ status: 'backing_off', backing_off_until: '2026-12-25T13:00:00Z' }), now)?.key).toBe('backoff')
+    expect(reasonOf(channel({ status: 'connected' }), now)).toBeNull()
+    expect(reasonOf(channel({ status: 'awaiting_credentials', oauth_available: null }), now)).toBeNull()
   })
 })

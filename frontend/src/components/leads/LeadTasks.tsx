@@ -75,7 +75,7 @@ export function LeadTasks({ leadId }: { leadId: string }) {
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  {task.priority !== 'normal' && <Badge tone={PRIORITY_TONE[task.priority]}>{t(`tasks.priorities.${task.priority}`)}</Badge>}
+                  {task.priority && task.priority !== 'normal' && <Badge tone={PRIORITY_TONE[task.priority]}>{t(`tasks.priorities.${task.priority}`)}</Badge>}
                   {task.overdue && <Badge tone="danger">{t('tasks.overdue')}</Badge>}
                   <Button size="sm" variant="ghost" icon={<Check className="size-4" />} loading={done.isPending && done.variables === task.id} onClick={() => done.mutate(task.id)} data-testid={`task-done-${task.id}`}>
                     {t('tasks.done')}

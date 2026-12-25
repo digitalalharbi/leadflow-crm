@@ -32,12 +32,14 @@ class AppointmentController extends Controller
     {
         $this->authorize('viewAny', Lead::class);
 
-        $request->validate(['from' => ['nullable', 'date'], 'to' => ['nullable', 'date'], 'assignee' => ['nullable', 'uuid']]);
+        $request->validate(['from' => ['nullable', 'date'], 'to' => ['nullable', 'date'], 'assignee' => ['nullable', 'uuid'], 'project_id' => ['nullable', 'uuid']]);
 
         $appointments = Appointment::query()
             ->with(['lead:id,uuid,full_name,phone,status', 'assignee:id,uuid,name', 'project:id,uuid,name', 'property:id,uuid,title'])
             ->when($request->filled('lead_id'), fn ($q) => $q->whereHas('lead',
                 fn ($l) => $l->where('uuid', $request->input('lead_id'))))
+            // One project's visits. Resolved through the tenant-scoped Project, so another workspace's id matches nothing.
+            ->when($request->filled('project_id'), fn ($q) => $q->whereHas('project', fn ($p) => $p->where('uuid', $request->input('project_id'))))
             ->when($request->input('bucket') === 'upcoming', fn ($q) => $q->upcoming())
             ->when($request->input('bucket') === 'awaiting_outcome', fn ($q) => $q->awaitingOutcome())
             ->when($request->input('bucket') === 'requested', fn ($q) => $q->requested())
@@ -85,6 +87,37 @@ class AppointmentController extends Controller
         return ApiResponse::success(['visits' => $rows->map(fn (Appointment $a) => [
             'id' => $a->uuid, 'at' => $a->scheduled_at?->toIso8601String(), 'status' => $a->status === 'scheduled' ? 'confirmed' : $a->status,
         ])->all(), 'truncated' => $rows->count() >= 1500]);
+    }
+
+    /**
+     * How many live visits each person holds in a window, counted by the server over every visit the viewer may see.
+     * The week view reads a page of at most 100 rows, so a number added up from that page undercounts a busy week; this
+     * is the number the chips show. Cancelled visits do not count, a rep sees only their own, and unassigned requests
+     * are counted apart (they hold nobody's diary yet).
+     */
+    public function load(Request $request)
+    {
+        $this->authorize('viewAny', Lead::class);
+
+        $data = $request->validate(['from' => ['required', 'date'], 'to' => ['required', 'date', 'after_or_equal:from']]);
+        $from = Carbon::parse($data['from'])->startOfDay();
+        $to = Carbon::parse($data['to'])->endOfDay();
+        abort_if($from->diffInDays($to) > 62, 422, 'A calendar window covers at most two months.');
+
+        $base = fn () => Appointment::query()
+            ->whereBetween('scheduled_at', [$from, $to])
+            ->whereNotIn('status', [Appointment::CANCELLED])
+            ->when(! $request->user()->seesAllLeads(), fn ($q) => $q->where('assigned_to', $request->user()->id));
+
+        $per = $base()->whereNotNull('assigned_to')->selectRaw('assigned_to, count(*) as visits')->groupBy('assigned_to')->pluck('visits', 'assigned_to');
+        $names = User::query()->whereIn('id', $per->keys())->get(['id', 'uuid', 'name'])->keyBy('id');
+
+        return ApiResponse::success([
+            'people' => $per->map(fn ($visits, $id) => ['id' => $names[$id]->uuid ?? null, 'name' => $names[$id]->name ?? null, 'visits' => (int) $visits])
+                ->filter(fn (array $row) => $row['id'] !== null)->sortByDesc('visits')->values()->all(),
+            'unassigned' => $base()->whereNull('assigned_to')->count(),
+            'total' => $base()->count(),
+        ]);
     }
 
     public function store(Request $request)

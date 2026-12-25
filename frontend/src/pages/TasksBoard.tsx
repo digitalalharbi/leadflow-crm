@@ -1,15 +1,18 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlarmClock, CalendarClock, Check, CheckSquare, ChevronsDown, Clock, Flame, MessageCircle, Phone, PhoneCall, Sun } from 'lucide-react'
+import { AlarmClock, CalendarClock, UserRoundPlus, Check, CheckSquare, ChevronsDown, Clock, Flame, MessageCircle, Phone, PhoneCall, Sun } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Hint } from '@/components/boards/Hint'
 import { OptionChips } from '@/components/boards/FilterChips'
-import { Card, ErrorState, PageHeader, Skeleton } from '@/components/ui'
+import { BoardCard, Card, ErrorState, PageHeader, Skeleton } from '@/components/ui'
+import type { Tone } from '@/components/visual/tones'
 import { useApiError } from '@/hooks/useApiError'
 import { cn } from '@/lib/cn'
 import { formatClock, formatDue, whatsappLink } from '@/lib/format'
 import { useUi } from '@/stores/ui'
+import { apiPatch } from '@/lib/api'
+import { SNOOZE_REASONS } from '@/features/myDay'
 import {
   countText, doneItem, fetchBoard, postponeItem, postponeTo,
   type Board, type BoardItem, type BoardLoad, type PostponeKey, type Urgency,
@@ -61,9 +64,17 @@ export function TasksBoardPage() {
   })
 
   const postpone = useMutation({
-    mutationFn: ({ item, when }: { item: BoardItem; when: PostponeKey }) => postponeItem(item, postponeTo(when)),
+    mutationFn: ({ item, when, reason }: { item: BoardItem; when: PostponeKey; reason?: string }) => postponeItem(item, postponeTo(when), reason),
     onMutate: ({ item }) => leave(item),
     onSuccess: () => toast(t('taskBoard.movedMsg'), 'success'),
+    onError: (caught) => toast(translateError(caught), 'error'),
+    onSettled: refresh,
+  })
+
+  // The server decides who may hand work to whom (a rep cannot, a person from another workspace is refused); the card only offers the team the board already lists.
+  const assign = useMutation({
+    mutationFn: ({ item, who }: { item: BoardItem; who: string }) => apiPatch(`/tasks/${item.id}`, { assignee: who }),
+    onSuccess: () => toast(t('taskBoard.assignedMsg'), 'success'),
     onError: (caught) => toast(translateError(caught), 'error'),
     onSettled: refresh,
   })
@@ -96,7 +107,7 @@ export function TasksBoardPage() {
                   <Icon className="size-4 shrink-0" style={{ color: tone }} aria-hidden />
                   <h2 className="t-section-title flex-1">{t(`taskBoard.${lane}`)}</h2>
                   {data?.more[lane] && (
-                    <button type="button" data-testid={`more-${lane}`} title={t('taskBoard.all')} aria-label={t('taskBoard.all')} onClick={() => setExpanded((e) => (e.includes(lane) ? e : [...e, lane]))} className="pressable text-[var(--color-ink-subtle)] hover:text-[var(--brand)]">
+                    <button type="button" data-testid={`more-${lane}`} title={t('taskBoard.all')} aria-label={t('taskBoard.all')} onClick={() => setExpanded((e) => (e.includes(lane) ? e : [...e, lane]))} className="pressable inline-flex min-h-7 min-w-7 items-center justify-center text-[var(--color-ink-subtle)] hover:text-[var(--brand)]">
                       <ChevronsDown className="size-4" aria-hidden />
                     </button>
                   )}
@@ -108,7 +119,7 @@ export function TasksBoardPage() {
                 <ul className="space-y-2">
                   {isLoading && [0, 1].map((n) => <li key={n}><Skeleton className="h-24 w-full" /></li>)}
                   {items.map((item) => (
-                    <BoardCard key={`${item.kind}-${item.id}`} item={item} onDone={() => done.mutate(item)} onPostpone={(when) => postpone.mutate({ item, when })} />
+                    <TaskCard key={`${item.kind}-${item.id}`} item={item} team={data?.load ?? null} onAssign={(who) => assign.mutate({ item, who })} onDone={() => done.mutate(item)} onPostpone={(when, reason) => postpone.mutate({ item, when, reason })} />
                   ))}
                   {!isLoading && items.length === 0 && (
                     <li className="grid place-items-center py-6 text-[var(--color-ink-subtle)]" title={t('taskBoard.clear')}>
@@ -165,80 +176,99 @@ function LoadStrip({ load, value, onChange }: { load: BoardLoad[]; value: string
   )
 }
 
-function BoardCard({ item, onDone, onPostpone }: { item: BoardItem; onDone: () => void; onPostpone: (when: PostponeKey) => void }) {
+function TaskCard({ item, team, onAssign, onDone, onPostpone }: { item: BoardItem; team: BoardLoad[] | null; onAssign: (who: string) => void; onDone: () => void; onPostpone: (when: PostponeKey, reason?: string) => void }) {
   const { t, i18n } = useTranslation()
   const [moving, setMoving] = useState(false)
+  // A call put off is a decision with a reason; the time is picked first, then the reason, and the card moves on the second tap.
+  const [pendingWhen, setPendingWhen] = useState<PostponeKey | null>(null)
+  const [assigning, setAssigning] = useState(false)
   const late = item.bucket === 'overdue'
   const Kind = item.kind === 'follow_up' ? PhoneCall : CheckSquare
   const name = item.lead?.name ?? null
   const heading = item.title ?? name ?? '—'
+  const hot = item.lead?.temperature === 'hot'
+  const urgent = item.priority === 'urgent' || item.priority === 'high'
+  const tone: Tone = late ? 'bad' : item.bucket === 'today' ? 'brand' : 'neutral'
+  const what = [item.title && name ? name : null, item.note, urgent ? t(`tasks.priorities.${item.priority}`) : null].filter(Boolean).join(' · ')
 
   return (
-    <li data-testid="board-card" data-kind={item.kind} className="rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)]">
-      <div className="flex items-start gap-2.5">
-        <span title={t(`taskBoard.kind.${item.kind}`)} className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]">
-          <Kind className="size-3.5" aria-hidden />
-        </span>
-
-        <div className="min-w-0 flex-1">
-          {item.lead ? (
-            <Link to={`/leads/${item.lead.id}`} title={heading} className="block truncate font-medium hover:text-[var(--brand)]">{heading}</Link>
-          ) : (
-            <p title={heading} className="truncate font-medium">{heading}</p>
-          )}
-          {item.title && name && <p className="t-caption truncate" title={name}>{name}</p>}
-          {(item.priority === 'urgent' || item.priority === 'high' || item.lead?.temperature === 'hot') && (
-            <p className="mt-0.5 flex items-center gap-1.5 text-[0.8125rem]" data-testid="board-flags">
-              {(item.priority === 'urgent' || item.priority === 'high') && (
-                <span title={t(`tasks.priorities.${item.priority}`)} className="rounded-full px-1.5 font-medium" style={{ color: 'var(--color-danger)', background: 'color-mix(in srgb, var(--color-danger) 10%, transparent)' }}>{t(`tasks.priorities.${item.priority}`)}</span>
-              )}
-              {item.lead?.temperature === 'hot' && <Flame className="size-3.5 text-[var(--color-danger)]" aria-label={t('taskBoard.hot')} />}
-            </p>
-          )}
-          {item.note && <p className="t-caption truncate text-[var(--color-ink-subtle)]" title={item.note}>{item.note}</p>}
-        </div>
-
-        <span
-          className={cn('tabular inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[0.8125rem] font-medium', late ? 'bg-[color-mix(in_srgb,var(--color-danger)_12%,transparent)] text-[var(--color-danger)]' : 'bg-[var(--color-surface-sunken)] text-[var(--color-ink-muted)]')}
-          title={item.due_at ? formatClock(item.due_at) : undefined}
-        >
-          <Clock className="size-3" aria-hidden />
-          {item.due_at ? formatDue(item.due_at, i18n.language, late) : '—'}
-        </span>
-      </div>
-
-      <div className="mt-2.5 flex items-center gap-1.5">
-        {item.lead?.phone && (
-          <a href={`tel:${item.lead.phone}`} aria-label={t('leads.call')} title={t('leads.call')} className="pressable grid size-9 place-items-center rounded-[var(--radius-control)] border border-[var(--color-line)] text-[var(--color-ink-muted)] hover:text-[var(--brand)]">
-            <Phone className="size-4" aria-hidden />
-          </a>
-        )}
-        {item.lead?.whatsapp && (
-          <a href={whatsappLink(item.lead.whatsapp) ?? '#'} target="_blank" rel="noreferrer" aria-label={t('leads.whatsapp')} title={t('leads.whatsapp')} className="pressable grid size-9 place-items-center rounded-[var(--radius-control)] border border-[var(--color-line)] text-[var(--color-ink-muted)] hover:text-[var(--color-status-won)]">
-            <MessageCircle className="size-4" aria-hidden />
-          </a>
-        )}
-        <span className="flex-1" />
-        <button type="button" aria-pressed={moving} aria-label={t('taskBoard.postpone')} title={t('taskBoard.postpone')} data-testid="board-postpone" onClick={() => setMoving((v) => !v)}
-          className={cn('pressable grid size-9 place-items-center rounded-[var(--radius-control)] border border-[var(--color-line)]', moving ? 'bg-[var(--brand-soft)] text-[var(--brand)]' : 'text-[var(--color-ink-muted)]')}>
-          <AlarmClock className="size-4" aria-hidden />
-        </button>
-        <button type="button" aria-label={t('taskBoard.done')} title={t('taskBoard.done')} data-testid="board-done" onClick={onDone}
-          className="pressable grid size-9 place-items-center rounded-[var(--radius-control)] bg-[var(--brand)] text-[var(--brand-contrast)]">
-          <Check className="size-4" aria-hidden />
-        </button>
-      </div>
-
-      {moving && (
-        <OptionChips
-          className="mt-2"
-          label={t('taskBoard.postpone')}
-          testId="board-postpone-times"
-          value=""
-          onChange={(when) => { setMoving(false); onPostpone(when as PostponeKey) }}
-          options={POSTPONE.map((p) => ({ key: p, label: t(`taskBoard.when.${p}`) }))}
-        />
-      )}
+    <li data-testid="board-card" data-kind={item.kind} className="h-full">
+      <BoardCard
+        title={heading}
+        tone={tone}
+        icon={Kind}
+        figure={
+          <span className="tabular inline-flex items-center gap-1 text-[0.8125rem] font-medium" title={item.due_at ? formatClock(item.due_at) : undefined}>
+            <Clock className="size-3" aria-hidden />
+            {item.due_at ? formatDue(item.due_at, i18n.language, late) : '—'}
+          </span>
+        }
+        what={<span title={what || undefined} data-testid={urgent || hot ? 'board-flags' : undefined}>{what || t(`taskBoard.kind.${item.kind}`)}{hot && <Flame className="ms-1 inline size-3.5 text-[var(--color-danger)]" aria-label={t('taskBoard.hot')} />}</span>}
+        decision={
+          item.lead ? <Link to={`/leads/${item.lead.id}`} title={heading} className="inline-flex min-h-7 items-center font-semibold hover:underline">{t(`taskBoard.decision.${item.bucket}`)}</Link> : <span className="font-semibold">{t(`taskBoard.decision.${item.bucket}`)}</span>
+        }
+        foot={
+          <>
+            {item.lead?.phone && (
+              <a href={`tel:${item.lead.phone}`} aria-label={t('leads.call')} title={t('leads.call')} className="pressable grid size-9 place-items-center rounded-full bg-[var(--brand-soft)] text-[var(--brand)]">
+                <Phone className="size-4" aria-hidden />
+              </a>
+            )}
+            {item.lead?.whatsapp && (
+              <a href={whatsappLink(item.lead.whatsapp) ?? '#'} target="_blank" rel="noreferrer" aria-label={t('leads.whatsapp')} title={t('leads.whatsapp')} className="pressable grid size-9 place-items-center rounded-full bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)] hover:text-[var(--color-status-won)]">
+                <MessageCircle className="size-4" aria-hidden />
+              </a>
+            )}
+            {team && item.kind === 'task' && (
+              <button type="button" aria-pressed={assigning} aria-label={t('taskBoard.assign')} title={item.assignee?.name ?? t('taskBoard.assign')} data-testid="board-assign" onClick={() => setAssigning((v) => !v)}
+                className={cn('pressable ms-auto grid size-9 place-items-center rounded-full', assigning ? 'bg-[var(--brand-soft)] text-[var(--brand)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]')}>
+                <UserRoundPlus className="size-4" aria-hidden />
+              </button>
+            )}
+            <button type="button" aria-pressed={moving} aria-label={t('taskBoard.postpone')} title={t('taskBoard.postpone')} data-testid="board-postpone" onClick={() => { setMoving((v) => !v); setPendingWhen(null) }}
+              className={cn('pressable grid size-9 place-items-center rounded-full', !(team && item.kind === 'task') && 'ms-auto', moving ? 'bg-[var(--brand-soft)] text-[var(--brand)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]')}>
+              <AlarmClock className="size-4" aria-hidden />
+            </button>
+            <button type="button" aria-label={t('taskBoard.done')} title={t('taskBoard.done')} data-testid="board-done" onClick={onDone}
+              className="pressable grid size-9 place-items-center rounded-full bg-[var(--brand)] text-[var(--brand-contrast)]">
+              <Check className="size-4" aria-hidden />
+            </button>
+            {assigning && team && (
+              <OptionChips
+                className="w-full"
+                label={t('taskBoard.assign')}
+                testId="board-assign-people"
+                value={item.assignee?.id ?? ''}
+                onChange={(who) => { setAssigning(false); if (who !== item.assignee?.id) onAssign(who) }}
+                options={team.map((p) => ({ key: p.id, label: p.name }))}
+              />
+            )}
+            {moving && !pendingWhen && (
+              <OptionChips
+                className="w-full"
+                label={t('taskBoard.postpone')}
+                testId="board-postpone-times"
+                value=""
+                onChange={(when) => {
+                  if (item.kind === 'follow_up') { setPendingWhen(when as PostponeKey); return }
+                  setMoving(false); onPostpone(when as PostponeKey)
+                }}
+                options={POSTPONE.map((p) => ({ key: p, label: t(`taskBoard.when.${p}`) }))}
+              />
+            )}
+            {moving && pendingWhen && (
+              <OptionChips
+                className="w-full"
+                label={t('myDay.snooze.why')}
+                testId="board-postpone-reasons"
+                value=""
+                onChange={(reason) => { setMoving(false); setPendingWhen(null); onPostpone(pendingWhen, reason) }}
+                options={SNOOZE_REASONS.map((r) => ({ key: r, label: t(`myDay.snooze.reasons.${r}`) }))}
+              />
+            )}
+          </>
+        }
+      />
     </li>
   )
 }

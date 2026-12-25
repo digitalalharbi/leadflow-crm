@@ -29,14 +29,19 @@ const WORKSPACE_ROUTES = [
 const OWNER_ROUTES = ['/platform']
 
 /** Console messages that are the browser talking about the network rather than the page failing. */
-const NOISE = [/favicon/i, /Failed to load resource: the server responded with a status of (401|403|404)/i, /net::ERR_(ABORTED|BLOCKED_BY_CLIENT)/i, /ResizeObserver loop/i]
+const NOISE = [/favicon/i, /Failed to load resource: the server responded with a status of (401|403|404)/i, /net::ERR_(ABORTED|BLOCKED_BY_CLIENT)/i, /ResizeObserver loop/i,
+  // The email preview is `sandbox=""` on purpose; Chrome says so when Playwright's own init script is kept out of it.
+  /Blocked script execution in 'about:srcdoc'/i]
 
 function watch(page: Page): () => string[] {
   const seen: string[] = []
+  // The browser's own "Failed to load resource" line carries no address; the response that failed does.
+  let failedAt = ''
+  page.on('response', (response) => { if (response.status() >= 400) failedAt = `${response.status()} ${response.request().method()} ${new URL(response.url()).pathname}` })
   page.on('pageerror', (error) => seen.push(`exception: ${error.message}`))
   page.on('console', (message) => {
     if (message.type() === 'error' && !NOISE.some((pattern) => pattern.test(message.text()))) {
-      seen.push(`console.error: ${message.text().slice(0, 200)}`)
+      seen.push(`console.error: ${message.text().slice(0, 200)}${/Failed to load resource/i.test(message.text()) && failedAt ? ` [${failedAt}]` : ''}`)
     }
   })
 
@@ -58,7 +63,9 @@ async function sweep(page: Page, path: string, width: number) {
   await page.waitForTimeout(400)
 
   expect(await overflow(page), `${path} at ${width}px scrolls sideways`).toBeLessThanOrEqual(1)
-  expect(problems(), `${path} at ${width}px raised errors`).toEqual([])
+  // The errors go in the message itself: the summary keeps only its first lines, and "raised errors" alone names no cause.
+  const raised = problems()
+  expect(raised, `${path} at ${width}px raised errors: ${raised.join(' ; ').replace(/\s+/g, ' ').slice(0, 600)}`).toEqual([])
 }
 
 test.describe('Route sweep: workspace', () => {
@@ -91,7 +98,7 @@ test.describe('Route sweep: workspace', () => {
         try {
           await sweep(page, path, width)
         } catch (error) {
-          failures.push(`${path}: ${(error as Error).message.split('\n').slice(0, 3).join(' | ')}`)
+          failures.push(`${path}: ${(error as Error).message.split('\n').filter((line) => line.trim() !== '').slice(0, 10).join(' | ')}`)
         }
       }
 
@@ -108,7 +115,7 @@ test.describe('Route sweep: workspace', () => {
         try {
           await sweep(page, path, 390)
         } catch (error) {
-          failures.push(`${who} ${path}: ${(error as Error).message.split('\n').slice(0, 3).join(' | ')}`)
+          failures.push(`${who} ${path}: ${(error as Error).message.split('\n').filter((line) => line.trim() !== '').slice(0, 10).join(' | ')}`)
         }
       }
     }
@@ -131,7 +138,7 @@ test.describe('Route sweep: owner console', () => {
         try {
           await sweep(page, path, width)
         } catch (error) {
-          failures.push(`${path}: ${(error as Error).message.split('\n').slice(0, 3).join(' | ')}`)
+          failures.push(`${path}: ${(error as Error).message.split('\n').filter((line) => line.trim() !== '').slice(0, 10).join(' | ')}`)
         }
       }
 

@@ -1,14 +1,15 @@
 import { Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, Input, ChoiceSelect, Textarea } from '@/components/ui'
-import { THANK_ACTIONS, type FormSettings, type ThankAction } from '@/features/hub'
+import { THANK_ACTIONS, withSettings, type FormSettings, type ThankAction } from '@/features/hub'
 
 /** What the customer sees once the lead is kept: the thanks, up to four things to do next, and an optional redirect after a pause. */
-export function ThanksPanel({ title, message, settings, onTitle, onMessage, onSettings }: {
+export function ThanksPanel({ title, message, settings: rawSettings, onTitle, onMessage, onSettings }: {
   title: string; message: string; settings: FormSettings
   onTitle: (v: string) => void; onMessage: (v: string) => void; onSettings: (s: FormSettings) => void
 }) {
   const { t } = useTranslation()
+  const settings = withSettings(rawSettings)
   const th = settings.thanks
   const setActions = (actions: ThankAction[]) => onSettings({ ...settings, thanks: { ...th, actions } })
 
@@ -23,7 +24,7 @@ export function ThanksPanel({ title, message, settings, onTitle, onMessage, onSe
         </div>
         {th.actions.map((a, i) => (
           <div key={i} className="grid gap-2 rounded-xl border border-[var(--color-border)] p-2" data-testid={`thanks-action-${i}`}>
-            <ChoiceSelect aria-label={t('hub.builder.thanks.type')} value={a.type} onChange={(e) => setActions(th.actions.map((x, n) => (n === i ? { ...x, type: e.target.value as ThankAction['type'] } : x)))} data-testid={`thanks-type-${i}`}>
+            <ChoiceSelect inline aria-label={t('hub.builder.thanks.type')} value={a.type} onChange={(e) => setActions(th.actions.map((x, n) => (n === i ? { ...x, type: e.target.value as ThankAction['type'] } : x)))} data-testid={`thanks-type-${i}`}>
               {THANK_ACTIONS.map((ty) => <option key={ty} value={ty}>{t(`hub.builder.thanks.types.${ty}`)}</option>)}
             </ChoiceSelect>
             <Input aria-label={t('hub.builder.thanks.label')} placeholder={t('hub.builder.thanks.label')} value={a.label} onChange={(e) => setActions(th.actions.map((x, n) => (n === i ? { ...x, label: e.target.value } : x)))} data-testid={`thanks-label-${i}`} />

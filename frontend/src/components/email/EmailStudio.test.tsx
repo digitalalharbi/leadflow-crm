@@ -1,3 +1,5 @@
+import { useAuth } from '@/stores/auth'
+import type { User } from '@/types/api'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -12,6 +14,7 @@ const template = { id: 't1', name: LONG, subject: 'Hello', body: 'Hi , thanks', 
 
 beforeAll(async () => { await i18n.changeLanguage('en') })
 beforeEach(() => {
+    useAuth.setState({ user: { id: 'u', role: 'admin', permissions: ['projects.view', 'leads.view', 'leads.export', 'dashboard.view', 'analytics.view', 'automation.view'] } as unknown as User })
   Object.values(api).forEach((fn) => fn.mockReset())
   api.apiGet.mockResolvedValue({ templates: [template], variables: ['name', 'agent', 'company', 'project', 'facts', 'link'] })
   api.apiPost.mockImplementation(async (_url: string, body: { subject: string; body: string }) => ({

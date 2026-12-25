@@ -21,7 +21,7 @@ import { TrackingPanel } from '@/components/forms/builder/TrackingPanel'
 import { LinkWizard } from '@/components/tracking/LinkWizard'
 import { QrDialog } from '@/components/tracking/QrDialog'
 import type { RenderForm } from '@/components/forms/FormRenderer'
-import { duplicateForm, fetchForm, fetchFormPresets, publishForm, updateForm, type FormDesign, type FormField, type FormSettings, type LandingForm, type LandingPageConfig } from '@/features/hub'
+import { duplicateForm, fetchForm, fetchFormPresets, publishForm, updateForm, type FormDesign, type FormField, type FormSettings, type LandingForm, type LandingPageConfig, withDesign, withSettings } from '@/features/hub'
 import { PagePanel } from '@/components/forms/builder/PagePanel'
 import { projectListQuery } from '@/features/leads'
 import { fetchLinks, type TrackingLink } from '@/features/tracking'
@@ -54,8 +54,8 @@ const toDoc = (f: LandingForm): Doc => ({
   fields: f.fields,
   layout: ensureLayout(f.fields, f.layout),
   basics: { name: f.name, headline: f.headline, description: f.description, benefits: f.benefits, cta_label: f.cta_label, consent_required: f.consent_required, consent_text: f.consent_text, privacy_url: f.privacy_url, project_id: f.project?.id ?? '' },
-  design: f.design,
-  settings: f.settings,
+  design: withDesign(f.design),
+  settings: withSettings(f.settings),
   logo_url: f.logo_url,
   image_url: f.image_url,
   thank_title: f.thank_you_title ?? '',

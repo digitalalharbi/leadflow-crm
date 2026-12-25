@@ -5,6 +5,7 @@ import { HOME, INDEXABLE_PATHS } from '@/lib/routes'
 import { useTitleStore, useTitleWriter } from '@/lib/brand'
 import { routeTitleKey } from '@/lib/routeTitle'
 import { RequireFeature } from '@/components/billing/FeatureLocked'
+import { RouteBlocked } from '@/components/auth/RouteBlocked'
 import { useTranslation } from 'react-i18next'
 import { seesPage } from '@/lib/permissions'
 import { can, useAuth } from '@/stores/auth'
@@ -58,6 +59,7 @@ const InboxPage = lazy(() => import('@/pages/Inbox').then((m) => ({ default: m.I
 const TasksBoardPage = lazy(() => import('@/pages/TasksBoard').then((m) => ({ default: m.TasksBoardPage })))
 const FollowUpsPage = lazy(() => import('@/pages/FollowUps').then((m) => ({ default: m.FollowUpsPage })))
 const CompaniesPage = lazy(() => import('@/pages/Companies').then((m) => ({ default: m.CompaniesPage })))
+const CompanyDetailPage = lazy(() => import('@/pages/CompanyDetail').then((m) => ({ default: m.CompanyDetailPage })))
 const ProjectsPage = lazy(() => import('@/pages/Projects').then((m) => ({ default: m.ProjectsPage })))
 const ProjectDetailPage = lazy(() => import('@/pages/ProjectDetail').then((m) => ({ default: m.ProjectDetailPage })))
 const AgentsPage = lazy(() => import('@/pages/Agents').then((m) => ({ default: m.AgentsPage })))
@@ -131,16 +133,16 @@ function RequireSuperAdmin({ children }: { children: React.ReactNode }) {
 /**
  * A screen a role has not been given is not a blank page or a wall of 403s: it is not there. The
  * navigation already leaves it out; this covers the address typed by hand, and sends the person
- * to the first thing they do have. (The API refuses the data either way.)
+ * to a short note saying it is outside their role and where to go instead, never a silent jump. (The API refuses the data either way.)
  */
-function RequirePermission({ any, children }: { any: string[]; children: React.ReactNode }) {
+function RequirePermission({ any, children, internal = false }: { any: string[]; children: React.ReactNode; /** A working screen: a client or a broker is not let in, as the server refuses them its data. */ internal?: boolean }) {
   const user = useAuth((s) => s.user)
 
   const { pathname } = useLocation()
 
-  if (can.any(user, any) && seesPage(user, pathname)) return <>{children}</>
+  if (can.any(user, any) && seesPage(user, pathname) && !(internal && can.external(user))) return <>{children}</>
 
-  return <Navigate to={firstHome(user)} replace />
+  return <RouteBlocked from={pathname} to={firstHome(user)} />
 }
 
 /** The readiness screen belongs to the platform owner and to whoever holds the workspace settings; the API refuses everyone else. */
@@ -281,7 +283,7 @@ export function App() {
                 <Routes>
                   <Route path="/my-day" element={<RequirePermission any={['leads.execute']}><MyDayPage /></RequirePermission>} />
                   <Route path="/work" element={<RequirePermission any={['leads.execute']}><WorkRoute /></RequirePermission>} />
-                  <Route path="/data-quality" element={<RequirePermission any={['leads.view']}><DataQualityPage /></RequirePermission>} />
+                  <Route path="/data-quality" element={<RequirePermission any={['leads.export']}><DataQualityPage /></RequirePermission>} />
                   <Route path="/automation" element={<RequirePermission any={['automation.view']}><RequireFeature any={['automations']}><AutomationPage /></RequireFeature></RequirePermission>} />
                   <Route path="/leads" element={<RequirePermission any={['leads.view']}><LeadsPage /></RequirePermission>} />
                   <Route path="/leads/:id" element={<RequirePermission any={['leads.view']}><LeadRoute /></RequirePermission>} />
@@ -296,14 +298,15 @@ export function App() {
                   <Route path="/agents" element={<RequirePermission any={['campaigns.view']}><AgentsPage /></RequirePermission>} />
                   <Route path="/creatives" element={<RequirePermission any={['campaigns.view']}><CreativesPage /></RequirePermission>} />
                   <Route path="/campaigns/:id" element={<RequirePermission any={['campaigns.view']}><CampaignDetailPage /></RequirePermission>} />
-                  <Route path="/inbox" element={<RequirePermission any={['leads.view']}><InboxPage /></RequirePermission>} />
+                  <Route path="/inbox" element={<RequirePermission any={['leads.view']} internal><InboxPage /></RequirePermission>} />
                   <Route path="/tasks" element={<RequirePermission any={['leads.execute']}><TasksBoardPage /></RequirePermission>} />
                   <Route path="/follow-ups" element={<RequirePermission any={['leads.view']}><FollowUpsPage /></RequirePermission>} />
                   <Route path="/companies" element={<RequirePermission any={['companies.view']}><CompaniesPage /></RequirePermission>} />
+                  <Route path="/companies/:id" element={<RequirePermission any={['companies.view']}><CompanyDetailPage /></RequirePermission>} />
                   <Route path="/projects" element={<RequirePermission any={['projects.view']}><ProjectsPage /></RequirePermission>} />
                   <Route path="/projects/:id" element={<RequirePermission any={['projects.view']}><ProjectDetailPage /></RequirePermission>} />
                   <Route path="/reports" element={<RequirePermission any={['analytics.view']}><ReportsPage /></RequirePermission>} />
-                  <Route path="/emails" element={<RequirePermission any={['automation.view']}><EmailsPage /></RequirePermission>} />
+                  <Route path="/emails" element={<RequirePermission any={['automation.view']} internal><EmailsPage /></RequirePermission>} />
                   <Route path="/integrations" element={<RequirePermission any={['integrations.view']}><IntegrationsPage /></RequirePermission>} />
                   <Route path="/readiness" element={<RequireSettingsOrPlatform><ReadinessPage /></RequireSettingsOrPlatform>} />
                   <Route path="/access" element={<RequirePermission any={['users.edit']}><AccessPage /></RequirePermission>} />

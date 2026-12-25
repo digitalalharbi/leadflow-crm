@@ -1,3 +1,4 @@
+import { RenderBoundary } from '@/components/ui/RenderBoundary'
 import { useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { PageHeaderSlotProvider } from '@/components/ui/PageHeader'
@@ -10,6 +11,7 @@ import { SubscriptionRequired } from '@/components/billing/SubscriptionRequired'
 import { BottomNav } from './BottomNav'
 import { IconRail } from './IconRail'
 import { MoreSheet } from './MoreSheet'
+import { PlatformShell } from './PlatformShell'
 import { Topbar } from './Topbar'
 
 /**
@@ -25,7 +27,14 @@ import { Topbar } from './Topbar'
  * the rail gives way to a sheet that rises from the bottom and a tab bar sits at the thumb — a phone has no use for a floating
  * window on a table, and should feel like an app, not a shrunken website.
  */
+/** The shell is decided once, by who is signed in: the owner's console and a workspace never share a frame. */
 export function AppShell() {
+  const isSuperAdmin = useAuth((s) => s.isSuperAdmin)
+
+  return isSuperAdmin ? <PlatformShell /> : <WorkspaceShell />
+}
+
+function WorkspaceShell() {
   const isSuperAdmin = useAuth((s) => s.isSuperAdmin)
   const subscription = useAuth((s) => s.subscription)
   const closed = !isSuperAdmin && subscription !== null && !subscription.usable
@@ -72,7 +81,7 @@ export function AppShell() {
                 <div className="space-y-4">
                   <SupportBanner />
                   <LifecycleBanner />
-                  <Outlet />
+                  <RenderBoundary><Outlet /></RenderBoundary>
                 </div>
               )}
             </PageHeaderSlotProvider>

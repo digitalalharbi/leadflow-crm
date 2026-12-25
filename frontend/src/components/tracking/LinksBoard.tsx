@@ -8,6 +8,9 @@ import { BoardGrid, EmptyState, ErrorState, MetricPill, Skeleton } from '@/compo
 import { fetchCentre, type CampaignBoardRow, type Channel, type TrackingLink } from '@/features/tracking'
 import { formatMoneyCompact, formatNumber } from '@/lib/format'
 import { funnelStages, leadRate, linkState, needsAction, unknownShare } from '@/lib/linkCentre'
+import { leadsHref } from '@/lib/linkLists'
+import { Link } from 'react-router-dom'
+import { WeakestPanel } from './WeakestPanel'
 import { CHANNEL_PLATFORM } from './channels'
 import { CampaignBoard } from './CampaignBoard'
 import { LinkStateCard, type LinkCardActions } from './LinkStateCard'
@@ -24,13 +27,14 @@ type StateFilter = '' | 'live' | 'attention' | 'paused'
  */
 const CHANNEL_LABEL = (k: string, t: (key: string, o?: Record<string, unknown>) => string) => t(`tracking.channels.${k}`, { defaultValue: k })
 
-export function LinksBoard({ links, campaigns, days, canMoney, canEdit, actionsFor, quick, onCreateFor }: {
+export function LinksBoard({ links, campaigns, days, canMoney, canEdit, actionsFor, onOpenAnalytics, quick, onCreateFor }: {
   links: TrackingLink[]
   campaigns?: CampaignBoardRow[]
   days: number
   canMoney: boolean
   canEdit: boolean
   actionsFor: (link: TrackingLink) => LinkCardActions
+  onOpenAnalytics?: (id: string) => void
   quick?: React.ReactNode
   /** Opens the create flow for one channel: the single action of the "no link" decision card. */
   onCreateFor?: (channel: string) => void
@@ -54,17 +58,24 @@ export function LinksBoard({ links, campaigns, days, canMoney, canEdit, actionsF
     return true
   }), [links, channel, stateFilter])
 
-  const attention = links.filter((l) => needsAction(linkState(l))).length
   const c = centre.data
+  // The server counts every link of the workspace; the loaded page (at most 300 links) is only what the cards below draw.
+  const attention = c?.states?.attention ?? links.filter((l) => needsAction(linkState(l))).length
 
-  const stages: FunnelBoardStage[] = c ? funnelStages(c.funnel).map((r) => ({ key: r.key, label: t(`hub.funnel.step.${r.key}`), count: r.count })) : []
+  // Every figure that counts leads opens the list it names: the same period, the same channel, the same funnel step.
+  const scope = c ? { channel: channel || undefined, range: c.range } : null
+  const open = (key: string) => (scope ? leadsHref(scope, key) : null)
+  const weak = c?.weakest?.link ?? null
+  const weakCampaign = c?.weakest?.campaign ?? null
+
+  const stages: FunnelBoardStage[] = c ? funnelStages(c.funnel).map((r) => ({ key: r.key, label: t(`hub.funnel.step.${r.key}`), count: r.count, href: open(r.key) ?? undefined })) : []
   const trendRows: TrendRow[] = c ? [
     { key: 'clicks', label: t('tracking.stat.clicks'), current: c.counts.clicks, previous: c.previous.clicks, format: (v) => formatNumber(v, i18n.language) },
     { key: 'visitors', label: t('hub.analytics.count.unique_visitors'), current: c.counts.unique_visitors, previous: c.previous.unique_visitors, format: (v) => formatNumber(v, i18n.language) },
-    { key: 'leads', label: t('tracking.stat.leads'), current: c.counts.leads, previous: c.previous.leads, format: (v) => formatNumber(v, i18n.language) },
+    { key: 'leads', label: t('tracking.stat.leads'), href: open('leads'), current: c.counts.leads, previous: c.previous.leads, format: (v) => formatNumber(v, i18n.language) },
     { key: 'rate', label: t('linkCentre.centre.rate'), current: leadRate(c.counts.clicks, c.counts.leads), previous: leadRate(c.previous.clicks, c.previous.leads), format: (v) => `${v < 10 ? v.toFixed(1) : Math.round(v)}%` },
-    { key: 'qualified', label: t('hub.analytics.count.qualified'), current: c.counts.qualified, previous: c.previous.qualified, format: (v) => formatNumber(v, i18n.language) },
-    { key: 'won', label: t('tracking.stat.won'), current: c.counts.won, previous: c.previous.won, format: (v) => formatNumber(v, i18n.language) },
+    { key: 'qualified', label: t('hub.analytics.count.qualified'), href: open('qualified'), current: c.counts.qualified, previous: c.previous.qualified, format: (v) => formatNumber(v, i18n.language) },
+    { key: 'won', label: t('tracking.stat.won'), href: open('won'), current: c.counts.won, previous: c.previous.won, format: (v) => formatNumber(v, i18n.language) },
     ...(canMoney && c.counts.revenue !== null && c.counts.revenue !== undefined ? [{ key: 'revenue', label: t('tracking.stat.revenue'), current: c.counts.revenue, previous: c.previous.revenue, format: (v: number) => formatMoneyCompact(v, 'SAR', i18n.language) }] : []),
     { key: 'whatsapp', label: t('linkCentre.centre.waClicks'), current: c.counts.whatsapp, previous: c.previous.whatsapp, format: (v) => formatNumber(v, i18n.language) },
   ] : []
@@ -96,13 +107,20 @@ export function LinksBoard({ links, campaigns, days, canMoney, canEdit, actionsF
           ]} />
       </div>
 
+      {c && (
+        <WeakestPanel weak={weak} campaign={weakCampaign} range={c.range} canEdit={canEdit} actions={(id) => { const l = links.find((x) => x.id === id); return l ? actionsFor(l) : null }}
+          onAnalytics={onOpenAnalytics} onShowCampaigns={campaigns && campaigns.length > 0 ? () => setView('campaigns') : undefined} />
+      )}
+
       <div className="grid min-w-0 gap-3 xl:grid-cols-2">
         <section className="min-w-0 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3" data-testid="links-funnel">
           {centre.isLoading ? <Skeleton className="h-56" /> : centre.isError || !c ? <ErrorState onRetry={() => void centre.refetch()} /> : (
             <div className="space-y-2">
               <FunnelBoard stages={stages} />
               <div className="flex min-w-0 flex-wrap items-center gap-1.5" data-testid="links-unknown">
-                <MetricPill tone={share !== null && share > 40 ? 'warn' : 'neutral'} icon={HelpCircle} label={t('linkCentre.centre.unknown')} value={num(c.unknown.leads)} testId="unknown-leads" />
+                <Link to={c.unknown.leads > 0 ? `/leads?touched=0&date_from=${c.range.from}&date_to=${c.range.to}` : '#'} onClick={(e) => { if (c.unknown.leads === 0) e.preventDefault() }} className="min-w-0" data-testid="unknown-open">
+                  <MetricPill tone={share !== null && share > 40 ? 'warn' : 'neutral'} icon={HelpCircle} label={t('linkCentre.centre.unknown')} value={num(c.unknown.leads)} testId="unknown-leads" />
+                </Link>
                 {share !== null && <MetricPill label={t('linkCentre.centre.unknownShare')} value={`${Math.round(share)}%`} testId="unknown-share" />}
                 <ChangePill change={pctChange(c.unknown.leads, c.unknown.previous)} invert />
                 <Hint text={t('linkCentre.centre.unknownTip')} />

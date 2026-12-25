@@ -6,10 +6,12 @@ use App\Domain\Integrations\IntegrationHub;
 use App\Enums\IntegrationProvider;
 use App\Enums\Role;
 use App\Jobs\SendQueuedEmail;
+use App\Models\AdConnection;
 use App\Models\EmailDelivery;
 use App\Models\Integration;
 use App\Models\Lead;
 use App\Models\LeadMessage;
+use App\Models\Project;
 use App\Models\PullFailure;
 use App\Models\WebhookLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -227,5 +229,57 @@ class IntegrationHubTest extends TestCase
         $theirs = $this->actingAs($this->b['admin'])->getJson('/api/v1/integrations/hub')->assertOk()->json('data.summary');
         $this->assertSame(1, $theirs['received']);
         $this->assertNotNull($theirs['last_received_at']);
+    }
+
+    /** A card says how many ad accounts are linked; another workspace's accounts are never counted. */
+    public function test_a_card_counts_the_linked_accounts_of_this_workspace_only(): void
+    {
+        $this->asTenant($this->a['tenant'], fn () => AdConnection::create(['platform' => 'tiktok', 'credentials' => ['access_token' => 'x'], 'config' => ['account_ids' => ['a1', 'a2']], 'mode' => 'live', 'is_active' => true]));
+        $this->asTenant($this->b['tenant'], fn () => AdConnection::create(['platform' => 'tiktok', 'credentials' => ['access_token' => 'y'], 'config' => ['account_ids' => ['b1']], 'mode' => 'live', 'is_active' => true]));
+
+        $card = fn ($user) => collect($this->actingAs($user)->getJson('/api/v1/integrations/hub')->assertOk()->json('data.channels'))->firstWhere('key', 'tiktok');
+
+        $this->assertSame(2, $card($this->a['admin'])['linked_accounts']);
+        $this->assertSame(1, $card($this->b['admin'])['linked_accounts']);
+    }
+
+    /** A card names the permissions the person did not grant; another workspace's grant never shows, and an unknown grant is null, not "none missing". */
+    public function test_a_card_names_the_permissions_not_granted_in_this_workspace_only(): void
+    {
+        $this->asTenant($this->a['tenant'], fn () => AdConnection::create(['platform' => 'linkedin', 'credentials' => ['access_token' => 'x'], 'config' => ['granted_scopes' => ['r_ads']], 'mode' => 'live', 'is_active' => true]));
+        $this->asTenant($this->b['tenant'], fn () => AdConnection::create(['platform' => 'linkedin', 'credentials' => ['access_token' => 'y'], 'config' => ['granted_scopes' => ['r_ads', 'r_ads_reporting']], 'mode' => 'live', 'is_active' => true]));
+        $this->asTenant($this->a['tenant'], fn () => AdConnection::create(['platform' => 'snapchat', 'credentials' => ['refresh_token' => 'x'], 'config' => [], 'mode' => 'live', 'is_active' => true]));
+
+        $card = fn ($user, $key) => collect($this->actingAs($user)->getJson('/api/v1/integrations/hub')->assertOk()->json('data.channels'))->firstWhere('key', $key);
+
+        $this->assertSame(['r_ads_reporting'], $card($this->a['admin'], 'linkedin')['missing_scopes']);
+        $this->assertSame([], $card($this->b['admin'], 'linkedin')['missing_scopes']);
+        $this->assertNull($card($this->a['admin'], 'snapchat')['missing_scopes'], 'a connection that never recorded a grant is unknown, not complete');
+        $this->assertNull($card($this->b['admin'], 'snapchat')['missing_scopes'], 'the other workspace has no such connection at all');
+        $this->assertStringNotContainsString('access_token', json_encode($this->actingAs($this->a['admin'])->getJson('/api/v1/integrations/hub')->json()));
+    }
+
+    /** A project's intake per channel counts its own leads only, and another workspace's project is not found. */
+    public function test_a_project_intake_counts_that_project_only_and_hides_another_workspaces_project(): void
+    {
+        $mine = $this->asTenant($this->a['tenant'], fn () => Project::create(['name' => 'Mine']));
+        $theirs = $this->asTenant($this->b['tenant'], fn () => Project::create(['name' => 'Theirs']));
+
+        $this->actingAs($this->a['admin'])->getJson('/api/v1/integrations/hub?project_id='.$mine->uuid)->assertOk()
+            ->assertJsonPath('data.project.project_id', $mine->uuid)->assertJsonPath('data.project.total', 0);
+
+        // Leads that really came through two channels: only the chosen project's are counted, by channel, and the other workspace's never.
+        $this->asTenant($this->a['tenant'], function () use ($mine) {
+            foreach ([['meta', '0561000001'], ['meta', '0561000002'], ['tiktok', '0561000003']] as [$provider, $phone]) {
+                Lead::create(['full_name' => 'ع', 'phone_normalized' => '+966'.substr($phone, 1), 'phone' => $phone, 'status' => 'new', 'provider' => $provider, 'project_id' => $mine->id]);
+            }
+            Lead::create(['full_name' => 'ع', 'phone_normalized' => '+966561000004', 'phone' => '0561000004', 'status' => 'new', 'provider' => 'meta']);   // no project
+        });
+        $this->asTenant($this->b['tenant'], fn () => Lead::create(['full_name' => 'ع', 'phone_normalized' => '+966561000005', 'phone' => '0561000005', 'status' => 'new', 'provider' => 'meta', 'project_id' => $theirs->id]));
+
+        $mineCounts = $this->actingAs($this->a['admin'])->getJson('/api/v1/integrations/hub?project_id='.$mine->uuid)->assertOk()->json('data.project');
+        $this->assertSame(3, $mineCounts['total']);
+        $this->assertSame(['meta' => 2, 'tiktok' => 1], $mineCounts['by_channel']);
+        $this->actingAs($this->a['admin'])->getJson('/api/v1/integrations/hub?project_id='.$theirs->uuid)->assertNotFound();
     }
 }

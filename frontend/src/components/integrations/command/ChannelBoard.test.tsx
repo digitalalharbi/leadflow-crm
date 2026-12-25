@@ -57,4 +57,41 @@ describe('ChannelBoard', () => {
     expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(2)
     expect(document.querySelector('select')).toBeNull()
   })
+
+  it('shows the linked accounts of an ad connection and the capability marks, and none of it to someone who may not manage an owner channel', () => {
+    board([channel({ key: 'tiktok', linked_accounts: 3 }), channel({ key: 'x' }), channel({ key: 'whatsapp', status: 'idle', tone: 'idle' })])
+
+    expect(screen.getByTestId('accounts-tiktok').textContent).toContain('3')
+    expect(screen.queryByTestId('accounts-x')).toBeNull()
+    expect(screen.getByTestId('caps-tiktok').querySelector('[data-cap="forms"]')).toBeTruthy()
+    expect(screen.getByTestId('caps-x').querySelector('[data-cap="forms"]')).toBeNull()
+  })
+
+  it('hides the capability marks of an owner-only channel from a person who may not manage', () => {
+    board([channel({ key: 'whatsapp', status: 'idle', tone: 'idle' })], { manage: false })
+
+    expect(screen.queryByTestId('caps-whatsapp')).toBeNull()
+  })
+
+  it('renders an older connection (no category, no linked accounts, nothing ever counted) and a very large count without breaking', () => {
+    board([
+      channel({ key: 'google_ads', status: 'connected', tone: 'ok', rows_in: null, last_sync_at: null, last_event_at: null, next_run_at: null, linked_accounts: null }),
+      channel({ key: 'snapchat', status: 'connected', tone: 'ok', rows_in: 12_345_678, last_sync_at: '2020-01-01T00:00:00Z', failed: 0 }),
+    ])
+
+    expect(screen.queryByTestId('accounts-google_ads')).toBeNull()
+    expect(screen.getByTestId('last-google_ads').textContent).toContain('—')
+    expect(screen.getByTestId('integration-tile-snapchat-why').textContent).toMatch(/12|١٢/)
+    expect(screen.getByTestId('integration-tile-google_ads-why').textContent).not.toMatch(/(^|\s)0(\s|$)/)
+  })
+
+  it('names the permissions the person did not grant, and says nothing when the grant is unknown', () => {
+    board([
+      channel({ key: 'linkedin', status: 'connected', rows_in: 3, missing_scopes: ['r_ads_reporting'] }),
+      channel({ key: 'snapchat', status: 'connected', rows_in: 3, missing_scopes: null }),
+    ])
+
+    expect(screen.getByTestId('integration-tile-linkedin-need').textContent).toContain('r_ads_reporting')
+    expect(screen.queryByTestId('integration-tile-snapchat-need')?.textContent ?? '').not.toContain(i18n.t('icmd.why.scopes', { scopes: '' }).slice(0, 6))
+  })
 })

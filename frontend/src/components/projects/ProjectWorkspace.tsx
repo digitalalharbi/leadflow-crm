@@ -1,15 +1,16 @@
 import { Link } from 'react-router-dom'
-import { Hint } from '@/components/boards/Hint'
 import { useQuery } from '@tanstack/react-query'
-import { Bot, CalendarCheck, Flame, Plug, Target, Trophy, Users, Zap, type LucideIcon } from 'lucide-react'
+import { Bot, CalendarCheck, FileText, Flame, Plug, Target, Trophy, Users, Zap, type LucideIcon } from 'lucide-react'
 import { DashboardFunnel } from '@/components/boards/DashboardFunnel'
+import { RankedRingBoard, type RankedRow } from '@/components/boards/RankedRingBoard'
+import { brandRamp } from '@/components/visual'
 import type { Tone } from '@/components/visual/tones'
 import { useTranslation } from 'react-i18next'
 import { useAuth, can } from '@/stores/auth'
 import { formatNumber, formatRelative } from '@/lib/format'
 import {
-  Badge, Card, CardBody, CardHeader, EmptyState, MetricPill, Skeleton, StatusBadge,
-  Table, TableWrap, Td, TemperatureBadge, Th, Tr,
+  Badge, BoardCard, BoardGrid, Card, CardBody, CardHeader, EmptyState, MetricPill, Skeleton, StatusBadge,
+  TemperatureBadge,
 } from '@/components/ui'
 import { fetchLeads } from '@/features/leads'
 import { fetchRules, flatConditions } from '@/features/automation'
@@ -70,6 +71,32 @@ export function ProjectNumbers({ projectId }: { projectId: string }) {
   )
 }
 
+/**
+ * The project's three headline counts as one slim strip, shown above every tab except the overview (which has the full
+ * board), so whichever tab someone is in they still see how the project stands. Same query as the overview, so it costs
+ * nothing extra; each pill opens the list it counts.
+ */
+export function ProjectContextStrip({ projectId }: { projectId: string }) {
+  const { t, i18n } = useTranslation()
+  const { data } = useQuery({ queryKey: ['project-summary', projectId], queryFn: () => fetchProjectSummary(projectId) })
+  const s = data?.summary
+  const base = `/leads?project_id=${projectId}`
+  const item = (key: string, label: string, value: number | undefined, to: string, tone: Tone, icon: LucideIcon) => (
+    <Link key={key} to={to} className="min-w-0" data-testid={`project-context-${key}`}>
+      <MetricPill label={label} value={value === undefined || value === null ? null : formatNumber(value, i18n.language)} tone={tone} icon={icon} />
+    </Link>
+  )
+
+  return (
+    <div className="mb-3 flex flex-wrap items-center gap-1.5" data-testid="project-context">
+      {item('total', t('projects.workspace.total'), s?.total_leads, base, 'brand', Users)}
+      {item('hot', t('projects.workspace.hot'), s?.hot_leads, `${base}&temperature[]=hot`, 'warn', Flame)}
+      {item('appointments', t('projects.workspace.appointments'), s?.appointments, `${base}&status[]=appointment`, 'neutral', CalendarCheck)}
+      {item('won', t('projects.workspace.won'), s?.won, `${base}&status[]=won`, 'good', Trophy)}
+    </div>
+  )
+}
+
 /* ------------------------------------------------------------------- leads */
 
 export function ProjectLeads({ projectId }: { projectId: string }) {
@@ -100,37 +127,26 @@ export function ProjectLeads({ projectId }: { projectId: string }) {
       />
       {leads.length === 0 ? (
         <CardBody>
-          <p className="t-caption" data-testid="project-leads-empty">{t('projects.workspace.noLeads')}</p>
+          <div data-testid="project-leads-empty"><EmptyState className="py-8" icon={<Users className="size-6" />} title={t('projects.workspace.noLeads')} next={{ label: t('projects.tabs.integrations'), to: '/integrations' }} /></div>
         </CardBody>
       ) : (
-        <TableWrap>
-          <Table data-testid="project-leads">
-            <thead>
-              <tr>
-                <Th>{t('leads.name')}</Th>
-                <Th className="hidden sm:table-cell">{t('leads.status')}</Th>
-                <Th className="hidden sm:table-cell">{t('leads.temperature')}</Th>
-                <Th className="hidden md:table-cell">{t('leads.nextFollowUp')}</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {leads.map((lead) => (
-                <Tr key={lead.id}>
-                  <Td>
-                    <Link to={`/leads/${lead.id}`} className="font-medium hover:text-[var(--brand)]">
-                      {lead.full_name}
-                    </Link>
-                  </Td>
-                  <Td className="hidden sm:table-cell"><StatusBadge status={lead.status} /></Td>
-                  <Td className="hidden sm:table-cell"><TemperatureBadge temperature={lead.temperature} /></Td>
-                  <Td className="hidden md:table-cell t-caption">
-                    {lead.next_follow_up_at ? formatRelative(lead.next_follow_up_at, i18n.language) : '—'}
-                  </Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-        </TableWrap>
+        <CardBody>
+          <BoardGrid as="ul" min="17rem" testId="project-leads" className="list-none p-0">
+            {leads.map((lead) => (
+              <BoardCard
+                key={lead.id}
+                as="li"
+                testId={`project-lead-${lead.id}`}
+                title={lead.full_name}
+                icon={Users}
+                tone={lead.temperature === 'hot' ? 'warn' : 'neutral'}
+                what={<div className="flex flex-wrap items-center gap-1.5"><StatusBadge status={lead.status} /><TemperatureBadge temperature={lead.temperature} /></div>}
+                decision={lead.next_follow_up_at ? formatRelative(lead.next_follow_up_at, i18n.language) : '—'}
+                foot={<Link to={`/leads/${lead.id}`} className="t-small font-semibold text-[var(--brand)] hover:underline inline-flex min-h-7 min-w-7 items-center">{t('projects.open')}</Link>}
+              />
+            ))}
+          </BoardGrid>
+        </CardBody>
       )}
     </Card>
   )
@@ -199,36 +215,32 @@ function RowsCard({
 }) {
   const { t } = useTranslation()
 
+  const ramp = brandRamp(Math.max(3, rows.length))
+
   return (
-    <Card>
+    <Card data-testid={testId}>
       <CardHeader title={title} />
       {rows.length === 0 ? (
         <CardBody><p className="t-caption">{empty}</p></CardBody>
       ) : (
-        <TableWrap>
-          <Table data-testid={testId}>
-            <thead>
-              <tr>
-                <Th>{t('projects.workspace.name')}</Th>
-                <Th>{t('projects.workspace.total')}</Th>
-                <Th className="hidden sm:table-cell">{t('projects.workspace.qualified')}</Th>
-                <Th className="hidden sm:table-cell">{t('projects.workspace.won')}</Th>
-                <Th>{t('projects.workspace.conversion')}</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <Tr key={row.key}>
-                  <Td className="font-medium">{translateLabel ? translateLabel(row.label) : row.label}</Td>
-                  <Td className="tabular">{formatNumber(row.total, lang)}</Td>
-                  <Td className="tabular hidden sm:table-cell">{formatNumber(row.qualified, lang)}</Td>
-                  <Td className="tabular hidden sm:table-cell">{formatNumber(row.won, lang)}</Td>
-                  <Td className="tabular" dir="ltr">{row.conversion_rate === null ? '—' : `${row.conversion_rate}%`}</Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-        </TableWrap>
+        <CardBody>
+          <RankedRingBoard
+            testId={`${testId}-ranking`}
+            initialMetric="total"
+            rows={rows.map((row, index): RankedRow => ({
+              key: row.key,
+              label: translateLabel ? translateLabel(row.label) : row.label,
+              color: ramp[index % ramp.length],
+              values: { total: row.total, qualified: row.qualified, won: row.won, rate: row.conversion_rate },
+            }))}
+            metrics={[
+              { key: 'total', label: t('projects.workspace.total'), format: (v) => formatNumber(v, lang) },
+              { key: 'qualified', label: t('projects.workspace.qualified'), format: (v) => formatNumber(v, lang) },
+              { key: 'won', label: t('projects.workspace.won'), format: (v) => formatNumber(v, lang) },
+              { key: 'rate', label: t('projects.workspace.conversion'), format: (v) => `${v}%`, additive: false },
+            ]}
+          />
+        </CardBody>
       )}
     </Card>
   )
@@ -284,7 +296,7 @@ export function ProjectAutomations({ projectId }: { projectId: string }) {
           title={t('projects.workspace.automationsTitle')}
           description={t('projects.workspace.automationsGeneral', { count: general })}
           action={
-            can.has(user, 'automation.view') ? <Link to="/automation" className="t-small text-[var(--brand)] hover:underline">
+            can.has(user, 'automation.view') ? <Link to="/automation" className="t-small text-[var(--brand)] hover:underline inline-flex min-h-7 min-w-7 items-center">
               {t('projects.workspace.manageRules')}
             </Link> : undefined
           }
@@ -293,19 +305,20 @@ export function ProjectAutomations({ projectId }: { projectId: string }) {
           {scoped.length === 0 ? (
             <p className="t-caption" data-testid="project-rules-empty">{t('projects.workspace.noScopedRules')}</p>
           ) : (
-            <ul className="space-y-2" data-testid="project-rules">
+            <BoardGrid as="ul" min="16rem" testId="project-rules" className="list-none p-0">
               {scoped.map((rule) => (
-                <li key={rule.id} className="flex items-center justify-between gap-2">
-                  <span className="t-small flex items-center gap-2 font-medium">
-                    <Zap className="size-4 text-[var(--color-ink-muted)]" aria-hidden />
-                    {rule.name}
-                  </span>
-                  <Badge tone={rule.is_enabled ? 'success' : 'neutral'}>
-                    {rule.is_enabled ? t('projects.workspace.ruleOn') : t('projects.workspace.ruleOff')}
-                  </Badge>
-                </li>
+                <BoardCard
+                  key={rule.id}
+                  as="li"
+                  testId={`project-rule-${rule.id}`}
+                  title={rule.name}
+                  icon={Zap}
+                  tone={rule.is_enabled ? 'good' : 'neutral'}
+                  what={<Badge tone={rule.is_enabled ? 'success' : 'neutral'}>{rule.is_enabled ? t('projects.workspace.ruleOn') : t('projects.workspace.ruleOff')}</Badge>}
+                  decision={rule.is_enabled ? t('projects.workspace.ruleOn') : t('projects.workspace.ruleOff')}
+                />
               ))}
-            </ul>
+            </BoardGrid>
           )}
         </CardBody>
       </Card>
@@ -334,36 +347,27 @@ export function ProjectActivities({ projectId }: { projectId: string }) {
         <EmptyState title={t('projects.workspace.noActivity')} />
       ) : (
         <CardBody>
-          <ul className="space-y-2.5" data-testid="project-activity">
-            {activities.map((activity) => (
-              <li key={activity.id} className="flex items-start justify-between gap-3">
-                <span className="min-w-0">
-                  <span className="t-small font-medium">
-                    {t(`activity.${activity.type}`, { defaultValue: activity.type })}
-                  </span>
-                  {activity.lead && (
-                    <>
-                      {' · '}
-                      <Link to={`/leads/${activity.lead.id}`} className="t-small hover:text-[var(--brand)]">
-                        {activity.lead.name}
-                      </Link>
-                    </>
-                  )}
-                  <span className="t-caption block">
-                    {activity.automated ? (
-                      <span className="inline-flex items-center gap-1">
-                        <Bot className="size-3.5" aria-hidden />
-                        {t('projects.workspace.automated')}
-                      </span>
-                    ) : (
-                      activity.by
-                    )}
-                  </span>
-                </span>
-                <span className="t-caption shrink-0">{formatRelative(activity.at, i18n.language)}</span>
-              </li>
-            ))}
-          </ul>
+          <BoardGrid as="ul" min="17rem" testId="project-activity" className="list-none p-0">
+            {activities.map((activity) => {
+              const label = t(`activity.${activity.type}`, { defaultValue: activity.type })
+
+              return (
+                <BoardCard
+                  key={activity.id}
+                  as="li"
+                  testId={`project-activity-${activity.id}`}
+                  tone={activity.automated ? 'brand' : 'neutral'}
+                  icon={activity.automated ? Bot : undefined}
+                  title={label}
+                  subtitle={activity.lead?.name}
+                  figure={<span className="text-[0.8125rem] font-semibold">{formatRelative(activity.at, i18n.language)}</span>}
+                  what={activity.automated ? t('projects.workspace.automated') : activity.by || '—'}
+                  decision={activity.lead ? t('projects.open') : '—'}
+                  foot={activity.lead ? <Link to={`/leads/${activity.lead.id}`} className="text-[var(--brand)] hover:underline inline-flex min-h-7 min-w-7 items-center">{activity.lead.name}</Link> : undefined}
+                />
+              )
+            })}
+          </BoardGrid>
         </CardBody>
       )}
     </Card>
@@ -378,14 +382,17 @@ export function ProjectReports({ projectId }: { projectId: string }) {
   return (
     <div className="space-y-3">
       <ProjectNumbers projectId={projectId} />
-      <Card>
-        <CardBody className="flex flex-wrap items-center justify-between gap-2">
-          <Hint text={t('projects.workspace.reportsHint')} />
-          <Link to="/reports" className="t-small text-[var(--brand)] hover:underline">
-            {t('projects.workspace.openReports')}
-          </Link>
-        </CardBody>
-      </Card>
+      <BoardGrid min="20rem">
+        <BoardCard
+          testId="project-reports-open"
+          tone="brand"
+          icon={FileText}
+          title={t('projects.workspace.openReports')}
+          what={t('projects.workspace.reportsHint')}
+          decision={t('projects.workspace.openReports')}
+          foot={<Link to="/reports" className="text-[var(--brand)] hover:underline inline-flex min-h-7 min-w-7 items-center">{t('projects.workspace.openReports')}</Link>}
+        />
+      </BoardGrid>
     </div>
   )
 }
@@ -410,28 +417,30 @@ export function ProjectIntegrations({ projectId }: { projectId: string }) {
         title={t('projects.workspace.integrationsTitle')}
         description={t('projects.workspace.integrationsHint')}
         action={
-          <Link to="/integrations" className="t-small text-[var(--brand)] hover:underline">
+          <Link to="/integrations" className="t-small text-[var(--brand)] hover:underline inline-flex min-h-7 min-w-7 items-center">
             {t('projects.workspace.manageSources')}
           </Link>
         }
       />
       <CardBody>
         {rows.length === 0 ? (
-          <p className="t-caption" data-testid="project-sources-empty">{t('projects.workspace.noSources')}</p>
+          <div data-testid="project-sources-empty"><EmptyState className="py-8" icon={<Plug className="size-6" />} title={t('projects.workspace.noSources')} next={{ label: t('projects.tabs.integrations'), to: '/integrations' }} /></div>
         ) : (
-          <ul className="space-y-2" data-testid="project-sources">
+          <BoardGrid as="ul" min="14rem" testId="project-sources" className="list-none p-0">
             {rows.map((row) => (
-              <li key={row.key} className="flex items-center justify-between gap-2">
-                <span className="t-small flex items-center gap-2 font-medium">
-                  <Plug className="size-4 text-[var(--color-ink-muted)]" aria-hidden />
-                  {t(`platforms.${row.label}`, { defaultValue: row.label })}
-                </span>
-                <span className="t-caption tabular">
-                  {t('projects.workspace.leadsFrom', { count: row.total })}
-                </span>
-              </li>
+              <BoardCard
+                key={row.key}
+                as="li"
+                testId={`project-source-${row.key}`}
+                title={t(`platforms.${row.label}`, { defaultValue: row.label })}
+                icon={Plug}
+                tone={row.total > 0 ? 'good' : 'neutral'}
+                figure={formatNumber(row.total)}
+                what={<span className="t-caption tabular">{t('projects.workspace.leadsFrom', { count: row.total })}</span>}
+                decision={row.conversion_rate === null ? '—' : `${t('projects.workspace.conversion')} ${row.conversion_rate}%`}
+              />
             ))}
-          </ul>
+          </BoardGrid>
         )}
       </CardBody>
     </Card>

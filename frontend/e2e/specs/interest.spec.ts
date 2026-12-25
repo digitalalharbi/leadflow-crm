@@ -85,6 +85,7 @@ test.describe('Interest engine', () => {
 
     await authenticateAs(page, ALPHA.admin.email)
     await page.goto('/leads')
+    await page.getByTestId('segments-more').click()
     const chip = page.getByTestId('segment-interested')
     await expect(chip).toBeVisible()
     const read = async () => Number((await page.getByTestId('segment-interested-count').innerText()).replace(/\D/g, ''))
@@ -94,7 +95,7 @@ test.describe('Interest engine', () => {
     await chip.click()
     await expect(page.getByTestId('segment-interested')).toHaveAttribute('aria-pressed', 'true')
     // The count and the rows behind it are one predicate (the first page holds up to its page size).
-    await expect(page.locator('tbody tr').first()).toBeVisible()
-    await expect.poll(async () => page.locator('tbody tr').count()).toBe(Math.min(count, 25))
+    await expect(page.getByTestId('lead-row').first()).toBeVisible()
+    await expect.poll(async () => page.getByTestId('lead-row').count()).toBe(Math.min(count, 25))
   })
 })

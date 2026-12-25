@@ -1,8 +1,10 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { UsageBoard } from './UsageBoard'
 import { ServiceCentre } from './ServiceCentre'
-import { flattenChanges } from './SupportAndAudit'
+import { flattenChanges, SupportSessions } from './SupportAndAudit'
+import { PlansManager } from './PlansManager'
+import { AccessMatrix } from './AccessMatrix'
 import { renderWithProviders } from '@/test/utils'
 import * as api from '@/lib/api'
 import * as readiness from '@/features/readiness'
@@ -34,6 +36,11 @@ describe('the owner control boards', () => {
 
     expect(await screen.findByTestId('usage-board')).toBeInTheDocument()
     expect(screen.getByTestId('usage-cap')).toHaveTextContent('500')
+    // Calls and tokens sit in one group; the spend limit is its own group and is a dash because the platform does not track it.
+    expect(screen.getByTestId('usage-limit-group')).toContainElement(screen.getByTestId('usage-tokens'))
+    expect(screen.getByTestId('usage-spend-group')).toContainElement(screen.getByTestId('usage-spend-cap'))
+    expect(screen.getByTestId('usage-spend-cap')).toHaveTextContent('—')
+    expect(screen.getByTestId('usage-tokens')).toHaveTextContent('150')
     fireEvent.click(screen.getByTestId('usage-edit'))
     fireEvent.click(await screen.findByTestId('quota-plan-starter'))
     await waitFor(() => expect(screen.getByTestId('quota-sheet-next')).not.toBeDisabled())
@@ -61,6 +68,31 @@ describe('the owner control boards', () => {
     expect(card).toHaveTextContent('50%')
     expect(card).toHaveAttribute('data-tone', 'bad')
     expect(screen.getByTestId('health-fix-meta')).toBeInTheDocument()
+    // An older payload without the newer signals shows dashes, never zeros.
+    expect(screen.getByTestId('health-token-meta')).toHaveTextContent('—')
+    expect(screen.getByTestId('health-rejected')).toHaveTextContent('—')
+    expect(screen.getByTestId('health-sending')).toHaveTextContent('—')
+  })
+
+  it('the health row shows the soonest token expiry, the rejected-signature count and the platform sending state', async () => {
+    vi.spyOn(readiness, 'fetchReadiness').mockResolvedValue({ items: [], infrastructure: [] } as never)
+    vi.spyOn(api, 'apiGet').mockImplementation(async (path: string) => {
+      if (path.endsWith('/oauth-apps')) return { providers: [], services: [] }
+      if (path.endsWith('/service-health')) {
+        return {
+          platforms: [{ platform: 'snapchat', connections: 1, live: 1, sandbox: 0, failing: 0, error_rate: 0, error_classes: {}, last_sync_ok_at: null, last_test_ok_at: null, token_expires_at: '2027-01-02T00:00:00+00:00', tokens_expiring: 1 }],
+          signatures: { rejected_7d: 4 }, sending: { state: 'failing', sent_7d: 2, failed_7d: 9 },
+        }
+      }
+      return { totals: { failed_24h: 0, failed_window: 0, classes: 0 }, worker_heartbeat_age_seconds: 5, classes: [], queues: [], window_days: 7, connection: 'redis' }
+    })
+    renderWithProviders(<ServiceCentre />)
+
+    expect(await screen.findByTestId('health-token-snapchat')).toHaveAttribute('data-tone', 'bad')
+    expect(screen.getByTestId('health-token-snapchat')).not.toHaveTextContent('—')
+    expect(screen.getByTestId('health-rejected')).toHaveTextContent('4')
+    expect(screen.getByTestId('health-sending')).toHaveAttribute('data-tone', 'bad')
+    expect(screen.getByTestId('health-sending')).toHaveTextContent('2 / 9')
   })
 
   it('flattenChanges shows name/value pairs, masks key-like names and clips long values', () => {
@@ -73,5 +105,77 @@ describe('the owner control boards', () => {
     expect(map.tags).toBe('a, b')
     expect(map.gone).toBe('—')
     expect(JSON.stringify(pairs)).not.toContain('sk-live-123')
+  })
+
+  it('a plan edit ends in a confirming step that names how many companies it touches, and the price change', async () => {
+    const plan = { id: 7, key: 'starter', name: 'Starter', description: null, price_monthly: '10', price_yearly: null, extra_seat_price: null, currency: 'SAR', included_seats: 3, max_seats: null, limits: { projects: null, leads_per_month: null, storage_mb: null }, features: [], is_active: true, tenants_count: 4 }
+    vi.spyOn(api, 'apiGet').mockResolvedValue({ plans: [plan] })
+    const patch = vi.spyOn(api, 'apiPatch').mockResolvedValue({})
+    renderWithProviders(<PlansManager />)
+
+    fireEvent.click(await screen.findByTestId('plan-edit-starter'))
+    fireEvent.change(await screen.findByTestId('plan-price'), { target: { value: '15' } })
+    fireEvent.click(screen.getByTestId('plan-sheet-next'))
+    fireEvent.click(screen.getByTestId('plan-sheet-next'))
+    fireEvent.click(screen.getByTestId('plan-sheet-next'))
+    const confirm = await screen.findByTestId('plan-confirm')
+    expect(confirm).toHaveTextContent('4')
+    expect(confirm).toHaveTextContent('15')
+    expect(patch).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('plan-sheet-done'))
+
+    await waitFor(() => expect(patch).toHaveBeenCalled())
+    expect(patch.mock.calls[0][0]).toBe('/super-admin/plans/7')
+  })
+
+  it('the access board draws a card per module and a role filter keeps only what that role opens', async () => {
+    vi.spyOn(api, 'apiGet').mockResolvedValue({
+      roles: ['admin', 'sales'],
+      rows: [
+        { module: 'leads', enabled: true, roles: { admin: true, sales: true } },
+        { module: 'reports', enabled: true, roles: { admin: true, sales: false } },
+      ],
+    })
+    renderWithProviders(<AccessMatrix tenantId="t1" />)
+
+    expect(await screen.findByTestId('access-leads')).toHaveTextContent('2/2')
+    expect(screen.getByTestId('access-reports')).toHaveTextContent('1/2')
+    fireEvent.click(screen.getByTestId('access-role-sales'))
+    expect(screen.queryByTestId('access-reports')).toBeNull()
+    expect(screen.getByTestId('access-leads')).toBeInTheDocument()
+  })
+
+  it('ending a support session takes a confirming step before the API is called', async () => {
+    vi.spyOn(api, 'apiGet').mockResolvedValue({ sessions: [
+      { id: 's1', tenant: { id: 't1', name: 'Alpha Realty' }, as: { name: 'A', email: 'a@example.test' }, by: { name: 'Owner' }, reason: 'help', started_at: '2026-12-25T00:00:00Z', expires_at: '2026-12-25T01:00:00Z', ended_at: null, ended_by: null, live: true },
+    ] })
+    const post = vi.spyOn(api, 'apiPost').mockResolvedValue({})
+    renderWithProviders(<SupportSessions />)
+
+    expect(await screen.findByTestId('support-live-count')).toHaveTextContent('1')
+    fireEvent.click(screen.getByTestId('support-revoke-s1'))
+    expect(post).not.toHaveBeenCalled()
+    fireEvent.click(await screen.findByTestId('support-confirm-done'))
+
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/super-admin/impersonations/s1/revoke'))
+  })
+})
+
+describe('the access board on an older company', () => {
+  beforeAll(async () => { await i18n.changeLanguage('ar') })
+  beforeEach(() => vi.restoreAllMocks())
+
+  it('a module nobody reaches and a very long custom role name stay inside the card and say so', async () => {
+    const longRole = 'دور مخصص باسم طويل جدا جدا جدا جدا جدا جدا جدا جدا جدا'
+    vi.spyOn(api, 'apiGet').mockResolvedValue({
+      roles: ['admin', 'custom_1'], custom_labels: { custom_1: longRole },
+      rows: [{ module: 'leads', enabled: true, roles: { admin: true, custom_1: true } }, { module: 'exports', enabled: true, roles: {} }, { module: 'reports', enabled: false, roles: { admin: true } }],
+    })
+    renderWithProviders(<AccessMatrix tenantId="t1" />)
+    const leads = await screen.findByTestId('access-leads')
+    expect(leads).toHaveTextContent('2/2')
+    expect(within(leads).getByTitle(longRole)).toHaveClass('truncate')
+    expect(screen.getByTestId('access-exports')).toHaveTextContent('0/2')
+    expect(screen.getByTestId('access-reports')).toHaveAttribute('data-enabled', 'false')
   })
 })

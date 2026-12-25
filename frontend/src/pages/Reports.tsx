@@ -8,7 +8,7 @@ import { platformColor } from '@/components/charts'
 import { DateRangeBar } from '@/components/ui/DateRangeBar'
 import { Download, ShieldAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useEntitled } from '@/stores/auth'
+import { can, useAuth, useEntitled } from '@/stores/auth'
 import { apiDownload, apiGet } from '@/lib/api'
 import { fetchCampaignQuality } from '@/features/conversations'
 import { fetchDrivers, type Drivers } from '@/features/drivers'
@@ -18,6 +18,8 @@ import { SalesIntelligence } from '@/components/reports/SalesIntelligence'
 import { ShareTab } from '@/components/reports/ShareTab'
 import { QualityTab } from '@/components/reports/QualityTab'
 import { TeamBoard } from '@/components/reports/TeamBoard'
+import { ContentSection, SiteSection } from '@/components/reports/ContentSiteBoards'
+import { SalesFunnelSection } from '@/components/reports/SalesFunnelBoard'
 import { ContactCoverageBoard } from '@/components/reports/ContactCoverageBoard'
 import { ReportBoards } from '@/components/reports/ReportBoards'
 import { CampaignsSection, PlatformsSection, SourcesSection } from '@/components/reports/ReportSections'
@@ -45,18 +47,18 @@ import { cn } from '@/lib/cn'
 export const TAB_GROUPS = [
   { id: 'summary', tabs: ['overview', 'weekly'] },
   { id: 'performance', tabs: ['decision', 'drivers', 'marketing'] },
-  { id: 'sources', tabs: ['platforms', 'campaigns'] },
-  { id: 'sales', tabs: ['quality', 'intel', 'lost'] },
+  { id: 'sources', tabs: ['platforms', 'campaigns', 'content', 'site'] },
+  { id: 'sales', tabs: ['quality', 'intel', 'salesfunnel', 'lost'] },
   { id: 'team', tabs: ['team'] },
   { id: 'real_estate', tabs: ['real_estate'] },
   { id: 'share', tabs: ['share'] },
 ] as const
 
-const TABS = ['overview', 'decision', 'real_estate', 'intel', 'marketing', 'quality', 'campaigns', 'platforms', 'team', 'lost', 'drivers', 'weekly', 'share'] as const
+const TABS = ['overview', 'decision', 'real_estate', 'intel', 'marketing', 'quality', 'campaigns', 'platforms', 'content', 'site', 'salesfunnel', 'team', 'lost', 'drivers', 'weekly', 'share'] as const
 type Tab = (typeof TABS)[number]
 
 /** The analyses that come with the advanced-reports feature; the server refuses their data on a plan without it. */
-const ADVANCED: readonly Tab[] = ['quality', 'campaigns', 'platforms', 'drivers', 'share']
+const ADVANCED: readonly Tab[] = ['quality', 'campaigns', 'platforms', 'content', 'site', 'drivers', 'share']
 
 /**
  * Reports, as five questions rather than seven groupings of the same table.
@@ -71,13 +73,15 @@ export function ReportsPage() {
   const translateError = useApiError()
 
   const [params] = useSearchParams()
+  const user = useAuth((s) => s.user)
   // `?tab=share&new=1` is where the command palette's "create a report" lands: the builder is already open.
   const advanced = useEntitled('advanced_reports')
   const exportsOn = useEntitled('exports')
   // The real-estate tab exists only where a project runs on the real-estate template: no empty tab for anybody else.
   const templates = useQuery({ queryKey: ['projects-lite'], queryFn: fetchProjects, staleTime: 60_000 })
   const hasRealEstate = (templates.data ?? []).some((p) => p.sales_template === 'real_estate')
-  const visibleTabs = TABS.filter((key) => (advanced || !ADVANCED.includes(key)) && (key !== 'real_estate' || hasRealEstate))
+  const canShare = can.has(user, 'reports_share.view')
+  const visibleTabs = TABS.filter((key) => (advanced || !ADVANCED.includes(key)) && (key !== 'real_estate' || hasRealEstate) && (key !== 'share' || canShare))
   const groups = TAB_GROUPS
     .map((g) => ({ id: g.id, tabs: (g.tabs as readonly Tab[]).filter((key) => visibleTabs.includes(key)) }))
     .filter((g) => g.tabs.length > 0)
@@ -99,12 +103,15 @@ export function ReportsPage() {
     assigned_to: assignedTo || undefined,
   }
 
+  // The overview is read from the dashboard route: a role with reports and no dashboard has no overview, and is not refused asking.
+  const canDashboard = can.has(user, 'dashboard.view')
+
   // The dashboard payload already answers the overview questions; a second
   // endpoint would be a second set of numbers to keep in agreement.
   const overview = useQuery({
     queryKey: ['reports-overview', filters],
     queryFn: () => apiGet<DashboardData>('/dashboard', filters),
-    enabled: tab === 'overview',
+    enabled: tab === 'overview' && canDashboard,
   })
 
   // The period before, same length, so every headline figure carries its change. All time has no before.
@@ -112,7 +119,7 @@ export function ReportsPage() {
   const overviewBefore = useQuery({
     queryKey: ['reports-overview-before', filters, before],
     queryFn: () => apiGet<DashboardData>('/dashboard', { ...filters, date_from: before?.from, date_to: before?.to }),
-    enabled: tab === 'overview' && before !== null,
+    enabled: tab === 'overview' && canDashboard && before !== null,
   })
 
   const campaigns = useQuery({
@@ -156,9 +163,11 @@ export function ReportsPage() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {/* Data quality moved here from the main menu: it is a report about the data. */}
-            <Link to="/data-quality" data-testid="open-data-quality">
-              <Button variant="ghost" icon={<ShieldAlert className="size-4" />}>{t('nav.dataQuality')}</Button>
-            </Link>
+            {can.has(user, 'leads.export') && (
+              <Link to="/data-quality" data-testid="open-data-quality">
+                <Button variant="ghost" icon={<ShieldAlert className="size-4" />}>{t('nav.dataQuality')}</Button>
+              </Link>
+            )}
           {tab === 'campaigns' && exportsOn ? (
             <Button
               variant="outline"
@@ -274,6 +283,24 @@ export function ReportsPage() {
       {tab === 'lost' && (
         <ReportBoards sections={['loss_reasons']} filters={filters} hasData={(d) => (d.loss_reasons?.rows.length ?? 0) > 0} testId="report-lost">
           {(ctx) => <LossReasonsSection ctx={ctx} />}
+        </ReportBoards>
+      )}
+
+      {tab === 'salesfunnel' && (
+        <ReportBoards sections={['sales_funnel']} filters={filters} hasData={(d) => (d.sales_funnel?.stages.length ?? 0) > 0} testId="report-sales-funnel">
+          {(ctx) => <SalesFunnelSection ctx={ctx} />}
+        </ReportBoards>
+      )}
+
+      {tab === 'content' && (
+        <ReportBoards sections={['content']} filters={filters} hasData={(d) => (d.content?.length ?? 0) > 0} testId="report-content">
+          {(ctx) => <ContentSection ctx={ctx} />}
+        </ReportBoards>
+      )}
+
+      {tab === 'site' && (
+        <ReportBoards sections={['site']} filters={filters} hasData={(d) => (d.site?.length ?? 0) > 0} testId="report-site">
+          {(ctx) => <SiteSection ctx={ctx} />}
         </ReportBoards>
       )}
 

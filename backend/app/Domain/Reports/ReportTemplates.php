@@ -4,6 +4,7 @@ namespace App\Domain\Reports;
 
 use App\Domain\Analytics\DecisionMetrics;
 use App\Domain\Sales\SalesIntelligence;
+use App\Enums\Platform;
 use App\Models\Partner;
 use App\Models\ReportShare;
 
@@ -35,6 +36,8 @@ class ReportTemplates
         'real_estate',
         // The decision metrics: contact coverage, qualification, attribution coverage, cost per outcome and return, from `DecisionMetrics`.
         'decision_metrics',
+        // The ads and the site: which creatives and which tracking links brought the people.
+        'content', 'site', 'sales_funnel',
     ];
 
     /**
@@ -58,11 +61,15 @@ class ReportTemplates
         'team' => ['type' => 'chart', 'metrics' => ['leads', 'contacted', 'qualified', 'interested', 'visits', 'reservations', 'won', 'response_minutes', 'score']],
         'sales_intel' => ['type' => 'card', 'metrics' => SalesIntelligence::FIGURES, 'money_metrics' => ['cpl', 'cost_per_opportunity', 'revenue', 'avg_deal']],
         'sales_breakdown' => ['type' => 'table', 'metrics' => SalesIntelligence::FIGURES, 'money_metrics' => ['cpl', 'cost_per_opportunity', 'revenue', 'avg_deal']],
-        'loss_reasons' => ['type' => 'chart', 'metrics' => []],
+        'loss_reasons' => ['type' => 'chart', 'metrics' => ['count', 'share']],
+        // The sales funnel as one view: the stages with their rates, and why people were lost, from one cohort.
+        'sales_funnel' => ['type' => 'funnel', 'metrics' => ['rate', 'lost', 'cost', 'reasons'], 'money_metrics' => ['cost']],
         'automation_share' => ['type' => 'chart', 'metrics' => ['share', 'events', 'leads', 'tasks', 'takeover_rate', 'estimated_minutes']],
         'quality' => ['type' => 'chart', 'metrics' => ['leads', 'valid', 'contactable', 'engaged', 'qualified', 'appointments', 'won', 'spend', 'cpl', 'cpql', 'cac', 'roas', 'revenue', 'qualified_rate'], 'money_metrics' => ['spend', 'cpl', 'cpql', 'cac', 'roas', 'revenue']],
         'marketing_sales' => ['type' => 'chart', 'metrics' => ['leads', 'qualified', 'won', 'spend', 'cpl', 'cpql', 'cac', 'roas', 'revenue', 'qualified_rate'], 'money_metrics' => ['spend', 'cpl', 'cpql', 'cac', 'roas', 'revenue']],
         'real_estate' => ['type' => 'chart', 'metrics' => ['funnel', 'rates', 'costs', 'sources', 'projects', 'unit_types', 'stage_days', 'stalled', 'losses', 'money', 'confirmed'], 'money_metrics' => ['costs', 'money', 'confirmed']],
+        'content' => ['type' => 'chart', 'metrics' => ['leads', 'qualified', 'won', 'ctr', 'fatigue', 'spend', 'cpql'], 'money_metrics' => ['spend', 'cpql']],
+        'site' => ['type' => 'chart', 'metrics' => ['clicks', 'visitors', 'leads', 'qualified', 'won']],
         'decision_metrics' => ['type' => 'card', 'metrics' => DecisionMetrics::FIGURES, 'money_metrics' => ['cpl', 'cost_per_qualified', 'cost_per_visit', 'cost_per_sale', 'roas', 'spend', 'revenue']],
         'comparison' => ['type' => 'table', 'metrics' => ['leads', 'interested', 'visits', 'reservations', 'won', 'spend', 'cpl', 'cac', 'roas', 'revenue'], 'money_metrics' => ['spend', 'cpl', 'cac', 'roas', 'revenue']],
     ];
@@ -78,7 +85,7 @@ class ReportTemplates
     public const PERIODS = [7, 30, 90, 365];
 
     /** Sections built from engines that cannot be narrowed to a platform: left out rather than shown unfiltered. */
-    public const NOT_BY_PLATFORM = ['attribution', 'automation', 'tracking_health', 'insights', 'recommendations', 'statement', 'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking'];
+    public const NOT_BY_PLATFORM = ['site', 'attribution', 'automation', 'tracking_health', 'insights', 'recommendations', 'statement', 'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking'];
 
     /** Each template: the sections it starts with, in the order they appear. */
     public const TEMPLATES = [
@@ -100,13 +107,13 @@ class ReportTemplates
     ];
 
     /** What a partner's report may never carry, whatever was switched on: the company's own cost and other people's data. */
-    public const NOT_FOR_PARTNERS = ['kpi_cost', 'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking', 'sales_intel', 'sales_breakdown', 'loss_reasons', 'automation_share', 'quality', 'marketing_sales', 'decision_metrics', 'real_estate'];
+    public const NOT_FOR_PARTNERS = ['content', 'site', 'sales_funnel', 'kpi_cost', 'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking', 'sales_intel', 'sales_breakdown', 'loss_reasons', 'automation_share', 'quality', 'marketing_sales', 'decision_metrics', 'real_estate'];
 
     /**
      * Every section's descriptor: what it is and which figures it can carry. Built from SECTIONS so a
      * section can never be missing from it.
      *
-     * @return array<string,array{key:string,type:string,money:bool,metrics:list<string>,money_metrics:list<string>}>
+     * @return array<string,array{key:string,type:string,money:bool,metrics:list<string>,money_metrics:list<string>,by_platform:bool}>
      */
     public static function components(): array
     {
@@ -116,6 +123,7 @@ class ReportTemplates
             'money' => in_array($key, self::MONEY, true),
             'metrics' => self::COMPONENTS[$key]['metrics'] ?? [],
             'money_metrics' => self::COMPONENTS[$key]['money_metrics'] ?? [],
+            'by_platform' => ! in_array($key, self::NOT_BY_PLATFORM, true),
         ]])->all();
     }
 
@@ -137,6 +145,24 @@ class ReportTemplates
         $chosen = array_values(array_filter($known, fn (string $m) => in_array($m, $given, true)));
 
         return $chosen === [] || count($chosen) === count($known) ? null : $chosen;
+    }
+
+    /**
+     * The platforms a component was narrowed to: only real platforms, and none for a section that cannot be narrowed.
+     * `null` means "whatever the report itself shows".
+     *
+     * @param  mixed  $given
+     * @return list<string>|null
+     */
+    public static function cleanPlatforms(string $section, $given): ?array
+    {
+        if (! is_array($given) || in_array($section, self::NOT_BY_PLATFORM, true)) {
+            return null;
+        }
+
+        $chosen = array_values(array_unique(array_filter($given, fn ($p) => is_string($p) && Platform::tryFrom($p) !== null)));
+
+        return $chosen === [] ? null : $chosen;
     }
 
     /** @return list<string> the template's sections in order, then the rest (off) */
@@ -213,12 +239,14 @@ class ReportTemplates
             $seen[$key] = true;
             $days = $row['days'] ?? null;
             $metrics = self::cleanMetrics($key, $row['options']['metrics'] ?? null);
+            $platforms = self::cleanPlatforms($key, $row['options']['platforms'] ?? null);
+            $options = ($metrics !== null ? ['metrics' => $metrics] : []) + ($platforms !== null ? ['platforms' => $platforms] : []);
             $out[] = [
                 'key' => $key,
                 'on' => (bool) ($row['on'] ?? false),
                 'visible_to' => in_array($row['visible_to'] ?? 'public', self::VISIBILITY, true) ? $row['visible_to'] ?? 'public' : 'public',
                 'days' => in_array($days, self::PERIODS, true) ? (int) $days : null,
-            ] + ($metrics !== null ? ['options' => ['metrics' => $metrics]] : []);
+            ] + ($options !== [] ? ['options' => $options] : []);
         }
 
         foreach (self::order($template) as $key) {
@@ -251,7 +279,7 @@ class ReportTemplates
      * The sections a viewer is given, in order: on, permitted for a partner, and visible to the
      * audience. `team` sees everything that is on; `public` does not see what is for the team only.
      *
-     * @return list<array{key:string,days:?int,metrics:?list<string>}>
+     * @return list<array{key:string,days:?int,metrics:?list<string>,platforms:?list<string>}>
      */
     public static function plan(ReportShare $share, string $audience = 'public'): array
     {
@@ -260,7 +288,7 @@ class ReportTemplates
 
         return collect(self::layoutOf($share))
             ->filter(fn (array $row) => ($allowed[$row['key']] ?? false) && ($audience === 'team' || $row['visible_to'] === 'public') && ($partner !== null || ! in_array($row['key'], self::PARTNER_ONLY, true)))
-            ->map(fn (array $row) => ['key' => $row['key'], 'days' => $row['days'], 'metrics' => $row['options']['metrics'] ?? null])
+            ->map(fn (array $row) => ['key' => $row['key'], 'days' => $row['days'], 'metrics' => $row['options']['metrics'] ?? null, 'platforms' => $row['options']['platforms'] ?? null])
             ->values()->all();
     }
 }

@@ -43,6 +43,15 @@ class EnforcePermissions
 
         $refused = $matrix ? ($needs === null || ! $access->has($needs)) : ($needs !== null && in_array($needs, $access->denied, true));
 
+        // The screen's own permission also opens the reads that screen makes (see RoutePermission::alsoGrantedBy).
+        if ($refused && $matrix) {
+            foreach (RoutePermission::alsoGrantedBy($request) as $alternative) {
+                if ($access->has($alternative)) {
+                    $refused = false;
+                }
+            }
+        }
+
         if ($refused) {
             return response()->json([
                 'success' => false,

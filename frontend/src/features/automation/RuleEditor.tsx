@@ -3,13 +3,14 @@ import { useQuery } from '@tanstack/react-query'
 import { Bell, Brackets, Filter, Plus, Workflow, X, Zap } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Input, Modal, OptionPicker } from '@/components/ui'
+import { Button, Input, OptionPicker, Sheet } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { FlowBuilder } from '@/components/automation/FlowBuilder'
 import { LiveMatch } from '@/components/automation/LiveMatch'
 import { DraftTryPanel } from '@/components/automation/DraftTryPanel'
 import type { BoardRule } from '@/components/automation/RuleFlowBoard'
 import { SimulationPanel } from '@/components/automation/SimulationPanel'
+import { RuleStepRail, type RuleStepKey } from '@/components/automation/RuleStepRail'
 import { fetchAssignableUsers, fetchLostReasons } from '@/features/leads'
 import { fetchMessageTemplates } from '@/features/conversations'
 import { CAP_CHOICES, SCHEDULE_TRIGGER, type RuleSchedule, isGroup, type AutomationRule, type AutomationSchema, type RuleAction, type RuleCondition, type RuleConditionItem } from '@/features/automation'
@@ -183,6 +184,10 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
   const [elseActions, setElseActions] = useState<RuleAction[]>(rule?.else_actions ?? [])
   // The same rule, drawn as a path of cards instead of form rows; both edit the one state above.
   const [view, setView] = useState<'form' | 'flow'>('form')
+  // The form shows one named step at a time (event, condition, action, wait); every step stays mounted so nothing typed is lost.
+  const [step, setStep] = useState<RuleStepKey>('event')
+  const STEPS: RuleStepKey[] = ['event', 'condition', 'action', 'wait']
+  const shown = (key: RuleStepKey) => view === 'flow' || step === key
 
   const blankCondition = (): RuleCondition => ({
     field: schema.fields[0],
@@ -309,23 +314,7 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
 
   const valid = name.trim().length > 0 && actions.length > 0 && (!scheduled || conditions.length > 0)
 
-  return (
-    <Modal
-      open
-      onClose={onCancel}
-      size="lg"
-      title={t(rule ? 'automation.editTitle' : 'automation.newTitle')}
-      footer={
-        <>
-          <Button variant="ghost" onClick={onCancel}>
-            {t('common.cancel')}
-          </Button>
-          <Button loading={saving} disabled={!valid} onClick={submit} data-testid="save-rule">
-            {t('common.save')}
-          </Button>
-        </>
-      }
-    >
+  const content = (
       <div className="space-y-5">
         <Input
           label={t('automation.name')}
@@ -346,12 +335,19 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
         />
 
         {/* Who the conditions reach right now: the number updates as the chips change, nothing is sent. */}
-        <div className="sticky top-0 z-10 -mx-1 bg-[var(--color-surface)] px-1 py-1">
+        <div className="sticky top-0 z-10 -mx-1 space-y-1.5 bg-[var(--color-surface)] px-1 py-1">
+          {view === 'form' && (
+            <RuleStepRail
+              draft={{ conditions: conditions.length, actions: actions.length, delayed: actions.filter((a) => Number(a.delay_minutes ?? 0) > 0).length, elseActions: elseActions.length, scheduled }}
+              active={step}
+              onJump={setStep}
+            />
+          )}
           <LiveMatch conditions={conditions} match={conditionMatch} testId="editor-match" />
         </div>
 
         <Step n={1} icon={Zap} title={t('automation.step.trigger')} />
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2" data-step="event" hidden={!shown('event')}>
           {view === 'form' && (
             <OptionPicker
               label={t('automation.whenLabel')}
@@ -383,7 +379,7 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
         </div>
 
         {scheduled && (
-          <div className="grid gap-3 sm:grid-cols-4" data-testid="rule-schedule">
+          <div className="grid gap-3 sm:grid-cols-4" data-testid="rule-schedule" hidden={!shown('event')}>
             <Choice
               label={t('automation.schedule.frequency')}
               testId="schedule-frequency"
@@ -452,7 +448,7 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
           />
         ) : (
           <>
-        <section className="space-y-2">
+        <section className="space-y-2" data-step="condition" hidden={!shown('condition')}>
           <Step n={2} icon={Filter} title={t('automation.step.conditions')} />
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -539,7 +535,7 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
           )}
         </section>
 
-        <section className="space-y-2">
+        <section className="space-y-2" data-step="action" hidden={!shown('action')}>
           <Step n={3} icon={Workflow} title={t('automation.step.action')} hint={t('automation.step.timingHint')} />
           <div className="flex items-center justify-between">
             <h3 className="t-body font-medium">{t('automation.thenLabel')}</h3>
@@ -561,7 +557,7 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
           The otherwise branch. A rule that only ever acts when it matches leaves "if they replied, hand off — else
           send the reminder" as two rules kept in step by hand.
         */}
-        <section className="space-y-2" data-testid="else-branch">
+        <section className="space-y-2" data-testid="else-branch" data-step="wait" hidden={!shown('wait')}>
           <div className="flex items-center justify-between">
             <h3 className="t-body font-medium">{t('automation.elseLabel')}</h3>
             <Button
@@ -587,7 +583,7 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
           messages, follow-ups, scoring — and a person steps in only where a
           rule says Recommend.
         */}
-        <section className="space-y-2">
+        <section className="space-y-2" hidden={!shown('wait')}>
           <Step n={5} icon={Bell} title={t('automation.step.mode')} />
           <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label={t('automation.step.mode')} data-testid="rule-mode">
             {MODES.map((key) => (
@@ -612,7 +608,8 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
         </section>
 
         {/* What the saved version of this rule would have done over the last days; nothing is carried out. */}
-        {view === 'flow' && (
+        <div hidden={!shown('wait')} className="space-y-5" data-testid="rule-preview">
+        {(
           <DraftTryPanel
             board={{ trigger, conditions, condition_match: conditionMatch, actions, else_actions: scheduled ? [] : elseActions, mode: mode as BoardRule['mode'] }}
             payload={{
@@ -626,9 +623,33 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
             }}
           />
         )}
-        {view === 'flow' && rule && <SimulationPanel ruleId={rule.id} />}
+        {rule && <SimulationPanel ruleId={rule.id} />}
+        </div>
       </div>
-    </Modal>
+  )
+
+  // The sheet shows one named step at a time (event, condition, action, wait); the canvas view shows the whole rule.
+  const sheetSteps = (view === 'flow' ? [STEPS[0]] : STEPS).map((key) => ({ key, title: t(`automation.rail.${key}`), body: content }))
+
+  return (
+    <Sheet
+      open
+      onClose={onCancel}
+      wide
+      dots={false}
+      hideDone
+      testId="rule-sheet"
+      title={t(rule ? 'automation.editTitle' : 'automation.newTitle')}
+      steps={sheetSteps}
+      index={view === 'flow' ? 0 : STEPS.indexOf(step)}
+      onIndexChange={(i) => setStep(STEPS[i])}
+      onDone={submit}
+      footerExtra={
+        <Button size="sm" loading={saving} disabled={!valid} onClick={submit} data-testid="save-rule">
+          {t('common.save')}
+        </Button>
+      }
+    />
   )
 }
 

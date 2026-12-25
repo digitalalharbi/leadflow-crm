@@ -43,13 +43,12 @@ test.describe('Roles and permissions', () => {
     for (const shown of ['/dashboard', '/leads', '/campaigns', '/reports']) expect(links).toContain(shown)
     for (const hidden of ['/work', '/follow-ups', '/automation', '/integrations', '/users', '/tracking', '/companies']) expect(links, hidden).not.toContain(hidden)
 
-    // Typing the address of a screen it was not given goes home, not to a wall of errors.
-    await page.goto('/users')
-    await expect(page).not.toHaveURL(/\/users/)
-    await page.goto('/integrations')
-    await expect(page).not.toHaveURL(/\/integrations/)
-    await page.goto('/work')
-    await expect(page).not.toHaveURL(/\/work/)
+    // Typing the address of a screen it was not given says so in one card, with the way to a screen it has.
+    for (const refused of ['/users', '/integrations', '/work']) {
+      await page.goto(refused)
+      await expect(page.getByTestId('route-blocked')).toHaveAttribute('data-from', refused)
+      await expect(page.getByTestId('route-blocked-go')).toBeVisible()
+    }
 
     // And the revenue tab is theirs: spend and revenue are both granted.
     await page.goto('/campaigns')
@@ -70,7 +69,7 @@ test.describe('Roles and permissions', () => {
     for (const hidden of ['/campaigns', '/tracking', '/automation', '/users', '/integrations', '/work']) expect(links, hidden).not.toContain(hidden)
 
     await page.goto('/campaigns')
-    await expect(page).not.toHaveURL(/\/campaigns/)
+    await expect(page.getByTestId('route-blocked')).toHaveAttribute('data-from', '/campaigns')
 
     // The dashboard carries no revenue tile.
     await page.goto('/dashboard')
@@ -217,13 +216,15 @@ test.describe('Roles and permissions', () => {
     await page.getByRole('button', { name: 'إضافة مستخدم' }).click()
     await page.getByLabel('الاسم', { exact: false }).first().fill('عميل جديد')
     await page.locator('input[type=email]').fill('newclient@e2e.test')
+    // The invitation is three named steps: who, then access (role and projects).
+    await page.getByTestId('user-sheet-next').click()
     await choose(page, 'user-role', { key: 'client_viewer' })
 
     await expect(page.getByTestId('user-projects-none')).toBeVisible()
     await page.getByTestId('user-projects').getByRole('button', { name: ALPHA.projects[2] }).click()
     await expect(page.getByTestId('user-projects-none')).toHaveCount(0)
     // Nobody types a password for anyone: the client is invited, and chooses their own from the emailed link.
-    await page.getByTestId('user-form-submit').click()
+    await page.getByTestId('user-sheet-done').click()
     await expect(page.getByTestId('invitation-newclient@e2e.test')).toBeVisible()
 
     const invite = linkFromEmail('newclient@e2e.test', 'invite')

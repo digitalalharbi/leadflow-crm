@@ -47,7 +47,7 @@ export function LiveMatch({ conditions, match, ruleId, testId = 'live-match' }: 
         {data ? `${fmt(data.count)}${data.capped ? '+' : ''}` : '—'}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[0.875rem] font-semibold">{t('automation.designer.matchNow')}</span>
+        <span className="block truncate text-[0.875rem] font-semibold" title={t('automation.designer.matchNow')}>{t('automation.designer.matchNow')}</span>
         <span className="relative mt-1 block h-1.5 overflow-hidden rounded-full bg-[var(--color-border)]" aria-hidden>
           <span className="absolute inset-y-0 start-0 rounded-full bg-[var(--brand)] transition-all" style={{ width: `${share ?? 0}%` }} />
         </span>

@@ -1,10 +1,13 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { Activity, ChevronDown, Clock, Layers } from 'lucide-react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Activity, ChevronDown, Clock, Layers, RotateCcw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Card, CardBody, EmptyState, ErrorState, MetricPill, SkeletonCards } from '@/components/ui'
+import { ActionPill } from './ActionPill'
+import { Button, Card, CardBody, EmptyState, ErrorState, MetricPill, Sheet, SkeletonCards } from '@/components/ui'
+import { useUi } from '@/stores/ui'
+import { useApiError } from '@/hooks/useApiError'
 import { FilterChips, Hint } from '@/components/boards'
-import { apiGet } from '@/lib/api'
+import { apiGet, apiPost } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { formatLastSeen, formatNumber } from '@/lib/format'
 
@@ -71,7 +74,21 @@ export function QueueBoard() {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   const [queue, setQueue] = useState('')
+  const [onlyDay, setOnlyDay] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
+  const [retrying, setRetrying] = useState<FailedClass | null>(null)
+  const queryClient = useQueryClient()
+  const toast = useUi((s) => s.toast)
+  const translateError = useApiError()
+  const retry = useMutation({
+    mutationFn: (c: FailedClass) => apiPost<{ retried: number }>('/super-admin/queue-health/retry', { queue: c.queue, job: c.job, confirm: true }),
+    onSuccess: (res) => {
+      toast(t('queueBoard.retried', { count: res.retried }), 'success')
+      setRetrying(null)
+      void queryClient.invalidateQueries({ queryKey: ['platform-queue-health'] })
+    },
+    onError: (caught) => toast(translateError(caught), 'error'),
+  })
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['platform-queue-health'],
@@ -91,15 +108,15 @@ export function QueueBoard() {
   }
 
   const deepest = Math.max(1, ...data.queues.map((q) => q.waiting ?? 0))
-  const classes = data.classes.filter((c) => !queue || c.queue === queue)
+  const classes = data.classes.filter((c) => (!queue || c.queue === queue) && (!onlyDay || c.count_24h > 0))
   const heartbeat = data.worker_heartbeat_age_seconds
   const heartbeatTone: Tone = heartbeat === null ? 'muted' : heartbeat <= 600 ? 'success' : 'danger'
 
   return (
     <div className="space-y-4" data-testid="queue-board">
       <div className="flex flex-wrap gap-2" data-testid="queue-pills">
-        <MetricPill icon={Activity} tone={data.totals.failed_24h > 0 ? 'bad' : 'good'} label={t('queueBoard.failed24')} testId="queue-failed-24h" value={formatNumber(data.totals.failed_24h, lang)} />
-        <MetricPill icon={Layers} label={t('queueBoard.classes')} testId="queue-classes" value={formatNumber(data.totals.classes, lang)} />
+        <ActionPill icon={Activity} tone={data.totals.failed_24h > 0 ? 'bad' : 'good'} label={t('queueBoard.failed24')} pressed={onlyDay} onPress={() => setOnlyDay(!onlyDay)} testId="queue-failed-24h" value={formatNumber(data.totals.failed_24h, lang)} />
+        <ActionPill icon={Layers} label={t('queueBoard.classes')} pressed={!onlyDay && !queue} onPress={() => { setOnlyDay(false); setQueue('') }} testId="queue-classes" value={formatNumber(data.totals.classes, lang)} />
         <MetricPill icon={Clock} tone={heartbeatTone === 'success' ? 'good' : heartbeatTone === 'danger' ? 'bad' : 'neutral'} label={t('queueBoard.worker')} testId="queue-heartbeat" value={age(heartbeat)} />
         <Hint text={t('queueBoard.workerHint')} />
       </div>
@@ -177,6 +194,9 @@ export function QueueBoard() {
                   </button>
                   {expanded && (
                     <CardBody className="space-y-2 border-t border-[var(--color-line)]" data-testid={`queue-drill-${c.job}`}>
+                      <Button size="sm" variant="secondary" icon={<RotateCcw className="size-4" />} onClick={() => setRetrying(c)} data-testid={`queue-retry-${c.job}`}>
+                        {t('queueBoard.retry')}
+                      </Button>
                       {c.recent.map((r, i) => (
                         <div key={i} className="rounded-xl bg-[var(--color-surface-muted)] px-3 py-2">
                           <p className="t-caption tabular-nums">{formatLastSeen(r.failed_at, lang)}</p>
@@ -191,6 +211,16 @@ export function QueueBoard() {
           })}
         </ul>
       )}
+      <Sheet
+        open={retrying !== null}
+        onClose={() => setRetrying(null)}
+        title={t('queueBoard.retryTitle')}
+        steps={[{ key: 'confirm', title: retrying?.job ?? '', body: <p className="text-[0.9375rem]" data-testid="queue-retry-confirm">{t('queueBoard.retryBody', { queue: retrying?.queue ?? '' })}</p> }]}
+        doneLabel={t('queueBoard.retryDone')}
+        busy={retry.isPending}
+        onDone={() => retrying && retry.mutate(retrying)}
+        testId="queue-retry-sheet"
+      />
     </div>
   )
 }

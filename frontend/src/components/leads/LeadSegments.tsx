@@ -15,9 +15,11 @@ type SegmentKey =
   | 'needs_human' | 'no_reply' | 'high_value' | 'new_today' | 'qualified' | 'stalled' | 'interested'
   | 'mine_today' | 'hot_unassigned' | 'due_today' | 'no_reply_48h'
 
-type Counts = Record<SegmentKey, number>
+export type SegmentCounts = Record<SegmentKey, number>
+type Counts = SegmentCounts
+export type { SegmentKey }
 
-const SEGMENTS: Array<{ key: SegmentKey; Icon: LucideIcon; apply: Partial<LeadFilters> }> = [
+export const SEGMENTS: Array<{ key: SegmentKey; Icon: LucideIcon; apply: Partial<LeadFilters> }> = [
   { key: 'all', Icon: Users2, apply: {} },
   { key: 'mine_today', Icon: CalendarCheck, apply: { view: 'mine_today' } },
   { key: 'hot_unassigned', Icon: Flame, apply: { view: 'hot_unassigned' } },
@@ -39,10 +41,10 @@ const SEGMENTS: Array<{ key: SegmentKey; Icon: LucideIcon; apply: Partial<LeadFi
 ]
 
 /** The four lists added with the card board; their words live in their own namespace. */
-const NEW_KEYS: SegmentKey[] = ['mine_today', 'hot_unassigned', 'due_today', 'no_reply_48h']
+export const NEW_KEYS: SegmentKey[] = ['mine_today', 'hot_unassigned', 'due_today', 'no_reply_48h']
 
 /** Everything a segment can set, so choosing one clears the others. */
-const CLEARED: Partial<LeadFilters> = {
+export const CLEARED: Partial<LeadFilters> = {
   priority: undefined,
   temperature: undefined,
   awaiting_contact: undefined,
@@ -70,7 +72,7 @@ function activeFilters(filters: LeadFilters): Partial<LeadFilters> {
   )
 }
 
-function isActive(key: SegmentKey, filters: LeadFilters): boolean {
+export function isActive(key: SegmentKey, filters: LeadFilters): boolean {
   const on = {
     priority: Boolean(filters.priority),
     hot: filters.view === 'hot',
@@ -184,7 +186,7 @@ export function LeadSegments({
  * The lists a person keeps for themselves. Pressing one sets exactly the
  * filters it was saved with; the bookmark saves whatever is set right now.
  */
-function SavedViews({ filters, onChange }: { filters: LeadFilters; onChange: (next: Partial<LeadFilters>) => void }) {
+export function SavedViews({ filters, onChange }: { filters: LeadFilters; onChange: (next: Partial<LeadFilters>) => void }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [naming, setNaming] = useState(false)

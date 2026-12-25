@@ -224,6 +224,47 @@ class FollowUpController extends Controller
         return ApiResponse::success(['follow_up' => new FollowUpResource($followUp->fresh(['lead', 'assignee']))]);
     }
 
+    /**
+     * Put a chosen set of calls off together, with one reason: the way out of a backlog of late calls that nobody can
+     * clear one by one. The caller names the calls (at most one page of them); each is looked up through the same
+     * visibility scope and policy a single postpone goes through, so a rep moves only their own and another workspace's
+     * ids are simply not found. What was moved and what was skipped are both counted back.
+     */
+    public function bulkPostpone(Request $request)
+    {
+        $this->authorize('viewAny', FollowUp::class);
+
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['string', 'max:64'],
+            'due_at' => ['required', 'date', 'after:now'],
+            'reason' => ['required', Rule::in(self::SNOOZE_REASONS)],
+        ]);
+
+        $moved = 0;
+
+        FollowUp::query()->visibleTo($request->user())->pending()->whereIn('uuid', array_values(array_unique($data['ids'])))->with('lead')->get()
+            ->each(function (FollowUp $followUp) use ($request, $data, &$moved) {
+                if (! $request->user()->can('update', $followUp)) {
+                    return;
+                }
+
+                $previous = $followUp->due_at;
+
+                DB::transaction(function () use ($followUp, $data, $request, $previous) {
+                    $followUp->update(['due_at' => $data['due_at']]);
+                    $this->refreshLeadNextFollowUp($followUp->lead);
+                    $this->activities->log($followUp->lead, ActivityType::NoteAdded, $request->user(), 'تأجيل المتابعة', [
+                        'snooze' => true, 'bulk' => true, 'reason' => $data['reason'],
+                        'from' => $previous?->toIso8601String(), 'to' => $followUp->fresh()->due_at->toIso8601String(),
+                    ]);
+                });
+                $moved++;
+            });
+
+        return ApiResponse::success(['moved' => $moved, 'skipped' => count(array_unique($data['ids'])) - $moved]);
+    }
+
     public function destroy(Request $request, string $uuid)
     {
         $followUp = FollowUp::where('uuid', $uuid)->firstOrFail();

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Ban, Search, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Badge, Button, Card, CardBody, CardHeader, EmptyState, Input, ChoiceSelect, Skeleton } from '@/components/ui'
+import { Badge, BoardCard, BoardGrid, Button, Card, CardBody, CardHeader, EmptyState, Input, ChoiceSelect, Skeleton } from '@/components/ui'
 import { addSuppression, fetchSuppressions, removeSuppression, type SuppressionChannel } from '@/features/suppressions'
 import { useApiError } from '@/hooks/useApiError'
 import { useDebounced } from '@/hooks/useDebounced'
@@ -80,27 +80,32 @@ export function SuppressionsPanel() {
         ) : (
           <>
             <p className="t-caption" data-testid="suppression-total">{t('suppressions.total', { count: list.data?.total ?? 0 })}</p>
-            <ul className="divide-y divide-[var(--color-line)] rounded-xl border border-[var(--color-line)]" data-testid="suppression-list">
+            <BoardGrid as="ul" fill min="16rem" testId="suppression-list">
               {list.data?.data.map((row) => (
-                <li key={row.id} className="flex flex-wrap items-center gap-2 px-3 py-2" data-testid="suppression-row">
-                  <Badge tone="neutral">{t(`suppressions.channels.${row.channel}`)}</Badge>
-                  <span className="min-w-0 flex-1 truncate font-medium tabular" dir="ltr">{row.value}</span>
-                  <Badge tone={row.reason === 'manual' ? 'info' : 'warning'}>{t(`suppressions.reasons.${row.reason}`)}</Badge>
-                  {row.note && <span className="t-caption max-w-[16rem] truncate">{row.note}</span>}
-                  {row.created_at && <span className="t-caption">{formatLastSeen(row.created_at, i18n.language)}</span>}
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    icon={<Trash2 className="size-3.5" />}
-                    loading={remove.isPending && remove.variables === row.id}
-                    onClick={() => { if (window.confirm(t('suppressions.confirmRemove', { value: row.value }))) remove.mutate(row.id) }}
-                    data-testid="suppression-remove"
-                  >
-                    {t('suppressions.remove')}
-                  </Button>
-                </li>
+                <BoardCard
+                  key={row.id}
+                  as="li"
+                  testId="suppression-row"
+                  tone={row.reason === 'manual' ? 'brand' : 'warn'}
+                  icon={Ban}
+                  title={row.value}
+                  subtitle={[row.note, row.created_at ? formatLastSeen(row.created_at, i18n.language) : null].filter(Boolean).join(' · ') || '—'}
+                  badge={<span className="flex shrink-0 gap-1"><Badge tone="neutral">{t(`suppressions.channels.${row.channel}`)}</Badge><Badge tone={row.reason === 'manual' ? 'info' : 'warning'}>{t(`suppressions.reasons.${row.reason}`)}</Badge></span>}
+                  foot={(
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      icon={<Trash2 className="size-3.5" />}
+                      loading={remove.isPending && remove.variables === row.id}
+                      onClick={() => { if (window.confirm(t('suppressions.confirmRemove', { value: row.value }))) remove.mutate(row.id) }}
+                      data-testid="suppression-remove"
+                    >
+                      {t('suppressions.remove')}
+                    </Button>
+                  )}
+                />
               ))}
-            </ul>
+            </BoardGrid>
           </>
         )}
       </CardBody>

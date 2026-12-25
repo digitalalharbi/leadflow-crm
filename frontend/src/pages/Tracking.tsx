@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { HOME } from '@/lib/routes'
-import { Navigate } from 'react-router-dom'
+import { RouteBlocked } from '@/components/auth/RouteBlocked'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -84,7 +84,7 @@ export function TrackingPage() {
   })
 
   // Money and attribution: the people who may read reports, as in the navigation and the API.
-  if (!canSee) return <Navigate to={HOME} replace />
+  if (!canSee) return <RouteBlocked from="/tracking" to={HOME} />
 
   const links = data?.links ?? []
 
@@ -138,6 +138,7 @@ export function TrackingPage() {
                 canMoney={can.has(user, 'revenue.view')}
                 canEdit={canEdit}
                 actionsFor={actionsFor}
+                onOpenAnalytics={setAnalyticsId}
                 quick={canEdit ? <QuickLink onMore={(p) => openWizard(p.channel, p.name)} onMade={(l) => setAnalyticsId(l.id)} /> : undefined}
               />
               {links.length === 0 && quick.length > 0 && canEdit && (

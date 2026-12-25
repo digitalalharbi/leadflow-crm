@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Access\Permissions;
 use App\Domain\Messaging\EmailGallery;
 use App\Domain\Messaging\TemplateLibrary;
 use App\Enums\LeadStatus;
@@ -259,10 +260,17 @@ class MessageTemplateController extends Controller
      */
     public function preview(Request $request, LeadEmailDraft $drafts)
     {
-        $this->authorize('create', MessageTemplate::class);
+        // A preview changes nothing and sends nothing: whoever reads the saved messages may see how a draft reads.
+        // Naming a lead fills the draft with that lead's facts, so it is allowed only for a lead this person may see.
+        $this->authorize('viewAny', MessageTemplate::class);
         $data = $this->draftInput($request);
 
         $lead = filled($data['lead_uuid'] ?? null) ? Lead::where('uuid', $data['lead_uuid'])->firstOrFail() : null;
+        if ($lead) {
+            // A lead's name and facts fill the draft: that needs the right to see leads, not only the studio's.
+            abort_unless(Permissions::has($request->user(), 'leads.view'), 403);
+            $this->authorize('view', $lead);
+        }
 
         return ApiResponse::success($drafts->render($data, $lead, $request->user()));
     }
@@ -270,9 +278,14 @@ class MessageTemplateController extends Controller
     /** The WhatsApp message as it will read, through the same renderer that fills it for a customer. Nothing is sent. */
     public function previewText(Request $request, LeadEmailDraft $drafts)
     {
-        $this->authorize('create', MessageTemplate::class);
+        $this->authorize('viewAny', MessageTemplate::class);
         $data = $request->validate(['body' => ['required', 'string', 'max:'.config('services.whatsapp.max_body_length')], 'lead_uuid' => ['nullable', 'uuid']]);
         $lead = filled($data['lead_uuid'] ?? null) ? Lead::where('uuid', $data['lead_uuid'])->firstOrFail() : null;
+        if ($lead) {
+            // A lead's name and facts fill the draft: that needs the right to see leads, not only the studio's.
+            abort_unless(Permissions::has($request->user(), 'leads.view'), 403);
+            $this->authorize('view', $lead);
+        }
 
         return ApiResponse::success(['body' => $drafts->renderText($data['body'], $lead, $request->user())]);
     }

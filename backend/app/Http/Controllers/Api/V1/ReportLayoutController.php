@@ -37,9 +37,11 @@ class ReportLayoutController extends Controller
             'layout.*.on' => ['required', 'boolean'],
             'layout.*.visible_to' => ['sometimes', Rule::in(ReportTemplates::VISIBILITY)],
             'layout.*.days' => ['sometimes', 'nullable', Rule::in(ReportTemplates::PERIODS)],
-            'layout.*.options' => ['sometimes', 'nullable', 'array:metrics'],
+            'layout.*.options' => ['sometimes', 'nullable', 'array:metrics,platforms'],
             'layout.*.options.metrics' => ['sometimes', 'nullable', 'array', 'max:20'],
             'layout.*.options.metrics.*' => ['string', 'max:32'],
+            'layout.*.options.platforms' => ['sometimes', 'nullable', 'array', 'max:12'],
+            'layout.*.options.platforms.*' => ['string', 'max:32'],
             'compare' => ['sometimes', 'boolean'],
             'days' => ['sometimes', 'integer', 'min:1', 'max:365'],
         ]);

@@ -298,5 +298,165 @@
     "owner": "مسار التقارير",
     "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
     "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
+  },
+  "/inbox#conversations": {
+    "pr": "#591 #624 #629 #631 #635 #656",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/before-inbox-*.png / after-inbox-*.png / final-*.png / stress-light-inbox-390.png",
+    "interaction": "ConversationsBoard.test.tsx, ContactTimeline.test.tsx, ContextPanel.test.tsx; InboxLateChipTest",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا تحقق حي؛ لا E2E محلية"
+  },
+  "/inbox#approvals": {
+    "pr": "#591 #624",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/after-inbox-tab-approvals-390/1440.png",
+    "interaction": "ApprovalsBoard عبر Centre.test.tsx؛ الموافقة بشرية والمعاينة قبل الاعتماد",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا تحقق حي؛ لا E2E محلية"
+  },
+  "/inbox#studio": {
+    "pr": "#591 #637",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/after-emails-*.png",
+    "interaction": "EmailStudio/مكتبة القوالب: messaging.test.tsx، TemplateLibrary.test.tsx",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا لقطة مستقلة للمحرر"
+  },
+  "/inbox#campaigns": {
+    "pr": "#634 #627",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/stress-*: حملات بجمهور 1,234,567 وقالب معطّل (لا قبل/بعد مستقل)",
+    "interaction": "CampaignSteps.test.tsx؛ CampaignFollowUpStepsTest (مسودات فقط، لا إرسال)؛ MessageCampaignTest",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا قبل/بعد مستقل"
+  },
+  "/inbox#whatsapp": {
+    "pr": "#626 #637",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/after3-inbox-tab-whatsapp-390/1440.png",
+    "interaction": "WhatsappCentre.test.tsx، WhatsappTemplateGallery.test.tsx؛ ChannelFunnelTest (عزل المستأجر)",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا تحقق حي؛ لا E2E محلية"
+  },
+  "/inbox#delivery": {
+    "pr": "#627",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/after3-emails-tab-delivery-390/1440.png",
+    "interaction": "MailboxStatus.test.tsx، DeliveryHealth.test.tsx؛ ChannelFunnelTest",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا تحقق حي؛ لا E2E محلية"
+  },
+  "/inbox#log": {
+    "pr": "#591",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/—",
+    "interaction": "لا اختبار مخصص لهذا التبويب في هذه الجولة",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا قبل/بعد ولا اختبار مخصص"
+  },
+  "/inbox#templates": {
+    "pr": "#591 #637",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/after-emails-*.png",
+    "interaction": "messaging.test.tsx (القوالب بلا متغيرات خام)",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا تحقق حي؛ لا E2E محلية"
+  },
+  "/inbox#library": {
+    "pr": "#637",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/لا لقطة مستقلة",
+    "interaction": "TemplateLibrary.test.tsx",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا قبل/بعد مستقل"
+  },
+  "/inbox#gallery": {
+    "pr": "#591",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/لا لقطة مستقلة",
+    "interaction": "EmailGallery عبر EmailGalleryAndCampaignResultsTest",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا قبل/بعد مستقل"
+  },
+  "/emails#conversations": {
+    "pr": "#591 #624 #629 #631 #635 #656",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/before-inbox-*.png / after-inbox-*.png / final-*.png / stress-light-inbox-390.png",
+    "interaction": "ConversationsBoard.test.tsx, ContactTimeline.test.tsx, ContextPanel.test.tsx; InboxLateChipTest",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا تحقق حي؛ لا E2E محلية"
+  },
+  "/emails#approvals": {
+    "pr": "#591 #624",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/after-inbox-tab-approvals-390/1440.png",
+    "interaction": "ApprovalsBoard عبر Centre.test.tsx؛ الموافقة بشرية والمعاينة قبل الاعتماد",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا تحقق حي؛ لا E2E محلية"
+  },
+  "/emails#studio": {
+    "pr": "#591 #637",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/after-emails-*.png",
+    "interaction": "EmailStudio/مكتبة القوالب: messaging.test.tsx، TemplateLibrary.test.tsx",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا لقطة مستقلة للمحرر"
+  },
+  "/emails#campaigns": {
+    "pr": "#634 #627",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/stress-*: حملات بجمهور 1,234,567 وقالب معطّل (لا قبل/بعد مستقل)",
+    "interaction": "CampaignSteps.test.tsx؛ CampaignFollowUpStepsTest (مسودات فقط، لا إرسال)؛ MessageCampaignTest",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا قبل/بعد مستقل"
+  },
+  "/emails#whatsapp": {
+    "pr": "#626 #637",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/after3-inbox-tab-whatsapp-390/1440.png",
+    "interaction": "WhatsappCentre.test.tsx، WhatsappTemplateGallery.test.tsx؛ ChannelFunnelTest (عزل المستأجر)",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا تحقق حي؛ لا E2E محلية"
+  },
+  "/emails#delivery": {
+    "pr": "#627",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/after3-emails-tab-delivery-390/1440.png",
+    "interaction": "MailboxStatus.test.tsx، DeliveryHealth.test.tsx؛ ChannelFunnelTest",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا تحقق حي؛ لا E2E محلية"
+  },
+  "/emails#log": {
+    "pr": "#591",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/—",
+    "interaction": "لا اختبار مخصص لهذا التبويب في هذه الجولة",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا قبل/بعد ولا اختبار مخصص"
+  },
+  "/emails#templates": {
+    "pr": "#591 #637",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/after-emails-*.png",
+    "interaction": "messaging.test.tsx (القوالب بلا متغيرات خام)",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا تحقق حي؛ لا E2E محلية"
+  },
+  "/emails#library": {
+    "pr": "#637",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/لا لقطة مستقلة",
+    "interaction": "TemplateLibrary.test.tsx",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا قبل/بعد مستقل"
+  },
+  "/emails#gallery": {
+    "pr": "#591",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/لا لقطة مستقلة",
+    "interaction": "EmailGallery عبر EmailGalleryAndCampaignResultsTest",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا قبل/بعد مستقل"
   }
 }

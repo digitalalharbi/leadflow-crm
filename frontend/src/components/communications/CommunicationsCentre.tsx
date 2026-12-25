@@ -18,15 +18,15 @@ import { useMailboxReturn } from '@/hooks/useMailboxReturn'
 import { can, useAuth } from '@/stores/auth'
 
 /** The pages of the centre; the three kinds of saved message share one tab, told apart by a chip row inside it. */
-const PAGES = ['conversations', 'approvals', 'studio', 'campaigns', 'whatsapp', 'delivery', 'log'] as const
-type Page = (typeof PAGES)[number]
-const STUDIO = ['templates', 'library', 'gallery'] as const
-type Studio = (typeof STUDIO)[number]
+const TABS = ['conversations', 'approvals', 'studio', 'campaigns', 'whatsapp', 'delivery', 'log'] as const
+type Page = (typeof TABS)[number]
+const STUDIO_TABS = ['templates', 'library', 'gallery'] as const
+type Studio = (typeof STUDIO_TABS)[number]
 
 /** Older links (`/emails?tab=library`) keep working: a studio kind names the studio tab and the kind inside it. */
 function resolve(requested: string | null, fallback: Page): { page: Page; studio: Studio } {
-  if ((STUDIO as readonly string[]).includes(requested ?? '')) return { page: 'studio', studio: requested as Studio }
-  if ((PAGES as readonly string[]).includes(requested ?? '')) return { page: requested as Page, studio: 'templates' }
+  if ((STUDIO_TABS as readonly string[]).includes(requested ?? '')) return { page: 'studio', studio: requested as Studio }
+  if ((TABS as readonly string[]).includes(requested ?? '')) return { page: requested as Page, studio: 'templates' }
 
   return { page: fallback, studio: 'templates' }
 }
@@ -81,7 +81,7 @@ export function CommunicationsCentre({ landing }: { landing: Page }) {
             testId="studio-kind"
             value={studio}
             onChange={(key) => setParams({ tab: key }, { replace: true })}
-            options={STUDIO.map((key) => ({ key, label: t(`centre.studio.${key}`) }))}
+            options={STUDIO_TABS.map((key) => ({ key, label: t(`centre.studio.${key}`) }))}
           />
           {studio === 'library' ? <TemplateLibrary /> : studio === 'gallery' ? <EmailGallery /> : <EmailStudio />}
         </div>

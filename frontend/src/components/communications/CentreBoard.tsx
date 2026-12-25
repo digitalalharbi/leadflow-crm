@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, CircleSlash, FileCheck2, Inbox as InboxIcon, Mail, Megaphone, MessageCircle, Send, ShieldQuestion, UserRoundX } from 'lucide-react'
+import { AlertTriangle, Check, CircleSlash, FileCheck2, Inbox as InboxIcon, Mail, Megaphone, MessageCircle, Send, ShieldQuestion, UserRoundX } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Hint } from '@/components/boards/Hint'
+import { BoardCard } from '@/components/ui/BoardCard'
+import { TONE_COLOR, type Tone } from '@/components/visual/tones'
 import { spanOf } from '@/components/inbox/SlaClock'
 import { fetchCentre, type CentreCard, type CentreCardKey, type CentreTone } from '@/features/communications'
 import { SendRules } from '@/components/communications/SendRules'
@@ -13,8 +14,7 @@ const ICON: Record<CentreCardKey, LucideIcon> = {
   waiting: InboxIcon, unassigned: UserRoundX, approvals: FileCheck2, placing: ShieldQuestion, failed: CircleSlash,
   campaigns: Megaphone, reviews: AlertTriangle, whatsapp: MessageCircle, email: Mail,
 }
-const TONE: Record<CentreTone, string> = { ok: 'var(--color-success)', attention: 'var(--color-warning)', blocked: 'var(--color-danger)' }
-const MARK: Record<CentreCard['channel'], string> = { all: 'var(--brand)', whatsapp: 'var(--color-status-won)', email: 'var(--color-status-new)' }
+const TONE: Record<CentreTone, Tone> = { ok: 'good', attention: 'warn', blocked: 'bad' }
 
 /**
  * The communications centre in one board. What needs a person is a card in the automation board's logic: a head with the
@@ -67,46 +67,28 @@ function useHappened() {
 }
 
 function AskCard({ card }: { card: CentreCard }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const happened = useHappened()
-  const Icon = ICON[card.key]
-  const Arrow = i18n.dir() === 'rtl' ? ArrowLeft : ArrowRight
   const tone = TONE[card.tone]
-  const tint = `color-mix(in srgb, ${tone} 12%, transparent)`
 
   return (
-    <article
-      className="flex min-w-0 flex-[1_1_16rem] flex-col gap-2 rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3"
-      data-testid={`centre-card-${card.key}`}
-      data-tone={card.tone}
-    >
-      <header className="flex min-w-0 items-center gap-2">
-        <span className="grid size-8 shrink-0 place-items-center rounded-full" style={{ background: `color-mix(in srgb, ${MARK[card.channel]} 16%, transparent)`, color: MARK[card.channel] }} aria-hidden>
-          <Icon className="size-4" />
-        </span>
-        <span className="min-w-0 flex-1 truncate font-semibold" title={t(`centre.card.${card.key}`)}>{t(`centre.card.${card.key}`)}</span>
-        {card.key === 'email' && (
-          <Hint text={t('channels.cap.replies')} />
-        )}
-        <span className="tabular text-[1.375rem] font-extrabold leading-none" style={{ color: tone }} data-testid={`centre-count-${card.key}`}>{card.count ?? '—'}</span>
-      </header>
-      <div className="grid grid-cols-[1fr_auto_1fr] items-stretch gap-1.5">
-        <div className="rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] p-2 text-[0.8125rem] leading-snug text-[var(--color-ink-muted)]" data-testid={`centre-happened-${card.key}`}>
-          {happened(card)}
-        </div>
-        <Arrow className="size-4 self-center text-[var(--color-ink-subtle)]" aria-hidden />
-        <div className="flex items-start gap-1 rounded-[var(--radius-control)] p-2 text-[0.8125rem] font-medium leading-snug" style={{ background: tint }} data-testid={`centre-required-${card.key}`}>
-          <Send className="mt-0.5 size-3.5 shrink-0 scale-x-[-1]" style={{ color: tone }} aria-hidden />
-          <span className="min-w-0">{card.required ? t(`centre.required.${card.required.code}`) : '—'}</span>
-        </div>
-      </div>
-      <div className="mt-auto flex items-center gap-2 pt-0.5 text-[0.8125rem] font-semibold">
-        <Link to={card.to} className="pressable inline-flex h-8 items-center rounded-full px-3" style={{ background: tone, color: '#fff' }} data-testid={`centre-open-${card.key}`}>
+    <BoardCard
+      testId={`centre-card-${card.key}`}
+      title={t(`centre.card.${card.key}`)}
+      icon={ICON[card.key]}
+      tone={tone}
+      figure={<span data-testid={`centre-count-${card.key}`}>{card.count ?? '—'}</span>}
+      what={<span data-testid={`centre-happened-${card.key}`}>{happened(card)}</span>}
+      decision={<span data-testid={`centre-required-${card.key}`}>{card.required ? t(`centre.required.${card.required.code}`) : '—'}</span>}
+      decisionIcon={Send}
+      foot={(
+        <Link to={card.to} className="pressable inline-flex h-8 items-center rounded-full px-3 text-white" style={{ background: TONE_COLOR[tone] }} data-testid={`centre-open-${card.key}`}>
           {t(`centre.open.${card.key}`)}
         </Link>
-        {card.required && <span className="ms-auto truncate text-[var(--color-ink-subtle)]">{t(`centre.actor.${card.required.actor}`)}</span>}
-      </div>
-    </article>
+      )}
+      meta={card.required ? t(`centre.actor.${card.required.actor}`) : undefined}
+      className="flex-[1_1_16rem]"
+    />
   )
 }
 

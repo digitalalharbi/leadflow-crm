@@ -48,7 +48,7 @@ describe('communications centre', () => {
   it('asks in decision cards, with the late one marked, and folds what is fine into a chip', async () => {
     render(wrap(<CentreBoard />))
     const waiting = await screen.findByTestId('centre-card-waiting')
-    expect(waiting).toHaveAttribute('data-tone', 'blocked')
+    expect(waiting).toHaveAttribute('data-tone', 'bad')
     expect(screen.getByTestId('centre-count-waiting')).toHaveTextContent('4')
     // The oldest wait is 3000 minutes: two days, said as days and not as a number of minutes.
     expect(screen.getByTestId('centre-happened-waiting')).toHaveTextContent('2 يوم')

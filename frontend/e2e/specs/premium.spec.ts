@@ -39,7 +39,7 @@ test.describe('Leads', () => {
 
     // As many rows as the chip said (the page size is larger than this list).
     expect(count).toBeLessThanOrEqual(25)
-    await expect(page.getByTestId('leads-table-scroller').locator('tbody tr')).toHaveCount(count)
+    await expect(page.getByTestId('lead-row')).toHaveCount(count)
 
     await page.getByTestId('segment-all').click()
     await expect(page.getByTestId('segment-all')).toHaveAttribute('aria-pressed', 'true')

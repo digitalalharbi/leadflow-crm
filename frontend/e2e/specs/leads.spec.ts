@@ -12,7 +12,7 @@ test.describe('Leads list', () => {
   test('lists leads with the columns a rep scans', async ({ page }) => {
     await gotoLeads(page)
 
-    await expect(page.locator('table tbody tr').first()).toBeVisible()
+    await expect(page.getByTestId('lead-row').first()).toBeVisible()
 
     // The redesign merged phone into the identity column — a name and a number
     // are one fact about one person, and two columns made the eye cross the
@@ -22,7 +22,7 @@ test.describe('Leads list', () => {
       await expect(page.getByRole('columnheader', { name: header })).toBeVisible()
     }
 
-    await expect(page.locator('table tbody tr').first()).toContainText('+9665')
+    await expect(page.getByTestId('lead-row').first()).toContainText('+9665')
   })
 
   test('opens with a picture of the leads, and a search redraws it', async ({ page }) => {
@@ -47,7 +47,7 @@ test.describe('Leads list', () => {
     await page.getByTestId('lead-search').fill(LEADS.search)
 
     await expect(page.getByRole('link', { name: LEADS.search })).toBeVisible()
-    await expect(page.locator('table tbody tr')).toHaveCount(1)
+    await expect(page.getByTestId('lead-row')).toHaveCount(1)
   })
 
   test('search finds a lead by a locally formatted phone number', async ({ page }) => {
@@ -70,7 +70,7 @@ test.describe('Leads list', () => {
   test('the status filter narrows the list', async ({ page }) => {
     await gotoLeads(page)
 
-    const before = await page.locator('table tbody tr').count()
+    const before = await page.getByTestId('lead-row').count()
 
     // The controls live behind the filter toggle now; the chips are what stays
     // on screen once something is applied.
@@ -79,7 +79,7 @@ test.describe('Leads list', () => {
     await waitForLeadsTable(page)
 
     await expect(async () => {
-      const rows = page.locator('table tbody tr')
+      const rows = page.getByTestId('lead-row')
       expect(await rows.count()).toBeLessThan(before)
       // Every visible row is actually won. The badge appears twice per row —
       // a column on wide screens, an inline badge on phones — so count rather
@@ -110,13 +110,13 @@ test.describe('Leads list', () => {
     const next = page.getByRole('button', { name: 'التالي' })
     await expect(next).toBeEnabled()
 
-    const firstPageTop = await page.locator('table tbody tr').first().textContent()
+    const firstPageTop = await page.getByTestId('lead-row').first().textContent()
 
     await next.click()
     await waitForLeadsTable(page)
 
     await expect(page.getByText('2 / 2')).toBeVisible()
-    expect(await page.locator('table tbody tr').first().textContent()).not.toBe(firstPageTop)
+    expect(await page.getByTestId('lead-row').first().textContent()).not.toBe(firstPageTop)
 
     await page.getByRole('button', { name: 'السابق' }).click()
     await expect(page.getByText('1 / 2')).toBeVisible()
@@ -175,7 +175,7 @@ test.describe('Leads list', () => {
     await signInAs(page, ALPHA.rep1.email)
     await gotoLeads(page)
 
-    await expect(page.locator('table tbody tr')).toHaveCount(REP1_LEAD_COUNT)
+    await expect(page.getByTestId('lead-row')).toHaveCount(REP1_LEAD_COUNT)
 
     // And the other rep's leads are not reachable by searching for them either.
     await page.getByTestId('lead-search').fill('عميل المندوب الثاني')

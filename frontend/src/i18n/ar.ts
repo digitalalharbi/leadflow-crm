@@ -361,6 +361,7 @@ export default {
     table: { campaign: 'الحملة' },
   },
   visits: {
+    board: { requested: 'طلبات زيارة', upcoming: 'قادمة', needs_result: 'تنتظر نتيجة', no_show: 'ما حضروا', holds: 'وحدات محجوزة', calendar: 'التقويم' },
     title: 'الزيارات والحجوزات',
     subtitle: 'من طلب الزيارة إلى الحجز والبيع',
     area: { visits: 'الزيارات', calendar: 'التقويم', reservations: 'الحجوزات' },
@@ -380,6 +381,9 @@ export default {
     noUnit: 'بلا وحدة محددة',
     noTime: 'طُلبت {{when}} — بلا موعد',
     rescheduled_one: 'أُعيدت مرة', rescheduled_two: 'أُعيدت مرتين', rescheduled_few: 'أُعيدت {{count}} مرات', rescheduled_many: 'أُعيدت {{count}} مرة', rescheduled_other: 'أُعيدت {{count}} مرة',
+    holdLapsed: 'انتهى الحجز',
+    holdLeftDays: 'باقي {{count}} يوم',
+    holdLeftHours: 'باقي {{count}} ساعة',
     holdUntil: 'محجوزة حتى {{when}}',
     conflict: { title: 'الموعد يتعارض', rep: 'المندوب عنده زيارة', unit: 'الوحدة تُعرض في هذا الوقت', capacity: 'المشروع وصل سعته', override: 'احجز رغم التعارض' },
   },
@@ -499,6 +503,8 @@ export default {
     completenessHint: 'كم نعرف عن هذا العميل',
   },
   myDay: {
+    decision: { sla_breached: 'اتصل الحين', first_contact: 'اتصل قبل ينتهي الوقت', reply: 'ردّ عليه', ready: 'ابدأ التواصل', appointment: 'جهّز للزيارة', overdue: 'نفّذ المتابعة', today: 'متابعة اليوم', unassigned: 'استلمه' },
+    hero: { first: 'ابدأ بهذا', appointment: 'الموعد الجاي', open: 'افتح', none: 'ما فيه مواعيد' },
     title: 'يومي',
     view: 'العرض',
     mine: 'قائمتي',
@@ -862,6 +868,7 @@ export default {
     none: 'ما فيه نتيجة',
   },
   automation: {
+    rail: { label: 'خطوات القاعدة', event: 'الحدث', condition: 'الشرط', action: 'الإجراء', wait: 'انتظار أو غير ذلك' },
     ctr: { activity: 'نشاط القواعد', funnel: 'المسار', view: 'العرض', all: 'الكل', ok: 'شغّالة', attention: 'تحتاج انتباه', off: 'متوقفة', ready: 'جاهزة' },
     failureFix: 'افتح الإصلاح',
     failureSteps: 'عرض الخطوات',
@@ -1965,6 +1972,9 @@ export default {
   },
 
   taskBoard: {
+    assign: 'أسند لـ',
+    assignedMsg: 'انسندت المهمة',
+    decision: { overdue: 'اتصل واقفل المتأخرة', today: 'خلّصها اليوم', upcoming: 'جهّز لها' },
     title: 'مهامي', overdue: 'متأخرة', today: 'اليوم', upcoming: 'قادمة', all: 'الكل',
     hot: 'حار', done: 'تم', postpone: 'أجّل', clear: 'ما عليك شي',
     doneMsg: 'تم.', movedMsg: 'انتقلت للموعد الجديد.',
@@ -2924,6 +2934,7 @@ export default {
     closed: 'نتيجة',
   },
 
+  leadsBoard: { more: 'قوائم أخرى {{count}}', less: 'أقل', total: 'الكل' },
   leadsOverview: {
     today: 'اليوم',
     ofTotal: 'من {{count}} عميلًا',
@@ -4367,6 +4378,13 @@ export default {
     },
     approvals: 'بانتظار اعتمادك {{n}}',
   },
+  sendState: {
+    queued: 'بالانتظار', accepted: 'قبلها المزود', delivered: 'وصلت', read: 'انقرأت', failed: 'فشلت', unknown: 'ما نعرف',
+    tip: {
+      queued: 'ما طلعت بعد: بالدور أو مجدولة', accepted: 'المزود استلمها، وهذا ما يعني إنها وصلت', delivered: 'المزود أكد وصولها',
+      read: 'المزود أكد إنها انقرأت', failed: 'ما طلعت أو رجعت، ومعها السبب', unknown: 'انسلمت وما رجع شي: تأكد بنفسك، وما تنعاد تلقائيًا',
+    },
+  },
   centre: {
     title: 'التواصل', fine: 'تمام',
     tab: { conversations: 'المحادثات', approvals: 'الموافقات', studio: 'الرسائل', campaigns: 'الحملات', delivery: 'التسليم', log: 'السجل' },
@@ -4401,6 +4419,8 @@ export default {
     },
     state_awaiting: 'بانتظارك', state_answered: 'تم الرد', state_snoozed: 'مؤجّلة', state_closed: 'مغلقة',
     need: { reply: 'ردّ الحين', reply_late: 'متأخر، ردّ الحين', wait_customer: 'بانتظار العميل', snoozed: 'مؤجّلة', closed: 'مغلقة' },
+    context: 'السياق', pick: 'اختر محادثة', priority: 'أولوية',
+    ctx: { phone: 'الجوال', project: 'المشروع', source: 'المصدر', next: 'المتابعة القادمة', owner: 'المسؤول' },
     act: { reply: 'رد', template: 'رسالة جاهزة' },
     sla: {
       left: 'باقي {{n}} {{unit}}', late: 'متأخر {{n}} {{unit}}', unit_m: 'د', unit_h: 'س', unit_d: 'يوم',
@@ -5597,6 +5617,10 @@ export default {
     },
     fix: { reconnect: 'أعد الربط', ask_owner: 'اطلب الصلاحية من المالك', retry: 'جرّب الحين', wait: 'انتظر المنصة وأعد المحاولة', map: 'صحّح ربط الحقول', open: 'افتح التفاصيل' },
     cat: { credential: 'الاعتماد', permission: 'الصلاحية', timeout: 'المهلة', provider: 'المنصة', server: 'الخادم', data: 'البيانات', unknown: 'غير معروف' },
+    why: { appMissing: 'المالك ما سجّل تطبيق المنصة', tokenExpired: 'انتهى الربط {{when}}', reauth: 'المنصة تطلب موافقة جديدة', expiring: 'ينتهي الربط {{when}}', backoff: 'نعيد المحاولة {{when}}', paused: 'موقوف، شغّله' },
+    cap: { oauth: 'ربط بموافقة', forms: 'نماذج العملاء', pull: 'يسحب', push: 'يستقبل', history: 'يستورد السجل' },
+    accounts: 'حسابات مربوطة',
+    project: { label: 'المشروع', all: 'كل المشاريع' },
     tool: { sync: 'اسحب الحين', history: 'استورد السجل', test: 'افحص' },
     wizard: {
       title: 'ربط {{platform}}', steps: 'خطوات الربط', approved: 'تمت الموافقة', enabled: 'الاستقبال شغّال', connected: 'تم الربط',
@@ -5608,7 +5632,7 @@ export default {
     },
     attr: {
       empty: 'ما فيه عملاء بعد في الفترة', verified: 'مؤكد', inferred: 'مستدل', unknown: 'مجهول', duplicates: 'مكرر', fix: 'صلّح', coverage: 'التغطية',
-      stage: { accepted: 'مقبول', attributed: 'منسوب', campaign: 'بحملة', verified: 'مؤكد' },
+      stage: { accepted: 'مقبول', attributed: 'منسوب', campaign: 'بحملة', verified: 'مؤكد', opportunity: 'فرصة', won: 'مبيع' },
       reason: { manual_entry: 'إدخال يدوي', imported_history: 'سجل مستورد', outside_window: 'خارج نافذة الإسناد', paid_platform_missing_ids: 'المنصة ما أرسلت أرقام الحملة', no_touch: 'بدون أثر', not_platform_delivery: 'مو من تسليم المنصة' },
     },
   },

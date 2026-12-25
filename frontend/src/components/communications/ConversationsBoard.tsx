@@ -8,7 +8,8 @@ import { AutoRepliesDrawer } from '@/components/inbox/AutoRepliesDrawer'
 import { InboxBulkBar } from '@/components/inbox/InboxBulkBar'
 import { NeedsAssignmentBoard } from '@/components/inbox/NeedsAssignmentBoard'
 import { ThreadCard } from '@/components/inbox/ThreadCard'
-import { ThreadDrawer } from '@/components/inbox/ThreadDrawer'
+import { ContextPanel } from '@/components/inbox/ContextPanel'
+import { ThreadPanel } from '@/components/inbox/ThreadPanel'
 import { fetchInboxCounts, inboxParams, type ChannelKey, type InboxItem, type InboxSelection, type ShowKey, type WhereKey, type WhoKey } from '@/features/inbox'
 import { can, useAuth } from '@/stores/auth'
 import { useApiError } from '@/hooks/useApiError'
@@ -48,6 +49,8 @@ export function ConversationsBoard() {
   const [page, setPage] = useState(1)
   // The conversation open beside the board: answering does not cost the reader their place in it.
   const [open, setOpen] = useState<{ item: InboxItem; templates: boolean } | null>(null)
+  // On a phone the open conversation is one of three steps; on a desktop all three sit side by side.
+  const [step, setStep] = useState<'thread' | 'context'>('thread')
   const user = useAuth((s) => s.user)
   const [picked, setPicked] = useState<string[]>([])
   const [autoOpen, setAutoOpen] = useState(false)
@@ -138,6 +141,8 @@ export function ConversationsBoard() {
         </div>
       )}
 
+      <div className="lg:grid lg:grid-cols-[minmax(18rem,23rem)_minmax(0,1fr)_minmax(16rem,19rem)] lg:items-start lg:gap-3" data-testid="inbox-split">
+        <div className={cn('min-w-0 lg:max-h-[calc(100dvh-15rem)] lg:overflow-y-auto lg:pe-1', open && 'max-lg:hidden')} data-testid="inbox-list-pane">
       {isError ? (
         <ErrorState message={translateError(error)} onRetry={() => void refetch()} />
       ) : isLoading ? (
@@ -146,7 +151,7 @@ export function ConversationsBoard() {
         <EmptyState icon={<InboxIcon className="size-6" />} title={t(sel.show === 'awaiting' ? 'inbox.emptyAwaiting' : 'inbox.empty')} />
       ) : (
         <>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="inbox-list">
+          <ul className="grid grid-cols-1 gap-3 max-lg:sm:grid-cols-2" data-testid="inbox-list">
             {items.map((item) => (
               <li key={item.lead.id} className="flex min-w-0 [&>article]:w-full">
                 <ThreadCard
@@ -155,7 +160,7 @@ export function ConversationsBoard() {
                   canAssign={can.assignLeads(user)}
                   i18nLang={i18n.language}
                   onPick={() => toggle(item.lead.id)}
-                  onOpen={(templates) => setOpen({ item, templates })}
+                  onOpen={(templates) => { setOpen({ item, templates }); setStep('thread') }}
                 />
               </li>
             ))}
@@ -164,11 +169,27 @@ export function ConversationsBoard() {
         </>
       )}
 
+        </div>
+        {open ? (
+          <>
+            <div className={cn('min-w-0 lg:sticky lg:top-2 lg:h-[calc(100dvh-15rem)]', step === 'context' && 'max-lg:hidden')}>
+              <ThreadPanel key={open.item.lead.id} item={open.item} templates={open.templates} onBack={() => { setOpen(null); refresh() }} onContext={() => setStep('context')} />
+            </div>
+            <div className={cn('min-w-0 lg:sticky lg:top-2 lg:h-[calc(100dvh-15rem)]', step === 'thread' && 'max-lg:hidden')}>
+              <ContextPanel key={open.item.lead.id} item={open.item} onBack={() => setStep('thread')} />
+            </div>
+          </>
+        ) : (
+          <div className="col-span-2 hidden h-[calc(100dvh-15rem)] place-items-center rounded-[var(--radius-card)] border border-dashed border-[var(--color-line)] text-[var(--color-ink-subtle)] lg:grid" data-testid="inbox-pick">
+            <span className="flex items-center gap-2"><InboxIcon className="size-5" aria-hidden />{t('inbox.pick')}</span>
+          </div>
+        )}
+      </div>
+
       {picked.length > 0 && (
         <InboxBulkBar ids={picked} canAssign={can.assignLeads(user)} onClear={() => setPicked([])} onDone={() => { setPicked([]); refresh() }} />
       )}
       {autoOpen && <AutoRepliesDrawer onClose={() => setAutoOpen(false)} />}
-      {open && <ThreadDrawer key={open.item.lead.id} item={open.item} templates={open.templates} onClose={() => { setOpen(null); refresh() }} />}
     </div>
   )
 }

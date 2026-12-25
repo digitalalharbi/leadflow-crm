@@ -57,4 +57,19 @@ describe('ChannelBoard', () => {
     expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(2)
     expect(document.querySelector('select')).toBeNull()
   })
+
+  it('shows the linked accounts of an ad connection and the capability marks, and none of it to someone who may not manage an owner channel', () => {
+    board([channel({ key: 'tiktok', linked_accounts: 3 }), channel({ key: 'x' }), channel({ key: 'whatsapp', status: 'idle', tone: 'idle' })])
+
+    expect(screen.getByTestId('accounts-tiktok').textContent).toContain('3')
+    expect(screen.queryByTestId('accounts-x')).toBeNull()
+    expect(screen.getByTestId('caps-tiktok').querySelector('[data-cap="forms"]')).toBeTruthy()
+    expect(screen.getByTestId('caps-x').querySelector('[data-cap="forms"]')).toBeNull()
+  })
+
+  it('hides the capability marks of an owner-only channel from a person who may not manage', () => {
+    board([channel({ key: 'whatsapp', status: 'idle', tone: 'idle' })], { manage: false })
+
+    expect(screen.queryByTestId('caps-whatsapp')).toBeNull()
+  })
 })

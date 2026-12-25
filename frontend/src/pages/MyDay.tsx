@@ -5,11 +5,12 @@ import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, EmptyState, ErrorState, PageHeader, Skeleton } from '@/components/ui'
 import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
 import { LastUpdated } from '@/components/ui/LastUpdated'
-import { DayCard, KIND_STYLE } from '@/components/myday/DayCard'
+import { DayCard } from '@/components/myday/DayCard'
+import { DayHero } from '@/components/myday/DayHero'
 import { OutcomeSheet } from '@/components/myday/OutcomeSheet'
 import { SnoozeSheet } from '@/components/myday/SnoozeSheet'
 import { TeamBoard } from '@/components/myday/TeamBoard'
-import { claimLead, DAY_KINDS, distributeUnassigned, fetchMyDay, fetchTeamDay, type DayFilters, type DayItem, type DayKind, type SnoozeReason } from '@/features/myDay'
+import { claimLead, distributeUnassigned, fetchMyDay, fetchTeamDay, type DayFilters, type DayItem, type DayKind, type SnoozeReason } from '@/features/myDay'
 import { logContact, recordOutcome } from '@/features/work'
 import { apiPatch } from '@/lib/api'
 import { useApiError } from '@/hooks/useApiError'
@@ -115,14 +116,7 @@ export function MyDayPage() {
         <ErrorState message={translateError(error)} onRetry={() => void refetch()} />
       ) : data && (
         <>
-          <FilterChips
-            label={t('myDay.kinds')}
-            testId="day-kind"
-            value={kind}
-            onChange={(k) => setKind(k as '' | DayKind)}
-            allLabel={`${t('myDay.all')} ${data.counts.total}`}
-            options={DAY_KINDS.map((k) => ({ key: k, label: `${t(`myDay.kind.${k}`)} ${data.counts[k]}`, color: KIND_STYLE[k].color }))}
-          />
+          <DayHero board={data} items={items} kind={kind} onKind={setKind} now={now} onCall={contact} />
           {(projects.length > 1 || project) && (
             <FilterChips label={t('myDay.project')} testId="day-project" value={project} onChange={setProject} allLabel={t('myDay.all')} options={projects} />
           )}
@@ -144,7 +138,7 @@ export function MyDayPage() {
           {items.length === 0 ? (
             <Card><CardBody data-testid="day-empty"><EmptyState icon={<PartyPopper className="size-6" aria-hidden />} title={t('myDay.empty.title')} body={t('myDay.empty.body')} /></CardBody></Card>
           ) : (
-            <div className="grid grid-cols-1 gap-2 lg:grid-cols-2" data-testid="day-list">
+            <div className="grid auto-rows-fr grid-cols-1 gap-2 lg:grid-cols-2 2xl:grid-cols-3" data-testid="day-list">
               {items.map((item) => (
                 <DayCard key={item.id} item={item} snooze={data.snooze} now={now} busy={done.isPending}
                   onDone={(i) => done.mutate(i)} onOutcome={setSheet} onCall={contact}

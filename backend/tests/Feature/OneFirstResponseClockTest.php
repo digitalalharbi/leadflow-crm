@@ -53,5 +53,8 @@ class OneFirstResponseClockTest extends TestCase
         $this->assertSame(20.0 * 60, (float) $home['median_seconds']);
         $this->assertEquals($home['median_seconds'] / 60, $cov['first_attempt_minutes']['median']);
         $this->assertSame($home['uncontacted'], $cov['without_attempt']['count']);
+
+        $pipeline = $this->actingAs($t['admin'])->getJson('/api/v1/pipeline/overview')->assertOk()->json('data.health');
+        $this->assertEquals($home['median_seconds'], $pipeline['median_response_seconds']);
     }
 }

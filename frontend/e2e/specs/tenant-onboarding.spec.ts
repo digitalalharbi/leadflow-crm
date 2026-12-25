@@ -136,9 +136,8 @@ test.describe('Tenant onboarding', () => {
 
     await page.getByTestId('settings-tab-general').click()
     await page.getByLabel('العملة').fill('AED')
-    // The timezone is an OptionPicker (a trigger that opens searchable options), not a native select.
-    await page.getByRole('button', { name: 'المنطقة الزمنية' }).click()
-    await page.getByRole('option', { name: 'Asia/Dubai', exact: true }).click()
+    // The timezone is an OptionPicker: every zone is a chip, with a filter box above them, not a native select.
+    await page.getByRole('radio', { name: 'Asia/Dubai', exact: true }).click()
     await page.getByRole('button', { name: 'حفظ' }).first().click()
     // A save toast from the previous step can still be on screen: any one of them proves a save.
     await expect(page.getByText('تم الحفظ.').first()).toBeVisible()

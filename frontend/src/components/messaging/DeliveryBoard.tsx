@@ -11,6 +11,7 @@ import { ChoiceChips } from './ChoiceChips'
 import { DeliveryChips } from './DeliveryChips'
 import { FailureReason, FIX_LINK } from './FailureReason'
 import { SenderHealth } from './SenderHealth'
+import { can, useAuth } from '@/stores/auth'
 
 const DAYS = [1, 7, 30, 90] as const
 
@@ -82,6 +83,8 @@ export function DeliveryBoard() {
 function ChannelCard({ channel, data, days }: { channel: 'whatsapp' | 'email'; data: ChannelDelivery; days: number }) {
   const { t, i18n } = useTranslation()
   const [open, setOpen] = useState<Reason | 'opt_out' | null>(null)
+  // The names behind a number are customers' data: opening them needs the right to see leads.
+  const canSeeLeads = can.has(useAuth((s) => s.user), 'leads.view')
   const Icon = channel === 'email' ? Mail : MessageCircle
   const steps = [
     { key: 'sent', value: data.sent },
@@ -111,7 +114,7 @@ function ChannelCard({ channel, data, days }: { channel: 'whatsapp' | 'email'; d
                   {value !== null && <span className="block h-full rounded-full bg-[var(--brand)]" style={{ width: `${Math.min(100, (value / data.total) * 100)}%` }} />}
                 </span>
                 {key === 'opted_out' && value ? (
-                  <button type="button" onClick={() => setOpen(open === 'opt_out' ? null : 'opt_out')} className="text-end font-semibold tabular-nums underline decoration-dotted" data-testid={`delivery-${channel}-optout`}>{formatNumber(value, i18n.language)}</button>
+                  <button type="button" disabled={!canSeeLeads} onClick={() => setOpen(open === 'opt_out' ? null : 'opt_out')} className="text-end font-semibold tabular-nums underline decoration-dotted" data-testid={`delivery-${channel}-optout`}>{formatNumber(value, i18n.language)}</button>
                 ) : (
                   <span className="text-end font-semibold tabular-nums">{value === null ? '—' : formatNumber(value, i18n.language)}</span>
                 )}
@@ -125,7 +128,7 @@ function ChannelCard({ channel, data, days }: { channel: 'whatsapp' | 'email'; d
             <span className="t-caption">{t('messaging.noFailures')}</span>
           ) : (
             data.failures.map((f) => (
-              <button key={f.group} type="button" onClick={() => setOpen(open === f.group ? null : f.group)} aria-pressed={open === f.group} className="max-w-full rounded-full focus-visible:outline-2" data-testid={`open-${channel}-${f.group}`}>
+              <button key={f.group} type="button" disabled={!canSeeLeads} onClick={() => setOpen(open === f.group ? null : f.group)} aria-pressed={open === f.group} className="max-w-full rounded-full focus-visible:outline-2" data-testid={`open-${channel}-${f.group}`}>
                 <FailureReason {...f} plain />
               </button>
             ))

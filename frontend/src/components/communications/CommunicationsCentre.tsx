@@ -62,8 +62,9 @@ export function CommunicationsCentre({ landing }: { landing: Page }) {
       { key: 'campaigns', label: t('centre.tab.campaigns'), count: count('campaigns') },
       { key: 'whatsapp', label: t('centre.tab.whatsapp') },
       { key: 'delivery', label: t('centre.tab.delivery'), count: count('failed') },
-      { key: 'log', label: t('centre.tab.log') },
     ] : []),
+    // The log names each customer and address: it needs the right to see leads, not only the studio's.
+    ...(automation && can.has(user, 'leads.view') ? [{ key: 'log', label: t('centre.tab.log') }] : []),
   ] as { key: Page; label: string; count?: number }[]
 
   return (
@@ -89,7 +90,7 @@ export function CommunicationsCentre({ landing }: { landing: Page }) {
       {page === 'campaigns' && <CampaignsPanel />}
       {page === 'whatsapp' && <WhatsappCentre />}
       {page === 'delivery' && <DeliveryBoard />}
-      {page === 'log' && <EmailLog />}
+      {page === 'log' && can.has(user, 'leads.view') && <EmailLog />}
     </div>
   )
 }

@@ -55,7 +55,6 @@ class EmailStudioPermissionsTest extends TestCase
 
         $this->actingAs($user)->getJson('/api/v1/message-templates?channel=email')->assertOk();
         $this->actingAs($user)->getJson('/api/v1/message-campaigns')->assertOk();
-        $this->actingAs($user)->getJson('/api/v1/email-messages')->assertOk();
         $this->actingAs($user)->postJson('/api/v1/message-templates/preview', self::DRAFT)->assertOk()->assertJsonPath('data.subject', 'أهلاً خالد');
         $this->actingAs($user)->postJson('/api/v1/message-templates/preview-text', ['body' => 'مرحباً {{name}}'])->assertOk();
 
@@ -63,6 +62,29 @@ class EmailStudioPermissionsTest extends TestCase
         $this->actingAs($user)->getJson('/api/v1/leads')->assertForbidden();
         $this->actingAs($user)->postJson('/api/v1/message-templates', ['name' => 'x', 'body' => 'y', 'channel' => 'email', 'subject' => 's'])->assertForbidden();
         $this->actingAs($user)->postJson('/api/v1/message-templates/test', self::DRAFT)->assertForbidden();
+    }
+
+    public function test_the_studio_permission_alone_never_returns_a_customers_name_or_address(): void
+    {
+        $user = $this->holder(['automation' => ['view']]);
+        $lead = $this->lead($this->a);
+
+        // The reads that name customers need the right to see leads, whatever the screen's own permission says.
+        $this->actingAs($user)->getJson('/api/v1/email-messages')->assertForbidden();
+        $this->actingAs($user)->getJson('/api/v1/messaging/delivery/leads?channel=email&group=opt_out')->assertForbidden();
+        $this->actingAs($user)->getJson('/api/v1/leads')->assertForbidden();
+        $this->actingAs($user)->getJson("/api/v1/leads/{$lead->uuid}")->assertForbidden();
+
+        // A preview that names a lead fills the draft with that lead's facts: refused too, with or without the lead existing.
+        $this->actingAs($user)->postJson('/api/v1/message-templates/preview', self::DRAFT + ['lead_uuid' => $lead->uuid])->assertForbidden();
+        $this->actingAs($user)->postJson('/api/v1/message-templates/preview-text', ['body' => 'مرحباً {{name}}', 'lead_uuid' => $lead->uuid])->assertForbidden();
+
+        // What it is allowed to read holds no customer's name, address or number.
+        foreach (['/api/v1/message-campaigns', '/api/v1/messaging/delivery', '/api/v1/communications/centre', '/api/v1/communications/funnel?channel=email'] as $url) {
+            $body = $this->actingAs($user)->getJson($url)->assertOk()->getContent();
+            $this->assertStringNotContainsString($lead->email, $body);
+            $this->assertStringNotContainsString('عميل الاستوديو', $body);
+        }
     }
 
     public function test_without_the_screens_permission_the_studio_stays_closed(): void

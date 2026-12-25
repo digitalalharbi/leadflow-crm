@@ -17,6 +17,7 @@ use App\Models\Lead;
 use App\Models\LostReason;
 use App\Models\User;
 use App\Support\Uuid;
+use App\Support\WorkspaceDay;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -350,9 +351,9 @@ class LeadQueryBuilder
             })
             ->when($request->filled('follow_up'), function ($q) use ($request) {
                 return match ($request->input('follow_up')) {
-                    'today' => $q->whereBetween('next_follow_up_at', [now()->startOfDay(), now()->endOfDay()]),
+                    'today' => $q->whereBetween('next_follow_up_at', [WorkspaceDay::start(), WorkspaceDay::end()]),
                     'overdue' => $q->overdueFollowUp(),
-                    'upcoming' => $q->where('next_follow_up_at', '>', now()->endOfDay()),
+                    'upcoming' => $q->where('next_follow_up_at', '>', WorkspaceDay::end()),
                     default => $q,
                 };
             });

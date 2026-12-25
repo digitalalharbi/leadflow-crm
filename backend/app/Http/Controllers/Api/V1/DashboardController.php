@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\Analytics\DashboardAnalytics;
 use App\Support\ApiResponse;
 use App\Support\Uuid;
+use App\Support\WorkspaceDay;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -65,7 +66,7 @@ class DashboardController extends Controller
             ->selectRaw(
                 'count(*) filter (where due_at < ?) as overdue,
                  count(*) filter (where due_at >= ? and due_at <= ?) as due_today',
-                [now(), now(), now()->endOfDay()],
+                [now(), now(), WorkspaceDay::end()],
             )
             ->first();
 

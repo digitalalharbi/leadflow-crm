@@ -6,6 +6,7 @@ use App\Models\Concerns\BelongsToTenant;
 use App\Models\Concerns\HasUuid;
 use App\Models\Scopes\CompanyScope;
 use App\Models\Scopes\ProjectScope;
+use App\Support\WorkspaceDay;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -119,12 +120,12 @@ class FollowUp extends Model
      */
     public function scopeDueToday(Builder $query): Builder
     {
-        return $query->pending()->whereBetween('due_at', [now(), now()->endOfDay()]);
+        return $query->pending()->whereBetween('due_at', [now(), WorkspaceDay::end()]);
     }
 
     public function scopeUpcoming(Builder $query): Builder
     {
-        return $query->pending()->where('due_at', '>', now()->endOfDay());
+        return $query->pending()->where('due_at', '>', WorkspaceDay::end());
     }
 
     public function scopeVisibleTo(Builder $query, User $user): Builder

@@ -75,6 +75,7 @@ use App\Http\Controllers\Api\V1\LeadController;
 use App\Http\Controllers\Api\V1\LeadEmailController;
 use App\Http\Controllers\Api\V1\LeadMessageController;
 use App\Http\Controllers\Api\V1\LeadPrivacyController;
+use App\Http\Controllers\Api\V1\LeadWorkspaceController;
 use App\Http\Controllers\Api\V1\LinkedInLeadNotificationController;
 use App\Http\Controllers\Api\V1\MailboxController;
 use App\Http\Controllers\Api\V1\MailboxOAuthController;
@@ -446,6 +447,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/leads', [LeadController::class, 'store']);
             Route::get('/leads/{uuid}', [LeadController::class, 'show']);
             Route::get('/leads/{uuid}/journey', [LeadController::class, 'journey']);
+            Route::get('/leads/{uuid}/workspace', [LeadWorkspaceController::class, 'show']);
             Route::get('/leads/{uuid}/attribution', [AttributionCoverageController::class, 'lead']);
             Route::get('/leads/{uuid}/follow-up-plan', [FollowUpPlanController::class, 'show']);
             Route::post('/leads/{uuid}/follow-up-plan/pause', [FollowUpPlanController::class, 'pause']);

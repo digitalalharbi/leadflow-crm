@@ -382,6 +382,7 @@ export default {
     noUnit: 'بلا وحدة محددة',
     noTime: 'طُلبت {{when}} — بلا موعد',
     rescheduled_one: 'أُعيدت مرة', rescheduled_two: 'أُعيدت مرتين', rescheduled_few: 'أُعيدت {{count}} مرات', rescheduled_many: 'أُعيدت {{count}} مرة', rescheduled_other: 'أُعيدت {{count}} مرة',
+    now: { resPending: 'أكّد أو مدّد', resConfirmed: 'أتمم البيع', holdsTitle: 'حجوزات تنتهي قريب', holdsWhat: 'تنتهي خلال يوم', holdsDo: 'أكّد أو مدّد قبل ما تنفك', ready: 'جاهزة', title: 'يحتاج أحد الآن', all: 'عرض الكل', unanswered: 'طلب بلا رد', past_unclosed: 'فات وقته بلا إغلاق', no_result: 'تمّت بلا نتيجة', missed: 'ما حضر', hours: 'قبل {{count}} ساعة', days: 'قبل {{count}} يوم', doUnanswered: 'اتفق على وقت', doPast: 'سجّل وش صار', doNoResult: 'سجّل النتيجة', doMissed: 'أعد الجدولة أو أغلقها', noShowRate: 'نسبة الغياب', funnel: { asked: 'طُلبت', booked: 'حُجز لها وقت', held: 'تمّت', reservation: 'صارت حجز' } },
     holdLapsed: 'انتهى الحجز',
     holdLeftDays: 'باقي {{count}} يوم',
     holdLeftHours: 'باقي {{count}} ساعة',
@@ -1982,6 +1983,7 @@ export default {
   },
 
   taskBoard: {
+    now: { oldest: 'أقدم متأخر', oldestWhat: 'ينتظر من', oldestDo: 'ابدأ به', noneLate: 'ما فيه متأخر', hours: '{{count}} ساعة', days: '{{count}} يوم', hot: 'متأخرون حارّون', hotWhat: 'عميل جاهز للقرار', hotDo: 'اتصل بهم أول', hotNone: 'لا أحد', openLate: 'افتح المتأخر', done: 'أنجزت هذا الأسبوع', doneWhat: 'آخر ٧ أيام', doneDo: 'استمر', onTime: 'في موعدها', onTimeWhat: 'من المنجز', onTimeNone: 'لا شيء يُقاس', onTimeGood: 'ممتاز', onTimeDo: 'قدّم المواعيد' },
     assign: 'أسند لـ',
     assignedMsg: 'انسندت المهمة',
     decision: { overdue: 'اتصل واقفل المتأخرة', today: 'خلّصها اليوم', upcoming: 'جهّز لها' },
@@ -2840,6 +2842,7 @@ export default {
     },
   },
   pipelineBoard: {
+    decide: { open: 'افتح القائمة', valueWhat: '{{count}} صفقة مفتوحة', valueDo: 'تابع الأكبر أول', valueMissing: 'سجّل قيمة الصفقات', hotWhat: 'جاهزين للقرار', hotDo: 'اتصل بهم الآن', stalledWhat: 'بلا حركة {{count}} يوم', stalledDo: 'رجّعهم للمتابعة', stalledNone: 'ما فيه عالق', responseWhat: 'متوسط أول رد', responseSlow: 'سرّع الرد', responseOk: 'سرعة جيدة', winWhat: 'من {{count}} مغلقة بربح', winDo: 'قارن المصادر', leak: 'أكبر تسرّب', leakWhat: 'يضيعون قبل «{{stage}}»', leakDo: 'افتح المرحلة قبله' },
     openValue: 'قيمة المسار',
     hot: 'اهتمام مرتفع',
     stalled: 'متوقف',
@@ -2926,6 +2929,20 @@ export default {
     revenueHidden: 'مخفي',
     min: '{{count}} د',
     hour: '{{count}} س',
+    suggest: {
+      title: 'المقترح',
+      approve: 'وافق ونفّذ',
+      approval: 'ما يتنفذ شيء إلا بموافقتك، وما يوصل العميل أي رسالة.',
+      because: 'ليش الحين:',
+      noReason: 'ما فيه مؤشر عاجل، والإجراء يرتّب الملف.',
+      done: 'تم التنفيذ.',
+      qualify: { button: 'أهّل العميل', title: 'تأهيل العميل' },
+      followup: { button: 'جدول متابعة', title: 'جدولة متابعة', when: 'متى' },
+      outcome: { button: 'سجّل النتيجة', title: 'تسجيل نتيجة التواصل', what: 'النتيجة' },
+      due: { today: 'اليوم', tomorrow: 'بكرة', three: 'بعد 3 أيام' },
+      outcomes: { contacted: 'تواصلنا', no_answer: 'ما رد', interested: 'مهتم' },
+    },
+    same: { title: 'نفس الرقم', count: '{{count}} سجل بنفس الرقم', more: 'وغيرها {{count}}', open: 'افتح', reason: { phone: 'نفس الجوال', email: 'نفس البريد', provider_lead_id: 'نفس الطلب' } },
   },
   leadView: {
     edit: 'تعديل',
@@ -5317,6 +5334,8 @@ export default {
     age: { s: '{{n}} ث', m: '{{n}} د', h: '{{n}} س', d: '{{n}} يوم' },
   },
   orgBoard: {
+    priority: 'الأخطر الآن',
+    reason: { lapsed: 'انتهت فترتها', past_due: 'متأخرة بالدفع', over_limit: 'تجاوزت حدًّا', ending_soon: 'تنتهي قريبًا', quiet: 'هادئة', sign_in: 'انقطع ربط المنصة', sync_failed: 'فشل سحب العملاء', webhook_failed: 'فشل استلام الويب هوك', mail_failed: 'فشل البريد' },
     all: 'الكل',
     plan: 'الباقة',
     health: 'الحالة',

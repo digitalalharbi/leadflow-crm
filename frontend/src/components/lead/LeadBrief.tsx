@@ -1,7 +1,11 @@
+import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import { CalendarCheck, CircleCheck, CircleDashed, Flame, Inbox, Megaphone, MessageCircle, ShieldCheck, TriangleAlert, Wallet, XCircle } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card } from '@/components/ui'
+import { LeadSuggest } from '@/components/lead/LeadSuggest'
+import { fetchSameNumber } from '@/features/leads'
 import { cn } from '@/lib/cn'
 import { formatCurrency, formatDate, formatRelative } from '@/lib/format'
 import type { Lead, LeadAppointment } from '@/types/api'
@@ -79,6 +83,32 @@ export function briefSteps(lead: Lead, appointments: LeadAppointment[], t: T, la
   ]
 }
 
+/** The other records on this number, as a list a person can open: who, why they match, and where they stand. */
+function SameNumber({ leadId }: { leadId: string }) {
+  const { t } = useTranslation()
+  const { data } = useQuery({ queryKey: ['lead-same-number', leadId], queryFn: () => fetchSameNumber(leadId) })
+
+  if (!data || data.total === 0) return null
+
+  return (
+    <div className="mb-3" data-testid="same-number">
+      <p className="t-caption mb-1.5">{t('leadBrief.same.title')} · {t('leadBrief.same.count', { count: data.total })}</p>
+      <ul className="space-y-1">
+        {data.items.map((d) => (
+          <li key={d.id} className="flex min-w-0 items-center gap-2 rounded-xl border border-[var(--color-line)] px-2.5 py-1.5">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[0.9375rem] font-semibold" title={d.name}>{d.name || '—'}</span>
+              <span className="block truncate text-[0.8125rem] text-[var(--color-ink-muted)]">{d.reasons.map((r) => t(`leadBrief.same.reason.${r}`)).join(' · ')}</span>
+            </span>
+            <Link to={`/leads/${d.id}`} className="inline-flex min-h-7 shrink-0 items-center text-[0.875rem] font-semibold text-[var(--brand)]">{t('leadBrief.same.open')}</Link>
+          </li>
+        ))}
+      </ul>
+      {data.total > data.items.length && <p className="t-caption mt-1">{t('leadBrief.same.more', { count: data.total - data.items.length })}</p>}
+    </div>
+  )
+}
+
 const STATE_ICON: Record<BriefStep['state'], LucideIcon> = { done: CircleCheck, pending: CircleDashed, late: TriangleAlert, lost: XCircle }
 
 export function LeadBrief({ lead, appointments, revenueHidden = false }: { lead: Lead; appointments: LeadAppointment[]; revenueHidden?: boolean }) {
@@ -95,6 +125,8 @@ export function LeadBrief({ lead, appointments, revenueHidden = false }: { lead:
             style={{ background: `color-mix(in srgb, ${COLOR[r.tone]} 14%, transparent)`, color: COLOR[r.tone] }}>{r.text}</li>
         ))}
       </ul>
+      <LeadSuggest lead={lead} reasons={reasons} />
+      <SameNumber leadId={lead.id} />
       <p className="t-caption mb-1.5">{t('leadBrief.journey')}</p>
       <ol className="grid grid-cols-3 gap-1.5 sm:grid-cols-6" data-testid="brief-journey">
         {steps.map(({ key, Icon, tone, state, value }) => {

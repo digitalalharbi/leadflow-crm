@@ -400,6 +400,8 @@ export interface LinkCentreData {
   sparks: Record<string, { clicks: number[]; leads: number[] }>
   /** Judged by the server over every link of the workspace, never over the page that happened to load. */
   weakest?: { link: WeakLink | null; campaign: WeakCampaign | null }
+  /** How many of EVERY link are in each state (the card rules), counted on the server. */
+  states?: Record<'paused' | 'expired' | 'quiet' | 'leaky' | 'earning' | 'running' | 'attention', number>
 }
 
 export interface WeakLink { id: string; token: string; name: string; channel: string; clicks: number; leads: number; rate: number | null; average: number | null; reason: 'no_leads' | 'below_average' }

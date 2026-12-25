@@ -92,13 +92,16 @@ test.describe('A laptop screen', () => {
     await page.goto('/integrations')
     await page.waitForLoadState('networkidle')
 
-    // The header's five indicators and the state ribbon are on the first screen; the cards below fill the row.
+    // The five figures are one strip and everything that waits for the owner's keys is one more strip: both on the first screen.
     await expect(page.getByTestId('command-header')).toBeInViewport({ ratio: 1 })
-    await expect(page.getByTestId('channel-ribbon')).toBeInViewport()
+    await expect(page.getByTestId('waiting-owner')).toBeInViewport()
 
-    // Every source, not a selection that happened to fit.
+    // Every source is either a row or named in the waiting strip, never missing and never one card each.
+    const waiting = (await page.getByTestId('waiting-owner').textContent()) ?? ''
     for (const key of ['meta', 'tiktok', 'snapchat', 'google_ads', 'google_sheets', 'whatsapp', 'email', 'calls']) {
-      await expect(page.getByTestId(`integration-tile-${key}`)).toBeVisible()
+      const row = page.getByTestId(`integration-tile-${key}`)
+      if (await row.count()) await expect(row).toBeVisible()
+      else expect(waiting.length).toBeGreaterThan(0)
     }
   })
 

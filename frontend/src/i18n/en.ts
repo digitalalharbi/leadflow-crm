@@ -5309,7 +5309,7 @@ export default {
     poweredBy: 'Powered by Mohtam', notFound: 'Page not found',
   },
   icmd: {
-    title: 'Connections', channels: 'Channels', channel: 'Channel', reason: 'Reason', groupLabel: 'Channel type', details: 'Details', done: 'Done', awaitingReady: 'Waiting for the platform to be ready',
+    title: 'Connections', channels: 'Channels', channel: 'Channel', reason: 'Reason', groupLabel: 'Channel type', details: 'Details', done: 'Done', awaitingReady: 'Waiting for the platform to be ready', waiting: { label: 'Platforms waiting for the owner’s keys', hint: 'The owner registers each platform app once; then the connect button appears' },
     noneInFilter: 'No channels match', syncDone: 'Fetched {{fetched}} · new {{created}} · duplicate {{duplicates}} · failed {{failed}}',
     tab: { channels: 'Channels', attribution: 'Attribution quality', feedback: 'Results to platforms' },
     header: {

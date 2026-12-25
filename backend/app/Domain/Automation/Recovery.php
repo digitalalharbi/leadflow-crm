@@ -131,6 +131,26 @@ class Recovery
         return $this->escalate($lead, $action, $from, $to);
     }
 
+    /**
+     * A step for a channel the workspace never connected. Not a failure and never retried: it is skipped with the
+     * reason on the record, and a lead automation has not reached at all goes to a person (once, with one alert).
+     *
+     * @return array{ok:bool, result:string, description:string}
+     */
+    public function channelNotConnected(Lead $lead, string $channel): array
+    {
+        $name = $this->name($channel);
+        $why = "{$name} غير مربوط في هذي المساحة — تُجووزت الخطوة ولم تُجدول أي رسالة.";
+
+        if ($lead->status?->isClosed() || $lead->automation_state === Lead::AUTOMATION_HANDED_OFF || $this->reached($lead)) {
+            return ['ok' => true, 'result' => AutomationActionLog::SKIPPED, 'description' => $why];
+        }
+
+        $this->handOff($lead, $channel, self::OTHER[$channel]);
+
+        return ['ok' => true, 'result' => AutomationActionLog::NEEDS_HUMAN, 'description' => $why.' سُلّم العميل للمندوب.'];
+    }
+
     private function reached(Lead $lead): bool
     {
         return LeadMessage::withoutGlobalScopes()->where('lead_id', $lead->id)->where('direction', MessageDirection::Outbound->value)

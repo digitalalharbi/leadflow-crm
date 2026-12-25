@@ -22,3 +22,13 @@ Status words: IMPLEMENTED_NOT_VERIFIED unless stated. Local tsc is OOM-killed (s
 - Partners screenshots need partner rows in the fixture (none seeded).
 - e2e specs not run locally (CI only).
 - Account-menu button overflow at 320 is M1's (reported).
+
+## 2026-12-25 — slice e (#633), status IMPLEMENTED_NOT_VERIFIED
+
+#625 and #632 are merged into develop. #633 adds: project activity and reports tabs as BoardCards, ad verdict row on AdCard,
+InsightCards facts as "what happened -> decision" BoardCards, page comparison as a ranked ring board, NowBoard cards filling
+their row (`w-full`), KpiCard value truncation, and the onboarding checklist no longer overflowing at 390 (steps container
+`basis-full`, label truncates). Dark LTR home shots at 320/390/768/1440 and ops/creatives/revenue shots are in
+`docs/redesign/workspace/dark-*.png`; no horizontal scroll at any width on /dashboard.
+Not done: project "development" tab, Readiness 768/1440 shots, partners shot (no partner rows in fixture), Revenue inner chip groups still custom buttons.
+Header 320 overflow is M1's (#641).

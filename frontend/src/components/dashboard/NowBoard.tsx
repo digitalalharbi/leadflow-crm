@@ -90,6 +90,7 @@ function NowCard({ card, data }: { card: NowCardSpec; data: DashboardData }) {
 
   return (
     <BoardCard
+      className="w-full"
       testId={`now-${card.key}`}
       attrs={{ 'data-state': card.state }}
       tone={TONE_OF[card.state]}

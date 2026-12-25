@@ -24,10 +24,11 @@ describe('ProposalCard', () => {
   })
 
   it('a blocked proposal lists why and cannot be approved; a decided one has no buttons', () => {
-    const { rerender } = renderWithProviders(<ProposalCard proposal={{ ...base, status: 'blocked', policy: { allowed: false, blocks: ['over_ceiling'], warnings: [], limits: {} } }} currency="SAR" />)
+    const first = renderWithProviders(<ProposalCard proposal={{ ...base, status: 'blocked', policy: { allowed: false, blocks: ['over_ceiling'], warnings: [], limits: {} } }} currency="SAR" />)
     expect(screen.getByTestId('proposal-blocks')).toBeInTheDocument()
     expect(screen.queryByTestId('proposal-approve')).not.toBeInTheDocument()
-    rerender(<ProposalCard proposal={{ ...base, status: 'executed' }} currency="SAR" />)
+    first.unmount()
+    renderWithProviders(<ProposalCard proposal={{ ...base, status: 'executed' }} currency="SAR" />)
     expect(screen.queryByTestId('proposal-reject')).not.toBeInTheDocument()
   })
 })

@@ -530,6 +530,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/pipeline', [PipelineController::class, 'index']);
             Route::get('/pipeline/overview', [PipelineController::class, 'overview']);
             Route::get('/pipeline/forecast', [PipelineController::class, 'forecast']);
+            Route::get('/pipeline/dwell', [PipelineController::class, 'dwell']);
             Route::get('/pipeline/win-loss', [PipelineController::class, 'winLoss']);
             Route::put('/pipeline/stage-probabilities', [PipelineController::class, 'setProbabilities']);
             Route::get('/sales/goals', [SalesGoalController::class, 'index']);

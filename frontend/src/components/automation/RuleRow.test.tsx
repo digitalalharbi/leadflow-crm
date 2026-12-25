@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RuleRow, neededServices, ruleState } from './RuleRow'
 import { LiveMatch } from './LiveMatch'
@@ -58,6 +58,15 @@ describe('RuleRow', () => {
     renderWithProviders(<RuleRow rule={rule} waiting={['whatsapp']} {...props} />)
     expect(screen.getByTestId('rule-waiting-r-1').getAttribute('href')).toBe('/integrations')
     expect(screen.getByTestId('rule-row-r-1').getAttribute('data-state')).toBe('hold')
+  })
+
+  it('names the live rule it can collide with, and a paused rule shows no warning', () => {
+    const conflicts = [{ kind: 'duplicate_message' as const, audience: 'same_audience' as const, channel: 'whatsapp' as const, with: { id: 'r-2', name: 'ترحيب ثانٍ' } }]
+    renderWithProviders(<RuleRow rule={{ ...rule, conflicts }} {...props} />)
+    expect(screen.getByTestId('rule-conflict-r-1').textContent).toContain('ترحيب ثانٍ')
+    cleanup()
+    renderWithProviders(<RuleRow rule={{ ...rule, is_enabled: false, conflicts }} {...props} />)
+    expect(screen.queryByTestId('rule-conflict-r-1')).toBeNull()
   })
 
   it('draws the why box, the arrow and the decision box in the rule state', () => {

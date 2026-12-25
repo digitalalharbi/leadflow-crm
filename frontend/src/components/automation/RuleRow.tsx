@@ -1,4 +1,4 @@
-import { ArrowRight, Copy, Eye, Gauge, Pencil, PlugZap, Trash2, Users } from 'lucide-react'
+import { ArrowRight, Copy, Eye, Gauge, Pencil, PlugZap, Trash2, TriangleAlert, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Button, StatusMark } from '@/components/ui'
@@ -128,6 +128,17 @@ export function RuleRow({
         >
           <PlugZap className="size-3.5" aria-hidden />{t('automation.waiting.chip', { service: waiting.map((s) => t(`automation.waiting.${s}`)).join(' + ') })}
         </Link>
+      )}
+
+      {rule.is_enabled && (rule.conflicts?.length ?? 0) > 0 && (
+        <span
+          className="inline-flex min-h-7 min-w-0 max-w-full shrink-0 items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-2.5 text-[0.8125rem] font-semibold text-[color-mix(in_srgb,var(--color-warning)_80%,black)]"
+          title={rule.conflicts!.map((c) => t(`automation.conflict.${c.kind}`, { name: c.with.name }) + ' · ' + t(`automation.conflict.${c.audience}`)).join('\n')}
+          data-testid={`rule-conflict-${rule.id}`}
+        >
+          <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
+          <span className="min-w-0 truncate">{t(`automation.conflict.${rule.conflicts![0].kind}`, { name: rule.conflicts![0].with.name })}{rule.conflicts!.length > 1 ? ` +${rule.conflicts!.length - 1}` : ''}</span>
+        </span>
       )}
 
       <Link

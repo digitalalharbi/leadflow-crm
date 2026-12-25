@@ -84,6 +84,8 @@ export interface AutomationRule {
   stops_processing: boolean
   /** The most actions this rule may carry out in a day; null means no ceiling. */
   daily_action_cap?: number | null
+  /** Live rules this one can get in the way of, named by the server from the rules themselves. */
+  conflicts?: { kind: 'duplicate_message' | 'competing_assign' | 'competing_stage' | 'shadowed'; audience: 'same_audience' | 'may_overlap'; channel: 'whatsapp' | 'email' | null; with: { id: string; name: string } }[]
   /** What the ceiling has used so far today (only when one is set). */
   cap_today?: { cap: number; used: number; left: number } | null
   conditions: RuleConditionItem[]

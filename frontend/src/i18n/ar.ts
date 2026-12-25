@@ -5369,11 +5369,11 @@ export default {
     failed24: 'فشل آخر ٢٤ ساعة', classes: 'مهام فاشلة', worker: 'نبض العامل', workerHint: 'متى آخر مرة نفّذ فيها عامل الطابور مهمة نبض. "—" يعني ما وصل نبض.',
     waiting: 'ينتظر', failedShort: 'فشل', oldest: 'أقدم مهمة منتظرة', queue: 'الطابور', all: 'الكل',
     noneTitle: 'ما في مهام فاشلة', noneBody: 'ما فشلت أي مهمة آخر {{days}} أيام.',
-    retry: 'أعد المحاولة', retryTitle: 'إعادة محاولة المهام الفاشلة', retryBody: 'تُرجَع آخر المهام الفاشلة من هذا النوع (حتى ٥٠) إلى طابور {{queue}}. بعضها يرسل لعميل، تأكد قبل ما تكمل.', retryDone: 'تأكيد الإعادة', retried: 'رجعت {{count}} مهمة للطابور',
+    retry: 'أعد المحاولة', retryTitle: 'إعادة محاولة المهام الفاشلة', retryBody: 'تُرجَع آخر المهام الفاشلة من هذا النوع (حتى ٥٠) إلى طابور {{queue}}. بعضها يرسل لعميل، تأكد قبل ما تكمل.', retryDone: 'تأكيد الإعادة', attempts: 'محاولات {{count}}', delayedShort: 'مؤجلة', retried: 'رجعت {{count}} مهمة للطابور',
     windowCount: '{{count}} خلال {{days}} أيام',
     age: { s: '{{n}} ث', m: '{{n}} د', h: '{{n}} س', d: '{{n}} يوم' },
   },
-  orgBoard: {
+  orgBoard: { details: 'التفاصيل',
     priority: 'الأخطر الآن',
     reason: { lapsed: 'انتهت فترتها', past_due: 'متأخرة بالدفع', over_limit: 'تجاوزت حدًّا', ending_soon: 'تنتهي قريبًا', quiet: 'هادئة', sign_in: 'انقطع ربط المنصة', sync_failed: 'فشل سحب العملاء', webhook_failed: 'فشل استلام الويب هوك', mail_failed: 'فشل البريد', queue_failed: 'وظائف فاشلة' },
     all: 'الكل',

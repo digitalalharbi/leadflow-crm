@@ -4,12 +4,12 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { LifeBuoy, Search } from 'lucide-react'
 import { ActionPill } from './ActionPill'
-import { BoardCard, BoardGrid, Button, EmptyState, ErrorState, Pagination, Sheet, SkeletonTable } from '@/components/ui'
+import { Button, CompactList, CompactRow, DetailSheet, EmptyState, ErrorState, Pagination, Sheet, SkeletonTable } from '@/components/ui'
 import { FilterChips } from '@/components/boards/FilterChips'
 import { Hint } from '@/components/boards/Hint'
 import { useDebounced } from '@/hooks/useDebounced'
 import { apiGet, apiGetPaginated, apiPost } from '@/lib/api'
-import { formatDateTime, initials } from '@/lib/format'
+import { formatDateTime } from '@/lib/format'
 import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
 import type { PaginationMeta } from '@/types/api'
@@ -76,21 +76,21 @@ export function SupportSessions() {
         options={[{ key: 'live', label: t('platformAdmin.live') }, { key: 'ended', label: t('platformAdmin.ended') }]}
       />
       {shown.length === 0 ? <EmptyState icon={<LifeBuoy className="size-6" aria-hidden />} title={t('platformAdmin.noSessions')} next={{ label: t('platformAdmin.sections.companies'), to: '/platform/companies' }} /> : (
-        <BoardGrid min="17rem" testId="support-grid">
+        <CompactList label={t('platformAdmin.supportSessions')} testId="support-grid">
           {shown.map((s) => (
-            <BoardCard
+            <CompactRow
               key={s.id}
               testId={`support-${s.id}`}
               title={s.tenant?.name ?? '—'}
-              icon={LifeBuoy}
+              subtitle={`${s.as?.email ?? '—'} · ${s.reason}`}
               tone={s.live ? 'warn' : 'neutral'}
-              what={<span className="block min-w-0"><bdi dir="ltr" className="block truncate">{s.as?.email ?? '—'}</bdi><span className="block truncate" title={s.reason}>{s.reason}</span></span>}
-              decision={s.live ? t('platformAdmin.live') : t('platformAdmin.ended')}
-              meta={formatDateTime(s.started_at, i18n.language)}
-              foot={s.live ? <Button size="sm" variant="ghost" onClick={() => setEnding(s)} data-testid={`support-revoke-${s.id}`}>{t('platformAdmin.revoke')}</Button> : undefined}
+              mark={s.live ? t('platformAdmin.live') : t('platformAdmin.ended')}
+              icon={LifeBuoy}
+              figure={formatDateTime(s.started_at, i18n.language)}
+              action={s.live ? <Button size="sm" variant="ghost" onClick={() => setEnding(s)} data-testid={`support-revoke-${s.id}`}>{t('platformAdmin.revoke')}</Button> : undefined}
             />
           ))}
-        </BoardGrid>
+        </CompactList>
       )}
       <Sheet
         open={ending !== null}
@@ -179,43 +179,47 @@ export function PlatformAuditList() {
         <p className="py-6 text-center text-[var(--color-ink-muted)]" data-testid="audit-empty">{t('platformAdmin.audit2.none')}</p>
       ) : (
         <>
-          <ul className="grid min-w-0 gap-1.5" data-testid="platform-audit-list">
+          <CompactList label={t('platformAdmin.sections.audit')} testId="platform-audit-list">
             {data.data.map((row) => {
               const [kind, ...rest] = row.action.split('.')
-              const pairs = open === row.id ? flattenChanges(row.changes) : []
 
               return (
-                <li key={row.id} className="min-w-0 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-2.5 shadow-[var(--shadow-card)]" data-testid="platform-audit-row">
-                  <button type="button" onClick={() => setOpen(open === row.id ? null : row.id)} aria-expanded={open === row.id} className="pressable flex w-full min-w-0 items-center gap-2.5 text-start">
-                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--brand-soft)] text-[0.8125rem] font-bold text-[var(--brand)]" aria-hidden>{initials(row.actor?.name ?? t('platformAdmin.system'))}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <span className="shrink-0 rounded-full bg-[var(--color-chrome-fill)] px-2 py-0.5 text-[0.75rem] font-semibold">{t(`platformAdmin.audit2.kinds.${kind}`, { defaultValue: kind })}</span>
-                        <code dir="ltr" className="truncate text-[0.8125rem]" title={row.action}>{rest.join('.')}</code>
-                      </span>
-                      <span className="block truncate text-[0.8125rem] text-[var(--color-ink-muted)]" title={row.tenant?.name}>{row.actor?.name ?? t('platformAdmin.system')}{row.tenant ? ` · ${row.tenant.name}` : ''}</span>
-                    </span>
-                    <time className="shrink-0 text-[0.8125rem] text-[var(--color-ink-muted)]" dateTime={row.created_at}>{formatDateTime(row.created_at, i18n.language)}</time>
-                  </button>
-                  {row.tenant && (
-                    <Link to={`/platform/companies/${row.tenant.id}`} className="pressable mt-1.5 inline-flex items-center rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-[0.8125rem] font-semibold text-[var(--brand)]" data-testid="audit-open-company">
-                      {t('platformAdmin.audit2.openCompany')}
-                    </Link>
-                  )}
-                  {pairs.length > 0 && (
-                    <dl className="mt-2 grid gap-1 rounded-xl bg-[var(--color-surface-muted)] p-2 sm:grid-cols-2" data-testid="audit-diff">
-                      {pairs.map(([name, value]) => (
-                        <div key={name} className="flex min-w-0 gap-1.5 text-[0.8125rem]">
-                          <dt className="shrink-0 font-semibold" dir="ltr">{name}</dt>
-                          <dd className="min-w-0 truncate text-[var(--color-ink-muted)]" dir="ltr" title={value}>{value}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  )}
-                </li>
+                <CompactRow
+                  key={row.id}
+                  testId="platform-audit-row"
+                  title={`${t(`platformAdmin.audit2.kinds.${kind}`, { defaultValue: kind })} · ${rest.join('.')}`}
+                  subtitle={`${row.actor?.name ?? t('platformAdmin.system')}${row.tenant ? ` · ${row.tenant.name}` : ''}`}
+                  figure={formatDateTime(row.created_at, i18n.language)}
+                  onOpen={() => setOpen(row.id)}
+                  selected={open === row.id}
+                />
               )
             })}
-          </ul>
+          </CompactList>
+          {(() => {
+            const row = data.data.find((r) => r.id === open)
+            const pairs = row ? flattenChanges(row.changes) : []
+
+            return (
+              <DetailSheet open={row !== undefined} onClose={() => setOpen(null)} title={row ? row.action : ''} subtitle={row ? `${row.actor?.name ?? t('platformAdmin.system')} · ${formatDateTime(row.created_at, i18n.language)}${row.ip ? ` · ${row.ip}` : ''}` : ''} testId="audit-detail">
+                {row?.tenant && (
+                  <Link to={`/platform/companies/${row.tenant.id}`} className="pressable mb-2 inline-flex items-center rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-[0.8125rem] font-semibold text-[var(--brand)]" data-testid="audit-open-company">
+                    {t('platformAdmin.audit2.openCompany')} · {row.tenant.name}
+                  </Link>
+                )}
+                {pairs.length > 0 ? (
+                  <dl className="grid gap-1 sm:grid-cols-2" data-testid="audit-diff">
+                    {pairs.map(([name, value]) => (
+                      <div key={name} className="flex min-w-0 gap-1.5 text-[0.8125rem]">
+                        <dt className="shrink-0 font-semibold" dir="ltr">{name}</dt>
+                        <dd className="min-w-0 truncate text-[var(--color-ink-muted)]" dir="ltr" title={value}>{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : <p className="t-caption">—</p>}
+              </DetailSheet>
+            )
+          })()}
           {data.meta && data.meta.last_page > 1 && <Pagination meta={data.meta} onPageChange={setPage} />}
         </>
       )}

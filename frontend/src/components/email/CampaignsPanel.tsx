@@ -13,6 +13,7 @@ import {
   approveCampaign, cancelCampaign, CAMPAIGN_PLATFORMS, CAMPAIGN_STATUSES, createCampaign, fetchCampaigns, previewAudience, resendFailed, startAt, type CampaignFilters, type MessageCampaign, type StartChoice,
 } from '@/features/messageCampaigns'
 import { projectListQuery } from '@/features/leads'
+import { CampaignSteps } from '@/components/email/CampaignSteps'
 import { CampaignReportBoard } from './CampaignReportBoard'
 
 interface TemplateOption { uuid: string; name: string }
@@ -164,6 +165,7 @@ export function CampaignsPanel() {
                     {t('emailCampaigns.report.open')}
                   </Button>
                 )}
+                {c.status !== 'cancelled' && c.status !== 'failed' && !(c.filters as { follow_up_of?: string } | null)?.follow_up_of && <CampaignSteps key={`${c.uuid}-${(c.steps ?? []).map((x) => x.state).join()}`} campaign={c} templates={(templates.data ?? []).map((x) => ({ uuid: x.uuid, name: x.name }))} />}
                 {openReport === c.uuid && <CampaignReportBoard uuid={c.uuid} onResend={() => resend.mutate(c.uuid)} resending={resend.isPending} />}
                 {c.status === 'scheduled' && (
                   <Button size="sm" variant="outline" icon={<X className="size-4" />} onClick={() => cancel.mutate(c.uuid)} data-testid={`campaign-cancel-${c.uuid}`}>

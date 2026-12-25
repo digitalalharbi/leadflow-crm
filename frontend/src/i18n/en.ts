@@ -4043,7 +4043,7 @@ export default {
   },
   timeline: {
     title: 'Timeline',
-    kind: { all: 'All', whatsapp: 'WhatsApp', email: 'Email', note: 'Notes' },
+    kind: { all: 'All', whatsapp: 'WhatsApp', email: 'Email', note: 'Notes', action: 'Actions' },
     earlier: 'Earlier',
     internal: 'Internal — the customer never sees it',
     notePlaceholder: 'Internal note',
@@ -4069,6 +4069,36 @@ export default {
     },
     approvals: '{{n}} awaiting approval',
   },
+  channelFunnel: {
+    title: { whatsapp: 'Where WhatsApp messages got to', email: 'Where emails got to' },
+    period: 'Period', days: '{{n}} days', empty: 'No messages went out in this period',
+    stage: { accepted: 'Accepted by provider', delivered: 'Delivered', read: 'Read', answered: 'Answered' },
+    failed: 'Failed', unknown: 'Unknown', pending: 'Queued',
+  },
+  waCentre: {
+    gallery: { title: 'Your templates', empty: 'No WhatsApp templates yet', add: 'Add from the ready-made ones below', off: 'Off', readyTitle: 'Ready-made', status: { approved: 'Approved', pending: 'In review', rejected: 'Rejected', draft: 'Draft' } },
+    connect: { title: 'WhatsApp is not connected', what: 'No number or credentials recorded', decision: 'Connect the number in integrations', open: 'Connect WhatsApp' },
+    window: { title: 'Reply window', what: 'The customer wrote within the last {{hours}} hours', template: 'After that: an approved template only', free: 'Free text any time' },
+    optOut: { title: 'Opt-out', what: 'A customer asked to stop', decision: 'No message reaches them' },
+    quiet: { title: 'Quiet hours', on: 'From {{start}} to {{end}}', off: 'Off', decision: 'Scheduled messages wait for the end' },
+  },
+  mailStatus: {
+    title: 'Mailbox', noneWhat: 'No mailbox connected: mail leaves from the platform address', noneDecision: 'Connect the team mailbox so replies arrive', connect: 'Connect a mailbox',
+    provider: { gmail: 'Gmail', outlook: 'Outlook' }, kind: { workspace: 'Team mailbox', personal: 'Personal mailbox' },
+    reading: 'Reading replies', slow: 'Reading is late', notReading: 'Not reading replies', expired: 'The connection ended',
+    okDecision: 'Nothing needed', reconnect: 'Reconnect it', fix: 'Fix it',
+  },
+  notifChannels: {
+    app: 'Inside the product', appWhat: 'Every alert reaches you here and in the bell', appDecision: 'Needs no setup', email: 'Email', whatsapp: 'WhatsApp',
+    on: 'On', optionalShort: 'Optional', optional: 'Optional, not enabled', alsoMail: 'A copy reaches you by email', alsoWa: 'A copy reaches you on WhatsApp',
+    withoutMail: 'You lose nothing: alerts live in the product', withoutWa: 'You lose nothing: alerts live in the product', setup: 'Enable it',
+  },
+  steps: {
+    none: 'No follow-up', add: 'Add a follow-up', edit: 'Edit follow-up', addStep: 'Step', remove: 'Remove step', save: 'Save', saved: 'Follow-up saved',
+    after: 'After {{n}} days', delay: 'Delay', template: 'Message',
+    approvalNote: 'It writes a draft that waits for your approval',
+    state: { waiting: 'Waiting for its date', drafted: 'Draft written', skipped: 'Nobody left' },
+  },
   sendState: {
     queued: 'Queued', accepted: 'Accepted', delivered: 'Delivered', read: 'Read', failed: 'Failed', unknown: 'Unknown',
     tip: {
@@ -4078,7 +4108,7 @@ export default {
   },
   centre: {
     title: 'Communications', fine: 'All good',
-    tab: { conversations: 'Conversations', approvals: 'Approvals', studio: 'Messages', campaigns: 'Campaigns', delivery: 'Delivery', log: 'Log' },
+    tab: { conversations: 'Conversations', approvals: 'Approvals', studio: 'Messages', campaigns: 'Campaigns', whatsapp: 'WhatsApp', delivery: 'Delivery', log: 'Log' },
     studio: { kind: 'Kind', templates: 'My templates', library: 'Ready-made', gallery: 'Gallery' },
     card: {
       waiting: 'Waiting on us', unassigned: 'No owner', approvals: 'Awaiting approval', placing: 'Replies to place', failed: 'Not delivered',
@@ -4144,6 +4174,8 @@ export default {
     },
     title: 'Inbox',
     show_awaiting: 'Waiting for us',
+    project: 'Project', allProjects: 'All projects', period: 'Period', lastDays: 'Last {{n}} days', anyTime: 'Any time',
+    show_late: 'We are late',
     show_all: 'All',
     channel_all: 'All channels',
     channel_whatsapp: 'WhatsApp',
@@ -4734,7 +4766,7 @@ export default {
       search: 'Search notifications',
       readShown: 'Mark shown as read',
       markRead: 'Mark as read', markUnread: 'Mark as unread',
-      openLead: 'Open the lead', openLink: 'Open the page', openConversation: 'Open the conversation',
+      project: 'Project', allProjects: 'All projects', nothingNeeded: 'For your information', untitled: 'Alert', open: 'Open', openLead: 'Open the lead', openLink: 'Open the page', openConversation: 'Open the conversation',
       more: 'Show more', seeAll: 'All notifications',
       empty: 'Nothing has reached you yet',
       emptyBody: 'Lead, follow-up and campaign alerts show up here as they happen.',

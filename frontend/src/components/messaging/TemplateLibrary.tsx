@@ -15,13 +15,13 @@ import { VariableBar } from './VariableBar'
  * Ready-made messages for each moment of the journey. Each card shows the message as the customer reads it — a phone
  * for WhatsApp, a mail canvas for email — and adds it to the workspace switched off, to be read, edited and turned on.
  */
-export function TemplateLibrary() {
+export function TemplateLibrary({ only }: { only?: 'whatsapp' | 'email' } = {}) {
   const { t } = useTranslation()
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
   const queryClient = useQueryClient()
   const [stage, setStage] = useState<'all' | Stage>('all')
-  const [channel, setChannel] = useState<'all' | 'whatsapp' | 'email'>('all')
+  const [channel, setChannel] = useState<'all' | 'whatsapp' | 'email'>(only ?? 'all')
   // What the previews are filled with: the sample values until somebody types, or picks a real customer.
   const [values, setValues] = useState<VariableValues>(SAMPLE)
 
@@ -47,7 +47,7 @@ export function TemplateLibrary() {
     <div className="space-y-3" data-testid="template-library">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <ChoiceChips label={t('messaging.library.stage')} value={stage} onChange={setStage} testId="library-stage" options={[{ key: 'all', label: t('studio.all') }, ...STAGES.map((s) => ({ key: s, label: t(`messaging.stage.${s}`) }))]} />
-        <ChoiceChips label={t('messaging.channel')} value={channel} onChange={setChannel} tone="soft" testId="library-channel" options={[{ key: 'all', label: t('studio.all') }, { key: 'whatsapp', label: t('messaging.whatsapp') }, { key: 'email', label: t('messaging.email') }]} />
+        {!only && <ChoiceChips label={t('messaging.channel')} value={channel} onChange={setChannel} tone="soft" testId="library-channel" options={[{ key: 'all', label: t('studio.all') }, { key: 'whatsapp', label: t('messaging.whatsapp') }, { key: 'email', label: t('messaging.email') }]} />}
         <Button size="sm" variant="outline" className="ms-auto" icon={<Plus className="size-4" />} disabled={missing.length === 0} loading={install.isPending} onClick={() => install.mutate(missing)} data-testid="library-add-all">
           {t('messaging.library.addShown', { n: missing.length })}
         </Button>

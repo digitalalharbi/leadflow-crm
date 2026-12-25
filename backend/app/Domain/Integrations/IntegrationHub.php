@@ -11,8 +11,10 @@ use App\Jobs\SyncSheetSource;
 use App\Models\AdConnection;
 use App\Models\EmailDelivery;
 use App\Models\Integration;
+use App\Models\Lead;
 use App\Models\LeadMessage;
 use App\Models\LeadSourceEvent;
+use App\Models\Project;
 use App\Models\PullFailure;
 use App\Models\SheetSource;
 use App\Models\SheetSyncRun;
@@ -61,6 +63,25 @@ class IntegrationHub
             'received' => $received,
             'last_received_at' => $last ? Carbon::parse($last)->toIso8601String() : null,
         ];
+    }
+
+    /**
+     * What one project received through each channel in the period: leads by provider, over the same window as the header. A project of
+     * another workspace is not found (the model is tenant-scoped), so nothing of it is ever counted.
+     *
+     * @return array{project_id:string,days:int,total:int,by_channel:array<string,int>}
+     */
+    public function projectIntake(string $projectUuid, int $days = 30): array
+    {
+        $project = Project::query()->where('uuid', $projectUuid)->firstOrFail();
+        $rows = Lead::query()->reorder()->where('project_id', $project->id)->where('created_at', '>=', now()->subDays($days))
+            ->whereNotNull('provider')->selectRaw('provider, count(*) as n')->groupBy('provider')->toBase()->get();
+        $by = [];
+        foreach ($rows as $r) {
+            $by[$this->value($r->provider)] = (int) $r->n;
+        }
+
+        return ['project_id' => $project->uuid, 'days' => $days, 'total' => array_sum($by), 'by_channel' => $by];
     }
 
     /**

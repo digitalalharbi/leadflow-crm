@@ -7,7 +7,7 @@ import { StateFlowCard, StateRibbon } from '@/components/status'
 import { Button } from '@/components/ui'
 import { PlatformChips } from '@/components/ui/PlatformChips'
 import type { ConnState } from '@/features/connState'
-import { AD_KEYS, CHANNEL_GROUPS, capabilitiesOf, type Capability, OWNER_ONLY, channelState, dominantCategory, failuresOf, groupOf, isReceiving, CATEGORY_FIX } from '@/features/integrationCommand'
+import { AD_KEYS, CHANNEL_GROUPS, capabilitiesOf, type Capability, OWNER_ONLY, channelState, dominantCategory, failuresOf, groupOf, isReceiving, reasonOf, CATEGORY_FIX } from '@/features/integrationCommand'
 import type { HubChannel, HubFailure } from '@/features/integrationHub'
 import { formatLastSeen, formatNumber } from '@/lib/format'
 import { cn } from '@/lib/cn'
@@ -97,6 +97,12 @@ function ChannelCard({ channel, failures, manage, busy, onAct, onConnect, onOpen
 
   const required = (() => {
     if (!allowed) return { text: t('icmd.need.ownerOnly'), icon: KeyRound as LucideIcon }
+    const why = reasonOf(channel)
+    if (why && !(state === 'error' && channel.failed > 0)) {
+      const when = why.at ? new Intl.DateTimeFormat(i18n.language.startsWith('ar') ? 'ar-SA-u-nu-latn' : 'en-US', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(why.at)) : ''
+
+      return { text: t(`icmd.why.${why.key}`, { when }), icon: (why.key === 'appMissing' ? Hourglass : Link2) as LucideIcon }
+    }
     if (state === 'error' || channel.failed > 0) return { text: t(`icmd.fix.${category ? CATEGORY_FIX[category] : 'open'}`), icon: Settings2 as LucideIcon }
     if (state === 'connected') return receiving ? undefined : { text: t('icmd.need.firstLead'), icon: Hourglass as LucideIcon }
 

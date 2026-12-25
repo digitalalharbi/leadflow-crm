@@ -20,7 +20,7 @@ import { Button, ErrorState, PageHeader, Skeleton, Tabs } from '@/components/ui'
 import type { ConnState } from '@/features/connState'
 import type { AdPlatformKey } from '@/features/campaigns'
 import { AD_KEYS, categoryOfRequest, summarize } from '@/features/integrationCommand'
-import { hubFailuresQuery, hubQuery, type HubChannel } from '@/features/integrationHub'
+import { hubFailuresQuery, hubQueryFor, type HubChannel } from '@/features/integrationHub'
 import { fetchIngestion } from '@/features/ingestion'
 import { startMetaAuthorization } from '@/features/meta'
 import { projectListQuery } from '@/features/leads'
@@ -66,7 +66,7 @@ export function IntegrationsPage() {
   const [intakeOpen, setIntakeOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(() => params.get('import') === '1')
 
-  const hub = useQuery(hubQuery)
+  const hub = useQuery(hubQueryFor(project))
   const failures = useQuery(hubFailuresQuery)
   const unmapped = useQuery(unmappedFormsQuery)
   const intake = useQuery({ queryKey: ['ingestion', DAYS], queryFn: () => fetchIngestion(DAYS), staleTime: 60_000 })
@@ -129,11 +129,16 @@ export function IntegrationsPage() {
     onError: (caught) => toast(translateError(caught), 'error'),
   })
 
-  const channels = hub.data?.channels
+  /* With a project chosen, each card counts what that project received through it (a dash when nothing), and the header counts the same. */
+  const projectIntake = hub.data?.project ?? null
+  const channels = useMemo(
+    () => (projectIntake ? hub.data?.channels.map((c) => ({ ...c, rows_in: (projectIntake.by_channel[c.key] ?? 0) > 0 ? projectIntake.by_channel[c.key] : null })) : hub.data?.channels),
+    [hub.data, projectIntake],
+  )
   const summary = useMemo(() => channels ? summarize(channels, {
-    received: channels.some((c) => c.status === 'connected') ? (hub.data?.summary?.received ?? null) : null,
+    received: projectIntake ? projectIntake.total : channels.some((c) => c.status === 'connected') ? (hub.data?.summary?.received ?? null) : null,
     lastReceivedAt: hub.data?.summary?.last_received_at ?? null,
-  }, unmapped.data?.total ?? 0) : null, [channels, hub.data, unmapped.data])
+  }, unmapped.data?.total ?? 0) : null, [channels, hub.data, projectIntake, unmapped.data])
 
   function connect(channel: HubChannel) {
     if (AD_KEYS.includes(channel.key)) return setWizard({ platform: channel.key as AdPlatformKey, at: 'approve' })

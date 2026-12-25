@@ -11,6 +11,7 @@ use App\Models\EmailDelivery;
 use App\Models\Integration;
 use App\Models\Lead;
 use App\Models\LeadMessage;
+use App\Models\Project;
 use App\Models\PullFailure;
 use App\Models\WebhookLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -240,5 +241,16 @@ class IntegrationHubTest extends TestCase
 
         $this->assertSame(2, $card($this->a['admin'])['linked_accounts']);
         $this->assertSame(1, $card($this->b['admin'])['linked_accounts']);
+    }
+
+    /** A project's intake per channel counts its own leads only, and another workspace's project is not found. */
+    public function test_a_project_intake_counts_that_project_only_and_hides_another_workspaces_project(): void
+    {
+        $mine = $this->asTenant($this->a['tenant'], fn () => Project::create(['name' => 'Mine']));
+        $theirs = $this->asTenant($this->b['tenant'], fn () => Project::create(['name' => 'Theirs']));
+
+        $this->actingAs($this->a['admin'])->getJson('/api/v1/integrations/hub?project_id='.$mine->uuid)->assertOk()
+            ->assertJsonPath('data.project.project_id', $mine->uuid)->assertJsonPath('data.project.total', 0);
+        $this->actingAs($this->a['admin'])->getJson('/api/v1/integrations/hub?project_id='.$theirs->uuid)->assertNotFound();
     }
 }

@@ -71,4 +71,19 @@ describe('IntegrationsPage', () => {
     expect(await screen.findByTestId('wizard-awaiting')).toBeTruthy()
     expect(screen.queryByTestId('wizard-approve-button')).toBeNull()
   })
+
+  it('counts what the chosen project received through each channel, and asks the server for it', async () => {
+    const spy = vi.spyOn(api, 'apiGet').mockImplementation(async (url: string, params?: unknown) => {
+      if (url === '/integrations/hub') {
+        const project = (params as { project_id?: string } | undefined)?.project_id
+        return { channels: [ch({ key: 'meta', rows_in: 99 })], failed_total: 0, summary: { days: 30, received: 99, last_received_at: null }, project: project ? { project_id: project, days: 30, total: 4, by_channel: { meta: 4 } } : null } as never
+      }
+      if (url === '/projects') return { projects: [{ id: 'p-1', name: 'A' }, { id: 'p-2', name: 'B' }] } as never
+      return (url === '/integrations/hub/failures' ? { failures: [] } : {}) as never
+    })
+    renderWithProviders(<IntegrationsPage />, { route: '/integrations?project=p-1' })
+
+    await waitFor(() => expect(screen.getByTestId('header-received').textContent).toContain('4'))
+    expect(spy.mock.calls.some((c) => c[0] === '/integrations/hub' && JSON.stringify(c[1]).includes('p-1'))).toBe(true)
+  })
 })

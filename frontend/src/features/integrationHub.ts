@@ -36,6 +36,9 @@ export interface HubChannel {
   linked_accounts?: number | null
 }
 
+/** What one project received through each channel in the period; present only when the hub was asked about a project. */
+export interface HubProjectIntake { project_id: string; days: number; total: number; by_channel: Record<string, number> }
+
 export interface HubFailure {
   id: string
   channel: string
@@ -54,10 +57,17 @@ export interface RetryResult { id: string; ok: boolean; result: string }
 
 export const hubQuery = {
   queryKey: ['integration-hub'] as const,
-  queryFn: () => apiGet<{ channels: HubChannel[]; failed_total: number; summary?: { days: number; received: number; last_received_at: string | null } }>('/integrations/hub', undefined, { timeout: 12_000 }),
+  queryFn: () => apiGet<{ channels: HubChannel[]; failed_total: number; summary?: { days: number; received: number; last_received_at: string | null }; project?: HubProjectIntake | null }>('/integrations/hub', undefined, { timeout: 12_000 }),
   staleTime: 20_000,
   retry: 1,
 }
+
+/** The hub for one project: the same channels, with what that project received through each. */
+export const hubQueryFor = (projectId: string | null) => (projectId === null ? hubQuery : {
+  ...hubQuery,
+  queryKey: ['integration-hub', 'project', projectId] as const,
+  queryFn: () => apiGet<NonNullable<ReturnType<typeof hubQuery.queryFn> extends Promise<infer R> ? R : never>>('/integrations/hub', { project_id: projectId }, { timeout: 12_000 }),
+})
 
 export const hubFailuresQuery = {
   queryKey: ['integration-hub', 'failures'] as const,

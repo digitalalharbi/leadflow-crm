@@ -39,6 +39,18 @@ class LeadFunnel
         return $steps + ['contacted' => (int) $row->contacted, 'replied' => (int) $row->replied, 'appointment' => $booked, 'negotiation' => (int) $row->negotiation];
     }
 
+    /** Revenue in minor units: the deal value of the won leads, one rule for every report, source row and report link. */
+    public static function wonRevenueSelect(string $alias = 'revenue_minor'): string
+    {
+        return 'coalesce(sum(leads.deal_value_minor) filter (where '.self::stages()['won']."), 0) as {$alias}";
+    }
+
+    /** @param  Builder<Lead>  $leads  already scoped. */
+    public static function wonRevenue(Builder $leads): int
+    {
+        return (int) (clone $leads)->reorder()->where('leads.status', 'won')->sum('leads.deal_value_minor');
+    }
+
     /**
      * Each step as a SQL condition on `leads`: "reached this one, or any later one". The same
      * five conditions serve the funnel, the campaign table and the trend, so a number cannot

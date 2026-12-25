@@ -65,7 +65,7 @@ final class QualityBreakdown
                 count(*) filter (where leads.status <> 'invalid') as valid,
                 count(*) filter (where leads.first_response_at is not null or leads.status in ('replied', 'qualified', 'appointment', 'negotiation', 'won')) as engaged,
                 count(*) filter (where leads.status <> 'invalid' and ((leads.phone_normalized is not null and leads.whatsapp_opt_out_at is null) or (leads.email is not null and leads.email_opt_out_at is null and leads.email_bounced_at is null))) as contactable,
-                coalesce(sum(leads.deal_value_minor) filter (where leads.status = 'won'), 0) as revenue_minor")
+                ".LeadFunnel::wonRevenueSelect())
             ->groupBy(DB::raw($leadKey))
             ->get()->keyBy('k');
 

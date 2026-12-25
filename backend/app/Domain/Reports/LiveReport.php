@@ -739,8 +739,8 @@ class LiveReport
     private function namedCampaigns(ReportShare $share, array $window): array
     {
         $rows = $this->leads($share, $window)->whereNull('leads.campaign_ref_id')->whereNotNull('leads.campaign_name')
-            ->selectRaw("coalesce(leads.platform, '—') as platform, leads.campaign_name as name, ".LeadFunnel::aggregateSelect(['leads', 'qualified', 'interested', 'visits', 'reservations', 'won']).",
-                coalesce(sum(leads.deal_value_minor) filter (where leads.status = 'won'), 0) as revenue_minor")
+            ->selectRaw("coalesce(leads.platform, '—') as platform, leads.campaign_name as name, ".LeadFunnel::aggregateSelect(['leads', 'qualified', 'interested', 'visits', 'reservations', 'won']).',
+                '.LeadFunnel::wonRevenueSelect())
             ->groupBy(DB::raw("coalesce(leads.platform, '—')"), 'leads.campaign_name')->orderByDesc('leads')->limit(40)->toBase()->get();
 
         if ($rows->isEmpty()) {

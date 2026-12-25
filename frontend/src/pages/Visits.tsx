@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { can, useAuth } from '@/stores/auth'
 import { EmptyState, ErrorState, PageHeader, Pagination, Skeleton } from '@/components/ui'
 import { VisitsBoard, type VisitsArea } from '@/components/visits/VisitsBoard'
 import { VisitCard } from '@/components/visits/VisitCard'
 import { VisitsCalendar } from '@/components/visits/VisitsCalendar'
 import { ReservationCard } from '@/components/visits/ReservationCard'
+import { can, useAuth } from '@/stores/auth'
 import { fetchReservations, fetchVisits, VISIT_BUCKETS, type VisitBucket } from '@/features/visits'
 
 /**
@@ -19,20 +19,24 @@ import { fetchReservations, fetchVisits, VISIT_BUCKETS, type VisitBucket } from 
 export function VisitsPage() {
   const { t } = useTranslation()
   const user = useAuth((s) => s.user)
-  const [area, setArea] = useState<VisitsArea>('visits')
+  // The two lists are two permissions on the server: ask only for the one this role holds.
+  const canVisits = can.has(user, 'visits.view')
+  const canHolds = can.has(user, 'reservations.view')
+  const [area, setArea] = useState<VisitsArea>(canVisits ? 'visits' : 'reservations')
   const [bucket, setBucket] = useState<VisitBucket>('requested')
   const [page, setPage] = useState(1)
 
-  const visits = useQuery({ queryKey: ['visits', bucket, page], queryFn: () => fetchVisits(bucket, page), enabled: area === 'visits' })
-  const reservations = useQuery({ queryKey: ['reservations', 'open', page], queryFn: () => fetchReservations('open', page), enabled: area === 'reservations' })
+  const visits = useQuery({ queryKey: ['visits', bucket, page], queryFn: () => fetchVisits(bucket, page), enabled: canVisits && area === 'visits' })
+  const reservations = useQuery({ queryKey: ['reservations', 'open', page], queryFn: () => fetchReservations('open', page), enabled: canHolds && area === 'reservations' })
   // The counts on the chips: one cheap request each, the first page only.
   const counts = useQuery({
     queryKey: ['visits', 'counts'],
     queryFn: async () => Object.fromEntries(await Promise.all(VISIT_BUCKETS.map(async (b) => [b, (await fetchVisits(b, 1)).meta?.total ?? 0]))) as Record<VisitBucket, number>,
     refetchInterval: 60_000,
+    enabled: canVisits,
   })
 
-  const holdCount = useQuery({ queryKey: ['reservations', 'open', 'count'], queryFn: async () => (await fetchReservations('open', 1)).meta?.total ?? 0, refetchInterval: 60_000, enabled: can.has(user, 'reservations.view') })
+  const holdCount = useQuery({ queryKey: ['reservations', 'open', 'count'], queryFn: async () => (await fetchReservations('open', 1)).meta?.total ?? 0, refetchInterval: 60_000, enabled: canHolds })
 
   const active = area === 'reservations' ? reservations : visits
 
@@ -45,6 +49,8 @@ export function VisitsPage() {
         bucket={bucket}
         counts={counts.data}
         holds={holdCount.data}
+        canVisits={canVisits}
+        canHolds={canHolds}
         onPick={(next, nextBucket) => { setArea(next); if (nextBucket) setBucket(nextBucket); setPage(1) }}
       />
 

@@ -2,6 +2,7 @@
 
 namespace App\Domain\Integrations;
 
+use App\Domain\Campaigns\AdOAuth;
 use App\Domain\Mail\EmailDeliveries;
 use App\Enums\IntegrationProvider;
 use App\Enums\MessageDirection;
@@ -97,6 +98,14 @@ class IntegrationHub
 
         $accounts = AdConnection::query()->get()->mapWithKeys(fn (AdConnection $c) => [(string) $c->platform => count((array) ($c->config['account_ids'] ?? []))]);
 
+        // Which of the scopes the approval asked for the person did not grant; null where the platform never said (never guessed).
+        $oauth = app(AdOAuth::class);
+        $missing = AdConnection::query()->get()->mapWithKeys(function (AdConnection $c) use ($oauth) {
+            $granted = $c->config['granted_scopes'] ?? null;
+
+            return [(string) $c->platform => is_array($granted) ? array_values(array_diff($oauth->requiredScopes((string) $c->platform), $granted)) : null];
+        });
+
         $cards = [];
 
         foreach ($rows as $key => $row) {
@@ -108,6 +117,7 @@ class IntegrationHub
             $integration = $integrations->get($key);
             $card = $this->card($key, $row, $integration, (int) ($failed[$key] ?? 0));
             $card['linked_accounts'] = $accounts->has($key) ? (int) $accounts->get($key) : null;   // null = not an ad connection
+            $card['missing_scopes'] = $missing->get($key);
             $cards[] = $card;
         }
 

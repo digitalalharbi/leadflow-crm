@@ -101,7 +101,7 @@ function ChannelCard({ channel, failures, manage, busy, onAct, onConnect, onOpen
     if (why && !(state === 'error' && channel.failed > 0)) {
       const when = why.at ? new Intl.DateTimeFormat(i18n.language.startsWith('ar') ? 'ar-SA-u-nu-latn' : 'en-US', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(why.at)) : ''
 
-      return { text: t(`icmd.why.${why.key}`, { when }), icon: (why.key === 'appMissing' ? Hourglass : Link2) as LucideIcon }
+      return { text: t(`icmd.why.${why.key}`, { when, scopes: why.detail ?? '' }), icon: (why.key === 'appMissing' ? Hourglass : why.key === 'scopes' ? KeyRound : Link2) as LucideIcon }
     }
     if (state === 'error' || channel.failed > 0) return { text: t(`icmd.fix.${category ? CATEGORY_FIX[category] : 'open'}`), icon: Settings2 as LucideIcon }
     if (state === 'connected') return receiving ? undefined : { text: t('icmd.need.firstLead'), icon: Hourglass as LucideIcon }

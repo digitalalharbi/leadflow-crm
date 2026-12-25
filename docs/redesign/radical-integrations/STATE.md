@@ -34,3 +34,9 @@ The shared vendor copy's composer autoload can point at another agent's tree; fi
 - MATRIX.md / matrix-evidence.json: /integrations (+3 tabs) and /data-quality filled in.
 - Named blocker: OAuth scope tracking does not exist, so no "missing permission" reason. Needs a backend slice (store granted scopes on the connection at callback, compare to the platform's required scopes).
 - Still open: no live evidence; e2e (Playwright) is skipped on feature PRs by design.
+
+## 2026-12-25 update (slice 5, PR #666)
+- Backend: granted OAuth scopes recorded at approval (config.granted_scopes, names only, no migration); hub returns missing_scopes (list, or null when the platform never said). Card shows "not granted: ..." only when something is missing. Accounts approved before this release stay unknown until approved again.
+- SheetSources test added (tab and project chips, selection sent).
+- Evidence for /integrations and /data-quality restored in matrix-evidence.json (an M4 placeholder had replaced it).
+- Out of this lane, found by grep and left to the tracking owners: ChoiceSelect dropdowns remain in tracking (AttributionPanel, DestinationsPanel, LinkWizard) and form builder (DesignPanel, ThanksPanel).

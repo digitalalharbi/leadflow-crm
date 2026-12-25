@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Check, HelpCircle, MailCheck, RefreshCw, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, CardBody, Skeleton } from '@/components/ui'
+import { Button, Skeleton } from '@/components/ui'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { can, useAuth } from '@/stores/auth'
@@ -32,8 +32,7 @@ export function SenderHealth() {
   const why = isError || !data ? t('messaging.sender.failed') : data.state === 'unreachable' ? t('messaging.sender.unreachable') : data.reason === 'shared_domain' ? t('messaging.sender.shared') : data.reason === 'no_sender' ? t('messaging.sender.none') : undefined
 
   return (
-    <Card data-testid="sender-health">
-      <CardBody className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+    <div data-testid="sender-health" className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-[var(--row-px)] py-1">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <MailCheck className="size-4 shrink-0 text-[var(--color-ink-subtle)]" aria-hidden />
           <span className="min-w-0 truncate font-semibold" dir="ltr" title={data?.address ?? undefined} data-testid="sender-domain">{data?.domain ?? '—'}</span>
@@ -46,8 +45,7 @@ export function SenderHealth() {
           <Button variant="ghost" size="sm" onClick={() => void refetch()} loading={isFetching} aria-label={t('messaging.sender.recheck')} title={t('messaging.sender.recheck')}><RefreshCw className="size-4" aria-hidden /></Button>
           <Button variant="secondary" size="sm" onClick={() => test.mutate()} disabled={!editable} loading={test.isPending} title={editable ? t('messaging.sender.testHint') : t('studio.readOnly')} data-testid="sender-test">{t('messaging.sender.test')}</Button>
         </div>
-      </CardBody>
-    </Card>
+    </div>
   )
 }
 

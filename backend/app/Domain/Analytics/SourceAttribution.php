@@ -38,18 +38,18 @@ class SourceAttribution
         $spellings = $scoped()->reorder()->selectRaw("coalesce(nullif(leads.platform, ''), 'unknown') as raw, count(*) as n")->groupByRaw("coalesce(nullif(leads.platform, ''), 'unknown')")->toBase()->get();
         $groups = [];
 
-        // Why each source's leads were lost: one grouped query by stored spelling (the reason joined with the lead's own tenant,
-        // never trusting the id alone), then added up per family below so snap and snapchat read as one source.
-        $lost = $scoped()->reorder()->where('leads.status', 'lost')
-            ->leftJoin('lost_reasons', fn ($j) => $j->on('lost_reasons.id', '=', 'leads.lost_reason_id')->on('lost_reasons.tenant_id', '=', 'leads.tenant_id'))
-            ->selectRaw("coalesce(nullif(leads.platform, ''), 'unknown') as raw, coalesce(lost_reasons.key, 'unspecified') as reason, max(lost_reasons.label) as label, count(*) as total")
-            ->groupByRaw("coalesce(nullif(leads.platform, ''), 'unknown'), coalesce(lost_reasons.key, 'unspecified')")
-            ->toBase()->get()->groupBy('raw');
-
         foreach ($spellings as $spelling) {
             $family = $spelling->raw === 'unknown' ? 'unknown' : (PlatformCapabilities::sourceOf($spelling->raw) ?? $spelling->raw);
             $groups[$family][$spelling->raw] = (int) $spelling->n;
         }
+
+        // Why each source's leads were lost: one grouped query for every source, the reason the rep chose
+        // (the join carries the tenant, never trusting the id alone), the three most common per source.
+        $lost = $scoped()->reorder()->where('leads.status', 'lost')
+            ->leftJoin('lost_reasons', fn ($j) => $j->on('lost_reasons.id', '=', 'leads.lost_reason_id')->on('lost_reasons.tenant_id', '=', 'leads.tenant_id'))
+            ->selectRaw("coalesce(nullif(leads.platform, ''), 'unknown') as source, coalesce(lost_reasons.key, 'unspecified') as reason, max(lost_reasons.label) as label, count(*) as total")
+            ->groupByRaw("coalesce(nullif(leads.platform, ''), 'unknown'), coalesce(lost_reasons.key, 'unspecified')")
+            ->toBase()->get()->groupBy(fn ($r) => $r->source === 'unknown' ? 'unknown' : (PlatformCapabilities::sourceOf($r->source) ?? $r->source));
 
         $rows = collect($groups)->map(function (array $names, string $family) use ($scoped, $lost) {
             uksort($names, fn ($a, $b) => [$names[$b], $b === $family] <=> [$names[$a], $a === $family]);
@@ -59,10 +59,11 @@ class SourceAttribution
                 fn ($q) => $q->where(fn ($w) => $w->whereNull('leads.platform')->orWhere('leads.platform', '')),
                 fn ($q) => $q->whereIn('leads.platform', $values));
             $steps = LeadFunnel::counts($query)['steps'];
-            $revenue = round(((int) (clone $query)->reorder()->where('leads.status', 'won')->sum('leads.deal_value_minor')) / 100, 2);
+            $revenue = round((LeadFunnel::wonRevenue($query)) / 100, 2);
 
-            $reasons = collect($values)->flatMap(fn ($v) => $lost[$v] ?? collect())
-                ->groupBy('reason')->map(fn ($g) => (object) ['reason' => $g->first()->reason, 'label' => $g->max('label'), 'total' => $g->sum('total')])
+            // The reasons of every spelling in the family are added together before the three most common are kept.
+            $reasons = ($lost[$family] ?? collect())->groupBy('reason')
+                ->map(fn ($g) => (object) ['reason' => $g->first()->reason, 'label' => $g->max('label'), 'total' => $g->sum('total')])
                 ->sortByDesc('total')->values();
 
             return ['source' => $source, 'values' => $values] + $steps + ['revenue' => $revenue, 'lost' => (int) $reasons->sum('total'),

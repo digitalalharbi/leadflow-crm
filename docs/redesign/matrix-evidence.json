@@ -42,6 +42,39 @@
     "interaction": "RoleCard.test.tsx",
     "gaps": "لا لقطات قبل/بعد بعد"
   },
+  "/integrations": {
+    "pr": "—",
+    "owner": "مسار الأدمن والتكاملات M1",
+    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
+    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
+  },
+  "/integrations#channels": {
+    "pr": "#603 merged, #620 merged, #642 open",
+    "beforeAfter": "docs/redesign/radical-integrations/before-integrations-*.png / after-integrations-*.png (390, 1440)؛ after-open-{failures,sync-log,wizard-approve,wizard-awaiting}-{320,390,768,1440}-dark-{rtl,ltr}.png",
+    "interaction": "ChannelBoard/FailuresDrawer/AttributionBoard/ConnectWizard/SyncLog/ImportModal/Integrations.test (بطاقات، فلتر مشروع، أدراج، معالج، ربط الأعمدة بالشرائح)",
+    "viewports": "320 و390 و768 و1440، داكن، RTL وLTR، فيض أفقي 0 في الكل",
+    "gaps": "لقطات الأدراج بردود تجريبية للحالات التي لا تنتجها بيانات الاختبار؛ لا تتبع لنطاقات OAuth فلا سبب «صلاحية ناقصة»؛ لا CI e2e على #642؛ لا دليل حي"
+  },
+  "/integrations#attribution": {
+    "pr": "#603 merged, #620 merged, #642 open",
+    "beforeAfter": "docs/redesign/radical-integrations/before-integrations-*.png / after-integrations-*.png (390, 1440)؛ after-open-{failures,sync-log,wizard-approve,wizard-awaiting}-{320,390,768,1440}-dark-{rtl,ltr}.png",
+    "interaction": "ChannelBoard/FailuresDrawer/AttributionBoard/ConnectWizard/SyncLog/ImportModal/Integrations.test (بطاقات، فلتر مشروع، أدراج، معالج، ربط الأعمدة بالشرائح)",
+    "viewports": "320 و390 و768 و1440، داكن، RTL وLTR، فيض أفقي 0 في الكل",
+    "gaps": "لقطات الأدراج بردود تجريبية للحالات التي لا تنتجها بيانات الاختبار؛ لا تتبع لنطاقات OAuth فلا سبب «صلاحية ناقصة»؛ لا CI e2e على #642؛ لا دليل حي"
+  },
+  "/integrations#feedback": {
+    "pr": "#603 merged, #620 merged, #642 open",
+    "beforeAfter": "docs/redesign/radical-integrations/before-integrations-*.png / after-integrations-*.png (390, 1440)؛ after-open-{failures,sync-log,wizard-approve,wizard-awaiting}-{320,390,768,1440}-dark-{rtl,ltr}.png",
+    "interaction": "ChannelBoard/FailuresDrawer/AttributionBoard/ConnectWizard/SyncLog/ImportModal/Integrations.test (بطاقات، فلتر مشروع، أدراج، معالج، ربط الأعمدة بالشرائح)",
+    "viewports": "320 و390 و768 و1440، داكن، RTL وLTR، فيض أفقي 0 في الكل",
+    "gaps": "لقطات الأدراج بردود تجريبية للحالات التي لا تنتجها بيانات الاختبار؛ لا تتبع لنطاقات OAuth فلا سبب «صلاحية ناقصة»؛ لا CI e2e على #642؛ لا دليل حي"
+  },
+  "/data-quality": {
+    "pr": "—",
+    "owner": "مسار المبيعات (radical-sales)",
+    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
+    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
+  },
   "/login": {
     "pr": "#641 open",
     "beforeAfter": "لا لقطات لهذه الشريحة",
@@ -133,69 +166,78 @@
     "beforeAfter": "docs/redesign/workspace/after-home-*.png, docs/redesign/workspace/dark-home-*.png (320/390/768/1440 dark LTR)",
     "interaction": "InsightCards.test, RecommendationCards.test, NowBoard.test",
     "viewports": "320/390/768/1440، فيض أفقي 0 (بعد إصلاح شريط خطوات الإعداد)",
-    "gaps": "فحص 320 بعد دمج #641 معلّق على دمجه؛ IMPLEMENTED_NOT_VERIFIED"
+    "gaps": "فحص 320 بعد دمج #641 معلّق على دمجه؛ IMPLEMENTED_NOT_VERIFIED",
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)"
   },
   "/readiness": {
     "pr": "#623 merged",
     "beforeAfter": "docs/redesign/workspace/dark-readiness-320/390/768/1440.png",
     "interaction": "filter chips (Readiness)",
     "viewports": "320/390/768/1440، فيض أفقي 0",
-    "gaps": "لا لقطة قبل/بعد مقترنة؛ IMPLEMENTED_NOT_VERIFIED"
+    "gaps": "لا لقطة قبل/بعد مقترنة؛ IMPLEMENTED_NOT_VERIFIED",
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)"
   },
   "/projects": {
     "pr": "#623, #625 merged",
     "beforeAfter": "docs/redesign/workspace/before-/after-projects-*.png",
     "interaction": "Projects.test",
     "viewports": "390/1440",
-    "gaps": "IMPLEMENTED_NOT_VERIFIED"
+    "gaps": "IMPLEMENTED_NOT_VERIFIED",
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)",
+    "states": "M4States.test.tsx (تحميل/فراغ/خطأ/رقم من تسع خانات للشركاء والمشاريع والشركات)",
+    "legacy": "LegacyWorkspace.test.tsx: مشروع قديم بلا حقول عقار ولا مقاييس يظهر «—» بلا أصفار مخترعة؛ تبويبات العملاء والنشاط والمصادر الفارغة حالة فراغ حقيقية. قراءة فقط، لا زرع في نصل/رواق"
   },
   "/projects/:id": {
     "pr": "#625, #633, #641-free slice f",
     "beforeAfter": "docs/redesign/workspace/t-tab-<overview|leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations>-320/390/768/1440.png, f-pj-dev-* (داكن LTR)",
     "interaction": "ProjectWorkspace.test, ProjectDevelopment.test, ProjectLeadSources.test",
     "viewports": "320/390/768/1440 للتطوير، فيض أفقي 0",
-    "gaps": "كل التبويبات الـ13 على بطاقات مشتركة ولقطاتها 320/390/768/1440؛ لا لقطات «قبل» مقترنة؛ IMPLEMENTED_NOT_VERIFIED"
+    "gaps": "كل التبويبات الـ13 على بطاقات مشتركة ولقطاتها 320/390/768/1440؛ لا لقطات «قبل» مقترنة؛ IMPLEMENTED_NOT_VERIFIED",
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)",
+    "contracts": "«التعاقدات» ليست شاشة: لا مسار في الراوتر ولا في المواصفة؛ 'عقد' فئة ملف داخل تبويب الملفات فقط",
+    "legacy": "LegacyWorkspace.test.tsx: مشروع قديم بلا حقول عقار ولا مقاييس يظهر «—» بلا أصفار مخترعة؛ تبويبات العملاء والنشاط والمصادر الفارغة حالة فراغ حقيقية. قراءة فقط، لا زرع في نصل/رواق"
   },
   "/companies": {
     "pr": "#623 merged",
     "beforeAfter": "docs/redesign/workspace/after-companies-*.png",
     "interaction": "Companies.test",
     "viewports": "390/1440",
-    "gaps": "لا مسار /companies/:id لمساحة العمل؛ /platform/companies/:id تابع لـM1/M2"
+    "gaps": "لا مسار /companies/:id لمساحة العمل؛ /platform/companies/:id تابع لـM1/M2",
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)",
+    "states": "M4States.test.tsx (تحميل/فراغ/خطأ/رقم من تسع خانات للشركاء والمشاريع والشركات)"
   },
   "/campaigns": {
     "pr": "#625, #633, #610 (reports lane)",
     "beforeAfter": "docs/redesign/workspace/after-ops-*, final-ops-*, final-revenue-* (390/1440)",
     "interaction": "CampaignPanels.test, RevenuePanel chips on OptionChips",
     "viewports": "390/1440 (+320/768 داكن للعمليات)",
-    "gaps": "لقطة «قبل» للعمليات غير ممكنة: الجدول القديم يُعطّل كروم الآلي"
+    "gaps": "لقطة «قبل» للعمليات غير ممكنة: الجدول القديم يُعطّل كروم الآلي",
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)"
   },
   "/campaigns/:id": {
     "pr": "#610, #633",
     "beforeAfter": "docs/redesign/workspace/t-campaign-detail-320/390/768/1440.png (داكن LTR، حملة تجريبية مُعلَّمة من seed-e2e --with-workspace)",
     "interaction": "CampaignFeedback.test (AdCard verdict)",
     "viewports": "320/390/768/1440، فيض أفقي 0",
-    "gaps": "فيض أفقي عند 320/390 من شريط الإجراءات أُصلح (flex-wrap)؛ IMPLEMENTED_NOT_VERIFIED"
+    "gaps": "فيض أفقي عند 320/390 من شريط الإجراءات أُصلح (flex-wrap)؛ IMPLEMENTED_NOT_VERIFIED",
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)"
   },
   "/creatives": {
     "pr": "#625 merged",
     "beforeAfter": "docs/redesign/workspace/dark-creatives-320/390/768/1440.png",
     "interaction": "Creatives.test",
     "viewports": "320/390/768/1440، فيض أفقي 0",
-    "gaps": "IMPLEMENTED_NOT_VERIFIED"
+    "gaps": "IMPLEMENTED_NOT_VERIFIED",
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)"
   },
   "/partners": {
     "pr": "#625 merged, slice f (seed)",
     "beforeAfter": "docs/redesign/workspace/f-partners-390/1440.png (داكن LTR، بيانات تجريبية مُعلَّمة)",
     "interaction": "Partners.test, E2EWorkspaceSeederTest",
     "viewports": "390/1440، فيض أفقي 0",
-    "gaps": "IMPLEMENTED_NOT_VERIFIED"
-  },
-  "/data-quality": {
-    "pr": "—",
-    "owner": "مسار المبيعات (radical-sales)",
-    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
-    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
+    "gaps": "IMPLEMENTED_NOT_VERIFIED",
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)",
+    "states": "M4States.test.tsx (تحميل/فراغ/خطأ/رقم من تسع خانات للشركاء والمشاريع والشركات)"
   },
   "/tracking": {
     "pr": "—",
@@ -210,12 +252,6 @@
     "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
   },
   "/audit": {
-    "pr": "—",
-    "owner": "مسار الأدمن والتكاملات M1",
-    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
-    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
-  },
-  "/integrations": {
     "pr": "—",
     "owner": "مسار الأدمن والتكاملات M1",
     "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
@@ -262,5 +298,165 @@
     "owner": "مسار التقارير",
     "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
     "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
+  },
+  "/inbox#conversations": {
+    "pr": "#591 #624 #629 #631 #635 #656",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/before-inbox-*.png / after-inbox-*.png / final-*.png / stress-light-inbox-390.png",
+    "interaction": "ConversationsBoard.test.tsx, ContactTimeline.test.tsx, ContextPanel.test.tsx; InboxLateChipTest",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا تحقق حي؛ لا E2E محلية"
+  },
+  "/inbox#approvals": {
+    "pr": "#591 #624",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/after-inbox-tab-approvals-390/1440.png",
+    "interaction": "ApprovalsBoard عبر Centre.test.tsx؛ الموافقة بشرية والمعاينة قبل الاعتماد",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا تحقق حي؛ لا E2E محلية"
+  },
+  "/inbox#studio": {
+    "pr": "#591 #637",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/after-emails-*.png",
+    "interaction": "EmailStudio/مكتبة القوالب: messaging.test.tsx، TemplateLibrary.test.tsx",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا لقطة مستقلة للمحرر"
+  },
+  "/inbox#campaigns": {
+    "pr": "#634 #627",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/stress-*: حملات بجمهور 1,234,567 وقالب معطّل (لا قبل/بعد مستقل)",
+    "interaction": "CampaignSteps.test.tsx؛ CampaignFollowUpStepsTest (مسودات فقط، لا إرسال)؛ MessageCampaignTest",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا قبل/بعد مستقل"
+  },
+  "/inbox#whatsapp": {
+    "pr": "#626 #637",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/after3-inbox-tab-whatsapp-390/1440.png",
+    "interaction": "WhatsappCentre.test.tsx، WhatsappTemplateGallery.test.tsx؛ ChannelFunnelTest (عزل المستأجر)",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا تحقق حي؛ لا E2E محلية"
+  },
+  "/inbox#delivery": {
+    "pr": "#627",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/after3-emails-tab-delivery-390/1440.png",
+    "interaction": "MailboxStatus.test.tsx، DeliveryHealth.test.tsx؛ ChannelFunnelTest",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا تحقق حي؛ لا E2E محلية"
+  },
+  "/inbox#log": {
+    "pr": "#591",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/—",
+    "interaction": "لا اختبار مخصص لهذا التبويب في هذه الجولة",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا قبل/بعد ولا اختبار مخصص"
+  },
+  "/inbox#templates": {
+    "pr": "#591 #637",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/after-emails-*.png",
+    "interaction": "messaging.test.tsx (القوالب بلا متغيرات خام)",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا تحقق حي؛ لا E2E محلية"
+  },
+  "/inbox#library": {
+    "pr": "#637",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/لا لقطة مستقلة",
+    "interaction": "TemplateLibrary.test.tsx",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا قبل/بعد مستقل"
+  },
+  "/inbox#gallery": {
+    "pr": "#591",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/لا لقطة مستقلة",
+    "interaction": "EmailGallery عبر EmailGalleryAndCampaignResultsTest",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا قبل/بعد مستقل"
+  },
+  "/emails#conversations": {
+    "pr": "#591 #624 #629 #631 #635 #656",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/before-inbox-*.png / after-inbox-*.png / final-*.png / stress-light-inbox-390.png",
+    "interaction": "ConversationsBoard.test.tsx, ContactTimeline.test.tsx, ContextPanel.test.tsx; InboxLateChipTest",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا تحقق حي؛ لا E2E محلية"
+  },
+  "/emails#approvals": {
+    "pr": "#591 #624",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/after-inbox-tab-approvals-390/1440.png",
+    "interaction": "ApprovalsBoard عبر Centre.test.tsx؛ الموافقة بشرية والمعاينة قبل الاعتماد",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا تحقق حي؛ لا E2E محلية"
+  },
+  "/emails#studio": {
+    "pr": "#591 #637",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/after-emails-*.png",
+    "interaction": "EmailStudio/مكتبة القوالب: messaging.test.tsx، TemplateLibrary.test.tsx",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا لقطة مستقلة للمحرر"
+  },
+  "/emails#campaigns": {
+    "pr": "#634 #627",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/stress-*: حملات بجمهور 1,234,567 وقالب معطّل (لا قبل/بعد مستقل)",
+    "interaction": "CampaignSteps.test.tsx؛ CampaignFollowUpStepsTest (مسودات فقط، لا إرسال)؛ MessageCampaignTest",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا قبل/بعد مستقل"
+  },
+  "/emails#whatsapp": {
+    "pr": "#626 #637",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/after3-inbox-tab-whatsapp-390/1440.png",
+    "interaction": "WhatsappCentre.test.tsx، WhatsappTemplateGallery.test.tsx؛ ChannelFunnelTest (عزل المستأجر)",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا تحقق حي؛ لا E2E محلية"
+  },
+  "/emails#delivery": {
+    "pr": "#627",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/after3-emails-tab-delivery-390/1440.png",
+    "interaction": "MailboxStatus.test.tsx، DeliveryHealth.test.tsx؛ ChannelFunnelTest",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا تحقق حي؛ لا E2E محلية"
+  },
+  "/emails#log": {
+    "pr": "#591",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/—",
+    "interaction": "لا اختبار مخصص لهذا التبويب في هذه الجولة",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا قبل/بعد ولا اختبار مخصص"
+  },
+  "/emails#templates": {
+    "pr": "#591 #637",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/after-emails-*.png",
+    "interaction": "messaging.test.tsx (القوالب بلا متغيرات خام)",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا تحقق حي؛ لا E2E محلية"
+  },
+  "/emails#library": {
+    "pr": "#637",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/لا لقطة مستقلة",
+    "interaction": "TemplateLibrary.test.tsx",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا قبل/بعد مستقل"
+  },
+  "/emails#gallery": {
+    "pr": "#591",
+    "owner": "مسار الاتصالات M6",
+    "beforeAfter": "docs/redesign/radical-messaging/لا لقطة مستقلة",
+    "interaction": "EmailGallery عبر EmailGalleryAndCampaignResultsTest",
+    "viewports": "مقاس: فيض أفقي 0 وأهداف لمس ≥24px عند 320/390/1440 (مساحة الاختبار وبيانات كثيفة)؛ حالات فراغ/خطأ/تحميل 320/390 فاتح وداكن",
+    "gaps": "لا قبل/بعد مستقل"
   }
 }

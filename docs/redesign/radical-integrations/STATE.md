@@ -25,3 +25,12 @@ The shared vendor copy's composer autoload can point at another agent's tree; fi
 - Screenshots: 390 and 1440 before/after; 320 dark RTL and 768 dark LTR after (no horizontal overflow, scrollWidth delta 0).
 - 768 header showed an empty cell after the fifth tile; CommandHeader now uses flex-wrap with grow so rows fill. The 768 shots predate that fix and need a re-shoot.
 - Named limitation: the server tracks no OAuth scopes, so a "missing permission" reason is not shown (it would be invented). Needs scope tracking on the connection first.
+
+## 2026-12-25 update (slice 4)
+- Header: rows fill with no empty cell (re-shot at 768 dark LTR and checked by eye).
+- Open overlays shot with fixture responses (the e2e seed has no failing channel, no ready app): failures drawer, sync log, wizard (approve, awaiting) at 320/390/768/1440, dark, RTL and LTR: `after-open-*.png`; horizontal overflow 0 in all 32.
+- Defects found by eye and fixed: wizard step labels clipped to "1 A..." (now only the current step shows its label, others a number with a title); awaiting-app state had its icon pushed to the side (icon above text); sync log clipped the channel name at 320 (kind label hidden below 420px); a single sync-health card took a third of the drawer at 1440 (auto-fit grid).
+- CSV import column mapping was a native dropdown per column; now chips per column (ImportModal.test.tsx).
+- MATRIX.md / matrix-evidence.json: /integrations (+3 tabs) and /data-quality filled in.
+- Named blocker: OAuth scope tracking does not exist, so no "missing permission" reason. Needs a backend slice (store granted scopes on the connection at callback, compare to the platform's required scopes).
+- Still open: no live evidence; e2e (Playwright) is skipped on feature PRs by design.

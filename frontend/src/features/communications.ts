@@ -1,12 +1,13 @@
 import { apiGet } from '@/lib/api'
-import type { LeadMessage, LeadNote } from '@/types/api'
+import type { LeadActivity, LeadMessage, LeadNote } from '@/types/api'
 
-export type TimelineKind = 'all' | 'whatsapp' | 'email' | 'note'
-export const TIMELINE_KINDS: TimelineKind[] = ['all', 'whatsapp', 'email', 'note']
+export type TimelineKind = 'all' | 'whatsapp' | 'email' | 'note' | 'action'
+export const TIMELINE_KINDS: TimelineKind[] = ['all', 'whatsapp', 'email', 'note', 'action']
 
 export type TimelineItem =
   | { type: 'message'; at: string; message: LeadMessage }
   | { type: 'note'; at: string; note: LeadNote }
+  | { type: 'action'; at: string; activity: LeadActivity }
 
 export interface Timeline {
   items: TimelineItem[]

@@ -4024,7 +4024,7 @@ export default {
   },
   timeline: {
     title: 'Timeline',
-    kind: { all: 'All', whatsapp: 'WhatsApp', email: 'Email', note: 'Notes' },
+    kind: { all: 'All', whatsapp: 'WhatsApp', email: 'Email', note: 'Notes', action: 'Actions' },
     earlier: 'Earlier',
     internal: 'Internal — the customer never sees it',
     notePlaceholder: 'Internal note',

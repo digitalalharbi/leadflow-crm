@@ -7,6 +7,7 @@ use App\Domain\Communications\ChannelFunnel;
 use App\Domain\Communications\ChannelStatus;
 use App\Domain\Communications\ContactTimeline;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\LeadActivityResource;
 use App\Http\Resources\LeadMessageResource;
 use App\Http\Resources\LeadNoteResource;
 use App\Models\Lead;
@@ -44,7 +45,9 @@ class CommunicationsController extends Controller
         return ApiResponse::success([
             'items' => $rows->map(fn (array $r) => $r['type'] === 'message'
                 ? ['type' => 'message', 'at' => $r['at']?->toIso8601String(), 'message' => (new LeadMessageResource($r['row']))->resolve($request)]
-                : ['type' => 'note', 'at' => $r['at']?->toIso8601String(), 'note' => (new LeadNoteResource($r['row']))->resolve($request)])->all(),
+                : ($r['type'] === 'action'
+                    ? ['type' => 'action', 'at' => $r['at']?->toIso8601String(), 'activity' => (new LeadActivityResource($r['row']))->resolve($request)]
+                    : ['type' => 'note', 'at' => $r['at']?->toIso8601String(), 'note' => (new LeadNoteResource($r['row']))->resolve($request)]))->all(),
             'counts' => $counts,
             'kind' => $kind,
             'meta' => ['page' => $page, 'per_page' => $perPage, 'total' => $counts[$kind], 'has_more' => $page * $perPage < $counts[$kind]],

@@ -4333,7 +4333,7 @@ export default {
   },
   timeline: {
     title: 'الخط الزمني',
-    kind: { all: 'الكل', whatsapp: 'واتساب', email: 'بريد', note: 'ملاحظات' },
+    kind: { all: 'الكل', whatsapp: 'واتساب', email: 'بريد', note: 'ملاحظات', action: 'إجراءات' },
     earlier: 'الأقدم',
     internal: 'داخلي — لا يراه العميل',
     notePlaceholder: 'ملاحظة داخلية',

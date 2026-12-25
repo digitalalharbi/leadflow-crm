@@ -5,7 +5,7 @@ import type { FormField, RepeaterSubfield } from '@/features/hub'
 import { cn } from '@/lib/cn'
 import { COUNTRY_NAMES, DIAL } from '@/lib/phoneCountries'
 import { phoneOf } from '@/lib/formValidation'
-import { FormSelect, FormSelectPanel, FormSelectTrigger, type FormOption } from './FormSelect'
+import { FormSelect, FormSelectPanel, type FormOption } from './FormSelect'
 
 /**
  * The fields of a form, drawn once for the public page and for the builder's preview. Every control reads its size, radius and colour from
@@ -81,30 +81,25 @@ function countryOptions(lang: 'ar' | 'en', named: boolean): FormOption[] {
   return Object.keys(DIAL).map((c) => ({ key: c, label: named ? `${COUNTRY_NAMES[c][lang]}` : `${c} +${DIAL[c]}`, hint: named ? `${c} +${DIAL[c]}` : undefined }))
 }
 
-/** The country in front of a phone number: a compact field that opens its list under the whole row. */
-function useCountryPick({ phone, onChange, disabled, onFocus, testId, className, lang }: {
+/** The country in front of a phone number: chips under the row (the first few, and a filter for the rest), never a list. */
+function useCountryPick({ phone, onChange, testId, lang }: {
   phone: { country: string; number: string }
   onChange: (value: { country: string; number: string }) => void
   disabled?: boolean
   onFocus?: () => void
   testId?: string
-  className: string
+  className?: string
   lang: 'ar' | 'en'
 }) {
   const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
 
   return {
-    trigger: (
-      <FormSelectTrigger testId={testId} open={open} onToggle={() => setOpen((v) => !v)} disabled={disabled} onFocus={onFocus} label={t('hub.public.country')} className={className}>
-        <span dir="ltr" className="truncate">{`${phone.country} +${DIAL[phone.country] ?? ''}`}</span>
-      </FormSelectTrigger>
-    ),
-    panel: open ? (
-      <div dir={lang === 'ar' ? 'rtl' : 'ltr'}>
-        <FormSelectPanel options={countryOptions(lang, true)} value={phone.country} testId={testId} label={t('hub.public.country')} onClose={() => setOpen(false)} onPick={(country) => { onChange({ ...phone, country }); setOpen(false) }} />
+    trigger: null,
+    panel: (
+      <div dir={lang === 'ar' ? 'rtl' : 'ltr'} className="mt-2">
+        <FormSelectPanel options={countryOptions(lang, true)} value={phone.country} testId={testId} label={t('hub.public.country')} onPick={(country) => onChange({ ...phone, country })} />
       </div>
-    ) : null,
+    ),
   }
 }
 

@@ -118,10 +118,12 @@ describe('the phone', () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined)
     render(<FormRenderer form={make([f('mobile', { type: 'phone', label: 'الجوال', required: true })], [[['mobile']]], { settings: { ...DEFAULT_SETTINGS, mode: 'single', default_country: 'AE' } })} onSubmit={onSubmit} />)
 
-    expect(screen.getByTestId('country-mobile')).toHaveTextContent('AE +971')
-    await user.click(screen.getByTestId('country-mobile'))
+    // The countries are chips under the number, never a list: the form's own country is the chosen one, the rest are found by typing.
+    expect(screen.getByTestId('country-mobile-option-AE')).toHaveAttribute('aria-checked', 'true')
+    expect(screen.queryByRole('listbox')).toBeNull()
+    await user.type(screen.getByTestId('country-mobile-search'), 'KW')
     await user.click(screen.getByTestId('country-mobile-option-KW'))
-    expect(screen.getByTestId('country-mobile')).toHaveTextContent('KW +965')
+    expect(screen.getByTestId('country-mobile-option-KW')).toHaveAttribute('aria-checked', 'true')
     await user.type(screen.getByTestId('input-mobile'), '55123456')
     await user.click(screen.getByTestId('landing-submit'))
 

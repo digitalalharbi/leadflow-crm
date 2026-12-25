@@ -20,8 +20,9 @@ class FollowUpOpenLeadCountsTest extends TestCase
         $lead = $this->asTenant($t['tenant'], fn () => Lead::create(['full_name' => 'عميل', 'phone_normalized' => '+9665512'.self::uniqueDigits(5), 'assigned_to' => $t['admin']->id]));
         $uuid = $this->actingAs($t['admin'])->postJson('/api/v1/follow-ups', ['lead_id' => $lead->uuid, 'due_at' => now()->addDay()->toIso8601String()])->assertCreated()->json('data.follow_up.id');
         DB::table('follow_ups')->where('uuid', $uuid)->update(['due_at' => now()->subDays(30), 'assigned_to' => $t['admin']->id]);
-        // Closed by a path that leaves the step pending, as older data does.
-        DB::table('leads')->where('id', $lead->id)->update(['status' => $status]);
+        // Closed by a path that leaves the step pending, as older data does. Every status past "new" carries the
+        // contact time the leads_contacted_requires_contact_time constraint demands; the constraint stays as it is.
+        DB::table('leads')->where('id', $lead->id)->update(['status' => $status, 'first_contact_at' => now()->subDays(40)]);
 
         return $uuid;
     }

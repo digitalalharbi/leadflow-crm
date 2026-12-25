@@ -3047,6 +3047,16 @@ export default {
     },
   },
 
+  briefings: {
+    tab: 'Today', risk: 'Who we may lose', today: 'Start with these today',
+    rulesNote: 'From the workspace rules over your own data, no AI model. Each number is the length of the list it opens.',
+    riskClear: 'Nobody is at risk right now.', todayClear: 'Your day is clear, nothing is due.',
+    metric: { hot_unassigned: 'Hot leads with no owner', no_reply_48h: 'No answer after two days', overdue: 'Follow-ups missed', reply_waiting: 'Wrote and are waiting for a reply', stalled: 'Stuck with no movement' },
+    role: { manager: 'Manager', sales: 'Sales rep' },
+    idle: '{{count}} days idle',
+    file: 'Propose an action', alreadyFiled: 'Proposed', filed: 'Proposal filed, it waits for a person to approve.',
+    open: 'Open the list ({{count}})', openLead: 'Open the lead', more: 'Showing {{shown}} of {{total}}',
+  },
   agentChat: {
     memory: 'Remembers about you', memoryHint: 'e.g. Keep figures short',
     title: 'Agents',

@@ -3,7 +3,7 @@ import { Hint } from '@/components/boards/Hint'
 import { Check, ImagePlus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, Input, ChoiceSelect } from '@/components/ui'
-import { HEADER_LAYOUTS, PALETTE, uploadFormAsset, type FormDesign } from '@/features/hub'
+import { HEADER_LAYOUTS, PALETTE, uploadFormAsset, withDesign, type FormDesign } from '@/features/hub'
 import { useApiError } from '@/hooks/useApiError'
 import { contrast, inkOn, PALETTE_HEX } from '@/lib/formDesign'
 import { cn } from '@/lib/cn'
@@ -65,7 +65,7 @@ const Choice = <T extends string>({ label, value, options, onChange, testId, nam
 )
 
 /** The header and the look of the form: choices from closed lists, a logo and a hero image that are uploaded, never any CSS. */
-export function DesignPanel({ design, logoUrl, imageUrl, onDesign, onLogo, onImage }: {
+export function DesignPanel({ design: rawDesign, logoUrl, imageUrl, onDesign, onLogo, onImage }: {
   design: FormDesign
   logoUrl: string | null
   imageUrl: string | null
@@ -74,6 +74,7 @@ export function DesignPanel({ design, logoUrl, imageUrl, onDesign, onLogo, onIma
   onImage: (url: string | null) => void
 }) {
   const { t } = useTranslation()
+  const design = withDesign(rawDesign)
   const h = design.header
   const s = design.style
   const setH = (p: Partial<FormDesign['header']>) => onDesign({ ...design, header: { ...h, ...p } })

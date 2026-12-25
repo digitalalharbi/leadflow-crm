@@ -67,6 +67,9 @@ export function DestinationsPanel({ canEdit }: { canEdit: boolean }) {
   )
 }
 
+/** A number that was never counted reads "—", not 0: a destination from before the counts existed has sent nothing we know of. */
+const count = (n: number | null | undefined) => (typeof n === 'number' && Number.isFinite(n) ? n : '—')
+
 const BLANK: DestinationInput & { kind: string } = { kind: 'ga4', name: '', is_enabled: false, config: {}, credentials: {}, events: [], send_value: true, hash_identifiers: true, consent_mode: 'required' }
 
 function DestinationEditor({ open, id, destinations, canEdit, onClose }: { open: boolean; id: string | null; destinations: Destination[]; canEdit: boolean; onClose: () => void }) {
@@ -83,7 +86,7 @@ function DestinationEditor({ open, id, destinations, canEdit, onClose }: { open:
   useEffect(() => {
     if (!open) return
     setError(null)
-    setForm(current ? { kind: current.kind, name: current.name, is_enabled: current.is_enabled, config: current.config, credentials: {}, events: current.events, event_map: current.event_map ?? {}, send_value: current.send_value, hash_identifiers: current.hash_identifiers, consent_mode: current.consent_mode } : { ...BLANK, events: catalogue?.default_events ?? [] })
+    setForm(current ? { kind: current.kind, name: current.name, is_enabled: current.is_enabled, config: current.config ?? {}, credentials: {}, events: current.events ?? [], event_map: current.event_map ?? {}, send_value: current.send_value, hash_identifiers: current.hash_identifiers, consent_mode: current.consent_mode } : { ...BLANK, events: catalogue?.default_events ?? [] })
   }, [open, current, catalogue?.default_events])
 
   const save = useMutation({
@@ -125,14 +128,14 @@ function DestinationEditor({ open, id, destinations, canEdit, onClose }: { open:
           {(kind?.config ?? []).map((key) => (
             <Input key={key} label={t(`hub.destinations.config.${key}`, { defaultValue: key })} dir="ltr" value={form.config?.[key] ?? ''} onChange={(e) => setForm({ ...form, config: { ...form.config, [key]: e.target.value } })} disabled={!canEdit} data-testid={`config-${key}`} />
           ))}
-          {(kind?.credentials ?? []).map((key) => (kind?.from_approval?.includes(key) && !current?.credentials_set.includes(key)) ? (
+          {(kind?.credentials ?? []).map((key) => (kind?.from_approval?.includes(key) && !current?.credentials_set?.includes(key)) ? (
             <div key={key} className="flex items-center gap-2 self-end rounded-[var(--radius-control)] bg-[var(--color-chrome-fill)] px-3 py-3 text-[0.875rem] text-[var(--color-ink-muted)]" data-testid={`credential-derived-${key}`}>
               <Link2 className="size-4 shrink-0 text-[var(--color-success)]" aria-hidden />
               <span className="min-w-0 truncate">{t('hub.destinations.fromApproval', { name: t(`hub.destinations.credential.${key}`, { defaultValue: key }) })}</span>
             </div>
           ) : (
             <Input key={key} type="password" autoComplete="off" label={t(`hub.destinations.credential.${key}`, { defaultValue: key })} dir="ltr"
-              hint={current?.credentials_set.includes(key) ? t('hub.destinations.credentialSet') : t('hub.destinations.credentialNotSet')}
+              hint={current?.credentials_set?.includes(key) ? t('hub.destinations.credentialSet') : t('hub.destinations.credentialNotSet')}
               value={form.credentials?.[key] ?? ''} onChange={(e) => setForm({ ...form, credentials: { ...form.credentials, [key]: e.target.value } })} disabled={!canEdit} data-testid={`credential-${key}`} />
           ))}
         </div>
@@ -179,7 +182,7 @@ function DestinationEditor({ open, id, destinations, canEdit, onClose }: { open:
           <label className="flex items-center gap-2 text-[0.9375rem] font-semibold"><input type="checkbox" className="size-5" checked={form.is_enabled ?? false} onChange={(e) => setForm({ ...form, is_enabled: e.target.checked })} disabled={!canEdit} data-testid="destination-enabled" />{t('hub.destinations.enabled')}</label>
         </div>
 
-        {current && <p className="t-caption text-[var(--color-ink-subtle)]" data-testid="destination-deliveries">{t('hub.destinations.week', { sent: current.deliveries_7d.sent ?? 0, failed: current.deliveries_7d.failed ?? 0, skipped: current.deliveries_7d.skipped ?? 0 })}</p>}
+        {current && <p className="t-caption text-[var(--color-ink-subtle)]" data-testid="destination-deliveries">{t('hub.destinations.week', { sent: count(current.deliveries_7d?.sent), failed: count(current.deliveries_7d?.failed), skipped: count(current.deliveries_7d?.skipped) })}</p>}
         {error && <p role="alert" className="text-[0.9375rem] text-[var(--color-status-lost)]" data-testid="destination-error">{error}</p>}
       </div>
     </Drawer>

@@ -3777,7 +3777,9 @@ export default {
         clicks: 'Clicks', unique_visitors: 'Unique visitors', landing_views: 'Page views', form_starts: 'Form starts', form_submissions: 'Form submissions', leads: 'Leads', qualified: 'Qualified', interested: 'Interested',
         appointments: 'Appointments', visits: 'Visits', reservations: 'Reservations', won: 'Sold', whatsapp: 'WhatsApp starts', calls: 'Calls', revenue: 'Revenue',
       },
+      verdict: { accepted_new: 'New customer', accepted_returning: 'Returning customer', duplicate_replays: 'Sent twice', rejected: 'Refused' },
       rate: {
+        acceptance_rate: 'Submissions the server kept',
         view_rate: 'Clicks that viewed the page', form_start_rate: 'Views that started the form', completion_rate: 'Starts that finished', lead_rate: 'Clicks that became leads', qualification_rate: 'Leads qualified',
         interested_rate: 'Leads interested', appointment_rate: 'Leads with an appointment', reservation_rate: 'Leads that reserved', close_rate: 'Leads that bought', revenue_per_lead: 'Revenue per lead', revenue_per_click: 'Revenue per click',
       },

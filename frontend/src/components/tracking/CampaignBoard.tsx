@@ -3,7 +3,8 @@ import { Hint } from '@/components/boards/Hint'
 import { formatNumber } from '@/lib/format'
 import type { CampaignBoardRow, TrackingLink } from '@/features/tracking'
 import { BoardGrid } from '@/components/ui'
-import { LinkStateCard, type LinkCardActions } from './LinkStateCard'
+import type { LinkCardActions } from './LinkStateCard'
+import { LinkRow } from './LinkRow'
 
 /**
  * A campaign's links side by side. The campaign leads the card; each link keeps its own card beneath, and the one that is ahead
@@ -34,7 +35,7 @@ export function CampaignBoard({ rows, links, actionsFor, canEdit, sparks }: {
           </header>
           <BoardGrid min="17rem">
             {row.link_ids.map((id) => byId.get(id)).filter((l): l is TrackingLink => l !== undefined).map((link) => (
-              <LinkStateCard key={link.id} link={link} ahead={row.ahead === link.id} spark={sparks?.[link.id]} actions={actionsFor(link)} canEdit={canEdit} />
+              <LinkRow key={link.id} link={link} ahead={row.ahead === link.id} spark={sparks?.[link.id]} actions={actionsFor(link)} canEdit={canEdit} />
             ))}
           </BoardGrid>
         </section>

@@ -111,27 +111,27 @@
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/my-day": {
-    "pr": "#609 مدموج؛ #699 (الأخطر الآن من الخادم)",
+    "pr": "#609 مدموج؛ #699 (الأخطر الآن من الخادم)؛ قرارات الفريق (متابعات آلية قديمة، عملاء عند مندوب لم يدخل، قواعد التأهيل) في #708",
     "beforeAfter": "docs/redesign/sales/before4-my_day-* / after4-my_day-* (320 و390 عربي و390 LTR داكن، مستأجر e2e)",
-    "interaction": "MyDay.test.tsx (شريط الأخطر من الخادم، صف قديم بلا اسم/هاتف/وعد، الإجمالي يفتح /leads?late=1)؛ MyDayRiskTest (1603 عميل: الأخطر ليس في أول صفحة، عدّ = قائمة /leads?late=1، مندوب مقابل مدير، عزل مساحة، بيانات قديمة، المغلقون لا يُحسبون)",
+    "interaction": "MyDay.test.tsx (شريط الأخطر من الخادم، صف قديم بلا اسم/هاتف/وعد، الإجمالي يفتح /leads?late=1)؛ MyDayRiskTest (1603 عميل: الأخطر ليس في أول صفحة، عدّ = قائمة /leads?late=1، مندوب مقابل مدير، عزل مساحة، بيانات قديمة، المغلقون لا يُحسبون)؛ TeamHealthTest (عدّ كل المتأخر لا صفحة، أسوأ مندوب، إغلاق يحتاج confirm ولا يلمس متابعة مندوب، إعادة إسناد، مندوب ممنوع، عزل مساحة) وTeamDecisions.test.tsx (موافقة قبل التنفيذ)",
     "viewports": "320 و390 قبل وبعد",
-    "gaps": "لا تحقق على الإنتاج ولا مقارنة بنصل/رواق؛ الترتيب بالتسلسل: تجاوز المهلة ثم أقدم وعد ثم الحرارة ثم الأولوية (لا درجة مركّبة)",
+    "gaps": "لا تحقق على الإنتاج ولا مقارنة بنصل/رواق؛ الترتيب بالتسلسل: تجاوز المهلة ثم أقدم وعد ثم الحرارة ثم الأولوية (لا درجة مركّبة)؛ الإغلاق الجماعي للآلية فقط (بلا منشئ) وبدفعات 500؛ «أسوأ مندوب» في بطاقة المتابعات الآلية لا في شريط الأخطر؛ لم يُجرَّب على رواق",
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/tasks": {
-    "pr": "#609 و#636 و#669 مدموجة",
-    "beforeAfter": "docs/redesign/sales/after2-tasks-{320-rtl,390-rtl,390-dark-ltr}.png (بيانات مستأجر الاختبار e2e)",
-    "interaction": "TasksBoard.test.tsx، TasksBoard.legacy.test.tsx (#660)",
-    "viewports": "320 و390 عربي فاتح و390 LTR داكن بعد؛ لا لقطات قبل لهذه الشاشة",
-    "gaps": "لقطات قبل غير ملتقطة؛ 768/1440 غير ملتقطة",
+    "pr": "#609 و#636 و#669 مدموجة؛ feat/radical2-design-batch2",
+    "beforeAfter": "docs/redesign/radical-design-batch2/after-tasks-{390,320}.png",
+    "interaction": "TasksBoard.test.tsx، TasksBoard.legacy.test.tsx (#660)، TasksBoard.now.test.tsx؛ الخادم: WorkBoardTest (ترتيب الحار أولًا قبل حد الصفحة، ملخص الأسبوع)",
+    "viewports": "390 و320 (لا تمرير أفقي)",
+    "gaps": "لقطات 320/390/768/1440 غير موجودة؛ المهمة (task) تُؤجَّل دون سبب لأن الخادم يحفظ السبب للمتابعة فقط؛ المستأجر الآخر: WorkBoardTest::test_another_workspaces_work_never_reaches_the_summary_or_the_ranking؛ لا لقطة قبل؛ لم يُتحقق على الإنتاج",
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/visits": {
-    "pr": "#609 مدموج؛ #690 مفتوح (قفل استشاري على الوحدة والمندوب داخل معاملة)",
-    "beforeAfter": "docs/redesign/sales/after2-visits-{320-rtl,390-rtl,390-dark-ltr}.png (بيانات مستأجر الاختبار e2e)",
-    "interaction": "VisitsCalendar.test.tsx، VisitsCalendar.layout.test.tsx، VisitConflictNotice.test.tsx، VisitUnitLockTest (#690)، VisitLoadTest (حمل كل شخص من الخادم بعد 100 صف، ملغاة، مندوب، عزل مساحة)",
-    "viewports": "320 و390 بعد؛ لا لقطات قبل",
-    "gaps": "السباق المتزامن مغلق بقفل pg_advisory_xact_lock لا بقيد فريد (القيد لا يعبّر عن التداخل والفاصل والسعة)؛ يبقى: مشروع بلا قالب عقار لا يُفحص؛ لا اختبار تزامن حقيقي بخيطين؛ رقم حمل الشخص صار من الخادم (/appointments/load) بدل جمع أول 100 صف",
+    "pr": "#609 مدموج؛ #690 مفتوح (قفل استشاري على الوحدة والمندوب داخل معاملة)؛ feat/radical2-design-batch2",
+    "beforeAfter": "docs/redesign/radical-design-batch2/after-visits-{390,320}.png وafter-visits-holds-{390,320}.png (بيانات تجريبية)",
+    "interaction": "VisitsNow.test.tsx، ReservationCard.test.tsx؛ الخادم: AppointmentTest::test_the_summary_* (ترتيب «يحتاج أحد الآن» والحجوزات المنتهية على كامل البيانات)",
+    "viewports": "390 و320 (لا تمرير أفقي)",
+    "gaps": "منع ازدواج الوحدة موجود في الخادم ومختبر: VisitConflicts (kind=unit) وRealEstateIntegrityTest::test_a_unit_is_not_shown_to_two_parties_at_once_even_with_different_reps وعزل المستأجر في RealEstateVisitCalendarTest::test_another_workspace_cannot_be_handed_a_visit_or_see_this_calendar؛ ثغرتان مسجلتان: المشروع بلا قالب عقار لا يُفحص، والفحص قراءة ثم كتابة بلا قيد في قاعدة البيانات (سباق متزامن ممكن؛ منع الحجز المزدوج للوحدة المحجوزة له قيد قاعدة بيانات). لا هجرة أضفتُها؛ لقطات بعد غير ملتقطة؛ الدفعة 2: المستأجر الآخر: AppointmentTest::test_the_summary_of_another_workspace_counts_nothing_of_this_one؛ لا لقطة قبل؛ لم يُتحقق على الإنتاج",
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/follow-ups": {
@@ -143,17 +143,17 @@
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/pipeline": {
-    "pr": "#609 و#678 مدموجة",
-    "beforeAfter": "docs/redesign/sales/after2-pipeline-{320-rtl,390-rtl,390-dark-ltr}.png (بيانات مستأجر الاختبار e2e)",
-    "interaction": "pipelineForecast.test.tsx، Pipeline.phone.test.tsx (مرحلة واحدة في الشاشة، شريط تبويبات يلتف، العدد الحقيقي، عميل بلا اسم)",
-    "viewports": "320 و390 عربي فاتح و390 LTR داكن بعد؛ لا لقطات قبل لهذه الشاشة",
-    "gaps": "لقطات قبل: before-pipeline-* فقط؛ 768/1440 غير ملتقطة",
+    "pr": "#609 و#678 مدموجة؛ feat/radical2-design-batch2",
+    "beforeAfter": "docs/redesign/radical-design-batch2/after-pipeline-{390,320}.png",
+    "interaction": "pipelineForecast.test.tsx، Pipeline.phone.test.tsx (مرحلة واحدة في الشاشة، شريط تبويبات يلتف، العدد الحقيقي، عميل بلا اسم)، PipelineHero.test.tsx (بطاقات قرار + أكبر تسرّب من قمع الخادم)",
+    "viewports": "390 و320 (لا تمرير أفقي)",
+    "gaps": "لا لقطة قبل في هذه الدفعة؛ واجهة فقط (الخادم لم يتغيّر)؛ لم يُتحقق على الإنتاج",
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/leads": {
     "pr": "#609 مدموج؛ الحارات على BoardCard في PR هذا الفرع",
     "beforeAfter": "docs/redesign/sales/before-leads-* / after-leads-*",
-    "interaction": "LeadsBoard.test.tsx (الحارة بطاقة، aria-pressed للقائمة المقروءة، العدد = طول القائمة من /leads/segments)",
+    "interaction": "LeadsBoard.test.tsx (الحارة بطاقة، aria-pressed للقائمة المقروءة، العدد = طول القائمة من /leads/segments)؛ ResponseTimeConsistencyTest: وسيط زمن الاستجابة واحد للوحة والمراحل، وبطاقة «متواصَل معه» في القمع تفتح القائمة نفسها (funnel=contacted)",
     "viewports": "لقطة واحدة فقط لكل جانب؛ لم تُلتقط بقية المقاسات",
     "gaps": "لا KpiCard في /leads أصلًا (كان رأي M10 قديمًا)؛ لقطات 320/390 بعد: عائق القفل المشترك",
     "owner": "مسار المبيعات (radical-sales)"
@@ -161,7 +161,7 @@
   "/dashboard": {
     "pr": "#623, #632, #633 merged",
     "beforeAfter": "docs/redesign/workspace/after-home-*.png, docs/redesign/workspace/dark-home-*.png (320/390/768/1440 dark LTR)",
-    "interaction": "InsightCards.test, RecommendationCards.test, NowBoard.test",
+    "interaction": "InsightCards.test, RecommendationCards.test, NowBoard.test؛ ResponseTimeConsistencyTest: وسيط زمن الاستجابة واحد للوحة والمراحل، وبطاقة «متواصَل معه» في القمع تفتح القائمة نفسها (funnel=contacted)",
     "viewports": "320/390/768/1440، فيض أفقي 0 (بعد إصلاح شريط خطوات الإعداد)",
     "gaps": "مخزون العمل منفصل عن فترة الوارد: /dashboard/command لحظي بلا فترة (CommandCenterTest::test_the_work_stock_does_not_follow_the_period_filter)؛ IMPLEMENTED_NOT_VERIFIED",
     "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)"

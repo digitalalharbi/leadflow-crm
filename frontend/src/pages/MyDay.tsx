@@ -8,6 +8,7 @@ import { LastUpdated } from '@/components/ui/LastUpdated'
 import { DayCard } from '@/components/myday/DayCard'
 import { DayHero } from '@/components/myday/DayHero'
 import { DayRisk } from '@/components/myday/DayRisk'
+import { TeamDecisions } from '@/components/myday/TeamDecisions'
 import { AppointmentDialog } from '@/components/lead/AppointmentDialog'
 import { OutcomeSheet } from '@/components/myday/OutcomeSheet'
 import { SnoozeSheet } from '@/components/myday/SnoozeSheet'
@@ -120,6 +121,7 @@ export function MyDayPage() {
       ) : data && (
         <>
           <DayHero board={data} items={items} kind={kind} onKind={setKind} now={now} onCall={contact} />
+          <TeamDecisions />
           <DayRisk now={now} onCall={(item, channel) => contact(item as DayItem, channel)} />
           {(projects.length > 1 || project) && (
             <FilterChips label={t('myDay.project')} testId="day-project" value={project} onChange={setProject} allLabel={t('myDay.all')} options={projects} />

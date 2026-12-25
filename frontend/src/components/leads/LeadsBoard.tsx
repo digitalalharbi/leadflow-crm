@@ -28,6 +28,8 @@ interface OverviewData {
     qualified_rate: number | null
     win_rate: number | null
     avg_response_seconds: number | null
+    /** Median of first contact minus arrival: the dashboard's own figure. The average (kept) is dragged up by a few slow leads. */
+    median_response_seconds?: number | null
   }
   classification: { key: ClassificationKey; count: number }[]
   sources: { key: string; count: number }[]
@@ -193,7 +195,7 @@ export function LeadsBoard({ query, filters, onChange, showUnassigned }: {
             <MetricPill icon={Flame} label={t('leadsOverview.hot')} value={<span data-testid="lk-hot">{formatNumber(health.hot, i18n.language)}</span>} tone="bad" />
             <MetricPill icon={BadgeCheck} label={t('leadsOverview.qualified')} value={<span data-testid="lk-qualified">{percent(health.qualified_rate)}</span>} tone="good" />
             <MetricPill icon={TrendingUp} label={t('leadsOverview.conversion')} value={<span data-testid="lk-conversion">{percent(health.win_rate)}</span>} tone="good" />
-            <MetricPill icon={Clock3} label={t('leadsOverview.response')} value={<span data-testid="lk-response">{health.avg_response_seconds === null ? '—' : humaniseDuration(health.avg_response_seconds, t)}</span>} />
+            <MetricPill icon={Clock3} label={t('leadsOverview.response')} value={<span data-testid="lk-response">{(health.median_response_seconds ?? null) === null ? '—' : humaniseDuration(health.median_response_seconds as number, t)}</span>} />
           </div>
 
           <AreaTrend testId="lead-trend" height={88} valueLabel={t('leadsOverview.trend')} points={trend} />

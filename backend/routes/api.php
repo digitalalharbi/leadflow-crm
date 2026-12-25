@@ -549,6 +549,9 @@ Route::prefix('v1')->group(function () {
             Route::get('/my-day', [MyDayController::class, 'show']);
             Route::get('/my-day/risk', [MyDayController::class, 'risk']);
             Route::get('/my-day/team', [MyDayController::class, 'team']);
+            Route::get('/my-day/health', [MyDayController::class, 'health']);
+            Route::post('/my-day/health/close-automated', [MyDayController::class, 'closeAutomated'])->middleware('throttle:20,1');
+            Route::post('/my-day/health/reassign-idle', [MyDayController::class, 'reassignIdle'])->middleware('throttle:20,1');
 
             // Automation rules — written by the workspace, not by a developer.
             Route::get('/automation/schema', [AutomationRuleController::class, 'schema']);
@@ -613,6 +616,7 @@ Route::prefix('v1')->group(function () {
             // Appointments
             Route::get('/appointments', [AppointmentController::class, 'index']);
             Route::get('/appointments/calendar', [AppointmentController::class, 'calendar']);
+            Route::get('/appointments/summary', [AppointmentController::class, 'summary']);
             Route::get('/appointments/load', [AppointmentController::class, 'load']);
             Route::post('/appointments', [AppointmentController::class, 'store']);
             Route::patch('/appointments/{uuid}', [AppointmentController::class, 'update']);

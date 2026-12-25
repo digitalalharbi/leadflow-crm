@@ -32,7 +32,7 @@ export function ConversionFunnel({ stages }: { stages: FunnelStage[] }) {
   // stage", so the links carry the same meaning the bars do.
   const target: Record<string, string> = {
     total: '/leads',
-    contacted: '/leads?status[]=contacted&status[]=qualified&status[]=appointment&status[]=won',
+    contacted: '/leads?funnel=contacted',
     replied: '/leads?replied=1',
     qualified: '/leads?qualification_status=qualified',
     appointment: '/leads?status[]=appointment&status[]=won',

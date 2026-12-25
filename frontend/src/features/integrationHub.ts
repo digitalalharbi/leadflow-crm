@@ -63,6 +63,18 @@ export interface HubResponse {
   failed_total: number
   summary?: { days: number; received: number; last_received_at: string | null }
   project?: HubProjectIntake | null
+  /** The header's answer counted by the server over every channel; absent on an older server. */
+  command?: HubCommand
+}
+
+export interface HubCommand {
+  total: number; connected: number; receiving: number
+  /** Null while nothing is connected: a service nobody linked has no readiness. */
+  readiness: number | null
+  waiting_owner: number; waiting_owner_keys: string[]
+  issues: Array<{ key: string; status: HubStatus | null; failed: number }>
+  issues_total: number
+  received: number | null
 }
 
 export const hubQuery = {

@@ -3,6 +3,7 @@
 namespace App\Domain\Communications;
 
 use App\Domain\Inbox\InboxThreads;
+use App\Domain\Messaging\FailureReasons;
 use App\Enums\IntegrationProvider;
 use App\Enums\MessageStatus;
 use App\Models\Integration;
@@ -114,16 +115,26 @@ class CentreBoard
     /** Messages that did not leave in the last week, apart from demo-provider ones that never meant to. @return array<string,mixed> */
     private function failed(User $user): array
     {
-        $count = LeadMessage::query()
+        $base = fn () => LeadMessage::query()
             ->where('direction', 'outbound')->where('status', MessageStatus::Failed->value)
             ->where('created_at', '>=', now()->subDays(7))
             ->whereNotIn('provider', ['mock', 'log'])
-            ->whereHas('lead', fn ($lead) => $lead->visibleTo($user))
-            ->count();
+            ->whereHas('lead', fn ($lead) => $lead->visibleTo($user));
+
+        $count = $base()->count();
+
+        // Why they did not leave, biggest first: one slice per reason, each with whose move it is. The card's one
+        // action is the fix for the biggest slice, so a person is never asked to read 441 rows to know what to do.
+        $slices = $count === 0 ? [] : $base()->toBase()
+            ->selectRaw(FailureReasons::sqlCase(['failure_code', 'failure_reason']).' as reason, count(*) as total')
+            ->groupBy('reason')->orderByDesc('total')->limit(4)->get()
+            ->map(fn ($row) => ['group' => $row->reason, 'kind' => FailureReasons::kindOf($row->reason), 'actor' => FailureReasons::actorOf($row->reason), 'count' => (int) $row->total])
+            ->values()->all();
 
         return $this->card('failed', 'all', $count === 0 ? 'ok' : 'blocked', $count, [
             'happened' => ['code' => $count === 0 ? 'clear' : 'not_delivered', 'n' => $count],
-            'required' => $count === 0 ? null : ['code' => 'fix_or_retry', 'actor' => 'rep'],
+            'required' => $count === 0 ? null : ['code' => 'fix_or_retry', 'actor' => $slices[0]['actor'] ?? 'rep'],
+            'slices' => $slices,
             'to' => '/inbox?tab=delivery',
         ]);
     }

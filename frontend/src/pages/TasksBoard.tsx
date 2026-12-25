@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlarmClock, CalendarClock, UserRoundPlus, Check, CheckSquare, ChevronsDown, Clock, Flame, MessageCircle, Phone, PhoneCall, Sun } from 'lucide-react'
+import { AlarmClock, CalendarClock, Hourglass, Target, UserRoundPlus, Check, CheckSquare, ChevronsDown, Clock, Flame, MessageCircle, Phone, PhoneCall, Sun } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Hint } from '@/components/boards/Hint'
 import { OptionChips } from '@/components/boards/FilterChips'
-import { BoardCard, Card, ErrorState, PageHeader, Skeleton } from '@/components/ui'
+import { BoardCard, BoardGrid, Card, ErrorState, PageHeader, Skeleton } from '@/components/ui'
 import type { Tone } from '@/components/visual/tones'
 import { useApiError } from '@/hooks/useApiError'
 import { cn } from '@/lib/cn'
@@ -15,7 +15,7 @@ import { apiPatch } from '@/lib/api'
 import { SNOOZE_REASONS } from '@/features/myDay'
 import {
   countText, doneItem, fetchBoard, postponeItem, postponeTo,
-  type Board, type BoardItem, type BoardLoad, type PostponeKey, type Urgency,
+  type Board, type BoardItem, type BoardLoad, type BoardSummary, type PostponeKey, type Urgency,
 } from '@/features/taskBoard'
 
 const LANES: { key: Urgency; Icon: typeof AlarmClock; tone: string }[] = [
@@ -82,6 +82,8 @@ export function TasksBoardPage() {
   return (
     <>
       <PageHeader title={t('taskBoard.title')} />
+
+      {data?.summary && <NowStrip summary={data.summary} onOverdue={() => { setPicked('overdue'); document.querySelector('[data-testid="lane-overdue"]')?.scrollIntoView?.({ block: 'start' }) }} />}
 
       {data?.load && data.load.length > 0 && <LoadStrip load={data.load} value={person} onChange={setPerson} />}
 
@@ -270,5 +272,32 @@ function TaskCard({ item, team, onAssign, onDone, onPostpone }: { item: BoardIte
         }
       />
     </li>
+  )
+}
+
+/**
+ * What to know before the first card, from the server's count over everything this person may see: the longest wait,
+ * how many of the waiting are hot customers, what was finished this week and how much of it on time. One press takes
+ * the person to the late lane. A figure nobody could measure is a dash.
+ */
+function NowStrip({ summary, onOverdue }: { summary: BoardSummary; onOverdue: () => void }) {
+  const { t, i18n } = useTranslation()
+  const days = summary.oldest_overdue_hours === null ? null : Math.floor(summary.oldest_overdue_hours / 24)
+  const age = summary.oldest_overdue_hours === null ? '—' : days && days > 0 ? t('taskBoard.now.days', { count: days }) : t('taskBoard.now.hours', { count: summary.oldest_overdue_hours })
+  const press = (
+    <button type="button" className="pressable inline-flex items-center rounded-full px-2.5 py-1 hover:underline" onClick={onOverdue} data-testid="now-open-late">{t('taskBoard.now.openLate')}</button>
+  )
+
+  return (
+    <BoardGrid fill min="13rem" className="mb-3" testId="now-strip">
+      <BoardCard testId="now-oldest" tone={summary.oldest_overdue_hours === null ? 'good' : 'bad'} icon={Hourglass} title={t('taskBoard.now.oldest')} figure={<span data-testid="now-oldest-value">{age}</span>}
+        what={t('taskBoard.now.oldestWhat')} decision={summary.oldest_overdue_hours === null ? t('taskBoard.now.noneLate') : t('taskBoard.now.oldestDo')} foot={summary.oldest_overdue_hours === null ? undefined : press} />
+      <BoardCard testId="now-hot" tone={summary.hot_overdue > 0 ? 'bad' : 'neutral'} icon={Flame} title={t('taskBoard.now.hot')} figure={<span data-testid="now-hot-value">{new Intl.NumberFormat(i18n.language).format(summary.hot_overdue)}</span>}
+        what={t('taskBoard.now.hotWhat')} decision={summary.hot_overdue > 0 ? t('taskBoard.now.hotDo') : t('taskBoard.now.hotNone')} foot={summary.hot_overdue > 0 ? press : undefined} />
+      <BoardCard testId="now-done" tone="brand" icon={Check} title={t('taskBoard.now.done')} figure={<span data-testid="now-done-value">{new Intl.NumberFormat(i18n.language).format(summary.done_7d)}</span>}
+        what={t('taskBoard.now.doneWhat')} decision={t('taskBoard.now.doneDo')} />
+      <BoardCard testId="now-ontime" tone={summary.on_time_pct === null ? 'neutral' : summary.on_time_pct >= 80 ? 'good' : 'warn'} icon={Target} title={t('taskBoard.now.onTime')} figure={<span data-testid="now-ontime-value" dir="ltr">{summary.on_time_pct === null ? '—' : `${summary.on_time_pct}%`}</span>}
+        what={t('taskBoard.now.onTimeWhat')} decision={summary.on_time_pct === null ? t('taskBoard.now.onTimeNone') : summary.on_time_pct >= 80 ? t('taskBoard.now.onTimeGood') : t('taskBoard.now.onTimeDo')} />
+    </BoardGrid>
   )
 }

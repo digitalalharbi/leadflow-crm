@@ -203,4 +203,22 @@ class CommandCenterTest extends TestCase
         $this->assertSame(0, $response->json('data.open_leads'));
         $this->assertSame([], $response->json('data.recommended'));
     }
+
+    /**
+     * The work stock is what is open now; the period filter describes what arrived. A lead that arrived 90 days ago and
+     * is still waiting is in the queue whatever dates the home screen is looking at.
+     */
+    public function test_the_work_stock_does_not_follow_the_period_filter(): void
+    {
+        $this->lead(ageMinutes: 90);
+
+        $plain = $this->command()->json('data');
+        $filtered = $this->actingAs($this->t['admin'])
+            ->getJson('/api/v1/dashboard/command?date_from='.now()->addDays(30)->toDateString().'&date_to='.now()->addDays(40)->toDateString())
+            ->assertOk()->json('data');
+
+        $this->assertSame(1, $plain['open_leads']);
+        $this->assertSame($plain['open_leads'], $filtered['open_leads']);
+        $this->assertSame($plain['attention'], $filtered['attention']);
+    }
 }

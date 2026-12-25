@@ -93,3 +93,7 @@ Header 320 overflow is M1's (#641).
 - Open row: project settings tab. Named blocker: project edit lives in the /projects form; what a settings tab should hold is a product decision.
 - Open row: workspace `/companies/:id` does not exist (platform route belongs to M1/M2).
 - Shared fixes: BoardCard open-title and OptionChips chips reach the target size (/settings tab cards 21px to 28px, 12 undersized targets down to 1 at 390).
+
+- Project settings tab built on the shared `ProjectEditor` (the /projects drawer uses the same component). No goal field exists in the project data model; none was invented.
+- Dashboard row "work stock apart from the period": `GET /dashboard/command` takes no period; pinned by `CommandCenterTest::test_the_work_stock_does_not_follow_the_period_filter`.
+- BoardCard 28px open-title: 390 shots of /projects, /partners, /automation, project settings show no overflow; /automation still has 4 undersized targets (automation lane).

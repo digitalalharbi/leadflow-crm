@@ -3409,6 +3409,7 @@ export default {
     },
     tabs: {
       sources: 'مصادر العملاء',
+      settings: 'الإعدادات',
       visits: 'الزيارات',
       team: 'الفريق',
       overview: 'نظرة عامة',

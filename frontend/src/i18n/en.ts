@@ -3172,6 +3172,7 @@ export default {
     },
     tabs: {
       sources: 'Lead sources',
+      settings: 'Settings',
       visits: 'Visits',
       team: 'Team',
       overview: 'Overview',

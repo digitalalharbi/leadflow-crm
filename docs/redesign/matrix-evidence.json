@@ -166,7 +166,7 @@
     "beforeAfter": "docs/redesign/workspace/after-home-*.png, docs/redesign/workspace/dark-home-*.png (320/390/768/1440 dark LTR)",
     "interaction": "InsightCards.test, RecommendationCards.test, NowBoard.test",
     "viewports": "320/390/768/1440، فيض أفقي 0 (بعد إصلاح شريط خطوات الإعداد)",
-    "gaps": "فصل مخزون العمل عن فترة الوارد: غير مُراجَع صفًا بصف؛ IMPLEMENTED_NOT_VERIFIED",
+    "gaps": "مخزون العمل منفصل عن فترة الوارد: /dashboard/command لحظي بلا فترة (CommandCenterTest::test_the_work_stock_does_not_follow_the_period_filter)؛ IMPLEMENTED_NOT_VERIFIED",
     "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)"
   },
   "/readiness": {
@@ -185,7 +185,8 @@
     "gaps": "IMPLEMENTED_NOT_VERIFIED",
     "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)",
     "states": "M4States.test.tsx (تحميل/فراغ/خطأ/رقم من تسع خانات للشركاء والمشاريع والشركات)",
-    "legacy": "LegacyWorkspace.test.tsx: مشروع قديم بلا حقول عقار ولا مقاييس يظهر «—» بلا أصفار مخترعة؛ تبويبات العملاء والنشاط والمصادر الفارغة حالة فراغ حقيقية. قراءة فقط، لا زرع في نصل/رواق LegacyProjectTabs.test.tsx (وحدات/ملفات/أسئلة)"
+    "legacy": "LegacyWorkspace.test.tsx: مشروع قديم بلا حقول عقار ولا مقاييس يظهر «—» بلا أصفار مخترعة؛ تبويبات العملاء والنشاط والمصادر الفارغة حالة فراغ حقيقية. قراءة فقط، لا زرع في نصل/رواق LegacyProjectTabs.test.tsx (وحدات/ملفات/أسئلة)",
+    "shared": "ProjectEditor مشترك بين درج /projects وتبويب الإعدادات"
   },
   "/projects/:id": {
     "pr": "#625, #633, #641-free slice f",
@@ -206,7 +207,7 @@
       "تقارير": "مبني: تبويب reports (ProjectLiveReports.test.tsx)",
       "فريق": "مبني الآن: تبويب team، ProjectVisitsTeam.test.tsx + ProjectVisitsAndTeamTest.php (عزل المستأجر)",
       "زيارات": "مبني الآن: تبويب visits بنفس VisitCard، فلتر project_id على /appointments، ProjectVisitsAndTeamTest.php",
-      "إعدادات": "ناقص: لا تبويب إعدادات للمشروع؛ تعديل المشروع في /projects (نموذج). عائق: يحتاج قرار تصميم من المالك لما يدخل فيه"
+      "إعدادات": "مبني الآن: تبويب settings يعرض نموذج المشروع نفسه (ProjectEditor، شرائح بلا قوائم)، ProjectEditor.test.tsx. «هدف»: لا حقل هدف في نموذج بيانات المشروع؛ لم يُخترع"
     },
     "shotsNew": "docs/redesign/workspace/ar-light-tab-{visits,team}-{320,390,768}.png"
   },

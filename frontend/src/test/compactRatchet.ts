@@ -38,14 +38,18 @@ export type Baseline = Record<string, Partial<CompactMetrics>>
 
 export interface Verdict { key: string; failures: string[]; improved: (keyof CompactMetrics)[] }
 
-export function judge(key: string, now: CompactMetrics, baseline: Baseline, rebuilt: boolean): Verdict {
+/** On a phone a page is a column, so its length budget is larger; every other budget is the same at every width. */
+export const budgetFor = (width: number): CompactMetrics => ({ ...REBUILT_BUDGET, screens: width <= 768 ? 4 : REBUILT_BUDGET.screens })
+
+export function judge(key: string, now: CompactMetrics, baseline: Baseline, rebuilt: boolean, width = 1440): Verdict {
+  const budget = budgetFor(width)
   const failures: string[] = []
   const improved: (keyof CompactMetrics)[] = []
   const was = baseline[key]
   for (const m of LOWER_IS_BETTER) {
     const value = now[m]
     if (rebuilt) {
-      if (value > REBUILT_BUDGET[m]) failures.push(`${m} ${value} is over the budget ${REBUILT_BUDGET[m]} of a rebuilt page`)
+      if (value > budget[m]) failures.push(`${m} ${value} is over the budget ${budget[m]} of a rebuilt page`)
       continue
     }
     const allowed = was?.[m]

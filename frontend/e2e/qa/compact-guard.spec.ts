@@ -72,7 +72,7 @@ for (const size of SIZES) for (const locale of LOCALES) for (const theme of THEM
         const key = `${route.path}@${label}`
         const now: CompactMetrics = { ...(await measureCompact(page)), loadMs }
         measured[key] = now
-        const verdict = judge(key, now, baseline, rebuilt.has(route.path))
+        const verdict = judge(key, now, baseline, rebuilt.has(route.path), w)
         failures.push(...verdict.failures.map((f) => `${key}: ${f}`))
         improved.push(...verdict.improved.map((m) => `${key}: ${m} improved`))
       } catch (error) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { judge, ratchet, REBUILT_BUDGET, type CompactMetrics } from './compactRatchet'
+import { budgetFor, judge, ratchet, REBUILT_BUDGET, type CompactMetrics } from './compactRatchet'
 
 const m = (over: Partial<CompactMetrics> = {}): CompactMetrics => ({ screens: 2.8, bigBlocks: 13, nestedCards: 9, scrollAreas: 1, wastedPct: 30, unreachable: 0, clipped: 0, outside: 0, loadMs: 1500, ...over })
 
@@ -19,6 +19,11 @@ describe('compact ratchet', () => {
     const v = judge('/a@1440', m({ screens: REBUILT_BUDGET.screens, bigBlocks: 4, nestedCards: 0 }), { '/a@1440': m() }, true)
     expect(v.failures).toEqual([])
     expect(judge('/a@1440', m(), {}, true).failures.length).toBe(3)
+  })
+  it('lets a rebuilt page be longer on a phone and nowhere else', () => {
+    expect(budgetFor(390).screens).toBe(4)
+    expect(budgetFor(1440).screens).toBe(REBUILT_BUDGET.screens)
+    expect(judge('/a@390', m({ screens: 3.5, bigBlocks: 2, nestedCards: 0 }), {}, true, 390).failures).toEqual([])
   })
   it('only ever lowers the allowance', () => {
     const next = ratchet({ '/a@1440': m() }, { '/a@1440': m({ bigBlocks: 20, screens: 1.5 }), '/b@390': m() })

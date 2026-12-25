@@ -16,7 +16,7 @@ import {
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import {
-  Button, Card, CardBody, Drawer, EmptyState, ErrorState, Modal,
+  Button, Card, CardBody, CompactList, Drawer, EmptyState, ErrorState, Modal,
   PageHeader, SkeletonCards, Tabs,
 } from '@/components/ui'
 import { AutomationActivityChart, ChartLegend, SERIES } from '@/components/charts'
@@ -299,8 +299,8 @@ export function AutomationPage() {
                 </CardBody>
               </Card>
             ) : (
-              <Card className="overflow-hidden">
-                <ul className="divide-y divide-[var(--color-border)]" data-testid="rules-list">
+              <CompactList testId="rules-list" label={t('automation.rulesTitle')}>
+                <>
                   {shownRules.map((rule) => (
                     <RuleRow
                       key={rule.id}
@@ -316,8 +316,8 @@ export function AutomationPage() {
                       onDelete={setConfirmDelete}
                     />
                   ))}
-                </ul>
-              </Card>
+                </>
+              </CompactList>
             )}
           </section>
 

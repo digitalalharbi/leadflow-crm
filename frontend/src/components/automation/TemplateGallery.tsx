@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { PlugZap, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { FilterChips } from '@/components/boards'
-import { Button, Card, EmptyState } from '@/components/ui'
+import { Button, Card, CompactList, CompactRow, EmptyState } from '@/components/ui'
 import { ACTION_ICON } from '@/components/automation/RuleFlowBoard'
 import { neededServices, type Service } from '@/components/automation/RuleRow'
 import type { RuleTemplate } from '@/features/automation'
@@ -48,39 +48,38 @@ export function TemplateGallery({
       {shown.length === 0 ? (
         <Card className="p-4"><EmptyState title={t('automation.gallery.noMatch')} /></Card>
       ) : (
-        <Card className="overflow-hidden">
-          <ul className="grid divide-y divide-[var(--color-border)] md:grid-cols-2 md:divide-y-0" data-testid="template-list">
-            {shown.map((template) => {
-              const needs = neededServices({ actions: template.actions }).filter((service) => notReady.includes(service))
+        <CompactList testId="template-list" label={t("automation.tabs.templates")} className="md:grid md:grid-cols-2 xl:grid-cols-3">
+          {shown.map((template) => {
+            const needs = neededServices({ actions: template.actions }).filter((service) => notReady.includes(service))
 
-              return (
-                <li key={template.key} className="flex items-center gap-2.5 px-3 py-2.5 md:border-b md:border-[var(--color-border)]" data-testid={`template-${template.key}`}>
-                  <div className="min-w-0 flex-1">
-                    <span className="block truncate text-[0.9375rem] font-semibold" title={template.name}>{template.name}</span>
-                    <span className="flex min-w-0 items-center gap-1.5 text-[0.8125rem] text-[var(--color-ink-muted)]">
-                      <span className="min-w-0 truncate" title={t(`automation.trigger.${template.trigger}`)}>{t(`automation.trigger.${template.trigger}`)}</span>
-                      <span className="flex shrink-0 items-center gap-0.5 text-[var(--brand)]">
-                        {template.actions.slice(0, 4).map((action, i) => {
-                          const Icon = ACTION_ICON[action.type]
-
-                          return Icon ? <Icon key={i} className="size-3.5" aria-hidden /> : null
-                        })}
-                      </span>
-                    </span>
-                  </div>
-                  {needs.length > 0 && (
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-2 py-0.5 text-[0.75rem] font-semibold text-[color-mix(in_srgb,var(--color-warning)_80%,black)]" title={t('automation.waiting.hint', { service: needs.map((s) => t(`automation.waiting.${s}`)).join(' + ') })} data-testid={`template-needs-${template.key}`}>
-                      <PlugZap className="size-3" aria-hidden />{t('automation.gallery.needs', { service: needs.map((s) => t(`automation.waiting.${s}`)).join(' + ') })}
-                    </span>
-                  )}
+            return (
+              <CompactRow
+                key={template.key}
+                testId={`template-${template.key}`}
+                title={template.name}
+                subtitle={t(`automation.trigger.${template.trigger}`)}
+                action={
                   <Button size="sm" variant="outline" icon={<Sparkles className="size-3.5" aria-hidden />} loading={installing === template.key} data-testid={`install-${template.key}`} onClick={() => onInstall(template.key)}>
                     {t('automation.useTemplate')}
                   </Button>
-                </li>
-              )
-            })}
-          </ul>
-        </Card>
+                }
+              >
+                <span className="flex shrink-0 items-center gap-0.5 text-[var(--brand)]" aria-hidden>
+                  {template.actions.slice(0, 4).map((action, i) => {
+                    const Icon = ACTION_ICON[action.type]
+
+                    return Icon ? <Icon key={i} className="size-3.5" /> : null
+                  })}
+                </span>
+                {needs.length > 0 && (
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-2 py-0.5 text-[0.8125rem] font-semibold text-[color-mix(in_srgb,var(--color-warning)_80%,black)]" title={t('automation.waiting.hint', { service: needs.map((s) => t(`automation.waiting.${s}`)).join(' + ') })} data-testid={`template-needs-${template.key}`}>
+                    <PlugZap className="size-3" aria-hidden />{t('automation.gallery.needs', { service: needs.map((s) => t(`automation.waiting.${s}`)).join(' + ') })}
+                  </span>
+                )}
+              </CompactRow>
+            )
+          })}
+        </CompactList>
       )}
     </section>
   )

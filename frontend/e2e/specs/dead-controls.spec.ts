@@ -26,6 +26,9 @@ async function probe(page: Page, route: string) {
     if (page.url().indexOf(route.split('?')[0]) < 0) await page.goto(route)
     const button = page.locator('main button:visible, [role="main"] button:visible').nth(i)
     if (!(await button.isVisible().catch(() => false)) || !(await button.isEnabled().catch(() => false))) continue
+    // Earlier presses can have made this one the chosen control; the state counts when it is pressed, not when the page opened.
+    const chosen = await button.evaluate((el) => ['aria-selected', 'aria-pressed', 'aria-checked', 'aria-current'].some((a) => ['true', 'page', 'step'].includes(el.getAttribute(a) ?? ''))).catch(() => false)
+    if (chosen) continue
 
     const before = await page.evaluate(() => {
       const w = window as unknown as { __m?: number }

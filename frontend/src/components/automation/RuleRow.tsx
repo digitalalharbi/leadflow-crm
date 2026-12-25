@@ -76,7 +76,8 @@ export function RuleRow({
     <li
       data-testid={`rule-row-${rule.id}`}
       data-state={state}
-      className={cn('flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2.5', state === 'off' && 'opacity-80')}
+      data-tone={STATE_TONE[state]}
+      className={cn('flex min-h-[var(--row-h)] flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-[var(--color-border)] px-[var(--row-px)] py-1.5 last:border-b-0', state === 'off' && 'opacity-80')}
     >
       <button
         type="button"

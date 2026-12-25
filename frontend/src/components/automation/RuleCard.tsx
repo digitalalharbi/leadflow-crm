@@ -103,7 +103,7 @@ export function RuleCard({
           )}
           <Link
             to={`/leads?rule_match=${rule.id}`}
-            className="mt-auto inline-flex w-fit items-center gap-1.5 rounded-full bg-[var(--brand-soft)] px-2 py-0.5 text-[0.8125rem] font-bold text-[var(--brand)]"
+            className="mt-auto inline-flex w-fit items-center gap-1.5 rounded-full bg-[var(--brand-soft)] min-h-7 px-2.5 py-0.5 text-[0.8125rem] font-bold text-[var(--brand)]"
             title={t('automation.designer.matchNowOpen')}
             data-testid={`rule-match-${rule.id}`}
           >

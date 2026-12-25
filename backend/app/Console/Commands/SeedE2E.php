@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use Database\Seeders\E2ECampaignsSeeder;
 use Database\Seeders\E2ESeeder;
+use Database\Seeders\E2EWorkspaceSeeder;
 use Illuminate\Console\Command;
 
 /**
@@ -14,7 +15,7 @@ use Illuminate\Console\Command;
  */
 class SeedE2E extends Command
 {
-    protected $signature = 'leadflow:seed-e2e {--with-campaigns : also add the labelled sample campaigns and creatives}';
+    protected $signature = 'leadflow:seed-e2e {--with-campaigns : also add the labelled sample campaigns and creatives} {--with-workspace : also add labelled sample partners}';
 
     protected $description = 'Reset the deterministic end-to-end test fixtures';
 
@@ -30,6 +31,10 @@ class SeedE2E extends Command
 
         if ($this->option('with-campaigns')) {
             $this->call('db:seed', ['--class' => E2ECampaignsSeeder::class, '--force' => true]);
+        }
+
+        if ($this->option('with-workspace')) {
+            $this->call('db:seed', ['--class' => E2EWorkspaceSeeder::class, '--force' => true]);
         }
 
         return self::SUCCESS;

@@ -14,7 +14,7 @@
     "gaps": "بيانات اللقطات صفوف محلية للتجربة فقط"
   },
   "/users": {
-    "pr": "feat/radical2-design-batch (PR يُحدَّث عند الفتح)",
+    "pr": "#703 open",
     "beforeAfter": "بعد: docs/redesign/radical-design-batch/after-users-390.png وdocs/redesign/radical-design-batch/after-users-320.png (بيانات تجريبية موسومة، بلا تمرير أفقي). قبل: لا لقطة قبل (يحتاج checkout develop منفصل)",
     "interaction": "بطاقات الفريق مع حالات يتيم/خامل/منتهية الدعوة وزر إعادة الإسناد إلى /leads?assigned_to؛ TeamBoard.test.tsx",
     "viewports": "390 و320",
@@ -167,7 +167,7 @@
     "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)"
   },
   "/readiness": {
-    "pr": "feat/radical2-design-batch (PR يُحدَّث عند الفتح)",
+    "pr": "#703 open",
     "beforeAfter": "بعد: docs/redesign/radical-design-batch/after-readiness-390.png وdocs/redesign/radical-design-batch/after-readiness-320.png (بيانات تجريبية موسومة، بلا تمرير أفقي). قبل: لا لقطة قبل (يحتاج checkout develop منفصل)",
     "interaction": "بطاقات BoardCard لكل بند وبنية تشغيلية بقرار «حركتك/حركتهم» وزر تشغيل الفحص؛ Readiness.oldData.test.tsx (سجلات قديمة بلا checks/evidence)",
     "viewports": "390 و320",
@@ -267,7 +267,7 @@
     "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
   },
   "/audit": {
-    "pr": "feat/radical2-design-batch (PR يُحدَّث عند الفتح)",
+    "pr": "#703 open",
     "beforeAfter": "بعد: docs/redesign/radical-design-batch/after-audit-390.png وdocs/redesign/radical-design-batch/after-audit-320.png (بيانات تجريبية موسومة، بلا تمرير أفقي). قبل: لا لقطة قبل (يحتاج checkout develop منفصل)",
     "interaction": "الأعداد من الخادم على كامل النافذة (summary) لا الصفوف المحمّلة؛ بطاقات الفئات/المصدر/الشخص/اليوم تفلتر من الخادم؛ Audit.test.tsx؛ AuditSearchAndOpsTest (العد والفلاتر + عزل المساحة: test_another_workspace_gets_no_counts_and_cannot_filter_by_a_foreign_actor)",
     "viewports": "390 و320",
@@ -813,7 +813,7 @@
     "gaps": "لا لقطات؛ لا فحص على الإنتاج ولا على نصل/رواق"
   },
   "/access#preview": {
-    "pr": "feat/radical2-design-batch (PR يُحدَّث عند الفتح)",
+    "pr": "#703 open",
     "beforeAfter": "بعد: docs/redesign/radical-design-batch/after-access-preview-390.png وdocs/redesign/radical-design-batch/after-access-preview-320.png (بيانات تجريبية موسومة، بلا تمرير أفقي). قبل: لا لقطة قبل (يحتاج checkout develop منفصل)",
     "interaction": "بطاقات أشخاص، نتيجة بأعداد يشوف/مخفي/استثناءات وزر «الاستثناءات» ينتقل لتبويب الاستثناءات لنفس الشخص؛ PersonPreview.test.tsx",
     "viewports": "390 و320",

@@ -168,10 +168,10 @@ export function AuditPage() {
                 const Icon = entry.source === 'automation' ? Bot : (ICON[entry.category] ?? ScrollText)
 
                 return (
-                  <li key={entry.id} data-testid={`audit-${entry.action}`} data-category={entry.category} data-source={entry.source} className="flex items-center gap-3 rounded-xl bg-[var(--color-surface)] px-3 py-2 shadow-[var(--shadow-card)]">
+                  <li key={entry.id} data-testid={`audit-${entry.action}`} data-category={entry.category} data-source={entry.source} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl bg-[var(--color-surface)] px-3 py-2 shadow-[var(--shadow-card)]">
                     <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--color-surface-muted)] text-[var(--color-ink-muted)]" aria-hidden><Icon className="size-[1.125rem]" /></span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[0.9375rem] font-semibold">
+                    <div className="min-w-0 flex-1 basis-40">
+                      <p className="truncate text-[0.9375rem] font-semibold" title={[t(`audit.action.${entry.action}`, { defaultValue: entry.action }), entry.subject].filter(Boolean).join(" · ")}>
                         {t(`audit.action.${entry.action}`, { defaultValue: entry.action })}
                         {entry.subject && (entry.lead_id ? <Link to={`/leads/${entry.lead_id}`} className="ms-2 font-normal hover:underline" title={entry.subject}>{entry.subject}</Link> : <span className="ms-2 font-normal text-[var(--color-ink-muted)]" title={entry.subject}>{entry.subject}</span>)}
                       </p>
@@ -181,13 +181,13 @@ export function AuditPage() {
                       </p>
                     </div>
                     {(entry.before || entry.after) && (
-                      <span className="flex min-w-0 max-w-[40%] shrink items-center gap-1.5 text-[0.875rem]" data-testid="audit-change">
+                      <span className="order-last flex w-full min-w-0 items-center gap-1.5 text-[0.875rem] sm:order-none sm:w-auto sm:max-w-[40%] sm:shrink" data-testid="audit-change">
                         {entry.before && <span className="truncate rounded-md bg-[var(--color-surface-muted)] px-1.5 py-0.5 text-[var(--color-ink-muted)] line-through" dir="auto" title={entry.before}>{entry.before}</span>}
                         {entry.before && entry.after && <Arrow className="size-3.5 shrink-0 text-[var(--color-ink-subtle)]" aria-hidden />}
                         {entry.after && <span className="truncate rounded-md bg-[color-mix(in_srgb,var(--brand)_12%,transparent)] px-1.5 py-0.5 font-semibold" dir="auto" title={entry.after}>{entry.after}</span>}
                       </span>
                     )}
-                    <Badge tone={SOURCE_TONE[entry.source] ?? 'neutral'}>{t(`audit.source.${entry.source}`, { defaultValue: '—' })}</Badge>
+                    <Badge tone={SOURCE_TONE[entry.source] ?? 'neutral'} className="shrink-0">{t(`audit.source.${entry.source}`, { defaultValue: '—' })}</Badge>
                   </li>
                 )
               })}

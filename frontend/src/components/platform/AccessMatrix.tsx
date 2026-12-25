@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Lock, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { apiGet } from '@/lib/api'
-import { BoardCard, BoardGrid, Skeleton } from '@/components/ui'
+import { BoardGrid, Skeleton } from '@/components/ui'
 import { FilterChips, Hint } from '@/components/boards'
 import { cn } from '@/lib/cn'
 
@@ -33,27 +33,26 @@ export function AccessMatrix({ tenantId }: { tenantId: string }) {
 
   return (
     <section className="space-y-2" data-testid="access-matrix">
-      <h4 className="label-caps">{t('platformAdmin.matrix')} <Hint text={t('platformAdmin.matrixHint')} /></h4>
+      <p className="flex items-center gap-1 t-caption"><Hint text={t('platformAdmin.matrixHint')} /></p>
       <FilterChips label={t('platformAdmin.accessRole')} allLabel={t('platformAdmin.audit2.all')} testId="access-role" options={data.roles.map((r) => ({ key: r, label: label(r) }))} value={role} onChange={setRole} />
-      <BoardGrid min="14rem" testId="access-grid">
+      <BoardGrid min="15rem" testId="access-grid" fill>
         {rows.map((row) => {
           const open = data.roles.filter((r) => row.roles[r])
+          const share = data.roles.length ? (open.length / data.roles.length) * 100 : 0
           return (
-            <BoardCard
-              key={row.module}
-              testId={`access-${row.module}`}
-              title={t(`platformAdmin.module.${row.module}`)}
-              icon={row.enabled ? ShieldCheck : Lock}
-              tone={!row.enabled ? 'neutral' : open.length ? 'good' : 'warn'}
-              figure={`${open.length}/${data.roles.length}`}
-              share={data.roles.length ? (open.length / data.roles.length) * 100 : null}
-              what={<span className="flex flex-wrap gap-1">
-                {data.roles.map((r) => (
-                  <span key={r} data-on={Boolean(row.roles[r])} className={cn('rounded-full px-2 py-0.5 text-[0.75rem]', row.roles[r] ? 'bg-[var(--brand)] text-[var(--brand-ink)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-subtle)] line-through')}>{label(r)}</span>
+            <div key={row.module} data-testid={`access-${row.module}`} data-enabled={row.enabled} className={cn('flex min-w-0 flex-col gap-2 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)]', !row.enabled && 'opacity-70')}>
+              <div className="flex min-w-0 items-center gap-2">
+                {row.enabled ? <ShieldCheck className="size-4 shrink-0 text-[var(--brand)]" aria-hidden /> : <Lock className="size-4 shrink-0" aria-hidden />}
+                <p className="min-w-0 flex-1 truncate text-[0.9375rem] font-bold" title={t(`platformAdmin.module.${row.module}`)}>{t(`platformAdmin.module.${row.module}`)}</p>
+                <span className="shrink-0 text-[0.875rem] font-bold tabular-nums" dir="ltr">{open.length}/{data.roles.length}</span>
+              </div>
+              <div className="h-1.5 overflow-hidden rounded-full bg-[var(--color-chrome-fill)]" aria-hidden><div className="h-full rounded-full bg-[var(--brand)]" style={{ width: `${share}%` }} /></div>
+              <span className="flex flex-wrap gap-1" title={!row.enabled ? t('platformAdmin.accessOff') : undefined}>
+                {!row.enabled ? <span className="t-caption">{t('platformAdmin.accessOff')}</span> : open.length === 0 ? <span className="t-caption">{t('platformAdmin.accessNone')}</span> : open.map((r) => (
+                  <span key={r} data-on className="max-w-full truncate rounded-full bg-[var(--brand-soft)] px-2 py-0.5 text-[0.75rem] font-semibold text-[var(--brand)]" title={label(r)}>{label(r)}</span>
                 ))}
-              </span>}
-              decision={!row.enabled ? t('platformAdmin.accessOff') : open.length ? t('platformAdmin.accessOpen', { count: open.length }) : t('platformAdmin.accessNone')}
-            />
+              </span>
+            </div>
           )
         })}
       </BoardGrid>

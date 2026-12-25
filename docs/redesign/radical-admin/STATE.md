@@ -29,3 +29,10 @@ Tried 2026-12-25: backend seeded (leadflow:seed-e2e + e2e platform owner), vite 
 
 ## Screenshots (taken 2026-12-25)
 `before-*.png` (develop at ea26db76) and `after-*.png` (this branch) at 390 and 1440 for /platform, services, usage, audit, apps, plans, settings, security, queues, support. Seeded e2e data (labelled fixtures). Page overflow check: no sideways scroll on any. Dev vite and system headless Chromium; one early run was discarded because port 5132 belonged to another agent's server. Not shown: company page (needs an id), plan edit sheet, quota sheet, confirm sheets (no interaction shots).
+
+## Slice 5 (PR #640) — screenshot coverage and BoardGrid fill
+- After-only variants for the ten routes: 320, 768, dark 390, LTR 390 (tools/shots2.mjs, shots2-run.sh); company page at 1440 and 390; plan edit sheet and settings save-confirm sheet at 1440. No page-level sideways scroll in any shot (usage-768 and audit-768 crashed once under memory pressure, retried).
+- Interaction shots: support end-session confirm (the script starts a demo support session, reason marked as a test, through the API), module-removal confirm on a company with several people, company page folded and with the access fold open.
+- Company page: who-reaches-what and invoices fold (Fold), access cards show only the roles that reach each module, add-ons and modules are chips. The page is about 1800px tall instead of 4300px.
+- `BoardGrid fill` (wrap and grow) is used by the service grid and the access matrix so a short last row leaves no blank cell.
+- Status: IMPLEMENTED_NOT_VERIFIED. Playwright not run locally; E2E does not run on feature PRs.

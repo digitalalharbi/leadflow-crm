@@ -170,7 +170,8 @@ test.describe('Leads list', () => {
     await expect(page.getByRole('heading', { name: LEADS.search })).toBeVisible()
     await expect(page.getByTestId('lead-quick-actions')).toBeVisible()
     await expect(page.getByText('بيانات التواصل')).toBeVisible()
-    await expect(page.getByText('السجل الموحّد')).toBeVisible()
+    await expect(page.getByTestId('messaging-card-timeline')).toBeVisible()
+    await expect(page.getByTestId('history-tabs').getByRole('tab', { name: 'السجل الموحّد' })).toBeVisible()
   })
 
   test('a sales rep only sees the leads assigned to them', async ({ page }) => {

@@ -75,6 +75,8 @@ export function LeadMessaging({
             tone={c.tone}
             active={view === c.key}
             onOpen={() => choose(c.key)}
+            openTestId={c.key === 'timeline' ? 'messaging-open-timeline' : `tab-${c.key}`}
+            wholeCard
             what={<bdi dir="auto">{c.what}</bdi>}
             decision={c.decision}
             attrs={{ 'data-selected': String(view === c.key) }}

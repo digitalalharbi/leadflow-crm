@@ -1,9 +1,80 @@
 {
-  "/automation": { "pr": "#595 merged", "beforeAfter": "docs/redesign/automation-settings/before-automation-*.png / after-automation-*.png (390, 1440)", "interaction": "AutomationBoard.test.tsx (drill, change pills, chart chips, period)", "viewports": "390 و1440، فيض أفقي 0", "gaps": "محرر القاعدة بخطوات (#615)؛ لم تُشغَّل e2e محليًا" },
-  "/automation#history": { "pr": "#611 open", "beforeAfter": "docs/redesign/automation-settings/before-history-*.png / after-history-*.png (390, 1440)", "interaction": "ActionHistory.test.tsx (runStages، البطاقات، أزرار القرار)", "viewports": "390 و1440، فيض أفقي 0", "gaps": "بيانات اللقطات صفوف محلية للتجربة فقط" },
-  "/users": { "pr": "#608 open", "beforeAfter": "docs/redesign/automation-settings/before-users-*.png / after-users-*.png (390, 1440)", "interaction": "TeamBoard.test.tsx (الدعوات)", "viewports": "390 و1440، فيض أفقي 0", "gaps": "لا لقطة لنموذج المستخدم (Sheet) نفسه" },
-  "/settings/profile": { "pr": "#612 open", "beforeAfter": "docs/redesign/automation-settings/before-profile-*.png / after-profile-*.png (390, 1440)", "interaction": "ProfileHero.test.tsx", "viewports": "390 و1440، فيض أفقي 0", "gaps": "بطاقات التنبيهات والأمان لم تُعد بناءها" },
-  "/connect/authorize": { "pr": "#613 open", "interaction": "ConnectAssistant.test.tsx", "gaps": "لا لقطات قبل/بعد: تحتاج عميل OAuth حقيقيًا" },
-  "/agents": { "pr": "#616 open", "interaction": "agents.spec.ts معرّفاتها محفوظة (لم تُشغَّل محليًا)", "gaps": "لا لقطات قبل/بعد بعد" },
-  "/access#roles": { "pr": "#618 open", "interaction": "RoleCard.test.tsx", "gaps": "لا لقطات قبل/بعد بعد" }
+  "/automation": {
+    "pr": "#595 merged",
+    "beforeAfter": "docs/redesign/automation-settings/before-automation-*.png / after-automation-*.png (390, 1440)",
+    "interaction": "AutomationBoard.test.tsx (drill, change pills, chart chips, period)",
+    "viewports": "390 و1440، فيض أفقي 0",
+    "gaps": "محرر القاعدة بخطوات (#615)؛ لم تُشغَّل e2e محليًا"
+  },
+  "/automation#history": {
+    "pr": "#611 open",
+    "beforeAfter": "docs/redesign/automation-settings/before-history-*.png / after-history-*.png (390, 1440)",
+    "interaction": "ActionHistory.test.tsx (runStages، البطاقات، أزرار القرار)",
+    "viewports": "390 و1440، فيض أفقي 0",
+    "gaps": "بيانات اللقطات صفوف محلية للتجربة فقط"
+  },
+  "/users": {
+    "pr": "#608 open",
+    "beforeAfter": "docs/redesign/automation-settings/before-users-*.png / after-users-*.png (390, 1440)",
+    "interaction": "TeamBoard.test.tsx (الدعوات)",
+    "viewports": "390 و1440، فيض أفقي 0",
+    "gaps": "لا لقطة لنموذج المستخدم (Sheet) نفسه"
+  },
+  "/settings/profile": {
+    "pr": "#612 open",
+    "beforeAfter": "docs/redesign/automation-settings/before-profile-*.png / after-profile-*.png (390, 1440)",
+    "interaction": "ProfileHero.test.tsx",
+    "viewports": "390 و1440، فيض أفقي 0",
+    "gaps": "بطاقات التنبيهات والأمان لم تُعد بناءها"
+  },
+  "/connect/authorize": {
+    "pr": "#613 open",
+    "interaction": "ConnectAssistant.test.tsx",
+    "gaps": "لا لقطات قبل/بعد: تحتاج عميل OAuth حقيقيًا"
+  },
+  "/agents": {
+    "pr": "#616 open",
+    "interaction": "agents.spec.ts معرّفاتها محفوظة (لم تُشغَّل محليًا)",
+    "gaps": "لا لقطات قبل/بعد بعد"
+  },
+  "/access#roles": {
+    "pr": "#618 open",
+    "interaction": "RoleCard.test.tsx",
+    "gaps": "لا لقطات قبل/بعد بعد"
+  },
+  "/integrations": {
+    "pr": "#603 merged, #620 merged, #642 open",
+    "beforeAfter": "docs/redesign/radical-integrations/before-integrations-*.png / after-integrations-*.png (390, 1440)؛ after-open-{failures,sync-log,wizard-approve,wizard-awaiting}-{320,390,768,1440}-dark-{rtl,ltr}.png",
+    "interaction": "ChannelBoard/FailuresDrawer/AttributionBoard/ConnectWizard/SyncLog/ImportModal/Integrations.test (بطاقات، فلتر مشروع، أدراج، معالج، ربط الأعمدة بالشرائح)",
+    "viewports": "320 و390 و768 و1440، داكن، RTL وLTR، فيض أفقي 0 في الكل",
+    "gaps": "لقطات الأدراج بردود تجريبية للحالات التي لا تنتجها بيانات الاختبار؛ لا تتبع لنطاقات OAuth فلا سبب «صلاحية ناقصة»؛ لا CI e2e على #642؛ لا دليل حي"
+  },
+  "/integrations#channels": {
+    "pr": "#603 merged, #620 merged, #642 open",
+    "beforeAfter": "docs/redesign/radical-integrations/before-integrations-*.png / after-integrations-*.png (390, 1440)؛ after-open-{failures,sync-log,wizard-approve,wizard-awaiting}-{320,390,768,1440}-dark-{rtl,ltr}.png",
+    "interaction": "ChannelBoard/FailuresDrawer/AttributionBoard/ConnectWizard/SyncLog/ImportModal/Integrations.test (بطاقات، فلتر مشروع، أدراج، معالج، ربط الأعمدة بالشرائح)",
+    "viewports": "320 و390 و768 و1440، داكن، RTL وLTR، فيض أفقي 0 في الكل",
+    "gaps": "لقطات الأدراج بردود تجريبية للحالات التي لا تنتجها بيانات الاختبار؛ لا تتبع لنطاقات OAuth فلا سبب «صلاحية ناقصة»؛ لا CI e2e على #642؛ لا دليل حي"
+  },
+  "/integrations#attribution": {
+    "pr": "#603 merged, #620 merged, #642 open",
+    "beforeAfter": "docs/redesign/radical-integrations/before-integrations-*.png / after-integrations-*.png (390, 1440)؛ after-open-{failures,sync-log,wizard-approve,wizard-awaiting}-{320,390,768,1440}-dark-{rtl,ltr}.png",
+    "interaction": "ChannelBoard/FailuresDrawer/AttributionBoard/ConnectWizard/SyncLog/ImportModal/Integrations.test (بطاقات، فلتر مشروع، أدراج، معالج، ربط الأعمدة بالشرائح)",
+    "viewports": "320 و390 و768 و1440، داكن، RTL وLTR، فيض أفقي 0 في الكل",
+    "gaps": "لقطات الأدراج بردود تجريبية للحالات التي لا تنتجها بيانات الاختبار؛ لا تتبع لنطاقات OAuth فلا سبب «صلاحية ناقصة»؛ لا CI e2e على #642؛ لا دليل حي"
+  },
+  "/integrations#feedback": {
+    "pr": "#603 merged, #620 merged, #642 open",
+    "beforeAfter": "docs/redesign/radical-integrations/before-integrations-*.png / after-integrations-*.png (390, 1440)؛ after-open-{failures,sync-log,wizard-approve,wizard-awaiting}-{320,390,768,1440}-dark-{rtl,ltr}.png",
+    "interaction": "ChannelBoard/FailuresDrawer/AttributionBoard/ConnectWizard/SyncLog/ImportModal/Integrations.test (بطاقات، فلتر مشروع، أدراج، معالج، ربط الأعمدة بالشرائح)",
+    "viewports": "320 و390 و768 و1440، داكن، RTL وLTR، فيض أفقي 0 في الكل",
+    "gaps": "لقطات الأدراج بردود تجريبية للحالات التي لا تنتجها بيانات الاختبار؛ لا تتبع لنطاقات OAuth فلا سبب «صلاحية ناقصة»؛ لا CI e2e على #642؛ لا دليل حي"
+  },
+  "/data-quality": {
+    "pr": "#603 merged",
+    "beforeAfter": "docs/redesign/radical-integrations/before-data-quality-*.png / after-data-quality-*.png (390, 1440, 320 dark, 768 dark LTR)",
+    "interaction": "DataQuality (لوحات بشرائح، ربط بالقوائم)",
+    "viewports": "320 و390 و768 و1440، فيض أفقي 0",
+    "gaps": "لا دليل حي"
+  }
 }

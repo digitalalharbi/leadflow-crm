@@ -84,4 +84,14 @@ describe('ChannelBoard', () => {
     expect(screen.getByTestId('integration-tile-snapchat-why').textContent).toMatch(/12|١٢/)
     expect(screen.getByTestId('integration-tile-google_ads-why').textContent).not.toMatch(/(^|\s)0(\s|$)/)
   })
+
+  it('names the permissions the person did not grant, and says nothing when the grant is unknown', () => {
+    board([
+      channel({ key: 'linkedin', status: 'connected', rows_in: 3, missing_scopes: ['r_ads_reporting'] }),
+      channel({ key: 'snapchat', status: 'connected', rows_in: 3, missing_scopes: null }),
+    ])
+
+    expect(screen.getByTestId('integration-tile-linkedin-need').textContent).toContain('r_ads_reporting')
+    expect(screen.queryByTestId('integration-tile-snapchat-need')?.textContent ?? '').not.toContain(i18n.t('icmd.why.scopes', { scopes: '' }).slice(0, 6))
+  })
 })

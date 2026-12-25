@@ -5255,7 +5255,7 @@ export default {
     },
     fix: { reconnect: 'Reconnect', ask_owner: 'Ask the owner for access', retry: 'Try now', wait: 'Wait for the platform, then retry', map: 'Fix the field mapping', open: 'Open details' },
     cat: { credential: 'Credential', permission: 'Permission', timeout: 'Timeout', provider: 'Platform', server: 'Server', data: 'Data', unknown: 'Unknown' },
-    why: { appMissing: 'The owner has not registered the platform app', tokenExpired: 'Connection ended {{when}}', reauth: 'The platform asks for a new approval', expiring: 'Connection ends {{when}}', backoff: 'Retrying {{when}}', paused: 'Paused, turn it on' },
+    why: { appMissing: 'The owner has not registered the platform app', tokenExpired: 'Connection ended {{when}}', reauth: 'The platform asks for a new approval', scopes: 'Not granted: {{scopes}}', expiring: 'Connection ends {{when}}', backoff: 'Retrying {{when}}', paused: 'Paused, turn it on' },
     cap: { oauth: 'Approve to connect', forms: 'Lead forms', pull: 'Pulls', push: 'Receives', history: 'History import' },
     accounts: 'Linked accounts',
     project: { label: 'Project', all: 'All projects' },

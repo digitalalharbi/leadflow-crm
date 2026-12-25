@@ -57,6 +57,37 @@ class AdAccountApprovalTest extends TestCase
         $this->assertSame('app-secret', $connection->credential('client_secret'), 'read from the environment when needed');
     }
 
+    public function test_the_permissions_the_platform_says_were_granted_are_kept_as_names_beside_the_connection_never_in_its_credentials(): void
+    {
+        Http::fake(['*' => Http::response(['access_token' => 'short', 'refresh_token' => 'long', 'scope' => 'snapchat-marketing-api'])]);
+
+        $this->back($this->state())->assertRedirectContains('ads=connected');
+
+        $connection = $this->connections()->sole();
+        $this->assertSame(['snapchat-marketing-api'], $connection->config['granted_scopes']);
+        $this->assertEquals(['access_token' => 'short', 'refresh_token' => 'long'], $connection->credentials);
+    }
+
+    public function test_a_platform_that_says_nothing_about_scopes_leaves_the_grant_unknown(): void
+    {
+        Http::fake(['*' => Http::response(['access_token' => 'short', 'refresh_token' => 'long'])]);
+
+        $this->back($this->state())->assertRedirectContains('ads=connected');
+
+        $this->assertArrayNotHasKey('granted_scopes', $this->connections()->sole()->config);
+    }
+
+    public function test_approving_again_replaces_the_earlier_grant(): void
+    {
+        Http::fake(['*' => Http::response(['access_token' => 'short', 'refresh_token' => 'long', 'scope' => 'other'])]);
+        $this->back($this->state())->assertRedirectContains('ads=connected');
+        $this->assertSame(['other'], $this->connections()->sole()->config['granted_scopes']);
+
+        Http::fake(['*' => Http::response(['access_token' => 'short2', 'refresh_token' => 'long2', 'scope' => 'snapchat-marketing-api'])]);
+        $this->back($this->state())->assertRedirectContains('ads=connected');
+        $this->assertSame(['snapchat-marketing-api'], $this->connections()->sole()->config['granted_scopes']);
+    }
+
     public function test_the_platforms_keys_come_from_the_console_and_the_accounts_are_read_right_after_approval(): void
     {
         config(['integrations.snapchat.client_id' => null, 'integrations.snapchat.client_secret' => null]);

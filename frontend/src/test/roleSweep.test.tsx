@@ -91,11 +91,15 @@ const custom: Record<string, string[]> = {
   'custom: read everything': VIEW_ALL,
   'custom: everything but leads': (builtIn as Record<string, string[]>).admin.filter((p) => !p.startsWith('leads.')),
   'custom: leads work only': ['leads.view', 'leads.execute', 'leads.edit'],
+  // A role marked "outside the company" on /access: the matrix may grant it everything, the server still refuses the working screens.
+  'custom external: read everything': VIEW_ALL,
+  'custom external: everything but leads': (builtIn as Record<string, string[]>).admin.filter((p) => !p.startsWith('leads.')),
+  'custom external: leads work only': ['leads.view', 'leads.execute', 'leads.edit'],
 }
 const roles: Record<string, string[]> = { ...(builtIn as Record<string, string[]>), ...custom }
 
 function userOf(role: string): User {
-  return { id: 'u1', name: 'Test', email: 't@e2e.test', role: role.startsWith('custom') ? 'custom' : role, phone: null, avatar_url: null, is_active: true, permissions: roles[role] } as unknown as User
+  return { id: 'u1', name: 'Test', email: 't@e2e.test', role: role.startsWith('custom') ? 'custom' : role, phone: null, avatar_url: null, is_active: true, permissions: roles[role], ...(role.startsWith('custom external') ? { external: true } : {}) } as unknown as User
 }
 
 class Quiet extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -134,7 +138,7 @@ describe('every role, every screen it may open', () => {
       calls.push(`${(config.method ?? 'get').toUpperCase()} ${path}`)
       const response = { data: { success: true, data: [], meta: {} }, status: 200, statusText: 'OK', headers: {}, config }
       const extra = user ? requiredPermission.beyondMatrix({ role: user.role, permissions: user.permissions ?? [], external: can.external(user), seesAll: can.seeAllLeads(user) }, config.method ?? 'get', path) : null
-      if ((need && !hasAny(user, [need])) || extra) {
+      if ((need && !hasAny(user, [need]) && !hasAny(user, requiredPermission.alsoGrantedBy(config.method ?? 'get', path))) || extra) {
         refused.push(`${currentRole}: ${(config.method ?? 'get').toUpperCase()} ${path} needs ${extra ?? need}`)
         throw new AxiosError('Forbidden', 'ERR_BAD_REQUEST', config, null, { ...response, status: 403, statusText: 'Forbidden', data: { success: false, message: 'Forbidden' } })
       }

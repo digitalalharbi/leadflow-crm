@@ -134,8 +134,8 @@ function TemplateEditor({
     queryKey: ['email-preview', settled],
     queryFn: () => previewEmail({ ...settled, body: settled.body.trim() || '—' }),
     placeholderData: (previous) => previous,
-    // Writing a template is the team's: a rep who only reads one is not refused asking for its preview.
-    enabled: can.seeAllLeads(user),
+    // The server answers a preview to whoever may read the area (automation.view) or sees every lead; a rep with neither is not refused asking.
+    enabled: can.seeAllLeads(user) || can.has(user, 'automation.view'),
   })
 
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['message-templates'] })

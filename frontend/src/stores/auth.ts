@@ -9,12 +9,13 @@ interface Access {
   hidden_data: NonNullable<User['hidden_data']>
   hidden_elements: string[]
   access_role: string | null
+  external: boolean
   project_scope: string[] | null
 }
 
 /** The session's access travels beside the user in the response; the rest of the app reads it off the user. */
 function withAccess(user: User, access: Partial<Access> & { home?: string }): User {
-  return { ...user, home: access.home ?? user.home, permissions: access.permissions ?? user.permissions, hidden_data: access.hidden_data ?? user.hidden_data, hidden_elements: access.hidden_elements ?? user.hidden_elements, access_role: access.access_role === undefined ? user.access_role : access.access_role, project_scope: access.project_scope === undefined ? user.project_scope : access.project_scope }
+  return { ...user, home: access.home ?? user.home, permissions: access.permissions ?? user.permissions, hidden_data: access.hidden_data ?? user.hidden_data, hidden_elements: access.hidden_elements ?? user.hidden_elements, external: access.external ?? user.external, access_role: access.access_role === undefined ? user.access_role : access.access_role, project_scope: access.project_scope === undefined ? user.project_scope : access.project_scope }
 }
 
 interface LoginResponse extends Partial<Access> {

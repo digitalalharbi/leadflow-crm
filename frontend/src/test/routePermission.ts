@@ -68,9 +68,20 @@ function beyondMatrix(user: { role: string; permissions: string[]; external: boo
   if (path === 'reports/sales-performance' && (!has('leads.export') || user.external)) return 'needs leads.export, not for an outsider'
   if (first === 'data-quality' && method.toUpperCase() === 'GET' && !has('leads.export')) return 'needs leads.export'
   if (path === 'onboarding/checklist' && !has('users.view')) return 'needs users.view'
-  if (path === 'message-templates/preview' && !user.seesAll) return 'writing a template is the team’s'
 
   return null
 }
 
-export const requiredPermission = { of, beyondMatrix, areas: AREA_PAIRS.map(([k, v]) => `${k}=${v}`) }
+/** `RoutePermission::alsoGrantedBy()`: the reads and previews `automation.view` opens besides the area's own permission. Read from the PHP. */
+const list = (name: string) => Array.from((php.match(new RegExp(`\\$${name} = \\[([\\s\\S]*?)\\];`))?.[1] ?? '').matchAll(/'([^']+)'/g)).map((m) => m[1])
+const READS = list('reads')
+const PREVIEWS = list('previews')
+
+function alsoGrantedBy(method: string, rawPath: string): string[] {
+  const path = rawPath.replace(/^\/?(api\/v1\/)?/, '').replace(/\/+$/, '')
+  const verb = method.toUpperCase()
+  const ok = ((verb === 'GET' || verb === 'HEAD') && (READS.includes(path) || /^message-campaigns\/[0-9a-f-]{36}\/report$/.test(path))) || (verb === 'POST' && PREVIEWS.includes(path))
+  return ok ? ['automation.view'] : []
+}
+
+export const requiredPermission = { of, beyondMatrix, alsoGrantedBy, areas: AREA_PAIRS.map(([k, v]) => `${k}=${v}`) }

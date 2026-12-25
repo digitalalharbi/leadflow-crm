@@ -304,7 +304,7 @@ export function App() {
                   <Route path="/projects" element={<RequirePermission any={['projects.view']}><ProjectsPage /></RequirePermission>} />
                   <Route path="/projects/:id" element={<RequirePermission any={['projects.view']}><ProjectDetailPage /></RequirePermission>} />
                   <Route path="/reports" element={<RequirePermission any={['analytics.view']}><ReportsPage /></RequirePermission>} />
-                  <Route path="/emails" element={<RequirePermission any={['leads.view']} internal><EmailsPage /></RequirePermission>} />
+                  <Route path="/emails" element={<RequirePermission any={['automation.view']} internal><EmailsPage /></RequirePermission>} />
                   <Route path="/integrations" element={<RequirePermission any={['integrations.view']}><IntegrationsPage /></RequirePermission>} />
                   <Route path="/readiness" element={<RequireSettingsOrPlatform><ReadinessPage /></RequireSettingsOrPlatform>} />
                   <Route path="/access" element={<RequirePermission any={['users.edit']}><AccessPage /></RequirePermission>} />

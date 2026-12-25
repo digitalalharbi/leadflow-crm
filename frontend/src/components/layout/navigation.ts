@@ -119,7 +119,7 @@ export function useNavigation(): Navigation {
         // Rules act on everybody's leads, so the same authority as the API.
         ...(entitled(subscription, 'automations') ? item('/automation', 'nav.automation', Workflow, 'automation.view') : []),
         // Its data (the communications centre, the saved messages) is read through the leads route.
-        ...(can.external(user) ? [] : item('/emails', 'nav.emails', Mail, 'leads.view')),
+        ...(can.external(user) ? [] : item('/emails', 'nav.emails', Mail, 'automation.view')),
         ...item('/reports', 'nav.reports', BarChart3, 'analytics.view'),
         ...item('/audit', 'nav.audit', ScrollText, 'audit.view'),
       ],

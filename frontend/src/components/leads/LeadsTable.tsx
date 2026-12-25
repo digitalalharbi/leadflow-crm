@@ -73,8 +73,8 @@ export function LeadsTable({ leads, selected, onToggle, onOpen, dimmed }: {
           <span className="min-w-0">
             <Link to={`/leads/${lead.id}`} title={lead.full_name} onClick={(event) => { event.preventDefault(); event.stopPropagation(); onOpen(lead.id) }} className="block truncate font-semibold hover:text-[var(--brand)]">{lead.full_name}</Link>
             <span className="flex min-w-0 items-center gap-1.5 text-[0.75rem] leading-tight text-[var(--color-ink-muted)]">
-              {lead.phone && <span className="tabular shrink-0" dir="ltr">{lead.phone}</span>}
-              <span className="truncate md:hidden">· {t(`status.${lead.status}`)}</span>
+              <span className="shrink-0 font-semibold md:hidden">{t(`status.${lead.status}`)}</span>
+              {lead.phone && <span className="tabular min-w-0 truncate md:shrink-0" dir="ltr" title={lead.phone}>{lead.phone}</span>}
             </span>
           </span>
         </span>

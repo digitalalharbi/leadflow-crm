@@ -4070,7 +4070,7 @@ export default {
   },
   notifChannels: {
     app: 'Inside the product', appWhat: 'Every alert reaches you here and in the bell', appDecision: 'Needs no setup', email: 'Email', whatsapp: 'WhatsApp',
-    on: 'On', optional: 'Optional, not enabled', alsoMail: 'A copy reaches you by email', alsoWa: 'A copy reaches you on WhatsApp',
+    on: 'On', optionalShort: 'Optional', optional: 'Optional, not enabled', alsoMail: 'A copy reaches you by email', alsoWa: 'A copy reaches you on WhatsApp',
     withoutMail: 'You lose nothing: alerts live in the product', withoutWa: 'You lose nothing: alerts live in the product', setup: 'Enable it',
   },
   sendState: {

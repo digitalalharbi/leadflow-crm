@@ -32,7 +32,7 @@ export function DeliveryBoard() {
         <ChoiceChips label={t('messaging.channel')} value={channel} onChange={setChannel} tone="soft" options={[{ key: '', label: t('studio.all') }, { key: 'whatsapp', label: t('messaging.whatsapp') }, { key: 'email', label: t('messaging.email') }]} testId="delivery-channel" />
       </div>
 
-      {channel !== 'whatsapp' && <EmailPerformance />}
+      {channel !== 'whatsapp' && <EmailPerformance days={days} />}
 
       <SenderHealth />
 

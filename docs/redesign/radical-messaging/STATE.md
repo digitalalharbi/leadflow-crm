@@ -23,3 +23,10 @@ own DB, `php artisan serve --port 87xx`, `VITE_PROXY_TARGET=... npx vite --port 
 - Slice 2 open as PR #624 (head f582b116): inbox split, context panel, send-state chips, BoardCard migration.
 - Not started: slice 3 (WhatsApp centre, template library view, WhatsApp funnel), slice 4 (email performance board, mailbox status, approval-gated campaign builder), slice 5 (notifications centre).
 - /tmp/heavy.lock was held by a leaked vite child of another lane's links_shots.sh, so queued jobs never started; one job ran unlocked while load was ~0.
+
+## Update 2
+- #626 (slice 3, base feat/radical2-messaging): WhatsApp centre tab + `/communications/funnel` + ChannelFunnelBoard. Backend ChannelFunnelTest 6 pass.
+- #627 (slice 4, base slice 3): email performance + mailbox status in the delivery tab.
+- #628 (slice 5, base slice 4): card-logic notification centre + channel truth chips. Funnel period passes from the delivery board (period prop) landed in this branch.
+- Screenshots `after3-*` (390 and 1440): whatsapp tab, delivery tab, notifications, inbox. Fixture workspace, so funnels are empty and mailboxes are not connected.
+- Not built: approval-gated multi-step sequences (needs a new table; prefix 2026_12_27_30), notification project filter, unified timeline with actions, smart strip with SLA/closed/approval counts and project/owner/period filters.

@@ -4379,7 +4379,7 @@ export default {
   },
   notifChannels: {
     app: 'داخل مهتم', appWhat: 'كل تنبيه يوصلك هنا وفي الجرس', appDecision: 'ما يحتاج إعداد', email: 'الإيميل', whatsapp: 'واتساب',
-    on: 'شغّال', optional: 'اختياري وغير مفعّل', alsoMail: 'نسخة تصلك بالبريد', alsoWa: 'نسخة تصلك بواتساب',
+    on: 'شغّال', optionalShort: 'اختياري', optional: 'اختياري وغير مفعّل', alsoMail: 'نسخة تصلك بالبريد', alsoWa: 'نسخة تصلك بواتساب',
     withoutMail: 'ما تخسر شي: التنبيهات داخل مهتم', withoutWa: 'ما تخسر شي: التنبيهات داخل مهتم', setup: 'فعّله',
   },
   sendState: {

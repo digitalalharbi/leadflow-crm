@@ -15,9 +15,10 @@ const DAYS = [7, 30, 90] as const
  * WhatsApp and email. A stage the provider never reported shows a dash and ends the funnel there; messages whose outcome
  * is not known are counted apart, and a link click is not a message so it is not a stage.
  */
-export function ChannelFunnelBoard({ channel }: { channel: 'whatsapp' | 'email' }) {
+export function ChannelFunnelBoard({ channel, period }: { channel: 'whatsapp' | 'email'; /** A page that already has a period control passes it here and this board draws none of its own. */ period?: number }) {
   const { t, i18n } = useTranslation()
-  const [days, setDays] = useState<7 | 30 | 90>(30)
+  const [own, setDays] = useState<7 | 30 | 90>(30)
+  const days: 7 | 30 | 90 = period === undefined ? own : period >= 90 ? 90 : period >= 30 ? 30 : 7
   const q = useQuery({ queryKey: ['channel-funnel', channel, days], queryFn: () => fetchChannelFunnel(channel, days), staleTime: 30_000 })
   const n = (v: number) => formatNumber(v, i18n.language)
 
@@ -29,13 +30,13 @@ export function ChannelFunnelBoard({ channel }: { channel: 'whatsapp' | 'email' 
     <section className="min-w-0 space-y-3 rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3" data-testid={`funnel-${channel}`}>
       <header className="flex min-w-0 flex-wrap items-center gap-2">
         <h3 className="min-w-0 flex-1 truncate text-[0.9375rem] font-medium">{t(`channelFunnel.title.${channel}`)}</h3>
-        <OptionChips
+        {period === undefined && <OptionChips
           label={t('channelFunnel.period')}
           testId={`funnel-days-${channel}`}
           value={String(days)}
           onChange={(k) => setDays(Number(k) as 7 | 30 | 90)}
           options={DAYS.map((x) => ({ key: String(x), label: t('channelFunnel.days', { n: x }) }))}
-        />
+        />}
       </header>
       {d.total === 0 ? (
         <p className="text-sm text-[var(--color-ink-muted)]" data-testid={`funnel-empty-${channel}`}>{t('channelFunnel.empty')}</p>

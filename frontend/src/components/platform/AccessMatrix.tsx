@@ -35,7 +35,7 @@ export function AccessMatrix({ tenantId }: { tenantId: string }) {
     <section className="space-y-2" data-testid="access-matrix">
       <h4 className="label-caps">{t('platformAdmin.matrix')} <Hint text={t('platformAdmin.matrixHint')} /></h4>
       <FilterChips label={t('platformAdmin.accessRole')} allLabel={t('platformAdmin.audit2.all')} testId="access-role" options={data.roles.map((r) => ({ key: r, label: label(r) }))} value={role} onChange={setRole} />
-      <BoardGrid min="14rem" testId="access-grid">
+      <BoardGrid min="14rem" testId="access-grid" fill>
         {rows.map((row) => {
           const open = data.roles.filter((r) => row.roles[r])
           return (

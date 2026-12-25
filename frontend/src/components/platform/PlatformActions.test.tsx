@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { BusinessOverview } from './BusinessOverview'
 import { OrganizationsBoard } from './OrganizationsBoard'
 import { QueueBoard, type QueueBoardData } from './QueueBoard'
+import { PlatformAuditList } from './SupportAndAudit'
 import { renderWithProviders } from '@/test/utils'
 import * as api from '@/lib/api'
 import i18n from '@/i18n'
@@ -79,5 +80,27 @@ describe('every number on the owner board does something', () => {
     expect(screen.queryByTestId('org-reason-mail_failed')).toBeNull()
     fireEvent.click(chip)
     await waitFor(() => expect(get).toHaveBeenLastCalledWith('/super-admin/organizations/board', expect.objectContaining({ reason: 'sign_in' })))
+  })
+  it('a company with failed jobs offers one confirmed retry that posts to its own address, and none without', async () => {
+    const base = { id: 'c1', name: 'Alpha', slug: 'alpha', system_name: null, logo_url: null, color: null, plan: { key: 'starter', name: 'Starter' }, is_active: true, status: 'active', state: 'active', health: 'attention', reasons: ['queue_failed'], priority: 76, seats: { used: 1, limit: null }, usage: { projects: { used: 1, limit: null }, leads_per_month: { used: 1, limit: null }, storage_mb: { used: 0, limit: null } }, pulse: Array(14).fill(0), leads_14d: 0, last_lead_at: null, renewal: { kind: 'paid', state: 'open', ends_at: null, days_left: null }, created_at: '2026-01-01T00:00:00Z' }
+    vi.spyOn(api, 'apiGet').mockResolvedValue({ cards: [{ ...base, failed_jobs: 3 }, { ...base, id: 'c2', name: 'Beta', slug: 'beta', reasons: [], failed_jobs: null }], meta: { total: 2, page: 1, per_page: 24, last_page: 1 }, counts: { all: 2, health: { healthy: 1, quiet: 0, attention: 1, suspended: 0 }, renewal: { lapsed: 0, soon: 0, later: 0, open: 2 }, plans: { starter: 2 }, reasons: { queue_failed: 1 } }, plans: [] })
+    const post = vi.spyOn(api, 'apiPost').mockResolvedValue({ retried: 3 })
+    renderWithProviders(<OrganizationsBoard onOpen={() => {}} />)
+
+    expect(await screen.findByTestId('org-reasons-alpha')).toHaveTextContent('وظائف فاشلة')
+    expect(screen.queryByTestId('org-retry-beta')).toBeNull()
+    fireEvent.click(screen.getByTestId('org-retry-alpha'))
+    expect(post).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('org-retry-confirm-alpha'))
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/super-admin/organizations/c1/retry-failed', { confirm: true }))
+  })
+  it('an audit row that names a company opens that company, and one without a company has no such link', async () => {
+    const row = (id: number, tenant: { id: string; name: string } | null) => ({ id, action: 'tenant.updated', actor: { name: 'Owner', email: 'o@example.test' }, tenant, changes: null, ip: null, created_at: '2026-12-01T10:00:00Z' })
+    vi.spyOn(api, 'apiGetPaginated').mockResolvedValue({ data: [row(1, { id: 'c1', name: 'Alpha' }), row(2, null)], meta: undefined } as never)
+    renderWithProviders(<PlatformAuditList />)
+
+    const links = await screen.findAllByTestId('audit-open-company')
+    expect(links).toHaveLength(1)
+    expect(links[0]).toHaveAttribute('href', '/platform/companies/c1')
   })
 })

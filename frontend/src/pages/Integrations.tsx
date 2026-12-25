@@ -138,7 +138,7 @@ export function IntegrationsPage() {
   const summary = useMemo(() => channels ? summarize(channels, {
     received: projectIntake ? projectIntake.total : channels.some((c) => c.status === 'connected') ? (hub.data?.summary?.received ?? null) : null,
     lastReceivedAt: hub.data?.summary?.last_received_at ?? null,
-  }, unmapped.data?.total ?? 0) : null, [channels, hub.data, projectIntake, unmapped.data])
+  }, unmapped.data?.total ?? 0, hub.data?.command?.waiting_owner ?? null) : null, [channels, hub.data, projectIntake, unmapped.data])
 
   function connect(channel: HubChannel) {
     if (AD_KEYS.includes(channel.key)) return setWizard({ platform: channel.key as AdPlatformKey, at: 'approve' })

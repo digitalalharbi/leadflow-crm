@@ -395,7 +395,7 @@ export interface LinkCentreData {
   funnel: { key: string; count: number; drop_off: number | null; of_start: number | null }[]
   trend: { date: string; clicks: number; views: number; submissions: number; leads: number; won: number }[]
   /** Leads in the period that no link claimed: kept apart, never folded into a link. */
-  unknown: { leads: number; claimed: number; previous: number }
+  unknown: { leads: number; claimed: number; previous: number; total?: number; sources?: { platform: string; leads: number; has_link: boolean }[] }
   /** By link id: one number per day of the period. */
   sparks: Record<string, { clicks: number[]; leads: number[] }>
   /** Judged by the server over every link of the workspace, never over the page that happened to load. */

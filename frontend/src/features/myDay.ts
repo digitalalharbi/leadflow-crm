@@ -134,3 +134,23 @@ export interface RiskBoard {
 }
 
 export const fetchRisk = (limit = 3) => apiGet<RiskBoard>('/my-day/risk', { limit })
+
+/** What a manager owes the team, counted by the server over everything they may see. */
+export interface TeamDecisionsData {
+  late_follow_ups: { total: number; automated: number; oldest_days: number | null; worst_rep: { id: string; name: string; late: number } | null; by_rep: Array<{ id: string; name: string; late: number }> }
+  idle_reps: { reps: Array<{ id: string; name: string; open: number }>; open_leads: number; rep_count: number; candidates: Array<{ id: string; name: string }> }
+  qualification: { open: number; unassessed: number; qualified: number }
+  can_change_rules: boolean
+}
+
+export function fetchTeamHealth() {
+  return apiGet<TeamDecisionsData>('/my-day/health')
+}
+
+export function closeAutomatedFollowUps(olderThanDays: number) {
+  return apiPost<{ closed: number; remaining: number }>('/my-day/health/close-automated', { confirm: true, older_than_days: olderThanDays })
+}
+
+export function reassignIdleLeads(to: string) {
+  return apiPost<{ moved: number; skipped: number; remaining: number }>('/my-day/health/reassign-idle', { confirm: true, to })
+}

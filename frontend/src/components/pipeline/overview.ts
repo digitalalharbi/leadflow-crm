@@ -25,6 +25,7 @@ export interface PipelineOverviewData {
     won_value: number
     win_rate: number | null
     avg_response_seconds: number | null
+    median_response_seconds?: number | null
     stalled_after_days: number
   }
   funnel: { key: string; count: number; keep: number | null }[]

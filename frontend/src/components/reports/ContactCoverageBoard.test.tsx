@@ -23,6 +23,9 @@ const data = {
     without_attempt: { count: 70, denominator: 100, sample: 100 },
     first_attempt_minutes: { median: 12, p90: 95, sample: 30, reason: null },
     qualification_rate: share(10, 100), visit_rate: share(5, 100), close_rate: share(2, 100),
+    reply_rate: { ...share(12, 40), window_days: 7 },
+    first_reply_minutes: { median: 25, p90: 300, sample: 12, reason: null },
+    unanswered: { count: 28, denominator: 40, sample: 40 },
     overdue: { count: 4 },
     follow_up_compliance: share(0, 0),
   },
@@ -64,5 +67,16 @@ describe('Contact coverage board', () => {
     const never = await screen.findByTestId('coverage-legend-never')
     expect(never.getAttribute('href')).toBe(coverageLink('unattempted', { from: '2026-12-01', to: '2026-12-25' }))
     expect(never.getAttribute('href')).toContain('contact=unattempted')
+  })
+
+  it('reads communication quality from the same board: reply rate, first reply and who is still waiting, each opening its list', async () => {
+    mount()
+    const rate = await screen.findByTestId('metric-cov-reply')
+    expect(rate).toHaveTextContent('30')
+    expect(rate.getAttribute('href')).toContain('contact=cohort_replied')
+    expect(screen.getByTestId('metric-cov-firstreply')).toHaveTextContent('25')
+    const waiting = screen.getByTestId('metric-cov-unanswered')
+    expect(waiting).toHaveTextContent('28')
+    expect(waiting.getAttribute('href')).toContain('contact=cohort_unanswered')
   })
 })

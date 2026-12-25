@@ -161,10 +161,11 @@ export default {
       'partner.created': 'New partner', 'partner.updated': 'Partner edited', 'partner.deleted': 'Partner deleted', 'anomaly.dismissed': 'Anomaly seen',
     },
   },
+  recommended: { title: 'Recommended actions', hint: 'Why, which action, who does it, and what it did to the metric before and after. A sensitive action waits for a manager inside Mohtam.', status: { proposed: 'Proposed', approved: 'Approved', executed: 'Done', dismissed: 'Dismissed' }, step: { approve: 'Approve', execute: 'Mark done', measure: 'Measure', dismiss: 'Dismiss' }, action: { assign_leads: 'Assign leads', follow_up: 'Follow up', review_source: 'Review the source', fix_tracking: 'Fix tracking', send_message: 'Send a message', pause_campaign: 'Pause the campaign', change_access: 'Change access', delete_data: 'Delete data' } },
   insights: {
     title: 'Look at first', dismiss: 'Seen',
     cardTitle: { holds_expiring: 'Holds expiring', interested_waiting: 'Interested, waiting', visit_gap: 'Visit gap', no_shows: 'No-shows', funnel_leak: 'Funnel leak', best_campaign: 'Best campaign', wasted_spend: 'Spend, no result', top_partner: 'Top partner' },
-    observed: 'Observed / expected', decide: { open: 'Open the list', critical: 'Act now', warn: 'Review today' },
+    driver: 'Source that moved most', observed: 'Observed / expected', decide: { open: 'Open the list', critical: 'Act now', warn: 'Review today' },
     anomaly: {
       lead_spike: 'Spike in leads', lead_drop: 'Drop in leads', cpl_spike: 'Cost per lead jumped', qualified_rate_drop: 'Qualified rate fell',
       no_response_spike: 'Leads going unanswered', tracking_drop: 'Tracking events dried up', spend_no_qualified: 'Spend, nobody qualified', backlog_growth: 'Sales backlog growing',
@@ -505,7 +506,7 @@ export default {
     attemptCoverage: 'Attempt coverage',
     reachOfTried: 'Reached of tried',
     median: 'Median first attempt',
-    p90: 'Slowest 10% (p90)',
+    p90: 'Slowest 10% (p90)', replyRate: 'Reply rate', firstReply: 'First reply', unanswered: 'Unanswered', replyHint: 'Of those we wrote to first, answered within {{days}} days',
     overdue: 'Overdue now',
     overdueHint: 'Follow-ups past their time, on open leads',
     followUps: 'Follow-up discipline',
@@ -518,7 +519,7 @@ export default {
     qualified: 'Qualified',
     visit: 'Visit',
     closed: 'Closed',
-    reason: { no_eligible_leads: 'No leads arrived in the period', no_attempts: 'No attempts yet', no_follow_ups_due: 'No follow-ups came due' },
+    reason: { no_eligible_leads: 'No leads arrived in the period', no_attempts: 'No attempts yet', no_follow_ups_due: 'No follow-ups came due', no_contacted_leads: 'Nobody has been written to yet', no_replies: 'No replies yet' },
   },
   work: {
     details: {
@@ -1701,6 +1702,7 @@ export default {
       import: 'Import existing leads',
       identity: 'Company name and identity',
       projects: 'Add a project',
+      units: 'Add the units',
       team: 'Add sales reps',
       sources: 'Connect a lead source',
       assignment: 'Choose how leads are assigned',
@@ -2199,7 +2201,7 @@ export default {
   emailCampaigns: {
     title: 'Campaigns', name: 'Campaign name', template: 'Message', who: 'Who', source: 'Source', project: 'Project', delivery: { pending: 'Waiting', sent: 'Sent', delivered: 'Delivered', read: 'Opened', failed: 'Failed' }, save: 'Save as draft', empty: 'No campaigns yet',
     audience: '{{n}} leads', approve: 'Approve and send ({{n}})', cancel: 'Cancel', saved: 'Draft saved.', approved: 'Approved, sending has started.',
-    result: 'Sent {{sent}} · skipped {{skipped}}',
+    result: 'Sent {{sent}} · skipped {{skipped}}', held: 'Held: mail is not sending, retried automatically',
     state: { draft: 'Draft', approved: 'Approved', scheduled: 'Scheduled', sending: 'Sending', done: 'Done', cancelled: 'Cancelled', failed: 'Failed' },
     start: { label: 'Start', now: 'Now', evening: 'Today 6 PM', morning: 'Tomorrow 9 AM', pick: 'Pick a time' },
     approveLater: 'Approve and schedule ({{n}})', cancelSchedule: 'Cancel schedule', scheduledToast: 'Approved. It will start at the time you chose.',
@@ -3066,6 +3068,16 @@ export default {
     },
   },
 
+  briefings: {
+    tab: 'Today', risk: 'Who we may lose', today: 'Start with these today',
+    rulesNote: 'From the workspace rules over your own data, no AI model. Each number is the length of the list it opens.',
+    riskClear: 'Nobody is at risk right now.', todayClear: 'Your day is clear, nothing is due.',
+    metric: { hot_unassigned: 'Hot leads with no owner', no_reply_48h: 'No answer after two days', overdue: 'Follow-ups missed', reply_waiting: 'Wrote and are waiting for a reply', stalled: 'Stuck with no movement' },
+    role: { manager: 'Manager', sales: 'Sales rep' },
+    idle: '{{count}} days idle',
+    file: 'Propose an action', alreadyFiled: 'Proposed', filed: 'Proposal filed, it waits for a person to approve.',
+    open: 'Open the list ({{count}})', openLead: 'Open the lead', more: 'Showing {{shown}} of {{total}}',
+  },
   agentChat: {
     memory: 'Remembers about you', memoryHint: 'e.g. Keep figures short',
     title: 'Agents',
@@ -3361,7 +3373,7 @@ export default {
       response_fast: 'First contact is quick: median {{median}} minutes against a target of {{target}}.',
       biggest_leak: 'The biggest leak is between "{{from}}" and "{{to}}": {{lost}}% of leads are lost there.',
     },
-    conclusions: 'Conclusions', conclusionsHint: 'What the data shows for the period and filters on screen, and what to do about it.',
+    anomalies: 'Unusual changes', anomaliesHint: 'What left its normal range: how far, the source that moved most, and the list that counts it.', conclusions: 'Conclusions', conclusionsHint: 'What the data shows for the period and filters on screen, and what to do about it.',
     groups: { summary: 'Summary', performance: 'Performance', sources: 'Sources and campaigns', sales: 'Sales and quality' }, tabs: { overview: 'Overview', content: 'Ads', site: 'Site and links', salesfunnel: 'Sales funnel', marketing: 'Marketing + sales', quality: 'Sales quality', weekly: 'Weekly reports', campaigns: 'Campaigns', platforms: 'Platforms', team: 'Sales team', lost: 'Lost reasons', drivers: 'Conversion drivers', intel: 'Sales intelligence', real_estate: 'Real estate', decision: 'Decision metrics', share: 'Live sharing' },
     teamHint: 'Measurements per owner — not a ranking of people',
     lostHint: 'Largest reason first — that is the one to fix',
@@ -3840,6 +3852,7 @@ export default {
       landsOn: 'The visitor arrives at',
     },
     forms: {
+      def: { questions: 'Questions the visitor sees', links: 'Tracking links that open this page', leads: 'Leads that came through this page, all time' },
       state: { live: 'Live', unpublished: 'Has edits', draft: 'Draft', paused: 'Paused', archived: 'Archived' },
       next: { live: 'Ready for ads', unpublished: 'Publish the edits', draft: 'Finish and publish', paused: 'Turn it back on', archived: 'Duplicate to reuse' },
       questions: 'Questions', steps: 'Steps', links: 'Links',
@@ -4401,6 +4414,7 @@ export default {
     rows: 'rows', done: 'Import complete', failedRows: 'Rows that failed', row: 'Row',
   },
   users: {
+    leavingBody: '{{count}} open leads are assigned to this person.', leavingHint: 'Open leads return to the unassigned pool to redistribute; won and lost ones keep their owner.', leavingRelease: 'Deactivate and release their leads', leavingKeep: 'Deactivate only',
     orphaned: 'Leads on a stopped account', orphanedBody: '{{count}} leads on a stopped account', orphanedDo: 'Reassign them', reassign: 'Reassign', idle: 'No leads', idleBody: 'Active with no leads', idleDo: 'Give them leads', expiredDo: 'Resend or cancel', winRate: 'Win rate',
     invited: 'Invited', step: { who: 'Who', access: 'Access', routing: 'Lead routing' },
     sortBy: 'Sort',
@@ -5032,6 +5046,8 @@ export default {
     perMonth: '{{price}} / month',
   },
   platformAdmin: {
+    readOnly: 'Read only',
+    activity: { label: 'Business', real_estate: 'Real estate (units, reservations)', general: 'General business' },
     svc: { health: { title: 'Platform health', live: 'Live', sandbox: 'Sandbox', lastSync: 'Last sync', tokenExpiry: 'Token expiry', rejected: 'Rejected signatures, 7 days', sending: 'Platform sending', sendingState: { ok: 'Healthy', degraded: 'Struggling', failing: 'Mail sign-in failing' }, sentFailed: '{{sent}} / {{failed}}', class: { sign_in: 'Sign-in failing on {{count}} connections', rate: 'Rate limit on {{count}} connections', network: 'Network failures on {{count}} connections', other: 'Unclassified error on {{count}} connections' }, platform: { meta: 'Meta', tiktok: 'TikTok', snapchat: 'Snapchat', google_ads: 'Google', linkedin: 'LinkedIn', x: 'X' } }, 
       noCheck: 'Not checked yet',       ready: 'Ready', blocked: 'Blocked', degraded: 'Degraded', workspaces: 'Connected workspaces', lastFailure: 'Last failure', fix: 'Open and fix',
       adsWhat: '{{connected}} workspaces connected, {{trouble}} need attention', adsNeed: '{{missing}} awaiting keys, {{review}} awaiting provider approval', adsTrouble: '{{count}} workspaces must reconnect',
@@ -5375,6 +5391,16 @@ export default {
     poweredBy: 'Powered by Mohtam', notFound: 'Page not found',
   },
   icmd: {
+    sync: {
+      last: 'Last successful read {{when}}', never: 'No read has succeeded yet', rows: '{{n}} records waiting',
+      reason: { read_late: 'The read is late', backoff: 'Paused after repeated failures', read_failed: 'The last read failed', signature_rejected: 'The platform’s notices are being refused (bad signature)', row_failures: 'Some records failed', other: 'The read is not current' },
+    },
+    receive: { none: 'Customer replies to email cannot come back: no mailbox is connected and no inbound address is set' },
+    sendDown: {
+      failed: '{{n}} messages failed and none has gone through since', holds: 'Stopped: {{rules}} automations · {{campaigns}} campaigns',
+      actor: { owner: 'Platform owner to fix', admin: 'Workspace admin to fix', rep: 'Rep to fix' },
+      group: { mail_credentials: 'Mail login is refused', whatsapp_not_connected: 'WhatsApp no longer accepts the connection', other: 'The channel cannot send' },
+    },
     title: 'Connections', channels: 'Channels', channel: 'Channel', reason: 'Reason', groupLabel: 'Channel type', details: 'Details', done: 'Done', awaitingReady: 'Waiting for the platform to be ready',
     noneInFilter: 'No channels match', syncDone: 'Fetched {{fetched}} · new {{created}} · duplicate {{duplicates}} · failed {{failed}}',
     tab: { channels: 'Channels', attribution: 'Attribution quality', feedback: 'Results to platforms' },

@@ -108,6 +108,7 @@ use App\Http\Controllers\Api\V1\QualificationRulesController;
 use App\Http\Controllers\Api\V1\ReadinessController;
 use App\Http\Controllers\Api\V1\RealEstateController;
 use App\Http\Controllers\Api\V1\RealEstateReportController;
+use App\Http\Controllers\Api\V1\RecommendedActionController;
 use App\Http\Controllers\Api\V1\ReplyDraftController;
 use App\Http\Controllers\Api\V1\ReportBoardsController;
 use App\Http\Controllers\Api\V1\ReportController;
@@ -116,6 +117,7 @@ use App\Http\Controllers\Api\V1\ReportScheduleController;
 use App\Http\Controllers\Api\V1\ReportShareController;
 use App\Http\Controllers\Api\V1\RepPerformanceController;
 use App\Http\Controllers\Api\V1\ReservationController;
+use App\Http\Controllers\Api\V1\SalesGoalController;
 use App\Http\Controllers\Api\V1\SalesIntelligenceController;
 use App\Http\Controllers\Api\V1\SalesPerformanceController;
 use App\Http\Controllers\Api\V1\SavedViewController;
@@ -397,6 +399,12 @@ Route::prefix('v1')->group(function () {
             Route::get('/insights/recommendations', [InsightController::class, 'recommendations']);
             Route::get('/audit', AuditTrailController::class);
             Route::post('/anomalies/{uuid}/dismiss', [InsightController::class, 'dismiss'])->whereUuid('uuid');
+            Route::get('/recommended-actions', [RecommendedActionController::class, 'index']);
+            Route::post('/recommended-actions', [RecommendedActionController::class, 'store']);
+            Route::post('/recommended-actions/{uuid}/approve', [RecommendedActionController::class, 'approve'])->whereUuid('uuid');
+            Route::post('/recommended-actions/{uuid}/execute', [RecommendedActionController::class, 'execute'])->whereUuid('uuid');
+            Route::post('/recommended-actions/{uuid}/dismiss', [RecommendedActionController::class, 'dismiss'])->whereUuid('uuid');
+            Route::post('/recommended-actions/{uuid}/measure', [RecommendedActionController::class, 'measure'])->whereUuid('uuid');
             Route::get('/anomaly-settings', [AnomalySettingsController::class, 'show']);
             Route::patch('/anomaly-settings', [AnomalySettingsController::class, 'update']);
             Route::get('/settings/inbox-auto-replies', [InboxAutoReplyController::class, 'show']);
@@ -530,6 +538,9 @@ Route::prefix('v1')->group(function () {
             Route::get('/pipeline/dwell', [PipelineController::class, 'dwell']);
             Route::get('/pipeline/win-loss', [PipelineController::class, 'winLoss']);
             Route::put('/pipeline/stage-probabilities', [PipelineController::class, 'setProbabilities']);
+            Route::get('/sales/goals', [SalesGoalController::class, 'index']);
+            Route::put('/sales/goals', [SalesGoalController::class, 'update']);
+            Route::delete('/sales/goals/{uuid}', [SalesGoalController::class, 'destroy'])->whereUuid('uuid');
             Route::put('/pipeline/leads/{uuid}/value', [PipelineController::class, 'setValue']);
 
             // Follow-ups
@@ -837,6 +848,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/action-proposals/{uuid}/approve', [ActionProposalController::class, 'approve'])->whereUuid('uuid');
             Route::post('/action-proposals/{uuid}/reject', [ActionProposalController::class, 'reject'])->whereUuid('uuid');
             Route::get('/agents', [AgentController::class, 'index']);
+            Route::get('/agents/briefings/{kind}', [AgentController::class, 'briefing'])->whereIn('kind', ['lost-risk', 'today']);
             Route::post('/agents/routines/{routine}/run', [AgentController::class, 'run']);
             Route::get('/agents/threads/{uuid}', [AgentController::class, 'thread'])->whereUuid('uuid');
             Route::get('/agents/conversations', [AgentController::class, 'conversations']);

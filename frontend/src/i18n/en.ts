@@ -4888,6 +4888,8 @@ export default {
     age: { s: '{{n}}s', m: '{{n}}m', h: '{{n}}h', d: '{{n}}d' },
   },
   orgBoard: {
+    priority: 'Needs you most',
+    reason: { lapsed: 'Period ended', past_due: 'Past due', over_limit: 'Over a limit', ending_soon: 'Ending soon', quiet: 'Quiet' },
     all: 'All',
     plan: 'Plan',
     health: 'Health',

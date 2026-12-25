@@ -27,6 +27,8 @@ class OrganizationBoardController extends Controller
 
     public const RENEWAL = ['lapsed', 'soon', 'later', 'open'];
 
+    public const STATUS = ['active', 'trialing', 'past_due', 'suspended', 'cancelled', 'expired', 'disabled'];
+
     private const PULSE_DAYS = 14;
 
     public function __construct(private TenantContext $context) {}
@@ -38,6 +40,11 @@ class OrganizationBoardController extends Controller
             'plan' => ['nullable', 'string', 'max:40'],
             'health' => ['nullable', 'in:'.implode(',', self::HEALTH)],
             'renewal' => ['nullable', 'in:'.implode(',', self::RENEWAL)],
+            // The subscription status and the "new in 30 days" window the business board counts, so its numbers open the same list.
+            'status' => ['nullable', 'in:'.implode(',', self::STATUS)],
+            'new' => ['nullable', 'boolean'],
+            // `priority` ranks every company (not only the loaded page) by what needs the owner now, before it is paged.
+            'sort' => ['nullable', 'in:name,priority'],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:200'],
         ]);
@@ -72,13 +79,18 @@ class OrganizationBoardController extends Controller
 
             $search = mb_strtolower(trim((string) ($filters['search'] ?? '')));
             $searched = $search === '' ? $cards : $cards->filter(fn ($c) => str_contains(mb_strtolower($c['name'].' '.$c['slug']), $search));
+            $searched = isset($filters['status']) ? $searched->where('status', $filters['status']) : $searched;
+            $searched = ! empty($filters['new']) ? $searched->filter(fn ($c) => $c['created_at'] !== null && Carbon::parse($c['created_at'])->gte(now()->subDays(30))) : $searched;
 
             // Each chip row is counted over the cards the other rows already narrowed, so a number is what it opens.
             $byPlan = fn (Collection $set) => isset($filters['plan']) ? $set->where('plan.key', $filters['plan']) : $set;
             $byHealth = fn (Collection $set) => isset($filters['health']) ? $set->where('health', $filters['health']) : $set;
             $byRenewal = fn (Collection $set) => isset($filters['renewal']) ? $set->where('renewal.state', $filters['renewal']) : $set;
 
-            $list = $byRenewal($byHealth($byPlan($searched)))->values();
+            $list = $byRenewal($byHealth($byPlan($searched)));
+            $list = (($filters['sort'] ?? 'name') === 'priority'
+                ? $list->sort(fn ($a, $b) => [$b['priority'], $a['name']] <=> [$a['priority'], $b['name']])
+                : $list)->values();
 
             $perPage = (int) ($filters['per_page'] ?? 24);
             $page = (int) ($filters['page'] ?? 1);
@@ -148,7 +160,20 @@ class OrganizationBoardController extends Controller
             default => 'healthy',
         };
 
+        // What needs the owner, worst first. A suspended company is a decision already taken, so it ranks last.
+        $reasons = $tenant->is_active ? array_keys(array_filter([
+            'lapsed' => in_array($state, ['trial_expired', 'expired'], true) || $renewal['state'] === 'lapsed' && ! in_array($tenant->subscription_status, ['cancelled', 'suspended'], true),
+            'past_due' => $state === 'past_due',
+            'over_limit' => $overSeats,
+            'ending_soon' => $renewal['state'] === 'soon',
+            'quiet' => $health === 'quiet',
+        ])) : [];
+        $weights = ['lapsed' => 100, 'past_due' => 90, 'over_limit' => 80, 'ending_soon' => 60, 'quiet' => 30];
+        $priority = $reasons === [] ? 0 : max(array_map(fn ($r) => $weights[$r], $reasons)) + count($reasons);
+
         return [
+            'priority' => $priority,
+            'reasons' => $reasons,
             'id' => $tenant->uuid,
             'name' => $tenant->name,
             'slug' => $tenant->slug,

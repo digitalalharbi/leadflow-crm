@@ -5287,6 +5287,8 @@ export default {
     age: { s: '{{n}} ث', m: '{{n}} د', h: '{{n}} س', d: '{{n}} يوم' },
   },
   orgBoard: {
+    priority: 'الأخطر الآن',
+    reason: { lapsed: 'انتهت فترتها', past_due: 'متأخرة بالدفع', over_limit: 'تجاوزت حدًّا', ending_soon: 'تنتهي قريبًا', quiet: 'هادئة' },
     all: 'الكل',
     plan: 'الباقة',
     health: 'الحالة',

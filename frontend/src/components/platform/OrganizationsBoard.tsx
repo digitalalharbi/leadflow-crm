@@ -1,7 +1,8 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Check, Clock, Pause, Play, Search, X } from 'lucide-react'
+import { Check, Clock, Flame, Pause, Play, Search, X } from 'lucide-react'
 import { apiGet, apiPatch } from '@/lib/api'
 import { useApiError } from '@/hooks/useApiError'
 import { useDebounced } from '@/hooks/useDebounced'
@@ -25,6 +26,9 @@ export interface OrgCard {
   plan: { key: string; name: string | null }
   is_active: boolean
   health: OrgHealth
+  /** Why the owner should look, worst first, ranked on the server over every company. Empty when nothing needs them. */
+  reasons?: Array<'lapsed' | 'past_due' | 'over_limit' | 'ending_soon' | 'quiet'>
+  priority?: number
   seats: { used: number; limit: number | null }
   usage: Record<UsageKey, { used: number; limit: number | null }>
   pulse: number[]
@@ -69,27 +73,36 @@ export function OrganizationsBoard({ onOpen }: { onOpen: (tenant: TenantSummary)
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   const [search, setSearch] = useState('')
-  const [plan, setPlan] = useState('')
-  const [health, setHealth] = useState('')
-  const [renewal, setRenewal] = useState('')
+  // The business board's numbers open this list: ?plan=, ?status= and ?new=1 arrive here as the same filters the chips set.
+  const [params, setParams] = useSearchParams()
+  const [plan, setPlan] = useState(params.get('plan') ?? '')
+  const [health, setHealth] = useState(params.get('health') ?? '')
+  const [renewal, setRenewal] = useState(params.get('renewal') ?? '')
+  const status = params.get('status') ?? ''
+  const fresh = params.get('new') === '1'
+  const dropParam = (key: string) => { const next = new URLSearchParams(params); next.delete(key); setParams(next, { replace: true }); setPages(1) }
   const [pages, setPages] = useState(1)
+  const [sort, setSort] = useState<'name' | 'priority'>('name')
   const debounced = useDebounced(search)
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['platform-org-board', debounced, plan, health, renewal, pages],
+    queryKey: ['platform-org-board', debounced, plan, health, renewal, status, fresh, sort, pages],
     queryFn: () =>
       apiGet<BoardData>('/super-admin/organizations/board', {
         search: debounced || undefined,
         plan: plan || undefined,
         health: health || undefined,
         renewal: renewal || undefined,
+        status: status || undefined,
+        new: fresh ? 1 : undefined,
+        sort: sort === 'priority' ? 'priority' : undefined,
         per_page: 24 * pages,
       }),
     placeholderData: (previous) => previous,
   })
 
   const narrow = <T,>(set: (v: T) => void) => (v: T) => { set(v); setPages(1) }
-  const filtered = Boolean(debounced || plan || health || renewal)
+  const filtered = Boolean(debounced || plan || health || renewal || status || fresh)
 
   if (isError && !data) return <ErrorState onRetry={() => void refetch()} />
 
@@ -110,6 +123,20 @@ export function OrganizationsBoard({ onOpen }: { onOpen: (tenant: TenantSummary)
               onChange={(e) => { setSearch(e.target.value); setPages(1) }}
             />
           </div>
+          {status && (
+            <button type="button" onClick={() => dropParam('status')} className="pressable inline-flex items-center gap-1 rounded-full bg-[var(--brand)] px-2.5 py-1 text-[0.875rem] font-medium text-[var(--brand-ink)]" data-testid="org-status-chip">
+              {t(`billing.state.${status}`)}<X className="size-3.5" aria-hidden />
+            </button>
+          )}
+          {fresh && (
+            <button type="button" onClick={() => dropParam('new')} className="pressable inline-flex items-center gap-1 rounded-full bg-[var(--brand)] px-2.5 py-1 text-[0.875rem] font-medium text-[var(--brand-ink)]" data-testid="org-new-chip">
+              {t('platformAdmin.kpi.new30')}<X className="size-3.5" aria-hidden />
+            </button>
+          )}
+          <button type="button" aria-pressed={sort === 'priority'} onClick={() => { setSort(sort === 'priority' ? 'name' : 'priority'); setPages(1) }} data-testid="org-sort-priority"
+            className={cn('pressable inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[0.875rem] font-medium', sort === 'priority' ? 'bg-[var(--brand)] text-[var(--brand-ink)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]')}>
+            <Flame className="size-3.5" aria-hidden />{t('orgBoard.priority')}
+          </button>
           <span className="t-caption ms-auto tabular" data-testid="org-count">
             {data ? t('orgBoard.shown', { count: data.meta.total }) : '—'}
           </span>
@@ -279,6 +306,14 @@ function OrgCardView({ card, planColor, onOpen }: { card: OrgCard; planColor: st
           {r.kind === 'trial' ? `${t('orgBoard.trial')} · ` : ''}{renewalLabel}
         </span>
       </div>
+
+      {card.reasons && card.reasons.length > 0 && (
+        <div className="flex flex-wrap gap-1" data-testid={`org-reasons-${card.slug}`}>
+          {card.reasons.map((reason) => (
+            <span key={reason} className="rounded-full bg-[var(--color-warning-soft,var(--color-chrome-fill))] px-2.5 py-0.5 text-[0.8125rem] font-semibold text-[var(--color-warning)]" data-testid={`org-reason-${reason}`}>{t(`orgBoard.reason.${reason}`)}</span>
+          ))}
+        </div>
+      )}
 
       <div className="flex items-center gap-3">
         <SeatRing used={card.seats.used} limit={card.seats.limit} label={t('orgBoard.seats')} unlimited={t('orgBoard.unlimited')} />

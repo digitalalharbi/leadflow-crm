@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { LifeBuoy, Search } from 'lucide-react'
-import { BoardCard, BoardGrid, Button, EmptyState, ErrorState, MetricPill, Pagination, Sheet, SkeletonTable } from '@/components/ui'
+import { ActionPill } from './ActionPill'
+import { BoardCard, BoardGrid, Button, EmptyState, ErrorState, Pagination, Sheet, SkeletonTable } from '@/components/ui'
 import { FilterChips } from '@/components/boards/FilterChips'
 import { Hint } from '@/components/boards/Hint'
 import { useDebounced } from '@/hooks/useDebounced'
@@ -65,8 +66,8 @@ export function SupportSessions() {
   return (
     <div className="space-y-3" data-testid="support-sessions">
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-        <MetricPill label={t('platformAdmin.live')} value={live} tone={live > 0 ? 'warn' : 'good'} testId="support-live-count" />
-        <MetricPill label={t('platformAdmin.ended')} value={data.sessions.length - live} />
+        <ActionPill label={t('platformAdmin.live')} value={live} tone={live > 0 ? 'warn' : 'good'} testId="support-live-count" pressed={filter === 'live'} onPress={() => setFilter(filter === 'live' ? '' : 'live')} />
+        <ActionPill label={t('platformAdmin.ended')} value={data.sessions.length - live} pressed={filter === 'ended'} testId="support-ended-count" onPress={() => setFilter(filter === 'ended' ? '' : 'ended')} />
         <Hint text={t('platformAdmin.supportHint')} />
       </div>
       <FilterChips

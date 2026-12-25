@@ -28,6 +28,8 @@ import { StalledSheet } from '@/components/pipeline/StalledSheet'
 import { ValueSheet } from '@/components/pipeline/ValueSheet'
 import { usePipelineForecast, usePipelineWinLoss, type ForecastStageData, type PipelineForecastData } from '@/features/pipelineForecast'
 import { can, useAuth } from '@/stores/auth'
+import { GoalsCard } from '@/components/sales/GoalsCard'
+import { fetchStageDwell, type StageDwellRow } from '@/features/workspace360'
 import { CLASSIFICATION_COLOR } from '@/components/visual/classification'
 
 interface Column {
@@ -85,6 +87,7 @@ export function PipelinePage() {
   const overview = usePipelineOverview()
   const forecast = usePipelineForecast()
   const winLoss = usePipelineWinLoss()
+  const dwell = useQuery({ queryKey: ['pipeline-dwell'], queryFn: fetchStageDwell })
   const user = useAuth((state) => state.user)
   const [stalledStage, setStalledStage] = useState<ForecastStageData | null>(null)
   const [valueLead, setValueLead] = useState<{ id: string; name: string; value: number | null } | null>(null)
@@ -187,6 +190,8 @@ export function PipelinePage() {
 
       <PipelineHero data={overview.data} forecast={forecast.data} />
 
+      <GoalsCard />
+
       <div className="mb-4 grid gap-4 lg:grid-cols-2">
         <ForecastBoard data={forecast.data} canConfigure={can.manageTenant(user)} onStalled={setStalledStage} />
         <WinLossBoard data={winLoss.data} />
@@ -239,6 +244,7 @@ export function PipelinePage() {
                 column={column}
                 overview={overview.data}
                 forecast={forecast.data}
+                dwell={dwell.data?.find((d) => d.stage === column.status)}
                 onStalled={setStalledStage}
                 onValue={setValueLead}
                 hiddenOnPhone={column.status !== (phoneStage ?? data.columns[0]?.status)}
@@ -307,10 +313,11 @@ export function PipelinePage() {
   )
 }
 
-function PipelineColumn({ column, overview, forecast, onStalled, onValue, hiddenOnPhone }: {
+function PipelineColumn({ column, overview, forecast, dwell, onStalled, onValue, hiddenOnPhone }: {
   column: Column
   overview: PipelineOverviewData | undefined
   forecast: PipelineForecastData | undefined
+  dwell: StageDwellRow | undefined
   onStalled: (stage: ForecastStageData) => void
   onValue: (lead: { id: string; name: string; value: number | null }) => void
   hiddenOnPhone: boolean
@@ -369,6 +376,7 @@ function PipelineColumn({ column, overview, forecast, onStalled, onValue, hidden
             data-testid={`stage-stats-${column.status}`}
           >
             {keep !== null && <dd title={t('pipelineBoard.funnel')}>↓ {keep}%</dd>}
+            {dwell?.waiting && <dd data-testid={`column-dwell-${column.status}`} title={t('pipelineBoard.dwellWaiting', { count: dwell.waiting.count, days: dwell.waiting.median_days })}>⏱ {dwell.waiting.median_days}</dd>}
             {money
               ? (
                 <>

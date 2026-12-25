@@ -33,6 +33,11 @@ export function fetchVisits(bucket: VisitBucket, page = 1) {
   return apiGetPaginated<Visit[]>('/appointments', { ...query, page, per_page: 20 })
 }
 
+/** One project's visits, soonest first. */
+export function fetchProjectVisits(projectId: string) {
+  return apiGetPaginated<Visit[]>('/appointments', { project_id: projectId, per_page: 50 })
+}
+
 /** What a booking collides with: the same person, the same unit, or a project already full in that window. */
 export type VisitConflictKind = 'rep' | 'unit' | 'capacity'
 export interface VisitConflict { kind: VisitConflictKind; appointment_id: string | null; at: string | null }

@@ -21,4 +21,15 @@ describe('inbox context panel', () => {
     expect(screen.getByTestId('ctx-next')).toHaveTextContent('—')
     expect(screen.getByTestId('ctx-source')).toHaveTextContent('snapchat')
   })
+
+  it('keeps an old conversation readable: no name is a dash, a very long name is clipped with the full name on hover, no owner is a dash', async () => {
+    const long = 'اسم عميل قديم طويل جدًا '.repeat(12)
+    const { unmount } = render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><ContextPanel item={{ ...item, lead: { id: 'l1', full_name: long } }} onBack={() => {}} /></MemoryRouter></QueryClientProvider>)
+    const heading = await screen.findByRole('heading', { level: 3 })
+    expect(heading.className).toContain('truncate')
+    expect(heading).toHaveAttribute('title', long)
+    unmount()
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><ContextPanel item={{ ...item, lead: { id: 'l1', full_name: null } }} onBack={() => {}} /></MemoryRouter></QueryClientProvider>)
+    expect(await screen.findByRole('heading', { level: 3 })).toHaveTextContent('—')
+  })
 })

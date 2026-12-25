@@ -4,11 +4,11 @@
 > الأدلة (PR, قبل/بعد, اختبار, CI, نشر حي, نواقص) تُضاف في `docs/redesign/matrix-evidence.json` بمفتاح الصفّ، ثم تُعاد التوليد.
 > الحالة: `NO_EVIDENCE` لا شيء مسجَّل · `OPEN` أدلة ناقصة · `IMPLEMENTED_NOT_VERIFIED` أدلة محلية كاملة بلا تحقق حي · `LIVE_VERIFIED` يتطلب حقل `live` بدليل خارجي فقط.
 
-الصفوف: 180 (OPEN: 9 · NO_EVIDENCE: 171). اعتماد مكتبة التصميم المشتركة في صفحات التطبيق (37): ADOPTED: 25 · NONE: 5 · MIXED: 5 · LEGACY: 2 — ADOPTED تستعمل المكتبة فقط، MIXED مع بطاقات قديمة، LEGACY قديمة فقط، NONE لا هذا ولا ذاك. صفحات يتيمة (ملف صفحة لا يصل إليه أي مسار): لا شيء.
+الصفوف: 180 (OPEN: 10 · NO_EVIDENCE: 170). اعتماد مكتبة التصميم المشتركة في صفحات التطبيق (37): ADOPTED: 25 · NONE: 5 · MIXED: 5 · LEGACY: 2 — ADOPTED تستعمل المكتبة فقط، MIXED مع بطاقات قديمة، LEGACY قديمة فقط، NONE لا هذا ولا ذاك. صفحات يتيمة (ملف صفحة لا يصل إليه أي مسار): لا شيء.
 
 | الصفحة/المسار | الدور | PR + SHA | رابط قبل/بعد | مكونات مشتركة | اعتماد مكتبة التصميم | تجربة تفاعل | مقاس/لغة/وضع | حالة CI | دليل نشر حي | نواقص | الحالة |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| `/login` (LoginPage) | عام | #641 open | لا لقطات لهذه الشريحة | لا مكوّن مشترك | NONE | Login.test.tsx (اختيار مساحة العمل بشارة الدور) | لم يُمسح | — | — | الصفحة على AuthShell المشترك؛ خطوة اختيار المساحة فقط أُعيد بناؤها · ينقص: ci | OPEN |
+| `/login` (LoginPage) | عام | #641 open | لا لقطات لهذه الشريحة | لا مكوّن مشترك | NONE | Login.test.tsx (اختيار مساحة العمل بشارة الدور) | لم يُمسح | — | — | الصفحة على AuthShell المشترك؛ خطوة اختيار المساحة فقط أُعيد بناؤها؛ عائق مسمّى: لقطات قبل/بعد ومسح Chromium لم تُلتقط (ذاكرة الجلسة المشتركة 8GB تُقتل فيها العمليات الثقيلة وقفل heavy.lock مزدحم) · ينقص: ci | OPEN |
 | `/invite/:token` (InvitationPage) | عام | — | — | لا مكوّن مشترك | NONE | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/i/:token` (InvitationPage) | عام | — | — | لا مكوّن مشترك | NONE | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/set-password/:token` (SetPasswordPage) | عام | — | — | لا مكوّن مشترك | NONE | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
@@ -74,7 +74,7 @@
 | `/tracking` ▸ تبويب `health` | tracking.view | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/tracking` ▸ تبويب `attribution` | tracking.view | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/tracking` ▸ تبويب `destinations` | tracking.view | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
-| `/tracking/forms/:id` (FormBuilderPage) | tracking.view | — | — | ChoiceSelect, Drawer, EmptyState, FilterChips, MetricPill, OptionChips, StatusMark, Tabs | ADOPTED MetricPill×5 StatusMark×2 | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
+| `/tracking/forms/:id` (FormBuilderPage) | tracking.view | #647 open (لوحة النسخ على BoardCard) | لا لقطات (عائق: ذاكرة/قفل) | BoardCard, BoardGrid, ChoiceSelect, Drawer, EmptyState, FilterChips, MetricPill, OptionChips, StatusMark, Tabs | ADOPTED BoardCard×1 BoardGrid×1 MetricPill×5 StatusMark×2 | VersionsPanel.test.tsx | لم يُمسح | — | — | بقية لوحات المنشئ: الخيارات أصلاً شرائح (ChoiceSelect→OptionChips) وReadinessStrip على StatusMark · ينقص: ci | OPEN |
 | `/tracking/forms/:id` ▸ تبويب `basics` | tracking.view | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/tracking/forms/:id` ▸ تبويب `design` | tracking.view | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/tracking/forms/:id` ▸ تبويب `thanks` | tracking.view | — | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |

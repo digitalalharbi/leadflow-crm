@@ -47,7 +47,7 @@
     "beforeAfter": "لا لقطات لهذه الشريحة",
     "interaction": "Login.test.tsx (اختيار مساحة العمل بشارة الدور)",
     "viewports": "لم يُمسح",
-    "gaps": "الصفحة على AuthShell المشترك؛ خطوة اختيار المساحة فقط أُعيد بناؤها"
+    "gaps": "الصفحة على AuthShell المشترك؛ خطوة اختيار المساحة فقط أُعيد بناؤها؛ عائق مسمّى: لقطات قبل/بعد ومسح Chromium لم تُلتقط (ذاكرة الجلسة المشتركة 8GB تُقتل فيها العمليات الثقيلة وقفل heavy.lock مزدحم)"
   },
   "/l/:token": {
     "pr": "—",
@@ -55,5 +55,12 @@
     "interaction": "LeadPage.test.tsx",
     "viewports": "—",
     "gaps": "مستقلة عن المكتبة عمدًا: صفحة هبوط بعلامة المستأجر وتصميمه (designVars)، لا تُوحَّد بصريًا مع التطبيق"
+  },
+  "/tracking/forms/:id": {
+    "pr": "#647 open (لوحة النسخ على BoardCard)",
+    "beforeAfter": "لا لقطات (عائق: ذاكرة/قفل)",
+    "interaction": "VersionsPanel.test.tsx",
+    "viewports": "لم يُمسح",
+    "gaps": "بقية لوحات المنشئ: الخيارات أصلاً شرائح (ChoiceSelect→OptionChips) وReadinessStrip على StatusMark"
   }
 }

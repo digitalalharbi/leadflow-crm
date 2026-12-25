@@ -16,6 +16,8 @@ Status words: IMPLEMENTED_NOT_VERIFIED unless stated. Backend untouched by this 
 - DesignSystem reference page shows the decision-board kit.
 - Screenshots: docs/redesign/radical-design/*.png (platform, dashboard, dev-design-system, pricing at 390/1440).
 
+## Slices: #641 (header, notifications, settings home, Login chooser, tap-target floor), #647 (form versions on BoardCard)
+
 ## Next
 1. Adopt PlatformChips/MetricPill in real pages (platform QueueBoard/OrganizationsBoard, reports/campaign platform filters).
 2. Rebuild with the kit: settings, users/roles, audit, notifications, profile, onboarding, error pages, landing/forms builder.

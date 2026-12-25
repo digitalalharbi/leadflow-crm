@@ -1612,6 +1612,23 @@ export default {
     group: 'Group', byCampaign: 'Per campaign', byPlatform: 'Per platform',
   },
   home: {
+    decide: {
+      open: 'Open',
+      owner: { manager: 'Sales manager', rep: 'Assigned rep', you: 'You' },
+      why: {
+        priority: 'Marked priority: every hour of delay costs the chance',
+        stalled: 'Nobody has contacted them and no follow-up is set',
+        wrong_fit: 'Their answers do not fit the project; look before the rep spends time',
+        appointments_awaiting_outcome: 'The appointment passed with no outcome, so conversion is unknown',
+        unassigned: 'Nobody owns them, so nobody answers',
+        automation_decisions: 'Automation stopped at your decision and cannot continue without it',
+        automation_failures: 'Automation steps failed and the customer received nothing',
+        message_failures: 'Messages did not reach the customer; retry or call',
+        needs_human: 'Automation handed them to a person and they are waiting for a reply',
+        visits_today: 'Today\'s visits need confirming and preparing',
+        reservations_pending: 'Reservations waiting for a decision',
+      },
+    },
     now: {
       clear: 'All clear',
       sla: { title: 'First contact', hint: 'New leads nobody has called, past the {{minutes}}-minute promise', why: '{{count}} waiting for a reply', do: 'Call them now' },

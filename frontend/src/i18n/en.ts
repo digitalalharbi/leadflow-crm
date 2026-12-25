@@ -3,7 +3,6 @@ import { publicPageEn } from './publicPage.en'
 export default {
   boards: {
     open: 'Open leads', 
-    leakShare: '{{value}}% lost',
     overall: 'Overall conversion', overallHint: 'Last stage over the first', leak: 'Biggest leak', leakHint: 'The step that lost the largest share of leads',
     sources: 'Sources', volume: 'Volume', ofTotal: 'Of total', cost: 'Cost',
     metric: 'Metric', search: 'Search', sortName: 'Name', more: '+{{count}} more', less: 'Less',

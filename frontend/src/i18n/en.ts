@@ -4317,6 +4317,7 @@ export default {
     rows: 'rows', done: 'Import complete', failedRows: 'Rows that failed', row: 'Row',
   },
   users: {
+    orphaned: 'Leads on a stopped account', orphanedBody: '{{count}} leads on a stopped account', orphanedDo: 'Reassign them', reassign: 'Reassign', idle: 'No leads', idleBody: 'Active with no leads', idleDo: 'Give them leads', expiredDo: 'Resend or cancel', winRate: 'Win rate',
     invited: 'Invited', step: { who: 'Who', access: 'Access', routing: 'Lead routing' },
     sortBy: 'Sort',
     handles: 'Deal type they take',

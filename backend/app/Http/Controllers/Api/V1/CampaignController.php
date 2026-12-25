@@ -307,19 +307,22 @@ class CampaignController extends Controller
      */
     private function derivedFromLeads(Request $request, $from, $to): array
     {
-        $base = fn () => Lead::query()->visibleTo($request->user())->whereBetween('leads.created_at', [$from, $to])
-            ->whereRaw("nullif(trim(coalesce(leads.campaign_name, '')), '') is not null");
+        // One grouped query for every campaign name (never one per row), with the funnel's own stage rules.
+        ['won' => $won, 'reservation' => $reservation, 'visit' => $visit, 'interested' => $interested, 'qualified' => $qualified] = LeadFunnel::stages();
 
-        $names = $base()->reorder()->selectRaw("trim(leads.campaign_name) as name, coalesce(nullif(leads.platform, ''), 'unknown') as platform, count(*) as n")
-            ->groupByRaw("trim(leads.campaign_name), coalesce(nullif(leads.platform, ''), 'unknown')")->orderByDesc('n')->limit(30)->get();
-
-        return $names->map(function ($row) use ($base) {
-            $query = $base()->whereRaw('trim(leads.campaign_name) = ?', [$row->name])
-                ->when($row->platform === 'unknown', fn ($q) => $q->where(fn ($w) => $w->whereNull('leads.platform')->orWhere('leads.platform', '')), fn ($q) => $q->where('leads.platform', $row->platform));
-            $steps = LeadFunnel::counts($query)['steps'];
-
-            return ['name' => $row->name, 'platform' => $row->platform] + $steps;
-        })->all();
+        return Lead::query()->visibleTo($request->user())->reorder()->whereBetween('leads.created_at', [$from, $to])
+            ->whereRaw("nullif(trim(coalesce(leads.campaign_name, '')), '') is not null")
+            ->selectRaw("trim(leads.campaign_name) as name, coalesce(nullif(leads.platform, ''), 'unknown') as platform,
+                count(*) as leads,
+                count(*) filter (where {$qualified}) as qualified,
+                count(*) filter (where {$interested}) as interested,
+                count(*) filter (where {$visit}) as visit,
+                count(*) filter (where {$reservation}) as reservation,
+                count(*) filter (where {$won}) as won")
+            ->groupByRaw("trim(leads.campaign_name), coalesce(nullif(leads.platform, ''), 'unknown')")
+            ->orderByDesc('leads')->limit(30)->get()
+            ->map(fn ($r) => ['name' => $r->name, 'platform' => $r->platform, 'leads' => (int) $r->leads, 'qualified' => (int) $r->qualified,
+                'interested' => (int) $r->interested, 'visit' => (int) $r->visit, 'reservation' => (int) $r->reservation, 'won' => (int) $r->won])->all();
     }
 
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable} */

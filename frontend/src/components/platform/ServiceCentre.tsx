@@ -121,7 +121,7 @@ export function ServiceCentre() {
 
       <StateRibbon states={list.map((s) => s.state)} value={filter} onChange={setFilter} testId="service-ribbon" />
 
-      <BoardGrid testId="service-grid" min="17rem">
+      <BoardGrid testId="service-grid" min="17rem" fill>
         {shown.map((service) => (
           <BoardCard
             key={service.key}

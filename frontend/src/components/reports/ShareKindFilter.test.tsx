@@ -22,6 +22,9 @@ describe('ShareTab live and saved filter', () => {
     renderWithProviders(<ShareTab />)
     await waitFor(() => expect(screen.getByTestId('share-live-1')).toBeInTheDocument())
     expect(screen.getByTestId('share-saved-1')).toBeInTheDocument()
+    // The chip's number is the length of the list under it.
+    expect(screen.getByTestId('share-kind-filter-all')).toHaveTextContent('2')
+    expect(screen.getByTestId('share-list').querySelectorAll(':scope > li')).toHaveLength(2)
     fireEvent.click(screen.getByTestId('share-kind-filter-saved'))
     expect(screen.queryByTestId('share-live-1')).toBeNull()
     expect(screen.getByTestId('share-saved-1')).toBeInTheDocument()

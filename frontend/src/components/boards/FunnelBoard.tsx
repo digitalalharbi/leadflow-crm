@@ -62,7 +62,7 @@ export function FunnelBoard({ stages, sources, activeSource = '', onSourceChange
           {leak ? (
             <span className="ms-auto flex min-w-0 items-center gap-1.5">
               <span className="min-w-0 truncate text-[0.875rem] font-semibold" title={`${stages[leak.index - 1].label} ← ${stages[leak.index].label}`}>{stages[leak.index - 1].label} ← {stages[leak.index].label}</span>
-              <span className="shrink-0 text-[1.0625rem] font-bold tabular-nums text-[var(--color-danger)]" dir="ltr">−{Math.round(leak.lostPct)}%</span>
+              <span className="shrink-0 text-[1.0625rem] font-bold tabular-nums text-[var(--color-danger)]" dir="ltr">{Math.round(leak.lostPct)}%</span>
             </span>
           ) : <span className="ms-auto font-bold" dir="ltr">—</span>}
         </div>

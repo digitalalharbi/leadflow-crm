@@ -20,7 +20,7 @@ export function QualityTab({ filters }: { filters: BoardFilters }) {
   return (
     <div className="space-y-3">
       <Tabs testId="quality-level" value={level} onChange={setLevel} items={LEVELS.map((k) => ({ key: k, label: t(`qualityReport.level.${k}`) }))} />
-      <ReportBoards sections={['quality']} filters={{ ...filters, level, compare: true }} hasData={(d) => (d.quality?.rows.length ?? 0) > 0} testId="quality-boards">
+      <ReportBoards sections={['quality']} filters={{ ...filters, level, compare: filters.compare ?? true }} hasData={(d) => (d.quality?.rows.length ?? 0) > 0} testId="quality-boards">
         {(ctx) => <QualitySection ctx={ctx} />}
       </ReportBoards>
     </div>

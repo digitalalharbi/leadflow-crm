@@ -274,4 +274,36 @@ class ChannelTruthTest extends TestCase
         $this->assertContains($campaign->fresh()->status, ['done', 'sending']);
         $this->assertArrayNotHasKey('_held', (array) $campaign->fresh()->filters);
     }
+
+    public function test_each_failing_card_carries_one_recommended_action_with_whose_move_and_whether_it_needs_approval(): void
+    {
+        // Both sources exist before the first read: the health report holds a workspace's integrations for the length of a process.
+        // A source nobody has read for hours: retry, the admin's move, not sensitive.
+        $this->asTenant($this->a['tenant'], fn () => Integration::create([
+            'provider' => 'tiktok', 'name' => 'TikTok', 'status' => Integration::CONNECTED, 'is_active' => true,
+            'credentials' => ['access_token' => 'tok', 'advertiser_id' => 'adv', 'ad_account_id' => 'acc'], 'last_synced_at' => now()->subHours(3),
+        ]));
+        // A refused grant: connecting again changes access, so it is sensitive.
+        $this->asTenant($this->a['tenant'], fn () => Integration::create([
+            'provider' => 'meta', 'name' => 'Meta', 'status' => Integration::ERROR, 'is_active' => true,
+            'credentials' => ['access_token' => 'tok'], 'last_error' => 'Token expired (401)',
+        ]));
+        // A refused mail login: the platform owner's to fix, never sensitive, no workspace role named.
+        $lead = $this->lead($this->a);
+        $this->send($this->a, $lead, 'fail');
+        $this->send($this->a, $lead, 'fail');
+        $mail = $this->card($this->a, 'email')['recommended'];
+        $this->assertSame(['fix_channel', 'mail_credentials', false], [$mail['action'], $mail['reason'], $mail['sensitive']]);
+
+        $tiktok = $this->card($this->a, 'tiktok')['recommended'];
+        $this->assertSame(['retry_sync', 'read_late', 'admin', false], [$tiktok['action'], $tiktok['reason'], $tiktok['owner_role'], $tiktok['sensitive']]);
+
+        // A refused grant: connecting again changes access, so it is sensitive.
+        $meta = $this->card($this->a, 'meta')['recommended'];
+        $this->assertSame(['reconnect_channel', true], [$meta['action'], $meta['sensitive']]);
+
+        // A healthy workspace is told nothing, and another workspace never sees these.
+        $this->assertNull($this->card($this->b, 'email')['recommended']);
+        $this->assertNull($this->card($this->b, 'tiktok')['recommended'] ?? null);
+    }
 }

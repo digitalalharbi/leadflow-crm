@@ -214,9 +214,37 @@ class IntegrationHub
             'sync' => $syncTruth,
             // Whether a customer's reply can come back at all; null where the channel is not a two-way one.
             'receive' => $key === 'email' ? $this->emailReceive() : null,
+            // The one thing recommended for this channel, in the shape of a recommended action (signal, reason, action, who, sensitive),
+            // so the approval flow can take it as it is. Null when nothing is wrong or nothing a person can do.
+            'recommended' => $this->recommended($key, $truth, $syncTruth),
             // Set only while real sends are refused: why, whose move it is, and what is stopped because of it.
             'send_down' => $truth['send_down'] === null ? null : $truth['send_down'] + ['holds' => $this->holds($key)],
         ];
+    }
+
+    /**
+     * @param  array<string,mixed>  $truth
+     * @param  array<string,mixed>|null  $sync
+     * @return array{signal_kind:string, signal_ref:string, action:string, reason:string, owner_role:?string, sensitive:bool}|null
+     */
+    private function recommended(string $key, array $truth, ?array $sync): ?array
+    {
+        // Approving again changes who can reach the account, so it waits for an admin or a manager; a retry only repeats a read.
+        [$action, $reason, $sensitive] = match (true) {
+            in_array($truth['status'], ['reconnect', 'expiring'], true) => ['reconnect_channel', $truth['status'] === 'expiring' ? 'grant_expiring' : 'grant_refused', true],
+            $truth['send_down'] !== null => ['fix_channel', (string) $truth['send_down']['group'], false],
+            in_array($truth['status'], ['failing', 'backing_off'], true) && ($truth['action'] === 'retry' || ($sync['reason'] ?? null) !== null) => ['retry_sync', (string) ($sync['reason'] ?? $truth['status']), false],
+            default => [null, null, false],
+        };
+
+        if ($action === null) {
+            return null;
+        }
+
+        // A refused platform mail login is the platform owner's; no workspace role is named for it.
+        $owner = $action === 'fix_channel' && ($truth['send_down']['actor'] ?? null) === 'owner' ? null : 'admin';
+
+        return ['signal_kind' => 'recommendation', 'signal_ref' => $key, 'action' => $action, 'reason' => $reason, 'owner_role' => $owner, 'sensitive' => $sensitive];
     }
 
     /**

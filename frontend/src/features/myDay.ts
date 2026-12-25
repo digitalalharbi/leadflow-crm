@@ -108,3 +108,29 @@ export function teamLink(repId: string, metric: 'open' | 'late' | 'no_touch' | '
     waiting: `${base}&view=reply_waiting`,
   }[metric]
 }
+
+/** One customer in «الأخطر الآن». The server ranks them over every lead the person may see. */
+export interface RiskItem {
+  id: string
+  name: string | null
+  phone: string | null
+  whatsapp: string | null
+  project: { id: string; name: string } | null
+  status: string | null
+  temperature: string | null
+  priority: boolean
+  /** The first contact ran past the lead's own deadline. */
+  breached: boolean
+  /** The promised follow-up that passed (null for a lead whose only fault is the missed first contact). */
+  due_at: string | null
+}
+
+export interface RiskBoard {
+  items: RiskItem[]
+  /** Every late lead the person may see: the number `/leads?late=1` opens. */
+  total: number
+  breached: number
+  generated_at: string
+}
+
+export const fetchRisk = (limit = 3) => apiGet<RiskBoard>('/my-day/risk', { limit })

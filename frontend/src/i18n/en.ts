@@ -3814,6 +3814,7 @@ export default {
       landsOn: 'The visitor arrives at',
     },
     forms: {
+      def: { questions: 'Questions the visitor sees', links: 'Tracking links that open this page', leads: 'Leads that came through this page, all time' },
       state: { live: 'Live', unpublished: 'Has edits', draft: 'Draft', paused: 'Paused', archived: 'Archived' },
       next: { live: 'Ready for ads', unpublished: 'Publish the edits', draft: 'Finish and publish', paused: 'Turn it back on', archived: 'Duplicate to reuse' },
       questions: 'Questions', steps: 'Steps', links: 'Links',

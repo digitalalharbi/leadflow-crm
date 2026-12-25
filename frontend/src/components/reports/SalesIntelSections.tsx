@@ -117,10 +117,10 @@ export function LossReasonsSection({ ctx }: { ctx: Ctx }) {
 
   if (!d) return null
 
-  const metrics: RankedMetric[] = [
+  const metrics: RankedMetric[] = ([
     { key: 'count', label: t('reportView.intel.lostCount'), format: (v) => ctx.num(v) },
     { key: 'share', label: t('reportView.intel.lostShare'), format: (v) => `${v}%` },
-  ].filter((m) => d.rows.some((r) => (r as Record<string, unknown>)[m.key] !== undefined))
+  ] as RankedMetric[]).filter((m) => d.rows.some((r) => (r as Record<string, unknown>)[m.key] !== undefined))
   const ranked: RankedRow[] = d.rows.map((r, i) => ({ key: r.key, label: r.label ?? t('reportView.intel.unspecified'), color: PALETTE[i % PALETTE.length], values: { count: r.count ?? null, share: r.share ?? null } }))
 
   return (

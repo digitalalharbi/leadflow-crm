@@ -13,6 +13,7 @@ use App\Enums\Role;
 use App\Models\AutomationActionLog;
 use App\Models\Integration;
 use App\Models\Lead;
+use App\Models\LeadActivity;
 use App\Models\LeadMessage;
 use App\Models\LeadNote;
 use App\Models\MessageTemplate;
@@ -103,7 +104,7 @@ class CommunicationCentreTest extends TestCase
         $this->assertSame(['message', 'message', 'note', 'message'], array_column($all['items'], 'type'));
         $this->assertSame('ردّ واتساب', $all['items'][0]['message']['body']);
         $this->assertSame('ملاحظة داخلية', $all['items'][2]['note']['body']);
-        $this->assertSame(['all' => 4, 'whatsapp' => 2, 'email' => 1, 'note' => 1], $all['counts']);
+        $this->assertSame(['all' => 4, 'whatsapp' => 2, 'email' => 1, 'note' => 1, 'action' => 0], $all['counts']);
 
         foreach (['all', 'whatsapp', 'email', 'note'] as $kind) {
             $list = $this->actingAs($this->a['admin'])->getJson("/api/v1/leads/{$lead->uuid}/timeline?kind={$kind}")->assertOk()->json('data');
@@ -145,6 +146,28 @@ class CommunicationCentreTest extends TestCase
         $mine = $this->lead($this->b, 'عميل ب');
         $body = $this->actingAs($this->b['admin'])->getJson("/api/v1/leads/{$mine->uuid}/timeline")->assertOk();
         $this->assertSame(0, $body->json('data.counts.all'));
+    }
+
+    public function test_actions_join_the_timeline_but_a_message_is_never_listed_twice_and_another_workspace_never_sees_them(): void
+    {
+        $lead = $this->lead($this->a);
+        $this->note($this->a, $lead, 'ملاحظة', '2026-12-01 09:00:00');
+        $this->asTenant($this->a['tenant'], function () use ($lead) {
+            foreach (['status_changed' => 'تغيّرت المرحلة', 'whatsapp_sent' => 'نسخة الرسالة', 'note_added' => 'نسخة الملاحظة', 'assigned' => 'أُسندت'] as $type => $text) {
+                $row = LeadActivity::create(['lead_id' => $lead->id, 'user_id' => $this->a['admin']->id, 'type' => $type, 'description' => $text]);
+                $row->forceFill(['created_at' => '2026-12-01 10:00:00'])->saveQuietly();
+            }
+        });
+
+        $all = $this->actingAs($this->a['admin'])->getJson("/api/v1/leads/{$lead->uuid}/timeline")->assertOk()->json('data');
+        $this->assertSame(2, $all['counts']['action'], 'status change and assignment only; the mirrors of a message or note are left out');
+        $this->assertSame(3, $all['counts']['all']);
+
+        $list = $this->actingAs($this->a['admin'])->getJson("/api/v1/leads/{$lead->uuid}/timeline?kind=action")->assertOk()->json('data');
+        $this->assertCount($all['counts']['action'], $list['items']);
+        $this->assertSame(['action', 'action'], array_column($list['items'], 'type'));
+
+        $this->actingAs($this->b['admin'])->getJson("/api/v1/leads/{$lead->uuid}/timeline?kind=action")->assertNotFound()->assertDontSee('تغيّرت المرحلة');
     }
 
     public function test_a_rep_reads_only_the_timelines_of_the_leads_they_may_see(): void

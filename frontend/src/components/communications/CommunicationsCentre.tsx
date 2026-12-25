@@ -9,6 +9,7 @@ import { CampaignsPanel } from '@/components/email/CampaignsPanel'
 import { EmailGallery } from '@/components/email/EmailGallery'
 import { EmailLog } from '@/components/email/EmailLog'
 import { EmailStudio } from '@/components/email/EmailStudio'
+import { WhatsappCentre } from '@/components/communications/WhatsappCentre'
 import { DeliveryBoard } from '@/components/messaging/DeliveryBoard'
 import { TemplateLibrary } from '@/components/messaging/TemplateLibrary'
 import { PageHeader, Tabs } from '@/components/ui'
@@ -17,7 +18,7 @@ import { useMailboxReturn } from '@/hooks/useMailboxReturn'
 import { can, useAuth } from '@/stores/auth'
 
 /** The pages of the centre; the three kinds of saved message share one tab, told apart by a chip row inside it. */
-const PAGES = ['conversations', 'approvals', 'studio', 'campaigns', 'delivery', 'log'] as const
+const PAGES = ['conversations', 'approvals', 'studio', 'campaigns', 'whatsapp', 'delivery', 'log'] as const
 type Page = (typeof PAGES)[number]
 const STUDIO = ['templates', 'library', 'gallery'] as const
 type Studio = (typeof STUDIO)[number]
@@ -59,6 +60,7 @@ export function CommunicationsCentre({ landing }: { landing: Page }) {
     ...(automation ? [
       { key: 'studio', label: t('centre.tab.studio') },
       { key: 'campaigns', label: t('centre.tab.campaigns'), count: count('campaigns') },
+      { key: 'whatsapp', label: t('centre.tab.whatsapp') },
       { key: 'delivery', label: t('centre.tab.delivery'), count: count('failed') },
       { key: 'log', label: t('centre.tab.log') },
     ] : []),
@@ -85,6 +87,7 @@ export function CommunicationsCentre({ landing }: { landing: Page }) {
         </div>
       )}
       {page === 'campaigns' && <CampaignsPanel />}
+      {page === 'whatsapp' && <WhatsappCentre />}
       {page === 'delivery' && <DeliveryBoard />}
       {page === 'log' && <EmailLog />}
     </div>

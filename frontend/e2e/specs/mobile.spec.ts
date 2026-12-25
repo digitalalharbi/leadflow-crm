@@ -134,7 +134,7 @@ test.describe('Mobile layout', () => {
     expect(header.y).toBeLessThanOrEqual(1)
 
     // The last thing on a long page is not hidden behind the bar.
-    await expect(page.getByTestId('lead-card').first()).toBeVisible()
+    await expect(page.getByTestId('lead-row').first()).toBeVisible()
     await expect.poll(async () => {
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
 
@@ -154,11 +154,11 @@ test.describe('Mobile layout', () => {
   test('the leads list shows stage and interest without horizontal scrolling', async ({ page }) => {
     await page.goto('/leads')
     // On a phone the list is cards by default: status, temperature and the actions sit in the card itself.
-    await expect(page.getByTestId('lead-card').first()).toBeVisible()
+    await expect(page.getByTestId('lead-row').first()).toBeVisible()
 
     // Status and temperature are on the card, so the two things
     // a rep scans for are visible without swiping anything.
-    const firstRow = page.getByTestId('lead-card').first()
+    const firstRow = page.getByTestId('lead-row').first()
     await expect(firstRow.getByText(/جديد|تم التواصل|مؤهل|موعد|تم البيع|فرصة خاسرة/).first()).toBeVisible()
 
     const overflow = await page.evaluate(

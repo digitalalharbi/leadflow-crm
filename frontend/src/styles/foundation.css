@@ -182,6 +182,8 @@
   --brand-softer: var(--mh-green-50);
   --brand-ring: color-mix(in srgb, var(--mh-green-700) 28%, transparent);
   --brand-contrast: var(--mh-white);
+  /* The ink on a brand-filled chip: the same readable colour the tenant's theme works out. Sixty places ask for it by this name. */
+  --brand-ink: var(--brand-contrast);
   /* The pale fill of chart bars, the small bright pill, and the deep highlight. */
   --brand-tint: var(--mh-green-300);
   --brand-bright: var(--mh-green-500);
@@ -647,6 +649,12 @@ input[type='file']::-webkit-file-upload-button {
   .app-bar {
     padding-top: env(safe-area-inset-top);
     height: calc(3.5rem + env(safe-area-inset-top));
+  }
+
+  /* The owner's console wraps its destinations under the brand, so its bar grows with them instead of lying over the page. */
+  [data-console='platform'] .app-bar {
+    height: auto;
+    padding-top: calc(0.5rem + env(safe-area-inset-top));
   }
 }
 

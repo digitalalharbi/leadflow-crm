@@ -1,12 +1,13 @@
 import { apiGet } from '@/lib/api'
-import type { LeadMessage, LeadNote } from '@/types/api'
+import type { LeadActivity, LeadMessage, LeadNote } from '@/types/api'
 
-export type TimelineKind = 'all' | 'whatsapp' | 'email' | 'note'
-export const TIMELINE_KINDS: TimelineKind[] = ['all', 'whatsapp', 'email', 'note']
+export type TimelineKind = 'all' | 'whatsapp' | 'email' | 'note' | 'action'
+export const TIMELINE_KINDS: TimelineKind[] = ['all', 'whatsapp', 'email', 'note', 'action']
 
 export type TimelineItem =
   | { type: 'message'; at: string; message: LeadMessage }
   | { type: 'note'; at: string; note: LeadNote }
+  | { type: 'action'; at: string; activity: LeadActivity }
 
 export interface Timeline {
   items: TimelineItem[]
@@ -75,4 +76,20 @@ export interface Centre { cards: CentreCard[]; attention: number }
 /** What the communications centre asks of this person, from the server, each number the length of the list behind it. */
 export function fetchCentre() {
   return apiGet<Centre>('/communications/centre')
+}
+
+/** What became of one channel's messages. A stage nothing reported is null: unknown, never zero. */
+export interface ChannelFunnel {
+  channel: 'whatsapp' | 'email'
+  days: number
+  total: number
+  stages: { accepted: number; delivered: number | null; read: number | null; answered: number }
+  people: { reached: number; answered: number }
+  failed: number
+  pending: number
+  unknown: number
+}
+
+export function fetchChannelFunnel(channel: 'whatsapp' | 'email', days: 7 | 30 | 90 = 30) {
+  return apiGet<ChannelFunnel>(`/communications/funnel?channel=${channel}&days=${days}`)
 }

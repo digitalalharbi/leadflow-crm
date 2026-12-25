@@ -10,17 +10,20 @@ import { NeedsAssignmentBoard } from '@/components/inbox/NeedsAssignmentBoard'
 import { ThreadCard } from '@/components/inbox/ThreadCard'
 import { ContextPanel } from '@/components/inbox/ContextPanel'
 import { ThreadPanel } from '@/components/inbox/ThreadPanel'
-import { fetchInboxCounts, inboxParams, type ChannelKey, type InboxItem, type InboxSelection, type ShowKey, type WhereKey, type WhoKey } from '@/features/inbox'
+import { OptionChips } from '@/components/boards/FilterChips'
+import { projectListQuery } from '@/features/leads'
+import { fetchInboxCounts, inboxParams, type ChannelKey, type PeriodKey, type InboxItem, type InboxSelection, type ShowKey, type WhereKey, type WhoKey } from '@/features/inbox'
 import { can, useAuth } from '@/stores/auth'
 import { useApiError } from '@/hooks/useApiError'
 import { Button, EmptyState, ErrorState, Input, Pagination, SkeletonTable } from '@/components/ui'
 import type { PaginationMeta } from '@/types/api'
 import { cn } from '@/lib/cn'
 
-const SHOW: ShowKey[] = ['awaiting', 'unread', 'all']
+const SHOW: ShowKey[] = ['awaiting', 'late', 'unread', 'all']
 const WHERE: WhereKey[] = ['open', 'snoozed', 'closed']
 const CHANNELS: ChannelKey[] = ['all', 'whatsapp', 'email']
 const WHO: WhoKey[] = ['all', 'mine', 'unassigned']
+const PERIODS: PeriodKey[] = ['', '7', '30', '90']
 
 const pill = (active: boolean) =>
   cn(
@@ -45,7 +48,8 @@ export function ConversationsBoard() {
   const [params, setParams] = useSearchParams()
   const pick = <T extends string>(key: string, allowed: readonly T[], fallback: T): T => (allowed as readonly string[]).includes(params.get(key) ?? '') ? (params.get(key) as T) : fallback
   const [search, setSearch] = useState('')
-  const sel: InboxSelection = { show: pick('show', SHOW, 'awaiting'), where: pick('where', WHERE, 'open'), channel: pick('channel', CHANNELS, 'all'), who: pick('who', WHO, 'all'), search }
+  const sel: InboxSelection = { show: pick('show', SHOW, 'awaiting'), where: pick('where', WHERE, 'open'), channel: pick('channel', CHANNELS, 'all'), who: pick('who', WHO, 'all'), search, project: params.get('project') ?? '', period: pick('period', PERIODS, '') }
+  const projects = useQuery(projectListQuery)
   const [page, setPage] = useState(1)
   // The conversation open beside the board: answering does not cost the reader their place in it.
   const [open, setOpen] = useState<{ item: InboxItem; templates: boolean } | null>(null)
@@ -72,6 +76,10 @@ export function ConversationsBoard() {
       for (const key of ['show', 'where', 'channel', 'who'] as const) {
         if (next[key] === defaults[key]) out.delete(key)
         else out.set(key, next[key])
+      }
+      for (const key of ['project', 'period'] as const) {
+        if (next[key]) out.set(key, next[key] as string)
+        else out.delete(key)
       }
       return out
     }, { replace: true })
@@ -128,6 +136,22 @@ export function ConversationsBoard() {
             {num(counts.data?.who[value])}
           </button>
         ))}
+        {(projects.data?.length ?? 0) > 1 && (
+          <OptionChips
+            label={t('inbox.project')}
+            testId="inbox-project"
+            value={sel.project ?? ''}
+            onChange={(key) => choose({ project: key })}
+            options={[{ key: '', label: t('inbox.allProjects') }, ...(projects.data ?? []).map((p) => ({ key: p.id, label: p.name }))]}
+          />
+        )}
+        <OptionChips
+          label={t('inbox.period')}
+          testId="inbox-period"
+          value={sel.period ?? ''}
+          onChange={(key) => choose({ period: key as PeriodKey })}
+          options={PERIODS.map((key) => ({ key, label: key ? t('inbox.lastDays', { n: key }) : t('inbox.anyTime') }))}
+        />
         <div className="ms-auto w-full sm:w-64">
           <Input value={sel.search} onChange={(event) => choose({ search: event.target.value })} placeholder={t('inbox.search')} aria-label={t('inbox.search')} data-testid="inbox-search" />
         </div>

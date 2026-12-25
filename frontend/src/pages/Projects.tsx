@@ -138,6 +138,19 @@ export function ProjectsPage() {
 }
 
 /**
+ * The row's colour is a measurement, not the project's status flag: red or amber for what is waiting, green only when
+ * the project is active, measured, nothing is waiting and a lead arrived in the last 14 days, and grey (nothing known,
+ * or quiet) in every other case. An unmeasured or silent project is never green.
+ */
+export function projectTone(status: string, metrics?: ProjectMetrics): Tone {
+  if (status !== 'active' || metrics === undefined) return 'neutral'
+  if ((metrics.priority ?? 0) > 0 || (metrics.awaiting_contact ?? 0) > 0) return 'bad'
+  if ((metrics.hot ?? 0) > 0) return 'warn'
+
+  return (metrics.trend ?? []).some((n) => n > 0) ? 'good' : 'neutral'
+}
+
+/**
  * One project as one row of the portfolio list: state mark, the name (clipped, full name on hover), the company and
  * the status, what needs someone (chips that open that exact list), the trend, and the lead count that opens the
  * project's own lead list. The row opens the project; the count, the chips and the edit pencil are their own targets.
@@ -160,7 +173,7 @@ function ProjectRow({
   const awaiting = metrics?.awaiting_contact ?? 0
   const hot = metrics?.hot ?? 0
   const color = project.company?.color ?? 'var(--brand)'
-  const tone: Tone = project.status !== 'active' ? 'neutral' : priority > 0 || awaiting > 0 ? 'bad' : hot > 0 ? 'warn' : 'good'
+  const tone = projectTone(project.status, metrics)
   const rate = measured && leads > 0 ? Math.round(((metrics?.qualified ?? 0) / leads) * 100) : null
   const statusLabel = t(project.status === 'active' ? 'projects.statusActive' : project.status === 'paused' ? 'projects.statusPaused' : 'projects.statusSoldOut')
   const base = `/leads?project_id=${project.id}`

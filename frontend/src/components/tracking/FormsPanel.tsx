@@ -22,7 +22,7 @@ const iconBtn = 'pressable grid size-8 shrink-0 place-items-center rounded-full 
  * journey board under it is the funnel of the same pages.
  */
 export function FormsPanel({ canEdit }: { canEdit: boolean }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const toast = useUi((s) => s.toast)

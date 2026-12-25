@@ -26,7 +26,7 @@ describe('LeadWorkspaceCard', () => {
     expect(screen.getByTestId('workspace-campaign')).toHaveTextContent('حملة الربيع')
     expect(screen.getByTestId('workspace-cost')).toHaveTextContent('—')
     expect(screen.getByTestId('workspace-opportunity')).toBeInTheDocument()
-    expect(screen.getByTestId('workspace-next-reason')).toHaveTextContent('تأخرت المتابعة يومًا')
+    expect(screen.getByTestId('workspace-next-why')).toHaveTextContent('تأخرت المتابعة يومًا')
     expect(screen.getByTestId('workspace-upcoming')).toHaveTextContent('إرسال العرض')
     expect(screen.getByTestId('workspace-past')).toHaveTextContent('اتصال بلا رد')
   })

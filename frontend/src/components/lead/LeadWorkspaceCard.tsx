@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { CalendarClock, History, Hourglass, Lightbulb } from 'lucide-react'
+import { CalendarClock, History, Hourglass } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Card, CompactList, CompactRow } from '@/components/ui'
+import { Card, CompactList, CompactRow, DecisionCard } from '@/components/ui'
 import { fetchLeadWorkspace, type WorkspaceAction } from '@/features/workspace360'
 import { formatDate } from '@/lib/format'
 import { formatNumber } from '@/lib/formatNumber'
@@ -42,12 +42,15 @@ export function LeadWorkspaceCard({ leadId, version }: { leadId: string; version
       )}
 
       {!closed && next.action !== 'none' && (
-        <div className="mx-3 mt-2 flex min-w-0 items-start gap-2 rounded-[var(--radius-control)] bg-[var(--brand-soft)] px-3 py-2" data-testid="workspace-next" data-urgency={next.urgency}>
-          <Lightbulb className="mt-0.5 size-4 shrink-0 text-[var(--brand)]" aria-hidden />
-          <span className="min-w-0 text-[0.875rem]">
-            <b className="block truncate" title={next.action}>{t(`workspace360.action.${next.action}`, { defaultValue: next.action })}</b>
-            <span className="block text-[var(--color-ink-muted)]" data-testid="workspace-next-reason">{next.reason}</span>
-          </span>
+        <div className="px-3 pt-2">
+          <DecisionCard
+            testId="workspace-next"
+            compact
+            severity={next.urgency as 'critical' | 'high' | 'medium' | 'low'}
+            title={t(`workspace360.action.${next.action}`, { defaultValue: next.action })}
+            what={delay?.label ?? (stage.stalled ? t('workspace360.stalled') : undefined)}
+            why={next.reason}
+          />
         </div>
       )}
 

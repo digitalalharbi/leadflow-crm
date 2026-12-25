@@ -176,6 +176,68 @@ final class MyDay
     }
 
     /**
+     * The customers who cost the most if they wait one more day, worked out over EVERY lead the person may see (a rep:
+     * the leads assigned to them; a manager: the whole workspace), not over the rows a screen happened to load.
+     *
+     * "Late" is the one definition the leads list's `late=1` and the team board read: a promised follow-up that passed,
+     * or a first contact past the lead's own deadline ({@see LateLeads}). They are ordered by what costs most:
+     *
+     *   1. a first contact past its deadline
+     *   2. the oldest broken promise
+     *   3. hot before not hot, a flagged (priority) lead before an unflagged one, then the one that has waited longest
+     *
+     * `total` is the number of leads the late list opens, whatever `limit` is, so a card that says "12" is 12 on the list.
+     *
+     * @return array{items:list<array<string,mixed>>,total:int,breached:int,generated_at:string}
+     */
+    public function risk(User $user, int $limit = 5): array
+    {
+        $timezone = LeadCounters::timezoneFor($user);
+        $target = LeadCounters::targetFor($user);
+        $settings = $user->tenant?->settings;
+        $now = now();
+
+        $scope = fn (): Builder => Lead::query()->reorder()->visibleTo($user);
+        $ids = array_keys(LateLeads::breached($scope(), $settings, $now));
+        $isBreached = LateLeads::sqlIn($ids);
+
+        $late = $scope()->whereRaw('('.LeadCounters::rule('overdue', $timezone, $target).' or ('.LeadCounters::rule('open').' and '.$isBreached.'))');
+        $total = (clone $late)->count();
+
+        $leads = $late
+            ->with('project:id,uuid,name')
+            ->orderByRaw("case when {$isBreached} then 0 else 1 end")
+            ->orderByRaw('leads.next_follow_up_at asc nulls last')
+            ->orderByRaw("case when leads.temperature = 'hot' then 0 else 1 end")
+            ->orderByRaw('case when leads.is_priority then 0 else 1 end')
+            ->orderBy('leads.created_at')
+            ->orderBy('leads.id')
+            ->limit(max(1, min($limit, 20)))
+            ->get();
+
+        $flagged = array_flip($ids);
+
+        return [
+            'items' => $leads->map(fn (Lead $lead) => [
+                'id' => $lead->uuid,
+                'name' => $lead->full_name,
+                'phone' => $lead->phone,
+                'whatsapp' => $lead->phone_normalized ? ltrim($lead->phone_normalized, '+') : null,
+                'project' => $lead->project ? ['id' => $lead->project->uuid, 'name' => $lead->project->name] : null,
+                'status' => $lead->status?->value,
+                'temperature' => $lead->temperature?->value,
+                'priority' => (bool) $lead->is_priority,
+                'breached' => isset($flagged[$lead->id]),
+                'due_at' => $lead->next_follow_up_at?->toIso8601String(),
+                'assigned_to' => $lead->assigned_to,
+            ])->map(fn (array $row) => collect($row)->except('assigned_to')->all())->all(),
+            'total' => $total,
+            'breached' => count($ids),
+            'generated_at' => $now->toIso8601String(),
+        ];
+    }
+
+    /**
      * The team's queue health, one row per person who owns leads: how many are late, how many were never
      * touched, and how many customers are waiting for an answer. Each number links to the list it counts.
      *

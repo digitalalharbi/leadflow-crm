@@ -17,7 +17,7 @@ vi.mock('@/lib/api', async (original) => ({
 describe('Forms waiting to be tied to a project', () => {
   beforeEach(() => {
     answer = queue
-    useAuth.setState({ user: { id: 'u', role: 'admin', permissions: ['tracking.view', 'tracking.edit'] } as unknown as User })
+    useAuth.setState({ user: { id: 'u', role: 'admin', permissions: ['tracking.view', 'tracking.edit', 'projects.view', 'leads.view'] } as unknown as User })
   })
 
   it('lists each waiting form with its leads, and choosing a project opens the connector for that form', async () => {

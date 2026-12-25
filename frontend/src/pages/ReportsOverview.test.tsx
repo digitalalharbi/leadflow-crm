@@ -1,3 +1,5 @@
+import { useAuth } from '@/stores/auth'
+import type { User } from '@/types/api'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import i18n from '@/i18n'
@@ -17,6 +19,7 @@ const dash = (total: number, won: number, conversion: number | null) => ({
 
 describe('the reports overview is one board', () => {
   beforeEach(async () => {
+    useAuth.setState({ user: { id: 'u', role: 'admin', permissions: ['projects.view', 'leads.view', 'leads.export', 'dashboard.view', 'analytics.view', 'automation.view'] } as unknown as User })
     await i18n.changeLanguage('ar')
     vi.restoreAllMocks()
     vi.spyOn(api, 'apiGet').mockImplementation((url: string, params?: Record<string, unknown>) => {

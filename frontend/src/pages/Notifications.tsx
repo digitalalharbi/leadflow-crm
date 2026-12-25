@@ -204,7 +204,7 @@ export function NotificationsPage() {
                       className={cn(!n.read_at && 'bg-[var(--brand-soft)]')}
                       foot={
                         <>
-                          <button type="button" onClick={() => open(n)} disabled={!target && !!n.read_at} className="btn btn-primary btn-sm" data-testid="notification-open">{target ? t('notifications.centre.open') : t('notifications.centre.markRead')}</button>
+                          <button type="button" onClick={() => open(n)} disabled={!target && !!n.read_at} className="btn btn-primary btn-sm min-h-7" data-testid="notification-open">{target ? t('notifications.centre.open') : t('notifications.centre.markRead')}</button>
                           <button
                             type="button"
                             title={n.read_at ? t('notifications.centre.markUnread') : t('notifications.centre.markRead')}

@@ -106,7 +106,7 @@ export function TasksBoardPage() {
                   <Icon className="size-4 shrink-0" style={{ color: tone }} aria-hidden />
                   <h2 className="t-section-title flex-1">{t(`taskBoard.${lane}`)}</h2>
                   {data?.more[lane] && (
-                    <button type="button" data-testid={`more-${lane}`} title={t('taskBoard.all')} aria-label={t('taskBoard.all')} onClick={() => setExpanded((e) => (e.includes(lane) ? e : [...e, lane]))} className="pressable text-[var(--color-ink-subtle)] hover:text-[var(--brand)]">
+                    <button type="button" data-testid={`more-${lane}`} title={t('taskBoard.all')} aria-label={t('taskBoard.all')} onClick={() => setExpanded((e) => (e.includes(lane) ? e : [...e, lane]))} className="pressable inline-flex min-h-7 min-w-7 items-center justify-center text-[var(--color-ink-subtle)] hover:text-[var(--brand)]">
                       <ChevronsDown className="size-4" aria-hidden />
                     </button>
                   )}
@@ -202,7 +202,7 @@ function TaskCard({ item, team, onAssign, onDone, onPostpone }: { item: BoardIte
         }
         what={<span title={what || undefined} data-testid={urgent || hot ? 'board-flags' : undefined}>{what || t(`taskBoard.kind.${item.kind}`)}{hot && <Flame className="ms-1 inline size-3.5 text-[var(--color-danger)]" aria-label={t('taskBoard.hot')} />}</span>}
         decision={
-          item.lead ? <Link to={`/leads/${item.lead.id}`} title={heading} className="font-semibold hover:underline">{t(`taskBoard.decision.${item.bucket}`)}</Link> : <span className="font-semibold">{t(`taskBoard.decision.${item.bucket}`)}</span>
+          item.lead ? <Link to={`/leads/${item.lead.id}`} title={heading} className="inline-flex min-h-7 items-center font-semibold hover:underline">{t(`taskBoard.decision.${item.bucket}`)}</Link> : <span className="font-semibold">{t(`taskBoard.decision.${item.bucket}`)}</span>
         }
         foot={
           <>

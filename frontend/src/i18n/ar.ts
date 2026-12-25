@@ -231,6 +231,7 @@ export default {
   },
   insights: {
     title: 'وش تنظر أولًا', dismiss: 'تم الاطلاع',
+    observed: 'المرصود / المعتاد', decide: { critical: 'تدخّل الآن', warn: 'راجعها اليوم' },
     anomaly: {
       lead_spike: 'قفزة في العملاء', lead_drop: 'هبوط في العملاء', cpl_spike: 'ارتفاع تكلفة العميل', qualified_rate_drop: 'انخفاض نسبة التأهيل',
       no_response_spike: 'عملاء بلا تواصل', tracking_drop: 'انخفاض أحداث التتبع', spend_no_qualified: 'إنفاق بلا مؤهلين', backlog_growth: 'تراكم في المبيعات',
@@ -2400,6 +2401,7 @@ export default {
   },
 
   files: {
+    live: 'يُرسل للعملاء', paused: 'موقوف، ما يُرسل',
     open: 'فتح',
     title: 'الملفات',
     hint: 'نختار الملف المناسب لهذا العميل، وتعرف إن فتحه.',

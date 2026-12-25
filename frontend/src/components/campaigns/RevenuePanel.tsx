@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom'
 import { BadgeDollarSign, CircleDollarSign, Coins, Eye, KeyRound, Sparkles, Target, TrendingUp, UserCheck, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Card, CardBody, EmptyState, ErrorState, Skeleton, Table, TableWrap, Td, Th, Tr } from '@/components/ui'
+import { BoardCard, BoardGrid, Card, CardBody, EmptyState, ErrorState, Skeleton } from '@/components/ui'
+import { RankedRingBoard, type RankedRow } from '@/components/boards/RankedRingBoard'
+import { brandRamp } from '@/components/visual'
 import { AreaTrend, Delta, Donut, KpiCard, PipelineFunnel, RankBars } from '@/components/visual'
 import type { Tone } from '@/components/visual/tones'
 import { platformColor } from '@/components/charts'
@@ -346,56 +348,64 @@ function HeatRow({ row }: { row: CampaignRevenueData['heatmap']['rows'][number] 
   )
 }
 
-/** Every figure for every campaign; a row opens the campaign (its ads, its days, its feedback). */
+/** Every campaign as a card — what it cost, what came back — beside a ranking you can switch; a card opens the campaign. */
 function CampaignTable({ rows, currency, lang }: { rows: CampaignRow[]; currency: string; lang: string }) {
   const { t } = useTranslation()
   const money = (v: number | null) => formatMoneyCompact(v, currency, lang)
   const n = (v: number) => formatNumber(v, lang)
+  const shown = rows.slice(0, 15)
+  const ramp = brandRamp(Math.max(3, shown.length))
 
   return (
     <Card data-testid="revenue-table">
-      <CardBody className="p-0">
-        <TableWrap>
-          <Table>
-            <thead>
-              <tr>
-                <Th>{t('revenue.table.campaign')}</Th>
-                <Th>{t('revenue.kpi.spend')}</Th>
-                <Th>{t('revenue.kpi.leads')}</Th>
-                <Th>{t('revenue.kpi.cpl')}</Th>
-                <Th>{t('revenue.kpi.interested')}</Th>
-                <Th>{t('revenue.kpi.visits')}</Th>
-                <Th>{t('revenue.kpi.reservations')}</Th>
-                <Th>{t('revenue.kpi.won')}</Th>
-                <Th>{t('revenue.kpi.cac')}</Th>
-                <Th>{t('revenue.kpi.revenue')}</Th>
-                <Th>{t('revenue.kpi.roas')}</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.slice(0, 15).map((row) => (
-                <Tr key={row.id} data-testid={`revenue-row-${row.id}`}>
-                  <Td className="max-w-[14rem]">
-                    <Link to={`/campaigns/${row.id}`} className="flex items-center gap-1.5 font-medium hover:underline" data-testid="revenue-row-link">
-                      <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: platformColor(row.platform) }} />
-                      <span className="truncate">{row.name}</span>
-                    </Link>
-                  </Td>
-                  <Td className="tabular-nums" dir="ltr">{money(row.spend)}</Td>
-                  <Td className="tabular-nums">{n(row.leads)}</Td>
-                  <Td className="tabular-nums" dir="ltr">{money(row.cpl)}</Td>
-                  <Td className="tabular-nums">{n(row.interested)}</Td>
-                  <Td className="tabular-nums">{n(row.visits)}</Td>
-                  <Td className="tabular-nums">{n(row.reservations)}</Td>
-                  <Td className="tabular-nums">{n(row.won)}</Td>
-                  <Td className="tabular-nums" dir="ltr">{money(row.cac)}</Td>
-                  <Td className="tabular-nums" dir="ltr">{money(row.revenue)}</Td>
-                  <Td className={cn('tabular-nums font-semibold', row.roas !== null && row.roas < 1 && 'text-[var(--color-danger)]')} dir="ltr">{row.roas === null ? '—' : `${row.roas}x`}</Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-        </TableWrap>
+      <CardBody className="space-y-3">
+        <RankedRingBoard
+          testId="revenue-ranking-board"
+          initialMetric="revenue"
+          rows={shown.map((row, index): RankedRow => ({
+            key: row.id,
+            label: row.name,
+            color: platformColor(row.platform) ?? ramp[index % ramp.length],
+            href: `/campaigns/${row.id}`,
+            values: { spend: row.spend, leads: row.leads, won: row.won, revenue: row.revenue, roas: row.roas },
+          }))}
+          metrics={[
+            { key: 'revenue', label: t('revenue.kpi.revenue'), format: (v) => money(v) },
+            { key: 'spend', label: t('revenue.kpi.spend'), format: (v) => money(v) },
+            { key: 'leads', label: t('revenue.kpi.leads'), format: (v) => n(v) },
+            { key: 'won', label: t('revenue.kpi.won'), format: (v) => n(v) },
+            { key: 'roas', label: t('revenue.kpi.roas'), format: (v) => `${v}x`, additive: false },
+          ]}
+        />
+        <BoardGrid min="19rem" testId="revenue-cards">
+          {shown.map((row) => {
+            const tone = row.roas === null ? 'neutral' : row.roas < 1 ? 'bad' : 'good'
+
+            return (
+              <BoardCard
+                key={row.id}
+                testId={`revenue-row-${row.id}`}
+                tone={tone}
+                title={row.name}
+                mark={<span aria-hidden className="size-3 shrink-0 rounded-full" style={{ background: platformColor(row.platform) }} />}
+                figure={<span dir="ltr">{row.roas === null ? '—' : `${row.roas}x`}</span>}
+                what={
+                  <span className="flex w-full flex-col gap-1 tabular-nums" dir="ltr">
+                    <span>{t('revenue.kpi.spend')}: <strong>{money(row.spend)}</strong></span>
+                    <span>{t('revenue.kpi.leads')}: <strong>{n(row.leads)}</strong> · {t('revenue.kpi.won')}: <strong>{n(row.won)}</strong></span>
+                  </span>
+                }
+                decision={
+                  <span className="flex w-full flex-col gap-1 tabular-nums" dir="ltr">
+                    <span>{t('revenue.kpi.revenue')}: <strong>{money(row.revenue)}</strong></span>
+                    <span>{t('revenue.kpi.cac')}: <strong>{money(row.cac)}</strong> · {t('revenue.kpi.cpl')}: <strong>{money(row.cpl)}</strong></span>
+                  </span>
+                }
+                foot={<Link to={`/campaigns/${row.id}`} className="text-[var(--brand)] hover:underline" data-testid="revenue-row-link">{t('revenue.table.campaign')}</Link>}
+              />
+            )
+          })}
+        </BoardGrid>
       </CardBody>
     </Card>
   )

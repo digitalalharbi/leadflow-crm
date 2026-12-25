@@ -12,7 +12,7 @@ import { can, useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { SalesTemplatePanel } from '@/components/projects/SalesTemplatePanel'
-import { Button, Card, CardBody, CardHeader, Drawer, EmptyState, Input, ChoiceSelect, Skeleton } from '@/components/ui'
+import { BoardCard, BoardGrid, Button, Card, CardBody, CardHeader, Drawer, EmptyState, Input, ChoiceSelect, MetricPill, Skeleton } from '@/components/ui'
 import { Donut } from '@/components/visual'
 import { cn } from '@/lib/cn'
 
@@ -149,33 +149,36 @@ export function ProjectUnits({ projectId }: { projectId: string }) {
             {(data?.properties.length ?? 0) === 0 ? (
               <EmptyState title={t('propertyUnits.emptyTitle')} body={t('propertyUnits.emptyBody')} />
             ) : (
-              <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="unit-list">
+              <BoardGrid as="ul" min="16rem" testId="unit-list" className="list-none p-0">
                 {data!.properties.map((property) => {
                   const Icon = TYPE_ICON[property.property_type]
+                  const tone = property.status === 'available' ? 'good' : property.status === 'reserved' ? 'warn' : property.status === 'sold' || property.status === 'rented' ? 'brand' : 'neutral'
+                  const place = [property.district, property.city].filter(Boolean).join(' · ')
 
                   return (
-                    <li key={property.id} data-testid={`unit-${property.code}`} data-status={property.status}>
-                      <button type="button" onClick={() => (canEdit ? openEdit(property) : undefined)} disabled={!canEdit}
-                        className="pressable block w-full rounded-[var(--radius-card)] bg-[var(--color-surface-muted)] p-3 text-start disabled:cursor-default">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="flex items-center gap-2 text-[1.0625rem] font-extrabold"><Icon className="size-5 text-[var(--brand)]" aria-hidden />{property.code}</span>
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-surface)] px-2 py-0.5 text-[0.875rem] font-semibold">
-                            <span className="size-2 rounded-full" style={{ background: STATUS_COLOR[property.status] }} aria-hidden />{t(`propertyUnits.status.${property.status}`)}
-                          </span>
+                    <BoardCard
+                      key={property.id}
+                      as="li"
+                      testId={`unit-${property.code}`}
+                      attrs={{ 'data-status': property.status }}
+                      title={property.code}
+                      icon={Icon}
+                      tone={tone}
+                      figure={<span dir="ltr">{property.price === null ? '—' : formatMoneyCompact(property.price, 'SAR', i18n.language)}</span>}
+                      badge={<span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-[0.8125rem] font-semibold"><span className="size-2 rounded-full" style={{ background: STATUS_COLOR[property.status] }} aria-hidden />{t(`propertyUnits.status.${property.status}`)}</span>}
+                      onOpen={canEdit ? () => openEdit(property) : undefined}
+                      what={
+                        <div className="flex flex-wrap gap-1.5">
+                          <MetricPill label={property.type_label} value={property.area_sqm === null ? null : `${property.area_sqm} m²`} icon={Maximize2} />
+                          {property.bedrooms !== null && <MetricPill label="" value={String(property.bedrooms)} icon={BedDouble} />}
+                          {property.bathrooms !== null && <MetricPill label="" value={String(property.bathrooms)} icon={Bath} />}
                         </div>
-                        <p className="mt-1 text-[1.125rem] font-extrabold tabular-nums" dir="ltr">{property.price === null ? '—' : formatMoneyCompact(property.price, 'SAR', i18n.language)}</p>
-                        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.9375rem] text-[var(--color-ink-muted)]">
-                          <span>{property.type_label}</span>
-                          {property.bedrooms !== null && <span className="inline-flex items-center gap-1"><BedDouble className="size-4" aria-hidden />{property.bedrooms}</span>}
-                          {property.bathrooms !== null && <span className="inline-flex items-center gap-1"><Bath className="size-4" aria-hidden />{property.bathrooms}</span>}
-                          {property.area_sqm !== null && <span className="inline-flex items-center gap-1" dir="ltr"><Maximize2 className="size-4" aria-hidden />{property.area_sqm} m²</span>}
-                        </p>
-                        {(property.district || property.city) && <p className="mt-0.5 text-[0.9375rem] text-[var(--color-ink-subtle)]">{[property.district, property.city].filter(Boolean).join(' · ')}</p>}
-                      </button>
-                    </li>
+                      }
+                      decision={<span className="block min-w-0 truncate" title={place || undefined}>{place || '—'}</span>}
+                    />
                   )
                 })}
-              </ul>
+              </BoardGrid>
             )}
           </>
         )}

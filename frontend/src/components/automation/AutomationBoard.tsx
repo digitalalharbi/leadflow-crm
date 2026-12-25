@@ -5,8 +5,8 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardBody, MetricPill } from '@/components/ui'
-import { ChangePill, Hint, OptionChips, pctChange } from '@/components/boards'
-import { AreaTrend, Donut, PipelineFunnel, RingProgress, type DonutSegment } from '@/components/visual'
+import { ChangePill, FunnelBoard, Hint, OptionChips, pctChange } from '@/components/boards'
+import { AreaTrend, Donut, RingProgress, type DonutSegment } from '@/components/visual'
 import type { AutomationSummary, HistoryResult } from '@/features/automation'
 import { formatNumber } from '@/lib/format'
 import { cn } from '@/lib/cn'
@@ -143,7 +143,7 @@ export function AutomationBoard({
                   >
                     <span className="flex min-w-0 items-center gap-1.5">
                       <span className={cn('grid size-6 shrink-0 place-items-center rounded-full', TILE_TINT[tone])} aria-hidden><Icon className="size-3.5" /></span>
-                      <span className="min-w-0 flex-1 truncate text-[0.8125rem] text-[var(--color-ink-muted)]">{t(`automation.card.${key}`)}</span>
+                      <span className="min-w-0 flex-1 truncate text-[0.8125rem] text-[var(--color-ink-muted)]" title={t(`automation.card.${key}`)}>{t(`automation.card.${key}`)}</span>
                     </span>
                     <span className="flex items-end justify-between gap-1">
                       <span className="text-[1.5rem] font-extrabold leading-none tabular-nums">{formatNumber(card.value, i18n.language)}</span>
@@ -185,9 +185,9 @@ export function AutomationBoard({
             />
           )}
           {view === 'funnel' && (
-            <PipelineFunnel
+            <FunnelBoard
               testId="automation-funnel"
-              steps={data.funnel.map((step) => ({ key: step.key, label: t(`automation.funnel.${step.key}`), count: step.count }))}
+              stages={data.funnel.map((step) => ({ key: step.key, label: t(`automation.funnel.${step.key}`), count: step.count }))}
             />
           )}
           {view === 'qualification' && <Donut size={140} thickness={16} legend="side" segments={qualification} testId="automation-qualification" />}

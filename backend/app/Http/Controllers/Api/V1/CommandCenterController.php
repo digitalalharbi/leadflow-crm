@@ -18,6 +18,7 @@ use App\Models\Lead;
 use App\Models\LeadMessage;
 use App\Models\User;
 use App\Support\ApiResponse;
+use App\Support\WorkspaceDay;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -166,7 +167,7 @@ class CommandCenterController extends Controller
     {
         return Appointment::query()
             ->with('lead:id,uuid,full_name')
-            ->whereBetween('scheduled_at', [now()->startOfDay(), now()->endOfDay()])
+            ->whereBetween('scheduled_at', [WorkspaceDay::start(), WorkspaceDay::end()])
             ->whereIn('status', Appointment::BOOKED)
             ->when(! $user->seesAllLeads(), fn ($q) => $q->where('assigned_to', $user->id))
             ->orderBy('scheduled_at')

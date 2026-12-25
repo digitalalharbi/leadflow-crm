@@ -14,6 +14,7 @@ test.describe('Saved views', () => {
   })
 
   test('all eight working lists are there, each with a count', async ({ page }) => {
+    await page.getByTestId('segments-more').click()
     for (const key of ['hot', 'needs_human', 'no_reply', 'overdue', 'high_value', 'new_today', 'qualified', 'stalled']) {
       await expect(page.getByTestId(`segment-${key}`), `${key} is missing`).toBeAttached()
       await expect(page.getByTestId(`segment-${key}-count`)).toHaveText(/\d/)
@@ -25,7 +26,7 @@ test.describe('Saved views', () => {
     await page.getByTestId('segment-qualified').click()
     await expect(page.getByTestId('segment-qualified')).toHaveAttribute('aria-pressed', 'true')
 
-    const rows = page.locator('tbody tr')
+    const rows = page.getByTestId('lead-row')
     if (count === 0) {
       await expect(rows).toHaveCount(0)
     } else {

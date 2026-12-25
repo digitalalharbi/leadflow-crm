@@ -65,6 +65,8 @@ export function PlansManager() {
   )
 }
 
+const num = (v: string) => (v === '' ? null : Number(v))
+
 function PlanEditor({ plan, onClose }: { plan: Partial<PlatformPlan>; onClose: () => void }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -100,7 +102,6 @@ function PlanEditor({ plan, onClose }: { plan: Partial<PlatformPlan>; onClose: (
     onError: (caught) => toast(translateError(caught), 'error'),
   })
 
-  const num = (v: string) => (v === '' ? null : Number(v))
   const changes: string[] = []
   if (plan.id) {
     if (String(plan.price_monthly ?? '') !== String(form.price_monthly)) changes.push(t('platformAdmin.plansBoard.priceChange', { from: plan.price_monthly ?? '—', to: String(form.price_monthly) || '—' }))

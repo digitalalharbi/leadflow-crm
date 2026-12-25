@@ -27,10 +27,14 @@ class IntegrationHubController extends Controller
 
         $channels = $this->hub->channels();
 
+        $days = (int) request()->integer('days', 30) ?: 30;
+        $project = request()->validate(['project_id' => ['nullable', 'uuid']])['project_id'] ?? null;
+
         return ApiResponse::success([
             'channels' => $channels,
             'failed_total' => array_sum(array_column($channels, 'failed')),
-            'summary' => $this->hub->summary((int) request()->integer('days', 30) ?: 30),
+            'summary' => $this->hub->summary($days),
+            'project' => $project ? $this->hub->projectIntake($project, $days) : null,
         ]);
     }
 

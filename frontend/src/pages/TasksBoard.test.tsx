@@ -48,7 +48,22 @@ describe('the tasks board', () => {
     const card = (await screen.findAllByTestId('board-card'))[0]
     fireEvent.click(within(card).getByTestId('board-postpone'))
     fireEvent.click(within(card).getByTestId('board-postpone-times-tomorrow'))
-    await waitFor(() => expect(patch).toHaveBeenCalledWith('/follow-ups/f1', { due_at: expect.any(String) }))
+    // A call put off is a decision: the move waits for its reason, one more tap.
+    expect(patch).not.toHaveBeenCalled()
+    fireEvent.click(within(card).getByTestId('board-postpone-reasons-no_answer'))
+    await waitFor(() => expect(patch).toHaveBeenCalledWith('/follow-ups/f1', { due_at: expect.any(String), reason: 'no_answer' }))
+  })
+
+  it('moves a task on the time tap alone, since the server keeps a reason only for a follow-up', async () => {
+    vi.spyOn(api, 'apiGet').mockResolvedValue(board() as never)
+    const patch = vi.spyOn(api, 'apiPatch').mockResolvedValue(null as never)
+    renderWithProviders(<TasksBoardPage />)
+
+    await screen.findAllByTestId('board-card')
+    const card = within(screen.getByTestId('lane-today')).getAllByTestId('board-card')[0]
+    fireEvent.click(within(card).getByTestId('board-postpone'))
+    fireEvent.click(within(card).getByTestId('board-postpone-times-three'))
+    await waitFor(() => expect(patch).toHaveBeenCalledWith('/tasks/t1', { due_at: expect.any(String) }))
   })
 
   it('shows each person\'s load to a manager and narrows the board to one', async () => {

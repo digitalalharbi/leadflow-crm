@@ -10,6 +10,8 @@ import { useUi } from '@/stores/ui'
 import type { Feature } from '@/types/api'
 import { ALL_FEATURES, LIMIT_KEYS, type PlatformInvoice, type PlatformPlan, type PlatformSubscription } from './types'
 import { AccessMatrix } from './AccessMatrix'
+import { cn } from '@/lib/cn'
+import { Fold } from './Fold'
 import { Hint } from '@/components/boards/Hint'
 
 type Action = 'activate' | 'extend' | 'past_due' | 'suspend' | 'reactivate' | 'cancel'
@@ -103,10 +105,9 @@ export function SubscriptionManager({ tenantId }: { tenantId: string }) {
       )}
 
       <Entitlements sub={sub} pending={update.isPending} onSave={(body) => update.mutate(body)} />
-      <AccessMatrix tenantId={tenantId} />
+      <Fold title={t('platformAdmin.matrix')} testId="access-fold"><AccessMatrix tenantId={tenantId} /></Fold>
 
-      <section>
-        <h4 className="label-caps mb-2">{t('billing.invoices')}</h4>
+      <Fold title={t('billing.invoices')} summary={data.invoices.length} testId="invoices-fold">
         <ul className="divide-y divide-[var(--color-line)] rounded-[var(--radius-card)] border border-[var(--color-line)]" data-testid="platform-invoices">
           {data.invoices.length === 0 && <li className="px-3 py-2 t-caption">{t('billing.noInvoices')}</li>}
           {data.invoices.map((row) => (
@@ -122,7 +123,7 @@ export function SubscriptionManager({ tenantId }: { tenantId: string }) {
           ))}
         </ul>
         <InvoiceForm currency={sub.monthly_value?.currency ?? 'SAR'} pending={invoice.isPending} onSubmit={(body) => invoice.mutate(body)} />
-      </section>
+      </Fold>
     </div>
   )
 }
@@ -167,7 +168,45 @@ function Lifecycle({ sub, plans, pending, onMove }: { sub: PlatformSubscription;
   )
 }
 
-function Entitlements({ sub, pending, onSave }: { sub: PlatformSubscription; pending: boolean; onSave: (body: Record<string, unknown>) => void }) {
+/** Plan default or a custom number: two chips, and the number box only when custom is chosen. */
+function PlanOrCustom({ label, value, onChange, testId }: { label: string; value: string; onChange: (next: string) => void; testId: string }) {
+  const { t } = useTranslation()
+  const custom = value !== ''
+
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5 rounded-[var(--radius-card)] bg-[var(--color-surface-sunken)] p-2.5" data-testid={testId} data-custom={custom}>
+      <p className="truncate text-[0.875rem] font-semibold" title={label}>{label}</p>
+      <div className="flex gap-1.5">
+        {[false, true].map((on) => (
+          <button key={String(on)} type="button" aria-pressed={custom === on} data-testid={`${testId}-${on ? 'custom' : 'plan'}`}
+            onClick={() => onChange(on ? (value === '' ? '0' : value) : '')}
+            className={cn('pressable rounded-full px-3 py-1 text-[0.8125rem] font-semibold', custom === on ? 'bg-[var(--brand)] text-[var(--brand-ink)]' : 'bg-[var(--color-surface)] text-[var(--color-ink-muted)]')}>
+            {t(on ? 'platformAdmin.limitCustom' : 'platformAdmin.limitPlan')}
+          </button>
+        ))}
+      </div>
+      {custom && <Input type="number" min={0} aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} data-testid={`${testId}-input`} />}
+    </div>
+  )
+}
+
+/** A small − N + stepper for a count that is never negative. */
+function Stepper({ label, value, onChange, testId }: { label: string; value: string; onChange: (next: string) => void; testId: string }) {
+  const n = Number(value || 0)
+
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5 rounded-[var(--radius-card)] bg-[var(--color-surface-sunken)] p-2.5" data-testid={testId}>
+      <p className="truncate text-[0.875rem] font-semibold" title={label}>{label}</p>
+      <div className="flex items-center gap-2" dir="ltr">
+        <button type="button" aria-label="−" disabled={n <= 0} onClick={() => onChange(String(Math.max(0, n - 1)))} data-testid={`${testId}-minus`} className="pressable grid size-9 place-items-center rounded-full bg-[var(--color-surface)] text-[1.125rem] font-bold disabled:opacity-40">−</button>
+        <span className="min-w-8 text-center text-[1.125rem] font-bold tabular-nums" data-testid={`${testId}-value`}>{n}</span>
+        <button type="button" aria-label="+" onClick={() => onChange(String(n + 1))} data-testid={`${testId}-plus`} className="pressable grid size-9 place-items-center rounded-full bg-[var(--color-surface)] text-[1.125rem] font-bold">+</button>
+      </div>
+    </div>
+  )
+}
+
+export function Entitlements({ sub, pending, onSave }: { sub: PlatformSubscription; pending: boolean; onSave: (body: Record<string, unknown>) => void }) {
   const { t } = useTranslation()
   const [extraSeats, setExtraSeats] = useState(String(sub.extra_seats))
   const [seatOverride, setSeatOverride] = useState(sub.seat_limit_override === null ? '' : String(sub.seat_limit_override))
@@ -196,36 +235,39 @@ function Entitlements({ sub, pending, onSave }: { sub: PlatformSubscription; pen
       }}
     >
       <h4 className="label-caps">{t('platformAdmin.seatsAndAddons')}</h4>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <Input type="number" min={0} label={t('platformAdmin.extraSeats')} value={extraSeats} onChange={(e) => setExtraSeats(e.target.value)} data-testid="extra-seats" />
-        <Input type="number" min={1} label={t('platformAdmin.seatOverride')} hint={t('common.optional')} value={seatOverride} onChange={(e) => setSeatOverride(e.target.value)} />
-      </div>
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3" data-testid="limit-overrides">
+        <Stepper label={t('platformAdmin.extraSeats')} value={extraSeats} onChange={setExtraSeats} testId="extra-seats" />
+        <PlanOrCustom label={t('platformAdmin.seatOverride')} value={seatOverride} onChange={setSeatOverride} testId="seat-override" />
         {LIMIT_KEYS.map((key) => (
-          <Input key={key} type="number" min={0} label={t(`billing.meters.${key}`)} hint={t('platformAdmin.overrideHint')} value={limits[key]} onChange={(e) => setLimits((c) => ({ ...c, [key]: e.target.value }))} />
+          <PlanOrCustom key={key} label={t(`billing.meters.${key}`)} value={limits[key]} onChange={(next) => setLimits((c) => ({ ...c, [key]: next }))} testId={`limit-${key}`} />
         ))}
       </div>
       <fieldset>
         <legend className="mb-1 text-[0.9375rem] font-medium">{t('platformAdmin.addons')}</legend>
-        <div className="grid gap-1 sm:grid-cols-2">
-          {ALL_FEATURES.map((feature) => (
-            <label key={feature} className="flex items-center gap-2 text-[0.9375rem]">
-              <input type="checkbox" checked={addons.includes(feature)} disabled={sub.features.includes(feature) && !addons.includes(feature)} onChange={() => toggle(feature)} data-testid={`addon-${feature}`} />
-              {t(`billing.features.${feature}`)}
-              {sub.features.includes(feature) && !addons.includes(feature) && <span className="t-caption">({t('platformAdmin.inPlan')})</span>}
-            </label>
-          ))}
+        <div className="flex flex-wrap gap-1.5">
+          {ALL_FEATURES.map((feature) => {
+            const inPlan = sub.features.includes(feature) && !addons.includes(feature)
+            return (
+              <button key={feature} type="button" aria-pressed={addons.includes(feature) || inPlan} disabled={inPlan} onClick={() => toggle(feature)} data-testid={`addon-${feature}`}
+                className={cn('pressable max-w-full truncate rounded-full px-3 py-1 text-[0.875rem] font-semibold', addons.includes(feature) ? 'bg-[var(--brand)] text-[var(--brand-ink)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]', inPlan && 'opacity-60')}>
+                {t(`billing.features.${feature}`)}{inPlan && <span className="ms-1 text-[0.75rem]">({t('platformAdmin.inPlan')})</span>}
+              </button>
+            )
+          })}
         </div>
       </fieldset>
       <fieldset data-testid="workspace-modules">
         <legend className="mb-1 text-[0.9375rem] font-medium">{t('platformAdmin.modules')} <Hint text={t('platformAdmin.modulesHint')} /></legend>
-        <div className="grid gap-1 sm:grid-cols-2">
-          {(sub.modules ?? []).map((module) => (
-            <label key={module} className="flex min-h-9 items-center gap-2 text-[0.9375rem]">
-              <input type="checkbox" className="size-4 accent-[var(--brand)]" checked={!disabledModules.includes(module)} data-testid={`module-${module}`} onChange={(e) => setDisabledModules((current) => (e.target.checked ? current.filter((m) => m !== module) : [...current, module]))} />
-              {t(`platformAdmin.module.${module}`)}
-            </label>
-          ))}
+        <div className="flex flex-wrap gap-1.5">
+          {(sub.modules ?? []).map((module) => {
+            const on = !disabledModules.includes(module)
+            return (
+              <button key={module} type="button" aria-pressed={on} data-testid={`module-${module}`} onClick={() => setDisabledModules((current) => (on ? [...current, module] : current.filter((m) => m !== module)))}
+                className={cn('pressable max-w-full truncate rounded-full px-3 py-1 text-[0.875rem] font-semibold', on ? 'bg-[var(--brand)] text-[var(--brand-ink)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)] line-through')}>
+                {t(`platformAdmin.module.${module}`)}
+              </button>
+            )
+          })}
         </div>
       </fieldset>
       <Button type="submit" size="sm" loading={pending} data-testid="entitlements-save">{t('common.save')}</Button>

@@ -53,6 +53,8 @@ test.describe('الأتمتة — rules', () => {
 
     const dialog = page.getByRole('dialog')
     await dialog.getByTestId('rule-name').fill('قاعدة من الاختبار')
+    // The editor shows one named step at a time: event, condition, action, wait.
+    await dialog.getByTestId('rule-step-condition').click()
     await dialog.getByTestId('add-condition').click()
     await dialog.getByTestId('save-rule').click()
 
@@ -60,15 +62,16 @@ test.describe('الأتمتة — rules', () => {
     await expect(page.getByTestId('rules-list')).toContainText('قاعدة من الاختبار')
   })
 
-  test('the rule editor picks from searchable options, never a native list', async ({ page }) => {
+  test('the rule editor picks by tapping chips, never from a list', async ({ page }) => {
     await page.getByRole('button', { name: 'قاعدة جديدة' }).click()
 
     const dialog = page.getByRole('dialog')
     await expect(dialog.locator('select')).toHaveCount(0)
+    await dialog.getByTestId('rule-step-condition').click()
     await dialog.getByTestId('add-condition').click()
-    await dialog.getByTestId('condition-field-trigger').click()
-    await dialog.getByTestId('condition-field-search').fill('zzzz')
-    await expect(dialog.getByRole('listbox')).toContainText('ما فيه نتيجة')
+    await expect(dialog.getByTestId('condition-field-option-city')).toBeVisible()
+    await expect(dialog.getByRole('listbox')).toHaveCount(0)
+    await expect(dialog.getByRole('combobox')).toHaveCount(0)
   })
 
   test('a rule drawn as a flow of cards is one the API accepts', async ({ page }) => {
@@ -91,6 +94,7 @@ test.describe('الأتمتة — rules', () => {
     await page.getByRole('button', { name: 'قاعدة جديدة' }).click()
 
     const dialog = page.getByRole('dialog')
+    await dialog.getByTestId('rule-step-action').click()
     // The action type is a row of option chips, one per action the schema lists; each chip's test id ends with its key.
     const actions = dialog.getByTestId('action-type-0').getByRole('radio')
 
@@ -190,9 +194,9 @@ test.describe('الأتمتة — rules', () => {
     await expect(page.getByTestId('journey-automated')).toBeVisible()
     await expect(page.locator('a[href="/automation"]')).toHaveCount(0)
 
-    // And the route itself sends them back rather than showing the rules.
+    // And the route itself says it is outside their role rather than showing the rules.
     await page.goto('/automation')
-    await expect(page).not.toHaveURL(/\/automation/)
+    await expect(page.getByTestId('route-blocked')).toHaveAttribute('data-from', '/automation')
   })
 
   test('counts in the list read as Arabic', async ({ page }) => {
@@ -226,6 +230,7 @@ test.describe('الأتمتة — rules', () => {
 
     const dialog = page.getByRole('dialog')
     await dialog.getByTestId('rule-name').fill('توصية من الاختبار')
+    await dialog.getByTestId('rule-step-wait').click()
     await dialog.getByTestId('mode-recommend').click()
     await dialog.getByTestId('save-rule').click()
 

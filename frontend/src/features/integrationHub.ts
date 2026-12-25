@@ -32,7 +32,14 @@ export interface HubChannel {
   oauth_available: boolean | null
   /** Which existing test endpoint answers for this channel. */
   test_via: 'ads' | 'integration' | null
+  /** Ad accounts chosen on this connection; null where a channel is not an ad connection. */
+  linked_accounts?: number | null
+  /** Permissions the approval asked for that the person did not grant; null/absent where the platform never said (unknown, not "none"). */
+  missing_scopes?: string[] | null
 }
+
+/** What one project received through each channel in the period; present only when the hub was asked about a project. */
+export interface HubProjectIntake { project_id: string; days: number; total: number; by_channel: Record<string, number> }
 
 export interface HubFailure {
   id: string
@@ -50,12 +57,27 @@ export interface HubFailure {
 
 export interface RetryResult { id: string; ok: boolean; result: string }
 
+/** What `/integrations/hub` answers: every channel, the header's counts and, when asked about a project, what that project received. */
+export interface HubResponse {
+  channels: HubChannel[]
+  failed_total: number
+  summary?: { days: number; received: number; last_received_at: string | null }
+  project?: HubProjectIntake | null
+}
+
 export const hubQuery = {
   queryKey: ['integration-hub'] as const,
-  queryFn: () => apiGet<{ channels: HubChannel[]; failed_total: number; summary?: { days: number; received: number; last_received_at: string | null } }>('/integrations/hub', undefined, { timeout: 12_000 }),
+  queryFn: () => apiGet<HubResponse>('/integrations/hub', undefined, { timeout: 12_000 }),
   staleTime: 20_000,
   retry: 1,
 }
+
+/** The hub for one project: the same channels, with what that project received through each. */
+export const hubQueryFor = (projectId: string | null) => ({
+  ...hubQuery,
+  queryKey: (projectId === null ? ['integration-hub'] : ['integration-hub', 'project', projectId]) as readonly unknown[],
+  queryFn: () => apiGet<HubResponse>('/integrations/hub', projectId === null ? undefined : { project_id: projectId }, { timeout: 12_000 }),
+})
 
 export const hubFailuresQuery = {
   queryKey: ['integration-hub', 'failures'] as const,

@@ -53,6 +53,7 @@ export function Tabs<T extends string>({
             role="tab"
             aria-selected={active}
             data-testid={`tab-${item.key}`}
+            title={typeof item.label === 'string' ? item.label : undefined}
             onClick={() => onChange(item.key)}
             className={cn(
               'pressable inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap',

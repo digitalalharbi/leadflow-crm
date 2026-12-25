@@ -8,6 +8,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Services\Work\TaskVisibility;
 use App\Support\ApiResponse;
+use App\Support\WorkspaceDay;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
@@ -49,7 +50,7 @@ class WorkBoardController extends Controller
         $tasks = fn (): Builder => $this->visibility->for($user)->where('status', 'open')
             ->when($person, fn ($q) => $q->where('assigned_to', $person));
 
-        $end = now()->endOfDay();
+        $end = WorkspaceDay::end();
         $now = now();
 
         $buckets = [

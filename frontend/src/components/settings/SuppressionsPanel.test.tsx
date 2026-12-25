@@ -21,6 +21,17 @@ describe('the do-not-contact list', () => {
     expect(screen.getByText('+966551234567')).toBeInTheDocument()
   })
 
+  it('keeps a very long value clipped with the full value on hover, and a missing note reads as a dash', async () => {
+    const { apiGet } = await import('@/lib/api')
+    const long = `${'x'.repeat(150)}@example.test`
+    vi.mocked(apiGet).mockResolvedValueOnce({ data: [{ id: 's9', channel: 'email', value: long, reason: 'bounce', note: null, created_at: null }], total: 1 })
+    renderWithProviders(<SuppressionsPanel />)
+
+    const row = await screen.findByTestId('suppression-row')
+    expect(row.querySelector(`[title="${long}"]`)).not.toBeNull()
+    expect(row).toHaveTextContent('—')
+  })
+
   it('adds an address and removes an entry only after confirming', async () => {
     renderWithProviders(<SuppressionsPanel />)
     await screen.findByText('+966551234567')

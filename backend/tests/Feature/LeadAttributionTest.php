@@ -177,6 +177,21 @@ class LeadAttributionTest extends TestCase
             ->assertJsonPath('data.reasons.0.reason', 'paid_platform_missing_ids')->assertJsonPath('data.not_evaluated', 0);
     }
 
+    public function test_the_coverage_endpoint_counts_opportunities_and_wins_of_the_accepted_leads_in_one_workspace_only(): void
+    {
+        $won = $this->arrive($this->a, ['phone' => '0553100001', 'platform' => 'meta']);
+        $this->arrive($this->a, ['phone' => '0553100002', 'platform' => 'meta']);
+        $this->asTenant($this->a['tenant'], fn () => Lead::query()->whereKey($won->id)->update(['status' => 'won', 'first_contact_at' => now()]));
+
+        Sanctum::actingAs($this->a['admin']);
+        $this->getJson('/api/v1/tracking/attribution/coverage')->assertOk()
+            ->assertJsonPath('data.stages.opportunity', 1)->assertJsonPath('data.stages.won', 1);
+
+        Sanctum::actingAs($this->b['admin']);
+        $this->getJson('/api/v1/tracking/attribution/coverage')->assertOk()
+            ->assertJsonPath('data.stages.opportunity', 0)->assertJsonPath('data.stages.won', 0);
+    }
+
     public function test_a_lead_shows_its_versions_and_touches_and_another_workspace_cannot_open_them(): void
     {
         $lead = $this->arrive($this->a, ['phone' => '0554000001', 'provider_lead_id' => 'z1', 'campaign_id' => 'c', 'platform' => 'meta'], IntegrationProvider::Meta);

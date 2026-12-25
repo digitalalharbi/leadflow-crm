@@ -118,7 +118,7 @@ function DestinationEditor({ open, id, destinations, canEdit, onClose }: { open:
       ) : undefined}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <ChoiceSelect label={t('hub.destinations.kind')} value={form.kind} onChange={(e) => setForm({ ...BLANK, kind: e.target.value, name: form.name, events: catalogue?.default_events ?? [] })} disabled={!canEdit || id !== null} data-testid="destination-kind">
+          <ChoiceSelect inline label={t('hub.destinations.kind')} value={form.kind} onChange={(e) => setForm({ ...BLANK, kind: e.target.value, name: form.name, events: catalogue?.default_events ?? [] })} disabled={!canEdit || id !== null} data-testid="destination-kind">
             {(catalogue?.kinds ?? []).map((k) => <option key={k.kind} value={k.kind}>{k.label}</option>)}
           </ChoiceSelect>
           <Input label={t('hub.destinations.name')} value={form.name ?? ''} onChange={(e) => setForm({ ...form, name: e.target.value })} disabled={!canEdit} data-testid="destination-name" />
@@ -152,7 +152,7 @@ function DestinationEditor({ open, id, destinations, canEdit, onClose }: { open:
           <legend className="mb-1.5 font-semibold">{t('hub.destinations.eventMap')} <Hint text={t('hub.destinations.eventMapHint')} /></legend>
           <div className="grid gap-2 sm:grid-cols-2">
             {['form_submitted', 'qualified', 'appointment_booked', 'reservation_created', 'won'].map((e) => (
-              <ChoiceSelect key={e} label={t(`hub.destinations.eventNames.${e}`)} value={form.event_map?.[e] ?? ''} disabled={!canEdit} data-testid={`event-map-${e}`}
+              <ChoiceSelect inline key={e} label={t(`hub.destinations.eventNames.${e}`)} value={form.event_map?.[e] ?? ''} disabled={!canEdit} data-testid={`event-map-${e}`}
                 onChange={(ev) => setForm((f) => {
                   const next = { ...f.event_map }
 
@@ -172,7 +172,7 @@ function DestinationEditor({ open, id, destinations, canEdit, onClose }: { open:
         <div className="space-y-2">
           <label className="flex items-center gap-2 text-[0.9375rem]"><input type="checkbox" className="size-5" checked={form.send_value ?? true} onChange={(e) => setForm({ ...form, send_value: e.target.checked })} disabled={!canEdit} />{t('hub.destinations.sendValue')}</label>
           <label className="flex items-center gap-2 text-[0.9375rem]"><input type="checkbox" className="size-5" checked={form.hash_identifiers ?? true} onChange={(e) => setForm({ ...form, hash_identifiers: e.target.checked })} disabled={!canEdit} data-testid="hash-identifiers" />{t('hub.destinations.hash')}</label>
-          <ChoiceSelect label={t('hub.destinations.consentMode')} value={form.consent_mode} onChange={(e) => setForm({ ...form, consent_mode: e.target.value as 'required' })} disabled={!canEdit} data-testid="consent-mode">
+          <ChoiceSelect inline label={t('hub.destinations.consentMode')} value={form.consent_mode} onChange={(e) => setForm({ ...form, consent_mode: e.target.value as 'required' })} disabled={!canEdit} data-testid="consent-mode">
             <option value="required">{t('hub.destinations.consent.required')}</option>
             <option value="unless_denied">{t('hub.destinations.consent.unless_denied')}</option>
           </ChoiceSelect>

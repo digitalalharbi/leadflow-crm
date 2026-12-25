@@ -19,6 +19,15 @@ import { useUi } from '@/stores/ui'
 import { formatLastSeen, formatDate } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { Hint } from '@/components/boards/Hint'
+import { platformColor } from '@/components/charts'
+
+const ALL_PLATFORMS = ['meta', 'facebook', 'instagram', 'tiktok', 'snapchat', 'google_ads', 'linkedin', 'website', 'landing_page', 'manual']
+/** An options object with nothing left in it is no options at all. */
+const tidy = (o: LayoutItem['options']): LayoutItem['options'] => {
+  const out = { ...(o?.metrics ? { metrics: o.metrics } : {}), ...(o?.platforms ? { platforms: o.platforms } : {}) }
+
+  return Object.keys(out).length ? out : undefined
+}
 
 const STATUS_TONE: Record<ShareStatus, 'success' | 'warning' | 'danger' | 'neutral'> = { active: 'success', paused: 'warning', archived: 'neutral', expired: 'warning', revoked: 'danger' }
 
@@ -331,7 +340,15 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
     const next = now.includes(metric) ? now.filter((m) => m !== metric) : c.metrics.filter((m) => now.includes(m) || m === metric)
     // A component with nothing left would be an empty box: the last figure stays.
     if (next.length === 0) return
-    change(row.key, { options: next.length === c.metrics.length ? undefined : { metrics: next } })
+    change(row.key, { options: tidy({ ...row.options, metrics: next.length === c.metrics.length ? undefined : next }) })
+  }
+  /** The sources a component may be narrowed to: the report's own pick, or every platform. */
+  const sourceKeys = platforms.length ? platforms : ALL_PLATFORMS
+  const toggleSource = (row: LayoutItem, key: string) => {
+    const now = row.options?.platforms ?? sourceKeys
+    const next = now.includes(key) ? now.filter((p) => p !== key) : sourceKeys.filter((p) => now.includes(p) || p === key)
+    if (next.length === 0) return
+    change(row.key, { options: tidy({ ...row.options, platforms: next.length === sourceKeys.length ? undefined : next }) })
   }
 
   const save = useMutation({
@@ -472,6 +489,21 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
                     className="size-4 accent-[var(--brand)]"
                   />
                 </label>
+                {row.on && registry.get(row.key)?.by_platform && (
+                  <div className="flex w-full flex-wrap items-center gap-1 ps-6" role="group" aria-label={t('share.platforms')} data-testid={`share-sources-${row.key}`}>
+                    {sourceKeys.map((key) => {
+                      const on = (row.options?.platforms ?? sourceKeys).includes(key)
+
+                      return (
+                        <button key={key} type="button" aria-pressed={on} title={t(`platforms.${key}`, { defaultValue: key })} data-testid={`share-source-${row.key}-${key}`} onClick={() => toggleSource(row, key)}
+                          className={cn('pressable inline-flex max-w-32 items-center gap-1 rounded-full px-2 py-0.5 text-[0.8125rem] font-medium', on ? 'bg-[var(--brand-soft)] text-[var(--brand-text)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-subtle)] line-through')}>
+                          <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: platformColor(key) }} />
+                          <span className="truncate">{t(`platforms.${key}`, { defaultValue: key })}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
                 {row.on && registry.get(row.key) && registry.get(row.key)!.metrics.length > 0 && (
                   <div className="flex w-full flex-wrap items-center gap-1 ps-6" role="group" aria-label={t('share.figures')} data-testid={`share-metrics-${row.key}`}>
                     {registry.get(row.key)!.metrics.map((m) => {
@@ -524,7 +556,7 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
         <fieldset className="space-y-2" data-testid="share-platforms">
           <legend className="t-small font-medium">{t('share.platforms')}</legend>
           <div className="flex flex-wrap gap-1.5">
-            {['meta', 'facebook', 'instagram', 'tiktok', 'snapchat', 'google_ads', 'linkedin', 'website', 'landing_page', 'manual'].map((key) => (
+            {ALL_PLATFORMS.map((key) => (
               <button key={key} type="button" aria-pressed={platforms.includes(key)} onClick={() => setPlatforms((now) => (now.includes(key) ? now.filter((p) => p !== key) : [...now, key]))}
                 className={cn('rounded-full border px-3 py-1 text-sm', platforms.includes(key) ? 'border-transparent bg-[var(--brand)] text-[var(--brand-contrast)]' : 'border-[var(--color-line)]')}>
                 {t(`platforms.${key}`, { defaultValue: key })}

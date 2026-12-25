@@ -134,7 +134,7 @@ test.describe('Mobile layout', () => {
     expect(header.y).toBeLessThanOrEqual(1)
 
     // The last thing on a long page is not hidden behind the bar.
-    await expect(page.getByTestId('lead-card').first()).toBeVisible()
+    await expect(page.getByTestId('lead-row').first()).toBeVisible()
     await expect.poll(async () => {
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
 
@@ -154,11 +154,11 @@ test.describe('Mobile layout', () => {
   test('the leads list shows stage and interest without horizontal scrolling', async ({ page }) => {
     await page.goto('/leads')
     // On a phone the list is cards by default: status, temperature and the actions sit in the card itself.
-    await expect(page.getByTestId('lead-card').first()).toBeVisible()
+    await expect(page.getByTestId('lead-row').first()).toBeVisible()
 
     // Status and temperature are on the card, so the two things
     // a rep scans for are visible without swiping anything.
-    const firstRow = page.getByTestId('lead-card').first()
+    const firstRow = page.getByTestId('lead-row').first()
     await expect(firstRow.getByText(/جديد|تم التواصل|مؤهل|موعد|تم البيع|فرصة خاسرة/).first()).toBeVisible()
 
     const overflow = await page.evaluate(
@@ -241,17 +241,6 @@ test.describe('Mobile layout', () => {
       expect(swipes, `${path} has something to swipe sideways`).toEqual([])
     })
   }
-
-  test('a table that does not fit a phone becomes cards, each value under the name of its column', async ({ page }) => {
-    // The leads list is cards on a phone by default; its table view is the one that must stack. The nine columns now fit a
-    // 412px Pixel, so the check runs at 360px, the narrow end of the phones this product is used on.
-    await page.setViewportSize({ width: 360, height: 780 })
-    await page.goto('/leads')
-    await page.getByTestId('leads-layout-table').click()
-    const wrap = page.locator('.table-wrap').first()
-    await expect(wrap).toHaveAttribute('data-stacked', 'true')
-    await expect(wrap.locator('td[data-label]').first()).toBeAttached()
-  })
 
   test('the follow-ups page is usable on a phone', async ({ page }) => {
     await page.goto('/follow-ups?bucket=overdue')

@@ -38,8 +38,9 @@ export const fetchBoard = (assignee?: string, expand: Urgency[] = []) => {
 export const doneItem = (item: Pick<BoardItem, 'kind' | 'id'>) =>
   item.kind === 'follow_up' ? apiPost(`/follow-ups/${item.id}/complete`, {}) : apiPatch(`/tasks/${item.id}`, { status: 'done' })
 
-export const postponeItem = (item: Pick<BoardItem, 'kind' | 'id'>, dueAt: string) =>
-  apiPatch(item.kind === 'follow_up' ? `/follow-ups/${item.id}` : `/tasks/${item.id}`, { due_at: dueAt })
+/** Only a follow-up carries a reason on the server (a snooze with one is a decision, without one a slip); a task keeps its plain move. */
+export const postponeItem = (item: Pick<BoardItem, 'kind' | 'id'>, dueAt: string, reason?: string) =>
+  apiPatch(item.kind === 'follow_up' ? `/follow-ups/${item.id}` : `/tasks/${item.id}`, item.kind === 'follow_up' && reason ? { due_at: dueAt, reason } : { due_at: dueAt })
 
 /**
  * The new due time for a one-tap postpone, as an ISO instant. Later days land mid-morning: a reminder due at the minute

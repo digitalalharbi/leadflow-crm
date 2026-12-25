@@ -42,7 +42,8 @@ test.describe('اعمل الآن — the work queue', () => {
 
     // Both channels are there, and WhatsApp is first.
     await expect(page.getByTestId('tab-whatsapp')).toBeVisible()
-    await page.getByTestId('tab-email').click()
+    // Anywhere on the card opens the channel, not only its name.
+    await page.getByTestId('messaging-card-email').click()
     await expect(page.getByTestId('email-panel')).toBeVisible()
 
     // Still on the queue, still on the same lead: nothing navigated.

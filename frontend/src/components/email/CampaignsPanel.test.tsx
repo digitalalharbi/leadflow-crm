@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import i18n from '@/i18n'
 import { ApiError } from '@/lib/apiError'
 import { CampaignsPanel } from './CampaignsPanel'
+import { useAuth } from '@/stores/auth'
+import type { User } from '@/types/api'
 
 const api = vi.hoisted(() => ({ apiGet: vi.fn(), apiPost: vi.fn() }))
 vi.mock('@/lib/api', async (original) => ({ ...(await original<typeof import('@/lib/api')>()), apiGet: api.apiGet, apiPost: api.apiPost }))
@@ -12,6 +14,7 @@ const draft = { uuid: 'c1', name: 'عرض الشتاء', status: 'draft', filter
 
 beforeAll(async () => { await i18n.changeLanguage('ar') })
 beforeEach(() => {
+  useAuth.setState({ user: { id: 'u', role: 'manager', permissions: ['leads.view', 'leads.create', 'leads.execute', 'automation.view'] } as unknown as User })
   api.apiGet.mockReset(); api.apiPost.mockReset()
   api.apiGet.mockImplementation(async (url: string) => (url === '/message-campaigns' ? { campaigns: [draft] } : url === '/projects' ? { projects: [{ id: 'p1', name: 'أبراج النخيل' }] } : { templates: [{ uuid: 't1', name: 'ترحيب' }] }))
   api.apiPost.mockImplementation(async (url: string) => (url.endsWith('/audience') ? { count: 7, capped: false } : { campaign: { ...draft, status: 'approved' } }))
@@ -29,6 +32,16 @@ describe('email campaigns panel', () => {
     fireEvent.click(await screen.findByTestId('campaign-approve-c1'))
 
     await waitFor(() => expect(api.apiPost).toHaveBeenCalledWith('/message-campaigns/c1/approve', { audience_count: 7 }))
+  })
+
+  it('shows a person who may only read the campaigns, with the write buttons off and the reason on them', async () => {
+    useAuth.setState({ user: { id: 'u', role: 'marketing_manager', permissions: ['leads.view', 'automation.view'] } as unknown as User })
+    mount()
+
+    const approve = await screen.findByTestId('campaign-approve-c1')
+    expect(approve).toBeDisabled()
+    expect(approve).toHaveAttribute('title', i18n.t('studio.readOnly'))
+    expect(screen.getByTestId('campaign-cancel-c1')).toBeDisabled()
   })
 
   it('does not let a campaign be saved before it has a name and a message', async () => {

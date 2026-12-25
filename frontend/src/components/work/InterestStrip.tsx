@@ -33,7 +33,7 @@ export function InterestStrip({ data }: { data: NextInQueue }) {
         ? t('work.profile.from', { value: money(profile.budget_min) })
         : null
 
-  const value = (group: string, raw?: string) => (raw ? t(`${group}.${raw}`, { defaultValue: raw }) : null)
+  const value = (group: string, raw?: string) => (raw && raw !== 'unknown' ? t(`${group}.${raw}`, { defaultValue: raw }) : null)
 
   const intent = [
     value('conversation.purpose', profile?.purpose),

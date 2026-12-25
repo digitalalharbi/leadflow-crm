@@ -70,6 +70,11 @@ class ChannelStatus
         ];
     }
 
+    public function waitingApprovals(): int
+    {
+        return $this->waiting();
+    }
+
     private function waiting(): int
     {
         return AutomationActionLog::query()

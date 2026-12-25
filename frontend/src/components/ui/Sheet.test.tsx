@@ -29,3 +29,20 @@ describe('Sheet', () => {
     expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Only')
   })
 })
+
+describe('Sheet, followed from outside', () => {
+  it('shows the step it is told to, reports a jump, and keeps an always-there action', () => {
+    const jumped: number[] = []
+    render(
+      <Sheet open onClose={() => {}} title="t" wide hideDone dots={false} index={1} onIndexChange={(i) => jumped.push(i)} onDone={() => {}}
+        footerExtra={<button type="button" data-testid="extra-save">save</button>}
+        steps={[{ key: 'a', title: 'A', body: <p>first</p> }, { key: 'b', title: 'B', body: <p>second</p> }]} />,
+    )
+    expect(screen.getByText('second')).toBeInTheDocument()
+    expect(screen.queryByText('first')).not.toBeInTheDocument()
+    expect(screen.getByTestId('extra-save')).toBeInTheDocument()
+    expect(screen.queryByTestId('sheet-done')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('sheet-back'))
+    expect(jumped).toEqual([0])
+  })
+})

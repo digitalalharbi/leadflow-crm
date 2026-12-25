@@ -56,12 +56,12 @@ test.describe('Dynamic access', () => {
     await expect(page.getByTestId('icon-rail')).toBeVisible()
     await expect(page.getByTestId('funnel-card')).toHaveCount(0)
     await page.goto('/campaigns')
-    await expect(page).not.toHaveURL(/\/campaigns/)
+    await expect(page.getByTestId('route-blocked')).toHaveAttribute('data-from', '/campaigns')
   })
 
   test('a person who is not an admin is not offered the builder', async ({ page }) => {
     await authenticateAs(page, ALPHA.finance.email)
     await page.goto('/access')
-    await expect(page).not.toHaveURL(/\/access/)
+    await expect(page.getByTestId('route-blocked')).toHaveAttribute('data-from', '/access')
   })
 })

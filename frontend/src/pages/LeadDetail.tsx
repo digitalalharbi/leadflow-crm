@@ -31,7 +31,8 @@ import { HandoffBriefCard } from '@/components/lead/HandoffBriefCard'
 import { IntelligenceStrip } from '@/components/lead/IntelligenceStrip'
 import { JourneyTimeline } from '@/components/lead/JourneyTimeline'
 import { LeadFiles } from '@/components/leads/LeadFiles'
-import { LeadTasks } from '@/components/leads/LeadTasks'
+import { LeadNotesBoard } from '@/components/lead/LeadNotesBoard'
+import { LeadWorkBoard } from '@/components/lead/LeadWorkBoard'
 import { AutomationTrace } from '@/components/leads/AutomationTrace'
 import { ScoreRing } from '@/components/leads/ScoreRing'
 import { ChartCard, LeadJourney, buildJourney, humaniseDuration, platformColor } from '@/components/charts'
@@ -45,8 +46,7 @@ import { StageTrack } from '@/components/lead/StageTrack'
 import { NextActionBanner } from '@/components/lead/NextActionBanner'
 import { SlaRing } from '@/components/leads/SlaRing'
 import { AppointmentDialog } from '@/components/lead/AppointmentDialog'
-import { OpportunityCard } from '@/components/lead/OpportunityCard'
-import { AppointmentsPanel, CallsPanel, SourceChain } from '@/components/lead/SidePanels'
+import { SourceChain } from '@/components/lead/SidePanels'
 import { AutomationStatus, Engagement, WhyThisLead } from '@/components/lead/WorkspaceSide'
 import { LeadFormDrawer } from '@/components/leads/LeadFormDrawer'
 
@@ -328,7 +328,7 @@ export function LeadDetailPage() {
 
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="t-page-title">{lead.full_name}</h1>
+                <h1 className="t-page-title min-w-0 truncate" title={lead.full_name}>{lead.full_name}</h1>
                 <StatusBadge status={lead.status} testId="lead-status-badge" />
                 <TemperatureBadge temperature={lead.temperature} priority={lead.is_priority} testId="lead-temperature-badge" />
                 {lead.re_engaged_count > 0 && (
@@ -397,6 +397,14 @@ export function LeadDetailPage() {
             </div>
           </div>
         </CardBody>
+
+        {/* The one thing to do lives in the same card as who and where: the clock beside it while it still runs. */}
+        {(lead.sla || (data.next_action && !['wait', 'none'].includes(data.next_action.action))) && (
+          <div className="flex items-center gap-3 border-t border-[var(--color-line)] px-4 py-3 sm:px-6" data-testid="next-strip">
+            <SlaRing sla={lead.sla} size={48} />
+            <div className="min-w-0 flex-1"><NextActionBanner action={data.next_action} onAct={actOnNext} /></div>
+          </div>
+        )}
 
         {/* The path, and the control that moves the lead along it. */}
         <div className="border-t border-[var(--color-line)] px-4 py-3 sm:px-6">
@@ -647,13 +655,6 @@ export function LeadDetailPage() {
       */}
       {can.seeAllLeads(user) && <DuplicatesBanner leadId={lead.id} onMerged={() => void queryClient.invalidateQueries({ queryKey: ['lead', id] })} />}
 
-      {/* The one thing to do, first on the screen — with the first-contact clock beside it while that still runs. */}
-      {(lead.sla || (data.next_action && !['wait', 'none'].includes(data.next_action.action))) && (
-        <div className="mb-4 flex items-center gap-3" data-testid="next-strip">
-          <SlaRing sla={lead.sla} size={48} />
-          <div className="min-w-0 flex-1"><NextActionBanner action={data.next_action} onAct={actOnNext} /></div>
-        </div>
-      )}
 
       {data.handoff && <div className="mb-4"><HandoffBriefCard brief={data.handoff} onAct={actOnNext} /></div>}
 
@@ -665,7 +666,7 @@ export function LeadDetailPage() {
             <LeadMessaging lead={lead} channel={channel} onChannel={setChannel} initialView={linkedView} />
           </div>
 
-          <OpportunityCard leadId={lead.id} version={dataUpdatedAt} />
+          <LeadWorkBoard leadId={lead.id} version={dataUpdatedAt} appointments={data.appointments} calls={data.calls} onContact={() => messagingRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })} />
 
           <Card>
             <div className="px-4 pt-4">
@@ -686,72 +687,17 @@ export function LeadDetailPage() {
             )}
           </Card>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            <CallsPanel calls={data.calls} />
-            <AppointmentsPanel appointments={data.appointments} />
-          </div>
-
           <div id="lead-files">
             <LeadFiles lead={lead} />
           </div>
 
-          <LeadTasks leadId={lead.id} />
-
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card>
-              <CardHeader
-                title={t('leads.notes')}
-                action={
-                  <Button size="sm" variant="ghost" icon={<StickyNote className="size-4" />} onClick={() => setNoteOpen(true)}>
-                    {t('leads.addNote')}
-                  </Button>
-                }
-              />
-              {notes.length === 0 ? (
-                <p className="px-5 py-6 text-center text-[0.9375rem] text-[var(--color-ink-muted)]">
-                  {t('leads.noNotes')}
-                </p>
-              ) : (
-                <CardBody>
-                  <ul className="space-y-2.5" data-testid="notes-list">
-                    {notes.map((entry) => (
-                      <li key={entry.id} className="rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] p-3">
-                        <p className="text-[1rem] leading-relaxed whitespace-pre-wrap">{entry.body}</p>
-                        <p className="mt-1.5 text-[0.875rem] text-[var(--color-ink-subtle)]">
-                          {entry.user?.name} · {formatRelative(entry.created_at, i18n.language)}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                </CardBody>
-              )}
-            </Card>
-
-            <DetailCard title={t('followUps.title')}>
-              <Row
-                label={t('leads.nextFollowUp')}
-                value={lead.next_follow_up_at ? formatDateTime(lead.next_follow_up_at, i18n.language) : null}
-                danger={lead.is_overdue}
-              />
-              {followUps.filter((f) => f.status === 'pending').length > 0 && (
-                <ul className="mt-2 space-y-1.5 border-t border-[var(--color-border)] pt-2">
-                  {followUps
-                    .filter((f) => f.status === 'pending')
-                    .map((followUp) => (
-                      <li key={followUp.id} className="text-[0.9375rem]">
-                        <span className={followUp.is_overdue ? 'text-[var(--color-status-lost)]' : undefined}>
-                          {formatDateTime(followUp.due_at, i18n.language)}
-                        </span>
-                        {followUp.note && (
-                          <p className="text-[0.875rem] text-[var(--color-ink-muted)]">{followUp.note}</p>
-                        )}
-                      </li>
-                    ))}
-                </ul>
-              )}
-            </DetailCard>
-
-          </div>
+          <LeadNotesBoard
+            notes={notes}
+            followUps={followUps}
+            nextFollowUpAt={lead.next_follow_up_at}
+            overdue={Boolean(lead.is_overdue)}
+            onAddNote={() => setNoteOpen(true)}
+          />
         </div>
 
         <div className="space-y-4">
@@ -1035,7 +981,7 @@ function Fact({ label, value, dot }: { label: string; value: string; dot?: strin
     <div className="flex min-w-0 items-center gap-1.5">
       {dot && <span className="size-2 shrink-0 rounded-full" style={{ background: dot }} aria-hidden />}
       <dt className="sr-only">{label}</dt>
-      <dd className="t-caption truncate text-[0.9375rem]">{value}</dd>
+      <dd className="t-caption truncate text-[0.9375rem]" title={value}>{value}</dd>
     </div>
   )
 }

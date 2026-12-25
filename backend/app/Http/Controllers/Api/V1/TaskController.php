@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\Leads\ActivityLogger;
 use App\Services\Work\TaskVisibility;
 use App\Support\ApiResponse;
+use App\Support\WorkspaceDay;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -44,7 +45,7 @@ class TaskController extends Controller
             $query->whereHas('lead', fn ($q) => $q->where('uuid', $data['lead']));
         }
 
-        $end = now()->endOfDay();
+        $end = WorkspaceDay::end();
 
         match ($data['bucket'] ?? 'open') {
             'overdue' => $query->where('status', 'open')->where('due_at', '<', now()),

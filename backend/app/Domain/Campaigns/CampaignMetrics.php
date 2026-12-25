@@ -142,6 +142,7 @@ class CampaignMetrics
         $interested = $sum('interested');
         $visits = $sum('visits');
         $reservations = $sum('reservations');
+        $opportunities = $sum('opportunities');
         $won = $sum('won');
         $revenue = $sum('revenue');
 
@@ -155,6 +156,7 @@ class CampaignMetrics
             'interested' => $interested,
             'visits' => $visits,
             'reservations' => $reservations,
+            'opportunities' => $opportunities,
             'appointments' => $sum('appointments'),
             'won' => $won,
             'revenue' => round($revenue, 2),
@@ -163,6 +165,7 @@ class CampaignMetrics
             'cost_per_interested' => $costable && $interested > 0 ? round($spend / $interested, 2) : null,
             'cost_per_visit' => $costable && $visits > 0 ? round($spend / $visits, 2) : null,
             'cost_per_reservation' => $costable && $reservations > 0 ? round($spend / $reservations, 2) : null,
+            'cost_per_opportunity' => $costable && $opportunities > 0 ? round($spend / $opportunities, 2) : null,
             'cpa' => $costable && $won > 0 ? round($spend / $won, 2) : null,
             'cac' => $costable && $won > 0 ? round($spend / $won, 2) : null,
             'roas' => $costable && ($won === 0 || $revenue > 0) ? round($revenue / $spend, 2) : null,
@@ -358,12 +361,13 @@ class CampaignMetrics
                  count(*) filter (where %7\$s) as visits,
                  count(*) filter (where %8\$s) as reservations,
                  count(*) filter (where %9\$s) as appointments,
+                 count(*) filter (where %10\$s) as opportunities,
                  count(*) filter (where status = '%3\$s') as won,
                  count(*) filter (where (%4\$s) in ('cold', 'new')) as cold,
                  count(*) filter (where (%4\$s) in ('hot', 'priority')) as hot,
                  coalesce(sum(deal_value_minor) filter (where status = '%3\$s'), 0) as revenue_minor",
                 $invalid, $replied, $won, LeadClassification::sql('leads'),
-                $stage['qualified'], $stage['interested'], $stage['visit'], $stage['reservation'], $stage['booked'],
+                $stage['qualified'], $stage['interested'], $stage['visit'], $stage['reservation'], $stage['booked'], $stage['opportunity'],
             ));
     }
 
@@ -378,6 +382,7 @@ class CampaignMetrics
             'visits' => (int) $row->visits,
             'reservations' => (int) $row->reservations,
             'appointments' => (int) $row->appointments,
+            'opportunities' => (int) $row->opportunities,
             'won' => (int) $row->won,
             'cold' => (int) $row->cold,
             'hot' => (int) $row->hot,
@@ -395,7 +400,7 @@ class CampaignMetrics
 
     private function emptyCrm(): array
     {
-        return ['leads' => 0, 'valid' => 0, 'engaged' => 0, 'qualified' => 0, 'interested' => 0, 'visits' => 0, 'reservations' => 0, 'appointments' => 0, 'won' => 0, 'cold' => 0, 'hot' => 0, 'revenue' => 0.0, '_revenue_minor' => 0];
+        return ['leads' => 0, 'valid' => 0, 'engaged' => 0, 'qualified' => 0, 'interested' => 0, 'visits' => 0, 'reservations' => 0, 'appointments' => 0, 'opportunities' => 0, 'won' => 0, 'cold' => 0, 'hot' => 0, 'revenue' => 0.0, '_revenue_minor' => 0];
     }
 
     /** @return array<string, array{minor:int, currency:?string, mixed_currency:bool}> keyed "platform|name" */
@@ -436,6 +441,8 @@ class CampaignMetrics
             // nothing is the finding itself, and the leads column says so.
             'cpql' => $per($crm['qualified']),
             'cost_per_appointment' => $per($crm['appointments']),
+            // What one opportunity (qualified or past it, not lost) cost: null without real spend, never the whole spend.
+            'cost_per_opportunity' => $per($crm['opportunities']),
             // What it cost to get one person to each step the business cares about.
             'cost_per_interested' => $per($crm['interested']),
             'cost_per_visit' => $per($crm['visits']),

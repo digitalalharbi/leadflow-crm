@@ -222,6 +222,8 @@ export const can = {
   manageTenant: (user: User | null) => hasPermission(user, 'settings.edit'),
   /** Reads leads beyond their own (everyone but a sales rep; project scope narrows the rest on the server). */
   seeAllLeads: (user: User | null) => (user?.permissions ? user.role !== 'sales' && hasPermission(user, 'leads.view') : user?.role === 'admin' || user?.role === 'manager'),
+  /** May write, install or test the saved messages: a manager's job on the server (MessageTemplatePolicy), so a person who only reads them is not offered the buttons. */
+  editMessages: (user: User | null) => can.seeAllLeads(user) && hasPermission(user, 'leads.create'),
   assignLeads: (user: User | null) => hasPermission(user, 'leads.execute') && user?.role !== 'sales',
   manageProjects: (user: User | null) => hasPermission(user, 'projects.edit'),
   manageUsers: (user: User | null) => hasPermission(user, 'users.edit'),

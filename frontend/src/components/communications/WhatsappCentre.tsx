@@ -11,6 +11,7 @@ import { BoardCard, BoardGrid, Skeleton, buttonClasses } from '@/components/ui'
 import { fetchChannels } from '@/features/communications'
 import { fetchWhatsappSettings } from '@/features/conversations'
 import { ApiError } from '@/lib/api'
+import { NoAccessNote } from '@/components/whatsapp/NoAccessNote'
 
 /**
  * WhatsApp as one place: where the channel stands (the server's own state), the rules a send meets and why a template
@@ -46,7 +47,10 @@ export function WhatsappCentre() {
           {settings.data && !hidden ? (
             <ChannelStateStrip state={settings.data.channel_state ?? 'not_configured'} last4={settings.data.wsla_token_last4} hasToken={settings.data.has_wsla_token} />
           ) : (
-            <p className="text-sm text-[var(--color-ink-muted)]">{t(`channels.state.${wa.state}`)}</p>
+            <div className="space-y-2">
+              <p className="text-sm text-[var(--color-ink-muted)]">{t(`channels.state.${wa.state}`)}</p>
+              {hidden && <NoAccessNote what={t('whatsapp.settingsName')} testId="wa-settings-no-access" />}
+            </div>
           )}
         </section>
       )}

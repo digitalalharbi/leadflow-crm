@@ -55,3 +55,11 @@ own DB, `php artisan serve --port 87xx`, `VITE_PROXY_TARGET=... npx vite --port 
 - `tab-{light,dark}-emails-tab-{studio,campaigns,library,gallery,log}-{320,390}.png` (full page, Arabic). Measured: overflow 0, no target under 24px, no ellipsis without a title (the studio template chips keep the title on the inner span, which the clip test pins; the measure flags the button but hover shows the full name).
 - Email log: counts that did not arrive show a dash (were 0), rows with no subject/name/address show dashes; `EmailLog.test.tsx`.
 - `RenderBoundary.test.tsx` also proves the menu stays alive when a page throws and the next page is not trapped.
+
+## Update 7 — routes audit, SLA and approvals chips (feat/radical2-messaging-m6f, stacked on #680)
+
+- Audit by reading the routes and the policies, with a server test each (`MessagingRoutesPermissionsTest`): test-send and campaign create/approve/cancel/steps/resend are refused for a person who only holds `automation.view`; `/integrations/whatsapp/*` is admin-only by policy (credentials), so it is NOT widened. The screens now say so (`NoAccessNote`) instead of an empty gap, and the write buttons (campaigns, test send) are disabled with the reason.
+- New chips on the inbox strip: `soon` (waited half the late limit, not late yet; its own list, count equals list) and an approvals chip (managers only, opens the approvals tab).
+- Found and fixed: the inbox pills used `--color-brand`/`--color-surface-2`/`--color-ink-2`, which do not exist, so the selected chip had no background (also the unread dot and the assign button). Now `--brand` / `--color-chrome-fill`.
+- Screenshots `m6f-light-*-390/320.png`: overflow 0, no touch target under 24px.
+- Status: IMPLEMENTED_NOT_VERIFIED. Not run: WebKit, E2E, a signed-in look at the real workspaces.

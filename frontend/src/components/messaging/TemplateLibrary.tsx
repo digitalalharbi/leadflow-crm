@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Mail, MessageCircle, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { can, useAuth } from '@/stores/auth'
 import { Button, Card, CardBody, ErrorState, Skeleton } from '@/components/ui'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
@@ -17,6 +18,7 @@ import { VariableBar } from './VariableBar'
  */
 export function TemplateLibrary({ only }: { only?: 'whatsapp' | 'email' } = {}) {
   const { t } = useTranslation()
+  const editable = can.editMessages(useAuth((s) => s.user))
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
   const queryClient = useQueryClient()
@@ -48,7 +50,7 @@ export function TemplateLibrary({ only }: { only?: 'whatsapp' | 'email' } = {}) 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <ChoiceChips label={t('messaging.library.stage')} value={stage} onChange={setStage} testId="library-stage" options={[{ key: 'all', label: t('studio.all') }, ...STAGES.map((s) => ({ key: s, label: t(`messaging.stage.${s}`) }))]} />
         {!only && <ChoiceChips label={t('messaging.channel')} value={channel} onChange={setChannel} tone="soft" testId="library-channel" options={[{ key: 'all', label: t('studio.all') }, { key: 'whatsapp', label: t('messaging.whatsapp') }, { key: 'email', label: t('messaging.email') }]} />}
-        <Button size="sm" variant="outline" className="ms-auto" icon={<Plus className="size-4" />} disabled={missing.length === 0} loading={install.isPending} onClick={() => install.mutate(missing)} data-testid="library-add-all">
+        <Button size="sm" variant="outline" className="ms-auto" icon={<Plus className="size-4" />} disabled={!editable || missing.length === 0} title={editable ? undefined : t('studio.readOnly')} loading={install.isPending} onClick={() => install.mutate(missing)} data-testid="library-add-all">
           {t('messaging.library.addShown', { n: missing.length })}
         </Button>
       </div>
@@ -57,7 +59,7 @@ export function TemplateLibrary({ only }: { only?: 'whatsapp' | 'email' } = {}) 
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="library-grid">
         {shown.map((entry) => (
-          <LibraryCard key={entry.key} entry={entry} values={values} busy={install.isPending} onAdd={() => install.mutate([entry.key])} />
+          <LibraryCard key={entry.key} entry={entry} values={values} busy={install.isPending || !editable} onAdd={() => install.mutate([entry.key])} />
         ))}
       </div>
     </div>

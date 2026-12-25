@@ -11,6 +11,7 @@ import { startPwa } from '@/pwa/register'
 import '@/i18n'
 import '@/fonts'
 import '@/index.css'
+import { installFullTextOnHover } from '@/lib/fullTextOnHover'
 
 /*
  * Before React mounts, so the first paint is already the right theme. A flash
@@ -46,6 +47,8 @@ setMfaRequiredHandler(() => {
 setSubscriptionClosedHandler((state) => {
   useAuth.getState().closeSubscription(state as never)
 })
+
+installFullTextOnHover()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

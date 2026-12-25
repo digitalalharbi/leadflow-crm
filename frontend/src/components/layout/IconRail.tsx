@@ -43,7 +43,7 @@ export function IconRail() {
       className={cn(
         'hidden shrink-0 flex-col gap-2 self-start lg:flex print:hidden',
         // With names it is taller than a laptop screen, so it scrolls on its own and the page does not.
-        expanded ? 'rail-expanded sticky top-20 max-h-[calc(100dvh-6rem)] w-[12.5rem] overflow-y-auto' : 'w-[3.5rem]',
+        expanded ? 'rail-expanded sticky top-20 max-h-[calc(100dvh-8.5rem)] w-[12.5rem] overflow-y-auto' : 'w-[3.5rem]',
       )}
       data-testid="icon-rail"
     >

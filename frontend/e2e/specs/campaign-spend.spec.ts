@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { ALPHA } from '../fixtures/data'
-import { signInAs } from '../fixtures/pages'
+import { openReportTab, signInAs } from '../fixtures/pages'
 import { resetFixtures } from '../fixtures/seed'
 import { choose } from '../fixtures/choose'
 
@@ -18,7 +18,7 @@ test.describe('إنفاق الحملات — campaign spend', () => {
   test.beforeEach(async ({ page }) => {
     await signInAs(page, ALPHA.admin.email)
     await page.goto('/reports')
-    await page.getByRole('button', { name: 'الحملات' }).click()
+    await openReportTab(page, 'campaigns')
   })
 
   /**

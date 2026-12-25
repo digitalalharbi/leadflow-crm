@@ -91,7 +91,8 @@ export function useNavigation(): Navigation {
         // Overdue count sits next to "Follow-ups" — it is the number that should
         // pull a rep back into the app.
         ...item('/tasks', 'nav.tasks', ListChecks, 'leads.execute'),
-        ...item('/follow-ups', 'nav.followUps', CalendarClock, 'leads.view', { badge: (counts?.overdue ?? 0) + (counts?.today ?? 0) }),
+        // Working a follow-up needs `leads.execute`: finance may read leads and has nothing to work here.
+        ...item('/follow-ups', 'nav.followUps', CalendarClock, 'leads.execute', { badge: (counts?.overdue ?? 0) + (counts?.today ?? 0) }),
       ],
     },
     {

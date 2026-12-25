@@ -116,6 +116,8 @@ test.describe('الرسوم البيانية — charts', () => {
    * VelocityChart.test.tsx; what belongs here is that real data arrives.
    */
   test('every step of the velocity chart carries a median', async ({ page }) => {
+    await page.getByTestId('tab-performance').click()
+    await page.getByTestId('analytics-view-speed').click()
     const steps = page.getByTestId('analytics-board').getByTestId('velocity-steps')
 
     await expect(steps).toBeVisible()

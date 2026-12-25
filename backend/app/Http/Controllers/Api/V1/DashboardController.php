@@ -187,21 +187,23 @@ class DashboardController extends Controller
      * alias table (snap, facebook, instagram, ...), so the two screens cannot disagree about "Snapchat" because one
      * spelled it differently.
      *
-     * @return list<array{key:string,count:int}>
+     * @return list<array{key:string,count:int,values:list<string>}> `values` are the spellings behind the count, so its link opens exactly those leads
      */
     private function sourceCount(Builder $query, int $limit = 10): array
     {
         $totals = [];
+        $values = [];
 
         $query->reorder()->selectRaw('leads.platform as platform, count(*) as aggregate')->whereNotNull('leads.platform')->groupBy('leads.platform')->get()
-            ->each(function ($row) use (&$totals) {
+            ->each(function ($row) use (&$totals, &$values) {
                 $key = PlatformCapabilities::sourceOf($row->platform) ?? (string) $row->platform;
                 $totals[$key] = ($totals[$key] ?? 0) + (int) $row->aggregate;
+                $values[$key][] = (string) $row->platform;
             });
 
         arsort($totals);
 
-        return collect($totals)->take($limit)->map(fn ($count, $key) => ['key' => (string) $key, 'count' => $count])->values()->all();
+        return collect($totals)->take($limit)->map(fn ($count, $key) => ['key' => (string) $key, 'count' => $count, 'values' => $values[$key]])->values()->all();
     }
 
     private function groupCount(Builder $query, string $column, int $limit = 10): array

@@ -46,13 +46,13 @@ export function FunnelBoard({ stages, sources, activeSource = '', onSourceChange
       <div className="grid gap-2 sm:grid-cols-2">
         <div className="flex min-w-0 items-center gap-2 rounded-xl bg-[var(--brand-soft)] px-3 py-2" data-testid="funnel-overall">
           <Gauge className="size-4 shrink-0 text-[var(--brand-text)]" aria-hidden />
-          <span className="t-caption min-w-0 truncate">{t('boards.overall')}</span>
+          <span className="t-caption min-w-0 truncate" title={t('boards.overall')}>{t('boards.overall')}</span>
           <Hint text={t('boards.overallHint')} />
           <span className="ms-auto text-[1.25rem] font-bold tabular-nums" dir="ltr">{rate === null ? '—' : `${rate < 10 ? rate.toFixed(1) : Math.round(rate)}%`}</span>
         </div>
         <div className="flex min-w-0 items-center gap-2 rounded-xl bg-[color-mix(in_srgb,var(--color-danger)_9%,transparent)] px-3 py-2" data-testid="funnel-leak">
           <Filter className="size-4 shrink-0 text-[var(--color-danger)]" aria-hidden />
-          <span className="t-caption min-w-0 truncate">{t('boards.leak')}</span>
+          <span className="t-caption min-w-0 truncate" title={t('boards.leak')}>{t('boards.leak')}</span>
           <Hint text={t('boards.leakHint')} />
           {leak ? (
             <span className="ms-auto flex min-w-0 items-center gap-1.5">

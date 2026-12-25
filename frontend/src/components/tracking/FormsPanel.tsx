@@ -4,13 +4,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, ExternalLink, Eye, FilePlus2, Link2, Pencil, Users2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { OptionChips } from '@/components/boards/FilterChips'
-import { Button, EmptyState, ErrorState, MetricPill, Skeleton } from '@/components/ui'
+import { Button, CompactList, CompactRow, EmptyState, ErrorState, MetricPill, Skeleton } from '@/components/ui'
 import { FormThumb } from '@/components/forms/FormThumb'
 import { NewFormDialog } from '@/components/forms/builder/NewFormDialog'
 import { JourneyBoard } from '@/components/forms/builder/JourneyBoard'
 import { duplicateForm, fetchForms } from '@/features/hub'
 import { useApiError } from '@/hooks/useApiError'
-import { askedFields, formState, type FormState } from '@/lib/formState'
+import { askedFields, FORM_TONE, formState, type FormState } from '@/lib/formState'
 import { useUi } from '@/stores/ui'
 import { Hint } from '@/components/boards/Hint'
 
@@ -58,39 +58,42 @@ export function FormsPanel({ canEdit }: { canEdit: boolean }) {
       {isLoading ? <Skeleton className="h-40" /> : isError ? <ErrorState onRetry={() => void refetch()} /> : forms.length === 0 ? (
         <EmptyState title={t('hub.forms.emptyTitle')} body={t('hub.forms.emptyBody')} next={canEdit ? { label: t('hub.forms.new'), onClick: () => setCreating(true), testId: 'new-form-empty' } : undefined} />
       ) : (
-        <div className="min-w-0 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-1" data-testid="form-list">
+        <CompactList testId="form-list">
           {shown.map((f) => {
             const state = formState(f)
             const live = f.status === 'published' && f.public_path
             const stateWord = state === 'live' && f.published_version ? t('hub.builder.liveVersion', { n: f.published_version.version }) : t(`hub.forms.state.${state}`)
 
             return (
-              <div key={f.id} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-[var(--color-line)] px-2 py-2 last:border-b-0" data-testid={`form-${f.id}`} title={t(`hub.forms.next.${state}`)}>
-                <span className="w-9 shrink-0"><FormThumb form={f} compact /></span>
-                <span className="min-w-[8rem] flex-1 basis-40" data-testid={`form-card-${f.id}`}>
-                  <span className="block truncate text-sm font-semibold" title={f.name}>{f.name}</span>
-                  <span className="flex min-w-0 items-center gap-1.5">
-                    <span data-testid={`form-status-${f.id}`} data-state={state} className="shrink-0 text-[0.75rem] font-bold">{stateWord}</span>
-                    <span className="truncate t-caption" title={t(`hub.forms.next.${state}`)}>{f.project?.name ?? t(`hub.forms.next.${state}`)}</span>
+              <CompactRow
+                key={f.id}
+                testId={`form-${f.id}`}
+                title={f.name}
+                subtitle={f.project?.name ?? t(`hub.forms.next.${state}`)}
+                tone={FORM_TONE[state]}
+                mark={`${stateWord} — ${t(`hub.forms.next.${state}`)}`}
+                onOpen={() => navigate(`/tracking/forms/${f.id}`)}
+                action={(
+                  <span className="flex shrink-0 items-center gap-1">
+                    <button type="button" className={iconBtn} onClick={() => navigate(`/tracking/forms/${f.id}`)} title={t('hub.forms.edit')} aria-label={t('hub.forms.edit')} data-testid={`open-form-${f.id}`}><Pencil className="size-4" aria-hidden /></button>
+                    <button type="button" className={iconBtn} onClick={() => navigate(`/tracking/forms/${f.id}?pane=preview`)} title={t('share.preview')} aria-label={t('share.preview')} data-testid={`preview-form-${f.id}`}><Eye className="size-4" aria-hidden /></button>
+                    {live && <button type="button" className={iconBtn} onClick={() => void copyLink(f.public_path as string)} title={t('hub.forms.copyLink')} aria-label={t('hub.forms.copyLink')} data-testid={`copy-form-link-${f.id}`}><Link2 className="size-4" aria-hidden /></button>}
+                    {live && <a href={f.public_path as string} target="_blank" rel="noopener noreferrer" className={iconBtn} title={t('hub.forms.viewLive')} aria-label={t('hub.forms.viewLive')} data-testid={`view-form-${f.id}`}><ExternalLink className="size-4" aria-hidden /></a>}
+                    {canEdit && <button type="button" className={iconBtn} disabled={copy.isPending && copy.variables === f.id} onClick={() => copy.mutate(f.id)} title={t('hub.builder.duplicateForm')} aria-label={t('hub.builder.duplicateForm')} data-testid={`duplicate-form-${f.id}`}><Copy className="size-4" aria-hidden /></button>}
                   </span>
-                </span>
-                <span className="flex shrink-0 flex-wrap items-center gap-1">
+                )}
+              >
+                <span className="flex shrink-0 items-center gap-1">
+                  <span className="w-7 shrink-0"><FormThumb form={f} compact /></span>
+                  <span data-testid={`form-status-${f.id}`} data-state={state} className="sr-only">{stateWord}</span>
                   <MetricPill label={t('hub.forms.questions')} value={askedFields(f).length} />
-                  {f.steps > 1 && <MetricPill label={t('hub.forms.steps')} value={f.steps} />}
                   <MetricPill icon={Link2} label={t('hub.forms.links')} value={f.links_count ?? 0} />
                   {f.leads_count != null && <span className="inline-flex items-center gap-1 text-[0.8125rem] font-semibold text-[var(--color-ink-muted)]" data-testid={`form-leads-${f.id}`}><Users2 className="size-3.5" aria-hidden />{t('hub.forms.leadCount', { n: f.leads_count })}</span>}
                 </span>
-                <span className="ms-auto flex shrink-0 items-center gap-1">
-                  <button type="button" className={iconBtn} onClick={() => navigate(`/tracking/forms/${f.id}`)} title={t('hub.forms.edit')} aria-label={t('hub.forms.edit')} data-testid={`open-form-${f.id}`}><Pencil className="size-4" aria-hidden /></button>
-                  <button type="button" className={iconBtn} onClick={() => navigate(`/tracking/forms/${f.id}?pane=preview`)} title={t('share.preview')} aria-label={t('share.preview')} data-testid={`preview-form-${f.id}`}><Eye className="size-4" aria-hidden /></button>
-                  {live && <button type="button" className={iconBtn} onClick={() => void copyLink(f.public_path as string)} title={t('hub.forms.copyLink')} aria-label={t('hub.forms.copyLink')} data-testid={`copy-form-link-${f.id}`}><Link2 className="size-4" aria-hidden /></button>}
-                  {live && <a href={f.public_path as string} target="_blank" rel="noopener noreferrer" className={iconBtn} title={t('hub.forms.viewLive')} aria-label={t('hub.forms.viewLive')} data-testid={`view-form-${f.id}`}><ExternalLink className="size-4" aria-hidden /></a>}
-                  {canEdit && <button type="button" className={iconBtn} disabled={copy.isPending && copy.variables === f.id} onClick={() => copy.mutate(f.id)} title={t('hub.builder.duplicateForm')} aria-label={t('hub.builder.duplicateForm')} data-testid={`duplicate-form-${f.id}`}><Copy className="size-4" aria-hidden /></button>}
-                </span>
-              </div>
+              </CompactRow>
             )
           })}
-        </div>
+        </CompactList>
       )}
       {forms.length > 0 && <JourneyBoard groups={['page', 'campaign', 'source', 'device', 'day']} />}
       <NewFormDialog open={creating} onClose={() => setCreating(false)} onCreated={(id) => { setCreating(false); void queryClient.invalidateQueries({ queryKey: ['landing-forms'] }); navigate(`/tracking/forms/${id}`) }} />

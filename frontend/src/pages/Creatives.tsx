@@ -5,7 +5,6 @@ import {
   ArrowLeft, ArrowRight, CirclePause, Copy, Ellipsis, Film, Image as ImageIcon, LayoutGrid, MessageSquareQuote, Replace, Shuffle, Sparkles, Type, Waves,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { TONE_TINT } from '@/components/visual/tones'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, Drawer, EmptyState, PageHeader, Skeleton, Textarea } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
@@ -96,7 +95,7 @@ export function CreativesPage() {
         <VerdictStrip rows={data.creatives} />
         <div className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-2.5" data-testid="creative-grid">
           {data.creatives.map((c) => (
-            <CreativeCard key={c.id} row={c} currency={data.currency} onDrafts={() => setDraftsFor(c)} onAsk={(kind) => setAsk({ ad: c, kind })} />
+            <CreativeCard key={c.id} row={c} onDrafts={() => setDraftsFor(c)} onAsk={(kind) => setAsk({ ad: c, kind })} />
           ))}
         </div>
         </div>
@@ -108,11 +107,10 @@ export function CreativesPage() {
   )
 }
 
-function CreativeCard({ row, currency, onDrafts, onAsk }: { row: CreativeRow; currency: string; onDrafts: () => void; onAsk: (kind: 'pause' | 'duplicate' | 'replace') => void }) {
+function CreativeCard({ row, onDrafts, onAsk }: { row: CreativeRow; onDrafts: () => void; onAsk: (kind: 'pause' | 'duplicate' | 'replace') => void }) {
   const { t, i18n } = useTranslation()
   const Format = FORMAT_ICON[row.creative?.format ?? ''] ?? Type
   const status = STATUS[row.status]
-  const money = (v: number | null) => formatMoneyCompact(v, currency, i18n.language)
   const tired = row.fatigue !== null && row.fatigue >= 30
   const [more, setMore] = useState(false)
 

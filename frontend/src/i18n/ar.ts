@@ -3195,6 +3195,10 @@ export default {
   },
 
   marketingSales: {
+    qualityTitle: 'جودة المصدر',
+    noisy: 'يجلب غير مؤهلين',
+    lost: 'ضاع',
+    reason: { unspecified: 'بلا سبب' },
     sourceTitle: 'حسب مصدر العميل',
     sourceHint: 'كل عميل حسب المنصة التي جاء منها — متاح دائماً، دون ربط حسابات إعلانية.',
     unknownSource: 'مصدر غير معروف',

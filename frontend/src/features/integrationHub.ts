@@ -44,6 +44,8 @@ export interface HubChannel {
   sync?: { last_success_at: string | null; last_attempt_at: string | null; reason: string | null; actor: 'owner' | 'admin' | null; unresolved_rows: number; consecutive_failures: number } | null
   /** Email only: whether a customer's reply can come back at all (own mailbox or an inbound address). */
   receive?: { possible: boolean; via: string | null } | null
+  /** The one thing recommended, in the shape of a recommended action (signal, reason, action, who, sensitive); null when nothing is wrong. */
+  recommended?: { signal_kind: string; signal_ref: string; action: 'retry_sync' | 'reconnect_channel' | 'fix_channel'; reason: string; owner_role: string | null; sensitive: boolean } | null
   send_down?: { group: string; actor: 'owner' | 'admin' | 'rep' | 'none' | null; failures: number; since: string | null; holds: { rules: number; campaigns: number } } | null
 }
 

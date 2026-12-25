@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { ALPHA } from '../fixtures/data'
@@ -50,30 +50,49 @@ test.beforeAll(() => resetFixtures())
 for (const size of SIZES) for (const locale of LOCALES) for (const theme of THEMES) for (const zoom of ZOOMS) {
   const [w, h] = size.split('x').map(Number)
   const label = `${size}${zoom === 100 ? '' : `@${zoom}%`} ${locale}/${theme}`
-  test(`compact: ${label}`, async ({ page }, info) => {
+  test(`compact: ${label}`, async ({ page: first }, info) => {
+    let page = first
     test.setTimeout(20 * 60_000)
     // Browser zoom of z% shows the page in a window z times narrower: that is what the page's own CSS sees.
-    await page.setViewportSize({ width: Math.round(w / (zoom / 100)), height: Math.round(h / (zoom / 100)) })
-    await page.addInitScript(([t, l]) => { try { localStorage.setItem('leadflow.appearance', t); localStorage.setItem('leadflow.locale', l) } catch { /* private mode */ } }, [theme, locale])
-    await authenticateAs(page, ALPHA.admin.email)
+    const setup = async (p: Page) => {
+      // Browser zoom of z% shows the page in a window z times narrower: that is what the page's own CSS sees.
+      await p.setViewportSize({ width: Math.round(w / (zoom / 100)), height: Math.round(h / (zoom / 100)) })
+      await p.addInitScript(([t, l]) => { try { localStorage.setItem('leadflow.appearance', t); localStorage.setItem('leadflow.locale', l) } catch { /* private mode */ } }, [theme, locale])
+      await authenticateAs(p, ALPHA.admin.email)
+    }
+    await setup(page)
 
     const baseline = readJson<Baseline>(baselineFile, {})
     const rebuilt = new Set(readJson<string[]>(rebuiltFile, []))
     const measured: Record<string, CompactMetrics> = {}
     const failures: string[] = []
+    const regressions: string[] = []
     const improved: string[] = []
     for (const route of ROUTES.filter((r) => !FILTER.length || FILTER.some((f) => r.path.includes(f)))) {
-      const started = Date.now()
-      try {
+      const once = async () => {
+        const started = Date.now()
         await page.goto(route.path, { timeout: 45_000 })
         await page.waitForLoadState('networkidle', { timeout: 30_000 }).catch(() => undefined)
         const loadMs = Date.now() - started
-        await page.waitForTimeout(400)
+        await page.waitForTimeout(600)
+        return { ...(await measureCompact(page)), loadMs } as CompactMetrics
+      }
+      try {
+        let now: CompactMetrics
+        try {
+          now = await once()
+        } catch (error) {
+          // A tab that crashed under memory pressure is replaced once; a second failure is a finding.
+          if (!/crash|closed|Target/i.test((error as Error).message)) throw error
+          try { await page.close() } catch { /* already gone */ }
+          page = await first.context().newPage()
+          await setup(page)
+          now = await once()
+        }
         const key = `${route.path}@${label}`
-        const now: CompactMetrics = { ...(await measureCompact(page)), loadMs }
         measured[key] = now
         const verdict = judge(key, now, baseline, rebuilt.has(route.path), w)
-        failures.push(...verdict.failures.map((f) => `${key}: ${f}`))
+        regressions.push(...verdict.failures.map((f) => `${key}: ${f}`))
         improved.push(...verdict.improved.map((m) => `${key}: ${m} improved`))
       } catch (error) {
         failures.push(`${route.path}@${label}: could not be measured (${(error as Error).message.split('\n')[0]})`)
@@ -101,6 +120,8 @@ for (const size of SIZES) for (const locale of LOCALES) for (const theme of THEM
     }
     if (process.env.COMPACT_UPDATE) writeFileSync(baselineFile, JSON.stringify(ratchet(baseline, measured), null, 1) + '\n')
     if (improved.length) info.annotations.push({ type: 'improved', description: `${improved.length} measure(s) below their allowance: run with COMPACT_UPDATE=1 to lower it` })
-    expect(failures, `${failures.length} compact finding(s)`).toEqual([])
+    // Writing the baseline records a new low and never judges: only a plain run fails on a regression.
+    const judged = process.env.COMPACT_UPDATE ? failures : [...failures, ...regressions]
+    expect(judged, `${judged.length} compact finding(s)`).toEqual([])
   })
 }

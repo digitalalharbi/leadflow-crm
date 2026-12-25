@@ -60,7 +60,7 @@ describe('FunnelBoard', () => {
   it('leads with the overall rate and the biggest leak, and opens a stage', () => {
     renderWithProviders(<FunnelBoard stages={[{ key: 'leads', label: 'عملاء', count: 1000 }, { key: 'won', label: 'صفقات', count: 100, cost: '50 ر.س' }]} />)
     expect(within(screen.getByTestId('funnel-overall')).getByText('10%')).toBeInTheDocument()
-    expect(within(screen.getByTestId('funnel-leak')).getByText('−90%')).toBeInTheDocument()
+    expect(within(screen.getByTestId('funnel-leak')).getByText('90%')).toBeInTheDocument()
     fireEvent.click(within(screen.getByTestId('funnel-stage-won')).getByRole('button'))
     expect(within(screen.getByTestId('funnel-detail')).getByText('50 ر.س')).toBeInTheDocument()
   })

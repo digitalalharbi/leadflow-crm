@@ -2818,6 +2818,7 @@ export default {
     emptyCompleted: 'ما فيه متابعات مكتملة.',
     created: 'تم تحديد المتابعة.',
     completedMsg: 'تم إتمام المتابعة.',
+    bulkPage: 'أجّل هذي الصفحة ({{count}})', bulkDone: 'تم تأجيل {{count}} متابعة.',
   },
   classification: {
     new: 'جديد', cold: 'اهتمام منخفض', warm: 'اهتمام متوسط', hot: 'اهتمام مرتفع', priority: 'أولوية', qualified: 'مؤهل', unqualified: 'غير مؤهل',

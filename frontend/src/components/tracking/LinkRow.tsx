@@ -46,14 +46,14 @@ export function LinkRow({ link, spark, actions, canEdit, ahead }: { link: Tracki
     <div data-testid={`link-${link.token}`} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-[var(--color-line)] px-2 py-2 last:border-b-0" title={decision}>
       <span className={cn('size-2.5 shrink-0 rounded-full', TONE_DOT[tone] ?? TONE_DOT.neutral)} aria-hidden />
       {Icon && <Icon className="size-4 shrink-0" style={{ color }} aria-hidden />}
-      <span className="min-w-[8rem] flex-1 basis-40" data-testid={`link-${link.token}-what`}>
+      <span className="min-w-[8rem] flex-1 basis-40">
         <span className="block truncate text-sm font-semibold" title={link.name}>{link.name}</span>
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="truncate t-caption" title={sub}>{sub || '—'}</span>
           <span data-testid={`link-state-${link.token}`} data-state={state} className="shrink-0 text-[0.75rem] font-bold">{t(`linkCentre.centre.state.${state}`)}</span>
         </span>
       </span>
-      <span className="flex shrink-0 flex-wrap items-center gap-1">
+      <span className="flex shrink-0 flex-wrap items-center gap-1" data-testid={`link-${link.token}-what`}>
         <MetricPill label={wa ? t('linkCentre.centre.waClicks') : t('tracking.stat.clicks')} value={formatNumber(link.stats.clicks, i18n.language)} />
         <MetricPill label={t('tracking.stat.leads')} value={formatNumber(link.stats.leads, i18n.language)} />
         <MetricPill label={t('linkCentre.centre.rate')} value={rate === null ? null : `${rate < 10 ? rate.toFixed(1) : Math.round(rate)}%`} />

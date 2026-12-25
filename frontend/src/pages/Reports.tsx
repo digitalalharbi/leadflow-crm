@@ -248,7 +248,7 @@ export function ReportsPage() {
         </div>
       </Card>
 
-      {tab !== 'share' && <ConclusionsStrip filters={boardFilters} enabled={can.has(user, 'analytics.view')} />}
+      {tab !== 'share' && <ConclusionsStrip filters={boardFilters} enabled={can.has(user, 'analytics.view') && !can.external(user)} />}
 
       {tab === 'overview' && (
         <OverviewTab query={overview} before={compare ? overviewBefore.data : undefined} translateError={translateError} range={{ from: dateFrom, to: dateTo }} previous={before} />

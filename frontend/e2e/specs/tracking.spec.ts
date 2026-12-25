@@ -57,7 +57,7 @@ test.describe('Tracking links and attribution', () => {
     await expect(page.getByTestId('wizard-made')).toBeVisible()
     await page.getByTestId('wizard-done').click()
 
-    const card = page.getByTestId('link-list').locator('article', { hasText: 'إعلان ميتا — النرجس' })
+    const card = page.getByTestId('link-list').locator('li[data-testid^="link-"], div[data-testid^="link-"]').filter({ hasText: 'إعلان ميتا — النرجس' })
     await expect(card).toBeVisible()
     await expect(card.locator('[data-testid$="-what"]')).toContainText('0')
     token = (await card.getAttribute('data-testid'))!.replace('link-', '')

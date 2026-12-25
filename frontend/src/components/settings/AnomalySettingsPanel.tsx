@@ -69,7 +69,7 @@ export function AnomalySettingsPanel() {
                 key={alert.kind}
                 as="li"
                 testId={`alert-${alert.kind}`}
-                attrs={{ 'data-enabled': alert.enabled }}
+                attrs={{ 'data-enabled': String(alert.enabled) }}
                 tone={alert.enabled ? 'brand' : 'neutral'}
                 icon={alert.enabled ? BellRing : BellOff}
                 title={t(`anomalySettings.kind.${alert.kind}`)}

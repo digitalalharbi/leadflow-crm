@@ -31,7 +31,7 @@ import { HandoffBriefCard } from '@/components/lead/HandoffBriefCard'
 import { IntelligenceStrip } from '@/components/lead/IntelligenceStrip'
 import { JourneyTimeline } from '@/components/lead/JourneyTimeline'
 import { LeadFiles } from '@/components/leads/LeadFiles'
-import { LeadTasks } from '@/components/leads/LeadTasks'
+import { LeadWorkBoard } from '@/components/lead/LeadWorkBoard'
 import { AutomationTrace } from '@/components/leads/AutomationTrace'
 import { ScoreRing } from '@/components/leads/ScoreRing'
 import { ChartCard, LeadJourney, buildJourney, humaniseDuration, platformColor } from '@/components/charts'
@@ -45,8 +45,7 @@ import { StageTrack } from '@/components/lead/StageTrack'
 import { NextActionBanner } from '@/components/lead/NextActionBanner'
 import { SlaRing } from '@/components/leads/SlaRing'
 import { AppointmentDialog } from '@/components/lead/AppointmentDialog'
-import { OpportunityCard } from '@/components/lead/OpportunityCard'
-import { AppointmentsPanel, CallsPanel, SourceChain } from '@/components/lead/SidePanels'
+import { SourceChain } from '@/components/lead/SidePanels'
 import { AutomationStatus, Engagement, WhyThisLead } from '@/components/lead/WorkspaceSide'
 import { LeadFormDrawer } from '@/components/leads/LeadFormDrawer'
 
@@ -666,7 +665,7 @@ export function LeadDetailPage() {
             <LeadMessaging lead={lead} channel={channel} onChannel={setChannel} initialView={linkedView} />
           </div>
 
-          <OpportunityCard leadId={lead.id} version={dataUpdatedAt} />
+          <LeadWorkBoard leadId={lead.id} version={dataUpdatedAt} appointments={data.appointments} calls={data.calls} onContact={() => messagingRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })} />
 
           <Card>
             <div className="px-4 pt-4">
@@ -687,16 +686,9 @@ export function LeadDetailPage() {
             )}
           </Card>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            <CallsPanel calls={data.calls} />
-            <AppointmentsPanel appointments={data.appointments} />
-          </div>
-
           <div id="lead-files">
             <LeadFiles lead={lead} />
           </div>
-
-          <LeadTasks leadId={lead.id} />
 
           <div className="grid gap-4 md:grid-cols-2">
             <Card>

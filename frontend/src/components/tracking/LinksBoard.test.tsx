@@ -106,6 +106,13 @@ describe('the figures open their lists, and the weakest link comes with its acti
     expect(screen.queryByTestId('weakest-fix')).not.toBeInTheDocument()
   })
 
+  it('the attention chip shows the server count over every link, not the few loaded', async () => {
+    fetchCentre.mockImplementation(() => Promise.resolve({ ...centre, states: { paused: 0, expired: 1, quiet: 300, leaky: 5, earning: 2, running: 0, attention: 306 } }))
+    renderWithProviders(<LinksBoard links={[link('b', 'tiktok', 30, 12)]} days={30} canMoney canEdit actionsFor={actions} />)
+    await waitFor(() => expect(screen.getByText(/· 306/)).toBeInTheDocument())
+    fetchCentre.mockImplementation(() => Promise.resolve(centre))
+  })
+
   it('without edit rights the panel offers no pause and no fix; with nothing weak it is not drawn at all', async () => {
     const { unmount } = renderWithProviders(<LinksBoard links={[link('a', 'meta', 30, 0)]} days={30} canMoney canEdit={false} actionsFor={actions} />)
     await screen.findByTestId('weakest-link')

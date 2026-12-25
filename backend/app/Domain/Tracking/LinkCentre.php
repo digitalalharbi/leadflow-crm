@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  */
 class LinkCentre
 {
-    public function __construct(private LinkAnalytics $analytics) {}
+    public function __construct(private LinkAnalytics $analytics, private LinkStats $stats) {}
 
     /** @return array<string,mixed> */
     public function build(int $days, bool $withMoney, ?string $channel = null): array
@@ -31,6 +31,8 @@ class LinkCentre
         $now = $this->analytics->forLinks($ids, $from, $to, $withMoney);
         $before = $this->analytics->forLinks($ids, $prevFrom, $prevTo, $withMoney);
 
+        $weakest = $this->judge($channel, $from);
+
         return [
             'range' => ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'days' => $days],
             'counts' => $now['counts'],
@@ -39,7 +41,8 @@ class LinkCentre
             'trend' => $now['trend'],
             'unknown' => $this->unknown($from, $to, $prevFrom, $prevTo),
             'sparks' => $this->sparks($ids, $from, $to),
-            'weakest' => $this->weakest($channel, $from, $to),
+            'weakest' => $weakest['weakest'],
+            'states' => $weakest['states'],
         ];
     }
 
@@ -47,26 +50,29 @@ class LinkCentre
     public const JUDGED_FROM = 20;
 
     /**
-     * The link and the campaign most worth acting on, from EVERY link of the workspace (not the page the screen happened to
-     * load): a live link with enough taps and no lead, else the one converting at under half the workspace's own rate. The
-     * same rule for campaigns. Nothing is invented when nothing is that weak. Tenant scope applies to every query.
+     * What every link of the workspace is doing, and which one (and which campaign) is the weakest, from EVERY link and from
+     * the very numbers the link cards show ({@see LinkStats}: one definition of a tap, one of a lead), never from the page the
+     * screen happened to load. States follow the card rules: paused, expired, quiet (live, no tap), leaky (taps, no lead),
+     * earning, running. Tenant scope applies to every query.
      *
-     * @return array{link: array<string,mixed>|null, campaign: array<string,mixed>|null}
+     * @return array{weakest: array{link: array<string,mixed>|null, campaign: array<string,mixed>|null}, states: array<string,int>}
      */
-    private function weakest(?string $channel, Carbon $from, Carbon $to): array
+    private function judge(?string $channel, Carbon $from): array
     {
+        $states = ['paused' => 0, 'expired' => 0, 'quiet' => 0, 'leaky' => 0, 'earning' => 0, 'running' => 0, 'attention' => 0];
         $links = TrackingLink::query()->with('campaign:id,uuid,name')->when($channel, fn ($q, $c) => $q->where('channel', $c))->get();
         if ($links->isEmpty()) {
-            return ['link' => null, 'campaign' => null];
+            return ['weakest' => ['link' => null, 'campaign' => null], 'states' => $states];
         }
-        $ids = $links->pluck('id')->all();
-        $taps = TrackingEvent::query()->whereIn('tracking_link_id', $ids)->whereBetween('occurred_at', [$from, $to])
-            ->whereRaw("(event_type = 'click' or meta->>'via' = 'link')")
-            ->selectRaw('tracking_link_id as id, count(*) as n')->groupBy('tracking_link_id')->pluck('n', 'id');
-        $leads = Lead::query()->reorder()->whereIn('first_touch_link_id', $ids)->whereBetween('leads.created_at', [$from, $to])
-            ->selectRaw('first_touch_link_id as id, count(*) as n')->groupBy('first_touch_link_id')->pluck('n', 'id');
+        $stats = $this->stats->for($links->pluck('id')->all(), $from);
 
-        $rows = $links->map(fn (TrackingLink $l) => ['link' => $l, 'clicks' => (int) ($taps[$l->id] ?? 0), 'leads' => (int) ($leads[$l->id] ?? 0)]);
+        $rows = $links->map(fn (TrackingLink $l) => ['link' => $l, 'clicks' => (int) $stats[$l->id]['clicks'], 'leads' => (int) $stats[$l->id]['leads']]);
+        foreach ($rows as $r) {
+            $state = ! $r['link']->is_active ? 'paused' : (! $r['link']->isLive() ? 'expired' : ($r['leads'] > 0 ? 'earning' : ($r['clicks'] === 0 ? 'quiet' : ($r['clicks'] >= self::JUDGED_FROM ? 'leaky' : 'running'))));
+            $states[$state]++;
+        }
+        $states['attention'] = $states['expired'] + $states['quiet'] + $states['leaky'];
+
         $rate = fn (int $clicks, int $n): ?float => $clicks > 0 ? round($n / $clicks * 100, 1) : null;
         $average = $rate((int) $rows->sum('clicks'), (int) $rows->sum('leads'));
 
@@ -82,7 +88,7 @@ class LinkCentre
             'clicks' => $pick['clicks'], 'leads' => $pick['leads'], 'rate' => $rate($pick['clicks'], $pick['leads']), 'average' => $average, 'reason' => $reason,
         ] : null;
 
-        // Campaigns: the unnamed bucket is never named as a campaign.
+        // Campaigns: the unnamed bucket is never named as a campaign (its links are simply not grouped under one).
         $groups = $rows->filter(fn ($r) => $r['link']->campaign !== null)->groupBy(fn ($r) => $r['link']->campaign->uuid)->map(function ($g) use ($rate) {
             $clicks = (int) $g->sum('clicks');
             $n = (int) $g->sum('leads');
@@ -93,7 +99,7 @@ class LinkCentre
         $worst = $groups->filter(fn ($c) => $c['rate'] === 0.0 || ($average !== null && $c['rate'] < $average / 2))
             ->sortBy([['rate', 'asc'], ['clicks', 'desc']])->first();
 
-        return ['link' => $link, 'campaign' => $worst ? $worst + ['average' => $average] : null];
+        return ['weakest' => ['link' => $link, 'campaign' => $worst ? $worst + ['average' => $average] : null], 'states' => $states];
     }
 
     /**

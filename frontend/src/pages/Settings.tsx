@@ -540,7 +540,7 @@ function GeneralForm({
                 buried under currency and timezone.
               */}
               <BoardGrid fill min="18rem" testId="scoring-cards">
-                <BoardCard as="div" icon={Gauge} tone="brand" title={t('settings.scoring')} testId="scoring-thresholds-card">
+                <BoardCard icon={Gauge} tone="brand" title={t('settings.scoring')} testId="scoring-thresholds-card">
                   <div className="grid gap-3 sm:grid-cols-2">
                 <Input
                   type="number"
@@ -570,7 +570,7 @@ function GeneralForm({
                 />
                   </div>
                 </BoardCard>
-                <BoardCard as="div" icon={Target} tone="warn" title={t('thresholds.stalled_after_days')} testId="scoring-limits-card">
+                <BoardCard icon={Target} tone="warn" title={t('thresholds.stalled_after_days')} testId="scoring-limits-card">
                   <div className="grid gap-3 sm:grid-cols-2">
                 <Input
                   type="number"
@@ -595,7 +595,7 @@ function GeneralForm({
                 />
                   </div>
                 </BoardCard>
-                <BoardCard as="div" icon={Clock} tone="good" title={t('settings.firstContactTarget')} testId="scoring-times-card">
+                <BoardCard icon={Clock} tone="good" title={t('settings.firstContactTarget')} testId="scoring-times-card">
                   <div className="grid gap-3 sm:grid-cols-2">
                 {/* How long an interested lead may wait for a person, by how far along they are. */}
                 {(['sla_reservation_minutes', 'sla_visit_minutes', 'sla_hot_minutes', 'sla_interested_minutes'] as const).map((key) => (
@@ -635,7 +635,7 @@ function GeneralForm({
                 means always open, which is where every workspace starts.
               */}
               <BoardGrid fill min="22rem" testId="scoring-rules-cards">
-                <BoardCard as="div" icon={Clock} tone="brand" title={t('settings.workingHours')} testId="scoring-hours-card">
+                <BoardCard icon={Clock} tone="brand" title={t('settings.workingHours')} testId="scoring-hours-card">
               <fieldset className="space-y-2">
                 <legend className="sr-only">{t('settings.workingHours')}</legend>
                 <Hint text={t('settings.workingHoursHint')} />
@@ -693,7 +693,7 @@ function GeneralForm({
                 )}
               </fieldset>
                 </BoardCard>
-                <BoardCard as="div" icon={ShieldCheck} tone="warn" title={t('settings.guardrails')} testId="scoring-guardrails-card">
+                <BoardCard icon={ShieldCheck} tone="warn" title={t('settings.guardrails')} testId="scoring-guardrails-card">
               <fieldset className="space-y-3" data-testid="guardrails">
                 <legend className="sr-only">{t('settings.guardrails')}</legend>
                 <Hint text={t('settings.guardrailsHint')} />

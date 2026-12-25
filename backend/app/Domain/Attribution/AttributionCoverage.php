@@ -17,7 +17,7 @@ use Illuminate\Support\Carbon;
 final class AttributionCoverage
 {
     /**
-     * @return array{days:int,window_days:int,total:array<string,mixed>,channels:list<array<string,mixed>>,campaigns:list<array<string,mixed>>,reasons:list<array{reason:string,leads:int}>,not_evaluated:int}
+     * @return array{days:int,window_days:int,total:array<string,mixed>,channels:list<array<string,mixed>>,campaigns:list<array<string,mixed>>,reasons:list<array{reason:string,leads:int}>,not_evaluated:int,stages:array{opportunity:int,won:int}}
      */
     public function build(int $days = 30, ?int $projectId = null): array
     {
@@ -69,6 +69,11 @@ final class AttributionCoverage
         }
         unset($c);
 
+        // What the accepted leads became: the same eligible set, counted by the shared cohort rules (opportunity = qualified or past it).
+        $stages = $leads()->whereRaw($eligible)->selectRaw(
+            'count(*) filter (where '.LeadCounters::rule('cohort_qualified').') as opportunity, count(*) filter (where '.LeadCounters::rule('cohort_won').') as won'
+        )->toBase()->first();
+
         arsort($reasons);
         usort($channels, fn ($a, $b) => $b['eligible'] <=> $a['eligible']);
         usort($campaigns, fn ($a, $b) => $b['leads'] <=> $a['leads']);
@@ -81,6 +86,7 @@ final class AttributionCoverage
             'campaigns' => array_slice($campaigns, 0, 30),
             'reasons' => collect($reasons)->map(fn ($n, $reason) => ['reason' => (string) $reason, 'leads' => $n])->values()->all(),
             'not_evaluated' => $notEvaluated,
+            'stages' => ['opportunity' => (int) ($stages->opportunity ?? 0), 'won' => (int) ($stages->won ?? 0)],
         ];
     }
 }

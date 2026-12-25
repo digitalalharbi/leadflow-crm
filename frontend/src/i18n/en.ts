@@ -163,6 +163,7 @@ export default {
   },
   insights: {
     title: 'Look at first', dismiss: 'Seen',
+    observed: 'Observed / expected', decide: { critical: 'Act now', warn: 'Review today' },
     anomaly: {
       lead_spike: 'Spike in leads', lead_drop: 'Drop in leads', cpl_spike: 'Cost per lead jumped', qualified_rate_drop: 'Qualified rate fell',
       no_response_spike: 'Leads going unanswered', tracking_drop: 'Tracking events dried up', spend_no_qualified: 'Spend, nobody qualified', backlog_growth: 'Sales backlog growing',
@@ -252,8 +253,8 @@ export default {
     presetHint: { executive_management: 'Marketing, sales, automation and tracking — 30 days with the comparison', marketing: 'Spend, campaigns and attribution', sales: 'The team, the funnel and the visits', client: 'No cost, no revenue', investor: 'Return and reservations — 90 days', real_estate: 'Source to sale with confirmed cost and revenue — 30 days', partner: 'One partner’s leads only' },
     presetUnavailable: 'Needs a permission you do not hold',
     layouts: { title: 'My layouts', save: 'Save as layout', rename: 'Rename layout', renamed: 'Layout renamed.', copy: 'Copy layout', copied: 'Layout copied.' }, export: { csv: 'Download CSV', xlsx: 'Download Excel', done: 'The file is downloading.' }, draftError: 'The preview could not be built', draftPreview: 'Preview before saving', figures: 'Figures',
-    metric: { leads: 'Leads', interested: 'Interested', visits: 'Visits', reservations: 'Reservations', won: 'Won', spend: 'Spend', cpl: 'Cost per lead', cac: 'Cost per deal', roas: 'Return', revenue: 'Revenue', qualified: 'Qualified', contacted: 'Contacted', response_minutes: 'Response time', score: 'Quality', rate: 'Rate', lost: 'Lost', cost: 'Cost', opportunities: 'Opportunities', quality: 'Lead quality', qualification_rate: 'Qualification rate', conversion_rate: 'Conversion rate', cycle_days: 'Sales cycle', cost_per_opportunity: 'Cost per opportunity', avg_deal: 'Average deal', share: 'Automation share', events: 'Actions', tasks: 'Tasks', takeover_rate: 'Human takeover', estimated_minutes: 'Time saved', valid: 'Valid', contactable: 'Reachable', engaged: 'Engaged', appointments: 'Appointments', cpql: 'Cost per qualified', qualified_rate: 'Qualification rate', attempted: 'Attempted', reached: 'Reached', accepted: 'Accepted', eligible: 'Eligible', attempt_coverage: 'Attempt coverage', contact_rate: 'Successful contact', attribution_coverage: 'Attribution coverage', cost_per_qualified: 'Cost per qualified', cost_per_visit: 'Cost per visit', cost_per_sale: 'Cost per sale', rates: 'Rates', costs: 'Step costs', projects: 'Projects', unit_types: 'Unit types', stage_days: 'Stage time', stalled: 'Stalled', losses: 'Loss reasons', money: 'Value', confirmed: 'Confirmed' },
-    section: { real_estate: 'Real-estate sales', comparison: 'Against the previous period', sources: 'Sources and lead quality', exec_marketing: 'Management: marketing', exec_sales: 'Management: sales', exec_automation: 'Management: automation', exec_tracking: 'Management: tracking', kpi_volume: 'Figures (leads, interested, visits, reservations, won)', kpi_cost: 'Cost (spend, CPL, CAC, ROAS)', kpi_revenue: 'Revenue', funnel: 'Funnel', interested: 'Interested', qualification: 'Qualification', visits: 'Visits', reservations: 'Reservations', trend: 'Daily trend', platforms: 'Platforms', campaigns: 'Campaign table', attribution: 'Attribution', team: 'Sales team', automation: 'Automation', tracking_health: 'Tracking health', insights: 'Insights', recommendations: 'Recommendations', statement: 'Partner statement', sales_intel: 'Sales performance', sales_breakdown: 'Sales breakdown', loss_reasons: 'Loss reasons', automation_share: 'Automation share', quality: 'Lead quality', marketing_sales: 'Marketing and sales', decision_metrics: 'Decision metrics' },
+    metric: { reasons: 'Lost reasons', count: 'Count', leads: 'Leads', ctr: 'CTR', fatigue: 'Fatigue', clicks: 'Clicks', visitors: 'Visitors', interested: 'Interested', visits: 'Visits', reservations: 'Reservations', won: 'Won', spend: 'Spend', cpl: 'Cost per lead', cac: 'Cost per deal', roas: 'Return', revenue: 'Revenue', qualified: 'Qualified', contacted: 'Contacted', response_minutes: 'Response time', score: 'Quality', rate: 'Rate', lost: 'Lost', cost: 'Cost', opportunities: 'Opportunities', quality: 'Lead quality', qualification_rate: 'Qualification rate', conversion_rate: 'Conversion rate', cycle_days: 'Sales cycle', cost_per_opportunity: 'Cost per opportunity', avg_deal: 'Average deal', share: 'Automation share', events: 'Actions', tasks: 'Tasks', takeover_rate: 'Human takeover', estimated_minutes: 'Time saved', valid: 'Valid', contactable: 'Reachable', engaged: 'Engaged', appointments: 'Appointments', cpql: 'Cost per qualified', qualified_rate: 'Qualification rate', attempted: 'Attempted', reached: 'Reached', accepted: 'Accepted', eligible: 'Eligible', attempt_coverage: 'Attempt coverage', contact_rate: 'Successful contact', attribution_coverage: 'Attribution coverage', cost_per_qualified: 'Cost per qualified', cost_per_visit: 'Cost per visit', cost_per_sale: 'Cost per sale', rates: 'Rates', costs: 'Step costs', projects: 'Projects', unit_types: 'Unit types', stage_days: 'Stage time', stalled: 'Stalled', losses: 'Loss reasons', money: 'Value', confirmed: 'Confirmed' },
+    section: { real_estate: 'Real-estate sales', content: 'Ads', site: 'Site and links', sales_funnel: 'Sales funnel', comparison: 'Against the previous period', sources: 'Sources and lead quality', exec_marketing: 'Management: marketing', exec_sales: 'Management: sales', exec_automation: 'Management: automation', exec_tracking: 'Management: tracking', kpi_volume: 'Figures (leads, interested, visits, reservations, won)', kpi_cost: 'Cost (spend, CPL, CAC, ROAS)', kpi_revenue: 'Revenue', funnel: 'Funnel', interested: 'Interested', qualification: 'Qualification', visits: 'Visits', reservations: 'Reservations', trend: 'Daily trend', platforms: 'Platforms', campaigns: 'Campaign table', attribution: 'Attribution', team: 'Sales team', automation: 'Automation', tracking_health: 'Tracking health', insights: 'Insights', recommendations: 'Recommendations', statement: 'Partner statement', sales_intel: 'Sales performance', sales_breakdown: 'Sales breakdown', loss_reasons: 'Loss reasons', automation_share: 'Automation share', quality: 'Lead quality', marketing_sales: 'Marketing and sales', decision_metrics: 'Decision metrics' },
     layoutHint: 'Order the sections by dragging or with the arrows, switch on what you want, and choose who sees it and for which period.', moveUp: 'Up', moveDown: 'Down', visibility: 'Who sees it', scope: 'Period', scopeReport: 'As the report',
     visibleTo: { public: 'Anyone with the link', team: 'Team only' },
     allowDownload: 'Let the link holder download (Excel, CSV)', compare: 'Compare with the previous period', compareHint: 'Beside every figure, the period before it.', refresh: 'Refresh an open page', refreshEvery: { 30: 'Every 30 seconds', 60: 'Every minute', 300: 'Every 5 minutes', 900: 'Every 15 minutes' },
@@ -292,6 +293,7 @@ export default {
     table: { campaign: 'Campaign' },
   },
   visits: {
+    board: { requested: 'Requested', upcoming: 'Upcoming', needs_result: 'Needs a result', no_show: 'No-shows', holds: 'Units on hold', calendar: 'Calendar' },
     title: 'Visits & reservations',
     subtitle: 'From asking to visit to holding a unit and the sale',
     area: { visits: 'Visits', calendar: 'Calendar', reservations: 'Reservations' },
@@ -312,6 +314,9 @@ export default {
     noUnit: 'No unit chosen',
     noTime: 'Asked {{when}} — no time yet',
     rescheduled_one: 'Moved once', rescheduled_other: 'Moved {{count}} times',
+    holdLapsed: 'Hold lapsed',
+    holdLeftDays: '{{count}} d left',
+    holdLeftHours: '{{count}} h left',
     holdUntil: 'Held until {{when}}',
   },
   thresholds: {
@@ -430,6 +435,8 @@ export default {
     completenessHint: 'How much we know about this lead',
   },
   myDay: {
+    decision: { sla_breached: 'Call now', first_contact: 'Call before time runs out', reply: 'Reply', ready: 'Start contact', appointment: 'Prepare for the visit', overdue: 'Do the follow-up', today: "Today's follow-up", unassigned: 'Take it' },
+    hero: { first: 'Start here', appointment: 'Next visit', open: 'Open', none: 'No visits' },
     title: 'My day',
     view: 'View',
     mine: 'Mine',
@@ -775,6 +782,7 @@ export default {
     none: 'No match',
   },
   automation: {
+    rail: { label: 'Rule steps', event: 'Event', condition: 'Condition', action: 'Action', wait: 'Wait or otherwise' },
     ctr: { activity: 'Rule activity', funnel: 'Funnel', view: 'View', all: 'All', ok: 'On', attention: 'Needs attention', off: 'Off', ready: 'Ready-made' },
     failureFix: 'Open fix',
     failureSteps: 'Show steps',
@@ -1799,6 +1807,9 @@ export default {
   },
 
   taskBoard: {
+    assign: 'Assign to',
+    assignedMsg: 'Task assigned',
+    decision: { overdue: 'Close it now', today: 'Finish it today', upcoming: 'Get ready' },
     title: 'My tasks', overdue: 'Overdue', today: 'Today', upcoming: 'Upcoming', all: 'See all',
     hot: 'Hot lead', done: 'Done', postpone: 'Postpone', clear: 'All clear',
     doneMsg: 'Done.', movedMsg: 'Moved to the new time.',
@@ -2222,6 +2233,7 @@ export default {
   },
 
   files: {
+    live: 'Sent to leads', paused: 'Paused, not sent',
     open: 'Open',
     title: 'Files',
     hint: 'We pick the file that suits this lead, and tell you if they opened it.',
@@ -2687,6 +2699,7 @@ export default {
     closed: 'Outcome',
   },
 
+  leadsBoard: { more: '{{count}} more lists', less: 'Less', total: 'All' },
   leadsOverview: {
     today: 'Today',
     ofTotal: 'of {{count}} leads',
@@ -3228,7 +3241,7 @@ export default {
       response_fast: 'First contact is quick: median {{median}} minutes against a target of {{target}}.',
       biggest_leak: 'The biggest leak is between "{{from}}" and "{{to}}": {{lost}}% of leads are lost there.',
     },
-    groups: { summary: 'Summary', performance: 'Performance', sources: 'Sources and campaigns', sales: 'Sales and quality' }, tabs: { overview: 'Overview', marketing: 'Marketing + sales', quality: 'Sales quality', weekly: 'Weekly reports', campaigns: 'Campaigns', platforms: 'Platforms', team: 'Sales team', lost: 'Lost reasons', drivers: 'Conversion drivers', intel: 'Sales intelligence', real_estate: 'Real estate', decision: 'Decision metrics', share: 'Live sharing' },
+    groups: { summary: 'Summary', performance: 'Performance', sources: 'Sources and campaigns', sales: 'Sales and quality' }, tabs: { overview: 'Overview', content: 'Ads', site: 'Site and links', salesfunnel: 'Sales funnel', marketing: 'Marketing + sales', quality: 'Sales quality', weekly: 'Weekly reports', campaigns: 'Campaigns', platforms: 'Platforms', team: 'Sales team', lost: 'Lost reasons', drivers: 'Conversion drivers', intel: 'Sales intelligence', real_estate: 'Real estate', decision: 'Decision metrics', share: 'Live sharing' },
     teamHint: 'Measurements per owner — not a ranking of people',
     lostHint: 'Largest reason first — that is the one to fix',
     noLost: 'No lost deals in this period',
@@ -4030,7 +4043,7 @@ export default {
   },
   timeline: {
     title: 'Timeline',
-    kind: { all: 'All', whatsapp: 'WhatsApp', email: 'Email', note: 'Notes' },
+    kind: { all: 'All', whatsapp: 'WhatsApp', email: 'Email', note: 'Notes', action: 'Actions' },
     earlier: 'Earlier',
     internal: 'Internal — the customer never sees it',
     notePlaceholder: 'Internal note',
@@ -4056,9 +4069,46 @@ export default {
     },
     approvals: '{{n}} awaiting approval',
   },
+  channelFunnel: {
+    title: { whatsapp: 'Where WhatsApp messages got to', email: 'Where emails got to' },
+    period: 'Period', days: '{{n}} days', empty: 'No messages went out in this period',
+    stage: { accepted: 'Accepted by provider', delivered: 'Delivered', read: 'Read', answered: 'Answered' },
+    failed: 'Failed', unknown: 'Unknown', pending: 'Queued',
+  },
+  waCentre: {
+    gallery: { title: 'Your templates', empty: 'No WhatsApp templates yet', add: 'Add from the ready-made ones below', off: 'Off', readyTitle: 'Ready-made', status: { approved: 'Approved', pending: 'In review', rejected: 'Rejected', draft: 'Draft' } },
+    connect: { title: 'WhatsApp is not connected', what: 'No number or credentials recorded', decision: 'Connect the number in integrations', open: 'Connect WhatsApp' },
+    window: { title: 'Reply window', what: 'The customer wrote within the last {{hours}} hours', template: 'After that: an approved template only', free: 'Free text any time' },
+    optOut: { title: 'Opt-out', what: 'A customer asked to stop', decision: 'No message reaches them' },
+    quiet: { title: 'Quiet hours', on: 'From {{start}} to {{end}}', off: 'Off', decision: 'Scheduled messages wait for the end' },
+  },
+  mailStatus: {
+    title: 'Mailbox', noneWhat: 'No mailbox connected: mail leaves from the platform address', noneDecision: 'Connect the team mailbox so replies arrive', connect: 'Connect a mailbox',
+    provider: { gmail: 'Gmail', outlook: 'Outlook' }, kind: { workspace: 'Team mailbox', personal: 'Personal mailbox' },
+    reading: 'Reading replies', slow: 'Reading is late', notReading: 'Not reading replies', expired: 'The connection ended',
+    okDecision: 'Nothing needed', reconnect: 'Reconnect it', fix: 'Fix it',
+  },
+  notifChannels: {
+    app: 'Inside the product', appWhat: 'Every alert reaches you here and in the bell', appDecision: 'Needs no setup', email: 'Email', whatsapp: 'WhatsApp',
+    on: 'On', optionalShort: 'Optional', optional: 'Optional, not enabled', alsoMail: 'A copy reaches you by email', alsoWa: 'A copy reaches you on WhatsApp',
+    withoutMail: 'You lose nothing: alerts live in the product', withoutWa: 'You lose nothing: alerts live in the product', setup: 'Enable it',
+  },
+  steps: {
+    none: 'No follow-up', add: 'Add a follow-up', edit: 'Edit follow-up', addStep: 'Step', remove: 'Remove step', save: 'Save', saved: 'Follow-up saved',
+    after: 'After {{n}} days', delay: 'Delay', template: 'Message',
+    approvalNote: 'It writes a draft that waits for your approval',
+    state: { waiting: 'Waiting for its date', drafted: 'Draft written', skipped: 'Nobody left' },
+  },
+  sendState: {
+    queued: 'Queued', accepted: 'Accepted', delivered: 'Delivered', read: 'Read', failed: 'Failed', unknown: 'Unknown',
+    tip: {
+      queued: 'Not left yet: in the queue or scheduled', accepted: 'The provider took it; this is not delivery', delivered: 'The provider confirmed it arrived',
+      read: 'The provider confirmed it was read', failed: 'It did not leave or came back, with a reason', unknown: 'Handed over and nothing came back: check it yourself, it is never resent automatically',
+    },
+  },
   centre: {
     title: 'Communications', fine: 'All good',
-    tab: { conversations: 'Conversations', approvals: 'Approvals', studio: 'Messages', campaigns: 'Campaigns', delivery: 'Delivery', log: 'Log' },
+    tab: { conversations: 'Conversations', approvals: 'Approvals', studio: 'Messages', campaigns: 'Campaigns', whatsapp: 'WhatsApp', delivery: 'Delivery', log: 'Log' },
     studio: { kind: 'Kind', templates: 'My templates', library: 'Ready-made', gallery: 'Gallery' },
     card: {
       waiting: 'Waiting on us', unassigned: 'No owner', approvals: 'Awaiting approval', placing: 'Replies to place', failed: 'Not delivered',
@@ -4090,6 +4140,8 @@ export default {
     },
     state_awaiting: 'Waiting for you', state_answered: 'Answered', state_snoozed: 'Snoozed', state_closed: 'Closed',
     need: { reply: 'Reply now', reply_late: 'Late, reply now', wait_customer: 'Waiting on the customer', snoozed: 'Snoozed', closed: 'Closed' },
+    context: 'Context', pick: 'Pick a conversation', priority: 'Priority',
+    ctx: { phone: 'Phone', project: 'Project', source: 'Source', next: 'Next follow-up', owner: 'Owner' },
     act: { reply: 'Reply', template: 'Saved message' },
     sla: {
       left: '{{n}} {{unit}} left', late: '{{n}} {{unit}} late', unit_m: 'm', unit_h: 'h', unit_d: 'd',
@@ -4122,6 +4174,8 @@ export default {
     },
     title: 'Inbox',
     show_awaiting: 'Waiting for us',
+    project: 'Project', allProjects: 'All projects', period: 'Period', lastDays: 'Last {{n}} days', anyTime: 'Any time',
+    show_late: 'We are late',
     show_all: 'All',
     channel_all: 'All channels',
     channel_whatsapp: 'WhatsApp',
@@ -4382,6 +4436,9 @@ export default {
           marketing_sales: 'Marketing and sales',
           sources: 'Sources and lead quality',
           decision_metrics: 'Decision metrics',
+          content: 'Ads',
+          site: 'Site and links',
+          sales_funnel: 'Sales funnel',
           real_estate: 'Real-estate sales',
         },
       },
@@ -4709,7 +4766,7 @@ export default {
       search: 'Search notifications',
       readShown: 'Mark shown as read',
       markRead: 'Mark as read', markUnread: 'Mark as unread',
-      openLead: 'Open the lead', openLink: 'Open the page', openConversation: 'Open the conversation',
+      project: 'Project', allProjects: 'All projects', nothingNeeded: 'For your information', untitled: 'Alert', open: 'Open', openLead: 'Open the lead', openLink: 'Open the page', openConversation: 'Open the conversation',
       more: 'Show more', seeAll: 'All notifications',
       empty: 'Nothing has reached you yet',
       emptyBody: 'Lead, follow-up and campaign alerts show up here as they happen.',
@@ -5190,6 +5247,10 @@ export default {
     },
     fix: { reconnect: 'Reconnect', ask_owner: 'Ask the owner for access', retry: 'Try now', wait: 'Wait for the platform, then retry', map: 'Fix the field mapping', open: 'Open details' },
     cat: { credential: 'Credential', permission: 'Permission', timeout: 'Timeout', provider: 'Platform', server: 'Server', data: 'Data', unknown: 'Unknown' },
+    why: { appMissing: 'The owner has not registered the platform app', tokenExpired: 'Connection ended {{when}}', reauth: 'The platform asks for a new approval', expiring: 'Connection ends {{when}}', backoff: 'Retrying {{when}}', paused: 'Paused, turn it on' },
+    cap: { oauth: 'Approve to connect', forms: 'Lead forms', pull: 'Pulls', push: 'Receives', history: 'History import' },
+    accounts: 'Linked accounts',
+    project: { label: 'Project', all: 'All projects' },
     tool: { sync: 'Pull now', history: 'Import history', test: 'Test' },
     wizard: {
       title: 'Connect {{platform}}', steps: 'Connection steps', approved: 'Approved', enabled: 'Intake is on', connected: 'Connected',
@@ -5201,7 +5262,7 @@ export default {
     },
     attr: {
       empty: 'No leads in this period yet', verified: 'Confirmed', inferred: 'Inferred', unknown: 'Unknown', duplicates: 'Duplicates', fix: 'Fix', coverage: 'Coverage',
-      stage: { accepted: 'Accepted', attributed: 'Attributed', campaign: 'With campaign', verified: 'Confirmed' },
+      stage: { accepted: 'Accepted', attributed: 'Attributed', campaign: 'With campaign', verified: 'Confirmed', opportunity: 'Opportunity', won: 'Won' },
       reason: { manual_entry: 'Manual entry', imported_history: 'Imported history', outside_window: 'Outside the attribution window', paid_platform_missing_ids: 'The platform sent no campaign ids', no_touch: 'No touch', not_platform_delivery: 'Not a platform delivery' },
     },
   },

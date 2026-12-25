@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Plus } from 'lucide-react'
+import { Link2, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, CardBody, EmptyState, ErrorState, ChoiceSelect, Skeleton } from '@/components/ui'
+import { BoardCard, BoardGrid, Button, Card, CardBody, EmptyState, ErrorState, Skeleton } from '@/components/ui'
+import { OptionChips } from '@/components/boards/FilterChips'
+import { RankedRingBoard, type RankedRow } from '@/components/boards/RankedRingBoard'
+import { platformColor } from '@/components/charts'
 import { FunnelBars } from '@/components/tracking/FunnelBars'
 import { HealthBadge } from '@/components/tracking/HealthChecks'
 import { ReadinessBadge } from '@/components/tracking/DestinationsPanel'
@@ -41,9 +44,13 @@ export function ProjectAcquisition({ projectId }: { projectId: string }) {
   return (
     <div className="space-y-4" data-testid="project-acquisition">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <ChoiceSelect value={String(days)} onChange={(e) => setDays(Number(e.target.value))} className="filter-pill min-w-32" aria-label={t('common.date')} data-testid="acquisition-range">
-          {[7, 30, 90].map((n) => <option key={n} value={n}>{t('dashboard.lastDays', { count: n })}</option>)}
-        </ChoiceSelect>
+        <OptionChips
+          label={t('common.date')}
+          testId="acquisition-range"
+          value={String(days)}
+          onChange={(v) => setDays(Number(v))}
+          options={[7, 30, 90].map((n) => ({ key: String(n), label: t('dashboard.lastDays', { count: n }) }))}
+        />
         {canCreate && <Button icon={<Plus className="size-4" />} onClick={() => setWizard(true)} data-testid="acquisition-new-link">{t('tracking.new')}</Button>}
       </div>
 
@@ -82,17 +89,22 @@ export function ProjectAcquisition({ projectId }: { projectId: string }) {
         <Card data-testid="acquisition-sources"><CardBody>
           <h3 className="mb-2 font-extrabold">{t('hub.acquisition.sources')}</h3>
           {sources.channels.length === 0 ? <p className="t-caption text-[var(--color-ink-subtle)]">{t('hub.acquisition.noSources')}</p> : (
-            <ul className="divide-y divide-[var(--color-border)]">
-              {sources.channels.map((c) => (
-                <li key={c.channel} className="flex items-center justify-between gap-2 py-1.5 text-[0.9375rem]" data-testid={`source-${c.channel}`}>
-                  <span className="font-semibold">{t(`tracking.channels.${c.channel as 'meta'}`, { defaultValue: c.channel })}</span>
-                  <span className="tabular-nums text-[var(--color-ink-muted)]">
-                    {formatNumber(c.clicks, i18n.language)} → <strong className="text-[var(--color-ink)]">{formatNumber(c.leads, i18n.language)}</strong> → {formatNumber(c.won, i18n.language)}
-                    {money && c.revenue !== null && <span className="ms-2">{formatMoneyCompact(c.revenue, 'SAR', i18n.language)}</span>}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <RankedRingBoard
+              testId="acquisition-ranking"
+              initialMetric="leads"
+              rows={sources.channels.map((c): RankedRow => ({
+                key: c.channel,
+                label: t(`tracking.channels.${c.channel as 'meta'}`, { defaultValue: c.channel }),
+                color: platformColor(c.channel),
+                values: { clicks: c.clicks, leads: c.leads, won: c.won, ...(money && c.revenue !== null ? { revenue: c.revenue } : {}) },
+              }))}
+              metrics={[
+                { key: 'clicks', label: t('partners.stat.clicks'), format: (v) => formatNumber(v, i18n.language) },
+                { key: 'leads', label: t('partners.stat.leads'), format: (v) => formatNumber(v, i18n.language) },
+                { key: 'won', label: t('partners.stat.won'), format: (v) => formatNumber(v, i18n.language) },
+                ...(money ? [{ key: 'revenue', label: t('partners.revenue'), format: (v: number) => formatMoneyCompact(v, 'SAR', i18n.language) }] : []),
+              ]}
+            />
           )}
           <p className={sources.unattributed > 0 ? 'mt-2 text-[0.9375rem] font-semibold text-[var(--color-warning)]' : 't-caption mt-2 text-[var(--color-ink-subtle)]'} data-testid="acquisition-unattributed">
             {t('hub.acquisition.unattributed', { n: sources.unattributed })}
@@ -105,17 +117,23 @@ export function ProjectAcquisition({ projectId }: { projectId: string }) {
         {data.links.length === 0 ? (
           <EmptyState title={t('hub.acquisition.noLinksTitle')} body={t('hub.acquisition.noLinksBody')} />
         ) : (
-          <ul className="divide-y divide-[var(--color-border)]" data-testid="acquisition-links">
+          <BoardGrid as="ul" min="18rem" testId="acquisition-links" className="list-none p-0">
             {data.links.map((l) => (
-              <li key={l.id} className="flex items-center justify-between gap-2 py-2" data-testid={`acq-link-${l.token}`}>
-                <button type="button" className="pressable min-w-0 text-start" onClick={() => setAnalytics(l.id)}>
-                  <span className="block truncate font-semibold">{l.name}</span>
-                  <span className="block text-[0.8125rem] text-[var(--color-ink-subtle)]">{t(`tracking.channels.${l.channel as 'meta'}`, { defaultValue: l.channel })} · {formatNumber(Number(l.stats.clicks ?? 0), i18n.language)} → {formatNumber(Number(l.stats.leads ?? 0), i18n.language)}</span>
-                </button>
-                {l.health && <HealthBadge status={l.health} testId={`acq-health-${l.token}`} />}
-              </li>
+              <BoardCard
+                key={l.id}
+                as="li"
+                testId={`acq-link-${l.token}`}
+                title={l.name}
+                icon={Link2}
+                tone={l.health === 'critical' ? 'bad' : l.health === 'warning' ? 'warn' : 'good'}
+                figure={formatNumber(Number(l.stats.leads ?? 0), i18n.language)}
+                onOpen={() => setAnalytics(l.id)}
+                badge={l.health ? <HealthBadge status={l.health} testId={`acq-health-${l.token}`} /> : undefined}
+                what={<span className="t-caption tabular-nums">{t(`tracking.channels.${l.channel as 'meta'}`, { defaultValue: l.channel })} · {formatNumber(Number(l.stats.clicks ?? 0), i18n.language)} → {formatNumber(Number(l.stats.leads ?? 0), i18n.language)}</span>}
+                decision={l.health === 'critical' || l.health === 'warning' ? t('hub.acquisition.diagnostics') : t('hub.acquisition.allGood')}
+              />
             ))}
-          </ul>
+          </BoardGrid>
         )}
       </CardBody></Card>
 

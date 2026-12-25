@@ -4,7 +4,7 @@ import { AlertTriangle, ArrowLeft, ArrowRight, CalendarX2, Clock3, Filter, Hands
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { dismissAnomaly, fetchInsights, type InsightCard, type InsightTone } from '@/features/insights'
-import { cn } from '@/lib/cn'
+import { BoardCard, BoardGrid } from '@/components/ui'
 import { useAuth } from '@/stores/auth'
 
 const ICON: Record<InsightCard['key'], LucideIcon> = {
@@ -42,29 +42,27 @@ export function InsightCards() {
   return (
     <section className="space-y-2" data-testid="insights" aria-label={t('insights.title')}>
       {data.anomalies.length > 0 && (
-        <ul className="grid gap-2 md:grid-cols-2" data-testid="anomalies">
+        <BoardGrid as="ul" min="20rem" testId="anomalies" className="list-none p-0">
           {data.anomalies.map((a) => (
-            <li
+            <BoardCard
               key={a.id}
-              data-testid={`anomaly-${a.kind}`}
-              data-severity={a.severity}
-              className={cn('flex items-center gap-2.5 rounded-xl px-3 py-2', a.severity === 'critical' ? 'bg-[color-mix(in_srgb,var(--color-danger)_10%,transparent)]' : 'bg-[color-mix(in_srgb,var(--color-warning)_12%,transparent)]')}
-            >
-              <span className="grid size-8 shrink-0 place-items-center rounded-full text-white" style={{ background: a.severity === 'critical' ? 'var(--color-danger)' : 'var(--color-warning)' }} aria-hidden>
-                {a.severity === 'critical' ? <Siren className="size-4" /> : <AlertTriangle className="size-4" />}
-              </span>
-              <p className="min-w-0 flex-1 text-[0.9375rem] leading-snug">
-                <strong>{t(`insights.anomaly.${a.kind}`)}{a.subject ? ` — ${a.subject}` : ''}</strong>
-                <span className="ms-1.5 tabular-nums text-[var(--color-ink-muted)]" dir="ltr">{num(a.observed)} / {num(a.expected)}</span>
-              </p>
-              {canDismiss && (
-                <button type="button" aria-label={t('insights.dismiss')} title={t('insights.dismiss')} data-testid={`dismiss-${a.kind}`} onClick={() => dismiss.mutate(a.id)} className="pressable grid size-7 shrink-0 place-items-center rounded-full hover:bg-black/10">
-                  <X className="size-4" aria-hidden />
+              as="li"
+              testId={`anomaly-${a.kind}`}
+              attrs={{ 'data-severity': a.severity }}
+              tone={a.severity === 'critical' ? 'bad' : 'warn'}
+              icon={a.severity === 'critical' ? Siren : AlertTriangle}
+              title={`${t(`insights.anomaly.${a.kind}`)}${a.subject ? ` — ${a.subject}` : ''}`}
+              what={t('insights.observed')}
+              whatValue={`${num(a.observed)} / ${num(a.expected)}`}
+              decision={t(a.severity === 'critical' ? 'insights.decide.critical' : 'insights.decide.warn')}
+              foot={canDismiss ? (
+                <button type="button" title={t('insights.dismiss')} data-testid={`dismiss-${a.kind}`} onClick={() => dismiss.mutate(a.id)} className="pressable inline-flex items-center gap-1 text-[var(--brand)]">
+                  <X className="size-4" aria-hidden />{t('insights.dismiss')}
                 </button>
-              )}
-            </li>
+              ) : undefined}
+            />
           ))}
-        </ul>
+        </BoardGrid>
       )}
 
       {data.cards.length > 0 && (

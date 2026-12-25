@@ -66,7 +66,7 @@ test.describe('Pipeline', () => {
     }
 
     // The funnel only narrows: each count is no larger than the one before.
-    const counts = await hero.getByTestId('pipeline-funnel').locator('li').evaluateAll((items) =>
+    const counts = await hero.getByTestId('pipeline-funnel').locator('[data-testid^="funnel-stage-"]').evaluateAll((items) =>
       items.map((li) => Number(li.getAttribute('data-count'))),
     )
     expect(counts.length).toBe(7)

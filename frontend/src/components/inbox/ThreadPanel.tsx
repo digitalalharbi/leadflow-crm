@@ -1,19 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlarmClock, Archive, CircleDot, MailOpen, RotateCcw } from 'lucide-react'
+import { AlarmClock, Archive, ArrowLeft, ArrowRight, CircleDot, MailOpen, PanelRight, RotateCcw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { apiPost } from '@/lib/api'
-import { assignLead, fetchAssignableUsers, fetchLead } from '@/features/leads'
+import { fetchLead } from '@/features/leads'
 import type { InboxChannel, InboxItem } from '@/features/inbox'
-import { OptionChips } from '@/components/boards/FilterChips'
-import { StatusBadge } from '@/components/ui/Badge'
-import { QualifyChips } from '@/components/leads/QualifyChips'
 import { ReplyComposer } from '@/components/inbox/ReplyComposer'
-import { SlaClock } from '@/components/inbox/SlaClock'
 import { ContactTimeline } from '@/components/inbox/ContactTimeline'
-import { Button, Drawer, ErrorState, SkeletonTable } from '@/components/ui'
-import { can, useAuth } from '@/stores/auth'
+import { Button, ErrorState, SkeletonTable } from '@/components/ui'
 import { useApiError } from '@/hooks/useApiError'
 
 const SNOOZE = ['hour', 'tomorrow', 'week'] as const
@@ -27,27 +21,25 @@ export function snoozeUntil(kind: (typeof SNOOZE)[number]): string {
 }
 
 /**
- * One conversation, whole: the thread of both channels, the single reply composer, and what can be done with the
- * person without leaving it — read, put aside, close, qualify, hand on. Opening it reads it, for the person who opened it.
+ * One conversation, whole: the thread of both channels, the single reply composer, and what can be done with it
+ * without leaving — read, put aside, close. Who the person is and how to hand them on is the context panel beside it.
+ * Opening it reads it, for the person who opened it. On a phone the back arrow returns to the list exactly as it was.
  */
-export function ThreadDrawer({ item, templates = false, onClose }: { item: InboxItem; templates?: boolean; onClose: () => void }) {
-  const { t } = useTranslation()
+export function ThreadPanel({ item, templates = false, onBack, onContext }: { item: InboxItem; templates?: boolean; onBack: () => void; onContext: () => void }) {
+  const { t, i18n } = useTranslation()
+  const Back = i18n.dir() === 'rtl' ? ArrowRight : ArrowLeft
   const queryClient = useQueryClient()
   const translateError = useApiError()
-  const user = useAuth((s) => s.user)
   const lead = useQuery({ queryKey: ['lead', item.lead.id], queryFn: () => fetchLead(item.lead.id) })
-  const users = useQuery({ queryKey: ['assignable-users'], queryFn: fetchAssignableUsers, staleTime: 5 * 60_000, enabled: can.assignLeads(user) })
   const [channel, setChannel] = useState<InboxChannel>(item.channel ?? 'whatsapp')
-  const [owner, setOwner] = useState(item.owner_id ?? '')
   const [closed, setClosed] = useState(item.closed)
   const [snoozed, setSnoozed] = useState(Boolean(item.snoozed_until))
   const [unread, setUnread] = useState(false)
 
   const act = useMutation({
     mutationFn: (body: { action: 'read' | 'unread' | 'snooze' | 'close' | 'reopen'; until?: string }) => apiPost(`/inbox/${item.lead.id}/state`, body),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['inbox-counts'] }),
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['inbox-counts'] }); void queryClient.invalidateQueries({ queryKey: ['communications-centre'] }) },
   })
-  const reassign = useMutation({ mutationFn: (to: string) => assignLead(item.lead.id, to || null), onSuccess: (_, to) => setOwner(to) })
 
   const marked = useRef(false)
   useEffect(() => {
@@ -56,35 +48,15 @@ export function ThreadDrawer({ item, templates = false, onClose }: { item: Inbox
     act.mutate({ action: 'read' })
   }, [act])
 
-
   return (
-    <Drawer
-      open
-      size="lg"
-      onClose={onClose}
-      testId="inbox-thread"
-      title={item.lead.full_name ?? t('inbox.title')}
-      footer={(
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-          <QualifyChips ids={[item.lead.id]} status={lead.data?.lead.qualification_status} testId="inbox-qualify" />
-          <Link to={`/leads/${item.lead.id}`}><Button variant="outline">{t('inbox.openLead')}</Button></Link>
-        </div>
-      )}
-    >
-      <div className="mb-3 flex flex-wrap items-center gap-2" data-testid="inbox-actions">
-        {item.stage && <StatusBadge status={item.stage} />}
-        <SlaClock sla={item.sla} />
-        {can.assignLeads(user) && (
-          <OptionChips
-            label={t('inbox.reassign')}
-            testId="inbox-owner"
-            value={owner}
-            onChange={(to) => reassign.mutate(to)}
-            options={[{ key: '', label: t('inbox.who_unassigned') }, ...(users.data ?? []).map((u) => ({ key: u.id, label: u.name }))]}
-          />
-        )}
-      </div>
-      <div className="mb-3 flex flex-wrap items-center gap-2">
+    <section className="flex h-full min-w-0 flex-col gap-3 rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3" data-testid="inbox-thread">
+      <header className="flex min-w-0 items-center gap-2">
+        <button type="button" onClick={onBack} className="pressable grid size-9 shrink-0 place-items-center rounded-full bg-[var(--color-chrome-fill)] lg:hidden" aria-label={t('common.back')} data-testid="inbox-back"><Back className="size-4" aria-hidden /></button>
+        <h2 className="min-w-0 flex-1 truncate text-[1.0625rem] font-extrabold" title={item.lead.full_name ?? undefined}>{item.lead.full_name ?? t('inbox.title')}</h2>
+        <button type="button" onClick={onContext} className="pressable grid size-9 shrink-0 place-items-center rounded-full bg-[var(--color-chrome-fill)] lg:hidden" aria-label={t('inbox.context')} title={t('inbox.context')} data-testid="inbox-context-open"><PanelRight className="size-4" aria-hidden /></button>
+      </header>
+
+      <div className="flex flex-wrap items-center gap-2" data-testid="inbox-actions">
         <Button size="sm" variant="outline" data-testid="inbox-toggle-unread" onClick={() => { act.mutate({ action: unread ? 'read' : 'unread' }); setUnread(!unread) }}>
           {unread ? <MailOpen className="size-4" /> : <CircleDot className="size-4" />}
           {t(unread ? 'inbox.markRead' : 'inbox.markUnread')}
@@ -113,9 +85,11 @@ export function ThreadDrawer({ item, templates = false, onClose }: { item: Inbox
         )}
       </div>
 
-      <ContactTimeline leadId={item.lead.id} live />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <ContactTimeline leadId={item.lead.id} live />
+      </div>
 
-      <div className="mt-4 border-t border-[var(--color-line)] pt-3">
+      <div className="border-t border-[var(--color-line)] pt-3">
         {lead.isError ? (
           <ErrorState message={translateError(lead.error)} onRetry={() => void lead.refetch()} />
         ) : lead.data ? (
@@ -124,6 +98,6 @@ export function ThreadDrawer({ item, templates = false, onClose }: { item: Inbox
           <SkeletonTable rows={2} cols={1} />
         )}
       </div>
-    </Drawer>
+    </section>
   )
 }

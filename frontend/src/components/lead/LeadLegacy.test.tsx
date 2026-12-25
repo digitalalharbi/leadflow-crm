@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { LeadWorkBoard } from './LeadWorkBoard'
 import { LeadNotesBoard } from './LeadNotesBoard'
@@ -29,9 +29,9 @@ describe('lead cards on an old workspace', () => {
         <LeadWorkBoard leadId="l1" appointments={[]} calls={[]} />
       </QueryClientProvider>,
     )
-    const card = await screen.findByTestId('lb-card-tasks')
-    expect(card.getAttribute('data-selected')).toBe('true')
-    expect(card.textContent?.replace(/[,٬\s]/g, '')).toContain('1643')
+    // The tasks load after the first paint, so the board settles on the late ones once they arrive.
+    await waitFor(() => expect(screen.getByTestId('lb-card-tasks').getAttribute('data-selected')).toBe('true'))
+    expect(screen.getByTestId('lb-card-tasks').textContent?.replace(/[,٬\s]/g, '')).toContain('1643')
     expect(document.body.textContent).not.toMatch(/null|undefined|NaN/)
   })
 

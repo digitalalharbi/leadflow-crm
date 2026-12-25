@@ -25,7 +25,8 @@ describe('the tasks board on an old, large workspace', () => {
     expect(await screen.findAllByTestId('board-card')).toHaveLength(40)
     const count = screen.getByTestId('count-overdue').textContent ?? ''
     expect(count.replace(/[,٬\s]/g, '').replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))).toContain('1643')
-    expect(screen.getByTestId('count-today')).toHaveTextContent('—')
+    // A lane the server counted as empty is a known zero, not a dash; the dash is for a count not loaded yet.
+    expect(screen.getByTestId('count-today')).toHaveTextContent('0')
   })
 
   it('draws a card for a lead with no name, phone or time without a zero or a raw null', async () => {

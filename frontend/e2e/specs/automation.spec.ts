@@ -12,11 +12,15 @@ import { resetFixtures } from '../fixtures/seed'
  * offer something the server rejects — which a customer would meet as a
  * validation error on a rule they had already finished writing.
  */
-/** The ready-made rules are one state of the rules board: open it unless a workspace with no rules already landed there. */
+/** The ready-made rules have their own tab, apart from the rules the workspace runs. */
 async function openReady(page: import('@playwright/test').Page) {
-  const chip = page.getByTestId('rules-state-ready')
-  await expect(chip).toBeVisible()
-  if ((await chip.getAttribute('aria-pressed')) !== 'true') await chip.click()
+  await page.getByRole('tab', { name: /القوالب/ }).click()
+  await expect(page.getByTestId('template-gallery')).toBeVisible()
+}
+
+/** Back to the workspace's own rules, where an added template now is (switched off). */
+async function openRules(page: import('@playwright/test').Page) {
+  await page.getByRole('tab', { name: /^القواعد/ }).click()
 }
 
 test.describe('الأتمتة — rules', () => {
@@ -29,6 +33,7 @@ test.describe('الأتمتة — rules', () => {
   test('a template installs, and installs switched off', async ({ page }) => {
     await openReady(page)
     await page.getByTestId('install-hot_lead_priority').click()
+    await openRules(page)
 
     const rules = page.getByTestId('rules-list')
     await expect(rules).toContainText('اهتمام مرتفع')
@@ -43,9 +48,10 @@ test.describe('الأتمتة — rules', () => {
     await expect(page.getByTestId('install-lost_stop_chasing')).toBeVisible()
 
     await page.getByTestId('install-lost_stop_chasing').click()
-    await expect(page.getByTestId('rules-list')).toContainText('خسارة')
-
     await expect(page.getByTestId('install-lost_stop_chasing')).toHaveCount(0)
+
+    await openRules(page)
+    await expect(page.getByTestId('rules-list')).toContainText('خسارة')
   })
 
   test('a rule built in the editor is one the API accepts', async ({ page }) => {
@@ -131,6 +137,7 @@ test.describe('الأتمتة — rules', () => {
   test('preview says what a rule would match and changes nothing', async ({ page }) => {
     await openReady(page)
     await page.getByTestId('install-hot_lead_priority').click()
+    await openRules(page)
     await expect(page.getByTestId('rules-list')).toContainText('اهتمام مرتفع')
 
     await page.getByRole('button', { name: 'معاينة' }).first().click()
@@ -143,6 +150,7 @@ test.describe('الأتمتة — rules', () => {
   test('the preview also simulates the last seven days, as numbers, without carrying anything out', async ({ page }) => {
     await openReady(page)
     await page.getByTestId('install-hot_lead_priority').click()
+    await openRules(page)
     await page.getByRole('button', { name: 'معاينة' }).first().click()
 
     const sim = page.getByTestId('simulation')
@@ -161,6 +169,7 @@ test.describe('الأتمتة — rules', () => {
   test('the simulation can look back seven or thirty days', async ({ page }) => {
     await openReady(page)
     await page.getByTestId('install-hot_lead_priority').click()
+    await openRules(page)
     await page.getByRole('button', { name: 'معاينة' }).first().click()
 
     const sim = page.getByTestId('simulation')
@@ -174,6 +183,7 @@ test.describe('الأتمتة — rules', () => {
   test('a rule can be switched on and off', async ({ page }) => {
     await openReady(page)
     await page.getByTestId('install-hot_lead_priority').click()
+    await openRules(page)
     const rules = page.getByTestId('rules-list')
     await expect(rules).toContainText('متوقفة')
 
@@ -202,6 +212,7 @@ test.describe('الأتمتة — rules', () => {
   test('counts in the list read as Arabic', async ({ page }) => {
     await openReady(page)
     await page.getByTestId('install-lost_stop_chasing').click()
+    await openRules(page)
 
     // "بلا شروط · إجراءان", never "0 شرط · 2 إجراء".
     const rules = page.getByTestId('rules-list')
@@ -209,9 +220,10 @@ test.describe('الأتمتة — rules', () => {
     await expect(rules).not.toContainText('0 شرط')
   })
 
-  test('a rule is a card: a why box, an arrow, a decision box, and the count it opens', async ({ page }) => {
+  test('a rule is one row: its event, what it does, and the count it opens', async ({ page }) => {
     await openReady(page)
     await page.getByTestId('install-hot_lead_priority').click()
+    await openRules(page)
 
     const card = page.locator('[data-testid^="rule-row-"]').first()
     await expect(card).toBeVisible()

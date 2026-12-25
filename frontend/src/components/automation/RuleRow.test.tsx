@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { RuleCard, ruleState } from './RuleCard'
+import { RuleRow, neededServices, ruleState } from './RuleRow'
 import { LiveMatch } from './LiveMatch'
 import { renderWithProviders } from '@/test/utils'
 import i18n from '@/i18n'
@@ -23,7 +23,7 @@ const rule = {
 const noop = () => {}
 const props = { onToggle: noop, onPreview: noop, onEdit: noop, onDuplicate: noop, onDelete: noop }
 
-describe('RuleCard', () => {
+describe('RuleRow', () => {
   beforeEach(async () => {
     await i18n.changeLanguage('ar')
     previewMatchNow.mockReset()
@@ -38,19 +38,30 @@ describe('RuleCard', () => {
   })
 
   it('shows a dash, never zero, until the count arrives, and links to the very list it counted', () => {
-    renderWithProviders(<RuleCard rule={rule} match={null} {...props} />)
+    renderWithProviders(<RuleRow rule={rule} match={null} {...props} />)
     const chip = screen.getByTestId('rule-match-r-1')
     expect(chip.textContent).toContain('—')
     expect(chip.getAttribute('href')).toBe('/leads?rule_match=r-1')
   })
 
   it('shows the measured count, with a plus when the scan was bounded', () => {
-    renderWithProviders(<RuleCard rule={rule} match={{ count: 12, capped: true }} {...props} />)
+    renderWithProviders(<RuleRow rule={rule} match={{ count: 12, capped: true }} {...props} />)
     expect(screen.getByTestId('rule-match-r-1').textContent).toContain('12+')
   })
 
+  it('a rule that writes to a channel that is not connected waits, and says which and where to connect it', () => {
+    expect(neededServices({ actions: [{ type: 'add_tag' }, { type: 'send_whatsapp' }, { type: 'send_email' }] } as never)).toEqual(['whatsapp', 'email'])
+    expect(neededServices({ actions: [{ type: 'notify' }] } as never)).toEqual([])
+    // Its failures are the workspace's set-up, so it is not painted red whatever the history says.
+    expect(ruleState({ ...rule, stats: { applied: 0, failed: 3 }, last_run: { outcome: 'failed', at: '2026-12-01T00:00:00Z' } }, ['whatsapp'])).toBe('hold')
+    expect(ruleState({ ...rule, is_enabled: false }, ['whatsapp'])).toBe('off')
+    renderWithProviders(<RuleRow rule={rule} waiting={['whatsapp']} {...props} />)
+    expect(screen.getByTestId('rule-waiting-r-1').getAttribute('href')).toBe('/integrations')
+    expect(screen.getByTestId('rule-row-r-1').getAttribute('data-state')).toBe('hold')
+  })
+
   it('draws the why box, the arrow and the decision box in the rule state', () => {
-    renderWithProviders(<RuleCard rule={rule} {...props} />)
+    renderWithProviders(<RuleRow rule={rule} {...props} />)
     expect(screen.getByTestId('rule-why-r-1')).toBeTruthy()
     expect(screen.getByTestId('rule-does-r-1')).toBeTruthy()
     expect(screen.getByTestId('rule-row-r-1').getAttribute('data-state')).toBe('ok')
@@ -58,7 +69,7 @@ describe('RuleCard', () => {
 
   it('hands the toggle to the board, which decides whether it passes through the dry-run sheet', async () => {
     const onToggle = vi.fn()
-    renderWithProviders(<RuleCard rule={{ ...rule, is_enabled: false }} {...props} onToggle={onToggle} />)
+    renderWithProviders(<RuleRow rule={{ ...rule, is_enabled: false }} {...props} onToggle={onToggle} />)
     await userEvent.click(screen.getByTestId('toggle-r-1'))
     expect(onToggle).toHaveBeenCalledTimes(1)
   })

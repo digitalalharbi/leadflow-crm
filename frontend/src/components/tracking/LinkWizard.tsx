@@ -211,13 +211,13 @@ export function LinkWizard({ open, onClose, onAnalytics, onQr, preset }: { open:
             <section className="space-y-4" data-testid="wizard-step-project">
               <div className="flex justify-end"><Hint text={t('hub.wizard.projectHint')} /></div>
               {!projects ? <Skeleton className="h-10" /> : (
-                <ChoiceSelect label={t('tracking.project')} value={draft.project_id} onChange={(e) => setDraft((d) => ({ ...d, project_id: e.target.value, property_id: '' }))} data-testid="wizard-project">
+                <ChoiceSelect inline label={t('tracking.project')} value={draft.project_id} onChange={(e) => setDraft((d) => ({ ...d, project_id: e.target.value, property_id: '' }))} data-testid="wizard-project">
                   <option value="" disabled>{t('hub.wizard.choose')}</option>
                   {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </ChoiceSelect>
               )}
               {(properties?.length ?? 0) > 0 && (
-                <ChoiceSelect label={t('hub.wizard.unit')} hint={t('common.optional')} value={draft.property_id} onChange={(e) => set('property_id', e.target.value)} data-testid="wizard-property">
+                <ChoiceSelect inline label={t('hub.wizard.unit')} hint={t('common.optional')} value={draft.property_id} onChange={(e) => set('property_id', e.target.value)} data-testid="wizard-property">
                   <option value="">—</option>
                   {properties!.map((p) => <option key={p.id} value={p.id}>{p.code}</option>)}
                 </ChoiceSelect>
@@ -239,19 +239,19 @@ export function LinkWizard({ open, onClose, onAnalytics, onQr, preset }: { open:
                 })}
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <ChoiceSelect label={t('hub.wizard.campaign')} hint={t('common.optional')} value={draft.campaign_id} onChange={(e) => set('campaign_id', e.target.value)} data-testid="wizard-campaign">
+                <ChoiceSelect inline label={t('hub.wizard.campaign')} hint={t('common.optional')} value={draft.campaign_id} onChange={(e) => set('campaign_id', e.target.value)} data-testid="wizard-campaign">
                   <option value="">—</option>
                   {(options?.campaigns ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </ChoiceSelect>
-                <ChoiceSelect label={t('hub.wizard.ad')} hint={t('common.optional')} value={draft.ad_id} onChange={(e) => set('ad_id', e.target.value)} data-testid="wizard-ad">
+                <ChoiceSelect inline label={t('hub.wizard.ad')} hint={t('common.optional')} value={draft.ad_id} onChange={(e) => set('ad_id', e.target.value)} data-testid="wizard-ad">
                   <option value="">—</option>
                   {(options?.ads ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </ChoiceSelect>
-                <ChoiceSelect label={t('hub.wizard.creative')} hint={t('common.optional')} value={draft.creative_id} onChange={(e) => set('creative_id', e.target.value)} data-testid="wizard-creative">
+                <ChoiceSelect inline label={t('hub.wizard.creative')} hint={t('common.optional')} value={draft.creative_id} onChange={(e) => set('creative_id', e.target.value)} data-testid="wizard-creative">
                   <option value="">—</option>
                   {(options?.creatives ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </ChoiceSelect>
-                <ChoiceSelect label={t('hub.wizard.partner')} hint={t('common.optional')} value={draft.partner_id} onChange={(e) => set('partner_id', e.target.value)} data-testid="wizard-partner">
+                <ChoiceSelect inline label={t('hub.wizard.partner')} hint={t('common.optional')} value={draft.partner_id} onChange={(e) => set('partner_id', e.target.value)} data-testid="wizard-partner">
                   <option value="">—</option>
                   {(options?.partners ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </ChoiceSelect>

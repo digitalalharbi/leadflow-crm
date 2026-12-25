@@ -68,7 +68,12 @@ export function ProjectDetailPage() {
   const linked = searchParams.get('tab') as ProjectTab | null
   const user = useAuth((s) => s.user)
   // Acquisition is the tracking screens, in the project: for those who hold them.
-  const tabs = TABS.filter((key) => key === 'settings' ? can.manageProjects(user) : (key !== 'acquisition' && key !== 'sources') || can.has(user, 'tracking.view'))
+  // A tab whose data the server would refuse this person is not offered: the permission each one reads is the one
+  // the server's route table asks for (units: properties, questions and automations: automation, links: tracking).
+  const needs: Partial<Record<ProjectTab, string>> = {
+    sources: 'tracking.view', acquisition: 'tracking.view', units: 'properties.view', questions: 'automation.view', automations: 'automation.view', settings: 'projects.edit',
+  }
+  const tabs = TABS.filter((key) => !needs[key] || can.has(user, needs[key] as string))
   const [tab, setTab] = useState<ProjectTab>(linked && (tabs as readonly string[]).includes(linked) ? linked : 'overview')
 
   const { data: project, dataUpdatedAt } = useQuery({
@@ -116,7 +121,7 @@ export function ProjectDetailPage() {
       {tab === 'team' && <ProjectTeam projectId={id} team={project?.team} />}
       {tab === 'settings' && project && <ProjectEditor key={project.id} project={project} variant="inline" />}
       {tab === 'activities' && <ProjectActivities projectId={id} />}
-      {tab === 'reports' && <div className="space-y-3"><ProjectLiveReports projectId={id} projectName={project?.name ?? ''} /><ProjectReports projectId={id} /></div>}
+      {tab === 'reports' && <div className="space-y-3">{can.has(user, 'reports_share.view') && <ProjectLiveReports projectId={id} projectName={project?.name ?? ''} />}<ProjectReports projectId={id} /></div>}
       {tab === 'integrations' && <ProjectIntegrations projectId={id} />}
       {tab === 'development' && <Development projectId={id} />}
     </>

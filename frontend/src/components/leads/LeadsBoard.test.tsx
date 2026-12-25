@@ -43,6 +43,15 @@ describe('LeadsBoard', () => {
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ awaiting_contact: true, page: 1 }))
   })
 
+  it('marks the lane being read as pressed and keeps its number a card, not a bare button', async () => {
+    renderWithProviders(<LeadsBoard query={{}} filters={{ awaiting_contact: true }} onChange={vi.fn()} showUnassigned />)
+
+    const lane = await screen.findByTestId('lane-awaiting_contact')
+    expect(lane.tagName).toBe('ARTICLE')
+    expect(screen.getByTestId('segment-awaiting_contact')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('segment-hot')).toHaveAttribute('aria-pressed', 'false')
+  })
+
   it('keeps the qualification chips and their counts from the same rule the list uses', async () => {
     const onChange = vi.fn()
     renderWithProviders(<LeadsBoard query={{}} filters={{}} onChange={onChange} showUnassigned={false} />)

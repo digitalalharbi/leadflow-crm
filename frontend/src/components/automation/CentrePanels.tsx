@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { Bot, CheckCircle2, CircleDashed, MessageSquareText, Timer, XCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, CardBody, Input, PendingBlock } from '@/components/ui'
+import { BoardCard, BoardGrid, Button, Card, CardBody, Input, PendingBlock } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { fetchProjectScoring, fetchRoutines, toggleRoutine, updateProjectScoring, type RoutineRow } from '@/features/automation'
 import { useAgents } from '@/features/agents'
@@ -49,40 +49,36 @@ export function RoutinesPanel() {
   ]
 
   return (
-    <div className="grid gap-3 lg:grid-cols-2" data-testid="routines-panel">
+    <div className="space-y-4" data-testid="routines-panel">
       {groups.map(({ kind, rows }) => (
-        <Card key={kind}>
-          <CardBody>
-            <h2 className="t-card-title mb-3">{t(`automation.routines.${kind}`)}</h2>
-            <ul className="space-y-2">
-              {rows.map((row) => {
-                const Icon = row.status === 'ok' ? CheckCircle2 : row.status === 'failed' ? XCircle : CircleDashed
+        <section key={kind} className="space-y-2">
+          <h2 className="t-card-title">{t(`automation.routines.${kind}`)}</h2>
+          <BoardGrid as="ul" fill min="17rem">
+            {rows.map((row) => {
+              const Icon = row.status === 'ok' ? CheckCircle2 : row.status === 'failed' ? XCircle : CircleDashed
+              const name = t(`automation.routine.${row.key}`, { defaultValue: row.key })
+              const cadence = `${cadenceWords(row.cadence, t)}${row.agent ? ` · ${t(`agents.name.${row.agent}`, { defaultValue: row.agent })}` : ''}`
+              const last = row.last_run_at ? formatRelative(row.last_run_at, i18n.language) : t('automation.routines.notRun')
 
-                return (
-                  <li key={row.key} className="flex items-center gap-3 rounded-xl bg-[var(--color-surface-muted)] px-3 py-2.5" data-testid={`routine-${row.key}`}>
-                    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--color-surface)] text-[var(--brand)]" aria-hidden>
-                      {kind === 'agent' ? <Bot className="size-4" /> : <Timer className="size-4" />}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[1rem] font-semibold" title={t(`automation.routine.${row.key}`, { defaultValue: row.key })}>{t(`automation.routine.${row.key}`, { defaultValue: row.key })}</p>
-                      <p className="t-caption truncate" title={`${cadenceWords(row.cadence, t)}${row.agent ? ` · ${t(`agents.name.${row.agent}`, { defaultValue: row.agent })}` : ''}`}>
-                        {cadenceWords(row.cadence, t)}
-                        {row.agent ? ` · ${t(`agents.name.${row.agent}`, { defaultValue: row.agent })}` : ''}
-                      </p>
-                    </div>
-                    <span className={cn('flex shrink-0 items-center gap-1 text-[0.875rem]', row.status === 'ok' ? 'text-[var(--brand)]' : row.status === 'failed' ? 'text-[var(--color-danger)]' : 'text-[var(--color-ink-subtle)]')}>
-                      <Icon className="size-3.5" aria-hidden />
-                      {row.last_run_at ? formatRelative(row.last_run_at, i18n.language) : t('automation.routines.notRun')}
-                    </span>
-                    {kind === 'agent' && (
-                      <input type="checkbox" role="switch" className="size-5 shrink-0" checked={row.is_active ?? false} disabled={toggle.isPending} onChange={() => toggle.mutate(row)} aria-label={t(`automation.routine.${row.key}`, { defaultValue: row.key })} data-testid={`toggle-routine-${row.key}`} />
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
-          </CardBody>
-        </Card>
+              return (
+                <BoardCard
+                  key={row.key}
+                  as="li"
+                  testId={`routine-${row.key}`}
+                  attrs={{ 'data-status': row.status }}
+                  tone={row.status === 'ok' ? 'good' : row.status === 'failed' ? 'bad' : 'neutral'}
+                  icon={kind === 'agent' ? Bot : Timer}
+                  title={name}
+                  subtitle={cadence}
+                  meta={<span className="inline-flex items-center gap-1"><Icon className="size-3.5" aria-hidden />{last}</span>}
+                  foot={kind === 'agent' ? (
+                    <input type="checkbox" role="switch" className="size-7 shrink-0" checked={row.is_active ?? false} disabled={toggle.isPending} onChange={() => toggle.mutate(row)} aria-label={name} data-testid={`toggle-routine-${row.key}`} />
+                  ) : undefined}
+                />
+              )
+            })}
+          </BoardGrid>
+        </section>
       ))}
     </div>
   )

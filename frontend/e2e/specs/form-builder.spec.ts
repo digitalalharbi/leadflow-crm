@@ -126,11 +126,11 @@ test.describe('Form builder', () => {
     await expectNoSidewaysScroll(landing, 'step 1')
 
     await landing.getByTestId('input-name').fill('فهد المستثمر')
-    await landing.getByTestId('country-mobile').click()
+    await landing.getByTestId('country-mobile-current').click()
+    await landing.getByTestId('country-mobile-search').fill('SA')
     await landing.getByTestId('country-mobile-option-SA').click()
     await landing.getByTestId('input-mobile').fill('0555667788')
-    await landing.getByLabel('نوع العقار').click()
-    await landing.getByRole('option', { name: 'فيلا' }).click()
+    await landing.getByRole('radio', { name: 'فيلا' }).click()
     await landing.getByTestId('landing-submit').click()                        // → step 2
     await expect(landing.getByTestId('form-progress')).toHaveAttribute('aria-valuenow', '2')
     await expectNoSidewaysScroll(landing, 'step 2')

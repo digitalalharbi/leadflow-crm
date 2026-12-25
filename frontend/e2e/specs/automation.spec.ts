@@ -186,6 +186,7 @@ test.describe('الأتمتة — rules', () => {
 
     // Wait for the dashboard's own automation step to be drawn: before the numbers arrive there is no link
     // to find, which would make "no link" true of every role.
+    await page.getByTestId('tab-performance').click()
     await expect(page.getByTestId('journey-automated')).toBeVisible()
     await expect(page.locator('a[href="/automation"]')).toHaveCount(0)
 

@@ -1836,7 +1836,9 @@ export default {
       lead_assigned: 'Lead assigned', visit_created: 'Visit booked', reservation_created: 'Unit reserved', sale_created: 'Sale closed', lead_lost: 'Lost',
     },
   },
-  assistant: { title: 'Connect {{name}} to Mohtam', goesTo: 'The answer goes back to', reads: 'It sees what you see in Mohtam.', writes: 'And changes as you (leads, tasks, appointments)', never: 'It cannot send to a customer, delete or change permissions. Stop it any time from API keys.', approve: 'Approve', deny: 'Deny' },
+  assistant: { title: 'Connect {{name}} to Mohtam', goesTo: 'The answer goes back to', reads: 'It sees what you see in Mohtam.', writes: 'And changes as you (leads, tasks, appointments)', never: 'It cannot send to a customer, delete or change permissions. Stop it any time from API keys.', approve: 'Approve', deny: 'Deny',
+    access: 'What it may do', mode: { read: 'Read only', write: 'Read and edit' }, readOnly: 'Read only, changes nothing', writesShort: 'Edits as you: leads, tasks, appointments',
+    waits: 'Never done by itself, it stops at you', ask: { send: 'Send to a customer', spend: 'Spend money', access: 'Change access', delete: 'Delete' } },
   apiKeys: {
     mcpOauth: 'In ChatGPT or Claude add a connector with this address and approve, no key:',
     title: 'API keys',

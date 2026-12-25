@@ -22,7 +22,11 @@ export function RecommendedActionList() {
   const q = useQuery({ queryKey: ['recommended-actions'], queryFn: fetchRecommendedActions })
   const step = useMutation({
     mutationFn: ({ id, kind }: { id: string; kind: ActionStep }) => stepRecommendedAction(id, kind),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['recommended-actions'] }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['recommended-actions'] })
+      // The screens that draw an action's subject (a campaign's advice and its measured effect) read the same decision.
+      void queryClient.invalidateQueries({ queryKey: ['campaign-advice'] })
+    },
   })
 
   const items = (q.data?.actions ?? []).filter((a) => a.status !== 'dismissed')

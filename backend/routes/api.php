@@ -824,6 +824,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/campaigns/platforms', [CampaignController::class, 'platforms']);
             Route::get('/campaigns/revenue', [CampaignController::class, 'revenue']);
             Route::get('/campaigns/operations', [CampaignController::class, 'operations']);
+            Route::get('/campaigns/advice', [CampaignController::class, 'advice']);
             Route::get('/ad-connections/{platform}', [AdConnectionController::class, 'show']);
             Route::put('/ad-connections/{platform}', [AdConnectionController::class, 'update']);
             Route::post('/ad-connections/{platform}/test', [AdConnectionController::class, 'test']);

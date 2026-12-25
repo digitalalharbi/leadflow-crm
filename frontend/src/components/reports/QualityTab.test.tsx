@@ -42,7 +42,8 @@ describe('QualityTab', () => {
     // The earlier period's missing spend is a dash, not a fall to zero.
     expect(screen.getByTestId('trend-spend-before').textContent).toBe('—')
 
-    const params = vi.mocked(apiGet).mock.calls[0][1] as Record<string, unknown>
+    const boardCall = vi.mocked(apiGet).mock.calls.find((c) => (c[1] as Record<string, unknown> | undefined)?.sections !== undefined)
+    const params = boardCall![1] as Record<string, unknown>
     expect(params.sections).toEqual(['quality'])
     expect(params['platform[]']).toBe('meta')
     expect(params.level).toBe('source')
@@ -93,7 +94,8 @@ describe('MarketingSalesTab', () => {
     expect(screen.getByTestId('trend-spend-now').textContent).toBe('—')
     // Revenue was withheld from the sources, so it is not a chip there.
     expect(screen.queryByTestId('source-board')?.querySelector('[data-testid="ranked-metric-revenue"]')).toBeNull()
-    const params = vi.mocked(apiGet).mock.calls[0][1] as Record<string, unknown>
+    const boardCall = vi.mocked(apiGet).mock.calls.find((c) => (c[1] as Record<string, unknown> | undefined)?.sections !== undefined)
+    const params = boardCall![1] as Record<string, unknown>
     expect(params.sections).toEqual(['marketing_sales'])
     expect(params.group).toBe('platform')
   })

@@ -33,4 +33,14 @@ describe('RecommendedActionList', () => {
     fireEvent.click(screen.getByTestId('recommended-approve-p'))
     await waitFor(() => expect(step).toHaveBeenCalledWith('p', 'approve'))
   })
+
+  it('refreshes the campaign advice after a step, so the marketing list never shows a decision that was already made', async () => {
+    const { queryClient } = renderWithProviders(<RecommendedActionList />)
+    const spy = vi.spyOn(queryClient, 'invalidateQueries')
+    await screen.findByTestId('recommended-p')
+
+    fireEvent.click(screen.getByTestId('recommended-approve-p'))
+    await waitFor(() => expect(spy).toHaveBeenCalledWith({ queryKey: ['campaign-advice'] }))
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['recommended-actions'] })
+  })
 })

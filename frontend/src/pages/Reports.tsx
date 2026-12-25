@@ -19,6 +19,8 @@ import { ShareTab } from '@/components/reports/ShareTab'
 import { QualityTab } from '@/components/reports/QualityTab'
 import { TeamBoard } from '@/components/reports/TeamBoard'
 import { ContentSection, SiteSection } from '@/components/reports/ContentSiteBoards'
+import { CompareToggle } from '@/components/reports/CompareToggle'
+import { ConclusionsStrip } from '@/components/reports/ConclusionsStrip'
 import { SalesFunnelSection } from '@/components/reports/SalesFunnelBoard'
 import { ContactCoverageBoard } from '@/components/reports/ContactCoverageBoard'
 import { ReportBoards } from '@/components/reports/ReportBoards'
@@ -93,6 +95,7 @@ export function ReportsPage() {
   const [projectId, setProjectId] = useState('')
   const [platform, setPlatform] = useState('')
   const [assignedTo, setAssignedTo] = useState('')
+  const [compare, setCompare] = useState(true)
   const [spendOpen, setSpendOpen] = useState(false)
 
   const filters = {
@@ -116,10 +119,11 @@ export function ReportsPage() {
 
   // The period before, same length, so every headline figure carries its change. All time has no before.
   const before = previousRange(dateFrom, dateTo)
+  const boardFilters = { ...filters, compare: compare && before !== null }
   const overviewBefore = useQuery({
     queryKey: ['reports-overview-before', filters, before],
     queryFn: () => apiGet<DashboardData>('/dashboard', { ...filters, date_from: before?.from, date_to: before?.to }),
-    enabled: tab === 'overview' && canDashboard && before !== null,
+    enabled: tab === 'overview' && canDashboard && before !== null && compare,
   })
 
   const campaigns = useQuery({
@@ -234,6 +238,7 @@ export function ReportsPage() {
               <span className="t-caption">{t('common.to')}</span>
               <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} aria-label={t('common.to')} data-testid="report-date-to" containerClassName="w-36" />
             </div>
+            <CompareToggle value={compare} onChange={setCompare} disabled={before === null} />
             {hasFilters && <Button variant="ghost" onClick={clear} data-testid="report-clear">{t('common.clearFilters')}</Button>}
           </div>
           <FilterChips testId="report-platform" label={t('boards.platforms')} allLabel={t('boards.filters.all')} value={platform} onChange={setPlatform}
@@ -243,8 +248,10 @@ export function ReportsPage() {
         </div>
       </Card>
 
+      {tab !== 'share' && <ConclusionsStrip filters={boardFilters} enabled={can.has(user, 'analytics.view')} />}
+
       {tab === 'overview' && (
-        <OverviewTab query={overview} before={overviewBefore.data} translateError={translateError} range={{ from: dateFrom, to: dateTo }} previous={before} />
+        <OverviewTab query={overview} before={compare ? overviewBefore.data : undefined} translateError={translateError} range={{ from: dateFrom, to: dateTo }} previous={before} />
       )}
 
       {tab === 'campaigns' && (
@@ -254,14 +261,14 @@ export function ReportsPage() {
             <Button variant="outline" size="sm" onClick={() => setSpendOpen(true)} data-testid="open-spend">{t('campaignQuality.addSpend')}</Button>
           </div>
           <SpendModal open={spendOpen} onClose={() => setSpendOpen(false)} campaigns={campaigns.data?.rows ?? []} />
-          <ReportBoards sections={['campaigns']} filters={filters} hasData={(d) => (d.campaigns?.length ?? 0) > 0} testId="report-campaign-quality">
+          <ReportBoards sections={['campaigns']} filters={boardFilters} hasData={(d) => (d.campaigns?.length ?? 0) > 0} testId="report-campaign-quality">
             {(ctx) => <CampaignsSection ctx={ctx} />}
           </ReportBoards>
         </div>
       )}
 
       {tab === 'platforms' && (
-        <ReportBoards sections={['platforms', 'sources']} filters={filters} hasData={(d) => (d.platforms?.length ?? 0) > 0 || (d.sources?.length ?? 0) > 0} testId="report-platforms">
+        <ReportBoards sections={['platforms', 'sources']} filters={boardFilters} hasData={(d) => (d.platforms?.length ?? 0) > 0 || (d.sources?.length ?? 0) > 0} testId="report-platforms">
           {(ctx) => (
             <>
               <PlatformsSection ctx={ctx} />
@@ -281,25 +288,25 @@ export function ReportsPage() {
       )}
 
       {tab === 'lost' && (
-        <ReportBoards sections={['loss_reasons']} filters={filters} hasData={(d) => (d.loss_reasons?.rows.length ?? 0) > 0} testId="report-lost">
+        <ReportBoards sections={['loss_reasons']} filters={boardFilters} hasData={(d) => (d.loss_reasons?.rows.length ?? 0) > 0} testId="report-lost">
           {(ctx) => <LossReasonsSection ctx={ctx} />}
         </ReportBoards>
       )}
 
       {tab === 'salesfunnel' && (
-        <ReportBoards sections={['sales_funnel']} filters={filters} hasData={(d) => (d.sales_funnel?.stages.length ?? 0) > 0} testId="report-sales-funnel">
+        <ReportBoards sections={['sales_funnel']} filters={boardFilters} hasData={(d) => (d.sales_funnel?.stages.length ?? 0) > 0} testId="report-sales-funnel">
           {(ctx) => <SalesFunnelSection ctx={ctx} />}
         </ReportBoards>
       )}
 
       {tab === 'content' && (
-        <ReportBoards sections={['content']} filters={filters} hasData={(d) => (d.content?.length ?? 0) > 0} testId="report-content">
+        <ReportBoards sections={['content']} filters={boardFilters} hasData={(d) => (d.content?.length ?? 0) > 0} testId="report-content">
           {(ctx) => <ContentSection ctx={ctx} />}
         </ReportBoards>
       )}
 
       {tab === 'site' && (
-        <ReportBoards sections={['site']} filters={filters} hasData={(d) => (d.site?.length ?? 0) > 0} testId="report-site">
+        <ReportBoards sections={['site']} filters={boardFilters} hasData={(d) => (d.site?.length ?? 0) > 0} testId="report-site">
           {(ctx) => <SiteSection ctx={ctx} />}
         </ReportBoards>
       )}
@@ -311,9 +318,9 @@ export function ReportsPage() {
 
       {tab === 'intel' && <SalesIntelTab dateFrom={dateFrom || undefined} dateTo={dateTo || undefined} projectId={projectId || undefined} source={platform || undefined} ownerId={assignedTo || undefined} />}
 
-      {tab === 'marketing' && <MarketingSalesTab filters={filters} />}
+      {tab === 'marketing' && <MarketingSalesTab filters={boardFilters} />}
 
-      {tab === 'quality' && <QualityTab filters={filters} />}
+      {tab === 'quality' && <QualityTab filters={boardFilters} />}
 
       {tab === 'weekly' && <WeeklyReportsTab />}
       {tab === 'share' && <ShareTab startOpen={params.get('new') === '1'} />}

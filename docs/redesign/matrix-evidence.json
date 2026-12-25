@@ -55,5 +55,61 @@
     "interaction": "LeadPage.test.tsx",
     "viewports": "—",
     "gaps": "مستقلة عن المكتبة عمدًا: صفحة هبوط بعلامة المستأجر وتصميمه (designVars)، لا تُوحَّد بصريًا مع التطبيق"
+  },
+  "/work": {
+    "pr": "#645 open",
+    "beforeAfter": "docs/redesign/sales/before-work-* / after-work-*",
+    "interaction": "Work.test.tsx (بطاقة القرار وبطاقات الصف)",
+    "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0",
+    "gaps": "لقطة الجوال تعرض MobileWork بعد الشريحة 4"
+  },
+  "/leads/:id": {
+    "pr": "#645 open",
+    "beforeAfter": "docs/redesign/sales/before-lead-detail-* / after-lead-detail-*, after-lead-tall-1440-rtl.png",
+    "interaction": "LeadWorkBoard.test.tsx, LeadNotesBoard.test.tsx",
+    "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0",
+    "gaps": "بطاقة الاتصال في الجوال داخل ورقة التفاصيل"
+  },
+  "/my-day": {
+    "pr": "#609/#636 merged",
+    "beforeAfter": "docs/redesign/sales/after-my_day-*",
+    "interaction": "MyDay.test.tsx",
+    "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0",
+    "gaps": "—"
+  },
+  "/tasks": {
+    "pr": "#609/#636 merged",
+    "beforeAfter": "docs/redesign/sales/after-tasks-*",
+    "interaction": "TasksBoard.test.tsx",
+    "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0",
+    "gaps": "—"
+  },
+  "/visits": {
+    "pr": "#609 merged",
+    "beforeAfter": "docs/redesign/sales/after-visits-*",
+    "interaction": "VisitsBoard",
+    "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0",
+    "gaps": "لا اختبار مرئي مؤتمت"
+  },
+  "/follow-ups": {
+    "pr": "#609 merged",
+    "beforeAfter": "docs/redesign/sales/after-follow_ups-*",
+    "interaction": "—",
+    "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0",
+    "gaps": "—"
+  },
+  "/pipeline": {
+    "pr": "#609 merged",
+    "beforeAfter": "docs/redesign/sales/after-pipeline-*",
+    "interaction": "—",
+    "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0",
+    "gaps": "—"
+  },
+  "/leads": {
+    "pr": "#609 merged",
+    "beforeAfter": "docs/redesign/sales/after-leads-*",
+    "interaction": "LeadsBoard",
+    "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0",
+    "gaps": "—"
   }
 }

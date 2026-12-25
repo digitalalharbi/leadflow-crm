@@ -31,6 +31,7 @@ import { HandoffBriefCard } from '@/components/lead/HandoffBriefCard'
 import { IntelligenceStrip } from '@/components/lead/IntelligenceStrip'
 import { JourneyTimeline } from '@/components/lead/JourneyTimeline'
 import { LeadFiles } from '@/components/leads/LeadFiles'
+import { LeadNotesBoard } from '@/components/lead/LeadNotesBoard'
 import { LeadWorkBoard } from '@/components/lead/LeadWorkBoard'
 import { AutomationTrace } from '@/components/leads/AutomationTrace'
 import { ScoreRing } from '@/components/leads/ScoreRing'
@@ -690,61 +691,13 @@ export function LeadDetailPage() {
             <LeadFiles lead={lead} />
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card>
-              <CardHeader
-                title={t('leads.notes')}
-                action={
-                  <Button size="sm" variant="ghost" icon={<StickyNote className="size-4" />} onClick={() => setNoteOpen(true)}>
-                    {t('leads.addNote')}
-                  </Button>
-                }
-              />
-              {notes.length === 0 ? (
-                <p className="px-5 py-6 text-center text-[0.9375rem] text-[var(--color-ink-muted)]">
-                  {t('leads.noNotes')}
-                </p>
-              ) : (
-                <CardBody>
-                  <ul className="space-y-2.5" data-testid="notes-list">
-                    {notes.map((entry) => (
-                      <li key={entry.id} className="rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] p-3">
-                        <p className="text-[1rem] leading-relaxed whitespace-pre-wrap">{entry.body}</p>
-                        <p className="mt-1.5 text-[0.875rem] text-[var(--color-ink-subtle)]">
-                          {entry.user?.name} · {formatRelative(entry.created_at, i18n.language)}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                </CardBody>
-              )}
-            </Card>
-
-            <DetailCard title={t('followUps.title')}>
-              <Row
-                label={t('leads.nextFollowUp')}
-                value={lead.next_follow_up_at ? formatDateTime(lead.next_follow_up_at, i18n.language) : null}
-                danger={lead.is_overdue}
-              />
-              {followUps.filter((f) => f.status === 'pending').length > 0 && (
-                <ul className="mt-2 space-y-1.5 border-t border-[var(--color-border)] pt-2">
-                  {followUps
-                    .filter((f) => f.status === 'pending')
-                    .map((followUp) => (
-                      <li key={followUp.id} className="text-[0.9375rem]">
-                        <span className={followUp.is_overdue ? 'text-[var(--color-status-lost)]' : undefined}>
-                          {formatDateTime(followUp.due_at, i18n.language)}
-                        </span>
-                        {followUp.note && (
-                          <p className="text-[0.875rem] text-[var(--color-ink-muted)]">{followUp.note}</p>
-                        )}
-                      </li>
-                    ))}
-                </ul>
-              )}
-            </DetailCard>
-
-          </div>
+          <LeadNotesBoard
+            notes={notes}
+            followUps={followUps}
+            nextFollowUpAt={lead.next_follow_up_at}
+            overdue={Boolean(lead.is_overdue)}
+            onAddNote={() => setNoteOpen(true)}
+          />
         </div>
 
         <div className="space-y-4">

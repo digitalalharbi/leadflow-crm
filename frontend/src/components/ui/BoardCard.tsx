@@ -36,14 +36,14 @@ export function BoardCard({
   icon?: LucideIcon
   /** 0-100: a thin bar under the head, in the state's colour. Leave out when there is no base to measure from. */
   share?: number | null
-  what: ReactNode
+  what?: ReactNode
   /** A figure at the end of the what-box (a count, a time). */
   whatValue?: ReactNode
   whatTestId?: string
   /** Extra data attributes for the card (e.g. `{ 'data-state': 'error' }`). */
   attrs?: Record<`data-${string}`, string>
   whatIcon?: LucideIcon
-  decision: ReactNode
+  decision?: ReactNode
   decisionTestId?: string
   decisionIcon?: LucideIcon
   /** The actions: buttons or links. */

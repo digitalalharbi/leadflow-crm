@@ -72,3 +72,7 @@ own DB, `php artisan serve --port 87xx`, `VITE_PROXY_TARGET=... npx vite --port 
 - Email replies: `InboundEmailRecorder` already stamped `first_response_at`; it now also stamps `first_contact_at` like WhatsApp. Test: `InboundEmailFirstResponseTest`. Not fixed: a reply the webhook cannot match to a sent email (no reply token, no matching headers) is still dropped as unmatched.
 - Screenshots `m6g-light-*` at 320/390/768/1440: overflow 0, no touch target under 24px.
 - Status: IMPLEMENTED_NOT_VERIFIED. M1 compact components not yet adopted in these screens.
+
+## Update 9 — decision board on the M1 compact kit (feat/radical2-messaging-m6i)
+
+The communications centre board no longer builds cards: asks are `CompactRow`s in one `CompactList` (state mark, name, what happened and what is required, figure, one action; failure slices inline), and what is fine is one `StatusStrip`. At 390 the board went from about 600px of cards to about 170px; overflow 0 at 390 and 1440. Screenshots `m6i-light-inbox-390/1440.png`. M1 files untouched. Not yet moved: notifications, delivery board, WhatsApp centre and the conversations strip. Status: IMPLEMENTED_NOT_VERIFIED.

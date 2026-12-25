@@ -136,7 +136,7 @@ test.describe('الحملات — the campaign command center', () => {
     await openReportTab(page, 'weekly')
     await page.getByTestId('generate-report').click()
 
-    await page.getByTestId('weekly-report-card').first().click()
+    await page.getByTestId('weekly-report-card').first().getByRole('button').click()
     const drawer = page.getByTestId('weekly-report-drawer')
     await expect(drawer.getByTestId('report-notes')).toContainText('الفواتير الرسمية هي المرجع')
   })

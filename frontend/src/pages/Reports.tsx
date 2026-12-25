@@ -19,6 +19,7 @@ import { ShareTab } from '@/components/reports/ShareTab'
 import { QualityTab } from '@/components/reports/QualityTab'
 import { TeamBoard } from '@/components/reports/TeamBoard'
 import { ContentSection, SiteSection } from '@/components/reports/ContentSiteBoards'
+import { ConclusionsStrip } from '@/components/reports/ConclusionsStrip'
 import { SalesFunnelSection } from '@/components/reports/SalesFunnelBoard'
 import { ContactCoverageBoard } from '@/components/reports/ContactCoverageBoard'
 import { ReportBoards } from '@/components/reports/ReportBoards'
@@ -242,6 +243,8 @@ export function ReportsPage() {
           {owners.length > 0 && <FilterChips testId="report-owner" label={t('boards.owners')} allLabel={t('boards.filters.all')} value={assignedTo} onChange={setAssignedTo} options={owners.map((o) => ({ key: o.id, label: o.name }))} />}
         </div>
       </Card>
+
+      {tab !== 'share' && <ConclusionsStrip filters={filters} enabled={can.has(user, 'analytics.view')} />}
 
       {tab === 'overview' && (
         <OverviewTab query={overview} before={overviewBefore.data} translateError={translateError} range={{ from: dateFrom, to: dateTo }} previous={before} />

@@ -104,6 +104,8 @@ test.describe('الحملات — the campaign command center', () => {
 
   test('the agents can be asked to analyse now, and say what they saw', async ({ page }) => {
     await page.goto('/campaigns')
+    // The agents share one place with what needs attention and the approvals, one press away.
+    await page.getByTestId('tab-agents').click()
     const panel = page.getByTestId('agents-panel')
 
     for (const key of ['orchestrator', 'analyst', 'campaign']) {

@@ -24,7 +24,7 @@ export function Topbar() {
 
   return (
     <header
-      className="app-bar sticky min-w-0 max-w-full top-0 z-20 -mx-2 -mt-2 flex h-14 items-center gap-1 min-[360px]:gap-2 bg-[var(--color-surface)] px-3 shadow-[0_1px_0_var(--color-line)] sm:top-3 sm:mx-0 sm:mt-0 sm:gap-3 sm:rounded-[var(--radius-pill)] sm:border sm:border-[var(--color-line)] sm:shadow-[var(--shadow-card)] lg:h-[4.25rem] lg:px-4 print:hidden"
+      className="app-bar sticky top-0 min-w-0 sm:max-w-full z-20 -mx-2 -mt-2 flex h-14 items-center gap-1 min-[360px]:gap-2 bg-[var(--color-surface)] px-3 shadow-[0_1px_0_var(--color-line)] sm:top-3 sm:mx-0 sm:mt-0 sm:gap-3 sm:rounded-[var(--radius-pill)] sm:border sm:border-[var(--color-line)] sm:shadow-[var(--shadow-card)] lg:h-[4.25rem] lg:px-4 print:hidden"
       data-testid="app-header"
     >
       <BrandLockup to={HOME} size="md" variant="auto" />

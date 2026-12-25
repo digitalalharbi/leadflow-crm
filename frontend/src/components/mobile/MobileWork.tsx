@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { HOME } from '@/lib/routes'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, ExternalLink, PartyPopper, Timer, Zap } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ExternalLink, PartyPopper, Timer } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { fetchNextInQueue } from '@/features/work'
 import { useSalesFlow } from '@/features/salesFlow'
@@ -13,6 +13,7 @@ import { cn } from '@/lib/cn'
 import { usePwa } from '@/stores/pwa'
 import { ErrorState, Skeleton, StatusBadge, TemperatureBadge } from '@/components/ui'
 import { InterestBadge } from '@/components/visual/InterestBadge'
+import { ReasonDecision } from '@/components/work/ReasonDecision'
 import { OutcomeSheet } from '@/components/mobile/OutcomeSheet'
 import { SalesActionBar } from '@/components/mobile/SalesActionBar'
 
@@ -134,14 +135,18 @@ export function MobileWork() {
           )}
         </div>
 
-        <div className="space-y-1.5 rounded-2xl bg-[var(--color-surface-muted)] p-3">
-          <p className="flex items-start gap-2 text-[1rem] leading-snug" data-testid="work-reason">
-            <Zap className="mt-0.5 size-4 shrink-0 text-[var(--accent-text)]" aria-hidden />
-            <span><span className="font-semibold">{t('mobileSales.whyNow')}: </span>{action.reason}</span>
-          </p>
-          {data?.rank?.reason && <p className="t-small text-[var(--color-ink-muted)]" data-testid="work-rank-reason">{t('work.rank.label')}: {data.rank.reason}</p>}
-          <p className="text-[1rem]" data-testid="mobile-next-action"><span className="font-semibold">{t('mobileSales.nextBest')}: </span>{t(`work.action.${action.action}`)}</p>
-        </div>
+        <ReasonDecision
+          stacked
+          tone={action.urgency === 'critical' ? 'bad' : action.urgency === 'high' ? 'warn' : 'brand'}
+          markLabel={t(`work.urgency.${action.urgency}`)}
+          what={(
+            <>
+              <p className="text-[1rem] leading-snug text-[var(--color-ink)]" data-testid="work-reason"><span className="font-semibold">{t('mobileSales.whyNow')}: </span>{action.reason}</p>
+              {data?.rank?.reason && <p className="mt-1 text-[0.875rem]" data-testid="work-rank-reason">{t('work.rank.label')}: {data.rank.reason}</p>}
+            </>
+          )}
+          decision={<span data-testid="mobile-next-action"><span className="font-normal">{t('mobileSales.nextBest')}: </span>{t(`work.action.${action.action}`)}</span>}
+        />
 
         <Link to={`/leads/${lead.id}`} className="pressable flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[var(--color-surface-muted)] text-[1rem] font-semibold ring-1 ring-inset ring-[var(--color-line)]" data-testid="work-open-lead">
           <ExternalLink className="size-5" aria-hidden />

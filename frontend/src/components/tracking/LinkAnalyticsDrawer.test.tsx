@@ -46,4 +46,17 @@ describe('what the server said about each submission', () => {
     expect(await screen.findByTestId('wa-messages')).toHaveTextContent('—')
     expect(screen.getByTestId('wa-conversations')).toHaveTextContent('—')
   })
+
+  it('the leads, qualified and won figures open the list of that link for that period; a tap opens none', async () => {
+    const payload = base({ clicks: 40, leads: 6, qualified: 3, won: 1 }, {}) as unknown as { range: { from: string; to: string }; analytics: { funnel: { key: string; count: number; drop_off: null; of_start: null }[] } }
+    payload.range = { from: '2026-12-01', to: '2026-12-30' }
+    payload.analytics.funnel = ['click', 'qualified', 'won'].map((key) => ({ key, count: 1, drop_off: null, of_start: null }))
+    vi.spyOn(api, 'apiGet').mockResolvedValue(payload as never)
+    renderWithProviders(<LinkAnalyticsDrawer linkId="l1" onClose={vi.fn()} />)
+
+    expect(await screen.findByTestId('trend-leads-open')).toHaveAttribute('href', '/leads?date_from=2026-12-01&date_to=2026-12-30&tracking_link=l1')
+    expect(screen.getByTestId('trend-qualified-open')).toHaveAttribute('href', '/leads?date_from=2026-12-01&date_to=2026-12-30&tracking_link=l1&funnel=qualified')
+    expect(screen.getByTestId('trend-won-open')).toHaveAttribute('href', expect.stringContaining('funnel=won'))
+    expect(screen.queryByTestId('trend-clicks-open')).not.toBeInTheDocument()
+  })
 })

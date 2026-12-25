@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AlarmClockOff, CalendarCheck, CalendarClock, Check, Flag, HandHeart, MessageCircle, MessagesSquare, Phone, Rocket, TimerReset, Zap } from 'lucide-react'
+import { AlarmClockOff, CalendarCheck, CalendarPlus, CalendarClock, Check, Flag, HandHeart, MessageCircle, MessagesSquare, Phone, Rocket, TimerReset, Zap } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/cn'
@@ -35,7 +35,7 @@ function span(minutes: number, t: (k: string, o?: Record<string, unknown>) => st
   return abs < 60 ? t('myDay.min', { count: abs }) : t('myDay.hour', { count: Math.round(abs / 60) })
 }
 
-export function DayCard({ item, snooze, now, onDone, onOutcome, onSnooze, onCall, onClaim, onSnoozeWhy, busy }: {
+export function DayCard({ item, snooze, now, onDone, onOutcome, onSnooze, onCall, onVisit, onClaim, onSnoozeWhy, busy }: {
   item: DayItem
   snooze: MyDayBoard['snooze']
   /** Epoch ms; the page ticks it once a minute so every countdown moves together. */
@@ -44,6 +44,8 @@ export function DayCard({ item, snooze, now, onDone, onOutcome, onSnooze, onCall
   onOutcome: (item: DayItem) => void
   onSnooze: (item: DayItem, until: string) => void
   onCall: (item: DayItem, channel: 'call' | 'whatsapp') => void
+  /** Book a visit for this lead without leaving the day. */
+  onVisit?: (item: DayItem) => void
   /** Take a lead nobody owns. */
   onClaim?: (item: DayItem) => void
   /** Put a follow-up off with a reason and a date of one's own. */
@@ -154,6 +156,12 @@ export function DayCard({ item, snooze, now, onDone, onOutcome, onSnooze, onCall
               </a>}
               {!unassigned && <button type="button" onClick={() => onOutcome(item)} data-testid={`outcome-${item.id}`}
                 className="pressable inline-flex h-9 items-center rounded-full bg-[var(--color-chrome-fill)] px-3 text-[0.875rem] font-medium">{t('myDay.result')}</button>}
+              {!unassigned && onVisit && (
+                <button type="button" onClick={() => onVisit(item)} aria-label={t('myDay.visit')} title={t('myDay.visit')} data-testid={`visit-${item.id}`}
+                  className="pressable inline-flex size-9 items-center justify-center rounded-full bg-[var(--color-chrome-fill)] text-[var(--color-ink)]">
+                  <CalendarPlus className="size-4" aria-hidden />
+                </button>
+              )}
               {canSnooze && (
                 <span className="inline-flex flex-wrap items-center gap-1" role="group" aria-label={t('myDay.snooze.label')}>
                   {(['hour', 'tonight', 'tomorrow'] as const).map((key) => (

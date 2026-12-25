@@ -3,7 +3,8 @@ import { Clock3, Flame, Hourglass, Trophy, Wallet } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardBody, Skeleton } from '@/components/ui'
 import { humaniseDuration } from '@/components/charts/duration'
-import { Donut, KpiCard, PipelineFunnel, RankBars, StatusPill, type DonutSegment } from '@/components/visual'
+import { Donut, KpiCard, RankBars, StatusPill, type DonutSegment } from '@/components/visual'
+import { FunnelBoard } from '@/components/boards'
 import { CLASSIFICATION_COLOR, CLASSIFICATION_ORDER } from '@/components/visual/classification'
 import { formatCompact, formatNumber } from '@/lib/format'
 import type { PipelineForecastData } from '@/features/pipelineForecast'
@@ -96,9 +97,9 @@ export function PipelineHero({ data, forecast }: { data: PipelineOverviewData | 
         <Card className="lg:col-span-5">
           <CardBody>
             <h2 className="t-card-title mb-3">{t('pipelineBoard.funnel')}</h2>
-            <PipelineFunnel
+            <FunnelBoard
               testId="pipeline-funnel"
-              steps={data.funnel.map((step) => ({
+              stages={data.funnel.map((step) => ({
                 key: step.key,
                 label: t(`status.${step.key}`),
                 count: step.count,

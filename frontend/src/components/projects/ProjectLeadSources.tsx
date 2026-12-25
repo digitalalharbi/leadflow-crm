@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileSpreadsheet, Globe, Megaphone, MessageCircle, Phone, Plus, Upload, Webhook, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Badge, BoardCard, BoardGrid, Button, Card, CardBody, CardHeader, EmptyState, ErrorState, Input, MetricPill, Modal, Skeleton } from '@/components/ui'
+import { BoardCard, BoardGrid, Button, Card, CompactList, CompactRow, CardBody, CardHeader, EmptyState, ErrorState, Input, MetricPill, Modal, Skeleton } from '@/components/ui'
 import { RankedRingBoard, type RankedRow } from '@/components/boards/RankedRingBoard'
 import { brandRamp } from '@/components/visual'
 import { OptionChips } from '@/components/boards/FilterChips'
@@ -16,7 +16,6 @@ import { can, useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 
 const ICON: Record<SourceType, LucideIcon> = { landing_page: Globe, platform_form: Megaphone, google_sheet: FileSpreadsheet, whatsapp: MessageCircle, call: Phone, api: Webhook, import: Upload }
-const TONE = { connected: 'success', awaiting_setup: 'neutral', error: 'danger' } as const
 const TEMPLATES: PageTemplate[] = ['real_estate_lead', 'project_showcase', 'service_offer', 'minimal_lead']
 const ADD: Array<{ key: string; icon: LucideIcon }> = [
   { key: 'landing_page', icon: Globe }, { key: 'platform_form', icon: Megaphone }, { key: 'google_sheet', icon: FileSpreadsheet },
@@ -101,45 +100,45 @@ export function ProjectLeadSources({ projectId, projectName }: { projectId: stri
                     ]}
                   />
                 )}
-                <BoardGrid min="20rem" testId="source-cards">
+                <CompactList testId="source-cards">
                   {data.sources.map((source) => {
                     const Icon = ICON[source.type]
-                    const tone = source.status === 'connected' ? (source.tracking_health === 'quiet' ? 'warn' : 'good') : source.status === 'error' ? 'bad' : 'neutral'
+                    // Green only on evidence: a connected source whose leads are arriving. Connected but quiet is amber; connected with
+                    // nothing to measure is grey; an error is red; everything not connected is grey.
+                    const tone = source.status === 'error' ? 'bad' : source.status !== 'connected' ? 'neutral' : source.tracking_health === 'receiving' ? 'good' : source.tracking_health === 'quiet' ? 'warn' : 'neutral'
                     const health = source.tracking_health !== 'not_applicable' ? t(`hub.sources.health.${source.tracking_health}`) : null
                     const last = source.last_lead_at ? t('hub.sources.last', { when: formatLastSeen(source.last_lead_at, i18n.language) }) : t('hub.sources.noneYet')
+                    const mine = source.type === 'platform_form' && canEdit
 
                     return (
-                      <div key={`${source.type}-${source.id}`} className="min-w-0" data-testid="source-card" data-type={source.type} data-status={source.status}>
-                        <BoardCard
-                          title={sourceLabel(source)}
-                          icon={Icon}
-                          tone={tone}
-                          figure={source.type === 'call' ? undefined : source.leads}
-                          share={source.conversion_rate}
-                          what={source.type === 'call' ? <span className="t-caption">{t(`hub.sources.types.${source.type}`)}</span> : (
-                            <div className="flex flex-wrap gap-1.5">
-                              {(['leads', 'qualified', 'appointments', 'sales'] as const).map((k) => <MetricPill key={k} label={t(`hub.sources.metrics.${k}`)} value={String(source[k])} />)}
-                              <MetricPill label={t('hub.sources.conversionShort')} value={source.conversion_rate === null ? null : `${source.conversion_rate}%`} />
-                            </div>
-                          )}
-                          decision={<span className="block min-w-0 truncate" title={[health, last].filter(Boolean).join(' · ')}>{[health, last].filter(Boolean).join(' · ')}</span>}
-                          foot={
-                            <>
-                              <Link to={open(source)} className="t-small font-semibold text-[var(--brand)] hover:underline inline-flex min-h-7 min-w-7 items-center" data-testid="source-name">{t(`hub.sources.types.${source.type}`)}</Link>
-                              <Badge tone={TONE[source.status]}>{t(`hub.sources.status.${source.status}`)}</Badge>
-                              {canEdit && source.type === 'platform_form' && (
-                                <span className="flex flex-wrap gap-1.5" data-testid="mapping-actions">
-                                  <Button size="sm" variant="ghost" loading={mappingAct.isPending} onClick={() => mappingAct.mutate({ id: source.id, active: !source.is_active })} data-testid="mapping-toggle">{t(source.is_active ? 'hub.sources.pause' : 'hub.sources.resume')}</Button>
-                                  <Button size="sm" variant="ghost" loading={mappingAct.isPending} onClick={() => { if (window.confirm(t('hub.sources.removeConfirm'))) mappingAct.mutate({ id: source.id, remove: true }) }} data-testid="mapping-remove">{t('hub.sources.remove')}</Button>
-                                </span>
-                              )}
-                            </>
-                          }
-                        />
-                      </div>
+                      <CompactRow
+                        key={`${source.type}-${source.id}`}
+                        testId="source-card"
+                        href={open(source)}
+                        tone={tone}
+                        mark={t(`hub.sources.status.${source.status}`)}
+                        icon={Icon}
+                        title={sourceLabel(source)}
+                        subtitle={[t(`hub.sources.types.${source.type}`), health, last].filter(Boolean).join(' · ')}
+                        figure={source.type === 'call' ? undefined : source.leads}
+                        action={mine ? (
+                          <span className="flex items-center gap-1" data-testid="mapping-actions">
+                            <Button size="sm" variant="ghost" loading={mappingAct.isPending} onClick={() => mappingAct.mutate({ id: source.id, active: !source.is_active })} data-testid="mapping-toggle">{t(source.is_active ? 'hub.sources.pause' : 'hub.sources.resume')}</Button>
+                            <Button size="sm" variant="ghost" loading={mappingAct.isPending} onClick={() => { if (window.confirm(t('hub.sources.removeConfirm'))) mappingAct.mutate({ id: source.id, remove: true }) }} data-testid="mapping-remove">{t('hub.sources.remove')}</Button>
+                          </span>
+                        ) : undefined}
+                      >
+                        <span className="sr-only" data-testid="source-meta" data-type={source.type} data-status={source.status} />
+                        {source.type !== 'call' && (
+                          <span className="flex min-w-0 shrink items-center gap-1.5 max-md:hidden">
+                            {(['qualified', 'appointments', 'sales'] as const).map((k) => <MetricPill key={k} label={t(`hub.sources.metrics.${k}`)} value={String(source[k])} />)}
+                            <MetricPill label={t('hub.sources.conversionShort')} value={source.conversion_rate === null ? null : `${source.conversion_rate}%`} />
+                          </span>
+                        )}
+                      </CompactRow>
                     )
                   })}
-                </BoardGrid>
+                </CompactList>
               </>
             )}
         </CardBody>

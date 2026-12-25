@@ -534,6 +534,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/follow-ups', [FollowUpController::class, 'index']);
             Route::get('/follow-ups/counts', [FollowUpController::class, 'counts']);
             Route::post('/follow-ups', [FollowUpController::class, 'store']);
+            Route::post('/follow-ups/bulk-postpone', [FollowUpController::class, 'bulkPostpone']);
             Route::patch('/follow-ups/{uuid}', [FollowUpController::class, 'update']);
             Route::post('/follow-ups/{uuid}/complete', [FollowUpController::class, 'complete']);
             Route::delete('/follow-ups/{uuid}', [FollowUpController::class, 'destroy']);

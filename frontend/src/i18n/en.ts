@@ -2582,7 +2582,7 @@ export default {
     emptyOverdue: 'Nothing overdue. Nice work.', emptyToday: 'Nothing due today.',
     emptyMissed: 'No missed follow-ups — nothing was dropped.',
     emptyUpcoming: 'No upcoming follow-ups.', emptyCompleted: 'No completed follow-ups.',
-    created: 'Follow-up scheduled.', completedMsg: 'Follow-up completed.',
+    created: 'Follow-up scheduled.', completedMsg: 'Follow-up completed.', bulkPage: 'Put this page off ({{count}})', bulkDone: '{{count}} follow-ups put off.',
   },
   classification: {
     new: 'New', cold: 'Cold', warm: 'Warm', hot: 'Hot', priority: 'Priority', qualified: 'Qualified', unqualified: 'Unqualified',

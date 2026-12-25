@@ -38,6 +38,18 @@ describe('the follow-ups page', () => {
     await waitFor(() => expect(patch).toHaveBeenCalledWith('/follow-ups/f1', { due_at: expect.any(String), reason: 'no_answer' }))
   })
 
+  it('puts a whole late page off in three taps: the bar, a time, a reason; nothing is sent before the reason', async () => {
+    const post = vi.spyOn(api, 'apiPost').mockResolvedValue({ moved: 2, skipped: 0 } as never)
+    renderWithProviders(<FollowUpsPage />, { route: '/follow-ups?bucket=overdue' })
+
+    await screen.findAllByTestId('follow-up-row')
+    fireEvent.click(await screen.findByTestId('bulk-open'))
+    fireEvent.click(screen.getByTestId('bulk-times-week'))
+    expect(post).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('bulk-reasons-busy'))
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/follow-ups/bulk-postpone', { ids: ['f1', 'f2'], due_at: expect.any(String), reason: 'busy' }))
+  })
+
   it('draws a call whose lead has no name or phone without a raw null, and keeps the true late count', async () => {
     renderWithProviders(<FollowUpsPage />)
 

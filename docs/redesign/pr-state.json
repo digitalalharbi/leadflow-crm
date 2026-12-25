@@ -1,8 +1,8 @@
 {
  "production": {
-  "sha": "2ef548d4a4c09ea2fa6eaeaf1cee82f00a9443d7",
-  "run": 51840651288,
-  "at": "2026-12-25T20:46:14Z"
+  "sha": "ac0e12b6fd5d74d3f6eeb418334852d84c64e73c",
+  "run": 51821323330,
+  "at": "2026-12-25T17:59:34Z"
  },
  "prs": {
   "586": {
@@ -466,20 +466,6 @@
    "base": "develop",
    "mergeSha": "67b0c933",
    "inProduction": true
-  },
-  "708": {
-   "title": "feat(sales): قرارات الفريق بموافقة، إجراء مقترح، نفس الرقم، حمل الزيارات، وسيط الاستجابة",
-   "state": "merged",
-   "base": "develop",
-   "mergeSha": "fd0a6d89",
-   "inProduction": true
-  },
-  "723": {
-   "title": "feat(ui): compact design system primitives (CompactRow, StatusStrip, MetricStrip, DetailSheet, SmartTable) + density",
-   "state": "merged",
-   "base": "develop",
-   "mergeSha": "7dc87de1",
-   "inProduction": false
   }
  }
 }

@@ -4543,6 +4543,7 @@ export default {
     row: 'صف',
   },
   users: {
+    invited: 'مدعوّ', step: { who: 'مين هو', access: 'صلاحياته', routing: 'توزيع العملاء' },
     handles: 'نوع الصفقة التي يأخذها',
     handlesHint: 'اتركه فارغًا ليأخذ كل الأنواع.',
     handle: { buy: 'شراء', rent: 'إيجار' },

@@ -79,11 +79,13 @@ class AdAccountApprovalTest extends TestCase
 
     public function test_approving_again_replaces_the_earlier_grant(): void
     {
-        Http::fake(['*' => Http::response(['access_token' => 'short', 'refresh_token' => 'long', 'scope' => 'other'])]);
+        // One fake with two answers in order: a second Http::fake would not replace the first, whose pattern still matches.
+        Http::fake(['*' => Http::sequence()
+            ->push(['access_token' => 'short', 'refresh_token' => 'long', 'scope' => 'other'])
+            ->push(['access_token' => 'short2', 'refresh_token' => 'long2', 'scope' => 'snapchat-marketing-api'])]);
         $this->back($this->state())->assertRedirectContains('ads=connected');
         $this->assertSame(['other'], $this->connections()->sole()->config['granted_scopes']);
 
-        Http::fake(['*' => Http::response(['access_token' => 'short2', 'refresh_token' => 'long2', 'scope' => 'snapchat-marketing-api'])]);
         $this->back($this->state())->assertRedirectContains('ads=connected');
         $this->assertSame(['snapchat-marketing-api'], $this->connections()->sole()->config['granted_scopes']);
     }

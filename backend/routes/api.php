@@ -481,6 +481,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/leads/{uuid}/timeline', [CommunicationsController::class, 'timeline']);
             Route::get('/communications/channels', [CommunicationsController::class, 'channels']);
             Route::get('/communications/centre', [CommunicationsController::class, 'centre']);
+            Route::get('/communications/funnel', [CommunicationsController::class, 'funnel']);
 
             // Every conversation in one list
             Route::get('/inbox', [InboxController::class, 'index']);

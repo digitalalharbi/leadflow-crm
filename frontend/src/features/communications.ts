@@ -76,3 +76,19 @@ export interface Centre { cards: CentreCard[]; attention: number }
 export function fetchCentre() {
   return apiGet<Centre>('/communications/centre')
 }
+
+/** What became of one channel's messages. A stage nothing reported is null: unknown, never zero. */
+export interface ChannelFunnel {
+  channel: 'whatsapp' | 'email'
+  days: number
+  total: number
+  stages: { accepted: number; delivered: number | null; read: number | null; answered: number }
+  people: { reached: number; answered: number }
+  failed: number
+  pending: number
+  unknown: number
+}
+
+export function fetchChannelFunnel(channel: 'whatsapp' | 'email', days: 7 | 30 | 90 = 30) {
+  return apiGet<ChannelFunnel>(`/communications/funnel?channel=${channel}&days=${days}`)
+}

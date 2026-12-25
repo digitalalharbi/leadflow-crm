@@ -4359,6 +4359,29 @@ export default {
     },
     approvals: 'بانتظار اعتمادك {{n}}',
   },
+  channelFunnel: {
+    title: { whatsapp: 'وين وصلت رسائل واتساب', email: 'وين وصلت الإيميلات' },
+    period: 'المدة', days: '{{n}} يوم', empty: 'ما فيه رسائل طلعت بهالمدة',
+    stage: { accepted: 'قبلها المزود', delivered: 'وصلت', read: 'انقرأت', answered: 'ردّوا' },
+    failed: 'فشلت', unknown: 'ما نعرف', pending: 'بالانتظار',
+  },
+  waCentre: {
+    connect: { title: 'واتساب غير مربوط', what: 'ما فيه رقم أو اعتماد مسجّل', decision: 'اربط الرقم من التكاملات', open: 'اربط واتساب' },
+    window: { title: 'نافذة الرد', what: 'العميل كتب لك قبل أقل من {{hours}} ساعة', template: 'بعدها: قالب معتمد فقط', free: 'نص حر في أي وقت' },
+    optOut: { title: 'الإيقاف', what: 'عميل طلب الإيقاف', decision: 'ما تصله أي رسالة' },
+    quiet: { title: 'ساعات الهدوء', on: 'من {{start}} إلى {{end}}', off: 'مطفأة', decision: 'المجدولة تنتظر نهايتها' },
+  },
+  mailStatus: {
+    title: 'صندوق البريد', noneWhat: 'ما فيه صندوق مربوط: الإرسال من عنوان المنصة', noneDecision: 'اربط صندوق الفريق لتصل الردود', connect: 'اربط صندوق',
+    provider: { gmail: 'جيميل', outlook: 'أوتلوك' }, kind: { workspace: 'صندوق الفريق', personal: 'صندوق شخصي' },
+    reading: 'يقرأ الردود', slow: 'القراءة متأخرة', notReading: 'ما يقرأ الردود', expired: 'انتهى الربط',
+    okDecision: 'ما يلزم شي', reconnect: 'أعد الربط', fix: 'أصلحه',
+  },
+  notifChannels: {
+    app: 'داخل مهتم', appWhat: 'كل تنبيه يوصلك هنا وفي الجرس', appDecision: 'ما يحتاج إعداد', email: 'الإيميل', whatsapp: 'واتساب',
+    on: 'شغّال', optional: 'اختياري وغير مفعّل', alsoMail: 'نسخة تصلك بالبريد', alsoWa: 'نسخة تصلك بواتساب',
+    withoutMail: 'ما تخسر شي: التنبيهات داخل مهتم', withoutWa: 'ما تخسر شي: التنبيهات داخل مهتم', setup: 'فعّله',
+  },
   sendState: {
     queued: 'بالانتظار', accepted: 'قبلها المزود', delivered: 'وصلت', read: 'انقرأت', failed: 'فشلت', unknown: 'ما نعرف',
     tip: {
@@ -4368,7 +4391,7 @@ export default {
   },
   centre: {
     title: 'التواصل', fine: 'تمام',
-    tab: { conversations: 'المحادثات', approvals: 'الموافقات', studio: 'الرسائل', campaigns: 'الحملات', delivery: 'التسليم', log: 'السجل' },
+    tab: { conversations: 'المحادثات', approvals: 'الموافقات', studio: 'الرسائل', campaigns: 'الحملات', whatsapp: 'واتساب', delivery: 'التسليم', log: 'السجل' },
     studio: { kind: 'النوع', templates: 'قوالبي', library: 'مكتبة جاهزة', gallery: 'معرض' },
     card: {
       waiting: 'ينتظرون ردّنا', unassigned: 'بدون مسؤول', approvals: 'تنتظر موافقتك', placing: 'ردود تنتظر إسناد', failed: 'ما وصلت',
@@ -5098,7 +5121,7 @@ export default {
       search: 'ابحث في الإشعارات',
       readShown: 'علّم المعروض كمقروء',
       markRead: 'علّم كمقروء', markUnread: 'رجّعه غير مقروء',
-      openLead: 'افتح العميل', openLink: 'افتح الصفحة', openConversation: 'افتح المحادثة',
+      nothingNeeded: 'للعلم فقط', untitled: 'تنبيه', open: 'افتح', openLead: 'افتح العميل', openLink: 'افتح الصفحة', openConversation: 'افتح المحادثة',
       more: 'عرض المزيد', seeAll: 'كل الإشعارات',
       empty: 'ما وصلك شي للحين',
       emptyBody: 'تنبيهات العملاء والمتابعات والحملات تظهر هنا أول بأول.',

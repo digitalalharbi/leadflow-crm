@@ -12,6 +12,16 @@ disagree, **Git is right and this file is stale.**
 
 Updated 2026-12-24.
 
+## 2026-12-25 — `main` = `baee94b9` (#589) is NOT deployed: End-to-end failed
+
+CI run 51672814865: Backend and Frontend passed, End-to-end failed (`campaigns.spec.ts:48`, `connect-sources.spec.ts:34/41`,
+`cross/critical.spec.ts:84` among them; #622 counts 24 failures), so Deploy production run 51672814840 refused.
+The last run that deployed is 51554351831 (`fba3571d`); run 51661749574 (`ca047006`) skipped the VPS step.
+By curl at 01:15 UTC: `/` and `/api/v1/public/plans` 200, `/api/v1/email-messages` 401, `/api/health` healthy.
+
+Fix in progress in another session: #622 (conflicting with `develop` at the time of this check; some specs already
+fixed on `develop` by #603). The radical2 PRs are that session's work; the autopilot merged none of them.
+
 ## 2026-12-24 — release #519 deployed to production, `DEPLOYED_SMOKE_PASS`; not seen by eye
 
 `main` = `fba3571d` (#519, `release/2026-12-24-b`). CI run 51554351790 passed; Deploy production run 51554351831

@@ -74,7 +74,11 @@ class SetupChecklist
 
     private function projects(): array
     {
-        return $this->step('projects', Project::query()->exists(), '/projects');
+        $has = Project::query()->exists();
+
+        // A workspace whose leads are already arriving is running: a project only groups them. It stays on the list as
+        // a suggestion, but it is not a gap that keeps "set up your system" open.
+        return $this->step('projects', $has, '/projects') + ['optional' => ! $has && Lead::query()->exists()];
     }
 
     /**

@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { LastUpdated } from '@/components/ui/LastUpdated'
 import { Download, Plug, Plus, Users2 } from 'lucide-react'
@@ -9,9 +9,9 @@ import { BULK_FILTER_MAX, fetchAssignableUsers, fetchLeads, projectListQuery, ty
 import { can, useAuth, useEntitled } from '@/stores/auth'
 import { useDebounced } from '@/hooks/useDebounced'
 import { useApiError } from '@/hooks/useApiError'
-import { cn } from '@/lib/cn'
 import { LeadsBoard } from '@/components/leads/LeadsBoard'
-import { LeadRow } from '@/components/leads/LeadRow'
+import { LeadsTable } from '@/components/leads/LeadsTable'
+import { clearListPosition, readListPosition, saveListPosition } from '@/lib/listPosition'
 import { LeadFiltersBar } from '@/components/leads/LeadFilters'
 
 import { LeadFormDrawer } from '@/components/leads/LeadFormDrawer'
@@ -55,12 +55,18 @@ export function LeadsPage() {
   const [selected, setSelected] = useState<string[]>([])
   // "Every lead that matches the filters", beyond the page on screen — the server resolves the same filters itself.
   const [allMatching, setAllMatching] = useState(false)
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(() => restored.current?.search ?? '')
   const debouncedSearch = useDebounced(search)
+  const tableRef = useRef<HTMLDivElement>(null)
 
   // Deep links from the dashboard pre-seed the filters, so every tile on the
   // "today" row lands on exactly the list it names.
+  const navigate = useNavigate()
+  const navigationType = useNavigationType()
+  // Back from a lead: the list comes back as it was left. Only a history pop does this and only with a bare address.
+  const restored = useRef(navigationType === 'POP' && searchParams.toString() === '' ? readListPosition() : null)
   const [filters, setFilters] = useState<LeadFilters>(() => {
+    if (restored.current) return restored.current.filters
     const multi = (key: string) => {
       // Both spellings: `?status[]=new` from the filters and `?temperature=hot`
       // from the links the command center and dashboard have always written.
@@ -176,6 +182,24 @@ export function LeadsPage() {
   // The page and its size describe the screen, not the set: the server takes the rest and resolves it again itself.
   const matchingFilters = { ...query, page: undefined, per_page: undefined }
 
+  const scroller = () => tableRef.current?.querySelector<HTMLElement>('.overflow-y-auto') ?? null
+
+  // Put the scroll back once the saved page of rows is on screen, then forget it so a later refetch never moves the list.
+  useLayoutEffect(() => {
+    const saved = restored.current
+    if (!saved || leads.length === 0) return
+    const box = scroller()
+    if (box) box.scrollTop = saved.scroll
+    window.scrollTo(0, saved.pageScroll)
+    restored.current = null
+    clearListPosition()
+  }, [leads.length])
+
+  function openLead(id: string) {
+    saveListPosition({ filters, search, scroll: scroller()?.scrollTop ?? 0, pageScroll: window.scrollY })
+    navigate(`/leads/${id}`)
+  }
+
   function resetFilters() {
     setSearch('')
     setFilters({ page: 1, per_page: 25 })
@@ -264,12 +288,9 @@ export function LeadsPage() {
               {t('leads.bulk.selectPage')}
               <span className="ms-auto tabular-nums" data-testid="leads-count">{total}</span>
             </label>
-            {/* The list scrolls inside itself from `md` up, so the filters and the pager stay in view; on a phone the page scrolls. */}
-            <ul data-testid="leads-table-scroller" className={cn('md:max-h-[35rem] md:overflow-y-auto', isFetching && 'opacity-60 transition-opacity')}>
-              {leads.map((lead) => (
-                <LeadRow key={lead.id} lead={lead} selected={selected.includes(lead.id)} onToggle={() => toggle(lead.id)} />
-              ))}
-            </ul>
+            <div ref={tableRef} className="p-2">
+              <LeadsTable leads={leads} selected={selected} onToggle={toggle} onOpen={openLead} dimmed={isFetching} />
+            </div>
             <Pagination meta={data?.meta} onPageChange={(page) => setFilters((current) => ({ ...current, page }))} />
           </>
         )}

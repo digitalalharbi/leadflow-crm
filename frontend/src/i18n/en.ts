@@ -5115,6 +5115,8 @@ export default {
     overrideHint: 'Limit for this company only',
     addons: 'Add-ons on top of the plan',
     inPlan: 'in plan',
+    limitPlan: 'By plan',
+    limitCustom: 'Custom',
     markPaid: 'Mark paid',
     void: 'Void',
     reference: 'Reference',

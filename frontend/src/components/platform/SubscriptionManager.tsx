@@ -168,7 +168,7 @@ function Lifecycle({ sub, plans, pending, onMove }: { sub: PlatformSubscription;
   )
 }
 
-function Entitlements({ sub, pending, onSave }: { sub: PlatformSubscription; pending: boolean; onSave: (body: Record<string, unknown>) => void }) {
+export function Entitlements({ sub, pending, onSave }: { sub: PlatformSubscription; pending: boolean; onSave: (body: Record<string, unknown>) => void }) {
   const { t } = useTranslation()
   const [extraSeats, setExtraSeats] = useState(String(sub.extra_seats))
   const [seatOverride, setSeatOverride] = useState(sub.seat_limit_override === null ? '' : String(sub.seat_limit_override))
@@ -201,10 +201,25 @@ function Entitlements({ sub, pending, onSave }: { sub: PlatformSubscription; pen
         <Input type="number" min={0} label={t('platformAdmin.extraSeats')} value={extraSeats} onChange={(e) => setExtraSeats(e.target.value)} data-testid="extra-seats" />
         <Input type="number" min={1} label={t('platformAdmin.seatOverride')} hint={t('common.optional')} value={seatOverride} onChange={(e) => setSeatOverride(e.target.value)} />
       </div>
-      <div className="grid gap-2 sm:grid-cols-3">
-        {LIMIT_KEYS.map((key) => (
-          <Input key={key} type="number" min={0} label={t(`billing.meters.${key}`)} hint={t('platformAdmin.overrideHint')} value={limits[key]} onChange={(e) => setLimits((c) => ({ ...c, [key]: e.target.value }))} />
-        ))}
+      <div className="grid gap-2 sm:grid-cols-3" data-testid="limit-overrides">
+        {LIMIT_KEYS.map((key) => {
+          const custom = limits[key] !== ''
+          return (
+            <div key={key} className="flex min-w-0 flex-col gap-1.5 rounded-[var(--radius-card)] bg-[var(--color-surface-sunken)] p-2.5" data-testid={`limit-${key}`} data-custom={custom}>
+              <p className="truncate text-[0.875rem] font-semibold" title={t(`billing.meters.${key}`)}>{t(`billing.meters.${key}`)}</p>
+              <div className="flex gap-1.5">
+                {[false, true].map((on) => (
+                  <button key={String(on)} type="button" aria-pressed={custom === on} data-testid={`limit-${key}-${on ? 'custom' : 'plan'}`}
+                    onClick={() => setLimits((c) => ({ ...c, [key]: on ? (c[key] === '' ? '0' : c[key]) : '' }))}
+                    className={cn('pressable rounded-full px-3 py-1 text-[0.8125rem] font-semibold', custom === on ? 'bg-[var(--brand)] text-[var(--brand-ink)]' : 'bg-[var(--color-surface)] text-[var(--color-ink-muted)]')}>
+                    {t(on ? 'platformAdmin.limitCustom' : 'platformAdmin.limitPlan')}
+                  </button>
+                ))}
+              </div>
+              {custom && <Input type="number" min={0} aria-label={t(`billing.meters.${key}`)} value={limits[key]} onChange={(e) => setLimits((c) => ({ ...c, [key]: e.target.value }))} data-testid={`limit-${key}-input`} />}
+            </div>
+          )
+        })}
       </div>
       <fieldset>
         <legend className="mb-1 text-[0.9375rem] font-medium">{t('platformAdmin.addons')}</legend>

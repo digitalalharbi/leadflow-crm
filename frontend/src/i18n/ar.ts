@@ -5519,6 +5519,8 @@ export default {
     overrideHint: 'حد خاص بهذه الشركة',
     addons: 'إضافات فوق الباقة',
     inPlan: 'ضمن الباقة',
+    limitPlan: 'حسب الباقة',
+    limitCustom: 'مخصص',
     markPaid: 'تعليم كمدفوعة',
     void: 'إلغاء',
     reference: 'المرجع',

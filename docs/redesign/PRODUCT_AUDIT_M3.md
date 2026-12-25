@@ -28,10 +28,10 @@ and does it open its list; what happens when the channel under it is down.
 | 2 | Automation checked only "WhatsApp is not connected" (credentials); an email step ran and queued retries against a refused login. A WhatsApp number whose token was revoked after connecting kept receiving queued steps | Missing | P0 | Yes |
 | 3 | A message campaign ran against a refused mail login: every lead was written and then failed, which also burns the audience of a one-time campaign | Missing | P0 | Yes: held, with reason, resumes by itself |
 | 4 | The board said failing but not why or who fixes it, and not what is stopped because of it | Partial | P0 | Yes: `send_down` on the card and in the channel drawer |
-| 5 | Lead pull and webhooks: failure queue and retry exist; a per-provider "last real success" is shown (`last_event_at`) but no definition or period printed with it | Partial | P1 | No |
+| 5 | Lead pull and webhooks: failure queue and retry exist; a per-provider "last real success" is shown (`last_event_at`) but no definition or period printed with it | Partial | P1 | Yes: `sync` on the card = last read that counted (`SyncHealthBoard`), reason, whose move, rows waiting; a read that is late turns a "connected" card to failing |
 | 6 | Outcome feedback has no screen-level proof yet that a platform accepted a real event: needs the owner's platform credentials and `OUTCOME_FEEDBACK_<PLATFORM>` switched on | BLOCKED_EXTERNAL | P1 | No (nothing to invent) |
-| 7 | Inbound replies: matched by phone and by `ref`; no "unanswered conversation" age measure on the integrations side | Partial (section 6, belongs to the inbox lane) | P1 | No |
-| 8 | Probe policy: after the wait, one attempt goes as a probe; a burst of queued steps at that instant all pass until the first failure lands | Known limit of the fix | P2 | Documented, not hidden |
+| 7 | Inbound replies: matched by phone and by `ref`; no "unanswered conversation" age measure on the integrations side | Partial (section 6; age of an unanswered conversation stays with M6: `ContactMetrics`, SLA chips, #774) | P1 | Only the integration half: the email card says when a reply cannot come back at all (`receive`) |
+| 8 | Probe policy: after the wait, one attempt goes as a probe; a burst of queued steps at that instant all pass until the first failure lands | Known limit of the fix | P2 | Yes: after the wait exactly one step takes a probe token (`ChannelHealth::stops`), the rest keep waiting until it lands |
 | 9 | CampaignsHub: spend and platform metrics are entered by hand (`campaign_spend`) or synced by Mohtam's own ad adapters; no link to CampaignsHub | Decision needed | P2 | Recommendation only: `docs/redesign/M3_CAMPAIGNSHUB_INTEGRATION.md` |
 
 ## What the new reading means (definitions)

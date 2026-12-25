@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next'
 import { Gate } from '@/components/access/Gate'
 import { sees } from '@/lib/permissions'
 import { useAuth } from '@/stores/auth'
-import { Button, Card, CardBody, EmptyState, ErrorState, PageHeader, Skeleton, Tabs } from '@/components/ui'
+import { BoardCard, BoardGrid, Button, Card, CardBody, EmptyState, ErrorState, PageHeader, Skeleton, Tabs } from '@/components/ui'
 import { AreaTrend } from '@/components/visual'
 import { FunnelBoard } from '@/components/boards/FunnelBoard'
 import { TONE_COLOR, TONE_TINT } from '@/components/visual/tones'
@@ -152,6 +152,8 @@ export function CampaignsPage() {
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-28" />)}</div>
           <Skeleton className="h-64" />
         </div>
+      ) : data.campaigns.length === 0 && (data.derived?.length ?? 0) > 0 ? (
+        <DerivedCampaigns rows={data.derived ?? []} />
       ) : data.campaigns.length === 0 ? (
         <Card>
           <CardBody>
@@ -169,6 +171,40 @@ export function CampaignsPage() {
 
       <ClientRulesDrawer open={rulesOpen} onClose={() => setRulesOpen(false)} currency={currency} />
     </>
+  )
+}
+
+/**
+ * Campaigns named by the leads themselves, for a workspace with no synced ad account. The name is the lead's own data;
+ * there is no spend, so there is no cost and no return, and the card says why in one line.
+ */
+function DerivedCampaigns({ rows }: { rows: NonNullable<CampaignsData['derived']> }) {
+  const { t, i18n } = useTranslation()
+
+  return (
+    <Card>
+      <CardBody>
+        <p className="t-caption mb-3" data-testid="derived-note">{t('campaigns.derivedNote')}</p>
+        <BoardGrid min="17rem" testId="derived-campaigns">
+          {rows.map((c) => {
+            const rate = c.leads > 0 ? Math.round((c.qualified / c.leads) * 100) : null
+
+            return (
+              <BoardCard
+                key={`${c.platform}:${c.name}`}
+                testId="derived-campaign"
+                tone={c.qualified > 0 ? 'good' : 'neutral'}
+                title={c.name}
+                subtitle={t(`platforms.${c.platform}`, { defaultValue: c.platform })}
+                figure={<span className="text-[1.125rem] font-bold tabular-nums" dir="ltr">{formatNumber(c.leads, i18n.language)}</span>}
+                what={`${t('campaigns.leads')} ${formatNumber(c.leads, i18n.language)} · ${t('campaigns.qualified')} ${formatNumber(c.qualified, i18n.language)}`}
+                decision={rate === null ? '—' : `${rate}%`}
+              />
+            )
+          })}
+        </BoardGrid>
+      </CardBody>
+    </Card>
   )
 }
 

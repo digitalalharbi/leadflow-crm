@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Analytics\SourceAttribution;
 use App\Domain\Campaigns\AdPlatform;
 use App\Domain\Campaigns\AdPlatformRegistry;
@@ -54,6 +55,9 @@ class CampaignController extends Controller
         return ApiResponse::success([
             'campaigns' => $rows,
             'totals' => $metrics->totals($rows),
+            // Campaigns read off the leads' own campaign name, for a workspace with no synced ad account: the same
+            // funnel rule, no spend (nothing here was bought through a connected account).
+            'derived' => empty($rows) ? $this->derivedFromLeads($request, $from, $to) : [],
             'currency' => $this->context->get()?->settings?->currency ?? 'SAR',
             'from' => $from->toDateString(),
             'to' => $to->toDateString(),
@@ -296,6 +300,26 @@ class CampaignController extends Controller
         }
 
         return ApiResponse::success($totals + ['errors' => $errors]);
+    }
+
+    /**
+     * @return list<array<string,mixed>>
+     */
+    private function derivedFromLeads(Request $request, $from, $to): array
+    {
+        $base = fn () => Lead::query()->visibleTo($request->user())->whereBetween('leads.created_at', [$from, $to])
+            ->whereRaw("nullif(trim(coalesce(leads.campaign_name, '')), '') is not null");
+
+        $names = $base()->reorder()->selectRaw("trim(leads.campaign_name) as name, coalesce(nullif(leads.platform, ''), 'unknown') as platform, count(*) as n")
+            ->groupByRaw("trim(leads.campaign_name), coalesce(nullif(leads.platform, ''), 'unknown')")->orderByDesc('n')->limit(30)->get();
+
+        return $names->map(function ($row) use ($base) {
+            $query = $base()->whereRaw('trim(leads.campaign_name) = ?', [$row->name])
+                ->when($row->platform === 'unknown', fn ($q) => $q->where(fn ($w) => $w->whereNull('leads.platform')->orWhere('leads.platform', '')), fn ($q) => $q->where('leads.platform', $row->platform));
+            $steps = LeadFunnel::counts($query)['steps'];
+
+            return ['name' => $row->name, 'platform' => $row->platform] + $steps;
+        })->all();
     }
 
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable} */

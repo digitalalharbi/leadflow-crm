@@ -118,4 +118,22 @@ describe('My day', () => {
     expect(teamLink('r1', 'waiting')).toBe('/leads?assigned_to=r1&view=reply_waiting')
     expect(teamLink('r1', 'no_touch')).toBe('/leads?assigned_to=r1&view=uncontacted')
   })
+
+  it('shows the most at-risk customer with the call under the thumb, and its late count opens the same list', async () => {
+    mount()
+    const risk = await screen.findByTestId('day-risk')
+    expect(within(risk).getByTestId('risk-b')).toBeTruthy()
+    expect(within(risk).getByTestId('risk-call-b').getAttribute('href')).toBe('tel:0500000002')
+    // The button carries the board's own count, and pressing it leaves exactly that many cards below.
+    expect(within(risk).getByTestId('day-risk-all').textContent).toContain('1')
+    await userEvent.click(within(risk).getByTestId('day-risk-all'))
+    expect(screen.getAllByTestId(/^day-card-/)).toHaveLength(1)
+  })
+
+  it('books a visit from the card without leaving the day', async () => {
+    mount()
+    await userEvent.click(await screen.findByTestId('visit-a'))
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+    expect(screen.queryByTestId('visit-d')).toBeNull()
+  })
 })

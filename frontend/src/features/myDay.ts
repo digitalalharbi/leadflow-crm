@@ -108,3 +108,28 @@ export function teamLink(repId: string, metric: 'open' | 'late' | 'no_touch' | '
     waiting: `${base}&view=reply_waiting`,
   }[metric]
 }
+
+export interface RiskItem { item: DayItem; score: number; late: boolean; breached: boolean; hot: boolean }
+
+/**
+ * The customers most worth a call right now, worst first: a first contact past its clock, then the oldest broken
+ * promise, with a hot or flagged lead ahead of an equal one. Only what the server already counts as late is ranked, so
+ * the strip never invents a customer the «متأخر» list does not hold. Legacy rows without a temperature, a due time or a
+ * name are ranked on what they do have.
+ */
+export function rankRisk(items: DayItem[], now: number, limit = 3): RiskItem[] {
+  const ranked: RiskItem[] = []
+
+  for (const item of items) {
+    const breached = item.kinds.includes('sla_breached')
+    const late = item.kinds.includes('overdue')
+    if (!breached && !late) continue
+
+    const dueMs = item.due_at ? new Date(item.due_at).getTime() : NaN
+    const days = Number.isFinite(dueMs) ? Math.min(Math.max((now - dueMs) / 86_400_000, 0), 30) : 0
+    const hot = item.temperature === 'hot'
+    ranked.push({ item, late, breached, hot, score: (breached ? 100 : 0) + days * 3 + (hot ? 20 : 0) + (item.priority ? 15 : 0) })
+  }
+
+  return ranked.toSorted((a, b) => b.score - a.score).slice(0, limit)
+}

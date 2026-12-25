@@ -110,11 +110,11 @@
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/my-day": {
-    "pr": "#609 مدموج",
-    "beforeAfter": "docs/redesign/sales/before-my_day-* / after-my_day-*",
-    "interaction": "MyDay.test.tsx (تأجيل بسبب)",
-    "viewports": "لقطة واحدة بعد، لقطتان قبل",
-    "gaps": "بقية المقاسات غير ملتقطة",
+    "pr": "#609 مدموج؛ دفعة يوم المندوب في PR هذا الفرع",
+    "beforeAfter": "docs/redesign/sales/before3-my_day-* / after3-my_day-* (320 و390 عربي و390 LTR داكن، مستأجر e2e)",
+    "interaction": "MyDay.test.tsx (شريط الأخطر وعدّه = قائمته، حجز زيارة من البطاقة)، myDay.risk.test.ts (ترتيب، صفوف قديمة بلا حرارة/موعد/اسم، سقف التأخر)",
+    "viewports": "320 و390 قبل وبعد",
+    "gaps": "الترتيب من عناصر اللوحة المحمّلة (إن اقتُطعت القائمة فالأخطر ضمن المحمّل)؛ الخادم لم يتغير والعزل والعدّ مغطيان بـMyDayTest وLateIsOneDefinitionTest؛ لا تحقق على الإنتاج",
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/tasks": {

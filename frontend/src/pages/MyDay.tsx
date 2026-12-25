@@ -7,6 +7,8 @@ import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
 import { LastUpdated } from '@/components/ui/LastUpdated'
 import { DayCard } from '@/components/myday/DayCard'
 import { DayHero } from '@/components/myday/DayHero'
+import { DayRisk } from '@/components/myday/DayRisk'
+import { AppointmentDialog } from '@/components/lead/AppointmentDialog'
 import { OutcomeSheet } from '@/components/myday/OutcomeSheet'
 import { SnoozeSheet } from '@/components/myday/SnoozeSheet'
 import { TeamBoard } from '@/components/myday/TeamBoard'
@@ -37,6 +39,7 @@ export function MyDayPage() {
   const [kind, setKind] = useState<'' | DayKind>('')
   const [sheet, setSheet] = useState<DayItem | null>(null)
   const [snoozing, setSnoozing] = useState<DayItem | null>(null)
+  const [visiting, setVisiting] = useState<DayItem | null>(null)
   const [project, setProject] = useState('')
   const [owner, setOwner] = useState('')
   const [priority, setPriority] = useState(false)
@@ -117,6 +120,7 @@ export function MyDayPage() {
       ) : data && (
         <>
           <DayHero board={data} items={items} kind={kind} onKind={setKind} now={now} onCall={contact} />
+          <DayRisk board={data} now={now} onKind={setKind} onCall={contact} />
           {(projects.length > 1 || project) && (
             <FilterChips label={t('myDay.project')} testId="day-project" value={project} onChange={setProject} allLabel={t('myDay.all')} options={projects} />
           )}
@@ -141,7 +145,7 @@ export function MyDayPage() {
             <div className="grid auto-rows-fr grid-cols-1 gap-2 lg:grid-cols-2 2xl:grid-cols-3" data-testid="day-list">
               {items.map((item) => (
                 <DayCard key={item.id} item={item} snooze={data.snooze} now={now} busy={done.isPending}
-                  onDone={(i) => done.mutate(i)} onOutcome={setSheet} onCall={contact}
+                  onDone={(i) => done.mutate(i)} onOutcome={setSheet} onCall={contact} onVisit={setVisiting}
                   onSnooze={(i, until) => snooze.mutate({ item: i, until })}
                   onClaim={(i) => claim.mutate(i)} onSnoozeWhy={setSnoozing} />
               ))}
@@ -150,6 +154,10 @@ export function MyDayPage() {
           {data.truncated && <p className="t-caption" data-testid="day-truncated">{t('myDay.truncated')}</p>}
           <SnoozeSheet item={snoozing} snooze={data.snooze} busy={snooze.isPending} onClose={() => setSnoozing(null)}
             onSave={(until, reason) => snoozing && snooze.mutate({ item: snoozing, until, reason })} />
+          {visiting && (
+            <AppointmentDialog leadId={visiting.id} open onClose={() => setVisiting(null)}
+              onBooked={() => { toast(t('myDay.visitBooked'), 'success'); setVisiting(null); refresh() }} />
+          )}
           <OutcomeSheet item={sheet} snooze={data.snooze} onClose={() => setSheet(null)} />
         </>
       )}

@@ -32,12 +32,14 @@ class AppointmentController extends Controller
     {
         $this->authorize('viewAny', Lead::class);
 
-        $request->validate(['from' => ['nullable', 'date'], 'to' => ['nullable', 'date'], 'assignee' => ['nullable', 'uuid']]);
+        $request->validate(['from' => ['nullable', 'date'], 'to' => ['nullable', 'date'], 'assignee' => ['nullable', 'uuid'], 'project_id' => ['nullable', 'uuid']]);
 
         $appointments = Appointment::query()
             ->with(['lead:id,uuid,full_name,phone,status', 'assignee:id,uuid,name', 'project:id,uuid,name', 'property:id,uuid,title'])
             ->when($request->filled('lead_id'), fn ($q) => $q->whereHas('lead',
                 fn ($l) => $l->where('uuid', $request->input('lead_id'))))
+            // One project's visits. Resolved through the tenant-scoped Project, so another workspace's id matches nothing.
+            ->when($request->filled('project_id'), fn ($q) => $q->whereHas('project', fn ($p) => $p->where('uuid', $request->input('project_id'))))
             ->when($request->input('bucket') === 'upcoming', fn ($q) => $q->upcoming())
             ->when($request->input('bucket') === 'awaiting_outcome', fn ($q) => $q->awaitingOutcome())
             ->when($request->input('bucket') === 'requested', fn ($q) => $q->requested())

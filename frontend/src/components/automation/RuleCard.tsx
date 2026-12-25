@@ -94,7 +94,7 @@ export function RuleCard({
 
                 return (
                   <span key={i} className="flex min-w-0 items-center gap-1.5" title={text}>
-                    <Filter className="size-3.5 shrink-0 text-[var(--color-warning)]" aria-hidden /><span className="truncate">{text}</span>
+                    <Filter className="size-3.5 shrink-0 text-[var(--color-warning)]" aria-hidden /><span className="truncate" title={text}>{text}</span>
                   </span>
                 )
               })}
@@ -103,7 +103,7 @@ export function RuleCard({
           )}
           <Link
             to={`/leads?rule_match=${rule.id}`}
-            className="mt-auto inline-flex w-fit items-center gap-1.5 rounded-full bg-[var(--brand-soft)] px-2 py-0.5 text-[0.8125rem] font-bold text-[var(--brand)]"
+            className="mt-auto inline-flex w-fit items-center gap-1.5 rounded-full bg-[var(--brand-soft)] min-h-7 px-2.5 py-0.5 text-[0.8125rem] font-bold text-[var(--brand)]"
             title={t('automation.designer.matchNowOpen')}
             data-testid={`rule-match-${rule.id}`}
           >
@@ -122,7 +122,7 @@ export function RuleCard({
 
             return (
               <span key={i} className="flex min-w-0 items-center gap-1.5 text-[0.9375rem] font-medium" title={text}>
-                <Icon className="size-4 shrink-0 text-[var(--brand)]" aria-hidden /><span className="truncate">{text}</span>
+                <Icon className="size-4 shrink-0 text-[var(--brand)]" aria-hidden /><span className="truncate" title={text}>{text}</span>
               </span>
             )
           })}
@@ -131,7 +131,7 @@ export function RuleCard({
       }
       foot={
         <>
-          <span className="min-w-0 flex-1 truncate font-normal text-[var(--color-ink-subtle)]">
+          <span className="min-w-0 flex-1 truncate font-normal text-[var(--color-ink-subtle)]" title={rule.last_run ? `${t(`automation.outcome.${rule.last_run.outcome}`)} · ${formatRelative(rule.last_run.at, i18n.language)}` : undefined}>
             {rule.last_run ? (
               <>
                 <span className={cn('font-semibold', rule.last_run.outcome === 'failed' ? 'text-[var(--color-danger)]' : rule.last_run.outcome === 'applied' ? 'text-[var(--brand)]' : 'text-[var(--color-ink-muted)]')}>{t(`automation.outcome.${rule.last_run.outcome}`)}</span>

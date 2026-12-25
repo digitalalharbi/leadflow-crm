@@ -143,7 +143,7 @@ export function AutomationBoard({
                   >
                     <span className="flex min-w-0 items-center gap-1.5">
                       <span className={cn('grid size-6 shrink-0 place-items-center rounded-full', TILE_TINT[tone])} aria-hidden><Icon className="size-3.5" /></span>
-                      <span className="min-w-0 flex-1 truncate text-[0.8125rem] text-[var(--color-ink-muted)]">{t(`automation.card.${key}`)}</span>
+                      <span className="min-w-0 flex-1 truncate text-[0.8125rem] text-[var(--color-ink-muted)]" title={t(`automation.card.${key}`)}>{t(`automation.card.${key}`)}</span>
                     </span>
                     <span className="flex items-end justify-between gap-1">
                       <span className="text-[1.5rem] font-extrabold leading-none tabular-nums">{formatNumber(card.value, i18n.language)}</span>

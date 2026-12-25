@@ -1,4 +1,5 @@
 export { Button, ButtonLink, buttonClasses } from './Button'
+export { RenderBoundary } from './RenderBoundary'
 export { Card, CardHeader, CardBody } from './Card'
 export { Badge, StatusBadge, TemperatureBadge } from './Badge'
 export { Input, Textarea, OtpInput } from './Input'

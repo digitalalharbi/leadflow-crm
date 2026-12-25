@@ -104,7 +104,7 @@ export function RunCard({
           <span className="inline-flex min-w-0 items-center gap-1 tabular-nums" dir="auto">
             {entry.before && <span className="truncate text-[var(--color-ink-subtle)]">{entry.before}</span>}
             {entry.before && <ArrowLeft className="size-3 shrink-0 ltr:rotate-180" aria-hidden />}
-            <span className="truncate font-semibold">{entry.after}</span>
+            <span className="truncate font-semibold" title={String(entry.after)}>{entry.after}</span>
           </span>
         ) : '—'
       }

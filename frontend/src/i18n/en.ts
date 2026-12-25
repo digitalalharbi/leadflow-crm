@@ -855,6 +855,9 @@ export default {
     outcome: { applied: 'Applied', skipped: 'Skipped', failed: 'Failed' },
     result: { completed: 'Completed', recovered: 'Recovered on another channel', waiting: 'Waiting', needs_human: 'Needs human', failed: 'Failed', skipped: 'Skipped' },
     history: {
+      stages: 'Run stages',
+      stage: { event: 'Event', condition: 'Condition', action: 'Action', result: 'Result' },
+      stageState: { done: 'Done', stopped: 'Stopped here', pending: 'Waiting', failed: 'Failed', unused: 'Not reached' },
       tries: 'Try {{n}} of {{max}}',
       export: 'Download history CSV', clearRule: 'Clear rule filter',
       nextTry: 'Next try {{time}}',
@@ -1837,7 +1840,9 @@ export default {
       lead_assigned: 'Lead assigned', visit_created: 'Visit booked', reservation_created: 'Unit reserved', sale_created: 'Sale closed', lead_lost: 'Lost',
     },
   },
-  assistant: { title: 'Connect {{name}} to Mohtam', goesTo: 'The answer goes back to', reads: 'It sees what you see in Mohtam.', writes: 'And changes as you (leads, tasks, appointments)', never: 'It cannot send to a customer, delete or change permissions. Stop it any time from API keys.', approve: 'Approve', deny: 'Deny' },
+  assistant: { title: 'Connect {{name}} to Mohtam', goesTo: 'The answer goes back to', reads: 'It sees what you see in Mohtam.', writes: 'And changes as you (leads, tasks, appointments)', never: 'It cannot send to a customer, delete or change permissions. Stop it any time from API keys.', approve: 'Approve', deny: 'Deny',
+    access: 'What it may do', mode: { read: 'Read only', write: 'Read and edit' }, readOnly: 'Read only, changes nothing', writesShort: 'Edits as you: leads, tasks, appointments',
+    waits: 'Never done by itself, it stops at you', ask: { send: 'Send to a customer', spend: 'Spend money', access: 'Change access', delete: 'Delete' } },
   apiKeys: {
     mcpOauth: 'In ChatGPT or Claude add a connector with this address and approve, no key:',
     title: 'API keys',
@@ -2730,7 +2735,8 @@ export default {
     ctr: 'CTR',
     figure: { spend: 'Spend', revenue: 'Revenue', roas: 'ROAS', leads: 'Leads', qualified: 'Qualified', won: 'Won', cpl: 'CPL', cpql: 'Cost / qualified', cpa: 'Cost / deal', revenuePerLead: 'Revenue / lead' },
     qualityScore: 'Lead quality',
-    feedback: { title: 'Told back to the platform', qualified: 'Qualified', appointment: 'Appointments', won: 'Won' },
+    decide: { attention: 'Alerts', proposals: 'Changes waiting', agents: 'Agents' },
+    feedback: { title: 'Told back to the platform', qualified: 'Qualified', appointment: 'Appointments', won: 'Won', sent: 'Sent', waiting: 'Waiting', lost: 'Unmatched', allSent: 'All reached the platform', doWaiting: 'Connect the ad account so they send', doLost: 'Review the people we could not match' },
     insight: {
       no_qualified: 'No qualified leads',
       forms_not_customers: 'Forms, not customers',
@@ -3491,6 +3497,14 @@ export default {
     types: { apartment: 'Apartment', villa: 'Villa', townhouse: 'Townhouse', duplex: 'Duplex', land: 'Land', office: 'Office', shop: 'Shop', other: 'Other' },
   },
   linkCentre: {
+    centre: {
+      name: 'Link name', url: 'Destination https://…', phone: 'WhatsApp number', make: 'Make it', more: 'More options',
+      state: { paused: 'Paused', expired: 'Expired', quiet: 'Nobody tapped', leaky: 'Taps, no leads', earning: 'Bringing leads', running: 'Running' },
+      decision: { paused: 'Resume when ready', expired: 'Extend the date or make a new link', quiet: 'Test the link and check the ad', leaky: 'Check the destination and the form', earning: 'Keep it going and add more', running: 'Needs more taps to judge' },
+      rate: 'Conversion', waClicks: 'WhatsApp clicks', before: 'before', attention: 'Needs action', preview: 'Preview', edit: 'Destination and settings', unknown: 'Unknown', unknownShare: 'of all leads',
+      unknownTip: 'Leads no link can claim. They stay apart and are never attributed by guessing. A WhatsApp click is not a message.',
+      pause: 'Pause', resume: 'Resume', confirmPause: 'Confirm pause', confirmResume: 'Confirm resume', noneTitle: 'No links match this filter',
+    },
     wam: {
       title: 'WhatsApp', tip: 'A tap is not a message. Message numbers count only messages that really arrived; attributed ones carry evidence inside the message.',
       unavailable: 'Unavailable, WhatsApp not connected', test: 'Test data',
@@ -3523,6 +3537,20 @@ export default {
   hub: {
     unmapped: { title: 'Forms not tied yet', count: '{{forms}} forms · {{leads}} leads waiting', leads: 'Leads', noProject: 'No project', connect: 'Tie to a project', pick: 'Choose the project', noProjects: 'No matching projects' },
     builder: {
+      test: {
+        open: 'Try filling it', title: 'Completion test', run: 'Try it', consent: 'I agree', passed: 'The page accepts this', failed: 'Something is missing',
+        saveFirst: 'Save your changes first', phone: 'Phone', person: 'Customer', rejoin: 'Already a lead', new: 'New', written: 'Saved', none: 'Nothing',
+      },
+      ready: {
+        title: 'Page readiness',
+        blocked: 'Cannot be reached yet: add a required phone',
+        phone: { name: 'Required phone', ok: 'The person can be reached', no: 'Needs a required phone field' },
+        name: { name: 'Name', ok: 'Name is asked', no: 'Add a name field' },
+        consent: { name: 'Consent', ok: 'Consent is clear', no: 'Word the consent and add the privacy link' },
+        project: { name: 'Project', ok: 'Leads land in its project', no: 'Link it to a project' },
+        button: { name: 'Button', ok: 'The button says something', no: 'Write the button text' },
+        link: { name: 'Link', ok: 'A link opens it', no: 'Make a link that opens it' },
+      },
       phoneNote: 'On a phone you edit the text and settings. Arranging fields and sections takes a larger screen.',
       back: 'Back', undo: 'Undo', redo: 'Redo', publish: 'Publish', unsaved: 'unsaved changes', unpublished: 'changes not published', fixProblems: 'Some things need fixing before this can be saved.',
       liveVersion: 'Live · version {{n}}', version: 'Version {{n}}', live: 'live', moveUp: 'Move up', moveDown: 'Move down', duplicate: 'Duplicate', duplicateForm: 'Copy',
@@ -3627,7 +3655,7 @@ export default {
       providers: { meta: 'Meta', tiktok: 'TikTok', snapchat: 'Snapchat', google_ads: 'Google Ads', linkedin: 'LinkedIn' },
       status: { connected: 'Connected', awaiting_setup: 'Awaiting setup', error: 'Error' },
       metrics: { leads: 'Leads', qualified: 'Qualified', appointments: 'Appointments', sales: 'Sales' },
-      conversion: '{{rate}}% conversion', last: 'Last lead {{when}}', noneYet: 'No lead yet', clicks: '{{n}} clicks',
+      conversion: '{{rate}}% conversion', conversionShort: 'Conversion', last: 'Last lead {{when}}', noneYet: 'No lead yet', clicks: '{{n}} clicks',
       health: { receiving: 'Tracking is receiving', quiet: 'No visits this week' },
       compare: 'Compare pages', compareHint: 'Last {{days}} days',
       columns: { page: 'Page', views: 'Views', leads: 'Leads', rate: 'Conversion', qualified: 'Qualified', appointments: 'Appointments', sales: 'Sales' },
@@ -3673,6 +3701,9 @@ export default {
       landsOn: 'The visitor arrives at',
     },
     forms: {
+      state: { live: 'Live', unpublished: 'Has edits', draft: 'Draft', paused: 'Paused', archived: 'Archived' },
+      next: { live: 'Ready for ads', unpublished: 'Publish the edits', draft: 'Finish and publish', paused: 'Turn it back on', archived: 'Duplicate to reuse' },
+      questions: 'Questions', steps: 'Steps', links: 'Links',
       leadCount: '{{n}} leads', copyLink: 'Copy link', viewLive: 'Open page',
       status: { draft: 'Draft', published: 'Published', archived: 'Archived' }, statusLabel: 'Status',
       intro: 'The questions a landing page asks, and where each answer lands on the lead.',
@@ -4183,6 +4214,7 @@ export default {
     rows: 'rows', done: 'Import complete', failedRows: 'Rows that failed', row: 'Row',
   },
   users: {
+    invited: 'Invited', step: { who: 'Who', access: 'Access', routing: 'Lead routing' },
     sortBy: 'Sort',
     handles: 'Deal type they take',
     handlesHint: 'Leave empty to take every kind.',
@@ -4200,6 +4232,8 @@ export default {
     speaksHint: "Leave empty to take every language. A lead's language is read from their number's country code.",
     away: 'Away',
     awayHint: 'No new leads will be assigned to you until you are back',
+    awayQuick: { tomorrow: 'Tomorrow', days3: 'In 3 days', week: 'In a week' },
+    awayOn: 'Away, no new leads', awayOff: 'Available for leads',
     awayUntil: 'Back on',
     backNow: "I'm back",
     awaySaved: 'You will not receive new leads until you are back',
@@ -4210,6 +4244,7 @@ export default {
     emptyTitle: 'No team members yet', emptyBody: 'Add your sales team so they can start working leads.',
   },
   access: {
+    savedNamed: 'Saved: {{name}}',
     title: 'Access & visibility',
     subtitle: 'Build roles, decide what each role does and sees, and apply exceptions to the workspace, a project or a person.',
     tabRoles: 'Roles',
@@ -4811,6 +4846,8 @@ export default {
     plansBoard: { seats: 'Seats', companies: 'Companies', stepBasics: 'Basics', stepLimits: 'Limits', stepFeatures: 'Features', stepConfirm: 'Confirm', affects: 'Affects {{count}} companies', affectsNone: 'No company is on it', priceChange: 'Price from {{from}} to {{to}}', seatChange: 'Seats from {{from}} to {{to}}', offeredAgain: 'Offered again', retiring: 'Retired from the catalogue (current companies are not affected)', noChange: 'No change that touches companies', audited: 'Recorded in the audit trail' },
     accessRole: 'Role', accessOff: 'Switched off by the owner', accessOpen: 'Opened by {{count}} roles', accessNone: 'No role opens it',
     mfaDoneNext: 'Sign-in asks for the code',
+    supportRevokeBody: 'The session ends at once and it is recorded in the audit trail',
+    accessRemoveTitle: 'Take a module from a person', accessRemove: 'Take away', accessRemoveBody: 'They cannot open it until you give it back, and it is recorded in the audit trail',
     audit2: { all: 'All', period: 'Period', d1: '24 hours', d7: '7 days', d30: '30 days', d90: '90 days', search: 'Search action or company', kind: 'Kind', before: 'Before', after: 'After', none: 'No records match', kinds: { subscription: 'Subscriptions', platform: 'Settings', impersonation: 'Support', tenant: 'Companies', plan: 'Plans', invoice: 'Invoices', owner: 'Ownership' } },
     leads30Short: 'Leads, 30 days', setPrices: 'Set prices', usageOver: 'Over the limit', usageNear: 'Close to the limit', openCompany: 'Open company',
     wsla: {
@@ -5086,6 +5123,7 @@ export default {
     recoveryCodes: 'Recovery codes — save them now; they will not be shown again. Each works once.',
   },
   account: {
+    verified: 'Email confirmed',
     verifyConfirm: 'Confirm my email', verifyTitle: 'Confirm your email', verifyDone: 'Your email is confirmed. You can sign in.', verifyInvalid: 'This link has expired or is not valid. Sign in and ask for a new one from your profile.', inviteTitleGeneric: 'Your invitation', inviteNeedsLink: 'Open the link in your invitation email to accept it.', emailUnverified: 'This email is not confirmed yet.', sendVerification: 'Send a confirmation link', verificationSent: 'A confirmation link is on its way.',
     invited: 'Invitation sent.',
     inviteLinkReady: 'The link is ready to pass on.',

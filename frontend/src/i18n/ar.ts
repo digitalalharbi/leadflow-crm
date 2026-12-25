@@ -941,6 +941,9 @@ export default {
     outcome: { applied: 'نُفِّذت', skipped: 'تُجووزت', failed: 'فشلت' },
     result: { completed: 'اكتمل', recovered: 'استُرد بقناة أخرى', waiting: 'ينتظر', needs_human: 'يحتاج تدخلًا', failed: 'فشل', skipped: 'تُجووز' },
     history: {
+      stages: 'مراحل التنفيذ',
+      stage: { event: 'الحدث', condition: 'الشرط', action: 'الإجراء', result: 'النتيجة' },
+      stageState: { done: 'تمّت', stopped: 'توقّف هنا', pending: 'بالانتظار', failed: 'فشلت', unused: 'ما وصل لها' },
       tries: 'محاولة {{n}} من {{max}}',
       export: 'نزّل السجل CSV', clearRule: 'شيل تصفية القاعدة',
       nextTry: 'المحاولة الجاية {{time}}',
@@ -2002,7 +2005,9 @@ export default {
       lead_assigned: 'أُسند العميل', visit_created: 'حُجزت زيارة', reservation_created: 'حُجزت وحدة', sale_created: 'تمّ البيع', lead_lost: 'خسارة',
     },
   },
-  assistant: { title: 'ربط {{name}} بمهتم', goesTo: 'يرجع الرد إلى', reads: 'يشوف اللي تشوفه أنت في مهتم.', writes: 'ويعدّل باسمك (العملاء والمهام والمواعيد)', never: 'ما يرسل لعميل ولا يحذف ولا يغيّر الصلاحيات. تقدر توقفه من مفاتيح الواجهة.', approve: 'وافق', deny: 'ارفض' },
+  assistant: { title: 'ربط {{name}} بمهتم', goesTo: 'يرجع الرد إلى', reads: 'يشوف اللي تشوفه أنت في مهتم.', writes: 'ويعدّل باسمك (العملاء والمهام والمواعيد)', never: 'ما يرسل لعميل ولا يحذف ولا يغيّر الصلاحيات. تقدر توقفه من مفاتيح الواجهة.', approve: 'وافق', deny: 'ارفض',
+    access: 'وش يسمح له', mode: { read: 'يقرأ فقط', write: 'يقرأ ويعدّل' }, readOnly: 'قراءة فقط، ما يغيّر شي', writesShort: 'يعدّل باسمك: العملاء والمهام والمواعيد',
+    waits: 'ما ينفّذه بنفسه، يوقف عندك', ask: { send: 'إرسال لعميل', spend: 'صرف مبلغ', access: 'تغيير الصلاحيات', delete: 'حذف' } },
   apiKeys: {
     mcpOauth: 'في ChatGPT أو Claude أضف موصّلًا بهذا العنوان ووافق، بدون مفتاح:',
     title: 'مفاتيح الواجهة البرمجية',
@@ -2965,7 +2970,8 @@ export default {
     ctr: 'نسبة النقر',
     figure: { spend: 'الصرف', revenue: 'الإيراد', roas: 'العائد', leads: 'عملاء', qualified: 'مؤهلون', won: 'صفقات', cpl: 'تكلفة العميل', cpql: 'تكلفة المؤهل', cpa: 'تكلفة الصفقة', revenuePerLead: 'إيراد العميل' },
     qualityScore: 'جودة العملاء',
-    feedback: { title: 'ما أُبلغت به المنصة', qualified: 'مؤهلون', appointment: 'مواعيد', won: 'صفقات' },
+    decide: { attention: 'تنبيهات', proposals: 'تغييرات تنتظر', agents: 'الوكلاء' },
+    feedback: { title: 'ما أُبلغت به المنصة', qualified: 'مؤهلون', appointment: 'مواعيد', won: 'صفقات', sent: 'وصلت', waiting: 'تنتظر', lost: 'ما تطابقت', allSent: 'كلها وصلت المنصة', doWaiting: 'اربط الحساب الإعلاني عشان تنرسل', doLost: 'راجع العملاء اللي ما قدرنا نطابقهم' },
     insight: {
       no_qualified: 'لا عملاء مؤهلين',
       forms_not_customers: 'نماذج لا عملاء',
@@ -3763,6 +3769,14 @@ export default {
     types: { apartment: 'شقة', villa: 'فيلا', townhouse: 'تاون هاوس', duplex: 'دوبلكس', land: 'أرض', office: 'مكتب', shop: 'محل', other: 'أخرى' },
   },
   linkCentre: {
+    centre: {
+      name: 'اسم الرابط', url: 'الوجهة https://…', phone: 'رقم واتساب', make: 'سوّه', more: 'خيارات أكثر',
+      state: { paused: 'موقوف', expired: 'منتهي', quiet: 'ما أحد ضغط', leaky: 'نقرات بدون عملاء', earning: 'يجيب عملاء', running: 'شغّال' },
+      decision: { paused: 'شغّله متى ما جهزت', expired: 'مدّد التاريخ أو سوّ رابط جديد', quiet: 'اختبر الرابط وتأكد من الإعلان', leaky: 'افحص الوجهة والنموذج', earning: 'كمّل وزِد عليه', running: 'نحتاج نقرات أكثر للحكم' },
+      rate: 'التحويل', waClicks: 'نقرات واتساب', before: 'قبلها', attention: 'يحتاج إجراء', preview: 'معاينة', edit: 'الوجهة والإعدادات', unknown: 'غير معروف', unknownShare: 'من كل العملاء',
+      unknownTip: 'عملاء ما يقدر أي رابط يدّعيهم. يبقون منفصلين ولا ننسبهم بالتخمين. نقرة واتساب ما هي رسالة.',
+      pause: 'إيقاف', resume: 'تشغيل', confirmPause: 'أكّد الإيقاف', confirmResume: 'أكّد التشغيل', noneTitle: 'ما فيه روابط بهذا الفلتر',
+    },
     wam: {
       title: 'واتساب', tip: 'النقرة غير الرسالة. أرقام الرسائل تُحسب من رسائل وصلت فعلًا فقط، والمنسوب منها له دليل داخل الرسالة.',
       unavailable: 'غير متاح، ما فيه ربط واتساب', test: 'بيانات تجريبية',
@@ -3795,6 +3809,20 @@ export default {
   hub: {
     unmapped: { title: 'نماذج بلا ربط', count: '{{forms}} نموذج · {{leads}} عميل ينتظرون', leads: 'عملاء', noProject: 'بلا مشروع', connect: 'ربط بمشروع', pick: 'اختر المشروع', noProjects: 'لا مشاريع مطابقة' },
     builder: {
+      test: {
+        open: 'جرّب التعبئة', title: 'تجربة الإكمال', run: 'جرّب', consent: 'أوافق', passed: 'الصفحة تستقبل', failed: 'فيها نقص',
+        saveFirst: 'احفظ التعديلات أول', phone: 'الجوال', person: 'العميل', rejoin: 'مسجّل من قبل', new: 'جديد', written: 'المحفوظ', none: 'ولا شي',
+      },
+      ready: {
+        title: 'جاهزية الصفحة',
+        blocked: 'ما ينفع تنشر قبل جوال إجباري',
+        phone: { name: 'جوال إجباري', ok: 'العميل ينوصل له', no: 'لازم حقل جوال إجباري' },
+        name: { name: 'الاسم', ok: 'الاسم موجود', no: 'أضف حقل الاسم' },
+        consent: { name: 'الموافقة', ok: 'الموافقة واضحة', no: 'اكتب نص الموافقة ورابط الخصوصية' },
+        project: { name: 'المشروع', ok: 'العميل ينزل في مشروعه', no: 'اربطها بمشروع' },
+        button: { name: 'الزر', ok: 'الزر واضح', no: 'اكتب نص الزر' },
+        link: { name: 'رابط', ok: 'فيه رابط يفتحها', no: 'سوّ رابط يفتحها' },
+      },
       phoneNote: 'على الهاتف تعدّل النصوص والإعدادات. ترتيب الحقول والأقسام من شاشة أكبر.',
       back: 'رجوع', undo: 'تراجع', redo: 'إعادة', publish: 'نشر', unsaved: 'تعديلات غير محفوظة', unpublished: 'تعديلات غير منشورة', fixProblems: 'هناك ما يحتاج تصحيحًا قبل الحفظ.',
       liveVersion: 'منشور · الإصدار {{n}}', version: 'الإصدار {{n}}', live: 'منشور', moveUp: 'تحريك للأعلى', moveDown: 'تحريك للأسفل', duplicate: 'تكرار', duplicateForm: 'نسخ',
@@ -3899,7 +3927,7 @@ export default {
       providers: { meta: 'Meta', tiktok: 'TikTok', snapchat: 'Snapchat', google_ads: 'Google Ads', linkedin: 'LinkedIn' },
       status: { connected: 'متصل', awaiting_setup: 'بانتظار الإعداد', error: 'خطأ' },
       metrics: { leads: 'عملاء', qualified: 'مؤهلون', appointments: 'مواعيد', sales: 'مبيعات' },
-      conversion: 'تحويل {{rate}}%', last: 'آخر عميل {{when}}', noneYet: 'لم يصل عميل بعد', clicks: '{{n}} نقرة',
+      conversion: 'تحويل {{rate}}%', conversionShort: 'التحويل', last: 'آخر عميل {{when}}', noneYet: 'لم يصل عميل بعد', clicks: '{{n}} نقرة',
       health: { receiving: 'التتبع يعمل', quiet: 'لا زيارات هذا الأسبوع' },
       compare: 'مقارنة الصفحات', compareHint: 'آخر {{days}} يومًا',
       columns: { page: 'الصفحة', views: 'الزيارات', leads: 'العملاء', rate: 'التحويل', qualified: 'مؤهلون', appointments: 'مواعيد', sales: 'مبيعات' },
@@ -3945,6 +3973,9 @@ export default {
       landsOn: 'يصل الزائر إلى',
     },
     forms: {
+      state: { live: 'منشورة', unpublished: 'فيها تعديلات', draft: 'مسودة', paused: 'موقوفة', archived: 'مؤرشفة' },
+      next: { live: 'جاهزة للإعلان', unpublished: 'انشر التعديلات', draft: 'كمّلها وانشرها', paused: 'شغّلها من جديد', archived: 'نسخها لو تبي' },
+      questions: 'أسئلة', steps: 'خطوات', links: 'روابط',
       leadCount: '{{n}} عميل', copyLink: 'نسخ الرابط', viewLive: 'فتح الصفحة',
       status: { draft: 'مسودة', published: 'منشور', archived: 'مؤرشف' }, statusLabel: 'الحالة',
       intro: 'الأسئلة التي تطرحها صفحة الهبوط، وأين تذهب كل إجابة في بيانات العميل.',
@@ -4519,6 +4550,7 @@ export default {
     row: 'صف',
   },
   users: {
+    invited: 'مدعوّ', step: { who: 'مين هو', access: 'صلاحياته', routing: 'توزيع العملاء' },
     handles: 'نوع الصفقة التي يأخذها',
     handlesHint: 'اتركه فارغًا ليأخذ كل الأنواع.',
     handle: { buy: 'شراء', rent: 'إيجار' },
@@ -4535,6 +4567,8 @@ export default {
     speaksHint: 'اتركه فارغًا ليستقبل كل اللغات. لغة العميل تُقرأ من مفتاح دولة رقمه.',
     away: 'الإجازة',
     awayHint: 'لن تُسنَد إليك عملاء جدد حتى تعود',
+    awayQuick: { tomorrow: 'بكرة', days3: 'بعد 3 أيام', week: 'بعد أسبوع' },
+    awayOn: 'في إجازة، ما تجيك عملاء', awayOff: 'متاح لاستلام العملاء',
     awayUntil: 'أعود في',
     backNow: 'عدت الآن',
     awaySaved: 'لن تصلك عملاء جدد حتى تعود',
@@ -4553,6 +4587,7 @@ export default {
     sortBy: 'ترتيب',
   },
   access: {
+    savedNamed: 'تم الحفظ: {{name}}',
     title: 'الصلاحيات والرؤية',
     subtitle: 'ابنِ الأدوار، وحدّد ما يفعله كل دور وما يراه، وطبّق استثناءات على المساحة أو المشروع أو الشخص.',
     tabRoles: 'الأدوار',
@@ -5209,6 +5244,8 @@ export default {
     plansBoard: { seats: 'المقاعد', companies: 'الشركات', stepBasics: 'الأساسيات', stepLimits: 'الحدود', stepFeatures: 'المزايا', stepConfirm: 'تأكيد', affects: 'يؤثر على {{count}} شركة', affectsNone: 'ما فيه شركة عليها', priceChange: 'السعر من {{from}} إلى {{to}}', seatChange: 'المقاعد من {{from}} إلى {{to}}', offeredAgain: 'ترجع تنعرض', retiring: 'توقف عن العرض (الشركات الحالية ما تتأثر)', noChange: 'بدون تغيير يمس الشركات', audited: 'يتسجل في سجل التدقيق' },
     accessRole: 'الدور', accessOff: 'الخدمة مقفلة من المالك', accessOpen: 'تفتحها {{count}} أدوار', accessNone: 'ما فيه دور يفتحها',
     mfaDoneNext: 'الدخول يطلب الرمز',
+    supportRevokeBody: 'تنتهي الجلسة فوراً ويُسجَّل ذلك في التدقيق',
+    accessRemoveTitle: 'سحب وحدة من شخص', accessRemove: 'سحب', accessRemoveBody: 'ما يقدر يفتحها حتى ترجعها له، ويُسجَّل في التدقيق',
     audit2: { all: 'الكل', period: 'الفترة', d1: '٢٤ ساعة', d7: '٧ أيام', d30: '٣٠ يوم', d90: '٩٠ يوم', search: 'ابحث بالإجراء أو الشركة', kind: 'النوع', before: 'قبل', after: 'بعد', none: 'ما فيه سجلات بهذي الشروط', kinds: { subscription: 'الاشتراكات', platform: 'الإعدادات', impersonation: 'الدعم', tenant: 'الشركات', plan: 'الباقات', invoice: 'الفواتير', owner: 'الملكية' } },
     leads30Short: 'عملاء ٣٠ يوم', setPrices: 'حدّد الأسعار', usageOver: 'تجاوز الحد', usageNear: 'قرّب من الحد', openCompany: 'افتح الشركة',
     wsla: {
@@ -5490,6 +5527,7 @@ export default {
     recoveryCodes: 'رموز الاسترداد — احفظها الآن، فلن تظهر مرة أخرى. كل رمز يعمل مرة واحدة.',
   },
   account: {
+    verified: 'بريدك مؤكّد',
     verifyConfirm: 'تأكيد البريد', verifyTitle: 'أكّد بريدك', verifyDone: 'تم تأكيد بريدك. تقدر تسجّل دخولك الحين.', verifyInvalid: 'الرابط منتهي أو غير صالح. سجّل دخولك واطلب رابط جديد من ملفك الشخصي.', inviteTitleGeneric: 'دعوتك', inviteNeedsLink: 'افتح رابط الدعوة اللي وصلك على البريد.', emailUnverified: 'بريدك ما تأكّد للحين.', sendVerification: 'أرسل رابط التأكيد', verificationSent: 'أرسلنا لك رابط التأكيد.',
     invited: 'أُرسلت الدعوة.',
     inviteLinkReady: 'الرابط جاهز لتسليمه.',

@@ -8,6 +8,7 @@ use App\Domain\Tracking\DestinationGuard;
 use App\Domain\Tracking\EventType;
 use App\Domain\Tracking\LinkAnalytics;
 use App\Domain\Tracking\LinkBreakdown;
+use App\Domain\Tracking\LinkCentre;
 use App\Domain\Tracking\LinkHealth;
 use App\Domain\Tracking\LinkRevisions;
 use App\Domain\Tracking\LinkStats;
@@ -81,6 +82,23 @@ class TrackingLinkController extends Controller
         ]);
     }
 
+    /**
+     * The links centre in one read: this period against the one before, the funnel, the unknown, and a small trend per link
+     * (keyed by link uuid). Money only for those who may see money.
+     */
+    public function centre(Request $request, LinkCentre $centre)
+    {
+        $this->authorize('viewAny', TrackingLink::class);
+
+        $f = $request->validate(['days' => ['nullable', 'integer', 'min:1', 'max:365'], 'channel' => ['nullable', Rule::in(TrackingLink::CHANNELS)]]);
+        $data = $centre->build((int) ($f['days'] ?? 30), Permissions::has($request->user(), 'revenue.view'), $f['channel'] ?? null);
+
+        $uuids = TrackingLink::query()->pluck('uuid', 'id');
+        $data['sparks'] = collect($data['sparks'])->mapWithKeys(fn ($v, $id) => [$uuids[$id] ?? $id => $v])->all();
+
+        return ApiResponse::success($data);
+    }
+
     public function show(string $uuid)
     {
         $link = TrackingLink::where('uuid', $uuid)->with(self::WITH)->firstOrFail();
@@ -144,6 +162,8 @@ class TrackingLinkController extends Controller
             'link' => (new TrackingLinkResource($link))->resolve(),
             'range' => ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'days' => $days],
             'analytics' => $this->analytics->forLinks([$link->id], $from, $to, Permissions::has($request->user(), 'revenue.view')),
+            // The same length of time just before, so the drawer can say what moved. Counts only: no second trend.
+            'previous' => $this->analytics->forLinks([$link->id], $from->copy()->subDays($days), $from->copy()->subSecond(), Permissions::has($request->user(), 'revenue.view'))['counts'],
             'health' => $this->health->for($link),
             'recent' => $recent,
         ]);

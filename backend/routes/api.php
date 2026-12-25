@@ -623,6 +623,7 @@ Route::prefix('v1')->group(function () {
                 ->parameters(['projects' => 'uuid']);
 
             // Tracking links, and who gets the credit for the leads they bring.
+            Route::get('/tracking/centre', [TrackingLinkController::class, 'centre']);
             Route::get('/tracking/links', [TrackingLinkController::class, 'index']);
             Route::post('/tracking/links', [TrackingLinkController::class, 'store']);
             Route::get('/tracking/links/{uuid}', [TrackingLinkController::class, 'show'])->whereUuid('uuid');
@@ -685,6 +686,7 @@ Route::prefix('v1')->group(function () {
             Route::delete('/tracking/forms/{uuid}/keys/{key}', [FormPublicKeyController::class, 'destroy'])->whereUuid(['uuid', 'key']);
             Route::get('/tracking/forms/{uuid}/versions', [LandingFormController::class, 'versions'])->whereUuid('uuid');
             Route::post('/tracking/forms/{uuid}/versions/{version}/restore', [LandingFormController::class, 'restoreVersion'])->whereUuid(['uuid', 'version']);
+            Route::post('/tracking/forms/{uuid}/dry-run', [LandingFormController::class, 'dryRun'])->whereUuid('uuid');
             Route::post('/tracking/forms/{uuid}/duplicate', [LandingFormController::class, 'duplicate'])->whereUuid('uuid');
             Route::post('/tracking/forms/{uuid}/links', [LandingFormController::class, 'addLink'])->whereUuid('uuid');
             Route::get('/tracking/forms', [LandingFormController::class, 'index']);

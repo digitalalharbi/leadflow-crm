@@ -27,7 +27,7 @@ import { ProjectQuestions } from '@/components/projects/ProjectQuestions'
 import { ProjectUnits } from '@/components/projects/ProjectUnits'
 import {
   ProjectActivities, ProjectAutomations, ProjectCampaigns, ProjectIntegrations,
-  ProjectLeads, ProjectNumbers, ProjectReports,
+  ProjectContextStrip, ProjectLeads, ProjectNumbers, ProjectReports,
 } from '@/components/projects/ProjectWorkspace'
 import type { Project } from '@/types/api'
 
@@ -92,6 +92,8 @@ export function ProjectDetailPage() {
         onChange={setTab}
         items={tabs.map((key) => ({ key, label: t(`projects.tabs.${key}`) }))}
       />
+
+      {tab !== 'overview' && tab !== 'development' && <ProjectContextStrip projectId={id} />}
 
       {tab === 'overview' && (
         <div className="space-y-3">

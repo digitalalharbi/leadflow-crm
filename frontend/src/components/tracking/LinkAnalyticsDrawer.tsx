@@ -1,88 +1,65 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Drawer, ErrorState, ChoiceSelect, Skeleton } from '@/components/ui'
+import { FunnelBoard, Hint, OptionChips, TrendsBoard, type TrendRow } from '@/components/boards'
+import { Drawer, ErrorState, MetricPill, Skeleton } from '@/components/ui'
 import { AreaTrend } from '@/components/visual'
 import { fetchLinkAnalytics } from '@/features/hub'
 import { formatMoneyCompact, formatNumber, formatRelative } from '@/lib/format'
-import { Hint } from '@/components/boards/Hint'
-import { FunnelBars } from './FunnelBars'
+import { funnelStages, leadRate } from '@/lib/linkCentre'
 import { HealthBadge, HealthChecks } from './HealthChecks'
 
-const COUNTS = ['clicks', 'unique_visitors', 'landing_views', 'form_starts', 'form_submissions', 'leads', 'qualified', 'interested', 'appointments', 'visits', 'reservations', 'won', 'whatsapp', 'calls'] as const
-const RATES = ['view_rate', 'form_start_rate', 'completion_rate', 'lead_rate', 'qualification_rate', 'interested_rate', 'appointment_rate', 'reservation_rate', 'close_rate', 'revenue_per_lead', 'revenue_per_click'] as const
-
 /**
- * One link, from the first click to the riyal: the counts, the rates between them, the funnel with where people were lost, whether
- * the tracking can be trusted, and what has just happened. Money appears only for those who may see money.
+ * One link, from the first tap to the riyal, as the same boards the centre uses: the funnel with its biggest leak, this
+ * period against the one before, the daily trend, whether the tracking can be trusted, and what has just happened as a
+ * timeline. Money appears only for those who may see money; an absent figure is a dash.
  */
 export function LinkAnalyticsDrawer({ linkId, onClose }: { linkId: string | null; onClose: () => void }) {
   const { t, i18n } = useTranslation()
   const [days, setDays] = useState(30)
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['link-analytics', linkId, days], queryFn: () => fetchLinkAnalytics(linkId!, days), enabled: linkId !== null })
   const a = data?.analytics
+  const n = (v: number | null | undefined) => formatNumber(v ?? 0, i18n.language)
+  const prev = data?.previous
+
+  const rows: TrendRow[] = a ? [
+    { key: 'clicks', label: t('tracking.stat.clicks'), current: a.counts.clicks, previous: prev?.clicks, format: n },
+    { key: 'visitors', label: t('hub.analytics.count.unique_visitors'), current: a.counts.unique_visitors, previous: prev?.unique_visitors, format: n },
+    { key: 'leads', label: t('tracking.stat.leads'), current: a.counts.leads, previous: prev?.leads, format: n },
+    { key: 'rate', label: t('linkCentre.centre.rate'), current: leadRate(a.counts.clicks, a.counts.leads), previous: prev ? leadRate(prev.clicks, prev.leads) : null, format: (v) => `${v < 10 ? v.toFixed(1) : Math.round(v)}%` },
+    { key: 'qualified', label: t('hub.analytics.count.qualified'), current: a.counts.qualified, previous: prev?.qualified, format: n },
+    { key: 'won', label: t('tracking.stat.won'), current: a.counts.won, previous: prev?.won, format: n },
+    ...(a.counts.revenue !== null && a.counts.revenue !== undefined ? [{ key: 'revenue', label: t('tracking.stat.revenue'), current: a.counts.revenue, previous: prev?.revenue, format: (v: number) => formatMoneyCompact(v, 'SAR', i18n.language) }] : []),
+    { key: 'whatsapp', label: t('linkCentre.centre.waClicks'), current: a.counts.whatsapp, previous: prev?.whatsapp, format: n },
+  ] : []
 
   return (
     <Drawer open={linkId !== null} onClose={onClose} title={data?.link.name ?? t('hub.analytics.title')} testId="link-analytics" size="lg">
       {isLoading ? <Skeleton className="h-64" /> : isError || !data || !a ? <ErrorState onRetry={() => void refetch()} /> : (
-        <div className="space-y-6">
-          <div className="flex items-center justify-between gap-2">
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <HealthBadge status={data.health.status} testId="analytics-health" />
-            <ChoiceSelect value={String(days)} onChange={(e) => setDays(Number(e.target.value))} className="filter-pill min-w-32" aria-label={t('common.date')} data-testid="analytics-range">
-              {[7, 30, 90].map((d) => <option key={d} value={d}>{t('dashboard.lastDays', { count: d })}</option>)}
-            </ChoiceSelect>
+            <OptionChips label={t('common.date')} testId="analytics-range" value={String(days)} onChange={(v) => setDays(Number(v))} options={[7, 30, 90].map((d) => ({ key: String(d), label: t('dashboard.lastDays', { count: d }) }))} />
           </div>
 
           {a.stages && (
-            <section data-testid="analytics-stages">
-              <h3 className="mb-2 flex items-center gap-1 font-extrabold">{t('linkCentre.stage.title')}<Hint text={t('linkCentre.method.clicks')} /></h3>
-              <dl className="grid grid-cols-4 gap-2">
-                {(['visit', 'tracked_click', 'redirect', 'filtered'] as const).map((k) => (
-                  <div key={k} className="rounded-xl bg-[var(--color-surface-muted)] px-2 py-2 text-center" data-testid={`stage-${k}`}>
-                    <dd className="text-[1.125rem] font-extrabold tabular-nums">{formatNumber(a.stages![k], i18n.language)}</dd>
-                    <dt className="text-[0.8125rem] text-[var(--color-ink-subtle)]">{t(`linkCentre.stage.${k}`)}</dt>
-                  </div>
-                ))}
-              </dl>
+            <section className="flex flex-wrap items-center gap-1.5" data-testid="analytics-stages">
+              {(['visit', 'tracked_click', 'redirect', 'filtered'] as const).map((k) => (
+                <MetricPill key={k} label={t(`linkCentre.stage.${k}`)} value={n(a.stages![k])} testId={`stage-${k}`} />
+              ))}
+              <Hint text={t('linkCentre.method.clicks')} />
             </section>
           )}
 
-          <section>
-            <h3 className="mb-2 font-extrabold">{t('hub.funnel.title')}</h3>
-            <FunnelBars rows={a.funnel} />
+          <section data-testid="analytics-funnel">
+            <FunnelBoard stages={funnelStages(a.funnel).map((r) => ({ key: r.key, label: t(`hub.funnel.step.${r.key}`), count: r.count }))} />
           </section>
 
-          <section data-testid="analytics-counts">
-            <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {COUNTS.map((k) => (
-                <div key={k} className="rounded-xl bg-[var(--color-surface-muted)] px-3 py-2" data-testid={`count-${k}`}>
-                  <dd className="text-[1.25rem] font-extrabold tabular-nums">{formatNumber(a.counts[k] ?? 0, i18n.language)}</dd>
-                  <dt className="t-caption text-[var(--color-ink-subtle)]">{t(`hub.analytics.count.${k}`)}{k === 'unique_visitors' && <Hint text={t('linkCentre.method.unique')} />}</dt>
-                </div>
-              ))}
-              {a.counts.revenue !== null && a.counts.revenue !== undefined && (
-                <div className="rounded-xl bg-[var(--color-surface-muted)] px-3 py-2" data-testid="count-revenue">
-                  <dd className="text-[1.25rem] font-extrabold tabular-nums">{formatMoneyCompact(a.counts.revenue, 'SAR', i18n.language)}</dd>
-                  <dt className="t-caption text-[var(--color-ink-subtle)]">{t('hub.analytics.count.revenue')}</dt>
-                </div>
-              )}
-            </dl>
-          </section>
-
-          <section data-testid="analytics-rates">
-            <h3 className="mb-2 font-extrabold">{t('hub.analytics.rates')}</h3>
-            <dl className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
-              {RATES.filter((k) => a.rates[k] !== undefined).map((k) => (
-                <div key={k} className="flex items-baseline justify-between border-b border-[var(--color-border)] py-1 text-[0.9375rem]" data-testid={`rate-${k}`}>
-                  <dt>{t(`hub.analytics.rate.${k}`)}</dt>
-                  <dd className="font-bold tabular-nums">{a.rates[k] === null ? '—' : k.startsWith('revenue') ? formatMoneyCompact(a.rates[k], 'SAR', i18n.language) : `${a.rates[k]}%`}</dd>
-                </div>
-              ))}
-            </dl>
+          <section data-testid="analytics-trends">
+            <TrendsBoard rows={rows} currentLabel={t('dashboard.lastDays', { count: days })} previousLabel={t('linkCentre.centre.before')} />
           </section>
 
           <section>
-            <h3 className="mb-2 font-extrabold">{t('hub.analytics.trend')}</h3>
             <AreaTrend points={a.trend.map((d) => ({ label: d.date, value: d.clicks }))} valueLabel={t('hub.analytics.count.clicks')} testId="analytics-trend" />
           </section>
 
@@ -91,14 +68,18 @@ export function LinkAnalyticsDrawer({ linkId, onClose }: { linkId: string | null
             <HealthChecks checks={data.health.checks} />
           </section>
 
-          <section>
+          <section data-testid="analytics-timeline">
             <h3 className="mb-2 font-extrabold">{t('hub.analytics.recent')}</h3>
-            {data.recent.length === 0 ? <p className="t-caption text-[var(--color-ink-subtle)]">{t('hub.analytics.noEvents')}</p> : (
-              <ul className="space-y-1" data-testid="analytics-recent">
+            {data.recent.length === 0 ? <p className="t-caption text-[var(--color-ink-subtle)]">—</p> : (
+              <ol className="relative space-y-2 border-s border-[var(--color-line)] ps-3" data-testid="analytics-recent">
                 {data.recent.map((e, i) => (
-                  <li key={i} className="flex justify-between gap-2 text-[0.9375rem]"><span dir="ltr" className="font-mono text-[0.875rem]">{e.event}</span><span className="text-[var(--color-ink-subtle)]">{formatRelative(e.at, i18n.language)}</span></li>
+                  <li key={i} className="flex items-center justify-between gap-2 text-[0.9375rem]">
+                    <span className="absolute -ms-[1.125rem] size-2 rounded-full bg-[var(--brand)]" aria-hidden />
+                    <span dir="ltr" className="truncate font-mono text-[0.875rem]">{e.event}</span>
+                    <span className="shrink-0 text-[var(--color-ink-subtle)]">{formatRelative(e.at, i18n.language)}</span>
+                  </li>
                 ))}
-              </ul>
+              </ol>
             )}
           </section>
         </div>

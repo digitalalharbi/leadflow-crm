@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Hint } from '@/components/boards/Hint'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Lock, Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { Badge, Button, Card, CardBody, ErrorState, Input, PageHeader, ChoiceSelect, Skeleton, Tabs } from '@/components/ui'
 import { CapabilityMatrix } from '@/components/access/CapabilityMatrix'
+import { RoleCard, areasHeld } from '@/components/access/RoleCard'
 import { PersonPreview } from '@/components/access/PersonPreview'
 import { SeenBoard } from '@/components/access/SeenBoard'
 import { useApiError } from '@/hooks/useApiError'
@@ -58,7 +59,7 @@ export function AccessPage() {
   )
 }
 
-function useSave(done?: () => void) {
+function useSave(done?: () => void, label?: () => string) {
   const queryClient = useQueryClient()
   const toast = useUi((s) => s.toast)
   const { t } = useTranslation()
@@ -69,7 +70,9 @@ function useSave(done?: () => void) {
       // The session's own access may have changed too.
       void queryClient.invalidateQueries({ queryKey: ['access'] })
       void queryClient.invalidateQueries({ queryKey: ['roles'] })
-      toast(t('settings.saved'), 'success')
+      // Says what was saved, so a person who changed three things knows which one went through.
+      const what = label?.().trim()
+      toast(what ? t('access.savedNamed', { name: what }) : t('settings.saved'), 'success')
       done?.()
     },
     onError: (caught: unknown) => toast(translateError(caught), 'error'),
@@ -93,23 +96,18 @@ function RolesTab({ state }: { state: AccessState }) {
       <Card>
         <CardBody className="space-y-1" data-testid="access-role-list">
           {state.roles.map((r) => (
-            <button
+            <RoleCard
               key={r.key}
-              type="button"
-              data-testid={`access-role-${r.key}`}
-              onClick={() => { setSelected(r.key); setCreating(false) }}
-              className={cn(
-                'flex w-full items-center justify-between gap-2 rounded-[var(--radius-control)] px-2.5 py-1.5 text-start text-sm',
-                !creating && r.key === selected ? 'bg-[var(--brand-soft)] font-semibold' : 'hover:bg-[var(--color-chrome-fill)]',
-              )}
-            >
-              <span className="truncate">{roleName(r, t)}</span>
-              <span className="flex items-center gap-1">
-                {!r.system && <Badge tone="info">{t('access.built')}</Badge>}
-                {r.locked && <Lock className="size-3.5 text-[var(--color-ink-subtle)]" aria-label={t('access.locked')} />}
-                <span className="t-caption">{r.users_count}</span>
-              </span>
-            </button>
+              testId={`access-role-${r.key}`}
+              name={roleName(r, t)}
+              custom={!r.system}
+              locked={r.locked}
+              held={areasHeld(r.grants, state.resources, r.locked)}
+              total={state.resources.length}
+              people={r.users_count}
+              selected={!creating && r.key === selected}
+              onSelect={() => { setSelected(r.key); setCreating(false) }}
+            />
           ))}
           <Button variant="outline" size="sm" className="mt-2 w-full" icon={<Plus className="size-4" />} onClick={() => setCreating(true)} data-testid="access-new-role">
             {t('access.newRole')}
@@ -150,7 +148,7 @@ function RoleEditor({ state, role, onDone }: { state: AccessState; role: AccessR
 
       return role.key
     },
-    ...useSave(),
+    ...useSave(undefined, () => name || (role ? roleName(role, t) : '')),
   })
   const remove = useMutation({ mutationFn: () => deleteRole(role?.id as string), ...useSave(() => onDone()) })
 

@@ -505,7 +505,7 @@ export default {
     attemptCoverage: 'Attempt coverage',
     reachOfTried: 'Reached of tried',
     median: 'Median first attempt',
-    p90: 'Slowest 10% (p90)',
+    p90: 'Slowest 10% (p90)', replyRate: 'Reply rate', firstReply: 'First reply', unanswered: 'Unanswered', replyHint: 'Of those we wrote to first, answered within {{days}} days',
     overdue: 'Overdue now',
     overdueHint: 'Follow-ups past their time, on open leads',
     followUps: 'Follow-up discipline',
@@ -518,7 +518,7 @@ export default {
     qualified: 'Qualified',
     visit: 'Visit',
     closed: 'Closed',
-    reason: { no_eligible_leads: 'No leads arrived in the period', no_attempts: 'No attempts yet', no_follow_ups_due: 'No follow-ups came due' },
+    reason: { no_eligible_leads: 'No leads arrived in the period', no_attempts: 'No attempts yet', no_follow_ups_due: 'No follow-ups came due', no_contacted_leads: 'Nobody has been written to yet', no_replies: 'No replies yet' },
   },
   work: {
     details: {

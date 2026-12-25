@@ -573,7 +573,7 @@ export default {
     attemptCoverage: 'تغطية المحاولات',
     reachOfTried: 'وصلنا من المحاولات',
     median: 'وسيط أول محاولة',
-    p90: 'أبطأ ١٠٪ (p90)',
+    p90: 'أبطأ ١٠٪ (p90)', replyRate: 'نسبة الرد', firstReply: 'أول ردّ', unanswered: 'بلا ردّ', replyHint: 'من كتبنا له أول، وردّ خلال {{days}} أيام',
     overdue: 'متأخر الحين',
     overdueHint: 'متابعات فاتها وقتها، من عملاء مفتوحين',
     followUps: 'الالتزام بالمتابعة',
@@ -586,7 +586,7 @@ export default {
     qualified: 'تأهيل',
     visit: 'زيارة',
     closed: 'إغلاق',
-    reason: { no_eligible_leads: 'ما وصل عملاء في الفترة', no_attempts: 'ما فيه محاولات بعد', no_follow_ups_due: 'ما فيه متابعات حان وقتها' },
+    reason: { no_eligible_leads: 'ما وصل عملاء في الفترة', no_attempts: 'ما فيه محاولات بعد', no_follow_ups_due: 'ما فيه متابعات حان وقتها', no_contacted_leads: 'ما كتبنا لأحد بعد', no_replies: 'ما فيه ردود بعد' },
   },
   work: {
     details: {

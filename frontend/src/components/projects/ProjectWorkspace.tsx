@@ -127,7 +127,7 @@ export function ProjectLeads({ projectId }: { projectId: string }) {
       />
       {leads.length === 0 ? (
         <CardBody>
-          <p className="t-caption" data-testid="project-leads-empty">{t('projects.workspace.noLeads')}</p>
+          <div data-testid="project-leads-empty"><EmptyState className="py-8" icon={<Users className="size-6" />} title={t('projects.workspace.noLeads')} next={{ label: t('projects.tabs.integrations'), to: '/integrations' }} /></div>
         </CardBody>
       ) : (
         <CardBody>
@@ -424,7 +424,7 @@ export function ProjectIntegrations({ projectId }: { projectId: string }) {
       />
       <CardBody>
         {rows.length === 0 ? (
-          <p className="t-caption" data-testid="project-sources-empty">{t('projects.workspace.noSources')}</p>
+          <div data-testid="project-sources-empty"><EmptyState className="py-8" icon={<Plug className="size-6" />} title={t('projects.workspace.noSources')} next={{ label: t('projects.tabs.integrations'), to: '/integrations' }} /></div>
         ) : (
           <BoardGrid as="ul" min="14rem" testId="project-sources" className="list-none p-0">
             {rows.map((row) => (

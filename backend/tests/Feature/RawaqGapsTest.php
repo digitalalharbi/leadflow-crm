@@ -63,6 +63,12 @@ class RawaqGapsTest extends TestCase
         $this->assertSame(2, $counts['snapchat']);
         $this->assertSame(2, $counts['meta']);
         $this->assertArrayNotHasKey('snap', $counts);
+
+        // The number and the list it opens are the same leads.
+        foreach ($this->getJson('/api/v1/dashboard')->json('data.charts.by_platform') as $row) {
+            $list = $this->getJson('/api/v1/leads?'.http_build_query(['platform' => $row['values']]))->assertOk();
+            $this->assertSame($row['count'], $list->json('meta.total'), $row['key']);
+        }
     }
 
     public function test_leads_without_a_project_do_not_block_the_setup_list(): void

@@ -187,7 +187,7 @@ class DashboardController extends Controller
      * alias table (snap, facebook, instagram, ...), so the two screens cannot disagree about "Snapchat" because one
      * spelled it differently.
      *
-     * @return list<array{key:string,count:int}>
+     * @return list<array{key:string,count:int,values:list<string>}> `values` are the spellings behind the count, so its link opens exactly those leads
      */
     private function sourceCount(Builder $query, int $limit = 10): array
     {
@@ -206,7 +206,7 @@ class DashboardController extends Controller
             // Most used name first; on a tie the canonical name, so the key never depends on row order.
             uksort($g['names'], fn ($a, $b) => [$g['names'][$b], $b === $source] <=> [$g['names'][$a], $a === $source]);
 
-            return ['key' => (string) array_key_first($g['names']), 'count' => $g['total']];
+            return ['key' => (string) array_key_first($g['names']), 'count' => $g['total'], 'values' => array_keys($g['names'])];
         })->sortByDesc('count')->take($limit)->values()->all();
     }
 

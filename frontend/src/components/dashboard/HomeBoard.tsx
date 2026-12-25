@@ -530,7 +530,8 @@ function Sources({ data, campaigns }: { data: DashboardData; campaigns: Campaign
   const mode = by === 'campaign' && hasCampaigns ? 'campaign' : 'platform'
 
   const rows = useMemo<RankedRow[]>(() => {
-    const platformHref = (key: string) => `/leads?platform[]=${encodeURIComponent(key)}`
+    // One source can hold several spellings (snap, snapchat): the link carries each, so the list is as long as the number.
+    const platformHref = (key: string, values: string[] = [key]) => `/leads?${values.map((v) => `platform[]=${encodeURIComponent(v)}`).join('&')}`
 
     if (mode === 'campaign') {
       return (campaigns ?? []).filter((r) => r.leads > 0).map((r) => ({
@@ -541,7 +542,7 @@ function Sources({ data, campaigns }: { data: DashboardData; campaigns: Campaign
 
     if (!hasCampaigns) {
       return data.charts.by_platform.filter((p) => p.count > 0).map((p) => ({
-        key: p.key, label: t(`platforms.${p.key}`, { defaultValue: p.key }), color: platformColor(p.key), href: platformHref(p.key), values: { leads: p.count },
+        key: p.key, label: t(`platforms.${p.key}`, { defaultValue: p.key }), color: platformColor(p.key), href: platformHref(p.key, p.values), values: { leads: p.count },
       }))
     }
 

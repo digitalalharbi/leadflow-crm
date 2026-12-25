@@ -62,4 +62,11 @@ describe('a hold with a clock', () => {
     expect(screen.queryByTestId('reservation-extend')).toBeNull()
     expect(screen.queryByTestId('reservation-release')).toBeNull()
   })
+
+  it('is red when the hold lapses within a day and keeps its moves', () => {
+    const soon = { ...reservation(500000), status: 'pending', moves: ['confirm', 'extend', 'release'], expires_at: new Date(Date.now() + 3_600_000).toISOString(), reserved_at: new Date(Date.now() - 86_400_000).toISOString() } as unknown as Reservation
+    show(soon)
+    expect(screen.getByTestId('reservation-r1')).toHaveAttribute('data-tone', 'bad')
+    expect(screen.getByTestId('reservation-extend')).toBeInTheDocument()
+  })
 })

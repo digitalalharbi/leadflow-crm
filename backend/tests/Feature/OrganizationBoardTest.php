@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\QueueHeartbeat;
 use App\Models\Lead;
 use App\Models\PlatformAuditLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -236,5 +238,74 @@ class OrganizationBoardTest extends TestCase
         // Tenant isolation: a company admin gets 404 from the board and the new filter, whatever it asks for.
         Sanctum::actingAs($this->b['admin'], ['*']);
         $this->getJson('/api/v1/super-admin/organizations/board?reason=sync_failed')->assertNotFound()->assertJsonMissing(['name' => 'Alpha Realty']);
+    }
+
+    public function test_a_job_sent_inside_a_company_is_tagged_and_its_failure_counts_for_that_company_only(): void
+    {
+        config(['queue.default' => 'database']);
+        $this->asTenant($this->a['tenant'], function () {
+            dispatch(new QueueHeartbeat);
+        });
+        $payload = json_decode(DB::table('jobs')->value('payload'), true);
+        $this->assertSame($this->a['tenant']->id, $payload['mohtam_tenant']);
+
+        // Sent by the platform itself (no company active): no tag at all.
+        DB::table('jobs')->delete();
+        dispatch(new QueueHeartbeat);
+        $this->assertArrayNotHasKey('mohtam_tenant', json_decode(DB::table('jobs')->value('payload'), true));
+
+        // The failure row gets the tag and nothing else of the payload; an untagged one stays unattributed.
+        $failer = app('queue.failer');
+        $failer->log('database', 'default', json_encode(['uuid' => (string) Str::uuid(), 'displayName' => 'App\\Jobs\\X', 'mohtam_tenant' => $this->a['tenant']->id, 'data' => ['phone' => '+966500000000']]), new \RuntimeException('boom'));
+        $failer->log('database', 'default', json_encode(['uuid' => (string) Str::uuid(), 'displayName' => 'App\\Jobs\\X']), new \RuntimeException('boom'));
+        $this->assertSame([$this->a['tenant']->id, null], DB::table('failed_jobs')->orderBy('id')->pluck('tenant_id')->all());
+    }
+
+    public function test_failed_jobs_rank_their_company_open_the_same_list_and_old_unattributed_rows_count_for_nobody(): void
+    {
+        $fail = fn (?int $tenant, $at = null) => DB::table('failed_jobs')->insert(['uuid' => (string) Str::uuid(), 'connection' => 'redis', 'queue' => 'default', 'payload' => '{"displayName":"App\\\\Jobs\\\\X"}', 'exception' => 'x', 'failed_at' => $at ?? now(), 'tenant_id' => $tenant]);
+        $fail($this->a['tenant']->id);
+        $fail($this->a['tenant']->id);
+        $fail($this->b['tenant']->id, now()->subDays(20)); // out of the window
+        $fail(null); // unattributed
+
+        $this->asPlatform();
+        $cards = collect($this->getJson('/api/v1/super-admin/organizations/board')->assertOk()->json('data.cards'))->keyBy('name');
+        $this->assertSame(2, $cards['Alpha Realty']['failed_jobs']);
+        $this->assertContains('queue_failed', $cards['Alpha Realty']['reasons']);
+        $this->assertNull($cards['Beta Realty']['failed_jobs']);
+        $this->assertNotContains('queue_failed', $cards['Beta Realty']['reasons']);
+
+        $this->assertSame(1, $this->getJson('/api/v1/super-admin/organizations/board')->json('data.counts.reasons.queue_failed'));
+        $list = $this->getJson('/api/v1/super-admin/organizations/board?reason=queue_failed')->assertOk();
+        $this->assertSame(1, $list->json('data.meta.total'));
+        $this->assertSame('Alpha Realty', $list->json('data.cards.0.name'));
+        // The queue board says how many of the window's failures name a company.
+        $this->assertSame(2, $this->getJson('/api/v1/super-admin/queue-health')->json('data.totals.attributed_window'));
+    }
+
+    public function test_retrying_one_company_touches_only_its_own_failed_jobs_and_needs_the_owner_and_a_confirm(): void
+    {
+        Queue::fake();
+        $fail = fn (int $tenant) => DB::table('failed_jobs')->insert(['uuid' => (string) Str::uuid(), 'connection' => 'redis', 'queue' => 'default', 'payload' => '{"displayName":"App\\\\Jobs\\\\X","data":{"phone":"+966500000000"}}', 'exception' => 'x', 'failed_at' => now(), 'tenant_id' => $tenant]);
+        $fail($this->a['tenant']->id);
+        $fail($this->b['tenant']->id);
+        $url = '/api/v1/super-admin/organizations/'.$this->a['tenant']->uuid.'/retry-failed';
+
+        // A company user (even the other company's admin) gets 404 and nothing is retried.
+        Sanctum::actingAs($this->b['admin'], ['*']);
+        $this->postJson($url, ['confirm' => true])->assertNotFound();
+        $this->assertSame(2, DB::table('failed_jobs')->count());
+
+        $this->asPlatform();
+        $this->postJson($url, [])->assertStatus(422);
+        $this->assertSame(2, DB::table('failed_jobs')->count());
+
+        $this->assertSame(1, $this->postJson($url, ['confirm' => true])->assertOk()->json('data.retried'));
+        $this->assertSame([$this->b['tenant']->id], DB::table('failed_jobs')->pluck('tenant_id')->all());
+        $log = PlatformAuditLog::where('action', 'queue.retry_company')->first();
+        $this->assertSame(1, $log->changes['retried']);
+        $this->assertStringNotContainsString('+966500000000', json_encode($log->changes));
+        $this->postJson('/api/v1/super-admin/organizations/'.Str::uuid().'/retry-failed', ['confirm' => true])->assertNotFound();
     }
 }

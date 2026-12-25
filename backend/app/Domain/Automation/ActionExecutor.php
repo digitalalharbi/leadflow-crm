@@ -572,7 +572,8 @@ class ActionExecutor
         }
 
         try {
-            $message = $this->email->sendSaved($lead, $template);
+            $step = $action['idempotency_key'] ?? null;
+            $message = $this->email->sendSaved($lead, $template, idempotencyKey: $step === null ? null : 'em:'.hash('sha256', implode(':', [$step, $lead->id, $template->id])));
         } catch (RuntimeException $e) {
             return ['ok' => false, 'description' => 'لم يُرسل البريد: '.$e->getMessage()];
         }

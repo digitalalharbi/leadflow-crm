@@ -4319,6 +4319,13 @@ export default {
     },
     approvals: 'بانتظار اعتمادك {{n}}',
   },
+  sendState: {
+    queued: 'بالانتظار', accepted: 'قبلها المزود', delivered: 'وصلت', read: 'انقرأت', failed: 'فشلت', unknown: 'ما نعرف',
+    tip: {
+      queued: 'ما طلعت بعد: بالدور أو مجدولة', accepted: 'المزود استلمها، وهذا ما يعني إنها وصلت', delivered: 'المزود أكد وصولها',
+      read: 'المزود أكد إنها انقرأت', failed: 'ما طلعت أو رجعت، ومعها السبب', unknown: 'انسلمت وما رجع شي: تأكد بنفسك، وما تنعاد تلقائيًا',
+    },
+  },
   centre: {
     title: 'التواصل', fine: 'تمام',
     tab: { conversations: 'المحادثات', approvals: 'الموافقات', studio: 'الرسائل', campaigns: 'الحملات', delivery: 'التسليم', log: 'السجل' },
@@ -4353,6 +4360,8 @@ export default {
     },
     state_awaiting: 'بانتظارك', state_answered: 'تم الرد', state_snoozed: 'مؤجّلة', state_closed: 'مغلقة',
     need: { reply: 'ردّ الحين', reply_late: 'متأخر، ردّ الحين', wait_customer: 'بانتظار العميل', snoozed: 'مؤجّلة', closed: 'مغلقة' },
+    context: 'السياق', pick: 'اختر محادثة', priority: 'أولوية',
+    ctx: { phone: 'الجوال', project: 'المشروع', source: 'المصدر', next: 'المتابعة القادمة', owner: 'المسؤول' },
     act: { reply: 'رد', template: 'رسالة جاهزة' },
     sla: {
       left: 'باقي {{n}} {{unit}}', late: 'متأخر {{n}} {{unit}}', unit_m: 'د', unit_h: 'س', unit_d: 'يوم',

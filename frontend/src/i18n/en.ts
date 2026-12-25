@@ -4010,6 +4010,13 @@ export default {
     },
     approvals: '{{n}} awaiting approval',
   },
+  sendState: {
+    queued: 'Queued', accepted: 'Accepted', delivered: 'Delivered', read: 'Read', failed: 'Failed', unknown: 'Unknown',
+    tip: {
+      queued: 'Not left yet: in the queue or scheduled', accepted: 'The provider took it; this is not delivery', delivered: 'The provider confirmed it arrived',
+      read: 'The provider confirmed it was read', failed: 'It did not leave or came back, with a reason', unknown: 'Handed over and nothing came back: check it yourself, it is never resent automatically',
+    },
+  },
   centre: {
     title: 'Communications', fine: 'All good',
     tab: { conversations: 'Conversations', approvals: 'Approvals', studio: 'Messages', campaigns: 'Campaigns', delivery: 'Delivery', log: 'Log' },
@@ -4044,6 +4051,8 @@ export default {
     },
     state_awaiting: 'Waiting for you', state_answered: 'Answered', state_snoozed: 'Snoozed', state_closed: 'Closed',
     need: { reply: 'Reply now', reply_late: 'Late, reply now', wait_customer: 'Waiting on the customer', snoozed: 'Snoozed', closed: 'Closed' },
+    context: 'Context', pick: 'Pick a conversation', priority: 'Priority',
+    ctx: { phone: 'Phone', project: 'Project', source: 'Source', next: 'Next follow-up', owner: 'Owner' },
     act: { reply: 'Reply', template: 'Saved message' },
     sla: {
       left: '{{n}} {{unit}} left', late: '{{n}} {{unit}} late', unit_m: 'm', unit_h: 'h', unit_d: 'd',

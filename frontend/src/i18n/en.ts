@@ -1777,6 +1777,11 @@ export default {
       skipped: 'Skipped',
       unknown: 'Unknown',
     },
+    next: {
+      merged: 'Merged', closed: 'Closed', draft: 'Draft, not ready', ci_failed: 'Fix the checks', waiting_on_ci: 'Wait for checks',
+      changes_requested: 'Make the changes', ready_to_merge: 'Merge it', open: 'Review it',
+    },
+    deployNext: { verified: 'Nothing to do', reported: 'Verify it', failed: 'Redeploy' },
     truth: {
       verified: 'Live and verified',
       reported: 'Reported successful — not verified',

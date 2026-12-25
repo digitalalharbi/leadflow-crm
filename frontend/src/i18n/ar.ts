@@ -1942,6 +1942,11 @@ export default {
       skipped: 'تم تخطّيه',
       unknown: 'غير معروف',
     },
+    next: {
+      merged: 'تم الدمج', closed: 'مغلق', draft: 'مسودة، ما جهزت', ci_failed: 'أصلح الفحص', waiting_on_ci: 'انتظر الفحص',
+      changes_requested: 'عدّل المطلوب', ready_to_merge: 'ادمج', open: 'راجع',
+    },
+    deployNext: { verified: 'لا شي مطلوب', reported: 'تحقق منه', failed: 'أعد النشر' },
     truth: {
       verified: 'منشور ومُتحقَّق منه',
       reported: 'أُبلِغ عن نجاحه — لم يُتحقَّق منه',

@@ -56,3 +56,15 @@ Header 320 overflow is M1's (#641).
 - CompanyDetail: no workspace route; `/platform/companies/:id` belongs to M1/M2 and is listed for them.
 - matrix-evidence.json now has rows for /dashboard, /readiness, /projects, /projects/:id, /companies, /campaigns, /campaigns/:id,
   /creatives and /partners.
+
+## 2026-12-25 — slice f, second pass
+
+- Backend failure on #644 (68 tests): my `E2EWorkspaceSeederTest` had no `RefreshDatabase`, so its seed stayed in the shared test
+  database and later tests saw leaked rows. Fixed with the trait (fe6fda66); proven by running the test alone in a scratch database
+  (`tenants` count 0 before and after). Other failures seen locally (14 in ExternalFormKeysTest/LeadManagementTest on PHP 8.3) are
+  identical with and without this test.
+- `seed-e2e --with-workspace` also seeds the labelled sample campaigns (isolation asserted in the same test).
+- Shots (dark, LTR, no horizontal scroll): every project tab `t-tab-*` and `t-campaign-detail` at 320/390/768/1440.
+  `/campaigns/:id` overflowed at 320/390 (actions row); fixed with `flex-wrap`.
+- Router inventory vs §9: matrix-evidence.json now has a row for every workspace route. Mine are filled; the others carry
+  an `owner` and `handover` field naming the lane that must fill them.

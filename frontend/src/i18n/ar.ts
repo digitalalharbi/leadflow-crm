@@ -422,7 +422,6 @@ export default {
     trend: 'العملاء يوميًا',
     leadsPerDay: 'عملاء',
     automation: {
-    rail: { label: 'خطوات القاعدة', event: 'الحدث', condition: 'الشرط', action: 'الإجراء', wait: 'انتظار أو غير ذلك' },
       title: 'الأتمتة', coverage: 'تغطية الأتمتة', human: 'تدخل بشري', lost: 'خسارة بلا رد', qualify: 'متوسط زمن التأهيل',
       lostHint: '{{count}} من {{total}} صفقة خاسرة لم يردّ صاحبها قط', recovered: 'أتمتة مُستردّة', needsHuman: '{{count}} سُلّمت لمندوب',
       trend: 'عملاء وصلتهم الأتمتة', revenueByQuality: 'الإيراد حسب جودة العميل', noRevenue: 'لا صفقات مغلقة في هذه الفترة.', unrated: 'غير مصنّف',
@@ -862,6 +861,7 @@ export default {
     none: 'ما فيه نتيجة',
   },
   automation: {
+    rail: { label: 'خطوات القاعدة', event: 'الحدث', condition: 'الشرط', action: 'الإجراء', wait: 'انتظار أو غير ذلك' },
     ctr: { activity: 'نشاط القواعد', funnel: 'المسار', view: 'العرض', all: 'الكل', ok: 'شغّالة', attention: 'تحتاج انتباه', off: 'متوقفة', ready: 'جاهزة' },
     failureFix: 'افتح الإصلاح',
     failureSteps: 'عرض الخطوات',

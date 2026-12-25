@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Archive, ArrowDown, ArrowUp, BarChart3, CalendarClock, Camera, Copy, CopyPlus, Download, FileSpreadsheet, Pause, Pencil, Play, Mail, Eye, EyeOff, GripVertical, KeyRound, Link2, Plus, RefreshCw, ShieldOff, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Badge, Button, Card, CardBody, Drawer, EmptyState, ErrorState, Input, ChoiceSelect, Skeleton } from '@/components/ui'
+import { Badge, Button, Card, CardBody, CompactList, Drawer, EmptyState, ErrorState, Input, ChoiceSelect, Skeleton } from '@/components/ui'
 import {
   createShare, deleteLayout, deleteShare, duplicateLayout, exportShare, fetchDraft, fetchLayouts, fetchShareAnalytics, fetchSharePreview, fetchShares, MONEY_SECTIONS, saveLayout, REPORT_TEMPLATES, regenerateShare, renameLayout, revokeShare, shareAction, updateShare,
   type LayoutItem, type ReportComponent, type ShareInput, type ReportLayoutTemplate, type ReportPreset, type ReportPresetKey, type ReportSection, type ReportShare, type ReportTemplate, type SectionVisibility, type ShareStatus,
@@ -108,9 +108,9 @@ export function ShareTab({ startOpen = false }: { startOpen?: boolean }) {
             ]}
           />
         )}
-        <ul className="grid gap-3 md:grid-cols-2" data-testid="share-list">
+        <CompactList testId="share-list">
           {data.shares.filter((x) => kindFilter === 'all' || (kindFilter === 'saved') === (x.kind === 'snapshot')).map((share) => (
-            <li key={share.id} className="space-y-2 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)]" data-testid={`share-${share.id}`} data-status={share.status}>
+            <li key={share.id} className="min-w-0 space-y-1.5 border-b border-[var(--color-border)] px-[var(--row-px)] py-2 last:border-b-0" data-testid={`share-${share.id}`} data-status={share.status}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <h3 className="t-section-title truncate" title={share.name}>{share.name}</h3>
@@ -158,7 +158,7 @@ export function ShareTab({ startOpen = false }: { startOpen?: boolean }) {
               </div>
             </li>
           ))}
-        </ul>
+        </CompactList>
         </>
       )}
 

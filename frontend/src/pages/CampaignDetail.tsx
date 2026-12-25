@@ -170,7 +170,7 @@ export function CampaignDetailPage() {
         {data.ads.length === 0 ? (
           <Card><CardBody><p className="py-6 text-center text-[0.9375rem] text-[var(--color-ink-subtle)]">{t('campaigns.noAds')}</p></CardBody></Card>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="ad-grid">
+          <div className="flex flex-wrap gap-3 [&>*]:min-w-0 [&>*]:grow [&>*]:basis-[19rem]" data-testid="ad-grid">
             {data.ads.map((ad) => <AdCard key={ad.id} ad={ad} money={money} platform={c.platform} />)}
           </div>
         )}
@@ -231,7 +231,7 @@ export function FeedbackLoop({ feedback }: { feedback: CampaignDetailData['feedb
 
 const FORMAT_ICON = { video: Film, image: ImageIcon, carousel: LayoutGrid } as const
 
-function AdCard({ ad, money, platform }: { ad: CampaignAd; money: (v: number | null) => string; platform: string }) {
+export function AdCard({ ad, money, platform }: { ad: CampaignAd; money: (v: number | null) => string; platform: string }) {
   const { t, i18n } = useTranslation()
   const FormatIcon = FORMAT_ICON[(ad.creative?.format ?? '') as keyof typeof FORMAT_ICON] ?? Type
   const status = STATUS[ad.status]
@@ -279,6 +279,17 @@ function AdCard({ ad, money, platform }: { ad: CampaignAd; money: (v: number | n
             </div>
           ))}
         </dl>
+        {/* What the numbers say, an arrow, what to do about it — the same verdict the creatives screen gives. */}
+        <div className="grid grid-cols-[1fr_auto_1fr] items-stretch gap-1.5 text-[0.8125rem]" data-testid="ad-verdict" data-tone={ad.fatigue !== null && ad.fatigue >= 30 ? 'warn' : 'good'}>
+          <span className="flex min-w-0 items-center gap-1 rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] px-2 py-1.5 text-[var(--color-ink-muted)]">
+            <Waves className="size-3.5 shrink-0" aria-hidden />
+            <span className="truncate">{ad.fatigue === null ? t('creatives.verdict.noSignal') : t('creatives.verdict.fatigue', { value: ad.fatigue })}</span>
+          </span>
+          <ArrowRight className="size-4 self-center text-[var(--color-ink-subtle)] rtl:rotate-180" aria-hidden />
+          <span className="flex min-w-0 items-center rounded-[var(--radius-control)] px-2 py-1.5 font-medium" style={{ background: ad.fatigue !== null && ad.fatigue >= 30 ? TONE_TINT.warn : TONE_TINT.good }}>
+            <span className="truncate">{ad.fatigue === null ? '—' : ad.fatigue >= 30 ? t('creatives.verdict.replace') : t('creatives.verdict.keep')}</span>
+          </span>
+        </div>
       </div>
     </article>
   )

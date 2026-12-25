@@ -149,4 +149,36 @@ class LinkNumbersOpenTheirListsTest extends TestCase
         // Another workspace sees none of this.
         $this->actingAs($this->rival['admin'])->getJson('/api/v1/tracking/centre?days=30')->assertOk()->assertJsonPath('data.weakest.link', null);
     }
+
+    public function test_the_attention_count_and_the_weakest_taps_are_the_cards_own_numbers_over_every_link(): void
+    {
+        $dead = $this->asTenant($this->t['tenant'], fn () => TrackingLink::create(['token' => 'dd'.random_int(1000000, 9999999), 'name' => 'ميت', 'channel' => 'snapchat', 'mode' => 'landing', 'project_id' => $this->project->id]));
+        $this->taps($dead, 30);
+        // A WhatsApp tap counts on the card, so it must count in the judgement too (one definition of a tap).
+        $this->asTenant($this->t['tenant'], fn () => TrackingEvent::create(['tracking_link_id' => $dead->id, 'event_type' => 'whatsapp_click', 'visitor_id' => 'v_wa00000000000000001', 'occurred_at' => now()->subDay(), 'project_id' => $this->project->id, 'event_id' => (string) str()->uuid(), 'session_id' => 's_wa00000000000000001']));
+        $this->asTenant($this->t['tenant'], function () {
+            foreach (range(1, 305) as $i) {
+                TrackingLink::create(['token' => 'qq'.str_pad((string) $i, 6, '0', STR_PAD_LEFT), 'name' => 'ساكن '.$i, 'channel' => 'meta', 'mode' => 'landing', 'project_id' => $this->project->id]);
+            }
+        });
+
+        $centre = $this->actingAs($this->t['admin'])->getJson('/api/v1/tracking/centre?days=30')->assertOk()->json('data');
+        // 305 quiet live links + the leaky one + the seeded link (quiet): every link counts, not the 300 the list loads.
+        $this->assertSame(306, $centre['states']['quiet']);
+        $this->assertSame(1, $centre['states']['leaky']);
+        $this->assertSame($centre['states']['quiet'] + $centre['states']['leaky'], $centre['states']['attention']);
+
+        $card = $this->actingAs($this->t['admin'])->getJson('/api/v1/tracking/links/'.$dead->uuid)->assertOk()->json('data.link');
+        $this->assertSame($card['stats']['clicks'], $centre['weakest']['link']['clicks']);
+        $this->assertSame(31, $centre['weakest']['link']['clicks']);
+    }
+
+    public function test_a_link_with_no_campaign_is_never_named_as_the_weakest_campaign(): void
+    {
+        $this->taps($this->link, 60);   // plenty of taps, no lead, no campaign
+
+        $centre = $this->actingAs($this->t['admin'])->getJson('/api/v1/tracking/centre?days=30')->assertOk()->json('data');
+        $this->assertSame($this->link->uuid, $centre['weakest']['link']['id']);
+        $this->assertNull($centre['weakest']['campaign']);
+    }
 }

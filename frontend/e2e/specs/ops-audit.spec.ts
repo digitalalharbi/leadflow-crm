@@ -57,6 +57,9 @@ test.describe('Operations home, history and the command palette', () => {
       // Something a person does.
       const partner = await admin.context.post('/api/v1/partners', { data: { name: 'وسيط السجل', type: 'broker' } })
       expect(partner.ok()).toBeTruthy()
+      // And a change of another kind, so there is something to narrow to.
+      const person = await admin.context.post('/api/v1/users', { data: { name: 'موظف السجل', email: 'audit-person@e2e.test', password: 'Password123!', role: 'sales' } })
+      expect(person.status()).toBe(201)
     } finally {
       await admin.dispose()
     }
@@ -70,9 +73,10 @@ test.describe('Operations home, history and the command palette', () => {
     await expect(row).toHaveAttribute('data-category', 'campaigns')
     await expect(row).toHaveAttribute('data-source', 'user')
 
-    // Filters narrow it.
-    await page.getByTestId('audit-cat-automation').click()
-    await expect(page.getByTestId('audit-cat-automation')).toHaveAttribute('aria-pressed', 'true')
+    // Filters narrow it. Only a kind of change that happened has a card, so another one is taken from what is there.
+    const other = page.locator('[data-testid^="audit-cat-"]:not([data-testid="audit-cat-all"]):not([data-testid="audit-cat-campaigns"])').first()
+    await other.click()
+    await expect(other).toHaveAttribute('aria-pressed', 'true')
     await expect(page.getByTestId('audit-partner.created')).toHaveCount(0)
   })
 

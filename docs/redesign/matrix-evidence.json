@@ -103,11 +103,11 @@
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/leads/:id": {
-    "pr": "#645 و#660 مدموجان؛ ملخص «ليش هذا العميل الحين» ومسار الإعلان إلى الإيراد في #699",
-    "beforeAfter": "docs/redesign/sales/before4-lead_detail-* / after5-lead_detail-* وafter5-lead_sheet-390-rtl.png",
-    "interaction": "LeadWorkBoard وLeadNotesBoard وLeadMessaging بطاقات؛ اختبارات LeadWorkBoard/LeadNotesBoard/LeadLegacy (#660: 1643 مهمة متأخرة، حقول فارغة، نص طويل)؛ LeadBrief.test.tsx (عميل قديم فارغ، أسباب من السجل، مسار كامل لعميل مربوح، إخفاء الإيراد، خسارة بسببها)",
+    "pr": "#645 و#660 مدموجان؛ ملخص «ليش هذا العميل الحين» ومسار الإعلان إلى الإيراد في #699؛ الإجراء المقترح بموافقة وقائمة نفس الرقم في فرع feat/radical2-sales-8 (غير مدفوع)",
+    "beforeAfter": "docs/redesign/sales/before4-lead_detail-* / after5-lead_detail-* وafter5-lead_sheet-390-rtl.png / after6-lead_detail-* وafter6-lead_sheet-390-rtl.png",
+    "interaction": "LeadWorkBoard وLeadNotesBoard وLeadMessaging بطاقات؛ اختبارات LeadWorkBoard/LeadNotesBoard/LeadLegacy (#660: 1643 مهمة متأخرة، حقول فارغة، نص طويل)؛ LeadBrief.test.tsx (عميل قديم فارغ، أسباب من السجل، مسار كامل لعميل مربوح، إخفاء الإيراد، خسارة بسببها)؛ LeadBrief.test.tsx: اقتراحات مرتبطة بسبب، لا تنفيذ قبل الموافقة، قائمة نفس الرقم؛ SameNumberTest (خمس صور للرقم، مندوب مقابل مدير، عزل مساحة، سجل قديم)",
     "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0",
-    "gaps": "على الجوال المسار داخل «تفاصيل العميل» وفي الشاشة أول 4 أسباب فقط؛ التكرار = عدد مرات العودة (re_engaged_count) لا قائمة المكررين؛ لا مقارنة حيّة بنصل/رواق",
+    "gaps": "الدمج للمدير فقط؛ المندوب يقرأ القائمة ولا يدمج؛ الاقتراح من حقائق السجل لا من نموذج ذكي؛ لا مقارنة حيّة بنصل/رواق",
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/my-day": {
@@ -485,33 +485,33 @@
     "gaps": "اقتراحات مُحاكاة بالواجهة"
   },
   "/platform#companies": {
-    "pr": "#588 #640 #643 #651 merged",
-    "beforeAfter": "docs/redesign/radical-admin/before-platform-390/1440.png / after-platform-390/1440.png؛ صفحة الشركة: after-company-390/1440 وaccess-1440؛ نافذة إزالة وحدة: after-sheet-module-remove-1440",
-    "interaction": "OrganizationsBoard.test.tsx (بحث، بطاقات الشركات)، Entitlements.test.tsx (شرائح الحدود والمقاعد والإضافات)، Fold.test.tsx",
+    "pr": "#588 #640 #643 #651 merged، #700 open",
+    "beforeAfter": "docs/redesign/radical-admin/before-platform-390/1440.png / after-platform-390/1440.png؛ صفحة الشركة: after-company-390/1440 وaccess-1440؛ نافذة إزالة وحدة: after-sheet-module-remove-1440؛ الدفعة الأحدث: docs/redesign/radical-admin/after2-platform_companies_trialing-390/320.png؛ أحداث خدمات الشركة في الأولوية: after3-platform_priority_all-390/320 وafter3-platform_priority-390/320.png",
+    "interaction": "OrganizationsBoard.test.tsx (بحث، بطاقات الشركات)، Entitlements.test.tsx (شرائح الحدود والمقاعد والإضافات)، Fold.test.tsx، PlatformActions.test.tsx (أرقام تفتح قوائمها، ترتيب الأخطر من الخادم)",
     "viewports": "390 و1440 وبعد فقط 320 و768 والداكن وLTR، فيض أفقي 0 في كل لقطة",
     "ci": "Backend وFrontend أخضران على #659 (E2E لا يعمل على طلبات الميزات؛ الإصدار 51721415230 نجح فيه platform-console وsaas)",
     "gaps": "لا قيم مخزنة لحد الصرف"
   },
   "/platform#services": {
-    "pr": "#594 merged، #659 open",
-    "beforeAfter": "docs/redesign/radical-admin/before-platform_services-390.png و1440 / after-platform_services-390/1440، وبعد فقط 320/768/dark390/ltr390؛ حبة انتهاء التوكن تظهر «—» لمنصات لا تعيد تاريخًا (TikTok، Google Ads)",
-    "interaction": "PlatformControlBoards.test.tsx (بطاقة الصحة، التوكن، التواقيع المرفوضة، حالة الإرسال)، ServiceHealthBoardTest (فصل المستأجر 404 + تاريخ الانتهاء من الموافقة والتجديد)",
+    "pr": "#594 merged، #659 open، #700 open",
+    "beforeAfter": "docs/redesign/radical-admin/before-platform_services-390.png و1440 / after-platform_services-390/1440، وبعد فقط 320/768/dark390/ltr390؛ حبة انتهاء التوكن تظهر «—» لمنصات لا تعيد تاريخًا (TikTok، Google Ads)؛ الدفعة الأحدث: docs/redesign/radical-admin/after2-platform_services-390/320.png",
+    "interaction": "PlatformControlBoards.test.tsx (بطاقة الصحة، التوكن، التواقيع المرفوضة، حالة الإرسال)، ServiceHealthBoardTest (فصل المستأجر 404 + تاريخ الانتهاء من الموافقة والتجديد)، PlatformActions.test.tsx (أرقام تفتح قوائمها، ترتيب الأخطر من الخادم)",
     "viewports": "390 و1440 وبعد فقط 320 و768 والداكن وLTR، فيض أفقي 0 في كل لقطة",
     "ci": "Backend وFrontend أخضران على #659 (E2E لا يعمل على طلبات الميزات؛ الإصدار 51721415230 نجح فيه platform-console وsaas)",
     "gaps": "إرسال البريد من email_deliveries فقط"
   },
   "/platform#usage": {
-    "pr": "#594 merged، #659 open",
-    "beforeAfter": "docs/redesign/radical-admin/before-platform_usage-390.png و1440 / after-platform_usage-390/1440، وبعد فقط 320/768/dark390/ltr390؛ المنصة لا تخزّن حد إنفاق، تُعرض شرطة بتلميح لا رقم مخترع",
-    "interaction": "PlatformControlBoards.test.tsx (مجموعة الحدود، الرموز، حد الإنفاق «—»)",
+    "pr": "#594 merged، #659 open، #700 open",
+    "beforeAfter": "docs/redesign/radical-admin/before-platform_usage-390.png و1440 / after-platform_usage-390/1440، وبعد فقط 320/768/dark390/ltr390؛ المنصة لا تخزّن حد إنفاق، تُعرض شرطة بتلميح لا رقم مخترع؛ الدفعة الأحدث: docs/redesign/radical-admin/after2-platform_usage-390/320.png",
+    "interaction": "PlatformControlBoards.test.tsx (مجموعة الحدود، الرموز، حد الإنفاق «—»)، PlatformActions.test.tsx (أرقام تفتح قوائمها، ترتيب الأخطر من الخادم)",
     "viewports": "390 و1440 وبعد فقط 320 و768 والداكن وLTR، فيض أفقي 0 في كل لقطة",
     "ci": "Backend وFrontend أخضران على #659 (E2E لا يعمل على طلبات الميزات؛ الإصدار 51721415230 نجح فيه platform-console وsaas)",
     "gaps": "لا فحص على الإنتاج ولا على نصل/رواق؛ لم يُسجَّل LIVE_VERIFIED"
   },
   "/platform#business": {
-    "pr": "#588 merged",
-    "beforeAfter": "docs/redesign/radical-admin/before-platform_business-390.png و1440 / after-platform_business-390/1440، وبعد فقط 320/768/dark390/ltr390",
-    "interaction": "PlatformBoards.test.tsx",
+    "pr": "#588 merged، #700 open",
+    "beforeAfter": "docs/redesign/radical-admin/before-platform_business-390.png و1440 / after-platform_business-390/1440، وبعد فقط 320/768/dark390/ltr390؛ الدفعة الأحدث: docs/redesign/radical-admin/after2-platform_business-390/320.png",
+    "interaction": "PlatformBoards.test.tsx، PlatformActions.test.tsx (أرقام تفتح قوائمها، ترتيب الأخطر من الخادم)",
     "viewports": "390 و1440 وبعد فقط 320 و768 والداكن وLTR، فيض أفقي 0 في كل لقطة",
     "ci": "Backend وFrontend أخضران على #659 (E2E لا يعمل على طلبات الميزات؛ الإصدار 51721415230 نجح فيه platform-console وsaas)",
     "gaps": "لا فحص على الإنتاج ولا على نصل/رواق؛ لم يُسجَّل LIVE_VERIFIED"
@@ -541,9 +541,9 @@
     "gaps": "لا فحص على الإنتاج ولا على نصل/رواق؛ لم يُسجَّل LIVE_VERIFIED"
   },
   "/platform#support": {
-    "pr": "#607 merged",
-    "beforeAfter": "docs/redesign/radical-admin/before-platform_support-390.png و1440 / after-platform_support-390/1440، وبعد فقط 320/768/dark390/ltr390؛ نافذة الإنهاء: after-sheet-support-revoke-1440",
-    "interaction": "PlatformControlBoards.test.tsx (جلسات الدعم، إنهاء الجلسة)",
+    "pr": "#607 merged، #700 open",
+    "beforeAfter": "docs/redesign/radical-admin/before-platform_support-390.png و1440 / after-platform_support-390/1440، وبعد فقط 320/768/dark390/ltr390؛ نافذة الإنهاء: after-sheet-support-revoke-1440؛ الدفعة الأحدث: docs/redesign/radical-admin/after2-platform_support-390/320.png",
+    "interaction": "PlatformControlBoards.test.tsx (جلسات الدعم، إنهاء الجلسة)، PlatformActions.test.tsx (أرقام تفتح قوائمها، ترتيب الأخطر من الخادم)",
     "viewports": "390 و1440 وبعد فقط 320 و768 والداكن وLTR، فيض أفقي 0 في كل لقطة",
     "ci": "Backend وFrontend أخضران على #659 (E2E لا يعمل على طلبات الميزات؛ الإصدار 51721415230 نجح فيه platform-console وsaas)",
     "gaps": "الجلسة في اللقطة تجريبية بسبب مكتوب"
@@ -565,9 +565,9 @@
     "gaps": "لا فحص على الإنتاج ولا على نصل/رواق؛ لم يُسجَّل LIVE_VERIFIED"
   },
   "/platform#queues": {
-    "pr": "#599 merged",
-    "beforeAfter": "docs/redesign/radical-admin/before-platform_queues-390.png و1440 / after-platform_queues-390/1440، وبعد فقط 320/768/dark390/ltr390",
-    "interaction": "QueueBoard.test.tsx",
+    "pr": "#599 merged، #700 open",
+    "beforeAfter": "docs/redesign/radical-admin/before-platform_queues-390.png و1440 / after-platform_queues-390/1440، وبعد فقط 320/768/dark390/ltr390؛ الدفعة الأحدث: docs/redesign/radical-admin/after2-platform_queues-390/320.png",
+    "interaction": "QueueBoard.test.tsx، PlatformActions.test.tsx (أرقام تفتح قوائمها، ترتيب الأخطر من الخادم)",
     "viewports": "390 و1440 وبعد فقط 320 و768 والداكن وLTR، فيض أفقي 0 في كل لقطة",
     "ci": "Backend وFrontend أخضران على #659 (E2E لا يعمل على طلبات الميزات؛ الإصدار 51721415230 نجح فيه platform-console وsaas)",
     "gaps": "لا فحص على الإنتاج ولا على نصل/رواق؛ لم يُسجَّل LIVE_VERIFIED"
@@ -581,33 +581,33 @@
     "gaps": "لا فحص على الإنتاج ولا على نصل/رواق؛ لم يُسجَّل LIVE_VERIFIED"
   },
   "/platform/:section#companies": {
-    "pr": "#588 #640 #643 #651 merged",
-    "beforeAfter": "docs/redesign/radical-admin/before-platform-390/1440.png / after-platform-390/1440.png؛ صفحة الشركة: after-company-390/1440 وaccess-1440؛ نافذة إزالة وحدة: after-sheet-module-remove-1440",
-    "interaction": "OrganizationsBoard.test.tsx (بحث، بطاقات الشركات)، Entitlements.test.tsx (شرائح الحدود والمقاعد والإضافات)، Fold.test.tsx",
+    "pr": "#588 #640 #643 #651 merged، #700 open",
+    "beforeAfter": "docs/redesign/radical-admin/before-platform-390/1440.png / after-platform-390/1440.png؛ صفحة الشركة: after-company-390/1440 وaccess-1440؛ نافذة إزالة وحدة: after-sheet-module-remove-1440؛ الدفعة الأحدث: docs/redesign/radical-admin/after2-platform_companies_trialing-390/320.png؛ أحداث خدمات الشركة في الأولوية: after3-platform_priority_all-390/320 وafter3-platform_priority-390/320.png",
+    "interaction": "OrganizationsBoard.test.tsx (بحث، بطاقات الشركات)، Entitlements.test.tsx (شرائح الحدود والمقاعد والإضافات)، Fold.test.tsx، PlatformActions.test.tsx (أرقام تفتح قوائمها، ترتيب الأخطر من الخادم)",
     "viewports": "390 و1440 وبعد فقط 320 و768 والداكن وLTR، فيض أفقي 0 في كل لقطة",
     "ci": "Backend وFrontend أخضران على #659 (E2E لا يعمل على طلبات الميزات؛ الإصدار 51721415230 نجح فيه platform-console وsaas)",
     "gaps": "لا قيم مخزنة لحد الصرف"
   },
   "/platform/:section#services": {
-    "pr": "#594 merged، #659 open",
-    "beforeAfter": "docs/redesign/radical-admin/before-platform_services-390.png و1440 / after-platform_services-390/1440، وبعد فقط 320/768/dark390/ltr390؛ حبة انتهاء التوكن تظهر «—» لمنصات لا تعيد تاريخًا (TikTok، Google Ads)",
-    "interaction": "PlatformControlBoards.test.tsx (بطاقة الصحة، التوكن، التواقيع المرفوضة، حالة الإرسال)، ServiceHealthBoardTest (فصل المستأجر 404 + تاريخ الانتهاء من الموافقة والتجديد)",
+    "pr": "#594 merged، #659 open، #700 open",
+    "beforeAfter": "docs/redesign/radical-admin/before-platform_services-390.png و1440 / after-platform_services-390/1440، وبعد فقط 320/768/dark390/ltr390؛ حبة انتهاء التوكن تظهر «—» لمنصات لا تعيد تاريخًا (TikTok، Google Ads)؛ الدفعة الأحدث: docs/redesign/radical-admin/after2-platform_services-390/320.png",
+    "interaction": "PlatformControlBoards.test.tsx (بطاقة الصحة، التوكن، التواقيع المرفوضة، حالة الإرسال)، ServiceHealthBoardTest (فصل المستأجر 404 + تاريخ الانتهاء من الموافقة والتجديد)، PlatformActions.test.tsx (أرقام تفتح قوائمها، ترتيب الأخطر من الخادم)",
     "viewports": "390 و1440 وبعد فقط 320 و768 والداكن وLTR، فيض أفقي 0 في كل لقطة",
     "ci": "Backend وFrontend أخضران على #659 (E2E لا يعمل على طلبات الميزات؛ الإصدار 51721415230 نجح فيه platform-console وsaas)",
     "gaps": "إرسال البريد من email_deliveries فقط"
   },
   "/platform/:section#usage": {
-    "pr": "#594 merged، #659 open",
-    "beforeAfter": "docs/redesign/radical-admin/before-platform_usage-390.png و1440 / after-platform_usage-390/1440، وبعد فقط 320/768/dark390/ltr390؛ المنصة لا تخزّن حد إنفاق، تُعرض شرطة بتلميح لا رقم مخترع",
-    "interaction": "PlatformControlBoards.test.tsx (مجموعة الحدود، الرموز، حد الإنفاق «—»)",
+    "pr": "#594 merged، #659 open، #700 open",
+    "beforeAfter": "docs/redesign/radical-admin/before-platform_usage-390.png و1440 / after-platform_usage-390/1440، وبعد فقط 320/768/dark390/ltr390؛ المنصة لا تخزّن حد إنفاق، تُعرض شرطة بتلميح لا رقم مخترع؛ الدفعة الأحدث: docs/redesign/radical-admin/after2-platform_usage-390/320.png",
+    "interaction": "PlatformControlBoards.test.tsx (مجموعة الحدود، الرموز، حد الإنفاق «—»)، PlatformActions.test.tsx (أرقام تفتح قوائمها، ترتيب الأخطر من الخادم)",
     "viewports": "390 و1440 وبعد فقط 320 و768 والداكن وLTR، فيض أفقي 0 في كل لقطة",
     "ci": "Backend وFrontend أخضران على #659 (E2E لا يعمل على طلبات الميزات؛ الإصدار 51721415230 نجح فيه platform-console وsaas)",
     "gaps": "لا فحص على الإنتاج ولا على نصل/رواق؛ لم يُسجَّل LIVE_VERIFIED"
   },
   "/platform/:section#business": {
-    "pr": "#588 merged",
-    "beforeAfter": "docs/redesign/radical-admin/before-platform_business-390.png و1440 / after-platform_business-390/1440، وبعد فقط 320/768/dark390/ltr390",
-    "interaction": "PlatformBoards.test.tsx",
+    "pr": "#588 merged، #700 open",
+    "beforeAfter": "docs/redesign/radical-admin/before-platform_business-390.png و1440 / after-platform_business-390/1440، وبعد فقط 320/768/dark390/ltr390؛ الدفعة الأحدث: docs/redesign/radical-admin/after2-platform_business-390/320.png",
+    "interaction": "PlatformBoards.test.tsx، PlatformActions.test.tsx (أرقام تفتح قوائمها، ترتيب الأخطر من الخادم)",
     "viewports": "390 و1440 وبعد فقط 320 و768 والداكن وLTR، فيض أفقي 0 في كل لقطة",
     "ci": "Backend وFrontend أخضران على #659 (E2E لا يعمل على طلبات الميزات؛ الإصدار 51721415230 نجح فيه platform-console وsaas)",
     "gaps": "لا فحص على الإنتاج ولا على نصل/رواق؛ لم يُسجَّل LIVE_VERIFIED"
@@ -637,9 +637,9 @@
     "gaps": "لا فحص على الإنتاج ولا على نصل/رواق؛ لم يُسجَّل LIVE_VERIFIED"
   },
   "/platform/:section#support": {
-    "pr": "#607 merged",
-    "beforeAfter": "docs/redesign/radical-admin/before-platform_support-390.png و1440 / after-platform_support-390/1440، وبعد فقط 320/768/dark390/ltr390؛ نافذة الإنهاء: after-sheet-support-revoke-1440",
-    "interaction": "PlatformControlBoards.test.tsx (جلسات الدعم، إنهاء الجلسة)",
+    "pr": "#607 merged، #700 open",
+    "beforeAfter": "docs/redesign/radical-admin/before-platform_support-390.png و1440 / after-platform_support-390/1440، وبعد فقط 320/768/dark390/ltr390؛ نافذة الإنهاء: after-sheet-support-revoke-1440؛ الدفعة الأحدث: docs/redesign/radical-admin/after2-platform_support-390/320.png",
+    "interaction": "PlatformControlBoards.test.tsx (جلسات الدعم، إنهاء الجلسة)، PlatformActions.test.tsx (أرقام تفتح قوائمها، ترتيب الأخطر من الخادم)",
     "viewports": "390 و1440 وبعد فقط 320 و768 والداكن وLTR، فيض أفقي 0 في كل لقطة",
     "ci": "Backend وFrontend أخضران على #659 (E2E لا يعمل على طلبات الميزات؛ الإصدار 51721415230 نجح فيه platform-console وsaas)",
     "gaps": "الجلسة في اللقطة تجريبية بسبب مكتوب"
@@ -661,9 +661,9 @@
     "gaps": "لا فحص على الإنتاج ولا على نصل/رواق؛ لم يُسجَّل LIVE_VERIFIED"
   },
   "/platform/:section#queues": {
-    "pr": "#599 merged",
-    "beforeAfter": "docs/redesign/radical-admin/before-platform_queues-390.png و1440 / after-platform_queues-390/1440، وبعد فقط 320/768/dark390/ltr390",
-    "interaction": "QueueBoard.test.tsx",
+    "pr": "#599 merged، #700 open",
+    "beforeAfter": "docs/redesign/radical-admin/before-platform_queues-390.png و1440 / after-platform_queues-390/1440، وبعد فقط 320/768/dark390/ltr390؛ الدفعة الأحدث: docs/redesign/radical-admin/after2-platform_queues-390/320.png",
+    "interaction": "QueueBoard.test.tsx، PlatformActions.test.tsx (أرقام تفتح قوائمها، ترتيب الأخطر من الخادم)",
     "viewports": "390 و1440 وبعد فقط 320 و768 والداكن وLTR، فيض أفقي 0 في كل لقطة",
     "ci": "Backend وFrontend أخضران على #659 (E2E لا يعمل على طلبات الميزات؛ الإصدار 51721415230 نجح فيه platform-console وsaas)",
     "gaps": "لا فحص على الإنتاج ولا على نصل/رواق؛ لم يُسجَّل LIVE_VERIFIED"
@@ -677,33 +677,33 @@
     "gaps": "لا فحص على الإنتاج ولا على نصل/رواق؛ لم يُسجَّل LIVE_VERIFIED"
   },
   "/platform/companies/:id#companies": {
-    "pr": "#588 #640 #643 #651 merged",
-    "beforeAfter": "docs/redesign/radical-admin/before-platform-390/1440.png / after-platform-390/1440.png؛ صفحة الشركة: after-company-390/1440 وaccess-1440؛ نافذة إزالة وحدة: after-sheet-module-remove-1440",
-    "interaction": "OrganizationsBoard.test.tsx (بحث، بطاقات الشركات)، Entitlements.test.tsx (شرائح الحدود والمقاعد والإضافات)، Fold.test.tsx",
+    "pr": "#588 #640 #643 #651 merged، #700 open",
+    "beforeAfter": "docs/redesign/radical-admin/before-platform-390/1440.png / after-platform-390/1440.png؛ صفحة الشركة: after-company-390/1440 وaccess-1440؛ نافذة إزالة وحدة: after-sheet-module-remove-1440؛ الدفعة الأحدث: docs/redesign/radical-admin/after2-platform_companies_trialing-390/320.png؛ أحداث خدمات الشركة في الأولوية: after3-platform_priority_all-390/320 وafter3-platform_priority-390/320.png",
+    "interaction": "OrganizationsBoard.test.tsx (بحث، بطاقات الشركات)، Entitlements.test.tsx (شرائح الحدود والمقاعد والإضافات)، Fold.test.tsx، PlatformActions.test.tsx (أرقام تفتح قوائمها، ترتيب الأخطر من الخادم)",
     "viewports": "390 و1440 وبعد فقط 320 و768 والداكن وLTR، فيض أفقي 0 في كل لقطة",
     "ci": "Backend وFrontend أخضران على #659 (E2E لا يعمل على طلبات الميزات؛ الإصدار 51721415230 نجح فيه platform-console وsaas)",
     "gaps": "لا قيم مخزنة لحد الصرف"
   },
   "/platform/companies/:id#services": {
-    "pr": "#594 merged، #659 open",
-    "beforeAfter": "docs/redesign/radical-admin/before-platform_services-390.png و1440 / after-platform_services-390/1440، وبعد فقط 320/768/dark390/ltr390؛ حبة انتهاء التوكن تظهر «—» لمنصات لا تعيد تاريخًا (TikTok، Google Ads)",
-    "interaction": "PlatformControlBoards.test.tsx (بطاقة الصحة، التوكن، التواقيع المرفوضة، حالة الإرسال)، ServiceHealthBoardTest (فصل المستأجر 404 + تاريخ الانتهاء من الموافقة والتجديد)",
+    "pr": "#594 merged، #659 open، #700 open",
+    "beforeAfter": "docs/redesign/radical-admin/before-platform_services-390.png و1440 / after-platform_services-390/1440، وبعد فقط 320/768/dark390/ltr390؛ حبة انتهاء التوكن تظهر «—» لمنصات لا تعيد تاريخًا (TikTok، Google Ads)؛ الدفعة الأحدث: docs/redesign/radical-admin/after2-platform_services-390/320.png",
+    "interaction": "PlatformControlBoards.test.tsx (بطاقة الصحة، التوكن، التواقيع المرفوضة، حالة الإرسال)، ServiceHealthBoardTest (فصل المستأجر 404 + تاريخ الانتهاء من الموافقة والتجديد)، PlatformActions.test.tsx (أرقام تفتح قوائمها، ترتيب الأخطر من الخادم)",
     "viewports": "390 و1440 وبعد فقط 320 و768 والداكن وLTR، فيض أفقي 0 في كل لقطة",
     "ci": "Backend وFrontend أخضران على #659 (E2E لا يعمل على طلبات الميزات؛ الإصدار 51721415230 نجح فيه platform-console وsaas)",
     "gaps": "إرسال البريد من email_deliveries فقط"
   },
   "/platform/companies/:id#usage": {
-    "pr": "#594 merged، #659 open",
-    "beforeAfter": "docs/redesign/radical-admin/before-platform_usage-390.png و1440 / after-platform_usage-390/1440، وبعد فقط 320/768/dark390/ltr390؛ المنصة لا تخزّن حد إنفاق، تُعرض شرطة بتلميح لا رقم مخترع",
-    "interaction": "PlatformControlBoards.test.tsx (مجموعة الحدود، الرموز، حد الإنفاق «—»)",
+    "pr": "#594 merged، #659 open، #700 open",
+    "beforeAfter": "docs/redesign/radical-admin/before-platform_usage-390.png و1440 / after-platform_usage-390/1440، وبعد فقط 320/768/dark390/ltr390؛ المنصة لا تخزّن حد إنفاق، تُعرض شرطة بتلميح لا رقم مخترع؛ الدفعة الأحدث: docs/redesign/radical-admin/after2-platform_usage-390/320.png",
+    "interaction": "PlatformControlBoards.test.tsx (مجموعة الحدود، الرموز، حد الإنفاق «—»)، PlatformActions.test.tsx (أرقام تفتح قوائمها، ترتيب الأخطر من الخادم)",
     "viewports": "390 و1440 وبعد فقط 320 و768 والداكن وLTR، فيض أفقي 0 في كل لقطة",
     "ci": "Backend وFrontend أخضران على #659 (E2E لا يعمل على طلبات الميزات؛ الإصدار 51721415230 نجح فيه platform-console وsaas)",
     "gaps": "لا فحص على الإنتاج ولا على نصل/رواق؛ لم يُسجَّل LIVE_VERIFIED"
   },
   "/platform/companies/:id#business": {
-    "pr": "#588 merged",
-    "beforeAfter": "docs/redesign/radical-admin/before-platform_business-390.png و1440 / after-platform_business-390/1440، وبعد فقط 320/768/dark390/ltr390",
-    "interaction": "PlatformBoards.test.tsx",
+    "pr": "#588 merged، #700 open",
+    "beforeAfter": "docs/redesign/radical-admin/before-platform_business-390.png و1440 / after-platform_business-390/1440، وبعد فقط 320/768/dark390/ltr390؛ الدفعة الأحدث: docs/redesign/radical-admin/after2-platform_business-390/320.png",
+    "interaction": "PlatformBoards.test.tsx، PlatformActions.test.tsx (أرقام تفتح قوائمها، ترتيب الأخطر من الخادم)",
     "viewports": "390 و1440 وبعد فقط 320 و768 والداكن وLTR، فيض أفقي 0 في كل لقطة",
     "ci": "Backend وFrontend أخضران على #659 (E2E لا يعمل على طلبات الميزات؛ الإصدار 51721415230 نجح فيه platform-console وsaas)",
     "gaps": "لا فحص على الإنتاج ولا على نصل/رواق؛ لم يُسجَّل LIVE_VERIFIED"
@@ -733,9 +733,9 @@
     "gaps": "لا فحص على الإنتاج ولا على نصل/رواق؛ لم يُسجَّل LIVE_VERIFIED"
   },
   "/platform/companies/:id#support": {
-    "pr": "#607 merged",
-    "beforeAfter": "docs/redesign/radical-admin/before-platform_support-390.png و1440 / after-platform_support-390/1440، وبعد فقط 320/768/dark390/ltr390؛ نافذة الإنهاء: after-sheet-support-revoke-1440",
-    "interaction": "PlatformControlBoards.test.tsx (جلسات الدعم، إنهاء الجلسة)",
+    "pr": "#607 merged، #700 open",
+    "beforeAfter": "docs/redesign/radical-admin/before-platform_support-390.png و1440 / after-platform_support-390/1440، وبعد فقط 320/768/dark390/ltr390؛ نافذة الإنهاء: after-sheet-support-revoke-1440؛ الدفعة الأحدث: docs/redesign/radical-admin/after2-platform_support-390/320.png",
+    "interaction": "PlatformControlBoards.test.tsx (جلسات الدعم، إنهاء الجلسة)، PlatformActions.test.tsx (أرقام تفتح قوائمها، ترتيب الأخطر من الخادم)",
     "viewports": "390 و1440 وبعد فقط 320 و768 والداكن وLTR، فيض أفقي 0 في كل لقطة",
     "ci": "Backend وFrontend أخضران على #659 (E2E لا يعمل على طلبات الميزات؛ الإصدار 51721415230 نجح فيه platform-console وsaas)",
     "gaps": "الجلسة في اللقطة تجريبية بسبب مكتوب"
@@ -757,9 +757,9 @@
     "gaps": "لا فحص على الإنتاج ولا على نصل/رواق؛ لم يُسجَّل LIVE_VERIFIED"
   },
   "/platform/companies/:id#queues": {
-    "pr": "#599 merged",
-    "beforeAfter": "docs/redesign/radical-admin/before-platform_queues-390.png و1440 / after-platform_queues-390/1440، وبعد فقط 320/768/dark390/ltr390",
-    "interaction": "QueueBoard.test.tsx",
+    "pr": "#599 merged، #700 open",
+    "beforeAfter": "docs/redesign/radical-admin/before-platform_queues-390.png و1440 / after-platform_queues-390/1440، وبعد فقط 320/768/dark390/ltr390؛ الدفعة الأحدث: docs/redesign/radical-admin/after2-platform_queues-390/320.png",
+    "interaction": "QueueBoard.test.tsx، PlatformActions.test.tsx (أرقام تفتح قوائمها، ترتيب الأخطر من الخادم)",
     "viewports": "390 و1440 وبعد فقط 320 و768 والداكن وLTR، فيض أفقي 0 في كل لقطة",
     "ci": "Backend وFrontend أخضران على #659 (E2E لا يعمل على طلبات الميزات؛ الإصدار 51721415230 نجح فيه platform-console وsaas)",
     "gaps": "لا فحص على الإنتاج ولا على نصل/رواق؛ لم يُسجَّل LIVE_VERIFIED"

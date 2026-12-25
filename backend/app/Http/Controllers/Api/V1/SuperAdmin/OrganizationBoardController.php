@@ -27,6 +27,8 @@ class OrganizationBoardController extends Controller
 
     public const RENEWAL = ['lapsed', 'soon', 'later', 'open'];
 
+    public const STATUS = ['active', 'trialing', 'past_due', 'suspended', 'cancelled', 'expired', 'disabled'];
+
     private const PULSE_DAYS = 14;
 
     public function __construct(private TenantContext $context) {}
@@ -38,6 +40,13 @@ class OrganizationBoardController extends Controller
             'plan' => ['nullable', 'string', 'max:40'],
             'health' => ['nullable', 'in:'.implode(',', self::HEALTH)],
             'renewal' => ['nullable', 'in:'.implode(',', self::RENEWAL)],
+            // The subscription status and the "new in 30 days" window the business board counts, so its numbers open the same list.
+            'status' => ['nullable', 'in:'.implode(',', self::STATUS)],
+            'new' => ['nullable', 'boolean'],
+            // `priority` ranks every company (not only the loaded page) by what needs the owner now, before it is paged.
+            'sort' => ['nullable', 'in:name,priority'],
+            // One reason a company needs the owner (plan or service). The chip counts are the lengths of these lists.
+            'reason' => ['nullable', 'in:lapsed,past_due,over_limit,ending_soon,quiet,sign_in,sync_failed,webhook_failed,mail_failed'],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:200'],
         ]);
@@ -58,6 +67,8 @@ class OrganizationBoardController extends Controller
             $lastLead = DB::table('leads')->whereIn('tenant_id', $ids)->whereNull('deleted_at')
                 ->groupBy('tenant_id')->selectRaw('tenant_id, max(created_at) as last_at')->pluck('last_at', 'tenant_id');
 
+            $trouble = $this->serviceTrouble($ids);
+
             $cards = $tenants->map(fn (Tenant $tenant) => $this->card(
                 $tenant,
                 $seats[$tenant->id] ?? 0,
@@ -68,17 +79,25 @@ class OrganizationBoardController extends Controller
                     'leads_per_month' => (int) ($month[$tenant->id] ?? 0),
                     'storage_mb' => round(((int) ($storage[$tenant->id] ?? 0)) / 1048576, 1),
                 ],
+                $trouble[$tenant->id] ?? [],
             ));
 
             $search = mb_strtolower(trim((string) ($filters['search'] ?? '')));
             $searched = $search === '' ? $cards : $cards->filter(fn ($c) => str_contains(mb_strtolower($c['name'].' '.$c['slug']), $search));
+            $searched = isset($filters['status']) ? $searched->where('status', $filters['status']) : $searched;
+            $searched = ! empty($filters['new']) ? $searched->filter(fn ($c) => $c['created_at'] !== null && Carbon::parse($c['created_at'])->gte(now()->subDays(30))) : $searched;
 
             // Each chip row is counted over the cards the other rows already narrowed, so a number is what it opens.
             $byPlan = fn (Collection $set) => isset($filters['plan']) ? $set->where('plan.key', $filters['plan']) : $set;
             $byHealth = fn (Collection $set) => isset($filters['health']) ? $set->where('health', $filters['health']) : $set;
             $byRenewal = fn (Collection $set) => isset($filters['renewal']) ? $set->where('renewal.state', $filters['renewal']) : $set;
 
-            $list = $byRenewal($byHealth($byPlan($searched)))->values();
+            $byReason = fn (Collection $set) => isset($filters['reason']) ? $set->filter(fn ($c) => in_array($filters['reason'], $c['reasons'], true)) : $set;
+
+            $list = $byReason($byRenewal($byHealth($byPlan($searched))));
+            $list = (($filters['sort'] ?? 'name') === 'priority'
+                ? $list->sort(fn ($a, $b) => [$b['priority'], $a['name']] <=> [$a['priority'], $b['name']])
+                : $list)->values();
 
             $perPage = (int) ($filters['per_page'] ?? 24);
             $page = (int) ($filters['page'] ?? 1);
@@ -90,11 +109,81 @@ class OrganizationBoardController extends Controller
                     'health' => $this->tally($byRenewal($byPlan($searched)), 'health', self::HEALTH),
                     'renewal' => $this->tally($byHealth($byPlan($searched)), 'renewal.state', self::RENEWAL),
                     'plans' => $this->tally($byRenewal($byHealth($searched)), 'plan.key'),
+                    'reasons' => $this->reasonTally($byRenewal($byHealth($byPlan($searched)))),
                     'all' => $searched->count(),
                 ],
                 'plans' => $this->catalogue($tenants),
             ]);
         });
+    }
+
+    private const WEIGHTS = [
+        'lapsed' => 100, 'past_due' => 90, 'over_limit' => 80, 'sign_in' => 85, 'sync_failed' => 70,
+        'webhook_failed' => 65, 'ending_soon' => 60, 'mail_failed' => 55, 'quiet' => 30,
+    ];
+
+    /** @param Collection<int, array<string, mixed>> $set @return array<string, int> */
+    private function reasonTally(Collection $set): array
+    {
+        $out = [];
+        foreach (array_keys(self::WEIGHTS) as $key) {
+            $out[$key] = $set->filter(fn ($c) => in_array($key, $c['reasons'], true))->count();
+        }
+
+        return $out;
+    }
+
+    /**
+     * What each company's own services report over the last seven days, for every listed company at once (the whole
+     * set is read before the board is ranked and paged). A reason is present only when the newest event says it is
+     * still broken: a failure followed by a success is not counted. A company with no such event gets no reason,
+     * never a zero. Only counts and kinds are read; payloads, messages and credentials are not.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, list<string>>
+     */
+    private function serviceTrouble(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $since = now()->subDays(7);
+        $out = [];
+        $mark = function ($tenantId, string $reason) use (&$out) {
+            $out[(int) $tenantId][] = $reason;
+        };
+
+        // Ad platform sign-in: an active connection whose last error is a sign-in class, or whose grant already ran out.
+        DB::table('ad_connections')->whereIn('tenant_id', $ids)->where('is_active', true)
+            ->get(['tenant_id', 'last_error', 'config'])->each(function ($c) use ($mark) {
+                $config = is_string($c->config) ? (json_decode($c->config, true) ?: []) : (array) $c->config;
+                $ended = ($at = $config['expires_at'] ?? null) && strtotime((string) $at) !== false && strtotime((string) $at) < time();
+                if ($ended || (filled($c->last_error) && ServiceHealthController::classify((string) $c->last_error) === 'sign_in')) {
+                    $mark($c->tenant_id, 'sign_in');
+                }
+            });
+
+        // Lead pulls: the newest run of each connection failed.
+        DB::table('integration_sync_runs as r')->whereIn('r.tenant_id', $ids)->where('r.ran_at', '>=', $since)
+            ->whereRaw('r.id = (select max(x.id) from integration_sync_runs x where x.integration_id = r.integration_id and x.ran_at >= ?)', [$since])
+            ->whereNotNull('r.error')->distinct()->pluck('r.tenant_id')->each(fn ($t) => $mark($t, 'sync_failed'));
+
+        // Webhook and mail: the newest delivery is a failure, not merely one failure somewhere in the week.
+        foreach ([
+            ['webhook_logs', 'received_at', 'failed', 'webhook_failed', 'accepted'],
+            ['email_deliveries', 'created_at', 'failed', 'mail_failed', 'sent'],
+        ] as [$table, $time, $bad, $reason, $good]) {
+            DB::table($table)->whereIn('tenant_id', $ids)->where($time, '>=', $since)
+                ->groupBy('tenant_id')
+                ->selectRaw("tenant_id, max($time) filter (where status = ?) as bad_at, max($time) filter (where status = ?) as good_at", [$bad, $good])
+                ->get()->each(function ($row) use ($mark, $reason) {
+                    if ($row->bad_at !== null && ($row->good_at === null || $row->bad_at > $row->good_at)) {
+                        $mark($row->tenant_id, $reason);
+                    }
+                });
+        }
+
+        return $out;
     }
 
     /** @return array<int, int> */
@@ -127,7 +216,8 @@ class OrganizationBoardController extends Controller
         return $out;
     }
 
-    private function card(Tenant $tenant, int $seatsUsed, array $pulse, ?string $lastLeadAt, array $used): array
+    /** @param list<string> $serviceTrouble */
+    private function card(Tenant $tenant, int $seatsUsed, array $pulse, ?string $lastLeadAt, array $used, array $serviceTrouble = []): array
     {
         $entitlements = Entitlements::for($tenant);
         $plan = $entitlements->plan();
@@ -148,7 +238,23 @@ class OrganizationBoardController extends Controller
             default => 'healthy',
         };
 
+        // What needs the owner, worst first. A suspended company is a decision already taken, so it ranks last.
+        $reasons = $tenant->is_active ? array_keys(array_filter([
+            'lapsed' => in_array($state, ['trial_expired', 'expired'], true) || $renewal['state'] === 'lapsed' && ! in_array($tenant->subscription_status, ['cancelled', 'suspended'], true),
+            'past_due' => $state === 'past_due',
+            'over_limit' => $overSeats,
+            'ending_soon' => $renewal['state'] === 'soon',
+            'quiet' => $health === 'quiet',
+        ])) : [];
+        // What the company's own services say: the same events the platform owner would otherwise read in four other screens.
+        $reasons = $tenant->is_active ? array_values(array_unique([...$reasons, ...$serviceTrouble])) : [];
+        $weights = self::WEIGHTS;
+        usort($reasons, fn ($a, $b) => $weights[$b] <=> $weights[$a]);
+        $priority = $reasons === [] ? 0 : max(array_map(fn ($r) => $weights[$r], $reasons)) + count($reasons);
+
         return [
+            'priority' => $priority,
+            'reasons' => $reasons,
             'id' => $tenant->uuid,
             'name' => $tenant->name,
             'slug' => $tenant->slug,

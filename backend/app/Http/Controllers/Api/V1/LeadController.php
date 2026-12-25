@@ -262,6 +262,25 @@ class LeadController extends Controller
         return ApiResponse::success(['duplicates' => app(DuplicateFinder::class)->for($lead, viewer: request()->user())]);
     }
 
+    /**
+     * The other records that carry this number (or email, or provider submission), for anyone who may open this lead.
+     * Read only: a rep sees which of their own records repeat, a manager sees every one. Merging stays a manager's call
+     * (`duplicates` and `merge`), so this answers `can_merge` and never offers the action itself.
+     */
+    public function sameNumber(Request $request, string $uuid)
+    {
+        $lead = $this->findLead($uuid);
+        $this->authorize('view', $lead);
+
+        $all = app(DuplicateFinder::class)->for($lead, 50, $request->user());
+
+        return ApiResponse::success([
+            'items' => $all->take(10)->values(),
+            'total' => $all->count(),
+            'can_merge' => $request->user()->can('merge', $lead),
+        ]);
+    }
+
     /** Folds a duplicate record into this one. A manager's call: it cannot be cleanly undone. */
     public function merge(Request $request, string $uuid)
     {

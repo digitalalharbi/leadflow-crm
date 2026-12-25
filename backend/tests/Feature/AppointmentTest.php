@@ -197,6 +197,23 @@ class AppointmentTest extends TestCase
         $this->assertSame(['unanswered', 'no_result', 'missed'], array_column($data['attention'], 'kind'));
     }
 
+    public function test_more_than_two_hundred_waiting_visits_are_all_counted_and_the_longest_wait_leads(): void
+    {
+        $lead = $this->lead();
+        for ($i = 0; $i < 205; $i++) {
+            $this->visit($lead, ['status' => 'no_show', 'scheduled_at' => now()->subDays(2), 'no_show_at' => now()->subDays(2), 'requested_at' => now()->subDays(5)]);
+        }
+        $this->visit($lead, ['status' => 'requested', 'requested_at' => now()->subDays(2)]);
+        $oldest = $this->visit($lead, ['status' => 'requested', 'requested_at' => now()->subDays(9)]);
+
+        $data = $this->actingAs($this->t['admin'])->getJson('/api/v1/appointments/summary')->assertOk()->json('data');
+
+        $this->assertSame(207, $data['attention_total']);
+        $this->assertCount(5, $data['attention']);
+        $this->assertSame($oldest->uuid, $data['attention'][0]['id']);
+        $this->assertSame(['unanswered', 'unanswered', 'missed', 'missed', 'missed'], array_column($data['attention'], 'kind'));
+    }
+
     public function test_the_summary_of_another_workspace_counts_nothing_of_this_one(): void
     {
         $this->visit($this->lead(), ['status' => 'requested', 'requested_at' => now()->subDays(3)]);

@@ -57,7 +57,7 @@ export function ConnectAssistantPage() {
         icon={Bot}
         title={asked.data.name}
         subtitle={asked.data.host}
-        badge={<span className="shrink-0 rounded-full bg-[var(--color-chrome-fill)] px-2 py-0.5 text-[0.8125rem] font-semibold text-[var(--color-ink-muted)]" title={t('assistant.goesTo')}>{t('assistant.mode.' + (write ? 'write' : 'read'))}</span>}
+        badge={<span className="shrink-0 rounded-full bg-[var(--color-chrome-fill)] px-2 py-0.5 text-[0.8125rem] font-semibold text-[var(--color-ink-muted)]" title={t('assistant.goesTo')}>{t(`assistant.mode.${write ? 'write' : 'read'}`)}</span>}
         what={t('assistant.reads')}
         whatIcon={Eye}
         decisionTestId="assistant-decision"

@@ -4,7 +4,7 @@ import { BadgeDollarSign, CalendarCheck, Coins, Eye, KeyRound, Sparkles, Target,
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardBody, CompactList, CompactRow, MetricStrip } from '@/components/ui'
-import { AreaTrend, ComparisonCard, Donut, KpiCard, RankBars, RingProgress, StatusPill, type StatusKey } from '@/components/visual'
+import { AreaTrend, ComparisonCard, Donut, KpiCard, RankBars, RingProgress, type StatusKey } from '@/components/visual'
 import { FunnelBoard, RankedRingBoard, TrendsBoard, type RankedMetric, type RankedRow } from '@/components/boards'
 import { platformColor } from '@/components/charts'
 import { OTHER, SERIES } from '@/components/charts/palette'

@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, ArrowLeft, CheckCircle2, CircleSlash, Copy as CopyIcon, FileWarning, PlugZap, Radio, ShieldAlert } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, CheckCircle2, CircleSlash, FileWarning, PlugZap, Radio, ShieldAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Skeleton } from '@/components/ui'
-import { platformColor } from '@/components/charts'
-import { AreaTrend, RingProgress } from '@/components/visual'
+import { CompactList, CompactRow, Skeleton } from '@/components/ui'
+import type { Tone } from '@/components/visual/tones'
+import { AreaTrend } from '@/components/visual'
 import { OriginsPanel } from '@/components/tracking/OriginsPanel'
 import { fetchTrackingHealth, type Channel, type HealthRecommendation, type HealthStatus, type PlatformHealth } from '@/features/tracking'
 import { formatNumber, formatRelative } from '@/lib/format'
@@ -18,12 +18,11 @@ const STATUS: Record<HealthStatus, { tone: 'good' | 'warn' | 'bad' | 'neutral'; 
 }
 
 const TONE_VAR = { good: 'var(--color-success)', warn: 'var(--color-warning)', bad: 'var(--color-danger)', neutral: 'var(--color-ink-subtle)' }
-const PLATFORM_COLOR_KEY: Record<string, string> = { meta: 'meta', tiktok: 'tiktok', snapchat: 'snapchat', google_ads: 'google_ads', x: 'x', linkedin: 'linkedin', landing_page: 'website' }
 
 const DAYS = [7, 14, 30] as const
 
 /**
- * Is tracking working? Eight platforms, each one card: a word, a ring for how much of what it
+ * Is tracking working? Each platform one compact row: a word, the share of what it
  * sends is accepted, when it last spoke, what it refused, and whether sales are getting back to it.
  * The sentences on top are what to do about it.
  */
@@ -76,9 +75,9 @@ export function HealthPanel({ onGo, canEdit = false, onCreateLink = () => {}, on
       )}
 
       {isLoading && !data ? <Skeleton className="h-72" /> : (
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-testid="health-platforms">
+        <CompactList testId="health-platforms">
           {data?.platforms.map((p) => <PlatformCard key={p.platform} p={p} name={name(p.platform)} lang={i18n.language} />)}
-        </ul>
+        </CompactList>
       )}
     </div>
   )
@@ -96,53 +95,35 @@ function Stat({ icon: Icon, label, value, testId, tone = 'neutral' }: { icon: ty
 
 function PlatformCard({ p, name, lang }: { p: PlatformHealth; name: string; lang: string }) {
   const { t } = useTranslation()
-  const { tone, Icon } = STATUS[p.status]
-  const color = platformColor(PLATFORM_COLOR_KEY[p.platform] ?? null)
+  const { tone } = STATUS[p.status]
   const rate = p.success_rate
+  const notes = [
+    p.rejected > 0 ? t('tracking.health.rejected', { count: p.rejected }) : null,
+    p.duplicates > 0 ? t('tracking.health.duplicates', { count: p.duplicates }) : null,
+    (p.missing_utm_percent ?? 0) > 0 ? t('tracking.health.noUtm', { percent: p.missing_utm_percent }) : null,
+    p.organic_unknown > 0 ? t('tracking.health.organicUnknown', { count: p.organic_unknown }) : null,
+    p.sync_state === 'error' ? t('tracking.health.syncError') : null,
+    (p.unattributed_percent ?? 0) > 0 ? t('tracking.health.unattributed', { percent: p.unattributed_percent }) : null,
+    p.offline && p.offline.won_waiting > 0 ? t('tracking.health.wonWaiting', { count: p.offline.won_waiting }) : null,
+  ].filter(Boolean).join(' · ')
 
   return (
-    <li data-testid={`health-${p.platform}`} data-status={p.status} className="rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)]">
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2 text-[1.0625rem] font-extrabold"><span className="size-3 rounded-full" style={{ background: color }} aria-hidden />{name}</span>
-        <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.875rem] font-bold" style={{ background: `color-mix(in srgb, ${TONE_VAR[tone]} 14%, transparent)`, color: TONE_VAR[tone] }} data-testid={`health-${p.platform}-status`}>
-          <Icon className="size-3.5" aria-hidden />{t(`tracking.health.status.${p.status}`)}
+    <CompactRow
+      testId={`health-${p.platform}`}
+      title={name}
+      subtitle={notes || t(`tracking.health.status.${p.status}`)}
+      tone={tone as Tone}
+      mark={t(`tracking.health.status.${p.status}`)}
+      figure={<span data-testid={`health-${p.platform}-rate`}>{rate === null ? '—' : `${Math.round(rate)}%`}</span>}
+    >
+      <span className="flex min-w-0 shrink items-center gap-2" data-status={p.status}>
+        <span className="min-w-0 text-[0.8125rem] leading-tight">
+          <span className="block truncate font-semibold" data-testid={`health-${p.platform}-events`}>{formatNumber(p.events, lang)} {t('tracking.health.events')}</span>
+          <span className="block truncate text-[var(--color-ink-subtle)]" data-testid={`health-${p.platform}-last`}>{p.last_event_at ? formatRelative(p.last_event_at, lang) : t('tracking.health.never')}</span>
         </span>
-      </div>
-
-      <div className="mt-2 flex items-center gap-3">
-        <RingProgress value={rate ?? 0} size={64} thickness={8} tone={rate === null ? 'neutral' : rate >= 95 ? 'good' : rate >= 80 ? 'warn' : 'bad'} label={t('tracking.health.success')} testId={`health-${p.platform}-ring`}>
-          <span className="text-[0.9375rem] font-extrabold tabular-nums" data-testid={`health-${p.platform}-rate`}>{rate === null ? '—' : `${Math.round(rate)}%`}</span>
-        </RingProgress>
-        <div className="min-w-0 flex-1 text-[0.9375rem]">
-          <p className="font-semibold" data-testid={`health-${p.platform}-events`}>{formatNumber(p.events, lang)} {t('tracking.health.events')}</p>
-          <p className="text-[var(--color-ink-subtle)]" data-testid={`health-${p.platform}-last`}>{p.last_event_at ? formatRelative(p.last_event_at, lang) : t('tracking.health.never')}</p>
-        </div>
-      </div>
-
-      <div className="mt-2" data-testid={`health-${p.platform}-trend`}>
-        <AreaTrend height={44} points={p.trend.map((value, i) => ({ label: String(i + 1), value }))} />
-      </div>
-
-      <ul className="mt-2 flex flex-wrap gap-1.5 text-[0.8125rem] font-semibold">
-        {p.rejected > 0 && <Chip tone="bad" testId={`health-${p.platform}-rejected`}>{t('tracking.health.rejected', { count: p.rejected })}</Chip>}
-        {p.duplicates > 0 && <Chip tone="warn" testId={`health-${p.platform}-duplicates`}>{t('tracking.health.duplicates', { count: p.duplicates })}</Chip>}
-        {(p.missing_utm_percent ?? 0) > 0 && <Chip tone="warn" testId={`health-${p.platform}-utm`}>{t('tracking.health.noUtm', { percent: p.missing_utm_percent })}</Chip>}
-        {p.organic_unknown > 0 && <Chip tone="neutral" testId={`health-${p.platform}-organic`}>{t('tracking.health.organicUnknown', { count: p.organic_unknown })}</Chip>}
-        {p.sync_state === 'error' && <Chip tone="bad" testId={`health-${p.platform}-sync`}>{t('tracking.health.syncError')}</Chip>}
-        {(p.unattributed_percent ?? 0) > 0 && <Chip tone="warn" testId={`health-${p.platform}-unattributed`}>{t('tracking.health.unattributed', { percent: p.unattributed_percent })}</Chip>}
-      </ul>
-
-      {p.offline && (
-        <p className="mt-2 flex items-center gap-1.5 text-[0.875rem] text-[var(--color-ink-muted)]" data-testid={`health-${p.platform}-offline`} data-state={p.offline.state}>
-          <CopyIcon className="size-3.5" aria-hidden />
-          <span>{t('tracking.health.offline')}: {t(`integrationState.${p.offline.state}`, { defaultValue: p.offline.state })}</span>
-          {p.offline.won_waiting > 0 && <span className="font-bold text-[var(--color-danger)]">· {t('tracking.health.wonWaiting', { count: p.offline.won_waiting })}</span>}
-        </p>
-      )}
-    </li>
+        <span className="w-14 shrink-0" data-testid={`health-${p.platform}-trend`}><AreaTrend height={28} points={p.trend.map((value, i) => ({ label: String(i + 1), value }))} /></span>
+        {p.offline && <span className="sr-only" data-testid={`health-${p.platform}-offline`} data-state={p.offline.state}>{t(`integrationState.${p.offline.state}`, { defaultValue: p.offline.state })}</span>}
+      </span>
+    </CompactRow>
   )
-}
-
-function Chip({ tone, children, testId }: { tone: 'bad' | 'warn' | 'neutral'; children: React.ReactNode; testId: string }) {
-  return <li data-testid={testId} className="rounded-full px-2 py-0.5" style={{ background: `color-mix(in srgb, ${TONE_VAR[tone]} 14%, transparent)`, color: TONE_VAR[tone] }}>{children}</li>
 }

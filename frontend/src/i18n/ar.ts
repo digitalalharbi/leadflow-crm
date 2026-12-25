@@ -4110,6 +4110,7 @@ export default {
       landsOn: 'يصل الزائر إلى',
     },
     forms: {
+      def: { questions: 'الأسئلة اللي يشوفها الزائر', links: 'روابط تتبع تفتح هذي الصفحة', leads: 'عملاء وصلوا من هذي الصفحة كل المدة' },
       state: { live: 'منشورة', unpublished: 'فيها تعديلات', draft: 'مسودة', paused: 'موقوفة', archived: 'مؤرشفة' },
       next: { live: 'جاهزة للإعلان', unpublished: 'انشر التعديلات', draft: 'كمّلها وانشرها', paused: 'شغّلها من جديد', archived: 'نسخها لو تبي' },
       questions: 'أسئلة', steps: 'خطوات', links: 'روابط',

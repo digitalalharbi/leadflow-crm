@@ -50,4 +50,21 @@ class SourceLossReasonsTest extends TestCase
         $this->assertSame('unspecified', $rows['tiktok']['lost_reasons'][0]['key']);
         $this->assertNotContains('secret', collect($rows)->flatMap(fn ($r) => collect($r['lost_reasons'])->pluck('key'))->all());
     }
+
+    public function test_snap_and_snapchat_lost_reasons_are_one_source_with_one_count(): void
+    {
+        $t = $this->provisionTenant('Snap Loss Co');
+        $price = $this->asTenant($t['tenant'], fn () => LostReason::create(['key' => 'price', 'label' => 'السعر']));
+
+        $this->lead($t, ['platform' => 'snap', 'status' => 'lost', 'lost_at' => now(), 'lost_reason_id' => $price->id]);
+        $this->lead($t, ['platform' => 'snapchat', 'status' => 'lost', 'lost_at' => now(), 'lost_reason_id' => $price->id]);
+        $this->lead($t, ['platform' => 'snapchat', 'status' => 'new']);
+
+        $rows = $this->asTenant($t['tenant'], fn () => SourceAttribution::between($t['admin'], CarbonImmutable::now()->subDay(), CarbonImmutable::now()->addDay()))['rows'];
+
+        $this->assertCount(1, $rows);
+        $this->assertSame(3, $rows[0]['leads']);
+        $this->assertSame(2, $rows[0]['lost']);
+        $this->assertSame([['price', 2]], collect($rows[0]['lost_reasons'])->map(fn ($r) => [$r['key'], $r['count']])->all());
+    }
 }

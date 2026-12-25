@@ -143,7 +143,7 @@ test.describe('Tracking links and attribution', () => {
     await authenticateAs(page, ALPHA.rep1.email)
     await page.goto('/tracking')
 
-    await expect(page).not.toHaveURL(/\/tracking/)
+    await expect(page.getByTestId('route-blocked')).toHaveAttribute('data-from', '/tracking')
     await expect(page.getByTestId('tracking-tabs')).toHaveCount(0)
   })
 })

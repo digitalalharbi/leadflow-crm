@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Badge, Card, CardBody, CardHeader, ErrorState, Skeleton, Table, TableWrap, Td, Th, Tr } from '@/components/ui'
+import { Badge, BoardCard, BoardGrid, Card, CardBody, CardHeader, ErrorState, Skeleton } from '@/components/ui'
 import { apiGet } from '@/lib/api'
 import { formatCurrency, formatDate, formatNumber } from '@/lib/format'
 import { useAuth } from '@/stores/auth'
@@ -78,93 +78,92 @@ export function BillingPanel() {
   const sub = data.subscription
   const lang = i18n.language
 
+  const TONE_OF = { success: 'good', info: 'brand', warning: 'warn', danger: 'bad', neutral: 'neutral' } as const
+  const stateTone = TONE_OF[STATUS_TONE[sub.state] ?? 'neutral']
+  const renewal = sub.trial_ends_at && sub.status === 'trialing' ? [t('billing.trialEnds'), formatDate(sub.trial_ends_at, lang)] : sub.subscription_ends_at && sub.status !== 'trialing' ? [t('billing.renews'), formatDate(sub.subscription_ends_at, lang)] : null
+
   return (
     <div className="space-y-4" data-testid="billing-panel">
-      <Card>
-        <CardHeader title={t('billing.title')} description={t('billing.readOnly')} />
-        <CardBody className="space-y-3">
-          <Line label={t('billing.plan')} value={<span data-testid="billing-plan">{sub.plan?.name ?? t('billing.noPlan')}</span>} />
-          <Line label={t('common.status')} value={<Badge testId="billing-state" tone={STATUS_TONE[sub.state] ?? 'neutral'}>{t(`billing.state.${sub.state}`)}</Badge>} />
-          <Line label={t('billing.cycle')} value={t(`billing.cycles.${sub.billing_cycle}`, { defaultValue: sub.billing_cycle })} />
-          {sub.trial_ends_at && sub.status === 'trialing' && <Line label={t('billing.trialEnds')} value={formatDate(sub.trial_ends_at, lang)} />}
-          {sub.subscription_ends_at && sub.status !== 'trialing' && <Line label={t('billing.renews')} value={formatDate(sub.subscription_ends_at, lang)} />}
-        </CardBody>
-      </Card>
+      <BoardGrid fill min="16rem">
+        <BoardCard
+          testId="billing-plan"
+          tone={stateTone}
+          title={sub.plan?.name ?? t('billing.noPlan')}
+          subtitle={t(`billing.cycles.${sub.billing_cycle}`, { defaultValue: sub.billing_cycle })}
+          badge={<Badge testId="billing-state" tone={STATUS_TONE[sub.state] ?? 'neutral'}>{t(`billing.state.${sub.state}`)}</Badge>}
+          what={renewal ? `${renewal[0]}: ${renewal[1]}` : undefined}
+          meta={t('billing.readOnly')}
+        />
+        {sub.usage && (Object.entries(sub.usage) as [keyof NonNullable<Subscription['usage']>, UsageMeter][]).map(([key, meter]) => (
+          <BoardCard
+            key={key}
+            testId={`usage-${key}`}
+            attrs={{ 'data-alert': String(meter.alert), 'data-over': String(meter.over) }}
+            tone={meter.over ? 'bad' : meter.alert ? 'warn' : 'good'}
+            title={t(`billing.meters.${key}`)}
+            figure={<span dir="ltr">{formatNumber(meter.used, lang)} / {meter.limit === null ? t('billing.unlimited') : formatNumber(meter.limit, lang)}</span>}
+            share={meter.limit ? (meter.used / meter.limit) * 100 : null}
+          />
+        ))}
+      </BoardGrid>
 
-      {sub.usage && (
-        <Card>
-          <CardHeader title={t('billing.usage')} />
-          <CardBody className="grid gap-3 sm:grid-cols-2">
-            {(Object.entries(sub.usage) as [keyof NonNullable<Subscription['usage']>, UsageMeter][]).map(([key, meter]) => (
-              <Meter key={key} testId={`usage-${key}`} label={t(`billing.meters.${key}`)} meter={meter} lang={lang} unlimited={t('billing.unlimited')} />
+      <section className="space-y-2">
+        <h3 className="t-small font-semibold">{t('billing.included')}</h3>
+        <ul className="flex flex-wrap gap-1.5" data-testid="billing-features">
+          {(Object.keys(FEATURE_ORDER) as Feature[]).map((feature) => {
+            const on = sub.features.includes(feature)
+
+            return (
+              <li key={feature} data-feature={feature} data-on={on} className={on ? 'rounded-full bg-[var(--brand-soft)] px-3 py-1 text-[0.875rem] font-semibold text-[var(--brand)]' : 'rounded-full bg-[var(--color-chrome-fill)] px-3 py-1 text-[0.875rem] text-[var(--color-ink-subtle)] line-through decoration-1'}>
+                {on ? '✓ ' : '— '}{t(`billing.features.${feature}`)}
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+
+      <section className="space-y-2">
+        <h3 className="t-small font-semibold">{t('billing.invoices')}</h3>
+        {data.invoices.length === 0 ? (
+          <p className="text-[0.9375rem] text-[var(--color-ink-muted)]" data-testid="billing-no-invoices">{t('billing.noInvoices')}</p>
+        ) : (
+          <BoardGrid as="ul" fill min="16rem" testId="billing-invoices">
+            {data.invoices.map((invoice) => (
+              <BoardCard
+                key={invoice.id}
+                as="li"
+                testId={`invoice-${invoice.id}`}
+                tone={invoice.status === 'paid' ? 'good' : invoice.status === 'void' ? 'neutral' : 'brand'}
+                title={invoice.number}
+                subtitle={invoice.period_start ? `${formatDate(invoice.period_start, lang)} – ${formatDate(invoice.period_end, lang)}` : undefined}
+                figure={formatCurrency(Number(invoice.amount), invoice.currency, lang)}
+                badge={<Badge tone={invoice.status === 'paid' ? 'success' : invoice.status === 'void' ? 'neutral' : 'info'}>{t(`billing.invoiceStatus.${invoice.status}`)}</Badge>}
+              />
             ))}
-          </CardBody>
-        </Card>
-      )}
+          </BoardGrid>
+        )}
+      </section>
 
-      <Card>
-        <CardHeader title={t('billing.included')} />
-        <CardBody>
-          <ul className="grid gap-2 sm:grid-cols-2" data-testid="billing-features">
-            {(Object.keys(FEATURE_ORDER) as Feature[]).map((feature) => {
-              const on = sub.features.includes(feature)
-
-              return (
-                <li key={feature} data-feature={feature} data-on={on} className={on ? 'text-[var(--color-ink)]' : 'text-[var(--color-ink-subtle)] line-through decoration-1'}>
-                  {on ? '✓ ' : '— '}{t(`billing.features.${feature}`)}
-                </li>
-              )
-            })}
-          </ul>
-        </CardBody>
-      </Card>
-
-      <Card>
-        <CardHeader title={t('billing.invoices')} />
-        <CardBody>
-          {data.invoices.length === 0 ? (
-            <p className="text-[0.9375rem] text-[var(--color-ink-muted)]" data-testid="billing-no-invoices">{t('billing.noInvoices')}</p>
-          ) : (
-            <TableWrap>
-              <Table>
-                <thead>
-                  <tr><Th>{t('billing.number')}</Th><Th>{t('billing.amount')}</Th><Th>{t('billing.period')}</Th><Th>{t('common.status')}</Th></tr>
-                </thead>
-                <tbody>
-                  {data.invoices.map((invoice) => (
-                    <Tr key={invoice.id}>
-                      <Td>{invoice.number}</Td>
-                      <Td>{formatCurrency(Number(invoice.amount), invoice.currency, lang)}</Td>
-                      <Td>{invoice.period_start ? `${formatDate(invoice.period_start, lang)} – ${formatDate(invoice.period_end, lang)}` : '—'}</Td>
-                      <Td><Badge tone={invoice.status === 'paid' ? 'success' : invoice.status === 'void' ? 'neutral' : 'info'}>{t(`billing.invoiceStatus.${invoice.status}`)}</Badge></Td>
-                    </Tr>
-                  ))}
-                </tbody>
-              </Table>
-            </TableWrap>
-          )}
-        </CardBody>
-      </Card>
-
-      <Card>
-        <CardHeader title={t('billing.plans')} description={t('billing.plansHint')} />
-        <CardBody className="grid gap-3 md:grid-cols-2">
+      <section className="space-y-2">
+        <h3 className="t-small font-semibold">{t('billing.plans')}</h3>
+        <BoardGrid fill min="16rem">
           {data.plans.map((plan) => (
-            <div key={plan.id} className="rounded-[var(--radius-md)] border border-[var(--color-line)] p-3" data-testid={`catalogue-${plan.key}`}>
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold">{plan.name}</span>
-                {sub.plan?.key === plan.key && <Badge tone="success">{t('billing.current')}</Badge>}
-              </div>
-              <p className="mt-1 text-[0.9375rem]">
-                {plan.is_priced && plan.price_monthly !== null
-                  ? t('billing.perMonth', { price: formatCurrency(Number(plan.price_monthly), plan.currency, lang) })
-                  : t('billing.priceOnRequest')}
-              </p>
-              <p className="text-[0.875rem] text-[var(--color-ink-muted)]">{t('billing.seatsIncluded', { count: plan.included_seats })}</p>
-            </div>
+            <BoardCard
+              key={plan.id}
+              testId={`catalogue-${plan.key}`}
+              attrs={{ 'data-current': String(sub.plan?.key === plan.key) }}
+              active={sub.plan?.key === plan.key}
+              tone={sub.plan?.key === plan.key ? 'good' : 'neutral'}
+              title={plan.name}
+              subtitle={t('billing.seatsIncluded', { count: plan.included_seats })}
+              badge={sub.plan?.key === plan.key ? <Badge tone="success">{t('billing.current')}</Badge> : undefined}
+              figure={plan.is_priced && plan.price_monthly !== null
+                ? t('billing.perMonth', { price: formatCurrency(Number(plan.price_monthly), plan.currency, lang) })
+                : t('billing.priceOnRequest')}
+            />
           ))}
-        </CardBody>
-      </Card>
+        </BoardGrid>
+      </section>
     </div>
   )
 }
@@ -179,26 +178,6 @@ function Line({ label, value }: { label: string; value: React.ReactNode }) {
     <div className="flex items-center justify-between gap-3 text-[1rem]">
       <span className="text-[var(--color-ink-muted)]">{label}</span>
       <span className="font-medium">{value}</span>
-    </div>
-  )
-}
-
-function Meter({ label, meter, lang, unlimited, testId }: { label: string; meter: UsageMeter; lang: string; unlimited: string; testId: string }) {
-  const share = meter.limit ? Math.min(100, Math.round((meter.used / meter.limit) * 100)) : 0
-
-  return (
-    <div data-testid={testId} data-alert={meter.alert} data-over={meter.over}>
-      <div className="flex items-baseline justify-between gap-2 text-[0.9375rem]">
-        <span>{label}</span>
-        <span className="tabular-nums font-medium">
-          {formatNumber(meter.used, lang)} / {meter.limit === null ? unlimited : formatNumber(meter.limit, lang)}
-        </span>
-      </div>
-      {meter.limit !== null && (
-        <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[var(--color-surface-sunken)]" aria-hidden>
-          <div className="h-full rounded-full" style={{ width: `${share}%`, background: meter.over ? 'var(--color-danger)' : meter.alert ? 'var(--color-warning)' : 'var(--brand)' }} />
-        </div>
-      )}
     </div>
   )
 }

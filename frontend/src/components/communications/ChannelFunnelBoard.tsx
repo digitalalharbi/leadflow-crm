@@ -29,7 +29,7 @@ export function ChannelFunnelBoard({ channel, period }: { channel: 'whatsapp' | 
   return (
     <section className="min-w-0 space-y-3 rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3" data-testid={`funnel-${channel}`}>
       <header className="flex min-w-0 flex-wrap items-center gap-2">
-        <h3 className="min-w-0 flex-1 truncate text-[0.9375rem] font-medium">{t(`channelFunnel.title.${channel}`)}</h3>
+        <h3 className="min-w-0 flex-1 truncate text-[0.9375rem] font-medium" title={t(`channelFunnel.title.${channel}`)}>{t(`channelFunnel.title.${channel}`)}</h3>
         {period === undefined && <OptionChips
           label={t('channelFunnel.period')}
           testId={`funnel-days-${channel}`}

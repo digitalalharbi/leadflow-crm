@@ -36,6 +36,30 @@ class RoutePermission
         'users' => 'users', 'invitations' => 'users', 'access' => 'users', 'settings' => 'settings', 'readiness' => 'settings', 'onboarding' => 'settings', 'demo' => 'settings',
     ];
 
+    /**
+     * The exact reads and previews of the email studio that the screen's own permission (`automation.view`) also opens.
+     * The screen (`/emails`) is gated in the app by `automation.view`, while these routes are filed under leads. Only
+     * what carries no customer's name, address or number is listed: saved messages and their gallery, campaigns
+     * (counts and delivery numbers), the sender check, delivery numbers, the centre's counts, and drafts previewed on
+     * sample data. The email log, the leads behind a failure and every send, write or approval are not here: they need
+     * what they always needed. A preview that names a lead is checked against `leads.view` in the controller.
+     *
+     * @return list<string>
+     */
+    public static function alsoGrantedBy(Request $request): array
+    {
+        $path = trim(preg_replace('#^api/v1/#', '', $request->path()), '/');
+
+        $reads = ['message-templates', 'message-templates/library', 'message-templates/gallery', 'message-campaigns', 'messaging/sender-domain', 'messaging/delivery',
+            'communications/channels', 'communications/centre', 'communications/funnel'];
+        $previews = ['message-templates/preview', 'message-templates/preview-text', 'message-campaigns/audience'];
+
+        $allowed = (($request->isMethod('GET') || $request->isMethod('HEAD')) && (in_array($path, $reads, true) || preg_match('#^message-campaigns/[0-9a-f-]{36}/report$#', $path) === 1))
+            || ($request->isMethod('POST') && in_array($path, $previews, true));
+
+        return $allowed ? ['automation.view'] : [];
+    }
+
     /** @return string|null "resource.action", or null for a path no area claims; '' for an open one */
     public static function for(Request $request): ?string
     {

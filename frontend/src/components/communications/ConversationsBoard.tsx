@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { AlarmClock, Archive, Inbox as InboxIcon, Mail, MessageCircle, Sparkles } from 'lucide-react'
+import { AlarmClock, Archive, ShieldCheck, Inbox as InboxIcon, Mail, MessageCircle, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { apiGetPaginated } from '@/lib/api'
 import { AutoRepliesDrawer } from '@/components/inbox/AutoRepliesDrawer'
@@ -19,7 +19,7 @@ import { Button, EmptyState, ErrorState, Input, Pagination, SkeletonTable } from
 import type { PaginationMeta } from '@/types/api'
 import { cn } from '@/lib/cn'
 
-const SHOW: ShowKey[] = ['awaiting', 'late', 'unread', 'all']
+const SHOW: ShowKey[] = ['awaiting', 'soon', 'late', 'unread', 'all']
 const WHERE: WhereKey[] = ['open', 'snoozed', 'closed']
 const CHANNELS: ChannelKey[] = ['all', 'whatsapp', 'email']
 const WHO: WhoKey[] = ['all', 'mine', 'unassigned']
@@ -28,7 +28,7 @@ const PERIODS: PeriodKey[] = ['', '7', '30', '90']
 const pill = (active: boolean) =>
   cn(
     'pressable inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[0.8125rem] font-medium transition-colors',
-    active ? 'bg-[var(--color-brand)] text-white' : 'bg-[var(--color-surface-2)] text-[var(--color-ink-2)] hover:bg-[var(--color-line)]',
+    active ? 'bg-[var(--brand)] text-[var(--brand-ink)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]',
   )
 // A number the server has not answered yet is a dash, never a zero.
 const num = (value: number | undefined) => <span className="tabular opacity-80" data-testid="inbox-chip-count">{value ?? '—'}</span>
@@ -112,6 +112,13 @@ export function ConversationsBoard() {
             {num(counts.data?.show[value])}
           </button>
         ))}
+        {(counts.data?.approvals ?? 0) > 0 && (
+          <Link to="/inbox?tab=approvals" className={pill(false)} title={t('inbox.approvalsChip')} data-testid="inbox-approvals-chip">
+            <ShieldCheck className="size-4" aria-hidden />
+            {t('inbox.approvalsChip')}
+            {num(counts.data?.approvals)}
+          </Link>
+        )}
         {divider}
         {WHERE.filter((value) => value !== 'open').map((value) => (
           <button key={value} type="button" className={pill(sel.where === value)} onClick={() => choose({ where: sel.where === value ? 'open' : value })} data-testid={`inbox-where-${value}`}>

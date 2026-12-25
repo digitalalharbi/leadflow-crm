@@ -5,7 +5,10 @@ import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ApprovalsBoard } from './ApprovalsBoard'
 import { CentreBoard } from './CentreBoard'
+import i18n from '@/i18n'
 import { CommunicationsCentre } from './CommunicationsCentre'
+import { useAuth } from '@/stores/auth'
+import type { User } from '@/types/api'
 
 const post = vi.fn().mockResolvedValue({ result: 'completed', description: null })
 const { CENTRE, HISTORY } = vi.hoisted(() => {
@@ -79,5 +82,18 @@ describe('communications centre', () => {
     expect(await screen.findByTestId('stub-library')).toBeTruthy()
     expect(screen.queryByTestId('stub-conversations')).toBeNull()
     expect(screen.getByTestId('studio-kind-library')).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('hides the email log, which names each customer, from a person who holds only the studio screen', async () => {
+    const logTab = i18n.t('centre.tab.log')
+    useAuth.setState({ user: { id: 'u', role: 'marketing_manager', permissions: ['automation.view'] } as unknown as User })
+    const { unmount } = render(wrap(<CommunicationsCentre landing="studio" />))
+    expect(await screen.findByTestId('stub-studio')).toBeTruthy()
+    expect(screen.queryByText(logTab)).toBeNull()
+    unmount()
+
+    useAuth.setState({ user: { id: 'u', role: 'manager', permissions: ['leads.view', 'automation.view'] } as unknown as User })
+    render(wrap(<CommunicationsCentre landing="studio" />))
+    expect(await screen.findByText(logTab)).toBeTruthy()
   })
 })

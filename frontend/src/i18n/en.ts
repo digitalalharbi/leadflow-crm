@@ -2184,6 +2184,7 @@ export default {
     engagement: { opened: 'Opens', clicked: 'Clicks', note: 'Email opens and clicks are not tracked yet, so no rate is shown.' },
   },
   studio: {
+    readOnly: 'You can read and preview; editing is for a manager',
     title: 'Email', templates: 'Templates', log: 'Send log', add: 'New template', empty: 'No templates yet', emptyHint: 'Write your first email and see it as your customer will.',
     blocks: 'Extra parts (drag to reorder)', moveUp: 'Move up', moveDown: 'Move down', block: { heading: 'Heading', text: 'Text', button: 'Button', image: 'Image', divider: 'Divider' },
     subject: 'Subject', heading: 'Heading inside the email', buttonLabel: 'Button text', buttonUrl: 'Button link', accent: 'Email colour', brandAccent: 'Company colour', showLogo: 'Show logo',
@@ -3408,6 +3409,8 @@ export default {
       token: 'Token ••••{{last4}}',
       noToken: 'No token',
     },
+    settingsName: 'the connection settings',
+    noAccess: 'You do not have access to {{what}}; it is for an admin',
     tpl: {
       title: 'WhatsApp templates',
       refresh: 'Refresh',
@@ -4186,6 +4189,8 @@ export default {
     show_awaiting: 'Waiting for us',
     project: 'Project', allProjects: 'All projects', owner: 'Owner', allOwners: 'Whole team', period: 'Period', lastDays: 'Last {{n}} days', anyTime: 'Any time',
     show_late: 'We are late',
+    show_soon: 'About to be late',
+    approvalsChip: 'Waiting for your approval',
     show_all: 'All',
     channel_all: 'All channels',
     channel_whatsapp: 'WhatsApp',
@@ -4793,6 +4798,11 @@ export default {
     follow_up_due: 'A follow-up is due today',
     follow_up_overdue: 'A follow-up is overdue',
   },
+  blocked: {
+    title: 'This page is outside your role',
+    body: 'Your role cannot open it. Go to {{place}}, or ask a workspace manager.',
+    go: 'Go to {{place}}',
+  },
   billing: {
     title: 'Subscription',
     readOnly: 'Your plan is managed by the service provider. Contact them to change it or add seats.',
@@ -4899,7 +4909,7 @@ export default {
     perMonth: '{{price}} / month',
   },
   platformAdmin: {
-    svc: { health: { title: 'Platform health', live: 'Live', sandbox: 'Sandbox', lastSync: 'Last sync', class: { sign_in: 'Sign-in failing on {{count}} connections', rate: 'Rate limit on {{count}} connections', network: 'Network failures on {{count}} connections', other: 'Unclassified error on {{count}} connections' }, platform: { meta: 'Meta', tiktok: 'TikTok', snapchat: 'Snapchat', google_ads: 'Google', linkedin: 'LinkedIn', x: 'X' } }, 
+    svc: { health: { title: 'Platform health', live: 'Live', sandbox: 'Sandbox', lastSync: 'Last sync', tokenExpiry: 'Token expiry', rejected: 'Rejected signatures, 7 days', sending: 'Platform sending', sendingState: { ok: 'Healthy', degraded: 'Struggling', failing: 'Mail sign-in failing' }, sentFailed: '{{sent}} / {{failed}}', class: { sign_in: 'Sign-in failing on {{count}} connections', rate: 'Rate limit on {{count}} connections', network: 'Network failures on {{count}} connections', other: 'Unclassified error on {{count}} connections' }, platform: { meta: 'Meta', tiktok: 'TikTok', snapchat: 'Snapchat', google_ads: 'Google', linkedin: 'LinkedIn', x: 'X' } }, 
       noCheck: 'Not checked yet',       ready: 'Ready', blocked: 'Blocked', degraded: 'Degraded', workspaces: 'Connected workspaces', lastFailure: 'Last failure', fix: 'Open and fix',
       adsWhat: '{{connected}} workspaces connected, {{trouble}} need attention', adsNeed: '{{missing}} awaiting keys, {{review}} awaiting provider approval', adsTrouble: '{{count}} workspaces must reconnect',
       aiWhat: '{{calls}} calls this month across {{workspaces}} workspaces', mailWhat: 'System notifications', missingKeys: '{{count}} keys missing',
@@ -4907,7 +4917,7 @@ export default {
       names: { ads: 'Ad platform apps', ai: 'AI', mail: 'System mail', whatsapp: 'WhatsApp', queues: 'Queues', database: 'Database', redis: 'Cache', horizon: 'Queue worker', backups: 'Backups', logs: 'Logs', error_tracking: 'Error tracking' },
     },
     usage: {
-      aiState: { open: 'Open', closed: 'Closed', missing: 'No key' }, calls: 'Calls', tokens: 'Tokens', cap: 'Platform cap', capNone: 'No cap', quota: 'Plan quota', quotaEdit: 'Edit quotas',
+      aiState: { open: 'Open', closed: 'Closed', missing: 'No key' }, calls: 'Calls', tokens: 'Tokens', cap: 'Platform cap', limitGroup: 'Usage limit: calls and tokens', spendCap: 'Spend limit', spendNote: 'Set at the provider; the platform does not track it', capNone: 'No cap', quota: 'Plan quota', quotaEdit: 'Edit quotas',
       plan: 'Plan', perMonth: 'calls a month', confirm: 'Confirm', confirmBody: 'The quota applies at once to every company on this plan and is written to the log.', pickPlan: 'Pick a plan', setCap: 'Monthly cap', saved: 'Saved',
       reason: { platform_closed: 'Service closed', plan_no_quota: 'Plan has no quota', plan_quota_reached: 'Quota used up', platform_cap_reached: 'Platform cap reached' }, meters: { seats: 'Seats', projects: 'Projects', leads_per_month: 'Leads a month', storage_mb: 'Storage' },
       over: 'Over', near: 'Close', unlimited: 'Unlimited',

@@ -23,7 +23,7 @@ export function ThanksPanel({ title, message, settings, onTitle, onMessage, onSe
         </div>
         {th.actions.map((a, i) => (
           <div key={i} className="grid gap-2 rounded-xl border border-[var(--color-border)] p-2" data-testid={`thanks-action-${i}`}>
-            <ChoiceSelect aria-label={t('hub.builder.thanks.type')} value={a.type} onChange={(e) => setActions(th.actions.map((x, n) => (n === i ? { ...x, type: e.target.value as ThankAction['type'] } : x)))} data-testid={`thanks-type-${i}`}>
+            <ChoiceSelect inline aria-label={t('hub.builder.thanks.type')} value={a.type} onChange={(e) => setActions(th.actions.map((x, n) => (n === i ? { ...x, type: e.target.value as ThankAction['type'] } : x)))} data-testid={`thanks-type-${i}`}>
               {THANK_ACTIONS.map((ty) => <option key={ty} value={ty}>{t(`hub.builder.thanks.types.${ty}`)}</option>)}
             </ChoiceSelect>
             <Input aria-label={t('hub.builder.thanks.label')} placeholder={t('hub.builder.thanks.label')} value={a.label} onChange={(e) => setActions(th.actions.map((x, n) => (n === i ? { ...x, label: e.target.value } : x)))} data-testid={`thanks-label-${i}`} />

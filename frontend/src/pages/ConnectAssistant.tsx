@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
-import { ShieldCheck } from 'lucide-react'
+import { Bot, Eye, KeyRound, Lock, Pencil, Send, ShieldCheck, Trash2, Wallet } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, CardBody, ErrorState, PageHeader, Skeleton } from '@/components/ui'
+import { BoardCard, Button, Card, ErrorState, PageHeader, Skeleton } from '@/components/ui'
+import { OptionChips } from '@/components/boards'
 import { apiGet, apiPost } from '@/lib/api'
 import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
@@ -40,24 +41,55 @@ export function ConnectAssistantPage() {
 
   const deny = `${request.redirect_uri}${request.redirect_uri.includes('?') ? '&' : '?'}${new URLSearchParams({ error: 'access_denied', ...(request.state ? { state: request.state } : {}) })}`
 
+  const ASKS = [
+    { key: 'send', icon: Send },
+    { key: 'spend', icon: Wallet },
+    { key: 'access', icon: KeyRound },
+    { key: 'delete', icon: Trash2 },
+  ] as const
+
   return (
     <div className="mx-auto max-w-md space-y-3" data-testid="connect-assistant">
       <PageHeader title={t('assistant.title', { name: asked.data.name })} />
-      <Card>
-        <CardBody className="space-y-3">
-          <p className="t-caption">{t('assistant.goesTo')} <bdi dir="ltr" className="font-semibold">{asked.data.host}</bdi></p>
-          <p className="flex items-start gap-2 text-sm"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-[var(--brand)]" aria-hidden />{t('assistant.reads')}</p>
-          <label className="flex min-h-11 items-center gap-2 text-sm">
-            <input type="checkbox" checked={write} onChange={(e) => setWrite(e.target.checked)} className="size-4 accent-[var(--brand)]" data-testid="assistant-write" />
-            {t('assistant.writes')}
-          </label>
-          <p className="t-caption">{t('assistant.never')}</p>
-          <div className="flex gap-2">
-            <Button className="flex-1" loading={approve.isPending} onClick={() => approve.mutate()} data-testid="assistant-approve">{t('assistant.approve')}</Button>
-            <Button variant="ghost" onClick={() => window.location.assign(deny)}>{t('assistant.deny')}</Button>
-          </div>
-        </CardBody>
-      </Card>
+      <BoardCard
+        testId="assistant-card"
+        tone={write ? 'warn' : 'good'}
+        icon={Bot}
+        title={asked.data.name}
+        subtitle={asked.data.host}
+        badge={<span className="shrink-0 rounded-full bg-[var(--color-chrome-fill)] px-2 py-0.5 text-[0.8125rem] font-semibold text-[var(--color-ink-muted)]" title={t('assistant.goesTo')}>{t(`assistant.mode.${write ? 'write' : 'read'}`)}</span>}
+        what={t('assistant.reads')}
+        whatIcon={Eye}
+        decisionTestId="assistant-decision"
+        decision={write ? t('assistant.writesShort') : t('assistant.readOnly')}
+        decisionIcon={write ? Pencil : ShieldCheck}
+        foot={
+          <>
+            <OptionChips
+              label={t('assistant.access')}
+              options={[{ key: 'read', label: t('assistant.mode.read') }, { key: 'write', label: t('assistant.mode.write') }]}
+              value={write ? 'write' : 'read'}
+              onChange={(key) => setWrite(key === 'write')}
+              testId="assistant-access"
+              className="w-full basis-full"
+            />
+            <div className="flex w-full basis-full gap-2">
+              <Button className="flex-1" loading={approve.isPending} onClick={() => approve.mutate()} data-testid="assistant-approve">{t('assistant.approve')}</Button>
+              <Button variant="ghost" onClick={() => window.location.assign(deny)} data-testid="assistant-deny">{t('assistant.deny')}</Button>
+            </div>
+          </>
+        }
+      />
+      <section className="rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3" data-testid="assistant-waits">
+        <p className="mb-2 flex items-center gap-1.5 text-[0.875rem] font-semibold"><Lock className="size-4 shrink-0 text-[var(--color-warning)]" aria-hidden />{t('assistant.waits')}</p>
+        <div className="flex flex-wrap gap-1.5">
+          {ASKS.map(({ key, icon: Icon }) => (
+            <span key={key} className="inline-flex items-center gap-1.5 rounded-full bg-[var(--status-warn-bg)] px-2.5 py-1 text-[0.8125rem] font-medium text-[var(--status-warn-ink)]" data-testid={`assistant-waits-${key}`}>
+              <Icon className="size-3.5" aria-hidden />{t(`assistant.ask.${key}`)}
+            </span>
+          ))}
+        </div>
+      </section>
     </div>
   )
 }

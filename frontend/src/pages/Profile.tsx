@@ -6,6 +6,7 @@ import { useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { Button, Card, CardBody, CardHeader, Input, PageHeader } from '@/components/ui'
+import { ProfileHero } from '@/components/profile/ProfileHero'
 import { NotificationPrefsCard } from '@/components/profile/NotificationPrefsCard'
 import { CalendarFeedCard } from '@/components/profile/CalendarFeedCard'
 import { SecurityCard } from '@/components/profile/SecurityCard'
@@ -65,70 +66,22 @@ export function ProfilePage() {
     <>
       <PageHeader title={t('nav.profile')} />
 
+      <div className="space-y-4">
+        <ProfileHero
+          name={user?.name}
+          email={user?.email}
+          role={user?.role ?? 'sales'}
+          verified={user?.email_verified !== false}
+          awayUntil={awayUntil}
+          saving={away.isPending}
+          onAwayChange={setAwayUntil}
+          onSaveAway={() => away.mutate(awayUntil || null)}
+          onBack={() => { setAwayUntil(''); away.mutate(null) }}
+          onSendVerification={() => sendVerification.mutate()}
+          sendingVerification={sendVerification.isPending}
+        />
+
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader title={t('users.name')} />
-          <CardBody className="space-y-2.5 text-[1rem]">
-            <div className="flex justify-between gap-3">
-              <span className="text-[var(--color-ink-muted)]">{t('users.name')}</span>
-              <span className="font-medium">{user?.name}</span>
-            </div>
-            <div className="flex justify-between gap-3">
-              <span className="text-[var(--color-ink-muted)]">{t('auth.email')}</span>
-              <span className="font-medium" dir="ltr">{user?.email}</span>
-            </div>
-            {user?.email_verified === false && (
-              <div className="flex flex-wrap items-center justify-between gap-2" data-testid="email-unverified">
-                <span className="t-caption">{t('account.emailUnverified')}</span>
-                <Button size="sm" variant="secondary" loading={sendVerification.isPending} onClick={() => sendVerification.mutate()} data-testid="send-verification">{t('account.sendVerification')}</Button>
-              </div>
-            )}
-            <div className="flex justify-between gap-3">
-              <span className="text-[var(--color-ink-muted)]">{t('users.role')}</span>
-              <span className="font-medium">{t(`roles.${user?.role ?? 'sales'}`)}</span>
-            </div>
-          </CardBody>
-        </Card>
-
-        {/*
-          "I am back on Sunday", said by the person who knows.
-
-          Assignment's only gate was `is_active`, which is set when somebody
-          leaves the company — so a rep on leave kept receiving leads that sat
-          untouched until they returned. A date rather than a switch, because a
-          switch is a thing somebody has to remember to turn off, and the Sunday
-          they forget is a week of leads going nowhere.
-        */}
-        <Card>
-          <CardHeader title={t('users.away')} description={t('users.awayHint')} />
-          <CardBody className="space-y-3">
-            <Input
-              type="date"
-              label={t('users.awayUntil')}
-              value={awayUntil}
-              min={new Date().toISOString().slice(0, 10)}
-              onChange={(event) => setAwayUntil(event.target.value)}
-              data-testid="away-until"
-            />
-            <div className="flex items-center gap-2">
-              <Button loading={away.isPending} onClick={() => away.mutate(awayUntil || null)}>
-                {t('common.save')}
-              </Button>
-              {awayUntil && (
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    setAwayUntil('')
-                    away.mutate(null)
-                  }}
-                >
-                  {t('users.backNow')}
-                </Button>
-              )}
-            </div>
-          </CardBody>
-        </Card>
-
         <NotificationPrefsCard />
 
         <CalendarFeedCard />
@@ -174,6 +127,7 @@ export function ProfilePage() {
             </form>
           </CardBody>
         </Card>
+      </div>
       </div>
     </>
   )

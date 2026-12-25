@@ -353,7 +353,7 @@ function PipelineColumn({ column, overview, forecast, onStalled, onValue, hidden
         />
 
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="t-small truncate font-semibold">{t(`status.${column.status}`)}</h2>
+          <h2 className="t-small truncate font-semibold" title={t(`status.${column.status}`)}>{t(`status.${column.status}`)}</h2>
           <span data-testid="column-total" className="tabular text-[1.0625rem] font-semibold" dir="ltr">
             {column.total}
           </span>
@@ -465,6 +465,7 @@ function LeadCard({ lead, overlay, onValue }: { lead: LeadListItem; overlay?: bo
           to={`/leads/${lead.id}`}
           onPointerDown={(e) => e.stopPropagation()}
           className="min-w-0 flex-1 truncate text-[0.9375rem] font-medium hover:text-[var(--brand)]"
+          title={lead.full_name}
         >
           {lead.full_name}
         </Link>
@@ -480,7 +481,7 @@ function LeadCard({ lead, overlay, onValue }: { lead: LeadListItem; overlay?: bo
       </div>
 
       {lead.project?.name && (
-        <p className="mt-0.5 truncate text-[0.8125rem] text-[var(--color-ink-subtle)]">
+        <p className="mt-0.5 truncate text-[0.8125rem] text-[var(--color-ink-subtle)]" title={lead.project.name}>
           {lead.project.name}
         </p>
       )}

@@ -42,7 +42,7 @@ test.describe('جودة البيانات — data quality', () => {
 
     // The filtered list, not the whole list. Counting rows is what catches the
     // frontend dropping a filter the API understood perfectly well.
-    const rows = page.locator('table tbody tr')
+    const rows = page.getByTestId('lead-row')
     await expect(rows).toHaveCount(shown)
   })
 

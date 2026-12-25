@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ChangePill, Hint, pctChange } from '@/components/boards'
 import { formatNumber, initials } from '@/lib/format'
-import { cn } from '@/lib/cn'
+import { BoardCard } from '@/components/ui'
 import { can, useAuth } from '@/stores/auth'
 import type { DashboardData, LeadListItem } from '@/types/api'
 
@@ -20,12 +20,6 @@ export interface NowCardSpec {
   to: string
 }
 
-const BOX: Record<NowState, string> = {
-  ok: 'bg-[color-mix(in_srgb,var(--color-success)_13%,transparent)]',
-  hold: 'bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)]',
-  bad: 'bg-[color-mix(in_srgb,var(--color-danger)_12%,transparent)]',
-}
-const DOT: Record<NowState, string> = { ok: 'bg-[var(--color-success)]', hold: 'bg-[var(--color-warning)]', bad: 'bg-[var(--color-danger)]' }
 const RANK: Record<NowState, number> = { bad: 0, hold: 1, ok: 2 }
 
 /**
@@ -91,47 +85,37 @@ function NowCard({ card, data }: { card: NowCardSpec; data: DashboardData }) {
   const minutes = data.today.first_contact_target_minutes
   const quiet = card.state === 'ok' && card.key !== 'movement'
 
+  const TONE_OF = { ok: 'good', hold: 'warn', bad: 'bad' } as const
+  const doText = t(quiet ? 'home.now.clear' : `home.now.${card.key}.do`)
+
   return (
-    <article className="flex w-full min-w-0 flex-col gap-3 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3.5 shadow-[var(--shadow-card)]" data-testid={`now-${card.key}`} data-state={card.state}>
-      <header className="flex min-w-0 items-center gap-2.5">
-        <span className={cn('grid size-9 shrink-0 place-items-center rounded-full text-white', DOT[card.state])} aria-hidden><Icon className="size-[1.125rem]" /></span>
-        <h2 className="flex min-w-0 flex-1 items-center gap-1 text-[1rem] font-bold">
-          <span className="truncate" title={t(`home.now.${card.key}.title`)}>{t(`home.now.${card.key}.title`)}</span>
-          <Hint text={t(`home.now.${card.key}.hint`, { minutes })} />
-        </h2>
-        {card.key === 'movement' && <ChangePill change={pctChange(card.count, previousRate)} />}
-        <span className="text-[1.5rem] font-bold leading-none tabular-nums" dir="ltr" data-testid={`now-${card.key}-count`}>{num(card.count)}</span>
-      </header>
-
-      <div className="grid items-stretch gap-1.5 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col justify-center gap-1.5 rounded-xl bg-[var(--color-surface-muted)] p-2.5" data-testid={`now-${card.key}-why`}>
-          {card.key === 'movement' ? <Movement data={data} /> : (
-            <p className="text-[0.9375rem] font-semibold">{t(`home.now.${card.key}.why`, { count: card.count ?? 0, today: data.today.follow_ups_today, minutes })}</p>
-          )}
-        </div>
-        <ArrowLeft className="mx-auto size-5 shrink-0 rotate-[-90deg] self-center text-[var(--color-ink-subtle)] sm:rotate-0 ltr:sm:rotate-180" aria-hidden />
-        <div className={cn('flex min-w-0 flex-col justify-center rounded-xl p-2.5', BOX[card.state])}>
-          <Link to={card.to} data-testid={`now-${card.key}-go`} className="pressable inline-flex min-h-9 min-w-0 items-center gap-1.5 text-[0.9375rem] font-semibold">
-            <span className="truncate">{t(quiet ? 'home.now.clear' : `home.now.${card.key}.do`)}</span>
-            <ArrowLeft className="size-4 shrink-0 ltr:rotate-180" aria-hidden />
-          </Link>
-        </div>
-      </div>
-
-      {leads.length > 0 && (
-        <ul className="flex flex-col gap-1.5" data-testid={`now-${card.key}-leads`}>
+    <BoardCard
+      testId={`now-${card.key}`}
+      attrs={{ 'data-state': card.state }}
+      tone={TONE_OF[card.state]}
+      icon={Icon}
+      title={t(`home.now.${card.key}.title`)}
+      badge={<><Hint text={t(`home.now.${card.key}.hint`, { minutes })} />{card.key === 'movement' && <ChangePill change={pctChange(card.count, previousRate)} />}</>}
+      figure={<span dir="ltr" data-testid={`now-${card.key}-count`}>{num(card.count)}</span>}
+      what={card.key === 'movement' ? <Movement data={data} /> : t(`home.now.${card.key}.why`, { count: card.count ?? 0, today: data.today.follow_ups_today, minutes })}
+      whatTestId={`now-${card.key}-why`}
+      decision={
+        <Link to={card.to} data-testid={`now-${card.key}-go`} className="pressable inline-flex min-h-9 min-w-0 items-center gap-1.5 font-semibold">
+          <span className="truncate" title={doText}>{doText}</span>
+          <ArrowLeft className="size-4 shrink-0 ltr:rotate-180" aria-hidden />
+        </Link>
+      }
+      foot={leads.length > 0 ? (
+        <span className="flex min-w-0 flex-wrap gap-1.5" data-testid={`now-${card.key}-leads`}>
           {leads.map((lead) => (
-            <li key={lead.id}>
-              <Link to={`/leads/${lead.id}`} className="pressable flex min-w-0 items-center gap-2 rounded-xl border border-[var(--color-line)] p-1.5 hover:bg-[var(--color-surface-muted)]">
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--brand-soft)] text-[0.75rem] font-semibold text-[var(--brand-text)]" aria-hidden>{initials(lead.full_name)}</span>
-                <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-medium" title={lead.full_name}>{lead.full_name}</span>
-                {lead.project?.name && <span className="hidden max-w-24 shrink-0 truncate rounded-full bg-[var(--color-chrome-fill)] px-2 py-0.5 text-[0.75rem] sm:block" title={lead.project.name}>{lead.project.name}</span>}
-              </Link>
-            </li>
+            <Link key={lead.id} to={`/leads/${lead.id}`} className="pressable inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-[var(--color-line)] px-1.5 py-0.5 hover:bg-[var(--color-surface-muted)]">
+              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[var(--brand-soft)] text-[0.6875rem] font-semibold text-[var(--brand-text)]" aria-hidden>{initials(lead.full_name)}</span>
+              <span className="min-w-0 max-w-32 truncate text-[0.875rem] font-medium" title={lead.full_name}>{lead.full_name}</span>
+            </Link>
           ))}
-        </ul>
-      )}
-    </article>
+        </span>
+      ) : undefined}
+    />
   )
 }
 
@@ -152,7 +136,7 @@ function Movement({ data }: { data: DashboardData }) {
     <ul className="grid gap-1" data-testid="now-movement-rows">
       {rows.map((row) => (
         <li key={row.key} className="flex min-w-0 items-center gap-2">
-          <span className="min-w-0 flex-1 truncate text-[0.875rem] text-[var(--color-ink-muted)]">{t(`home.now.stage.${row.key}`)}</span>
+          <span className="min-w-0 flex-1 truncate text-[0.875rem] text-[var(--color-ink-muted)]" title={t(`home.now.stage.${row.key}`)}>{t(`home.now.stage.${row.key}`)}</span>
           <span className="font-bold tabular-nums" dir="ltr">{formatNumber(row.value, i18n.language)}</span>
           <ChangePill change={pctChange(row.value, row.before)} />
         </li>

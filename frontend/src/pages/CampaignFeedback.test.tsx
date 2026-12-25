@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import { FeedbackLoop } from './CampaignDetail'
+
+const feedback = {
+  qualified: { sent: 4, pending: 1, unmatchable: 1 },
+  appointment: { sent: 2 },
+  won: {},
+} as never
+
+describe('Campaign feedback loop', () => {
+  it('shows one card per outcome with sent over total', () => {
+    render(<FeedbackLoop feedback={feedback} />)
+    expect(screen.getByTestId('feedback-qualified').textContent).toContain('4/6')
+    expect(screen.getByTestId('feedback-appointment').textContent).toContain('2/2')
+  })
+
+  it('colours the card by what needs doing: unmatched is bad, all sent is good', () => {
+    render(<FeedbackLoop feedback={feedback} />)
+    expect(screen.getByTestId('feedback-qualified').getAttribute('data-tone')).toBe('bad')
+    expect(screen.getByTestId('feedback-appointment').getAttribute('data-tone')).toBe('good')
+  })
+
+  it('renders nothing when no outcome was ever reported', () => {
+    const { container } = render(<FeedbackLoop feedback={{ qualified: {}, appointment: {}, won: {} } as never} />)
+    expect(container.textContent).toBe('')
+  })
+})

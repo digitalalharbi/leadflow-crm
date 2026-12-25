@@ -82,17 +82,17 @@ export function RankedRingBoard({ rows, metrics, initialMetric, limit = 8, class
             ))}
           </svg>
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-            <span className="max-w-[5rem] truncate text-[0.75rem] text-[var(--color-ink-muted)]">{current.label}</span>
+            <span className="max-w-[5rem] truncate text-[0.75rem] text-[var(--color-ink-muted)]" title={current.label}>{current.label}</span>
             <span className="max-w-[5.5rem] truncate text-[1.125rem] font-bold tabular-nums" dir="ltr" data-testid="ranked-total">{additive && total > 0 ? current.format(total) : '—'}</span>
           </div>
         </div>
 
         <div className="min-w-0">
           <div className="mb-1 flex items-center justify-between gap-2 px-1">
-            <button type="button" onClick={() => toggleSort('name')} aria-pressed={sort === 'name'} data-testid="ranked-sort-name" className="pressable t-caption inline-flex items-center gap-1">
+            <button type="button" onClick={() => toggleSort('name')} aria-pressed={sort === 'name'} data-testid="ranked-sort-name" className="pressable t-caption inline-flex min-h-6 items-center gap-1">
               {t('boards.sortName')}{sort === 'name' && <ArrowDownUp className="size-3" aria-hidden />}
             </button>
-            <button type="button" onClick={() => toggleSort('value')} aria-pressed={sort === 'value'} data-testid="ranked-sort-value" className="pressable t-caption inline-flex items-center gap-1">
+            <button type="button" onClick={() => toggleSort('value')} aria-pressed={sort === 'value'} data-testid="ranked-sort-value" className="pressable t-caption inline-flex min-h-6 items-center gap-1">
               {current.label}{sort === 'value' && <ArrowDownUp className="size-3" aria-hidden />}
             </button>
           </div>

@@ -126,36 +126,33 @@ export function FollowUpsPage() {
       <DueTasks />
 
       <Card className="overflow-hidden">
-        {/* Buckets as tabs: a rep works overdue first, then today. */}
-        <div className="scroll-x flex gap-1 max-sm:flex-wrap max-sm:overflow-visible border-b border-[var(--color-line)] p-2">
+        {/* Buckets as one board: the late ones are coloured and their number is the list they open. */}
+        <div className="flex flex-wrap gap-2 border-b border-[var(--color-line)] p-2.5" data-testid="follow-up-buckets">
           {BUCKETS.map((key) => {
             const count = badge(key)
+            const late = key === 'overdue' && (count ?? 0) > 0
+            const on = bucket === key
 
             return (
               <button
                 key={key}
                 type="button"
+                aria-pressed={on}
+                data-testid={`follow-up-bucket-${key}`}
                 onClick={() => selectBucket(key)}
                 className={cn(
-                  'flex items-center gap-2 rounded-[var(--radius-control)] px-3 py-1.5 text-[0.9375rem] font-medium whitespace-nowrap transition-colors',
-                  bucket === key
-                    ? 'bg-[var(--brand-soft)] text-[var(--brand)]'
-                    : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)]',
+                  'pressable flex min-h-11 min-w-0 flex-[1_1_7rem] items-center justify-between gap-2 rounded-[var(--radius-card)] border px-3 py-2 text-start transition-colors',
+                  on
+                    ? 'border-transparent bg-[var(--brand)] text-[var(--brand-ink)] shadow-[var(--shadow-card)]'
+                    : late
+                      ? 'border-[var(--color-danger)] bg-[color-mix(in_srgb,var(--color-danger)_8%,transparent)]'
+                      : 'border-[var(--color-line)] bg-[var(--color-surface)] hover:bg-[var(--color-surface-muted)]',
                 )}
               >
-                {t(`followUps.${key}`)}
-                {count !== undefined && count > 0 && (
-                  <span
-                    className={cn(
-                      'tabular rounded-full px-1.5 py-0.5 text-[0.8125rem] font-semibold',
-                      key === 'overdue'
-                        ? 'bg-[var(--color-danger)] text-white'
-                        : 'bg-[var(--color-surface-sunken)] text-[var(--color-ink-muted)]',
-                    )}
-                  >
-                    {count}
-                  </span>
-                )}
+                <span className="min-w-0 truncate text-[0.9375rem] font-medium" title={t(`followUps.${key}`)}>{t(`followUps.${key}`)}</span>
+                <span className={cn('tabular text-[1.25rem] font-extrabold leading-none', late && !on && 'text-[var(--color-danger)]')} dir="ltr">
+                  {count === undefined ? '' : count}
+                </span>
               </button>
             )
           })}

@@ -1,7 +1,9 @@
-import { AlertTriangle, Bot, Check, CheckCheck, Clock, Mail, MessageCircle, RotateCw } from 'lucide-react'
+import { Bot, Mail, MessageCircle, RotateCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/cn'
+import { SendStateChip } from '@/components/inbox/SendStateChip'
+import { sendStateOf } from '@/features/sendState'
 import { FailureReason } from '@/components/messaging/FailureReason'
 import type { LeadMessage } from '@/types/api'
 
@@ -22,6 +24,7 @@ export function ThreadBubbles({ messages, onRetry, retrying }: { messages: LeadM
 export function ThreadBubble({ message, onRetry, retrying }: { message: LeadMessage; onRetry?: (message: LeadMessage) => void; retrying?: string | null }) {
   const { t } = useTranslation()
   const outbound = message.direction === 'outbound'
+  const sent = sendStateOf(message)
   const Mark = message.channel === 'email' ? Mail : MessageCircle
 
   return (
@@ -36,7 +39,7 @@ export function ThreadBubble({ message, onRetry, retrying }: { message: LeadMess
         <Mark className="size-3" aria-label={t(`inbox.channel_${message.channel === 'email' ? 'email' : 'whatsapp'}`)} />
         {message.automated && <Bot className="size-3" aria-label={t('whatsapp.automated')} />}
         <span className="tabular">{formatDateTime(message.created_at)}</span>
-        {outbound && <Tick status={message.status} />}
+        {outbound && sent && <SendStateChip state={sent} />}
       </p>
       {message.status === 'failed' && (
         <div className="mt-1 flex flex-wrap items-center gap-1.5" data-testid="thread-failure">
@@ -60,18 +63,4 @@ export function ThreadBubble({ message, onRetry, retrying }: { message: LeadMess
       )}
     </div>
   )
-}
-
-function Tick({ status }: { status: LeadMessage['status'] }) {
-  const { t } = useTranslation()
-  const icon = {
-    pending: <Clock className="size-3" />,
-    sent: <Check className="size-3" />,
-    delivered: <CheckCheck className="size-3" />,
-    read: <CheckCheck className="size-3 text-[var(--color-temp-cold)]" />,
-    failed: <AlertTriangle className="size-3 text-[var(--color-status-lost)]" />,
-    received: null,
-  }[status]
-
-  return <span title={t(`whatsapp.status.${status}`)} data-testid={`thread-status-${status}`}>{icon}</span>
 }

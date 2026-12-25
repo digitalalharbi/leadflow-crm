@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
@@ -10,11 +10,12 @@ import { Gate } from '@/components/access/Gate'
 import { sees } from '@/lib/permissions'
 import { useAuth } from '@/stores/auth'
 import { Button, Card, CardBody, EmptyState, ErrorState, PageHeader, Skeleton, Tabs } from '@/components/ui'
-import { AreaTrend, KpiCard, PipelineFunnel, RingProgress } from '@/components/visual'
+import { AreaTrend } from '@/components/visual'
+import { FunnelBoard } from '@/components/boards/FunnelBoard'
 import { TONE_COLOR, TONE_TINT } from '@/components/visual/tones'
 import { platformColor } from '@/components/charts'
 import { OptionChips } from '@/components/boards/FilterChips'
-import { RankedRingBoard, type RankedRow } from '@/components/boards/RankedRingBoard'
+import { RankedRingBoard } from '@/components/boards/RankedRingBoard'
 import { CampaignCard } from '@/components/campaigns/CampaignCard'
 import { OperationsPanel } from '@/components/campaigns/OperationsPanel'
 import { RevenuePanel } from '@/components/campaigns/RevenuePanel'
@@ -175,68 +176,80 @@ function Overview({ data, money }: { data: CampaignsData; money: (v: number | nu
   const { t, i18n } = useTranslation()
   const { totals } = data
   const insights = campaignInsights(data.campaigns, totals).slice(0, 6)
+  const [decideChoice, setDecideTab] = useState<'attention' | 'proposals' | 'agents' | null>(null)
+  // Alerts first when there are any, otherwise the changes waiting; the person's own pick wins.
+  const decideTab = decideChoice ?? (insights.length > 0 ? 'attention' : 'proposals')
   const trend = spendTrend(data.campaigns, data.from, data.to)
   const hasSpend = totals.spend !== null
-  const fmtN = (v: number) => formatNumber(v, i18n.language)
+  const [source, setSource] = useState('')
+  // Platform marks: who the volume came from. Pressing one narrows the ranked list below.
+  const bySource = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const c of data.campaigns) m.set(c.platform, (m.get(c.platform) ?? 0) + c.leads)
+    return [...m].map(([key, count]) => ({ key, label: t(`platforms.${key}`, { defaultValue: key }), color: platformColor(key), count }))
+  }, [data.campaigns, t])
+  const shownCampaigns = source ? data.campaigns.filter((c) => c.platform === source) : data.campaigns
 
   return (
     <div className="space-y-3" data-testid="campaigns-overview">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
-        <Gate element="campaigns.field.spend"><KpiCard label={t('campaigns.spend')} icon={CircleDollarSign} value={money(totals.spend)} valueTestId="ck-spend" /></Gate>
-        <KpiCard label={t('campaigns.leads')} icon={Users} tone="neutral" value={formatNumber(totals.leads, i18n.language)} valueTestId="ck-leads" />
-        <KpiCard
-          label={t('campaigns.qualifiedRate')}
-          icon={Target}
-          tone="good"
-          valueTestId="ck-qualified"
-          value={
-            <span className="flex items-center gap-2" dir="ltr">
-              <RingProgress size={40} thickness={5} tone="good" value={totals.qualified_rate ?? 0}>{' '}</RingProgress>
-              {totals.qualified_rate === null ? '—' : `${totals.qualified_rate}%`}
-            </span>
-          }
-        />
-        <Gate element="campaigns.field.cost_per">
-          <KpiCard label={t('campaigns.cpl')} icon={BadgeDollarSign} tone="neutral" value={money(totals.cpl)} valueTestId="ck-cpl" />
-          <KpiCard label={t('campaigns.cpql')} icon={Target} tone="brand" value={money(totals.cpql)} valueTestId="ck-cpql" />
-        </Gate>
-        <Gate element="campaigns.field.roas">
-          <KpiCard
-            label={t('campaigns.roas')}
-            icon={TrendingUp}
-            tone="good"
-            valueTestId="ck-roas"
-            value={totals.roas === null ? '—' : <span dir="ltr">{totals.roas}x</span>}
+      <Card>
+        <CardBody className="space-y-4">
+          {/* The marks: what it cost, what it brought, what it returned. A figure with no base is a dash. */}
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-6">
+            <Gate element="campaigns.field.spend"><Mark icon={CircleDollarSign} label={t('campaigns.spend')} value={money(totals.spend)} testId="ck-spend" /></Gate>
+            <Mark icon={Users} label={t('campaigns.leads')} value={formatNumber(totals.leads, i18n.language)} testId="ck-leads" />
+            <Mark icon={Target} label={t('campaigns.qualifiedRate')} value={totals.qualified_rate === null ? '—' : `${totals.qualified_rate}%`} testId="ck-qualified" />
+            <Gate element="campaigns.field.cost_per">
+              <Mark icon={BadgeDollarSign} label={t('campaigns.cpl')} value={money(totals.cpl)} testId="ck-cpl" />
+              <Mark icon={Target} label={t('campaigns.cpql')} value={money(totals.cpql)} testId="ck-cpql" />
+            </Gate>
+            <Gate element="campaigns.field.roas">
+              <Mark icon={TrendingUp} label={t('campaigns.roas')} value={totals.roas === null ? '—' : `${totals.roas}x`} testId="ck-roas" />
+            </Gate>
+          </div>
+
+          {/* Not "how many leads" but how many survived each step — the platform cannot show this. */}
+          <FunnelBoard
+            testId="campaign-funnel"
+            stages={(['leads', 'valid', 'engaged', 'qualified', 'appointments', 'won'] as const).map((key) => ({
+              key,
+              label: t(`campaigns.stage.${key}`),
+              count: totals[key],
+              // What one of this step cost: the number a buyer compares across platforms.
+              cost: totals.spend !== null && totals[key] > 0 ? money(Math.round(totals.spend / totals[key])) : null,
+            }))}
+            sources={bySource}
+            activeSource={source}
+            onSourceChange={setSource}
           />
-        </Gate>
-      </div>
 
-      <div className="grid gap-3 lg:grid-cols-12">
-        <Card className="lg:col-span-5">
-          <CardBody>
-            <h2 className="t-card-title mb-3">{t('campaigns.quality')}</h2>
-            {/* Not "how many leads" but how many survived each step — the platform cannot show this. */}
-            <PipelineFunnel
-              testId="campaign-funnel"
-              steps={(['leads', 'valid', 'engaged', 'qualified', 'appointments', 'won'] as const).map((key) => ({
-                key,
-                label: t(`campaigns.stage.${key}`),
-                count: totals[key],
-                // What one of this step cost: the number a buyer compares across platforms.
-                costPer: totals.spend !== null && totals[key] > 0 ? money(Math.round(totals.spend / totals[key])) : null,
-              }))}
-            />
-          </CardBody>
-        </Card>
+          {/* Ranked by qualified leads, not by leads: volume flatters the cheapest traffic. */}
+          <RankedRingBoard
+            testId="campaign-ranking"
+            limit={5}
+            initialMetric="qualified"
+            metrics={[
+              { key: 'qualified', label: t('campaigns.stage.qualified'), format: (v) => formatNumber(v, i18n.language) },
+              { key: 'leads', label: t('campaigns.leads'), format: (v) => formatNumber(v, i18n.language) },
+              { key: 'won', label: t('campaigns.stage.won'), format: (v) => formatNumber(v, i18n.language) },
+              { key: 'qualified_rate', label: t('campaigns.qualifiedRate'), format: (v) => `${v}%`, additive: false },
+              ...(totals.spend !== null ? [{ key: 'spend', label: t('campaigns.spend'), format: (v: number) => money(v) }] : []),
+            ]}
+            rows={shownCampaigns.map((c) => ({
+              key: c.id,
+              label: c.name,
+              color: platformColor(c.platform),
+              href: `/campaigns/${c.id}`,
+              values: { qualified: c.qualified, leads: c.leads, won: c.won, qualified_rate: c.qualified_rate, spend: c.spend },
+            }))}
+          />
 
-        <Card className="lg:col-span-7">
-          <CardBody>
-            <h2 className="t-card-title mb-1">{t('campaigns.spendTrend')}</h2>
-            <p className="mb-3 text-[1.375rem] font-bold tabular-nums" dir="ltr">{money(totals.spend)}</p>
-            {hasSpend ? (
+          {hasSpend && (
+            <div>
+              <h2 className="t-card-title mb-1">{t('campaigns.spendTrend')}</h2>
               <AreaTrend
                 testId="spend-trend"
-                height={140}
+                height={120}
                 axes
                 valueLabel={t('campaigns.spendTrend')}
                 formatValue={(v) => money(v)}
@@ -245,55 +258,34 @@ function Overview({ data, money }: { data: CampaignsData; money: (v: number | nu
                   value: p.value,
                 }))}
               />
-            ) : (
-              <p className="py-8 text-center text-[0.9375rem] text-[var(--color-ink-subtle)]">{t('campaigns.noSpend')}</p>
-            )}
-          </CardBody>
-        </Card>
+            </div>
+          )}
+        </CardBody>
+      </Card>
 
-        <Card className="lg:col-span-12">
-          <CardBody>
-            <h2 className="t-card-title mb-3">{t('campaigns.ranking')}</h2>
-            {/* One board: a ring and the ranked campaigns; the chips choose the measure. Ranked by qualified first — volume flatters the cheapest traffic. */}
-            <RankedRingBoard
-              testId="campaign-ranking"
-              initialMetric="qualified"
-              rows={data.campaigns.map((c): RankedRow => ({
-                key: c.id,
-                label: c.name,
-                color: platformColor(c.platform),
-                href: `/campaigns/${c.id}`,
-                values: { qualified: c.qualified, leads: c.leads, spend: c.spend, cpl: c.cpl, rate: c.qualified_rate },
-              }))}
-              metrics={[
-                { key: 'qualified', label: t('campaigns.stage.qualified'), format: fmtN },
-                { key: 'leads', label: t('campaigns.leads'), format: fmtN },
-                ...(totals.spend !== null ? [{ key: 'spend', label: t('campaigns.spend'), format: money }, { key: 'cpl', label: t('campaigns.cpl'), format: money, additive: false }] : []),
-                { key: 'rate', label: t('campaigns.qualifiedRate'), format: (v: number) => `${v}%`, additive: false },
-              ]}
-            />
-          </CardBody>
-        </Card>
-      </div>
-
-      {/* What agents and people want changed, waiting for a decision. */}
-
-      <ProposalInbox currency={data.currency} />
-
-
-      {/* The agents: who ran, what they saw. They advise; the inbox above is where it becomes a change. */}
-
-      <AgentsPanel />
-
-
-      {insights.length > 0 && (
-        <section data-testid="campaign-insights">
-          <h2 className="t-card-title mb-2 px-1">{t('campaigns.attention')}</h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {/* Alerts, changes waiting for a decision and the agents: one board with three views instead of three stacked blocks. */}
+      <section data-testid="campaign-decide">
+        <Tabs
+          testId="campaign-decide-tabs"
+          className="mb-2"
+          value={decideTab}
+          onChange={setDecideTab}
+          items={[
+            ...(insights.length > 0 ? [{ key: 'attention' as const, label: `${t('campaigns.decide.attention')} · ${insights.length}` }] : []),
+            { key: 'proposals' as const, label: t('campaigns.decide.proposals') },
+            { key: 'agents' as const, label: t('campaigns.decide.agents') },
+          ]}
+        />
+        {decideTab === 'attention' && insights.length > 0 ? (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="campaign-insights">
             {insights.map((insight) => <InsightCard key={`${insight.key}-${insight.campaign.id}`} insight={insight} />)}
           </div>
-        </section>
-      )}
+        ) : decideTab === 'agents' ? (
+          <AgentsPanel />
+        ) : (
+          <ProposalInbox currency={data.currency} />
+        )}
+      </section>
 
       <section>
         <h2 className="t-card-title mb-2 px-1">{t('campaigns.all')}</h2>
@@ -301,6 +293,18 @@ function Overview({ data, money }: { data: CampaignsData; money: (v: number | nu
           {data.campaigns.map((campaign) => <CampaignCard key={campaign.id} campaign={campaign} currency={data.currency} />)}
         </div>
       </section>
+    </div>
+  )
+}
+
+function Mark({ icon: Icon, label, value, testId }: { icon: LucideIcon; label: string; value: string; testId: string }) {
+  return (
+    <div className="flex min-w-0 items-center gap-2 rounded-xl bg-[var(--color-chrome-fill)] px-3 py-2" title={label}>
+      <Icon className="size-4 shrink-0 text-[var(--color-ink-muted)]" aria-hidden />
+      <span className="min-w-0">
+        <span className="t-caption block truncate">{label}</span>
+        <span className="block truncate text-[1.125rem] font-bold tabular-nums" dir="ltr" data-testid={testId}>{value}</span>
+      </span>
     </div>
   )
 }

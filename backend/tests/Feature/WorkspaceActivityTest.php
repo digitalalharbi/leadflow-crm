@@ -43,6 +43,12 @@ class WorkspaceActivityTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->actingAs($estateAdmin)->getJson('/api/v1/reservations')->assertOk();
 
+        // The lead form stops asking a general business for a property type; the property company still gets it.
+        $this->app['auth']->forgetGuards();
+        $this->assertContains('field.property_type', $this->actingAs($clinicAdmin)->getJson('/api/v1/auth/me')->assertOk()->json('data.hidden_elements'));
+        $this->app['auth']->forgetGuards();
+        $this->assertNotContains('field.property_type', $this->actingAs($estateAdmin)->getJson('/api/v1/auth/me')->assertOk()->json('data.hidden_elements'));
+
         // Isolation: the clinic's setting did not touch the property company's (two workspaces).
         $this->assertNotSame($clinicAdmin->tenant_id, $estateAdmin->tenant_id);
     }

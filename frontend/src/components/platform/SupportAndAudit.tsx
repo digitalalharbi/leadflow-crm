@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { LifeBuoy, Search } from 'lucide-react'
-import { BoardCard, BoardGrid, Button, ErrorState, MetricPill, Pagination, Sheet, SkeletonTable } from '@/components/ui'
+import { BoardCard, BoardGrid, Button, EmptyState, ErrorState, MetricPill, Pagination, Sheet, SkeletonTable } from '@/components/ui'
 import { FilterChips } from '@/components/boards/FilterChips'
 import { Hint } from '@/components/boards/Hint'
 import { useDebounced } from '@/hooks/useDebounced'
@@ -73,7 +73,7 @@ export function SupportSessions() {
         label={t('platformAdmin.supportSessions')} allLabel={t('platformAdmin.audit2.all')} testId="support-filter" value={filter} onChange={(k) => setFilter(k as '' | 'live' | 'ended')}
         options={[{ key: 'live', label: t('platformAdmin.live') }, { key: 'ended', label: t('platformAdmin.ended') }]}
       />
-      {shown.length === 0 ? <p className="t-caption">{t('platformAdmin.noSessions')}</p> : (
+      {shown.length === 0 ? <EmptyState icon={<LifeBuoy className="size-6" aria-hidden />} title={t('platformAdmin.noSessions')} next={{ label: t('platformAdmin.sections.companies'), to: '/platform/companies' }} /> : (
         <BoardGrid min="17rem" testId="support-grid">
           {shown.map((s) => (
             <BoardCard

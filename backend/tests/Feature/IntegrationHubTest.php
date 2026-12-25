@@ -243,6 +243,22 @@ class IntegrationHubTest extends TestCase
         $this->assertSame(1, $card($this->b['admin'])['linked_accounts']);
     }
 
+    /** A card names the permissions the person did not grant; another workspace's grant never shows, and an unknown grant is null, not "none missing". */
+    public function test_a_card_names_the_permissions_not_granted_in_this_workspace_only(): void
+    {
+        $this->asTenant($this->a['tenant'], fn () => AdConnection::create(['platform' => 'linkedin', 'credentials' => ['access_token' => 'x'], 'config' => ['granted_scopes' => ['r_ads']], 'mode' => 'live', 'is_active' => true]));
+        $this->asTenant($this->b['tenant'], fn () => AdConnection::create(['platform' => 'linkedin', 'credentials' => ['access_token' => 'y'], 'config' => ['granted_scopes' => ['r_ads', 'r_ads_reporting']], 'mode' => 'live', 'is_active' => true]));
+        $this->asTenant($this->a['tenant'], fn () => AdConnection::create(['platform' => 'snapchat', 'credentials' => ['refresh_token' => 'x'], 'config' => [], 'mode' => 'live', 'is_active' => true]));
+
+        $card = fn ($user, $key) => collect($this->actingAs($user)->getJson('/api/v1/integrations/hub')->assertOk()->json('data.channels'))->firstWhere('key', $key);
+
+        $this->assertSame(['r_ads_reporting'], $card($this->a['admin'], 'linkedin')['missing_scopes']);
+        $this->assertSame([], $card($this->b['admin'], 'linkedin')['missing_scopes']);
+        $this->assertNull($card($this->a['admin'], 'snapchat')['missing_scopes'], 'a connection that never recorded a grant is unknown, not complete');
+        $this->assertNull($card($this->b['admin'], 'snapchat')['missing_scopes'], 'the other workspace has no such connection at all');
+        $this->assertStringNotContainsString('access_token', json_encode($this->actingAs($this->a['admin'])->getJson('/api/v1/integrations/hub')->json()));
+    }
+
     /** A project's intake per channel counts its own leads only, and another workspace's project is not found. */
     public function test_a_project_intake_counts_that_project_only_and_hides_another_workspaces_project(): void
     {

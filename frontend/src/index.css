@@ -47,6 +47,13 @@
    * circle. Defined as classes because they are used from the header, the rail
    * and the drawer, and three copies of a hover state drift.
    */
+  /* A tap target is never smaller than 24px: an icon-only button (one svg, no text) keeps that floor wherever it is drawn,
+     so a page cannot ship a 20px control. Zero specificity: any explicit size still wins. */
+  :where(button:has(> svg:only-child), a:has(> svg:only-child)) {
+    min-width: 1.5rem;
+    min-height: 1.5rem;
+  }
+
   .chrome-circle {
     flex-shrink: 0;
     display: grid;

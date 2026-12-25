@@ -32,3 +32,14 @@ their row (`w-full`), KpiCard value truncation, and the onboarding checklist no 
 `docs/redesign/workspace/dark-*.png`; no horizontal scroll at any width on /dashboard.
 Not done: project "development" tab, Readiness 768/1440 shots, partners shot (no partner rows in fixture), Revenue inner chip groups still custom buttons.
 Header 320 overflow is M1's (#641).
+
+## 2026-12-25 (later) — slice e, second pass, IMPLEMENTED_NOT_VERIFIED
+
+- Project "development" tab: pull requests and deployments are BoardCards (`pull-requests`, `pr-<n>`, `pr-<n>-readiness`,
+  `deployment-<env>`; state in the what-box, next move in the decision box via new `development.next.*` and
+  `development.deployNext.*`). Proof: `src/pages/ProjectDevelopment.test.tsx`. No screenshot: the e2e fixture has no linked
+  repository, so the tab shows its link-a-repository state.
+- Revenue TrendCard and RankingCard chip groups are `OptionChips` (ids `trend-<key>`, `ranking-<key>` unchanged).
+- CompanyDetail: no workspace route exists (only `/platform/companies/:id`, M1's); Companies is already cards.
+- Shots: `dark-readiness-768/1440`, `final-ops-390/1440`, `final-revenue-390/1440` (dark, LTR), no horizontal scroll.
+- /dashboard at 320 after #641: NOT re-checked, #641 is still open (BLOCKED on that merge). The 320 shot taken before it has no overflow.

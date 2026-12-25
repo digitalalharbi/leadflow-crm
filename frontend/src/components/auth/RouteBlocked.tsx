@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Lock } from 'lucide-react'
-import { EmptyState } from '@/components/ui'
+import { buttonClasses, EmptyState } from '@/components/ui'
 import { routeTitleKey } from '@/lib/routeTitle'
 
 /**
@@ -20,7 +20,7 @@ export function RouteBlocked({ from, to }: { from: string; to: string }) {
         icon={<Lock className="size-6" aria-hidden />}
         title={t('blocked.title')}
         body={t('blocked.body', { place })}
-        actions={<Link to={to} replace className="pressable inline-flex min-h-10 items-center rounded-[var(--radius-control)] bg-[var(--color-brand)] px-4 text-sm font-medium text-white" data-testid="route-blocked-go">{t('blocked.go', { place })}</Link>}
+        actions={<Link to={to} replace className={buttonClasses('primary', 'sm')} data-testid="route-blocked-go">{t('blocked.go', { place })}</Link>}
       />
     </div>
   )

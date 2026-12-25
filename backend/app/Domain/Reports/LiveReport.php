@@ -9,6 +9,7 @@ use App\Domain\Campaigns\CreativePerformance;
 use App\Domain\Conversions\ConversionHealth;
 use App\Domain\Insights\Recommendations;
 use App\Domain\Leads\InterestSlaStats;
+use App\Domain\Leads\LeadCounters;
 use App\Domain\Partners\CommissionLedger;
 use App\Domain\RealEstate\RealEstateReport;
 use App\Domain\Sales\RepPerformance;
@@ -857,7 +858,7 @@ class LiveReport
         return [
             'automated' => $automated, 'human' => $human,
             'handled_pct' => ($automated + $human) > 0 ? round($automated / ($automated + $human) * 100, 1) : null,
-            'needs_human' => Lead::query()->reorder()->whereNotNull('leads.needs_human_reason')->whereNotIn('leads.status', ['won', 'lost'])->count(),
+            'needs_human' => LeadCounters::apply(Lead::query()->reorder(), 'needs_human')->count(),
         ];
     }
 
@@ -912,7 +913,7 @@ class LiveReport
                 'failures' => $failed,
             ];
         };
-        $needsHuman = Lead::query()->reorder()->whereNotNull('leads.needs_human_reason')->whereNotIn('leads.status', ['won', 'lost'])->count();
+        $needsHuman = LeadCounters::apply(Lead::query()->reorder(), 'needs_human')->count();
 
         return [
             'figures' => $at($window['from'], $window['to']) + ['needs_human' => $needsHuman],

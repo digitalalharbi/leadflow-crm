@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Access\Permissions;
 use App\Domain\Billing\PlanLimits;
 use App\Domain\Mail\AccountEmail;
+use App\Enums\LeadStatus;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Models\AccessRole;
 use App\Models\Invitation;
+use App\Models\Lead;
 use App\Models\Partner;
 use App\Models\PasswordLink;
 use App\Models\Project;
@@ -155,6 +157,8 @@ class UserController extends Controller
             'role' => ['sometimes', Rule::in(Role::tenantRoles())],
             'access_role_id' => ['sometimes', 'nullable', 'uuid'],
             'is_active' => ['sometimes', 'boolean'],
+            // With a deactivation: their open leads go back to the unassigned pool instead of waiting on someone who cannot act.
+            'release_leads' => ['sometimes', 'boolean'],
             // The projects a project-scoped role (project manager, client, broker) is limited to.
             'project_ids' => ['sometimes', 'array', 'max:200'],
             'all_projects' => ['sometimes', 'boolean'],
@@ -286,6 +290,8 @@ class UserController extends Controller
         }
 
         $previousEmail = $user->email;
+        $release = (bool) ($data['release_leads'] ?? false);
+        unset($data['release_leads']);
         $user->update($data);
 
         if ($emailChanged) {
@@ -306,7 +312,14 @@ class UserController extends Controller
         if (array_key_exists('is_active', $data) && ! $data['is_active']) {
             $user->tokens()->delete();
             $this->revokeTheirInvitations($user);
-            $this->audit->log('user.deactivated', $request->user(), $user);
+            $released = 0;
+
+            if ($release) {
+                // Only their open leads, in this company (the tenant scope applies); won and lost ones keep their owner as history.
+                $released = Lead::query()->where('assigned_to', $user->id)->whereIn('status', LeadStatus::openValues())->update(['assigned_to' => null, 'assigned_at' => null]);
+            }
+
+            $this->audit->log('user.deactivated', $request->user(), $user, $release ? ['released_leads' => $released] : []);
         }
 
         if (isset($data['role']) || array_key_exists('access_role_id', $data)) {

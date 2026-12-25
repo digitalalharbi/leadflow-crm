@@ -3,9 +3,9 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
-use App\Models\FollowUp;
 use App\Models\Lead;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -35,7 +35,7 @@ class FollowUpBulkPostponeTest extends TestCase
             ->assertOk()->assertJsonPath('data.moved', 3)->assertJsonPath('data.skipped', 0);
 
         foreach ($ids as $id) {
-            $this->assertSame($to->timestamp, \Illuminate\Support\Carbon::parse(DB::table('follow_ups')->where('uuid', $id)->value('due_at'))->timestamp);
+            $this->assertSame($to->timestamp, Carbon::parse(DB::table('follow_ups')->where('uuid', $id)->value('due_at'))->timestamp);
         }
         $this->assertSame(3, DB::table('lead_activities')->where('type', 'note_added')->where('meta->bulk', true)->count());
         $this->actingAs($t['admin'])->getJson('/api/v1/follow-ups/counts')->assertOk()->assertJsonPath('data.overdue', 0);
@@ -66,12 +66,12 @@ class FollowUpBulkPostponeTest extends TestCase
         $this->actingAs($rep)->postJson('/api/v1/follow-ups/bulk-postpone', ['ids' => [$mine, $colleagues, $foreign], 'due_at' => $to, 'reason' => 'busy'])
             ->assertOk()->assertJsonPath('data.moved', 1)->assertJsonPath('data.skipped', 2);
 
-        $this->assertTrue(\Illuminate\Support\Carbon::parse(DB::table('follow_ups')->where('uuid', $mine)->value('due_at'))->isFuture());
-        $this->assertTrue(\Illuminate\Support\Carbon::parse(DB::table('follow_ups')->where('uuid', $colleagues)->value('due_at'))->isPast());
-        $this->assertTrue(\Illuminate\Support\Carbon::parse(DB::table('follow_ups')->where('uuid', $foreign)->value('due_at'))->isPast());
+        $this->assertTrue(Carbon::parse(DB::table('follow_ups')->where('uuid', $mine)->value('due_at'))->isFuture());
+        $this->assertTrue(Carbon::parse(DB::table('follow_ups')->where('uuid', $colleagues)->value('due_at'))->isPast());
+        $this->assertTrue(Carbon::parse(DB::table('follow_ups')->where('uuid', $foreign)->value('due_at'))->isPast());
 
         // The other workspace's own admin cannot move A's either.
         $this->actingAs($b['admin'])->postJson('/api/v1/follow-ups/bulk-postpone', ['ids' => [$colleagues], 'due_at' => $to, 'reason' => 'busy'])->assertOk()->assertJsonPath('data.moved', 0);
-        $this->assertTrue(\Illuminate\Support\Carbon::parse(DB::table('follow_ups')->where('uuid', $colleagues)->value('due_at'))->isPast());
+        $this->assertTrue(Carbon::parse(DB::table('follow_ups')->where('uuid', $colleagues)->value('due_at'))->isPast());
     }
 }

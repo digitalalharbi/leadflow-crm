@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Mail, MessageCircle, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Card, CardBody, EmptyState, ErrorState, Skeleton } from '@/components/ui'
+import { CompactList, CompactRow, EmptyState, ErrorState, Skeleton } from '@/components/ui'
 import { fetchAffectedLeads, fetchDelivery, type ChannelDelivery, type Reason } from '@/features/messaging'
 import { formatNumber } from '@/lib/format'
 import { EmailPerformance } from '@/components/communications/EmailPerformance'
@@ -49,31 +49,20 @@ export function DeliveryBoard() {
             ))}
           </div>
 
-          <Card>
-            <CardBody className="space-y-2">
-              <h2 className="t-card-title">{t('messaging.byTemplate')}</h2>
-              {data.templates.length === 0 ? (
-                <EmptyState title={t('messaging.noTemplates')} />
-              ) : (
-                <ul className="divide-y divide-[var(--color-line)]" data-testid="delivery-templates">
-                  {data.templates.map((row) => {
-                    const Icon = row.channel === 'email' ? Mail : MessageCircle
-
-                    return (
-                      <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                        <span className="flex min-w-0 items-center gap-2">
-                          <Icon className="size-4 shrink-0 text-[var(--color-ink-subtle)]" aria-hidden />
-                          <span className="min-w-0 truncate font-medium" title={row.name}>{row.name}</span>
-                          <span className="t-caption tabular-nums">{formatNumber(row.total, i18n.language)}</span>
-                        </span>
-                        <DeliveryChips counts={row} />
-                      </li>
-                    )
-                  })}
-                </ul>
-              )}
-            </CardBody>
-          </Card>
+          <section className="space-y-1" data-testid="delivery-by-template">
+            <h2 className="t-card-title">{t('messaging.byTemplate')}</h2>
+            {data.templates.length === 0 ? (
+              <EmptyState title={t('messaging.noTemplates')} />
+            ) : (
+              <CompactList testId="delivery-templates">
+                {data.templates.map((row) => (
+                  <CompactRow key={row.id} testId={`delivery-template-${row.id}`} mark={t(`messaging.${row.channel}`)} icon={row.channel === 'email' ? Mail : MessageCircle} title={row.name} figure={formatNumber(row.total, i18n.language)}>
+                    <span className="hidden shrink-0 md:block"><DeliveryChips counts={row} /></span>
+                  </CompactRow>
+                ))}
+              </CompactList>
+            )}
+          </section>
         </>
       )}
     </div>
@@ -96,8 +85,8 @@ function ChannelCard({ channel, data, days }: { channel: 'whatsapp' | 'email'; d
   ] as const
 
   return (
-    <Card data-testid={`delivery-${channel}`}>
-      <CardBody className="space-y-3">
+    <section data-testid={`delivery-${channel}`} className="min-w-0 space-y-3 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-[var(--row-px)]">
+      <div className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h2 className="t-card-title flex items-center gap-2"><Icon className="size-4" aria-hidden />{t(`messaging.${channel}`)}</h2>
           <span className="t-caption tabular-nums">{formatNumber(data.total, i18n.language)}</span>
@@ -136,8 +125,8 @@ function ChannelCard({ channel, data, days }: { channel: 'whatsapp' | 'email'; d
           {data.simulated > 0 && <span className="t-caption" title={t('messaging.simulatedHint')}>{t('messaging.simulated', { n: data.simulated })}</span>}
         </div>
         {open && <AffectedLeads channel={channel} days={days} group={open} onClose={() => setOpen(null)} />}
-      </CardBody>
-    </Card>
+      </div>
+    </section>
   )
 }
 

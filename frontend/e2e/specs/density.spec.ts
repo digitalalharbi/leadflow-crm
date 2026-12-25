@@ -131,7 +131,8 @@ test.describe('A laptop screen', () => {
     await expect(page.getByTestId('lk-total')).toBeInViewport()
     await expect(page.getByTestId('source-donut')).toBeInViewport()
 
-    const scroller = page.getByTestId('leads-table-scroller')
+    // The table's own frame does the scrolling; the outer wrapper only dims while fetching.
+    const scroller = page.getByTestId('leads-table').locator('div.overflow-y-auto')
     await expect(scroller).toBeVisible()
 
     const height = await scroller.evaluate((node) => node.clientHeight)

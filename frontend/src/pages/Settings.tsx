@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Hint } from '@/components/boards/Hint'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BellRing, CreditCard, Clock, Gauge, ListChecks, Mail, Palette, Plus, ShieldCheck, SlidersHorizontal, Target, UserCheck, Users as UsersIcon, KeyRound, ArrowRight, Lock } from 'lucide-react'
+import { BellRing, Globe, Image as ImageIcon, LifeBuoy, Ban, ListPlus, CreditCard, Clock, Gauge, ListChecks, Mail, Palette, Plus, ShieldCheck, SlidersHorizontal, Target, UserCheck, Users as UsersIcon, KeyRound, ArrowRight, Lock } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { BillingPanel } from '@/components/billing/BillingPanel'
@@ -107,15 +107,15 @@ export function SettingsPage() {
   })
   const unknown: HomeCard['status'] = { label: dash, tone: 'neutral' }
   const settings = data?.settings
-  const activeReasons = data?.lost_reasons.filter((r) => r.is_active).length ?? 0
-  const fieldCount = data?.custom_fields.length ?? 0
+  const activeReasons = data?.lost_reasons?.filter((r) => r.is_active).length ?? 0
+  const fieldCount = data?.custom_fields?.length ?? 0
   const alertsOn = alertsQ.data?.alerts.filter((a) => a.enabled).length ?? 0
   const cards: HomeCard[] = [
     ...(canManage ? [
       cardOf('general', <SlidersHorizontal />, settings ? { label: settings.assignment_mode === 'round_robin' ? t('setHome.auto') : t('setHome.manual'), tone: 'info' } : unknown,
         settings ? `${settings.currency} · ${settings.timezone}` : dash),
       cardOf('branding', <Palette />, !data ? unknown : brandingOn ? { label: t('setHome.on'), tone: 'success' } : { label: t('setHome.locked'), tone: 'warning' },
-        data?.branding.company_name || dash),
+        data?.branding?.company_name || dash),
       cardOf('leads', <ListChecks />, !data ? unknown : activeReasons > 0 ? { label: t('setHome.ready'), tone: 'success' } : { label: dash, tone: 'neutral' },
         data ? [activeReasons > 0 ? t('setHome.reasonsCount', { count: activeReasons }) : null, fieldCount > 0 ? t('setHome.fieldsCount', { count: fieldCount }) : null].filter(Boolean).join(' · ') || dash : dash),
       cardOf('scoring', <Gauge />, unknown,
@@ -217,10 +217,10 @@ export function SettingsPage() {
 
           {/* Lead settings: the two lists that shape how leads are recorded. */}
           {tab === 'leads' && canManage && (
-            <div className="space-y-4">
-              <LostReasonsPanel reasons={data.lost_reasons} />
-              <CustomFieldsPanel fields={data.custom_fields} />
-            </div>
+            <BoardGrid fill min="22rem" testId="leads-cards">
+              <LostReasonsPanel reasons={data.lost_reasons ?? []} />
+              <CustomFieldsPanel fields={data.custom_fields ?? []} />
+            </BoardGrid>
           )}
 
           {tab === 'qualify' && canManage && <QualificationRulesPanel />}
@@ -285,11 +285,10 @@ function BrandingForm({ branding, onSaved }: { branding: Branding; onSaved: (b: 
   }
 
   return (
-    <Card>
-      <CardHeader title={t('settings.branding')} />
-      <CardBody>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+    <form onSubmit={handleSubmit} className="space-y-4" data-testid="branding-form">
+      <BoardGrid fill min="20rem" testId="branding-cards">
+        <BoardCard icon={ImageIcon} tone="brand" title={t('settings.branding')} testId="branding-identity-card">
+          <div className="space-y-3">
             <Input
               label={t('settings.companyName')}
               value={form.company_name}
@@ -302,8 +301,6 @@ function BrandingForm({ branding, onSaved }: { branding: Branding; onSaved: (b: 
               value={form.system_name}
               onChange={(e) => setForm((prev) => ({ ...prev, system_name: e.target.value }))}
             />
-          </div>
-
           <Input
             dir="ltr"
             label={t('settings.logoUrl')}
@@ -313,7 +310,10 @@ function BrandingForm({ branding, onSaved }: { branding: Branding; onSaved: (b: 
             placeholder="https://…"
           />
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          </div>
+        </BoardCard>
+        <BoardCard icon={Palette} tone="brand" title={t('settings.primaryColor')} testId="branding-colors-card">
+          <div className="space-y-3">
             <ColorInput
               label={t('settings.primaryColor')}
               value={form.primary_color}
@@ -325,8 +325,9 @@ function BrandingForm({ branding, onSaved }: { branding: Branding; onSaved: (b: 
               onChange={(value) => setForm((prev) => ({ ...prev, secondary_color: value }))}
             />
           </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
+        </BoardCard>
+        <BoardCard icon={LifeBuoy} tone="brand" title={t('settings.supportEmail')} testId="branding-support-card">
+          <div className="space-y-3">
             <Input
               dir="ltr"
               type="email"
@@ -343,13 +344,12 @@ function BrandingForm({ branding, onSaved }: { branding: Branding; onSaved: (b: 
               onChange={(e) => setForm((prev) => ({ ...prev, support_phone: e.target.value }))}
             />
           </div>
-
-          <div className="flex justify-end">
-            <Button type="submit" loading={mutation.isPending}>{t('common.save')}</Button>
-          </div>
-        </form>
-      </CardBody>
-    </Card>
+        </BoardCard>
+      </BoardGrid>
+      <div className="flex justify-end">
+        <Button type="submit" loading={mutation.isPending}>{t('common.save')}</Button>
+      </div>
+    </form>
   )
 }
 
@@ -469,8 +469,10 @@ function GeneralForm({
           }}
           className="space-y-4"
         >
-          {section === 'general' && (
-          <div className="grid gap-4 sm:grid-cols-3">
+          {section === 'general' ? (
+            <BoardGrid fill min="20rem" testId="general-cards">
+              <BoardCard icon={Globe} tone="brand" title={t('settings.general')} testId="general-locale-card">
+                <div className="space-y-3">
             <OptionChips
               label={t('settings.language')}
               value={form.locale}
@@ -490,15 +492,6 @@ function GeneralForm({
               value={form.default_country_code}
               onChange={(e) => setForm((prev) => ({ ...prev, default_country_code: e.target.value }))}
             />
-          </div>
-          )}
-
-          {/*
-            The timezone drives how every date in the app is read. It was
-            settable through the API but had no control here, so a tenant outside
-            Riyadh could not correct it without a support request.
-          */}
-          {section === 'general' && (
             <ChoiceSelect
               label={t('settings.timezone')}
               value={form.timezone}
@@ -510,10 +503,10 @@ function GeneralForm({
                 </option>
               ))}
             </ChoiceSelect>
-          )}
-
-          {section === 'general' ? (
-            <div className="space-y-4">
+                </div>
+              </BoardCard>
+              <BoardCard icon={UsersIcon} tone="brand" title={t('settings.assignmentMode')} testId="general-assignment-card">
+                <div className="space-y-3">
               <OptionChips
                 label={t('settings.assignmentMode')}
                 testId="assignment-mode"
@@ -531,7 +524,9 @@ function GeneralForm({
                   options={(['workload', 'round_robin', 'performance'] as const).map((k) => ({ key: k, label: t(`settings.strategy.${k}`) }))}
                 />
               )}
-            </div>
+                </div>
+              </BoardCard>
+            </BoardGrid>
           ) : (
             <>
               {/*
@@ -803,9 +798,8 @@ function LostReasonsPanel({ reasons }: { reasons: LostReason[] }) {
   })
 
   return (
-    <Card>
-      <CardHeader title={t('settings.lostReasons')} />
-      <CardBody className="space-y-3">
+    <BoardCard icon={Ban} tone="brand" title={t('settings.lostReasons')} testId="lost-reasons-card" figure={String(reasons.length)}>
+      <div className="space-y-3">
         <ul className="divide-y divide-[var(--color-border)]">
           {reasons.map((reason) => (
             <li key={reason.id} className="flex items-center justify-between gap-3 py-2.5">
@@ -836,8 +830,8 @@ function LostReasonsPanel({ reasons }: { reasons: LostReason[] }) {
             {t('common.add')}
           </Button>
         </form>
-      </CardBody>
-    </Card>
+      </div>
+    </BoardCard>
   )
 }
 
@@ -872,16 +866,11 @@ function CustomFieldsPanel({ fields }: { fields: CustomField[] }) {
 
   return (
     <>
-      <Card>
-        <CardHeader
-          title={t('settings.customFields')}
-          action={
-            <Button size="sm" icon={<Plus className="size-4" />} onClick={() => setOpen(true)}>
-              {t('common.add')}
-            </Button>
-          }
-        />
-        <CardBody>
+      <BoardCard icon={ListPlus} tone="brand" title={t('settings.customFields')} testId="custom-fields-card" figure={String(fields.length)}>
+        <div className="space-y-3">
+          <Button size="sm" icon={<Plus className="size-4" />} onClick={() => setOpen(true)}>
+            {t('common.add')}
+          </Button>
           {fields.length === 0 ? (
             <p className="py-6 text-center text-[0.9375rem] text-[var(--color-ink-muted)]">
               {t('common.noResults')}
@@ -894,13 +883,13 @@ function CustomFieldsPanel({ fields }: { fields: CustomField[] }) {
                     <p className="truncate text-[1rem] font-medium">{field.label}</p>
                     <p className="text-[0.875rem] text-[var(--color-ink-subtle)]"><bdi dir="ltr">{field.key}</bdi></p>
                   </div>
-                  <Badge>{t(`settings.type${field.type[0].toUpperCase()}${field.type.slice(1)}`, { defaultValue: field.type })}</Badge>
+                  <Badge>{t(`settings.type${(field.type ?? 'text')[0].toUpperCase()}${(field.type ?? 'text').slice(1)}`, { defaultValue: field.type ?? '—' })}</Badge>
                 </li>
               ))}
             </ul>
           )}
-        </CardBody>
-      </Card>
+        </div>
+      </BoardCard>
 
       <Modal
         open={open}

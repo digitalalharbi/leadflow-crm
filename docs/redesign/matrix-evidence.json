@@ -479,5 +479,37 @@
     "beforeAfter": "docs/redesign/automation-settings/before-proposals-*.png / after-proposals-*[-dark].png (390, 1440, 320، فاتح وداكن)",
     "interaction": "ProposalCard.test.tsx",
     "gaps": "اقتراحات مُحاكاة بالواجهة"
+  },
+  "/settings#general": {
+    "pr": "#677 (scoring) / فرع feat/radical2-design-settings4",
+    "owner": "مسار الأدمن M1",
+    "shared": "BoardGrid fill + BoardCard (Settings.tsx): general-locale-card, general-assignment-card",
+    "interaction": "اللغة والعملة والمنطقة والتعيين في بطاقتين، شرائح للتعيين؛ Settings.oldData.test.tsx (سجل قديم: حقول ناقصة تبقى فارغة/«—» لا 0 ولا NaN؛ اسم طويل يبقى كاملًا)",
+    "viewports": "لم تُقس بصريًا",
+    "gaps": "لا لقطات 320/390 قبل/بعد: ذاكرة الجلسة المشتركة (8GB) تقتل Chromium وheavy.lock عليه طابور، وWebKit محجوب؛ لم يُشغَّل e2e محليًا"
+  },
+  "/settings#branding": {
+    "pr": "#677 (scoring) / فرع feat/radical2-design-settings4",
+    "owner": "مسار الأدمن M1",
+    "shared": "BoardGrid fill + BoardCard (Settings.tsx): branding-identity-card, branding-colors-card, branding-support-card",
+    "interaction": "الهوية والألوان والدعم؛ المعاينة الحية للون باقية؛ Settings.oldData.test.tsx (سجل قديم: حقول ناقصة تبقى فارغة/«—» لا 0 ولا NaN؛ اسم طويل يبقى كاملًا)",
+    "viewports": "لم تُقس بصريًا",
+    "gaps": "لا لقطات 320/390 قبل/بعد: ذاكرة الجلسة المشتركة (8GB) تقتل Chromium وheavy.lock عليه طابور، وWebKit محجوب؛ لم يُشغَّل e2e محليًا"
+  },
+  "/settings#leads": {
+    "pr": "#677 (scoring) / فرع feat/radical2-design-settings4",
+    "owner": "مسار الأدمن M1",
+    "shared": "BoardGrid fill + BoardCard (Settings.tsx): leads-cards: lost-reasons-card, custom-fields-card",
+    "interaction": "أسباب الخسارة والحقول المخصصة؛ سجل بلا أسباب أو نوع حقل يُرسم؛ Settings.oldData.test.tsx (سجل قديم: حقول ناقصة تبقى فارغة/«—» لا 0 ولا NaN؛ اسم طويل يبقى كاملًا)",
+    "viewports": "لم تُقس بصريًا",
+    "gaps": "لا لقطات 320/390 قبل/بعد: ذاكرة الجلسة المشتركة (8GB) تقتل Chromium وheavy.lock عليه طابور، وWebKit محجوب؛ لم يُشغَّل e2e محليًا"
+  },
+  "/settings#scoring": {
+    "pr": "#677 (scoring) / فرع feat/radical2-design-settings4",
+    "owner": "مسار الأدمن M1",
+    "shared": "BoardGrid fill + BoardCard (Settings.tsx): scoring-cards (خمس بطاقات)",
+    "interaction": "العتبات والحدود والأزمنة وساعات العمل والضوابط؛ حقل SLA الفارغ «—»؛ Settings.oldData.test.tsx (سجل قديم: حقول ناقصة تبقى فارغة/«—» لا 0 ولا NaN؛ اسم طويل يبقى كاملًا)",
+    "viewports": "لم تُقس بصريًا",
+    "gaps": "لا لقطات 320/390 قبل/بعد: ذاكرة الجلسة المشتركة (8GB) تقتل Chromium وheavy.lock عليه طابور، وWebKit محجوب؛ لم يُشغَّل e2e محليًا"
   }
 }

@@ -55,6 +55,14 @@ class DynamicAccessTest extends TestCase
         return $this->actingAs($user)->getJson('/api/v1/auth/me')->assertOk()->json('data');
     }
 
+    public function test_a_custom_role_marked_external_says_so_in_the_session_and_is_refused_the_inbox(): void
+    {
+        $user = $this->holder($this->build(['name' => 'Outside Reader', 'external' => true]));
+
+        $this->assertTrue($this->me($user)['external']);
+        $this->actingAs($user)->getJson('/api/v1/inbox')->assertForbidden();
+    }
+
     public function test_a_built_role_holds_exactly_what_it_was_given_and_the_api_refuses_the_rest(): void
     {
         $user = $this->holder($this->build());
@@ -69,6 +77,8 @@ class DynamicAccessTest extends TestCase
         $this->assertEqualsCanonicalizing(['spend', 'revenue'], $me['hidden_data']);
         $this->assertContains('dashboard.kpi.revenue', $me['hidden_elements']);
         $this->assertNotContains('dashboard.kpi.leads', $me['hidden_elements']);
+        // The session says whether the role is an outside one, so the interface does not offer it the working screens.
+        $this->assertFalse($me['external']);
 
         $this->actingAs($user)->getJson('/api/v1/leads')->assertOk();
         $this->actingAs($user)->getJson('/api/v1/campaigns')->assertForbidden();

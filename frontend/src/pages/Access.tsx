@@ -31,6 +31,7 @@ const BASES: UserRole[] = ['sales_manager', 'marketing_manager', 'project_manage
 export function AccessPage() {
   const { t } = useTranslation()
   const [tab, setTab] = useState<Tab>('roles')
+  const [overrideUser, setOverrideUser] = useState('')
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['access'], queryFn: fetchAccess })
 
   return (
@@ -52,8 +53,8 @@ export function AccessPage() {
       {isError && <ErrorState onRetry={() => void refetch()} />}
       {data && tab === 'roles' && <RolesTab state={data} />}
       {data && tab === 'interface' && <InterfaceTab state={data} />}
-      {data && tab === 'overrides' && <OverridesTab state={data} />}
-      {data && tab === 'preview' && <PersonPreview state={data} />}
+      {data && tab === 'overrides' && <OverridesTab state={data} initialUser={overrideUser} />}
+      {data && tab === 'preview' && <PersonPreview state={data} onOverride={(id) => { setOverrideUser(id); setTab('overrides') }} />}
     </>
   )
 }
@@ -307,11 +308,11 @@ function InterfaceTab({ state }: { state: AccessState }) {
 
 type Layer = 'workspace' | 'project' | 'user'
 
-function OverridesTab({ state }: { state: AccessState }) {
+function OverridesTab({ state, initialUser = '' }: { state: AccessState; initialUser?: string }) {
   const { t } = useTranslation()
-  const [layer, setLayer] = useState<Layer>('workspace')
+  const [layer, setLayer] = useState<Layer>(initialUser ? 'user' : 'workspace')
   const [projectId, setProjectId] = useState('')
-  const [userId, setUserId] = useState('')
+  const [userId, setUserId] = useState(initialUser)
   const [roleKey, setRoleKey] = useState('')
   const [rules, setRules] = useState<AccessRule[]>([])
   const [adding, setAdding] = useState(false)

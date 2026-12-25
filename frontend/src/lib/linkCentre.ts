@@ -47,3 +47,10 @@ export const unknownShare = (u: LinkCentreData['unknown']): number | null => {
 
   return total > 0 ? (u.leads / total) * 100 : null
 }
+
+/** The workspace's own tap-to-lead rate over the links given, from their sums (never an average of rates); null without taps. */
+export function overallRate(links: Pick<TrackingLink, 'stats'>[]): number | null {
+  const clicks = links.reduce((n, l) => n + l.stats.clicks, 0)
+
+  return leadRate(clicks, links.reduce((n, l) => n + l.stats.leads, 0))
+}

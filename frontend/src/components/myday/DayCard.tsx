@@ -133,7 +133,7 @@ export function DayCard({ item, snooze, now, onDone, onOutcome, onSnooze, onCall
           tone={tone}
           icon={Icon}
           what={<span title={reason}>{[reason, item.project?.name, item.city].filter(Boolean).join(' · ')}</span>}
-          decision={<Link to={`/leads/${item.id}`} className="font-semibold hover:underline">{t(`myDay.decision.${item.kind}`)}</Link>}
+          decision={<Link to={`/leads/${item.id}`} className="inline-flex min-h-7 items-center font-semibold hover:underline">{t(`myDay.decision.${item.kind}`)}</Link>}
           decisionIcon={item.priority ? Flag : undefined}
           testId={`day-board-${item.id}`}
           foot={

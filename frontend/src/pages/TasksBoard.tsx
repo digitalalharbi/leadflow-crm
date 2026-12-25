@@ -12,6 +12,7 @@ import { cn } from '@/lib/cn'
 import { formatClock, formatDue, whatsappLink } from '@/lib/format'
 import { useUi } from '@/stores/ui'
 import { apiPatch } from '@/lib/api'
+import { SNOOZE_REASONS } from '@/features/myDay'
 import {
   countText, doneItem, fetchBoard, postponeItem, postponeTo,
   type Board, type BoardItem, type BoardLoad, type PostponeKey, type Urgency,
@@ -63,7 +64,7 @@ export function TasksBoardPage() {
   })
 
   const postpone = useMutation({
-    mutationFn: ({ item, when }: { item: BoardItem; when: PostponeKey }) => postponeItem(item, postponeTo(when)),
+    mutationFn: ({ item, when, reason }: { item: BoardItem; when: PostponeKey; reason?: string }) => postponeItem(item, postponeTo(when), reason),
     onMutate: ({ item }) => leave(item),
     onSuccess: () => toast(t('taskBoard.movedMsg'), 'success'),
     onError: (caught) => toast(translateError(caught), 'error'),
@@ -118,7 +119,7 @@ export function TasksBoardPage() {
                 <ul className="space-y-2">
                   {isLoading && [0, 1].map((n) => <li key={n}><Skeleton className="h-24 w-full" /></li>)}
                   {items.map((item) => (
-                    <TaskCard key={`${item.kind}-${item.id}`} item={item} team={data?.load ?? null} onAssign={(who) => assign.mutate({ item, who })} onDone={() => done.mutate(item)} onPostpone={(when) => postpone.mutate({ item, when })} />
+                    <TaskCard key={`${item.kind}-${item.id}`} item={item} team={data?.load ?? null} onAssign={(who) => assign.mutate({ item, who })} onDone={() => done.mutate(item)} onPostpone={(when, reason) => postpone.mutate({ item, when, reason })} />
                   ))}
                   {!isLoading && items.length === 0 && (
                     <li className="grid place-items-center py-6 text-[var(--color-ink-subtle)]" title={t('taskBoard.clear')}>
@@ -175,9 +176,11 @@ function LoadStrip({ load, value, onChange }: { load: BoardLoad[]; value: string
   )
 }
 
-function TaskCard({ item, team, onAssign, onDone, onPostpone }: { item: BoardItem; team: BoardLoad[] | null; onAssign: (who: string) => void; onDone: () => void; onPostpone: (when: PostponeKey) => void }) {
+function TaskCard({ item, team, onAssign, onDone, onPostpone }: { item: BoardItem; team: BoardLoad[] | null; onAssign: (who: string) => void; onDone: () => void; onPostpone: (when: PostponeKey, reason?: string) => void }) {
   const { t, i18n } = useTranslation()
   const [moving, setMoving] = useState(false)
+  // A call put off is a decision with a reason; the time is picked first, then the reason, and the card moves on the second tap.
+  const [pendingWhen, setPendingWhen] = useState<PostponeKey | null>(null)
   const [assigning, setAssigning] = useState(false)
   const late = item.bucket === 'overdue'
   const Kind = item.kind === 'follow_up' ? PhoneCall : CheckSquare
@@ -202,7 +205,7 @@ function TaskCard({ item, team, onAssign, onDone, onPostpone }: { item: BoardIte
         }
         what={<span title={what || undefined} data-testid={urgent || hot ? 'board-flags' : undefined}>{what || t(`taskBoard.kind.${item.kind}`)}{hot && <Flame className="ms-1 inline size-3.5 text-[var(--color-danger)]" aria-label={t('taskBoard.hot')} />}</span>}
         decision={
-          item.lead ? <Link to={`/leads/${item.lead.id}`} title={heading} className="font-semibold hover:underline">{t(`taskBoard.decision.${item.bucket}`)}</Link> : <span className="font-semibold">{t(`taskBoard.decision.${item.bucket}`)}</span>
+          item.lead ? <Link to={`/leads/${item.lead.id}`} title={heading} className="inline-flex min-h-7 items-center font-semibold hover:underline">{t(`taskBoard.decision.${item.bucket}`)}</Link> : <span className="font-semibold">{t(`taskBoard.decision.${item.bucket}`)}</span>
         }
         foot={
           <>
@@ -222,7 +225,7 @@ function TaskCard({ item, team, onAssign, onDone, onPostpone }: { item: BoardIte
                 <UserRoundPlus className="size-4" aria-hidden />
               </button>
             )}
-            <button type="button" aria-pressed={moving} aria-label={t('taskBoard.postpone')} title={t('taskBoard.postpone')} data-testid="board-postpone" onClick={() => setMoving((v) => !v)}
+            <button type="button" aria-pressed={moving} aria-label={t('taskBoard.postpone')} title={t('taskBoard.postpone')} data-testid="board-postpone" onClick={() => { setMoving((v) => !v); setPendingWhen(null) }}
               className={cn('pressable grid size-9 place-items-center rounded-full', !(team && item.kind === 'task') && 'ms-auto', moving ? 'bg-[var(--brand-soft)] text-[var(--brand)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]')}>
               <AlarmClock className="size-4" aria-hidden />
             </button>
@@ -240,14 +243,27 @@ function TaskCard({ item, team, onAssign, onDone, onPostpone }: { item: BoardIte
                 options={team.map((p) => ({ key: p.id, label: p.name }))}
               />
             )}
-            {moving && (
+            {moving && !pendingWhen && (
               <OptionChips
                 className="w-full"
                 label={t('taskBoard.postpone')}
                 testId="board-postpone-times"
                 value=""
-                onChange={(when) => { setMoving(false); onPostpone(when as PostponeKey) }}
+                onChange={(when) => {
+                  if (item.kind === 'follow_up') { setPendingWhen(when as PostponeKey); return }
+                  setMoving(false); onPostpone(when as PostponeKey)
+                }}
                 options={POSTPONE.map((p) => ({ key: p, label: t(`taskBoard.when.${p}`) }))}
+              />
+            )}
+            {moving && pendingWhen && (
+              <OptionChips
+                className="w-full"
+                label={t('myDay.snooze.why')}
+                testId="board-postpone-reasons"
+                value=""
+                onChange={(reason) => { setMoving(false); setPendingWhen(null); onPostpone(pendingWhen, reason) }}
+                options={SNOOZE_REASONS.map((r) => ({ key: r, label: t(`myDay.snooze.reasons.${r}`) }))}
               />
             )}
           </>

@@ -2189,7 +2189,7 @@ export default {
   emailCampaigns: {
     title: 'Campaigns', name: 'Campaign name', template: 'Message', who: 'Who', source: 'Source', project: 'Project', delivery: { pending: 'Waiting', sent: 'Sent', delivered: 'Delivered', read: 'Opened', failed: 'Failed' }, save: 'Save as draft', empty: 'No campaigns yet',
     audience: '{{n}} leads', approve: 'Approve and send ({{n}})', cancel: 'Cancel', saved: 'Draft saved.', approved: 'Approved, sending has started.',
-    result: 'Sent {{sent}} · skipped {{skipped}}',
+    result: 'Sent {{sent}} · skipped {{skipped}}', held: 'Held: mail is not sending, retried automatically',
     state: { draft: 'Draft', approved: 'Approved', scheduled: 'Scheduled', sending: 'Sending', done: 'Done', cancelled: 'Cancelled', failed: 'Failed' },
     start: { label: 'Start', now: 'Now', evening: 'Today 6 PM', morning: 'Tomorrow 9 AM', pick: 'Pick a time' },
     approveLater: 'Approve and schedule ({{n}})', cancelSchedule: 'Cancel schedule', scheduledToast: 'Approved. It will start at the time you chose.',
@@ -3057,6 +3057,16 @@ export default {
     },
   },
 
+  briefings: {
+    tab: 'Today', risk: 'Who we may lose', today: 'Start with these today',
+    rulesNote: 'From the workspace rules over your own data, no AI model. Each number is the length of the list it opens.',
+    riskClear: 'Nobody is at risk right now.', todayClear: 'Your day is clear, nothing is due.',
+    metric: { hot_unassigned: 'Hot leads with no owner', no_reply_48h: 'No answer after two days', overdue: 'Follow-ups missed', reply_waiting: 'Wrote and are waiting for a reply', stalled: 'Stuck with no movement' },
+    role: { manager: 'Manager', sales: 'Sales rep' },
+    idle: '{{count}} days idle',
+    file: 'Propose an action', alreadyFiled: 'Proposed', filed: 'Proposal filed, it waits for a person to approve.',
+    open: 'Open the list ({{count}})', openLead: 'Open the lead', more: 'Showing {{shown}} of {{total}}',
+  },
   agentChat: {
     memory: 'Remembers about you', memoryHint: 'e.g. Keep figures short',
     title: 'Agents',
@@ -4393,6 +4403,7 @@ export default {
     rows: 'rows', done: 'Import complete', failedRows: 'Rows that failed', row: 'Row',
   },
   users: {
+    leavingBody: '{{count}} open leads are assigned to this person.', leavingHint: 'Open leads return to the unassigned pool to redistribute; won and lost ones keep their owner.', leavingRelease: 'Deactivate and release their leads', leavingKeep: 'Deactivate only',
     orphaned: 'Leads on a stopped account', orphanedBody: '{{count}} leads on a stopped account', orphanedDo: 'Reassign them', reassign: 'Reassign', idle: 'No leads', idleBody: 'Active with no leads', idleDo: 'Give them leads', expiredDo: 'Resend or cancel', winRate: 'Win rate',
     invited: 'Invited', step: { who: 'Who', access: 'Access', routing: 'Lead routing' },
     sortBy: 'Sort',
@@ -5024,6 +5035,8 @@ export default {
     perMonth: '{{price}} / month',
   },
   platformAdmin: {
+    readOnly: 'Read only',
+    activity: { label: 'Business', real_estate: 'Real estate (units, reservations)', general: 'General business' },
     svc: { health: { title: 'Platform health', live: 'Live', sandbox: 'Sandbox', lastSync: 'Last sync', tokenExpiry: 'Token expiry', rejected: 'Rejected signatures, 7 days', sending: 'Platform sending', sendingState: { ok: 'Healthy', degraded: 'Struggling', failing: 'Mail sign-in failing' }, sentFailed: '{{sent}} / {{failed}}', class: { sign_in: 'Sign-in failing on {{count}} connections', rate: 'Rate limit on {{count}} connections', network: 'Network failures on {{count}} connections', other: 'Unclassified error on {{count}} connections' }, platform: { meta: 'Meta', tiktok: 'TikTok', snapchat: 'Snapchat', google_ads: 'Google', linkedin: 'LinkedIn', x: 'X' } }, 
       noCheck: 'Not checked yet',       ready: 'Ready', blocked: 'Blocked', degraded: 'Degraded', workspaces: 'Connected workspaces', lastFailure: 'Last failure', fix: 'Open and fix',
       adsWhat: '{{connected}} workspaces connected, {{trouble}} need attention', adsNeed: '{{missing}} awaiting keys, {{review}} awaiting provider approval', adsTrouble: '{{count}} workspaces must reconnect',
@@ -5367,6 +5380,16 @@ export default {
     poweredBy: 'Powered by Mohtam', notFound: 'Page not found',
   },
   icmd: {
+    sync: {
+      last: 'Last successful read {{when}}', never: 'No read has succeeded yet', rows: '{{n}} records waiting',
+      reason: { read_late: 'The read is late', backoff: 'Paused after repeated failures', read_failed: 'The last read failed', signature_rejected: 'The platform’s notices are being refused (bad signature)', row_failures: 'Some records failed', other: 'The read is not current' },
+    },
+    receive: { none: 'Customer replies to email cannot come back: no mailbox is connected and no inbound address is set' },
+    sendDown: {
+      failed: '{{n}} messages failed and none has gone through since', holds: 'Stopped: {{rules}} automations · {{campaigns}} campaigns',
+      actor: { owner: 'Platform owner to fix', admin: 'Workspace admin to fix', rep: 'Rep to fix' },
+      group: { mail_credentials: 'Mail login is refused', whatsapp_not_connected: 'WhatsApp no longer accepts the connection', other: 'The channel cannot send' },
+    },
     title: 'Connections', channels: 'Channels', channel: 'Channel', reason: 'Reason', groupLabel: 'Channel type', details: 'Details', done: 'Done', awaitingReady: 'Waiting for the platform to be ready', waiting: { label: 'Platforms waiting for the owner’s keys', hint: 'The owner registers each platform app once; then the connect button appears' },
     noneInFilter: 'No channels match', syncDone: 'Fetched {{fetched}} · new {{created}} · duplicate {{duplicates}} · failed {{failed}}',
     tab: { channels: 'Channels', attribution: 'Attribution quality', feedback: 'Results to platforms' },

@@ -72,4 +72,16 @@ describe('ChannelBoard', () => {
 
     expect(screen.queryByTestId('caps-whatsapp')).toBeNull()
   })
+
+  it('renders an older connection (no category, no linked accounts, nothing ever counted) and a very large count without breaking', () => {
+    board([
+      channel({ key: 'google_ads', status: 'connected', tone: 'ok', rows_in: null, last_sync_at: null, last_event_at: null, next_run_at: null, linked_accounts: null }),
+      channel({ key: 'snapchat', status: 'connected', tone: 'ok', rows_in: 12_345_678, last_sync_at: '2020-01-01T00:00:00Z', failed: 0 }),
+    ])
+
+    expect(screen.queryByTestId('accounts-google_ads')).toBeNull()
+    expect(screen.getByTestId('last-google_ads').textContent).toContain('—')
+    expect(screen.getByTestId('integration-tile-snapchat-why').textContent).toMatch(/12|١٢/)
+    expect(screen.getByTestId('integration-tile-google_ads-why').textContent).not.toMatch(/(^|\s)0(\s|$)/)
+  })
 })

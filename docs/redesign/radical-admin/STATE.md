@@ -26,3 +26,6 @@ Tried 2026-12-25: backend seeded (leadflow:seed-e2e + e2e platform owner), vite 
 - PlatformUsageAndAuditBoardTest::test_a_company_user_gets_404_on_the_usage_board_and_the_trail
 - ServiceHealthBoardTest::test_a_company_user_gets_404_on_the_service_health_board
 - Cheap company id source for sweeps: GET /api/v1/super-admin/tenants (owner only).
+
+## Screenshots (taken 2026-12-25)
+`before-*.png` (develop at ea26db76) and `after-*.png` (this branch) at 390 and 1440 for /platform, services, usage, audit, apps, plans, settings, security, queues, support. Seeded e2e data (labelled fixtures). Page overflow check: no sideways scroll on any. Dev vite and system headless Chromium; one early run was discarded because port 5132 belonged to another agent's server. Not shown: company page (needs an id), plan edit sheet, quota sheet, confirm sheets (no interaction shots).

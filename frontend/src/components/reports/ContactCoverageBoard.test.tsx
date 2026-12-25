@@ -46,7 +46,7 @@ function mount() {
 describe('Contact coverage board', () => {
   it('shows 30% attempts, 20% successful contact and 70 never tried for the worked example', async () => {
     mount()
-    expect(await screen.findByTestId('coverage-chip-coverage')).toHaveTextContent('30')
+    expect(await screen.findByTestId('metric-cov-coverage')).toHaveTextContent('30')
     expect(screen.getByTestId('coverage-ring')).toHaveTextContent('20')
     expect(screen.getByTestId('coverage-legend-never')).toHaveTextContent('70')
     expect(screen.getByTestId('coverage-legend-reached')).toHaveTextContent('20')
@@ -56,7 +56,7 @@ describe('Contact coverage board', () => {
 
   it('shows a dash, not a zero, where there is no whole', async () => {
     mount()
-    expect(await screen.findByTestId('coverage-chip-followups')).toHaveTextContent('—')
+    expect(await screen.findByTestId('metric-cov-followups')).toHaveTextContent('—')
   })
 
   it('opens the list each part counts', async () => {

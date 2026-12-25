@@ -1,0 +1,60 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, screen } from '@testing-library/react'
+import i18n from '@/i18n'
+import { renderWithProviders } from '@/test/utils'
+import type { HubChannel } from '@/features/integrationHub'
+import { ChannelBoard } from './ChannelBoard'
+
+const channel = (over: Partial<HubChannel>): HubChannel => ({
+  key: 'meta', kind: 'lead_source', tone: 'ok', state: null, last_sync_at: null, last_event_at: null, next_run_at: null, rows_in: null, rows_out: null, failed: 0, error: null,
+  action: 'none', can_pause: false, paused: false, integration_id: null, status: 'connected', expires_at: null, backing_off_until: null, oauth_available: null, test_via: null, ...over,
+})
+
+function board(channels: HubChannel[], over: { manage?: boolean; onConnect?: () => void } = {}) {
+  return renderWithProviders(
+    <ChannelBoard channels={channels} failures={[]} manage={over.manage ?? true} busy={false} state="" onState={vi.fn()}
+      onAct={vi.fn()} onConnect={over.onConnect ?? vi.fn()} onOpen={vi.fn()} onFailures={vi.fn()} onPause={vi.fn()} />,
+  )
+}
+
+describe('ChannelBoard', () => {
+  beforeEach(async () => { await i18n.changeLanguage('ar') })
+
+  it('offers nothing to press where the platform app is not registered yet', () => {
+    board([channel({ key: 'tiktok', status: 'awaiting_credentials', tone: 'warn', action: 'connect', oauth_available: false })])
+
+    expect(screen.getByTestId('awaiting-tiktok')).toBeTruthy()
+    expect(screen.queryByTestId('action-tiktok')).toBeNull()
+  })
+
+  it('connects through the card’s one action', () => {
+    const onConnect = vi.fn()
+    board([channel({ key: 'tiktok', status: 'idle', tone: 'idle', action: 'connect', oauth_available: true })], { onConnect })
+
+    fireEvent.click(screen.getByTestId('action-tiktok'))
+    expect(onConnect).toHaveBeenCalledTimes(1)
+  })
+
+  it('says a connected channel with nothing received has received nothing', () => {
+    board([channel({ key: 'meta', rows_in: null })])
+
+    expect(screen.getByTestId('integration-tile-meta-why').textContent).toContain(i18n.t('icmd.happened.quiet'))
+  })
+
+  it('shows no numbers, no action and no details of an owner-only channel to someone who may not manage', () => {
+    board([channel({ key: 'whatsapp', status: 'idle', tone: 'idle', action: 'connect', rows_in: 9, last_sync_at: '2026-12-25T10:00:00Z' })], { manage: false })
+    const card = screen.getByTestId('integration-tile-whatsapp')
+
+    expect(screen.queryByTestId('action-whatsapp')).toBeNull()
+    expect(screen.queryByTestId('open-whatsapp')).toBeNull()
+    expect(card.textContent).toContain(i18n.t('icmd.need.ownerOnly'))
+    expect(screen.getByTestId('last-whatsapp').textContent).toContain('—')
+  })
+
+  it('filters by connection state from the ribbon, not a list', () => {
+    board([channel({ key: 'meta' }), channel({ key: 'tiktok', status: 'idle', tone: 'idle' })])
+
+    expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(2)
+    expect(document.querySelector('select')).toBeNull()
+  })
+})

@@ -3,7 +3,7 @@ import { act, render, screen } from '@testing-library/react'
 import i18n from '@/i18n'
 import { ApiError } from '@/lib/api'
 import { QueryPanel, STALL_MS } from './QueryPanel'
-import { CentreSummary } from './CentreSummary'
+import { AutomationBoard } from './AutomationBoard'
 import { healthTone } from '@/components/dashboard/OperationsHome'
 import type { AutomationSummary } from '@/features/automation'
 
@@ -58,7 +58,7 @@ describe('honest numbers', () => {
       funnel: [],
       workload: { share: null, automated: 0, human: 0, estimated_minutes: null, estimated_actions: 0, estimate: true },
     }
-    render(<CentreSummary data={data} onDrill={() => {}} />)
+    render(<AutomationBoard data={data} onDrill={() => {}} days={7} onDays={() => {}} />)
     expect(screen.getByTestId('workload-share').textContent).toBe('—')
     expect(screen.getByTestId('workload-minutes').textContent).toBe('—')
   })

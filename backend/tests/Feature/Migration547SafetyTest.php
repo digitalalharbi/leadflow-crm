@@ -140,12 +140,17 @@ class Migration547SafetyTest extends TestCase
         // Rows without a number never collide with each other.
         $this->assertTrue($row($pa1, null, $a['tenant']->id) && $row($pa1, null, $a['tenant']->id));
 
-        // The duplicate-finder's shape of query uses the new index (no sequential scan of 50k rows). The rows were loaded in this
-        // transaction, so autovacuum has not measured them: without statistics the planner guesses, and the test was flaky.
-        DB::statement('analyze leads');
-        $plan = collect(DB::select('explain select id from leads where tenant_id = ? and coalesce(project_id, 0) = ? and phone_normalized = ?', [$a['tenant']->id, $pa1, $someone]))->pluck('QUERY PLAN')->implode("\n");
+        // The duplicate-finder's shape of query uses the new index (no sequential scan of 50k rows). The plan is read on a copy of the
+        // same rows with the same index definition: an index built after rows were updated in the SAME transaction is marked
+        // `indcheckxmin` and PostgreSQL will not use it until that transaction ends, whatever the statistics say.
+        $definition = DB::scalar("select pg_get_indexdef('leads_tenant_project_phone_unique'::regclass)");
+        $columns = substr($definition, strpos($definition, 'USING btree'));
+        DB::statement('create temporary table leads_plan_probe as select id, tenant_id, project_id, phone_normalized from leads');
+        DB::statement('create unique index leads_plan_probe_unique on leads_plan_probe '.$columns);
+        DB::statement('analyze leads_plan_probe');
+        $plan = collect(DB::select('explain select id from leads_plan_probe where tenant_id = ? and coalesce(project_id, 0) = ? and phone_normalized = ?', [$a['tenant']->id, $pa1, $someone]))->pluck('QUERY PLAN')->implode("\n");
         $this->say('plan='.str_replace("\n", ' | ', $plan));
-        $this->assertStringContainsString('leads_tenant_project_phone_unique', $plan);
+        $this->assertStringContainsString('leads_plan_probe_unique', $plan);
 
         // The migration's down() refuses once one person has opportunities in two projects (it throws before touching anything).
         $migration = require base_path(self::MIGRATION);

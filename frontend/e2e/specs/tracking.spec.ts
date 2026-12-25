@@ -72,8 +72,8 @@ test.describe('Tracking links and attribution', () => {
 
     await authenticateAs(page, ALPHA.admin.email)
     await page.goto('/tracking')
-    await expect(page.getByTestId(`link-${token}-clicks`)).toContainText('1')
-    await expect(page.getByTestId('tk-clicks-value')).toContainText('1')
+    await expect(page.getByTestId(`link-${token}-what`)).toContainText('1')
+    await expect(page.getByTestId('trend-clicks-now')).toContainText('1')
 
     // Open it: the two things to copy, and the click it recorded, said as a mobile visit.
     await page.getByTestId(`open-link-${token}`).click()
@@ -123,10 +123,10 @@ test.describe('Tracking links and attribution', () => {
   test('a link can be switched off and then goes nowhere', async ({ page }) => {
     await authenticateAs(page, ALPHA.admin.email)
     await page.goto('/tracking')
-    await page.getByTestId(`open-link-${token}`).click()
-    await page.getByTestId('link-active-0').click()
-    await page.getByTestId('save-link').click()
-    await expect(page.getByTestId(`link-state-${token}`)).toContainText('متوقف')
+    // Pausing is asked twice: a stray tap must not darken a printed code.
+    await page.getByTestId(`toggle-link-${token}`).click()
+    await page.getByTestId(`confirm-toggle-${token}`).click()
+    await expect(page.getByTestId(`link-state-${token}`)).toContainText('موقوف')
 
     const api = await pwRequest.newContext({ baseURL: API_URL })
     expect((await api.get(`/t/${token}`, { maxRedirects: 0 })).status()).toBe(404)

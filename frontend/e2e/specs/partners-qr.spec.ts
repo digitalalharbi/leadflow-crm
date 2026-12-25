@@ -80,7 +80,7 @@ test.describe('Partners and QR codes', () => {
     await authenticateAs(page, ALPHA.broker.email)
     await page.goto('/tracking')
     await expect(page.getByTestId('link-list')).toContainText('رابط وسيط الدخول')
-    await expect(page.getByTestId('tk-revenue')).toHaveCount(0)
+    await expect(page.getByTestId('trend-revenue')).toHaveCount(0)
     // Analyses are not theirs: their links, and the codes printed from them — never health or attribution.
     await expect(page.getByTestId('tracking-tabs').getByRole('tab')).toHaveText(['الروابط', 'مركز QR'])
   })

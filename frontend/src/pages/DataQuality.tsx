@@ -1,12 +1,17 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, CheckCircle2, Plug, Wrench } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { FilterChips } from '@/components/boards/FilterChips'
+import { ProviderMark } from '@/components/integrations/ProviderMark'
+import { StateFlowCard, StateRibbon } from '@/components/status'
+import { BoardCard, ErrorState, PageHeader, SkeletonCards } from '@/components/ui'
+import type { ConnState } from '@/features/connState'
 import { fetchDataQuality, type QualityCheck } from '@/features/dataQuality'
+import { categoryOfRequest } from '@/features/integrationCommand'
 import { useApiError } from '@/hooks/useApiError'
 import { formatDateTime, formatNumber } from '@/lib/format'
-import { Badge, Card, CardBody, ErrorState, PageHeader, SkeletonCards } from '@/components/ui'
-import { cn } from '@/lib/cn'
 import { AttributionGapsBoard } from '@/components/quality/AttributionGapsBoard'
 import { RepairBoard } from '@/components/quality/RepairBoard'
 import { platformColor } from '@/components/charts'
@@ -26,6 +31,7 @@ import { platformColor } from '@/components/charts'
 export function DataQualityPage() {
   const { t, i18n } = useTranslation()
   const translateError = useApiError()
+  const [group, setGroup] = useState('')
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['data-quality'],
@@ -36,84 +42,90 @@ export function DataQualityPage() {
     return (
       <div className="space-y-6">
         <PageHeader title={t('dataQuality.title')} />
-        <ErrorState message={translateError(error)} onRetry={() => void refetch()} />
+        <ErrorState message={`${t(`icmd.cat.${categoryOfRequest(error)}`)} — ${translateError(error)}`} onRetry={() => void refetch()} />
       </div>
     )
   }
 
+  const checks = data?.checks ?? []
+  const groups = Array.from(new Set(checks.map((c) => c.group).filter((g): g is NonNullable<QualityCheck['group']> => Boolean(g))))
+  const shown = checks.filter((c) => group === '' || c.group === group)
+  const broken = checks.filter((c) => c.count > 0).length
+  const states = (data?.integrations ?? []).map((i) => (i.healthy ? 'connected' : 'error') as ConnState)
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
         title={t('dataQuality.title')}
-        subtitle={
-          data
-            ? data.total_issues === 0
-              ? t('dataQuality.allClear')
-              : t('dataQuality.issueCount', { count: data.total_issues })
-            : t('dataQuality.subtitle')
-        }
+        subtitle={data ? (data.total_issues === 0 ? t('dataQuality.allClear') : t('dataQuality.issueCount', { count: data.total_issues })) : undefined}
       />
+
+      {data && (
+        <section className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(12rem,100%),1fr))]" data-testid="quality-summary">
+          <div className="flex items-center gap-3 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)]">
+            <span className="grid size-11 shrink-0 place-items-center rounded-full" style={{ background: broken === 0 ? 'var(--brand-soft)' : 'color-mix(in srgb, var(--color-danger) 12%, transparent)', color: broken === 0 ? 'var(--brand)' : 'var(--color-danger)' }}>
+              {broken === 0 ? <CheckCircle2 className="size-5" aria-hidden /> : <AlertTriangle className="size-5" aria-hidden />}
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[1.5rem] font-extrabold tabular-nums leading-tight" data-testid="quality-broken">{broken}/{checks.length}</span>
+              <span className="block truncate text-[0.8125rem] text-[var(--color-ink-muted)]">{t('dataQuality.checksBroken')}</span>
+            </span>
+          </div>
+          <div className="flex items-center gap-3 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)]">
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]"><Plug className="size-5" aria-hidden /></span>
+            <span className="min-w-0">
+              <span className="block text-[1.5rem] font-extrabold tabular-nums leading-tight">{data.total_leads === 0 ? '—' : formatNumber(data.total_leads, i18n.language)}</span>
+              <span className="block truncate text-[0.8125rem] text-[var(--color-ink-muted)]">{t('dataQuality.leadsChecked')}</span>
+            </span>
+          </div>
+          <div className="min-w-0 sm:col-span-2">
+            <StateRibbon states={states} value="" onChange={() => undefined} testId="quality-sources-ribbon" />
+          </div>
+        </section>
+      )}
 
       <RepairBoard />
       <AttributionGapsBoard />
+
+      {groups.length > 1 && (
+        <FilterChips label={t('dataQuality.group')} allLabel={t('common.all')} value={group} onChange={setGroup} testId="quality-group"
+          options={groups.map((g) => ({ key: g, label: `${t(`dataQuality.groupName.${g}`)} · ${checks.filter((c) => c.group === g && c.count > 0).length}` }))} />
+      )}
 
       {isLoading ? (
         <SkeletonCards count={6} />
       ) : (
         <>
-          <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="quality-checks">
-            {data?.checks.map((check) => (
+          <section className="grid auto-rows-fr gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(19rem,100%),1fr))]" data-testid="quality-checks">
+            {shown.map((check) => (
               <QualityCard key={check.key} check={check} total={data?.total_leads ?? 0} />
             ))}
           </section>
 
-          <section className="space-y-3">
-            <h2 className="t-h3 flex items-center gap-2">
-              <Plug className="size-4" aria-hidden />
-              {t('dataQuality.integrations')}
-            </h2>
-            {/*
-              A broken connection does not announce itself: leads simply stop
-              arriving, and a quiet morning looks exactly like a slow one.
-            */}
-            {data && data.integrations.length === 0 ? (
-              <p className="t-caption">{t('dataQuality.noIntegrations')}</p>
-            ) : (
-              <div className="space-y-2" data-testid="integration-health">
-                {data?.integrations.map((integration) => (
-                  <Card key={integration.id}>
-                    <CardBody className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="t-body font-medium">{integration.name}</span>
-                          <Badge tone={integration.healthy ? 'success' : 'danger'}>
-                            {t(`dataQuality.status.${integration.status}`, {
-                              defaultValue: integration.status,
-                            })}
-                          </Badge>
-                        </div>
-                        <p className="t-caption">
-                          {integration.last_synced_at
-                            ? t('dataQuality.lastSync', {
-                                when: formatDateTime(integration.last_synced_at, i18n.language),
-                              })
-                            : t('dataQuality.neverSynced')}
-                        </p>
-                        {integration.last_error && (
-                          <p className="t-caption text-[var(--color-danger)]">
-                            {integration.last_error}
-                          </p>
-                        )}
-                      </div>
-                      <Link to="/integrations" className="t-caption hover:underline">
-                        {t('dataQuality.openIntegration')}
-                      </Link>
-                    </CardBody>
-                  </Card>
+          {/*
+            A broken connection does not announce itself: leads simply stop
+            arriving, and a quiet morning looks exactly like a slow one.
+          */}
+          {data && data.integrations.length > 0 && (
+            <section className="space-y-2" data-testid="integration-health">
+              <h2 className="t-h3 flex items-center gap-2"><Plug className="size-4" aria-hidden />{t('dataQuality.integrations')}</h2>
+              <ul className="grid auto-rows-fr gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(19rem,100%),1fr))]">
+                {data.integrations.map((integration) => (
+                  <StateFlowCard
+                    key={integration.id}
+                    state={integration.healthy ? 'connected' : 'error'}
+                    mark={<ProviderMark provider={integration.provider} />}
+                    title={integration.name}
+                    happened={{
+                      text: integration.last_synced_at ? t('dataQuality.lastSync', { when: formatDateTime(integration.last_synced_at, i18n.language) }) : t('dataQuality.neverSynced'),
+                    }}
+                    required={integration.healthy ? undefined : { text: integration.last_error ?? t(`dataQuality.status.${integration.status}`, { defaultValue: integration.status }) }}
+                    foot={<Link to="/integrations" className="pressable text-[0.875rem] font-semibold text-[var(--brand)]">{t('dataQuality.openIntegration')}</Link>}
+                  />
                 ))}
-              </div>
-            )}
-          </section>
+              </ul>
+            </section>
+          )}
         </>
       )}
     </div>
@@ -128,68 +140,38 @@ function QualityCard({ check, total: leadTotal }: { check: QualityCheck; total: 
   const total = check.total ?? leadTotal
   const target = check.fix?.kind === 'integrations' && check.fix.to ? check.fix.to : `/leads?${query}`
   const unit = check.fix?.kind === 'integrations' ? 'sources' : 'leads'
+  // The share, not only the count: ten leads with no campaign is a quarter of a small workspace and a rounding error in a large one.
+  const share = total > 0 ? (check.count / total) * 100 : null
 
-  /*
-   * The share, not only the count.
-   *
-   * Ten leads with no campaign is a quarter of a small workspace and a
-   * rounding error in a large one, and this card showed the same "10" either
-   * way. The bar is the fastest read of "is this worth my afternoon"; the
-   * figures beside it are there because a bar two pixels wide is not a number.
-   */
-  const share = total > 0 ? (check.count / total) * 100 : 0
-
-  const body = (
-    <CardBody className="space-y-2.5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="space-y-1">
-          <p className="t-body font-medium">{t(`dataQuality.check.${check.key}`)}</p>
-          <p className="t-caption">{t(`dataQuality.why.${check.key}`)}</p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {/*
-            The count is addressable on its own. The card now also carries the
-            share, and a test reading the whole card for the first run of digits
-            read "10" and "10 عملاء من 43" as 1010 — the same way the dashboard
-            tile glued its figure to its change percentage.
-          */}
-          <span
-            className={cn('t-h3 tabular-nums', !clean && 'text-[var(--color-danger)]')}
-            data-testid={`check-${check.key}-count`}
-          >
-            {check.count}
-          </span>
-          {clean ? (
-            <CheckCircle2 className="size-4 text-[var(--color-status-won)]" aria-hidden />
-          ) : (
-            <AlertTriangle className="size-4 text-[var(--color-danger)]" aria-hidden />
+  const card = (
+    <BoardCard
+      testId={`check-${check.key}-card`}
+      tone={clean ? 'good' : 'bad'}
+      icon={clean ? CheckCircle2 : AlertTriangle}
+      title={t(`dataQuality.check.${check.key}`)}
+      /*
+        The count is addressable on its own: a test reading the whole card for the first run of digits read "10" and
+        "10 عملاء من 43" as 1010 once.
+      */
+      figure={<span data-testid={`check-${check.key}-count`}>{check.count}</span>}
+      share={clean ? null : share}
+      what={clean ? t('dataQuality.allClear') : (
+        <span className="flex min-w-0 flex-col gap-1">
+          <span title={t(`dataQuality.why.${check.key}`)}>{t(`dataQuality.why.${check.key}`)}</span>
+          {share !== null && (
+            <span className="tabular-nums text-[var(--color-ink-subtle)]">
+              {t(unit === 'sources' ? 'dataQuality.shareOfSources' : 'dataQuality.shareOfLeads', { count: check.count, total: formatNumber(total, i18n.language), percent: share >= 1 ? Math.round(share) : share.toFixed(1) })}
+            </span>
           )}
-        </div>
-      </div>
-
-      {!clean && total > 0 && (
-        <div className="space-y-1">
-          <div className="h-1.5 overflow-hidden rounded-full bg-[var(--color-surface-sunken)]">
-            <div
-              data-chart-mark
-              className="h-full rounded-full bg-[var(--color-danger)]"
-              // A sliver still has to be visible: a problem affecting one lead
-              // in four hundred is small, not absent.
-              style={{ width: `${Math.max(share, 1.5)}%` }}
-            />
-          </div>
-          <p className="t-caption">
-            {t(unit === 'sources' ? 'dataQuality.shareOfSources' : 'dataQuality.shareOfLeads', {
-              count: check.count,
-              total: formatNumber(total, i18n.language),
-              percent: share >= 1 ? Math.round(share) : share.toFixed(1),
-            })}
-          </p>
-        </div>
+        </span>
       )}
-
-      {!clean && check.breakdown && check.breakdown.length > 0 && (
-        <ul className="flex min-w-0 flex-wrap gap-1" data-testid={`check-${check.key}-breakdown`}>
+      whatIcon={clean ? CheckCircle2 : AlertTriangle}
+      decision={clean ? '—' : check.fix ? (
+        <span data-testid={`check-${check.key}-fix`} data-fix={check.fix.kind} className="font-semibold text-[var(--brand)]">{t(`dataQuality.fix.${check.key}`)}</span>
+      ) : '—'}
+      decisionIcon={clean ? undefined : Wrench}
+      foot={!clean && check.breakdown && check.breakdown.length > 0 ? (
+        <ul className="flex min-w-0 flex-wrap gap-1 font-normal" data-testid={`check-${check.key}-breakdown`}>
           {check.breakdown.map((row) => (
             <li key={row.key} className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-[var(--color-chrome-fill)] px-2 py-0.5 text-[0.8125rem]" title={row.label ?? row.key}>
               <span className="size-2 shrink-0 rounded-full" style={{ background: platformColor(row.provider ?? row.key) }} aria-hidden />
@@ -199,28 +181,14 @@ function QualityCard({ check, total: leadTotal }: { check: QualityCheck; total: 
             </li>
           ))}
         </ul>
-      )}
-
-      {!clean && check.fix && (
-        <p className="flex items-center gap-1.5 text-[0.8125rem] font-medium text-[var(--brand)]" data-testid={`check-${check.key}-fix`} data-fix={check.fix.kind}>
-          <Wrench className="size-3.5 shrink-0" aria-hidden />
-          <span className="truncate">{t(`dataQuality.fix.${check.key}`)}</span>
-        </p>
-      )}
-    </CardBody>
+      ) : undefined}
+    />
   )
 
-  // Nothing wrong means nothing to open. A link to an empty list is a dead end
-  // dressed up as an action.
-  if (clean) {
-    return <Card data-testid={`check-${check.key}`}>{body}</Card>
-  }
+  // Nothing wrong means nothing to open: a link to an empty list is a dead end dressed up as an action.
+  if (clean) return <div data-testid={`check-${check.key}`} className="min-w-0">{card}</div>
 
-  return (
-    <Link to={target} data-testid={`check-${check.key}`} className="block">
-      <Card className="h-full transition hover:border-[var(--color-border-strong)]">{body}</Card>
-    </Link>
-  )
+  return <Link to={target} data-testid={`check-${check.key}`} className="block min-w-0 transition hover:opacity-95">{card}</Link>
 }
 
 /** How long a source has been quiet, in the largest whole unit: never a bare number of minutes. */

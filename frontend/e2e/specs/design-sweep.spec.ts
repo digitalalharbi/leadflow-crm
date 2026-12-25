@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import { apiGet, apiLogin } from '../fixtures/api'
 import { ALPHA, PASSWORD } from '../fixtures/data'
-import { authenticateAs } from '../fixtures/pages'
-import { PARAM_ROUTES, PUBLIC_ROUTES, WORKSPACE_ROUTES } from '../fixtures/routes'
-import { resetFixtures } from '../fixtures/seed'
+import { authenticateAs, authenticateAsPlatform } from '../fixtures/pages'
+import { PARAM_ROUTES, PLATFORM_ROUTES, PUBLIC_ROUTES, WORKSPACE_ROUTES } from '../fixtures/routes'
+import { ensurePlatformOwner, resetFixtures } from '../fixtures/seed'
 
 /**
  * The design sweep: every route of the router, at 320, 390, 768 and 1440, in light and dark, right-to-left and
@@ -140,6 +140,28 @@ test.describe(`Design sweep ${THEME}/${LOCALE}`, () => {
         try { await sweep(page, path, width) } catch (error) { failures.push(`${path}: ${(error as Error).message.split('\n').slice(0, 3).join(' | ')}`) }
       }
       expect(failures, `${failures.length} of ${routes.length} routes failed at ${width}px`).toEqual([])
+    })
+  }
+})
+
+test.describe(`Design sweep, owner console ${THEME}/${LOCALE}`, () => {
+  const OWNER = 'owner@e2e-sweep.test'
+
+  test.beforeAll(() => {
+    resetFixtures()
+    ensurePlatformOwner(OWNER, PASSWORD)
+  })
+
+  for (const width of WIDTHS) {
+    test(`platform console at ${width}px`, async ({ page }) => {
+      test.setTimeout(10 * 60_000)
+      await prepare(page)
+      await authenticateAsPlatform(page, OWNER)
+      const failures: string[] = []
+      for (const path of PLATFORM_ROUTES) {
+        try { await sweep(page, path, width) } catch (error) { failures.push(`${path}: ${(error as Error).message.split('\n').slice(0, 3).join(' | ')}`) }
+      }
+      expect(failures, `${failures.length} of ${PLATFORM_ROUTES.length} platform routes failed at ${width}px`).toEqual([])
     })
   }
 })

@@ -1,5 +1,5 @@
 import {
-  FileUp, Megaphone, MessageCircle, Search, Share2, Table2, Webhook,
+  FileUp, Inbox, LayoutTemplate, Mail, Megaphone, MessageCircle, Phone, Search, Send, Share2, Table2, Webhook,
 } from 'lucide-react'
 import { platformColor } from '@/components/charts'
 import { cn } from '@/lib/cn'
@@ -34,6 +34,12 @@ const ICON = {
   generic_webhook: Webhook,
   webhook: Webhook,
   csv_import: FileUp,
+  x: Share2,
+  email: Mail,
+  mailbox: Inbox,
+  calls: Phone,
+  landing_form: LayoutTemplate,
+  webhook_out: Send,
 } as const
 
 export function ProviderMark({

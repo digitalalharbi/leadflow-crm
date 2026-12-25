@@ -17,7 +17,7 @@ const SKIP = ''
  * arrived, or by its id), say which answer is which, try it on a sample, and switch it on. Nothing is saved until the last step, and
  * the sample test writes nothing.
  */
-export function ConnectFormDialog({ projectId, onClose, initial }: { projectId: string; onClose: () => void; initial?: { provider: string; form_ref: string; form_name?: string | null } }) {
+export function ConnectFormDialog({ projectId, onClose, initial, embedded = false, lockProvider = false }: { projectId: string; onClose: () => void; initial?: { provider: string; form_ref: string; form_name?: string | null }; /** Drawn in place (a step of a wizard) instead of in a dialog of its own. */ embedded?: boolean; lockProvider?: boolean }) {
   const { t, i18n } = useTranslation()
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
@@ -87,16 +87,12 @@ export function ConnectFormDialog({ projectId, onClose, initial }: { projectId: 
   })
   const withIdentity = Object.values(map).some((v) => v === 'phone' || v === 'email')
 
-  return (
-    <Modal
-      open
-      onClose={onClose}
-      title={t('hub.sources.types.platform_form')}
-      footer={<><Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button><Button loading={save.isPending} disabled={!formRef.trim() || blocked || !withIdentity} onClick={() => save.mutate()} data-testid="platform-activate">{t('hub.sources.activate')}</Button></>}
-    >
+  const footer = <><Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button><Button loading={save.isPending} disabled={!formRef.trim() || blocked || !withIdentity} onClick={() => save.mutate()} data-testid="platform-activate">{t('hub.sources.activate')}</Button></>
+
+  const content = (
       <div className="space-y-4" data-testid="connect-form">
-        <OptionChips label={t('hub.sources.platform')} testId="platform-provider" value={provider} onChange={(p) => { setProvider(p); setFormRef(''); setFormName(''); setMap({}); setResult(null) }}
-          options={LEAD_FORM_PROVIDERS.map((p) => ({ key: p, label: t(`hub.sources.providers.${p}`) }))} />
+        {!lockProvider && <OptionChips label={t('hub.sources.platform')} testId="platform-provider" value={provider} onChange={(p) => { setProvider(p); setFormRef(''); setFormName(''); setMap({}); setResult(null) }}
+          options={LEAD_FORM_PROVIDERS.map((p) => ({ key: p, label: t(`hub.sources.providers.${p}`) }))} />}
 
         <section className="space-y-2" aria-label={t('hub.sources.connect.pickForm')}>
           <p className="t-label flex items-center gap-1.5">{t('hub.sources.connect.pickForm')}
@@ -160,8 +156,11 @@ export function ConnectFormDialog({ projectId, onClose, initial }: { projectId: 
           </section>
         )}
       </div>
-    </Modal>
   )
+
+  if (embedded) return <div className="space-y-3">{content}<div className="flex justify-end gap-2" data-testid="connect-form-foot">{footer}</div></div>
+
+  return <Modal open onClose={onClose} title={t('hub.sources.types.platform_form')} footer={footer}>{content}</Modal>
 }
 
 function PreviewResult({ result }: { result: MappingPreview }) {

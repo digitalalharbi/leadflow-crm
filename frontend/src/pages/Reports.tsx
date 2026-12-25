@@ -41,6 +41,17 @@ import {
 import type { DashboardData, Project, Ref } from '@/types/api'
 import { cn } from '@/lib/cn'
 
+/** The views, grouped by the question they answer. A group with one view is its own pill. */
+export const TAB_GROUPS = [
+  { id: 'summary', tabs: ['overview', 'weekly'] },
+  { id: 'performance', tabs: ['decision', 'drivers', 'marketing'] },
+  { id: 'sources', tabs: ['platforms', 'campaigns'] },
+  { id: 'sales', tabs: ['quality', 'intel', 'lost'] },
+  { id: 'team', tabs: ['team'] },
+  { id: 'real_estate', tabs: ['real_estate'] },
+  { id: 'share', tabs: ['share'] },
+] as const
+
 const TABS = ['overview', 'decision', 'real_estate', 'intel', 'marketing', 'quality', 'campaigns', 'platforms', 'team', 'lost', 'drivers', 'weekly', 'share'] as const
 type Tab = (typeof TABS)[number]
 
@@ -67,7 +78,11 @@ export function ReportsPage() {
   const templates = useQuery({ queryKey: ['projects-lite'], queryFn: fetchProjects, staleTime: 60_000 })
   const hasRealEstate = (templates.data ?? []).some((p) => p.sales_template === 'real_estate')
   const visibleTabs = TABS.filter((key) => (advanced || !ADVANCED.includes(key)) && (key !== 'real_estate' || hasRealEstate))
+  const groups = TAB_GROUPS
+    .map((g) => ({ id: g.id, tabs: (g.tabs as readonly Tab[]).filter((key) => visibleTabs.includes(key)) }))
+    .filter((g) => g.tabs.length > 0)
   const [tab, setTab] = useState<Tab>(() => (visibleTabs as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'overview')
+  const group = groups.find((g) => g.tabs.includes(tab))
   // The same period the dashboard opens on, so the two screens count the same leads until somebody chooses otherwise.
   const [dateFrom, setDateFrom] = useState(() => defaultPeriod().from)
   const [dateTo, setDateTo] = useState(() => defaultPeriod().to)
@@ -161,27 +176,45 @@ export function ReportsPage() {
       <InsightStrip />
 
       <Card className="mb-4 overflow-hidden">
-        {/* One filter set for every tab, so switching keeps the period. */}
+        {/* Seven places, not thirteen tabs: a group is one question, its chips are the views of it. One filter set under both. */}
         <div className="flex flex-wrap items-center gap-1 border-b border-[var(--color-line)] p-2" data-testid="report-tabs">
-          {visibleTabs.map((key) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setTab(key)}
-              data-testid={`tab-${key}`}
-              aria-current={tab === key}
-              className={cn(
-                'rounded-[var(--radius-control)] px-3 py-1.5 text-[0.9375rem] font-medium whitespace-nowrap',
-                'transition-colors',
-                tab === key
-                  ? 'bg-[var(--brand-soft)] text-[var(--brand)]'
-                  : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)]',
-              )}
-            >
-              {t(`reports.tabs.${key}`)}
-            </button>
-          ))}
+          {groups.map((g) => {
+            const active = g.id === group?.id
+            const single = g.tabs.length === 1
+
+            return (
+              <button
+                key={g.id}
+                type="button"
+                onClick={() => setTab(active ? tab : g.tabs[0])}
+                data-testid={single ? `tab-${g.tabs[0]}` : `group-${g.id}`}
+                aria-current={active}
+                className={cn(
+                  'rounded-full px-3 py-1.5 text-[0.9375rem] font-medium whitespace-nowrap transition-colors',
+                  active ? 'bg-[var(--brand-soft)] text-[var(--brand)]' : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)]',
+                )}
+              >
+                {t(single ? `reports.tabs.${g.tabs[0]}` : `reports.groups.${g.id}`)}
+              </button>
+            )
+          })}
         </div>
+        {group && group.tabs.length > 1 && (
+          <div className="flex flex-wrap items-center gap-1 border-b border-[var(--color-line)] px-2 py-1.5" data-testid="report-subtabs">
+            {group.tabs.map((key) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setTab(key)}
+                data-testid={`tab-${key}`}
+                aria-current={tab === key}
+                className={cn('pressable rounded-full px-2.5 py-0.5 text-[0.875rem] font-semibold whitespace-nowrap', tab === key ? 'bg-[var(--brand)] text-[var(--brand-ink)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]')}
+              >
+                {t(`reports.tabs.${key}`)}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className={cn('space-y-2 bg-[var(--color-surface-muted)] p-3', tab === 'share' && 'hidden')} data-testid="report-filters">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

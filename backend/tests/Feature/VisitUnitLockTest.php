@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Domain\Visits\VisitWorkflow;
+use App\Models\Appointment;
 use App\Models\Lead;
 use App\Models\Project;
 use App\Models\Property;
+use Illuminate\Database\Connection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +21,7 @@ class VisitUnitLockTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function otherConnection(): \Illuminate\Database\Connection
+    private function otherConnection(): Connection
     {
         Config::set('database.connections.visit_lock_probe', Config::get('database.connections.'.Config::get('database.default')));
         DB::purge('visit_lock_probe');
@@ -27,7 +29,7 @@ class VisitUnitLockTest extends TestCase
         return DB::connection('visit_lock_probe');
     }
 
-    private function tryLock(\Illuminate\Database\Connection $other, int $namespace, int $key): bool
+    private function tryLock(Connection $other, int $namespace, int $key): bool
     {
         return (bool) $other->selectOne('select pg_try_advisory_xact_lock(?, ?) as got', [$namespace, $key])->got;
     }
@@ -77,6 +79,6 @@ class VisitUnitLockTest extends TestCase
         $this->actingAs($b['admin'])->postJson('/api/v1/appointments', ['lead_id' => $leadB()->uuid, 'scheduled_at' => $at, 'property_id' => $unitB->uuid])->assertCreated();
         // And a unit of A is not found by B at all: it resolves to no unit, so B's visit neither collides with A's nor holds it.
         $this->actingAs($b['admin'])->postJson('/api/v1/appointments', ['lead_id' => $leadB()->uuid, 'scheduled_at' => now()->addDays(5)->startOfHour()->toIso8601String(), 'property_id' => $unitA->uuid])->assertCreated();
-        $this->assertSame(0, $this->asTenant($a['tenant'], fn () => \App\Models\Appointment::where('property_id', $unitA->id)->where('scheduled_at', '>', now()->addDays(4))->count()));
+        $this->assertSame(0, $this->asTenant($a['tenant'], fn () => Appointment::where('property_id', $unitA->id)->where('scheduled_at', '>', now()->addDays(4))->count()));
     }
 }

@@ -87,7 +87,35 @@ class InboxController extends Controller
             'where' => ['open' => $tally(['where' => 'open']), 'snoozed' => $tally(['where' => 'snoozed']), 'closed' => $tally(['where' => 'closed'])],
             'channel' => ['all' => $tally(['channel' => 'all']), 'whatsapp' => $tally(['channel' => 'whatsapp']), 'email' => $tally(['channel' => 'email'])],
             'who' => ['all' => $tally(['who' => 'all']), 'mine' => $tally(['who' => 'mine']), 'unassigned' => $tally(['who' => 'unassigned'])],
+            'owners' => $this->owners($request),
         ]);
+    }
+
+    /**
+     * Who owns the conversations this user may see, with how many each owns (project and period held as chosen, the
+     * owner filter itself left out so every name stays pickable). Managers only; a rep already sees just their own.
+     *
+     * @return list<array{id: string, name: string, n: int}>
+     */
+    private function owners(Request $request): array
+    {
+        if (! $request->user()->seesAllLeads()) {
+            return [];
+        }
+
+        $leadIds = $this->base($request, null, null, false)->select('lead_messages.lead_id');
+
+        return Lead::query()
+            ->whereIn('id', $leadIds)
+            ->whereNotNull('assigned_to')
+            ->with('assignee:id,uuid,name')
+            ->get(['id', 'assigned_to'])
+            ->groupBy('assigned_to')
+            ->map(fn ($rows) => ['id' => $rows->first()->assignee?->uuid, 'name' => (string) $rows->first()->assignee?->name, 'n' => $rows->count()])
+            ->filter(fn ($o) => $o['id'] !== null)
+            ->sortByDesc('n')
+            ->values()
+            ->all();
     }
 
     /** A customer's message that has waited past the same limit the centre's late card uses: the service level, breached. */
@@ -214,7 +242,7 @@ class InboxController extends Controller
     }
 
     /** One row per person: the latest message of each lead this user may see, before any state filter. */
-    private function base(Request $request, ?bool $mine = null, ?bool $unassigned = null)
+    private function base(Request $request, ?bool $mine = null, ?bool $unassigned = null, bool $withOwner = true)
     {
         // Same rule as a lead's own conversation: a window for outsiders is not the conversations.
         abort_if($request->user()->isExternal(), 403, 'Your role does not include this.');
@@ -229,6 +257,11 @@ class InboxController extends Controller
         // A project and a period narrow the whole screen, counts included: every chip reads the same base.
         if (is_string($project = $request->input('project')) && preg_match('/^[0-9a-f-]{36}$/i', $project)) {
             $query->whereHas('lead.project', fn ($p) => $p->where('uuid', $project));
+        }
+
+        // One colleague's conversations; an unknown or foreign id lists nothing, never everyone's.
+        if ($withOwner && is_string($owner = $request->input('owner')) && preg_match('/^[0-9a-f-]{36}$/i', $owner)) {
+            $query->whereHas('lead.assignee', fn ($a) => $a->where('uuid', $owner));
         }
 
         if (in_array($days = (int) $request->input('period'), [7, 30, 90], true)) {

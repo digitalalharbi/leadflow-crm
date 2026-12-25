@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Badge, Card, CardBody, CardHeader, ErrorState, Skeleton, Table, TableWrap, Td, Th, Tr } from '@/components/ui'
+import { Check, CreditCard, Gauge, Minus } from 'lucide-react'
+import { cn } from '@/lib/cn'
+import { Badge, BoardCard, BoardGrid, Card, CardBody, CardHeader, ErrorState, Skeleton, StatusMark, Table, TableWrap, Td, Th, Tr } from '@/components/ui'
 import { apiGet } from '@/lib/api'
 import { formatCurrency, formatDate, formatNumber } from '@/lib/format'
 import { useAuth } from '@/stores/auth'
@@ -94,10 +96,12 @@ export function BillingPanel() {
       {sub.usage && (
         <Card>
           <CardHeader title={t('billing.usage')} />
-          <CardBody className="grid gap-3 sm:grid-cols-2">
-            {(Object.entries(sub.usage) as [keyof NonNullable<Subscription['usage']>, UsageMeter][]).map(([key, meter]) => (
-              <Meter key={key} testId={`usage-${key}`} label={t(`billing.meters.${key}`)} meter={meter} lang={lang} unlimited={t('billing.unlimited')} />
-            ))}
+          <CardBody>
+            <BoardGrid fill min="14rem">
+              {(Object.entries(sub.usage) as [keyof NonNullable<Subscription['usage']>, UsageMeter][]).map(([key, meter]) => (
+                <Meter key={key} testId={`usage-${key}`} label={t(`billing.meters.${key}`)} meter={meter} lang={lang} unlimited={t('billing.unlimited')} />
+              ))}
+            </BoardGrid>
           </CardBody>
         </Card>
       )}
@@ -105,13 +109,14 @@ export function BillingPanel() {
       <Card>
         <CardHeader title={t('billing.included')} />
         <CardBody>
-          <ul className="grid gap-2 sm:grid-cols-2" data-testid="billing-features">
+          <ul className="flex flex-wrap gap-1.5" data-testid="billing-features">
             {(Object.keys(FEATURE_ORDER) as Feature[]).map((feature) => {
               const on = sub.features.includes(feature)
 
               return (
-                <li key={feature} data-feature={feature} data-on={on} className={on ? 'text-[var(--color-ink)]' : 'text-[var(--color-ink-subtle)] line-through decoration-1'}>
-                  {on ? '✓ ' : '— '}{t(`billing.features.${feature}`)}
+                <li key={feature} data-feature={feature} data-on={on} className={cn('inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.875rem] font-semibold', on ? 'bg-[var(--brand-soft)] text-[var(--brand-text)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-subtle)] line-through decoration-1')}>
+                  <StatusMark tone={on ? 'good' : 'neutral'} icon={on ? Check : Minus} label={on ? t('billing.included') : t('billing.unlimited')} />
+                  <span className="truncate">{t(`billing.features.${feature}`)}</span>
                 </li>
               )
             })}
@@ -148,21 +153,22 @@ export function BillingPanel() {
 
       <Card>
         <CardHeader title={t('billing.plans')} description={t('billing.plansHint')} />
-        <CardBody className="grid gap-3 md:grid-cols-2">
-          {data.plans.map((plan) => (
-            <div key={plan.id} className="rounded-[var(--radius-md)] border border-[var(--color-line)] p-3" data-testid={`catalogue-${plan.key}`}>
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold">{plan.name}</span>
-                {sub.plan?.key === plan.key && <Badge tone="success">{t('billing.current')}</Badge>}
-              </div>
-              <p className="mt-1 text-[0.9375rem]">
-                {plan.is_priced && plan.price_monthly !== null
-                  ? t('billing.perMonth', { price: formatCurrency(Number(plan.price_monthly), plan.currency, lang) })
-                  : t('billing.priceOnRequest')}
-              </p>
-              <p className="text-[0.875rem] text-[var(--color-ink-muted)]">{t('billing.seatsIncluded', { count: plan.included_seats })}</p>
-            </div>
-          ))}
+        <CardBody>
+          <BoardGrid fill min="14rem">
+            {data.plans.map((plan) => (
+              <BoardCard
+                key={plan.id}
+                testId={`catalogue-${plan.key}`}
+                active={sub.plan?.key === plan.key}
+                tone={sub.plan?.key === plan.key ? 'good' : 'neutral'}
+                icon={CreditCard}
+                title={plan.name}
+                badge={sub.plan?.key === plan.key ? <Badge tone="success">{t('billing.current')}</Badge> : undefined}
+                subtitle={t('billing.seatsIncluded', { count: plan.included_seats })}
+                figure={plan.is_priced && plan.price_monthly !== null ? t('billing.perMonth', { price: formatCurrency(Number(plan.price_monthly), plan.currency, lang) }) : t('billing.priceOnRequest')}
+              />
+            ))}
+          </BoardGrid>
         </CardBody>
       </Card>
     </div>
@@ -184,21 +190,17 @@ function Line({ label, value }: { label: string; value: React.ReactNode }) {
 }
 
 function Meter({ label, meter, lang, unlimited, testId }: { label: string; meter: UsageMeter; lang: string; unlimited: string; testId: string }) {
-  const share = meter.limit ? Math.min(100, Math.round((meter.used / meter.limit) * 100)) : 0
+  const share = meter.limit ? Math.min(100, Math.round((meter.used / meter.limit) * 100)) : null
 
   return (
-    <div data-testid={testId} data-alert={meter.alert} data-over={meter.over}>
-      <div className="flex items-baseline justify-between gap-2 text-[0.9375rem]">
-        <span>{label}</span>
-        <span className="tabular-nums font-medium">
-          {formatNumber(meter.used, lang)} / {meter.limit === null ? unlimited : formatNumber(meter.limit, lang)}
-        </span>
-      </div>
-      {meter.limit !== null && (
-        <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[var(--color-surface-sunken)]" aria-hidden>
-          <div className="h-full rounded-full" style={{ width: `${share}%`, background: meter.over ? 'var(--color-danger)' : meter.alert ? 'var(--color-warning)' : 'var(--brand)' }} />
-        </div>
-      )}
-    </div>
+    <BoardCard
+      testId={testId}
+      attrs={{ 'data-alert': String(meter.alert), 'data-over': String(meter.over) }}
+      tone={meter.over ? 'bad' : meter.alert ? 'warn' : 'brand'}
+      icon={Gauge}
+      title={label}
+      figure={<span className="tabular-nums">{formatNumber(meter.used, lang)} / {meter.limit === null ? unlimited : formatNumber(meter.limit, lang)}</span>}
+      share={share}
+    />
   )
 }

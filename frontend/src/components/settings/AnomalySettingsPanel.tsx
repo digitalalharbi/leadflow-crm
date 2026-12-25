@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Hint } from '@/components/boards/Hint'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { RotateCcw } from 'lucide-react'
+import { BellOff, BellRing, RotateCcw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Card, CardBody, CardHeader, Input, ChoiceSelect, PendingBlock } from '@/components/ui'
+import { BoardCard, BoardGrid, Card, CardBody, CardHeader, Input, ChoiceSelect, PendingBlock } from '@/components/ui'
 import { fetchAnomalySettings, saveAnomalySettings, type AlertKind, type AlertSetting, type Source } from '@/features/anomalySettings'
 import { projectListQuery } from '@/features/leads'
 import { useApiError } from '@/hooks/useApiError'
@@ -63,13 +63,19 @@ export function AnomalySettingsPanel() {
         {projectId && <Hint text={t('anomalySettings.projectHint')} />}
 
         {!data ? <PendingBlock className="h-72" failed={isError} onRetry={() => void refetch()} /> : (
-          <ul className="divide-y divide-[var(--color-line)]" data-testid="anomaly-list">
+          <BoardGrid as="ul" fill min="20rem" testId="anomaly-list">
             {data.alerts.map((alert) => (
-              <li key={alert.kind} className="grid items-center gap-3 py-3 sm:grid-cols-[1fr_auto]" data-testid={`alert-${alert.kind}`} data-enabled={alert.enabled}>
-                <div className="min-w-0">
-                  <p className="flex items-center gap-1.5 text-[0.9375rem] font-semibold">{t(`anomalySettings.kind.${alert.kind}`)}<Hint text={t(`anomalySettings.about.${alert.kind}`)} /></p>
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
+              <BoardCard
+                key={alert.kind}
+                as="li"
+                testId={`alert-${alert.kind}`}
+                attrs={{ 'data-enabled': alert.enabled }}
+                tone={alert.enabled ? 'brand' : 'neutral'}
+                icon={alert.enabled ? BellRing : BellOff}
+                title={t(`anomalySettings.kind.${alert.kind}`)}
+                badge={<Hint text={t(`anomalySettings.about.${alert.kind}`)} />}
+                foot={(
+                  <div className="flex w-full flex-wrap items-center justify-between gap-3">
                   {alert.threshold && (
                     <div className="flex items-end gap-1.5">
                       <Input
@@ -106,10 +112,11 @@ export function AnomalySettingsPanel() {
                     />
                     {alert.enabled ? t('anomalySettings.on') : t('anomalySettings.off')}
                   </label>
-                </div>
-              </li>
+                  </div>
+                )}
+              />
             ))}
-          </ul>
+          </BoardGrid>
         )}
       </CardBody>
     </Card>

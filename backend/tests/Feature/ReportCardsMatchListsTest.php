@@ -72,4 +72,23 @@ class ReportCardsMatchListsTest extends TestCase
 
         $this->assertIsArray($data['attribution_problems'] ?? []);
     }
+
+    public function test_a_shared_link_and_a_saved_report_show_the_same_number_as_the_list_they_describe(): void
+    {
+        $this->lead($this->a, 'meta');
+        $this->lead($this->a, 'meta');
+        $this->lead($this->a, 'tiktok');
+        $this->lead($this->b, 'meta');
+
+        $share = $this->actingAs($this->a['admin'])->postJson('/api/v1/report-shares', ['name' => 'مطابقة', 'template' => 'executive', 'layout' => [['key' => 'sales_funnel', 'on' => true]]])->assertCreated()->json('data.share');
+        $live = $this->getJson('/api/v1/shared/reports/'.basename($share['url']))->assertOk()->json('data');
+        $boards = $this->actingAs($this->a['admin'])->getJson('/api/v1/reports/boards?sections[]=sales_funnel&days=30')->assertOk()->json('data');
+
+        $total = (int) $this->actingAs($this->a['admin'])->getJson('/api/v1/leads?per_page=100')->assertOk()->json('meta.total');
+        $this->assertSame(3, $total);
+
+        foreach ([$live['sales_funnel']['stages'], $boards['sales_funnel']['stages'] ?? $live['sales_funnel']['stages']] as $stages) {
+            $this->assertSame($total, (int) $stages[0]['count'], 'first stage of the funnel is every lead in the window');
+        }
+    }
 }

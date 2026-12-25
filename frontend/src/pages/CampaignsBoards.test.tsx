@@ -3,6 +3,8 @@ import { fireEvent, screen } from '@testing-library/react'
 import i18n from '@/i18n'
 import * as api from '@/lib/api'
 import { renderWithProviders } from '@/test/utils'
+import { useAuth } from '@/stores/auth'
+import type { User } from '@/types/api'
 vi.mock('@/components/campaigns/AgentsPanel', () => ({ AgentsPanel: () => null }))
 vi.mock('@/components/campaigns/ProposalInbox', () => ({ ProposalInbox: () => null }))
 vi.mock('@/components/campaigns/CampaignCard', () => ({ CampaignCard: () => null }))
@@ -20,6 +22,7 @@ const row = (id: string, platform: string, leads: number, qualified: number, spe
 describe('campaigns overview rides the shared boards', () => {
   beforeEach(async () => {
     await i18n.changeLanguage('ar')
+    useAuth.setState({ user: { id: 'u', role: 'admin', permissions: ['campaigns.view', 'revenue.view'] } as unknown as User })
     vi.restoreAllMocks()
     vi.spyOn(api, 'apiGet').mockImplementation((url: string) => {
       if (url === '/campaigns') {

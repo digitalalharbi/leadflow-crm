@@ -65,7 +65,8 @@ test.describe('Projects', () => {
     const n = await cards.count()
     for (let i = 0; i < n; i++) {
       await expect(cards.nth(i).getByTestId('project-attention')).toBeVisible()
-      await expect(cards.nth(i).getByTestId('mini-trend')).toBeVisible()
+      // The trend is drawn from 640px up; a phone row keeps the chips and the count.
+      if ((page.viewportSize()?.width ?? 0) >= 640) await expect(cards.nth(i).getByTestId('mini-trend')).toBeVisible()
     }
   })
 })

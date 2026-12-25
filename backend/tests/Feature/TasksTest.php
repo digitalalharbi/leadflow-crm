@@ -78,6 +78,19 @@ class TasksTest extends TestCase
         $this->assertSame([], $this->actingAs($this->a['admin'])->getJson('/api/v1/tasks')->json('data'));
     }
 
+    public function test_reassigning_a_task_is_checked_on_the_server_and_stays_inside_the_company(): void
+    {
+        $rep = $this->makeUser($this->a['tenant']);
+        $colleague = $this->makeUser($this->a['tenant']);
+        $b = $this->provisionTenant('Beta');
+        $id = $this->actingAs($this->a['admin'])->postJson('/api/v1/tasks', ['title' => 'Move me', 'assignee' => $rep->uuid])->json('data.id');
+
+        // A manager hands it to a colleague; a rep cannot hand it on; nobody can hand it to another company's person.
+        $this->actingAs($rep)->patchJson("/api/v1/tasks/{$id}", ['assignee' => $colleague->uuid])->assertForbidden();
+        $this->actingAs($this->a['admin'])->patchJson("/api/v1/tasks/{$id}", ['assignee' => $colleague->uuid])->assertOk();
+        $this->actingAs($this->a['admin'])->patchJson("/api/v1/tasks/{$id}", ['assignee' => $b['admin']->uuid])->assertStatus(422);
+    }
+
     public function test_a_project_limited_manager_does_not_see_tasks_on_other_projects(): void
     {
         [$mine, $other] = $this->asTenant($this->a['tenant'], fn () => [Project::create(['name' => 'Mine']), Project::create(['name' => 'Other'])]);

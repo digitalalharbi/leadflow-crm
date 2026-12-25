@@ -7,7 +7,7 @@ import { renderWithProviders } from '@/test/utils'
 vi.mock('@/features/hub', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/hub')>()),
   fetchAllJourney: () => new Promise(() => undefined),
-  fetchForms: () => Promise.resolve([{ id: 'f1', name: 'نموذج', status: 'draft', public_path: null, project: null, links_count: 0, fields: [] }]),
+  fetchForms: () => Promise.resolve([{ id: 'f1', name: 'نموذج', status: 'draft', public_path: null, project: null, links_count: 0, fields: [], steps: 1, has_unpublished_changes: false, published_version: null, design: { style: { primary: 'emerald' } } }]),
 }))
 
 import { FormsPanel } from './FormsPanel'

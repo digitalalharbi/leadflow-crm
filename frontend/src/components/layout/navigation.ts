@@ -91,7 +91,8 @@ export function useNavigation(): Navigation {
         // Overdue count sits next to "Follow-ups" — it is the number that should
         // pull a rep back into the app.
         ...item('/tasks', 'nav.tasks', ListChecks, 'leads.execute'),
-        ...item('/follow-ups', 'nav.followUps', CalendarClock, 'leads.view', { badge: (counts?.overdue ?? 0) + (counts?.today ?? 0) }),
+        // Working a follow-up needs `leads.execute`: finance may read leads and has nothing to work here.
+        ...item('/follow-ups', 'nav.followUps', CalendarClock, 'leads.execute', { badge: (counts?.overdue ?? 0) + (counts?.today ?? 0) }),
       ],
     },
     {
@@ -101,8 +102,6 @@ export function useNavigation(): Navigation {
         ...item('/integrations', 'nav.integrations', Plug, 'integrations.view'),
         // Money and ad accounts: the people who may read them.
         ...item('/campaigns', 'nav.campaigns', Megaphone, 'campaigns.view'),
-        // Where leads come from: the connections sit with the sources, not in the administration tail.
-        ...item('/integrations', 'nav.integrations', Plug, 'integrations.view'),
         // A screen the plan does not include is not offered (the server refuses its data either way).
         ...(['tracking_hub', 'advanced_forms', 'attribution'] as const).some((f) => entitled(subscription, f)) ? item('/tracking', 'nav.tracking', Radar, 'tracking.view') : [],
         ...item('/partners', 'nav.partners', HandCoins, 'partners.view'),

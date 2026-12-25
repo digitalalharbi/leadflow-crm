@@ -53,6 +53,8 @@ test.describe('الأتمتة — rules', () => {
 
     const dialog = page.getByRole('dialog')
     await dialog.getByTestId('rule-name').fill('قاعدة من الاختبار')
+    // The editor shows one named step at a time: event, condition, action, wait.
+    await dialog.getByTestId('rule-step-condition').click()
     await dialog.getByTestId('add-condition').click()
     await dialog.getByTestId('save-rule').click()
 
@@ -65,6 +67,7 @@ test.describe('الأتمتة — rules', () => {
 
     const dialog = page.getByRole('dialog')
     await expect(dialog.locator('select')).toHaveCount(0)
+    await dialog.getByTestId('rule-step-condition').click()
     await dialog.getByTestId('add-condition').click()
     await dialog.getByTestId('condition-field-trigger').click()
     await dialog.getByTestId('condition-field-search').fill('zzzz')
@@ -91,6 +94,7 @@ test.describe('الأتمتة — rules', () => {
     await page.getByRole('button', { name: 'قاعدة جديدة' }).click()
 
     const dialog = page.getByRole('dialog')
+    await dialog.getByTestId('rule-step-action').click()
     // The action type is a row of option chips, one per action the schema lists; each chip's test id ends with its key.
     const actions = dialog.getByTestId('action-type-0').getByRole('radio')
 
@@ -186,6 +190,7 @@ test.describe('الأتمتة — rules', () => {
 
     // Wait for the dashboard's own automation step to be drawn: before the numbers arrive there is no link
     // to find, which would make "no link" true of every role.
+    await page.getByTestId('tab-performance').click()
     await expect(page.getByTestId('journey-automated')).toBeVisible()
     await expect(page.locator('a[href="/automation"]')).toHaveCount(0)
 
@@ -225,6 +230,7 @@ test.describe('الأتمتة — rules', () => {
 
     const dialog = page.getByRole('dialog')
     await dialog.getByTestId('rule-name').fill('توصية من الاختبار')
+    await dialog.getByTestId('rule-step-wait').click()
     await dialog.getByTestId('mode-recommend').click()
     await dialog.getByTestId('save-rule').click()
 

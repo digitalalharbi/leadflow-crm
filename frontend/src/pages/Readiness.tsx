@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Hint } from '@/components/boards/Hint'
+import { FilterChips } from '@/components/boards/FilterChips'
 import {
   Archive, ArrowDown, Check, CircleDashed, Database, FileText, Globe, Layers, Minus, ServerCog, ShieldCheck, Siren, X, Zap,
 } from 'lucide-react'
@@ -55,6 +57,7 @@ export function readinessWord(state: string, blocker: string | null | undefined)
 export function ReadinessPage() {
   const { t } = useTranslation()
   const isSuperAdmin = useAuth((s) => s.isSuperAdmin)
+  const [word, setWord] = useState('')
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['readiness', isSuperAdmin],
@@ -76,8 +79,21 @@ export function ReadinessPage() {
 
           <ProvidersStrip providers={data.providers ?? []} />
 
+          {/* The four words as chips with their counts: choosing one shows exactly the rows it counts. */}
+          <FilterChips
+            testId="readiness-filter"
+            className="mb-3"
+            label={t('readiness.title')}
+            allLabel={`${t('common.all')} · ${data.items.length}`}
+            value={word}
+            onChange={setWord}
+            options={(['error', 'awaiting_external', 'partial', 'live'] as const)
+              .map((key) => ({ key, label: `${t(`readiness.word.${key}`)} · ${data.items.filter((item) => readinessWord(item.state, item.blocker) === key).length}` }))
+              .filter((option) => !option.label.endsWith('· 0'))}
+          />
+
           <div className="grid gap-3 lg:grid-cols-2" data-testid="readiness-items">
-            {data.items.map((item) => (
+            {data.items.filter((item) => !word || readinessWord(item.state, item.blocker) === word).map((item) => (
               <ItemCard key={item.key} item={item} />
             ))}
           </div>

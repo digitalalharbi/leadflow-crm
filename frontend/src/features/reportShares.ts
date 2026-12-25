@@ -8,7 +8,7 @@ export const REPORT_SECTIONS = [
   'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'statement',
   'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking', 'comparison',
   'sales_intel', 'sales_breakdown', 'loss_reasons', 'automation_share',
-  'quality', 'marketing_sales', 'decision_metrics', 'real_estate',
+  'quality', 'marketing_sales', 'decision_metrics', 'real_estate', 'content', 'site', 'sales_funnel',
 ] as const
 export type ReportSection = (typeof REPORT_SECTIONS)[number]
 
@@ -48,7 +48,7 @@ export interface LayoutItem {
   /** A period of its own for this section; null follows the report. */
   days: number | null
   /** The figures this component carries; absent means all of them. */
-  options?: { metrics?: string[] }
+  options?: { metrics?: string[]; /** The sources this component alone is narrowed to; absent means the report's own. */ platforms?: string[] }
 }
 
 /** One entry of the server's component registry: what a section is and which figures can be chosen. */
@@ -58,6 +58,8 @@ export interface ReportComponent {
   money: boolean
   metrics: string[]
   money_metrics: string[]
+  /** False for a section built from an engine that cannot be cut by platform. */
+  by_platform?: boolean
 }
 
 export interface ReportLayoutTemplate { id: string; name: string; layout: LayoutItem[]; compare: boolean; days: number }
@@ -278,9 +280,12 @@ export interface SharedReportData {
   campaigns?: { name: string; platform: string; leads: number; qualified: number; interested: number; visits: number; reservations: number; won: number; spend?: number | null; cpl?: number | null; cac?: number | null; roas?: number | null; revenue?: number }[]
   team?: { name: string; leads: number; contacted: number; interested: number; visits: number; reservations: number; won: number; response_minutes: number | null }[]
   decision_metrics?: import('./decision').DecisionCohort
+  content?: { name: string; platform: string | null; leads: number; qualified: number; won: number; ctr: number | null; fatigue: number | null; spend?: number | null; cpql?: number | null }[]
+  site?: { name: string; channel: string; clicks: number; visitors: number; leads: number; qualified: number; won: number }[]
   sales_intel?: { figures: IntelFigures; previous: IntelFigures | null }
   sales_breakdown?: Record<IntelDimension, IntelRow[]>
-  loss_reasons?: { total: number; rows: { key: string; label: string | null; count: number; share: number | null }[] }
+  loss_reasons?: { total: number; rows: { key: string; label: string | null; count?: number; share?: number | null }[] }
+  sales_funnel?: { stages: NonNullable<SharedReportData['funnel']>; losses: SharedReportData['loss_reasons'] | null }
   automation_share?: AutomationShareData
   sources?: { platform: string; leads: number; contacted: number; qualified: number; won: number; score: number | null; response_minutes: number | null }[]
   /** Lead quality along the whole chain at one level, counted through the funnel's own conditions. */

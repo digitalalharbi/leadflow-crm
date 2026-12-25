@@ -23,6 +23,7 @@ use App\Models\SheetSource;
 use App\Models\TrackingEvent;
 use App\Models\TrackingLink;
 use App\Services\AuditLogger;
+use App\Services\Leads\PhoneNormalizer;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -90,6 +91,39 @@ class LandingFormController extends Controller
         $this->authorize('view', $form);
 
         return ApiResponse::success(['form' => $this->shape($form)]);
+    }
+
+    /**
+     * The completion test: the answers a person would type, run through the page's CURRENT definition exactly as a visitor's
+     * would be, and told back what would happen. Nothing is written — no lead, no event, no notification — and the answer says so.
+     */
+    public function dryRun(Request $request, string $uuid)
+    {
+        $form = LandingForm::where('uuid', $uuid)->firstOrFail();
+        $this->authorize('update', $form);
+
+        $in = $request->validate(['answers' => ['required', 'array', 'max:60'], 'consent' => ['nullable', 'boolean']]);
+        $consent = filter_var($in['consent'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+        $fields = $this->schema->normalize($form->fields ?? []);
+        $result = $this->schema->validateSubmission($fields, $in['answers'], [], $form->layout ?? null, ['default_country' => ($form->settings['default_country'] ?? 'SA')]);
+        $errors = $result['errors'] + ($form->consent_required && ! $consent ? ['consent' => 'required'] : []);
+
+        if ($errors !== []) {
+            return ApiResponse::success(['ok' => false, 'written' => false, 'errors' => $errors]);
+        }
+
+        $lead = $this->schema->toLead($fields, $result['values']);
+        $phone = filled($lead['phone'] ?? null) ? app(PhoneNormalizer::class)->normalize((string) $lead['phone']) : null;
+
+        return ApiResponse::success([
+            'ok' => true,
+            'written' => false,
+            'lead' => ['name' => $lead['full_name'] ?? $lead['name'] ?? null, 'phone' => $phone, 'project' => $form->project?->name],
+            // The same person written another way is the same lead: say so before a real one arrives.
+            'would_rejoin' => $phone !== null && Lead::query()->where('phone_normalized', $phone)->exists(),
+            'reaches' => $phone !== null,
+        ]);
     }
 
     public function store(Request $request)

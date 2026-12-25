@@ -89,6 +89,7 @@ export default {
     administration: 'Administration',
     section: { sales: 'Sales', marketing: 'Marketing sources', business: 'Business' }, expand: 'Show names', collapse: 'Collapse menu',
     appearance: { label: 'Appearance', light: 'Light', dark: 'Dark', system: 'Auto' },
+  density: { label: 'Density', compact: 'Compact', comfortable: 'Comfortable' },
     access: 'Access',
     menu: 'Menu',
     primary: 'Primary navigation',

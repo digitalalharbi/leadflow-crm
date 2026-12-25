@@ -62,6 +62,7 @@ use App\Services\Leads\PhoneNormalizer;
 use App\Support\ApiResponse;
 use App\Support\CsvWriter;
 use App\Support\TenantContext;
+use App\Support\WorkspaceDay;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -224,7 +225,7 @@ class LeadController extends Controller
 
         // The two counts a rep's morning starts with: what arrived today, and
         // what is waiting on a follow-up somebody promised.
-        $today = (clone $this->queries->build($request, $request->user()))->where('leads.created_at', '>=', now()->startOfDay())->count();
+        $today = (clone $this->queries->build($request, $request->user()))->where('leads.created_at', '>=', WorkspaceDay::start())->count();
         $awaiting = (clone $this->queries->build($request, $request->user()))->whereNotNull('next_follow_up_at')->whereNotIn('status', ['won', 'lost', 'invalid'])->count();
 
         return ApiResponse::success([

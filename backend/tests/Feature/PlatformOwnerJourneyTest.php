@@ -55,6 +55,23 @@ class PlatformOwnerJourneyTest extends TestCase
         $this->actingAs($owner)->postJson("/api/v1/super-admin/tenants/{$tenant->uuid}/subscription/reactivate")->assertOk();
         $this->assertSame('active', $tenant->fresh()->subscription_status);
 
+        // 5b. A read-only support session: it reads, it changes nothing, it can end itself, and both ends are audited.
+        $admin = $tenant->fresh()->users()->where('role', 'admin')->firstOrFail();
+        $session = $this->actingAs($owner)->postJson("/api/v1/super-admin/tenants/{$tenant->uuid}/impersonate", ['reason' => 'Journey look, read only', 'read_only' => true])->assertCreated();
+        $token = $session->json('data.token');
+        $this->app['auth']->forgetGuards();
+        $support = fn () => $this->withHeader('Authorization', 'Bearer '.$token);
+        $support()->getJson('/api/v1/leads')->assertOk();
+        $before = $tenant->fresh()->leads()->count();
+        $this->app['auth']->forgetGuards();
+        $support()->postJson('/api/v1/leads', ['full_name' => 'لا يجب أن يُنشأ', 'phone' => '0512345678'])->assertForbidden()->assertJsonPath('errors.support_session.0', 'read_only');
+        $this->assertSame($before, $tenant->fresh()->leads()->count());
+        $this->app['auth']->forgetGuards();
+        $support()->postJson('/api/v1/auth/impersonation/stop')->assertOk();
+        $this->assertTrue(PlatformAuditLog::where('tenant_id', $tenant->id)->where('action', 'impersonation.started')->exists());
+        $this->assertTrue(PlatformAuditLog::where('tenant_id', $tenant->id)->where('action', 'impersonation.ended')->exists());
+        $this->assertNotNull($admin);
+
         // 6. The audit trail has the steps.
         $actions = PlatformAuditLog::where('tenant_id', $tenant->id)->pluck('action')->all();
         $this->assertContains('tenant.created', $actions);

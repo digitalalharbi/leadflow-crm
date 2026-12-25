@@ -3061,6 +3061,8 @@ export default {
     attention: 'يحتاج انتباهك',
     all: 'كل الحملات',
     qualityBar: '{{qualified}}% مؤهل، {{cold}}% باهتمام منخفض',
+    lostTop: 'سبب الفقدان: {{reason}} ({{count}} من {{lost}})',
+    lostUnspecified: 'بدون سبب',
     insightFigures: '{{leads}} عميل · {{rate}}% مؤهل',
     stage: { leads: 'عملاء', valid: 'صالحون', engaged: 'تفاعلوا', qualified: 'مؤهلون', appointments: 'مواعيد', won: 'صفقات' },
     openLeads: 'العملاء',

@@ -2825,6 +2825,8 @@ export default {
     attention: 'Needs attention',
     all: 'All campaigns',
     qualityBar: '{{qualified}}% qualified, {{cold}}% cold',
+    lostTop: 'Top loss reason: {{reason}} ({{count}} of {{lost}})',
+    lostUnspecified: 'No reason given',
     insightFigures: '{{leads}} leads · {{rate}}% qualified',
     stage: { leads: 'Leads', valid: 'Valid', engaged: 'Engaged', qualified: 'Qualified', appointments: 'Appointments', won: 'Won' },
     openLeads: 'Leads',

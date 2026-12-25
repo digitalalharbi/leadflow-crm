@@ -101,8 +101,6 @@ export function useNavigation(): Navigation {
         ...item('/integrations', 'nav.integrations', Plug, 'integrations.view'),
         // Money and ad accounts: the people who may read them.
         ...item('/campaigns', 'nav.campaigns', Megaphone, 'campaigns.view'),
-        // Where leads come from: the connections sit with the sources, not in the administration tail.
-        ...item('/integrations', 'nav.integrations', Plug, 'integrations.view'),
         // A screen the plan does not include is not offered (the server refuses its data either way).
         ...(['tracking_hub', 'advanced_forms', 'attribution'] as const).some((f) => entitled(subscription, f)) ? item('/tracking', 'nav.tracking', Radar, 'tracking.view') : [],
         ...item('/partners', 'nav.partners', HandCoins, 'partners.view'),

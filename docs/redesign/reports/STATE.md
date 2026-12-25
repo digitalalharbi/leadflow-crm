@@ -13,7 +13,7 @@ Status words: IMPLEMENTED_NOT_VERIFIED unless a check is named. Nothing here is 
 | /dashboard | already on `HomeBoard` / `AnalyticsBoard` / `DashboardFunnel` (earlier rebuild) | develop |
 | /campaigns overview | marks + `FunnelBoard` (platform marks narrow the ranking) + `RankedRingBoard` | this slice |
 | /campaigns/:id | funnel on `FunnelBoard` | this slice |
-| /tracking links | click, visit, lead, deal as `FunnelBoard`; revenue mark only with `revenue.view` | this slice |
+| /tracking links centre | one board (funnel, period comparison, ranked ring), built by the links lane | develop (f68dbc9f) |
 
 ## Not done
 - /creatives stays a thumbnail gallery with a fatigue ring; a ring + ranked board does not replace the pictures.

@@ -350,7 +350,7 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
         <div className="sticky top-0 z-10 -mx-1 space-y-1.5 bg-[var(--color-surface)] px-1 py-1">
           {view === 'form' && (
             <RuleStepRail
-              draft={{ conditions: conditions.length, actions: actions.length, delayed: actions.filter((a) => (a.delay_minutes ?? 0) > 0).length, elseActions: elseActions.length, scheduled }}
+              draft={{ conditions: conditions.length, actions: actions.length, delayed: actions.filter((a) => Number(a.delay_minutes ?? 0) > 0).length, elseActions: elseActions.length, scheduled }}
               onJump={(key) => document.querySelector(`[data-step="${key}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
             />
           )}

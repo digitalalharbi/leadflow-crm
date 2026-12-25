@@ -90,76 +90,68 @@
     "gaps": "مستقلة عن المكتبة عمدًا: صفحة هبوط بعلامة المستأجر وتصميمه (designVars)، لا تُوحَّد بصريًا مع التطبيق"
   },
   "/work": {
-    "pr": "—",
-    "beforeAfter": "docs/redesign/sales/before-work-* / after-work-*",
-    "interaction": "Work.test.tsx (بطاقة القرار وبطاقات الصف)",
+    "pr": "#645 مدموج",
+    "beforeAfter": "docs/redesign/sales/before-work-* / after-work-* (6 مقاسات)",
+    "interaction": "Work.test.tsx، ReasonDecision على الجوال (MobileWork) وسطح المكتب",
     "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0",
-    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA",
-    "owner": "مسار المبيعات (radical-sales)",
-    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)"
+    "gaps": "لا لقطة حية من الإنتاج؛ e2e لم يُشغَّل محليًا",
+    "owner": "مسار المبيعات (radical-sales)"
   },
   "/leads/:id": {
-    "pr": "—",
-    "beforeAfter": "docs/redesign/sales/before-lead-detail-* / after-lead-detail-*, after-lead-tall-1440-rtl.png",
-    "interaction": "LeadWorkBoard.test.tsx, LeadNotesBoard.test.tsx",
+    "pr": "#645 مدموج",
+    "beforeAfter": "docs/redesign/sales/before-lead-detail-* / after-lead-detail-*، after-lead-tall-1440-rtl.png",
+    "interaction": "LeadWorkBoard وLeadNotesBoard وLeadMessaging بطاقات؛ اختبارات LeadWorkBoard/LeadNotesBoard/LeadLegacy (#660: 1643 مهمة متأخرة، حقول فارغة، نص طويل)",
     "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0",
-    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA",
-    "owner": "مسار المبيعات (radical-sales)",
-    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)"
+    "gaps": "e2e lead-detail وactivities عُدّلا ولم يُشغَّلا (لا تعمل على طلبات الميزات)",
+    "owner": "مسار المبيعات (radical-sales)"
   },
   "/my-day": {
-    "pr": "—",
-    "beforeAfter": "docs/redesign/sales/after-my_day-*",
-    "interaction": "MyDay.test.tsx",
-    "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0",
-    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA",
-    "owner": "مسار المبيعات (radical-sales)",
-    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)"
+    "pr": "#609 مدموج",
+    "beforeAfter": "docs/redesign/sales/before-my_day-* / after-my_day-*",
+    "interaction": "MyDay.test.tsx (تأجيل بسبب)",
+    "viewports": "لقطة واحدة بعد، لقطتان قبل",
+    "gaps": "بقية المقاسات غير ملتقطة",
+    "owner": "مسار المبيعات (radical-sales)"
   },
   "/tasks": {
-    "pr": "—",
-    "beforeAfter": "docs/redesign/sales/after-tasks-*",
-    "interaction": "TasksBoard.test.tsx",
-    "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0",
-    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA",
-    "owner": "مسار المبيعات (radical-sales)",
-    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)"
+    "pr": "#609 و#636 مدموجان؛ تأجيل المتابعة بسبب في طلب جديد",
+    "beforeAfter": "لا لقطات بعد محفوظة في المستودع لهذه الشاشة",
+    "interaction": "TasksBoard.test.tsx، TasksBoard.legacy.test.tsx (#660)",
+    "viewports": "لم تُلتقط",
+    "gaps": "لقطات 320/390/768/1440 غير موجودة؛ المهمة (task) تُؤجَّل دون سبب لأن الخادم يحفظ السبب للمتابعة فقط",
+    "owner": "مسار المبيعات (radical-sales)"
   },
   "/visits": {
-    "pr": "—",
-    "beforeAfter": "docs/redesign/sales/after-visits-*",
-    "interaction": "VisitsBoard",
-    "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0",
-    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA",
-    "owner": "مسار المبيعات (radical-sales)",
-    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)"
+    "pr": "#609 مدموج",
+    "beforeAfter": "لا لقطات محفوظة بعد",
+    "interaction": "VisitsCalendar.test.tsx، VisitsCalendar.layout.test.tsx، VisitConflictNotice.test.tsx",
+    "viewports": "لم تُلتقط",
+    "gaps": "لقطات غير موجودة؛ منع ازدواج حجز الوحدة في الخادم لم أراجعه",
+    "owner": "مسار المبيعات (radical-sales)"
   },
   "/follow-ups": {
-    "pr": "—",
-    "beforeAfter": "docs/redesign/sales/after-follow_ups-*",
-    "interaction": "—",
-    "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0",
-    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA",
-    "owner": "مسار المبيعات (radical-sales)",
-    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)"
+    "pr": "#609 مدموج",
+    "beforeAfter": "لا لقطات محفوظة بعد",
+    "interaction": "لا اختبار تفاعل مخصص للصفحة",
+    "viewports": "لم تُلتقط",
+    "gaps": "لقطات واختبار تفاعل غير موجودين",
+    "owner": "مسار المبيعات (radical-sales)"
   },
   "/pipeline": {
-    "pr": "—",
-    "beforeAfter": "docs/redesign/sales/after-pipeline-*",
-    "interaction": "—",
-    "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0",
-    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA",
-    "owner": "مسار المبيعات (radical-sales)",
-    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)"
+    "pr": "#609 مدموج",
+    "beforeAfter": "docs/redesign/sales/before-pipeline-* فقط",
+    "interaction": "pipelineForecast.test.tsx (قيمة المرحلة وتعثرها)",
+    "viewports": "لقطة قبل واحدة",
+    "gaps": "لقطات بعد غير موجودة؛ بديل الجوال لم يُراجَع",
+    "owner": "مسار المبيعات (radical-sales)"
   },
   "/leads": {
-    "pr": "—",
-    "beforeAfter": "docs/redesign/sales/after-leads-*",
-    "interaction": "LeadsBoard",
-    "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0",
-    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA",
-    "owner": "مسار المبيعات (radical-sales)",
-    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)"
+    "pr": "#609 مدموج",
+    "beforeAfter": "docs/redesign/sales/before-leads-* / after-leads-*",
+    "interaction": "LeadsBoard.test.tsx، LeadFilters، BulkBar",
+    "viewports": "لقطة واحدة فقط لكل جانب؛ لم تُلتقط بقية المقاسات",
+    "gaps": "لقطات 320/390 داكن غير مكتملة لهذه الشاشة",
+    "owner": "مسار المبيعات (radical-sales)"
   },
   "/dashboard": {
     "pr": "#623, #632, #633 merged",

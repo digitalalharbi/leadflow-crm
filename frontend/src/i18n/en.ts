@@ -3576,6 +3576,8 @@ export default {
       state: { paused: 'Paused', expired: 'Expired', quiet: 'Nobody tapped', leaky: 'Taps, no leads', earning: 'Bringing leads', running: 'Running' },
       decision: { paused: 'Resume when ready', expired: 'Extend the date or make a new link', quiet: 'Test the link and check the ad', leaky: 'Check the destination and the form', earning: 'Keep it going and add more', running: 'Needs more taps to judge' },
       rate: 'Conversion', waClicks: 'WhatsApp clicks', before: 'before', attention: 'Needs action', preview: 'Preview', edit: 'Destination and settings', unknown: 'Unknown', unknownShare: 'of all leads',
+      allTime: 'All time',
+      noLinkSource: '{{source}}: {{count}} leads with no tracking link', createFor: 'Create link',
       unknownTip: 'Leads no link can claim. They stay apart and are never attributed by guessing. A WhatsApp click is not a message.',
       pause: 'Pause', resume: 'Resume', confirmPause: 'Confirm pause', confirmResume: 'Confirm resume', noneTitle: 'No links match this filter',
     },

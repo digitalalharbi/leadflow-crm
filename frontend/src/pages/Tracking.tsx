@@ -131,6 +131,7 @@ export function TrackingPage() {
           ) : (
             <>
               <LinksBoard
+                onCreateFor={(ch) => openWizard(ch as Channel)}
                 links={links}
                 campaigns={data?.campaigns}
                 days={days}

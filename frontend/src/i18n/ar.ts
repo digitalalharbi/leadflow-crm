@@ -3849,6 +3849,8 @@ export default {
       state: { paused: 'موقوف', expired: 'منتهي', quiet: 'ما أحد ضغط', leaky: 'نقرات بدون عملاء', earning: 'يجيب عملاء', running: 'شغّال' },
       decision: { paused: 'شغّله متى ما جهزت', expired: 'مدّد التاريخ أو سوّ رابط جديد', quiet: 'اختبر الرابط وتأكد من الإعلان', leaky: 'افحص الوجهة والنموذج', earning: 'كمّل وزِد عليه', running: 'نحتاج نقرات أكثر للحكم' },
       rate: 'التحويل', waClicks: 'نقرات واتساب', before: 'قبلها', attention: 'يحتاج إجراء', preview: 'معاينة', edit: 'الوجهة والإعدادات', unknown: 'غير معروف', unknownShare: 'من كل العملاء',
+      allTime: 'كل المدة',
+      noLinkSource: '{{source}}: {{count}} عميل بلا رابط تتبع', createFor: 'سوِّ رابط',
       unknownTip: 'عملاء ما يقدر أي رابط يدّعيهم. يبقون منفصلين ولا ننسبهم بالتخمين. نقرة واتساب ما هي رسالة.',
       pause: 'إيقاف', resume: 'تشغيل', confirmPause: 'أكّد الإيقاف', confirmResume: 'أكّد التشغيل', noneTitle: 'ما فيه روابط بهذا الفلتر',
     },

@@ -854,6 +854,9 @@ export default {
     outcome: { applied: 'Applied', skipped: 'Skipped', failed: 'Failed' },
     result: { completed: 'Completed', recovered: 'Recovered on another channel', waiting: 'Waiting', needs_human: 'Needs human', failed: 'Failed', skipped: 'Skipped' },
     history: {
+      stages: 'Run stages',
+      stage: { event: 'Event', condition: 'Condition', action: 'Action', result: 'Result' },
+      stageState: { done: 'Done', stopped: 'Stopped here', pending: 'Waiting', failed: 'Failed', unused: 'Not reached' },
       tries: 'Try {{n}} of {{max}}',
       export: 'Download history CSV', clearRule: 'Clear rule filter',
       nextTry: 'Next try {{time}}',

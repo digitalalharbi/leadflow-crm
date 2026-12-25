@@ -71,6 +71,13 @@ describe('FunnelBoard', () => {
     expect(within(screen.getByTestId('funnel-leak')).getByText('—')).toBeInTheDocument()
   })
 
+  it('still draws the stages when only the first is zero, with no invented rate', () => {
+    renderWithProviders(<FunnelBoard stages={[{ key: 'click', label: 'نقرات', count: 0 }, { key: 'submit', label: 'إرسال', count: 1 }]} />)
+    expect(screen.queryByTestId('funnel-empty')).not.toBeInTheDocument()
+    expect(screen.getByTestId('funnel-submit-count')).toHaveTextContent(/^(1|١)$/)
+    expect(within(screen.getByTestId('funnel-overall')).getByText('—')).toBeInTheDocument()
+  })
+
   it('clips a long stage name with the full name on hover, and formats large numbers', () => {
     renderWithProviders(<FunnelBoard stages={[{ key: 'a', label: LONG, count: 1234567 }, { key: 'b', label: 'b', count: 1 }]} />)
     const name = screen.getAllByTitle(LONG)[0]

@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Search } from 'lucide-react'
-import { Badge, Button, Card, CardBody, CardHeader, ErrorState, Pagination, SkeletonTable } from '@/components/ui'
+import { LifeBuoy, Search } from 'lucide-react'
+import { BoardCard, BoardGrid, Button, EmptyState, ErrorState, MetricPill, Pagination, Sheet, SkeletonTable } from '@/components/ui'
 import { FilterChips } from '@/components/boards/FilterChips'
+import { Hint } from '@/components/boards/Hint'
 import { useDebounced } from '@/hooks/useDebounced'
 import { apiGet, apiGetPaginated, apiPost } from '@/lib/api'
 import { formatDateTime, initials } from '@/lib/format'
@@ -34,45 +35,78 @@ interface AuditRow {
   created_at: string
 }
 
-/** Every support session: who entered which company, as whom, why, and whether it is still open. */
+/**
+ * Every support session as a card: which company was entered, as whom and why, and whether it is still open. A live
+ * session is a decision (end it), and ending one takes a confirming step because it cuts a person off mid-work.
+ */
 export function SupportSessions() {
   const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
+  const [filter, setFilter] = useState<'' | 'live' | 'ended'>('')
+  const [ending, setEnding] = useState<SupportSession | null>(null)
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['platform-impersonations'],
     queryFn: () => apiGet<{ sessions: SupportSession[] }>('/super-admin/impersonations'),
   })
   const revoke = useMutation({
     mutationFn: (id: string) => apiPost(`/super-admin/impersonations/${id}/revoke`),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['platform-impersonations'] }),
+    onSuccess: () => { setEnding(null); void queryClient.invalidateQueries({ queryKey: ['platform-impersonations'] }) },
     onError: (caught) => toast(translateError(caught), 'error'),
   })
 
   if (isLoading) return <SkeletonTable rows={4} cols={4} />
   if (isError || !data) return <ErrorState onRetry={() => void refetch()} />
 
+  const live = data.sessions.filter((s) => s.live).length
+  const shown = data.sessions.filter((s) => !filter || (filter === 'live') === s.live)
+
   return (
-    <Card data-testid="support-sessions">
-      <CardHeader title={t('platformAdmin.supportSessions')} description={t('platformAdmin.supportHint')} />
-      <CardBody>
-        {data.sessions.length === 0 ? <p className="t-caption">{t('platformAdmin.noSessions')}</p> : (
-          <ul className="divide-y divide-[var(--color-line)]">
-            {data.sessions.map((s) => (
-              <li key={s.id} className="flex flex-wrap items-center gap-2 py-2 text-[0.9375rem]">
-                <span className="font-medium">{s.tenant?.name}</span>
-                <span className="t-caption"><bdi dir="ltr">{s.as?.email}</bdi></span>
-                <span className="t-caption">· {s.reason}</span>
-                <span className="t-caption">· {formatDateTime(s.started_at, i18n.language)}</span>
-                {s.live ? <Badge tone="warning">{t('platformAdmin.live')}</Badge> : <Badge tone="neutral">{t('platformAdmin.ended')}</Badge>}
-                {s.live && <Button size="sm" variant="ghost" className="ms-auto" onClick={() => revoke.mutate(s.id)}>{t('platformAdmin.revoke')}</Button>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </CardBody>
-    </Card>
+    <div className="space-y-3" data-testid="support-sessions">
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+        <MetricPill label={t('platformAdmin.live')} value={live} tone={live > 0 ? 'warn' : 'good'} testId="support-live-count" />
+        <MetricPill label={t('platformAdmin.ended')} value={data.sessions.length - live} />
+        <Hint text={t('platformAdmin.supportHint')} />
+      </div>
+      <FilterChips
+        label={t('platformAdmin.supportSessions')} allLabel={t('platformAdmin.audit2.all')} testId="support-filter" value={filter} onChange={(k) => setFilter(k as '' | 'live' | 'ended')}
+        options={[{ key: 'live', label: t('platformAdmin.live') }, { key: 'ended', label: t('platformAdmin.ended') }]}
+      />
+      {shown.length === 0 ? <EmptyState icon={<LifeBuoy className="size-6" aria-hidden />} title={t('platformAdmin.noSessions')} next={{ label: t('platformAdmin.sections.companies'), to: '/platform/companies' }} /> : (
+        <BoardGrid min="17rem" testId="support-grid">
+          {shown.map((s) => (
+            <BoardCard
+              key={s.id}
+              testId={`support-${s.id}`}
+              title={s.tenant?.name ?? '—'}
+              icon={LifeBuoy}
+              tone={s.live ? 'warn' : 'neutral'}
+              what={<span className="block min-w-0"><bdi dir="ltr" className="block truncate">{s.as?.email ?? '—'}</bdi><span className="block truncate" title={s.reason}>{s.reason}</span></span>}
+              decision={s.live ? t('platformAdmin.live') : t('platformAdmin.ended')}
+              meta={formatDateTime(s.started_at, i18n.language)}
+              foot={s.live ? <Button size="sm" variant="ghost" onClick={() => setEnding(s)} data-testid={`support-revoke-${s.id}`}>{t('platformAdmin.revoke')}</Button> : undefined}
+            />
+          ))}
+        </BoardGrid>
+      )}
+      <Sheet
+        open={ending !== null}
+        onClose={() => setEnding(null)}
+        title={t('platformAdmin.revoke')}
+        busy={revoke.isPending}
+        doneLabel={t('platformAdmin.revoke')}
+        onDone={() => ending && revoke.mutate(ending.id)}
+        testId="support-confirm"
+        steps={[{ key: 'confirm', title: t('platformAdmin.revoke'), body: (
+          <div className="space-y-1" data-testid="support-confirm-body">
+            <p className="text-[0.9375rem] font-semibold">{ending?.tenant?.name}</p>
+            <p className="t-caption"><bdi dir="ltr">{ending?.as?.email}</bdi></p>
+            <p className="t-caption">{t('platformAdmin.supportRevokeBody')}</p>
+          </div>
+        ) }]}
+      />
+    </div>
   )
 }
 

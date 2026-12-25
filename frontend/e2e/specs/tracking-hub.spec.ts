@@ -91,7 +91,7 @@ test.describe('Tracking hub', () => {
     // 5 — the screens say it too: the link's funnel, and the project's Acquisition tab.
     await page.goto('/tracking')
     await page.locator(`[data-testid="analytics-link-${token}"]`).click()
-    await expect(page.getByTestId('funnel-submit-count')).toHaveText(/^(1|١)$/)
+    await expect(page.getByTestId('analytics-funnel').getByTestId('funnel-submit-count')).toHaveText(/^(1|١)$/)
     await expect(page.getByTestId('analytics-health')).toBeVisible()
     await page.keyboard.press('Escape')
 

@@ -30,8 +30,7 @@ const OWNER_ROUTES = ['/platform']
 
 /** Console messages that are the browser talking about the network rather than the page failing. */
 const NOISE = [/favicon/i, /Failed to load resource: the server responded with a status of (401|403|404)/i, /net::ERR_(ABORTED|BLOCKED_BY_CLIENT)/i, /ResizeObserver loop/i,
-  // The email preview is a sandboxed iframe on purpose. Playwright's tracing injects its recorder into every frame and the browser
-  // logs that block; with tracing off the page is silent (checked on /emails), so it is the recorder talking, not the page.
+  // The email preview is `sandbox=""` on purpose; Chrome says so when Playwright's own init script is kept out of it.
   /Blocked script execution in 'about:srcdoc'/i]
 
 function watch(page: Page): () => string[] {
@@ -64,7 +63,9 @@ async function sweep(page: Page, path: string, width: number) {
   await page.waitForTimeout(400)
 
   expect(await overflow(page), `${path} at ${width}px scrolls sideways`).toBeLessThanOrEqual(1)
-  expect(problems(), `${path} at ${width}px raised errors`).toEqual([])
+  // The errors go in the message itself: the summary keeps only its first lines, and "raised errors" alone names no cause.
+  const raised = problems()
+  expect(raised, `${path} at ${width}px raised errors: ${raised.join(' ; ').replace(/\s+/g, ' ').slice(0, 600)}`).toEqual([])
 }
 
 test.describe('Route sweep: workspace', () => {
@@ -89,9 +90,8 @@ test.describe('Route sweep: workspace', () => {
       test.setTimeout(10 * 60_000)
       await authenticateAs(page, ALPHA.admin.email)
 
-      const only = process.env.SWEEP_ONLY?.split(',').filter(Boolean)
-      const routes = (only && only.length > 0 ? only : [...WORKSPACE_ROUTES, ...(leadId ? [`/leads/${leadId}`] : []), ...(projectId ? [`/projects/${projectId}`] : [])])
-      if (!only) expect(routes.length).toBeGreaterThan(25)
+      const routes = [...WORKSPACE_ROUTES, ...(leadId ? [`/leads/${leadId}`] : []), ...(projectId ? [`/projects/${projectId}`] : [])]
+      expect(routes.length).toBeGreaterThan(25)
 
       const failures: string[] = []
       for (const path of routes) {
@@ -115,7 +115,7 @@ test.describe('Route sweep: workspace', () => {
         try {
           await sweep(page, path, 390)
         } catch (error) {
-          failures.push(`${who} ${path}: ${(error as Error).message.split('\n').slice(0, 3).join(' | ')}`)
+          failures.push(`${who} ${path}: ${(error as Error).message.split('\n').filter((line) => line.trim() !== '').slice(0, 10).join(' | ')}`)
         }
       }
     }

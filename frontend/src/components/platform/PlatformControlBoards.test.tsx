@@ -2,7 +2,9 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { UsageBoard } from './UsageBoard'
 import { ServiceCentre } from './ServiceCentre'
-import { flattenChanges } from './SupportAndAudit'
+import { flattenChanges, SupportSessions } from './SupportAndAudit'
+import { PlansManager } from './PlansManager'
+import { AccessMatrix } from './AccessMatrix'
 import { renderWithProviders } from '@/test/utils'
 import * as api from '@/lib/api'
 import * as readiness from '@/features/readiness'
@@ -73,5 +75,58 @@ describe('the owner control boards', () => {
     expect(map.tags).toBe('a, b')
     expect(map.gone).toBe('—')
     expect(JSON.stringify(pairs)).not.toContain('sk-live-123')
+  })
+
+  it('a plan edit ends in a confirming step that names how many companies it touches, and the price change', async () => {
+    const plan = { id: 7, key: 'starter', name: 'Starter', description: null, price_monthly: '10', price_yearly: null, extra_seat_price: null, currency: 'SAR', included_seats: 3, max_seats: null, limits: { projects: null, leads_per_month: null, storage_mb: null }, features: [], is_active: true, tenants_count: 4 }
+    vi.spyOn(api, 'apiGet').mockResolvedValue({ plans: [plan] })
+    const patch = vi.spyOn(api, 'apiPatch').mockResolvedValue({})
+    renderWithProviders(<PlansManager />)
+
+    fireEvent.click(await screen.findByTestId('plan-edit-starter'))
+    fireEvent.change(await screen.findByTestId('plan-price'), { target: { value: '15' } })
+    fireEvent.click(screen.getByTestId('plan-sheet-next'))
+    fireEvent.click(screen.getByTestId('plan-sheet-next'))
+    fireEvent.click(screen.getByTestId('plan-sheet-next'))
+    const confirm = await screen.findByTestId('plan-confirm')
+    expect(confirm).toHaveTextContent('4')
+    expect(confirm).toHaveTextContent('15')
+    expect(patch).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('plan-sheet-done'))
+
+    await waitFor(() => expect(patch).toHaveBeenCalled())
+    expect(patch.mock.calls[0][0]).toBe('/super-admin/plans/7')
+  })
+
+  it('the access board draws a card per module and a role filter keeps only what that role opens', async () => {
+    vi.spyOn(api, 'apiGet').mockResolvedValue({
+      roles: ['admin', 'sales'],
+      rows: [
+        { module: 'leads', enabled: true, roles: { admin: true, sales: true } },
+        { module: 'reports', enabled: true, roles: { admin: true, sales: false } },
+      ],
+    })
+    renderWithProviders(<AccessMatrix tenantId="t1" />)
+
+    expect(await screen.findByTestId('access-leads')).toHaveTextContent('2/2')
+    expect(screen.getByTestId('access-reports')).toHaveTextContent('1/2')
+    fireEvent.click(screen.getByTestId('access-role-sales'))
+    expect(screen.queryByTestId('access-reports')).toBeNull()
+    expect(screen.getByTestId('access-leads')).toBeInTheDocument()
+  })
+
+  it('ending a support session takes a confirming step before the API is called', async () => {
+    vi.spyOn(api, 'apiGet').mockResolvedValue({ sessions: [
+      { id: 's1', tenant: { id: 't1', name: 'Alpha Realty' }, as: { name: 'A', email: 'a@example.test' }, by: { name: 'Owner' }, reason: 'help', started_at: '2026-12-25T00:00:00Z', expires_at: '2026-12-25T01:00:00Z', ended_at: null, ended_by: null, live: true },
+    ] })
+    const post = vi.spyOn(api, 'apiPost').mockResolvedValue({})
+    renderWithProviders(<SupportSessions />)
+
+    expect(await screen.findByTestId('support-live-count')).toHaveTextContent('1')
+    fireEvent.click(screen.getByTestId('support-revoke-s1'))
+    expect(post).not.toHaveBeenCalled()
+    fireEvent.click(await screen.findByTestId('support-confirm-done'))
+
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/super-admin/impersonations/s1/revoke'))
   })
 })

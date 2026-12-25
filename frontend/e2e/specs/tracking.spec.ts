@@ -43,25 +43,23 @@ test.describe('Tracking links and attribution', () => {
     await page.getByTestId('wizard-channel-meta').click()
     await page.getByTestId('wizard-name').fill('إعلان ميتا — النرجس')
     await page.getByTestId('wizard-next').click()
-    await choose(page, 'dest-type', { key: 'web' })
+    await page.getByTestId('dest-type-web').click()
     await page.getByTestId('dest-url').fill('https://landing.example.test/nargis')
     await page.getByTestId('wizard-next').click()
     await page.getByTestId('wizard-next').click()
     await page.getByTestId('wizard-create').click()
-    // A web address goes only to an approved host: the first time, the wizard names the host and asks for one press.
-    const approve = page.getByTestId('dest-approve')
-    if (await approve.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false)) {
-      await approve.click()
-      await page.getByTestId('wizard-next').click()
-      await page.getByTestId('wizard-next').click()
-      await page.getByTestId('wizard-create').click()
-    }
+    // Nobody has approved this address yet: back to the destination, where one press approves it.
+    await page.getByTestId('dest-approve').click()
+    await expect(page.getByTestId('dest-approved')).toBeVisible()
+    await page.getByTestId('wizard-next').click()
+    await page.getByTestId('wizard-next').click()
+    await page.getByTestId('wizard-create').click()
     await expect(page.getByTestId('wizard-made')).toBeVisible()
     await page.getByTestId('wizard-done').click()
 
-    const card = page.getByTestId('link-list').locator('li', { hasText: 'إعلان ميتا — النرجس' })
+    const card = page.getByTestId('link-list').locator('article', { hasText: 'إعلان ميتا — النرجس' })
     await expect(card).toBeVisible()
-    await expect(card.locator('[data-testid$="-clicks"]')).toContainText('0')
+    await expect(card.locator('[data-testid$="-what"]')).toContainText('0')
     token = (await card.getAttribute('data-testid'))!.replace('link-', '')
     expect(token).toMatch(/^[A-Za-z0-9]{10}$/)
   })
@@ -80,8 +78,8 @@ test.describe('Tracking links and attribution', () => {
 
     await authenticateAs(page, ALPHA.admin.email)
     await page.goto('/tracking')
-    await expect(page.getByTestId(`link-${token}-clicks`)).toContainText('1')
-    await expect(page.getByTestId('tk-clicks-value')).toContainText('1')
+    await expect(page.getByTestId(`link-${token}-what`)).toContainText('1')
+    await expect(page.getByTestId('trend-clicks-now')).toContainText('1')
 
     // Open it: the two things to copy, and the click it recorded, said as a mobile visit.
     await page.getByTestId(`open-link-${token}`).click()
@@ -101,7 +99,7 @@ test.describe('Tracking links and attribution', () => {
 
     await authenticateAs(page, ALPHA.admin.email)
     await page.goto('/tracking')
-    await expect(page.getByTestId(`link-${token}-leads`)).toContainText('1')
+    await expect(page.getByTestId(`link-${token}`).locator('header')).toContainText('1')
 
     await page.getByTestId('tracking-tabs').getByRole('tab', { name: 'الإسناد' }).click()
     const panel = page.getByTestId('attribution-panel')
@@ -131,10 +129,10 @@ test.describe('Tracking links and attribution', () => {
   test('a link can be switched off and then goes nowhere', async ({ page }) => {
     await authenticateAs(page, ALPHA.admin.email)
     await page.goto('/tracking')
-    await page.getByTestId(`open-link-${token}`).click()
-    await page.getByTestId('link-active-0').click()
-    await page.getByTestId('save-link').click()
-    await expect(page.getByTestId(`link-state-${token}`)).toContainText('متوقف')
+    // Pausing is asked twice: a stray tap must not darken a printed code.
+    await page.getByTestId(`toggle-link-${token}`).click()
+    await page.getByTestId(`confirm-toggle-${token}`).click()
+    await expect(page.getByTestId(`link-state-${token}`)).toContainText('موقوف')
 
     const api = await pwRequest.newContext({ baseURL: API_URL })
     expect((await api.get(`/t/${token}`, { maxRedirects: 0 })).status()).toBe(404)

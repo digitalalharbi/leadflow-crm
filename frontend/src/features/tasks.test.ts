@@ -1,13 +1,20 @@
-import { describe, expect, it } from 'vitest'
-import { taskQuery } from './tasks'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-describe('taskQuery', () => {
-  it('sends mine as 1 or 0, which the server accepts, never as the word true', () => {
-    expect(taskQuery({ bucket: 'today', mine: true })).toEqual({ bucket: 'today', mine: 1 })
-    expect(taskQuery({ bucket: 'overdue', mine: false }).mine).toBe(0)
+const apiGet = vi.hoisted(() => vi.fn().mockResolvedValue([]))
+vi.mock('@/lib/api', async (original) => ({ ...(await original<object>()), apiGet }))
+
+import { fetchTasks } from './tasks'
+
+describe('fetchTasks', () => {
+  beforeEach(() => apiGet.mockClear())
+
+  it('sends "mine" as 1: the server refuses the word "true" and the panel would never load', async () => {
+    await fetchTasks({ bucket: 'today', mine: true })
+    expect(apiGet).toHaveBeenCalledWith('/tasks', { bucket: 'today', mine: 1 })
   })
 
-  it('leaves mine out when it was not asked for', () => {
-    expect(taskQuery({ lead: 'x', bucket: 'open' }).mine).toBeUndefined()
+  it('leaves the flag out when it is not asked for', async () => {
+    await fetchTasks({ bucket: 'open', lead: 'x' })
+    expect(apiGet.mock.calls[0][1].mine).toBeUndefined()
   })
 })

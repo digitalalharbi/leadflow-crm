@@ -18,7 +18,11 @@ spec was run on this branch against a real API and SPA; until a line says so it 
 | route-sweep: /follow-ups | `GET /api/v1/tasks` answers 422 | **real defect.** `fetchTasks({mine: true})` put `mine=true` in the query; the server's `boolean` rule accepts 1/0 only (curl: `mine=true` 422, `mine=1` 200). The "due today / overdue tasks" strip on the follow-ups screen never loaded | real regression (screen) | `taskQuery()` sends 1/0; unit test `tasks.test.ts` |
 | route-sweep: /emails | `Blocked script execution in 'about:srcdoc'` | the email preview is a sandboxed iframe by design with no script in its HTML (checked via the preview endpoint). The message comes from Playwright's tracing recorder: with `--trace off` /emails is silent, with tracing on it logs twice | test harness artifact, not a screen defect | the sweep ignores that one message, with the evidence in a comment. Sweep also now names the failing URL of a "Failed to load resource" line and keeps 10 lines of each failure (before: 3, which hid both causes) |
 
-## Verified here (Chromium, preview build of this branch, own API and database, serialized under /tmp/heavy.lock)
+## After merging develop 5613c2ad
+
+d314dcb0 (merged on develop meanwhile) fixed three of the same causes independently and identically: `fetchTasks` sends `mine` as 1, partners-qr and tracking choose a destination (`dest-type-web`, `dest-approve`), and the route sweep ignores the sandboxed preview message. Those files take develop's version. What this PR still adds: whatsapp.spec (open the WhatsApp tab), tracking-hub.spec (`dest-form-pick`), and sweep diagnostics (the failing URL of a "Failed to load resource" line, ten lines per failure instead of three).
+
+## Verified here (before that merge, on develop 2add5a6d) (Chromium, preview build of this branch, own API and database, serialized under /tmp/heavy.lock)
 
 - campaigns.spec, connect-sources.spec, partners-qr.spec: 19 of 19 pass.
 - route-sweep.spec: 7 of 7 pass (320, 390, 1366, rep and finance at 390, owner console at 320/390/1366).

@@ -65,6 +65,8 @@ test.describe('WhatsApp', () => {
   test('a message sent from the lead screen appears in the conversation', async ({ page }) => {
     await authenticateAs(page, ALPHA.admin.email)
     await openLeadByName(page, LEADS.chat)
+    // The lead opens on the one timeline of every channel; the WhatsApp thread is its own tab.
+    await page.getByTestId('tab-whatsapp').click()
 
     const conversation = await openConversation(page)
 
@@ -79,6 +81,7 @@ test.describe('WhatsApp', () => {
   test('the seeded conversation shows both directions', async ({ page }) => {
     await authenticateAs(page, ALPHA.admin.email)
     await openLeadByName(page, LEADS.chat)
+    await page.getByTestId('tab-whatsapp').click()
 
     const conversation = await openConversation(page)
 
@@ -98,6 +101,7 @@ test.describe('WhatsApp', () => {
 
     await authenticateAs(page, ALPHA.admin.email)
     await openLeadByName(page, LEADS.chat)
+    await page.getByTestId('tab-whatsapp').click()
 
     const conversation = await openConversation(page)
     await expect(conversation.getByText(text)).toBeVisible()
@@ -137,6 +141,7 @@ test.describe('WhatsApp', () => {
   test('a lead who opts out can no longer be messaged', async ({ page }) => {
     await authenticateAs(page, ALPHA.admin.email)
     await openLeadByName(page, LEADS.chat)
+    await page.getByTestId('tab-whatsapp').click()
 
     const conversation = await openConversation(page)
     await conversation.getByTestId('toggle-opt-out').click()

@@ -481,6 +481,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/leads/{uuid}/timeline', [CommunicationsController::class, 'timeline']);
             Route::get('/communications/channels', [CommunicationsController::class, 'channels']);
             Route::get('/communications/centre', [CommunicationsController::class, 'centre']);
+            Route::get('/communications/funnel', [CommunicationsController::class, 'funnel']);
 
             // Every conversation in one list
             Route::get('/inbox', [InboxController::class, 'index']);
@@ -623,6 +624,7 @@ Route::prefix('v1')->group(function () {
                 ->parameters(['projects' => 'uuid']);
 
             // Tracking links, and who gets the credit for the leads they bring.
+            Route::get('/tracking/centre', [TrackingLinkController::class, 'centre']);
             Route::get('/tracking/links', [TrackingLinkController::class, 'index']);
             Route::post('/tracking/links', [TrackingLinkController::class, 'store']);
             Route::get('/tracking/links/{uuid}', [TrackingLinkController::class, 'show'])->whereUuid('uuid');
@@ -685,6 +687,7 @@ Route::prefix('v1')->group(function () {
             Route::delete('/tracking/forms/{uuid}/keys/{key}', [FormPublicKeyController::class, 'destroy'])->whereUuid(['uuid', 'key']);
             Route::get('/tracking/forms/{uuid}/versions', [LandingFormController::class, 'versions'])->whereUuid('uuid');
             Route::post('/tracking/forms/{uuid}/versions/{version}/restore', [LandingFormController::class, 'restoreVersion'])->whereUuid(['uuid', 'version']);
+            Route::post('/tracking/forms/{uuid}/dry-run', [LandingFormController::class, 'dryRun'])->whereUuid('uuid');
             Route::post('/tracking/forms/{uuid}/duplicate', [LandingFormController::class, 'duplicate'])->whereUuid('uuid');
             Route::post('/tracking/forms/{uuid}/links', [LandingFormController::class, 'addLink'])->whereUuid('uuid');
             Route::get('/tracking/forms', [LandingFormController::class, 'index']);
@@ -999,6 +1002,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/message-campaigns', [MessageCampaignController::class, 'store']);
             Route::post('/message-campaigns/audience', [MessageCampaignController::class, 'audience'])->middleware('throttle:60,1');
             Route::post('/message-campaigns/{uuid}/approve', [MessageCampaignController::class, 'approve'])->whereUuid('uuid');
+            Route::put('/message-campaigns/{uuid}/steps', [MessageCampaignController::class, 'steps'])->whereUuid('uuid');
             Route::post('/message-campaigns/{uuid}/cancel', [MessageCampaignController::class, 'cancel'])->whereUuid('uuid');
             Route::get('/message-campaigns/{uuid}/report', [MessageCampaignController::class, 'report'])->whereUuid('uuid');
             Route::post('/message-campaigns/{uuid}/resend-failed', [MessageCampaignController::class, 'resendFailed'])->whereUuid('uuid');

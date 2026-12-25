@@ -1,4 +1,4 @@
-import { apiGet, apiPost } from '@/lib/api'
+import { apiGet, apiPost, apiPut } from '@/lib/api'
 import type { FailureGroup } from '@/features/messaging'
 
 export const CAMPAIGN_PLATFORMS = ['meta', 'tiktok', 'snapchat', 'google_ads', 'linkedin', 'x', 'website', 'landing_page', 'google_sheets'] as const
@@ -22,8 +22,19 @@ export interface MessageCampaign {
   created_at: string | null
   /** What became of this campaign's own emails; the counts come from the message log. */
   delivery: { pending: number; sent: number; delivered: number; read: number; failed: number }
+  /** Follow-ups: after the delay, who has not answered is offered the next template as a draft that waits for approval. */
+  steps?: CampaignStep[]
   /** Opens and clicks are null while nothing records them: unknown, never zero. */
   engagement?: { tracked: boolean; opened: number | null; clicked: number | null }
+}
+
+export interface CampaignStep { uuid: string; position: number; delay_hours: number; template: { uuid: string; name: string } | null; state: 'waiting' | 'drafted' | 'skipped' }
+export const STEP_DELAYS = [24, 48, 72, 168] as const
+export const MAX_STEPS = 3
+
+/** Replaces the follow-ups of a campaign. Saving sends nothing: each one writes a draft when due, and a person approves it. */
+export function saveCampaignSteps(uuid: string, steps: { template_uuid: string; delay_hours: number }[]) {
+  return apiPut<{ campaign: MessageCampaign }>(`/message-campaigns/${uuid}/steps`, { steps })
 }
 
 export function fetchCampaigns() {

@@ -9,7 +9,7 @@ import { ChannelDrawer } from '@/components/integrations/command/ChannelDrawer'
 import { CommandHeader, type HeaderTarget } from '@/components/integrations/command/CommandHeader'
 import { ConnectWizard, type WizardStep } from '@/components/integrations/command/ConnectWizard'
 import { FailuresDrawer } from '@/components/integrations/command/FailuresDrawer'
-import { ImportModal, projectFromLink } from '@/components/integrations/command/ImportModal'
+import { ImportModal } from '@/components/integrations/command/ImportModal'
 import { IntakeDrawer } from '@/components/integrations/command/IntakeDrawer'
 import { SyncLog } from '@/components/integrations/command/SyncLog'
 import { useChannelActions } from '@/components/integrations/command/useChannelActions'
@@ -20,9 +20,11 @@ import { Button, ErrorState, PageHeader, Skeleton, Tabs } from '@/components/ui'
 import type { ConnState } from '@/features/connState'
 import type { AdPlatformKey } from '@/features/campaigns'
 import { AD_KEYS, categoryOfRequest, summarize } from '@/features/integrationCommand'
-import { hubFailuresQuery, hubQuery, type HubChannel } from '@/features/integrationHub'
+import { hubFailuresQuery, hubQueryFor, type HubChannel } from '@/features/integrationHub'
 import { fetchIngestion } from '@/features/ingestion'
 import { startMetaAuthorization } from '@/features/meta'
+import { projectListQuery } from '@/features/leads'
+import { FilterChips } from '@/components/boards/FilterChips'
 import { unmappedFormsQuery } from '@/features/leadSources'
 import { useApiError } from '@/hooks/useApiError'
 import { useStalled } from '@/hooks/useStalled'
@@ -50,7 +52,9 @@ export function IntegrationsPage() {
   const demoMode = useAuth((s) => s.demoMode)
   const manage = can.manageIntegrations(user)
   const [params, setParams] = useSearchParams()
-  const project = projectFromLink()
+  const project = params.get('project')
+  const projects = useQuery({ ...projectListQuery, enabled: manage })
+  const setProject = (id: string) => { const next = new URLSearchParams(params); if (id) next.set('project', id); else next.delete('project'); setParams(next, { replace: true }) }
 
   const [view, setView] = useState<View>(() => (params.get('view') === 'attribution' ? 'attribution' : 'channels'))
   const [state, setState] = useState<ConnState | ''>('')
@@ -62,7 +66,7 @@ export function IntegrationsPage() {
   const [intakeOpen, setIntakeOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(() => params.get('import') === '1')
 
-  const hub = useQuery(hubQuery)
+  const hub = useQuery(hubQueryFor(project))
   const failures = useQuery(hubFailuresQuery)
   const unmapped = useQuery(unmappedFormsQuery)
   const intake = useQuery({ queryKey: ['ingestion', DAYS], queryFn: () => fetchIngestion(DAYS), staleTime: 60_000 })
@@ -125,11 +129,16 @@ export function IntegrationsPage() {
     onError: (caught) => toast(translateError(caught), 'error'),
   })
 
-  const channels = hub.data?.channels
+  /* With a project chosen, each card counts what that project received through it (a dash when nothing), and the header counts the same. */
+  const projectIntake = hub.data?.project ?? null
+  const channels = useMemo(
+    () => (projectIntake ? hub.data?.channels.map((c) => ({ ...c, rows_in: (projectIntake.by_channel[c.key] ?? 0) > 0 ? projectIntake.by_channel[c.key] : null })) : hub.data?.channels),
+    [hub.data, projectIntake],
+  )
   const summary = useMemo(() => channels ? summarize(channels, {
-    received: channels.some((c) => c.status === 'connected') ? (hub.data?.summary?.received ?? null) : null,
+    received: projectIntake ? projectIntake.total : channels.some((c) => c.status === 'connected') ? (hub.data?.summary?.received ?? null) : null,
     lastReceivedAt: hub.data?.summary?.last_received_at ?? null,
-  }, unmapped.data?.total ?? 0) : null, [channels, hub.data, unmapped.data])
+  }, unmapped.data?.total ?? 0) : null, [channels, hub.data, projectIntake, unmapped.data])
 
   function connect(channel: HubChannel) {
     if (AD_KEYS.includes(channel.key)) return setWizard({ platform: channel.key as AdPlatformKey, at: 'approve' })
@@ -173,6 +182,10 @@ export function IntegrationsPage() {
         <div className="space-y-2"><Skeleton className="h-16" /><Skeleton className="h-56" /></div>
       ) : (
         <div className="space-y-3">
+          {(projects.data?.length ?? 0) > 1 && (
+            <FilterChips label={t('icmd.project.label')} allLabel={t('icmd.project.all')} value={project ?? ''} onChange={setProject} testId="project-filter"
+              options={(projects.data ?? []).map((p) => ({ key: p.id, label: p.name }))} />
+          )}
           <CommandHeader summary={summary} days={DAYS} onOpen={openHeader} active={header} />
           <Tabs testId="integrations-tabs" value={view} onChange={(v) => setView(v as View)} items={[{ key: 'channels', label: t('icmd.tab.channels') }, { key: 'attribution', label: t('icmd.tab.attribution') }, ...(manage ? [{ key: 'feedback', label: t('icmd.tab.feedback') }] : [])]} />
 

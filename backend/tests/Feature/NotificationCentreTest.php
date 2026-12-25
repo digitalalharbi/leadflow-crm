@@ -4,7 +4,10 @@ namespace Tests\Feature;
 
 use App\Domain\Notifications\NotificationPrefs;
 use App\Domain\Notifications\StaffWhatsapp;
+use App\Enums\LeadStatus;
 use App\Enums\Role;
+use App\Models\Lead;
+use App\Models\Project;
 use App\Models\User;
 use App\Notifications\Channels\ProviderMailChannel;
 use App\Notifications\Channels\TenantDatabaseChannel;
@@ -188,5 +191,50 @@ class NotificationCentreTest extends TestCase
         // The quiet window is the person's own, so changing it over the API changes what the server does.
         $this->actingAs($this->rep)->patchJson('/api/v1/auth/notification-preferences', ['whatsapp' => ['quiet' => ['enabled' => false]]])->assertOk();
         $this->assertSame([], (new ImportantNotification('hot_lead', 't', 'b', null, null, 'warning'))->withDelay($this->rep->fresh()));
+    }
+
+    private function noteAboutLead(User $to, string $leadUuid, string $title): DatabaseNotification
+    {
+        $n = $this->note($to, 'new_lead', 'warning', $title);
+        $n->forceFill(['data' => array_merge($n->data, ['lead_id' => $leadUuid])])->save();
+
+        return $n;
+    }
+
+    private function leadIn(array $t, string $projectName): array
+    {
+        return $this->asTenant($t['tenant'], function () use ($projectName) {
+            $project = Project::create(['name' => $projectName]);
+            $lead = Lead::create([
+                'full_name' => 'عميل تجريبي', 'phone' => '0551234567', 'phone_normalized' => '+9665'.self::uniqueDigits(8),
+                'email' => self::uniqueDigits(6).'@customer.test', 'status' => LeadStatus::New, 'project_id' => $project->id,
+            ]);
+
+            return [$project->uuid, $lead->uuid];
+        });
+    }
+
+    public function test_a_project_filter_keeps_only_alerts_about_that_projects_leads(): void
+    {
+        [$p1, $l1] = $this->leadIn($this->t, 'مشروع أ');
+        [, $l2] = $this->leadIn($this->t, 'مشروع ب');
+        $this->noteAboutLead($this->rep, $l1, 'من أ');
+        $this->noteAboutLead($this->rep, $l2, 'من ب');
+        $this->note($this->rep, 'sla_breach', 'critical', 'بلا عميل');
+
+        $rows = $this->actingAs($this->rep)->getJson('/api/v1/notifications?project='.$p1)->assertOk()->json('data.notifications');
+
+        $this->assertCount(1, $rows);
+        $this->assertSame('من أ', $rows[0]['data']['title']);
+    }
+
+    public function test_another_workspaces_project_matches_no_notification(): void
+    {
+        $other = $this->provisionTenant('Other Co');
+        [$foreignProject] = $this->leadIn($other, 'مشروع غريب');
+        [, $mine] = $this->leadIn($this->t, 'مشروعي');
+        $this->noteAboutLead($this->rep, $mine, 'لي');
+
+        $this->assertCount(0, $this->actingAs($this->rep)->getJson('/api/v1/notifications?project='.$foreignProject)->assertOk()->json('data.notifications'));
     }
 }

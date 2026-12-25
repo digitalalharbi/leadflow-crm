@@ -13,8 +13,8 @@ import { useApiError } from '@/hooks/useApiError'
 import { useDevelopmentFeed } from '@/hooks/useLiveFeed'
 import { formatLastSeen } from '@/lib/format'
 import {
-  Badge, Button, Card, CardBody, CardHeader, EmptyState, ErrorState, Input,
-  PageHeader, Skeleton, Table, TableWrap, Tabs, Td, Th, Tr,
+  Badge, BoardCard, BoardGrid, Button, Card, CardBody, CardHeader, EmptyState, ErrorState, Input,
+  PageHeader, Skeleton, Tabs,
 } from '@/components/ui'
 import {
   fetchDevelopment, fetchRepositories, linkRepository, syncGitHub,
@@ -27,7 +27,7 @@ import { ProjectQuestions } from '@/components/projects/ProjectQuestions'
 import { ProjectUnits } from '@/components/projects/ProjectUnits'
 import {
   ProjectActivities, ProjectAutomations, ProjectCampaigns, ProjectIntegrations,
-  ProjectLeads, ProjectNumbers, ProjectReports,
+  ProjectContextStrip, ProjectLeads, ProjectNumbers, ProjectReports,
 } from '@/components/projects/ProjectWorkspace'
 import type { Project } from '@/types/api'
 
@@ -92,6 +92,8 @@ export function ProjectDetailPage() {
         onChange={setTab}
         items={tabs.map((key) => ({ key, label: t(`projects.tabs.${key}`) }))}
       />
+
+      {tab !== 'overview' && tab !== 'development' && <ProjectContextStrip projectId={id} />}
 
       {tab === 'overview' && (
         <div className="space-y-3">
@@ -207,11 +209,11 @@ function Development({ projectId }: { projectId: string }) {
         <Card>
           <CardHeader title={t('development.deployments')} />
           <CardBody>
-            <ul className="space-y-2" data-testid="deployments">
+            <BoardGrid as="ul" min="14rem" testId="deployments">
               {data.deployments?.map((deployment) => (
                 <DeploymentRow key={deployment.environment} deployment={deployment} />
               ))}
-            </ul>
+            </BoardGrid>
           </CardBody>
         </Card>
       )}
@@ -223,40 +225,25 @@ function Development({ projectId }: { projectId: string }) {
             <p className="t-caption">{t('development.noPullRequests')}</p>
           </CardBody>
         ) : (
-          <TableWrap>
-            <Table>
-              <thead>
-                <tr>
-                  <Th>{t('development.pr')}</Th>
-                  <Th className="hidden md:table-cell">{t('development.author')}</Th>
-                  <Th className="hidden lg:table-cell">{t('development.branch')}</Th>
-                  <Th>{t('common.status')}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.pull_requests?.map((pr) => (
-                  <Tr key={pr.number}>
-                    <Td>
-                      <a href={pr.url} target="_blank" rel="noreferrer noopener" className="font-medium hover:underline">
-                        <bdi dir="ltr">#{pr.number}</bdi> {pr.title}
-                      </a>
-                    </Td>
-                    <Td className="hidden md:table-cell">
-                      <bdi dir="ltr">{pr.author ?? '—'}</bdi>
-                    </Td>
-                    <Td className="t-caption hidden lg:table-cell">
-                      <bdi dir="ltr">{pr.head_branch} → {pr.base_branch}</bdi>
-                    </Td>
-                    <Td>
-                      <Badge tone={PR_TONE[pr.readiness]} testId={`pr-${pr.number}-readiness`}>
-                        {t(`development.readiness.${pr.readiness}`)}
-                      </Badge>
-                    </Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
-          </TableWrap>
+          <CardBody>
+            <BoardGrid min="18rem" testId="pull-requests">
+              {data.pull_requests?.map((pr) => (
+                <BoardCard
+                  key={pr.number}
+                  testId={`pr-${pr.number}`}
+                  title={`#${pr.number} ${pr.title}`}
+                  subtitle={`${pr.head_branch} → ${pr.base_branch}`}
+                  what={t(`development.readiness.${pr.readiness}`)}
+                  decision={t(`development.next.${pr.readiness}`)}
+                  icon={GitPullRequest}
+                  tone={PR_BOARD_TONE[pr.readiness] ?? 'neutral'}
+                  whatTestId={`pr-${pr.number}-readiness`}
+                  foot={<a href={pr.url} target="_blank" rel="noreferrer noopener" className="t-caption inline-flex items-center gap-1 hover:underline" data-testid={`pr-${pr.number}-link`}>GitHub <ExternalLink className="size-3.5" /></a>}
+                  meta={<bdi dir="ltr">{pr.author ?? '—'}</bdi>}
+                />
+              ))}
+            </BoardGrid>
+          </CardBody>
         )}
       </Card>
 
@@ -278,15 +265,8 @@ function Development({ projectId }: { projectId: string }) {
   )
 }
 
-const PR_TONE: Record<string, 'success' | 'danger' | 'warning' | 'neutral' | 'info'> = {
-  ready_to_merge: 'success',
-  merged: 'success',
-  ci_failed: 'danger',
-  changes_requested: 'warning',
-  waiting_on_ci: 'info',
-  draft: 'neutral',
-  closed: 'neutral',
-  open: 'neutral',
+const PR_BOARD_TONE: Record<string, 'good' | 'warn' | 'bad' | 'neutral'> = {
+  ready_to_merge: 'good', merged: 'good', ci_failed: 'bad', changes_requested: 'warn', waiting_on_ci: 'neutral', draft: 'neutral', closed: 'neutral', open: 'neutral',
 }
 
 function ReadinessBadge({ readiness }: { readiness: { state: string; reasons: string[] } }) {
@@ -380,21 +360,17 @@ function DeploymentRow({ deployment }: { deployment: DevelopmentDeployment }) {
   const { t, i18n } = useTranslation()
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-line)] pb-2 last:border-0 last:pb-0">
-      <span className="t-small inline-flex items-center gap-1.5 font-medium">
-        <Rocket className="size-4" />
-        {deployment.environment}
-      </span>
-      <div className="flex items-center gap-2">
-        <Badge
-          tone={deployment.truth === 'verified' ? 'success' : deployment.truth === 'failed' ? 'danger' : 'warning'}
-          testId={`deployment-${deployment.environment}`}
-        >
-          {t(`development.truth.${deployment.truth}`)}
-        </Badge>
-        <span className="t-caption">{deployment.at ? formatLastSeen(deployment.at, i18n.language) : '—'}</span>
-      </div>
-    </li>
+    <BoardCard
+      as="li"
+      testId={`deployment-card-${deployment.environment}`}
+      title={deployment.environment}
+      what={t(`development.truth.${deployment.truth}`)}
+      decision={t(`development.deployNext.${deployment.truth}`)}
+      icon={Rocket}
+      tone={deployment.truth === 'verified' ? 'good' : deployment.truth === 'failed' ? 'bad' : 'warn'}
+      whatTestId={`deployment-${deployment.environment}`}
+      meta={deployment.at ? formatLastSeen(deployment.at, i18n.language) : '—'}
+    />
   )
 }
 

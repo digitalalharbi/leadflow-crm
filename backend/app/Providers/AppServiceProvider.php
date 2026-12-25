@@ -13,6 +13,7 @@ use App\Domain\Git\GitHub\GitHubClient;
 use App\Domain\Git\GitHub\GitHubProvider;
 use App\Domain\Git\GitProviderRegistry;
 use App\Domain\Platform\PlatformSettings;
+use App\Domain\Queues\TenantTaggedFailedJobs;
 use App\Events\Contracts\LeadDomainEvent;
 use App\Http\Controllers\Api\V1\WhatsappWebhookController;
 use App\Listeners\BroadcastLeadChange;
@@ -58,6 +59,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Queue\Failed\DatabaseUuidFailedJobProvider;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -72,6 +74,10 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(TenantContext::class);
+        // Failed jobs remember which company sent them (one integer in the payload, one column), so the owner board can rank by it.
+        $this->app->extend('queue.failer', fn ($failer, $app) => $failer instanceof DatabaseUuidFailedJobProvider
+            ? new TenantTaggedFailedJobs($app['db'], config('queue.failed.database'), config('queue.failed.table'))
+            : $failer);
         $this->app->singleton(CompanyContext::class);
         $this->app->singleton(ProjectContext::class);
         // One per app: it remembers what the server's environment gave each setting, so clearing one can hand it back.
@@ -115,6 +121,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        TenantTaggedFailedJobs::tagDispatches();
+
         // One token write a minute, not one per call (see the model).
         Sanctum::usePersonalAccessTokenModel(PersonalAccessToken::class);
 

@@ -2,10 +2,9 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
-  ArrowLeft, ArrowRight, CirclePause, Copy, Film, Image as ImageIcon, LayoutGrid, MessageSquareQuote, Replace, Shuffle, Sparkles, Type, Waves,
+  ArrowLeft, ArrowRight, CirclePause, Copy, Ellipsis, Film, Image as ImageIcon, LayoutGrid, MessageSquareQuote, Replace, Shuffle, Sparkles, Type, Waves,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { TONE_TINT } from '@/components/visual/tones'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, Drawer, EmptyState, PageHeader, Skeleton, Textarea } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
@@ -93,9 +92,10 @@ export function CreativesPage() {
             />
           </CardBody>
         </Card>
-        <div className="flex flex-wrap gap-3 [&>*]:min-w-0 [&>*]:grow [&>*]:basis-[19rem]" data-testid="creative-grid">
+        <VerdictStrip rows={data.creatives} />
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-2.5" data-testid="creative-grid">
           {data.creatives.map((c) => (
-            <CreativeCard key={c.id} row={c} currency={data.currency} onDrafts={() => setDraftsFor(c)} onAsk={(kind) => setAsk({ ad: c, kind })} />
+            <CreativeCard key={c.id} row={c} onDrafts={() => setDraftsFor(c)} onAsk={(kind) => setAsk({ ad: c, kind })} />
           ))}
         </div>
         </div>
@@ -107,16 +107,20 @@ export function CreativesPage() {
   )
 }
 
-function CreativeCard({ row, currency, onDrafts, onAsk }: { row: CreativeRow; currency: string; onDrafts: () => void; onAsk: (kind: 'pause' | 'duplicate' | 'replace') => void }) {
+function CreativeCard({ row, onDrafts, onAsk }: { row: CreativeRow; onDrafts: () => void; onAsk: (kind: 'pause' | 'duplicate' | 'replace') => void }) {
   const { t, i18n } = useTranslation()
   const Format = FORMAT_ICON[row.creative?.format ?? ''] ?? Type
   const status = STATUS[row.status]
-  const money = (v: number | null) => formatMoneyCompact(v, currency, i18n.language)
   const tired = row.fatigue !== null && row.fatigue >= 30
+  const top = row.lost_reasons?.[0]
+  const topLoss = top
+    ? t('creatives.lostTop', { reason: top.label ?? (top.key === 'unspecified' ? t('creatives.lostUnspecified') : top.key), count: formatNumber(top.count, i18n.language) })
+    : ''
+  const [more, setMore] = useState(false)
 
   return (
-    <article className="overflow-hidden rounded-[var(--radius-card)] bg-[var(--color-surface)] shadow-[var(--shadow-card)]" data-testid="creative-card">
-      <div className="relative grid h-40 place-items-center bg-[var(--color-chrome-fill)]">
+    <article className="overflow-hidden rounded-[var(--radius-card)] bg-[var(--color-surface)] shadow-[var(--shadow-card)]" data-testid="creative-card" data-tone={row.fatigue === null ? 'none' : tired ? 'warn' : 'good'}>
+      <div className="relative grid h-24 place-items-center bg-[var(--color-chrome-fill)]">
         {row.creative?.thumbnail_url ? (
           <img src={row.creative.thumbnail_url} alt="" className="size-full object-cover" loading="lazy" referrerPolicy="no-referrer" />
         ) : (
@@ -133,19 +137,16 @@ function CreativeCard({ row, currency, onDrafts, onAsk }: { row: CreativeRow; cu
         )}
       </div>
 
-      <div className="space-y-3 p-3">
-        <div>
-          <p className="truncate text-[1rem] font-semibold" dir="auto" title={row.name}>{row.name}</p>
-          {row.creative?.headline && <p className="truncate text-[0.875rem] text-[var(--color-ink-muted)]" dir="auto" title={row.creative.headline}>{row.creative.headline}</p>}
-          <p className="truncate text-[0.8125rem] text-[var(--color-ink-subtle)]" dir="auto" title={row.campaign?.name}>{row.campaign?.name}</p>
+      <div className="space-y-2 p-2.5">
+        <div className="min-w-0">
+          <p className="truncate text-[0.9375rem] font-semibold" dir="auto" title={row.name}>{row.name}</p>
+          <p className="truncate text-[0.8125rem] text-[var(--color-ink-subtle)]" dir="auto" title={row.campaign?.name}>{row.campaign?.name ?? row.creative?.headline ?? '—'}</p>
         </div>
 
-        <dl className="grid grid-cols-4 gap-1 text-center">
+        <dl className="grid grid-cols-2 gap-1 text-center">
           {[
             ['ctr', row.ctr === null ? '—' : `${row.ctr}%`],
             ['qualified', formatNumber(row.qualified, i18n.language)],
-            ['won', formatNumber(row.won, i18n.language)],
-            ['revenue', row.revenue ? money(row.revenue) : '—'],
           ].map(([k, v]) => (
             <div key={k} className="min-w-0">
               <dd className="truncate text-[0.9375rem] font-semibold tabular-nums" dir="ltr">{v}</dd>
@@ -154,30 +155,48 @@ function CreativeCard({ row, currency, onDrafts, onAsk }: { row: CreativeRow; cu
           ))}
         </dl>
 
-        {/* The card's own logic: what the numbers say, an arrow, what to do about it. */}
-        <div className="grid grid-cols-[1fr_auto_1fr] items-stretch gap-1.5 text-[0.8125rem]" data-testid="creative-verdict" data-tone={tired ? 'warn' : 'good'}>
-          <span className="flex min-w-0 items-center gap-1 rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] px-2 py-1.5 text-[var(--color-ink-muted)]">
-            <Waves className="size-3.5 shrink-0" aria-hidden />
-            <span className="truncate">{row.fatigue === null ? t('creatives.verdict.noSignal') : t('creatives.verdict.fatigue', { value: row.fatigue })}</span>
-          </span>
-          <ArrowRight className="size-4 self-center text-[var(--color-ink-subtle)] rtl:rotate-180" aria-hidden />
-          <span className="flex min-w-0 items-center gap-1 rounded-[var(--radius-control)] px-2 py-1.5 font-medium" style={{ background: tired ? TONE_TINT.warn : TONE_TINT.good }}>
-            <span className="truncate">{row.fatigue === null ? '—' : tired ? t('creatives.verdict.replace') : t('creatives.verdict.keep')}</span>
-          </span>
-        </div>
+        {topLoss && (
+          <p className="truncate text-center text-[0.8125rem] text-[var(--color-ink-subtle)]" data-testid="creative-lost-top" title={topLoss}>{topLoss}</p>
+        )}
 
-        {/* Six things to do, as icons: three drafts, three proposals. */}
-        <div className="flex flex-wrap items-center gap-1 border-t border-[var(--color-line)] pt-2.5" data-testid="creative-actions">
-          <ActionIcon icon={MessageSquareQuote} label={t('creatives.kind.copy')} onClick={onDrafts} testId="act-copy" badge={row.drafts} />
-          <ActionIcon icon={Sparkles} label={t('creatives.kind.hook')} onClick={onDrafts} testId="act-hook" />
-          <ActionIcon icon={Shuffle} label={t('creatives.kind.variation')} onClick={onDrafts} testId="act-variation" />
-          <span className="mx-1 h-5 w-px bg-[var(--color-line)]" aria-hidden />
-          <ActionIcon icon={Copy} label={t('creatives.duplicate')} onClick={() => onAsk('duplicate')} disabled={!row.on_platform || !row.ad_set} testId="act-duplicate" />
-          <ActionIcon icon={CirclePause} label={t('proposals.action.pause')} onClick={() => onAsk('pause')} disabled={!row.on_platform || row.status !== 'active'} testId="act-pause" />
-          <ActionIcon icon={Replace} label={t('creatives.replace')} onClick={() => onAsk('replace')} disabled={!row.on_platform} testId="act-replace" />
+        <div className="border-t border-[var(--color-line)] pt-1.5" data-testid="creative-actions">
+          <div className="flex items-center gap-1">
+            <ActionIcon icon={MessageSquareQuote} label={t('creatives.kind.copy')} onClick={onDrafts} testId="act-copy" badge={row.drafts} />
+            <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} aria-label={t('creatives.more')} title={t('creatives.more')} data-testid="creative-more"
+              className="ms-auto grid size-8 place-items-center rounded-full text-[var(--color-ink-muted)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]">
+              <Ellipsis className="size-4" aria-hidden />
+            </button>
+          </div>
+          {more && (
+            <div className="mt-1 flex flex-wrap items-center gap-1" data-testid="creative-more-actions">
+              <ActionIcon icon={Sparkles} label={t('creatives.kind.hook')} onClick={onDrafts} testId="act-hook" />
+              <ActionIcon icon={Shuffle} label={t('creatives.kind.variation')} onClick={onDrafts} testId="act-variation" />
+              <ActionIcon icon={Copy} label={t('creatives.duplicate')} onClick={() => onAsk('duplicate')} disabled={!row.on_platform || !row.ad_set} testId="act-duplicate" />
+              <ActionIcon icon={CirclePause} label={t('proposals.action.pause')} onClick={() => onAsk('pause')} disabled={!row.on_platform || row.status !== 'active'} testId="act-pause" />
+              <ActionIcon icon={Replace} label={t('creatives.replace')} onClick={() => onAsk('replace')} disabled={!row.on_platform} testId="act-replace" />
+            </div>
+          )}
         </div>
       </div>
     </article>
+  )
+}
+
+/** What every card used to say in its own box, said once above the list: how many to replace, how many to keep, how many have no signal. */
+function VerdictStrip({ rows }: { rows: CreativeRow[] }) {
+  const { t, i18n } = useTranslation()
+  const known = rows.filter((r) => r.fatigue !== null)
+  const tired = known.filter((r) => (r.fatigue ?? 0) >= 30).length
+  const fmt = (n: number) => formatNumber(n, i18n.language)
+
+  return (
+    <div className="mb-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-[var(--color-chrome-fill)] px-3 py-2 text-[0.875rem]" data-testid="creatives-verdict-strip">
+      <Waves className="size-4 text-[var(--color-ink-muted)]" aria-hidden />
+      <span data-testid="verdict-replace" className="font-semibold text-[var(--color-warning)]">{t('creatives.verdict.replace')} {fmt(tired)}</span>
+      <ArrowRight className="size-4 text-[var(--color-ink-subtle)] rtl:rotate-180" aria-hidden />
+      <span data-testid="verdict-keep">{t('creatives.verdict.keep')} {fmt(known.length - tired)}</span>
+      <span data-testid="verdict-none" className="text-[var(--color-ink-muted)]">{t('creatives.verdict.noSignal')} {fmt(rows.length - known.length)}</span>
+    </div>
   )
 }
 

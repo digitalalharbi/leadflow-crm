@@ -27,6 +27,7 @@ use App\Services\Leads\ActivityLogger;
 use App\Services\Leads\LeadAssignmentService;
 use App\Services\Leads\LeadScoringService;
 use App\Services\Whatsapp\TemplateRenderer;
+use App\Services\Whatsapp\WhatsappManager;
 use App\Services\Whatsapp\WhatsappSender;
 use Illuminate\Support\Carbon;
 use RuntimeException;
@@ -135,6 +136,13 @@ class ActionExecutor
 
         if ($channel === null) {
             return null;
+        }
+
+        // A channel the workspace has not connected is not a failure to retry: nothing is queued or sent, the step is
+        // skipped with its reason on the record, and a person takes the lead when automation has not reached it yet.
+        // (The local and test sandbox sends through the mock, so it is never "unconnected".)
+        if ($channel === 'whatsapp' && ! app()->environment('local', 'testing') && ! app(WhatsappManager::class)->canSend(app(WhatsappManager::class)->integration())) {
+            return app(Recovery::class)->channelNotConnected($lead, 'whatsapp');
         }
 
         $template = null;

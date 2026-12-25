@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CalendarCheck, CalendarClock, Check, MapPin, Phone, UserX, X, CalendarPlus } from 'lucide-react'
+import { CalendarCheck, CalendarClock, Check, Phone, UserX, X, CalendarPlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { apiDownload } from '@/lib/api'
-import { Badge, Button, Input, Modal } from '@/components/ui'
+import { Badge, BoardCard, Button, Input, Modal } from '@/components/ui'
+import type { Tone } from '@/components/visual/tones'
 import { moveVisit, recordVisitOutcome, visitConflictsOf, VISIT_OUTCOMES, type Visit, type VisitConflict, type VisitOutcome, type VisitStatus } from '@/features/visits'
 import { VisitConflictNotice } from '@/components/visits/VisitConflictNotice'
 import { useApiError } from '@/hooks/useApiError'
@@ -24,6 +25,7 @@ export function VisitCard({ visit }: { visit: Visit }) {
   const queryClient = useQueryClient()
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
+  const navigate = useNavigate()
 
   const [timing, setTiming] = useState<'confirmed' | 'rescheduled' | null>(null)
   const [at, setAt] = useState('')
@@ -56,29 +58,36 @@ export function VisitCard({ visit }: { visit: Visit }) {
   const needsResult = visit.status === 'completed' && !visit.outcome
   const when = visit.scheduled_at ? formatDateTime(visit.scheduled_at, i18n.language) : null
 
+  const pastUnclosed = visit.is_past && ['confirmed', 'rescheduled', 'scheduled'].includes(visit.status)
+  const tone: Tone = visit.status === 'no_show' || pastUnclosed ? 'bad' : visit.status === 'requested' || needsResult ? 'warn' : visit.status === 'cancelled' ? 'neutral' : 'good'
+  const decision = visit.status === 'requested' ? t('visits.now.doUnanswered')
+    : needsResult ? t('visits.now.doNoResult')
+      : visit.status === 'no_show' ? t('visits.now.doMissed')
+        : pastUnclosed ? t('visits.now.doPast')
+          : visit.outcome ? t(`visits.outcome.${visit.outcome}`) : t('visits.now.ready')
+
   return (
-    <li className="rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)]" data-testid={`visit-${visit.id}`} data-status={visit.status}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0 max-w-full flex-1 space-y-0.5">
-          <Link to={`/leads/${visit.lead?.id}`} title={visit.lead?.full_name} className="t-section-title block max-w-full truncate hover:underline" data-testid="visit-lead">{visit.lead?.full_name}</Link>
-          <p className="t-caption flex min-w-0 flex-wrap items-center gap-x-2 break-words">
-            {[visit.project?.name, visit.property?.title].filter(Boolean).join(' · ') || t('visits.noUnit')}
-            {visit.location && <span className="inline-flex items-center gap-0.5"><MapPin className="size-3" aria-hidden />{visit.location}</span>}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+    <BoardCard
+      as="li"
+      testId={`visit-${visit.id}`}
+      attrs={{ 'data-status': visit.status }}
+      tone={tone}
+      icon={CalendarClock}
+      title={visit.lead?.full_name ?? '—'}
+      subtitle={[visit.project?.name, visit.property?.title].filter(Boolean).join(' · ') || t('visits.noUnit')}
+      onOpen={visit.lead ? () => navigate(`/leads/${visit.lead?.id}`) : undefined}
+      openTestId="visit-lead"
+      badge={(
+        <span className="flex flex-wrap items-center gap-1.5">
           <Badge tone={TONE[visit.status]} testId="visit-status">{t(`visits.status.${visit.status}`)}</Badge>
           {visit.rescheduled_count > 0 && <Badge tone="neutral">{t('visits.rescheduled', { count: visit.rescheduled_count })}</Badge>}
           {visit.outcome && <Badge tone="success" testId="visit-outcome">{t(`visits.outcome.${visit.outcome}`)}</Badge>}
-        </div>
-      </div>
-
-      <p className="t-small mt-1.5 flex items-center gap-1.5" data-testid="visit-when">
-        <CalendarClock className="size-4 text-[var(--color-ink-muted)]" aria-hidden />
-        {when ?? t('visits.noTime', { when: formatLastSeen(visit.requested_at, i18n.language) })}
-      </p>
-
-      <div className="mt-2 flex flex-wrap gap-1.5">
+        </span>
+      )}
+      what={<span data-testid="visit-when">{when ?? t('visits.noTime', { when: formatLastSeen(visit.requested_at, i18n.language) })}{visit.location ? ` · ${visit.location}` : ''}</span>}
+      decision={decision}
+      foot={(
+        <>
         {can('confirmed') && (
           <Button size="sm" icon={<CalendarCheck className="size-3.5" aria-hidden />} onClick={() => setTiming('confirmed')} data-testid="visit-confirm">{t('visits.confirm')}</Button>
         )}
@@ -108,8 +117,9 @@ export function VisitCard({ visit }: { visit: Visit }) {
         {visit.lead?.phone && (
           <a href={telLink(visit.lead.phone) ?? '#'} className="t-small inline-flex items-center gap-1 px-2 py-1 hover:underline" dir="ltr"><Phone className="size-3.5" aria-hidden />{visit.lead.phone}</a>
         )}
-      </div>
-
+        </>
+      )}
+    >
       <Modal
         open={timing !== null}
         onClose={() => setTiming(null)}
@@ -133,6 +143,6 @@ export function VisitCard({ visit }: { visit: Visit }) {
           ))}
         </div>
       </Modal>
-    </li>
+    </BoardCard>
   )
 }

@@ -5,9 +5,11 @@ import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, EmptyState, ErrorState, PageHeader, Skeleton } from '@/components/ui'
 import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
 import { LastUpdated } from '@/components/ui/LastUpdated'
-import { DayCard } from '@/components/myday/DayCard'
+import { DayRow } from '@/components/myday/DayRow'
+import { CompactList } from '@/components/ui/CompactRow'
 import { DayHero } from '@/components/myday/DayHero'
 import { DayRisk } from '@/components/myday/DayRisk'
+import { TeamDecisions } from '@/components/myday/TeamDecisions'
 import { AppointmentDialog } from '@/components/lead/AppointmentDialog'
 import { OutcomeSheet } from '@/components/myday/OutcomeSheet'
 import { SnoozeSheet } from '@/components/myday/SnoozeSheet'
@@ -120,6 +122,7 @@ export function MyDayPage() {
       ) : data && (
         <>
           <DayHero board={data} items={items} kind={kind} onKind={setKind} now={now} onCall={contact} />
+          <TeamDecisions />
           <DayRisk now={now} onCall={(item, channel) => contact(item as DayItem, channel)} />
           {(projects.length > 1 || project) && (
             <FilterChips label={t('myDay.project')} testId="day-project" value={project} onChange={setProject} allLabel={t('myDay.all')} options={projects} />
@@ -142,14 +145,14 @@ export function MyDayPage() {
           {items.length === 0 ? (
             <Card><CardBody data-testid="day-empty"><EmptyState icon={<PartyPopper className="size-6" aria-hidden />} title={t('myDay.empty.title')} body={t('myDay.empty.body')} /></CardBody></Card>
           ) : (
-            <div className="grid auto-rows-fr grid-cols-1 gap-2 lg:grid-cols-2 2xl:grid-cols-3" data-testid="day-list">
+            <CompactList testId="day-list" label={t('myDay.title')}>
               {items.map((item) => (
-                <DayCard key={item.id} item={item} snooze={data.snooze} now={now} busy={done.isPending}
+                <DayRow key={item.id} item={item} snooze={data.snooze} now={now} busy={done.isPending}
                   onDone={(i) => done.mutate(i)} onOutcome={setSheet} onCall={contact} onVisit={setVisiting}
                   onSnooze={(i, until) => snooze.mutate({ item: i, until })}
                   onClaim={(i) => claim.mutate(i)} onSnoozeWhy={setSnoozing} />
               ))}
-            </div>
+            </CompactList>
           )}
           {data.truncated && <p className="t-caption" data-testid="day-truncated">{t('myDay.truncated')}</p>}
           <SnoozeSheet item={snoozing} snooze={data.snooze} busy={snooze.isPending} onClose={() => setSnoozing(null)}

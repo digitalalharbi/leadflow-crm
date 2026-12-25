@@ -10,7 +10,19 @@ the product, [`docs/REQUIREMENTS_MATRIX.md`](REQUIREMENTS_MATRIX.md) carries req
 and [`docs/GITHUB_FLOW.md`](GITHUB_FLOW.md) owns the branch and CI rules. Where this file and Git
 disagree, **Git is right and this file is stale.**
 
-Updated 2026-12-24.
+Updated 2026-12-25.
+
+## 2026-12-25 — release-e (#713) deployed to production, `DEPLOYED_SMOKE_PASS`; not seen by eye
+
+`main` = `ac0e12b6` (#713, `release/2026-12-25-e`). Deploy production run 51821323330 succeeded: `serving ac0e12b6`,
+`Nothing to migrate`, `FIRST_CLIENT_SMOKE=PASS`, `RESTORE CHECK: PASS` (191 = 191), `SMOKE: PASS 9 passed, 0 failed`.
+By curl at 18:10 UTC: `/`, `/api/v1/public/plans`, `/api/health` 200; `/api/v1/email-messages` 401. No signed-in look,
+so not `LIVE_VERIFIED`. This supersedes the "`baee94b9` is NOT deployed" entry below.
+
+The autopilot queue is empty. The open radical2 / compact-design PRs into `develop` belong to the interactive session;
+the autopilot merged none. Platform mail still fails authentication (`email_auth_failure count=729 last=2026-12-25 08:13
+sent_after=0`). Owner only: `MAIL_PASSWORD`, `mohtam:demo-access` on the VPS, plan prices, the Google sign-in invitation,
+the old demo workspace decision, the off-server backup destination. The owner's interactive session disables `mohtam-autopilot`.
 
 ## 2026-12-25 — radical2 compact workspace (M1), `IMPLEMENTED_NOT_VERIFIED`
 

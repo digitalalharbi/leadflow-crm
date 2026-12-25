@@ -49,6 +49,9 @@ export interface CampaignRow {
   qualified_rate: number | null
   won_rate: number | null
   cold_rate: number | null
+  /** Leads lost in the period and the reasons the reps gave, most common first (top three). */
+  lost?: number
+  lost_reasons?: { key: string; label: string | null; count: number }[]
 }
 
 export interface CampaignTotals {
@@ -79,8 +82,22 @@ export interface CampaignTotals {
   spend_by_currency?: Record<string, number> | null
 }
 
+/** A campaign read off the leads' own campaign name: no ad account behind it, so no spend. */
+export interface DerivedCampaign {
+  name: string
+  platform: string
+  leads: number
+  qualified: number
+  interested: number
+  visit: number
+  reservation: number
+  won: number
+}
+
 export interface CampaignsData {
   campaigns: CampaignRow[]
+  /** Only when no campaign is synced: the campaigns named by the incoming leads. */
+  derived?: DerivedCampaign[]
   totals: CampaignTotals
   currency: string
   from: string
@@ -98,6 +115,17 @@ export interface PlatformState {
   accounts: number
   last_synced_at: string | null
   last_error: string | null
+}
+
+export type PlatformHealth = 'error' | 'stale' | 'ok' | 'unknown'
+
+/** A connected platform is "ok" only on evidence: a successful sync in the last 48 hours and no open error. No sync yet reads unknown, never ok. */
+export function platformHealth(p: Pick<PlatformState, 'connected' | 'last_synced_at' | 'last_error'>, now: number = Date.now()): PlatformHealth | null {
+  if (!p.connected) return null
+  if (p.last_error) return 'error'
+  if (!p.last_synced_at) return 'unknown'
+
+  return now - new Date(p.last_synced_at).getTime() <= 48 * 3_600_000 ? 'ok' : 'stale'
 }
 
 export function useCampaigns(days: number, platform: string, projectId?: string, enabled = true) {

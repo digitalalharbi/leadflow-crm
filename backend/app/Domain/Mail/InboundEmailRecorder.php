@@ -61,7 +61,10 @@ class InboundEmailRecorder
             return 'duplicate';
         }
 
+        // The first answer is the response the dashboards count, and a customer who writes first has also made first contact
+        // (as a WhatsApp reply does): stamped once, never re-stamped, or the response-time report means nothing.
         $lead->first_response_at ??= now();
+        $lead->first_contact_at ??= now();
         $lead->last_contact_at = now();
         $this->scoring->apply($lead);
         $lead->saveQuietly();

@@ -1,0 +1,471 @@
+{
+ "production": {
+  "sha": "ac0e12b6fd5d74d3f6eeb418334852d84c64e73c",
+  "run": 51821323330,
+  "at": "2026-12-25T17:59:34Z"
+ },
+ "prs": {
+  "586": {
+   "title": "feat(reports): overview as one funnel+trends board; shared report without tab bar",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "2cd0d4eb",
+   "inProduction": true
+  },
+  "587": {
+   "title": "feat(design): shared component library + design sweep guards (radical lane)",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "ab8ee086",
+   "inProduction": true
+  },
+  "588": {
+   "title": "feat(admin): platform console as routed boards, shared connection-state kit, integrations under marketing sources",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "101fb055",
+   "inProduction": true
+  },
+  "590": {
+   "title": "feat(home): one tabbed command board (M4 slice 1)",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "d191b5d1",
+   "inProduction": true
+  },
+  "591": {
+   "title": "feat(messaging): communications centre — decision cards, approvals queue, card-logic inbox (M6 slice 1)",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "69614fe2",
+   "inProduction": true
+  },
+  "594": {
+   "title": "feat(platform): M2 service centre, usage/AI quotas, audit board, app cards",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "782fa64f",
+   "inProduction": true
+  },
+  "595": {
+   "title": "feat(automation): one overview board and one rules board (M9 slice 1)",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "a6ccfbac",
+   "inProduction": true
+  },
+  "599": {
+   "title": "feat(platform): M2 slice 3 plans, access, health depth",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "f4b3fe21",
+   "inProduction": true
+  },
+  "600": {
+   "title": "feat(workspace): M4 slice 2 - projects, campaigns, creatives, partners boards",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "467436b9",
+   "inProduction": true
+  },
+  "603": {
+   "title": "feat(integrations): M3 delivery command centre (slice 1)",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "33700ad2",
+   "inProduction": true
+  },
+  "604": {
+   "title": "feat(reports): 7 question groups, drivers/weekly/team on shared boards, registry server-side test, screenshots",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "ba6a0cd3",
+   "inProduction": true
+  },
+  "605": {
+   "title": "feat(links): M7 links centre board, forms board, readiness strip",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "7e0a39d4",
+   "inProduction": true
+  },
+  "606": {
+   "title": "feat(design): shells, one card, kit adoption, route guards (M1)",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "2add5a6d",
+   "inProduction": true
+  },
+  "607": {
+   "title": "feat(platform): M2 slice 4 support sessions and tests",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "3d69a28f",
+   "inProduction": true
+  },
+  "608": {
+   "title": "feat(users): invitations on the team board, user form as named steps (M9 slice 2)",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "0a230a61",
+   "inProduction": true
+  },
+  "609": {
+   "title": "feat(sales): M5 slice 1 - Leads board, MyDay/Tasks BoardCard, Visits board",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "a5240b25",
+   "inProduction": true
+  },
+  "610": {
+   "title": "feat(reports): campaigns, campaign detail, tracking on shared boards; per-component sources in the registry",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "976ec5c0",
+   "inProduction": true
+  },
+  "611": {
+   "title": "feat(automation): سجل التنفيذ كبطاقات بمراحل، وبطاقة القاعدة على BoardCard (M9 شريحة 3)",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "e54d88af",
+   "inProduction": true
+  },
+  "612": {
+   "title": "feat(profile): بطاقة واحدة للهوية والإجازة (M9 شريحة 4)",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "25ade129",
+   "inProduction": true
+  },
+  "613": {
+   "title": "feat(assistant): طلب ربط المساعد كبطاقة بخيارات الصلاحية (M9 شريحة 5)",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "f79fd6ab",
+   "inProduction": true
+  },
+  "615": {
+   "title": "feat(automation): شريط خطوات محرر القاعدة: حدث، شرط، إجراء، انتظار (M9 شريحة 6)",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "081500f4",
+   "inProduction": true
+  },
+  "616": {
+   "title": "feat(agents): لوحة واحدة لحالة الذكاء والوكلاء الستة كبطاقات (M9 شريحة 7)",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "3786c033",
+   "inProduction": true
+  },
+  "617": {
+   "title": "feat(proposals): اقتراح الذكاء كبطاقة لوحة: السبب والأثر والحجب ثم الاعتماد (M9 شريحة 8)",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "544f79aa",
+   "inProduction": true
+  },
+  "618": {
+   "title": "feat(access): الأدوار كبطاقات ونتيجة حفظ تسمّي ما حُفظ (M9 شريحة 9)",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "dc3a7837",
+   "inProduction": true
+  },
+  "620": {
+   "title": "feat(integrations): M3 slice 2 — accounts, capabilities, stages, project scope, reasons",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "4c390519",
+   "inProduction": true
+  },
+  "621": {
+   "title": "fix: public web links 404, follow-up tasks 422, and the specs that blocked the release",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "de61f3c5",
+   "inProduction": true
+  },
+  "623": {
+   "title": "feat(workspace): M4 slice 3 - dashboard QA fixes, project context strip, tests",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "f4e9c3fb",
+   "inProduction": true
+  },
+  "624": {
+   "title": "feat(messaging): inbox split, context panel, send-state chips (M6 slice 2)",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "cc244674",
+   "inProduction": true
+  },
+  "625": {
+   "title": "feat(workspace): ProjectDetail tabs on the shared board library + Projects/Creatives tests",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "49093c3b",
+   "inProduction": true
+  },
+  "626": {
+   "title": "feat(messaging): WhatsApp centre and channel funnel (M6 slice 3)",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "3729c129",
+   "inProduction": true
+  },
+  "627": {
+   "title": "feat(messaging): email performance and mailbox status (M6 slice 4)",
+   "state": "closed",
+   "base": "feat/radical2-messaging-whatsapp",
+   "mergeSha": "de64449e",
+   "inProduction": false
+  },
+  "628": {
+   "title": "feat(notifications): card-logic notification centre (M6 slice 5)",
+   "state": "closed",
+   "base": "feat/radical2-messaging-email",
+   "mergeSha": "5e2ce06e",
+   "inProduction": false
+  },
+  "629": {
+   "title": "feat(inbox): we-are-late chip on the smart strip (M6)",
+   "state": "closed",
+   "base": "feat/radical2-messaging-notifications",
+   "mergeSha": "4765bc69",
+   "inProduction": false
+  },
+  "631": {
+   "title": "feat(messaging): project and period filters (M6)",
+   "state": "closed",
+   "base": "feat/radical2-messaging-strip",
+   "mergeSha": "2fc250f3",
+   "inProduction": false
+  },
+  "632": {
+   "title": "feat(dashboard): NowBoard and recommendations on BoardCard",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "1f4eb002",
+   "inProduction": true
+  },
+  "633": {
+   "title": "feat(projects): activity and reports tabs, ad verdict cards",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "b2e88513",
+   "inProduction": true
+  },
+  "634": {
+   "title": "feat(campaigns): approval-gated follow-up steps (M6)",
+   "state": "closed",
+   "base": "feat/radical2-messaging-filters",
+   "mergeSha": "76cdf3d7",
+   "inProduction": false
+  },
+  "635": {
+   "title": "feat(messaging): unified timeline with actions",
+   "state": "closed",
+   "base": "feat/radical2-messaging-sequences",
+   "mergeSha": "e8175437",
+   "inProduction": false
+  },
+  "636": {
+   "title": "feat(lead): M5 slice 2 - next step inside the lead header card",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "1107cd80",
+   "inProduction": true
+  },
+  "637": {
+   "title": "feat(messaging): visual WhatsApp template gallery",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "6f09d5ca",
+   "inProduction": true
+  },
+  "638": {
+   "title": "fix: full names on hover, Work Now fits a laptop, finance menu; specs for the tabbed home",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "81fc134d",
+   "inProduction": true
+  },
+  "639": {
+   "title": "feat(automation): rule editor as a step-by-step Sheet",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "a69f175a",
+   "inProduction": true
+  },
+  "640": {
+   "title": "feat(platform): M2 slice 5 - screenshots, support empty state, BoardGrid fill",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "f0efae06",
+   "inProduction": true
+  },
+  "641": {
+   "title": "feat(design): header fits 1024/320, notifications and settings home on kit (M1 slice 2)",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "c87a2388",
+   "inProduction": true
+  },
+  "642": {
+   "title": "feat(integrations): M3 slice 3 — phone header, screenshots, project intake test",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "f4282fc4",
+   "inProduction": true
+  },
+  "643": {
+   "title": "docs(platform): M2 slice 6 - variant and sheet screenshots, access matrix fill",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "5613c2ad",
+   "inProduction": true
+  },
+  "645": {
+   "title": "feat(sales): work now as decision cards, lead detail as one work board (M5 slice 3)",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "da169144",
+   "inProduction": true
+  },
+  "647": {
+   "title": "feat(forms): versions panel on BoardCard (M1 slice 3)",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "2b16e884",
+   "inProduction": true
+  },
+  "648": {
+   "title": "feat(settings): alerts and approvals tabs on BoardCard (M1 slice 4)",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "d3b03f15",
+   "inProduction": true
+  },
+  "651": {
+   "title": "feat(platform): M2 slice 7 - seat fields, ring label, single new-company action",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "a98a05b3",
+   "inProduction": true
+  },
+  "653": {
+   "title": "feat(integrations): M3 slice 4 — wizard/sync log fit, chips instead of dropdowns, open-drawer shots, matrix",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "30ff2142",
+   "inProduction": true
+  },
+  "656": {
+   "title": "feat(messaging): inbox owner filter, touch-size fixes from the M10 sweep",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "912dc975",
+   "inProduction": true
+  },
+  "658": {
+   "title": "test(platform): M2 slice 8 - older-company data states, section 3A matrix",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "e1f3acb0",
+   "inProduction": true
+  },
+  "659": {
+   "title": "feat(platform): M2 slice 9 - health signals, usage limit vs spend",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "b169c246",
+   "inProduction": true
+  },
+  "660": {
+   "title": "test(sales): old-workspace cases for tasks board and lead cards",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "145483f8",
+   "inProduction": true
+  },
+  "666": {
+   "title": "feat(integrations): record granted OAuth scopes at approval and show the missing ones",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "c6ab0662",
+   "inProduction": true
+  },
+  "669": {
+   "title": "feat(tasks): a postponed call takes its reason; sales matrix evidence",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "ae41862c",
+   "inProduction": true
+  },
+  "677": {
+   "title": "feat(settings): scoring tab as BoardCard groups (M1 slice 7)",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "f09319bf",
+   "inProduction": true
+  },
+  "678": {
+   "title": "feat(sales): leads lanes on BoardCard, follow-up postpone with reason, phone tests",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "7ef4e83e",
+   "inProduction": true
+  },
+  "679": {
+   "title": "feat(tracking): inline chips for tracking and form-builder choices",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "7cdbabb9",
+   "inProduction": true
+  },
+  "690": {
+   "title": "fix(visits): serialise bookings per unit and per person",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "c970deda",
+   "inProduction": true
+  },
+  "692": {
+   "title": "feat(follow-ups): put a late page off together with one reason",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "a1f23816",
+   "inProduction": true
+  },
+  "697": {
+   "title": "fix(follow-ups): a late call on a closed lead is in no late number",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "c121948b",
+   "inProduction": true
+  },
+  "699": {
+   "title": "feat(my-day): الأخطر الآن من الخادم وملخص العميل ومساره",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "fd774dfa",
+   "inProduction": true
+  },
+  "700": {
+   "title": "feat(platform): owner board that decides: server-ranked priority, numbers that open their list",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "05bd15fb",
+   "inProduction": true
+  },
+  "703": {
+   "title": "feat(radical2): audit, readiness, team, access preview as decision boards",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "67b0c933",
+   "inProduction": true
+  }
+ }
+}

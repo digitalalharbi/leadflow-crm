@@ -371,7 +371,7 @@ function ProjectCard({
   const base = `/leads?project_id=${project.id}`
 
   const stat = (label: string, value: number | null, to: string, testId?: string) => (
-    <Link to={to} data-testid={testId} className="flex items-baseline justify-between gap-2 rounded-md px-1 hover:bg-[var(--color-surface-sunken)]">
+    <Link to={to} data-testid={testId} className="flex min-h-7 items-center justify-between gap-2 rounded-md px-1 hover:bg-[var(--color-surface-sunken)]">
       <span className="truncate text-[0.8125rem]">{label}</span>
       <span className="tabular text-[1rem] font-bold">{value === null ? '—' : formatNumber(value, i18n.language)}</span>
     </Link>
@@ -464,7 +464,7 @@ function AttentionChip({
     <Link
       to={to}
       className={cn(
-        'pressable inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-[0.8125rem] font-medium',
+        'pressable inline-flex min-h-7 max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-[0.8125rem] font-medium',
         tone === 'danger'
           ? 'bg-[color-mix(in_srgb,var(--color-danger)_12%,transparent)] text-[var(--color-danger)]'
           : 'bg-[color-mix(in_srgb,var(--color-warning)_14%,transparent)] text-[var(--color-warning)]',

@@ -125,7 +125,7 @@ export function ProjectLeadSources({ projectId, projectName }: { projectId: stri
                           decision={<span className="block min-w-0 truncate" title={[health, last].filter(Boolean).join(' · ')}>{[health, last].filter(Boolean).join(' · ')}</span>}
                           foot={
                             <>
-                              <Link to={open(source)} className="t-small font-semibold text-[var(--brand)] hover:underline" data-testid="source-name">{t(`hub.sources.types.${source.type}`)}</Link>
+                              <Link to={open(source)} className="t-small font-semibold text-[var(--brand)] hover:underline inline-flex min-h-7 min-w-7 items-center" data-testid="source-name">{t(`hub.sources.types.${source.type}`)}</Link>
                               <Badge tone={TONE[source.status]}>{t(`hub.sources.status.${source.status}`)}</Badge>
                               {canEdit && source.type === 'platform_form' && (
                                 <span className="flex flex-wrap gap-1.5" data-testid="mapping-actions">
@@ -172,7 +172,7 @@ export function ProjectLeadSources({ projectId, projectName }: { projectId: stri
                     figure={<span dir="ltr">{p.conversion_rate === null ? '—' : `${p.conversion_rate}%`}</span>}
                     what={<span className="tabular-nums" dir="ltr">{t('hub.sources.columns.views')}: <strong>{p.views}</strong> · {t('hub.sources.columns.leads')}: <strong>{p.leads}</strong></span>}
                     decision={<span className="tabular-nums" dir="ltr">{t('hub.sources.columns.qualified')}: <strong>{p.qualified}</strong> · {t('hub.sources.columns.sales')}: <strong>{p.sales}</strong></span>}
-                    foot={<Link to={`/tracking/forms/${p.id}`} className="text-[var(--brand)] hover:underline">{p.name}</Link>}
+                    foot={<Link to={`/tracking/forms/${p.id}`} className="text-[var(--brand)] hover:underline inline-flex min-h-7 min-w-7 items-center">{p.name}</Link>}
                   />
                 ))}
               </BoardGrid>

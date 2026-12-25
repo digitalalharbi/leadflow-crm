@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useSearchParams } from 'react-router-dom'
+import { Navigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { ApprovalsBoard } from '@/components/communications/ApprovalsBoard'
@@ -20,6 +20,8 @@ import { can, useAuth } from '@/stores/auth'
 /** The pages of the centre; the three kinds of saved message share one tab, told apart by a chip row inside it. */
 const TABS = ['conversations', 'approvals', 'studio', 'campaigns', 'whatsapp', 'delivery', 'log'] as const
 type Page = (typeof TABS)[number]
+/** What each address is for: `/inbox` is the people (conversations, what waits for a yes, channel state, what reached them); `/emails` is the messages (saved messages, campaigns, the log). */
+const INBOX_PAGES: readonly Page[] = ['conversations', 'approvals', 'whatsapp', 'delivery']
 const STUDIO_TABS = ['templates', 'library', 'gallery'] as const
 type Studio = (typeof STUDIO_TABS)[number]
 
@@ -43,6 +45,7 @@ export function CommunicationsCentre({ landing }: { landing: Page }) {
   const [params, setParams] = useSearchParams()
   useMailboxReturn()
   const { page, studio } = resolve(params.get('tab'), landing)
+  const inbox = landing === 'conversations'
   const centre = useQuery({ queryKey: ['communications-centre'], queryFn: fetchCentre, staleTime: 30_000, refetchInterval: 60_000 })
 
   const count = (key: string) => centre.data?.cards?.find((card) => card.key === key)?.count ?? undefined
@@ -55,7 +58,12 @@ export function CommunicationsCentre({ landing }: { landing: Page }) {
     setParams(next === 'conversations' ? {} : { tab: next }, { replace: true })
   }
 
-  const items = [
+  // A link to a tab that lives at the other address (`/inbox?tab=campaigns`, `/emails?tab=delivery`) follows it there.
+  const belongsHere = INBOX_PAGES.includes(page) === inbox
+  const requested = params.get('tab')
+  if (!belongsHere) return <Navigate to={`${inbox ? '/emails' : '/inbox'}${requested ? `?tab=${requested}` : ''}`} replace />
+
+  const all = [
     { key: 'conversations', label: t('centre.tab.conversations'), count: count('waiting') },
     ...(automation && manager ? [{ key: 'approvals', label: t('centre.tab.approvals'), count: count('approvals') }] : []),
     ...(automation ? [
@@ -70,11 +78,12 @@ export function CommunicationsCentre({ landing }: { landing: Page }) {
     // The log names each customer and address: it needs the right to see leads, not only the studio's.
     ...(automation && can.has(user, 'leads.view') ? [{ key: 'log', label: t('centre.tab.log') }] : []),
   ] as { key: Page; label: string; count?: number }[]
+  const items = all.filter((item) => INBOX_PAGES.includes(item.key) === inbox)
 
   return (
     <div className="space-y-3" data-testid="communications-centre">
-      <PageHeader title={t('centre.title')} />
-      <CentreBoard />
+      <PageHeader title={t(inbox ? 'centre.title' : 'centre.studioTitle')} />
+      {inbox && <CentreBoard />}
       <Tabs items={items} value={page} onChange={go} testId="centre-tabs" />
 
       {page === 'conversations' && <ConversationsBoard />}

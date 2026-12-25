@@ -9,13 +9,16 @@ use App\Http\Middleware\ResolveCompanyContext;
 use App\Jobs\RunMessageCampaign;
 use App\Models\LeadMessage;
 use App\Models\MessageCampaign;
+use App\Models\MessageCampaignStep;
 use App\Models\MessageTemplate;
 use App\Services\AuditLogger;
 use App\Services\Email\EmailManager;
 use App\Support\ApiResponse;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 /** Bulk email to an audience. Writing one is a manager's job and sending it needs that person's explicit approval. */
 class MessageCampaignController extends Controller
@@ -35,6 +38,11 @@ class MessageCampaignController extends Controller
             'audience_count' => $c->audience_count, 'queued_count' => $c->queued_count, 'skipped_count' => $c->skipped_count,
             'approved_at' => $c->approved_at?->toIso8601String(), 'scheduled_at' => $c->scheduled_at?->toIso8601String(), 'finished_at' => $c->finished_at?->toIso8601String(),
             'created_at' => $c->created_at?->toIso8601String(),
+            'steps' => $c->relationLoaded('steps') ? $c->steps->map(fn ($st) => [
+                'uuid' => $st->uuid, 'position' => $st->position, 'delay_hours' => $st->delay_hours,
+                'template' => $st->template ? ['uuid' => $st->template->uuid, 'name' => $st->template->name] : null,
+                'state' => $st->drafted_at === null ? 'waiting' : ($st->follow_up_campaign_id ? 'drafted' : 'skipped'),
+            ])->values()->all() : [],
             'delivery' => $delivery + ['pending' => 0, 'sent' => 0, 'delivered' => 0, 'read' => 0, 'failed' => 0],
             // The email pipeline records no opens or clicks (no tracking pixel, no tracked links), so these are unknown, never zero.
             'engagement' => ['tracked' => false, 'opened' => null, 'clicked' => null],
@@ -57,7 +65,7 @@ class MessageCampaignController extends Controller
     {
         $this->guard($request);
 
-        $campaigns = MessageCampaign::with('template:id,uuid,name')->latest('id')->limit(50)->get();
+        $campaigns = MessageCampaign::with('template:id,uuid,name', 'steps.template:id,uuid,name')->latest('id')->limit(50)->get();
 
         // What became of each campaign's own emails, in one query: the tenant scope applies to it like any other.
         $delivery = [];
@@ -202,5 +210,49 @@ class MessageCampaignController extends Controller
         $this->audit->log('message_campaign.resend_drafted', $request->user(), $campaign, ['source' => $source->uuid, 'audience_count' => $size['count']]);
 
         return ApiResponse::created(['campaign' => $this->row($campaign->load('template:id,uuid,name'))]);
+    }
+
+    /**
+     * Sets the follow-up steps of a campaign: after N hours, anyone who has not written back is offered the next
+     * template. Saving a step sends nothing. When one falls due it writes a draft campaign, and that draft waits for
+     * a person's approval of its audience like any other. Steps already written cannot be changed.
+     */
+    public function steps(Request $request, string $uuid)
+    {
+        $this->guard($request);
+        $campaign = MessageCampaign::where('uuid', $uuid)->firstOrFail();
+
+        $data = $request->validate([
+            'steps' => ['present', 'array', 'max:'.MessageCampaignStep::MAX_STEPS],
+            'steps.*.template_uuid' => ['required', 'uuid'],
+            'steps.*.delay_hours' => ['required', 'integer', Rule::in([24, 48, 72, 168])],
+        ]);
+
+        if (in_array($campaign->status, ['cancelled', 'failed'], true)) {
+            return ApiResponse::error('A cancelled or failed campaign has no follow-ups.', null, 422);
+        }
+
+        if ($campaign->steps()->whereNotNull('drafted_at')->exists()) {
+            return ApiResponse::error('A follow-up was already written for this campaign.', null, 422);
+        }
+
+        $templates = [];
+        foreach ($data['steps'] as $step) {
+            $template = MessageTemplate::where('uuid', $step['template_uuid'])->where('channel', 'email')->active()->first();
+            if (! $template) {
+                return ApiResponse::error('That email template is no longer available.', null, 422);
+            }
+            $templates[] = [$template, (int) $step['delay_hours']];
+        }
+
+        DB::transaction(function () use ($campaign, $templates) {
+            $campaign->steps()->delete();
+            foreach ($templates as $i => [$template, $hours]) {
+                $campaign->steps()->create(['position' => $i + 1, 'message_template_id' => $template->id, 'delay_hours' => $hours]);
+            }
+        });
+        $this->audit->log('message_campaign.steps_set', $request->user(), $campaign, ['steps' => count($templates)]);
+
+        return ApiResponse::success(['campaign' => $this->row($campaign->refresh()->load('template:id,uuid,name', 'steps.template:id,uuid,name'))]);
     }
 }

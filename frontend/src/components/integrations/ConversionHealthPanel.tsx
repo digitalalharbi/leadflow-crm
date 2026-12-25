@@ -61,13 +61,15 @@ export function ConversionHealthPanel() {
                   <span style={{ width: `${(waiting / all) * 100}%`, background: 'var(--color-warning)', opacity: 0.6 }} />
                   <span style={{ width: `${(lost / all) * 100}%`, background: 'var(--color-danger)', opacity: 0.5 }} />
                 </span>
-                <span className="truncate text-[0.8125rem] text-[var(--color-ink-muted)] sm:col-span-3">
-                  {!p.configured
+                {(() => {
+                  const note = !p.configured
                     ? t('conversionHealth.missing', { keys: p.missing.join('، ') })
                     : p.last_sent_at
                       ? t('conversionHealth.lastSent', { when: formatRelative(p.last_sent_at, i18n.language) })
-                      : t('conversionHealth.none')}
-                </span>
+                      : t('conversionHealth.none')
+
+                  return <span className="line-clamp-2 text-[0.8125rem] text-[var(--color-ink-muted)] sm:col-span-3" title={note}>{note}</span>
+                })()}
               </div>
             )
           })}

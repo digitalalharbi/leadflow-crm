@@ -13,7 +13,7 @@ import { TONE_COLOR, TONE_INK, TONE_TINT, type Tone } from '@/components/visual/
  * card stretches to the row's height (`h-full`), and the arrow turns with the writing direction.
  */
 export function BoardCard({
-  title, subtitle, figure, badge, mark, active = false, onOpen, as: Tag = 'article', tone = 'neutral', icon: Icon, share, what, whatValue, whatTestId, whatIcon: WhatIcon, decision, decisionTestId, attrs, decisionIcon: DecisionIcon, foot, meta, rtl, testId, className,
+  title, subtitle, figure, badge, mark, active = false, onOpen, openTestId, as: Tag = 'article', tone = 'neutral', icon: Icon, share, what, whatValue, whatTestId, whatIcon: WhatIcon, decision, decisionTestId, attrs, decisionIcon: DecisionIcon, foot, meta, rtl, testId, className,
 }: {
   title: string
   /** A second, quieter line under the name (a domain, a role). */
@@ -26,6 +26,8 @@ export function BoardCard({
   active?: boolean
   /** Makes the name a button that opens the thing the card is about. */
   onOpen?: () => void
+  /** Test id of the title button that runs `onOpen`. */
+  openTestId?: string
   /** `li` when the cards are the items of a list. */
   as?: 'article' | 'li'
   /** The number the card is about, shown beside the title. */
@@ -34,14 +36,14 @@ export function BoardCard({
   icon?: LucideIcon
   /** 0-100: a thin bar under the head, in the state's colour. Leave out when there is no base to measure from. */
   share?: number | null
-  what: ReactNode
+  what?: ReactNode
   /** A figure at the end of the what-box (a count, a time). */
   whatValue?: ReactNode
   whatTestId?: string
   /** Extra data attributes for the card (e.g. `{ 'data-state': 'error' }`). */
   attrs?: Record<`data-${string}`, string>
   whatIcon?: LucideIcon
-  decision: ReactNode
+  decision?: ReactNode
   decisionTestId?: string
   decisionIcon?: LucideIcon
   /** The actions: buttons or links. */
@@ -73,7 +75,7 @@ export function BoardCard({
         ))}
         <div className="min-w-0 flex-1">
           {onOpen ? (
-            <button type="button" onClick={onOpen} className="pressable t-small block max-w-full truncate text-start font-semibold hover:underline" title={title}>{title}</button>
+            <button type="button" onClick={onOpen} data-testid={openTestId} className="pressable t-small block max-w-full truncate text-start font-semibold hover:underline" title={title}>{title}</button>
           ) : (
             <h3 className="t-small truncate font-semibold" title={title}>{title}</h3>
           )}
@@ -91,7 +93,7 @@ export function BoardCard({
         </div>
       )}
 
-      <div className="grid flex-1 grid-cols-[1fr_auto_1fr] items-stretch gap-1.5">
+      {(what !== undefined || decision !== undefined) && (<div className="grid flex-1 grid-cols-[1fr_auto_1fr] items-stretch gap-1.5">
         <div data-part="what" data-testid={whatTestId} className="flex min-w-0 items-start gap-1 rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] p-2 text-[0.8125rem] leading-snug text-[var(--color-ink-muted)]">
           {WhatIcon && <WhatIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />}
           <span className="min-w-0 flex-1 break-words">{what}</span>
@@ -102,7 +104,7 @@ export function BoardCard({
           {DecisionIcon && <DecisionIcon className="mt-0.5 size-3.5 shrink-0" style={{ color }} aria-hidden />}
           <span className="min-w-0 break-words">{decision}</span>
         </div>
-      </div>
+      </div>)}
 
       {(foot || meta) && (
         <footer className="mt-auto flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem] font-semibold">
@@ -118,7 +120,15 @@ export function BoardCard({
  * The grid cards sit in: tracks stretch to fill the row (`auto-fit` collapses empty ones, so the last row never leaves a
  * blank cell) and every card in a row is the height of the tallest.
  */
-export function BoardGrid({ children, min = '15rem', className, testId, as: Tag = 'div' }: { children: ReactNode; min?: string; className?: string; testId?: string; /** `ul` when the cards are `li` items. */ as?: 'div' | 'ul' }) {
+export function BoardGrid({ children, min = '15rem', className, testId, as: Tag = 'div', fill = false }: { children: ReactNode; min?: string; className?: string; testId?: string; /** `ul` when the cards are `li` items. */ as?: 'div' | 'ul'; /** Wrap in rows whose cards all stretch to the row's width, so a short last row leaves no blank cell. */ fill?: boolean }) {
+  if (fill) {
+    return (
+      <Tag data-testid={testId} data-fill className={cn('flex flex-wrap gap-2 [&>*]:min-w-0 [&>*]:grow [&>*]:basis-[var(--bg-min)]', className)} style={{ '--bg-min': `min(${min}, 100%)` } as React.CSSProperties}>
+        {children}
+      </Tag>
+    )
+  }
+
   return (
     <Tag data-testid={testId} className={cn('grid auto-rows-fr gap-2', className)} style={{ gridTemplateColumns: `repeat(auto-fit, minmax(min(${min}, 100%), 1fr))` }}>
       {children}

@@ -76,5 +76,19 @@
     "interaction": "DataQuality (لوحات بشرائح، ربط بالقوائم)",
     "viewports": "320 و390 و768 و1440، فيض أفقي 0",
     "gaps": "لا دليل حي"
+  },
+  "/login": {
+    "pr": "#641 open",
+    "beforeAfter": "لا لقطات لهذه الشريحة",
+    "interaction": "Login.test.tsx (اختيار مساحة العمل بشارة الدور)",
+    "viewports": "لم يُمسح",
+    "gaps": "الصفحة على AuthShell المشترك؛ خطوة اختيار المساحة فقط أُعيد بناؤها"
+  },
+  "/l/:token": {
+    "pr": "—",
+    "beforeAfter": "—",
+    "interaction": "LeadPage.test.tsx",
+    "viewports": "—",
+    "gaps": "مستقلة عن المكتبة عمدًا: صفحة هبوط بعلامة المستأجر وتصميمه (designVars)، لا تُوحَّد بصريًا مع التطبيق"
   }
 }

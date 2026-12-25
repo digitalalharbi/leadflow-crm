@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Bell, Brackets, Filter, Plus, Workflow, X, Zap } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Input, Modal, OptionPicker } from '@/components/ui'
+import { Button, Input, OptionPicker, Sheet } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { FlowBuilder } from '@/components/automation/FlowBuilder'
 import { LiveMatch } from '@/components/automation/LiveMatch'
@@ -314,33 +314,7 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
 
   const valid = name.trim().length > 0 && actions.length > 0 && (!scheduled || conditions.length > 0)
 
-  return (
-    <Modal
-      open
-      onClose={onCancel}
-      size="lg"
-      title={t(rule ? 'automation.editTitle' : 'automation.newTitle')}
-      footer={
-        <>
-          <Button variant="ghost" onClick={onCancel}>
-            {t('common.cancel')}
-          </Button>
-          {view === 'form' && step !== STEPS[0] && (
-            <Button variant="ghost" onClick={() => setStep(STEPS[STEPS.indexOf(step) - 1])} data-testid="rule-step-back">
-              {t('common.back')}
-            </Button>
-          )}
-          {view === 'form' && step !== STEPS[STEPS.length - 1] && (
-            <Button variant="secondary" onClick={() => setStep(STEPS[STEPS.indexOf(step) + 1])} data-testid="rule-step-next">
-              {t('common.next')}
-            </Button>
-          )}
-          <Button loading={saving} disabled={!valid} onClick={submit} data-testid="save-rule">
-            {t('common.save')}
-          </Button>
-        </>
-      }
-    >
+  const content = (
       <div className="space-y-5">
         <Input
           label={t('automation.name')}
@@ -652,7 +626,30 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
         {rule && <SimulationPanel ruleId={rule.id} />}
         </div>
       </div>
-    </Modal>
+  )
+
+  // The sheet shows one named step at a time (event, condition, action, wait); the canvas view shows the whole rule.
+  const sheetSteps = (view === 'flow' ? [STEPS[0]] : STEPS).map((key) => ({ key, title: t(`automation.rail.${key}`), body: content }))
+
+  return (
+    <Sheet
+      open
+      onClose={onCancel}
+      wide
+      dots={false}
+      hideDone
+      testId="rule-sheet"
+      title={t(rule ? 'automation.editTitle' : 'automation.newTitle')}
+      steps={sheetSteps}
+      index={view === 'flow' ? 0 : STEPS.indexOf(step)}
+      onIndexChange={(i) => setStep(STEPS[i])}
+      onDone={submit}
+      footerExtra={
+        <Button size="sm" loading={saving} disabled={!valid} onClick={submit} data-testid="save-rule">
+          {t('common.save')}
+        </Button>
+      }
+    />
   )
 }
 

@@ -10,6 +10,8 @@ import { useUi } from '@/stores/ui'
 import type { Feature } from '@/types/api'
 import { ALL_FEATURES, LIMIT_KEYS, type PlatformInvoice, type PlatformPlan, type PlatformSubscription } from './types'
 import { AccessMatrix } from './AccessMatrix'
+import { cn } from '@/lib/cn'
+import { Fold } from './Fold'
 import { Hint } from '@/components/boards/Hint'
 
 type Action = 'activate' | 'extend' | 'past_due' | 'suspend' | 'reactivate' | 'cancel'
@@ -103,10 +105,9 @@ export function SubscriptionManager({ tenantId }: { tenantId: string }) {
       )}
 
       <Entitlements sub={sub} pending={update.isPending} onSave={(body) => update.mutate(body)} />
-      <AccessMatrix tenantId={tenantId} />
+      <Fold title={t('platformAdmin.matrix')} testId="access-fold"><AccessMatrix tenantId={tenantId} /></Fold>
 
-      <section>
-        <h4 className="label-caps mb-2">{t('billing.invoices')}</h4>
+      <Fold title={t('billing.invoices')} summary={data.invoices.length} testId="invoices-fold">
         <ul className="divide-y divide-[var(--color-line)] rounded-[var(--radius-card)] border border-[var(--color-line)]" data-testid="platform-invoices">
           {data.invoices.length === 0 && <li className="px-3 py-2 t-caption">{t('billing.noInvoices')}</li>}
           {data.invoices.map((row) => (
@@ -122,7 +123,7 @@ export function SubscriptionManager({ tenantId }: { tenantId: string }) {
           ))}
         </ul>
         <InvoiceForm currency={sub.monthly_value?.currency ?? 'SAR'} pending={invoice.isPending} onSubmit={(body) => invoice.mutate(body)} />
-      </section>
+      </Fold>
     </div>
   )
 }
@@ -207,25 +208,30 @@ function Entitlements({ sub, pending, onSave }: { sub: PlatformSubscription; pen
       </div>
       <fieldset>
         <legend className="mb-1 text-[0.9375rem] font-medium">{t('platformAdmin.addons')}</legend>
-        <div className="grid gap-1 sm:grid-cols-2">
-          {ALL_FEATURES.map((feature) => (
-            <label key={feature} className="flex items-center gap-2 text-[0.9375rem]">
-              <input type="checkbox" checked={addons.includes(feature)} disabled={sub.features.includes(feature) && !addons.includes(feature)} onChange={() => toggle(feature)} data-testid={`addon-${feature}`} />
-              {t(`billing.features.${feature}`)}
-              {sub.features.includes(feature) && !addons.includes(feature) && <span className="t-caption">({t('platformAdmin.inPlan')})</span>}
-            </label>
-          ))}
+        <div className="flex flex-wrap gap-1.5">
+          {ALL_FEATURES.map((feature) => {
+            const inPlan = sub.features.includes(feature) && !addons.includes(feature)
+            return (
+              <button key={feature} type="button" aria-pressed={addons.includes(feature) || inPlan} disabled={inPlan} onClick={() => toggle(feature)} data-testid={`addon-${feature}`}
+                className={cn('pressable max-w-full truncate rounded-full px-3 py-1 text-[0.875rem] font-semibold', addons.includes(feature) ? 'bg-[var(--brand)] text-[var(--brand-ink)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]', inPlan && 'opacity-60')}>
+                {t(`billing.features.${feature}`)}{inPlan && <span className="ms-1 text-[0.75rem]">({t('platformAdmin.inPlan')})</span>}
+              </button>
+            )
+          })}
         </div>
       </fieldset>
       <fieldset data-testid="workspace-modules">
         <legend className="mb-1 text-[0.9375rem] font-medium">{t('platformAdmin.modules')} <Hint text={t('platformAdmin.modulesHint')} /></legend>
-        <div className="grid gap-1 sm:grid-cols-2">
-          {(sub.modules ?? []).map((module) => (
-            <label key={module} className="flex min-h-9 items-center gap-2 text-[0.9375rem]">
-              <input type="checkbox" className="size-4 accent-[var(--brand)]" checked={!disabledModules.includes(module)} data-testid={`module-${module}`} onChange={(e) => setDisabledModules((current) => (e.target.checked ? current.filter((m) => m !== module) : [...current, module]))} />
-              {t(`platformAdmin.module.${module}`)}
-            </label>
-          ))}
+        <div className="flex flex-wrap gap-1.5">
+          {(sub.modules ?? []).map((module) => {
+            const on = !disabledModules.includes(module)
+            return (
+              <button key={module} type="button" aria-pressed={on} data-testid={`module-${module}`} onClick={() => setDisabledModules((current) => (on ? [...current, module] : current.filter((m) => m !== module)))}
+                className={cn('pressable max-w-full truncate rounded-full px-3 py-1 text-[0.875rem] font-semibold', on ? 'bg-[var(--brand)] text-[var(--brand-ink)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)] line-through')}>
+                {t(`platformAdmin.module.${module}`)}
+              </button>
+            )
+          })}
         </div>
       </fieldset>
       <Button type="submit" size="sm" loading={pending} data-testid="entitlements-save">{t('common.save')}</Button>

@@ -4209,6 +4209,7 @@ export default {
     emptyTitle: 'No team members yet', emptyBody: 'Add your sales team so they can start working leads.',
   },
   access: {
+    savedNamed: 'Saved: {{name}}',
     title: 'Access & visibility',
     subtitle: 'Build roles, decide what each role does and sees, and apply exceptions to the workspace, a project or a person.',
     tabRoles: 'Roles',

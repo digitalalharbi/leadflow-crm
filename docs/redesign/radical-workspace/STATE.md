@@ -12,10 +12,12 @@ Status words: IMPLEMENTED_NOT_VERIFIED unless stated. Local tsc is OOM-killed (s
 ## Open
 - #625 (feat/radical2-workspace-c): ProjectDetail tabs (units, files, questions, acquisition, leads, campaigns/platforms ranking, automations, integrations) as BoardCards; Campaigns Operations and Revenue tabs as cards plus ranking (status filter is chips); Partners cards; anomaly cards on the dashboard (what happened -> decision); labelled sample campaigns and creatives via `leadflow:seed-e2e --with-campaigns` (opt-in, base fixture counts unchanged). Tests: Projects, ProjectWorkspace, Creatives, CampaignPanels, InsightCards, Partners. Screenshots: docs/redesign/workspace/after-* and before-* (390 and 1440).
 
+- #632 (feat/radical2-workspace-d, base develop): NowBoard and recommendations on BoardCard.
+- #633 (feat/radical2-workspace-e, stacked on #625): project activity and reports tabs, ad verdict cards, KpiCard value no longer overflows at 320. Dark + English LTR shots at 320/390/768/1440: docs/redesign/workspace/dark-*. Only remaining 320 overflow is the header account-menu (M1).
+
 ## Next
-- Dashboard: the other home blocks (insight fact cards, recommendations) onto the what -> decision card.
-- ProjectDetail activities and reports tabs.
-- Campaign detail lower sections; sources and content pages.
+- Dashboard: insight fact cards (after #625 merges, same file as the anomaly cards).
+- Sources and content have no route of their own: project sources (#623) and Creatives (#600/#625) are those pages.
 - Before shots of the old Operations tab crash the headless browser (large table), so that pair is incomplete.
 - Partners screenshots need partner rows in the fixture (none seeded).
 - e2e specs not run locally (CI only).

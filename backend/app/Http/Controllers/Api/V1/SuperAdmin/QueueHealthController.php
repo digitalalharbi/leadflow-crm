@@ -6,7 +6,9 @@ use App\Domain\Platform\PlatformAudit;
 use App\Domain\Queues\QueueBoard;
 use App\Domain\Queues\QueueRetry;
 use App\Http\Controllers\Controller;
+use App\Models\Tenant;
 use App\Support\ApiResponse;
+use App\Support\TenantContext;
 use Illuminate\Http\Request;
 
 /** Job failures by class and queue, and queue depth. The platform's own: a workspace never reaches it. */
@@ -31,6 +33,22 @@ class QueueHealthController extends Controller
 
         $count = $retry->run($data['queue'], $data['job']);
         $audit->log('queue.retry', $request->user(), null, null, ['queue' => $data['queue'], 'job' => $data['job'], 'retried' => $count]);
+
+        return ApiResponse::success(['retried' => $count]);
+    }
+
+    /**
+     * Puts one company's recent failed jobs back on their queues (at most 50, inside the board's window), owner only and
+     * only after the screen asked. Only jobs the tag attributes to that company are touched; the audit row names the
+     * company and the count, never a payload.
+     */
+    public function retryCompany(Request $request, string $uuid, QueueRetry $retry, PlatformAudit $audit)
+    {
+        $request->validate(['confirm' => ['required', 'accepted']]);
+
+        $company = app(TenantContext::class)->withoutScope(fn () => Tenant::query()->where('uuid', $uuid)->firstOrFail());
+        $count = $retry->run(null, null, $company->id);
+        $audit->log('queue.retry_company', $request->user(), $company, null, ['retried' => $count]);
 
         return ApiResponse::success(['retried' => $count]);
     }

@@ -382,6 +382,7 @@ export default {
     noUnit: 'بلا وحدة محددة',
     noTime: 'طُلبت {{when}} — بلا موعد',
     rescheduled_one: 'أُعيدت مرة', rescheduled_two: 'أُعيدت مرتين', rescheduled_few: 'أُعيدت {{count}} مرات', rescheduled_many: 'أُعيدت {{count}} مرة', rescheduled_other: 'أُعيدت {{count}} مرة',
+    now: { resPending: 'أكّد أو مدّد', resConfirmed: 'أتمم البيع', holdsTitle: 'حجوزات تنتهي قريب', holdsWhat: 'تنتهي خلال يوم', holdsDo: 'أكّد أو مدّد قبل ما تنفك', ready: 'جاهزة', title: 'يحتاج أحد الآن', all: 'عرض الكل', unanswered: 'طلب بلا رد', past_unclosed: 'فات وقته بلا إغلاق', no_result: 'تمّت بلا نتيجة', missed: 'ما حضر', hours: 'قبل {{count}} ساعة', days: 'قبل {{count}} يوم', doUnanswered: 'اتفق على وقت', doPast: 'سجّل وش صار', doNoResult: 'سجّل النتيجة', doMissed: 'أعد الجدولة أو أغلقها', noShowRate: 'نسبة الغياب', funnel: { asked: 'طُلبت', booked: 'حُجز لها وقت', held: 'تمّت', reservation: 'صارت حجز' } },
     holdLapsed: 'انتهى الحجز',
     holdLeftDays: 'باقي {{count}} يوم',
     holdLeftHours: 'باقي {{count}} ساعة',
@@ -1982,6 +1983,7 @@ export default {
   },
 
   taskBoard: {
+    now: { oldest: 'أقدم متأخر', oldestWhat: 'ينتظر من', oldestDo: 'ابدأ به', noneLate: 'ما فيه متأخر', hours: '{{count}} ساعة', days: '{{count}} يوم', hot: 'متأخرون حارّون', hotWhat: 'عميل جاهز للقرار', hotDo: 'اتصل بهم أول', hotNone: 'لا أحد', openLate: 'افتح المتأخر', done: 'أنجزت هذا الأسبوع', doneWhat: 'آخر ٧ أيام', doneDo: 'استمر', onTime: 'في موعدها', onTimeWhat: 'من المنجز', onTimeNone: 'لا شيء يُقاس', onTimeGood: 'ممتاز', onTimeDo: 'قدّم المواعيد' },
     assign: 'أسند لـ',
     assignedMsg: 'انسندت المهمة',
     decision: { overdue: 'اتصل واقفل المتأخرة', today: 'خلّصها اليوم', upcoming: 'جهّز لها' },
@@ -2840,6 +2842,7 @@ export default {
     },
   },
   pipelineBoard: {
+    decide: { open: 'افتح القائمة', valueWhat: '{{count}} صفقة مفتوحة', valueDo: 'تابع الأكبر أول', valueMissing: 'سجّل قيمة الصفقات', hotWhat: 'جاهزين للقرار', hotDo: 'اتصل بهم الآن', stalledWhat: 'بلا حركة {{count}} يوم', stalledDo: 'رجّعهم للمتابعة', stalledNone: 'ما فيه عالق', responseWhat: 'متوسط أول رد', responseSlow: 'سرّع الرد', responseOk: 'سرعة جيدة', winWhat: 'من {{count}} مغلقة بربح', winDo: 'قارن المصادر', leak: 'أكبر تسرّب', leakWhat: 'يضيعون قبل «{{stage}}»', leakDo: 'افتح المرحلة قبله' },
     openValue: 'قيمة المسار',
     hot: 'اهتمام مرتفع',
     stalled: 'متوقف',
@@ -5363,7 +5366,7 @@ export default {
   },
   orgBoard: {
     priority: 'الأخطر الآن',
-    reason: { lapsed: 'انتهت فترتها', past_due: 'متأخرة بالدفع', over_limit: 'تجاوزت حدًّا', ending_soon: 'تنتهي قريبًا', quiet: 'هادئة', sign_in: 'انقطع ربط المنصة', sync_failed: 'فشل سحب العملاء', webhook_failed: 'فشل استلام الويب هوك', mail_failed: 'فشل البريد' },
+    reason: { lapsed: 'انتهت فترتها', past_due: 'متأخرة بالدفع', over_limit: 'تجاوزت حدًّا', ending_soon: 'تنتهي قريبًا', quiet: 'هادئة', sign_in: 'انقطع ربط المنصة', sync_failed: 'فشل سحب العملاء', webhook_failed: 'فشل استلام الويب هوك', mail_failed: 'فشل البريد', queue_failed: 'وظائف فاشلة' },
     all: 'الكل',
     plan: 'الباقة',
     health: 'الحالة',
@@ -5383,7 +5386,7 @@ export default {
     suspend: 'إيقاف',
     resume: 'تشغيل',
     confirmSuspend: 'تأكيد الإيقاف',
-    suspendTip: 'يُنهي جلسات الجميع فورًا ولا يحذف شيئًا',
+    retryFailed: 'أعد الوظائف الفاشلة', retryFailedConfirm: 'أكّد إعادة {{count}}', retried: 'رجّعنا {{count}} وظيفة للطابور', suspendTip: 'يُنهي جلسات الجميع فورًا ولا يحذف شيئًا',
     resumeTip: 'يرجّع الدخول للشركة',
     open: 'فتح',
     shown: '{{count}} شركة',
@@ -5410,7 +5413,7 @@ export default {
     mfaDoneNext: 'الدخول يطلب الرمز',
     supportRevokeBody: 'تنتهي الجلسة فوراً ويُسجَّل ذلك في التدقيق',
     accessRemoveTitle: 'سحب وحدة من شخص', accessRemove: 'سحب', accessRemoveBody: 'ما يقدر يفتحها حتى ترجعها له، ويُسجَّل في التدقيق',
-    audit2: { all: 'الكل', period: 'الفترة', d1: '٢٤ ساعة', d7: '٧ أيام', d30: '٣٠ يوم', d90: '٩٠ يوم', search: 'ابحث بالإجراء أو الشركة', kind: 'النوع', before: 'قبل', after: 'بعد', none: 'ما فيه سجلات بهذي الشروط', kinds: { subscription: 'الاشتراكات', platform: 'الإعدادات', impersonation: 'الدعم', tenant: 'الشركات', plan: 'الباقات', invoice: 'الفواتير', owner: 'الملكية' } },
+    audit2: { openCompany: 'افتح الشركة', all: 'الكل', period: 'الفترة', d1: '٢٤ ساعة', d7: '٧ أيام', d30: '٣٠ يوم', d90: '٩٠ يوم', search: 'ابحث بالإجراء أو الشركة', kind: 'النوع', before: 'قبل', after: 'بعد', none: 'ما فيه سجلات بهذي الشروط', kinds: { subscription: 'الاشتراكات', platform: 'الإعدادات', impersonation: 'الدعم', tenant: 'الشركات', plan: 'الباقات', invoice: 'الفواتير', owner: 'الملكية' } },
     leads30Short: 'عملاء ٣٠ يوم', setPrices: 'حدّد الأسعار', usageOver: 'تجاوز الحد', usageNear: 'قرّب من الحد', openCompany: 'افتح الشركة',
     wsla: {
       title: 'عيّنات WSLA', parser: 'المحلل', noParser: 'ما فيه محلل', hasParser: 'مسجّل', keep: 'تُحفظ {{hours}} ساعة', waiting: 'ردود تنتظر إسناد', empty: 'ما وصل شيء بعد', purge: 'امسح العيّنات', purged: 'تم المسح', quarantined: 'معزولة', parsed: 'مفهومة', tip: 'عيّنات مصفّاة: الشكل بس، بدون أسماء ولا أرقام ولا نصوص. تُرسل لدعم WSLA لبناء المحلل.', capabilities: 'وش يقدر يسوي', limits: 'الحدود', timeout: 'المهلة', perLead: 'للعميل بالدقيقة', fromConsole: 'من اللوحة', workspaces: 'المساحات', connected: 'متصلة', error: 'فيها خطأ', idle: 'غير مفعّلة', caps: { text: 'نص', template: 'قالب', document: 'ملف', window_enforced: 'نافذة 24 ساعة', template_only_outside_window: 'قالب خارج النافذة', inbound_webhook: 'استقبال', signed_webhook: 'توقيع الويب هوك', delivery_receipts: 'حالة التسليم', referral_attribution: 'إسناد الإعلان' }, state: { yes: 'نعم', no: 'لا', conditional: 'بشرط' },

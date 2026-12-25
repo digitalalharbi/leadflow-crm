@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { EmptyState, ErrorState, PageHeader, Pagination, Skeleton } from '@/components/ui'
+import { VisitsNow } from '@/components/visits/VisitsNow'
 import { VisitsBoard, type VisitsArea } from '@/components/visits/VisitsBoard'
 import { VisitCard } from '@/components/visits/VisitCard'
 import { VisitsCalendar } from '@/components/visits/VisitsCalendar'
 import { ReservationCard } from '@/components/visits/ReservationCard'
 import { can, useAuth } from '@/stores/auth'
-import { fetchReservations, fetchVisits, VISIT_BUCKETS, type VisitBucket } from '@/features/visits'
+import { fetchReservations, fetchVisits, fetchVisitsSummary, type VisitBucket } from '@/features/visits'
 
 /**
  * Visits and reservations: the two steps between "interested" and "sold".
@@ -28,15 +29,13 @@ export function VisitsPage() {
 
   const visits = useQuery({ queryKey: ['visits', bucket, page], queryFn: () => fetchVisits(bucket, page), enabled: canVisits && area === 'visits' })
   const reservations = useQuery({ queryKey: ['reservations', 'open', page], queryFn: () => fetchReservations('open', page), enabled: canHolds && area === 'reservations' })
-  // The counts on the chips: one cheap request each, the first page only.
-  const counts = useQuery({
-    queryKey: ['visits', 'counts'],
-    queryFn: async () => Object.fromEntries(await Promise.all(VISIT_BUCKETS.map(async (b) => [b, (await fetchVisits(b, 1)).meta?.total ?? 0]))) as Record<VisitBucket, number>,
-    refetchInterval: 60_000,
-    enabled: canVisits,
-  })
+  // Counted on the server over every visit this person may see: the chips, the funnel and the people who wait.
+  const summary = useQuery({ queryKey: ['visits', 'summary'], queryFn: fetchVisitsSummary, refetchInterval: 60_000, enabled: canVisits })
+  const counts = { data: summary.data?.buckets }
 
-  const holdCount = useQuery({ queryKey: ['reservations', 'open', 'count'], queryFn: async () => (await fetchReservations('open', 1)).meta?.total ?? 0, refetchInterval: 60_000, enabled: canHolds })
+  // Older answers without `holds` fall back to the list's own total.
+  const holdCount = useQuery({ queryKey: ['reservations', 'open', 'count'], queryFn: async () => (await fetchReservations('open', 1)).meta?.total ?? 0, refetchInterval: 60_000, enabled: canHolds && !summary.data?.holds })
+  const holdsOpen = summary.data?.holds?.open ?? holdCount.data
 
   const active = area === 'reservations' ? reservations : visits
 
@@ -48,11 +47,13 @@ export function VisitsPage() {
         area={area}
         bucket={bucket}
         counts={counts.data}
-        holds={holdCount.data}
+        holds={holdsOpen}
         canVisits={canVisits}
         canHolds={canHolds}
         onPick={(next, nextBucket) => { setArea(next); if (nextBucket) setBucket(nextBucket); setPage(1) }}
       />
+
+      {canVisits && <VisitsNow summary={summary.data} onPick={(b) => { setArea('visits'); setBucket(b); setPage(1) }} onHolds={() => { setArea('reservations'); setPage(1) }} />}
 
       <div className="mt-3 space-y-3">
         {area === 'calendar' ? <VisitsCalendar /> : active.isLoading ? (

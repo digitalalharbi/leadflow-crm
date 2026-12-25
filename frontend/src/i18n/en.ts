@@ -315,6 +315,7 @@ export default {
     noUnit: 'No unit chosen',
     noTime: 'Asked {{when}} — no time yet',
     rescheduled_one: 'Moved once', rescheduled_other: 'Moved {{count}} times',
+    now: { resPending: 'Confirm or extend', resConfirmed: 'Complete the sale', holdsTitle: 'Holds about to lapse', holdsWhat: 'Lapse within a day', holdsDo: 'Confirm or extend before they release', ready: 'Ready', title: 'Needs someone now', all: 'Show all', unanswered: 'Request, no answer', past_unclosed: 'Time passed, not closed', no_result: 'Done, no result', missed: 'No-show', hours: '{{count}}h ago', days: '{{count}}d ago', doUnanswered: 'Agree a time', doPast: 'Record what happened', doNoResult: 'Record the result', doMissed: 'Rebook or close', noShowRate: 'No-show rate', funnel: { asked: 'Asked', booked: 'Booked', held: 'Held', reservation: 'Became a hold' } },
     holdLapsed: 'Hold lapsed',
     holdLeftDays: '{{count}} d left',
     holdLeftHours: '{{count}} h left',
@@ -1817,6 +1818,7 @@ export default {
   },
 
   taskBoard: {
+    now: { oldest: 'Longest late', oldestWhat: 'Waiting for', oldestDo: 'Start with it', noneLate: 'Nothing late', hours: '{{count}}h', days: '{{count}}d', hot: 'Hot and late', hotWhat: 'Ready to decide', hotDo: 'Call them first', hotNone: 'None', openLate: 'Open late', done: 'Done this week', doneWhat: 'Last 7 days', doneDo: 'Keep going', onTime: 'On time', onTimeWhat: 'Of what was done', onTimeNone: 'Nothing to measure', onTimeGood: 'Great', onTimeDo: 'Move sooner' },
     assign: 'Assign to',
     assignedMsg: 'Task assigned',
     decision: { overdue: 'Close it now', today: 'Finish it today', upcoming: 'Get ready' },
@@ -2604,6 +2606,7 @@ export default {
     },
   },
   pipelineBoard: {
+    decide: { open: 'Open the list', valueWhat: '{{count}} open deals', valueDo: 'Chase the biggest first', valueMissing: 'Enter deal values', hotWhat: 'Ready to decide', hotDo: 'Call them now', stalledWhat: 'No move in {{count}} days', stalledDo: 'Bring them back', stalledNone: 'Nothing stuck', responseWhat: 'Average first reply', responseSlow: 'Reply faster', responseOk: 'Good speed', winWhat: 'Of {{count}} closed as won', winDo: 'Compare sources', leak: 'Biggest leak', leakWhat: 'Lost before “{{stage}}”', leakDo: 'Open the step before it' },
     openValue: 'Pipeline value',
     hot: 'Hot',
     stalled: 'Stalled',
@@ -4964,7 +4967,7 @@ export default {
   },
   orgBoard: {
     priority: 'Needs you most',
-    reason: { lapsed: 'Period ended', past_due: 'Past due', over_limit: 'Over a limit', ending_soon: 'Ending soon', quiet: 'Quiet', sign_in: 'Platform sign-in lost', sync_failed: 'Lead pull failed', webhook_failed: 'Webhook failed', mail_failed: 'Mail failed' },
+    reason: { lapsed: 'Period ended', past_due: 'Past due', over_limit: 'Over a limit', ending_soon: 'Ending soon', quiet: 'Quiet', sign_in: 'Platform sign-in lost', sync_failed: 'Lead pull failed', webhook_failed: 'Webhook failed', mail_failed: 'Mail failed', queue_failed: 'Failed jobs' },
     all: 'All',
     plan: 'Plan',
     health: 'Health',
@@ -4984,7 +4987,7 @@ export default {
     suspend: 'Suspend',
     resume: 'Resume',
     confirmSuspend: 'Confirm suspend',
-    suspendTip: 'Ends everyone\'s sessions now and deletes nothing',
+    retryFailed: 'Retry failed jobs', retryFailedConfirm: 'Confirm retry of {{count}}', retried: '{{count}} jobs put back on the queue', suspendTip: 'Ends everyone\'s sessions now and deletes nothing',
     resumeTip: 'Gives the company its access back',
     open: 'Open',
     shown: '{{count}} companies',
@@ -5011,7 +5014,7 @@ export default {
     mfaDoneNext: 'Sign-in asks for the code',
     supportRevokeBody: 'The session ends at once and it is recorded in the audit trail',
     accessRemoveTitle: 'Take a module from a person', accessRemove: 'Take away', accessRemoveBody: 'They cannot open it until you give it back, and it is recorded in the audit trail',
-    audit2: { all: 'All', period: 'Period', d1: '24 hours', d7: '7 days', d30: '30 days', d90: '90 days', search: 'Search action or company', kind: 'Kind', before: 'Before', after: 'After', none: 'No records match', kinds: { subscription: 'Subscriptions', platform: 'Settings', impersonation: 'Support', tenant: 'Companies', plan: 'Plans', invoice: 'Invoices', owner: 'Ownership' } },
+    audit2: { openCompany: 'Open the company', all: 'All', period: 'Period', d1: '24 hours', d7: '7 days', d30: '30 days', d90: '90 days', search: 'Search action or company', kind: 'Kind', before: 'Before', after: 'After', none: 'No records match', kinds: { subscription: 'Subscriptions', platform: 'Settings', impersonation: 'Support', tenant: 'Companies', plan: 'Plans', invoice: 'Invoices', owner: 'Ownership' } },
     leads30Short: 'Leads, 30 days', setPrices: 'Set prices', usageOver: 'Over the limit', usageNear: 'Close to the limit', openCompany: 'Open company',
     wsla: {
       title: 'WSLA samples', parser: 'Parser', noParser: 'None registered', hasParser: 'Registered', keep: 'Kept {{hours}} h', waiting: 'Replies to place', empty: 'Nothing received yet', purge: 'Clear samples', purged: 'Cleared', quarantined: 'Quarantined', parsed: 'Understood', tip: 'Scrubbed samples: shape only, no names, numbers or text. Used with WSLA support to build the parser.', capabilities: 'What it can do', limits: 'Limits', timeout: 'Timeout', perLead: 'Per customer / min', fromConsole: 'from console', workspaces: 'Workspaces', connected: 'Connected', error: 'Error', idle: 'Idle', caps: { text: 'Text', template: 'Template', document: 'Document', window_enforced: '24h window', template_only_outside_window: 'Template outside window', inbound_webhook: 'Inbound', signed_webhook: 'Signed webhook', delivery_receipts: 'Delivery receipts', referral_attribution: 'Ad attribution' }, state: { yes: 'Yes', no: 'No', conditional: 'Conditional' },

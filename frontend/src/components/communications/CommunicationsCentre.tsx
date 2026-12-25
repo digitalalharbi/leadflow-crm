@@ -45,7 +45,7 @@ export function CommunicationsCentre({ landing }: { landing: Page }) {
   const { page, studio } = resolve(params.get('tab'), landing)
   const centre = useQuery({ queryKey: ['communications-centre'], queryFn: fetchCentre, staleTime: 30_000, refetchInterval: 60_000 })
 
-  const count = (key: string) => centre.data?.cards.find((card) => card.key === key)?.count ?? undefined
+  const count = (key: string) => centre.data?.cards?.find((card) => card.key === key)?.count ?? undefined
   const automation = can.has(user, 'automation.view')
   const manager = can.seeAllLeads(user)
 

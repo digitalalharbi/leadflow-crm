@@ -98,7 +98,7 @@ test.describe('Visits and reservations', () => {
 
     await authenticateAs(page, ALPHA.admin.email)
     await page.goto('/visits')
-    await page.getByRole('tab', { name: 'الحجوزات' }).click()
+    await page.getByTestId('tab-reservations').click()
 
     const reservation = page.locator('[data-testid^="reservation-"][data-status="pending"]').filter({ hasText: name })
     await expect(reservation).toBeVisible()

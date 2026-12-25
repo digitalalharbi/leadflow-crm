@@ -5,5 +5,13 @@
   "/settings/profile": { "pr": "#612 open", "beforeAfter": "docs/redesign/automation-settings/before-profile-*.png / after-profile-*.png (390, 1440)", "interaction": "ProfileHero.test.tsx", "viewports": "390 و1440، فيض أفقي 0", "gaps": "بطاقات التنبيهات والأمان لم تُعد بناءها" },
   "/connect/authorize": { "pr": "#613 open", "interaction": "ConnectAssistant.test.tsx", "gaps": "لا لقطات قبل/بعد: تحتاج عميل OAuth حقيقيًا" },
   "/agents": { "pr": "#616 open", "interaction": "agents.spec.ts معرّفاتها محفوظة (لم تُشغَّل محليًا)", "gaps": "لا لقطات قبل/بعد بعد" },
-  "/access#roles": { "pr": "#618 open", "interaction": "RoleCard.test.tsx", "gaps": "لا لقطات قبل/بعد بعد" }
+  "/access#roles": { "pr": "#618 open", "interaction": "RoleCard.test.tsx", "gaps": "لا لقطات قبل/بعد بعد" },
+  "/work": {"pr": "#645 open", "beforeAfter": "docs/redesign/sales/before-work-* / after-work-*", "interaction": "Work.test.tsx (بطاقة القرار وبطاقات الصف)", "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0", "gaps": "لقطة الجوال تعرض MobileWork بعد الشريحة 4"},
+  "/leads/:id": {"pr": "#645 open", "beforeAfter": "docs/redesign/sales/before-lead-detail-* / after-lead-detail-*, after-lead-tall-1440-rtl.png", "interaction": "LeadWorkBoard.test.tsx, LeadNotesBoard.test.tsx", "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0", "gaps": "بطاقة الاتصال في الجوال داخل ورقة التفاصيل"},
+  "/my-day": {"pr": "#609/#636 merged", "beforeAfter": "docs/redesign/sales/after-my_day-*", "interaction": "MyDay.test.tsx", "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0", "gaps": "—"},
+  "/tasks": {"pr": "#609/#636 merged", "beforeAfter": "docs/redesign/sales/after-tasks-*", "interaction": "TasksBoard.test.tsx", "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0", "gaps": "—"},
+  "/visits": {"pr": "#609 merged", "beforeAfter": "docs/redesign/sales/after-visits-*", "interaction": "VisitsBoard", "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0", "gaps": "لا اختبار مرئي مؤتمت"},
+  "/follow-ups": {"pr": "#609 merged", "beforeAfter": "docs/redesign/sales/after-follow_ups-*", "interaction": "—", "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0", "gaps": "—"},
+  "/pipeline": {"pr": "#609 merged", "beforeAfter": "docs/redesign/sales/after-pipeline-*", "interaction": "—", "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0", "gaps": "—"},
+  "/leads": {"pr": "#609 merged", "beforeAfter": "docs/redesign/sales/after-leads-*", "interaction": "LeadsBoard", "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0", "gaps": "—"}
 }

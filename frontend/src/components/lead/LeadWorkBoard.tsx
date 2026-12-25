@@ -26,7 +26,7 @@ export function LeadWorkBoard({ leadId, version, appointments, calls, onContact 
   appointments: LeadAppointment[]
   calls: LeadCall[]
   /** Moves the rep to the message composer. */
-  onContact: () => void
+  onContact?: () => void
 }) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
@@ -120,9 +120,9 @@ export function LeadWorkBoard({ leadId, version, appointments, calls, onContact 
         {selected === 'communication' && (
           <div className="space-y-2">
             <CallsPanel calls={calls} />
-            <button type="button" className="pressable t-small rounded-full bg-[var(--brand)] px-3 py-1 font-semibold text-[var(--brand-ink)]" onClick={onContact} data-testid="lb-contact">
+            {onContact && <button type="button" className="pressable t-small rounded-full bg-[var(--brand)] px-3 py-1 font-semibold text-[var(--brand-ink)]" onClick={onContact} data-testid="lb-contact">
               {t('work.buttons.contact')}
-            </button>
+            </button>}
           </div>
         )}
       </div>

@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Card, CardBody, Tabs } from '@/components/ui'
+import { History, Mail, MessageCircle } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import { BoardCard, BoardGrid, Card, CardBody } from '@/components/ui'
+import type { Tone } from '@/components/visual/tones'
+import { formatLastSeen } from '@/lib/format'
 import { Conversation } from '@/components/whatsapp/Conversation'
 import { EmailPanel } from '@/components/email/EmailPanel'
 import { ContactTimeline } from '@/components/inbox/ContactTimeline'
@@ -32,7 +36,7 @@ export function LeadMessaging({
   channel?: 'whatsapp' | 'email'
   onChannel?: (channel: 'whatsapp' | 'email') => void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [, setOwn] = useState<'whatsapp' | 'email'>(lastChannel)
   // The whole timeline first: one list for the person, the channels one press away.
   const [view, setView] = useState<'timeline' | 'whatsapp' | 'email'>(initialView ?? 'timeline')
@@ -52,18 +56,31 @@ export function LeadMessaging({
     onChannel?.(next)
   }
 
+  const channels: Array<{ key: 'timeline' | 'whatsapp' | 'email'; title: string; icon: LucideIcon; tone: Tone; what: string; decision: string }> = [
+    { key: 'timeline', title: t('timeline.title'), icon: History, tone: 'neutral', what: lead.last_contact_at ? formatLastSeen(lead.last_contact_at, i18n.language) : '—', decision: t('leadView.timeline') },
+    { key: 'whatsapp', title: t('whatsapp.channel'), icon: MessageCircle, tone: lead.whatsapp || lead.phone ? 'good' : 'neutral', what: lead.whatsapp ?? lead.phone ?? '—', decision: t('work.buttons.whatsapp') },
+    { key: 'email', title: t('email.channel'), icon: Mail, tone: lead.email ? 'good' : 'neutral', what: lead.email ?? '—', decision: t('email.send') },
+  ]
+
   return (
     <div className="space-y-3" data-testid="lead-messaging">
-      <Tabs
-        testId="messaging-tabs"
-        value={view}
-        onChange={choose}
-        items={[
-          { key: 'timeline', label: t('timeline.title') },
-          { key: 'whatsapp', label: t('whatsapp.channel') },
-          { key: 'email', label: t('email.channel') },
-        ]}
-      />
+      {/* Three channels as cards: what we hold for each, and the move. The chosen one opens below. */}
+      <BoardGrid min="12rem" testId="messaging-tabs">
+        {channels.map((c) => (
+          <BoardCard
+            key={c.key}
+            testId={`messaging-card-${c.key}`}
+            title={c.title}
+            icon={c.icon}
+            tone={c.tone}
+            active={view === c.key}
+            onOpen={() => choose(c.key)}
+            what={<bdi dir="auto">{c.what}</bdi>}
+            decision={c.decision}
+            attrs={{ 'data-selected': String(view === c.key) }}
+          />
+        ))}
+      </BoardGrid>
 
       {view === 'timeline' ? (
         <Card data-testid="timeline-card">

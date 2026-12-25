@@ -2,7 +2,7 @@ import { LastUpdated } from '@/components/ui/LastUpdated'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, BellRing, Bot, CalendarCheck, CalendarPlus, FileText, Flame, MapPin, MessageCircle, MessagesSquare, PartyPopper, Phone, SkipForward, TimerOff, UserX, Zap } from 'lucide-react'
+import { BellRing, Bot, CalendarCheck, CalendarPlus, FileText, Flame, MapPin, MessageCircle, MessagesSquare, PartyPopper, Phone, SkipForward, TimerOff, UserX } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -27,7 +27,8 @@ import { HandoffBriefCard } from '@/components/lead/HandoffBriefCard'
 import { RingProgress } from '@/components/visual'
 import { InterestBadge } from '@/components/visual/InterestBadge'
 import { InterestStrip } from '@/components/work/InterestStrip'
-import { TONE_COLOR, TONE_TINT, type Tone } from '@/components/visual/tones'
+import { ReasonDecision } from '@/components/work/ReasonDecision'
+import type { Tone } from '@/components/visual/tones'
 
 /**
  * One lead, one decision, one keystroke.
@@ -244,7 +245,6 @@ export function WorkPage() {
     )
   }
 
-  const ArrowIcon = document.documentElement.dir === 'rtl' ? ArrowLeft : ArrowRight
   const queue = data?.queue ?? []
   const timeline = data?.timeline ?? []
 
@@ -280,27 +280,26 @@ export function WorkPage() {
               <Card className={cn('h-full border-2', URGENCY[action.urgency])} data-testid="work-card">
                 <CardBody className="space-y-2">
                   {/* What happened -> the decision: the reason on one side, the move on the other. */}
-                  <div className="grid grid-cols-[1fr_auto_1fr] items-stretch gap-1.5">
-                    <div className="flex min-w-0 items-start gap-1.5 rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] p-2">
-                      <StatusMark tone={URGENCY_TONE[action.urgency]} label={t(`work.urgency.${action.urgency}`)} className="mt-1" />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[0.8125rem] leading-snug text-[var(--color-ink-muted)]" data-testid="work-reason">{action.reason}</p>
+                  <ReasonDecision
+                    tone={URGENCY_TONE[action.urgency]}
+                    markLabel={t(`work.urgency.${action.urgency}`)}
+                    what={(
+                      <>
+                        <p data-testid="work-reason">{action.reason}</p>
                         {data?.rank?.reason && (
-                          <p className="truncate text-[0.8125rem] font-semibold" data-testid="work-rank-reason" title={`${t('work.rank.label')}: ${data.rank.reason}`}>
+                          <p className="truncate font-semibold text-[var(--color-ink)]" data-testid="work-rank-reason" title={`${t('work.rank.label')}: ${data.rank.reason}`}>
                             {t('work.rank.label')}: {data.rank.reason}
                           </p>
                         )}
-                      </div>
-                    </div>
-                    <ArrowIcon className="size-4 self-center text-[var(--color-ink-subtle)]" aria-hidden />
-                    <div className="flex min-w-0 items-start gap-1.5 rounded-[var(--radius-control)] p-2" style={{ background: TONE_TINT[URGENCY_TONE[action.urgency]] }}>
-                      <Zap className="mt-0.5 size-3.5 shrink-0" style={{ color: TONE_COLOR[URGENCY_TONE[action.urgency]] }} aria-hidden />
-                      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-                        <span className="text-[0.875rem] font-semibold" data-testid="work-action">{t(`work.action.${action.action}`)}</span>
+                      </>
+                    )}
+                    decision={(
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <span data-testid="work-action">{t(`work.action.${action.action}`)}</span>
                         <Badge tone={URGENCY_BADGE[action.urgency]} testId="work-urgency">{t(`work.urgency.${action.urgency}`)}</Badge>
-                      </div>
-                    </div>
-                  </div>
+                      </span>
+                    )}
+                  />
 
                   {(data?.signals?.length ?? 0) > 0 && (
                     <ul className="flex flex-wrap gap-1" data-testid="work-signals">

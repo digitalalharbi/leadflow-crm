@@ -69,7 +69,7 @@ export function SyncLog({ open, onClose }: { open: boolean; onClose: () => void 
                         <p className="flex min-w-0 items-center gap-1.5 text-[0.9375rem] font-semibold">
                           {a.ok ? <CheckCircle2 className="size-4 shrink-0 text-[var(--color-success)]" aria-hidden /> : <XCircle className="size-4 shrink-0 text-[var(--color-danger)]" aria-hidden />}
                           <span className="truncate">{t(`health.name.${a.provider}`, { defaultValue: a.provider })}</span>
-                          <span className="t-caption shrink-0">{t(`icmd.log.kind.${a.kind}`)}</span>
+                          <span className="t-caption hidden shrink-0 min-[420px]:inline">{t(`icmd.log.kind.${a.kind}`)}</span>
                         </p>
                         {a.reason ? <p className="truncate text-[0.8125rem] text-[var(--color-ink-muted)]" title={a.reason}>{a.category ? `${t(`icmd.cat.${a.category}`)} — ` : ''}{a.reason}</p> : null}
                       </div>

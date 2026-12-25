@@ -29,7 +29,7 @@ export function NotificationChannels() {
       <span title={wa ? t('notifChannels.alsoWa') : t('notifChannels.withoutWa')} className="inline-flex min-w-0 max-w-full">
         <MetricPill testId="nc-whatsapp" icon={MessageCircle} tone={wa ? 'good' : 'neutral'} label={t('notifChannels.whatsapp')} value={wa ? t('notifChannels.on') : t('notifChannels.optionalShort')} />
       </span>
-      {(!mail || !wa) && <Link to="/integrations" className="t-small font-semibold text-[var(--brand)] underline" data-testid="nc-setup">{t('notifChannels.setup')}</Link>}
+      {(!mail || !wa) && <Link to="/integrations" className="t-small inline-flex min-h-8 items-center font-semibold text-[var(--brand)] underline" data-testid="nc-setup">{t('notifChannels.setup')}</Link>}
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { UsageBoard } from './UsageBoard'
 import { ServiceCentre } from './ServiceCentre'
 import { flattenChanges, SupportSessions } from './SupportAndAudit'
@@ -128,5 +128,24 @@ describe('the owner control boards', () => {
     fireEvent.click(await screen.findByTestId('support-confirm-done'))
 
     await waitFor(() => expect(post).toHaveBeenCalledWith('/super-admin/impersonations/s1/revoke'))
+  })
+})
+
+describe('the access board on an older company', () => {
+  beforeAll(async () => { await i18n.changeLanguage('ar') })
+  beforeEach(() => vi.restoreAllMocks())
+
+  it('a module nobody reaches and a very long custom role name stay inside the card and say so', async () => {
+    const longRole = 'دور مخصص باسم طويل جدا جدا جدا جدا جدا جدا جدا جدا جدا'
+    vi.spyOn(api, 'apiGet').mockResolvedValue({
+      roles: ['admin', 'custom_1'], custom_labels: { custom_1: longRole },
+      rows: [{ module: 'leads', enabled: true, roles: { admin: true, custom_1: true } }, { module: 'exports', enabled: true, roles: {} }, { module: 'reports', enabled: false, roles: { admin: true } }],
+    })
+    renderWithProviders(<AccessMatrix tenantId="t1" />)
+    const leads = await screen.findByTestId('access-leads')
+    expect(leads).toHaveTextContent('2/2')
+    expect(within(leads).getByTitle(longRole)).toHaveClass('truncate')
+    expect(screen.getByTestId('access-exports')).toHaveTextContent('0/2')
+    expect(screen.getByTestId('access-reports')).toHaveAttribute('data-enabled', 'false')
   })
 })

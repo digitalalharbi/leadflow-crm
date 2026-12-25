@@ -5,6 +5,7 @@ namespace App\Domain\Insights;
 use App\Domain\Leads\LeadCounters;
 use App\Enums\Role;
 use App\Models\Lead;
+use App\Models\Project;
 use App\Models\RecommendedAction;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
@@ -54,8 +55,12 @@ final class RecommendedActions
             $fail('owner_user_id', 'not a person of this workspace');
         }
 
+        if (isset($in['project_id']) && ! Project::query()->where('id', $in['project_id'])->exists()) {
+            $fail('project_id', 'not a project of this workspace');
+        }
+
         return RecommendedAction::create([
-            'signal_kind' => $in['signal_kind'], 'signal_ref' => $in['signal_ref'] ?? null, 'reason' => (string) $in['reason'],
+            'project_id' => $in['project_id'] ?? null, 'signal_kind' => $in['signal_kind'], 'signal_ref' => $in['signal_ref'] ?? null, 'reason' => (string) $in['reason'],
             'action' => $in['action'], 'sensitive' => self::ACTIONS[$in['action']], 'owner_role' => $in['owner_role'] ?? null,
             'owner_user_id' => $in['owner_user_id'] ?? null, 'metric' => $in['metric'], 'status' => RecommendedAction::PROPOSED,
             'proposed_by_user_id' => $by->id,
@@ -70,7 +75,7 @@ final class RecommendedActions
             throw ValidationException::withMessages(['action' => 'a sensitive action waits for an admin or a manager']);
         }
 
-        $a->forceFill(['status' => RecommendedAction::APPROVED, 'decided_by' => $by->id, 'decided_at' => now(), 'baseline' => $this->count($a->metric), 'baseline_at' => now()])->save();
+        $a->forceFill(['status' => RecommendedAction::APPROVED, 'decided_by' => $by->id, 'decided_at' => now(), 'baseline' => $this->count($a->metric, $a->project_id), 'baseline_at' => now()])->save();
 
         return $a;
     }
@@ -95,16 +100,17 @@ final class RecommendedActions
     public function measure(RecommendedAction $a): array
     {
         $this->require($a, RecommendedAction::EXECUTED);
-        $after = $this->count($a->metric);
+        $after = $this->count($a->metric, $a->project_id);
         $a->forceFill(['after' => $after, 'measured_at' => now()])->save();
         $delta = $a->baseline === null ? null : $after - $a->baseline;
 
         return ['baseline' => $a->baseline, 'after' => $after, 'delta' => $delta, 'improved' => $delta === null || ! in_array($a->metric, self::LOWER_IS_BETTER, true) ? null : $delta < 0];
     }
 
-    private function count(string $metric): int
+    /** The metric over the workspace's leads, or over one project's when the action is about a project (the tenant scope applies either way). */
+    private function count(string $metric, ?int $projectId = null): int
     {
-        return LeadCounters::tally(Lead::query(), [$metric])[$metric];
+        return LeadCounters::tally(Lead::query()->when($projectId, fn ($q) => $q->where('leads.project_id', $projectId)), [$metric])[$metric];
     }
 
     private function require(RecommendedAction $a, string $status): void

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Models\Lead;
+use App\Models\Project;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -81,5 +82,20 @@ class RecommendedActionTest extends TestCase
     public function test_the_metric_must_be_a_lead_rule(): void
     {
         $this->actingAs($this->a['admin'])->postJson('/api/v1/recommended-actions', ['signal_kind' => 'anomaly', 'reason' => 'x', 'action' => 'follow_up', 'metric' => 'drop table'])->assertStatus(422);
+    }
+
+    public function test_an_action_about_one_project_measures_only_that_project(): void
+    {
+        $this->asTenant($this->a['tenant'], function () {
+            $p = Project::create(['name' => 'مشروع']);
+            Lead::create(['full_name' => 'ع', 'phone_normalized' => '+9665041'.self::uniqueDigits(5), 'status' => 'new', 'project_id' => $p->id]);
+            Lead::create(['full_name' => 'ع', 'phone_normalized' => '+9665042'.self::uniqueDigits(5), 'status' => 'new']);
+        });
+        $projectId = $this->asTenant($this->a['tenant'], fn () => Project::query()->value('id'));
+
+        $action = $this->propose(['project_id' => $projectId]);
+        $approved = $this->actingAs($this->a['admin'])->postJson("/api/v1/recommended-actions/{$action['id']}/approve")->assertOk()->json('data.action');
+
+        $this->assertSame(1, $approved['baseline'], 'only the project\'s own unassigned lead');
     }
 }

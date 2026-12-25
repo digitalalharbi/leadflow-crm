@@ -59,7 +59,7 @@ function Swatches({ label, value, onChange, testId }: { label: string; value: st
 }
 
 const Choice = <T extends string>({ label, value, options, onChange, testId, names }: { label: string; value: T; options: readonly T[]; onChange: (v: T) => void; testId: string; names: (v: T) => string }) => (
-  <ChoiceSelect label={label} value={value} onChange={(e) => onChange(e.target.value as T)} data-testid={testId}>
+  <ChoiceSelect inline label={label} value={value} onChange={(e) => onChange(e.target.value as T)} data-testid={testId}>
     {options.map((o) => <option key={o} value={o}>{names(o)}</option>)}
   </ChoiceSelect>
 )

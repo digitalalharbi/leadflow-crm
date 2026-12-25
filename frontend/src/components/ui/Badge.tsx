@@ -96,6 +96,9 @@ export function TemperatureBadge({
     )
   }
 
+  // A lead from before temperatures were scored has none: no badge, never the raw translation key.
+  if (!temperature) return null
+
   return (
     <span className={cn(base, tempTone[temperature], className)} data-testid={testId}>
       <span

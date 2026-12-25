@@ -36,6 +36,11 @@ describe('the owner control boards', () => {
 
     expect(await screen.findByTestId('usage-board')).toBeInTheDocument()
     expect(screen.getByTestId('usage-cap')).toHaveTextContent('500')
+    // Calls and tokens sit in one group; the spend limit is its own group and is a dash because the platform does not track it.
+    expect(screen.getByTestId('usage-limit-group')).toContainElement(screen.getByTestId('usage-tokens'))
+    expect(screen.getByTestId('usage-spend-group')).toContainElement(screen.getByTestId('usage-spend-cap'))
+    expect(screen.getByTestId('usage-spend-cap')).toHaveTextContent('—')
+    expect(screen.getByTestId('usage-tokens')).toHaveTextContent('150')
     fireEvent.click(screen.getByTestId('usage-edit'))
     fireEvent.click(await screen.findByTestId('quota-plan-starter'))
     await waitFor(() => expect(screen.getByTestId('quota-sheet-next')).not.toBeDisabled())
@@ -63,6 +68,31 @@ describe('the owner control boards', () => {
     expect(card).toHaveTextContent('50%')
     expect(card).toHaveAttribute('data-tone', 'bad')
     expect(screen.getByTestId('health-fix-meta')).toBeInTheDocument()
+    // An older payload without the newer signals shows dashes, never zeros.
+    expect(screen.getByTestId('health-token-meta')).toHaveTextContent('—')
+    expect(screen.getByTestId('health-rejected')).toHaveTextContent('—')
+    expect(screen.getByTestId('health-sending')).toHaveTextContent('—')
+  })
+
+  it('the health row shows the soonest token expiry, the rejected-signature count and the platform sending state', async () => {
+    vi.spyOn(readiness, 'fetchReadiness').mockResolvedValue({ items: [], infrastructure: [] } as never)
+    vi.spyOn(api, 'apiGet').mockImplementation(async (path: string) => {
+      if (path.endsWith('/oauth-apps')) return { providers: [], services: [] }
+      if (path.endsWith('/service-health')) {
+        return {
+          platforms: [{ platform: 'snapchat', connections: 1, live: 1, sandbox: 0, failing: 0, error_rate: 0, error_classes: {}, last_sync_ok_at: null, last_test_ok_at: null, token_expires_at: '2027-01-02T00:00:00+00:00', tokens_expiring: 1 }],
+          signatures: { rejected_7d: 4 }, sending: { state: 'failing', sent_7d: 2, failed_7d: 9 },
+        }
+      }
+      return { totals: { failed_24h: 0, failed_window: 0, classes: 0 }, worker_heartbeat_age_seconds: 5, classes: [], queues: [], window_days: 7, connection: 'redis' }
+    })
+    renderWithProviders(<ServiceCentre />)
+
+    expect(await screen.findByTestId('health-token-snapchat')).toHaveAttribute('data-tone', 'bad')
+    expect(screen.getByTestId('health-token-snapchat')).not.toHaveTextContent('—')
+    expect(screen.getByTestId('health-rejected')).toHaveTextContent('4')
+    expect(screen.getByTestId('health-sending')).toHaveAttribute('data-tone', 'bad')
+    expect(screen.getByTestId('health-sending')).toHaveTextContent('2 / 9')
   })
 
   it('flattenChanges shows name/value pairs, masks key-like names and clips long values', () => {

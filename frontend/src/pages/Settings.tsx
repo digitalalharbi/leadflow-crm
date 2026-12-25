@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Hint } from '@/components/boards/Hint'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BellRing, CreditCard, Gauge, ListChecks, Mail, Palette, Plus, ShieldCheck, SlidersHorizontal, Target, UserCheck, Users as UsersIcon, KeyRound, ArrowRight, Lock } from 'lucide-react'
+import { BellRing, CreditCard, Clock, Gauge, ListChecks, Mail, Palette, Plus, ShieldCheck, SlidersHorizontal, Target, UserCheck, Users as UsersIcon, KeyRound, ArrowRight, Lock } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { BillingPanel } from '@/components/billing/BillingPanel'
@@ -24,7 +24,7 @@ import { SlaRulesCard } from '@/components/settings/SlaRulesCard'
 import { useApiError } from '@/hooks/useApiError'
 import { TIMEZONES } from '@/lib/locales'
 import {
-  Badge, Button, Card, CardBody, CardHeader, ErrorState, Input, Modal,
+  Badge, BoardCard, BoardGrid, Button, Card, CardBody, CardHeader, ErrorState, Input, Modal,
   PageHeader, ChoiceSelect, Skeleton, Textarea,
 } from '@/components/ui'
 import type { Branding, CustomField, LostReason, TenantSettings } from '@/types/api'
@@ -539,7 +539,9 @@ function GeneralForm({
                 is the number a manager sorts by — it belongs with scoring, not
                 buried under currency and timezone.
               */}
-              <div className="grid gap-4 sm:grid-cols-3">
+              <BoardGrid fill min="18rem" testId="scoring-cards">
+                <BoardCard icon={Gauge} tone="brand" title={t('settings.scoring')} testId="scoring-thresholds-card">
+                  <div className="grid gap-3 sm:grid-cols-2">
                 <Input
                   type="number"
                   min={1}
@@ -566,6 +568,10 @@ function GeneralForm({
                   data-testid="threshold-priority"
                   onChange={(e) => setForm((prev) => ({ ...prev, score_priority_threshold: e.target.value }))}
                 />
+                  </div>
+                </BoardCard>
+                <BoardCard icon={Target} tone="warn" title={t('thresholds.stalled_after_days')} testId="scoring-limits-card">
+                  <div className="grid gap-3 sm:grid-cols-2">
                 <Input
                   type="number"
                   min={1}
@@ -587,6 +593,10 @@ function GeneralForm({
                   data-testid="threshold-stalled"
                   onChange={(e) => setForm((prev) => ({ ...prev, stalled_after_days: e.target.value }))}
                 />
+                  </div>
+                </BoardCard>
+                <BoardCard icon={Clock} tone="good" title={t('settings.firstContactTarget')} testId="scoring-times-card">
+                  <div className="grid gap-3 sm:grid-cols-2">
                 {/* How long an interested lead may wait for a person, by how far along they are. */}
                 {(['sla_reservation_minutes', 'sla_visit_minutes', 'sla_hot_minutes', 'sla_interested_minutes'] as const).map((key) => (
                   <Input
@@ -595,7 +605,7 @@ function GeneralForm({
                     min={1}
                     max={10_080}
                     label={t(`thresholds.${key}`)}
-                    placeholder={String(thresholds?.[key]?.default ?? '')}
+                    placeholder={String(thresholds?.[key]?.default ?? '—')}
                     value={form[key]}
                     data-testid={`threshold-${key}`}
                     onChange={(e) => setForm((prev) => ({ ...prev, [key]: e.target.value }))}
@@ -612,7 +622,9 @@ function GeneralForm({
                     setForm((prev) => ({ ...prev, first_contact_target_minutes: Number(e.target.value) }))
                   }
                 />
-              </div>
+                  </div>
+                </BoardCard>
+              </BoardGrid>
 
               {/*
                 When the business is open.
@@ -622,8 +634,10 @@ function GeneralForm({
                 before anybody could have called. Leaving every day unticked
                 means always open, which is where every workspace starts.
               */}
+              <BoardGrid fill min="22rem" testId="scoring-rules-cards">
+                <BoardCard icon={Clock} tone="brand" title={t('settings.workingHours')} testId="scoring-hours-card">
               <fieldset className="space-y-2">
-                <legend className="t-small mb-1 font-medium">{t('settings.workingHours')}</legend>
+                <legend className="sr-only">{t('settings.workingHours')}</legend>
                 <Hint text={t('settings.workingHoursHint')} />
 
                 <div className="flex flex-wrap gap-2" data-testid="work-days">
@@ -678,13 +692,10 @@ function GeneralForm({
                   </div>
                 )}
               </fieldset>
-
-              {/*
-                What automation may not do to a person. Checked at the moment
-                of sending, so a rule written months ago still keeps to it.
-              */}
+                </BoardCard>
+                <BoardCard icon={ShieldCheck} tone="warn" title={t('settings.guardrails')} testId="scoring-guardrails-card">
               <fieldset className="space-y-3" data-testid="guardrails">
-                <legend className="t-small mb-1 font-medium">{t('settings.guardrails')}</legend>
+                <legend className="sr-only">{t('settings.guardrails')}</legend>
                 <Hint text={t('settings.guardrailsHint')} />
 
                 <div className="flex flex-wrap items-center gap-3">
@@ -748,6 +759,8 @@ function GeneralForm({
                   />
                 </div>
               </fieldset>
+                </BoardCard>
+              </BoardGrid>
 
               <Textarea
                 label={t('settings.whatsappTemplate')}

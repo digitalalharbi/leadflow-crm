@@ -1,147 +1,144 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Check, ChevronDown, Search } from 'lucide-react'
+import { useState, type KeyboardEvent } from 'react'
+import { Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/cn'
 import { INPUT } from './FormFields'
 
 /**
- * A choice on a public form without the native list: a field that shows the current choice and opens a
- * panel of buttons, with a search box once the list is long. It reads the form's own design variables
- * (`--f-*`), so a manager's colours reach it, and the panel opens in the flow rather than floating, so
- * no card around the form can clip it.
+ * A choice on a public form, drawn open in the page: every option a chip you tap, nothing opens and nothing floats. It
+ * reads the form's own design variables (`--f-*`), so a manager's colours reach it. A long list (seven or more) gets a
+ * filter box; a very long one (country codes) shows the current choice and the first few until someone types, so the
+ * form never becomes a wall of chips.
  */
 export interface FormOption { key: string; label: string; hint?: string }
 
 const SEARCH_FROM = 7
+const WALL = 24
+const PRESET = 10
 
 function plain(text: string): string {
   return text.toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').trim()
 }
 
-export function FormSelectTrigger({ id, testId, open, onToggle, disabled, onFocus, invalid, describedBy, required, label, className, children }: {
-  id?: string
-  testId?: string
-  open: boolean
-  onToggle: () => void
-  disabled?: boolean
-  onFocus?: () => void
-  invalid?: boolean
+export interface FormChoiceState {
+  /** The id of the visible label, so the group is announced by the words beside it. */
+  labelledBy?: string
   describedBy?: string
+  invalid?: boolean
   required?: boolean
-  label?: string
-  className?: string
-  children: ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      id={id}
-      data-testid={testId}
-      disabled={disabled}
-      aria-haspopup="listbox"
-      aria-expanded={open}
-      aria-label={label}
-      aria-invalid={invalid ? true : undefined}
-      aria-required={required || undefined}
-      aria-describedby={describedBy}
-      onFocus={onFocus}
-      onClick={onToggle}
-      className={cn(INPUT, 'flex cursor-pointer items-center justify-between gap-2 text-start disabled:cursor-not-allowed disabled:opacity-60', className)}
-    >
-      {children}
-      <ChevronDown aria-hidden className={cn('size-4 shrink-0 text-[var(--f-muted)] transition-transform', open && 'rotate-180')} />
-    </button>
-  )
+  disabled?: boolean
+  /** The first touch of the field: a form's "started" figure is counted from it. */
+  onFocus?: () => void
 }
 
-export function FormSelectPanel({ options, value, onPick, onClose, testId, label }: {
+export function FormSelectPanel({ options, value, onPick, testId, label, id, labelledBy, describedBy, invalid, required, disabled, onFocus }: {
   options: FormOption[]
   value: string
   onPick: (key: string) => void
-  onClose: () => void
   testId?: string
   label?: string
-}) {
+  id?: string
+} & FormChoiceState) {
   const { t } = useTranslation()
   const [query, setQuery] = useState('')
-  const search = useRef<HTMLInputElement>(null)
   const searchable = options.length >= SEARCH_FROM
 
-  useEffect(() => { search.current?.focus() }, [])
-
   const q = plain(query)
-  const shown = q ? options.filter((o) => plain(`${o.label} ${o.hint ?? ''} ${o.key}`).includes(q)) : options
+  const matches = q ? options.filter((o) => plain(`${o.label} ${o.hint ?? ''} ${o.key}`).includes(q)) : options
+  const wall = !q && options.length > WALL
+  const current = options.find((o) => o.key === value)
+  const shown = wall
+    ? [...(current ? [current] : []), ...options.filter((o) => o.key !== value).slice(0, PRESET)]
+    : matches.slice(0, q ? WALL : options.length)
+
+  // One Tab stop for the group, and the arrows move inside it: the chosen chip, or the first when none is chosen.
+  const stop = shown.some((o) => o.key === value) ? value : shown[0]?.key
+  const move = (e: KeyboardEvent<HTMLDivElement>) => {
+    const rtl = getComputedStyle(e.currentTarget).direction === 'rtl'
+    const step = e.key === 'ArrowDown' || e.key === (rtl ? 'ArrowLeft' : 'ArrowRight') ? 1 : e.key === 'ArrowUp' || e.key === (rtl ? 'ArrowRight' : 'ArrowLeft') ? -1 : 0
+    if (!step || disabled) return
+    const chips = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')]
+    const at = chips.indexOf(document.activeElement as HTMLButtonElement)
+    if (at < 0) return
+    e.preventDefault()
+    const next = (at + step + chips.length) % chips.length
+    chips[next].focus()
+    // A very long list redraws around its choice, so there the arrows only move and Space chooses.
+    if (!wall) onPick(shown[next].key)
+  }
 
   return (
-    <div className="mt-1 rounded-[var(--f-radius)] border border-[var(--f-border)] bg-white p-1.5 shadow-sm" data-testid={testId ? `${testId}-panel` : undefined}>
+    <div className="space-y-1.5" id={id} data-testid={testId} onFocus={onFocus}>
       {searchable && (
-        <div className="relative mb-1">
+        <div className="relative">
           <Search aria-hidden className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-[var(--f-muted)]" />
           <input
-            ref={search}
             value={query}
+            disabled={disabled}
             aria-label={t('picker.search')}
             placeholder={t('picker.search')}
             data-testid={testId ? `${testId}-search` : undefined}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Escape') { e.stopPropagation(); onClose() }
-              if (e.key === 'Enter') { e.preventDefault(); if (shown[0]) onPick(shown[0].key) }
+              if (e.key === 'Escape') { e.stopPropagation(); setQuery('') }
+              if (e.key === 'Enter') { e.preventDefault(); if (matches[0]) { onPick(matches[0].key); setQuery('') } }
             }}
             className={cn(INPUT, 'h-11 ps-8')}
           />
         </div>
       )}
-      <div role="listbox" aria-label={label} className="max-h-56 overflow-y-auto" onKeyDown={(e) => { if (e.key === 'Escape') onClose() }}>
-        {shown.length === 0 && <p className="px-2 py-2 text-[0.875rem] text-[var(--f-muted)]">{t('picker.none')}</p>}
+      <div
+        role="radiogroup"
+        aria-label={labelledBy ? undefined : label}
+        aria-labelledby={labelledBy}
+        aria-describedby={describedBy}
+        aria-invalid={invalid || undefined}
+        aria-required={required || undefined}
+        aria-disabled={disabled || undefined}
+        onKeyDown={move}
+        className="flex flex-wrap gap-1.5"
+      >
+        {shown.length === 0 && <p className="px-1 py-1 text-[0.875rem] text-[var(--f-muted)]">{t('picker.none')}</p>}
         {shown.map((o) => (
           <button
             key={o.key}
             type="button"
-            role="option"
-            aria-selected={o.key === value}
-            title={o.label}
+            role="radio"
+            aria-checked={o.key === value}
+            tabIndex={o.key === stop ? 0 : -1}
+            disabled={disabled}
+            title={o.hint ? `${o.label} ${o.hint}` : o.label}
             data-testid={testId ? `${testId}-option-${o.key}` : undefined}
-            onClick={() => onPick(o.key)}
+            onClick={() => { onPick(o.key); setQuery('') }}
             className={cn(
-              'flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 text-start text-[0.9375rem]',
-              o.key === value ? 'bg-[color-mix(in_srgb,var(--f-primary)_12%,white)] font-semibold text-[var(--f-ink)]' : 'text-[var(--f-ink)] hover:bg-[color-mix(in_srgb,var(--f-primary)_8%,white)]',
+              'flex min-h-11 max-w-full items-center gap-1.5 rounded-full border px-3.5 text-[0.9375rem] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_srgb,var(--f-primary)_45%,transparent)] disabled:opacity-60',
+              o.key === value
+                ? 'border-[var(--f-primary)] bg-[color-mix(in_srgb,var(--f-primary)_12%,white)] font-semibold text-[var(--f-ink)]'
+                : 'border-[var(--f-border)] bg-white text-[var(--f-ink)] hover:bg-[color-mix(in_srgb,var(--f-primary)_8%,white)]',
             )}
           >
             <span className="min-w-0 truncate">{o.label}</span>
             {o.hint && <span dir="ltr" className="shrink-0 text-[0.8125rem] text-[var(--f-muted)]">{o.hint}</span>}
-            {o.key === value && <Check aria-hidden className="size-4 shrink-0" />}
           </button>
         ))}
       </div>
+      {wall && <p className="px-1 text-[0.8125rem] text-[var(--f-muted)]">{t('picker.search')}…</p>}
     </div>
   )
 }
 
-/** The whole choice: the field and its panel, for a field that stands alone. */
-export function FormSelect({ id, testId, value, options, onChange, placeholder, disabled, onFocus, invalid, describedBy, required, label }: {
+/** The whole choice, for a field that stands alone: the chips, drawn open. */
+export function FormSelect({ id, testId, value, options, onChange, label, ...state }: {
   id?: string
   testId?: string
   value: string
   options: FormOption[]
   onChange: (key: string) => void
-  placeholder: string
-  disabled?: boolean
-  onFocus?: () => void
-  invalid?: boolean
-  describedBy?: string
-  required?: boolean
   label?: string
-}) {
-  const [open, setOpen] = useState(false)
-  const current = options.find((o) => o.key === value)
-
+} & FormChoiceState) {
   return (
     <div className="min-w-0">
-      <FormSelectTrigger id={id} testId={testId} open={open} onToggle={() => setOpen((v) => !v)} disabled={disabled} onFocus={onFocus} invalid={invalid} describedBy={describedBy} required={required} label={label}>
-        <span className={cn('min-w-0 truncate', !current && 'text-[#6B7A76]')} title={current?.label}>{current?.label ?? placeholder}</span>
-      </FormSelectTrigger>
-      {open && <FormSelectPanel options={options} value={value} testId={testId} label={label} onClose={() => setOpen(false)} onPick={(key) => { onChange(key); setOpen(false) }} />}
+      <FormSelectPanel id={id} options={options} value={value} testId={testId} label={label} onPick={onChange} {...state} />
     </div>
   )
 }

@@ -2802,9 +2802,12 @@ export default {
     allPlatforms: 'All platforms',
     sync: 'Sync',
     synced: '{{count}} campaigns synced.',
+    health: { ok: 'Synced in the last 2 days', stale: 'Last good sync is over 2 days old', error: 'An error is open', unknown: 'Not synced yet' },
     platformState: { connected: '{{count}} accounts', available: 'Not connected', coming: 'Coming' },
     emptyTitle: 'No campaigns yet',
-    emptyBody: 'Campaigns appear from incoming leads on their own, or connect an ad account to see spend.',
+    emptyBody: 'Campaigns come from the campaign names on incoming leads. No lead with a campaign name arrived in this period; connect an ad account to see spend.',
+    derivedNote: 'Campaigns read from incoming leads. No ad account is connected, so there is no spend and no cost.',
+    qualified: 'Qualified',
     connect: 'Connect an ad account',
     spend: 'Spend',
     leads: 'Leads',
@@ -3079,6 +3082,7 @@ export default {
     col: { name: 'Name', platform: 'Platform', spend: 'Spend', leads: 'Leads', qualified: 'Qualified', cpql: 'Cost / qualified', roas: 'ROAS', ctr: 'CTR', fatigue: 'Fatigue', won: 'Won' },
   },
   creatives: {
+    more: 'More',
     verdict: { noSignal: 'No signal', fatigue: 'Fatigue {{value}}%', replace: 'Replace it', keep: 'Keep it' },
     title: 'Ads',
     kind: { copy: 'New copy', hook: 'Hook', variation: 'Variation' },
@@ -3609,6 +3613,7 @@ export default {
       decision: { paused: 'Resume when ready', expired: 'Extend the date or make a new link', quiet: 'Test the link and check the ad', leaky: 'Check the destination and the form', earning: 'Keep it going and add more', running: 'Needs more taps to judge' },
       rate: 'Conversion', waClicks: 'WhatsApp clicks', before: 'before', attention: 'Needs action', preview: 'Preview', edit: 'Destination and settings', unknown: 'Unknown', unknownShare: 'of all leads',
       allTime: 'All time',
+      detail: { state: 'State', period: 'Period', periodValue: 'The board shows the last {{days}} days; figures here are all time', clicksDef: 'Every open of the link by a real visitor', waDef: 'WhatsApp clicks, not messages', leadsDef: 'Leads whose first touch was this link', rateDef: 'Leads ÷ clicks' },
       noLinkSource: '{{source}}: {{count}} leads with no tracking link', createFor: 'Create link',
       unknownTip: 'Leads no link can claim. They stay apart and are never attributed by guessing. A WhatsApp click is not a message.',
       pause: 'Pause', resume: 'Resume', confirmPause: 'Confirm pause', confirmResume: 'Confirm resume', noneTitle: 'No links match this filter',
@@ -4047,6 +4052,7 @@ export default {
   units: { seconds: 's', minutes: 'min', hours: 'h', days: 'd' },
 
   appearance: { label: 'Appearance', system: 'Match device', light: 'Light', dark: 'Dark' },
+  density: { label: 'Density', compact: 'Compact', comfortable: 'Comfortable' },
 
   /** The phone's sales flow: a lead worked in seconds, with one hand. */
   mobileSales: {

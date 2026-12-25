@@ -175,7 +175,7 @@ class DashboardAnalyticsTest extends TestCase
         bool $contacted = false,
         string $temperature = 'cold',
     ): Lead {
-        return $this->asTenant($this->t['tenant'], fn () => Lead::create([
+        return $this->asTenant($this->t['tenant'], fn () => tap(Lead::create([
             'full_name' => $name,
             'phone' => '05'.random_int(10000000, 99999999),
             'phone_normalized' => '+9665'.random_int(10000000, 99999999),
@@ -185,7 +185,7 @@ class DashboardAnalyticsTest extends TestCase
                 ? QualificationStatus::Qualified
                 : QualificationStatus::Unqualified,
             'first_contact_at' => $contacted ? now()->subHour() : null,
-        ]));
+        ]), fn (Lead $lead) => $lead->forceFill(['first_attempt_at' => $contacted ? now()->subHour() : null])->saveQuietly()));
     }
 
     private function contactedAfter(string $name, int $minutes): void
@@ -195,6 +195,7 @@ class DashboardAnalyticsTest extends TestCase
         $lead->forceFill([
             'created_at' => now()->subDay(),
             'first_contact_at' => now()->subDay()->addMinutes($minutes),
+            'first_attempt_at' => now()->subDay()->addMinutes($minutes),
         ])->saveQuietly();
     }
 

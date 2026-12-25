@@ -69,7 +69,7 @@ test.describe('الأتمتة — rules', () => {
     await expect(dialog.locator('select')).toHaveCount(0)
     await dialog.getByTestId('rule-step-condition').click()
     await dialog.getByTestId('add-condition').click()
-    await expect(dialog.getByTestId('condition-field-option-city').or(dialog.getByTestId('condition-field'))).toBeVisible()
+    await expect(dialog.getByTestId('condition-field-option-city')).toBeVisible()
     await expect(dialog.getByRole('listbox')).toHaveCount(0)
     await expect(dialog.getByRole('combobox')).toHaveCount(0)
   })

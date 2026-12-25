@@ -56,4 +56,16 @@ class LeadWorkspaceTest extends TestCase
         $this->actingAs($rep)->getJson('/api/v1/leads/'.$theirs->uuid.'/workspace')->assertForbidden();
         $this->actingAs($b['admin'])->getJson('/api/v1/leads/'.$mine->uuid.'/workspace')->assertNotFound();
     }
+
+    public function test_the_workspace_names_the_source_family_and_leaves_the_campaign_empty_when_none_is_linked(): void
+    {
+        $t = $this->provisionTenant('WS Src');
+        $lead = $this->lead($t, $t['admin']->id, ['platform' => 'snap']);
+
+        $d = $this->actingAs($t['admin'])->getJson('/api/v1/leads/'.$lead->uuid.'/workspace')->assertOk()->json('data.source');
+
+        $this->assertSame('snapchat', $d['family']);
+        $this->assertNull($d['campaign']);
+        $this->assertNull($d['ad']);
+    }
 }

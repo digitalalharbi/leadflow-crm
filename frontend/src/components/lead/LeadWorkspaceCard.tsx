@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Card, CompactList, CompactRow } from '@/components/ui'
 import { fetchLeadWorkspace, type WorkspaceAction } from '@/features/workspace360'
 import { formatDate } from '@/lib/format'
+import { formatNumber } from '@/lib/formatNumber'
 
 /**
  * The customer in one card: how long they have been in this stage (and whether that is stuck), why it is late,
@@ -16,7 +17,7 @@ export function LeadWorkspaceCard({ leadId, version }: { leadId: string; version
 
   if (!data) return null
 
-  const { stage, delay, next_action: next } = data
+  const { stage, delay, source, next_action: next } = data
   const closed = stage.status === 'won' || stage.status === 'lost'
 
   return (
@@ -30,6 +31,15 @@ export function LeadWorkspaceCard({ leadId, version }: { leadId: string; version
         {delay && !closed && <span className="rounded-full bg-[var(--color-chrome-fill)] px-2.5 py-0.5 text-[0.8125rem] font-medium" data-testid="workspace-delay" title={t('workspace360.delayTitle')}>{delay.label}</span>}
         {data.opportunity.is_opportunity && <span className="rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-[0.8125rem] font-semibold text-[var(--brand)]" data-testid="workspace-opportunity">{t('workspace360.opportunity')}</span>}
       </div>
+
+      {(source.family || source.campaign) && (
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5 px-3 pt-2 text-[0.8125rem] text-[var(--color-ink-muted)]" data-testid="workspace-source">
+          {source.family && <span className="rounded-full bg-[var(--color-chrome-fill)] px-2 py-0.5 font-medium">{source.family}</span>}
+          {source.campaign && <span className="max-w-[16rem] truncate" title={source.campaign.name} data-testid="workspace-campaign">‹ {source.campaign.name}</span>}
+          {source.ad && <span className="max-w-[14rem] truncate" title={source.ad.name} data-testid="workspace-ad">‹ {source.ad.name}</span>}
+          {source.campaign && <b className="tabular-nums" dir="ltr" title={t('workspace360.costPerOpportunity')} data-testid="workspace-cost">{source.campaign.cost_per_opportunity === null ? '—' : formatNumber(source.campaign.cost_per_opportunity)}</b>}
+        </div>
+      )}
 
       {!closed && next.action !== 'none' && (
         <div className="mx-3 mt-2 flex min-w-0 items-start gap-2 rounded-[var(--radius-control)] bg-[var(--brand-soft)] px-3 py-2" data-testid="workspace-next" data-urgency={next.urgency}>

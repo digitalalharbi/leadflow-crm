@@ -2521,6 +2521,7 @@ export default {
     webhook: 'Webhook', import: 'Import', manual: 'Manual', other: 'Other',
   },
   workspace360: {
+    costPerOpportunity: 'Cost per opportunity in this campaign (last 90 days)',
     dwell: '{{count}} days in "{{stage}}"',
     dwellTitle: 'Time in the current stage',
     delayTitle: 'Why it is late',
@@ -2628,6 +2629,7 @@ export default {
     },
   },
   pipelineBoard: {
+    dwellWaiting: '{{count}} leads waiting here, median {{days}} days',
     decide: { open: 'Open the list', valueWhat: '{{count}} open deals', valueDo: 'Chase the biggest first', valueMissing: 'Enter deal values', hotWhat: 'Ready to decide', hotDo: 'Call them now', stalledWhat: 'No move in {{count}} days', stalledDo: 'Bring them back', stalledNone: 'Nothing stuck', responseWhat: 'Average first reply', responseSlow: 'Reply faster', responseOk: 'Good speed', winWhat: 'Of {{count}} closed as won', winDo: 'Compare sources', leak: 'Biggest leak', leakWhat: 'Lost before “{{stage}}”', leakDo: 'Open the step before it' },
     openValue: 'Pipeline value',
     hot: 'Hot',

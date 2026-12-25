@@ -2742,6 +2742,7 @@ export default {
     other: 'أخرى',
   },
   workspace360: {
+    costPerOpportunity: 'تكلفة الفرصة في هذه الحملة (آخر 90 يوم)',
     dwell: 'منذ {{count}} يوم في «{{stage}}»',
     dwellTitle: 'المدة في المرحلة الحالية',
     delayTitle: 'سبب التأخر',
@@ -2864,6 +2865,7 @@ export default {
     },
   },
   pipelineBoard: {
+    dwellWaiting: '{{count}} عميل ينتظرون هنا، وسيط {{days}} يوم',
     decide: { open: 'افتح القائمة', valueWhat: '{{count}} صفقة مفتوحة', valueDo: 'تابع الأكبر أول', valueMissing: 'سجّل قيمة الصفقات', hotWhat: 'جاهزين للقرار', hotDo: 'اتصل بهم الآن', stalledWhat: 'بلا حركة {{count}} يوم', stalledDo: 'رجّعهم للمتابعة', stalledNone: 'ما فيه عالق', responseWhat: 'متوسط أول رد', responseSlow: 'سرّع الرد', responseOk: 'سرعة جيدة', winWhat: 'من {{count}} مغلقة بربح', winDo: 'قارن المصادر', leak: 'أكبر تسرّب', leakWhat: 'يضيعون قبل «{{stage}}»', leakDo: 'افتح المرحلة قبله' },
     openValue: 'قيمة المسار',
     hot: 'اهتمام مرتفع',

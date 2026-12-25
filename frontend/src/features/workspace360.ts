@@ -12,6 +12,7 @@ export interface WorkspaceAction {
 export interface LeadWorkspace {
   stage: { status: string; entered_at: string; dwell_days: number; stalled: boolean }
   opportunity: { is_opportunity: boolean; value_minor: number | null; expected_value_minor: number | null }
+  source: { family: string | null; campaign: { id: string; name: string; cost_per_opportunity: number | null } | null; ad: { id: string; name: string } | null }
   delay: { key: string; label: string } | null
   signals: string[]
   past_actions: WorkspaceAction[]
@@ -49,4 +50,15 @@ export function setSalesGoal(payload: { period: string; metric: GoalMetric; targ
 
 export function removeSalesGoal(id: string) {
   return apiDelete<unknown>(`/sales/goals/${id}`)
+}
+
+export interface StageDwellRow {
+  stage: string
+  left: { count: number; median_days: number } | null
+  waiting: { count: number; median_days: number } | null
+}
+
+/** How long leads stay in each stage: the median of stays that ended, and of leads still waiting there now. */
+export function fetchStageDwell() {
+  return apiGet<{ stages: StageDwellRow[] }>('/pipeline/dwell').then((r) => r.stages)
 }

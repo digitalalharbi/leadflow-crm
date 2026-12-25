@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Analytics\LeadFunnel;
+use App\Domain\Campaigns\CampaignMetrics;
 use App\Domain\Leads\JourneyFeed;
 use App\Domain\Leads\LeadCounters;
 use App\Domain\Leads\NextBestAction;
 use App\Domain\Leads\WhyNow;
+use App\Domain\Tracking\PlatformCapabilities;
 use App\Http\Controllers\Controller;
+use App\Models\Ad;
 use App\Models\Appointment;
 use App\Models\Lead;
 use App\Models\Task;
@@ -82,11 +85,37 @@ class LeadWorkspaceController extends Controller
                 'value_minor' => $lead->deal_value_minor,
                 'expected_value_minor' => $lead->expected_value_minor,
             ],
+            'source' => $this->source($lead, $request),
             'delay' => $delay,
             'signals' => WhyNow::signals($lead),
             'past_actions' => $past,
             'upcoming_actions' => $upcoming->sortBy('at')->values(),
             'next_action' => ['action' => $next['action'], 'urgency' => $next['urgency'], 'reason' => $next['reason']],
         ]);
+    }
+
+    /**
+     * Where the customer came from, as a chain: the source family, the campaign and the ad the lead is linked to, and what one
+     * opportunity cost that campaign over the last 90 days. Null where nothing is recorded; never zero.
+     *
+     * @return array{family:?string, campaign:?array<string,mixed>, ad:?array<string,mixed>}
+     */
+    private function source(Lead $lead, Request $request): array
+    {
+        $campaign = $lead->campaignRef;
+        $ad = $lead->ad_ref_id ? Ad::find($lead->ad_ref_id) : null;
+        $cost = null;
+
+        if ($campaign) {
+            $row = collect((new CampaignMetrics($request->user(), now()->subDays(90)->startOfDay(), now()))->rows(['platform' => $campaign->platform]))
+                ->firstWhere('id', $campaign->uuid);
+            $cost = $row['cost_per_opportunity'] ?? null;
+        }
+
+        return [
+            'family' => $lead->platform ? (PlatformCapabilities::sourceOf($lead->platform) ?? $lead->platform) : null,
+            'campaign' => $campaign ? ['id' => $campaign->uuid, 'name' => $campaign->name, 'cost_per_opportunity' => $cost] : null,
+            'ad' => $ad ? ['id' => $ad->uuid, 'name' => $ad->name] : null,
+        ];
     }
 }

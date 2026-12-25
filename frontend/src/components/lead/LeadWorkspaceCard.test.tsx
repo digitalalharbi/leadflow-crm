@@ -7,6 +7,7 @@ import * as workspace from '@/features/workspace360'
 const data: workspace.LeadWorkspace = {
   stage: { status: 'qualified', entered_at: '2027-01-01T08:00:00Z', dwell_days: 6, stalled: true },
   opportunity: { is_opportunity: true, value_minor: null, expected_value_minor: null },
+  source: { family: 'snapchat', campaign: { id: 'c1', name: 'حملة الربيع', cost_per_opportunity: null }, ad: { id: 'a1', name: 'فيديو' } },
   delay: { key: 'overdue', label: 'المتابعة متأخرة' },
   signals: [],
   past_actions: [{ kind: 'note', at: '2027-01-02T08:00:00Z', title: 'اتصال بلا رد' }],
@@ -22,6 +23,8 @@ describe('LeadWorkspaceCard', () => {
     expect(await screen.findByTestId('workspace-dwell')).toHaveTextContent('6')
     expect(screen.getByTestId('workspace-stalled')).toBeInTheDocument()
     expect(screen.getByTestId('workspace-delay')).toHaveTextContent('المتابعة متأخرة')
+    expect(screen.getByTestId('workspace-campaign')).toHaveTextContent('حملة الربيع')
+    expect(screen.getByTestId('workspace-cost')).toHaveTextContent('—')
     expect(screen.getByTestId('workspace-opportunity')).toBeInTheDocument()
     expect(screen.getByTestId('workspace-next-reason')).toHaveTextContent('تأخرت المتابعة يومًا')
     expect(screen.getByTestId('workspace-upcoming')).toHaveTextContent('إرسال العرض')

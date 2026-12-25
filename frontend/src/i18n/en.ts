@@ -4374,6 +4374,7 @@ export default {
     rows: 'rows', done: 'Import complete', failedRows: 'Rows that failed', row: 'Row',
   },
   users: {
+    leavingBody: '{{count}} open leads are assigned to this person.', leavingHint: 'Open leads return to the unassigned pool to redistribute; won and lost ones keep their owner.', leavingRelease: 'Deactivate and release their leads', leavingKeep: 'Deactivate only',
     orphaned: 'Leads on a stopped account', orphanedBody: '{{count}} leads on a stopped account', orphanedDo: 'Reassign them', reassign: 'Reassign', idle: 'No leads', idleBody: 'Active with no leads', idleDo: 'Give them leads', expiredDo: 'Resend or cancel', winRate: 'Win rate',
     invited: 'Invited', step: { who: 'Who', access: 'Access', routing: 'Lead routing' },
     sortBy: 'Sort',

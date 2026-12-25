@@ -4711,6 +4711,7 @@ export default {
     row: 'صف',
   },
   users: {
+    leavingBody: 'عنده {{count}} عميل مفتوح.', leavingHint: 'العملاء المفتوحون يرجعون للمجمع غير المسند وتوزّعهم بعدين؛ المكسوبون والخسرانون يبقون باسمه.', leavingRelease: 'أوقف وأرجع عملاءه للمجمع', leavingKeep: 'أوقف فقط',
     orphaned: 'عملاء عند حساب موقوف', orphanedBody: '{{count}} عميل عند حساب موقوف', orphanedDo: 'أعد إسنادهم', reassign: 'أعد الإسناد', idle: 'بلا عملاء', idleBody: 'نشط وما عنده عملاء', idleDo: 'وزّع عليه', expiredDo: 'أعد الإرسال أو ألغِ', winRate: 'نسبة الإغلاق',
     invited: 'مدعوّ', step: { who: 'مين هو', access: 'صلاحياته', routing: 'توزيع العملاء' },
     handles: 'نوع الصفقة التي يأخذها',

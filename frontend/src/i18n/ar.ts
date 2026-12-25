@@ -4360,6 +4360,7 @@ export default {
   units: { seconds: 'ثانية', minutes: 'دقيقة', hours: 'ساعة', days: 'يوم' },
 
   appearance: { label: 'المظهر', system: 'حسب الجهاز', light: 'فاتح', dark: 'داكن' },
+  density: { label: 'الكثافة', compact: 'مدمج', comfortable: 'مريح' },
 
   /** The phone's sales flow: a lead worked in seconds, with one hand. */
   mobileSales: {

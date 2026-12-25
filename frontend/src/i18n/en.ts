@@ -4050,6 +4050,7 @@ export default {
   units: { seconds: 's', minutes: 'min', hours: 'h', days: 'd' },
 
   appearance: { label: 'Appearance', system: 'Match device', light: 'Light', dark: 'Dark' },
+  density: { label: 'Density', compact: 'Compact', comfortable: 'Comfortable' },
 
   /** The phone's sales flow: a lead worked in seconds, with one hand. */
   mobileSales: {

@@ -68,3 +68,5 @@ Header 320 overflow is M1's (#641).
   `/campaigns/:id` overflowed at 320/390 (actions row); fixed with `flex-wrap`.
 - Router inventory vs §9: matrix-evidence.json now has a row for every workspace route. Mine are filled; the others carry
   an `owner` and `handover` field naming the lane that must fill them.
+- /dashboard re-checked after #641 merged (develop merged into this branch): 320 and 390, dark LTR, no horizontal scroll
+  (`f2-home-320/390.png`).

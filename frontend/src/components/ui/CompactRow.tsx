@@ -10,8 +10,9 @@ import type { Tone } from '@/components/visual/tones'
  * thing is one of many alike (a platform, a user, a rule); a card stays for a decision. Height and padding come from the
  * density setting, the font does not change. The name is clipped with the full text on hover; nothing wraps the row open.
  */
-export function CompactRow({ title, subtitle, tone = 'neutral', mark, icon, figure, aside, action, onOpen, href, selected, testId, className, children }: {
+export function CompactRow({ title, titleTestId, subtitle, tone = 'neutral', mark, icon, figure, aside, action, onOpen, href, selected, testId, className, children }: {
   title: string
+  titleTestId?: string
   subtitle?: string | null
   tone?: Tone
   /** The words behind the state mark (tooltip and accessible name). */
@@ -33,7 +34,7 @@ export function CompactRow({ title, subtitle, tone = 'neutral', mark, icon, figu
     <>
       {mark !== undefined && <StatusMark tone={tone} label={mark} icon={icon} />}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[0.9375rem] font-semibold" title={title}>{title}</span>
+        <span className="block truncate text-[0.9375rem] font-semibold" title={title} data-testid={titleTestId}>{title}</span>
         {subtitle && <span className="block truncate text-[0.8125rem] text-[var(--color-ink-muted)]" title={subtitle}>{subtitle}</span>}
       </span>
       {children}

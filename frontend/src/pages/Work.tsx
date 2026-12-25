@@ -421,10 +421,13 @@ export function WorkPage() {
               </Card>
             </section>
 
-            <aside>
-              <Card className="h-full">
+            {/* On a laptop the side column is exactly as tall as the lead's card: the history first, and the
+                queue scrolling inside what is left, so nothing pushes the page past the screen. */}
+            <aside className="relative lg:min-h-[26rem]">
+              <div className="flex flex-col gap-2 lg:absolute lg:inset-0">
+              <Card className="shrink-0">
                 <CardHeader title={t('work.timeline.title')} />
-                <CardBody className="max-h-[22rem] space-y-1.5 overflow-y-auto p-2.5 lg:max-h-[34rem]">
+                <CardBody className="max-h-[22rem] space-y-1.5 overflow-y-auto p-2.5 lg:max-h-[8.5rem]">
                   {timeline.length === 0 ? (
                     <p className="t-caption">—</p>
                   ) : (
@@ -442,11 +445,8 @@ export function WorkPage() {
                   )}
                 </CardBody>
               </Card>
-            </aside>
-          </div>
-
           {/* Who is next: the rest of the queue as cards, each with why it is there and what to do. */}
-          <section className="space-y-1.5" aria-label={t('work.queue.title')}>
+          <section className="flex min-h-0 flex-1 flex-col gap-1.5" aria-label={t('work.queue.title')}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="t-small font-semibold">{t('work.queue.title')}</h2>
               <QueueMix queue={queue} />
@@ -454,6 +454,7 @@ export function WorkPage() {
             {queue.length === 0 ? (
               <p className="t-caption">{t('work.queue.empty')}</p>
             ) : (
+              <div className="min-h-0 flex-1 lg:overflow-y-auto" data-testid="work-queue-scroller">
               <BoardGrid min="16rem" testId="work-queue">
                 {queue.map((item: QueuedLead) => {
                   const urgency = item.urgency ?? 'none'
@@ -476,8 +477,12 @@ export function WorkPage() {
                   )
                 })}
               </BoardGrid>
+              </div>
             )}
           </section>
+              </div>
+            </aside>
+          </div>
         </>
       )}
 

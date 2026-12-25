@@ -256,7 +256,7 @@ export function LeadsPage() {
               <span className="ms-auto tabular-nums" data-testid="leads-count">{total}</span>
             </label>
             {/* The list scrolls inside itself from `md` up, so the filters and the pager stay in view; on a phone the page scrolls. */}
-            <ul data-testid="leads-table-scroller" className={cn('md:max-h-[36rem] md:overflow-y-auto', isFetching && 'opacity-60 transition-opacity')}>
+            <ul data-testid="leads-table-scroller" className={cn('md:max-h-[35rem] md:overflow-y-auto', isFetching && 'opacity-60 transition-opacity')}>
               {leads.map((lead) => (
                 <LeadRow key={lead.id} lead={lead} selected={selected.includes(lead.id)} onToggle={() => toggle(lead.id)} />
               ))}

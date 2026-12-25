@@ -73,10 +73,10 @@ describe('Inbox', () => {
     expect(screen.getByTestId('inbox-who-unassigned')).toHaveTextContent('5')
     expect(screen.getByTestId('inbox-sla')).toHaveAttribute('data-state', 'breached')
     // The centre asks in cards: a channel without credentials is blocked and says what is required; a clear card is a chip, not a card.
-    expect(await screen.findByTestId('centre-card-whatsapp')).toHaveAttribute('data-tone', 'blocked')
+    expect(await screen.findByTestId('centre-card-whatsapp')).toHaveAttribute('data-tone', 'bad')
     expect(screen.getByTestId('centre-happened-whatsapp')).toHaveTextContent('بانتظار بيانات الاعتماد')
     expect(screen.getByTestId('centre-required-whatsapp')).toHaveTextContent('اربط القناة')
-    expect(screen.getByTestId('centre-card-email')).toHaveAttribute('data-tone', 'attention')
+    expect(screen.getByTestId('centre-card-email')).toHaveAttribute('data-tone', 'warn')
     expect(screen.getByTestId('centre-count-approvals')).toHaveTextContent('2')
     expect(screen.getByTestId('centre-open-waiting')).toHaveAttribute('href', '/inbox?show=awaiting')
     expect(screen.queryByTestId('centre-card-failed')).toBeNull()

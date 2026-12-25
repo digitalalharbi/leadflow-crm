@@ -217,13 +217,15 @@ test.describe('Roles and permissions', () => {
     await page.getByRole('button', { name: 'إضافة مستخدم' }).click()
     await page.getByLabel('الاسم', { exact: false }).first().fill('عميل جديد')
     await page.locator('input[type=email]').fill('newclient@e2e.test')
+    // The invitation is three named steps: who, then access (role and projects).
+    await page.getByTestId('user-sheet-next').click()
     await choose(page, 'user-role', { key: 'client_viewer' })
 
     await expect(page.getByTestId('user-projects-none')).toBeVisible()
     await page.getByTestId('user-projects').getByRole('button', { name: ALPHA.projects[2] }).click()
     await expect(page.getByTestId('user-projects-none')).toHaveCount(0)
     // Nobody types a password for anyone: the client is invited, and chooses their own from the emailed link.
-    await page.getByTestId('user-form-submit').click()
+    await page.getByTestId('user-sheet-done').click()
     await expect(page.getByTestId('invitation-newclient@e2e.test')).toBeVisible()
 
     const invite = linkFromEmail('newclient@e2e.test', 'invite')

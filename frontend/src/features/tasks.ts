@@ -17,7 +17,8 @@ export interface TaskRow {
 }
 
 export const fetchTasks = (params: { bucket?: 'overdue' | 'today' | 'upcoming' | 'open' | 'done'; mine?: boolean; lead?: string }) =>
-  apiGet<TaskRow[]>('/tasks', params)
+  // A query string carries `true` as the word "true", which the server's boolean rule refuses (422): the flag goes as 1.
+  apiGet<TaskRow[]>('/tasks', { ...params, mine: params.mine ? 1 : undefined })
 
 export const createTask = (body: { title: string; lead?: string; due_at?: string | null; priority?: TaskPriority }) => apiPost<TaskRow>('/tasks', body)
 

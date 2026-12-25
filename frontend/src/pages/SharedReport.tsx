@@ -13,6 +13,8 @@ import {
 import { AutomationShareSection, LossReasonsSection, SalesBreakdownSection, SalesIntelSection } from '@/components/reports/SalesIntelSections'
 import { DecisionMetricsSection } from '@/components/reports/DecisionBoards'
 import { MarketingSalesSection, QualitySection } from '@/components/reports/ChainSections'
+import { ContentSection, SiteSection } from '@/components/reports/ContentSiteBoards'
+import { SalesFunnelSection } from '@/components/reports/SalesFunnelBoard'
 import { RealEstateSection } from '@/components/reports/RealEstateSection'
 import { useBrandingTheme, usesOwnColours } from '@/hooks/useBrandingTheme'
 import { useDocumentTitle } from '@/lib/brand'
@@ -139,6 +141,7 @@ export function ReportView({ data, refreshing = false, platform = '', onPlatform
       case 'kpi_cost':
       case 'kpi_revenue': return <KpiCards ctx={ctx} section={section} />
       case 'funnel': return <FunnelSection ctx={ctx} />
+      case 'sales_funnel': return <SalesFunnelSection ctx={ctx} />
       case 'interested': return <InterestedSection ctx={ctx} />
       case 'qualification': return <QualificationSection ctx={ctx} />
       case 'visits': return <VisitsSection ctx={ctx} />
@@ -152,6 +155,8 @@ export function ReportView({ data, refreshing = false, platform = '', onPlatform
       case 'quality': return <QualitySection ctx={ctx} />
       case 'marketing_sales': return <MarketingSalesSection ctx={ctx} />
       case 'real_estate': return <RealEstateSection ctx={ctx} />
+      case 'content': return <ContentSection ctx={ctx} />
+      case 'site': return <SiteSection ctx={ctx} />
       case 'automation_share': return <AutomationShareSection ctx={ctx} />
       case 'platforms': return <PlatformsSection ctx={ctx} />
       case 'campaigns': return <CampaignsSection ctx={ctx} />

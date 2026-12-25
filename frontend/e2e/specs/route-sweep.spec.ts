@@ -29,7 +29,9 @@ const WORKSPACE_ROUTES = [
 const OWNER_ROUTES = ['/platform']
 
 /** Console messages that are the browser talking about the network rather than the page failing. */
-const NOISE = [/favicon/i, /Failed to load resource: the server responded with a status of (401|403|404)/i, /net::ERR_(ABORTED|BLOCKED_BY_CLIENT)/i, /ResizeObserver loop/i]
+const NOISE = [/favicon/i, /Failed to load resource: the server responded with a status of (401|403|404)/i, /net::ERR_(ABORTED|BLOCKED_BY_CLIENT)/i, /ResizeObserver loop/i,
+  // The email preview is `sandbox=""` on purpose; Chrome says so when Playwright's own init script is kept out of it.
+  /Blocked script execution in 'about:srcdoc'/i]
 
 function watch(page: Page): () => string[] {
   const seen: string[] = []
@@ -58,7 +60,9 @@ async function sweep(page: Page, path: string, width: number) {
   await page.waitForTimeout(400)
 
   expect(await overflow(page), `${path} at ${width}px scrolls sideways`).toBeLessThanOrEqual(1)
-  expect(problems(), `${path} at ${width}px raised errors`).toEqual([])
+  // The errors go in the message itself: the summary keeps only its first lines, and "raised errors" alone names no cause.
+  const raised = problems()
+  expect(raised, `${path} at ${width}px raised errors: ${raised.join(' ; ').replace(/\s+/g, ' ').slice(0, 600)}`).toEqual([])
 }
 
 test.describe('Route sweep: workspace', () => {

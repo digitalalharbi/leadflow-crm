@@ -5288,7 +5288,7 @@ export default {
   },
   orgBoard: {
     priority: 'الأخطر الآن',
-    reason: { lapsed: 'انتهت فترتها', past_due: 'متأخرة بالدفع', over_limit: 'تجاوزت حدًّا', ending_soon: 'تنتهي قريبًا', quiet: 'هادئة' },
+    reason: { lapsed: 'انتهت فترتها', past_due: 'متأخرة بالدفع', over_limit: 'تجاوزت حدًّا', ending_soon: 'تنتهي قريبًا', quiet: 'هادئة', sign_in: 'انقطع ربط المنصة', sync_failed: 'فشل سحب العملاء', webhook_failed: 'فشل استلام الويب هوك', mail_failed: 'فشل البريد' },
     all: 'الكل',
     plan: 'الباقة',
     health: 'الحالة',

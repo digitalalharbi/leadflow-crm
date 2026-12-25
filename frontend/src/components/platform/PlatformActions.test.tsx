@@ -70,4 +70,14 @@ describe('every number on the owner board does something', () => {
     fireEvent.click(screen.getByTestId('org-sort-priority'))
     await waitFor(() => expect(get).toHaveBeenLastCalledWith('/super-admin/organizations/board', expect.objectContaining({ sort: 'priority' })))
   })
+  it('a service reason chip shows its server count, hides the empty ones and asks for exactly that list', async () => {
+    const get = vi.spyOn(api, 'apiGet').mockResolvedValue({ cards: [], meta: { total: 0, page: 1, per_page: 24, last_page: 1 }, counts: { all: 3, health: { healthy: 3, quiet: 0, attention: 0, suspended: 0 }, renewal: { lapsed: 0, soon: 0, later: 0, open: 3 }, plans: {}, reasons: { sign_in: 2, mail_failed: 0, sync_failed: 1 } }, plans: [] })
+    renderWithProviders(<OrganizationsBoard onOpen={() => {}} />)
+
+    const chip = await screen.findByTestId('org-reason-sign_in')
+    expect(chip).toHaveTextContent('2')
+    expect(screen.queryByTestId('org-reason-mail_failed')).toBeNull()
+    fireEvent.click(chip)
+    await waitFor(() => expect(get).toHaveBeenLastCalledWith('/super-admin/organizations/board', expect.objectContaining({ reason: 'sign_in' })))
+  })
 })

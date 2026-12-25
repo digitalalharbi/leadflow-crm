@@ -43,7 +43,7 @@ interface BoardPlan { key: string; name: string | null; price_monthly: string | 
 interface BoardData {
   cards: OrgCard[]
   meta: { total: number; page: number; per_page: number; last_page: number }
-  counts: { all: number; health: Record<OrgHealth, number>; renewal: Record<OrgRenewal, number>; plans: Record<string, number> }
+  counts: { all: number; health: Record<OrgHealth, number>; renewal: Record<OrgRenewal, number>; plans: Record<string, number>; reasons?: Record<string, number> }
   plans: BoardPlan[]
 }
 
@@ -83,10 +83,11 @@ export function OrganizationsBoard({ onOpen }: { onOpen: (tenant: TenantSummary)
   const dropParam = (key: string) => { const next = new URLSearchParams(params); next.delete(key); setParams(next, { replace: true }); setPages(1) }
   const [pages, setPages] = useState(1)
   const [sort, setSort] = useState<'name' | 'priority'>('name')
+  const [reason, setReason] = useState(params.get('reason') ?? '')
   const debounced = useDebounced(search)
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['platform-org-board', debounced, plan, health, renewal, status, fresh, sort, pages],
+    queryKey: ['platform-org-board', debounced, plan, health, renewal, status, fresh, sort, reason, pages],
     queryFn: () =>
       apiGet<BoardData>('/super-admin/organizations/board', {
         search: debounced || undefined,
@@ -96,13 +97,14 @@ export function OrganizationsBoard({ onOpen }: { onOpen: (tenant: TenantSummary)
         status: status || undefined,
         new: fresh ? 1 : undefined,
         sort: sort === 'priority' ? 'priority' : undefined,
+        reason: reason || undefined,
         per_page: 24 * pages,
       }),
     placeholderData: (previous) => previous,
   })
 
   const narrow = <T,>(set: (v: T) => void) => (v: T) => { set(v); setPages(1) }
-  const filtered = Boolean(debounced || plan || health || renewal || status || fresh)
+  const filtered = Boolean(debounced || plan || health || renewal || status || fresh || reason)
 
   if (isError && !data) return <ErrorState onRetry={() => void refetch()} />
 
@@ -186,6 +188,19 @@ export function OrganizationsBoard({ onOpen }: { onOpen: (tenant: TenantSummary)
         </div>
 
         <FilterChips
+          label={t('orgBoard.priority')}
+          testId="org-reason"
+          allLabel={t('orgBoard.all')}
+          value={reason}
+          onChange={narrow(setReason)}
+          options={Object.keys(data?.counts.reasons ?? {}).filter((key) => (data?.counts.reasons?.[key] ?? 0) > 0 || key === reason).map((key) => ({
+            key,
+            color: key === 'quiet' || key === 'ending_soon' ? 'var(--color-warning)' : 'var(--color-danger)',
+            label: `${t(`orgBoard.reason.${key}`)} ${formatNumber(data?.counts.reasons?.[key] ?? 0, lang)}`,
+          }))}
+        />
+
+        <FilterChips
           label={t('orgBoard.renewal')}
           testId="org-renewal"
           allLabel={t('orgBoard.all')}
@@ -204,7 +219,7 @@ export function OrganizationsBoard({ onOpen }: { onOpen: (tenant: TenantSummary)
       ) : (data?.cards.length ?? 0) === 0 ? (
         <EmptyState
           title={filtered ? t('superAdmin.noMatches') : t('superAdmin.tenants')}
-          actions={filtered ? <Button variant="ghost" onClick={() => { setSearch(''); setPlan(''); setHealth(''); setRenewal('') }}>{t('common.clearFilters')}</Button> : undefined}
+          actions={filtered ? <Button variant="ghost" onClick={() => { setSearch(''); setPlan(''); setHealth(''); setRenewal(''); setReason('') }}>{t('common.clearFilters')}</Button> : undefined}
         />
       ) : (
         <>

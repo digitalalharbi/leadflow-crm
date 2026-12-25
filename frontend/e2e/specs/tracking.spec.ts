@@ -99,7 +99,7 @@ test.describe('Tracking links and attribution', () => {
 
     await authenticateAs(page, ALPHA.admin.email)
     await page.goto('/tracking')
-    await expect(page.getByTestId(`link-${token}`).locator('header')).toContainText('1')
+    await expect(page.getByTestId(`link-${token}-what`)).toContainText('1')
 
     await page.getByTestId('tracking-tabs').getByRole('tab', { name: 'الإسناد' }).click()
     const panel = page.getByTestId('attribution-panel')

@@ -3049,6 +3049,7 @@ export default {
     col: { name: 'Name', platform: 'Platform', spend: 'Spend', leads: 'Leads', qualified: 'Qualified', cpql: 'Cost / qualified', roas: 'ROAS', ctr: 'CTR', fatigue: 'Fatigue', won: 'Won' },
   },
   creatives: {
+    more: 'More',
     verdict: { noSignal: 'No signal', fatigue: 'Fatigue {{value}}%', replace: 'Replace it', keep: 'Keep it' },
     title: 'Ads',
     kind: { copy: 'New copy', hook: 'Hook', variation: 'Variation' },

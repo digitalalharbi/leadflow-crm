@@ -613,6 +613,7 @@ Route::prefix('v1')->group(function () {
             // Appointments
             Route::get('/appointments', [AppointmentController::class, 'index']);
             Route::get('/appointments/calendar', [AppointmentController::class, 'calendar']);
+            Route::get('/appointments/summary', [AppointmentController::class, 'summary']);
             Route::get('/appointments/load', [AppointmentController::class, 'load']);
             Route::post('/appointments', [AppointmentController::class, 'store']);
             Route::patch('/appointments/{uuid}', [AppointmentController::class, 'update']);
@@ -1072,6 +1073,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/readiness', [ReadinessController::class, 'platform']);
             Route::get('/queue-health', [QueueHealthController::class, 'show']);
             Route::post('/queue-health/retry', [QueueHealthController::class, 'retry']);
+            Route::post('/organizations/{uuid}/retry-failed', [QueueHealthController::class, 'retryCompany']);
             // Scrubbed WSLA webhook samples: the platform owner's, never a workspace's.
             Route::get('/wsla/captures', [WslaCapturesController::class, 'index']);
             Route::delete('/wsla/captures', [WslaCapturesController::class, 'purge']);

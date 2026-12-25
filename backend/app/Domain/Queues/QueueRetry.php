@@ -17,18 +17,19 @@ class QueueRetry
     public const LIMIT = 50;
 
     /** @return int how many failures were put back on the queue */
-    public function run(string $queue, string $job): int
+    public function run(?string $queue, ?string $job, ?int $tenantId = null): int
     {
         $jobSql = "coalesce(substring(payload from '\"displayName\":\"([^\"]+)\"'), 'unknown')";
 
         $uuids = DB::table('failed_jobs')
-            ->where('queue', $queue)
+            ->when($queue !== null, fn ($q) => $q->where('queue', $queue))
+            ->when($tenantId !== null, fn ($q) => $q->where('tenant_id', $tenantId))
             ->where('failed_at', '>=', now()->subDays(QueueBoard::WINDOW_DAYS))
             ->selectRaw("uuid, {$jobSql} as job")
             ->orderBy('id')
             ->limit(500)
             ->get()
-            ->filter(fn ($row) => class_basename(str_replace('\\\\', '\\', (string) $row->job)) === $job)
+            ->filter(fn ($row) => $job === null || class_basename(str_replace('\\\\', '\\', (string) $row->job)) === $job)
             ->pluck('uuid')
             ->take(self::LIMIT)
             ->all();

@@ -59,7 +59,8 @@ describe('the tasks board', () => {
     const patch = vi.spyOn(api, 'apiPatch').mockResolvedValue(null as never)
     renderWithProviders(<TasksBoardPage />)
 
-    const card = within(await screen.findByTestId('lane-today')).getAllByTestId('board-card')[0]
+    await screen.findAllByTestId('board-card')
+    const card = within(screen.getByTestId('lane-today')).getAllByTestId('board-card')[0]
     fireEvent.click(within(card).getByTestId('board-postpone'))
     fireEvent.click(within(card).getByTestId('board-postpone-times-three'))
     await waitFor(() => expect(patch).toHaveBeenCalledWith('/tasks/t1', { due_at: expect.any(String) }))

@@ -42,6 +42,41 @@
     "interaction": "RoleCard.test.tsx",
     "gaps": "لا لقطات قبل/بعد بعد"
   },
+  "/integrations": {
+    "pr": "#603 merged, #620 merged, #642 open",
+    "beforeAfter": "docs/redesign/radical-integrations/before-integrations-*.png / after-integrations-*.png (390, 1440)؛ after-open-{failures,sync-log,wizard-approve,wizard-awaiting}-{320,390,768,1440}-dark-{rtl,ltr}.png",
+    "interaction": "ChannelBoard/FailuresDrawer/AttributionBoard/ConnectWizard/SyncLog/ImportModal/Integrations.test (بطاقات، فلتر مشروع، أدراج، معالج، ربط الأعمدة بالشرائح)",
+    "viewports": "320 و390 و768 و1440، داكن، RTL وLTR، فيض أفقي 0 في الكل",
+    "gaps": "لقطات الأدراج بردود تجريبية للحالات التي لا تنتجها بيانات الاختبار؛ لا تتبع لنطاقات OAuth فلا سبب «صلاحية ناقصة»؛ لا CI e2e على #642؛ لا دليل حي"
+  },
+  "/integrations#channels": {
+    "pr": "#603 merged, #620 merged, #642 open",
+    "beforeAfter": "docs/redesign/radical-integrations/before-integrations-*.png / after-integrations-*.png (390, 1440)؛ after-open-{failures,sync-log,wizard-approve,wizard-awaiting}-{320,390,768,1440}-dark-{rtl,ltr}.png",
+    "interaction": "ChannelBoard/FailuresDrawer/AttributionBoard/ConnectWizard/SyncLog/ImportModal/Integrations.test (بطاقات، فلتر مشروع، أدراج، معالج، ربط الأعمدة بالشرائح)",
+    "viewports": "320 و390 و768 و1440، داكن، RTL وLTR، فيض أفقي 0 في الكل",
+    "gaps": "لقطات الأدراج بردود تجريبية للحالات التي لا تنتجها بيانات الاختبار؛ لا تتبع لنطاقات OAuth فلا سبب «صلاحية ناقصة»؛ لا CI e2e على #642؛ لا دليل حي"
+  },
+  "/integrations#attribution": {
+    "pr": "#603 merged, #620 merged, #642 open",
+    "beforeAfter": "docs/redesign/radical-integrations/before-integrations-*.png / after-integrations-*.png (390, 1440)؛ after-open-{failures,sync-log,wizard-approve,wizard-awaiting}-{320,390,768,1440}-dark-{rtl,ltr}.png",
+    "interaction": "ChannelBoard/FailuresDrawer/AttributionBoard/ConnectWizard/SyncLog/ImportModal/Integrations.test (بطاقات، فلتر مشروع، أدراج، معالج، ربط الأعمدة بالشرائح)",
+    "viewports": "320 و390 و768 و1440، داكن، RTL وLTR، فيض أفقي 0 في الكل",
+    "gaps": "لقطات الأدراج بردود تجريبية للحالات التي لا تنتجها بيانات الاختبار؛ لا تتبع لنطاقات OAuth فلا سبب «صلاحية ناقصة»؛ لا CI e2e على #642؛ لا دليل حي"
+  },
+  "/integrations#feedback": {
+    "pr": "#603 merged, #620 merged, #642 open",
+    "beforeAfter": "docs/redesign/radical-integrations/before-integrations-*.png / after-integrations-*.png (390, 1440)؛ after-open-{failures,sync-log,wizard-approve,wizard-awaiting}-{320,390,768,1440}-dark-{rtl,ltr}.png",
+    "interaction": "ChannelBoard/FailuresDrawer/AttributionBoard/ConnectWizard/SyncLog/ImportModal/Integrations.test (بطاقات، فلتر مشروع، أدراج، معالج، ربط الأعمدة بالشرائح)",
+    "viewports": "320 و390 و768 و1440، داكن، RTL وLTR، فيض أفقي 0 في الكل",
+    "gaps": "لقطات الأدراج بردود تجريبية للحالات التي لا تنتجها بيانات الاختبار؛ لا تتبع لنطاقات OAuth فلا سبب «صلاحية ناقصة»؛ لا CI e2e على #642؛ لا دليل حي"
+  },
+  "/data-quality": {
+    "pr": "#603 merged",
+    "beforeAfter": "docs/redesign/radical-integrations/before-data-quality-*.png / after-data-quality-*.png (390, 1440, 320 dark, 768 dark LTR)",
+    "interaction": "DataQuality (لوحات بشرائح، ربط بالقوائم)",
+    "viewports": "320 و390 و768 و1440، فيض أفقي 0",
+    "gaps": "لا دليل حي"
+  },
   "/login": {
     "pr": "#641 open",
     "beforeAfter": "لا لقطات لهذه الشريحة",

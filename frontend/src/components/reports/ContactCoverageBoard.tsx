@@ -121,6 +121,9 @@ export function ContactCoverageBoard({ filters, translateError }: { filters: Rec
             { key: 'cov-reach', label: t('coverage.reachOfTried'), value: pct(m.reached_of_attempted), hint: whole(m.reached_of_attempted) },
             { key: 'cov-median', label: t('coverage.median'), value: span(speed.median, lang, unit), hint: sampleHint },
             { key: 'cov-p90', label: t('coverage.p90'), value: span(speed.p90, lang, unit), hint: sampleHint },
+            { key: 'cov-reply', label: t('coverage.replyRate'), value: pct(m.reply_rate), hint: m.reply_rate.reason ? t(`coverage.reason.${m.reply_rate.reason}`) : `${whole(m.reply_rate)} — ${t('coverage.replyHint', { days: m.reply_rate.window_days })}`, href: coverageLink('cohort_replied', period, owner, project) },
+            { key: 'cov-firstreply', label: t('coverage.firstReply'), value: span(m.first_reply_minutes.median, lang, unit), hint: m.first_reply_minutes.reason ? t(`coverage.reason.${m.first_reply_minutes.reason}`) : t('coverage.sample', { count: m.first_reply_minutes.sample }) },
+            { key: 'cov-unanswered', label: t('coverage.unanswered'), value: m.reply_rate.reason ? '—' : num(m.unanswered.count), tone: m.unanswered.count > 0 ? 'bad' : 'neutral', href: coverageLink('cohort_unanswered', period, owner, project) },
             { key: 'cov-overdue', label: t('coverage.overdue'), value: num(m.overdue.count), tone: m.overdue.count > 0 ? 'bad' : 'neutral', hint: t('coverage.overdueHint') },
             { key: 'cov-followups', label: t('coverage.followUps'), value: pct(m.follow_up_compliance), hint: whole(m.follow_up_compliance) },
           ]}

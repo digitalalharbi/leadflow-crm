@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useUi } from '@/stores/ui'
 import { apiGet } from '@/lib/api'
 import { useApiError } from '@/hooks/useApiError'
-import { Badge, BoardCard, BoardGrid, Button, Card, CardBody, CardHeader, Drawer, Skeleton } from '@/components/ui'
+import { Badge, BoardCard, BoardGrid, Button, Card, CardBody, CardHeader, Drawer, EmptyState, Skeleton } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { FileTargeting, NO_TARGETING, type Targeting } from '@/components/projects/FileTargeting'
 import {
@@ -153,7 +153,7 @@ export function ProjectFiles({ projectId }: { projectId: string }) {
         </details>
 
         {files.length === 0 ? (
-          <p className="t-caption mt-4" data-testid="project-files-empty">{t('files.none')}</p>
+          <div className="mt-4" data-testid="project-files-empty"><EmptyState className="py-8" icon={<FileText className="size-6" />} title={t('files.none')} /></div>
         ) : (
           <BoardGrid as="ul" min="20rem" testId="project-files" className="mt-4 list-none p-0">
             {files.map((file) => (

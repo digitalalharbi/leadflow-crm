@@ -27,3 +27,20 @@ describe('Entitlements', () => {
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ extra_seats: 1, seat_limit_override: 7, limit_overrides: { projects: 40 }, disabled_modules: ['reports'] }))
   })
 })
+
+describe('Entitlements on an older company', () => {
+  beforeAll(async () => { await i18n.changeLanguage('ar') })
+
+  it('a company with no overrides, no modules list and no add-ons still renders every limit as "by plan" and saves nulls', () => {
+    const old = { extra_seats: 0, seat_limit_override: null, limit_overrides: null, addons: [], features: [], modules: undefined, disabled_modules: undefined } as unknown as PlatformSubscription
+    const onSave = vi.fn()
+    render(<Entitlements sub={old} pending={false} onSave={onSave} />)
+    for (const key of ['projects', 'leads_per_month', 'storage_mb', 'seat-override']) {
+      const card = screen.getByTestId(key === 'seat-override' ? key : `limit-${key}`)
+      expect(card).toHaveAttribute('data-custom', 'false')
+    }
+    expect(screen.getByTestId('extra-seats-value')).toHaveTextContent('0')
+    fireEvent.click(screen.getByTestId('entitlements-save'))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ seat_limit_override: null, limit_overrides: null, disabled_modules: [] }))
+  })
+})

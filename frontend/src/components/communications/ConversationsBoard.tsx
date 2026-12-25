@@ -48,7 +48,7 @@ export function ConversationsBoard() {
   const [params, setParams] = useSearchParams()
   const pick = <T extends string>(key: string, allowed: readonly T[], fallback: T): T => (allowed as readonly string[]).includes(params.get(key) ?? '') ? (params.get(key) as T) : fallback
   const [search, setSearch] = useState('')
-  const sel: InboxSelection = { show: pick('show', SHOW, 'awaiting'), where: pick('where', WHERE, 'open'), channel: pick('channel', CHANNELS, 'all'), who: pick('who', WHO, 'all'), search, project: params.get('project') ?? '', period: pick('period', PERIODS, '') }
+  const sel: InboxSelection = { show: pick('show', SHOW, 'awaiting'), where: pick('where', WHERE, 'open'), channel: pick('channel', CHANNELS, 'all'), who: pick('who', WHO, 'all'), search, project: params.get('project') ?? '', owner: params.get('owner') ?? '', period: pick('period', PERIODS, '') }
   const projects = useQuery(projectListQuery)
   const [page, setPage] = useState(1)
   // The conversation open beside the board: answering does not cost the reader their place in it.
@@ -77,7 +77,7 @@ export function ConversationsBoard() {
         if (next[key] === defaults[key]) out.delete(key)
         else out.set(key, next[key])
       }
-      for (const key of ['project', 'period'] as const) {
+      for (const key of ['project', 'owner', 'period'] as const) {
         if (next[key]) out.set(key, next[key] as string)
         else out.delete(key)
       }
@@ -143,6 +143,15 @@ export function ConversationsBoard() {
             value={sel.project ?? ''}
             onChange={(key) => choose({ project: key })}
             options={[{ key: '', label: t('inbox.allProjects') }, ...(projects.data ?? []).map((p) => ({ key: p.id, label: p.name }))]}
+          />
+        )}
+        {(counts.data?.owners?.length ?? 0) > 1 && (
+          <OptionChips
+            label={t('inbox.owner')}
+            testId="inbox-owner"
+            value={sel.owner ?? ''}
+            onChange={(key) => choose({ owner: key })}
+            options={[{ key: '', label: t('inbox.allOwners') }, ...(counts.data?.owners ?? []).map((o) => ({ key: o.id, label: `${o.name} ${o.n}` }))]}
           />
         )}
         <OptionChips

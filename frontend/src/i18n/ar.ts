@@ -144,6 +144,7 @@ export default {
     administration: 'الإدارة',
     section: { sales: 'البيع', marketing: 'مصادر التسويق', business: 'المنشأة' }, expand: 'إظهار الأسماء', collapse: 'طي القائمة',
     appearance: { label: 'المظهر', light: 'نهاري', dark: 'ليلي', system: 'تلقائي' },
+  density: { label: 'الكثافة', compact: 'مدمج', comfortable: 'مريح' },
     access: 'الصلاحيات',
     menu: 'القائمة',
     primary: 'التنقل الرئيسي',

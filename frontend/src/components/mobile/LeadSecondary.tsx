@@ -5,10 +5,12 @@ import { FollowUpPlanCard } from '@/components/lead/FollowUpPlanCard'
 import { HandoffBriefCard } from '@/components/lead/HandoffBriefCard'
 import { InterestCard } from '@/components/lead/InterestCard'
 import { IntelligenceStrip } from '@/components/lead/IntelligenceStrip'
+import { LeadBrief } from '@/components/lead/LeadBrief'
 import { JourneyTimeline } from '@/components/lead/JourneyTimeline'
 import { LeadWorkBoard } from '@/components/lead/LeadWorkBoard'
 import { SourceChain } from '@/components/lead/SidePanels'
 import type { LeadDetailResponse } from '@/features/leads'
+import { useAuth } from '@/stores/auth'
 
 /**
  * Everything about a lead that is not the next thing to do: loaded only when the rep opens the details
@@ -18,9 +20,11 @@ import type { LeadDetailResponse } from '@/features/leads'
 export default function LeadSecondary({ data, onContact }: { data: LeadDetailResponse; onContact?: () => void }) {
   const queryClient = useQueryClient()
   const { lead } = data
+  const revenueHidden = Boolean(useAuth((s) => s.user)?.hidden_data?.includes('revenue'))
 
   return (
     <div className="space-y-3" data-testid="lead-secondary">
+      <LeadBrief lead={lead} appointments={data.appointments} revenueHidden={revenueHidden} />
       {data.handoff && <HandoffBriefCard brief={data.handoff} compact />}
       <IntelligenceStrip intelligence={data.intelligence} />
       <ConversationCard leadId={lead.id} conversation={data.conversation} />

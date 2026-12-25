@@ -1,3 +1,4 @@
+import { can, useAuth } from '@/stores/auth'
 import { useQuery } from '@tanstack/react-query'
 import { apiGet } from '@/lib/api'
 
@@ -36,7 +37,11 @@ export interface SalesPerformanceData {
 }
 
 export function useSalesPerformance(days: number, projectId: string) {
+  const user = useAuth((s) => s.user)
+
   return useQuery({
+    // Read through the leads export right, and never by a client or a broker.
+    enabled: can.has(user, 'leads.export') && !can.external(user),
     queryKey: ['sales-performance', days, projectId],
     queryFn: () => apiGet<SalesPerformanceData>('/reports/sales-performance', { days, project_id: projectId || undefined }),
   })

@@ -1,3 +1,4 @@
+import { can, useAuth } from '@/stores/auth'
 import { useQuery } from '@tanstack/react-query'
 import { apiGet, apiPost } from '@/lib/api'
 
@@ -17,7 +18,10 @@ export interface AgentsData {
 }
 
 export function useAgents() {
-  return useQuery({ queryKey: ['agents'], queryFn: () => apiGet<AgentsData>('/agents') })
+  const user = useAuth((s) => s.user)
+
+  // The agents belong to campaigns: a role without them is not asked.
+  return useQuery({ queryKey: ['agents'], queryFn: () => apiGet<AgentsData>('/agents'), enabled: can.has(user, 'campaigns.view') })
 }
 
 export const runRoutine = (key: string) => apiPost<{ thread: { id: string } }>(`/agents/routines/${key}/run`)

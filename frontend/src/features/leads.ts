@@ -1,4 +1,5 @@
 import type { FollowUpPlan } from './followUpPlan'
+import { can, useAuth } from '@/stores/auth'
 import { apiDelete, apiGet, apiGetPaginated, apiPatch, apiPost, apiPut } from '@/lib/api'
 import type {
   FollowUp, Lead, LeadActivity, LeadAppointment, LeadCall, LeadListItem, LeadNote, LeadStatus, NextAction,
@@ -31,6 +32,13 @@ export interface LeadFilters {
   /** A named list; the server defines each once (LeadCounters): needs_human, hot, awaiting_contact, overdue, uncontacted and the rest. */
   view?: string
   campaign_name?: string
+  /** The leads one tracking link claimed first (its public id), the list behind a link's number. */
+  tracking_link?: string[]
+  /** Any link claimed them first ('1') or none did ('0'). */
+  touched?: '0' | '1'
+  touch_channel?: string
+  /** Reached this funnel step or a later one: qualified, interested, booked, visit, reservation, won. */
+  funnel?: string
   /** The leads one automation rule matches right now: the list behind the rule card's count. */
   rule_match?: string
   /** Any of these tags, without case. */
@@ -309,7 +317,13 @@ export function setInterest(id: string, override: 'interested' | 'not_interested
 }
 
 /** Names only (`lite`): every picker used to pull the whole funnel board just to list its projects. */
+/**
+ * A picker that is only a convenience (the projects of a filter, the people to assign to) is not asked for by a role the
+ * server would refuse it: it comes back empty, with no request. The two lists belong to other areas than the screen using them.
+ */
 export function fetchProjects() {
+  if (!can.has(useAuth.getState().user, 'projects.view')) return Promise.resolve([] as Project[])
+
   return apiGet<{ projects: Project[] }>('/projects', { lite: 1 }).then((r) => r.projects)
 }
 
@@ -325,6 +339,8 @@ export function fetchProjectsWithMetrics() {
 }
 
 export function fetchAssignableUsers() {
+  if (!can.has(useAuth.getState().user, 'leads.view')) return Promise.resolve([] as (Ref & { role: string })[])
+
   return apiGet<{ users: (Ref & { role: string })[] }>('/users/assignable').then((r) => r.users)
 }
 

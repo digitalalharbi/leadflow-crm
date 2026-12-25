@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { MetricPill } from '@/components/ui'
 import { fetchChannels } from '@/features/communications'
+import { can, useAuth } from '@/stores/auth'
 
 const live = (s?: string) => s === 'configured'
 
@@ -14,7 +15,8 @@ const live = (s?: string) => s === 'configured'
  */
 export function NotificationChannels() {
   const { t } = useTranslation()
-  const q = useQuery({ queryKey: ['communication-channels'], queryFn: fetchChannels, staleTime: 60_000, retry: false })
+  const user = useAuth((s) => s.user)
+  const q = useQuery({ queryKey: ['communication-channels'], queryFn: fetchChannels, staleTime: 60_000, retry: false, enabled: !can.external(user) })
   const mail = live(q.data?.email?.state)
   const wa = live(q.data?.whatsapp?.state)
 

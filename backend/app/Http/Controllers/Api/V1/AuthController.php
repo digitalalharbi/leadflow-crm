@@ -185,6 +185,8 @@ class AuthController extends Controller
             'hidden_data' => Permissions::hiddenData($user),
             'hidden_elements' => Permissions::hiddenElements($user),
             'access_role' => AccessResolver::customRole($user)?->uuid,
+            // Outside the company (a client, a broker, or a custom role marked so): the working screens are refused whatever the matrix says.
+            'external' => $user->isExternal(),
             // The plan's features, limits and lifecycle: the interface agrees with what the server enforces.
             'subscription' => SubscriptionSummary::for($user->tenant),
             'project_scope' => $user->isProjectScoped() ? $user->projects()->pluck('projects.uuid')->all() : null,
@@ -216,6 +218,8 @@ class AuthController extends Controller
             'hidden_data' => Permissions::hiddenData($user),
             'hidden_elements' => Permissions::hiddenElements($user),
             'access_role' => AccessResolver::customRole($user)?->uuid,
+            // Outside the company (a client, a broker, or a custom role marked so): the working screens are refused whatever the matrix says.
+            'external' => $user->isExternal(),
             // The plan's features, limits and lifecycle: the interface agrees with what the server enforces.
             'subscription' => ($tenant = app(TenantContext::class)->get() ?? $user->tenant) ? SubscriptionSummary::for($tenant) : null,
             'project_scope' => $user->isProjectScoped() ? $user->projects()->pluck('projects.uuid')->all() : null,

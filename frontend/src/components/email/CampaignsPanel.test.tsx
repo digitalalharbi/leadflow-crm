@@ -14,7 +14,7 @@ const draft = { uuid: 'c1', name: 'عرض الشتاء', status: 'draft', filter
 
 beforeAll(async () => { await i18n.changeLanguage('ar') })
 beforeEach(() => {
-  useAuth.setState({ user: { id: 'u', role: 'manager', permissions: ['leads.view', 'leads.create', 'leads.execute', 'automation.view'] } as unknown as User })
+  useAuth.setState({ user: { id: 'u', role: 'manager', permissions: ['leads.view', 'leads.create', 'leads.execute', 'automation.view', 'projects.view'] } as unknown as User })
   api.apiGet.mockReset(); api.apiPost.mockReset()
   api.apiGet.mockImplementation(async (url: string) => (url === '/message-campaigns' ? { campaigns: [draft] } : url === '/projects' ? { projects: [{ id: 'p1', name: 'أبراج النخيل' }] } : { templates: [{ uuid: 't1', name: 'ترحيب' }] }))
   api.apiPost.mockImplementation(async (url: string) => (url.endsWith('/audience') ? { count: 7, capped: false } : { campaign: { ...draft, status: 'approved' } }))

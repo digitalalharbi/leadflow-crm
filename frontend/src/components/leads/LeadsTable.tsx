@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { LeadListItem } from '@/types/api'
 import { InterestBadge, RingProgress } from '@/components/visual'
+import { NextActionChip } from '@/components/leads/NextActionChip'
 import { LeadAvatar } from '@/components/leads/LeadAvatar'
 import { RowAction, Track } from '@/components/leads/LeadRow'
 import { LeadQuickSheet, type QuickMode } from '@/components/leads/LeadQuickSheet'
@@ -65,9 +66,9 @@ export function LeadsTable({ leads, selected, onToggle, onOpen, dimmed }: {
       ),
     },
     {
-      key: 'name', label: t('leads.name'), className: 'w-[46%] md:w-[26%]',
+      key: 'name', label: t('leads.name'), className: 'w-[46%] md:w-[24%]',
       render: (lead) => (
-        <span data-testid="lead-row" data-temperature={lead.temperature} className="flex min-w-0 items-center gap-2">
+        <span className="flex min-w-0 items-center gap-2">
           <LeadAvatar name={lead.full_name} temperature={lead.temperature} priority={lead.is_priority} />
           <span className="min-w-0">
             <Link to={`/leads/${lead.id}`} title={lead.full_name} onClick={(event) => { event.preventDefault(); event.stopPropagation(); onOpen(lead.id) }} className="block truncate font-semibold hover:text-[var(--brand)]">{lead.full_name}</Link>
@@ -84,7 +85,7 @@ export function LeadsTable({ leads, selected, onToggle, onOpen, dimmed }: {
       render: (lead) => <span onClick={(event) => event.stopPropagation()}><Track status={lead.status} onOpen={() => setStageFor(lead)} /></span>,
     },
     {
-      key: 'source', label: t('leads.source'), hideBelow: 'md', className: 'w-[15%]',
+      key: 'source', label: t('leads.source'), hideBelow: 'md', className: 'w-[13%]',
       render: (lead) => {
         const platform = lead.platform ? t(`platforms.${lead.platform}`, { defaultValue: lead.platform }) : null
         const line = [platform, lead.campaign_name].filter(Boolean).join(' · ')
@@ -107,23 +108,30 @@ export function LeadsTable({ leads, selected, onToggle, onOpen, dimmed }: {
       ),
     },
     {
-      key: 'owner', label: t('leadsHub.owner'), hideBelow: 'md', className: 'w-[14%]',
+      key: 'owner', label: t('leadsHub.owner'), hideBelow: 'md', className: 'w-[13%]',
       render: (lead) => lead.assignee
         ? <span title={lead.assignee.name}>{lead.assignee.name}</span>
         : <span className="inline-flex items-center gap-1 font-medium text-[var(--color-warning)]"><UserX className="size-3.5" aria-hidden />{t('leadsHub.noOwner')}</span>,
     },
     {
-      key: 'next', label: t('leads.nextFollowUp'), hideBelow: 'md', className: 'w-[12%]',
-      render: (lead) => lead.next_follow_up_at
-        ? <span data-testid="lead-row-next" className={cn('whitespace-nowrap text-[0.8125rem]', lead.is_overdue ? 'font-medium text-[var(--color-status-lost)]' : 'text-[var(--color-ink-muted)]')}>{formatDue(lead.next_follow_up_at, i18n.language, lead.is_overdue)}</span>
-        : <span className="text-[var(--color-ink-subtle)]">—</span>,
+      key: 'next', label: t('leads.nextFollowUp'), hideBelow: 'md', className: 'w-[17%]',
+      // What to do with the customer now, then when: the same chip and reason the work queue shows.
+      render: (lead) => (
+        <span data-testid="lead-row-next" className="flex min-w-0 items-center gap-1.5">
+          <NextActionChip action={lead.next_action} />
+          {lead.next_follow_up_at
+            ? <span className={cn('truncate whitespace-nowrap text-[0.8125rem]', lead.is_overdue ? 'font-medium text-[var(--color-status-lost)]' : 'text-[var(--color-ink-muted)]')}>{formatDue(lead.next_follow_up_at, i18n.language, lead.is_overdue)}</span>
+            : !lead.next_action && <span className="text-[var(--color-ink-subtle)]">—</span>}
+        </span>
+      ),
     },
     { key: 'tools', label: '', align: 'end', className: 'w-[7.5rem] md:w-[11.5rem]', render: (lead) => <Actions lead={lead} /> },
   ]
 
   return (
     <div data-testid="leads-table-scroller" className={cn(dimmed && 'opacity-60 transition-opacity')}>
-      <SmartTable rows={leads} columns={columns} rowKey={(lead) => lead.id} onOpen={(lead) => onOpen(lead.id)} maxHeight="calc(100dvh - 22rem)" testId="leads-table" />
+      <SmartTable rows={leads} columns={columns} rowKey={(lead) => lead.id} onOpen={(lead) => onOpen(lead.id)} maxHeight="calc(100dvh - 22rem)" testId="leads-table"
+        rowAttrs={(lead) => ({ 'data-testid': 'lead-row', 'data-temperature': lead.temperature })} />
       {stageFor && <QuickStageSheet leadId={stageFor.id} name={stageFor.full_name} current={stageFor.status} open onClose={() => setStageFor(null)} />}
     </div>
   )

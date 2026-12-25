@@ -82,7 +82,8 @@ export function ChannelBoard({ channels, failures, manage, onAct, onConnect, onO
       <DetailSheet open={sheet} onClose={() => setSheet(false)} title={t('icmd.waiting.label')} subtitle={t('icmd.waiting.hint')} testId="waiting-owner-sheet">
         <CompactList>
           {waiting.map((c) => (
-            <CompactRow key={c.key} testId={`awaiting-${c.key}`} title={name(c)} subtitle={t(`icmd.group.${groupOf(c.key) === 'other' ? 'sources' : groupOf(c.key)}`)} tone="warn" mark={t('icmd.awaitingReady')} icon={Hourglass}>
+            <CompactRow key={c.key} testId={`awaiting-${c.key}`} title={name(c)} subtitle={t(`icmd.group.${groupOf(c.key) === 'other' ? 'sources' : groupOf(c.key)}`)} tone="warn" mark={t('icmd.awaitingReady')} icon={Hourglass}
+              action={<button type="button" onClick={() => { setSheet(false); onOpen(c) }} aria-label={name(c)} title={name(c)} className="pressable grid size-8 place-items-center rounded-full bg-[var(--color-chrome-fill)]" data-testid={`open-${c.key}`}><ChevronLeft className="size-4 ltr:rotate-180" aria-hidden /></button>}>
               <ProviderMark provider={c.key} />
             </CompactRow>
           ))}

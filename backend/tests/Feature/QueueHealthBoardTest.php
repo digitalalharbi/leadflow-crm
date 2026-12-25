@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Domain\Queues\QueueDepthProbe;
+use App\Models\PlatformAuditLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -124,5 +126,33 @@ class QueueHealthBoardTest extends TestCase
         $this->assertSame([], $data['classes']);
         $this->assertSame(0, $data['totals']['failed_24h']);
         $this->assertNull($data['worker_heartbeat_age_seconds']);
+    }
+
+    public function test_retry_needs_the_owner_and_an_explicit_confirm_and_is_audited_without_a_payload(): void
+    {
+        Queue::fake();
+        $t = $this->provisionTenant('Queue Co');
+        $owner = $this->makePlatformOwner();
+        $this->failed('App\\Jobs\\SendQueuedEmail', 'default', 'RuntimeException: boom', null, ',"data":{"phone":"+966500000000"}');
+        $this->failed('App\\Jobs\\SyncSheetSource', 'default', 'RuntimeException: other');
+        $body = ['queue' => 'default', 'job' => 'SendQueuedEmail'];
+
+        // A workspace, admin included, never reaches it: 404, and nothing was retried.
+        $this->actingAs($t['admin'])->postJson('/api/v1/super-admin/queue-health/retry', $body + ['confirm' => true])->assertNotFound();
+        $this->assertSame(2, DB::table('failed_jobs')->count());
+
+        $this->actingAs($owner)->postJson('/api/v1/super-admin/queue-health/retry', $body)->assertStatus(422);
+        $this->actingAs($owner)->postJson('/api/v1/super-admin/queue-health/retry', ['queue' => 'default', 'job' => '../x', 'confirm' => true])->assertStatus(422);
+        $this->assertSame(2, DB::table('failed_jobs')->count());
+
+        $res = $this->actingAs($owner)->postJson('/api/v1/super-admin/queue-health/retry', $body + ['confirm' => true])->assertOk();
+        $this->assertSame(1, $res->json('data.retried'));
+        // Only that class left the failed list; the other is untouched.
+        $this->assertSame(1, DB::table('failed_jobs')->count());
+
+        $log = PlatformAuditLog::where('action', 'queue.retry')->first();
+        $this->assertNotNull($log);
+        $this->assertSame(1, $log->changes['retried']);
+        $this->assertStringNotContainsString('+966500000000', json_encode($log->changes));
     }
 }

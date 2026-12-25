@@ -309,6 +309,9 @@ export default {
     noUnit: 'No unit chosen',
     noTime: 'Asked {{when}} — no time yet',
     rescheduled_one: 'Moved once', rescheduled_other: 'Moved {{count}} times',
+    holdLapsed: 'Hold lapsed',
+    holdLeftDays: '{{count}} d left',
+    holdLeftHours: '{{count}} h left',
     holdUntil: 'Held until {{when}}',
   },
   thresholds: {

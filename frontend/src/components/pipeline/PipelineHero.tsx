@@ -188,8 +188,8 @@ function WatchCard({ title, leads, stalled = false, testId }: { title: string; l
                     aria-hidden
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[0.9375rem] font-medium">{lead.name}</span>
-                    {lead.project && <span className="block truncate text-[0.8125rem] text-[var(--color-ink-subtle)]">{lead.project}</span>}
+                    <span className="block truncate text-[0.9375rem] font-medium" title={lead.name}>{lead.name}</span>
+                    {lead.project && <span className="block truncate text-[0.8125rem] text-[var(--color-ink-subtle)]" title={lead.project}>{lead.project}</span>}
                   </span>
                   {stalled ? (
                     <StatusPill status="overdue" iconOnly />

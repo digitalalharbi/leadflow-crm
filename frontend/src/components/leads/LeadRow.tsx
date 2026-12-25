@@ -44,7 +44,7 @@ function Track({ status, onOpen }: { status: LeadStatus; onOpen: () => void }) {
           />
         ))}
       </span>
-      <span className="max-w-full truncate text-[0.8125rem] font-medium" style={{ color: lost ? 'var(--color-status-lost)' : undefined }}>{t(`status.${status}`)}</span>
+      <span title={t(`status.${status}`)} className="max-w-full truncate text-[0.8125rem] font-medium" style={{ color: lost ? 'var(--color-status-lost)' : undefined }}>{t(`status.${status}`)}</span>
     </button>
   )
 }

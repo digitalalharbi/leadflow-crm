@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, BellOff, CheckCheck, Mail, MailOpen, Search } from 'lucide-react'
+import { AlertOctagon, Bell, BellOff, CheckCheck, Info, Mail, MailOpen, Search, TriangleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { FilterChips } from '@/components/boards/FilterChips'
 import { NotificationPrefsCard } from '@/components/profile/NotificationPrefsCard'
@@ -14,10 +14,12 @@ import { fetchNotificationPrefs, saveNotificationPrefs, type AlertCategory } fro
 import { useApiError } from '@/hooks/useApiError'
 import { formatRelative } from '@/lib/format'
 import { cn } from '@/lib/cn'
+import { TONE_INK, TONE_TINT, type Tone } from '@/components/visual/tones'
 import { useUi } from '@/stores/ui'
 import type { AppNotification } from '@/types/api'
 
 const SEVERITIES: NotificationSeverity[] = ['critical', 'warning', 'info']
+const SEVERITY_LOOK: Record<string, { tone: Tone; Icon: typeof Info }> = { critical: { tone: 'bad', Icon: AlertOctagon }, warning: { tone: 'warn', Icon: TriangleAlert }, info: { tone: 'brand', Icon: Info } }
 const CATEGORIES: AlertCategory[] = ['customer_reply', 'approval_needed', 'new_lead', 'hot_lead', 'interested_lead', 'visit_requested', 'reservation_intent', 'sla_breach', 'task_due', 'appointment', 'reservation', 'sale', 'high_value', 'automation_failure', 'tracking_failure', 'budget_anomaly', 'integration_failure']
 
 /**
@@ -154,36 +156,33 @@ export function NotificationsPage() {
             />
           </Card>
 
-          <Card className="overflow-hidden" data-testid="notifications-list">
+          <div data-testid="notifications-list">
             {feed.isPending ? (
-              <SkeletonTable rows={6} />
+              <Card><SkeletonTable rows={6} /></Card>
             ) : feed.isError ? (
-              <ErrorState message={translateError(feed.error)} onRetry={() => void feed.refetch()} />
+              <Card><ErrorState message={translateError(feed.error)} onRetry={() => void feed.refetch()} /></Card>
             ) : rows.length === 0 ? (
-              <EmptyState
+              <Card><EmptyState
                 icon={<Bell className="size-6" aria-hidden />}
                 title={filtered ? t('notifications.centre.emptyFiltered') : t('notifications.centre.empty')}
                 body={filtered ? undefined : t('notifications.centre.emptyBody')}
                 actions={filtered
                   ? <Button variant="secondary" onClick={() => setFilters({ read: 'all', severity: '', category: '', q: '' })} data-testid="notifications-clear">{t('notifications.centre.clear')}</Button>
                   : <Link to="/settings/profile" className="t-small font-semibold text-[var(--brand)] underline">{t('notifications.centre.tab.settings')}</Link>}
-              />
+              /></Card>
             ) : (
-              <ul>
+              <ul className="grid gap-2 md:grid-cols-2 md:[&>li:last-child:nth-child(odd)]:col-span-2">
                 {rows.map((n) => {
                   const target = notificationTarget(n)
+                  const look = SEVERITY_LOOK[n.data.severity ?? 'info'] ?? SEVERITY_LOOK.info
                   return (
                     <li
                       key={n.id}
                       data-testid="notification-row"
                       data-read={n.read_at ? 'true' : 'false'}
-                      className={cn(
-                        'flex items-start gap-2 border-b border-[var(--color-border)] px-4 py-3 last:border-0',
-                        !n.read_at && 'bg-[var(--brand-soft)]',
-                        n.data.severity === 'critical' && 'border-s-4 border-s-[var(--color-danger)]',
-                        n.data.severity === 'warning' && 'border-s-4 border-s-[var(--color-warning)]',
-                      )}
+                      className={cn('flex items-start gap-3 rounded-2xl p-3 shadow-[var(--shadow-card)]', n.read_at ? 'bg-[var(--color-surface)]' : 'bg-[var(--brand-soft)]')}
                     >
+                      <span className="grid size-9 shrink-0 place-items-center rounded-full" style={{ background: TONE_TINT[look.tone], color: TONE_INK[look.tone] }} aria-hidden><look.Icon className="size-[1.125rem]" /></span>
                       <button type="button" onClick={() => open(n)} disabled={!target && !!n.read_at} className="min-w-0 flex-1 text-start" data-testid="notification-open">
                         <span className="block text-[0.9375rem] font-medium">{n.data.title ?? t(`notifications.${n.type}`, { defaultValue: '' })}</span>
                         {n.data.body && <span className="mt-0.5 block text-[0.875rem] text-[var(--color-ink-muted)]">{n.data.body}</span>}
@@ -209,11 +208,11 @@ export function NotificationsPage() {
               </ul>
             )}
             {feed.hasNextPage && (
-              <div className="border-t border-[var(--color-border)] p-3 text-center">
+              <div className="pt-3 text-center">
                 <Button variant="secondary" loading={feed.isFetchingNextPage} onClick={() => void feed.fetchNextPage()} data-testid="notifications-more">{t('notifications.centre.more')}</Button>
               </div>
             )}
-          </Card>
+          </div>
         </>
       )}
     </div>

@@ -70,14 +70,14 @@ export function CompanySwitcher() {
           onClick={toggle}
           data-testid="company-switcher"
           aria-label={t('company.switch')}
-          className="pressable flex h-9 items-center gap-2 rounded-[var(--radius-control)] bg-[var(--color-surface)] px-3 text-[0.9375rem] font-medium shadow-[var(--shadow-card)]"
+          className="pressable flex h-9 min-w-0 items-center gap-2 rounded-[var(--radius-control)] bg-[var(--color-surface)] px-3 text-[0.9375rem] font-medium shadow-[var(--shadow-card)]"
         >
           <span
             aria-hidden
             className="size-2 rounded-full"
             style={{ background: current?.color ?? 'var(--brand)' }}
           />
-          <span className="max-w-40 truncate">{current?.name ?? t('company.all')}</span>
+          <span className="min-w-0 max-w-24 truncate xl:max-w-40">{current?.name ?? t('company.all')}</span>
           <ChevronsUpDown className="size-3.5 text-[var(--color-ink-subtle)]" aria-hidden />
         </button>
       )}

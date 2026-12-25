@@ -5,7 +5,8 @@ import { ApiError, apiPatch, apiPost } from '@/lib/api'
 import { useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
-import { Button, Card, CardBody, CardHeader, Input, PageHeader } from '@/components/ui'
+import { ShieldCheck } from 'lucide-react'
+import { Button, Card, CardBody, CardHeader, Input, MetricPill, PageHeader } from '@/components/ui'
 import { NotificationPrefsCard } from '@/components/profile/NotificationPrefsCard'
 import { CalendarFeedCard } from '@/components/profile/CalendarFeedCard'
 import { SecurityCard } from '@/components/profile/SecurityCard'
@@ -67,26 +68,21 @@ export function ProfilePage() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
-          <CardHeader title={t('users.name')} />
-          <CardBody className="space-y-2.5 text-[1rem]">
-            <div className="flex justify-between gap-3">
-              <span className="text-[var(--color-ink-muted)]">{t('users.name')}</span>
-              <span className="font-medium">{user?.name}</span>
-            </div>
-            <div className="flex justify-between gap-3">
-              <span className="text-[var(--color-ink-muted)]">{t('auth.email')}</span>
-              <span className="font-medium" dir="ltr">{user?.email}</span>
+          <CardBody className="space-y-3">
+            <div className="flex items-center gap-3" data-testid="profile-identity">
+              <span className="grid size-14 shrink-0 place-items-center rounded-full bg-[var(--brand)] text-[1.5rem] font-bold text-[var(--brand-ink)]" aria-hidden>{(user?.name ?? '?').trim().charAt(0)}</span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[1.125rem] font-bold" title={user?.name}>{user?.name}</p>
+                <p className="truncate text-[0.9375rem] text-[var(--color-ink-muted)]" dir="ltr" title={user?.email}>{user?.email}</p>
+              </div>
+              <MetricPill label={t('users.role')} value={t(`roles.${user?.role ?? 'sales'}`)} tone="brand" icon={ShieldCheck} />
             </div>
             {user?.email_verified === false && (
-              <div className="flex flex-wrap items-center justify-between gap-2" data-testid="email-unverified">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--color-surface-muted)] p-2.5" data-testid="email-unverified">
                 <span className="t-caption">{t('account.emailUnverified')}</span>
                 <Button size="sm" variant="secondary" loading={sendVerification.isPending} onClick={() => sendVerification.mutate()} data-testid="send-verification">{t('account.sendVerification')}</Button>
               </div>
             )}
-            <div className="flex justify-between gap-3">
-              <span className="text-[var(--color-ink-muted)]">{t('users.role')}</span>
-              <span className="font-medium">{t(`roles.${user?.role ?? 'sales'}`)}</span>
-            </div>
           </CardBody>
         </Card>
 

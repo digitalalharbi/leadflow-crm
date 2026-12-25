@@ -48,6 +48,7 @@
    * and the drawer, and three copies of a hover state drift.
    */
   .chrome-circle {
+    flex-shrink: 0;
     display: grid;
     width: 2.75rem;
     height: 2.75rem;

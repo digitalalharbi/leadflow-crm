@@ -78,7 +78,7 @@ export function KpiCard({
 
       <p className={cn('mt-2 text-[0.9375rem] sm:mt-3', revenue ? 'font-medium text-[var(--accent-text)]' : 'text-[var(--color-ink-muted)]')}>{label}</p>
       <div className="flex items-end justify-between gap-2">
-        <div className="t-metric" data-testid={valueTestId}>
+        <div className="t-metric min-w-0 truncate" data-testid={valueTestId}>
           {value}
         </div>
         {spark && spark.length > 1 && <MiniTrend values={spark} color={TONE_INK[tone]} />}

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { ProjectIntegrations, ProjectLeads } from './ProjectWorkspace'
+import { ProjectActivities, ProjectIntegrations, ProjectLeads, ProjectReports } from './ProjectWorkspace'
 
 const { longName } = vi.hoisted(() => ({ longName: 'عميل باسم طويل جدًا يتجاوز عرض البطاقة بكثير ولا يتوقف عن الامتداد أبدًا' }))
 
@@ -18,6 +18,10 @@ vi.mock('@/features/leads', async (orig) => ({
 }))
 vi.mock('@/features/projectWorkspace', async (orig) => ({
   ...(await orig<typeof import('@/features/projectWorkspace')>()),
+  fetchProjectActivity: vi.fn().mockResolvedValue([
+    { id: 'a1', type: 'note', at: new Date().toISOString(), automated: true, by: null, lead: { id: 'l9', name: 'عميل' } },
+    { id: 'a2', type: 'call', at: new Date().toISOString(), automated: false, by: null, lead: null },
+  ]),
   fetchProjectReport: vi.fn().mockResolvedValue({ rows: [{ key: 'meta', label: 'meta', total: 4, qualified: 1, won: 0, conversion_rate: null }, { key: 'tiktok', label: 'tiktok', total: 0, qualified: 0, won: 0, conversion_rate: 0 }] }),
 }))
 
@@ -42,5 +46,19 @@ describe('Project tabs on board cards', () => {
     expect(within(list).getAllByTestId(/^project-source-/)).toHaveLength(2)
     expect(screen.getByTestId('project-source-meta').textContent).toContain('—')
     expect(screen.getByTestId('project-source-tiktok').textContent).toContain('0%')
+  })
+
+  it('shows an activity card per event, a link only where a lead exists, and a dash for an unknown actor', async () => {
+    mount(<ProjectActivities projectId="p1" />)
+    const list = await screen.findByTestId('project-activity')
+    expect(within(list).getAllByTestId(/^project-activity-/)).toHaveLength(2)
+    expect(within(screen.getByTestId('project-activity-a1')).getByRole('link').getAttribute('href')).toBe('/leads/l9')
+    expect(within(screen.getByTestId('project-activity-a2')).queryByRole('link')).toBeNull()
+    expect(screen.getByTestId('project-activity-a2').textContent).toContain('—')
+  })
+
+  it('reports tab opens the reports from a card', async () => {
+    mount(<ProjectReports projectId="p1" />)
+    expect(within(await screen.findByTestId('project-reports-open')).getByRole('link').getAttribute('href')).toBe('/reports')
   })
 })

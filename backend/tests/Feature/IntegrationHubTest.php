@@ -251,6 +251,19 @@ class IntegrationHubTest extends TestCase
 
         $this->actingAs($this->a['admin'])->getJson('/api/v1/integrations/hub?project_id='.$mine->uuid)->assertOk()
             ->assertJsonPath('data.project.project_id', $mine->uuid)->assertJsonPath('data.project.total', 0);
+
+        // Leads that really came through two channels: only the chosen project's are counted, by channel, and the other workspace's never.
+        $this->asTenant($this->a['tenant'], function () use ($mine) {
+            foreach ([['meta', '0561000001'], ['meta', '0561000002'], ['tiktok', '0561000003']] as [$provider, $phone]) {
+                Lead::create(['full_name' => 'ع', 'phone_normalized' => '+966'.substr($phone, 1), 'phone' => $phone, 'status' => 'new', 'provider' => $provider, 'project_id' => $mine->id]);
+            }
+            Lead::create(['full_name' => 'ع', 'phone_normalized' => '+966561000004', 'phone' => '0561000004', 'status' => 'new', 'provider' => 'meta']);   // no project
+        });
+        $this->asTenant($this->b['tenant'], fn () => Lead::create(['full_name' => 'ع', 'phone_normalized' => '+966561000005', 'phone' => '0561000005', 'status' => 'new', 'provider' => 'meta', 'project_id' => $theirs->id]));
+
+        $mineCounts = $this->actingAs($this->a['admin'])->getJson('/api/v1/integrations/hub?project_id='.$mine->uuid)->assertOk()->json('data.project');
+        $this->assertSame(3, $mineCounts['total']);
+        $this->assertSame(['meta' => 2, 'tiktok' => 1], $mineCounts['by_channel']);
         $this->actingAs($this->a['admin'])->getJson('/api/v1/integrations/hub?project_id='.$theirs->uuid)->assertNotFound();
     }
 }

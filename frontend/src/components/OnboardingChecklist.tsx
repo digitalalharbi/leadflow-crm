@@ -59,7 +59,7 @@ export function OnboardingChecklist() {
         <h2 className="text-[1rem] font-semibold">{t('onboarding.title')}</h2>
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
+      <div className="flex min-w-0 basis-full flex-1 flex-wrap sm:basis-0 gap-1.5">
         {data.steps.filter((step) => !step.done).map((step) => (
           <Link
             key={step.key}
@@ -68,8 +68,8 @@ export function OnboardingChecklist() {
             className="flex min-w-0 max-w-full items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-1.5 text-[0.875rem] text-[var(--color-ink-muted)] transition-colors hover:border-[var(--brand)] hover:text-[var(--brand)]"
           >
             <Circle className="size-3.5 shrink-0" aria-hidden />
-            {t(`onboarding.step.${step.key}`)}
-            {step.optional && <span className="t-caption">({t('onboarding.optional')})</span>}
+            <span className="min-w-0 truncate">{t(`onboarding.step.${step.key}`)}</span>
+            {step.optional && <span className="t-caption shrink-0">({t('onboarding.optional')})</span>}
           </Link>
         ))}
       </div>

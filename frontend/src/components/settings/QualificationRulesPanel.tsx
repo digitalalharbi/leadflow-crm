@@ -100,7 +100,8 @@ export function QualificationRulesPanel() {
 
         <BoardGrid as="ul" fill min="20rem">
           {ORDER.map((key) => {
-            const c = data.criteria[key]
+            // A rules record from before a criterion existed has no entry for it: it reads as switched off, never as a crash.
+            const c = data.criteria?.[key] ?? { enabled: false, mode: 'optional' as const, params: {} }
             const state = stateOf(c)
 
             return (

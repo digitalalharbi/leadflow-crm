@@ -36,6 +36,8 @@ class ReportTemplates
         'real_estate',
         // The decision metrics: contact coverage, qualification, attribution coverage, cost per outcome and return, from `DecisionMetrics`.
         'decision_metrics',
+        // The ads and the site: which creatives and which tracking links brought the people.
+        'content', 'site',
     ];
 
     /**
@@ -64,6 +66,8 @@ class ReportTemplates
         'quality' => ['type' => 'chart', 'metrics' => ['leads', 'valid', 'contactable', 'engaged', 'qualified', 'appointments', 'won', 'spend', 'cpl', 'cpql', 'cac', 'roas', 'revenue', 'qualified_rate'], 'money_metrics' => ['spend', 'cpl', 'cpql', 'cac', 'roas', 'revenue']],
         'marketing_sales' => ['type' => 'chart', 'metrics' => ['leads', 'qualified', 'won', 'spend', 'cpl', 'cpql', 'cac', 'roas', 'revenue', 'qualified_rate'], 'money_metrics' => ['spend', 'cpl', 'cpql', 'cac', 'roas', 'revenue']],
         'real_estate' => ['type' => 'chart', 'metrics' => ['funnel', 'rates', 'costs', 'sources', 'projects', 'unit_types', 'stage_days', 'stalled', 'losses', 'money', 'confirmed'], 'money_metrics' => ['costs', 'money', 'confirmed']],
+        'content' => ['type' => 'chart', 'metrics' => ['leads', 'qualified', 'won', 'ctr', 'fatigue', 'spend', 'cpql'], 'money_metrics' => ['spend', 'cpql']],
+        'site' => ['type' => 'chart', 'metrics' => ['clicks', 'visitors', 'leads', 'qualified', 'won']],
         'decision_metrics' => ['type' => 'card', 'metrics' => DecisionMetrics::FIGURES, 'money_metrics' => ['cpl', 'cost_per_qualified', 'cost_per_visit', 'cost_per_sale', 'roas', 'spend', 'revenue']],
         'comparison' => ['type' => 'table', 'metrics' => ['leads', 'interested', 'visits', 'reservations', 'won', 'spend', 'cpl', 'cac', 'roas', 'revenue'], 'money_metrics' => ['spend', 'cpl', 'cac', 'roas', 'revenue']],
     ];
@@ -79,7 +83,7 @@ class ReportTemplates
     public const PERIODS = [7, 30, 90, 365];
 
     /** Sections built from engines that cannot be narrowed to a platform: left out rather than shown unfiltered. */
-    public const NOT_BY_PLATFORM = ['attribution', 'automation', 'tracking_health', 'insights', 'recommendations', 'statement', 'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking'];
+    public const NOT_BY_PLATFORM = ['site', 'attribution', 'automation', 'tracking_health', 'insights', 'recommendations', 'statement', 'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking'];
 
     /** Each template: the sections it starts with, in the order they appear. */
     public const TEMPLATES = [
@@ -101,7 +105,7 @@ class ReportTemplates
     ];
 
     /** What a partner's report may never carry, whatever was switched on: the company's own cost and other people's data. */
-    public const NOT_FOR_PARTNERS = ['kpi_cost', 'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking', 'sales_intel', 'sales_breakdown', 'loss_reasons', 'automation_share', 'quality', 'marketing_sales', 'decision_metrics', 'real_estate'];
+    public const NOT_FOR_PARTNERS = ['content', 'site', 'kpi_cost', 'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking', 'sales_intel', 'sales_breakdown', 'loss_reasons', 'automation_share', 'quality', 'marketing_sales', 'decision_metrics', 'real_estate'];
 
     /**
      * Every section's descriptor: what it is and which figures it can carry. Built from SECTIONS so a

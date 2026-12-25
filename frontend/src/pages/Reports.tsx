@@ -18,6 +18,7 @@ import { SalesIntelligence } from '@/components/reports/SalesIntelligence'
 import { ShareTab } from '@/components/reports/ShareTab'
 import { QualityTab } from '@/components/reports/QualityTab'
 import { TeamBoard } from '@/components/reports/TeamBoard'
+import { ContentSection, SiteSection } from '@/components/reports/ContentSiteBoards'
 import { ContactCoverageBoard } from '@/components/reports/ContactCoverageBoard'
 import { ReportBoards } from '@/components/reports/ReportBoards'
 import { CampaignsSection, PlatformsSection, SourcesSection } from '@/components/reports/ReportSections'
@@ -45,18 +46,18 @@ import { cn } from '@/lib/cn'
 export const TAB_GROUPS = [
   { id: 'summary', tabs: ['overview', 'weekly'] },
   { id: 'performance', tabs: ['decision', 'drivers', 'marketing'] },
-  { id: 'sources', tabs: ['platforms', 'campaigns'] },
+  { id: 'sources', tabs: ['platforms', 'campaigns', 'content', 'site'] },
   { id: 'sales', tabs: ['quality', 'intel', 'lost'] },
   { id: 'team', tabs: ['team'] },
   { id: 'real_estate', tabs: ['real_estate'] },
   { id: 'share', tabs: ['share'] },
 ] as const
 
-const TABS = ['overview', 'decision', 'real_estate', 'intel', 'marketing', 'quality', 'campaigns', 'platforms', 'team', 'lost', 'drivers', 'weekly', 'share'] as const
+const TABS = ['overview', 'decision', 'real_estate', 'intel', 'marketing', 'quality', 'campaigns', 'platforms', 'content', 'site', 'team', 'lost', 'drivers', 'weekly', 'share'] as const
 type Tab = (typeof TABS)[number]
 
 /** The analyses that come with the advanced-reports feature; the server refuses their data on a plan without it. */
-const ADVANCED: readonly Tab[] = ['quality', 'campaigns', 'platforms', 'drivers', 'share']
+const ADVANCED: readonly Tab[] = ['quality', 'campaigns', 'platforms', 'content', 'site', 'drivers', 'share']
 
 /**
  * Reports, as five questions rather than seven groupings of the same table.
@@ -274,6 +275,18 @@ export function ReportsPage() {
       {tab === 'lost' && (
         <ReportBoards sections={['loss_reasons']} filters={filters} hasData={(d) => (d.loss_reasons?.rows.length ?? 0) > 0} testId="report-lost">
           {(ctx) => <LossReasonsSection ctx={ctx} />}
+        </ReportBoards>
+      )}
+
+      {tab === 'content' && (
+        <ReportBoards sections={['content']} filters={filters} hasData={(d) => (d.content?.length ?? 0) > 0} testId="report-content">
+          {(ctx) => <ContentSection ctx={ctx} />}
+        </ReportBoards>
+      )}
+
+      {tab === 'site' && (
+        <ReportBoards sections={['site']} filters={filters} hasData={(d) => (d.site?.length ?? 0) > 0} testId="report-site">
+          {(ctx) => <SiteSection ctx={ctx} />}
         </ReportBoards>
       )}
 

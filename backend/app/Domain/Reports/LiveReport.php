@@ -5,6 +5,7 @@ namespace App\Domain\Reports;
 use App\Domain\Analytics\DecisionMetrics;
 use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Campaigns\CampaignRevenue;
+use App\Domain\Campaigns\CreativePerformance;
 use App\Domain\Conversions\ConversionHealth;
 use App\Domain\Insights\Recommendations;
 use App\Domain\Leads\InterestSlaStats;
@@ -14,6 +15,7 @@ use App\Domain\Sales\RepPerformance;
 use App\Domain\Sales\SalesFilters;
 use App\Domain\Sales\SalesIntelligence;
 use App\Domain\Tracking\AttributionReport;
+use App\Domain\Tracking\LinkStats;
 use App\Domain\Tracking\TrackingHealth;
 use App\Enums\QualificationStatus;
 use App\Models\Appointment;
@@ -24,6 +26,7 @@ use App\Models\Lead;
 use App\Models\LeadMessage;
 use App\Models\ReportShare;
 use App\Models\Reservation;
+use App\Models\TrackingLink;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -132,6 +135,8 @@ class LiveReport
                     (string) ($share->filters['group'] ?? 'platform'), $this->breakdownFilters($share), $money, $earnings, $chosen[$section] ?? null,
                 )],
                 'real_estate' => $out + ['real_estate' => $this->realEstate($share, $window, $money, $earnings, $chosen[$section] ?? null)],
+                'content' => $out + ['content' => $this->narrow($this->content($share, $window, $money), $chosen[$section] ?? null, ['name', 'platform'])],
+                'site' => $out + ['site' => $this->narrow($this->site($share, $window), $chosen[$section] ?? null, ['name', 'channel'])],
                 'decision_metrics' => $out + ['decision_metrics' => $this->decision($share, $window, $money, $earnings, $chosen[$section] ?? null)],
                 'statement' => $out + ['statement' => $this->statement($share, $window)],
                 'insights', 'recommendations' => $this->findings($out, $share, $section, $window, $money, $currency, $audience),
@@ -215,6 +220,51 @@ class LiveReport
         $view->filters = array_merge((array) $share->filters, ['platforms' => $use]);
 
         return $view;
+    }
+
+    /**
+     * The ads that brought people in the window, best first. Ads belong to the workspace's ad accounts and carry no
+     * project, so a report cut to one project has no ad list rather than the whole workspace's. Cost leaves with the
+     * cost section.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function content(ReportShare $share, array $window, bool $money): array
+    {
+        if ($share->project_id || $share->partner_id || $this->ownerOf($share)) {
+            return [];
+        }
+
+        $platforms = $this->platformsOf($share);
+        $rows = collect(app(CreativePerformance::class)->rows(max(1, min(90, (int) $window['days']))))
+            ->when($platforms !== [], fn ($c) => $c->whereIn('platform', $platforms));
+
+        return $rows->take(20)->map(fn (array $r) => array_intersect_key($r, array_flip(array_filter([
+            'name', 'platform', 'leads', 'qualified', 'won', 'ctr', 'fatigue', $money ? 'spend' : null, $money ? 'cpql' : null,
+        ]))))->values()->all();
+    }
+
+    /**
+     * The tracking links, by what arrived through them in the window, within the report's project.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function site(ReportShare $share, array $window): array
+    {
+        if ($share->partner_id || $this->ownerOf($share)) {
+            return [];
+        }
+
+        $links = TrackingLink::query()
+            ->when($share->project_id, fn ($q) => $q->where('project_id', $share->project_id))
+            ->latest('id')->limit(100)->get(['id', 'name', 'channel']);
+        $stats = app(LinkStats::class)->for($links->pluck('id')->all(), Carbon::instance($window['from']));
+
+        return $links->map(fn (TrackingLink $l) => [
+            'name' => $l->name, 'channel' => $l->channel,
+            'clicks' => $stats[$l->id]['clicks'], 'visitors' => $stats[$l->id]['visitors'], 'leads' => $stats[$l->id]['leads'],
+            'qualified' => $stats[$l->id]['qualified'], 'won' => $stats[$l->id]['won'],
+        ])->filter(fn (array $r) => $r['clicks'] + $r['leads'] > 0)->sortByDesc(fn (array $r) => [$r['qualified'], $r['leads'], $r['clicks']])->take(20)->values()->all();
     }
 
     private function platformsOf(ReportShare $share): array

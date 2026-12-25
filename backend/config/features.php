@@ -115,5 +115,8 @@ return [
         // The real-estate sales template. Its cost and value figures leave with the cost and revenue sections.
         'report.section.real_estate' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
         'report.section.decision_metrics' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
+        // The ads and the tracking links. Ad cost leaves with the cost section, whatever else is on.
+        'report.section.content' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
+        'report.section.site' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
     ],
 ];

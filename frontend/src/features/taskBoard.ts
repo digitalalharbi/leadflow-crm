@@ -11,13 +11,24 @@ export interface BoardItem {
   note: string | null
   priority: 'low' | 'normal' | 'high' | 'urgent' | null
   due_at: string | null
+  /** Ranked first by the server: a hot customer's call, or a task that is urgent or high. */
+  hot?: boolean
   lead: { id: string; name: string; phone: string | null; whatsapp: string | null; temperature: string | null } | null
   assignee: { id: string; name: string } | null
 }
 
 export interface BoardLoad { id: string; name: string; overdue: number; today: number; upcoming: number }
 
+/** Counted by the server over every item this person may see, not over the cards on screen. A figure with nothing to measure is null. */
+export interface BoardSummary {
+  oldest_overdue_hours: number | null
+  hot_overdue: number
+  done_7d: number
+  on_time_pct: number | null
+}
+
 export interface Board {
+  summary?: BoardSummary
   counts: Record<Urgency, number>
   more: Record<Urgency, boolean>
   items: BoardItem[]

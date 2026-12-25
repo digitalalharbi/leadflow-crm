@@ -46,6 +46,16 @@ class ReportBoardsEndpointTest extends TestCase
         return $this->actingAs($as['admin'])->getJson('/api/v1/reports/boards?'.http_build_query($query + ['sections' => ['platforms', 'sources', 'loss_reasons'], 'days' => 30]));
     }
 
+    public function test_conclusions_come_from_the_workspace_own_findings_only(): void
+    {
+        $data = $this->boards($this->a, ['sections' => ['insights', 'recommendations']])->assertOk()->json('data');
+
+        $this->assertIsArray($data['insights']);
+        $this->assertIsArray($data['recommendations']);
+        $this->assertSame([], $data['withheld']);
+        $this->assertStringNotContainsString('snapchat', json_encode($data), 'company B has only snapchat leads');
+    }
+
     public function test_the_platform_board_counts_by_the_funnels_own_steps(): void
     {
         $platforms = collect($this->boards($this->a)->assertOk()->json('data.platforms'))->keyBy('key');

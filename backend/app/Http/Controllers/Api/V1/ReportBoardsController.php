@@ -32,7 +32,7 @@ use Illuminate\Validation\Rule;
 class ReportBoardsController extends Controller
 {
     /** What this endpoint can build: the legacy tabs that now run on the shared boards. */
-    public const SECTIONS = ['platforms', 'campaigns', 'sources', 'loss_reasons', 'team', 'funnel', 'quality', 'marketing_sales', 'content', 'site', 'sales_funnel'];
+    public const SECTIONS = ['platforms', 'campaigns', 'sources', 'loss_reasons', 'team', 'funnel', 'quality', 'marketing_sales', 'content', 'site', 'sales_funnel', 'insights', 'recommendations'];
 
     public function __invoke(Request $request)
     {
@@ -41,7 +41,7 @@ class ReportBoardsController extends Controller
         abort_if($user->isExternal(), 403);
 
         $data = $request->validate([
-            'sections' => ['required', 'array', 'min:1', 'max:8'],
+            'sections' => ['required', 'array', 'min:1', 'max:10'],
             // How the two chain sections are cut; a saved or live report carries the default.
             'level' => ['nullable', Rule::in(QualityBreakdown::LEVELS)], 'group' => ['nullable', Rule::in(AnalyticsBoards::GROUPS)],
             'sections.*' => ['string', Rule::in(self::SECTIONS)],

@@ -254,4 +254,19 @@ class DeliveryHealthTest extends TestCase
 
         $this->actingAs($rep)->postJson('/api/v1/messaging/test-send')->assertForbidden();
     }
+
+    public function test_the_centres_failed_card_names_the_reasons_as_slices_and_never_counts_another_workspace(): void
+    {
+        $lead = $this->lead($this->a);
+        $this->failed($this->a, $lead, 'whatsapp', 'not_connected', 'WhatsApp is not connected for this workspace.');
+        $this->failed($this->a, $lead, 'whatsapp', 'not_connected', 'WhatsApp is not connected for this workspace.');
+        $this->failed($this->a, $lead, 'email', 'bounced', 'Email bounced');
+        $this->failed($this->b, $this->lead($this->b), 'whatsapp', 'not_connected', 'WhatsApp is not connected for this workspace.');
+
+        $card = collect($this->actingAs($this->a['admin'])->getJson('/api/v1/communications/centre')->assertOk()->json('data.cards'))->firstWhere('key', 'failed');
+
+        $this->assertSame(3, $card['count']);
+        $this->assertSame(3, array_sum(array_column($card['slices'], 'count')));
+        $this->assertSame(2, $card['slices'][0]['count']);
+    }
 }

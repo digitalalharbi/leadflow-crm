@@ -3649,7 +3649,7 @@ export default {
       providers: { meta: 'Meta', tiktok: 'TikTok', snapchat: 'Snapchat', google_ads: 'Google Ads', linkedin: 'LinkedIn' },
       status: { connected: 'Connected', awaiting_setup: 'Awaiting setup', error: 'Error' },
       metrics: { leads: 'Leads', qualified: 'Qualified', appointments: 'Appointments', sales: 'Sales' },
-      conversion: '{{rate}}% conversion', last: 'Last lead {{when}}', noneYet: 'No lead yet', clicks: '{{n}} clicks',
+      conversion: '{{rate}}% conversion', conversionShort: 'Conversion', last: 'Last lead {{when}}', noneYet: 'No lead yet', clicks: '{{n}} clicks',
       health: { receiving: 'Tracking is receiving', quiet: 'No visits this week' },
       compare: 'Compare pages', compareHint: 'Last {{days}} days',
       columns: { page: 'Page', views: 'Views', leads: 'Leads', rate: 'Conversion', qualified: 'Qualified', appointments: 'Appointments', sales: 'Sales' },

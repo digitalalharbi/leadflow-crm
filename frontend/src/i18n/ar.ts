@@ -3921,7 +3921,7 @@ export default {
       providers: { meta: 'Meta', tiktok: 'TikTok', snapchat: 'Snapchat', google_ads: 'Google Ads', linkedin: 'LinkedIn' },
       status: { connected: 'متصل', awaiting_setup: 'بانتظار الإعداد', error: 'خطأ' },
       metrics: { leads: 'عملاء', qualified: 'مؤهلون', appointments: 'مواعيد', sales: 'مبيعات' },
-      conversion: 'تحويل {{rate}}%', last: 'آخر عميل {{when}}', noneYet: 'لم يصل عميل بعد', clicks: '{{n}} نقرة',
+      conversion: 'تحويل {{rate}}%', conversionShort: 'التحويل', last: 'آخر عميل {{when}}', noneYet: 'لم يصل عميل بعد', clicks: '{{n}} نقرة',
       health: { receiving: 'التتبع يعمل', quiet: 'لا زيارات هذا الأسبوع' },
       compare: 'مقارنة الصفحات', compareHint: 'آخر {{days}} يومًا',
       columns: { page: 'الصفحة', views: 'الزيارات', leads: 'العملاء', rate: 'التحويل', qualified: 'مؤهلون', appointments: 'مواعيد', sales: 'مبيعات' },

@@ -79,7 +79,8 @@ class DeploymentSourceOfTruthTest extends TestCase
     public function test_ci_has_time_to_finish_the_gate_outwaits_ci_and_the_deploy_job_outlasts_both(): void
     {
         $e2e = $this->minutes('e2e-tests.yml', 'e2e');
-        $this->assertGreaterThanOrEqual(150, $e2e, 'The whole suite needs about 130 minutes on the runner.');
+        // One shard of four: about a quarter of the 96 minutes the whole suite took on one worker, with room for the slowest.
+        $this->assertGreaterThanOrEqual(60, $e2e, 'A shard needs about 25-35 minutes; below an hour the limit would cut a slow one off.');
         $this->assertLessThanOrEqual(360, $e2e);
 
         // Production waits in its own `gate` job (no lock held) and deploys in `deploy`; staging does both in `deploy`.
@@ -152,6 +153,30 @@ class DeploymentSourceOfTruthTest extends TestCase
         $this->assertStringContainsString('::warning', $out);
 
         File::deleteDirectory($dir);
+    }
+
+    public function test_the_browser_suite_runs_as_four_shards_that_together_are_the_whole_suite(): void
+    {
+        $yaml = File::get($this->root.'/.github/workflows/e2e-tests.yml');
+
+        $this->assertStringContainsString('name: Playwright (${{ matrix.shard }}/4)', $yaml, 'The gate finds the shards by the word Playwright.');
+        $this->assertStringContainsString('shard: [1, 2, 3, 4]', $yaml);
+        $this->assertStringContainsString('npx playwright test --shard=${{ matrix.shard }}/4', $yaml, 'Every shard runs its own quarter, and no flag drops a project or a spec.');
+        $this->assertStringContainsString('fail-fast: false', $yaml);
+        $this->assertStringContainsString('name: playwright-report-${{ matrix.shard }}', $yaml, 'Shards must not overwrite each other\'s evidence.');
+        $this->assertStringNotContainsString('--grep', $yaml);
+        $this->assertStringNotContainsString('--project', $yaml);
+    }
+
+    public function test_the_gate_needs_every_playwright_shard_green(): void
+    {
+        $shards = fn (string ...$states) => array_map(fn ($state, $i) => $this->job('Playwright ('.($i + 1).'/4)', $state), $states, array_keys($states));
+
+        $this->assertSame('green=true', $this->gate([$this->ciRun('completed', 'success')], $shards('success', 'success', 'success', 'success'))[0]);
+
+        foreach ([['success', 'success', 'success', 'failure'], ['success', 'skipped', 'success', 'success'], ['success', 'success', 'success', 'cancelled']] as $states) {
+            $this->assertSame('green=false', $this->gate([$this->ciRun('completed', 'success')], $shards(...$states))[0], implode(',', $states));
+        }
     }
 
     public function test_ci_installs_every_browser_the_suite_runs_on_and_keeps_every_project(): void

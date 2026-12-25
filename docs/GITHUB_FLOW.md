@@ -34,6 +34,14 @@ release pull request and on the `main` commit itself, and the production gate (b
 whose Playwright job did not succeed — a skipped job concludes `success`, so the gate checks the job,
 not only the run.
 
+**The browser suite is four shards.** Measured on main run 51758756941 (2026-12-25): Backend 16 min, Frontend 5 min, Playwright
+97 min on one worker, so the deploy gate waited about 98 minutes for one job. Playwright now runs as four jobs, `Playwright (1/4)` to
+`(4/4)`, each with its own PostgreSQL, Redis, API and SPA (`--shard=i/4`, split by test file, one worker inside a shard), so the
+specs' reseeding never collides. Expected: about a quarter of the Playwright time per shard plus about one minute of setup, so
+CI on a release or main commit finishes in about 30 minutes instead of about 98; runner minutes stay about the same (setup is
+repeated four times). The production gate requires EVERY job named Playwright to have passed (`scripts/ci/ci-is-green.sh`,
+pinned by `DeploymentSourceOfTruthTest`): one green shard never stands for the rest, no project, spec or test is dropped.
+
 **The verdict is the run's conclusion.** The old `CI result` job only read the other three, but it
 needed a runner of its own and stayed `queued` for up to 28 minutes after everything else had
 finished. A failed or timed-out job fails the run; a skipped browser suite on a feature pull request

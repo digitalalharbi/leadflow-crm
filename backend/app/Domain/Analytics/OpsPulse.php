@@ -11,6 +11,7 @@ use App\Models\AutomationActionLog;
 use App\Models\Lead;
 use App\Models\Reservation;
 use App\Models\User;
+use App\Support\WorkspaceDay;
 
 /**
  * The operations home in one pass: how today is going, and whether the machinery is healthy.
@@ -26,7 +27,7 @@ class OpsPulse
     public function for(User $user): array
     {
         $leads = fn () => Lead::query()->visibleTo($user)->reorder();
-        $today = now()->startOfDay();
+        $today = WorkspaceDay::start();
         $target = LeadCounters::targetFor($user);
 
         // Every lead count here is a named rule from LeadCounters: the same SQL the Leads list applies
@@ -50,7 +51,7 @@ class OpsPulse
             'sla_late' => $late,
             // Automation handed it over and nobody has picked it up.
             'needs_human' => $counts['needs_human'],
-            'visits_today' => Appointment::query()->whereIn('status', Appointment::BOOKED)->whereBetween('scheduled_at', [$today, now()->endOfDay()])->when(! $user->seesAllLeads(), fn ($q) => $q->where('assigned_to', $user->id))->count(),
+            'visits_today' => Appointment::query()->whereIn('status', Appointment::BOOKED)->whereBetween('scheduled_at', [$today, WorkspaceDay::end()])->when(! $user->seesAllLeads(), fn ($q) => $q->where('assigned_to', $user->id))->count(),
             'reservations_pending' => Reservation::query()->where('status', 'pending')->when(! $user->seesAllLeads(), fn ($q) => $q->whereHas('lead', fn ($l) => $l->where('assigned_to', $user->id)))->count(),
             'won_today' => (clone $won)->count(),
             'revenue_today' => round(((int) (clone $won)->sum('deal_value_minor')) / 100, 2),

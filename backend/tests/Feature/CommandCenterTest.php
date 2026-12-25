@@ -7,6 +7,7 @@ use App\Models\Appointment;
 use App\Models\AutomationRule;
 use App\Models\AutomationRun;
 use App\Models\Lead;
+use App\Support\WorkspaceDay;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -149,8 +150,9 @@ class CommandCenterTest extends TestCase
     {
         $lead = $this->lead(['status' => 'contacted', 'first_contact_at' => now()]);
 
+        // The first and last minutes of the workspace's own day, not the server's.
         $this->asTenant($this->t['tenant'], function () use ($lead) {
-            foreach ([[now()->endOfDay()->subMinutes(5), 'مساءً'], [now()->startOfDay()->addMinutes(5), 'صباحًا']] as [$at, $where]) {
+            foreach ([[WorkspaceDay::end()->subMinutes(5), 'مساءً'], [WorkspaceDay::start()->addMinutes(5), 'صباحًا']] as [$at, $where]) {
                 Appointment::create([
                     'lead_id' => $lead->id, 'assigned_to' => $this->t['admin']->id,
                     'scheduled_at' => $at, 'status' => 'scheduled', 'location' => $where,

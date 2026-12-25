@@ -43,3 +43,15 @@ own DB, `php artisan serve --port 87xx`, `VITE_PROXY_TARGET=... npx vite --port 
 - PR #656: owner chips on the inbox strip (managers; counts = list; foreign id lists nothing) and the sweep's touch-target fix (`btn btn-*` classes had no CSS; now the shared `buttonClasses`). SLA is the late chip, approvals the centre tab badge.
 - Measured on the fixture workspace at 320/390/768/1440 light and 390/1440 dark: /inbox, /notifications, /emails have no interactive element under 24px and no sideways overflow. Screenshots `m6c-*`.
 - Not done: read-only look at the real workspace (needs a signed-in session); nothing is LIVE_VERIFIED.
+
+## Update 5 (stress and states; branch feat/radical2-messaging-m6d)
+- Old-data stress on the fixture workspace: 2500 conversations (name a dash, 240-char names and subjects, no owner, 700 days old, failed sends), 1719 unread notifications, campaigns with 1,234,567 audience and a deactivated template. Inbox, notifications, emails and WhatsApp tabs at 320/390/1440: horizontal overflow 0, no interactive element under 24px, no ellipsis without a title. API answers in about 0.1s for the list and counts.
+- States 320/390 light and dark: empty, error, loading (`state-*.png`). The error state shows dashes on every chip, never zeros.
+- A campaign cannot outlive a hard-deleted template (cascade); a deactivated one shows its name and the campaign list shows a dash when the relation is null.
+- Matrix rows for /inbox, /emails, /notifications filled (`matrix-evidence.json`, regenerated `MATRIX.md`).
+- Not done: real workspace read-only look, WebKit run, e2e locally; nothing LIVE_VERIFIED.
+
+## Update 6
+- `tab-{light,dark}-emails-tab-{studio,campaigns,library,gallery,log}-{320,390}.png` (full page, Arabic). Measured: overflow 0, no target under 24px, no ellipsis without a title (the studio template chips keep the title on the inner span, which the clip test pins; the measure flags the button but hover shows the full name).
+- Email log: counts that did not arrive show a dash (were 0), rows with no subject/name/address show dashes; `EmailLog.test.tsx`.
+- `RenderBoundary.test.tsx` also proves the menu stays alive when a page throws and the next page is not trapped.

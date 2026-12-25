@@ -44,8 +44,7 @@ test.describe('إنفاق الحملات — campaign spend', () => {
     // The campaign is picked from the ones the report already knows about: a
     // spend row whose name is one character off never matches its leads, and
     // the column shows a dash with no hint why.
-    await page.getByTestId('spend-campaign-trigger').click()
-    await page.getByRole('option').nth(1).click()
+    await page.getByTestId('spend-campaign').getByRole('radio').nth(1).click()
 
     await page.getByTestId('spend-amount').fill('1000')
     await page.getByTestId('save-spend').click()

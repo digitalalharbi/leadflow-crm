@@ -54,21 +54,21 @@ describe('RuleEditor', () => {
     await user.click(screen.getByTestId('add-condition'))
 
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
-    await user.click(screen.getByTestId('condition-value-trigger'))
-    expect(screen.getByRole('option', { name: 'لم يرد' })).toBeInTheDocument()
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    await user.click(screen.getByTestId('condition-field-option-last_outcome'))
+    // The values the server knows are chips, one tap each; nothing opens.
+    expect(screen.getByRole('radio', { name: 'لم يرد' })).toBeInTheDocument()
   })
 
-  it('searches a long list and takes the first match on Enter', async () => {
+  it('picks the run hour by tapping a chip', async () => {
     const user = userEvent.setup()
     const onSave = render()
 
     await user.type(screen.getByTestId('rule-name'), 'قاعدة')
-    await user.click(screen.getByTestId('rule-trigger-trigger'))
     await user.click(screen.getByTestId(`rule-trigger-option-${SCHEDULE_TRIGGER}`))
     await user.click(screen.getByTestId('add-condition'))
     await user.click(screen.getByTestId('schedule-frequency-daily'))
-    await user.click(screen.getByTestId('schedule-hour-trigger'))
-    await user.type(screen.getByTestId('schedule-hour-search'), '17{Enter}')
+    await user.click(screen.getByTestId('schedule-hour-option-17'))
     await user.click(screen.getByTestId('save-rule'))
 
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ schedule: expect.objectContaining({ hour: 17 }) }))
@@ -100,7 +100,6 @@ describe('RuleEditor', () => {
     const onSave = render()
 
     await user.click(screen.getByTestId('add-condition'))
-    await user.click(screen.getByTestId('condition-field-trigger'))
     await user.click(screen.getByTestId('condition-field-option-city'))
 
     expect(screen.getByLabelText('القيمة').tagName).toBe('INPUT')
@@ -202,9 +201,8 @@ describe('RuleEditor', () => {
 
     // Seeded rather than left empty: a select has no blank option, so an
     // untouched rule would display a rep and save none.
-    expect(await screen.findByTestId('action-assignee-trigger')).toHaveTextContent('نورة')
+    expect(await screen.findByTestId('action-assignee-option-u-1')).toHaveAttribute('aria-checked', 'true')
 
-    await user.click(screen.getByTestId('action-assignee-trigger'))
     await user.click(screen.getByTestId('action-assignee-option-u-2'))
     await user.click(screen.getByTestId('save-rule'))
 
@@ -279,7 +277,6 @@ describe('RuleEditor', () => {
     const onSave = render()
 
     await user.type(screen.getByTestId('rule-name'), 'أسبوعية')
-    await user.click(screen.getByTestId('rule-trigger-trigger'))
     await user.click(screen.getByTestId(`rule-trigger-option-${SCHEDULE_TRIGGER}`))
     await user.click(screen.getByTestId('add-condition'))
     await user.click(screen.getByTestId('schedule-frequency-weekly'))

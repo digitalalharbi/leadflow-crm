@@ -33,8 +33,8 @@ export function CentreBoard() {
   }
   if (isLoading || !data) return <div className="mb-4 h-28 animate-pulse rounded-[var(--radius-card)] bg-[var(--color-chrome-fill)]" aria-hidden data-testid="centre-loading" />
 
-  const ask = data.cards.filter((card) => card.tone !== 'ok')
-  const fine = data.cards.filter((card) => card.tone === 'ok')
+  const ask = (data.cards ?? []).filter((card) => card.tone !== 'ok')
+  const fine = (data.cards ?? []).filter((card) => card.tone === 'ok')
 
   return (
     <section className="mb-4 space-y-2" data-testid="centre-board" data-attention={data.attention}>

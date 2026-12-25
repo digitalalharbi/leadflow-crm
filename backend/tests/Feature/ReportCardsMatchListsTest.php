@@ -55,4 +55,21 @@ class ReportCardsMatchListsTest extends TestCase
             }
         }
     }
+
+    public function test_the_platform_rows_of_the_attribution_gap_equal_the_list_their_link_opens(): void
+    {
+        $this->lead($this->a, 'meta');
+        $this->lead($this->a, 'meta');
+        $this->lead($this->a, 'tiktok');
+        $this->lead($this->b, 'meta');
+
+        $data = $this->actingAs($this->a['admin'])->getJson('/api/v1/reports/decision/command?days=30')->assertOk()->json('data');
+
+        foreach ($data['attribution_problems'] ?? [] as $row) {
+            $list = (int) $this->actingAs($this->a['admin'])->getJson('/api/v1/leads?per_page=100&platform[]='.$row['platform'].'&date_from='.substr($data['meta']['from'], 0, 10).'&date_to='.substr($data['meta']['to'], 0, 10))->assertOk()->json('meta.total');
+            $this->assertSame($row['leads'], $list, 'platform '.$row['platform']);
+        }
+
+        $this->assertIsArray($data['attribution_problems'] ?? []);
+    }
 }

@@ -174,7 +174,7 @@ function RankedBreakdown({ rows, level, currency, testId }: { rows: DecisionRow[
   )
 }
 
-function AttributionGap({ problems }: { problems: NonNullable<DecisionPayload['attribution_problems']> }) {
+function AttributionGap({ problems, period }: { problems: NonNullable<DecisionPayload['attribution_problems']>; period?: { from: string; to: string } }) {
   const { t, i18n } = useTranslation()
 
   if (problems.length === 0) return null
@@ -183,7 +183,7 @@ function AttributionGap({ problems }: { problems: NonNullable<DecisionPayload['a
     <div className="space-y-1.5" data-testid="decision-problems">
       <h3 className="t-card-title flex items-center gap-1"><AlertTriangle className="size-4 text-[var(--color-danger)]" aria-hidden />{t('decision.problems')}</h3>
       {problems.map((p) => (
-        <Link key={p.platform} to={`/leads?platform=${p.platform}`} className="pressable flex min-w-0 items-center gap-2 rounded-xl bg-[var(--color-chrome-fill)] px-3 py-2">
+        <Link key={p.platform} to={`/leads?platform[]=${p.platform}${period ? `&date_from=${period.from.slice(0, 10)}&date_to=${period.to.slice(0, 10)}` : ''}`} className="pressable flex min-w-0 items-center gap-2 rounded-xl bg-[var(--color-chrome-fill)] px-3 py-2">
           <span className="size-2.5 shrink-0 rounded-full" style={{ background: platformColor(p.platform) }} aria-hidden />
           <span className="min-w-0 truncate text-[0.875rem] font-semibold">{t(`platforms.${p.platform}`, { defaultValue: p.platform })}</span>
           <span className="ms-auto shrink-0 text-[0.875rem] font-bold tabular-nums text-[var(--color-danger)]" dir="ltr">{formatNumber(p.missing, i18n.language)} / {formatNumber(p.leads, i18n.language)}</span>
@@ -205,7 +205,7 @@ function CommandBoard({ d, scope }: { d: DecisionPayload; scope?: { project_id?:
         {d.funnel && <Funnel funnel={d.funnel} />}
         {d.sources && <RankedBreakdown rows={d.sources} level="platform" currency={currency} testId="decision-sources" />}
       </div>
-      {d.attribution_problems && <AttributionGap problems={d.attribution_problems} />}
+      {d.attribution_problems && <AttributionGap problems={d.attribution_problems} period={d.meta} />}
       <p className="t-caption flex items-center gap-1"><ShieldCheck className="size-3.5" aria-hidden />{d.meta.from} → {d.meta.to}<Hint text={t('decision.cohortHint', { tz: d.meta.timezone, model: t(`decision.model.${d.meta.model}`) })} /></p>
     </div>
   )
@@ -287,7 +287,7 @@ function HealthBoard({ d }: { d: DecisionPayload }) {
       </div>
       <div className="grid min-w-0 gap-3 lg:grid-cols-2">
         <RankedRingBoard testId="decision-origins" rows={origins} metrics={[{ key: 'count', label: t('decision.metric.leads'), format: fmt.num, additive: true }]} />
-        <AttributionGap problems={h?.problems ?? []} />
+        <AttributionGap problems={h?.problems ?? []} period={d.meta} />
       </div>
       <Link to="/integrations" className="t-caption underline">{t('decision.health.syncLink')}</Link>
     </div>

@@ -77,7 +77,7 @@ export function CompanySwitcher() {
             className="size-2 rounded-full"
             style={{ background: current?.color ?? 'var(--brand)' }}
           />
-          <span className="min-w-0 max-w-24 truncate xl:max-w-40">{current?.name ?? t('company.all')}</span>
+          <span className="min-w-0 max-w-16 truncate min-[400px]:max-w-24 xl:max-w-40">{current?.name ?? t('company.all')}</span>
           <ChevronsUpDown className="size-3.5 text-[var(--color-ink-subtle)]" aria-hidden />
         </button>
       )}

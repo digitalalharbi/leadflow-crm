@@ -47,7 +47,7 @@ export function ProjectSwitcher() {
         className="pressable flex min-h-11 min-w-0 max-w-[7rem] items-center xl:max-w-[11rem] gap-1.5 rounded-lg px-2 text-[0.9375rem] font-medium hover:bg-[var(--color-chrome-fill)]"
       >
         <Building2 className="size-4 shrink-0" aria-hidden />
-        <span className="truncate">{current?.name ?? t('projectSwitcher.all')}</span>
+        <span className="hidden truncate min-[400px]:inline">{current?.name ?? t('projectSwitcher.all')}</span>
         <ChevronDown className="size-4 shrink-0" aria-hidden />
       </button>
 

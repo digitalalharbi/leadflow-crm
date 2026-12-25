@@ -175,6 +175,9 @@ function Overview({ data, money }: { data: CampaignsData; money: (v: number | nu
   const { t, i18n } = useTranslation()
   const { totals } = data
   const insights = campaignInsights(data.campaigns, totals).slice(0, 6)
+  const [decideChoice, setDecideTab] = useState<'attention' | 'proposals' | 'agents' | null>(null)
+  // Alerts first when there are any, otherwise the changes waiting; the person's own pick wins.
+  const decideTab = decideChoice ?? (insights.length > 0 ? 'attention' : 'proposals')
   const trend = spendTrend(data.campaigns, data.from, data.to)
   const hasSpend = totals.spend !== null
   const fmtN = (v: number) => formatNumber(v, i18n.language)
@@ -276,24 +279,29 @@ function Overview({ data, money }: { data: CampaignsData; money: (v: number | nu
         </Card>
       </div>
 
-      {/* What agents and people want changed, waiting for a decision. */}
-
-      <ProposalInbox currency={data.currency} />
-
-
-      {/* The agents: who ran, what they saw. They advise; the inbox above is where it becomes a change. */}
-
-      <AgentsPanel />
-
-
-      {insights.length > 0 && (
-        <section data-testid="campaign-insights">
-          <h2 className="t-card-title mb-2 px-1">{t('campaigns.attention')}</h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {/* Alerts, changes waiting for a decision and the agents: one board with three views instead of three stacked blocks. */}
+      <section data-testid="campaign-decide">
+        <Tabs
+          testId="campaign-decide-tabs"
+          className="mb-2"
+          value={decideTab}
+          onChange={setDecideTab}
+          items={[
+            ...(insights.length > 0 ? [{ key: 'attention' as const, label: `${t('campaigns.decide.attention')} · ${insights.length}` }] : []),
+            { key: 'proposals' as const, label: t('campaigns.decide.proposals') },
+            { key: 'agents' as const, label: t('campaigns.decide.agents') },
+          ]}
+        />
+        {decideTab === 'attention' && insights.length > 0 ? (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="campaign-insights">
             {insights.map((insight) => <InsightCard key={`${insight.key}-${insight.campaign.id}`} insight={insight} />)}
           </div>
-        </section>
-      )}
+        ) : decideTab === 'agents' ? (
+          <AgentsPanel />
+        ) : (
+          <ProposalInbox currency={data.currency} />
+        )}
+      </section>
 
       <section>
         <h2 className="t-card-title mb-2 px-1">{t('campaigns.all')}</h2>

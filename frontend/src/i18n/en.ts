@@ -2734,7 +2734,8 @@ export default {
     ctr: 'CTR',
     figure: { spend: 'Spend', revenue: 'Revenue', roas: 'ROAS', leads: 'Leads', qualified: 'Qualified', won: 'Won', cpl: 'CPL', cpql: 'Cost / qualified', cpa: 'Cost / deal', revenuePerLead: 'Revenue / lead' },
     qualityScore: 'Lead quality',
-    feedback: { title: 'Told back to the platform', qualified: 'Qualified', appointment: 'Appointments', won: 'Won' },
+    decide: { attention: 'Alerts', proposals: 'Changes waiting', agents: 'Agents' },
+    feedback: { title: 'Told back to the platform', qualified: 'Qualified', appointment: 'Appointments', won: 'Won', sent: 'Sent', waiting: 'Waiting', lost: 'Unmatched', allSent: 'All reached the platform', doWaiting: 'Connect the ad account so they send', doLost: 'Review the people we could not match' },
     insight: {
       no_qualified: 'No qualified leads',
       forms_not_customers: 'Forms, not customers',
@@ -3653,7 +3654,7 @@ export default {
       providers: { meta: 'Meta', tiktok: 'TikTok', snapchat: 'Snapchat', google_ads: 'Google Ads', linkedin: 'LinkedIn' },
       status: { connected: 'Connected', awaiting_setup: 'Awaiting setup', error: 'Error' },
       metrics: { leads: 'Leads', qualified: 'Qualified', appointments: 'Appointments', sales: 'Sales' },
-      conversion: '{{rate}}% conversion', last: 'Last lead {{when}}', noneYet: 'No lead yet', clicks: '{{n}} clicks',
+      conversion: '{{rate}}% conversion', conversionShort: 'Conversion', last: 'Last lead {{when}}', noneYet: 'No lead yet', clicks: '{{n}} clicks',
       health: { receiving: 'Tracking is receiving', quiet: 'No visits this week' },
       compare: 'Compare pages', compareHint: 'Last {{days}} days',
       columns: { page: 'Page', views: 'Views', leads: 'Leads', rate: 'Conversion', qualified: 'Qualified', appointments: 'Appointments', sales: 'Sales' },

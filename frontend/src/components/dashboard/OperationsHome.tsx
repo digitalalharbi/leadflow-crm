@@ -98,7 +98,7 @@ export function OperationsHome() {
                         <li key={c.id}>
                           <Link to={`/campaigns/${c.id}`} className="pressable flex items-center gap-2 text-[0.875rem] hover:underline">
                             <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: platformColor(c.platform) }} />
-                            <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                            <span className="min-w-0 flex-1 truncate" title={c.name}>{c.name}</span>
                             <span className="font-bold tabular-nums" dir="ltr">{c.score}</span>
                           </Link>
                         </li>
@@ -191,13 +191,13 @@ export function OperationsHome() {
           {data.tops.campaign && (
             <Card data-testid="home-top-campaign"><CardBody className="flex items-center gap-2.5">
               <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--brand-soft)] text-[var(--brand)]" aria-hidden><Megaphone className="size-4" /></span>
-              <Link to={`/campaigns/${data.tops.campaign.id}`} className="min-w-0 hover:underline"><p className="t-caption">{t('opsHome.topCampaign')}</p><p className="truncate font-extrabold">{data.tops.campaign.name}</p><p className="t-caption tabular-nums" dir="ltr">{num(data.tops.campaign.reservations)} {t('revenue.kpi.reservations')}</p></Link>
+              <Link to={`/campaigns/${data.tops.campaign.id}`} className="min-w-0 hover:underline"><p className="t-caption">{t('opsHome.topCampaign')}</p><p className="truncate font-extrabold" title={data.tops.campaign.name}>{data.tops.campaign.name}</p><p className="t-caption tabular-nums" dir="ltr">{num(data.tops.campaign.reservations)} {t('revenue.kpi.reservations')}</p></Link>
             </CardBody></Card>
           )}
           {data.tops.partner && (
             <Card data-testid="home-top-partner"><CardBody className="flex items-center gap-2.5">
               <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--brand-soft)] text-[var(--brand)]" aria-hidden><Handshake className="size-4" /></span>
-              <Link to="/partners" className="min-w-0 hover:underline"><p className="t-caption">{t('opsHome.topPartner')}</p><p className="truncate font-extrabold">{data.tops.partner.name}</p><p className="t-caption tabular-nums" dir="ltr">{num(data.tops.partner.won)} {t('revenue.kpi.won')} · {num(data.tops.partner.leads)}</p></Link>
+              <Link to="/partners" className="min-w-0 hover:underline"><p className="t-caption">{t('opsHome.topPartner')}</p><p className="truncate font-extrabold" title={data.tops.partner.name}>{data.tops.partner.name}</p><p className="t-caption tabular-nums" dir="ltr">{num(data.tops.partner.won)} {t('revenue.kpi.won')} · {num(data.tops.partner.leads)}</p></Link>
             </CardBody></Card>
           )}
         </div>

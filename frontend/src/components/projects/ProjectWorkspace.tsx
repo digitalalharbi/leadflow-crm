@@ -70,6 +70,32 @@ export function ProjectNumbers({ projectId }: { projectId: string }) {
   )
 }
 
+/**
+ * The project's three headline counts as one slim strip, shown above every tab except the overview (which has the full
+ * board), so whichever tab someone is in they still see how the project stands. Same query as the overview, so it costs
+ * nothing extra; each pill opens the list it counts.
+ */
+export function ProjectContextStrip({ projectId }: { projectId: string }) {
+  const { t, i18n } = useTranslation()
+  const { data } = useQuery({ queryKey: ['project-summary', projectId], queryFn: () => fetchProjectSummary(projectId) })
+  const s = data?.summary
+  const base = `/leads?project_id=${projectId}`
+  const item = (key: string, label: string, value: number | undefined, to: string, tone: Tone, icon: LucideIcon) => (
+    <Link key={key} to={to} className="min-w-0" data-testid={`project-context-${key}`}>
+      <MetricPill label={label} value={value === undefined || value === null ? null : formatNumber(value, i18n.language)} tone={tone} icon={icon} />
+    </Link>
+  )
+
+  return (
+    <div className="mb-3 flex flex-wrap items-center gap-1.5" data-testid="project-context">
+      {item('total', t('projects.workspace.total'), s?.total_leads, base, 'brand', Users)}
+      {item('hot', t('projects.workspace.hot'), s?.hot_leads, `${base}&temperature[]=hot`, 'warn', Flame)}
+      {item('appointments', t('projects.workspace.appointments'), s?.appointments, `${base}&status[]=appointment`, 'neutral', CalendarCheck)}
+      {item('won', t('projects.workspace.won'), s?.won, `${base}&status[]=won`, 'good', Trophy)}
+    </div>
+  )
+}
+
 /* ------------------------------------------------------------------- leads */
 
 export function ProjectLeads({ projectId }: { projectId: string }) {

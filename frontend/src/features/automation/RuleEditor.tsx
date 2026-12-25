@@ -10,6 +10,7 @@ import { LiveMatch } from '@/components/automation/LiveMatch'
 import { DraftTryPanel } from '@/components/automation/DraftTryPanel'
 import type { BoardRule } from '@/components/automation/RuleFlowBoard'
 import { SimulationPanel } from '@/components/automation/SimulationPanel'
+import { RuleStepRail } from '@/components/automation/RuleStepRail'
 import { fetchAssignableUsers, fetchLostReasons } from '@/features/leads'
 import { fetchMessageTemplates } from '@/features/conversations'
 import { CAP_CHOICES, SCHEDULE_TRIGGER, type RuleSchedule, isGroup, type AutomationRule, type AutomationSchema, type RuleAction, type RuleCondition, type RuleConditionItem } from '@/features/automation'
@@ -346,12 +347,18 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
         />
 
         {/* Who the conditions reach right now: the number updates as the chips change, nothing is sent. */}
-        <div className="sticky top-0 z-10 -mx-1 bg-[var(--color-surface)] px-1 py-1">
+        <div className="sticky top-0 z-10 -mx-1 space-y-1.5 bg-[var(--color-surface)] px-1 py-1">
+          {view === 'form' && (
+            <RuleStepRail
+              draft={{ conditions: conditions.length, actions: actions.length, delayed: actions.filter((a) => (a.delay_minutes ?? 0) > 0).length, elseActions: elseActions.length, scheduled }}
+              onJump={(key) => document.querySelector(`[data-step="${key}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
+            />
+          )}
           <LiveMatch conditions={conditions} match={conditionMatch} testId="editor-match" />
         </div>
 
         <Step n={1} icon={Zap} title={t('automation.step.trigger')} />
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2" data-step="event">
           {view === 'form' && (
             <OptionPicker
               label={t('automation.whenLabel')}
@@ -452,7 +459,7 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
           />
         ) : (
           <>
-        <section className="space-y-2">
+        <section className="space-y-2" data-step="condition">
           <Step n={2} icon={Filter} title={t('automation.step.conditions')} />
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -539,7 +546,7 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
           )}
         </section>
 
-        <section className="space-y-2">
+        <section className="space-y-2" data-step="action">
           <Step n={3} icon={Workflow} title={t('automation.step.action')} hint={t('automation.step.timingHint')} />
           <div className="flex items-center justify-between">
             <h3 className="t-body font-medium">{t('automation.thenLabel')}</h3>
@@ -561,7 +568,7 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
           The otherwise branch. A rule that only ever acts when it matches leaves "if they replied, hand off — else
           send the reminder" as two rules kept in step by hand.
         */}
-        <section className="space-y-2" data-testid="else-branch">
+        <section className="space-y-2" data-testid="else-branch" data-step="wait">
           <div className="flex items-center justify-between">
             <h3 className="t-body font-medium">{t('automation.elseLabel')}</h3>
             <Button

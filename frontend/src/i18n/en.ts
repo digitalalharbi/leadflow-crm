@@ -354,6 +354,7 @@ export default {
     trend: 'Leads per day',
     leadsPerDay: 'Leads',
     automation: {
+    rail: { label: 'Rule steps', event: 'Event', condition: 'Condition', action: 'Action', wait: 'Wait or otherwise' },
       title: 'Automation', coverage: 'Automation coverage', human: 'Human intervention', lost: 'Lost, no response', qualify: 'Avg time to qualify',
       lostHint: '{{count}} of {{total}} lost leads never replied', recovered: 'Recovered automations', needsHuman: '{{count}} handed to a rep',
       trend: 'Leads automation reached', revenueByQuality: 'Revenue by lead quality', noRevenue: 'No won deals in this period.', unrated: 'Unrated',

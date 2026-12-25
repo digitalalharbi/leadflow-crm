@@ -68,7 +68,7 @@ export function RetryTimeline({ entry, time }: { entry: HistoryEntry; time: (iso
             </div>
             <span className={cn('tabular-nums text-[0.75rem] font-semibold', TONE[node.state])}>{node.n}</span>
             {node.at && <span className="max-w-full truncate text-[0.6875rem] text-[var(--color-ink-subtle)]" dir="auto">{time(node.at)}</span>}
-            {why && <span className="max-w-full truncate text-[0.6875rem] text-[var(--color-ink-muted)]">{why}</span>}
+            {why && <span className="max-w-full truncate text-[0.6875rem] text-[var(--color-ink-muted)]" title={String(why)}>{why}</span>}
           </li>
         )
       })}

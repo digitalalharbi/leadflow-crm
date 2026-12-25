@@ -120,7 +120,7 @@ export function DataQualityPage() {
                       text: integration.last_synced_at ? t('dataQuality.lastSync', { when: formatDateTime(integration.last_synced_at, i18n.language) }) : t('dataQuality.neverSynced'),
                     }}
                     required={integration.healthy ? undefined : { text: integration.last_error ?? t(`dataQuality.status.${integration.status}`, { defaultValue: integration.status }) }}
-                    foot={<Link to="/integrations" className="pressable text-[0.875rem] font-semibold text-[var(--brand)]">{t('dataQuality.openIntegration')}</Link>}
+                    foot={<Link to="/integrations" className="pressable inline-flex min-h-7 items-center text-[0.875rem] font-semibold text-[var(--brand)]">{t('dataQuality.openIntegration')}</Link>}
                   />
                 ))}
               </ul>

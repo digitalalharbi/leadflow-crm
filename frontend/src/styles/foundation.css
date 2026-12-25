@@ -650,6 +650,12 @@ input[type='file']::-webkit-file-upload-button {
     padding-top: env(safe-area-inset-top);
     height: calc(3.5rem + env(safe-area-inset-top));
   }
+
+  /* The owner's console wraps its destinations under the brand, so its bar grows with them instead of lying over the page. */
+  [data-console='platform'] .app-bar {
+    height: auto;
+    padding-top: calc(0.5rem + env(safe-area-inset-top));
+  }
 }
 
 @media (pointer: coarse) {

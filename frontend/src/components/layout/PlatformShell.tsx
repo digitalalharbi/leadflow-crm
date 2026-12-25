@@ -29,7 +29,7 @@ export function PlatformShell() {
           data-testid="app-header"
         >
           <BrandLockup to={HOME} size="md" variant="reverse" onDark />
-          <span className="rounded-full bg-[var(--brand-soft)] px-3 py-1 text-[0.875rem] font-medium text-[var(--brand)]" data-testid="console-badge">
+          <span className="rounded-full bg-[var(--chrome-2)] px-3 py-1 text-[0.875rem] font-medium text-[var(--chrome-ink)]" data-testid="console-badge">
             {t('nav.platformConsole')}
           </span>
 

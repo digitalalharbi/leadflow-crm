@@ -2,7 +2,8 @@ import { LifeBuoy } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardBody } from '@/components/ui'
 import { TEMPERATURE_COLOR } from '@/components/charts'
-import { AreaTrend, Donut, PipelineFunnel, RankBars, RingProgress } from '@/components/visual'
+import { AreaTrend, Donut, RankBars, RingProgress } from '@/components/visual'
+import { FunnelBoard } from '@/components/boards'
 import { InterestBadge } from '@/components/visual/InterestBadge'
 import type { ManagerData } from '@/features/manager'
 import { formatMoneyCompact, formatNumber } from '@/lib/format'
@@ -23,9 +24,9 @@ export function TeamAutomationView({ data }: { data: ManagerData }) {
           <CardBody>
             <h3 className="t-card-title mb-3">{t('manager.funnel')}</h3>
             {/* Lead → Qualified → Interested → Visit → Reservation → Won: each lead counted at every step it reached. */}
-            <PipelineFunnel
+            <FunnelBoard
               testId="manager-re-funnel"
-              steps={data.re_funnel
+              stages={data.re_funnel
                 ? (['leads', 'qualified', 'interested', 'visit', 'reservation', 'won'] as const).map((key) => ({ key, label: t(`manager.reFunnel.${key}`), count: data.re_funnel!.steps[key] }))
                 : data.funnel.map((step) => ({ key: step.key, label: t(`campaigns.stage.${step.key}`), count: step.count }))}
             />

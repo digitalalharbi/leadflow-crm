@@ -5,8 +5,8 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardBody, MetricPill } from '@/components/ui'
-import { ChangePill, Hint, OptionChips, pctChange } from '@/components/boards'
-import { AreaTrend, Donut, PipelineFunnel, RingProgress, type DonutSegment } from '@/components/visual'
+import { ChangePill, FunnelBoard, Hint, OptionChips, pctChange } from '@/components/boards'
+import { AreaTrend, Donut, RingProgress, type DonutSegment } from '@/components/visual'
 import type { AutomationSummary, HistoryResult } from '@/features/automation'
 import { formatNumber } from '@/lib/format'
 import { cn } from '@/lib/cn'
@@ -185,9 +185,9 @@ export function AutomationBoard({
             />
           )}
           {view === 'funnel' && (
-            <PipelineFunnel
+            <FunnelBoard
               testId="automation-funnel"
-              steps={data.funnel.map((step) => ({ key: step.key, label: t(`automation.funnel.${step.key}`), count: step.count }))}
+              stages={data.funnel.map((step) => ({ key: step.key, label: t(`automation.funnel.${step.key}`), count: step.count }))}
             />
           )}
           {view === 'qualification' && <Donut size={140} thickness={16} legend="side" segments={qualification} testId="automation-qualification" />}

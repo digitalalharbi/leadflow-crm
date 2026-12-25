@@ -9,6 +9,7 @@ import { TONE_TINT } from '@/components/visual/tones'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, Drawer, EmptyState, PageHeader, Skeleton, Textarea } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
+import { RankedRingBoard } from '@/components/boards/RankedRingBoard'
 import { PlatformChips } from '@/components/ui/PlatformChips'
 import { RingProgress, StatusPill, type StatusKey } from '@/components/visual'
 import { platformColor } from '@/components/charts'
@@ -68,10 +69,35 @@ export function CreativesPage() {
       ) : data.creatives.length === 0 ? (
         <Card><CardBody><EmptyState icon={<Sparkles className="size-6" />} title={t('creatives.emptyTitle')} body={t('creatives.emptyBody')} /></CardBody></Card>
       ) : (
+        <div className="space-y-3">
+        <Card data-testid="creative-board">
+          <CardBody>
+            {/* One board: a ring and the ranked ads. Qualified first: volume flatters the cheapest creative. */}
+            <RankedRingBoard
+              testId="creative-ranking"
+              initialMetric="qualified"
+              rows={data.creatives.map((c) => ({
+                key: c.id,
+                label: c.name,
+                color: platformColor(c.platform ?? ''),
+                values: { qualified: c.qualified, leads: c.leads, won: c.won, ctr: c.ctr, fatigue: c.fatigue, spend: c.spend },
+              }))}
+              metrics={[
+                { key: 'qualified', label: t('campaigns.stage.qualified'), format: (v) => formatNumber(v, i18n.language) },
+                { key: 'leads', label: t('campaigns.leads'), format: (v) => formatNumber(v, i18n.language) },
+                { key: 'won', label: t('campaigns.stage.won'), format: (v) => formatNumber(v, i18n.language) },
+                { key: 'ctr', label: 'CTR', format: (v) => `${v}%`, additive: false },
+                { key: 'fatigue', label: t('creatives.fatigue'), format: (v) => `${v}%`, additive: false },
+                ...(data.creatives.some((c) => c.spend !== null) ? [{ key: 'spend', label: t('campaigns.spend'), format: (v: number) => formatMoneyCompact(v, data.currency, i18n.language) }] : []),
+              ]}
+            />
+          </CardBody>
+        </Card>
         <div className="flex flex-wrap gap-3 [&>*]:min-w-0 [&>*]:grow [&>*]:basis-[19rem]" data-testid="creative-grid">
           {data.creatives.map((c) => (
             <CreativeCard key={c.id} row={c} currency={data.currency} onDrafts={() => setDraftsFor(c)} onAsk={(kind) => setAsk({ ad: c, kind })} />
           ))}
+        </div>
         </div>
       )}
 

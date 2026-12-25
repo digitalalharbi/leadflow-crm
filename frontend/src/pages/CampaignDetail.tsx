@@ -7,7 +7,8 @@ import { useTranslation } from 'react-i18next'
 import { BoardCard, BoardGrid, Button, Card, CardBody, ErrorState, MetricPill, PageHeader, Skeleton } from '@/components/ui'
 import { TONE_TINT } from '@/components/visual/tones'
 import { OptionChips } from '@/components/boards/FilterChips'
-import { AreaTrend, Donut, PipelineFunnel, RingProgress, StatusPill, healthTone, type DonutSegment, type StatusKey } from '@/components/visual'
+import { FunnelBoard } from '@/components/boards/FunnelBoard'
+import { AreaTrend, Donut, RingProgress, StatusPill, healthTone, type DonutSegment, type StatusKey } from '@/components/visual'
 import { CLASSIFICATION_COLOR, CLASSIFICATION_ORDER } from '@/components/visual/classification'
 import { platformColor } from '@/components/charts'
 import { useCampaign, type CampaignAd, type CampaignDetailData, type CampaignRow } from '@/features/campaigns'
@@ -136,13 +137,13 @@ export function CampaignDetailPage() {
                 </span>
               )}
             </div>
-            <PipelineFunnel
+            <FunnelBoard
               testId="campaign-detail-funnel"
-              steps={(['leads', 'valid', 'engaged', 'qualified', 'appointments', 'won'] as const).map((key) => ({
+              stages={(['leads', 'valid', 'engaged', 'qualified', 'appointments', 'won'] as const).map((key) => ({
                 key,
                 label: t(`campaigns.stage.${key}`),
                 count: c[key],
-                costPer: c.spend !== null && c[key] > 0 ? money(Math.round(c.spend / c[key])) : null,
+                cost: c.spend !== null && c[key] > 0 ? money(Math.round(c.spend / c[key])) : null,
               }))}
             />
           </CardBody>

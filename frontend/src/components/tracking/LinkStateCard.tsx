@@ -49,6 +49,7 @@ export function LinkStateCard({ link, spark, actions, canEdit, ahead }: { link: 
         <span className="flex min-w-0 flex-col gap-1" data-testid={`link-${link.token}-what`}>
           <span className="flex flex-wrap items-center gap-1">
             <MetricPill label={wa ? t('linkCentre.centre.waClicks') : t('tracking.stat.clicks')} value={formatNumber(link.stats.clicks, i18n.language)} />
+            <MetricPill label={t('linkCentre.centre.allTime')} value={formatNumber(link.stats.leads, i18n.language)} testId={`alltime-${link.token}`} />
             {ahead && <MetricPill tone="good" icon={Trophy} label={t('linkCentre.board.ahead')} value="" testId={`ahead-${link.token}`} />}
             <MetricPill label={t('linkCentre.centre.rate')} value={rate === null ? null : `${rate < 10 ? rate.toFixed(1) : Math.round(rate)}%`} />
           </span>

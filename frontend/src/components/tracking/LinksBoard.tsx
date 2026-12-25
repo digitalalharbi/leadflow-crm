@@ -4,7 +4,7 @@ import { HelpCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { platformColor } from '@/components/charts'
 import { FilterChips, FunnelBoard, Hint, OptionChips, RankedRingBoard, TrendsBoard, ChangePill, pctChange, type FunnelBoardStage, type RankedRow, type TrendRow } from '@/components/boards'
-import { BoardGrid, EmptyState, ErrorState, MetricPill, Skeleton } from '@/components/ui'
+import { EmptyState, ErrorState, MetricPill, Skeleton } from '@/components/ui'
 import { fetchCentre, type CampaignBoardRow, type Channel, type TrackingLink } from '@/features/tracking'
 import { formatMoneyCompact, formatNumber } from '@/lib/format'
 import { funnelStages, leadRate, linkState, needsAction, unknownShare } from '@/lib/linkCentre'
@@ -13,7 +13,8 @@ import { Link } from 'react-router-dom'
 import { WeakestPanel } from './WeakestPanel'
 import { CHANNEL_PLATFORM } from './channels'
 import { CampaignBoard } from './CampaignBoard'
-import { LinkStateCard, type LinkCardActions } from './LinkStateCard'
+import type { LinkCardActions } from './LinkStateCard'
+import { LinkRow } from './LinkRow'
 
 const colorOf = (c: Channel) => (CHANNEL_PLATFORM[c] ? platformColor(CHANNEL_PLATFORM[c]) : platformColor(c))
 
@@ -25,7 +26,9 @@ type StateFilter = '' | 'live' | 'attention' | 'paused'
  * funnel (on the server), the ranking and the cards together, so the number and the list it opens never disagree. Leads no
  * link can claim are drawn apart as "unknown" — never folded into a link, never hidden.
  */
-export function LinksBoard({ links, campaigns, days, canMoney, canEdit, actionsFor, onOpenAnalytics, quick }: {
+const CHANNEL_LABEL = (k: string, t: (key: string, o?: Record<string, unknown>) => string) => t(`tracking.channels.${k}`, { defaultValue: k })
+
+export function LinksBoard({ links, campaigns, days, canMoney, canEdit, actionsFor, onOpenAnalytics, quick, onCreateFor }: {
   links: TrackingLink[]
   campaigns?: CampaignBoardRow[]
   days: number
@@ -34,6 +37,8 @@ export function LinksBoard({ links, campaigns, days, canMoney, canEdit, actionsF
   actionsFor: (link: TrackingLink) => LinkCardActions
   onOpenAnalytics?: (id: string) => void
   quick?: React.ReactNode
+  /** Opens the create flow for one channel: the single action of the "no link" decision card. */
+  onCreateFor?: (channel: string) => void
 }) {
   const { t, i18n } = useTranslation()
   const [channel, setChannel] = useState('')
@@ -82,6 +87,7 @@ export function LinksBoard({ links, campaigns, days, canMoney, canEdit, actionsF
   }))
   const share = c ? unknownShare(c.unknown) : null
   const sparks = c?.sparks ?? {}
+  const unlinked = c?.unknown.sources?.find((x) => !x.has_link && x.platform !== 'unknown')
 
   return (
     <div className="space-y-3" data-testid="links-board">
@@ -120,6 +126,16 @@ export function LinksBoard({ links, campaigns, days, canMoney, canEdit, actionsF
                 <ChangePill change={pctChange(c.unknown.leads, c.unknown.previous)} invert />
                 <Hint text={t('linkCentre.centre.unknownTip')} />
               </div>
+              {unlinked && (
+                <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-[var(--radius-card)] bg-[var(--color-warn-soft,var(--color-surface-2))] p-2" data-testid="no-link-decision">
+                  <span className="min-w-0 truncate text-sm font-semibold" title={t('linkCentre.centre.noLinkSource', { source: unlinked.platform, count: unlinked.leads })}>
+                    {t('linkCentre.centre.noLinkSource', { source: CHANNEL_LABEL(unlinked.platform, t), count: unlinked.leads })}
+                  </span>
+                  {canEdit && onCreateFor && (
+                    <button type="button" className="btn btn-primary btn-sm ms-auto" data-testid="no-link-create" onClick={() => onCreateFor(unlinked.platform)}>{t('linkCentre.centre.createFor')}</button>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </section>
@@ -145,9 +161,9 @@ export function LinksBoard({ links, campaigns, days, canMoney, canEdit, actionsF
       ) : visible.length === 0 ? (
         <EmptyState title={t('linkCentre.centre.noneTitle')} body="" />
       ) : (
-        <BoardGrid min="17rem" testId="link-list">
-          {visible.map((l) => <LinkStateCard key={l.id} link={l} spark={sparks[l.id]} actions={actionsFor(l)} canEdit={canEdit} />)}
-        </BoardGrid>
+        <div className="min-w-0 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-1" data-testid="link-list">
+          {visible.map((l) => <LinkRow key={l.id} link={l} spark={sparks[l.id]} actions={actionsFor(l)} canEdit={canEdit} />)}
+        </div>
       )}
     </div>
   )

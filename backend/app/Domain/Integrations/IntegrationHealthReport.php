@@ -16,6 +16,7 @@ use App\Services\Email\EmailManager;
 use App\Services\Integrations\ApprovedCredentials;
 use App\Services\Integrations\ProviderRegistry;
 use App\Services\Whatsapp\WhatsappManager;
+use App\Support\TenantContext;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
@@ -41,14 +42,15 @@ class IntegrationHealthReport
 
     public const EXTERNALLY_VERIFIED = 'externally_verified';
 
-    /** @var Collection<string,Integration>|null the workspace's integrations, read once per report */
-    private ?Collection $integrations = null;
+    /** @var array<int|string,Collection<string,Integration>> the workspace's integrations, read once per workspace and never shared between two */
+    private array $integrations = [];
 
     private function integration(string $provider): ?Integration
     {
-        $this->integrations ??= Integration::query()->get()->keyBy(fn (Integration $i) => $i->provider instanceof \BackedEnum ? $i->provider->value : (string) $i->provider);
+        $tenant = app(TenantContext::class)->get()?->id ?? 'none';
+        $this->integrations[$tenant] ??= Integration::query()->get()->keyBy(fn (Integration $i) => $i->provider instanceof \BackedEnum ? $i->provider->value : (string) $i->provider);
 
-        return $this->integrations->get($provider);
+        return $this->integrations[$tenant]->get($provider);
     }
 
     /** @return array<int,array<string,mixed>> */

@@ -37,7 +37,7 @@ export function LeadWorkBoard({ leadId, version, appointments, calls, onContact 
   const o = opportunity.data?.template ? opportunity.data : null
   const nextVisit = appointments
     .filter((a) => a.scheduled_at && !a.is_past && a.status !== 'cancelled')
-    .sort((a, b) => String(a.scheduled_at).localeCompare(String(b.scheduled_at)))[0]
+    .toSorted((a, b) => String(a.scheduled_at).localeCompare(String(b.scheduled_at)))[0]
   const openTasks = tasks.data
   const overdue = openTasks?.filter((task) => task.overdue).length ?? 0
   const lastCall = calls[0]

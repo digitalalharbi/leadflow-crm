@@ -2184,7 +2184,7 @@ export default {
   emailCampaigns: {
     title: 'Campaigns', name: 'Campaign name', template: 'Message', who: 'Who', source: 'Source', project: 'Project', delivery: { pending: 'Waiting', sent: 'Sent', delivered: 'Delivered', read: 'Opened', failed: 'Failed' }, save: 'Save as draft', empty: 'No campaigns yet',
     audience: '{{n}} leads', approve: 'Approve and send ({{n}})', cancel: 'Cancel', saved: 'Draft saved.', approved: 'Approved, sending has started.',
-    result: 'Sent {{sent}} · skipped {{skipped}}',
+    result: 'Sent {{sent}} · skipped {{skipped}}', held: 'Held: mail is not sending, retried automatically',
     state: { draft: 'Draft', approved: 'Approved', scheduled: 'Scheduled', sending: 'Sending', done: 'Done', cancelled: 'Cancelled', failed: 'Failed' },
     start: { label: 'Start', now: 'Now', evening: 'Today 6 PM', morning: 'Tomorrow 9 AM', pick: 'Pick a time' },
     approveLater: 'Approve and schedule ({{n}})', cancelSchedule: 'Cancel schedule', scheduledToast: 'Approved. It will start at the time you chose.',
@@ -5364,6 +5364,16 @@ export default {
     poweredBy: 'Powered by Mohtam', notFound: 'Page not found',
   },
   icmd: {
+    sync: {
+      last: 'Last successful read {{when}}', never: 'No read has succeeded yet', rows: '{{n}} records waiting',
+      reason: { read_late: 'The read is late', backoff: 'Paused after repeated failures', read_failed: 'The last read failed', signature_rejected: 'The platform’s notices are being refused (bad signature)', row_failures: 'Some records failed', other: 'The read is not current' },
+    },
+    receive: { none: 'Customer replies to email cannot come back: no mailbox is connected and no inbound address is set' },
+    sendDown: {
+      failed: '{{n}} messages failed and none has gone through since', holds: 'Stopped: {{rules}} automations · {{campaigns}} campaigns',
+      actor: { owner: 'Platform owner to fix', admin: 'Workspace admin to fix', rep: 'Rep to fix' },
+      group: { mail_credentials: 'Mail login is refused', whatsapp_not_connected: 'WhatsApp no longer accepts the connection', other: 'The channel cannot send' },
+    },
     title: 'Connections', channels: 'Channels', channel: 'Channel', reason: 'Reason', groupLabel: 'Channel type', details: 'Details', done: 'Done', awaitingReady: 'Waiting for the platform to be ready',
     noneInFilter: 'No channels match', syncDone: 'Fetched {{fetched}} · new {{created}} · duplicate {{duplicates}} · failed {{failed}}',
     tab: { channels: 'Channels', attribution: 'Attribution quality', feedback: 'Results to platforms' },

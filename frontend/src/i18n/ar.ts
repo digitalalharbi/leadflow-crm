@@ -2351,7 +2351,7 @@ export default {
   emailCampaigns: {
     title: 'الحملات', name: 'اسم الحملة', template: 'الرسالة', who: 'لمن', source: 'المصدر', project: 'المشروع', delivery: { pending: 'بالانتظار', sent: 'أُرسلت', delivered: 'وصلت', read: 'فُتحت', failed: 'فشلت' }, save: 'حفظ كمسودة', empty: 'ما فيه حملات بعد',
     audience: '{{n}} عميل', approve: 'اعتماد وإرسال ({{n}})', cancel: 'إلغاء', saved: 'حُفظت المسودة.', approved: 'اعتُمدت وبدأ الإرسال.',
-    result: 'أُرسل {{sent}} · تخطّى {{skipped}}',
+    result: 'أُرسل {{sent}} · تخطّى {{skipped}}', held: 'موقوفة: البريد ما يرسل، تعاد تلقائيًا',
     state: { draft: 'مسودة', approved: 'معتمدة', scheduled: 'مجدولة', sending: 'يُرسل', done: 'اكتملت', cancelled: 'ملغاة', failed: 'تعثّرت' },
     start: { label: 'البدء', now: 'الحين', evening: 'اليوم ٦ مساءً', morning: 'بكرة ٩ صباحاً', pick: 'وقت ثاني' },
     approveLater: 'اعتماد وجدولة ({{n}})', cancelSchedule: 'إلغاء الجدولة', scheduledToast: 'اعتُمدت وبتبدأ بالوقت اللي اخترته.',
@@ -5770,6 +5770,16 @@ export default {
     poweredBy: 'مدعوم بواسطة مهتم', notFound: 'الصفحة غير موجودة',
   },
   icmd: {
+    sync: {
+      last: 'آخر قراءة ناجحة {{when}}', never: 'ما نجحت أي قراءة بعد', rows: '{{n}} سجل ينتظر معالجة',
+      reason: { read_late: 'القراءة متأخرة', backoff: 'متوقف مؤقتًا بعد فشل متكرر', read_failed: 'آخر قراءة فشلت', signature_rejected: 'المنصة تُرفض إشعاراتها (توقيع غير صحيح)', row_failures: 'بعض السجلات فشلت', other: 'القراءة غير محدّثة' },
+    },
+    receive: { none: 'ردود العملاء على البريد ما ترجع للنظام: لا صندوق مربوط ولا عنوان استقبال' },
+    sendDown: {
+      failed: 'فشلت {{n}} رسائل ولا وحدة نجحت بعدها', holds: 'موقوف: {{rules}} أتمتة · {{campaigns}} حملة',
+      actor: { owner: 'على مالك المنصة', admin: 'على مدير المساحة', rep: 'على المندوب' },
+      group: { mail_credentials: 'البريد يرفض الدخول', whatsapp_not_connected: 'واتساب ما عاد يقبل الربط', other: 'القناة ما تُرسل' },
+    },
     title: 'مركز الربط', channels: 'القنوات', channel: 'القناة', reason: 'السبب', groupLabel: 'نوع القناة', details: 'التفاصيل', done: 'تم', awaitingReady: 'ينتظر جاهزية المنصة',
     noneInFilter: 'ما فيه قنوات بهالتصفية', syncDone: 'جاء {{fetched}} · جديد {{created}} · مكرر {{duplicates}} · فشل {{failed}}',
     tab: { channels: 'القنوات', attribution: 'جودة الإسناد', feedback: 'رجوع النتائج للمنصات' },

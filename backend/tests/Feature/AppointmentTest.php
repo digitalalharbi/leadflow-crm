@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Appointment;
 use App\Models\Lead;
+use App\Models\Reservation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -160,5 +161,69 @@ class AppointmentTest extends TestCase
         $this->actingAs($this->t['admin'])
             ->patchJson("/api/v1/appointments/{$theirs->uuid}", ['status' => 'cancelled'])
             ->assertNotFound();
+    }
+
+    private function visit(Lead $lead, array $attributes): Appointment
+    {
+        return $this->asTenant($this->t['tenant'], function () use ($lead, $attributes) {
+            $visit = new Appointment(['lead_id' => $lead->id, 'status' => 'requested', 'source' => 'customer', 'duration_minutes' => 60]);
+            $visit->forceFill($attributes)->save();
+
+            return $visit;
+        });
+    }
+
+    public function test_the_summary_counts_every_visit_and_ranks_what_needs_someone_first(): void
+    {
+        $lead = $this->lead();
+        // 130 visits: more than any page loads. 3 of them are the ones that need somebody.
+        for ($i = 0; $i < 127; $i++) {
+            $this->visit($lead, ['status' => 'confirmed', 'scheduled_at' => now()->addDays(3), 'requested_at' => now()->subDays(2)]);
+        }
+        $this->visit($lead, ['status' => 'requested', 'requested_at' => now()->subDays(3)]);
+        $this->visit($lead, ['status' => 'completed', 'scheduled_at' => now()->subDays(3), 'completed_at' => now()->subDays(2), 'requested_at' => now()->subDays(5)]);
+        $this->visit($lead, ['status' => 'no_show', 'scheduled_at' => now()->subDay(), 'no_show_at' => now()->subDay(), 'requested_at' => now()->subDays(5)]);
+
+        $data = $this->actingAs($this->t['admin'])->getJson('/api/v1/appointments/summary')->assertOk()->json('data');
+
+        $this->assertSame(127, $data['buckets']['upcoming']);
+        $this->assertSame(1, $data['buckets']['requested']);
+        $this->assertSame(1, $data['buckets']['needs_result']);
+        $this->assertSame(1, $data['buckets']['no_show']);
+        $this->assertSame(130, $data['funnel']['asked']);
+        $this->assertSame(50, $data['no_show_rate']);
+        $this->assertSame(['open' => 0, 'expiring' => 0], $data['holds']);
+        $this->assertSame(3, $data['attention_total']);
+        $this->assertSame(['unanswered', 'no_result', 'missed'], array_column($data['attention'], 'kind'));
+    }
+
+    public function test_the_summary_of_another_workspace_counts_nothing_of_this_one(): void
+    {
+        $this->visit($this->lead(), ['status' => 'requested', 'requested_at' => now()->subDays(3)]);
+        $other = $this->provisionTenant('Other Co');
+
+        $data = $this->actingAs($other['admin'])->getJson('/api/v1/appointments/summary')->assertOk()->json('data');
+
+        $this->assertSame(0, $data['buckets']['requested']);
+        $this->assertSame(0, $data['attention_total']);
+        $this->assertSame([], $data['attention']);
+        $this->assertSame(0, $data['holds']['open']);
+    }
+
+    public function test_the_summary_counts_holds_that_lapse_within_a_day_and_not_another_workspaces(): void
+    {
+        $lead = $this->lead();
+        $this->asTenant($this->t['tenant'], function () use ($lead) {
+            foreach ([['pending', now()->addHours(5)], ['pending', now()->addDays(3)], ['confirmed', now()->addHours(2)], ['cancelled', now()->addHours(2)]] as [$status, $expires]) {
+                $r = new Reservation(['lead_id' => $lead->id, 'status' => $status]);
+                $r->forceFill(['expires_at' => $expires, 'reserved_at' => now()->subDay()])->save();
+            }
+        });
+
+        $mine = $this->actingAs($this->t['admin'])->getJson('/api/v1/appointments/summary')->assertOk()->json('data.holds');
+        $other = $this->actingAs($this->provisionTenant('Else Co')['admin'])->getJson('/api/v1/appointments/summary')->assertOk()->json('data.holds');
+
+        $this->assertSame(['open' => 3, 'expiring' => 1], $mine);
+        $this->assertSame(['open' => 0, 'expiring' => 0], $other);
     }
 }

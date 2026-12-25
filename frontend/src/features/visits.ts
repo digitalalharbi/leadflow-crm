@@ -97,3 +97,22 @@ export interface CalendarVisit { id: string; at: string | null; status: VisitSta
 export function fetchVisitsCalendar(from: string, to: string, assignee = '') {
   return apiGet<{ visits: CalendarVisit[]; truncated: boolean }>('/appointments/calendar', { from, to, assignee: assignee || undefined })
 }
+
+/** The kinds of visit that need a person first, in the order the server ranks them. */
+export type VisitAttentionKind = 'unanswered' | 'no_result' | 'past_unclosed' | 'missed'
+
+export interface VisitsSummary {
+  /** Units held for a customer: all open ones, and the pending ones that lapse within a day. */
+  holds?: { open: number; expiring: number }
+  buckets: Record<VisitBucket, number>
+  funnel: { asked: number; booked: number; held: number; reservation: number }
+  /** Missed / (held + missed) over 90 days, counted on the server. Null when nothing was measured. */
+  no_show_rate: number | null
+  attention_total: number
+  attention: Array<{ id: string; kind: VisitAttentionKind; hours: number; lead: { id: string; name: string } | null }>
+}
+
+/** Counted by the server over every visit this person may see, not over the loaded page. */
+export function fetchVisitsSummary() {
+  return apiGet<VisitsSummary>('/appointments/summary')
+}

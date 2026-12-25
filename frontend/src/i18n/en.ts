@@ -315,6 +315,7 @@ export default {
     noUnit: 'No unit chosen',
     noTime: 'Asked {{when}} — no time yet',
     rescheduled_one: 'Moved once', rescheduled_other: 'Moved {{count}} times',
+    now: { resPending: 'Confirm or extend', resConfirmed: 'Complete the sale', holdsTitle: 'Holds about to lapse', holdsWhat: 'Lapse within a day', holdsDo: 'Confirm or extend before they release', ready: 'Ready', title: 'Needs someone now', all: 'Show all', unanswered: 'Request, no answer', past_unclosed: 'Time passed, not closed', no_result: 'Done, no result', missed: 'No-show', hours: '{{count}}h ago', days: '{{count}}d ago', doUnanswered: 'Agree a time', doPast: 'Record what happened', doNoResult: 'Record the result', doMissed: 'Rebook or close', noShowRate: 'No-show rate', funnel: { asked: 'Asked', booked: 'Booked', held: 'Held', reservation: 'Became a hold' } },
     holdLapsed: 'Hold lapsed',
     holdLeftDays: '{{count}} d left',
     holdLeftHours: '{{count}} h left',
@@ -1813,6 +1814,7 @@ export default {
   },
 
   taskBoard: {
+    now: { oldest: 'Longest late', oldestWhat: 'Waiting for', oldestDo: 'Start with it', noneLate: 'Nothing late', hours: '{{count}}h', days: '{{count}}d', hot: 'Hot and late', hotWhat: 'Ready to decide', hotDo: 'Call them first', hotNone: 'None', openLate: 'Open late', done: 'Done this week', doneWhat: 'Last 7 days', doneDo: 'Keep going', onTime: 'On time', onTimeWhat: 'Of what was done', onTimeNone: 'Nothing to measure', onTimeGood: 'Great', onTimeDo: 'Move sooner' },
     assign: 'Assign to',
     assignedMsg: 'Task assigned',
     decision: { overdue: 'Close it now', today: 'Finish it today', upcoming: 'Get ready' },
@@ -2600,6 +2602,7 @@ export default {
     },
   },
   pipelineBoard: {
+    decide: { open: 'Open the list', valueWhat: '{{count}} open deals', valueDo: 'Chase the biggest first', valueMissing: 'Enter deal values', hotWhat: 'Ready to decide', hotDo: 'Call them now', stalledWhat: 'No move in {{count}} days', stalledDo: 'Bring them back', stalledNone: 'Nothing stuck', responseWhat: 'Average first reply', responseSlow: 'Reply faster', responseOk: 'Good speed', winWhat: 'Of {{count}} closed as won', winDo: 'Compare sources', leak: 'Biggest leak', leakWhat: 'Lost before “{{stage}}”', leakDo: 'Open the step before it' },
     openValue: 'Pipeline value',
     hot: 'Hot',
     stalled: 'Stalled',

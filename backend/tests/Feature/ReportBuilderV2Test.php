@@ -164,7 +164,7 @@ class ReportBuilderV2Test extends TestCase
         });
 
         // Last, because a visit or a reservation moves the level on its own.
-        DB::table('leads')->where('id', $hot->id)->update(['interest_level' => 'hot', 'interest_level_changed_at' => now()->subHours(2), 'needs_human_reason' => 'asked']);
+        DB::table('leads')->where('id', $hot->id)->update(['interest_level' => 'hot', 'interest_level_changed_at' => now()->subHours(2), 'needs_human_reason' => 'asked', 'automation_state' => 'handed_off', 'handed_off_at' => now()->subHour()]);
 
         $share = $this->make(['template' => 'client', 'layout' => $this->layout(['interested', 'qualification', 'visits', 'reservations', 'automation', 'attribution', 'tracking_health'])]);
         $data = $this->open($share)->assertOk()->json('data');

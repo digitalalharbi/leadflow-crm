@@ -3,6 +3,7 @@
 namespace App\Domain\Campaigns;
 
 use App\Domain\Agents\CreativeAgent;
+use App\Domain\Analytics\LeadFunnel;
 use App\Models\Ad;
 use App\Models\CreativeDraft;
 use App\Models\Lead;
@@ -45,10 +46,8 @@ final class CreativePerformance
 
         $crm = Lead::query()->whereIn('ad_ref_id', $ids)
             ->whereBetween('created_at', [$from->startOfDay(), $to->endOfDay()])
-            ->selectRaw("ad_ref_id, count(*) as leads,
-                count(*) filter (where qualification_status = 'qualified' or status in ('qualified', 'appointment', 'negotiation', 'won')) as qualified,
-                count(*) filter (where status = 'won') as won,
-                coalesce(sum(deal_value_minor), 0) as revenue_minor")
+            // "qualified" and "won" come from the funnel's own conditions, so an ad's row equals the funnel's.
+            ->selectRaw('ad_ref_id, '.LeadFunnel::aggregateSelect(['leads', 'qualified', 'won']).', coalesce(sum(deal_value_minor), 0) as revenue_minor')
             ->groupBy('ad_ref_id')->get()->keyBy('ad_ref_id');
 
         $fatigue = $this->creative->adStats($to);

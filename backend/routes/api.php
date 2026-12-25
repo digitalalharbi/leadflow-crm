@@ -90,6 +90,7 @@ use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\NotificationPreferenceController;
 use App\Http\Controllers\Api\V1\PartnerController;
 use App\Http\Controllers\Api\V1\PipelineController;
+use App\Http\Controllers\Api\V1\SalesGoalController;
 use App\Http\Controllers\Api\V1\Platform\ImpersonationController;
 use App\Http\Controllers\Api\V1\Platform\PlatformAuthController;
 use App\Http\Controllers\Api\V1\ProjectAcquisitionController;
@@ -529,6 +530,9 @@ Route::prefix('v1')->group(function () {
             Route::get('/pipeline/forecast', [PipelineController::class, 'forecast']);
             Route::get('/pipeline/win-loss', [PipelineController::class, 'winLoss']);
             Route::put('/pipeline/stage-probabilities', [PipelineController::class, 'setProbabilities']);
+            Route::get('/sales/goals', [SalesGoalController::class, 'index']);
+            Route::put('/sales/goals', [SalesGoalController::class, 'update']);
+            Route::delete('/sales/goals/{uuid}', [SalesGoalController::class, 'destroy'])->whereUuid('uuid');
             Route::put('/pipeline/leads/{uuid}/value', [PipelineController::class, 'setValue']);
 
             // Follow-ups

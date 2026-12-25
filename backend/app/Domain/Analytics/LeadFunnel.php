@@ -59,7 +59,11 @@ class LeadFunnel
         $interested = "(leads.interest_level in ({$levels}) or {$booked})";
         $qualified = "(leads.qualification_status = 'qualified' or leads.status in ('qualified','appointment','negotiation','won') or {$interested})";
 
-        return compact('qualified', 'interested', 'visit', 'reservation', 'won', 'booked');
+        // An opportunity: reached Qualified or anything past it, and not lost. The one definition every cost,
+        // forecast and list of opportunities reads; `?funnel=opportunity` opens exactly the people it counts.
+        $opportunity = "({$qualified} and leads.status <> 'lost')";
+
+        return compact('qualified', 'interested', 'visit', 'reservation', 'won', 'booked', 'opportunity');
     }
 
     /**

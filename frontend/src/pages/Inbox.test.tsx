@@ -1,3 +1,4 @@
+import i18n from '@/i18n'
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -80,7 +81,7 @@ describe('Inbox', () => {
     expect(screen.getByTestId('centre-count-approvals')).toHaveTextContent('2')
     expect(screen.getByTestId('centre-open-waiting')).toHaveAttribute('href', '/inbox?show=awaiting')
     expect(screen.queryByTestId('centre-card-failed')).toBeNull()
-    expect(screen.getByTestId('centre-fine')).toHaveAttribute('data-tone', 'good')
+    expect(screen.getByTestId('centre-fine')).toHaveTextContent(i18n.t('centre.card.failed'))
     expect(screen.getByTestId('rule-window')).toBeTruthy()
     await userEvent.click(screen.getByTestId('inbox-item'))
     await waitFor(() => expect(post).toHaveBeenCalledWith('/inbox/l1/state', { action: 'read' }))

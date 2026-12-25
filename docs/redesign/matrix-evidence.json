@@ -151,11 +151,11 @@
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/leads": {
-    "pr": "#609 مدموج؛ الحارات على BoardCard في PR هذا الفرع",
+    "pr": "#609 مدموج؛ قائمة العملاء على SmartTable (صف 40) مكدّسة على #723 في PR هذا الفرع",
     "beforeAfter": "docs/redesign/sales/before-leads-* / after-leads-*",
     "interaction": "LeadsBoard.test.tsx (الحارة بطاقة، aria-pressed للقائمة المقروءة، العدد = طول القائمة من /leads/segments)؛ ResponseTimeConsistencyTest: وسيط زمن الاستجابة واحد للوحة والمراحل، وبطاقة «متواصَل معه» في القمع تفتح القائمة نفسها (funnel=contacted)",
     "viewports": "لقطة واحدة فقط لكل جانب؛ لم تُلتقط بقية المقاسات",
-    "gaps": "لا KpiCard في /leads أصلًا (كان رأي M10 قديمًا)؛ لقطات 320/390 بعد: عائق القفل المشترك",
+    "gaps": "موضع القائمة (فلاتر+بحث+تمرير) يعود عند الرجوع فقط (POP) ويُفقد عند زيارة جديدة عمدًا؛ مواصفات e2e تعتمد testids القديمة (lead-row, lead-score, lead-row-stage…) أُبقي معظمها ولم تُشغَّل محليًا؛ لقطات المقاسات لم تُلتقط بعد",
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/dashboard": {

@@ -99,7 +99,9 @@ export function DecisionMetricsSection({ ctx }: { ctx: Ctx }) {
 }
 
 /** What is on the desk now: one card per decision, each opening the Leads list under the same rule. */
-export function ActionCards({ inventory }: { inventory: Record<string, number> }) {
+export function ActionCards({ inventory, scope }: { inventory: Record<string, number>; scope?: { project_id?: string; platform?: string } }) {
+  // The count follows the project and platform on screen, so the list it opens must carry them, or the two numbers differ.
+  const extra = `${scope?.project_id ? `&project_id=${encodeURIComponent(scope.project_id)}` : ''}${scope?.platform ? `&platform[]=${encodeURIComponent(scope.platform)}` : ''}`
   const { t, i18n } = useTranslation()
   const keys = Object.keys(OPENS).filter((k) => k in inventory)
 
@@ -112,7 +114,7 @@ export function ActionCards({ inventory }: { inventory: Record<string, number> }
         const n = inventory[key]
 
         return (
-          <Link key={key} to={`/leads?view=${OPENS[key]}`} data-testid={`decision-action-${key}`}
+          <Link key={key} to={`/leads?view=${OPENS[key]}${extra}`} data-testid={`decision-action-${key}`}
             className={`pressable flex min-w-0 items-center gap-2 rounded-xl px-3 py-2 ${n > 0 ? TONE_CLASS[INVENTORY_TONE[key]] : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-subtle)]'}`}>
             <Icon className="size-4 shrink-0" aria-hidden />
             <span className="min-w-0 truncate text-[0.8125rem] font-semibold" title={t(`decision.inventory.${key}`)}>{t(`decision.inventory.${key}`)}</span>
@@ -172,7 +174,7 @@ function RankedBreakdown({ rows, level, currency, testId }: { rows: DecisionRow[
   )
 }
 
-function AttributionGap({ problems }: { problems: NonNullable<DecisionPayload['attribution_problems']> }) {
+function AttributionGap({ problems, period }: { problems: NonNullable<DecisionPayload['attribution_problems']>; period?: { from: string; to: string } }) {
   const { t, i18n } = useTranslation()
 
   if (problems.length === 0) return null
@@ -181,7 +183,7 @@ function AttributionGap({ problems }: { problems: NonNullable<DecisionPayload['a
     <div className="space-y-1.5" data-testid="decision-problems">
       <h3 className="t-card-title flex items-center gap-1"><AlertTriangle className="size-4 text-[var(--color-danger)]" aria-hidden />{t('decision.problems')}</h3>
       {problems.map((p) => (
-        <Link key={p.platform} to={`/leads?platform=${p.platform}`} className="pressable flex min-w-0 items-center gap-2 rounded-xl bg-[var(--color-chrome-fill)] px-3 py-2">
+        <Link key={p.platform} to={`/leads?platform[]=${p.platform}${period ? `&date_from=${period.from.slice(0, 10)}&date_to=${period.to.slice(0, 10)}` : ''}`} className="pressable flex min-w-0 items-center gap-2 rounded-xl bg-[var(--color-chrome-fill)] px-3 py-2">
           <span className="size-2.5 shrink-0 rounded-full" style={{ background: platformColor(p.platform) }} aria-hidden />
           <span className="min-w-0 truncate text-[0.875rem] font-semibold">{t(`platforms.${p.platform}`, { defaultValue: p.platform })}</span>
           <span className="ms-auto shrink-0 text-[0.875rem] font-bold tabular-nums text-[var(--color-danger)]" dir="ltr">{formatNumber(p.missing, i18n.language)} / {formatNumber(p.leads, i18n.language)}</span>
@@ -191,19 +193,19 @@ function AttributionGap({ problems }: { problems: NonNullable<DecisionPayload['a
   )
 }
 
-function CommandBoard({ d }: { d: DecisionPayload }) {
+function CommandBoard({ d, scope }: { d: DecisionPayload; scope?: { project_id?: string; platform?: string } }) {
   const { t } = useTranslation()
   const currency = d.meta.currency
 
   return (
     <div className="space-y-3" data-testid="decision-command">
       <DecisionKpis data={d} series={d.series} currency={currency} keys={['attempt_coverage', 'contact_rate', 'qualification_rate', 'attribution_coverage', 'cpl', 'cost_per_qualified', 'cost_per_sale', 'roas']} />
-      {d.inventory && <ActionCards inventory={d.inventory} />}
+      {d.inventory && <ActionCards inventory={d.inventory} scope={scope} />}
       <div className="grid min-w-0 gap-3 lg:grid-cols-2">
         {d.funnel && <Funnel funnel={d.funnel} />}
         {d.sources && <RankedBreakdown rows={d.sources} level="platform" currency={currency} testId="decision-sources" />}
       </div>
-      {d.attribution_problems && <AttributionGap problems={d.attribution_problems} />}
+      {d.attribution_problems && <AttributionGap problems={d.attribution_problems} period={d.meta} />}
       <p className="t-caption flex items-center gap-1"><ShieldCheck className="size-3.5" aria-hidden />{d.meta.from} → {d.meta.to}<Hint text={t('decision.cohortHint', { tz: d.meta.timezone, model: t(`decision.model.${d.meta.model}`) })} /></p>
     </div>
   )
@@ -221,7 +223,7 @@ function MarketingBoard({ d, level, onLevel }: { d: DecisionPayload; level: Deci
   )
 }
 
-function SalesBoard({ d }: { d: DecisionPayload }) {
+function SalesBoard({ d, scope }: { d: DecisionPayload; scope?: { project_id?: string; platform?: string } }) {
   const { t } = useTranslation()
   const fmt = useDecisionFormat(d.meta.currency)
   const loss: RankedRow[] = (d.loss_reasons?.rows ?? []).map((r, i) => ({ key: r.key, label: r.label ?? t('decision.unspecified'), color: ['#ef4444', '#f59e0b', '#8b5cf6', '#0ea5e9', '#14b8a6'][i % 5], values: { count: r.count } }))
@@ -233,7 +235,7 @@ function SalesBoard({ d }: { d: DecisionPayload }) {
         {d.funnel && <Funnel funnel={d.funnel} />}
         {loss.length > 0 && <RankedRingBoard testId="decision-loss" rows={loss} metrics={[{ key: 'count', label: t('decision.lost'), format: fmt.num, additive: true }]} />}
       </div>
-      {d.inventory && <ActionCards inventory={d.inventory} />}
+      {d.inventory && <ActionCards inventory={d.inventory} scope={scope} />}
     </div>
   )
 }
@@ -285,7 +287,7 @@ function HealthBoard({ d }: { d: DecisionPayload }) {
       </div>
       <div className="grid min-w-0 gap-3 lg:grid-cols-2">
         <RankedRingBoard testId="decision-origins" rows={origins} metrics={[{ key: 'count', label: t('decision.metric.leads'), format: fmt.num, additive: true }]} />
-        <AttributionGap problems={h?.problems ?? []} />
+        <AttributionGap problems={h?.problems ?? []} period={d.meta} />
       </div>
       <Link to="/integrations" className="t-caption underline">{t('decision.health.syncLink')}</Link>
     </div>
@@ -305,9 +307,9 @@ export function DecisionSurfaceView({ surface, filters }: { surface: DecisionSur
 
   return (
     <>
-      {surface === 'command' && <CommandBoard d={d} />}
+      {surface === 'command' && <CommandBoard d={d} scope={filters} />}
       {surface === 'marketing' && <MarketingBoard d={d} level={level} onLevel={setLevel} />}
-      {surface === 'sales' && <SalesBoard d={d} />}
+      {surface === 'sales' && <SalesBoard d={d} scope={filters} />}
       {surface === 'team' && <TeamBoardDecision d={d} />}
       {surface === 'whatsapp' && <WhatsappBoard d={d} />}
       {surface === 'health' && <HealthBoard d={d} />}

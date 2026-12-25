@@ -4180,7 +4180,7 @@ export default {
     },
     title: 'Inbox',
     show_awaiting: 'Waiting for us',
-    project: 'Project', allProjects: 'All projects', period: 'Period', lastDays: 'Last {{n}} days', anyTime: 'Any time',
+    project: 'Project', allProjects: 'All projects', owner: 'Owner', allOwners: 'Whole team', period: 'Period', lastDays: 'Last {{n}} days', anyTime: 'Any time',
     show_late: 'We are late',
     show_all: 'All',
     channel_all: 'All channels',

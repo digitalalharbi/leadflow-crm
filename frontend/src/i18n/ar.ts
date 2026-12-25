@@ -4489,7 +4489,7 @@ export default {
     },
     title: 'صندوق الرسائل',
     show_awaiting: 'بانتظار ردّنا',
-    project: 'المشروع', allProjects: 'كل المشاريع', period: 'المدة', lastDays: 'آخر {{n}} يوم', anyTime: 'كل المدة',
+    project: 'المشروع', allProjects: 'كل المشاريع', owner: 'المسؤول', allOwners: 'كل الفريق', period: 'المدة', lastDays: 'آخر {{n}} يوم', anyTime: 'كل المدة',
     show_late: 'تأخرنا عليهم',
     show_all: 'الكل',
     channel_all: 'كل القنوات',

@@ -71,11 +71,10 @@
     "gaps": "لقطات الأدراج بردود تجريبية للحالات التي لا تنتجها بيانات الاختبار؛ لا تتبع لنطاقات OAuth فلا سبب «صلاحية ناقصة»؛ لا CI e2e على #642؛ لا دليل حي"
   },
   "/data-quality": {
-    "pr": "#603 merged",
-    "beforeAfter": "docs/redesign/radical-integrations/before-data-quality-*.png / after-data-quality-*.png (390, 1440, 320 dark, 768 dark LTR)",
-    "interaction": "DataQuality (لوحات بشرائح، ربط بالقوائم)",
-    "viewports": "320 و390 و768 و1440، فيض أفقي 0",
-    "gaps": "لا دليل حي"
+    "pr": "—",
+    "owner": "مسار المبيعات (radical-sales)",
+    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
+    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
   },
   "/login": {
     "pr": "#641 open",
@@ -186,7 +185,8 @@
     "viewports": "390/1440",
     "gaps": "IMPLEMENTED_NOT_VERIFIED",
     "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)",
-    "states": "M4States.test.tsx (تحميل/فراغ/خطأ/رقم من تسع خانات للشركاء والمشاريع والشركات)"
+    "states": "M4States.test.tsx (تحميل/فراغ/خطأ/رقم من تسع خانات للشركاء والمشاريع والشركات)",
+    "legacy": "LegacyWorkspace.test.tsx: مشروع قديم بلا حقول عقار ولا مقاييس يظهر «—» بلا أصفار مخترعة؛ تبويبات العملاء والنشاط والمصادر الفارغة حالة فراغ حقيقية. قراءة فقط، لا زرع في نصل/رواق"
   },
   "/projects/:id": {
     "pr": "#625, #633, #641-free slice f",
@@ -195,7 +195,8 @@
     "viewports": "320/390/768/1440 للتطوير، فيض أفقي 0",
     "gaps": "كل التبويبات الـ13 على بطاقات مشتركة ولقطاتها 320/390/768/1440؛ لا لقطات «قبل» مقترنة؛ IMPLEMENTED_NOT_VERIFIED",
     "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)",
-    "contracts": "«التعاقدات» ليست شاشة: لا مسار في الراوتر ولا في المواصفة؛ 'عقد' فئة ملف داخل تبويب الملفات فقط"
+    "contracts": "«التعاقدات» ليست شاشة: لا مسار في الراوتر ولا في المواصفة؛ 'عقد' فئة ملف داخل تبويب الملفات فقط",
+    "legacy": "LegacyWorkspace.test.tsx: مشروع قديم بلا حقول عقار ولا مقاييس يظهر «—» بلا أصفار مخترعة؛ تبويبات العملاء والنشاط والمصادر الفارغة حالة فراغ حقيقية. قراءة فقط، لا زرع في نصل/رواق"
   },
   "/companies": {
     "pr": "#623 merged",

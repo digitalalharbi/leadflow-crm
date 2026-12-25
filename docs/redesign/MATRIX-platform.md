@@ -42,3 +42,17 @@ All routes are for the platform owner (`EnsureSuperAdmin`; a company user gets 4
 E2E: the last finished End-to-end run (main, 51672814865, before this work) had no failing platform spec; its failures were `campaigns.spec.ts:48`, `connect-sources.spec.ts`, `cross/critical.spec.ts` and the workspace `route-sweep` specs (not this lane). Specs that drive platform screens (`saas.spec.ts` support entry, `platform-console.spec.ts` entitlements form, `tenant-onboarding.spec.ts`) use test ids that are unchanged.
 
 Playwright for the platform specs was not run locally: free memory stayed near 2 GB with other agents running, so the browser suite is left to CI (it does not run on feature PRs, only on develop, release PRs and main).
+
+## Section 3A of MOHTAM_RADICAL_PRODUCT_DESIGN.md, line by line (owner console)
+
+| Spec line | Built | Open |
+|---|---|---|
+| Service readiness: ready / blocked / degraded, linked companies, last failure and its impact, fix links; ad apps, AI, mail, system alerts, WhatsApp/WSLA, queues, webhooks | ServiceCentre cards worst first with state ribbon and fix link (#594); queues board (#599) | webhook signals and platform sending status are not on the same board; last-failure impact is a class, not a sentence |
+| App catalogue as cards with a drawer: fixed logo, state, official permissions, last check, workspace count, activation path; drawer with readable ids, write-only secrets, copyable callback, checklist, rotation, audit | PlatformApps cards and drawer (#594) | not re-read against this list in this pass; rotation and audit entries in the drawer were not re-verified |
+| Service health: sync time, token expiry, error rate, queue size, rejected-signature signals, platform sending status; test separate from real | ServiceHealthController: live vs sandbox counts, last sync, error rate, failure class (sign-in, rate, network, other) (#599) | token expiry is not tracked; rejected-signature counts and platform sending status are not in the endpoint; queue size is on the queues board, not here |
+| Consumption and plans: AI limit and real use, calls or tokens versus spend, company quotas, access rules; owner-editable with audit and confirm | UsageBoard ring and ranking by calls or tokens, plan quota sheet with confirm (#594), plans sheet (#599), access matrix (#599) | the board does not explain call/token limit versus spend limit in words (it is two pills); spend limit is not shown |
+| Organisations, plans, access, filterable audit, no tenant leakage | OrganizationsBoard, company page with folds (#588, #643, #651), audit chips and search (#594); EnsureSuperAdmin answers 404 to a company user | none known |
+
+Screenshots at 320, 390 and 768 (Arabic, light) exist for all eleven sections and the company page.
+
+E2E diagnosis (no CI log was available: the E2E job of run 51721415230 was still running and run logs were not downloadable). Locally, platform-console "each tenant shows its subscription" failed twice on the card `tenant-row-e2e-alpha` not appearing within 10 s while the beta card and the search specs passed; saas had three failures not analysed. The board endpoint returns every tenant ordered by name, so a missing card is more likely a slow first load on a busy machine than a code defect, but that is not proven. Next step: read the finished E2E job of that run for these two specs.

@@ -7,7 +7,7 @@ import { ChannelStateStrip } from '@/components/whatsapp/ChannelStateStrip'
 import { WhatsappReviewQueue } from '@/components/whatsapp/WhatsappReviewQueue'
 import { WhatsappTemplateGallery } from '@/components/whatsapp/WhatsappTemplateGallery'
 import { WhatsappTemplatesPanel } from '@/components/whatsapp/WhatsappTemplatesPanel'
-import { BoardCard, BoardGrid, Skeleton } from '@/components/ui'
+import { BoardCard, BoardGrid, Skeleton, buttonClasses } from '@/components/ui'
 import { fetchChannels } from '@/features/communications'
 import { fetchWhatsappSettings } from '@/features/conversations'
 import { ApiError } from '@/lib/api'
@@ -39,7 +39,7 @@ export function WhatsappCentre() {
           title={t('waCentre.connect.title')}
           what={t('waCentre.connect.what')}
           decision={t('waCentre.connect.decision')}
-          foot={<Link to="/integrations" className="btn btn-primary btn-sm" data-testid="wa-connect-open">{t('waCentre.connect.open')}</Link>}
+          foot={<Link to="/integrations" className={buttonClasses('primary', 'sm')} data-testid="wa-connect-open">{t('waCentre.connect.open')}</Link>}
         />
       ) : (
         <section className="min-w-0 rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3" data-testid="wa-state">

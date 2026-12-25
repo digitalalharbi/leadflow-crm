@@ -1,10 +1,10 @@
 {
   "/automation": {
     "pr": "#595 merged",
-    "beforeAfter": "docs/redesign/automation-settings/before-automation-*.png / after-automation-*.png (390, 1440)",
+    "beforeAfter": "docs/redesign/automation-settings/before-editor-*.png / after-editor-*[-dark].png (390, 1440, 320، فاتح وداكن) للمحرر Sheet",
     "interaction": "AutomationBoard.test.tsx (drill, change pills, chart chips, period)",
     "viewports": "390 و1440، فيض أفقي 0",
-    "gaps": "محرر القاعدة بخطوات (#615)؛ لم تُشغَّل e2e محليًا"
+    "gaps": "e2e لم تُشغَّل محليًا"
   },
   "/automation#history": {
     "pr": "#611 open",
@@ -28,19 +28,22 @@
     "gaps": "بطاقات التنبيهات والأمان لم تُعد بناءها"
   },
   "/connect/authorize": {
-    "pr": "#613 open",
+    "pr": "#613 merged",
     "interaction": "ConnectAssistant.test.tsx",
-    "gaps": "لا لقطات قبل/بعد: تحتاج عميل OAuth حقيقيًا"
+    "gaps": "مع استجابة OAuth مُحاكاة (لا عميل حقيقي)",
+    "beforeAfter": "docs/redesign/automation-settings/before-connect-*.png / after-connect-*[-dark].png (390, 1440, 320، فاتح وداكن)"
   },
   "/agents": {
-    "pr": "#616 open",
+    "pr": "#616 merged",
     "interaction": "agents.spec.ts معرّفاتها محفوظة (لم تُشغَّل محليًا)",
-    "gaps": "لا لقطات قبل/بعد بعد"
+    "gaps": "قبل عند 390 و1440 فقط؛ LTR لم يُلتقط",
+    "beforeAfter": "docs/redesign/automation-settings/before-agents-*.png / after-agents-*[-dark].png (390, 1440, 320، فاتح وداكن)"
   },
   "/access#roles": {
-    "pr": "#618 open",
+    "pr": "#618 merged",
     "interaction": "RoleCard.test.tsx",
-    "gaps": "لا لقطات قبل/بعد بعد"
+    "gaps": "قبل عند 390 و1440 فقط؛ LTR لم يُلتقط",
+    "beforeAfter": "docs/redesign/automation-settings/before-roles-*.png / after-roles-*[-dark].png (390, 1440, 320، فاتح وداكن)"
   },
   "/login": {
     "pr": "#641 open",
@@ -222,16 +225,18 @@
     "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
   },
   "/access": {
-    "pr": "—",
+    "pr": "#618 merged",
     "owner": "مسار الأدمن والتكاملات M1",
     "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
-    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
+    "gaps": "أنهت الأدوار فقط؛ تبويبات interface وoverrides وpreview لم تُعَد بناءها",
+    "beforeAfter": "docs/redesign/automation-settings/before-roles-*.png / after-roles-*[-dark].png (390, 1440, 320، فاتح وداكن)"
   },
   "/settings": {
-    "pr": "—",
+    "pr": "#641, #648 (لقطة بعد في هذا الفرع)",
     "owner": "مسار الأدمن والتكاملات M1",
     "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
-    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
+    "gaps": "لا لقطة قبل؛ لم أعد بناء لوحاته في M9",
+    "beforeAfter": "docs/redesign/automation-settings/after-settings-*[-dark].png (390, 1440, 320)"
   },
   "/inbox": {
     "pr": "—",
@@ -256,5 +261,11 @@
     "owner": "مسار التقارير",
     "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
     "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
+  },
+  "/campaigns#proposals": {
+    "pr": "#617 merged",
+    "beforeAfter": "docs/redesign/automation-settings/before-proposals-*.png / after-proposals-*[-dark].png (390, 1440, 320، فاتح وداكن)",
+    "interaction": "ProposalCard.test.tsx",
+    "gaps": "اقتراحات مُحاكاة بالواجهة"
   }
 }

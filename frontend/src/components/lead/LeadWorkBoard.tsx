@@ -42,7 +42,7 @@ export function LeadWorkBoard({ leadId, version, appointments, calls, onContact 
   const overdue = openTasks?.filter((task) => task.overdue).length ?? 0
   const lastCall = calls[0]
   const missed = lastCall ? lastCall.status === 'no_answer' || lastCall.status === 'failed' : false
-  const nextStep = o?.milestones.find((m) => m.applies && m.at === null)?.key
+  const nextStep = o?.milestones?.find((m) => m.applies && m.at === null)?.key
 
   const cards: Array<{ key: Section; icon: LucideIcon; title: string; tone: Tone; what: string; whatValue?: string | number | null; decision: string }> = []
 
@@ -51,9 +51,10 @@ export function LeadWorkBoard({ leadId, version, appointments, calls, onContact 
       key: 'opportunity',
       icon: Handshake,
       title: t('realEstate.title'),
-      tone: o.priority.level === 'high' ? 'good' : o.priority.level ? 'brand' : 'neutral',
-      what: t(`realEstate.priority.${o.priority.level ?? 'unrated'}`),
-      whatValue: o.value.expected !== null ? new Intl.NumberFormat(lang).format(o.value.expected) : '—',
+      // An opportunity from before the template can lack the priority and the value block altogether.
+      tone: o.priority?.level === 'high' ? 'good' : o.priority?.level ? 'brand' : 'neutral',
+      what: t(`realEstate.priority.${o.priority?.level ?? 'unrated'}`),
+      whatValue: o.value?.expected != null ? new Intl.NumberFormat(lang).format(o.value.expected) : '—',
       decision: nextStep ? t(`realEstate.milestone.${nextStep}`) : '—',
     })
   }

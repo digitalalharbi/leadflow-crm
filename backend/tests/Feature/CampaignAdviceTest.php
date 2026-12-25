@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Role;
 use App\Models\Ad;
 use App\Models\AdSet;
 use App\Models\Campaign;
 use App\Models\Lead;
+use App\Models\Project;
 use App\Models\RecommendedAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -106,5 +108,38 @@ class CampaignAdviceTest extends TestCase
         $this->leads($t, $c, 5, 'new');
 
         $this->assertSame([], $this->actingAs($t['admin'])->getJson('/api/v1/campaigns/advice?days=30')->assertOk()->json('data.advice'));
+    }
+
+    public function test_a_project_limited_person_gets_advice_from_their_own_projects_only_and_a_rep_gets_none(): void
+    {
+        $t = $this->provisionTenant('Scoped Advice Co');
+        [$mine, $theirs] = $this->asTenant($t['tenant'], fn () => [Project::create(['name' => 'مشروعي']), Project::create(['name' => 'مشروع غيري'])]);
+
+        foreach ([[$mine, 'مزعجة لي', 'snapchat'], [$theirs, 'مزعجة لغيري', 'snapchat']] as [$project, $name, $platform]) {
+            $c = $this->asTenant($t['tenant'], fn () => Campaign::create(['platform' => $platform, 'external_id' => $name, 'name' => $name, 'origin' => Campaign::ORIGIN_SYNC, 'status' => 'active', 'project_id' => $project->id]));
+            $this->leads($t, $c, 11, 'new');
+            $this->leads($t, $c, 1, 'qualified');
+            DB::table('leads')->where('campaign_ref_id', $c->id)->update(['project_id' => $project->id]);
+        }
+        // A good campaign in each project keeps the averages honest, so the noisy ones stand out.
+        foreach ([$mine, $theirs] as $project) {
+            $g = $this->asTenant($t['tenant'], fn () => Campaign::create(['platform' => 'tiktok', 'external_id' => 'g'.$project->id, 'name' => 'جيدة '.$project->id, 'origin' => Campaign::ORIGIN_SYNC, 'status' => 'active', 'project_id' => $project->id]));
+            $this->leads($t, $g, 2, 'new');
+            $this->leads($t, $g, 8, 'qualified');
+            DB::table('leads')->where('campaign_ref_id', $g->id)->update(['project_id' => $project->id]);
+        }
+
+        $pm = $this->makeUser($t['tenant'], Role::ProjectManager);
+        $this->asTenant($t['tenant'], fn () => $pm->projects()->attach($mine->id));
+
+        $json = $this->actingAs($pm)->getJson('/api/v1/campaigns/advice?days=30');
+
+        $names = collect($json->assertOk()->json('data.advice'))->pluck('subject.name')->all();
+        $this->assertContains('مزعجة لي', $names);
+        $this->assertNotContains('مزعجة لغيري', $names);
+        $this->assertNotContains('جيدة '.$theirs->id, $names);
+
+        $rep = $this->makeUser($t['tenant'], Role::Sales);
+        $this->actingAs($rep)->getJson('/api/v1/campaigns/advice?days=30')->assertForbidden();
     }
 }

@@ -419,8 +419,6 @@ export function LeadDetailPage() {
         </div>
       </Card>
 
-      <LeadBrief lead={lead} appointments={data.appointments} revenueHidden={Boolean(user?.hidden_data?.includes('revenue'))} />
-
       {/*
         The acts a rep reaches for, kept in view: this bar sticks under the header while the page
         scrolls, so the thread below can be as long as it likes and the next press is never off screen.
@@ -660,6 +658,9 @@ export function LeadDetailPage() {
 
 
       {data.handoff && <div className="mb-4"><HandoffBriefCard brief={data.handoff} onAct={actOnNext} /></div>}
+
+      {/* Why this lead now, and the path so far: under the hand-off, so the next step stays on a laptop's first screen. */}
+      <LeadBrief lead={lead} appointments={data.appointments} revenueHidden={Boolean(user?.hidden_data?.includes('revenue'))} />
 
       <IntelligenceStrip intelligence={data.intelligence} />
 

@@ -454,6 +454,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/leads/{uuid}/follow-up-plan/reschedule', [FollowUpPlanController::class, 'reschedule']);
             Route::post('/leads/{uuid}/conversation/analyze', [LeadController::class, 'analyzeConversation']);
             Route::get('/leads/{uuid}/duplicates', [LeadController::class, 'duplicates']);
+            Route::get('/leads/{uuid}/same-number', [LeadController::class, 'sameNumber']);
             Route::post('/leads/{uuid}/merge', [LeadController::class, 'merge']);
             Route::post('/leads/{uuid}/merge/preview', [LeadController::class, 'mergePreview']);
             Route::get('/leads/{uuid}/opportunities', [LeadController::class, 'opportunities']);
@@ -612,6 +613,7 @@ Route::prefix('v1')->group(function () {
             // Appointments
             Route::get('/appointments', [AppointmentController::class, 'index']);
             Route::get('/appointments/calendar', [AppointmentController::class, 'calendar']);
+            Route::get('/appointments/load', [AppointmentController::class, 'load']);
             Route::post('/appointments', [AppointmentController::class, 'store']);
             Route::patch('/appointments/{uuid}', [AppointmentController::class, 'update']);
             Route::get('/appointments/{uuid}/ics', [CalendarController::class, 'appointment']);

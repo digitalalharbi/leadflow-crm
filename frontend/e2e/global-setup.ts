@@ -1,4 +1,5 @@
 import { chromium, type FullConfig } from '@playwright/test'
+import { resetFixtures } from './fixtures/seed'
 
 /**
  * Load the app once before any test runs.
@@ -19,6 +20,9 @@ import { chromium, type FullConfig } from '@playwright/test'
  * is slow in the middle of a run is still a failure, and still worth hearing.
  */
 export default async function warmTheApp(config: FullConfig) {
+  // A shard starts at whichever file it was dealt, so the fixtures are laid here and not left by an earlier spec.
+  resetFixtures()
+
   const baseURL = config.projects[0]?.use?.baseURL ?? process.env.E2E_BASE_URL
 
   if (!baseURL) return

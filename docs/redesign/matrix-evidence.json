@@ -103,11 +103,11 @@
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/leads/:id": {
-    "pr": "#645 و#660 مدموجان؛ ملخص «ليش هذا العميل الحين» ومسار الإعلان إلى الإيراد في #699",
-    "beforeAfter": "docs/redesign/sales/before4-lead_detail-* / after5-lead_detail-* وafter5-lead_sheet-390-rtl.png",
-    "interaction": "LeadWorkBoard وLeadNotesBoard وLeadMessaging بطاقات؛ اختبارات LeadWorkBoard/LeadNotesBoard/LeadLegacy (#660: 1643 مهمة متأخرة، حقول فارغة، نص طويل)؛ LeadBrief.test.tsx (عميل قديم فارغ، أسباب من السجل، مسار كامل لعميل مربوح، إخفاء الإيراد، خسارة بسببها)",
+    "pr": "#645 و#660 مدموجان؛ ملخص «ليش هذا العميل الحين» ومسار الإعلان إلى الإيراد في #699؛ الإجراء المقترح بموافقة وقائمة نفس الرقم في فرع feat/radical2-sales-8 (غير مدفوع)",
+    "beforeAfter": "docs/redesign/sales/before4-lead_detail-* / after5-lead_detail-* وafter5-lead_sheet-390-rtl.png / after6-lead_detail-* وafter6-lead_sheet-390-rtl.png",
+    "interaction": "LeadWorkBoard وLeadNotesBoard وLeadMessaging بطاقات؛ اختبارات LeadWorkBoard/LeadNotesBoard/LeadLegacy (#660: 1643 مهمة متأخرة، حقول فارغة، نص طويل)؛ LeadBrief.test.tsx (عميل قديم فارغ، أسباب من السجل، مسار كامل لعميل مربوح، إخفاء الإيراد، خسارة بسببها)؛ LeadBrief.test.tsx: اقتراحات مرتبطة بسبب، لا تنفيذ قبل الموافقة، قائمة نفس الرقم؛ SameNumberTest (خمس صور للرقم، مندوب مقابل مدير، عزل مساحة، سجل قديم)",
     "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0",
-    "gaps": "على الجوال المسار داخل «تفاصيل العميل» وفي الشاشة أول 4 أسباب فقط؛ التكرار = عدد مرات العودة (re_engaged_count) لا قائمة المكررين؛ لا مقارنة حيّة بنصل/رواق",
+    "gaps": "الدمج للمدير فقط؛ المندوب يقرأ القائمة ولا يدمج؛ الاقتراح من حقائق السجل لا من نموذج ذكي؛ لا مقارنة حيّة بنصل/رواق",
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/my-day": {
@@ -129,9 +129,9 @@
   "/visits": {
     "pr": "#609 مدموج؛ #690 مفتوح (قفل استشاري على الوحدة والمندوب داخل معاملة)",
     "beforeAfter": "docs/redesign/sales/after2-visits-{320-rtl,390-rtl,390-dark-ltr}.png (بيانات مستأجر الاختبار e2e)",
-    "interaction": "VisitsCalendar.test.tsx، VisitsCalendar.layout.test.tsx، VisitConflictNotice.test.tsx، VisitUnitLockTest (#690)",
+    "interaction": "VisitsCalendar.test.tsx، VisitsCalendar.layout.test.tsx، VisitConflictNotice.test.tsx، VisitUnitLockTest (#690)، VisitLoadTest (حمل كل شخص من الخادم بعد 100 صف، ملغاة، مندوب، عزل مساحة)",
     "viewports": "320 و390 بعد؛ لا لقطات قبل",
-    "gaps": "السباق المتزامن مغلق بقفل pg_advisory_xact_lock لا بقيد فريد (القيد لا يعبّر عن التداخل والفاصل والسعة)؛ يبقى: مشروع بلا قالب عقار لا يُفحص؛ لا اختبار تزامن حقيقي بخيطين",
+    "gaps": "السباق المتزامن مغلق بقفل pg_advisory_xact_lock لا بقيد فريد (القيد لا يعبّر عن التداخل والفاصل والسعة)؛ يبقى: مشروع بلا قالب عقار لا يُفحص؛ لا اختبار تزامن حقيقي بخيطين؛ رقم حمل الشخص صار من الخادم (/appointments/load) بدل جمع أول 100 صف",
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/follow-ups": {

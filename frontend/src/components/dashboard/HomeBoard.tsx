@@ -7,6 +7,8 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { NextAction } from '@/components/ui/NextAction'
+import { DecisionCard } from '@/components/ui/DecisionCard'
 import { Gate } from '@/components/access/Gate'
 import { Skeleton } from '@/components/ui'
 import { ChartDataTable, LeadFlowChart, FLOW_SERIES, type FlowSeries, platformColor } from '@/components/charts'
@@ -29,6 +31,12 @@ import type { CampaignQualityRow, DashboardData } from '@/types/api'
  * The attention rows that are already a tile above (hot, overdue, first contact late): the board
  * counts each of them once, as a tile, and the queue below carries only what the tiles do not.
  */
+/** Who answers for it when the person looking is a manager: the pool nobody owns is the manager's, the rest is the assigned rep's. */
+const OWNER_OF: Record<string, string> = {
+  unassigned: 'manager', automation_decisions: 'manager', automation_failures: 'manager', message_failures: 'manager', needs_human: 'manager',
+  reservations_pending: 'manager', wrong_fit: 'manager',
+}
+
 const IN_TILES: AttentionKey[] = ['hot', 'overdue_follow_ups', 'sla_breached']
 
 const ICON: Record<AttentionKey, LucideIcon> = {
@@ -129,7 +137,7 @@ export function HomeBoard({ data, campaigns, days, scoped = false }: {
 
           <div className="grid gap-3 lg:grid-cols-12">
             <Panel className="lg:col-span-7" title={t('commandCenter.recommended')} testId="work-queue" to="/work" toLabel={t('dashboard.openQueue')}>
-              <WorkQueue command={command} loading={commandLoading} ops={ops} />
+              <WorkQueue command={command} loading={commandLoading} ops={ops} isManager={canReports} />
             </Panel>
             <Panel className="lg:col-span-5" title={t('home.performance')} testId="home-performance" gate="dashboard.chart.platforms">
               <Sources data={data} campaigns={campaigns ?? null} />
@@ -441,7 +449,7 @@ function humanDuration(seconds: number, t: (key: string) => string): string {
  * Today's work as cards: what is waiting (one card per list with anything in it), then the leads
  * to start with, ranked exactly as «اعمل الآن» ranks them.
  */
-function WorkQueue({ command, loading, ops }: { command?: CommandCenterData; loading: boolean; ops?: OpsPulseData }) {
+export function WorkQueue({ command, loading, ops, isManager }: { command?: CommandCenterData; loading: boolean; ops?: OpsPulseData; isManager: boolean }) {
   const { t, i18n } = useTranslation()
 
   if (loading || !command) return <Skeleton className="h-40" />
@@ -471,15 +479,20 @@ function WorkQueue({ command, loading, ops }: { command?: CommandCenterData; loa
   return (
     <div className="space-y-3">
       {waiting.length > 0 && (
-        <ul className="flex flex-wrap gap-2" data-testid="attention-list">
-          {waiting.map(({ key, label, count, to, icon: Icon, critical, testId }) => (
-            <li key={key} className="min-w-0 flex-1 basis-[calc(50%-0.25rem)] sm:basis-[calc(33.333%-0.4rem)]">
-              <Link to={to} data-testid={testId} title={label}
-                className={cn('pressable flex h-full min-w-0 items-center gap-2 rounded-xl px-2.5 py-2', critical ? 'bg-[color-mix(in_srgb,var(--color-danger)_9%,transparent)]' : 'bg-[color-mix(in_srgb,var(--color-warning)_11%,transparent)]')}>
-                <Icon className="size-4 shrink-0" style={{ color: critical ? 'var(--color-danger)' : 'var(--color-warning)' }} aria-hidden />
-                <span className="min-w-0 flex-1 truncate text-[0.875rem]" title={label}>{label}</span>
-                <span className="text-[1.0625rem] font-bold tabular-nums" dir="ltr">{formatNumber(count, i18n.language)}</span>
-              </Link>
+        <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3" data-testid="attention-list">
+          {waiting.map(({ key, label, count, to, critical, testId }) => (
+            <li key={key} className="min-w-0">
+              <DecisionCard
+                testId={testId}
+                title={label}
+                what={<b className="tabular-nums" dir="ltr">{formatNumber(count, i18n.language)}</b>}
+                why={t(`home.decide.why.${key}`, { defaultValue: '' }) || undefined}
+                action={{ label: t('home.decide.open'), href: to }}
+                owner={t(`home.decide.owner.${isManager ? OWNER_OF[key] ?? 'rep' : 'you'}`)}
+                severity={critical ? 'critical' : 'high'}
+                compact
+                className="h-full"
+              />
             </li>
           ))}
         </ul>
@@ -502,9 +515,8 @@ function WorkQueue({ command, loading, ops }: { command?: CommandCenterData; loa
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[0.9375rem] font-medium" title={item.name}>{item.name}</span>
-                  <span className="block truncate text-[0.8125rem] text-[var(--color-ink-muted)]" title={item.reason}>{item.reason}</span>
+                  <NextAction variant="row" testId="recommended-next" action={item} className="px-0 py-0" />
                 </span>
-                <span className="max-w-24 shrink-0 truncate rounded-full bg-[var(--color-chrome-fill)] px-2.5 py-1 text-[0.8125rem]">{t(`work.action.${item.action}`)}</span>
               </Link>
             </li>
           ))}

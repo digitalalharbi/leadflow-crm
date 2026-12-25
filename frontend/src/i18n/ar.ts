@@ -941,6 +941,9 @@ export default {
     outcome: { applied: 'نُفِّذت', skipped: 'تُجووزت', failed: 'فشلت' },
     result: { completed: 'اكتمل', recovered: 'استُرد بقناة أخرى', waiting: 'ينتظر', needs_human: 'يحتاج تدخلًا', failed: 'فشل', skipped: 'تُجووز' },
     history: {
+      stages: 'مراحل التنفيذ',
+      stage: { event: 'الحدث', condition: 'الشرط', action: 'الإجراء', result: 'النتيجة' },
+      stageState: { done: 'تمّت', stopped: 'توقّف هنا', pending: 'بالانتظار', failed: 'فشلت', unused: 'ما وصل لها' },
       tries: 'محاولة {{n}} من {{max}}',
       export: 'نزّل السجل CSV', clearRule: 'شيل تصفية القاعدة',
       nextTry: 'المحاولة الجاية {{time}}',
@@ -2002,7 +2005,9 @@ export default {
       lead_assigned: 'أُسند العميل', visit_created: 'حُجزت زيارة', reservation_created: 'حُجزت وحدة', sale_created: 'تمّ البيع', lead_lost: 'خسارة',
     },
   },
-  assistant: { title: 'ربط {{name}} بمهتم', goesTo: 'يرجع الرد إلى', reads: 'يشوف اللي تشوفه أنت في مهتم.', writes: 'ويعدّل باسمك (العملاء والمهام والمواعيد)', never: 'ما يرسل لعميل ولا يحذف ولا يغيّر الصلاحيات. تقدر توقفه من مفاتيح الواجهة.', approve: 'وافق', deny: 'ارفض' },
+  assistant: { title: 'ربط {{name}} بمهتم', goesTo: 'يرجع الرد إلى', reads: 'يشوف اللي تشوفه أنت في مهتم.', writes: 'ويعدّل باسمك (العملاء والمهام والمواعيد)', never: 'ما يرسل لعميل ولا يحذف ولا يغيّر الصلاحيات. تقدر توقفه من مفاتيح الواجهة.', approve: 'وافق', deny: 'ارفض',
+    access: 'وش يسمح له', mode: { read: 'يقرأ فقط', write: 'يقرأ ويعدّل' }, readOnly: 'قراءة فقط، ما يغيّر شي', writesShort: 'يعدّل باسمك: العملاء والمهام والمواعيد',
+    waits: 'ما ينفّذه بنفسه، يوقف عندك', ask: { send: 'إرسال لعميل', spend: 'صرف مبلغ', access: 'تغيير الصلاحيات', delete: 'حذف' } },
   apiKeys: {
     mcpOauth: 'في ChatGPT أو Claude أضف موصّلًا بهذا العنوان ووافق، بدون مفتاح:',
     title: 'مفاتيح الواجهة البرمجية',
@@ -4546,6 +4551,7 @@ export default {
     row: 'صف',
   },
   users: {
+    invited: 'مدعوّ', step: { who: 'مين هو', access: 'صلاحياته', routing: 'توزيع العملاء' },
     handles: 'نوع الصفقة التي يأخذها',
     handlesHint: 'اتركه فارغًا ليأخذ كل الأنواع.',
     handle: { buy: 'شراء', rent: 'إيجار' },
@@ -4562,6 +4568,8 @@ export default {
     speaksHint: 'اتركه فارغًا ليستقبل كل اللغات. لغة العميل تُقرأ من مفتاح دولة رقمه.',
     away: 'الإجازة',
     awayHint: 'لن تُسنَد إليك عملاء جدد حتى تعود',
+    awayQuick: { tomorrow: 'بكرة', days3: 'بعد 3 أيام', week: 'بعد أسبوع' },
+    awayOn: 'في إجازة، ما تجيك عملاء', awayOff: 'متاح لاستلام العملاء',
     awayUntil: 'أعود في',
     backNow: 'عدت الآن',
     awaySaved: 'لن تصلك عملاء جدد حتى تعود',
@@ -4580,6 +4588,7 @@ export default {
     sortBy: 'ترتيب',
   },
   access: {
+    savedNamed: 'تم الحفظ: {{name}}',
     title: 'الصلاحيات والرؤية',
     subtitle: 'ابنِ الأدوار، وحدّد ما يفعله كل دور وما يراه، وطبّق استثناءات على المساحة أو المشروع أو الشخص.',
     tabRoles: 'الأدوار',
@@ -5236,6 +5245,8 @@ export default {
     plansBoard: { seats: 'المقاعد', companies: 'الشركات', stepBasics: 'الأساسيات', stepLimits: 'الحدود', stepFeatures: 'المزايا', stepConfirm: 'تأكيد', affects: 'يؤثر على {{count}} شركة', affectsNone: 'ما فيه شركة عليها', priceChange: 'السعر من {{from}} إلى {{to}}', seatChange: 'المقاعد من {{from}} إلى {{to}}', offeredAgain: 'ترجع تنعرض', retiring: 'توقف عن العرض (الشركات الحالية ما تتأثر)', noChange: 'بدون تغيير يمس الشركات', audited: 'يتسجل في سجل التدقيق' },
     accessRole: 'الدور', accessOff: 'الخدمة مقفلة من المالك', accessOpen: 'تفتحها {{count}} أدوار', accessNone: 'ما فيه دور يفتحها',
     mfaDoneNext: 'الدخول يطلب الرمز',
+    supportRevokeBody: 'تنتهي الجلسة فوراً ويُسجَّل ذلك في التدقيق',
+    accessRemoveTitle: 'سحب وحدة من شخص', accessRemove: 'سحب', accessRemoveBody: 'ما يقدر يفتحها حتى ترجعها له، ويُسجَّل في التدقيق',
     audit2: { all: 'الكل', period: 'الفترة', d1: '٢٤ ساعة', d7: '٧ أيام', d30: '٣٠ يوم', d90: '٩٠ يوم', search: 'ابحث بالإجراء أو الشركة', kind: 'النوع', before: 'قبل', after: 'بعد', none: 'ما فيه سجلات بهذي الشروط', kinds: { subscription: 'الاشتراكات', platform: 'الإعدادات', impersonation: 'الدعم', tenant: 'الشركات', plan: 'الباقات', invoice: 'الفواتير', owner: 'الملكية' } },
     leads30Short: 'عملاء ٣٠ يوم', setPrices: 'حدّد الأسعار', usageOver: 'تجاوز الحد', usageNear: 'قرّب من الحد', openCompany: 'افتح الشركة',
     wsla: {
@@ -5517,6 +5528,7 @@ export default {
     recoveryCodes: 'رموز الاسترداد — احفظها الآن، فلن تظهر مرة أخرى. كل رمز يعمل مرة واحدة.',
   },
   account: {
+    verified: 'بريدك مؤكّد',
     verifyConfirm: 'تأكيد البريد', verifyTitle: 'أكّد بريدك', verifyDone: 'تم تأكيد بريدك. تقدر تسجّل دخولك الحين.', verifyInvalid: 'الرابط منتهي أو غير صالح. سجّل دخولك واطلب رابط جديد من ملفك الشخصي.', inviteTitleGeneric: 'دعوتك', inviteNeedsLink: 'افتح رابط الدعوة اللي وصلك على البريد.', emailUnverified: 'بريدك ما تأكّد للحين.', sendVerification: 'أرسل رابط التأكيد', verificationSent: 'أرسلنا لك رابط التأكيد.',
     invited: 'أُرسلت الدعوة.',
     inviteLinkReady: 'الرابط جاهز لتسليمه.',

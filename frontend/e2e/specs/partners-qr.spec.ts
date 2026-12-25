@@ -27,7 +27,14 @@ test.describe('Partners and QR codes', () => {
     await expect(page.getByTestId('link-partner').locator('[aria-checked="true"]')).not.toHaveAttribute('data-testid', 'link-partner-default')
     await page.getByTestId('link-kind-qr').click()
     await page.getByTestId('link-placement-billboard').click()
+    // Every link says where it leads; a new address is approved in place with one press.
+    await page.getByTestId('dest-type-web').click()
+    await page.getByTestId('dest-url').fill('https://landing.example.test/riyadh')
     await page.getByTestId('save-link').click()
+    await page.getByTestId('dest-approve').click()
+    await expect(page.getByTestId('dest-approved')).toBeVisible()
+    await page.getByTestId('save-link').click()
+    await expect(page.getByTestId('save-link')).toHaveCount(0)
 
     await page.goto('/tracking')
     const link = page.locator('[data-testid^="link-"]').filter({ hasText: 'وسيط الرياض' }).first()

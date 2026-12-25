@@ -13,7 +13,7 @@ import { TONE_COLOR, TONE_INK, TONE_TINT, type Tone } from '@/components/visual/
  * card stretches to the row's height (`h-full`), and the arrow turns with the writing direction.
  */
 export function BoardCard({
-  title, subtitle, figure, badge, mark, active = false, onOpen, openTestId, as: Tag = 'article', tone = 'neutral', icon: Icon, share, what, whatValue, whatTestId, whatIcon: WhatIcon, decision, decisionTestId, attrs, decisionIcon: DecisionIcon, foot, meta, rtl, testId, className,
+  title, subtitle, figure, badge, mark, active = false, onOpen, openTestId, wholeCard = false, as: Tag = 'article', tone = 'neutral', icon: Icon, share, what, whatValue, whatTestId, whatIcon: WhatIcon, decision, decisionTestId, attrs, decisionIcon: DecisionIcon, foot, meta, rtl, testId, className,
 }: {
   title: string
   /** A second, quieter line under the name (a domain, a role). */
@@ -28,6 +28,8 @@ export function BoardCard({
   onOpen?: () => void
   /** Test id of the title button that runs `onOpen`. */
   openTestId?: string
+  /** The whole card opens it, not only the name. For cards that hold no other button or link. */
+  wholeCard?: boolean
   /** `li` when the cards are the items of a list. */
   as?: 'article' | 'li'
   /** The number the card is about, shown beside the title. */
@@ -65,7 +67,7 @@ export function BoardCard({
       data-testid={testId}
       data-tone={tone}
       {...attrs}
-      className={cn('flex h-full min-w-0 flex-col gap-2 rounded-[var(--radius-card)] border bg-[var(--color-surface)] p-3', active ? 'border-[var(--brand)] ring-1 ring-[var(--brand)]' : 'border-[var(--color-line)]', className)}
+      className={cn(wholeCard && 'relative', 'flex h-full min-w-0 flex-col gap-2 rounded-[var(--radius-card)] border bg-[var(--color-surface)] p-3', active ? 'border-[var(--brand)] ring-1 ring-[var(--brand)]' : 'border-[var(--color-line)]', className)}
     >
       <header className="flex min-w-0 items-center gap-2">
         {mark ?? (Icon && (
@@ -75,7 +77,7 @@ export function BoardCard({
         ))}
         <div className="min-w-0 flex-1">
           {onOpen ? (
-            <button type="button" onClick={onOpen} data-testid={openTestId} className="pressable t-small block max-w-full truncate text-start font-semibold hover:underline" title={title}>{title}</button>
+            <button type="button" onClick={onOpen} data-testid={openTestId} aria-pressed={wholeCard ? active : undefined} className={cn('t-small block max-w-full truncate text-start font-semibold hover:underline', wholeCard ? "after:absolute after:inset-0 after:cursor-pointer after:content-['']" : 'pressable')} title={title}>{title}</button>
           ) : (
             <h3 className="t-small truncate font-semibold" title={title}>{title}</h3>
           )}

@@ -4,7 +4,8 @@ import { BadgeDollarSign, CircleDollarSign, Coins, Eye, KeyRound, Sparkles, Targ
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardBody, EmptyState, ErrorState, Skeleton, Table, TableWrap, Td, Th, Tr } from '@/components/ui'
-import { AreaTrend, Delta, Donut, KpiCard, PipelineFunnel, RankBars } from '@/components/visual'
+import { AreaTrend, Delta, Donut, KpiCard, RankBars } from '@/components/visual'
+import { FunnelBoard } from '@/components/boards'
 import type { Tone } from '@/components/visual/tones'
 import { platformColor } from '@/components/charts'
 import { useCampaignRevenue, type CampaignRevenueData, type CampaignRow, type RevenueStep } from '@/features/campaigns'
@@ -132,13 +133,13 @@ function FunnelCard({ data, className }: { data: CampaignRevenueData; className?
       <CardBody>
         <h2 className="t-card-title mb-3">{t('revenue.funnel')}</h2>
         {/* The share of the step before that never made it here — where the money leaks. */}
-        <PipelineFunnel
+        <FunnelBoard
           testId="revenue-funnel"
-          steps={data.funnel.map((step) => ({
+          stages={data.funnel.map((step) => ({
             key: step.key,
             label: t(`revenue.step.${step.key}`),
             count: step.count,
-            costPer: step.cost !== null ? money(step.cost) : null,
+            cost: step.cost !== null ? money(step.cost) : null,
           }))}
         />
         <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5" data-testid="revenue-funnel-lost">

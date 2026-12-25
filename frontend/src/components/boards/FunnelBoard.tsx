@@ -92,7 +92,7 @@ export function FunnelBoard({ stages, sources, activeSource = '', onSourceChange
             const isLeak = leak?.index === i
 
             return (
-              <li key={stage.key} data-testid={`funnel-stage-${stage.key}`}>
+              <li key={stage.key} data-testid={`funnel-stage-${stage.key}`} data-count={isNum(stage.count) ? stage.count : undefined}>
                 <button type="button" aria-pressed={selected} onClick={() => setOpen(selected ? null : stage.key)}
                   className={cn('pressable grid w-full min-w-0 grid-cols-[minmax(0,7rem)_minmax(0,1fr)_auto] items-center gap-2 rounded-lg px-1.5 py-1 text-start sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto_auto]', selected && 'bg-[var(--color-surface-muted)]')}>
                   <span className="truncate text-[0.9375rem] font-medium" title={stage.label}>{stage.label}</span>

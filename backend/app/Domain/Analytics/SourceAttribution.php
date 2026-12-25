@@ -59,7 +59,7 @@ class SourceAttribution
                 fn ($q) => $q->where(fn ($w) => $w->whereNull('leads.platform')->orWhere('leads.platform', '')),
                 fn ($q) => $q->whereIn('leads.platform', $values));
             $steps = LeadFunnel::counts($query)['steps'];
-            $revenue = round(((int) (clone $query)->reorder()->where('leads.status', 'won')->sum('leads.deal_value_minor')) / 100, 2);
+            $revenue = round((LeadFunnel::wonRevenue($query)) / 100, 2);
 
             $reasons = collect($values)->flatMap(fn ($v) => $lost[$v] ?? collect())
                 ->groupBy('reason')->map(fn ($g) => (object) ['reason' => $g->first()->reason, 'label' => $g->max('label'), 'total' => $g->sum('total')])

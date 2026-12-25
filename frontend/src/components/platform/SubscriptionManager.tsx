@@ -168,7 +168,45 @@ function Lifecycle({ sub, plans, pending, onMove }: { sub: PlatformSubscription;
   )
 }
 
-function Entitlements({ sub, pending, onSave }: { sub: PlatformSubscription; pending: boolean; onSave: (body: Record<string, unknown>) => void }) {
+/** Plan default or a custom number: two chips, and the number box only when custom is chosen. */
+function PlanOrCustom({ label, value, onChange, testId }: { label: string; value: string; onChange: (next: string) => void; testId: string }) {
+  const { t } = useTranslation()
+  const custom = value !== ''
+
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5 rounded-[var(--radius-card)] bg-[var(--color-surface-sunken)] p-2.5" data-testid={testId} data-custom={custom}>
+      <p className="truncate text-[0.875rem] font-semibold" title={label}>{label}</p>
+      <div className="flex gap-1.5">
+        {[false, true].map((on) => (
+          <button key={String(on)} type="button" aria-pressed={custom === on} data-testid={`${testId}-${on ? 'custom' : 'plan'}`}
+            onClick={() => onChange(on ? (value === '' ? '0' : value) : '')}
+            className={cn('pressable rounded-full px-3 py-1 text-[0.8125rem] font-semibold', custom === on ? 'bg-[var(--brand)] text-[var(--brand-ink)]' : 'bg-[var(--color-surface)] text-[var(--color-ink-muted)]')}>
+            {t(on ? 'platformAdmin.limitCustom' : 'platformAdmin.limitPlan')}
+          </button>
+        ))}
+      </div>
+      {custom && <Input type="number" min={0} aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} data-testid={`${testId}-input`} />}
+    </div>
+  )
+}
+
+/** A small − N + stepper for a count that is never negative. */
+function Stepper({ label, value, onChange, testId }: { label: string; value: string; onChange: (next: string) => void; testId: string }) {
+  const n = Number(value || 0)
+
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5 rounded-[var(--radius-card)] bg-[var(--color-surface-sunken)] p-2.5" data-testid={testId}>
+      <p className="truncate text-[0.875rem] font-semibold" title={label}>{label}</p>
+      <div className="flex items-center gap-2" dir="ltr">
+        <button type="button" aria-label="−" disabled={n <= 0} onClick={() => onChange(String(Math.max(0, n - 1)))} data-testid={`${testId}-minus`} className="pressable grid size-9 place-items-center rounded-full bg-[var(--color-surface)] text-[1.125rem] font-bold disabled:opacity-40">−</button>
+        <span className="min-w-8 text-center text-[1.125rem] font-bold tabular-nums" data-testid={`${testId}-value`}>{n}</span>
+        <button type="button" aria-label="+" onClick={() => onChange(String(n + 1))} data-testid={`${testId}-plus`} className="pressable grid size-9 place-items-center rounded-full bg-[var(--color-surface)] text-[1.125rem] font-bold">+</button>
+      </div>
+    </div>
+  )
+}
+
+export function Entitlements({ sub, pending, onSave }: { sub: PlatformSubscription; pending: boolean; onSave: (body: Record<string, unknown>) => void }) {
   const { t } = useTranslation()
   const [extraSeats, setExtraSeats] = useState(String(sub.extra_seats))
   const [seatOverride, setSeatOverride] = useState(sub.seat_limit_override === null ? '' : String(sub.seat_limit_override))
@@ -197,13 +235,11 @@ function Entitlements({ sub, pending, onSave }: { sub: PlatformSubscription; pen
       }}
     >
       <h4 className="label-caps">{t('platformAdmin.seatsAndAddons')}</h4>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <Input type="number" min={0} label={t('platformAdmin.extraSeats')} value={extraSeats} onChange={(e) => setExtraSeats(e.target.value)} data-testid="extra-seats" />
-        <Input type="number" min={1} label={t('platformAdmin.seatOverride')} hint={t('common.optional')} value={seatOverride} onChange={(e) => setSeatOverride(e.target.value)} />
-      </div>
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3" data-testid="limit-overrides">
+        <Stepper label={t('platformAdmin.extraSeats')} value={extraSeats} onChange={setExtraSeats} testId="extra-seats" />
+        <PlanOrCustom label={t('platformAdmin.seatOverride')} value={seatOverride} onChange={setSeatOverride} testId="seat-override" />
         {LIMIT_KEYS.map((key) => (
-          <Input key={key} type="number" min={0} label={t(`billing.meters.${key}`)} hint={t('platformAdmin.overrideHint')} value={limits[key]} onChange={(e) => setLimits((c) => ({ ...c, [key]: e.target.value }))} />
+          <PlanOrCustom key={key} label={t(`billing.meters.${key}`)} value={limits[key]} onChange={(next) => setLimits((c) => ({ ...c, [key]: next }))} testId={`limit-${key}`} />
         ))}
       </div>
       <fieldset>

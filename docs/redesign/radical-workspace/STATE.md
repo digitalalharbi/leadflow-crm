@@ -43,3 +43,30 @@ Header 320 overflow is M1's (#641).
 - CompanyDetail: no workspace route exists (only `/platform/companies/:id`, M1's); Companies is already cards.
 - Shots: `dark-readiness-768/1440`, `final-ops-390/1440`, `final-revenue-390/1440` (dark, LTR), no horizontal scroll.
 - /dashboard at 320 after #641: NOT re-checked, #641 is still open (BLOCKED on that merge). The 320 shot taken before it has no overflow.
+
+## 2026-12-25 — slice f (feat/radical2-workspace-f), IMPLEMENTED_NOT_VERIFIED
+
+- #633 merged into develop (CI Backend and Frontend green on 432c7d7f).
+- Seed: the base fixture already has the linked repository (`acme/portal`), pull requests and deployments, so the development tab
+  needs nothing new. `leadflow:seed-e2e --with-workspace` adds three labelled "تجريبي" partners (refused in production like the
+  rest of `seed-e2e`). Proof: `E2EWorkspaceSeederTest` (alpha tenant gets them, beta tenant none, second run adds nothing).
+- Shots (dark, LTR, no horizontal scroll): `f-pj-dev-320/390/768/1440` (development tab on cards), `f-partners-390/1440`,
+  `f-home-320/390` (/dashboard at 320 and 390 on develop WITHOUT #641, which is still open; re-check after it merges).
+- Operations "before": not possible, the old table crashes the automated Chrome; recorded in matrix-evidence.json.
+- CompanyDetail: no workspace route; `/platform/companies/:id` belongs to M1/M2 and is listed for them.
+- matrix-evidence.json now has rows for /dashboard, /readiness, /projects, /projects/:id, /companies, /campaigns, /campaigns/:id,
+  /creatives and /partners.
+
+## 2026-12-25 — slice f, second pass
+
+- Backend failure on #644 (68 tests): my `E2EWorkspaceSeederTest` had no `RefreshDatabase`, so its seed stayed in the shared test
+  database and later tests saw leaked rows. Fixed with the trait (fe6fda66); proven by running the test alone in a scratch database
+  (`tenants` count 0 before and after). Other failures seen locally (14 in ExternalFormKeysTest/LeadManagementTest on PHP 8.3) are
+  identical with and without this test.
+- `seed-e2e --with-workspace` also seeds the labelled sample campaigns (isolation asserted in the same test).
+- Shots (dark, LTR, no horizontal scroll): every project tab `t-tab-*` and `t-campaign-detail` at 320/390/768/1440.
+  `/campaigns/:id` overflowed at 320/390 (actions row); fixed with `flex-wrap`.
+- Router inventory vs §9: matrix-evidence.json now has a row for every workspace route. Mine are filled; the others carry
+  an `owner` and `handover` field naming the lane that must fill them.
+- /dashboard re-checked after #641 merged (develop merged into this branch): 320 and 390, dark LTR, no horizontal scroll
+  (`f2-home-320/390.png`).

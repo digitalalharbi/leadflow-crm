@@ -22,7 +22,10 @@ test.describe('Lead screen — the place a rep continues from', () => {
     }
 
     await expect(page.getByTestId('lead-classification')).toBeVisible()
+    // Opportunity, appointments, tasks and communication are one board: each card opens its own panel.
+    await page.getByTestId('lb-card-communication').getByRole('button').first().click()
     await expect(page.getByTestId('calls-panel')).toBeVisible()
+    await page.getByTestId('lb-card-appointments').getByRole('button').first().click()
     await expect(page.getByTestId('appointments-panel')).toBeVisible()
     await expect(page.getByTestId('source-chain')).toBeVisible()
   })
@@ -41,6 +44,7 @@ test.describe('Lead screen — the place a rep continues from', () => {
     await page.getByTestId('confirm-appointment').click()
 
     await expect(page.getByTestId('lead-status-badge')).toHaveText('موعد')
+    await page.getByTestId('lb-card-appointments').getByRole('button').first().click()
     await expect(page.getByTestId('appointments-panel').locator('li')).toHaveCount(1)
   })
 

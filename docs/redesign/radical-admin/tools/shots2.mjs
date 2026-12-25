@@ -10,10 +10,11 @@ const list=Array.isArray(tenants)?tenants:(tenants?.data??[])
 const tid2=(list[1]?.uuid??list[1]?.id); const tid=list[0]?.uuid??list[0]?.id; console.log('tenant id',tid,'count',list.length)
 // A live, clearly labelled demo support session so the end-session confirm can be shot.
 if (tid) { const r=await fetch(API+'/api/v1/super-admin/tenants/'+tid+'/impersonate',{method:'POST',headers:{...H,Authorization:'Bearer '+token},body:JSON.stringify({reason:'تجريبي - لقطة شاشة'})}); console.log('impersonate',r.status) }
-const routes=['/platform','/platform/services','/platform/usage','/platform/audit','/platform/apps','/platform/plans','/platform/settings','/platform/security','/platform/queues','/platform/support']
+const routes=['/platform','/platform/services','/platform/usage','/platform/audit','/platform/apps','/platform/plans','/platform/settings','/platform/security','/platform/queues','/platform/support','/platform/business']
 const jobs=[]
 for (const [tag,w,h,mode,dir] of [['320',320,700,'light','rtl'],['768',768,1000,'light','rtl'],['dark390',390,844,'dark','rtl'],['ltr390',390,844,'light','ltr']])
   for (const r of routes) jobs.push({tag,w,h,mode,dir,route:r,name:'after-'+(r.replace(/[^a-z0-9]+/gi,'_').replace(/^_|_$/g,'')||'home')+'-'+tag})
+for (const [tag,w,h,mode,dir] of [['320',320,700,'light','rtl'],['768',768,1000,'light','rtl'],['dark390',390,844,'dark','rtl'],['ltr390',390,844,'light','ltr']]) if (tid) jobs.push({tag,w,h,mode,dir,route:'/platform/companies/'+tid,name:'after-company-'+tag})
 if (tid) jobs.push({tag:'1440',w:1440,h:900,mode:'light',dir:'rtl',route:'/platform/companies/'+tid,name:'after-company-access-1440',seq:['access-fold-toggle'],full:true},{tag:'1440',w:1440,h:900,mode:'light',dir:'rtl',route:'/platform/companies/'+(tid2??tid),name:'after-sheet-module-remove-1440',seq:['user-modules-first','user-module-first']},{tag:'1440',w:1440,h:900,mode:'light',dir:'rtl',route:'/platform/companies/'+tid,name:'after-company-1440'},{tag:'390',w:390,h:844,mode:'light',dir:'rtl',route:'/platform/companies/'+tid,name:'after-company-390'})
 const clicks=[ // interaction shots: [name, route, testid click sequence]
  ['sheet-plan-edit','/platform/plans',['plan-edit-first']],

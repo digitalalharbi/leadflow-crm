@@ -35,10 +35,13 @@ const NOISE = [/favicon/i, /Failed to load resource: the server responded with a
 
 function watch(page: Page): () => string[] {
   const seen: string[] = []
+  // The browser's own "Failed to load resource" line carries no address; the response that failed does.
+  let failedAt = ''
+  page.on('response', (response) => { if (response.status() >= 400) failedAt = `${response.status()} ${response.request().method()} ${new URL(response.url()).pathname}` })
   page.on('pageerror', (error) => seen.push(`exception: ${error.message}`))
   page.on('console', (message) => {
     if (message.type() === 'error' && !NOISE.some((pattern) => pattern.test(message.text()))) {
-      seen.push(`console.error: ${message.text().slice(0, 200)}`)
+      seen.push(`console.error: ${message.text().slice(0, 200)}${/Failed to load resource/i.test(message.text()) && failedAt ? ` [${failedAt}]` : ''}`)
     }
   })
 
@@ -95,7 +98,7 @@ test.describe('Route sweep: workspace', () => {
         try {
           await sweep(page, path, width)
         } catch (error) {
-          failures.push(`${path}: ${(error as Error).message.split('\n').slice(0, 3).join(' | ')}`)
+          failures.push(`${path}: ${(error as Error).message.split('\n').filter((line) => line.trim() !== '').slice(0, 10).join(' | ')}`)
         }
       }
 
@@ -112,7 +115,7 @@ test.describe('Route sweep: workspace', () => {
         try {
           await sweep(page, path, 390)
         } catch (error) {
-          failures.push(`${who} ${path}: ${(error as Error).message.split('\n').slice(0, 3).join(' | ')}`)
+          failures.push(`${who} ${path}: ${(error as Error).message.split('\n').filter((line) => line.trim() !== '').slice(0, 10).join(' | ')}`)
         }
       }
     }
@@ -135,7 +138,7 @@ test.describe('Route sweep: owner console', () => {
         try {
           await sweep(page, path, width)
         } catch (error) {
-          failures.push(`${path}: ${(error as Error).message.split('\n').slice(0, 3).join(' | ')}`)
+          failures.push(`${path}: ${(error as Error).message.split('\n').filter((line) => line.trim() !== '').slice(0, 10).join(' | ')}`)
         }
       }
 

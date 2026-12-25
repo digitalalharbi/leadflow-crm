@@ -142,7 +142,7 @@ export function ProjectLeads({ projectId }: { projectId: string }) {
                 tone={lead.temperature === 'hot' ? 'warn' : 'neutral'}
                 what={<div className="flex flex-wrap items-center gap-1.5"><StatusBadge status={lead.status} /><TemperatureBadge temperature={lead.temperature} /></div>}
                 decision={lead.next_follow_up_at ? formatRelative(lead.next_follow_up_at, i18n.language) : '—'}
-                foot={<Link to={`/leads/${lead.id}`} className="t-small font-semibold text-[var(--brand)] hover:underline">{t('projects.open')}</Link>}
+                foot={<Link to={`/leads/${lead.id}`} className="t-small font-semibold text-[var(--brand)] hover:underline inline-flex min-h-7 min-w-7 items-center">{t('projects.open')}</Link>}
               />
             ))}
           </BoardGrid>
@@ -296,7 +296,7 @@ export function ProjectAutomations({ projectId }: { projectId: string }) {
           title={t('projects.workspace.automationsTitle')}
           description={t('projects.workspace.automationsGeneral', { count: general })}
           action={
-            can.has(user, 'automation.view') ? <Link to="/automation" className="t-small text-[var(--brand)] hover:underline">
+            can.has(user, 'automation.view') ? <Link to="/automation" className="t-small text-[var(--brand)] hover:underline inline-flex min-h-7 min-w-7 items-center">
               {t('projects.workspace.manageRules')}
             </Link> : undefined
           }
@@ -363,7 +363,7 @@ export function ProjectActivities({ projectId }: { projectId: string }) {
                   figure={<span className="text-[0.8125rem] font-semibold">{formatRelative(activity.at, i18n.language)}</span>}
                   what={activity.automated ? t('projects.workspace.automated') : activity.by || '—'}
                   decision={activity.lead ? t('projects.open') : '—'}
-                  foot={activity.lead ? <Link to={`/leads/${activity.lead.id}`} className="text-[var(--brand)] hover:underline">{activity.lead.name}</Link> : undefined}
+                  foot={activity.lead ? <Link to={`/leads/${activity.lead.id}`} className="text-[var(--brand)] hover:underline inline-flex min-h-7 min-w-7 items-center">{activity.lead.name}</Link> : undefined}
                 />
               )
             })}
@@ -390,7 +390,7 @@ export function ProjectReports({ projectId }: { projectId: string }) {
           title={t('projects.workspace.openReports')}
           what={t('projects.workspace.reportsHint')}
           decision={t('projects.workspace.openReports')}
-          foot={<Link to="/reports" className="text-[var(--brand)] hover:underline">{t('projects.workspace.openReports')}</Link>}
+          foot={<Link to="/reports" className="text-[var(--brand)] hover:underline inline-flex min-h-7 min-w-7 items-center">{t('projects.workspace.openReports')}</Link>}
         />
       </BoardGrid>
     </div>
@@ -417,7 +417,7 @@ export function ProjectIntegrations({ projectId }: { projectId: string }) {
         title={t('projects.workspace.integrationsTitle')}
         description={t('projects.workspace.integrationsHint')}
         action={
-          <Link to="/integrations" className="t-small text-[var(--brand)] hover:underline">
+          <Link to="/integrations" className="t-small text-[var(--brand)] hover:underline inline-flex min-h-7 min-w-7 items-center">
             {t('projects.workspace.manageSources')}
           </Link>
         }

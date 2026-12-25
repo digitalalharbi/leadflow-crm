@@ -3,7 +3,7 @@ import { Mail } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { MailboxHealthStrip, syncTone } from '@/components/email/MailboxHealthStrip'
-import { BoardCard, BoardGrid } from '@/components/ui'
+import { BoardCard, BoardGrid, buttonClasses } from '@/components/ui'
 import { mailboxQuery, type MailboxConnection } from '@/features/mailbox'
 import { ApiError } from '@/lib/api'
 
@@ -37,7 +37,7 @@ export function MailboxStatus() {
         title={t('mailStatus.title')}
         what={t('mailStatus.noneWhat')}
         decision={t('mailStatus.noneDecision')}
-        foot={<Link to="/integrations" className="btn btn-secondary btn-sm" data-testid="mailbox-connect">{t('mailStatus.connect')}</Link>}
+        foot={<Link to="/integrations" className={buttonClasses('secondary', 'sm')} data-testid="mailbox-connect">{t('mailStatus.connect')}</Link>}
       />
     )
   }
@@ -60,7 +60,7 @@ export function MailboxStatus() {
             foot={
               <>
                 <div className="min-w-0 flex-1"><MailboxHealthStrip health={m.health} reconnect={m.needs_reconnect} lang={i18n.language} /></div>
-                {tone !== 'good' && <Link to="/integrations" className="btn btn-secondary btn-sm">{t('mailStatus.fix')}</Link>}
+                {tone !== 'good' && <Link to="/integrations" className={buttonClasses('secondary', 'sm')}>{t('mailStatus.fix')}</Link>}
               </>
             }
           />

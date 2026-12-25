@@ -7,7 +7,7 @@ import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
 import { projectListQuery } from '@/features/leads'
 import { NotificationChannels } from '@/components/communications/NotificationChannels'
 import { NotificationPrefsCard } from '@/components/profile/NotificationPrefsCard'
-import { BoardCard, BoardGrid, Button, Card, EmptyState, ErrorState, PageHeader, SkeletonTable } from '@/components/ui'
+import { BoardCard, BoardGrid, Button, Card, EmptyState, ErrorState, PageHeader, SkeletonTable, buttonClasses } from '@/components/ui'
 import {
   fetchNotificationPage, markAllNotificationsRead, markNotificationRead, markNotificationUnread, notificationTarget,
   type NotificationFilters, type NotificationSeverity,
@@ -204,7 +204,7 @@ export function NotificationsPage() {
                       className={cn(!n.read_at && 'bg-[var(--brand-soft)]')}
                       foot={
                         <>
-                          <button type="button" onClick={() => open(n)} disabled={!target && !!n.read_at} className="btn btn-primary btn-sm" data-testid="notification-open">{target ? t('notifications.centre.open') : t('notifications.centre.markRead')}</button>
+                          <button type="button" onClick={() => open(n)} disabled={!target && !!n.read_at} className={buttonClasses('primary', 'sm')} data-testid="notification-open">{target ? t('notifications.centre.open') : t('notifications.centre.markRead')}</button>
                           <button
                             type="button"
                             title={n.read_at ? t('notifications.centre.markUnread') : t('notifications.centre.markRead')}

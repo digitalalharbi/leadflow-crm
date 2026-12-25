@@ -38,3 +38,8 @@ own DB, `php artisan serve --port 87xx`, `VITE_PROXY_TARGET=... npx vite --port 
 - #637: visual WhatsApp template gallery (phone previews, provider approval state) over the WhatsApp-only ready-made library.
 - Screenshots `final-{light,dark,ltr}-inbox-<width>.png` (light 320/390/768/1440, dark and LTR 390/1440), fixture workspace. Order of the stack: #624, then #626-#629, #631, #634, #635, #637; each is based on the previous and moves after its base merges.
 - Not done: nothing here is LIVE_VERIFIED; no real WhatsApp or email provider was used; the SLA and approval counts and the owner filter on the strip are not built.
+
+## Update 4 (on develop; the whole #626-#637 chain is in develop)
+- PR #656: owner chips on the inbox strip (managers; counts = list; foreign id lists nothing) and the sweep's touch-target fix (`btn btn-*` classes had no CSS; now the shared `buttonClasses`). SLA is the late chip, approvals the centre tab badge.
+- Measured on the fixture workspace at 320/390/768/1440 light and 390/1440 dark: /inbox, /notifications, /emails have no interactive element under 24px and no sideways overflow. Screenshots `m6c-*`.
+- Not done: read-only look at the real workspace (needs a signed-in session); nothing is LIVE_VERIFIED.

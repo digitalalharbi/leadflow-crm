@@ -1,4 +1,4 @@
-import type { CampaignBoardRow, LinkCentreData, TrackingLink } from '@/features/tracking'
+import type { LinkCentreData, TrackingLink } from '@/features/tracking'
 import type { Tone } from '@/components/visual/tones'
 
 export type LinkState = 'paused' | 'expired' | 'quiet' | 'leaky' | 'earning' | 'running'

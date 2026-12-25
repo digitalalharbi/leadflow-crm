@@ -97,7 +97,8 @@ test.describe('الرسوم البيانية — charts', () => {
    * forty reached an appointment, this says how long the ten waited.
    */
   test('the dashboard says where deals stall', async ({ page }) => {
-    // The analytics board opens on speed: three steps, the median wait at each.
+    // The analytics board is the second face of the home board and opens on speed: three steps, the median wait at each.
+    await page.goto('/dashboard?tab=performance')
     const card = page.getByTestId('analytics-board')
 
     await expect(card).toBeVisible()
@@ -115,6 +116,8 @@ test.describe('الرسوم البيانية — charts', () => {
    * VelocityChart.test.tsx; what belongs here is that real data arrives.
    */
   test('every step of the velocity chart carries a median', async ({ page }) => {
+    await page.getByTestId('tab-performance').click()
+    await page.getByTestId('analytics-view-speed').click()
     const steps = page.getByTestId('analytics-board').getByTestId('velocity-steps')
 
     await expect(steps).toBeVisible()

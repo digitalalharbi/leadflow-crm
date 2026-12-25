@@ -91,12 +91,15 @@ export function useNavigation(): Navigation {
         // Overdue count sits next to "Follow-ups" — it is the number that should
         // pull a rep back into the app.
         ...item('/tasks', 'nav.tasks', ListChecks, 'leads.execute'),
+        // Working a follow-up needs `leads.execute`: finance may read leads and has nothing to work here.
         ...item('/follow-ups', 'nav.followUps', CalendarClock, 'leads.execute', { badge: (counts?.overdue ?? 0) + (counts?.today ?? 0) }),
       ],
     },
     {
       heading: 'nav.section.marketing',
       items: [
+        // Where leads come from comes first in this group: every ad account, form, sheet and webhook is a marketing source.
+        ...item('/integrations', 'nav.integrations', Plug, 'integrations.view'),
         // Money and ad accounts: the people who may read them.
         ...item('/campaigns', 'nav.campaigns', Megaphone, 'campaigns.view'),
         // A screen the plan does not include is not offered (the server refuses its data either way).
@@ -121,7 +124,6 @@ export function useNavigation(): Navigation {
     {
       heading: 'nav.administration',
       items: [
-        ...item('/integrations', 'nav.integrations', Plug, 'integrations.view'),
         ...item('/users', 'nav.users', Users2, 'users.view'),
         // Building roles and deciding what each sees: the admin's.
         ...item('/access', 'nav.access', ShieldCheck, 'users.edit'),

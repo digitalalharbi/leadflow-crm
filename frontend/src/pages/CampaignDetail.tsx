@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Film, Image as ImageIcon, LayoutGrid, RefreshCcw, Type, Users, Waves } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, CardBody, ErrorState, PageHeader, Skeleton } from '@/components/ui'
+import { BoardCard, BoardGrid, Button, Card, CardBody, ErrorState, MetricPill, PageHeader, Skeleton } from '@/components/ui'
+import { TONE_TINT } from '@/components/visual/tones'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { AreaTrend, Donut, PipelineFunnel, RingProgress, StatusPill, healthTone, type DonutSegment, type StatusKey } from '@/components/visual'
 import { CLASSIFICATION_COLOR, CLASSIFICATION_ORDER } from '@/components/visual/classification'
@@ -102,15 +103,23 @@ export function CampaignDetailPage() {
         }
       />
 
-      <Card>
-        <dl className="grid grid-cols-2 divide-[var(--color-line)] sm:grid-cols-5" data-testid="campaign-figures">
-          {figures.map(([key, value]) => (
-            <div key={key} className="px-4 py-3" data-testid={`cf-${key}`}>
-              <dd className="text-[1.25rem] font-bold leading-tight tabular-nums" dir="ltr">{value}</dd>
-              <dt className="text-[0.8125rem] text-[var(--color-ink-muted)]">{t(`campaigns.figure.${key}`)}</dt>
-            </div>
-          ))}
-        </dl>
+      {/* One board of figures: the three that decide (spend, revenue, return) as tiles, the counts and unit costs as pills. */}
+      <Card data-testid="campaign-figures">
+        <CardBody className="space-y-2.5">
+          <div className="grid grid-cols-3 gap-2">
+            {figures.slice(0, 3).map(([key, value], index) => (
+              <div key={key} data-testid={`cf-${key}`} className="min-w-0 rounded-[var(--radius-control)] px-3 py-2" style={{ background: TONE_TINT[index === 2 ? 'good' : index === 1 ? 'brand' : 'neutral'] }}>
+                <span className="block truncate text-[1.375rem] font-extrabold leading-tight tabular-nums" dir="ltr" title={value}>{value}</span>
+                <span className="block truncate text-[0.8125rem] text-[var(--color-ink-muted)]">{t(`campaigns.figure.${key}`)}</span>
+              </div>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-7">
+            {figures.slice(3).map(([key, value]) => (
+              <MetricPill key={key} testId={`cf-${key}`} label={t(`campaigns.figure.${key}`)} value={value === '—' ? null : value} tone={['leads', 'qualified', 'won'].includes(key) ? 'brand' : 'neutral'} className="w-full justify-between px-3 py-1.5" />
+            ))}
+          </div>
+        </CardBody>
       </Card>
 
       <div className="grid gap-3 lg:grid-cols-12">
@@ -176,40 +185,47 @@ export function CampaignDetailPage() {
  * optimise for customers instead of for form submissions — and an outcome that
  * could not be matched to a person on the platform is shown as such, not hidden.
  */
-function FeedbackLoop({ feedback }: { feedback: CampaignDetailData['feedback'] }) {
+export function FeedbackLoop({ feedback }: { feedback: CampaignDetailData['feedback'] }) {
   const { t } = useTranslation()
   const events = ['qualified', 'appointment', 'won'] as const
   const total = (e: (typeof events)[number]) => Object.values(feedback[e] ?? {}).reduce((a, b) => a + (b ?? 0), 0)
 
   if (events.every((e) => total(e) === 0)) return null
 
+  // One card per outcome, in the automation board's logic: what reached the platform, then what to do about the rest.
   return (
-    <Card data-testid="feedback-loop">
-      <CardBody>
-        <h2 className="t-card-title mb-3 flex items-center gap-1.5"><RefreshCcw className="size-4 text-[var(--brand)]" aria-hidden />{t('campaigns.feedback.title')}</h2>
-        <div className="grid grid-cols-3 gap-3">
-          {events.map((e) => {
-            const f = feedback[e] ?? {}
-            const sent = f.sent ?? 0
-            const waiting = (f.pending ?? 0) + (f.awaiting_credentials ?? 0)
-            const lost = (f.unmatchable ?? 0) + (f.failed ?? 0)
-            const all = Math.max(1, sent + waiting + lost)
+    <section data-testid="feedback-loop">
+      <h2 className="t-card-title mb-2 flex items-center gap-1.5 px-1"><RefreshCcw className="size-4 text-[var(--brand)]" aria-hidden />{t('campaigns.feedback.title')}</h2>
+      <BoardGrid min="14rem">
+        {events.map((e) => {
+          const f = feedback[e] ?? {}
+          const sent = f.sent ?? 0
+          const waiting = (f.pending ?? 0) + (f.awaiting_credentials ?? 0)
+          const lost = (f.unmatchable ?? 0) + (f.failed ?? 0)
+          const all = sent + waiting + lost
+          const tone = lost > 0 ? 'bad' : waiting > 0 ? 'warn' : 'good'
 
-            return (
-              <div key={e} data-testid={`feedback-${e}`}>
-                <p className="text-[1.25rem] font-bold tabular-nums" dir="ltr">{sent}<span className="text-[0.875rem] font-normal text-[var(--color-ink-muted)]">/{sent + waiting + lost}</span></p>
-                <p className="mb-1.5 text-[0.8125rem] text-[var(--color-ink-muted)]">{t(`campaigns.feedback.${e}`)}</p>
-                <div className="flex h-1.5 overflow-hidden rounded-full bg-[var(--color-chrome-fill)]" aria-hidden>
-                  <span style={{ width: `${(sent / all) * 100}%`, background: 'var(--color-status-won)' }} />
-                  <span style={{ width: `${(waiting / all) * 100}%`, background: 'var(--color-warning)', opacity: 0.6 }} />
-                  <span style={{ width: `${(lost / all) * 100}%`, background: 'var(--color-status-invalid)', opacity: 0.5 }} />
+          return (
+            <BoardCard
+              key={e}
+              testId={`feedback-${e}`}
+              title={t(`campaigns.feedback.${e}`)}
+              tone={tone}
+              figure={<span dir="ltr">{sent}/{all}</span>}
+              share={all > 0 ? (sent / all) * 100 : null}
+              what={
+                <div className="flex flex-wrap gap-1.5">
+                  <MetricPill label={t('campaigns.feedback.sent')} tone="good" value={formatNumber(sent)} />
+                  <MetricPill label={t('campaigns.feedback.waiting')} tone={waiting > 0 ? 'warn' : 'neutral'} value={formatNumber(waiting)} />
+                  <MetricPill label={t('campaigns.feedback.lost')} tone={lost > 0 ? 'bad' : 'neutral'} value={formatNumber(lost)} />
                 </div>
-              </div>
-            )
-          })}
-        </div>
-      </CardBody>
-    </Card>
+              }
+              decision={lost > 0 ? t('campaigns.feedback.doLost') : waiting > 0 ? t('campaigns.feedback.doWaiting') : t('campaigns.feedback.allSent')}
+            />
+          )
+        })}
+      </BoardGrid>
+    </section>
   )
 }
 
@@ -244,8 +260,8 @@ function AdCard({ ad, money, platform }: { ad: CampaignAd; money: (v: number | n
         )}
       </div>
       <div className="space-y-2 p-3">
-        <p className="truncate text-[0.9375rem] font-semibold" dir="auto">{ad.name}</p>
-        {ad.creative?.headline && <p className="truncate text-[0.875rem] text-[var(--color-ink-muted)]" dir="auto">{ad.creative.headline}</p>}
+        <p className="truncate text-[0.9375rem] font-semibold" dir="auto" title={ad.name}>{ad.name}</p>
+        {ad.creative?.headline && <p className="truncate text-[0.875rem] text-[var(--color-ink-muted)]" dir="auto" title={ad.creative.headline}>{ad.creative.headline}</p>}
         <div className="flex h-1.5 overflow-hidden rounded-full bg-[var(--color-chrome-fill)]" aria-hidden>
           <span style={{ width: `${(ad.qualified / total) * 100}%`, background: 'var(--color-status-qualified)' }} />
           <span style={{ width: `${(ad.cold / total) * 100}%`, background: 'var(--color-status-invalid)', opacity: 0.45, marginInlineStart: 'auto' }} />

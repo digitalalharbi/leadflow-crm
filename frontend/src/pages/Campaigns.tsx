@@ -10,10 +10,11 @@ import { Gate } from '@/components/access/Gate'
 import { sees } from '@/lib/permissions'
 import { useAuth } from '@/stores/auth'
 import { Button, Card, CardBody, EmptyState, ErrorState, PageHeader, Skeleton, Tabs } from '@/components/ui'
-import { AreaTrend, KpiCard, PipelineFunnel, RankBars, RingProgress } from '@/components/visual'
+import { AreaTrend, KpiCard, PipelineFunnel, RingProgress } from '@/components/visual'
 import { TONE_COLOR, TONE_TINT } from '@/components/visual/tones'
 import { platformColor } from '@/components/charts'
-import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
+import { OptionChips } from '@/components/boards/FilterChips'
+import { RankedRingBoard, type RankedRow } from '@/components/boards/RankedRingBoard'
 import { CampaignCard } from '@/components/campaigns/CampaignCard'
 import { OperationsPanel } from '@/components/campaigns/OperationsPanel'
 import { RevenuePanel } from '@/components/campaigns/RevenuePanel'
@@ -80,8 +81,6 @@ export function CampaignsPage() {
           <div className="flex flex-wrap items-center gap-2">
             <OptionChips label={t('common.date')} value={String(days)} onChange={(k) => setDays(Number(k))} testId="campaigns-range"
               options={[7, 30, 90].map((d) => ({ key: String(d), label: t('dashboard.lastDays', { count: d }) }))} />
-            <FilterChips label={t('leads.platform')} value={platform} onChange={setPlatform} allLabel={t('campaigns.allPlatforms')} testId="campaigns-platform"
-              options={(platforms.data?.platforms ?? []).map((p) => ({ key: p.key, label: t(`platforms.${p.key}`, { defaultValue: p.key }), color: platformColor(p.key) }))} />
             <Link to="/creatives" data-testid="open-creatives">
               <Button variant="outline" icon={<Images className="size-4" />}>{t('creatives.title')}</Button>
             </Link>
@@ -98,14 +97,27 @@ export function CampaignsPage() {
       />
 
       {/* Which platforms are wired, honestly: built and connected, built and waiting, or not built yet. */}
-      <div className="mb-3 flex flex-wrap gap-2" data-testid="platform-strip">
+      <div className="mb-3 flex flex-wrap items-center gap-2" data-testid="platform-strip" role="group" aria-label={t('leads.platform')}>
+        <button
+          type="button"
+          aria-pressed={platform === ''}
+          data-testid="platform-all"
+          onClick={() => setPlatform('')}
+          className={cn('pressable rounded-full px-3 py-1 text-[0.875rem] font-semibold', platform === '' ? 'bg-[var(--brand)] text-[var(--brand-ink)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]')}
+        >
+          {t('campaigns.allPlatforms')}
+        </button>
         {(platforms.data?.platforms ?? []).map((p) => (
-          <span
+          <button
             key={p.key}
+            type="button"
+            aria-pressed={platform === p.key}
             data-testid={`platform-${p.key}`}
             data-state={p.connected ? 'connected' : p.built ? 'available' : 'coming'}
+            onClick={() => setPlatform(platform === p.key ? '' : p.key)}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[0.875rem] font-medium',
+              'pressable inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[0.875rem] font-medium',
+              platform === p.key ? 'ring-2 ring-[var(--brand)]' : '',
               p.connected ? 'bg-[var(--color-surface)] shadow-[var(--shadow-card)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]',
             )}
             title={p.last_error ?? undefined}
@@ -116,7 +128,7 @@ export function CampaignsPage() {
               {p.connected ? t('campaigns.platformState.connected', { count: p.accounts }) : p.built ? t('campaigns.platformState.available') : t('campaigns.platformState.coming')}
               {p.connected && ` · ${t(`integrationState.${p.state}`)}`}
             </span>
-          </span>
+          </button>
         ))}
       </div>
 
@@ -163,8 +175,12 @@ function Overview({ data, money }: { data: CampaignsData; money: (v: number | nu
   const { t, i18n } = useTranslation()
   const { totals } = data
   const insights = campaignInsights(data.campaigns, totals).slice(0, 6)
+  const [decideChoice, setDecideTab] = useState<'attention' | 'proposals' | 'agents' | null>(null)
+  // Alerts first when there are any, otherwise the changes waiting; the person's own pick wins.
+  const decideTab = decideChoice ?? (insights.length > 0 ? 'attention' : 'proposals')
   const trend = spendTrend(data.campaigns, data.from, data.to)
   const hasSpend = totals.spend !== null
+  const fmtN = (v: number) => formatNumber(v, i18n.language)
 
   return (
     <div className="space-y-3" data-testid="campaigns-overview">
@@ -216,7 +232,7 @@ function Overview({ data, money }: { data: CampaignsData; money: (v: number | nu
           </CardBody>
         </Card>
 
-        <Card className="lg:col-span-4">
+        <Card className="lg:col-span-7">
           <CardBody>
             <h2 className="t-card-title mb-1">{t('campaigns.spendTrend')}</h2>
             <p className="mb-3 text-[1.375rem] font-bold tabular-nums" dir="ltr">{money(totals.spend)}</p>
@@ -238,43 +254,54 @@ function Overview({ data, money }: { data: CampaignsData; money: (v: number | nu
           </CardBody>
         </Card>
 
-        <Card className="lg:col-span-3">
+        <Card className="lg:col-span-12">
           <CardBody>
             <h2 className="t-card-title mb-3">{t('campaigns.ranking')}</h2>
-            {/* Ranked by qualified leads, not by leads: volume flatters the cheapest traffic. */}
-            <RankBars
+            {/* One board: a ring and the ranked campaigns; the chips choose the measure. Ranked by qualified first — volume flatters the cheapest traffic. */}
+            <RankedRingBoard
               testId="campaign-ranking"
-              limit={5}
-              items={data.campaigns.map((c) => ({
+              initialMetric="qualified"
+              rows={data.campaigns.map((c): RankedRow => ({
                 key: c.id,
                 label: c.name,
-                value: c.qualified,
-                note: c.qualified_rate === null ? undefined : `${c.qualified_rate}%`,
+                color: platformColor(c.platform),
                 href: `/campaigns/${c.id}`,
+                values: { qualified: c.qualified, leads: c.leads, spend: c.spend, cpl: c.cpl, rate: c.qualified_rate },
               }))}
+              metrics={[
+                { key: 'qualified', label: t('campaigns.stage.qualified'), format: fmtN },
+                { key: 'leads', label: t('campaigns.leads'), format: fmtN },
+                ...(totals.spend !== null ? [{ key: 'spend', label: t('campaigns.spend'), format: money }, { key: 'cpl', label: t('campaigns.cpl'), format: money, additive: false }] : []),
+                { key: 'rate', label: t('campaigns.qualifiedRate'), format: (v: number) => `${v}%`, additive: false },
+              ]}
             />
           </CardBody>
         </Card>
       </div>
 
-      {/* What agents and people want changed, waiting for a decision. */}
-
-      <ProposalInbox currency={data.currency} />
-
-
-      {/* The agents: who ran, what they saw. They advise; the inbox above is where it becomes a change. */}
-
-      <AgentsPanel />
-
-
-      {insights.length > 0 && (
-        <section data-testid="campaign-insights">
-          <h2 className="t-card-title mb-2 px-1">{t('campaigns.attention')}</h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {/* Alerts, changes waiting for a decision and the agents: one board with three views instead of three stacked blocks. */}
+      <section data-testid="campaign-decide">
+        <Tabs
+          testId="campaign-decide-tabs"
+          className="mb-2"
+          value={decideTab}
+          onChange={setDecideTab}
+          items={[
+            ...(insights.length > 0 ? [{ key: 'attention' as const, label: `${t('campaigns.decide.attention')} · ${insights.length}` }] : []),
+            { key: 'proposals' as const, label: t('campaigns.decide.proposals') },
+            { key: 'agents' as const, label: t('campaigns.decide.agents') },
+          ]}
+        />
+        {decideTab === 'attention' && insights.length > 0 ? (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="campaign-insights">
             {insights.map((insight) => <InsightCard key={`${insight.key}-${insight.campaign.id}`} insight={insight} />)}
           </div>
-        </section>
-      )}
+        ) : decideTab === 'agents' ? (
+          <AgentsPanel />
+        ) : (
+          <ProposalInbox currency={data.currency} />
+        )}
+      </section>
 
       <section>
         <h2 className="t-card-title mb-2 px-1">{t('campaigns.all')}</h2>

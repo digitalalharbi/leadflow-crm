@@ -27,7 +27,7 @@ import { ProjectQuestions } from '@/components/projects/ProjectQuestions'
 import { ProjectUnits } from '@/components/projects/ProjectUnits'
 import {
   ProjectActivities, ProjectAutomations, ProjectCampaigns, ProjectIntegrations,
-  ProjectLeads, ProjectNumbers, ProjectReports,
+  ProjectContextStrip, ProjectLeads, ProjectNumbers, ProjectReports,
 } from '@/components/projects/ProjectWorkspace'
 import type { Project } from '@/types/api'
 
@@ -69,7 +69,7 @@ export function ProjectDetailPage() {
   const tabs = TABS.filter((key) => (key !== 'acquisition' && key !== 'sources') || can.has(user, 'tracking.view'))
   const [tab, setTab] = useState<ProjectTab>(linked && (tabs as readonly string[]).includes(linked) ? linked : 'overview')
 
-  const { data: project, isLoading, dataUpdatedAt } = useQuery({
+  const { data: project, dataUpdatedAt } = useQuery({
     queryKey: ['project', id],
     queryFn: () => apiGet<{ project: Project }>(`/projects/${id}`).then((r) => r.project),
   })
@@ -81,7 +81,8 @@ export function ProjectDetailPage() {
       <LastUpdated at={dataUpdatedAt || undefined} />
       <PageHeader
         title={project?.name ?? t('projects.title')}
-        subtitle={project?.location ?? undefined}
+        subtitle={[project?.location, project?.developer_name].filter(Boolean).join(' · ') || undefined}
+        actions={project ? <Badge tone={project.status === 'active' ? 'success' : project.status === 'paused' ? 'warning' : 'neutral'}>{t(`projects.status.${project.status}`, { defaultValue: project.status })}</Badge> : undefined}
       />
 
       <Tabs
@@ -92,26 +93,12 @@ export function ProjectDetailPage() {
         items={tabs.map((key) => ({ key, label: t(`projects.tabs.${key}`) }))}
       />
 
+      {tab !== 'overview' && tab !== 'development' && <ProjectContextStrip projectId={id} />}
+
       {tab === 'overview' && (
         <div className="space-y-3">
           <ProjectNumbers projectId={id} />
 
-          <Card>
-            <CardBody>
-              {isLoading ? (
-                <Skeleton className="h-24" />
-              ) : (
-                <dl className="grid gap-4 sm:grid-cols-3">
-                  <Fact label={t('projects.location')} value={project?.location ?? '—'} />
-                  <Fact label={t('projects.developer')} value={project?.developer_name ?? '—'} />
-                  <Fact
-                    label={t('common.status')}
-                    value={project ? t(`projects.status.${project.status}`, { defaultValue: project.status }) : '—'}
-                  />
-                </dl>
-              )}
-            </CardBody>
-          </Card>
         </div>
       )}
 
@@ -128,15 +115,6 @@ export function ProjectDetailPage() {
       {tab === 'integrations' && <ProjectIntegrations projectId={id} />}
       {tab === 'development' && <Development projectId={id} />}
     </>
-  )
-}
-
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="t-caption">{label}</dt>
-      <dd className="t-small font-medium">{value}</dd>
-    </div>
   )
 }
 

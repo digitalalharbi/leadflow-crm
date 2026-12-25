@@ -39,7 +39,7 @@ test.describe('Tracking hub', () => {
     await page.getByTestId('wizard-channel-meta').click()
     await page.getByTestId('wizard-name').fill('إعلان ميتا الرئيسي')
     await page.getByTestId('wizard-next').click()
-    await choose(page, 'wizard-form', { label: 'نموذج الاهتمام — الياسمين' })
+    await choose(page, 'dest-form-pick', { label: 'نموذج الاهتمام — الياسمين' })
     await page.getByTestId('wizard-next').click()
     await expect(page.getByTestId('wizard-utm-source')).toHaveValue('facebook')
     await page.getByTestId('wizard-next').click()
@@ -91,7 +91,7 @@ test.describe('Tracking hub', () => {
     // 5 — the screens say it too: the link's funnel, and the project's Acquisition tab.
     await page.goto('/tracking')
     await page.locator(`[data-testid="analytics-link-${token}"]`).click()
-    await expect(page.getByTestId('funnel-submit-count')).toHaveText(/^(1|١)$/)
+    await expect(page.getByTestId('analytics-funnel').getByTestId('funnel-submit-count')).toHaveText(/^(1|١)$/)
     await expect(page.getByTestId('analytics-health')).toBeVisible()
     await page.keyboard.press('Escape')
 

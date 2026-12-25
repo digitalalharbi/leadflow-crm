@@ -78,6 +78,10 @@ export default {
     remember: 'Remember me on this device', forgot: 'Forgot your password?', moreOrganizations: 'More than one organisation?', about: 'What is Mohtam?',
     organization: 'Organisation', organizationHint: 'Leave blank if you only have one account',
   },
+  connState: {
+    connected: 'Connected', awaiting_credentials: 'Awaiting keys', awaiting_provider_approval: 'Awaiting approval', reconnect: 'Reconnect', error: 'Error', idle: 'Not connected', paused: 'Paused',
+    nothingNeeded: 'Nothing needed', ribbon: 'Connection status',
+  },
   nav: {
     tracking: 'Tracking',
     tasks: 'Tasks',
@@ -641,6 +645,8 @@ export default {
     },
   },
   dataQuality: {
+    checksBroken: 'Checks with problems', leadsChecked: 'Leads checked', group: 'Group',
+    groupName: { sync: 'Sync', duplicates: 'Duplicates', fields: 'Fields', attribution: 'Attribution', lag: 'Lag' },
       shareOfLeads_one: '1 lead of {{total}} — {{percent}}%',
       shareOfLeads_other: '{{count}} leads of {{total}} — {{percent}}%',
     title: 'Data quality',
@@ -769,6 +775,7 @@ export default {
     none: 'No match',
   },
   automation: {
+    ctr: { activity: 'Rule activity', funnel: 'Funnel', view: 'View', all: 'All', ok: 'On', attention: 'Needs attention', off: 'Off', ready: 'Ready-made' },
     failureFix: 'Open fix',
     failureSteps: 'Show steps',
     slow: 'Slow to answer. Try again.',
@@ -847,6 +854,9 @@ export default {
     outcome: { applied: 'Applied', skipped: 'Skipped', failed: 'Failed' },
     result: { completed: 'Completed', recovered: 'Recovered on another channel', waiting: 'Waiting', needs_human: 'Needs human', failed: 'Failed', skipped: 'Skipped' },
     history: {
+      stages: 'Run stages',
+      stage: { event: 'Event', condition: 'Condition', action: 'Action', result: 'Result' },
+      stageState: { done: 'Done', stopped: 'Stopped here', pending: 'Waiting', failed: 'Failed', unused: 'Not reached' },
       tries: 'Try {{n}} of {{max}}',
       export: 'Download history CSV', clearRule: 'Clear rule filter',
       nextTry: 'Next try {{time}}',
@@ -1609,6 +1619,8 @@ export default {
     costPerLead: '{{value}} per lead',
   },
   dashboard: {
+    tabs: { today: 'Today', performance: 'Performance', health: 'Health' },
+    filters: 'Filters',
     greeting: 'Welcome{{name}}',
     welcomeBack: 'Welcome back,',
     openLeadList: 'Open the lead list',
@@ -1827,7 +1839,9 @@ export default {
       lead_assigned: 'Lead assigned', visit_created: 'Visit booked', reservation_created: 'Unit reserved', sale_created: 'Sale closed', lead_lost: 'Lost',
     },
   },
-  assistant: { title: 'Connect {{name}} to Mohtam', goesTo: 'The answer goes back to', reads: 'It sees what you see in Mohtam.', writes: 'And changes as you (leads, tasks, appointments)', never: 'It cannot send to a customer, delete or change permissions. Stop it any time from API keys.', approve: 'Approve', deny: 'Deny' },
+  assistant: { title: 'Connect {{name}} to Mohtam', goesTo: 'The answer goes back to', reads: 'It sees what you see in Mohtam.', writes: 'And changes as you (leads, tasks, appointments)', never: 'It cannot send to a customer, delete or change permissions. Stop it any time from API keys.', approve: 'Approve', deny: 'Deny',
+    access: 'What it may do', mode: { read: 'Read only', write: 'Read and edit' }, readOnly: 'Read only, changes nothing', writesShort: 'Edits as you: leads, tasks, appointments',
+    waits: 'Never done by itself, it stops at you', ask: { send: 'Send to a customer', spend: 'Spend money', access: 'Change access', delete: 'Delete' } },
   apiKeys: {
     mcpOauth: 'In ChatGPT or Claude add a connector with this address and approve, no key:',
     title: 'API keys',
@@ -2720,7 +2734,8 @@ export default {
     ctr: 'CTR',
     figure: { spend: 'Spend', revenue: 'Revenue', roas: 'ROAS', leads: 'Leads', qualified: 'Qualified', won: 'Won', cpl: 'CPL', cpql: 'Cost / qualified', cpa: 'Cost / deal', revenuePerLead: 'Revenue / lead' },
     qualityScore: 'Lead quality',
-    feedback: { title: 'Told back to the platform', qualified: 'Qualified', appointment: 'Appointments', won: 'Won' },
+    decide: { attention: 'Alerts', proposals: 'Changes waiting', agents: 'Agents' },
+    feedback: { title: 'Told back to the platform', qualified: 'Qualified', appointment: 'Appointments', won: 'Won', sent: 'Sent', waiting: 'Waiting', lost: 'Unmatched', allSent: 'All reached the platform', doWaiting: 'Connect the ad account so they send', doLost: 'Review the people we could not match' },
     insight: {
       no_qualified: 'No qualified leads',
       forms_not_customers: 'Forms, not customers',
@@ -2968,6 +2983,7 @@ export default {
     col: { name: 'Name', platform: 'Platform', spend: 'Spend', leads: 'Leads', qualified: 'Qualified', cpql: 'Cost / qualified', roas: 'ROAS', ctr: 'CTR', fatigue: 'Fatigue', won: 'Won' },
   },
   creatives: {
+    verdict: { noSignal: 'No signal', fatigue: 'Fatigue {{value}}%', replace: 'Replace it', keep: 'Keep it' },
     title: 'Ads',
     kind: { copy: 'New copy', hook: 'Hook', variation: 'Variation' },
     flagged: 'Contains forbidden words: {{words}}',
@@ -3117,7 +3133,9 @@ export default {
   },
 
   projects: {
+    open: 'Open',
     summary: {
+      rate: 'Rate',
       leads: 'Leads',
       qualified: 'Qualified',
       appointments: 'Appointments',
@@ -3210,7 +3228,7 @@ export default {
       response_fast: 'First contact is quick: median {{median}} minutes against a target of {{target}}.',
       biggest_leak: 'The biggest leak is between "{{from}}" and "{{to}}": {{lost}}% of leads are lost there.',
     },
-    tabs: { overview: 'Overview', marketing: 'Marketing + sales', quality: 'Sales quality', weekly: 'Weekly reports', campaigns: 'Campaigns', platforms: 'Platforms', team: 'Sales team', lost: 'Lost reasons', drivers: 'Conversion drivers', intel: 'Sales intelligence', real_estate: 'Real estate', decision: 'Decision metrics', share: 'Live sharing' },
+    groups: { summary: 'Summary', performance: 'Performance', sources: 'Sources and campaigns', sales: 'Sales and quality' }, tabs: { overview: 'Overview', marketing: 'Marketing + sales', quality: 'Sales quality', weekly: 'Weekly reports', campaigns: 'Campaigns', platforms: 'Platforms', team: 'Sales team', lost: 'Lost reasons', drivers: 'Conversion drivers', intel: 'Sales intelligence', real_estate: 'Real estate', decision: 'Decision metrics', share: 'Live sharing' },
     teamHint: 'Measurements per owner — not a ranking of people',
     lostHint: 'Largest reason first — that is the one to fix',
     noLost: 'No lost deals in this period',
@@ -3478,6 +3496,14 @@ export default {
     types: { apartment: 'Apartment', villa: 'Villa', townhouse: 'Townhouse', duplex: 'Duplex', land: 'Land', office: 'Office', shop: 'Shop', other: 'Other' },
   },
   linkCentre: {
+    centre: {
+      name: 'Link name', url: 'Destination https://…', phone: 'WhatsApp number', make: 'Make it', more: 'More options',
+      state: { paused: 'Paused', expired: 'Expired', quiet: 'Nobody tapped', leaky: 'Taps, no leads', earning: 'Bringing leads', running: 'Running' },
+      decision: { paused: 'Resume when ready', expired: 'Extend the date or make a new link', quiet: 'Test the link and check the ad', leaky: 'Check the destination and the form', earning: 'Keep it going and add more', running: 'Needs more taps to judge' },
+      rate: 'Conversion', waClicks: 'WhatsApp clicks', before: 'before', attention: 'Needs action', preview: 'Preview', edit: 'Destination and settings', unknown: 'Unknown', unknownShare: 'of all leads',
+      unknownTip: 'Leads no link can claim. They stay apart and are never attributed by guessing. A WhatsApp click is not a message.',
+      pause: 'Pause', resume: 'Resume', confirmPause: 'Confirm pause', confirmResume: 'Confirm resume', noneTitle: 'No links match this filter',
+    },
     wam: {
       title: 'WhatsApp', tip: 'A tap is not a message. Message numbers count only messages that really arrived; attributed ones carry evidence inside the message.',
       unavailable: 'Unavailable, WhatsApp not connected', test: 'Test data',
@@ -3510,6 +3536,20 @@ export default {
   hub: {
     unmapped: { title: 'Forms not tied yet', count: '{{forms}} forms · {{leads}} leads waiting', leads: 'Leads', noProject: 'No project', connect: 'Tie to a project', pick: 'Choose the project', noProjects: 'No matching projects' },
     builder: {
+      test: {
+        open: 'Try filling it', title: 'Completion test', run: 'Try it', consent: 'I agree', passed: 'The page accepts this', failed: 'Something is missing',
+        saveFirst: 'Save your changes first', phone: 'Phone', person: 'Customer', rejoin: 'Already a lead', new: 'New', written: 'Saved', none: 'Nothing',
+      },
+      ready: {
+        title: 'Page readiness',
+        blocked: 'Cannot be reached yet: add a required phone',
+        phone: { name: 'Required phone', ok: 'The person can be reached', no: 'Needs a required phone field' },
+        name: { name: 'Name', ok: 'Name is asked', no: 'Add a name field' },
+        consent: { name: 'Consent', ok: 'Consent is clear', no: 'Word the consent and add the privacy link' },
+        project: { name: 'Project', ok: 'Leads land in its project', no: 'Link it to a project' },
+        button: { name: 'Button', ok: 'The button says something', no: 'Write the button text' },
+        link: { name: 'Link', ok: 'A link opens it', no: 'Make a link that opens it' },
+      },
       phoneNote: 'On a phone you edit the text and settings. Arranging fields and sections takes a larger screen.',
       back: 'Back', undo: 'Undo', redo: 'Redo', publish: 'Publish', unsaved: 'unsaved changes', unpublished: 'changes not published', fixProblems: 'Some things need fixing before this can be saved.',
       liveVersion: 'Live · version {{n}}', version: 'Version {{n}}', live: 'live', moveUp: 'Move up', moveDown: 'Move down', duplicate: 'Duplicate', duplicateForm: 'Copy',
@@ -3614,7 +3654,7 @@ export default {
       providers: { meta: 'Meta', tiktok: 'TikTok', snapchat: 'Snapchat', google_ads: 'Google Ads', linkedin: 'LinkedIn' },
       status: { connected: 'Connected', awaiting_setup: 'Awaiting setup', error: 'Error' },
       metrics: { leads: 'Leads', qualified: 'Qualified', appointments: 'Appointments', sales: 'Sales' },
-      conversion: '{{rate}}% conversion', last: 'Last lead {{when}}', noneYet: 'No lead yet', clicks: '{{n}} clicks',
+      conversion: '{{rate}}% conversion', conversionShort: 'Conversion', last: 'Last lead {{when}}', noneYet: 'No lead yet', clicks: '{{n}} clicks',
       health: { receiving: 'Tracking is receiving', quiet: 'No visits this week' },
       compare: 'Compare pages', compareHint: 'Last {{days}} days',
       columns: { page: 'Page', views: 'Views', leads: 'Leads', rate: 'Conversion', qualified: 'Qualified', appointments: 'Appointments', sales: 'Sales' },
@@ -3660,6 +3700,9 @@ export default {
       landsOn: 'The visitor arrives at',
     },
     forms: {
+      state: { live: 'Live', unpublished: 'Has edits', draft: 'Draft', paused: 'Paused', archived: 'Archived' },
+      next: { live: 'Ready for ads', unpublished: 'Publish the edits', draft: 'Finish and publish', paused: 'Turn it back on', archived: 'Duplicate to reuse' },
+      questions: 'Questions', steps: 'Steps', links: 'Links',
       leadCount: '{{n}} leads', copyLink: 'Copy link', viewLive: 'Open page',
       status: { draft: 'Draft', published: 'Published', archived: 'Archived' }, statusLabel: 'Status',
       intro: 'The questions a landing page asks, and where each answer lands on the lead.',
@@ -4013,12 +4056,40 @@ export default {
     },
     approvals: '{{n}} awaiting approval',
   },
+  centre: {
+    title: 'Communications', fine: 'All good',
+    tab: { conversations: 'Conversations', approvals: 'Approvals', studio: 'Messages', campaigns: 'Campaigns', delivery: 'Delivery', log: 'Log' },
+    studio: { kind: 'Kind', templates: 'My templates', library: 'Ready-made', gallery: 'Gallery' },
+    card: {
+      waiting: 'Waiting on us', unassigned: 'No owner', approvals: 'Awaiting approval', placing: 'Replies to place', failed: 'Not delivered',
+      campaigns: 'Campaigns to approve', reviews: 'Unconfirmed sends', whatsapp: 'WhatsApp', email: 'Email',
+    },
+    happened: {
+      clear: 'Nothing pending', customers_wait: '{{n}} waiting, the oldest for {{span}}', no_owner: '{{n}} conversations have no owner',
+      drafts_wait: '{{n}} proposed messages not sent', replies_unplaced: '{{n}} replies match no opportunity', not_delivered: '{{n}} messages not delivered this week',
+      audience_unapproved: '{{n}} campaigns with an unapproved audience', outcome_unknown: '{{n}} sends with an unknown outcome',
+      state_not_connected: 'Not connected', state_awaiting_credentials: 'Awaiting credentials', state_sandbox: 'Sandbox, reaches no customers',
+      state_configured: 'Connected', mailbox_reconnect: '{{n}} mailbox needs reconnecting',
+    },
+    required: {
+      reply: 'Reply to the customer', approve: 'Approve or ignore', assign: 'Choose an owner', place: 'Pick the right opportunity', fix_or_retry: 'Fix the cause and retry',
+      approve_audience: 'Review the audience and approve', resolve_review: 'Check whether it arrived', connect: 'Connect the channel', connect_real: 'Connect a real account',
+      reconnect: 'Reconnect it', approve_one: 'Approve before it sends',
+    },
+    actor: { rep: 'Rep', admin: 'Manager', owner: 'Owner', none: '' },
+    open: {
+      waiting: 'Open conversations', unassigned: 'Assign', approvals: 'Review', placing: 'Place', failed: 'See why',
+      campaigns: 'Review', reviews: 'Resolve', whatsapp: 'Connection', email: 'Connection',
+    },
+    approvals: { empty: 'Nothing waits for your approval', approve: 'Approve', ignore: 'Ignore', approved: 'Approved', ignored: 'Ignored' },
+  },
   inbox: {
     needs: {
       title: 'Replies to place', tip: 'This person has opportunities in more than one project, and nothing in the message says which. Pick the right one.',
       placed: 'Placed', received: 'Received', open: 'Placing…',
     },
     state_awaiting: 'Waiting for you', state_answered: 'Answered', state_snoozed: 'Snoozed', state_closed: 'Closed',
+    need: { reply: 'Reply now', reply_late: 'Late, reply now', wait_customer: 'Waiting on the customer', snoozed: 'Snoozed', closed: 'Closed' },
     act: { reply: 'Reply', template: 'Saved message' },
     sla: {
       left: '{{n}} {{unit}} left', late: '{{n}} {{unit}} late', unit_m: 'm', unit_h: 'h', unit_d: 'd',
@@ -4142,6 +4213,7 @@ export default {
     rows: 'rows', done: 'Import complete', failedRows: 'Rows that failed', row: 'Row',
   },
   users: {
+    invited: 'Invited', step: { who: 'Who', access: 'Access', routing: 'Lead routing' },
     sortBy: 'Sort',
     handles: 'Deal type they take',
     handlesHint: 'Leave empty to take every kind.',
@@ -4159,6 +4231,8 @@ export default {
     speaksHint: "Leave empty to take every language. A lead's language is read from their number's country code.",
     away: 'Away',
     awayHint: 'No new leads will be assigned to you until you are back',
+    awayQuick: { tomorrow: 'Tomorrow', days3: 'In 3 days', week: 'In a week' },
+    awayOn: 'Away, no new leads', awayOff: 'Available for leads',
     awayUntil: 'Back on',
     backNow: "I'm back",
     awaySaved: 'You will not receive new leads until you are back',
@@ -4169,6 +4243,7 @@ export default {
     emptyTitle: 'No team members yet', emptyBody: 'Add your sales team so they can start working leads.',
   },
   access: {
+    savedNamed: 'Saved: {{name}}',
     title: 'Access & visibility',
     subtitle: 'Build roles, decide what each role does and sees, and apply exceptions to the workspace, a project or a person.',
     tabRoles: 'Roles',
@@ -4754,6 +4829,26 @@ export default {
     perMonth: '{{price}} / month',
   },
   platformAdmin: {
+    svc: { health: { title: 'Platform health', live: 'Live', sandbox: 'Sandbox', lastSync: 'Last sync', class: { sign_in: 'Sign-in failing on {{count}} connections', rate: 'Rate limit on {{count}} connections', network: 'Network failures on {{count}} connections', other: 'Unclassified error on {{count}} connections' }, platform: { meta: 'Meta', tiktok: 'TikTok', snapchat: 'Snapchat', google_ads: 'Google', linkedin: 'LinkedIn', x: 'X' } }, 
+      noCheck: 'Not checked yet',       ready: 'Ready', blocked: 'Blocked', degraded: 'Degraded', workspaces: 'Connected workspaces', lastFailure: 'Last failure', fix: 'Open and fix',
+      adsWhat: '{{connected}} workspaces connected, {{trouble}} need attention', adsNeed: '{{missing}} awaiting keys, {{review}} awaiting provider approval', adsTrouble: '{{count}} workspaces must reconnect',
+      aiWhat: '{{calls}} calls this month across {{workspaces}} workspaces', mailWhat: 'System notifications', missingKeys: '{{count}} keys missing',
+      queuesWhat: '{{failed}} failures in 24 hours', queuesNeed: 'Review the queues',
+      names: { ads: 'Ad platform apps', ai: 'AI', mail: 'System mail', whatsapp: 'WhatsApp', queues: 'Queues', database: 'Database', redis: 'Cache', horizon: 'Queue worker', backups: 'Backups', logs: 'Logs', error_tracking: 'Error tracking' },
+    },
+    usage: {
+      aiState: { open: 'Open', closed: 'Closed', missing: 'No key' }, calls: 'Calls', tokens: 'Tokens', cap: 'Platform cap', capNone: 'No cap', quota: 'Plan quota', quotaEdit: 'Edit quotas',
+      plan: 'Plan', perMonth: 'calls a month', confirm: 'Confirm', confirmBody: 'The quota applies at once to every company on this plan and is written to the log.', pickPlan: 'Pick a plan', setCap: 'Monthly cap', saved: 'Saved',
+      reason: { platform_closed: 'Service closed', plan_no_quota: 'Plan has no quota', plan_quota_reached: 'Quota used up', platform_cap_reached: 'Platform cap reached' }, meters: { seats: 'Seats', projects: 'Projects', leads_per_month: 'Leads a month', storage_mb: 'Storage' },
+      over: 'Over', near: 'Close', unlimited: 'Unlimited',
+    },
+    plansBoard: { seats: 'Seats', companies: 'Companies', stepBasics: 'Basics', stepLimits: 'Limits', stepFeatures: 'Features', stepConfirm: 'Confirm', affects: 'Affects {{count}} companies', affectsNone: 'No company is on it', priceChange: 'Price from {{from}} to {{to}}', seatChange: 'Seats from {{from}} to {{to}}', offeredAgain: 'Offered again', retiring: 'Retired from the catalogue (current companies are not affected)', noChange: 'No change that touches companies', audited: 'Recorded in the audit trail' },
+    accessRole: 'Role', accessOff: 'Switched off by the owner', accessOpen: 'Opened by {{count}} roles', accessNone: 'No role opens it',
+    mfaDoneNext: 'Sign-in asks for the code',
+    supportRevokeBody: 'The session ends at once and it is recorded in the audit trail',
+    accessRemoveTitle: 'Take a module from a person', accessRemove: 'Take away', accessRemoveBody: 'They cannot open it until you give it back, and it is recorded in the audit trail',
+    audit2: { all: 'All', period: 'Period', d1: '24 hours', d7: '7 days', d30: '30 days', d90: '90 days', search: 'Search action or company', kind: 'Kind', before: 'Before', after: 'After', none: 'No records match', kinds: { subscription: 'Subscriptions', platform: 'Settings', impersonation: 'Support', tenant: 'Companies', plan: 'Plans', invoice: 'Invoices', owner: 'Ownership' } },
+    leads30Short: 'Leads, 30 days', setPrices: 'Set prices', usageOver: 'Over the limit', usageNear: 'Close to the limit', openCompany: 'Open company',
     wsla: {
       title: 'WSLA samples', parser: 'Parser', noParser: 'None registered', hasParser: 'Registered', keep: 'Kept {{hours}} h', waiting: 'Replies to place', empty: 'Nothing received yet', purge: 'Clear samples', purged: 'Cleared', quarantined: 'Quarantined', parsed: 'Understood', tip: 'Scrubbed samples: shape only, no names, numbers or text. Used with WSLA support to build the parser.', capabilities: 'What it can do', limits: 'Limits', timeout: 'Timeout', perLead: 'Per customer / min', fromConsole: 'from console', workspaces: 'Workspaces', connected: 'Connected', error: 'Error', idle: 'Idle', caps: { text: 'Text', template: 'Template', document: 'Document', window_enforced: '24h window', template_only_outside_window: 'Template outside window', inbound_webhook: 'Inbound', signed_webhook: 'Signed webhook', delivery_receipts: 'Delivery receipts', referral_attribution: 'Ad attribution' }, state: { yes: 'Yes', no: 'No', conditional: 'Conditional' },
     },
@@ -4767,6 +4862,7 @@ export default {
     ownerSetupNote: 'The owner gets a link by email to choose their own password, valid for seven days.',
     apps: {
       title: "Apps and connections",
+      open: "Open",
       keys: "Keys",
       addresses: "Addresses for the platform",
       addressesHint: "Paste these into the app on the provider’s side. They follow the address this system is served from.",
@@ -4938,8 +5034,8 @@ export default {
         outlook_secret_save: "Copy the secret value at once and paste it here",
       },
     },
-    sections: { apps: 'Apps and connections', companies: 'Companies', business: 'Business', plans: 'Plans', support: 'Support sessions', audit: 'Platform log', security: 'Security', settings: 'Settings', queues: 'Queues' },
-    settings: { test: 'Test', keysComplete: 'Keys complete', keysMissing: '{{n}} missing', check: { accepted: 'Platform accepted it', rejected: 'Platform rejected it', incomplete: 'Keys missing', unchecked: 'Cannot be tested from here', unreachable: 'Platform did not answer' }, callbacks: 'Return addresses', callbacksHint: 'Add these to your app on the platform, then save its id and secret here. Each company then connects its own account by approving.', copy: 'Copy', title: 'Settings', saved: 'Settings saved', console: 'Console', server: 'Server', unset: 'Not set', secretSet: 'Set', on: 'On', off: 'Off', toServer: 'Back to server', save: 'Save changes', discard: 'Discard', secretPh: 'Type a new value to change it', groups: { wsla: 'WhatsApp WSLA', marketing: 'Marketing', mail: 'Mail', mailbox: 'Gmail and Outlook', bounce: 'Bounces', meta: 'Meta', tiktok: 'TikTok', snapchat: 'Snapchat', linkedin: 'LinkedIn', x: 'X', google: 'Google', ai: 'AI', outcome_feedback: 'Sales feedback' }, opt: { submitted: 'Submitted', approved: 'Approved', admin: 'Workspace admin', locked: 'Paused' }, keys: { wsla_base_url: 'WSLA address', wsla_timeout: 'Request timeout (seconds)', wsla_messages_per_lead_per_minute: 'Messages per customer per minute', wsla_review_status: 'WSLA approval', wsla_token_policy: 'Token entry', mailbox_google_client_id: 'Gmail: client ID', mailbox_google_client_secret: 'Gmail: client secret', mailbox_microsoft_client_id: 'Outlook: application ID', mailbox_microsoft_client_secret: 'Outlook: client secret', mailbox_microsoft_tenant: 'Outlook: directory', marketing_workspace: 'Marketing workspace (slug)', mail_from_address: 'Sender address', mail_from_name: 'Sender name', mail_reply_to: 'Reply-to address', mail_smtp_host: 'SMTP host', mail_smtp_port: 'SMTP port', mail_smtp_username: 'SMTP user', mail_smtp_password: 'SMTP password', bounce_enabled: 'Read bounces', bounce_host: 'IMAP host', bounce_port: 'IMAP port', bounce_username: 'IMAP user', bounce_password: 'IMAP password', meta_app_id: 'App ID', meta_app_secret: 'App secret', meta_verify_token: 'Verify token', tiktok_app_id: 'App ID', tiktok_app_secret: 'App secret', x_consumer_key: 'Consumer key', x_consumer_secret: 'Consumer secret', x_review_status: 'Ads API access review', snapchat_client_id: 'Client ID', snapchat_client_secret: 'Client secret', linkedin_client_id: 'Client ID', linkedin_client_secret: 'Client secret', linkedin_lead_sync: 'Lead Sync approved', google_ads_client_id: 'Ads: client ID', google_ads_client_secret: 'Ads: client secret', google_ads_developer_token: 'Ads: developer token', google_sheets_client_id: 'Sheets: client ID', google_sheets_client_secret: 'Sheets: client secret', google_sheets_picker_api_key: 'Sheets: picker key', google_sheets_project_number: 'Sheets: project number', outcome_feedback_meta: 'Send to Meta', outcome_feedback_google_ads: 'Send to Google Ads', outcome_feedback_tiktok: 'Send to TikTok', outcome_feedback_snapchat: 'Send to Snapchat', outcome_feedback_linkedin: 'Send to LinkedIn', outcome_feedback_x: 'Send to X', ai_anthropic_key: 'Anthropic key', ai_enabled: 'Open the AI service', ai_plan_quotas: 'Calls per plan, JSON like {"growth":300}', ai_monthly_call_cap: 'Monthly calls, all workspaces' } },
+    sections: { services: 'Service readiness', usage: 'Usage', apps: 'Apps and connections', companies: 'Companies', business: 'Business', plans: 'Plans', support: 'Support sessions', audit: 'Platform log', security: 'Security', settings: 'Settings', queues: 'Queues' },
+    settings: { confirmTitle: 'Confirm changes', test: 'Test', keysComplete: 'Keys complete', keysMissing: '{{n}} missing', check: { accepted: 'Platform accepted it', rejected: 'Platform rejected it', incomplete: 'Keys missing', unchecked: 'Cannot be tested from here', unreachable: 'Platform did not answer' }, callbacks: 'Return addresses', callbacksHint: 'Add these to your app on the platform, then save its id and secret here. Each company then connects its own account by approving.', copy: 'Copy', title: 'Settings', saved: 'Settings saved', console: 'Console', server: 'Server', unset: 'Not set', secretSet: 'Set', on: 'On', off: 'Off', toServer: 'Back to server', save: 'Save changes', discard: 'Discard', secretPh: 'Type a new value to change it', groups: { wsla: 'WhatsApp WSLA', marketing: 'Marketing', mail: 'Mail', mailbox: 'Gmail and Outlook', bounce: 'Bounces', meta: 'Meta', tiktok: 'TikTok', snapchat: 'Snapchat', linkedin: 'LinkedIn', x: 'X', google: 'Google', ai: 'AI', outcome_feedback: 'Sales feedback' }, opt: { submitted: 'Submitted', approved: 'Approved', admin: 'Workspace admin', locked: 'Paused' }, keys: { wsla_base_url: 'WSLA address', wsla_timeout: 'Request timeout (seconds)', wsla_messages_per_lead_per_minute: 'Messages per customer per minute', wsla_review_status: 'WSLA approval', wsla_token_policy: 'Token entry', mailbox_google_client_id: 'Gmail: client ID', mailbox_google_client_secret: 'Gmail: client secret', mailbox_microsoft_client_id: 'Outlook: application ID', mailbox_microsoft_client_secret: 'Outlook: client secret', mailbox_microsoft_tenant: 'Outlook: directory', marketing_workspace: 'Marketing workspace (slug)', mail_from_address: 'Sender address', mail_from_name: 'Sender name', mail_reply_to: 'Reply-to address', mail_smtp_host: 'SMTP host', mail_smtp_port: 'SMTP port', mail_smtp_username: 'SMTP user', mail_smtp_password: 'SMTP password', bounce_enabled: 'Read bounces', bounce_host: 'IMAP host', bounce_port: 'IMAP port', bounce_username: 'IMAP user', bounce_password: 'IMAP password', meta_app_id: 'App ID', meta_app_secret: 'App secret', meta_verify_token: 'Verify token', tiktok_app_id: 'App ID', tiktok_app_secret: 'App secret', x_consumer_key: 'Consumer key', x_consumer_secret: 'Consumer secret', x_review_status: 'Ads API access review', snapchat_client_id: 'Client ID', snapchat_client_secret: 'Client secret', linkedin_client_id: 'Client ID', linkedin_client_secret: 'Client secret', linkedin_lead_sync: 'Lead Sync approved', google_ads_client_id: 'Ads: client ID', google_ads_client_secret: 'Ads: client secret', google_ads_developer_token: 'Ads: developer token', google_sheets_client_id: 'Sheets: client ID', google_sheets_client_secret: 'Sheets: client secret', google_sheets_picker_api_key: 'Sheets: picker key', google_sheets_project_number: 'Sheets: project number', outcome_feedback_meta: 'Send to Meta', outcome_feedback_google_ads: 'Send to Google Ads', outcome_feedback_tiktok: 'Send to TikTok', outcome_feedback_snapchat: 'Send to Snapchat', outcome_feedback_linkedin: 'Send to LinkedIn', outcome_feedback_x: 'Send to X', ai_anthropic_key: 'Anthropic key', ai_enabled: 'Open the AI service', ai_plan_quotas: 'Calls per plan, JSON like {"growth":300}', ai_monthly_call_cap: 'Monthly calls, all workspaces' } },
     loginTitle: 'Platform sign-in',
     loginHint: 'For platform administrators only. Company staff sign in on the usual page.',
     code: 'Verification code',
@@ -5026,6 +5122,7 @@ export default {
     recoveryCodes: 'Recovery codes — save them now; they will not be shown again. Each works once.',
   },
   account: {
+    verified: 'Email confirmed',
     verifyConfirm: 'Confirm my email', verifyTitle: 'Confirm your email', verifyDone: 'Your email is confirmed. You can sign in.', verifyInvalid: 'This link has expired or is not valid. Sign in and ask for a new one from your profile.', inviteTitleGeneric: 'Your invitation', inviteNeedsLink: 'Open the link in your invitation email to accept it.', emailUnverified: 'This email is not confirmed yet.', sendVerification: 'Send a confirmation link', verificationSent: 'A confirmation link is on its way.',
     invited: 'Invitation sent.',
     inviteLinkReady: 'The link is ready to pass on.',
@@ -5071,6 +5168,42 @@ export default {
     dashboard: 'Dashboard', platform: 'Platform Administration', login: 'Sign In', platformLogin: 'Platform Sign In',
     verifyEmail: 'Confirm your email', invitation: 'Invitation', setPassword: 'Set Password', forgotPassword: 'Forgot Password', report: 'Report', form: 'Form',
     poweredBy: 'Powered by Mohtam', notFound: 'Page not found',
+  },
+  icmd: {
+    title: 'Connections', channels: 'Channels', channel: 'Channel', reason: 'Reason', groupLabel: 'Channel type', details: 'Details', done: 'Done', awaitingReady: 'Waiting for the platform to be ready',
+    noneInFilter: 'No channels match', syncDone: 'Fetched {{fetched}} · new {{created}} · duplicate {{duplicates}} · failed {{failed}}',
+    tab: { channels: 'Channels', attribution: 'Attribution quality', feedback: 'Results to platforms' },
+    header: {
+      ready: 'Readiness', readyTip: 'Connected is not receiving. Readiness counts the channels that really got leads with no failures', receivingOf: 'Receiving {{n}} of {{m}}',
+      connected: 'Connected channels', connectedTip: 'Linked and working channels. Press to see them', channels: 'channels',
+      last: 'Last success', lastTip: 'The last time a lead arrived or a sync succeeded', received: 'Received, last {{n}} days', receivedTip: 'Accepted leads from every source. Press for the days and sources',
+      attention: 'Needs attention', attentionTip: 'Rows that failed and forms that arrived without a project', attentionSplit: 'Failed {{failed}} · no project {{unmapped}}',
+    },
+    group: { ads: 'Ad platforms', sources: 'Sources and forms', messaging: 'Messaging' },
+    happened: {
+      error: 'There is a problem', receiving: 'Leads arriving', quiet: 'Connected, nothing received', idle: 'Not connected', awaiting_credentials: 'Waiting for the platform to be ready', awaiting_provider_approval: 'Waiting for the platform to approve',
+      reconnect: 'Connection ended', paused: 'Paused',
+    },
+    need: {
+      ownerOnly: 'Owner only', firstLead: 'Waiting for the first lead', idle: 'Connect it', awaiting_credentials: 'The owner prepares the platform', awaiting_provider_approval: 'Waiting for platform approval', reconnect: 'Reconnect', paused: 'Resume it',
+      error: 'Review the problem', connected: 'Nothing needed',
+    },
+    fix: { reconnect: 'Reconnect', ask_owner: 'Ask the owner for access', retry: 'Try now', wait: 'Wait for the platform, then retry', map: 'Fix the field mapping', open: 'Open details' },
+    cat: { credential: 'Credential', permission: 'Permission', timeout: 'Timeout', provider: 'Platform', server: 'Server', data: 'Data', unknown: 'Unknown' },
+    tool: { sync: 'Pull now', history: 'Import history', test: 'Test' },
+    wizard: {
+      title: 'Connect {{platform}}', steps: 'Connection steps', approved: 'Approved', enabled: 'Intake is on', connected: 'Connected',
+      step: { approve: 'Approve', accounts: 'Accounts', project: 'Project', form: 'Form', done: 'Enable' },
+    },
+    log: {
+      title: 'Sync log', open: 'Log', none: 'No attempts yet', kind: { pull: 'Pull', webhook: 'Arrival' },
+      count: { created: 'New', duplicates: 'Duplicate', failed: 'Failed' },
+    },
+    attr: {
+      empty: 'No leads in this period yet', verified: 'Confirmed', inferred: 'Inferred', unknown: 'Unknown', duplicates: 'Duplicates', fix: 'Fix', coverage: 'Coverage',
+      stage: { accepted: 'Accepted', attributed: 'Attributed', campaign: 'With campaign', verified: 'Confirmed' },
+      reason: { manual_entry: 'Manual entry', imported_history: 'Imported history', outside_window: 'Outside the attribution window', paid_platform_missing_ids: 'The platform sent no campaign ids', no_touch: 'No touch', not_platform_delivery: 'Not a platform delivery' },
+    },
   },
   ihub: {
     title: 'Channel centre',

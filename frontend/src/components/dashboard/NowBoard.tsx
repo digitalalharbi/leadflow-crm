@@ -112,7 +112,7 @@ function NowCard({ card, data }: { card: NowCardSpec; data: DashboardData }) {
         <ArrowLeft className="mx-auto size-5 shrink-0 rotate-[-90deg] self-center text-[var(--color-ink-subtle)] sm:rotate-0 ltr:sm:rotate-180" aria-hidden />
         <div className={cn('flex min-w-0 flex-col justify-center rounded-xl p-2.5', BOX[card.state])}>
           <Link to={card.to} data-testid={`now-${card.key}-go`} className="pressable inline-flex min-h-9 min-w-0 items-center gap-1.5 text-[0.9375rem] font-semibold">
-            <span className="truncate">{t(quiet ? 'home.now.clear' : `home.now.${card.key}.do`)}</span>
+            <span className="truncate" title={t(quiet ? 'home.now.clear' : `home.now.${card.key}.do`)}>{t(quiet ? 'home.now.clear' : `home.now.${card.key}.do`)}</span>
             <ArrowLeft className="size-4 shrink-0 ltr:rotate-180" aria-hidden />
           </Link>
         </div>
@@ -152,7 +152,7 @@ function Movement({ data }: { data: DashboardData }) {
     <ul className="grid gap-1" data-testid="now-movement-rows">
       {rows.map((row) => (
         <li key={row.key} className="flex min-w-0 items-center gap-2">
-          <span className="min-w-0 flex-1 truncate text-[0.875rem] text-[var(--color-ink-muted)]">{t(`home.now.stage.${row.key}`)}</span>
+          <span className="min-w-0 flex-1 truncate text-[0.875rem] text-[var(--color-ink-muted)]" title={t(`home.now.stage.${row.key}`)}>{t(`home.now.stage.${row.key}`)}</span>
           <span className="font-bold tabular-nums" dir="ltr">{formatNumber(row.value, i18n.language)}</span>
           <ChangePill change={pctChange(row.value, row.before)} />
         </li>

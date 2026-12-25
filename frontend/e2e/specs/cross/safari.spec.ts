@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { ALPHA } from '../../fixtures/data'
-import { signInAs } from '../../fixtures/pages'
+import { openReportTab, signInAs } from '../../fixtures/pages'
 import { resetFixtures } from '../../fixtures/seed'
 import { makeSharedReport } from './helpers'
 
@@ -51,7 +51,7 @@ test.describe('Safari-sensitive surfaces', () => {
     await signInAs(page, ALPHA.admin.email)
     await makeSharedReport(ALPHA.admin.email, 'للمعاينة')
     await page.goto('/reports')
-    await page.getByTestId('tab-share').click()
+    await openReportTab(page, 'share')
     // The tab draws a skeleton until its list of shares arrives; the button exists only after that answer. Waiting for the
     // button, not for one particular response: a list request that is retried after a slow first answer still ends here.
     await expect(page.getByTestId('new-share')).toBeVisible({ timeout: 30_000 })

@@ -85,7 +85,7 @@ export function Speed({ steps }: { steps: DashboardData['velocity'] }) {
             <div className="min-w-0 flex-1 rounded-xl border border-[var(--color-line)] p-3" title={`${label} · ${sample}`}>
               <div className="flex min-w-0 items-center gap-2">
                 <span className="grid size-7 shrink-0 place-items-center rounded-full text-white" style={{ background: SERIES[index % SERIES.length] }} aria-hidden><Icon className="size-4" /></span>
-                <span className="min-w-0 flex-1 truncate text-[0.875rem] text-[var(--color-ink-muted)]">{label}</span>
+                <span className="min-w-0 flex-1 truncate text-[0.875rem] text-[var(--color-ink-muted)]" title={label}>{label}</span>
                 <Hint text={sample} />
               </div>
               <p className="mt-2 truncate text-[1.375rem] font-bold tabular-nums" dir="ltr" style={{ textAlign: 'start' }} data-testid={`velocity-${step.step}-value`}>

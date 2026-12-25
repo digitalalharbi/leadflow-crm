@@ -1,12 +1,14 @@
 import { Link } from 'react-router-dom'
 import { Hint } from '@/components/boards/Hint'
 import { useQuery } from '@tanstack/react-query'
-import { Bot, Plug, Zap } from 'lucide-react'
+import { Bot, CalendarCheck, Flame, Plug, Target, Trophy, Users, Zap, type LucideIcon } from 'lucide-react'
+import { DashboardFunnel } from '@/components/boards/DashboardFunnel'
+import type { Tone } from '@/components/visual/tones'
 import { useTranslation } from 'react-i18next'
 import { useAuth, can } from '@/stores/auth'
 import { formatNumber, formatRelative } from '@/lib/format'
 import {
-  Badge, Card, CardBody, CardHeader, EmptyState, Skeleton, StatCard, StatusBadge,
+  Badge, Card, CardBody, CardHeader, EmptyState, MetricPill, Skeleton, StatusBadge,
   Table, TableWrap, Td, TemperatureBadge, Th, Tr,
 } from '@/components/ui'
 import { fetchLeads } from '@/features/leads'
@@ -37,17 +39,59 @@ export function ProjectNumbers({ projectId }: { projectId: string }) {
     queryFn: () => fetchProjectSummary(projectId),
   })
 
-  if (isLoading) return <Skeleton className="h-20" />
+  if (isLoading) return <Skeleton className="h-40" />
 
   const s = data?.summary
+  // The qualified pill reads the funnel's own count so the pill and the bar below it never disagree.
+  const qualified = data?.funnel.find((step) => step.key === 'qualified')?.count ?? s?.qualified
+  const base = `/leads?project_id=${projectId}`
+  const pill = (key: string, label: string, value: number | undefined, to: string, tone: Tone, icon: LucideIcon) => (
+    <Link key={key} to={to} className="min-w-0" data-testid={`project-number-${key}`}>
+      <MetricPill label={label} value={value === undefined ? null : formatNumber(value, i18n.language)} tone={tone} icon={icon} className="w-full justify-between px-3 py-1.5 text-[0.9375rem]" />
+    </Link>
+  )
+
+  // One board: the five counts are links into the lists they count, and the funnel below is the same project's route to a sale.
+  return (
+    <Card data-testid="project-numbers">
+      <CardBody className="space-y-3">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          {pill('total', t('projects.workspace.total'), s?.total_leads, base, 'brand', Users)}
+          {pill('qualified', t('projects.workspace.qualified'), qualified, `${base}&qualification_status=qualified`, 'good', Target)}
+          {pill('hot', t('projects.workspace.hot'), s?.hot_leads, `${base}&temperature[]=hot`, 'warn', Flame)}
+          {pill('appointments', t('projects.workspace.appointments'), s?.appointments, `${base}&status[]=appointment`, 'neutral', CalendarCheck)}
+          {pill('won', t('projects.workspace.won'), s?.won, `${base}&status[]=won`, 'good', Trophy)}
+        </div>
+        {data && data.funnel.length > 0 && (
+          <DashboardFunnel funnel={data.funnel} byPlatform={data.charts.by_platform} projectId={projectId} />
+        )}
+      </CardBody>
+    </Card>
+  )
+}
+
+/**
+ * The project's three headline counts as one slim strip, shown above every tab except the overview (which has the full
+ * board), so whichever tab someone is in they still see how the project stands. Same query as the overview, so it costs
+ * nothing extra; each pill opens the list it counts.
+ */
+export function ProjectContextStrip({ projectId }: { projectId: string }) {
+  const { t, i18n } = useTranslation()
+  const { data } = useQuery({ queryKey: ['project-summary', projectId], queryFn: () => fetchProjectSummary(projectId) })
+  const s = data?.summary
+  const base = `/leads?project_id=${projectId}`
+  const item = (key: string, label: string, value: number | undefined, to: string, tone: Tone, icon: LucideIcon) => (
+    <Link key={key} to={to} className="min-w-0" data-testid={`project-context-${key}`}>
+      <MetricPill label={label} value={value === undefined || value === null ? null : formatNumber(value, i18n.language)} tone={tone} icon={icon} />
+    </Link>
+  )
 
   return (
-    <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5" data-testid="project-numbers">
-      <StatCard label={t('projects.workspace.total')} value={formatNumber(s?.total_leads ?? 0, i18n.language)} />
-      <StatCard label={t('projects.workspace.qualified')} value={formatNumber(s?.qualified ?? 0, i18n.language)} />
-      <StatCard label={t('projects.workspace.hot')} value={formatNumber(s?.hot_leads ?? 0, i18n.language)} tone="warning" />
-      <StatCard label={t('projects.workspace.appointments')} value={formatNumber(s?.appointments ?? 0, i18n.language)} />
-      <StatCard label={t('projects.workspace.won')} value={formatNumber(s?.won ?? 0, i18n.language)} tone="success" />
+    <div className="mb-3 flex flex-wrap items-center gap-1.5" data-testid="project-context">
+      {item('total', t('projects.workspace.total'), s?.total_leads, base, 'brand', Users)}
+      {item('hot', t('projects.workspace.hot'), s?.hot_leads, `${base}&temperature[]=hot`, 'warn', Flame)}
+      {item('appointments', t('projects.workspace.appointments'), s?.appointments, `${base}&status[]=appointment`, 'neutral', CalendarCheck)}
+      {item('won', t('projects.workspace.won'), s?.won, `${base}&status[]=won`, 'good', Trophy)}
     </div>
   )
 }

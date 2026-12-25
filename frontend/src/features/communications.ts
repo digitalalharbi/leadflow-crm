@@ -50,3 +50,29 @@ export interface ChannelStatus {
 export function fetchChannels() {
   return apiGet<ChannelStatus>('/communications/channels')
 }
+
+export type CentreTone = 'ok' | 'attention' | 'blocked'
+export type CentreCardKey = 'waiting' | 'unassigned' | 'approvals' | 'placing' | 'failed' | 'campaigns' | 'reviews' | 'whatsapp' | 'email'
+export type CentreActor = 'rep' | 'admin' | 'owner' | 'none'
+
+/** One decision card: what happened (a code and a number), what is required and whose move it is, and where it is done. */
+export interface CentreCard {
+  key: CentreCardKey
+  channel: 'all' | 'whatsapp' | 'email'
+  tone: CentreTone
+  /** The length of the list the card opens; null when it measures a state, not a list. */
+  count: number | null
+  happened: { code: string; n: number | null; minutes?: number | null }
+  required: { code: string; actor: CentreActor } | null
+  to: string
+  state?: string
+  provider?: string | null
+  replies_tracked?: boolean
+}
+
+export interface Centre { cards: CentreCard[]; attention: number }
+
+/** What the communications centre asks of this person, from the server, each number the length of the list behind it. */
+export function fetchCentre() {
+  return apiGet<Centre>('/communications/centre')
+}

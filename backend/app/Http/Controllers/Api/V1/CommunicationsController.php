@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Communications\CentreBoard;
 use App\Domain\Communications\ChannelStatus;
 use App\Domain\Communications\ContactTimeline;
 use App\Http\Controllers\Controller;
@@ -18,7 +19,7 @@ use Illuminate\Validation\Rule;
  */
 class CommunicationsController extends Controller
 {
-    public function __construct(private ContactTimeline $timeline, private ChannelStatus $channels) {}
+    public function __construct(private ContactTimeline $timeline, private ChannelStatus $channels, private CentreBoard $centre) {}
 
     public function timeline(Request $request, string $uuid)
     {
@@ -55,5 +56,13 @@ class CommunicationsController extends Controller
         abort_if($request->user()->isExternal(), 403, 'Your role does not include this.');
 
         return ApiResponse::success($this->channels->report($request->user()));
+    }
+
+    /** What the communications centre asks of this person: decision cards, each the length of the list it opens. */
+    public function centre(Request $request)
+    {
+        abort_if($request->user()->isExternal(), 403, 'Your role does not include this.');
+
+        return ApiResponse::success($this->centre->report($request->user()));
     }
 }

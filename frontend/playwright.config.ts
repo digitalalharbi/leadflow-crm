@@ -75,7 +75,7 @@ export default defineConfig({
      * the engine; these are about whether it draws and works in each.
      */
     { name: 'firefox', use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 } }, testMatch: /cross\/.*\.spec\.ts/ },
-    { name: 'webkit', use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 } }, testMatch: /cross\/.*\.spec\.ts/ },
+    { name: 'webkit', use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 } }, testMatch: /(cross\/.*|design-sweep)\.spec\.ts/ },
     { name: 'mobile-safari', use: { ...devices['iPhone 14'] }, testMatch: /cross\/.*\.spec\.ts/ },
     { name: 'mobile-chrome', use: { ...devices['Pixel 7'] }, testMatch: /cross\/.*\.spec\.ts/ },
     {

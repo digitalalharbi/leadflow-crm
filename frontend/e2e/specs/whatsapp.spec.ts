@@ -3,6 +3,7 @@ import { apiGet, apiLogin, inboundWhatsappMessage, postWhatsappWebhook } from '.
 import { ALPHA, LEADS, WHATSAPP } from '../fixtures/data'
 import { authenticateAs, openLeadByName } from '../fixtures/pages'
 import { resetFixtures } from '../fixtures/seed'
+import { openChannel } from '../fixtures/integrations'
 
 /**
  * Messaging a lead and reading what they send back.
@@ -17,9 +18,7 @@ test.describe('WhatsApp', () => {
   test('the settings screen shows what is connected without showing any secret', async ({ page }) => {
     await authenticateAs(page, ALPHA.admin.email)
     await page.goto('/integrations')
-    // The connection cards sit behind the page's detail toggle, closed by
-    // default so the source grid owns the first viewport.
-    await page.getByTestId('toggle-integration-detail').click()
+    await openChannel(page, 'whatsapp')
 
     const card = page.getByTestId('whatsapp-settings')
     await expect(card).toBeVisible()
@@ -37,7 +36,7 @@ test.describe('WhatsApp', () => {
   test('an admin can save the connection', async ({ page }) => {
     await authenticateAs(page, ALPHA.admin.email)
     await page.goto('/integrations')
-    await page.getByTestId('toggle-integration-detail').click()
+    await openChannel(page, 'whatsapp')
 
     await page.getByTestId('wa-business-account-id').fill('900900900')
     await page.getByTestId('wa-save').click()
@@ -49,28 +48,16 @@ test.describe('WhatsApp', () => {
     await authenticateAs(page, ALPHA.rep1.email)
     await page.goto('/integrations')
 
-    /*
-     * Opened first, deliberately.
-     *
-     * The card lives inside this section, and a closed section would make this
-     * test pass whether or not the rule holds — the one failure mode a deny
-     * test has. If the toggle is not there for a rep either, the rep cannot
-     * reach the card by any route, which is the same guarantee.
-     */
-    const toggle = page.getByTestId('toggle-integration-detail')
-
-    if (await toggle.count()) {
-      await toggle.click()
-      await expect(page.getByTestId('integration-detail')).toBeVisible()
-    }
-
-    // Credentials are admin-only; the rep still gets the page.
+    // Credentials are admin-only: a rep has no card to open them from.
+    await expect(page.getByTestId('open-whatsapp')).toHaveCount(0)
     await expect(page.getByTestId('whatsapp-settings')).toHaveCount(0)
   })
 
   test('a message sent from the lead screen appears in the conversation', async ({ page }) => {
     await authenticateAs(page, ALPHA.admin.email)
     await openLeadByName(page, LEADS.chat)
+    // The lead opens on the one timeline of every channel; the WhatsApp thread is its own tab.
+    await page.getByTestId('tab-whatsapp').click()
 
     const conversation = page.getByTestId('conversation')
     await expect(conversation).toBeVisible()
@@ -86,6 +73,7 @@ test.describe('WhatsApp', () => {
   test('the seeded conversation shows both directions', async ({ page }) => {
     await authenticateAs(page, ALPHA.admin.email)
     await openLeadByName(page, LEADS.chat)
+    await page.getByTestId('tab-whatsapp').click()
 
     const conversation = page.getByTestId('conversation')
 
@@ -105,6 +93,7 @@ test.describe('WhatsApp', () => {
 
     await authenticateAs(page, ALPHA.admin.email)
     await openLeadByName(page, LEADS.chat)
+    await page.getByTestId('tab-whatsapp').click()
 
     await expect(page.getByTestId('conversation').getByText(text)).toBeVisible()
   })
@@ -143,6 +132,7 @@ test.describe('WhatsApp', () => {
   test('a lead who opts out can no longer be messaged', async ({ page }) => {
     await authenticateAs(page, ALPHA.admin.email)
     await openLeadByName(page, LEADS.chat)
+    await page.getByTestId('tab-whatsapp').click()
 
     const conversation = page.getByTestId('conversation')
     await conversation.getByTestId('toggle-opt-out').click()

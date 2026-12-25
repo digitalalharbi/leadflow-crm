@@ -12,6 +12,13 @@ import { resetFixtures } from '../fixtures/seed'
  * offer something the server rejects — which a customer would meet as a
  * validation error on a rule they had already finished writing.
  */
+/** The ready-made rules are one state of the rules board: open it unless a workspace with no rules already landed there. */
+async function openReady(page: import('@playwright/test').Page) {
+  const chip = page.getByTestId('rules-state-ready')
+  await expect(chip).toBeVisible()
+  if ((await chip.getAttribute('aria-pressed')) !== 'true') await chip.click()
+}
+
 test.describe('الأتمتة — rules', () => {
   test.beforeEach(async ({ page }) => {
     resetFixtures()
@@ -20,6 +27,7 @@ test.describe('الأتمتة — rules', () => {
   })
 
   test('a template installs, and installs switched off', async ({ page }) => {
+    await openReady(page)
     await page.getByTestId('install-hot_lead_priority').click()
 
     const rules = page.getByTestId('rules-list')
@@ -31,6 +39,7 @@ test.describe('الأتمتة — rules', () => {
   })
 
   test('an installed template leaves the gallery', async ({ page }) => {
+    await openReady(page)
     await expect(page.getByTestId('install-lost_stop_chasing')).toBeVisible()
 
     await page.getByTestId('install-lost_stop_chasing').click()
@@ -116,6 +125,7 @@ test.describe('الأتمتة — rules', () => {
   })
 
   test('preview says what a rule would match and changes nothing', async ({ page }) => {
+    await openReady(page)
     await page.getByTestId('install-hot_lead_priority').click()
     await expect(page.getByTestId('rules-list')).toContainText('اهتمام مرتفع')
 
@@ -127,6 +137,7 @@ test.describe('الأتمتة — rules', () => {
   })
 
   test('the preview also simulates the last seven days, as numbers, without carrying anything out', async ({ page }) => {
+    await openReady(page)
     await page.getByTestId('install-hot_lead_priority').click()
     await page.getByRole('button', { name: 'معاينة' }).first().click()
 
@@ -144,6 +155,7 @@ test.describe('الأتمتة — rules', () => {
   })
 
   test('the simulation can look back seven or thirty days', async ({ page }) => {
+    await openReady(page)
     await page.getByTestId('install-hot_lead_priority').click()
     await page.getByRole('button', { name: 'معاينة' }).first().click()
 
@@ -156,6 +168,7 @@ test.describe('الأتمتة — rules', () => {
   })
 
   test('a rule can be switched on and off', async ({ page }) => {
+    await openReady(page)
     await page.getByTestId('install-hot_lead_priority').click()
     const rules = page.getByTestId('rules-list')
     await expect(rules).toContainText('متوقفة')
@@ -173,6 +186,7 @@ test.describe('الأتمتة — rules', () => {
 
     // Wait for the dashboard's own automation step to be drawn: before the numbers arrive there is no link
     // to find, which would make "no link" true of every role.
+    await page.getByTestId('tab-performance').click()
     await expect(page.getByTestId('journey-automated')).toBeVisible()
     await expect(page.locator('a[href="/automation"]')).toHaveCount(0)
 
@@ -182,6 +196,7 @@ test.describe('الأتمتة — rules', () => {
   })
 
   test('counts in the list read as Arabic', async ({ page }) => {
+    await openReady(page)
     await page.getByTestId('install-lost_stop_chasing').click()
 
     // "بلا شروط · إجراءان", never "0 شرط · 2 إجراء".
@@ -191,6 +206,7 @@ test.describe('الأتمتة — rules', () => {
   })
 
   test('a rule is a card: a why box, an arrow, a decision box, and the count it opens', async ({ page }) => {
+    await openReady(page)
     await page.getByTestId('install-hot_lead_priority').click()
 
     const card = page.locator('[data-testid^="rule-row-"]').first()

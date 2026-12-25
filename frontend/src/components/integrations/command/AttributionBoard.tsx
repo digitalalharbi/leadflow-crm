@@ -65,6 +65,16 @@ export function AttributionBoard({ days, projectId, duplicates }: { days: number
           ]} />
       </div>
 
+      {data.stages && (
+        <FunnelBoard testId="attribution-outcome"
+          stages={[
+            { key: 'accepted', label: t('icmd.attr.stage.accepted'), count: total.eligible },
+            { key: 'opportunity', label: t('icmd.attr.stage.opportunity'), count: Math.min(data.stages.opportunity, total.eligible) },
+            { key: 'won', label: t('icmd.attr.stage.won'), count: Math.min(data.stages.won, data.stages.opportunity) },
+          ]}
+          />
+      )}
+
       {data.reasons.length > 0 && (
         <ul className="flex min-w-0 flex-wrap gap-1.5" data-testid="attribution-reasons">
           {data.reasons.map((r) => <li key={r.reason}><MetricPill tone="warn" label={t(`icmd.attr.reason.${r.reason}`, { defaultValue: r.reason || t('icmd.attr.unknown') })} value={n(r.leads)} /></li>)}

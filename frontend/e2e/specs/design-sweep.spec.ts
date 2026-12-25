@@ -23,7 +23,9 @@ const LOCALE = (process.env.SWEEP_LOCALE ?? 'ar') as 'ar' | 'en'
 const WIDTHS = (process.env.SWEEP_WIDTHS ?? '320,390,768,1440').split(',').map(Number)
 const DIR = LOCALE === 'ar' ? 'rtl' : 'ltr'
 
-const NOISE = [/favicon/i, /Failed to load resource: the server responded with a status of (401|403|404)/i, /net::ERR_(ABORTED|BLOCKED_BY_CLIENT)/i, /ResizeObserver loop/i]
+const NOISE = [/favicon/i, /Failed to load resource: the server responded with a status of (401|403|404)/i, /net::ERR_(ABORTED|BLOCKED_BY_CLIENT)/i, /ResizeObserver loop/i,
+  // The email preview is `sandbox=""` on purpose; Chrome says so when Playwright's own init script is kept out of it.
+  /Blocked script execution in 'about:srcdoc'/i]
 
 function watch(page: Page): () => string[] {
   const seen: string[] = []
@@ -55,6 +57,8 @@ async function measure(page: Page): Promise<Findings> {
       if (!clipped(el) && (r.right > vw + 1 || r.left < -1) && getComputedStyle(el).position !== 'fixed') poking.push(describe(el))
       const s = getComputedStyle(el)
       if (s.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1) {
+        // Hovered as a person would: the app names a clipped text the moment the pointer reaches it.
+        el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }))
         const named = el.hasAttribute('title') || el.hasAttribute('aria-label') || el.hasAttribute('data-full') || el.closest('[title],[aria-label],[data-full]')
         if (!named) unlabelled.push(`${describe(el)} "${(el.textContent ?? '').slice(0, 30)}"`)
       }
@@ -83,12 +87,17 @@ async function sweep(page: Page, path: string, width: number) {
   const found = await measure(page)
   const where = `${path} @${width} ${THEME}/${LOCALE}`
 
-  expect(found.overflowPx, `${where} scrolls sideways`).toBeLessThanOrEqual(1)
-  expect(found.poking, `${where} has boxes outside the window`).toEqual([])
-  expect(found.selects, `${where} has a native select`).toBe(0)
-  expect(found.unlabelledEllipsis, `${where} clips a name with no full text on hover`).toEqual([])
-  expect(found.unevenRows, `${where} has cards of unequal height in one row`).toEqual([])
-  expect(problems(), `${where} raised errors`).toEqual([])
+  // Everything wrong with the page in one message, with the elements named: "clips a name" alone does not say which.
+  const wrong: string[] = []
+  if (found.overflowPx > 1) wrong.push(`scrolls sideways by ${found.overflowPx}px`)
+  if (found.poking.length) wrong.push(`boxes outside the window: ${found.poking.join(', ')}`)
+  if (found.selects) wrong.push(`${found.selects} native select`)
+  if (found.unlabelledEllipsis.length) wrong.push(`clips with no full text on hover: ${found.unlabelledEllipsis.join(', ')}`)
+  if (found.unevenRows.length) wrong.push(`cards of unequal height in one row: ${found.unevenRows.join(', ')}`)
+  // Opened here without the request an assistant sends with it, and the server says so; a 422 anywhere else is a defect.
+  const raised = problems().filter((message) => !(path === '/connect/authorize' && message.includes('status of 422')))
+  if (raised.length) wrong.push(`errors: ${raised.join(' ; ').replace(/\s+/g, ' ').slice(0, 500)}`)
+  if (wrong.length) throw new Error(`${where} ${wrong.join(' || ')}`)
 }
 
 async function prepare(page: Page) {

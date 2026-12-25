@@ -93,6 +93,7 @@ test.describe('Dashboard', () => {
     const before = Number(((await total.textContent()) ?? '').replace(/\D/g, ''))
 
     // Filters are options to press, not a list (the shared FilterChips): press the project by its name.
+    await page.getByTestId('dashboard-filters-toggle').click()
     await page.getByTestId('project-filter').getByRole('button', { name: ALPHA.projects[0] }).click()
 
     await expect(async () => {
@@ -106,6 +107,7 @@ test.describe('Dashboard', () => {
     const total = page.getByTestId('kpi-total')
     const before = Number(((await total.textContent()) ?? '').replace(/\D/g, ''))
 
+    await page.getByTestId('dashboard-filters-toggle').click()
     await page.getByTestId('owner-filter').getByRole('button', { name: ALPHA.rep1.name }).click()
 
     await expect(async () => {

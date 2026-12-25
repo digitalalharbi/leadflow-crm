@@ -92,7 +92,7 @@ export async function gotoLeads(page: Page) {
 
 /** Waits for the table to settle rather than for an arbitrary timeout. */
 export async function waitForLeadsTable(page: Page) {
-  await expect(page.locator('table tbody tr').first().or(page.getByText('ما فيه عملاء محتملون حتى الآن'))).toBeVisible()
+  await expect(page.getByTestId('lead-row').first().or(page.getByText('ما فيه عملاء محتملون حتى الآن'))).toBeVisible()
 }
 
 export async function openLeadByName(page: Page, name: string) {

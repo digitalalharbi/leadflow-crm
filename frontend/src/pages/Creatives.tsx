@@ -93,7 +93,7 @@ export function CreativesPage() {
             />
           </CardBody>
         </Card>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="creative-grid">
+        <div className="flex flex-wrap gap-3 [&>*]:min-w-0 [&>*]:grow [&>*]:basis-[19rem]" data-testid="creative-grid">
           {data.creatives.map((c) => (
             <CreativeCard key={c.id} row={c} currency={data.currency} onDrafts={() => setDraftsFor(c)} onAsk={(kind) => setAsk({ ad: c, kind })} />
           ))}
@@ -135,9 +135,9 @@ function CreativeCard({ row, currency, onDrafts, onAsk }: { row: CreativeRow; cu
 
       <div className="space-y-3 p-3">
         <div>
-          <p className="truncate text-[1rem] font-semibold" dir="auto">{row.name}</p>
-          {row.creative?.headline && <p className="truncate text-[0.875rem] text-[var(--color-ink-muted)]" dir="auto">{row.creative.headline}</p>}
-          <p className="truncate text-[0.8125rem] text-[var(--color-ink-subtle)]" dir="auto">{row.campaign?.name}</p>
+          <p className="truncate text-[1rem] font-semibold" dir="auto" title={row.name}>{row.name}</p>
+          {row.creative?.headline && <p className="truncate text-[0.875rem] text-[var(--color-ink-muted)]" dir="auto" title={row.creative.headline}>{row.creative.headline}</p>}
+          <p className="truncate text-[0.8125rem] text-[var(--color-ink-subtle)]" dir="auto" title={row.campaign?.name}>{row.campaign?.name}</p>
         </div>
 
         <dl className="grid grid-cols-4 gap-1 text-center">

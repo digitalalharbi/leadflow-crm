@@ -163,6 +163,7 @@ export default {
   },
   insights: {
     title: 'Look at first', dismiss: 'Seen',
+    observed: 'Observed / expected', decide: { critical: 'Act now', warn: 'Review today' },
     anomaly: {
       lead_spike: 'Spike in leads', lead_drop: 'Drop in leads', cpl_spike: 'Cost per lead jumped', qualified_rate_drop: 'Qualified rate fell',
       no_response_spike: 'Leads going unanswered', tracking_drop: 'Tracking events dried up', spend_no_qualified: 'Spend, nobody qualified', backlog_growth: 'Sales backlog growing',
@@ -292,6 +293,7 @@ export default {
     table: { campaign: 'Campaign' },
   },
   visits: {
+    board: { requested: 'Requested', upcoming: 'Upcoming', needs_result: 'Needs a result', no_show: 'No-shows', holds: 'Units on hold', calendar: 'Calendar' },
     title: 'Visits & reservations',
     subtitle: 'From asking to visit to holding a unit and the sale',
     area: { visits: 'Visits', calendar: 'Calendar', reservations: 'Reservations' },
@@ -312,6 +314,9 @@ export default {
     noUnit: 'No unit chosen',
     noTime: 'Asked {{when}} — no time yet',
     rescheduled_one: 'Moved once', rescheduled_other: 'Moved {{count}} times',
+    holdLapsed: 'Hold lapsed',
+    holdLeftDays: '{{count}} d left',
+    holdLeftHours: '{{count}} h left',
     holdUntil: 'Held until {{when}}',
   },
   thresholds: {
@@ -430,6 +435,8 @@ export default {
     completenessHint: 'How much we know about this lead',
   },
   myDay: {
+    decision: { sla_breached: 'Call now', first_contact: 'Call before time runs out', reply: 'Reply', ready: 'Start contact', appointment: 'Prepare for the visit', overdue: 'Do the follow-up', today: "Today's follow-up", unassigned: 'Take it' },
+    hero: { first: 'Start here', appointment: 'Next visit', open: 'Open', none: 'No visits' },
     title: 'My day',
     view: 'View',
     mine: 'Mine',
@@ -775,6 +782,7 @@ export default {
     none: 'No match',
   },
   automation: {
+    rail: { label: 'Rule steps', event: 'Event', condition: 'Condition', action: 'Action', wait: 'Wait or otherwise' },
     ctr: { activity: 'Rule activity', funnel: 'Funnel', view: 'View', all: 'All', ok: 'On', attention: 'Needs attention', off: 'Off', ready: 'Ready-made' },
     failureFix: 'Open fix',
     failureSteps: 'Show steps',
@@ -1799,6 +1807,9 @@ export default {
   },
 
   taskBoard: {
+    assign: 'Assign to',
+    assignedMsg: 'Task assigned',
+    decision: { overdue: 'Close it now', today: 'Finish it today', upcoming: 'Get ready' },
     title: 'My tasks', overdue: 'Overdue', today: 'Today', upcoming: 'Upcoming', all: 'See all',
     hot: 'Hot lead', done: 'Done', postpone: 'Postpone', clear: 'All clear',
     doneMsg: 'Done.', movedMsg: 'Moved to the new time.',
@@ -2222,6 +2233,7 @@ export default {
   },
 
   files: {
+    live: 'Sent to leads', paused: 'Paused, not sent',
     open: 'Open',
     title: 'Files',
     hint: 'We pick the file that suits this lead, and tell you if they opened it.',
@@ -2687,6 +2699,7 @@ export default {
     closed: 'Outcome',
   },
 
+  leadsBoard: { more: '{{count}} more lists', less: 'Less', total: 'All' },
   leadsOverview: {
     today: 'Today',
     ofTotal: 'of {{count}} leads',
@@ -4056,6 +4069,13 @@ export default {
     },
     approvals: '{{n}} awaiting approval',
   },
+  sendState: {
+    queued: 'Queued', accepted: 'Accepted', delivered: 'Delivered', read: 'Read', failed: 'Failed', unknown: 'Unknown',
+    tip: {
+      queued: 'Not left yet: in the queue or scheduled', accepted: 'The provider took it; this is not delivery', delivered: 'The provider confirmed it arrived',
+      read: 'The provider confirmed it was read', failed: 'It did not leave or came back, with a reason', unknown: 'Handed over and nothing came back: check it yourself, it is never resent automatically',
+    },
+  },
   centre: {
     title: 'Communications', fine: 'All good',
     tab: { conversations: 'Conversations', approvals: 'Approvals', studio: 'Messages', campaigns: 'Campaigns', delivery: 'Delivery', log: 'Log' },
@@ -4090,6 +4110,8 @@ export default {
     },
     state_awaiting: 'Waiting for you', state_answered: 'Answered', state_snoozed: 'Snoozed', state_closed: 'Closed',
     need: { reply: 'Reply now', reply_late: 'Late, reply now', wait_customer: 'Waiting on the customer', snoozed: 'Snoozed', closed: 'Closed' },
+    context: 'Context', pick: 'Pick a conversation', priority: 'Priority',
+    ctx: { phone: 'Phone', project: 'Project', source: 'Source', next: 'Next follow-up', owner: 'Owner' },
     act: { reply: 'Reply', template: 'Saved message' },
     sla: {
       left: '{{n}} {{unit}} left', late: '{{n}} {{unit}} late', unit_m: 'm', unit_h: 'h', unit_d: 'd',
@@ -5193,6 +5215,10 @@ export default {
     },
     fix: { reconnect: 'Reconnect', ask_owner: 'Ask the owner for access', retry: 'Try now', wait: 'Wait for the platform, then retry', map: 'Fix the field mapping', open: 'Open details' },
     cat: { credential: 'Credential', permission: 'Permission', timeout: 'Timeout', provider: 'Platform', server: 'Server', data: 'Data', unknown: 'Unknown' },
+    why: { appMissing: 'The owner has not registered the platform app', tokenExpired: 'Connection ended {{when}}', reauth: 'The platform asks for a new approval', expiring: 'Connection ends {{when}}', backoff: 'Retrying {{when}}', paused: 'Paused, turn it on' },
+    cap: { oauth: 'Approve to connect', forms: 'Lead forms', pull: 'Pulls', push: 'Receives', history: 'History import' },
+    accounts: 'Linked accounts',
+    project: { label: 'Project', all: 'All projects' },
     tool: { sync: 'Pull now', history: 'Import history', test: 'Test' },
     wizard: {
       title: 'Connect {{platform}}', steps: 'Connection steps', approved: 'Approved', enabled: 'Intake is on', connected: 'Connected',
@@ -5204,7 +5230,7 @@ export default {
     },
     attr: {
       empty: 'No leads in this period yet', verified: 'Confirmed', inferred: 'Inferred', unknown: 'Unknown', duplicates: 'Duplicates', fix: 'Fix', coverage: 'Coverage',
-      stage: { accepted: 'Accepted', attributed: 'Attributed', campaign: 'With campaign', verified: 'Confirmed' },
+      stage: { accepted: 'Accepted', attributed: 'Attributed', campaign: 'With campaign', verified: 'Confirmed', opportunity: 'Opportunity', won: 'Won' },
       reason: { manual_entry: 'Manual entry', imported_history: 'Imported history', outside_window: 'Outside the attribution window', paid_platform_missing_ids: 'The platform sent no campaign ids', no_touch: 'No touch', not_platform_delivery: 'Not a platform delivery' },
     },
   },

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useUi } from '@/stores/ui'
 import { apiGet } from '@/lib/api'
 import { useApiError } from '@/hooks/useApiError'
-import { Badge, Button, Card, CardBody, CardHeader, Drawer, Skeleton } from '@/components/ui'
+import { Badge, BoardCard, BoardGrid, Button, Card, CardBody, CardHeader, Drawer, Skeleton } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { FileTargeting, NO_TARGETING, type Targeting } from '@/components/projects/FileTargeting'
 import {
@@ -155,79 +155,65 @@ export function ProjectFiles({ projectId }: { projectId: string }) {
         {files.length === 0 ? (
           <p className="t-caption mt-4" data-testid="project-files-empty">{t('files.none')}</p>
         ) : (
-          <ul className="mt-4 space-y-2" data-testid="project-files">
+          <BoardGrid as="ul" min="20rem" testId="project-files" className="mt-4 list-none p-0">
             {files.map((file) => (
-              <li
+              <BoardCard
                 key={file.id}
-                className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-line)] pb-2 last:border-0 last:pb-0"
-              >
-                <span className="flex min-w-0 items-center gap-2">
-                  <FileText className="size-4 shrink-0 text-[var(--color-ink-muted)]" aria-hidden />
-                  <span className="t-small truncate">{file.name}</span>
-                  <Badge tone="neutral">{t(`files.kind.${file.kind}`)}</Badge>
-                  {file.language && <Badge tone="neutral">{file.language}</Badge>}
-                  {file.campaign && <Badge tone="info">{file.campaign}</Badge>}
-                  {file.audience && <Badge tone="info">{t(`files.audienceOf.${file.audience}`)}</Badge>}
-                  {file.stages.length > 0 && (
-                    <Badge tone="info">{file.stages.map((stage) => t(`status.${stage}`)).join(' · ')}</Badge>
-                  )}
-                </span>
-
-                <span className="flex items-center gap-2">
-                  {/* A five-minute link signed for this one file: opens in a tab without exposing the session. */}
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    data-testid={`open-file-${file.id}`}
-                    onClick={async () => {
-                      try {
-                        const { url } = await apiGet<{ url: string }>(`/projects/${projectId}/files/${file.id}/link`)
-                        window.open(url, '_blank', 'noopener')
-                      } catch (caught) {
-                        toast(translateError(caught), 'error')
-                      }
-                    }}
-                  >
-                    {t('files.open')}
-                  </Button>
-                  {/*
-                    Paused rather than deleted is the usual answer for a price
-                    list that is out of date: the shares already issued against
-                    it keep their open counts, and nobody is sent it again.
-                  */}
-                  <Button
-                    size="sm"
-                    variant={file.is_active ? 'outline' : 'secondary'}
-                    onClick={() => toggle.mutate({ id: file.id, is_active: !file.is_active })}
-                  >
-                    {file.is_active ? t('files.pause') : t('files.resume')}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    data-testid={`target-file-${file.id}`}
-                    onClick={() => {
-                      setEditing(file)
-                      setEditTargeting({
-                        campaign: file.campaign ?? '',
-                        stages: file.stages,
-                        audience: file.audience ?? '',
-                      })
-                    }}
-                  >
-                    {t('files.target')}
-                  </Button>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    aria-label={t('common.delete')}
-                    onClick={() => remove.mutate(file.id)}
-                    icon={<Trash2 className="size-4" />}
-                  />
-                </span>
-              </li>
+                as="li"
+                testId={`project-file-${file.id}`}
+                title={file.name}
+                icon={FileText}
+                tone={file.is_active ? 'good' : 'neutral'}
+                badge={<Badge tone="neutral">{t(`files.kind.${file.kind}`)}</Badge>}
+                what={
+                  <div className="flex flex-wrap gap-1.5">
+                    {file.language && <Badge tone="neutral">{file.language}</Badge>}
+                    {file.campaign && <Badge tone="info">{file.campaign}</Badge>}
+                    {file.audience && <Badge tone="info">{t(`files.audienceOf.${file.audience}`)}</Badge>}
+                    {file.stages.length > 0 && <Badge tone="info">{file.stages.map((stage) => t(`status.${stage}`)).join(' · ')}</Badge>}
+                    {!file.language && !file.campaign && !file.audience && file.stages.length === 0 && <span className="t-caption">{t('files.anyLanguage')}</span>}
+                  </div>
+                }
+                decision={file.is_active ? t('files.live') : t('files.paused')}
+                foot={
+                  <>
+                    {/* A five-minute link signed for this one file: opens in a tab without exposing the session. */}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      data-testid={`open-file-${file.id}`}
+                      onClick={async () => {
+                        try {
+                          const { url } = await apiGet<{ url: string }>(`/projects/${projectId}/files/${file.id}/link`)
+                          window.open(url, '_blank', 'noopener')
+                        } catch (caught) {
+                          toast(translateError(caught), 'error')
+                        }
+                      }}
+                    >
+                      {t('files.open')}
+                    </Button>
+                    {/* Paused rather than deleted is the usual answer for a price list that is out of date: issued shares keep their open counts, and nobody is sent it again. */}
+                    <Button size="sm" variant={file.is_active ? 'outline' : 'secondary'} onClick={() => toggle.mutate({ id: file.id, is_active: !file.is_active })}>
+                      {file.is_active ? t('files.pause') : t('files.resume')}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      data-testid={`target-file-${file.id}`}
+                      onClick={() => {
+                        setEditing(file)
+                        setEditTargeting({ campaign: file.campaign ?? '', stages: file.stages, audience: file.audience ?? '' })
+                      }}
+                    >
+                      {t('files.target')}
+                    </Button>
+                    <Button size="icon" variant="ghost" aria-label={t('common.delete')} onClick={() => remove.mutate(file.id)} icon={<Trash2 className="size-4" />} />
+                  </>
+                }
+              />
             ))}
-          </ul>
+          </BoardGrid>
         )}
       </CardBody>
 

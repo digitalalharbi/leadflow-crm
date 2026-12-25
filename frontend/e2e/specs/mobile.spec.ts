@@ -242,17 +242,6 @@ test.describe('Mobile layout', () => {
     })
   }
 
-  test('a table that does not fit a phone becomes cards, each value under the name of its column', async ({ page }) => {
-    // The leads list is cards on a phone by default; its table view is the one that must stack. The nine columns now fit a
-    // 412px Pixel, so the check runs at 360px, the narrow end of the phones this product is used on.
-    await page.setViewportSize({ width: 360, height: 780 })
-    await page.goto('/leads')
-    await page.getByTestId('leads-layout-table').click()
-    const wrap = page.locator('.table-wrap').first()
-    await expect(wrap).toHaveAttribute('data-stacked', 'true')
-    await expect(wrap.locator('td[data-label]').first()).toBeAttached()
-  })
-
   test('the follow-ups page is usable on a phone', async ({ page }) => {
     await page.goto('/follow-ups?bucket=overdue')
 

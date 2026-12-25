@@ -2196,6 +2196,7 @@ export default {
     blocks: 'Extra parts (drag to reorder)', moveUp: 'Move up', moveDown: 'Move down', block: { heading: 'Heading', text: 'Text', button: 'Button', image: 'Image', divider: 'Divider' },
     subject: 'Subject', heading: 'Heading inside the email', buttonLabel: 'Button text', buttonUrl: 'Button link', accent: 'Email colour', brandAccent: 'Company colour', showLogo: 'Show logo',
     preview: 'Preview', write: 'Write', device: 'Device', phone: 'Phone', desktop: 'Desktop', dropped: 'These tokens are not available here and are removed before sending: {{list}}', previewNote: 'Preview with sample data', test: 'Send me a test', testSent: 'Test sent to {{email}}', confirmDelete: 'Delete this template?',
+    logCols: { subject: 'Subject', to: 'Customer', when: 'When', status: 'Status' },
     all: 'All', quietDeferred: 'Quiet hours, sends {{time}}', logEmpty: 'No emails', logEmptyHint: 'Every email sent to a lead appears here with what became of it.', schedule: 'Send at (optional)', cancelSchedule: 'Cancel send', scheduledFor: 'Scheduled {{time}}',
     status: { pending: 'Waiting', sent: 'Sent', delivered: 'Delivered', read: 'Opened', failed: 'Not sent' },
   },

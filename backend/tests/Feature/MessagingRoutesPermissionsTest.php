@@ -67,6 +67,8 @@ class MessagingRoutesPermissionsTest extends TestCase
 
         $this->actingAs($user)->getJson('/api/v1/messaging/sender-domain')->assertOk();
         $this->actingAs($user)->getJson('/api/v1/messaging/delivery')->assertOk();
+        $this->actingAs($user)->getJson('/api/v1/messaging/delivery/leads?channel=email&group=opt_out')->assertForbidden();
+        $this->actingAs($user)->getJson('/api/v1/email-messages')->assertForbidden();
         $this->actingAs($user)->postJson('/api/v1/message-campaigns/audience', ['filters' => []])->assertOk();
 
         $this->actingAs($user)->postJson('/api/v1/messaging/test-send', [])->assertForbidden();

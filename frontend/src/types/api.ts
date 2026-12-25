@@ -555,6 +555,8 @@ export interface ProjectMetrics {
 export interface ChartPoint {
   key: string
   count: number
+  /** The stored spellings behind this count, when one key stands for several (snap and snapchat). */
+  values?: string[]
 }
 
 export interface DashboardData {

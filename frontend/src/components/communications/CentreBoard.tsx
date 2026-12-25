@@ -1,14 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { AlertTriangle, Check, CircleSlash, FileCheck2, Inbox as InboxIcon, Mail, Megaphone, MessageCircle, Send, ShieldQuestion, UserRoundX } from 'lucide-react'
+import { AlertTriangle, Check, CircleSlash, FileCheck2, Inbox as InboxIcon, Mail, Megaphone, MessageCircle, ShieldQuestion, UserRoundX } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { BoardCard } from '@/components/ui/BoardCard'
-import { TONE_COLOR, type Tone } from '@/components/visual/tones'
+import { CompactList, CompactRow, StatusStrip, buttonClasses } from '@/components/ui'
+import { type Tone } from '@/components/visual/tones'
 import { spanOf } from '@/components/inbox/SlaClock'
 import { fetchCentre, type CentreCard, type CentreCardKey, type CentreTone } from '@/features/communications'
 import { SendRules } from '@/components/communications/SendRules'
-import { cn } from '@/lib/cn'
+import { FailureReason, FIX_LINK } from '@/components/messaging/FailureReason'
 
 const ICON: Record<CentreCardKey, LucideIcon> = {
   waiting: InboxIcon, unassigned: UserRoundX, approvals: FileCheck2, placing: ShieldQuestion, failed: CircleSlash,
@@ -37,16 +37,21 @@ export function CentreBoard() {
   const fine = (data.cards ?? []).filter((card) => card.tone === 'ok')
 
   return (
-    <section className="mb-4 space-y-2" data-testid="centre-board" data-attention={data.attention}>
+    <section className="mb-3 space-y-2" data-testid="centre-board" data-attention={data.attention}>
       {ask.length > 0 && (
-        <div className="flex flex-wrap gap-2" data-testid="centre-ask">
-          {ask.map((card) => <AskCard key={card.key} card={card} />)}
-        </div>
+        <CompactList testId="centre-ask" label={t('centre.title')}>
+          {ask.map((card) => <AskRow key={card.key} card={card} />)}
+        </CompactList>
       )}
       {fine.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5" data-testid="centre-fine" aria-label={t('centre.fine')}>
-          {fine.map((card) => <FineChip key={card.key} card={card} />)}
-        </ul>
+        <StatusStrip
+          tone="good"
+          icon={Check}
+          label={t('centre.fine')}
+          count={fine.length}
+          detail={fine.map((card) => t(`centre.card.${card.key}`)).join(' · ')}
+          testId="centre-fine"
+        />
       )}
       <SendRules />
     </section>
@@ -66,44 +71,30 @@ function useHappened() {
   }
 }
 
-function AskCard({ card }: { card: CentreCard }) {
+function AskRow({ card }: { card: CentreCard }) {
   const { t } = useTranslation()
   const happened = useHappened()
   const tone = TONE[card.tone]
+  const to = (card.slices?.[0] && FIX_LINK[card.slices[0].group]) || card.to
 
   return (
-    <BoardCard
+    <CompactRow
       testId={`centre-card-${card.key}`}
-      title={t(`centre.card.${card.key}`)}
-      icon={ICON[card.key]}
       tone={tone}
+      mark={t(`centre.card.${card.key}`)}
+      icon={ICON[card.key]}
+      title={t(`centre.card.${card.key}`)}
+      subtitle={card.required ? `${happened(card)} — ${t(`centre.required.${card.required.code}`)} (${t(`centre.actor.${card.required.actor}`)})` : happened(card)}
       figure={<span data-testid={`centre-count-${card.key}`}>{card.count ?? '—'}</span>}
-      what={<span data-testid={`centre-happened-${card.key}`}>{happened(card)}</span>}
-      decision={<span data-testid={`centre-required-${card.key}`}>{card.required ? t(`centre.required.${card.required.code}`) : '—'}</span>}
-      decisionIcon={Send}
-      foot={(
-        <Link to={card.to} className="pressable inline-flex h-8 items-center rounded-full px-3 text-white" style={{ background: TONE_COLOR[tone] }} data-testid={`centre-open-${card.key}`}>
-          {t(`centre.open.${card.key}`)}
-        </Link>
+      action={<Link to={to} className={buttonClasses('outline', 'sm')} data-testid={`centre-open-${card.key}`}>{t(`centre.open.${card.key}`)}</Link>}
+    >
+      <span className="sr-only" data-testid={`centre-happened-${card.key}`}>{happened(card)}</span>
+      <span className="sr-only" data-testid={`centre-required-${card.key}`}>{card.required ? t(`centre.required.${card.required.code}`) : '—'}</span>
+      {(card.slices?.length ?? 0) > 0 && (
+        <span className="hidden shrink-0 gap-1 md:flex" data-testid={`centre-slices-${card.key}`}>
+          {card.slices?.map((s) => <FailureReason key={s.group} {...s} plain />)}
+        </span>
       )}
-      meta={card.required ? t(`centre.actor.${card.required.actor}`) : undefined}
-      className="flex-[1_1_16rem]"
-    />
-  )
-}
-
-function FineChip({ card }: { card: CentreCard }) {
-  const { t } = useTranslation()
-  const Icon = ICON[card.key]
-
-  return (
-    <li className="flex min-w-0 flex-[1_1_9.5rem]" data-testid={`centre-fine-${card.key}`}>
-      <Link to={card.to} className="pressable inline-flex min-w-0 flex-1 items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--color-success)_10%,transparent)] px-3 py-1.5 text-[0.8125rem] font-medium text-[var(--color-ink)]" title={t(`centre.card.${card.key}`)}>
-        <Check className="size-3.5 shrink-0 text-[var(--color-success)]" aria-hidden />
-        <Icon className="size-3.5 shrink-0 text-[var(--color-ink-subtle)]" aria-hidden />
-        <span className="min-w-0 flex-1 truncate">{t(`centre.card.${card.key}`)}</span>
-        <span className={cn('tabular shrink-0 text-[var(--color-ink-subtle)]')}>{card.count ?? '✓'}</span>
-      </Link>
-    </li>
+    </CompactRow>
   )
 }

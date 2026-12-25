@@ -1,3 +1,4 @@
+import type { Actor, Reason, ReasonKind } from '@/features/messaging'
 import { apiGet } from '@/lib/api'
 import type { LeadActivity, LeadMessage, LeadNote } from '@/types/api'
 
@@ -66,6 +67,8 @@ export interface CentreCard {
   happened: { code: string; n: number | null; minutes?: number | null }
   required: { code: string; actor: CentreActor } | null
   to: string
+  /** Why messages did not leave, biggest first (the failed card only). */
+  slices?: { group: Reason; kind: ReasonKind; actor: Actor; count: number }[]
   state?: string
   provider?: string | null
   replies_tracked?: boolean

@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FileText, Trash2, Upload } from 'lucide-react'
+import { ExternalLink, FileText, Pause, Play, Target, Trash2, Upload } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useUi } from '@/stores/ui'
 import { apiGet } from '@/lib/api'
 import { useApiError } from '@/hooks/useApiError'
-import { Badge, BoardCard, BoardGrid, Button, Card, CardBody, CardHeader, Drawer, EmptyState, Skeleton } from '@/components/ui'
+import { Button, Card, CompactList, CompactRow, CardBody, CardHeader, Drawer, EmptyState, Skeleton } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { FileTargeting, NO_TARGETING, type Targeting } from '@/components/projects/FileTargeting'
 import {
@@ -155,33 +155,33 @@ export function ProjectFiles({ projectId }: { projectId: string }) {
         {files.length === 0 ? (
           <div className="mt-4" data-testid="project-files-empty"><EmptyState className="py-8" icon={<FileText className="size-6" />} title={t('files.none')} /></div>
         ) : (
-          <BoardGrid as="ul" min="20rem" testId="project-files" className="mt-4 list-none p-0">
+          <CompactList testId="project-files" className="mt-4">
             {files.map((file) => (
-              <BoardCard
+              <CompactRow
                 key={file.id}
-                as="li"
                 testId={`project-file-${file.id}`}
-                title={file.name}
                 icon={FileText}
                 tone={file.is_active ? 'good' : 'neutral'}
-                badge={<Badge tone="neutral">{t(`files.kind.${file.kind}`)}</Badge>}
-                what={
-                  <div className="flex flex-wrap gap-1.5">
-                    {file.language && <Badge tone="neutral">{file.language}</Badge>}
-                    {file.campaign && <Badge tone="info">{file.campaign}</Badge>}
-                    {file.audience && <Badge tone="info">{t(`files.audienceOf.${file.audience}`)}</Badge>}
-                    {file.stages.length > 0 && <Badge tone="info">{file.stages.map((stage) => t(`status.${stage}`)).join(' · ')}</Badge>}
-                    {!file.language && !file.campaign && !file.audience && file.stages.length === 0 && <span className="t-caption">{t('files.anyLanguage')}</span>}
-                  </div>
-                }
-                decision={file.is_active ? t('files.live') : t('files.paused')}
-                foot={
-                  <>
+                mark={file.is_active ? t('files.live') : t('files.paused')}
+                title={file.name}
+                subtitle={[
+                  t(`files.kind.${file.kind}`),
+                  file.language,
+                  file.campaign,
+                  file.audience ? t(`files.audienceOf.${file.audience}`) : null,
+                  file.stages.length > 0 ? file.stages.map((stage) => t(`status.${stage}`)).join(' · ') : null,
+                  !file.language && !file.campaign && !file.audience && file.stages.length === 0 ? t('files.anyLanguage') : null,
+                ].filter(Boolean).join(' · ')}
+                action={
+                  <span className="flex items-center gap-0.5">
                     {/* A five-minute link signed for this one file: opens in a tab without exposing the session. */}
                     <Button
-                      size="sm"
+                      size="icon"
                       variant="ghost"
+                      aria-label={t('files.open')}
+                      title={t('files.open')}
                       data-testid={`open-file-${file.id}`}
+                      icon={<ExternalLink className="size-4" />}
                       onClick={async () => {
                         try {
                           const { url } = await apiGet<{ url: string }>(`/projects/${projectId}/files/${file.id}/link`)
@@ -190,30 +190,35 @@ export function ProjectFiles({ projectId }: { projectId: string }) {
                           toast(translateError(caught), 'error')
                         }
                       }}
-                    >
-                      {t('files.open')}
-                    </Button>
+                    />
                     {/* Paused rather than deleted is the usual answer for a price list that is out of date: issued shares keep their open counts, and nobody is sent it again. */}
-                    <Button size="sm" variant={file.is_active ? 'outline' : 'secondary'} onClick={() => toggle.mutate({ id: file.id, is_active: !file.is_active })}>
-                      {file.is_active ? t('files.pause') : t('files.resume')}
-                    </Button>
                     <Button
-                      size="sm"
+                      size="icon"
                       variant="ghost"
+                      aria-label={file.is_active ? t('files.pause') : t('files.resume')}
+                      title={file.is_active ? t('files.pause') : t('files.resume')}
+                      data-testid={`toggle-file-${file.id}`}
+                      icon={file.is_active ? <Pause className="size-4" /> : <Play className="size-4" />}
+                      onClick={() => toggle.mutate({ id: file.id, is_active: !file.is_active })}
+                    />
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label={t('files.target')}
+                      title={t('files.target')}
                       data-testid={`target-file-${file.id}`}
+                      icon={<Target className="size-4" />}
                       onClick={() => {
                         setEditing(file)
                         setEditTargeting({ campaign: file.campaign ?? '', stages: file.stages, audience: file.audience ?? '' })
                       }}
-                    >
-                      {t('files.target')}
-                    </Button>
+                    />
                     <Button size="icon" variant="ghost" aria-label={t('common.delete')} onClick={() => remove.mutate(file.id)} icon={<Trash2 className="size-4" />} />
-                  </>
+                  </span>
                 }
               />
             ))}
-          </BoardGrid>
+          </CompactList>
         )}
       </CardBody>
 

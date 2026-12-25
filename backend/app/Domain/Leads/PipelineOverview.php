@@ -127,7 +127,8 @@ class PipelineOverview
              count(*) filter (where leads.status = 'won') as won,
              coalesce(sum(%3\$s) filter (where %1\$s), 0) as open_value,
              coalesce(sum(leads.deal_value_minor) filter (where leads.status = 'won'), 0) as won_value_minor,
-             avg(extract(epoch from (leads.first_contact_at - leads.created_at))) filter (where leads.history_imported_at is null and leads.first_contact_at is not null) as response_seconds",
+             avg(extract(epoch from (leads.first_attempt_at - leads.created_at))) filter (where leads.history_imported_at is null and leads.first_attempt_at is not null) as response_seconds,
+             percentile_cont(0.5) within group (order by extract(epoch from (leads.first_attempt_at - leads.created_at))) filter (where leads.history_imported_at is null and leads.first_attempt_at is not null) as median_response_seconds",
             $this->open(),
             $this->stalled(),
             self::VALUE,
@@ -145,6 +146,8 @@ class PipelineOverview
             'open_value' => round((float) $row->open_value, 2),
             'won_value' => round(((int) $row->won_value_minor) / 100, 2),
             'win_rate' => $total > 0 ? round(((int) $row->won) / $total * 100, 1) : null,
+            // The same figure the dashboard calls the median: a person's first attempt minus arrival, history imports left out.
+            'median_response_seconds' => $row->median_response_seconds !== null ? max(0, (int) round((float) $row->median_response_seconds)) : null,
             'avg_response_seconds' => $row->response_seconds !== null ? (int) round((float) $row->response_seconds) : null,
             'stalled_after_days' => Thresholds::workspace('stalled_after_days'),
         ];

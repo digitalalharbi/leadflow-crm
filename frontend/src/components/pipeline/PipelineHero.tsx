@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom'
-import { Clock3, Flame, Hourglass, Trophy, Wallet } from 'lucide-react'
+import { Clock3, Flame, Hourglass, TrendingDown, Trophy, Wallet } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Card, CardBody, Skeleton } from '@/components/ui'
+import { BoardCard, BoardGrid, Card, CardBody, Skeleton } from '@/components/ui'
 import { humaniseDuration } from '@/components/charts/duration'
-import { Donut, KpiCard, RankBars, StatusPill, type DonutSegment } from '@/components/visual'
+import { Donut, RankBars, StatusPill, type DonutSegment } from '@/components/visual'
 import { FunnelBoard } from '@/components/boards'
 import { CLASSIFICATION_COLOR, CLASSIFICATION_ORDER } from '@/components/visual/classification'
 import { formatCompact, formatNumber } from '@/lib/format'
@@ -35,6 +35,11 @@ export function PipelineHero({ data, forecast }: { data: PipelineOverviewData | 
   }
 
   const { health } = data
+  // The step that loses the most of those who reached it, from the server's whole-workspace funnel. Needs a base to judge from.
+  const leak = data.funnel
+    .map((step, i) => ({ ...step, from: i > 0 ? data.funnel[i - 1] : null }))
+    .filter((step) => step.from !== null && step.keep !== null && step.from.count >= 5 && step.key !== 'won')
+    .reduce<{ key: string; keep: number | null; from: { key: string } | null } | null>((worst, step) => (worst === null || (step.keep ?? 100) < (worst.keep ?? 100) ? step : worst), null)
 
   const stageSegments: DonutSegment[] = OPEN_STAGES.map((status) => ({
     key: status,
@@ -54,44 +59,69 @@ export function PipelineHero({ data, forecast }: { data: PipelineOverviewData | 
 
   return (
     <div className="space-y-4" data-testid="pipeline-hero">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <KpiCard
-          label={t('pipelineBoard.openValue')}
+      <BoardGrid fill min="13rem" testId="pipeline-signals">
+        <BoardCard
+          testId="signal-value"
+          tone={forecast?.totals.pipeline_value != null ? 'brand' : 'neutral'}
           icon={Wallet}
+          title={t('pipelineBoard.openValue')}
           // Entered values only: a budget or a project's starting price is not what this deal is worth.
-          value={forecast?.totals.pipeline_value != null ? formatCompact(forecast.totals.pipeline_value, i18n.language) : '—'}
-          valueTestId="kpi-open-value"
+          figure={<span data-testid="kpi-open-value">{forecast?.totals.pipeline_value != null ? formatCompact(forecast.totals.pipeline_value, i18n.language) : '—'}</span>}
+          what={t('pipelineBoard.decide.valueWhat', { count: health.open })}
+          decision={forecast?.totals.pipeline_value != null ? t('pipelineBoard.decide.valueDo') : t('pipelineBoard.decide.valueMissing')}
         />
-        <KpiCard
-          label={t('pipelineBoard.hot')}
+        <BoardCard
+          testId="signal-hot"
+          tone={health.hot > 0 ? 'bad' : 'neutral'}
           icon={Flame}
-          tone="bad"
-          value={formatNumber(health.hot, i18n.language)}
-          to="/leads?temperature[]=hot"
-          valueTestId="kpi-hot"
+          title={t('pipelineBoard.hot')}
+          figure={<span data-testid="kpi-hot">{formatNumber(health.hot, i18n.language)}</span>}
+          what={t('pipelineBoard.decide.hotWhat')}
+          decision={t('pipelineBoard.decide.hotDo')}
+          foot={health.hot > 0 ? <Link to="/leads?temperature[]=hot" className="hover:underline" data-testid="signal-hot-open">{t('pipelineBoard.decide.open')}</Link> : undefined}
         />
-        <KpiCard
-          label={t('pipelineBoard.stalled')}
-          icon={Hourglass}
+        <BoardCard
+          testId="signal-stalled"
           tone={health.stalled > 0 ? 'warn' : 'good'}
-          value={formatNumber(health.stalled, i18n.language)}
-          valueTestId="kpi-stalled"
+          icon={Hourglass}
+          title={t('pipelineBoard.stalled')}
+          figure={<span data-testid="kpi-stalled">{formatNumber(health.stalled, i18n.language)}</span>}
+          what={t('pipelineBoard.decide.stalledWhat', { count: health.stalled_after_days })}
+          decision={health.stalled > 0 ? t('pipelineBoard.decide.stalledDo') : t('pipelineBoard.decide.stalledNone')}
+          foot={health.stalled > 0 ? <Link to="/leads?stalled=1" className="hover:underline" data-testid="signal-stalled-open">{t('pipelineBoard.decide.open')}</Link> : undefined}
         />
-        <KpiCard
-          label={t('pipelineBoard.response')}
+        <BoardCard
+          testId="signal-response"
+          tone={(health.median_response_seconds ?? null) === null ? 'neutral' : (health.median_response_seconds as number) > 3600 ? 'warn' : 'good'}
           icon={Clock3}
-          tone="neutral"
-          value={health.avg_response_seconds === null ? '—' : humaniseDuration(health.avg_response_seconds, t)}
-          valueTestId="kpi-response"
+          title={t('pipelineBoard.response')}
+          figure={<span data-testid="kpi-response">{(health.median_response_seconds ?? null) === null ? '—' : humaniseDuration(health.median_response_seconds as number, t)}</span>}
+          what={t('pipelineBoard.decide.responseWhat')}
+          decision={(health.median_response_seconds ?? 0) > 3600 ? t('pipelineBoard.decide.responseSlow') : t('pipelineBoard.decide.responseOk')}
         />
-        <KpiCard
-          label={t('pipelineBoard.winRate')}
+        <BoardCard
+          testId="signal-win"
+          tone={health.win_rate === null ? 'neutral' : 'good'}
           icon={Trophy}
-          tone="good"
-          value={health.win_rate === null ? '—' : <span dir="ltr">{health.win_rate}%</span>}
-          valueTestId="kpi-win-rate"
+          title={t('pipelineBoard.winRate')}
+          figure={<span data-testid="kpi-win-rate">{health.win_rate === null ? '—' : <span dir="ltr">{health.win_rate}%</span>}</span>}
+          what={t('pipelineBoard.decide.winWhat', { count: health.won })}
+          decision={t('pipelineBoard.decide.winDo')}
         />
-      </div>
+        {leak && (
+          <BoardCard
+            testId="signal-leak"
+            attrs={{ 'data-stage': leak.key }}
+            tone="bad"
+            icon={TrendingDown}
+            title={t('pipelineBoard.decide.leak')}
+            figure={<span data-testid="kpi-leak" dir="ltr">{Math.round(100 - (leak.keep ?? 0))}%</span>}
+            what={t('pipelineBoard.decide.leakWhat', { stage: t(`status.${leak.key}`) })}
+            decision={t('pipelineBoard.decide.leakDo')}
+            foot={<Link to={`/leads?status[]=${leak.from?.key ?? leak.key}`} className="hover:underline" data-testid="signal-leak-open">{t('pipelineBoard.decide.open')}</Link>}
+          />
+        )}
+      </BoardGrid>
 
       <div className="grid gap-4 lg:grid-cols-12">
         <Card className="lg:col-span-5">

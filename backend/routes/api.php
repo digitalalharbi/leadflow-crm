@@ -546,6 +546,7 @@ Route::prefix('v1')->group(function () {
 
             // One person's day as one queue, and the team's queue health for those who see every lead.
             Route::get('/my-day', [MyDayController::class, 'show']);
+            Route::get('/my-day/risk', [MyDayController::class, 'risk']);
             Route::get('/my-day/team', [MyDayController::class, 'team']);
 
             // Automation rules — written by the workspace, not by a developer.

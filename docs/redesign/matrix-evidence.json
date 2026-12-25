@@ -14,11 +14,12 @@
     "gaps": "بيانات اللقطات صفوف محلية للتجربة فقط"
   },
   "/users": {
-    "pr": "#608 open",
-    "beforeAfter": "docs/redesign/automation-settings/before-users-*.png / after-users-*.png (390, 1440)",
-    "interaction": "TeamBoard.test.tsx (الدعوات)",
-    "viewports": "390 و1440، فيض أفقي 0",
-    "gaps": "لا لقطة لنموذج المستخدم (Sheet) نفسه"
+    "pr": "#703 open",
+    "beforeAfter": "بعد: docs/redesign/radical-design-batch/after-users-390.png وdocs/redesign/radical-design-batch/after-users-320.png (بيانات تجريبية موسومة، بلا تمرير أفقي). قبل: لا لقطة قبل (يحتاج checkout develop منفصل)",
+    "interaction": "بطاقات الفريق مع حالات يتيم/خامل/منتهية الدعوة وزر إعادة الإسناد إلى /leads?assigned_to؛ TeamBoard.test.tsx",
+    "viewports": "390 و320",
+    "ci": "لم يُشغَّل بعد على هذه الدفعة",
+    "gaps": "IMPLEMENTED_NOT_VERIFIED؛ لا فحص على الإنتاج ولا على نصل/رواق؛ لا لقطة «قبل» "
   },
   "/settings/profile": {
     "pr": "#612 open",
@@ -102,23 +103,23 @@
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/leads/:id": {
-    "pr": "#645 مدموج",
-    "beforeAfter": "docs/redesign/sales/before-lead-detail-* / after-lead-detail-*، after-lead-tall-1440-rtl.png",
-    "interaction": "LeadWorkBoard وLeadNotesBoard وLeadMessaging بطاقات؛ اختبارات LeadWorkBoard/LeadNotesBoard/LeadLegacy (#660: 1643 مهمة متأخرة، حقول فارغة، نص طويل)",
+    "pr": "#645 و#660 مدموجان؛ ملخص «ليش هذا العميل الحين» ومسار الإعلان إلى الإيراد في #699",
+    "beforeAfter": "docs/redesign/sales/before4-lead_detail-* / after5-lead_detail-* وafter5-lead_sheet-390-rtl.png",
+    "interaction": "LeadWorkBoard وLeadNotesBoard وLeadMessaging بطاقات؛ اختبارات LeadWorkBoard/LeadNotesBoard/LeadLegacy (#660: 1643 مهمة متأخرة، حقول فارغة، نص طويل)؛ LeadBrief.test.tsx (عميل قديم فارغ، أسباب من السجل، مسار كامل لعميل مربوح، إخفاء الإيراد، خسارة بسببها)",
     "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0",
-    "gaps": "e2e lead-detail وactivities عُدّلا ولم يُشغَّلا (لا تعمل على طلبات الميزات)",
+    "gaps": "على الجوال المسار داخل «تفاصيل العميل» وفي الشاشة أول 4 أسباب فقط؛ التكرار = عدد مرات العودة (re_engaged_count) لا قائمة المكررين؛ لا مقارنة حيّة بنصل/رواق",
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/my-day": {
-    "pr": "#609 مدموج",
-    "beforeAfter": "docs/redesign/sales/before-my_day-* / after-my_day-*",
-    "interaction": "MyDay.test.tsx (تأجيل بسبب)",
-    "viewports": "لقطة واحدة بعد، لقطتان قبل",
-    "gaps": "بقية المقاسات غير ملتقطة",
+    "pr": "#609 مدموج؛ #699 (الأخطر الآن من الخادم)",
+    "beforeAfter": "docs/redesign/sales/before4-my_day-* / after4-my_day-* (320 و390 عربي و390 LTR داكن، مستأجر e2e)",
+    "interaction": "MyDay.test.tsx (شريط الأخطر من الخادم، صف قديم بلا اسم/هاتف/وعد، الإجمالي يفتح /leads?late=1)؛ MyDayRiskTest (1603 عميل: الأخطر ليس في أول صفحة، عدّ = قائمة /leads?late=1، مندوب مقابل مدير، عزل مساحة، بيانات قديمة، المغلقون لا يُحسبون)",
+    "viewports": "320 و390 قبل وبعد",
+    "gaps": "لا تحقق على الإنتاج ولا مقارنة بنصل/رواق؛ الترتيب بالتسلسل: تجاوز المهلة ثم أقدم وعد ثم الحرارة ثم الأولوية (لا درجة مركّبة)",
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/tasks": {
-    "pr": "#609 و#636 مدموجان؛ feat/radical2-design-batch2 محلي (بلا PR بعد)",
+    "pr": "#609 و#636 و#669 مدموجة؛ feat/radical2-design-batch2",
     "beforeAfter": "docs/redesign/radical-design-batch2/after-tasks-{390,320}.png",
     "interaction": "TasksBoard.test.tsx، TasksBoard.legacy.test.tsx (#660)، TasksBoard.now.test.tsx؛ الخادم: WorkBoardTest (ترتيب الحار أولًا قبل حد الصفحة، ملخص الأسبوع)",
     "viewports": "390 و320 (لا تمرير أفقي)",
@@ -126,7 +127,7 @@
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/visits": {
-    "pr": "#609 مدموج؛ feat/radical2-design-batch2 محلي (بلا PR بعد)",
+    "pr": "#609 مدموج؛ #690 مفتوح (قفل استشاري على الوحدة والمندوب داخل معاملة)؛ feat/radical2-design-batch2",
     "beforeAfter": "docs/redesign/radical-design-batch2/after-visits-{390,320}.png وafter-visits-holds-{390,320}.png (بيانات تجريبية)",
     "interaction": "VisitsNow.test.tsx، ReservationCard.test.tsx؛ الخادم: AppointmentTest::test_the_summary_* (ترتيب «يحتاج أحد الآن» والحجوزات المنتهية على كامل البيانات)",
     "viewports": "390 و320 (لا تمرير أفقي)",
@@ -134,15 +135,15 @@
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/follow-ups": {
-    "pr": "#609 مدموج",
-    "beforeAfter": "لا لقطات محفوظة بعد",
-    "interaction": "FollowUps.test.tsx (إنجاز بعد التأكيد، تأجيل بزمن ثم سبب بشرائح، عميل بلا اسم، عدد المتأخر الحقيقي)",
-    "viewports": "لم تُلتقط",
-    "gaps": "«تخطي» غير موجود للمتابعة في الخادم (إنجاز/تأجيل فقط)، فلم يُنفَّذ؛ لقطات بعد غير ملتقطة (عائق القفل)",
+    "pr": "#609 و#678 و#692 مدموجة؛ #697 مفتوح (المتابعات المتأخرة تُحسب لعملاء مفتوحين فقط كما تعدّ «اليوم»)",
+    "beforeAfter": "docs/redesign/sales/after2-follow_ups-{320-rtl,390-rtl,390-dark-ltr}.png (بيانات مستأجر الاختبار e2e)",
+    "interaction": "FollowUps.test.tsx؛ FollowUpBulkPostponeTest وFollowUpOpenLeadCountsTest (عزل المستأجر: متابعات مستأجر آخر لا تغيّر العدد)",
+    "viewports": "320 و390 عربي فاتح و390 LTR داكن بعد؛ لا لقطات قبل لهذه الشاشة",
+    "gaps": "زر «أجّل هذه الصفحة» ظاهر لكن بصفين فقط (بيانات اختبار)، لم يُصوَّر بحجم 1600؛ لقطات قبل غير ملتقطة",
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/pipeline": {
-    "pr": "#609 مدموج؛ feat/radical2-design-batch2 محلي (بلا PR بعد)",
+    "pr": "#609 و#678 مدموجة؛ feat/radical2-design-batch2",
     "beforeAfter": "docs/redesign/radical-design-batch2/after-pipeline-{390,320}.png",
     "interaction": "pipelineForecast.test.tsx، Pipeline.phone.test.tsx (مرحلة واحدة في الشاشة، شريط تبويبات يلتف، العدد الحقيقي، عميل بلا اسم)، PipelineHero.test.tsx (بطاقات قرار + أكبر تسرّب من قمع الخادم)",
     "viewports": "390 و320 (لا تمرير أفقي)",
@@ -166,12 +167,12 @@
     "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)"
   },
   "/readiness": {
-    "pr": "#623 merged",
-    "beforeAfter": "docs/redesign/workspace/dark-readiness-320/390/768/1440.png",
-    "interaction": "filter chips (Readiness)",
-    "viewports": "320/390/768/1440، فيض أفقي 0",
-    "gaps": "لا لقطة قبل/بعد مقترنة؛ IMPLEMENTED_NOT_VERIFIED",
-    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)"
+    "pr": "#703 open",
+    "beforeAfter": "بعد: docs/redesign/radical-design-batch/after-readiness-390.png وdocs/redesign/radical-design-batch/after-readiness-320.png (بيانات تجريبية موسومة، بلا تمرير أفقي). قبل: لا لقطة قبل (يحتاج checkout develop منفصل)",
+    "interaction": "بطاقات BoardCard لكل بند وبنية تشغيلية بقرار «حركتك/حركتهم» وزر تشغيل الفحص؛ Readiness.oldData.test.tsx (سجلات قديمة بلا checks/evidence)",
+    "viewports": "390 و320",
+    "ci": "لم يُشغَّل بعد على هذه الدفعة",
+    "gaps": "IMPLEMENTED_NOT_VERIFIED؛ لا فحص على الإنتاج ولا على نصل/رواق؛ لا لقطة «قبل» "
   },
   "/projects": {
     "pr": "#623, #625 merged",
@@ -266,10 +267,12 @@
     "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
   },
   "/audit": {
-    "pr": "—",
-    "owner": "مسار الأدمن والتكاملات M1",
-    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
-    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
+    "pr": "#703 open",
+    "beforeAfter": "بعد: docs/redesign/radical-design-batch/after-audit-390.png وdocs/redesign/radical-design-batch/after-audit-320.png (بيانات تجريبية موسومة، بلا تمرير أفقي). قبل: لا لقطة قبل (يحتاج checkout develop منفصل)",
+    "interaction": "الأعداد من الخادم على كامل النافذة (summary) لا الصفوف المحمّلة؛ بطاقات الفئات/المصدر/الشخص/اليوم تفلتر من الخادم؛ Audit.test.tsx؛ AuditSearchAndOpsTest (العد والفلاتر + عزل المساحة: test_another_workspace_gets_no_counts_and_cannot_filter_by_a_foreign_actor)",
+    "viewports": "390 و320",
+    "ci": "لم يُشغَّل بعد على هذه الدفعة",
+    "gaps": "IMPLEMENTED_NOT_VERIFIED؛ لا فحص على الإنتاج ولا على نصل/رواق؛ لا لقطة «قبل» "
   },
   "/access": {
     "pr": "#618 merged",
@@ -808,5 +811,13 @@
     "viewports": "غير ملتقطة بعد",
     "ci": "Backend وFrontend على #659",
     "gaps": "لا لقطات؛ لا فحص على الإنتاج ولا على نصل/رواق"
+  },
+  "/access#preview": {
+    "pr": "#703 open",
+    "beforeAfter": "بعد: docs/redesign/radical-design-batch/after-access-preview-390.png وdocs/redesign/radical-design-batch/after-access-preview-320.png (بيانات تجريبية موسومة، بلا تمرير أفقي). قبل: لا لقطة قبل (يحتاج checkout develop منفصل)",
+    "interaction": "بطاقات أشخاص، نتيجة بأعداد يشوف/مخفي/استثناءات وزر «الاستثناءات» ينتقل لتبويب الاستثناءات لنفس الشخص؛ PersonPreview.test.tsx",
+    "viewports": "390 و320",
+    "ci": "لم يُشغَّل بعد على هذه الدفعة",
+    "gaps": "IMPLEMENTED_NOT_VERIFIED؛ لا فحص على الإنتاج ولا على نصل/رواق؛ لا لقطة «قبل» "
   }
 }

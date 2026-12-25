@@ -46,6 +46,7 @@ import { StageTrack } from '@/components/lead/StageTrack'
 import { NextActionBanner } from '@/components/lead/NextActionBanner'
 import { SlaRing } from '@/components/leads/SlaRing'
 import { AppointmentDialog } from '@/components/lead/AppointmentDialog'
+import { LeadBrief } from '@/components/lead/LeadBrief'
 import { SourceChain } from '@/components/lead/SidePanels'
 import { AutomationStatus, Engagement, WhyThisLead } from '@/components/lead/WorkspaceSide'
 import { LeadFormDrawer } from '@/components/leads/LeadFormDrawer'
@@ -417,6 +418,8 @@ export function LeadDetailPage() {
           />
         </div>
       </Card>
+
+      <LeadBrief lead={lead} appointments={data.appointments} revenueHidden={Boolean(user?.hidden_data?.includes('revenue'))} />
 
       {/*
         The acts a rep reaches for, kept in view: this bar sticks under the header while the page

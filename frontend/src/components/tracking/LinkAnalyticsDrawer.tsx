@@ -7,6 +7,7 @@ import { AreaTrend } from '@/components/visual'
 import { fetchLinkAnalytics } from '@/features/hub'
 import { formatMoneyCompact, formatNumber, formatRelative } from '@/lib/format'
 import { funnelStages, leadRate } from '@/lib/linkCentre'
+import { leadsHref } from '@/lib/linkLists'
 import { HealthBadge, HealthChecks } from './HealthChecks'
 
 /**
@@ -21,15 +22,17 @@ export function LinkAnalyticsDrawer({ linkId, onClose }: { linkId: string | null
   const a = data?.analytics
   const n = (v: number | null | undefined) => formatNumber(v ?? 0, i18n.language)
   const prev = data?.previous
+  const scope = data && linkId ? { linkId, range: data.range } : null
+  const open = (key: string) => (scope ? leadsHref(scope, key) : null)
   const verdictsKnown = a ? (['accepted_new', 'accepted_returning', 'duplicate_replays', 'rejected'] as const).some((k) => (a.counts[k] ?? 0) > 0) : false
 
   const rows: TrendRow[] = a ? [
     { key: 'clicks', label: t('tracking.stat.clicks'), current: a.counts.clicks, previous: prev?.clicks, format: n },
     { key: 'visitors', label: t('hub.analytics.count.unique_visitors'), current: a.counts.unique_visitors, previous: prev?.unique_visitors, format: n },
-    { key: 'leads', label: t('tracking.stat.leads'), current: a.counts.leads, previous: prev?.leads, format: n },
+    { key: 'leads', label: t('tracking.stat.leads'), href: open('leads'), current: a.counts.leads, previous: prev?.leads, format: n },
     { key: 'rate', label: t('linkCentre.centre.rate'), current: leadRate(a.counts.clicks, a.counts.leads), previous: prev ? leadRate(prev.clicks, prev.leads) : null, format: (v) => `${v < 10 ? v.toFixed(1) : Math.round(v)}%` },
-    { key: 'qualified', label: t('hub.analytics.count.qualified'), current: a.counts.qualified, previous: prev?.qualified, format: n },
-    { key: 'won', label: t('tracking.stat.won'), current: a.counts.won, previous: prev?.won, format: n },
+    { key: 'qualified', label: t('hub.analytics.count.qualified'), href: open('qualified'), current: a.counts.qualified, previous: prev?.qualified, format: n },
+    { key: 'won', label: t('tracking.stat.won'), href: open('won'), current: a.counts.won, previous: prev?.won, format: n },
     ...(a.counts.revenue !== null && a.counts.revenue !== undefined ? [{ key: 'revenue', label: t('tracking.stat.revenue'), current: a.counts.revenue, previous: prev?.revenue, format: (v: number) => formatMoneyCompact(v, 'SAR', i18n.language) }] : []),
     { key: 'whatsapp', label: t('linkCentre.centre.waClicks'), current: a.counts.whatsapp, previous: prev?.whatsapp, format: n },
   ] : []
@@ -72,7 +75,7 @@ export function LinkAnalyticsDrawer({ linkId, onClose }: { linkId: string | null
           ) : null}
 
           <section data-testid="analytics-funnel">
-            <FunnelBoard stages={funnelStages(a.funnel).map((r) => ({ key: r.key, label: t(`hub.funnel.step.${r.key}`), count: r.count }))} />
+            <FunnelBoard stages={funnelStages(a.funnel).map((r) => ({ key: r.key, label: t(`hub.funnel.step.${r.key}`), count: r.count, href: open(r.key) ?? undefined }))} />
           </section>
 
           <section data-testid="analytics-trends">

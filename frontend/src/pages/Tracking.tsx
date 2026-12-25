@@ -137,6 +137,7 @@ export function TrackingPage() {
                 canMoney={can.has(user, 'revenue.view')}
                 canEdit={canEdit}
                 actionsFor={actionsFor}
+                onOpenAnalytics={setAnalyticsId}
                 quick={canEdit ? <QuickLink onMore={(p) => openWizard(p.channel, p.name)} onMade={(l) => setAnalyticsId(l.id)} /> : undefined}
               />
               {links.length === 0 && quick.length > 0 && canEdit && (

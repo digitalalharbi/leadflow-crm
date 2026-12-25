@@ -50,7 +50,7 @@ export function NotificationBell() {
         onClick={() => setNotificationsOpen((v) => !v)}
         aria-label={t('nav.notifications')}
         data-testid="notifications-toggle"
-        className="chrome-circle relative"
+        className="chrome-circle relative shrink-0"
       >
         <Bell className="size-[1.125rem]" aria-hidden />
         {unread > 0 && (
@@ -169,7 +169,7 @@ export function AccountMenu() {
              the avatar beside it is decorative — so below `sm` this button had
              no accessible name at all. */
           aria-label={user?.name ?? t('nav.profile')}
-          className="flex items-center gap-1 rounded-full p-0.5 hover:bg-[var(--color-chrome-fill)]"
+          className="flex shrink-0 items-center gap-1 rounded-full p-0.5 hover:bg-[var(--color-chrome-fill)]"
         >
           <span
             className="grid size-10 place-items-center rounded-full text-[0.9375rem] font-semibold text-white"

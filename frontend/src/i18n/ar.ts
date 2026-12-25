@@ -231,7 +231,8 @@ export default {
   },
   insights: {
     title: 'وش تنظر أولًا', dismiss: 'تم الاطلاع',
-    observed: 'المرصود / المعتاد', decide: { critical: 'تدخّل الآن', warn: 'راجعها اليوم' },
+    cardTitle: { holds_expiring: 'حجوزات تنتهي', interested_waiting: 'مهتمون ينتظرون', visit_gap: 'فجوة الزيارات', no_shows: 'ما حضروا', funnel_leak: 'تسرّب في المسار', best_campaign: 'أفضل حملة', wasted_spend: 'صرف بلا نتيجة', top_partner: 'أفضل شريك' },
+    observed: 'المرصود / المعتاد', decide: { open: 'افتح القائمة', critical: 'تدخّل الآن', warn: 'راجعها اليوم' },
     anomaly: {
       lead_spike: 'قفزة في العملاء', lead_drop: 'هبوط في العملاء', cpl_spike: 'ارتفاع تكلفة العميل', qualified_rate_drop: 'انخفاض نسبة التأهيل',
       no_response_spike: 'عملاء بلا تواصل', tracking_drop: 'انخفاض أحداث التتبع', spend_no_qualified: 'إنفاق بلا مؤهلين', backlog_growth: 'تراكم في المبيعات',
@@ -1941,6 +1942,11 @@ export default {
       skipped: 'تم تخطّيه',
       unknown: 'غير معروف',
     },
+    next: {
+      merged: 'تم الدمج', closed: 'مغلق', draft: 'مسودة، ما جهزت', ci_failed: 'أصلح الفحص', waiting_on_ci: 'انتظر الفحص',
+      changes_requested: 'عدّل المطلوب', ready_to_merge: 'ادمج', open: 'راجع',
+    },
+    deployNext: { verified: 'لا شي مطلوب', reported: 'تحقق منه', failed: 'أعد النشر' },
     truth: {
       verified: 'منشور ومُتحقَّق منه',
       reported: 'أُبلِغ عن نجاحه — لم يُتحقَّق منه',

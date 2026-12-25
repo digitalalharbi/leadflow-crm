@@ -4889,7 +4889,7 @@ export default {
   },
   orgBoard: {
     priority: 'Needs you most',
-    reason: { lapsed: 'Period ended', past_due: 'Past due', over_limit: 'Over a limit', ending_soon: 'Ending soon', quiet: 'Quiet', sign_in: 'Platform sign-in lost', sync_failed: 'Lead pull failed', webhook_failed: 'Webhook failed', mail_failed: 'Mail failed' },
+    reason: { lapsed: 'Period ended', past_due: 'Past due', over_limit: 'Over a limit', ending_soon: 'Ending soon', quiet: 'Quiet', sign_in: 'Platform sign-in lost', sync_failed: 'Lead pull failed', webhook_failed: 'Webhook failed', mail_failed: 'Mail failed', queue_failed: 'Failed jobs' },
     all: 'All',
     plan: 'Plan',
     health: 'Health',
@@ -4909,7 +4909,7 @@ export default {
     suspend: 'Suspend',
     resume: 'Resume',
     confirmSuspend: 'Confirm suspend',
-    suspendTip: 'Ends everyone\'s sessions now and deletes nothing',
+    retryFailed: 'Retry failed jobs', retryFailedConfirm: 'Confirm retry of {{count}}', retried: '{{count}} jobs put back on the queue', suspendTip: 'Ends everyone\'s sessions now and deletes nothing',
     resumeTip: 'Gives the company its access back',
     open: 'Open',
     shown: '{{count}} companies',
@@ -4936,7 +4936,7 @@ export default {
     mfaDoneNext: 'Sign-in asks for the code',
     supportRevokeBody: 'The session ends at once and it is recorded in the audit trail',
     accessRemoveTitle: 'Take a module from a person', accessRemove: 'Take away', accessRemoveBody: 'They cannot open it until you give it back, and it is recorded in the audit trail',
-    audit2: { all: 'All', period: 'Period', d1: '24 hours', d7: '7 days', d30: '30 days', d90: '90 days', search: 'Search action or company', kind: 'Kind', before: 'Before', after: 'After', none: 'No records match', kinds: { subscription: 'Subscriptions', platform: 'Settings', impersonation: 'Support', tenant: 'Companies', plan: 'Plans', invoice: 'Invoices', owner: 'Ownership' } },
+    audit2: { openCompany: 'Open the company', all: 'All', period: 'Period', d1: '24 hours', d7: '7 days', d30: '30 days', d90: '90 days', search: 'Search action or company', kind: 'Kind', before: 'Before', after: 'After', none: 'No records match', kinds: { subscription: 'Subscriptions', platform: 'Settings', impersonation: 'Support', tenant: 'Companies', plan: 'Plans', invoice: 'Invoices', owner: 'Ownership' } },
     leads30Short: 'Leads, 30 days', setPrices: 'Set prices', usageOver: 'Over the limit', usageNear: 'Close to the limit', openCompany: 'Open company',
     wsla: {
       title: 'WSLA samples', parser: 'Parser', noParser: 'None registered', hasParser: 'Registered', keep: 'Kept {{hours}} h', waiting: 'Replies to place', empty: 'Nothing received yet', purge: 'Clear samples', purged: 'Cleared', quarantined: 'Quarantined', parsed: 'Understood', tip: 'Scrubbed samples: shape only, no names, numbers or text. Used with WSLA support to build the parser.', capabilities: 'What it can do', limits: 'Limits', timeout: 'Timeout', perLead: 'Per customer / min', fromConsole: 'from console', workspaces: 'Workspaces', connected: 'Connected', error: 'Error', idle: 'Idle', caps: { text: 'Text', template: 'Template', document: 'Document', window_enforced: '24h window', template_only_outside_window: 'Template outside window', inbound_webhook: 'Inbound', signed_webhook: 'Signed webhook', delivery_receipts: 'Delivery receipts', referral_attribution: 'Ad attribution' }, state: { yes: 'Yes', no: 'No', conditional: 'Conditional' },

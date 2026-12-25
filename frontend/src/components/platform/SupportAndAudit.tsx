@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { LifeBuoy, Search } from 'lucide-react'
 import { ActionPill } from './ActionPill'
 import { BoardCard, BoardGrid, Button, EmptyState, ErrorState, Pagination, Sheet, SkeletonTable } from '@/components/ui'
@@ -196,6 +197,11 @@ export function PlatformAuditList() {
                     </span>
                     <time className="shrink-0 text-[0.8125rem] text-[var(--color-ink-muted)]" dateTime={row.created_at}>{formatDateTime(row.created_at, i18n.language)}</time>
                   </button>
+                  {row.tenant && (
+                    <Link to={`/platform/companies/${row.tenant.id}`} className="pressable mt-1.5 inline-flex items-center rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-[0.8125rem] font-semibold text-[var(--brand)]" data-testid="audit-open-company">
+                      {t('platformAdmin.audit2.openCompany')}
+                    </Link>
+                  )}
                   {pairs.length > 0 && (
                     <dl className="mt-2 grid gap-1 rounded-xl bg-[var(--color-surface-muted)] p-2 sm:grid-cols-2" data-testid="audit-diff">
                       {pairs.map(([name, value]) => (

@@ -1069,6 +1069,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/readiness', [ReadinessController::class, 'platform']);
             Route::get('/queue-health', [QueueHealthController::class, 'show']);
             Route::post('/queue-health/retry', [QueueHealthController::class, 'retry']);
+            Route::post('/organizations/{uuid}/retry-failed', [QueueHealthController::class, 'retryCompany']);
             // Scrubbed WSLA webhook samples: the platform owner's, never a workspace's.
             Route::get('/wsla/captures', [WslaCapturesController::class, 'index']);
             Route::delete('/wsla/captures', [WslaCapturesController::class, 'purge']);

@@ -64,8 +64,8 @@ export function RoutinesPanel() {
                       {kind === 'agent' ? <Bot className="size-4" /> : <Timer className="size-4" />}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[1rem] font-semibold">{t(`automation.routine.${row.key}`, { defaultValue: row.key })}</p>
-                      <p className="t-caption truncate">
+                      <p className="truncate text-[1rem] font-semibold" title={t(`automation.routine.${row.key}`, { defaultValue: row.key })}>{t(`automation.routine.${row.key}`, { defaultValue: row.key })}</p>
+                      <p className="t-caption truncate" title={`${cadenceWords(row.cadence, t)}${row.agent ? ` · ${t(`agents.name.${row.agent}`, { defaultValue: row.agent })}` : ''}`}>
                         {cadenceWords(row.cadence, t)}
                         {row.agent ? ` · ${t(`agents.name.${row.agent}`, { defaultValue: row.agent })}` : ''}
                       </p>

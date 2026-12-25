@@ -42,3 +42,10 @@ E2E_BASE_URL=... E2E_API_URL=... scripts/qa-batches.sh            # المسح �
 npm run qa:report                                                 # ملخص الاكتشافات
 gh run list --workflow deploy-production.yml --limit 3            # حالة النشر
 ```
+
+## 2026-12-25 — M10 state at handback
+
+- PRs: #622 (E2E main fixes, 9fb1c705), #652 (qa-4: sweep summary, matrix, checklist for Nasl/Rawaq, spec copy; head cf03473b).
+- Sweep: `scripts/qa-batches.sh` (pid 7968) is queued on `/tmp/heavy.lock` for admin/light/ar/320, then 768, 1024, dark, en, the other roles. Results land in `frontend/e2e/.qa-report/chromium.jsonl` in `/home/claude/wt/radical2-qa`; summarise with `npm run qa:report` and update `docs/redesign/qa/SWEEP_SUMMARY.md`.
+- Release #649 (release/2026-12-25-a): Backend and Frontend green; End-to-end run 51720558833 was still running; classify its failures like `qa/E2E_MAIN_FAILURES.md`.
+- Servers to stop when done (own pids): vite preview 7938 (5613), 15724 (5614); php artisan serve 27971 (8613), 22407 (8614). Databases to drop: `leadflow_qa_m10`, `leadflow_e2e_fix`. Remove `backend/vendor`, `backend/.env`, `frontend/node_modules` symlink in both worktrees (`radical2-qa`, `e2e-fix`).

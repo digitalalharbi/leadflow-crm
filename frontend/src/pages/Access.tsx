@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { OptionChips } from '@/components/boards/FilterChips'
-import { Badge, Button, Card, CardBody, ErrorState, Input, PageHeader, ChoiceSelect, Skeleton, Tabs } from '@/components/ui'
+import { Badge, BoardCard, BoardGrid, Button, Card, CardBody, ErrorState, Input, PageHeader, Sheet, Skeleton, Tabs } from '@/components/ui'
 import { CapabilityMatrix } from '@/components/access/CapabilityMatrix'
 import { RoleCard, areasHeld } from '@/components/access/RoleCard'
 import { PersonPreview } from '@/components/access/PersonPreview'
@@ -15,7 +15,6 @@ import {
   type AccessRoleRow, type AccessRule, type AccessState, type ElementState,
 } from '@/features/access'
 import { fetchAssignableUsers, projectListQuery } from '@/features/leads'
-import { cn } from '@/lib/cn'
 import { useUi } from '@/stores/ui'
 import type { UserRole } from '@/types/api'
 
@@ -248,62 +247,59 @@ function InterfaceTab({ state }: { state: AccessState }) {
   if (!role) return null
 
   return (
-    <Card>
-      <CardBody className="space-y-4">
-        <div className="flex flex-wrap items-end gap-3">
-          <OptionChips
-            label={t('access.forRole')}
-            testId="interface-role"
-            value={roleKey}
-            onChange={setRoleKey}
-            options={editable.map((r) => ({ key: r.key, label: roleName(r, t) }))}
-          />
-          <Button loading={save.isPending} onClick={() => save.mutate()} data-testid="interface-save">{t('common.save')}</Button>
-        </div>
-        <Hint text={t('access.interfaceHint')} />
+    <div className="space-y-4" data-testid="access-interface">
+      <div className="flex flex-wrap items-end gap-3">
+        <OptionChips
+          label={t('access.forRole')}
+          testId="interface-role"
+          value={roleKey}
+          onChange={setRoleKey}
+          options={editable.map((r) => ({ key: r.key, label: roleName(r, t) }))}
+        />
+        <Button loading={save.isPending} onClick={() => save.mutate()} data-testid="interface-save">{t('common.save')}</Button>
+      </div>
+      <Hint text={t('access.interfaceHint')} />
 
-        {grouped.map(({ kind, items }) => (
-          <section key={kind} aria-labelledby={`kind-${kind}`}>
-            <h3 id={`kind-${kind}`} className="t-small mb-1.5 font-semibold">{t(`access.kind.${kind}`)}</h3>
-            <ul className="divide-y divide-[var(--color-line)] rounded-[var(--radius-control)] border border-[var(--color-line)]">
-              {items.map((el) => {
-                const available = el.needs.every((p) => held.has(p))
-                const choice = choices[el.key]
+      {grouped.map(({ kind, items }) => (
+        <section key={kind} aria-labelledby={`kind-${kind}`} className="space-y-2">
+          <h3 id={`kind-${kind}`} className="t-small font-semibold">{t(`access.kind.${kind}`)}</h3>
+          <BoardGrid min="15rem" as="ul" fill>
+            {items.map((el) => {
+              const available = el.needs.every((p) => held.has(p))
+              const choice = choices[el.key]
+              const current = choice ?? 'default'
+              const label = t(`access.element.${el.key}`)
 
-                return (
-                  <li key={el.key} className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5" data-testid={`element-${el.key}`}>
-                    <span className={cn('text-sm', !available && 'text-[var(--color-ink-subtle)]')}>{t(`access.element.${el.key}`)}</span>
-                    {!available ? (
-                      <Badge tone="neutral">{t('access.needsMissing')}</Badge>
-                    ) : (
-                      <span className="inline-flex overflow-hidden rounded-[var(--radius-control)] border border-[var(--color-line)]" role="group">
-                        {([['default', undefined], ['show', 'show'], ['hide', 'hide']] as const).map(([label, value]) => (
-                          <button
-                            key={label}
-                            type="button"
-                            aria-pressed={choice === value}
-                            data-testid={`element-${el.key}-${label}`}
-                            onClick={() => setChoices((prev) => {
-                              const next = { ...prev }
-                              if (value) next[el.key] = value; else delete next[el.key]
+              return (
+                <BoardCard
+                  key={el.key}
+                  as="li"
+                  testId={`element-card-${el.key}`}
+                  attrs={{ 'data-state': available ? current : 'missing' }}
+                  title={label}
+                  tone={!available ? 'neutral' : choice === 'hide' ? 'warn' : choice === 'show' ? 'good' : 'neutral'}
+                  badge={!available ? <Badge tone="neutral">{t('access.needsMissing')}</Badge> : undefined}
+                  foot={available ? (
+                    <OptionChips
+                      label={label}
+                      testId={`element-${el.key}`}
+                      value={current}
+                      options={(['default', 'show', 'hide'] as const).map((k) => ({ key: k, label: t(`access.state.${k}`) }))}
+                      onChange={(key) => setChoices((prev) => {
+                        const next = { ...prev }
+                        if (key === 'default') delete next[el.key]; else next[el.key] = key as ElementState
 
-                              return next
-                            })}
-                            className={cn('px-2.5 py-1 text-[0.8125rem]', choice === value ? 'bg-[var(--brand)] text-white' : 'hover:bg-[var(--color-chrome-fill)]')}
-                          >
-                            {t(`access.state.${label}`)}
-                          </button>
-                        ))}
-                      </span>
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
-        ))}
-      </CardBody>
-    </Card>
+                        return next
+                      })}
+                    />
+                  ) : undefined}
+                />
+              )
+            })}
+          </BoardGrid>
+        </section>
+      ))}
+    </div>
   )
 }
 
@@ -318,6 +314,7 @@ function OverridesTab({ state }: { state: AccessState }) {
   const [userId, setUserId] = useState('')
   const [roleKey, setRoleKey] = useState('')
   const [rules, setRules] = useState<AccessRule[]>([])
+  const [adding, setAdding] = useState(false)
   const projects = useQuery({ ...projectListQuery })
   const users = useQuery({ queryKey: ['assignable-users'], queryFn: fetchAssignableUsers })
 
@@ -330,13 +327,16 @@ function OverridesTab({ state }: { state: AccessState }) {
 
   useEffect(() => setRules(stored.map(({ permission, effect }) => ({ permission, effect }))), [stored])
 
-  const options = useMemo(
-    () => [
-      ...state.resources.flatMap((r) => state.actions.map((a) => ({ value: `${r}.${a}`, label: `${t(`roles.resource.${r}`)} · ${t(`roles.action.${a}`)}` }))),
-      ...state.elements.map((e) => ({ value: `ui:${e.key}`, label: `${t(`access.kind.${e.kind}`)} · ${t(`access.element.${e.key}`)}` })),
-    ],
-    [state, t],
-  )
+  const labelOf = (permission: string) => {
+    if (permission.startsWith('ui:')) {
+      const el = state.elements.find((e) => e.key === permission.slice(3))
+
+      return el ? `${t(`access.kind.${el.kind}`)} · ${t(`access.element.${el.key}`)}` : permission
+    }
+    const [resource, action] = permission.split('.')
+
+    return `${t(`roles.resource.${resource}`, { defaultValue: resource })} · ${t(`roles.action.${action}`, { defaultValue: action })}`
+  }
 
   const target = layer === 'project' ? projectId : layer === 'user' ? userId : 'workspace'
   const save = useMutation({
@@ -355,70 +355,114 @@ function OverridesTab({ state }: { state: AccessState }) {
   })
 
   return (
-    <Card>
-      <CardBody className="space-y-3" data-testid="access-overrides">
-        <Hint text={t('access.layersHint')} />
-        <div className="flex flex-wrap items-end gap-3">
+    <div className="space-y-4" data-testid="access-overrides">
+      <Hint text={t('access.layersHint')} />
+      <OptionChips
+        label={t('access.layer')}
+        testId="override-layer"
+        value={layer}
+        onChange={(v) => setLayer(v as Layer)}
+        options={[
+          { key: 'workspace', label: t('access.layerWorkspace') },
+          { key: 'project', label: t('access.layerProject') },
+          { key: 'user', label: t('access.layerUser') },
+        ]}
+      />
+      {layer === 'project' && (
+        <div className="space-y-2">
+          <OptionChips label={t('access.project')} testId="override-project" value={projectId} onChange={setProjectId} options={(projects.data ?? []).map((p) => ({ key: p.id, label: p.name }))} />
           <OptionChips
-            label={t('access.layer')}
-            testId="override-layer"
-            value={layer}
-            onChange={(v) => setLayer(v as Layer)}
-            options={[
-              { key: 'workspace', label: t('access.layerWorkspace') },
-              { key: 'project', label: t('access.layerProject') },
-              { key: 'user', label: t('access.layerUser') },
-            ]}
+            label={t('access.onlyForRole')}
+            testId="override-role"
+            value={roleKey}
+            onChange={setRoleKey}
+            options={[{ key: '', label: t('access.allRoles') }, ...state.roles.filter((r) => !r.locked).map((r) => ({ key: r.key, label: roleName(r, t) }))]}
           />
-          {layer === 'project' && (
-            <>
-              <ChoiceSelect label={t('access.project')} value={projectId} onChange={(e) => setProjectId(e.target.value)} data-testid="override-project">
-                <option value="">—</option>
-                {(projects.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </ChoiceSelect>
-              <ChoiceSelect label={t('access.onlyForRole')} value={roleKey} onChange={(e) => setRoleKey(e.target.value)}>
-                <option value="">{t('access.allRoles')}</option>
-                {state.roles.filter((r) => !r.locked).map((r) => <option key={r.key} value={r.key}>{roleName(r, t)}</option>)}
-              </ChoiceSelect>
-            </>
-          )}
-          {layer === 'user' && (
-            <ChoiceSelect label={t('access.person')} value={userId} onChange={(e) => setUserId(e.target.value)} data-testid="override-user">
-              <option value="">—</option>
-              {(users.data ?? []).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-            </ChoiceSelect>
-          )}
         </div>
+      )}
+      {layer === 'user' && (
+        <OptionChips label={t('access.person')} testId="override-user" value={userId} onChange={setUserId} options={(users.data ?? []).map((u) => ({ key: u.id, label: u.name }))} />
+      )}
 
-        {target !== '' && (
-          <>
-            <ul className="space-y-1.5" data-testid="override-rules">
-              {rules.map((rule, index) => (
-                <li key={index} className="flex flex-wrap items-center gap-2">
-                  <ChoiceSelect aria-label={t('access.permission')} value={rule.permission} onChange={(e) => setRules((prev) => prev.map((r, i) => (i === index ? { ...r, permission: e.target.value } : r)))} className="min-w-0 flex-1">
-                    {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                  </ChoiceSelect>
-                  <ChoiceSelect aria-label={t('access.effect')} value={rule.effect} onChange={(e) => setRules((prev) => prev.map((r, i) => (i === index ? { ...r, effect: e.target.value as 'allow' | 'deny' } : r)))} className="w-32">
-                    <option value="allow">{t('access.allow')}</option>
-                    <option value="deny">{t('access.deny')}</option>
-                  </ChoiceSelect>
-                  <Button variant="ghost" size="icon" aria-label={t('common.delete')} icon={<Trash2 className="size-4" />} onClick={() => setRules((prev) => prev.filter((_, i) => i !== index))} />
-                </li>
-              ))}
-            </ul>
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" icon={<Plus className="size-4" />} onClick={() => setRules((prev) => [...prev, { permission: options[0].value, effect: 'deny' }])} data-testid="override-add">{t('access.addRule')}</Button>
-              <Button loading={save.isPending} onClick={() => save.mutate()} data-testid="override-save">{t('common.save')}</Button>
-            </div>
-          </>
-        )}
-
-        {layer === 'user' && preview.data && (
-          <div data-testid="override-preview">
-            <SeenBoard resources={state.resources} held={new Set(preview.data.permissions)} hidden={preview.data.hidden_elements} testId="override-seen" />
+      {target !== '' && (
+        <>
+          <BoardGrid min="16rem" as="ul" fill testId="override-rules">
+            {rules.map((rule, index) => (
+              <BoardCard
+                key={`${rule.permission}-${index}`}
+                as="li"
+                testId={`override-rule-${index}`}
+                attrs={{ 'data-effect': rule.effect }}
+                title={labelOf(rule.permission)}
+                tone={rule.effect === 'allow' ? 'good' : 'bad'}
+                foot={(
+                  <>
+                    <OptionChips
+                      label={t('access.effect')}
+                      testId={`override-effect-${index}`}
+                      value={rule.effect}
+                      options={[{ key: 'allow', label: t('access.allow') }, { key: 'deny', label: t('access.deny') }]}
+                      onChange={(effect) => setRules((prev) => prev.map((r, i) => (i === index ? { ...r, effect: effect as 'allow' | 'deny' } : r)))}
+                    />
+                    <Button variant="ghost" size="icon" aria-label={t('common.delete')} icon={<Trash2 className="size-4" />} onClick={() => setRules((prev) => prev.filter((_, i) => i !== index))} />
+                  </>
+                )}
+              />
+            ))}
+          </BoardGrid>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" icon={<Plus className="size-4" />} onClick={() => setAdding(true)} data-testid="override-add">{t('access.addRule')}</Button>
+            <Button loading={save.isPending} onClick={() => save.mutate()} data-testid="override-save">{t('common.save')}</Button>
           </div>
-        )}
-      </CardBody>
-    </Card>
+        </>
+      )}
+
+      {layer === 'user' && preview.data && (
+        <div data-testid="override-preview">
+          <SeenBoard resources={state.resources} held={new Set(preview.data.permissions)} hidden={preview.data.hidden_elements} testId="override-seen" />
+        </div>
+      )}
+
+      <AddRuleSheet
+        open={adding}
+        state={state}
+        onClose={() => setAdding(false)}
+        onAdd={(rule) => { setRules((prev) => (prev.some((r) => r.permission === rule.permission) ? prev.map((r) => (r.permission === rule.permission ? rule : r)) : [...prev, rule])); setAdding(false) }}
+      />
+    </div>
+  )
+}
+
+/** A rule is made in three taps: the area, the action or screen part, then allow or deny. No list opens. */
+function AddRuleSheet({ open, state, onClose, onAdd }: { open: boolean; state: AccessState; onClose: () => void; onAdd: (rule: AccessRule) => void }) {
+  const { t } = useTranslation()
+  const [area, setArea] = useState('')
+  const [what, setWhat] = useState('')
+  const [effect, setEffect] = useState<'allow' | 'deny'>('deny')
+
+  useEffect(() => { if (open) { setArea(''); setWhat(''); setEffect('deny') } }, [open])
+
+  const areas = [
+    ...state.resources.map((r) => ({ key: r, label: t(`roles.resource.${r}`, { defaultValue: r }) })),
+    { key: 'ui', label: t('access.interfaceArea') },
+  ]
+  const parts = area === 'ui'
+    ? state.elements.map((e) => ({ key: `ui:${e.key}`, label: `${t(`access.kind.${e.kind}`)} · ${t(`access.element.${e.key}`)}` }))
+    : area === '' ? [] : state.actions.map((a) => ({ key: `${area}.${a}`, label: t(`roles.action.${a}`, { defaultValue: a }) }))
+
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={t('access.addRule')}
+      testId="add-rule-sheet"
+      doneLabel={t('access.addRule')}
+      onDone={() => { if (what) onAdd({ permission: what, effect }) }}
+      steps={[
+        { key: 'area', title: t('access.ruleArea'), body: <OptionChips label={t('access.ruleArea')} testId="rule-area" value={area} onChange={(k) => { setArea(k); setWhat('') }} options={areas} /> },
+        { key: 'what', title: t('access.rulePart'), body: <OptionChips label={t('access.rulePart')} testId="rule-part" value={what} onChange={setWhat} options={parts} /> },
+        { key: 'effect', title: t('access.effect'), body: <OptionChips label={t('access.effect')} testId="rule-effect" value={effect} onChange={(k) => setEffect(k as 'allow' | 'deny')} options={[{ key: 'allow', label: t('access.allow') }, { key: 'deny', label: t('access.deny') }]} /> },
+      ]}
+    />
   )
 }

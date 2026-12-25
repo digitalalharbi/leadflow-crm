@@ -33,10 +33,9 @@ describe('ChoiceSelect', () => {
     expect(screen.queryByText('اختر')).toBeNull()
   })
 
-  it('turns a long list into the searchable picker', async () => {
+  it('turns a long list into an open picker of chips with a filter, nothing opens', async () => {
     const user = userEvent.setup()
     render(<Harness options={['a', 'b', 'c', 'd', 'e', 'f', 'g']} />)
-    await user.click(screen.getByTestId('kind-trigger'))
     await user.click(screen.getByTestId('kind-option-f'))
     expect(screen.getByTestId('out')).toHaveTextContent('f')
   })

@@ -9,7 +9,7 @@ import { cn } from '@/lib/cn'
  * or wordier set becomes the searchable OptionPicker. One place decides, so a screen never picks
  * between the two by hand.
  *
- * Test ids: chips are `<testid>-<key>`, the picker is `<testid>-trigger` and `<testid>-option-<key>`.
+ * Test ids: chips are `<testid>-<key>`, the open picker is `<testid>-option-<key>` (with `<testid>-search` for a long set).
  */
 const CHIP_MAX_OPTIONS = 5
 const CHIP_MAX_LABEL = 18

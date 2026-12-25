@@ -309,6 +309,8 @@ class LeadQueryBuilder
                 'qualification_status',
                 (array) $request->input('qualification_status'),
             ))
+            // The funnel's «contacted» step is "reached, not recorded" (a stamp, a reply or any moved stage): its card opens exactly this.
+            ->when($request->input('funnel') === 'contacted', fn (Builder $q) => $q->whereRaw("(leads.first_contact_at is not null or leads.first_response_at is not null or leads.status <> 'new')"))
             // The contact-coverage board opens these: the cohort rules are LeadCounters' own (with date_from/date_to).
             ->when(in_array($request->input('contact'), ['attempted', 'unattempted', 'reached', 'attempted_in_target'], true) && ! $request->boolean('history'),
                 fn (Builder $q) => LeadCounters::apply($q, (string) $request->input('contact'), 'UTC', LeadCounters::targetFor($request->user())))

@@ -5,6 +5,7 @@ namespace App\Domain\Integrations;
 use App\Domain\Campaigns\AdOAuth;
 use App\Domain\Mail\EmailDeliveries;
 use App\Domain\Mail\Mailbox\Mailbox;
+use App\Domain\Messaging\ChannelHealth;
 use App\Enums\IntegrationProvider;
 use App\Enums\MessageDirection;
 use App\Enums\MessageStatus;
@@ -152,6 +153,12 @@ class IntegrationHub
             }
 
             $integration = $integrations->get($key);
+
+            // What the last real sends say, read here and only for the board: the plain health report does not pay for it.
+            if (in_array($key, ['whatsapp', 'email'], true)) {
+                $row['send'] = app(ChannelHealth::class)->read($key);
+            }
+
             $card = $this->card($key, $row, $integration, (int) ($failed[$key] ?? 0), $sync->get($key));
             $card['linked_accounts'] = $accounts->has($key) ? (int) $accounts->get($key) : null;   // null = not an ad connection
             $card['missing_scopes'] = $missing->get($key);

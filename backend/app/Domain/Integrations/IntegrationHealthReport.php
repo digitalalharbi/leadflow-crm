@@ -3,7 +3,6 @@
 namespace App\Domain\Integrations;
 
 use App\Domain\Mail\Mailbox\Mailbox;
-use App\Domain\Messaging\ChannelHealth;
 use App\Enums\IntegrationProvider;
 use App\Models\AdConnection;
 use App\Models\Call;
@@ -236,12 +235,6 @@ class IntegrationHealthReport
      * A message we sent and never heard about again proves our end works and
      * nothing else — it is the delivery receipt that proves the channel.
      */
-    /** What the last real sends say about the channel; the same reading automation and campaigns stop on. */
-    private function sendHealth(string $channel): array
-    {
-        return app(ChannelHealth::class)->read($channel);
-    }
-
     private function whatsapp(): array
     {
         $integration = $this->integration(IntegrationProvider::Whatsapp->value);
@@ -281,7 +274,6 @@ class IntegrationHealthReport
             'last_error' => $integration?->last_error,
             'events' => (int) LeadMessage::where('channel', 'whatsapp')->count(),
             'flow' => 'webhook',
-            'send' => $this->sendHealth('whatsapp'),
             'verification' => $evidence ? self::EXTERNALLY_VERIFIED : self::IMPLEMENTED,
             'blocker' => $evidence ? null : ($live ? 'awaiting_first_event' : 'credentials_missing'),
         ];
@@ -319,7 +311,6 @@ class IntegrationHealthReport
             'last_error' => $integration?->last_error,
             'events' => (int) LeadMessage::where('channel', 'email')->count(),
             'flow' => 'outbound',
-            'send' => $this->sendHealth('email'),
             'verification' => $heard ? self::EXTERNALLY_VERIFIED : self::IMPLEMENTED,
             'blocker' => match (true) {
                 $heard !== null => null,

@@ -306,4 +306,16 @@ class ChannelTruthTest extends TestCase
         $this->assertNull($this->card($this->b, 'email')['recommended']);
         $this->assertNull($this->card($this->b, 'tiktok')['recommended'] ?? null);
     }
+
+    public function test_recommended_never_shows_another_workspaces_failure(): void
+    {
+        $lead = $this->lead($this->a);
+        $this->send($this->a, $lead, 'fail');
+        $this->send($this->a, $lead, 'fail');
+        $this->assertNotNull($this->card($this->a, 'email')['recommended']);
+
+        $cards = $this->actingAs($this->b['admin'])->getJson('/api/v1/integrations/hub')->assertOk()->json('data.channels');
+
+        $this->assertSame([], collect($cards)->filter(fn ($c) => ($c['recommended'] ?? null) !== null || ($c['send_down'] ?? null) !== null)->pluck('key')->all());
+    }
 }

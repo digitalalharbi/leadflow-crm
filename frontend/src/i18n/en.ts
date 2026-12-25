@@ -2146,7 +2146,7 @@ export default {
       shared: 'Shared mail domain: its authentication belongs to the provider', none: 'No real sender yet',
       state: { ok: 'Published', missing: 'Missing', error: 'Has an error', unknown: 'Unknown' },
     },
-    noSignal: 'The provider gives no such signal', noFailures: 'No failures', byTemplate: 'By message', noTemplates: 'No tracked messages yet',
+    noSignal: 'The provider gives no such signal', repliesBlocker: { no_inbound_address: 'Replies cannot be measured: no inbound address and no connected mailbox', channel_not_connected: 'Replies cannot be measured: the channel is not connected' }, noFailures: 'No failures', byTemplate: 'By message', noTemplates: 'No tracked messages yet',
     simulated: '{{n}} demo', simulatedHint: 'Sent by a demo provider: reached nobody and not counted',
     whyFailed: 'Why they failed', reasonFilter: 'Reason', usedBy: 'In {{n}} rules',
     successExcludes: 'Excludes {{n}} steps that could not run because of missing set-up',

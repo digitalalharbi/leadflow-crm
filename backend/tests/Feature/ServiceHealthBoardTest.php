@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Campaigns\AdOAuth;
 use App\Models\AdConnection;
 use App\Support\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -119,5 +120,35 @@ class ServiceHealthBoardTest extends TestCase
         $a = $this->provisionTenant('Alpha Realty');
 
         $this->actingAs($a['admin'])->getJson('/api/v1/super-admin/service-health')->assertNotFound()->assertJsonMissingPath('data.sending')->assertJsonMissingPath('data.signatures');
+    }
+
+    public function test_an_approval_and_a_renewal_record_the_end_date_the_board_reads(): void
+    {
+        $owner = $this->makePlatformOwner();
+        $a = $this->provisionTenant('Alpha Realty');
+        $b = $this->provisionTenant('Beta Realty');
+        $oauth = app(AdOAuth::class);
+        $tenants = app(TenantContext::class);
+
+        $tenants->withTenant($a['tenant'], fn () => $oauth->store('meta', ['access_token' => 'tok-secret-a', 'expires_at' => now()->addDays(3)->toIso8601String()]));
+        $tenants->withTenant($b['tenant'], fn () => $oauth->store('meta', ['access_token' => 'tok-secret-b', 'expires_at' => now()->addDays(40)->toIso8601String()]));
+        $tenants->withTenant($a['tenant'], fn () => $oauth->store('tiktok', ['access_token' => 'tok-secret-t']));
+
+        $by = fn () => collect($this->actingAs($owner)->getJson('/api/v1/super-admin/service-health')->assertOk()->json('data.platforms'))->keyBy('platform');
+
+        $first = $by();
+        $this->assertSame(now()->addDays(3)->toDateString(), substr((string) $first['meta']['token_expires_at'], 0, 10), 'the soonest of the two companies');
+        $this->assertSame(1, $first['meta']['tokens_expiring']);
+        $this->assertNull($first['tiktok']['token_expires_at'], 'a platform that gives no end date stays a dash');
+
+        // Approving again (the renewal) replaces the old date.
+        $tenants->withTenant($a['tenant'], fn () => $oauth->store('meta', ['access_token' => 'tok-secret-a2', 'expires_at' => now()->addDays(60)->toIso8601String()]));
+        $second = $by();
+        $this->assertSame(now()->addDays(40)->toDateString(), substr((string) $second['meta']['token_expires_at'], 0, 10));
+        $this->assertSame(0, $second['meta']['tokens_expiring']);
+
+        $this->assertStringNotContainsString('tok-secret', json_encode($second));
+        // Isolation: the company's own users never reach this board, and the date is not in their connections answer as another company's.
+        $this->actingAs($a['admin'])->getJson('/api/v1/super-admin/service-health')->assertNotFound();
     }
 }

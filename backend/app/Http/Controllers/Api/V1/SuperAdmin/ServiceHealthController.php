@@ -21,15 +21,16 @@ class ServiceHealthController extends Controller
 
     public function index()
     {
-        $rows = $this->context->withoutScope(fn () => AdConnection::withoutGlobalScopes()->get(['platform', 'mode', 'is_active', 'last_test_ok_at', 'last_sync_ok_at', 'last_error', 'credentials']));
+        $rows = $this->context->withoutScope(fn () => AdConnection::withoutGlobalScopes()->get(['platform', 'mode', 'is_active', 'last_test_ok_at', 'last_sync_ok_at', 'last_error', 'config', 'credentials']));
 
         $platforms = $rows->groupBy('platform')->map(function ($group, string $platform) {
             $active = $group->where('is_active', true);
             $failing = $active->filter(fn ($c) => filled($c->last_error));
             $classes = $failing->map(fn ($c) => self::classify((string) $c->last_error))->countBy()->all();
             $total = $active->count();
-            // Only the date a token runs out is read from the stored credentials; nothing else of them is looked at or returned.
-            $expiries = $active->map(fn ($c) => data_get($c->credentials, 'expires_at'))->filter()->map(fn ($v) => strtotime((string) $v) ?: null)->filter();
+            // Only the date a grant runs out is read: `config.expires_at`, which AdOAuth::store writes at every approval and
+            // renewal (older rows kept it in the credentials). Nothing else of the credentials is looked at or returned.
+            $expiries = $active->map(fn ($c) => data_get($c->config, 'expires_at') ?? data_get($c->credentials, 'expires_at'))->filter()->map(fn ($v) => strtotime((string) $v) ?: null)->filter();
 
             return [
                 'platform' => $platform,

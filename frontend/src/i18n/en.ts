@@ -4089,6 +4089,7 @@ export default {
 
   appearance: { label: 'Appearance', system: 'Match device', light: 'Light', dark: 'Dark' },
   density: { label: 'Density', compact: 'Compact', comfortable: 'Comfortable' },
+  decisionCard: { what: 'What', why: 'Why', owner: 'Owner', impact: { improved: 'Improved', unchanged: 'No change', worse: 'Worse', pending: 'Too early to tell', unknown: 'Cannot be measured' } },
 
   /** The phone's sales flow: a lead worked in seconds, with one hand. */
   mobileSales: {

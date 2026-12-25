@@ -118,35 +118,35 @@
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/tasks": {
-    "pr": "#609 و#636 مدموجان؛ تأجيل المتابعة بسبب في طلب جديد",
-    "beforeAfter": "لا لقطات بعد محفوظة في المستودع لهذه الشاشة",
+    "pr": "#609 و#636 و#669 مدموجة",
+    "beforeAfter": "docs/redesign/sales/after2-tasks-{320-rtl,390-rtl,390-dark-ltr}.png (بيانات مستأجر الاختبار e2e)",
     "interaction": "TasksBoard.test.tsx، TasksBoard.legacy.test.tsx (#660)",
-    "viewports": "لم تُلتقط",
-    "gaps": "لقطات 320/390/768/1440 غير موجودة؛ المهمة (task) تُؤجَّل دون سبب لأن الخادم يحفظ السبب للمتابعة فقط",
+    "viewports": "320 و390 عربي فاتح و390 LTR داكن بعد؛ لا لقطات قبل لهذه الشاشة",
+    "gaps": "لقطات قبل غير ملتقطة؛ 768/1440 غير ملتقطة",
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/visits": {
-    "pr": "#609 مدموج",
-    "beforeAfter": "لا لقطات محفوظة بعد",
-    "interaction": "VisitsCalendar.test.tsx، VisitsCalendar.layout.test.tsx، VisitConflictNotice.test.tsx",
-    "viewports": "لم تُلتقط",
-    "gaps": "منع ازدواج الوحدة موجود في الخادم ومختبر: VisitConflicts (kind=unit) وRealEstateIntegrityTest::test_a_unit_is_not_shown_to_two_parties_at_once_even_with_different_reps وعزل المستأجر في RealEstateVisitCalendarTest::test_another_workspace_cannot_be_handed_a_visit_or_see_this_calendar؛ ثغرتان مسجلتان: المشروع بلا قالب عقار لا يُفحص، والفحص قراءة ثم كتابة بلا قيد في قاعدة البيانات (سباق متزامن ممكن؛ منع الحجز المزدوج للوحدة المحجوزة له قيد قاعدة بيانات). لا هجرة أضفتُها؛ لقطات بعد غير ملتقطة",
+    "pr": "#609 مدموج؛ #690 مفتوح (قفل استشاري على الوحدة والمندوب داخل معاملة)",
+    "beforeAfter": "docs/redesign/sales/after2-visits-{320-rtl,390-rtl,390-dark-ltr}.png (بيانات مستأجر الاختبار e2e)",
+    "interaction": "VisitsCalendar.test.tsx، VisitsCalendar.layout.test.tsx، VisitConflictNotice.test.tsx، VisitUnitLockTest (#690)",
+    "viewports": "320 و390 بعد؛ لا لقطات قبل",
+    "gaps": "السباق المتزامن مغلق بقفل pg_advisory_xact_lock لا بقيد فريد (القيد لا يعبّر عن التداخل والفاصل والسعة)؛ يبقى: مشروع بلا قالب عقار لا يُفحص؛ لا اختبار تزامن حقيقي بخيطين",
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/follow-ups": {
-    "pr": "#609 مدموج",
-    "beforeAfter": "لا لقطات محفوظة بعد",
-    "interaction": "FollowUps.test.tsx (إنجاز بعد التأكيد، تأجيل بزمن ثم سبب بشرائح، عميل بلا اسم، عدد المتأخر الحقيقي)",
-    "viewports": "لم تُلتقط",
-    "gaps": "«تخطي» غير موجود للمتابعة في الخادم (إنجاز/تأجيل فقط)، فلم يُنفَّذ؛ لقطات بعد غير ملتقطة (عائق القفل)",
+    "pr": "#609 و#678 و#692 مدموجة؛ #697 مفتوح (المتابعات المتأخرة تُحسب لعملاء مفتوحين فقط كما تعدّ «اليوم»)",
+    "beforeAfter": "docs/redesign/sales/after2-follow_ups-{320-rtl,390-rtl,390-dark-ltr}.png (بيانات مستأجر الاختبار e2e)",
+    "interaction": "FollowUps.test.tsx؛ FollowUpBulkPostponeTest وFollowUpOpenLeadCountsTest (عزل المستأجر: متابعات مستأجر آخر لا تغيّر العدد)",
+    "viewports": "320 و390 عربي فاتح و390 LTR داكن بعد؛ لا لقطات قبل لهذه الشاشة",
+    "gaps": "زر «أجّل هذه الصفحة» ظاهر لكن بصفين فقط (بيانات اختبار)، لم يُصوَّر بحجم 1600؛ لقطات قبل غير ملتقطة",
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/pipeline": {
-    "pr": "#609 مدموج",
-    "beforeAfter": "docs/redesign/sales/before-pipeline-* فقط",
+    "pr": "#609 و#678 مدموجة",
+    "beforeAfter": "docs/redesign/sales/after2-pipeline-{320-rtl,390-rtl,390-dark-ltr}.png (بيانات مستأجر الاختبار e2e)",
     "interaction": "pipelineForecast.test.tsx، Pipeline.phone.test.tsx (مرحلة واحدة في الشاشة، شريط تبويبات يلتف، العدد الحقيقي، عميل بلا اسم)",
-    "viewports": "لقطة قبل واحدة",
-    "gaps": "بديل الجوال موجود (تبويبات مراحل + عمود واحد w-full) وصار له اختبار؛ لقطات بعد غير ملتقطة (عائق القفل)",
+    "viewports": "320 و390 عربي فاتح و390 LTR داكن بعد؛ لا لقطات قبل لهذه الشاشة",
+    "gaps": "لقطات قبل: before-pipeline-* فقط؛ 768/1440 غير ملتقطة",
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/leads": {

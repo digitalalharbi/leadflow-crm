@@ -93,7 +93,7 @@ export function LinkRow({ link, spark, actions, canEdit, ahead, days }: { link: 
         actions={<button type="button" className="pressable rounded-full bg-[var(--color-chrome-fill)] px-3 py-1.5 text-sm font-semibold" onClick={() => { setOpen(false); actions.onAnalytics() }}>{t('hub.analytics.title')}</button>}>
         <div className="mb-3 flex flex-wrap items-center gap-1 sm:hidden" data-testid={`link-detail-actions-${link.token}`}>
           <button type="button" className={iconBtn} onClick={actions.onCopy} title={t('tracking.copy')} aria-label={t('tracking.copy')}><Copy className="size-4" aria-hidden /></button>
-          <button type="button" className={iconBtn} onClick={actions.onQr} title={t('tracking.qr.title')} aria-label={t('tracking.qr.title')}><QrCode className="size-4" aria-hidden /></button>
+          <button type="button" className={iconBtn} onClick={actions.onQr} title={t('tracking.qr.title')} aria-label={t('tracking.qr.title')} data-testid={`sheet-qr-${link.token}`}><QrCode className="size-4" aria-hidden /></button>
           <button type="button" className={iconBtn} onClick={actions.onTest} title={t('linkCentre.test.open')} aria-label={t('linkCentre.test.open')}><FlaskConical className="size-4" aria-hidden /></button>
           {link.landing_url && <a href={link.landing_url} target="_blank" rel="noreferrer noopener" className={iconBtn} title={t('linkCentre.centre.preview')} aria-label={t('linkCentre.centre.preview')}><ExternalLink className="size-4" aria-hidden /></a>}
         </div>

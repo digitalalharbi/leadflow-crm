@@ -104,12 +104,23 @@ done
 
 # 6. The image gets nothing that is not in a commit and needed by a build.
 if [ -f .dockerignore ]; then
-  for entry in '.git' '.env' '**/.env' '**/.env.*' 'backend/vendor' 'backend/tests' 'backend/storage/logs/*' 'frontend/node_modules' 'frontend/dist' 'frontend/e2e' '**/*.log' 'backups'; do
+  for entry in '.git' '.env' '**/.env' '**/.env.*' 'backend/vendor' 'backend/tests' 'backend/storage/logs/*' 'frontend/node_modules' 'frontend/dist' 'frontend/e2e' 'frontend/src/**/*.test.ts' 'frontend/src/**/*.test.tsx' 'frontend/src/test' '**/*.log' 'backups'; do
     grep -qxF "$entry" .dockerignore || fail ".dockerignore must list '$entry'"
   done
   [ "$FAILED" -eq 0 ] && pass ".dockerignore keeps env files, node_modules, tests, logs and dev leftovers out of the image"
 else
   fail ".dockerignore is missing"
+fi
+
+# 6b. Nothing under frontend/src may import a path the image leaves out. The image builds with `tsc -b`, and tsconfig.app.json
+# includes every file under src (tests too); an import of frontend/e2e (see .dockerignore) fails the build only inside Docker,
+# where CI never looks. Resolve every relative import and fail on one that leaves src or lands on a .dockerignore entry.
+if [ -d frontend/src ] && [ -f .dockerignore ] && command -v node >/dev/null 2>&1; then
+  if bad="$(node scripts/ci/src-imports-vs-dockerignore.mjs 2>&1)"; then
+    pass "frontend/src imports nothing the Docker image leaves out"
+  else
+    printf '%s\n' "$bad"; fail "frontend/src imports a path excluded by .dockerignore (the image build would fail)"
+  fi
 fi
 
 # 7. Untracked state the deploy writes is ignored, or the clean-tree guard would refuse the next deploy.

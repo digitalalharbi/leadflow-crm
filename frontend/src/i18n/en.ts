@@ -2184,6 +2184,7 @@ export default {
     engagement: { opened: 'Opens', clicked: 'Clicks', note: 'Email opens and clicks are not tracked yet, so no rate is shown.' },
   },
   studio: {
+    readOnly: 'You can read and preview; editing is for a manager',
     title: 'Email', templates: 'Templates', log: 'Send log', add: 'New template', empty: 'No templates yet', emptyHint: 'Write your first email and see it as your customer will.',
     blocks: 'Extra parts (drag to reorder)', moveUp: 'Move up', moveDown: 'Move down', block: { heading: 'Heading', text: 'Text', button: 'Button', image: 'Image', divider: 'Divider' },
     subject: 'Subject', heading: 'Heading inside the email', buttonLabel: 'Button text', buttonUrl: 'Button link', accent: 'Email colour', brandAccent: 'Company colour', showLogo: 'Show logo',
@@ -3408,6 +3409,8 @@ export default {
       token: 'Token ••••{{last4}}',
       noToken: 'No token',
     },
+    settingsName: 'the connection settings',
+    noAccess: 'You do not have access to {{what}}; it is for an admin',
     tpl: {
       title: 'WhatsApp templates',
       refresh: 'Refresh',
@@ -4186,6 +4189,8 @@ export default {
     show_awaiting: 'Waiting for us',
     project: 'Project', allProjects: 'All projects', owner: 'Owner', allOwners: 'Whole team', period: 'Period', lastDays: 'Last {{n}} days', anyTime: 'Any time',
     show_late: 'We are late',
+    show_soon: 'About to be late',
+    approvalsChip: 'Waiting for your approval',
     show_all: 'All',
     channel_all: 'All channels',
     channel_whatsapp: 'WhatsApp',

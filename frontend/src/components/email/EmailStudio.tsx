@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { can, useAuth } from '@/stores/auth'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, Mail, Plus, Send, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { can, useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { Button, Card, CardBody, EmptyState, Input, Skeleton, Textarea } from '@/components/ui'
@@ -25,6 +25,7 @@ const ACCENTS = ['#1D5E52', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0F172A
 
 export function EmailStudio() {
   const { t } = useTranslation()
+  const editable = can.editMessages(useAuth((s) => s.user))
   const [selected, setSelected] = useState<string | 'new' | null>(null)
   const { data, isLoading } = useQuery({
     queryKey: ['message-templates', 'email', 'all'],
@@ -40,7 +41,7 @@ export function EmailStudio() {
     <div className="grid gap-3 lg:grid-cols-[15rem_minmax(0,1fr)]">
       <Card>
         <CardBody>
-          <Button size="sm" variant="outline" className="mb-2 w-full" icon={<Plus className="size-4" />} onClick={() => setSelected('new')} data-testid="new-email-template">
+          <Button size="sm" variant="outline" className="mb-2 w-full" icon={<Plus className="size-4" />} onClick={() => setSelected('new')} disabled={!editable} title={editable ? undefined : t('studio.readOnly')} data-testid="new-email-template">
             {t('studio.add')}
           </Button>
           <ul className="flex flex-wrap gap-2 lg:block lg:space-y-1" data-testid="email-templates">
@@ -88,6 +89,7 @@ function TemplateEditor({
   onSaved: (id: string | null) => void
 }) {
   const { t } = useTranslation()
+  const editable = can.editMessages(useAuth((s) => s.user))
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
   const queryClient = useQueryClient()
@@ -223,12 +225,12 @@ function TemplateEditor({
             </label>
           </div>
           <div className="flex flex-wrap gap-2 border-t border-[var(--color-line)] pt-3">
-            <Button loading={save.isPending} disabled={!name.trim() || !written} onClick={() => save.mutate()} data-testid="save-email-template">{t('common.save')}</Button>
-            <Button variant="outline" loading={test.isPending} disabled={!written} onClick={() => test.mutate()} icon={<Send className="size-4" />} data-testid="test-email-template">{t('studio.test')}</Button>
+            <Button loading={save.isPending} disabled={!editable || !name.trim() || !written} title={editable ? undefined : t('studio.readOnly')} onClick={() => save.mutate()} data-testid="save-email-template">{t('common.save')}</Button>
+            <Button variant="outline" loading={test.isPending} disabled={!editable || !written} title={editable ? undefined : t('studio.readOnly')} onClick={() => test.mutate()} icon={<Send className="size-4" />} data-testid="test-email-template">{t('studio.test')}</Button>
             {template && (
               <>
                 <Button variant="ghost" onClick={() => toggle.mutate()}>{template.is_active ? t('files.pause') : t('files.resume')}</Button>
-                <Button variant="ghost" size="icon" aria-label={t('common.delete')} onClick={() => { if (window.confirm(t('studio.confirmDelete'))) remove.mutate() }} icon={<Trash2 className="size-4" />} />
+                <Button variant="ghost" size="icon" disabled={!editable} aria-label={t('common.delete')} onClick={() => { if (window.confirm(t('studio.confirmDelete'))) remove.mutate() }} icon={<Trash2 className="size-4" />} />
               </>
             )}
           </div>

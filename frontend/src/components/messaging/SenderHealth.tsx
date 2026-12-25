@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, Skeleton } from '@/components/ui'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
+import { can, useAuth } from '@/stores/auth'
 import { fetchSenderDomain, sendTestToMyself, type RecordState } from '@/features/messaging'
 
 const RECORDS = ['spf', 'dkim', 'dmarc'] as const
@@ -17,6 +18,7 @@ export function SenderHealth() {
   const { t } = useTranslation()
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
+  const editable = can.editMessages(useAuth((s) => s.user))
   const { data, isLoading, isError, refetch, isFetching } = useQuery({ queryKey: ['messaging-sender-domain'], queryFn: fetchSenderDomain, staleTime: 60_000, retry: false })
   const test = useMutation({
     mutationFn: sendTestToMyself,
@@ -42,7 +44,7 @@ export function SenderHealth() {
         </div>
         <div className="flex items-center gap-1.5">
           <Button variant="ghost" size="sm" onClick={() => void refetch()} loading={isFetching} aria-label={t('messaging.sender.recheck')} title={t('messaging.sender.recheck')}><RefreshCw className="size-4" aria-hidden /></Button>
-          <Button variant="secondary" size="sm" onClick={() => test.mutate()} loading={test.isPending} title={t('messaging.sender.testHint')} data-testid="sender-test">{t('messaging.sender.test')}</Button>
+          <Button variant="secondary" size="sm" onClick={() => test.mutate()} disabled={!editable} loading={test.isPending} title={editable ? t('messaging.sender.testHint') : t('studio.readOnly')} data-testid="sender-test">{t('messaging.sender.test')}</Button>
         </div>
       </CardBody>
     </Card>

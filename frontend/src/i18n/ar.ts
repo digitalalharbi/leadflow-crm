@@ -2351,6 +2351,7 @@ export default {
     engagement: { opened: 'الفتح', clicked: 'النقر', note: 'فتح الإيميل والنقر عليه ما يُسجَّل بعد، عشان كذا ما نعرض نسبة.' },
   },
   studio: {
+    readOnly: 'تقدر تقرأ وتعاين، والتعديل للمدير',
     title: 'البريد', templates: 'النماذج', log: 'سجل الإرسال', add: 'نموذج جديد', empty: 'ما فيه نماذج بعد', emptyHint: 'أنشئ أول رسالة وشاهدها كما ستصل عميلك.',
     blocks: 'أجزاء إضافية (اسحب لترتيبها)', moveUp: 'أعلى', moveDown: 'أسفل', block: { heading: 'عنوان', text: 'نص', button: 'زر', image: 'صورة', divider: 'فاصل' },
     subject: 'الموضوع', heading: 'العنوان داخل الرسالة', buttonLabel: 'نص الزر', buttonUrl: 'رابط الزر', accent: 'لون الرسالة', brandAccent: 'لون الشركة', showLogo: 'إظهار الشعار',
@@ -3670,6 +3671,8 @@ export default {
       token: 'التوكن ••••{{last4}}',
       noToken: 'بدون توكن',
     },
+    settingsName: 'إعدادات الربط',
+    noAccess: 'ما عندك صلاحية تشوف {{what}}، هذي للمدير',
     tpl: {
       title: 'قوالب واتساب',
       refresh: 'حدّث',
@@ -4495,6 +4498,8 @@ export default {
     show_awaiting: 'بانتظار ردّنا',
     project: 'المشروع', allProjects: 'كل المشاريع', owner: 'المسؤول', allOwners: 'كل الفريق', period: 'المدة', lastDays: 'آخر {{n}} يوم', anyTime: 'كل المدة',
     show_late: 'تأخرنا عليهم',
+    show_soon: 'قربت تتأخر',
+    approvalsChip: 'تنتظر اعتمادك',
     show_all: 'الكل',
     channel_all: 'كل القنوات',
     channel_whatsapp: 'واتساب',

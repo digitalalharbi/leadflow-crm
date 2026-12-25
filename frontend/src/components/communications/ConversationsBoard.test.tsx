@@ -10,7 +10,7 @@ import * as api from '@/lib/api'
 vi.mock('@/lib/api', () => ({
   apiGet: vi.fn((path: string) => Promise.resolve(path === '/communications/channels'
     ? { rules: { whatsapp_window_hours: 24, template_only_outside_window: true, opt_out_respected: true, per_lead_per_minute: 10, quiet_hours: { enabled: false, start: null, end: null } } }
-    : { show: { all: 1, awaiting: 1, late: 0, unread: 0 }, where: { open: 1, snoozed: 0, closed: 0 }, channel: { all: 1, whatsapp: 0, email: 1 }, who: { all: 1, mine: 0, unassigned: 1 }, owners: [{ id: '22222222-2222-2222-2222-222222222222', name: 'مندوب أ', n: 2 }, { id: '33333333-3333-3333-3333-333333333333', name: 'مندوب ب', n: 1 }] })),
+    : { show: { all: 1, awaiting: 1, soon: 2, late: 0, unread: 0 }, where: { open: 1, snoozed: 0, closed: 0 }, channel: { all: 1, whatsapp: 0, email: 1 }, who: { all: 1, mine: 0, unassigned: 1 }, owners: [{ id: '22222222-2222-2222-2222-222222222222', name: 'مندوب أ', n: 2 }, { id: '33333333-3333-3333-3333-333333333333', name: 'مندوب ب', n: 1 }], approvals: 3 })),
   apiPost: vi.fn().mockResolvedValue({}),
   apiGetPaginated: vi.fn().mockResolvedValue({
     data: [{ lead: { id: 'l1', full_name: 'عميل' }, owner: null, owner_id: null, stage: 'new', qualification: null, unread: false, snoozed_until: null, closed: false, channel: 'email', direction: 'inbound', awaiting_reply: true, sla: null, preview: 'مرحبا', at: null }],
@@ -27,8 +27,18 @@ describe('conversations board', () => {
   it('reads its selection from the address, so a card opens exactly the list it counted', async () => {
     render(wrap(<ConversationsBoard />, '/inbox?who=unassigned&channel=email&show=all'))
     await waitFor(() => expect(api.apiGetPaginated).toHaveBeenCalledWith('/inbox', expect.objectContaining({ unassigned: 1, channel: 'email' })))
-    expect(screen.getByTestId('inbox-who-unassigned').className).toContain('bg-[var(--color-brand)]')
-    expect(screen.getByTestId('inbox-channel-email').className).toContain('bg-[var(--color-brand)]')
+    expect(screen.getByTestId('inbox-who-unassigned').className).toContain('bg-[var(--brand)]')
+    expect(screen.getByTestId('inbox-channel-email').className).toContain('bg-[var(--brand)]')
+  })
+
+  it('has its own chips for conversations about to be late and for what waits for an approval', async () => {
+    render(wrap(<ConversationsBoard />, '/inbox?show=soon'))
+    await waitFor(() => expect(api.apiGetPaginated).toHaveBeenCalledWith('/inbox', expect.objectContaining({ soon: 1 })))
+    expect(screen.getByTestId('inbox-show-soon').className).toContain('bg-[var(--brand)]')
+    await waitFor(() => expect(screen.getByTestId('inbox-show-soon')).toHaveTextContent('2'))
+    const chip = await screen.findByTestId('inbox-approvals-chip')
+    expect(chip).toHaveTextContent('3')
+    expect(chip).toHaveAttribute('href', '/inbox?tab=approvals')
   })
 
   it('opens the conversation beside the list with its context, and goes back keeping the list', async () => {

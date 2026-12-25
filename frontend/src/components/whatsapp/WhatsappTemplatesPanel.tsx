@@ -9,6 +9,7 @@ import { fetchMessageTemplates, fetchProviderTemplates, updateMessageTemplate, v
 import { projectListQuery } from '@/features/leads'
 import { ApiError } from '@/lib/api'
 import type { ProviderTemplate, TemplateValidation } from '@/types/api'
+import { NoAccessNote } from './NoAccessNote'
 
 const TONE = { validated: 'success', unproven: 'warning', invalid: 'danger', none: 'neutral' } as const
 
@@ -58,7 +59,7 @@ export function WhatsappTemplatesPanel() {
     onError: (e) => toast(translateError(e), 'error'),
   })
 
-  if (provider.error instanceof ApiError && provider.error.status === 403) return null
+  if (provider.error instanceof ApiError && provider.error.status === 403) return <NoAccessNote what={t('whatsapp.tpl.title')} testId="wa-templates-no-access" />
   if (provider.isLoading) return <Skeleton className="h-24" />
   if (provider.isError) return <ErrorState message={t('whatsapp.tpl.loadFailed')} onRetry={() => void provider.refetch()} className="py-6" />
 

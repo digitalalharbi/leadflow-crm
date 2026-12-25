@@ -70,3 +70,12 @@ Header 320 overflow is M1's (#641).
   an `owner` and `handover` field naming the lane that must fill them.
 - /dashboard re-checked after #641 merged (develop merged into this branch): 320 and 390, dark LTR, no horizontal scroll
   (`f2-home-320/390.png`).
+
+## 2026-12-25 — slice f, Arabic RTL pass
+
+- Arabic RTL, light and dark, no horizontal scroll: 9 screens at 320/390/768/1440 and the 12 project tabs at 390/1440
+  (`ar-light-*`, `ar-dark-*`, 120 shots).
+- States: `M4States.test.tsx` covers loading, empty, error and a nine-digit figure for partners, projects and companies
+  (long names are in each page's own test).
+- "التعاقدات": no such route or screen exists in the router or the spec; "عقد" is only a file category in the project files tab.
+- CI on #644 head 7083954: Backend and Frontend green, E2E skipped (feature PR into develop).

@@ -68,9 +68,9 @@ export function ConnectWizard({ platform, startAt = 'approve', projectId: initia
       <div className="space-y-4">
         <ol className="flex min-w-0 items-center gap-1" aria-label={t('icmd.wizard.steps')} data-testid="wizard-steps">
           {steps.map((s, i) => (
-            <li key={s} className={cn('flex min-w-0 flex-1 items-center gap-1.5 rounded-full px-2 py-1 text-[0.8125rem] font-semibold', i === index ? 'bg-[var(--brand-soft)] text-[var(--brand)]' : i < index ? 'text-[var(--color-success)]' : 'text-[var(--color-ink-subtle)]')} aria-current={i === index ? 'step' : undefined} data-step={s}>
+            <li key={s} title={t(`icmd.wizard.step.${s}`)} className={cn('flex min-w-0 items-center justify-center gap-1.5 rounded-full px-2.5 py-1 text-[0.8125rem] font-semibold', i === index ? 'flex-auto' : 'flex-none sm:flex-1', i === index ? 'bg-[var(--brand-soft)] text-[var(--brand)]' : i < index ? 'text-[var(--color-success)]' : 'text-[var(--color-ink-subtle)]')} aria-current={i === index ? 'step' : undefined} data-step={s}>
               {i < index ? <Check className="size-3.5 shrink-0" aria-hidden /> : <span className="tabular-nums">{i + 1}</span>}
-              <span className="truncate">{t(`icmd.wizard.step.${s}`)}</span>
+              <span className={cn('truncate', i !== index && 'sr-only sm:not-sr-only')}>{t(`icmd.wizard.step.${s}`)}</span>
             </li>
           ))}
         </ol>
@@ -82,7 +82,7 @@ export function ConnectWizard({ platform, startAt = 'approve', projectId: initia
           <div className="flex flex-col items-center gap-3 rounded-[var(--radius-card)] bg-[var(--color-surface-muted)] p-5 text-center" data-testid="wizard-approve">
             <ProviderMark provider={platform} />
             {awaitingApp ? (
-              <p className="flex items-center gap-2 text-[0.9375rem] font-semibold text-[var(--color-warning)]" data-testid="wizard-awaiting"><Hourglass className="size-4" aria-hidden />{t('icmd.awaitingReady')}</p>
+              <p className="flex flex-col items-center gap-1.5 text-[0.9375rem] font-semibold text-[var(--color-warning)]" data-testid="wizard-awaiting"><Hourglass className="size-4" aria-hidden />{t('icmd.awaitingReady')}</p>
             ) : approved ? (
               <p className="flex items-center gap-2 text-[0.9375rem] font-semibold text-[var(--color-success)]" data-testid="wizard-approved"><CheckCircle2 className="size-4" aria-hidden />{t('icmd.wizard.approved')}</p>
             ) : (

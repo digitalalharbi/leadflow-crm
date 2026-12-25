@@ -28,7 +28,7 @@ export function RecommendationCards({ limit = 4, className }: { limit?: number; 
   return (
     <section className={cn('space-y-2', className)} data-testid="recommendations" aria-label={t('recommendations.title')}>
       <h2 className="t-card-title px-1">{t('recommendations.title')}</h2>
-      <BoardGrid as="ul" min="20rem" testId="recommendation-list" className="list-none p-0">
+      <BoardGrid min="20rem" testId="recommendation-list">
         {items.map((item) => {
           const { tone, Icon } = TONE[item.severity]
           const finding = findingText(t, 'finding', item)
@@ -36,7 +36,6 @@ export function RecommendationCards({ limit = 4, className }: { limit?: number; 
           return (
             <BoardCard
               key={item.key}
-              as="li"
               testId={`rec-${item.key}`}
               attrs={{ 'data-severity': item.severity }}
               tone={tone}

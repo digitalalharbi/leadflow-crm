@@ -17,7 +17,7 @@ describe('Recommendation cards (what it means, then what to do)', () => {
   it('one card per finding with the impact, the decision, and the link only where there is a place to go', () => {
     render(<MemoryRouter><RecommendationCards /></MemoryRouter>)
     const list = screen.getByTestId('recommendation-list')
-    expect(list.querySelectorAll('li')).toHaveLength(2)
+    expect(list.querySelectorAll('[data-testid^="rec-"][data-severity]')).toHaveLength(2)
     const a = screen.getByTestId('rec-a')
     expect(a.getAttribute('data-severity')).toBe('critical')
     expect(a.getAttribute('data-tone')).toBe('bad')

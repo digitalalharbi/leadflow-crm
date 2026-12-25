@@ -73,7 +73,9 @@ export function ProjectDetailPage() {
   const needs: Partial<Record<ProjectTab, string>> = {
     sources: 'tracking.view', acquisition: 'tracking.view', units: 'properties.view', questions: 'automation.view', automations: 'automation.view', settings: 'projects.edit',
   }
-  const tabs = TABS.filter((key) => !needs[key] || can.has(user, needs[key] as string))
+  // The built-in rep role is not on the matrix: the server lets a rep read the questions of a project (never write them).
+  const rep = user?.role === 'sales' && !user.access_role
+  const tabs = TABS.filter((key) => !needs[key] || can.has(user, needs[key] as string) || (key === 'questions' && rep))
   const [tab, setTab] = useState<ProjectTab>(linked && (tabs as readonly string[]).includes(linked) ? linked : 'overview')
 
   const { data: project, dataUpdatedAt } = useQuery({

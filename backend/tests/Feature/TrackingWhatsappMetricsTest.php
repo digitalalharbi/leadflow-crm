@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Tracking\WhatsappLedger;
 use App\Enums\IntegrationProvider;
 use App\Enums\Role;
 use App\Models\Integration;
 use App\Models\Lead;
 use App\Models\LeadMessage;
 use App\Models\Project;
+use App\Models\TrackingLink;
 use App\Models\WhatsappInboundMessage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -64,14 +66,15 @@ class TrackingWhatsappMetricsTest extends TestCase
         ]));
     }
 
-    private function inbound(string $from, string $text, string $id, ?array $referral = null)
+    private function inbound(string $from, string $text, string $id, ?array $referral = null, ?string $phoneNumberId = null)
     {
+        $phoneNumberId ??= $this->phoneNumberId;
         $message = ['from' => $from, 'id' => $id, 'timestamp' => (string) now()->timestamp, 'type' => 'text', 'text' => ['body' => $text]];
         if ($referral) {
             $message['referral'] = $referral;
         }
         $payload = ['object' => 'whatsapp_business_account', 'entry' => [['id' => '900900', 'changes' => [['field' => 'messages', 'value' => [
-            'messaging_product' => 'whatsapp', 'metadata' => ['display_phone_number' => '966500000001', 'phone_number_id' => $this->phoneNumberId],
+            'messaging_product' => 'whatsapp', 'metadata' => ['display_phone_number' => '966500000001', 'phone_number_id' => $phoneNumberId],
             'contacts' => [['profile' => ['name' => 'عميل'], 'wa_id' => $from]], 'messages' => [$message],
         ]]]]]];
         $raw = json_encode($payload, JSON_UNESCAPED_UNICODE);
@@ -178,6 +181,68 @@ class TrackingWhatsappMetricsTest extends TestCase
         ], $raw)->assertSuccessful();
 
         $this->assertSame(1, WhatsappInboundMessage::withoutGlobalScopes()->count());
+    }
+
+    public function test_one_saudi_number_written_five_ways_is_one_sender_on_the_link(): void
+    {
+        $link = $this->waLink();
+        $linkId = TrackingLink::withoutGlobalScopes()->where('uuid', $link['id'])->value('id');
+        $ledger = app(WhatsappLedger::class);
+
+        // The ledger is written inside the workspace, as the webhook does; no lead is needed to prove who the sender is.
+        $this->asTenant($this->t['tenant'], function () use ($ledger, $link) {
+            foreach (['0512345678', '512345678', '966512345678', '+966 51 234 5678', '٠٥١٢٣٤٥٦٧٨'] as $i => $from) {
+                $out = $ledger->record('cloud', ['id' => 'wamid.five'.$i, 'from' => $from, 'type' => 'text', 'timestamp' => (string) now()->timestamp], "مرحبا\nRef: {$link['whatsapp']['ref']}", null, true, null, null, false);
+                $this->assertTrue($out['recorded']);
+            }
+        });
+
+        $rows = WhatsappInboundMessage::withoutGlobalScopes()->get();
+        $this->assertCount(5, $rows);
+        $this->assertCount(1, $rows->pluck('sender_key')->unique(), 'five spellings, one person');
+        $this->assertCount(1, $rows->where('opens_conversation', true), 'one conversation, not five');
+        $this->assertSame([$linkId], $rows->pluck('tracking_link_id')->unique()->values()->all());
+        $this->assertSame('verified', $rows->first()->attribution_status);
+    }
+
+    public function test_the_links_analytics_count_messages_that_arrived_apart_from_taps(): void
+    {
+        $link = $this->waLink();
+
+        foreach (range(1, 4) as $i) {
+            $this->tap($link['token']);
+        }
+
+        $before = $this->actingAs($this->t['admin'])->getJson("/api/v1/tracking/links/{$link['id']}/analytics")->assertOk()->json('data.analytics.counts');
+        $this->assertNull($before['whatsapp_messages'], 'no WhatsApp connection: nothing measured, which is not zero');
+
+        $this->connect();
+        $this->inbound('966551110001', "هلا\nRef: {$link['whatsapp']['ref']}", 'wamid.l1')->assertSuccessful();
+        $this->inbound('966551110002', "هلا\nRef: {$link['whatsapp']['ref']}", 'wamid.l2')->assertSuccessful();
+        $this->inbound('966551110003', 'بدون مرجع', 'wamid.l3')->assertSuccessful();
+
+        $c = $this->actingAs($this->t['admin'])->getJson("/api/v1/tracking/links/{$link['id']}/analytics")->assertOk()->json('data.analytics.counts');
+        $this->assertSame(2, $c['whatsapp_messages'], 'only the messages that carry evidence of this link');
+        $this->assertSame(2, $c['whatsapp_conversations']);
+        $this->assertSame(4, $c['whatsapp'], 'taps stay taps');
+    }
+
+    public function test_another_workspaces_message_with_this_links_reference_is_not_attributed_to_it(): void
+    {
+        $link = $this->waLink();
+        $this->connect();
+        $other = $this->provisionTenant('Rival Wa Co');
+        $this->connect($other['tenant'], '1555000999');
+
+        // A message to the OTHER workspace's number that repeats this workspace's reference.
+        $this->inbound('966551119999', "Ref: {$link['whatsapp']['ref']}", 'wamid.x1', null, '1555000999')->assertSuccessful();
+
+        $row = WhatsappInboundMessage::withoutGlobalScopes()->where('provider_message_id', 'wamid.x1')->first();
+        $this->assertNotNull($row);
+        $this->assertSame('unattributed', $row->attribution_status);
+        $this->assertNull($row->tracking_link_id);
+        $c = $this->actingAs($this->t['admin'])->getJson("/api/v1/tracking/links/{$link['id']}/analytics")->assertOk()->json('data.analytics.counts');
+        $this->assertContains($c['whatsapp_messages'], [0, null], 'nothing of the rival reaches this link');
     }
 
     public function test_a_second_workspace_sees_none_of_it(): void

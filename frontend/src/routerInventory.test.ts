@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { NOT_SWEPT, PARAM_ROUTES, PLATFORM_PATTERNS, PLATFORM_ROUTES, PLATFORM_SECTIONS, PUBLIC_ROUTES, WORKSPACE_ROUTES } from '../e2e/fixtures/routes'
+import { NOT_SWEPT, PARAM_ROUTES, PLATFORM_PATTERNS, PLATFORM_ROUTES, PLATFORM_SECTIONS, PUBLIC_ROUTES, WORKSPACE_ROUTES } from './test/routeInventory'
 import app from './App.tsx?raw'
 import platform from './pages/Platform.tsx?raw'
 

@@ -21,6 +21,7 @@ export function LinkAnalyticsDrawer({ linkId, onClose }: { linkId: string | null
   const a = data?.analytics
   const n = (v: number | null | undefined) => formatNumber(v ?? 0, i18n.language)
   const prev = data?.previous
+  const verdictsKnown = a ? (['accepted_new', 'accepted_returning', 'duplicate_replays', 'rejected'] as const).some((k) => (a.counts[k] ?? 0) > 0) : false
 
   const rows: TrendRow[] = a ? [
     { key: 'clicks', label: t('tracking.stat.clicks'), current: a.counts.clicks, previous: prev?.clicks, format: n },
@@ -50,6 +51,25 @@ export function LinkAnalyticsDrawer({ linkId, onClose }: { linkId: string | null
               <Hint text={t('linkCentre.method.clicks')} />
             </section>
           )}
+
+          {/* What the server said about each press of the button — a new customer, a returning one, the same send twice, a refusal.
+              An older link has no such trail: every figure is a dash, never a zero that reads as "all refused". */}
+          <section className="flex flex-wrap items-center gap-1.5" data-testid="analytics-verdicts">
+            {(['accepted_new', 'accepted_returning', 'duplicate_replays', 'rejected'] as const).map((k) => (
+              <MetricPill key={k} label={t(`hub.analytics.verdict.${k}`)} value={verdictsKnown ? n(a.counts[k]) : '—'} testId={`verdict-${k}`} />
+            ))}
+            <MetricPill label={t('hub.analytics.rate.acceptance_rate')} value={a.rates.acceptance_rate === null || a.rates.acceptance_rate === undefined ? '—' : `${a.rates.acceptance_rate}%`} testId="verdict-rate" />
+          </section>
+
+          {/* A tap is not a message: the taps are what the link counted, the messages are what really arrived with evidence of this
+              link. With no WhatsApp connection nothing was measured, so messages read "—" and never 0. */}
+          {(a.counts.whatsapp ?? 0) > 0 || a.counts.whatsapp_messages != null ? (
+            <section className="flex flex-wrap items-center gap-1.5" data-testid="analytics-whatsapp">
+              <MetricPill label={t('hub.analytics.wa.taps')} value={n(a.counts.whatsapp)} testId="wa-taps" />
+              <MetricPill label={t('hub.analytics.wa.messages')} value={a.counts.whatsapp_messages == null ? '—' : n(a.counts.whatsapp_messages)} testId="wa-messages" />
+              <MetricPill label={t('hub.analytics.wa.conversations')} value={a.counts.whatsapp_conversations == null ? '—' : n(a.counts.whatsapp_conversations)} testId="wa-conversations" />
+            </section>
+          ) : null}
 
           <section data-testid="analytics-funnel">
             <FunnelBoard stages={funnelStages(a.funnel).map((r) => ({ key: r.key, label: t(`hub.funnel.step.${r.key}`), count: r.count }))} />

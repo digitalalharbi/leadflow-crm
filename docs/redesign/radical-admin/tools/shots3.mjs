@@ -3,7 +3,9 @@ import { chromium } from '/home/claude/wt/radical-admin/frontend/node_modules/@p
 const [,, tag, base] = process.argv
 const API='http://127.0.0.1:18731', OUT='/home/claude/wt/radical-admin/docs/redesign/radical-admin/'
 const H={'Content-Type':'application/json',Accept:'application/json'}
-const token=(await (await fetch(API+'/api/v1/platform/auth/login',{method:'POST',headers:H,body:JSON.stringify({email:'owner@e2e.test',password:'Password123!'})})).json()).data?.token
+let token
+for (let i=0;i<6&&!token;i++){ const r=await fetch(API+'/api/v1/platform/auth/login',{method:'POST',headers:H,body:JSON.stringify({email:'owner@e2e.test',password:'Password123!'})}); const j=await r.json().catch(()=>({})); token=j.data?.token; console.log('login',r.status,token?'token':'NO TOKEN'); if(!token) await new Promise(r=>setTimeout(r,15000)) }
+if(!token) process.exit(5)
 for (const w of [390,320]) {
   const b=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--js-flags=--max-old-space-size=512']})
   const ctx=await b.newContext({viewport:{width:w,height:w===390?844:700},locale:'ar-SA'})

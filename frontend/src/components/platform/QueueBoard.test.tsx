@@ -58,6 +58,20 @@ describe('the platform queue board', () => {
     expect(screen.getByTestId('queue-class-SyncSheetSource')).toBeInTheDocument()
   })
 
+  it('retrying asks first, sends the confirm with the queue and class, and nothing goes before the owner agrees', async () => {
+    vi.spyOn(api, 'apiGet').mockResolvedValue(DATA)
+    const post = vi.spyOn(api, 'apiPost').mockResolvedValue({ retried: 3 })
+    renderWithProviders(<QueueBoard />)
+
+    fireEvent.click(await screen.findByTestId('queue-class-SendQueuedEmail'))
+    fireEvent.click(await screen.findByTestId('queue-retry-SendQueuedEmail'))
+    expect(await screen.findByTestId('queue-retry-confirm')).toBeInTheDocument()
+    expect(post).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('queueBoard.retryDone') }))
+    await vi.waitFor(() => expect(post).toHaveBeenCalledWith('/super-admin/queue-health/retry', { queue: 'default', job: 'SendQueuedEmail', confirm: true }))
+  })
+
   it('tones are read from age: a queue where the oldest job waited a quarter hour is a fault', () => {
     expect(queueTone({ name: 'q', waiting: 3, delayed: 0, reserved: 0, oldest_age_seconds: 1000, failed_24h: 0 })).toBe('danger')
     expect(queueTone({ name: 'q', waiting: null, delayed: null, reserved: null, oldest_age_seconds: null, failed_24h: 0 })).toBe('muted')

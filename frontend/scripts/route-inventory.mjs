@@ -126,12 +126,12 @@ if (process.argv[1] && process.argv[1].endsWith('route-inventory.mjs')) {
     for (const k of strict ? Object.keys(data.evidence) : []) if (!ids.has(k)) problems.push(`matrix-evidence.json names "${k}", which is not a route or tab of the router`)
     for (const [k, e] of strict ? Object.entries(data.evidence) : []) if (e.live && !/^https?:|^run \d+|^sha [0-9a-f]{7,}/i.test(e.live)) problems.push(`"${k}" claims live proof without an external reference (url, run id or sha)`)
     if (data.orphans.length) problems.push(`page files no route reaches: ${data.orphans.join(', ')}`)
-    // The design sweep's own list (e2e/fixtures/routes.ts, when the design lane has landed it) must name every route of the router.
-    const sweepList = join(root, 'e2e', 'fixtures', 'routes.ts')
+    // The design sweep's own list (src/test/routeInventory.ts, when the design lane has landed it) must name every route of the router.
+    const sweepList = join(root, 'src', 'test', 'routeInventory.ts')
     if (strict && existsSync(sweepList)) {
       const listed = new Set([...readFileSync(sweepList, 'utf8').matchAll(/['"](\/[^'"]*|\*)['"]/g)].map((m) => m[1]))
       const routes = [...new Set(data.rows.filter((r) => !r.tab).map((r) => r.route))]
-      for (const r of routes) if (!listed.has(r)) problems.push(`route ${r} is in the router but in no list of e2e/fixtures/routes.ts`)
+      for (const r of routes) if (!listed.has(r)) problems.push(`route ${r} is in the router but in no list of src/test/routeInventory.ts`)
     }
     const current = existsSync(matrixFile) ? readFileSync(matrixFile, 'utf8') : ''
     if (strict && current !== render(data)) problems.push('docs/redesign/MATRIX.md is stale: run `npm run matrix`')

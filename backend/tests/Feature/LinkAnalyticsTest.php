@@ -199,6 +199,50 @@ class LinkAnalyticsTest extends TestCase
         $this->assertSame(10, $this->analytics()['analytics']['counts']['clicks'], 'an event of another workspace was counted');
     }
 
+    public function test_the_servers_verdict_on_each_submission_is_counted_apart_from_what_a_browser_said(): void
+    {
+        foreach (range(1, 4) as $i) {
+            $this->event('form_submit', (string) $i);
+        }
+        $this->event('lead_accepted', '1', ['meta' => ['submission' => 'a']]);
+        $this->event('lead_accepted', '2', ['meta' => ['submission' => 'b']]);
+        $this->event('lead_accepted', '3', ['meta' => ['submission' => 'c', 'duplicate_customer' => true]]);
+        $this->event('form_duplicate', '1', ['meta' => ['submission' => 'a']]);
+        $this->event('form_rejected', '4');
+
+        $a = $this->analytics()['analytics'];
+
+        $this->assertSame(4, $a['counts']['form_submissions'], 'what the pages said stays what the pages said');
+        $this->assertSame(2, $a['counts']['accepted_new']);
+        $this->assertSame(1, $a['counts']['accepted_returning'], 'a returning customer joined the lead they already had');
+        $this->assertSame(1, $a['counts']['duplicate_replays']);
+        $this->assertSame(1, $a['counts']['rejected']);
+        $this->assertEquals(60.0, $a['rates']['acceptance_rate'], '3 kept of 5 verdicts');
+        $this->assertEquals(33.3, $a['rates']['returning_rate'], '1 of the 3 kept was a returning customer');
+    }
+
+    public function test_a_link_from_before_the_verdicts_were_recorded_has_a_dash_not_a_rate(): void
+    {
+        $this->aJourney();
+
+        $a = $this->analytics()['analytics'];
+
+        $this->assertSame(0, $a['counts']['accepted_new']);
+        $this->assertNull($a['rates']['acceptance_rate'], 'no verdicts recorded: no rate to invent');
+        $this->assertNull($a['rates']['returning_rate']);
+    }
+
+    public function test_another_workspaces_verdicts_never_reach_this_links_counts(): void
+    {
+        $this->event('lead_accepted', '1');
+        $this->asTenant($this->rival['tenant'], fn () => TrackingEvent::create(['tracking_link_id' => $this->link->id, 'event_type' => 'form_rejected', 'visitor_id' => 'v_'.str_repeat('y', 20), 'occurred_at' => now()->subDay()]));
+
+        $c = $this->analytics()['analytics']['counts'];
+
+        $this->assertSame(1, $c['accepted_new']);
+        $this->assertSame(0, $c['rejected'], 'a refusal in another workspace was counted here');
+    }
+
     // ---------------------------------------------------------------- can it be trusted
 
     public function test_a_link_nobody_has_clicked_says_so_and_a_link_with_traffic_is_judged_on_it(): void

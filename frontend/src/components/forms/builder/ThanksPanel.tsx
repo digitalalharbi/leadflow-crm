@@ -1,14 +1,15 @@
 import { Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, Input, ChoiceSelect, Textarea } from '@/components/ui'
-import { THANK_ACTIONS, type FormSettings, type ThankAction } from '@/features/hub'
+import { THANK_ACTIONS, withSettings, type FormSettings, type ThankAction } from '@/features/hub'
 
 /** What the customer sees once the lead is kept: the thanks, up to four things to do next, and an optional redirect after a pause. */
-export function ThanksPanel({ title, message, settings, onTitle, onMessage, onSettings }: {
+export function ThanksPanel({ title, message, settings: rawSettings, onTitle, onMessage, onSettings }: {
   title: string; message: string; settings: FormSettings
   onTitle: (v: string) => void; onMessage: (v: string) => void; onSettings: (s: FormSettings) => void
 }) {
   const { t } = useTranslation()
+  const settings = withSettings(rawSettings)
   const th = settings.thanks
   const setActions = (actions: ThankAction[]) => onSettings({ ...settings, thanks: { ...th, actions } })
 

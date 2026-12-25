@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Notifications\ImportantNotification;
 use App\Services\Leads\ActivityLogger;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -92,6 +93,11 @@ class VisitWorkflow
     /** A rep books a visit. If the customer had already asked for one, that request is the one that gets its time. */
     public function book(Lead $lead, User $actor, \DateTimeInterface $at, array $attributes = []): Appointment
     {
+        return DB::transaction(fn () => $this->bookInside($lead, $actor, $at, $attributes));
+    }
+
+    private function bookInside(Lead $lead, User $actor, \DateTimeInterface $at, array $attributes): Appointment
+    {
         $override = ['override_conflicts' => ! empty($attributes['override_conflicts'])];
         unset($attributes['override_conflicts']);
 
@@ -128,6 +134,11 @@ class VisitWorkflow
      * @param  array{scheduled_at?:mixed, reason?:?string, location?:?string}  $data
      */
     public function transition(Appointment $visit, string $to, ?User $actor, array $data = []): Appointment
+    {
+        return DB::transaction(fn () => $this->transitionInside($visit, $to, $actor, $data));
+    }
+
+    private function transitionInside(Appointment $visit, string $to, ?User $actor, array $data): Appointment
     {
         $from = $visit->status === 'scheduled' ? Appointment::CONFIRMED : $visit->status;
 
@@ -223,6 +234,11 @@ class VisitWorkflow
      */
     public function assign(Appointment $visit, User $to, ?User $actor, array $data = []): Appointment
     {
+        return DB::transaction(fn () => $this->assignInside($visit, $to, $actor, $data));
+    }
+
+    private function assignInside(Appointment $visit, User $to, ?User $actor, array $data): Appointment
+    {
         $visit->loadMissing('lead');
 
         if ($visit->scheduled_at !== null && in_array($visit->status, Appointment::BOOKED, true)) {
@@ -241,8 +257,32 @@ class VisitWorkflow
      * Refuse a booking that collides, unless a person who sees the whole floor says to go ahead.
      * Only `override_conflicts` from such a person passes, and the activity records that it did.
      */
+    /**
+     * Take the booking locks for this unit and this person, held until the surrounding transaction ends. Two
+     * bookings for the same unit now queue here, so the second one reads the first one's row when it checks for a
+     * collision. The collision rules stay configurable per project (overlap, buffer, capacity), which is why this is a
+     * lock and not a unique index: an index could not express them, and would forbid a manager's recorded override.
+     * Unit first, then person, always in that order, so two bookings can never wait on each other.
+     */
+    public static function lockFor(?int $property, ?int $assignee): void
+    {
+        if ($property) {
+            DB::select('select pg_advisory_xact_lock(?, ?)', [self::LOCK_UNIT, $property]);
+        }
+
+        if ($assignee) {
+            DB::select('select pg_advisory_xact_lock(?, ?)', [self::LOCK_REP, $assignee]);
+        }
+    }
+
+    public const LOCK_UNIT = 7421;
+
+    public const LOCK_REP = 7422;
+
     private function guard(Lead $lead, ?Project $project, ?int $assignee, ?int $property, \DateTimeInterface $at, int $minutes, ?int $ignoreId, ?User $actor, array $data): void
     {
+        self::lockFor($property, $assignee);
+
         $conflicts = app(VisitConflicts::class)->find($project, $assignee, $property, Carbon::instance($at), $minutes, $ignoreId);
 
         if ($conflicts === []) {

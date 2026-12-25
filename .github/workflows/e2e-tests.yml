@@ -7,12 +7,22 @@ on:
 
 jobs:
   e2e:
-    name: Playwright
+    # Every shard is named Playwright: the production gate (scripts/ci/ci-is-green.sh) requires ALL jobs
+    # with that name to have passed, so a green shard never stands for a red or missing one.
+    name: Playwright (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
-    # The whole suite, one worker because every spec reseeds one database: 1000 tests at the
-    # 7.7s a test measured on this runner is about 130 minutes, before any retry. The deploy
-    # gate waits longer than this (deploy-production.yml), and a test pins the two together.
-    timeout-minutes: 180
+    # The suite is split into four shards by test file. Each shard is its own job, with its own PostgreSQL,
+    # Redis, API and SPA, so the specs' reseeding never collides, and inside a shard it is still one worker.
+    # Measured on main (run 51758756941): the whole suite on one worker took 96 minutes of Playwright. Four
+    # shards are about a quarter of that each, plus about a minute of setup. The limit leaves room for the
+    # slowest shard to be three times its expected length; the deploy gate waits longer than this
+    # (deploy-production.yml), and a test pins the two together.
+    timeout-minutes: 120
+    strategy:
+      # A red shard must not hide the others: every shard says what failed.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
 
     services:
       postgres:
@@ -149,7 +159,7 @@ jobs:
 
       - name: Run Playwright
         working-directory: frontend
-        run: npx playwright test
+        run: npx playwright test --shard=${{ matrix.shard }}/4
         env:
           # The specs reseed fixtures by shelling into artisan.
           E2E_BACKEND_DIR: ${{ github.workspace }}/backend
@@ -165,7 +175,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           # Both folders start with a dot, and upload-artifact skips hidden files unless told.
           # Without this a failed run left no screenshot and no trace to read.
           include-hidden-files: true

@@ -10,7 +10,7 @@ import { useApiError } from '@/hooks/useApiError'
 import { translateServerMessage } from '@/lib/serverMessage'
 import { useBrandingTheme } from '@/hooks/useBrandingTheme'
 import { applyLocale } from '@/i18n'
-import { Button, Input, OtpInput } from '@/components/ui'
+import { Badge, Button, Input, OtpInput } from '@/components/ui'
 import type { Branding } from '@/types/api'
 import { AuthCard, AuthShell, type AuthProvider } from '@/components/auth/AuthShell'
 
@@ -365,13 +365,12 @@ export function LoginPage() {
                   type="button"
                   disabled={submitting}
                   onClick={() => void enter(workspace)}
-                  className="pressable flex min-h-14 w-full items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--color-border)] px-3 py-2 text-start hover:bg-[var(--color-surface-muted)]"
+                  className="pressable flex min-h-14 w-full items-center gap-3 rounded-[var(--radius-card)] border border-[var(--color-border)] px-3 py-2 text-start hover:bg-[var(--color-surface-muted)]"
                   data-testid={`login-workspace-${workspace.id}`}
                 >
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium">{workspace.name}</span>
-                    <span className="block text-[0.8125rem] text-[var(--color-ink-subtle)]">{t(`roles.${workspace.role}`, { defaultValue: workspace.role })}</span>
-                  </span>
+                  <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--brand-soft)] font-bold text-[var(--brand-text)]">{workspace.name.trim().charAt(0)}</span>
+                  <span className="min-w-0 flex-1 truncate font-semibold" title={workspace.name}>{workspace.name}</span>
+                  <Badge tone="info" className="shrink-0">{t(`roles.${workspace.role}`, { defaultValue: workspace.role })}</Badge>
                 </button>
               </li>
             ))}

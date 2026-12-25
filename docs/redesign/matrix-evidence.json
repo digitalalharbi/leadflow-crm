@@ -6,6 +6,8 @@
   "/connect/authorize": {"pr": "#613 open", "interaction": "ConnectAssistant.test.tsx", "gaps": "لا لقطات قبل/بعد: تحتاج عميل OAuth حقيقيًا"},
   "/agents": {"pr": "#616 open", "interaction": "agents.spec.ts معرّفاتها محفوظة (لم تُشغَّل محليًا)", "gaps": "لا لقطات قبل/بعد بعد"},
   "/access#roles": {"pr": "#618 open", "interaction": "RoleCard.test.tsx", "gaps": "لا لقطات قبل/بعد بعد"},
+  "/login": {"pr": "#641 open", "beforeAfter": "لا لقطات لهذه الشريحة", "interaction": "Login.test.tsx (اختيار مساحة العمل بشارة الدور)", "viewports": "لم يُمسح", "gaps": "الصفحة على AuthShell المشترك؛ خطوة اختيار المساحة فقط أُعيد بناؤها"},
+  "/l/:token": {"pr": "—", "beforeAfter": "—", "interaction": "LeadPage.test.tsx", "viewports": "—", "gaps": "مستقلة عن المكتبة عمدًا: صفحة هبوط بعلامة المستأجر وتصميمه (designVars)، لا تُوحَّد بصريًا مع التطبيق"},
   "/dashboard": {"pr": "#623, #632, #633 merged", "beforeAfter": "docs/redesign/workspace/after-home-*.png, docs/redesign/workspace/dark-home-*.png (320/390/768/1440 dark LTR)", "interaction": "InsightCards.test, RecommendationCards.test, NowBoard.test", "viewports": "320/390/768/1440، فيض أفقي 0 (بعد إصلاح شريط خطوات الإعداد)", "gaps": "فحص 320 بعد دمج #641 معلّق على دمجه؛ IMPLEMENTED_NOT_VERIFIED"},
   "/readiness": {"pr": "#623 merged", "beforeAfter": "docs/redesign/workspace/dark-readiness-320/390/768/1440.png", "interaction": "filter chips (Readiness)", "viewports": "320/390/768/1440، فيض أفقي 0", "gaps": "لا لقطة قبل/بعد مقترنة؛ IMPLEMENTED_NOT_VERIFIED"},
   "/projects": {"pr": "#623, #625 merged", "beforeAfter": "docs/redesign/workspace/before-/after-projects-*.png", "interaction": "Projects.test", "viewports": "390/1440", "gaps": "IMPLEMENTED_NOT_VERIFIED"},

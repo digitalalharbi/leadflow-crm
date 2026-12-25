@@ -159,3 +159,34 @@ It exits non-zero only when something is RED. It is read-only.
 
 The deliberate branch difference is that مهتم keeps `develop` as the integration branch and
 `main` for releases. A merge to `main` is the production trigger.
+
+## Release speed: what was measured and what is proposed (2026-12-25)
+
+Measured from the last 40 CI runs on pushes to `develop`: 39 were cancelled by the next merge and 1 was still
+running, so `develop` never shows a finished browser-suite result. Each of those runs started Backend, Frontend and
+End-to-end first, so their runner time was spent and produced no verdict. Dependency caches (composer, npm,
+Playwright browsers) already exist in the workflows, so nothing more is gained there.
+
+Done: the browser suite runs as four shards (#691); the gate needs every shard green.
+
+Proposed, needs the owner (each changes where a gate runs, none is applied here):
+
+1. **Merge to `develop` in batches.** One merge after another cancels the previous run; a batch of five merges costs
+   one CI run, not five cancelled ones. This changes habit, not a gate.
+2. **No End-to-end on pushes to `develop`; keep it on the release pull request and on `main`.** The suite never
+   finishes there today (39 of 40 cancelled), so it protects nothing, and it competes with the release run for
+   runners. Backend and Frontend stay on every push.
+3. **Reuse the release pull request's browser result on `main` for the same tree.** A merge commit whose tree hash
+   equals the tree of the release head that passed Playwright has the same files, so re-running 4 shards finds
+   nothing new. It is safe only if `ci-is-green.sh` compares `git rev-parse <main>^{tree}` with the tree of the
+   passing run's head and refuses on any difference (a hotfix pushed to `main`, or a merge that is not
+   tree-identical, still runs in full). Not implemented: it changes the production gate, so it waits for the
+   owner's decision.
+4. **Parallel PHPUnit** (about 15 minutes) through `paratest` with one database per process. Needs a test-isolation
+   check first (shared Redis keys, fixed ports); not attempted.
+
+## The release head is pinned (2026-12-25)
+
+While a release candidate is cut (`release/*`), its head is fixed: nothing is pushed to that branch except a fix for
+a failure. New merges go to `develop` only, after the cut, and travel in the next release. No pull request to `main`
+is opened while a production deploy is queued or running (`gh run list --workflow deploy-production.yml`).

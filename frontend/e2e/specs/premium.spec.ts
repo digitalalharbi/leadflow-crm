@@ -65,7 +65,8 @@ test.describe('Projects', () => {
     const n = await cards.count()
     for (let i = 0; i < n; i++) {
       await expect(cards.nth(i).getByTestId('project-attention')).toBeVisible()
-      await expect(cards.nth(i).getByTestId('mini-trend')).toBeVisible()
+      // The trend is drawn from 640px up; a phone row keeps the chips and the count.
+      if ((page.viewportSize()?.width ?? 0) >= 640) await expect(cards.nth(i).getByTestId('mini-trend')).toBeVisible()
     }
   })
 })
@@ -88,8 +89,8 @@ test.describe('Reports', () => {
     await page.goto('/reports')
 
     await expect(page.getByTestId('insight-strip')).toBeVisible()
-    // Every sentence carries a number the tables below can confirm.
-    const sentences = await page.getByTestId('insight-strip').locator('p').allTextContents()
+    // Every figure in the strip is a number the boards below can confirm.
+    const sentences = await page.getByTestId('insight-strip').locator('[data-testid^="metric-"]').allTextContents()
     expect(sentences.length).toBeGreaterThan(0)
     for (const sentence of sentences) {
       expect(sentence).toMatch(/[\d٠-٩]/)

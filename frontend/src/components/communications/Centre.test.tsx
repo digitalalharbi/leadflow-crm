@@ -60,7 +60,7 @@ describe('communications centre', () => {
     expect(screen.getByTestId('centre-count-whatsapp')).toHaveTextContent('—')
     expect(screen.getByTestId('centre-open-waiting')).toHaveAttribute('href', '/inbox?show=awaiting')
     expect(screen.queryByTestId('centre-card-unassigned')).toBeNull()
-    expect(screen.getByTestId('centre-fine-unassigned')).toBeTruthy()
+    expect(screen.getByTestId('centre-fine')).toHaveTextContent(i18n.t('centre.card.unassigned'))
   })
 
   it('approves one waiting message with one press, and shows only what is still waiting', async () => {

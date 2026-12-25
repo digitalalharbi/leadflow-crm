@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom'
 import { BadgeDollarSign, CalendarCheck, Coins, Eye, KeyRound, Sparkles, Target, TrendingUp, UserCheck, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Card, CardBody } from '@/components/ui'
-import { AreaTrend, ComparisonCard, Donut, KpiCard, RankBars, RingProgress, StatusPill, type StatusKey } from '@/components/visual'
+import { Card, CardBody, CompactList, CompactRow, MetricStrip } from '@/components/ui'
+import { AreaTrend, ComparisonCard, Donut, KpiCard, RankBars, RingProgress, type StatusKey } from '@/components/visual'
 import { FunnelBoard, RankedRingBoard, TrendsBoard, type RankedMetric, type RankedRow } from '@/components/boards'
 import { platformColor } from '@/components/charts'
 import { OTHER, SERIES } from '@/components/charts/palette'
@@ -412,14 +412,11 @@ export function AutomationSection({ ctx }: { ctx: Ctx }) {
         <RingProgress size={96} thickness={10} value={d.handled_pct ?? 0} tone="good" label={t('reportView.handled')}>
           <span className="text-[1rem] font-bold tabular-nums" dir="ltr">{d.handled_pct === null ? '—' : `${d.handled_pct}%`}</span>
         </RingProgress>
-        <div className="grid flex-1 grid-cols-3 gap-2">
-          {(['automated', 'human', 'needs_human'] as const).map((k) => (
-            <div key={k} className="rounded-xl bg-[var(--color-surface-muted)] p-2 text-center">
-              <p className="t-metric" dir="ltr">{ctx.num(d[k])}</p>
-              <p className="t-caption">{t(`reportView.auto.${k}`)}</p>
-            </div>
-          ))}
-        </div>
+        <MetricStrip
+          className="min-w-0 flex-1"
+          testId="shared-automation-metrics"
+          items={(['automated', 'human', 'needs_human'] as const).map((k) => ({ key: `auto-${k}`, label: t(`reportView.auto.${k}`), value: ctx.num(d[k]), tone: k === 'needs_human' && d[k] > 0 ? 'warn' as const : 'neutral' as const }))}
+        />
       </div>
     </CardBody></Card>
   )
@@ -434,20 +431,18 @@ export function TrackingHealthSection({ ctx }: { ctx: Ctx }) {
   return (
     <Card data-testid="shared-tracking"><CardBody>
       <h2 className="t-card-title mb-3">{t('reportView.tracking')}</h2>
-      <ul className="grid gap-2 sm:grid-cols-2">
+      <CompactList testId="shared-tracking-list" label={t('reportView.tracking')}>
         {rows.map((r) => (
-          <li key={r.platform} className="flex items-center justify-between gap-2 rounded-xl bg-[var(--color-surface-muted)] px-3 py-2">
-            <span className="flex items-center gap-2 text-[0.9375rem] font-medium">
-              <span aria-hidden className="size-2.5 rounded-full" style={{ background: platformColor(r.platform) }} />
-              {t(`platforms.${r.platform}`, { defaultValue: r.platform })}
-            </span>
-            <span className="flex items-center gap-2">
-              <span className="t-caption tabular-nums" dir="ltr">{r.sent}/{r.sent + r.failed}</span>
-              <StatusPill status={r.failed > 0 ? 'risk' : (HEALTH_STATUS[r.state] ?? 'pending')} />
-            </span>
-          </li>
+          <CompactRow
+            key={r.platform}
+            testId={`tracking-${r.platform}`}
+            title={t(`platforms.${r.platform}`, { defaultValue: r.platform })}
+            tone={r.failed > 0 ? 'bad' : HEALTH_STATUS[r.state] === 'healthy' ? 'good' : 'warn'}
+            mark={t(`platforms.${r.platform}`, { defaultValue: r.platform })}
+            figure={`${r.sent}/${r.sent + r.failed}`}
+          />
         ))}
-      </ul>
+      </CompactList>
     </CardBody></Card>
   )
 }

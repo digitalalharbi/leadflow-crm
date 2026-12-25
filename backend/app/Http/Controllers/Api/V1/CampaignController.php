@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Analytics\SourceAttribution;
 use App\Domain\Campaigns\AdPlatform;
 use App\Domain\Campaigns\AdPlatformRegistry;
@@ -54,6 +55,9 @@ class CampaignController extends Controller
         return ApiResponse::success([
             'campaigns' => $rows,
             'totals' => $metrics->totals($rows),
+            // Campaigns read off the leads' own campaign name, for a workspace with no synced ad account: the same
+            // funnel rule, no spend (nothing here was bought through a connected account).
+            'derived' => empty($rows) ? $this->derivedFromLeads($request, $from, $to) : [],
             'currency' => $this->context->get()?->settings?->currency ?? 'SAR',
             'from' => $from->toDateString(),
             'to' => $to->toDateString(),
@@ -296,6 +300,29 @@ class CampaignController extends Controller
         }
 
         return ApiResponse::success($totals + ['errors' => $errors]);
+    }
+
+    /**
+     * @return list<array<string,mixed>>
+     */
+    private function derivedFromLeads(Request $request, $from, $to): array
+    {
+        // One grouped query for every campaign name (never one per row), with the funnel's own stage rules.
+        ['won' => $won, 'reservation' => $reservation, 'visit' => $visit, 'interested' => $interested, 'qualified' => $qualified] = LeadFunnel::stages();
+
+        return Lead::query()->visibleTo($request->user())->reorder()->whereBetween('leads.created_at', [$from, $to])
+            ->whereRaw("nullif(trim(coalesce(leads.campaign_name, '')), '') is not null")
+            ->selectRaw("trim(leads.campaign_name) as name, coalesce(nullif(leads.platform, ''), 'unknown') as platform,
+                count(*) as leads,
+                count(*) filter (where {$qualified}) as qualified,
+                count(*) filter (where {$interested}) as interested,
+                count(*) filter (where {$visit}) as visit,
+                count(*) filter (where {$reservation}) as reservation,
+                count(*) filter (where {$won}) as won")
+            ->groupByRaw("trim(leads.campaign_name), coalesce(nullif(leads.platform, ''), 'unknown')")
+            ->orderByDesc('leads')->limit(30)->get()
+            ->map(fn ($r) => ['name' => $r->name, 'platform' => $r->platform, 'leads' => (int) $r->leads, 'qualified' => (int) $r->qualified,
+                'interested' => (int) $r->interested, 'visit' => (int) $r->visit, 'reservation' => (int) $r->reservation, 'won' => (int) $r->won])->all();
     }
 
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable} */

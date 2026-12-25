@@ -43,7 +43,7 @@ export function NotificationsPage() {
     queryKey: ['notifications', 'centre', filters],
     queryFn: ({ pageParam }) => fetchNotificationPage(filters, pageParam),
     initialPageParam: 1,
-    getNextPageParam: (last) => (last.meta.has_more ? last.meta.page + 1 : undefined),
+    getNextPageParam: (last) => (last.meta?.has_more ? last.meta.page + 1 : undefined),
     enabled: tab === 'inbox',
   })
   const projects = useQuery(projectListQuery)

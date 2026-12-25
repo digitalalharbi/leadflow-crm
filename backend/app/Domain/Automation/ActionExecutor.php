@@ -615,7 +615,7 @@ class ActionExecutor
         }
 
         try {
-            $result = $this->delivery->deliver($lead, $channel, null, $kind, null, 'automation');
+            $result = $this->delivery->deliver($lead, $channel, null, $kind, null, 'automation', ($step = $action['idempotency_key'] ?? null) === null ? null : 'file:'.hash('sha256', implode(':', [$step, $lead->id, $channel, (string) $kind])));
         } catch (RuntimeException $e) {
             // The share stands (see FileDelivery). When there was nothing to
             // choose the message is a key, not a sentence.

@@ -32,6 +32,7 @@ Tried 2026-12-25: backend seeded (leadflow:seed-e2e + e2e platform owner), vite 
 
 ## Slice 5 (PR #640) — screenshot coverage and BoardGrid fill
 - After-only variants for the ten routes: 320, 768, dark 390, LTR 390 (tools/shots2.mjs, shots2-run.sh); company page at 1440 and 390; plan edit sheet and settings save-confirm sheet at 1440. No page-level sideways scroll in any shot (usage-768 and audit-768 crashed once under memory pressure, retried).
-- Not captured: the support end-session confirm (the e2e seed has no live support session), the module-removal confirm on the company page (needs a click path not scripted). Both are covered by vitest (`PlatformControlBoards`, `PlatformBoards`).
+- Interaction shots: support end-session confirm (the script starts a demo support session, reason marked as a test, through the API), module-removal confirm on a company with several people, company page folded and with the access fold open.
+- Company page: who-reaches-what and invoices fold (Fold), access cards show only the roles that reach each module, add-ons and modules are chips. The page is about 1800px tall instead of 4300px.
 - `BoardGrid fill` (wrap and grow) is used by the service grid and the access matrix so a short last row leaves no blank cell.
 - Status: IMPLEMENTED_NOT_VERIFIED. Playwright not run locally; E2E does not run on feature PRs.

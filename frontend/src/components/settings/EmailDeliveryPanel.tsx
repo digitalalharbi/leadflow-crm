@@ -3,7 +3,7 @@ import { Hint } from '@/components/boards/Hint'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, ChevronDown, FileText, Mail, RotateCcw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Badge, Button, Card, CardBody, CardHeader, EmptyState, PendingBlock } from '@/components/ui'
+import { BoardCard, BoardGrid, Button, Card, CardBody, CardHeader, EmptyState, MetricPill, PendingBlock } from '@/components/ui'
 import { StatusPill, type StatusKey } from '@/components/visual'
 import { retryDelivery, useEmailDeliveries, type DeliveryStatus } from '@/features/emailDeliveries'
 import { useApiError } from '@/hooks/useApiError'
@@ -49,19 +49,26 @@ export function EmailDeliveryPanel() {
           </div>
           <ul className="ms-auto flex flex-wrap gap-1.5" data-testid="mail-counts">
             {(['queued', 'sent', 'delivered', 'bounced', 'logged', 'failed'] as const).map((s) => (
-              <li key={s}><Badge tone={s === 'failed' && (data.counts.failed ?? 0) > 0 ? 'danger' : 'neutral'}>{t(`emailDelivery.status.${s}`)} · {data.counts[s] ?? 0}</Badge></li>
+              <li key={s}><MetricPill label={t(`emailDelivery.status.${s}`)} value={data.counts[s] ?? 0} tone={s === 'failed' && (data.counts.failed ?? 0) > 0 ? 'bad' : 'neutral'} /></li>
             ))}
           </ul>
         </div>
 
-        <ul className="grid gap-1.5 sm:grid-cols-2" data-testid="mail-providers">
+        <BoardGrid as="ul" fill min="14rem" testId="mail-providers">
           {data.providers.map((p) => (
-            <li key={p.key} data-testid={`mail-provider-${p.key}`} data-configured={p.configured} className={cn('flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-[0.875rem]', p.key === data.provider.key ? 'bg-[var(--brand-soft)]' : 'bg-[var(--color-surface-muted)]')}>
-              <span className="font-semibold">{t(`emailDelivery.provider.${p.key}`)}</span>
-              <span className="t-caption">{p.configured ? t('emailDelivery.configured') : p.requires.length ? t('emailDelivery.needs', { what: p.requires.join(', ') }) : ''}</span>
-            </li>
+            <BoardCard
+              key={p.key}
+              as="li"
+              testId={`mail-provider-${p.key}`}
+              attrs={{ 'data-configured': String(p.configured) }}
+              active={p.key === data.provider.key}
+              tone={p.configured ? 'good' : 'neutral'}
+              icon={Mail}
+              title={t(`emailDelivery.provider.${p.key}`)}
+              subtitle={p.configured ? t('emailDelivery.configured') : p.requires.length ? t('emailDelivery.needs', { what: p.requires.join(', ') }) : undefined}
+            />
           ))}
-        </ul>
+        </BoardGrid>
 
         {data.deliveries.length === 0 ? (
           <EmptyState icon={<FileText className="size-6" />} title={t('emailDelivery.emptyTitle')} body={t('emailDelivery.emptyBody')} />

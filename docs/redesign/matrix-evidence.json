@@ -1,39 +1,273 @@
 {
-  "/automation": {"pr": "#595 merged", "beforeAfter": "docs/redesign/automation-settings/before-automation-*.png / after-automation-*.png (390, 1440)", "interaction": "AutomationBoard.test.tsx (drill, change pills, chart chips, period)", "viewports": "390 و1440، فيض أفقي 0", "gaps": "محرر القاعدة بخطوات (#615)؛ لم تُشغَّل e2e محليًا"},
-  "/automation#history": {"pr": "#611 open", "beforeAfter": "docs/redesign/automation-settings/before-history-*.png / after-history-*.png (390, 1440)", "interaction": "ActionHistory.test.tsx (runStages، البطاقات، أزرار القرار)", "viewports": "390 و1440، فيض أفقي 0", "gaps": "بيانات اللقطات صفوف محلية للتجربة فقط"},
-  "/users": {"pr": "#608 open", "beforeAfter": "docs/redesign/automation-settings/before-users-*.png / after-users-*.png (390, 1440)", "interaction": "TeamBoard.test.tsx (الدعوات)", "viewports": "390 و1440، فيض أفقي 0", "gaps": "لا لقطة لنموذج المستخدم (Sheet) نفسه"},
-  "/settings/profile": {"pr": "#612 open", "beforeAfter": "docs/redesign/automation-settings/before-profile-*.png / after-profile-*.png (390, 1440)", "interaction": "ProfileHero.test.tsx", "viewports": "390 و1440، فيض أفقي 0", "gaps": "بطاقات التنبيهات والأمان لم تُعد بناءها"},
-  "/connect/authorize": {"pr": "#613 open", "interaction": "ConnectAssistant.test.tsx", "gaps": "لا لقطات قبل/بعد: تحتاج عميل OAuth حقيقيًا"},
-  "/agents": {"pr": "#616 open", "interaction": "agents.spec.ts معرّفاتها محفوظة (لم تُشغَّل محليًا)", "gaps": "لا لقطات قبل/بعد بعد"},
-  "/access#roles": {"pr": "#618 open", "interaction": "RoleCard.test.tsx", "gaps": "لا لقطات قبل/بعد بعد"},
-  "/login": {"pr": "#641 open", "beforeAfter": "لا لقطات لهذه الشريحة", "interaction": "Login.test.tsx (اختيار مساحة العمل بشارة الدور)", "viewports": "لم يُمسح", "gaps": "الصفحة على AuthShell المشترك؛ خطوة اختيار المساحة فقط أُعيد بناؤها"},
-  "/l/:token": {"pr": "—", "beforeAfter": "—", "interaction": "LeadPage.test.tsx", "viewports": "—", "gaps": "مستقلة عن المكتبة عمدًا: صفحة هبوط بعلامة المستأجر وتصميمه (designVars)، لا تُوحَّد بصريًا مع التطبيق"},
-  "/dashboard": {"pr": "#623, #632, #633 merged", "beforeAfter": "docs/redesign/workspace/after-home-*.png, docs/redesign/workspace/dark-home-*.png (320/390/768/1440 dark LTR)", "interaction": "InsightCards.test, RecommendationCards.test, NowBoard.test", "viewports": "320/390/768/1440، فيض أفقي 0 (بعد إصلاح شريط خطوات الإعداد)", "gaps": "فحص 320 بعد دمج #641 معلّق على دمجه؛ IMPLEMENTED_NOT_VERIFIED", "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)"},
-  "/readiness": {"pr": "#623 merged", "beforeAfter": "docs/redesign/workspace/dark-readiness-320/390/768/1440.png", "interaction": "filter chips (Readiness)", "viewports": "320/390/768/1440، فيض أفقي 0", "gaps": "لا لقطة قبل/بعد مقترنة؛ IMPLEMENTED_NOT_VERIFIED", "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)"},
-  "/projects": {"pr": "#623, #625 merged", "beforeAfter": "docs/redesign/workspace/before-/after-projects-*.png", "interaction": "Projects.test", "viewports": "390/1440", "gaps": "IMPLEMENTED_NOT_VERIFIED", "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)", "states": "M4States.test.tsx (تحميل/فراغ/خطأ/رقم من تسع خانات للشركاء والمشاريع والشركات)"},
-  "/projects/:id": {"pr": "#625, #633, #641-free slice f", "beforeAfter": "docs/redesign/workspace/t-tab-<overview|leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations>-320/390/768/1440.png, f-pj-dev-* (داكن LTR)", "interaction": "ProjectWorkspace.test, ProjectDevelopment.test, ProjectLeadSources.test", "viewports": "320/390/768/1440 للتطوير، فيض أفقي 0", "gaps": "كل التبويبات الـ13 على بطاقات مشتركة ولقطاتها 320/390/768/1440؛ لا لقطات «قبل» مقترنة؛ IMPLEMENTED_NOT_VERIFIED", "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)", "contracts": "«التعاقدات» ليست شاشة: لا مسار في الراوتر ولا في المواصفة؛ 'عقد' فئة ملف داخل تبويب الملفات فقط"},
-  "/companies": {"pr": "#623 merged", "beforeAfter": "docs/redesign/workspace/after-companies-*.png", "interaction": "Companies.test", "viewports": "390/1440", "gaps": "لا مسار /companies/:id لمساحة العمل؛ /platform/companies/:id تابع لـM1/M2", "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)", "states": "M4States.test.tsx (تحميل/فراغ/خطأ/رقم من تسع خانات للشركاء والمشاريع والشركات)"},
-  "/campaigns": {"pr": "#625, #633, #610 (reports lane)", "beforeAfter": "docs/redesign/workspace/after-ops-*, final-ops-*, final-revenue-* (390/1440)", "interaction": "CampaignPanels.test, RevenuePanel chips on OptionChips", "viewports": "390/1440 (+320/768 داكن للعمليات)", "gaps": "لقطة «قبل» للعمليات غير ممكنة: الجدول القديم يُعطّل كروم الآلي", "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)"},
-  "/campaigns/:id": {"pr": "#610, #633", "beforeAfter": "docs/redesign/workspace/t-campaign-detail-320/390/768/1440.png (داكن LTR، حملة تجريبية مُعلَّمة من seed-e2e --with-workspace)", "interaction": "CampaignFeedback.test (AdCard verdict)", "viewports": "320/390/768/1440، فيض أفقي 0", "gaps": "فيض أفقي عند 320/390 من شريط الإجراءات أُصلح (flex-wrap)؛ IMPLEMENTED_NOT_VERIFIED", "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)"},
-  "/creatives": {"pr": "#625 merged", "beforeAfter": "docs/redesign/workspace/dark-creatives-320/390/768/1440.png", "interaction": "Creatives.test", "viewports": "320/390/768/1440، فيض أفقي 0", "gaps": "IMPLEMENTED_NOT_VERIFIED", "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)"},
-  "/partners": {"pr": "#625 merged, slice f (seed)", "beforeAfter": "docs/redesign/workspace/f-partners-390/1440.png (داكن LTR، بيانات تجريبية مُعلَّمة)", "interaction": "Partners.test, E2EWorkspaceSeederTest", "viewports": "390/1440، فيض أفقي 0", "gaps": "IMPLEMENTED_NOT_VERIFIED", "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)", "states": "M4States.test.tsx (تحميل/فراغ/خطأ/رقم من تسع خانات للشركاء والمشاريع والشركات)"},
-  "/my-day": {"pr": "—", "owner": "مسار المبيعات (radical-sales)", "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)", "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"},
-  "/work": {"pr": "—", "owner": "مسار المبيعات (radical-sales)", "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)", "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"},
-  "/data-quality": {"pr": "—", "owner": "مسار المبيعات (radical-sales)", "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)", "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"},
-  "/leads": {"pr": "—", "owner": "مسار المبيعات (radical-sales)", "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)", "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"},
-  "/leads/:id": {"pr": "—", "owner": "مسار المبيعات (radical-sales)", "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)", "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"},
-  "/pipeline": {"pr": "—", "owner": "مسار المبيعات (radical-sales)", "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)", "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"},
-  "/tasks": {"pr": "—", "owner": "مسار المبيعات (radical-sales)", "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)", "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"},
-  "/follow-ups": {"pr": "—", "owner": "مسار المبيعات (radical-sales)", "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)", "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"},
-  "/visits": {"pr": "—", "owner": "مسار المبيعات (radical-sales)", "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)", "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"},
-  "/tracking": {"pr": "—", "owner": "مسار الأدمن والتكاملات M1", "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)", "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"},
-  "/tracking/forms/:id": {"pr": "—", "owner": "مسار الأدمن والتكاملات M1", "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)", "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"},
-  "/audit": {"pr": "—", "owner": "مسار الأدمن والتكاملات M1", "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)", "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"},
-  "/integrations": {"pr": "—", "owner": "مسار الأدمن والتكاملات M1", "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)", "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"},
-  "/access": {"pr": "—", "owner": "مسار الأدمن والتكاملات M1", "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)", "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"},
-  "/settings": {"pr": "—", "owner": "مسار الأدمن والتكاملات M1", "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)", "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"},
-  "/inbox": {"pr": "—", "owner": "مسار الاتصالات M6", "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)", "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"},
-  "/emails": {"pr": "—", "owner": "مسار الاتصالات M6", "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)", "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"},
-  "/notifications": {"pr": "—", "owner": "مسار الاتصالات M6", "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)", "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"},
-  "/reports": {"pr": "—", "owner": "مسار التقارير", "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)", "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"}
+  "/automation": {
+    "pr": "#595 merged",
+    "beforeAfter": "docs/redesign/automation-settings/before-automation-*.png / after-automation-*.png (390, 1440)",
+    "interaction": "AutomationBoard.test.tsx (drill, change pills, chart chips, period)",
+    "viewports": "390 و1440، فيض أفقي 0",
+    "gaps": "محرر القاعدة بخطوات (#615)؛ لم تُشغَّل e2e محليًا"
+  },
+  "/automation#history": {
+    "pr": "#611 open",
+    "beforeAfter": "docs/redesign/automation-settings/before-history-*.png / after-history-*.png (390, 1440)",
+    "interaction": "ActionHistory.test.tsx (runStages، البطاقات، أزرار القرار)",
+    "viewports": "390 و1440، فيض أفقي 0",
+    "gaps": "بيانات اللقطات صفوف محلية للتجربة فقط"
+  },
+  "/users": {
+    "pr": "#608 open",
+    "beforeAfter": "docs/redesign/automation-settings/before-users-*.png / after-users-*.png (390, 1440)",
+    "interaction": "TeamBoard.test.tsx (الدعوات)",
+    "viewports": "390 و1440، فيض أفقي 0",
+    "gaps": "لا لقطة لنموذج المستخدم (Sheet) نفسه"
+  },
+  "/settings/profile": {
+    "pr": "#612 open",
+    "beforeAfter": "docs/redesign/automation-settings/before-profile-*.png / after-profile-*.png (390, 1440)",
+    "interaction": "ProfileHero.test.tsx",
+    "viewports": "390 و1440، فيض أفقي 0",
+    "gaps": "بطاقات التنبيهات والأمان لم تُعد بناءها"
+  },
+  "/connect/authorize": {
+    "pr": "#613 open",
+    "interaction": "ConnectAssistant.test.tsx",
+    "gaps": "لا لقطات قبل/بعد: تحتاج عميل OAuth حقيقيًا"
+  },
+  "/agents": {
+    "pr": "#616 open",
+    "interaction": "agents.spec.ts معرّفاتها محفوظة (لم تُشغَّل محليًا)",
+    "gaps": "لا لقطات قبل/بعد بعد"
+  },
+  "/access#roles": {
+    "pr": "#618 open",
+    "interaction": "RoleCard.test.tsx",
+    "gaps": "لا لقطات قبل/بعد بعد"
+  },
+  "/login": {
+    "pr": "#641 open",
+    "beforeAfter": "لا لقطات لهذه الشريحة",
+    "interaction": "Login.test.tsx (اختيار مساحة العمل بشارة الدور)",
+    "viewports": "لم يُمسح",
+    "gaps": "الصفحة على AuthShell المشترك؛ خطوة اختيار المساحة فقط أُعيد بناؤها"
+  },
+  "/l/:token": {
+    "pr": "—",
+    "beforeAfter": "—",
+    "interaction": "LeadPage.test.tsx",
+    "viewports": "—",
+    "gaps": "مستقلة عن المكتبة عمدًا: صفحة هبوط بعلامة المستأجر وتصميمه (designVars)، لا تُوحَّد بصريًا مع التطبيق"
+  },
+  "/work": {
+    "pr": "—",
+    "beforeAfter": "docs/redesign/sales/before-work-* / after-work-*",
+    "interaction": "Work.test.tsx (بطاقة القرار وبطاقات الصف)",
+    "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0",
+    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA",
+    "owner": "مسار المبيعات (radical-sales)",
+    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)"
+  },
+  "/leads/:id": {
+    "pr": "—",
+    "beforeAfter": "docs/redesign/sales/before-lead-detail-* / after-lead-detail-*, after-lead-tall-1440-rtl.png",
+    "interaction": "LeadWorkBoard.test.tsx, LeadNotesBoard.test.tsx",
+    "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0",
+    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA",
+    "owner": "مسار المبيعات (radical-sales)",
+    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)"
+  },
+  "/my-day": {
+    "pr": "—",
+    "beforeAfter": "docs/redesign/sales/after-my_day-*",
+    "interaction": "MyDay.test.tsx",
+    "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0",
+    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA",
+    "owner": "مسار المبيعات (radical-sales)",
+    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)"
+  },
+  "/tasks": {
+    "pr": "—",
+    "beforeAfter": "docs/redesign/sales/after-tasks-*",
+    "interaction": "TasksBoard.test.tsx",
+    "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0",
+    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA",
+    "owner": "مسار المبيعات (radical-sales)",
+    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)"
+  },
+  "/visits": {
+    "pr": "—",
+    "beforeAfter": "docs/redesign/sales/after-visits-*",
+    "interaction": "VisitsBoard",
+    "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0",
+    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA",
+    "owner": "مسار المبيعات (radical-sales)",
+    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)"
+  },
+  "/follow-ups": {
+    "pr": "—",
+    "beforeAfter": "docs/redesign/sales/after-follow_ups-*",
+    "interaction": "—",
+    "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0",
+    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA",
+    "owner": "مسار المبيعات (radical-sales)",
+    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)"
+  },
+  "/pipeline": {
+    "pr": "—",
+    "beforeAfter": "docs/redesign/sales/after-pipeline-*",
+    "interaction": "—",
+    "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0",
+    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA",
+    "owner": "مسار المبيعات (radical-sales)",
+    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)"
+  },
+  "/leads": {
+    "pr": "—",
+    "beforeAfter": "docs/redesign/sales/after-leads-*",
+    "interaction": "LeadsBoard",
+    "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0",
+    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA",
+    "owner": "مسار المبيعات (radical-sales)",
+    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)"
+  },
+  "/dashboard": {
+    "pr": "#623, #632, #633 merged",
+    "beforeAfter": "docs/redesign/workspace/after-home-*.png, docs/redesign/workspace/dark-home-*.png (320/390/768/1440 dark LTR)",
+    "interaction": "InsightCards.test, RecommendationCards.test, NowBoard.test",
+    "viewports": "320/390/768/1440، فيض أفقي 0 (بعد إصلاح شريط خطوات الإعداد)",
+    "gaps": "فحص 320 بعد دمج #641 معلّق على دمجه؛ IMPLEMENTED_NOT_VERIFIED",
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)"
+  },
+  "/readiness": {
+    "pr": "#623 merged",
+    "beforeAfter": "docs/redesign/workspace/dark-readiness-320/390/768/1440.png",
+    "interaction": "filter chips (Readiness)",
+    "viewports": "320/390/768/1440، فيض أفقي 0",
+    "gaps": "لا لقطة قبل/بعد مقترنة؛ IMPLEMENTED_NOT_VERIFIED",
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)"
+  },
+  "/projects": {
+    "pr": "#623, #625 merged",
+    "beforeAfter": "docs/redesign/workspace/before-/after-projects-*.png",
+    "interaction": "Projects.test",
+    "viewports": "390/1440",
+    "gaps": "IMPLEMENTED_NOT_VERIFIED",
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)",
+    "states": "M4States.test.tsx (تحميل/فراغ/خطأ/رقم من تسع خانات للشركاء والمشاريع والشركات)"
+  },
+  "/projects/:id": {
+    "pr": "#625, #633, #641-free slice f",
+    "beforeAfter": "docs/redesign/workspace/t-tab-<overview|leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations>-320/390/768/1440.png, f-pj-dev-* (داكن LTR)",
+    "interaction": "ProjectWorkspace.test, ProjectDevelopment.test, ProjectLeadSources.test",
+    "viewports": "320/390/768/1440 للتطوير، فيض أفقي 0",
+    "gaps": "كل التبويبات الـ13 على بطاقات مشتركة ولقطاتها 320/390/768/1440؛ لا لقطات «قبل» مقترنة؛ IMPLEMENTED_NOT_VERIFIED",
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)",
+    "contracts": "«التعاقدات» ليست شاشة: لا مسار في الراوتر ولا في المواصفة؛ 'عقد' فئة ملف داخل تبويب الملفات فقط"
+  },
+  "/companies": {
+    "pr": "#623 merged",
+    "beforeAfter": "docs/redesign/workspace/after-companies-*.png",
+    "interaction": "Companies.test",
+    "viewports": "390/1440",
+    "gaps": "لا مسار /companies/:id لمساحة العمل؛ /platform/companies/:id تابع لـM1/M2",
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)",
+    "states": "M4States.test.tsx (تحميل/فراغ/خطأ/رقم من تسع خانات للشركاء والمشاريع والشركات)"
+  },
+  "/campaigns": {
+    "pr": "#625, #633, #610 (reports lane)",
+    "beforeAfter": "docs/redesign/workspace/after-ops-*, final-ops-*, final-revenue-* (390/1440)",
+    "interaction": "CampaignPanels.test, RevenuePanel chips on OptionChips",
+    "viewports": "390/1440 (+320/768 داكن للعمليات)",
+    "gaps": "لقطة «قبل» للعمليات غير ممكنة: الجدول القديم يُعطّل كروم الآلي",
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)"
+  },
+  "/campaigns/:id": {
+    "pr": "#610, #633",
+    "beforeAfter": "docs/redesign/workspace/t-campaign-detail-320/390/768/1440.png (داكن LTR، حملة تجريبية مُعلَّمة من seed-e2e --with-workspace)",
+    "interaction": "CampaignFeedback.test (AdCard verdict)",
+    "viewports": "320/390/768/1440، فيض أفقي 0",
+    "gaps": "فيض أفقي عند 320/390 من شريط الإجراءات أُصلح (flex-wrap)؛ IMPLEMENTED_NOT_VERIFIED",
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)"
+  },
+  "/creatives": {
+    "pr": "#625 merged",
+    "beforeAfter": "docs/redesign/workspace/dark-creatives-320/390/768/1440.png",
+    "interaction": "Creatives.test",
+    "viewports": "320/390/768/1440، فيض أفقي 0",
+    "gaps": "IMPLEMENTED_NOT_VERIFIED",
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)"
+  },
+  "/partners": {
+    "pr": "#625 merged, slice f (seed)",
+    "beforeAfter": "docs/redesign/workspace/f-partners-390/1440.png (داكن LTR، بيانات تجريبية مُعلَّمة)",
+    "interaction": "Partners.test, E2EWorkspaceSeederTest",
+    "viewports": "390/1440، فيض أفقي 0",
+    "gaps": "IMPLEMENTED_NOT_VERIFIED",
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)",
+    "states": "M4States.test.tsx (تحميل/فراغ/خطأ/رقم من تسع خانات للشركاء والمشاريع والشركات)"
+  },
+  "/data-quality": {
+    "pr": "—",
+    "owner": "مسار المبيعات (radical-sales)",
+    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
+    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
+  },
+  "/tracking": {
+    "pr": "—",
+    "owner": "مسار الأدمن والتكاملات M1",
+    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
+    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
+  },
+  "/tracking/forms/:id": {
+    "pr": "—",
+    "owner": "مسار الأدمن والتكاملات M1",
+    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
+    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
+  },
+  "/audit": {
+    "pr": "—",
+    "owner": "مسار الأدمن والتكاملات M1",
+    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
+    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
+  },
+  "/integrations": {
+    "pr": "—",
+    "owner": "مسار الأدمن والتكاملات M1",
+    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
+    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
+  },
+  "/access": {
+    "pr": "—",
+    "owner": "مسار الأدمن والتكاملات M1",
+    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
+    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
+  },
+  "/settings": {
+    "pr": "—",
+    "owner": "مسار الأدمن والتكاملات M1",
+    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
+    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
+  },
+  "/inbox": {
+    "pr": "—",
+    "owner": "مسار الاتصالات M6",
+    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
+    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
+  },
+  "/emails": {
+    "pr": "—",
+    "owner": "مسار الاتصالات M6",
+    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
+    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
+  },
+  "/notifications": {
+    "pr": "—",
+    "owner": "مسار الاتصالات M6",
+    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
+    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
+  },
+  "/reports": {
+    "pr": "—",
+    "owner": "مسار التقارير",
+    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
+    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
+  }
 }

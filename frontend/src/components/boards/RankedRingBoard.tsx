@@ -82,7 +82,7 @@ export function RankedRingBoard({ rows, metrics, initialMetric, limit = 8, class
             ))}
           </svg>
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-            <span className="max-w-[5rem] truncate text-[0.75rem] text-[var(--color-ink-muted)]" title={current.label}>{current.label}</span>
+            <span className="pointer-events-auto line-clamp-2 max-w-[5.5rem] break-words text-[0.75rem] leading-tight text-[var(--color-ink-muted)]" title={current.label}>{current.label}</span>
             <span className="max-w-[5.5rem] truncate text-[1.125rem] font-bold tabular-nums" dir="ltr" data-testid="ranked-total">{additive && total > 0 ? current.format(total) : '—'}</span>
           </div>
         </div>

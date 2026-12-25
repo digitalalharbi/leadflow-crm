@@ -67,6 +67,37 @@ class IntegrationHub
     }
 
     /**
+     * The board's one answer, counted here from every channel of the workspace so no screen recounts a page of them: how many are
+     * connected, how many really receive, how many wait for the platform's keys (one shared state, never one per channel), the
+     * rows that need a person (failing, reconnect, expiring) worst first, and the readiness share, which is null while nothing is
+     * connected: a service nobody linked has no readiness, so no "0%" is ever drawn for it.
+     *
+     * @param  array<int,array<string,mixed>>  $channels
+     * @return array<string,mixed>
+     */
+    public function command(array $channels, int $days = 30): array
+    {
+        $connected = array_values(array_filter($channels, fn ($c) => ($c['status'] ?? null) === 'connected' || (($c['status'] ?? null) === null && ($c['tone'] ?? null) === 'ok')));
+        $receiving = array_values(array_filter($connected, fn ($c) => ($c['rows_in'] ?? 0) > 0 && ($c['failed'] ?? 0) === 0));
+        $waiting = array_values(array_filter($channels, fn ($c) => ($c['status'] ?? null) === 'awaiting_credentials' || (($c['oauth_available'] ?? null) === false && ($c['status'] ?? null) !== 'connected')));
+        $rank = ['failing' => 0, 'reconnect' => 1, 'backing_off' => 2, 'expiring' => 3];
+        $issues = array_values(array_filter($channels, fn ($c) => isset($rank[$c['status'] ?? '']) || ($c['failed'] ?? 0) > 0));
+        usort($issues, fn ($a, $b) => [$rank[$a['status'] ?? ''] ?? 9, -($a['failed'] ?? 0)] <=> [$rank[$b['status'] ?? ''] ?? 9, -($b['failed'] ?? 0)]);
+
+        return [
+            'total' => count($channels),
+            'connected' => count($connected),
+            'receiving' => count($receiving),
+            'readiness' => $connected === [] ? null : (int) round(count($receiving) / count($connected) * 100),
+            'waiting_owner' => count($waiting),
+            'waiting_owner_keys' => array_column($waiting, 'key'),
+            'issues' => array_map(fn ($c) => ['key' => $c['key'], 'status' => $c['status'] ?? null, 'failed' => (int) ($c['failed'] ?? 0)], array_slice($issues, 0, 5)),
+            'issues_total' => count($issues),
+            'received' => $connected === [] ? null : $this->summary($days)['received'],
+        ];
+    }
+
+    /**
      * What one project received through each channel in the period: leads by provider, over the same window as the header. A project of
      * another workspace is not found (the model is tenant-scoped), so nothing of it is ever counted.
      *

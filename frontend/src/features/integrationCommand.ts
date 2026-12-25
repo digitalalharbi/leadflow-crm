@@ -110,12 +110,15 @@ export interface CommandSummary {
   failed: number
   unmapped: number
   attention: number
+  /** Channels waiting for the owner's platform keys: ONE shared state, counted by the server (null on an older server). */
+  waitingOwner: number | null
 }
 
 export function summarize(
   channels: HubChannel[],
   hub: { received: number | null; lastReceivedAt: string | null },
   unmapped: number,
+  waitingOwner: number | null = null,
 ): CommandSummary {
   const connected = channels.filter((c) => channelState(c) === 'connected')
   const receiving = channels.filter(isReceiving)
@@ -132,6 +135,7 @@ export function summarize(
     failed,
     unmapped,
     attention: failed + unmapped,
+    waitingOwner,
   }
 }
 

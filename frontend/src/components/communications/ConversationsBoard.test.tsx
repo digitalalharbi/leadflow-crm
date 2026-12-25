@@ -10,7 +10,7 @@ import * as api from '@/lib/api'
 vi.mock('@/lib/api', () => ({
   apiGet: vi.fn((path: string) => Promise.resolve(path === '/communications/channels'
     ? { rules: { whatsapp_window_hours: 24, template_only_outside_window: true, opt_out_respected: true, per_lead_per_minute: 10, quiet_hours: { enabled: false, start: null, end: null } } }
-    : { show: { all: 1, awaiting: 1, unread: 0 }, where: { open: 1, snoozed: 0, closed: 0 }, channel: { all: 1, whatsapp: 0, email: 1 }, who: { all: 1, mine: 0, unassigned: 1 } })),
+    : { show: { all: 1, awaiting: 1, late: 0, unread: 0 }, where: { open: 1, snoozed: 0, closed: 0 }, channel: { all: 1, whatsapp: 0, email: 1 }, who: { all: 1, mine: 0, unassigned: 1 } })),
   apiPost: vi.fn().mockResolvedValue({}),
   apiGetPaginated: vi.fn().mockResolvedValue({
     data: [{ lead: { id: 'l1', full_name: 'عميل' }, owner: null, owner_id: null, stage: 'new', qualification: null, unread: false, snoozed_until: null, closed: false, channel: 'email', direction: 'inbound', awaiting_reply: true, sla: null, preview: 'مرحبا', at: null }],

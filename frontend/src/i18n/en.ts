@@ -4148,6 +4148,7 @@ export default {
     },
     title: 'Inbox',
     show_awaiting: 'Waiting for us',
+    show_late: 'We are late',
     show_all: 'All',
     channel_all: 'All channels',
     channel_whatsapp: 'WhatsApp',

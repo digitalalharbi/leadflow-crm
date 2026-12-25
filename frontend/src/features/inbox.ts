@@ -61,7 +61,7 @@ export interface InboxItem {
   at: string | null
 }
 
-export type ShowKey = 'awaiting' | 'unread' | 'all'
+export type ShowKey = 'awaiting' | 'late' | 'unread' | 'all'
 export type WhereKey = 'open' | 'snoozed' | 'closed'
 export type ChannelKey = 'all' | InboxChannel
 export type WhoKey = 'all' | 'mine' | 'unassigned'
@@ -80,6 +80,7 @@ export interface InboxCounts {
 export function inboxParams(s: InboxSelection) {
   return {
     awaiting: s.show === 'awaiting' ? 1 : undefined,
+    late: s.show === 'late' ? 1 : undefined,
     unread: s.show === 'unread' ? 1 : undefined,
     state: s.where === 'open' ? undefined : s.where,
     channel: s.channel === 'all' ? undefined : s.channel,

@@ -4457,6 +4457,7 @@ export default {
     },
     title: 'صندوق الرسائل',
     show_awaiting: 'بانتظار ردّنا',
+    show_late: 'تأخرنا عليهم',
     show_all: 'الكل',
     channel_all: 'كل القنوات',
     channel_whatsapp: 'واتساب',

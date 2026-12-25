@@ -17,7 +17,7 @@ import { Button, EmptyState, ErrorState, Input, Pagination, SkeletonTable } from
 import type { PaginationMeta } from '@/types/api'
 import { cn } from '@/lib/cn'
 
-const SHOW: ShowKey[] = ['awaiting', 'unread', 'all']
+const SHOW: ShowKey[] = ['awaiting', 'late', 'unread', 'all']
 const WHERE: WhereKey[] = ['open', 'snoozed', 'closed']
 const CHANNELS: ChannelKey[] = ['all', 'whatsapp', 'email']
 const WHO: WhoKey[] = ['all', 'mine', 'unassigned']

@@ -65,7 +65,7 @@ export function OnboardingChecklist() {
             key={step.key}
             to={step.where}
             data-testid={`onboarding-step-${step.key}`}
-            className="flex items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-1.5 text-[0.875rem] text-[var(--color-ink-muted)] transition-colors hover:border-[var(--brand)] hover:text-[var(--brand)]"
+            className="flex min-w-0 max-w-full items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-1.5 text-[0.875rem] text-[var(--color-ink-muted)] transition-colors hover:border-[var(--brand)] hover:text-[var(--brand)]"
           >
             <Circle className="size-3.5 shrink-0" aria-hidden />
             {t(`onboarding.step.${step.key}`)}

@@ -234,22 +234,28 @@
     "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
   },
   "/inbox": {
-    "pr": "—",
+    "pr": "#591 #624 #629 #631 #635 #656 (مدموجة في develop عدا #656)",
     "owner": "مسار الاتصالات M6",
-    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
-    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
+    "beforeAfter": "docs/redesign/radical-messaging/before-inbox-*.png / after-*.png / final-*.png / m6c-*.png / stress-*.png",
+    "interaction": "ConversationsBoard.test.tsx (قراءة الاختيار من العنوان، تقسيم الصفحة، الفترة والمشروع والمسؤول)، ContactTimeline.test.tsx، ContextPanel.test.tsx، sendState.test.ts؛ InboxLateChipTest (العدّاد = القائمة، عزل المستأجر)",
+    "viewports": "مقاس: 320/390/768/1440 فاتح؛ 390/1440 داكن؛ LTR مسح للوارد (390/1440)؛ حالات الفراغ والخطأ والتحميل 320/390 فاتح وداكن؛ فيض أفقي 0، لا عنصر أقل من 24px، لا قص بلا title (بيانات كثيفة: 2500 محادثة، 1719 إشعارًا غير مقروء)",
+    "gaps": "لا E2E محلية؛ لا تحقق حي بجلسة حقيقية؛ بيانات المسح مساحة اختبار؛ عدم وجود WSLA/Meta حقيقي (لا مرسل وهمي)"
   },
   "/emails": {
-    "pr": "—",
+    "pr": "#627 #634 #637 (مدموجة)",
     "owner": "مسار الاتصالات M6",
-    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
-    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
+    "beforeAfter": "docs/redesign/radical-messaging/before-emails-*.png / after-*.png / after3-*.png / stress-*",
+    "interaction": "MailboxStatus.test.tsx، CampaignSteps.test.tsx، WhatsappTemplateGallery.test.tsx، WhatsappCentre.test.tsx؛ CampaignFollowUpStepsTest (مسودات فقط، الموافقة بشرية)",
+    "viewports": "مقاس: 320/390/768/1440 فاتح؛ 390/1440 داكن؛ LTR مسح للوارد (390/1440)؛ حالات الفراغ والخطأ والتحميل 320/390 فاتح وداكن؛ فيض أفقي 0، لا عنصر أقل من 24px، لا قص بلا title (بيانات كثيفة: 2500 محادثة، 1719 إشعارًا غير مقروء)",
+    "gaps": "لا إرسال حقيقي ولا مزوّد بريد حقيقي؛ لا تحقق حي"
   },
   "/notifications": {
-    "pr": "—",
+    "pr": "#628 #631 #656",
     "owner": "مسار الاتصالات M6",
-    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
-    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
+    "beforeAfter": "docs/redesign/radical-messaging/after3-notifications-*.png / stress-light-notifications-390.png / state-*-notifications-*",
+    "interaction": "NotificationChannels.test.tsx؛ NotificationCentreTest (فلتر المشروع، معرّف غريب لا يرجع شيئًا)",
+    "viewports": "مقاس: 320/390/768/1440 فاتح؛ 390/1440 داكن؛ LTR مسح للوارد (390/1440)؛ حالات الفراغ والخطأ والتحميل 320/390 فاتح وداكن؛ فيض أفقي 0، لا عنصر أقل من 24px، لا قص بلا title (بيانات كثيفة: 2500 محادثة، 1719 إشعارًا غير مقروء)",
+    "gaps": "فلتر المشروع يمرّ عبر lead_id في بيانات التنبيه؛ تنبيهات بلا lead لا تظهر عند اختيار مشروع (متعمد)؛ لا تحقق حي"
   },
   "/reports": {
     "pr": "—",

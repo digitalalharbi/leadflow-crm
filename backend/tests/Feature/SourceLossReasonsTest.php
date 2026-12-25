@@ -64,6 +64,8 @@ class SourceLossReasonsTest extends TestCase
 
         $this->assertCount(1, $rows);
         $this->assertSame(3, $rows[0]['leads']);
+        $this->assertSame('snapchat', $rows[0]['family']);
+        $this->assertEqualsCanonicalizing(['snap', 'snapchat'], $rows[0]['values']);
         $this->assertSame(2, $rows[0]['lost']);
         $this->assertSame([['price', 2]], collect($rows[0]['lost_reasons'])->map(fn ($r) => [$r['key'], $r['count']])->all());
     }

@@ -65,7 +65,7 @@ class SourceAttribution
                 ->groupBy('reason')->map(fn ($g) => (object) ['reason' => $g->first()->reason, 'label' => $g->max('label'), 'total' => $g->sum('total')])
                 ->sortByDesc('total')->values();
 
-            return ['source' => $source, 'values' => $values] + $steps + ['revenue' => $revenue, 'lost' => (int) $reasons->sum('total'),
+            return ['source' => $source, 'family' => $family, 'values' => $values] + $steps + ['revenue' => $revenue, 'lost' => (int) $reasons->sum('total'),
                 'lost_reasons' => $reasons->take(3)->map(fn ($r) => ['key' => $r->reason, 'label' => $r->label, 'count' => (int) $r->total])->all()];
         })->sortByDesc('leads')->values()->all();
 

@@ -54,7 +54,7 @@
     {
       "id": "automation",
       "name": "الأتمتة",
-      "owner": "M7",
+      "owner": "M9",
       "spec": "automation.spec.ts",
       "real": false,
       "kind": "لم تُصنَّف رحلة بعد",

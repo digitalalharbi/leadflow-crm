@@ -1,0 +1,69 @@
+import { useQuery } from '@tanstack/react-query'
+import { CalendarClock, History, Hourglass, Lightbulb } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { Card, CompactList, CompactRow } from '@/components/ui'
+import { fetchLeadWorkspace, type WorkspaceAction } from '@/features/workspace360'
+import { formatDate } from '@/lib/format'
+
+/**
+ * The customer in one card: how long they have been in this stage (and whether that is stuck), why it is late,
+ * the last things done, what is coming and the one thing to do next with its reason. Everything comes from the
+ * server's `/workspace` read, so it cannot disagree with the lists it summarises.
+ */
+export function LeadWorkspaceCard({ leadId, version }: { leadId: string; version?: number }) {
+  const { t } = useTranslation()
+  const { data } = useQuery({ queryKey: ['lead-workspace', leadId, version], queryFn: () => fetchLeadWorkspace(leadId) })
+
+  if (!data) return null
+
+  const { stage, delay, next_action: next } = data
+  const closed = stage.status === 'won' || stage.status === 'lost'
+
+  return (
+    <Card className="mb-3" data-testid="lead-workspace">
+      <div className="flex flex-wrap items-center gap-1.5 px-3 pt-3">
+        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-chrome-fill)] px-2.5 py-0.5 text-[0.8125rem] font-medium" data-testid="workspace-dwell" title={t('workspace360.dwellTitle')}>
+          <Hourglass className="size-3.5" aria-hidden />
+          {closed ? t(`status.${stage.status}`) : t('workspace360.dwell', { count: stage.dwell_days, stage: t(`status.${stage.status}`) })}
+        </span>
+        {stage.stalled && !closed && <span className="rounded-full bg-[var(--color-status-lost-soft,#fee2e2)] px-2.5 py-0.5 text-[0.8125rem] font-semibold text-[var(--color-status-lost)]" data-testid="workspace-stalled">{t('workspace360.stalled')}</span>}
+        {delay && !closed && <span className="rounded-full bg-[var(--color-chrome-fill)] px-2.5 py-0.5 text-[0.8125rem] font-medium" data-testid="workspace-delay" title={t('workspace360.delayTitle')}>{delay.label}</span>}
+        {data.opportunity.is_opportunity && <span className="rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-[0.8125rem] font-semibold text-[var(--brand)]" data-testid="workspace-opportunity">{t('workspace360.opportunity')}</span>}
+      </div>
+
+      {!closed && next.action !== 'none' && (
+        <div className="mx-3 mt-2 flex min-w-0 items-start gap-2 rounded-[var(--radius-control)] bg-[var(--brand-soft)] px-3 py-2" data-testid="workspace-next" data-urgency={next.urgency}>
+          <Lightbulb className="mt-0.5 size-4 shrink-0 text-[var(--brand)]" aria-hidden />
+          <span className="min-w-0 text-[0.875rem]">
+            <b className="block truncate" title={next.action}>{t(`workspace360.action.${next.action}`, { defaultValue: next.action })}</b>
+            <span className="block text-[var(--color-ink-muted)]" data-testid="workspace-next-reason">{next.reason}</span>
+          </span>
+        </div>
+      )}
+
+      <div className="grid gap-x-3 gap-y-1 px-1 pb-1 pt-2 md:grid-cols-2">
+        <Section icon={CalendarClock} title={t('workspace360.upcoming')} items={data.upcoming_actions.slice(0, 3)} empty={t('workspace360.noUpcoming')} testId="workspace-upcoming" />
+        <Section icon={History} title={t('workspace360.past')} items={data.past_actions.slice(0, 3)} empty="—" testId="workspace-past" />
+      </div>
+    </Card>
+  )
+}
+
+function Section({ icon: Icon, title, items, empty, testId }: { icon: typeof History; title: string; items: WorkspaceAction[]; empty: string; testId: string }) {
+  const { t } = useTranslation()
+  const late = t('workspace360.late')
+  return (
+    <div className="min-w-0" data-testid={testId}>
+      <h3 className="flex items-center gap-1.5 px-2 text-[0.8125rem] font-semibold text-[var(--color-ink-muted)]"><Icon className="size-3.5" aria-hidden />{title}</h3>
+      {items.length === 0 ? (
+        <p className="px-2 py-1 text-[0.875rem] text-[var(--color-ink-subtle)]">{empty}</p>
+      ) : (
+        <CompactList>
+          {items.map((a, i) => (
+            <CompactRow key={`${a.kind}-${a.at}-${i}`} title={a.title} subtitle={a.detail ?? undefined} tone={a.late ? 'bad' : 'neutral'} mark={a.late ? late : undefined} figure={formatDate(a.at)} />
+          ))}
+        </CompactList>
+      )}
+    </div>
+  )
+}

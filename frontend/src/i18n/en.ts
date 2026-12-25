@@ -2519,6 +2519,27 @@ export default {
     website: 'Website', landing_page: 'Landing page', google_sheets: 'Google Sheets',
     webhook: 'Webhook', import: 'Import', manual: 'Manual', other: 'Other',
   },
+  workspace360: {
+    dwell: '{{count}} days in "{{stage}}"',
+    dwellTitle: 'Time in the current stage',
+    delayTitle: 'Why it is late',
+    stalled: 'Stalled',
+    opportunity: 'Opportunity',
+    upcoming: 'Next',
+    past: 'Done',
+    noUpcoming: 'Nothing scheduled',
+    late: 'Late',
+    action: {
+      call_now: 'Call now', reply_now: 'Reply now', follow_up: 'Follow up', assign: 'Assign', book_meeting: 'Book a meeting',
+      send_whatsapp: 'Send WhatsApp', send_email: 'Send email', send_brochure: 'Send the brochure', close_lost: 'Close as lost',
+      nurture: 'Nurture message', review_fit: 'Review fit', wait: 'Wait',
+    },
+  },
+  salesGoals: {
+    title: "This month's goals", none: 'No goal this month', metric: 'Goal type', won: 'Deals', revenue: 'Revenue', who: 'For',
+    team: 'Team', target: 'Target', save: 'Save', remove: 'Remove', dealsUnit: 'deals', sar: 'SAR', behind: 'Behind pace',
+    onTrack: 'On pace', needed: 'Need {{n}} a day, {{days}} days left',
+  },
   pipeline: {
     noFollowUp: 'No follow-up',
     title: 'Pipeline', subtitle: 'Drag a lead to move it between stages',

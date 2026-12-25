@@ -2740,6 +2740,27 @@ export default {
     manual: 'إدخال يدوي',
     other: 'أخرى',
   },
+  workspace360: {
+    dwell: 'منذ {{count}} يوم في «{{stage}}»',
+    dwellTitle: 'المدة في المرحلة الحالية',
+    delayTitle: 'سبب التأخر',
+    stalled: 'متعثر',
+    opportunity: 'فرصة',
+    upcoming: 'القادم',
+    past: 'ما تم',
+    noUpcoming: 'لا شيء مجدول',
+    late: 'متأخر',
+    action: {
+      call_now: 'اتصل الآن', reply_now: 'رد الآن', follow_up: 'تابع', assign: 'أسند', book_meeting: 'احجز موعد',
+      send_whatsapp: 'راسله واتساب', send_email: 'راسله بريد', send_brochure: 'أرسل البروشور', close_lost: 'أغلقه كخاسر',
+      nurture: 'رسالة رعاية', review_fit: 'راجع الملاءمة', wait: 'انتظر',
+    },
+  },
+  salesGoals: {
+    title: 'أهداف الشهر', none: 'ما فيه هدف لهذا الشهر', metric: 'نوع الهدف', won: 'صفقات', revenue: 'إيراد', who: 'لمن',
+    team: 'الفريق', target: 'الهدف', save: 'حفظ', remove: 'إزالة', dealsUnit: 'صفقة', sar: 'ر.س', behind: 'متأخر عن الوتيرة',
+    onTrack: 'على الوتيرة', needed: 'المطلوب {{n}} باليوم، باقي {{days}} يوم',
+  },
   pipeline: {
     noFollowUp: 'بدون متابعة',
     title: 'مسار البيع',

@@ -28,6 +28,7 @@ import { StalledSheet } from '@/components/pipeline/StalledSheet'
 import { ValueSheet } from '@/components/pipeline/ValueSheet'
 import { usePipelineForecast, usePipelineWinLoss, type ForecastStageData, type PipelineForecastData } from '@/features/pipelineForecast'
 import { can, useAuth } from '@/stores/auth'
+import { GoalsCard } from '@/components/sales/GoalsCard'
 import { CLASSIFICATION_COLOR } from '@/components/visual/classification'
 
 interface Column {
@@ -186,6 +187,8 @@ export function PipelinePage() {
       <PageHeader title={t('pipeline.title')} subtitle={t('pipeline.subtitle')} />
 
       <PipelineHero data={overview.data} forecast={forecast.data} />
+
+      <GoalsCard />
 
       <div className="mb-4 grid gap-4 lg:grid-cols-2">
         <ForecastBoard data={forecast.data} canConfigure={can.manageTenant(user)} onStalled={setStalledStage} />

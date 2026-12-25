@@ -1,3 +1,4 @@
+import { ProjectTeam, ProjectVisits } from '@/components/projects/ProjectVisitsTeam'
 import { LastUpdated } from '@/components/ui/LastUpdated'
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
@@ -46,7 +47,7 @@ import type { Project } from '@/types/api'
  */
 const TABS = [
   'overview', 'leads', 'sources', 'units', 'files', 'questions', 'campaigns', 'acquisition', 'automations',
-  'activities', 'reports', 'integrations', 'development',
+  'visits', 'team', 'activities', 'reports', 'integrations', 'development',
 ] as const
 
 type ProjectTab = (typeof TABS)[number]
@@ -110,6 +111,8 @@ export function ProjectDetailPage() {
       {tab === 'campaigns' && <ProjectCampaigns projectId={id} />}
       {tab === 'acquisition' && <ProjectAcquisition projectId={id} />}
       {tab === 'automations' && <ProjectAutomations projectId={id} />}
+      {tab === 'visits' && <ProjectVisits projectId={id} />}
+      {tab === 'team' && <ProjectTeam projectId={id} team={project?.team} />}
       {tab === 'activities' && <ProjectActivities projectId={id} />}
       {tab === 'reports' && <div className="space-y-3"><ProjectLiveReports projectId={id} projectName={project?.name ?? ''} /><ProjectReports projectId={id} /></div>}
       {tab === 'integrations' && <ProjectIntegrations projectId={id} />}

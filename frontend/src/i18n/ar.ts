@@ -3409,6 +3409,8 @@ export default {
     },
     tabs: {
       sources: 'مصادر العملاء',
+      visits: 'الزيارات',
+      team: 'الفريق',
       overview: 'نظرة عامة',
       leads: 'العملاء',
       units: 'الوحدات',
@@ -3446,6 +3448,7 @@ export default {
       manageRules: 'إدارة القواعد',
       ruleOn: 'تعمل',
       ruleOff: 'موقوفة',
+      noVisits: 'ما فيه زيارات لهذا المشروع', openVisits: 'كل الزيارات', teamAnybody: 'المشروع مفتوح للجميع', openUsers: 'كل المستخدمين', teamMember: 'عضو بالفريق', teamLeads: 'عملاؤه',
       activitiesTitle: 'آخر النشاط',
       noActivity: 'لا نشاط بعد.',
       automated: 'تلقائي',

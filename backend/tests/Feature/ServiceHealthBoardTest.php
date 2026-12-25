@@ -89,9 +89,9 @@ class ServiceHealthBoardTest extends TestCase
         $this->actingAs($owner)->getJson('/api/v1/super-admin/service-health')->assertOk()->assertJsonPath('data.signatures.rejected_7d', null);
 
         DB::table('whatsapp_events')->insert([
-            ['tenant_id' => null, 'event_id' => 'r1', 'event_type' => 'rejected', 'occurrences' => 4, 'last_seen_at' => now(), 'created_at' => now()],
+            ['tenant_id' => null, 'event_id' => 'r1', 'event_type' => 'rejected', 'phone_number_id' => 'pn-1', 'outcome' => 'bad_signature', 'occurrences' => 4, 'last_seen_at' => now(), 'created_at' => now()],
             ['tenant_id' => null, 'event_id' => 'm1', 'event_type' => 'message', 'occurrences' => 1, 'last_seen_at' => now(), 'created_at' => now()],
-            ['tenant_id' => null, 'event_id' => 'r-old', 'event_type' => 'rejected', 'occurrences' => 50, 'last_seen_at' => now()->subDays(30), 'created_at' => now()->subDays(30)],
+            ['tenant_id' => null, 'event_id' => 'r-old', 'event_type' => 'rejected', 'phone_number_id' => 'pn-2', 'outcome' => 'unknown_sender', 'occurrences' => 50, 'last_seen_at' => now()->subDays(30), 'created_at' => now()->subDays(30)],
         ]);
 
         $this->actingAs($owner)->getJson('/api/v1/super-admin/service-health')->assertOk()->assertJsonPath('data.signatures.rejected_7d', 4);

@@ -36,6 +36,34 @@ class RoutePermission
         'users' => 'users', 'invitations' => 'users', 'access' => 'users', 'settings' => 'settings', 'readiness' => 'settings', 'onboarding' => 'settings', 'demo' => 'settings',
     ];
 
+    /**
+     * Other permissions that also open a request. The email studio and the WhatsApp templates are one screen
+     * (`/emails`, gated in the app by `automation.view`) that reads the saved messages, the campaigns, the email log
+     * and the delivery numbers, which are filed under leads. A person the workspace gave the screen must not have its
+     * reads refused one by one; whoever may open it may read what it shows. Reads only: writing, sending and
+     * approving still need the permission (and the policy) they always did.
+     *
+     * @return list<string>
+     */
+    public static function alsoGrantedBy(Request $request): array
+    {
+        $path = trim(preg_replace('#^api/v1/#', '', $request->path()), '/');
+        $segments = explode('/', $path);
+
+        if (! in_array($segments[0], ['message-templates', 'message-campaigns', 'email-messages', 'messaging', 'communications'], true)) {
+            return [];
+        }
+
+        $reads = $request->isMethod('GET') || $request->isMethod('HEAD')
+            || ($request->isMethod('POST') && in_array(end($segments), ['preview', 'preview-text', 'audience'], true));
+
+        if (! $reads) {
+            return [];
+        }
+
+        return ['automation.view'];
+    }
+
     /** @return string|null "resource.action", or null for a path no area claims; '' for an open one */
     public static function for(Request $request): ?string
     {

@@ -3,6 +3,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import i18n from '@/i18n'
 import { EmailGallery } from './EmailGallery'
+import { useAuth } from '@/stores/auth'
+import type { User } from '@/types/api'
 
 const api = vi.hoisted(() => ({ apiGet: vi.fn(), apiPost: vi.fn() }))
 vi.mock('@/lib/api', () => ({ apiGet: api.apiGet, apiPost: api.apiPost }))
@@ -14,6 +16,7 @@ const entry = (key: string, language: 'ar' | 'en', installed: string | null = nu
 
 beforeAll(async () => { await i18n.changeLanguage('en') })
 beforeEach(() => {
+  useAuth.setState({ user: { id: 'u', role: 'manager', permissions: ['leads.view', 'leads.create', 'automation.view'] } as unknown as User })
   api.apiGet.mockReset(); api.apiPost.mockReset()
   api.apiGet.mockResolvedValue({ layouts: ['welcome'], entries: [entry('gallery_welcome_ar', 'ar'), entry('gallery_welcome_en', 'en', 'u1')] })
   api.apiPost.mockResolvedValue({ installed: ['gallery_welcome_ar'] })
@@ -40,5 +43,14 @@ describe('email gallery', () => {
 
     expect(await screen.findByTestId('gallery-installed')).toBeInTheDocument()
     expect(screen.getByTestId('gallery-add-all')).toHaveTextContent('1')
+  })
+
+  it('offers nothing to add to a person who may only read and preview', async () => {
+    useAuth.setState({ user: { id: 'u', role: 'marketing_manager', permissions: ['leads.view', 'automation.view'] } as unknown as User })
+    mount()
+
+    expect(await screen.findByTestId('gallery-gallery_welcome_ar')).toBeInTheDocument()
+    expect(screen.getByTestId('gallery-add-all')).toBeDisabled()
+    expect(screen.getByTestId('gallery-add')).toBeDisabled()
   })
 })

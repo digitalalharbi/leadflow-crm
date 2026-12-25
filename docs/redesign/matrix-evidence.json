@@ -185,7 +185,7 @@
     "gaps": "IMPLEMENTED_NOT_VERIFIED",
     "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)",
     "states": "M4States.test.tsx (تحميل/فراغ/خطأ/رقم من تسع خانات للشركاء والمشاريع والشركات)",
-    "legacy": "LegacyWorkspace.test.tsx: مشروع قديم بلا حقول عقار ولا مقاييس يظهر «—» بلا أصفار مخترعة؛ تبويبات العملاء والنشاط والمصادر الفارغة حالة فراغ حقيقية. قراءة فقط، لا زرع في نصل/رواق"
+    "legacy": "LegacyWorkspace.test.tsx: مشروع قديم بلا حقول عقار ولا مقاييس يظهر «—» بلا أصفار مخترعة؛ تبويبات العملاء والنشاط والمصادر الفارغة حالة فراغ حقيقية. قراءة فقط، لا زرع في نصل/رواق LegacyProjectTabs.test.tsx (وحدات/ملفات/أسئلة)"
   },
   "/projects/:id": {
     "pr": "#625, #633, #641-free slice f",
@@ -195,7 +195,8 @@
     "gaps": "كل التبويبات الـ13 على بطاقات مشتركة ولقطاتها 320/390/768/1440؛ لا لقطات «قبل» مقترنة؛ IMPLEMENTED_NOT_VERIFIED",
     "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)",
     "contracts": "«التعاقدات» ليست شاشة: لا مسار في الراوتر ولا في المواصفة؛ 'عقد' فئة ملف داخل تبويب الملفات فقط",
-    "legacy": "LegacyWorkspace.test.tsx: مشروع قديم بلا حقول عقار ولا مقاييس يظهر «—» بلا أصفار مخترعة؛ تبويبات العملاء والنشاط والمصادر الفارغة حالة فراغ حقيقية. قراءة فقط، لا زرع في نصل/رواق"
+    "legacy": "LegacyWorkspace.test.tsx: مشروع قديم بلا حقول عقار ولا مقاييس يظهر «—» بلا أصفار مخترعة؛ تبويبات العملاء والنشاط والمصادر الفارغة حالة فراغ حقيقية. قراءة فقط، لا زرع في نصل/رواق LegacyProjectTabs.test.tsx (وحدات/ملفات/أسئلة)",
+    "arTabShots": "docs/redesign/workspace/ar-{light,dark}-tab-*-{320,768}.png (12 تبويبًا، h:false)"
   },
   "/companies": {
     "pr": "#623 merged",
@@ -212,7 +213,8 @@
     "interaction": "CampaignPanels.test, RevenuePanel chips on OptionChips",
     "viewports": "390/1440 (+320/768 داكن للعمليات)",
     "gaps": "لقطة «قبل» للعمليات غير ممكنة: الجدول القديم يُعطّل كروم الآلي",
-    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)"
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)",
+    "legacy": "LegacyCampaigns.test.tsx (حملة بلا إنفاق، إعلان بلا حملة، لا صفر مخترع)"
   },
   "/campaigns/:id": {
     "pr": "#610, #633",
@@ -220,7 +222,8 @@
     "interaction": "CampaignFeedback.test (AdCard verdict)",
     "viewports": "320/390/768/1440، فيض أفقي 0",
     "gaps": "فيض أفقي عند 320/390 من شريط الإجراءات أُصلح (flex-wrap)؛ IMPLEMENTED_NOT_VERIFIED",
-    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)"
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)",
+    "legacy": "LegacyCampaigns.test.tsx (حملة بلا إنفاق، إعلان بلا حملة، لا صفر مخترع)"
   },
   "/creatives": {
     "pr": "#625 merged",
@@ -228,7 +231,8 @@
     "interaction": "Creatives.test",
     "viewports": "320/390/768/1440، فيض أفقي 0",
     "gaps": "IMPLEMENTED_NOT_VERIFIED",
-    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)"
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)",
+    "legacy": "LegacyCampaigns.test.tsx (حملة بلا إنفاق، إعلان بلا حملة، لا صفر مخترع)"
   },
   "/partners": {
     "pr": "#625 merged, slice f (seed)",

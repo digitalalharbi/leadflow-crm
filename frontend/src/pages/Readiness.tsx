@@ -208,9 +208,9 @@ function ReadinessHero({ report }: { report: ReadinessReport }) {
                   <a href={`#readiness-${item.key}`} className="flex items-center gap-2.5 rounded-xl bg-[var(--color-surface-muted)] px-3 py-2 hover:bg-[var(--color-chrome-fill)]">
                     <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: RUNG_COLOR[item.state] }} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[0.9375rem] font-medium">{t(`readiness.item.${item.key}`)}</span>
+                      <span className="block truncate text-[0.9375rem] font-medium" title={t(`readiness.item.${item.key}`)}>{t(`readiness.item.${item.key}`)}</span>
                       {item.blocker && (
-                        <span className="block truncate text-[0.8125rem] text-[var(--color-ink-muted)]">
+                        <span className="block truncate text-[0.8125rem] text-[var(--color-ink-muted)]" title={t(`readiness.blocker.${item.blocker}`, { defaultValue: item.blocker })}>
                           {t(`readiness.blocker.${item.blocker}`, { defaultValue: item.blocker })}
                         </span>
                       )}

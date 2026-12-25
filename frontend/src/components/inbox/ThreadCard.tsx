@@ -77,7 +77,7 @@ export function ThreadCard({ item, picked, canAssign, onPick, onOpen, i18nLang }
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5">
               <span className={cn('truncate', item.unread ? 'font-bold' : 'font-semibold')} title={item.lead.full_name ?? undefined}>{item.lead.full_name ?? '—'}</span>
-              {item.unread && <span className="size-2 shrink-0 rounded-full bg-[var(--color-brand)]" aria-label={t('inbox.unread')} data-testid="inbox-unread-dot" />}
+              {item.unread && <span className="size-2 shrink-0 rounded-full bg-[var(--brand)]" aria-label={t('inbox.unread')} data-testid="inbox-unread-dot" />}
             </span>
             <span className="tabular block text-[0.75rem] text-[var(--color-ink-3)]">{formatRelative(item.at, i18nLang)}</span>
           </span>

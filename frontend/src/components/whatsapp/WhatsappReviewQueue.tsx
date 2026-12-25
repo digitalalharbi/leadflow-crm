@@ -10,6 +10,7 @@ import { fetchWhatsappReviews, resolveWhatsappReview } from '@/features/conversa
 import { formatRelative } from '@/lib/format'
 import { ApiError } from '@/lib/api'
 import type { WhatsappReview } from '@/types/api'
+import { NoAccessNote } from './NoAccessNote'
 
 const KEY = ['whatsapp-reviews'] as const
 
@@ -45,7 +46,7 @@ export function WhatsappReviewQueue() {
     onError: (e) => toast(translateError(e), 'error'),
   })
 
-  if (q.error instanceof ApiError && q.error.status === 403) return null
+  if (q.error instanceof ApiError && q.error.status === 403) return <NoAccessNote what={t('whatsapp.review.title')} testId="wa-review-no-access" />
   if (q.isLoading) return <Skeleton className="h-16" />
   if (q.isError) return <ErrorState message={t('whatsapp.review.loadFailed')} onRetry={() => void q.refetch()} className="py-6" />
 

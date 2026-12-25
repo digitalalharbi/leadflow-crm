@@ -98,7 +98,7 @@ function FineChip({ card }: { card: CentreCard }) {
 
   return (
     <li className="flex min-w-0 flex-[1_1_9.5rem]" data-testid={`centre-fine-${card.key}`}>
-      <Link to={card.to} className="pressable inline-flex min-w-0 flex-1 items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--color-success)_10%,transparent)] px-3 py-1.5 text-[0.8125rem] font-medium text-[var(--color-ink-2)]" title={t(`centre.card.${card.key}`)}>
+      <Link to={card.to} className="pressable inline-flex min-w-0 flex-1 items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--color-success)_10%,transparent)] px-3 py-1.5 text-[0.8125rem] font-medium text-[var(--color-ink)]" title={t(`centre.card.${card.key}`)}>
         <Check className="size-3.5 shrink-0 text-[var(--color-success)]" aria-hidden />
         <Icon className="size-3.5 shrink-0 text-[var(--color-ink-subtle)]" aria-hidden />
         <span className="min-w-0 flex-1 truncate">{t(`centre.card.${card.key}`)}</span>

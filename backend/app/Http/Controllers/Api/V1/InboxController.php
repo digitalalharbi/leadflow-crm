@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Communications\CentreBoard;
+use App\Domain\Communications\ChannelStatus;
 use App\Domain\Inbox\InboxThreads;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\InboxItemResource;
@@ -37,6 +38,10 @@ class InboxController extends Controller
 
         if ($request->boolean('late')) {
             $this->wasLate($query);
+        }
+
+        if ($request->boolean('soon')) {
+            $this->wasSoon($query);
         }
 
         if ($request->boolean('unread')) {
@@ -83,11 +88,13 @@ class InboxController extends Controller
             'awaiting' => $count('open', awaiting: true),
             'snoozed' => $count('snoozed'),
             'closed' => $count('closed'),
-            'show' => ['all' => $tally(['show' => 'all']), 'awaiting' => $tally(['show' => 'awaiting']), 'late' => $tally(['show' => 'late']), 'unread' => $tally(['show' => 'unread'])],
+            'show' => ['all' => $tally(['show' => 'all']), 'awaiting' => $tally(['show' => 'awaiting']), 'soon' => $tally(['show' => 'soon']), 'late' => $tally(['show' => 'late']), 'unread' => $tally(['show' => 'unread'])],
             'where' => ['open' => $tally(['where' => 'open']), 'snoozed' => $tally(['where' => 'snoozed']), 'closed' => $tally(['where' => 'closed'])],
             'channel' => ['all' => $tally(['channel' => 'all']), 'whatsapp' => $tally(['channel' => 'whatsapp']), 'email' => $tally(['channel' => 'email'])],
             'who' => ['all' => $tally(['who' => 'all']), 'mine' => $tally(['who' => 'mine']), 'unassigned' => $tally(['who' => 'unassigned'])],
             'owners' => $this->owners($request),
+            // What waits for a person's yes before it reaches a customer (managers only; 0 for a rep, who has nothing to decide).
+            'approvals' => $user->seesAllLeads() ? app(ChannelStatus::class)->waitingApprovals() : 0,
         ]);
     }
 
@@ -124,11 +131,19 @@ class InboxController extends Controller
         $query->where('direction', 'inbound')->where('lead_messages.created_at', '<=', now()->subMinutes(CentreBoard::LATE_MINUTES));
     }
 
+    /** A customer's message that has waited half the limit but is not late yet: the service level, about to be breached. */
+    private function wasSoon($query): void
+    {
+        $query->where('direction', 'inbound')
+            ->where('lead_messages.created_at', '<=', now()->subMinutes(intdiv(CentreBoard::LATE_MINUTES, 2)))
+            ->where('lead_messages.created_at', '>', now()->subMinutes(CentreBoard::LATE_MINUTES));
+    }
+
     /** What the request has chosen on each row of chips, the same reading the list itself makes. */
     private function selection(Request $request): array
     {
         return [
-            'show' => $request->boolean('late') ? 'late' : ($request->boolean('awaiting') ? 'awaiting' : ($request->boolean('unread') ? 'unread' : 'all')),
+            'show' => $request->boolean('late') ? 'late' : ($request->boolean('soon') ? 'soon' : ($request->boolean('awaiting') ? 'awaiting' : ($request->boolean('unread') ? 'unread' : 'all'))),
             'where' => in_array($state = $request->input('state'), ['closed', 'snoozed'], true) ? $state : 'open',
             'channel' => in_array($channel = $request->input('channel'), ['whatsapp', 'email'], true) ? $channel : 'all',
             'who' => $request->boolean('mine') ? 'mine' : ($request->boolean('unassigned') ? 'unassigned' : 'all'),
@@ -146,6 +161,7 @@ class InboxController extends Controller
         return $query
             ->when($on['show'] === 'awaiting', fn ($q) => $q->where('direction', 'inbound'))
             ->when($on['show'] === 'late', fn ($q) => $this->wasLate($q))
+            ->when($on['show'] === 'soon', fn ($q) => $this->wasSoon($q))
             ->when($on['show'] === 'unread', fn ($q) => $q->whereRaw(InboxThreads::UNREAD_SQL, [$user->id, $user->id]))
             ->when($on['channel'] !== 'all', fn ($q) => $q->where('channel', $on['channel']))
             ->count();

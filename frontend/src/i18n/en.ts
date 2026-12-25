@@ -3409,6 +3409,8 @@ export default {
       token: 'Token ••••{{last4}}',
       noToken: 'No token',
     },
+    settingsName: 'the connection settings',
+    noAccess: 'You do not have access to {{what}}; it is for an admin',
     tpl: {
       title: 'WhatsApp templates',
       refresh: 'Refresh',
@@ -4187,6 +4189,8 @@ export default {
     show_awaiting: 'Waiting for us',
     project: 'Project', allProjects: 'All projects', owner: 'Owner', allOwners: 'Whole team', period: 'Period', lastDays: 'Last {{n}} days', anyTime: 'Any time',
     show_late: 'We are late',
+    show_soon: 'About to be late',
+    approvalsChip: 'Waiting for your approval',
     show_all: 'All',
     channel_all: 'All channels',
     channel_whatsapp: 'WhatsApp',

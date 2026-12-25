@@ -13,6 +13,7 @@ use App\Enums\Role;
 use App\Models\AutomationActionLog;
 use App\Models\Integration;
 use App\Models\Lead;
+use App\Models\LeadActivity;
 use App\Models\LeadMessage;
 use App\Models\LeadNote;
 use App\Models\MessageTemplate;
@@ -153,7 +154,7 @@ class CommunicationCentreTest extends TestCase
         $this->note($this->a, $lead, 'ملاحظة', '2026-12-01 09:00:00');
         $this->asTenant($this->a['tenant'], function () use ($lead) {
             foreach (['status_changed' => 'تغيّرت المرحلة', 'whatsapp_sent' => 'نسخة الرسالة', 'note_added' => 'نسخة الملاحظة', 'assigned' => 'أُسندت'] as $type => $text) {
-                $row = \App\Models\LeadActivity::create(['lead_id' => $lead->id, 'user_id' => $this->a['admin']->id, 'type' => $type, 'description' => $text]);
+                $row = LeadActivity::create(['lead_id' => $lead->id, 'user_id' => $this->a['admin']->id, 'type' => $type, 'description' => $text]);
                 $row->forceFill(['created_at' => '2026-12-01 10:00:00'])->saveQuietly();
             }
         });

@@ -43,7 +43,7 @@ export function SettingsHome({ cards }: { cards: HomeCard[] }) {
       {groupCards(cards).map(({ group, cards: inGroup }) => (
         <section key={group} data-testid={`settings-group-${group}`} aria-label={t(`setHome.group.${group}`)}>
           <h2 className="t-caption mb-1.5 px-1 font-semibold">{t(`setHome.group.${group}`)}</h2>
-          <BoardGrid min="12rem" testId={`settings-grid-${group}`}>
+          <BoardGrid fill min="12rem" testId={`settings-grid-${group}`}>
             {inGroup.map((c) => (
               <BoardCard
                 key={c.key}

@@ -238,7 +238,7 @@ export function FollowUpsPage() {
                 <li
                   key={followUp.id}
                   data-testid="follow-up-row"
-                  className="flex flex-wrap items-center gap-3 px-5 py-3.5 transition-colors hover:bg-[var(--color-surface-muted)]"
+                  className="flex min-h-[var(--row-h)] flex-wrap items-center gap-x-2 gap-y-1 px-[var(--row-px)] py-1 transition-colors hover:bg-[var(--color-surface-muted)]"
                 >
                   {/*
                     The due time leads the row. On a work queue the question is
@@ -247,14 +247,14 @@ export function FollowUpsPage() {
                   */}
                   <div
                     className={cn(
-                      'flex w-[5.5rem] shrink-0 flex-col items-center justify-center',
-                      'rounded-[var(--radius-control)] px-2 py-1.5',
+                      'flex shrink-0 items-center justify-center gap-1.5',
+                      'rounded-[var(--radius-control)] px-2 py-0.5',
                       followUp.is_overdue
                         ? 'bg-[color-mix(in_srgb,var(--color-danger)_10%,transparent)] text-[var(--color-danger)]'
                         : 'bg-[var(--color-surface-sunken)] text-[var(--color-ink-muted)]',
                     )}
                   >
-                    <span className="t-small text-center leading-tight font-medium">
+                    <span className="t-small whitespace-nowrap font-medium">
                       {formatDue(followUp.due_at, i18n.language, followUp.is_overdue)}
                     </span>
                     {/* The relative label already says which day; repeating the
@@ -274,7 +274,7 @@ export function FollowUpsPage() {
                     on — was truncated to two letters while the buttons kept
                     their full width. A floor makes it wrap the row instead.
                   */}
-                  <div className="min-w-[9rem] flex-1">
+                  <div className="min-w-[9rem] flex-1 [&_p]:mt-0">
                     <div className="flex flex-wrap items-center gap-2">
                       {followUp.lead ? (
                         <Link

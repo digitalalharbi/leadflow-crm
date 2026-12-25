@@ -3327,6 +3327,8 @@ export default {
   },
   creatives: {
     more: 'المزيد',
+    lostTop: 'سبب الفقدان: {{reason}} ({{count}})',
+    lostUnspecified: 'بدون سبب',
     verdict: { noSignal: 'بدون قياس', fatigue: 'تعب {{value}}٪', replace: 'بدّله', keep: 'خله شغّال' },
     title: 'الإعلانات',
     kind: { copy: 'نص جديد', hook: 'افتتاحية', variation: 'نسخة بديلة' },

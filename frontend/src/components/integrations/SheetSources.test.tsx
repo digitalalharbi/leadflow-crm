@@ -1,3 +1,5 @@
+import { useAuth } from '@/stores/auth'
+import type { User } from '@/types/api'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import i18n from '@/i18n'
@@ -8,7 +10,9 @@ import { SheetSources } from './SheetSources'
 vi.mock('@/lib/googlePicker', () => ({ pickSpreadsheet: vi.fn().mockResolvedValue({ id: 'sheet-1', name: 'Leads sheet' }) }))
 
 describe('SheetSources, connecting a sheet', () => {
-  beforeEach(async () => { await i18n.changeLanguage('ar'); vi.restoreAllMocks() })
+  beforeEach(async () => {
+    useAuth.setState({ user: { id: 'u', role: 'admin', permissions: ['projects.view', 'leads.view', 'leads.export', 'dashboard.view', 'analytics.view', 'automation.view'] } as unknown as User });
+    await i18n.changeLanguage('ar'); vi.restoreAllMocks() })
 
   it('picks the tab and the project with chips (no dropdowns) and sends the choice', async () => {
     vi.spyOn(api, 'apiGet').mockImplementation(async (url: string) => {

@@ -1,3 +1,5 @@
+import { useAuth } from '@/stores/auth'
+import type { User } from '@/types/api'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import i18n from '@/i18n'
@@ -14,7 +16,9 @@ const coverage = (over: Record<string, unknown> = {}) => ({
 })
 
 describe('AttributionBoard', () => {
-  beforeEach(async () => { await i18n.changeLanguage('ar'); vi.restoreAllMocks() })
+  beforeEach(async () => {
+    useAuth.setState({ user: { id: 'u', role: 'admin', permissions: ['projects.view', 'leads.view', 'leads.export', 'dashboard.view', 'analytics.view', 'automation.view'] } as unknown as User });
+    await i18n.changeLanguage('ar'); vi.restoreAllMocks() })
 
   it('splits confirmed, inferred and unknown, with duplicates from the intake, and draws the outcome stages', async () => {
     vi.spyOn(api, 'apiGet').mockImplementation(async (url: string) => (url.includes('coverage') ? coverage() : {}) as never)

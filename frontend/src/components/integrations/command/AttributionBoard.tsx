@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { can, useAuth } from '@/stores/auth'
 import { useQuery } from '@tanstack/react-query'
 import { CheckCircle2, CircleHelp, Copy, Sparkles, Wrench } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -17,6 +18,7 @@ import { formatNumber } from '@/lib/format'
  * `duplicates` come from the intake, which counts them where they arrive.
  */
 export function AttributionBoard({ days, projectId, duplicates }: { days: number; projectId: string | null; duplicates: number | null }) {
+  const user = useAuth((s) => s.user)
   const { t, i18n } = useTranslation()
   const translateError = useApiError()
   const { data, isLoading, isError, error, refetch } = useQuery(attributionQuery(days, projectId))
@@ -40,7 +42,7 @@ export function AttributionBoard({ days, projectId, duplicates }: { days: number
         <MetricPill tone="brand" icon={Sparkles} label={t('icmd.attr.inferred')} value={n(total.inferred)} testId="attr-inferred" />
         <MetricPill tone="warn" icon={CircleHelp} label={t('icmd.attr.unknown')} value={n(total.unattributed)} testId="attr-unknown" />
         <MetricPill tone="neutral" icon={Copy} label={t('icmd.attr.duplicates')} value={duplicates === null ? null : n(duplicates)} testId="attr-duplicates" />
-        {total.unattributed > 0 && (
+        {total.unattributed > 0 && can.has(user, 'leads.export') && (
           <Link to="/data-quality" data-testid="attr-fix"><Button size="sm" variant="outline" icon={<Wrench className="size-3.5" />}>{t('icmd.attr.fix')}</Button></Link>
         )}
       </div>

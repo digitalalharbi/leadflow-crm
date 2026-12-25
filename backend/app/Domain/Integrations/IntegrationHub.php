@@ -8,6 +8,7 @@ use App\Enums\MessageDirection;
 use App\Enums\MessageStatus;
 use App\Jobs\DeliverWebhook;
 use App\Jobs\SyncSheetSource;
+use App\Models\AdConnection;
 use App\Models\EmailDelivery;
 use App\Models\Integration;
 use App\Models\LeadMessage;
@@ -73,6 +74,8 @@ class IntegrationHub
         $integrations = Integration::query()->get()->keyBy(fn (Integration $i) => $this->value($i->provider));
         $rows = collect($this->health->all())->keyBy('key');
 
+        $accounts = AdConnection::query()->get()->mapWithKeys(fn (AdConnection $c) => [(string) $c->platform => count((array) ($c->config['account_ids'] ?? []))]);
+
         $cards = [];
 
         foreach ($rows as $key => $row) {
@@ -82,7 +85,9 @@ class IntegrationHub
             }
 
             $integration = $integrations->get($key);
-            $cards[] = $this->card($key, $row, $integration, (int) ($failed[$key] ?? 0));
+            $card = $this->card($key, $row, $integration, (int) ($failed[$key] ?? 0));
+            $card['linked_accounts'] = $accounts->has($key) ? (int) $accounts->get($key) : null;   // null = not an ad connection
+            $cards[] = $card;
         }
 
         $cards[] = $this->landingForms((int) ($failed['landing_form'] ?? 0));

@@ -5535,6 +5535,9 @@ export default {
     },
     fix: { reconnect: 'أعد الربط', ask_owner: 'اطلب الصلاحية من المالك', retry: 'جرّب الحين', wait: 'انتظر المنصة وأعد المحاولة', map: 'صحّح ربط الحقول', open: 'افتح التفاصيل' },
     cat: { credential: 'الاعتماد', permission: 'الصلاحية', timeout: 'المهلة', provider: 'المنصة', server: 'الخادم', data: 'البيانات', unknown: 'غير معروف' },
+cap: { oauth: 'ربط بموافقة', forms: 'نماذج العملاء', pull: 'يسحب', push: 'يستقبل', history: 'يستورد السجل' },
+    accounts: 'حسابات مربوطة',
+    project: { label: 'المشروع', all: 'كل المشاريع' },
     tool: { sync: 'اسحب الحين', history: 'استورد السجل', test: 'افحص' },
     wizard: {
       title: 'ربط {{platform}}', steps: 'خطوات الربط', approved: 'تمت الموافقة', enabled: 'الاستقبال شغّال', connected: 'تم الربط',
@@ -5546,7 +5549,7 @@ export default {
     },
     attr: {
       empty: 'ما فيه عملاء بعد في الفترة', verified: 'مؤكد', inferred: 'مستدل', unknown: 'مجهول', duplicates: 'مكرر', fix: 'صلّح', coverage: 'التغطية',
-      stage: { accepted: 'مقبول', attributed: 'منسوب', campaign: 'بحملة', verified: 'مؤكد' },
+      stage: { accepted: 'مقبول', attributed: 'منسوب', campaign: 'بحملة', verified: 'مؤكد', opportunity: 'فرصة', won: 'مبيع' },
       reason: { manual_entry: 'إدخال يدوي', imported_history: 'سجل مستورد', outside_window: 'خارج نافذة الإسناد', paid_platform_missing_ids: 'المنصة ما أرسلت أرقام الحملة', no_touch: 'بدون أثر', not_platform_delivery: 'مو من تسليم المنصة' },
     },
   },

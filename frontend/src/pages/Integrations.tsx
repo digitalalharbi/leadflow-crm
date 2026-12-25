@@ -9,7 +9,7 @@ import { ChannelDrawer } from '@/components/integrations/command/ChannelDrawer'
 import { CommandHeader, type HeaderTarget } from '@/components/integrations/command/CommandHeader'
 import { ConnectWizard, type WizardStep } from '@/components/integrations/command/ConnectWizard'
 import { FailuresDrawer } from '@/components/integrations/command/FailuresDrawer'
-import { ImportModal, projectFromLink } from '@/components/integrations/command/ImportModal'
+import { ImportModal } from '@/components/integrations/command/ImportModal'
 import { IntakeDrawer } from '@/components/integrations/command/IntakeDrawer'
 import { SyncLog } from '@/components/integrations/command/SyncLog'
 import { useChannelActions } from '@/components/integrations/command/useChannelActions'
@@ -23,6 +23,8 @@ import { AD_KEYS, categoryOfRequest, summarize } from '@/features/integrationCom
 import { hubFailuresQuery, hubQuery, type HubChannel } from '@/features/integrationHub'
 import { fetchIngestion } from '@/features/ingestion'
 import { startMetaAuthorization } from '@/features/meta'
+import { projectListQuery } from '@/features/leads'
+import { FilterChips } from '@/components/boards/FilterChips'
 import { unmappedFormsQuery } from '@/features/leadSources'
 import { useApiError } from '@/hooks/useApiError'
 import { useStalled } from '@/hooks/useStalled'
@@ -50,7 +52,9 @@ export function IntegrationsPage() {
   const demoMode = useAuth((s) => s.demoMode)
   const manage = can.manageIntegrations(user)
   const [params, setParams] = useSearchParams()
-  const project = projectFromLink()
+  const project = params.get('project')
+  const projects = useQuery({ ...projectListQuery, enabled: manage })
+  const setProject = (id: string) => { const next = new URLSearchParams(params); if (id) next.set('project', id); else next.delete('project'); setParams(next, { replace: true }) }
 
   const [view, setView] = useState<View>(() => (params.get('view') === 'attribution' ? 'attribution' : 'channels'))
   const [state, setState] = useState<ConnState | ''>('')
@@ -173,6 +177,10 @@ export function IntegrationsPage() {
         <div className="space-y-2"><Skeleton className="h-16" /><Skeleton className="h-56" /></div>
       ) : (
         <div className="space-y-3">
+          {(projects.data?.length ?? 0) > 1 && (
+            <FilterChips label={t('icmd.project.label')} allLabel={t('icmd.project.all')} value={project ?? ''} onChange={setProject} testId="project-filter"
+              options={(projects.data ?? []).map((p) => ({ key: p.id, label: p.name }))} />
+          )}
           <CommandHeader summary={summary} days={DAYS} onOpen={openHeader} active={header} />
           <Tabs testId="integrations-tabs" value={view} onChange={(v) => setView(v as View)} items={[{ key: 'channels', label: t('icmd.tab.channels') }, { key: 'attribution', label: t('icmd.tab.attribution') }, ...(manage ? [{ key: 'feedback', label: t('icmd.tab.feedback') }] : [])]} />
 

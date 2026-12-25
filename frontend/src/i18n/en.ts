@@ -5130,6 +5130,9 @@ export default {
     },
     fix: { reconnect: 'Reconnect', ask_owner: 'Ask the owner for access', retry: 'Try now', wait: 'Wait for the platform, then retry', map: 'Fix the field mapping', open: 'Open details' },
     cat: { credential: 'Credential', permission: 'Permission', timeout: 'Timeout', provider: 'Platform', server: 'Server', data: 'Data', unknown: 'Unknown' },
+cap: { oauth: 'Approve to connect', forms: 'Lead forms', pull: 'Pulls', push: 'Receives', history: 'History import' },
+    accounts: 'Linked accounts',
+    project: { label: 'Project', all: 'All projects' },
     tool: { sync: 'Pull now', history: 'Import history', test: 'Test' },
     wizard: {
       title: 'Connect {{platform}}', steps: 'Connection steps', approved: 'Approved', enabled: 'Intake is on', connected: 'Connected',
@@ -5141,7 +5144,7 @@ export default {
     },
     attr: {
       empty: 'No leads in this period yet', verified: 'Confirmed', inferred: 'Inferred', unknown: 'Unknown', duplicates: 'Duplicates', fix: 'Fix', coverage: 'Coverage',
-      stage: { accepted: 'Accepted', attributed: 'Attributed', campaign: 'With campaign', verified: 'Confirmed' },
+      stage: { accepted: 'Accepted', attributed: 'Attributed', campaign: 'With campaign', verified: 'Confirmed', opportunity: 'Opportunity', won: 'Won' },
       reason: { manual_entry: 'Manual entry', imported_history: 'Imported history', outside_window: 'Outside the attribution window', paid_platform_missing_ids: 'The platform sent no campaign ids', no_touch: 'No touch', not_platform_delivery: 'Not a platform delivery' },
     },
   },

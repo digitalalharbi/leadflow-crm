@@ -32,6 +32,8 @@ export interface HubChannel {
   oauth_available: boolean | null
   /** Which existing test endpoint answers for this channel. */
   test_via: 'ads' | 'integration' | null
+  /** Ad accounts chosen on this connection; null where a channel is not an ad connection. */
+  linked_accounts?: number | null
 }
 
 export interface HubFailure {

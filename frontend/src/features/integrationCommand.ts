@@ -169,6 +169,8 @@ export interface AttributionCoverageView {
   campaigns: Array<{ channel: string; campaign: string; leads: number; verified: number; inferred: number }>
   reasons: Array<{ reason: string; leads: number }>
   not_evaluated: number
+  /** What the accepted leads became (opportunity = qualified or past it); absent on an older server. */
+  stages?: { opportunity: number; won: number }
 }
 
 export const attributionQuery = (days: number, projectId: string | null) => ({
@@ -177,3 +179,16 @@ export const attributionQuery = (days: number, projectId: string | null) => ({
   staleTime: 60_000,
   retry: 1,
 })
+
+/** What each channel can do, read from how it connects: the card shows these as marks, never as a paragraph. */
+export type Capability = 'oauth' | 'forms' | 'pull' | 'push' | 'history'
+
+export function capabilitiesOf(key: string): Capability[] {
+  if (key === 'x') return ['oauth', 'pull']
+  if ((AD_KEYS as readonly string[]).includes(key)) return ['oauth', 'forms', 'pull', 'history']
+  if (key === 'google_sheets') return ['oauth', 'pull', 'history']
+  if (key === 'generic_webhook' || key === 'landing_form') return ['push']
+  if (key === 'whatsapp' || key === 'email' || key === 'mailbox') return ['push', 'pull']
+
+  return []
+}

@@ -105,6 +105,9 @@ final class LeadCounters
         return "{$table}.history_imported_at is null";
     }
 
+    /** A customer's answer counts as an answer to our first message when it comes within this many days. */
+    public const REPLY_WINDOW_DAYS = 7;
+
     /** Every rule, by name. */
     public const KEYS = [
         'needs_human', 'no_reply', 'high_value', 'new_today', 'qualified', 'stalled', 'interested',
@@ -114,6 +117,7 @@ final class LeadCounters
         'not_qualified', 'needs_review', 'unassessed', 'unreachable', 'ready',
         'attribution_eligible', 'attribution_evidenced', 'attribution_unattributed',
         'attempted', 'unattempted', 'reached', 'attempted_in_target', 'cohort_qualified', 'cohort_visit', 'cohort_won',
+        'cohort_contacted', 'cohort_replied', 'cohort_unanswered',
     ];
 
     /**
@@ -195,6 +199,10 @@ final class LeadCounters
             'cohort_qualified' => "(leads.qualification_status = 'qualified' or leads.status in ('qualified','appointment','negotiation','won'))",
             'cohort_visit' => "(leads.status in ('appointment','negotiation','won'))",
             'cohort_won' => "(leads.status = 'won')",
+            // Communication quality, one definition: of the leads a person wrote to first, how many answered inside the window.
+            'cohort_contacted' => '(leads.history_imported_at is null and leads.first_contact_at is not null)',
+            'cohort_replied' => "(leads.history_imported_at is null and leads.first_contact_at is not null and leads.first_response_at is not null and leads.first_response_at >= leads.first_contact_at and leads.first_response_at <= leads.first_contact_at + interval '".self::REPLY_WINDOW_DAYS." days')",
+            'cohort_unanswered' => '(leads.history_imported_at is null and leads.first_contact_at is not null and leads.first_response_at is null)',
             'attempted' => '(leads.history_imported_at is null and leads.first_attempt_at is not null)',
             'unattempted' => '(leads.history_imported_at is null and leads.first_attempt_at is null)',
             'reached' => '(leads.history_imported_at is null and leads.first_reached_at is not null)',

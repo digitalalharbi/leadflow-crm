@@ -132,7 +132,8 @@ test.describe('Holding → company → project', () => {
     await page.getByTestId('add-company').click()
     await page.getByTestId('company-name').fill('شركة مؤقتة')
     await page.getByTestId('save-company').click()
-    await expect(page.getByText('شركة مؤقتة')).toBeVisible()
+    // Named twice on purpose: a row in the ranked board and the company's own card.
+    await expect(page.getByRole('heading', { name: 'شركة مؤقتة' })).toBeVisible()
 
     // Empty, so it can go.
     await page.getByRole('button', { name: 'تعديل' }).last().click()

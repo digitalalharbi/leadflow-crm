@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, CalendarCheck, Info, MessageCircle, MessageSquare, Phone, Timer, Zap } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CalendarCheck, Info, MessageCircle, MessageSquare, Phone, Timer } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { fetchLead, type LeadDetailResponse } from '@/features/leads'
 import { fetchNextInQueue, type NextInQueue } from '@/features/work'
@@ -17,6 +17,7 @@ import { ErrorState, Modal, Skeleton, StatusBadge, TemperatureBadge } from '@/co
 import { InterestBadge } from '@/components/visual/InterestBadge'
 import { AppointmentDialog } from '@/components/lead/AppointmentDialog'
 import { MobileConversation } from '@/components/mobile/MobileConversation'
+import { ReasonDecision } from '@/components/work/ReasonDecision'
 import { OutcomeSheet } from '@/components/mobile/OutcomeSheet'
 import { SalesActionBar } from '@/components/mobile/SalesActionBar'
 import { useApiError } from '@/hooks/useApiError'
@@ -153,11 +154,14 @@ export function MobileLeadScreen() {
       {/* Why now, and the short read — compact, so the conversation keeps the screen. */}
       <section className="space-y-1.5 rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-2.5" data-testid="mobile-intel">
         <div className="flex items-start gap-2">
-          <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-[var(--accent-soft)] text-[var(--accent-text)]" aria-hidden><Zap className="size-4" /></span>
-          <p className="min-w-0 flex-1 text-[0.9375rem] leading-snug" data-testid="mobile-why-now">
-            <span className="font-semibold">{t('mobileSales.whyNow')}: </span>
-            {action?.reason ?? data.intelligence?.reason ?? '—'}
-          </p>
+          <ReasonDecision
+            stacked
+            className="min-w-0 flex-1"
+            tone={action?.urgency === 'critical' ? 'bad' : action?.urgency === 'high' ? 'warn' : 'brand'}
+            markLabel={action ? t(`work.urgency.${action.urgency}`) : t('mobileSales.whyNow')}
+            what={<span className="text-[0.9375rem]" data-testid="mobile-why-now"><span className="font-semibold">{t('mobileSales.whyNow')}: </span>{action?.reason ?? data.intelligence?.reason ?? '—'}</span>}
+            decision={action ? t(`work.action.${action.action}`) : '—'}
+          />
           <button type="button" onClick={() => setDetailsOpen(true)} aria-label={t('mobileSales.moreInfo')} className="pressable -me-1 -mt-1 grid size-11 shrink-0 place-items-center rounded-full text-[var(--brand-text)]" data-testid="mobile-more-info">
             <Info className="size-5" aria-hidden />
           </button>
@@ -195,7 +199,7 @@ export function MobileLeadScreen() {
 
       <Modal open={detailsOpen} onClose={() => setDetailsOpen(false)} title={t('mobileSales.details')} size="lg">
         <Suspense fallback={<Skeleton className="h-48" />}>
-          <LeadSecondary data={data as LeadDetailResponse} />
+          <LeadSecondary data={data as LeadDetailResponse} onContact={() => { setDetailsOpen(false); setComposeToken((n) => n + 1) }} />
         </Suspense>
       </Modal>
     </div>

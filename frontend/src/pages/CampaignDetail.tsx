@@ -93,7 +93,7 @@ export function CampaignDetailPage() {
         title={c.name}
         subtitle={[t(`platforms.${c.platform}`, { defaultValue: c.platform }), c.project?.name, c.account].filter(Boolean).join(' · ')}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             {status && <StatusPill status={status} />}
             <CampaignActions campaign={c} />
             <OptionChips label={t('common.date')} testId="campaign-days" value={String(days)} onChange={(key) => setDays(Number(key))} options={[7, 30, 90].map((d) => ({ key: String(d), label: t('dashboard.lastDays', { count: d }) }))} />

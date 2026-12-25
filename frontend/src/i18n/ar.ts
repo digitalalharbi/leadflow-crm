@@ -199,7 +199,7 @@ export default {
     note: { no_api_key: 'قُرئت المحادثة بالقواعد: لا مفتاح Claude مضبوط.', claude_failed: 'قُرئت المحادثة بالقواعد: تعذّر الوصول إلى Claude.', claude_empty: 'قُرئت المحادثة بالقواعد: لم يُرجع Claude شيئًا صالحًا.' },
     intent: { ready_to_buy: 'جاهز للشراء', interested: 'مهتم', inquiring: 'يستفسر', comparing: 'يقارن', callback_request: 'يطلب اتصالًا', not_interested: 'غير مهتم', wrong_contact: 'رقم خاطئ' },
     urgency: { high: 'مستعجل', medium: 'قريبًا', low: 'غير مستعجل' },
-    timeline: { immediate: 'فورًا', within_1_month: 'شهر', within_3_months: '3 أشهر', within_6_months: '6 أشهر', later: 'لاحقًا' },
+    timeline: { immediate: 'فورًا', within_month: 'خلال شهر', within_1_month: 'شهر', within_3_months: '3 أشهر', within_6_months: '6 أشهر', over_6_months: 'بعد 6 أشهر', later: 'لاحقًا' },
     service: { villa: 'فيلا', apartment: 'شقة', townhouse: 'تاون هاوس', land: 'أرض', commercial: 'تجاري' },
     budget: { stated: 'ميزانية معلنة', tight: 'ميزانية محدودة', flexible: 'ميزانية مرنة' },
     appointment: { requested: 'طلب زيارة', interested: 'قد يزور' },

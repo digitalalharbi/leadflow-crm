@@ -51,6 +51,7 @@ describe('the platform settings tab', () => {
     fireEvent.change(await screen.findByTestId('setting-input-mail_reply_to'), { target: { value: 'reply@example.test' } })
     fireEvent.click(screen.getByTestId('setting-reset-mail_smtp_host'))
     fireEvent.click(screen.getByTestId('settings-save'))
+    fireEvent.click(await screen.findByTestId('settings-confirm-done'))
 
     await waitFor(() => expect(patch).toHaveBeenCalled())
     expect(patch).toHaveBeenCalledWith('/super-admin/settings', { values: { 'mail.reply_to': 'reply@example.test', 'mail.smtp_host': null } })

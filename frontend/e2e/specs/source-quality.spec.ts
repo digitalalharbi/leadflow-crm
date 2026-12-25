@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { ALPHA } from '../fixtures/data'
-import { signInAs } from '../fixtures/pages'
+import { signInAs, openReportTab } from '../fixtures/pages'
 import { resetFixtures } from '../fixtures/seed'
 
 /** Where leads come from, ranked by how far they get. */
@@ -10,7 +10,7 @@ test.describe('Source quality', () => {
   test('sources are ranked, each with the shape of its funnel', async ({ page }) => {
     await signInAs(page, ALPHA.admin.email)
     await page.goto('/reports')
-    await page.getByTestId('tab-quality').click()
+    await openReportTab(page, 'quality')
     const report = page.getByTestId('quality-report')
 
     await page.getByTestId('quality-level').getByRole('tab', { name: 'المصدر' }).click()

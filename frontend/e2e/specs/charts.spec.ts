@@ -97,7 +97,8 @@ test.describe('الرسوم البيانية — charts', () => {
    * forty reached an appointment, this says how long the ten waited.
    */
   test('the dashboard says where deals stall', async ({ page }) => {
-    // The analytics board opens on speed: three steps, the median wait at each.
+    // The analytics board is the second face of the home board and opens on speed: three steps, the median wait at each.
+    await page.goto('/dashboard?tab=performance')
     const card = page.getByTestId('analytics-board')
 
     await expect(card).toBeVisible()

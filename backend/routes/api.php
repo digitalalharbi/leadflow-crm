@@ -130,7 +130,9 @@ use App\Http\Controllers\Api\V1\SuperAdmin\PlanController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlatformController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlatformOAuthAppsController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlatformSettingsController;
+use App\Http\Controllers\Api\V1\SuperAdmin\PlatformUsageController;
 use App\Http\Controllers\Api\V1\SuperAdmin\QueueHealthController;
+use App\Http\Controllers\Api\V1\SuperAdmin\ServiceHealthController;
 use App\Http\Controllers\Api\V1\SuperAdmin\SubscriptionController;
 use App\Http\Controllers\Api\V1\SuperAdmin\TenantController;
 use App\Http\Controllers\Api\V1\SuperAdmin\WslaCapturesController;
@@ -621,6 +623,7 @@ Route::prefix('v1')->group(function () {
                 ->parameters(['projects' => 'uuid']);
 
             // Tracking links, and who gets the credit for the leads they bring.
+            Route::get('/tracking/centre', [TrackingLinkController::class, 'centre']);
             Route::get('/tracking/links', [TrackingLinkController::class, 'index']);
             Route::post('/tracking/links', [TrackingLinkController::class, 'store']);
             Route::get('/tracking/links/{uuid}', [TrackingLinkController::class, 'show'])->whereUuid('uuid');
@@ -683,6 +686,7 @@ Route::prefix('v1')->group(function () {
             Route::delete('/tracking/forms/{uuid}/keys/{key}', [FormPublicKeyController::class, 'destroy'])->whereUuid(['uuid', 'key']);
             Route::get('/tracking/forms/{uuid}/versions', [LandingFormController::class, 'versions'])->whereUuid('uuid');
             Route::post('/tracking/forms/{uuid}/versions/{version}/restore', [LandingFormController::class, 'restoreVersion'])->whereUuid(['uuid', 'version']);
+            Route::post('/tracking/forms/{uuid}/dry-run', [LandingFormController::class, 'dryRun'])->whereUuid('uuid');
             Route::post('/tracking/forms/{uuid}/duplicate', [LandingFormController::class, 'duplicate'])->whereUuid('uuid');
             Route::post('/tracking/forms/{uuid}/links', [LandingFormController::class, 'addLink'])->whereUuid('uuid');
             Route::get('/tracking/forms', [LandingFormController::class, 'index']);
@@ -1087,6 +1091,8 @@ Route::prefix('v1')->group(function () {
 
             // The SaaS business: catalogue, subscriptions, invoices, the owner's dashboard and trail.
             Route::get('/dashboard', [PlatformController::class, 'dashboard']);
+            Route::get('/usage', [PlatformUsageController::class, 'index']);
+            Route::get('/service-health', [ServiceHealthController::class, 'index']);
             Route::get('/audit', [PlatformController::class, 'audit']);
             Route::get('/plans', [PlanController::class, 'index']);
             Route::post('/plans', [PlanController::class, 'store']);

@@ -61,6 +61,7 @@ describe('the provider app screens', () => {
     vi.spyOn(api, 'apiGet').mockResolvedValue({ providers: [META, X], services: [MAIL] })
     renderWithProviders(<PlatformApps />)
 
+    fireEvent.click(await screen.findByTestId('app-tile-meta'))
     expect(await screen.findByTestId('app-screen-meta')).toBeInTheDocument()
     expect(screen.getByTestId('line-meta_app')).toBeInTheDocument()
     expect(screen.getByTestId('line-meta_token')).toContainElement(screen.getByTestId('verify-chip'))
@@ -82,6 +83,7 @@ describe('the provider app screens', () => {
     const patch = vi.spyOn(api, 'apiPatch').mockResolvedValue({})
     renderWithProviders(<PlatformApps />)
 
+    fireEvent.click(await screen.findByTestId('app-tile-meta'))
     fireEvent.click(await screen.findByTestId('app-test'))
     await waitFor(() => expect(post).toHaveBeenCalledWith('/super-admin/oauth-apps/meta/test'))
     expect(await screen.findByText('قبلتها المنصة', { selector: '[data-testid="app-last-check"]' })).toBeInTheDocument()
@@ -110,6 +112,7 @@ describe('the provider app screens', () => {
     const patch = vi.spyOn(api, 'apiPatch').mockResolvedValue({})
     renderWithProviders(<PlatformApps />)
 
+    fireEvent.click(await screen.findByTestId('app-tile-meta'))
     expect(await screen.findByTestId('app-keys-state')).toHaveTextContent('ينتظر مراجعة المزوّد')
     expect(screen.getByTestId('app-last-error')).toHaveTextContent('Alpha Realty')
     expect(screen.getByTestId('app-rotation')).toHaveTextContent('Owner')

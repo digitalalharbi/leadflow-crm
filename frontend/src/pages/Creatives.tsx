@@ -5,9 +5,11 @@ import {
   ArrowLeft, ArrowRight, CirclePause, Copy, Film, Image as ImageIcon, LayoutGrid, MessageSquareQuote, Replace, Shuffle, Sparkles, Type, Waves,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { TONE_TINT } from '@/components/visual/tones'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, Drawer, EmptyState, PageHeader, Skeleton, Textarea } from '@/components/ui'
-import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
+import { OptionChips } from '@/components/boards/FilterChips'
+import { PlatformChips } from '@/components/ui/PlatformChips'
 import { RingProgress, StatusPill, type StatusKey } from '@/components/visual'
 import { platformColor } from '@/components/charts'
 import { ApiError } from '@/lib/api'
@@ -32,6 +34,8 @@ type Ask = { ad: CreativeRow; kind: 'pause' | 'duplicate' | 'replace' } | null
  * AI is on, from a person when it is not). Pausing, duplicating and replacing a
  * live ad are proposals, decided in the approval inbox like every change.
  */
+const CREATIVE_PLATFORMS = ['meta', 'tiktok', 'google_ads', 'snapchat', 'x', 'linkedin']
+
 export function CreativesPage() {
   const { t, i18n } = useTranslation()
   const [days, setDays] = useState(30)
@@ -49,8 +53,8 @@ export function CreativesPage() {
           <div className="flex flex-wrap items-center gap-2">
             <OptionChips label={t('common.date')} value={String(days)} onChange={(k) => setDays(Number(k))} testId="creatives-range"
               options={[7, 30, 90].map((d) => ({ key: String(d), label: t('dashboard.lastDays', { count: d }) }))} />
-            <FilterChips label={t('leads.platform')} value={platform} onChange={setPlatform} allLabel={t('campaigns.allPlatforms')} testId="creatives-platform"
-              options={['meta', 'tiktok', 'google_ads', 'snapchat', 'x', 'linkedin'].map((p) => ({ key: p, label: t(`platforms.${p}`), color: platformColor(p) }))} />
+            <PlatformChips label={t('leads.platform')} value={platform} onChange={setPlatform} allLabel={t('campaigns.allPlatforms')} testId="creatives-platform"
+              platforms={CREATIVE_PLATFORMS} names={Object.fromEntries(CREATIVE_PLATFORMS.map((p) => [p, t(`platforms.${p}`)]))} />
           </div>
         }
       />
@@ -123,6 +127,18 @@ function CreativeCard({ row, currency, onDrafts, onAsk }: { row: CreativeRow; cu
             </div>
           ))}
         </dl>
+
+        {/* The card's own logic: what the numbers say, an arrow, what to do about it. */}
+        <div className="grid grid-cols-[1fr_auto_1fr] items-stretch gap-1.5 text-[0.8125rem]" data-testid="creative-verdict" data-tone={tired ? 'warn' : 'good'}>
+          <span className="flex min-w-0 items-center gap-1 rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] px-2 py-1.5 text-[var(--color-ink-muted)]">
+            <Waves className="size-3.5 shrink-0" aria-hidden />
+            <span className="truncate">{row.fatigue === null ? t('creatives.verdict.noSignal') : t('creatives.verdict.fatigue', { value: row.fatigue })}</span>
+          </span>
+          <ArrowRight className="size-4 self-center text-[var(--color-ink-subtle)] rtl:rotate-180" aria-hidden />
+          <span className="flex min-w-0 items-center gap-1 rounded-[var(--radius-control)] px-2 py-1.5 font-medium" style={{ background: tired ? TONE_TINT.warn : TONE_TINT.good }}>
+            <span className="truncate">{row.fatigue === null ? '—' : tired ? t('creatives.verdict.replace') : t('creatives.verdict.keep')}</span>
+          </span>
+        </div>
 
         {/* Six things to do, as icons: three drafts, three proposals. */}
         <div className="flex flex-wrap items-center gap-1 border-t border-[var(--color-line)] pt-2.5" data-testid="creative-actions">

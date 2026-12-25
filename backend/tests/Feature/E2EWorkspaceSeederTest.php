@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Ad;
+use App\Models\Campaign;
 use App\Models\Partner;
 use App\Models\Tenant;
 use App\Support\TenantContext;
@@ -20,6 +22,7 @@ class E2EWorkspaceSeederTest extends TestCase
         $this->seed(E2ESeeder::class);
         $this->seed(E2EWorkspaceSeeder::class);
         $this->seed(E2EWorkspaceSeeder::class);
+        $this->artisan('leadflow:seed-e2e', ['--with-workspace' => true])->assertSuccessful();
 
         $alpha = Tenant::query()->where('slug', E2ESeeder::ALPHA_SLUG)->firstOrFail();
         $beta = Tenant::query()->where('slug', E2ESeeder::BETA_SLUG)->firstOrFail();
@@ -27,11 +30,14 @@ class E2EWorkspaceSeederTest extends TestCase
 
         $context->withTenant($alpha, function (): void {
             $this->assertSame(3, Partner::query()->count());
+            $this->assertSame(3, Campaign::query()->count());
+            $this->assertGreaterThan(0, Ad::query()->count());
             $this->assertTrue(Partner::query()->get()->every(fn ($partner) => str_starts_with($partner->name, 'تجريبي')));
         });
 
         $context->withTenant($beta, function (): void {
             $this->assertSame(0, Partner::query()->count());
+            $this->assertSame(0, Campaign::query()->count());
         });
     }
 }

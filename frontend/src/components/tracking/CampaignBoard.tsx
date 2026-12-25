@@ -2,19 +2,19 @@ import { useTranslation } from 'react-i18next'
 import { Hint } from '@/components/boards/Hint'
 import { formatNumber } from '@/lib/format'
 import type { CampaignBoardRow, TrackingLink } from '@/features/tracking'
-import { LinkCard } from './LinkCard'
+import { BoardGrid } from '@/components/ui'
+import { LinkStateCard, type LinkCardActions } from './LinkStateCard'
 
 /**
  * A campaign's links side by side. The campaign leads the card; each link keeps its own card beneath, and the one that is ahead
  * is marked only when there are enough clicks on two links to compare — a lucky handful is never announced as a winner.
  */
-export function CampaignBoard({ rows, links, onOpen, onCopy, onQr, onAnalytics }: {
+export function CampaignBoard({ rows, links, actionsFor, canEdit, sparks }: {
   rows: CampaignBoardRow[]
   links: TrackingLink[]
-  onOpen: (id: string) => void
-  onCopy: (url: string) => void
-  onQr: (link: TrackingLink) => void
-  onAnalytics: (id: string) => void
+  actionsFor: (link: TrackingLink) => LinkCardActions
+  canEdit: boolean
+  sparks?: Record<string, { clicks: number[]; leads: number[] }>
 }) {
   const { t, i18n } = useTranslation()
   const byId = new Map(links.map((l) => [l.id, l]))
@@ -32,11 +32,11 @@ export function CampaignBoard({ rows, links, onOpen, onCopy, onQr, onAnalytics }
               <div className="flex items-baseline gap-1"><dd className="font-extrabold tabular-nums" dir="ltr">{row.conversion === null ? '—' : `${row.conversion}%`}</dd><dt className="text-[var(--color-ink-subtle)]">{t('linkCentre.board.conv')}</dt></div>
             </dl>
           </header>
-          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <BoardGrid min="17rem">
             {row.link_ids.map((id) => byId.get(id)).filter((l): l is TrackingLink => l !== undefined).map((link) => (
-              <LinkCard key={link.id} link={link} ahead={row.ahead === link.id} onOpen={() => onOpen(link.id)} onCopy={() => onCopy(link.url)} onQr={() => onQr(link)} onAnalytics={() => onAnalytics(link.id)} />
+              <LinkStateCard key={link.id} link={link} ahead={row.ahead === link.id} spark={sparks?.[link.id]} actions={actionsFor(link)} canEdit={canEdit} />
             ))}
-          </ul>
+          </BoardGrid>
         </section>
       ))}
       <p className="flex justify-center"><Hint text={t('linkCentre.method.clicks')} /></p>

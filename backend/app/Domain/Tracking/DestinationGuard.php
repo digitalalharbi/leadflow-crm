@@ -86,7 +86,11 @@ class DestinationGuard
         return in_array(strtolower($host), array_map('strtolower', array_filter([parse_url((string) config('app.url'), PHP_URL_HOST), parse_url((string) config('app.frontend_url'), PHP_URL_HOST)])), true);
     }
 
-    public function isApproved(string $host): bool
+    /**
+     * Is this host on the workspace's own list? The workspace is the active one, or the one named: a stranger's tap carries
+     * no workspace, so the redirect names the link's. The list read is always exactly one workspace's.
+     */
+    public function isApproved(string $host, ?int $tenantId = null): bool
     {
         $host = strtolower($host);
 
@@ -94,7 +98,9 @@ class DestinationGuard
             return true;
         }
 
-        foreach (TrackingApprovedHost::query()->pluck('host')->all() as $approved) {
+        $list = $tenantId === null ? TrackingApprovedHost::query() : TrackingApprovedHost::withoutGlobalScopes()->where('tenant_id', $tenantId);
+
+        foreach ($list->pluck('host')->all() as $approved) {
             $approved = strtolower((string) $approved);
 
             if ($host === $approved || str_ends_with($host, '.'.$approved)) {
@@ -137,7 +143,7 @@ class DestinationGuard
         }
 
         // A link of the new kind sends people only where its type says; a web link only to an approved host.
-        return $link->destination_type === 'web' ? $this->isApproved($parts['host']) : true;
+        return $link->destination_type === 'web' ? $this->isApproved($parts['host'], $link->tenant_id) : true;
     }
 
     public static function hostIsPublic(string $host): bool

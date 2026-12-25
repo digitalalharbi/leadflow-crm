@@ -102,7 +102,7 @@ export function PartnersPage() {
                       <span className="text-[0.8125rem] font-extrabold tabular-nums" dir="ltr">{rate}%</span>
                     </RingProgress>
                     <div className="min-w-0">
-                      <h3 className="t-section-title truncate" data-testid="partner-name-text">{partner.name}</h3>
+                      <h3 className="t-section-title truncate" title={partner.name} data-testid="partner-name-text">{partner.name}</h3>
                       <p className="t-caption truncate">{[partner.company, partner.contact_name].filter(Boolean).join(' · ')}</p>
                     </div>
                   </div>

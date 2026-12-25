@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Access\Permissions;
 use App\Domain\Messaging\EmailGallery;
 use App\Domain\Messaging\TemplateLibrary;
 use App\Enums\LeadStatus;
@@ -266,6 +267,8 @@ class MessageTemplateController extends Controller
 
         $lead = filled($data['lead_uuid'] ?? null) ? Lead::where('uuid', $data['lead_uuid'])->firstOrFail() : null;
         if ($lead) {
+            // A lead's name and facts fill the draft: that needs the right to see leads, not only the studio's.
+            abort_unless(Permissions::has($request->user(), 'leads.view'), 403);
             $this->authorize('view', $lead);
         }
 
@@ -279,6 +282,8 @@ class MessageTemplateController extends Controller
         $data = $request->validate(['body' => ['required', 'string', 'max:'.config('services.whatsapp.max_body_length')], 'lead_uuid' => ['nullable', 'uuid']]);
         $lead = filled($data['lead_uuid'] ?? null) ? Lead::where('uuid', $data['lead_uuid'])->firstOrFail() : null;
         if ($lead) {
+            // A lead's name and facts fill the draft: that needs the right to see leads, not only the studio's.
+            abort_unless(Permissions::has($request->user(), 'leads.view'), 403);
             $this->authorize('view', $lead);
         }
 

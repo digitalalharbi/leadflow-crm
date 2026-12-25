@@ -3,7 +3,7 @@ import { Hint } from '@/components/boards/Hint'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { RotateCcw, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Card, CardBody, CardHeader, Input, ChoiceSelect, PendingBlock } from '@/components/ui'
+import { BoardCard, BoardGrid, Card, CardBody, CardHeader, Input, ChoiceSelect, PendingBlock } from '@/components/ui'
 import type { Source } from '@/features/anomalySettings'
 import { projectListQuery } from '@/features/leads'
 import { fetchSelfApproval, saveSelfApproval, type SelfApproveAction } from '@/features/selfApproval'
@@ -90,18 +90,25 @@ export function SelfApprovalPanel() {
 
             <div className="space-y-2" data-testid="self-approve-actions">
               <p className="flex items-center gap-2 text-[0.9375rem] font-semibold">{t('selfApproval.actions')} <Badge source={data.actions_source} testId="self-approve-actions-source" /></p>
-              <ul className="grid gap-1.5 sm:grid-cols-3">
+              <BoardGrid as="ul" fill min="14rem">
                 {data.configurable.map((action) => (
-                  <li key={action}>
-                    <label className={cn('flex cursor-pointer items-start gap-2 rounded-xl border px-3 py-2', data.actions.includes(action) ? 'border-[var(--brand)] bg-[var(--brand-soft)]' : 'border-[var(--color-line)]', !data.enabled && 'opacity-60')}>
-                      <input type="checkbox" checked={data.actions.includes(action)} disabled={save.isPending || !data.enabled} data-testid={`self-approve-action-${action}`} onChange={(e) => toggleAction(action, e.target.checked)} className="mt-1 size-4 accent-[var(--brand)]" />
-                      <span>
-                        <span className="flex items-center gap-1.5 text-[0.9375rem] font-semibold">{t(`proposals.action.${action}`)}<Hint text={t(`selfApproval.about.${action}`)} /></span>
-                      </span>
-                    </label>
-                  </li>
+                  <BoardCard
+                    key={action}
+                    as="li"
+                    active={data.actions.includes(action)}
+                    tone={data.actions.includes(action) ? 'brand' : 'neutral'}
+                    className={!data.enabled ? 'opacity-60' : undefined}
+                    title={t(`proposals.action.${action}`)}
+                    badge={<Hint text={t(`selfApproval.about.${action}`)} />}
+                    foot={(
+                      <label className="flex cursor-pointer items-center gap-2 text-[0.875rem] font-semibold">
+                        <input type="checkbox" role="switch" checked={data.actions.includes(action)} disabled={save.isPending || !data.enabled} data-testid={`self-approve-action-${action}`} onChange={(e) => toggleAction(action, e.target.checked)} className="size-4 accent-[var(--brand)]" />
+                        {data.actions.includes(action) ? t('anomalySettings.on') : t('anomalySettings.off')}
+                      </label>
+                    )}
+                  />
                 ))}
-              </ul>
+              </BoardGrid>
             </div>
 
             <div className="flex flex-wrap items-end gap-3" data-testid="self-approve-guard">

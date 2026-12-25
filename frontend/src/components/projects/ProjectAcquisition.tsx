@@ -113,7 +113,7 @@ export function ProjectAcquisition({ projectId }: { projectId: string }) {
       </div>
 
       <Card><CardBody>
-        <div className="mb-2 flex items-center justify-between"><h3 className="font-extrabold">{t('hub.acquisition.links')}</h3><Link to="/tracking" className="t-caption text-[var(--brand-text)] underline">{t('hub.acquisition.allLinks')}</Link></div>
+        <div className="mb-2 flex items-center justify-between"><h3 className="font-extrabold">{t('hub.acquisition.links')}</h3><Link to="/tracking" className="t-caption inline-flex min-h-7 items-center text-[var(--brand-text)] underline">{t('hub.acquisition.allLinks')}</Link></div>
         {data.links.length === 0 ? (
           <EmptyState title={t('hub.acquisition.noLinksTitle')} body={t('hub.acquisition.noLinksBody')} />
         ) : (

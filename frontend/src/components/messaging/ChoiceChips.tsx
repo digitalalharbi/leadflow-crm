@@ -25,7 +25,7 @@ export function ChoiceChips<T extends string>({
           type="button"
           role="radio"
           aria-checked={value === option.key}
-          title={option.title}
+          title={option.title ?? (typeof option.label === 'string' ? option.label : undefined)}
           onClick={() => onChange(option.key)}
           className={cn(
             'max-w-full truncate rounded-full px-3 py-1.5 text-[0.875rem] font-medium transition-colors',

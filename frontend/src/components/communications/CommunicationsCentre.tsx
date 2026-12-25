@@ -9,6 +9,7 @@ import { CampaignsPanel } from '@/components/email/CampaignsPanel'
 import { EmailGallery } from '@/components/email/EmailGallery'
 import { EmailLog } from '@/components/email/EmailLog'
 import { EmailStudio } from '@/components/email/EmailStudio'
+import { WhatsappCentre } from '@/components/communications/WhatsappCentre'
 import { DeliveryBoard } from '@/components/messaging/DeliveryBoard'
 import { TemplateLibrary } from '@/components/messaging/TemplateLibrary'
 import { PageHeader, Tabs } from '@/components/ui'
@@ -17,15 +18,15 @@ import { useMailboxReturn } from '@/hooks/useMailboxReturn'
 import { can, useAuth } from '@/stores/auth'
 
 /** The pages of the centre; the three kinds of saved message share one tab, told apart by a chip row inside it. */
-const PAGES = ['conversations', 'approvals', 'studio', 'campaigns', 'delivery', 'log'] as const
-type Page = (typeof PAGES)[number]
-const STUDIO = ['templates', 'library', 'gallery'] as const
-type Studio = (typeof STUDIO)[number]
+const TABS = ['conversations', 'approvals', 'studio', 'campaigns', 'whatsapp', 'delivery', 'log'] as const
+type Page = (typeof TABS)[number]
+const STUDIO_TABS = ['templates', 'library', 'gallery'] as const
+type Studio = (typeof STUDIO_TABS)[number]
 
 /** Older links (`/emails?tab=library`) keep working: a studio kind names the studio tab and the kind inside it. */
 function resolve(requested: string | null, fallback: Page): { page: Page; studio: Studio } {
-  if ((STUDIO as readonly string[]).includes(requested ?? '')) return { page: 'studio', studio: requested as Studio }
-  if ((PAGES as readonly string[]).includes(requested ?? '')) return { page: requested as Page, studio: 'templates' }
+  if ((STUDIO_TABS as readonly string[]).includes(requested ?? '')) return { page: 'studio', studio: requested as Studio }
+  if ((TABS as readonly string[]).includes(requested ?? '')) return { page: requested as Page, studio: 'templates' }
 
   return { page: fallback, studio: 'templates' }
 }
@@ -44,9 +45,10 @@ export function CommunicationsCentre({ landing }: { landing: Page }) {
   const { page, studio } = resolve(params.get('tab'), landing)
   const centre = useQuery({ queryKey: ['communications-centre'], queryFn: fetchCentre, staleTime: 30_000, refetchInterval: 60_000 })
 
-  const count = (key: string) => centre.data?.cards.find((card) => card.key === key)?.count ?? undefined
+  const count = (key: string) => centre.data?.cards?.find((card) => card.key === key)?.count ?? undefined
   const automation = can.has(user, 'automation.view')
   const manager = can.seeAllLeads(user)
+  const integrations = can.has(user, 'integrations.view')
 
   const go = (next: string) => {
     // Conversations is the default tab, so it is the one address with no `tab`; the list's own chips travel only with it.
@@ -59,9 +61,14 @@ export function CommunicationsCentre({ landing }: { landing: Page }) {
     ...(automation ? [
       { key: 'studio', label: t('centre.tab.studio') },
       { key: 'campaigns', label: t('centre.tab.campaigns'), count: count('campaigns') },
-      { key: 'delivery', label: t('centre.tab.delivery'), count: count('failed') },
-      { key: 'log', label: t('centre.tab.log') },
+      // The channel settings and the mailbox are read through the integrations route.
+      ...(integrations ? [
+        { key: 'whatsapp', label: t('centre.tab.whatsapp') },
+        { key: 'delivery', label: t('centre.tab.delivery'), count: count('failed') },
+      ] : []),
     ] : []),
+    // The log names each customer and address: it needs the right to see leads, not only the studio's.
+    ...(automation && can.has(user, 'leads.view') ? [{ key: 'log', label: t('centre.tab.log') }] : []),
   ] as { key: Page; label: string; count?: number }[]
 
   return (
@@ -79,14 +86,15 @@ export function CommunicationsCentre({ landing }: { landing: Page }) {
             testId="studio-kind"
             value={studio}
             onChange={(key) => setParams({ tab: key }, { replace: true })}
-            options={STUDIO.map((key) => ({ key, label: t(`centre.studio.${key}`) }))}
+            options={STUDIO_TABS.map((key) => ({ key, label: t(`centre.studio.${key}`) }))}
           />
           {studio === 'library' ? <TemplateLibrary /> : studio === 'gallery' ? <EmailGallery /> : <EmailStudio />}
         </div>
       )}
       {page === 'campaigns' && <CampaignsPanel />}
+      {page === 'whatsapp' && <WhatsappCentre />}
       {page === 'delivery' && <DeliveryBoard />}
-      {page === 'log' && <EmailLog />}
+      {page === 'log' && can.has(user, 'leads.view') && <EmailLog />}
     </div>
   )
 }

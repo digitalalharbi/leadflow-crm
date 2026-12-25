@@ -33,6 +33,11 @@ export function fetchVisits(bucket: VisitBucket, page = 1) {
   return apiGetPaginated<Visit[]>('/appointments', { ...query, page, per_page: 20 })
 }
 
+/** One project's visits, soonest first. */
+export function fetchProjectVisits(projectId: string) {
+  return apiGetPaginated<Visit[]>('/appointments', { project_id: projectId, per_page: 50 })
+}
+
 /** What a booking collides with: the same person, the same unit, or a project already full in that window. */
 export type VisitConflictKind = 'rep' | 'unit' | 'capacity'
 export interface VisitConflict { kind: VisitConflictKind; appointment_id: string | null; at: string | null }
@@ -91,4 +96,11 @@ export interface CalendarVisit { id: string; at: string | null; status: VisitSta
 /** The thin rows behind the month's chips: every visit with a time in a window of at most two months. */
 export function fetchVisitsCalendar(from: string, to: string, assignee = '') {
   return apiGet<{ visits: CalendarVisit[]; truncated: boolean }>('/appointments/calendar', { from, to, assignee: assignee || undefined })
+}
+
+/** Visits held per person in a window, counted by the server over every visit the viewer may see (not the page the week view loaded). */
+export interface VisitsLoad { people: Array<{ id: string; name: string; visits: number }>; unassigned: number; total: number }
+
+export function fetchVisitsLoad(from: string, to: string) {
+  return apiGet<VisitsLoad>('/appointments/load', { from, to })
 }

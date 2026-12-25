@@ -34,6 +34,21 @@ release pull request and on the `main` commit itself, and the production gate (b
 whose Playwright job did not succeed — a skipped job concludes `success`, so the gate checks the job,
 not only the run.
 
+**The browser suite is six shards.** Measured on main run 51758756941 (2026-12-25): Backend 16 min, Frontend 5 min, Playwright
+97 min on one worker, so the deploy gate waited about 98 minutes for one job. Playwright runs as six jobs, `Playwright (1/6)` to
+`(6/6)`, each with its own PostgreSQL, Redis, API and SPA (`--shard=i/6`, split by test file, one worker inside a shard), so the
+specs' reseeding never collides. The production gate requires EVERY job named Playwright to have passed (`scripts/ci/ci-is-green.sh`,
+pinned by `DeploymentSourceOfTruthTest`): one green shard never stands for the rest, no project, spec or test is dropped.
+
+First sharded run (release candidate, CI 51789344606, four shards): wall 69 min. The tests themselves were balanced
+(31, 34, 33 and 21 minutes of test time); the 69 came from one shard whose `playwright install --with-deps` waited 34 minutes
+on a slow Ubuntu mirror (apt fetched at 283 kB/s) while the others took 30 seconds. So the fix is two things, not file
+balancing: six shards (about 120 minutes of test time over six, about 20-23 minutes each) and a bounded, retried browser
+install (four minutes per try, three tries). Expected CI for a release or main commit: about 25-30 minutes. Runner cost: six
+setups instead of four (about 1.5 minutes each), and eight jobs at once with Backend and Frontend; whether the account runs
+eight at once is not verified, six ran together on 2026-12-25. Playwright 1.63 splits by test count, not duration, so a
+duration-weighted split is the next step if one shard keeps running long.
+
 **The verdict is the run's conclusion.** The old `CI result` job only read the other three, but it
 needed a runner of its own and stayed `queued` for up to 28 minutes after everything else had
 finished. A failed or timed-out job fails the run; a skipped browser suite on a feature pull request
@@ -144,3 +159,34 @@ It exits non-zero only when something is RED. It is read-only.
 
 The deliberate branch difference is that مهتم keeps `develop` as the integration branch and
 `main` for releases. A merge to `main` is the production trigger.
+
+## Release speed: what was measured and what is proposed (2026-12-25)
+
+Measured from the last 40 CI runs on pushes to `develop`: 39 were cancelled by the next merge and 1 was still
+running, so `develop` never shows a finished browser-suite result. Each of those runs started Backend, Frontend and
+End-to-end first, so their runner time was spent and produced no verdict. Dependency caches (composer, npm,
+Playwright browsers) already exist in the workflows, so nothing more is gained there.
+
+Done: the browser suite runs as four shards (#691); the gate needs every shard green.
+
+Proposed, needs the owner (each changes where a gate runs, none is applied here):
+
+1. **Merge to `develop` in batches.** One merge after another cancels the previous run; a batch of five merges costs
+   one CI run, not five cancelled ones. This changes habit, not a gate.
+2. **No End-to-end on pushes to `develop`; keep it on the release pull request and on `main`.** The suite never
+   finishes there today (39 of 40 cancelled), so it protects nothing, and it competes with the release run for
+   runners. Backend and Frontend stay on every push.
+3. **Reuse the release pull request's browser result on `main` for the same tree.** A merge commit whose tree hash
+   equals the tree of the release head that passed Playwright has the same files, so re-running 4 shards finds
+   nothing new. It is safe only if `ci-is-green.sh` compares `git rev-parse <main>^{tree}` with the tree of the
+   passing run's head and refuses on any difference (a hotfix pushed to `main`, or a merge that is not
+   tree-identical, still runs in full). Not implemented: it changes the production gate, so it waits for the
+   owner's decision.
+4. **Parallel PHPUnit** (about 15 minutes) through `paratest` with one database per process. Needs a test-isolation
+   check first (shared Redis keys, fixed ports); not attempted.
+
+## The release head is pinned (2026-12-25)
+
+While a release candidate is cut (`release/*`), its head is fixed: nothing is pushed to that branch except a fix for
+a failure. New merges go to `develop` only, after the cut, and travel in the next release. No pull request to `main`
+is opened while a production deploy is queued or running (`gh run list --workflow deploy-production.yml`).

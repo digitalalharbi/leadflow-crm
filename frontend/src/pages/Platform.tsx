@@ -103,11 +103,11 @@ export function PlatformPage() {
       <PageHeader
         title={t('superAdmin.title')}
         subtitle={t('superAdmin.subtitle')}
-        actions={
+        actions={section === 'companies' && !tenantId ? (
           <Button icon={<Plus className="size-4" />} onClick={() => setOpen(true)}>
             {t('superAdmin.createTenant')}
           </Button>
-        }
+        ) : undefined}
       />
 
       <div className="mb-4">

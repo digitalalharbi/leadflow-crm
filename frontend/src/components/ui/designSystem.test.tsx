@@ -33,6 +33,13 @@ describe('BoardCard', () => {
     expect(grid.className).toContain('auto-rows-fr')
     expect(grid.style.gridTemplateColumns).toContain('auto-fit')
   })
+
+  it('a filling grid wraps and lets every card grow, so a short last row leaves no blank cell', () => {
+    render(<BoardGrid testId="f" fill><div /><div /></BoardGrid>)
+    const grid = screen.getByTestId('f')
+    expect(grid.className).toContain('flex-wrap')
+    expect(grid.className).toContain('[&>*]:grow')
+  })
 })
 
 describe('small marks', () => {

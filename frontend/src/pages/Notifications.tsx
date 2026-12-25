@@ -3,9 +3,11 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bell, BellOff, CheckCheck, Mail, MailOpen, Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { FilterChips } from '@/components/boards/FilterChips'
+import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
+import { projectListQuery } from '@/features/leads'
+import { NotificationChannels } from '@/components/communications/NotificationChannels'
 import { NotificationPrefsCard } from '@/components/profile/NotificationPrefsCard'
-import { Button, Card, EmptyState, ErrorState, PageHeader, SkeletonTable } from '@/components/ui'
+import { BoardCard, BoardGrid, Button, Card, EmptyState, ErrorState, PageHeader, SkeletonTable, buttonClasses } from '@/components/ui'
 import {
   fetchNotificationPage, markAllNotificationsRead, markNotificationRead, markNotificationUnread, notificationTarget,
   type NotificationFilters, type NotificationSeverity,
@@ -41,15 +43,16 @@ export function NotificationsPage() {
     queryKey: ['notifications', 'centre', filters],
     queryFn: ({ pageParam }) => fetchNotificationPage(filters, pageParam),
     initialPageParam: 1,
-    getNextPageParam: (last) => (last.meta.has_more ? last.meta.page + 1 : undefined),
+    getNextPageParam: (last) => (last.meta?.has_more ? last.meta.page + 1 : undefined),
     enabled: tab === 'inbox',
   })
+  const projects = useQuery(projectListQuery)
   const prefs = useQuery({ queryKey: ['notification-prefs'], queryFn: fetchNotificationPrefs, staleTime: Infinity })
 
   const rows = feed.data?.pages.flatMap((p) => p.notifications) ?? []
   const counts = feed.data?.pages[0]?.counts
   const unread = feed.data?.pages[0]?.unread_count ?? 0
-  const filtered = filters.severity !== '' || filters.category !== '' || filters.q.trim() !== '' || filters.read !== 'all'
+  const filtered = filters.severity !== '' || filters.category !== '' || !!filters.project || filters.q.trim() !== '' || filters.read !== 'all'
 
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['notifications'] })
   const onError = (caught: unknown) => toast(translateError(caught), 'error')
@@ -111,6 +114,8 @@ export function NotificationsPage() {
         </p>
       )}
 
+      <NotificationChannels />
+
       {tab === 'settings' ? (
         <NotificationPrefsCard />
       ) : (
@@ -144,6 +149,15 @@ export function NotificationsPage() {
               allLabel={t('notifications.centre.all')}
               options={SEVERITIES.map((key) => ({ key, label: `${t(`notifications.centre.level.${key}`)}${counts?.severity[key] ? ` (${counts.severity[key]})` : ''}` }))}
             />
+            {(projects.data?.length ?? 0) > 1 && (
+              <OptionChips
+                label={t('notifications.centre.project')}
+                testId="notifications-filter-project"
+                value={filters.project ?? ''}
+                onChange={(key) => change({ project: key })}
+                options={[{ key: '', label: t('notifications.centre.allProjects') }, ...(projects.data ?? []).map((p) => ({ key: p.id, label: p.name }))]}
+              />
+            )}
             <FilterChips
               label={t('notifications.centre.kind')}
               testId="notifications-filter-category"
@@ -169,44 +183,44 @@ export function NotificationsPage() {
                   : <Link to="/settings/profile" className="t-small font-semibold text-[var(--brand)] underline">{t('notifications.centre.tab.settings')}</Link>}
               />
             ) : (
-              <ul>
+              <BoardGrid testId="notifications-cards" min="19rem" className="p-3">
                 {rows.map((n) => {
                   const target = notificationTarget(n)
+                  const severity = n.data.severity
+                  const title = n.data.title ?? t(`notifications.${n.type}`, { defaultValue: '' })
+                  const asks = target ? (n.category === 'customer_reply' ? t('notifications.centre.openConversation') : n.data.lead_id ? t('notifications.centre.openLead') : t('notifications.centre.openLink')) : t('notifications.centre.nothingNeeded')
                   return (
-                    <li
+                    <BoardCard
                       key={n.id}
-                      data-testid="notification-row"
-                      data-read={n.read_at ? 'true' : 'false'}
-                      className={cn(
-                        'flex items-start gap-2 border-b border-[var(--color-border)] px-4 py-3 last:border-0',
-                        !n.read_at && 'bg-[var(--brand-soft)]',
-                        n.data.severity === 'critical' && 'border-s-4 border-s-[var(--color-danger)]',
-                        n.data.severity === 'warning' && 'border-s-4 border-s-[var(--color-warning)]',
-                      )}
-                    >
-                      <button type="button" onClick={() => open(n)} disabled={!target && !!n.read_at} className="min-w-0 flex-1 text-start" data-testid="notification-open">
-                        <span className="block text-[0.9375rem] font-medium">{n.data.title ?? t(`notifications.${n.type}`, { defaultValue: '' })}</span>
-                        {n.data.body && <span className="mt-0.5 block text-[0.875rem] text-[var(--color-ink-muted)]">{n.data.body}</span>}
-                        <span className="mt-1 flex flex-wrap items-center gap-2 text-[0.8125rem] text-[var(--color-ink-subtle)]">
-                          {n.category && <span>{t(`alerts.category.${n.category}`, { defaultValue: '' })}</span>}
-                          <span>{formatRelative(n.created_at, i18n.language)}</span>
-                          {target && <span className="font-semibold text-[var(--brand)]">{n.category === 'customer_reply' ? t('notifications.centre.openConversation') : n.data.lead_id ? t('notifications.centre.openLead') : t('notifications.centre.openLink')}</span>}
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        title={n.read_at ? t('notifications.centre.markUnread') : t('notifications.centre.markRead')}
-                        aria-label={n.read_at ? t('notifications.centre.markUnread') : t('notifications.centre.markRead')}
-                        data-testid={n.read_at ? 'notification-mark-unread' : 'notification-mark-read'}
-                        onClick={() => (n.read_at ? unreadAgain.mutate(n.id) : read.mutate(n.id))}
-                        className="pressable grid size-11 shrink-0 place-items-center rounded-full text-[var(--color-ink-muted)] hover:bg-[var(--color-chrome-fill)]"
-                      >
-                        {n.read_at ? <Mail className="size-4" aria-hidden /> : <MailOpen className="size-4" aria-hidden />}
-                      </button>
-                    </li>
+                      testId="notification-row"
+                      attrs={{ 'data-read': n.read_at ? 'true' : 'false' }}
+                      tone={severity === 'critical' ? 'bad' : severity === 'warning' ? 'warn' : 'neutral'}
+                      icon={n.read_at ? MailOpen : Bell}
+                      title={title || t('notifications.centre.untitled')}
+                      subtitle={n.category ? t(`alerts.category.${n.category}`, { defaultValue: '' }) : undefined}
+                      what={n.data.body || formatRelative(n.created_at, i18n.language)}
+                      whatValue={n.data.body ? formatRelative(n.created_at, i18n.language) : undefined}
+                      decision={asks}
+                      className={cn(!n.read_at && 'bg-[var(--brand-soft)]')}
+                      foot={
+                        <>
+                          <button type="button" onClick={() => open(n)} disabled={!target && !!n.read_at} className={buttonClasses('primary', 'sm')} data-testid="notification-open">{target ? t('notifications.centre.open') : t('notifications.centre.markRead')}</button>
+                          <button
+                            type="button"
+                            title={n.read_at ? t('notifications.centre.markUnread') : t('notifications.centre.markRead')}
+                            aria-label={n.read_at ? t('notifications.centre.markUnread') : t('notifications.centre.markRead')}
+                            data-testid={n.read_at ? 'notification-mark-unread' : 'notification-mark-read'}
+                            onClick={() => (n.read_at ? unreadAgain.mutate(n.id) : read.mutate(n.id))}
+                            className="pressable ms-auto grid size-11 shrink-0 place-items-center rounded-full text-[var(--color-ink-muted)] hover:bg-[var(--color-chrome-fill)]"
+                          >
+                            {n.read_at ? <Mail className="size-4" aria-hidden /> : <MailOpen className="size-4" aria-hidden />}
+                          </button>
+                        </>
+                      }
+                    />
                   )
                 })}
-              </ul>
+              </BoardGrid>
             )}
             {feed.hasNextPage && (
               <div className="border-t border-[var(--color-border)] p-3 text-center">

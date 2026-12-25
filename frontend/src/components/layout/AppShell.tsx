@@ -1,3 +1,4 @@
+import { RenderBoundary } from '@/components/ui/RenderBoundary'
 import { useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { PageHeaderSlotProvider } from '@/components/ui/PageHeader'
@@ -80,7 +81,7 @@ function WorkspaceShell() {
                 <div className="space-y-4">
                   <SupportBanner />
                   <LifecycleBanner />
-                  <Outlet />
+                  <RenderBoundary><Outlet /></RenderBoundary>
                 </div>
               )}
             </PageHeaderSlotProvider>

@@ -50,7 +50,7 @@ final class ManualConnectionMigration
     private function verify(AdConnection $connection, string $platform): ?string
     {
         $probe = $connection->replicate();
-        $probe->credentials = array_diff_key((array) $connection->pending_credentials, ['expires_at' => 1, 'access_expires_at' => 1]);
+        $probe->credentials = array_diff_key((array) $connection->pending_credentials, ['expires_at' => 1, 'access_expires_at' => 1, 'granted_scopes' => 1]);
         $probe->config = ['via' => 'oauth'] + array_diff_key((array) $connection->config, ['via' => 1]);
 
         try {

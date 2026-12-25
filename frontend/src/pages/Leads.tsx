@@ -101,6 +101,11 @@ export function LeadsPage() {
       view: searchParams.get('view') ?? undefined,
       rule_match: /^[0-9a-f-]{36}$/i.test(searchParams.get('rule_match') ?? '') ? (searchParams.get('rule_match') as string) : undefined,
       unassigned: searchParams.get('unassigned') === 'true' || undefined,
+      // The list behind a tracking number: the link (or channel, or "no link") and the funnel step it counted.
+      tracking_link: multi('tracking_link'),
+      touched: ['0', '1'].includes(searchParams.get('touched') ?? '') ? (searchParams.get('touched') as '0' | '1') : undefined,
+      touch_channel: searchParams.get('touch_channel') ?? undefined,
+      funnel: ['qualified', 'interested', 'booked', 'visit', 'reservation', 'won'].includes(searchParams.get('funnel') ?? '') ? (searchParams.get('funnel') as string) : undefined,
     }
   })
 
@@ -144,6 +149,10 @@ export function LeadsPage() {
     Boolean(filters.view) ||
     Boolean(filters.rule_match) ||
     Boolean(filters.unassigned) ||
+    Boolean(filters.tracking_link?.length) ||
+    Boolean(filters.touched) ||
+    Boolean(filters.touch_channel) ||
+    Boolean(filters.funnel) ||
     Boolean(filters.cf)
 
   const exportsOn = useEntitled('exports')
@@ -256,7 +265,7 @@ export function LeadsPage() {
               <span className="ms-auto tabular-nums" data-testid="leads-count">{total}</span>
             </label>
             {/* The list scrolls inside itself from `md` up, so the filters and the pager stay in view; on a phone the page scrolls. */}
-            <ul data-testid="leads-table-scroller" className={cn('md:max-h-[36rem] md:overflow-y-auto', isFetching && 'opacity-60 transition-opacity')}>
+            <ul data-testid="leads-table-scroller" className={cn('md:max-h-[35rem] md:overflow-y-auto', isFetching && 'opacity-60 transition-opacity')}>
               {leads.map((lead) => (
                 <LeadRow key={lead.id} lead={lead} selected={selected.includes(lead.id)} onToggle={() => toggle(lead.id)} />
               ))}

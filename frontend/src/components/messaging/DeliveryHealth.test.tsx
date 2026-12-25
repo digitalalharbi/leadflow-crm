@@ -6,6 +6,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import i18n from '@/i18n'
 import { DeliveryBoard } from './DeliveryBoard'
 import { SenderHealth } from './SenderHealth'
+import { useAuth } from '@/stores/auth'
+import type { User } from '@/types/api'
 
 const sender = vi.hoisted(() => ({ value: { state: 'unreachable', reason: 'resolver', provider: 'smtp', address: 'a@x.test', domain: 'x.test', records: null } as Record<string, unknown> }))
 
@@ -45,7 +47,15 @@ describe('sender domain card', () => {
 })
 
 describe('delivery board leads one tap away', () => {
+  it('shows the numbers but offers no names to a person who may not see leads', async () => {
+    useAuth.setState({ user: { id: 'u', role: 'marketing_manager', permissions: ['automation.view'] } as unknown as User })
+    wrap(<DeliveryBoard />)
+
+    expect(await screen.findByTestId('open-whatsapp-window_closed')).toBeDisabled()
+  })
+
   it('shows a dash for a signal a channel never gives and opens the affected leads from a reason', async () => {
+    useAuth.setState({ user: { id: 'u', role: 'manager', permissions: ['leads.view', 'automation.view'] } as unknown as User })
     wrap(<DeliveryBoard />)
 
     expect(await screen.findByTestId('delivery-whatsapp')).toHaveTextContent('—')

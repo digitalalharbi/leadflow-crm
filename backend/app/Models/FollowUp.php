@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Domain\Leads\PipelineOverview;
 use App\Models\Concerns\BelongsToTenant;
 use App\Models\Concerns\HasUuid;
 use App\Models\Scopes\CompanyScope;
 use App\Models\Scopes\ProjectScope;
+use App\Support\WorkspaceDay;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -100,6 +102,16 @@ class FollowUp extends Model
         return $this->belongsTo(User::class, 'assigned_to');
     }
 
+    /**
+     * A call is work only while its lead is: a pending step on a lead that was won, lost, closed as invalid or as no
+     * response (or deleted) is not owed to anyone. Counts and lists that say "late" read this, so they agree with the
+     * workspace's open-lead rule, which is the one Today and the leads list already use.
+     */
+    public function scopeOnOpenLead(Builder $query): Builder
+    {
+        return $query->whereHas('lead', fn (Builder $lead) => $lead->whereRaw(PipelineOverview::openSql()));
+    }
+
     public function scopePending(Builder $query): Builder
     {
         return $query->where('status', self::PENDING);
@@ -107,7 +119,7 @@ class FollowUp extends Model
 
     public function scopeOverdue(Builder $query): Builder
     {
-        return $query->pending()->where('due_at', '<', now());
+        return $query->pending()->onOpenLead()->where('due_at', '<', now());
     }
 
     /**
@@ -119,12 +131,12 @@ class FollowUp extends Model
      */
     public function scopeDueToday(Builder $query): Builder
     {
-        return $query->pending()->whereBetween('due_at', [now(), now()->endOfDay()]);
+        return $query->pending()->onOpenLead()->whereBetween('due_at', [now(), WorkspaceDay::end()]);
     }
 
     public function scopeUpcoming(Builder $query): Builder
     {
-        return $query->pending()->where('due_at', '>', now()->endOfDay());
+        return $query->pending()->onOpenLead()->where('due_at', '>', WorkspaceDay::end());
     }
 
     public function scopeVisibleTo(Builder $query, User $user): Builder

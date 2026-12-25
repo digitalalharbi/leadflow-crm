@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Notifications\AlertKinds;
 use App\Http\Controllers\Controller;
+use App\Models\Lead;
 use App\Support\ApiResponse;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
@@ -26,6 +28,7 @@ class NotificationController extends Controller
             'severity' => ['sometimes', Rule::in(self::SEVERITIES)],
             'category' => ['sometimes', Rule::in(AlertKinds::CATEGORIES)],
             'q' => ['sometimes', 'nullable', 'string', 'max:80'],
+            'project' => ['sometimes', 'nullable', 'uuid'],
             'page' => ['sometimes', 'integer', 'min:1', 'max:1000'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:50'],
         ]);
@@ -107,6 +110,13 @@ class NotificationController extends Controller
 
         if (isset($filters['category'])) {
             $query->whereIn('data->kind', AlertKinds::kindsOf($filters['category']));
+        }
+
+        // A notification names its lead, not its project: the project is read from that lead under this workspace's scope,
+        // so another workspace's project id (or any alert that names no lead) matches nothing.
+        if (filled($filters['project'] ?? null)) {
+            $leads = Lead::query()->whereHas('project', fn ($p) => $p->where('uuid', $filters['project']))->selectRaw('leads.uuid::text');
+            $query->whereIn(DB::raw("data->>'lead_id'"), $leads);
         }
 
         if (filled($filters['q'] ?? null)) {

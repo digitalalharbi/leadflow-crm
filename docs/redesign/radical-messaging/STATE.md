@@ -23,3 +23,43 @@ own DB, `php artisan serve --port 87xx`, `VITE_PROXY_TARGET=... npx vite --port 
 - Slice 2 open as PR #624 (head f582b116): inbox split, context panel, send-state chips, BoardCard migration.
 - Not started: slice 3 (WhatsApp centre, template library view, WhatsApp funnel), slice 4 (email performance board, mailbox status, approval-gated campaign builder), slice 5 (notifications centre).
 - /tmp/heavy.lock was held by a leaked vite child of another lane's links_shots.sh, so queued jobs never started; one job ran unlocked while load was ~0.
+
+## Update 2
+- #626 (slice 3, base feat/radical2-messaging): WhatsApp centre tab + `/communications/funnel` + ChannelFunnelBoard. Backend ChannelFunnelTest 6 pass.
+- #627 (slice 4, base slice 3): email performance + mailbox status in the delivery tab.
+- #628 (slice 5, base slice 4): card-logic notification centre + channel truth chips. Funnel period passes from the delivery board (period prop) landed in this branch.
+- Screenshots `after3-*` (390 and 1440): whatsapp tab, delivery tab, notifications, inbox. Fixture workspace, so funnels are empty and mailboxes are not connected.
+- Not built: approval-gated multi-step sequences (needs a new table; prefix 2026_12_27_30), notification project filter, unified timeline with actions, smart strip with SLA/closed/approval counts and project/owner/period filters.
+
+## Update 3
+- #629 strip: "late" chip (past the 24h clock). #631: project and period filters on the inbox, project filter on notifications (read through the alert's lead, tenant scoped; foreign project id returns nothing).
+- #634: follow-up steps on a campaign (max 3, delays 24/48/72/168h). The hourly command only writes DRAFT campaigns for people who did not answer; a person still approves each one. `CampaignFollowUpStepsTest` 6 pass.
+- #635: unified timeline carries the team's actions (status changes, assignment); rows that mirror a message or note are left out; Actions chip count equals its list.
+- #637: visual WhatsApp template gallery (phone previews, provider approval state) over the WhatsApp-only ready-made library.
+- Screenshots `final-{light,dark,ltr}-inbox-<width>.png` (light 320/390/768/1440, dark and LTR 390/1440), fixture workspace. Order of the stack: #624, then #626-#629, #631, #634, #635, #637; each is based on the previous and moves after its base merges.
+- Not done: nothing here is LIVE_VERIFIED; no real WhatsApp or email provider was used; the SLA and approval counts and the owner filter on the strip are not built.
+
+## Update 4 (on develop; the whole #626-#637 chain is in develop)
+- PR #656: owner chips on the inbox strip (managers; counts = list; foreign id lists nothing) and the sweep's touch-target fix (`btn btn-*` classes had no CSS; now the shared `buttonClasses`). SLA is the late chip, approvals the centre tab badge.
+- Measured on the fixture workspace at 320/390/768/1440 light and 390/1440 dark: /inbox, /notifications, /emails have no interactive element under 24px and no sideways overflow. Screenshots `m6c-*`.
+- Not done: read-only look at the real workspace (needs a signed-in session); nothing is LIVE_VERIFIED.
+
+## Update 5 (stress and states; branch feat/radical2-messaging-m6d)
+- Old-data stress on the fixture workspace: 2500 conversations (name a dash, 240-char names and subjects, no owner, 700 days old, failed sends), 1719 unread notifications, campaigns with 1,234,567 audience and a deactivated template. Inbox, notifications, emails and WhatsApp tabs at 320/390/1440: horizontal overflow 0, no interactive element under 24px, no ellipsis without a title. API answers in about 0.1s for the list and counts.
+- States 320/390 light and dark: empty, error, loading (`state-*.png`). The error state shows dashes on every chip, never zeros.
+- A campaign cannot outlive a hard-deleted template (cascade); a deactivated one shows its name and the campaign list shows a dash when the relation is null.
+- Matrix rows for /inbox, /emails, /notifications filled (`matrix-evidence.json`, regenerated `MATRIX.md`).
+- Not done: real workspace read-only look, WebKit run, e2e locally; nothing LIVE_VERIFIED.
+
+## Update 6
+- `tab-{light,dark}-emails-tab-{studio,campaigns,library,gallery,log}-{320,390}.png` (full page, Arabic). Measured: overflow 0, no target under 24px, no ellipsis without a title (the studio template chips keep the title on the inner span, which the clip test pins; the measure flags the button but hover shows the full name).
+- Email log: counts that did not arrive show a dash (were 0), rows with no subject/name/address show dashes; `EmailLog.test.tsx`.
+- `RenderBoundary.test.tsx` also proves the menu stays alive when a page throws and the next page is not trapped.
+
+## Update 7 — routes audit, SLA and approvals chips (feat/radical2-messaging-m6f, stacked on #680)
+
+- Audit by reading the routes and the policies, with a server test each (`MessagingRoutesPermissionsTest`): test-send and campaign create/approve/cancel/steps/resend are refused for a person who only holds `automation.view`; `/integrations/whatsapp/*` is admin-only by policy (credentials), so it is NOT widened. The screens now say so (`NoAccessNote`) instead of an empty gap, and the write buttons (campaigns, test send) are disabled with the reason.
+- New chips on the inbox strip: `soon` (waited half the late limit, not late yet; its own list, count equals list) and an approvals chip (managers only, opens the approvals tab).
+- Found and fixed: the inbox pills used `--color-brand`/`--color-surface-2`/`--color-ink-2`, which do not exist, so the selected chip had no background (also the unread dot and the assign button). Now `--brand` / `--color-chrome-fill`.
+- Screenshots `m6f-light-*-390/320.png`: overflow 0, no touch target under 24px.
+- Status: IMPLEMENTED_NOT_VERIFIED. Not run: WebKit, E2E, a signed-in look at the real workspaces.

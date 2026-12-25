@@ -60,6 +60,17 @@ export function sees(user: User | null | undefined, element: string): boolean {
   return !(user.hidden_elements ?? []).includes(element)
 }
 
+/**
+ * A client or a broker: people outside the company who read their own slice. The server refuses them the working
+ * screens (the inbox, the communications centre, the team's recommendations) whatever the matrix says; the session says so
+ * with `external` when it knows, and the two built-in roles say so by name.
+ */
+export function isExternal(user: User | null | undefined): boolean {
+  if (!user) return false
+
+  return user.external ?? (user.role === 'client_viewer' || user.role === 'broker_viewer')
+}
+
 export function hasAny(user: User | null | undefined, permissions: string[]): boolean {
   const held = permissionsOf(user)
 

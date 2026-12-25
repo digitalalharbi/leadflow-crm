@@ -46,6 +46,9 @@ describe('integration command logic', () => {
     const now = Date.parse('2026-12-25T12:00:00Z')
 
     expect(reasonOf(channel({ status: 'awaiting_credentials', oauth_available: false }), now)?.key).toBe('appMissing')
+    expect(reasonOf(channel({ status: 'connected', missing_scopes: ['r_ads_reporting'] }), now)).toEqual({ key: 'scopes', at: null, detail: 'r_ads_reporting' })
+    expect(reasonOf(channel({ status: 'connected', missing_scopes: [] }), now)).toBeNull()
+    expect(reasonOf(channel({ status: 'connected', missing_scopes: null }), now)).toBeNull()
     expect(reasonOf(channel({ status: 'reconnect', expires_at: '2026-12-24T00:00:00Z' }), now)).toEqual({ key: 'tokenExpired', at: '2026-12-24T00:00:00Z' })
     expect(reasonOf(channel({ status: 'reconnect', expires_at: null }), now)?.key).toBe('reauth')
     expect(reasonOf(channel({ status: 'backing_off', backing_off_until: '2026-12-25T13:00:00Z' }), now)?.key).toBe('backoff')

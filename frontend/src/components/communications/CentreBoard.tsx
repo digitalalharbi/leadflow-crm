@@ -33,8 +33,8 @@ export function CentreBoard() {
   }
   if (isLoading || !data) return <div className="mb-4 h-28 animate-pulse rounded-[var(--radius-card)] bg-[var(--color-chrome-fill)]" aria-hidden data-testid="centre-loading" />
 
-  const ask = data.cards.filter((card) => card.tone !== 'ok')
-  const fine = data.cards.filter((card) => card.tone === 'ok')
+  const ask = (data.cards ?? []).filter((card) => card.tone !== 'ok')
+  const fine = (data.cards ?? []).filter((card) => card.tone === 'ok')
 
   return (
     <section className="mb-4 space-y-2" data-testid="centre-board" data-attention={data.attention}>
@@ -98,7 +98,7 @@ function FineChip({ card }: { card: CentreCard }) {
 
   return (
     <li className="flex min-w-0 flex-[1_1_9.5rem]" data-testid={`centre-fine-${card.key}`}>
-      <Link to={card.to} className="pressable inline-flex min-w-0 flex-1 items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--color-success)_10%,transparent)] px-3 py-1.5 text-[0.8125rem] font-medium text-[var(--color-ink-2)]" title={t(`centre.card.${card.key}`)}>
+      <Link to={card.to} className="pressable inline-flex min-w-0 flex-1 items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--color-success)_10%,transparent)] px-3 py-1.5 text-[0.8125rem] font-medium text-[var(--color-ink)]" title={t(`centre.card.${card.key}`)}>
         <Check className="size-3.5 shrink-0 text-[var(--color-success)]" aria-hidden />
         <Icon className="size-3.5 shrink-0 text-[var(--color-ink-subtle)]" aria-hidden />
         <span className="min-w-0 flex-1 truncate">{t(`centre.card.${card.key}`)}</span>

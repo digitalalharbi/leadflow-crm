@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bot, Gauge, SlidersHorizontal } from 'lucide-react'
+import { Bot, Gauge, SlidersHorizontal, Sparkles, Wallet } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { ActionPill } from './ActionPill'
 import { BoardCard, BoardGrid, Button, ErrorState, Input, MetricPill, Sheet, SkeletonCards } from '@/components/ui'
 import { Hint, OptionChips, RankedRingBoard, type RankedRow } from '@/components/boards'
 import { apiGet, apiPatch } from '@/lib/api'
@@ -50,13 +51,20 @@ export function UsageBoard() {
     ...(w.ai.limit !== null && w.ai.used >= w.ai.limit * 0.8 ? [{ id: `${w.id}-ai`, w, meter: 'ai' as const, used: w.ai.used, limit: w.ai.limit, over: w.ai.used >= w.ai.limit }] : []),
   ])
   const cap = data.ai.monthly_call_cap
+  const totalTokens = data.workspaces.reduce((sum, w) => sum + w.ai.input_tokens + w.ai.output_tokens, 0)
 
   return (
     <div className="space-y-3" data-testid="usage-board">
       <div className="flex min-w-0 flex-wrap items-center gap-1.5" data-testid="usage-pills">
         <MetricPill label={t('platformAdmin.sections.services')} value={t(`platformAdmin.usage.aiState.${data.ai.state}`)} tone={data.ai.state === 'open' ? 'good' : 'warn'} icon={Bot} testId="usage-ai-state" />
-        <MetricPill label={t('platformAdmin.usage.calls')} value={formatNumber(data.ai.platform_calls, lang)} icon={Gauge} testId="usage-calls" />
-        <MetricPill label={t('platformAdmin.usage.cap')} value={cap === null ? t('platformAdmin.usage.capNone') : formatNumber(cap, lang)} tone={cap !== null && data.ai.platform_calls >= cap ? 'bad' : 'neutral'} testId="usage-cap" />
+        <span className="inline-flex min-w-0 flex-wrap items-center gap-1 rounded-[var(--radius-card)] bg-[var(--color-chrome-fill)] p-1" data-testid="usage-limit-group" title={t('platformAdmin.usage.limitGroup')}>
+          <MetricPill label={t('platformAdmin.usage.calls')} value={formatNumber(data.ai.platform_calls, lang)} icon={Gauge} testId="usage-calls" />
+          <MetricPill label={t('platformAdmin.usage.tokens')} value={totalTokens > 0 ? formatNumber(totalTokens, lang) : null} icon={Sparkles} testId="usage-tokens" />
+          <ActionPill onPress={() => setEditing(true)} label={t('platformAdmin.usage.cap')} value={cap === null ? t('platformAdmin.usage.capNone') : formatNumber(cap, lang)} tone={cap !== null && data.ai.platform_calls >= cap ? 'bad' : 'neutral'} testId="usage-cap" />
+        </span>
+        <span className="inline-flex min-w-0 items-center rounded-[var(--radius-card)] bg-[var(--color-chrome-fill)] p-1" data-testid="usage-spend-group" title={t('platformAdmin.usage.spendNote')}>
+          <MetricPill label={t('platformAdmin.usage.spendCap')} value={null} icon={Wallet} testId="usage-spend-cap" />
+        </span>
         <Hint text={t('platformAdmin.usage.confirmBody')} />
         <Button size="sm" variant="outline" className="ms-auto" icon={<SlidersHorizontal className="size-4" />} onClick={() => setEditing(true)} data-testid="usage-edit">{t('platformAdmin.usage.quotaEdit')}</Button>
       </div>

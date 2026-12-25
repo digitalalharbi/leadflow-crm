@@ -12,8 +12,9 @@ import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { formatRelative } from '@/lib/format'
 import {
-  Badge, Button, Card, CardBody, CardHeader, ErrorState, PageHeader, Skeleton,
+  Badge, BoardCard, BoardGrid, Button, Card, CardHeader, ErrorState, PageHeader, Skeleton, StatusMark,
 } from '@/components/ui'
+import type { Tone } from '@/components/visual/tones'
 import { ProgressBar, RingProgress } from '@/components/visual'
 import { RUNG_COLOR } from '@/components/integrations/IntegrationGrid'
 import { ProviderMark } from '@/components/integrations/ProviderMark'
@@ -46,6 +47,7 @@ const TONE: Record<ReadinessStatus, 'success' | 'warning' | 'neutral'> = {
 const FAILING = ['commissioning_failed', 'failed_jobs_in_the_last_day', 'backup_failed']
 type ReadinessWord = 'live' | 'partial' | 'awaiting_external' | 'error'
 const WORD_TONE: Record<ReadinessWord, 'success' | 'warning' | 'neutral' | 'danger'> = { live: 'success', partial: 'warning', awaiting_external: 'neutral', error: 'danger' }
+const WORD_CARD_TONE: Record<ReadinessWord, Tone> = { live: 'good', partial: 'warn', awaiting_external: 'neutral', error: 'bad' }
 
 export function readinessWord(state: string, blocker: string | null | undefined): ReadinessWord {
   if (blocker && FAILING.includes(blocker)) return 'error'
@@ -92,11 +94,11 @@ export function ReadinessPage() {
               .filter((option) => !option.label.endsWith('· 0'))}
           />
 
-          <div className="grid gap-3 lg:grid-cols-2" data-testid="readiness-items">
+          <BoardGrid fill min="22rem" testId="readiness-items">
             {data.items.filter((item) => !word || readinessWord(item.state, item.blocker) === word).map((item) => (
               <ItemCard key={item.key} item={item} />
             ))}
-          </div>
+          </BoardGrid>
 
           {/*
             What the platform itself stands on. Apart from the integrations above:
@@ -105,11 +107,11 @@ export function ReadinessPage() {
           */}
           <section className="mt-6" data-testid="infrastructure">
             <h2 className="mb-2 flex items-center gap-1.5 text-[1rem] font-semibold">{t('readiness.infra.title')}<Hint text={t('readiness.infra.hint')} /></h2>
-            <Card className="divide-y divide-[var(--color-line)] overflow-hidden">
-              {data.infrastructure.map((item) => (
+            <BoardGrid fill min="20rem" testId="infra-cards">
+              {(data.infrastructure ?? []).map((item) => (
                 <InfraRow key={item.key} item={item} />
               ))}
-            </Card>
+            </BoardGrid>
           </section>
         </>
       )}
@@ -208,9 +210,9 @@ function ReadinessHero({ report }: { report: ReadinessReport }) {
                   <a href={`#readiness-${item.key}`} className="flex items-center gap-2.5 rounded-xl bg-[var(--color-surface-muted)] px-3 py-2 hover:bg-[var(--color-chrome-fill)]">
                     <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: RUNG_COLOR[item.state] }} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[0.9375rem] font-medium">{t(`readiness.item.${item.key}`)}</span>
+                      <span className="block truncate text-[0.9375rem] font-medium" title={t(`readiness.item.${item.key}`)}>{t(`readiness.item.${item.key}`)}</span>
                       {item.blocker && (
-                        <span className="block truncate text-[0.8125rem] text-[var(--color-ink-muted)]">
+                        <span className="block truncate text-[0.8125rem] text-[var(--color-ink-muted)]" title={t(`readiness.blocker.${item.blocker}`, { defaultValue: item.blocker })}>
                           {t(`readiness.blocker.${item.blocker}`, { defaultValue: item.blocker })}
                         </span>
                       )}
@@ -301,105 +303,113 @@ function ItemCard({ item }: { item: ReadinessItem }) {
 
   const last = item.last_commissioning
 
+  const word = readinessWord(item.state, item.blocker)
+  const proven = (item.checks ?? []).length > 0 ? ((item.checks ?? []).filter((check) => check.ok).length / (item.checks ?? []).length) * 100 : null
+
   return (
-    <Card data-testid={`readiness-${item.key}`} id={`readiness-${item.key}`} className="scroll-mt-24">
-      <CardHeader
+    <div id={`readiness-${item.key}`} className="flex min-w-0 scroll-mt-24 [&>*]:w-full">
+      <BoardCard
+        testId={`readiness-${item.key}`}
+        attrs={{ 'data-word': word }}
+        tone={WORD_CARD_TONE[word]}
         title={t(`readiness.item.${item.key}`)}
-        description={item.blocker ? t(`readiness.blocker.${item.blocker}`, { defaultValue: item.blocker }) : t('readiness.nothingWaiting')}
-        action={
+        share={proven}
+        mark={<StatusMark tone={WORD_CARD_TONE[word]} label={t(`readiness.word.${word}`)} />}
+        badge={
           <span className="flex flex-wrap items-center justify-end gap-1.5">
-            <Badge tone={WORD_TONE[readinessWord(item.state, item.blocker)]} testId={`readiness-${item.key}-word`}>{t(`readiness.word.${readinessWord(item.state, item.blocker)}`)}</Badge>
-            <Badge tone={STATE_TONE[item.state]} testId={`readiness-${item.key}-status`}>
-              {t(`integrationState.${item.state}`)}
-            </Badge>
+            <Badge tone={WORD_TONE[word]} testId={`readiness-${item.key}-word`}>{t(`readiness.word.${word}`)}</Badge>
+            <Badge tone={STATE_TONE[item.state]} testId={`readiness-${item.key}-status`}>{t(`integrationState.${item.state}`)}</Badge>
           </span>
         }
-      />
-      <CardBody className="space-y-3">
-        <EvidenceList evidence={item.evidence} testId={`readiness-${item.key}-evidence`} />
+        what={item.blocker ? t(`readiness.blocker.${item.blocker}`, { defaultValue: item.blocker }) : t('readiness.nothingWaiting')}
+        decision={item.commissionable ? t('readiness.hero.yourMove') : t('readiness.hero.theirMove')}
+        foot={
+          item.commissionable ? (
+            <Button
+              size="sm"
+              variant={item.status === 'live_verified' ? 'outline' : 'primary'}
+              icon={<ShieldCheck className="size-4" />}
+              loading={run.isPending}
+              onClick={() => run.mutate()}
+              data-testid={`commission-${item.key}`}
+            >
+              {last ? t('readiness.recheck') : t('readiness.commission')}
+            </Button>
+          ) : (
+            <span className="t-caption flex items-center gap-1.5 text-[var(--color-ink-muted)]">
+              <CircleDashed className="size-3.5" aria-hidden />
+              {t('readiness.noCommissioning')}
+            </span>
+          )
+        }
+      >
+        <EvidenceList evidence={item.evidence ?? []} testId={`readiness-${item.key}-evidence`} />
 
-        {item.checks.length > 0 && (
-          <details className="group">
-            <summary className="flex cursor-pointer list-none items-center gap-2 text-[0.875rem] font-medium text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]">
-              <span className="min-w-0 flex-1">
-                <ProgressBar
-                  value={(item.checks.filter((check) => check.ok).length / item.checks.length) * 100}
-                  tone={item.checks.every((check) => check.ok) ? 'good' : 'warn'}
-                  label={t('readiness.hero.checksPassed', { done: item.checks.filter((check) => check.ok).length, total: item.checks.length })}
-                />
+    {(item.checks ?? []).length > 0 && (
+      <details className="group">
+        <summary className="flex cursor-pointer list-none items-center gap-2 text-[0.875rem] font-medium text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]">
+          <span className="min-w-0 flex-1">
+            <ProgressBar
+              value={((item.checks ?? []).filter((check) => check.ok).length / (item.checks ?? []).length) * 100}
+              tone={(item.checks ?? []).every((check) => check.ok) ? 'good' : 'warn'}
+              label={t('readiness.hero.checksPassed', { done: (item.checks ?? []).filter((check) => check.ok).length, total: (item.checks ?? []).length })}
+            />
+          </span>
+          {t('readiness.hero.setupDetails')}
+        </summary>
+        <ul className="mt-2 space-y-1" data-testid={`readiness-${item.key}-checks`}>
+          {(item.checks ?? []).map((check) => (
+            <li key={check.key} className="t-caption flex items-center gap-2">
+              {check.ok ? (
+                <Check className="size-3.5 text-[var(--color-success)]" aria-hidden />
+              ) : (
+                <X className="size-3.5 text-[var(--color-ink-subtle)]" aria-hidden />
+              )}
+              <span className={cn(!check.ok && 'text-[var(--color-ink-muted)]')}>
+                {t(`readiness.check.${check.key}`, { defaultValue: check.key })}
               </span>
-              {t('readiness.hero.setupDetails')}
-            </summary>
-            <ul className="mt-2 space-y-1" data-testid={`readiness-${item.key}-checks`}>
-              {item.checks.map((check) => (
-                <li key={check.key} className="t-caption flex items-center gap-2">
-                  {check.ok ? (
-                    <Check className="size-3.5 text-[var(--color-success)]" aria-hidden />
-                  ) : (
-                    <X className="size-3.5 text-[var(--color-ink-subtle)]" aria-hidden />
-                  )}
-                  <span className={cn(!check.ok && 'text-[var(--color-ink-muted)]')}>
-                    {t(`readiness.check.${check.key}`, { defaultValue: check.key })}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
+            </li>
+          ))}
+        </ul>
+      </details>
+    )}
 
-        {item.children && (
-          <ul className="flex flex-wrap gap-1.5" data-testid="readiness-ads-children">
-            {item.children.map((child) => (
-              <li key={child.key}>
-                <Badge tone={TONE[child.status]}>
-                  {t(`health.name.${child.key}`, { defaultValue: child.key })}
-                </Badge>
-              </li>
-            ))}
-          </ul>
-        )}
+    {item.children && (
+      <ul className="flex flex-wrap gap-1.5" data-testid="readiness-ads-children">
+        {(item.children ?? []).map((child) => (
+          <li key={child.key}>
+            <Badge tone={TONE[child.status]}>
+              {t(`health.name.${child.key}`, { defaultValue: child.key })}
+            </Badge>
+          </li>
+        ))}
+      </ul>
+    )}
 
-        {last && (
-          <div className="rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] p-2.5" data-testid={`readiness-${item.key}-last`}>
-            <p className="t-caption mb-1 font-medium">
-              {last.ok ? t('readiness.lastOk') : t('readiness.lastFailed')} · {formatRelative(last.at, i18n.language)}
-            </p>
-            <ul className="space-y-0.5">
-              {last.steps.map((step) => (
-                <li key={step.key} className="t-caption flex items-start gap-2">
-                  {step.ok === true && <Check className="mt-0.5 size-3.5 shrink-0 text-[var(--color-success)]" aria-hidden />}
-                  {step.ok === false && <X className="mt-0.5 size-3.5 shrink-0 text-[var(--color-danger)]" aria-hidden />}
-                  {step.ok === null && <Minus className="mt-0.5 size-3.5 shrink-0 text-[var(--color-ink-subtle)]" aria-hidden />}
-                  <span className="min-w-0 break-words">
-                    {t(`readiness.step.${step.key}`, { defaultValue: step.key })}
-                    {': '}
-                    {t(`readiness.detail.${step.detail}`, { defaultValue: step.detail })}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+    {last && (
+      <div className="rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] p-2.5" data-testid={`readiness-${item.key}-last`}>
+        <p className="t-caption mb-1 font-medium">
+          {last.ok ? t('readiness.lastOk') : t('readiness.lastFailed')} · {formatRelative(last.at, i18n.language)}
+        </p>
+        <ul className="space-y-0.5">
+          {(last.steps ?? []).map((step) => (
+            <li key={step.key} className="t-caption flex items-start gap-2">
+              {step.ok === true && <Check className="mt-0.5 size-3.5 shrink-0 text-[var(--color-success)]" aria-hidden />}
+              {step.ok === false && <X className="mt-0.5 size-3.5 shrink-0 text-[var(--color-danger)]" aria-hidden />}
+              {step.ok === null && <Minus className="mt-0.5 size-3.5 shrink-0 text-[var(--color-ink-subtle)]" aria-hidden />}
+              <span className="min-w-0 break-words">
+                {t(`readiness.step.${step.key}`, { defaultValue: step.key })}
+                {': '}
+                {t(`readiness.detail.${step.detail}`, { defaultValue: step.detail })}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
 
-        {item.commissionable ? (
-          <Button
-            size="sm"
-            variant={item.status === 'live_verified' ? 'outline' : 'primary'}
-            icon={<ShieldCheck className="size-4" />}
-            loading={run.isPending}
-            onClick={() => run.mutate()}
-            data-testid={`commission-${item.key}`}
-          >
-            {last ? t('readiness.recheck') : t('readiness.commission')}
-          </Button>
-        ) : (
-          <p className="t-caption flex items-center gap-1.5 text-[var(--color-ink-muted)]">
-            <CircleDashed className="size-3.5" aria-hidden />
-            {t('readiness.noCommissioning')}
-          </p>
-        )}
-      </CardBody>
-    </Card>
+      </BoardCard>
+    </div>
   )
 }
 
@@ -421,50 +431,30 @@ const INFRA_ICON: Record<InfraItem['key'], LucideIcon> = {
  */
 function InfraRow({ item }: { item: InfraItem }) {
   const { t, i18n } = useTranslation()
-  const Icon = INFRA_ICON[item.key]
+  const Icon = INFRA_ICON[item.key] ?? Database
+  const word = readinessWord(item.ladder, null)
 
   return (
-    <div className="grid gap-x-4 gap-y-1.5 px-4 py-3 md:grid-cols-12 md:items-center" data-testid={`infra-${item.key}`}>
-      <h3 className="flex items-center gap-2 text-[1rem] font-semibold md:col-span-3">
-        <Icon className="size-4 shrink-0 text-[var(--color-ink-muted)]" aria-hidden />
-        {t(`readiness.infra.item.${item.key}`)}
-        <Badge tone={WORD_TONE[readinessWord(item.ladder, null)]} testId={`infra-${item.key}-word`}>{t(`readiness.word.${readinessWord(item.ladder, null)}`)}</Badge>
-        <Badge tone={STATE_TONE[item.ladder]} testId={`infra-${item.key}-state`}>
-          {t(`integrationState.${item.ladder}`)}
-        </Badge>
-      </h3>
-
-      <dl className="flex min-w-0 gap-4 whitespace-nowrap text-[0.875rem] md:col-span-4">
-        <div className="flex shrink-0 gap-1.5">
-          <dt className="text-[var(--color-ink-muted)]">{t('readiness.infra.lastCheck')}</dt>
-          <dd className="tabular-nums" data-testid={`infra-${item.key}-checked`}>{formatRelative(item.last_check, i18n.language)}</dd>
-        </div>
-        <div className="flex min-w-0 gap-1.5">
-          <dt className="shrink-0 text-[var(--color-ink-muted)]">{t('readiness.infra.lastError')}</dt>
-          <dd
-            className={cn('min-w-0 truncate', item.last_error && 'font-mono text-[0.8125rem] text-[var(--color-danger)]')}
-            title={item.last_error ?? undefined}
-            data-testid={`infra-${item.key}-error`}
-          >
-            {item.last_error ?? t('readiness.infra.none')}
-          </dd>
-        </div>
-      </dl>
-
-      <p
-        className={cn(
-          'rounded-[var(--radius-control)] px-2.5 py-1.5 text-[0.875rem] md:col-span-5',
-          item.required_action
-            ? 'bg-[color-mix(in_srgb,var(--color-warning)_10%,transparent)]'
-            : 'text-[var(--color-ink-muted)]',
-        )}
-        data-testid={`infra-${item.key}-action`}
-      >
-        {item.required_action
-          ? t(`readiness.infra.action.${item.required_action}`, { defaultValue: item.required_action })
-          : t('readiness.infra.nothingToDo')}
-      </p>
-    </div>
+    <BoardCard
+      testId={`infra-${item.key}`}
+      icon={Icon}
+      tone={WORD_CARD_TONE[word]}
+      title={t(`readiness.infra.item.${item.key}`)}
+      badge={
+        <span className="flex flex-wrap items-center justify-end gap-1.5">
+          <Badge tone={WORD_TONE[word]} testId={`infra-${item.key}-word`}>{t(`readiness.word.${word}`)}</Badge>
+          <Badge tone={STATE_TONE[item.ladder]} testId={`infra-${item.key}-state`}>{t(`integrationState.${item.ladder}`)}</Badge>
+        </span>
+      }
+      what={
+        <span className={cn('block min-w-0 truncate', item.last_error && 'font-mono text-[var(--color-danger)]')} title={item.last_error ?? undefined} data-testid={`infra-${item.key}-error`}>
+          {item.last_error ?? t('readiness.infra.none')}
+        </span>
+      }
+      decision={item.required_action ? t(`readiness.infra.action.${item.required_action}`, { defaultValue: item.required_action }) : t('readiness.infra.nothingToDo')}
+      decisionTestId={`infra-${item.key}-action`}
+      meta={<span data-testid={`infra-${item.key}-checked`}>{t('readiness.infra.lastCheck')} · {item.last_check ? formatRelative(item.last_check, i18n.language) : '—'}</span>}
+    />
   )
 }
 

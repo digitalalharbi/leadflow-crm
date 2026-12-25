@@ -61,12 +61,14 @@ export interface InboxItem {
   at: string | null
 }
 
-export type ShowKey = 'awaiting' | 'unread' | 'all'
+export type ShowKey = 'awaiting' | 'soon' | 'late' | 'unread' | 'all'
 export type WhereKey = 'open' | 'snoozed' | 'closed'
 export type ChannelKey = 'all' | InboxChannel
 export type WhoKey = 'all' | 'mine' | 'unassigned'
 
-export interface InboxSelection { show: ShowKey; where: WhereKey; channel: ChannelKey; who: WhoKey; search: string }
+export type PeriodKey = '' | '7' | '30' | '90'
+
+export interface InboxSelection { show: ShowKey; where: WhereKey; channel: ChannelKey; who: WhoKey; search: string; /** A project's id, or '' for all. */ project?: string; period?: PeriodKey; /** A colleague's id, or '' for the whole team. */ owner?: string }
 
 /** One number per chip, each the length of the list that chip opens with the other rows as chosen. */
 export interface InboxCounts {
@@ -74,18 +76,27 @@ export interface InboxCounts {
   where: Record<WhereKey, number>
   channel: Record<ChannelKey, number>
   who: Record<WhoKey, number>
+  /** Who owns what this person may see, with a count each. Empty for a rep. */
+  owners?: { id: string; name: string; n: number }[]
+  /** Messages an assistant or a rule proposed that wait for a manager's yes; 0 when nothing waits or the person decides nothing. */
+  approvals?: number
 }
 
 /** The query both the list and the counts speak, so a chip and its list can never read different filters. */
 export function inboxParams(s: InboxSelection) {
   return {
     awaiting: s.show === 'awaiting' ? 1 : undefined,
+    soon: s.show === 'soon' ? 1 : undefined,
+    late: s.show === 'late' ? 1 : undefined,
     unread: s.show === 'unread' ? 1 : undefined,
     state: s.where === 'open' ? undefined : s.where,
     channel: s.channel === 'all' ? undefined : s.channel,
     mine: s.who === 'mine' ? 1 : undefined,
     unassigned: s.who === 'unassigned' ? 1 : undefined,
     search: s.search.trim() || undefined,
+    project: s.project || undefined,
+    period: s.period || undefined,
+    owner: s.owner || undefined,
   }
 }
 

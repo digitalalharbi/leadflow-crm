@@ -193,18 +193,20 @@ export function capabilitiesOf(key: string): Capability[] {
   return []
 }
 
-export type ReasonKey = 'appMissing' | 'tokenExpired' | 'reauth' | 'expiring' | 'backoff' | 'paused'
+export type ReasonKey = 'appMissing' | 'tokenExpired' | 'reauth' | 'scopes' | 'expiring' | 'backoff' | 'paused'
 
 /**
  * Why a channel is not working, from what the hub actually tracks and nothing else: the owner has not registered the platform app,
  * the grant ended (a date the platform gave), the platform asked us to re-approve, the grant ends soon, we are waiting out a retry,
  * or a person paused it. A failure's own category is separate (the failures drawer). Null when nothing tracked explains it.
  */
-export function reasonOf(channel: HubChannel, now: number = Date.now()): { key: ReasonKey; at: string | null } | null {
+export function reasonOf(channel: HubChannel, now: number = Date.now()): { key: ReasonKey; at: string | null; detail?: string } | null {
   if (channel.status === 'awaiting_credentials' && channel.oauth_available === false) return { key: 'appMissing', at: null }
   if (channel.status === 'reconnect') {
     return channel.expires_at !== null && Date.parse(channel.expires_at) <= now ? { key: 'tokenExpired', at: channel.expires_at } : { key: 'reauth', at: null }
   }
+  // The names the person did not grant in the platform's dialog, as the server recorded them at approval; null/absent means unknown, never "none".
+  if (channel.missing_scopes && channel.missing_scopes.length > 0) return { key: 'scopes', at: null, detail: channel.missing_scopes.join('، ') }
   if (channel.status === 'expiring') return { key: 'expiring', at: channel.expires_at }
   if (channel.status === 'backing_off') return { key: 'backoff', at: channel.backing_off_until }
   if (channel.status === 'paused' || channel.paused) return { key: 'paused', at: null }

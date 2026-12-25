@@ -1,3 +1,5 @@
+import { ProjectEditor } from '@/components/projects/ProjectEditor'
+import { ProjectTeam, ProjectVisits } from '@/components/projects/ProjectVisitsTeam'
 import { LastUpdated } from '@/components/ui/LastUpdated'
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
@@ -13,8 +15,8 @@ import { useApiError } from '@/hooks/useApiError'
 import { useDevelopmentFeed } from '@/hooks/useLiveFeed'
 import { formatLastSeen } from '@/lib/format'
 import {
-  Badge, Button, Card, CardBody, CardHeader, EmptyState, ErrorState, Input,
-  PageHeader, Skeleton, Table, TableWrap, Tabs, Td, Th, Tr,
+  Badge, BoardCard, BoardGrid, Button, Card, CardBody, CardHeader, EmptyState, ErrorState, Input,
+  PageHeader, Skeleton, Tabs,
 } from '@/components/ui'
 import {
   fetchDevelopment, fetchRepositories, linkRepository, syncGitHub,
@@ -46,7 +48,7 @@ import type { Project } from '@/types/api'
  */
 const TABS = [
   'overview', 'leads', 'sources', 'units', 'files', 'questions', 'campaigns', 'acquisition', 'automations',
-  'activities', 'reports', 'integrations', 'development',
+  'visits', 'team', 'settings', 'activities', 'reports', 'integrations', 'development',
 ] as const
 
 type ProjectTab = (typeof TABS)[number]
@@ -66,7 +68,14 @@ export function ProjectDetailPage() {
   const linked = searchParams.get('tab') as ProjectTab | null
   const user = useAuth((s) => s.user)
   // Acquisition is the tracking screens, in the project: for those who hold them.
-  const tabs = TABS.filter((key) => (key !== 'acquisition' && key !== 'sources') || can.has(user, 'tracking.view'))
+  // A tab whose data the server would refuse this person is not offered: the permission each one reads is the one
+  // the server's route table asks for (units: properties, questions and automations: automation, links: tracking).
+  const needs: Partial<Record<ProjectTab, string>> = {
+    sources: 'tracking.view', acquisition: 'tracking.view', units: 'properties.view', questions: 'automation.view', automations: 'automation.view', settings: 'projects.edit',
+  }
+  // The built-in rep role is not on the matrix: the server lets a rep read the questions of a project (never write them).
+  const rep = user?.role === 'sales' && !user.access_role
+  const tabs = TABS.filter((key) => !needs[key] || can.has(user, needs[key] as string) || (key === 'questions' && rep))
   const [tab, setTab] = useState<ProjectTab>(linked && (tabs as readonly string[]).includes(linked) ? linked : 'overview')
 
   const { data: project, dataUpdatedAt } = useQuery({
@@ -110,8 +119,11 @@ export function ProjectDetailPage() {
       {tab === 'campaigns' && <ProjectCampaigns projectId={id} />}
       {tab === 'acquisition' && <ProjectAcquisition projectId={id} />}
       {tab === 'automations' && <ProjectAutomations projectId={id} />}
+      {tab === 'visits' && <ProjectVisits projectId={id} />}
+      {tab === 'team' && <ProjectTeam projectId={id} team={project?.team} />}
+      {tab === 'settings' && project && <ProjectEditor key={project.id} project={project} variant="inline" />}
       {tab === 'activities' && <ProjectActivities projectId={id} />}
-      {tab === 'reports' && <div className="space-y-3"><ProjectLiveReports projectId={id} projectName={project?.name ?? ''} /><ProjectReports projectId={id} /></div>}
+      {tab === 'reports' && <div className="space-y-3">{can.has(user, 'reports_share.view') && <ProjectLiveReports projectId={id} projectName={project?.name ?? ''} />}<ProjectReports projectId={id} /></div>}
       {tab === 'integrations' && <ProjectIntegrations projectId={id} />}
       {tab === 'development' && <Development projectId={id} />}
     </>
@@ -209,11 +221,11 @@ function Development({ projectId }: { projectId: string }) {
         <Card>
           <CardHeader title={t('development.deployments')} />
           <CardBody>
-            <ul className="space-y-2" data-testid="deployments">
+            <BoardGrid as="ul" min="14rem" testId="deployments">
               {data.deployments?.map((deployment) => (
                 <DeploymentRow key={deployment.environment} deployment={deployment} />
               ))}
-            </ul>
+            </BoardGrid>
           </CardBody>
         </Card>
       )}
@@ -225,40 +237,25 @@ function Development({ projectId }: { projectId: string }) {
             <p className="t-caption">{t('development.noPullRequests')}</p>
           </CardBody>
         ) : (
-          <TableWrap>
-            <Table>
-              <thead>
-                <tr>
-                  <Th>{t('development.pr')}</Th>
-                  <Th className="hidden md:table-cell">{t('development.author')}</Th>
-                  <Th className="hidden lg:table-cell">{t('development.branch')}</Th>
-                  <Th>{t('common.status')}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.pull_requests?.map((pr) => (
-                  <Tr key={pr.number}>
-                    <Td>
-                      <a href={pr.url} target="_blank" rel="noreferrer noopener" className="font-medium hover:underline">
-                        <bdi dir="ltr">#{pr.number}</bdi> {pr.title}
-                      </a>
-                    </Td>
-                    <Td className="hidden md:table-cell">
-                      <bdi dir="ltr">{pr.author ?? '—'}</bdi>
-                    </Td>
-                    <Td className="t-caption hidden lg:table-cell">
-                      <bdi dir="ltr">{pr.head_branch} → {pr.base_branch}</bdi>
-                    </Td>
-                    <Td>
-                      <Badge tone={PR_TONE[pr.readiness]} testId={`pr-${pr.number}-readiness`}>
-                        {t(`development.readiness.${pr.readiness}`)}
-                      </Badge>
-                    </Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
-          </TableWrap>
+          <CardBody>
+            <BoardGrid min="18rem" testId="pull-requests">
+              {data.pull_requests?.map((pr) => (
+                <BoardCard
+                  key={pr.number}
+                  testId={`pr-${pr.number}`}
+                  title={`#${pr.number} ${pr.title}`}
+                  subtitle={`${pr.head_branch} → ${pr.base_branch}`}
+                  what={t(`development.readiness.${pr.readiness}`)}
+                  decision={t(`development.next.${pr.readiness}`)}
+                  icon={GitPullRequest}
+                  tone={PR_BOARD_TONE[pr.readiness] ?? 'neutral'}
+                  whatTestId={`pr-${pr.number}-readiness`}
+                  foot={<a href={pr.url} target="_blank" rel="noreferrer noopener" className="t-caption inline-flex items-center gap-1 hover:underline" data-testid={`pr-${pr.number}-link`}>GitHub <ExternalLink className="size-3.5" /></a>}
+                  meta={<bdi dir="ltr">{pr.author ?? '—'}</bdi>}
+                />
+              ))}
+            </BoardGrid>
+          </CardBody>
         )}
       </Card>
 
@@ -280,15 +277,8 @@ function Development({ projectId }: { projectId: string }) {
   )
 }
 
-const PR_TONE: Record<string, 'success' | 'danger' | 'warning' | 'neutral' | 'info'> = {
-  ready_to_merge: 'success',
-  merged: 'success',
-  ci_failed: 'danger',
-  changes_requested: 'warning',
-  waiting_on_ci: 'info',
-  draft: 'neutral',
-  closed: 'neutral',
-  open: 'neutral',
+const PR_BOARD_TONE: Record<string, 'good' | 'warn' | 'bad' | 'neutral'> = {
+  ready_to_merge: 'good', merged: 'good', ci_failed: 'bad', changes_requested: 'warn', waiting_on_ci: 'neutral', draft: 'neutral', closed: 'neutral', open: 'neutral',
 }
 
 function ReadinessBadge({ readiness }: { readiness: { state: string; reasons: string[] } }) {
@@ -382,21 +372,17 @@ function DeploymentRow({ deployment }: { deployment: DevelopmentDeployment }) {
   const { t, i18n } = useTranslation()
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-line)] pb-2 last:border-0 last:pb-0">
-      <span className="t-small inline-flex items-center gap-1.5 font-medium">
-        <Rocket className="size-4" />
-        {deployment.environment}
-      </span>
-      <div className="flex items-center gap-2">
-        <Badge
-          tone={deployment.truth === 'verified' ? 'success' : deployment.truth === 'failed' ? 'danger' : 'warning'}
-          testId={`deployment-${deployment.environment}`}
-        >
-          {t(`development.truth.${deployment.truth}`)}
-        </Badge>
-        <span className="t-caption">{deployment.at ? formatLastSeen(deployment.at, i18n.language) : '—'}</span>
-      </div>
-    </li>
+    <BoardCard
+      as="li"
+      testId={`deployment-card-${deployment.environment}`}
+      title={deployment.environment}
+      what={t(`development.truth.${deployment.truth}`)}
+      decision={t(`development.deployNext.${deployment.truth}`)}
+      icon={Rocket}
+      tone={deployment.truth === 'verified' ? 'good' : deployment.truth === 'failed' ? 'bad' : 'warn'}
+      whatTestId={`deployment-${deployment.environment}`}
+      meta={deployment.at ? formatLastSeen(deployment.at, i18n.language) : '—'}
+    />
   )
 }
 

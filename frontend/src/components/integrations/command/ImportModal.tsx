@@ -2,9 +2,9 @@ import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Upload } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { FilterChips } from '@/components/boards/FilterChips'
+import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
 import { Hint } from '@/components/boards/Hint'
-import { Button, Modal, ChoiceSelect } from '@/components/ui'
+import { Button, Modal } from '@/components/ui'
 import { projectListQuery } from '@/features/leads'
 import { apiGet, apiPost, http } from '@/lib/api'
 import { useApiError } from '@/hooks/useApiError'
@@ -148,28 +148,20 @@ export function ImportModal({ open, onClose, projectFromLink: fromLink }: { open
           />
 
           {headers.map((header) => (
-            <div key={header} className="flex items-center gap-3">
-              <code className="min-w-0 flex-1 truncate rounded-[var(--radius-control)] bg-[var(--color-surface-sunken)] px-3 py-2 text-[0.9375rem]">
-                {header}
-              </code>
-              <ChoiceSelect
+            <div key={header} className="space-y-1.5 rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-surface)] p-2" data-testid={`map-${header}`}>
+              <code className="block min-w-0 truncate text-[0.9375rem] font-semibold" title={header}>{header}</code>
+              <OptionChips
+                label={header}
+                testId={`map-${header}-target`}
                 value={mapping[header] ?? ''}
-                onChange={(e) => {
+                onChange={(key) => {
                   const next = { ...mapping }
-                  if (e.target.value) next[header] = e.target.value
+                  if (key) next[header] = key
                   else delete next[header]
                   setMapping(next)
                 }}
-                className="w-48 shrink-0"
-                aria-label={header}
-              >
-                <option value="">{t('imports.ignore')}</option>
-                {targets.map((field) => (
-                  <option key={field} value={field}>
-                    {t(`leads.${field}`, { defaultValue: field })}
-                  </option>
-                ))}
-              </ChoiceSelect>
+                options={[{ key: '', label: t('imports.ignore') }, ...targets.map((field) => ({ key: field, label: t(`leads.${field}`, { defaultValue: field }) }))]}
+              />
             </div>
           ))}
         </div>

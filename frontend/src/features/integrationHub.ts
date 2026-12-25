@@ -34,6 +34,8 @@ export interface HubChannel {
   test_via: 'ads' | 'integration' | null
   /** Ad accounts chosen on this connection; null where a channel is not an ad connection. */
   linked_accounts?: number | null
+  /** Permissions the approval asked for that the person did not grant; null/absent where the platform never said (unknown, not "none"). */
+  missing_scopes?: string[] | null
 }
 
 /** What one project received through each channel in the period; present only when the hub was asked about a project. */

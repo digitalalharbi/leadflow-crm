@@ -1,3 +1,4 @@
+import { can, useAuth } from '@/stores/auth'
 import { apiGet } from '@/lib/api'
 import type { DashboardData } from '@/types/api'
 
@@ -33,7 +34,10 @@ export interface ProjectActivity {
   automated: boolean
 }
 
-export function fetchProjectSummary(projectId: string) {
+/** The numbers come from the dashboard route: a role without it has none to show (and is not refused trying). */
+export function fetchProjectSummary(projectId: string): Promise<DashboardData | null> {
+  if (!can.has(useAuth.getState().user, 'dashboard.view')) return Promise.resolve(null)
+
   return apiGet<DashboardData>('/dashboard', { project_id: projectId })
 }
 

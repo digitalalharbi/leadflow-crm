@@ -454,6 +454,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/leads/{uuid}/follow-up-plan/reschedule', [FollowUpPlanController::class, 'reschedule']);
             Route::post('/leads/{uuid}/conversation/analyze', [LeadController::class, 'analyzeConversation']);
             Route::get('/leads/{uuid}/duplicates', [LeadController::class, 'duplicates']);
+            Route::get('/leads/{uuid}/same-number', [LeadController::class, 'sameNumber']);
             Route::post('/leads/{uuid}/merge', [LeadController::class, 'merge']);
             Route::post('/leads/{uuid}/merge/preview', [LeadController::class, 'mergePreview']);
             Route::get('/leads/{uuid}/opportunities', [LeadController::class, 'opportunities']);
@@ -481,6 +482,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/leads/{uuid}/timeline', [CommunicationsController::class, 'timeline']);
             Route::get('/communications/channels', [CommunicationsController::class, 'channels']);
             Route::get('/communications/centre', [CommunicationsController::class, 'centre']);
+            Route::get('/communications/funnel', [CommunicationsController::class, 'funnel']);
 
             // Every conversation in one list
             Route::get('/inbox', [InboxController::class, 'index']);
@@ -533,6 +535,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/follow-ups', [FollowUpController::class, 'index']);
             Route::get('/follow-ups/counts', [FollowUpController::class, 'counts']);
             Route::post('/follow-ups', [FollowUpController::class, 'store']);
+            Route::post('/follow-ups/bulk-postpone', [FollowUpController::class, 'bulkPostpone']);
             Route::patch('/follow-ups/{uuid}', [FollowUpController::class, 'update']);
             Route::post('/follow-ups/{uuid}/complete', [FollowUpController::class, 'complete']);
             Route::delete('/follow-ups/{uuid}', [FollowUpController::class, 'destroy']);
@@ -544,6 +547,7 @@ Route::prefix('v1')->group(function () {
 
             // One person's day as one queue, and the team's queue health for those who see every lead.
             Route::get('/my-day', [MyDayController::class, 'show']);
+            Route::get('/my-day/risk', [MyDayController::class, 'risk']);
             Route::get('/my-day/team', [MyDayController::class, 'team']);
 
             // Automation rules — written by the workspace, not by a developer.
@@ -609,6 +613,7 @@ Route::prefix('v1')->group(function () {
             // Appointments
             Route::get('/appointments', [AppointmentController::class, 'index']);
             Route::get('/appointments/calendar', [AppointmentController::class, 'calendar']);
+            Route::get('/appointments/load', [AppointmentController::class, 'load']);
             Route::post('/appointments', [AppointmentController::class, 'store']);
             Route::patch('/appointments/{uuid}', [AppointmentController::class, 'update']);
             Route::get('/appointments/{uuid}/ics', [CalendarController::class, 'appointment']);
@@ -1001,6 +1006,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/message-campaigns', [MessageCampaignController::class, 'store']);
             Route::post('/message-campaigns/audience', [MessageCampaignController::class, 'audience'])->middleware('throttle:60,1');
             Route::post('/message-campaigns/{uuid}/approve', [MessageCampaignController::class, 'approve'])->whereUuid('uuid');
+            Route::put('/message-campaigns/{uuid}/steps', [MessageCampaignController::class, 'steps'])->whereUuid('uuid');
             Route::post('/message-campaigns/{uuid}/cancel', [MessageCampaignController::class, 'cancel'])->whereUuid('uuid');
             Route::get('/message-campaigns/{uuid}/report', [MessageCampaignController::class, 'report'])->whereUuid('uuid');
             Route::post('/message-campaigns/{uuid}/resend-failed', [MessageCampaignController::class, 'resendFailed'])->whereUuid('uuid');
@@ -1065,6 +1071,7 @@ Route::prefix('v1')->group(function () {
         Route::prefix('super-admin')->middleware(EnsureSuperAdmin::class)->group(function () {
             Route::get('/readiness', [ReadinessController::class, 'platform']);
             Route::get('/queue-health', [QueueHealthController::class, 'show']);
+            Route::post('/queue-health/retry', [QueueHealthController::class, 'retry']);
             // Scrubbed WSLA webhook samples: the platform owner's, never a workspace's.
             Route::get('/wsla/captures', [WslaCapturesController::class, 'index']);
             Route::delete('/wsla/captures', [WslaCapturesController::class, 'purge']);

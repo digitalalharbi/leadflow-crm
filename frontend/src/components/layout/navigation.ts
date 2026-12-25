@@ -52,7 +52,8 @@ export function useNavigation(): Navigation {
   const { data: counts } = useQuery({
     queryKey: ['follow-up-counts'],
     queryFn: () => apiGet<{ overdue: number; today: number; upcoming: number }>('/follow-ups/counts'),
-    enabled: !isSuperAdmin,
+    // The count is read through the leads route: a role without it is not asked (the server would refuse it).
+    enabled: !isSuperAdmin && can.has(user, 'leads.view'),
     refetchInterval: 120_000,
   })
 
@@ -84,7 +85,8 @@ export function useNavigation(): Navigation {
         ...item('/my-day', 'nav.myDay', ListChecks, 'leads.execute'),
         ...item('/work', 'nav.work', Target, 'leads.execute'),
         ...item('/leads', 'nav.leads', Contact2, 'leads.view'),
-        ...item('/inbox', 'nav.inbox', Inbox, 'leads.view'),
+        // A client or a broker is not offered the working screens: the server refuses them their data.
+        ...(can.external(user) ? [] : item('/inbox', 'nav.inbox', Inbox, 'leads.view')),
         ...item('/pipeline', 'nav.pipeline', Columns3, 'leads.view'),
         // The two steps between interested and sold.
         ...((has('visits.view') || has('reservations.view')) && seesPage(user, '/visits') ? [{ to: '/visits', labelKey: 'nav.visits', Icon: CalendarCheck }] : []),
@@ -116,7 +118,8 @@ export function useNavigation(): Navigation {
         ...item('/projects', 'nav.projects', Building2, 'projects.view'),
         // Rules act on everybody's leads, so the same authority as the API.
         ...(entitled(subscription, 'automations') ? item('/automation', 'nav.automation', Workflow, 'automation.view') : []),
-        ...item('/emails', 'nav.emails', Mail, 'automation.view'),
+        // Its data (the communications centre, the saved messages) is read through the leads route.
+        ...(can.external(user) ? [] : item('/emails', 'nav.emails', Mail, 'automation.view')),
         ...item('/reports', 'nav.reports', BarChart3, 'analytics.view'),
         ...item('/audit', 'nav.audit', ScrollText, 'audit.view'),
       ],

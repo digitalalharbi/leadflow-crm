@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { AlarmClock, Archive, Inbox as InboxIcon, Mail, MessageCircle, Sparkles } from 'lucide-react'
+import { AlarmClock, Archive, ShieldCheck, Inbox as InboxIcon, Mail, MessageCircle, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { apiGetPaginated } from '@/lib/api'
 import { AutoRepliesDrawer } from '@/components/inbox/AutoRepliesDrawer'
@@ -10,22 +10,25 @@ import { NeedsAssignmentBoard } from '@/components/inbox/NeedsAssignmentBoard'
 import { ThreadCard } from '@/components/inbox/ThreadCard'
 import { ContextPanel } from '@/components/inbox/ContextPanel'
 import { ThreadPanel } from '@/components/inbox/ThreadPanel'
-import { fetchInboxCounts, inboxParams, type ChannelKey, type InboxItem, type InboxSelection, type ShowKey, type WhereKey, type WhoKey } from '@/features/inbox'
+import { OptionChips } from '@/components/boards/FilterChips'
+import { projectListQuery } from '@/features/leads'
+import { fetchInboxCounts, inboxParams, type ChannelKey, type PeriodKey, type InboxItem, type InboxSelection, type ShowKey, type WhereKey, type WhoKey } from '@/features/inbox'
 import { can, useAuth } from '@/stores/auth'
 import { useApiError } from '@/hooks/useApiError'
 import { Button, EmptyState, ErrorState, Input, Pagination, SkeletonTable } from '@/components/ui'
 import type { PaginationMeta } from '@/types/api'
 import { cn } from '@/lib/cn'
 
-const SHOW: ShowKey[] = ['awaiting', 'unread', 'all']
+const SHOW: ShowKey[] = ['awaiting', 'soon', 'late', 'unread', 'all']
 const WHERE: WhereKey[] = ['open', 'snoozed', 'closed']
 const CHANNELS: ChannelKey[] = ['all', 'whatsapp', 'email']
 const WHO: WhoKey[] = ['all', 'mine', 'unassigned']
+const PERIODS: PeriodKey[] = ['', '7', '30', '90']
 
 const pill = (active: boolean) =>
   cn(
     'pressable inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[0.8125rem] font-medium transition-colors',
-    active ? 'bg-[var(--color-brand)] text-white' : 'bg-[var(--color-surface-2)] text-[var(--color-ink-2)] hover:bg-[var(--color-line)]',
+    active ? 'bg-[var(--brand)] text-[var(--brand-ink)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]',
   )
 // A number the server has not answered yet is a dash, never a zero.
 const num = (value: number | undefined) => <span className="tabular opacity-80" data-testid="inbox-chip-count">{value ?? '—'}</span>
@@ -45,7 +48,8 @@ export function ConversationsBoard() {
   const [params, setParams] = useSearchParams()
   const pick = <T extends string>(key: string, allowed: readonly T[], fallback: T): T => (allowed as readonly string[]).includes(params.get(key) ?? '') ? (params.get(key) as T) : fallback
   const [search, setSearch] = useState('')
-  const sel: InboxSelection = { show: pick('show', SHOW, 'awaiting'), where: pick('where', WHERE, 'open'), channel: pick('channel', CHANNELS, 'all'), who: pick('who', WHO, 'all'), search }
+  const sel: InboxSelection = { show: pick('show', SHOW, 'awaiting'), where: pick('where', WHERE, 'open'), channel: pick('channel', CHANNELS, 'all'), who: pick('who', WHO, 'all'), search, project: params.get('project') ?? '', owner: params.get('owner') ?? '', period: pick('period', PERIODS, '') }
+  const projects = useQuery(projectListQuery)
   const [page, setPage] = useState(1)
   // The conversation open beside the board: answering does not cost the reader their place in it.
   const [open, setOpen] = useState<{ item: InboxItem; templates: boolean } | null>(null)
@@ -72,6 +76,10 @@ export function ConversationsBoard() {
       for (const key of ['show', 'where', 'channel', 'who'] as const) {
         if (next[key] === defaults[key]) out.delete(key)
         else out.set(key, next[key])
+      }
+      for (const key of ['project', 'owner', 'period'] as const) {
+        if (next[key]) out.set(key, next[key] as string)
+        else out.delete(key)
       }
       return out
     }, { replace: true })
@@ -104,6 +112,13 @@ export function ConversationsBoard() {
             {num(counts.data?.show[value])}
           </button>
         ))}
+        {(counts.data?.approvals ?? 0) > 0 && (
+          <Link to="/inbox?tab=approvals" className={pill(false)} title={t('inbox.approvalsChip')} data-testid="inbox-approvals-chip">
+            <ShieldCheck className="size-4" aria-hidden />
+            {t('inbox.approvalsChip')}
+            {num(counts.data?.approvals)}
+          </Link>
+        )}
         {divider}
         {WHERE.filter((value) => value !== 'open').map((value) => (
           <button key={value} type="button" className={pill(sel.where === value)} onClick={() => choose({ where: sel.where === value ? 'open' : value })} data-testid={`inbox-where-${value}`}>
@@ -128,6 +143,31 @@ export function ConversationsBoard() {
             {num(counts.data?.who[value])}
           </button>
         ))}
+        {(projects.data?.length ?? 0) > 1 && (
+          <OptionChips
+            label={t('inbox.project')}
+            testId="inbox-project"
+            value={sel.project ?? ''}
+            onChange={(key) => choose({ project: key })}
+            options={[{ key: '', label: t('inbox.allProjects') }, ...(projects.data ?? []).map((p) => ({ key: p.id, label: p.name }))]}
+          />
+        )}
+        {(counts.data?.owners?.length ?? 0) > 1 && (
+          <OptionChips
+            label={t('inbox.owner')}
+            testId="inbox-owner"
+            value={sel.owner ?? ''}
+            onChange={(key) => choose({ owner: key })}
+            options={[{ key: '', label: t('inbox.allOwners') }, ...(counts.data?.owners ?? []).map((o) => ({ key: o.id, label: `${o.name} ${o.n}` }))]}
+          />
+        )}
+        <OptionChips
+          label={t('inbox.period')}
+          testId="inbox-period"
+          value={sel.period ?? ''}
+          onChange={(key) => choose({ period: key as PeriodKey })}
+          options={PERIODS.map((key) => ({ key, label: key ? t('inbox.lastDays', { n: key }) : t('inbox.anyTime') }))}
+        />
         <div className="ms-auto w-full sm:w-64">
           <Input value={sel.search} onChange={(event) => choose({ search: event.target.value })} placeholder={t('inbox.search')} aria-label={t('inbox.search')} data-testid="inbox-search" />
         </div>

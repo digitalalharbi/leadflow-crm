@@ -34,9 +34,8 @@ async function fillAndSend(page: Page, phone: string) {
     }
 
     // The country stays what the page chose: the number below is a Saudi one.
-    for (const choice of await form.locator('button[aria-haspopup="listbox"]:visible:not([data-testid^="country-"])').all()) {
-      await choice.click().catch(() => undefined)
-      await form.locator('[role="option"]:visible').first().click().catch(() => undefined)
+    for (const group of await form.locator('[role="radiogroup"]:visible:not([data-testid^="country-"])').all()) {
+      await group.getByRole('radio').first().click().catch(() => undefined)
     }
 
     const radios = form.locator('input[type=radio]:visible')

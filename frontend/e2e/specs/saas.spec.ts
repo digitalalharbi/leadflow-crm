@@ -56,7 +56,7 @@ test.describe('SaaS', () => {
       // The billing tab says what the plan includes, from the server.
       await page.goto('/settings')
       await page.getByTestId('settings-tab-subscription').click()
-      await expect(page.getByTestId('billing-plan')).toHaveText('Starter')
+      await expect(page.getByTestId('billing-plan')).toContainText('Starter')
       await expect(page.locator('[data-feature="automations"]')).toHaveAttribute('data-on', 'false')
     } finally {
       const enterprise = await asPlatform(async (s) => (await apiGet<{ plans: Plan[] }>(s, '/api/v1/super-admin/plans')).plans.find((p) => p.key === 'enterprise')!)

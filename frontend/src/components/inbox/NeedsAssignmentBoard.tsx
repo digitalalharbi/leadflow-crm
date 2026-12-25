@@ -57,7 +57,7 @@ export function NeedsAssignmentBoard() {
                 <button
                   key={o.id}
                   type="button"
-                  className="pressable max-w-full truncate rounded-full bg-[var(--color-brand)] px-3 py-1.5 text-[0.8125rem] font-medium text-white disabled:opacity-60"
+                  className="pressable max-w-full truncate rounded-full bg-[var(--brand)] px-3 py-1.5 text-[0.8125rem] font-medium text-[var(--brand-ink)] disabled:opacity-60"
                   disabled={place.isPending}
                   title={[o.name, o.project, o.owner].filter(Boolean).join(' · ')}
                   onClick={() => place.mutate({ id: item.id, leadId: o.id })}

@@ -29,15 +29,15 @@ export function EmailLog() {
       <CardBody className="space-y-3">
         <div className="flex flex-wrap gap-2">
           {(['', 'pending', 'sent', 'read', 'failed'] as const).map((key) => (
-            <Button key={key || 'all'} size="sm" variant={status === key ? 'secondary' : 'ghost'} onClick={() => choose(key)}>
-              {key ? `${t(`studio.status.${key}`)} (${data?.counts[key] ?? 0})` : t('studio.all')}
+            <Button key={key || 'all'} size="sm" variant={status === key ? 'secondary' : 'ghost'} onClick={() => choose(key)} data-testid={`email-log-${key || 'all'}`}>
+              {key ? `${t(`studio.status.${key}`)} (${data?.counts?.[key] ?? '—'})` : t('studio.all')}
             </Button>
           ))}
         </div>
 
         {isLoading ? (
           <Skeleton className="h-40" />
-        ) : (data?.messages.length ?? 0) === 0 ? (
+        ) : (data?.messages?.length ?? 0) === 0 ? (
           <EmptyState title={t('studio.logEmpty')} body={t('studio.logEmptyHint')} />
         ) : (
           <ul className="divide-y divide-[var(--color-line)]" data-testid="email-log">
@@ -64,12 +64,12 @@ function Row({ message }: { message: LoggedEmail }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
       <span className="min-w-0">
-        <span className="block truncate font-medium">{message.subject}</span>
+        <span className="block truncate font-medium" title={message.subject ?? undefined}>{message.subject ?? '—'}</span>
         <span className="t-caption block">
-          {message.lead_id ? <Link className="underline" to={`/leads/${message.lead_id}`}>{message.lead_name}</Link> : message.lead_name}
-          {' · '}<span dir="ltr">{message.to}</span>
+          {message.lead_id ? <Link className="underline" to={`/leads/${message.lead_id}`}>{message.lead_name ?? '—'}</Link> : (message.lead_name ?? '—')}
+          {' · '}<span dir="ltr">{message.to ?? '—'}</span>
         </span>
-        {message.failure_reason && <span className="block text-[0.8125rem] text-[var(--color-status-lost)]">{message.failure_reason}</span>}
+        {message.failure_reason && <span className="block truncate text-[0.8125rem] text-[var(--color-status-lost)]" title={message.failure_reason}>{message.failure_reason}</span>}
       </span>
       <span className="flex items-center gap-2">
         <span className="t-caption tabular">{formatDateTime(when)}</span>

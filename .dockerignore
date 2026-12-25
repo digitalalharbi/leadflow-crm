@@ -89,6 +89,11 @@ frontend/.vite
 frontend/.cache
 frontend/.turbo
 frontend/*.tsbuildinfo
+# Unit tests and their helpers. `npm run build` type-checks everything under src, so a test that imports something the
+# image does not carry (frontend/e2e, the backend) would stop a deploy that CI had passed.
+frontend/src/**/*.test.ts
+frontend/src/**/*.test.tsx
+frontend/src/test
 # Browser-test sources, results and reports: not part of the SPA.
 frontend/e2e
 frontend/playwright.config.ts

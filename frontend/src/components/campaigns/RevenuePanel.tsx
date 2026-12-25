@@ -11,9 +11,9 @@ import type { Tone } from '@/components/visual/tones'
 import { platformColor } from '@/components/charts'
 import { useCampaignRevenue, type CampaignRevenueData, type CampaignRow, type RevenueStep } from '@/features/campaigns'
 import { formatCompact, formatMoneyCompact, formatNumber } from '@/lib/format'
-import { cn } from '@/lib/cn'
 import { can, useAuth } from '@/stores/auth'
 import { Hint } from '@/components/boards/Hint'
+import { OptionChips } from '@/components/boards/FilterChips'
 
 const ROLE_RAMP = ['var(--brand)', 'var(--color-info)', 'var(--color-warning)', 'var(--color-success)', 'var(--color-temp-hot)', 'var(--color-status-appointment)']
 
@@ -169,20 +169,7 @@ function TrendCard({ data, className }: { data: CampaignRevenueData; className?:
       <CardBody>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h2 className="t-card-title">{t('revenue.trend')}</h2>
-          <div role="group" aria-label={t('revenue.trend')} className="flex flex-wrap gap-1">
-            {TREND_KEYS.map((k) => (
-              <button
-                key={k}
-                type="button"
-                aria-pressed={key === k}
-                data-testid={`trend-${k}`}
-                onClick={() => setKey(k)}
-                className={cn('pressable rounded-full px-2.5 py-0.5 text-[0.875rem] font-semibold', key === k ? 'bg-[var(--brand)] text-[var(--brand-ink)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]')}
-              >
-                {t(`revenue.kpi.${k}`)}
-              </button>
-            ))}
-          </div>
+          <OptionChips label={t('revenue.trend')} testId="trend" value={key} onChange={(k) => setKey(k as TrendKey)} options={TREND_KEYS.map((k) => ({ key: k, label: t(`revenue.kpi.${k}`) }))} />
         </div>
         <p className="mb-2 text-[1.375rem] font-bold tabular-nums" dir="ltr" data-testid="revenue-trend-total">{isMoney ? money(total) : formatNumber(total, i18n.language)}</p>
         <AreaTrend
@@ -250,20 +237,7 @@ function RankingCard({ data, className }: { data: CampaignRevenueData; className
       <CardBody>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="t-card-title">{t('revenue.ranking')}</h2>
-          <div role="group" className="flex flex-wrap gap-1">
-            {RANKINGS.map((r) => (
-              <button
-                key={r}
-                type="button"
-                aria-pressed={which === r}
-                data-testid={`ranking-${r}`}
-                onClick={() => setWhich(r)}
-                className={cn('pressable rounded-full px-2.5 py-0.5 text-[0.875rem] font-semibold', which === r ? 'bg-[var(--brand)] text-[var(--brand-ink)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]')}
-              >
-                {t(`revenue.rank.${r}`)}
-              </button>
-            ))}
-          </div>
+          <OptionChips label={t('revenue.ranking')} testId="ranking" value={which} onChange={(r) => setWhich(r as Ranking)} options={RANKINGS.map((r) => ({ key: r, label: t(`revenue.rank.${r}`) }))} />
         </div>
 
         {rows.length === 0 ? (

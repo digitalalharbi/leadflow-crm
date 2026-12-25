@@ -8,6 +8,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Services\Work\TaskVisibility;
 use App\Support\ApiResponse;
+use App\Support\WorkspaceDay;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
@@ -44,12 +45,12 @@ class WorkBoardController extends Controller
             $person = User::query()->where('tenant_id', $user->tenant_id)->where('uuid', $data['assignee'])->value('id');
         }
 
-        $followUps = fn (): Builder => FollowUp::query()->visibleTo($user)->pending()
+        $followUps = fn (): Builder => FollowUp::query()->visibleTo($user)->pending()->onOpenLead()
             ->when($person, fn ($q) => $q->where('follow_ups.assigned_to', $person));
         $tasks = fn (): Builder => $this->visibility->for($user)->where('status', 'open')
             ->when($person, fn ($q) => $q->where('assigned_to', $person));
 
-        $end = now()->endOfDay();
+        $end = WorkspaceDay::end();
         $now = now();
 
         $buckets = [
@@ -105,7 +106,7 @@ class WorkBoardController extends Controller
             }
         };
 
-        $add(FollowUp::query()->visibleTo($user)->pending()->groupBy('follow_ups.assigned_to')->selectRaw(
+        $add(FollowUp::query()->visibleTo($user)->pending()->onOpenLead()->groupBy('follow_ups.assigned_to')->selectRaw(
             'follow_ups.assigned_to, count(*) filter (where due_at < ?) as overdue, count(*) filter (where due_at between ? and ?) as today, count(*) filter (where due_at > ?) as upcoming',
             [$now, $now, $end, $end]
         )->get());

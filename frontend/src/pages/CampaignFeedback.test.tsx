@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { FeedbackLoop } from './CampaignDetail'
+import { AdCard, FeedbackLoop } from './CampaignDetail'
 
 const feedback = {
   qualified: { sent: 4, pending: 1, unmatchable: 1 },
@@ -24,5 +24,19 @@ describe('Campaign feedback loop', () => {
   it('renders nothing when no outcome was ever reported', () => {
     const { container } = render(<FeedbackLoop feedback={{ qualified: {}, appointment: {}, won: {} } as never} />)
     expect(container.textContent).toBe('')
+  })
+})
+
+describe('Campaign ad cards', () => {
+  const ad = (fatigue: number | null) => ({ id: 'x', name: 'إعلان اسمه طويل جدًا جدًا جدًا جدًا جدًا', status: 'active', leads: 5, qualified: 2, cold: 1, ctr: null, cpql: null, fatigue, creative: null }) as never
+
+  it('says replace for a tired ad, keep for a fresh one, and a dash when there is no signal', () => {
+    const { rerender } = render(<AdCard ad={ad(60)} money={() => '—'} platform="meta" />)
+    expect(screen.getByTestId('ad-verdict').getAttribute('data-tone')).toBe('warn')
+    rerender(<AdCard ad={ad(10)} money={() => '—'} platform="meta" />)
+    expect(screen.getByTestId('ad-verdict').getAttribute('data-tone')).toBe('good')
+    rerender(<AdCard ad={ad(null)} money={() => '—'} platform="meta" />)
+    expect(screen.getByTestId('ad-verdict').textContent).toContain('—')
+    expect(screen.getByTitle(/إعلان اسمه طويل/)).toBeTruthy()
   })
 })

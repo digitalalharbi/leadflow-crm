@@ -166,7 +166,7 @@
     "beforeAfter": "docs/redesign/workspace/after-home-*.png, docs/redesign/workspace/dark-home-*.png (320/390/768/1440 dark LTR)",
     "interaction": "InsightCards.test, RecommendationCards.test, NowBoard.test",
     "viewports": "320/390/768/1440، فيض أفقي 0 (بعد إصلاح شريط خطوات الإعداد)",
-    "gaps": "فحص 320 بعد دمج #641 معلّق على دمجه؛ IMPLEMENTED_NOT_VERIFIED",
+    "gaps": "فصل مخزون العمل عن فترة الوارد: غير مُراجَع صفًا بصف؛ IMPLEMENTED_NOT_VERIFIED",
     "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)"
   },
   "/readiness": {
@@ -196,14 +196,26 @@
     "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)",
     "contracts": "«التعاقدات» ليست شاشة: لا مسار في الراوتر ولا في المواصفة؛ 'عقد' فئة ملف داخل تبويب الملفات فقط",
     "legacy": "LegacyWorkspace.test.tsx: مشروع قديم بلا حقول عقار ولا مقاييس يظهر «—» بلا أصفار مخترعة؛ تبويبات العملاء والنشاط والمصادر الفارغة حالة فراغ حقيقية. قراءة فقط، لا زرع في نصل/رواق LegacyProjectTabs.test.tsx (وحدات/ملفات/أسئلة)",
-    "arTabShots": "docs/redesign/workspace/ar-{light,dark}-tab-*-{320,768}.png (12 تبويبًا، h:false)"
+    "arTabShots": "docs/redesign/workspace/ar-{light,dark}-tab-*-{320,768}.png (12 تبويبًا، h:false)",
+    "spec9": {
+      "مصادر": "مبني: تبويب sources، ProjectLeadSources.test.tsx",
+      "عملاء": "مبني: تبويب leads، ProjectWorkspace.test.tsx",
+      "فرص": "مبني: تبويب units + acquisition (LegacyProjectTabs.test.tsx)",
+      "أتمتة": "مبني: تبويب automations",
+      "روابط": "مبني: تبويب sources (ProjectLeadSources) + acquisition",
+      "تقارير": "مبني: تبويب reports (ProjectLiveReports.test.tsx)",
+      "فريق": "مبني الآن: تبويب team، ProjectVisitsTeam.test.tsx + ProjectVisitsAndTeamTest.php (عزل المستأجر)",
+      "زيارات": "مبني الآن: تبويب visits بنفس VisitCard، فلتر project_id على /appointments، ProjectVisitsAndTeamTest.php",
+      "إعدادات": "ناقص: لا تبويب إعدادات للمشروع؛ تعديل المشروع في /projects (نموذج). عائق: يحتاج قرار تصميم من المالك لما يدخل فيه"
+    },
+    "shotsNew": "docs/redesign/workspace/ar-light-tab-{visits,team}-{320,390,768}.png"
   },
   "/companies": {
     "pr": "#623 merged",
     "beforeAfter": "docs/redesign/workspace/after-companies-*.png",
     "interaction": "Companies.test",
     "viewports": "390/1440",
-    "gaps": "لا مسار /companies/:id لمساحة العمل؛ /platform/companies/:id تابع لـM1/M2",
+    "gaps": "لا مسار /companies/:id لمساحة العمل (ناقص)؛ /platform/companies/:id تابع لـM1/M2؛ بطاقات الشركات تفتح قائمة مشاريعها",
     "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)",
     "states": "M4States.test.tsx (تحميل/فراغ/خطأ/رقم من تسع خانات للشركاء والمشاريع والشركات)"
   },

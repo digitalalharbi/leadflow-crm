@@ -142,7 +142,7 @@ export function OperationsPanel({ days, platform }: { days: number; platform: st
                 badge={<StatusPill status={(row.status === 'active' ? 'active' : row.status === 'paused' ? 'paused' : 'completed') as StatusKey} />}
                 what={
                   <span className="flex w-full flex-col gap-1.5">
-                    <span className="grid grid-cols-5 gap-1 text-center">
+                    <span className="grid grid-cols-3 gap-1 text-center">
                       {stats.map(([key, value]) => (
                         <span key={key} className="min-w-0">
                           <span className="block font-extrabold tabular-nums text-[var(--color-ink)]">{num(value)}</span>

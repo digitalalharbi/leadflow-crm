@@ -68,7 +68,7 @@ export function CreativesPage() {
       ) : data.creatives.length === 0 ? (
         <Card><CardBody><EmptyState icon={<Sparkles className="size-6" />} title={t('creatives.emptyTitle')} body={t('creatives.emptyBody')} /></CardBody></Card>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="creative-grid">
+        <div className="flex flex-wrap gap-3 [&>*]:min-w-0 [&>*]:grow [&>*]:basis-[19rem]" data-testid="creative-grid">
           {data.creatives.map((c) => (
             <CreativeCard key={c.id} row={c} currency={data.currency} onDrafts={() => setDraftsFor(c)} onAsk={(kind) => setAsk({ ad: c, kind })} />
           ))}

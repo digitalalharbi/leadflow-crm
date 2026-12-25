@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Leads\LeadCounters;
+use App\Domain\Tracking\PlatformCapabilities;
 use App\Enums\LeadStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\LeadListResource;
@@ -116,7 +117,7 @@ class DashboardController extends Controller
                     ->whereBetween('leads.created_at', [$from, $to]),
             ),
             'charts' => [
-                'by_platform' => $this->groupCount($base(), 'platform'),
+                'by_platform' => $this->sourceCount($base()),
                 'by_status' => LeadStatus::values() === [] ? [] : collect(LeadStatus::cases())
                     ->map(fn ($s) => [
                         'key' => $s->value,
@@ -179,6 +180,28 @@ class DashboardController extends Controller
         }
 
         return $query;
+    }
+
+    /**
+     * Leads by the source their platform belongs to. The tracking screen reads a lead's platform through the same
+     * alias table (snap, facebook, instagram, ...), so the two screens cannot disagree about "Snapchat" because one
+     * spelled it differently.
+     *
+     * @return list<array{key:string,count:int}>
+     */
+    private function sourceCount(Builder $query, int $limit = 10): array
+    {
+        $totals = [];
+
+        $query->reorder()->selectRaw('leads.platform as platform, count(*) as aggregate')->whereNotNull('leads.platform')->groupBy('leads.platform')->get()
+            ->each(function ($row) use (&$totals) {
+                $key = PlatformCapabilities::sourceOf($row->platform) ?? (string) $row->platform;
+                $totals[$key] = ($totals[$key] ?? 0) + (int) $row->aggregate;
+            });
+
+        arsort($totals);
+
+        return collect($totals)->take($limit)->map(fn ($count, $key) => ['key' => (string) $key, 'count' => $count])->values()->all();
     }
 
     private function groupCount(Builder $query, string $column, int $limit = 10): array

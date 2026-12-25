@@ -3,6 +3,7 @@ import { publicPageAr } from './publicPage.ar'
 export default {
   boards: {
     open: 'افتح العملاء', 
+    leakShare: '{{value}}% تسرّب',
     overall: 'التحويل الكلي', overallHint: 'آخر مرحلة من أول مرحلة', leak: 'أكبر تسرّب', leakHint: 'الخطوة اللي ضاع فيها أكبر نسبة من العملاء',
     sources: 'المصادر', volume: 'العدد', ofTotal: 'من الإجمالي', cost: 'التكلفة',
     metric: 'المقياس', search: 'ابحث', sortName: 'الاسم', more: 'و{{count}} غيرها', less: 'أقل',
@@ -3006,7 +3007,9 @@ export default {
     synced: 'تمت مزامنة {{count}} حملة.',
     platformState: { connected: '{{count}} حساب', available: 'غير مربوط', coming: 'قريبًا' },
     emptyTitle: 'ما فيه حملات بعد',
-    emptyBody: 'تظهر الحملات تلقائيًا من العملاء الواردين، أو اربط حساب الإعلانات لترى الصرف.',
+    emptyBody: 'تظهر الحملات من أسماء الحملات في العملاء الواردين. ما وصل أي عميل باسم حملة في هذه الفترة، واربط حساب الإعلانات لترى الصرف.',
+    derivedNote: 'حملات من أسماء العملاء الواردين. ما فيه حساب إعلانات مربوط، فما فيه صرف ولا تكلفة.',
+    qualified: 'مؤهلون',
     connect: 'ربط حساب إعلانات',
     spend: 'الصرف',
     leads: 'عملاء',

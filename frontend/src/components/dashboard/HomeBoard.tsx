@@ -371,14 +371,19 @@ const BUCKET_COLOR: Record<string, string> = {
  * How fast people were reached: a gauge for the share reached inside the promise, the four speed
  * bands as one proportional bar, the median, and the leads nobody has reached yet as a link.
  */
-function ResponseGauge({ data, sla }: { data: DashboardData; sla: NonNullable<Awaited<ReturnType<typeof fetchManager>>>['sla'] | null }) {
+export function ResponseGauge({ data, sla }: { data: DashboardData; sla: NonNullable<Awaited<ReturnType<typeof fetchManager>>>['sla'] | null }) {
   const { t, i18n } = useTranslation()
   const r = data.response_time
   const within = r.buckets.filter((b) => b.key !== 'over_30').reduce((sum, b) => sum + b.count, 0)
-  // The workspace's own promise when the manager's figure is there; the 30-minute band otherwise.
-  const percent = sla ? sla.compliance.percent : r.contacted > 0 ? Math.round((within / r.contacted) * 100) : null
+  // Over everything that arrived, not only what was reached: a rate taken from the reached leads alone reads 100%
+  // while most of the inbox is still waiting. The workspace's own promise is used only when nobody is waiting.
+  const everyone = r.contacted + r.uncontacted
+  const percent = sla && r.uncontacted === 0 ? sla.compliance.percent : everyone > 0 ? Math.round((within / everyone) * 100) : null
   const tone = percent === null ? 'neutral' : percent >= 80 ? 'good' : percent >= 50 ? 'warn' : 'bad'
-  const median = r.median_seconds === null ? '—' : humanDuration(r.median_seconds, t)
+  // A median of the few who were reached says nothing about the inbox when most are not: a dash, with the count.
+  const medianHolds = r.median_seconds !== null && r.contacted >= r.uncontacted
+  const median = medianHolds ? humanDuration(r.median_seconds as number, t) : '—'
+  const medianTitle = medianHolds ? t('response.median') : `${t('response.median')} · ${formatNumber(r.contacted, i18n.language)} / ${formatNumber(everyone, i18n.language)}`
 
   if (r.contacted === 0 && r.uncontacted === 0) return <p className="py-6 text-center text-[var(--color-ink-muted)]" data-testid="response-empty">—</p>
 
@@ -390,8 +395,8 @@ function ResponseGauge({ data, sla }: { data: DashboardData; sla: NonNullable<Aw
         </RingProgress>
         <dl className="grid min-w-0 flex-1 grid-cols-2 gap-2 text-center">
           <div className="min-w-0 rounded-xl bg-[var(--color-chrome-fill)] px-2 py-1.5">
-            <dt className="t-caption truncate" title={t('response.median')}>{t('response.median')}</dt>
-            <dd className="truncate text-[1.0625rem] font-bold tabular-nums" dir="ltr" data-testid="response-median">{median}</dd>
+            <dt className="t-caption truncate" title={medianTitle}>{t('response.median')}</dt>
+            <dd className="truncate text-[1.0625rem] font-bold tabular-nums" dir="ltr" data-testid="response-median" title={medianTitle}>{median}</dd>
           </div>
           <Link to="/leads?awaiting_contact=1" data-testid="sla-breached" className="pressable min-w-0 rounded-xl bg-[color-mix(in_srgb,var(--color-danger)_9%,transparent)] px-2 py-1.5">
             <dt className="t-caption truncate" title={t('dashboard.awaitingContact')}>{t('dashboard.awaitingContact')}</dt>

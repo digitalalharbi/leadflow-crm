@@ -3,6 +3,7 @@ import { publicPageEn } from './publicPage.en'
 export default {
   boards: {
     open: 'Open leads', 
+    leakShare: '{{value}}% lost',
     overall: 'Overall conversion', overallHint: 'Last stage over the first', leak: 'Biggest leak', leakHint: 'The step that lost the largest share of leads',
     sources: 'Sources', volume: 'Volume', ofTotal: 'Of total', cost: 'Cost',
     metric: 'Metric', search: 'Search', sortName: 'Name', more: '+{{count}} more', less: 'Less',
@@ -2770,7 +2771,9 @@ export default {
     synced: '{{count}} campaigns synced.',
     platformState: { connected: '{{count}} accounts', available: 'Not connected', coming: 'Coming' },
     emptyTitle: 'No campaigns yet',
-    emptyBody: 'Campaigns appear from incoming leads on their own, or connect an ad account to see spend.',
+    emptyBody: 'Campaigns come from the campaign names on incoming leads. No lead with a campaign name arrived in this period; connect an ad account to see spend.',
+    derivedNote: 'Campaigns read from incoming leads. No ad account is connected, so there is no spend and no cost.',
+    qualified: 'Qualified',
     connect: 'Connect an ad account',
     spend: 'Spend',
     leads: 'Leads',

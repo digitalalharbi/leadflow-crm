@@ -42,7 +42,7 @@ describe('report sections render through the shared boards', () => {
   it('the funnel hides cost when the server sent none', () => {
     const data = { ...base, funnel: [{ key: 'leads' as const, count: 10, rate: 100, lost: null }, { key: 'won' as const, count: 1, rate: 10, lost: 90 }] }
     renderWithProviders(<Probe data={data}>{(ctx) => <FunnelSection ctx={ctx} />}</Probe>)
-    expect(within(screen.getByTestId('funnel-leak')).getByText('−90%')).toBeInTheDocument()
+    expect(within(screen.getByTestId('funnel-leak')).getByText(/90%/)).toBeInTheDocument()
   })
 
   it('the team is one ring and ranked board; a figure the owner left out is not offered and a missing response time is a dash', () => {

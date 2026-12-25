@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { DENSITY_KEY, applyDensity, storedDensity, type Density } from '@/lib/density'
 import { APPEARANCE_KEY, applyAppearance, storedAppearance, type Appearance } from '@/lib/appearance'
 
 export { applyAppearance, type Appearance }
@@ -32,6 +33,9 @@ interface UiState {
   /** A screen that is a task of its own (the lead, the work queue on a phone): no app bar, no tab bar, its own action bar. */
   focusMode: boolean
   appearance: Appearance
+  /** Row height and padding of the compact primitives; remembered on this device. */
+  density: Density
+  setDensity: (density: Density) => void
   toasts: Toast[]
   setSidebarOpen: (open: boolean) => void
   setFocusMode: (on: boolean) => void
@@ -57,6 +61,7 @@ export const useUi = create<UiState>((set) => ({
   }),
   focusMode: false,
   appearance: storedAppearance(),
+  density: storedDensity(),
   toasts: [],
 
   setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
@@ -74,6 +79,18 @@ export const useUi = create<UiState>((set) => ({
     }
 
     set({ appearance })
+  },
+
+  setDensity: (density) => {
+    applyDensity(density)
+
+    try {
+      localStorage.setItem(DENSITY_KEY, density)
+    } catch {
+      // Applies to this session only.
+    }
+
+    set({ density })
   },
 
   toast: (message, variant = 'info') => {

@@ -63,3 +63,12 @@ own DB, `php artisan serve --port 87xx`, `VITE_PROXY_TARGET=... npx vite --port 
 - Found and fixed: the inbox pills used `--color-brand`/`--color-surface-2`/`--color-ink-2`, which do not exist, so the selected chip had no background (also the unread dot and the assign button). Now `--brand` / `--color-chrome-fill`.
 - Screenshots `m6f-light-*-390/320.png`: overflow 0, no touch target under 24px.
 - Status: IMPLEMENTED_NOT_VERIFIED. Not run: WebKit, E2E, a signed-in look at the real workspaces.
+
+## Update 8 — unconnected channels, failure slices, /inbox vs /emails (feat/radical2-messaging-m6g, from develop)
+
+- Automation no longer schedules or sends a WhatsApp step for a workspace with no connected WhatsApp: the step is skipped with the reason on the record (`Recovery::channelNotConnected`), and a lead automation has not reached goes to a person once. Sandbox (local/testing) still sends through the mock. Test: `AutomationUnconnectedChannelTest` (incl. another workspace's connection does not count).
+- The centre's "did not arrive" card carries slices (reason, count, whose move) from the server; its one action goes to the fix of the biggest slice.
+- `/inbox` is the people (conversations, approvals, WhatsApp state, delivery; with the decision board); `/emails` is the messages (saved messages, campaigns, log). A link to a tab at the other address redirects there. No duplicated board.
+- Email replies: `InboundEmailRecorder` already stamped `first_response_at`; it now also stamps `first_contact_at` like WhatsApp. Test: `InboundEmailFirstResponseTest`. Not fixed: a reply the webhook cannot match to a sent email (no reply token, no matching headers) is still dropped as unmatched.
+- Screenshots `m6g-light-*` at 320/390/768/1440: overflow 0, no touch target under 24px.
+- Status: IMPLEMENTED_NOT_VERIFIED. M1 compact components not yet adopted in these screens.

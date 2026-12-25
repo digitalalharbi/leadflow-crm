@@ -106,6 +106,8 @@ export function ActionCards({ inventory, scope }: { inventory: Record<string, nu
   const keys = Object.keys(OPENS).filter((k) => k in inventory)
 
   return (
+    <div className="min-w-0 space-y-2">
+    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-chrome-fill)] px-2.5 py-1 text-[0.8125rem] font-semibold" data-testid="decision-now-chip">{t('decision.nowChip')}<Hint text={t('decision.nowHint')} /></span>
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="decision-actions">
       {keys.toSorted((a, b) => (inventory[b] > 0 ? 1 : 0) - (inventory[a] > 0 ? 1 : 0) || (INVENTORY_TONE[a] === 'danger' ? -1 : 1) - (INVENTORY_TONE[b] === 'danger' ? -1 : 1)).map((key) => {
         const Icon = INVENTORY_ICON[key]
@@ -120,6 +122,7 @@ export function ActionCards({ inventory, scope }: { inventory: Record<string, nu
           </Link>
         )
       })}
+    </div>
     </div>
   )
 }

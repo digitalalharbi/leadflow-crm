@@ -68,7 +68,7 @@ export type WhoKey = 'all' | 'mine' | 'unassigned'
 
 export type PeriodKey = '' | '7' | '30' | '90'
 
-export interface InboxSelection { show: ShowKey; where: WhereKey; channel: ChannelKey; who: WhoKey; search: string; /** A project's id, or '' for all. */ project?: string; period?: PeriodKey }
+export interface InboxSelection { show: ShowKey; where: WhereKey; channel: ChannelKey; who: WhoKey; search: string; /** A project's id, or '' for all. */ project?: string; period?: PeriodKey; /** A colleague's id, or '' for the whole team. */ owner?: string }
 
 /** One number per chip, each the length of the list that chip opens with the other rows as chosen. */
 export interface InboxCounts {
@@ -76,6 +76,8 @@ export interface InboxCounts {
   where: Record<WhereKey, number>
   channel: Record<ChannelKey, number>
   who: Record<WhoKey, number>
+  /** Who owns what this person may see, with a count each. Empty for a rep. */
+  owners?: { id: string; name: string; n: number }[]
 }
 
 /** The query both the list and the counts speak, so a chip and its list can never read different filters. */
@@ -91,6 +93,7 @@ export function inboxParams(s: InboxSelection) {
     search: s.search.trim() || undefined,
     project: s.project || undefined,
     period: s.period || undefined,
+    owner: s.owner || undefined,
   }
 }
 

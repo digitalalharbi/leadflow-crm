@@ -36,6 +36,11 @@ export interface HubChannel {
   linked_accounts?: number | null
   /** Permissions the approval asked for that the person did not grant; null/absent where the platform never said (unknown, not "none"). */
   missing_scopes?: string[] | null
+  /**
+   * Set only while the channel's real sends are refused for a reason of its own set-up and none has gone through since:
+   * why, whose move it is, since when, and what is stopped meanwhile. Absent or null when nothing is wrong.
+   */
+  send_down?: { group: string; actor: 'owner' | 'admin' | 'rep' | 'none' | null; failures: number; since: string | null; holds: { rules: number; campaigns: number } } | null
 }
 
 /** What one project received through each channel in the period; present only when the hub was asked about a project. */

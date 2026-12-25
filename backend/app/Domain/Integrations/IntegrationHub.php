@@ -10,11 +10,13 @@ use App\Enums\MessageStatus;
 use App\Jobs\DeliverWebhook;
 use App\Jobs\SyncSheetSource;
 use App\Models\AdConnection;
+use App\Models\AutomationRule;
 use App\Models\EmailDelivery;
 use App\Models\Integration;
 use App\Models\Lead;
 use App\Models\LeadMessage;
 use App\Models\LeadSourceEvent;
+use App\Models\MessageCampaign;
 use App\Models\Project;
 use App\Models\PullFailure;
 use App\Models\SheetSource;
@@ -197,7 +199,29 @@ class IntegrationHub
             'backing_off_until' => $truth['backing_off_until'],
             'oauth_available' => $truth['oauth_available'],
             'test_via' => $truth['test_via'],
+            // Set only while real sends are refused: why, whose move it is, and what is stopped because of it.
+            'send_down' => $truth['send_down'] === null ? null : $truth['send_down'] + ['holds' => $this->holds($key)],
         ];
+    }
+
+    /**
+     * What waits on a channel that cannot send: switched-on rules with a step for it, and (email) campaigns held back.
+     * Counted, never listed here; the lists are the automation and campaign screens.
+     *
+     * @return array{rules:int, campaigns:int}
+     */
+    private function holds(string $channel): array
+    {
+        $needle = $channel === 'email' ? ['send_email'] : ['send_whatsapp', 'ask_qualification', 'request_appointment', 'start_nurture'];
+
+        $rules = AutomationRule::query()->where('is_enabled', true)->get(['actions'])
+            ->filter(fn ($r) => collect((array) $r->actions)->contains(fn ($a) => in_array($a['type'] ?? null, $needle, true)))->count();
+
+        $campaigns = $channel === 'email'
+            ? MessageCampaign::query()->where('status', 'scheduled')->get(['filters'])->filter(fn ($c) => isset(((array) $c->filters)['_held']))->count()
+            : 0;
+
+        return ['rules' => $rules, 'campaigns' => $campaigns];
     }
 
     private function in(string $key, array $row): ?int

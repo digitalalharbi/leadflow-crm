@@ -233,7 +233,7 @@ export default {
   insights: {
     title: 'وش تنظر أولًا', dismiss: 'تم الاطلاع',
     cardTitle: { holds_expiring: 'حجوزات تنتهي', interested_waiting: 'مهتمون ينتظرون', visit_gap: 'فجوة الزيارات', no_shows: 'ما حضروا', funnel_leak: 'تسرّب في المسار', best_campaign: 'أفضل حملة', wasted_spend: 'صرف بلا نتيجة', top_partner: 'أفضل شريك' },
-    observed: 'المرصود / المعتاد', decide: { open: 'افتح القائمة', critical: 'تدخّل الآن', warn: 'راجعها اليوم' },
+    driver: 'المصدر الأكثر تأثيرًا', observed: 'المرصود / المعتاد', decide: { open: 'افتح القائمة', critical: 'تدخّل الآن', warn: 'راجعها اليوم' },
     anomaly: {
       lead_spike: 'قفزة في العملاء', lead_drop: 'هبوط في العملاء', cpl_spike: 'ارتفاع تكلفة العميل', qualified_rate_drop: 'انخفاض نسبة التأهيل',
       no_response_spike: 'عملاء بلا تواصل', tracking_drop: 'انخفاض أحداث التتبع', spend_no_qualified: 'إنفاق بلا مؤهلين', backlog_growth: 'تراكم في المبيعات',
@@ -574,7 +574,7 @@ export default {
     attemptCoverage: 'تغطية المحاولات',
     reachOfTried: 'وصلنا من المحاولات',
     median: 'وسيط أول محاولة',
-    p90: 'أبطأ ١٠٪ (p90)',
+    p90: 'أبطأ ١٠٪ (p90)', replyRate: 'نسبة الرد', firstReply: 'أول ردّ', unanswered: 'بلا ردّ', replyHint: 'من كتبنا له أول، وردّ خلال {{days}} أيام',
     overdue: 'متأخر الحين',
     overdueHint: 'متابعات فاتها وقتها، من عملاء مفتوحين',
     followUps: 'الالتزام بالمتابعة',
@@ -587,7 +587,7 @@ export default {
     qualified: 'تأهيل',
     visit: 'زيارة',
     closed: 'إغلاق',
-    reason: { no_eligible_leads: 'ما وصل عملاء في الفترة', no_attempts: 'ما فيه محاولات بعد', no_follow_ups_due: 'ما فيه متابعات حان وقتها' },
+    reason: { no_eligible_leads: 'ما وصل عملاء في الفترة', no_attempts: 'ما فيه محاولات بعد', no_follow_ups_due: 'ما فيه متابعات حان وقتها', no_contacted_leads: 'ما كتبنا لأحد بعد', no_replies: 'ما فيه ردود بعد' },
   },
   work: {
     details: {
@@ -1844,6 +1844,7 @@ export default {
       import: 'استيراد العملاء الحاليين',
       identity: 'اسم الشركة وهويتها',
       projects: 'إضافة مشروع',
+      units: 'إضافة الوحدات',
       team: 'إضافة مندوبي مبيعات',
       sources: 'ربط مصدر عملاء',
       assignment: 'اختيار طريقة الإسناد',
@@ -2314,7 +2315,7 @@ export default {
       shared: 'نطاق بريد مشترك: مصادقته عند المزوّد', none: 'ما فيه مرسل حقيقي بعد',
       state: { ok: 'موجود', missing: 'غير موجود', error: 'فيه خطأ', unknown: 'غير معروف' },
     },
-    noSignal: 'المزوّد ما يعطي هذه الإشارة', noFailures: 'ما فيه فشل', byTemplate: 'حسب الرسالة', noTemplates: 'ما فيه رسائل مسجّلة بعد',
+    noSignal: 'المزوّد ما يعطي هذه الإشارة', repliesBlocker: { no_inbound_address: 'ما نقدر نقيس الردود: ما فيه عنوان استقبال للبريد ولا صندوق مربوط', channel_not_connected: 'ما نقدر نقيس الردود: القناة غير مربوطة' }, noFailures: 'ما فيه فشل', byTemplate: 'حسب الرسالة', noTemplates: 'ما فيه رسائل مسجّلة بعد',
     simulated: '{{n}} تجريبية', simulatedHint: 'رسائل مزوّد تجريبي: ما وصلت لأحد ولا تُحسب',
     whyFailed: 'ليش فشلت', reasonFilter: 'السبب', usedBy: 'في {{n}} قاعدة',
     successExcludes: 'لا تشمل {{n}} خطوة تعذّر تنفيذها بسبب إعداد ناقص',
@@ -3062,6 +3063,8 @@ export default {
     attention: 'يحتاج انتباهك',
     all: 'كل الحملات',
     qualityBar: '{{qualified}}% مؤهل، {{cold}}% باهتمام منخفض',
+    lostTop: 'سبب الفقدان: {{reason}} ({{count}} من {{lost}})',
+    lostUnspecified: 'بدون سبب',
     insightFigures: '{{leads}} عميل · {{rate}}% مؤهل',
     stage: { leads: 'عملاء', valid: 'صالحون', engaged: 'تفاعلوا', qualified: 'مؤهلون', appointments: 'مواعيد', won: 'صفقات' },
     openLeads: 'العملاء',
@@ -3327,6 +3330,8 @@ export default {
   },
   creatives: {
     more: 'المزيد',
+    lostTop: 'سبب الفقدان: {{reason}} ({{count}})',
+    lostUnspecified: 'بدون سبب',
     verdict: { noSignal: 'بدون قياس', fatigue: 'تعب {{value}}٪', replace: 'بدّله', keep: 'خله شغّال' },
     title: 'الإعلانات',
     kind: { copy: 'نص جديد', hook: 'افتتاحية', variation: 'نسخة بديلة' },
@@ -3587,7 +3592,7 @@ export default {
       response_fast: 'أول تواصل سريع: الوسيط {{median}} دقيقة وهدفكم {{target}}.',
       biggest_leak: 'أكبر تسرّب بين «{{from}}» و«{{to}}»: يضيع {{lost}}٪ من العملاء.',
     },
-    conclusions: 'استنتاجات وقرارات', conclusionsHint: 'ما تقوله البيانات للفترة والفلاتر المعروضة، وما يُفعل بشأنه.',
+    anomalies: 'تغيّرات غير معتادة', anomaliesHint: 'ما خرج عن مداه المعتاد: مقداره، والمصدر الأكثر تأثيرًا، والقائمة التي تعدّه.', conclusions: 'استنتاجات وقرارات', conclusionsHint: 'ما تقوله البيانات للفترة والفلاتر المعروضة، وما يُفعل بشأنه.',
     groups: { summary: 'الملخص', performance: 'الأداء', sources: 'المصادر والحملات', sales: 'المبيعات والجودة' }, tabs: { content: 'الإعلانات', site: 'الموقع والروابط', salesfunnel: 'قمع المبيعات', overview: 'نظرة عامة', marketing: 'تسويق + مبيعات', quality: 'جودة المبيعات', weekly: 'التقارير الأسبوعية', campaigns: 'الحملات', platforms: 'المنصات', team: 'فريق المبيعات', lost: 'أسباب الفقد', drivers: 'عوامل الإغلاق', intel: 'ذكاء المبيعات', real_estate: 'العقار', decision: 'مؤشرات القرار', share: 'مشاركة مباشرة' },
     teamHint: 'قياسات لكل مسؤول — وليست ترتيبًا للأشخاص',
     lostHint: 'أكبر سبب أولًا — هذا هو ما يجب معالجته',
@@ -4093,6 +4098,7 @@ export default {
       landsOn: 'يصل الزائر إلى',
     },
     forms: {
+      def: { questions: 'الأسئلة اللي يشوفها الزائر', links: 'روابط تتبع تفتح هذي الصفحة', leads: 'عملاء وصلوا من هذي الصفحة كل المدة' },
       state: { live: 'منشورة', unpublished: 'فيها تعديلات', draft: 'مسودة', paused: 'موقوفة', archived: 'مؤرشفة' },
       next: { live: 'جاهزة للإعلان', unpublished: 'انشر التعديلات', draft: 'كمّلها وانشرها', paused: 'شغّلها من جديد', archived: 'نسخها لو تبي' },
       questions: 'أسئلة', steps: 'خطوات', links: 'روابط',
@@ -4369,6 +4375,7 @@ export default {
 
   appearance: { label: 'المظهر', system: 'حسب الجهاز', light: 'فاتح', dark: 'داكن' },
   density: { label: 'الكثافة', compact: 'مدمج', comfortable: 'مريح' },
+  decisionCard: { what: 'وش صار', why: 'ليش', owner: 'المسؤول', impact: { improved: 'تحسّن', unchanged: 'لم يتغيّر', worse: 'ساء', pending: 'لم يتبيّن الأثر بعد', unknown: 'ما نقدر نقيسه' } },
 
   /** The phone's sales flow: a lead worked in seconds, with one hand. */
   mobileSales: {

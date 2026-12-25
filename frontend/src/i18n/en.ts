@@ -165,7 +165,7 @@ export default {
   insights: {
     title: 'Look at first', dismiss: 'Seen',
     cardTitle: { holds_expiring: 'Holds expiring', interested_waiting: 'Interested, waiting', visit_gap: 'Visit gap', no_shows: 'No-shows', funnel_leak: 'Funnel leak', best_campaign: 'Best campaign', wasted_spend: 'Spend, no result', top_partner: 'Top partner' },
-    observed: 'Observed / expected', decide: { open: 'Open the list', critical: 'Act now', warn: 'Review today' },
+    driver: 'Source that moved most', observed: 'Observed / expected', decide: { open: 'Open the list', critical: 'Act now', warn: 'Review today' },
     anomaly: {
       lead_spike: 'Spike in leads', lead_drop: 'Drop in leads', cpl_spike: 'Cost per lead jumped', qualified_rate_drop: 'Qualified rate fell',
       no_response_spike: 'Leads going unanswered', tracking_drop: 'Tracking events dried up', spend_no_qualified: 'Spend, nobody qualified', backlog_growth: 'Sales backlog growing',
@@ -506,7 +506,7 @@ export default {
     attemptCoverage: 'Attempt coverage',
     reachOfTried: 'Reached of tried',
     median: 'Median first attempt',
-    p90: 'Slowest 10% (p90)',
+    p90: 'Slowest 10% (p90)', replyRate: 'Reply rate', firstReply: 'First reply', unanswered: 'Unanswered', replyHint: 'Of those we wrote to first, answered within {{days}} days',
     overdue: 'Overdue now',
     overdueHint: 'Follow-ups past their time, on open leads',
     followUps: 'Follow-up discipline',
@@ -519,7 +519,7 @@ export default {
     qualified: 'Qualified',
     visit: 'Visit',
     closed: 'Closed',
-    reason: { no_eligible_leads: 'No leads arrived in the period', no_attempts: 'No attempts yet', no_follow_ups_due: 'No follow-ups came due' },
+    reason: { no_eligible_leads: 'No leads arrived in the period', no_attempts: 'No attempts yet', no_follow_ups_due: 'No follow-ups came due', no_contacted_leads: 'Nobody has been written to yet', no_replies: 'No replies yet' },
   },
   work: {
     details: {
@@ -1685,6 +1685,7 @@ export default {
       import: 'Import existing leads',
       identity: 'Company name and identity',
       projects: 'Add a project',
+      units: 'Add the units',
       team: 'Add sales reps',
       sources: 'Connect a lead source',
       assignment: 'Choose how leads are assigned',
@@ -2147,7 +2148,7 @@ export default {
       shared: 'Shared mail domain: its authentication belongs to the provider', none: 'No real sender yet',
       state: { ok: 'Published', missing: 'Missing', error: 'Has an error', unknown: 'Unknown' },
     },
-    noSignal: 'The provider gives no such signal', noFailures: 'No failures', byTemplate: 'By message', noTemplates: 'No tracked messages yet',
+    noSignal: 'The provider gives no such signal', repliesBlocker: { no_inbound_address: 'Replies cannot be measured: no inbound address and no connected mailbox', channel_not_connected: 'Replies cannot be measured: the channel is not connected' }, noFailures: 'No failures', byTemplate: 'By message', noTemplates: 'No tracked messages yet',
     simulated: '{{n}} demo', simulatedHint: 'Sent by a demo provider: reached nobody and not counted',
     whyFailed: 'Why they failed', reasonFilter: 'Reason', usedBy: 'In {{n}} rules',
     successExcludes: 'Excludes {{n}} steps that could not run because of missing set-up',
@@ -2826,6 +2827,8 @@ export default {
     attention: 'Needs attention',
     all: 'All campaigns',
     qualityBar: '{{qualified}}% qualified, {{cold}}% cold',
+    lostTop: 'Top loss reason: {{reason}} ({{count}} of {{lost}})',
+    lostUnspecified: 'No reason given',
     insightFigures: '{{leads}} leads · {{rate}}% qualified',
     stage: { leads: 'Leads', valid: 'Valid', engaged: 'Engaged', qualified: 'Qualified', appointments: 'Appointments', won: 'Won' },
     openLeads: 'Leads',
@@ -3088,6 +3091,8 @@ export default {
     col: { name: 'Name', platform: 'Platform', spend: 'Spend', leads: 'Leads', qualified: 'Qualified', cpql: 'Cost / qualified', roas: 'ROAS', ctr: 'CTR', fatigue: 'Fatigue', won: 'Won' },
   },
   creatives: {
+    lostTop: 'Top loss reason: {{reason}} ({{count}})',
+    lostUnspecified: 'No reason given',
     more: 'More',
     verdict: { noSignal: 'No signal', fatigue: 'Fatigue {{value}}%', replace: 'Replace it', keep: 'Keep it' },
     title: 'Ads',
@@ -3341,7 +3346,7 @@ export default {
       response_fast: 'First contact is quick: median {{median}} minutes against a target of {{target}}.',
       biggest_leak: 'The biggest leak is between "{{from}}" and "{{to}}": {{lost}}% of leads are lost there.',
     },
-    conclusions: 'Conclusions', conclusionsHint: 'What the data shows for the period and filters on screen, and what to do about it.',
+    anomalies: 'Unusual changes', anomaliesHint: 'What left its normal range: how far, the source that moved most, and the list that counts it.', conclusions: 'Conclusions', conclusionsHint: 'What the data shows for the period and filters on screen, and what to do about it.',
     groups: { summary: 'Summary', performance: 'Performance', sources: 'Sources and campaigns', sales: 'Sales and quality' }, tabs: { overview: 'Overview', content: 'Ads', site: 'Site and links', salesfunnel: 'Sales funnel', marketing: 'Marketing + sales', quality: 'Sales quality', weekly: 'Weekly reports', campaigns: 'Campaigns', platforms: 'Platforms', team: 'Sales team', lost: 'Lost reasons', drivers: 'Conversion drivers', intel: 'Sales intelligence', real_estate: 'Real estate', decision: 'Decision metrics', share: 'Live sharing' },
     teamHint: 'Measurements per owner — not a ranking of people',
     lostHint: 'Largest reason first — that is the one to fix',
@@ -3820,6 +3825,7 @@ export default {
       landsOn: 'The visitor arrives at',
     },
     forms: {
+      def: { questions: 'Questions the visitor sees', links: 'Tracking links that open this page', leads: 'Leads that came through this page, all time' },
       state: { live: 'Live', unpublished: 'Has edits', draft: 'Draft', paused: 'Paused', archived: 'Archived' },
       next: { live: 'Ready for ads', unpublished: 'Publish the edits', draft: 'Finish and publish', paused: 'Turn it back on', archived: 'Duplicate to reuse' },
       questions: 'Questions', steps: 'Steps', links: 'Links',
@@ -4059,6 +4065,7 @@ export default {
 
   appearance: { label: 'Appearance', system: 'Match device', light: 'Light', dark: 'Dark' },
   density: { label: 'Density', compact: 'Compact', comfortable: 'Comfortable' },
+  decisionCard: { what: 'What', why: 'Why', owner: 'Owner', impact: { improved: 'Improved', unchanged: 'No change', worse: 'Worse', pending: 'Too early to tell', unknown: 'Cannot be measured' } },
 
   /** The phone's sales flow: a lead worked in seconds, with one hand. */
   mobileSales: {

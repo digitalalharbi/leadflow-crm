@@ -14,11 +14,12 @@
     "gaps": "بيانات اللقطات صفوف محلية للتجربة فقط"
   },
   "/users": {
-    "pr": "#608 open",
-    "beforeAfter": "docs/redesign/automation-settings/before-users-*.png / after-users-*.png (390, 1440)",
-    "interaction": "TeamBoard.test.tsx (الدعوات)",
-    "viewports": "390 و1440، فيض أفقي 0",
-    "gaps": "لا لقطة لنموذج المستخدم (Sheet) نفسه"
+    "pr": "feat/radical2-design-batch (PR يُحدَّث عند الفتح)",
+    "beforeAfter": "بعد: docs/redesign/radical-design-batch/after-users-390.png وdocs/redesign/radical-design-batch/after-users-320.png (بيانات تجريبية موسومة، بلا تمرير أفقي). قبل: لا لقطة قبل (يحتاج checkout develop منفصل)",
+    "interaction": "بطاقات الفريق مع حالات يتيم/خامل/منتهية الدعوة وزر إعادة الإسناد إلى /leads?assigned_to؛ TeamBoard.test.tsx",
+    "viewports": "390 و320",
+    "ci": "لم يُشغَّل بعد على هذه الدفعة",
+    "gaps": "IMPLEMENTED_NOT_VERIFIED؛ لا فحص على الإنتاج ولا على نصل/رواق؛ لا لقطة «قبل» "
   },
   "/settings/profile": {
     "pr": "#612 open",
@@ -166,12 +167,12 @@
     "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)"
   },
   "/readiness": {
-    "pr": "#623 merged",
-    "beforeAfter": "docs/redesign/workspace/dark-readiness-320/390/768/1440.png",
-    "interaction": "filter chips (Readiness)",
-    "viewports": "320/390/768/1440، فيض أفقي 0",
-    "gaps": "لا لقطة قبل/بعد مقترنة؛ IMPLEMENTED_NOT_VERIFIED",
-    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)"
+    "pr": "feat/radical2-design-batch (PR يُحدَّث عند الفتح)",
+    "beforeAfter": "بعد: docs/redesign/radical-design-batch/after-readiness-390.png وdocs/redesign/radical-design-batch/after-readiness-320.png (بيانات تجريبية موسومة، بلا تمرير أفقي). قبل: لا لقطة قبل (يحتاج checkout develop منفصل)",
+    "interaction": "بطاقات BoardCard لكل بند وبنية تشغيلية بقرار «حركتك/حركتهم» وزر تشغيل الفحص؛ Readiness.oldData.test.tsx (سجلات قديمة بلا checks/evidence)",
+    "viewports": "390 و320",
+    "ci": "لم يُشغَّل بعد على هذه الدفعة",
+    "gaps": "IMPLEMENTED_NOT_VERIFIED؛ لا فحص على الإنتاج ولا على نصل/رواق؛ لا لقطة «قبل» "
   },
   "/projects": {
     "pr": "#623, #625 merged",
@@ -266,10 +267,12 @@
     "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
   },
   "/audit": {
-    "pr": "—",
-    "owner": "مسار الأدمن والتكاملات M1",
-    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
-    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
+    "pr": "feat/radical2-design-batch (PR يُحدَّث عند الفتح)",
+    "beforeAfter": "بعد: docs/redesign/radical-design-batch/after-audit-390.png وdocs/redesign/radical-design-batch/after-audit-320.png (بيانات تجريبية موسومة، بلا تمرير أفقي). قبل: لا لقطة قبل (يحتاج checkout develop منفصل)",
+    "interaction": "الأعداد من الخادم على كامل النافذة (summary) لا الصفوف المحمّلة؛ بطاقات الفئات/المصدر/الشخص/اليوم تفلتر من الخادم؛ Audit.test.tsx؛ AuditSearchAndOpsTest (العد والفلاتر + عزل المساحة: test_another_workspace_gets_no_counts_and_cannot_filter_by_a_foreign_actor)",
+    "viewports": "390 و320",
+    "ci": "لم يُشغَّل بعد على هذه الدفعة",
+    "gaps": "IMPLEMENTED_NOT_VERIFIED؛ لا فحص على الإنتاج ولا على نصل/رواق؛ لا لقطة «قبل» "
   },
   "/access": {
     "pr": "#618 merged",
@@ -808,5 +811,13 @@
     "viewports": "غير ملتقطة بعد",
     "ci": "Backend وFrontend على #659",
     "gaps": "لا لقطات؛ لا فحص على الإنتاج ولا على نصل/رواق"
+  },
+  "/access#preview": {
+    "pr": "feat/radical2-design-batch (PR يُحدَّث عند الفتح)",
+    "beforeAfter": "بعد: docs/redesign/radical-design-batch/after-access-preview-390.png وdocs/redesign/radical-design-batch/after-access-preview-320.png (بيانات تجريبية موسومة، بلا تمرير أفقي). قبل: لا لقطة قبل (يحتاج checkout develop منفصل)",
+    "interaction": "بطاقات أشخاص، نتيجة بأعداد يشوف/مخفي/استثناءات وزر «الاستثناءات» ينتقل لتبويب الاستثناءات لنفس الشخص؛ PersonPreview.test.tsx",
+    "viewports": "390 و320",
+    "ci": "لم يُشغَّل بعد على هذه الدفعة",
+    "gaps": "IMPLEMENTED_NOT_VERIFIED؛ لا فحص على الإنتاج ولا على نصل/رواق؛ لا لقطة «قبل» "
   }
 }

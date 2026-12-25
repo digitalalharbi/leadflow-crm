@@ -53,7 +53,7 @@ class GuardSupportSession
         }
 
         // A read-only session reads and nothing else, whatever the route (a PATCH, a POST, a DELETE: all refused).
-        if ($token->can('read-only') && ! $request->isMethod('GET') && ! $request->isMethod('HEAD') && ! $request->is('api/v1/auth/logout', 'api/v1/auth/impersonation/stop')) {
+        if (in_array('read-only', $token->abilities ?? [], true) && ! $request->isMethod('GET') && ! $request->isMethod('HEAD') && ! $request->is('api/v1/auth/logout', 'api/v1/auth/impersonation/stop')) {
             return response()->json([
                 'success' => false,
                 'data' => null,

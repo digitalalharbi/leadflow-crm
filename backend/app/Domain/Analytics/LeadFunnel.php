@@ -28,15 +28,27 @@ class LeadFunnel
     {
         ['steps' => $steps, 'booked' => $booked] = self::counts($leads);
         $reservation = self::stages()['reservation'];
+        $replied = self::replied();
 
         // Reached it or anything past it, the same rule as every other step.
         $row = (clone $leads)->reorder()->selectRaw("
             count(*) filter (where leads.first_contact_at is not null or leads.first_response_at is not null or leads.status not in ('new')) as contacted,
-            count(*) filter (where leads.first_response_at is not null or leads.status in ('replied','qualified','appointment','negotiation','won')) as replied,
+            count(*) filter (where {$replied}) as replied,
             count(*) filter (where leads.status in ('negotiation','won') or {$reservation}) as negotiation
         ")->first();
 
         return $steps + ['contacted' => (int) $row->contacted, 'replied' => (int) $row->replied, 'appointment' => $booked, 'negotiation' => (int) $row->negotiation];
+    }
+
+    /**
+     * "Replied" in one sentence, for the funnel and every grouped row: a reply is on record, or the lead is at a stage a
+     * reply leads to (it was moved on, and an answer by email never stamps the first-response clock). Like every step it
+     * is "reached it or anything past it", so the next step can never be wider than this one. It counts a lead whatever
+     * its stage is now; the work queue's `replied` (open, the customer has answered) is a different, current-state rule.
+     */
+    public static function replied(): string
+    {
+        return "(leads.first_response_at is not null or leads.status in ('replied','qualified','appointment','negotiation','won'))";
     }
 
     /**
@@ -78,7 +90,7 @@ class LeadFunnel
         return [
             'leads' => 'count(*)',
             'contacted' => "count(*) filter (where leads.first_contact_at is not null or leads.first_response_at is not null or leads.status <> 'new')",
-            'replied' => 'count(*) filter (where leads.first_response_at is not null)',
+            'replied' => 'count(*) filter (where '.self::replied().')',
             'qualified' => "count(*) filter (where {$s['qualified']})",
             'interested' => "count(*) filter (where {$s['interested']})",
             'visits' => "count(*) filter (where {$s['visit']})",

@@ -108,7 +108,7 @@ One place to import from — `@/components/ui` (and `@/components/boards` for th
 |---|---|---|
 | A state with a reason and a decision | `BoardCard` in a `BoardGrid` | Head (clipped name + figure) → drawn "what happened" box → arrow (turns in RTL) → "required" box in the state's tone → action at the foot. `h-full`; the grid is `auto-fit` + `auto-rows-fr`, so rows fill the width and cards in a row are one height. A missing base draws no bar |
 | Ranked ring + list, funnel, period vs previous | `RankedRingBoard`, `FunnelBoard`, `TrendsBoard` + `ChangePill` | See the boards section |
-| Platform filter | `PlatformChips` | One chip per platform with its colour mark from the chart palette, never the tenant brand; choosing it again clears |
+| Platform filter | `PlatformChips` (import from `@/components/ui/PlatformChips`, not the barrel: the phone lead screen must not reach the charts) | One chip per platform with its colour mark from the chart palette, never the tenant brand; choosing it again clears |
 | Any other filter / required choice | `FilterChips`, `OptionChips` | No native select anywhere (`noNativeSelect.test.ts`) |
 | A small figure | `MetricPill` | Absent value is "—", never 0 |
 | A state without a word | `StatusMark` (dot or icon disc), `StatusPill` (the nine-word vocabulary) | The word is the tooltip and the accessible name |
@@ -123,3 +123,12 @@ One place to import from — `@/components/ui` (and `@/components/boards` for th
 * `ui/designSystem.test.tsx` — BoardCard clips a long name with the full one in `title`, shows no bar and no zero without a base; BoardGrid stretches and equalises rows; MetricPill shows "—"; PlatformChips are chips; Sheet steps.
 * `routerInventory.test.ts` — every `<Route path>` in `App.tsx` is either in the sweep's route list (`e2e/fixtures/routes.ts`) or excluded there by name with a reason.
 * `e2e/specs/design-sweep.spec.ts` — every route at 320 / 390 / 768 / 1440, light and dark, Arabic RTL and English LTR (`SWEEP_THEME`, `SWEEP_LOCALE`, `SWEEP_WIDTHS`), in Chromium and WebKit (`--project=webkit`): no sideways scroll, no box outside the window, no native select, no ellipsis without the full text on hover, equal-height cards in one row, no console error. Run one combination at a time; it is CI-only for the full matrix.
+
+## The shells (radical round)
+
+Two frames, chosen once in `AppShell` by who is signed in; they share no layout, only the bell and the account menu (`layout/HeaderControls.tsx`).
+
+* **Workspace shell** — a short header (brand, company and project context, search, the one primary action "add lead", bell, account), the rail on a laptop (expanded from 1280 px, with section headings), the tab bar and More sheet on a phone. The header no longer repeats the destinations: one place names each one. Integrations sit under the sources section (where leads come from), not in the administration tail.
+* **Owner console** — `PlatformShell`: its own dark bar with the console badge and its destinations as pills (they wrap under the brand on a phone), no rail, no company/project switchers, no lead search or add-lead, no tenant tab bar, no live lead feed.
+* **Menu = route.** `navigationParity.test.ts` reads `navigation.ts` and `App.tsx`: a menu item may not name a permission its route does not accept (found and fixed: `/follow-ups` asked for `leads.execute` while the route accepts `leads.view`, so a role with only execute saw a link the route turned away).
+* **Public chrome.** `pages/public/publicChrome.test.ts`: every public page is drawn by `PublicLayout` (one header and footer), every sign-in screen by `AuthShell`.

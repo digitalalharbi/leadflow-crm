@@ -11,6 +11,7 @@ use App\Models\Integration;
 use App\Models\Lead;
 use App\Models\LeadMessage;
 use App\Models\PullFailure;
+use App\Models\WebhookLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
@@ -187,5 +188,44 @@ class IntegrationHubTest extends TestCase
         $this->assertSame('network', IntegrationHub::group('cURL timeout'));
         $this->assertSame('data', IntegrationHub::group('Invalid phone'));
         $this->assertSame('other', IntegrationHub::group('boom'));
+    }
+
+    /** A failure is named by whose problem it is, never a generic "failed". */
+    public function test_the_reason_categories(): void
+    {
+        $this->assertSame('credential', IntegrationHub::category('HTTP 401 Unauthorized: token expired'));
+        $this->assertSame('permission', IntegrationHub::category('403 Forbidden: missing scope leads_retrieval'));
+        $this->assertSame('timeout', IntegrationHub::category('Operation timed out after 12000 ms'));
+        $this->assertSame('server', IntegrationHub::category('HTTP 503 service unavailable'));
+        $this->assertSame('provider', IntegrationHub::category('429 rate limit reached'));
+        $this->assertSame('data', IntegrationHub::category('Invalid phone format'));
+        $this->assertSame('unknown', IntegrationHub::category('boom'));
+    }
+
+    public function test_every_listed_failure_carries_its_category(): void
+    {
+        $this->metaWithFailure($this->a);
+        $rows = $this->actingAs($this->a['admin'])->getJson('/api/v1/integrations/hub/failures')->assertOk()->json('data.failures');
+
+        $this->assertNotEmpty($rows);
+        foreach ($rows as $row) {
+            $this->assertContains($row['category'], ['credential', 'permission', 'timeout', 'provider', 'server', 'data', 'unknown']);
+        }
+    }
+
+    /** The header's numbers count this workspace only; a source that never received anything is null, not zero. */
+    public function test_the_header_summary_counts_one_workspace_only(): void
+    {
+        $this->asTenant($this->b['tenant'], fn () => WebhookLog::create([
+            'provider' => 'generic_webhook', 'status' => 'accepted', 'payload' => ['phone' => '+966500000001'], 'received_at' => now(),
+        ]));
+
+        $mine = $this->actingAs($this->a['admin'])->getJson('/api/v1/integrations/hub')->assertOk()->json('data.summary');
+        $this->assertSame(0, $mine['received']);
+        $this->assertNull($mine['last_received_at']);
+
+        $theirs = $this->actingAs($this->b['admin'])->getJson('/api/v1/integrations/hub')->assertOk()->json('data.summary');
+        $this->assertSame(1, $theirs['received']);
+        $this->assertNotNull($theirs['last_received_at']);
     }
 }

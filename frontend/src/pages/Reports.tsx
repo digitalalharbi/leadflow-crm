@@ -2,16 +2,15 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { LastUpdated } from '@/components/ui/LastUpdated'
-import { ChangePill, DashboardFunnel, FilterChips, pctChange } from '@/components/boards'
+import { DashboardFunnel, FilterChips, Hint, OptionChips, RankedRingBoard, TrendsBoard, type TrendRow } from '@/components/boards'
 import { defaultPeriod, previousRange } from '@/lib/dateRange'
 import { platformColor } from '@/components/charts'
 import { DateRangeBar } from '@/components/ui/DateRangeBar'
-import { CalendarCheck, Download, Flame, PhoneCall, ShieldAlert, Target, Trophy, Users } from 'lucide-react'
-import { KpiCard, RingProgress } from '@/components/visual'
+import { Download, ShieldAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useEntitled } from '@/stores/auth'
 import { apiDownload, apiGet } from '@/lib/api'
-import { fetchCampaignQuality, fetchSalesPerformance } from '@/features/conversations'
+import { fetchCampaignQuality } from '@/features/conversations'
 import { fetchDrivers, type Drivers } from '@/features/drivers'
 import { MarketingSalesTab } from '@/components/reports/MarketingSalesTab'
 import { WeeklyReportsTab } from '@/components/reports/WeeklyReportsTab'
@@ -34,14 +33,24 @@ import { formatDate, formatNumber } from '@/lib/format'
 import {
   Button, Card, ErrorState, Input, PageHeader, Skeleton,
 } from '@/components/ui'
+import { SERIES } from '@/components/charts/palette'
 import {
-  ChartCard, DriversBoard,
   DistributionBar,
-  ResponseTimeChart,
   TEMPERATURE_COLOR,
 } from '@/components/charts'
 import type { DashboardData, Project, Ref } from '@/types/api'
 import { cn } from '@/lib/cn'
+
+/** The views, grouped by the question they answer. A group with one view is its own pill. */
+export const TAB_GROUPS = [
+  { id: 'summary', tabs: ['overview', 'weekly'] },
+  { id: 'performance', tabs: ['decision', 'drivers', 'marketing'] },
+  { id: 'sources', tabs: ['platforms', 'campaigns'] },
+  { id: 'sales', tabs: ['quality', 'intel', 'lost'] },
+  { id: 'team', tabs: ['team'] },
+  { id: 'real_estate', tabs: ['real_estate'] },
+  { id: 'share', tabs: ['share'] },
+] as const
 
 const TABS = ['overview', 'decision', 'real_estate', 'intel', 'marketing', 'quality', 'campaigns', 'platforms', 'team', 'lost', 'drivers', 'weekly', 'share'] as const
 type Tab = (typeof TABS)[number]
@@ -69,7 +78,11 @@ export function ReportsPage() {
   const templates = useQuery({ queryKey: ['projects-lite'], queryFn: fetchProjects, staleTime: 60_000 })
   const hasRealEstate = (templates.data ?? []).some((p) => p.sales_template === 'real_estate')
   const visibleTabs = TABS.filter((key) => (advanced || !ADVANCED.includes(key)) && (key !== 'real_estate' || hasRealEstate))
+  const groups = TAB_GROUPS
+    .map((g) => ({ id: g.id, tabs: (g.tabs as readonly Tab[]).filter((key) => visibleTabs.includes(key)) }))
+    .filter((g) => g.tabs.length > 0)
   const [tab, setTab] = useState<Tab>(() => (visibleTabs as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'overview')
+  const group = groups.find((g) => g.tabs.includes(tab))
   // The same period the dashboard opens on, so the two screens count the same leads until somebody chooses otherwise.
   const [dateFrom, setDateFrom] = useState(() => defaultPeriod().from)
   const [dateTo, setDateTo] = useState(() => defaultPeriod().to)
@@ -106,12 +119,6 @@ export function ReportsPage() {
     queryKey: ['reports-campaigns', filters],
     queryFn: () => fetchCampaignQuality(filters),
     enabled: tab === 'campaigns' || tab === 'platforms',
-  })
-
-  const performance = useQuery({
-    queryKey: ['reports-performance', filters],
-    queryFn: () => fetchSalesPerformance(filters),
-    enabled: tab === 'overview',
   })
 
   /*
@@ -169,27 +176,45 @@ export function ReportsPage() {
       <InsightStrip />
 
       <Card className="mb-4 overflow-hidden">
-        {/* One filter set for every tab, so switching keeps the period. */}
+        {/* Seven places, not thirteen tabs: a group is one question, its chips are the views of it. One filter set under both. */}
         <div className="flex flex-wrap items-center gap-1 border-b border-[var(--color-line)] p-2" data-testid="report-tabs">
-          {visibleTabs.map((key) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setTab(key)}
-              data-testid={`tab-${key}`}
-              aria-current={tab === key}
-              className={cn(
-                'rounded-[var(--radius-control)] px-3 py-1.5 text-[0.9375rem] font-medium whitespace-nowrap',
-                'transition-colors',
-                tab === key
-                  ? 'bg-[var(--brand-soft)] text-[var(--brand)]'
-                  : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)]',
-              )}
-            >
-              {t(`reports.tabs.${key}`)}
-            </button>
-          ))}
+          {groups.map((g) => {
+            const active = g.id === group?.id
+            const single = g.tabs.length === 1
+
+            return (
+              <button
+                key={g.id}
+                type="button"
+                onClick={() => setTab(active ? tab : g.tabs[0])}
+                data-testid={single ? `tab-${g.tabs[0]}` : `group-${g.id}`}
+                aria-current={active}
+                className={cn(
+                  'rounded-full px-3 py-1.5 text-[0.9375rem] font-medium whitespace-nowrap transition-colors',
+                  active ? 'bg-[var(--brand-soft)] text-[var(--brand)]' : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)]',
+                )}
+              >
+                {t(single ? `reports.tabs.${g.tabs[0]}` : `reports.groups.${g.id}`)}
+              </button>
+            )
+          })}
         </div>
+        {group && group.tabs.length > 1 && (
+          <div className="flex flex-wrap items-center gap-1 border-b border-[var(--color-line)] px-2 py-1.5" data-testid="report-subtabs">
+            {group.tabs.map((key) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setTab(key)}
+                data-testid={`tab-${key}`}
+                aria-current={tab === key}
+                className={cn('pressable rounded-full px-2.5 py-0.5 text-[0.875rem] font-semibold whitespace-nowrap', tab === key ? 'bg-[var(--brand)] text-[var(--brand-ink)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]')}
+              >
+                {t(`reports.tabs.${key}`)}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className={cn('space-y-2 bg-[var(--color-surface-muted)] p-3', tab === 'share' && 'hidden')} data-testid="report-filters">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -210,7 +235,7 @@ export function ReportsPage() {
       </Card>
 
       {tab === 'overview' && (
-        <OverviewTab query={overview} before={overviewBefore.data} performance={performance} translateError={translateError} />
+        <OverviewTab query={overview} before={overviewBefore.data} translateError={translateError} range={{ from: dateFrom, to: dateTo }} previous={before} />
       )}
 
       {tab === 'campaigns' && (
@@ -270,14 +295,8 @@ export function ReportsPage() {
 }
 
 /**
- * Does any of it actually predict a sale?
- *
- * Two charts rather than one: speed and score are different claims, and a
- * reader who finds that speed matters and the score does not needs to be able
- * to see that, which a single combined chart would hide.
- *
- * Both state the cohort they were cut from. A win rate with no window is a
- * number nobody can argue with, which is the opposite of useful.
+ * Does any of it actually predict a sale? Speed and score are two claims, so two chips pick which one the single ring + ranked
+ * board shows; leads and won add up on the ring, the win rate never does (it ranks, it does not slice). Both state the cohort cut.
  */
 function DriversTab({
   query,
@@ -287,107 +306,68 @@ function DriversTab({
   translateError: (error: unknown) => string
 }) {
   const { t, i18n } = useTranslation()
+  const [dim, setDim] = useState<'speed' | 'score'>('speed')
   const data = query.data
 
   if (query.isError) {
     return <Card><ErrorState message={translateError(query.error)} onRetry={() => void query.refetch()} /></Card>
   }
+  if (query.isLoading || !data) return <Skeleton className="h-64" />
 
-  const matured = data
-    ? t('charts.drivers.matured', { date: formatDate(data.speed.matured_before, i18n.language) })
-    : undefined
-
-  /*
-   * An empty answer here is almost always "this workspace is younger than the
-   * window", not "nothing converts". Saying only "not enough data" sends an
-   * admin looking for a fault that is not there.
-   */
-  const emptyMessage = data
-    ? t('charts.drivers.emptyYoung', { date: formatDate(data.speed.matured_before, i18n.language) })
-    : t('charts.drivers.empty')
+  const list = dim === 'speed'
+    ? data.speed.buckets.map((b) => ({ ...b, key: b.bucket }))
+    : data.score.bands.map((b) => ({ ...b, key: b.band }))
+  const empty = list.every((row) => row.leads === 0)
+  const cut = formatDate(data.speed.matured_before, i18n.language)
+  const num = (v: number) => formatNumber(v, i18n.language)
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <ChartCard
-        title={t('charts.drivers.speedTitle')}
-        description={t('charts.drivers.speedHint')}
-        height={300}
-        loading={query.isLoading}
-        empty={Boolean(data) && data!.speed.buckets.every((bucket) => bucket.leads === 0)}
-        emptyMessage={emptyMessage}
-        testId="drivers-speed"
-        footer={
-          <div className="space-y-1">
-            <p className="t-caption">{matured}</p>
-            {/* Rows dropped for an impossible timestamp are declared, not hidden. */}
-            {data && data.speed.excluded > 0 && (
-              <p className="t-caption">
-                {t('charts.drivers.excluded', { count: data.speed.excluded })}
-              </p>
-            )}
-          </div>
-        }
-        table={
-          data && {
-            head: [t('charts.drivers.speedTitle'), t('campaignQuality.leads'), t('campaignQuality.won'), '%'],
-            rows: data.speed.buckets.map((bucket) => [
-              t(`charts.drivers.${bucket.bucket}`),
-              bucket.leads,
-              bucket.won,
-              bucket.win_rate === null ? '—' : `${bucket.win_rate}%`,
-            ]),
-          }
-        }
-      >
-        <DriversBoard
-          rows={data?.speed.buckets.map((bucket) => ({ ...bucket, key: bucket.bucket })) ?? []}
-          label={(key) => t(`charts.drivers.${key}`)}
-          testId="drivers-speed-bars"
+    <Card className="min-w-0 space-y-3 p-4" data-testid="drivers-board">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <OptionChips
+          label={t('boards.metric')}
+          testId="drivers-dim"
+          value={dim}
+          onChange={(k) => setDim(k as 'speed' | 'score')}
+          options={[{ key: 'speed', label: t('charts.drivers.speedTitle') }, { key: 'score', label: t('charts.drivers.scoreTitle') }]}
         />
-      </ChartCard>
-
-      <ChartCard
-        title={t('charts.drivers.scoreTitle')}
-        description={t('charts.drivers.scoreHint')}
-        height={300}
-        loading={query.isLoading}
-        empty={Boolean(data) && data!.score.bands.every((band) => band.leads === 0)}
-        emptyMessage={emptyMessage}
-        testId="drivers-score"
-        footer={<p className="t-caption">{matured}</p>}
-        table={
-          data && {
-            head: [t('charts.drivers.scoreTitle'), t('campaignQuality.leads'), t('campaignQuality.won'), '%'],
-            rows: data.score.bands.map((band) => [
-              t(`charts.drivers.${band.band}`),
-              band.leads,
-              band.won,
-              band.win_rate === null ? '—' : `${band.win_rate}%`,
-            ]),
-          }
-        }
-      >
-        <DriversBoard
-          rows={data?.score.bands.map((band) => ({ ...band, key: band.band })) ?? []}
-          label={(key) => t(`charts.drivers.${key}`)}
-          testId="drivers-score-bars"
+        <Hint text={`${t(dim === 'speed' ? 'charts.drivers.speedHint' : 'charts.drivers.scoreHint')} · ${t('charts.drivers.matured', { date: cut })}${data.speed.excluded > 0 && dim === 'speed' ? ` · ${t('charts.drivers.excluded', { count: data.speed.excluded })}` : ''}`} />
+      </div>
+      {empty ? (
+        <p className="py-6 text-center text-[var(--color-ink-muted)]" data-testid="drivers-empty" title={t('charts.drivers.emptyYoung', { date: cut })}>—</p>
+      ) : (
+        <RankedRingBoard
+          testId="drivers-ranked"
+          rows={list.map((row, i) => ({ key: row.key, label: t(`charts.drivers.${row.key}`), color: SERIES[i % SERIES.length], values: { leads: row.leads, won: row.won, win_rate: row.win_rate } }))}
+          metrics={[
+            { key: 'leads', label: t('campaignQuality.leads'), format: num },
+            { key: 'won', label: t('campaignQuality.won'), format: num },
+            { key: 'win_rate', label: t('campaignQuality.winRate'), format: (v) => `${v}%`, additive: false },
+          ]}
+          initialMetric="win_rate"
         />
-      </ChartCard>
-    </div>
+      )}
+    </Card>
   )
 }
 
-/** The same shape as the dashboard, because they answer the same question. */
+/**
+ * The overview as one board: the conversion funnel (overall rate, biggest leak, platform marks) over the period-against-previous
+ * trends, and the lead quality as a strip under them. The same components the dashboard, a live link and a saved report draw.
+ * A figure with no earlier period is a dash, never a fall; each rate is worked from the stage before it.
+ */
 function OverviewTab({
   query,
   before,
-  performance,
   translateError,
+  range,
+  previous,
 }: {
   query: ReturnType<typeof useQuery<DashboardData>>
   before?: DashboardData
-  performance: ReturnType<typeof useQuery>
   translateError: (error: unknown) => string
+  range: { from: string; to: string }
+  previous: { from: string; to: string } | null
 }) {
   const { t, i18n } = useTranslation()
   const data = query.data
@@ -399,87 +379,48 @@ function OverviewTab({
   if (query.isLoading || !data) {
     return (
       <div className="space-y-4">
-        <Skeleton className="h-24" />
         <Skeleton className="h-80" />
       </div>
     )
   }
 
-  const rates = (performance.data as { rates?: Record<string, number | null> } | undefined)?.rates
-
   /** How many leads reached a stage, which is what the funnel and rates mean. */
-  const stage = (key: string) => data.funnel.find((row) => row.key === key)?.count ?? 0
-  const beforeStage = (key: string) => before?.funnel.find((row) => row.key === key)?.count
+  const stage = (d: DashboardData | undefined, key: string) => d?.funnel.find((row) => row.key === key)?.count
+  const num = (v: number) => formatNumber(v, i18n.language)
+  const pct = (v: number) => `${v < 10 ? v.toFixed(1) : Math.round(v)}%`
+  const rows: TrendRow[] = [
+    { key: 'total', label: t('dashboard.totalLeads'), current: data.summary.total_leads, previous: before?.summary.total_leads, format: num },
+    { key: 'contacted', label: t('campaignQuality.contacted'), current: stage(data, 'contacted'), previous: stage(before, 'contacted'), format: num },
+    { key: 'qualified', label: t('dashboard.qualified'), current: stage(data, 'qualified'), previous: stage(before, 'qualified'), format: num },
+    { key: 'hot', label: t('dashboard.hotLeads'), current: data.summary.hot_leads, previous: before?.summary.hot_leads, format: num },
+    { key: 'appointment', label: t('dashboard.appointments'), current: stage(data, 'appointment'), previous: stage(before, 'appointment'), format: num },
+    { key: 'won', label: t('dashboard.won'), current: stage(data, 'won'), previous: stage(before, 'won'), format: num },
+    { key: 'conversion', label: t('boards.overall'), current: data.summary.conversion_rate, previous: before?.summary.conversion_rate, format: pct },
+    { key: 'lost', label: t('dashboard.lost'), current: data.summary.lost, previous: before?.summary.lost, format: num, invert: true },
+  ]
 
   return (
-    <div className="space-y-4">
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        {/*
-          Every stage figure here comes from the funnel, because the rates
-          directly beneath them are computed the same way: a card reading
-          "qualified 31" above a rate of 41.7% of 180 is two measurements
-          wearing one word. The dashboard's summary counts leads *sitting in* a
-          stage, which is the right question there and the wrong one here.
-        */}
-        {([
-          ['total', t('dashboard.totalLeads'), Users, 'neutral', data.summary.total_leads, before?.summary.total_leads, '/leads', data.timeline.map((p) => p.leads)],
-          ['contacted', t('campaignQuality.contacted'), PhoneCall, 'neutral', stage('contacted'), before ? beforeStage('contacted') : undefined, '/leads?status[]=contacted', undefined],
-          ['qualified', t('dashboard.qualified'), Target, 'good', stage('qualified'), before ? beforeStage('qualified') : undefined, '/leads?status[]=qualified', data.timeline.map((p) => p.qualified)],
-          ['hot', t('dashboard.hotLeads'), Flame, 'bad', data.summary.hot_leads, before?.summary.hot_leads, '/leads?temperature[]=hot', undefined],
-          ['appointment', t('dashboard.appointments'), CalendarCheck, 'warn', stage('appointment'), before ? beforeStage('appointment') : undefined, '/leads?status[]=appointment', undefined],
-          ['won', t('dashboard.won'), Trophy, 'good', stage('won'), before ? beforeStage('won') : undefined, '/leads?status[]=won', data.timeline.map((p) => p.won)],
-        ] as const).map(([key, label, icon, tone, value, was, to, spark]) => (
-          <KpiCard key={key} testId={`report-kpi-${key}`} label={label} icon={icon} tone={tone} value={formatNumber(value, i18n.language)} to={to}
-            spark={spark ? [...spark] : undefined} delta={before ? <ChangePill change={pctChange(value, was)} /> : undefined} />
-        ))}
-      </section>
-
-      {/* Each rate as a ring: how much of the stage before made it to this one. */}
-      {rates && (
-        <Card>
-          <div data-testid="report-rates" className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-5">
-            {([
-              ['contact_rate', 'campaignQuality.contactRate'],
-              ['reply_rate', 'campaignQuality.replyRate'],
-              ['qualification_rate', 'campaignQuality.qualificationRate'],
-              ['appointment_rate', 'campaignQuality.appointmentRate'],
-              ['win_rate', 'campaignQuality.winRate'],
-            ] as const).map(([key, label]) => (
-              <div key={key} className="flex items-center gap-3">
-                <RingProgress value={rates[key] ?? 0} size={64} thickness={7} tone={(rates[key] ?? 0) >= 50 ? 'good' : (rates[key] ?? 0) >= 20 ? 'warn' : 'bad'} label={t(label)}>
-                  <span className="text-[1rem] font-extrabold tabular-nums" dir="ltr">{rates[key] === null || rates[key] === undefined ? '—' : `${rates[key]}%`}</span>
-                </RingProgress>
-                <p className="text-[1rem] font-medium">{t(label)}</p>
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
-
-      <section className="grid gap-4 lg:grid-cols-2">
-        <ChartCard title={t('dashboard.funnelTitle')} height={320}>
-          <DashboardFunnel funnel={data.funnel} byPlatform={data.charts.by_platform} />
-        </ChartCard>
-
-        <div className="grid gap-4">
-          <ChartCard title={t('dashboard.qualityTitle')} height={120}>
-            <DistributionBar
-              segments={data.quality.map((segment) => ({
-                key: segment.key,
-                label: t(`temperature.${segment.key}`),
-                count: segment.count,
-                share: segment.share,
-                color: TEMPERATURE_COLOR[segment.key],
-                to: `/leads?temperature[]=${segment.key}`,
-              }))}
-            />
-          </ChartCard>
-
-          <ChartCard title={t('dashboard.responseTitle')} height={160}>
-            <ResponseTimeChart data={data.response_time} />
-          </ChartCard>
-        </div>
-      </section>
-    </div>
+    <Card className="min-w-0 space-y-4 p-4" data-testid="report-overview">
+      <DashboardFunnel funnel={data.funnel} byPlatform={data.charts.by_platform} />
+      <div className="border-t border-[var(--color-line)] pt-3">
+        <TrendsBoard
+          rows={rows}
+          currentLabel={`${range.from} → ${range.to}`}
+          previousLabel={previous ? `${previous.from} → ${previous.to}` : '—'}
+          testId="report-trends"
+        />
+      </div>
+      <DistributionBar
+        testId="report-quality"
+        segments={data.quality.map((segment) => ({
+          key: segment.key,
+          label: t(`temperature.${segment.key}`),
+          count: segment.count,
+          share: segment.share,
+          color: TEMPERATURE_COLOR[segment.key],
+          to: `/leads?temperature[]=${segment.key}`,
+        }))}
+      />
+    </Card>
   )
 }

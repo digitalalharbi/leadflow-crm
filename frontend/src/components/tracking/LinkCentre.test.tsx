@@ -36,7 +36,7 @@ describe('the campaign board', () => {
     const b = link('b', 30, 1)
     renderWithProviders(
       <CampaignBoard rows={[{ campaign: { id: 'c1', name: 'رمضان' }, links: 2, live: 2, clicks: 70, leads: 7, conversion: 10, ahead: 'a', link_ids: ['a', 'b'] }, { campaign: null, links: 0, live: 0, clicks: 0, leads: 0, conversion: null, ahead: null, link_ids: [] }]}
-        links={[a, b]} onOpen={vi.fn()} onCopy={vi.fn()} onQr={vi.fn()} onAnalytics={vi.fn()} />,
+        links={[a, b]} canEdit actionsFor={() => ({ onCopy: vi.fn(), onQr: vi.fn(), onAnalytics: vi.fn(), onEdit: vi.fn(), onTest: vi.fn(), onToggle: vi.fn() })} />,
     )
 
     expect(screen.getByTestId('campaign-c1')).toHaveTextContent('رمضان')

@@ -2,7 +2,8 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { AlertTriangle } from 'lucide-react'
-import { BoardCard, BoardGrid, EmptyState, MetricPill, PlatformChips, Sheet, StatusMark } from '@/components/ui'
+import { BoardCard, BoardGrid, EmptyState, MetricPill, Sheet, StatusMark } from '@/components/ui'
+import { PlatformChips } from '@/components/ui/PlatformChips'
 
 const LONG = 'اسم طويل جدا جدا جدا جدا جدا جدا جدا جدا جدا جدا جدا جدا لحملة لا تنتهي أبدا'
 

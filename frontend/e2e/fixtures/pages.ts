@@ -120,3 +120,11 @@ export async function setStoredToken(page: Page, token: string | null) {
     else localStorage.setItem('leadflow.token', value)
   }, token)
 }
+
+/** The reports screen groups its views: open the group when the view sits inside one, then the view. */
+export async function openReportTab(page: Page, key: string) {
+  const groups: Record<string, string> = { overview: 'summary', weekly: 'summary', decision: 'performance', drivers: 'performance', marketing: 'performance', platforms: 'sources', campaigns: 'sources', quality: 'sales', intel: 'sales', lost: 'sales' }
+  const group = groups[key]
+  if (group && (await page.getByTestId(`tab-${key}`).count()) === 0) await page.getByTestId(`group-${group}`).click()
+  await page.getByTestId(`tab-${key}`).click()
+}

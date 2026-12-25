@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { apiLogin } from '../fixtures/api'
 import { ALPHA } from '../fixtures/data'
-import { authenticateAs } from '../fixtures/pages'
+import { authenticateAs, openReportTab } from '../fixtures/pages'
 import { resetFixtures } from '../fixtures/seed'
 
 /** A report emailed to people, and the honest account of how it went — with no mailer connected. */
@@ -16,7 +16,7 @@ test.describe('Email delivery', () => {
 
     await authenticateAs(page, ALPHA.admin.email)
     await page.goto('/reports')
-    await page.getByTestId('tab-share').click()
+    await openReportTab(page, 'share')
     await page.getByTestId('share-email').first().click()
     await expect(page.getByTestId('share-email-dialog')).toBeVisible()
     await expect(page.getByTestId('share-email-send')).toBeDisabled()

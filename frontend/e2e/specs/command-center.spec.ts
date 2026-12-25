@@ -68,7 +68,7 @@ test.describe('The journey strip', () => {
   test('draws the whole promise, in order, on the dashboard', async ({ page }) => {
     resetFixtures()
     await signInAs(page, ALPHA.admin.email)
-    await page.goto('/dashboard')
+    await page.goto('/dashboard?tab=performance')
 
     const strip = page.getByTestId('journey-strip')
     await expect(strip).toBeVisible()

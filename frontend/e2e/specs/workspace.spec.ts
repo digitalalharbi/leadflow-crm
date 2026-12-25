@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { ALPHA } from '../fixtures/data'
 import { signInAs } from '../fixtures/pages'
 import { resetFixtures } from '../fixtures/seed'
+import { openChannel } from '../fixtures/integrations'
 
 /**
  * A project is a workspace, not a record.
@@ -93,10 +94,10 @@ test.describe('Messaging and telephony settings', () => {
   test.beforeEach(async ({ page }) => {
     await signInAs(page, ALPHA.admin.email)
     await page.goto('/integrations')
-    await page.getByTestId('toggle-integration-detail').click()
   })
 
   test('the workspace can register which message may start a conversation', async ({ page }) => {
+    await openChannel(page, 'whatsapp')
     await expect(page.getByTestId('message-templates')).toBeVisible()
 
     await page.getByTestId('new-template').click()
@@ -105,6 +106,7 @@ test.describe('Messaging and telephony settings', () => {
   })
 
   test('telephony can be connected, and says the rep dials until it is', async ({ page }) => {
+    await openChannel(page, 'calls')
     const card = page.getByTestId('call-settings')
 
     await expect(card).toBeVisible()

@@ -274,9 +274,23 @@
 - لا فحص بحجم بيانات واقعي لترحيل #547 ولا للفهارس.
 - المسارات: L وWSLA (الإرسال المتقدم والاستقبال) وJourney وAttribution وQA لم تبدأ على GitHub.
 
+## M3 integrations delivery matrix (radical2, 2026-12-25)
+
+| Route | Rebuilt | Proof | Status |
+| --- | --- | --- | --- |
+| `/integrations` | command header, channel cards, connect wizard, failures/sync-log drawers, attribution board | `Integrations.test.tsx`, `ChannelBoard.test.tsx`, `integrationCommand.test.ts`, `IntegrationHubTest` | IMPLEMENTED_NOT_VERIFIED |
+| `/data-quality` | summary strip, check cards, integration state cards | `DataQuality.test.tsx` | IMPLEMENTED_NOT_VERIFIED |
+
 ### L: التصميم والتنقل والجوال
 
 | المسار | البند | PR | SHA | الحالة | الدليل | الفجوة |
 |---|---|---|---|---|---|---|
 | L | مسح الشاشات 320/390/768 (موظف + عام + المنصة) ومنع القوائم الأصلية | PR هذا الفرع | انظر الـPR | IMPLEMENTED_NOT_VERIFIED | `mobile-sweep.spec.ts` محليًا على Chromium (Pixel 7): 96 + 32 نجحت، Vitest 876 نجح، lint/typecheck/build نظيفة | لا WebKit ولا تحقق حي؛ `integrations` ما زالت تحت «الإدارة» لا «مصادر التسويق»؛ نصوص التسويق/القانون فيها «ماذا/لماذا» خارج فحص المعجم |
 
+
+### M7: الروابط والنماذج وصفحات الهبوط (radical-links-forms)
+
+| المسار | البند | PR | SHA | الحالة | الدليل | الفجوة |
+|---|---|---|---|---|---|---|
+| M7 | مركز الروابط: لوحة واحدة (قمع من النقرة للنتيجة + مقارنة بالفترة السابقة + حلقة مرتبة + بطاقة حالة لكل رابط + «غير معروف» منفصل + إنشاء سريع + إيقاف بتأكيد مرتين) و`GET /tracking/centre` | انظر الـPR | انظر الـPR | IMPLEMENTED_NOT_VERIFIED | `LinkCentreTest` (عزل المستأجر + المقارنة + المجهول)، `LinksBoard.test.tsx`، `linkCentre.test.ts` | لقطات قبل/بعد لم تُلتقط محليًا؛ درج المصدر بخط زمني لكل مصدر لم يُبنَ |
+| M7 | لوحة الصفحات: بطاقات حالة (منشورة/تعديلات/مسودة) مع صورة هاتف مرسومة من تصميمها، وشريط جاهزية النشر في المحرر | انظر الـPR | انظر الـPR | IMPLEMENTED_NOT_VERIFIED | `formReadiness.test.ts`، `FormsPanel.test.tsx` | اختبار إكمال فعلي بتسليم تجريبي، ومعاينة الصفحة العامة، لم تُنفذ |

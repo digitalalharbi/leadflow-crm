@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Check, Circle, X } from 'lucide-react'
+import { Circle, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { fetchSetupChecklist } from '@/features/onboarding'
 import { can, useAuth } from '@/stores/auth'
 import { Card } from '@/components/ui'
-import { cn } from '@/lib/cn'
 
 /**
  * A short checklist, not a wizard. It disappears for good once everything is
@@ -48,47 +47,41 @@ export function OnboardingChecklist() {
      * figure should be. The same goes for anything else that only exists to be
      * clicked: mark it `data-print="hide"`.
      */
-    <Card className="mb-5 overflow-hidden" data-print="hide" data-testid="onboarding-checklist">
-      <div className="flex items-start justify-between gap-3 px-5 pt-4">
-        <div>
-          <h2 className="text-[1.0625rem] font-semibold">{t('onboarding.title')}</h2>
-          <p className="mt-0.5 text-[0.9375rem] text-[var(--color-ink-muted)]">
-            {t('onboarding.subtitle')} · {data.done}/{data.total}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setDismissed(true)}
-          aria-label={t('onboarding.dismiss')}
-          className="grid size-7 place-items-center rounded-[var(--radius-control)] text-[var(--color-ink-subtle)] hover:bg-[var(--color-surface-sunken)]"
+    <Card className="flex flex-wrap items-center gap-3 px-4 py-3" data-print="hide" data-testid="onboarding-checklist">
+      <div className="flex items-center gap-2.5">
+        <span
+          className="grid size-12 shrink-0 place-items-center rounded-full text-[0.75rem] font-bold tabular"
+          style={{ background: `conic-gradient(var(--brand) ${Math.round((data.done / Math.max(1, data.total)) * 360)}deg, var(--color-surface-muted) 0)` }}
+          aria-label={`${data.done}/${data.total}`}
         >
-          <X className="size-4" aria-hidden />
-        </button>
+          <span className="grid size-9 place-items-center rounded-full bg-[var(--color-surface)]">{data.done}/{data.total}</span>
+        </span>
+        <h2 className="text-[1rem] font-semibold">{t('onboarding.title')}</h2>
       </div>
 
-      <div className="flex flex-wrap gap-2 px-5 pt-3 pb-4">
-        {data.steps.map((step) => (
+      <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
+        {data.steps.filter((step) => !step.done).map((step) => (
           <Link
             key={step.key}
             to={step.where}
             data-testid={`onboarding-step-${step.key}`}
-            className={cn(
-              'flex items-center gap-2 rounded-[var(--radius-control)] border px-3 py-2 text-[0.9375rem] transition-colors',
-              step.done
-                ? 'border-[color-mix(in_srgb,var(--color-status-won)_25%,transparent)] bg-[color-mix(in_srgb,var(--color-status-won)_12%,transparent)] text-[var(--color-status-won)]'
-                : 'border-[var(--color-border)] text-[var(--color-ink-muted)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-ink)]',
-            )}
+            className="flex items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-1.5 text-[0.875rem] text-[var(--color-ink-muted)] transition-colors hover:border-[var(--brand)] hover:text-[var(--brand)]"
           >
-            {step.done ? (
-              <Check className="size-4 shrink-0" aria-hidden />
-            ) : (
-              <Circle className="size-4 shrink-0" aria-hidden />
-            )}
+            <Circle className="size-3.5 shrink-0" aria-hidden />
             {t(`onboarding.step.${step.key}`)}
             {step.optional && <span className="t-caption">({t('onboarding.optional')})</span>}
           </Link>
         ))}
       </div>
+
+      <button
+        type="button"
+        onClick={() => setDismissed(true)}
+        aria-label={t('onboarding.dismiss')}
+        className="grid size-7 place-items-center rounded-[var(--radius-control)] text-[var(--color-ink-subtle)] hover:bg-[var(--color-surface-sunken)]"
+      >
+        <X className="size-4" aria-hidden />
+      </button>
     </Card>
   )
 }

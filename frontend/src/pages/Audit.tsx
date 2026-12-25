@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, Bot, CalendarCheck, Coins, FileBarChart, KeyRoun
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { OptionChips } from '@/components/boards/FilterChips'
-import { Badge, Card, CardBody, EmptyState, ErrorState, PageHeader, Skeleton } from '@/components/ui'
+import { Badge, Card, CardBody, EmptyState, ErrorState, MetricPill, PageHeader, Skeleton } from '@/components/ui'
 import { AUDIT_CATEGORIES, fetchAudit, type AuditCategory, type AuditEntry } from '@/features/audit'
 import { formatLastSeen } from '@/lib/format'
 import { cn } from '@/lib/cn'
@@ -72,6 +72,12 @@ export function AuditPage() {
       ) : data.entries.length === 0 ? (
         <Card><CardBody><EmptyState icon={<ScrollText className="size-6" />} title={t('audit.emptyTitle')} body={t('audit.emptyBody')} /></CardBody></Card>
       ) : (
+        <>
+        <div className="mb-3 flex flex-wrap gap-1.5" data-testid="audit-sources">
+          {(['user', 'automation', 'system'] as const).map((source) => (
+            <MetricPill key={source} testId={`audit-source-${source}`} label={t(`audit.source.${source}`)} value={data.entries.filter((e) => e.source === source).length} tone={source === 'user' ? 'neutral' : source === 'automation' ? 'brand' : 'warn'} icon={source === 'automation' ? Bot : source === 'system' ? ShieldCheck : UserCheck} />
+          ))}
+        </div>
         <ul className="space-y-1.5" data-testid="audit-list">
           {data.entries.map((entry) => {
             const Icon = entry.source === 'automation' ? Bot : ICON[entry.category]
@@ -101,6 +107,7 @@ export function AuditPage() {
             )
           })}
         </ul>
+        </>
       )}
     </>
   )

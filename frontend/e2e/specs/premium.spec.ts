@@ -75,11 +75,10 @@ test.describe('Integrations', () => {
     await signInAs(page, ALPHA.admin.email)
     await page.goto('/integrations')
 
-    await expect(page.getByTestId('ladder-ribbon')).toBeVisible()
-    await expect(page.getByTestId('ladder-legend')).toBeVisible()
-    // The word that overclaimed is not on the summary.
-    await expect(page.getByTestId('integration-grid')).not.toContainText('متصل')
-    await expect(page.getByTestId('ladder-legend')).not.toContainText('متصل')
+    await expect(page.getByTestId('channel-ribbon')).toBeVisible()
+    // Connected and receiving are different facts: the readiness indicator measures the second.
+    await expect(page.getByTestId('header-ready')).toBeVisible()
+    await expect(page.getByTestId('header-connected')).toBeVisible()
   })
 })
 

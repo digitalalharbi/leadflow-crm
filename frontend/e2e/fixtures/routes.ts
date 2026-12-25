@@ -14,6 +14,11 @@ export const WORKSPACE_ROUTES = [
   '/readiness', '/access', '/users', '/settings', '/settings/profile', '/notifications', '/connect/authorize',
 ]
 
+/** The owner's console (a platform session): `/platform` and one address per section, swept once each, plus one company page. */
+export const PLATFORM_SECTIONS = ['companies', 'services', 'usage', 'business', 'plans', 'apps', 'settings', 'support', 'audit', 'security', 'queues']
+export const PLATFORM_ROUTES = ['/platform', ...PLATFORM_SECTIONS.map((section) => `/platform/${section}`)]
+export const PLATFORM_PATTERNS = ['/platform', '/platform/:section', '/platform/companies/:id']
+
 /** Routes with a parameter, swept with an id read from the fixtures: [route pattern, how to find the id]. */
 export const PARAM_ROUTES: { pattern: string; resource: 'leads' | 'projects' | 'campaigns' | 'forms' | 'insights'; build: (id: string) => string }[] = [
   { pattern: '/leads/:id', resource: 'leads', build: (id) => `/leads/${id}` },
@@ -25,5 +30,5 @@ export const PARAM_ROUTES: { pattern: string; resource: 'leads' | 'projects' | '
 /** Routes that need a token the fixtures cannot hold, a redirect, or a platform session: swept elsewhere or not a screen. */
 export const NOT_SWEPT = [
   '/invite/:token', '/i/:token', '/set-password/:token', '/reset-password', '/accept-invite', '/welcome', '/insights/:slug', '/p/:token', '/l/:token',
-  '/reports/share/:token', '/r/:token', '/dev/design-system', '/platform', '*',
+  '/reports/share/:token', '/r/:token', '/dev/design-system', '*',
 ]

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { ALPHA } from '../fixtures/data'
-import { authenticateAs } from '../fixtures/pages'
+import { authenticateAs, openReportTab } from '../fixtures/pages'
 import { resetFixtures } from '../fixtures/seed'
 
 /**
@@ -13,7 +13,7 @@ test.describe('Campaign quality', () => {
     await authenticateAs(page, ALPHA.admin.email)
     await page.goto('/reports')
 
-    await page.getByTestId('tab-campaigns').click()
+    await openReportTab(page, 'campaigns')
 
     // The same board a live or a saved report draws: the ring and the ranked list in one component.
     const board = page.getByTestId('campaigns-board')
@@ -25,17 +25,15 @@ test.describe('Campaign quality', () => {
     await expect(board).toContainText('مؤهلون')
   })
 
-  test('the headline figures are rates, not only totals', async ({ page }) => {
+  test('the overview is one board: the funnel with its rates over this period against the one before', async ({ page }) => {
     await authenticateAs(page, ALPHA.admin.email)
     await page.goto('/reports')
 
-    const rates = page.getByTestId('report-rates')
-    await expect(rates).toBeVisible()
-
-    // Five rates, every one of them a percentage of the stage before it.
-    for (const label of ['نسبة التواصل', 'نسبة الرد', 'نسبة التأهيل', 'نسبة المواعيد', 'نسبة الإغلاق']) {
-      await expect(rates).toContainText(label)
-    }
+    const board = page.getByTestId('report-overview')
+    await expect(board).toBeVisible()
+    await expect(board.getByTestId('funnel-overall')).toBeVisible()
+    await expect(board.getByTestId('funnel-leak')).toBeVisible()
+    await expect(board.getByTestId('trend-conversion')).toBeVisible()
   })
 
   test('a sales rep cannot open the reports page at all', async ({ page }) => {

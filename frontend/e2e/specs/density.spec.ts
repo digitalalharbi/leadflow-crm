@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { ALPHA, LEADS } from '../fixtures/data'
 import { openLeadByName, signInAs } from '../fixtures/pages'
 import { resetFixtures } from '../fixtures/seed'
+import { openChannel } from '../fixtures/integrations'
 
 /**
  * The product fits the screen it is used on.
@@ -91,10 +92,9 @@ test.describe('A laptop screen', () => {
     await page.goto('/integrations')
     await page.waitForLoadState('networkidle')
 
-    // The page scrolls now (a card per source sits under the grid); the status strip
-    // and the whole grid must still be on the first screen.
-    await expect(page.getByTestId('integrations-status-strip')).toBeInViewport()
-    await expect(page.getByTestId('integration-grid')).toBeInViewport({ ratio: 1 })
+    // The header's five indicators and the state ribbon are on the first screen; the cards below fill the row.
+    await expect(page.getByTestId('command-header')).toBeInViewport({ ratio: 1 })
+    await expect(page.getByTestId('channel-ribbon')).toBeInViewport()
 
     // Every source, not a selection that happened to fit.
     for (const key of ['meta', 'tiktok', 'snapchat', 'google_ads', 'google_sheets', 'whatsapp', 'email', 'calls']) {
@@ -151,8 +151,9 @@ test.describe('A laptop screen', () => {
    * It used to be one grey sentence naming a blocker, in a full-width panel.
    */
   test('the Google Sheets card offers a way in when it is empty', async ({ page }) => {
-    await page.goto('/integrations?view=sheets')
+    await page.goto('/integrations')
     await page.waitForLoadState('networkidle')
+    await openChannel(page, 'google_sheets')
 
     const empty = page.getByTestId('sheets-empty')
     await expect(empty).toBeVisible()

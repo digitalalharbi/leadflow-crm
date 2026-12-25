@@ -22,7 +22,7 @@ class RoutePermission
 
     /** First path segment → area. */
     private const AREAS = [
-        'dashboard' => 'dashboard', 'audit' => 'audit', 'insights' => 'analytics', 'anomalies' => 'analytics', 'anomaly-settings' => 'automation',
+        'dashboard' => 'dashboard', 'audit' => 'audit', 'insights' => 'analytics', 'anomalies' => 'analytics', 'recommended-actions' => 'analytics', 'anomaly-settings' => 'automation',
         'leads' => 'leads', 'tasks' => 'leads', 'work' => 'leads', 'my-day' => 'leads', 'pipeline' => 'leads', 'follow-ups' => 'leads', 'qualification' => 'leads',
         'imports' => 'leads', 'search' => 'leads', 'data-quality' => 'leads', 'message-templates' => 'leads', 'message-campaigns' => 'leads', 'messaging' => 'leads', 'inbox' => 'leads', 'communications' => 'leads', 'email-messages' => 'leads', 'saved-views' => 'leads',
         'appointments' => 'visits', 'reservations' => 'reservations', 'properties' => 'properties',

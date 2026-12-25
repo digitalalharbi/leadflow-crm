@@ -11,9 +11,9 @@ import { cn } from '@/lib/cn'
 import { humaniseDuration } from '@/components/charts/duration'
 import { platformColor } from '@/components/charts'
 import { AreaTrend } from '@/components/visual'
-import { TONE_COLOR, TONE_INK, TONE_TINT, type Tone } from '@/components/visual/tones'
+import { TONE_COLOR, type Tone } from '@/components/visual/tones'
 import { CLASSIFICATION_COLOR, CLASSIFICATION_ORDER } from '@/components/visual/classification'
-import { Card, MetricPill, Skeleton } from '@/components/ui'
+import { BoardCard, BoardGrid, Card, MetricPill, Skeleton } from '@/components/ui'
 import { PlatformChips } from '@/components/ui/PlatformChips'
 import { CLEARED, isActive, NEW_KEYS, SavedViews, SEGMENTS, type SegmentCounts, type SegmentKey } from '@/components/leads/LeadSegments'
 import type { ClassificationKey } from '@/types/api'
@@ -98,7 +98,7 @@ export function LeadsBoard({ query, filters, onChange, showUnassigned }: {
         <div className="min-w-0 space-y-2.5 p-3">
           <div role="group" aria-label={t('leads.segments.label')} data-testid="lead-segments" className="space-y-2.5">
             {/* The lanes: a tile is a list, its number is the list's length, its bar is its share of what is open. */}
-            <div className="flex flex-wrap gap-2" data-testid="lead-lanes">
+            <BoardGrid min="9rem" fill testId="lead-lanes">
               {LANES.filter((l) => !l.managerOnly || showUnassigned).map(({ key, Icon, tone }) => {
                 const on = isActive(key, filters)
                 const count = counts?.[key]
@@ -106,31 +106,22 @@ export function LeadsBoard({ query, filters, onChange, showUnassigned }: {
                 const share = count === undefined ? null : Math.min(100, Math.max(count > 0 ? 6 : 0, Math.round((count / open) * 100)))
 
                 return (
-                  <button
+                  <BoardCard
                     key={key}
-                    type="button"
-                    aria-pressed={on}
-                    data-testid={`segment-${key}`}
-                    onClick={() => onChange({ ...CLEARED, ...SEGMENTS.find((s) => s.key === key)?.apply })}
-                    className={cn(
-                      'pressable flex min-w-0 flex-[1_1_6.2rem] flex-col gap-1 rounded-[var(--radius-card)] border p-2 sm:flex-[1_1_8.5rem] sm:gap-1.5 sm:p-2.5 text-start transition-colors',
-                      on ? 'border-transparent bg-[var(--brand)] text-[var(--brand-ink)] shadow-[var(--shadow-card)]' : 'border-[var(--color-line)] bg-[var(--color-surface)] hover:bg-[var(--color-surface-muted)]',
-                    )}
-                  >
-                    <span className="flex items-center gap-2">
-                      <span className="hidden size-7 shrink-0 place-items-center rounded-full sm:grid" style={on ? { background: 'rgb(255 255 255 / 0.2)' } : { background: TONE_TINT[tone], color: TONE_INK[tone] }}>
-                        <Icon className="size-4" aria-hidden />
-                      </span>
-                      <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-medium sm:text-[0.875rem]" title={t(`leads.segments.${key}`)}>{t(`leads.segments.${key}`)}</span>
-                    </span>
-                    <span className="text-[1.25rem] font-extrabold leading-none tabular-nums sm:text-[1.5rem]" style={on ? undefined : { color: live ? TONE_COLOR.bad : undefined }} data-testid={`segment-${key}-count`}>{num(count)}</span>
-                    <span className="h-1 overflow-hidden rounded-full" style={{ background: on ? 'rgb(255 255 255 / 0.25)' : 'var(--color-chrome-fill)' }} aria-hidden>
-                      {share !== null && <span className="block h-full rounded-full" style={{ width: `${share}%`, background: on ? 'currentColor' : TONE_COLOR[tone] }} />}
-                    </span>
-                  </button>
+                    testId={`lane-${key}`}
+                    openTestId={`segment-${key}`}
+                    wholeCard
+                    active={on}
+                    onOpen={() => onChange({ ...CLEARED, ...SEGMENTS.find((s) => s.key === key)?.apply })}
+                    title={t(`leads.segments.${key}`)}
+                    icon={Icon}
+                    tone={live ? 'bad' : tone === 'bad' ? 'neutral' : tone}
+                    figure={<span data-testid={`segment-${key}-count`}>{num(count)}</span>}
+                    share={share}
+                  />
                 )
               })}
-            </div>
+            </BoardGrid>
 
             {/* Every other list, as chips. The list being read always shows, even one that lives behind "more". */}
             <div className="flex flex-wrap items-center gap-1.5">

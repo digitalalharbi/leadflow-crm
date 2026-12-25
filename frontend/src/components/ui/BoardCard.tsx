@@ -13,7 +13,7 @@ import { TONE_COLOR, TONE_INK, TONE_TINT, type Tone } from '@/components/visual/
  * card stretches to the row's height (`h-full`), and the arrow turns with the writing direction.
  */
 export function BoardCard({
-  title, subtitle, figure, badge, mark, active = false, onOpen, openTestId, wholeCard = false, as: Tag = 'article', tone = 'neutral', icon: Icon, share, what, whatValue, whatTestId, whatIcon: WhatIcon, decision, decisionTestId, attrs, decisionIcon: DecisionIcon, foot, meta, rtl, testId, className,
+  title, subtitle, figure, badge, mark, active = false, onOpen, openTestId, wholeCard = false, as: Tag = 'article', tone = 'neutral', icon: Icon, share, what, whatValue, whatTestId, whatIcon: WhatIcon, decision, decisionTestId, attrs, decisionIcon: DecisionIcon, children, foot, meta, rtl, testId, className,
 }: {
   title: string
   /** A second, quieter line under the name (a domain, a role). */
@@ -48,6 +48,8 @@ export function BoardCard({
   decision?: ReactNode
   decisionTestId?: string
   decisionIcon?: LucideIcon
+  /** A body between the head and the what/decision boxes: fields or controls that belong to this card. */
+  children?: ReactNode
   /** The actions: buttons or links. */
   foot?: ReactNode
   /** Small text at the end of the foot (whose move it is, when). */
@@ -94,6 +96,8 @@ export function BoardCard({
           <span className="block h-full rounded-full" style={{ width: `${clamped}%`, background: color }} />
         </div>
       )}
+
+      {children && <div className="min-w-0 space-y-3">{children}</div>}
 
       {(what !== undefined || decision !== undefined) && (<div className="grid flex-1 grid-cols-[1fr_auto_1fr] items-stretch gap-1.5">
         <div data-part="what" data-testid={whatTestId} className="flex min-w-0 items-start gap-1 rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] p-2 text-[0.8125rem] leading-snug text-[var(--color-ink-muted)]">

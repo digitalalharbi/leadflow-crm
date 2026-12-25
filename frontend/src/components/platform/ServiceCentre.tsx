@@ -11,7 +11,7 @@ import { appState, serviceState } from '@/components/platform/PlatformApps'
 import { CONN_SEVERITY, CONN_VISUAL_TONE, worstOf, type ConnState } from '@/features/connState'
 import type { PlatformService, ProviderApp } from '@/features/platformApps'
 import type { QueueBoardData } from '@/components/platform/QueueBoard'
-import { formatLastSeen, formatNumber } from '@/lib/format'
+import { formatDate, formatLastSeen, formatNumber } from '@/lib/format'
 import { cn } from '@/lib/cn'
 
 interface Service {
@@ -39,6 +39,14 @@ interface PlatformHealth {
   error_classes: Record<string, number>
   last_sync_ok_at: string | null
   last_test_ok_at: string | null
+  token_expires_at: string | null
+  tokens_expiring: number | null
+}
+
+interface HealthData {
+  platforms: PlatformHealth[]
+  signatures?: { rejected_7d: number | null }
+  sending?: { state: 'ok' | 'degraded' | 'failing' | null; sent_7d: number | null; failed_7d: number | null }
 }
 
 const INFRA_ICON: Record<string, LucideIcon> = { database: Database, redis: Server, queues: Workflow, horizon: Activity, backups: Database, logs: Activity, error_tracking: ShieldCheck }
@@ -56,7 +64,7 @@ export function ServiceCentre() {
 
   const apps = useQuery({ queryKey: ['platform-oauth-apps'], queryFn: () => apiGet<{ providers: ProviderApp[]; services: PlatformService[] }>('/super-admin/oauth-apps') })
   const readiness = useQuery({ queryKey: ['platform-readiness'], queryFn: () => fetchReadiness(true) })
-  const health = useQuery({ queryKey: ['platform-service-health'], queryFn: () => apiGet<{ platforms: PlatformHealth[] }>('/super-admin/service-health') })
+  const health = useQuery({ queryKey: ['platform-service-health'], queryFn: () => apiGet<HealthData>('/super-admin/service-health') })
   const queues = useQuery({ queryKey: ['platform-queue-health'], queryFn: () => apiGet<QueueBoardData>('/super-admin/queue-health') })
 
   if (apps.isLoading || readiness.isLoading) return <SkeletonCards count={4} />
@@ -142,11 +150,20 @@ export function ServiceCentre() {
         ))}
       </BoardGrid>
 
-      {(health.data?.platforms.length ?? 0) > 0 && (
+      {health.data && (
         <section className="space-y-2" data-testid="service-health">
           <h3 className="label-caps">{t('platformAdmin.svc.health.title')}</h3>
-          <BoardGrid testId="service-health-grid" min="15rem">
-            {health.data!.platforms.map((p) => {
+          <div className="flex min-w-0 flex-wrap gap-2" data-testid="health-signals">
+            <MetricPill label={t('platformAdmin.svc.health.rejected')} value={health.data!.signatures?.rejected_7d ?? null} tone={(health.data!.signatures?.rejected_7d ?? 0) > 0 ? 'warn' : 'neutral'} testId="health-rejected" />
+            <MetricPill
+              label={t('platformAdmin.svc.health.sending')}
+              value={health.data!.sending?.state ? `${t(`platformAdmin.svc.health.sendingState.${health.data!.sending.state}`)} · ${t('platformAdmin.svc.health.sentFailed', { sent: health.data!.sending.sent_7d ?? 0, failed: health.data!.sending.failed_7d ?? 0 })}` : null}
+              tone={health.data!.sending?.state === 'failing' ? 'bad' : health.data!.sending?.state === 'degraded' ? 'warn' : health.data!.sending?.state === 'ok' ? 'good' : 'neutral'}
+              testId="health-sending"
+            />
+          </div>
+          {health.data.platforms.length > 0 && <BoardGrid testId="service-health-grid" min="15rem">
+            {health.data.platforms.map((p) => {
               const worst = (Object.entries(p.error_classes).toSorted((a, b) => b[1] - a[1])[0] ?? [null])[0]
               return (
                 <BoardCard
@@ -161,13 +178,14 @@ export function ServiceCentre() {
                     <MetricPill label={t('platformAdmin.svc.health.live')} value={p.live} tone="good" />
                     <MetricPill label={t('platformAdmin.svc.health.sandbox')} value={p.sandbox} tone={p.sandbox > 0 ? 'warn' : 'neutral'} />
                     <MetricPill label={t('platformAdmin.svc.health.lastSync')} value={p.last_sync_ok_at ? formatLastSeen(p.last_sync_ok_at, i18n.language) : null} />
+                    <MetricPill label={t('platformAdmin.svc.health.tokenExpiry')} value={p.token_expires_at ? formatDate(p.token_expires_at, i18n.language) : null} tone={(p.tokens_expiring ?? 0) > 0 ? 'bad' : 'neutral'} testId={`health-token-${p.platform}`} />
                   </span>}
                   decision={worst ? t(`platformAdmin.svc.health.class.${worst}`, { count: p.failing }) : t('connState.nothingNeeded')}
                   foot={p.failing > 0 ? <button type="button" onClick={() => navigate('/platform/apps')} className="pressable rounded-full bg-[var(--color-chrome-fill)] px-3 py-1 text-[0.8125rem] font-bold" data-testid={`health-fix-${p.platform}`}>{t('platformAdmin.svc.fix')}</button> : undefined}
                 />
               )
             })}
-          </BoardGrid>
+          </BoardGrid>}
         </section>
       )}
     </div>

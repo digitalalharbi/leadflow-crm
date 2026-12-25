@@ -79,7 +79,10 @@ describe('IntegrationsPage', () => {
         return { channels: [ch({ key: 'meta', rows_in: 99 })], failed_total: 0, summary: { days: 30, received: 99, last_received_at: null }, project: project ? { project_id: project, days: 30, total: 4, by_channel: { meta: 4 } } : null } as never
       }
       if (url === '/projects') return { projects: [{ id: 'p-1', name: 'A' }, { id: 'p-2', name: 'B' }] } as never
-      return (url === '/integrations/hub/failures' ? { failures: [] } : {}) as never
+      if (url === '/integrations/hub/failures') return { failures: [] } as never
+      if (url === '/integrations/unmapped-forms') return { forms: [], total: 0, leads: 0 } as never
+      if (url.startsWith('/integrations/ingestion')) return { summary: { total: 0, accepted: 0, duplicates: 0, duplicate_rate: 0 }, daily: [], by_provider: [] } as never
+      return {} as never
     })
     renderWithProviders(<IntegrationsPage />, { route: '/integrations?project=p-1' })
 

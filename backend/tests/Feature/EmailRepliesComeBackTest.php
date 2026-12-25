@@ -5,11 +5,13 @@ namespace Tests\Feature;
 use App\Enums\MessageChannel;
 use App\Enums\MessageDirection;
 use App\Enums\MessageStatus;
+use App\Events\LeadReplied;
 use App\Models\Lead;
 use App\Models\LeadMessage;
 use App\Models\ScheduledAction;
 use App\Services\Email\EmailSender;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
 use RuntimeException;
 use Tests\Support\FakeMailer;
 use Tests\TestCase;
@@ -111,6 +113,40 @@ class EmailRepliesComeBackTest extends TestCase
             'Message-Id' => '<mg-1@example.com>',
             'In-Reply-To' => '<'.$sent->fresh()->provider_message_id.'>',
         ])->assertOk()->assertJsonPath('data.replies', 1);
+    }
+
+    public function test_a_reply_to_a_reply_is_matched_through_the_thread_references(): void
+    {
+        Event::fake([LeadReplied::class]);
+        $sent = $this->sendOne();
+
+        $this->post('/api/v1/integrations/email/inbound/inbound-secret', [
+            'sender' => 'nouf@example.com', 'recipient' => 'sales@company.example', 'subject' => 'Re: Re: تفاصيل',
+            'stripped-text' => 'تمام', 'Message-Id' => '<mg-2@example.com>',
+            'In-Reply-To' => '<some-other-id@example.com>',
+            'References' => '<'.$sent->fresh()->provider_message_id.'> <some-other-id@example.com>',
+        ])->assertOk()->assertJsonPath('data.replies', 1);
+
+        $this->assertNotNull($this->asTenant($this->t['tenant'], fn () => $this->lead->fresh()->first_response_at));
+    }
+
+    public function test_another_workspaces_thread_id_never_lands_a_reply_in_this_workspace(): void
+    {
+        $other = $this->provisionTenant('Other Co');
+        $theirs = $this->asTenant($other['tenant'], function () {
+            $lead = Lead::create(['full_name' => 'غيرها', 'email' => 'nouf@example.com', 'phone' => '+966552220000', 'phone_normalized' => '+966552220000', 'status' => 'contacted']);
+
+            return app(EmailSender::class)->send($lead, 'عرض', 'x');
+        });
+        $mine = $this->sendOne();
+
+        // Ids from two workspaces in one thread are not guessed between: nothing is written anywhere.
+        $this->post('/api/v1/integrations/email/inbound/inbound-secret', [
+            'sender' => 'nouf@example.com', 'subject' => 'Re', 'stripped-text' => 'x', 'Message-Id' => '<mg-3@example.com>',
+            'References' => '<'.$mine->fresh()->provider_message_id.'> <'.$theirs->fresh()->provider_message_id.'>',
+        ])->assertOk()->assertJsonPath('data.unmatched', 1);
+
+        $this->assertSame(0, LeadMessage::withoutGlobalScopes()->where('direction', MessageDirection::Inbound->value)->count());
     }
 
     public function test_a_reply_from_a_known_address_to_nothing_we_sent_is_not_guessed_at(): void

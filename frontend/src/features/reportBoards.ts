@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { apiGet } from '@/lib/api'
 import type { SharedReportData } from '@/features/reportShares'
 
-export type BoardSection = 'platforms' | 'campaigns' | 'sources' | 'loss_reasons' | 'team' | 'funnel' | 'quality' | 'marketing_sales' | 'content' | 'site' | 'sales_funnel'
+export type BoardSection = 'platforms' | 'campaigns' | 'sources' | 'loss_reasons' | 'team' | 'funnel' | 'quality' | 'marketing_sales' | 'content' | 'site' | 'sales_funnel' | 'insights' | 'recommendations'
 
 export interface BoardFilters {
   date_from?: string

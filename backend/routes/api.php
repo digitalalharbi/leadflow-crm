@@ -549,6 +549,9 @@ Route::prefix('v1')->group(function () {
             Route::get('/my-day', [MyDayController::class, 'show']);
             Route::get('/my-day/risk', [MyDayController::class, 'risk']);
             Route::get('/my-day/team', [MyDayController::class, 'team']);
+            Route::get('/my-day/health', [MyDayController::class, 'health']);
+            Route::post('/my-day/health/close-automated', [MyDayController::class, 'closeAutomated'])->middleware('throttle:20,1');
+            Route::post('/my-day/health/reassign-idle', [MyDayController::class, 'reassignIdle'])->middleware('throttle:20,1');
 
             // Automation rules — written by the workspace, not by a developer.
             Route::get('/automation/schema', [AutomationRuleController::class, 'schema']);
@@ -1073,6 +1076,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/readiness', [ReadinessController::class, 'platform']);
             Route::get('/queue-health', [QueueHealthController::class, 'show']);
             Route::post('/queue-health/retry', [QueueHealthController::class, 'retry']);
+            Route::post('/organizations/{uuid}/retry-failed', [QueueHealthController::class, 'retryCompany']);
             // Scrubbed WSLA webhook samples: the platform owner's, never a workspace's.
             Route::get('/wsla/captures', [WslaCapturesController::class, 'index']);
             Route::delete('/wsla/captures', [WslaCapturesController::class, 'purge']);

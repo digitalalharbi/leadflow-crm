@@ -22,7 +22,7 @@ const ICON: Record<RuleStepKey, LucideIcon> = { event: Zap, condition: Filter, a
  * The rule as four named steps — event, condition, action, wait or otherwise — each showing whether the draft has it
  * and how many, and each a jump to its section. Nothing is sent from here; it only reads the draft.
  */
-export function RuleStepRail({ draft, onJump }: { draft: Parameters<typeof ruleStepStates>[0]; onJump: (key: RuleStepKey) => void }) {
+export function RuleStepRail({ draft, onJump, active }: { draft: Parameters<typeof ruleStepStates>[0]; onJump: (key: RuleStepKey) => void; active?: RuleStepKey }) {
   const { t } = useTranslation()
   const states = ruleStepStates(draft)
   const keys = Object.keys(states) as RuleStepKey[]
@@ -41,9 +41,11 @@ export function RuleStepRail({ draft, onJump }: { draft: Parameters<typeof ruleS
               onClick={() => onJump(key)}
               data-testid={`rule-step-${key}`}
               data-state={state}
+              aria-current={active === key ? 'step' : undefined}
               title={t(`automation.rail.${key}`)}
               className={cn(
                 'pressable flex h-full w-full min-w-0 flex-col items-center gap-0.5 rounded-[var(--radius-control)] px-1.5 py-1.5 text-center',
+                active === key && 'ring-2 ring-[var(--brand)]',
                 state === 'done' ? 'bg-[var(--brand-soft)] text-[var(--brand-text)]' : state === 'todo' ? 'bg-[var(--status-warn-bg)] text-[var(--status-warn-ink)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]',
               )}
             >

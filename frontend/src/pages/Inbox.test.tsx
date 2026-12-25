@@ -49,7 +49,7 @@ vi.mock('@/lib/api', () => ({
     meta: undefined,
   }),
 }))
-vi.mock('@/features/leads', () => ({ fetchLead: vi.fn().mockResolvedValue({ lead: { id: 'l1' } }), fetchAssignableUsers: vi.fn().mockResolvedValue([]), assignLead: vi.fn() }))
+vi.mock('@/features/leads', () => ({ fetchLead: vi.fn().mockResolvedValue({ lead: { id: 'l1' } }), fetchAssignableUsers: vi.fn().mockResolvedValue([]), assignLead: vi.fn(), projectListQuery: { queryKey: ['projects', 'list'], queryFn: () => Promise.resolve([]) } }))
 vi.mock('@/features/conversations', () => ({
   fetchLeadMessages: vi.fn().mockResolvedValue({ data: [], meta: undefined }),
   fetchMessageTemplates: vi.fn().mockResolvedValue({ templates: [], variables: [] }),

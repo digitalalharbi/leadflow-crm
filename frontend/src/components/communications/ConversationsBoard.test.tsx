@@ -45,6 +45,16 @@ describe('conversations board', () => {
   })
 })
 
+describe('period and project', () => {
+  it('narrows the list and the counts by period, and keeps the choice in the address', async () => {
+    render(wrap(<ConversationsBoard />, '/inbox?period=30&project=11111111-1111-1111-1111-111111111111'))
+    await waitFor(() => expect(api.apiGetPaginated).toHaveBeenCalledWith('/inbox', expect.objectContaining({ period: '30', project: '11111111-1111-1111-1111-111111111111' })))
+    await userEvent.click(await screen.findByTestId('inbox-period-7'))
+    await waitFor(() => expect(api.apiGetPaginated).toHaveBeenCalledWith('/inbox', expect.objectContaining({ period: '7' })))
+    expect(api.apiGet).toHaveBeenCalledWith('/inbox/counts', expect.objectContaining({ period: '7' }))
+  })
+})
+
 describe('send rules', () => {
   it('shows the window, the template rule and the opt-out, and says when quiet hours are off', async () => {
     render(wrap(<SendRules />, '/'))

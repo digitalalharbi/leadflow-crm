@@ -219,11 +219,22 @@ class InboxController extends Controller
         // Same rule as a lead's own conversation: a window for outsiders is not the conversations.
         abort_if($request->user()->isExternal(), 403, 'Your role does not include this.');
 
-        return $this->threads->latestFor(
+        $query = $this->threads->latestFor(
             $request->user(),
             $mine ?? $request->boolean('mine'),
             $unassigned ?? $request->boolean('unassigned'),
             trim((string) $request->input('search', '')),
         );
+
+        // A project and a period narrow the whole screen, counts included: every chip reads the same base.
+        if (is_string($project = $request->input('project')) && preg_match('/^[0-9a-f-]{36}$/i', $project)) {
+            $query->whereHas('lead.project', fn ($p) => $p->where('uuid', $project));
+        }
+
+        if (in_array($days = (int) $request->input('period'), [7, 30, 90], true)) {
+            $query->where('lead_messages.created_at', '>=', now()->subDays($days));
+        }
+
+        return $query;
     }
 }

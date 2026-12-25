@@ -3,7 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bell, BellOff, CheckCheck, Mail, MailOpen, Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { FilterChips } from '@/components/boards/FilterChips'
+import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
+import { projectListQuery } from '@/features/leads'
 import { NotificationChannels } from '@/components/communications/NotificationChannels'
 import { NotificationPrefsCard } from '@/components/profile/NotificationPrefsCard'
 import { BoardCard, BoardGrid, Button, Card, EmptyState, ErrorState, PageHeader, SkeletonTable } from '@/components/ui'
@@ -45,12 +46,13 @@ export function NotificationsPage() {
     getNextPageParam: (last) => (last.meta.has_more ? last.meta.page + 1 : undefined),
     enabled: tab === 'inbox',
   })
+  const projects = useQuery(projectListQuery)
   const prefs = useQuery({ queryKey: ['notification-prefs'], queryFn: fetchNotificationPrefs, staleTime: Infinity })
 
   const rows = feed.data?.pages.flatMap((p) => p.notifications) ?? []
   const counts = feed.data?.pages[0]?.counts
   const unread = feed.data?.pages[0]?.unread_count ?? 0
-  const filtered = filters.severity !== '' || filters.category !== '' || filters.q.trim() !== '' || filters.read !== 'all'
+  const filtered = filters.severity !== '' || filters.category !== '' || !!filters.project || filters.q.trim() !== '' || filters.read !== 'all'
 
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['notifications'] })
   const onError = (caught: unknown) => toast(translateError(caught), 'error')
@@ -147,6 +149,15 @@ export function NotificationsPage() {
               allLabel={t('notifications.centre.all')}
               options={SEVERITIES.map((key) => ({ key, label: `${t(`notifications.centre.level.${key}`)}${counts?.severity[key] ? ` (${counts.severity[key]})` : ''}` }))}
             />
+            {(projects.data?.length ?? 0) > 1 && (
+              <OptionChips
+                label={t('notifications.centre.project')}
+                testId="notifications-filter-project"
+                value={filters.project ?? ''}
+                onChange={(key) => change({ project: key })}
+                options={[{ key: '', label: t('notifications.centre.allProjects') }, ...(projects.data ?? []).map((p) => ({ key: p.id, label: p.name }))]}
+              />
+            )}
             <FilterChips
               label={t('notifications.centre.kind')}
               testId="notifications-filter-category"

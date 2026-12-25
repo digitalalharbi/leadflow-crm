@@ -66,7 +66,9 @@ export type WhereKey = 'open' | 'snoozed' | 'closed'
 export type ChannelKey = 'all' | InboxChannel
 export type WhoKey = 'all' | 'mine' | 'unassigned'
 
-export interface InboxSelection { show: ShowKey; where: WhereKey; channel: ChannelKey; who: WhoKey; search: string }
+export type PeriodKey = '' | '7' | '30' | '90'
+
+export interface InboxSelection { show: ShowKey; where: WhereKey; channel: ChannelKey; who: WhoKey; search: string; /** A project's id, or '' for all. */ project?: string; period?: PeriodKey }
 
 /** One number per chip, each the length of the list that chip opens with the other rows as chosen. */
 export interface InboxCounts {
@@ -87,6 +89,8 @@ export function inboxParams(s: InboxSelection) {
     mine: s.who === 'mine' ? 1 : undefined,
     unassigned: s.who === 'unassigned' ? 1 : undefined,
     search: s.search.trim() || undefined,
+    project: s.project || undefined,
+    period: s.period || undefined,
   }
 }
 

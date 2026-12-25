@@ -43,6 +43,8 @@ final class QualityBreakdown
             'creative' => ['creatives.uuid', 'coalesce(creatives.headline, creatives.name, ads.name)', 'creatives.uuid'],
         };
 
+        $replied = LeadFunnel::replied();
+
         $leads = Lead::query()
             ->when($this->user, fn ($q) => $q->visibleTo($this->user))
             ->reorder()
@@ -63,7 +65,7 @@ final class QualityBreakdown
             // dashboard, the pipeline and a report do; valid and contactable are about the data, so they stay here.
             ->selectRaw("{$leadKey} as k, min({$leadLabel}) as label, min(campaigns.platform) as platform, ".LeadFunnel::aggregateSelect(['leads', 'qualified', 'interested', 'visits', 'reservations', 'appointments', 'won']).",
                 count(*) filter (where leads.status <> 'invalid') as valid,
-                count(*) filter (where leads.first_response_at is not null or leads.status in ('replied', 'qualified', 'appointment', 'negotiation', 'won')) as engaged,
+                count(*) filter (where {$replied}) as engaged,
                 count(*) filter (where leads.status <> 'invalid' and ((leads.phone_normalized is not null and leads.whatsapp_opt_out_at is null) or (leads.email is not null and leads.email_opt_out_at is null and leads.email_bounced_at is null))) as contactable,
                 coalesce(sum(leads.deal_value_minor) filter (where leads.status = 'won'), 0) as revenue_minor")
             ->groupBy(DB::raw($leadKey))

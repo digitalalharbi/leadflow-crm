@@ -1,0 +1,33 @@
+import { apiGet, apiPost } from '@/lib/api'
+
+export type ActionStatus = 'proposed' | 'approved' | 'executed' | 'dismissed'
+
+export interface RecommendedAction {
+  id: string
+  signal_kind: 'anomaly' | 'insight' | 'recommendation' | 'agent'
+  signal_ref: string | null
+  reason: string
+  action: string
+  sensitive: boolean
+  owner_role: string | null
+  owner_user_id: number | null
+  status: ActionStatus
+  metric: string
+  baseline: number | null
+  after: number | null
+  measured_at: string | null
+  created_at: string | null
+}
+
+export type ActionStep = 'approve' | 'execute' | 'dismiss' | 'measure'
+
+export function fetchRecommendedActions() {
+  return apiGet<{ actions: RecommendedAction[] }>('/recommended-actions')
+}
+
+export function stepRecommendedAction(id: string, step: ActionStep) {
+  return apiPost<{ action: RecommendedAction }>(`/recommended-actions/${id}/${step}`)
+}
+
+/** The step a status allows next, and the one that closes it. */
+export const NEXT_STEP: Record<ActionStatus, ActionStep | null> = { proposed: 'approve', approved: 'execute', executed: 'measure', dismissed: null }

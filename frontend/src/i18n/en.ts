@@ -161,10 +161,11 @@ export default {
       'partner.created': 'New partner', 'partner.updated': 'Partner edited', 'partner.deleted': 'Partner deleted', 'anomaly.dismissed': 'Anomaly seen',
     },
   },
+  recommended: { title: 'Recommended actions', hint: 'Why, which action, who does it, and what it did to the metric before and after. A sensitive action waits for a manager inside Mohtam.', status: { proposed: 'Proposed', approved: 'Approved', executed: 'Done', dismissed: 'Dismissed' }, step: { approve: 'Approve', execute: 'Mark done', measure: 'Measure', dismiss: 'Dismiss' }, action: { assign_leads: 'Assign leads', follow_up: 'Follow up', review_source: 'Review the source', fix_tracking: 'Fix tracking', send_message: 'Send a message', pause_campaign: 'Pause the campaign', change_access: 'Change access', delete_data: 'Delete data' } },
   insights: {
     title: 'Look at first', dismiss: 'Seen',
     cardTitle: { holds_expiring: 'Holds expiring', interested_waiting: 'Interested, waiting', visit_gap: 'Visit gap', no_shows: 'No-shows', funnel_leak: 'Funnel leak', best_campaign: 'Best campaign', wasted_spend: 'Spend, no result', top_partner: 'Top partner' },
-    observed: 'Observed / expected', decide: { open: 'Open the list', critical: 'Act now', warn: 'Review today' },
+    driver: 'Source that moved most', observed: 'Observed / expected', decide: { open: 'Open the list', critical: 'Act now', warn: 'Review today' },
     anomaly: {
       lead_spike: 'Spike in leads', lead_drop: 'Drop in leads', cpl_spike: 'Cost per lead jumped', qualified_rate_drop: 'Qualified rate fell',
       no_response_spike: 'Leads going unanswered', tracking_drop: 'Tracking events dried up', spend_no_qualified: 'Spend, nobody qualified', backlog_growth: 'Sales backlog growing',
@@ -505,7 +506,7 @@ export default {
     attemptCoverage: 'Attempt coverage',
     reachOfTried: 'Reached of tried',
     median: 'Median first attempt',
-    p90: 'Slowest 10% (p90)',
+    p90: 'Slowest 10% (p90)', replyRate: 'Reply rate', firstReply: 'First reply', unanswered: 'Unanswered', replyHint: 'Of those we wrote to first, answered within {{days}} days',
     overdue: 'Overdue now',
     overdueHint: 'Follow-ups past their time, on open leads',
     followUps: 'Follow-up discipline',
@@ -518,7 +519,7 @@ export default {
     qualified: 'Qualified',
     visit: 'Visit',
     closed: 'Closed',
-    reason: { no_eligible_leads: 'No leads arrived in the period', no_attempts: 'No attempts yet', no_follow_ups_due: 'No follow-ups came due' },
+    reason: { no_eligible_leads: 'No leads arrived in the period', no_attempts: 'No attempts yet', no_follow_ups_due: 'No follow-ups came due', no_contacted_leads: 'Nobody has been written to yet', no_replies: 'No replies yet' },
   },
   work: {
     details: {
@@ -1684,6 +1685,7 @@ export default {
       import: 'Import existing leads',
       identity: 'Company name and identity',
       projects: 'Add a project',
+      units: 'Add the units',
       team: 'Add sales reps',
       sources: 'Connect a lead source',
       assignment: 'Choose how leads are assigned',
@@ -2146,7 +2148,7 @@ export default {
       shared: 'Shared mail domain: its authentication belongs to the provider', none: 'No real sender yet',
       state: { ok: 'Published', missing: 'Missing', error: 'Has an error', unknown: 'Unknown' },
     },
-    noSignal: 'The provider gives no such signal', noFailures: 'No failures', byTemplate: 'By message', noTemplates: 'No tracked messages yet',
+    noSignal: 'The provider gives no such signal', repliesBlocker: { no_inbound_address: 'Replies cannot be measured: no inbound address and no connected mailbox', channel_not_connected: 'Replies cannot be measured: the channel is not connected' }, noFailures: 'No failures', byTemplate: 'By message', noTemplates: 'No tracked messages yet',
     simulated: '{{n}} demo', simulatedHint: 'Sent by a demo provider: reached nobody and not counted',
     whyFailed: 'Why they failed', reasonFilter: 'Reason', usedBy: 'In {{n}} rules',
     successExcludes: 'Excludes {{n}} steps that could not run because of missing set-up',
@@ -2195,6 +2197,7 @@ export default {
     blocks: 'Extra parts (drag to reorder)', moveUp: 'Move up', moveDown: 'Move down', block: { heading: 'Heading', text: 'Text', button: 'Button', image: 'Image', divider: 'Divider' },
     subject: 'Subject', heading: 'Heading inside the email', buttonLabel: 'Button text', buttonUrl: 'Button link', accent: 'Email colour', brandAccent: 'Company colour', showLogo: 'Show logo',
     preview: 'Preview', write: 'Write', device: 'Device', phone: 'Phone', desktop: 'Desktop', dropped: 'These tokens are not available here and are removed before sending: {{list}}', previewNote: 'Preview with sample data', test: 'Send me a test', testSent: 'Test sent to {{email}}', confirmDelete: 'Delete this template?',
+    logCols: { subject: 'Subject', to: 'Customer', when: 'When', status: 'Status' },
     all: 'All', quietDeferred: 'Quiet hours, sends {{time}}', logEmpty: 'No emails', logEmptyHint: 'Every email sent to a lead appears here with what became of it.', schedule: 'Send at (optional)', cancelSchedule: 'Cancel send', scheduledFor: 'Scheduled {{time}}',
     status: { pending: 'Waiting', sent: 'Sent', delivered: 'Delivered', read: 'Opened', failed: 'Not sent' },
   },
@@ -3343,7 +3346,7 @@ export default {
       response_fast: 'First contact is quick: median {{median}} minutes against a target of {{target}}.',
       biggest_leak: 'The biggest leak is between "{{from}}" and "{{to}}": {{lost}}% of leads are lost there.',
     },
-    conclusions: 'Conclusions', conclusionsHint: 'What the data shows for the period and filters on screen, and what to do about it.',
+    anomalies: 'Unusual changes', anomaliesHint: 'What left its normal range: how far, the source that moved most, and the list that counts it.', conclusions: 'Conclusions', conclusionsHint: 'What the data shows for the period and filters on screen, and what to do about it.',
     groups: { summary: 'Summary', performance: 'Performance', sources: 'Sources and campaigns', sales: 'Sales and quality' }, tabs: { overview: 'Overview', content: 'Ads', site: 'Site and links', salesfunnel: 'Sales funnel', marketing: 'Marketing + sales', quality: 'Sales quality', weekly: 'Weekly reports', campaigns: 'Campaigns', platforms: 'Platforms', team: 'Sales team', lost: 'Lost reasons', drivers: 'Conversion drivers', intel: 'Sales intelligence', real_estate: 'Real estate', decision: 'Decision metrics', share: 'Live sharing' },
     teamHint: 'Measurements per owner — not a ranking of people',
     lostHint: 'Largest reason first — that is the one to fix',
@@ -4061,6 +4064,7 @@ export default {
 
   appearance: { label: 'Appearance', system: 'Match device', light: 'Light', dark: 'Dark' },
   density: { label: 'Density', compact: 'Compact', comfortable: 'Comfortable' },
+  decisionCard: { what: 'What', why: 'Why', owner: 'Owner', impact: { improved: 'Improved', unchanged: 'No change', worse: 'Worse', pending: 'Too early to tell', unknown: 'Cannot be measured' } },
 
   /** The phone's sales flow: a lead worked in seconds, with one hand. */
   mobileSales: {

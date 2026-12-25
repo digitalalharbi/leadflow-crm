@@ -1,0 +1,90 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Campaign;
+use App\Models\Lead;
+use App\Models\RecommendedAction;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+/**
+ * Recommendation to action to effect for a campaign that buys leads nobody qualifies: flagged on its own numbers against
+ * the workspace's, proposed through the shared recommended-action contract (a sensitive action, approved by a person),
+ * and measured before and since once it was carried out. Isolation: another workspace's action on the same campaign
+ * reference, and its leads, never reach the first workspace's advice.
+ */
+class CampaignAdviceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function leads(array $t, Campaign $c, int $n, string $status, int $daysAgo = 1): void
+    {
+        $this->asTenant($t['tenant'], function () use ($c, $n, $status, $daysAgo) {
+            foreach (range(1, $n) as $i) {
+                $lead = Lead::create(['full_name' => 'عميل', 'phone_normalized' => '+9665516'.self::uniqueDigits(5), 'status' => $status, 'platform' => $c->platform]);
+                DB::table('leads')->where('id', $lead->id)->update(['campaign_ref_id' => $c->id, 'created_at' => now()->subDays($daysAgo)]);
+            }
+        });
+    }
+
+    public function test_a_noisy_campaign_is_advised_proposed_approved_carried_out_and_measured_and_another_workspace_is_not_in_it(): void
+    {
+        $t = $this->provisionTenant('Advice Co');
+        [$noisy, $good] = $this->asTenant($t['tenant'], fn () => [
+            Campaign::create(['platform' => 'snapchat', 'external_id' => 'n1', 'name' => 'مزعجة', 'origin' => Campaign::ORIGIN_SYNC, 'status' => 'active']),
+            Campaign::create(['platform' => 'tiktok', 'external_id' => 'g1', 'name' => 'جيدة', 'origin' => Campaign::ORIGIN_SYNC, 'status' => 'active']),
+        ]);
+        $this->leads($t, $noisy, 11, 'new');
+        $this->leads($t, $noisy, 1, 'qualified');
+        $this->leads($t, $good, 2, 'new');
+        $this->leads($t, $good, 8, 'qualified');
+
+        $other = $this->provisionTenant('Else Advice Co');
+        $this->asTenant($other['tenant'], fn () => RecommendedAction::create([
+            'signal_kind' => 'recommendation', 'signal_ref' => $noisy->uuid, 'reason' => 'x', 'action' => 'pause_campaign', 'sensitive' => true,
+            'metric' => 'wrong_fit', 'status' => 'executed', 'executed_at' => now()->subDay(),
+        ]));
+
+        $advice = fn () => collect($this->actingAs($t['admin'])->getJson('/api/v1/campaigns/advice?days=30')->assertOk()->json('data.advice'));
+
+        // Only the noisy one is flagged, and the other workspace's executed action on the same reference is not seen.
+        $rows = $advice();
+        $this->assertCount(1, $rows);
+        $this->assertSame($noisy->uuid, $rows[0]['campaign']['id']);
+        $this->assertSame('advice', $rows[0]['state']);
+        $this->assertSame('pause_campaign', $rows[0]['action']);
+        $this->assertEquals(8.3, $rows[0]['what']['rate']);
+        $this->assertNull($rows[0]['recommended']);
+
+        // A person proposes it through the contract; it waits, with who proposed it.
+        $id = $this->actingAs($t['admin'])->postJson('/api/v1/recommended-actions', [
+            'signal_kind' => 'recommendation', 'signal_ref' => $noisy->uuid, 'reason' => 'نسبة التأهيل أقل من نصف المتوسط', 'action' => 'pause_campaign', 'metric' => 'wrong_fit',
+        ])->assertCreated()->json('data.action.id');
+        $this->assertSame('waiting', $advice()[0]['state']);
+        $this->assertSame('proposed', $advice()[0]['recommended']['status']);
+
+        $this->actingAs($t['admin'])->postJson("/api/v1/recommended-actions/{$id}/approve")->assertOk();
+        $this->actingAs($t['admin'])->postJson("/api/v1/recommended-actions/{$id}/execute")->assertOk();
+        $this->asTenant($t['tenant'], fn () => RecommendedAction::query()->where('uuid', $id)->update(['executed_at' => now()->subHours(2)]));
+        $this->leads($t, $noisy, 2, 'qualified', 0);
+
+        // Done, and measured against its own history: twelve before at 8.3% qualified, none of them lost to the other workspace.
+        $done = $advice()[0];
+        $this->assertSame('done', $done['state']);
+        $this->assertSame(12, $done['impact']['before']['leads']);
+        $this->assertEquals(8.3, $done['impact']['before']['rate']);
+        $this->assertSame(2, $done['impact']['after']['leads']);
+        $this->assertEquals(100.0, $done['impact']['after']['rate']);
+    }
+
+    public function test_a_campaign_without_enough_leads_is_never_advised(): void
+    {
+        $t = $this->provisionTenant('Quiet Advice Co');
+        $c = $this->asTenant($t['tenant'], fn () => Campaign::create(['platform' => 'meta', 'external_id' => 'q1', 'name' => 'قليلة', 'origin' => Campaign::ORIGIN_SYNC, 'status' => 'active']));
+        $this->leads($t, $c, 5, 'new');
+
+        $this->assertSame([], $this->actingAs($t['admin'])->getJson('/api/v1/campaigns/advice?days=30')->assertOk()->json('data.advice'));
+    }
+}

@@ -6,6 +6,7 @@ use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Analytics\SourceAttribution;
 use App\Domain\Campaigns\AdPlatform;
 use App\Domain\Campaigns\AdPlatformRegistry;
+use App\Domain\Campaigns\CampaignAdvice;
 use App\Domain\Campaigns\CampaignMetrics;
 use App\Domain\Campaigns\CampaignOperations;
 use App\Domain\Campaigns\CampaignQuality;
@@ -36,6 +37,17 @@ use Illuminate\Validation\Rule;
 class CampaignController extends Controller
 {
     public function __construct(private TenantContext $context) {}
+
+    /** Campaigns that buy leads nobody qualifies, the pause worth proposing, who decides it and what came of it. */
+    public function advice(Request $request)
+    {
+        $this->authorize('export', Lead::class);
+
+        [$from, $to] = $this->window($request);
+        $rows = (new CampaignMetrics($request->user(), $from, $to))->rows();
+
+        return ApiResponse::success(['advice' => (new CampaignAdvice)->for($rows)]);
+    }
 
     public function index(Request $request)
     {

@@ -79,8 +79,22 @@ export interface CampaignTotals {
   spend_by_currency?: Record<string, number> | null
 }
 
+/** A campaign read off the leads' own campaign name: no ad account behind it, so no spend. */
+export interface DerivedCampaign {
+  name: string
+  platform: string
+  leads: number
+  qualified: number
+  interested: number
+  visit: number
+  reservation: number
+  won: number
+}
+
 export interface CampaignsData {
   campaigns: CampaignRow[]
+  /** Only when no campaign is synced: the campaigns named by the incoming leads. */
+  derived?: DerivedCampaign[]
   totals: CampaignTotals
   currency: string
   from: string

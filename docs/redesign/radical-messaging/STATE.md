@@ -18,3 +18,8 @@ Branch family: `feat/radical2-messaging*`. Status words per CLAUDE.md; nothing h
 ## How to take screenshots here
 System chromium: `/usr/bin/google-chrome` with `--no-sandbox --disable-dev-shm-usage --disable-gpu`, playwright-core `executablePath`;
 own DB, `php artisan serve --port 87xx`, `VITE_PROXY_TARGET=... npx vite --port 58xx`; one viewport per browser launch (the machine is short of memory).
+
+## Update
+- Slice 2 open as PR #624 (head f582b116): inbox split, context panel, send-state chips, BoardCard migration.
+- Not started: slice 3 (WhatsApp centre, template library view, WhatsApp funnel), slice 4 (email performance board, mailbox status, approval-gated campaign builder), slice 5 (notifications centre).
+- /tmp/heavy.lock was held by a leaked vite child of another lane's links_shots.sh, so queued jobs never started; one job ran unlocked while load was ~0.

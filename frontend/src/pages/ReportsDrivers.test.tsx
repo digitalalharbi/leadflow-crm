@@ -21,6 +21,7 @@ describe('conversion drivers on one ring and ranked board', () => {
 
   it('switches between speed and score inside one component', async () => {
     renderWithProviders(<ReportsPage />)
+    fireEvent.click(screen.getByTestId('group-performance'))
     fireEvent.click(screen.getByTestId('tab-drivers'))
     const board = await screen.findByTestId('drivers-board')
     expect(board.querySelector('[data-testid="drivers-ranked"]')).not.toBeNull()

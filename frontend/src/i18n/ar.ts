@@ -861,6 +861,7 @@ export default {
     none: 'ما فيه نتيجة',
   },
   automation: {
+    ctr: { activity: 'نشاط القواعد', funnel: 'المسار', view: 'العرض', all: 'الكل', ok: 'شغّالة', attention: 'تحتاج انتباه', off: 'متوقفة', ready: 'جاهزة' },
     failureFix: 'افتح الإصلاح',
     failureSteps: 'عرض الخطوات',
     slow: 'الاستجابة بطيئة. أعد المحاولة.',
@@ -3213,6 +3214,7 @@ export default {
     col: { name: 'الاسم', platform: 'المنصة', spend: 'الصرف', leads: 'عملاء', qualified: 'مؤهلون', cpql: 'تكلفة المؤهل', roas: 'العائد', ctr: 'نسبة النقر', fatigue: 'الإرهاق', won: 'صفقات' },
   },
   creatives: {
+    verdict: { noSignal: 'بدون قياس', fatigue: 'تعب {{value}}٪', replace: 'بدّله', keep: 'خله شغّال' },
     title: 'الإعلانات',
     kind: { copy: 'نص جديد', hook: 'افتتاحية', variation: 'نسخة بديلة' },
     flagged: 'يحتوي كلمات ممنوعة: {{words}}',
@@ -3362,7 +3364,9 @@ export default {
   },
 
   projects: {
+    open: 'فتح',
     summary: {
+      rate: 'النسبة',
       leads: 'العملاء',
       qualified: 'مؤهَّلون',
       appointments: 'مواعيد',
@@ -3463,7 +3467,7 @@ export default {
       response_fast: 'أول تواصل سريع: الوسيط {{median}} دقيقة وهدفكم {{target}}.',
       biggest_leak: 'أكبر تسرّب بين «{{from}}» و«{{to}}»: يضيع {{lost}}٪ من العملاء.',
     },
-    tabs: { overview: 'نظرة عامة', marketing: 'تسويق + مبيعات', quality: 'جودة المبيعات', weekly: 'التقارير الأسبوعية', campaigns: 'الحملات', platforms: 'المنصات', team: 'فريق المبيعات', lost: 'أسباب الفقد', drivers: 'عوامل الإغلاق', intel: 'ذكاء المبيعات', real_estate: 'العقار', decision: 'مؤشرات القرار', share: 'مشاركة مباشرة' },
+    groups: { summary: 'الملخص', performance: 'الأداء', sources: 'المصادر والحملات', sales: 'المبيعات والجودة' }, tabs: { overview: 'نظرة عامة', marketing: 'تسويق + مبيعات', quality: 'جودة المبيعات', weekly: 'التقارير الأسبوعية', campaigns: 'الحملات', platforms: 'المنصات', team: 'فريق المبيعات', lost: 'أسباب الفقد', drivers: 'عوامل الإغلاق', intel: 'ذكاء المبيعات', real_estate: 'العقار', decision: 'مؤشرات القرار', share: 'مشاركة مباشرة' },
     teamHint: 'قياسات لكل مسؤول — وليست ترتيبًا للأشخاص',
     lostHint: 'أكبر سبب أولًا — هذا هو ما يجب معالجته',
     noLost: 'ما فيه فرص خاسرة في هذه الفترة',
@@ -5188,6 +5192,23 @@ export default {
     perMonth: '{{price}} / شهر',
   },
   platformAdmin: {
+    svc: { health: { title: 'صحة المنصات', live: 'حي', sandbox: 'تجريبي', lastSync: 'آخر مزامنة', class: { sign_in: 'تسجيل الدخول منتهي في {{count}} ربط', rate: 'حد الطلبات في {{count}} ربط', network: 'انقطاع اتصال في {{count}} ربط', other: 'خطأ غير مصنف في {{count}} ربط' }, platform: { meta: 'ميتا', tiktok: 'تيك توك', snapchat: 'سناب شات', google_ads: 'قوقل', linkedin: 'لينكدإن', x: 'إكس' } }, 
+      noCheck: 'ما انفحص بعد',       ready: 'جاهزة', blocked: 'محجوبة', degraded: 'متعثرة', workspaces: 'مساحات مربوطة', lastFailure: 'آخر فشل', fix: 'افتح وأصلح',
+      adsWhat: '{{connected}} مساحة مربوطة، {{trouble}} تحتاج انتباه', adsNeed: '{{missing}} تنتظر المفاتيح، {{review}} تنتظر موافقة المنصة', adsTrouble: '{{count}} مساحة تعيد الربط',
+      aiWhat: '{{calls}} طلب هذا الشهر في {{workspaces}} مساحة', mailWhat: 'إشعارات النظام', missingKeys: 'ناقص {{count}} مفتاح',
+      queuesWhat: '{{failed}} فشل خلال ٢٤ ساعة', queuesNeed: 'راجع الطوابير',
+      names: { ads: 'تطبيقات الإعلانات', ai: 'الذكاء الاصطناعي', mail: 'بريد النظام', whatsapp: 'واتساب', queues: 'الطوابير', database: 'قاعدة البيانات', redis: 'الذاكرة', horizon: 'عامل الطوابير', backups: 'النسخ الاحتياطي', logs: 'السجلات', error_tracking: 'تتبع الأخطاء' },
+    },
+    usage: {
+      aiState: { open: 'مفتوح', closed: 'مغلق', missing: 'بلا مفتاح' }, calls: 'طلبات', tokens: 'رموز', cap: 'سقف المنصة', capNone: 'بلا سقف', quota: 'حصة الباقة', quotaEdit: 'عدّل الحصص',
+      plan: 'الباقة', perMonth: 'طلب بالشهر', confirm: 'تأكيد', confirmBody: 'الحصة تسري فورًا على كل شركات هذه الباقة وتُسجَّل في السجل.', pickPlan: 'اختر الباقة', setCap: 'السقف الشهري', saved: 'تم الحفظ',
+      reason: { platform_closed: 'الخدمة مغلقة', plan_no_quota: 'الباقة بلا حصة', plan_quota_reached: 'خلّصت الحصة', platform_cap_reached: 'وصل سقف المنصة' }, meters: { seats: 'مقاعد', projects: 'مشاريع', leads_per_month: 'عملاء بالشهر', storage_mb: 'تخزين' },
+      over: 'تجاوز', near: 'قرّب', unlimited: 'بلا حد',
+    },
+    plansBoard: { seats: 'المقاعد', companies: 'الشركات', stepBasics: 'الأساسيات', stepLimits: 'الحدود', stepFeatures: 'المزايا', stepConfirm: 'تأكيد', affects: 'يؤثر على {{count}} شركة', affectsNone: 'ما فيه شركة عليها', priceChange: 'السعر من {{from}} إلى {{to}}', seatChange: 'المقاعد من {{from}} إلى {{to}}', offeredAgain: 'ترجع تنعرض', retiring: 'توقف عن العرض (الشركات الحالية ما تتأثر)', noChange: 'بدون تغيير يمس الشركات', audited: 'يتسجل في سجل التدقيق' },
+    accessRole: 'الدور', accessOff: 'الخدمة مقفلة من المالك', accessOpen: 'تفتحها {{count}} أدوار', accessNone: 'ما فيه دور يفتحها',
+    mfaDoneNext: 'الدخول يطلب الرمز',
+    audit2: { all: 'الكل', period: 'الفترة', d1: '٢٤ ساعة', d7: '٧ أيام', d30: '٣٠ يوم', d90: '٩٠ يوم', search: 'ابحث بالإجراء أو الشركة', kind: 'النوع', before: 'قبل', after: 'بعد', none: 'ما فيه سجلات بهذي الشروط', kinds: { subscription: 'الاشتراكات', platform: 'الإعدادات', impersonation: 'الدعم', tenant: 'الشركات', plan: 'الباقات', invoice: 'الفواتير', owner: 'الملكية' } },
     leads30Short: 'عملاء ٣٠ يوم', setPrices: 'حدّد الأسعار', usageOver: 'تجاوز الحد', usageNear: 'قرّب من الحد', openCompany: 'افتح الشركة',
     wsla: {
       title: 'عيّنات WSLA', parser: 'المحلل', noParser: 'ما فيه محلل', hasParser: 'مسجّل', keep: 'تُحفظ {{hours}} ساعة', waiting: 'ردود تنتظر إسناد', empty: 'ما وصل شيء بعد', purge: 'امسح العيّنات', purged: 'تم المسح', quarantined: 'معزولة', parsed: 'مفهومة', tip: 'عيّنات مصفّاة: الشكل بس، بدون أسماء ولا أرقام ولا نصوص. تُرسل لدعم WSLA لبناء المحلل.', capabilities: 'وش يقدر يسوي', limits: 'الحدود', timeout: 'المهلة', perLead: 'للعميل بالدقيقة', fromConsole: 'من اللوحة', workspaces: 'المساحات', connected: 'متصلة', error: 'فيها خطأ', idle: 'غير مفعّلة', caps: { text: 'نص', template: 'قالب', document: 'ملف', window_enforced: 'نافذة 24 ساعة', template_only_outside_window: 'قالب خارج النافذة', inbound_webhook: 'استقبال', signed_webhook: 'توقيع الويب هوك', delivery_receipts: 'حالة التسليم', referral_attribution: 'إسناد الإعلان' }, state: { yes: 'نعم', no: 'لا', conditional: 'بشرط' },
@@ -5202,6 +5223,7 @@ export default {
     ownerSetupNote: 'يصل المالكَ رابطٌ على بريده ليختار كلمة مروره بنفسه، صالح لسبعة أيام.',
     apps: {
       title: "التطبيقات والربط",
+      open: "افتح",
       keys: "المفاتيح",
       addresses: "العناوين اللي تعطيها للمنصة",
       addressesHint: "الصقها في التطبيق عند المزوّد. تتبع العنوان اللي يشتغل عليه النظام.",
@@ -5373,8 +5395,8 @@ export default {
         outlook_secret_save: "انسخ قيمة السر فورًا والصقها هنا",
       },
     },
-    sections: { apps: 'التطبيقات والربط', companies: 'الشركات', business: 'الأعمال', plans: 'الباقات', support: 'جلسات الدعم', audit: 'سجل المنصة', security: 'الأمان', settings: 'الإعدادات', queues: 'الطوابير' },
-    settings: { test: 'اختبار', keysComplete: 'المفاتيح مكتملة', keysMissing: 'ينقص {{n}}', check: { accepted: 'قبلتها المنصة', rejected: 'رفضتها المنصة', incomplete: 'مفاتيح ناقصة', unchecked: 'ما تُختبر من هنا', unreachable: 'المنصة ما ردّت' }, callbacks: 'عناوين العودة', callbacksHint: 'انسخها في تطبيقك داخل المنصة، ثم احفظ معرّف التطبيق وسرّه هنا. بعدها تربط كل شركة حسابها بالموافقة.', copy: 'نسخ', title: 'الإعدادات', saved: 'تم حفظ الإعدادات', console: 'من اللوحة', server: 'من الخادم', unset: 'غير مضبوط', secretSet: 'مضبوط', on: 'مفعّل', off: 'متوقف', toServer: 'إرجاع للخادم', save: 'حفظ التغييرات', discard: 'تراجع', secretPh: 'اكتب قيمة جديدة للتغيير', groups: { wsla: 'واتساب WSLA', marketing: 'التسويق', mail: 'البريد', mailbox: 'جيميل وأوتلوك', bounce: 'الارتدادات', meta: 'ميتا', tiktok: 'تيك توك', snapchat: 'سناب شات', linkedin: 'لينكدإن', x: 'إكس', google: 'قوقل', ai: 'الذكاء', outcome_feedback: 'تغذية المبيعات' }, opt: { submitted: 'قدّمنا الطلب', approved: 'معتمد', admin: 'مدير المساحة', locked: 'موقوف' }, keys: { wsla_base_url: 'عنوان WSLA', wsla_timeout: 'مهلة الطلب (ثانية)', wsla_messages_per_lead_per_minute: 'رسائل العميل بالدقيقة', wsla_review_status: 'اعتماد WSLA', wsla_token_policy: 'إدخال التوكن', mailbox_google_client_id: 'جيميل: معرّف العميل', mailbox_google_client_secret: 'جيميل: سر العميل', mailbox_microsoft_client_id: 'أوتلوك: معرّف التطبيق', mailbox_microsoft_client_secret: 'أوتلوك: سر التطبيق', mailbox_microsoft_tenant: 'أوتلوك: الدليل', marketing_workspace: 'مساحة التسويق (المعرّف)', mail_from_address: 'بريد المرسل', mail_from_name: 'اسم المرسل', mail_reply_to: 'بريد الرد', mail_smtp_host: 'خادم SMTP', mail_smtp_port: 'منفذ SMTP', mail_smtp_username: 'مستخدم SMTP', mail_smtp_password: 'كلمة مرور SMTP', bounce_enabled: 'قراءة الارتدادات', bounce_host: 'خادم IMAP', bounce_port: 'منفذ IMAP', bounce_username: 'مستخدم IMAP', bounce_password: 'كلمة مرور IMAP', meta_app_id: 'معرّف التطبيق', meta_app_secret: 'سر التطبيق', meta_verify_token: 'رمز التحقق', tiktok_app_id: 'معرّف التطبيق', tiktok_app_secret: 'سر التطبيق', x_consumer_key: 'مفتاح التطبيق', x_consumer_secret: 'سر التطبيق', x_review_status: 'مراجعة وصول Ads API', snapchat_client_id: 'معرّف العميل', snapchat_client_secret: 'سر العميل', linkedin_client_id: 'معرّف العميل', linkedin_client_secret: 'سر العميل', linkedin_lead_sync: 'اعتماد مزامنة العملاء', google_ads_client_id: 'إعلانات: معرّف العميل', google_ads_client_secret: 'إعلانات: سر العميل', google_ads_developer_token: 'إعلانات: رمز المطوّر', google_sheets_client_id: 'جداول: معرّف العميل', google_sheets_client_secret: 'جداول: سر العميل', google_sheets_picker_api_key: 'جداول: مفتاح المحدّد', google_sheets_project_number: 'جداول: رقم المشروع', outcome_feedback_meta: 'إرسال إلى ميتا', outcome_feedback_google_ads: 'إرسال إلى إعلانات قوقل', outcome_feedback_tiktok: 'إرسال إلى تيك توك', outcome_feedback_snapchat: 'إرسال إلى سناب شات', outcome_feedback_linkedin: 'إرسال إلى لينكدإن', outcome_feedback_x: 'إرسال إلى إكس', ai_anthropic_key: 'مفتاح Anthropic', ai_enabled: 'فتح خدمة الذكاء', ai_plan_quotas: 'الطلبات لكل باقة، JSON مثل {"growth":300}', ai_monthly_call_cap: 'طلبات الشهر لكل المساحات' } },
+    sections: { services: 'جاهزية الخدمات', usage: 'الاستهلاك', apps: 'التطبيقات والربط', companies: 'الشركات', business: 'الأعمال', plans: 'الباقات', support: 'جلسات الدعم', audit: 'سجل المنصة', security: 'الأمان', settings: 'الإعدادات', queues: 'الطوابير' },
+    settings: { confirmTitle: 'تأكيد التغييرات', test: 'اختبار', keysComplete: 'المفاتيح مكتملة', keysMissing: 'ينقص {{n}}', check: { accepted: 'قبلتها المنصة', rejected: 'رفضتها المنصة', incomplete: 'مفاتيح ناقصة', unchecked: 'ما تُختبر من هنا', unreachable: 'المنصة ما ردّت' }, callbacks: 'عناوين العودة', callbacksHint: 'انسخها في تطبيقك داخل المنصة، ثم احفظ معرّف التطبيق وسرّه هنا. بعدها تربط كل شركة حسابها بالموافقة.', copy: 'نسخ', title: 'الإعدادات', saved: 'تم حفظ الإعدادات', console: 'من اللوحة', server: 'من الخادم', unset: 'غير مضبوط', secretSet: 'مضبوط', on: 'مفعّل', off: 'متوقف', toServer: 'إرجاع للخادم', save: 'حفظ التغييرات', discard: 'تراجع', secretPh: 'اكتب قيمة جديدة للتغيير', groups: { wsla: 'واتساب WSLA', marketing: 'التسويق', mail: 'البريد', mailbox: 'جيميل وأوتلوك', bounce: 'الارتدادات', meta: 'ميتا', tiktok: 'تيك توك', snapchat: 'سناب شات', linkedin: 'لينكدإن', x: 'إكس', google: 'قوقل', ai: 'الذكاء', outcome_feedback: 'تغذية المبيعات' }, opt: { submitted: 'قدّمنا الطلب', approved: 'معتمد', admin: 'مدير المساحة', locked: 'موقوف' }, keys: { wsla_base_url: 'عنوان WSLA', wsla_timeout: 'مهلة الطلب (ثانية)', wsla_messages_per_lead_per_minute: 'رسائل العميل بالدقيقة', wsla_review_status: 'اعتماد WSLA', wsla_token_policy: 'إدخال التوكن', mailbox_google_client_id: 'جيميل: معرّف العميل', mailbox_google_client_secret: 'جيميل: سر العميل', mailbox_microsoft_client_id: 'أوتلوك: معرّف التطبيق', mailbox_microsoft_client_secret: 'أوتلوك: سر التطبيق', mailbox_microsoft_tenant: 'أوتلوك: الدليل', marketing_workspace: 'مساحة التسويق (المعرّف)', mail_from_address: 'بريد المرسل', mail_from_name: 'اسم المرسل', mail_reply_to: 'بريد الرد', mail_smtp_host: 'خادم SMTP', mail_smtp_port: 'منفذ SMTP', mail_smtp_username: 'مستخدم SMTP', mail_smtp_password: 'كلمة مرور SMTP', bounce_enabled: 'قراءة الارتدادات', bounce_host: 'خادم IMAP', bounce_port: 'منفذ IMAP', bounce_username: 'مستخدم IMAP', bounce_password: 'كلمة مرور IMAP', meta_app_id: 'معرّف التطبيق', meta_app_secret: 'سر التطبيق', meta_verify_token: 'رمز التحقق', tiktok_app_id: 'معرّف التطبيق', tiktok_app_secret: 'سر التطبيق', x_consumer_key: 'مفتاح التطبيق', x_consumer_secret: 'سر التطبيق', x_review_status: 'مراجعة وصول Ads API', snapchat_client_id: 'معرّف العميل', snapchat_client_secret: 'سر العميل', linkedin_client_id: 'معرّف العميل', linkedin_client_secret: 'سر العميل', linkedin_lead_sync: 'اعتماد مزامنة العملاء', google_ads_client_id: 'إعلانات: معرّف العميل', google_ads_client_secret: 'إعلانات: سر العميل', google_ads_developer_token: 'إعلانات: رمز المطوّر', google_sheets_client_id: 'جداول: معرّف العميل', google_sheets_client_secret: 'جداول: سر العميل', google_sheets_picker_api_key: 'جداول: مفتاح المحدّد', google_sheets_project_number: 'جداول: رقم المشروع', outcome_feedback_meta: 'إرسال إلى ميتا', outcome_feedback_google_ads: 'إرسال إلى إعلانات قوقل', outcome_feedback_tiktok: 'إرسال إلى تيك توك', outcome_feedback_snapchat: 'إرسال إلى سناب شات', outcome_feedback_linkedin: 'إرسال إلى لينكدإن', outcome_feedback_x: 'إرسال إلى إكس', ai_anthropic_key: 'مفتاح Anthropic', ai_enabled: 'فتح خدمة الذكاء', ai_plan_quotas: 'الطلبات لكل باقة، JSON مثل {"growth":300}', ai_monthly_call_cap: 'طلبات الشهر لكل المساحات' } },
     loginTitle: 'دخول إدارة المنصة',
     loginHint: 'خاص بإدارة المنصة. موظفو الشركات يدخلون من صفحة الدخول العادية.',
     code: 'رمز التحقق',

@@ -97,10 +97,31 @@ class PlatformController extends Controller
         });
     }
 
+    /**
+     * The platform's own trail, filterable: by company, by the kind of action (the word before the first dot), by
+     * period and by a search over the action or the company's name. `facets` counts each kind inside the chosen
+     * period and company, so the chips on the screen show how many rows pressing them would keep.
+     */
     public function audit(Request $request)
     {
-        $rows = PlatformAuditLog::with(['actor:id,name,email', 'tenant:id,uuid,name'])
+        $request->validate([
+            'days' => ['nullable', 'integer', 'in:1,7,30,90'],
+            'group' => ['nullable', 'string', 'max:40', 'regex:/^[a-z_]+$/'],
+            'q' => ['nullable', 'string', 'max:80'],
+        ]);
+
+        $base = PlatformAuditLog::query()
             ->when($request->filled('tenant'), fn ($q) => $q->whereHas('tenant', fn ($t) => $t->where('uuid', $request->input('tenant'))))
+            ->when($request->filled('days'), fn ($q) => $q->where('created_at', '>=', now()->subDays((int) $request->input('days'))))
+            ->when($request->filled('q'), function ($q) use ($request) {
+                $term = '%'.str_replace(['%', '_'], ['\\%', '\\_'], (string) $request->input('q')).'%';
+                $q->where(fn ($w) => $w->where('action', 'ilike', $term)->orWhereHas('tenant', fn ($t) => $t->where('name', 'ilike', $term)));
+            });
+
+        $facets = (clone $base)->selectRaw("split_part(action, '.', 1) as kind, count(*) as total")->groupBy('kind')->orderByDesc('total')->pluck('total', 'kind');
+
+        $rows = (clone $base)->with(['actor:id,name,email', 'tenant:id,uuid,name'])
+            ->when($request->filled('group'), fn ($q) => $q->where('action', 'like', $request->input('group').'.%'))
             ->when($request->filled('action'), fn ($q) => $q->where('action', 'like', $request->input('action').'%'))
             ->latest('id')
             ->paginate(min((int) $request->input('per_page', 50), 100));
@@ -117,7 +138,7 @@ class PlatformController extends Controller
                 'ip' => $r->ip,
                 'created_at' => $r->created_at?->toIso8601String(),
             ]),
-            'meta' => ['current_page' => $rows->currentPage(), 'last_page' => $rows->lastPage(), 'total' => $rows->total()],
+            'meta' => ['current_page' => $rows->currentPage(), 'last_page' => $rows->lastPage(), 'total' => $rows->total(), 'facets' => $facets],
             'message' => null,
             'errors' => null,
         ]);

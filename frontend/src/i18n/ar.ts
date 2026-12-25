@@ -144,7 +144,6 @@ export default {
     administration: 'الإدارة',
     section: { sales: 'البيع', marketing: 'مصادر التسويق', business: 'المنشأة' }, expand: 'إظهار الأسماء', collapse: 'طي القائمة',
     appearance: { label: 'المظهر', light: 'نهاري', dark: 'ليلي', system: 'تلقائي' },
-  density: { label: 'الكثافة', compact: 'مدمج', comfortable: 'مريح' },
     access: 'الصلاحيات',
     menu: 'القائمة',
     primary: 'التنقل الرئيسي',
@@ -4327,6 +4326,7 @@ export default {
   units: { seconds: 'ثانية', minutes: 'دقيقة', hours: 'ساعة', days: 'يوم' },
 
   appearance: { label: 'المظهر', system: 'حسب الجهاز', light: 'فاتح', dark: 'داكن' },
+  density: { label: 'الكثافة', compact: 'مدمج', comfortable: 'مريح' },
 
   /** The phone's sales flow: a lead worked in seconds, with one hand. */
   mobileSales: {

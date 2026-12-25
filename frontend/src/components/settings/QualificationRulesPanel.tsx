@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Eye, Play, X } from 'lucide-react'
+import { Eye, ListChecks, Play, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, CardBody, CardHeader, Input, PendingBlock } from '@/components/ui'
+import { BoardCard, BoardGrid, Button, Card, CardBody, CardHeader, Input, PendingBlock } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
 import {
   fetchProjectQualificationRules, runQualificationRules, saveQualificationRules,
@@ -98,15 +98,23 @@ export function QualificationRulesPanel() {
           />
         </div>
 
-        <ul className="grid gap-2 md:grid-cols-2">
+        <BoardGrid as="ul" fill min="20rem">
           {ORDER.map((key) => {
-            const c = data.criteria[key]
+            // A rules record from before a criterion existed has no entry for it: it reads as switched off, never as a crash.
+            const c = data.criteria?.[key] ?? { enabled: false, mode: 'optional' as const, params: {} }
             const state = stateOf(c)
 
             return (
-              <li key={key} className={cn('min-w-0 space-y-2 rounded-xl border border-[var(--color-line)] p-3', !c.enabled && 'opacity-70')} data-testid={`qrule-${key}`} data-state={state}>
-                <div className="flex min-w-0 items-center justify-between gap-2">
-                  <p className="min-w-0 truncate text-[0.9375rem] font-semibold" title={t(`qualify.criteria.${key}.hint`)}>{t(`qualify.criteria.${key}.name`)}</p>
+              <BoardCard
+                key={key}
+                as="li"
+                testId={`qrule-${key}`}
+                attrs={{ 'data-state': state }}
+                tone={c.enabled ? (c.mode === 'required' ? 'brand' : 'good') : 'neutral'}
+                icon={ListChecks}
+                className={!c.enabled ? 'opacity-70' : undefined}
+                title={t(`qualify.criteria.${key}.name`)}
+                badge={
                   <OptionChips
                     label={t(`qualify.criteria.${key}.name`)}
                     testId={`qrule-${key}-state`}
@@ -114,7 +122,9 @@ export function QualificationRulesPanel() {
                     options={[{ key: 'off', label: t('qualify.rules.off') }, { key: 'optional', label: t('qualify.rules.optional') }, { key: 'required', label: t('qualify.rules.required') }]}
                     onChange={(k) => pick(key, k)}
                   />
-                </div>
+                }
+                foot={c.enabled && ['responded_within', 'budget', 'form_answers', 'source', 'city'].includes(key) ? (
+                  <div className="w-full space-y-2">
 
                 {c.enabled && key === 'responded_within' && (
                   <OptionChips label={t('qualify.rules.minutes')} testId="qrule-minutes" value={String(c.params.minutes ?? 60)} onChange={(k) => setParams(key, { minutes: Number(k) })}
@@ -168,10 +178,12 @@ export function QualificationRulesPanel() {
                     />
                   </div>
                 )}
-              </li>
+                  </div>
+                ) : undefined}
+              />
             )
           })}
-        </ul>
+        </BoardGrid>
 
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[0.9375rem] font-semibold">{t('qualify.rules.minMatches')}</span>

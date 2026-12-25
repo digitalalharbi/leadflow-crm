@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Ad;
+use App\Models\AdSet;
 use App\Models\Campaign;
 use App\Models\Lead;
 use App\Models\RecommendedAction;
@@ -19,12 +21,12 @@ class CampaignAdviceTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function leads(array $t, Campaign $c, int $n, string $status, int $daysAgo = 1): void
+    private function leads(array $t, Campaign $c, int $n, string $status, int $daysAgo = 1, ?Ad $ad = null): void
     {
-        $this->asTenant($t['tenant'], function () use ($c, $n, $status, $daysAgo) {
+        $this->asTenant($t['tenant'], function () use ($c, $n, $status, $daysAgo, $ad) {
             foreach (range(1, $n) as $i) {
                 $lead = Lead::create(['full_name' => 'عميل', 'phone_normalized' => '+9665516'.self::uniqueDigits(5), 'status' => $status, 'platform' => $c->platform]);
-                DB::table('leads')->where('id', $lead->id)->update(['campaign_ref_id' => $c->id, 'created_at' => now()->subDays($daysAgo)]);
+                DB::table('leads')->where('id', $lead->id)->update(['campaign_ref_id' => $c->id, 'ad_ref_id' => $ad?->id, 'created_at' => now()->subDays($daysAgo)]);
             }
         });
     }
@@ -36,10 +38,20 @@ class CampaignAdviceTest extends TestCase
             Campaign::create(['platform' => 'snapchat', 'external_id' => 'n1', 'name' => 'مزعجة', 'origin' => Campaign::ORIGIN_SYNC, 'status' => 'active']),
             Campaign::create(['platform' => 'tiktok', 'external_id' => 'g1', 'name' => 'جيدة', 'origin' => Campaign::ORIGIN_SYNC, 'status' => 'active']),
         ]);
-        $this->leads($t, $noisy, 11, 'new');
-        $this->leads($t, $noisy, 1, 'qualified');
-        $this->leads($t, $good, 2, 'new');
-        $this->leads($t, $good, 8, 'qualified');
+        $ad = $this->asTenant($t['tenant'], function () use ($noisy) {
+            $set = AdSet::create(['campaign_id' => $noisy->id, 'external_id' => 'ns1', 'name' => 'م']);
+
+            return Ad::create(['campaign_id' => $noisy->id, 'ad_set_id' => $set->id, 'external_id' => 'na1', 'name' => 'إعلان مزعج', 'status' => 'active']);
+        });
+        $this->leads($t, $noisy, 11, 'new', 1, $ad);
+        $this->leads($t, $noisy, 1, 'qualified', 1, $ad);
+        $goodAd = $this->asTenant($t['tenant'], function () use ($good) {
+            $set = AdSet::create(['campaign_id' => $good->id, 'external_id' => 'gs1', 'name' => 'م']);
+
+            return Ad::create(['campaign_id' => $good->id, 'ad_set_id' => $set->id, 'external_id' => 'ga1', 'name' => 'إعلان جيد', 'status' => 'active']);
+        });
+        $this->leads($t, $good, 2, 'new', 1, $goodAd);
+        $this->leads($t, $good, 8, 'qualified', 1, $goodAd);
 
         $other = $this->provisionTenant('Else Advice Co');
         $this->asTenant($other['tenant'], fn () => RecommendedAction::create([
@@ -49,10 +61,18 @@ class CampaignAdviceTest extends TestCase
 
         $advice = fn () => collect($this->actingAs($t['admin'])->getJson('/api/v1/campaigns/advice?days=30')->assertOk()->json('data.advice'));
 
-        // Only the noisy one is flagged, and the other workspace's executed action on the same reference is not seen.
-        $rows = $advice();
+        // The noisy campaign, its source and its ad are flagged, each on its own level's base; the good ones are not, and the
+        // other workspace's executed action on the same reference is not seen.
+        $all = $advice();
+        $this->assertEqualsCanonicalizing(['campaign', 'source', 'ad'], $all->pluck('level')->all());
+        $this->assertSame('review_source', $all->firstWhere('level', 'source')['action']);
+        $this->assertSame('snapchat', $all->firstWhere('level', 'source')['subject']['id']);
+        $this->assertSame($ad->uuid, $all->firstWhere('level', 'ad')['subject']['id']);
+        $this->assertSame('advice', $all->firstWhere('level', 'source')['state']);
+        $campaignOnly = fn () => $advice()->where('level', 'campaign')->values();
+        $rows = $campaignOnly();
         $this->assertCount(1, $rows);
-        $this->assertSame($noisy->uuid, $rows[0]['campaign']['id']);
+        $this->assertSame($noisy->uuid, $rows[0]['subject']['id']);
         $this->assertSame('advice', $rows[0]['state']);
         $this->assertSame('pause_campaign', $rows[0]['action']);
         $this->assertEquals(8.3, $rows[0]['what']['rate']);
@@ -62,8 +82,8 @@ class CampaignAdviceTest extends TestCase
         $id = $this->actingAs($t['admin'])->postJson('/api/v1/recommended-actions', [
             'signal_kind' => 'recommendation', 'signal_ref' => $noisy->uuid, 'reason' => 'نسبة التأهيل أقل من نصف المتوسط', 'action' => 'pause_campaign', 'metric' => 'wrong_fit',
         ])->assertCreated()->json('data.action.id');
-        $this->assertSame('waiting', $advice()[0]['state']);
-        $this->assertSame('proposed', $advice()[0]['recommended']['status']);
+        $this->assertSame('waiting', $campaignOnly()[0]['state']);
+        $this->assertSame('proposed', $campaignOnly()[0]['recommended']['status']);
 
         $this->actingAs($t['admin'])->postJson("/api/v1/recommended-actions/{$id}/approve")->assertOk();
         $this->actingAs($t['admin'])->postJson("/api/v1/recommended-actions/{$id}/execute")->assertOk();
@@ -71,7 +91,7 @@ class CampaignAdviceTest extends TestCase
         $this->leads($t, $noisy, 2, 'qualified', 0);
 
         // Done, and measured against its own history: twelve before at 8.3% qualified, none of them lost to the other workspace.
-        $done = $advice()[0];
+        $done = $campaignOnly()[0];
         $this->assertSame('done', $done['state']);
         $this->assertSame(12, $done['impact']['before']['leads']);
         $this->assertEquals(8.3, $done['impact']['before']['rate']);

@@ -12,6 +12,7 @@ use App\Domain\Campaigns\CampaignOperations;
 use App\Domain\Campaigns\CampaignQuality;
 use App\Domain\Campaigns\CampaignRevenue;
 use App\Domain\Campaigns\CampaignSyncer;
+use App\Domain\Campaigns\CreativePerformance;
 use App\Domain\Campaigns\PlatformVerification;
 use App\Domain\Campaigns\QualityBreakdown;
 use App\Domain\Campaigns\SelfApproval;
@@ -45,8 +46,10 @@ class CampaignController extends Controller
 
         [$from, $to] = $this->window($request);
         $rows = (new CampaignMetrics($request->user(), $from, $to))->rows();
+        $sources = SourceAttribution::between($request->user(), $from, $to)['rows'];
+        $ads = app(CreativePerformance::class)->rows(max(1, (int) $from->diffInDays($to) + 1));
 
-        return ApiResponse::success(['advice' => (new CampaignAdvice)->for($rows)]);
+        return ApiResponse::success(['advice' => (new CampaignAdvice)->for($rows, $sources, $ads)]);
     }
 
     public function index(Request $request)

@@ -5,10 +5,12 @@ export interface AdviceSide { leads: number; qualified: number; rate: number | n
 
 /** One campaign that buys leads nobody qualifies: what happened, why, the action, who decides it, what came of it. */
 export interface AdviceRow {
-  campaign: { id: string; name: string; platform: string }
+  level: 'campaign' | 'source' | 'ad'
+  /** The campaign's uuid, the source's family or the ad's uuid: what the recommended action's signal points at. */
+  subject: { id: string; name: string; platform: string | null }
   what: { leads: number; qualified: number; rate: number | null; base: number | null }
   why: 'low_quality'
-  action: 'pause_campaign'
+  action: 'pause_campaign' | 'review_source'
   metric: string
   recommended: { id: string; status: 'proposed' | 'approved' | 'executed'; proposed_by: string | null; decided_by: string | null; executed_by: string | null; baseline: number | null; after: number | null } | null
   state: 'advice' | 'waiting' | 'done'
@@ -22,17 +24,18 @@ export function useCampaignAdvice(range: { date_from?: string; date_to?: string 
   })
 }
 
-/** The steps of the shared contract: propose, approve, carry out. Each one only records; the pause itself is made on the campaign. */
+/** The one step this list owns: proposing. Approving, carrying out and measuring are the shared list's, so a decision has one home. */
 export function useAdviceStep() {
   const queryClient = useQueryClient()
   const done = () => queryClient.invalidateQueries({ queryKey: ['campaign-advice'] })
 
   return {
     propose: useMutation({
-      mutationFn: (v: { campaignId: string; reason: string; metric: string }) => apiPost('/recommended-actions', { signal_kind: 'recommendation', signal_ref: v.campaignId, reason: v.reason, action: 'pause_campaign', metric: v.metric }),
-      onSuccess: done,
+      mutationFn: (v: { ref: string; action: string; reason: string; metric: string }) => apiPost('/recommended-actions', { signal_kind: 'recommendation', signal_ref: v.ref, reason: v.reason, action: v.action, metric: v.metric }),
+      onSuccess: () => {
+        void done()
+        void queryClient.invalidateQueries({ queryKey: ['recommended-actions'] })
+      },
     }),
-    approve: useMutation({ mutationFn: (id: string) => apiPost(`/recommended-actions/${id}/approve`), onSuccess: done }),
-    execute: useMutation({ mutationFn: (id: string) => apiPost(`/recommended-actions/${id}/execute`), onSuccess: done }),
   }
 }

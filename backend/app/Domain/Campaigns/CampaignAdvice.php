@@ -29,54 +29,66 @@ class CampaignAdvice
     public const METRIC = 'wrong_fit';
 
     /**
-     * @param  list<array<string, mixed>>  $rows  the campaign rows of the period (CampaignMetrics::rows)
+     * @param  list<array<string, mixed>>  $campaigns  the campaign rows of the period (CampaignMetrics::rows)
+     * @param  list<array<string, mixed>>  $sources  the source rows (SourceAttribution), each with its `family`
+     * @param  list<array<string, mixed>>  $ads  the ad rows (CreativePerformance::rows)
      * @return list<array<string, mixed>>
      */
-    public function for(array $rows): array
+    public function for(array $campaigns, array $sources = [], array $ads = []): array
     {
-        $leads = array_sum(array_column($rows, 'leads'));
-        $qualified = array_sum(array_column($rows, 'qualified'));
-        $base = $leads > 0 ? $qualified / $leads : null;
-        $ids = array_column($rows, 'id');
+        // Each level is judged against its own workspace-wide base, never against another level's.
+        $levels = [
+            'campaign' => ['rows' => $campaigns, 'ref' => fn ($r) => $r['id'], 'action' => 'pause_campaign', 'live' => fn ($r) => $r['status'] === 'active'],
+            'source' => ['rows' => array_values(array_filter($sources, fn ($r) => ($r['family'] ?? 'unknown') !== 'unknown')), 'ref' => fn ($r) => $r['family'], 'action' => 'review_source', 'live' => fn () => true],
+            'ad' => ['rows' => $ads, 'ref' => fn ($r) => $r['id'], 'action' => 'review_source', 'live' => fn ($r) => $r['status'] === 'active'],
+        ];
 
-        // The latest live action per campaign (a dismissed one is no longer a decision, so the advice returns).
+        // The latest live action per signal (a dismissed one is no longer a decision, so the advice returns).
+        $refs = collect($levels)->flatMap(fn ($l) => array_map($l['ref'], $l['rows']))->unique()->values();
         $actions = RecommendedAction::query()
-            ->where('signal_kind', 'recommendation')->where('action', 'pause_campaign')->where('status', '!=', RecommendedAction::DISMISSED)
-            ->whereIn('signal_ref', $ids)->latest('id')->get()->unique('signal_ref')->keyBy('signal_ref');
+            ->where('signal_kind', 'recommendation')->whereIn('action', ['pause_campaign', 'review_source'])->where('status', '!=', RecommendedAction::DISMISSED)
+            ->whereIn('signal_ref', $refs)->latest('id')->get()->unique(fn ($a) => $a->action.'|'.$a->signal_ref)->keyBy(fn ($a) => $a->action.'|'.$a->signal_ref);
 
         $names = User::query()->whereIn('id', $actions->flatMap(fn ($a) => [$a->proposed_by_user_id, $a->decided_by, $a->executed_by])->filter()->unique())->pluck('name', 'id');
-        $impact = $this->impact($actions->filter(fn ($a) => $a->status === RecommendedAction::EXECUTED && $a->executed_at));
+        $impact = $this->impact($actions->filter(fn ($a) => $a->action === 'pause_campaign' && $a->status === RecommendedAction::EXECUTED && $a->executed_at));
 
         $out = [];
 
-        foreach ($rows as $r) {
-            $a = $actions->get($r['id']);
-            $rate = $r['leads'] > 0 ? $r['qualified'] / $r['leads'] : null;
-            $noisy = $base !== null && $rate !== null && $r['leads'] >= self::MIN_LEADS && $rate < $base / 2 && $r['status'] === 'active';
-            $done = $a && $a->status === RecommendedAction::EXECUTED;
+        foreach ($levels as $level => $spec) {
+            $leads = array_sum(array_column($spec['rows'], 'leads'));
+            $base = $leads > 0 ? array_sum(array_column($spec['rows'], 'qualified')) / $leads : null;
 
-            if (! $noisy && ! $done) {
-                continue;
+            foreach ($spec['rows'] as $r) {
+                $ref = ($spec['ref'])($r);
+                $a = $actions->get($spec['action'].'|'.$ref);
+                $rate = $r['leads'] > 0 ? $r['qualified'] / $r['leads'] : null;
+                $noisy = $base !== null && $rate !== null && $r['leads'] >= self::MIN_LEADS && $rate < $base / 2 && ($spec['live'])($r);
+                $done = $a && $a->status === RecommendedAction::EXECUTED;
+
+                if (! $noisy && ! $done) {
+                    continue;
+                }
+
+                $out[] = [
+                    'level' => $level,
+                    'subject' => ['id' => $ref, 'name' => $r['name'] ?? $r['source'] ?? $ref, 'platform' => $r['platform'] ?? $r['family'] ?? null],
+                    'what' => ['leads' => $r['leads'], 'qualified' => $r['qualified'], 'rate' => $rate === null ? null : round($rate * 100, 1), 'base' => $base === null ? null : round($base * 100, 1)],
+                    'why' => 'low_quality',
+                    'action' => $spec['action'],
+                    'metric' => self::METRIC,
+                    'recommended' => $a ? [
+                        'id' => $a->uuid,
+                        'status' => $a->status,
+                        'proposed_by' => $names[$a->proposed_by_user_id] ?? null,
+                        'decided_by' => $names[$a->decided_by] ?? null,
+                        'executed_by' => $names[$a->executed_by] ?? null,
+                        'baseline' => $a->baseline,
+                        'after' => $a->after,
+                    ] : null,
+                    'state' => $done ? 'done' : ($a ? 'waiting' : 'advice'),
+                    'impact' => $impact[$a?->id] ?? null,
+                ];
             }
-
-            $out[] = [
-                'campaign' => ['id' => $r['id'], 'name' => $r['name'], 'platform' => $r['platform']],
-                'what' => ['leads' => $r['leads'], 'qualified' => $r['qualified'], 'rate' => $rate === null ? null : round($rate * 100, 1), 'base' => $base === null ? null : round($base * 100, 1)],
-                'why' => 'low_quality',
-                'action' => 'pause_campaign',
-                'metric' => self::METRIC,
-                'recommended' => $a ? [
-                    'id' => $a->uuid,
-                    'status' => $a->status,
-                    'proposed_by' => $names[$a->proposed_by_user_id] ?? null,
-                    'decided_by' => $names[$a->decided_by] ?? null,
-                    'executed_by' => $names[$a->executed_by] ?? null,
-                    'baseline' => $a->baseline,
-                    'after' => $a->after,
-                ] : null,
-                'state' => $done ? 'done' : ($a ? 'waiting' : 'advice'),
-                'impact' => $impact[$a?->id] ?? null,
-            ];
         }
 
         return $out;

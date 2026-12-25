@@ -1,9 +1,59 @@
 {
-  "/automation": { "pr": "#595 merged", "beforeAfter": "docs/redesign/automation-settings/before-automation-*.png / after-automation-*.png (390, 1440)", "interaction": "AutomationBoard.test.tsx (drill, change pills, chart chips, period)", "viewports": "390 و1440، فيض أفقي 0", "gaps": "محرر القاعدة بخطوات (#615)؛ لم تُشغَّل e2e محليًا" },
-  "/automation#history": { "pr": "#611 open", "beforeAfter": "docs/redesign/automation-settings/before-history-*.png / after-history-*.png (390, 1440)", "interaction": "ActionHistory.test.tsx (runStages، البطاقات، أزرار القرار)", "viewports": "390 و1440، فيض أفقي 0", "gaps": "بيانات اللقطات صفوف محلية للتجربة فقط" },
-  "/users": { "pr": "#608 open", "beforeAfter": "docs/redesign/automation-settings/before-users-*.png / after-users-*.png (390, 1440)", "interaction": "TeamBoard.test.tsx (الدعوات)", "viewports": "390 و1440، فيض أفقي 0", "gaps": "لا لقطة لنموذج المستخدم (Sheet) نفسه" },
-  "/settings/profile": { "pr": "#612 open", "beforeAfter": "docs/redesign/automation-settings/before-profile-*.png / after-profile-*.png (390, 1440)", "interaction": "ProfileHero.test.tsx", "viewports": "390 و1440، فيض أفقي 0", "gaps": "بطاقات التنبيهات والأمان لم تُعد بناءها" },
-  "/connect/authorize": { "pr": "#613 open", "interaction": "ConnectAssistant.test.tsx", "gaps": "لا لقطات قبل/بعد: تحتاج عميل OAuth حقيقيًا" },
-  "/agents": { "pr": "#616 open", "interaction": "agents.spec.ts معرّفاتها محفوظة (لم تُشغَّل محليًا)", "gaps": "لا لقطات قبل/بعد بعد" },
-  "/access#roles": { "pr": "#618 open", "interaction": "RoleCard.test.tsx", "gaps": "لا لقطات قبل/بعد بعد" }
+  "/automation": {
+    "pr": "#595 merged",
+    "beforeAfter": "docs/redesign/automation-settings/before-automation-*.png / after-automation-*.png (390, 1440)",
+    "interaction": "AutomationBoard.test.tsx (drill, change pills, chart chips, period)",
+    "viewports": "390 و1440، فيض أفقي 0",
+    "gaps": "محرر القاعدة بخطوات (#615)؛ لم تُشغَّل e2e محليًا"
+  },
+  "/automation#history": {
+    "pr": "#611 open",
+    "beforeAfter": "docs/redesign/automation-settings/before-history-*.png / after-history-*.png (390, 1440)",
+    "interaction": "ActionHistory.test.tsx (runStages، البطاقات، أزرار القرار)",
+    "viewports": "390 و1440، فيض أفقي 0",
+    "gaps": "بيانات اللقطات صفوف محلية للتجربة فقط"
+  },
+  "/users": {
+    "pr": "#608 open",
+    "beforeAfter": "docs/redesign/automation-settings/before-users-*.png / after-users-*.png (390, 1440)",
+    "interaction": "TeamBoard.test.tsx (الدعوات)",
+    "viewports": "390 و1440، فيض أفقي 0",
+    "gaps": "لا لقطة لنموذج المستخدم (Sheet) نفسه"
+  },
+  "/settings/profile": {
+    "pr": "#612 open",
+    "beforeAfter": "docs/redesign/automation-settings/before-profile-*.png / after-profile-*.png (390, 1440)",
+    "interaction": "ProfileHero.test.tsx",
+    "viewports": "390 و1440، فيض أفقي 0",
+    "gaps": "بطاقات التنبيهات والأمان لم تُعد بناءها"
+  },
+  "/connect/authorize": {
+    "pr": "#613 open",
+    "interaction": "ConnectAssistant.test.tsx",
+    "gaps": "لا لقطات قبل/بعد: تحتاج عميل OAuth حقيقيًا"
+  },
+  "/agents": {
+    "pr": "#616 open",
+    "interaction": "agents.spec.ts معرّفاتها محفوظة (لم تُشغَّل محليًا)",
+    "gaps": "لا لقطات قبل/بعد بعد"
+  },
+  "/access#roles": {
+    "pr": "#618 open",
+    "interaction": "RoleCard.test.tsx",
+    "gaps": "لا لقطات قبل/بعد بعد"
+  },
+  "/login": {
+    "pr": "#641 open",
+    "beforeAfter": "لا لقطات لهذه الشريحة",
+    "interaction": "Login.test.tsx (اختيار مساحة العمل بشارة الدور)",
+    "viewports": "لم يُمسح",
+    "gaps": "الصفحة على AuthShell المشترك؛ خطوة اختيار المساحة فقط أُعيد بناؤها"
+  },
+  "/l/:token": {
+    "pr": "—",
+    "beforeAfter": "—",
+    "interaction": "LeadPage.test.tsx",
+    "viewports": "—",
+    "gaps": "مستقلة عن المكتبة عمدًا: صفحة هبوط بعلامة المستأجر وتصميمه (designVars)، لا تُوحَّد بصريًا مع التطبيق"
+  }
 }

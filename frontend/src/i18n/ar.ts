@@ -3320,6 +3320,7 @@ export default {
     col: { name: 'الاسم', platform: 'المنصة', spend: 'الصرف', leads: 'عملاء', qualified: 'مؤهلون', cpql: 'تكلفة المؤهل', roas: 'العائد', ctr: 'نسبة النقر', fatigue: 'الإرهاق', won: 'صفقات' },
   },
   creatives: {
+    more: 'المزيد',
     verdict: { noSignal: 'بدون قياس', fatigue: 'تعب {{value}}٪', replace: 'بدّله', keep: 'خله شغّال' },
     title: 'الإعلانات',
     kind: { copy: 'نص جديد', hook: 'افتتاحية', variation: 'نسخة بديلة' },

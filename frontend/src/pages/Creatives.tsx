@@ -154,7 +154,7 @@ function CreativeCard({ row, onDrafts, onAsk }: { row: CreativeRow; onDrafts: ()
         <div className="border-t border-[var(--color-line)] pt-1.5" data-testid="creative-actions">
           <div className="flex items-center gap-1">
             <ActionIcon icon={MessageSquareQuote} label={t('creatives.kind.copy')} onClick={onDrafts} testId="act-copy" badge={row.drafts} />
-            <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} aria-label={t('common.more')} title={t('common.more')} data-testid="creative-more"
+            <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} aria-label={t('creatives.more')} title={t('creatives.more')} data-testid="creative-more"
               className="ms-auto grid size-8 place-items-center rounded-full text-[var(--color-ink-muted)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]">
               <Ellipsis className="size-4" aria-hidden />
             </button>

@@ -18,8 +18,12 @@ Status words: IMPLEMENTED_NOT_VERIFIED unless a check is named. Nothing here is 
 | Content and site report views | `content` (ads) and `site` (links) sections in the registry, live link, saved report, draft preview and internal tabs; money figures server-side only; tenant isolation test | this slice |
 | Per-component sources | `options.platforms` per component, chips in the Share tab, narrowed on the server | this slice |
 
+| Sales funnel view | `sales_funnel` section: FunnelBoard stages + ranked lost reasons from one cohort; tab "قمع المبيعات" under Sales; live link, saved report, preview; `reasons` figure selectable, server drops reasons and cost when not chosen (`ReportSalesFunnelTest`, incl. company B) | this slice |
+| Figure selection per component | each component's `metrics` are its columns/figures; `loss_reasons` now has `count`/`share`, narrowed on the server | this slice |
+| Funnels on the shared board | PipelineHero, manager view, RevenuePanel, AutomationBoard use `FunnelBoard`; `pipeline.spec.ts` reads `data-count` on `funnel-stage-*` | this slice |
+| 320px header | shell header overflowed 1px at 320 on every page; fixed in `Topbar.tsx` | this slice |
+
 ## Not done
-- Sales funnel as its own view: it already exists as the `funnel`, `sales_intel`, `sales_breakdown` and `loss_reasons` sections; no separate view was built.
-- Per-component column selection (figures and sources exist).
-- Before/after screenshots at 320, 768, dark and LTR: NOT taken. The local Vite server was OOM-killed twice (shared machine, load above 9) and the saved PNGs were connection-error pages, so they were deleted, not committed. Status: IMPLEMENTED_NOT_VERIFIED visually.
-- No Playwright spec was run locally; the develop E2E run for #604 was cancelled by a newer push, so the edited specs await the run on the current develop head.
+- Screenshots: after-* for the sales funnel tab, /campaigns and /pipeline at 320, 390 (light and dark), 768, 1440 and 1440 LTR, all with no page-level horizontal scroll. /creatives and content/site have none: the e2e fixture has no ads or tracking links, so those boards show their empty state; no before-shots.
+- Columns per table: the figures per component are the columns; no separate per-column order/visibility beyond that.
+- Playwright was not run locally. The develop E2E run 51698410412 (head f4e9c3fb) was still running when this was written; the pipeline.spec.ts edit is unverified.

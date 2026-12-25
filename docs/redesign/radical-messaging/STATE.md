@@ -50,3 +50,8 @@ own DB, `php artisan serve --port 87xx`, `VITE_PROXY_TARGET=... npx vite --port 
 - A campaign cannot outlive a hard-deleted template (cascade); a deactivated one shows its name and the campaign list shows a dash when the relation is null.
 - Matrix rows for /inbox, /emails, /notifications filled (`matrix-evidence.json`, regenerated `MATRIX.md`).
 - Not done: real workspace read-only look, WebKit run, e2e locally; nothing LIVE_VERIFIED.
+
+## Update 6
+- `tab-{light,dark}-emails-tab-{studio,campaigns,library,gallery,log}-{320,390}.png` (full page, Arabic). Measured: overflow 0, no target under 24px, no ellipsis without a title (the template chips in the studio now carry the title on the button).
+- Email log: counts that did not arrive show a dash (were 0), rows with no subject/name/address show dashes; `EmailLog.test.tsx`.
+- `RenderBoundary.test.tsx` also proves the menu stays alive when a page throws and the next page is not trapped.

@@ -9,6 +9,7 @@ import { spanOf } from '@/components/inbox/SlaClock'
 import { fetchCentre, type CentreCard, type CentreCardKey, type CentreTone } from '@/features/communications'
 import { SendRules } from '@/components/communications/SendRules'
 import { cn } from '@/lib/cn'
+import { FailureReason, FIX_LINK } from '@/components/messaging/FailureReason'
 
 const ICON: Record<CentreCardKey, LucideIcon> = {
   waiting: InboxIcon, unassigned: UserRoundX, approvals: FileCheck2, placing: ShieldQuestion, failed: CircleSlash,
@@ -78,11 +79,20 @@ function AskCard({ card }: { card: CentreCard }) {
       icon={ICON[card.key]}
       tone={tone}
       figure={<span data-testid={`centre-count-${card.key}`}>{card.count ?? '—'}</span>}
-      what={<span data-testid={`centre-happened-${card.key}`}>{happened(card)}</span>}
+      what={(
+        <span className="flex min-w-0 flex-col gap-1.5">
+          <span data-testid={`centre-happened-${card.key}`}>{happened(card)}</span>
+          {(card.slices?.length ?? 0) > 0 && (
+            <span className="flex flex-wrap gap-1" data-testid={`centre-slices-${card.key}`}>
+              {card.slices?.map((s) => <FailureReason key={s.group} {...s} plain />)}
+            </span>
+          )}
+        </span>
+      )}
       decision={<span data-testid={`centre-required-${card.key}`}>{card.required ? t(`centre.required.${card.required.code}`) : '—'}</span>}
       decisionIcon={Send}
       foot={(
-        <Link to={card.to} className="pressable inline-flex h-8 items-center rounded-full px-3 text-white" style={{ background: TONE_COLOR[tone] }} data-testid={`centre-open-${card.key}`}>
+        <Link to={(card.slices?.[0] && FIX_LINK[card.slices[0].group]) || card.to} className="pressable inline-flex h-8 items-center rounded-full px-3 text-white" style={{ background: TONE_COLOR[tone] }} data-testid={`centre-open-${card.key}`}>
           {t(`centre.open.${card.key}`)}
         </Link>
       )}

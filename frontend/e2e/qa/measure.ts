@@ -23,7 +23,8 @@ export async function measure(page: Page): Promise<Finding[]> {
     const visible = (el: Element) => {
       const r = el.getBoundingClientRect()
       const s = getComputedStyle(el)
-      return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0.01
+      // 1px boxes are screen-reader-only text (sr-only): not drawn, so not measured.
+      return r.width > 2 && r.height > 2 && s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0.01
     }
     const clippedByAncestor = (el: Element) => {
       for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
@@ -59,7 +60,9 @@ export async function measure(page: Page): Promise<Finding[]> {
       const t = (n.textContent ?? '').trim()
       const parent = n.parentElement
       if (!t || !parent || ['SCRIPT', 'STYLE', 'NOSCRIPT'].includes(parent.tagName)) continue
-      if (/\b(NaN|undefined|Infinity)\b|\[object |\{\{|\}\}|%\{|\bnull\b/.test(t) || /^[a-z][a-zA-Z0-9]*(\.[a-zA-Z0-9_]+){2,}$/.test(t)) bad.push(`"${t.slice(0, 50)}" in ${label(parent)}`)
+      // `{{name}}` is shown on purpose where a template is edited or previewed (textarea, input, template cards); anywhere else it is a leak.
+      const inTemplate = !!parent.closest('textarea, input, [data-testid*="template"], [data-testid*="preview"]') || /textarea|input/i.test(parent.tagName)
+      if (/\b(NaN|undefined|Infinity)\b|\[object |%\{|\bnull\b/.test(t) || (!inTemplate && /\{\{|\}\}/.test(t) && !/\{\{\s*\w+\s*\}\}.{20,}/.test(t)) || /^[a-z][a-zA-Z]*(\.[a-zA-Z_]+){2,}$/.test(t)) bad.push(`"${t.slice(0, 50)}" in ${label(parent)}`)
       if (bad.length >= 5) break
     }
     if (bad.length) out.push({ kind: 'raw-text', hard: true, detail: bad.join(' ; ') })

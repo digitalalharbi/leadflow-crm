@@ -1633,6 +1633,7 @@ export default {
     costPerLead: '{{value}} per lead',
   },
   dashboard: {
+    awaitingFirst: 'Awaiting first contact',
     tabs: { today: 'Today', performance: 'Performance', health: 'Health' },
     filters: 'Filters',
     greeting: 'Welcome{{name}}',

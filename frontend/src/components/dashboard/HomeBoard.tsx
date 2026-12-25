@@ -8,7 +8,8 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Gate } from '@/components/access/Gate'
-import { Skeleton } from '@/components/ui'
+import { sees } from '@/lib/permissions'
+import { MetricStrip, Skeleton, type MetricItem } from '@/components/ui'
 import { ChartDataTable, LeadFlowChart, FLOW_SERIES, type FlowSeries, platformColor } from '@/components/charts'
 import { MiniTrend } from '@/components/charts/MiniTrend'
 import {
@@ -310,52 +311,27 @@ function Tiles({ data, revenue, windowHint }: { data: DashboardData; revenue: nu
     tiles.push({ key: 'revenue', label: t('manager.kpi.revenue'), icon: Coins, value: revenue, shown: formatMoneyCompact(revenue, 'SAR', i18n.language), to: '/reports', testId: 'kpi-revenue', gate: 'dashboard.kpi.revenue', revenue: true, hint: windowHint })
   }
 
-  return (
-    <div className="flex flex-wrap gap-3" data-testid="kpi-row">
-      {tiles.map((tile) => {
-        const Icon = tile.icon
-        const card = (
-          <Link
-            key={tile.key}
-            to={tile.to}
-            data-testid={tile.testId}
-            title={tile.hint}
-            className={cn(
-              'pressable flex h-full min-w-0 flex-col justify-between gap-1.5 rounded-[var(--radius-card)] border p-3 shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-raised)]',
-              tile.urgent ? 'border-[color-mix(in_srgb,var(--color-danger)_35%,var(--color-line))] bg-[color-mix(in_srgb,var(--color-danger)_7%,var(--color-surface))]' : 'border-[var(--color-line)] bg-[var(--color-surface)]',
-              tile.revenue && 'border-t-[3px] border-t-[var(--accent)]',
-            )}
-          >
-            <span className="flex min-w-0 items-center gap-2">
-              <span className={cn('grid size-7 shrink-0 place-items-center rounded-full', tile.urgent ? 'bg-[color-mix(in_srgb,var(--color-danger)_14%,transparent)] text-[var(--color-danger)]' : 'bg-[var(--brand-soft)] text-[var(--brand-text)]')} aria-hidden>
-                <Icon className="size-4" />
-              </span>
-              <span className="min-w-0 truncate text-[0.875rem] text-[var(--color-ink-muted)]" title={tile.label}>{tile.label}</span>
-            </span>
-            <span className="flex min-w-0 items-end justify-between gap-2">
-              <span
-                className={cn('block min-w-0 truncate text-[1.625rem] font-bold leading-tight tabular-nums', tile.urgent && 'text-[var(--color-danger)]')}
-                data-testid={`${tile.testId}-value`}
-                title={tile.shown ?? (tile.value === null ? '—' : String(tile.value))}
-                dir="ltr"
-                style={{ textAlign: 'start' }}
-              >
-                {tile.shown ?? (tile.value === null ? '—' : formatNumber(tile.value, i18n.language))}
-              </span>
-              {tile.spark && tile.spark.length > 1 && <span className="hidden shrink-0 sm:block"><MiniTrend values={tile.spark} color="var(--brand)" /></span>}
-            </span>
-            <span className="min-h-6">{tile.change !== undefined && <ChangePill change={tile.change} />}</span>
-          </Link>
-        )
+  const attention: Tile[] = [
+    { key: 'awaiting', label: t('dashboard.awaitingFirst'), icon: UserPlus, value: data.today.awaiting_first_contact, to: '/leads?awaiting_contact=1', testId: 'kpi-awaiting', urgent: data.today.awaiting_first_contact > 0 },
+    { key: 'overdue', label: t('manager.kpi.overdue'), icon: UserPlus, value: data.today.follow_ups_overdue, to: '/follow-ups', testId: 'kpi-overdue', urgent: data.today.follow_ups_overdue > 0 },
+  ]
 
-        return (
-          <div key={tile.key} className={CELL}>
-            {tile.gate ? <Gate element={tile.gate}>{card}</Gate> : card}
-          </div>
-        )
-      })}
-    </div>
-  )
+  const items: MetricItem[] = [...tiles, ...attention]
+    .filter((tile) => !tile.gate || sees(user, tile.gate))
+    .map((tile) => ({
+      key: tile.key,
+      label: tile.label,
+      value: tile.shown ?? (tile.value === null ? null : formatNumber(tile.value, i18n.language)),
+      tone: tile.urgent ? 'bad' : 'neutral',
+      href: tile.to,
+      hint: tile.hint,
+      testId: tile.testId,
+      valueTestId: `${tile.testId}-value`,
+      extra: tile.change !== undefined ? <ChangePill change={tile.change} /> : undefined,
+    }))
+
+  // One frame, one line: the figures the day starts from. A figure leads to the list it counts.
+  return <MetricStrip items={items} testId="kpi-row" />
 }
 
 /* ---------------------------------------------------------- response gauge */

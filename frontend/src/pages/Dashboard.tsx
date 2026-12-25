@@ -99,15 +99,8 @@ export function DashboardPage() {
       <PageHeader
         title={user?.name ? t('dashboard.welcomeBack') : t('dashboard.title')}
         titleMuted={user?.name ? user.name.split(' ')[0] : undefined}
-        actions={
-          <div className="flex flex-wrap gap-2">
-            <DateRangeBar from={period.from} to={period.to} onChange={setPeriod} testId="range-filter" />
-
-          </div>
-        }
-      />
-
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2" data-testid="dashboard-toolbar">
+        filters={
+          <div className="flex min-w-0 flex-wrap items-center gap-2" data-testid="dashboard-toolbar">
         <Tabs<HomeTab>
           testId="home-tabs"
           value={tab}
@@ -138,7 +131,10 @@ export function DashboardPage() {
             )}
           </button>
         )}
-      </div>
+          </div>
+        }
+        actions={<DateRangeBar from={period.from} to={period.to} onChange={setPeriod} testId="range-filter" />}
+      />
 
       {(filtersOpen || projectId || assignedTo) && ((data?.filters.projects.length ?? 0) > 0 || (data?.filters.users.length ?? 0) > 0) && (
         <div className="mb-3 flex flex-col gap-1.5 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-2.5" data-testid="dashboard-filters">

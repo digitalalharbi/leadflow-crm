@@ -22,6 +22,7 @@ export function PageHeader({
   titleMuted,
   subtitle,
   actions,
+  filters,
   inline = false,
 }: {
   title: string
@@ -29,6 +30,8 @@ export function PageHeader({
   titleMuted?: string
   subtitle?: string
   actions?: ReactNode
+  /** Tabs and filter chips, in the same row as the title and the primary action (one header, not three bands). */
+  filters?: ReactNode
   /** The subtitle sits beside the title instead of under it: a screen that has to fit a laptop without scrolling. */
   inline?: boolean
 }) {
@@ -37,7 +40,7 @@ export function PageHeader({
   const header = (
     // A div, not a <header>: this lands beside the shell's own banner, and two
     // banner landmarks on one page is two answers to "where is the site header".
-    <div className="flex flex-wrap items-center justify-between gap-3 px-1 lg:px-2" data-testid="page-header">
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-1 lg:px-2" data-testid="page-header">
       <div className={inline ? 'flex min-w-0 flex-wrap items-baseline gap-x-3' : 'min-w-0'}>
         {/*
           `t-page-title` rather than a size plus `tracking-tight`: the class is
@@ -54,6 +57,7 @@ export function PageHeader({
           </p>
         )}
       </div>
+      {filters && <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 lg:justify-center" data-testid="page-filters">{filters}</div>}
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   )

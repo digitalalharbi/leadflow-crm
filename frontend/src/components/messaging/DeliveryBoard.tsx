@@ -97,7 +97,7 @@ function ChannelCard({ channel, data, days }: { channel: 'whatsapp' | 'email'; d
         ) : (
           <ul className="space-y-1.5">
             {steps.map(({ key, value }) => (
-              <li key={key} className="grid grid-cols-[5.5rem_minmax(0,1fr)_3rem] items-center gap-2 text-[0.875rem]" title={value === null ? t('messaging.noSignal') : undefined}>
+              <li key={key} className="grid grid-cols-[5.5rem_minmax(0,1fr)_3rem] items-center gap-2 text-[0.875rem]" title={value === null ? (key === 'replied' && data.replies_blocker ? t(`messaging.repliesBlocker.${data.replies_blocker}`) : t('messaging.noSignal')) : undefined}>
                 <span className="truncate text-[var(--color-ink-muted)]">{t(`messaging.metric.${key}`)}</span>
                 <span className="h-2 overflow-hidden rounded-full bg-[var(--color-chrome-fill)]">
                   {value !== null && <span className="block h-full rounded-full bg-[var(--brand)]" style={{ width: `${Math.min(100, (value / data.total) * 100)}%` }} />}

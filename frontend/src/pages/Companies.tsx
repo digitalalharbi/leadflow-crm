@@ -16,8 +16,9 @@ import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { formatNumber } from '@/lib/format'
 import {
-  Button, Card, Drawer, EmptyState, ErrorState, Input, PageHeader, Skeleton, Textarea,
+  BoardCard, BoardGrid, Button, Card, CardBody, Drawer, EmptyState, ErrorState, Input, MetricPill, PageHeader, Skeleton, Textarea,
 } from '@/components/ui'
+import { RankedRingBoard, type RankedRow } from '@/components/boards'
 import { cn } from '@/lib/cn'
 import { Hint } from '@/components/boards/Hint'
 
@@ -160,7 +161,34 @@ export function CompaniesPage() {
           />
         </Card>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="company-grid">
+        <>
+        {companies.length > 1 && (
+          <Card className="mb-3" data-testid="companies-board">
+            <CardBody>
+              {/* The holding side by side: one ring and ranked list; the chips choose the measure. */}
+              <RankedRingBoard
+                testId="companies-ranking"
+                initialMetric="open"
+                rows={companies.map((c): RankedRow => {
+                  const m = metrics.get(c.id)
+                  return {
+                    key: c.id,
+                    label: c.name,
+                    color: c.color ?? 'var(--brand)',
+                    values: { open: m?.open ?? 0, hot: m?.hot ?? 0, won: m?.won ?? 0, rate: m?.conversion_rate ?? null },
+                  }
+                })}
+                metrics={[
+                  { key: 'open', label: t('company.open'), format: (v) => formatNumber(v) },
+                  { key: 'hot', label: t('company.hot'), format: (v) => formatNumber(v) },
+                  { key: 'won', label: t('company.won'), format: (v) => formatNumber(v) },
+                  { key: 'rate', label: t('company.conversion'), format: (v) => `${formatNumber(v)}%`, additive: false },
+                ]}
+              />
+            </CardBody>
+          </Card>
+        )}
+        <BoardGrid min="20rem" testId="company-grid">
           {companies.map((company) => (
             <CompanyCard
               key={company.id}
@@ -171,7 +199,8 @@ export function CompaniesPage() {
               onEdit={() => openEdit(company)}
             />
           ))}
-        </div>
+        </BoardGrid>
+        </>
       )}
 
       <Drawer
@@ -301,94 +330,45 @@ function CompanyCard({
   onEdit: () => void
 }) {
   const { t } = useTranslation()
-  const color = company.color ?? 'var(--brand)'
+  const hot = metrics?.hot ?? 0
+  const rate = metrics?.conversion_rate ?? null
 
   return (
-    <Card className="relative overflow-hidden" data-testid={`company-card-${company.id}`}>
-      <div
-        aria-hidden
-        className="absolute inset-x-0 top-0 h-1.5"
-        style={{ background: color }}
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-20 opacity-[0.08]"
-        style={{ background: `linear-gradient(to bottom, ${color}, transparent)` }}
-      />
-
-      <div className="relative space-y-3 p-4 pt-5">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <h3 className="truncate text-[1rem] font-semibold">{company.name}</h3>
-            <p className="t-caption mt-0.5">
-              {t('company.projectsCount', { count: company.projects_count ?? 0 })}
-              {!company.is_active && <span className="ms-2 text-[var(--color-warning)]">{t('company.inactive')}</span>}
-            </p>
-          </div>
+    <BoardCard
+      testId={`company-card-${company.id}`}
+      title={company.name}
+      icon={Building}
+      tone={!company.is_active ? 'neutral' : hot > 0 ? 'warning' : 'success'}
+      figure={metrics ? formatNumber(metrics.open) : '—'}
+      share={rate}
+      what={
+        <div className="flex flex-wrap gap-1.5">
+          <MetricPill icon={Users2} label={t('company.open')} value={metrics ? formatNumber(metrics.open) : null} />
+          <MetricPill icon={Flame} label={t('company.hot')} tone={hot > 0 ? 'warning' : 'neutral'} value={metrics ? formatNumber(hot) : null} />
+          <MetricPill icon={Trophy} label={t('company.won')} tone={(metrics?.won ?? 0) > 0 ? 'success' : 'neutral'} value={metrics ? formatNumber(metrics.won) : null} />
+          <MetricPill label={t('company.conversion')} value={rate === null ? null : `${formatNumber(rate)}%`} />
+        </div>
+      }
+      decision={
+        <span className="block min-w-0 truncate" title={company.members?.map((m) => m.name).join('، ')}>
+          {t('company.projectsCount', { count: company.projects_count ?? 0 })}
+          {!company.is_active && <span className="ms-2">{t('company.inactive')}</span>}
+          {company.members && company.members.length > 0 && <span className="ms-2 opacity-70">{company.members.map((m) => m.name).join('، ')}</span>}
+        </span>
+      }
+      foot={
+        <>
+          <Button variant="secondary" size="sm" onClick={onEnter} data-testid={`enter-company-${company.id}`}>
+            {t('company.enter')}
+            <ArrowUpLeft className="size-3.5 rtl:rotate-0 ltr:-scale-x-100" aria-hidden />
+          </Button>
           {admin && (
             <Button size="sm" variant="ghost" onClick={onEdit} data-testid={`edit-company-${company.id}`}>
               {t('common.edit')}
             </Button>
           )}
-        </div>
-
-        <dl className="grid grid-cols-3 gap-2 text-center">
-          <Figure icon={<Users2 className="size-3.5" />} value={metrics?.open ?? 0} label={t('company.open')} />
-          <Figure icon={<Flame className="size-3.5" />} value={metrics?.hot ?? 0} label={t('company.hot')} tone="warning" />
-          <Figure icon={<Trophy className="size-3.5" />} value={metrics?.won ?? 0} label={t('company.won')} tone="success" />
-        </dl>
-
-        {/* Conversion as a bar, because it is the one number here whose size
-            is the point — and a bar is read before a figure is. */}
-        <div>
-          <div className="mb-1 flex items-center justify-between text-[0.8125rem] text-[var(--color-ink-muted)]">
-            <span>{t('company.conversion')}</span>
-            <span className="tabular-nums">{metrics?.conversion_rate == null ? '—' : `${formatNumber(metrics.conversion_rate)}%`}</span>
-          </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-[var(--color-surface-sunken)]">
-            <div
-              className="h-full rounded-full"
-              style={{ width: `${Math.min(100, metrics?.conversion_rate ?? 0)}%`, background: color }}
-            />
-          </div>
-        </div>
-
-        {company.members && company.members.length > 0 && (
-          <p className="t-caption truncate">{company.members.map((m) => m.name).join('، ')}</p>
-        )}
-
-        <Button variant="secondary" size="sm" className="w-full" onClick={onEnter} data-testid={`enter-company-${company.id}`}>
-          {t('company.enter')}
-          <ArrowUpLeft className="size-3.5 rtl:rotate-0 ltr:-scale-x-100" aria-hidden />
-        </Button>
-      </div>
-    </Card>
-  )
-}
-
-function Figure({
-  icon, value, label, tone,
-}: {
-  icon: React.ReactNode
-  value: number
-  label: string
-  tone?: 'warning' | 'success'
-}) {
-  return (
-    <div className="rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] px-2 py-1.5">
-      <dt className="flex items-center justify-center gap-1 text-[0.8125rem] text-[var(--color-ink-muted)]">
-        {icon}
-        {label}
-      </dt>
-      <dd
-        className={cn(
-          'text-[1.125rem] font-semibold leading-tight tabular-nums',
-          tone === 'warning' && value > 0 && 'text-[var(--color-warning)]',
-          tone === 'success' && value > 0 && 'text-[var(--color-success)]',
-        )}
-      >
-        {formatNumber(value)}
-      </dd>
-    </div>
+        </>
+      }
+    />
   )
 }

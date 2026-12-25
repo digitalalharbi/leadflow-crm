@@ -17,5 +17,7 @@ CH=1
 
 
 node /home/claude/wt/radical-admin/docs/redesign/radical-admin/tools/shots2.mjs http://127.0.0.1:15731
+node /tmp/radadmin_shot.mjs before http://127.0.0.1:15732 /platform/business
+node /tmp/radadmin_shot.mjs after http://127.0.0.1:15731 /platform/business
 kill $VA $VB $API 2>/dev/null
 echo SHOTS_DONE

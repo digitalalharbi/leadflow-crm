@@ -14,7 +14,7 @@ import { Link } from 'react-router-dom'
 import { formatCurrency, formatNumber } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import {
-  Badge, BoardCard, BoardGrid, Button, Card, CardBody, EmptyState, ErrorState, PageHeader,
+  Button, Card, CompactList, CompactRow, CardBody, EmptyState, ErrorState, PageHeader,
   SkeletonTable,
 } from '@/components/ui'
 import { MiniTrend } from '@/components/charts/MiniTrend'
@@ -116,9 +116,9 @@ export function ProjectsPage() {
               </div>
             </div>
             {shownProjects.length === 0 && <p className="py-6 text-center text-[var(--color-ink-subtle)]">{t('common.noResults')}</p>}
-            <BoardGrid min="20rem" className="gap-3" testId="projects-grid">
+            <CompactList testId="projects-grid">
             {shownProjects.map((project) => (
-              <ProjectCard
+              <ProjectRow
                 key={project.id}
                 project={project}
                 metrics={metricsById.get(project.id)}
@@ -127,7 +127,7 @@ export function ProjectsPage() {
                 onEdit={() => openEdit(project)}
               />
             ))}
-            </BoardGrid>
+            </CompactList>
           </div>
         )}
       </Card>
@@ -138,11 +138,11 @@ export function ProjectsPage() {
 }
 
 /**
- * One project as a board card: the head carries the name and the lead count, the left box says what is happening
- * (the conversion, drawn), the arrow leads to the right box, which says what the project needs, and the foot holds
- * the ways in. Every number opens the leads it counts.
+ * One project as one row of the portfolio list: state mark, the name (clipped, full name on hover), the company and
+ * the status, what needs someone (chips that open that exact list), the trend, and the lead count that opens the
+ * project's own lead list. The row opens the project; the count, the chips and the edit pencil are their own targets.
  */
-function ProjectCard({
+function ProjectRow({
   project, metrics, currency, canManage, onEdit,
 }: {
   project: Project
@@ -164,86 +164,50 @@ function ProjectCard({
   const rate = measured && leads > 0 ? Math.round(((metrics?.qualified ?? 0) / leads) * 100) : null
   const statusLabel = t(project.status === 'active' ? 'projects.statusActive' : project.status === 'paused' ? 'projects.statusPaused' : 'projects.statusSoldOut')
   const base = `/leads?project_id=${project.id}`
-
-  const stat = (label: string, value: number | null, to: string, testId?: string) => (
-    <Link to={to} data-testid={testId} className="flex min-h-7 items-center justify-between gap-2 rounded-md px-1 hover:bg-[var(--color-surface-sunken)]">
-      <span className="truncate text-[0.8125rem]">{label}</span>
-      <span className="tabular text-[1rem] font-bold">{value === null ? '—' : formatNumber(value, i18n.language)}</span>
-    </Link>
-  )
+  const subtitle = [project.company?.name, statusLabel, project.starting_price != null ? formatCurrency(project.starting_price, currency, i18n.language) : null, rate === null ? null : `${t('campaignQuality.qualified')} ${rate}%`].filter(Boolean).join(' · ')
 
   return (
-    <BoardCard
+    <CompactRow
       testId="project-card"
+      href={`/projects/${project.id}`}
       tone={tone}
+      mark={statusLabel}
       icon={Building2}
       title={project.name}
-      figure={
-        <Link to={base} data-testid="project-leads" className="hover:underline">
-          {measured ? formatNumber(leads, i18n.language) : '—'}
-        </Link>
-      }
-      share={rate}
-      what={
-        <span className="flex w-full min-w-0 flex-col gap-1">
-          {stat(t('campaignQuality.qualified'), measured ? (metrics?.qualified ?? 0) : null, `${base}&qualification_status=qualified`, 'project-qualified')}
-          {stat(t('campaignQuality.appointments'), measured ? (metrics?.appointments ?? 0) : null, `${base}&status[]=appointment`)}
-          {stat(t('campaignQuality.won'), measured ? (metrics?.won ?? 0) : null, `${base}&status[]=won`)}
-          {metrics?.trend && (
-            <MiniTrend values={metrics.trend} color={color} label={t('projects.trend', { count: metrics.trend.reduce((sum, n) => sum + n, 0) })} />
-          )}
-        </span>
-      }
-      decision={
-        <span className="flex min-w-0 flex-col items-start gap-1" data-testid="project-attention">
-          {priority > 0 && (
-            <AttentionChip tone="danger" icon={<Star className="size-3 fill-current" />} to={`${base}&priority=1`}>
-              {t('projects.attention.priority', { count: priority })}
-            </AttentionChip>
-          )}
-          {awaiting > 0 && (
-            <AttentionChip tone="danger" icon={<AlarmClock className="size-3" />} to={`${base}&awaiting_contact=1`}>
-              {t('projects.attention.awaiting', { count: awaiting })}
-            </AttentionChip>
-          )}
-          {hot > 0 && (
-            <AttentionChip tone="warning" icon={<Flame className="size-3" />} to={`${base}&temperature[]=hot`}>
-              {t('projects.attention.hot', { count: hot })}
-            </AttentionChip>
-          )}
-          {!(priority || awaiting || hot) && <span className="inline-flex items-center gap-1"><Check className="size-3.5" aria-hidden />{t('projects.attention.none')}</span>}
-        </span>
-      }
-      foot={
-        <>
-          <Link to={`/projects/${project.id}`} className="inline-flex items-center gap-1 text-[var(--brand)] hover:underline" data-testid="project-open">
-            {t('projects.open')}
+      subtitle={subtitle}
+      action={
+        <span className="flex items-center gap-1.5">
+          <Link to={base} data-testid="project-leads" className="min-h-7 min-w-7 rounded-md px-1.5 text-center text-[0.9375rem] font-bold tabular-nums hover:bg-[var(--color-surface-sunken)]" dir="ltr">
+            {measured ? formatNumber(leads, i18n.language) : '—'}
           </Link>
-          <Badge tone={project.status === 'active' ? 'success' : project.status === 'paused' ? 'warning' : 'neutral'}>{statusLabel}</Badge>
           {canManage && (
             <Button variant="ghost" size="icon" aria-label={t('common.edit')} onClick={onEdit}>
               <Pencil className="size-4" />
             </Button>
           )}
-          <Link to={`/projects/${project.id}`} className="hover:text-[var(--brand)]" data-testid="project-files-count">
-            {t('projects.filesCount', { count: metrics?.files ?? 0 })}
-          </Link>
-        </>
-      }
-      meta={
-        <span className="flex min-w-0 items-center gap-1.5" title={[project.company?.name, project.location, project.developer_name].filter(Boolean).join(' · ')}>
-          {project.company && (
-            <span className="inline-flex items-center gap-1 font-medium text-[var(--color-ink)]" data-testid="project-company-chip">
-              <span aria-hidden className="size-1.5 rounded-full" style={{ background: color }} />
-              {project.company.name}
-            </span>
-          )}
-          {project.starting_price != null && (
-            <span className="tabular" dir="ltr">{formatCurrency(project.starting_price, currency, i18n.language)}</span>
-          )}
         </span>
       }
-    />
+    >
+      <span className="flex min-w-0 shrink items-center gap-1.5" data-testid="project-attention">
+        {priority > 0 && (
+          <AttentionChip tone="danger" icon={<Star className="size-3 fill-current" />} to={`${base}&priority=1`}>
+            {t('projects.attention.priority', { count: priority })}
+          </AttentionChip>
+        )}
+        {awaiting > 0 && (
+          <AttentionChip tone="danger" icon={<AlarmClock className="size-3" />} to={`${base}&awaiting_contact=1`}>
+            {t('projects.attention.awaiting', { count: awaiting })}
+          </AttentionChip>
+        )}
+        {hot > 0 && (
+          <AttentionChip tone="warning" icon={<Flame className="size-3" />} to={`${base}&temperature[]=hot`}>
+            {t('projects.attention.hot', { count: hot })}
+          </AttentionChip>
+        )}
+        {!(priority || awaiting || hot) && <span className="inline-flex items-center gap-1 text-[0.8125rem] text-[var(--color-ink-muted)]"><Check className="size-3.5" aria-hidden />{t('projects.attention.none')}</span>}
+        {metrics?.trend && <span className="max-sm:hidden"><MiniTrend values={metrics.trend} color={color} label={t('projects.trend', { count: metrics.trend.reduce((sum, n) => sum + n, 0) })} /></span>}
+      </span>
+    </CompactRow>
   )
 }
 

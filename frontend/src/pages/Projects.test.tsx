@@ -50,4 +50,14 @@ describe('Projects board', () => {
     expect(within(cards[0]).getByTitle(longName)).toBeTruthy()
     expect(cards[1].textContent).toContain('—')
   })
+
+  it('lists the projects as rows of one list, each row opening its project and carrying its own attention', async () => {
+    mount()
+    const grid = await screen.findByTestId('projects-grid')
+    expect(grid.tagName).toBe('UL')
+    const rows = within(grid).getAllByTestId('project-card')
+    expect(rows[0].tagName).toBe('LI')
+    expect(rows[0].querySelector('a[href="/projects/a"]')).toBeTruthy()
+    expect(within(rows[0]).getByTestId('project-attention')).toBeTruthy()
+  })
 })

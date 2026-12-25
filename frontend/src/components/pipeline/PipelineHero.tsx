@@ -81,7 +81,7 @@ export function PipelineHero({ data, forecast }: { data: PipelineOverviewData | 
           label={t('pipelineBoard.response')}
           icon={Clock3}
           tone="neutral"
-          value={health.avg_response_seconds === null ? '—' : humaniseDuration(health.avg_response_seconds, t)}
+          value={(health.median_response_seconds ?? null) === null ? '—' : humaniseDuration(health.median_response_seconds as number, t)}
           valueTestId="kpi-response"
         />
         <KpiCard

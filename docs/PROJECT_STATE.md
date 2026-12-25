@@ -24,6 +24,14 @@ the autopilot merged none. Platform mail still fails authentication (`email_auth
 sent_after=0`). Owner only: `MAIL_PASSWORD`, `mohtam:demo-access` on the VPS, plan prices, the Google sign-in invitation,
 the old demo workspace decision, the off-server backup destination. The owner's interactive session disables `mohtam-autopilot`.
 
+## 2026-12-25 — radical2 compact workspace (M1), `IMPLEMENTED_NOT_VERIFIED`
+
+Stacked frontend-only PRs, none merged: #723 (compact components, density), #748 (unified header, home metric strip,
+compact pipeline), then `feat/radical2-compact-home` (home insights and recommendations as one tabbed panel, the expanded
+side menu no longer scrolls inside the page). `frontend/scripts/layout-guard.mjs` runs by hand against a dev server
+(`node scripts/layout-guard.mjs <url> [outDir] [ar|en] [light|dark] [widths]`) and exits 1 on page-level horizontal scroll,
+elements past the viewport edge, or a scroll area not marked `data-scroll-area`. Not in CI; fixture data only; nothing seen on production.
+
 ## 2026-12-25 — `main` = `baee94b9` (#589) is NOT deployed: End-to-end failed
 
 CI run 51672814865: Backend and Frontend passed, End-to-end failed (`campaigns.spec.ts:48`, `connect-sources.spec.ts:34/41`,

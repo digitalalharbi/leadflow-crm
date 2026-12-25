@@ -427,6 +427,7 @@ function PipelineColumn({ column, overview, forecast, onStalled, onValue, hidden
       </header>
 
       <div
+        data-scroll-area
         className="min-h-24 flex-1 space-y-2 overflow-y-auto p-2"
         style={{ maxHeight: 'max(18rem, calc(100dvh - 14rem))' }}
       >

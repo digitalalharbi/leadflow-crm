@@ -182,9 +182,13 @@ for (const role of ROLES) for (const state of STATES) for (const theme of THEMES
       let result = await inspect(page, args)
       if (result.some((r) => /Page crashed|Target (page|closed)|Timeout \d+ms exceeded/.test(r)) && !result.some((r) => /raised|overflow|clipped/.test(r))) {
         try { await page.close() } catch { /* already gone */ }
-        page = await context.newPage()
-        await setup(page)
-        result = await inspect(page, args)
+        try {
+          page = await context.newPage()
+          await setup(page)
+          result = await inspect(page, args)
+        } catch (error) {
+          result.push(`${args.role} ${args.path} @${args.width}: the browser could not give a fresh page (${(error as Error).message.split('\n')[0]})`)
+        }
       }
       return result
     }

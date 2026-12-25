@@ -4,17 +4,20 @@ namespace App\Domain\Integrations;
 
 use App\Domain\Campaigns\AdOAuth;
 use App\Domain\Mail\EmailDeliveries;
+use App\Domain\Mail\Mailbox\Mailbox;
 use App\Enums\IntegrationProvider;
 use App\Enums\MessageDirection;
 use App\Enums\MessageStatus;
 use App\Jobs\DeliverWebhook;
 use App\Jobs\SyncSheetSource;
 use App\Models\AdConnection;
+use App\Models\AutomationRule;
 use App\Models\EmailDelivery;
 use App\Models\Integration;
 use App\Models\Lead;
 use App\Models\LeadMessage;
 use App\Models\LeadSourceEvent;
+use App\Models\MessageCampaign;
 use App\Models\Project;
 use App\Models\PullFailure;
 use App\Models\SheetSource;
@@ -137,6 +140,9 @@ class IntegrationHub
             return [(string) $c->platform => is_array($granted) ? array_values(array_diff($oauth->requiredScopes((string) $c->platform), $granted)) : null];
         });
 
+        // The last real read of every source that pulls or is pushed to, defined once by the sync board.
+        $sync = collect(app(SyncHealthBoard::class)->build()['sources'])->keyBy('provider');
+
         $cards = [];
 
         foreach ($rows as $key => $row) {
@@ -146,7 +152,7 @@ class IntegrationHub
             }
 
             $integration = $integrations->get($key);
-            $card = $this->card($key, $row, $integration, (int) ($failed[$key] ?? 0));
+            $card = $this->card($key, $row, $integration, (int) ($failed[$key] ?? 0), $sync->get($key));
             $card['linked_accounts'] = $accounts->has($key) ? (int) $accounts->get($key) : null;   // null = not an ad connection
             $card['missing_scopes'] = $missing->get($key);
             $cards[] = $card;
@@ -162,10 +168,17 @@ class IntegrationHub
     }
 
     /** @return array<string,mixed> */
-    private function card(string $key, array $row, ?Integration $integration, int $failed): array
+    private function card(string $key, array $row, ?Integration $integration, int $failed, ?array $sync = null): array
     {
         $pullable = ($row['flow'] ?? null) === 'pull' && $integration !== null && $key !== 'google_sheets';
         $truth = $this->truth->read($key, $row, $integration, $failed, $pullable);
+        $syncTruth = $this->syncTruth($sync);
+
+        // Connected on paper but not read for a long time is not "connected": the board says failing and what to press.
+        if ($truth['status'] === 'connected' && ($syncTruth['reason'] ?? null) === 'read_late') {
+            $truth['status'] = 'failing';
+            $truth['action'] = $pullable ? 'retry' : $truth['action'];
+        }
         $hasError = filled($row['last_error'] ?? null);
 
         $tone = match ($truth['status']) {
@@ -197,7 +210,82 @@ class IntegrationHub
             'backing_off_until' => $truth['backing_off_until'],
             'oauth_available' => $truth['oauth_available'],
             'test_via' => $truth['test_via'],
+            // The last real read and why it is not current, where the channel is read or pushed to; null for the rest.
+            'sync' => $syncTruth,
+            // Whether a customer's reply can come back at all; null where the channel is not a two-way one.
+            'receive' => $key === 'email' ? $this->emailReceive() : null,
+            // Set only while real sends are refused: why, whose move it is, and what is stopped because of it.
+            'send_down' => $truth['send_down'] === null ? null : $truth['send_down'] + ['holds' => $this->holds($key)],
         ];
+    }
+
+    /**
+     * The sync board's reading of one source, in the board's own words: when the last read that counted finished, why it is not
+     * current (if it is not), whose move that is and what to press. Null for a channel the board does not know.
+     *
+     * @param  array<string,mixed>|null  $source
+     * @return array{last_success_at:?string, last_attempt_at:?string, reason:?string, actor:?string, unresolved_rows:int, consecutive_failures:int}|null
+     */
+    private function syncTruth(?array $source): ?array
+    {
+        if ($source === null) {
+            return null;
+        }
+
+        $reason = $source['delivery']['reason'] ?? null;
+        // Whose move: a refused token or secret is the workspace admin's; a read that is merely late is the platform's workers.
+        $actor = match ($reason) {
+            null => null,
+            'read_late' => 'owner',
+            default => 'admin',
+        };
+
+        return [
+            'last_success_at' => $source['last_success_at'],
+            'last_attempt_at' => $source['last_attempt_at'],
+            'reason' => $reason,
+            'actor' => $actor,
+            'unresolved_rows' => (int) $source['unresolved_rows'],
+            'consecutive_failures' => (int) ($source['consecutive_failures'] ?? 0),
+        ];
+    }
+
+    /**
+     * Replies come back only if the workspace's own mailbox is read, or the platform has an inbound address to route them to. Without
+     * either a reply lands where the product never looks, so "no replies" is a gap in the measure, not proof nobody answered.
+     *
+     * @return array{possible:bool, via:?string}
+     */
+    private function emailReceive(): array
+    {
+        $own = Integration::query()->whereIn('provider', [IntegrationProvider::Gmail->value, IntegrationProvider::Outlook->value])
+            ->where('is_active', true)->get()->contains(fn (Integration $i) => Mailbox::usable($i));
+
+        return match (true) {
+            $own => ['possible' => true, 'via' => 'mailbox'],
+            filled(config('services.email_inbound.domain')) => ['possible' => true, 'via' => 'inbound_domain'],
+            default => ['possible' => false, 'via' => null],
+        };
+    }
+
+    /**
+     * What waits on a channel that cannot send: switched-on rules with a step for it, and (email) campaigns held back.
+     * Counted, never listed here; the lists are the automation and campaign screens.
+     *
+     * @return array{rules:int, campaigns:int}
+     */
+    private function holds(string $channel): array
+    {
+        $needle = $channel === 'email' ? ['send_email'] : ['send_whatsapp', 'ask_qualification', 'request_appointment', 'start_nurture'];
+
+        $rules = AutomationRule::query()->where('is_enabled', true)->get(['actions'])
+            ->filter(fn ($r) => collect((array) $r->actions)->contains(fn ($a) => in_array($a['type'] ?? null, $needle, true)))->count();
+
+        $campaigns = $channel === 'email'
+            ? MessageCampaign::query()->where('status', 'scheduled')->get(['filters'])->filter(fn ($c) => isset(((array) $c->filters)['_held']))->count()
+            : 0;
+
+        return ['rules' => $rules, 'campaigns' => $campaigns];
     }
 
     private function in(string $key, array $row): ?int

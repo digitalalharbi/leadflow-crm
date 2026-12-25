@@ -64,6 +64,30 @@ class InboxLateChipTest extends TestCase
         $this->assertCount($counts['show']['late'], $list);
     }
 
+    public function test_the_about_to_be_late_chip_is_its_own_slice_and_equals_its_list(): void
+    {
+        $this->customerWrote($this->a, 14);
+        $this->customerWrote($this->a, 20);
+        $this->customerWrote($this->a, 30);
+        $this->customerWrote($this->a, 2);
+        $this->customerWrote($this->b, 15);
+
+        $counts = $this->actingAs($this->a['admin'])->getJson('/api/v1/inbox/counts')->assertOk()->json('data');
+        $list = $this->actingAs($this->a['admin'])->getJson('/api/v1/inbox?soon=1')->assertOk()->json('data');
+
+        $this->assertSame(2, $counts['show']['soon']);
+        $this->assertSame(1, $counts['show']['late']);
+        $this->assertCount(2, $list);
+        $this->assertSame(0, $counts['approvals']);
+    }
+
+    public function test_a_rep_has_nothing_to_approve(): void
+    {
+        $rep = $this->makeUser($this->a['tenant'], Role::Sales);
+
+        $this->assertSame(0, $this->actingAs($rep)->getJson('/api/v1/inbox/counts')->assertOk()->json('data.approvals'));
+    }
+
     public function test_another_workspaces_waits_are_not_counted(): void
     {
         $this->customerWrote($this->b, 40);

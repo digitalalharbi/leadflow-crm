@@ -66,6 +66,12 @@ jobs:
       - name: Production build
         run: npm run build
 
+      # The build above sees the whole checkout; the server builds the image, which carries only what .dockerignore lets
+      # in. Deploy 51758756881 failed on exactly that difference after CI had passed, so the image's own build runs here.
+      - name: Production image builds, as the server builds it
+        run: docker build --target build -f docker/Dockerfile.frontend .
+        working-directory: .
+
       - name: Upload build output
         uses: actions/upload-artifact@v4
         with:

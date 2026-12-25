@@ -27,8 +27,10 @@ export function OnboardingChecklist() {
   const [dismissed, setDismissed] = useState(false)
 
   // Managers see it too: somebody being asked why leads are not getting
-  // assigned should not need an admin to find out.
-  const maySee = can.seeAllLeads(user)
+  // assigned should not need an admin to find out. The server answers this
+  // route to whoever may read settings AND the whole workspace, so the screen
+  // asks for exactly that: a call it would be refused is never sent.
+  const maySee = can.seeAllLeads(user) && can.has(user, 'settings.view')
 
   const { data } = useQuery({
     queryKey: ['setup-checklist'],

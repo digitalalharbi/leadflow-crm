@@ -85,7 +85,7 @@ export function AttributionPanel({ days }: { days: number }) {
             </button>
           ))}
         </div>
-        <ChoiceSelect value={dimension} onChange={(e) => setDimension(e.target.value as Dimension)} className="filter-pill min-w-36" aria-label={t('tracking.dimension')} data-testid="attribution-dimension">
+        <ChoiceSelect inline value={dimension} onChange={(e) => setDimension(e.target.value as Dimension)} className="filter-pill min-w-36" aria-label={t('tracking.dimension')} data-testid="attribution-dimension">
           {DIMENSIONS.map((d) => <option key={d} value={d}>{t(`tracking.dimensions.${d}`)}</option>)}
         </ChoiceSelect>
       </div>
@@ -101,7 +101,7 @@ export function AttributionPanel({ days }: { days: number }) {
           ['partner_id', 'partner', options.data?.partners ?? []],
           ['rep_id', 'rep', options.data?.reps ?? []],
         ] as const).map(([key, label, list]) => (
-          <ChoiceSelect key={key} value={filters[key] ?? ''} onChange={(e) => setFilter(key, e.target.value)} className="filter-pill min-w-32" aria-label={t(`tracking.filter.${label}`)} data-testid={`attr-filter-${label}`}>
+          <ChoiceSelect inline key={key} value={filters[key] ?? ''} onChange={(e) => setFilter(key, e.target.value)} className="filter-pill min-w-32" aria-label={t(`tracking.filter.${label}`)} data-testid={`attr-filter-${label}`}>
             <option value="">{t(`tracking.filter.${label}`)}</option>
             {list.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
           </ChoiceSelect>

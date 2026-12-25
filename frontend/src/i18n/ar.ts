@@ -2351,6 +2351,7 @@ export default {
     engagement: { opened: 'الفتح', clicked: 'النقر', note: 'فتح الإيميل والنقر عليه ما يُسجَّل بعد، عشان كذا ما نعرض نسبة.' },
   },
   studio: {
+    readOnly: 'تقدر تقرأ وتعاين، والتعديل للمدير',
     title: 'البريد', templates: 'النماذج', log: 'سجل الإرسال', add: 'نموذج جديد', empty: 'ما فيه نماذج بعد', emptyHint: 'أنشئ أول رسالة وشاهدها كما ستصل عميلك.',
     blocks: 'أجزاء إضافية (اسحب لترتيبها)', moveUp: 'أعلى', moveDown: 'أسفل', block: { heading: 'عنوان', text: 'نص', button: 'زر', image: 'صورة', divider: 'فاصل' },
     subject: 'الموضوع', heading: 'العنوان داخل الرسالة', buttonLabel: 'نص الزر', buttonUrl: 'رابط الزر', accent: 'لون الرسالة', brandAccent: 'لون الشركة', showLogo: 'إظهار الشعار',
@@ -3670,6 +3671,8 @@ export default {
       token: 'التوكن ••••{{last4}}',
       noToken: 'بدون توكن',
     },
+    settingsName: 'إعدادات الربط',
+    noAccess: 'ما عندك صلاحية تشوف {{what}}، هذي للمدير',
     tpl: {
       title: 'قوالب واتساب',
       refresh: 'حدّث',
@@ -4495,6 +4498,8 @@ export default {
     show_awaiting: 'بانتظار ردّنا',
     project: 'المشروع', allProjects: 'كل المشاريع', owner: 'المسؤول', allOwners: 'كل الفريق', period: 'المدة', lastDays: 'آخر {{n}} يوم', anyTime: 'كل المدة',
     show_late: 'تأخرنا عليهم',
+    show_soon: 'قربت تتأخر',
+    approvalsChip: 'تنتظر اعتمادك',
     show_all: 'الكل',
     channel_all: 'كل القنوات',
     channel_whatsapp: 'واتساب',
@@ -5185,6 +5190,11 @@ export default {
     follow_up_due: 'متابعة مستحقة اليوم',
     follow_up_overdue: 'متابعة متأخرة',
   },
+  blocked: {
+    title: 'هالصفحة خارج صلاحيتك',
+    body: 'دورك ما يفتحها. روح لـ{{place}}، أو اطلب من مدير المساحة.',
+    go: 'روح لـ{{place}}',
+  },
   billing: {
     title: 'الاشتراك',
     readOnly: 'تُدار الباقة من مزوّد الخدمة. تواصل معه لتغييرها أو إضافة مقاعد.',
@@ -5297,7 +5307,7 @@ export default {
     perMonth: '{{price}} / شهر',
   },
   platformAdmin: {
-    svc: { health: { title: 'صحة المنصات', live: 'حي', sandbox: 'تجريبي', lastSync: 'آخر مزامنة', class: { sign_in: 'تسجيل الدخول منتهي في {{count}} ربط', rate: 'حد الطلبات في {{count}} ربط', network: 'انقطاع اتصال في {{count}} ربط', other: 'خطأ غير مصنف في {{count}} ربط' }, platform: { meta: 'ميتا', tiktok: 'تيك توك', snapchat: 'سناب شات', google_ads: 'قوقل', linkedin: 'لينكدإن', x: 'إكس' } }, 
+    svc: { health: { title: 'صحة المنصات', live: 'حي', sandbox: 'تجريبي', lastSync: 'آخر مزامنة', tokenExpiry: 'انتهاء التوكن', rejected: 'توقيع مرفوض ٧ أيام', sending: 'إرسال المنصة', sendingState: { ok: 'سليم', degraded: 'متعثر', failing: 'الدخول للبريد فاشل' }, sentFailed: '{{sent}} / {{failed}}', class: { sign_in: 'تسجيل الدخول منتهي في {{count}} ربط', rate: 'حد الطلبات في {{count}} ربط', network: 'انقطاع اتصال في {{count}} ربط', other: 'خطأ غير مصنف في {{count}} ربط' }, platform: { meta: 'ميتا', tiktok: 'تيك توك', snapchat: 'سناب شات', google_ads: 'قوقل', linkedin: 'لينكدإن', x: 'إكس' } }, 
       noCheck: 'ما انفحص بعد',       ready: 'جاهزة', blocked: 'محجوبة', degraded: 'متعثرة', workspaces: 'مساحات مربوطة', lastFailure: 'آخر فشل', fix: 'افتح وأصلح',
       adsWhat: '{{connected}} مساحة مربوطة، {{trouble}} تحتاج انتباه', adsNeed: '{{missing}} تنتظر المفاتيح، {{review}} تنتظر موافقة المنصة', adsTrouble: '{{count}} مساحة تعيد الربط',
       aiWhat: '{{calls}} طلب هذا الشهر في {{workspaces}} مساحة', mailWhat: 'إشعارات النظام', missingKeys: 'ناقص {{count}} مفتاح',
@@ -5305,7 +5315,7 @@ export default {
       names: { ads: 'تطبيقات الإعلانات', ai: 'الذكاء الاصطناعي', mail: 'بريد النظام', whatsapp: 'واتساب', queues: 'الطوابير', database: 'قاعدة البيانات', redis: 'الذاكرة', horizon: 'عامل الطوابير', backups: 'النسخ الاحتياطي', logs: 'السجلات', error_tracking: 'تتبع الأخطاء' },
     },
     usage: {
-      aiState: { open: 'مفتوح', closed: 'مغلق', missing: 'بلا مفتاح' }, calls: 'طلبات', tokens: 'رموز', cap: 'سقف المنصة', capNone: 'بلا سقف', quota: 'حصة الباقة', quotaEdit: 'عدّل الحصص',
+      aiState: { open: 'مفتوح', closed: 'مغلق', missing: 'بلا مفتاح' }, calls: 'طلبات', tokens: 'رموز', cap: 'سقف المنصة', limitGroup: 'حد الاستخدام: طلبات ورموز', spendCap: 'حد الإنفاق', spendNote: 'يُضبط عند المزود، والمنصة ما تتابعه', capNone: 'بلا سقف', quota: 'حصة الباقة', quotaEdit: 'عدّل الحصص',
       plan: 'الباقة', perMonth: 'طلب بالشهر', confirm: 'تأكيد', confirmBody: 'الحصة تسري فورًا على كل شركات هذه الباقة وتُسجَّل في السجل.', pickPlan: 'اختر الباقة', setCap: 'السقف الشهري', saved: 'تم الحفظ',
       reason: { platform_closed: 'الخدمة مغلقة', plan_no_quota: 'الباقة بلا حصة', plan_quota_reached: 'خلّصت الحصة', platform_cap_reached: 'وصل سقف المنصة' }, meters: { seats: 'مقاعد', projects: 'مشاريع', leads_per_month: 'عملاء بالشهر', storage_mb: 'تخزين' },
       over: 'تجاوز', near: 'قرّب', unlimited: 'بلا حد',

@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarCheck, Check, MessageCircle, Phone } from 'lucide-react'
+import { AlarmClock, CalendarCheck, Check, MessageCircle, Phone } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { FilterChips } from '@/components/boards/FilterChips'
-import { apiGetPaginated, apiPost } from '@/lib/api'
+import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
+import { apiGetPaginated, apiPatch, apiPost } from '@/lib/api'
+import { postponeTo, type PostponeKey } from '@/features/taskBoard'
+import { SNOOZE_REASONS } from '@/features/myDay'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { formatClock, formatDateTime, formatDue, whatsappLink } from '@/lib/format'
@@ -102,6 +104,22 @@ export function FollowUpsPage() {
       void queryClient.invalidateQueries({ queryKey: ['follow-ups'] })
       void queryClient.invalidateQueries({ queryKey: ['follow-up-counts'] })
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+    },
+    onError: (caught) => toast(translateError(caught), 'error'),
+  })
+
+  // A call put off is a decision with a reason: the time first, then why, and the move is sent on the second tap.
+  const [postponing, setPostponing] = useState<string | null>(null)
+  const [postponeWhen, setPostponeWhen] = useState<PostponeKey | null>(null)
+  const postponeMutation = useMutation({
+    mutationFn: ({ id, when, reason }: { id: string; when: PostponeKey; reason: string }) => apiPatch(`/follow-ups/${id}`, { due_at: postponeTo(when), reason }),
+    onSuccess: () => {
+      toast(t('taskBoard.movedMsg'), 'success')
+      setPostponing(null)
+      setPostponeWhen(null)
+      void queryClient.invalidateQueries({ queryKey: ['follow-ups'] })
+      void queryClient.invalidateQueries({ queryKey: ['follow-up-counts'] })
+      void queryClient.invalidateQueries({ queryKey: ['lead'] })
     },
     onError: (caught) => toast(translateError(caught), 'error'),
   })
@@ -215,7 +233,7 @@ export function FollowUpsPage() {
                           className="max-w-full truncate font-medium hover:text-[var(--brand)]"
                           title={followUp.lead.full_name}
                         >
-                          {followUp.lead.full_name}
+                          {followUp.lead.full_name || '—'}
                         </Link>
                       ) : (
                         <span className="text-[var(--color-ink-subtle)]">—</span>
@@ -262,6 +280,19 @@ export function FollowUpsPage() {
                       </a>
                     )}
                     {followUp.status === 'pending' && (
+                      <button
+                        type="button"
+                        aria-pressed={postponing === followUp.id}
+                        aria-label={t('taskBoard.postpone')}
+                        title={t('taskBoard.postpone')}
+                        data-testid="postpone-follow-up"
+                        onClick={() => { setPostponing((cur) => (cur === followUp.id ? null : followUp.id)); setPostponeWhen(null) }}
+                        className={cn('pressable grid size-9 place-items-center rounded-[var(--radius-control)] border border-[var(--color-line)]', postponing === followUp.id ? 'bg-[var(--brand-soft)] text-[var(--brand)]' : 'text-[var(--color-ink-muted)]')}
+                      >
+                        <AlarmClock className="size-4" aria-hidden />
+                      </button>
+                    )}
+                    {followUp.status === 'pending' && (
                       <Button
                         size="sm"
                         icon={<Check className="size-4" />}
@@ -272,6 +303,26 @@ export function FollowUpsPage() {
                       </Button>
                     )}
                   </div>
+                  {postponing === followUp.id && !postponeWhen && (
+                    <OptionChips
+                      className="w-full"
+                      label={t('taskBoard.postpone')}
+                      testId="postpone-times"
+                      value=""
+                      onChange={(when) => setPostponeWhen(when as PostponeKey)}
+                      options={(['hour', 'tomorrow', 'three', 'week'] as const).map((k) => ({ key: k, label: t(`taskBoard.when.${k}`) }))}
+                    />
+                  )}
+                  {postponing === followUp.id && postponeWhen && (
+                    <OptionChips
+                      className="w-full"
+                      label={t('myDay.snooze.why')}
+                      testId="postpone-reasons"
+                      value=""
+                      onChange={(reason) => postponeMutation.mutate({ id: followUp.id, when: postponeWhen, reason })}
+                      options={SNOOZE_REASONS.map((r) => ({ key: r, label: t(`myDay.snooze.reasons.${r}`) }))}
+                    />
+                  )}
                 </li>
               ))}
             </ul>

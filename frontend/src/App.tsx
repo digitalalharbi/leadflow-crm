@@ -5,6 +5,7 @@ import { HOME, INDEXABLE_PATHS } from '@/lib/routes'
 import { useTitleStore, useTitleWriter } from '@/lib/brand'
 import { routeTitleKey } from '@/lib/routeTitle'
 import { RequireFeature } from '@/components/billing/FeatureLocked'
+import { RouteBlocked } from '@/components/auth/RouteBlocked'
 import { useTranslation } from 'react-i18next'
 import { seesPage } from '@/lib/permissions'
 import { can, useAuth } from '@/stores/auth'
@@ -131,7 +132,7 @@ function RequireSuperAdmin({ children }: { children: React.ReactNode }) {
 /**
  * A screen a role has not been given is not a blank page or a wall of 403s: it is not there. The
  * navigation already leaves it out; this covers the address typed by hand, and sends the person
- * to the first thing they do have. (The API refuses the data either way.)
+ * to a short note saying it is outside their role and where to go instead, never a silent jump. (The API refuses the data either way.)
  */
 function RequirePermission({ any, children }: { any: string[]; children: React.ReactNode }) {
   const user = useAuth((s) => s.user)
@@ -140,7 +141,7 @@ function RequirePermission({ any, children }: { any: string[]; children: React.R
 
   if (can.any(user, any) && seesPage(user, pathname)) return <>{children}</>
 
-  return <Navigate to={firstHome(user)} replace />
+  return <RouteBlocked from={pathname} to={firstHome(user)} />
 }
 
 /** The readiness screen belongs to the platform owner and to whoever holds the workspace settings; the API refuses everyone else. */

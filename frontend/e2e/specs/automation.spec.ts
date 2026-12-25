@@ -194,9 +194,9 @@ test.describe('الأتمتة — rules', () => {
     await expect(page.getByTestId('journey-automated')).toBeVisible()
     await expect(page.locator('a[href="/automation"]')).toHaveCount(0)
 
-    // And the route itself sends them back rather than showing the rules.
+    // And the route itself says it is outside their role rather than showing the rules.
     await page.goto('/automation')
-    await expect(page).not.toHaveURL(/\/automation/)
+    await expect(page.getByTestId('route-blocked')).toHaveAttribute('data-from', '/automation')
   })
 
   test('counts in the list read as Arabic', async ({ page }) => {

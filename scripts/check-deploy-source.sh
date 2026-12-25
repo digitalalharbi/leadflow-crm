@@ -104,7 +104,7 @@ done
 
 # 6. The image gets nothing that is not in a commit and needed by a build.
 if [ -f .dockerignore ]; then
-  for entry in '.git' '.env' '**/.env' '**/.env.*' 'backend/vendor' 'backend/tests' 'backend/storage/logs/*' 'frontend/node_modules' 'frontend/dist' 'frontend/e2e' '**/*.log' 'backups'; do
+  for entry in '.git' '.env' '**/.env' '**/.env.*' 'backend/vendor' 'backend/tests' 'backend/storage/logs/*' 'frontend/node_modules' 'frontend/dist' 'frontend/e2e' 'frontend/src/**/*.test.ts' 'frontend/src/**/*.test.tsx' 'frontend/src/test' '**/*.log' 'backups'; do
     grep -qxF "$entry" .dockerignore || fail ".dockerignore must list '$entry'"
   done
   [ "$FAILED" -eq 0 ] && pass ".dockerignore keeps env files, node_modules, tests, logs and dev leftovers out of the image"

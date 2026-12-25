@@ -28,7 +28,7 @@ test.describe('Email delivery', () => {
     await page.goto('/settings')
     await page.getByTestId('settings-tab-delivery').click()
     await expect(page.getByTestId('mail-provider-state')).toContainText('لا مزوّد مربوط')
-    await expect(page.getByTestId('mail-counts')).toContainText('سُجّل فقط · 2')
+    await expect(page.getByTestId('mail-counts')).toContainText(/سُجّل فقط\s*2/)
     const rows = page.getByTestId('deliveries').locator('li[data-status="logged"]')
     await expect(rows).toHaveCount(2)
     await expect(page.getByTestId('deliveries').locator('li[data-status="sent"]')).toHaveCount(0)

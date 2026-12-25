@@ -43,6 +43,15 @@ describe('LeadsBoard', () => {
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ awaiting_contact: true, page: 1 }))
   })
 
+  it('marks the lane being read as pressed and keeps its number a card, not a bare button', async () => {
+    renderWithProviders(<LeadsBoard query={{}} filters={{ awaiting_contact: true }} onChange={vi.fn()} showUnassigned />)
+
+    const lane = await screen.findByTestId('lane-awaiting_contact')
+    expect(lane.tagName).toBe('ARTICLE')
+    expect(screen.getByTestId('segment-awaiting_contact')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('segment-hot')).toHaveAttribute('aria-pressed', 'false')
+  })
+
   it('keeps the qualification chips and their counts from the same rule the list uses', async () => {
     const onChange = vi.fn()
     renderWithProviders(<LeadsBoard query={{}} filters={{}} onChange={onChange} showUnassigned={false} />)
@@ -60,6 +69,16 @@ describe('LeadsBoard', () => {
     fireEvent.click(await screen.findByTestId('leads-source-chips-meta'))
     expect(onChange).toHaveBeenCalledWith({ platform: ['meta'], page: 1 })
     expect(screen.getByTestId('lk-conversion')).toHaveTextContent('—')
+  })
+
+  it('draws every list once, "all" and the hot leads nobody owns included, open or folded', async () => {
+    renderWithProviders(<LeadsBoard query={{}} filters={{}} onChange={vi.fn()} showUnassigned />)
+
+    expect(await screen.findAllByTestId('segment-all')).toHaveLength(1)
+    fireEvent.click(screen.getByTestId('segments-more'))
+    const ids = screen.getAllByTestId(/^segment-[a-z0-9_]+$/).map((el) => el.dataset.testid)
+    expect(ids).toEqual([...new Set(ids)])
+    expect(ids).toContain('segment-hot_unassigned')
   })
 
   it('hides the unassigned lane from people who cannot see every lead', async () => {

@@ -33,10 +33,10 @@ describe('IntegrationsPage', () => {
     mock([ch({ key: 'meta', rows_in: 8 }), ch({ key: 'tiktok' }), ch({ key: 'snapchat', status: 'idle', tone: 'idle', action: 'connect', oauth_available: true })], [])
     renderWithProviders(<IntegrationsPage />)
 
-    expect((await screen.findByTestId('header-ready')).textContent).toContain('50%')
-    expect(screen.getByTestId('header-connected').textContent).toContain('2/3')
-    expect(screen.getByTestId('header-received').textContent).toContain('12')
-    expect(screen.getByTestId('header-attention').textContent).toContain('2')
+    expect((await screen.findByTestId('metric-ready')).textContent).toContain('50%')
+    expect(screen.getByTestId('metric-connected').textContent).toContain('2/3')
+    expect(screen.getByTestId('metric-received').textContent).toContain('12')
+    expect(screen.getByTestId('metric-attention').textContent).toContain('2')
     expect(screen.getByTestId('integration-tile-snapchat')).toBeTruthy()
   })
 
@@ -53,7 +53,7 @@ describe('IntegrationsPage', () => {
     ])
     renderWithProviders(<IntegrationsPage />)
 
-    fireEvent.click(await screen.findByTestId('header-attention'))
+    fireEvent.click(await screen.findByTestId('metric-attention'))
     const row = await screen.findByTestId('failure-pull:1')
     expect(row.getAttribute('data-category')).toBe('permission')
   })
@@ -86,7 +86,7 @@ describe('IntegrationsPage', () => {
     })
     renderWithProviders(<IntegrationsPage />, { route: '/integrations?project=p-1' })
 
-    await waitFor(() => expect(screen.getByTestId('header-received').textContent).toContain('4'))
+    await waitFor(() => expect(screen.getByTestId('metric-received').textContent).toContain('4'))
     expect(spy.mock.calls.some((c) => c[0] === '/integrations/hub' && JSON.stringify(c[1]).includes('p-1'))).toBe(true)
   })
 })

@@ -5,6 +5,7 @@ namespace App\Domain\Reports;
 use App\Domain\Analytics\DecisionMetrics;
 use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Campaigns\CampaignRevenue;
+use App\Domain\Campaigns\CreativePerformance;
 use App\Domain\Conversions\ConversionHealth;
 use App\Domain\Insights\Recommendations;
 use App\Domain\Leads\InterestSlaStats;
@@ -14,6 +15,7 @@ use App\Domain\Sales\RepPerformance;
 use App\Domain\Sales\SalesFilters;
 use App\Domain\Sales\SalesIntelligence;
 use App\Domain\Tracking\AttributionReport;
+use App\Domain\Tracking\LinkStats;
 use App\Domain\Tracking\TrackingHealth;
 use App\Enums\QualificationStatus;
 use App\Models\Appointment;
@@ -24,6 +26,7 @@ use App\Models\Lead;
 use App\Models\LeadMessage;
 use App\Models\ReportShare;
 use App\Models\Reservation;
+use App\Models\TrackingLink;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -66,6 +69,8 @@ class LiveReport
         $days = array_column($plan, 'days', 'key');
         // The figures an owner chose for a component; absent means all of them. Only ever narrows what the money gates allow.
         $chosen = array_column($plan, 'metrics', 'key');
+        // The sources an owner chose for one component; it only ever narrows what the whole report already shows.
+        $sources = array_column($plan, 'platforms', 'key');
         $has = fn (string $section) => in_array($section, $keys, true);
         $money = $has('kpi_cost');
         $earnings = $has('kpi_revenue');
@@ -91,7 +96,10 @@ class LiveReport
             'sections' => $keys,
         ];
 
+        $whole = $share;
+
         foreach ($keys as $section) {
+            $share = $this->scoped($whole, $sources[$section] ?? null);
             $window = $this->window($share, $days[$section] ?? null);
 
             $out = match ($section) {
@@ -116,7 +124,14 @@ class LiveReport
                 'exec_tracking' => $out + ['exec_tracking' => $this->execTracking($share, $window)],
                 'sales_intel' => $out + ['sales_intel' => $this->salesIntel($share, $window, $money, $earnings, $chosen[$section] ?? null)],
                 'sales_breakdown' => $out + ['sales_breakdown' => $this->salesBreakdown($share, $window, $money, $earnings, $chosen[$section] ?? null)],
-                'loss_reasons' => $out + ['loss_reasons' => SalesIntelligence::lossReasons($this->salesFilters($share, $window)->cohort())],
+                'loss_reasons' => $out + ['loss_reasons' => $this->narrowLosses(SalesIntelligence::lossReasons($this->salesFilters($share, $window)->cohort()), $chosen[$section] ?? null)],
+                'sales_funnel' => $out + ['sales_funnel' => [
+                    'stages' => $this->narrow($this->funnel($share, $window, $money), $chosen[$section] ?? null, ['key', 'count']),
+                    // Why people were lost travels only when "reasons" is among the chosen figures (or nothing was chosen).
+                    'losses' => ($chosen[$section] ?? null) === null || in_array('reasons', $chosen[$section], true)
+                        ? SalesIntelligence::lossReasons($this->salesFilters($share, $window)->cohort())
+                        : null,
+                ]],
                 'automation_share' => $out + ['automation_share' => $this->narrowAutomationShare(SalesIntelligence::automationShare($this->salesFilters($share, $window)), $chosen[$section] ?? null)],
                 'quality' => $out + ['quality' => AnalyticsBoards::quality(
                     $window['from'], $window['to'], $share->compare ? $window['prev_from'] : null, $share->compare ? $window['prev_to'] : null,
@@ -127,12 +142,16 @@ class LiveReport
                     (string) ($share->filters['group'] ?? 'platform'), $this->breakdownFilters($share), $money, $earnings, $chosen[$section] ?? null,
                 )],
                 'real_estate' => $out + ['real_estate' => $this->realEstate($share, $window, $money, $earnings, $chosen[$section] ?? null)],
+                'content' => $out + ['content' => $this->narrow($this->content($share, $window, $money), $chosen[$section] ?? null, ['name', 'platform'])],
+                'site' => $out + ['site' => $this->narrow($this->site($share, $window), $chosen[$section] ?? null, ['name', 'channel'])],
                 'decision_metrics' => $out + ['decision_metrics' => $this->decision($share, $window, $money, $earnings, $chosen[$section] ?? null)],
                 'statement' => $out + ['statement' => $this->statement($share, $window)],
                 'insights', 'recommendations' => $this->findings($out, $share, $section, $window, $money, $currency, $audience),
                 default => $out,
             };
         }
+
+        $share = $whole;
 
         return $out;
     }
@@ -185,6 +204,76 @@ class LiveReport
     }
 
     /** @return list<string> the platforms this report is narrowed to; none means all of them */
+    /**
+     * The share as one component sees it: the report's own platform narrowing, cut further by the component's own
+     * sources. A component asking for platforms the report excluded keeps the report's view, never widens it.
+     *
+     * @param  list<string>|null  $sources
+     */
+    private function scoped(ReportShare $share, ?array $sources): ReportShare
+    {
+        if ($sources === null) {
+            return $share;
+        }
+
+        $whole = $this->platformsOf($share);
+        $use = $whole === [] ? $sources : array_values(array_intersect($whole, $sources));
+
+        if ($use === []) {
+            return $share;
+        }
+
+        $view = clone $share;
+        $view->filters = array_merge((array) $share->filters, ['platforms' => $use]);
+
+        return $view;
+    }
+
+    /**
+     * The ads that brought people in the window, best first. Ads belong to the workspace's ad accounts and carry no
+     * project, so a report cut to one project has no ad list rather than the whole workspace's. Cost leaves with the
+     * cost section.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function content(ReportShare $share, array $window, bool $money): array
+    {
+        if ($share->project_id || $share->partner_id || $this->ownerOf($share)) {
+            return [];
+        }
+
+        $platforms = $this->platformsOf($share);
+        $rows = collect(app(CreativePerformance::class)->rows(max(1, min(90, (int) $window['days']))))
+            ->when($platforms !== [], fn ($c) => $c->whereIn('platform', $platforms));
+
+        return $rows->take(20)->map(fn (array $r) => array_intersect_key($r, array_flip(array_filter([
+            'name', 'platform', 'leads', 'qualified', 'won', 'ctr', 'fatigue', $money ? 'spend' : null, $money ? 'cpql' : null,
+        ]))))->values()->all();
+    }
+
+    /**
+     * The tracking links, by what arrived through them in the window, within the report's project.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function site(ReportShare $share, array $window): array
+    {
+        if ($share->partner_id || $this->ownerOf($share)) {
+            return [];
+        }
+
+        $links = TrackingLink::query()
+            ->when($share->project_id, fn ($q) => $q->where('project_id', $share->project_id))
+            ->latest('id')->limit(100)->get(['id', 'name', 'channel']);
+        $stats = app(LinkStats::class)->for($links->pluck('id')->all(), Carbon::instance($window['from']));
+
+        return $links->map(fn (TrackingLink $l) => [
+            'name' => $l->name, 'channel' => $l->channel,
+            'clicks' => $stats[$l->id]['clicks'], 'visitors' => $stats[$l->id]['visitors'], 'leads' => $stats[$l->id]['leads'],
+            'qualified' => $stats[$l->id]['qualified'], 'won' => $stats[$l->id]['won'],
+        ])->filter(fn (array $r) => $r['clicks'] + $r['leads'] > 0)->sortByDesc(fn (array $r) => [$r['qualified'], $r['leads'], $r['clicks']])->take(20)->values()->all();
+    }
+
     private function platformsOf(ReportShare $share): array
     {
         return array_values((array) ($share->filters['platforms'] ?? []));
@@ -440,6 +529,18 @@ class LiveReport
     }
 
     /** @param array<string,mixed> $share @param list<string>|null $metrics @return array<string,mixed> */
+    /** @param array<string,mixed> $losses @param list<string>|null $metrics @return array<string,mixed> */
+    private function narrowLosses(array $losses, ?array $metrics): array
+    {
+        if ($metrics === null) {
+            return $losses;
+        }
+
+        $losses['rows'] = $this->narrow($losses['rows'] ?? [], $metrics, ['key', 'label']);
+
+        return $losses;
+    }
+
     private function narrowAutomationShare(array $share, ?array $metrics): array
     {
         if ($metrics === null) {

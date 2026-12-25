@@ -14,10 +14,12 @@ Status words: IMPLEMENTED_NOT_VERIFIED unless a check is named. Nothing here is 
 | /campaigns overview | marks + `FunnelBoard` (platform marks narrow the ranking) + `RankedRingBoard` | this slice |
 | /campaigns/:id | funnel on `FunnelBoard` | this slice |
 | /tracking links centre | one board (funnel, period comparison, ranked ring), built by the links lane | develop (f68dbc9f) |
+| /creatives | `RankedRingBoard` (qualified, leads, won, CTR, fatigue, spend) above the picture grid | this slice |
+| Content and site report views | `content` (ads) and `site` (links) sections in the registry, live link, saved report, draft preview and internal tabs; money figures server-side only; tenant isolation test | this slice |
+| Per-component sources | `options.platforms` per component, chips in the Share tab, narrowed on the server | this slice |
 
 ## Not done
-- /creatives stays a thumbnail gallery with a fatigue ring; a ring + ranked board does not replace the pictures.
-- Content, site and sales-funnel report views as separate views.
-- Per-component column and source selection in the registry (only per-component figures and report-level platforms today). No migration needed yet; prefix `2026_12_27_20` reserved.
-- Before/after screenshots at 320, 768, dark and LTR (390 and 1440 exist for reports overview and drivers). Chrome was not opened here: the machine is short of memory.
-- No Playwright spec was run locally; e2e specs were edited and wait for CI.
+- Sales funnel as its own view: it already exists as the `funnel`, `sales_intel`, `sales_breakdown` and `loss_reasons` sections; no separate view was built.
+- Per-component column selection (figures and sources exist).
+- Before/after screenshots at 320, 768, dark and LTR: NOT taken. The local Vite server was OOM-killed twice (shared machine, load above 9) and the saved PNGs were connection-error pages, so they were deleted, not committed. Status: IMPLEMENTED_NOT_VERIFIED visually.
+- No Playwright spec was run locally; the develop E2E run for #604 was cancelled by a newer push, so the edited specs await the run on the current develop head.

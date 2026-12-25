@@ -137,6 +137,8 @@ test.describe('A laptop screen', () => {
     const height = await scroller.evaluate((node) => node.clientHeight)
     expect(height, 'the table grew with its rows instead of scrolling inside itself').toBeLessThanOrEqual(560)
 
+    // Compact rows: the seeded page fits a full laptop height, so shorten the screen until the list has to scroll.
+    await page.setViewportSize({ width: 1366, height: 560 })
     // There are more rows than fit, so the inner scroller has something to do.
     const overflows = await scroller.evaluate((node) => node.scrollHeight > node.clientHeight + 1)
     expect(overflows, 'the table did not overflow, so this proves nothing').toBe(true)

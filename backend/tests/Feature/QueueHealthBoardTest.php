@@ -105,7 +105,7 @@ class QueueHealthBoardTest extends TestCase
         {
             public function read(array $queues): ?array
             {
-                return ['heavy' => ['waiting' => 7, 'delayed' => 1, 'reserved' => 2, 'oldest_age_seconds' => 340]];
+                return ['heavy' => ['waiting' => 7, 'delayed' => 1, 'reserved' => 2, 'oldest_age_seconds' => 340, 'oldest_job' => 'SendQueuedEmail', 'oldest_attempts' => 3]];
             }
         });
 
@@ -114,6 +114,8 @@ class QueueHealthBoardTest extends TestCase
 
         $this->assertSame(7, $heavy['waiting']);
         $this->assertSame(340, $heavy['oldest_age_seconds']);
+        $this->assertSame('SendQueuedEmail', $heavy['oldest_job']);
+        $this->assertSame(3, $heavy['oldest_attempts']);
         $this->assertNull($queues->firstWhere('name', 'default')['waiting']);
     }
 

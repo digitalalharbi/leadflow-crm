@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Check, Clock, Flame, Pause, Play, RotateCcw, Search, X } from 'lucide-react'
+import { Check, ChevronDown, Clock, Flame, Pause, Play, RotateCcw, Search, X } from 'lucide-react'
 import { apiGet, apiPatch, apiPost } from '@/lib/api'
 import { useApiError } from '@/hooks/useApiError'
 import { useDebounced } from '@/hooks/useDebounced'
@@ -225,7 +225,7 @@ export function OrganizationsBoard({ onOpen }: { onOpen: (tenant: TenantSummary)
         />
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2 lg:grid-cols-2 2xl:grid-cols-3">
             {data!.cards.map((card) => (
               <OrgCardView key={card.id} card={card} planColor={planColor(card.plan.key)} onOpen={onOpen} />
             ))}
@@ -251,6 +251,7 @@ function OrgCardView({ card, planColor, onOpen }: { card: OrgCard; planColor: st
   const translateError = useApiError()
   const [confirming, setConfirming] = useState(false)
   const [retryAsk, setRetryAsk] = useState(false)
+  const [more, setMore] = useState(false)
 
   // Only this company's failed jobs go back on the queue; the server audits it and never reads a payload.
   const retryJobs = useMutation({
@@ -295,19 +296,19 @@ function OrgCardView({ card, planColor, onOpen }: { card: OrgCard; planColor: st
       onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open() } }}
       data-testid={`tenant-row-${card.slug}`}
       data-health={card.health}
-      className={cn('pressable flex min-w-0 cursor-pointer flex-col gap-3 p-3.5', !card.is_active && 'opacity-90')}
+      className={cn('pressable flex min-w-0 cursor-pointer flex-col gap-1.5 px-3 py-2', !card.is_active && 'opacity-90')}
     >
-      <div className="flex min-w-0 items-center gap-2.5">
+      <div className="flex min-w-0 items-center gap-2">
         <span
-          className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-control)] text-[0.8125rem] font-semibold text-white"
+          className="grid size-7 shrink-0 place-items-center rounded-[var(--radius-control)] text-[0.75rem] font-semibold text-white"
           style={{ background: card.color ?? 'var(--brand)' }}
           aria-hidden
         >
           {initials(card.system_name || card.name)}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate font-medium" title={card.name}>{card.name}</p>
-          <p className="t-caption truncate"><bdi dir="ltr">{card.slug}</bdi></p>
+          <p className="truncate text-[0.9375rem] font-semibold leading-tight" title={card.name}>{card.name}</p>
+          <p className="t-caption truncate leading-tight"><bdi dir="ltr">{card.slug}</bdi></p>
         </div>
         <span
           className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[0.8125rem] font-medium"
@@ -318,15 +319,18 @@ function OrgCardView({ card, planColor, onOpen }: { card: OrgCard; planColor: st
           <span aria-hidden className="size-1.5 rounded-full" style={{ background: HEALTH_COLOR[card.health] }} />
           {t(`orgBoard.healthState.${card.health}`)}
         </span>
+        <span className="shrink-0 text-[0.8125rem] tabular-nums text-[var(--color-ink-muted)]" dir="ltr" title={`${t('orgBoard.seats')}: ${card.seats.used} / ${card.seats.limit ?? t('orgBoard.unlimited')}`} data-testid="org-seat-ring">
+          {card.seats.used}/{card.seats.limit ?? '∞'}
+        </span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-chrome-fill)] px-2.5 py-0.5 text-[0.8125rem] font-medium" data-testid="org-plan-chip">
+      <div className="flex min-w-0 flex-wrap items-center gap-1">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-chrome-fill)] px-2 py-0.5 text-[0.8125rem] font-medium" data-testid="org-plan-chip">
           <span aria-hidden className="size-2 rounded-full" style={{ background: planColor }} />
           {card.plan.name ?? card.plan.key}
         </span>
         <span
-          className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.8125rem] font-medium"
+          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.8125rem] font-medium"
           style={{ color: RENEWAL_COLOR[r.state], background: `color-mix(in srgb, ${RENEWAL_COLOR[r.state]} 12%, transparent)` }}
           title={r.ends_at ? new Date(r.ends_at).toLocaleDateString(lang === 'ar' ? 'ar-SA' : 'en-GB') : undefined}
           data-testid="org-renewal-chip"
@@ -334,19 +338,22 @@ function OrgCardView({ card, planColor, onOpen }: { card: OrgCard; planColor: st
           <Clock className="size-3" aria-hidden />
           {r.kind === 'trial' ? `${t('orgBoard.trial')} · ` : ''}{renewalLabel}
         </span>
+        {card.reasons && card.reasons.length > 0 && (
+          <span className="contents" data-testid={`org-reasons-${card.slug}`}>
+            {card.reasons.map((reason) => (
+              <span key={reason} className="rounded-full bg-[var(--color-warning-soft,var(--color-chrome-fill))] px-2 py-0.5 text-[0.8125rem] font-semibold text-[var(--color-warning)]" data-testid={`org-reason-${reason}`}>{t(`orgBoard.reason.${reason}`)}</span>
+            ))}
+          </span>
+        )}
       </div>
 
-      {card.reasons && card.reasons.length > 0 && (
-        <div className="flex flex-wrap gap-1" data-testid={`org-reasons-${card.slug}`}>
-          {card.reasons.map((reason) => (
-            <span key={reason} className="rounded-full bg-[var(--color-warning-soft,var(--color-chrome-fill))] px-2.5 py-0.5 text-[0.8125rem] font-semibold text-[var(--color-warning)]" data-testid={`org-reason-${reason}`}>{t(`orgBoard.reason.${reason}`)}</span>
-          ))}
-        </div>
-      )}
-
-      {(card.failed_jobs ?? 0) > 0 && (
-        <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-          {retryAsk ? (
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-1.5" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+        <button type="button" aria-expanded={more} onClick={() => setMore(!more)} data-testid={`org-more-${card.slug}`} className="pressable inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.8125rem] text-[var(--color-ink-muted)]">
+          <ChevronDown className={cn('size-3.5 transition-transform', more && 'rotate-180')} aria-hidden />
+          {card.last_lead_at ? `${t('orgBoard.lastLead')} ${formatLastSeen(card.last_lead_at, lang)}` : t('orgBoard.noLead')}
+        </button>
+        <div className="flex shrink-0 flex-wrap items-center gap-1">
+          {(card.failed_jobs ?? 0) > 0 && (retryAsk ? (
             <>
               <Button size="sm" variant="danger" loading={retryJobs.isPending} icon={<Check className="size-4" />} onClick={() => retryJobs.mutate()} data-testid={`org-retry-confirm-${card.slug}`}>
                 {t('orgBoard.retryFailedConfirm', { count: Math.min(card.failed_jobs ?? 0, 50) })}
@@ -357,28 +364,7 @@ function OrgCardView({ card, planColor, onOpen }: { card: OrgCard; planColor: st
             <Button size="sm" variant="secondary" icon={<RotateCcw className="size-4" />} onClick={() => setRetryAsk(true)} data-testid={`org-retry-${card.slug}`}>
               {t('orgBoard.retryFailed')} · {card.failed_jobs}
             </Button>
-          )}
-        </div>
-      )}
-
-      <div className="flex items-center gap-3">
-        <SeatRing used={card.seats.used} limit={card.seats.limit} label={t('orgBoard.seats')} unlimited={t('orgBoard.unlimited')} />
-        <div className="min-w-0 flex-1 space-y-1.5">
-          {USAGE_KEYS.map((key) => (
-            <UsageLine key={key} label={t(`orgBoard.usage.${key}`)} used={card.usage[key].used} limit={card.usage[key].limit} unlimited={t('orgBoard.unlimited')} lang={lang} />
           ))}
-        </div>
-      </div>
-
-      <div className="flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          <Pulse values={card.pulse} label={t('orgBoard.pulse')} color={card.is_active ? 'var(--brand)' : 'var(--color-ink-subtle)'} />
-          <p className="t-caption mt-1 truncate">
-            {card.last_lead_at ? `${t('orgBoard.lastLead')} ${formatLastSeen(card.last_lead_at, lang)}` : t('orgBoard.noLead')}
-          </p>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
           {confirming ? (
             <>
               <Button size="sm" variant="danger" loading={toggle.isPending} icon={<Check className="size-4" />} onClick={() => toggle.mutate(false)} data-testid={`org-suspend-confirm-${card.slug}`}>
@@ -397,6 +383,18 @@ function OrgCardView({ card, planColor, onOpen }: { card: OrgCard; planColor: st
           )}
         </div>
       </div>
+
+      {more && (
+        <div className="flex items-center gap-3 border-t border-[var(--color-border)] pt-2" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} data-testid={`org-detail-${card.slug}`}>
+          <SeatRing used={card.seats.used} limit={card.seats.limit} label={t('orgBoard.seats')} unlimited={t('orgBoard.unlimited')} />
+          <div className="min-w-0 flex-1 space-y-1.5">
+            {USAGE_KEYS.map((key) => (
+              <UsageLine key={key} label={t(`orgBoard.usage.${key}`)} used={card.usage[key].used} limit={card.usage[key].limit} unlimited={t('orgBoard.unlimited')} lang={lang} />
+            ))}
+          </div>
+          <Pulse values={card.pulse} label={t('orgBoard.pulse')} color={card.is_active ? 'var(--brand)' : 'var(--color-ink-subtle)'} />
+        </div>
+      )}
     </Card>
   )
 }

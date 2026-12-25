@@ -4927,7 +4927,7 @@ export default {
     failed24: 'Failed, last 24 hours', classes: 'Failing jobs', worker: 'Worker pulse', workerHint: 'When a queue worker last ran the pulse job. A dash means no pulse arrived.',
     waiting: 'Waiting', failedShort: 'Failed', oldest: 'Oldest waiting job', queue: 'Queue', all: 'All',
     noneTitle: 'No failed jobs', noneBody: 'No job failed in the last {{days}} days.',
-    retry: 'Retry', retryTitle: 'Retry failed jobs', retryBody: 'Puts the latest failed jobs of this kind (up to 50) back on the {{queue}} queue. Some send to a customer, so be sure before you continue.', retryDone: 'Confirm retry', retried: '{{count}} jobs put back on the queue',
+    retry: 'Retry', retryTitle: 'Retry failed jobs', retryBody: 'Puts the latest failed jobs of this kind (up to 50) back on the {{queue}} queue. Some send to a customer, so be sure before you continue.', retryDone: 'Confirm retry', attempts: 'attempts {{count}}', delayedShort: 'delayed', retried: '{{count}} jobs put back on the queue',
     windowCount: '{{count}} in {{days}} days',
     age: { s: '{{n}}s', m: '{{n}}m', h: '{{n}}h', d: '{{n}}d' },
   },

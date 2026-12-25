@@ -28,6 +28,8 @@ interface QueueRow {
   delayed: number | null
   reserved: number | null
   oldest_age_seconds: number | null
+  oldest_job?: string | null
+  oldest_attempts?: number | null
   failed_24h: number
 }
 
@@ -137,6 +139,11 @@ export function QueueBoard() {
                 <div className="h-2 overflow-hidden rounded-full bg-[var(--color-chrome-fill)]" aria-hidden>
                   <div className={cn('h-full rounded-full', TONE_BG[tone])} style={{ width: `${q.waiting === null ? 0 : Math.max(q.waiting > 0 ? 4 : 0, Math.round((q.waiting / deepest) * 100))}%` }} />
                 </div>
+                {q.oldest_job && (q.oldest_age_seconds ?? 0) >= 120 && (
+                  <p className="t-caption truncate" title={q.oldest_job} data-testid={`queue-oldest-${q.name}`}>
+                    {q.oldest_job} · {t('queueBoard.attempts', { count: q.oldest_attempts ?? 0 })}{q.delayed ? ` · ${t('queueBoard.delayedShort')} ${formatNumber(q.delayed, lang)}` : ''}
+                  </p>
+                )}
                 <p className="t-caption flex justify-between tabular-nums">
                   <span data-testid={`queue-waiting-${q.name}`}>{t('queueBoard.waiting')} {q.waiting === null ? '—' : formatNumber(q.waiting, lang)}</span>
                   <span>{t('queueBoard.failedShort')} {formatNumber(q.failed_24h, lang)}</span>

@@ -4387,6 +4387,7 @@ export default {
     rows: 'rows', done: 'Import complete', failedRows: 'Rows that failed', row: 'Row',
   },
   users: {
+    leavingBody: '{{count}} open leads are assigned to this person.', leavingHint: 'Open leads return to the unassigned pool to redistribute; won and lost ones keep their owner.', leavingRelease: 'Deactivate and release their leads', leavingKeep: 'Deactivate only',
     orphaned: 'Leads on a stopped account', orphanedBody: '{{count}} leads on a stopped account', orphanedDo: 'Reassign them', reassign: 'Reassign', idle: 'No leads', idleBody: 'Active with no leads', idleDo: 'Give them leads', expiredDo: 'Resend or cancel', winRate: 'Win rate',
     invited: 'Invited', step: { who: 'Who', access: 'Access', routing: 'Lead routing' },
     sortBy: 'Sort',
@@ -5018,6 +5019,8 @@ export default {
     perMonth: '{{price}} / month',
   },
   platformAdmin: {
+    readOnly: 'Read only',
+    activity: { label: 'Business', real_estate: 'Real estate (units, reservations)', general: 'General business' },
     svc: { health: { title: 'Platform health', live: 'Live', sandbox: 'Sandbox', lastSync: 'Last sync', tokenExpiry: 'Token expiry', rejected: 'Rejected signatures, 7 days', sending: 'Platform sending', sendingState: { ok: 'Healthy', degraded: 'Struggling', failing: 'Mail sign-in failing' }, sentFailed: '{{sent}} / {{failed}}', class: { sign_in: 'Sign-in failing on {{count}} connections', rate: 'Rate limit on {{count}} connections', network: 'Network failures on {{count}} connections', other: 'Unclassified error on {{count}} connections' }, platform: { meta: 'Meta', tiktok: 'TikTok', snapchat: 'Snapchat', google_ads: 'Google', linkedin: 'LinkedIn', x: 'X' } }, 
       noCheck: 'Not checked yet',       ready: 'Ready', blocked: 'Blocked', degraded: 'Degraded', workspaces: 'Connected workspaces', lastFailure: 'Last failure', fix: 'Open and fix',
       adsWhat: '{{connected}} workspaces connected, {{trouble}} need attention', adsNeed: '{{missing}} awaiting keys, {{review}} awaiting provider approval', adsTrouble: '{{count}} workspaces must reconnect',

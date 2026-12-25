@@ -4724,6 +4724,7 @@ export default {
     row: 'صف',
   },
   users: {
+    leavingBody: 'عنده {{count}} عميل مفتوح.', leavingHint: 'العملاء المفتوحون يرجعون للمجمع غير المسند وتوزّعهم بعدين؛ المكسوبون والخسرانون يبقون باسمه.', leavingRelease: 'أوقف وأرجع عملاءه للمجمع', leavingKeep: 'أوقف فقط',
     orphaned: 'عملاء عند حساب موقوف', orphanedBody: '{{count}} عميل عند حساب موقوف', orphanedDo: 'أعد إسنادهم', reassign: 'أعد الإسناد', idle: 'بلا عملاء', idleBody: 'نشط وما عنده عملاء', idleDo: 'وزّع عليه', expiredDo: 'أعد الإرسال أو ألغِ', winRate: 'نسبة الإغلاق',
     invited: 'مدعوّ', step: { who: 'مين هو', access: 'صلاحياته', routing: 'توزيع العملاء' },
     handles: 'نوع الصفقة التي يأخذها',
@@ -5417,6 +5418,8 @@ export default {
     perMonth: '{{price}} / شهر',
   },
   platformAdmin: {
+    readOnly: 'قراءة فقط',
+    activity: { label: 'النشاط', real_estate: 'عقار (وحدات وحجوزات)', general: 'نشاط عام' },
     svc: { health: { title: 'صحة المنصات', live: 'حي', sandbox: 'تجريبي', lastSync: 'آخر مزامنة', tokenExpiry: 'انتهاء التوكن', rejected: 'توقيع مرفوض ٧ أيام', sending: 'إرسال المنصة', sendingState: { ok: 'سليم', degraded: 'متعثر', failing: 'الدخول للبريد فاشل' }, sentFailed: '{{sent}} / {{failed}}', class: { sign_in: 'تسجيل الدخول منتهي في {{count}} ربط', rate: 'حد الطلبات في {{count}} ربط', network: 'انقطاع اتصال في {{count}} ربط', other: 'خطأ غير مصنف في {{count}} ربط' }, platform: { meta: 'ميتا', tiktok: 'تيك توك', snapchat: 'سناب شات', google_ads: 'قوقل', linkedin: 'لينكدإن', x: 'إكس' } }, 
       noCheck: 'ما انفحص بعد',       ready: 'جاهزة', blocked: 'محجوبة', degraded: 'متعثرة', workspaces: 'مساحات مربوطة', lastFailure: 'آخر فشل', fix: 'افتح وأصلح',
       adsWhat: '{{connected}} مساحة مربوطة، {{trouble}} تحتاج انتباه', adsNeed: '{{missing}} تنتظر المفاتيح، {{review}} تنتظر موافقة المنصة', adsTrouble: '{{count}} مساحة تعيد الربط',

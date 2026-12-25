@@ -2217,6 +2217,7 @@ export default {
   },
 
   files: {
+    live: 'Sent to leads', paused: 'Paused, not sent',
     open: 'Open',
     title: 'Files',
     hint: 'We pick the file that suits this lead, and tell you if they opened it.',

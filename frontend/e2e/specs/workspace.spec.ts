@@ -44,7 +44,7 @@ test.describe('Project workspace', () => {
 
     // The fixtures spread leads over three projects, so a workspace that leaked
     // the whole list would show every one of them.
-    const here = await table.locator('tbody tr').count()
+    const here = await table.locator('li').count()
 
     await page.goto('/leads')
     await page.waitForLoadState('networkidle')

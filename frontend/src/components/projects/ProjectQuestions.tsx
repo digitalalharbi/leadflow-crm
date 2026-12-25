@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Building2, Plus, Trash2 } from 'lucide-react'
+import { Building2, ListChecks, Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   addRealEstateQuestions, createProjectQuestion, deleteProjectQuestion, fetchProjectQuestions, updateProjectQuestion,
@@ -10,7 +10,7 @@ import { ApiError } from '@/lib/api'
 import { can, useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
-import { Badge, Button, Card, CardBody, CardHeader, Drawer, EmptyState, Input, ChoiceSelect, Skeleton } from '@/components/ui'
+import { BoardCard, BoardGrid, Button, Card, CardBody, CardHeader, Drawer, EmptyState, Input, ChoiceSelect, Skeleton } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
 
 const TYPES: QuestionType[] = ['select', 'boolean', 'number', 'text']
@@ -149,26 +149,30 @@ export function ProjectQuestions({ projectId }: { projectId: string }) {
         ) : questions.length === 0 ? (
           <EmptyState title={t('pq.emptyTitle')} body={t('pq.emptyBody')} />
         ) : (
-          <ul className="divide-y divide-[var(--color-line)]" data-testid="question-list">
+          <BoardGrid as="ul" min="18rem" testId="question-list" className="list-none p-0">
             {questions.map((question) => (
-              <li key={question.id} className="flex items-center justify-between gap-3 py-2.5">
-                <div className="min-w-0">
-                  <p className="truncate text-[1rem] font-medium">{question.label}</p>
-                  <p className="t-caption">
-                    {t(`pq.type.${question.type}`)} · {t('pq.rulesCount', { count: question.rules.length })}
-                  </p>
-                </div>
-                <span className="flex shrink-0 items-center gap-2">
-                  {question.is_required && <Badge tone="info">{t('pq.required')}</Badge>}
-                  {canEdit && (
-                    <Button size="sm" variant="ghost" onClick={() => openEdit(question)} data-testid={`edit-question-${question.key}`}>
-                      {t('common.edit')}
-                    </Button>
-                  )}
-                </span>
-              </li>
+              <BoardCard
+                key={question.id}
+                as="li"
+                testId={`question-${question.key}`}
+                title={question.label}
+                icon={ListChecks}
+                tone={question.is_required ? 'brand' : 'neutral'}
+                what={
+                  <div className="flex flex-wrap gap-1.5">
+                    <span className="rounded-full bg-[var(--color-chrome-fill)] px-2.5 py-0.5 text-[0.875rem]">{t(`pq.type.${question.type}`)}</span>
+                    <span className="rounded-full bg-[var(--color-chrome-fill)] px-2.5 py-0.5 text-[0.875rem]">{t('pq.rulesCount', { count: question.rules.length })}</span>
+                  </div>
+                }
+                decision={question.is_required ? t('pq.required') : t('common.optional')}
+                foot={canEdit ? (
+                  <Button size="sm" variant="ghost" onClick={() => openEdit(question)} data-testid={`edit-question-${question.key}`}>
+                    {t('common.edit')}
+                  </Button>
+                ) : undefined}
+              />
             ))}
-          </ul>
+          </BoardGrid>
         )}
       </CardBody>
 

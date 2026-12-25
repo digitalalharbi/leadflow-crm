@@ -37,6 +37,7 @@ vi.mock('@/lib/api', () => {
 })
 vi.mock('@/components/whatsapp/WhatsappTemplatesPanel', () => ({ WhatsappTemplatesPanel: () => <div data-testid="stub-templates" /> }))
 vi.mock('@/components/whatsapp/WhatsappReviewQueue', () => ({ WhatsappReviewQueue: () => <div data-testid="stub-reviews" /> }))
+vi.mock('@/components/whatsapp/WhatsappTemplateGallery', () => ({ WhatsappTemplateGallery: () => <div data-testid="stub-gallery" /> }))
 
 const wrap = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><WhatsappCentre /></MemoryRouter></QueryClientProvider>)
 

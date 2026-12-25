@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { ChannelFunnelBoard } from '@/components/communications/ChannelFunnelBoard'
 import { ChannelStateStrip } from '@/components/whatsapp/ChannelStateStrip'
 import { WhatsappReviewQueue } from '@/components/whatsapp/WhatsappReviewQueue'
+import { WhatsappTemplateGallery } from '@/components/whatsapp/WhatsappTemplateGallery'
 import { WhatsappTemplatesPanel } from '@/components/whatsapp/WhatsappTemplatesPanel'
 import { BoardCard, BoardGrid, Skeleton } from '@/components/ui'
 import { fetchChannels } from '@/features/communications'
@@ -81,6 +82,7 @@ export function WhatsappCentre() {
 
       <ChannelFunnelBoard channel="whatsapp" />
       <WhatsappTemplatesPanel />
+      <WhatsappTemplateGallery />
       <WhatsappReviewQueue />
     </div>
   )

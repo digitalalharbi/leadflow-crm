@@ -4057,6 +4057,7 @@ export default {
     failed: 'Failed', unknown: 'Unknown', pending: 'Queued',
   },
   waCentre: {
+    gallery: { title: 'Your templates', empty: 'No WhatsApp templates yet', add: 'Add from the ready-made ones below', off: 'Off', readyTitle: 'Ready-made', status: { approved: 'Approved', pending: 'In review', rejected: 'Rejected', draft: 'Draft' } },
     connect: { title: 'WhatsApp is not connected', what: 'No number or credentials recorded', decision: 'Connect the number in integrations', open: 'Connect WhatsApp' },
     window: { title: 'Reply window', what: 'The customer wrote within the last {{hours}} hours', template: 'After that: an approved template only', free: 'Free text any time' },
     optOut: { title: 'Opt-out', what: 'A customer asked to stop', decision: 'No message reaches them' },

@@ -4366,6 +4366,7 @@ export default {
     failed: 'فشلت', unknown: 'ما نعرف', pending: 'بالانتظار',
   },
   waCentre: {
+    gallery: { title: 'قوالبك', empty: 'ما عندك قوالب واتساب بعد', add: 'من الجاهزة تحت تضيف', off: 'مطفأ', readyTitle: 'قوالب جاهزة', status: { approved: 'معتمد', pending: 'قيد المراجعة', rejected: 'مرفوض', draft: 'مسودة' } },
     connect: { title: 'واتساب غير مربوط', what: 'ما فيه رقم أو اعتماد مسجّل', decision: 'اربط الرقم من التكاملات', open: 'اربط واتساب' },
     window: { title: 'نافذة الرد', what: 'العميل كتب لك قبل أقل من {{hours}} ساعة', template: 'بعدها: قالب معتمد فقط', free: 'نص حر في أي وقت' },
     optOut: { title: 'الإيقاف', what: 'عميل طلب الإيقاف', decision: 'ما تصله أي رسالة' },

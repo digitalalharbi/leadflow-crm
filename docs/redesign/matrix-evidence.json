@@ -102,19 +102,19 @@
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/leads/:id": {
-    "pr": "#645 مدموج",
-    "beforeAfter": "docs/redesign/sales/before-lead-detail-* / after-lead-detail-*، after-lead-tall-1440-rtl.png",
-    "interaction": "LeadWorkBoard وLeadNotesBoard وLeadMessaging بطاقات؛ اختبارات LeadWorkBoard/LeadNotesBoard/LeadLegacy (#660: 1643 مهمة متأخرة، حقول فارغة، نص طويل)",
+    "pr": "#645 و#660 مدموجان؛ ملخص «ليش هذا العميل الحين» ومسار الإعلان إلى الإيراد في #699",
+    "beforeAfter": "docs/redesign/sales/before4-lead_detail-* / after5-lead_detail-* وafter5-lead_sheet-390-rtl.png",
+    "interaction": "LeadWorkBoard وLeadNotesBoard وLeadMessaging بطاقات؛ اختبارات LeadWorkBoard/LeadNotesBoard/LeadLegacy (#660: 1643 مهمة متأخرة، حقول فارغة، نص طويل)؛ LeadBrief.test.tsx (عميل قديم فارغ، أسباب من السجل، مسار كامل لعميل مربوح، إخفاء الإيراد، خسارة بسببها)",
     "viewports": "320 و390 و768 و1440، فاتح عربي وداكن LTR، فيض أفقي 0",
-    "gaps": "e2e lead-detail وactivities عُدّلا ولم يُشغَّلا (لا تعمل على طلبات الميزات)",
+    "gaps": "على الجوال المسار داخل «تفاصيل العميل» وفي الشاشة أول 4 أسباب فقط؛ التكرار = عدد مرات العودة (re_engaged_count) لا قائمة المكررين؛ لا مقارنة حيّة بنصل/رواق",
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/my-day": {
-    "pr": "#609 مدموج",
-    "beforeAfter": "docs/redesign/sales/before-my_day-* / after-my_day-*",
-    "interaction": "MyDay.test.tsx (تأجيل بسبب)",
-    "viewports": "لقطة واحدة بعد، لقطتان قبل",
-    "gaps": "بقية المقاسات غير ملتقطة",
+    "pr": "#609 مدموج؛ #699 (الأخطر الآن من الخادم)",
+    "beforeAfter": "docs/redesign/sales/before4-my_day-* / after4-my_day-* (320 و390 عربي و390 LTR داكن، مستأجر e2e)",
+    "interaction": "MyDay.test.tsx (شريط الأخطر من الخادم، صف قديم بلا اسم/هاتف/وعد، الإجمالي يفتح /leads?late=1)؛ MyDayRiskTest (1603 عميل: الأخطر ليس في أول صفحة، عدّ = قائمة /leads?late=1، مندوب مقابل مدير، عزل مساحة، بيانات قديمة، المغلقون لا يُحسبون)",
+    "viewports": "320 و390 قبل وبعد",
+    "gaps": "لا تحقق على الإنتاج ولا مقارنة بنصل/رواق؛ الترتيب بالتسلسل: تجاوز المهلة ثم أقدم وعد ثم الحرارة ثم الأولوية (لا درجة مركّبة)",
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/tasks": {

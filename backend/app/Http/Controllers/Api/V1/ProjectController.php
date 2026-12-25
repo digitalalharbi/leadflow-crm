@@ -183,7 +183,7 @@ class ProjectController extends Controller
         $project = Project::withCount('leads')->where('uuid', $uuid)->firstOrFail();
         $this->authorize('view', $project);
 
-        return ApiResponse::success(['project' => new ProjectResource($project->load('company'))]);
+        return ApiResponse::success(['project' => new ProjectResource($project->load('company', 'team'))]);
     }
 
     public function update(Request $request, string $uuid)

@@ -77,7 +77,7 @@ export function BoardCard({
         ))}
         <div className="min-w-0 flex-1">
           {onOpen ? (
-            <button type="button" onClick={onOpen} data-testid={openTestId} aria-pressed={wholeCard ? active : undefined} className={cn('t-small block max-w-full truncate text-start font-semibold hover:underline', wholeCard ? "after:absolute after:inset-0 after:cursor-pointer after:content-['']" : 'pressable')} title={title}>{title}</button>
+            <button type="button" onClick={onOpen} data-testid={openTestId} aria-pressed={wholeCard ? active : undefined} className={cn('t-small block min-h-7 max-w-full truncate text-start font-semibold leading-7 hover:underline', wholeCard ? "after:absolute after:inset-0 after:cursor-pointer after:content-['']" : 'pressable')} title={title}>{title}</button>
           ) : (
             <h3 className="t-small truncate font-semibold" title={title}>{title}</h3>
           )}

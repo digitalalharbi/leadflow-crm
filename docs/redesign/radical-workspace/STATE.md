@@ -86,3 +86,14 @@ Header 320 overflow is M1's (#641).
 - Arabic RTL light and dark shots at 320 and 768 for all 12 project tabs: `docs/redesign/workspace/ar-*-tab-*-{320,768}.png`, no page overflow.
 - Small fixes from the M10 sweep: `title` on readiness item and blocker spans and the session user agent; OptionChips chips are at least 28px tall (the /settings tabs).
 - Blocker: Nasl and Rawaq are not reachable from the current inspection account; nothing was read, written or seeded there. Legacy-data tests stand in until a live check is possible.
+
+## 2026-12-25 — §9 projects row: team and visits tabs (IMPLEMENTED_NOT_VERIFIED)
+
+- Spec row "Projects / ProjectDetail" names sources, clients, opportunities, automation, links, reports, team, visits and settings. Built: all but settings. New: `team` and `visits` tabs (`ProjectVisitsTeam.tsx`), `project_id` filter on `GET /appointments`, `team` loaded on `GET /projects/{id}`. Tenant isolation proof: `ProjectVisitsAndTeamTest` (another workspace's project id matches no visit).
+- Open row: project settings tab. Named blocker: project edit lives in the /projects form; what a settings tab should hold is a product decision.
+- Open row: workspace `/companies/:id` does not exist (platform route belongs to M1/M2).
+- Shared fixes: BoardCard open-title and OptionChips chips reach the target size (/settings tab cards 21px to 28px, 12 undersized targets down to 1 at 390).
+
+- Project settings tab built on the shared `ProjectEditor` (the /projects drawer uses the same component). No goal field exists in the project data model; none was invented.
+- Dashboard row "work stock apart from the period": `GET /dashboard/command` takes no period; pinned by `CommandCenterTest::test_the_work_stock_does_not_follow_the_period_filter`.
+- BoardCard 28px open-title: 390 shots of /projects, /partners, /automation, project settings show no overflow; /automation still has 4 undersized targets (automation lane).

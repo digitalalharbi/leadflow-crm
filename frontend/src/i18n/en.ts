@@ -3172,6 +3172,9 @@ export default {
     },
     tabs: {
       sources: 'Lead sources',
+      settings: 'Settings',
+      visits: 'Visits',
+      team: 'Team',
       overview: 'Overview',
       leads: 'Leads',
       units: 'Units',
@@ -3209,6 +3212,7 @@ export default {
       manageRules: 'Manage rules',
       ruleOn: 'Running',
       ruleOff: 'Paused',
+      noVisits: 'No visits for this project yet', openVisits: 'All visits', teamAnybody: 'Open to everyone on the workspace', openUsers: 'All users', teamMember: 'Team member', teamLeads: 'Their leads',
       activitiesTitle: 'Recent activity',
       noActivity: 'No activity yet.',
       automated: 'Automatic',

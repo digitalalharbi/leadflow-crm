@@ -1,3 +1,5 @@
+import { ProjectEditor } from '@/components/projects/ProjectEditor'
+import { ProjectTeam, ProjectVisits } from '@/components/projects/ProjectVisitsTeam'
 import { LastUpdated } from '@/components/ui/LastUpdated'
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
@@ -46,7 +48,7 @@ import type { Project } from '@/types/api'
  */
 const TABS = [
   'overview', 'leads', 'sources', 'units', 'files', 'questions', 'campaigns', 'acquisition', 'automations',
-  'activities', 'reports', 'integrations', 'development',
+  'visits', 'team', 'settings', 'activities', 'reports', 'integrations', 'development',
 ] as const
 
 type ProjectTab = (typeof TABS)[number]
@@ -66,7 +68,7 @@ export function ProjectDetailPage() {
   const linked = searchParams.get('tab') as ProjectTab | null
   const user = useAuth((s) => s.user)
   // Acquisition is the tracking screens, in the project: for those who hold them.
-  const tabs = TABS.filter((key) => (key !== 'acquisition' && key !== 'sources') || can.has(user, 'tracking.view'))
+  const tabs = TABS.filter((key) => key === 'settings' ? can.manageProjects(user) : (key !== 'acquisition' && key !== 'sources') || can.has(user, 'tracking.view'))
   const [tab, setTab] = useState<ProjectTab>(linked && (tabs as readonly string[]).includes(linked) ? linked : 'overview')
 
   const { data: project, dataUpdatedAt } = useQuery({
@@ -110,6 +112,9 @@ export function ProjectDetailPage() {
       {tab === 'campaigns' && <ProjectCampaigns projectId={id} />}
       {tab === 'acquisition' && <ProjectAcquisition projectId={id} />}
       {tab === 'automations' && <ProjectAutomations projectId={id} />}
+      {tab === 'visits' && <ProjectVisits projectId={id} />}
+      {tab === 'team' && <ProjectTeam projectId={id} team={project?.team} />}
+      {tab === 'settings' && project && <ProjectEditor key={project.id} project={project} variant="inline" />}
       {tab === 'activities' && <ProjectActivities projectId={id} />}
       {tab === 'reports' && <div className="space-y-3"><ProjectLiveReports projectId={id} projectName={project?.name ?? ''} /><ProjectReports projectId={id} /></div>}
       {tab === 'integrations' && <ProjectIntegrations projectId={id} />}

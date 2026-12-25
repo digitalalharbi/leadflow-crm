@@ -83,7 +83,7 @@ export function EmailDeliveryPanel() {
                 tone={TONE[d.status]}
                 icon={Mail}
                 title={d.subject}
-                subtitle={<span dir="ltr">→ {d.to}</span>}
+                subtitle={`\u2192 ${d.to}`}
                 badge={<StatusPill status={PILL[d.status]} />}
                 what={d.error && d.status === 'failed' ? (
                   <span className="flex items-start gap-1.5 text-[var(--color-danger)]"><AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />{d.error}</span>

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { apiGet, apiLogin, apiPost } from '../fixtures/api'
 import { ALPHA } from '../fixtures/data'
+import { choose } from '../fixtures/choose'
 import { authenticateAs } from '../fixtures/pages'
 import { artisan, resetFixtures } from '../fixtures/seed'
 
@@ -27,6 +28,9 @@ test.describe('Partners and QR codes', () => {
     await expect(page.getByTestId('link-partner').locator('[aria-checked="true"]')).not.toHaveAttribute('data-testid', 'link-partner-default')
     await page.getByTestId('link-kind-qr').click()
     await page.getByTestId('link-placement-billboard').click()
+    // A link always says where it sends people; a WhatsApp chat needs no approved host.
+    await choose(page, 'dest-type', { key: 'whatsapp' })
+    await page.getByTestId('dest-wa-number').fill('0555123456')
     await page.getByTestId('save-link').click()
 
     await page.goto('/tracking')

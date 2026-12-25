@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { apiGet, apiLogin, inboundWhatsappMessage, postWhatsappWebhook } from '../fixtures/api'
 import { ALPHA, LEADS, WHATSAPP } from '../fixtures/data'
 import { authenticateAs, openLeadByName } from '../fixtures/pages'
@@ -12,6 +12,15 @@ import { openChannel } from '../fixtures/integrations'
  * token, so the mock provider serves: the same table, the same statuses and the
  * same webhook path a real Meta account would use.
  */
+/** The lead screen opens on the contact's one timeline; the WhatsApp conversation is one tab press away. */
+async function openConversation(page: Page) {
+  await page.getByTestId('messaging-tabs').getByTestId('tab-whatsapp').click()
+  const conversation = page.getByTestId('conversation')
+  await expect(conversation).toBeVisible()
+
+  return conversation
+}
+
 test.describe('WhatsApp', () => {
   test.beforeAll(() => resetFixtures())
 
@@ -57,8 +66,7 @@ test.describe('WhatsApp', () => {
     await authenticateAs(page, ALPHA.admin.email)
     await openLeadByName(page, LEADS.chat)
 
-    const conversation = page.getByTestId('conversation')
-    await expect(conversation).toBeVisible()
+    const conversation = await openConversation(page)
 
     const body = `رسالة اختبار ${Date.now()}`
     await conversation.getByTestId('message-input').fill(body)
@@ -72,7 +80,7 @@ test.describe('WhatsApp', () => {
     await authenticateAs(page, ALPHA.admin.email)
     await openLeadByName(page, LEADS.chat)
 
-    const conversation = page.getByTestId('conversation')
+    const conversation = await openConversation(page)
 
     await expect(conversation.getByTestId('message-outbound').first()).toBeVisible()
     await expect(conversation.getByTestId('message-inbound').first()).toContainText('نعم مهتم')
@@ -91,7 +99,8 @@ test.describe('WhatsApp', () => {
     await authenticateAs(page, ALPHA.admin.email)
     await openLeadByName(page, LEADS.chat)
 
-    await expect(page.getByTestId('conversation').getByText(text)).toBeVisible()
+    const conversation = await openConversation(page)
+    await expect(conversation.getByText(text)).toBeVisible()
   })
 
   test('an unsigned delivery is refused', async ({ page }) => {
@@ -129,7 +138,7 @@ test.describe('WhatsApp', () => {
     await authenticateAs(page, ALPHA.admin.email)
     await openLeadByName(page, LEADS.chat)
 
-    const conversation = page.getByTestId('conversation')
+    const conversation = await openConversation(page)
     await conversation.getByTestId('toggle-opt-out').click()
 
     await expect(conversation.getByTestId('opted-out-badge')).toBeVisible()

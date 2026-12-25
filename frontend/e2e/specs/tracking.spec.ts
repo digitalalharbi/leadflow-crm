@@ -43,11 +43,19 @@ test.describe('Tracking links and attribution', () => {
     await page.getByTestId('wizard-channel-meta').click()
     await page.getByTestId('wizard-name').fill('إعلان ميتا — النرجس')
     await page.getByTestId('wizard-next').click()
-    await page.getByTestId('wizard-mode-redirect').click()
-    await page.getByTestId('wizard-destination-url').fill('https://landing.example.test/nargis')
+    await choose(page, 'dest-type', { key: 'web' })
+    await page.getByTestId('dest-url').fill('https://landing.example.test/nargis')
     await page.getByTestId('wizard-next').click()
     await page.getByTestId('wizard-next').click()
     await page.getByTestId('wizard-create').click()
+    // A web address goes only to an approved host: the first time, the wizard names the host and asks for one press.
+    const approve = page.getByTestId('dest-approve')
+    if (await approve.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false)) {
+      await approve.click()
+      await page.getByTestId('wizard-next').click()
+      await page.getByTestId('wizard-next').click()
+      await page.getByTestId('wizard-create').click()
+    }
     await expect(page.getByTestId('wizard-made')).toBeVisible()
     await page.getByTestId('wizard-done').click()
 

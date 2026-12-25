@@ -49,6 +49,16 @@ class CampaignAudience
                 ->whereNotIn('id', LeadMessage::query()->whereIn('message_campaign_id', $related)->where('status', '<>', 'failed')->select('lead_id'));
         }
 
+        // A follow-up: the people that campaign emailed (and did not fail) who have not written back since it went out.
+        // The source id is read under the tenant scope, so another workspace's campaign id matches nobody.
+        if (! empty($filters['follow_up_of'])) {
+            $source = MessageCampaign::where('uuid', (string) $filters['follow_up_of'])->first();
+            $since = $source?->approved_at ?? $source?->created_at ?? now();
+
+            $q->whereIn('id', LeadMessage::query()->where('message_campaign_id', $source?->id ?? 0)->where('status', '<>', 'failed')->select('lead_id'))
+                ->whereNotIn('id', LeadMessage::query()->where('direction', 'inbound')->where('created_at', '>=', $since)->select('lead_id'));
+        }
+
         return $q;
     }
 

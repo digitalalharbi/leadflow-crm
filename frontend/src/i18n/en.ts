@@ -4073,6 +4073,12 @@ export default {
     on: 'On', optionalShort: 'Optional', optional: 'Optional, not enabled', alsoMail: 'A copy reaches you by email', alsoWa: 'A copy reaches you on WhatsApp',
     withoutMail: 'You lose nothing: alerts live in the product', withoutWa: 'You lose nothing: alerts live in the product', setup: 'Enable it',
   },
+  steps: {
+    none: 'No follow-up', add: 'Add a follow-up', edit: 'Edit follow-up', addStep: 'Step', remove: 'Remove step', save: 'Save', saved: 'Follow-up saved',
+    after: 'After {{n}} days', delay: 'Delay', template: 'Message',
+    approvalNote: 'It writes a draft that waits for your approval',
+    state: { waiting: 'Waiting for its date', drafted: 'Draft written', skipped: 'Nobody left' },
+  },
   sendState: {
     queued: 'Queued', accepted: 'Accepted', delivered: 'Delivered', read: 'Read', failed: 'Failed', unknown: 'Unknown',
     tip: {

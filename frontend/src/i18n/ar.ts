@@ -4382,6 +4382,12 @@ export default {
     on: 'شغّال', optionalShort: 'اختياري', optional: 'اختياري وغير مفعّل', alsoMail: 'نسخة تصلك بالبريد', alsoWa: 'نسخة تصلك بواتساب',
     withoutMail: 'ما تخسر شي: التنبيهات داخل مهتم', withoutWa: 'ما تخسر شي: التنبيهات داخل مهتم', setup: 'فعّله',
   },
+  steps: {
+    none: 'ما فيه متابعة', add: 'أضف متابعة', edit: 'عدّل المتابعة', addStep: 'خطوة', remove: 'احذف الخطوة', save: 'احفظ', saved: 'انحفظت المتابعة',
+    after: 'بعد {{n}} يوم', delay: 'المدة', template: 'الرسالة',
+    approvalNote: 'تنكتب مسودة وتنتظر موافقتك',
+    state: { waiting: 'بانتظار موعدها', drafted: 'كُتبت مسودة', skipped: 'ما بقي أحد' },
+  },
   sendState: {
     queued: 'بالانتظار', accepted: 'قبلها المزود', delivered: 'وصلت', read: 'انقرأت', failed: 'فشلت', unknown: 'ما نعرف',
     tip: {

@@ -79,7 +79,7 @@ test.describe('Operations home, history and the command palette', () => {
   test('only managers have a history', async ({ page }) => {
     await authenticateAs(page, ALPHA.rep1.email)
     await page.goto('/audit')
-    await expect(page).not.toHaveURL(/\/audit/)
+    await expect(page.getByTestId('route-blocked')).toHaveAttribute('data-from', '/audit')
   })
 
   test('the palette finds units, campaigns and partners — and offers what to do, only what the role may', async ({ page }) => {

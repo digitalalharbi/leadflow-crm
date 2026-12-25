@@ -61,6 +61,7 @@ class VelocityAnalyticsTest extends TestCase
         $this->lead([
             'created_at' => now()->subHours(10),
             'first_contact_at' => now()->subHours(6),
+            'first_attempt_at' => now()->subHours(6),
         ]);
 
         $step = $this->velocity()['to_contact'];
@@ -80,6 +81,7 @@ class VelocityAnalyticsTest extends TestCase
             $this->lead([
                 'created_at' => now()->subHours($hours + 1),
                 'first_contact_at' => now()->subHours(1),
+                'first_attempt_at' => now()->subHours(1),
             ]);
         }
 
@@ -87,6 +89,7 @@ class VelocityAnalyticsTest extends TestCase
         $this->lead([
             'created_at' => now()->subDays(400),
             'first_contact_at' => now()->subHours(1),
+            'first_attempt_at' => now()->subHours(1),
         ]);
 
         $step = $this->velocity()['to_contact'];
@@ -117,6 +120,7 @@ class VelocityAnalyticsTest extends TestCase
         $this->lead([
             'created_at' => now()->subHours(2),
             'first_contact_at' => now()->subHours(5),
+            'first_attempt_at' => now()->subHours(5),
         ]);
 
         $this->assertSame(0, $this->velocity()['to_contact']['count']);
@@ -133,6 +137,7 @@ class VelocityAnalyticsTest extends TestCase
             $lead->forceFill([
                 'created_at' => now()->subHours(9),
                 'first_contact_at' => now(),
+                'first_attempt_at' => now(),
             ])->saveQuietly();
         });
 

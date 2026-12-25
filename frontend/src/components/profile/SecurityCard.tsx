@@ -148,7 +148,7 @@ export function SecurityCard() {
             {(sessions.data ?? []).map((s) => (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-[0.9375rem]">
                 <div className="min-w-0">
-                  <p className="truncate" title={s.user_agent || t('security.unknownDevice')}>{s.user_agent || t('security.unknownDevice')}</p>
+                  <p className="truncate" title={s.user_agent ?? undefined}>{s.user_agent || t('security.unknownDevice')}</p>
                   <p className="t-caption" dir="auto">{s.ip ?? ''} · {s.last_used_at ? formatDateTime(s.last_used_at, i18n.language) : formatDateTime(s.created_at, i18n.language)}</p>
                 </div>
                 {s.current ? <Badge tone="info">{t('security.thisDevice')}</Badge> : (

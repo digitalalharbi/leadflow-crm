@@ -18,4 +18,13 @@ describe('no native select', () => {
 
     expect(found).toEqual([])
   })
+
+  it('opens no floating or popup list either: a choice is a tap on a chip drawn in the page', () => {
+    // The form renderer's own `FormSelect` (public landing pages) is the one popup left; it is the forms lane's to convert.
+    const found = Object.entries(sources)
+      .filter(([path]) => !/\.test\.tsx?$/.test(path) && !path.endsWith('/forms/FormSelect.tsx'))
+      .flatMap(([path, text]) => text.split('\n').flatMap((line, i) => (!/^\s*(\*|\/\/|\/\*)/.test(line) && /aria-haspopup=["{']+listbox|role=["{']+listbox/.test(line) ? [`${path}:${i + 1}`] : [])))
+
+    expect(found).toEqual([])
+  })
 })

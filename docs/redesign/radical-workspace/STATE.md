@@ -79,3 +79,10 @@ Header 320 overflow is M1's (#641).
   (long names are in each page's own test).
 - "التعاقدات": no such route or screen exists in the router or the spec; "عقد" is only a file category in the project files tab.
 - CI on #644 head 7083954: Backend and Frontend green, E2E skipped (feature PR into develop).
+
+## 2026-12-25 — legacy-data tests and Arabic phone shots (IMPLEMENTED_NOT_VERIFIED)
+
+- Legacy-data tests (old rows, empty fields, long names, huge numbers, empty tabs): `LegacyWorkspace.test.tsx`, `LegacyProjectTabs.test.tsx` (units, files, questions), `LegacyCampaigns.test.tsx` (campaigns, creatives). Files tab empty is now an EmptyState.
+- Arabic RTL light and dark shots at 320 and 768 for all 12 project tabs: `docs/redesign/workspace/ar-*-tab-*-{320,768}.png`, no page overflow.
+- Small fixes from the M10 sweep: `title` on readiness item and blocker spans and the session user agent; OptionChips chips are at least 28px tall (the /settings tabs).
+- Blocker: Nasl and Rawaq are not reachable from the current inspection account; nothing was read, written or seeded there. Legacy-data tests stand in until a live check is possible.

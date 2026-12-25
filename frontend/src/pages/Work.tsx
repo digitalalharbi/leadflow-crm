@@ -469,7 +469,7 @@ export function WorkPage() {
                       tone={URGENCY_TONE[urgency]}
                       mark={<StatusMark tone={URGENCY_TONE[urgency]} label={t(`work.urgency.${urgency}`)} />}
                       badge={interested ? <InterestBadge level={item.interest_level!} testId={`queue-interest-${item.id}`} className="!px-1.5 !py-0 !text-[0.8125rem]" /> : undefined}
-                      what={<span data-testid={`queue-rank-${item.id}`}>{item.rank_reason || '—'}</span>}
+                      what={<span data-testid={`queue-rank-${item.id}`} title={item.rank_reason || undefined}>{item.rank_reason || '—'}</span>}
                       decision={item.action ? t(`work.action.${item.action}`) : '—'}
                       foot={<Link to={`/leads/${item.id}`} className="hover:underline">{t('work.buttons.openLead')}</Link>}
                     />

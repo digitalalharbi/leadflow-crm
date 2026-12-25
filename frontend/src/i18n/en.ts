@@ -4155,7 +4155,7 @@ export default {
     },
   },
   centre: {
-    title: 'Communications', fine: 'All good',
+    title: 'Communications', studioTitle: 'Messages', fine: 'All good',
     tab: { conversations: 'Conversations', approvals: 'Approvals', studio: 'Messages', campaigns: 'Campaigns', whatsapp: 'WhatsApp', delivery: 'Delivery', log: 'Log' },
     studio: { kind: 'Kind', templates: 'My templates', library: 'Ready-made', gallery: 'Gallery' },
     card: {

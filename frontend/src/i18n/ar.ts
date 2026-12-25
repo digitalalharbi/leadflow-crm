@@ -4482,7 +4482,7 @@ export default {
     },
   },
   centre: {
-    title: 'التواصل', fine: 'تمام',
+    title: 'التواصل', studioTitle: 'الرسائل', fine: 'تمام',
     tab: { conversations: 'المحادثات', approvals: 'الموافقات', studio: 'الرسائل', campaigns: 'الحملات', whatsapp: 'واتساب', delivery: 'التسليم', log: 'السجل' },
     studio: { kind: 'النوع', templates: 'قوالبي', library: 'مكتبة جاهزة', gallery: 'معرض' },
     card: {

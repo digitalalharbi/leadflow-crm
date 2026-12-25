@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { AlertTriangle, ArrowDownToLine, CalendarClock, CheckCircle2, Clock, Hourglass, KeyRound, Link2, Pause, Play, RefreshCw, RotateCcw, Settings2, ShieldCheck, Unplug } from 'lucide-react'
+import { AlertTriangle, ArrowDownToLine, CalendarClock, CheckCircle2, Clock, Hourglass, KeyRound, Link2, Pause, Play, RefreshCw, RotateCcw, Settings2, ShieldCheck, Unplug, ClipboardList, History, Send, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ProviderMark } from '@/components/integrations/ProviderMark'
@@ -7,10 +7,12 @@ import { StateFlowCard, StateRibbon } from '@/components/status'
 import { Button } from '@/components/ui'
 import { PlatformChips } from '@/components/ui/PlatformChips'
 import type { ConnState } from '@/features/connState'
-import { AD_KEYS, CHANNEL_GROUPS, OWNER_ONLY, channelState, dominantCategory, failuresOf, groupOf, isReceiving, CATEGORY_FIX } from '@/features/integrationCommand'
+import { AD_KEYS, CHANNEL_GROUPS, capabilitiesOf, type Capability, OWNER_ONLY, channelState, dominantCategory, failuresOf, groupOf, isReceiving, reasonOf, CATEGORY_FIX } from '@/features/integrationCommand'
 import type { HubChannel, HubFailure } from '@/features/integrationHub'
 import { formatLastSeen, formatNumber } from '@/lib/format'
 import { cn } from '@/lib/cn'
+
+const CAP_ICON: Record<Capability, LucideIcon> = { oauth: ShieldCheck, forms: ClipboardList, pull: ArrowDownToLine, push: Send, history: History }
 
 /**
  * One card per channel, drawn like the automation board: the channel's mark and state, what happened (one short line with its number),
@@ -95,6 +97,12 @@ function ChannelCard({ channel, failures, manage, busy, onAct, onConnect, onOpen
 
   const required = (() => {
     if (!allowed) return { text: t('icmd.need.ownerOnly'), icon: KeyRound as LucideIcon }
+    const why = reasonOf(channel)
+    if (why && !(state === 'error' && channel.failed > 0)) {
+      const when = why.at ? new Intl.DateTimeFormat(i18n.language.startsWith('ar') ? 'ar-SA-u-nu-latn' : 'en-US', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(why.at)) : ''
+
+      return { text: t(`icmd.why.${why.key}`, { when }), icon: (why.key === 'appMissing' ? Hourglass : Link2) as LucideIcon }
+    }
     if (state === 'error' || channel.failed > 0) return { text: t(`icmd.fix.${category ? CATEGORY_FIX[category] : 'open'}`), icon: Settings2 as LucideIcon }
     if (state === 'connected') return receiving ? undefined : { text: t('icmd.need.firstLead'), icon: Hourglass as LucideIcon }
 
@@ -126,6 +134,20 @@ function ChannelCard({ channel, failures, manage, busy, onAct, onConnect, onOpen
       onOpen={allowed ? onOpen : undefined}
       foot={
         <>
+          {allowed && (
+            <span className="flex items-center gap-1 text-[var(--color-ink-muted)]" data-testid={`caps-${channel.key}`}>
+              {capabilitiesOf(channel.key).map((c) => {
+                const Icon = CAP_ICON[c]
+
+                return <span key={c} title={t(`icmd.cap.${c}`)} aria-label={t(`icmd.cap.${c}`)} data-cap={c}><Icon className="size-3.5" aria-hidden /></span>
+              })}
+              {typeof channel.linked_accounts === 'number' && (
+                <span className="inline-flex items-center gap-0.5 rounded-full bg-[var(--color-chrome-fill)] px-1.5 text-[0.75rem] font-semibold tabular-nums" title={t('icmd.accounts')} data-testid={`accounts-${channel.key}`}>
+                  <Users className="size-3" aria-hidden />{formatNumber(channel.linked_accounts, i18n.language)}
+                </span>
+              )}
+            </span>
+          )}
           {awaitingApp && (
             <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-chrome-fill)] px-2.5 py-1 text-[0.8125rem] font-semibold text-[var(--color-ink-muted)]" title={t('ihub.awaitingTip')} data-testid={`awaiting-${channel.key}`}>
               <Hourglass className="size-3.5" aria-hidden />{t('icmd.awaitingReady')}

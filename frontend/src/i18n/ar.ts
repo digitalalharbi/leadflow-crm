@@ -4698,7 +4698,7 @@ export default {
     deny: 'منع',
     addRule: 'إضافة قاعدة',
     ruleArea: 'المجال',
-    rulePart: 'ماذا بالضبط',
+    rulePart: 'وش بالضبط',
     interfaceArea: 'أجزاء الواجهة',
     previewLine: 'النتيجة لهذا الشخص: {{permissions}} صلاحية، و{{hidden}} عنصرًا مخفيًا.',
     manage: 'بناء الأدوار',

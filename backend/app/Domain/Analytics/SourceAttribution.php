@@ -43,7 +43,15 @@ class SourceAttribution
             $groups[$family][$spelling->raw] = (int) $spelling->n;
         }
 
-        $rows = collect($groups)->map(function (array $names, string $family) use ($scoped) {
+        // Why each source's leads were lost: one grouped query for every source, the reason the rep chose
+        // (the join carries the tenant, never trusting the id alone), the three most common per source.
+        $lost = $scoped()->reorder()->where('leads.status', 'lost')
+            ->leftJoin('lost_reasons', fn ($j) => $j->on('lost_reasons.id', '=', 'leads.lost_reason_id')->on('lost_reasons.tenant_id', '=', 'leads.tenant_id'))
+            ->selectRaw("coalesce(nullif(leads.platform, ''), 'unknown') as source, coalesce(lost_reasons.key, 'unspecified') as reason, max(lost_reasons.label) as label, count(*) as total")
+            ->groupByRaw("coalesce(nullif(leads.platform, ''), 'unknown'), coalesce(lost_reasons.key, 'unspecified')")
+            ->toBase()->get()->groupBy(fn ($r) => $r->source === 'unknown' ? 'unknown' : (PlatformCapabilities::sourceOf($r->source) ?? $r->source));
+
+        $rows = collect($groups)->map(function (array $names, string $family) use ($scoped, $lost) {
             uksort($names, fn ($a, $b) => [$names[$b], $b === $family] <=> [$names[$a], $a === $family]);
             $source = (string) array_key_first($names);
             $values = array_keys($names);
@@ -53,7 +61,13 @@ class SourceAttribution
             $steps = LeadFunnel::counts($query)['steps'];
             $revenue = round(((int) (clone $query)->reorder()->where('leads.status', 'won')->sum('leads.deal_value_minor')) / 100, 2);
 
-            return ['source' => $source, 'values' => $values] + $steps + ['revenue' => $revenue];
+            // The reasons of every spelling in the family are added together before the three most common are kept.
+            $reasons = ($lost[$family] ?? collect())->groupBy('reason')
+                ->map(fn ($g) => (object) ['reason' => $g->first()->reason, 'label' => $g->max('label'), 'total' => $g->sum('total')])
+                ->sortByDesc('total')->values();
+
+            return ['source' => $source, 'values' => $values] + $steps + ['revenue' => $revenue, 'lost' => (int) $reasons->sum('total'),
+                'lost_reasons' => $reasons->take(3)->map(fn ($r) => ['key' => $r->reason, 'label' => $r->label, 'count' => (int) $r->total])->all()];
         })->sortByDesc('leads')->values()->all();
 
         $totals = collect(LeadFunnel::STEPS)->mapWithKeys(fn ($k) => [$k => (int) collect($rows)->sum($k)])->all()

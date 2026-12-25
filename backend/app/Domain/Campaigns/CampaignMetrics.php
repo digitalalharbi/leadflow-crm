@@ -66,8 +66,9 @@ class CampaignMetrics
         $platform = $this->platformNumbers();
         $crm = $this->crmNumbers();
         $manual = $this->manualSpend($campaigns);
+        $lost = $this->lostReasons();
 
-        return $campaigns->map(function (Campaign $campaign) use ($platform, $crm, $manual) {
+        return $campaigns->map(function (Campaign $campaign) use ($platform, $crm, $manual, $lost) {
             $p = $platform[$campaign->id] ?? null;
             $c = $crm[$campaign->id] ?? $this->emptyCrm();
 
@@ -112,6 +113,10 @@ class CampaignMetrics
                 'clicks' => $p['clicks'] ?? null,
                 'ctr' => ($p['impressions'] ?? 0) > 0 ? round($p['clicks'] / $p['impressions'] * 100, 2) : null,
                 'daily' => $p['daily'] ?? [],
+                // Why this campaign's leads were lost: the reasons the reps chose, most common first.
+                'lost' => (int) ($lost[$campaign->id] ?? collect())->sum('total'),
+                'lost_reasons' => ($lost[$campaign->id] ?? collect())->take(3)
+                    ->map(fn ($r) => ['key' => $r->reason, 'label' => $r->label, 'count' => (int) $r->total])->all(),
             ], array_diff_key($c, ['_revenue_minor' => 1]), $this->costs($spendMinor, $c));
         })->sortByDesc(fn (array $row) => [$row['spend'] ?? 0, $row['leads']])->values()->all();
     }
@@ -313,6 +318,25 @@ class CampaignMetrics
         }
 
         return $out;
+    }
+
+    /**
+     * The reasons leads were lost, per campaign, in the same period and for the same people as the funnel: one grouped query for
+     * every campaign. The reason is joined with the lead's own tenant, so an id alone never reaches another workspace's label.
+     *
+     * @return array<int, \Illuminate\Support\Collection>
+     */
+    private function lostReasons(): array
+    {
+        return $this->leads()
+            ->whereBetween('leads.created_at', [$this->from->copy()->startOfDay(), $this->to->copy()->endOfDay()])
+            ->whereNotNull('leads.campaign_ref_id')
+            ->where('leads.status', LeadStatus::Lost->value)
+            ->leftJoin('lost_reasons', fn ($j) => $j->on('lost_reasons.id', '=', 'leads.lost_reason_id')->on('lost_reasons.tenant_id', '=', 'leads.tenant_id'))
+            ->selectRaw("leads.campaign_ref_id as campaign, coalesce(lost_reasons.key, 'unspecified') as reason, max(lost_reasons.label) as label, count(*) as total")
+            ->groupByRaw("leads.campaign_ref_id, coalesce(lost_reasons.key, 'unspecified')")
+            ->toBase()->get()
+            ->sortByDesc('total')->groupBy('campaign')->all();
     }
 
     /** The CRM funnel as aggregate columns, for whatever the caller groups by. */

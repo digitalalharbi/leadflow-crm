@@ -49,6 +49,9 @@ export interface CampaignRow {
   qualified_rate: number | null
   won_rate: number | null
   cold_rate: number | null
+  /** Leads lost in the period and the reasons the reps gave, most common first (top three). */
+  lost?: number
+  lost_reasons?: { key: string; label: string | null; count: number }[]
 }
 
 export interface CampaignTotals {

@@ -20,7 +20,8 @@ function storedRail(): boolean {
     // No storage: decide by the width alone.
   }
 
-  return typeof window !== 'undefined' && window.matchMedia?.('(min-width: 1280px)').matches === true
+  // 1440, not 1280: at 1366×768 the named rail narrows the page enough that the work screen no longer fits one screen.
+  return typeof window !== 'undefined' && window.matchMedia?.('(min-width: 1440px)').matches === true
 }
 
 interface UiState {

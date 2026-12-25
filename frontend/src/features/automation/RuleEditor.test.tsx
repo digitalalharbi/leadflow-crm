@@ -49,6 +49,8 @@ describe('RuleEditor', () => {
     const user = userEvent.setup()
     render()
 
+    // The editor shows one named step at a time; the condition step is where the picker lives.
+    await user.click(screen.getByTestId('rule-step-condition'))
     await user.click(screen.getByTestId('add-condition'))
 
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()

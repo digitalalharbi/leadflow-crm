@@ -1,9 +1,10 @@
-import { Fragment, useState } from 'react'
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { ChevronDown, CirclePause, CirclePlay, ClipboardList, FlaskConical, MoreHorizontal, Radar, RefreshCw, SlidersHorizontal, Wallet } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Badge, Button, Card, CardBody, Drawer, Dropdown, DropdownItem, EmptyState, Input, Modal, ChoiceSelect, Skeleton, Table, TableWrap, Td, Textarea, Th, Tr } from '@/components/ui'
+import { Badge, Button, Card, CardBody, Drawer, Dropdown, DropdownItem, BoardCard, BoardGrid, EmptyState, Input, Modal, ChoiceSelect, Skeleton, Textarea } from '@/components/ui'
+import { FilterChips } from '@/components/boards/FilterChips'
 import { Gate } from '@/components/access/Gate'
 import { Donut, KpiCard, ProgressBar, RingProgress, StatusPill, type StatusKey } from '@/components/visual'
 import { platformColor } from '@/components/charts'
@@ -109,88 +110,84 @@ export function OperationsPanel({ days, platform }: { days: number; platform: st
             </button>
           ))}
         </div>
-        <ChoiceSelect value={status} onChange={(e) => setStatus(e.target.value)} className="filter-pill ms-auto min-w-32" aria-label={t('campaignOps.status')} data-testid="ops-status-filter">
-          <option value="">{t('campaignOps.anyStatus')}</option>
-          {['active', 'paused', 'ended'].map((s) => <option key={s} value={s}>{t(`campaignOps.statusName.${s}`)}</option>)}
-        </ChoiceSelect>
+        <FilterChips
+          className="ms-auto"
+          label={t('campaignOps.status')}
+          value={status}
+          onChange={setStatus}
+          allLabel={t('campaignOps.anyStatus')}
+          testId="ops-status-filter"
+          options={['active', 'paused', 'ended'].map((k) => ({ key: k, label: t(`campaignOps.statusName.${k}`) }))}
+        />
       </div>
 
       {rows.length === 0 ? (
         <Card><CardBody><EmptyState title={t('campaignOps.none')} /></CardBody></Card>
       ) : (
-        <Card>
-          <CardBody className="p-0">
-            <TableWrap>
-              <Table data-testid="ops-table">
-                <thead>
-                  <tr>
-                    <Th>{t('campaignOps.col.campaign')}</Th>
-                    <Th>{t('campaignOps.status')}</Th>
-                    <Gate element="campaigns.field.budget"><Th>{t('campaignOps.col.budget')}</Th></Gate>
-                    <Gate element="campaigns.field.spend"><Th>{t('campaigns.spend')}</Th></Gate>
-                    <Th>{t('campaigns.leads')}</Th>
-                    <Th>{t('revenue.kpi.interested')}</Th>
-                    <Th>{t('revenue.kpi.visits')}</Th>
-                    <Th>{t('revenue.kpi.reservations')}</Th>
-                    <Th>{t('revenue.kpi.won')}</Th>
-                    {can.has(user, 'revenue.view') && <Th>{t('revenue.kpi.revenue')}</Th>}
-                    <Th>{t('campaignOps.score')}</Th>
-                    <Th><span className="sr-only">{t('common.actions')}</span></Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => (
-                    <Fragment key={row.id}>
-                      <Tr data-testid={`ops-row-${row.id}`} data-class={row.quality.class ?? 'none'}>
-                        <Td className="min-w-48">
-                          <button type="button" onClick={() => setOpen(open === row.id ? null : row.id)} aria-expanded={open === row.id} data-testid={`ops-toggle-${row.id}`} className="pressable flex w-full items-start gap-2 text-start">
-                            <ChevronDown className={cn('mt-1 size-4 shrink-0 text-[var(--color-ink-subtle)] transition-transform', open === row.id && 'rotate-180')} aria-hidden />
-                            <span className="min-w-0">
-                              <span className="flex items-center gap-1.5 font-bold">
-                                <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: platformColor(row.platform) }} />
-                                <span className="truncate">{row.name}</span>
-                              </span>
-                              <span className="t-caption block truncate">{[t(`platforms.${row.platform}`, { defaultValue: row.platform }), row.project?.name, row.objective].filter(Boolean).join(' · ')}</span>
-                            </span>
-                          </button>
-                        </Td>
-                        <Td>
-                          <StatusPill status={(row.status === 'active' ? 'active' : row.status === 'paused' ? 'paused' : 'completed') as StatusKey} />
-                        </Td>
-                        <Gate element="campaigns.field.budget"><Td className="tabular-nums" dir="ltr">{money(row.daily_budget)}</Td></Gate>
-                        <Gate element="campaigns.field.spend"><Td className="tabular-nums" dir="ltr">{money(row.spend)}</Td></Gate>
-                        <Td className="tabular-nums">{num(row.leads)}</Td>
-                        <Td className="tabular-nums">{num(row.interested)}</Td>
-                        <Td className="tabular-nums">{num(row.visits)}</Td>
-                        <Td className="tabular-nums">{num(row.reservations)}</Td>
-                        <Td className="tabular-nums">{num(row.won)}</Td>
-                        {can.has(user, 'revenue.view') && <Td className="tabular-nums" dir="ltr">{money(row.revenue)}</Td>}
-                        <Td><QualityBadge quality={row.quality} /></Td>
-                        <Td className="whitespace-nowrap">
-                          <span className="inline-flex items-center gap-1">
-                            {row.pending_proposals > 0 && (
-                              <button type="button" onClick={() => setPending(row)} data-testid={`ops-pending-${row.id}`} className="pressable">
-                                <Badge tone="warning">{t('campaignOps.pending', { count: row.pending_proposals })}</Badge>
-                              </button>
-                            )}
-                            <RowMenu row={row} canOperate={canOperate} onAct={(action) => (action === 'sync' ? sync.mutate(row) : setDialog({ row, action }))} onTracking={() => setTracking(row)} syncing={sync.isPending} />
-                          </span>
-                        </Td>
-                      </Tr>
-                      {open === row.id && (
-                        <tr data-testid={`ops-detail-${row.id}`}>
-                          <td colSpan={12} className="bg-[var(--color-surface-muted)] px-4 py-3"><QualityDetail row={row} /></td>
-                        </tr>
-                      )}
-                    </Fragment>
-                  ))}
-                </tbody>
-              </Table>
-            </TableWrap>
-          </CardBody>
-        </Card>
+        <BoardGrid min="21rem" testId="ops-table">
+          {rows.map((row) => {
+            const q = row.quality
+            const tone = q.class ? CLASS_TONE[q.class] : 'neutral'
+            const stats = [['leads', row.leads], ['interested', row.interested], ['visits', row.visits], ['reservations', row.reservations], ['won', row.won]] as const
+
+            return (
+              <BoardCard
+                key={row.id}
+                testId={`ops-row-${row.id}`}
+                attrs={{ 'data-class': q.class ?? 'none' }}
+                tone={tone}
+                title={row.name}
+                subtitle={[t(`platforms.${row.platform}`, { defaultValue: row.platform }), row.project?.name, row.objective].filter(Boolean).join(' · ')}
+                mark={<span aria-hidden className="size-3 shrink-0 rounded-full" style={{ background: platformColor(row.platform) }} />}
+                badge={<StatusPill status={(row.status === 'active' ? 'active' : row.status === 'paused' ? 'paused' : 'completed') as StatusKey} />}
+                what={
+                  <span className="flex w-full flex-col gap-1.5">
+                    <span className="grid grid-cols-3 gap-1 text-center">
+                      {stats.map(([key, value]) => (
+                        <span key={key} className="min-w-0">
+                          <span className="block font-extrabold tabular-nums text-[var(--color-ink)]">{num(value)}</span>
+                          <span className="block truncate text-[0.6875rem] text-[var(--color-ink-subtle)]" title={t(key === 'leads' ? 'campaigns.leads' : `revenue.kpi.${key}`)}>{t(key === 'leads' ? 'campaigns.leads' : `revenue.kpi.${key}`)}</span>
+                        </span>
+                      ))}
+                    </span>
+                    <span className="flex flex-wrap gap-x-3 tabular-nums" dir="ltr">
+                      <Gate element="campaigns.field.spend"><span>{t('campaigns.spend')}: <strong>{money(row.spend)}</strong></span></Gate>
+                      <Gate element="campaigns.field.budget"><span>{t('campaignOps.col.budget')}: <strong>{money(row.daily_budget)}</strong></span></Gate>
+                      {can.has(user, 'revenue.view') && <span>{t('revenue.kpi.revenue')}: <strong>{money(row.revenue)}</strong></span>}
+                    </span>
+                  </span>
+                }
+                decision={
+                  <span className="flex w-full items-center gap-2">
+                    <QualityBadge quality={q} size={34} />
+                    <span className="min-w-0 flex-1 truncate" title={q.action ? t(`campaignOps.action.${q.action.key}`) : undefined}>{q.action ? t(`campaignOps.action.${q.action.key}`) : q.score === null ? '—' : t('campaignOps.nothingWrong')}</span>
+                  </span>
+                }
+                foot={
+                  <>
+                    <button type="button" onClick={() => setOpen(open === row.id ? null : row.id)} aria-expanded={open === row.id} data-testid={`ops-toggle-${row.id}`} className="pressable inline-flex items-center gap-1 text-[var(--brand)]">
+                      <ChevronDown className={cn('size-4 transition-transform', open === row.id && 'rotate-180')} aria-hidden />
+                      {t('campaignOps.why')}
+                    </button>
+                    {row.pending_proposals > 0 && (
+                      <button type="button" onClick={() => setPending(row)} data-testid={`ops-pending-${row.id}`} className="pressable">
+                        <Badge tone="warning">{t('campaignOps.pending', { count: row.pending_proposals })}</Badge>
+                      </button>
+                    )}
+                    <span className="ms-auto">
+                      <RowMenu row={row} canOperate={canOperate} onAct={(action) => (action === 'sync' ? sync.mutate(row) : setDialog({ row, action }))} onTracking={() => setTracking(row)} syncing={sync.isPending} />
+                    </span>
+                  </>
+                }
+              />
+            )
+          })}
+        </BoardGrid>
       )}
 
+      <Drawer open={open !== null} onClose={() => setOpen(null)} title={rows.find((r) => r.id === open)?.name ?? ''} size="lg" testId="ops-detail-drawer">
+        {open !== null && rows.find((r) => r.id === open) && <div data-testid={`ops-detail-${open}`}><QualityDetail row={rows.find((r) => r.id === open)!} /></div>}
+      </Drawer>
       <OperateDialog target={dialog} currency={data.currency} onClose={() => setDialog(null)} />
       <TrackingDrawer row={tracking} onClose={() => setTracking(null)} />
       <Drawer open={pending !== null} onClose={() => setPending(null)} title={pending ? `${t('proposals.title')} — ${pending.name}` : ''} size="lg" testId="ops-pending-drawer">

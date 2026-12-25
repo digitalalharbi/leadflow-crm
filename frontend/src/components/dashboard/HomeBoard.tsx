@@ -161,7 +161,7 @@ export function Panel({ title, hint, to, toLabel, testId, gate, className, actio
     <section className={cn('min-w-0 rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)]', className)} data-testid={testId}>
       <div className="mb-3 flex min-w-0 items-center justify-between gap-2">
         <h2 className="t-card-title flex min-w-0 items-center gap-1" title={title}>
-          <span className="truncate">{title}</span>
+          <span className="truncate" title={title}>{title}</span>
           {hint && <Hint text={hint} />}
         </h2>
         {(action || to) && (
@@ -213,7 +213,7 @@ function Header({ command, loading, ops, showViews, view, onView, windowHint }: 
             </span>
             <span className="min-w-0">
               <span className={cn('block text-[1.75rem] font-bold leading-none tabular-nums', critical && 'text-[var(--color-danger)]')} data-testid="attention-total" dir="ltr" style={{ textAlign: 'start' }}>{formatNumber(total, i18n.language)}</span>
-              <span className="t-caption block truncate">{total > 0 ? t('home.attentionTotal') : t('home.clear')}</span>
+              <span className="t-caption block truncate" title={total > 0 ? t('home.attentionTotal') : t('home.clear')}>{total > 0 ? t('home.attentionTotal') : t('home.clear')}</span>
             </span>
           </>
         )}
@@ -238,7 +238,7 @@ function Header({ command, loading, ops, showViews, view, onView, windowHint }: 
               const inner = (
                 <>
                   <span className="grid size-6 shrink-0 place-items-center rounded-full text-white" style={{ background: LIGHT[h.state] }} aria-hidden><Icon className="size-3.5" /></span>
-                  <span className="truncate text-[0.875rem] font-semibold">{label}</span>
+                  <span className="truncate text-[0.875rem] font-semibold" title={label}>{label}</span>
                 </>
               )
 
@@ -336,6 +336,7 @@ function Tiles({ data, revenue, windowHint }: { data: DashboardData; revenue: nu
               <span
                 className={cn('block min-w-0 truncate text-[1.625rem] font-bold leading-tight tabular-nums', tile.urgent && 'text-[var(--color-danger)]')}
                 data-testid={`${tile.testId}-value`}
+                title={tile.shown ?? (tile.value === null ? '—' : String(tile.value))}
                 dir="ltr"
                 style={{ textAlign: 'start' }}
               >
@@ -389,11 +390,11 @@ function ResponseGauge({ data, sla }: { data: DashboardData; sla: NonNullable<Aw
         </RingProgress>
         <dl className="grid min-w-0 flex-1 grid-cols-2 gap-2 text-center">
           <div className="min-w-0 rounded-xl bg-[var(--color-chrome-fill)] px-2 py-1.5">
-            <dt className="t-caption truncate">{t('response.median')}</dt>
+            <dt className="t-caption truncate" title={t('response.median')}>{t('response.median')}</dt>
             <dd className="truncate text-[1.0625rem] font-bold tabular-nums" dir="ltr" data-testid="response-median">{median}</dd>
           </div>
           <Link to="/leads?awaiting_contact=1" data-testid="sla-breached" className="pressable min-w-0 rounded-xl bg-[color-mix(in_srgb,var(--color-danger)_9%,transparent)] px-2 py-1.5">
-            <dt className="t-caption truncate">{t('dashboard.awaitingContact')}</dt>
+            <dt className="t-caption truncate" title={t('dashboard.awaitingContact')}>{t('dashboard.awaitingContact')}</dt>
             <dd className="truncate text-[1.0625rem] font-bold tabular-nums text-[var(--color-danger)]" dir="ltr">{formatNumber(sla ? sla.breached_first_contact : r.uncontacted, i18n.language)}</dd>
           </Link>
         </dl>
@@ -471,7 +472,7 @@ function WorkQueue({ command, loading, ops }: { command?: CommandCenterData; loa
               <Link to={to} data-testid={testId} title={label}
                 className={cn('pressable flex h-full min-w-0 items-center gap-2 rounded-xl px-2.5 py-2', critical ? 'bg-[color-mix(in_srgb,var(--color-danger)_9%,transparent)]' : 'bg-[color-mix(in_srgb,var(--color-warning)_11%,transparent)]')}>
                 <Icon className="size-4 shrink-0" style={{ color: critical ? 'var(--color-danger)' : 'var(--color-warning)' }} aria-hidden />
-                <span className="min-w-0 flex-1 truncate text-[0.875rem]">{label}</span>
+                <span className="min-w-0 flex-1 truncate text-[0.875rem]" title={label}>{label}</span>
                 <span className="text-[1.0625rem] font-bold tabular-nums" dir="ltr">{formatNumber(count, i18n.language)}</span>
               </Link>
             </li>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Bot, FileBarChart, LineChart, Megaphone, Palette, Info, Plus, Users, Workflow, Send, ShieldOff, Sparkles, User as UserIcon, Wrench } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, CardBody, PageHeader, Tabs } from '@/components/ui'
+import { Button, Card, CardBody, PageHeader, StatusMark, Tabs } from '@/components/ui'
 import { CustomAgentsPanel } from '@/components/agents/CustomAgentsPanel'
 import { MemoryCard } from '@/components/agents/MemoryCard'
 import { MessageBlocks } from '@/components/agents/MessageBlocks'
@@ -92,61 +92,55 @@ export function AgentsPage() {
 
       {view === 'mine' && <CustomAgentsPanel />}
 
+      {/* One board for who answers and whether they can think: the agents as cards, the AI state as a mark. */}
+      <section className={cn('mb-3 space-y-2 rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3', view !== 'chat' && 'hidden')} data-testid="agents-board">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1" data-testid="ai-status" data-state={ai.data?.status.state ?? 'loading'}>
+          <StatusMark tone={ready ? 'good' : 'warn'} icon={ready ? Sparkles : ShieldOff} label={t(ready ? 'agentChat.aiOn' : 'agentChat.aiOff')} />
+          <span className="text-[0.9375rem] font-semibold">{ready ? t('agentChat.aiOn') : t('agentChat.aiOff')}</span>
+          {ready ? (
+            <span className="min-w-0 truncate text-[0.875rem] text-[var(--color-ink-muted)]" data-testid="ai-source">
+              {t(`agentChat.source.${ai.data?.source ?? 'platform'}`)}
+              {ai.data?.quota?.limit != null && <span dir="ltr"> · {ai.data.quota.used ?? 0} / {ai.data.quota.limit}</span>}
+            </span>
+          ) : (
+            <span className="inline-flex" title={t(`agentChat.reason.${ai.data?.quota?.reason ?? ai.data?.status.reason ?? 'platform_closed'}`, { defaultValue: t('agentChat.aiOffHint') })} aria-label={t('agentChat.aiOffHint')} role="img" data-testid="ai-off-hint">
+              <Info className="size-4 text-[var(--color-ink-subtle)]" aria-hidden />
+            </span>
+          )}
+          {ai.data?.last_error && <span className="min-w-0 truncate text-[0.8125rem] text-[var(--color-danger)]" title={ai.data.last_error}>{ai.data.last_error}</span>}
+          {can.manageIntegrations(user) && ai.data?.source === 'workspace' && (
+            <Button size="sm" variant="ghost" className="ms-auto" loading={dropKey.isPending} onClick={() => dropKey.mutate()} data-testid="ai-key-remove">{t('agentChat.removeKey')}</Button>
+          )}
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" role="group" aria-label={t('agentChat.askWho')}>
+          {AGENT_KEYS.map((key) => {
+            const Icon = AGENT_ICON[key] ?? Bot
+
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setAgent(key)}
+                aria-pressed={agent === key}
+                data-testid={`pick-${key}`}
+                className={cn(
+                  'flex min-w-0 items-center gap-2 rounded-[var(--radius-control)] p-2 text-start',
+                  agent === key ? 'bg-[var(--brand-soft)] text-[var(--brand-text)] ring-1 ring-[var(--brand)]' : 'bg-[var(--color-surface-muted)] hover:bg-[var(--color-chrome-fill)]',
+                )}
+              >
+                <Icon className="size-5 shrink-0" aria-hidden />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[0.9375rem] font-semibold" title={t(`agents.name.${key}`)}>{t(`agents.name.${key}`)}</span>
+                  <span className="block truncate text-[0.8125rem] font-normal text-[var(--color-ink-muted)]" title={t(`agents.role.${key}`)}>{t(`agents.role.${key}`)}</span>
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </section>
+
       <div className={cn('grid gap-3 lg:grid-cols-12', view !== 'chat' && 'hidden')}>
         <aside className="space-y-3 lg:col-span-3">
-          {/* Whether the agents can think — stated, with the way to fix it. */}
-          <Card data-testid="ai-status" data-state={ai.data?.status.state ?? 'loading'}>
-            <CardBody className="space-y-2">
-              <p className="flex items-center gap-2 text-[0.9375rem] font-semibold">
-                {ready ? <Sparkles className="size-4 text-[var(--brand)]" aria-hidden /> : <ShieldOff className="size-4 text-[var(--color-warning)]" aria-hidden />}
-                {ready ? t('agentChat.aiOn') : t('agentChat.aiOff')}
-              </p>
-              {ready ? (
-                <p className="truncate text-[0.875rem] text-[var(--color-ink-muted)]" data-testid="ai-source">
-                  {t(`agentChat.source.${ai.data?.source ?? 'platform'}`)}
-                  {ai.data?.quota?.limit != null && <span dir="ltr"> · {ai.data.quota.used ?? 0} / {ai.data.quota.limit}</span>}
-                </p>
-              ) : (
-                <span className="inline-flex" title={t(`agentChat.reason.${ai.data?.quota?.reason ?? ai.data?.status.reason ?? 'platform_closed'}`, { defaultValue: t('agentChat.aiOffHint') })} aria-label={t('agentChat.aiOffHint')} role="img" data-testid="ai-off-hint">
-                  <Info className="size-4 text-[var(--color-ink-subtle)]" aria-hidden />
-                </span>
-              )}
-              {ai.data?.last_error && <p className="text-[0.8125rem] text-[var(--color-danger)]">{ai.data.last_error}</p>}
-              {can.manageIntegrations(user) && ai.data?.source === 'workspace' && (
-                <Button size="sm" variant="ghost" loading={dropKey.isPending} onClick={() => dropKey.mutate()} data-testid="ai-key-remove">{t('agentChat.removeKey')}</Button>
-              )}
-            </CardBody>
-          </Card>
-
-          <Card>
-            <CardBody>
-              <p className="mb-2 text-[0.8125rem] font-medium text-[var(--color-ink-subtle)]">{t('agentChat.askWho')}</p>
-              <div className="grid grid-cols-2 gap-2">
-                {AGENT_KEYS.map((key) => {
-                  const Icon = AGENT_ICON[key] ?? Bot
-
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => setAgent(key)}
-                      aria-pressed={agent === key}
-                      data-testid={`pick-${key}`}
-                      className={cn(
-                        'flex min-w-0 flex-col items-start gap-1 rounded-[var(--radius-control)] p-2 text-start',
-                        agent === key ? 'bg-[var(--brand-soft)] text-[var(--brand)] ring-1 ring-[var(--brand)]' : 'bg-[var(--color-surface-muted)] hover:bg-[var(--color-chrome-fill)]',
-                      )}
-                    >
-                      <Icon className="size-5 shrink-0" aria-hidden />
-                      <span className="w-full truncate text-[0.9375rem] font-semibold" title={t(`agents.name.${key}`)}>{t(`agents.name.${key}`)}</span>
-                      <span className="w-full truncate text-[0.8125rem] font-normal text-[var(--color-ink-muted)]" title={t(`agents.role.${key}`)}>{t(`agents.role.${key}`)}</span>
-                    </button>
-                  )
-                })}
-              </div>
-            </CardBody>
-          </Card>
-
           <MemoryCard />
 
           <Card>

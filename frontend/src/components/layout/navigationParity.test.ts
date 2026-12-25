@@ -19,8 +19,15 @@ describe('navigation parity', () => {
     expect(items.length).toBeGreaterThan(15)
   })
 
+  it('names each destination once: a second entry is a repeated link and a duplicate key on every page', () => {
+    const addresses = items.map((i) => i.to)
+    expect(addresses.filter((to, i) => addresses.indexOf(to) !== i)).toEqual([])
+  })
+
   it('offers no destination whose permission the route does not accept', () => {
-    const looser = items.filter((i) => routes.has(i.to) && !routes.get(i.to)!.includes(i.permission)).map((i) => `${i.to} needs ${i.permission}, route accepts ${routes.get(i.to)!.join('|')}`)
+    // Stricter on purpose: everybody who works leads may also read them, but finance reads leads and has no follow-ups to work.
+    const stricter: Record<string, string> = { '/follow-ups': 'leads.execute' }
+    const looser = items.filter((i) => routes.has(i.to) && !routes.get(i.to)!.includes(i.permission) && stricter[i.to] !== i.permission).map((i) => `${i.to} needs ${i.permission}, route accepts ${routes.get(i.to)!.join('|')}`)
     expect(looser).toEqual([])
   })
 })

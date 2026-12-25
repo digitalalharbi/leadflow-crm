@@ -69,7 +69,7 @@ test.describe('Intelligence', () => {
 
     const finding = page.getByTestId('rec-cheap_but_weak')
     await expect(finding).toBeVisible()
-    await expect(finding.getByTestId('rec-finding')).toContainText('حملة رخيصة')
+    await expect(finding).toContainText('حملة رخيصة')
     await expect(finding.getByTestId('rec-impact')).toContainText(/\S/)
     await expect(finding.getByTestId('rec-action')).toContainText('حملة غالية')
     await finding.getByTestId('rec-link').click()

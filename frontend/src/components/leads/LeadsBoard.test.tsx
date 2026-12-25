@@ -71,6 +71,16 @@ describe('LeadsBoard', () => {
     expect(screen.getByTestId('lk-conversion')).toHaveTextContent('—')
   })
 
+  it('draws every list once, "all" and the hot leads nobody owns included, open or folded', async () => {
+    renderWithProviders(<LeadsBoard query={{}} filters={{}} onChange={vi.fn()} showUnassigned />)
+
+    expect(await screen.findAllByTestId('segment-all')).toHaveLength(1)
+    fireEvent.click(screen.getByTestId('segments-more'))
+    const ids = screen.getAllByTestId(/^segment-[a-z0-9_]+$/).map((el) => el.dataset.testid)
+    expect(ids).toEqual([...new Set(ids)])
+    expect(ids).toContain('segment-hot_unassigned')
+  })
+
   it('hides the unassigned lane from people who cannot see every lead', async () => {
     renderWithProviders(<LeadsBoard query={{}} filters={{}} onChange={vi.fn()} showUnassigned={false} />)
     await screen.findByTestId('segment-hot')

@@ -48,7 +48,6 @@ export function EmailStudio() {
                 <button
                   type="button"
                   onClick={() => setSelected(template.id)}
-                  title={template.name}
                   aria-current={selected !== 'new' && current?.id === template.id}
                   className={cn(
                     'block w-full max-w-48 truncate rounded-[var(--radius-card)] px-3 py-2 text-start text-sm lg:max-w-none',

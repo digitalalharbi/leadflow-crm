@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bot, Gauge, SlidersHorizontal, Sparkles, Wallet } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { ActionPill } from './ActionPill'
 import { BoardCard, BoardGrid, Button, ErrorState, Input, MetricPill, Sheet, SkeletonCards } from '@/components/ui'
 import { Hint, OptionChips, RankedRingBoard, type RankedRow } from '@/components/boards'
 import { apiGet, apiPatch } from '@/lib/api'
@@ -59,7 +60,7 @@ export function UsageBoard() {
         <span className="inline-flex min-w-0 flex-wrap items-center gap-1 rounded-[var(--radius-card)] bg-[var(--color-chrome-fill)] p-1" data-testid="usage-limit-group" title={t('platformAdmin.usage.limitGroup')}>
           <MetricPill label={t('platformAdmin.usage.calls')} value={formatNumber(data.ai.platform_calls, lang)} icon={Gauge} testId="usage-calls" />
           <MetricPill label={t('platformAdmin.usage.tokens')} value={totalTokens > 0 ? formatNumber(totalTokens, lang) : null} icon={Sparkles} testId="usage-tokens" />
-          <MetricPill label={t('platformAdmin.usage.cap')} value={cap === null ? t('platformAdmin.usage.capNone') : formatNumber(cap, lang)} tone={cap !== null && data.ai.platform_calls >= cap ? 'bad' : 'neutral'} testId="usage-cap" />
+          <ActionPill onPress={() => setEditing(true)} label={t('platformAdmin.usage.cap')} value={cap === null ? t('platformAdmin.usage.capNone') : formatNumber(cap, lang)} tone={cap !== null && data.ai.platform_calls >= cap ? 'bad' : 'neutral'} testId="usage-cap" />
         </span>
         <span className="inline-flex min-w-0 items-center rounded-[var(--radius-card)] bg-[var(--color-chrome-fill)] p-1" data-testid="usage-spend-group" title={t('platformAdmin.usage.spendNote')}>
           <MetricPill label={t('platformAdmin.usage.spendCap')} value={null} icon={Wallet} testId="usage-spend-cap" />

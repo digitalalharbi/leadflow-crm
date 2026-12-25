@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { Activity, Bot, Clock, Database, Mail, MessageCircle, Megaphone, Server, ShieldCheck, Workflow, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { ActionPill } from './ActionPill'
 import { BoardCard, BoardGrid, ErrorState, MetricPill, SkeletonCards } from '@/components/ui'
 import { StateRibbon } from '@/components/status'
 import { useState } from 'react'
@@ -120,11 +121,7 @@ export function ServiceCentre() {
   return (
     <div className="space-y-3" data-testid="service-centre">
       <div className="flex min-w-0 flex-wrap gap-1.5" data-testid="service-pills">
-        <MetricPill label={t('platformAdmin.svc.ready')} value={list.filter((s) => s.state === 'connected').length} tone="good" icon={ShieldCheck} />
-        <MetricPill label={t('platformAdmin.svc.blocked')} value={list.filter((s) => ['awaiting_credentials', 'awaiting_provider_approval'].includes(s.state)).length} tone="warn" />
-        <MetricPill label={t('platformAdmin.svc.degraded')} value={list.filter((s) => ['error', 'reconnect'].includes(s.state)).length} tone="bad" />
-        <MetricPill label={t('platformAdmin.svc.workspaces')} value={connected > 0 ? formatNumber(connected, i18n.language) : null} />
-        <MetricPill label={t('platformAdmin.svc.lastFailure')} value={lastError ? `${lastError.workspace}` : null} tone={lastError ? 'bad' : 'neutral'} />
+        <ActionPill label={t('platformAdmin.svc.lastFailure')} value={lastError ? `${lastError.workspace}` : null} tone={lastError ? 'bad' : 'neutral'} testId="svc-last-failure" onPress={() => navigate('/platform/apps')} />
       </div>
 
       <StateRibbon states={list.map((s) => s.state)} value={filter} onChange={setFilter} testId="service-ribbon" />

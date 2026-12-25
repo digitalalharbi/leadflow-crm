@@ -10,7 +10,7 @@ import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
 import { cn } from '@/lib/cn'
 import { formatDate, formatLastSeen, initials } from '@/lib/format'
-import { Button, ErrorState, Input, Modal, Skeleton, SkeletonCards } from '@/components/ui'
+import { Button, ErrorState, Input, Modal, Sheet, Skeleton, SkeletonCards } from '@/components/ui'
 import { Hint } from '@/components/boards/Hint'
 import { ManualLinkDialog } from '@/components/account/ManualLinkDialog'
 import { StateFlowCard } from '@/components/status'
@@ -197,11 +197,12 @@ function UserModules({ tenantId, userId }: { tenantId: string; userId: string })
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
   const [open, setOpen] = useState(false)
+  const [removing, setRemoving] = useState<string | null>(null)
   const key = ['platform-user-access', tenantId, userId]
   const { data } = useQuery({ queryKey: key, queryFn: () => apiGet<{ modules: Array<{ module: string; allowed: boolean }> }>(`/super-admin/tenants/${tenantId}/users/${userId}/access`), enabled: open })
   const change = useMutation({
     mutationFn: (body: { module: string; allowed: boolean }) => apiPatch(`/super-admin/tenants/${tenantId}/users/${userId}/access`, body),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: key }),
+    onSuccess: () => { setRemoving(null); void queryClient.invalidateQueries({ queryKey: key }) },
     onError: (caught) => toast(translateError(caught), 'error'),
   })
 
@@ -216,7 +217,8 @@ function UserModules({ tenantId, userId }: { tenantId: string; userId: string })
               key={row.module}
               type="button"
               aria-pressed={row.allowed}
-              onClick={() => change.mutate({ module: row.module, allowed: !row.allowed })}
+              onClick={() => (row.allowed ? setRemoving(row.module) : change.mutate({ module: row.module, allowed: true }))}
+              data-testid={`user-module-${row.module}`}
               className={cn('pressable rounded-full px-3 py-1 text-[0.875rem] font-semibold', row.allowed ? 'bg-[var(--brand)] text-[var(--brand-ink)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)] line-through')}
             >
               {t(`platformAdmin.module.${row.module}`)}
@@ -224,6 +226,21 @@ function UserModules({ tenantId, userId }: { tenantId: string; userId: string })
           ))}
         </div>
       </Modal>
+      <Sheet
+        open={removing !== null}
+        onClose={() => setRemoving(null)}
+        title={t('platformAdmin.accessRemoveTitle')}
+        busy={change.isPending}
+        doneLabel={t('platformAdmin.accessRemove')}
+        onDone={() => removing && change.mutate({ module: removing, allowed: false })}
+        testId="access-confirm"
+        steps={[{ key: 'confirm', title: t('platformAdmin.accessRemoveTitle'), body: (
+          <div className="space-y-1" data-testid="access-confirm-body">
+            <p className="text-[0.9375rem] font-semibold">{removing ? t(`platformAdmin.module.${removing}`) : ''}</p>
+            <p className="t-caption">{t('platformAdmin.accessRemoveBody')}</p>
+          </div>
+        ) }]}
+      />
     </>
   )
 }

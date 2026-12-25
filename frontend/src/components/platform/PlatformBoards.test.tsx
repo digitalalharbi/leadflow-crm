@@ -61,4 +61,24 @@ describe('the platform boards', () => {
     fireEvent.click(screen.getByTestId('tenant-toggle-active'))
     await waitFor(() => expect(patch).toHaveBeenCalledWith('/super-admin/tenants/tid-1', { is_active: false }))
   })
+
+  it('taking a module from a person asks first, and giving it back does not', async () => {
+    const tenant = { id: 'tid-1', name: 'Alpha Realty', slug: 'alpha', is_active: true, users_count: 2, created_at: '2026-12-01T00:00:00Z', primary_color: null }
+    vi.spyOn(api, 'apiGet').mockImplementation(async (path: string) => {
+      if (path.endsWith('/tenants/tid-1')) return { tenant, users: [{ id: 'u2', name: 'Rep', email: 'r@example.test', role: 'sales', is_active: true, is_owner: false, last_login_at: null }] }
+      if (path.endsWith('/access')) return { modules: [{ module: 'leads', allowed: true }, { module: 'reports', allowed: false }] }
+      return { subscription: {}, invoices: [], plans: [] }
+    })
+    const patch = vi.spyOn(api, 'apiPatch').mockResolvedValue({})
+    renderWithProviders(<TenantDetail tenantId="tid-1" />)
+
+    fireEvent.click(await screen.findByTestId('user-modules-u2'))
+    fireEvent.click(await screen.findByTestId('user-module-leads'))
+    expect(patch).not.toHaveBeenCalled()
+    fireEvent.click(await screen.findByTestId('access-confirm-done'))
+    await waitFor(() => expect(patch).toHaveBeenCalledWith('/super-admin/tenants/tid-1/users/u2/access', { module: 'leads', allowed: false }))
+
+    fireEvent.click(await screen.findByTestId('user-module-reports'))
+    await waitFor(() => expect(patch).toHaveBeenCalledWith('/super-admin/tenants/tid-1/users/u2/access', { module: 'reports', allowed: true }))
+  })
 })

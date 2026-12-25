@@ -29,7 +29,7 @@ export function FilterChips({ label, options, value, onChange, allLabel, testId,
       )}
     >
       {color && <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: color }} />}
-      <span className="truncate">{text}</span>
+      <span className="truncate" title={text}>{text}</span>
     </button>
   )
 

@@ -47,24 +47,25 @@ function Tile({ target, label, tip, figure, sub, tone, visual, small = false, on
   onOpen: (target: HeaderTarget) => void; active?: HeaderTarget | null
 }) {
   return (
-    <button
-      type="button"
-      onClick={() => onOpen(target)}
-      aria-pressed={active === target}
-      data-testid={`header-${target}`}
-      data-tone={tone}
-      className={cn('pressable flex min-w-0 items-center gap-3 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 text-start shadow-[var(--shadow-card)] ring-1', active === target ? 'ring-[var(--brand)]' : 'ring-transparent')}
-    >
-      <span className="shrink-0" style={{ color: INK[tone] }}>{visual}</span>
-      <span className="min-w-0 flex-1">
-        <span className="flex min-w-0 items-center gap-1 text-[0.8125rem] font-semibold text-[var(--color-ink-muted)]">
-          <span className="truncate">{label}</span>
-          <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}><Hint text={tip} /></span>
+    // The hint is a button too, so it lies over the tile's corner as its neighbour: a button inside a button is not valid.
+    <div className="relative min-w-0">
+      <button
+        type="button"
+        onClick={() => onOpen(target)}
+        aria-pressed={active === target}
+        data-testid={`header-${target}`}
+        data-tone={tone}
+        className={cn('pressable flex h-full w-full min-w-0 items-center gap-3 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 text-start shadow-[var(--shadow-card)] ring-1', active === target ? 'ring-[var(--brand)]' : 'ring-transparent')}
+      >
+        <span className="shrink-0" style={{ color: INK[tone] }}>{visual}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate pe-5 text-[0.8125rem] font-semibold text-[var(--color-ink-muted)]" title={label}>{label}</span>
+          <span className={cn('block truncate font-extrabold tabular-nums leading-tight', small ? 'text-[1.0625rem]' : 'text-[1.5rem]')} style={{ color: INK[tone] }} dir="auto">{figure}</span>
+          {sub && <span className="block truncate text-[0.8125rem] text-[var(--color-ink-subtle)]" title={sub}>{sub}</span>}
         </span>
-        <span className={cn('block truncate font-extrabold tabular-nums leading-tight', small ? 'text-[1.0625rem]' : 'text-[1.5rem]')} style={{ color: INK[tone] }} dir="auto">{figure}</span>
-        {sub && <span className="block truncate text-[0.8125rem] text-[var(--color-ink-subtle)]" title={sub}>{sub}</span>}
-      </span>
-    </button>
+      </button>
+      <span className="absolute end-2 top-2"><Hint text={tip} /></span>
+    </div>
   )
 }
 

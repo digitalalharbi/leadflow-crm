@@ -50,3 +50,13 @@ describe('decision boards', () => {
     expect(screen.queryByTestId('shared-decision-metrics')).toBeNull()
   })
 })
+
+describe('action cards open the list they count', () => {
+  it('carry the project and platform on screen into the link, so the list has the same length', async () => {
+    const { ActionCards } = await import('./DecisionBoards')
+    const { renderWithProviders: render } = await import('@/test/utils')
+    const { screen: s } = await import('@testing-library/react')
+    render(<ActionCards inventory={{ overdue: 3 }} scope={{ project_id: 'p1', platform: 'meta' }} />)
+    expect(s.getByTestId('decision-action-overdue').getAttribute('href')).toBe('/leads?view=overdue&project_id=p1&platform[]=meta')
+  })
+})

@@ -2966,6 +2966,10 @@ export default {
   },
 
   marketingSales: {
+    qualityTitle: 'Source quality',
+    noisy: 'Brings unqualified leads',
+    lost: 'Lost',
+    reason: { unspecified: 'No reason' },
     sourceTitle: 'By lead source',
     sourceHint: 'Every lead by the platform it came from — always available, no ad account needed.',
     unknownSource: 'Unknown source',

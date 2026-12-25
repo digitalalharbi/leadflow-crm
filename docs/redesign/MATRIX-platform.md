@@ -19,3 +19,6 @@ Status words: IMPLEMENTED_NOT_VERIFIED (written and unit tested, no before/after
 | /platform/queues | Pills instead of three cards; board unchanged | QueueBoard.test.tsx | owner-only | IMPLEMENTED_NOT_VERIFIED |
 
 Not done: Playwright; platform login page is already its own door with a code step (not changed); no separate platform "access" page was built (company access lives in the company page and the matrix).
+
+## Slice 5 addendum
+Screenshots: 10 routes x {390, 1440} before/after, plus after-only 320, 768, dark and LTR, the company page and two sheets (`docs/redesign/radical-admin/`). Service grid and access matrix fill their last row (`BoardGrid fill`). Still open: support end-session confirm shot, module-removal confirm shot, platform Playwright specs read from CI.

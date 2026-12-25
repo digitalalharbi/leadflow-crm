@@ -36,7 +36,7 @@ export function SyncHealthBoard() {
           <span className="flex items-center gap-1.5"><Dot tone={SYNC_TONE.awaiting} />{formatNumber(data?.totals.awaiting ?? 0)}</span>
         </div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(16rem,100%),1fr))]">
         {sources.map((source) => (
           <SourceHealth key={source.id} source={source} />
         ))}

@@ -42,6 +42,39 @@
     "interaction": "RoleCard.test.tsx",
     "gaps": "لا لقطات قبل/بعد بعد"
   },
+  "/integrations": {
+    "pr": "—",
+    "owner": "مسار الأدمن والتكاملات M1",
+    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
+    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
+  },
+  "/integrations#channels": {
+    "pr": "#603 merged, #620 merged, #642 open",
+    "beforeAfter": "docs/redesign/radical-integrations/before-integrations-*.png / after-integrations-*.png (390, 1440)؛ after-open-{failures,sync-log,wizard-approve,wizard-awaiting}-{320,390,768,1440}-dark-{rtl,ltr}.png",
+    "interaction": "ChannelBoard/FailuresDrawer/AttributionBoard/ConnectWizard/SyncLog/ImportModal/Integrations.test (بطاقات، فلتر مشروع، أدراج، معالج، ربط الأعمدة بالشرائح)",
+    "viewports": "320 و390 و768 و1440، داكن، RTL وLTR، فيض أفقي 0 في الكل",
+    "gaps": "لقطات الأدراج بردود تجريبية للحالات التي لا تنتجها بيانات الاختبار؛ لا تتبع لنطاقات OAuth فلا سبب «صلاحية ناقصة»؛ لا CI e2e على #642؛ لا دليل حي"
+  },
+  "/integrations#attribution": {
+    "pr": "#603 merged, #620 merged, #642 open",
+    "beforeAfter": "docs/redesign/radical-integrations/before-integrations-*.png / after-integrations-*.png (390, 1440)؛ after-open-{failures,sync-log,wizard-approve,wizard-awaiting}-{320,390,768,1440}-dark-{rtl,ltr}.png",
+    "interaction": "ChannelBoard/FailuresDrawer/AttributionBoard/ConnectWizard/SyncLog/ImportModal/Integrations.test (بطاقات، فلتر مشروع، أدراج، معالج، ربط الأعمدة بالشرائح)",
+    "viewports": "320 و390 و768 و1440، داكن، RTL وLTR، فيض أفقي 0 في الكل",
+    "gaps": "لقطات الأدراج بردود تجريبية للحالات التي لا تنتجها بيانات الاختبار؛ لا تتبع لنطاقات OAuth فلا سبب «صلاحية ناقصة»؛ لا CI e2e على #642؛ لا دليل حي"
+  },
+  "/integrations#feedback": {
+    "pr": "#603 merged, #620 merged, #642 open",
+    "beforeAfter": "docs/redesign/radical-integrations/before-integrations-*.png / after-integrations-*.png (390, 1440)؛ after-open-{failures,sync-log,wizard-approve,wizard-awaiting}-{320,390,768,1440}-dark-{rtl,ltr}.png",
+    "interaction": "ChannelBoard/FailuresDrawer/AttributionBoard/ConnectWizard/SyncLog/ImportModal/Integrations.test (بطاقات، فلتر مشروع، أدراج، معالج، ربط الأعمدة بالشرائح)",
+    "viewports": "320 و390 و768 و1440، داكن، RTL وLTR، فيض أفقي 0 في الكل",
+    "gaps": "لقطات الأدراج بردود تجريبية للحالات التي لا تنتجها بيانات الاختبار؛ لا تتبع لنطاقات OAuth فلا سبب «صلاحية ناقصة»؛ لا CI e2e على #642؛ لا دليل حي"
+  },
+  "/data-quality": {
+    "pr": "—",
+    "owner": "مسار المبيعات (radical-sales)",
+    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
+    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
+  },
   "/login": {
     "pr": "#641 open",
     "beforeAfter": "لا لقطات لهذه الشريحة",
@@ -133,14 +166,16 @@
     "beforeAfter": "docs/redesign/workspace/after-home-*.png, docs/redesign/workspace/dark-home-*.png (320/390/768/1440 dark LTR)",
     "interaction": "InsightCards.test, RecommendationCards.test, NowBoard.test",
     "viewports": "320/390/768/1440، فيض أفقي 0 (بعد إصلاح شريط خطوات الإعداد)",
-    "gaps": "فحص 320 بعد دمج #641 معلّق على دمجه؛ IMPLEMENTED_NOT_VERIFIED"
+    "gaps": "فحص 320 بعد دمج #641 معلّق على دمجه؛ IMPLEMENTED_NOT_VERIFIED",
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)"
   },
   "/readiness": {
     "pr": "#623 merged",
     "beforeAfter": "docs/redesign/workspace/dark-readiness-320/390/768/1440.png",
     "interaction": "filter chips (Readiness)",
     "viewports": "320/390/768/1440، فيض أفقي 0",
-    "gaps": "لا لقطة قبل/بعد مقترنة؛ IMPLEMENTED_NOT_VERIFIED"
+    "gaps": "لا لقطة قبل/بعد مقترنة؛ IMPLEMENTED_NOT_VERIFIED",
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)"
   },
   "/projects": {
     "pr": "#623, #625 merged",
@@ -148,7 +183,9 @@
     "interaction": "Projects.test",
     "viewports": "390/1440",
     "gaps": "IMPLEMENTED_NOT_VERIFIED",
-    "legacy": "LegacyWorkspace.test.tsx: مشروع قديم بلا حقول عقار ولا مقاييس يظهر «—» بلا أصفار مخترعة؛ تبويبات العملاء والنشاط والمصادر الفارغة حالة فراغ حقيقية. قراءة فقط، لا زرع في نصل/رواق LegacyProjectTabs.test.tsx (وحدات/ملفات/أسئلة: حقول فارغة، أسماء طويلة، سعر ضخم، تبويب فارغ)"
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)",
+    "states": "M4States.test.tsx (تحميل/فراغ/خطأ/رقم من تسع خانات للشركاء والمشاريع والشركات)",
+    "legacy": "LegacyWorkspace.test.tsx: مشروع قديم بلا حقول عقار ولا مقاييس يظهر «—» بلا أصفار مخترعة؛ تبويبات العملاء والنشاط والمصادر الفارغة حالة فراغ حقيقية. قراءة فقط، لا زرع في نصل/رواق LegacyProjectTabs.test.tsx (وحدات/ملفات/أسئلة)"
   },
   "/projects/:id": {
     "pr": "#625, #633, #641-free slice f",
@@ -156,7 +193,9 @@
     "interaction": "ProjectWorkspace.test, ProjectDevelopment.test, ProjectLeadSources.test",
     "viewports": "320/390/768/1440 للتطوير، فيض أفقي 0",
     "gaps": "كل التبويبات الـ13 على بطاقات مشتركة ولقطاتها 320/390/768/1440؛ لا لقطات «قبل» مقترنة؛ IMPLEMENTED_NOT_VERIFIED",
-    "legacy": "LegacyWorkspace.test.tsx: مشروع قديم بلا حقول عقار ولا مقاييس يظهر «—» بلا أصفار مخترعة؛ تبويبات العملاء والنشاط والمصادر الفارغة حالة فراغ حقيقية. قراءة فقط، لا زرع في نصل/رواق LegacyProjectTabs.test.tsx (وحدات/ملفات/أسئلة: حقول فارغة، أسماء طويلة، سعر ضخم، تبويب فارغ)",
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)",
+    "contracts": "«التعاقدات» ليست شاشة: لا مسار في الراوتر ولا في المواصفة؛ 'عقد' فئة ملف داخل تبويب الملفات فقط",
+    "legacy": "LegacyWorkspace.test.tsx: مشروع قديم بلا حقول عقار ولا مقاييس يظهر «—» بلا أصفار مخترعة؛ تبويبات العملاء والنشاط والمصادر الفارغة حالة فراغ حقيقية. قراءة فقط، لا زرع في نصل/رواق LegacyProjectTabs.test.tsx (وحدات/ملفات/أسئلة)",
     "arTabShots": "docs/redesign/workspace/ar-{light,dark}-tab-*-{320,768}.png (12 تبويبًا، h:false)"
   },
   "/companies": {
@@ -164,7 +203,9 @@
     "beforeAfter": "docs/redesign/workspace/after-companies-*.png",
     "interaction": "Companies.test",
     "viewports": "390/1440",
-    "gaps": "لا مسار /companies/:id لمساحة العمل؛ /platform/companies/:id تابع لـM1/M2"
+    "gaps": "لا مسار /companies/:id لمساحة العمل؛ /platform/companies/:id تابع لـM1/M2",
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)",
+    "states": "M4States.test.tsx (تحميل/فراغ/خطأ/رقم من تسع خانات للشركاء والمشاريع والشركات)"
   },
   "/campaigns": {
     "pr": "#625, #633, #610 (reports lane)",
@@ -172,6 +213,7 @@
     "interaction": "CampaignPanels.test, RevenuePanel chips on OptionChips",
     "viewports": "390/1440 (+320/768 داكن للعمليات)",
     "gaps": "لقطة «قبل» للعمليات غير ممكنة: الجدول القديم يُعطّل كروم الآلي",
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)",
     "legacy": "LegacyCampaigns.test.tsx (حملة بلا إنفاق، إعلان بلا حملة، لا صفر مخترع)"
   },
   "/campaigns/:id": {
@@ -180,6 +222,7 @@
     "interaction": "CampaignFeedback.test (AdCard verdict)",
     "viewports": "320/390/768/1440، فيض أفقي 0",
     "gaps": "فيض أفقي عند 320/390 من شريط الإجراءات أُصلح (flex-wrap)؛ IMPLEMENTED_NOT_VERIFIED",
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)",
     "legacy": "LegacyCampaigns.test.tsx (حملة بلا إنفاق، إعلان بلا حملة، لا صفر مخترع)"
   },
   "/creatives": {
@@ -188,6 +231,7 @@
     "interaction": "Creatives.test",
     "viewports": "320/390/768/1440، فيض أفقي 0",
     "gaps": "IMPLEMENTED_NOT_VERIFIED",
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)",
     "legacy": "LegacyCampaigns.test.tsx (حملة بلا إنفاق، إعلان بلا حملة، لا صفر مخترع)"
   },
   "/partners": {
@@ -195,13 +239,9 @@
     "beforeAfter": "docs/redesign/workspace/f-partners-390/1440.png (داكن LTR، بيانات تجريبية مُعلَّمة)",
     "interaction": "Partners.test, E2EWorkspaceSeederTest",
     "viewports": "390/1440، فيض أفقي 0",
-    "gaps": "IMPLEMENTED_NOT_VERIFIED"
-  },
-  "/data-quality": {
-    "pr": "—",
-    "owner": "مسار المبيعات (radical-sales)",
-    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
-    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
+    "gaps": "IMPLEMENTED_NOT_VERIFIED",
+    "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)",
+    "states": "M4States.test.tsx (تحميل/فراغ/خطأ/رقم من تسع خانات للشركاء والمشاريع والشركات)"
   },
   "/tracking": {
     "pr": "—",
@@ -216,12 +256,6 @@
     "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
   },
   "/audit": {
-    "pr": "—",
-    "owner": "مسار الأدمن والتكاملات M1",
-    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
-    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
-  },
-  "/integrations": {
     "pr": "—",
     "owner": "مسار الأدمن والتكاملات M1",
     "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",

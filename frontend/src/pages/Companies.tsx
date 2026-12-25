@@ -196,6 +196,7 @@ export function CompaniesPage() {
               metrics={metrics.get(company.id)}
               admin={admin}
               onEnter={() => enter(company)}
+              onOpenDetail={() => navigate(`/companies/${company.id}`)}
               onEdit={() => openEdit(company)}
             />
           ))}
@@ -321,12 +322,13 @@ export function CompaniesPage() {
 }
 
 function CompanyCard({
-  company, metrics, admin, onEnter, onEdit,
+  company, metrics, admin, onEnter, onOpenDetail, onEdit,
 }: {
   company: Company
   metrics?: CompanyMetrics
   admin: boolean
   onEnter: () => void
+  onOpenDetail: () => void
   onEdit: () => void
 }) {
   const { t } = useTranslation()
@@ -358,6 +360,9 @@ function CompanyCard({
       }
       foot={
         <>
+          <Button variant="primary" size="sm" onClick={onOpenDetail} data-testid={`open-company-${company.id}`}>
+            {t('company.detailOpen')}
+          </Button>
           <Button variant="secondary" size="sm" onClick={onEnter} data-testid={`enter-company-${company.id}`}>
             {t('company.enter')}
             <ArrowUpLeft className="size-3.5 rtl:rotate-0 ltr:-scale-x-100" aria-hidden />

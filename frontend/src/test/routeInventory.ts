@@ -31,4 +31,6 @@ export const PARAM_ROUTES: { pattern: string; resource: 'leads' | 'projects' | '
 export const NOT_SWEPT = [
   '/invite/:token', '/i/:token', '/set-password/:token', '/reset-password', '/accept-invite', '/welcome', '/insights/:slug', '/p/:token', '/l/:token',
   '/reports/share/:token', '/r/:token', '/dev/design-system', '*',
+  // A company's id comes from the workspace's own companies, which the fixtures do not seed; covered by CompanyDetail.test.tsx.
+  '/companies/:id',
 ]

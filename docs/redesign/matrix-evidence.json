@@ -523,11 +523,11 @@
   },
   "/platform#apps": {
     "pr": "#594 merged",
-    "beforeAfter": "docs/redesign/radical-admin/before-platform_apps-390.png و1440 / after-platform_apps-390/1440، وبعد فقط 320/768/dark390/ltr390؛ فتح مزوّد عند 390/320: لم يُلتقط بعد (shots3-run.sh جاهز، انتهت مهلة قفل heavy.lock 5 دقائق مرتين)",
+    "beforeAfter": "docs/redesign/radical-admin/before-platform_apps-390.png و1440 / after-platform_apps-390/1440، وبعد فقط 320/768/dark390/ltr390؛ فتح مزوّد: docs/redesign/radical-admin/before-platform_apps_open-390/320.png (قبل: لا شاشة مزوّد، تظهر قائمة الشركات) / after-platform_apps_open-390/320.png (ميتا: مفاتيح، عناوين، قائمة تحقق)، فيض أفقي 0",
     "interaction": "PlatformApps.test.tsx (قائمة التحقق، العناوين، المفاتيح للكتابة فقط، سجل التدوير، آخر خطأ)",
     "viewports": "390 و1440 وبعد فقط 320 و768 والداكن وLTR، فيض أفقي 0 في كل لقطة",
     "ci": "Backend وFrontend أخضران على #659 (E2E لا يعمل على طلبات الميزات؛ الإصدار 51721415230 نجح فيه platform-console وsaas)",
-    "gaps": "لقطة فتح المزوّد قبل/بعد غير ملتقطة (قفل heavy.lock مشغول)؛ لا مزوّد حقيقي جُرِّب؛ لم يُسجَّل LIVE_VERIFIED"
+    "gaps": "لا مزوّد حقيقي جُرِّب؛ لا مفاتيح حقيقية؛ لم يُسجَّل LIVE_VERIFIED"
   },
   "/platform#settings": {
     "pr": "#607 merged",
@@ -619,11 +619,11 @@
   },
   "/platform/:section#apps": {
     "pr": "#594 merged",
-    "beforeAfter": "docs/redesign/radical-admin/before-platform_apps-390.png و1440 / after-platform_apps-390/1440، وبعد فقط 320/768/dark390/ltr390؛ فتح مزوّد عند 390/320: لم يُلتقط بعد (shots3-run.sh جاهز، انتهت مهلة قفل heavy.lock 5 دقائق مرتين)",
+    "beforeAfter": "docs/redesign/radical-admin/before-platform_apps-390.png و1440 / after-platform_apps-390/1440، وبعد فقط 320/768/dark390/ltr390؛ فتح مزوّد: docs/redesign/radical-admin/before-platform_apps_open-390/320.png (قبل: لا شاشة مزوّد، تظهر قائمة الشركات) / after-platform_apps_open-390/320.png (ميتا: مفاتيح، عناوين، قائمة تحقق)، فيض أفقي 0",
     "interaction": "PlatformApps.test.tsx (قائمة التحقق، العناوين، المفاتيح للكتابة فقط، سجل التدوير، آخر خطأ)",
     "viewports": "390 و1440 وبعد فقط 320 و768 والداكن وLTR، فيض أفقي 0 في كل لقطة",
     "ci": "Backend وFrontend أخضران على #659 (E2E لا يعمل على طلبات الميزات؛ الإصدار 51721415230 نجح فيه platform-console وsaas)",
-    "gaps": "لقطة فتح المزوّد قبل/بعد غير ملتقطة (قفل heavy.lock مشغول)؛ لا مزوّد حقيقي جُرِّب؛ لم يُسجَّل LIVE_VERIFIED"
+    "gaps": "لا مزوّد حقيقي جُرِّب؛ لا مفاتيح حقيقية؛ لم يُسجَّل LIVE_VERIFIED"
   },
   "/platform/:section#settings": {
     "pr": "#607 merged",
@@ -715,11 +715,11 @@
   },
   "/platform/companies/:id#apps": {
     "pr": "#594 merged",
-    "beforeAfter": "docs/redesign/radical-admin/before-platform_apps-390.png و1440 / after-platform_apps-390/1440، وبعد فقط 320/768/dark390/ltr390؛ فتح مزوّد عند 390/320: لم يُلتقط بعد (shots3-run.sh جاهز، انتهت مهلة قفل heavy.lock 5 دقائق مرتين)",
+    "beforeAfter": "docs/redesign/radical-admin/before-platform_apps-390.png و1440 / after-platform_apps-390/1440، وبعد فقط 320/768/dark390/ltr390؛ فتح مزوّد: docs/redesign/radical-admin/before-platform_apps_open-390/320.png (قبل: لا شاشة مزوّد، تظهر قائمة الشركات) / after-platform_apps_open-390/320.png (ميتا: مفاتيح، عناوين، قائمة تحقق)، فيض أفقي 0",
     "interaction": "PlatformApps.test.tsx (قائمة التحقق، العناوين، المفاتيح للكتابة فقط، سجل التدوير، آخر خطأ)",
     "viewports": "390 و1440 وبعد فقط 320 و768 والداكن وLTR، فيض أفقي 0 في كل لقطة",
     "ci": "Backend وFrontend أخضران على #659 (E2E لا يعمل على طلبات الميزات؛ الإصدار 51721415230 نجح فيه platform-console وsaas)",
-    "gaps": "لقطة فتح المزوّد قبل/بعد غير ملتقطة (قفل heavy.lock مشغول)؛ لا مزوّد حقيقي جُرِّب؛ لم يُسجَّل LIVE_VERIFIED"
+    "gaps": "لا مزوّد حقيقي جُرِّب؛ لا مفاتيح حقيقية؛ لم يُسجَّل LIVE_VERIFIED"
   },
   "/platform/companies/:id#settings": {
     "pr": "#607 merged",
@@ -800,5 +800,13 @@
     "interaction": "العتبات والحدود والأزمنة وساعات العمل والضوابط؛ حقل SLA الفارغ «—»؛ Settings.oldData.test.tsx (سجل قديم: حقول ناقصة تبقى فارغة/«—» لا 0 ولا NaN؛ اسم طويل يبقى كاملًا)",
     "viewports": "لم تُقس بصريًا",
     "gaps": "لا لقطات 320/390 قبل/بعد: ذاكرة الجلسة المشتركة (8GB) تقتل Chromium وheavy.lock عليه طابور، وWebKit محجوب؛ لم يُشغَّل e2e محليًا"
+  },
+  "/companies/:id": {
+    "pr": "#659 open",
+    "beforeAfter": "قبل: لا مسار (المسار /companies/:id كان ناقصاً في المصفوفة). بعد: صفحة جديدة؛ لا لقطة بعد (قفل heavy.lock مشغول)",
+    "interaction": "CompanyDetail.test.tsx (مشاريع الشركة بأرقامها، «—» لمن بلا عملاء، حالة فارغة، غير موجودة بزر رجوع)",
+    "viewports": "غير ملتقطة بعد",
+    "ci": "Backend وFrontend على #659",
+    "gaps": "لا لقطات؛ لا فحص على الإنتاج ولا على نصل/رواق"
   }
 }

@@ -68,7 +68,11 @@ class LinkAnalytics
                 count(*) filter (where event_type = 'whatsapp_click') as whatsapp,
                 count(*) filter (where event_type = 'call_click') as calls,
                 count(*) filter (where event_type = 'redirect') as redirects,
-                count(*) filter (where event_type = 'filtered_click') as filtered
+                count(*) filter (where event_type = 'filtered_click') as filtered,
+                count(*) filter (where event_type = 'lead_accepted' and coalesce(meta->>'duplicate_customer', 'false') <> 'true') as accepted_new,
+                count(*) filter (where event_type = 'lead_accepted' and meta->>'duplicate_customer' = 'true') as accepted_returning,
+                count(*) filter (where event_type = 'form_duplicate') as duplicate_replays,
+                count(*) filter (where event_type = 'form_rejected') as rejected
             ")->first();
 
         $leads = LeadFunnel::counts(Lead::query()->reorder()->whereIn('first_touch_link_id', $linkIds)->whereBetween('leads.created_at', [$from, $to]));
@@ -82,6 +86,13 @@ class LinkAnalytics
             'landing_views' => (int) $e->landing_views,
             'form_starts' => (int) $e->form_starts,
             'form_submissions' => (int) $e->form_submissions,
+            // The SERVER's verdict on each press of the button (a browser can only say it tried): a new customer, a returning one
+            // joined to the lead they already had, the same submission sent twice, or refused. Events from before this trail existed
+            // leave all four at 0 and the rate below at null — "—", never a rate invented from nothing.
+            'accepted_new' => (int) $e->accepted_new,
+            'accepted_returning' => (int) $e->accepted_returning,
+            'duplicate_replays' => (int) $e->duplicate_replays,
+            'rejected' => (int) $e->rejected,
             'leads' => (int) $leads['steps']['leads'],
             'qualified' => (int) $leads['steps']['qualified'],
             'interested' => (int) $leads['steps']['interested'],
@@ -99,7 +110,7 @@ class LinkAnalytics
     /** @return array<string,mixed> */
     private function empty(): array
     {
-        return array_fill_keys(['clicks', 'unique_visitors', 'redirects', 'filtered', 'landing_views', 'form_starts', 'form_submissions', 'leads', 'qualified', 'interested', 'whatsapp', 'calls', 'appointments', 'visits', 'reservations', 'won'], 0) + ['revenue' => 0.0];
+        return array_fill_keys(['clicks', 'unique_visitors', 'redirects', 'filtered', 'landing_views', 'form_starts', 'form_submissions', 'accepted_new', 'accepted_returning', 'duplicate_replays', 'rejected', 'leads', 'qualified', 'interested', 'whatsapp', 'calls', 'appointments', 'visits', 'reservations', 'won'], 0) + ['revenue' => 0.0];
     }
 
     /**
@@ -115,6 +126,9 @@ class LinkAnalytics
             'view_rate' => $pct($c['landing_views'], $c['clicks']),
             'form_start_rate' => $pct($c['form_starts'], $c['landing_views']),
             'completion_rate' => $pct($c['form_submissions'], $c['form_starts']),
+            // Of the submissions the server gave a verdict on, the share it kept (a returning customer is kept: they joined their lead).
+            'acceptance_rate' => $pct($c['accepted_new'] + $c['accepted_returning'], $c['accepted_new'] + $c['accepted_returning'] + $c['duplicate_replays'] + $c['rejected']),
+            'returning_rate' => $pct($c['accepted_returning'], $c['accepted_new'] + $c['accepted_returning']),
             'lead_rate' => $pct($c['leads'], $c['clicks']),
             'qualification_rate' => $pct($c['qualified'], $c['leads']),
             'interested_rate' => $pct($c['interested'], $c['leads']),

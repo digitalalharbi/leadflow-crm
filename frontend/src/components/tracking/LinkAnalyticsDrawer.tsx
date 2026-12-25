@@ -21,6 +21,7 @@ export function LinkAnalyticsDrawer({ linkId, onClose }: { linkId: string | null
   const a = data?.analytics
   const n = (v: number | null | undefined) => formatNumber(v ?? 0, i18n.language)
   const prev = data?.previous
+  const verdictsKnown = a ? (['accepted_new', 'accepted_returning', 'duplicate_replays', 'rejected'] as const).some((k) => (a.counts[k] ?? 0) > 0) : false
 
   const rows: TrendRow[] = a ? [
     { key: 'clicks', label: t('tracking.stat.clicks'), current: a.counts.clicks, previous: prev?.clicks, format: n },
@@ -50,6 +51,15 @@ export function LinkAnalyticsDrawer({ linkId, onClose }: { linkId: string | null
               <Hint text={t('linkCentre.method.clicks')} />
             </section>
           )}
+
+          {/* What the server said about each press of the button — a new customer, a returning one, the same send twice, a refusal.
+              An older link has no such trail: every figure is a dash, never a zero that reads as "all refused". */}
+          <section className="flex flex-wrap items-center gap-1.5" data-testid="analytics-verdicts">
+            {(['accepted_new', 'accepted_returning', 'duplicate_replays', 'rejected'] as const).map((k) => (
+              <MetricPill key={k} label={t(`hub.analytics.verdict.${k}`)} value={verdictsKnown ? n(a.counts[k]) : '—'} testId={`verdict-${k}`} />
+            ))}
+            <MetricPill label={t('hub.analytics.rate.acceptance_rate')} value={a.rates.acceptance_rate === null || a.rates.acceptance_rate === undefined ? '—' : `${a.rates.acceptance_rate}%`} testId="verdict-rate" />
+          </section>
 
           <section data-testid="analytics-funnel">
             <FunnelBoard stages={funnelStages(a.funnel).map((r) => ({ key: r.key, label: t(`hub.funnel.step.${r.key}`), count: r.count }))} />

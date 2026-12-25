@@ -87,6 +87,30 @@ export const DEFAULT_DESIGN: FormDesign = {
 }
 export const DEFAULT_SETTINGS: FormSettings = { mode: 'single', default_country: 'SA', thanks: { actions: [], redirect_url: null, redirect_delay: 5 }, gtm: { events: true }, signals: [], variant: { key: 'A', group: null } }
 
+/**
+ * A form saved before the design or the thanks step existed carries an empty or partial object. The builder always works on a
+ * whole one: what is missing takes the default, what is there stays as it is (an unknown colour falls back, it is never kept).
+ */
+export function withDesign(d: Partial<FormDesign> | null | undefined): FormDesign {
+  const style = { ...DEFAULT_DESIGN.style, ...(d?.style ?? {}) }
+  if (!PALETTE.includes(style.primary)) style.primary = DEFAULT_DESIGN.style.primary
+  if (!PALETTE.includes(style.accent)) style.accent = DEFAULT_DESIGN.style.accent
+
+  return { header: { ...DEFAULT_DESIGN.header, ...(d?.header ?? {}) }, style }
+}
+
+export function withSettings(s: Partial<FormSettings> | null | undefined): FormSettings {
+  const delay = Number(s?.thanks?.redirect_delay)
+
+  return {
+    ...DEFAULT_SETTINGS, ...(s ?? {}),
+    thanks: { actions: Array.isArray(s?.thanks?.actions) ? s!.thanks!.actions : [], redirect_url: s?.thanks?.redirect_url ?? null, redirect_delay: Number.isFinite(delay) ? delay : DEFAULT_SETTINGS.thanks.redirect_delay },
+    gtm: { ...DEFAULT_SETTINGS.gtm, ...(s?.gtm ?? {}) },
+    signals: Array.isArray(s?.signals) ? s!.signals : [],
+    variant: { ...DEFAULT_SETTINGS.variant, ...(s?.variant ?? {}) },
+  }
+}
+
 export interface LandingForm {
   id: string
   name: string

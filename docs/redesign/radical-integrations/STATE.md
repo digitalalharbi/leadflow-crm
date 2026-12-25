@@ -40,3 +40,9 @@ The shared vendor copy's composer autoload can point at another agent's tree; fi
 - SheetSources test added (tab and project chips, selection sent).
 - Evidence for /integrations and /data-quality restored in matrix-evidence.json (an M4 placeholder had replaced it).
 - Out of this lane, found by grep and left to the tracking owners: ChoiceSelect dropdowns remain in tracking (AttributionPanel, DestinationsPanel, LinkWizard) and form builder (DesignPanel, ThanksPanel).
+
+## 2026-12-25 update (slice 6, tracking legacy and verdicts)
+- Merged: #653, #666, #679. New branch `feat/radical2-tracking-legacy`.
+- Legacy data: older destinations (null counts, credential list, events, config), forms saved before the design or thanks step existed (empty or partial design/settings, a colour no longer in the palette, a non-numeric redirect delay) and older workspaces' option lists now open without error and read "—" where nothing was counted. Forms are normalised once (`withDesign`, `withSettings`) at the builder and again inside the Design and Thanks panels. Tests: DestinationsPanel.legacy, LinkWizard.legacy, LegacyForm.
+- Functional gap closed (spec section 4B, links and forms): link and project analytics now separate what the page said (form_submit) from the SERVER's verdict per submission: new customer, returning customer joined to their lead, same submission sent twice, refused; plus acceptance and returning rates. A link from before the verdict trail shows "—", not a rate. Backend `LinkAnalytics`; drawer strip `analytics-verdicts`. Isolation test: `LinkAnalyticsTest::test_another_workspaces_verdicts_never_reach_this_links_counts`.
+- Open: verified inbound WhatsApp messages are not tied to the link that started them (a WhatsApp tap stays a "start", never a message); no 390/320 tracking shots (lock queue blocker); no live evidence.

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, Banknote, Gauge, Receipt, Users } from 'lucide-react'
+import { ArrowUpRight, Banknote, Gauge, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ErrorState, SkeletonCards } from '@/components/ui'
 import { RankedRingBoard, type RankedRow } from '@/components/boards'
@@ -57,35 +57,31 @@ export function BusinessOverview({ compact = false }: { compact?: boolean }) {
     values ? Object.entries(values).map(([currency, amount]) => formatCurrency(amount, currency, lang)).join(' + ') : '—'
 
   const companyRows: RankedRow[] = STATE_KEYS
-    .map((key) => ({ key, label: t(`billing.state.${key}`), color: STATE_COLOR[key], values: { companies: data.companies[key] } as Record<string, number | null> }))
+    .map((key) => ({ key, label: t(`billing.state.${key}`), color: STATE_COLOR[key], values: { companies: data.companies[key] } as Record<string, number | null>, href: `/platform?status=${key}` }))
     .filter((row) => (row.values.companies ?? 0) > 0)
 
   const planRows: RankedRow[] = data.plans.map((plan, index) => ({
-    key: plan.key, label: plan.name, color: PLAN_COLORS[index % PLAN_COLORS.length], values: { companies: plan.count },
+    key: plan.key, label: plan.name, color: PLAN_COLORS[index % PLAN_COLORS.length], values: { companies: plan.count }, href: `/platform?plan=${plan.key}`,
   }))
 
   const metrics = [{ key: 'companies', label: t('platformAdmin.kpi.companies'), format: (v: number) => formatNumber(v, lang) }]
-  const pills: Array<{ key: string; icon: typeof Users; label: string; value: string; tone?: string }> = [
-    { key: 'seats', icon: Users, label: t('platformAdmin.kpi.activeSeats'), value: formatNumber(data.seats.active, lang) },
-    { key: 'new', icon: ArrowUpRight, label: t('platformAdmin.kpi.new30'), value: formatNumber(data.companies.new_last_30_days, lang) },
-    { key: 'leads', icon: Gauge, label: t('platformAdmin.leads30Short'), value: formatNumber(data.usage.leads_last_30_days, lang) },
-    ...(compact ? [] : [
-      { key: 'mrr', icon: Banknote, label: t('platformAdmin.mrr'), value: money(data.revenue.mrr) },
-      { key: 'paid', icon: Receipt, label: t('platformAdmin.paid30'), value: money(data.revenue.invoices_paid_30_days) },
-    ]),
+  // Every pill opens what it counts: the companies created in the last 30 days, and the plans where the prices are set.
+  const pills: Array<{ key: string; icon: typeof Users; label: string; value: string; to: string }> = [
+    { key: 'new', icon: ArrowUpRight, label: t('platformAdmin.kpi.new30'), value: formatNumber(data.companies.new_last_30_days, lang), to: '/platform?new=1' },
+    ...(compact ? [] : [{ key: 'mrr', icon: Banknote, label: t('platformAdmin.mrr'), value: money(data.revenue.mrr), to: '/platform/plans' }]),
   ]
 
   return (
     <div className="space-y-3" data-testid="business-overview">
       <div className="flex min-w-0 flex-wrap gap-2" data-testid="biz-pills">
-        {pills.map(({ key, icon: Icon, label, value }) => (
-          <div key={key} className="flex min-w-36 flex-1 items-center gap-2.5 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-2.5 shadow-[var(--shadow-card)]">
+        {pills.map(({ key, icon: Icon, label, value, to }) => (
+          <Link key={key} to={to} className="pressable flex min-w-36 flex-1 items-center gap-2.5 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-2.5 shadow-[var(--shadow-card)]">
             <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--brand-soft)] text-[var(--brand)]"><Icon className="size-4" aria-hidden /></span>
             <div className="min-w-0">
               <p className="truncate text-[0.8125rem] text-[var(--color-ink-muted)]" title={label}>{label}</p>
               <p className="truncate text-[1.125rem] font-bold tabular-nums" dir="ltr" title={value} data-testid={`biz-${key}`}>{value}</p>
             </div>
-          </div>
+          </Link>
         ))}
       </div>
 

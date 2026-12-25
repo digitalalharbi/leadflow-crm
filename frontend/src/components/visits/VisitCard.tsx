@@ -73,6 +73,7 @@ export function VisitCard({ visit }: { visit: Visit }) {
   return (
     <RowShell testId={`visit-${visit.id}`} status={visit.status} tone={tone} row={(
       <CompactRow
+        className="flex-wrap [&>:first-child]:min-w-40 [&>span:last-child]:min-w-0 [&>span:last-child]:max-w-full [&>span:last-child]:shrink"
         title={visit.lead?.full_name ?? '—'}
         subtitle={subtitle || t('visits.noUnit')}
         tone={tone}

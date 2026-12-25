@@ -2313,7 +2313,7 @@ export default {
       shared: 'نطاق بريد مشترك: مصادقته عند المزوّد', none: 'ما فيه مرسل حقيقي بعد',
       state: { ok: 'موجود', missing: 'غير موجود', error: 'فيه خطأ', unknown: 'غير معروف' },
     },
-    noSignal: 'المزوّد ما يعطي هذه الإشارة', noFailures: 'ما فيه فشل', byTemplate: 'حسب الرسالة', noTemplates: 'ما فيه رسائل مسجّلة بعد',
+    noSignal: 'المزوّد ما يعطي هذه الإشارة', repliesBlocker: { no_inbound_address: 'ما نقدر نقيس الردود: ما فيه عنوان استقبال للبريد ولا صندوق مربوط', channel_not_connected: 'ما نقدر نقيس الردود: القناة غير مربوطة' }, noFailures: 'ما فيه فشل', byTemplate: 'حسب الرسالة', noTemplates: 'ما فيه رسائل مسجّلة بعد',
     simulated: '{{n}} تجريبية', simulatedHint: 'رسائل مزوّد تجريبي: ما وصلت لأحد ولا تُحسب',
     whyFailed: 'ليش فشلت', reasonFilter: 'السبب', usedBy: 'في {{n}} قاعدة',
     successExcludes: 'لا تشمل {{n}} خطوة تعذّر تنفيذها بسبب إعداد ناقص',

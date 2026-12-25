@@ -22,7 +22,9 @@ type StateFilter = '' | 'live' | 'attention' | 'paused'
  * funnel (on the server), the ranking and the cards together, so the number and the list it opens never disagree. Leads no
  * link can claim are drawn apart as "unknown" — never folded into a link, never hidden.
  */
-export function LinksBoard({ links, campaigns, days, canMoney, canEdit, actionsFor, quick }: {
+const CHANNEL_LABEL = (k: string, t: (key: string, o?: Record<string, unknown>) => string) => t(`tracking.channels.${k}`, { defaultValue: k })
+
+export function LinksBoard({ links, campaigns, days, canMoney, canEdit, actionsFor, quick, onCreateFor }: {
   links: TrackingLink[]
   campaigns?: CampaignBoardRow[]
   days: number
@@ -30,6 +32,8 @@ export function LinksBoard({ links, campaigns, days, canMoney, canEdit, actionsF
   canEdit: boolean
   actionsFor: (link: TrackingLink) => LinkCardActions
   quick?: React.ReactNode
+  /** Opens the create flow for one channel: the single action of the "no link" decision card. */
+  onCreateFor?: (channel: string) => void
 }) {
   const { t, i18n } = useTranslation()
   const [channel, setChannel] = useState('')
@@ -71,6 +75,7 @@ export function LinksBoard({ links, campaigns, days, canMoney, canEdit, actionsF
   }))
   const share = c ? unknownShare(c.unknown) : null
   const sparks = c?.sparks ?? {}
+  const unlinked = c?.unknown.sources?.find((x) => !x.has_link && x.platform !== 'unknown')
 
   return (
     <div className="space-y-3" data-testid="links-board">
@@ -102,6 +107,16 @@ export function LinksBoard({ links, campaigns, days, canMoney, canEdit, actionsF
                 <ChangePill change={pctChange(c.unknown.leads, c.unknown.previous)} invert />
                 <Hint text={t('linkCentre.centre.unknownTip')} />
               </div>
+              {unlinked && (
+                <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-[var(--radius-card)] bg-[var(--color-warn-soft,var(--color-surface-2))] p-2" data-testid="no-link-decision">
+                  <span className="min-w-0 truncate text-sm font-semibold" title={t('linkCentre.centre.noLinkSource', { source: unlinked.platform, count: unlinked.leads })}>
+                    {t('linkCentre.centre.noLinkSource', { source: CHANNEL_LABEL(unlinked.platform, t), count: unlinked.leads })}
+                  </span>
+                  {canEdit && onCreateFor && (
+                    <button type="button" className="btn btn-primary btn-sm ms-auto" data-testid="no-link-create" onClick={() => onCreateFor(unlinked.platform)}>{t('linkCentre.centre.createFor')}</button>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </section>

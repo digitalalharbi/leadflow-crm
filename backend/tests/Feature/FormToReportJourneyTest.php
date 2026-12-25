@@ -2,13 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Tracking\Forms\FormSignals;
 use App\Domain\Tracking\Forms\FormTemplates;
+use App\Events\LeadSignal;
 use App\Models\LandingForm;
 use App\Models\Lead;
 use App\Models\Project;
+use App\Models\TrackingEvent;
 use App\Models\TrackingLink;
+use App\Services\Leads\LeadIngestionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 /**
@@ -135,5 +140,46 @@ class FormToReportJourneyTest extends TestCase
         $this->assertSame(0, $centre['unknown']['claimed']);
         $this->assertSame([], $centre['unknown']['sources']);
         $this->actingAs($this->rival['admin'])->getJson('/api/v1/leads')->assertOk()->assertJsonPath('meta.total', 0);
+    }
+
+    public function test_a_failure_after_capture_keeps_the_lead_its_link_and_the_submit_event(): void
+    {
+        $this->mock(FormSignals::class, fn ($m) => $m->shouldReceive('apply')->andThrow(new \RuntimeException('boom')));
+
+        $this->submit('0551234567')->assertOk();
+
+        $lead = $this->asTenant($this->t['tenant'], fn () => Lead::query()->first());
+        $this->assertNotNull($lead);
+        $this->assertSame($this->link->id, (int) $lead->first_touch_link_id);
+        $this->assertSame(1, TrackingEvent::withoutGlobalScopes()->where('tenant_id', $this->t['tenant']->id)->where('event_type', 'form_submit')->count());
+    }
+
+    public function test_when_the_lead_cannot_be_made_the_press_stays_on_its_link_as_an_error(): void
+    {
+        $this->mock(LeadIngestionService::class, fn ($m) => $m->shouldReceive('ingest')->andThrow(new \RuntimeException('boom')));
+        $this->withoutExceptionHandling();
+
+        try {
+            $this->submit('0551234567');
+            $this->fail('the error must reach the caller');
+        } catch (\RuntimeException) {
+        }
+
+        $this->assertCount(0, $this->asTenant($this->t['tenant'], fn () => Lead::query()->get()));
+        $rejected = TrackingEvent::withoutGlobalScopes()->where('tenant_id', $this->t['tenant']->id)->where('event_type', 'form_rejected')->first();
+        $this->assertNotNull($rejected);
+        $this->assertSame($this->link->id, (int) $rejected->tracking_link_id, 'the failed press is still the link\'s');
+        $this->assertSame('error', $rejected->meta['reason'] ?? null);
+    }
+
+    public function test_the_same_customer_filling_the_form_again_triggers_the_rules_once_a_day(): void
+    {
+        Event::fake([LeadSignal::class]);
+        $this->submit('0551234567')->assertOk();
+        $this->submit('+966 55 123 4567')->assertOk();
+        $this->submit('551234567')->assertOk();
+
+        $heard = Event::dispatched(LeadSignal::class, fn ($e) => $e->signal === 'lead.form_submitted');
+        $this->assertCount(1, $heard, 'a rule hears the form once a day per customer');
     }
 }

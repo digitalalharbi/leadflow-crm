@@ -18,3 +18,16 @@ Read from the code on `origin/develop` at 175291df, 26 Dec 2026. "Real" means UI
 | Cards where a list serves the decision | Partial | Projects, sources, files, derived campaigns are rows (#734, #744, #746, #728) | Creatives stay cover cards by decision |
 
 Order of value: (1) group `SourceAttribution` through `sourceOf` so every surface counts one source once; (2) lost reasons per campaign; (3) quality per content item; (4) the source to campaign to ad drill. Only the two lines marked "Done in this PR" are built here.
+
+## Status after the M4 batch (#771, #776, #779, #782)
+
+Built, `IMPLEMENTED_NOT_VERIFIED` (not seen on production): one source per platform family everywhere, loss reasons per source and per campaign, quality per content item on the one `qualified` rule, the source to campaign to ad drill with an exact lead list (`values`), cost per opportunity on `LeadFunnel::stages()['opportunity']`, and advice for a campaign, a source and an ad on the shared recommended-action contract with a before and since measure per campaign.
+
+## Known gaps
+
+| Gap | Where | Test that must exist when it is fixed |
+|---|---|---|
+| `/creatives` lists the ads of campaigns outside a project-limited person's projects, with zero numbers, because `Ad` has no project scope (leads are scoped, so no lead figure leaks, and advice needs 10 leads inside the scope) | `CreativePerformance::rows`, `Ad` model | `CreativesProjectScopeTest::test_a_project_limited_person_does_not_see_ads_of_other_projects` (names and counts), with the isolation case for a second workspace |
+| Before and since is measured for a campaign only; a source or an ad shows the contract's own workspace-wide count | `CampaignAdvice::impact` | `CampaignAdviceTest`: a per-source and per-ad impact case, tenant isolation included |
+| The browser journey stops at the report share; propose and approve in the browser are not driven | `frontend/e2e/specs/marketing-journey.spec.ts` | the same spec, with a base rate set for the fixture workspace |
+| The attributed chain and cost per opportunity are not yet on a lead's workspace | `LeadWorkspaceController` (M5) | a lead workspace test that names the campaign, the ad and a null cost without spend |

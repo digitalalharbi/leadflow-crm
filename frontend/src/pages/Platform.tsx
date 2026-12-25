@@ -12,6 +12,8 @@ import { Tabs } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { OrganizationsBoard } from '@/components/platform/OrganizationsBoard'
 import { BusinessOverview } from '@/components/platform/BusinessOverview'
+import { ServiceCentre } from '@/components/platform/ServiceCentre'
+import { UsageBoard } from '@/components/platform/UsageBoard'
 import { PlansManager } from '@/components/platform/PlansManager'
 import { PlatformApps } from '@/components/platform/PlatformApps'
 import { PlatformSettings } from '@/components/platform/PlatformSettings'
@@ -40,7 +42,7 @@ const EMPTY_FORM = {
   admin_email: '',
 }
 
-const SECTIONS = ['companies', 'business', 'plans', 'apps', 'settings', 'support', 'audit', 'security', 'queues'] as const
+const SECTIONS = ['companies', 'services', 'usage', 'business', 'plans', 'apps', 'settings', 'support', 'audit', 'security', 'queues'] as const
 type Section = (typeof SECTIONS)[number]
 
 /** Each section is an address of its own (`/platform/plans`), so it can be linked, bookmarked and reached with Back. */
@@ -112,6 +114,8 @@ export function PlatformPage() {
         <Tabs testId="platform-tabs" value={section} onChange={setSection} items={SECTIONS.map((key) => ({ key, label: t(`platformAdmin.sections.${key}`) }))} />
       </div>
 
+      {section === 'services' && <ServiceCentre />}
+      {section === 'usage' && <UsageBoard />}
       {section === 'business' && <BusinessOverview />}
       {section === 'plans' && <PlansManager />}
       {section === 'apps' && <PlatformApps />}

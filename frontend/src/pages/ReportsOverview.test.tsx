@@ -35,3 +35,15 @@ describe('the reports overview is one board', () => {
     expect(screen.queryByTestId('report-kpi-total')).toBeNull()
   })
 })
+
+describe('the report views are grouped by question', () => {
+  it('shows a few group pills with the views of the open group as chips, not thirteen tabs', async () => {
+    await i18n.changeLanguage('ar')
+    vi.restoreAllMocks()
+    vi.spyOn(api, 'apiGet').mockResolvedValue({ items: [], filters: { projects: [], users: [] }, data: [] } as never)
+    renderWithProviders(<ReportsPage />)
+    const bar = await screen.findByTestId('report-tabs')
+    expect(bar.querySelectorAll('button').length).toBeLessThanOrEqual(4)
+    expect(screen.getByTestId('report-subtabs').querySelector('[data-testid="tab-overview"]')).not.toBeNull()
+  })
+})

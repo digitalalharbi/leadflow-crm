@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { ALPHA } from '../fixtures/data'
-import { authenticateAs } from '../fixtures/pages'
+import { authenticateAs, openReportTab } from '../fixtures/pages'
 import { resetFixtures } from '../fixtures/seed'
 
 /**
@@ -13,7 +13,7 @@ test.describe('Campaign quality', () => {
     await authenticateAs(page, ALPHA.admin.email)
     await page.goto('/reports')
 
-    await page.getByTestId('tab-campaigns').click()
+    await openReportTab(page, 'campaigns')
 
     // The same board a live or a saved report draws: the ring and the ranked list in one component.
     const board = page.getByTestId('campaigns-board')

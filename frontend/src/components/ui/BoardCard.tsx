@@ -13,9 +13,21 @@ import { TONE_COLOR, TONE_INK, TONE_TINT, type Tone } from '@/components/visual/
  * card stretches to the row's height (`h-full`), and the arrow turns with the writing direction.
  */
 export function BoardCard({
-  title, figure, tone = 'neutral', icon: Icon, share, what, whatIcon: WhatIcon, decision, decisionIcon: DecisionIcon, foot, meta, rtl, testId, className,
+  title, subtitle, figure, badge, mark, active = false, onOpen, as: Tag = 'article', tone = 'neutral', icon: Icon, share, what, whatValue, whatTestId, whatIcon: WhatIcon, decision, decisionTestId, attrs, decisionIcon: DecisionIcon, foot, meta, rtl, testId, className,
 }: {
   title: string
+  /** A second, quieter line under the name (a domain, a role). */
+  subtitle?: string
+  /** A state pill or chip at the head's end. */
+  badge?: ReactNode
+  /** A provider or person mark in place of the tone icon. */
+  mark?: ReactNode
+  /** The one selected card of a set (a filter by state): a brand ring. */
+  active?: boolean
+  /** Makes the name a button that opens the thing the card is about. */
+  onOpen?: () => void
+  /** `li` when the cards are the items of a list. */
+  as?: 'article' | 'li'
   /** The number the card is about, shown beside the title. */
   figure?: ReactNode
   tone?: Tone
@@ -23,8 +35,14 @@ export function BoardCard({
   /** 0-100: a thin bar under the head, in the state's colour. Leave out when there is no base to measure from. */
   share?: number | null
   what: ReactNode
+  /** A figure at the end of the what-box (a count, a time). */
+  whatValue?: ReactNode
+  whatTestId?: string
+  /** Extra data attributes for the card (e.g. `{ 'data-state': 'error' }`). */
+  attrs?: Record<`data-${string}`, string>
   whatIcon?: LucideIcon
   decision: ReactNode
+  decisionTestId?: string
   decisionIcon?: LucideIcon
   /** The actions: buttons or links. */
   foot?: ReactNode
@@ -41,18 +59,27 @@ export function BoardCard({
   const clamped = share === null || share === undefined || !Number.isFinite(share) ? null : Math.min(100, Math.max(share > 0 ? 4 : 0, Math.round(share)))
 
   return (
-    <article
+    <Tag
       data-testid={testId}
       data-tone={tone}
-      className={cn('flex h-full min-w-0 flex-col gap-2 rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3', className)}
+      {...attrs}
+      className={cn('flex h-full min-w-0 flex-col gap-2 rounded-[var(--radius-card)] border bg-[var(--color-surface)] p-3', active ? 'border-[var(--brand)] ring-1 ring-[var(--brand)]' : 'border-[var(--color-line)]', className)}
     >
       <header className="flex min-w-0 items-center gap-2">
-        {Icon && (
+        {mark ?? (Icon && (
           <span className="grid size-7 shrink-0 place-items-center rounded-full" style={{ background: TONE_TINT[tone], color: TONE_INK[tone] }} aria-hidden>
             <Icon className="size-4" />
           </span>
-        )}
-        <h3 className="t-small min-w-0 flex-1 truncate font-semibold" title={title}>{title}</h3>
+        ))}
+        <div className="min-w-0 flex-1">
+          {onOpen ? (
+            <button type="button" onClick={onOpen} className="pressable t-small block max-w-full truncate text-start font-semibold hover:underline" title={title}>{title}</button>
+          ) : (
+            <h3 className="t-small truncate font-semibold" title={title}>{title}</h3>
+          )}
+          {subtitle && <p className="truncate text-[0.8125rem] text-[var(--color-ink-muted)]" title={subtitle}>{subtitle}</p>}
+        </div>
+        {badge}
         {figure !== undefined && figure !== null && (
           <span className="shrink-0 text-[1.25rem] font-extrabold tabular-nums leading-none" style={{ color: TONE_INK[tone] === 'var(--color-ink-muted)' ? undefined : color }}>{figure}</span>
         )}
@@ -65,12 +92,13 @@ export function BoardCard({
       )}
 
       <div className="grid flex-1 grid-cols-[1fr_auto_1fr] items-stretch gap-1.5">
-        <div data-part="what" className="flex min-w-0 items-start gap-1 rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] p-2 text-[0.8125rem] leading-snug text-[var(--color-ink-muted)]">
+        <div data-part="what" data-testid={whatTestId} className="flex min-w-0 items-start gap-1 rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] p-2 text-[0.8125rem] leading-snug text-[var(--color-ink-muted)]">
           {WhatIcon && <WhatIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />}
-          <span className="min-w-0 break-words">{what}</span>
+          <span className="min-w-0 flex-1 break-words">{what}</span>
+          {whatValue !== undefined && whatValue !== null && <span className="shrink-0 font-bold tabular-nums" dir="ltr">{whatValue}</span>}
         </div>
         <Arrow className="size-4 self-center text-[var(--color-ink-subtle)]" aria-hidden />
-        <div data-part="decision" className="flex min-w-0 items-start gap-1 rounded-[var(--radius-control)] p-2 text-[0.8125rem] leading-snug" style={{ background: TONE_TINT[tone] }}>
+        <div data-part="decision" data-testid={decisionTestId} className="flex min-w-0 items-start gap-1 rounded-[var(--radius-control)] p-2 text-[0.8125rem] leading-snug" style={{ background: TONE_TINT[tone] }}>
           {DecisionIcon && <DecisionIcon className="mt-0.5 size-3.5 shrink-0" style={{ color }} aria-hidden />}
           <span className="min-w-0 break-words">{decision}</span>
         </div>
@@ -82,7 +110,7 @@ export function BoardCard({
           {meta && <span className="ms-auto min-w-0 truncate font-normal text-[var(--color-ink-subtle)]">{meta}</span>}
         </footer>
       )}
-    </article>
+    </Tag>
   )
 }
 

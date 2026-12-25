@@ -19,7 +19,7 @@ export function CommandHeader({ summary, days, onOpen, active }: { summary: Comm
   const attentionTone = summary.attention > 0 ? 'bad' : 'good'
 
   return (
-    <section aria-label={t('icmd.title')} className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(11rem,100%),1fr))]" data-testid="command-header">
+    <section aria-label={t('icmd.title')} className="grid grid-cols-2 gap-2 sm:[grid-template-columns:repeat(auto-fit,minmax(11rem,1fr))] [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1" data-testid="command-header">
       <Tile target="ready" active={active} onOpen={onOpen} label={t('icmd.header.ready')} tip={t('icmd.header.readyTip')} tone={ready === null ? 'neutral' : ready >= 80 ? 'good' : ready >= 40 ? 'warn' : 'bad'}
         figure={ready === null ? '—' : `${ready}%`} sub={t('icmd.header.receivingOf', { n: summary.receiving, m: summary.connected })}
         visual={<Ring value={ready} />} />

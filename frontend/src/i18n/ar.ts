@@ -360,6 +360,7 @@ export default {
     table: { campaign: 'الحملة' },
   },
   visits: {
+    board: { requested: 'طلبات زيارة', upcoming: 'قادمة', needs_result: 'تنتظر نتيجة', no_show: 'ما حضروا', holds: 'وحدات محجوزة', calendar: 'التقويم' },
     title: 'الزيارات والحجوزات',
     subtitle: 'من طلب الزيارة إلى الحجز والبيع',
     area: { visits: 'الزيارات', calendar: 'التقويم', reservations: 'الحجوزات' },
@@ -379,6 +380,9 @@ export default {
     noUnit: 'بلا وحدة محددة',
     noTime: 'طُلبت {{when}} — بلا موعد',
     rescheduled_one: 'أُعيدت مرة', rescheduled_two: 'أُعيدت مرتين', rescheduled_few: 'أُعيدت {{count}} مرات', rescheduled_many: 'أُعيدت {{count}} مرة', rescheduled_other: 'أُعيدت {{count}} مرة',
+    holdLapsed: 'انتهى الحجز',
+    holdLeftDays: 'باقي {{count}} يوم',
+    holdLeftHours: 'باقي {{count}} ساعة',
     holdUntil: 'محجوزة حتى {{when}}',
     conflict: { title: 'الموعد يتعارض', rep: 'المندوب عنده زيارة', unit: 'الوحدة تُعرض في هذا الوقت', capacity: 'المشروع وصل سعته', override: 'احجز رغم التعارض' },
   },
@@ -498,6 +502,8 @@ export default {
     completenessHint: 'كم نعرف عن هذا العميل',
   },
   myDay: {
+    decision: { sla_breached: 'اتصل الحين', first_contact: 'اتصل قبل ينتهي الوقت', reply: 'ردّ عليه', ready: 'ابدأ التواصل', appointment: 'جهّز للزيارة', overdue: 'نفّذ المتابعة', today: 'متابعة اليوم', unassigned: 'استلمه' },
+    hero: { first: 'ابدأ بهذا', appointment: 'الموعد الجاي', open: 'افتح', none: 'ما فيه مواعيد' },
     title: 'يومي',
     view: 'العرض',
     mine: 'قائمتي',
@@ -1965,6 +1971,9 @@ export default {
   },
 
   taskBoard: {
+    assign: 'أسند لـ',
+    assignedMsg: 'انسندت المهمة',
+    decision: { overdue: 'اتصل واقفل المتأخرة', today: 'خلّصها اليوم', upcoming: 'جهّز لها' },
     title: 'مهامي', overdue: 'متأخرة', today: 'اليوم', upcoming: 'قادمة', all: 'الكل',
     hot: 'حار', done: 'تم', postpone: 'أجّل', clear: 'ما عليك شي',
     doneMsg: 'تم.', movedMsg: 'انتقلت للموعد الجديد.',
@@ -2923,6 +2932,7 @@ export default {
     closed: 'نتيجة',
   },
 
+  leadsBoard: { more: 'قوائم أخرى {{count}}', less: 'أقل', total: 'الكل' },
   leadsOverview: {
     today: 'اليوم',
     ofTotal: 'من {{count}} عميلًا',

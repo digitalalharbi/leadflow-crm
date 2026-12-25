@@ -3090,7 +3090,7 @@ export default {
     ads: 'الإعلانات',
     noAds: 'لا إعلانات معروفة لهذه الحملة بعد.',
     ctr: 'نسبة النقر',
-    figure: { spend: 'الصرف', revenue: 'الإيراد', roas: 'العائد', leads: 'عملاء', qualified: 'مؤهلون', won: 'صفقات', cpl: 'تكلفة العميل', cpql: 'تكلفة المؤهل', cpa: 'تكلفة الصفقة', revenuePerLead: 'إيراد العميل' },
+    figure: { spend: 'الصرف', revenue: 'الإيراد', roas: 'العائد', leads: 'عملاء', qualified: 'مؤهلون', won: 'صفقات', cpl: 'تكلفة العميل', cpql: 'تكلفة المؤهل', cpo: 'تكلفة الفرصة', cpa: 'تكلفة الصفقة', revenuePerLead: 'إيراد العميل' },
     qualityScore: 'جودة العملاء',
     decide: { attention: 'تنبيهات', proposals: 'تغييرات تنتظر', agents: 'الوكلاء' },
     feedback: { title: 'ما أُبلغت به المنصة', qualified: 'مؤهلون', appointment: 'مواعيد', won: 'صفقات', sent: 'وصلت', waiting: 'تنتظر', lost: 'ما تطابقت', allSent: 'كلها وصلت المنصة', doWaiting: 'اربط الحساب الإعلاني عشان تنرسل', doLost: 'راجع العملاء اللي ما قدرنا نطابقهم' },

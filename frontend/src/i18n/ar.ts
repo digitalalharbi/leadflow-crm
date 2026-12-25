@@ -3762,6 +3762,14 @@ export default {
     types: { apartment: 'شقة', villa: 'فيلا', townhouse: 'تاون هاوس', duplex: 'دوبلكس', land: 'أرض', office: 'مكتب', shop: 'محل', other: 'أخرى' },
   },
   linkCentre: {
+    centre: {
+      name: 'اسم الرابط', url: 'الوجهة https://…', phone: 'رقم واتساب', make: 'سوّه', more: 'خيارات أكثر',
+      state: { paused: 'موقوف', expired: 'منتهي', quiet: 'ما أحد ضغط', leaky: 'نقرات بدون عملاء', earning: 'يجيب عملاء', running: 'شغّال' },
+      decision: { paused: 'شغّله متى ما جهزت', expired: 'مدّد التاريخ أو سوّ رابط جديد', quiet: 'اختبر الرابط وتأكد من الإعلان', leaky: 'افحص الوجهة والنموذج', earning: 'كمّل وزِد عليه', running: 'نحتاج نقرات أكثر للحكم' },
+      rate: 'التحويل', waClicks: 'نقرات واتساب', before: 'قبلها', attention: 'يحتاج إجراء', preview: 'معاينة', edit: 'الوجهة والإعدادات', unknown: 'غير معروف', unknownShare: 'من كل العملاء',
+      unknownTip: 'عملاء ما يقدر أي رابط يدّعيهم. يبقون منفصلين ولا ننسبهم بالتخمين. نقرة واتساب ما هي رسالة.',
+      pause: 'إيقاف', resume: 'تشغيل', confirmPause: 'أكّد الإيقاف', confirmResume: 'أكّد التشغيل', noneTitle: 'ما فيه روابط بهذا الفلتر',
+    },
     wam: {
       title: 'واتساب', tip: 'النقرة غير الرسالة. أرقام الرسائل تُحسب من رسائل وصلت فعلًا فقط، والمنسوب منها له دليل داخل الرسالة.',
       unavailable: 'غير متاح، ما فيه ربط واتساب', test: 'بيانات تجريبية',
@@ -3794,6 +3802,20 @@ export default {
   hub: {
     unmapped: { title: 'نماذج بلا ربط', count: '{{forms}} نموذج · {{leads}} عميل ينتظرون', leads: 'عملاء', noProject: 'بلا مشروع', connect: 'ربط بمشروع', pick: 'اختر المشروع', noProjects: 'لا مشاريع مطابقة' },
     builder: {
+      test: {
+        open: 'جرّب التعبئة', title: 'تجربة الإكمال', run: 'جرّب', consent: 'أوافق', passed: 'الصفحة تستقبل', failed: 'فيها نقص',
+        saveFirst: 'احفظ التعديلات أول', phone: 'الجوال', person: 'العميل', rejoin: 'مسجّل من قبل', new: 'جديد', written: 'المحفوظ', none: 'ولا شي',
+      },
+      ready: {
+        title: 'جاهزية الصفحة',
+        blocked: 'ما ينفع تنشر قبل جوال إجباري',
+        phone: { name: 'جوال إجباري', ok: 'العميل ينوصل له', no: 'لازم حقل جوال إجباري' },
+        name: { name: 'الاسم', ok: 'الاسم موجود', no: 'أضف حقل الاسم' },
+        consent: { name: 'الموافقة', ok: 'الموافقة واضحة', no: 'اكتب نص الموافقة ورابط الخصوصية' },
+        project: { name: 'المشروع', ok: 'العميل ينزل في مشروعه', no: 'اربطها بمشروع' },
+        button: { name: 'الزر', ok: 'الزر واضح', no: 'اكتب نص الزر' },
+        link: { name: 'رابط', ok: 'فيه رابط يفتحها', no: 'سوّ رابط يفتحها' },
+      },
       phoneNote: 'على الهاتف تعدّل النصوص والإعدادات. ترتيب الحقول والأقسام من شاشة أكبر.',
       back: 'رجوع', undo: 'تراجع', redo: 'إعادة', publish: 'نشر', unsaved: 'تعديلات غير محفوظة', unpublished: 'تعديلات غير منشورة', fixProblems: 'هناك ما يحتاج تصحيحًا قبل الحفظ.',
       liveVersion: 'منشور · الإصدار {{n}}', version: 'الإصدار {{n}}', live: 'منشور', moveUp: 'تحريك للأعلى', moveDown: 'تحريك للأسفل', duplicate: 'تكرار', duplicateForm: 'نسخ',
@@ -3944,6 +3966,9 @@ export default {
       landsOn: 'يصل الزائر إلى',
     },
     forms: {
+      state: { live: 'منشورة', unpublished: 'فيها تعديلات', draft: 'مسودة', paused: 'موقوفة', archived: 'مؤرشفة' },
+      next: { live: 'جاهزة للإعلان', unpublished: 'انشر التعديلات', draft: 'كمّلها وانشرها', paused: 'شغّلها من جديد', archived: 'نسخها لو تبي' },
+      questions: 'أسئلة', steps: 'خطوات', links: 'روابط',
       leadCount: '{{n}} عميل', copyLink: 'نسخ الرابط', viewLive: 'فتح الصفحة',
       status: { draft: 'مسودة', published: 'منشور', archived: 'مؤرشف' }, statusLabel: 'الحالة',
       intro: 'الأسئلة التي تطرحها صفحة الهبوط، وأين تذهب كل إجابة في بيانات العميل.',

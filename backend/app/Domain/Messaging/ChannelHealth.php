@@ -8,6 +8,7 @@ use App\Services\Email\EmailManager;
 use App\Services\Whatsapp\WhatsappManager;
 use App\Support\TenantContext;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Whether a messaging channel can really carry a message right now, read from what really happened to the last ones.
@@ -34,6 +35,30 @@ class ChannelHealth
 
     /** The failure groups that mean the channel itself is broken, not one message, one number or one template. */
     private const DOWN_GROUPS = ['mail_credentials', 'whatsapp_not_connected'];
+
+    /**
+     * The one question automation asks before a step: is this channel stopped for it? Null means go on. While the last failure
+     * is recent nothing goes; after the wait exactly one step takes the probe token and goes, and the rest keep waiting until
+     * that one has landed (a success heals the channel, a failure starts the wait again).
+     *
+     * @return array{state:string, blocking:bool, group:?string, actor:?string, failures:int, last_success_at:?string, last_failure_at:?string}|null
+     */
+    public function stops(string $channel): ?array
+    {
+        $health = $this->read($channel);
+
+        if ($health['state'] !== 'down') {
+            return null;
+        }
+
+        if ($health['blocking']) {
+            return $health;
+        }
+
+        $tenant = app(TenantContext::class)->get()?->id ?? 'none';
+
+        return Cache::add("channel-probe:{$tenant}:{$channel}", 1, now()->addMinutes(self::PROBE_MINUTES)) ? null : $health;
+    }
 
     /** @var array<string,array<string,mixed>> per channel, for the length of one request or job */
     private array $memo = [];

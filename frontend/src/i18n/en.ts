@@ -5348,6 +5348,11 @@ export default {
     poweredBy: 'Powered by Mohtam', notFound: 'Page not found',
   },
   icmd: {
+    sync: {
+      last: 'Last successful read {{when}}', never: 'No read has succeeded yet', rows: '{{n}} records waiting',
+      reason: { read_late: 'The read is late', backoff: 'Paused after repeated failures', read_failed: 'The last read failed', signature_rejected: 'The platform’s notices are being refused (bad signature)', row_failures: 'Some records failed', other: 'The read is not current' },
+    },
+    receive: { none: 'Customer replies to email cannot come back: no mailbox is connected and no inbound address is set' },
     sendDown: {
       failed: '{{n}} messages failed and none has gone through since', holds: 'Stopped: {{rules}} automations · {{campaigns}} campaigns',
       actor: { owner: 'Platform owner to fix', admin: 'Workspace admin to fix', rep: 'Rep to fix' },

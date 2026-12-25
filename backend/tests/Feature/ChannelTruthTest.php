@@ -8,6 +8,7 @@ use App\Domain\Messaging\ChannelHealth;
 use App\Jobs\RunMessageCampaign;
 use App\Jobs\RunScheduledAction;
 use App\Models\AutomationRule;
+use App\Models\Integration;
 use App\Models\Lead;
 use App\Models\LeadMessage;
 use App\Models\MessageCampaign;
@@ -188,5 +189,89 @@ class ChannelTruthTest extends TestCase
         $done = $campaign->fresh();
         $this->assertContains($done->status, ['done', 'sending']);
         $this->assertArrayNotHasKey('_held', (array) $done->filters);
+    }
+
+    public function test_after_the_wait_only_one_step_goes_as_the_probe(): void
+    {
+        $one = $this->lead($this->a, 'p1@example.test');
+        $two = $this->lead($this->a, 'p2@example.test');
+        $this->asTenant($this->a['tenant'], fn () => MessageTemplate::create(['name' => 'تذكير', 'subject' => 'تذكير', 'body' => 'مرحبًا', 'channel' => 'email', 'purpose' => 'reminder', 'is_active' => true]));
+        $this->send($this->a, $one, 'fail', at: now()->subMinutes(3));
+        $this->send($this->a, $one, 'fail', at: now()->subMinutes(2));
+        $this->travel(ChannelHealth::PROBE_MINUTES + 5)->minutes();
+
+        $run = fn (Lead $l) => $this->asTenant($this->a['tenant'], fn () => app(ActionExecutor::class)->execute($l->fresh(), ['type' => 'send_email']));
+
+        $first = $run($one);
+        $second = $run($two);
+
+        $this->assertStringNotContainsString('متوقف', $first['description'], 'the probe goes');
+        $this->assertStringContainsString('متوقف', $second['description'], 'the rest wait for the probe to land');
+    }
+
+    public function test_a_source_that_stopped_reading_is_failing_on_the_card_with_its_last_success_and_whose_move_it_is(): void
+    {
+        $this->asTenant($this->a['tenant'], fn () => Integration::create([
+            'provider' => 'tiktok', 'name' => 'TikTok', 'status' => Integration::CONNECTED, 'is_active' => true,
+            'credentials' => ['access_token' => 'tok', 'advertiser_id' => 'adv', 'ad_account_id' => 'acc'],
+            'last_synced_at' => now()->subHours(3),
+        ]));
+
+        $card = $this->card($this->a, 'tiktok');
+
+        $this->assertSame('failing', $card['status']);
+        $this->assertSame('read_late', $card['sync']['reason']);
+        $this->assertSame('owner', $card['sync']['actor']);
+        $this->assertNotNull($card['sync']['last_success_at']);
+        // Another workspace has no such source: its board knows nothing of it.
+        $this->assertNull(collect($this->actingAs($this->b['admin'])->getJson('/api/v1/integrations/hub')->json('data.channels'))->firstWhere('key', 'tiktok')['sync'] ?? null);
+    }
+
+    public function test_the_email_card_says_when_replies_cannot_come_back(): void
+    {
+        config(['services.email_inbound.domain' => null]);
+        $this->assertSame(['possible' => false, 'via' => null], $this->card($this->a, 'email')['receive']);
+
+        config(['services.email_inbound.domain' => 'in.example.test']);
+        $this->assertSame(['possible' => true, 'via' => 'inbound_domain'], $this->card($this->a, 'email')['receive']);
+    }
+
+    /** Link, fail, stop what depends on it, heal: the whole story through the hub, automation and a campaign. */
+    public function test_the_integration_journey_from_working_to_failing_to_stopped_to_healed(): void
+    {
+        $lead = $this->lead($this->a, 'story@example.test');
+        $template = $this->asTenant($this->a['tenant'], fn () => MessageTemplate::create(['name' => 'عرض', 'channel' => 'email', 'subject' => 'أهلاً', 'body' => 'مرحباً', 'purpose' => 'reminder', 'is_active' => true]));
+        $this->send($this->a, $lead, 'ok', at: now()->subHours(2));
+        $this->assertNotSame('failing', $this->card($this->a, 'email')['status']);
+
+        // 1. The login is refused twice: the card says why and whose move it is.
+        $this->send($this->a, $lead, 'fail', at: now()->subMinutes(4));
+        $this->send($this->a, $lead, 'fail', at: now()->subMinutes(3));
+        $card = $this->card($this->a, 'email');
+        $this->assertSame('failing', $card['status']);
+        $this->assertSame('owner', $card['send_down']['actor']);
+
+        // 2. What depends on it stops, with the reason.
+        $step = $this->asTenant($this->a['tenant'], fn () => app(ActionExecutor::class)->execute($lead->fresh(), ['type' => 'send_email']));
+        $this->assertStringContainsString('متوقف', $step['description']);
+
+        $uuid = $this->actingAs($this->a['admin'])->postJson('/api/v1/message-campaigns', ['name' => 'حملة', 'template_uuid' => $template->uuid])->json('data.campaign.uuid');
+        $count = $this->actingAs($this->a['admin'])->postJson('/api/v1/message-campaigns/audience', [])->json('data.count');
+        $this->actingAs($this->a['admin'])->postJson("/api/v1/message-campaigns/{$uuid}/approve", ['audience_count' => $count])->assertOk();
+        $campaign = MessageCampaign::withoutGlobalScopes()->where('uuid', $uuid)->first();
+        $run = fn () => (new RunMessageCampaign($campaign->id, $this->a['tenant']->id))->handle(app(TenantContext::class), app(CampaignAudience::class), app(EmailSender::class));
+        $run();
+        $this->assertSame('scheduled', $campaign->fresh()->status);
+        $this->assertSame(1, $this->card($this->a, 'email')['send_down']['holds']['campaigns']);
+
+        // 3. A message goes through (a person sent one): the channel heals and the card is clean again.
+        $this->send($this->a, $lead, 'ok', at: now()->addSecond());
+        $this->assertNull($this->card($this->a, 'email')['send_down'] ?? null);
+
+        // 4. The held campaign runs on its next turn and the hold is gone.
+        $campaign->fresh()->forceFill(['scheduled_at' => now()->subMinute()])->save();
+        $run();
+        $this->assertContains($campaign->fresh()->status, ['done', 'sending']);
+        $this->assertArrayNotHasKey('_held', (array) $campaign->fresh()->filters);
     }
 }

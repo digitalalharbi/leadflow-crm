@@ -40,6 +40,10 @@ export interface HubChannel {
    * Set only while the channel's real sends are refused for a reason of its own set-up and none has gone through since:
    * why, whose move it is, since when, and what is stopped meanwhile. Absent or null when nothing is wrong.
    */
+  /** The last read that counted and why the channel is not current; null for a channel nothing reads or receives. */
+  sync?: { last_success_at: string | null; last_attempt_at: string | null; reason: string | null; actor: 'owner' | 'admin' | null; unresolved_rows: number; consecutive_failures: number } | null
+  /** Email only: whether a customer's reply can come back at all (own mailbox or an inbound address). */
+  receive?: { possible: boolean; via: string | null } | null
   send_down?: { group: string; actor: 'owner' | 'admin' | 'rep' | 'none' | null; failures: number; since: string | null; holds: { rules: number; campaigns: number } } | null
 }
 

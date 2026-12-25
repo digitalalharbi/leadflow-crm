@@ -148,8 +148,8 @@ class ActionExecutor
 
         // Connected on paper, but the last real sends were refused for a set-up reason and none has gone through since:
         // nothing is started (one probe goes after the wait). The sandbox mock never counts, so tests are untouched.
-        $health = app(ChannelHealth::class)->read($channel);
-        if ($health['blocking']) {
+        $health = app(ChannelHealth::class)->stops($channel);
+        if ($health !== null) {
             return app(Recovery::class)->channelDown($lead, $channel, $health);
         }
 

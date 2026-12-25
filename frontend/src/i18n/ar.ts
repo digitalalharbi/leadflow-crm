@@ -4374,6 +4374,7 @@ export default {
 
   appearance: { label: 'المظهر', system: 'حسب الجهاز', light: 'فاتح', dark: 'داكن' },
   density: { label: 'الكثافة', compact: 'مدمج', comfortable: 'مريح' },
+  decisionCard: { what: 'وش صار', why: 'ليش', owner: 'المسؤول', impact: { improved: 'تحسّن', unchanged: 'لم يتغيّر', worse: 'ساء', pending: 'لم يتبيّن الأثر بعد', unknown: 'ما نقدر نقيسه' } },
 
   /** The phone's sales flow: a lead worked in seconds, with one hand. */
   mobileSales: {

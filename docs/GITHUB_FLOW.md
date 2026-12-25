@@ -34,13 +34,20 @@ release pull request and on the `main` commit itself, and the production gate (b
 whose Playwright job did not succeed — a skipped job concludes `success`, so the gate checks the job,
 not only the run.
 
-**The browser suite is four shards.** Measured on main run 51758756941 (2026-12-25): Backend 16 min, Frontend 5 min, Playwright
-97 min on one worker, so the deploy gate waited about 98 minutes for one job. Playwright now runs as four jobs, `Playwright (1/4)` to
-`(4/4)`, each with its own PostgreSQL, Redis, API and SPA (`--shard=i/4`, split by test file, one worker inside a shard), so the
-specs' reseeding never collides. Expected: about a quarter of the Playwright time per shard plus about one minute of setup, so
-CI on a release or main commit finishes in about 30 minutes instead of about 98; runner minutes stay about the same (setup is
-repeated four times). The production gate requires EVERY job named Playwright to have passed (`scripts/ci/ci-is-green.sh`,
+**The browser suite is six shards.** Measured on main run 51758756941 (2026-12-25): Backend 16 min, Frontend 5 min, Playwright
+97 min on one worker, so the deploy gate waited about 98 minutes for one job. Playwright runs as six jobs, `Playwright (1/6)` to
+`(6/6)`, each with its own PostgreSQL, Redis, API and SPA (`--shard=i/6`, split by test file, one worker inside a shard), so the
+specs' reseeding never collides. The production gate requires EVERY job named Playwright to have passed (`scripts/ci/ci-is-green.sh`,
 pinned by `DeploymentSourceOfTruthTest`): one green shard never stands for the rest, no project, spec or test is dropped.
+
+First sharded run (release candidate, CI 51789344606, four shards): wall 69 min. The tests themselves were balanced
+(31, 34, 33 and 21 minutes of test time); the 69 came from one shard whose `playwright install --with-deps` waited 34 minutes
+on a slow Ubuntu mirror (apt fetched at 283 kB/s) while the others took 30 seconds. So the fix is two things, not file
+balancing: six shards (about 120 minutes of test time over six, about 20-23 minutes each) and a bounded, retried browser
+install (four minutes per try, three tries). Expected CI for a release or main commit: about 25-30 minutes. Runner cost: six
+setups instead of four (about 1.5 minutes each), and eight jobs at once with Backend and Frontend; whether the account runs
+eight at once is not verified, six ran together on 2026-12-25. Playwright 1.63 splits by test count, not duration, so a
+duration-weighted split is the next step if one shard keeps running long.
 
 **The verdict is the run's conclusion.** The old `CI result` job only read the other three, but it
 needed a runner of its own and stayed `queued` for up to 28 minutes after everything else had

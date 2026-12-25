@@ -35,7 +35,10 @@ export function FunnelBoard({ stages, sources, activeSource = '', onSourceChange
   const { t, i18n } = useTranslation()
   const [open, setOpen] = useState<string | null>(null)
   const num = (v: number | null | undefined) => (isNum(v) ? formatNumber(v, i18n.language) : '—')
-  const top = stages[0]?.count
+  // Bars are drawn against the first stage that has anyone: a page opened directly has views and leads and no counted click,
+  // and those must still show. The rates keep the real first stage as their base, so without one they stay "—".
+  const first = stages[0]?.count
+  const top = stages.find((s) => isNum(s.count) && s.count > 0)?.count
   const rate = overallRate(stages)
   const steps = stepRates(stages)
   const leak = biggestLeak(stages)
@@ -94,13 +97,13 @@ export function FunnelBoard({ stages, sources, activeSource = '', onSourceChange
                   <span className="h-3 min-w-0 overflow-hidden rounded-full bg-[var(--color-chrome-fill)]" aria-hidden>
                     <span className={cn('block h-full rounded-full', isLeak && 'opacity-70')} style={{ width: `${width}%`, background: isLeak ? 'var(--color-danger)' : 'var(--brand)' }} />
                   </span>
-                  <span className="text-end text-[0.9375rem] font-bold tabular-nums" dir="ltr">{num(stage.count)}</span>
+                  <span className="text-end text-[0.9375rem] font-bold tabular-nums" dir="ltr" data-testid={`funnel-${stage.key}-count`}>{num(stage.count)}</span>
                   <span className={cn('hidden w-12 text-end text-[0.8125rem] tabular-nums sm:block', isLeak ? 'font-semibold text-[var(--color-danger)]' : 'text-[var(--color-ink-muted)]')} dir="ltr">{step === null ? '' : `${Math.round(step)}%`}</span>
                 </button>
                 {selected && (
                   <dl className="mx-1.5 mt-1 grid grid-cols-3 gap-2 rounded-lg bg-[var(--color-surface-muted)] p-2 text-center" data-testid="funnel-detail">
                     <div className="min-w-0"><dt className="t-caption truncate">{t('boards.volume')}</dt><dd className="font-bold tabular-nums" dir="ltr">{num(stage.count)}</dd></div>
-                    <div className="min-w-0"><dt className="t-caption truncate">{t('boards.ofTotal')}</dt><dd className="font-bold tabular-nums" dir="ltr">{isNum(stage.count) ? `${Math.round((stage.count / (top as number)) * 100)}%` : '—'}</dd></div>
+                    <div className="min-w-0"><dt className="t-caption truncate">{t('boards.ofTotal')}</dt><dd className="font-bold tabular-nums" dir="ltr">{isNum(stage.count) && isNum(first) && first > 0 ? `${Math.round((stage.count / first) * 100)}%` : '—'}</dd></div>
                     <div className="min-w-0"><dt className="t-caption truncate">{t('boards.cost')}</dt><dd className="truncate font-bold tabular-nums" dir="ltr">{stage.cost ?? '—'}</dd></div>
                     {stage.href && <Link to={stage.href} className="col-span-3 inline-flex items-center justify-center gap-1 text-[0.875rem] font-semibold text-[var(--brand-text)] hover:underline" data-testid="funnel-open"><ArrowUpLeft className="size-3.5" aria-hidden />{t('boards.open')}</Link>}
                   </dl>

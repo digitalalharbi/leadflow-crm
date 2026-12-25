@@ -6,9 +6,11 @@ use App\Domain\Tracking\TestToken;
 use App\Domain\Tracking\Visitor;
 use App\Enums\Role;
 use App\Models\Project;
+use App\Models\TrackingApprovedHost;
 use App\Models\TrackingEvent;
 use App\Models\TrackingLink;
 use App\Models\TrackingLinkRevision;
+use App\Support\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -206,6 +208,23 @@ class TrackingLinksMeasurementTest extends TestCase
         $host = $this->actingAs($this->t['admin'])->getJson('/api/v1/tracking/approved-hosts')->json('data.hosts.0.id');
         $this->actingAs($this->t['admin'])->deleteJson("/api/v1/tracking/approved-hosts/{$host}")->assertOk();
 
+        $this->tap($link['token'])->assertNotFound();
+    }
+
+    public function test_a_stranger_with_no_workspace_is_sent_on_and_only_by_the_links_own_list(): void
+    {
+        $link = $this->make();
+        $other = $this->provisionTenant('Other Co');
+        app('auth')->forgetGuards();
+
+        // As a real visitor arrives: nobody is signed in and no workspace is active (the tests above still carry the admin's).
+        app(TenantContext::class)->clear();
+        $this->tap($link['token'])->assertStatus(302);
+
+        // Another workspace approving the host opens nothing here once this one has taken it off its own list.
+        $this->asTenant($this->t['tenant'], fn () => TrackingApprovedHost::query()->delete());
+        $this->asTenant($other['tenant'], fn () => TrackingApprovedHost::create(['host' => 'nargis.example']));
+        app(TenantContext::class)->clear();
         $this->tap($link['token'])->assertNotFound();
     }
 

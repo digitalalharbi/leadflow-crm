@@ -1763,6 +1763,8 @@ export default {
   },
   dashboard: {
     awaitingFirst: 'ينتظرون أول تواصل',
+    focus: { insights: 'الرؤى', recommendations: 'التوصيات' },
+
     tabs: { today: 'اليوم', performance: 'الأداء', health: 'الصحة' },
     filters: 'فلترة',
     greeting: 'مرحبًا{{name}}',

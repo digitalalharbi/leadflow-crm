@@ -1633,6 +1633,8 @@ export default {
   },
   dashboard: {
     awaitingFirst: 'Awaiting first contact',
+    focus: { insights: 'Insights', recommendations: 'Recommendations' },
+
     tabs: { today: 'Today', performance: 'Performance', health: 'Health' },
     filters: 'Filters',
     greeting: 'Welcome{{name}}',

@@ -12,6 +12,14 @@ disagree, **Git is right and this file is stale.**
 
 Updated 2026-12-24.
 
+## 2026-12-25 — radical2 compact workspace (M1), `IMPLEMENTED_NOT_VERIFIED`
+
+Stacked frontend-only PRs, none merged: #723 (compact components, density), #748 (unified header, home metric strip,
+compact pipeline), then `feat/radical2-compact-home` (home insights and recommendations as one tabbed panel, the expanded
+side menu no longer scrolls inside the page). `frontend/scripts/layout-guard.mjs` runs by hand against a dev server
+(`node scripts/layout-guard.mjs <url> [outDir] [ar|en] [light|dark] [widths]`) and exits 1 on page-level horizontal scroll,
+elements past the viewport edge, or a scroll area not marked `data-scroll-area`. Not in CI; fixture data only; nothing seen on production.
+
 ## 2026-12-25 — `main` = `baee94b9` (#589) is NOT deployed: End-to-end failed
 
 CI run 51672814865: Backend and Frontend passed, End-to-end failed (`campaigns.spec.ts:48`, `connect-sources.spec.ts:34/41`,

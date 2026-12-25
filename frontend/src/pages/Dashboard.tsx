@@ -37,6 +37,32 @@ import {
  * decoration, and a dashboard full of decoration is why people stop opening
  * dashboards.
  */
+function FocusDeck({ canRecommend }: { canRecommend: boolean }) {
+  const { t } = useTranslation()
+  const [view, setView] = useState<'insights' | 'recommendations'>('insights')
+  const active = canRecommend ? view : 'insights'
+  return (
+    <section className="space-y-2" data-testid="focus-deck">
+      {canRecommend && (
+        <Tabs<'insights' | 'recommendations'>
+          testId="focus-tabs"
+          value={view}
+          onChange={setView}
+          items={[
+            { key: 'insights', label: t('dashboard.focus.insights') },
+            { key: 'recommendations', label: t('dashboard.focus.recommendations') },
+          ]}
+        />
+      )}
+      {active === 'insights' ? (
+        <Gate element="dashboard.widget.insights"><InsightCards /></Gate>
+      ) : (
+        <Gate element="dashboard.widget.recommendations"><RecommendationCards /></Gate>
+      )}
+    </section>
+  )
+}
+
 type HomeTab = 'today' | 'performance' | 'health'
 
 export function DashboardPage() {
@@ -174,11 +200,8 @@ export function DashboardPage() {
                 <HomeBoard data={data} campaigns={canViewReports ? campaigns?.rows ?? null : null} days={journeyDays} scoped={Boolean(projectId || assignedTo)} />
               </Gate>
 
-              {/* What moved outside its normal range, and the few things to look at first. */}
-              <div className="space-y-3">
-                <Gate element="dashboard.widget.insights"><InsightCards /></Gate>
-                {canViewReports && <Gate element="dashboard.widget.recommendations"><RecommendationCards /></Gate>}
-              </div>
+              {/* What moved outside its normal range and the few things to look at first: one panel, two views. */}
+              <FocusDeck canRecommend={canViewReports} />
             </>
           )}
 

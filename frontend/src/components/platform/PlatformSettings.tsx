@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Undo2 } from 'lucide-react'
-import { Badge, Button, Card, CardBody, ErrorState, Input, SkeletonCards, Tabs } from '@/components/ui'
+import { Badge, BoardGrid, Button, ErrorState, Input, Sheet, SkeletonCards, Tabs } from '@/components/ui'
 import { apiGet, apiPatch } from '@/lib/api'
 import { APP_GROUPS, settingLabelKey as labelKey } from '@/features/platformApps'
 import { useApiError } from '@/hooks/useApiError'
@@ -49,6 +49,7 @@ export function PlatformSettings() {
   const translateError = useApiError()
   const [group, setGroup] = useState<string>('marketing')
   const [draft, setDraft] = useState<Draft>({})
+  const [confirming, setConfirming] = useState(false)
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['platform-settings'],
@@ -60,6 +61,7 @@ export function PlatformSettings() {
     onSuccess: (next) => {
       queryClient.setQueryData(['platform-settings'], next)
       setDraft({})
+      setConfirming(false)
       toast(t('platformAdmin.settings.saved'), 'success')
     },
     onError: (caught) => toast(translateError(caught), 'error'),
@@ -88,8 +90,7 @@ export function PlatformSettings() {
 
       {group === 'wsla' && data.wsla ? <WslaStatusCard wsla={data.wsla} /> : null}
 
-      <Card>
-        <CardBody className="grid gap-4 md:grid-cols-2">
+      <BoardGrid min="18rem" testId="settings-grid">
           {rows.map((row) => {
             const label = t(`platformAdmin.settings.keys.${labelKey(row.key)}`)
             const pending = row.key in draft
@@ -97,7 +98,7 @@ export function PlatformSettings() {
             const source: Source = cleared ? 'server' : row.source
 
             return (
-              <div key={row.key} className={cn('space-y-1.5', pending && 'rounded-[var(--radius-md)] ring-1 ring-[var(--brand)] ring-offset-4 ring-offset-[var(--color-surface)]')} data-testid={`setting-${labelKey(row.key)}`}>
+              <div key={row.key} className={cn('min-w-0 space-y-1.5 rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3', pending && 'ring-2 ring-[var(--brand)]')} data-testid={`setting-${labelKey(row.key)}`}>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[0.9375rem] font-semibold">{label}</span>
                   <span className="flex items-center gap-1.5">
@@ -159,15 +160,38 @@ export function PlatformSettings() {
               </div>
             )
           })}
-        </CardBody>
-      </Card>
+      </BoardGrid>
 
       <div className="flex justify-end gap-2">
         <Button variant="ghost" disabled={dirty === 0 || save.isPending} onClick={() => setDraft({})}>{t('platformAdmin.settings.discard')}</Button>
-        <Button disabled={dirty === 0} loading={save.isPending} onClick={() => save.mutate(draft)} data-testid="settings-save">
+        <Button disabled={dirty === 0} onClick={() => setConfirming(true)} data-testid="settings-save">
           {t('platformAdmin.settings.save')}
         </Button>
       </div>
+      <Sheet
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        title={t('platformAdmin.settings.confirmTitle')}
+        busy={save.isPending}
+        doneLabel={t('platformAdmin.settings.save')}
+        onDone={() => save.mutate(draft)}
+        testId="settings-confirm"
+        steps={[{
+          key: 'review', title: t('platformAdmin.settings.confirmTitle'), body: (
+            <ul className="space-y-1 text-[0.9375rem]" data-testid="settings-confirm-list">
+              {Object.entries(draft).map(([key, value]) => {
+                const row = data.settings.find((r) => r.key === key)
+                return (
+                  <li key={key} className="flex min-w-0 items-center justify-between gap-2">
+                    <span className="truncate font-medium" title={key}>{t(`platformAdmin.settings.keys.${labelKey(key)}`)}</span>
+                    <span className="shrink-0 text-[var(--color-ink-muted)]">{value === null ? t('platformAdmin.settings.toServer') : row?.type === 'secret' ? '••••' : typeof value === 'boolean' ? t(value ? 'platformAdmin.settings.on' : 'platformAdmin.settings.off') : String(value).slice(0, 40)}</span>
+                  </li>
+                )
+              })}
+            </ul>
+          ),
+        }]}
+      />
     </div>
   )
 }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { cn } from '@/lib/cn'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, Download, KeyRound, LockKeyhole, Printer, RefreshCw } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, GitCompareArrows, KeyRound, LockKeyhole, Printer, RefreshCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, Input, Skeleton } from '@/components/ui'
 import { ExecPageSection } from '@/components/reports/ExecPages'
@@ -19,7 +19,6 @@ import { useDocumentTitle } from '@/lib/brand'
 import { Logo } from '@/components/brand'
 import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
 import { platformColor } from '@/components/charts'
-import { tabOf, tabsFor, type SharedTab } from '@/components/reports/sharedTabs'
 import { downloadSharedReport, fetchSharedReport, type SharedReportData } from '@/features/reportShares'
 import type { Branding } from '@/types/api'
 
@@ -131,10 +130,6 @@ export function ReportView({ data, refreshing = false, platform = '', onPlatform
   // A report opens as a page; the same sections can be read one at a time as slides.
   const [mode, setMode] = useState<'page' | 'slides'>(data.report.default_view === 'slides' ? 'slides' : 'page')
   const [slide, setSlide] = useState(0)
-  // Tabs group the sections; only the tabs this report has are offered, the first is where it opens.
-  const tabs = tabsFor(data.sections)
-  const [picked, setPicked] = useState<SharedTab | ''>('')
-  const tab: SharedTab | '' = tabs.length > 1 ? (tabs.includes(picked as SharedTab) ? picked : tabs[0]) : ''
   // A frozen report keeps its numbers, period and filters: no period, no refresh.
   const frozen = data.snapshot != null
 
@@ -199,10 +194,7 @@ export function ReportView({ data, refreshing = false, platform = '', onPlatform
   // Two half-width sections share a row; one left on its own takes the whole row instead of leaving a hole beside it.
   const spans = new Map<number, 'half' | 'full'>()
   let pending: number | null = null
-  // A tab shows its own sections on screen; print still carries them all.
-  const inTab = (block: (typeof blocks)[number]) => mode !== 'page' || tab === '' || tabOf(block.kind === 'kpi' ? block.sections[0] : block.section) === tab
   blocks.forEach((block, i) => {
-    if (!inTab(block)) return
     if (block.kind === 'section' && HALF.has(block.section)) {
       if (pending === null) pending = i
       else { spans.set(pending, 'half'); spans.set(i, 'half'); pending = null }
@@ -248,7 +240,12 @@ export function ReportView({ data, refreshing = false, platform = '', onPlatform
             </span>
           )}
           <p className="t-caption tabular-nums" data-testid="shared-period">{data.report.from} → {data.report.to} · {frozen ? t('share.public.frozen') : t('share.public.live')}</p>
-          {data.report.previous && <p className="t-caption tabular-nums" data-testid="shared-previous-period">{t('reportView.comparedWith', { from: data.report.previous.from, to: data.report.previous.to })}</p>}
+          {data.report.previous && (
+            <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[var(--color-chrome-fill)] px-2 py-0.5 text-[0.8125rem] tabular-nums text-[var(--color-ink-muted)]" dir="ltr" data-testid="shared-previous-period" title={t('reportView.comparedWith', { from: data.report.previous.from, to: data.report.previous.to })}>
+              <GitCompareArrows className="size-3.5" aria-hidden />
+              {data.report.previous.from} → {data.report.previous.to}
+            </span>
+          )}
         </div>
       </header>
 
@@ -277,10 +274,6 @@ export function ReportView({ data, refreshing = false, platform = '', onPlatform
         </div>
       )}
 
-      {tabs.length > 1 && mode === 'page' && (
-        <OptionChips label={t('share.public.tabs.label')} testId="shared-tabs" value={tab} onChange={(key) => setPicked(key as SharedTab)} options={tabs.map((k) => ({ key: k, label: t(`share.public.tabs.${k}`) }))} className="print:hidden" />
-      )}
-
       {blocks.length > 1 && (
         <OptionChips
           label={t('share.public.view')}
@@ -305,7 +298,7 @@ export function ReportView({ data, refreshing = false, platform = '', onPlatform
         }}
       >
         {blocks.map((block, index) => {
-          const hidden = (mode === 'slides' && index !== slide) || !inTab(block) ? 'hidden print:block' : ''
+          const hidden = mode === 'slides' && index !== slide ? 'hidden print:block' : ''
 
           return block.kind === 'kpi' ? (
             // Consecutive figures flow as one grid, whatever mix of volume, cost and revenue they are.
@@ -313,7 +306,7 @@ export function ReportView({ data, refreshing = false, platform = '', onPlatform
               {block.sections.map((section) => <KpiCards key={section} ctx={ctx} section={section as 'kpi_volume'} />)}
             </div>
           ) : (
-            <div key={block.section} data-section={block.section} className={cn('min-w-0', (mode === 'slides' || !inTab(block) || spans.get(index) !== 'half') && 'lg:col-span-2', hidden)}>{render(block.section)}</div>
+            <div key={block.section} data-section={block.section} className={cn('min-w-0', (mode === 'slides' || spans.get(index) !== 'half') && 'lg:col-span-2', hidden)}>{render(block.section)}</div>
           )
         })}
       </div>
@@ -323,6 +316,11 @@ export function ReportView({ data, refreshing = false, platform = '', onPlatform
           <button type="button" className="pressable inline-flex size-9 items-center justify-center rounded-full ring-1 ring-inset ring-[var(--color-border-strong)] disabled:opacity-40" aria-label={t('share.public.prev')} disabled={slide === 0} data-testid="shared-slide-prev" onClick={() => setSlide((i) => Math.max(0, i - 1))}>
             <ChevronRight className="size-4 rtl:rotate-0 ltr:rotate-180" aria-hidden />
           </button>
+          <span className="flex items-center gap-1" aria-hidden>
+            {blocks.map((block, i) => (
+              <button key={block.kind === 'kpi' ? block.sections[0] : block.section} type="button" tabIndex={-1} onClick={() => setSlide(i)} data-testid={`shared-slide-dot-${i}`} className={cn('h-1.5 rounded-full transition-all', i === slide ? 'w-5 bg-[var(--brand)]' : 'w-1.5 bg-[var(--color-border-strong)]')} />
+            ))}
+          </span>
           <span className="t-caption tabular-nums" data-testid="shared-slide-count">{slide + 1} / {blocks.length}</span>
           <button type="button" className="pressable inline-flex size-9 items-center justify-center rounded-full ring-1 ring-inset ring-[var(--color-border-strong)] disabled:opacity-40" aria-label={t('share.public.next')} disabled={slide === blocks.length - 1} data-testid="shared-slide-next" onClick={() => setSlide((i) => Math.min(blocks.length - 1, i + 1))}>
             <ChevronLeft className="size-4 rtl:rotate-0 ltr:rotate-180" aria-hidden />
@@ -336,7 +334,7 @@ export function ReportView({ data, refreshing = false, platform = '', onPlatform
 
       <p className="t-caption flex items-center justify-center gap-1.5 text-center" data-testid="shared-generated">
         <RefreshCw className={cn('size-3.5', refreshing && 'animate-spin')} aria-hidden />
-        {t('share.public.generated', { when })}
+        <span title={t('share.public.generated', { when })} aria-label={t('share.public.generated', { when })} className="tabular-nums">{when}</span>
         {platformLook && <Logo variant="auto" layout="mark" height={20} className="ms-1 opacity-80" />}
       </p>
     </main>

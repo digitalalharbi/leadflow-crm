@@ -43,6 +43,26 @@ class IntegrationHub
     public function __construct(private IntegrationHealthReport $health, private ConnectionTruth $truth) {}
 
     /**
+     * What the header of the integrations centre says in five numbers: leads that came in through a source in the period, the last
+     * time any source got one in,. Counts only; a source that never received anything
+     * gives null, never zero.
+     *
+     * @return array{days:int,received:int,last_received_at:?string}
+     */
+    public function summary(int $days = 30): array
+    {
+        $accepted = WebhookLog::query()->where('status', 'accepted');
+        $received = (clone $accepted)->where('received_at', '>=', now()->subDays($days))->count();
+        $last = (clone $accepted)->max('received_at');
+
+        return [
+            'days' => $days,
+            'received' => $received,
+            'last_received_at' => $last ? Carbon::parse($last)->toIso8601String() : null,
+        ];
+    }
+
+    /**
      * Every channel as one card.
      *
      * @return array<int,array<string,mixed>>
@@ -308,12 +328,33 @@ class IntegrationHub
             'channel' => $channel,
             'kind' => $kind,
             'group' => self::group($error),
+            'category' => self::category($error),
             'reason' => mb_substr($error, 0, 240),
             'at' => $at,
             'attempts' => $attempts,
             'count' => $count,
             'retryable' => $retryable,
         ];
+    }
+
+    /**
+     * The same reason, named the way the screen speaks of it: whose problem it is, so a failure is never just "failed".
+     * credential (the token or key), permission (allowed to connect, not to read), timeout, provider (the platform refused or limited us),
+     * server (our side or a 5xx), data (a row that could not be taken in), unknown.
+     */
+    public static function category(string $error): string
+    {
+        $e = mb_strtolower($error);
+
+        return match (true) {
+            (bool) preg_match('/\b403\b|permission|denied|scope|forbidden|not allowed|insufficient/', $e) => 'permission',
+            (bool) preg_match('/\b401\b|token|expired|unauthor|invalid.*(credential|key|grant|secret)|oauth|reconnect|authenticat|revoked/', $e) => 'credential',
+            (bool) preg_match('/timeout|timed out|could not resolve|unreachable|connection (reset|refused)|cURL error 28/i', $e) => 'timeout',
+            (bool) preg_match('/\b5\d\d\b|internal|server error|exception|unavailable/', $e) => 'server',
+            (bool) preg_match('/\b429\b|rate.?limit|too many|throttl|quota|\b4\d\d\b|api error|platform/', $e) => 'provider',
+            (bool) preg_match('/phone|mapping|invalid|required|missing|duplicate|validation|column|format/', $e) => 'data',
+            default => 'unknown',
+        };
     }
 
     /** The reason, sorted into the few groups a person can act on. Never the payload. */

@@ -130,7 +130,9 @@ use App\Http\Controllers\Api\V1\SuperAdmin\PlanController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlatformController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlatformOAuthAppsController;
 use App\Http\Controllers\Api\V1\SuperAdmin\PlatformSettingsController;
+use App\Http\Controllers\Api\V1\SuperAdmin\PlatformUsageController;
 use App\Http\Controllers\Api\V1\SuperAdmin\QueueHealthController;
+use App\Http\Controllers\Api\V1\SuperAdmin\ServiceHealthController;
 use App\Http\Controllers\Api\V1\SuperAdmin\SubscriptionController;
 use App\Http\Controllers\Api\V1\SuperAdmin\TenantController;
 use App\Http\Controllers\Api\V1\SuperAdmin\WslaCapturesController;
@@ -478,6 +480,7 @@ Route::prefix('v1')->group(function () {
             // The communication centre: a person's whole timeline, and where each channel stands.
             Route::get('/leads/{uuid}/timeline', [CommunicationsController::class, 'timeline']);
             Route::get('/communications/channels', [CommunicationsController::class, 'channels']);
+            Route::get('/communications/centre', [CommunicationsController::class, 'centre']);
 
             // Every conversation in one list
             Route::get('/inbox', [InboxController::class, 'index']);
@@ -1088,6 +1091,8 @@ Route::prefix('v1')->group(function () {
 
             // The SaaS business: catalogue, subscriptions, invoices, the owner's dashboard and trail.
             Route::get('/dashboard', [PlatformController::class, 'dashboard']);
+            Route::get('/usage', [PlatformUsageController::class, 'index']);
+            Route::get('/service-health', [ServiceHealthController::class, 'index']);
             Route::get('/audit', [PlatformController::class, 'audit']);
             Route::get('/plans', [PlanController::class, 'index']);
             Route::post('/plans', [PlanController::class, 'store']);

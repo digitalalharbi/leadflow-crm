@@ -57,7 +57,7 @@ export function PageHeader({
           </p>
         )}
       </div>
-      {filters && <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 lg:justify-center" data-testid="page-filters">{filters}</div>}
+      {filters && <div className="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 lg:w-auto lg:flex-1" data-testid="page-filters">{filters}</div>}
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   )

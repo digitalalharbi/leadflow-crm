@@ -2740,6 +2740,7 @@ export default {
     other: 'أخرى',
   },
   pipeline: {
+    view: { board: 'التشغيل', analysis: 'التحليل' },
     noFollowUp: 'بدون متابعة',
     title: 'مسار البيع',
     subtitle: 'اسحب العميل لتغيير مرحلته',

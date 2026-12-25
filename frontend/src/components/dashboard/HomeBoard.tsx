@@ -11,7 +11,6 @@ import { Gate } from '@/components/access/Gate'
 import { sees } from '@/lib/permissions'
 import { MetricStrip, Skeleton, type MetricItem } from '@/components/ui'
 import { ChartDataTable, LeadFlowChart, FLOW_SERIES, type FlowSeries, platformColor } from '@/components/charts'
-import { MiniTrend } from '@/components/charts/MiniTrend'
 import {
   ChangePill, DashboardFunnel, Hint, OptionChips, RankedRingBoard, pctChange, type RankedMetric, type RankedRow,
 } from '@/components/boards'
@@ -66,7 +65,6 @@ export function managerWindow(days: number): 7 | 30 | 90 {
 }
 
 /** A cell that fills its row: wrapped rows stretch, so a short last row never leaves a hole. */
-const CELL = 'min-w-0 flex-1 basis-[calc(50%-0.375rem)] sm:basis-[calc(33.333%-0.5rem)] lg:basis-[calc(20%-0.6rem)]'
 
 /**
  * The first screen as ONE board.

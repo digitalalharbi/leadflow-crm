@@ -131,9 +131,9 @@ export function DashboardPage() {
             )}
           </button>
         )}
+            <DateRangeBar from={period.from} to={period.to} onChange={setPeriod} testId="range-filter" className="min-w-0 max-w-full" />
           </div>
         }
-        actions={<DateRangeBar from={period.from} to={period.to} onChange={setPeriod} testId="range-filter" />}
       />
 
       {(filtersOpen || projectId || assignedTo) && ((data?.filters.projects.length ?? 0) > 0 || (data?.filters.users.length ?? 0) > 0) && (

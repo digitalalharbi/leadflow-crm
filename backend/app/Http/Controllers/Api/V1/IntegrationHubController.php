@@ -34,6 +34,7 @@ class IntegrationHubController extends Controller
             'channels' => $channels,
             'failed_total' => array_sum(array_column($channels, 'failed')),
             'summary' => $this->hub->summary($days),
+            'command' => $this->hub->command($channels, $days),
             'project' => $project ? $this->hub->projectIntake($project, $days) : null,
         ]);
     }

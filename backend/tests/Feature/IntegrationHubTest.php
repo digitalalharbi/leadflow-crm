@@ -282,4 +282,30 @@ class IntegrationHubTest extends TestCase
         $this->assertSame(['meta' => 2, 'tiktok' => 1], $mineCounts['by_channel']);
         $this->actingAs($this->a['admin'])->getJson('/api/v1/integrations/hub?project_id='.$theirs->uuid)->assertNotFound();
     }
+
+    /** The header's numbers come from the server over every channel; nothing connected means no readiness and no received count. */
+    public function test_the_command_summary_has_no_readiness_for_a_workspace_with_nothing_connected(): void
+    {
+        $cmd = $this->actingAs($this->a['admin'])->getJson('/api/v1/integrations/hub')->assertOk()->json('data.command');
+
+        // The product's own mail may be the one connected channel; no ad platform is, and readiness follows the connected count.
+        $this->assertGreaterThan(0, $cmd['total']);
+        $this->assertSame($cmd['connected'] === 0, $cmd['readiness'] === null);
+        $this->assertSame($cmd['connected'] === 0, $cmd['received'] === null);
+        $this->assertLessThan($cmd['total'], $cmd['connected']);
+        $this->assertSame($cmd['waiting_owner'], count($cmd['waiting_owner_keys']));
+    }
+
+    public function test_the_command_summary_ranks_problems_first_and_never_counts_another_workspaces_failures(): void
+    {
+        $this->metaWithFailure($this->a);
+
+        $mine = $this->actingAs($this->a['admin'])->getJson('/api/v1/integrations/hub')->assertOk()->json('data.command');
+        $this->assertGreaterThanOrEqual(1, $mine['issues_total']);
+        $this->assertSame('meta', $mine['issues'][0]['key']);
+
+        $theirs = $this->actingAs($this->b['admin'])->getJson('/api/v1/integrations/hub')->assertOk()->json('data.command');
+        $this->assertNotContains('meta', array_column($theirs['issues'], 'key'));
+        $this->assertSame(0, $theirs['issues_total']);
+    }
 }

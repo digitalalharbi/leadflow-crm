@@ -4793,6 +4793,11 @@ export default {
     follow_up_due: 'A follow-up is due today',
     follow_up_overdue: 'A follow-up is overdue',
   },
+  blocked: {
+    title: 'This page is outside your role',
+    body: 'Your role cannot open it. Go to {{place}}, or ask a workspace manager.',
+    go: 'Go to {{place}}',
+  },
   billing: {
     title: 'Subscription',
     readOnly: 'Your plan is managed by the service provider. Contact them to change it or add seats.',

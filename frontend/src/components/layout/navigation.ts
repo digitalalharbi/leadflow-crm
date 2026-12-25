@@ -52,7 +52,8 @@ export function useNavigation(): Navigation {
   const { data: counts } = useQuery({
     queryKey: ['follow-up-counts'],
     queryFn: () => apiGet<{ overdue: number; today: number; upcoming: number }>('/follow-ups/counts'),
-    enabled: !isSuperAdmin,
+    // The count is read through the leads route: a role without it is not asked (the server would refuse it).
+    enabled: !isSuperAdmin && can.has(user, 'leads.view'),
     refetchInterval: 120_000,
   })
 

@@ -23,19 +23,22 @@ const TILES: Array<{ key: string; area: VisitsArea; bucket?: VisitBucket; Icon: 
  * hold, and the calendar. Each tile is the list it names and its number is that list's length; a tile that needs an
  * action is coloured, never hidden when empty. It replaces the tab strip and the bucket buttons that sat one above the other.
  */
-export function VisitsBoard({ area, bucket, counts, holds, onPick }: {
+export function VisitsBoard({ area, bucket, counts, holds, onPick, canVisits = true, canHolds = true }: {
   area: VisitsArea
   bucket: VisitBucket
   counts: Record<VisitBucket, number> | undefined
   holds: number | undefined
   onPick: (area: VisitsArea, bucket?: VisitBucket) => void
+  /** A role that may read reservations but not visits (finance) is not offered the visit lists or the calendar, and the other way round. */
+  canVisits?: boolean
+  canHolds?: boolean
 }) {
   const { t, i18n } = useTranslation()
   const total = Math.max(1, VISIT_BUCKETS.reduce((sum, b) => sum + (counts?.[b] ?? 0), 0) + (holds ?? 0))
 
   return (
     <Card className="flex flex-wrap gap-2 p-2.5" data-testid="visits-board">
-      {TILES.map(({ key, area: tileArea, bucket: tileBucket, Icon, tone }) => {
+      {TILES.filter((tile) => (tile.area === 'reservations' ? canHolds : canVisits)).map(({ key, area: tileArea, bucket: tileBucket, Icon, tone }) => {
         const on = area === tileArea && (tileBucket === undefined || tileBucket === bucket)
         const count = tileBucket ? counts?.[tileBucket] : key === 'holds' ? holds : undefined
         const calls = tone !== 'brand' && tone !== 'good' && tone !== 'neutral' && (count ?? 0) > 0

@@ -119,19 +119,19 @@
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/tasks": {
-    "pr": "#609 و#636 و#669 مدموجة",
-    "beforeAfter": "docs/redesign/sales/after2-tasks-{320-rtl,390-rtl,390-dark-ltr}.png (بيانات مستأجر الاختبار e2e)",
-    "interaction": "TasksBoard.test.tsx، TasksBoard.legacy.test.tsx (#660)",
-    "viewports": "320 و390 عربي فاتح و390 LTR داكن بعد؛ لا لقطات قبل لهذه الشاشة",
-    "gaps": "لقطات قبل غير ملتقطة؛ 768/1440 غير ملتقطة",
+    "pr": "#609 و#636 و#669 مدموجة؛ feat/radical2-design-batch2",
+    "beforeAfter": "docs/redesign/radical-design-batch2/after-tasks-{390,320}.png",
+    "interaction": "TasksBoard.test.tsx، TasksBoard.legacy.test.tsx (#660)، TasksBoard.now.test.tsx؛ الخادم: WorkBoardTest (ترتيب الحار أولًا قبل حد الصفحة، ملخص الأسبوع)",
+    "viewports": "390 و320 (لا تمرير أفقي)",
+    "gaps": "لقطات 320/390/768/1440 غير موجودة؛ المهمة (task) تُؤجَّل دون سبب لأن الخادم يحفظ السبب للمتابعة فقط؛ المستأجر الآخر: WorkBoardTest::test_another_workspaces_work_never_reaches_the_summary_or_the_ranking؛ لا لقطة قبل؛ لم يُتحقق على الإنتاج",
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/visits": {
-    "pr": "#609 مدموج؛ #690 مفتوح (قفل استشاري على الوحدة والمندوب داخل معاملة)",
-    "beforeAfter": "docs/redesign/sales/after2-visits-{320-rtl,390-rtl,390-dark-ltr}.png (بيانات مستأجر الاختبار e2e)",
-    "interaction": "VisitsCalendar.test.tsx، VisitsCalendar.layout.test.tsx، VisitConflictNotice.test.tsx، VisitUnitLockTest (#690)، VisitLoadTest (حمل كل شخص من الخادم بعد 100 صف، ملغاة، مندوب، عزل مساحة)",
-    "viewports": "320 و390 بعد؛ لا لقطات قبل",
-    "gaps": "السباق المتزامن مغلق بقفل pg_advisory_xact_lock لا بقيد فريد (القيد لا يعبّر عن التداخل والفاصل والسعة)؛ يبقى: مشروع بلا قالب عقار لا يُفحص؛ لا اختبار تزامن حقيقي بخيطين؛ رقم حمل الشخص صار من الخادم (/appointments/load) بدل جمع أول 100 صف",
+    "pr": "#609 مدموج؛ #690 مفتوح (قفل استشاري على الوحدة والمندوب داخل معاملة)؛ feat/radical2-design-batch2",
+    "beforeAfter": "docs/redesign/radical-design-batch2/after-visits-{390,320}.png وafter-visits-holds-{390,320}.png (بيانات تجريبية)",
+    "interaction": "VisitsNow.test.tsx، ReservationCard.test.tsx؛ الخادم: AppointmentTest::test_the_summary_* (ترتيب «يحتاج أحد الآن» والحجوزات المنتهية على كامل البيانات)",
+    "viewports": "390 و320 (لا تمرير أفقي)",
+    "gaps": "منع ازدواج الوحدة موجود في الخادم ومختبر: VisitConflicts (kind=unit) وRealEstateIntegrityTest::test_a_unit_is_not_shown_to_two_parties_at_once_even_with_different_reps وعزل المستأجر في RealEstateVisitCalendarTest::test_another_workspace_cannot_be_handed_a_visit_or_see_this_calendar؛ ثغرتان مسجلتان: المشروع بلا قالب عقار لا يُفحص، والفحص قراءة ثم كتابة بلا قيد في قاعدة البيانات (سباق متزامن ممكن؛ منع الحجز المزدوج للوحدة المحجوزة له قيد قاعدة بيانات). لا هجرة أضفتُها؛ لقطات بعد غير ملتقطة؛ الدفعة 2: المستأجر الآخر: AppointmentTest::test_the_summary_of_another_workspace_counts_nothing_of_this_one؛ لا لقطة قبل؛ لم يُتحقق على الإنتاج",
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/follow-ups": {
@@ -143,11 +143,11 @@
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/pipeline": {
-    "pr": "#609 و#678 مدموجة",
-    "beforeAfter": "docs/redesign/sales/after2-pipeline-{320-rtl,390-rtl,390-dark-ltr}.png (بيانات مستأجر الاختبار e2e)",
-    "interaction": "pipelineForecast.test.tsx، Pipeline.phone.test.tsx (مرحلة واحدة في الشاشة، شريط تبويبات يلتف، العدد الحقيقي، عميل بلا اسم)",
-    "viewports": "320 و390 عربي فاتح و390 LTR داكن بعد؛ لا لقطات قبل لهذه الشاشة",
-    "gaps": "لقطات قبل: before-pipeline-* فقط؛ 768/1440 غير ملتقطة",
+    "pr": "#609 و#678 مدموجة؛ feat/radical2-design-batch2",
+    "beforeAfter": "docs/redesign/radical-design-batch2/after-pipeline-{390,320}.png",
+    "interaction": "pipelineForecast.test.tsx، Pipeline.phone.test.tsx (مرحلة واحدة في الشاشة، شريط تبويبات يلتف، العدد الحقيقي، عميل بلا اسم)، PipelineHero.test.tsx (بطاقات قرار + أكبر تسرّب من قمع الخادم)",
+    "viewports": "390 و320 (لا تمرير أفقي)",
+    "gaps": "لا لقطة قبل في هذه الدفعة؛ واجهة فقط (الخادم لم يتغيّر)؛ لم يُتحقق على الإنتاج",
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/leads": {

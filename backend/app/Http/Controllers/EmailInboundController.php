@@ -116,6 +116,8 @@ class EmailInboundController extends Controller
             'type' => 'reply',
             'token' => $payload['MailboxHash'] ?? $this->tokenFrom($to),
             'in_reply_to' => $headers['in-reply-to'] ?? ($payload['In-Reply-To'] ?? null),
+            // The whole thread: a reply to a reply names the first email only here.
+            'references' => $headers['references'] ?? ($payload['References'] ?? null),
             'message_id' => $headers['message-id'] ?? ($payload['MessageID'] ?? $payload['Message-Id'] ?? null),
             'from' => $payload['FromFull']['Email'] ?? $payload['From'] ?? $payload['sender'] ?? $payload['from'] ?? null,
             'subject' => $payload['Subject'] ?? $payload['subject'] ?? null,
@@ -203,12 +205,26 @@ class EmailInboundController extends Controller
             }
         }
 
-        $inReplyTo = trim((string) ($event['in_reply_to'] ?? ''), '<> ');
+        // The email it answers, then any email in the thread: each id is one we sent, so it names its workspace and
+        // its lead. The sender's address never decides it.
+        $ids = collect([$event['in_reply_to'] ?? '', ...preg_split('/\s+/', trim((string) ($event['references'] ?? ''))) ?: []])
+            ->map(fn ($id) => trim((string) $id, '<> '))->filter()->unique()->take(20)->values();
 
-        return $inReplyTo === '' ? null : LeadMessage::withoutGlobalScopes()
-            ->where('provider_message_id', $inReplyTo)
+        if ($ids->isEmpty()) {
+            return null;
+        }
+
+        $found = LeadMessage::withoutGlobalScopes()
+            ->whereIn('provider_message_id', $ids->all())
             ->where('channel', MessageChannel::Email->value)
-            ->first();
+            ->get();
+
+        // The most recent id in the thread wins; ids that belong to different workspaces are not guessed between.
+        if ($found->pluck('tenant_id')->unique()->count() > 1) {
+            return null;
+        }
+
+        return $ids->reverse()->map(fn ($id) => $found->firstWhere('provider_message_id', $id))->filter()->first();
     }
 
     /** @return 'bounces'|'unmatched' */

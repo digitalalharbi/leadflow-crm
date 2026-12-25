@@ -129,4 +129,61 @@ class WorkBoardTest extends TestCase
 
         $this->actingAs($admin)->getJson('/api/v1/tasks/board?expand[]=nonsense')->assertStatus(422);
     }
+
+    public function test_a_hot_customers_call_is_ranked_first_even_when_a_colder_one_waited_longer_and_past_the_page_cap(): void
+    {
+        $admin = $this->a['admin'];
+        $cold = $this->asTenant($this->a['tenant'], fn () => Lead::create(['full_name' => 'Cold', 'phone' => '0551110000', 'temperature' => 'cold']));
+        $hot = $this->asTenant($this->a['tenant'], fn () => Lead::create(['full_name' => 'Hot', 'phone' => '0551110001', 'temperature' => 'hot']));
+
+        // 45 older calls of a cold customer (more than a lane's page of 40), and one later call of a hot one.
+        for ($i = 0; $i < 45; $i++) {
+            $this->followUp($this->a, $cold, $admin, now()->subDays(10)->addMinutes($i));
+        }
+        $this->followUp($this->a, $hot, $admin, now()->subHours(3));
+
+        $body = $this->actingAs($admin)->getJson('/api/v1/tasks/board')->assertOk()->json('data');
+        $overdue = array_values(array_filter($body['items'], fn ($i) => $i['bucket'] === 'overdue'));
+
+        $this->assertSame(46, $body['counts']['overdue']);
+        $this->assertTrue($body['more']['overdue']);
+        $this->assertSame('Hot', $overdue[0]['lead']['name']);
+        $this->assertTrue($overdue[0]['hot']);
+        $this->assertSame(1, $body['summary']['hot_overdue']);
+        $this->assertGreaterThanOrEqual(239, $body['summary']['oldest_overdue_hours']);
+    }
+
+    public function test_the_summary_counts_what_was_finished_in_a_week_and_leaves_an_unmeasured_rate_null(): void
+    {
+        $admin = $this->a['admin'];
+        $empty = $this->actingAs($admin)->getJson('/api/v1/tasks/board')->assertOk()->json('data.summary');
+        $this->assertNull($empty['on_time_pct']);
+        $this->assertNull($empty['oldest_overdue_hours']);
+        $this->assertSame(0, $empty['done_7d']);
+
+        $this->asTenant($this->a['tenant'], function () use ($admin) {
+            Task::create(['title' => 'In time', 'assigned_to' => $admin->id, 'created_by' => $admin->id, 'due_at' => now()->subHour(), 'status' => 'done', 'priority' => 'normal', 'completed_at' => now()->subHours(2)]);
+            Task::create(['title' => 'Late', 'assigned_to' => $admin->id, 'created_by' => $admin->id, 'due_at' => now()->subDay(), 'status' => 'done', 'priority' => 'normal', 'completed_at' => now()->subHours(2)]);
+            Task::create(['title' => 'Long ago', 'assigned_to' => $admin->id, 'created_by' => $admin->id, 'due_at' => now()->subDays(30), 'status' => 'done', 'priority' => 'normal', 'completed_at' => now()->subDays(20)]);
+        });
+
+        $summary = $this->actingAs($admin)->getJson('/api/v1/tasks/board')->assertOk()->json('data.summary');
+
+        $this->assertSame(2, $summary['done_7d']);
+        $this->assertSame(50, $summary['on_time_pct']);
+    }
+
+    public function test_another_workspaces_work_never_reaches_the_summary_or_the_ranking(): void
+    {
+        $b = $this->provisionTenant('Beta');
+        $lead = $this->asTenant($b['tenant'], fn () => Lead::create(['full_name' => 'Beta Hot', 'phone' => '0552220000', 'temperature' => 'hot']));
+        $this->followUp($b, $lead, $b['admin'], now()->subDays(5));
+
+        $body = $this->actingAs($this->a['admin'])->getJson('/api/v1/tasks/board')->assertOk()->json('data');
+
+        $this->assertSame(0, $body['counts']['overdue']);
+        $this->assertSame(0, $body['summary']['hot_overdue']);
+        $this->assertNull($body['summary']['oldest_overdue_hours']);
+        $this->assertSame([], $body['items']);
+    }
 }

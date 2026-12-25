@@ -7,6 +7,7 @@ use App\Support\JobFailures;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Throwable;
 
 /**
@@ -47,10 +48,23 @@ class QueueBoard
                 'failed_24h' => array_sum(array_column($classes, 'count_24h')),
                 'failed_window' => array_sum(array_column($classes, 'count_window')),
                 'classes' => count($classes),
+                // How many of the window's failures name a company (the rest are unattributed: sent by the platform, or failed before tagging). Null when the column is not there yet.
+                'attributed_window' => $this->attributed($since),
             ],
             'classes' => $classes,
             'queues' => $queues,
         ];
+    }
+
+    private function attributed(\DateTimeInterface $since): ?int
+    {
+        try {
+            return Schema::hasColumn('failed_jobs', 'tenant_id')
+                ? (int) DB::table('failed_jobs')->where('failed_at', '>=', $since)->whereNotNull('tenant_id')->count()
+                : null;
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     /** @return list<array<string,mixed>> */

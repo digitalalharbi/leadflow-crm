@@ -5335,7 +5335,7 @@ export default {
   },
   orgBoard: {
     priority: 'الأخطر الآن',
-    reason: { lapsed: 'انتهت فترتها', past_due: 'متأخرة بالدفع', over_limit: 'تجاوزت حدًّا', ending_soon: 'تنتهي قريبًا', quiet: 'هادئة', sign_in: 'انقطع ربط المنصة', sync_failed: 'فشل سحب العملاء', webhook_failed: 'فشل استلام الويب هوك', mail_failed: 'فشل البريد' },
+    reason: { lapsed: 'انتهت فترتها', past_due: 'متأخرة بالدفع', over_limit: 'تجاوزت حدًّا', ending_soon: 'تنتهي قريبًا', quiet: 'هادئة', sign_in: 'انقطع ربط المنصة', sync_failed: 'فشل سحب العملاء', webhook_failed: 'فشل استلام الويب هوك', mail_failed: 'فشل البريد', queue_failed: 'وظائف فاشلة' },
     all: 'الكل',
     plan: 'الباقة',
     health: 'الحالة',
@@ -5355,7 +5355,7 @@ export default {
     suspend: 'إيقاف',
     resume: 'تشغيل',
     confirmSuspend: 'تأكيد الإيقاف',
-    suspendTip: 'يُنهي جلسات الجميع فورًا ولا يحذف شيئًا',
+    retryFailed: 'أعد الوظائف الفاشلة', retryFailedConfirm: 'أكّد إعادة {{count}}', retried: 'رجّعنا {{count}} وظيفة للطابور', suspendTip: 'يُنهي جلسات الجميع فورًا ولا يحذف شيئًا',
     resumeTip: 'يرجّع الدخول للشركة',
     open: 'فتح',
     shown: '{{count}} شركة',
@@ -5382,7 +5382,7 @@ export default {
     mfaDoneNext: 'الدخول يطلب الرمز',
     supportRevokeBody: 'تنتهي الجلسة فوراً ويُسجَّل ذلك في التدقيق',
     accessRemoveTitle: 'سحب وحدة من شخص', accessRemove: 'سحب', accessRemoveBody: 'ما يقدر يفتحها حتى ترجعها له، ويُسجَّل في التدقيق',
-    audit2: { all: 'الكل', period: 'الفترة', d1: '٢٤ ساعة', d7: '٧ أيام', d30: '٣٠ يوم', d90: '٩٠ يوم', search: 'ابحث بالإجراء أو الشركة', kind: 'النوع', before: 'قبل', after: 'بعد', none: 'ما فيه سجلات بهذي الشروط', kinds: { subscription: 'الاشتراكات', platform: 'الإعدادات', impersonation: 'الدعم', tenant: 'الشركات', plan: 'الباقات', invoice: 'الفواتير', owner: 'الملكية' } },
+    audit2: { openCompany: 'افتح الشركة', all: 'الكل', period: 'الفترة', d1: '٢٤ ساعة', d7: '٧ أيام', d30: '٣٠ يوم', d90: '٩٠ يوم', search: 'ابحث بالإجراء أو الشركة', kind: 'النوع', before: 'قبل', after: 'بعد', none: 'ما فيه سجلات بهذي الشروط', kinds: { subscription: 'الاشتراكات', platform: 'الإعدادات', impersonation: 'الدعم', tenant: 'الشركات', plan: 'الباقات', invoice: 'الفواتير', owner: 'الملكية' } },
     leads30Short: 'عملاء ٣٠ يوم', setPrices: 'حدّد الأسعار', usageOver: 'تجاوز الحد', usageNear: 'قرّب من الحد', openCompany: 'افتح الشركة',
     wsla: {
       title: 'عيّنات WSLA', parser: 'المحلل', noParser: 'ما فيه محلل', hasParser: 'مسجّل', keep: 'تُحفظ {{hours}} ساعة', waiting: 'ردود تنتظر إسناد', empty: 'ما وصل شيء بعد', purge: 'امسح العيّنات', purged: 'تم المسح', quarantined: 'معزولة', parsed: 'مفهومة', tip: 'عيّنات مصفّاة: الشكل بس، بدون أسماء ولا أرقام ولا نصوص. تُرسل لدعم WSLA لبناء المحلل.', capabilities: 'وش يقدر يسوي', limits: 'الحدود', timeout: 'المهلة', perLead: 'للعميل بالدقيقة', fromConsole: 'من اللوحة', workspaces: 'المساحات', connected: 'متصلة', error: 'فيها خطأ', idle: 'غير مفعّلة', caps: { text: 'نص', template: 'قالب', document: 'ملف', window_enforced: 'نافذة 24 ساعة', template_only_outside_window: 'قالب خارج النافذة', inbound_webhook: 'استقبال', signed_webhook: 'توقيع الويب هوك', delivery_receipts: 'حالة التسليم', referral_attribution: 'إسناد الإعلان' }, state: { yes: 'نعم', no: 'لا', conditional: 'بشرط' },

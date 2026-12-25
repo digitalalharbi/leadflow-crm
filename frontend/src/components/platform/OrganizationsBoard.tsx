@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Check, Clock, Flame, Pause, Play, Search, X } from 'lucide-react'
-import { apiGet, apiPatch } from '@/lib/api'
+import { Check, Clock, Flame, Pause, Play, RotateCcw, Search, X } from 'lucide-react'
+import { apiGet, apiPatch, apiPost } from '@/lib/api'
 import { useApiError } from '@/hooks/useApiError'
 import { useDebounced } from '@/hooks/useDebounced'
 import { useUi } from '@/stores/ui'
@@ -27,7 +27,9 @@ export interface OrgCard {
   is_active: boolean
   health: OrgHealth
   /** Why the owner should look, worst first, ranked on the server over every company. Empty when nothing needs them. */
-  reasons?: Array<'lapsed' | 'past_due' | 'over_limit' | 'ending_soon' | 'quiet'>
+  reasons?: string[]
+  /** Failed jobs of this company in the last seven days; null when none is attributed to it (never a zero). */
+  failed_jobs?: number | null
   priority?: number
   seats: { used: number; limit: number | null }
   usage: Record<UsageKey, { used: number; limit: number | null }>
@@ -248,6 +250,18 @@ function OrgCardView({ card, planColor, onOpen }: { card: OrgCard; planColor: st
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
   const [confirming, setConfirming] = useState(false)
+  const [retryAsk, setRetryAsk] = useState(false)
+
+  // Only this company's failed jobs go back on the queue; the server audits it and never reads a payload.
+  const retryJobs = useMutation({
+    mutationFn: () => apiPost<{ retried: number }>(`/super-admin/organizations/${card.id}/retry-failed`, { confirm: true }),
+    onSuccess: (res) => {
+      setRetryAsk(false)
+      for (const key of ['platform-org-board', 'platform-queue-health']) void queryClient.invalidateQueries({ queryKey: [key] })
+      toast(t('orgBoard.retried', { count: res.retried }), 'success')
+    },
+    onError: (caught) => toast(translateError(caught), 'error'),
+  })
 
   // The same call the detail panel makes: it ends the company's sessions and writes the platform audit row, and deletes nothing.
   const toggle = useMutation({
@@ -327,6 +341,23 @@ function OrgCardView({ card, planColor, onOpen }: { card: OrgCard; planColor: st
           {card.reasons.map((reason) => (
             <span key={reason} className="rounded-full bg-[var(--color-warning-soft,var(--color-chrome-fill))] px-2.5 py-0.5 text-[0.8125rem] font-semibold text-[var(--color-warning)]" data-testid={`org-reason-${reason}`}>{t(`orgBoard.reason.${reason}`)}</span>
           ))}
+        </div>
+      )}
+
+      {(card.failed_jobs ?? 0) > 0 && (
+        <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+          {retryAsk ? (
+            <>
+              <Button size="sm" variant="danger" loading={retryJobs.isPending} icon={<Check className="size-4" />} onClick={() => retryJobs.mutate()} data-testid={`org-retry-confirm-${card.slug}`}>
+                {t('orgBoard.retryFailedConfirm', { count: Math.min(card.failed_jobs ?? 0, 50) })}
+              </Button>
+              <Button size="sm" variant="ghost" aria-label={t('common.cancel')} icon={<X className="size-4" />} onClick={() => setRetryAsk(false)} />
+            </>
+          ) : (
+            <Button size="sm" variant="secondary" icon={<RotateCcw className="size-4" />} onClick={() => setRetryAsk(true)} data-testid={`org-retry-${card.slug}`}>
+              {t('orgBoard.retryFailed')} · {card.failed_jobs}
+            </Button>
+          )}
         </div>
       )}
 

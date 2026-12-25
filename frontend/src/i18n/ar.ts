@@ -861,6 +861,7 @@ export default {
     none: 'ما فيه نتيجة',
   },
   automation: {
+    rail: { label: 'خطوات القاعدة', event: 'الحدث', condition: 'الشرط', action: 'الإجراء', wait: 'انتظار أو غير ذلك' },
     ctr: { activity: 'نشاط القواعد', funnel: 'المسار', view: 'العرض', all: 'الكل', ok: 'شغّالة', attention: 'تحتاج انتباه', off: 'متوقفة', ready: 'جاهزة' },
     failureFix: 'افتح الإصلاح',
     failureSteps: 'عرض الخطوات',

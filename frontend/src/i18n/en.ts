@@ -775,6 +775,7 @@ export default {
     none: 'No match',
   },
   automation: {
+    rail: { label: 'Rule steps', event: 'Event', condition: 'Condition', action: 'Action', wait: 'Wait or otherwise' },
     ctr: { activity: 'Rule activity', funnel: 'Funnel', view: 'View', all: 'All', ok: 'On', attention: 'Needs attention', off: 'Off', ready: 'Ready-made' },
     failureFix: 'Open fix',
     failureSteps: 'Show steps',

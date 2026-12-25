@@ -4534,6 +4534,8 @@ export default {
     speaksHint: 'اتركه فارغًا ليستقبل كل اللغات. لغة العميل تُقرأ من مفتاح دولة رقمه.',
     away: 'الإجازة',
     awayHint: 'لن تُسنَد إليك عملاء جدد حتى تعود',
+    awayQuick: { tomorrow: 'بكرة', days3: 'بعد 3 أيام', week: 'بعد أسبوع' },
+    awayOn: 'في إجازة، ما تجيك عملاء', awayOff: 'متاح لاستلام العملاء',
     awayUntil: 'أعود في',
     backNow: 'عدت الآن',
     awaySaved: 'لن تصلك عملاء جدد حتى تعود',
@@ -5489,6 +5491,7 @@ export default {
     recoveryCodes: 'رموز الاسترداد — احفظها الآن، فلن تظهر مرة أخرى. كل رمز يعمل مرة واحدة.',
   },
   account: {
+    verified: 'بريدك مؤكّد',
     verifyConfirm: 'تأكيد البريد', verifyTitle: 'أكّد بريدك', verifyDone: 'تم تأكيد بريدك. تقدر تسجّل دخولك الحين.', verifyInvalid: 'الرابط منتهي أو غير صالح. سجّل دخولك واطلب رابط جديد من ملفك الشخصي.', inviteTitleGeneric: 'دعوتك', inviteNeedsLink: 'افتح رابط الدعوة اللي وصلك على البريد.', emailUnverified: 'بريدك ما تأكّد للحين.', sendVerification: 'أرسل رابط التأكيد', verificationSent: 'أرسلنا لك رابط التأكيد.',
     invited: 'أُرسلت الدعوة.',
     inviteLinkReady: 'الرابط جاهز لتسليمه.',

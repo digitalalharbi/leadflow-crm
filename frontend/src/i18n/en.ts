@@ -4199,6 +4199,8 @@ export default {
     speaksHint: "Leave empty to take every language. A lead's language is read from their number's country code.",
     away: 'Away',
     awayHint: 'No new leads will be assigned to you until you are back',
+    awayQuick: { tomorrow: 'Tomorrow', days3: 'In 3 days', week: 'In a week' },
+    awayOn: 'Away, no new leads', awayOff: 'Available for leads',
     awayUntil: 'Back on',
     backNow: "I'm back",
     awaySaved: 'You will not receive new leads until you are back',
@@ -5085,6 +5087,7 @@ export default {
     recoveryCodes: 'Recovery codes — save them now; they will not be shown again. Each works once.',
   },
   account: {
+    verified: 'Email confirmed',
     verifyConfirm: 'Confirm my email', verifyTitle: 'Confirm your email', verifyDone: 'Your email is confirmed. You can sign in.', verifyInvalid: 'This link has expired or is not valid. Sign in and ask for a new one from your profile.', inviteTitleGeneric: 'Your invitation', inviteNeedsLink: 'Open the link in your invitation email to accept it.', emailUnverified: 'This email is not confirmed yet.', sendVerification: 'Send a confirmation link', verificationSent: 'A confirmation link is on its way.',
     invited: 'Invitation sent.',
     inviteLinkReady: 'The link is ready to pass on.',

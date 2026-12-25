@@ -32,6 +32,13 @@ export interface LeadFilters {
   /** A named list; the server defines each once (LeadCounters): needs_human, hot, awaiting_contact, overdue, uncontacted and the rest. */
   view?: string
   campaign_name?: string
+  /** The leads one tracking link claimed first (its public id), the list behind a link's number. */
+  tracking_link?: string[]
+  /** Any link claimed them first ('1') or none did ('0'). */
+  touched?: '0' | '1'
+  touch_channel?: string
+  /** Reached this funnel step or a later one: qualified, interested, booked, visit, reservation, won. */
+  funnel?: string
   /** The leads one automation rule matches right now: the list behind the rule card's count. */
   rule_match?: string
   /** Any of these tags, without case. */

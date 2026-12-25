@@ -3567,6 +3567,7 @@ export default {
     types: { apartment: 'Apartment', villa: 'Villa', townhouse: 'Townhouse', duplex: 'Duplex', land: 'Land', office: 'Office', shop: 'Shop', other: 'Other' },
   },
   linkCentre: {
+    weakest: { link: 'Weakest link', campaign: 'Weakest campaign', average: 'Average', noLeads: 'Plenty of taps and not one lead. Check the destination or pause it.', below: 'Converts under half of your links\' average.', leads: 'Leads', fix: 'Fix destination', openCampaign: 'Open campaigns' },
     centre: {
       name: 'Link name', url: 'Destination https://…', phone: 'WhatsApp number', make: 'Make it', more: 'More options',
       state: { paused: 'Paused', expired: 'Expired', quiet: 'Nobody tapped', leaky: 'Taps, no leads', earning: 'Bringing leads', running: 'Running' },
@@ -4330,6 +4331,7 @@ export default {
     rows: 'rows', done: 'Import complete', failedRows: 'Rows that failed', row: 'Row',
   },
   users: {
+    orphaned: 'Leads on a stopped account', orphanedBody: '{{count}} leads on a stopped account', orphanedDo: 'Reassign them', reassign: 'Reassign', idle: 'No leads', idleBody: 'Active with no leads', idleDo: 'Give them leads', expiredDo: 'Resend or cancel', winRate: 'Win rate',
     invited: 'Invited', step: { who: 'Who', access: 'Access', routing: 'Lead routing' },
     sortBy: 'Sort',
     handles: 'Deal type they take',

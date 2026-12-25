@@ -3840,6 +3840,7 @@ export default {
     types: { apartment: 'شقة', villa: 'فيلا', townhouse: 'تاون هاوس', duplex: 'دوبلكس', land: 'أرض', office: 'مكتب', shop: 'محل', other: 'أخرى' },
   },
   linkCentre: {
+    weakest: { link: 'أضعف رابط', campaign: 'أضعف حملة', average: 'المتوسط', noLeads: 'نقرات كثيرة وما جاب ولا عميل. افحص الوجهة أو عطّله.', below: 'يحوّل أقل من نصف متوسط روابطك.', leads: 'العملاء', fix: 'صحّح الوجهة', openCampaign: 'افتح الحملات' },
     centre: {
       name: 'اسم الرابط', url: 'الوجهة https://…', phone: 'رقم واتساب', make: 'سوّه', more: 'خيارات أكثر',
       state: { paused: 'موقوف', expired: 'منتهي', quiet: 'ما أحد ضغط', leaky: 'نقرات بدون عملاء', earning: 'يجيب عملاء', running: 'شغّال' },
@@ -4667,6 +4668,7 @@ export default {
     row: 'صف',
   },
   users: {
+    orphaned: 'عملاء عند حساب موقوف', orphanedBody: '{{count}} عميل عند حساب موقوف', orphanedDo: 'أعد إسنادهم', reassign: 'أعد الإسناد', idle: 'بلا عملاء', idleBody: 'نشط وما عنده عملاء', idleDo: 'وزّع عليه', expiredDo: 'أعد الإرسال أو ألغِ', winRate: 'نسبة الإغلاق',
     invited: 'مدعوّ', step: { who: 'مين هو', access: 'صلاحياته', routing: 'توزيع العملاء' },
     handles: 'نوع الصفقة التي يأخذها',
     handlesHint: 'اتركه فارغًا ليأخذ كل الأنواع.',

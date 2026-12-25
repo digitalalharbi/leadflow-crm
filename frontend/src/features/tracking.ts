@@ -398,6 +398,11 @@ export interface LinkCentreData {
   unknown: { leads: number; claimed: number; previous: number }
   /** By link id: one number per day of the period. */
   sparks: Record<string, { clicks: number[]; leads: number[] }>
+  /** Judged by the server over every link of the workspace, never over the page that happened to load. */
+  weakest?: { link: WeakLink | null; campaign: WeakCampaign | null }
 }
+
+export interface WeakLink { id: string; token: string; name: string; channel: string; clicks: number; leads: number; rate: number | null; average: number | null; reason: 'no_leads' | 'below_average' }
+export interface WeakCampaign { id: string; name: string; clicks: number; leads: number; rate: number | null; average: number | null; link_ids: string[] }
 
 export const fetchCentre = (days: number, channel?: string) => apiGet<LinkCentreData>('/tracking/centre', { days, ...(channel ? { channel } : {}) })

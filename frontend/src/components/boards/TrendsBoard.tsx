@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ArrowDownUp } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ChangePill } from './ChangePill'
@@ -14,6 +15,8 @@ export interface TrendRow {
   format: (v: number) => string
   /** Lower is better: cost, response time. */
   invert?: boolean
+  /** The list this figure opens; absent when the figure is not a count of leads. */
+  href?: string | null
 }
 
 type Filter = 'all' | 'good' | 'bad'
@@ -70,7 +73,7 @@ export function TrendsBoard({ rows, currentLabel, previousLabel, className, test
 
             return (
               <li key={r.key} data-testid={`trend-${r.key}`} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-1 py-2 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto_auto_auto]">
-                <span className="truncate text-[0.9375rem] font-medium" title={r.label}>{r.label}</span>
+                {r.href ? <Link to={r.href} className="truncate text-[0.9375rem] font-medium hover:underline" title={r.label} data-testid={`trend-${r.key}-open`}>{r.label}</Link> : <span className="truncate text-[0.9375rem] font-medium" title={r.label}>{r.label}</span>}
                 <span className="hidden min-w-0 space-y-1 sm:block" aria-hidden>
                   <span className="block h-1.5 overflow-hidden rounded-full bg-[var(--color-chrome-fill)]"><span className="block h-full rounded-full bg-[var(--brand)]" style={{ width: `${isNum(r.current) ? Math.max(2, (r.current / top) * 100) : 0}%` }} /></span>
                   <span className="block h-1.5 overflow-hidden rounded-full bg-[var(--color-chrome-fill)]"><span className="block h-full rounded-full bg-[var(--color-border-strong)]" style={{ width: `${isNum(r.previous) ? Math.max(2, (r.previous / top) * 100) : 0}%` }} /></span>

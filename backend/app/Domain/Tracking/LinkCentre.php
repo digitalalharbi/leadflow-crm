@@ -39,7 +39,61 @@ class LinkCentre
             'trend' => $now['trend'],
             'unknown' => $this->unknown($from, $to, $prevFrom, $prevTo),
             'sparks' => $this->sparks($ids, $from, $to),
+            'weakest' => $this->weakest($channel, $from, $to),
         ];
+    }
+
+    /** A link or campaign is judged only once it has this many taps; fewer is noise, not a finding. */
+    public const JUDGED_FROM = 20;
+
+    /**
+     * The link and the campaign most worth acting on, from EVERY link of the workspace (not the page the screen happened to
+     * load): a live link with enough taps and no lead, else the one converting at under half the workspace's own rate. The
+     * same rule for campaigns. Nothing is invented when nothing is that weak. Tenant scope applies to every query.
+     *
+     * @return array{link: array<string,mixed>|null, campaign: array<string,mixed>|null}
+     */
+    private function weakest(?string $channel, Carbon $from, Carbon $to): array
+    {
+        $links = TrackingLink::query()->with('campaign:id,uuid,name')->when($channel, fn ($q, $c) => $q->where('channel', $c))->get();
+        if ($links->isEmpty()) {
+            return ['link' => null, 'campaign' => null];
+        }
+        $ids = $links->pluck('id')->all();
+        $taps = TrackingEvent::query()->whereIn('tracking_link_id', $ids)->whereBetween('occurred_at', [$from, $to])
+            ->whereRaw("(event_type = 'click' or meta->>'via' = 'link')")
+            ->selectRaw('tracking_link_id as id, count(*) as n')->groupBy('tracking_link_id')->pluck('n', 'id');
+        $leads = Lead::query()->reorder()->whereIn('first_touch_link_id', $ids)->whereBetween('leads.created_at', [$from, $to])
+            ->selectRaw('first_touch_link_id as id, count(*) as n')->groupBy('first_touch_link_id')->pluck('n', 'id');
+
+        $rows = $links->map(fn (TrackingLink $l) => ['link' => $l, 'clicks' => (int) ($taps[$l->id] ?? 0), 'leads' => (int) ($leads[$l->id] ?? 0)]);
+        $rate = fn (int $clicks, int $n): ?float => $clicks > 0 ? round($n / $clicks * 100, 1) : null;
+        $average = $rate((int) $rows->sum('clicks'), (int) $rows->sum('leads'));
+
+        $live = $rows->filter(fn ($r) => $r['link']->is_active && $r['link']->isLive() && $r['clicks'] >= self::JUDGED_FROM);
+        $pick = $live->filter(fn ($r) => $r['leads'] === 0)->sortByDesc('clicks')->first();
+        $reason = 'no_leads';
+        if (! $pick && $average !== null) {
+            $reason = 'below_average';
+            $pick = $live->filter(fn ($r) => $rate($r['clicks'], $r['leads']) < $average / 2)->sortBy(fn ($r) => $rate($r['clicks'], $r['leads']))->first();
+        }
+        $link = $pick ? [
+            'id' => $pick['link']->uuid, 'token' => $pick['link']->token, 'name' => $pick['link']->name, 'channel' => $pick['link']->channel,
+            'clicks' => $pick['clicks'], 'leads' => $pick['leads'], 'rate' => $rate($pick['clicks'], $pick['leads']), 'average' => $average, 'reason' => $reason,
+        ] : null;
+
+        // Campaigns: the unnamed bucket is never named as a campaign.
+        $groups = $rows->filter(fn ($r) => $r['link']->campaign !== null)->groupBy(fn ($r) => $r['link']->campaign->uuid)->map(function ($g) use ($rate) {
+            $clicks = (int) $g->sum('clicks');
+            $n = (int) $g->sum('leads');
+
+            return ['id' => $g->first()['link']->campaign->uuid, 'name' => $g->first()['link']->campaign->name, 'clicks' => $clicks, 'leads' => $n, 'rate' => $rate($clicks, $n),
+                'link_ids' => $g->map(fn ($r) => $r['link']->uuid)->values()->all()];
+        })->filter(fn ($c) => $c['clicks'] >= self::JUDGED_FROM);
+        $worst = $groups->filter(fn ($c) => $c['rate'] === 0.0 || ($average !== null && $c['rate'] < $average / 2))
+            ->sortBy([['rate', 'asc'], ['clicks', 'desc']])->first();
+
+        return ['link' => $link, 'campaign' => $worst ? $worst + ['average' => $average] : null];
     }
 
     /**

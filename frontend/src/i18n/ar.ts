@@ -940,6 +940,9 @@ export default {
     outcome: { applied: 'نُفِّذت', skipped: 'تُجووزت', failed: 'فشلت' },
     result: { completed: 'اكتمل', recovered: 'استُرد بقناة أخرى', waiting: 'ينتظر', needs_human: 'يحتاج تدخلًا', failed: 'فشل', skipped: 'تُجووز' },
     history: {
+      stages: 'مراحل التنفيذ',
+      stage: { event: 'الحدث', condition: 'الشرط', action: 'الإجراء', result: 'النتيجة' },
+      stageState: { done: 'تمّت', stopped: 'توقّف هنا', pending: 'بالانتظار', failed: 'فشلت', unused: 'ما وصل لها' },
       tries: 'محاولة {{n}} من {{max}}',
       export: 'نزّل السجل CSV', clearRule: 'شيل تصفية القاعدة',
       nextTry: 'المحاولة الجاية {{time}}',

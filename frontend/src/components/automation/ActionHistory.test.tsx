@@ -23,3 +23,25 @@ describe('action history', () => {
     await waitFor(() => expect(screen.queryByTestId('history-rule-chip')).not.toBeInTheDocument())
   })
 })
+
+describe('run cards', () => {
+  it('draws each run as a card with its stages, and a failed one stops at the action', async () => {
+    const { runStages } = await import('./RunCard')
+    expect(runStages('completed').map((s) => s.state)).toEqual(['done', 'done', 'done', 'done'])
+    expect(runStages('skipped').map((s) => s.state)).toEqual(['done', 'stopped', 'unused', 'unused'])
+    expect(runStages('failed').map((s) => s.state)).toEqual(['done', 'done', 'failed', 'failed'])
+    expect(runStages('waiting').map((s) => s.state)).toEqual(['done', 'done', 'pending', 'unused'])
+  })
+
+  it('lists the entries as cards with a stage track and the decision buttons', async () => {
+    vi.spyOn(api, 'apiGet').mockResolvedValue({
+      entries: [{ id: 'r1', at: '2026-12-24T10:00:00Z', lead: { id: 'l1', name: 'عميل تجريبي', score: 50 }, rule: 'قاعدة', rule_id: 'x', action: 'send_whatsapp', action_words: 'واتساب', channel: 'whatsapp', mode: 'approve', before: null, after: null, result: 'needs_human', description: null, can_approve: true }],
+      meta: { current_page: 1, last_page: 1, total: 1 },
+    } as never)
+    renderWithProviders(<ActionHistory />)
+    expect(await screen.findByTestId('history-row')).toBeInTheDocument()
+    expect(screen.getByTestId('run-stages')).toBeInTheDocument()
+    expect(screen.getByTestId('stage-action')).toHaveAttribute('data-state', 'pending')
+    expect(screen.getByTestId('history-approve')).toBeInTheDocument()
+  })
+})

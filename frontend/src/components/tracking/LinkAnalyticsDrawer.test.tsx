@@ -33,4 +33,17 @@ describe('what the server said about each submission', () => {
     expect(screen.getByTestId('verdict-rate')).toHaveTextContent('—')
     expect(strip.textContent).not.toMatch(/NaN|undefined|null/)
   })
+
+  it('a tap is a tap: taps and the messages that really arrived are shown apart, and no connection reads "—"', async () => {
+    vi.spyOn(api, 'apiGet').mockResolvedValue(base({ whatsapp: 4, whatsapp_messages: 2, whatsapp_conversations: 2 }, {}) as never)
+    const { unmount } = renderWithProviders(<LinkAnalyticsDrawer linkId="l1" onClose={vi.fn()} />)
+    expect(await screen.findByTestId('wa-taps')).toHaveTextContent('4')
+    expect(screen.getByTestId('wa-messages')).toHaveTextContent('2')
+    unmount()
+
+    vi.spyOn(api, 'apiGet').mockResolvedValue(base({ whatsapp: 4, whatsapp_messages: null, whatsapp_conversations: null }, {}) as never)
+    renderWithProviders(<LinkAnalyticsDrawer linkId="l1" onClose={vi.fn()} />)
+    expect(await screen.findByTestId('wa-messages')).toHaveTextContent('—')
+    expect(screen.getByTestId('wa-conversations')).toHaveTextContent('—')
+  })
 })

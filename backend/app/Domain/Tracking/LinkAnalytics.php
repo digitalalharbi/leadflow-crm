@@ -40,6 +40,13 @@ class LinkAnalytics
             $counts['revenue'] = null;
         }
 
+        // A tap on a WhatsApp link is a tap. A MESSAGE is what really arrived and carries evidence (the link's reference, a landing
+        // page's, the provider's referral): counted from the inbound ledger, and "—" (null) when no WhatsApp connection can say.
+        $wa = $linkIds === [] ? null : app(WhatsappMetrics::class)->compute($from, $to, null, $linkIds);
+        $counts['whatsapp_messages'] = $wa['metrics']['inbound_messages'] ?? null;
+        $counts['whatsapp_conversations'] = $wa['metrics']['new_conversations'] ?? null;
+        $counts['whatsapp_senders'] = $wa['metrics']['unique_senders'] ?? null;
+
         return [
             'counts' => $counts,
             // Three different claims, never one number: a page said it loaded, a person's tap was counted, the server sent them on.

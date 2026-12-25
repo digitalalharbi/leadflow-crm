@@ -4050,6 +4050,7 @@ export default {
         clicks: 'النقرات', unique_visitors: 'زوار فريدون', landing_views: 'مشاهدات الصفحة', form_starts: 'بدء النموذج', form_submissions: 'إرسال النموذج', leads: 'عملاء محتملون', qualified: 'مؤهَّلون', interested: 'مهتمّون',
         appointments: 'مواعيد', visits: 'زيارات', reservations: 'حجوزات', won: 'مبيعات', whatsapp: 'بدء واتساب', calls: 'اتصالات', revenue: 'الإيراد',
       },
+      wa: { taps: 'نقرات واتساب', messages: 'رسائل وصلت', conversations: 'محادثات جديدة' },
       verdict: { accepted_new: 'عميل جديد', accepted_returning: 'عميل راجع', duplicate_replays: 'إرسال مكرر', rejected: 'مرفوض' },
       rate: {
         acceptance_rate: 'إرسالات قبلها الخادم',

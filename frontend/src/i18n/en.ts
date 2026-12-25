@@ -3777,6 +3777,7 @@ export default {
         clicks: 'Clicks', unique_visitors: 'Unique visitors', landing_views: 'Page views', form_starts: 'Form starts', form_submissions: 'Form submissions', leads: 'Leads', qualified: 'Qualified', interested: 'Interested',
         appointments: 'Appointments', visits: 'Visits', reservations: 'Reservations', won: 'Sold', whatsapp: 'WhatsApp starts', calls: 'Calls', revenue: 'Revenue',
       },
+      wa: { taps: 'WhatsApp taps', messages: 'Messages received', conversations: 'New conversations' },
       verdict: { accepted_new: 'New customer', accepted_returning: 'Returning customer', duplicate_replays: 'Sent twice', rejected: 'Refused' },
       rate: {
         acceptance_rate: 'Submissions the server kept',

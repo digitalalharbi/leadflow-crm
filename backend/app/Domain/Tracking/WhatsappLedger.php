@@ -6,6 +6,7 @@ use App\Models\Lead;
 use App\Models\TrackingEvent;
 use App\Models\TrackingLink;
 use App\Models\WhatsappInboundMessage;
+use App\Services\Leads\PhoneNormalizer;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -38,7 +39,9 @@ class WhatsappLedger
         }
 
         $at = isset($message['timestamp']) && is_numeric($message['timestamp']) ? Carbon::createFromTimestamp((int) $message['timestamp']) : now();
-        $sender = hash_hmac('sha256', preg_replace('/\D+/', '', $from), (string) config('app.key'));
+        // One person is one sender however the provider wrote the number: 0512345678, 966512345678 and +966 51 234 5678 are the same.
+        $senderDigits = app(PhoneNormalizer::class)->normalize($from) ?? preg_replace('/\D+/', '', $from);
+        $sender = hash_hmac('sha256', preg_replace('/\D+/', '', (string) $senderDigits), (string) config('app.key'));
         $match = $this->match($body, $referral);
 
         $exists = WhatsappInboundMessage::query()->where('provider', $provider)->where('provider_message_id', $id)->exists();

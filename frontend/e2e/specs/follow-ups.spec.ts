@@ -60,7 +60,8 @@ test.describe('Follow-ups', () => {
      *
      * Midday local is tomorrow in UTC for any offset within ±12.
      */
-    const noon = new Date(Date.now() + 86_400_000)
+    // Two days ahead: after 21:00 UTC the workspace (Riyadh) is already on the next day, so one day ahead counts as today there.
+    const noon = new Date(Date.now() + 2 * 86_400_000)
     noon.setHours(12, 0, 0, 0)
     const pad = (n: number) => String(n).padStart(2, '0')
     const tomorrow = `${noon.getFullYear()}-${pad(noon.getMonth() + 1)}-${pad(noon.getDate())}T12:00`

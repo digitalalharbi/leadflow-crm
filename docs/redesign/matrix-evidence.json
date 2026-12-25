@@ -111,11 +111,11 @@
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/my-day": {
-    "pr": "#609 مدموج؛ #699 (الأخطر الآن من الخادم)",
+    "pr": "#609 مدموج؛ #699 (الأخطر الآن من الخادم)؛ قرارات الفريق (متابعات آلية قديمة، عملاء عند مندوب لم يدخل، قواعد التأهيل) في #708",
     "beforeAfter": "docs/redesign/sales/before4-my_day-* / after4-my_day-* (320 و390 عربي و390 LTR داكن، مستأجر e2e)",
-    "interaction": "MyDay.test.tsx (شريط الأخطر من الخادم، صف قديم بلا اسم/هاتف/وعد، الإجمالي يفتح /leads?late=1)؛ MyDayRiskTest (1603 عميل: الأخطر ليس في أول صفحة، عدّ = قائمة /leads?late=1، مندوب مقابل مدير، عزل مساحة، بيانات قديمة، المغلقون لا يُحسبون)",
+    "interaction": "MyDay.test.tsx (شريط الأخطر من الخادم، صف قديم بلا اسم/هاتف/وعد، الإجمالي يفتح /leads?late=1)؛ MyDayRiskTest (1603 عميل: الأخطر ليس في أول صفحة، عدّ = قائمة /leads?late=1، مندوب مقابل مدير، عزل مساحة، بيانات قديمة، المغلقون لا يُحسبون)؛ TeamHealthTest (عدّ كل المتأخر لا صفحة، أسوأ مندوب، إغلاق يحتاج confirm ولا يلمس متابعة مندوب، إعادة إسناد، مندوب ممنوع، عزل مساحة) وTeamDecisions.test.tsx (موافقة قبل التنفيذ)",
     "viewports": "320 و390 قبل وبعد",
-    "gaps": "لا تحقق على الإنتاج ولا مقارنة بنصل/رواق؛ الترتيب بالتسلسل: تجاوز المهلة ثم أقدم وعد ثم الحرارة ثم الأولوية (لا درجة مركّبة)",
+    "gaps": "لا تحقق على الإنتاج ولا مقارنة بنصل/رواق؛ الترتيب بالتسلسل: تجاوز المهلة ثم أقدم وعد ثم الحرارة ثم الأولوية (لا درجة مركّبة)؛ الإغلاق الجماعي للآلية فقط (بلا منشئ) وبدفعات 500؛ «أسوأ مندوب» في بطاقة المتابعات الآلية لا في شريط الأخطر؛ لم يُجرَّب على رواق",
     "owner": "مسار المبيعات (radical-sales)"
   },
   "/tasks": {
@@ -153,7 +153,7 @@
   "/leads": {
     "pr": "#609 مدموج؛ الحارات على BoardCard في PR هذا الفرع",
     "beforeAfter": "docs/redesign/sales/before-leads-* / after-leads-*",
-    "interaction": "LeadsBoard.test.tsx (الحارة بطاقة، aria-pressed للقائمة المقروءة، العدد = طول القائمة من /leads/segments)",
+    "interaction": "LeadsBoard.test.tsx (الحارة بطاقة، aria-pressed للقائمة المقروءة، العدد = طول القائمة من /leads/segments)؛ ResponseTimeConsistencyTest: وسيط زمن الاستجابة واحد للوحة والمراحل، وبطاقة «متواصَل معه» في القمع تفتح القائمة نفسها (funnel=contacted)",
     "viewports": "لقطة واحدة فقط لكل جانب؛ لم تُلتقط بقية المقاسات",
     "gaps": "لا KpiCard في /leads أصلًا (كان رأي M10 قديمًا)؛ لقطات 320/390 بعد: عائق القفل المشترك",
     "owner": "مسار المبيعات (radical-sales)"
@@ -161,7 +161,7 @@
   "/dashboard": {
     "pr": "#623, #632, #633 merged",
     "beforeAfter": "docs/redesign/workspace/after-home-*.png, docs/redesign/workspace/dark-home-*.png (320/390/768/1440 dark LTR)",
-    "interaction": "InsightCards.test, RecommendationCards.test, NowBoard.test",
+    "interaction": "InsightCards.test, RecommendationCards.test, NowBoard.test؛ ResponseTimeConsistencyTest: وسيط زمن الاستجابة واحد للوحة والمراحل، وبطاقة «متواصَل معه» في القمع تفتح القائمة نفسها (funnel=contacted)",
     "viewports": "320/390/768/1440، فيض أفقي 0 (بعد إصلاح شريط خطوات الإعداد)",
     "gaps": "مخزون العمل منفصل عن فترة الوارد: /dashboard/command لحظي بلا فترة (CommandCenterTest::test_the_work_stock_does_not_follow_the_period_filter)؛ IMPLEMENTED_NOT_VERIFIED",
     "arRtl": "docs/redesign/workspace/ar-light-/ar-dark-<home|readiness|projects|companies|campaigns|creatives|partners|campaign-detail|pj-overview>-320/390/768/1440.png و ar-light-/ar-dark-tab-<leads|sources|units|files|questions|campaigns|acquisition|automations|activities|reports|integrations|development>-390/1440.png (عربي RTL، فيض أفقي 0)"
@@ -486,7 +486,7 @@
   },
   "/platform#companies": {
     "pr": "#588 #640 #643 #651 merged، #700 open",
-    "beforeAfter": "docs/redesign/radical-admin/before-platform-390/1440.png / after-platform-390/1440.png؛ صفحة الشركة: after-company-390/1440 وaccess-1440؛ نافذة إزالة وحدة: after-sheet-module-remove-1440؛ الدفعة الأحدث: docs/redesign/radical-admin/after2-platform_companies_trialing-390/320.png؛ أحداث خدمات الشركة في الأولوية: after3-platform_priority_all-390/320 وafter3-platform_priority-390/320.png",
+    "beforeAfter": "docs/redesign/radical-admin/before-platform-390/1440.png / after-platform-390/1440.png؛ صفحة الشركة: after-company-390/1440 وaccess-1440؛ نافذة إزالة وحدة: after-sheet-module-remove-1440؛ الدفعة الأحدث: docs/redesign/radical-admin/after2-platform_companies_trialing-390/320.png؛ أحداث خدمات الشركة في الأولوية: after3-platform_priority_all-390/320 وafter3-platform_priority-390/320.png؛ الوظائف الفاشلة لكل شركة وإعادتها: after4-platform_queue_failed وqueues وaudit (390/320)",
     "interaction": "OrganizationsBoard.test.tsx (بحث، بطاقات الشركات)، Entitlements.test.tsx (شرائح الحدود والمقاعد والإضافات)، Fold.test.tsx، PlatformActions.test.tsx (أرقام تفتح قوائمها، ترتيب الأخطر من الخادم)",
     "viewports": "390 و1440 وبعد فقط 320 و768 والداكن وLTR، فيض أفقي 0 في كل لقطة",
     "ci": "Backend وFrontend أخضران على #659 (E2E لا يعمل على طلبات الميزات؛ الإصدار 51721415230 نجح فيه platform-console وsaas)",
@@ -582,7 +582,7 @@
   },
   "/platform/:section#companies": {
     "pr": "#588 #640 #643 #651 merged، #700 open",
-    "beforeAfter": "docs/redesign/radical-admin/before-platform-390/1440.png / after-platform-390/1440.png؛ صفحة الشركة: after-company-390/1440 وaccess-1440؛ نافذة إزالة وحدة: after-sheet-module-remove-1440؛ الدفعة الأحدث: docs/redesign/radical-admin/after2-platform_companies_trialing-390/320.png؛ أحداث خدمات الشركة في الأولوية: after3-platform_priority_all-390/320 وafter3-platform_priority-390/320.png",
+    "beforeAfter": "docs/redesign/radical-admin/before-platform-390/1440.png / after-platform-390/1440.png؛ صفحة الشركة: after-company-390/1440 وaccess-1440؛ نافذة إزالة وحدة: after-sheet-module-remove-1440؛ الدفعة الأحدث: docs/redesign/radical-admin/after2-platform_companies_trialing-390/320.png؛ أحداث خدمات الشركة في الأولوية: after3-platform_priority_all-390/320 وafter3-platform_priority-390/320.png؛ الوظائف الفاشلة لكل شركة وإعادتها: after4-platform_queue_failed وqueues وaudit (390/320)",
     "interaction": "OrganizationsBoard.test.tsx (بحث، بطاقات الشركات)، Entitlements.test.tsx (شرائح الحدود والمقاعد والإضافات)، Fold.test.tsx، PlatformActions.test.tsx (أرقام تفتح قوائمها، ترتيب الأخطر من الخادم)",
     "viewports": "390 و1440 وبعد فقط 320 و768 والداكن وLTR، فيض أفقي 0 في كل لقطة",
     "ci": "Backend وFrontend أخضران على #659 (E2E لا يعمل على طلبات الميزات؛ الإصدار 51721415230 نجح فيه platform-console وsaas)",
@@ -678,7 +678,7 @@
   },
   "/platform/companies/:id#companies": {
     "pr": "#588 #640 #643 #651 merged، #700 open",
-    "beforeAfter": "docs/redesign/radical-admin/before-platform-390/1440.png / after-platform-390/1440.png؛ صفحة الشركة: after-company-390/1440 وaccess-1440؛ نافذة إزالة وحدة: after-sheet-module-remove-1440؛ الدفعة الأحدث: docs/redesign/radical-admin/after2-platform_companies_trialing-390/320.png؛ أحداث خدمات الشركة في الأولوية: after3-platform_priority_all-390/320 وafter3-platform_priority-390/320.png",
+    "beforeAfter": "docs/redesign/radical-admin/before-platform-390/1440.png / after-platform-390/1440.png؛ صفحة الشركة: after-company-390/1440 وaccess-1440؛ نافذة إزالة وحدة: after-sheet-module-remove-1440؛ الدفعة الأحدث: docs/redesign/radical-admin/after2-platform_companies_trialing-390/320.png؛ أحداث خدمات الشركة في الأولوية: after3-platform_priority_all-390/320 وafter3-platform_priority-390/320.png؛ الوظائف الفاشلة لكل شركة وإعادتها: after4-platform_queue_failed وqueues وaudit (390/320)",
     "interaction": "OrganizationsBoard.test.tsx (بحث، بطاقات الشركات)، Entitlements.test.tsx (شرائح الحدود والمقاعد والإضافات)، Fold.test.tsx، PlatformActions.test.tsx (أرقام تفتح قوائمها، ترتيب الأخطر من الخادم)",
     "viewports": "390 و1440 وبعد فقط 320 و768 والداكن وLTR، فيض أفقي 0 في كل لقطة",
     "ci": "Backend وFrontend أخضران على #659 (E2E لا يعمل على طلبات الميزات؛ الإصدار 51721415230 نجح فيه platform-console وsaas)",

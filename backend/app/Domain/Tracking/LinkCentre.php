@@ -2,6 +2,7 @@
 
 namespace App\Domain\Tracking;
 
+use App\Domain\Leads\LeadCounters;
 use App\Models\Lead;
 use App\Models\TrackingEvent;
 use App\Models\TrackingLink;
@@ -106,14 +107,32 @@ class LinkCentre
      * Leads created in the period that no tracking link was the first touch of. Said as "unknown", never folded into a link
      * and never dropped: the gap between all leads and the claimed ones is the finding.
      *
-     * @return array{leads:int, claimed:int, previous:int}
+     * Counted over {@see LeadCounters} `attribution_eligible` (no manual entry, no imported history, no merged duplicate),
+     * the same base the home's attribution coverage uses, so this number and that one cannot disagree. `total` is every
+     * lead of the period, so a reader can see what the eligible base left out. `sources` is the decision list: each
+     * platform that sent unclaimed leads and whether any live link exists for it.
+     *
+     * @return array{leads:int, claimed:int, previous:int, total:int, sources:list<array{platform:string, leads:int, has_link:bool}>}
      */
     private function unknown(Carbon $from, Carbon $to, Carbon $prevFrom, Carbon $prevTo): array
     {
-        $count = fn (Carbon $a, Carbon $b, bool $claimed) => Lead::query()->reorder()->whereBetween('leads.created_at', [$a, $b])
+        $eligible = LeadCounters::rule('attribution_eligible');
+        $base = fn (Carbon $a, Carbon $b) => Lead::query()->reorder()->whereBetween('leads.created_at', [$a, $b])->whereRaw($eligible);
+        $count = fn (Carbon $a, Carbon $b, bool $claimed) => $base($a, $b)
             ->when($claimed, fn ($q) => $q->whereNotNull('first_touch_link_id'), fn ($q) => $q->whereNull('first_touch_link_id'))->count();
 
-        return ['leads' => $count($from, $to, false), 'claimed' => $count($from, $to, true), 'previous' => $count($prevFrom, $prevTo, false)];
+        $linked = TrackingLink::query()->where('is_active', true)->pluck('channel')->filter()->map(fn ($c) => strtolower((string) $c))->unique()->all();
+        $sources = $base($from, $to)->whereNull('first_touch_link_id')
+            ->selectRaw("coalesce(nullif(lower(leads.platform), ''), 'unknown') as platform, count(*) as n")->groupBy('platform')->orderByDesc('n')->limit(8)->get()
+            ->map(fn ($r) => ['platform' => (string) $r->platform, 'leads' => (int) $r->n, 'has_link' => in_array((string) $r->platform, $linked, true)])->all();
+
+        return [
+            'leads' => $count($from, $to, false),
+            'claimed' => $count($from, $to, true),
+            'previous' => $count($prevFrom, $prevTo, false),
+            'total' => Lead::query()->reorder()->whereBetween('leads.created_at', [$from, $to])->count(),
+            'sources' => $sources,
+        ];
     }
 
     /**

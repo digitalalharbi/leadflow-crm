@@ -42,6 +42,12 @@ describe('integration command logic', () => {
     expect(s.lastSuccessAt).toBe('2026-12-25T10:00:00Z')
   })
 
+  it('carries the server count of channels waiting for the owner, and null on an older server', () => {
+    const idle = [channel({ status: 'idle', tone: 'idle' })]
+    expect(summarize(idle, { received: null, lastReceivedAt: null }, 0, 9).waitingOwner).toBe(9)
+    expect(summarize(idle, { received: null, lastReceivedAt: null }, 0).waitingOwner).toBeNull()
+  })
+
   it('explains a channel only by what the hub really tracks', () => {
     const now = Date.parse('2026-12-25T12:00:00Z')
 

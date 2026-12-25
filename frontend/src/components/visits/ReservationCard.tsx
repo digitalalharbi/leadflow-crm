@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { BadgeCheck, CalendarPlus, Check, Handshake, Undo2 } from 'lucide-react'
+import { BadgeCheck, CalendarPlus, Check, Handshake, KeyRound, Undo2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Badge, Button, Input } from '@/components/ui'
+import { Badge, BoardCard, Button, Input } from '@/components/ui'
+import type { Tone } from '@/components/visual/tones'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { actOnReservation, type Reservation, type ReservationStatus } from '@/features/visits'
 import { useApiError } from '@/hooks/useApiError'
@@ -21,6 +22,7 @@ export function ReservationCard({ reservation }: { reservation: Reservation }) {
   const queryClient = useQueryClient()
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
+  const navigate = useNavigate()
 
   // A sale counts by its figure: the unit's price to start from, the person's to confirm.
   const [converting, setConverting] = useState(false)
@@ -45,29 +47,37 @@ export function ReservationCard({ reservation }: { reservation: Reservation }) {
 
   const has = (move: 'confirm' | 'extend' | 'release' | 'convert') => reservation.moves.includes(move)
 
+  const decision = reservation.status === 'pending' ? t('visits.now.resPending')
+    : reservation.status === 'confirmed' ? t('visits.now.resConfirmed')
+      : reservation.status === 'converted' ? t('visits.reservationStatus.converted') : t(`visits.reservationStatus.${reservation.status}`)
+  const lapsing = reservation.status === 'pending' && reservation.expires_at !== null && new Date(reservation.expires_at).getTime() - Date.now() < 86_400_000
+  const tone: Tone = lapsing ? 'bad' : reservation.status === 'pending' ? 'warn' : reservation.status === 'confirmed' ? 'good' : 'neutral'
+
   return (
-    <li className="rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)]" data-testid={`reservation-${reservation.id}`} data-status={reservation.status}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0 max-w-full flex-1 space-y-0.5">
-          <Link to={`/leads/${reservation.lead?.id}`} title={reservation.lead?.full_name} className="t-section-title block max-w-full truncate hover:underline">{reservation.lead?.full_name}</Link>
-          <p className="t-caption">
-            {[reservation.project?.name, reservation.property?.title].filter(Boolean).join(' · ') || t('visits.noUnit')}
-            {reservation.property?.price != null && <span className="ms-2 font-semibold tabular-nums">{formatCurrency(reservation.property.price, 'SAR', i18n.language)}</span>}
-          </p>
-        </div>
-        <Badge tone={TONE[reservation.status]} testId="reservation-status">{t(`visits.reservationStatus.${reservation.status}`)}</Badge>
-      </div>
-
-      {reservation.status === 'pending' && <HoldTimer reservedAt={reservation.reserved_at} expiresAt={reservation.expires_at} />}
-
-      <div className="mt-2 flex flex-wrap gap-1.5">
+    <BoardCard
+      as="li"
+      testId={`reservation-${reservation.id}`}
+      attrs={{ 'data-status': reservation.status }}
+      tone={tone}
+      icon={KeyRound}
+      title={reservation.lead?.full_name ?? '—'}
+      subtitle={[reservation.project?.name, reservation.property?.title].filter(Boolean).join(' · ') || t('visits.noUnit')}
+      onOpen={reservation.lead ? () => navigate(`/leads/${reservation.lead?.id}`) : undefined}
+      openTestId="reservation-lead"
+      badge={<Badge tone={TONE[reservation.status]} testId="reservation-status">{t(`visits.reservationStatus.${reservation.status}`)}</Badge>}
+      figure={reservation.property?.price != null ? <span className="text-[1rem] tabular-nums" dir="ltr">{formatCurrency(reservation.property.price, 'SAR', i18n.language)}</span> : undefined}
+      what={reservation.status === 'pending' ? <HoldTimer reservedAt={reservation.reserved_at} expiresAt={reservation.expires_at} /> : t(`visits.reservationStatus.${reservation.status}`)}
+      decision={decision}
+      foot={(
+        <>
         {has('confirm') && <Button size="sm" icon={<BadgeCheck className="size-3.5" aria-hidden />} loading={act.isPending} onClick={() => act.mutate('confirm')} data-testid="reservation-confirm">{t('visits.reservationConfirm')}</Button>}
         {has('convert') && <Button size="sm" variant="secondary" icon={<Handshake className="size-3.5" aria-hidden />} onClick={() => setConverting(true)} data-testid="reservation-convert">{t('visits.reservationConvert')}</Button>}
         {has('extend') && <Button size="sm" variant="secondary" icon={<CalendarPlus className="size-3.5" aria-hidden />} loading={act.isPending} onClick={() => act.mutate('extend')} data-testid="reservation-extend">{t('visits.reservationExtend')}</Button>}
         {has('release') && <Button size="sm" variant="ghost" icon={<Undo2 className="size-3.5" aria-hidden />} onClick={() => setReleasing(true)} data-testid="reservation-release">{t('visits.reservationRelease')}</Button>}
         {reservation.status === 'converted' && <span className="t-caption inline-flex items-center gap-1"><Check className="size-3.5" aria-hidden />{t('visits.reservationStatus.converted')}</span>}
-      </div>
-
+        </>
+      )}
+    >
       {releasing && (
         <div className="mt-2 space-y-2" data-testid="reservation-release-form">
           <OptionChips label={t('visits.reservationRelease')} testId="reservation-release-reason" value={why} onChange={setWhy} options={reasons} />
@@ -94,6 +104,7 @@ export function ReservationCard({ reservation }: { reservation: Reservation }) {
           <Button type="button" size="sm" variant="ghost" onClick={() => setConverting(false)}>{t('common.cancel')}</Button>
         </form>
       )}
-    </li>
+
+    </BoardCard>
   )
 }

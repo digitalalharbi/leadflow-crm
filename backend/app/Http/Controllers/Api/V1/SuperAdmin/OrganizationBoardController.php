@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\SuperAdmin;
 
 use App\Domain\Billing\Entitlements;
+use App\Domain\Queues\QueueBoard;
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
 use App\Models\Tenant;
@@ -12,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * The platform owner's board of organizations: one card each, with plan, seats against the allowance, a fourteen-day
@@ -46,7 +48,7 @@ class OrganizationBoardController extends Controller
             // `priority` ranks every company (not only the loaded page) by what needs the owner now, before it is paged.
             'sort' => ['nullable', 'in:name,priority'],
             // One reason a company needs the owner (plan or service). The chip counts are the lengths of these lists.
-            'reason' => ['nullable', 'in:lapsed,past_due,over_limit,ending_soon,quiet,sign_in,sync_failed,webhook_failed,mail_failed'],
+            'reason' => ['nullable', 'in:lapsed,past_due,over_limit,ending_soon,quiet,sign_in,sync_failed,webhook_failed,mail_failed,queue_failed'],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:200'],
         ]);
@@ -68,6 +70,7 @@ class OrganizationBoardController extends Controller
                 ->groupBy('tenant_id')->selectRaw('tenant_id, max(created_at) as last_at')->pluck('last_at', 'tenant_id');
 
             $trouble = $this->serviceTrouble($ids);
+            $failedJobs = $this->failedJobsByTenant($ids);
 
             $cards = $tenants->map(fn (Tenant $tenant) => $this->card(
                 $tenant,
@@ -80,6 +83,7 @@ class OrganizationBoardController extends Controller
                     'storage_mb' => round(((int) ($storage[$tenant->id] ?? 0)) / 1048576, 1),
                 ],
                 $trouble[$tenant->id] ?? [],
+                $failedJobs[$tenant->id] ?? null,
             ));
 
             $search = mb_strtolower(trim((string) ($filters['search'] ?? '')));
@@ -118,7 +122,7 @@ class OrganizationBoardController extends Controller
     }
 
     private const WEIGHTS = [
-        'lapsed' => 100, 'past_due' => 90, 'over_limit' => 80, 'sign_in' => 85, 'sync_failed' => 70,
+        'lapsed' => 100, 'past_due' => 90, 'over_limit' => 80, 'sign_in' => 85, 'queue_failed' => 75, 'sync_failed' => 70,
         'webhook_failed' => 65, 'ending_soon' => 60, 'mail_failed' => 55, 'quiet' => 30,
     ];
 
@@ -183,7 +187,24 @@ class OrganizationBoardController extends Controller
                 });
         }
 
+        // Jobs that failed for good in the board's window and are still failed (a retry removes the row). Only the tag
+        // column is read: failures before the tag existed are unattributed and count for no company.
+        foreach (array_keys($this->failedJobsByTenant($ids)) as $tenantId) {
+            $mark($tenantId, 'queue_failed');
+        }
+
         return $out;
+    }
+
+    /** @param list<int> $ids @return array<int, int> failed jobs in the window per company; companies with none are absent */
+    private function failedJobsByTenant(array $ids): array
+    {
+        if ($ids === [] || ! Schema::hasColumn('failed_jobs', 'tenant_id')) {
+            return [];
+        }
+
+        return DB::table('failed_jobs')->whereIn('tenant_id', $ids)->where('failed_at', '>=', now()->subDays(QueueBoard::WINDOW_DAYS))
+            ->groupBy('tenant_id')->selectRaw('tenant_id, count(*) as n')->pluck('n', 'tenant_id')->map(fn ($n) => (int) $n)->all();
     }
 
     /** @return array<int, int> */
@@ -217,7 +238,7 @@ class OrganizationBoardController extends Controller
     }
 
     /** @param list<string> $serviceTrouble */
-    private function card(Tenant $tenant, int $seatsUsed, array $pulse, ?string $lastLeadAt, array $used, array $serviceTrouble = []): array
+    private function card(Tenant $tenant, int $seatsUsed, array $pulse, ?string $lastLeadAt, array $used, array $serviceTrouble = [], ?int $failedJobs = null): array
     {
         $entitlements = Entitlements::for($tenant);
         $plan = $entitlements->plan();
@@ -255,6 +276,7 @@ class OrganizationBoardController extends Controller
         return [
             'priority' => $priority,
             'reasons' => $reasons,
+            'failed_jobs' => $failedJobs,
             'id' => $tenant->uuid,
             'name' => $tenant->name,
             'slug' => $tenant->slug,

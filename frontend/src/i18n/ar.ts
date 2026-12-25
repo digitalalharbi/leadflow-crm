@@ -3008,6 +3008,7 @@ export default {
     allPlatforms: 'كل المنصات',
     sync: 'مزامنة',
     synced: 'تمت مزامنة {{count}} حملة.',
+    health: { ok: 'تمت مزامنة قبل أقل من يومين', stale: 'آخر مزامنة ناجحة أقدم من يومين', error: 'فيه خطأ مفتوح', unknown: 'ما تمت مزامنة بعد' },
     platformState: { connected: '{{count}} حساب', available: 'غير مربوط', coming: 'قريبًا' },
     emptyTitle: 'ما فيه حملات بعد',
     emptyBody: 'تظهر الحملات تلقائيًا من العملاء الواردين، أو اربط حساب الإعلانات لترى الصرف.',

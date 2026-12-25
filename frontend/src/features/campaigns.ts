@@ -100,6 +100,17 @@ export interface PlatformState {
   last_error: string | null
 }
 
+export type PlatformHealth = 'error' | 'stale' | 'ok' | 'unknown'
+
+/** A connected platform is "ok" only on evidence: a successful sync in the last 48 hours and no open error. No sync yet reads unknown, never ok. */
+export function platformHealth(p: Pick<PlatformState, 'connected' | 'last_synced_at' | 'last_error'>, now: number = Date.now()): PlatformHealth | null {
+  if (!p.connected) return null
+  if (p.last_error) return 'error'
+  if (!p.last_synced_at) return 'unknown'
+
+  return now - new Date(p.last_synced_at).getTime() <= 48 * 3_600_000 ? 'ok' : 'stale'
+}
+
 export function useCampaigns(days: number, platform: string, projectId?: string, enabled = true) {
   return useQuery({
     queryKey: ['campaigns', days, platform, projectId ?? null],

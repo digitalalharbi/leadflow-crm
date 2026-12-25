@@ -23,7 +23,7 @@ import { ProposalInbox } from '@/components/campaigns/ProposalInbox'
 import { AgentsPanel } from '@/components/campaigns/AgentsPanel'
 import { ClientRulesDrawer } from '@/components/campaigns/ClientRulesDrawer'
 import {
-  campaignInsights, spendTrend, syncCampaigns, useCampaignPlatforms, useCampaigns, type CampaignsData, type Insight, type InsightKey,
+  campaignInsights, platformHealth, type PlatformState, spendTrend, syncCampaigns, useCampaignPlatforms, useCampaigns, type CampaignsData, type Insight, type InsightKey,
 } from '@/features/campaigns'
 import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
@@ -72,6 +72,7 @@ export function CampaignsPage() {
 
   const currency = data?.currency ?? 'SAR'
   const money = (value: number | null | undefined) => formatMoneyCompact(value ?? null, currency, i18n.language)
+  const health = (p: PlatformState) => platformHealth(p)
   const anyConnected = platforms.data?.platforms.some((p) => p.connected) ?? false
 
   return (
@@ -124,6 +125,15 @@ export function CampaignsPage() {
             title={p.last_error ?? undefined}
           >
             <span className={cn('size-2 rounded-full', !p.connected && 'opacity-40')} style={{ background: platformColor(p.key) }} aria-hidden />
+            {health(p) && (
+              <span
+                data-testid={`platform-health-${p.key}`}
+                data-health={health(p) ?? undefined}
+                title={t(`campaigns.health.${health(p)}`)}
+                aria-label={t(`campaigns.health.${health(p)}`)}
+                className={cn('size-2 rounded-full ring-2 ring-[var(--color-surface)]', health(p) === 'ok' ? 'bg-[var(--color-success)]' : health(p) === 'error' ? 'bg-[var(--color-danger)]' : health(p) === 'stale' ? 'bg-[var(--color-warning)]' : 'bg-[var(--color-ink-subtle)]')}
+              />
+            )}
             {t(`platforms.${p.key}`, { defaultValue: p.key })}
             <span className="text-[0.8125rem] text-[var(--color-ink-subtle)]">
               {p.connected ? t('campaigns.platformState.connected', { count: p.accounts }) : p.built ? t('campaigns.platformState.available') : t('campaigns.platformState.coming')}

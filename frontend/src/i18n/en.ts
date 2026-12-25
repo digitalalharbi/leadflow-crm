@@ -2772,6 +2772,7 @@ export default {
     allPlatforms: 'All platforms',
     sync: 'Sync',
     synced: '{{count}} campaigns synced.',
+    health: { ok: 'Synced in the last 2 days', stale: 'Last good sync is over 2 days old', error: 'An error is open', unknown: 'Not synced yet' },
     platformState: { connected: '{{count}} accounts', available: 'Not connected', coming: 'Coming' },
     emptyTitle: 'No campaigns yet',
     emptyBody: 'Campaigns appear from incoming leads on their own, or connect an ad account to see spend.',

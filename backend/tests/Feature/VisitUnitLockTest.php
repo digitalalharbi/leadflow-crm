@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Domain\Visits\VisitWorkflow;
+use App\Enums\Role;
 use App\Models\Appointment;
 use App\Models\Lead;
 use App\Models\Project;
@@ -63,7 +64,7 @@ class VisitUnitLockTest extends TestCase
         $mk = function (array $t) {
             $project = $this->asTenant($t['tenant'], fn () => Project::create(['name' => 'النرجس', 'sales_template' => 'real_estate']));
             $unit = $this->asTenant($t['tenant'], fn () => Property::create(['project_id' => $project->id, 'code' => 'A-1', 'property_type' => 'apartment', 'price_minor' => 90_000_000]));
-            $lead = fn () => $this->asTenant($t['tenant'], fn () => Lead::create(['full_name' => 'عميل', 'phone_normalized' => '+9665512'.self::uniqueDigits(5), 'project_id' => $project->id, 'status' => 'contacted', 'assigned_to' => $t['admin']->id]));
+            $lead = fn (?int $owner = null) => $this->asTenant($t['tenant'], fn () => Lead::create(['full_name' => 'عميل', 'phone_normalized' => '+9665512'.self::uniqueDigits(5), 'project_id' => $project->id, 'status' => 'contacted', 'assigned_to' => $owner ?? $t['admin']->id]));
 
             return [$unit, $lead];
         };
@@ -72,8 +73,13 @@ class VisitUnitLockTest extends TestCase
         $at = now()->addDays(2)->startOfHour()->toIso8601String();
 
         $this->actingAs($a['admin'])->postJson('/api/v1/appointments', ['lead_id' => $leadA()->uuid, 'scheduled_at' => $at, 'property_id' => $unitA->uuid])->assertCreated();
-        $this->actingAs($a['admin'])->postJson('/api/v1/appointments', ['lead_id' => $leadA()->uuid, 'scheduled_at' => $at, 'property_id' => $unitA->uuid])
+        // A colleague's lead, the same unit, the same hour: the unit is the only thing they collide on.
+        $colleague = $this->asTenant($a['tenant'], fn () => $this->makeUser($a['tenant'], Role::Sales));
+        $this->actingAs($a['admin'])->postJson('/api/v1/appointments', ['lead_id' => $leadA($colleague->id)->uuid, 'scheduled_at' => $at, 'property_id' => $unitA->uuid])
             ->assertStatus(409)->assertJsonPath('errors.conflicts.0.kind', 'unit');
+        // The same person in the same hour on another unit collides on the person.
+        $this->actingAs($a['admin'])->postJson('/api/v1/appointments', ['lead_id' => $leadA()->uuid, 'scheduled_at' => $at])
+            ->assertStatus(409)->assertJsonPath('errors.conflicts.0.kind', 'rep');
 
         // The same hour on the other workspace's own unit is nobody else's business.
         $this->actingAs($b['admin'])->postJson('/api/v1/appointments', ['lead_id' => $leadB()->uuid, 'scheduled_at' => $at, 'property_id' => $unitB->uuid])->assertCreated();

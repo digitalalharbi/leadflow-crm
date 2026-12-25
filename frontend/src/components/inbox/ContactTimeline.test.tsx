@@ -16,8 +16,10 @@ const message = (id: string, channel: 'whatsapp' | 'email', direction: 'inbound'
 
 function page(kind: string) {
   const all = [message('m1', 'whatsapp', 'outbound', 'واتساب'), message('m2', 'email', 'inbound', 'بريد'), { type: 'note' as const, at: '2026-12-01T11:00:00Z', note: { id: 'n1', body: 'ملاحظة', user: null, created_at: '2026-12-01T11:00:00Z' } }]
-  const items = kind === 'all' ? all : all.filter((i) => (i.type === 'note' ? kind === 'note' : i.message.channel === kind))
-  return { items, counts: { all: 3, whatsapp: 1, email: 1, note: 1 }, kind, meta: { page: 1, per_page: 30, total: items.length, has_more: false } }
+  const act = { type: 'action' as const, at: '2026-12-01T12:00:00Z', activity: { id: 'a1', type: 'status_changed', description: 'انتقل إلى تواصل', meta: null, user: null, created_at: '2026-12-01T12:00:00Z' } }
+  const every = [...all, act]
+  const items = kind === 'all' ? every : every.filter((i) => (i.type === 'note' ? kind === 'note' : i.type === 'action' ? kind === 'action' : i.message.channel === kind))
+  return { items, counts: { all: 4, whatsapp: 1, email: 1, note: 1, action: 1 }, kind, meta: { page: 1, per_page: 30, total: items.length, has_more: false } }
 }
 
 function mount() {
@@ -36,6 +38,15 @@ describe('ContactTimeline', () => {
     await waitFor(() => expect(get).toHaveBeenCalledWith('/leads/L1/timeline', expect.objectContaining({ kind: 'email' })))
     await waitFor(() => expect(screen.queryByTestId('timeline-note')).toBeNull())
     expect(screen.getAllByTestId(/^thread-(in|out)bound$/)).toHaveLength(1)
+  })
+
+  it('shows what the team did as a quiet line and the actions chip opens exactly those', async () => {
+    mount()
+    expect(await screen.findByTestId('timeline-action')).toHaveTextContent('انتقل إلى تواصل')
+    expect(screen.getByTestId('timeline-kind-action')).toHaveTextContent('1')
+    await userEvent.click(screen.getByTestId('timeline-kind-action'))
+    await waitFor(() => expect(screen.queryByTestId('timeline-note')).toBeNull())
+    expect(screen.getAllByTestId('timeline-action')).toHaveLength(1)
   })
 
   it('saves an internal note and refreshes the timeline', async () => {

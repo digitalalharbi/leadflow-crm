@@ -10,6 +10,8 @@ export interface NotificationFilters {
   severity: '' | NotificationSeverity
   category: '' | AlertCategory
   q: string
+  /** A project's id: only alerts about that project's leads. */
+  project?: string
 }
 
 export interface NotificationPage {
@@ -28,6 +30,7 @@ export function fetchNotificationPage(filters: NotificationFilters, page: number
   if (filters.severity) params.severity = filters.severity
   if (filters.category) params.category = filters.category
   if (filters.q.trim()) params.q = filters.q.trim()
+  if (filters.project) params.project = filters.project
 
   return apiGet<NotificationPage>('/notifications', params)
 }

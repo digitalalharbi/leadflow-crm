@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Lock, Send } from 'lucide-react'
+import { Lock, Send, Zap } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { ThreadBubble } from '@/components/inbox/ThreadBubbles'
@@ -111,10 +111,23 @@ export function ContactTimeline({ leadId, live = false }: { leadId: string; live
   )
 }
 
-const rowKey = (item: TimelineItem) => (item.type === 'note' ? `n-${item.note.id}` : `m-${item.message.id}`)
+const rowKey = (item: TimelineItem) => (item.type === 'note' ? `n-${item.note.id}` : item.type === 'action' ? `a-${item.activity.id}` : `m-${item.message.id}`)
 
 function Row({ item, onRetry, retrying }: { item: TimelineItem; onRetry: (messageId: string) => void; retrying: string | null }) {
   const { t } = useTranslation()
+
+  if (item.type === 'action') {
+    const a = item.activity
+    return (
+      <li className="flex justify-center" data-testid="timeline-action">
+        <p className="flex w-full max-w-[92%] items-center gap-1.5 rounded-[var(--radius-panel)] border border-dashed border-[var(--color-line)] px-3 py-1.5 text-[0.8125rem] text-[var(--color-ink-muted)]">
+          <Zap className="size-3 shrink-0" aria-hidden />
+          <span className="min-w-0 flex-1 truncate">{a.description ?? t(`activity.${a.type}`, { defaultValue: a.type })}</span>
+          <span className="tabular shrink-0 text-[var(--color-ink-subtle)]">{formatDateTime(item.at)}</span>
+        </p>
+      </li>
+    )
+  }
 
   if (item.type === 'note') {
     return (

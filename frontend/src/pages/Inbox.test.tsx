@@ -41,7 +41,7 @@ vi.mock('@/lib/api', () => ({
     path === '/communications/channels' ? CHANNELS
       : path === '/communications/centre' ? CENTRE
       : path.endsWith('/timeline') ? TIMELINE
-        : { show: { all: 9, awaiting: 3, unread: 2 }, where: { open: 9, snoozed: 1, closed: 0 }, channel: { all: 9, whatsapp: 7, email: 2 }, who: { all: 9, mine: 4, unassigned: 5 } },
+        : { show: { all: 9, awaiting: 3, late: 1, unread: 2 }, where: { open: 9, snoozed: 1, closed: 0 }, channel: { all: 9, whatsapp: 7, email: 2 }, who: { all: 9, mine: 4, unassigned: 5 } },
   )),
   apiPost: (...args: unknown[]) => post(...args),
   apiGetPaginated: vi.fn().mockResolvedValue({
@@ -49,7 +49,7 @@ vi.mock('@/lib/api', () => ({
     meta: undefined,
   }),
 }))
-vi.mock('@/features/leads', () => ({ fetchLead: vi.fn().mockResolvedValue({ lead: { id: 'l1' } }), fetchAssignableUsers: vi.fn().mockResolvedValue([]), assignLead: vi.fn() }))
+vi.mock('@/features/leads', () => ({ fetchLead: vi.fn().mockResolvedValue({ lead: { id: 'l1' } }), fetchAssignableUsers: vi.fn().mockResolvedValue([]), assignLead: vi.fn(), projectListQuery: { queryKey: ['projects', 'list'], queryFn: () => Promise.resolve([]) } }))
 vi.mock('@/features/conversations', () => ({
   fetchLeadMessages: vi.fn().mockResolvedValue({ data: [], meta: undefined }),
   fetchMessageTemplates: vi.fn().mockResolvedValue({ templates: [], variables: [] }),

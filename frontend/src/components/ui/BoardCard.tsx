@@ -120,7 +120,15 @@ export function BoardCard({
  * The grid cards sit in: tracks stretch to fill the row (`auto-fit` collapses empty ones, so the last row never leaves a
  * blank cell) and every card in a row is the height of the tallest.
  */
-export function BoardGrid({ children, min = '15rem', className, testId, as: Tag = 'div' }: { children: ReactNode; min?: string; className?: string; testId?: string; /** `ul` when the cards are `li` items. */ as?: 'div' | 'ul' }) {
+export function BoardGrid({ children, min = '15rem', className, testId, as: Tag = 'div', fill = false }: { children: ReactNode; min?: string; className?: string; testId?: string; /** `ul` when the cards are `li` items. */ as?: 'div' | 'ul'; /** Wrap in rows whose cards all stretch to the row's width, so a short last row leaves no blank cell. */ fill?: boolean }) {
+  if (fill) {
+    return (
+      <Tag data-testid={testId} data-fill className={cn('flex flex-wrap gap-2 [&>*]:min-w-0 [&>*]:grow [&>*]:basis-[var(--bg-min)]', className)} style={{ '--bg-min': `min(${min}, 100%)` } as React.CSSProperties}>
+        {children}
+      </Tag>
+    )
+  }
+
   return (
     <Tag data-testid={testId} className={cn('grid auto-rows-fr gap-2', className)} style={{ gridTemplateColumns: `repeat(auto-fit, minmax(min(${min}, 100%), 1fr))` }}>
       {children}

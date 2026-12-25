@@ -26,3 +26,11 @@ describe('RuleStepRail', () => {
     expect(onJump).toHaveBeenCalledWith('action')
   })
 })
+
+describe('RuleStepRail current step', () => {
+  it('marks the step being shown', () => {
+    renderWithProviders(<RuleStepRail active="condition" draft={{ conditions: 0, actions: 1, delayed: 0, elseActions: 0, scheduled: false }} onJump={() => {}} />)
+    expect(screen.getByTestId('rule-step-condition')).toHaveAttribute('aria-current', 'step')
+    expect(screen.getByTestId('rule-step-action')).not.toHaveAttribute('aria-current')
+  })
+})

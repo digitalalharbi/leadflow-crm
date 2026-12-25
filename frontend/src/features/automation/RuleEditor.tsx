@@ -10,7 +10,7 @@ import { LiveMatch } from '@/components/automation/LiveMatch'
 import { DraftTryPanel } from '@/components/automation/DraftTryPanel'
 import type { BoardRule } from '@/components/automation/RuleFlowBoard'
 import { SimulationPanel } from '@/components/automation/SimulationPanel'
-import { RuleStepRail } from '@/components/automation/RuleStepRail'
+import { RuleStepRail, type RuleStepKey } from '@/components/automation/RuleStepRail'
 import { fetchAssignableUsers, fetchLostReasons } from '@/features/leads'
 import { fetchMessageTemplates } from '@/features/conversations'
 import { CAP_CHOICES, SCHEDULE_TRIGGER, type RuleSchedule, isGroup, type AutomationRule, type AutomationSchema, type RuleAction, type RuleCondition, type RuleConditionItem } from '@/features/automation'
@@ -184,6 +184,10 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
   const [elseActions, setElseActions] = useState<RuleAction[]>(rule?.else_actions ?? [])
   // The same rule, drawn as a path of cards instead of form rows; both edit the one state above.
   const [view, setView] = useState<'form' | 'flow'>('form')
+  // The form shows one named step at a time (event, condition, action, wait); every step stays mounted so nothing typed is lost.
+  const [step, setStep] = useState<RuleStepKey>('event')
+  const STEPS: RuleStepKey[] = ['event', 'condition', 'action', 'wait']
+  const shown = (key: RuleStepKey) => view === 'flow' || step === key
 
   const blankCondition = (): RuleCondition => ({
     field: schema.fields[0],
@@ -321,6 +325,16 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
           <Button variant="ghost" onClick={onCancel}>
             {t('common.cancel')}
           </Button>
+          {view === 'form' && step !== STEPS[0] && (
+            <Button variant="ghost" onClick={() => setStep(STEPS[STEPS.indexOf(step) - 1])} data-testid="rule-step-back">
+              {t('common.back')}
+            </Button>
+          )}
+          {view === 'form' && step !== STEPS[STEPS.length - 1] && (
+            <Button variant="secondary" onClick={() => setStep(STEPS[STEPS.indexOf(step) + 1])} data-testid="rule-step-next">
+              {t('common.next')}
+            </Button>
+          )}
           <Button loading={saving} disabled={!valid} onClick={submit} data-testid="save-rule">
             {t('common.save')}
           </Button>
@@ -351,14 +365,15 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
           {view === 'form' && (
             <RuleStepRail
               draft={{ conditions: conditions.length, actions: actions.length, delayed: actions.filter((a) => Number(a.delay_minutes ?? 0) > 0).length, elseActions: elseActions.length, scheduled }}
-              onJump={(key) => document.querySelector(`[data-step="${key}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
+              active={step}
+              onJump={setStep}
             />
           )}
           <LiveMatch conditions={conditions} match={conditionMatch} testId="editor-match" />
         </div>
 
         <Step n={1} icon={Zap} title={t('automation.step.trigger')} />
-        <div className="grid gap-3 sm:grid-cols-2" data-step="event">
+        <div className="grid gap-3 sm:grid-cols-2" data-step="event" hidden={!shown('event')}>
           {view === 'form' && (
             <OptionPicker
               label={t('automation.whenLabel')}
@@ -390,7 +405,7 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
         </div>
 
         {scheduled && (
-          <div className="grid gap-3 sm:grid-cols-4" data-testid="rule-schedule">
+          <div className="grid gap-3 sm:grid-cols-4" data-testid="rule-schedule" hidden={!shown('event')}>
             <Choice
               label={t('automation.schedule.frequency')}
               testId="schedule-frequency"
@@ -459,7 +474,7 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
           />
         ) : (
           <>
-        <section className="space-y-2" data-step="condition">
+        <section className="space-y-2" data-step="condition" hidden={!shown('condition')}>
           <Step n={2} icon={Filter} title={t('automation.step.conditions')} />
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -546,7 +561,7 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
           )}
         </section>
 
-        <section className="space-y-2" data-step="action">
+        <section className="space-y-2" data-step="action" hidden={!shown('action')}>
           <Step n={3} icon={Workflow} title={t('automation.step.action')} hint={t('automation.step.timingHint')} />
           <div className="flex items-center justify-between">
             <h3 className="t-body font-medium">{t('automation.thenLabel')}</h3>
@@ -568,7 +583,7 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
           The otherwise branch. A rule that only ever acts when it matches leaves "if they replied, hand off — else
           send the reminder" as two rules kept in step by hand.
         */}
-        <section className="space-y-2" data-testid="else-branch" data-step="wait">
+        <section className="space-y-2" data-testid="else-branch" data-step="wait" hidden={!shown('wait')}>
           <div className="flex items-center justify-between">
             <h3 className="t-body font-medium">{t('automation.elseLabel')}</h3>
             <Button
@@ -594,7 +609,7 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
           messages, follow-ups, scoring — and a person steps in only where a
           rule says Recommend.
         */}
-        <section className="space-y-2">
+        <section className="space-y-2" hidden={!shown('wait')}>
           <Step n={5} icon={Bell} title={t('automation.step.mode')} />
           <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label={t('automation.step.mode')} data-testid="rule-mode">
             {MODES.map((key) => (
@@ -619,7 +634,8 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
         </section>
 
         {/* What the saved version of this rule would have done over the last days; nothing is carried out. */}
-        {view === 'flow' && (
+        <div hidden={!shown('wait')} className="space-y-5" data-testid="rule-preview">
+        {(
           <DraftTryPanel
             board={{ trigger, conditions, condition_match: conditionMatch, actions, else_actions: scheduled ? [] : elseActions, mode: mode as BoardRule['mode'] }}
             payload={{
@@ -633,7 +649,8 @@ export function RuleEditor({ rule, schema, saving, onCancel, onSave }: Props) {
             }}
           />
         )}
-        {view === 'flow' && rule && <SimulationPanel ruleId={rule.id} />}
+        {rule && <SimulationPanel ruleId={rule.id} />}
+        </div>
       </div>
     </Modal>
   )

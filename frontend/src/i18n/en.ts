@@ -1802,6 +1802,8 @@ export default {
   },
 
   taskBoard: {
+    assign: 'Assign to',
+    assignedMsg: 'Task assigned',
     decision: { overdue: 'Close it now', today: 'Finish it today', upcoming: 'Get ready' },
     title: 'My tasks', overdue: 'Overdue', today: 'Today', upcoming: 'Upcoming', all: 'See all',
     hot: 'Hot lead', done: 'Done', postpone: 'Postpone', clear: 'All clear',

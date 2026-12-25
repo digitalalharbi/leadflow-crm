@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlarmClock, CalendarClock, Check, CheckSquare, ChevronsDown, Clock, Flame, MessageCircle, Phone, PhoneCall, Sun } from 'lucide-react'
+import { AlarmClock, CalendarClock, UserRoundPlus, Check, CheckSquare, ChevronsDown, Clock, Flame, MessageCircle, Phone, PhoneCall, Sun } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Hint } from '@/components/boards/Hint'
 import { OptionChips } from '@/components/boards/FilterChips'
@@ -11,6 +11,7 @@ import { useApiError } from '@/hooks/useApiError'
 import { cn } from '@/lib/cn'
 import { formatClock, formatDue, whatsappLink } from '@/lib/format'
 import { useUi } from '@/stores/ui'
+import { apiPatch } from '@/lib/api'
 import {
   countText, doneItem, fetchBoard, postponeItem, postponeTo,
   type Board, type BoardItem, type BoardLoad, type PostponeKey, type Urgency,
@@ -69,6 +70,14 @@ export function TasksBoardPage() {
     onSettled: refresh,
   })
 
+  // The server decides who may hand work to whom (a rep cannot, a person from another workspace is refused); the card only offers the team the board already lists.
+  const assign = useMutation({
+    mutationFn: ({ item, who }: { item: BoardItem; who: string }) => apiPatch(`/tasks/${item.id}`, { assignee: who }),
+    onSuccess: () => toast(t('taskBoard.assignedMsg'), 'success'),
+    onError: (caught) => toast(translateError(caught), 'error'),
+    onSettled: refresh,
+  })
+
   return (
     <>
       <PageHeader title={t('taskBoard.title')} />
@@ -109,7 +118,7 @@ export function TasksBoardPage() {
                 <ul className="space-y-2">
                   {isLoading && [0, 1].map((n) => <li key={n}><Skeleton className="h-24 w-full" /></li>)}
                   {items.map((item) => (
-                    <TaskCard key={`${item.kind}-${item.id}`} item={item} onDone={() => done.mutate(item)} onPostpone={(when) => postpone.mutate({ item, when })} />
+                    <TaskCard key={`${item.kind}-${item.id}`} item={item} team={data?.load ?? null} onAssign={(who) => assign.mutate({ item, who })} onDone={() => done.mutate(item)} onPostpone={(when) => postpone.mutate({ item, when })} />
                   ))}
                   {!isLoading && items.length === 0 && (
                     <li className="grid place-items-center py-6 text-[var(--color-ink-subtle)]" title={t('taskBoard.clear')}>
@@ -166,9 +175,10 @@ function LoadStrip({ load, value, onChange }: { load: BoardLoad[]; value: string
   )
 }
 
-function TaskCard({ item, onDone, onPostpone }: { item: BoardItem; onDone: () => void; onPostpone: (when: PostponeKey) => void }) {
+function TaskCard({ item, team, onAssign, onDone, onPostpone }: { item: BoardItem; team: BoardLoad[] | null; onAssign: (who: string) => void; onDone: () => void; onPostpone: (when: PostponeKey) => void }) {
   const { t, i18n } = useTranslation()
   const [moving, setMoving] = useState(false)
+  const [assigning, setAssigning] = useState(false)
   const late = item.bucket === 'overdue'
   const Kind = item.kind === 'follow_up' ? PhoneCall : CheckSquare
   const name = item.lead?.name ?? null
@@ -206,14 +216,30 @@ function TaskCard({ item, onDone, onPostpone }: { item: BoardItem; onDone: () =>
                 <MessageCircle className="size-4" aria-hidden />
               </a>
             )}
+            {team && item.kind === 'task' && (
+              <button type="button" aria-pressed={assigning} aria-label={t('taskBoard.assign')} title={item.assignee?.name ?? t('taskBoard.assign')} data-testid="board-assign" onClick={() => setAssigning((v) => !v)}
+                className={cn('pressable ms-auto grid size-9 place-items-center rounded-full', assigning ? 'bg-[var(--brand-soft)] text-[var(--brand)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]')}>
+                <UserRoundPlus className="size-4" aria-hidden />
+              </button>
+            )}
             <button type="button" aria-pressed={moving} aria-label={t('taskBoard.postpone')} title={t('taskBoard.postpone')} data-testid="board-postpone" onClick={() => setMoving((v) => !v)}
-              className={cn('pressable ms-auto grid size-9 place-items-center rounded-full', moving ? 'bg-[var(--brand-soft)] text-[var(--brand)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]')}>
+              className={cn('pressable grid size-9 place-items-center rounded-full', !(team && item.kind === 'task') && 'ms-auto', moving ? 'bg-[var(--brand-soft)] text-[var(--brand)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]')}>
               <AlarmClock className="size-4" aria-hidden />
             </button>
             <button type="button" aria-label={t('taskBoard.done')} title={t('taskBoard.done')} data-testid="board-done" onClick={onDone}
               className="pressable grid size-9 place-items-center rounded-full bg-[var(--brand)] text-[var(--brand-contrast)]">
               <Check className="size-4" aria-hidden />
             </button>
+            {assigning && team && (
+              <OptionChips
+                className="w-full"
+                label={t('taskBoard.assign')}
+                testId="board-assign-people"
+                value={item.assignee?.id ?? ''}
+                onChange={(who) => { setAssigning(false); if (who !== item.assignee?.id) onAssign(who) }}
+                options={team.map((p) => ({ key: p.id, label: p.name }))}
+              />
+            )}
             {moving && (
               <OptionChips
                 className="w-full"

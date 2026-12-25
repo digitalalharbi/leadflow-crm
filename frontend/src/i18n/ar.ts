@@ -1967,6 +1967,8 @@ export default {
   },
 
   taskBoard: {
+    assign: 'أسند لـ',
+    assignedMsg: 'انسندت المهمة',
     decision: { overdue: 'اتصل واقفل المتأخرة', today: 'خلّصها اليوم', upcoming: 'جهّز لها' },
     title: 'مهامي', overdue: 'متأخرة', today: 'اليوم', upcoming: 'قادمة', all: 'الكل',
     hot: 'حار', done: 'تم', postpone: 'أجّل', clear: 'ما عليك شي',

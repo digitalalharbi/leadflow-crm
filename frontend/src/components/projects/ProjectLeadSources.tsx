@@ -149,19 +149,30 @@ export function ProjectLeadSources({ projectId, projectName }: { projectId: stri
         <Card data-testid="page-comparison">
           <CardHeader title={t('hub.sources.compare')} description={t('hub.sources.compareHint', { days: compare!.days })} />
           <CardBody>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[34rem] text-[0.9375rem]">
-                <thead><tr className="text-start text-[0.8125rem] text-[var(--color-ink-muted)]">{['page', 'views', 'leads', 'rate', 'qualified', 'appointments', 'sales'].map((k) => <th key={k} className="p-2 text-start font-medium">{t(`hub.sources.columns.${k}`)}</th>)}</tr></thead>
-                <tbody>
-                  {compare!.pages.map((p) => (
-                    <tr key={p.id} className="border-t border-[var(--color-line)]" data-testid="comparison-row">
-                      <td className="p-2 font-medium"><Link to={`/tracking/forms/${p.id}`} className="hover:underline">{p.name}</Link></td>
-                      <td className="tabular p-2">{p.views}</td><td className="tabular p-2">{p.leads}</td><td className="tabular p-2">{p.conversion_rate === null ? '—' : `${p.conversion_rate}%`}</td>
-                      <td className="tabular p-2">{p.qualified}</td><td className="tabular p-2">{p.appointments}</td><td className="tabular p-2">{p.sales}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="space-y-3">
+              <RankedRingBoard
+                testId="page-comparison-ranking"
+                initialMetric="leads"
+                rows={compare!.pages.map((p, i): RankedRow => ({
+                  key: p.id, label: p.name, color: brandRamp(Math.max(3, compare!.pages.length))[i % Math.max(3, compare!.pages.length)], href: `/tracking/forms/${p.id}`,
+                  values: { views: p.views, leads: p.leads, qualified: p.qualified, appointments: p.appointments, sales: p.sales, rate: p.conversion_rate },
+                }))}
+                metrics={(['leads', 'views', 'qualified', 'appointments', 'sales'] as const).map((k) => ({ key: k, label: t(`hub.sources.columns.${k}`), format: (v: number) => String(v) })).concat([{ key: 'rate', label: t('hub.sources.columns.rate'), format: (v: number) => `${v}%` }])}
+              />
+              <BoardGrid min="16rem">
+                {compare!.pages.map((p) => (
+                  <BoardCard
+                    key={p.id}
+                    testId="comparison-row"
+                    tone={p.conversion_rate === null ? 'neutral' : p.conversion_rate > 0 ? 'good' : 'warn'}
+                    title={p.name}
+                    figure={<span dir="ltr">{p.conversion_rate === null ? '—' : `${p.conversion_rate}%`}</span>}
+                    what={<span className="tabular-nums" dir="ltr">{t('hub.sources.columns.views')}: <strong>{p.views}</strong> · {t('hub.sources.columns.leads')}: <strong>{p.leads}</strong></span>}
+                    decision={<span className="tabular-nums" dir="ltr">{t('hub.sources.columns.qualified')}: <strong>{p.qualified}</strong> · {t('hub.sources.columns.sales')}: <strong>{p.sales}</strong></span>}
+                    foot={<Link to={`/tracking/forms/${p.id}`} className="text-[var(--brand)] hover:underline">{p.name}</Link>}
+                  />
+                ))}
+              </BoardGrid>
             </div>
           </CardBody>
         </Card>

@@ -56,7 +56,7 @@ export function MyDayPage() {
   const { data, isLoading, isError, error, refetch, dataUpdatedAt } = useQuery({ queryKey: ['my-day', project, owner, priority], queryFn: () => fetchMyDay(filters), refetchInterval: 60_000 })
 
   const refresh = () => {
-    for (const key of ['my-day', 'my-day-team', 'work-summary', 'work-next', 'leads', 'follow-up-counts']) void queryClient.invalidateQueries({ queryKey: [key] })
+    for (const key of ['my-day', 'my-day-team', 'work-summary', 'work-next', 'leads', 'my-day-risk', 'follow-up-counts']) void queryClient.invalidateQueries({ queryKey: [key] })
   }
 
   const done = useMutation({
@@ -120,7 +120,7 @@ export function MyDayPage() {
       ) : data && (
         <>
           <DayHero board={data} items={items} kind={kind} onKind={setKind} now={now} onCall={contact} />
-          <DayRisk board={data} now={now} onKind={setKind} onCall={contact} />
+          <DayRisk now={now} onCall={(item, channel) => contact(item as DayItem, channel)} />
           {(projects.length > 1 || project) && (
             <FilterChips label={t('myDay.project')} testId="day-project" value={project} onChange={setProject} allLabel={t('myDay.all')} options={projects} />
           )}

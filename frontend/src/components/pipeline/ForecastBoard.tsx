@@ -71,7 +71,7 @@ function Headline({ icon: Icon, label, value, currency, note, to, testId, tone }
 }) {
   const body = (
     <>
-      <span className="flex items-center gap-1 text-[0.8125rem] text-[var(--color-ink-muted)]"><Icon className="size-3.5" aria-hidden /><span className="truncate">{label}</span></span>
+      <span className="flex items-center gap-1 text-[0.8125rem] text-[var(--color-ink-muted)]"><Icon className="size-3.5" aria-hidden /><span className="truncate" title={label}>{label}</span></span>
       <span className={cn('mt-0.5 block text-[1.25rem] font-bold tabular-nums', tone === 'warn' && value !== '0' && 'text-[var(--color-status-lost)]')} dir="ltr" data-testid={testId}>
         {value}
         {currency && value !== '—' && <span className="ms-1 text-[0.8125rem] font-medium text-[var(--color-ink-muted)]">{currency}</span>}
@@ -95,7 +95,7 @@ function StageRow({ stage, max, money, onStalled }: {
     <li data-testid={`forecast-row-${stage.status}`} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 rounded-lg px-1 py-1">
       <span className="flex min-w-0 items-center gap-1.5">
         <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: `var(--color-status-${stage.status})` }} />
-        <Link to={`/leads?status[]=${stage.status}`} className="truncate text-[0.9375rem] font-medium hover:underline" data-testid={`forecast-count-${stage.status}`} title={t(`status.${stage.status}`)}>
+        <Link to={`/leads?status[]=${stage.status}`} className="inline-flex min-h-8 items-center truncate text-[0.9375rem] font-medium hover:underline" data-testid={`forecast-count-${stage.status}`} title={t(`status.${stage.status}`)}>
           {t(`status.${stage.status}`)} <span className="tabular-nums text-[var(--color-ink-muted)]" dir="ltr">{formatNumber(stage.count, i18n.language)}</span>
         </Link>
         {stage.stalled > 0 && (

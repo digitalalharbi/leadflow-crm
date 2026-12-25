@@ -328,7 +328,7 @@ export function LeadDetailPage() {
 
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="t-page-title">{lead.full_name}</h1>
+                <h1 className="t-page-title min-w-0 truncate" title={lead.full_name}>{lead.full_name}</h1>
                 <StatusBadge status={lead.status} testId="lead-status-badge" />
                 <TemperatureBadge temperature={lead.temperature} priority={lead.is_priority} testId="lead-temperature-badge" />
                 {lead.re_engaged_count > 0 && (
@@ -397,6 +397,14 @@ export function LeadDetailPage() {
             </div>
           </div>
         </CardBody>
+
+        {/* The one thing to do lives in the same card as who and where: the clock beside it while it still runs. */}
+        {(lead.sla || (data.next_action && !['wait', 'none'].includes(data.next_action.action))) && (
+          <div className="flex items-center gap-3 border-t border-[var(--color-line)] px-4 py-3 sm:px-6" data-testid="next-strip">
+            <SlaRing sla={lead.sla} size={48} />
+            <div className="min-w-0 flex-1"><NextActionBanner action={data.next_action} onAct={actOnNext} /></div>
+          </div>
+        )}
 
         {/* The path, and the control that moves the lead along it. */}
         <div className="border-t border-[var(--color-line)] px-4 py-3 sm:px-6">
@@ -647,13 +655,6 @@ export function LeadDetailPage() {
       */}
       {can.seeAllLeads(user) && <DuplicatesBanner leadId={lead.id} onMerged={() => void queryClient.invalidateQueries({ queryKey: ['lead', id] })} />}
 
-      {/* The one thing to do, first on the screen — with the first-contact clock beside it while that still runs. */}
-      {(lead.sla || (data.next_action && !['wait', 'none'].includes(data.next_action.action))) && (
-        <div className="mb-4 flex items-center gap-3" data-testid="next-strip">
-          <SlaRing sla={lead.sla} size={48} />
-          <div className="min-w-0 flex-1"><NextActionBanner action={data.next_action} onAct={actOnNext} /></div>
-        </div>
-      )}
 
       {data.handoff && <div className="mb-4"><HandoffBriefCard brief={data.handoff} onAct={actOnNext} /></div>}
 
@@ -1035,7 +1036,7 @@ function Fact({ label, value, dot }: { label: string; value: string; dot?: strin
     <div className="flex min-w-0 items-center gap-1.5">
       {dot && <span className="size-2 shrink-0 rounded-full" style={{ background: dot }} aria-hidden />}
       <dt className="sr-only">{label}</dt>
-      <dd className="t-caption truncate text-[0.9375rem]">{value}</dd>
+      <dd className="t-caption truncate text-[0.9375rem]" title={value}>{value}</dd>
     </div>
   )
 }

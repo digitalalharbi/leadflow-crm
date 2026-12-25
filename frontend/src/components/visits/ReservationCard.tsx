@@ -8,7 +8,8 @@ import { OptionChips } from '@/components/boards/FilterChips'
 import { actOnReservation, type Reservation, type ReservationStatus } from '@/features/visits'
 import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
-import { formatCurrency, formatLastSeen } from '@/lib/format'
+import { formatCurrency } from '@/lib/format'
+import { HoldTimer } from './HoldTimer'
 
 const TONE: Record<ReservationStatus, 'info' | 'success' | 'warning' | 'danger' | 'neutral'> = {
   pending: 'warning', confirmed: 'info', converted: 'success', cancelled: 'neutral', expired: 'danger',
@@ -57,9 +58,7 @@ export function ReservationCard({ reservation }: { reservation: Reservation }) {
         <Badge tone={TONE[reservation.status]} testId="reservation-status">{t(`visits.reservationStatus.${reservation.status}`)}</Badge>
       </div>
 
-      {reservation.status === 'pending' && reservation.expires_at && (
-        <p className="t-caption mt-1" data-testid="reservation-expiry">{t('visits.holdUntil', { when: formatLastSeen(reservation.expires_at, i18n.language) })}</p>
-      )}
+      {reservation.status === 'pending' && <HoldTimer reservedAt={reservation.reserved_at} expiresAt={reservation.expires_at} />}
 
       <div className="mt-2 flex flex-wrap gap-1.5">
         {has('confirm') && <Button size="sm" icon={<BadgeCheck className="size-3.5" aria-hidden />} loading={act.isPending} onClick={() => act.mutate('confirm')} data-testid="reservation-confirm">{t('visits.reservationConfirm')}</Button>}

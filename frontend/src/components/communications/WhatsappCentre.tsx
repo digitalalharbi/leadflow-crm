@@ -7,7 +7,7 @@ import { ChannelStateStrip } from '@/components/whatsapp/ChannelStateStrip'
 import { WhatsappReviewQueue } from '@/components/whatsapp/WhatsappReviewQueue'
 import { WhatsappTemplateGallery } from '@/components/whatsapp/WhatsappTemplateGallery'
 import { WhatsappTemplatesPanel } from '@/components/whatsapp/WhatsappTemplatesPanel'
-import { BoardCard, BoardGrid, Skeleton, buttonClasses } from '@/components/ui'
+import { CompactList, CompactRow, Skeleton, StatusStrip, buttonClasses } from '@/components/ui'
 import { fetchChannels } from '@/features/communications'
 import { fetchWhatsappSettings } from '@/features/conversations'
 import { ApiError } from '@/lib/api'
@@ -33,17 +33,16 @@ export function WhatsappCentre() {
   return (
     <div className="min-w-0 space-y-3" data-testid="whatsapp-centre">
       {notConnected ? (
-        <BoardCard
+        <StatusStrip
           testId="wa-connect"
           tone="warn"
           icon={Plug}
-          title={t('waCentre.connect.title')}
-          what={t('waCentre.connect.what')}
-          decision={t('waCentre.connect.decision')}
-          foot={<Link to="/integrations" className={buttonClasses('primary', 'sm')} data-testid="wa-connect-open">{t('waCentre.connect.open')}</Link>}
+          label={t('waCentre.connect.title')}
+          detail={`${t('waCentre.connect.what')} — ${t('waCentre.connect.decision')}`}
+          action={<Link to="/integrations" className={buttonClasses('primary', 'sm')} data-testid="wa-connect-open">{t('waCentre.connect.open')}</Link>}
         />
       ) : (
-        <section className="min-w-0 rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3" data-testid="wa-state">
+        <div className="min-w-0" data-testid="wa-state">
           {settings.data && !hidden ? (
             <ChannelStateStrip state={settings.data.channel_state ?? 'not_configured'} last4={settings.data.wsla_token_last4} hasToken={settings.data.has_wsla_token} />
           ) : (
@@ -52,36 +51,27 @@ export function WhatsappCentre() {
               {hidden && <NoAccessNote what={t('whatsapp.settingsName')} testId="wa-settings-no-access" />}
             </div>
           )}
-        </section>
+        </div>
       )}
 
       {rules && (
-        <BoardGrid testId="wa-rules" min="16rem">
-          <BoardCard
-            testId="wa-rule-window"
-            icon={Clock3}
-            tone="good"
+        <CompactList testId="wa-rules" label={t('waCentre.window.title')}>
+          <CompactRow
+            testId="wa-rule-window" tone="good" mark={t('waCentre.window.title')} icon={Clock3}
             title={t('waCentre.window.title')}
-            what={t('waCentre.window.what', { hours: rules.whatsapp_window_hours })}
-            decision={rules.template_only_outside_window ? t('waCentre.window.template') : t('waCentre.window.free')}
+            subtitle={`${t('waCentre.window.what', { hours: rules.whatsapp_window_hours })} — ${rules.template_only_outside_window ? t('waCentre.window.template') : t('waCentre.window.free')}`}
           />
-          <BoardCard
-            testId="wa-rule-optout"
-            icon={Ban}
-            tone="neutral"
+          <CompactRow
+            testId="wa-rule-optout" tone="neutral" mark={t('waCentre.optOut.title')} icon={Ban}
             title={t('waCentre.optOut.title')}
-            what={t('waCentre.optOut.what')}
-            decision={t('waCentre.optOut.decision')}
+            subtitle={`${t('waCentre.optOut.what')} — ${t('waCentre.optOut.decision')}`}
           />
-          <BoardCard
-            testId="wa-rule-quiet"
-            icon={MoonStar}
-            tone={rules.quiet_hours.enabled ? 'good' : 'neutral'}
+          <CompactRow
+            testId="wa-rule-quiet" tone={rules.quiet_hours.enabled ? 'good' : 'neutral'} mark={t('waCentre.quiet.title')} icon={MoonStar}
             title={t('waCentre.quiet.title')}
-            what={rules.quiet_hours.enabled ? t('waCentre.quiet.on', { start: rules.quiet_hours.start ?? '—', end: rules.quiet_hours.end ?? '—' }) : t('waCentre.quiet.off')}
-            decision={t('waCentre.quiet.decision')}
+            subtitle={`${rules.quiet_hours.enabled ? t('waCentre.quiet.on', { start: rules.quiet_hours.start ?? '—', end: rules.quiet_hours.end ?? '—' }) : t('waCentre.quiet.off')} — ${t('waCentre.quiet.decision')}`}
           />
-        </BoardGrid>
+        </CompactList>
       )}
 
       <ChannelFunnelBoard channel="whatsapp" />

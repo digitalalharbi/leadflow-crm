@@ -139,6 +139,9 @@ export interface ChannelDelivery {
   delivered: number | null
   read: number | null
   replied: number | null
+  /** False where nothing could carry a customer's answer back; then `replied` is null and `replies_blocker` says why. */
+  replies_measurable?: boolean
+  replies_blocker?: 'no_inbound_address' | 'channel_not_connected' | null
   failed: number
   /** Email only; null on a channel that has no bounce signal. */
   bounced?: number | null
@@ -158,7 +161,7 @@ export interface TemplateDelivery {
   sent: number
   delivered: number | null
   read: number
-  replied: number
+  replied: number | null
   failed: number
 }
 

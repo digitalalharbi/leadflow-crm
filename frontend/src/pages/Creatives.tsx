@@ -112,6 +112,10 @@ function CreativeCard({ row, onDrafts, onAsk }: { row: CreativeRow; onDrafts: ()
   const Format = FORMAT_ICON[row.creative?.format ?? ''] ?? Type
   const status = STATUS[row.status]
   const tired = row.fatigue !== null && row.fatigue >= 30
+  const top = row.lost_reasons?.[0]
+  const topLoss = top
+    ? t('creatives.lostTop', { reason: top.label ?? (top.key === 'unspecified' ? t('creatives.lostUnspecified') : top.key), count: formatNumber(top.count, i18n.language) })
+    : ''
   const [more, setMore] = useState(false)
 
   return (
@@ -150,6 +154,10 @@ function CreativeCard({ row, onDrafts, onAsk }: { row: CreativeRow; onDrafts: ()
             </div>
           ))}
         </dl>
+
+        {topLoss && (
+          <p className="truncate text-center text-[0.8125rem] text-[var(--color-ink-subtle)]" data-testid="creative-lost-top" title={topLoss}>{topLoss}</p>
+        )}
 
         <div className="border-t border-[var(--color-line)] pt-1.5" data-testid="creative-actions">
           <div className="flex items-center gap-1">

@@ -9,6 +9,7 @@ use App\Models\Tenant;
 use App\Support\TenantContext;
 use Database\Seeders\E2ESeeder;
 use Database\Seeders\E2EWorkspaceSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
@@ -17,6 +18,8 @@ use Tests\TestCase;
  */
 class E2EWorkspaceSeederTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_it_seeds_a_labelled_repository_and_partners_for_one_tenant_only_and_twice_is_the_same(): void
     {
         $this->seed(E2ESeeder::class);

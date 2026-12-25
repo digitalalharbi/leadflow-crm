@@ -3,6 +3,10 @@ import { fireEvent, screen } from '@testing-library/react'
 import i18n from '@/i18n'
 import * as api from '@/lib/api'
 import { renderWithProviders } from '@/test/utils'
+vi.mock('@/components/campaigns/AgentsPanel', () => ({ AgentsPanel: () => null }))
+vi.mock('@/components/campaigns/ProposalInbox', () => ({ ProposalInbox: () => null }))
+vi.mock('@/components/campaigns/CampaignCard', () => ({ CampaignCard: () => null }))
+
 import { CampaignsPage } from './Campaigns'
 
 const row = (id: string, platform: string, leads: number, qualified: number, spend: number | null) => ({

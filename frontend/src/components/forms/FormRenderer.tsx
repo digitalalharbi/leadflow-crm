@@ -90,7 +90,7 @@ export function FormRenderer({ form, preview = false, initial, events, onSubmit,
 
   const focusFirstError = (found: Record<string, string>) => {
     const first = fields.find((f) => found[f.key] || Object.keys(found).some((k) => k.startsWith(`${f.key}.`)))
-    if (first) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-testid="field-${first.key}"] input, [data-testid="field-${first.key}"] select, [data-testid="field-${first.key}"] textarea, [data-testid="input-${first.key}"]`)?.focus())
+    if (first) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-testid="field-${first.key}"] input, [data-testid="field-${first.key}"] select, [data-testid="field-${first.key}"] textarea, [data-testid="field-${first.key}"] [role="radio"][tabindex="0"], [data-testid="input-${first.key}"]`)?.focus())
   }
 
   const next = () => {

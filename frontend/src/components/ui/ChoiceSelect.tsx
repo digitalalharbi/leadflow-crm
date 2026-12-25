@@ -9,6 +9,8 @@ import { cn } from '@/lib/cn'
  * or wordier set becomes the searchable OptionPicker. One place decides, so a screen never picks
  * between the two by hand.
  *
+ * `inline` forces chips whatever the count (they wrap, long names are clipped with the full name on hover): for screens where the person should see every choice at once, never open a list.
+ *
  * Test ids: chips are `<testid>-<key>`, the open picker is `<testid>-option-<key>` (with `<testid>-search` for a long set).
  */
 const CHIP_MAX_OPTIONS = 5
@@ -28,7 +30,7 @@ function collect(children: ReactNode, group?: string, out: PickerOption[] = []):
   return out
 }
 
-export function ChoiceSelect({ label, value, onChange, children, className, containerClassName, disabled, required, hint, error, 'aria-label': ariaLabel, 'data-testid': testId }: {
+export function ChoiceSelect({ label, value, onChange, children, className, containerClassName, disabled, required, hint, error, inline, 'aria-label': ariaLabel, 'data-testid': testId }: {
   label?: string
   value: string | number | readonly string[] | undefined
   onChange?: (e: ChangeEvent<HTMLSelectElement>) => void
@@ -39,6 +41,7 @@ export function ChoiceSelect({ label, value, onChange, children, className, cont
   required?: boolean
   hint?: string
   error?: string
+  inline?: boolean
   'aria-label'?: string
   'data-testid'?: string
 }) {
@@ -47,7 +50,7 @@ export function ChoiceSelect({ label, value, onChange, children, className, cont
   const report = (key: string) => onChange?.({ target: { value: key }, currentTarget: { value: key } } as unknown as ChangeEvent<HTMLSelectElement>)
   const name = label ?? ariaLabel ?? ''
   const usable = all.filter((o) => !(o.disabled && o.key === ''))
-  const chips = usable.length <= CHIP_MAX_OPTIONS && usable.every((o) => o.label.length <= CHIP_MAX_LABEL && !o.group)
+  const chips = inline ? !usable.some((o) => o.group) : usable.length <= CHIP_MAX_OPTIONS && usable.every((o) => o.label.length <= CHIP_MAX_LABEL && !o.group)
 
   return (
     <div className={cn('min-w-0', containerClassName, className?.includes('flex-1') && 'flex-1')}>

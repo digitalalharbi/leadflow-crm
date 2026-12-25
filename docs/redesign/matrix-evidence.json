@@ -253,10 +253,11 @@
     "states": "M4States.test.tsx (تحميل/فراغ/خطأ/رقم من تسع خانات للشركاء والمشاريع والشركات)"
   },
   "/tracking": {
-    "pr": "—",
-    "owner": "مسار الأدمن والتكاملات M1",
-    "handover": "مُسلَّم لصاحب المسار من مسار M4 (الجرد من routerInventory)",
-    "gaps": "لا أدلة من M4؛ على صاحب المسار تعبئة هذا الصف بقبل/بعد وPR وSHA"
+    "pr": "#605 merged, #606 merged, #623 merged, #638 merged, #679 open",
+    "beforeAfter": "لقطات 390/320 قبل وبعد: لم تُلتقط (عائق: طابور القفل المشترك أطول من حد 5 دقائق)",
+    "interaction": "AttributionPanel.test (مساحة قديمة: «—»، شرائح كاملة)، ChoiceSelect.test (inline)، DestinationsPanel/LinkWizard/FormsPanel tests",
+    "viewports": "لم يُمسح",
+    "gaps": "الخيارات شرائح مضمّنة (#679)؛ لا لقطات؛ لا دليل حي"
   },
   "/tracking/forms/:id": {
     "pr": "—",

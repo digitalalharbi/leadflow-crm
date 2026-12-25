@@ -3525,6 +3525,7 @@ export default {
     types: { apartment: 'Apartment', villa: 'Villa', townhouse: 'Townhouse', duplex: 'Duplex', land: 'Land', office: 'Office', shop: 'Shop', other: 'Other' },
   },
   linkCentre: {
+    weakest: { link: 'Weakest link', campaign: 'Weakest campaign', average: 'Average', noLeads: 'Plenty of taps and not one lead. Check the destination or pause it.', below: 'Converts under half of your links\' average.', leads: 'Leads', fix: 'Fix destination', openCampaign: 'Open campaigns' },
     centre: {
       name: 'Link name', url: 'Destination https://…', phone: 'WhatsApp number', make: 'Make it', more: 'More options',
       state: { paused: 'Paused', expired: 'Expired', quiet: 'Nobody tapped', leaky: 'Taps, no leads', earning: 'Bringing leads', running: 'Running' },

@@ -21,6 +21,7 @@ import { TeamBoard } from '@/components/reports/TeamBoard'
 import { ContentSection, SiteSection } from '@/components/reports/ContentSiteBoards'
 import { CompareToggle } from '@/components/reports/CompareToggle'
 import { ConclusionsStrip } from '@/components/reports/ConclusionsStrip'
+import { RecommendedActionList } from '@/components/insights/RecommendedActionList'
 import { SalesFunnelSection } from '@/components/reports/SalesFunnelBoard'
 import { ContactCoverageBoard } from '@/components/reports/ContactCoverageBoard'
 import { ReportBoards } from '@/components/reports/ReportBoards'
@@ -249,6 +250,7 @@ export function ReportsPage() {
       </Card>
 
       {tab !== 'share' && <ConclusionsStrip filters={boardFilters} enabled={can.has(user, 'analytics.view')} />}
+      {tab !== 'share' && can.has(user, 'analytics.view') && <RecommendedActionList />}
 
       {tab === 'overview' && (
         <OverviewTab query={overview} before={compare ? overviewBefore.data : undefined} translateError={translateError} range={{ from: dateFrom, to: dateTo }} previous={before} />

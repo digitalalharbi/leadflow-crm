@@ -23,7 +23,7 @@ class RecommendedActionController extends Controller
     {
         return [
             'id' => $a->uuid, 'signal_kind' => $a->signal_kind, 'signal_ref' => $a->signal_ref, 'reason' => $a->reason, 'action' => $a->action,
-            'sensitive' => $a->sensitive, 'owner_role' => $a->owner_role, 'owner_user_id' => $a->owner_user_id, 'status' => $a->status, 'metric' => $a->metric,
+            'sensitive' => $a->sensitive, 'owner_role' => $a->owner_role, 'owner_user_id' => $a->owner_user_id, 'project_id' => $a->project_id, 'status' => $a->status, 'metric' => $a->metric,
             'baseline' => $a->baseline, 'after' => $a->after, 'measured_at' => $a->measured_at?->toIso8601String(), 'created_at' => $a->created_at?->toIso8601String(),
         ];
     }
@@ -40,7 +40,7 @@ class RecommendedActionController extends Controller
         $this->gate($request);
         $data = $request->validate([
             'signal_kind' => ['required', 'string'], 'signal_ref' => ['nullable', 'string', 'max:64'], 'reason' => ['required', 'string', 'max:1000'],
-            'action' => ['required', 'string'], 'metric' => ['required', 'string'], 'owner_role' => ['nullable', 'string'], 'owner_user_id' => ['nullable', 'integer'],
+            'action' => ['required', 'string'], 'metric' => ['required', 'string'], 'owner_role' => ['nullable', 'string'], 'owner_user_id' => ['nullable', 'integer'], 'project_id' => ['nullable', 'integer'],
         ]);
         $a = $this->actions->propose($request->user(), $data);
         $this->audit->log('recommended_action.proposed', $request->user(), $a, ['action' => $a->action, 'sensitive' => $a->sensitive]);

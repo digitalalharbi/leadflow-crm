@@ -48,7 +48,7 @@ final class CreativePerformance
         $crm = Lead::query()->whereIn('ad_ref_id', $ids)
             ->whereBetween('created_at', [$from->startOfDay(), $to->endOfDay()])
             // "qualified" and "won" come from the funnel's own conditions, so an ad's row equals the funnel's.
-            ->selectRaw('ad_ref_id, '.LeadFunnel::aggregateSelect(['leads', 'qualified', 'won']).", count(*) filter (where status = 'lost') as lost, coalesce(sum(deal_value_minor) filter (where status = 'won'), 0) as revenue_minor")
+            ->selectRaw('ad_ref_id, '.LeadFunnel::aggregateSelect(['leads', 'qualified', 'won']).", count(*) filter (where status = 'lost') as lost, ".DealRevenue::select())
             ->groupBy('ad_ref_id')->get()->keyBy('ad_ref_id');
 
         // Why the ones that were lost were lost: the reason the rep chose, joined with the lead's own tenant.
@@ -69,6 +69,7 @@ final class CreativePerformance
             $impressions = (int) ($p->impressions ?? 0);
             $spendMinor = $p ? (int) $p->spend : null;
             $qualified = (int) ($c->qualified ?? 0);
+            $money = DealRevenue::figures((int) ($c->leads ?? 0), (int) ($c->won ?? 0), (int) ($c->won_priced ?? 0), (int) ($c->revenue_minor ?? 0), $spendMinor);
 
             return [
                 'id' => $ad->uuid,
@@ -96,7 +97,11 @@ final class CreativePerformance
                 'lost' => (int) ($c->lost ?? 0),
                 'lost_reasons' => ($lostBy[$ad->id] ?? collect())->take(3)
                     ->map(fn ($r) => ['key' => $r->reason, 'label' => $r->label, 'count' => (int) $r->total])->all(),
-                'revenue' => round(((int) ($c->revenue_minor ?? 0)) / 100, 2),
+                // Recorded deal values of the won leads; absent, not zero, when they carry none. Profit is revenue minus this ad's spend.
+                'revenue' => $money['revenue'],
+                'profit' => $money['profit'],
+                'roas' => $money['roas'],
+                'won_unpriced' => $money['won_unpriced'],
                 'cpql' => $spendMinor !== null && $qualified > 0 ? round($spendMinor / $qualified / 100, 2) : null,
                 'fatigue' => isset($fatigue[$ad->id]) ? CreativeAgent::fatigue($fatigue[$ad->id]) : null,
                 'drafts' => (int) ($drafts[$ad->id] ?? 0),

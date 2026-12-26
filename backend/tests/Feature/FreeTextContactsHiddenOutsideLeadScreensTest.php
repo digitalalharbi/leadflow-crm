@@ -9,7 +9,9 @@ use App\Models\Task;
 use App\Models\User;
 use App\Services\AuditLogger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -51,6 +53,17 @@ class FreeTextContactsHiddenOutsideLeadScreensTest extends TestCase
 
         foreach (['finance', 'marketing_manager'] as $role) {
             $user = User::factory()->create(['tenant_id' => $a['tenant']->id, 'role' => $role]);
+
+            // A real notification row in this test workspace, its text carrying the number and the address, as a "new lead" alert does.
+            $note = new DatabaseNotification;
+            $note->forceFill([
+                'id' => (string) Str::uuid(), 'type' => 'App\\Notifications\\NewLeadAlert', 'tenant_id' => $a['tenant']->id,
+                'notifiable_type' => $user->getMorphClass(), 'notifiable_id' => $user->getKey(),
+                'data' => ['kind' => 'lead_new', 'title' => 'New lead 0'.self::PHONE, 'body' => 'Contact '.self::EMAIL.' or 0'.self::PHONE, 'lead_name' => 'Caller 0'.self::PHONE],
+            ])->save();
+            $shown = $this->actingAs($user)->getJson('/api/v1/notifications')->assertOk();
+            $this->assertNotEmpty($shown->json('data.notifications'), "{$role}: the planted notification must be listed, or the test proves nothing");
+            $this->assertStringContainsString('•••', $shown->getContent(), "{$role}: the notification is listed with its number blanked, not dropped or untouched");
 
             foreach (self::PATHS as $path) {
                 $this->app['auth']->forgetGuards();

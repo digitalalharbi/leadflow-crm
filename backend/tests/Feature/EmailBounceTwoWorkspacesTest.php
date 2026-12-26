@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Services\Email\EmailSender;
 use App\Models\Lead;
+use App\Services\Email\EmailSender;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

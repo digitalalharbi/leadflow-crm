@@ -25,6 +25,7 @@ import {
 import { OptionChips } from '@/components/boards/FilterChips'
 import type { Lead, LeadStatus, LeadTemperature } from '@/types/api'
 import { ConversationCard } from '@/components/lead/ConversationCard'
+import { AssignmentWhy } from '@/components/lead/AssignmentWhy'
 import { DuplicatesBanner } from '@/components/lead/DuplicatesBanner'
 import { FollowUpPlanCard } from '@/components/lead/FollowUpPlanCard'
 import { InterestCard } from '@/components/lead/InterestCard'
@@ -710,6 +711,7 @@ export function LeadDetailPage() {
         </div>
 
         <div className="space-y-4">
+          <AssignmentWhy activities={data.activities} owner={lead.assignee?.name} />
           <InterestCard lead={lead} />
           {data.follow_up && <FollowUpPlanCard leadId={lead.id} plan={data.follow_up} onChanged={() => void queryClient.invalidateQueries({ queryKey: ['lead', id] })} />}
           <JourneySummary leadId={lead.id} />

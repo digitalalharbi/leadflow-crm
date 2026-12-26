@@ -2779,6 +2779,7 @@ export default {
       done: 'Rules on; {{changed}} assessments changed.',
     },
   },
+  leadAssignment: { sentence: '{{name}} got it because: {{why}}' },
   leadBrief: {
     title: 'Why this customer now',
     journey: 'Customer journey',

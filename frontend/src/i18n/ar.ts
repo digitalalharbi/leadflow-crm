@@ -3015,6 +3015,7 @@ export default {
       done: 'فُعّلت القواعد، وتغيّر تقييم {{changed}}.',
     },
   },
+  leadAssignment: { sentence: 'وصل {{name}} لأن: {{why}}' },
   leadBrief: {
     title: 'ليش هذا العميل الحين',
     journey: 'مسار العميل',

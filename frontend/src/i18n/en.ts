@@ -3145,6 +3145,7 @@ export default {
     idle: '{{count}} days idle',
     file: 'Propose an action', alreadyFiled: 'Proposed', filed: 'Proposal filed, it waits for a person to approve.',
     open: 'Open the list ({{count}})', openLead: 'Open the lead', more: 'Showing {{shown}} of {{total}}', showAll: 'Show all ({{count}})', showLess: 'Less',
+    scopeAll: 'All', scopeKind: { source: 'Source', campaign: 'Campaign', ad: 'Ad' }, sourceName: { snapchat: 'Snapchat', meta: 'Meta', tiktok: 'TikTok', google: 'Google', linkedin: 'LinkedIn' },
   },
   agentChat: {
     memory: 'Remembers about you', memoryHint: 'e.g. Keep figures short',

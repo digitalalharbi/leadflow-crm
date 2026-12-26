@@ -266,6 +266,10 @@ class LeadQueryBuilder
             ->when($request->filled('campaign_ref'), fn ($q) => $q->whereIn('leads.campaign_ref_id', Campaign::query()->whereIn('uuid', Uuid::onlyValid((array) $request->input('campaign_ref')))->select('id')))
             ->when($request->filled('ad_ref'), fn ($q) => $q->whereIn('leads.ad_ref_id', Ad::query()->whereIn('uuid', Uuid::onlyValid((array) $request->input('ad_ref')))->select('id')))
             ->when($request->filled('campaign_name'), fn ($q) => $q->where('campaign_name', $request->input('campaign_name')))
+            // The platform's own id for a campaign or an ad, as the recommended-action scopes count it (leads.campaign_id, leads.ad_id).
+            // Not the same as campaign_ref/ad_ref above, which follow the link to a Mohtam campaign row; a lead can carry one and not the other.
+            ->when($request->filled('campaign_id'), fn ($q) => $q->where('leads.campaign_id', (string) $request->input('campaign_id')))
+            ->when($request->filled('ad_id'), fn ($q) => $q->where('leads.ad_id', (string) $request->input('ad_id')))
             ->when($request->filled('project_id'), fn ($q) => $q->whereHas('project', fn ($p) => $p->whereIn('uuid', Uuid::onlyValid($request->input('project_id')))))
             ->when($request->filled('assigned_to'), function ($q) use ($request) {
                 $values = (array) $request->input('assigned_to');

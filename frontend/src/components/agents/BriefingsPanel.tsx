@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom'
 import { DecisionCard } from '@/components/ui'
 import { KpiHint } from '@/components/insights/KpiHint'
 import { useKpis } from '@/features/kpis'
-import { fileProposal, useConversion, useLostRisk, useTodayPriorities, type BriefingAi, type RiskFinding } from '@/features/briefings'
+import { fileProposal, useConversion, useLostRisk, useTodayPriorities, type BriefingAi, type RiskFinding, type RiskScope } from '@/features/briefings'
 import { can, useAuth } from '@/stores/auth'
 import { useApiError } from '@/hooks/useApiError'
 import { useIsPhone } from '@/hooks/useIsPhone'
@@ -38,6 +38,9 @@ function AiNote({ ai, testId }: { ai?: BriefingAi; testId: string }) {
   )
 }
 
+const key = (metric: string, scope?: RiskScope) => (scope ? `${metric}:${scope.kind}:${scope.ref}` : metric)
+const scopeKey = (scope: RiskScope) => `${scope.kind}:${scope.ref}`
+
 export function BriefingsPanel() {
   const { t } = useTranslation()
   const user = useAuth((s) => s.user)
@@ -47,6 +50,7 @@ export function BriefingsPanel() {
   const today = useTodayPriorities()
   const conversion = useConversion()
   const [filed, setFiled] = useState<string[]>([])
+  const [picked, setPicked] = useState<Record<string, string>>({})
   const phone = useIsPhone()
   const [all, setAll] = useState(false)
   // Same rule as the server: filing needs every lead in view, not an external seat, and the analytics screen.
@@ -54,9 +58,9 @@ export function BriefingsPanel() {
   const kpis = useKpis()
 
   const file = useMutation({
-    mutationFn: (finding: RiskFinding) => fileProposal(finding),
-    onSuccess: (_r, finding) => {
-      setFiled((all) => [...all, finding.metric])
+    mutationFn: ({ finding, scope }: { finding: RiskFinding; scope?: RiskScope }) => fileProposal(finding, scope),
+    onSuccess: (_r, { finding, scope }) => {
+      setFiled((prev) => [...prev, key(finding.metric, scope)])
       toast(t('briefings.filed'), 'success')
     },
     onError: (caught) => toast(translateError(caught), 'error'),
@@ -72,9 +76,13 @@ export function BriefingsPanel() {
         <AiNote ai={risk.data?.ai} testId="briefing-ai" />
         {risk.data && risk.data.findings.length === 0 && <p className="text-[0.9375rem] text-[var(--color-ink-muted)]" data-testid="briefing-risk-clear">{t('briefings.riskClear')}</p>}
         <div className="grid gap-2 lg:grid-cols-2">
-          {risk.data?.findings.map((f, i) => (
+          {risk.data?.findings.map((f, i) => {
+            const scope = f.scopes?.find((c) => scopeKey(c) === picked[f.metric])
+            const done = filed.includes(key(f.metric, scope))
+
+            return (
+            <div key={f.metric} className="min-w-0 space-y-1">
             <DecisionCard
-              key={f.metric}
               testId={`risk-${f.metric}`}
               title={t(`briefings.metric.${f.metric}`)}
               severity={i === 0 ? 'high' : 'medium'}
@@ -84,10 +92,35 @@ export function BriefingsPanel() {
               why={phone ? <span className="flex min-w-0 items-start gap-1.5"><span className="min-w-0 flex-1">{f.why}</span><KpiHint rule={f.metric} /></span> : <span className="block truncate" title={f.evidence.map((e) => e.name).join('، ')}>{f.evidence.map((e) => `${e.name} (${t('briefings.idle', { count: e.days_idle })})`).join('، ')}</span>}
               owner={t(`briefings.role.${f.proposal.owner_role}`)}
               action={team
-                ? { label: filed.includes(f.metric) ? t('briefings.alreadyFiled') : t('briefings.file'), onRun: () => file.mutate(f), disabled: filed.includes(f.metric) || file.isPending }
-                : { label: t('briefings.open', { count: f.count }), href: kpis[f.metric]?.href ?? `/leads?view=${f.metric}` }}
+                ? { label: done ? t('briefings.alreadyFiled') : t('briefings.file'), onRun: () => file.mutate({ finding: f, scope }), disabled: done || file.isPending }
+                : { label: t('briefings.open', { count: f.count }), href: scope ? scope.list : (kpis[f.metric]?.href ?? `/leads?view=${f.metric}`) }}
             />
-          ))}
+            {f.scopes && f.scopes.length > 0 && (
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5" data-testid={`risk-${f.metric}-scopes`}>
+                {[undefined, ...f.scopes].map((c) => {
+                  const on = (c ? scopeKey(c) : undefined) === picked[f.metric]
+                  const label = c ? `${t(`briefings.scopeKind.${c.kind}`)} ${t(`briefings.sourceName.${c.label}`, { defaultValue: c.label })}` : t('briefings.scopeAll')
+
+                  return (
+                    <button
+                      key={c ? scopeKey(c) : 'all'}
+                      type="button"
+                      aria-pressed={on || (!c && picked[f.metric] === undefined)}
+                      title={label}
+                      data-testid={c ? `risk-${f.metric}-scope-${c.kind}` : `risk-${f.metric}-scope-all`}
+                      onClick={() => setPicked((prev) => { const next = { ...prev }; if (c) next[f.metric] = scopeKey(c); else delete next[f.metric]; return next })}
+                      className={`pressable inline-flex min-h-7 max-w-[11rem] items-center gap-1 rounded-full px-2.5 text-[0.8125rem] font-semibold ${on || (!c && picked[f.metric] === undefined) ? 'bg-[var(--brand)] text-white' : 'bg-[var(--brand-soft)] text-[var(--brand)]'}`}
+                    >
+                      <span className="truncate">{c ? label : t('briefings.scopeAll')}</span>
+                      {c && <span className="tabular-nums" dir="ltr">{c.count}</span>}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+            </div>
+            )
+          })}
         </div>
       </section>
 

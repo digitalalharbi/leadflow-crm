@@ -70,3 +70,20 @@ Until approved, each of these stays a dash with its reason (`available_not_store
 ### Ad page: loss reasons and last call outcome
 
 The page reads `GET /ad-kpis?breakdown=1` (M5, #896). The reasons are a split of the same leads as the "lost" figure and add up to it; the last call outcome counts only leads that have a call with an outcome. It adds no registry key and no second number. Isolation: `AdPagesIsolationTest` (`/creatives`, `/ad-kpis`, `/ad-hierarchy`, `/ad-detail` with the same platform ad id in two workspaces, and a third workspace with none) and `AdBreakdownTest`.
+
+| Per-asset claims of a dynamic (multi-asset) ad | only one creative per ad is stored; separate asset claims need an asset table and a sync that reads them | WAITING FOR OWNER APPROVAL (migration and sync) |
+
+### Merge order of the M4 stack
+
+The pull requests are stacked, so each one's base is the previous feature branch and CI does not start on them until they target `develop`.
+
+1. #874 (base `develop`, CI runs now)
+2. #877
+3. #881
+4. #885
+5. #893
+6. #906 (merges M5's #896, which holds #890: merge those first)
+7. #912
+8. #919
+
+After one is merged, retarget the next to `develop` (GitHub does this on its own when the base branch is deleted at merge); CI then starts on it. Whoever merges coordinates the order; nothing here is merged by the M4 agent. `RoutePermission::AREAS` carries `ad-hierarchy`, `ad-kpis` (also in #890), `ad-discovery`, `ad-detail` and `ad-attribution`, each added in the commit that adds its route, so a conflict on that line is a union of the keys.

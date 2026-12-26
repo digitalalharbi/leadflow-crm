@@ -15,7 +15,7 @@ vi.mock('@/features/adHierarchy', () => ({
     isLoading: false,
     data: [{ id: 'u', external_id: 'A1', name: longName, level: 'ad', kpis: {
       spend: cell(300), impressions: cell(50000), clicks: cell(600), ctr: cell(1.2), cpc: cell(0.5), cpm: cell(6),
-      platform_leads: cell(5), leads: cell(2), qualified: cell(0), cpl: cell(150), cost_per_qualified: cell(null, 'zero_denominator'), lost: cell(3),
+      platform_leads: cell(5), leads: cell(2), qualified: cell(0), cpl: cell(150), cost_per_qualified: cell(null, 'zero_denominator'), lost: cell(3), contacted: cell(2), opportunities: cell(1), visits: cell(0), reservations: cell(null, 'no_leads'), won: cell(0),
     }, breakdown: { lost_reasons: [{ key: 'price', label: 'السعر', count: 2 }, { key: 'unspecified', label: null, count: 1 }], last_outcomes: [{ outcome: 'no_answer', count: 1 }] } }],
   }),
   useAdHierarchy: (level: string) => ({
@@ -54,6 +54,21 @@ describe('single ad page', () => {
     mount(<AdAnalysisPage />, '/ads/meta/A1')
     expect(screen.getByTestId('ad-claim').textContent).toContain('5')
     expect(screen.getByTestId('ad-claim').textContent).toContain('2')
+  })
+})
+
+describe('ad quality by level', () => {
+  it('shows each level with its steps as counts that open lists, and a dash where there is no figure', () => {
+    mount(<AdAnalysisPage />, '/ads/meta/A1')
+    expect(screen.getByTestId('ad-quality-ad').textContent).toContain('2')
+    const link = screen.getByTestId('ad-quality-ad-opportunities')
+    expect(link.getAttribute('href')).toContain('funnel=opportunity')
+    expect(link.getAttribute('href')).toContain('hier%5Bad%5D=A1')
+    expect(screen.getByTestId('ad-quality-ad-reservations').textContent).toContain('—')
+    // A zero is a real count with no list to open; the level with no kpi row is a dash.
+    expect(screen.getByTestId('ad-quality-ad-visits').tagName).toBe('SPAN')
+    expect(screen.getByTestId('ad-quality-campaign').textContent).toContain('—')
+    expect(screen.queryByTestId('ad-quality-ad_set')).toBeNull()
   })
 })
 

@@ -11,6 +11,15 @@ export default {
     now: 'Now', before: 'Before', compare: 'Period vs previous', clear: 'Clear', projects: 'Project', owners: 'Owner', platforms: 'Platform',
     from: 'From', to: 'To', otherSources: 'Other',
   },
+  linkFilter: {
+    none: 'None',
+    stalled: 'Stalled',
+    lostReason: 'Lost reason: {{reason}}',
+    campaign: 'Campaign: {{name}}',
+    level: { source: 'Source', account: 'Account', campaign: 'Campaign', ad_set: 'Ad set', ad: 'Ad', content: 'Content', form: 'Form' },
+    funnel: { contacted: 'Contacted', qualified: 'Qualified', interested: 'Interested', opportunity: 'Opportunities', booked: 'Booked', visit: 'Visited', reservation: 'Reserved', won: 'Won' },
+    qualification: { qualified: 'Qualified', unqualified: 'Unqualified', pending: 'Pending', unknown: 'Unknown' },
+  },
   dateRange: {
     today: 'Today', yesterday: 'Yesterday', last7: 'Last 7 days', last30: 'Last 30 days', week: 'This week', month: 'This month', lastMonth: 'Last month', year: 'This year', custom: 'Custom', all: 'All time',
   },

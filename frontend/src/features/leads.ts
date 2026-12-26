@@ -34,6 +34,12 @@ export interface LeadFilters {
   /** A named list; the server defines each once (LeadCounters): needs_human, hot, awaiting_contact, overdue, uncontacted and the rest. */
   view?: string
   campaign_name?: string
+  /** Stalled leads (LeadCounters 'stalled'), the list behind the pipeline's stalled numbers. */
+  stalled?: boolean
+  /** Qualification status keys, the list behind a qualification number. */
+  qualification_status?: string[]
+  /** Lost-reason keys, the list behind a win/loss row. */
+  lost_reason?: string[]
   /** The leads one tracking link claimed first (its public id), the list behind a link's number. */
   tracking_link?: string[]
   /** The list behind a source's number: leads with a registration from this channel, new (received) or returning (duplicates), in the last N days. */
@@ -47,6 +53,8 @@ export interface LeadFilters {
   ad_id?: string
   campaign_ref?: string[]
   ad_ref?: string[]
+  /** One branch of the ad hierarchy by the platform's own ids: source and the steps below it (an id, or `none` for no such step). The list behind a hierarchy number. */
+  hier?: Record<string, string>
   /** Any link claimed them first ('1') or none did ('0'). */
   touched?: '0' | '1'
   touch_channel?: string

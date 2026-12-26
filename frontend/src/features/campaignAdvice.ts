@@ -1,8 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiGet, apiPost } from '@/lib/api'
 
-export interface AdviceSide { leads: number; qualified: number; rate: number | null }
-
 /** One campaign that buys leads nobody qualifies: what happened, why, the action, who decides it, what came of it. */
 export interface AdviceRow {
   level: 'campaign' | 'source' | 'ad'
@@ -13,8 +11,9 @@ export interface AdviceRow {
   action: 'pause_campaign' | 'review_source'
   metric: string
   recommended: { id: string; status: 'proposed' | 'approved' | 'executed'; proposed_by: string | null; decided_by: string | null; executed_by: string | null; baseline: number | null; after: number | null } | null
+  /** What the server measures it on (the lead column the shared contract counts); null when the item cannot be measured. */
+  scope: { kind: 'source' | 'campaign' | 'ad'; ref: string } | null
   state: 'advice' | 'waiting' | 'done'
-  impact: { since: string; before: AdviceSide; after: AdviceSide } | null
 }
 
 export function useCampaignAdvice(range: { date_from?: string; date_to?: string }) {
@@ -31,7 +30,7 @@ export function useAdviceStep() {
 
   return {
     propose: useMutation({
-      mutationFn: (v: { ref: string; action: string; reason: string; metric: string }) => apiPost('/recommended-actions', { signal_kind: 'recommendation', signal_ref: v.ref, reason: v.reason, action: v.action, metric: v.metric }),
+      mutationFn: (v: { ref: string; action: string; reason: string; metric: string; scope: { kind: string; ref: string } }) => apiPost('/recommended-actions', { signal_kind: 'recommendation', signal_ref: v.ref, reason: v.reason, action: v.action, metric: v.metric, scope_kind: v.scope.kind, scope_ref: v.scope.ref }),
       onSuccess: () => {
         void done()
         void queryClient.invalidateQueries({ queryKey: ['recommended-actions'] })

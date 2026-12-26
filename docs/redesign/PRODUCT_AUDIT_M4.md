@@ -31,3 +31,8 @@ Built, `IMPLEMENTED_NOT_VERIFIED` (not seen on production): one source per platf
 | Before and since is measured for a campaign only; a source or an ad shows the contract's own workspace-wide count | `CampaignAdvice::impact` | `CampaignAdviceTest`: a per-source and per-ad impact case, tenant isolation included |
 | The browser journey stops at the report share; propose and approve in the browser are not driven | `frontend/e2e/specs/marketing-journey.spec.ts` | the same spec, with a base rate set for the fixture workspace |
 | The attributed chain and cost per opportunity are not yet on a lead's workspace | `LeadWorkspaceController` (M5) | a lead workspace test that names the campaign, the ad and a null cost without spend |
+
+
+## Impact per source, campaign and ad (measured by the server)
+
+Each advice row carries `scope` (`source`: platform family, `campaign`: the campaign's external id, `ad`: the ad's external id) and the proposal posts it as `scope_kind`/`scope_ref` to `/recommended-actions`. The baseline at approval and the count at measuring are the server's own `LeadCounters` count over that scope's leads (a source counts every spelling of its family, snap and snapchat together). The earlier per-campaign before/since calculation in `CampaignAdvice` was removed. An item with no external id has no scope and cannot be proposed. Proof: `CampaignAdviceTest` (another workspace's leads on the same campaign reference are not counted) and `test_a_source_action_counts_every_spelling_of_the_source_and_nothing_of_another_workspace`. Status: IMPLEMENTED_NOT_VERIFIED.

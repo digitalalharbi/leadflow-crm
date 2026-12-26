@@ -25,6 +25,7 @@ import {
 import { OptionChips } from '@/components/boards/FilterChips'
 import type { Lead, LeadStatus, LeadTemperature } from '@/types/api'
 import { ConversationCard } from '@/components/lead/ConversationCard'
+import { PersonOpportunities } from '@/components/lead/PersonOpportunities'
 import { DuplicatesBanner } from '@/components/lead/DuplicatesBanner'
 import { FollowUpPlanCard } from '@/components/lead/FollowUpPlanCard'
 import { InterestCard } from '@/components/lead/InterestCard'
@@ -38,6 +39,7 @@ import { AutomationTrace } from '@/components/leads/AutomationTrace'
 import { ScoreRing } from '@/components/leads/ScoreRing'
 import { ChartCard, LeadJourney, buildJourney, humaniseDuration, platformColor } from '@/components/charts'
 import { QualificationCard, QualificationDrawer } from '@/components/leads/QualificationCard'
+import { FormAnswers } from '@/components/leads/FormAnswers'
 import { ProjectAnswers } from '@/components/leads/ProjectAnswers'
 import { ContactCard } from '@/components/leads/ContactCard'
 import { LeadMessaging, rememberedChannel } from '@/components/email/LeadMessaging'
@@ -49,6 +51,7 @@ import { SlaRing } from '@/components/leads/SlaRing'
 import { AppointmentDialog } from '@/components/lead/AppointmentDialog'
 import { LeadBrief } from '@/components/lead/LeadBrief'
 import { LeadWorkspaceCard } from '@/components/lead/LeadWorkspaceCard'
+import { RegistrationsCard } from '@/components/lead/RegistrationsCard'
 import { SourceChain } from '@/components/lead/SidePanels'
 import { AutomationStatus, Engagement, WhyThisLead } from '@/components/lead/WorkspaceSide'
 import { LeadFormDrawer } from '@/components/leads/LeadFormDrawer'
@@ -710,6 +713,7 @@ export function LeadDetailPage() {
 
         <div className="space-y-4">
           <InterestCard lead={lead} />
+          <PersonOpportunities leadId={lead.id} />
           {data.follow_up && <FollowUpPlanCard leadId={lead.id} plan={data.follow_up} onChanged={() => void queryClient.invalidateQueries({ queryKey: ['lead', id] })} />}
           <JourneySummary leadId={lead.id} />
           <WhyThisLead lead={lead} signals={data.signals ?? []} />
@@ -718,9 +722,11 @@ export function LeadDetailPage() {
           {data.contact && <ContactCard contact={data.contact} />}
           <Engagement lead={lead} />
           <QualificationCard lead={lead} gaps={data.qualification_gaps} />
+          <FormAnswers lead={lead} />
           <ProjectAnswers lead={lead} />
           <JourneyCard lead={lead} />
           <SourceChain lead={lead} />
+          <RegistrationsCard leadId={lead.id} leadName={lead.full_name} leadPhone={lead.phone} />
 
           <DetailCard title={t('leads.contactInfo')}>
             <Row label={t('leads.phone')} value={lead.phone} ltr />

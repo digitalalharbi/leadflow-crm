@@ -118,7 +118,7 @@ class CampaignMetrics
                 'lost' => (int) ($lost[$campaign->id] ?? collect())->sum('total'),
                 'lost_reasons' => ($lost[$campaign->id] ?? collect())->take(3)
                     ->map(fn ($r) => ['key' => $r->reason, 'label' => $r->label, 'count' => (int) $r->total])->all(),
-            ], array_diff_key($c, ['_revenue_minor' => 1]), $this->costs($spendMinor, $c));
+            ], array_diff_key($c, ['_revenue_minor' => 1, '_won_priced' => 1]), $this->costs($spendMinor, $c));
         })->sortByDesc(fn (array $row) => [$row['spend'] ?? 0, $row['leads']])->values()->all();
     }
 
@@ -146,6 +146,7 @@ class CampaignMetrics
         $opportunities = $sum('opportunities');
         $won = $sum('won');
         $revenue = $sum('revenue');
+        $known = fn (string $key) => collect($rows)->contains(fn ($r) => ($r[$key] ?? null) !== null);
 
         return [
             'campaigns' => count($rows),
@@ -160,7 +161,10 @@ class CampaignMetrics
             'opportunities' => $opportunities,
             'appointments' => $sum('appointments'),
             'won' => $won,
-            'revenue' => round($revenue, 2),
+            'revenue' => $known('revenue') ? round($revenue, 2) : null,
+            // The sum of the campaigns whose profit is known: a campaign with no spend or no deal value is not counted as zero.
+            'profit' => $known('profit') ? round($sum('profit'), 2) : null,
+            'won_unpriced' => $sum('won_unpriced'),
             'cpl' => $costable && $leads > 0 ? round($spend / $leads, 2) : null,
             'cpql' => $costable && $qualified > 0 ? round($spend / $qualified, 2) : null,
             'cost_per_interested' => $costable && $interested > 0 ? round($spend / $interested, 2) : null,
@@ -230,7 +234,7 @@ class CampaignMetrics
                         'body' => $ad->creative->body,
                         'thumbnail_url' => $ad->creative->thumbnail_url ?? $ad->creative->media_url,
                     ] : null,
-                ], array_diff_key($crm, ['_revenue_minor' => 1]), $this->costs($spend, $crm));
+                ], array_diff_key($crm, ['_revenue_minor' => 1, '_won_priced' => 1]), $this->costs($spend, $crm));
             })
             ->sortByDesc('qualified')->values()->all();
 
@@ -366,9 +370,10 @@ class CampaignMetrics
                  count(*) filter (where status = '%3\$s') as won,
                  count(*) filter (where (%4\$s) in ('cold', 'new')) as cold,
                  count(*) filter (where (%4\$s) in ('hot', 'priority')) as hot,
-                 coalesce(sum(deal_value_minor) filter (where status = '%3\$s'), 0) as revenue_minor",
+                 %11\$s",
                 $invalid, $replied, $won, LeadClassification::sql('leads'),
                 $stage['qualified'], $stage['interested'], $stage['visit'], $stage['reservation'], $stage['booked'], $stage['opportunity'],
+                DealRevenue::select(),
             ));
     }
 
@@ -389,6 +394,7 @@ class CampaignMetrics
             'hot' => (int) $row->hot,
             'revenue' => round(((int) $row->revenue_minor) / 100, 2),
             '_revenue_minor' => (int) $row->revenue_minor,
+            '_won_priced' => (int) $row->won_priced,
         ];
     }
 
@@ -401,7 +407,7 @@ class CampaignMetrics
 
     private function emptyCrm(): array
     {
-        return ['leads' => 0, 'valid' => 0, 'engaged' => 0, 'qualified' => 0, 'interested' => 0, 'visits' => 0, 'reservations' => 0, 'appointments' => 0, 'opportunities' => 0, 'won' => 0, 'cold' => 0, 'hot' => 0, 'revenue' => 0.0, '_revenue_minor' => 0];
+        return ['leads' => 0, 'valid' => 0, 'engaged' => 0, 'qualified' => 0, 'interested' => 0, 'visits' => 0, 'reservations' => 0, 'appointments' => 0, 'opportunities' => 0, 'won' => 0, 'cold' => 0, 'hot' => 0, 'revenue' => 0.0, '_revenue_minor' => 0, '_won_priced' => 0];
     }
 
     /** @return array<string, array{minor:int, currency:?string, mixed_currency:bool}> keyed "platform|name" */
@@ -435,8 +441,14 @@ class CampaignMetrics
         $per = fn (int $divisor) => $spendMinor !== null && $spendMinor > 0 && $divisor > 0 ? round($spendMinor / $divisor / 100, 2) : null;
         $share = fn (int $part) => $crm['leads'] > 0 ? round($part / $crm['leads'] * 100, 1) : null;
 
+        $deals = DealRevenue::figures($crm['leads'], $crm['won'], $crm['_won_priced'], $crm['_revenue_minor'], $spendMinor);
+
         return [
             'spend' => $spendMinor !== null ? round($spendMinor / 100, 2) : null,
+            // The recorded deal values of the won leads, absent when those leads carry none; profit is revenue minus this spend.
+            'revenue' => $deals['revenue'],
+            'profit' => $deals['profit'],
+            'won_unpriced' => $deals['won_unpriced'],
             'cpl' => $per($crm['leads']),
             // Null, not the whole spend, when nothing qualified: the cost of
             // nothing is the finding itself, and the leads column says so.

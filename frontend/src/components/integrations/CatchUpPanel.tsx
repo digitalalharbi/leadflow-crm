@@ -14,6 +14,7 @@ const STATUS_TONE: Record<Catchup['status'], string> = {
   done: 'var(--color-success)',
   failed: 'var(--color-danger)',
   stalled: 'var(--color-warning)',
+  unreconciled: 'var(--color-warning)',
 }
 
 /**

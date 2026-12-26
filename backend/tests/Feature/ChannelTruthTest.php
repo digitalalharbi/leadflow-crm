@@ -357,4 +357,26 @@ class ChannelTruthTest extends TestCase
         $other = collect($this->actingAs($this->b['admin'])->getJson('/api/v1/integrations/hub')->assertOk()->json('data.channels'))->firstWhere('key', 'email');
         $this->assertNull($other['recommended'] ?? null);
     }
+
+    public function test_a_later_success_clears_the_stop_and_the_failing_status_but_the_counter_stays_as_its_own_alert(): void
+    {
+        $lead = $this->lead($this->a);
+        $this->send($this->a, $lead, 'fail', at: now()->subMinutes(10));
+        $this->send($this->a, $lead, 'fail', at: now()->subMinutes(9));
+        $this->assertSame('failing', $this->card($this->a, 'email')['status']);
+
+        $this->send($this->a, $lead, 'ok', at: now()->subMinutes(2));
+        $card = $this->card($this->a, 'email');
+
+        // The owner's rule: the channel reads healthy once a send goes through, and the two old refusals stay counted and listed.
+        $this->assertNotSame('failing', $card['status']);
+        $this->assertNull($card['send_down']);
+        $this->assertNull($card['recommended']);
+        $this->assertSame(2, $card['failed']);
+        $this->assertCount(2, $this->actingAs($this->a['admin'])->getJson('/api/v1/integrations/hub/failures?channel=email')->json('data.failures'));
+
+        // A new refusal after the success counts again.
+        $this->send($this->a, $lead, 'fail', at: now()->subMinute());
+        $this->assertSame(3, $this->card($this->a, 'email')['failed']);
+    }
 }

@@ -36,6 +36,17 @@ export interface LeadFilters {
   campaign_name?: string
   /** The leads one tracking link claimed first (its public id), the list behind a link's number. */
   tracking_link?: string[]
+  /** The list behind a source's number: leads with a registration from this channel, new (received) or returning (duplicates), in the last N days. */
+  source_channel?: string
+  source_kind?: 'received' | 'duplicates'
+  source_days?: number
+  /** The leads linked to one synced campaign or ad (their uuids): the list behind a campaign's or an ad's number on the marketing screens. */
+  /** The platform's own ids, as a lead carries them: the list behind one step of its ad chain. */
+  campaign_id?: string
+  adset_id?: string
+  ad_id?: string
+  campaign_ref?: string[]
+  ad_ref?: string[]
   /** Any link claimed them first ('1') or none did ('0'). */
   touched?: '0' | '1'
   touch_channel?: string
@@ -276,6 +287,18 @@ export function bulkLeadsByFilter(payload: BulkPayload & { filters: Record<strin
   return apiPost<{ operation: BulkOperation }>('/leads/bulk', { ...payload, select: 'filter' })
 }
 
+export interface BulkPreview {
+  requested: number
+  would_change: number
+  /** Why the rest would be left alone: unchanged, forbidden, not_found. */
+  would_skip: Record<string, number>
+}
+
+/** What a bulk action would do, counted by the server's own rules; nothing is changed. */
+export function previewBulk(payload: BulkPayload & ({ ids: string[] } | { filters: Record<string, unknown>; select: 'filter' })) {
+  return apiPost<BulkPreview>('/leads/bulk', { ...payload, dry_run: true })
+}
+
 export function fetchBulkOperation(id: string) {
   return apiGet<{ operation: BulkOperation }>(`/leads/bulk/${id}`)
 }
@@ -396,6 +419,31 @@ export function fetchSameNumber(leadId: string) {
   return apiGet<SameNumber>(`/leads/${leadId}/same-number`)
 }
 
+/** The same person's leads in other projects: each its own opportunity, never merged. */
+export interface PersonOpportunity { id: string; project: string | null; project_id: string | null; status: LeadStatus | null; created_at: string | null }
+
+export function fetchPersonOpportunities(leadId: string) {
+  return apiGet<{ opportunities: PersonOpportunity[] }>(`/leads/${leadId}/opportunities`).then((d) => d.opportunities)
+}
+
 export function mergeLead(leadId: string, duplicateId: string) {
   return apiPost<{ lead: Lead; moved: Record<string, number> }>(`/leads/${leadId}/merge`, { duplicate_id: duplicateId })
+}
+
+export interface LeadRegistration {
+  provider: string | null
+  form: string | null
+  campaign: string | null
+  adset: string | null
+  ad: string | null
+  received_at: string | null
+  was_duplicate: boolean
+  /** The name and number as this registration wrote them; absent when the form did not ask. */
+  written_as?: { name?: string; phone?: string }
+  answers: { field: string; value: string }[]
+}
+
+/** Every time this person registered, each with its own form, campaign, ad and answers; never merged into one. Newest first. */
+export function fetchLeadRegistrations(id: string) {
+  return apiGet<{ registrations: LeadRegistration[] }>(`/leads/${id}/source-answers`).then((r) => r.registrations)
 }

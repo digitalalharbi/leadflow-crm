@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\AccountAccessController;
 use App\Http\Controllers\Api\V1\AccountSecurityController;
 use App\Http\Controllers\Api\V1\ActionProposalController;
 use App\Http\Controllers\Api\V1\AdConnectionController;
+use App\Http\Controllers\Api\V1\AdHierarchyController;
 use App\Http\Controllers\Api\V1\AdOAuthController;
 use App\Http\Controllers\Api\V1\AgentController;
 use App\Http\Controllers\Api\V1\AgentMemoryController;
@@ -653,6 +654,7 @@ Route::prefix('v1')->group(function () {
                 ->parameters(['projects' => 'uuid']);
 
             // Tracking links, and who gets the credit for the leads they bring.
+            Route::get('/tracking/entry', [TrackingLinkController::class, 'entry']);
             Route::get('/tracking/centre', [TrackingLinkController::class, 'centre']);
             Route::get('/tracking/links', [TrackingLinkController::class, 'index']);
             Route::post('/tracking/links', [TrackingLinkController::class, 'store']);
@@ -879,6 +881,8 @@ Route::prefix('v1')->group(function () {
             Route::get('/agents/ai', [AgentController::class, 'ai']);
             Route::delete('/agents/ai', [AgentController::class, 'forgetKey']);
             Route::get('/creatives', [CreativeController::class, 'index']);
+            Route::get('/ad-hierarchy', [AdHierarchyController::class, 'index']);
+            Route::get('/leads/{uuid}/ad-chain', [AdHierarchyController::class, 'chain'])->whereUuid('uuid');
             Route::get('/creatives/{uuid}/drafts', [CreativeController::class, 'drafts'])->whereUuid('uuid');
             Route::post('/creatives/{uuid}/drafts', [CreativeController::class, 'store'])->whereUuid('uuid');
             Route::post('/creatives/{uuid}/generate', [CreativeController::class, 'generate'])->whereUuid('uuid')->middleware('throttle:20,1');
@@ -928,6 +932,8 @@ Route::prefix('v1')->group(function () {
             Route::get('/integrations/hub/coverage', [IntegrationHubController::class, 'coverage']);
             Route::get('/integrations/hub/questions', [IntegrationHubController::class, 'questions']);
             Route::get('/integrations/unmapped-forms', [IntegrationHubController::class, 'unmappedForms']);
+            Route::get('/integrations/hub/dead-letters', [IntegrationHubController::class, 'deadLetters']);
+            Route::post('/integrations/hub/dead-letters/retry', [IntegrationHubController::class, 'retryDeadLetters'])->middleware('throttle:20,1');
             Route::post('/integrations/hub/retry', [IntegrationHubController::class, 'retry'])->middleware('throttle:20,1');
             Route::post('/integrations/sync', [IntegrationController::class, 'syncAll']);
             Route::get('/integrations/sync-health', [IntegrationController::class, 'syncHealth']);

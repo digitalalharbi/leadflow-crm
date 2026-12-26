@@ -114,6 +114,12 @@ class HideRestrictedFields
             $value['detail'] = null;
         }
 
+        // A journey entry from the activity log carries free text even under a marketing kind: a lost note is a 'stage'.
+        if ($marketing && isset($value['kind'], $value['detail'], $value['type']) && ! in_array($value['type'], self::MARKETING_ACTIVITIES, true)
+            && ! ($value['type'] === 'won' && Str::endsWith($value['detail'], ' ر.س'))) {
+            $value['detail'] = null;
+        }
+
         // The lead page's own activity list carries the same words under other keys.
         if ($marketing && isset($value['type']) && array_key_exists('description', $value) && array_key_exists('meta', $value)
             && ! in_array($value['type'], self::MARKETING_ACTIVITIES, true)) {

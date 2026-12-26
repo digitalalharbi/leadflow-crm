@@ -11,7 +11,7 @@ import { StatusPill, type StatusKey } from '@/components/visual'
 import { approveProposal, editProposal, rejectProposal, type Proposal } from '@/features/proposals'
 import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
-import { formatMoneyCompact, formatRelative } from '@/lib/format'
+import { formatMoneyCompact, formatNumber, formatRelative } from '@/lib/format'
 
 const ACTION_ICON: Record<string, LucideIcon> = {
   pause: CirclePause,
@@ -100,6 +100,14 @@ export function ProposalCard({ proposal: initial, currency }: { proposal: Propos
         whatIcon={Bot}
         decision={
           <span className="flex min-w-0 flex-col gap-1">
+            {p.effect && (
+              <span className="flex min-w-0 flex-wrap items-center gap-1" data-testid="proposal-effect">
+                <span className="rounded-full bg-[var(--color-chrome-fill)] px-2 py-0.5 text-[0.8125rem] font-semibold" dir="ltr">{formatNumber(p.effect.customers_tied, i18n.language)} {t('proposalEffect.customers')}</span>
+                {p.effect.change_pct !== null && <span className="rounded-full bg-[var(--color-chrome-fill)] px-2 py-0.5 text-[0.8125rem] font-semibold" dir="ltr" data-testid="proposal-effect-pct">{p.effect.change_pct > 0 ? '+' : ''}{formatNumber(p.effect.change_pct, i18n.language)}%</span>}
+                {p.effect.status_to && <span className="rounded-full bg-[var(--color-chrome-fill)] px-2 py-0.5 text-[0.8125rem] font-semibold">{t(`proposalEffect.status.${p.effect.status_to}`)}</span>}
+                <span className="rounded-full bg-[var(--color-chrome-fill)] px-2 py-0.5 text-[0.8125rem] font-semibold">{t('proposalEffect.waits')}</span>
+              </span>
+            )}
             {p.expected_impact ? <span dir="auto">↗ {p.expected_impact}</span> : p.policy.blocks.length === 0 && !p.error ? '—' : null}
             {p.policy.blocks.length > 0 && (
               <ul className="space-y-1" data-testid="proposal-blocks">

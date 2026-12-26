@@ -11,6 +11,8 @@ export interface Proposal {
   payload: Record<string, unknown>
   reason: string
   expected_impact: string | null
+  /** What approving would change, worked out by the server from the workspace's own rows. */
+  effect?: { kind: string; spends: boolean; customers_tied: number; from: number | null; to: number | null; change_pct: number | null; status_from: string | null; status_to: string | null }
   proposed_by: 'agent' | 'user'
   agent: string | null
   proposer: string | null

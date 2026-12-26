@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Domain\Access\RoutePermission;
 use App\Enums\Role;
+use App\Models\Anomaly;
 use App\Models\Lead;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -67,5 +68,23 @@ class RecommendationImpactTest extends TestCase
         $rep = $this->makeUser($a['tenant'], Role::Sales);
         $this->actingAs($rep)->getJson('/api/v1/recommended-actions/impact')->assertForbidden();
         $this->assertSame('analytics.view', RoutePermission::for(Request::create('/api/v1/recommended-actions/impact', 'GET')));
+    }
+
+    public function test_a_recommendation_from_a_finding_carries_its_evidence_and_another_workspace_gets_nothing(): void
+    {
+        $a = $this->provisionTenant('Why A');
+        $b = $this->provisionTenant('Why B');
+        $finding = $this->asTenant($a['tenant'], fn () => Anomaly::create([
+            'kind' => 'assignment_delay', 'subject' => '', 'detected_on' => now()->toDateString(), 'severity' => 'warning', 'observed' => 4, 'expected' => 0,
+            'context' => ['frame' => ['confidence' => 'medium', 'period' => ['from' => '2026-12-01', 'to' => '2026-12-14'], 'evidence' => ['observed' => 4, 'expected' => 0, 'sample' => 4], 'link' => '/leads?assigned_to=unassigned']],
+        ]));
+
+        $mine = $this->actingAs($a['admin'])->postJson('/api/v1/recommended-actions', ['signal_kind' => 'anomaly', 'signal_ref' => $finding->uuid, 'reason' => 'سبب', 'action' => 'assign_leads', 'metric' => 'unassigned'])->assertCreated()->json('data.action.why');
+        $this->assertSame('assignment_delay', $mine['source']);
+        $this->assertSame('medium', $mine['confidence']);
+        $this->assertSame(4, $mine['evidence']['observed']);
+
+        $theirs = $this->actingAs($b['admin'])->postJson('/api/v1/recommended-actions', ['signal_kind' => 'anomaly', 'signal_ref' => $finding->uuid, 'reason' => 'سبب', 'action' => 'assign_leads', 'metric' => 'unassigned'])->assertCreated()->json('data.action.why');
+        $this->assertNull($theirs, "workspace A's finding is not visible to B");
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Access\Permissions;
+use App\Domain\Insights\RecommendationEvidence;
 use App\Domain\Insights\RecommendationImpact;
 use App\Domain\Insights\RecommendedActions;
 use App\Http\Controllers\Controller;
@@ -37,6 +38,7 @@ class RecommendedActionController extends Controller
             'id' => $a->uuid, 'signal_kind' => $a->signal_kind, 'signal_ref' => $a->signal_ref, 'reason' => $a->reason, 'action' => $a->action,
             'sensitive' => $a->sensitive, 'owner_role' => $a->owner_role, 'owner_user_id' => $a->owner_user_id, 'project_id' => $a->project_id, 'scope_kind' => $a->scope_kind, 'scope_ref' => $a->scope_ref, 'status' => $a->status, 'metric' => $a->metric,
             'baseline' => $a->baseline, 'after' => $a->after, 'improved' => RecommendedActions::improved($a), 'measured_at' => $a->measured_at?->toIso8601String(), 'created_at' => $a->created_at?->toIso8601String(),
+            'why' => app(RecommendationEvidence::class)->for($a),
         ];
     }
 

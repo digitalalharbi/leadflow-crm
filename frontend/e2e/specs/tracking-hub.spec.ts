@@ -95,6 +95,16 @@ test.describe('Tracking hub', () => {
     await expect(page.getByTestId('analytics-health')).toBeVisible()
     await page.keyboard.press('Escape')
 
+    // 6 — the same lead is credited on the attribution tab (a row opens its sheet) and is in the leads list.
+    await page.getByTestId('tracking-tabs').getByRole('tab', { name: 'الإسناد' }).click()
+    const attribution = page.getByTestId('attribution-panel')
+    await expect(attribution.getByTestId('attribution-ranking')).toBeVisible()
+    await attribution.getByTestId('attribution-ranking').locator('li button').first().click()
+    await expect(page.getByTestId('attribution-detail-body')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await page.goto('/leads')
+    await expect(page.getByText('سلطان المتابع').first()).toBeVisible()
+
     await page.goto('/projects')
     await page.getByText(ALPHA.projects[0]).first().click()
     await page.getByRole('tab', { name: 'الاستقطاب' }).click()

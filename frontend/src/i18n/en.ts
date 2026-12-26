@@ -4009,7 +4009,7 @@ export default {
     partner: 'Partner',
     placement: 'Printed on',
     placements: { project: 'Project', property: 'Unit', event: 'Event', billboard: 'Billboard', rep: 'Rep', broker: 'Broker', other: 'Other' },
-    stat: { clicks: 'Clicks', visitors: 'Visitors', leads: 'Leads', won: 'Won', revenue: 'Revenue' },
+    stat: { clicks: 'Clicks', visitors: 'Visitors', leads: 'Leads', won: 'Won', interested: 'Interested', visits: 'Visits', reservations: 'Reservations', revenue: 'Revenue' },
     channels: { meta: 'Meta', tiktok: 'TikTok', snapchat: 'Snapchat', google: 'Google', x: 'X', linkedin: 'LinkedIn', whatsapp: 'WhatsApp', landing_page: 'Landing page', portal: 'Property portal', email: 'Email', sms: 'SMS', influencer: 'Influencer', broker: 'Broker', qr: 'QR', other: 'Other' },
     event: { visit: 'Visit', click: 'Click', form_start: 'Form started', form_submit: 'Form sent', whatsapp_click: 'WhatsApp tap', call_click: 'Call tap', brochure_open: 'Brochure opened', project_view: 'Project viewed', property_view: 'Unit viewed', appointment_request: 'Visit requested', site_visit: 'Visited the site', reservation: 'Reservation', won: 'Won' },
     filter: { project: 'All projects', campaign: 'All campaigns', platform: 'All platforms', ad: 'All ads', creative: 'All creatives', partner: 'All partners', rep: 'All reps', clear_one: 'Clear 1 filter', clear_other: 'Clear {{count}} filters' },

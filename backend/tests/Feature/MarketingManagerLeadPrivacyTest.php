@@ -50,6 +50,7 @@ class MarketingManagerLeadPrivacyTest extends TestCase
             CustomFieldValue::create(['custom_field_id' => $field->id, 'lead_id' => $lead->id, 'value' => 'PRIVATE-CUSTOM']);
 
             LeadActivity::create(['lead_id' => $lead->id, 'type' => ActivityType::Called, 'description' => 'PRIVATE-CALL '.self::EMAIL]);
+            LeadActivity::create(['lead_id' => $lead->id, 'type' => ActivityType::Lost, 'description' => 'PRIVATE-LOST reason']);
             LeadActivity::create(['lead_id' => $lead->id, 'type' => ActivityType::Updated, 'description' => 'reach on +966 55 123 9876 or '.self::EMAIL]);
 
             return $lead;

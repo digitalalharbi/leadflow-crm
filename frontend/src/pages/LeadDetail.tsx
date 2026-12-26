@@ -50,6 +50,7 @@ import { SlaRing } from '@/components/leads/SlaRing'
 import { AppointmentDialog } from '@/components/lead/AppointmentDialog'
 import { LeadBrief } from '@/components/lead/LeadBrief'
 import { LeadWorkspaceCard } from '@/components/lead/LeadWorkspaceCard'
+import { RegistrationsCard } from '@/components/lead/RegistrationsCard'
 import { SourceChain } from '@/components/lead/SidePanels'
 import { AutomationStatus, Engagement, WhyThisLead } from '@/components/lead/WorkspaceSide'
 import { LeadFormDrawer } from '@/components/leads/LeadFormDrawer'
@@ -723,6 +724,7 @@ export function LeadDetailPage() {
           <ProjectAnswers lead={lead} />
           <JourneyCard lead={lead} />
           <SourceChain lead={lead} />
+          <RegistrationsCard leadId={lead.id} leadName={lead.full_name} leadPhone={lead.phone} />
 
           <DetailCard title={t('leads.contactInfo')}>
             <Row label={t('leads.phone')} value={lead.phone} ltr />

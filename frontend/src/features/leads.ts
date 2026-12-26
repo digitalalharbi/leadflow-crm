@@ -47,6 +47,8 @@ export interface LeadFilters {
   ad_id?: string
   campaign_ref?: string[]
   ad_ref?: string[]
+  /** One branch of the ad hierarchy by the platform's own ids: source and the steps below it (an id, or `none` for no such step). The list behind a hierarchy number. */
+  hier?: Record<string, string>
   /** Any link claimed them first ('1') or none did ('0'). */
   touched?: '0' | '1'
   touch_channel?: string

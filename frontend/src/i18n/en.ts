@@ -4801,6 +4801,15 @@ export default {
     sizes: { sticker: 'Sticker', flyer: 'Flyer', poster: 'Poster' },
     sizeHint: { sticker: 'A6 · on a door or a desk', flyer: 'A5 · at events', poster: 'A4 · on a wall' },
   },
+  sourceLevel: {
+    title: 'Sources',
+    open: 'Open the leads',
+    registrations: 'Registrations',
+    kind: { ad: 'Ad', form: 'Form', sheet: 'Sheet', webhook: 'Webhook', chat: 'Chat', import: 'Import', manual: 'Manual', other: 'Other', unknown: 'Unknown' },
+    step: { campaign: 'Campaign', ad_set: 'Ad set', ad: 'Ad', form: 'Form' },
+    avail: { yes: 'Provides it', partial: 'Sometimes', no: 'Never provides it', unknown: 'Unknown' },
+  },
+
   campaignOps: {
     tab: 'Operations', all: 'All', none: 'No campaigns match', anyStatus: 'Any status', status: 'Status',
     statusName: { active: 'Active', paused: 'Paused', ended: 'Ended' },

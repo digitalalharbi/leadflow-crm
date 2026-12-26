@@ -118,6 +118,15 @@ export function LeadsPage() {
       campaign_id: searchParams.get('campaign_id') ?? undefined,
       adset_id: searchParams.get('adset_id') ?? undefined,
       ad_id: searchParams.get('ad_id') ?? undefined,
+      // `?hier[source]=meta&hier[campaign]=C1`: only the steps the server knows, each one value.
+      hier: (() => {
+        const out: Record<string, string> = {}
+        for (const [k, v] of searchParams.entries()) {
+          const m = /^hier\[(source|account|campaign|ad_set|ad|content|form)\]$/.exec(k)
+          if (m && v !== '') out[m[1]] = v
+        }
+        return Object.keys(out).length > 0 ? out : undefined
+      })(),
       campaign_ref: multi('campaign_ref'),
       ad_ref: multi('ad_ref'),
       touched: ['0', '1'].includes(searchParams.get('touched') ?? '') ? (searchParams.get('touched') as '0' | '1') : undefined,
@@ -170,6 +179,7 @@ export function LeadsPage() {
     Boolean(filters.tracking_link?.length) ||
     Boolean(filters.source_channel) ||
     Boolean(filters.campaign_id || filters.adset_id || filters.ad_id) ||
+    Boolean(filters.hier) ||
     Boolean(filters.campaign_ref?.length) ||
     Boolean(filters.ad_ref?.length) ||
     Boolean(filters.touched) ||

@@ -5145,6 +5145,15 @@ export default {
     sizes: { sticker: 'ملصق', flyer: 'نشرة', poster: 'لوحة' },
     sizeHint: { sticker: 'A6 · على باب أو طاولة', flyer: 'A5 · في الفعاليات', poster: 'A4 · على الجدار' },
   },
+  sourceLevel: {
+    title: 'المصادر',
+    open: 'افتح العملاء',
+    registrations: 'التسجيلات',
+    kind: { ad: 'إعلان', form: 'نموذج', sheet: 'شيت', webhook: 'ويب هوك', chat: 'محادثة', import: 'استيراد', manual: 'يدوي', other: 'أخرى', unknown: 'غير معروف' },
+    step: { campaign: 'حملة', ad_set: 'مجموعة', ad: 'إعلان', form: 'نموذج' },
+    avail: { yes: 'يوفّرها', partial: 'أحيانًا', no: 'لا يوفّرها', unknown: 'غير معروف' },
+  },
+
   campaignOps: {
     tab: 'التشغيل', all: 'الكل', none: 'لا حملات بهذه الشروط', anyStatus: 'كل الحالات', status: 'الحالة',
     statusName: { active: 'نشطة', paused: 'موقوفة', ended: 'منتهية' },

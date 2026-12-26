@@ -18,6 +18,7 @@ import { OptionChips } from '@/components/boards/FilterChips'
 import { RankedRingBoard } from '@/components/boards/RankedRingBoard'
 import { CampaignCard } from '@/components/campaigns/CampaignCard'
 import { OperationsPanel } from '@/components/campaigns/OperationsPanel'
+import { SourceLevelBoard } from '@/components/sources/SourceLevelBoard'
 import { RevenuePanel } from '@/components/campaigns/RevenuePanel'
 import { ProposalInbox } from '@/components/campaigns/ProposalInbox'
 import { AgentsPanel } from '@/components/campaigns/AgentsPanel'
@@ -177,7 +178,10 @@ export function CampaignsPage() {
           </CardBody>
         </Card>
       ) : (
-        <Overview data={data} money={money} />
+        <div className="space-y-3">
+          <SourceLevelBoard range={{ date_from: new Date(Date.now() - (days - 1) * 86_400_000).toISOString().slice(0, 10), date_to: new Date().toISOString().slice(0, 10) }} />
+          <Overview data={data} money={money} />
+        </div>
       )}
 
       <ClientRulesDrawer open={rulesOpen} onClose={() => setRulesOpen(false)} currency={currency} />

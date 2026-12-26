@@ -28,8 +28,11 @@ class XLeadProvider extends AbstractLeadProvider
 {
     private const BASE = 'https://ads-api.x.com/12';
 
-    /** First read of a form reaches this far back. */
+    /** First read of a form reaches this far back, and no export job ever covers more than one window of this length. */
     private const FIRST_WINDOW_DAYS = 30;
+
+    /** Furthest back a history start may be asked for (the same limit a catch-up has). */
+    private const MAX_HISTORY_DAYS = 730;
 
     private const DONE = ['completed', 'complete', 'success', 'succeeded', 'done', 'finished'];
 
@@ -79,19 +82,34 @@ class XLeadProvider extends AbstractLeadProvider
                 continue;
             }
 
-            $start = (int) ($cursor[$form] ?? $now - self::FIRST_WINDOW_DAYS * 86400);
+            // `x_history_from` asks for older leads than the first 30 days: read forward in 30-day windows, one job per
+            // round, each starting where the last ended, so nothing is read twice and no single job is enormous.
+            $start = (int) ($cursor[$form] ?? $this->historyStart($integration, $now) ?? $now - self::FIRST_WINDOW_DAYS * 86400);
+            $end = min($now, $start + self::FIRST_WINDOW_DAYS * 86400);
             $created = $this->call($integration, 'POST', "/accounts/{$account}/ad-export/api/v1/exports", [
-                'entity_type' => 'leads', 'lead_form_id' => $form, 'start_epoch' => $start, 'end_epoch' => $now, 'response_format' => 'json',
+                'entity_type' => 'leads', 'lead_form_id' => $form, 'start_epoch' => $start, 'end_epoch' => $end, 'response_format' => 'json',
             ]);
 
             if (filled($id = data_get($created, 'data.id', data_get($created, 'id')))) {
-                $pending[$form] = ['id' => (string) $id, 'end' => $now];
+                $pending[$form] = ['id' => (string) $id, 'end' => $end];
             }
         }
 
         $this->remember($integration, $pending, $cursor);
 
         return $rows;
+    }
+
+    /** The history start a workspace asked for, never further back than two years and never in the future. */
+    private function historyStart(Integration $integration, int $now): ?int
+    {
+        $from = data_get($integration->config, 'x_history_from');
+
+        if (! is_string($from) || $from === '' || ($at = strtotime($from)) === false) {
+            return null;
+        }
+
+        return min($now, max($at, $now - self::MAX_HISTORY_DAYS * 86400));
     }
 
     /** @return list<string> */
@@ -143,7 +161,8 @@ class XLeadProvider extends AbstractLeadProvider
     /** Written straight to the row: the integration handed to a pull may be an unsaved copy holding borrowed keys. */
     private function remember(Integration $integration, array $pending, array $cursor): void
     {
-        $config = array_merge((array) $integration->config, ['x_exports' => $pending, 'x_cursor' => $cursor]);
+        // A catch-up hands the pull a copy whose config carries its own date: that is never written to the row.
+        $config = array_merge(array_diff_key((array) $integration->config, ['catchup_from' => 1]), ['x_exports' => $pending, 'x_cursor' => $cursor]);
 
         DB::table('integrations')->where('id', $integration->id)->where('tenant_id', $integration->tenant_id)->update(['config' => json_encode($config)]);
     }

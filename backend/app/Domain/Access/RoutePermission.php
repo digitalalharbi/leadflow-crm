@@ -51,7 +51,9 @@ class RoutePermission
         $path = trim(preg_replace('#^api/v1/#', '', $request->path()), '/');
 
         $reads = ['message-templates', 'message-templates/library', 'message-templates/gallery', 'message-campaigns', 'messaging/sender-domain', 'messaging/delivery',
-            'communications/channels', 'communications/centre', 'communications/funnel'];
+            'communications/channels', 'communications/centre', 'communications/funnel',
+            // Two Settings reads that belong to running messaging (owner decision, 27 Dec): the auto-replies and the mail DNS check.
+            'settings/inbox-auto-replies', 'readiness/email-dns'];
         $previews = ['message-templates/preview', 'message-templates/preview-text', 'message-campaigns/audience'];
 
         $allowed = (($request->isMethod('GET') || $request->isMethod('HEAD')) && (in_array($path, $reads, true) || preg_match('#^message-campaigns/[0-9a-f-]{36}/report$#', $path) === 1))
@@ -76,7 +78,27 @@ class RoutePermission
             return [];
         }
 
+        // The qualification criteria are read by whoever works leads; changing them stays with `settings`.
+        if (($request->isMethod('GET') || $request->isMethod('HEAD')) && $path === 'settings/qualification-rules') {
+            return ['leads.execute'];
+        }
+
         return $allowed ? ['automation.view'] : [];
+    }
+
+    /**
+     * The sales rep is decided by a long-standing policy, not by the table, so the Settings screens are closed to them here:
+     * everything under `settings/` and `readiness/` except reading the qualification criteria they work by.
+     */
+    public static function closedToRep(Request $request): bool
+    {
+        $path = trim(preg_replace('#^api/v1/#', '', $request->path()), '/');
+
+        if (! ($path === 'settings' || str_starts_with($path, 'settings/') || $path === 'readiness' || str_starts_with($path, 'readiness/'))) {
+            return false;
+        }
+
+        return ! ($request->isMethod('GET') && $path === 'settings/qualification-rules');
     }
 
     /** @return string|null "resource.action", or null for a path no area claims; '' for an open one */

@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Domain\Access\AccessResolver;
 use App\Domain\Access\RoutePermission;
+use App\Enums\Role;
 use App\Models\Project;
 use Closure;
 use Illuminate\Http\Request;
@@ -42,6 +43,10 @@ class EnforcePermissions
         $access = AccessResolver::resolve($user, $this->projectId($request));
 
         $refused = $matrix ? ($needs === null || ! $access->has($needs)) : ($needs !== null && in_array($needs, $access->denied, true));
+
+        if (! $refused && ! $matrix && $user->role === Role::Sales && RoutePermission::closedToRep($request)) {
+            $refused = true;
+        }
 
         // The screen's own permission also opens the reads that screen makes (see RoutePermission::alsoGrantedBy).
         if ($refused && $matrix) {

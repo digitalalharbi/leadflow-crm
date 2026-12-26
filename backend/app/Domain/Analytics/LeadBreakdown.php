@@ -43,6 +43,17 @@ final class LeadBreakdown
         return "(case when {$amount} is null then null ".implode(' ', $cases).' end)';
     }
 
+    /** What a rep did to reach the lead, as recorded in the activity log (not what the customer said they prefer). */
+    public const CONTACT_METHODS = ['called', 'whatsapp_sent', 'whatsapp_clicked', 'email_sent'];
+
+    /** The lead's first recorded human contact, as SQL: a key from CONTACT_METHODS, or null when nobody has reached out. */
+    public static function contactMethodSql(): string
+    {
+        $types = "'".implode("','", self::CONTACT_METHODS)."'";
+
+        return "(select a.type from lead_activities a where a.tenant_id = leads.tenant_id and a.lead_id = leads.id and a.user_id is not null and a.type in ({$types}) order by a.created_at asc, a.id asc limit 1)";
+    }
+
     /** Field types that are a choice among fixed values: the only ones whose list filter is an exact match. */
     private const CHOICE_TYPES_EXCLUDED = ['text', 'boolean', 'number', 'date'];
 
@@ -60,7 +71,7 @@ final class LeadBreakdown
         $fields = CustomField::query()->where('is_active', true)->whereNotIn('type', self::CHOICE_TYPES_EXCLUDED)->orderBy('sort_order')->get(['key', 'label']);
 
         return array_merge(
-            array_map(fn (string $c) => ['key' => $c, 'label' => null, 'kind' => 'column'], [...array_keys(self::COLUMNS), 'budget']),
+            array_map(fn (string $c) => ['key' => $c, 'label' => null, 'kind' => 'column'], [...array_keys(self::COLUMNS), 'budget', 'contact_method']),
             $fields->map(fn (CustomField $f) => ['key' => 'cf:'.$f->key, 'label' => $f->label, 'kind' => 'field'])->all(),
         );
     }
@@ -83,7 +94,16 @@ final class LeadBreakdown
     {
         $query = (clone $query)->reorder();
 
-        if ($dimension === 'budget') {
+        if ($dimension === 'contact_method') {
+            // What reps did is for the workspace's own people: a reader outside it is not given it.
+            if ($carry === null) {
+                return null;
+            }
+
+            $method = self::contactMethodSql();
+            $rows = (clone $query)->toBase()->selectRaw("{$method} as value, count(*) as n")->groupBy(DB::raw($method))->orderByDesc('n')->limit(self::LIMIT)->get();
+            $param = 'contact_method[]';
+        } elseif ($dimension === 'budget') {
             $band = self::budgetBandSql();
             $rows = (clone $query)->toBase()->selectRaw("{$band} as value, count(*) as n")->groupBy(DB::raw($band))->orderByDesc('n')->limit(self::LIMIT)->get();
             $param = 'budget_band[]';

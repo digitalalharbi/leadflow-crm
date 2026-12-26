@@ -282,6 +282,12 @@ class LeadQueryBuilder
 
                 return $q->whereRaw(LeadBreakdown::budgetBandSql().' in ('.implode(',', array_fill(0, max(1, count($bands)), '?')).')', $bands ?: ['-']);
             })
+            // What a rep actually did first (from the activity log): the same expression the breakdown counts.
+            ->when($request->filled('contact_method'), function ($q) use ($request) {
+                $methods = array_values(array_intersect(array_map('strval', (array) $request->input('contact_method')), LeadBreakdown::CONTACT_METHODS));
+
+                return $q->whereRaw(LeadBreakdown::contactMethodSql().' in ('.implode(',', array_fill(0, max(1, count($methods)), '?')).')', $methods ?: ['-']);
+            })
             ->when($request->filled('project_id'), fn ($q) => $q->whereHas('project', fn ($p) => $p->whereIn('uuid', Uuid::onlyValid($request->input('project_id')))))
             ->when($request->filled('assigned_to'), function ($q) use ($request) {
                 $values = (array) $request->input('assigned_to');

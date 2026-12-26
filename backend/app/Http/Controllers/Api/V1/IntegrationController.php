@@ -343,6 +343,7 @@ class IntegrationController extends Controller
                 'url' => url("/api/v1/integrations/webhooks/{$endpoint->key}/leads"),
             ],
             'secret' => $secret,
+            'signing_key' => $endpoint->plainSigningKey,
             'notice' => 'Copy this secret now — it cannot be shown again.',
         ]);
     }
@@ -356,12 +357,14 @@ class IntegrationController extends Controller
 
         $secret = Str::random(48);
         $endpoint->update(['secret_hash' => Hash::make($secret)]);
+        $signing = $endpoint->rotateSigningKey();
 
         $this->audit->log('integration.webhook_secret_rotated', $request->user(), $endpoint);
         app(AccountEmail::class)->securityNotice($request->user(), 'webhook_secret_rotated');
 
         return ApiResponse::success([
             'secret' => $secret,
+            'signing_key' => $signing,
             'notice' => 'Copy this secret now — it cannot be shown again.',
         ]);
     }

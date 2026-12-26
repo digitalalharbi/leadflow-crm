@@ -153,7 +153,7 @@ class AgentBriefingsTest extends TestCase
 
         $other = collect($this->read($this->b, 'lost-risk')['findings'])->firstWhere('metric', 'no_reply_48h');
         $this->assertSame(1, $other['count'], 'workspace B counts only its own');
-        $this->assertSame(0, $this->actingAs($this->b['admin'])->getJson('/api/v1/leads?view=no_reply_48h&campaign_ref=c-2&per_page=1')->json('meta.total'), "A's campaign is not B's list");
+        $this->assertSame(0, $this->actingAs($this->b['admin'])->getJson('/api/v1/leads?view=no_reply_48h&campaign_id=c-2&per_page=1')->json('meta.total'), "A's campaign is not B's list");
     }
 
     public function test_a_scoped_proposal_is_measured_on_its_own_source_and_nowhere_else(): void
@@ -188,7 +188,7 @@ class AgentBriefingsTest extends TestCase
 
         $scoped = collect($brief['ai']['sources'])->where('rule', 'no_reply_48h')->whereNotNull('scope');
         $this->assertTrue($scoped->contains(fn ($s) => $s['scope'] === 'source' && str_contains($s['list'], 'platform[]=snap')));
-        $this->assertTrue($scoped->contains(fn ($s) => $s['scope'] === 'campaign' && $s['list'] === '/leads?view=no_reply_48h&campaign_ref=c-1'));
+        $this->assertTrue($scoped->contains(fn ($s) => $s['scope'] === 'campaign' && $s['list'] === '/leads?view=no_reply_48h&campaign_id=c-1'));
     }
 
     public function test_a_late_first_call_is_said_in_hours_or_days_not_thousands_of_minutes(): void

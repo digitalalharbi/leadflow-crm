@@ -57,3 +57,25 @@ describe('report sections render through the shared boards', () => {
     expect(screen.getByTestId('ranked-total').textContent).toBe('—')
   })
 })
+
+describe('the funnel in a report carries the period before only when the data does', () => {
+  beforeEach(async () => { await i18n.changeLanguage('ar') })
+
+  const funnel = (extra: object) => [
+    { key: 'leads' as const, count: 10, rate: 100, lost: null, ...extra },
+    { key: 'qualified' as const, count: 5, rate: 50, lost: 50, ...extra },
+  ]
+
+  it('draws a change pill per step for a comparing report and none without the earlier figures', () => {
+    const { unmount } = renderWithProviders(<Probe data={{ ...base, funnel: funnel({ previous: 8 }) }}>{(ctx) => <FunnelSection ctx={ctx} />}</Probe>)
+    expect(screen.getAllByTestId('change-pill')).toHaveLength(2)
+    unmount()
+    renderWithProviders(<Probe data={{ ...base, funnel: funnel({}) }}>{(ctx) => <FunnelSection ctx={ctx} />}</Probe>)
+    expect(screen.queryAllByTestId('change-pill')).toHaveLength(0)
+  })
+
+  it('a null earlier figure is a dash, never a fall', () => {
+    renderWithProviders(<Probe data={{ ...base, funnel: funnel({ previous: null }) }}>{(ctx) => <FunnelSection ctx={ctx} />}</Probe>)
+    for (const pill of screen.getAllByTestId('change-pill')) expect(pill.getAttribute('data-kind')).toBe('none')
+  })
+})

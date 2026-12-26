@@ -112,7 +112,7 @@ export function FunnelSection({ ctx }: { ctx: Ctx }) {
   return (
     <Card data-testid="shared-funnel"><CardBody>
       <h2 className="t-card-title mb-3 flex items-center gap-1.5">{t('revenue.funnel')}<FunnelDefinitions steps={data.funnel ?? []} /></h2>
-      <FunnelBoard stages={(data.funnel ?? []).map((s) => ({ key: s.key, href: s.href, label: t(`revenue.step.${s.key}`, { defaultValue: t(`status.${s.key}`) }), count: s.count, cost: s.cost != null ? money(s.cost) : null }))} />
+      <FunnelBoard stages={(data.funnel ?? []).map((s) => ({ key: s.key, href: s.href, label: t(`revenue.step.${s.key}`, { defaultValue: t(`status.${s.key}`) }), count: s.count, cost: s.cost != null ? money(s.cost) : null, ...('previous' in s ? { previous: s.previous } : {}) }))} />
     </CardBody></Card>
   )
 }

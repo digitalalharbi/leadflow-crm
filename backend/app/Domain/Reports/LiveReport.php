@@ -109,7 +109,7 @@ class LiveReport
 
             $out = match ($section) {
                 'kpi_volume', 'kpi_cost', 'kpi_revenue' => $this->kpis($out, $share, $section, $window, $chosen[$section] ?? null),
-                'funnel' => $out + ['funnel' => $this->narrow($this->funnel($share, $window, $money, $audience), $chosen[$section] ?? null, ['key', 'count', 'definition', 'href'])],
+                'funnel' => $out + ['funnel' => $this->narrow($this->funnel($share, $window, $money, $audience), $chosen[$section] ?? null, ['key', 'count', 'definition', 'href', 'previous'])],
                 'interested' => $out + ['interested' => InterestSlaStats::for($this->leads($share, $window))],
                 'qualification' => $out + ['qualification' => $this->qualification($share, $window)],
                 'visits' => $out + ['visits' => $this->visits($share, $window)],
@@ -131,7 +131,7 @@ class LiveReport
                 'sales_breakdown' => $out + ['sales_breakdown' => $this->salesBreakdown($share, $window, $money, $earnings, $chosen[$section] ?? null)],
                 'loss_reasons' => $out + ['loss_reasons' => $this->narrowLosses(SalesIntelligence::lossReasons($this->salesFilters($share, $window)->cohort()), $chosen[$section] ?? null)],
                 'sales_funnel' => $out + ['sales_funnel' => [
-                    'stages' => $this->narrow($this->funnel($share, $window, $money, $audience), $chosen[$section] ?? null, ['key', 'count', 'definition', 'href']),
+                    'stages' => $this->narrow($this->funnel($share, $window, $money, $audience), $chosen[$section] ?? null, ['key', 'count', 'definition', 'href', 'previous']),
                     // Why people were lost travels only when "reasons" is among the chosen figures (or nothing was chosen).
                     'losses' => ($chosen[$section] ?? null) === null || in_array('reasons', $chosen[$section], true)
                         ? SalesIntelligence::lossReasons($this->salesFilters($share, $window)->cohort())
@@ -672,15 +672,19 @@ class LiveReport
         $counts = LeadFunnel::full($this->leads($share, $window));
         $spend = $this->spend($share, $window['from'], $window['to']);
         $previous = null;
+        // The period before is read only when the report compares: with comparison off the response carries no earlier figure at all.
+        $before = $share->compare ? LeadFunnel::full($this->leads($share, $window, true)) : null;
 
-        return collect(LeadFunnel::FULL_STEPS)->map(function (string $step) use ($counts, &$previous, $money, $spend, $audience) {
+        return collect(LeadFunnel::FULL_STEPS)->map(function (string $step) use ($counts, &$previous, $money, $spend, $audience, $before) {
             $count = $counts[$step];
             $row = [
                 'key' => $step === 'visit' ? 'visits' : ($step === 'reservation' ? 'reservations' : $step),
                 'count' => $count,
                 'rate' => $counts['leads'] > 0 ? round($count / $counts['leads'] * 100, 1) : null,
                 'lost' => $previous !== null && $previous > 0 ? round(($previous - $count) / $previous * 100, 1) : null,
-            ] + ($money ? ['cost' => $spend !== null && $count > 0 ? round($spend / $count, 2) : null] : []);
+            ] + ($money ? ['cost' => $spend !== null && $count > 0 ? round($spend / $count, 2) : null] : [])
+                // A period with no leads at all is "nothing to compare" (null, shown as a dash), never a zero.
+                + ($before !== null ? ['previous' => ($before['leads'] ?? 0) > 0 ? (int) $before[$step] : null] : []);
             // The step's definition travels in the report itself (a link has no session to read /kpis with); the list it opens
             // only for the team, because a person with the link cannot open the workspace's leads.
             if ($kpi = KpiRegistry::find($step)) {

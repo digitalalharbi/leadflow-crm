@@ -37,6 +37,14 @@ class LeadOrigins
         END";
     }
 
+    /** Narrow a lead query to some origin classes; an unknown class matches nothing (never trusted into SQL). */
+    public static function apply($query, array $classes)
+    {
+        $classes = array_values(array_intersect(self::CLASSES, array_map('strval', $classes)));
+
+        return $classes === [] ? $query->whereRaw('1 = 0') : $query->whereRaw('('.self::caseSql().') in ('.implode(',', array_fill(0, count($classes), '?')).')', $classes);
+    }
+
     /**
      * @return array{days:int,total:int,classes:array<string,int>,paid:array{leads:int,missing:int,percent:?float},platforms:list<array<string,mixed>>}
      */

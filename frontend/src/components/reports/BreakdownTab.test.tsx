@@ -43,4 +43,11 @@ describe('breakdown rows with a previous period', () => {
     expect(previous[1]).toHaveTextContent('—')
     expect(previous[1]).not.toHaveTextContent('0')
   })
+
+  it('shows a record by its name while the row still opens its list by id', () => {
+    state.data = { ...state.data, dimension: 'owner', rows: [{ value: 'uuid-1', label: 'مندوب المبيعات', count: 3, share: 100, href: '/leads?assigned_to=uuid-1' }] } as typeof state.data
+    render(<MemoryRouter><BreakdownTab filters={{}} /></MemoryRouter>)
+    expect(screen.getByTestId('breakdown-row')).toHaveTextContent('مندوب المبيعات')
+    expect(screen.getByTestId('breakdown-row')).toHaveAttribute('href', '/leads?assigned_to=uuid-1')
+  })
 })

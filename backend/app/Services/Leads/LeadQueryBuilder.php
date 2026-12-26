@@ -270,6 +270,8 @@ class LeadQueryBuilder
             // Not the same as campaign_ref/ad_ref above, which follow the link to a Mohtam campaign row; a lead can carry one and not the other.
             ->when($request->filled('campaign_id'), fn ($q) => $q->where('leads.campaign_id', (string) $request->input('campaign_id')))
             ->when($request->filled('ad_id'), fn ($q) => $q->where('leads.ad_id', (string) $request->input('ad_id')))
+            // The way the customer asked to be reached (a column the lead already has); the breakdown's "contact method" rows open this list.
+            ->when($request->filled('preferred_channel'), fn ($q) => $q->whereIn('leads.preferred_channel', array_map('strval', (array) $request->input('preferred_channel'))))
             ->when($request->filled('project_id'), fn ($q) => $q->whereHas('project', fn ($p) => $p->whereIn('uuid', Uuid::onlyValid($request->input('project_id')))))
             ->when($request->filled('assigned_to'), function ($q) use ($request) {
                 $values = (array) $request->input('assigned_to');

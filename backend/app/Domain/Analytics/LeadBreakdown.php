@@ -20,7 +20,13 @@ use Illuminate\Support\Facades\DB;
 final class LeadBreakdown
 {
     /** The columns a breakdown can be cut by; each is a filter the list already understands. */
-    public const COLUMNS = ['platform' => 'platform[]', 'status' => 'status[]', 'source' => 'source', 'interest_level' => 'interest_level[]', 'temperature' => 'temperature[]'];
+    public const COLUMNS = ['platform' => 'platform[]', 'status' => 'status[]', 'source' => 'source', 'interest_level' => 'interest_level[]', 'temperature' => 'temperature[]', 'preferred_channel' => 'preferred_channel[]'];
+
+    /**
+     * Dimensions whose value is a record of the workspace (a person, an ad) shown by its name, and opened by its uuid. Only the
+     * workspace's own screen gets them: a link a client opens carries counts, never a colleague's name.
+     */
+    public const NAMED = ['owner' => ['table' => 'users', 'on' => 'assigned_to', 'param' => 'assigned_to'], 'ad' => ['table' => 'ads', 'on' => 'ad_ref_id', 'param' => 'ad_ref']];
 
     /** Field types that are a choice among fixed values: the only ones whose list filter is an exact match. */
     private const CHOICE_TYPES_EXCLUDED = ['text', 'boolean', 'number', 'date'];
@@ -40,6 +46,7 @@ final class LeadBreakdown
 
         return array_merge(
             array_map(fn (string $c) => ['key' => $c, 'label' => null, 'kind' => 'column'], array_keys(self::COLUMNS)),
+            array_map(fn (string $c) => ['key' => $c, 'label' => null, 'kind' => 'record'], array_keys(self::NAMED)),
             $fields->map(fn (CustomField $f) => ['key' => 'cf:'.$f->key, 'label' => $f->label, 'kind' => 'field'])->all(),
         );
     }
@@ -66,6 +73,17 @@ final class LeadBreakdown
             $column = 'leads.'.$dimension;
             $rows = (clone $query)->toBase()->selectRaw("{$column} as value, count(*) as n")->groupBy($column)->orderByDesc('n')->limit(self::LIMIT)->get();
             $param = self::COLUMNS[$dimension];
+        } elseif (isset(self::NAMED[$dimension])) {
+            // A reader outside the workspace (no links) never gets a person's or an ad's name.
+            if ($carry === null) {
+                return null;
+            }
+
+            ['table' => $table, 'on' => $on, 'param' => $param] = self::NAMED[$dimension];
+            // The join carries the tenant itself: a query built on toBase() has no global scope to do it.
+            $rows = (clone $query)->toBase()
+                ->leftJoin("{$table} as rec", fn ($j) => $j->on('rec.id', '=', "leads.{$on}")->on('rec.tenant_id', '=', 'leads.tenant_id'))
+                ->selectRaw('rec.uuid as value, max(rec.name) as label, count(*) as n')->groupBy('rec.uuid')->orderByDesc('n')->limit(self::LIMIT)->get();
         } elseif (str_starts_with($dimension, 'cf:')) {
             $field = CustomField::query()->where('is_active', true)->whereNotIn('type', self::CHOICE_TYPES_EXCLUDED)->where('key', substr($dimension, 3))->first();
 
@@ -91,6 +109,7 @@ final class LeadBreakdown
 
                 return [
                     'value' => $value,
+                    'label' => isset($r->label) && $value !== null ? (string) $r->label : null,
                     'count' => (int) $r->n,
                     'share' => $total > 0 ? round($r->n / $total * 100, 1) : null,
                     'href' => $value === null || $carry === null ? null : '/leads?'.http_build_query([$param => $value] + $carry, '', '&', PHP_QUERY_RFC3986),

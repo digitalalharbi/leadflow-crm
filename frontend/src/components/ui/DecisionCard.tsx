@@ -57,7 +57,7 @@ export function DecisionCard({ title, what, why, action, owner, impact, severity
   impact?: DecisionImpact
   severity?: 'critical' | 'high' | 'medium' | 'low'
   compact?: boolean
-  /** One line for the figure and the action, one for the reason: for a list of many decisions on a narrow screen. */
+  /** One line for the figure and the action, one for the reason (and the owner); on a phone the reason line is only a tooltip and the owner is dropped, so a row is one line. */
   dense?: boolean
   testId?: string
   className?: string
@@ -93,7 +93,8 @@ export function DecisionCard({ title, what, why, action, owner, impact, severity
       <article
         data-testid={testId ?? 'decision-card'}
         data-severity={severity}
-        className={cn('flex min-w-0 flex-col gap-0 rounded-[var(--radius-card)] bg-[var(--color-surface)] px-3 py-1.5 shadow-[var(--shadow-card)]', className)}
+        title={typeof why === 'string' ? why : undefined}
+        className={cn('flex min-w-0 flex-col gap-0 rounded-[var(--radius-card)] bg-[var(--color-surface)] px-3 py-1 shadow-[var(--shadow-card)]', className)}
         style={edge ? { boxShadow: `inset 3px 0 0 ${edge}, var(--shadow-card)` } : undefined}
       >
         <header className="flex min-w-0 items-center gap-2">
@@ -102,8 +103,8 @@ export function DecisionCard({ title, what, why, action, owner, impact, severity
           {control}
         </header>
         <p className="flex min-w-0 items-center gap-2 text-[0.8125rem] text-[var(--color-ink-muted)]">
-          {why && <span className="min-w-0 flex-1 truncate" title={typeof why === 'string' ? why : undefined} data-testid={`${testId ?? 'decision'}-why`}>{why}</span>}
-          {owner && <span data-testid={`${testId ?? 'decision'}-owner`} title={t('decisionCard.owner')} className="inline-flex max-w-[45%] shrink-0 items-center gap-1"><UserRound className="size-3.5 shrink-0" aria-hidden /><span className="truncate" title={owner}>{owner}</span></span>}
+          {why && <span className="min-w-0 flex-1 truncate max-sm:hidden" title={typeof why === 'string' ? why : undefined} data-testid={`${testId ?? 'decision'}-why`}>{why}</span>}
+          {owner && <span data-testid={`${testId ?? 'decision'}-owner`} title={t('decisionCard.owner')} className="inline-flex max-w-[45%] shrink-0 items-center gap-1 max-sm:hidden"><UserRound className="size-3.5 shrink-0" aria-hidden /><span className="truncate" title={owner}>{owner}</span></span>}
           {imp && ImpactIcon && impact && (
             <span data-testid={`${testId ?? 'decision'}-impact`} data-status={impact.status} title={t(`decisionCard.impact.${impact.status}`)} className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 font-medium" style={{ background: TONE_TINT[imp.tone], color: TONE_INK[imp.tone] }}>
               <ImpactIcon className="size-3.5 shrink-0" aria-hidden />

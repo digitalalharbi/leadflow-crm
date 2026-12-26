@@ -111,6 +111,9 @@ export function LeadsPage() {
       unassigned: searchParams.get('unassigned') === 'true' || undefined,
       // The list behind a tracking number: the link (or channel, or "no link") and the funnel step it counted.
       tracking_link: multi('tracking_link'),
+      // The list behind a campaign's or an ad's number: the marketing screens count by the lead's link to the synced row.
+      campaign_ref: multi('campaign_ref'),
+      ad_ref: multi('ad_ref'),
       touched: ['0', '1'].includes(searchParams.get('touched') ?? '') ? (searchParams.get('touched') as '0' | '1') : undefined,
       touch_channel: searchParams.get('touch_channel') ?? undefined,
       funnel: ['qualified', 'interested', 'booked', 'visit', 'reservation', 'won'].includes(searchParams.get('funnel') ?? '') ? (searchParams.get('funnel') as string) : undefined,
@@ -159,6 +162,8 @@ export function LeadsPage() {
     Boolean(filters.rule_match) ||
     Boolean(filters.unassigned) ||
     Boolean(filters.tracking_link?.length) ||
+    Boolean(filters.campaign_ref?.length) ||
+    Boolean(filters.ad_ref?.length) ||
     Boolean(filters.touched) ||
     Boolean(filters.touch_channel) ||
     Boolean(filters.funnel) ||

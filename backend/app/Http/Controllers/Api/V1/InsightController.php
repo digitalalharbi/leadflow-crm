@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Access\Permissions;
 use App\Domain\Analytics\KpiRegistry;
 use App\Domain\Analytics\LeadBreakdown;
+use App\Domain\Analytics\LeadPeriods;
 use App\Domain\Analytics\OperationsHome;
 use App\Domain\Analytics\OpsPulse;
 use App\Domain\Insights\InsightEngine;
@@ -37,6 +38,14 @@ class InsightController extends Controller
     public function kpis(Request $request)
     {
         return ApiResponse::success(['kpis' => KpiRegistry::for($request->user())]);
+    }
+
+    /** Leads by arrival day: today, yesterday, 7 days, 30 days, since the first lead; each opens its own list. */
+    public function periods(Request $request, LeadPeriods $periods)
+    {
+        abort_unless(Permissions::has($request->user(), 'analytics.view'), 403);
+
+        return ApiResponse::success($periods->for($request, $request->user()));
     }
 
     /** Any lead dimension cut by its values, inside the list's own filters; every row opens the list it counted. */

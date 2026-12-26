@@ -2812,6 +2812,7 @@ export default {
     title: 'حِمل الفريق', unassigned: 'بلا مسؤول {{count}}', heavy: 'حِمله أعلى من الفريق', fine: 'حِمل عادي', share: '{{n}}% من عملاء الفريق',
     stalled: 'العملاء الراكدون عنده', overdue: 'متابعاته المتأخرة', stalledShort: 'راكد', overdueShort: 'متأخر',
   },
+  leadPeriods: { title: 'العملاء حسب الفترة', today: 'اليوم', yesterday: 'أمس', last7: '٧ أيام', last30: '٣٠ يومًا', since_launch: 'منذ أول عميل' },
   salesPace: {
     title: 'وتيرة الفريق', day: 'اليوم', week: 'هذا الأسبوع', received: 'وصل', attempted: 'حاولنا', reached: 'وصلنا', won: 'كسب',
     ahead: 'قدّام الهدف', behind: 'متأخر عن الهدف', expected: 'المتوقع {{n}}', team: 'فريق', none: 'ما فيه نشاط بعد',

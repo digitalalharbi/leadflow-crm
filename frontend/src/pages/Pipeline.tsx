@@ -32,6 +32,7 @@ import { RecommendedActionList } from '@/components/insights/RecommendedActionLi
 import { CapacityBoard } from '@/components/sales/CapacityBoard'
 import { GoalsCard } from '@/components/sales/GoalsCard'
 import { PaceBoard } from '@/components/sales/PaceBoard'
+import { PeriodStrip } from '@/components/sales/PeriodStrip'
 import { fetchStageDwell, type StageDwellRow } from '@/features/workspace360'
 import { CLASSIFICATION_COLOR } from '@/components/visual/classification'
 
@@ -218,6 +219,7 @@ export function PipelinePage() {
 
       {view === 'board' && (<>
       <GoalsCard />
+      <PeriodStrip />
       <PaceBoard />
 
       <CapacityBoard />

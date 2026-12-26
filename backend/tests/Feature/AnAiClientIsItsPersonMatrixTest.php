@@ -6,6 +6,7 @@ use App\Domain\Api\ApiKeys;
 use App\Enums\LeadStatus;
 use App\Enums\Role;
 use App\Models\ActionProposal;
+use App\Models\AutomationActionLog;
 use App\Models\AutomationRule;
 use App\Models\Campaign;
 use App\Models\Integration;
@@ -168,5 +169,36 @@ class AnAiClientIsItsPersonMatrixTest extends TestCase
 
         $this->assertSame(LeadStatus::New, Lead::withoutGlobalScopes()->findOrFail($theirs->id)->status);
         $this->assertSame(0, ActionProposal::withoutGlobalScopes()->where('campaign_id', $theirCampaign->id)->count());
+    }
+
+    public function test_for_every_role_a_change_and_a_message_proposal_together_stay_in_one_workspace_and_wait(): void
+    {
+        $template = $this->asTenant($this->a['tenant'], fn () => MessageTemplate::create(['name' => 'ترحيب', 'channel' => 'email', 'subject' => 'أهلًا', 'body' => 'أهلًا', 'is_active' => true]));
+        $theirTemplate = $this->asTenant($this->b['tenant'], fn () => MessageTemplate::create(['name' => 'ترحيب ب', 'channel' => 'email', 'subject' => 'أهلًا', 'body' => 'أهلًا', 'is_active' => true]));
+        $theirs = $this->asTenant($this->b['tenant'], fn () => Lead::create(['full_name' => 'عميل ب', 'phone_normalized' => '+9665'.self::uniqueDigits(8), 'status' => LeadStatus::New]));
+        $logs = fn () => AutomationActionLog::withoutGlobalScopes()->count();
+
+        foreach (self::ROLES as $role) {
+            $person = $this->person($role);
+            $key = $this->keyOf($person);
+            $mine = $this->asTenant($this->a['tenant'], fn () => Lead::create(['full_name' => 'عميل أ', 'phone_normalized' => '+9665'.self::uniqueDigits(8), 'status' => LeadStatus::New, 'assigned_to' => $person->id]));
+            $before = $logs();
+
+            $change = $this->tool($key, 'app_change', ['method' => 'POST', 'path' => "leads/{$mine->uuid}/notes", 'body' => ['body' => 'ملاحظة']]);
+            $proposal = $this->tool($key, 'propose_message', ['lead_id' => $mine->uuid, 'channel' => 'email', 'template_id' => $template->uuid]);
+            $this->assertSame(0, LeadMessage::withoutGlobalScopes()->count(), "{$role->value}: something reached a customer");
+
+            if (! $proposal['error'] && is_array($proposal['data']) && ($proposal['data']['waiting_for_approval'] ?? false)) {
+                $this->assertSame($before + 1, $logs(), "{$role->value}: the proposal is one row waiting");
+                $this->assertTrue($this->allowed($change) || $this->actingAs($person)->postJson("/api/v1/leads/{$mine->uuid}/notes", ['body' => 'x'])->getStatusCode() >= 400, "{$role->value}: the AI changed what its person could not");
+            }
+
+            $before = $logs();
+            $this->tool($key, 'propose_message', ['lead_id' => $theirs->uuid, 'channel' => 'email', 'template_id' => $theirTemplate->uuid]);
+            $this->tool($key, 'propose_message', ['lead_id' => $theirs->uuid, 'channel' => 'email', 'template_id' => $template->uuid]);
+            $this->tool($key, 'propose_message', ['lead_id' => $mine->uuid, 'channel' => 'email', 'template_id' => $theirTemplate->uuid]);
+            $this->assertFalse($this->allowed($this->tool($key, 'app_change', ['method' => 'POST', 'path' => "leads/{$theirs->uuid}/notes", 'body' => ['body' => 'x']])), "{$role->value}: wrote on another workspace's lead");
+            $this->assertSame($before, $logs(), "{$role->value}: another workspace's lead or template made a row");
+        }
     }
 }

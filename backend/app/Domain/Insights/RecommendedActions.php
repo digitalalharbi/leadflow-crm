@@ -6,6 +6,8 @@ use App\Domain\Access\Permissions;
 use App\Domain\Leads\LeadCounters;
 use App\Domain\Tracking\PlatformCapabilities;
 use App\Enums\Role;
+use App\Models\Ad;
+use App\Models\Campaign;
 use App\Models\Lead;
 use App\Models\Project;
 use App\Models\RecommendedAction;
@@ -152,10 +154,15 @@ final class RecommendedActions
 
         return LeadCounters::tally(Lead::query()
             ->when($projectId, fn ($q) => $q->where('leads.project_id', $projectId))
-            ->when($column && $scopeRef !== null, fn ($q) => $scopeKind === 'source'
+            ->when($column && $scopeRef !== null, fn ($q) => match ($scopeKind) {
                 // A source is a platform family: snap and snapchat are one source, so every spelling of it is counted.
-                ? $q->whereIn($column, PlatformCapabilities::valuesOf(PlatformCapabilities::sourceOf($scopeRef) ?? $scopeRef) ?: [$scopeRef])
-                : $q->where($column, $scopeRef)), [$metric])[$metric];
+                'source' => $q->whereIn($column, PlatformCapabilities::valuesOf(PlatformCapabilities::sourceOf($scopeRef) ?? $scopeRef) ?: [$scopeRef]),
+                // A campaign or an ad is reached the way the marketing screens reach it (the lead's link to the synced row) and the way
+                // the leads list filters it (the platform's own id on the lead), so the number is never smaller than the list it names.
+                'campaign' => $q->where(fn ($w) => $w->where('leads.campaign_id', $scopeRef)->orWhereIn('leads.campaign_ref_id', Campaign::query()->where('external_id', $scopeRef)->select('id'))),
+                'ad' => $q->where(fn ($w) => $w->where('leads.ad_id', $scopeRef)->orWhereIn('leads.ad_ref_id', Ad::query()->where('external_id', $scopeRef)->select('id'))),
+                default => $q,
+            }), [$metric])[$metric];
     }
 
     private function require(RecommendedAction $a, string $status): void

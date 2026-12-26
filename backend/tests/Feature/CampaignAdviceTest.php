@@ -244,4 +244,28 @@ class CampaignAdviceTest extends TestCase
         $this->assertSame($row['what']['leads'], $list);
         $this->assertSame(15, $list);
     }
+
+    public function test_a_campaign_action_counts_leads_linked_by_the_synced_row_and_by_the_platform_id_once_and_not_another_workspaces(): void
+    {
+        $t = $this->provisionTenant('Both Columns Co');
+        $other = $this->provisionTenant('Else Columns Co');
+        $c = $this->asTenant($t['tenant'], fn () => Campaign::create(['platform' => 'meta', 'external_id' => 'k1', 'name' => 'ك', 'origin' => Campaign::ORIGIN_SYNC, 'status' => 'active']));
+
+        $make = function (array $tenant, array $columns) {
+            $this->asTenant($tenant['tenant'], function () use ($columns) {
+                $l = Lead::create(['full_name' => 'عميل', 'phone_normalized' => '+9665519'.self::uniqueDigits(5), 'status' => 'new', 'platform' => 'meta']);
+                DB::table('leads')->where('id', $l->id)->update(['wrong_fit' => true] + $columns);
+            });
+        };
+        $make($t, ['campaign_ref_id' => $c->id]);                               // linked by the synced row only
+        $make($t, ['campaign_id' => 'k1']);                                     // carries the platform id only
+        $make($t, ['campaign_ref_id' => $c->id, 'campaign_id' => 'k1']);        // both: still one lead
+        $make($other, ['campaign_id' => 'k1']);                                 // another workspace, same reference
+
+        $id = $this->actingAs($t['admin'])->postJson('/api/v1/recommended-actions', [
+            'signal_kind' => 'recommendation', 'signal_ref' => $c->uuid, 'reason' => 'r', 'action' => 'pause_campaign', 'metric' => 'wrong_fit', 'scope_kind' => 'campaign', 'scope_ref' => 'k1',
+        ])->assertCreated()->json('data.action.id');
+
+        $this->actingAs($t['admin'])->postJson("/api/v1/recommended-actions/{$id}/approve")->assertOk()->assertJsonPath('data.action.baseline', 3);
+    }
 }

@@ -318,4 +318,22 @@ class ChannelTruthTest extends TestCase
 
         $this->assertSame([], collect($cards)->filter(fn ($c) => ($c['recommended'] ?? null) !== null || ($c['send_down'] ?? null) !== null)->pluck('key')->all());
     }
+
+    public function test_failures_older_than_the_last_success_do_not_keep_a_working_channel_failing(): void
+    {
+        $lead = $this->lead($this->a);
+        $this->send($this->a, $lead, 'fail', at: now()->subMinutes(10));
+        $this->send($this->a, $lead, 'fail', at: now()->subMinutes(9));
+        $this->assertSame('failing', $this->card($this->a, 'email')['status']);
+
+        $this->send($this->a, $lead, 'ok', at: now()->subMinutes(2));
+        $card = $this->card($this->a, 'email');
+        $this->assertNotSame('failing', $card['status']);
+        $this->assertSame(0, $card['failed']);
+
+        // The two old ones are still listed to retry or dismiss; a new failure after the success counts again.
+        $this->assertGreaterThanOrEqual(2, count($this->actingAs($this->a['admin'])->getJson('/api/v1/integrations/hub/failures?channel=email')->json('data.failures') ?? []));
+        $this->send($this->a, $lead, 'fail', at: now()->subMinute());
+        $this->assertSame(1, $this->card($this->a, 'email')['failed']);
+    }
 }

@@ -66,3 +66,16 @@ App keys (names only, `config/integrations.php`)
 
 Audit retention
 - Nothing prunes `audit_logs`: rows are kept without limit. That is right for a trail, but the table grows with every action. Adding a retention window deletes records, so it is an owner decision, and an archive-then-prune job would need a migration (own PR, with a restore test). Not started.
+
+## Sweeps and fixes since 2026-12-26 (tests written; CI state read from check-runs, not claimed green)
+
+| PR | What it proves or fixes |
+|---|---|
+| #1071 | Scope sweep: every GET route, 7 limited identities (incl. a project-scoped custom role), a second workspace. No out-of-scope lead, project or other-workspace marker found. By design: the unassigned queue in my-day for reps, project names visible. |
+| #1072 | Fix: `/super-admin/*` answered 403 to six specialised roles and 404 to the rest. Now 404 to every workspace role, 401/404 anonymous (38 routes, 9 roles, 2 workspaces). |
+| #1082 | Project-scoped role without contacts exports only its project and no phone/email. Settings writes (qualification rules, settings, security, users, roles, api-keys) are admin-only; other 8 roles get 403. |
+| #1088 | Streamed export keeps project scope in the real kernel order (handle, send, terminate). 24 public routes give identical status and body for a random uuid and another workspace's uuid. Audit rows for role and key changes carry no plain key or password. |
+| #1090 | Fix: GitHub webhook answered differently for a non-uuid key. Now every unknown or malformed key gets the same 401. `public/leads/{uuid}` and sheets ping keep the router 404 for a non-uuid shape: no workspace information is revealed. |
+| #1093 | A per-person module change by the platform owner is on the platform trail (`user.access_changed`) with actor, workspace and only `module`, `permission`, `allowed`; the other workspace has no row. |
+
+Still open: audit retention (owner decision), team goals screen (after #957), `/qualification/rules` internal-roles-only (M5, in #1066).

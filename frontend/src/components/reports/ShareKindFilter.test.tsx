@@ -32,4 +32,18 @@ describe('ShareTab live and saved filter', () => {
     expect(screen.getByTestId('share-live-1')).toBeInTheDocument()
     expect(screen.queryByTestId('share-saved-1')).toBeNull()
   })
+
+  it('shares an active link on WhatsApp with its name and address, opened without a referrer', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    renderWithProviders(<ShareTab />)
+    await waitFor(() => expect(screen.getByTestId('share-live-1')).toBeInTheDocument())
+
+    fireEvent.click(screen.getAllByTestId('share-whatsapp')[0])
+    expect(open).toHaveBeenCalledTimes(1)
+    const [url, target, features] = open.mock.calls[0]
+    expect(String(url)).toMatch(/^https:\/\/wa\.me\/\?text=/)
+    expect(decodeURIComponent(String(url))).toContain('https://x/r/live-1')
+    expect(target).toBe('_blank')
+    expect(features).toBe('noopener,noreferrer')
+  })
 })

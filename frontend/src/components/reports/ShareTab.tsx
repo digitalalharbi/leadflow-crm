@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Archive, ArrowDown, ArrowUp, BarChart3, CalendarClock, Camera, Copy, CopyPlus, Download, FileSpreadsheet, Pause, Pencil, Play, Mail, Eye, EyeOff, GripVertical, KeyRound, Link2, Plus, RefreshCw, ShieldOff, Trash2 } from 'lucide-react'
+import { Archive, ArrowDown, ArrowUp, BarChart3, CalendarClock, Camera, Copy, CopyPlus, Download, FileSpreadsheet, Pause, Pencil, Play, Mail, MessageCircle, Eye, EyeOff, GripVertical, KeyRound, Link2, Plus, RefreshCw, ShieldOff, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Badge, Button, Card, CardBody, CompactList, Drawer, EmptyState, ErrorState, Input, ChoiceSelect, Skeleton } from '@/components/ui'
 import {
@@ -12,6 +12,7 @@ import { AreaTrend } from '@/components/visual'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { emailReport } from '@/features/emailDeliveries'
 import { Modal, Textarea } from '@/components/ui'
+import { ShareWhatsappProposal } from '@/components/reports/ShareWhatsappProposal'
 import { ReportView } from '@/pages/SharedReport'
 import { fetchPartners } from '@/features/partners'
 import { useApiError } from '@/hooks/useApiError'
@@ -45,6 +46,7 @@ export function ShareTab({ startOpen = false }: { startOpen?: boolean }) {
   const [analytics, setAnalytics] = useState<ReportShare | null>(null)
   const [preview, setPreview] = useState<ReportShare | null>(null)
   const [mailing, setMailing] = useState<ReportShare | null>(null)
+  const [proposing, setProposing] = useState<ReportShare | null>(null)
   const [scheduling, setScheduling] = useState<ReportShare | null>(null)
 
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['report-shares'], queryFn: fetchShares })
@@ -77,15 +79,21 @@ export function ShareTab({ startOpen = false }: { startOpen?: boolean }) {
     onError: (caught) => toast(translateError(caught), 'error'),
   })
 
-  if (isError) return <Card><ErrorState onRetry={() => void refetch()} /></Card>
-  if (isLoading || !data) return <Skeleton className="h-48" />
+  // The bar is there from the first paint: the button is the one thing this tab is for, and it only waits (disabled, loading)
+  // for the templates the builder needs. Hiding it until the list arrived made the tab jump and the button vanish on a retry.
+  const bar = (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <Hint text={t('share.intro')} />
+      <Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')} disabled={!data} loading={isLoading} data-testid="new-share">{t('share.new')}</Button>
+    </div>
+  )
+
+  if (isError) return <div className="space-y-3" data-testid="share-tab">{bar}<Card><ErrorState onRetry={() => void refetch()} /></Card></div>
+  if (isLoading || !data) return <div className="space-y-3" data-testid="share-tab">{bar}<Skeleton className="h-48" /></div>
 
   return (
     <div className="space-y-3" data-testid="share-tab">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Hint text={t('share.intro')} />
-        <Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')} data-testid="new-share">{t('share.new')}</Button>
-      </div>
+      {bar}
 
       {data.shares.length === 0 ? (
         <ReportGallery
@@ -140,6 +148,8 @@ export function ShareTab({ startOpen = false }: { startOpen?: boolean }) {
                 <Button size="sm" icon={<Copy className="size-3.5" aria-hidden />} onClick={() => void copy(share.url)} disabled={share.status === 'revoked'} data-testid="share-copy">{t('share.copy')}</Button>
                 <Button size="sm" variant="secondary" onClick={() => setEditing(share)} data-testid="share-edit">{t('share.edit')}</Button>
                 <Button size="sm" variant="outline" icon={<Eye className="size-3.5" aria-hidden />} onClick={() => setPreview(share)} data-testid="share-preview">{t('share.preview')}</Button>
+                {share.status === 'active' && <Button size="sm" variant="outline" icon={<MessageCircle className="size-3.5" aria-hidden />} onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(`${share.name}\n${share.url}`)}`, '_blank', 'noopener,noreferrer')} data-testid="share-whatsapp">{t('share.whatsapp')}</Button>}
+                {share.status === 'active' && <Button size="icon" aria-label={t('share.waProposal.title', { name: share.name })} title={t('share.waProposal.title', { name: share.name })} variant="outline" icon={<MessageCircle className="size-4" aria-hidden />} onClick={() => setProposing(share)} data-testid="share-wa-propose" />}
                 {share.status === 'active' && <Button size="sm" variant="outline" icon={<Mail className="size-3.5" aria-hidden />} onClick={() => setMailing(share)} data-testid="share-email">{t('emailDelivery.send')}</Button>}
                 <Button size="icon" aria-label={t('share.export.csv')} title={t('share.export.csv')} variant="outline" icon={<Download className="size-4" aria-hidden />} onClick={() => download.mutate({ id: share.id, name: share.name, format: 'csv' })} data-testid="share-export-csv"/>
                 <Button size="icon" aria-label={t('share.export.xlsx')} title={t('share.export.xlsx')} variant="outline" icon={<FileSpreadsheet className="size-4" aria-hidden />} onClick={() => download.mutate({ id: share.id, name: share.name, format: 'xlsx' })} data-testid="share-export-xlsx"/>
@@ -165,6 +175,7 @@ export function ShareTab({ startOpen = false }: { startOpen?: boolean }) {
       <ShareAnalyticsDrawer share={analytics} onClose={() => setAnalytics(null)} />
       <SharePreviewDrawer share={preview} onClose={() => setPreview(null)} />
       <ShareEmailDialog share={mailing} onClose={() => setMailing(null)} />
+      <ShareWhatsappProposal share={proposing} onClose={() => setProposing(null)} />
       <ScheduleDialog share={scheduling} onClose={() => setScheduling(null)} onChanged={refresh} />
 
       <ShareBuilder

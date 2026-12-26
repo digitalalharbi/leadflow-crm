@@ -70,10 +70,16 @@ class LeadBulkController extends Controller
             'remove_tags' => ['nullable', 'array', 'max:'.LeadTags::MAX_PER_LEAD],
             'remove_tags.*' => ['string', 'max:'.LeadTags::MAX_LENGTH],
             'confirm' => ['nullable', 'boolean'],
+            // Ask what would happen, change nothing: how many would change and why the rest would not.
+            'dry_run' => ['nullable', 'boolean'],
         ]);
 
         $user = $request->user();
         $action = $data['action'];
+
+        if ($request->boolean('dry_run')) {
+            return $this->preview($request, $data, $byFilter);
+        }
 
         if ($action === 'delete' && ! $request->boolean('confirm')) {
             throw ValidationException::withMessages(['confirm' => ['Deleting leads needs confirmation.']]);
@@ -127,6 +133,49 @@ class LeadBulkController extends Controller
             'done' => count($done),
             'done_ids' => $done,
             'skipped' => $skipped,
+        ]);
+    }
+
+    /** What the action would do to these leads, counted by the same rules as the run and written nowhere. */
+    private function preview(Request $request, array $data, bool $byFilter)
+    {
+        $user = $request->user();
+        $assignee = $data['action'] === 'assign' ? $this->actions->assignee($user, $data['assigned_to'] ?? null) : null;
+
+        if ($byFilter) {
+            $sub = Request::create('/', 'GET', array_intersect_key((array) $data['filters'], array_flip(DataExportController::LEAD_FILTERS)));
+            $sub->setUserResolver(fn () => $user);
+            $query = $this->queries->build($sub, $user)->reorder();
+            $max = (int) config('leads.bulk_filter_max', self::FILTER_MAX);
+
+            if ((clone $query)->count() > $max) {
+                throw ValidationException::withMessages(['filters' => ['Too many leads for one action: narrow the filters to '.$max.' or fewer.']]);
+            }
+
+            $leads = $query->orderBy('leads.id')->limit($max)->get();
+        } else {
+            $leads = Lead::query()->visibleTo($user)->whereIn('uuid', $data['ids'])->get();
+        }
+
+        $would = 0;
+        $skipped = [];
+
+        foreach ($leads as $lead) {
+            $outcome = $this->actions->preview($lead, $data['action'], $data, $assignee, $user);
+            $outcome === BulkLeadActions::DONE ? $would++ : $skipped[$outcome] = ($skipped[$outcome] ?? 0) + 1;
+        }
+
+        $matched = $leads->count();
+
+        if (! $byFilter && count($data['ids']) > $matched) {
+            $skipped['not_found'] = count($data['ids']) - $matched;
+        }
+
+        return ApiResponse::success([
+            'action' => $data['action'],
+            'requested' => $byFilter ? $matched : count($data['ids']),
+            'would_change' => $would,
+            'would_skip' => (object) $skipped,
         ]);
     }
 

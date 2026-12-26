@@ -20,12 +20,15 @@ use App\Domain\Tracking\AttributionReport;
 use App\Domain\Tracking\LinkStats;
 use App\Domain\Tracking\TrackingHealth;
 use App\Enums\QualificationStatus;
+use App\Models\Ad;
 use App\Models\Appointment;
 use App\Models\AutomationActionLog;
 use App\Models\CampaignSpend;
 use App\Models\ConversionExport;
+use App\Models\LandingForm;
 use App\Models\Lead;
 use App\Models\LeadMessage;
+use App\Models\MetricSnapshot;
 use App\Models\ReportShare;
 use App\Models\Reservation;
 use App\Models\TrackingLink;
@@ -145,6 +148,9 @@ class LiveReport
                 )],
                 'real_estate' => $out + ['real_estate' => $this->realEstate($share, $window, $money, $earnings, $chosen[$section] ?? null)],
                 'content' => $out + ['content' => $this->narrow($this->content($share, $window, $money), $chosen[$section] ?? null, ['name', 'platform'])],
+                'ads' => $out + ['ads' => $this->narrow($this->adRows($share, $window, $money), $chosen[$section] ?? null, ['name', 'platform'])],
+                'forms' => $out + ['forms' => $this->narrow($this->formRows($share, $window), $chosen[$section] ?? null, ['name'])],
+                'ad_comparison' => $out + ['ad_comparison' => $this->narrow($this->adComparison($share, $window, $money), ($chosen[$section] ?? null) === null ? null : array_merge($chosen[$section], array_map(fn (string $m) => 'previous_'.$m, $chosen[$section])), ['name', 'platform'])],
                 'site' => $out + ['site' => $this->narrow($this->site($share, $window), $chosen[$section] ?? null, ['name', 'channel'])],
                 'decision_metrics' => $out + ['decision_metrics' => $this->decision($share, $window, $money, $earnings, $chosen[$section] ?? null)],
                 'statement' => $out + ['statement' => $this->statement($share, $window)],
@@ -251,6 +257,111 @@ class LiveReport
         return $rows->take(20)->map(fn (array $r) => array_intersect_key($r, array_flip(array_filter([
             'name', 'platform', 'leads', 'qualified', 'won', 'ctr', 'fatigue', $money ? 'spend' : null, $money ? 'cpql' : null,
         ]))))->values()->all();
+    }
+
+    /**
+     * The ads that brought leads in the window, one row each: how many, how many qualified, how many were won, and (cost on)
+     * what the ad spent. Counted from the report's own leads, so a link cut to one project carries only that project's ads, and
+     * spend is read inside the same project, so an ad account shared across projects never lends one project's spend to another.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function adRows(ReportShare $share, array $window, bool $money, bool $previous = false): array
+    {
+        if ($share->partner_id || $this->ownerOf($share)) {
+            return [];
+        }
+
+        $counts = $this->leads($share, $window, $previous)->whereNotNull('leads.ad_ref_id')
+            ->selectRaw('leads.ad_ref_id as ad_id, '.LeadFunnel::aggregateSelect(['leads', 'qualified', 'won']))
+            ->groupBy('leads.ad_ref_id')->orderByDesc('leads')->limit(30)->toBase()->get();
+
+        if ($counts->isEmpty()) {
+            return [];
+        }
+
+        $ids = $counts->pluck('ad_id')->all();
+        $ads = Ad::query()->whereIn('id', $ids)->with('campaign:id,platform')->get(['id', 'name', 'campaign_id'])->keyBy('id');
+        [$from, $to] = $previous ? [$window['prev_from'], $window['prev_to']] : [$window['from'], $window['to']];
+        $spend = $money
+            ? MetricSnapshot::query()->whereIn('ad_id', $ids)->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+                ->when($share->project_id, fn ($q) => $q->where('project_id', $share->project_id))
+                ->selectRaw('ad_id, sum(spend_minor) as spend')->groupBy('ad_id')->pluck('spend', 'ad_id')
+            : collect();
+
+        return $counts->map(function (object $r) use ($ads, $spend, $money) {
+            $ad = $ads->get($r->ad_id);
+            $platform = $ad?->campaign?->platform;
+            $cost = $spend->get($r->ad_id);
+            $row = [
+                'name' => $ad?->name ?? '—',
+                'platform' => $platform instanceof \BackedEnum ? $platform->value : (string) $platform,
+                'leads' => (int) $r->leads, 'qualified' => (int) $r->qualified, 'won' => (int) $r->won,
+            ];
+
+            if ($money) {
+                $row['spend'] = $cost === null ? null : round(((int) $cost) / 100, 2);
+                $row['cpl'] = $cost !== null && $r->leads > 0 ? round(((int) $cost) / $r->leads / 100, 2) : null;
+            }
+
+            return $row;
+        })->values()->all();
+    }
+
+    /**
+     * The same ads against the period before: each figure with its earlier value beside it, "previous_<figure>". An ad
+     * that had no leads earlier shows an absent earlier value, never a zero.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function adComparison(ReportShare $share, array $window, bool $money): array
+    {
+        $now = $this->adRows($share, $window, $money);
+
+        if ($now === []) {
+            return [];
+        }
+
+        $before = collect($this->adRows($share, $window, $money, true))->keyBy(fn (array $r) => $r['platform'].'|'.$r['name']);
+
+        return array_map(function (array $row) use ($before) {
+            $was = $before->get($row['platform'].'|'.$row['name']);
+            $out = $row;
+
+            foreach (array_diff(array_keys($row), ['name', 'platform']) as $figure) {
+                $out['previous_'.$figure] = $was[$figure] ?? null;
+            }
+
+            return $out;
+        }, $now);
+    }
+
+    /**
+     * The forms that brought leads in the window: leads, qualified, won, from the leads' own form. Counts only, and never what
+     * anybody typed. A report cut to one project carries only that project's forms.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function formRows(ReportShare $share, array $window): array
+    {
+        if ($share->partner_id || $this->ownerOf($share)) {
+            return [];
+        }
+
+        $counts = $this->leads($share, $window)->whereNotNull('leads.landing_form_id')
+            ->selectRaw('leads.landing_form_id as form_id, '.LeadFunnel::aggregateSelect(['leads', 'qualified', 'won']))
+            ->groupBy('leads.landing_form_id')->orderByDesc('leads')->limit(30)->toBase()->get();
+
+        if ($counts->isEmpty()) {
+            return [];
+        }
+
+        $names = LandingForm::query()->whereIn('id', $counts->pluck('form_id')->all())->pluck('name', 'id');
+
+        return $counts->map(fn (object $r) => [
+            'name' => (string) ($names->get($r->form_id) ?? '—'),
+            'leads' => (int) $r->leads, 'qualified' => (int) $r->qualified, 'won' => (int) $r->won,
+        ])->values()->all();
     }
 
     /**

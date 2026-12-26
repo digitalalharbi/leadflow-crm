@@ -1,0 +1,35 @@
+import { MemoryRouter } from 'react-router-dom'
+import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { BreakdownTab } from './BreakdownTab'
+
+const { state } = vi.hoisted(() => ({
+  state: { dimension: '' as string, data: {
+    dimension: 'cf:rooms', total: 10,
+    rows: [
+      { value: null, count: 4, share: 40, href: null },
+      { value: 'ثلاث غرف', count: 5, share: 50, href: '/leads?cf%5Brooms%5D%5B%5D=%D8%AB&date_from=2026-12-01' },
+      { value: 'غرفتين', count: 1, share: 10, href: '/leads?cf%5Brooms%5D%5B%5D=x' },
+    ],
+    dimensions: [{ key: 'platform', label: null, kind: 'column' }, { key: 'cf:rooms', label: 'عدد الغرف', kind: 'field' }],
+  } },
+}))
+
+vi.mock('@/features/breakdown', () => ({ useBreakdown: (dimension: string) => { state.dimension = dimension; return { data: state.data, isError: false, refetch: vi.fn() } } }))
+
+describe('breakdown board', () => {
+  it('shows a chip per dimension, each value opens its list, and leads with no value are last, linkless and not folded in', () => {
+    render(<MemoryRouter><BreakdownTab filters={{ date_from: '2026-12-01' }} /></MemoryRouter>)
+
+    expect(screen.getByTestId('breakdown-dimension-cf:rooms')).toHaveTextContent('عدد الغرف')
+    const rows = screen.getAllByTestId('breakdown-row')
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toHaveAttribute('href', expect.stringContaining('date_from=2026-12-01'))
+    expect(rows[0]).toHaveTextContent('ثلاث غرف')
+    expect(screen.getByTestId('breakdown-row-unset')).toHaveTextContent('4')
+    expect(screen.getByTestId('breakdown-row-unset').tagName).not.toBe('A')
+
+    fireEvent.click(screen.getByTestId('breakdown-dimension-cf:rooms'))
+    expect(state.dimension).toBe('cf:rooms')
+  })
+})

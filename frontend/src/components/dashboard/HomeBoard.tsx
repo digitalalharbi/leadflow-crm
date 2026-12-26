@@ -397,7 +397,7 @@ export function ResponseGauge({ data, sla, listQuery = '' }: { data: DashboardDa
             <dd className="truncate text-[1.0625rem] font-bold tabular-nums" dir="ltr" data-testid="response-median" title={medianTitle}>{median}</dd>
           </div>
           <Link to={`/leads?contact=unattempted${listQuery ? `&${listQuery}` : ''}`} data-testid="sla-breached" className="pressable min-w-0 rounded-xl bg-[color-mix(in_srgb,var(--color-danger)_9%,transparent)] px-2 py-1.5">
-            <dt className="t-caption truncate" title={t('dashboard.awaitingContact')}>{t('dashboard.awaitingContact')}</dt>
+            <dt className="t-caption truncate" title={t('dashboard.unattempted')}>{t('dashboard.unattempted')}</dt>
             <dd className="truncate text-[1.0625rem] font-bold tabular-nums text-[var(--color-danger)]" dir="ltr">{formatNumber(r.uncontacted, i18n.language)}</dd>
           </Link>
         </dl>

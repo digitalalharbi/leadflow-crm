@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\LeadStatus;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -36,6 +37,10 @@ class BrandingResource extends JsonResource
             'locale' => $settings?->locale ?? 'ar',
             'currency' => $settings?->currency ?? 'SAR',
             'timezone' => $settings?->timezone ?? 'Asia/Riyadh',
+            // The workspace's own names for the sales stages; only real stages, only text, so nothing else can ride in.
+            'stage_labels' => (object) collect((array) $settings?->stage_labels)
+                ->filter(fn ($v, $k) => in_array($k, LeadStatus::values(), true) && is_string($v) && trim($v) !== '')
+                ->map(fn (string $v) => mb_substr(trim($v), 0, 30))->all(),
         ];
     }
 }

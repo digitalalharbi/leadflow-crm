@@ -73,7 +73,8 @@ export function ChannelDrawer({ channel, onClose, onImport, projectId }: { chann
                 <Button loading={connectWebhook.isPending} onClick={() => connectWebhook.mutate('generic_webhook')} data-testid="connect-webhook">{t('ihub.action.connect')}</Button>
               )}
               <UnmappedFormsBoard />
-              <WebhooksCard />
+              {/* The outbound subscriptions belong to the webhook channels; a landing page's drawer is about what it received. */}
+              {channel.key !== 'landing_form' && <WebhooksCard />}
             </>
           )}
           {channel.key === 'whatsapp' && <><WhatsappSettingsCard /><MessageTemplates /></>}

@@ -88,7 +88,9 @@ class IntegrationController extends Controller
     {
         $this->authorize('viewAny', Integration::class);
 
-        return ApiResponse::success(['platforms' => $capabilities->matrix()]);
+        $matrix = $capabilities->matrix();
+
+        return ApiResponse::success(['platforms' => $matrix, 'summary' => $capabilities->summary($matrix)]);
     }
 
     /** The sync-health board: per source, the last pull, what it did, the next run and whether it is in trouble. */

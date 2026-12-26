@@ -11,8 +11,8 @@ use Carbon\CarbonImmutable;
 /**
  * What a source delivered, in numbers that can be checked against the list behind each one.
  *
- * received      registrations taken in as new people, in the period (lead_source_events, was_duplicate = false)
- * duplicates    registrations that were a returning person, kept as events on the same lead (was_duplicate = true)
+ * received      people taken in as new, in the period: distinct leads with a new registration from the channel (the list behind it is the leads filter source_kind=received)
+ * duplicates    returning people, kept as events on the same lead: distinct leads with a returning registration (source_kind=duplicates)
  * rejected      deliveries refused: a bad signature counted on the connection, and webhook deliveries logged as rejected or failed
  * failed        rows a pull could not take in and still holds; dead = tried DEAD_AFTER times or more, waiting for a person
  * last_event_at the newest registration; quiet_minutes is how long ago, not a failure by itself
@@ -28,7 +28,8 @@ class SourceCoverage
     /** @return array<int,array<string,mixed>> */
     public function read(?string $channel = null, int $days = 30): array
     {
-        $since = CarbonImmutable::now()->subDays(max(1, min(365, $days)));
+        $days = max(1, min(365, $days));
+        $since = CarbonImmutable::now()->subDays($days);
 
         $integrations = Integration::query()->get();
         $channels = collect($integrations)->map(fn (Integration $i) => $this->value($i->provider))->unique()->values();
@@ -40,7 +41,7 @@ class SourceCoverage
         $events = LeadSourceEvent::query()
             ->where('received_at', '>=', $since)
             ->whereIn('provider', $channels->all())
-            ->selectRaw('provider, count(*) filter (where not was_duplicate) as received, count(*) filter (where was_duplicate) as duplicates, max(received_at) as last_at')
+            ->selectRaw('provider, count(distinct lead_id) filter (where not was_duplicate) as received, count(distinct lead_id) filter (where was_duplicate) as duplicates, max(received_at) as last_at')
             ->groupBy('provider')
             ->get()->keyBy('provider');
 
@@ -50,7 +51,7 @@ class SourceCoverage
             ->whereIn('status', ['rejected', 'failed'])
             ->selectRaw('provider, count(*) as n')->groupBy('provider')->pluck('n', 'provider');
 
-        return $channels->map(function (string $key) use ($integrations, $events, $logs, $since) {
+        return $channels->map(function (string $key) use ($integrations, $events, $logs, $days) {
             $mine = $integrations->filter(fn (Integration $i) => $this->value($i->provider) === $key);
             $ids = $mine->pluck('id')->all();
             $row = $events->get($key);
@@ -61,7 +62,7 @@ class SourceCoverage
 
             return [
                 'channel' => $key,
-                'period_days' => (int) $since->diffInDays(now()),
+                'period_days' => $days,
                 'received' => (int) ($row?->received ?? 0),
                 'duplicates' => (int) ($row?->duplicates ?? 0),
                 'rejected' => (int) ($logs[$key] ?? 0) + $signatures,

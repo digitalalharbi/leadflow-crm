@@ -26,6 +26,7 @@ import { OptionChips } from '@/components/boards/FilterChips'
 import type { Lead, LeadStatus, LeadTemperature } from '@/types/api'
 import { ConversationCard } from '@/components/lead/ConversationCard'
 import { AssignmentWhy } from '@/components/lead/AssignmentWhy'
+import { PersonOpportunities } from '@/components/lead/PersonOpportunities'
 import { DuplicatesBanner } from '@/components/lead/DuplicatesBanner'
 import { FollowUpPlanCard } from '@/components/lead/FollowUpPlanCard'
 import { InterestCard } from '@/components/lead/InterestCard'
@@ -51,6 +52,7 @@ import { SlaRing } from '@/components/leads/SlaRing'
 import { AppointmentDialog } from '@/components/lead/AppointmentDialog'
 import { LeadBrief } from '@/components/lead/LeadBrief'
 import { LeadWorkspaceCard } from '@/components/lead/LeadWorkspaceCard'
+import { RegistrationsCard } from '@/components/lead/RegistrationsCard'
 import { SourceChain } from '@/components/lead/SidePanels'
 import { AutomationStatus, Engagement, WhyThisLead } from '@/components/lead/WorkspaceSide'
 import { LeadFormDrawer } from '@/components/leads/LeadFormDrawer'
@@ -713,6 +715,7 @@ export function LeadDetailPage() {
         <div className="space-y-4">
           <AssignmentWhy activities={data.activities} owner={lead.assignee?.name} />
           <InterestCard lead={lead} />
+          <PersonOpportunities leadId={lead.id} />
           {data.follow_up && <FollowUpPlanCard leadId={lead.id} plan={data.follow_up} onChanged={() => void queryClient.invalidateQueries({ queryKey: ['lead', id] })} />}
           <JourneySummary leadId={lead.id} />
           <WhyThisLead lead={lead} signals={data.signals ?? []} />
@@ -725,6 +728,7 @@ export function LeadDetailPage() {
           <ProjectAnswers lead={lead} />
           <JourneyCard lead={lead} />
           <SourceChain lead={lead} />
+          <RegistrationsCard leadId={lead.id} leadName={lead.full_name} leadPhone={lead.phone} />
 
           <DetailCard title={t('leads.contactInfo')}>
             <Row label={t('leads.phone')} value={lead.phone} ltr />

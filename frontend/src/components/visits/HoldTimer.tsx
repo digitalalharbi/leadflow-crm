@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/cn'
 import { formatLastSeen } from '@/lib/format'
+import { barWidth } from '@/components/boards/boardMath'
 
 const HOUR = 3_600_000
 
@@ -22,7 +23,7 @@ export function HoldTimer({ reservedAt, expiresAt, now = Date.now() }: { reserve
   const left = holdLeft(expiresAt, now)
   const start = reservedAt ? new Date(reservedAt).getTime() : null
   const span = start !== null ? new Date(expiresAt).getTime() - start : null
-  const share = span && span > 0 ? Math.min(100, Math.max(0, Math.round((left.ms / span) * 100))) : null
+  const share = span && span > 0 ? barWidth(left.ms, span) : null
   const urgent = left.ms < 24 * HOUR
 
   return (

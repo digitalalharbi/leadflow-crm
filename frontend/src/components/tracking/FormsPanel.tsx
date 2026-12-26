@@ -8,7 +8,7 @@ import { Button, CompactList, CompactRow, DetailSheet, EmptyState, ErrorState, M
 import { FormThumb } from '@/components/forms/FormThumb'
 import { NewFormDialog } from '@/components/forms/builder/NewFormDialog'
 import { JourneyBoard } from '@/components/forms/builder/JourneyBoard'
-import { FormAftercare } from '@/components/forms/FormAftercare'
+import { FormAftercare } from './FormAftercare'
 import { duplicateForm, fetchForms } from '@/features/hub'
 import { useApiError } from '@/hooks/useApiError'
 import { askedFields, FORM_TONE, formState, type FormState } from '@/lib/formState'

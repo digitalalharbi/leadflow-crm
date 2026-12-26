@@ -1,6 +1,8 @@
 # CI and deploy speed-up
 
-**Status 2026-12-26: owner approved items 1, 3 and 5 and the stacked-PR fix; applied in the pull request `ci/speed-and-stacked-prs`.** Item 1 (production build) and item 3 (affected specs on a pull request) are in. Item 5 (duration-weighted shards) is only half done: the JSON timing report is now written (`e2e/.results/timings.json`, uploaded with each shard's report) but the artifact host is not reachable from the agent network, so no weights could be computed; the weighting itself follows once one run's timings are read. Original proposal text below.
+**Status 2026-12-26: owner approved items 1, 3 and 5 and the stacked-PR fix; applied in PR #950.** Items 1 (production build) and 3 (affected specs on a PR) are in. Item 5 (duration-weighted shards) is half done: the JSON timing report is written (`e2e/.results/timings.json`, uploaded with each shard's report), but the artifact host is not reachable from the agent network, so no weights were computed yet. Original text below.
+
+# Proposal: faster, steadier CI and deploy (owner decision; nothing here is applied)
 
 Measured on 2026-12-26 from the logs of main run 51951161906 (`66d437d0`, release #795) and the release-branch runs before it. These are gate changes, so they wait for the owner.
 

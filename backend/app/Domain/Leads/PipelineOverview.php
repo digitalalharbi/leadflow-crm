@@ -47,17 +47,26 @@ class PipelineOverview
         return self::stalledSql();
     }
 
-    /** The one definition of "stalled": open, untouched for days, nothing scheduled ahead. */
+    /** How many times the untouched limit a lead may sit in one stage before it counts as stuck, whoever last touched it. */
+    public const STAGE_STALL_FACTOR = 3;
+
+    /**
+     * The one definition of "stalled": open, nothing scheduled ahead, and either untouched for days or stuck in the same
+     * stage for three times that long (a lead worked for weeks without moving is as stuck as one nobody touched).
+     */
     public static function stalledSql(?int $workspaceDays = null): string
     {
         // The project's own line when it has one, else the workspace's, else three days.
         $days = Thresholds::sql('stalled_after_days', $workspaceDays ?? Thresholds::workspace('stalled_after_days'));
 
         return sprintf(
-            "(%s and coalesce(leads.last_contact_at, leads.created_at) < (now() at time zone 'UTC') - (%s * interval '1 day')
+            "(%s and (coalesce(leads.last_contact_at, leads.created_at) < (now() at time zone 'UTC') - (%s * interval '1 day')
+                      or coalesce(leads.stage_entered_at, leads.created_at) < (now() at time zone 'UTC') - (%s * %d * interval '1 day'))
               and (leads.next_follow_up_at is null or leads.next_follow_up_at < (now() at time zone 'UTC')))",
             self::openSql(),
             $days,
+            $days,
+            self::STAGE_STALL_FACTOR,
         );
     }
 

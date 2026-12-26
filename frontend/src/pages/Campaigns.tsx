@@ -29,7 +29,6 @@ import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
 import { formatMoneyCompact, formatNumber } from '@/lib/format'
 import { cn } from '@/lib/cn'
-import { percentOf } from '@/components/boards/boardMath'
 
 const INSIGHT_ICON: Record<InsightKey, LucideIcon> = {
   no_qualified: Ban,
@@ -198,7 +197,7 @@ function DerivedCampaigns({ rows }: { rows: NonNullable<CampaignsData['derived']
         <p className="t-caption mb-3" data-testid="derived-note">{t('campaigns.derivedNote')}</p>
         <CompactList testId="derived-campaigns" label={t('campaigns.derivedNote')}>
           {rows.map((c) => {
-            const rate = percentOf(c.qualified, c.leads)
+            const rate = c.leads > 0 ? Math.round((c.qualified / c.leads) * 100) : null
 
             return (
               <CompactRow

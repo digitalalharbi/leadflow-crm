@@ -123,7 +123,6 @@ test.describe('Safari-sensitive surfaces', () => {
 
   test('charts draw with a real size and their tooltip responds', async ({ page }) => {
     await signInAs(page, ALPHA.admin.email)
-    await expect(page.getByTestId('lead-flow').locator('svg[role="img"]')).toBeAttached()
     if (await page.getByTestId('analysis-deck-flow').isVisible()) await page.getByTestId('analysis-deck-flow').click()
     const svg = page.getByTestId('lead-flow').locator('svg[role="img"]')
     await expect(svg).toBeVisible()

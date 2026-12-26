@@ -8,7 +8,6 @@ import type { ChainFigures, ChainRow, SourceRow } from '@/features/reportShares'
 import { formatNumber } from '@/lib/format'
 import type { Ctx } from './ReportSections'
 import { OpenLeadsLink, SourceChain, sourceLeadsHref } from './SourceChain'
-import { percentOf, shareOf } from '@/components/boards/boardMath'
 
 /** The stages of the chain, in the order a lead walks them. A stage a report does not carry is left out, never drawn as zero. */
 const STAGES = ['leads', 'valid', 'engaged', 'qualified', 'appointments', 'won'] as const
@@ -140,7 +139,7 @@ export function SourceQualityList({ rows, drill }: { rows: SourceRow[]; drill?: 
   const fmt = (n: number) => formatNumber(n, i18n.language)
   const leads = rows.reduce((sum, r) => sum + r.leads, 0)
   const qualified = rows.reduce((sum, r) => sum + r.qualified, 0)
-  const base = shareOf(qualified, leads)
+  const base = leads > 0 ? qualified / leads : null
   const shown = rows.filter((r) => r.leads > 0)
 
   if (shown.length === 0) return null
@@ -148,9 +147,8 @@ export function SourceQualityList({ rows, drill }: { rows: SourceRow[]; drill?: 
   return (
     <CompactList testId="source-quality" label={t('marketingSales.qualityTitle')}>
       {shown.map((r) => {
-        const exact = shareOf(r.qualified, r.leads)
-        const rate = percentOf(r.qualified, r.leads)
-        const noisy = base !== null && exact !== null && r.leads >= NOISY_MIN_LEADS && exact < base / 2
+        const rate = r.leads > 0 ? r.qualified / r.leads : null
+        const noisy = base !== null && rate !== null && r.leads >= NOISY_MIN_LEADS && rate < base / 2
         const reasons = (r.lost_reasons ?? []).map((x) => `${x.label ?? t(`marketingSales.reason.${x.key}`, { defaultValue: x.key })} ${fmt(x.count)}`).join(' · ')
 
         const family = r.family && r.family !== 'unknown' ? r.family : null
@@ -164,7 +162,7 @@ export function SourceQualityList({ rows, drill }: { rows: SourceRow[]; drill?: 
             tone={noisy ? 'warn' : 'neutral'}
             mark={noisy ? t('marketingSales.noisy') : t('marketingSales.qualityTitle')}
             title={r.source === 'unknown' ? t('marketingSales.unknownSource') : t(`platforms.${r.source}`, { defaultValue: r.source })}
-            subtitle={[`${t('manager.reFunnel.qualified')} ${fmt(r.qualified)} / ${fmt(r.leads)}${rate === null ? '' : ` · ${rate}%`}`, r.lost ? `${t('marketingSales.lost')} ${fmt(r.lost)}` : null, reasons || null].filter(Boolean).join(' · ')}
+            subtitle={[`${t('manager.reFunnel.qualified')} ${fmt(r.qualified)} / ${fmt(r.leads)}${rate === null ? '' : ` · ${Math.round(rate * 100)}%`}`, r.lost ? `${t('marketingSales.lost')} ${fmt(r.lost)}` : null, reasons || null].filter(Boolean).join(' · ')}
             figure={fmt(r.leads)}
             selected={expanded || undefined}
             onOpen={drill && family ? () => setOpen(expanded ? null : r.source) : undefined}

@@ -24,7 +24,7 @@ export function DateRangeBar({
   const options: Array<DatePreset | 'all'> = ['all', ...DATE_PRESETS]
 
   return (
-    <div className={cn('grid grid-cols-3 items-center gap-1 sm:flex sm:flex-wrap sm:gap-1.5', className)} data-testid={testId}>
+    <div className={cn('flex items-center gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] max-sm:snap-x [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:gap-1.5 sm:overflow-visible', className)} data-testid={testId} data-scroll-area>
       {options.map((key) => (
         <button
           key={key}

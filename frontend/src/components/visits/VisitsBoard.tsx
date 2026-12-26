@@ -6,7 +6,6 @@ import { TONE_COLOR, TONE_INK, TONE_TINT, type Tone } from '@/components/visual/
 import { VISIT_BUCKETS, type VisitBucket } from '@/features/visits'
 import { formatNumber } from '@/lib/format'
 import { cn } from '@/lib/cn'
-import { barWidth } from '@/components/boards/boardMath'
 
 export type VisitsArea = 'visits' | 'calendar' | 'reservations'
 
@@ -43,7 +42,7 @@ export function VisitsBoard({ area, bucket, counts, holds, onPick, canVisits = t
         const on = area === tileArea && (tileBucket === undefined || tileBucket === bucket)
         const count = tileBucket ? counts?.[tileBucket] : key === 'holds' ? holds : undefined
         const calls = tone !== 'brand' && tone !== 'good' && tone !== 'neutral' && (count ?? 0) > 0
-        const share = count === undefined ? null : barWidth(count, total, 6)
+        const share = count === undefined ? null : Math.min(100, Math.max(count > 0 ? 6 : 0, Math.round((count / total) * 100)))
 
         return (
           <button

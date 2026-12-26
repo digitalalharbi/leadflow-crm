@@ -9,7 +9,6 @@ import { leadRate, linkState, STATE_TONE } from '@/lib/linkCentre'
 import type { TrackingLink } from '@/features/tracking'
 import { CHANNEL_ICON, CHANNEL_PLATFORM } from './channels'
 import { cn } from '@/lib/cn'
-import { barWidth } from '@/components/boards/boardMath'
 
 export interface LinkCardActions {
   onCopy: () => void
@@ -45,7 +44,7 @@ export function LinkStateCard({ link, spark, actions, canEdit, ahead }: { link: 
       icon={Icon}
       tone={tone}
       figure={formatNumber(link.stats.leads, i18n.language)}
-      share={link.stats.clicks > 0 ? barWidth(link.stats.leads * 4, link.stats.clicks) : null}
+      share={link.stats.clicks > 0 ? Math.min(100, (link.stats.leads / link.stats.clicks) * 100 * 4) : null}
       what={(
         <span className="flex min-w-0 flex-col gap-1" data-testid={`link-${link.token}-what`}>
           <span className="flex flex-wrap items-center gap-1">

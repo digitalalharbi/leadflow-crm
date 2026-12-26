@@ -91,8 +91,6 @@ export function LeadsPage() {
       priority: searchParams.get('priority') === '1' || undefined,
       // The dashboard's "first contact overdue" and "replied" links: the URL carries the filter and the list applies it.
       awaiting_contact: searchParams.get('awaiting_contact') === '1' || undefined,
-      // The home gauge's «not contacted» number and the coverage board: the list applies the same LeadCounters rule.
-      contact: ['attempted', 'unattempted', 'reached', 'attempted_in_target'].includes(searchParams.get('contact') ?? '') ? (searchParams.get('contact') as string) : undefined,
       // The team board's «late» number: a missed first-contact deadline or an overdue follow-up, defined once on the server.
       late: searchParams.get('late') === '1' || undefined,
       replied: searchParams.get('replied') === '1' || undefined,
@@ -149,7 +147,6 @@ export function LeadsPage() {
     Boolean(filters.overdue) ||
     Boolean(filters.priority) ||
     Boolean(filters.awaiting_contact) ||
-    Boolean(filters.contact) ||
     Boolean(filters.late) ||
     Boolean(filters.replied) ||
     Boolean(filters.open) ||
@@ -181,8 +178,7 @@ export function LeadsPage() {
     setSelected([])
     setAllMatching(false)
   }
-  const shown = leads.length
-  const total = data?.meta?.total ?? shown
+  const total = data?.meta?.total ?? leads.length
   // The page and its size describe the screen, not the set: the server takes the rest and resolves it again itself.
   const matchingFilters = { ...query, page: undefined, per_page: undefined }
 
@@ -191,13 +187,13 @@ export function LeadsPage() {
   // Put the scroll back once the saved page of rows is on screen, then forget it so a later refetch never moves the list.
   useLayoutEffect(() => {
     const saved = restored.current
-    if (!saved || shown === 0) return
+    if (!saved || leads.length === 0) return
     const box = scroller()
     if (box) box.scrollTop = saved.scroll
     window.scrollTo(0, saved.pageScroll)
     restored.current = null
     clearListPosition()
-  }, [shown])
+  }, [leads.length])
 
   function openLead(id: string) {
     saveListPosition({ filters, search, scroll: scroller()?.scrollTop ?? 0, pageScroll: window.scrollY })
@@ -261,7 +257,7 @@ export function LeadsPage() {
           <ErrorState message={translateError(error)} onRetry={() => void refetch()} />
         ) : isLoading ? (
           <SkeletonTable rows={8} cols={7} />
-        ) : shown === 0 ? (
+        ) : leads.length === 0 ? (
           <EmptyState
             icon={<Users2 className="size-6" />}
             title={isFiltered ? t('leads.emptyFiltered') : t('leads.emptyTitle')}

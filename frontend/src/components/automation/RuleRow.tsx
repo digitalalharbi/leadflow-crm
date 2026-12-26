@@ -8,7 +8,6 @@ import { ACTION_ICON } from '@/components/automation/RuleFlowBoard'
 import { isGroup, type AutomationRule } from '@/features/automation'
 import { formatNumber, formatRelative } from '@/lib/format'
 import { cn } from '@/lib/cn'
-import { percentOf } from '@/components/boards/boardMath'
 
 type State = 'ok' | 'hold' | 'bad' | 'off'
 export type Service = 'whatsapp' | 'email'
@@ -163,7 +162,7 @@ export function RuleRow({
             {' · '}{formatRelative(rule.last_run.at, i18n.language)}
             {attempts > 0 && (
               <span data-testid={`rule-stats-${rule.id}`}>
-                {' · '}{t('automation.table.success', { rate: percentOf(rule.stats?.applied ?? 0, attempts) ?? 0 })}
+                {' · '}{t('automation.table.success', { rate: Math.round(((rule.stats?.applied ?? 0) / attempts) * 100) })}
                 {failed > 0 && <span className="text-[var(--color-danger)]"> · {t('automation.table.failures', { n: failed })}</span>}
               </span>
             )}

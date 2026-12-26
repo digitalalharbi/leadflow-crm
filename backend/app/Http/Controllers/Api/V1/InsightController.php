@@ -45,6 +45,15 @@ class InsightController extends Controller
         abort_unless(Permissions::has($request->user(), 'analytics.view'), 403);
 
         $dimension = (string) $request->query('dimension', 'platform');
+
+        // Two fixed columns at once: the same permission, the same filters, and every cell opens its own list.
+        if ($request->filled('by')) {
+            $grid = $breakdown->cross($request, $request->user(), $dimension, (string) $request->query('by'));
+            abort_if($grid === null, 422, 'Unknown dimension.');
+
+            return ApiResponse::success($grid);
+        }
+
         $result = $breakdown->for($request, $request->user(), $dimension);
         abort_if($result === null, 422, 'Unknown dimension.');
 

@@ -276,6 +276,8 @@ function metricsFor(ctx: Ctx, rows: Record<string, unknown>[], keys: string[], l
     format: (v: number) => (key === 'roas' ? `${v}x` : ['spend', 'cpl', 'cac', 'revenue'].includes(key) ? money(v) : key === 'response_minutes' ? `${num(v)}` : num(v)),
     // Averages, costs and returns are not parts of a whole: they never feed the ring.
     additive: !['response_minutes', 'score', 'roas', 'cpl', 'cac'].includes(key),
+    // A cost or a wait that fell is the good direction.
+    lowerIsBetter: ['cpl', 'cac', 'response_minutes'].includes(key),
   }))
 }
 
@@ -370,7 +372,7 @@ export function SourcesSection({ ctx }: { ctx: Ctx }) {
   const { t } = useTranslation()
   const rows = ctx.data.sources ?? []
   const metrics = metricsFor(ctx, rows as unknown as Record<string, unknown>[], ['leads', 'contacted', 'qualified', 'won', 'response_minutes', 'score'], (k) => t(`reportView.col.${k === 'response_minutes' ? 'response' : k}`))
-  const ranked: RankedRow[] = rows.map((r) => ({ key: r.platform, label: t(`platforms.${r.platform}`, { defaultValue: r.platform }), color: platformColor(r.platform), values: r as unknown as Record<string, number | null> }))
+  const ranked: RankedRow[] = rows.map((r) => ({ key: r.platform, label: t(`platforms.${r.platform}`, { defaultValue: r.platform }), color: platformColor(r.platform), values: r as unknown as Record<string, number | null>, ...earlier(r) }))
 
   return (
     <Card data-testid="shared-sources"><CardBody>

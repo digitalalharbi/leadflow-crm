@@ -290,7 +290,7 @@ export interface SharedReportData {
   loss_reasons?: { total: number; rows: { key: string; label: string | null; count?: number; share?: number | null }[] }
   sales_funnel?: { stages: NonNullable<SharedReportData['funnel']>; losses: SharedReportData['loss_reasons'] | null }
   automation_share?: AutomationShareData
-  sources?: { platform: string; leads: number; contacted: number; qualified: number; won: number; score: number | null; response_minutes: number | null }[]
+  sources?: { previous?: Record<string, number | null>; platform: string; leads: number; contacted: number; qualified: number; won: number; score: number | null; response_minutes: number | null }[]
   /** Lead quality along the whole chain at one level, counted through the funnel's own conditions. */
   quality?: { level: QualityLevel; rows: ChainRow[]; totals: ChainFigures; previous_totals: ChainFigures | null }
   real_estate?: RealEstateReportData

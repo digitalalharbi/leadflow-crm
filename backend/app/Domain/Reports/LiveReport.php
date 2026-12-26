@@ -119,7 +119,7 @@ class LiveReport
                 'campaigns' => $out + ['campaigns' => $this->withPrevious($share, $this->narrow($this->campaigns($share, $window, $money, $earnings), $chosen[$section] ?? null, ['name', 'platform']), fn (array $w) => $this->campaigns($share, $w, $money, $earnings, 200), $window, ['name', 'platform'])],
                 'attribution' => $out + ['attribution' => $this->attribution($share, $window, $earnings)],
                 'team' => $out + ['team' => $this->withPrevious($share, $this->narrow($this->team($share, $window), $chosen[$section] ?? null, ['name']), fn (array $w) => $this->team($share, $w), $window, ['name'])],
-                'sources' => $out + ['sources' => $this->narrow($this->sources($share, $window), $chosen[$section] ?? null, ['platform'])],
+                'sources' => $out + ['sources' => $this->withPrevious($share, $this->narrow($this->sources($share, $window), $chosen[$section] ?? null, ['platform']), fn (array $w) => $this->sources($share, $w), $window, ['platform'])],
                 'comparison' => $out + ['comparison' => $this->comparison($share, $window, $money, $earnings, $chosen[$section] ?? null)],
                 'automation' => $out + ['automation' => $this->automation($window)],
                 'tracking_health' => $out + ['tracking_health' => $this->trackingHealth()],
@@ -514,8 +514,12 @@ class LiveReport
         return $out;
     }
 
-    /** The counts a row can show a period earlier; money and rates are not compared here. */
-    private const COMPARED = ['leads', 'qualified', 'interested', 'visits', 'reservations', 'won'];
+    /**
+     * What a row can show a period earlier: its counts, its money and its averages. Only what the row itself carries is
+     * repeated, so a metric the report hides (money for a reader who may not see it, a metric turned off in the section's
+     * settings) is hidden in its earlier value too.
+     */
+    private const COMPARED = ['leads', 'contacted', 'qualified', 'interested', 'visits', 'reservations', 'won', 'spend', 'revenue', 'cpl', 'cac', 'roas', 'response_minutes', 'score'];
 
     /**
      * Each row of a ranked board with the same counts a period earlier, as `previous`. Only when the report compares: with

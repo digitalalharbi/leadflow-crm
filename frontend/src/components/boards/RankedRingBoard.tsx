@@ -11,7 +11,7 @@ export interface RankedRow extends RankRow { color: string; /** The list this ro
   /** The same values a period earlier. Present only when the page compares: a change pill per row, a dash for a value that was absent then. */
   previous?: Record<string, number | null | undefined> }
 /** `additive: false` is for rates: the ring and the share column would add percentages, so they stay empty. */
-export interface RankedMetric { key: string; label: string; format: (v: number) => string; additive?: boolean }
+export interface RankedMetric { key: string; label: string; format: (v: number) => string; additive?: boolean; /** A cost or a wait: a fall is the good direction, so the change pill is inverted. */ lowerIsBetter?: boolean }
 
 const R = 42
 const C = 2 * Math.PI * R
@@ -116,7 +116,7 @@ export function RankedRingBoard({ rows, metrics, initialMetric, limit = 8, class
                   <span className="flex items-center gap-1.5">
                     {share !== null && <span className="t-caption tabular-nums" dir="ltr">{Math.round(share)}%</span>}
                     <span className="min-w-12 text-end text-[0.9375rem] font-bold tabular-nums" dir="ltr">{isNum(v) ? current.format(v) : '—'}</span>
-                    {r.previous && <ChangePill change={pctChange(v, r.previous[metric])} />}
+                    {r.previous && <ChangePill invert={current.lowerIsBetter} change={pctChange(v, r.previous[metric])} />}
                   </span>
                   <span className="col-span-2 mt-0.5 block h-1.5 overflow-hidden rounded-full bg-[var(--color-chrome-fill)]" aria-hidden>
                     <span className="block h-full rounded-full" style={{ width: `${isNum(v) && v > 0 ? Math.max(2, (v / max) * 100) : 0}%`, background: r.color }} />

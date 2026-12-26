@@ -67,3 +67,17 @@ export const useTodayPriorities = () => useQuery({ queryKey: ['briefing', 'today
 
 /** File the finding as a recommended action; nothing is carried out by filing it. */
 export const fileProposal = (finding: RiskFinding) => apiPost('/recommended-actions', { ...finding.proposal, reason: finding.why })
+
+export interface Journey {
+  agent: 'journey'
+  uses_ai: boolean
+  ai?: BriefingAi
+  facts: { stage: string | null; temperature: string | null; age_days: number; days_since_contact: number | null; messages_out: number; messages_in: number; activities: number; has_owner: boolean }
+}
+
+/** One customer's journey as numbers, plus a model's two sentences when one is available. Quiet (no card) when the role may not read it. */
+export const useJourney = (leadId: string) => useQuery({
+  queryKey: ['briefing', 'journey', leadId],
+  queryFn: async () => (await apiGet<{ briefing: Journey }>(`/agents/briefings/journey/${leadId}`)).briefing,
+  retry: false,
+})

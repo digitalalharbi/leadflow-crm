@@ -3360,6 +3360,7 @@ export default {
     },
   },
 
+  journeySummary: { title: 'وين وصل العميل', age: 'عمره بالأيام', sinceContact: 'من آخر تواصل', out: 'رسائلنا', in: 'ردوده', noOwner: 'ما له مندوب.', rulesOnly: 'أرقام من سجل العميل، بدون نموذج ذكاء اصطناعي.' },
   briefings: {
     conversion: 'وين نخسر العملاء', conversionClear: 'ما فيه عملاء بعد.', biggestLeak: 'أكبر تسرّب',
     step: { attempted: 'حاولنا التواصل', reached: 'وصلنا للعميل', cohort_qualified: 'مؤهل', cohort_visit: 'زيارة', cohort_won: 'تم البيع' },

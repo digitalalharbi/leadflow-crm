@@ -83,6 +83,8 @@ for (const [w, h] of sizes) {
   const routes = (process.env.ROUTES || '/dashboard,/pipeline').split(',').map((u) => [u.slice(1), u])
   for (const [name, url] of routes) {
     await page.goto(base + url, { waitUntil: 'networkidle' }).catch(() => {})
+    // A cold dev server compiles a lazy screen after the network went quiet: wait for what is expected to be drawn.
+    for (const id of (process.env.EXPECT || '').split(',').filter(Boolean)) await page.getByTestId(id).first().waitFor({ timeout: 25000 }).catch(() => {})
     await page.waitForTimeout(1200)
     const m = await page.evaluate(() => {
       const de = document.documentElement

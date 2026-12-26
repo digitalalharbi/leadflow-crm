@@ -114,6 +114,8 @@ class Orchestrator
 
         $summary = sprintf('حسابات: %d · حملات: %d · لقطات: %d · عملاء رُبطوا بحملاتهم: %d', $totals['accounts'], $totals['campaigns'], $totals['snapshots'], $linked);
         $thread->say('tool', 'orchestrator', $summary, $totals + ['linked' => $linked]);
+        $this->why($thread, 'hourly_sync', 'orchestrator', 'أحدّث الحملات وأربط العملاء بحملاتهم كل ساعة عشان الأرقام تبقى على آخر حالة.',
+            ['accounts' => $totals['accounts'], 'campaigns' => $totals['campaigns'], 'linked_leads' => $linked], $totals['campaigns'] + $linked);
 
         return $summary;
     }
@@ -130,6 +132,8 @@ class Orchestrator
         );
 
         $bad = array_filter($findings, fn (Finding $f) => $f->severity === 'bad');
+        $this->why($thread, 'daily_analysis', 'analyst', 'أقارن أداء الحملات بهدف كل مشروع وأرفع للموافقة ما يستحق تغييرًا.',
+            ['findings' => count($findings), 'serious' => count($bad), 'proposals' => count($proposals)], count($findings), '/campaigns');
         if ($bad !== [] || $proposals !== []) {
             $this->alert('analyst', 'تحليل الحملات', sprintf('%d ملاحظة مهمة · %d اقتراح ينتظر موافقتك', count($bad), count($proposals)));
         }
@@ -141,6 +145,9 @@ class Orchestrator
     {
         $findings = $this->analyst->guard($projectId);
         $thread->say('agent', 'analyst', $findings === [] ? 'الصرف ضمن الحدود.' : $this->describe($findings), ['findings' => array_map(fn (Finding $f) => $f->toArray(), $findings)]);
+
+        $this->why($thread, 'budget_guard', 'analyst', 'أراقب الحملات اللي صرفها تجاوز حدها أو قفز فجأة، وأنبّه قبل ما يكبر.',
+            ['findings' => count($findings), 'campaigns' => count(array_unique(array_map(fn (Finding $f) => (int) ($f->campaign->id ?? 0), $findings)))], count($findings), '/campaigns');
 
         if ($findings !== []) {
             $this->alert('analyst', 'حارس الميزانية', $this->describe($findings));
@@ -159,6 +166,8 @@ class Orchestrator
             ['scored' => $scored, 'findings' => array_map(fn (Finding $f) => $f->toArray(), $drops)],
         );
 
+        $this->why($thread, 'lead_quality_review', 'leads', 'أقارن جودة عملاء كل حملة بآخر فترة وأنبّه إذا تراجعت.',
+            ['campaigns_scored' => $scored, 'campaigns_with_a_drop' => count($drops)], $scored, '/campaigns');
         $this->explain($thread, 'lead_quality_review', 'leads', 'explain what changed in lead quality across campaigns, and what to check first',
             ['campaigns_scored' => $scored, 'campaigns_with_a_drop' => count($drops), 'drops_by_kind' => collect($drops)->countBy(fn (Finding $f) => $f->key)->all()],
             [['rule' => 'lead_quality', 'count' => count($drops), 'list' => null]], $scored);
@@ -186,6 +195,8 @@ class Orchestrator
         $summary = sprintf('نُبّه %d مندوب · %d للإدارة', $raised['owners'], $raised['managers']);
         $thread->say('agent', 'sales', $summary, $raised);
         $left = LeadCounters::tally(Lead::query(), ['hot_unassigned', 'no_reply_48h']);
+        $this->why($thread, 'hot_lead_review', 'sales', 'أنبّه كل مندوب على عملائه الحارّين، والإدارة على اللي بلا مالك.',
+            ['owners_told' => $raised['owners'], 'managers_told' => $raised['managers'], 'hot_without_owner' => $left['hot_unassigned']], $raised['owners'] + $raised['managers'] + $left['hot_unassigned'], '/leads?view=hot_unassigned');
         $this->explain($thread, 'hot_lead_review', 'sales', 'explain who was told about hot customers and what is still waiting',
             ['owners_told' => $raised['owners'], 'managers_told' => $raised['managers'], 'hot_without_owner' => $left['hot_unassigned'], 'no_reply_48h' => $left['no_reply_48h']],
             [['rule' => 'hot_unassigned', 'count' => $left['hot_unassigned'], 'list' => '/leads?view=hot_unassigned'], ['rule' => 'no_reply_48h', 'count' => $left['no_reply_48h'], 'list' => '/leads?view=no_reply_48h']],
@@ -200,6 +211,8 @@ class Orchestrator
         $summary = sprintf('عاد %d عميل بلا متابعة إلى الرعاية الآلية', $revived);
         $thread->say('agent', 'follow_up', $summary, ['revived' => $revived]);
         $left = LeadCounters::tally(Lead::query(), ['stalled', 'overdue']);
+        $this->why($thread, 'stale_lead_review', 'follow_up', 'أرجّع العملاء اللي انقطعت متابعتهم إلى الرعاية الآلية بدل ما ينسون.',
+            ['returned_to_nurturing' => $revived, 'stalled_now' => $left['stalled'], 'overdue_now' => $left['overdue']], $revived + $left['stalled'], '/leads?view=stalled');
         $this->explain($thread, 'stale_lead_review', 'follow_up', 'explain how many customers without a follow-up went back to automatic nurturing and what is still stuck',
             ['returned_to_nurturing' => $revived, 'stalled_now' => $left['stalled'], 'overdue_now' => $left['overdue']],
             [['rule' => 'stalled', 'count' => $left['stalled'], 'list' => '/leads?view=stalled'], ['rule' => 'overdue', 'count' => $left['overdue'], 'list' => '/leads?view=overdue']],
@@ -214,6 +227,8 @@ class Orchestrator
         $thread->say('agent', 'creative', $this->describe($findings), ['findings' => array_map(fn (Finding $f) => $f->toArray(), $findings)]);
 
         $tired = array_filter($findings, fn (Finding $f) => $f->key === 'fatigue');
+        $this->why($thread, 'creative_review', 'creative', 'أراجع الإعلانات اللي تعبت أو ضعف أداؤها عشان تتحدّث قبل ما تضيع فرصة.',
+            ['findings' => count($findings), 'tired' => count($tired), 'weak' => count(array_filter($findings, fn (Finding $f) => $f->key === 'weak_creative'))], count($findings), '/creatives');
         if ($tired !== []) {
             $this->alert('creative', 'مراجعة الإعلانات', sprintf('%d إعلان يحتاج تحديثًا', count($tired)));
         }
@@ -227,9 +242,23 @@ class Orchestrator
         $t = $report->data['totals'];
         $summary = sprintf('عملاء %d · مؤهلون %d · صفقات %d', $t['leads'], $t['qualified'], $t['won']);
         $thread->say('agent', 'reports', $summary, ['report' => $report->uuid]);
+        $this->why($thread, 'weekly_report', 'reports', 'أجمع أسبوعك في تقرير واحد بنفس أرقام العملاء اللي تشوفها في القوائم.',
+            ['leads' => (int) $t['leads'], 'qualified' => (int) $t['qualified'], 'won' => (int) $t['won']], (int) $t['leads'], '/reports');
         $this->alert('reports', 'التقرير الأسبوعي جاهز', $summary, '/reports');
 
         return $summary;
+    }
+
+    /**
+     * The "why" line of a run: reason, counts, confidence. Rules only, no model and no amount of money, so every routine
+     * has one, including those {@see RoutineModelPolicy} holds back.
+     *
+     * @param  array<string,int>  $evidence
+     */
+    private function why(AgentThread $thread, string $routine, string $agent, string $reason, array $evidence, int $sample, ?string $link = null): void
+    {
+        $why = RoutineWhy::make($routine, $reason, $evidence, $sample, $link);
+        $thread->say('agent', $agent, $reason, ['why' => $why]);
     }
 
     /**
@@ -242,7 +271,7 @@ class Orchestrator
      */
     private function explain(AgentThread $thread, string $routine, string $agent, string $task, array $facts, array $sources, int $volume): void
     {
-        // A routine that carries spend or revenue figures is not sent to a model until the owner decides what may be sent.
+        // A routine that carries spend, budget or revenue figures never goes to a model (owner decision, 26 December 2026).
         if (! RoutineModelPolicy::mayExplain($routine)) {
             return;
         }

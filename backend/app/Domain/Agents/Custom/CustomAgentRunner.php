@@ -9,6 +9,7 @@ use App\Domain\Agents\Brain\AgentBrain;
 use App\Domain\Agents\Brain\BrainFactory;
 use App\Domain\Agents\CampaignAgent;
 use App\Domain\Agents\Finding;
+use App\Domain\Agents\ModelPayloadGuard;
 use App\Domain\Notifications\AlertGate;
 use App\Domain\Notifications\ImportantAlerts;
 use App\Models\CustomAgent;
@@ -193,7 +194,7 @@ final class CustomAgentRunner
                 }
 
                 $findings += in_array($call['name'], ['analyze_campaigns', 'review_creatives'], true) && is_array($out['result']) && ! isset($out['result']['error']) ? count($out['result']) : 0;
-                $results[] = ['type' => 'tool_result', 'tool_use_id' => $call['id'], 'content' => '<data>'.json_encode($out['result'], JSON_UNESCAPED_UNICODE).'</data>'];
+                $results[] = ['type' => 'tool_result', 'tool_use_id' => $call['id'], 'content' => '<data>'.json_encode(ModelPayloadGuard::result($out['result']), JSON_UNESCAPED_UNICODE).'</data>'];
             }
 
             $messages[] = ['role' => 'user', 'content' => $results];

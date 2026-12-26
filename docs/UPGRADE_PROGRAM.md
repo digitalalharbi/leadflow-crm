@@ -320,6 +320,8 @@ Production held 1,574 leads, all "unqualified", because the only path that judge
 
 Team-level sales goals need a team model (a table, its migration and two-workspace isolation tests). Not started: server tests in the M2 worktree cannot run on a clean per-worktree `vendor` because `packagist.org` is refused by the session's network settings, and a migration without a trustworthy test is not written. Workspace-level goals exist (`SalesGoalController`, `user_id` null). Next: install `vendor` inside the worktree where Composer is reachable, then add `teams` + `sales_goals.team_id` with the isolation test.
 
+Contract for when it is built (not implemented, nothing in the product uses it yet): `teams` (tenant-scoped: uuid, name) and `team_user` (team, user); `sales_goals.team_id` nullable beside `user_id` (both null = the whole workspace; exactly one set otherwise). `GET /sales/goals` returns the same shape with a `team` object per goal; `PUT /sales/goals` accepts `team` (a team uuid of the same workspace; another workspace's uuid answers 404). Required tests, two workspaces each: a team uuid of workspace B is refused in A; a rep sees only the goals of their own teams; progress counts only leads assigned to the team's members. The screen is built after the endpoint exists, never against a stub that ships.
+
 ## Release notes: changed definitions (home cards equal their lists, 2026-12-26)
 
 - **«فشل الأتمتة» (`automation_failures`) now counts failed steps in the Action History over the last 7 days**, the same

@@ -42,6 +42,10 @@ class AnomalySettings
         'spend_no_qualified' => ['key' => 'min_spend', 'default' => 300, 'min' => 1, 'max' => 100_000_000, 'unit' => 'money'],
         'manual_spend_counts' => ['key' => null, 'default' => null, 'min' => null, 'max' => null, 'unit' => null],
         'manual_spend_stale' => ['key' => 'days', 'default' => 3, 'min' => 1, 'max' => 30, 'unit' => 'days'],
+        'source_silent' => ['key' => 'days', 'default' => 2, 'min' => 1, 'max' => 14, 'unit' => 'days'],
+        'stalled_opportunities' => ['key' => 'days', 'default' => 7, 'min' => 2, 'max' => 60, 'unit' => 'days'],
+        'outcome_unlogged' => ['key' => 'share_pct', 'default' => 25, 'min' => 5, 'max' => 100, 'unit' => 'percent'],
+        'assignment_delay' => ['key' => 'hours', 'default' => 4, 'min' => 1, 'max' => 72, 'unit' => 'hours'],
     ];
 
     /** @param  array<string,array{enabled?:bool,value?:int}>  $workspace @param  array<string,array{enabled?:bool,value?:int}>  $project */

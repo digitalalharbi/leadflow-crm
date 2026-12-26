@@ -39,7 +39,8 @@ class AnomalyDetector
     private const LINK = [
         'lead_spike' => '/leads', 'lead_drop' => '/leads', 'cpl_spike' => '/campaigns', 'qualified_rate_drop' => '/reports',
         'no_response_spike' => '/work', 'tracking_drop' => '/tracking', 'spend_no_qualified' => '/campaigns', 'backlog_growth' => '/work',
-        'manual_spend_stale' => '/campaigns',
+        'manual_spend_stale' => '/campaigns', 'source_silent' => '/leads', 'stalled_opportunities' => '/leads',
+        'outcome_unlogged' => '/work', 'assignment_delay' => '/leads',
     ];
 
     /**
@@ -94,6 +95,10 @@ class AnomalyDetector
             ['spend_no_qualified', fn () => $this->spendWithNothingQualified($today, $cfg, $id, $leaveOut)],
             ['manual_spend_stale', fn () => $this->manualSpendStale($today, $cfg, $id, $leaveOut)],
             ['backlog_growth', fn () => $this->backlog($today, $cfg, $id)],
+            ['source_silent', fn () => $this->sourceSilent($today, $cfg, $id)],
+            ['stalled_opportunities', fn () => $this->stalledOpportunities($today, $cfg, $id)],
+            ['outcome_unlogged', fn () => $this->outcomeUnlogged($today, $cfg, $id)],
+            ['assignment_delay', fn () => $this->assignmentDelay($today, $cfg, $id)],
         ] as [$kind, $check]) {
             if (! $cfg->enabled($kind)) {
                 continue;
@@ -316,6 +321,114 @@ class AnomalyDetector
         return [];
     }
 
+    /**
+     * A source that normally brings leads and brought none for the last full days: a stopped campaign,
+     * a broken form or an expired connection looks exactly like this. Judged per platform on complete days.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function sourceSilent(CarbonImmutable $today, AnomalySettings $cfg, ?int $projectId): array
+    {
+        $quiet = max(1, (int) $cfg->value('source_silent'));
+        $yesterday = $today->subDay();
+        $recentFrom = $yesterday->subDays($quiet - 1)->startOfDay();
+        $baseFrom = $recentFrom->subDays(14)->startOfDay();
+        $mine = fn ($q) => $q->when($projectId, fn ($w) => $w->where('leads.project_id', $projectId));
+
+        $before = $mine(Lead::query()->reorder())->whereNotNull('platform')->where('history_imported_at', null)
+            ->whereBetween('leads.created_at', [$baseFrom, $recentFrom->subSecond()])->groupBy('platform')->selectRaw('platform, count(*) as n')->pluck('n', 'platform');
+        $recent = $mine(Lead::query()->reorder())->whereNotNull('platform')->where('history_imported_at', null)
+            ->whereBetween('leads.created_at', [$recentFrom, $yesterday->endOfDay()])->groupBy('platform')->selectRaw('platform, count(*) as n')->pluck('n', 'platform');
+
+        $out = [];
+
+        foreach ($before as $platform => $n) {
+            $perDay = $n / 14;
+
+            // At least two leads a day on average before, and not one since: a quiet day alone is not a stop.
+            if ($perDay >= 2 && (int) ($recent[$platform] ?? 0) === 0) {
+                $out[] = $this->finding('source_silent', (string) $platform, 0, round($perDay, 1), $perDay * $quiet >= 10 ? 'critical' : 'warning', [
+                    'n' => (int) $n, 'days' => $quiet, 'filter' => ['platform' => (string) $platform],
+                ]);
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Qualified leads, appointments and negotiations nobody has touched for a week: the deals most
+     * likely to be lost for nothing but silence.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function stalledOpportunities(CarbonImmutable $today, AnomalySettings $cfg, ?int $projectId): array
+    {
+        $days = (int) $cfg->value('stalled_opportunities');
+        $edge = $today->subDays($days)->startOfDay();
+
+        $base = Lead::query()->reorder()->whereIn('status', ['qualified', 'appointment', 'negotiation'])
+            ->when($projectId, fn ($q) => $q->where('leads.project_id', $projectId))
+            ->whereRaw('coalesce(last_contact_at, stage_entered_at, leads.created_at) < ?', [$edge]);
+        $count = (int) (clone $base)->count();
+
+        if ($count < 3) {
+            return [];
+        }
+
+        $open = (int) Lead::query()->reorder()->whereIn('status', ['qualified', 'appointment', 'negotiation'])->when($projectId, fn ($q) => $q->where('leads.project_id', $projectId))->count();
+
+        return [$this->finding('stalled_opportunities', '', (float) $count, 0, $count >= 10 ? 'critical' : 'warning', ['n' => $open, 'days' => $days, 'filter' => ['status' => ['qualified', 'appointment', 'negotiation']]])];
+    }
+
+    /**
+     * People tried to reach leads and nobody wrote down how it went: without an outcome the contact
+     * rate, the wrong-number rate and the next step are all guesses.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function outcomeUnlogged(CarbonImmutable $today, AnomalySettings $cfg, ?int $projectId): array
+    {
+        $from = $today->subDays(8)->startOfDay();
+        $to = $today->subDay()->endOfDay();
+
+        $row = DB::table('lead_activities')->join('leads', 'leads.id', '=', 'lead_activities.lead_id')
+            ->where('lead_activities.tenant_id', app(TenantContext::class)->id())
+            ->whereNotNull('lead_activities.user_id')->whereIn('lead_activities.type', ['called', 'no_answer', 'contacted'])
+            ->whereBetween('lead_activities.created_at', [$from, $to])
+            ->when($projectId, fn ($q) => $q->where('leads.project_id', $projectId))
+            ->selectRaw('count(*) as total, count(*) filter (where lead_activities.attempt_outcome is null) as blank')->first();
+
+        $total = (int) $row->total;
+        $share = $total > 0 ? (int) $row->blank / $total * 100 : null;
+
+        if ($share !== null && $total >= 10 && (int) $row->blank >= 5 && $share >= $cfg->value('outcome_unlogged')) {
+            return [$this->finding('outcome_unlogged', '', round($share, 1), 0, $share >= 60 ? 'critical' : 'warning', ['n' => $total, 'blank' => (int) $row->blank])];
+        }
+
+        return [];
+    }
+
+    /**
+     * New leads still without an owner after the workspace's own grace period.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function assignmentDelay(CarbonImmutable $today, AnomalySettings $cfg, ?int $projectId): array
+    {
+        $hours = (int) $cfg->value('assignment_delay');
+        $count = (int) Lead::query()->reorder()->whereNull('assigned_to')->whereNull('history_imported_at')->where('is_test', false)
+            ->whereIn('status', ['new', 'contacted', 'replied'])
+            ->where('leads.created_at', '<=', now()->subHours($hours))->where('leads.created_at', '>=', now()->subDays(14))
+            ->when($projectId, fn ($q) => $q->where('leads.project_id', $projectId))->count();
+
+        if ($count < 3) {
+            return [];
+        }
+
+        return [$this->finding('assignment_delay', '', (float) $count, 0, $count >= 20 ? 'critical' : 'warning', ['n' => $count, 'hours' => $hours, 'filter' => ['assigned' => 'none']])];
+    }
+
     // ---------------------------------------------------------------- plumbing
 
     /** @return array<string,int> date → leads */
@@ -383,6 +496,7 @@ class AnomalyDetector
         $anomaly = Anomaly::firstOrNew(['kind' => $f['kind'], 'subject' => $f['subject'], 'detected_on' => $today->toDateString()]);
         $isNew = ! $anomaly->exists;
 
+        $f['context'] += ['frame' => $this->frame($f, $today)];
         $anomaly->fill(['severity' => $f['severity'], 'observed' => $f['observed'], 'expected' => $f['expected'], 'context' => $f['context'], 'project_id' => ($f['project'] ?? null)?->id])->save();
 
         if ($isNew && $anomaly->alerted_at === null) {
@@ -406,14 +520,72 @@ class AnomalyDetector
             'observed' => (float) $anomaly->observed, 'expected' => (float) $anomaly->expected,
         ]);
 
-        return ['title' => $title, 'body' => $body, 'link' => $link];
+        $frame = (array) ($anomaly->context['frame'] ?? []);
+
+        return ['title' => $title, 'body' => $body, 'link' => $frame['link'] ?? $link] + ['frame' => $frame === [] ? null : $frame];
+    }
+
+    /** What to do about each kind, in the workspace's everyday words. */
+    private const ACTION = [
+        'lead_spike' => 'افتح المصدر وتأكد أن الجودة ما نزلت',
+        'lead_drop' => 'راجع الحملات والنماذج الشغالة',
+        'cpl_spike' => 'راجع الحملة الأعلى تكلفة',
+        'qualified_rate_drop' => 'راجع جودة المصدر والاستهداف',
+        'no_response_spike' => 'وزّع العملاء الجدد على من يتصل الآن',
+        'tracking_drop' => 'افحص التتبع والبكسل',
+        'spend_no_qualified' => 'أوقف أو عدّل الحملة بعد موافقتك',
+        'backlog_growth' => 'وزّع العمل أو أضف متابعين',
+        'manual_spend_stale' => 'أدخل الإنفاق الجديد',
+        'source_silent' => 'افحص الحملة والربط والنموذج لهذا المصدر',
+        'stalled_opportunities' => 'تواصل مع الفرص المتعثرة اليوم أو أغلقها بسبب',
+        'outcome_unlogged' => 'ذكّر الفريق بتسجيل نتيجة كل اتصال',
+        'assignment_delay' => 'وزّع العملاء غير المسندين الآن',
+    ];
+
+    /**
+     * The same shape for every finding: why, the evidence, the period, the scope, how sure, what to do, where to look.
+     * Confidence comes from the sample the judgement stood on; a finding that did not record one says nothing.
+     *
+     * @param  array<string,mixed>  $f
+     * @return array<string,mixed>
+     */
+    private function frame(array $f, CarbonImmutable $today): array
+    {
+        $y = $today->subDay()->toDateString();
+        $window = match ($f['kind']) {
+            'source_silent' => [$today->subDays((int) ($f['context']['days'] ?? 1))->toDateString(), $y],
+            'outcome_unlogged' => [$today->subDays(8)->toDateString(), $y],
+            'backlog_growth', 'stalled_opportunities', 'assignment_delay' => [$today->toDateString(), $today->toDateString()],
+            default => [$y, $y],
+        };
+        $n = $f['context']['n'] ?? null;
+        $query = [];
+
+        foreach ((array) ($f['context']['filter'] ?? []) as $key => $value) {
+            $name = $key === 'assigned' ? 'assigned_to' : $key;
+
+            foreach ((array) $value as $one) {
+                $query[] = (is_array($value) ? $name.'[]' : $name).'='.rawurlencode($one === 'none' ? 'unassigned' : (string) $one);
+            }
+        }
+
+        $link = self::LINK[$f['kind']].($query === [] ? '' : '?'.implode('&', $query));
+
+        return [
+            'period' => ['from' => $window[0], 'to' => $window[1]],
+            'scope' => isset($f['project']) ? ['kind' => 'project', 'name' => $f['project']->name] : ['kind' => 'workspace', 'name' => null],
+            'confidence' => $n === null ? null : ($n >= 50 ? 'high' : ($n >= 15 ? 'medium' : 'low')),
+            'evidence' => ['observed' => $f['observed'], 'expected' => $f['expected'], 'sample' => $n],
+            'action' => self::ACTION[$f['kind']] ?? null,
+            'link' => $link,
+        ];
     }
 
     private function words(array $f): array
     {
         $o = $f['observed'];
         $e = $f['expected'];
-        $who = $f['subject'] !== '' ? " — {$f['subject']}" : '';
+        $who = $f['subject'] !== '' && $f['kind'] !== 'source_silent' ? " — {$f['subject']}" : '';
 
         [$title, $body] = match ($f['kind']) {
             'lead_spike' => ['قفزة في العملاء', "وصل أمس {$o} عميلًا بينما المعتاد نحو ".round($e).' — تحقق من المصدر.'],
@@ -424,6 +596,10 @@ class AnomalyDetector
             'tracking_drop' => ['انخفاض أحداث التتبع', "سُجّل أمس {$o} حدثًا بينما المعتاد نحو ".round($e).'.'],
             'spend_no_qualified' => ['إنفاق بلا عملاء مؤهلين', "أُنفق {$o} ر.س. في آخر ٣ أيام دون عميل مؤهل{$who}."],
             'backlog_growth' => ['تراكم في المبيعات', "المتأخر الآن {$o} مقابل المعتاد ".round($e).' — وزّع العمل.'],
+            'source_silent' => ['مصدر توقف', "المصدر {$f['subject']} كان يجلب نحو {$e} عميل يوميًا ولم يصل منه أي عميل مؤخرًا."],
+            'stalled_opportunities' => ['فرص متعثرة', "{$o} فرصة مؤهلة بلا أي تواصل منذ أيام."],
+            'outcome_unlogged' => ['اتصالات بلا نتيجة', "{$o}% من محاولات التواصل آخر ٧ أيام بلا نتيجة مسجّلة."],
+            'assignment_delay' => ['عملاء بلا مسؤول', "{$o} عميل ما زالوا بلا مسؤول بعد المهلة."],
             'manual_spend_stale' => ['إنفاق يدوي متوقف', 'آخر إنفاق مُدخَل قبل '.round($o).' أيام لحملة ما زالت تجلب عملاء — تكلفة العميل فيها غير موثوقة حتى يُدخل الإنفاق.'],
         };
 

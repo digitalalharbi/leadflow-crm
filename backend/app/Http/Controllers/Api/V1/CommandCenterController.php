@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Analytics\ManagerCenter;
+use App\Domain\Automation\AutomationCentre;
 use App\Domain\Home\AttentionImpact;
 use App\Domain\Leads\LeadCounters;
 use App\Domain\Leads\LeadIntelligence;
@@ -12,8 +13,6 @@ use App\Domain\Sla\SlaMonitor;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\AutomationActionLog;
-use App\Models\AutomationRule;
-use App\Models\AutomationRun;
 use App\Models\Lead;
 use App\Models\User;
 use App\Support\ApiResponse;
@@ -54,26 +53,18 @@ class CommandCenterController extends Controller
             $target,
         );
 
+        // The Visits list's «needs a result» bucket, through the same scope: the card and the list it opens agree.
         $awaitingOutcome = Appointment::query()
             ->when(! $user->seesAllLeads(), fn ($q) => $q->where('assigned_to', $user->id))
-            ->awaitingOutcome()
+            ->needsResult()
             ->count();
 
-        // Both are the last week: a failure from March is history, not a task.
-        $since = now()->subDays(7);
+        // The last week: a failure from March is history, not a task. Both are counted by the Action History's own
+        // query (same filters, same visibility), so the card says exactly how many rows the list it opens shows.
+        $history = fn (array $filters) => app(AutomationCentre::class)->historyQuery($filters, $user)->reorder()->count();
 
-        // Counted over the leads this person may see: a company-wide count says what is happening elsewhere.
-        $mine = fn ($query) => $user->isProjectScoped()
-            ? $query->whereIn('lead_id', Lead::query()->visibleTo($user)->select('leads.id'))
-            : $query;
-
-        $automationFailures = $mine(AutomationRun::query())
-            ->where('outcome', 'failed')->where('created_at', '>=', $since)->count();
-
-        // Recommendations still waiting for somebody to say yes or no (the last week, as above).
-        $decisions = $mine(AutomationActionLog::query())
-            ->where('result', AutomationActionLog::NEEDS_HUMAN)->where('mode', AutomationRule::MODE_RECOMMEND)
-            ->whereNotNull('action')->whereNull('decided_at')->where('created_at', '>=', $since)->count();
+        $automationFailures = $history(['result' => AutomationActionLog::FAILED, 'window' => 7]);
+        $decisions = $history(['result' => AutomationActionLog::NEEDS_HUMAN, 'pending' => true, 'window' => 7]);
 
         $attention = collect([
             ['key' => 'priority', 'severity' => 'critical', 'count' => $tally->priority, 'href' => '/leads?priority=1'],
@@ -82,10 +73,10 @@ class CommandCenterController extends Controller
             ['key' => 'stalled', 'severity' => 'warning', 'count' => $tally->stalled, 'href' => '/leads?view=stalled'],
             ['key' => 'wrong_fit', 'severity' => 'warning', 'count' => $tally->wrong_fit, 'href' => '/leads?wrong_fit=1'],
             ['key' => 'hot', 'severity' => 'warning', 'count' => $tally->hot, 'href' => '/leads?view=hot'],
-            ['key' => 'appointments_awaiting_outcome', 'severity' => 'warning', 'count' => $awaitingOutcome, 'href' => '/follow-ups'],
+            ['key' => 'appointments_awaiting_outcome', 'severity' => 'warning', 'count' => $awaitingOutcome, 'href' => '/visits?bucket=needs_result'],
             ['key' => 'unassigned', 'severity' => 'warning', 'count' => $user->seesAllLeads() ? $tally->unassigned : 0, 'href' => '/leads?view=unassigned'],
-            ['key' => 'automation_decisions', 'severity' => 'warning', 'count' => $user->seesAllLeads() ? $decisions : 0, 'href' => '/automation'],
-            ['key' => 'automation_failures', 'severity' => 'warning', 'count' => $user->seesAllLeads() ? $automationFailures : 0, 'href' => '/automation'],
+            ['key' => 'automation_decisions', 'severity' => 'warning', 'count' => $user->seesAllLeads() ? $decisions : 0, 'href' => '/automation?tab=history&result=needs_human&pending=1&window=7'],
+            ['key' => 'automation_failures', 'severity' => 'warning', 'count' => $user->seesAllLeads() ? $automationFailures : 0, 'href' => '/automation?tab=history&result=failed&window=7'],
             ['key' => 'message_failures', 'severity' => 'warning', 'count' => $user->seesAllLeads() ? $tally->message_failed : 0, 'href' => '/leads?view=message_failed'],
         ])->filter(fn (array $row) => $row['count'] > 0)->values();
 

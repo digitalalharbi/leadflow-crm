@@ -65,7 +65,11 @@ export function AutomationPage() {
   const [search, setSearch] = useState('')
   // The rules board's one filter: the state a rule is in, or the ready-made ones not installed yet.
   const [stateFilter, setStateFilter] = useState('')
-  const [historyResult, setHistoryResult] = useState<HistoryResult | ''>('')
+  // A home card links here with `?tab=history&result=…&window=7&pending=1`: the list opens already filtered like the count.
+  const linkedResult = (['completed', 'waiting', 'failed', 'skipped', 'needs_human', 'recovered'] as const).find((r) => r === params.get('result')) ?? ''
+  const [historyResult, setHistoryResult] = useState<HistoryResult | ''>(linkedResult)
+  const linkedWindow = Number(params.get('window')) > 0 ? Number(params.get('window')) : 0
+  const linkedPending = params.get('pending') === '1'
   const [historyReason, setHistoryReason] = useState('')
   const navigate = useNavigate()
   // Few calls at once: the weak server queues parallel requests, so what sits below the fold waits for what is above it.
@@ -335,7 +339,7 @@ export function AutomationPage() {
         )
       )}
 
-      {tab === 'history' && <ActionHistory key={`${historyResult}:${historyReason}`} initialResult={historyResult} initialReason={historyReason} initialRule={linkedRule} />}
+      {tab === 'history' && <ActionHistory key={`${historyResult}:${historyReason}`} initialResult={historyResult} initialReason={historyReason} initialRule={linkedRule} window={linkedWindow} pending={linkedPending} />}
       {tab === 'routines' && <RoutinesPanel />}
       {tab === 'agents' && <AgentsPanel />}
       {tab === 'sequence' && <ContactSequencePanel />}

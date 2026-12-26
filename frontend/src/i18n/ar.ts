@@ -964,7 +964,7 @@ export default {
       stage: { event: 'الحدث', condition: 'الشرط', action: 'الإجراء', result: 'النتيجة' },
       stageState: { done: 'تمّت', stopped: 'توقّف هنا', pending: 'بالانتظار', failed: 'فشلت', unused: 'ما وصل لها' },
       tries: 'محاولة {{n}} من {{max}}',
-      export: 'نزّل السجل CSV', clearRule: 'شيل تصفية القاعدة',
+      export: 'نزّل السجل CSV', lastDays: 'آخر {{count}} أيام', clearWindow: 'شيل تصفية المدة', clearRule: 'شيل تصفية القاعدة',
       nextTry: 'المحاولة الجاية {{time}}',
       try_failed: 'محاولة {{n}} فشلت', try_ok: 'محاولة {{n}} نجحت', try_pending: 'محاولة {{n}} بالانتظار', try_unused: 'محاولة {{n}} ما احتيجت',
       approve: 'اعتماد', ignore: 'تجاهل', retry: 'إعادة المحاولة',

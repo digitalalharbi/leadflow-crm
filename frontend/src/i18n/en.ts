@@ -336,6 +336,8 @@ export default {
     sla_reservation_minutes: 'Reply window — asked to reserve (minutes)',
     stalled_after_days: 'Stalled after (days untouched)',
     stalled_hint: 'An open lead with no contact and nothing scheduled.',
+    stalled_stage_factor: 'Stuck in one stage (multiples of that time)',
+    stalled_stage_hint: 'A lead that stays in its stage this many times the no-contact time counts as stalled, even if you contacted it.',
     max_contacts_per_day: 'Max automated messages per day',
     cooldown_minutes: 'Cooldown between two messages (minutes)',
     source: { project: 'This project', workspace: 'Workspace', default: 'Default' },

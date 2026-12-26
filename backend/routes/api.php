@@ -1093,6 +1093,7 @@ Route::prefix('v1')->group(function () {
         Route::prefix('super-admin')->middleware(EnsureSuperAdmin::class)->group(function () {
             Route::get('/readiness', [ReadinessController::class, 'platform']);
             Route::get('/queue-health', [QueueHealthController::class, 'show']);
+            Route::get('/queue-health/{queue}/stale', [QueueHealthController::class, 'stale'])->where('queue', '[A-Za-z0-9_-]+');
             Route::post('/queue-health/retry', [QueueHealthController::class, 'retry']);
             Route::post('/organizations/{uuid}/retry-failed', [QueueHealthController::class, 'retryCompany']);
             // Scrubbed WSLA webhook samples: the platform owner's, never a workspace's.

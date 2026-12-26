@@ -88,7 +88,9 @@ export function managerWindow(days: number): 7 | 30 | 90 {
  * ranking read from the same payloads the rest of the product does, so nothing here is arithmetic
  * of its own except a change percentage taken from raw values.
  */
-export function HomeBoard({ data, campaigns, days, scoped = false }: {
+export function HomeBoard({ data, campaigns, days, scoped = false, listQuery = '' }: {
+  /** `date_from=…&project_id=…` of the page, appended to the lists the cards open. */
+  listQuery?: string
   data: DashboardData
   /** Null while loading or when this person cannot see reports. */
   campaigns?: CampaignQualityRow[] | null
@@ -143,13 +145,13 @@ export function HomeBoard({ data, campaigns, days, scoped = false }: {
                 ? <p className="py-6 text-center text-[var(--color-ink-muted)]">—</p>
                 : <DashboardFunnel funnel={data.funnel} byPlatform={data.charts.by_platform} spend={spend} />}
             </Panel>
-            {responds && <Panel className={cn(deckOn('funnel'), 'lg:col-span-5')} title={t('dashboard.responseTitle')} hint={managerFigures ? `${t('dashboard.responseHint')} · ${t('home.managerWindow', { days: window })}` : t('dashboard.responseHint')} testId="response-card" gate="dashboard.chart.response_time">
-              <ResponseGauge data={data} sla={managerFigures?.sla ?? null} />
+            {responds && <Panel className={cn(deckOn('funnel'), 'lg:col-span-5')} title={t('dashboard.responseTitle')} hint={t('dashboard.responseHint')} testId="response-card" gate="dashboard.chart.response_time">
+              <ResponseGauge data={data} sla={managerFigures?.sla ?? null} listQuery={listQuery} />
             </Panel>}
-            <Panel className="order-1 lg:order-none lg:col-span-7" title={t('commandCenter.recommended')} testId="work-queue" to="/work" toLabel={t('dashboard.openQueue')}>
+            <Panel className="order-1 lg:order-none lg:col-span-12 xl:col-span-7" title={t('commandCenter.recommended')} testId="work-queue" to="/work" toLabel={t('dashboard.openQueue')}>
               <WorkQueue command={command} loading={commandLoading} ops={ops} isManager={canReports} />
             </Panel>
-            <Panel className={cn(deckOn('sources'), 'lg:col-span-5')} title={t('home.performance')} bareOnPhone testId="home-performance" gate="dashboard.chart.platforms">
+            <Panel className={cn(deckOn('sources'), 'lg:col-span-12 xl:col-span-5')} title={t('home.performance')} bareOnPhone testId="home-performance" gate="dashboard.chart.platforms">
               <Sources data={data} campaigns={campaigns ?? null} />
             </Panel>
             <FlowAndPeople data={data} command={command} flowClass={deckOn('flow')} />
@@ -367,7 +369,7 @@ const BUCKET_COLOR: Record<string, string> = {
  * How fast people were reached: a gauge for the share reached inside the promise, the four speed
  * bands as one proportional bar, the median, and the leads nobody has reached yet as a link.
  */
-export function ResponseGauge({ data, sla }: { data: DashboardData; sla: NonNullable<Awaited<ReturnType<typeof fetchManager>>>['sla'] | null }) {
+export function ResponseGauge({ data, sla, listQuery = '' }: { data: DashboardData; sla: NonNullable<Awaited<ReturnType<typeof fetchManager>>>['sla'] | null; /** The page's period, project and owner, so the number and the list it opens cover the same leads. */ listQuery?: string }) {
   const { t, i18n } = useTranslation()
   const r = data.response_time
   const within = r.buckets.filter((b) => b.key !== 'over_30').reduce((sum, b) => sum + b.count, 0)
@@ -394,9 +396,9 @@ export function ResponseGauge({ data, sla }: { data: DashboardData; sla: NonNull
             <dt className="t-caption truncate" title={medianTitle}>{t('response.median')}</dt>
             <dd className="truncate text-[1.0625rem] font-bold tabular-nums" dir="ltr" data-testid="response-median" title={medianTitle}>{median}</dd>
           </div>
-          <Link to="/leads?awaiting_contact=1" data-testid="sla-breached" className="pressable min-w-0 rounded-xl bg-[color-mix(in_srgb,var(--color-danger)_9%,transparent)] px-2 py-1.5">
+          <Link to={`/leads?contact=unattempted${listQuery ? `&${listQuery}` : ''}`} data-testid="sla-breached" className="pressable min-w-0 rounded-xl bg-[color-mix(in_srgb,var(--color-danger)_9%,transparent)] px-2 py-1.5">
             <dt className="t-caption truncate" title={t('dashboard.awaitingContact')}>{t('dashboard.awaitingContact')}</dt>
-            <dd className="truncate text-[1.0625rem] font-bold tabular-nums text-[var(--color-danger)]" dir="ltr">{formatNumber(sla ? sla.breached_first_contact : r.uncontacted, i18n.language)}</dd>
+            <dd className="truncate text-[1.0625rem] font-bold tabular-nums text-[var(--color-danger)]" dir="ltr">{formatNumber(r.uncontacted, i18n.language)}</dd>
           </Link>
         </dl>
       </div>

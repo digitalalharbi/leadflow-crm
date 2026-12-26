@@ -198,6 +198,30 @@ class CommandCenterTest extends TestCase
         $this->assertNotContains('appointments_awaiting_outcome', $keys);
     }
 
+    public function test_the_home_gauge_not_contacted_number_equals_the_list_it_opens_for_the_same_period(): void
+    {
+        // Two in the period with no attempt, one outside it, one already attempted: the number and the list agree on two.
+        $this->lead(['status' => 'new'], ageMinutes: 60);
+        $this->lead(['status' => 'new'], ageMinutes: 90);
+        $this->lead(['status' => 'new'], ageMinutes: 60 * 24 * 40);
+        $this->lead(['status' => 'contacted', 'first_contact_at' => now()->subMinutes(30)], ageMinutes: 120)->forceFill(['first_attempt_at' => now()->subMinutes(30)])->saveQuietly();
+
+        $from = now()->subDays(30)->toDateString();
+        $dashboard = $this->actingAs($this->t['admin'])->getJson('/api/v1/dashboard?date_from='.$from)->assertOk();
+        $list = $this->actingAs($this->t['admin'])->getJson('/api/v1/leads?contact=unattempted&date_from='.$from)->assertOk();
+
+        $this->assertSame(2, $dashboard->json('data.response_time.uncontacted'));
+        $this->assertSame($dashboard->json('data.response_time.uncontacted'), $list->json('meta.total'));
+    }
+
+    public function test_the_manager_center_lookups_carry_the_workspace_so_the_indexes_are_used(): void
+    {
+        // Without tenant_id each correlated lookup scans a whole child-table index (36 s at 36k leads); the predicate is also an isolation belt.
+        $source = file_get_contents(base_path('app/Domain/Analytics/ManagerCenter.php'));
+
+        $this->assertSame(substr_count($source, 'lead_id = leads.id'), substr_count($source, 'tenant_id = leads.tenant_id and'));
+    }
+
     public function test_todays_appointments_are_listed_in_order(): void
     {
         $lead = $this->lead(['status' => 'contacted', 'first_contact_at' => now()]);

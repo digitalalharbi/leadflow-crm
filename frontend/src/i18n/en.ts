@@ -3755,6 +3755,7 @@ export default {
   },
 
   hub: {
+    answers: { title: 'What customers answered', unique: 'customers', repeats: 'repeat sign-ups', completeness: 'Completeness', free: 'Free text: counted, not listed', kinds: 'different answers', best: 'Best qualified' },
     unmapped: { title: 'Forms not tied yet', count: '{{forms}} forms · {{leads}} leads waiting', leads: 'Leads', noProject: 'No project', connect: 'Tie to a project', pick: 'Choose the project', noProjects: 'No matching projects' },
     builder: {
       test: {

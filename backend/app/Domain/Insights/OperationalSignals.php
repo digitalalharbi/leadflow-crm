@@ -3,6 +3,7 @@
 namespace App\Domain\Insights;
 
 use App\Domain\Leads\LeadCounters;
+use App\Domain\Notifications\AlertLedger;
 use App\Models\Campaign;
 use App\Models\ClientRule;
 use App\Models\Lead;
@@ -44,6 +45,44 @@ final class OperationalSignals
             $this->overdue($settings, $window),
             $this->quality($today, $settings, $window),
         ));
+    }
+
+    /** The name of the problem, not of the day: the same silent source or late list is one episode until it goes away. */
+    public static function alertKey(array $signal): string
+    {
+        return 'opsig:'.$signal['kind'].':'.($signal['scope'] !== '' ? $signal['scope'] : '-');
+    }
+
+    /**
+     * Which of the detected signals to tell people about now, through the same ledger every other alert uses: a new
+     * problem tells, a lasting one stays quiet inside its cooldown (and says it louder once, if nobody acted), and a
+     * problem that went away is closed so that its return is news again. Nothing here sends; the caller does.
+     *
+     * @param  list<array<string,mixed>>  $signals  what {@see detect()} returned
+     * @return list<array<string,mixed>> the signals to tell, each with `told` = notify|escalate
+     */
+    public function tell(array $signals): array
+    {
+        $now = [];
+        $out = [];
+
+        foreach ($signals as $signal) {
+            $key = self::alertKey($signal);
+            $now[$key] = true;
+            $verdict = AlertLedger::raise($key);
+
+            if ($verdict !== AlertLedger::QUIET) {
+                $out[] = $signal + ['told' => $verdict];
+            }
+        }
+
+        foreach (AlertLedger::openKeys('opsig:') as $open) {
+            if (! isset($now[$open])) {
+                AlertLedger::recover($open);
+            }
+        }
+
+        return $out;
     }
 
     public static function confidence(int $sample): string

@@ -3,12 +3,14 @@ import { apiGet, apiPost } from '@/lib/api'
 
 /** One campaign that buys leads nobody qualifies: what happened, why, the action, who decides it, what came of it. */
 export interface AdviceRow {
-  level: 'campaign' | 'source' | 'ad'
+  level: 'campaign' | 'source' | 'ad' | 'budget'
   /** The campaign's uuid, the source's family or the ad's uuid: what the recommended action's signal points at. */
   subject: { id: string; name: string; platform: string | null }
+  /** Where the budget would go (a budget row only): the strongest campaign. */
+  to?: { id: string; name: string; platform: string | null; rate: number | null }
   what: { leads: number; qualified: number; rate: number | null; base: number | null }
   why: 'low_quality'
-  action: 'pause_campaign' | 'review_source'
+  action: 'pause_campaign' | 'review_source' | 'shift_budget'
   metric: string
   recommended: { id: string; status: 'proposed' | 'approved' | 'executed'; proposed_by: string | null; decided_by: string | null; executed_by: string | null; baseline: number | null; after: number | null } | null
   /** What the server measures it on (the lead column the shared contract counts); null when the item cannot be measured. */

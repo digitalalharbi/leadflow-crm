@@ -230,7 +230,7 @@ export default {
       'partner.created': 'شريك جديد', 'partner.updated': 'عُدّل شريك', 'partner.deleted': 'حُذف شريك', 'anomaly.dismissed': 'تم الاطلاع على شذوذ',
     },
   },
-  recommended: { scope: { label: 'نطاق القياس', all: 'الكل', source: 'مصدر', campaign: 'حملة', ad: 'إعلان' }, title: 'إجراءات مقترحة', hint: 'السبب، والإجراء، ومن ينفّذه، وأثره على المؤشر قبل التنفيذ وبعده. الإجراء الحساس ينتظر اعتماد مدير داخل مهتم.', status: { proposed: 'مقترح', approved: 'معتمد', executed: 'نُفّذ', dismissed: 'مرفوض' }, step: { approve: 'اعتمد', execute: 'نفّذت', measure: 'قِس الأثر', dismiss: 'ارفض' }, action: { retry_sync: 'أعد المزامنة', reconnect_channel: 'أعد ربط القناة', fix_channel: 'أصلح القناة', assign_leads: 'وزّع العملاء', follow_up: 'تابع العملاء', review_source: 'راجع المصدر', fix_tracking: 'أصلح التتبع', send_message: 'أرسل رسالة', pause_campaign: 'أوقف الحملة', change_access: 'غيّر الوصول', delete_data: 'احذف بيانات' } },
+  recommended: { scope: { label: 'نطاق القياس', all: 'الكل', source: 'مصدر', campaign: 'حملة', ad: 'إعلان' }, title: 'إجراءات مقترحة', hint: 'السبب، والإجراء، ومن ينفّذه، وأثره على المؤشر قبل التنفيذ وبعده. الإجراء الحساس ينتظر اعتماد مدير داخل مهتم.', status: { proposed: 'مقترح', approved: 'معتمد', executed: 'نُفّذ', dismissed: 'مرفوض' }, step: { approve: 'اعتمد', execute: 'نفّذت', measure: 'قِس الأثر', dismiss: 'ارفض' }, action: { retry_sync: 'أعد المزامنة', reconnect_channel: 'أعد ربط القناة', fix_channel: 'أصلح القناة', assign_leads: 'وزّع العملاء', follow_up: 'تابع العملاء', review_source: 'راجع المصدر', fix_tracking: 'أصلح التتبع', send_message: 'أرسل رسالة', pause_campaign: 'أوقف الحملة', change_access: 'غيّر الوصول', delete_data: 'احذف بيانات', shift_budget: 'انقل الميزانية' } },
   insights: {
     title: 'وش تنظر أولًا', dismiss: 'تم الاطلاع',
     cardTitle: { holds_expiring: 'حجوزات تنتهي', interested_waiting: 'مهتمون ينتظرون', visit_gap: 'فجوة الزيارات', no_shows: 'ما حضروا', funnel_leak: 'تسرّب في المسار', best_campaign: 'أفضل حملة', wasted_spend: 'صرف بلا نتيجة', top_partner: 'أفضل شريك' },
@@ -304,6 +304,7 @@ export default {
     links_zero: 'بلا روابط', links_one: 'رابط واحد', links_two: 'رابطان', links_few: '{{count}} روابط', links_many: '{{count}} رابطًا', links_other: '{{count}} رابط',
   },
   share: {
+    whatsapp: 'واتساب',
     breakdownBy: 'التفصيل حسب', customDates: 'تواريخ محددة', from: 'من', to: 'إلى', platforms: 'المنصات', platformsHint: 'بدون اختيار: كل المصادر. عند الاختيار تُخفى الأقسام التي لا يمكن تصفيتها.',
     projectCreated: 'أُنشئ التقرير',
     projectTitle: 'تقارير هذا المشروع', projectHint: 'تقرير حي برابط ثابت، أو نسخة مجمّدة لا تتغير. اختر نوعًا لإنشائه.',
@@ -1637,13 +1638,14 @@ export default {
         checkpoint: 'وصل لهنا',
         peopleHint: 'عملاء المصدر قبل وبعد',
         resume: 'كمّل من حيث وقف',
-        status: { queued: 'بالانتظار', running: 'يشتغل', done: 'خلص', failed: 'وقف', stalled: 'متوقف' },
+        status: { queued: 'بالانتظار', running: 'يشتغل', done: 'خلص', failed: 'وقف', stalled: 'متوقف', unreconciled: 'ما تطابق' },
         kind: { fetched: 'وصل', created: 'جديد', skipped: 'عندنا', failed: 'فشل' },
         why: {
           token_refused: 'المنصة رفضت التصريح، أعد الربط',
           read_failed: 'فشل السحب، جرّب كمّل',
           worker_stopped: 'توقف الشغل قبل ما يخلص',
           source_unavailable: 'المصدر موقوف أو غير جاهز',
+          coverage_gap: 'في صفوف وصلت من المصدر ما انحسبت، أعد السحب',
           page_cap: 'وصل حد الصفحات، ممكن بقي أقدم منها',
         },
       },
@@ -1816,8 +1818,8 @@ export default {
     platformsHint: 'من أين يأتي العملاء، وأيها يتحول',
     qualityTitle: 'مستوى اهتمام العملاء',
     qualityHint: 'العملاء المفتوحون فقط',
-    responseTitle: 'سرعة التواصل',
-    responseHint: 'كم يستغرق الفريق للرد على عميل جديد',
+    responseTitle: 'سرعة أول محاولة',
+    responseHint: 'كم يستغرق الفريق لأول محاولة مع عميل جديد',
     noData: 'ما فيه بيانات في هذه الفترة',
     noLeadsYet: 'ما فيه بيانات في هذه الفترة',
     noOpenLeads: 'ما فيه عملاء مفتوحون',
@@ -1825,6 +1827,7 @@ export default {
     analytics: 'التحليلات',
 
     awaitingContact: 'ما تم التواصل',
+    unattempted: 'بلا محاولة تواصل',
     /*
      * A heading, so a noun phrase like every other card on the dashboard —
      * and a real plural. The threshold is configurable, so `{{count}} دقيقة`
@@ -2370,7 +2373,7 @@ export default {
       to: { draft: 'عدّلته من جديد', pending: 'أرسلته لـ Meta', approved: 'اعتمدته Meta', rejected: 'رفضته Meta' },
     },
     library: {
-      title: 'المكتبة', stage: 'المرحلة', add: 'أضف مطفأة', addShown: 'أضف الظاهر ({{n}})', installed: 'مضافة', added: 'أُضيفت {{n}} رسالة مطفأة',
+      title: 'المكتبة', variables: 'قيم المعاينة', stage: 'المرحلة', add: 'أضف مطفأة', addShown: 'أضف الظاهر ({{n}})', installed: 'مضافة', added: 'أُضيفت {{n}} رسالة مطفأة',
     },
     stage: {
       first_contact: 'أول تواصل', no_answer: 'ما رد', follow_up: 'متابعة', appointment_reminder: 'تذكير موعد', post_visit: 'بعد الزيارة', reactivation: 'إعادة تواصل', thank_you: 'شكر',
@@ -2538,6 +2541,7 @@ export default {
     eraseTitle: 'حذف بيانات {{name}} نهائيًا', eraseBody: 'يُحذف الاسم والرقم والبريد والرسائل والإجابات والملاحظات من كل مكان. يبقى السجل مجهول الهوية حتى لا تتغير الأرقام. لا يمكن التراجع.',
     confirmLabel: 'اكتب اسم العميل للتأكيد', suppress: 'أضف رقمه وبريده إلى قائمة عدم التواصل', erased: 'حُذفت بيانات العميل',
   },
+  stageLabels: { title: 'أسماء المراحل', hint: 'سمِّ المراحل بكلمات فريقك. الفارغ يبقى باسمه المعتاد، والأرقام والقوائم لا تتغير.' },
   slaRules: {
     title: 'مهلة أول تواصل حسب المصدر والأولوية', hint: 'المهلة العامة {{minutes}} دقيقة. يمكن هنا جعلها أقصر لبعض العملاء؛ يُطبَّق الأشد.',
     source: 'المصدر', minutes: 'الدقائق', minutesShort: 'دقيقة', addSource: 'إضافة مصدر', priority: 'العملاء ذوو الأولوية',
@@ -2565,6 +2569,7 @@ export default {
     classification: 'التصنيف',
     neverContacted: 'لم يُتواصل بعد',
     bulk: {
+      preview: 'سيتغير {{change}} من {{total}}', previewSkip: '{{count}} بلا تغيير', skip: { unchanged: 'بلا تغيير', forbidden: 'ما عندك صلاحية', not_found: 'غير موجود' },
       selected: '{{count}} محدد',
       export: 'تصدير',
       failed: 'تعذّر تنفيذ العملية',
@@ -2756,6 +2761,12 @@ export default {
     re_engaged_restored: 'عاد العميل بعد حذفه — استُعيد السجل',
     file_shared: 'أُرسل ملف للعميل',
     updated: 'تم تحديث البيانات',
+    fieldNames: {
+      full_name: 'الاسم', first_name: 'الاسم الأول', last_name: 'اسم العائلة', phone: 'الجوال', email: 'البريد', city: 'المدينة', project_id: 'المشروع', platform: 'المنصة', source: 'المصدر',
+      budget_min: 'أدنى ميزانية', budget_max: 'أعلى ميزانية', purchase_purpose: 'الغرض', payment_method: 'طريقة الدفع', financing_status: 'التمويل', preferred_property_type: 'نوع العقار',
+      preferred_location: 'الموقع', purchase_timeline: 'موعد الشراء', transaction_type: 'نوع الصفقة', preferred_district: 'الحي', bedrooms: 'الغرف', area_sqm: 'المساحة', nationality: 'الجنسية',
+      preferred_channel: 'قناة التواصل', reservation_intent: 'نية الحجز', interested_property_id: 'الوحدة',
+    },
     merged: 'دُمج سجل مكرر',
   },
   temperature: { hot: 'مرتفع', warm: 'متوسط', cold: 'منخفض', priority: 'أولوية' },
@@ -3128,6 +3139,7 @@ export default {
     lostTop: 'سبب الفقدان: {{reason}} ({{count}} من {{lost}})',
     lostUnspecified: 'بدون سبب',
     insightFigures: '{{leads}} عميل · {{rate}}% مؤهل',
+    insightLeads: '{{leads}} عميل · —',
     stage: { leads: 'عملاء', valid: 'صالحون', engaged: 'تفاعلوا', qualified: 'مؤهلون', appointments: 'مواعيد', won: 'صفقات' },
     openLeads: 'العملاء',
     leadsPerDay: 'العملاء يوميًا',
@@ -3275,11 +3287,15 @@ export default {
     advice: {
       title: 'حملات تجلب غير مؤهلين',
       propose: 'اقترح الإيقاف',
-      level: { campaign: 'حملة', source: 'مصدر', ad: 'إعلان' },
+      level: { campaign: 'حملة', source: 'مصدر', ad: 'إعلان', budget: 'نقل ميزانية' },
       vs: 'مقابل المتوسط',
       before: 'قبل',
       after: 'بعد',
       reason: 'نسبة المؤهلين {{rate}} مقابل متوسط {{base}}',
+    },
+    evidence: {
+      title: 'إسناد العملاء',
+      hint: 'مؤكد برقم أرسلته المنصة، مستدل من رابط أو وسم، أو بلا دليل. آخر {{days}} يوم، من سجل الإسناد.',
     },
     chainEmpty: 'لا عملاء من حملات هذا المصدر في الفترة',
     openLeads: 'افتح العملاء',
@@ -5866,6 +5882,11 @@ export default {
     dashboard: 'لوحة التحكم', platform: 'إدارة المنصة', login: 'تسجيل الدخول', platformLogin: 'دخول إدارة المنصة',
     invitation: 'دعوة للانضمام', setPassword: 'اختيار كلمة المرور', forgotPassword: 'استعادة كلمة المرور', report: 'تقرير', form: 'نموذج',
     poweredBy: 'مدعوم بواسطة مهتم', notFound: 'الصفحة غير موجودة',
+  },
+  ifacts: {
+    received: 'وصل', duplicates: 'مكرر', rejected: 'مرفوض', failed: 'فاشل', dead: 'متوقف', lag: 'آخر وصول', lastOk: 'آخر نجاح',
+    never: 'ما صار', fields: 'الحقول', expires: 'ينتهي الربط', backoff: 'مهلة حتى', platformCount: 'عدد المنصة', awaiting: 'يحتاج مفاتيح المنصة',
+    minutes: '{{n}} د', hours: '{{n}} س', days: '{{n}} يوم', coverageOf: 'آخر {{n}} يوم',
   },
   icmd: {
     rec: {

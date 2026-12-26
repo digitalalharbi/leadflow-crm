@@ -279,6 +279,18 @@ export function bulkLeadsByFilter(payload: BulkPayload & { filters: Record<strin
   return apiPost<{ operation: BulkOperation }>('/leads/bulk', { ...payload, select: 'filter' })
 }
 
+export interface BulkPreview {
+  requested: number
+  would_change: number
+  /** Why the rest would be left alone: unchanged, forbidden, not_found. */
+  would_skip: Record<string, number>
+}
+
+/** What a bulk action would do, counted by the server's own rules; nothing is changed. */
+export function previewBulk(payload: BulkPayload & ({ ids: string[] } | { filters: Record<string, unknown>; select: 'filter' })) {
+  return apiPost<BulkPreview>('/leads/bulk', { ...payload, dry_run: true })
+}
+
 export function fetchBulkOperation(id: string) {
   return apiGet<{ operation: BulkOperation }>(`/leads/bulk/${id}`)
 }

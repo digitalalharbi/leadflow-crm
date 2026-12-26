@@ -325,8 +325,8 @@ export default {
     presetHint: { executive_management: 'التسويق والمبيعات والأتمتة والتتبع — ٣٠ يومًا مع المقارنة', marketing: 'الإنفاق والحملات والإسناد', sales: 'الفريق والمسار والزيارات', client: 'بلا تكلفة ولا إيراد', investor: 'العائد والحجوزات — ٩٠ يومًا', real_estate: 'من العميل إلى البيع مع التكلفة والإيراد المؤكدين — ٣٠ يومًا', partner: 'عملاء شريك واحد فقط' },
     presetUnavailable: 'يحتاج صلاحية لا تملكها',
     layouts: { title: 'قوالبي', save: 'احفظ كقالب', rename: 'غيّر اسم القالب', renamed: 'تغيّر اسم القالب.', copy: 'انسخ القالب', copied: 'نسخنا القالب.' }, export: { csv: 'نزّل CSV', xlsx: 'نزّل Excel', done: 'الملف ينزل الحين.' }, draftError: 'تعذّرت المعاينة', draftPreview: 'معاينة قبل الحفظ', figures: 'الأرقام',
-    metric: { reasons: 'أسباب الخسارة', count: 'العدد', leads: 'العملاء', ctr: 'نسبة النقر', fatigue: 'الإجهاد', clicks: 'النقرات', visitors: 'الزوار', interested: 'المهتمون', visits: 'الزيارات', reservations: 'الحجوزات', won: 'الصفقات', spend: 'الإنفاق', cpl: 'تكلفة العميل', cac: 'تكلفة الاكتساب', roas: 'العائد', revenue: 'الإيراد', qualified: 'مؤهلون', contacted: 'تم التواصل', response_minutes: 'سرعة الرد', score: 'الجودة', rate: 'النسبة', lost: 'الفاقد', cost: 'التكلفة', opportunities: 'فرص', quality: 'جودة العملاء', qualification_rate: 'نسبة التأهيل', conversion_rate: 'نسبة التحويل', cycle_days: 'مدة الإغلاق', cost_per_opportunity: 'تكلفة الفرصة', avg_deal: 'متوسط الصفقة', share: 'نصيب الأتمتة', events: 'الإجراءات', tasks: 'المهام', takeover_rate: 'تدخّل الفريق', estimated_minutes: 'الوقت الموفَّر', valid: 'صالحون', contactable: 'قابلون للتواصل', engaged: 'تفاعلوا', appointments: 'مواعيد', cpql: 'تكلفة المؤهل', qualified_rate: 'نسبة التأهيل', attempted: 'حاولنا', reached: 'وصلنا', accepted: 'مقبولون', eligible: 'مؤهلون للقياس', attempt_coverage: 'تغطية المحاولة', contact_rate: 'التواصل الناجح', attribution_coverage: 'تغطية المصدر', cost_per_qualified: 'تكلفة المؤهل', cost_per_visit: 'تكلفة الزيارة', cost_per_sale: 'تكلفة البيع', rates: 'النسب', costs: 'تكلفة الخطوات', projects: 'المشاريع', unit_types: 'أنواع الوحدات', stage_days: 'مدة المراحل', stalled: 'المتعثرون', losses: 'أسباب الخسارة', money: 'القيمة', confirmed: 'المؤكد' },
-    section: { real_estate: 'مبيعات العقار', content: 'الإعلانات', site: 'الموقع والروابط', sales_funnel: 'قمع المبيعات', comparison: 'مقارنة بالفترة السابقة', sources: 'المصادر وجودة العملاء', exec_marketing: 'الإدارة: التسويق', exec_sales: 'الإدارة: المبيعات', exec_automation: 'الإدارة: الأتمتة', exec_tracking: 'الإدارة: التتبع', kpi_volume: 'الأرقام (عملاء، مهتمون، زيارات، حجوزات، صفقات)', kpi_cost: 'التكلفة (الإنفاق، تكلفة العميل، تكلفة الصفقة، العائد)', kpi_revenue: 'الإيراد', funnel: 'المسار', interested: 'المهتمون', qualification: 'التأهيل', visits: 'الزيارات', reservations: 'الحجوزات', trend: 'الاتجاه اليومي', platforms: 'المنصات', campaigns: 'جدول الحملات', attribution: 'نسب الفضل', team: 'فريق المبيعات', automation: 'الأتمتة', tracking_health: 'صحة التتبع', insights: 'الرؤى', recommendations: 'التوصيات', statement: 'كشف الشريك', sales_intel: 'أداء المبيعات', sales_breakdown: 'تفصيل المبيعات', loss_reasons: 'أسباب الخسارة', automation_share: 'نصيب الأتمتة', quality: 'جودة العملاء', marketing_sales: 'التسويق والمبيعات', decision_metrics: 'مؤشرات القرار' },
+    metric: { previous: 'قبلها', reasons: 'أسباب الخسارة', count: 'العدد', leads: 'العملاء', ctr: 'نسبة النقر', fatigue: 'الإجهاد', clicks: 'النقرات', visitors: 'الزوار', interested: 'المهتمون', visits: 'الزيارات', reservations: 'الحجوزات', won: 'الصفقات', spend: 'الإنفاق', cpl: 'تكلفة العميل', cac: 'تكلفة الاكتساب', roas: 'العائد', revenue: 'الإيراد', qualified: 'مؤهلون', contacted: 'تم التواصل', response_minutes: 'سرعة الرد', score: 'الجودة', rate: 'النسبة', lost: 'الفاقد', cost: 'التكلفة', opportunities: 'فرص', quality: 'جودة العملاء', qualification_rate: 'نسبة التأهيل', conversion_rate: 'نسبة التحويل', cycle_days: 'مدة الإغلاق', cost_per_opportunity: 'تكلفة الفرصة', avg_deal: 'متوسط الصفقة', share: 'نصيب الأتمتة', events: 'الإجراءات', tasks: 'المهام', takeover_rate: 'تدخّل الفريق', estimated_minutes: 'الوقت الموفَّر', valid: 'صالحون', contactable: 'قابلون للتواصل', engaged: 'تفاعلوا', appointments: 'مواعيد', cpql: 'تكلفة المؤهل', qualified_rate: 'نسبة التأهيل', attempted: 'حاولنا', reached: 'وصلنا', accepted: 'مقبولون', eligible: 'مؤهلون للقياس', attempt_coverage: 'تغطية المحاولة', contact_rate: 'التواصل الناجح', attribution_coverage: 'تغطية المصدر', cost_per_qualified: 'تكلفة المؤهل', cost_per_visit: 'تكلفة الزيارة', cost_per_sale: 'تكلفة البيع', rates: 'النسب', costs: 'تكلفة الخطوات', projects: 'المشاريع', unit_types: 'أنواع الوحدات', stage_days: 'مدة المراحل', stalled: 'المتعثرون', losses: 'أسباب الخسارة', money: 'القيمة', confirmed: 'المؤكد' },
+    section: { ads: 'إعلانات بالتفصيل', forms: 'النماذج', ad_comparison: 'مقارنة الإعلانات بالفترة السابقة', real_estate: 'مبيعات العقار', content: 'الإعلانات', site: 'الموقع والروابط', sales_funnel: 'قمع المبيعات', comparison: 'مقارنة بالفترة السابقة', sources: 'المصادر وجودة العملاء', exec_marketing: 'الإدارة: التسويق', exec_sales: 'الإدارة: المبيعات', exec_automation: 'الإدارة: الأتمتة', exec_tracking: 'الإدارة: التتبع', kpi_volume: 'الأرقام (عملاء، مهتمون، زيارات، حجوزات، صفقات)', kpi_cost: 'التكلفة (الإنفاق، تكلفة العميل، تكلفة الصفقة، العائد)', kpi_revenue: 'الإيراد', funnel: 'المسار', interested: 'المهتمون', qualification: 'التأهيل', visits: 'الزيارات', reservations: 'الحجوزات', trend: 'الاتجاه اليومي', platforms: 'المنصات', campaigns: 'جدول الحملات', attribution: 'نسب الفضل', team: 'فريق المبيعات', automation: 'الأتمتة', tracking_health: 'صحة التتبع', insights: 'الرؤى', recommendations: 'التوصيات', statement: 'كشف الشريك', sales_intel: 'أداء المبيعات', sales_breakdown: 'تفصيل المبيعات', loss_reasons: 'أسباب الخسارة', automation_share: 'نصيب الأتمتة', quality: 'جودة العملاء', marketing_sales: 'التسويق والمبيعات', decision_metrics: 'مؤشرات القرار' },
     layoutHint: 'رتّب الأقسام بالسحب أو بالأسهم، وفعّل ما تريد، وحدّد من يراه وأي فترة.', moveUp: 'أعلى', moveDown: 'أسفل', visibility: 'من يراه', scope: 'الفترة', scopeReport: 'كما في التقرير',
     visibleTo: { public: 'كل من لديه الرابط', team: 'الفريق فقط' },
     allowDownload: 'السماح لصاحب الرابط بالتنزيل (Excel وCSV)', compare: 'قارن بالفترة السابقة', compareHint: 'بجانب كل رقم الفترة التي قبلها.', refresh: 'تحديث الصفحة المفتوحة', refreshEvery: { 30: 'كل ٣٠ ثانية', 60: 'كل دقيقة', 300: 'كل ٥ دقائق', 900: 'كل ١٥ دقيقة' },
@@ -1638,13 +1638,14 @@ export default {
         checkpoint: 'وصل لهنا',
         peopleHint: 'عملاء المصدر قبل وبعد',
         resume: 'كمّل من حيث وقف',
-        status: { queued: 'بالانتظار', running: 'يشتغل', done: 'خلص', failed: 'وقف', stalled: 'متوقف' },
+        status: { queued: 'بالانتظار', running: 'يشتغل', done: 'خلص', failed: 'وقف', stalled: 'متوقف', unreconciled: 'ما تطابق' },
         kind: { fetched: 'وصل', created: 'جديد', skipped: 'عندنا', failed: 'فشل' },
         why: {
           token_refused: 'المنصة رفضت التصريح، أعد الربط',
           read_failed: 'فشل السحب، جرّب كمّل',
           worker_stopped: 'توقف الشغل قبل ما يخلص',
           source_unavailable: 'المصدر موقوف أو غير جاهز',
+          coverage_gap: 'في صفوف وصلت من المصدر ما انحسبت، أعد السحب',
           page_cap: 'وصل حد الصفحات، ممكن بقي أقدم منها',
         },
       },
@@ -1817,8 +1818,8 @@ export default {
     platformsHint: 'من أين يأتي العملاء، وأيها يتحول',
     qualityTitle: 'مستوى اهتمام العملاء',
     qualityHint: 'العملاء المفتوحون فقط',
-    responseTitle: 'سرعة التواصل',
-    responseHint: 'كم يستغرق الفريق للرد على عميل جديد',
+    responseTitle: 'سرعة أول محاولة',
+    responseHint: 'كم يستغرق الفريق لأول محاولة مع عميل جديد',
     noData: 'ما فيه بيانات في هذه الفترة',
     noLeadsYet: 'ما فيه بيانات في هذه الفترة',
     noOpenLeads: 'ما فيه عملاء مفتوحون',
@@ -1826,6 +1827,7 @@ export default {
     analytics: 'التحليلات',
 
     awaitingContact: 'ما تم التواصل',
+    unattempted: 'بلا محاولة تواصل',
     /*
      * A heading, so a noun phrase like every other card on the dashboard —
      * and a real plural. The threshold is configurable, so `{{count}} دقيقة`
@@ -2371,7 +2373,7 @@ export default {
       to: { draft: 'عدّلته من جديد', pending: 'أرسلته لـ Meta', approved: 'اعتمدته Meta', rejected: 'رفضته Meta' },
     },
     library: {
-      title: 'المكتبة', stage: 'المرحلة', add: 'أضف مطفأة', addShown: 'أضف الظاهر ({{n}})', installed: 'مضافة', added: 'أُضيفت {{n}} رسالة مطفأة',
+      title: 'المكتبة', variables: 'قيم المعاينة', stage: 'المرحلة', add: 'أضف مطفأة', addShown: 'أضف الظاهر ({{n}})', installed: 'مضافة', added: 'أُضيفت {{n}} رسالة مطفأة',
     },
     stage: {
       first_contact: 'أول تواصل', no_answer: 'ما رد', follow_up: 'متابعة', appointment_reminder: 'تذكير موعد', post_visit: 'بعد الزيارة', reactivation: 'إعادة تواصل', thank_you: 'شكر',
@@ -2539,6 +2541,7 @@ export default {
     eraseTitle: 'حذف بيانات {{name}} نهائيًا', eraseBody: 'يُحذف الاسم والرقم والبريد والرسائل والإجابات والملاحظات من كل مكان. يبقى السجل مجهول الهوية حتى لا تتغير الأرقام. لا يمكن التراجع.',
     confirmLabel: 'اكتب اسم العميل للتأكيد', suppress: 'أضف رقمه وبريده إلى قائمة عدم التواصل', erased: 'حُذفت بيانات العميل',
   },
+  stageLabels: { title: 'أسماء المراحل', hint: 'سمِّ المراحل بكلمات فريقك. الفارغ يبقى باسمه المعتاد، والأرقام والقوائم لا تتغير.' },
   slaRules: {
     title: 'مهلة أول تواصل حسب المصدر والأولوية', hint: 'المهلة العامة {{minutes}} دقيقة. يمكن هنا جعلها أقصر لبعض العملاء؛ يُطبَّق الأشد.',
     source: 'المصدر', minutes: 'الدقائق', minutesShort: 'دقيقة', addSource: 'إضافة مصدر', priority: 'العملاء ذوو الأولوية',
@@ -2566,6 +2569,7 @@ export default {
     classification: 'التصنيف',
     neverContacted: 'لم يُتواصل بعد',
     bulk: {
+      preview: 'سيتغير {{change}} من {{total}}', previewSkip: '{{count}} بلا تغيير', skip: { unchanged: 'بلا تغيير', forbidden: 'ما عندك صلاحية', not_found: 'غير موجود' },
       selected: '{{count}} محدد',
       export: 'تصدير',
       failed: 'تعذّر تنفيذ العملية',
@@ -2757,6 +2761,12 @@ export default {
     re_engaged_restored: 'عاد العميل بعد حذفه — استُعيد السجل',
     file_shared: 'أُرسل ملف للعميل',
     updated: 'تم تحديث البيانات',
+    fieldNames: {
+      full_name: 'الاسم', first_name: 'الاسم الأول', last_name: 'اسم العائلة', phone: 'الجوال', email: 'البريد', city: 'المدينة', project_id: 'المشروع', platform: 'المنصة', source: 'المصدر',
+      budget_min: 'أدنى ميزانية', budget_max: 'أعلى ميزانية', purchase_purpose: 'الغرض', payment_method: 'طريقة الدفع', financing_status: 'التمويل', preferred_property_type: 'نوع العقار',
+      preferred_location: 'الموقع', purchase_timeline: 'موعد الشراء', transaction_type: 'نوع الصفقة', preferred_district: 'الحي', bedrooms: 'الغرف', area_sqm: 'المساحة', nationality: 'الجنسية',
+      preferred_channel: 'قناة التواصل', reservation_intent: 'نية الحجز', interested_property_id: 'الوحدة',
+    },
     merged: 'دُمج سجل مكرر',
   },
   temperature: { hot: 'مرتفع', warm: 'متوسط', cold: 'منخفض', priority: 'أولوية' },
@@ -3282,6 +3292,10 @@ export default {
       before: 'قبل',
       after: 'بعد',
       reason: 'نسبة المؤهلين {{rate}} مقابل متوسط {{base}}',
+    },
+    evidence: {
+      title: 'إسناد العملاء',
+      hint: 'مؤكد برقم أرسلته المنصة، مستدل من رابط أو وسم، أو بلا دليل. آخر {{days}} يوم، من سجل الإسناد.',
     },
     chainEmpty: 'لا عملاء من حملات هذا المصدر في الفترة',
     openLeads: 'افتح العملاء',
@@ -5867,6 +5881,11 @@ export default {
     dashboard: 'لوحة التحكم', platform: 'إدارة المنصة', login: 'تسجيل الدخول', platformLogin: 'دخول إدارة المنصة',
     invitation: 'دعوة للانضمام', setPassword: 'اختيار كلمة المرور', forgotPassword: 'استعادة كلمة المرور', report: 'تقرير', form: 'نموذج',
     poweredBy: 'مدعوم بواسطة مهتم', notFound: 'الصفحة غير موجودة',
+  },
+  ifacts: {
+    received: 'وصل', duplicates: 'مكرر', rejected: 'مرفوض', failed: 'فاشل', dead: 'متوقف', lag: 'آخر وصول', lastOk: 'آخر نجاح',
+    never: 'ما صار', fields: 'الحقول', expires: 'ينتهي الربط', backoff: 'مهلة حتى', platformCount: 'عدد المنصة', awaiting: 'يحتاج مفاتيح المنصة',
+    minutes: '{{n}} د', hours: '{{n}} س', days: '{{n}} يوم', coverageOf: 'آخر {{n}} يوم',
   },
   icmd: {
     rec: {

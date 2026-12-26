@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import { apiGet, apiPost } from '@/lib/api'
 
-export type CatchupStatus = 'queued' | 'running' | 'done' | 'failed' | 'stalled'
+export type CatchupStatus = 'queued' | 'running' | 'done' | 'failed' | 'stalled' | 'unreconciled'
 
 export interface Catchup {
   id: string
@@ -20,6 +20,8 @@ export interface Catchup {
   after: { events: number; leads: number } | null
   new_leads: number | null
   error: string | null
+  /** True when every row the source returned ended somewhere; false when the numbers do not close; null while it runs or after a failure. */
+  reconciled?: boolean | null
   started_at: string | null
   finished_at: string | null
 }
@@ -56,4 +58,4 @@ export function sinceDate(days: number, now: Date = new Date()): string {
 }
 
 /** A catch-up can be started again only when it stopped; a running one is watched, not restarted. */
-export const canResume = (c: Catchup) => c.status === 'failed' || c.status === 'stalled'
+export const canResume = (c: Catchup) => c.status === 'failed' || c.status === 'stalled' || c.status === 'unreconciled'

@@ -2779,6 +2779,7 @@ export default {
       done: 'Rules on; {{changed}} assessments changed.',
     },
   },
+  personOpportunities: { title: 'Same person, other projects ({{count}})', noProject: 'No project' },
   leadBrief: {
     title: 'Why this customer now',
     journey: 'Customer journey',

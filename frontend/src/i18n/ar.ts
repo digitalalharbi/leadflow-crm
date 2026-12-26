@@ -3015,6 +3015,7 @@ export default {
       done: 'فُعّلت القواعد، وتغيّر تقييم {{changed}}.',
     },
   },
+  personOpportunities: { title: 'فرص أخرى لنفس الشخص ({{count}})', noProject: 'بلا مشروع' },
   leadBrief: {
     title: 'ليش هذا العميل الحين',
     journey: 'مسار العميل',

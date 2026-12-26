@@ -198,7 +198,7 @@ export function DashboardPage() {
 
               {/* One board: figures, funnel, response gauge, work queue, sources, flow and people. */}
               <Gate element="dashboard.widget.board">
-                <HomeBoard data={data} campaigns={canViewReports ? campaigns?.rows ?? null : null} days={journeyDays} scoped={Boolean(projectId || assignedTo)} />
+                <HomeBoard data={data} campaigns={canViewReports ? campaigns?.rows ?? null : null} days={journeyDays} scoped={Boolean(projectId || assignedTo)} listQuery={new URLSearchParams(Object.entries(filters).filter((e): e is [string, string] => Boolean(e[1]))).toString()} />
               </Gate>
 
               {/* What moved outside its normal range and the few things to look at first: one panel, two views. */}

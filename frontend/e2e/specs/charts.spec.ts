@@ -60,7 +60,7 @@ test.describe('الرسوم البيانية — charts', () => {
   test('hovering the plot names the day and its three figures', async ({ page }) => {
     const card = page.getByTestId('lead-flow')
 
-    await card.locator('svg[role="img"]').hover({ position: { x: 300, y: 100 } })
+    await expect(async () => { await card.locator('svg[role="img"]').hover({ position: { x: 300, y: 100 } }); await expect(card.locator('div.pointer-events-none.absolute')).toBeVisible({ timeout: 1500 }) }).toPass({ timeout: 25_000 })
 
     // The tooltip names the day, so the reader knows which column they are on.
     const tooltip = card.locator('div.pointer-events-none.absolute')

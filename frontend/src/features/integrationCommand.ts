@@ -2,6 +2,7 @@ import { apiGet } from '@/lib/api'
 import { ApiError } from '@/lib/apiError'
 import { fromHub, type ConnState } from '@/features/connState'
 import type { HubChannel, HubFailure } from '@/features/integrationHub'
+import { percentOf } from '@/components/boards/boardMath'
 
 /**
  * The integrations centre's logic, in one place so the header, the cards, the drawer and the log all count the same way.
@@ -129,7 +130,7 @@ export function summarize(
     total: channels.length,
     connected: connected.length,
     receiving: receiving.length,
-    readiness: connected.length === 0 ? null : Math.round((receiving.length / connected.length) * 100),
+    readiness: percentOf(receiving.length, connected.length),
     lastSuccessAt: last,
     received: hub.received,
     failed,

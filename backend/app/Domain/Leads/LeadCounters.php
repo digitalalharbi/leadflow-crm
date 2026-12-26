@@ -175,7 +175,7 @@ final class LeadCounters
             // Coming toward us: interested or better, and still open.
             'interested' => "({$open} and leads.interest_level in ('interested','hot','visit_ready','reservation_ready'))",
             // A message to this person failed in the last week: a failure from March is history, not a task.
-            'message_failed' => sprintf("({$open} and exists (select 1 from lead_messages lm where lm.lead_id = leads.id and lm.status = 'failed' and lm.created_at >= '%s'))", now()->utc()->subDays(7)->format('Y-m-d H:i:s')),
+            'message_failed' => sprintf("({$open} and exists (select 1 from lead_messages lm where lm.tenant_id = leads.tenant_id and lm.lead_id = leads.id and lm.status = 'failed' and lm.created_at >= '%s'))", now()->utc()->subDays(7)->format('Y-m-d H:i:s')),
             'priority' => "({$open} and leads.is_priority)",
             'unassigned' => "({$open} and leads.assigned_to is null)",
             'replied' => "({$open} and leads.first_response_at is not null)",

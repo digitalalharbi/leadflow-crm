@@ -2,6 +2,7 @@ import { Lock, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui'
 import { cn } from '@/lib/cn'
+import { percentOf } from '@/components/boards/boardMath'
 
 /** How many of the product's areas a role touches at all: a locked role holds every one, others count areas with an action on. */
 export function areasHeld(grants: Record<string, string[]>, resources: string[], locked: boolean): number {
@@ -28,7 +29,7 @@ export function RoleCard({
   testId: string
 }) {
   const { t } = useTranslation()
-  const share = total > 0 ? Math.round((held / total) * 100) : 0
+  const share = percentOf(held, total) ?? 0
 
   return (
     <button

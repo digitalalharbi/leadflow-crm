@@ -1,5 +1,6 @@
 import type { LinkCentreData, TrackingLink } from '@/features/tracking'
 import type { Tone } from '@/components/visual/tones'
+import { shareOf } from '@/components/boards/boardMath'
 
 export type LinkState = 'paused' | 'expired' | 'quiet' | 'leaky' | 'earning' | 'running'
 
@@ -28,7 +29,7 @@ export const needsAction = (s: LinkState) => s === 'expired' || s === 'quiet' ||
 
 /** Leads over taps, from their own base; absent when nobody tapped. */
 export const leadRate = (clicks: number | null | undefined, leads: number | null | undefined): number | null =>
-  typeof clicks === 'number' && typeof leads === 'number' && clicks > 0 ? (leads / clicks) * 100 : null
+  typeof clicks === 'number' ? shareOf(leads, clicks) : null
 
 /**
  * The funnel stages worth drawing: the page steps (view, form start, submit) exist only for links that open a page of ours.
@@ -45,7 +46,7 @@ export function funnelStages(funnel: LinkCentreData['funnel']): LinkCentreData['
 export const unknownShare = (u: LinkCentreData['unknown']): number | null => {
   const total = u.leads + u.claimed
 
-  return total > 0 ? (u.leads / total) * 100 : null
+  return shareOf(u.leads, total)
 }
 
 /** The workspace's own tap-to-lead rate over the links given, from their sums (never an average of rates); null without taps. */

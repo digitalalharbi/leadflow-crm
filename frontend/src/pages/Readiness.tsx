@@ -24,6 +24,7 @@ import {
 } from '@/features/readiness'
 import { cn } from '@/lib/cn'
 import type { ProviderStatus } from '@/features/platformApps'
+import { barWidth, percentOf, shareOf } from '@/components/boards/boardMath'
 
 /**
  * One screen for "is this live, and if not, what is it waiting for".
@@ -175,7 +176,7 @@ function ReadinessHero({ report }: { report: ReadinessReport }) {
   const total = report.items.length + report.infrastructure.length
   // Proven means seen working in production — the two rungs a deployment earns.
   const proven = (report.ladder.live_verified ?? 0) + (report.ladder.production_verified ?? 0)
-  const percent = total > 0 ? Math.round((proven / total) * 100) : 0
+  const percent = percentOf(proven, total) ?? 0
   const blocking = report.items.filter((item) => item.state !== 'live_verified' && item.state !== 'production_verified')
 
   return (
@@ -270,7 +271,7 @@ function LadderBar({ title, steps, testId }: { title: string; steps: Array<{ key
       <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-[var(--color-chrome-fill)]" dir="ltr">
         {sum > 0 &&
           steps.filter((step) => step.count > 0).map((step) => (
-            <span key={step.key} className="h-full first:rounded-s-full last:rounded-e-full" data-chart-mark style={{ width: `${(step.count / sum) * 100}%`, background: step.color }} />
+            <span key={step.key} className="h-full first:rounded-s-full last:rounded-e-full" data-chart-mark style={{ width: `${barWidth(step.count, sum)}%`, background: step.color }} />
           ))}
       </div>
       <ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5">
@@ -304,7 +305,7 @@ function ItemCard({ item }: { item: ReadinessItem }) {
   const last = item.last_commissioning
 
   const word = readinessWord(item.state, item.blocker)
-  const proven = (item.checks ?? []).length > 0 ? ((item.checks ?? []).filter((check) => check.ok).length / (item.checks ?? []).length) * 100 : null
+  const proven = shareOf((item.checks ?? []).filter((check) => check.ok).length, (item.checks ?? []).length)
 
   return (
     <div id={`readiness-${item.key}`} className="flex min-w-0 scroll-mt-24 [&>*]:w-full">
@@ -350,7 +351,7 @@ function ItemCard({ item }: { item: ReadinessItem }) {
         <summary className="flex cursor-pointer list-none items-center gap-2 text-[0.875rem] font-medium text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]">
           <span className="min-w-0 flex-1">
             <ProgressBar
-              value={((item.checks ?? []).filter((check) => check.ok).length / (item.checks ?? []).length) * 100}
+              value={shareOf((item.checks ?? []).filter((check) => check.ok).length, (item.checks ?? []).length) ?? 0}
               tone={(item.checks ?? []).every((check) => check.ok) ? 'good' : 'warn'}
               label={t('readiness.hero.checksPassed', { done: (item.checks ?? []).filter((check) => check.ok).length, total: (item.checks ?? []).length })}
             />

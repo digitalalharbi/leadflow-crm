@@ -51,4 +51,10 @@ return [
      * dropped after this many days; the message was still counted, only its text goes.
      */
     'wsla_waiting_days' => (int) env('WSLA_WAITING_RETENTION_DAYS', 30),
+
+    /*
+     * The audit trail is never deleted. After this many days a row is COPIED into `audit_logs_archive` (nothing is removed
+     * from `audit_logs`). 0 or empty means nothing is copied until the owner picks a window.
+     */
+    'audit_archive_days' => (int) env('RETENTION_AUDIT_ARCHIVE_DAYS', 0),
 ];

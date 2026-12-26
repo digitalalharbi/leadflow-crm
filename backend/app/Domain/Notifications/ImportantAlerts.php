@@ -6,6 +6,7 @@ use App\Domain\Automation\Thresholds;
 use App\Domain\Leads\NextBestAction;
 use App\Domain\Messaging\DeliveryWatch;
 use App\Enums\Platform;
+use App\Models\Anomaly;
 use App\Models\AutomationRule;
 use App\Models\Lead;
 use App\Models\Project;
@@ -68,7 +69,8 @@ class ImportantAlerts
 
     public static function hotLead(Lead $lead): void
     {
-        if (! AlertGate::once("hot_lead:{$lead->id}")) {
+        // Told once; the episode stays open until somebody reaches the lead (the sweep says it once more, louder).
+        if (AlertLedger::raise("hot_lead:{$lead->id}", 525600, 525600) !== AlertLedger::NOTIFY) {
             return;
         }
 
@@ -94,13 +96,31 @@ class ImportantAlerts
     public static function newLeadWithoutAnOwner(Lead $lead): void
     {
         try {
-            if ($lead->assigned_to !== null || $lead->status?->isClosed() || ! AlertGate::once("new_lead:{$lead->id}")) {
+            if ($lead->assigned_to !== null || $lead->status?->isClosed()) {
+                return;
+            }
+
+            // Told once; the episode stays open until somebody owns the lead (`leadOwned`), and the sweep reminds the
+            // managers once more if it is still open a day later.
+            if (AlertLedger::raise("new_lead:{$lead->id}", 525600, 1440) === AlertLedger::QUIET) {
                 return;
             }
 
             self::fromTemplate('new_lead_unowned', self::managers($lead->tenant_id, $lead), self::leadVariables($lead), $lead->uuid, null);
         } catch (\Throwable $e) {
             Log::warning('important_alert_failed', ['lead' => $lead->id, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /** A lead gained an owner (or closed): its "nobody owns this" episode closes. */
+    public static function leadOwned(Lead $lead): void
+    {
+        try {
+            if (($lead->assigned_to !== null || $lead->status?->isClosed()) && AlertLedger::isOpen("new_lead:{$lead->id}")) {
+                AlertLedger::recover("new_lead:{$lead->id}");
+            }
+        } catch (\Throwable $e) {
+            Log::warning('important_alert_recovery_failed', ['lead' => $lead->id, 'error' => $e->getMessage()]);
         }
     }
 
@@ -118,6 +138,8 @@ class ImportantAlerts
             $view = $channel === 'email' ? 'email' : 'whatsapp';
 
             self::fromTemplate($channel === 'email' ? 'customer_reply_email' : 'customer_reply_whatsapp', self::recipients($lead), self::leadVariables($lead), $lead->uuid, "/leads/{$lead->uuid}?view={$view}");
+            // Open until somebody answers (the sweep tells the managers once if nobody did; an answer closes it).
+            AlertLedger::raise("reply:{$lead->id}", 525600, 525600);
         } catch (\Throwable $e) {
             Log::warning('important_alert_failed', ['lead' => $lead->id, 'error' => $e->getMessage()]);
         }
@@ -151,6 +173,8 @@ class ImportantAlerts
             }
 
             self::fromTemplate('message_approval_needed', self::managers($lead->tenant_id, $lead), self::leadVariables($lead) + ['by' => $by], $lead->uuid, '/automation?tab=history');
+            // Open until it is decided (the sweep says it once more to the managers; a decision closes it).
+            AlertLedger::raise("approval:{$lead->id}:{$channel}", 525600, 525600);
         } catch (\Throwable $e) {
             Log::warning('important_alert_failed', ['lead' => $lead->id, 'error' => $e->getMessage()]);
         }
@@ -196,7 +220,8 @@ class ImportantAlerts
     /** A connected platform that has stopped delivering or reporting: once per platform per day, to the managers. */
     public static function trackingFailure(string $platform, string $label, string $why): void
     {
-        if (! AlertGate::once("tracking_failure:{$platform}:".now()->toDateString())) {
+        // Once a day while it lasts (as before); once more, louder, after two days; closed by `trackingRecovered`.
+        if (AlertLedger::raise("tracking:{$platform}", 1440, 2880) === AlertLedger::QUIET) {
             return;
         }
 
@@ -205,10 +230,35 @@ class ImportantAlerts
         ));
     }
 
+    /** The platform's tracking is healthy again: the episode closes, and a new failure is told at once. */
+    public static function trackingRecovered(string $platform): bool
+    {
+        return AlertLedger::recover("tracking:{$platform}");
+    }
+
+    /**
+     * Anomaly episodes whose finding was not recorded yesterday or today are over. The detector (M9) still decides what
+     * is anomalous; this only closes the alert so that a return is told again.
+     */
+    public static function closeQuietAnomalies(): int
+    {
+        $closed = 0;
+
+        foreach (AlertLedger::openKeys('budget_anomaly:', 500) as $key) {
+            [$kind, $subject] = array_pad(explode(':', substr($key, strlen('budget_anomaly:')), 2), 2, '');
+
+            if (! Anomaly::query()->where('kind', $kind)->where('subject', $subject)->where('detected_on', '>=', now()->subDay()->toDateString())->exists()) {
+                $closed += AlertLedger::recover($key) ? 1 : 0;
+            }
+        }
+
+        return $closed;
+    }
+
     /** Something about spend or results moved far outside its normal range. One per kind of anomaly per day. */
     public static function budgetAnomaly(string $key, string $title, string $body, ?string $link = '/campaigns'): void
     {
-        if (! AlertGate::once("budget_anomaly:{$key}:".now()->toDateString())) {
+        if (AlertLedger::raise("budget_anomaly:{$key}", 1440, 2880) === AlertLedger::QUIET) {
             return;
         }
 
@@ -305,12 +355,27 @@ class ImportantAlerts
             }
 
             app(TenantContext::class)->withTenant($tenant, function () use ($template, $thing, $variables, $tenantId) {
-                if (AlertGate::once("integration:{$template}:{$thing}:".now()->toDateString())) {
+                // A problem that lasts is told, left alone for a day, then said again; it is closed when it recovers.
+                if (AlertLedger::raise("integration:{$template}:{$thing}", cooldownMinutes: 1440, escalateAfterMinutes: 4320) !== AlertLedger::QUIET) {
                     self::fromTemplate($template, self::managers($tenantId)->filter(fn (User $user) => $user->isAdmin())->values(), $variables, null, '/integrations');
                 }
             });
         } catch (\Throwable $e) {
             Log::warning('important_alert_failed', ['template' => $template, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /** The thing that failed works again: its alert is closed, so a new failure is news. True when one was open. */
+    public static function integrationRecovered(int $tenantId, string $template, string $thing): bool
+    {
+        try {
+            $tenant = Tenant::query()->find($tenantId);
+
+            return $tenant !== null && app(TenantContext::class)->withTenant($tenant, fn () => AlertLedger::recover("integration:{$template}:{$thing}"));
+        } catch (\Throwable $e) {
+            Log::warning('important_alert_recovery_failed', ['template' => $template, 'error' => $e->getMessage()]);
+
+            return false;
         }
     }
 
@@ -328,7 +393,11 @@ class ImportantAlerts
             }
 
             return (bool) app(TenantContext::class)->withTenant($tenant, function () use ($tenantId, $channel, $group, $count) {
-                if (! AlertGate::once("delivery:{$channel}:{$group}:".now()->toDateString())) {
+                // Once a day while it lasts (the same rhythm as before), once more, louder, when a day and a half has
+                // passed and nobody fixed it; closed by `deliveryRecovered` when the failures stop.
+                $verdict = AlertLedger::raise("delivery:{$channel}:{$group}", 1440, 2880);
+
+                if ($verdict === AlertLedger::QUIET) {
                     return false;
                 }
 
@@ -349,6 +418,20 @@ class ImportantAlerts
             });
         } catch (\Throwable $e) {
             Log::warning('important_alert_failed', ['template' => 'delivery_failing', 'error' => $e->getMessage()]);
+
+            return false;
+        }
+    }
+
+    /** The failures of one cause on one channel stopped: the episode closes, and its return will be told again. */
+    public static function deliveryRecovered(int $tenantId, string $channel, string $group): bool
+    {
+        try {
+            $tenant = Tenant::query()->find($tenantId);
+
+            return $tenant !== null && app(TenantContext::class)->withTenant($tenant, fn () => AlertLedger::recover("delivery:{$channel}:{$group}"));
+        } catch (\Throwable $e) {
+            Log::warning('important_alert_recovery_failed', ['template' => 'delivery_failing', 'error' => $e->getMessage()]);
 
             return false;
         }

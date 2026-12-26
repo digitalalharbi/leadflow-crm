@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\DataTransferObjects\IncomingLead;
 use App\Domain\Access\Permissions;
+use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Automation\FollowUpPlanner;
 use App\Domain\Calls\CallProviderRegistry;
 use App\Domain\Calls\Exceptions\CallCannotBePlaced;
@@ -144,7 +145,19 @@ class LeadController extends Controller
         // One pass for the whole page: a handful of grouped queries, not one per row.
         app(LeadIntelligence::class)->attach(collect($leads->items()));
 
-        return ApiResponse::paginated($leads, LeadListResource::class);
+        $response = ApiResponse::paginated($leads, LeadListResource::class);
+
+        // The money behind a list a revenue figure opens: the recorded deal values of the won leads in this exact filter, by the
+        // one revenue rule (LeadFunnel::wonRevenue), so the figure on the ad or campaign equals this total. Opt-in: other lists pay nothing.
+        if ($request->input('totals') === 'deal_value') {
+            $filtered = $this->queries->build($request, $request->user());
+            $payload = $response->getData(true);
+            $payload['meta']['deal_value_total'] = round(LeadFunnel::wonRevenue($filtered) / 100, 2);
+            $payload['meta']['deal_value_unpriced'] = (clone $filtered)->reorder()->where('leads.status', 'won')->whereNull('leads.deal_value_minor')->count();
+            $response->setData($payload);
+        }
+
+        return $response;
     }
 
     public function show(Request $request, string $uuid)

@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Leads\LeadQueryBuilder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -50,7 +51,38 @@ final class LeadBreakdown
     /** @return array{dimension:string,total:int,rows:list<array{value:?string,count:int,share:?float,href:?string}>}|null null when the dimension is not one of them */
     public function for(Request $request, User $user, string $dimension): ?array
     {
-        return $this->cut($this->queries->build($request, $user), $dimension, $this->carried($request));
+        $out = $this->cut($this->queries->build($request, $user), $dimension, $this->carried($request));
+
+        return $out === null || ! $request->boolean('compare') ? $out : $this->withPrevious($out, $request, $user, $dimension);
+    }
+
+    /**
+     * The same cut over the window just before this one, of equal length, so a row can say what it was. The `previous` key exists
+     * only when a comparison was asked for and the window has a start (no range is "everything", which has no before). A row is
+     * `null` when the earlier window held no leads at all (unknown, never a fall to zero); when it did, a value it did not have is a
+     * real 0 and its change is simply not computable. The number is the length of the same list, one window earlier.
+     *
+     * @param  array<string,mixed>  $out
+     * @return array<string,mixed>
+     */
+    private function withPrevious(array $out, Request $request, User $user, string $dimension): array
+    {
+        if (! $request->filled('date_from')) {
+            return $out;
+        }
+
+        $from = Carbon::parse($request->input('date_from'))->startOfDay();
+        $to = $request->filled('date_to') ? Carbon::parse($request->input('date_to'))->endOfDay() : now();
+        $days = max(1, (int) $from->diffInDays($to) + 1);
+        $before = $request->duplicate(array_merge($request->query(), ['date_from' => $from->copy()->subDays($days)->toDateString(), 'date_to' => $from->copy()->subDay()->toDateString()]));
+        $earlier = $this->cut($this->queries->build($before, $user), $dimension, null);
+        $had = $earlier !== null && $earlier['total'] > 0;
+        $byValue = collect($earlier['rows'] ?? [])->mapWithKeys(fn (array $r) => [(string) ($r['value'] ?? "\0none") => $r['count']]);
+
+        $out['previous_total'] = $had ? $earlier['total'] : null;
+        $out['rows'] = array_map(fn (array $r) => $r + ['previous' => $had ? (int) ($byValue[(string) ($r['value'] ?? "\0none")] ?? 0) : null], $out['rows']);
+
+        return $out;
     }
 
     /**

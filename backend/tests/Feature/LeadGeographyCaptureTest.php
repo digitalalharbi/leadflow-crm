@@ -127,4 +127,40 @@ class LeadGeographyCaptureTest extends TestCase
         Artisan::call('leadflow:backfill-geography', ['--tenant' => $a['tenant']->slug, '--apply' => true]);
         $this->asTenant($a['tenant'], fn () => $this->assertSame(3, Lead::where('geo_source', 'phone_prefix_inferred')->count(), 'a second run changes nothing'));
     }
+
+    public function test_undo_takes_back_only_what_the_backfill_guessed_and_stays_inside_each_workspace(): void
+    {
+        $a = $this->provisionTenant('Geo Undo A');
+        $b = $this->provisionTenant('Geo Undo B');
+
+        foreach ([$a, $b] as $t) {
+            $this->asTenant($t['tenant'], function () {
+                foreach (['+971500000011', '+971500000012'] as $i => $phone) {
+                    Lead::create(['full_name' => "عميل {$i}", 'phone' => $phone, 'phone_normalized' => $phone, 'status' => 'new']);
+                }
+            });
+        }
+
+        foreach ([$a, $b] as $t) {
+            Artisan::call('leadflow:backfill-geography', ['--tenant' => $t['tenant']->slug, '--apply' => true]);
+        }
+
+        // One of workspace A's guesses is later replaced by what the customer said.
+        $this->asTenant($a['tenant'], fn () => Lead::where('phone_normalized', '+971500000012')->first()->forceFill(['country' => 'QA', 'geo_source' => 'stated_customer'])->save());
+
+        Artisan::call('leadflow:backfill-geography', ['--tenant' => $a['tenant']->slug, '--undo' => true]);
+        $this->asTenant($a['tenant'], fn () => $this->assertSame(1, Lead::where('geo_source', 'phone_prefix_inferred')->count(), 'a dry-run undo writes nothing'));
+
+        Artisan::call('leadflow:backfill-geography', ['--tenant' => $a['tenant']->slug, '--undo' => true, '--apply' => true]);
+
+        $this->asTenant($a['tenant'], function () {
+            $this->assertNull(Lead::where('phone_normalized', '+971500000011')->first()->country, 'the guess is gone, absent not a default');
+            $this->assertSame('QA', Lead::where('phone_normalized', '+971500000012')->value('country'), 'a statement is never taken back');
+            $this->assertSame(0, Lead::whereNotNull('geo_backfilled_at')->count());
+        });
+        $this->asTenant($b['tenant'], fn () => $this->assertSame(2, Lead::whereNotNull('country')->count(), "the other workspace's backfill is untouched"));
+
+        Artisan::call('leadflow:backfill-geography', ['--tenant' => $a['tenant']->slug, '--apply' => true]);
+        $this->asTenant($a['tenant'], fn () => $this->assertSame('AE', Lead::where('phone_normalized', '+971500000011')->value('country'), 'it can be run again after an undo'));
+    }
 }

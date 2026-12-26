@@ -20,6 +20,8 @@ return new class extends Migration
             $table->string('region', 80)->nullable();
             $table->string('geo_source', 24)->nullable();
             $table->string('geo_precision', 8)->nullable();
+            // Set only by the batched backfill, so it can be undone without touching what anybody stated.
+            $table->timestampTz('geo_backfilled_at')->nullable();
             $table->index(['tenant_id', 'country'], 'leads_tenant_country_index');
         });
     }
@@ -28,7 +30,7 @@ return new class extends Migration
     {
         Schema::table('leads', function (Blueprint $table) {
             $table->dropIndex('leads_tenant_country_index');
-            $table->dropColumn(['country', 'region', 'geo_source', 'geo_precision']);
+            $table->dropColumn(['country', 'region', 'geo_source', 'geo_precision', 'geo_backfilled_at']);
         });
     }
 };

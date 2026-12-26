@@ -454,4 +454,19 @@ class DeploymentSourceOfTruthTest extends TestCase
         $this->assertStringNotContainsString('name: Playwright', $affected);
         $this->assertStringContainsString("github.base_ref != 'main' && !startsWith(github.head_ref, 'release/')", $ci);
     }
+
+    public function test_the_affected_spec_picker_catches_the_paths_that_guard_isolation_and_permissions(): void
+    {
+        $pick = fn (string $changed) => trim((string) shell_exec('cd '.escapeshellarg($this->root).' && PICK_CHANGED='.escapeshellarg($changed).' scripts/ci/pick-affected-specs.sh develop HEAD'));
+
+        foreach (['backend/routes/api.php', 'backend/app/Policies/LeadPolicy.php', 'backend/app/Http/Middleware/HideRestrictedFields.php', 'backend/app/Models/Concerns/BelongsToTenant.php', 'backend/app/Models/Scopes/TenantScope.php', 'backend/app/Support/TenantContext.php', 'backend/app/Http/Controllers/Api/V1/LeadController.php', 'frontend/src/features/leads/LeadPage.tsx'] as $path) {
+            $picked = $pick($path);
+            $this->assertStringContainsString('e2e/specs/tenant-isolation.spec.ts', $picked, $path);
+            $this->assertStringContainsString('e2e/specs/role-tabs.spec.ts', $picked, $path);
+        }
+
+        // A change that guards nothing picks nothing, and a changed spec picks itself.
+        $this->assertSame('', $pick('docs/redesign/PROGRESS.md'));
+        $this->assertSame('e2e/specs/role-tabs.spec.ts', $pick('frontend/e2e/specs/role-tabs.spec.ts'));
+    }
 }

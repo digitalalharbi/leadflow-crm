@@ -602,6 +602,7 @@ class LeadController extends Controller
         app(StageChanger::class)->change($lead, $new, $request->user(), [
             'lost_reason_id' => $request->input('lost_reason_id'),
             'lost_note' => $request->input('lost_note'),
+            'decision_reason' => $request->input('decision_reason'),
             'deal_value' => $request->filled('deal_value') ? $request->input('deal_value') : null,
         ]);
 

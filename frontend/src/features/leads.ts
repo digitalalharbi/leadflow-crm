@@ -235,7 +235,7 @@ export function changeLeadStatus(
    * is still a sale, and refusing to close one until somebody knows the final
    * figure is how a CRM ends up with a stage people route around.
    */
-  extra?: { lost_reason_id?: string; lost_note?: string; deal_value?: number },
+  extra?: { lost_reason_id?: string; lost_note?: string; deal_value?: number; decision_reason?: string },
 ) {
   return apiPost<{ lead: Lead }>(`/leads/${id}/status`, { status, ...extra })
 }

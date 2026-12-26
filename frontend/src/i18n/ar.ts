@@ -483,6 +483,7 @@ export default {
     done: 'تم الدمج',
   },
   leadJourney: {
+    reason: 'السبب',
     filter: 'تصفية بنوع الحدث',
     empty: 'لا أحداث بعد.',
     kind: {

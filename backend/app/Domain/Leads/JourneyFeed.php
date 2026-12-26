@@ -194,7 +194,7 @@ class JourneyFeed
                     $actor,
                     null,
                     $activity->user?->name ?? ($meta['rule_name'] ?? null),
-                    array_intersect_key($meta, array_flip(['from', 'to', 'outcome', 'restored', 'temperature', 'changes'])),
+                    array_intersect_key($meta, array_flip(['from', 'to', 'outcome', 'restored', 'temperature', 'changes'])) + ($activity->type === ActivityType::StatusChanged ? ['decision_reason' => $activity->decision_reason] : []),
                     $activity->type->value,
                 );
             });

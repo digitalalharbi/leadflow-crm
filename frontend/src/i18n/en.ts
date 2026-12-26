@@ -415,6 +415,7 @@ export default {
     done: 'Merged',
   },
   leadJourney: {
+    reason: 'Reason',
     filter: 'Filter by kind',
     empty: 'Nothing has happened yet.',
     kind: {

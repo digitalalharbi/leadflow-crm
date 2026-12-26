@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 final class LeadBreakdown
 {
     /** The columns a breakdown can be cut by; each is a filter the list already understands. */
-    public const COLUMNS = ['platform' => 'platform[]', 'status' => 'status[]', 'source' => 'source', 'interest_level' => 'interest_level[]', 'temperature' => 'temperature[]',
+    public const COLUMNS = ['platform' => 'platform[]', 'status' => 'status[]', 'source' => 'source', 'interest_level' => 'interest_level[]', 'temperature' => 'temperature[]', 'campaign_name' => 'campaign_name', 'qualification_status' => 'qualification_status[]',
         // What the buyer told the form: columns the lead already carries, each with an exact-match list filter of the same name.
         'purchase_purpose' => 'purchase_purpose[]', 'payment_method' => 'payment_method[]', 'purchase_timeline' => 'purchase_timeline[]', 'bedrooms' => 'bedrooms[]'];
 

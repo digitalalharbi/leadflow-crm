@@ -220,7 +220,7 @@ export function PipelinePage() {
 
       <CapacityBoard />
 
-      <RecommendedActionList />
+      {can.has(user, 'analytics.view') && <RecommendedActionList />}
 
       {isLoading || !data ? (
         <div className="grid gap-2 lg:[grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr))]" aria-busy="true">

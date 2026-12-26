@@ -355,7 +355,7 @@ function Mark({ icon: Icon, label, value, testId }: { icon: LucideIcon; label: s
   )
 }
 
-function InsightCard({ insight }: { insight: Insight }) {
+export function InsightCard({ insight }: { insight: Insight }) {
   const { t } = useTranslation()
   const Icon = INSIGHT_ICON[insight.key]
   const c = insight.campaign
@@ -372,7 +372,8 @@ function InsightCard({ insight }: { insight: Insight }) {
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[0.9375rem] font-semibold">{t(`campaigns.insight.${insight.key}`)}</span>
         <span className="block truncate text-[0.875rem] text-[var(--color-ink-muted)]" dir="auto">
-          {c.name} · {t('campaigns.insightFigures', { leads: c.leads, rate: c.qualified_rate ?? 0 })}
+          {/* A rate with no base is absent, never a made-up 0%. */}
+          {c.name} · {c.qualified_rate === null || c.qualified_rate === undefined ? t('campaigns.insightLeads', { leads: c.leads }) : t('campaigns.insightFigures', { leads: c.leads, rate: c.qualified_rate })}
         </span>
       </span>
     </Link>

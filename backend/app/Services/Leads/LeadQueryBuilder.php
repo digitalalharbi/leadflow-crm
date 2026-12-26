@@ -11,7 +11,9 @@ use App\Domain\Leads\LeadTags;
 use App\Domain\Leads\LeadViews;
 use App\Domain\Sla\LateLeads;
 use App\Enums\LeadStatus;
+use App\Models\Ad;
 use App\Models\AutomationRule;
+use App\Models\Campaign;
 use App\Models\ConversionExport;
 use App\Models\CustomField;
 use App\Models\Lead;
@@ -260,7 +262,14 @@ class LeadQueryBuilder
             ->when(in_array((string) $request->input('touched'), ['0', '1'], true), fn ($q) => $request->input('touched') === '1' ? $q->whereNotNull('leads.first_touch_link_id') : $q->whereNull('leads.first_touch_link_id'))
             // "Reached this step or any later one", from the funnel's own conditions (LeadFunnel), so the count on a funnel and the list it opens cannot differ.
             ->when(array_key_exists((string) $request->input('funnel'), LeadFunnel::stages()), fn ($q) => $q->whereRaw(LeadFunnel::stages()[(string) $request->input('funnel')]))
+            // The leads of one campaign or one ad, by the id a report row carries (another workspace's id matches nothing: both queries are tenant-scoped).
+            ->when($request->filled('campaign_ref'), fn ($q) => $q->whereIn('leads.campaign_ref_id', Campaign::query()->whereIn('uuid', Uuid::onlyValid((array) $request->input('campaign_ref')))->select('id')))
+            ->when($request->filled('ad_ref'), fn ($q) => $q->whereIn('leads.ad_ref_id', Ad::query()->whereIn('uuid', Uuid::onlyValid((array) $request->input('ad_ref')))->select('id')))
             ->when($request->filled('campaign_name'), fn ($q) => $q->where('campaign_name', $request->input('campaign_name')))
+            // The platform's own id for a campaign or an ad, as the recommended-action scopes count it (leads.campaign_id, leads.ad_id).
+            // Not the same as campaign_ref/ad_ref above, which follow the link to a Mohtam campaign row; a lead can carry one and not the other.
+            ->when($request->filled('campaign_id'), fn ($q) => $q->where('leads.campaign_id', (string) $request->input('campaign_id')))
+            ->when($request->filled('ad_id'), fn ($q) => $q->where('leads.ad_id', (string) $request->input('ad_id')))
             ->when($request->filled('project_id'), fn ($q) => $q->whereHas('project', fn ($p) => $p->whereIn('uuid', Uuid::onlyValid($request->input('project_id')))))
             ->when($request->filled('assigned_to'), function ($q) use ($request) {
                 $values = (array) $request->input('assigned_to');

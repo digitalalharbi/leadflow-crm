@@ -316,6 +316,10 @@ Production held 1,574 leads, all "unqualified", because the only path that judge
 - Proof: `SyncHealthBoardTest` (includes `test_a_snapchat_delivery_with_a_bad_signature_is_counted_once_a_minute_and_only_for_its_own_workspace` for tenant isolation), `SnapchatLeadWebhookTest`, `SyncHealthBoard.test.tsx`. No migration. `IMPLEMENTED_NOT_VERIFIED`: not seen on production, no real platform call.
 - Not done: signature rejection counting for Meta and LinkedIn; retrospective windows; spend matching (audited, `CampaignMetrics` already reads platform then manual spend with currency).
 
+### 2026-12-26 - team goals model: deferred, environment blocker (not code)
+
+Team-level sales goals need a team model (a table, its migration and two-workspace isolation tests). Not started: server tests in the M2 worktree cannot run on a clean per-worktree `vendor` because `packagist.org` is refused by the session's network settings, and a migration without a trustworthy test is not written. Workspace-level goals exist (`SalesGoalController`, `user_id` null). Next: install `vendor` inside the worktree where Composer is reachable, then add `teams` + `sales_goals.team_id` with the isolation test.
+
 ## Release notes: changed definitions (home cards equal their lists, 2026-12-26)
 
 - **«فشل الأتمتة» (`automation_failures`) now counts failed steps in the Action History over the last 7 days**, the same

@@ -125,6 +125,10 @@ jobs:
           for try in 1 2 3; do
             timeout 240 npx playwright install --with-deps chromium firefox webkit && exit 0
             echo "Browser install try $try did not finish in time"
+            # The cut-off can leave apt-get running with the dpkg lock, and then every retry fails at once.
+            sudo pkill -x apt-get || true
+            for wait in $(seq 1 30); do pgrep -x apt-get >/dev/null || pgrep -x dpkg >/dev/null || break; sleep 2; done
+            sudo dpkg --configure -a || true
           done
           exit 1
 

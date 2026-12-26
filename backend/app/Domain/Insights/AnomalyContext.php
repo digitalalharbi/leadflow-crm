@@ -4,6 +4,8 @@ namespace App\Domain\Insights;
 
 use App\Models\Anomaly;
 use App\Models\Lead;
+use App\Models\Project;
+use App\Models\TenantSetting;
 use Carbon\CarbonImmutable;
 
 /**
@@ -16,6 +18,33 @@ use Carbon\CarbonImmutable;
  */
 final class AnomalyContext
 {
+    /** Days of the workspace's own history each rule compares against (see AnomalyDetector). */
+    private const BASELINE_DAYS = ['lead_spike' => 14, 'lead_drop' => 14, 'cpl_spike' => 14, 'qualified_rate_drop' => 21, 'no_response_spike' => 14, 'tracking_drop' => 14, 'backlog_growth' => 8, 'spend_no_qualified' => 7, 'manual_spend_stale' => 14];
+
+    /**
+     * Why it was raised, in counts: the rule, the history it was compared with, how many records stand behind it and the
+     * line in force for this workspace (or its project), never a fixed number and never an amount in this block.
+     *
+     * @return array{rule:string, baseline_days:int, sample:?int, threshold:?float, threshold_unit:?string, confidence:string}
+     */
+    private function why(Anomaly $anomaly): array
+    {
+        $cfg = AnomalySettings::for(TenantSetting::query()->first(), $anomaly->project_id ? Project::query()->find($anomaly->project_id) : null);
+        $meta = AnomalySettings::ALERTS[$anomaly->kind] ?? ['key' => null, 'unit' => null];
+        $ctx = (array) $anomaly->context;
+        $sample = isset($ctx['leads']) ? (int) $ctx['leads'] : null;
+
+        return [
+            'rule' => $anomaly->kind,
+            'baseline_days' => self::BASELINE_DAYS[$anomaly->kind] ?? 14,
+            'sample' => $sample,
+            // A money line is not repeated here: the block is counts and percents only.
+            'threshold' => $meta['key'] !== null && $meta['unit'] !== 'money' ? (float) $cfg->value($anomaly->kind) : null,
+            'threshold_unit' => $meta['unit'] === 'money' ? null : $meta['unit'],
+            'confidence' => $sample === null ? 'medium' : ($sample >= 50 ? 'high' : ($sample >= 15 ? 'medium' : 'low')),
+        ];
+    }
+
     /** @return array{change_pct:?float, href:?string, driver:?array{platform:string, observed:int, expected:float}} */
     public function for(Anomaly $anomaly): array
     {
@@ -25,17 +54,22 @@ final class AnomalyContext
 
         return [
             'change_pct' => $expected > 0 ? round(($observed - $expected) / $expected * 100, 1) : null,
-            'href' => $this->href($anomaly->kind, $day),
+            'href' => $this->href($anomaly->kind, $day, (array) $anomaly->context),
+            'why' => $this->why($anomaly),
             'driver' => in_array($anomaly->kind, ['lead_spike', 'lead_drop'], true) && $day !== null && ! $anomaly->subject ? $this->driver($day) : null,
         ];
     }
 
-    private function href(string $kind, ?CarbonImmutable $day): ?string
+    private function href(string $kind, ?CarbonImmutable $day, array $ctx = []): ?string
     {
         return match ($kind) {
             'lead_spike', 'lead_drop' => $day ? '/leads?date_from='.$day->toDateString().'&date_to='.$day->toDateString() : '/leads',
             'no_response_spike' => '/leads?view=uncontacted',
             'backlog_growth' => '/leads?view=needs_follow_up',
+            // The leads of the week that was judged: its length is the sample the finding names.
+            'qualified_rate_drop' => isset($ctx['from'], $ctx['to']) ? '/leads?date_from='.$ctx['from'].'&date_to='.$ctx['to'] : null,
+            // The leads of the campaign that was judged.
+            'spend_no_qualified', 'manual_spend_stale' => ! empty($ctx['campaign']) ? '/leads?campaign_ref='.$ctx['campaign'] : null,
             default => null,
         };
     }

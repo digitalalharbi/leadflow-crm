@@ -165,7 +165,7 @@ class AnomalyDetector
         $ratio = 1 - $cfg->value('qualified_rate_drop') / 100;
 
         if ($recent !== null && $base !== null && $recentN >= 30 && $baseN >= 60 && $base >= 10 && $recent <= $base * $ratio) {
-            return [$this->finding('qualified_rate_drop', '', round($recent, 1), round($base, 1), $recent <= $base * max(0.05, $ratio - 0.2) ? 'critical' : 'warning', ['leads' => $recentN])];
+            return [$this->finding('qualified_rate_drop', '', round($recent, 1), round($base, 1), $recent <= $base * max(0.05, $ratio - 0.2) ? 'critical' : 'warning', ['leads' => $recentN, 'baseline_leads' => $baseN, 'from' => $today->subDays(7)->toDateString(), 'to' => $today->subDay()->toDateString()])];
         }
 
         return [];
@@ -238,7 +238,7 @@ class AnomalyDetector
 
             // Spending now, with five or more leads in a week and not one of them qualified.
             if ($recentSpend >= $line && $row['leads'] >= 5 && $row['qualified'] === 0) {
-                $out[] = $this->finding('spend_no_qualified', (string) $row['name'], round((float) $recentSpend, 2), 0.0, (float) $recentSpend >= $line * 6.67 ? 'critical' : 'warning', ['leads' => $row['leads']]);
+                $out[] = $this->finding('spend_no_qualified', (string) $row['name'], round((float) $recentSpend, 2), 0.0, (float) $recentSpend >= $line * 6.67 ? 'critical' : 'warning', ['leads' => $row['leads'], 'campaign' => $row['id'] ?? null]);
             }
         }
 
@@ -280,7 +280,7 @@ class AnomalyDetector
             $age = (int) CarbonImmutable::parse($last)->diffInDays($today);
 
             if ($leads >= 1 && $age > $line) {
-                $out[] = $this->finding('manual_spend_stale', (string) $campaign->name, (float) $age, (float) $line, $age > $line * 2 ? 'critical' : 'warning', ['leads' => $leads, 'last_spend_date' => (string) $last]);
+                $out[] = $this->finding('manual_spend_stale', (string) $campaign->name, (float) $age, (float) $line, $age > $line * 2 ? 'critical' : 'warning', ['leads' => $leads, 'last_spend_date' => (string) $last, 'campaign' => $campaign->uuid]);
             }
         }
 

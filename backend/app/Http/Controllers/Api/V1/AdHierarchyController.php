@@ -26,6 +26,7 @@ class AdHierarchyController extends Controller
             'hier.*' => ['nullable', 'string', 'max:191'],
             'date_from' => ['nullable', 'date'],
             'date_to' => ['nullable', 'date'],
+            'quality' => ['nullable', 'boolean'],
         ]);
         $user = $request->user();
         $scoped = fn () => Lead::query()->visibleTo($user);
@@ -37,7 +38,7 @@ class AdHierarchyController extends Controller
 
         return ApiResponse::success([
             'level' => $data['level'],
-            'rows' => AdHierarchy::rows($scoped, $data['level'], $hier, $data['date_from'] ?? null, $data['date_to'] ?? null),
+            'rows' => AdHierarchy::rows($scoped, $data['level'], $hier, $data['date_from'] ?? null, $data['date_to'] ?? null, (bool) ($data['quality'] ?? false)),
         ]);
     }
 

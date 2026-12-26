@@ -15,13 +15,13 @@ vi.mock('@/features/adHierarchy', () => ({
     isLoading: false,
     data: [{ id: 'u', external_id: 'A1', name: longName, level: 'ad', kpis: {
       spend: cell(300), impressions: cell(50000), clicks: cell(600), ctr: cell(1.2), cpc: cell(0.5), cpm: cell(6),
-      platform_leads: cell(5), leads: cell(2), qualified: cell(0), cpl: cell(150), cost_per_qualified: cell(null, 'zero_denominator'), lost: cell(3), contacted: cell(2), opportunities: cell(1), visits: cell(0), reservations: cell(null, 'no_leads'), won: cell(0),
+      platform_leads: cell(5), leads: cell(2), qualified: cell(0), cpl: cell(150), cost_per_qualified: cell(null, 'zero_denominator'), lost: cell(3), reach: cell(null, 'available_not_stored'), frequency: cell(null, 'available_not_stored'), contacted: cell(2), opportunities: cell(1), visits: cell(0), reservations: cell(null, 'no_leads'), won: cell(0),
     }, breakdown: { lost_reasons: [{ key: 'price', label: 'السعر', count: 2 }, { key: 'unspecified', label: null, count: 1 }], last_outcomes: [{ outcome: 'no_answer', count: 1 }] } }],
   }),
   useAdHierarchy: (level: string) => ({
     isLoading: false,
     data: level === 'ad_set' || level === 'account' ? [{ level, id: null, name: null, state: level === 'account' ? 'needs_connection' : 'missing', leads: 2, registrations: null, duplicates: null, href: '/leads?x' }]
-      : [{ level, id: 'X', name: level, state: 'native', leads: 2, registrations: 3, duplicates: 1, href: '/leads?y' }],
+      : [{ level, id: 'X', name: level, state: 'native', leads: 2, registrations: 3, duplicates: 1, href: '/leads?y', quality: { contacted: 2, qualified: 1, opportunities: 1, visits: 0, reservations: 0, won: 0, lost: 1 } }],
   }),
   useAdAttribution: () => ({ data: { unique: { count: 6, href: '/leads?u' }, registrations: 5, duplicates: 1, classes: { verified: { count: 3, href: '/leads?v' }, inferred: { count: 1, href: '/leads?i' }, unattributed: { count: 1, href: '/leads?n' }, none: { count: 1, href: '/leads?z' } } } }),
   useAdDiscovery: () => ({
@@ -57,6 +57,15 @@ describe('single ad page', () => {
   })
 })
 
+describe('absent platform fields', () => {
+  it('shows reach and frequency as a dash with the reason, never a number', () => {
+    mount(<AdAnalysisPage />, '/ads/meta/A1')
+    expect(screen.getByTestId('ad-kpi-reach-value').textContent).toBe('—')
+    expect(screen.getByTestId('ad-kpi-frequency-value').textContent).toBe('—')
+    expect(screen.getByTestId('ad-kpi-reach').querySelector('[title*="لا نحفظه"]')).not.toBeNull()
+  })
+})
+
 describe('ad quality by level', () => {
   it('shows each level with its steps as counts that open lists, and a dash where there is no figure', () => {
     mount(<AdAnalysisPage />, '/ads/meta/A1')
@@ -69,6 +78,9 @@ describe('ad quality by level', () => {
     expect(screen.getByTestId('ad-quality-ad-visits').tagName).toBe('SPAN')
     expect(screen.getByTestId('ad-quality-campaign').textContent).toContain('—')
     expect(screen.queryByTestId('ad-quality-ad_set')).toBeNull()
+    // Content comes from the hierarchy row's own funnel steps and opens its list too.
+    expect(screen.getByTestId('ad-quality-content-qualified').getAttribute('href')).toContain('hier%5Bcontent%5D=X')
+    expect(screen.getByTestId('ad-quality-form').textContent).toContain('2')
   })
 })
 

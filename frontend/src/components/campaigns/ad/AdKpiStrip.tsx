@@ -4,7 +4,7 @@ import { useKpis } from '@/features/kpis'
 import type { AdKpiRow } from '@/features/adHierarchy'
 import { formatNumber } from '@/lib/format'
 
-const ORDER = ['spend', 'impressions', 'clicks', 'ctr', 'cpc', 'cpm', 'platform_leads', 'leads', 'qualified', 'cpl', 'cost_per_qualified'] as const
+const ORDER = ['spend', 'impressions', 'clicks', 'ctr', 'cpc', 'cpm', 'platform_leads', 'leads', 'qualified', 'cpl', 'cost_per_qualified', 'reach', 'frequency', 'video_views', 'video_completion'] as const
 const PERCENT = new Set(['ctr'])
 
 /**

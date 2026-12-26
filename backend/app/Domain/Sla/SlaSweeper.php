@@ -231,7 +231,7 @@ class SlaSweeper
                     continue;
                 }
 
-                if (AlertLedger::raise($key, 525600, 1440) === AlertLedger::ESCALATE) {
+                if (AlertLedger::raise($key, 1440, 1440) === AlertLedger::ESCALATE) {
                     $lead->setRelation('tenant', $tenant);
                     $this->tell($this->management($lead), $lead, SlaBreachNotification::ESCALATE, (int) $lead->created_at->diffInMinutes(now()));
                     $out['escalated']++;

@@ -19,7 +19,7 @@ describe('ChannelFacts', () => {
     get.mockImplementation(async (url: string) => {
       if (url.includes('coverage')) return { coverage: [{ channel: 'meta', period_days: 30, received: 12, duplicates: 3, rejected: 2, failed: 1, dead: 1, last_event_at: null, quiet_minutes: 90, platform_count: null }] }
       if (url.includes('questions')) return { questions: [{ form: 'A', field: 'budget', answered: 4, distinct: 2, values: [] }] }
-      return { platforms: { meta: { oauth: { status: 'VERIFIED' } } } }
+      return { platforms: { meta: { oauth: { status: 'AWAITING_CREDENTIALS' } } }, summary: { meta: { status: 'AWAITING_CREDENTIALS', awaiting: ['oauth'] } } }
     })
   })
 
@@ -33,6 +33,7 @@ describe('ChannelFacts', () => {
     expect(screen.getByTestId('facts-lag')).toHaveTextContent('1')
     expect(screen.getByTestId('facts-platform-count')).toHaveTextContent('—')
     expect(screen.getByTestId('facts-last-ok')).toHaveTextContent('ما صار')
+    await waitFor(() => expect(screen.getByTestId('facts-status')).toHaveTextContent('ينتظر مفاتيح'))
     await waitFor(() => expect(screen.getByTestId('facts-fields')).toHaveTextContent('budget'))
   })
 

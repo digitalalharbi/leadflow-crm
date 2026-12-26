@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Automation\Thresholds;
 use App\Domain\Leads\LeadCounters;
 use App\Models\Lead;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -48,5 +49,25 @@ class StalledDwellAgreementTest extends TestCase
         $this->assertCount($counted, $ids);
         $this->assertContains($stuck->uuid, $ids);
         $this->assertContains($idle->uuid, $ids);
+    }
+
+    public function test_the_stage_limit_is_the_workspaces_own_and_never_reaches_another(): void
+    {
+        $a = $this->provisionTenant('Factor A');
+        $b = $this->provisionTenant('Factor B');
+        $recent = now()->subHour();
+        $stuck = ['status' => 'contacted', 'first_contact_at' => now()->subDays(25), 'last_contact_at' => $recent, 'stage_entered_at' => now()->subDays(20)];
+        $this->lead($a, $stuck);
+        $this->lead($b, $stuck);
+
+        // Ten times the untouched limit (3 days) is 30 days: 20 days in the stage is not yet stuck, in A only.
+        DB::table('tenant_settings')->updateOrInsert(['tenant_id' => $a['tenant']->id], ['stalled_stage_factor' => 10]);
+        Thresholds::flush();
+        $a['tenant'] = $a['tenant']->fresh();
+
+        $this->assertSame(0, $this->asTenant($a['tenant'], fn () => LeadCounters::apply(Lead::query(), 'stalled')->count()));
+        $this->assertSame(1, $this->asTenant($b['tenant'], fn () => LeadCounters::apply(Lead::query(), 'stalled')->count()));
+
+        $this->actingAs($a['admin'])->patchJson('/api/v1/settings', ['stalled_stage_factor' => 25])->assertStatus(422);
     }
 }

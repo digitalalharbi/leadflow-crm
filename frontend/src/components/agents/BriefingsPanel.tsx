@@ -9,6 +9,7 @@ import { useKpis } from '@/features/kpis'
 import { fileProposal, useConversion, useLostRisk, useTodayPriorities, type BriefingAi, type RiskFinding } from '@/features/briefings'
 import { can, useAuth } from '@/stores/auth'
 import { useApiError } from '@/hooks/useApiError'
+import { useIsPhone } from '@/hooks/useIsPhone'
 import { useUi } from '@/stores/ui'
 
 /**
@@ -46,6 +47,8 @@ export function BriefingsPanel() {
   const today = useTodayPriorities()
   const conversion = useConversion()
   const [filed, setFiled] = useState<string[]>([])
+  const phone = useIsPhone()
+  const [all, setAll] = useState(false)
   // Same rule as the server: filing needs every lead in view, not an external seat, and the analytics screen.
   const team = can.seeAllLeads(user) && !can.external(user) && can.has(user, 'analytics.view')
   const kpis = useKpis()
@@ -76,8 +79,9 @@ export function BriefingsPanel() {
               title={t(`briefings.metric.${f.metric}`)}
               severity={i === 0 ? 'high' : 'medium'}
               // The finding's figure is a lead rule: its definition and its list come from the one KPI registry.
-              what={<span className="flex min-w-0 items-start gap-1.5"><span className="min-w-0 flex-1">{f.why}</span><KpiHint rule={f.metric} /></span>}
-              why={<span className="block truncate" title={f.evidence.map((e) => e.name).join('، ')}>{f.evidence.map((e) => `${e.name} (${t('briefings.idle', { count: e.days_idle })})`).join('، ')}</span>}
+              what={phone ? <span className="tabular-nums">{f.count}</span> : <span className="flex min-w-0 items-start gap-1.5"><span className="min-w-0 flex-1">{f.why}</span><KpiHint rule={f.metric} /></span>}
+              dense={phone}
+              why={phone ? <span className="flex min-w-0 items-start gap-1.5"><span className="min-w-0 flex-1">{f.why}</span><KpiHint rule={f.metric} /></span> : <span className="block truncate" title={f.evidence.map((e) => e.name).join('، ')}>{f.evidence.map((e) => `${e.name} (${t('briefings.idle', { count: e.days_idle })})`).join('، ')}</span>}
               owner={t(`briefings.role.${f.proposal.owner_role}`)}
               action={team
                 ? { label: filed.includes(f.metric) ? t('briefings.alreadyFiled') : t('briefings.file'), onRun: () => file.mutate(f), disabled: filed.includes(f.metric) || file.isPending }
@@ -92,19 +96,25 @@ export function BriefingsPanel() {
         <AiNote ai={today.data?.ai} testId="today-ai" />
         {today.data && today.data.items.length === 0 && <p className="text-[0.9375rem] text-[var(--color-ink-muted)]" data-testid="briefing-today-clear">{t('briefings.todayClear')}</p>}
         <div className="grid gap-2 lg:grid-cols-2">
-          {today.data?.items.map((item) => (
+          {today.data?.items.slice(0, phone && !all ? 3 : undefined).map((item) => (
             <DecisionCard
               key={item.id}
               compact
+              dense={phone}
               testId={`today-${item.id}`}
               title={item.name}
-              what={item.why}
-              why={item.project?.name}
+              what={phone ? undefined : item.why}
+              why={phone ? item.why : item.project?.name}
               severity={item.kind === 'first_contact' || item.kind === 'reply' ? 'high' : 'medium'}
               action={{ label: t('briefings.openLead'), href: `/leads/${item.id}` }}
             />
           ))}
         </div>
+        {phone && today.data && today.data.items.length > 3 && (
+          <button type="button" onClick={() => setAll((v) => !v)} aria-expanded={all} data-testid="today-toggle" className="pressable min-h-9 rounded-[var(--radius-pill)] bg-[var(--brand-soft)] px-3.5 text-[0.9375rem] font-semibold text-[var(--brand)]">
+            {all ? t('briefings.showLess') : t('briefings.showAll', { count: today.data.items.length })}
+          </button>
+        )}
         {today.data && today.data.counts.total > today.data.items.length && (
           <p className="text-[0.875rem] text-[var(--color-ink-muted)]">{t('briefings.more', { shown: today.data.items.length, total: today.data.counts.total })}</p>
         )}

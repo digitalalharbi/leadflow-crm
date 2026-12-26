@@ -79,6 +79,26 @@ describe('BriefingsPanel', () => {
     expect(post).toHaveBeenCalledWith('/recommended-actions', expect.objectContaining({ signal_kind: 'agent', metric: 'hot_unassigned', action: 'assign_leads', reason: '7 عميل حار ما له مندوب' }))
   })
 
+  it('on a phone every decision stays: one dense row each, the figure and the action in view, today cut to three until opened', async () => {
+    const many = { ...today, items: ['a', 'b', 'c', 'd', 'e'].map((id) => ({ ...today.items[0], id, name: `عميل ${id}`, why: 'ينتظر ردًا' })) }
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: true, media: q, addEventListener: () => undefined, removeEventListener: () => undefined }))
+    useAuth.setState({ user: { id: 1, role: 'admin' } as never })
+    vi.spyOn(api, 'apiGet').mockImplementation(async (url: string) => (url.endsWith('lost-risk') ? { briefing: risk } : url.endsWith('conversion') ? { briefing: conv } : { briefing: many }) as never)
+    vi.spyOn(api, 'apiPost').mockResolvedValue({} as never)
+    renderWithProviders(<BriefingsPanel />)
+
+    expect(await screen.findByTestId('risk-hot_unassigned-what')).toHaveTextContent('7')
+    expect(screen.getByTestId('risk-hot_unassigned-action')).toBeTruthy()
+    expect(screen.getByTestId('risk-hot_unassigned-why')).toHaveTextContent('7 عميل حار')
+    expect(await screen.findByTestId('today-a-action')).toBeTruthy()
+    expect(screen.queryByTestId('today-d')).toBeNull()
+    expect(screen.getByText(/تعرض 5 من 9/)).toBeTruthy()
+
+    await userEvent.click(screen.getByTestId('today-toggle'))
+    expect(await screen.findByTestId('today-e')).toBeTruthy()
+    vi.unstubAllGlobals()
+  })
+  
   it('offers the list, not the filing, to a seat that sees every lead but lacks the analytics screen or is external', async () => {
     for (const user of [{ id: 1, role: 'marketing_manager', permissions: ['leads.view'] }, { id: 1, role: 'client_viewer', permissions: ['analytics.view'], external: true }]) {
       useAuth.setState({ user: user as never })

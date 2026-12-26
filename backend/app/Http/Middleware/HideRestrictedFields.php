@@ -33,6 +33,9 @@ class HideRestrictedFields
     /** Lead screens: where a number or an address typed into free text would otherwise still get through. */
     private const LEAD_PATHS = ['leads', 'leads/*', 'work/*', 'appointments', 'appointments/*', 'follow-ups', 'follow-ups/*', 'pipeline', 'search', 'inbox', 'inbox/*', 'reservations', 'reservations/*', 'visits', 'visits/*', 'notifications', 'notifications/*', 'mcp'];
 
+    /** Work screens that carry a person's words outside the lead screens: the same blanking of a typed number or address. */
+    private const WORK_PATHS = ['tasks', 'tasks/*', 'my-day', 'my-day/*', 'dashboard', 'dashboard/*'];
+
     /** What marketing does not need to know about a person: their own words, what was noted about them, who they are. */
     private const PERSONAL = ['nationality', 'consent_note', 'lost_note', 'qualification_note', 'custom_fields', 'answers', 'body', 'subject', 'note', 'notes', 'transcript', 'preview', 'last_message'];
 
@@ -68,7 +71,7 @@ class HideRestrictedFields
         $keys = array_merge([], ...array_map(fn (string $kind) => self::KEYS[$kind], $hidden), ...$this->elementKeys($request, $user));
 
         $path = trim(preg_replace('#^api/v1/#', '', $request->path()), '/');
-        $redact = in_array('contacts', $hidden, true) && Str::is(self::LEAD_PATHS, $path);
+        $redact = in_array('contacts', $hidden, true) && (Str::is(self::LEAD_PATHS, $path) || Str::is(self::WORK_PATHS, $path));
         $marketing = $user->role === Role::MarketingManager && Str::is(self::MARKETING_PATHS, $path);
 
         if ($keys === [] && ! $redact && ! $marketing) {

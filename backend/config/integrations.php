@@ -137,6 +137,8 @@ return [
     'webhooks' => [
         'max_body_bytes' => (int) env('WEBHOOK_MAX_BODY_BYTES', 65536),
         'rate_limit_per_minute' => (int) env('WEBHOOK_RATE_LIMIT_PER_MINUTE', 120),
+        // How old the timestamp of a signed delivery may be (Snapchat). Older is refused as a replay; the lead id still makes a retry inside it one lead.
+        'max_age_seconds' => (int) env('WEBHOOK_MAX_AGE_SECONDS', 604800),
     ],
     /*
      * Sending sales outcomes (qualified / appointment / sale) back to an ad platform. Off everywhere until the owner

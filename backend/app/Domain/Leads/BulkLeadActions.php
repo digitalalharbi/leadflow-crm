@@ -94,6 +94,43 @@ class BulkLeadActions
         return $changed ? self::DONE : 'unchanged';
     }
 
+    /**
+     * What apply() would answer, without changing anything: 'done', or why a lead would be left alone. A stage move is
+     * reported as 'done' when the stage differs; the stage rules themselves can still refuse it at run time ('invalid').
+     */
+    public function preview(Lead $lead, string $action, array $data, ?User $assignee, User $by): string
+    {
+        $ability = match ($action) {
+            'assign' => 'assign',
+            'delete' => 'delete',
+            default => 'update',
+        };
+
+        if (! Gate::forUser($by)->allows($ability, $lead)) {
+            return 'forbidden';
+        }
+
+        $changes = match ($action) {
+            'assign' => $lead->assigned_to !== $assignee?->id,
+            'status' => $lead->status !== LeadStatus::from($data['status']),
+            'temperature' => $lead->temperature !== LeadTemperature::from($data['temperature']),
+            'tags' => $this->tagsWouldChange($lead, $data),
+            'delete' => true,
+        };
+
+        return $changes ? self::DONE : 'unchanged';
+    }
+
+    private function tagsWouldChange(Lead $lead, array $data): bool
+    {
+        $current = LeadTags::of($lead);
+        $remove = LeadTags::normalise($data['remove_tags'] ?? []);
+        $kept = array_values(array_filter($current, fn ($t) => ! LeadTags::has($remove, $t)));
+        $next = array_slice(LeadTags::normalise([...$kept, ...($data['add_tags'] ?? [])]), 0, LeadTags::MAX_PER_LEAD);
+
+        return LeadTags::normalise($current) !== $next;
+    }
+
     private function assignOne(Lead $lead, ?User $assignee, User $by): bool
     {
         if ($lead->assigned_to === $assignee?->id) {

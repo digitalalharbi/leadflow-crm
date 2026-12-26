@@ -63,6 +63,7 @@ use App\Support\ApiResponse;
 use App\Support\CsvWriter;
 use App\Support\TenantContext;
 use App\Support\WorkspaceDay;
+use BackedEnum;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -479,7 +480,9 @@ class LeadController extends Controller
         $custom = $data['custom'] ?? null;
         unset($data['custom']);
 
+        $before = $lead->only(array_keys($data));
         $lead->fill($data)->save();
+        $changes = $this->changesOf($before, $lead, $data);
 
         if ($custom !== null) {
             $this->syncCustomFields($lead, $custom);
@@ -487,10 +490,47 @@ class LeadController extends Controller
 
         $this->activities->log($lead, ActivityType::Updated, $request->user(), null, [
             'fields' => array_keys($data),
+            // What each field was and became, so the change log answers "who changed this, from what".
+            'changes' => $changes,
         ]);
         LeadSignal::dispatch($lead, 'lead.updated', ['fields' => array_keys($data)], $request->user());
 
         return ApiResponse::success(['lead' => new LeadResource($lead->fresh(['assignee', 'project', 'lostReason']))]);
+    }
+
+    /**
+     * The fields that really changed, with their old and new value. Internal row ids (project, unit) and the normalised phone
+     * are named but never valued: they mean nothing to a reader, and the phone is already shown as written.
+     *
+     * @param  array<string,mixed>  $before
+     * @param  array<string,mixed>  $data
+     * @return array<string,array{from:mixed,to:mixed}>
+     */
+    private function changesOf(array $before, Lead $lead, array $data): array
+    {
+        $out = [];
+
+        foreach (array_keys($data) as $field) {
+            if ($field === 'phone_normalized') {
+                continue;
+            }
+
+            $old = $before[$field] ?? null;
+            $new = $lead->{$field};
+            $old = $old instanceof BackedEnum ? $old->value : $old;
+            $new = $new instanceof BackedEnum ? $new->value : $new;
+
+            if ((string) $old === (string) $new) {
+                continue;
+            }
+
+            $plain = ! str_ends_with($field, '_id') && is_scalar($old ?? '') && is_scalar($new ?? '');
+            $out[$field] = $plain
+                ? ['from' => $old === null ? null : mb_substr((string) $old, 0, 120), 'to' => $new === null ? null : mb_substr((string) $new, 0, 120)]
+                : ['from' => null, 'to' => null];
+        }
+
+        return $out;
     }
 
     public function destroy(Request $request, string $uuid)

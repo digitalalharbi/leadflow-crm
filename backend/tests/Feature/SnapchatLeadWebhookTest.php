@@ -44,8 +44,10 @@ class SnapchatLeadWebhookTest extends TestCase
         return [basename($url), Integration::withoutGlobalScopes()->where('tenant_id', $t['tenant']->id)->where('provider', 'snapchat')->sole()];
     }
 
-    private function sign(string $body, string $secret, string $t = '1767225600'): array
+    private function sign(string $body, string $secret, ?string $t = null): array
     {
+        $t ??= (string) time();
+
         return ['Signature' => hash_hmac('sha256', $t.'.'.$body, $secret), 't' => $t, 'Content-Type' => 'application/json'];
     }
 
@@ -182,5 +184,24 @@ class SnapchatLeadWebhookTest extends TestCase
         }
 
         return $server + ['CONTENT_TYPE' => 'application/json'];
+    }
+
+    public function test_a_captured_signed_delivery_is_refused_once_it_is_older_than_the_tolerance(): void
+    {
+        [$key] = $this->setUpWorkspace($this->a);
+        Http::fake(['adsapi.snapchat.com/v1/lead_gen/integrations/public_webhook' => Http::response(['integration' => ['hmacSecret' => 'shh-old']])]);
+        $this->actingAs($this->a['admin'])->postJson('/api/v1/ad-connections/snapchat/lead-webhook', ['form_id' => 'F1'])->assertOk();
+        app('auth')->forgetGuards();
+
+        $body = json_encode($this->lead('LOLD', '0512340000'));
+        $stale = (string) (time() - 10 * 86400);
+        $this->call('POST', "/api/v1/integrations/snapchat/webhook/{$key}", [], [], [], $this->server($this->sign($body, 'shh-old', $stale)), $body)->assertStatus(401);
+        $this->assertSame(0, Lead::withoutGlobalScopes()->where('tenant_id', $this->a['tenant']->id)->count());
+
+        // The same body with a fresh stamp is accepted, and its replay is the same lead.
+        $this->call('POST', "/api/v1/integrations/snapchat/webhook/{$key}", [], [], [], $this->server($this->sign($body, 'shh-old')), $body)->assertOk()->assertJsonPath('data.created', 1);
+        $this->call('POST', "/api/v1/integrations/snapchat/webhook/{$key}", [], [], [], $this->server($this->sign($body, 'shh-old')), $body)->assertOk()->assertJsonPath('data.skipped', 1);
+        $this->assertSame(1, Lead::withoutGlobalScopes()->where('tenant_id', $this->a['tenant']->id)->count());
+        $this->assertSame(0, Lead::withoutGlobalScopes()->where('tenant_id', $this->b['tenant']->id)->count());
     }
 }

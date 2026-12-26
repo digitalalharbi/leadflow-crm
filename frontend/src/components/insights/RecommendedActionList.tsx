@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { CompactList, CompactRow } from '@/components/ui'
 import { ChangePill, Hint } from '@/components/boards'
 import { useApiError } from '@/hooks/useApiError'
+import { isExternal } from '@/lib/permissions'
+import { useAuth } from '@/stores/auth'
 import { fetchRecommendedActions, NEXT_STEP, stepRecommendedAction, type ActionStep, type RecommendedAction } from '@/features/recommendedActions'
 import { formatNumber } from '@/lib/format'
 
@@ -19,7 +21,10 @@ export function RecommendedActionList() {
   const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
   const translateError = useApiError()
-  const q = useQuery({ queryKey: ['recommended-actions'], queryFn: fetchRecommendedActions })
+  const user = useAuth((s) => s.user)
+  // The server answers only somebody who sees every lead and works here: a rep, a client or a broker does not ask.
+  const allowed = user?.role !== 'sales' && !isExternal(user)
+  const q = useQuery({ queryKey: ['recommended-actions'], queryFn: fetchRecommendedActions, enabled: allowed })
   const step = useMutation({
     mutationFn: ({ id, kind }: { id: string; kind: ActionStep }) => stepRecommendedAction(id, kind),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['recommended-actions'] }),

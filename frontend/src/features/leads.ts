@@ -41,6 +41,10 @@ export interface LeadFilters {
   source_kind?: 'received' | 'duplicates' | 'all'
   source_days?: number
   /** The leads linked to one synced campaign or ad (their uuids): the list behind a campaign's or an ad's number on the marketing screens. */
+  /** The platform's own ids, as a lead carries them: the list behind one step of its ad chain. */
+  campaign_id?: string
+  adset_id?: string
+  ad_id?: string
   campaign_ref?: string[]
   ad_ref?: string[]
   /** Any link claimed them first ('1') or none did ('0'). */

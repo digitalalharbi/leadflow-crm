@@ -143,6 +143,8 @@ class Orchestrator
         $findings = $this->analyst->guard($projectId);
         $thread->say('agent', 'analyst', $findings === [] ? 'الصرف ضمن الحدود.' : $this->describe($findings), ['findings' => array_map(fn (Finding $f) => $f->toArray(), $findings)]);
 
+        app(BudgetShift::class)->propose();
+
         if ($findings !== []) {
             $this->alert('analyst', 'حارس الميزانية', $this->describe($findings));
         }

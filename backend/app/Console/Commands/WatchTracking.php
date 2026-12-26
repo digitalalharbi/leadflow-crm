@@ -27,8 +27,13 @@ class WatchTracking extends Command
                         if ($row['connected'] && $row['status'] === 'risk') {
                             ImportantAlerts::trackingFailure($row['platform'], $row['platform'], $this->why($row));
                             $alerts++;
+                        } elseif ($row['connected']) {
+                            ImportantAlerts::trackingRecovered($row['platform']);
                         }
                     }
+
+                    // Spend and result anomalies that stopped showing up close here too.
+                    ImportantAlerts::closeQuietAnomalies();
                 });
             } catch (\Throwable $e) {
                 $this->error("Tenant {$tenant->slug}: {$e->getMessage()}");

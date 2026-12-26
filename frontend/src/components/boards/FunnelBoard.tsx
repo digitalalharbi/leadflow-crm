@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpLeft, Filter, Gauge } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { biggestLeak, isNum, overallRate, stepRates } from './boardMath'
+import { biggestLeak, isNum, overallRate, pctChange, stepRates } from './boardMath'
+import { ChangePill } from './ChangePill'
 import { Hint } from './Hint'
 import { formatNumber } from '@/lib/format'
 import { cn } from '@/lib/cn'
@@ -11,6 +12,8 @@ export interface FunnelBoardStage {
   key: string
   label: string
   count: number | null | undefined
+  /** The same stage a period earlier. Present (even as null) only when the page compares: it draws a change pill, a dash when nothing was counted then. */
+  previous?: number | null
   /** What reaching this stage cost, already formatted; absent when the viewer may not see cost. */
   cost?: string | null
   /** Where the stage's leads link to. */
@@ -51,17 +54,17 @@ export function FunnelBoard({ stages, sources, activeSource = '', onSourceChange
       <div className="grid grid-cols-2 gap-2">
         <div className="flex min-w-0 items-center gap-2 rounded-xl bg-[var(--brand-soft)] px-3 py-1.5 sm:py-2" data-testid="funnel-overall">
           <Gauge className="size-4 shrink-0 text-[var(--brand-text)]" aria-hidden />
-          <span className="t-caption min-w-0 truncate max-sm:hidden" title={t('boards.overall')}>{t('boards.overall')}</span>
+          <span className="t-caption min-w-0 line-clamp-2 break-words leading-tight max-sm:hidden" title={t('boards.overall')}>{t('boards.overall')}</span>
           <Hint text={t('boards.overallHint')} />
           <span className="ms-auto text-[1.25rem] font-bold tabular-nums" dir="ltr">{rate === null ? '—' : `${rate < 10 ? rate.toFixed(1) : Math.round(rate)}%`}</span>
         </div>
         <div className="flex min-w-0 items-center gap-2 rounded-xl bg-[color-mix(in_srgb,var(--color-danger)_9%,transparent)] px-3 py-1.5 sm:py-2" data-testid="funnel-leak" title={leak ? `${stages[leak.index - 1].label} ← ${stages[leak.index].label}` : undefined}>
           <Filter className="size-4 shrink-0 text-[var(--color-danger)]" aria-hidden />
-          <span className="t-caption min-w-0 truncate max-sm:hidden" title={t('boards.leak')}>{t('boards.leak')}</span>
+          <span className="t-caption min-w-0 line-clamp-2 break-words leading-tight max-sm:hidden" title={t('boards.leak')}>{t('boards.leak')}</span>
           <Hint text={t('boards.leakHint')} />
           {leak ? (
             <span className="ms-auto flex min-w-0 items-center gap-1.5">
-              <span className="min-w-0 truncate text-[0.875rem] font-semibold max-sm:hidden" title={`${stages[leak.index - 1].label} ← ${stages[leak.index].label}`}>{stages[leak.index - 1].label} ← {stages[leak.index].label}</span>
+              <span className="min-w-0 line-clamp-2 break-words leading-tight text-[0.875rem] font-semibold max-sm:hidden" title={`${stages[leak.index - 1].label} ← ${stages[leak.index].label}`}>{stages[leak.index - 1].label} ← {stages[leak.index].label}</span>
               <span className="shrink-0 text-[1.0625rem] font-bold tabular-nums text-[var(--color-danger)]" dir="ltr">{Math.round(leak.lostPct)}%</span>
             </span>
           ) : <span className="ms-auto font-bold" dir="ltr">—</span>}
@@ -99,7 +102,7 @@ export function FunnelBoard({ stages, sources, activeSource = '', onSourceChange
                   <span className="h-3 min-w-0 overflow-hidden rounded-full bg-[var(--color-chrome-fill)]" aria-hidden>
                     <span className={cn('block h-full rounded-full', isLeak && 'opacity-70')} style={{ width: `${width}%`, background: isLeak ? 'var(--color-danger)' : 'var(--brand)' }} />
                   </span>
-                  <span className="text-end text-[0.9375rem] font-bold tabular-nums" dir="ltr" data-testid={stage.valueTestId ?? `funnel-${stage.key}-count`}>{num(stage.count)}</span>
+                  <span className="text-end text-[0.9375rem] font-bold tabular-nums" dir="ltr" data-testid={stage.valueTestId ?? `funnel-${stage.key}-count`}>{num(stage.count)}{stage.previous !== undefined && <ChangePill className="ms-1.5" change={pctChange(stage.count, stage.previous)} />}</span>
                   <span className={cn('hidden w-12 text-end text-[0.8125rem] tabular-nums sm:block', isLeak ? 'font-semibold text-[var(--color-danger)]' : 'text-[var(--color-ink-muted)]')} dir="ltr">{step === null ? '' : `${Math.round(step)}%`}</span>
                 </button>
                 {selected && (

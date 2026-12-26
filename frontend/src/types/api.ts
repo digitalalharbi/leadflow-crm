@@ -180,7 +180,9 @@ export interface Lead extends LeadListItem {
   language: string | null
   source: string | null
   campaign_id: string | null
+  adset_id: string | null
   adset_name: string | null
+  ad_id: string | null
   ad_name: string | null
   form_name: string | null
   provider: string | null

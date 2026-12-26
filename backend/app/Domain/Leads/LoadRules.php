@@ -34,7 +34,7 @@ final class LoadRules
             return $available;
         }
 
-        $seen = $available->filter(fn (User $user) => $user->last_seen_at !== null && $user->last_seen_at->gte(now()->subMinutes($idle)))->values();
+        $seen = $available->filter(fn (User $user) => ($at = Presence::at($user)) !== null && $at->gte(now()->subMinutes($idle)))->values();
 
         return $seen->isNotEmpty() ? $seen : $available;
     }

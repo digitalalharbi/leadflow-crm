@@ -49,7 +49,6 @@ class User extends Authenticatable
             'mfa_recovery_codes' => 'encrypted:array',
             'is_active' => 'boolean',
             'away_until' => 'datetime',
-            'last_seen_at' => 'datetime',
             'covers_cities' => 'array',
             'speaks' => 'array',
             'assignment_weight' => 'integer',

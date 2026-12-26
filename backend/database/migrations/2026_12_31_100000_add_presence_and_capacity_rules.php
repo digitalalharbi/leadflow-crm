@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
  * Observed presence, repeat hand-over and capacity by urgency and team. Additive only: every new column is
  * nullable or has a default that keeps today's behaviour, so nothing changes for a workspace until it opts in.
  *
- * - users.last_seen_at     when the person's session last made a request (observed, not typed like away_until)
+ * (presence itself lives in the cache, App\Domain\Leads\Presence: no column, no query per request)
  * - users.team             a free label a manager gives; a team can have its own ceiling
  * - tenant_settings.presence_idle_minutes   null = presence is not enforced (today's behaviour)
  * - tenant_settings.sla_reassign_max        how many automatic hand-overs a silent lead gets; 1 = today's behaviour
@@ -25,7 +25,6 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->timestampTz('last_seen_at')->nullable();
             $table->string('team', 60)->nullable();
         });
 
@@ -54,7 +53,7 @@ return new class extends Migration
         });
 
         Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn(['last_seen_at', 'team']);
+            $table->dropColumn(['team']);
         });
     }
 };

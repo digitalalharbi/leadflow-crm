@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Leads\Presence;
 use App\Domain\Leads\WorkloadBalancer;
 use App\Domain\Sla\SlaSweeper;
 use App\Models\Lead;
 use App\Models\User;
 use App\Services\Leads\LeadAssignmentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
@@ -42,20 +44,20 @@ class PresenceCapacityRulesTest extends TestCase
         $rep = $this->makeUser($a['tenant']);
         $other = $this->makeUser($b['tenant']);
 
-        $this->assertNull($rep->fresh()->last_seen_at);
+        $this->assertNull(Presence::at($rep));
 
         $this->actingAs($rep)->getJson('/api/v1/auth/me')->assertOk();
-        $first = $rep->fresh()->last_seen_at;
+        $first = Presence::at($rep);
         $this->assertNotNull($first);
-        $this->assertNull($other->fresh()->last_seen_at);
+        $this->assertNull(Presence::at($other));
 
         $this->travel(2)->minutes();
         $this->actingAs($rep)->getJson('/api/v1/auth/me')->assertOk();
-        $this->assertTrue($rep->fresh()->last_seen_at->equalTo($first), 'written again inside the window');
+        $this->assertTrue(Presence::at($rep)->equalTo($first), 'written again inside the window');
 
         $this->travel(6)->minutes();
         $this->actingAs($rep)->getJson('/api/v1/auth/me')->assertOk();
-        $this->assertTrue($rep->fresh()->last_seen_at->gt($first));
+        $this->assertTrue(Presence::at($rep)->gt($first));
     }
 
     public function test_the_least_loaded_rep_who_was_not_seen_is_passed_over_only_when_presence_is_on(): void
@@ -66,8 +68,8 @@ class PresenceCapacityRulesTest extends TestCase
         $gone = $this->makeUser($a['tenant']);
         $this->leads($a, $here, 3);
         $this->leads($a, $gone, 1);
-        $here->forceFill(['last_seen_at' => now()->subMinutes(3)])->save();
-        $gone->forceFill(['last_seen_at' => now()->subHours(5)])->save();
+        Cache::put('presence:'.$here->tenant_id.':'.$here->id, now()->subMinutes(3)->getTimestamp(), now()->addDay());
+        Cache::put('presence:'.$gone->tenant_id.':'.$gone->id, now()->subHours(5)->getTimestamp(), now()->addDay());
         $balancer = app(WorkloadBalancer::class);
 
         // Off: the freer rep wins whether or not anyone saw them.
@@ -77,7 +79,7 @@ class PresenceCapacityRulesTest extends TestCase
         $this->assertSame($here->id, $balancer->pick($a['tenant']->fresh())?->id);
 
         // Nobody seen: the whole pool stays, so a lead is never left with no owner.
-        $here->forceFill(['last_seen_at' => now()->subHours(9)])->save();
+        Cache::put('presence:'.$here->tenant_id.':'.$here->id, now()->subHours(9)->getTimestamp(), now()->addDay());
         $this->assertSame($gone->id, $balancer->pick($a['tenant']->fresh())?->id);
 
         // The setting belongs to one workspace: B has none.
@@ -205,7 +207,6 @@ class PresenceCapacityRulesTest extends TestCase
 
         $migration->down();
         $this->assertFalse(Schema::hasColumn('leads', 'sla_reassign_count'));
-        $this->assertFalse(Schema::hasColumn('users', 'last_seen_at'));
         $this->assertFalse(Schema::hasColumn('users', 'team'));
         $this->assertFalse(Schema::hasColumn('tenant_settings', 'team_capacity'));
         $this->assertSame($before, [DB::table('leads')->count(), DB::table('users')->count(), DB::table('tenant_settings')->count()]);

@@ -169,7 +169,7 @@ class CommandCenterTest extends TestCase
             parse_str((string) parse_url($rows[$key]['href'], PHP_URL_QUERY), $query);
             unset($query['tab']);
             $list = $this->actingAs($this->t['admin'])->getJson('/api/v1/automation/history?'.http_build_query($query))->assertOk();
-            $this->assertSame($rows[$key]['count'], $list->json('meta.total'), $key);
+            $this->assertSame($rows[$key]['count'], $list->json('data.meta.total'), $key);
         }
         $this->assertSame(2, $rows['automation_failures']['count']);
         $this->assertSame(1, $rows['automation_decisions']['count']);

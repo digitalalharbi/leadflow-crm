@@ -42,6 +42,9 @@ class HideRestrictedFields
     /** Activity types whose wording is marketing data; any other activity's text is what was said or noted about the person. */
     private const MARKETING_ACTIVITIES = ['created', 'score_changed', 'temperature_changed'];
 
+    /** Every screen that carries what was said to, by or about one person: the marketing manager reads none of those words. */
+    private const MARKETING_PATHS = ['leads', 'leads/*', 'inbox', 'inbox/*', 'email-messages', 'email-messages/*', 'communications/*', 'tasks', 'tasks/*', 'my-day', 'my-day/*', 'follow-ups', 'follow-ups/*', 'appointments', 'appointments/*', 'visits', 'visits/*', 'reservations', 'reservations/*', 'search'];
+
     private const EMAIL = '/[\p{L}\p{N}._%+\-]+@[\p{L}\p{N}.\-]+\.\p{L}{2,}/u';
 
     private const PHONE = '/(?<![A-Za-z0-9\-])(?:(?:\+|00)?966[\s\-]?|0|٠)?[5٥](?:[\s\-]?[0-9٠-٩]){8}(?![A-Za-z0-9\-])/u';
@@ -66,7 +69,7 @@ class HideRestrictedFields
 
         $path = trim(preg_replace('#^api/v1/#', '', $request->path()), '/');
         $redact = in_array('contacts', $hidden, true) && Str::is(self::LEAD_PATHS, $path);
-        $marketing = $user->role === Role::MarketingManager && Str::is(['leads', 'leads/*'], $path);
+        $marketing = $user->role === Role::MarketingManager && Str::is(self::MARKETING_PATHS, $path);
 
         if ($keys === [] && ! $redact && ! $marketing) {
             return $response;

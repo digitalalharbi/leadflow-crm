@@ -50,7 +50,7 @@ export function AuditPage() {
     for (const e of entries) seen.set(e.action, (seen.get(e.action) ?? 0) + 1)
     if (action && !seen.has(action)) seen.set(action, 0)
 
-    return [...seen.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k]) => k)
+    return [...seen.entries()].toSorted((a, b) => b[1] - a[1]).slice(0, 8).map(([k]) => k)
   }, [entries, action])
   const total = summary?.total ?? null
 

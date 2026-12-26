@@ -32,4 +32,15 @@ describe('breakdown board', () => {
     fireEvent.click(screen.getByTestId('breakdown-dimension-cf:rooms'))
     expect(state.dimension).toBe('cf:rooms')
   })
+
+  it('the full panel shows a card per dimension, each row opening its list, the unset row last and linkless', () => {
+    render(<MemoryRouter><BreakdownTab filters={{}} /></MemoryRouter>)
+    fireEvent.click(screen.getByTestId('breakdown-view-panel'))
+    expect(screen.getByTestId('breakdown-card-platform')).toBeInTheDocument()
+    const card = screen.getByTestId('breakdown-card-cf:rooms')
+    const links = card.querySelectorAll('[data-testid="breakdown-panel-row"]')
+    expect(links).toHaveLength(2)
+    expect(links[0]).toHaveAttribute('href', expect.stringContaining('/leads?'))
+    expect(card.textContent?.indexOf('لم يُحدَّد')).toBeGreaterThan(card.textContent?.indexOf('غرفتين') ?? 0)
+  })
 })

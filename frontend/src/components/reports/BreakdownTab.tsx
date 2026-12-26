@@ -5,6 +5,7 @@ import { Card, CardBody, ErrorState, Skeleton } from '@/components/ui'
 import { OptionChips } from '@/components/boards'
 import { platformColor } from '@/components/charts'
 import { barWidth } from '@/components/boards/boardMath'
+import { BreakdownPanel } from './BreakdownPanel'
 import { useBreakdown, type BreakdownDimension } from '@/features/breakdown'
 import type { BoardFilters } from '@/features/reportBoards'
 import { formatNumber } from '@/lib/format'
@@ -19,6 +20,7 @@ const dimensionLabel = (d: BreakdownDimension, t: (k: string) => string) => d.la
 export function BreakdownTab({ filters }: { filters: BoardFilters }) {
   const { t, i18n } = useTranslation()
   const [dimension, setDimension] = useState('platform')
+  const [view, setView] = useState<'one' | 'panel'>('one')
   const { data, isError, refetch } = useBreakdown(dimension, { date_from: filters.date_from, date_to: filters.date_to, project_id: filters.project_id, platform: filters['platform[]'] })
   const num = (n: number) => formatNumber(n, i18n.language)
 
@@ -27,8 +29,18 @@ export function BreakdownTab({ filters }: { filters: BoardFilters }) {
   const rows = [...(data?.rows ?? [])].sort((a, b) => Number(a.value === null) - Number(b.value === null) || b.count - a.count)
   const top = Math.max(1, ...rows.map((r) => r.count))
 
+  if (view === 'panel') {
+    return (
+      <div className="space-y-3">
+        <ViewChips view={view} onChange={setView} />
+        <BreakdownPanel dimensions={data?.dimensions ?? [{ key: 'platform', label: null, kind: 'column' }]} filters={filters} />
+      </div>
+    )
+  }
+
   return (
     <Card data-testid="breakdown-board"><CardBody className="space-y-3">
+      <ViewChips view={view} onChange={setView} />
       <OptionChips label={t('breakdown.title')} testId="breakdown-dimension" value={dimension} onChange={setDimension}
         options={(data?.dimensions ?? [{ key: 'platform', label: null, kind: 'column' as const }]).map((d) => ({ key: d.key, label: dimensionLabel(d, t) }))} />
       {!data ? <Skeleton className="h-40" /> : rows.length === 0 ? <p className="py-6 text-center text-[var(--color-ink-muted)]" data-testid="breakdown-empty">—</p> : (
@@ -60,4 +72,10 @@ export function BreakdownTab({ filters }: { filters: BoardFilters }) {
       )}
     </CardBody></Card>
   )
+}
+
+function ViewChips({ view, onChange }: { view: 'one' | 'panel'; onChange: (v: 'one' | 'panel') => void }) {
+  const { t } = useTranslation()
+
+  return <OptionChips label={t('breakdown.view')} testId="breakdown-view" value={view} onChange={(v) => onChange(v as 'one' | 'panel')} options={[{ key: 'one', label: t('breakdown.viewOne') }, { key: 'panel', label: t('breakdown.viewPanel') }]} />
 }

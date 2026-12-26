@@ -38,9 +38,9 @@ export function SendRules() {
 
 function Mark({ icon, label, tip, testId, on = true }: { icon: ReactNode; label: string; tip: string; testId: string; on?: boolean }) {
   return (
-    <span title={tip} data-testid={testId} className={cn('inline-flex items-center gap-1 rounded-full bg-[var(--color-surface)] px-2.5 py-0.5 text-[0.8125rem] font-medium', on ? 'text-[var(--color-ink)]' : 'text-[var(--color-ink-subtle)]')}>
+    <span title={tip} aria-label={label} data-testid={testId} className={cn('inline-flex items-center gap-1 rounded-full bg-[var(--color-surface)] px-2.5 py-0.5 text-[0.8125rem] font-medium', on ? 'text-[var(--color-ink)]' : 'text-[var(--color-ink-subtle)]')}>
       {icon}
-      <span className="truncate">{label}</span>
+      <span className="hidden truncate sm:inline">{label}</span>
     </span>
   )
 }

@@ -54,17 +54,17 @@ export function FunnelBoard({ stages, sources, activeSource = '', onSourceChange
       <div className="grid grid-cols-2 gap-2">
         <div className="flex min-w-0 items-center gap-2 rounded-xl bg-[var(--brand-soft)] px-3 py-1.5 sm:py-2" data-testid="funnel-overall">
           <Gauge className="size-4 shrink-0 text-[var(--brand-text)]" aria-hidden />
-          <span className="t-caption min-w-0 truncate max-sm:hidden" title={t('boards.overall')}>{t('boards.overall')}</span>
+          <span className="t-caption min-w-0 line-clamp-2 break-words leading-tight max-sm:hidden" title={t('boards.overall')}>{t('boards.overall')}</span>
           <Hint text={t('boards.overallHint')} />
           <span className="ms-auto text-[1.25rem] font-bold tabular-nums" dir="ltr">{rate === null ? '—' : `${rate < 10 ? rate.toFixed(1) : Math.round(rate)}%`}</span>
         </div>
         <div className="flex min-w-0 items-center gap-2 rounded-xl bg-[color-mix(in_srgb,var(--color-danger)_9%,transparent)] px-3 py-1.5 sm:py-2" data-testid="funnel-leak" title={leak ? `${stages[leak.index - 1].label} ← ${stages[leak.index].label}` : undefined}>
           <Filter className="size-4 shrink-0 text-[var(--color-danger)]" aria-hidden />
-          <span className="t-caption min-w-0 truncate max-sm:hidden" title={t('boards.leak')}>{t('boards.leak')}</span>
+          <span className="t-caption min-w-0 line-clamp-2 break-words leading-tight max-sm:hidden" title={t('boards.leak')}>{t('boards.leak')}</span>
           <Hint text={t('boards.leakHint')} />
           {leak ? (
             <span className="ms-auto flex min-w-0 items-center gap-1.5">
-              <span className="min-w-0 truncate text-[0.875rem] font-semibold max-sm:hidden" title={`${stages[leak.index - 1].label} ← ${stages[leak.index].label}`}>{stages[leak.index - 1].label} ← {stages[leak.index].label}</span>
+              <span className="min-w-0 line-clamp-2 break-words leading-tight text-[0.875rem] font-semibold max-sm:hidden" title={`${stages[leak.index - 1].label} ← ${stages[leak.index].label}`}>{stages[leak.index - 1].label} ← {stages[leak.index].label}</span>
               <span className="shrink-0 text-[1.0625rem] font-bold tabular-nums text-[var(--color-danger)]" dir="ltr">{Math.round(leak.lostPct)}%</span>
             </span>
           ) : <span className="ms-auto font-bold" dir="ltr">—</span>}

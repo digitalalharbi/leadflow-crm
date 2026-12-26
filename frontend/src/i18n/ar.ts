@@ -4998,6 +4998,11 @@ export default {
           export: 'التصدير',
         },
       },
+      creatives: {
+        field: {
+          revenue: 'الإيراد',
+        },
+      },
       partners: {
         field: {
           commission: 'العمولة',
@@ -5008,6 +5013,7 @@ export default {
       },
       report: {
         section: {
+          breakdown: 'التفصيل حسب القيمة',
           kpi_volume: 'أرقام الحجم',
           kpi_cost: 'أرقام التكلفة',
           kpi_revenue: 'أرقام الإيراد',

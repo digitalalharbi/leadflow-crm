@@ -4654,6 +4654,11 @@ export default {
           export: 'Export',
         },
       },
+      creatives: {
+        field: {
+          revenue: 'Revenue',
+        },
+      },
       partners: {
         field: {
           commission: 'Commission',
@@ -4664,6 +4669,7 @@ export default {
       },
       report: {
         section: {
+          breakdown: 'Breakdown by value',
           kpi_volume: 'Volume figures',
           kpi_cost: 'Cost figures',
           kpi_revenue: 'Revenue figures',

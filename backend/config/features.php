@@ -116,6 +116,9 @@ return [
         'report.section.real_estate' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
         'report.section.decision_metrics' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
         // The ads and the tracking links. Ad cost leaves with the cost section, whatever else is on.
+        'report.section.ads' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
+        'report.section.forms' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
+        'report.section.ad_comparison' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
         'report.section.content' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
         'report.section.sales_funnel' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
         'report.section.site' => ['kind' => 'report_section', 'needs' => ['analytics.view']],

@@ -144,6 +144,7 @@ export default {
     health: { automation: 'Automation', tracking: 'Tracking', campaigns: 'Campaigns', backlog: 'Sales backlog' },
   },
   audit: {
+    byAction: 'By action',
     title: 'History', subtitle: 'Who did what, from what to what, and when — a person or automation',
     emptyTitle: 'Nothing recorded', emptyBody: 'Nothing changed in this period.',
     category: { all: 'All', assignment: 'Assignment', status: 'Stage', reservation: 'Reservations', visit: 'Visits', deal: 'Deals', automation: 'Automation', reports: 'Reports', permissions: 'Permissions', campaigns: 'Campaigns', other: 'Other' },

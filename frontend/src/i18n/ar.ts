@@ -5449,6 +5449,7 @@ export default {
   },
   projectSwitcher: { all: 'كل المشاريع', title: 'اختر مشروعًا', search: 'ابحث عن مشروع' },
   queueBoard: {
+    stale: { title: 'اللي ينتظر في {{queue}}', keep: 'أبقِه', later: 'لاحقًا', saved: 'تم تسجيل قرارك', kind: { sender: 'قد يرسل لعميل', safe: 'آمن', unknown: 'غير معروف' }, decision: { keep: 'أبقيته', review_later: 'للمراجعة' } },
     failed24: 'فشل آخر ٢٤ ساعة', classes: 'مهام فاشلة', worker: 'نبض العامل', workerHint: 'متى آخر مرة نفّذ فيها عامل الطابور مهمة نبض. "—" يعني ما وصل نبض.',
     waiting: 'ينتظر', failedShort: 'فشل', oldest: 'أقدم مهمة منتظرة', queue: 'الطابور', all: 'الكل',
     noneTitle: 'ما في مهام فاشلة', noneBody: 'ما فشلت أي مهمة آخر {{days}} أيام.',

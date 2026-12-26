@@ -1,11 +1,10 @@
-# M2 open gaps inventory (companion to PRODUCT_AUDIT_M2.md in #772)
+# M2 open gaps (updated 26 Dec)
 
-## Open gaps inventory (26 Dec, after #743 merged)
-
-| Gap | State | Why not closed here | Next safe step |
-|---|---|---|---|
-| `default` queue: 27 jobs, 39 days old | Visible: the platform console shows depth, oldest age, oldest class (`oldest_job`) and attempts (#743). Not resolved | Discarding or replaying old jobs changes customer data or sends messages; it needs the owner's decision per class and a dry run first | Read the class from the console; if it is a sender, expire it; if idempotent, replay on a test workspace first. A discard action must be owner-approved and audited in the platform trail |
-| Custom-role permissions | `message-campaigns` gate agreed with the controller (#766, closes, no widening) | Other `alsoGrantedBy` entries not re-read | Read each `alsoGrantedBy` path against its controller guard with a custom role based on sales |
-| Company audit trail | Real; filter is by server-side summary only | Low value change | Filter by action key and actor |
-| Isolation of new paths | Tested: `PlatformOwnerJourneyTest`, `WorkspaceActivityTest`, `SetupChecklistTest`, `CampaignsGateAgreesTest`, each with two workspaces | `/creatives` ad isolation gap named by the owner is not mine | Owner's lane: creatives |
-| Team goals | Workspace-level goals exist in #770 (`user_id` null) | No team concept below workspace | Needs a team model first |
+| Gap | State | Next |
+|---|---|---|
+| Waiting default-queue jobs | Read side (#808), owner decision per class in the console (keep / for review, audited, nothing deleted or replayed). The real-Redis test runs where a Redis answers (CI) and is skipped, not passed, elsewhere | A confirmed discard or replay action per class, only after the owner marks it, with a dry run first |
+| Custom-role gates | Message campaigns (#766) and the other studio reads (#808) agree with their controllers | Re-read when a new `alsoGrantedBy` path is added; the test of two custom roles is the pattern |
+| Company audit trail | Server filters by actor, source, category, bucket, action, lead and period (#808) | The Audit screen offers action and period chips; today only the API takes them |
+| Isolation | Every item above has a two-workspace or console-404 test | Same rule for each new path |
+| Team goals | Workspace goals exist (#770, `user_id` null) | Needs a team model first |
+| `/creatives` ad isolation | M4's lane | |

@@ -43,3 +43,15 @@ Each advice row carries `scope` (`source`: platform family, `campaign`: the camp
 - `AdKpis` and the `ad_*` entries of `KpiRegistry` (`GET /ad-kpis`): a dash with a reason where there is no figure, no mixed currency, reach and frequency `not_provided` and never summed across platforms.
 - `AdDiscovery` (`GET /ad-discovery`): unqualified sources against the workspace's own rate (from 10 leads), content shared by several ads read together with its fatigue, and attributed / direct / unknown kept apart (`/leads?origin[]=`).
 - Not done: a screen for any of this (backend and API only), video figures (no columns stored), budget and schedule figures, per-content saturation by frequency (not stored), account and content names without a connected ad account.
+
+## Metric availability by platform (from `AdMetricAvailability`; platform documentation, not checked against a live account)
+
+| Metric | Meta | TikTok | Snapchat | Google Ads | LinkedIn | X | Kept today |
+|---|---|---|---|---|---|---|---|
+| Reach, frequency | api | api | api | partial | partial | partial | no |
+| Video views, quartiles, completion | api | api | api | api | api | api | no |
+| Average watch time | api | api | api | no | no | no | no |
+| Budget, schedule, objective | api | api | api | api | api | api | yes (campaign row) |
+| Bid strategy | api | api | api | api | api | api | no |
+
+A metric that is `api` or `partial` and not kept reads `available_not_stored`; one the platform does not give reads `not_provided`; both show a dash with that reason, never zero. Storing the rest needs a migration (snapshot columns) and a sync that reads them: not started, and it needs no credential beyond the connected ad account.

@@ -12,7 +12,7 @@ export function AdPreview({ detail, onOpen }: { detail: AdDetailData | undefined
   const Icon = p?.format === 'video' ? Film : p?.format === 'image' ? ImageIcon : Type
 
   return (
-    <button type="button" onClick={onOpen} data-testid="ad-preview" className="pressable flex min-w-0 items-center gap-3 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-2 text-start">
+    <button type="button" onClick={onOpen} data-testid="ad-preview" className="pressable flex w-full min-w-0 max-w-full items-center gap-3 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-2 text-start">
       <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-lg bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]">
         {p?.thumbnail_url ? <img src={p.thumbnail_url} alt="" className="size-full object-cover" loading="lazy" referrerPolicy="no-referrer" /> : <Icon className="size-5" aria-hidden />}
       </span>

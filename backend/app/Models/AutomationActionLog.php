@@ -69,7 +69,7 @@ class AutomationActionLog extends Model
     public static function channelFor(array $action): ?string
     {
         return match ($action['type'] ?? null) {
-            'send_whatsapp', 'ask_qualification', 'request_appointment', 'start_nurture' => 'whatsapp',
+            'send_whatsapp', 'share_report', 'ask_qualification', 'request_appointment', 'start_nurture' => 'whatsapp',
             'send_email' => 'email',
             'share_file' => ($action['channel'] ?? 'whatsapp') === 'email' ? 'email' : 'whatsapp',
             'notify', 'hand_off' => 'team',

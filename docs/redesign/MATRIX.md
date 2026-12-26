@@ -4,7 +4,7 @@
 > الأدلة (PR, قبل/بعد, اختبار, CI, نشر حي, نواقص) تُضاف في `docs/redesign/matrix-evidence.json` بمفتاح الصفّ، ثم تُعاد التوليد.
 > الحالة: `NO_EVIDENCE` لا شيء مسجَّل · `OPEN` أدلة ناقصة · `IMPLEMENTED_NOT_VERIFIED` أدلة محلية كاملة بلا تحقق حي · `LIVE_VERIFIED` يتطلب حقل `live` بدليل خارجي فقط.
 
-الصفوف: 205 (OPEN: 62 · NO_EVIDENCE: 102 · IMPLEMENTED_NOT_VERIFIED: 41). اعتماد مكتبة التصميم المشتركة في صفحات التطبيق (38): ADOPTED: 27 · MIXED: 5 · NONE: 5 · LEGACY: 1 — ADOPTED تستعمل المكتبة فقط، MIXED مع بطاقات قديمة، LEGACY قديمة فقط، NONE لا هذا ولا ذاك. صفحات يتيمة (ملف صفحة لا يصل إليه أي مسار): لا شيء.
+الصفوف: 206 (OPEN: 62 · NO_EVIDENCE: 103 · IMPLEMENTED_NOT_VERIFIED: 41). اعتماد مكتبة التصميم المشتركة في صفحات التطبيق (38): ADOPTED: 27 · MIXED: 5 · NONE: 5 · LEGACY: 1 — ADOPTED تستعمل المكتبة فقط، MIXED مع بطاقات قديمة، LEGACY قديمة فقط، NONE لا هذا ولا ذاك. صفحات يتيمة (ملف صفحة لا يصل إليه أي مسار): لا شيء.
 
 | الصفحة/المسار | الدور | PR + SHA | رابط قبل/بعد | مكونات مشتركة | اعتماد مكتبة التصميم | تجربة تفاعل | مقاس/لغة/وضع | حالة CI | دليل نشر حي | نواقص | الحالة |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -135,6 +135,7 @@
 | `/reports` ▸ تبويب `platforms` | analytics.view | #586@d1134e3 merged, #604@974d102 merged, #606@0ab8391 merged, #610@f0e321e merged, #623@57b6186 merged, #638@196db42 merged | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/reports` ▸ تبويب `content` | analytics.view | #586@d1134e3 merged, #604@974d102 merged, #606@0ab8391 merged, #610@f0e321e merged, #623@57b6186 merged, #638@196db42 merged | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/reports` ▸ تبويب `site` | analytics.view | #586@d1134e3 merged, #604@974d102 merged, #606@0ab8391 merged, #610@f0e321e merged, #623@57b6186 merged, #638@196db42 merged | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
+| `/reports` ▸ تبويب `breakdown` | analytics.view | #586@d1134e3 merged, #604@974d102 merged, #606@0ab8391 merged, #610@f0e321e merged, #623@57b6186 merged, #638@196db42 merged | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/reports` ▸ تبويب `salesfunnel` | analytics.view | #586@d1134e3 merged, #604@974d102 merged, #606@0ab8391 merged, #610@f0e321e merged, #623@57b6186 merged, #638@196db42 merged | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/reports` ▸ تبويب `team` | analytics.view | #586@d1134e3 merged, #604@974d102 merged, #606@0ab8391 merged, #610@f0e321e merged, #623@57b6186 merged, #638@196db42 merged | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |
 | `/reports` ▸ تبويب `lost` | analytics.view | #586@d1134e3 merged, #604@974d102 merged, #606@0ab8391 merged, #610@f0e321e merged, #623@57b6186 merged, #638@196db42 merged | — | ↑ صفحة المسار | ↑ | — | — | — | — | لا دليل مسجَّل | NO_EVIDENCE |

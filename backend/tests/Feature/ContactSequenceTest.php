@@ -156,6 +156,8 @@ class ContactSequenceTest extends TestCase
 
     public function test_the_same_recorded_outcome_twice_counts_once(): void
     {
+        // The engine keys an attempt on the whole second of last_contact_at; two now() calls straddling a second boundary would be two outcomes.
+        $this->travelTo(now()->startOfSecond()->addMilliseconds(100));
         $this->sequence();
         $lead = $this->lead();
         $this->asTenant($this->a['tenant'], fn () => $this->engine->start($lead));

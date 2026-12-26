@@ -8,6 +8,7 @@ use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Automation\RuleMatcher;
 use App\Domain\Campaigns\AdHierarchy;
 use App\Domain\Insights\FindingLists;
+use App\Domain\Leads\JourneyWindow;
 use App\Domain\Leads\LeadClassification;
 use App\Domain\Leads\LeadCounters;
 use App\Domain\Leads\LeadTags;
@@ -315,6 +316,9 @@ class LeadQueryBuilder
             })
             // Leads handed to their current owner since a date, live ones only: the list behind the fairness view's «وصله».
             ->when($request->filled('assigned_from'), fn ($q) => LeadCounters::receivedSince($q, $request->date('assigned_from')->toDateString()))
+            // The dashboard journey's two window steps: the same predicate the count uses, from the workspace's own midnight.
+            ->when($request->filled('arrived_from'), fn ($q) => JourneyWindow::arrived($q, WorkspaceDay::startOf($request->date('arrived_from')->toDateString())))
+            ->when($request->filled('reached_from'), fn ($q) => JourneyWindow::reached($q, WorkspaceDay::startOf($request->date('reached_from')->toDateString())))
             ->when($request->filled('date_from'), fn ($q) => $q->whereDate('leads.created_at', '>=', $request->date('date_from')))
             ->when($request->filled('date_to'), fn ($q) => $q->whereDate('leads.created_at', '<=', $request->date('date_to')))
             ->when($request->boolean('priority'), fn ($q) => LeadCounters::apply($q, 'priority'))

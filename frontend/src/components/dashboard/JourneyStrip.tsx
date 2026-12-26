@@ -14,6 +14,8 @@ type StepKey = 'arrived' | 'automated' | 'reached' | 'followed' | 'waiting' | 'c
 
 interface JourneyData {
   days: number
+  /** The window's first day in the workspace's own calendar: the list a step opens starts there too. */
+  from?: string
   steps: { key: StepKey; count: number; appointments?: number; won?: number }[]
 }
 
@@ -65,7 +67,8 @@ export function JourneyStrip({ days }: { days: number }) {
     <Card data-testid="journey-strip">
       <ol className="grid grid-cols-3 gap-x-2 gap-y-4 p-4 lg:grid-cols-6">
         {data.steps.map((step, index) => {
-          const { Icon, to } = STEPS[step.key]
+          const { Icon, to: base } = STEPS[step.key]
+          const to = data.from && (step.key === 'arrived' || step.key === 'reached') ? `${base}?${step.key}_from=${data.from}` : base
           const hot = step.key === 'waiting'
           // "Waiting" is a count of now, not of the window, so it is not a share of arrivals.
           const share = hot ? null : Math.min(100, Math.round((step.count / arrived) * 100))

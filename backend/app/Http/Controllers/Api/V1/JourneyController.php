@@ -2,16 +2,16 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Leads\JourneyWindow;
 use App\Domain\Leads\LeadClassification;
 use App\Enums\LeadStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\AutomationRun;
-use App\Models\FileShare;
 use App\Models\FollowUp;
 use App\Models\Lead;
-use App\Models\LeadMessage;
 use App\Support\ApiResponse;
+use App\Support\WorkspaceDay;
 use Illuminate\Http\Request;
 
 /**
@@ -36,25 +36,19 @@ class JourneyController extends Controller
 
         $user = $request->user();
         $days = min(max((int) $request->input('days', 7), 1), 90);
-        $since = now()->subDays($days);
+        // The window starts at the workspace's own midnight, the same instant the lists it links to use.
+        $from = WorkspaceDay::daysAgo($days);
+        $since = WorkspaceDay::startOf($from);
 
         $visible = fn () => Lead::query()->visibleTo($user)->reorder()->select('leads.id');
 
-        $arrived = Lead::query()->visibleTo($user)->where('created_at', '>=', $since)->count();
+        $arrived = JourneyWindow::arrived(Lead::query()->visibleTo($user)->reorder(), $since)->count();
 
         $automated = AutomationRun::query()
             ->where('created_at', '>=', $since)->where('outcome', 'applied')
             ->whereIn('lead_id', $visible())->distinct()->count('lead_id');
 
-        $messaged = LeadMessage::query()
-            ->where('direction', 'outbound')->where('created_at', '>=', $since)
-            ->whereIn('lead_id', $visible())->distinct()->pluck('lead_id');
-
-        $filed = FileShare::query()
-            ->where('created_at', '>=', $since)
-            ->whereIn('lead_id', $visible())->distinct()->pluck('lead_id');
-
-        $reached = $messaged->merge($filed)->unique()->count();
+        $reached = JourneyWindow::reached(Lead::query()->visibleTo($user)->reorder(), $since)->count();
 
         $followed = FollowUp::query()
             ->where('created_at', '>=', $since)
@@ -74,6 +68,7 @@ class JourneyController extends Controller
 
         return ApiResponse::success([
             'days' => $days,
+            'from' => $from,
             'steps' => [
                 ['key' => 'arrived', 'count' => $arrived],
                 ['key' => 'automated', 'count' => $automated],

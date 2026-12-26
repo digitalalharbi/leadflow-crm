@@ -24,6 +24,7 @@ export function PageHeader({
   actions,
   filters,
   inline = false,
+  quietOnPhone = false,
 }: {
   title: string
   /** The second half of a greeting, in the quieter ink: "مرحبًا بعودتك، " + "مدير". */
@@ -34,6 +35,8 @@ export function PageHeader({
   filters?: ReactNode
   /** The subtitle sits beside the title instead of under it: a screen that has to fit a laptop without scrolling. */
   inline?: boolean
+  /** A phone: the title is read aloud only, so the tabs and filters lead (the screen's own tab already names it). */
+  quietOnPhone?: boolean
 }) {
   const slot = useContext(SlotContext)
 
@@ -47,7 +50,7 @@ export function PageHeader({
           what zeroes letter-spacing in RTL, and tightening Arabic crowds the
           cursive joins.
         */}
-        <h1 className="t-page-title" data-testid="page-title">
+        <h1 className={quietOnPhone ? 't-page-title max-sm:sr-only' : 't-page-title'} data-testid="page-title">
           {title}
           {titleMuted && <span className="font-normal text-[var(--color-ink-muted)]"> {titleMuted}</span>}
         </h1>

@@ -46,8 +46,8 @@ final class LeadBreakdown
     /** Field types that are a choice among fixed values: the only ones whose list filter is an exact match. */
     private const CHOICE_TYPES_EXCLUDED = ['text', 'boolean', 'number', 'date'];
 
-    /** A cell, row or column under this is never shown to a reader outside the workspace (the geography work uses the same line). */
-    public const MIN_CELL = 5;
+    /** A group smaller than this is never shown to a reader outside the workspace: a handful of people in one city is a person. */
+    public const HIDE_BELOW = 5;
 
     private const LIMIT = 50;
 

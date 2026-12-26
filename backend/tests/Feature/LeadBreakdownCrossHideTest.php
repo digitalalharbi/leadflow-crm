@@ -35,14 +35,14 @@ class LeadBreakdownCrossHideTest extends TestCase
         $this->seedLeads($b, 'meta', 'new', 20);
 
         $this->asTenant($a['tenant'], function () use ($a) {
-            $out = app(LeadBreakdown::class)->cross(Request::create('/x'), $a['admin'], 'platform', 'status', LeadBreakdown::MIN_CELL);
+            $out = app(LeadBreakdown::class)->cross(Request::create('/x'), $a['admin'], 'platform', 'status', LeadBreakdown::HIDE_BELOW);
 
             $this->assertSame(16, $out['total']);
             $this->assertSame(['meta'], $out['rows']);
             $this->assertSame(13, array_sum(array_column($out['cells'], 'count')));
 
             foreach ($out['cells'] as $c) {
-                $this->assertGreaterThanOrEqual(LeadBreakdown::MIN_CELL, $c['count']);
+                $this->assertGreaterThanOrEqual(LeadBreakdown::HIDE_BELOW, $c['count']);
                 $this->assertNull($c['href'], 'no list link outside the workspace');
             }
 

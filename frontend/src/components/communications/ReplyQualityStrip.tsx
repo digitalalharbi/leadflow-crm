@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { can, useAuth } from '@/stores/auth'
 import { MetricStrip } from '@/components/ui'
 import { coverageLink, fetchContactCoverage } from '@/features/contactCoverage'
 import { formatNumber } from '@/lib/format'
@@ -12,8 +13,10 @@ import { formatNumber } from '@/lib/format'
 export function ReplyQualityStrip() {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
-  const q = useQuery({ queryKey: ['contact-coverage', 'inbox'], queryFn: () => fetchContactCoverage({}), retry: false })
-  const m = q.data?.metrics
+  // The report behind it needs analytics: a role without it never makes the call, and the screen simply has no strip.
+  const allowed = can.has(useAuth((u) => u.user), 'analytics.view')
+  const q = useQuery({ queryKey: ['contact-coverage', 'inbox'], queryFn: () => fetchContactCoverage({}), retry: false, enabled: allowed })
+  const m = allowed ? q.data?.metrics : undefined
   if (!m?.reply_rate) return null
 
   const num = (v: number) => formatNumber(v, lang)

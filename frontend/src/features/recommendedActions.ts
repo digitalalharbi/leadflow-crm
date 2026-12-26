@@ -35,6 +35,25 @@ export function fetchRecommendedActions() {
   return apiGet<{ actions: RecommendedAction[] }>('/recommended-actions')
 }
 
+/** Take-up and the direction the figure moved after; `causal` is always false: it moved after, not necessarily because. */
+export interface RecommendationImpact {
+  causal: false
+  proposed: number
+  accepted: number
+  executed: number
+  dismissed: number
+  acceptance_pct: number | null
+  execution_pct: number | null
+  measured: number
+  moved_right: number
+  unchanged: number
+  moved_wrong: number
+}
+
+export function fetchRecommendationImpact() {
+  return apiGet<{ impact: RecommendationImpact }>('/recommended-actions/impact')
+}
+
 export function stepRecommendedAction(id: string, step: ActionStep) {
   return apiPost<{ action: RecommendedAction }>(`/recommended-actions/${id}/${step}`)
 }

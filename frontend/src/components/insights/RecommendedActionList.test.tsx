@@ -13,6 +13,7 @@ vi.mock('@/features/recommendedActions', async (importOriginal) => ({
     { ...base, id: 'e', action: 'follow_up', sensitive: false, status: 'executed', baseline: 10, after: 4, improved: true, scope_kind: 'campaign', scope_ref: 'c-9' },
     { ...base, id: 'd', action: 'pause_campaign', sensitive: true, status: 'dismissed', baseline: null, after: null },
   ] }),
+  fetchRecommendationImpact: () => Promise.resolve({ impact: { causal: false, proposed: 3, accepted: 1, executed: 1, dismissed: 1, acceptance_pct: null, execution_pct: 100, measured: 1, moved_right: 1, unchanged: 0, moved_wrong: 0 } }),
   stepRecommendedAction: (id: string, kind: string) => step(id, kind),
 }))
 
@@ -60,5 +61,16 @@ describe('RecommendedActionList', () => {
     fireEvent.click(screen.getByTestId('recommended-p-action'))
     await waitFor(() => expect(spy).toHaveBeenCalledWith({ queryKey: ['campaign-advice'] }))
     expect(spy).toHaveBeenCalledWith({ queryKey: ['recommended-actions'] })
+  })
+
+  it('counts what became of the cards with chips over the cards shown, and a missing rate is a dash', async () => {
+    renderWithProviders(<RecommendedActionList />)
+    await screen.findByTestId('recommended-p')
+    await waitFor(() => expect(screen.getByTestId('recommended-acceptance')).toHaveTextContent('—'))
+    expect(screen.getByTestId('recommended-view-better')).toHaveTextContent('1')
+    expect(screen.getByTestId('recommended-view-worse')).toHaveTextContent('0')
+    fireEvent.click(screen.getByTestId('recommended-view-better'))
+    expect(screen.queryByTestId('recommended-p')).toBeNull()
+    expect(screen.getByTestId('recommended-e')).toBeInTheDocument()
   })
 })

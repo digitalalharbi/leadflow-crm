@@ -2,8 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Access\RoutePermission;
+use App\Enums\Role;
 use App\Models\Lead;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Tests\TestCase;
 
 /** Take-up, carry-out and the way the figure moved after; never a claim that the action caused it. */
@@ -56,5 +59,13 @@ class RecommendationImpactTest extends TestCase
 
         $this->assertSame(0, $this->actingAs($b['admin'])->getJson('/api/v1/recommended-actions/impact')->assertOk()->json('data.impact.proposed'));
         $this->assertSame(1, $this->actingAs($a['admin'])->getJson('/api/v1/recommended-actions/impact')->json('data.impact.proposed'));
+    }
+
+    public function test_a_rep_is_refused_the_summary_and_the_route_has_an_area(): void
+    {
+        $a = $this->provisionTenant('Impact Rep');
+        $rep = $this->makeUser($a['tenant'], Role::Sales);
+        $this->actingAs($rep)->getJson('/api/v1/recommended-actions/impact')->assertForbidden();
+        $this->assertSame('analytics.view', RoutePermission::for(Request::create('/api/v1/recommended-actions/impact', 'GET')));
     }
 }

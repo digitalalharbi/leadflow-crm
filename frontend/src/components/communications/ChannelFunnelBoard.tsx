@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { FunnelBoard } from '@/components/boards/FunnelBoard'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { MetricPill, Skeleton } from '@/components/ui'
+import { LoadFailedStrip } from '@/components/messaging/LoadFailedStrip'
 import { fetchChannelFunnel } from '@/features/communications'
 import { formatNumber } from '@/lib/format'
 
@@ -23,6 +24,7 @@ export function ChannelFunnelBoard({ channel, period }: { channel: 'whatsapp' | 
   const n = (v: number) => formatNumber(v, i18n.language)
 
   if (q.isLoading) return <Skeleton className="h-40" />
+  if (q.isError) return <LoadFailedStrip testId="funnel-failed" onRetry={() => void q.refetch()} />
   if (!q.data) return null
   const d = q.data
 

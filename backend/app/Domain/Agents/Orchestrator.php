@@ -159,7 +159,7 @@ class Orchestrator
             ['scored' => $scored, 'findings' => array_map(fn (Finding $f) => $f->toArray(), $drops)],
         );
 
-        $this->explain($thread, 'leads', 'explain what changed in lead quality across campaigns, and what to check first',
+        $this->explain($thread, 'lead_quality_review', 'leads', 'explain what changed in lead quality across campaigns, and what to check first',
             ['campaigns_scored' => $scored, 'campaigns_with_a_drop' => count($drops), 'drops_by_kind' => collect($drops)->countBy(fn (Finding $f) => $f->key)->all()],
             [['rule' => 'lead_quality', 'count' => count($drops), 'list' => null]], $scored);
 
@@ -186,7 +186,7 @@ class Orchestrator
         $summary = sprintf('نُبّه %d مندوب · %d للإدارة', $raised['owners'], $raised['managers']);
         $thread->say('agent', 'sales', $summary, $raised);
         $left = LeadCounters::tally(Lead::query(), ['hot_unassigned', 'no_reply_48h']);
-        $this->explain($thread, 'sales', 'explain who was told about hot customers and what is still waiting',
+        $this->explain($thread, 'hot_lead_review', 'sales', 'explain who was told about hot customers and what is still waiting',
             ['owners_told' => $raised['owners'], 'managers_told' => $raised['managers'], 'hot_without_owner' => $left['hot_unassigned'], 'no_reply_48h' => $left['no_reply_48h']],
             [['rule' => 'hot_unassigned', 'count' => $left['hot_unassigned'], 'list' => '/leads?view=hot_unassigned'], ['rule' => 'no_reply_48h', 'count' => $left['no_reply_48h'], 'list' => '/leads?view=no_reply_48h']],
             $raised['owners'] + $raised['managers'] + $left['hot_unassigned']);
@@ -200,7 +200,7 @@ class Orchestrator
         $summary = sprintf('عاد %d عميل بلا متابعة إلى الرعاية الآلية', $revived);
         $thread->say('agent', 'follow_up', $summary, ['revived' => $revived]);
         $left = LeadCounters::tally(Lead::query(), ['stalled', 'overdue']);
-        $this->explain($thread, 'follow_up', 'explain how many customers without a follow-up went back to automatic nurturing and what is still stuck',
+        $this->explain($thread, 'stale_lead_review', 'follow_up', 'explain how many customers without a follow-up went back to automatic nurturing and what is still stuck',
             ['returned_to_nurturing' => $revived, 'stalled_now' => $left['stalled'], 'overdue_now' => $left['overdue']],
             [['rule' => 'stalled', 'count' => $left['stalled'], 'list' => '/leads?view=stalled'], ['rule' => 'overdue', 'count' => $left['overdue'], 'list' => '/leads?view=overdue']],
             $revived + $left['stalled']);
@@ -240,8 +240,13 @@ class Orchestrator
      * @param  array<string,mixed>  $facts
      * @param  list<array{rule:string,count:?int,list:?string}>  $sources
      */
-    private function explain(AgentThread $thread, string $agent, string $task, array $facts, array $sources, int $volume): void
+    private function explain(AgentThread $thread, string $routine, string $agent, string $task, array $facts, array $sources, int $volume): void
     {
+        // A routine that carries spend or revenue figures is not sent to a model until the owner decides what may be sent.
+        if (! RoutineModelPolicy::mayExplain($routine)) {
+            return;
+        }
+
         try {
             $out = app(BriefingNarrator::class)->explain(['agent' => $agent], $task, $facts, $sources, $volume);
         } catch (Throwable) {

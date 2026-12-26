@@ -8,7 +8,9 @@ use App\Models\User;
 use App\Services\Leads\LeadQueryBuilder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * One dynamic breakdown for any lead dimension: how many leads carry each value of a column or of a workspace's own selectable
@@ -21,6 +23,21 @@ final class LeadBreakdown
 {
     /** The columns a breakdown can be cut by; each is a filter the list already understands. */
     public const COLUMNS = ['platform' => 'platform[]', 'status' => 'status[]', 'source' => 'source', 'interest_level' => 'interest_level[]', 'temperature' => 'temperature[]'];
+
+    /**
+     * Where a lead is, as the lead row records it (country is ISO-3166 alpha-2, region and city are text, all nullable), with how the
+     * place was learned and how fine it is. They are offered only once the columns exist, so the engine never asks for what is not there.
+     */
+    public const GEO = ['country' => 'country[]', 'region' => 'region[]', 'city' => 'city[]', 'geo_source' => 'geo_source[]', 'geo_precision' => 'geo_precision[]'];
+
+    /** A group smaller than this is never shown to a reader outside the workspace: a handful of people in one city is a person. */
+    public const HIDE_BELOW = 5;
+
+    /** @return array<string,string> the geo dimensions this database can answer */
+    public static function geo(): array
+    {
+        return array_filter(self::GEO, fn (string $p, string $c) => Schema::hasColumn('leads', $c), ARRAY_FILTER_USE_BOTH);
+    }
 
     /** Field types that are a choice among fixed values: the only ones whose list filter is an exact match. */
     private const CHOICE_TYPES_EXCLUDED = ['text', 'boolean', 'number', 'date'];
@@ -39,7 +56,7 @@ final class LeadBreakdown
         $fields = CustomField::query()->where('is_active', true)->whereNotIn('type', self::CHOICE_TYPES_EXCLUDED)->orderBy('sort_order')->get(['key', 'label']);
 
         return array_merge(
-            array_map(fn (string $c) => ['key' => $c, 'label' => null, 'kind' => 'column'], array_keys(self::COLUMNS)),
+            array_map(fn (string $c) => ['key' => $c, 'label' => null, 'kind' => 'column'], [...array_keys(self::COLUMNS), ...array_keys(self::geo())]),
             $fields->map(fn (CustomField $f) => ['key' => 'cf:'.$f->key, 'label' => $f->label, 'kind' => 'field'])->all(),
         );
     }
@@ -58,11 +75,15 @@ final class LeadBreakdown
      * @param  array<string,mixed>|null  $carry
      * @return array{dimension:string,total:int,rows:list<array{value:?string,count:int,share:?float,href:?string}>}|null
      */
-    public function cut($query, string $dimension, ?array $carry): ?array
+    public function cut($query, string $dimension, ?array $carry, ?int $hideBelow = null): ?array
     {
         $query = (clone $query)->reorder();
 
-        if (isset(self::COLUMNS[$dimension])) {
+        if (isset(self::geo()[$dimension])) {
+            $column = 'leads.'.$dimension;
+            $rows = (clone $query)->toBase()->selectRaw("{$column} as value, count(*) as n")->groupBy($column)->orderByDesc('n')->limit(self::LIMIT)->get();
+            $param = self::geo()[$dimension];
+        } elseif (isset(self::COLUMNS[$dimension])) {
             $column = 'leads.'.$dimension;
             $rows = (clone $query)->toBase()->selectRaw("{$column} as value, count(*) as n")->groupBy($column)->orderByDesc('n')->limit(self::LIMIT)->get();
             $param = self::COLUMNS[$dimension];
@@ -83,6 +104,10 @@ final class LeadBreakdown
 
         $total = (int) $rows->sum('n');
 
+        if ($hideBelow !== null) {
+            $rows = $this->withoutSmallGroups($rows, $hideBelow);
+        }
+
         return [
             'dimension' => $dimension,
             'total' => $total,
@@ -91,12 +116,44 @@ final class LeadBreakdown
 
                 return [
                     'value' => $value,
-                    'count' => (int) $r->n,
-                    'share' => $total > 0 ? round($r->n / $total * 100, 1) : null,
-                    'href' => $value === null || $carry === null ? null : '/leads?'.http_build_query([$param => $value] + $carry, '', '&', PHP_QUERY_RFC3986),
+                    'count' => $r->n === null ? null : (int) $r->n,
+                    'share' => $total > 0 && $r->n !== null ? round($r->n / $total * 100, 1) : null,
+                    'href' => $value === null || $value === '__other' || $carry === null ? null : '/leads?'.http_build_query([$param => $value] + $carry, '', '&', PHP_QUERY_RFC3986),
                 ];
             })->values()->all(),
         ];
+    }
+
+    /**
+     * Groups under the threshold become one "other" row with no link. If that row is itself under the threshold the smallest shown
+     * group joins it, so the difference between the total and the rows can never single a small group out; if it is still under
+     * the threshold its count is withheld (null), and the total is the only number that remains.
+     *
+     * @param  Collection<int,object>  $rows
+     * @return Collection<int,object>
+     */
+    private function withoutSmallGroups($rows, int $min)
+    {
+        [$small, $big] = [$rows->filter(fn ($r) => $r->n < $min && $r->value !== null), $rows->filter(fn ($r) => $r->n >= $min || $r->value === null)];
+        $unknown = $big->filter(fn ($r) => $r->value === null)->sum('n');
+        $big = $big->filter(fn ($r) => $r->value !== null)->values();
+        $other = (int) $small->sum('n');
+
+        if ($other > 0 && $other < $min && $big->isNotEmpty()) {
+            $smallest = $big->sortBy('n')->first();
+            $other += (int) $smallest->n;
+            $big = $big->reject(fn ($r) => $r === $smallest)->values();
+        }
+
+        if ($unknown > 0) {
+            $big->push((object) ['value' => null, 'n' => $unknown]);
+        }
+
+        if ($other > 0) {
+            $big->push((object) ['value' => '__other', 'n' => $other >= $min ? $other : null]);
+        }
+
+        return $big;
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace App\Services\Leads;
 
 use App\Domain\Access\Permissions;
+use App\Domain\Analytics\LeadBreakdown;
 use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Automation\RuleMatcher;
 use App\Domain\Campaigns\AdHierarchy;
@@ -273,6 +274,11 @@ class LeadQueryBuilder
             // Not the same as campaign_ref/ad_ref above, which follow the link to a Mohtam campaign row; a lead can carry one and not the other.
             ->when($request->filled('campaign_id'), fn ($q) => $q->where('leads.campaign_id', (string) $request->input('campaign_id')))
             ->when($request->filled('ad_id'), fn ($q) => $q->where('leads.ad_id', (string) $request->input('ad_id')))
+            ->when($request->filled('country') && isset(LeadBreakdown::geo()['country']), fn ($q) => $q->whereIn('leads.country', array_map('strval', (array) $request->input('country'))))
+            ->when($request->filled('region') && isset(LeadBreakdown::geo()['region']), fn ($q) => $q->whereIn('leads.region', array_map('strval', (array) $request->input('region'))))
+            ->when($request->filled('city') && isset(LeadBreakdown::geo()['city']), fn ($q) => $q->whereIn('leads.city', array_map('strval', (array) $request->input('city'))))
+            ->when($request->filled('geo_source') && isset(LeadBreakdown::geo()['geo_source']), fn ($q) => $q->whereIn('leads.geo_source', array_map('strval', (array) $request->input('geo_source'))))
+            ->when($request->filled('geo_precision') && isset(LeadBreakdown::geo()['geo_precision']), fn ($q) => $q->whereIn('leads.geo_precision', array_map('strval', (array) $request->input('geo_precision'))))
             ->when($request->filled('project_id'), fn ($q) => $q->whereHas('project', fn ($p) => $p->whereIn('uuid', Uuid::onlyValid($request->input('project_id')))))
             ->when($request->filled('assigned_to'), function ($q) use ($request) {
                 $values = (array) $request->input('assigned_to');

@@ -892,9 +892,11 @@ export default {
     },
     workload: { title: 'نصيب الأتمتة من العمل', minutes: '≈ {{n}} دقيقة وفّرتها', estimate: 'تقدير' },
     estimatedSaved: 'تقدير: {{n}} إجراء يدوي بمساعدة الأتمتة خلال {{days}} يومًا، نحو {{minutes}} دقيقة. رقم تقديري وليس قياسًا.',
+    waiting: { chip: 'ينتظر ربط {{service}}', hint: 'القاعدة ترسل عبر {{service}} وهو غير مربوط، فما تصل رسائلها. اربطه من التكاملات.', whatsapp: 'واتساب', email: 'البريد' },
+    gallery: { search: 'ابحث في القوالب', all: 'كل الأحداث', empty: 'كل القوالب الجاهزة مضافة عندك.', noMatch: 'ما فيه قالب بهالبحث.', count: '{{count}} قالب', needs: 'يحتاج {{service}}' },
     allTemplates: 'عرض كل القوالب ({{count}})',
     fewerTemplates: 'عرض أقل',
-    tabs: { rules: 'القواعد', history: 'سجل الإجراءات', routines: 'الروتين', agents: 'الوكلاء', sequence: 'المتابعة' },
+    tabs: { rules: 'القواعد', templates: 'القوالب', history: 'سجل الإجراءات', routines: 'الروتين', agents: 'الوكلاء', sequence: 'المتابعة' },
     sequence: {
       title: 'تسلسل المتابعة',
       hint: 'كم مرة نتصل بالعميل وكم نفصل بين كل محاولة، وبعدها يوصل المدير.',
@@ -1781,6 +1783,9 @@ export default {
     costPerLead: '{{value}} للعميل',
   },
   dashboard: {
+    awaitingFirst: 'ينتظرون أول تواصل',
+    focus: { insights: 'الرؤى', recommendations: 'التوصيات' },
+
     tabs: { today: 'اليوم', performance: 'الأداء', health: 'الصحة' },
     filters: 'فلترة',
     greeting: 'مرحبًا{{name}}',
@@ -2783,6 +2788,7 @@ export default {
     onTrack: 'على الوتيرة', needed: 'المطلوب {{n}} باليوم، باقي {{days}} يوم',
   },
   pipeline: {
+    view: { board: 'التشغيل', analysis: 'التحليل' },
     noFollowUp: 'بدون متابعة',
     title: 'مسار البيع',
     subtitle: 'اسحب العميل لتغيير مرحلته',
@@ -3205,7 +3211,7 @@ export default {
       autoNeedsAnalysis: 'النمط الآلي يحتاج أداة التحليل.',
       limit: 'وصلت الحد الأعلى للوكلاء.', nameTaken: 'الاسم مستخدم.',
       active: 'يشتغل', paused: 'موقوف', pause: 'إيقاف', resume: 'تشغيل', run: 'شغّله الآن',
-      lastRun: 'آخر تشغيل {{when}} · {{outcome}}', neverRan: 'ما اشتغل بعد', today: 'اليوم {{n}}/{{max}}',
+      lastRun: 'آخر تشغيل {{when}} · {{outcome}}', neverRan: 'ما اشتغل بعد', toolsShort: 'أداة', today: 'اليوم {{n}}/{{max}}',
       log: 'سجل {{name}}', logEmpty: 'ما اشتغل بعد. اضغط «شغّله الآن» عشان تشوف النتيجة.',
       outcome: { ok: 'تم', quiet: 'هادئ', duplicate: 'مكرر', skipped: 'تخطّى', failed: 'فشل' },
       engine: { ai: 'ذكاء اصطناعي', rules: 'من القواعد' },
@@ -5445,11 +5451,11 @@ export default {
     failed24: 'فشل آخر ٢٤ ساعة', classes: 'مهام فاشلة', worker: 'نبض العامل', workerHint: 'متى آخر مرة نفّذ فيها عامل الطابور مهمة نبض. "—" يعني ما وصل نبض.',
     waiting: 'ينتظر', failedShort: 'فشل', oldest: 'أقدم مهمة منتظرة', queue: 'الطابور', all: 'الكل',
     noneTitle: 'ما في مهام فاشلة', noneBody: 'ما فشلت أي مهمة آخر {{days}} أيام.',
-    retry: 'أعد المحاولة', retryTitle: 'إعادة محاولة المهام الفاشلة', retryBody: 'تُرجَع آخر المهام الفاشلة من هذا النوع (حتى ٥٠) إلى طابور {{queue}}. بعضها يرسل لعميل، تأكد قبل ما تكمل.', retryDone: 'تأكيد الإعادة', retried: 'رجعت {{count}} مهمة للطابور',
+    retry: 'أعد المحاولة', retryTitle: 'إعادة محاولة المهام الفاشلة', retryBody: 'تُرجَع آخر المهام الفاشلة من هذا النوع (حتى ٥٠) إلى طابور {{queue}}. بعضها يرسل لعميل، تأكد قبل ما تكمل.', retryDone: 'تأكيد الإعادة', attempts: 'محاولات {{count}}', delayedShort: 'مؤجلة', retried: 'رجعت {{count}} مهمة للطابور',
     windowCount: '{{count}} خلال {{days}} أيام',
     age: { s: '{{n}} ث', m: '{{n}} د', h: '{{n}} س', d: '{{n}} يوم' },
   },
-  orgBoard: {
+  orgBoard: { details: 'التفاصيل',
     priority: 'الأخطر الآن',
     reason: { lapsed: 'انتهت فترتها', past_due: 'متأخرة بالدفع', over_limit: 'تجاوزت حدًّا', ending_soon: 'تنتهي قريبًا', quiet: 'هادئة', sign_in: 'انقطع ربط المنصة', sync_failed: 'فشل سحب العملاء', webhook_failed: 'فشل استلام الويب هوك', mail_failed: 'فشل البريد', queue_failed: 'وظائف فاشلة' },
     all: 'الكل',
@@ -5842,7 +5848,7 @@ export default {
       actor: { owner: 'على مالك المنصة', admin: 'على مدير المساحة', rep: 'على المندوب' },
       group: { mail_credentials: 'البريد يرفض الدخول', whatsapp_not_connected: 'واتساب ما عاد يقبل الربط', other: 'القناة ما تُرسل' },
     },
-    title: 'مركز الربط', channels: 'القنوات', channel: 'القناة', reason: 'السبب', groupLabel: 'نوع القناة', details: 'التفاصيل', done: 'تم', awaitingReady: 'ينتظر جاهزية المنصة',
+    title: 'مركز الربط', channels: 'القنوات', channel: 'القناة', reason: 'السبب', groupLabel: 'نوع القناة', details: 'التفاصيل', done: 'تم', awaitingReady: 'ينتظر جاهزية المنصة', waiting: { label: 'منصات تنتظر مفاتيح المالك', hint: 'المالك يسجّل تطبيق كل منصة مرة وحدة، وبعدها يظهر زر الربط' },
     noneInFilter: 'ما فيه قنوات بهالتصفية', syncDone: 'جاء {{fetched}} · جديد {{created}} · مكرر {{duplicates}} · فشل {{failed}}',
     tab: { channels: 'القنوات', attribution: 'جودة الإسناد', feedback: 'رجوع النتائج للمنصات' },
     header: {

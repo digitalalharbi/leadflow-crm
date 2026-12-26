@@ -13,7 +13,7 @@ import { useUi } from '@/stores/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { useApiError } from '@/hooks/useApiError'
 import {
-  Button, Card, ErrorState, Modal, PageHeader, Skeleton, Textarea,
+  Button, Card, ErrorState, Modal, PageHeader, Skeleton, Tabs, Textarea,
 } from '@/components/ui'
 import type { LeadListItem, LeadStatus } from '@/types/api'
 import { cn } from '@/lib/cn'
@@ -57,9 +57,12 @@ const COLUMN_ACCENT: Record<LeadStatus, string> = {
   no_response: 'bg-[var(--color-status-no_response)]',
 }
 
+type PipelineView = 'board' | 'analysis'
+
 export function PipelinePage() {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
+  const [view, setView] = useState<PipelineView>('board')
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
 
@@ -186,21 +189,37 @@ export function PipelinePage() {
 
   return (
     <>
-      <PageHeader title={t('pipeline.title')} subtitle={t('pipeline.subtitle')} />
+      <PageHeader
+        title={t('pipeline.title')}
+        inline
+        filters={(
+          <Tabs<PipelineView>
+            testId="pipeline-view"
+            value={view}
+            onChange={setView}
+            items={[{ key: 'board', label: t('pipeline.view.board') }, { key: 'analysis', label: t('pipeline.view.analysis') }]}
+          />
+        )}
+      />
 
-      <PipelineHero data={overview.data} forecast={forecast.data} />
+      {/* Two faces, no repeated content: the board is for working, the analysis is for deciding. */}
+      {view === 'analysis' && (
+        <div className="space-y-3" data-testid="pipeline-analysis">
+          <PipelineHero data={overview.data} forecast={forecast.data} />
+          <div className="grid gap-3 lg:grid-cols-2">
+            <ForecastBoard data={forecast.data} canConfigure={can.manageTenant(user)} onStalled={setStalledStage} />
+            <WinLossBoard data={winLoss.data} />
+          </div>
+        </div>
+      )}
 
+      {view === 'board' && (<>
       <GoalsCard />
 
-      <div className="mb-4 grid gap-4 lg:grid-cols-2">
-        <ForecastBoard data={forecast.data} canConfigure={can.manageTenant(user)} onStalled={setStalledStage} />
-        <WinLossBoard data={winLoss.data} />
-      </div>
-
       {isLoading || !data ? (
-        <div className="scroll-x flex gap-3 pb-3" aria-busy="true">
+        <div className="grid gap-2 lg:[grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr))]" aria-busy="true">
           {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-[28rem] w-[15.5rem] shrink-0" />
+            <Skeleton key={i} className="h-[28rem] min-w-0" />
           ))}
         </div>
       ) : (
@@ -237,7 +256,8 @@ export function PipelinePage() {
             })}
           </div>
 
-          <div className="scroll-x flex gap-3 pb-4">
+          {/* Stages share the width; the page never scrolls sideways. A phone shows one stage at a time (the tabs above). */}
+          <div className="grid gap-2 pb-2 lg:[grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr))]" data-testid="pipeline-board">
             {data.columns.map((column) => (
               <PipelineColumn
                 key={column.status}
@@ -255,6 +275,7 @@ export function PipelinePage() {
           <DragOverlay>{dragging ? <LeadCard lead={dragging} overlay /> : null}</DragOverlay>
         </DndContext>
       )}
+      </>)}
 
       <StalledSheet
         // Read from the live forecast, so a nudge that takes a lead out of "stalled" updates the sheet in place.
@@ -339,7 +360,7 @@ function PipelineColumn({ column, overview, forecast, dwell, onStalled, onValue,
          * sidebar still ran past a 1366px screen, and a board you have to
          * scroll sideways is a list with extra steps.
          */
-        'flex w-[13rem] shrink-0 flex-col rounded-[var(--radius-card)] border',
+        'flex min-w-0 flex-col rounded-[var(--radius-card)] border',
         'max-lg:w-full',
         hiddenOnPhone && 'max-lg:hidden',
         'bg-[var(--color-surface-muted)] transition-colors',
@@ -413,8 +434,9 @@ function PipelineColumn({ column, overview, forecast, dwell, onStalled, onValue,
       </header>
 
       <div
+        data-scroll-area
         className="min-h-24 flex-1 space-y-2 overflow-y-auto p-2"
-        style={{ maxHeight: '32rem' }}
+        style={{ maxHeight: 'max(18rem, calc(100dvh - 14rem))' }}
       >
         {column.leads.length === 0 ? (
           <p className="px-2 py-8 text-center text-[0.875rem] text-[var(--color-ink-subtle)]">

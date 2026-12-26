@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Bot, CalendarCheck, Coins, FileBarChart, KeyRound, Megaphone, ShieldCheck, ScrollText, UserCheck, Workflow, GitCommitHorizontal } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { OptionChips } from '@/components/boards/FilterChips'
-import { Badge, BoardCard, BoardGrid, Button, Card, CardBody, EmptyState, ErrorState, MetricPill, PageHeader, Skeleton } from '@/components/ui'
-import { AUDIT_CATEGORIES, fetchAudit, type AuditCategory, type AuditEntry } from '@/features/audit'
+import { BoardCard, BoardGrid, Button, Card, CardBody, CompactList, CompactRow, EmptyState, ErrorState, MetricPill, PageHeader, Skeleton } from '@/components/ui'
+import { AUDIT_CATEGORIES, fetchAudit, type AuditCategory } from '@/features/audit'
 import { formatLastSeen } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { TONE_COLOR } from '@/components/visual/tones'
@@ -15,8 +14,6 @@ const ICON: Record<AuditCategory, LucideIcon> = {
   assignment: UserCheck, status: GitCommitHorizontal, reservation: KeyRound, visit: CalendarCheck, deal: Coins,
   automation: Workflow, reports: FileBarChart, permissions: ShieldCheck, campaigns: Megaphone, other: ScrollText,
 }
-
-const SOURCE_TONE: Record<AuditEntry['source'], 'neutral' | 'info' | 'warning'> = { user: 'neutral', automation: 'info', system: 'warning' }
 
 const SOURCES = ['user', 'automation', 'system'] as const
 type Source = (typeof SOURCES)[number]
@@ -163,38 +160,38 @@ export function AuditPage() {
           {entries.length === 0 ? (
             <Card><CardBody><EmptyState icon={<ScrollText className="size-6" />} title={t('audit.emptyTitle')} body={t('audit.emptyBody')} /></CardBody></Card>
           ) : (
-            <ul className="space-y-1.5" data-testid="audit-list">
+            <CompactList testId="audit-list">
               {entries.map((entry) => {
                 const Icon = entry.source === 'automation' ? Bot : (ICON[entry.category] ?? ScrollText)
+                const actionLabel = t(`audit.action.${entry.action}`, { defaultValue: entry.action })
+                const tone = entry.source === 'automation' ? 'brand' : entry.source === 'system' ? 'warn' : 'neutral'
 
                 return (
-                  <li key={entry.id} data-testid={`audit-${entry.action}`} data-category={entry.category} data-source={entry.source} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl bg-[var(--color-surface)] px-3 py-2 shadow-[var(--shadow-card)]">
-                    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--color-surface-muted)] text-[var(--color-ink-muted)]" aria-hidden><Icon className="size-[1.125rem]" /></span>
-                    <div className="min-w-0 flex-1 basis-40">
-                      <p className="truncate text-[0.9375rem] font-semibold" title={[t(`audit.action.${entry.action}`, { defaultValue: entry.action }), entry.subject].filter(Boolean).join(" · ")}>
-                        {t(`audit.action.${entry.action}`, { defaultValue: entry.action })}
-                        {entry.subject && (entry.lead_id ? <Link to={`/leads/${entry.lead_id}`} className="ms-2 font-normal hover:underline" title={entry.subject}>{entry.subject}</Link> : <span className="ms-2 font-normal text-[var(--color-ink-muted)]" title={entry.subject}>{entry.subject}</span>)}
-                      </p>
-                      <p className="t-caption flex flex-wrap items-center gap-x-2">
-                        <span className="truncate" title={entry.actor ?? undefined}>{entry.actor ?? t(`audit.source.${entry.source}`)}</span>
-                        <span>{entry.at ? formatLastSeen(entry.at, i18n.language) : '—'}</span>
-                      </p>
-                    </div>
+                  <CompactRow
+                    key={entry.id}
+                    testId={`audit-${entry.action}`}
+                    tone={tone}
+                    mark={t(`audit.source.${entry.source}`, { defaultValue: '—' })}
+                    icon={Icon}
+                    title={actionLabel}
+                    subtitle={[entry.subject, entry.actor ?? t(`audit.source.${entry.source}`), entry.at ? formatLastSeen(entry.at, i18n.language) : '—'].filter(Boolean).join(' · ')}
+                    href={entry.lead_id ? `/leads/${entry.lead_id}` : undefined}
+                  >
+                    <span hidden data-category={entry.category} data-source={entry.source} />
                     {(entry.before || entry.after) && (
-                      <span className="order-last flex w-full min-w-0 items-center gap-1.5 text-[0.875rem] sm:order-none sm:w-auto sm:max-w-[40%] sm:shrink" data-testid="audit-change">
+                      <span className="hidden min-w-0 max-w-[40%] shrink items-center gap-1.5 text-[0.875rem] sm:flex" data-testid="audit-change">
                         {entry.before && <span className="truncate rounded-md bg-[var(--color-surface-muted)] px-1.5 py-0.5 text-[var(--color-ink-muted)] line-through" dir="auto" title={entry.before}>{entry.before}</span>}
                         {entry.before && entry.after && <Arrow className="size-3.5 shrink-0 text-[var(--color-ink-subtle)]" aria-hidden />}
                         {entry.after && <span className="truncate rounded-md bg-[color-mix(in_srgb,var(--brand)_12%,transparent)] px-1.5 py-0.5 font-semibold" dir="auto" title={entry.after}>{entry.after}</span>}
                       </span>
                     )}
-                    <Badge tone={SOURCE_TONE[entry.source] ?? 'neutral'} className="shrink-0">{t(`audit.source.${entry.source}`, { defaultValue: '—' })}</Badge>
-                  </li>
+                  </CompactRow>
                 )
               })}
               {total !== null && total > entries.length && limit < 300 && (
-                <li className="flex justify-center pt-1"><Button variant="outline" size="sm" onClick={() => setLimit((n) => Math.min(300, n + PAGE * 2))} data-testid="audit-more">{t('boards.more', { count: total - entries.length })}</Button></li>
+                <li className="flex justify-center p-1.5"><Button variant="outline" size="sm" onClick={() => setLimit((n) => Math.min(300, n + PAGE * 2))} data-testid="audit-more">{t('boards.more', { count: total - entries.length })}</Button></li>
               )}
-            </ul>
+            </CompactList>
           )}
         </>
       )}

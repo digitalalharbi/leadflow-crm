@@ -117,6 +117,7 @@ function PlatformCard({ p, name, lang }: { p: PlatformHealth; name: string; lang
       figure={<span data-testid={`health-${p.platform}-rate`}>{rate === null ? '—' : `${Math.round(rate)}%`}</span>}
     >
       <span className="flex min-w-0 shrink items-center gap-2" data-status={p.status}>
+        <span className="sr-only" data-testid={`health-${p.platform}-status`}>{t(`tracking.health.status.${p.status}`)}</span>
         <span className="min-w-0 text-[0.8125rem] leading-tight">
           <span className="block truncate font-semibold" data-testid={`health-${p.platform}-events`}>{formatNumber(p.events, lang)} {t('tracking.health.events')}</span>
           <span className="block truncate text-[var(--color-ink-subtle)]" data-testid={`health-${p.platform}-last`}>{p.last_event_at ? formatRelative(p.last_event_at, lang) : t('tracking.health.never')}</span>

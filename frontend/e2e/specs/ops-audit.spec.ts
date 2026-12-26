@@ -70,8 +70,9 @@ test.describe('Operations home, history and the command palette', () => {
     await expect(page.getByTestId('audit-list')).toBeVisible()
     const row = page.getByTestId('audit-partner.created').first()
     await expect(row).toBeVisible()
-    await expect(row).toHaveAttribute('data-category', 'campaigns')
-    await expect(row).toHaveAttribute('data-source', 'user')
+    const meta = row.locator('[data-category]')
+    await expect(meta).toHaveAttribute('data-category', 'campaigns')
+    await expect(meta).toHaveAttribute('data-source', 'user')
 
     // Filters narrow it. Only a kind of change that happened has a card, so another one is taken from what is there.
     const other = page.locator('[data-testid^="audit-cat-"]:not([data-testid="audit-cat-all"]):not([data-testid="audit-cat-campaigns"])').first()

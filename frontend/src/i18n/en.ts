@@ -806,9 +806,11 @@ export default {
     },
     workload: { title: 'Share of work done by automation', minutes: '≈ {{n}} min saved', estimate: 'Estimate' },
     estimatedSaved: 'Estimate: {{n}} manual actions assisted by automation in {{days}} days, about {{minutes}} minutes. An estimate, not a measurement.',
+    waiting: { chip: 'Waiting for {{service}}', hint: 'This rule sends through {{service}}, which is not connected, so its messages do not arrive. Connect it in Integrations.', whatsapp: 'WhatsApp', email: 'email' },
+    gallery: { search: 'Search templates', all: 'Every event', empty: 'Every ready-made template is already added.', noMatch: 'No template matches.', count: '{{count}} templates', needs: 'Needs {{service}}' },
     allTemplates: 'Show all templates ({{count}})',
     fewerTemplates: 'Show fewer',
-    tabs: { rules: 'Rules', history: 'Action history', routines: 'Routines', agents: 'Agents', sequence: 'Follow-up' },
+    tabs: { rules: 'Rules', templates: 'Templates', history: 'Action history', routines: 'Routines', agents: 'Agents', sequence: 'Follow-up' },
     sequence: {
       title: 'Follow-up sequence',
       hint: 'How many times a lead is tried and how far apart, before the manager steps in.',
@@ -1651,6 +1653,9 @@ export default {
     costPerLead: '{{value}} per lead',
   },
   dashboard: {
+    awaitingFirst: 'Awaiting first contact',
+    focus: { insights: 'Insights', recommendations: 'Recommendations' },
+
     tabs: { today: 'Today', performance: 'Performance', health: 'Health' },
     filters: 'Filters',
     greeting: 'Welcome{{name}}',
@@ -2562,6 +2567,7 @@ export default {
     onTrack: 'On pace', needed: 'Need {{n}} a day, {{days}} days left',
   },
   pipeline: {
+    view: { board: 'Board', analysis: 'Analysis' },
     noFollowUp: 'No follow-up',
     title: 'Pipeline', subtitle: 'Drag a lead to move it between stages',
     moveError: 'Could not move that lead. It has been put back.',
@@ -2969,7 +2975,7 @@ export default {
       autoNeedsAnalysis: 'Automatic mode needs the analysis tool.',
       limit: 'You have reached the agent limit.', nameTaken: 'That name is taken.',
       active: 'Running', paused: 'Paused', pause: 'Pause', resume: 'Resume', run: 'Run now',
-      lastRun: 'Last run {{when}} · {{outcome}}', neverRan: 'Has not run yet', today: 'Today {{n}}/{{max}}',
+      lastRun: 'Last run {{when}} · {{outcome}}', neverRan: 'Has not run yet', toolsShort: 'tools', today: 'Today {{n}}/{{max}}',
       log: '{{name}} log', logEmpty: 'Has not run yet. Press "Run now" to see a result.',
       outcome: { ok: 'Done', quiet: 'Quiet', duplicate: 'Repeat', skipped: 'Skipped', failed: 'Failed' },
       engine: { ai: 'AI', rules: 'From rules' },
@@ -5046,11 +5052,11 @@ export default {
     failed24: 'Failed, last 24 hours', classes: 'Failing jobs', worker: 'Worker pulse', workerHint: 'When a queue worker last ran the pulse job. A dash means no pulse arrived.',
     waiting: 'Waiting', failedShort: 'Failed', oldest: 'Oldest waiting job', queue: 'Queue', all: 'All',
     noneTitle: 'No failed jobs', noneBody: 'No job failed in the last {{days}} days.',
-    retry: 'Retry', retryTitle: 'Retry failed jobs', retryBody: 'Puts the latest failed jobs of this kind (up to 50) back on the {{queue}} queue. Some send to a customer, so be sure before you continue.', retryDone: 'Confirm retry', retried: '{{count}} jobs put back on the queue',
+    retry: 'Retry', retryTitle: 'Retry failed jobs', retryBody: 'Puts the latest failed jobs of this kind (up to 50) back on the {{queue}} queue. Some send to a customer, so be sure before you continue.', retryDone: 'Confirm retry', attempts: 'attempts {{count}}', delayedShort: 'delayed', retried: '{{count}} jobs put back on the queue',
     windowCount: '{{count}} in {{days}} days',
     age: { s: '{{n}}s', m: '{{n}}m', h: '{{n}}h', d: '{{n}}d' },
   },
-  orgBoard: {
+  orgBoard: { details: 'Details',
     priority: 'Needs you most',
     reason: { lapsed: 'Period ended', past_due: 'Past due', over_limit: 'Over a limit', ending_soon: 'Ending soon', quiet: 'Quiet', sign_in: 'Platform sign-in lost', sync_failed: 'Lead pull failed', webhook_failed: 'Webhook failed', mail_failed: 'Mail failed', queue_failed: 'Failed jobs' },
     all: 'All',
@@ -5436,7 +5442,7 @@ export default {
       actor: { owner: 'Platform owner to fix', admin: 'Workspace admin to fix', rep: 'Rep to fix' },
       group: { mail_credentials: 'Mail login is refused', whatsapp_not_connected: 'WhatsApp no longer accepts the connection', other: 'The channel cannot send' },
     },
-    title: 'Connections', channels: 'Channels', channel: 'Channel', reason: 'Reason', groupLabel: 'Channel type', details: 'Details', done: 'Done', awaitingReady: 'Waiting for the platform to be ready',
+    title: 'Connections', channels: 'Channels', channel: 'Channel', reason: 'Reason', groupLabel: 'Channel type', details: 'Details', done: 'Done', awaitingReady: 'Waiting for the platform to be ready', waiting: { label: 'Platforms waiting for the owner’s keys', hint: 'The owner registers each platform app once; then the connect button appears' },
     noneInFilter: 'No channels match', syncDone: 'Fetched {{fetched}} · new {{created}} · duplicate {{duplicates}} · failed {{failed}}',
     tab: { channels: 'Channels', attribution: 'Attribution quality', feedback: 'Results to platforms' },
     header: {

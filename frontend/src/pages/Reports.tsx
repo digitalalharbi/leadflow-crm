@@ -251,7 +251,7 @@ export function ReportsPage() {
       </Card>
 
       {tab !== 'share' && <AnomalyStrip enabled={can.has(user, 'analytics.view')} />}
-      {tab !== 'share' && <ConclusionsStrip filters={boardFilters} enabled={can.has(user, 'analytics.view')} />}
+      {tab !== 'share' && <ConclusionsStrip filters={boardFilters} enabled={can.has(user, 'analytics.view') && !can.external(user)} />}
       {tab !== 'share' && can.has(user, 'analytics.view') && <RecommendedActionList />}
 
       {tab === 'overview' && (

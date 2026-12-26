@@ -46,8 +46,8 @@ describe('the organizations board', () => {
 
     const alpha = await screen.findByTestId('tenant-row-alpha')
     expect(alpha).toHaveTextContent('3/5')
-    expect(alpha).toHaveAttribute('data-health', 'healthy')
-    expect(screen.getByTestId('tenant-row-beta').querySelector('[data-testid="org-renewal-chip"]')).toHaveTextContent('—')
+    expect(alpha).toHaveAttribute('data-tone', 'good')
+    expect(screen.getByTestId('tenant-row-beta')).toHaveTextContent('· —')
     expect(screen.getByTestId('org-count')).toHaveTextContent('2')
   })
 
@@ -75,7 +75,7 @@ describe('the organizations board', () => {
     fireEvent.click(screen.getByTestId('org-health-suspended'))
     await waitFor(() => expect(get).toHaveBeenLastCalledWith('/super-admin/organizations/board', expect.objectContaining({ plan: 'growth', health: 'suspended' })))
 
-    fireEvent.click(screen.getByTestId('tenant-row-alpha'))
+    fireEvent.click(screen.getByTestId('tenant-row-alpha').querySelector('button') as HTMLElement)
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 'id-alpha', slug: 'alpha' }))
   })
 })

@@ -1,3 +1,4 @@
+# M2 open gaps inventory (companion to PRODUCT_AUDIT_M2.md in #772)
 
 ## Open gaps inventory (26 Dec, after #743 merged)
 

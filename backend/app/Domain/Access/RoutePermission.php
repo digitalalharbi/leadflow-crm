@@ -57,6 +57,14 @@ class RoutePermission
         $allowed = (($request->isMethod('GET') || $request->isMethod('HEAD')) && (in_array($path, $reads, true) || preg_match('#^message-campaigns/[0-9a-f-]{36}/report$#', $path) === 1))
             || ($request->isMethod('POST') && in_array($path, $previews, true));
 
+        // Campaigns are written and read by people who see every lead (MessageCampaignController::guard): an audience count
+        // and a delivery report span the whole company, so the screen's permission opens them only for such a person. For
+        // someone limited to their own leads this answers 403 here, the same as the controller would, instead of passing
+        // the gate and then failing inside it.
+        if (str_starts_with($path, 'message-campaigns') && ! ($request->user()?->seesAllLeads() ?? false)) {
+            return [];
+        }
+
         return $allowed ? ['automation.view'] : [];
     }
 

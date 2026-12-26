@@ -165,7 +165,7 @@ export default {
   insights: {
     title: 'Look at first', dismiss: 'Seen',
     cardTitle: { holds_expiring: 'Holds expiring', interested_waiting: 'Interested, waiting', visit_gap: 'Visit gap', no_shows: 'No-shows', funnel_leak: 'Funnel leak', best_campaign: 'Best campaign', wasted_spend: 'Spend, no result', top_partner: 'Top partner' },
-    observed: 'Observed / expected', decide: { open: 'Open the list', critical: 'Act now', warn: 'Review today' },
+    driver: 'Source that moved most', observed: 'Observed / expected', decide: { open: 'Open the list', critical: 'Act now', warn: 'Review today' },
     anomaly: {
       lead_spike: 'Spike in leads', lead_drop: 'Drop in leads', cpl_spike: 'Cost per lead jumped', qualified_rate_drop: 'Qualified rate fell',
       no_response_spike: 'Leads going unanswered', tracking_drop: 'Tracking events dried up', spend_no_qualified: 'Spend, nobody qualified', backlog_growth: 'Sales backlog growing',
@@ -506,7 +506,7 @@ export default {
     attemptCoverage: 'Attempt coverage',
     reachOfTried: 'Reached of tried',
     median: 'Median first attempt',
-    p90: 'Slowest 10% (p90)',
+    p90: 'Slowest 10% (p90)', replyRate: 'Reply rate', firstReply: 'First reply', unanswered: 'Unanswered', replyHint: 'Of those we wrote to first, answered within {{days}} days',
     overdue: 'Overdue now',
     overdueHint: 'Follow-ups past their time, on open leads',
     followUps: 'Follow-up discipline',
@@ -519,7 +519,7 @@ export default {
     qualified: 'Qualified',
     visit: 'Visit',
     closed: 'Closed',
-    reason: { no_eligible_leads: 'No leads arrived in the period', no_attempts: 'No attempts yet', no_follow_ups_due: 'No follow-ups came due' },
+    reason: { no_eligible_leads: 'No leads arrived in the period', no_attempts: 'No attempts yet', no_follow_ups_due: 'No follow-ups came due', no_contacted_leads: 'Nobody has been written to yet', no_replies: 'No replies yet' },
   },
   work: {
     details: {
@@ -1685,6 +1685,7 @@ export default {
       import: 'Import existing leads',
       identity: 'Company name and identity',
       projects: 'Add a project',
+      units: 'Add the units',
       team: 'Add sales reps',
       sources: 'Connect a lead source',
       assignment: 'Choose how leads are assigned',
@@ -3371,7 +3372,7 @@ export default {
       response_fast: 'First contact is quick: median {{median}} minutes against a target of {{target}}.',
       biggest_leak: 'The biggest leak is between "{{from}}" and "{{to}}": {{lost}}% of leads are lost there.',
     },
-    conclusions: 'Conclusions', conclusionsHint: 'What the data shows for the period and filters on screen, and what to do about it.',
+    anomalies: 'Unusual changes', anomaliesHint: 'What left its normal range: how far, the source that moved most, and the list that counts it.', conclusions: 'Conclusions', conclusionsHint: 'What the data shows for the period and filters on screen, and what to do about it.',
     groups: { summary: 'Summary', performance: 'Performance', sources: 'Sources and campaigns', sales: 'Sales and quality' }, tabs: { overview: 'Overview', content: 'Ads', site: 'Site and links', salesfunnel: 'Sales funnel', marketing: 'Marketing + sales', quality: 'Sales quality', weekly: 'Weekly reports', campaigns: 'Campaigns', platforms: 'Platforms', team: 'Sales team', lost: 'Lost reasons', drivers: 'Conversion drivers', intel: 'Sales intelligence', real_estate: 'Real estate', decision: 'Decision metrics', share: 'Live sharing' },
     teamHint: 'Measurements per owner — not a ranking of people',
     lostHint: 'Largest reason first — that is the one to fix',
@@ -3850,6 +3851,7 @@ export default {
       landsOn: 'The visitor arrives at',
     },
     forms: {
+      def: { questions: 'Questions the visitor sees', links: 'Tracking links that open this page', leads: 'Leads that came through this page, all time' },
       state: { live: 'Live', unpublished: 'Has edits', draft: 'Draft', paused: 'Paused', archived: 'Archived' },
       next: { live: 'Ready for ads', unpublished: 'Publish the edits', draft: 'Finish and publish', paused: 'Turn it back on', archived: 'Duplicate to reuse' },
       questions: 'Questions', steps: 'Steps', links: 'Links',

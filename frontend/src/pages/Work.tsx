@@ -464,7 +464,7 @@ export function WorkPage() {
             {queue.length === 0 ? (
               <p className="t-caption">{t('work.queue.empty')}</p>
             ) : (
-              <div className="min-h-0 flex-1 lg:overflow-y-auto" data-testid="work-queue-scroller">
+              <div className="min-h-0 flex-1 lg:overflow-y-auto" data-scroll-area data-testid="work-queue-scroller">
               <BoardGrid min="16rem" testId="work-queue">
                 {queue.map((item: QueuedLead) => {
                   const urgency = item.urgency ?? 'none'

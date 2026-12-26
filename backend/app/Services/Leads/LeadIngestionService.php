@@ -458,7 +458,13 @@ class LeadIngestionService
 
             CustomFieldValue::updateOrCreate(
                 ['custom_field_id' => $fields[$key]->id, 'lead_id' => $lead->id],
-                ['value' => (string) $value],
+                [
+                    'value' => (string) $value,
+                    // Which question, from which form: what a form-quality reading needs, kept beside the answer.
+                    'question' => mb_substr((string) ($incoming->customLabels[$key] ?? $fields[$key]->label), 0, 255),
+                    'form_version_id' => $incoming->formVersionId,
+                    'form_ref' => filled($incoming->formId) ? mb_substr((string) $incoming->formId, 0, 120) : null,
+                ],
             );
         }
     }

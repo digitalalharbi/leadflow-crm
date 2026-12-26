@@ -3675,7 +3675,7 @@ export default {
     emptyTitle: 'ما فيه مشاريع',
     emptyBody: 'أضف مشروعك الأول لتتمكن من ربط العملاء به.',
   },
-  breakdown: { previous: 'الفترة السابقة', title: 'التفصيل', unset: 'لم يُحدَّد', dimension: { owner: 'المسؤول', ad: 'الإعلان', preferred_channel: 'طريقة التواصل', platform: 'المصدر', status: 'الحالة', source: 'القناة', interest_level: 'الاهتمام', temperature: 'الحرارة' } },
+  breakdown: { view: 'العرض', viewOne: 'بُعد واحد', viewPanel: 'لوحة كاملة', previous: 'الفترة السابقة', title: 'التفصيل', unset: 'لم يُحدَّد', dimension: { owner: 'المسؤول', ad: 'الإعلان', preferred_channel: 'طريقة التواصل', platform: 'المصدر', status: 'الحالة', source: 'القناة', interest_level: 'الاهتمام', temperature: 'الحرارة' } },
   reports: {
     insights: {
       short: { leads_up: 'وصول العملاء', leads_down: 'وصول العملاء', leads_steady: 'وصول العملاء', leads_this_month: 'عملاء الشهر', best_source: 'أفضل مصدر', response_slow: 'تأخّر الرد', response_fast: 'الرد (دقيقة)', biggest_leak: 'أكبر تسرّب' },

@@ -32,6 +32,17 @@ describe('breakdown board', () => {
     fireEvent.click(screen.getByTestId('breakdown-dimension-cf:rooms'))
     expect(state.dimension).toBe('cf:rooms')
   })
+
+  it('the full panel shows a card per dimension, each row opening its list, the unset row last and linkless', () => {
+    render(<MemoryRouter><BreakdownTab filters={{}} /></MemoryRouter>)
+    fireEvent.click(screen.getByTestId('breakdown-view-panel'))
+    expect(screen.getByTestId('breakdown-card-platform')).toBeInTheDocument()
+    const card = screen.getByTestId('breakdown-card-cf:rooms')
+    const links = card.querySelectorAll('[data-testid="breakdown-panel-row"]')
+    expect(links).toHaveLength(2)
+    expect(links[0]).toHaveAttribute('href', expect.stringContaining('/leads?'))
+    expect(card.textContent?.indexOf('لم يُحدَّد')).toBeGreaterThan(card.textContent?.indexOf('غرفتين') ?? 0)
+  })
 })
 
 describe('breakdown rows with a previous period', () => {
@@ -49,5 +60,14 @@ describe('breakdown rows with a previous period', () => {
     render(<MemoryRouter><BreakdownTab filters={{}} /></MemoryRouter>)
     expect(screen.getByTestId('breakdown-row')).toHaveTextContent('مندوب المبيعات')
     expect(screen.getByTestId('breakdown-row')).toHaveAttribute('href', '/leads?assigned_to=uuid-1')
+  })
+
+  it('the full panel names a person or an ad by its label while each row opens its list by id', () => {
+    state.data = { ...state.data, dimension: 'ad', rows: [{ value: 'uuid-9', label: 'إعلان الربيع', count: 4, share: 100, href: '/leads?ad_ref=uuid-9' }], dimensions: [{ key: 'ad', label: null, kind: 'record' }] } as typeof state.data
+    render(<MemoryRouter><BreakdownTab filters={{}} /></MemoryRouter>)
+    fireEvent.click(screen.getByTestId('breakdown-view-panel'))
+    const row = screen.getByTestId('breakdown-card-ad').querySelector('[data-testid="breakdown-panel-row"]')
+    expect(row).toHaveTextContent('إعلان الربيع')
+    expect(row).toHaveAttribute('href', '/leads?ad_ref=uuid-9')
   })
 })

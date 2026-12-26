@@ -13,6 +13,7 @@ import {
 import { AutomationShareSection, LossReasonsSection, SalesBreakdownSection, SalesIntelSection } from '@/components/reports/SalesIntelSections'
 import { DecisionMetricsSection } from '@/components/reports/DecisionBoards'
 import { MarketingSalesSection, QualitySection } from '@/components/reports/ChainSections'
+import { BreakdownSection } from '@/components/reports/BreakdownTab'
 import { AdComparisonSection, AdsSection, ContentSection, FormsSection, SiteSection } from '@/components/reports/ContentSiteBoards'
 import { SalesFunnelSection } from '@/components/reports/SalesFunnelBoard'
 import { RealEstateSection } from '@/components/reports/RealEstateSection'
@@ -157,6 +158,7 @@ export function ReportView({ data, refreshing = false, platform = '', onPlatform
       case 'real_estate': return <RealEstateSection ctx={ctx} />
       case 'content': return <ContentSection ctx={ctx} />
       case 'site': return <SiteSection ctx={ctx} />
+      case 'breakdown': return <BreakdownSection ctx={ctx} />
       case 'ads': return <AdsSection ctx={ctx} />
       case 'forms': return <FormsSection ctx={ctx} />
       case 'ad_comparison': return <AdComparisonSection ctx={ctx} />

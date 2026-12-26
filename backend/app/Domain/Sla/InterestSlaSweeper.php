@@ -4,6 +4,7 @@ namespace App\Domain\Sla;
 
 use App\Domain\Leads\InterestSla;
 use App\Domain\Notifications\AlertGate;
+use App\Domain\Notifications\AlertLedger;
 use App\Domain\Notifications\ImportantAlerts;
 use App\Enums\ActivityType;
 use App\Events\LeadSignal;
@@ -53,7 +54,12 @@ class InterestSlaSweeper
                 // One alert per lead per start of the clock and per step.
                 $key = "interest_sla:{$sla['state']}:{$lead->id}:".strtotime($sla['since']);
 
-                if (! AlertGate::once($key)) {
+                // The late step is an episode: told once per start of the clock, closed when the lead is reached.
+                $told = $sla['state'] === 'breached'
+                    ? AlertLedger::raise("interest_sla:{$lead->id}:".strtotime($sla['since']), 525600, 525600) !== AlertLedger::QUIET
+                    : AlertGate::once($key);
+
+                if (! $told) {
                     return;
                 }
 
@@ -92,6 +98,21 @@ class InterestSlaSweeper
                 LeadSignal::dispatch($lead, 'lead.sla_breached', ['interest_level' => $sla['level']]);
             });
 
+        $this->closeReached();
+
         return $counts;
+    }
+
+    /** A lead that is no longer past its step (reached, moved on, closed) ends its "late" episode. */
+    private function closeReached(): void
+    {
+        foreach (AlertLedger::openKeys('interest_sla:', 500) as $key) {
+            $lead = Lead::query()->find((int) (explode(':', $key)[1] ?? 0));
+            $sla = $lead ? InterestSla::for($lead) : null;
+
+            if ($sla === null || $sla['state'] !== 'breached') {
+                AlertLedger::recover($key);
+            }
+        }
     }
 }

@@ -17,7 +17,8 @@ class DigestEmail
             'digest' => $digest,
             'rollup' => $rollup,
             'workspace' => $workspace,
-            'link' => rtrim((string) config('integrations.app_url'), '/'),
+            // Each summary opens the page it is about: the day on the dashboard, the week and the month on the reports.
+            'link' => rtrim((string) config('integrations.app_url'), '/').(string) ($digest['href'] ?? ''),
         ])->render();
 
         return ['subject' => (string) $digest['title'], 'html' => $html];

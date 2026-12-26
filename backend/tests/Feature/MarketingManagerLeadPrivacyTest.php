@@ -65,7 +65,7 @@ class MarketingManagerLeadPrivacyTest extends TestCase
             $this->actingAs($marketing)->getJson("/api/v1{$path}")->assertOk();
         }
 
-        $this->actingAs($marketing)->getJson("/api/v1/leads/{$uuid}")->assertJsonPath('data.campaign_name', 'Spring Campaign');
+        $this->actingAs($marketing)->getJson("/api/v1/leads/{$uuid}")->assertJsonPath('data.lead.campaign_name', 'Spring Campaign');
 
         $paths = ['/leads', "/leads/{$uuid}", "/leads/{$uuid}/journey", "/leads/{$uuid}/workspace", "/leads/{$uuid}/answers",
             "/leads/{$uuid}/attribution", "/leads/{$uuid}/duplicates", "/leads/{$uuid}/same-number", '/search?q=Caller', '/pipeline'];
@@ -110,8 +110,8 @@ class MarketingManagerLeadPrivacyTest extends TestCase
     {
         $this->actingAs($this->t['admin'])->getJson("/api/v1/leads/{$this->lead->uuid}")
             ->assertOk()
-            ->assertJsonPath('data.email', self::EMAIL)
-            ->assertJsonPath('data.consent_note', 'PRIVATE-CONSENT');
+            ->assertJsonPath('data.lead.email', self::EMAIL)
+            ->assertJsonPath('data.lead.consent_note', 'PRIVATE-CONSENT');
     }
 
     private function assertNothingPrivate(string $body, string $where): void

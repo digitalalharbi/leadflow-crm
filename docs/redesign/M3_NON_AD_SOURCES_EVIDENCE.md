@@ -1,0 +1,18 @@
+# المصادر غير الإعلانية: الدليل بالكود والاختبار (27 ديسمبر)
+
+كل خلية: اختبار أو سطر كود. الواجهة ليست دليلًا. الحالة بمفردات CLAUDE.md؛ لا `LIVE_VERIFIED` هنا.
+
+| المصدر | يستقبل | يطابق بالجوال | يسجّل الخطأ | يظهر صمته بعتبة قابلة للضبط |
+|---|---|---|---|---|
+| نماذج المواقع وصفحات الهبوط | `LandingSubmitPipelineTest::test_a_submit_becomes_a_lead_that_remembers_where_it_came_from` | `test_one_submit_is_one_event_and_a_retry_is_not_a_second_lead`؛ الصيغ الخمس في `PhoneNormalizerTest` | `intake_events` (مرفوض/فاشل) بسبب مصنّف، يقرؤه `NonAdSourcesTest` | نعم: حالة `quiet` في `NonAdSources` بـ`SilenceThreshold` (افتراضي النوع 48/168 ساعة، ثم معدل الوصول). **ناقص:** لا رقم مالك لكل نموذج، لأن الحالة مجمّعة للنوع كله |
+| Google Sheets | `ASheetIsALeadSourceTest::test_a_row_becomes_a_lead` | `test_a_row_for_somebody_we_already_know_does_not_duplicate_them` | `pull_failures` وصفوف فاشلة في `SyncHealthBoard` (`unresolved_rows`) | **ناقص:** مصدر سحب: اللوحة تقيس تأخر القراءة (`late`) لا غياب العملاء. ورقة تُقرأ بنجاح وفارغة لأيام تبدو `ok` |
+| الويبهوك العام / CRM خارجي | `WebhookReadinessTest::test_a_well_formed_payload_is_accepted` | `WebhookSigningTest` (قديم وموقّع)، والمطابقة نفسها | `test_a_wrong_secret_is_refused_and_logged`، `test_a_payload_with_no_contact_detail_is_refused`، `test_an_unparseable_phone_is_refused` | نعم: `SyncHealthBoard` لكل مصدر، `silent_after_hours` من المالك أو معدل الوصول (`SyncHealthBoardTest`) |
+| استيراد CSV | `CsvImportTest::test_processing_imports_rows_and_reports_the_outcome` | `test_duplicates_inside_the_file_are_counted_not_created_twice`، والمعاينة `ImportPreviewTest` (#992) | `test_unusable_rows_are_reported_without_failing_the_whole_import` | لا ينطبق: رفع يدوي لا يتوقع وصولًا |
+| واتساب الوارد | `WhatsappSecurityTest::test_a_delivery_lands_in_the_workspace_that_owns_the_number` | يطابق عميلًا قائمًا بـ`phone_normalized` (`InboundWhatsappProcessor` سطر 121) | رفض التوقيع عدّاد لا صف لكل محاولة (`WhatsappSecurityTest`) | **ناقص:** غير مقيس على لوحة الصمت |
+| البريد الوارد | `EmailRepliesComeBackTest` (ردود Postmark وMailgun) | بالعنوان وسلسلة المراجع، وعزل المساحات (`test_another_workspaces_thread_id_never_lands_a_reply_in_this_workspace`) | `test_a_reply_from_a_known_address_to_nothing_we_sent_is_not_guessed_at` | **ناقص:** غير مقيس على لوحة الصمت |
+
+## ما يُبنى وما لا يُبنى
+
+- **مبني الآن (#917):** لكل مصدر دفع على اللوحة: آخر استقبال، آخر خطأ، وعتبته `silent_after_hours` تظهر في كل حالة (ok/never/silent)، والعدد يساوي طول القائمة (`SyncHealthBoardTest::test_each_push_source_shows_its_last_receipt_last_error_and_threshold_and_the_count_is_the_lists_length` و`DataQualityTest`).
+- **قرار منتج لا بناء:** واتساب لا ينشئ عميلًا من رقم مجهول عمدًا (`InboundWhatsappProcessor` سطر 143، رسالة غريبة ليست ليدًا). تغيير ذلك يعني أن كل رقم يراسل يصير عميلًا محسوبًا، ويحتاج قرار المالك.
+- **قابل للبناء دون اعتماد خارجي، لم يُبنَ بعد:** صمت مصدر السحب (الشيت) بمعيار "لا عملاء منذ N ساعة" بدل تأخر القراءة؛ ورقم مالك لكل نموذج موقع.

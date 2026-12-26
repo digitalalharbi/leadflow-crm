@@ -13,3 +13,16 @@ export function useBreakdown(dimension: string, params: Record<string, string | 
     placeholderData: (previous) => previous,
   })
 }
+
+export interface CrossCell { row: string | null; col: string | null; count: number; href: string | null }
+export interface CrossData { dimension: string; by: string; total: number; outside: number; rows: (string | null)[]; cols: (string | null)[]; cells: CrossCell[] }
+
+/** Two fixed columns at once: each cell is the length of the list its `href` opens. Internal only. */
+export function useBreakdownCross(dimension: string, by: string, params: Record<string, string | undefined>) {
+  return useQuery({
+    queryKey: ['breakdown-cross', dimension, by, params],
+    queryFn: () => apiGet<CrossData>('/analytics/breakdown', { ...params, dimension, by }),
+    enabled: dimension !== by,
+    placeholderData: (previous) => previous,
+  })
+}

@@ -75,7 +75,7 @@ export function LinkRow({ link, spark, actions, canEdit, ahead, days }: { link: 
           </span>
         )}
       >
-        <span className="flex shrink-0 items-center gap-1" data-testid={`link-${link.token}-what`}>
+        <span className="flex shrink-0 items-center gap-1 max-sm:hidden" data-testid={`link-${link.token}-what`}>
           <span data-testid={`link-state-${link.token}`} data-state={state} className="sr-only">{t(`linkCentre.centre.state.${state}`)}</span>
           <MetricPill label={wa ? t('linkCentre.centre.waClicks') : t('tracking.stat.clicks')} value={n(link.stats.clicks)} />
           <MetricPill label={t('tracking.stat.leads')} value={n(link.stats.leads)} />

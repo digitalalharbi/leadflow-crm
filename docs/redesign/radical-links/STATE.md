@@ -12,3 +12,6 @@ Branch `feat/radical2-links` (worktree `/home/claude/wt/radical-links`), migrati
 2. Per-source drawer (timeline + comparison + period) for origins/attribution tabs; QR centre and health tab on the shared boards.
 3. Builder: completion test (test submission with a fake lead, labelled test), desktop/phone preview parity, public `LeadPage` consent/quick-form pass, `DocumentPage`/marketing pages on shared header/footer check.
 4. Add any new route to `e2e/fixtures/routes.ts`.
+
+## Phone probe (feat/radical2-links-4)
+Probe at 320 and 390 (ar, light): forms, QR, health, /l/<token> and home have no page scroll and no element outside the screen. The links tab had the pills row outside the screen (page did not scroll); fixed by hiding it on phones (`max-sm:hidden`, the numbers are in the row sheet). The links-tab after-shot and a 768/1440 matrix were not retaken: IMPLEMENTED_NOT_VERIFIED.

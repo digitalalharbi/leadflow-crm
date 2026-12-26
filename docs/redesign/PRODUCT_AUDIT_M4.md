@@ -85,5 +85,6 @@ The pull requests are stacked, so each one's base is the previous feature branch
 6. #906 (merges M5's #896, which holds #890: merge those first)
 7. #912
 8. #919
+9. #924
 
 After one is merged, retarget the next to `develop` (GitHub does this on its own when the base branch is deleted at merge); CI then starts on it. Whoever merges coordinates the order; nothing here is merged by the M4 agent. `RoutePermission::AREAS` carries `ad-hierarchy`, `ad-kpis` (also in #890), `ad-discovery`, `ad-detail` and `ad-attribution`, each added in the commit that adds its route, so a conflict on that line is a union of the keys.

@@ -67,6 +67,15 @@ class AdHierarchyController extends Controller
     }
 
     /** One synced ad by its platform id: preview, budget, schedule, daily spend and what the platform can give. Not found for another workspace's ad. */
+    public function attribution(Request $request)
+    {
+        $this->authorize('export', Lead::class);
+        $data = $request->validate(['source' => ['required', 'string', 'max:24'], 'ad' => ['required', 'string', 'max:191'], 'from' => ['nullable', 'date'], 'to' => ['nullable', 'date']]);
+        $user = $request->user();
+
+        return ApiResponse::success(['attribution' => AdHierarchy::attribution(fn () => Lead::query()->visibleTo($user), ['source' => $data['source'], 'ad' => $data['ad']], $data['from'] ?? null, $data['to'] ?? null)]);
+    }
+
     public function detail(Request $request)
     {
         $this->authorize('export', Lead::class);

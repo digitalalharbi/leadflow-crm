@@ -271,6 +271,8 @@ class LeadQueryBuilder
             ->when(is_array($request->input('hier')), fn ($q) => AdHierarchy::apply($q, (array) $request->input('hier')))
             // One class of "where did it come from" (LeadOrigins), the list behind the direct / unknown / attributed split.
             ->when($request->filled('origin'), fn ($q) => LeadOrigins::apply($q, (array) $request->input('origin')))
+            // How sure the attribution is (AdHierarchy::ATTRIBUTION), the list behind the ad page's verified / inferred / unattributed split.
+            ->when($request->filled('attribution'), fn ($q) => AdHierarchy::applyAttribution($q, (array) $request->input('attribution')))
             ->when($request->filled('campaign_name'), fn ($q) => $q->where('campaign_name', $request->input('campaign_name')))
             // The platform's own id for a campaign or an ad, as the recommended-action scopes count it (leads.campaign_id, leads.ad_id).
             // Not the same as campaign_ref/ad_ref above, which follow the link to a Mohtam campaign row; a lead can carry one and not the other.

@@ -23,6 +23,7 @@ vi.mock('@/features/adHierarchy', () => ({
     data: level === 'ad_set' || level === 'account' ? [{ level, id: null, name: null, state: level === 'account' ? 'needs_connection' : 'missing', leads: 2, registrations: null, duplicates: null, href: '/leads?x' }]
       : [{ level, id: 'X', name: level, state: 'native', leads: 2, registrations: 3, duplicates: 1, href: '/leads?y' }],
   }),
+  useAdAttribution: () => ({ data: { unique: { count: 6, href: '/leads?u' }, registrations: 5, duplicates: 1, classes: { verified: { count: 3, href: '/leads?v' }, inferred: { count: 1, href: '/leads?i' }, unattributed: { count: 1, href: '/leads?n' }, none: { count: 1, href: '/leads?z' } } } }),
   useAdDiscovery: () => ({
     data: {
       unqualified_sources: [{ source: 'snapchat', family: 'snapchat', leads: 12, qualified: 0, qualified_share: 0, workspace_share: 50, lost: 0, href: '/leads?z' }],
@@ -53,6 +54,16 @@ describe('single ad page', () => {
     mount(<AdAnalysisPage />, '/ads/meta/A1')
     expect(screen.getByTestId('ad-claim').textContent).toContain('5')
     expect(screen.getByTestId('ad-claim').textContent).toContain('2')
+  })
+})
+
+describe('ad attribution', () => {
+  it('shows what arrived, the unique people and the evidence split that adds up to them', () => {
+    mount(<AdAnalysisPage />, '/ads/meta/A1')
+    expect(screen.getByTestId('attr-registrations').textContent).toContain('5')
+    expect(screen.getByTestId('attr-unique').textContent).toContain('6')
+    const parts = ['verified', 'inferred', 'unattributed', 'none'].map((k) => Number(screen.getByTestId(`attr-${k}`).textContent?.match(/\d+/g)?.pop()))
+    expect(parts.reduce((a, b) => a + b, 0)).toBe(6)
   })
 })
 

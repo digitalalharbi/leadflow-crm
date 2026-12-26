@@ -15,8 +15,8 @@ vi.mock('@/features/adHierarchy', () => ({
     isLoading: false,
     data: [{ id: 'u', external_id: 'A1', name: longName, level: 'ad', kpis: {
       spend: cell(300), impressions: cell(50000), clicks: cell(600), ctr: cell(1.2), cpc: cell(0.5), cpm: cell(6),
-      platform_leads: cell(5), leads: cell(2), qualified: cell(0), cpl: cell(150), cost_per_qualified: cell(null, 'zero_denominator'),
-    } }],
+      platform_leads: cell(5), leads: cell(2), qualified: cell(0), cpl: cell(150), cost_per_qualified: cell(null, 'zero_denominator'), lost: cell(3),
+    }, breakdown: { lost_reasons: [{ key: 'price', label: 'السعر', count: 2 }, { key: 'unspecified', label: null, count: 1 }], last_outcomes: [{ outcome: 'no_answer', count: 1 }] } }],
   }),
   useAdHierarchy: (level: string) => ({
     isLoading: false,
@@ -53,6 +53,18 @@ describe('single ad page', () => {
     mount(<AdAnalysisPage />, '/ads/meta/A1')
     expect(screen.getByTestId('ad-claim').textContent).toContain('5')
     expect(screen.getByTestId('ad-claim').textContent).toContain('2')
+  })
+})
+
+describe('ad breakdown', () => {
+  it('splits the lost figure by reason and shows the last call outcome, without a second number', () => {
+    mount(<AdAnalysisPage />, '/ads/meta/A1')
+    const rows = screen.getAllByTestId('ad-lost-reason')
+    expect(rows).toHaveLength(2)
+    expect(rows[0].textContent).toContain('السعر')
+    expect(rows[0].textContent).toContain('67%')
+    expect(rows[1].textContent).toContain('بدون سبب مسجّل')
+    expect(screen.getByTestId('ad-last-outcome').textContent).toContain('ما ردّ')
   })
 })
 

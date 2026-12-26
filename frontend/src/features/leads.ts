@@ -426,6 +426,12 @@ export function fetchPersonOpportunities(leadId: string) {
   return apiGet<{ opportunities: PersonOpportunity[] }>(`/leads/${leadId}/opportunities`).then((d) => d.opportunities)
 }
 
+export interface PersonReservation { id: string; status: string; expires_at: string | null; amount: number | null; project: { id: string; name: string } | null; property: { id: string; title: string | null } | null }
+
+export function fetchLeadReservations(leadId: string) {
+  return apiGet<PersonReservation[]>('/reservations', { lead_id: leadId, per_page: 100 })
+}
+
 export function mergeLead(leadId: string, duplicateId: string) {
   return apiPost<{ lead: Lead; moved: Record<string, number> }>(`/leads/${leadId}/merge`, { duplicate_id: duplicateId })
 }

@@ -12,7 +12,8 @@ export interface RecommendedAction {
   owner_role: string | null
   owner_user_id: number | null
   status: ActionStatus
-  metric: string
+  /** Null for an action about a channel: it moves no lead count, so nothing is measured for it. */
+  metric: string | null
   baseline: number | null
   after: number | null
   measured_at: string | null
@@ -31,3 +32,16 @@ export function stepRecommendedAction(id: string, step: ActionStep) {
 
 /** The step a status allows next, and the one that closes it. */
 export const NEXT_STEP: Record<ActionStatus, ActionStep | null> = { proposed: 'approve', approved: 'execute', executed: 'measure', dismissed: null }
+
+export interface ProposedAction {
+  signal_kind: RecommendedAction['signal_kind']
+  signal_ref: string
+  reason: string
+  action: string
+  owner_role?: string | null
+}
+
+/** A channel's recommended step becomes a decision on record; the server says who may approve it. */
+export function proposeRecommendedAction(input: ProposedAction) {
+  return apiPost<{ action: RecommendedAction }>('/recommended-actions', input)
+}

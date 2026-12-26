@@ -3313,6 +3313,11 @@ export default {
     accounts: 'الحسابات', noAccounts: 'ما فيه حسابات على هذا الربط.', syncNow: 'حدّث الآن', updatedNow: 'تم التحديث: {{accounts}} حساب و{{campaigns}} حملة',
     migration: { verifying: 'نتأكد من الربط الجديد', failed: 'ما تم النقل، والربط القديم شغّال' }, migrationNote: { read_failed: 'المنصة ما ردّت على الموافقة الجديدة.', duplicate_accounts: 'الموافقة الجديدة كررت حساب مرتين.', accounts_lost: 'الموافقة الجديدة ما تشمل كل حساباتك الحالية.', check_failed: 'الفحص ما اكتمل.' }, awaitingKeys: 'ينتظر مفاتيح المنصة', awaitingKeysHint: 'ما سجّلت المنصة تطبيقها لهذي الشبكة للحين. ما عليك تدخل شي.', legacy: 'أعد الربط بالموافقة', legacyHint: 'ربطك يشتغل الحين ويبقى كما هو. الموافقة على المنصة تنقله للربط الرسمي، ويُحذف المفتاح القديم فقط بعد فحص يثبت ما ضاع شي.', approve: 'ربط عبر {{platform}}', approveHint: 'تنتقل إلى المنصة وتوافق هناك، ولا تلصق أي مفتاح.', manual: 'إعداد يدوي بالمفاتيح', noApp: 'الربط بالموافقة ما تفعّل لهذه المنصة. يفعّله مدير المنصة من لوحته.',
     approved: 'رُبط حساب {{platform}}', approveFailed: 'لم يكتمل الربط مع {{platform}}. حاول مرة أخرى.',
+    approveError: {
+      declined: 'أُلغي الربط مع {{platform}} من شاشة الموافقة.', refused: '{{platform}} رفضت طلب الربط. تأكد من تطبيق المنصة وصلاحياته ثم حاول.',
+      invalid_state: 'انتهت جلسة الربط مع {{platform}}. ابدأ من جديد.', no_code: 'ما وصل رمز الموافقة من {{platform}}. حاول من جديد.',
+      exchange_failed: '{{platform}} ما قبلت تبادل الرمز. غالبًا مفتاح التطبيق أو عنوان الرجوع غير صحيح عند مالك المنصة.',
+    },
     title: 'حسابات الإعلانات',
     connect: 'ربط',
     manage: 'إدارة',
@@ -5839,6 +5844,11 @@ export default {
     poweredBy: 'مدعوم بواسطة مهتم', notFound: 'الصفحة غير موجودة',
   },
   icmd: {
+    rec: {
+      approve: 'اعتمد', approved: 'معتمد', sensitive: 'يحتاج مدير أو مشرف',
+      action: { retry_sync: 'أعد القراءة', reconnect_channel: 'أعد الربط', fix_channel: 'أصلح القناة' },
+      reason: { grant_expiring: 'الربط يوشك ينتهي', grant_refused: 'المنصة رفضت الربط', mail_credentials: 'البريد يرفض الدخول', whatsapp_not_connected: 'واتساب ما عاد يقبل الربط', read_late: 'القراءة متأخرة', backoff: 'توقف بعد فشل متكرر', read_failed: 'آخر قراءة فشلت', signature_rejected: 'إشعارات المنصة تُرفض', row_failures: 'بعض السجلات فشلت', failing: 'القناة فاشلة' },
+    },
     sync: {
       last: 'آخر قراءة ناجحة {{when}}', never: 'ما نجحت أي قراءة بعد', rows: '{{n}} سجل ينتظر معالجة',
       reason: { read_late: 'القراءة متأخرة', backoff: 'متوقف مؤقتًا بعد فشل متكرر', read_failed: 'آخر قراءة فشلت', signature_rejected: 'المنصة تُرفض إشعاراتها (توقيع غير صحيح)', row_failures: 'بعض السجلات فشلت', other: 'القراءة غير محدّثة' },

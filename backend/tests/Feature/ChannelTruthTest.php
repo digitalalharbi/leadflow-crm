@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Domain\Automation\ActionExecutor;
 use App\Domain\Messaging\CampaignAudience;
 use App\Domain\Messaging\ChannelHealth;
+use App\Enums\Role;
 use App\Jobs\RunMessageCampaign;
 use App\Jobs\RunScheduledAction;
 use App\Models\AutomationRule;
@@ -317,5 +318,44 @@ class ChannelTruthTest extends TestCase
         $cards = $this->actingAs($this->b['admin'])->getJson('/api/v1/integrations/hub')->assertOk()->json('data.channels');
 
         $this->assertSame([], collect($cards)->filter(fn ($c) => ($c['recommended'] ?? null) !== null || ($c['send_down'] ?? null) !== null)->pluck('key')->all());
+    }
+
+    public function test_the_hubs_recommendation_goes_through_the_recommended_action_contract_and_a_refused_connection_stays_sensitive(): void
+    {
+        $this->asTenant($this->a['tenant'], fn () => Integration::create([
+            'provider' => 'meta', 'name' => 'Meta', 'status' => Integration::ERROR, 'is_active' => true,
+            'credentials' => ['access_token' => 'tok'], 'last_error' => 'Token expired (401)',
+        ]));
+        $rec = $this->card($this->a, 'meta')['recommended'];
+
+        // The card's own payload is accepted as it is, with no lead metric.
+        $made = $this->actingAs($this->a['admin'])->postJson('/api/v1/recommended-actions', $rec + ['reason' => 'grant_refused'])->assertCreated()->json('data.action');
+        $this->assertSame('reconnect_channel', $made['action']);
+        $this->assertTrue($made['sensitive']);
+        $this->assertNull($made['metric']);
+
+        // A sales rep neither sees nor approves it; the admin does, and the other workspace never sees it.
+        $rep = $this->makeUser($this->a['tenant'], Role::Sales);
+        $this->actingAs($rep)->postJson("/api/v1/recommended-actions/{$made['id']}/approve")->assertForbidden();
+        $this->actingAs($this->b['admin'])->postJson("/api/v1/recommended-actions/{$made['id']}/approve")->assertNotFound();
+        $this->actingAs($this->a['admin'])->postJson("/api/v1/recommended-actions/{$made['id']}/approve")->assertOk()->assertJsonPath('data.action.status', 'approved');
+    }
+
+    public function test_failures_older_than_the_last_success_do_not_keep_a_working_channel_failing(): void
+    {
+        $lead = $this->lead($this->a);
+        $this->send($this->a, $lead, 'fail', at: now()->subMinutes(10));
+        $this->send($this->a, $lead, 'fail', at: now()->subMinutes(9));
+        $this->assertSame('failing', $this->card($this->a, 'email')['status']);
+
+        $this->send($this->a, $lead, 'ok', at: now()->subMinutes(2));
+        $card = $this->card($this->a, 'email');
+        $this->assertNotSame('failing', $card['status']);
+        $this->assertSame(0, $card['failed']);
+
+        // The two old ones are still listed to retry or dismiss; a new failure after the success counts again.
+        $this->assertGreaterThanOrEqual(2, count($this->actingAs($this->a['admin'])->getJson('/api/v1/integrations/hub/failures?channel=email')->json('data.failures') ?? []));
+        $this->send($this->a, $lead, 'fail', at: now()->subMinute());
+        $this->assertSame(1, $this->card($this->a, 'email')['failed']);
     }
 }

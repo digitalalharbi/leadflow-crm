@@ -7,6 +7,7 @@ use App\Http\Middleware\EnsureTenantIsActive;
 use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\GuardSupportSession;
 use App\Http\Middleware\HideRestrictedFields;
+use App\Http\Middleware\RecordPresence;
 use App\Http\Middleware\ResolveCompanyContext;
 use App\Http\Middleware\ResolveProjectScope;
 use App\Http\Middleware\ResolveTenantContext;
@@ -87,6 +88,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'tenant' => ResolveTenantContext::class,
+            'presence' => RecordPresence::class,
             'company' => ResolveCompanyContext::class,
             'tenant.active' => EnsureTenantIsActive::class,
             'entitlements' => EnforceEntitlements::class,

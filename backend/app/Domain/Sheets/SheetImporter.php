@@ -440,6 +440,10 @@ class SheetImporter
             ImportantAlerts::integrationFailure((int) $source->tenant_id, 'sheets_sync_failed', 'sheet:'.$source->id, ['source_name' => $source->name ?? $source->sheet_name]);
         }
 
+        if ($error === null) {
+            ImportantAlerts::integrationRecovered((int) $source->tenant_id, 'sheets_sync_failed', 'sheet:'.$source->id);
+        }
+
         $run->forceFill([
             'status' => $error === null ? SheetSyncRun::COMPLETED : SheetSyncRun::FAILED,
             'error' => $error,

@@ -125,4 +125,27 @@ class AdDiscoveryTest extends TestCase
         $this->assertNull($row['asset_claims']['value']);
         $this->assertSame('not_stored_per_asset', $row['asset_claims']['reason']);
     }
+
+    public function test_the_previous_window_exists_only_when_asked_is_null_when_empty_and_ignores_another_workspace(): void
+    {
+        $a = $this->provisionTenant('Prev A');
+        $b = $this->provisionTenant('Prev B');
+        $this->leads($a, 3, ['platform' => 'meta', 'campaign_id' => 'M1']);
+        $this->leads($a, 2, ['platform' => 'website']);
+        $this->leads($b, 9, ['platform' => 'meta', 'campaign_id' => 'M1']);
+        // Move A's two website leads and B's nine into the window before this one (30 days back from the start of this one).
+        $this->asTenant($a['tenant'], fn () => Lead::query()->where('platform', 'website')->update(['created_at' => now()->subDays(40)]));
+        $this->asTenant($b['tenant'], fn () => Lead::query()->update(['created_at' => now()->subDays(40)]));
+
+        $plain = $this->actingAs($a['admin'])->getJson('/api/v1/ad-discovery?days=30')->assertOk()->json('data');
+        $this->assertArrayNotHasKey('previous', $plain); // comparison off: no key at all
+
+        $cmp = $this->getJson('/api/v1/ad-discovery?days=30&compare=1')->assertOk()->json('data');
+        $this->assertSame(3, $cmp['origin_split']['attributed']['count']);
+        $this->assertSame(['attributed' => 0, 'direct' => 2, 'unknown' => 0, 'total' => 2], $cmp['previous']['origin_split']);
+
+        // A workspace with nothing before has null, not zeros; B's nine never reach A.
+        $c = $this->provisionTenant('Prev C');
+        $this->assertNull($this->actingAs($c['admin'])->getJson('/api/v1/ad-discovery?days=30&compare=1')->json('data.previous.origin_split'));
+    }
 }

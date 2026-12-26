@@ -3441,6 +3441,10 @@ export default {
     col: { name: 'الاسم', platform: 'المنصة', spend: 'الصرف', leads: 'عملاء', qualified: 'مؤهلون', cpql: 'تكلفة المؤهل', roas: 'العائد', ctr: 'نسبة النقر', fatigue: 'الإرهاق', won: 'صفقات' },
   },
   adAnalysis: {
+    traits: { title: 'قارن المحتوى', format: 'الصيغة', cta: 'زر الإجراء', length: 'طول النص' },
+    traitValue: { format: { image: 'صورة', video: 'فيديو', carousel: 'شرائح', text: 'نص' }, length: { short: 'قصير', medium: 'متوسط', long: 'طويل' } },
+    export: 'تصدير CSV',
+    compare: 'المقارنة', compareOff: 'بدون', compareOn: 'الفترة السابقة',
     quality: { title: 'جودة العملاء في كل مستوى', contacted: 'تواصلنا', qualified: 'مؤهل', opportunities: 'فرص', visits: 'زيارات', reservations: 'حجوزات', won: 'مبيعات', lost: 'خاسر' },
     assetClaims: 'ادعاء كل أصل',
     attribution: { title: 'مدى ثقتنا بالإسناد', arrived: 'وصل', unique: 'فريد', duplicates: 'منها {{count}} مكرر', uniqueTitle: 'أشخاص فريدون', verified: 'مؤكد', verifiedWhy: 'بمعرّفات المنصة نفسها', inferred: 'مستنتج', inferredWhy: 'من رابط أو نقرة', unattributed: 'مجهول', unattributedWhy: 'ما وصلنا دليل', none: 'ما انحسب', noneWhy: 'لم يُحسب إسناده بعد' },

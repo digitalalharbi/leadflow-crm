@@ -46,6 +46,8 @@ export interface Discovery {
   unqualified_sources: DiscoverySource[]
   content: DiscoveryContent[]
   origin_split: { total: number; attributed: OriginPart; direct: OriginPart; unknown: OriginPart }
+  /** Present only when the comparison was asked for; the split of the window before, or null when it had no leads. */
+  previous?: { origin_split: { attributed: number; direct: number; unknown: number; total: number } | null }
 }
 
 const useCan = () => can.has(useAuth((s) => s.user), 'campaigns.view')
@@ -60,8 +62,8 @@ export function useAdHierarchy(level: HierLevel, hier: Record<string, string>, p
   })
 }
 
-export function useAdKpis(level: 'campaign' | 'ad_set' | 'ad', from: string, to: string, platform?: string, breakdown = false) {
-  const allowed = useCan()
+export function useAdKpis(level: 'campaign' | 'ad_set' | 'ad', from: string, to: string, platform?: string, breakdown = false, enabled = true) {
+  const allowed = useCan() && enabled
 
   return useQuery({
     queryKey: ['ad-kpis', level, from, to, platform ?? '', breakdown],
@@ -81,12 +83,27 @@ export function useAdAttribution(source: string, ad: string, from: string, to: s
   })
 }
 
-export function useAdDiscovery(days: number) {
+export function useAdDiscovery(days: number, compare = false) {
   const allowed = useCan()
 
   return useQuery({
-    queryKey: ['ad-discovery', days],
-    queryFn: () => apiGet<Discovery>('/ad-discovery', { days }),
+    queryKey: ['ad-discovery', days, compare],
+    queryFn: () => apiGet<Discovery>('/ad-discovery', { days, compare: compare ? 1 : undefined }),
+    enabled: allowed,
+  })
+}
+
+export interface TraitRow { value: string; ads: number; leads: number; qualified: number; qualified_rate: number | null; href: string }
+export type TraitKey = 'format' | 'cta' | 'length'
+export type ContentTraits = Record<TraitKey, TraitRow[]>
+
+/** Content compared by what is stored about it only: format, call to action, text length. */
+export function useAdContentTraits(days: number) {
+  const allowed = useCan()
+
+  return useQuery({
+    queryKey: ['ad-content-compare', days],
+    queryFn: () => apiGet<{ traits: ContentTraits }>('/ad-content-compare', { days }).then((r) => r.traits),
     enabled: allowed,
   })
 }

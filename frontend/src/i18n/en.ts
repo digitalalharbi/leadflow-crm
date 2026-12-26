@@ -3203,6 +3203,10 @@ export default {
     col: { name: 'Name', platform: 'Platform', spend: 'Spend', leads: 'Leads', qualified: 'Qualified', cpql: 'Cost / qualified', roas: 'ROAS', ctr: 'CTR', fatigue: 'Fatigue', won: 'Won' },
   },
   adAnalysis: {
+    traits: { title: 'Compare content', format: 'Format', cta: 'Call to action', length: 'Text length' },
+    traitValue: { format: { image: 'Image', video: 'Video', carousel: 'Carousel', text: 'Text' }, length: { short: 'Short', medium: 'Medium', long: 'Long' } },
+    export: 'Export CSV',
+    compare: 'Compare', compareOff: 'Off', compareOn: 'Previous period',
     quality: { title: 'Lead quality at each level', contacted: 'Contacted', qualified: 'Qualified', opportunities: 'Opportunities', visits: 'Visits', reservations: 'Reservations', won: 'Sales', lost: 'Lost' },
     assetClaims: 'Claim per asset',
     attribution: { title: 'How sure the attribution is', arrived: 'Arrived', unique: 'Unique', duplicates: '{{count}} of them repeats', uniqueTitle: 'Unique people', verified: 'Verified', verifiedWhy: 'By the platform\'s own ids', inferred: 'Inferred', inferredWhy: 'From a link or a click', unattributed: 'Unknown', unattributedWhy: 'No evidence reached us', none: 'Not computed', noneWhy: 'Attribution not computed yet' },

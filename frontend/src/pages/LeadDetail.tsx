@@ -722,7 +722,7 @@ export function LeadDetailPage() {
           <ProjectAnswers lead={lead} />
           <JourneyCard lead={lead} />
           <SourceChain lead={lead} />
-          <RegistrationsCard leadId={lead.id} />
+          <RegistrationsCard leadId={lead.id} leadName={lead.full_name} leadPhone={lead.phone} />
 
           <DetailCard title={t('leads.contactInfo')}>
             <Row label={t('leads.phone')} value={lead.phone} ltr />

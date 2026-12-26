@@ -408,6 +408,8 @@ export interface LeadRegistration {
   ad: string | null
   received_at: string | null
   was_duplicate: boolean
+  /** The name and number as this registration wrote them; absent when the form did not ask. */
+  written_as?: { name?: string; phone?: string }
   answers: { field: string; value: string }[]
 }
 

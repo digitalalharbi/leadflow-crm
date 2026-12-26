@@ -11,7 +11,7 @@ import { formatDateTime } from '@/lib/format'
  * answered), newest first, the oldest marked as the first touch. Nothing is merged by name; a second registration only joins
  * the person through the phone number. Absent when there is only the one registration the lead card already shows.
  */
-export function RegistrationsCard({ leadId }: { leadId: string }) {
+export function RegistrationsCard({ leadId, leadName, leadPhone }: { leadId: string; leadName?: string; leadPhone?: string | null }) {
   const { t, i18n } = useTranslation()
   const { data } = useQuery({ queryKey: ['lead-registrations', leadId], queryFn: () => fetchLeadRegistrations(leadId), staleTime: 60_000 })
 
@@ -22,16 +22,19 @@ export function RegistrationsCard({ leadId }: { leadId: string }) {
       <CardBody className="space-y-2">
         <h3 className="text-[1rem] font-bold">{t('registrations.title', { count: data.length })}</h3>
         <ol className="space-y-1.5">
-          {data.map((r, i) => <Row key={`${r.received_at}-${i}`} r={r} tag={i === 0 ? 'last' : i === data.length - 1 ? 'first' : null} lang={i18n.language} />)}
+          {data.map((r, i) => <Row key={`${r.received_at}-${i}`} r={r} tag={i === 0 ? 'last' : i === data.length - 1 ? 'first' : null} lang={i18n.language} leadName={leadName} leadPhone={leadPhone} />)}
         </ol>
       </CardBody>
     </Card>
   )
 }
 
-function Row({ r, tag, lang }: { r: LeadRegistration; tag: 'first' | 'last' | null; lang: string }) {
+function Row({ r, tag, lang, leadName, leadPhone }: { r: LeadRegistration; tag: 'first' | 'last' | null; lang: string; leadName?: string; leadPhone?: string | null }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
+  // Only what differs from the lead's own record: another spelling of the name, another way of writing the number.
+  const otherName = r.written_as?.name && r.written_as.name !== leadName ? r.written_as.name : null
+  const otherPhone = r.written_as?.phone && r.written_as.phone !== leadPhone ? r.written_as.phone : null
   const path = [r.campaign, r.adset, r.ad, r.form].filter(Boolean).join(' › ')
 
   return (
@@ -44,6 +47,11 @@ function Row({ r, tag, lang }: { r: LeadRegistration; tag: 'first' | 'last' | nu
             {tag && <> · {t(`registrations.${tag}`)}</>}
             {r.was_duplicate && <> · {t('registrations.repeat')}</>}
           </span>
+          {(otherName || otherPhone) && (
+            <span className="block truncate text-[0.8125rem] text-[var(--color-ink-muted)]" data-testid="registration-written">
+              {t('registrations.wroteAs')}: {[otherName, otherPhone].filter(Boolean).join(' · ')}
+            </span>
+          )}
         </span>
         {r.answers.length > 0 && <ChevronDown className={`size-4 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />}
       </button>

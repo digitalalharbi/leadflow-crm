@@ -2370,7 +2370,7 @@ export default {
     eraseTitle: 'Erase {{name}} permanently', eraseBody: 'Their name, number, email, messages, answers and notes are removed everywhere. The record stays, anonymous, so the numbers do not change. This cannot be undone.',
     confirmLabel: 'Type the lead’s name to confirm', suppress: 'Add their number and email to the do-not-contact list', erased: 'The lead’s data was erased',
   },
-  registrations: { title: 'Registrations ({{count}})', first: 'first', last: 'latest', repeat: 'came back with the same number', noPath: 'no source details' },
+  registrations: { title: 'Registrations ({{count}})', first: 'first', last: 'latest', repeat: 'came back with the same number', noPath: 'no source details', wroteAs: 'wrote' },
   slaRules: {
     title: 'First-contact target by source and priority', hint: 'The general target is {{minutes}} minutes. Make it shorter here for some leads; the strictest applies.',
     source: 'Source', minutes: 'Minutes', minutesShort: 'min', addSource: 'Add source', priority: 'Priority leads',

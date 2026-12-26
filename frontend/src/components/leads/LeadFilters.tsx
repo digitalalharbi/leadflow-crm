@@ -168,7 +168,7 @@ export function LeadFiltersBar({
   if (filters.contact === 'unattempted') {
     chips.push({
       key: 'contact',
-      label: t('dashboard.awaitingContact'),
+      label: t('dashboard.unattempted'),
       clear: () => onChange({ contact: undefined }),
     })
   }

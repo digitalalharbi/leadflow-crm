@@ -132,9 +132,7 @@ class ImportantAlerts
                 return;
             }
 
-            self::send(self::managers($tenantId), new ImportantNotification(
-                'customer_reply_unassigned', 'ردّ واتساب يحتاج إسناد', 'وصلت رسالة واتساب من عميل له أكثر من فرصة — حدّد الفرصة الصحيحة.', null, '/inbox?view=needs_assignment', 'warning',
-            ));
+            self::fromTemplate('customer_reply_unassigned', self::managers($tenantId), [], null, '/inbox?view=needs_assignment');
         } catch (\Throwable $e) {
             Log::warning('important_alert_failed', ['tenant' => $tenantId, 'error' => $e->getMessage()]);
         }
@@ -346,7 +344,7 @@ class ImportantAlerts
         }
     }
 
-    private static function fromTemplate(string $template, Collection $people, array $variables, ?string $leadUuid, ?string $link): void
+    public static function fromTemplate(string $template, Collection $people, array $variables, ?string $leadUuid, ?string $link): void
     {
         foreach ($people as $person) {
             // A variable that depends on the reader's language is given as a function of it.

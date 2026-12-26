@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { attributionQuery } from '@/features/integrationCommand'
 import { SourceQualityList } from './ChainSections'
 import { chainLeadsHref, sourceLeadsHref } from './SourceChain'
 
@@ -18,6 +20,13 @@ const { campaigns, ads } = vi.hoisted(() => ({
 vi.mock('@/features/campaigns', async (orig) => ({ ...(await orig<typeof import('@/features/campaigns')>()), useCampaigns: () => campaigns }))
 vi.mock('@/features/creatives', async (orig) => ({ ...(await orig<typeof import('@/features/creatives')>()), useCreatives: () => ads }))
 
+function app(node: React.ReactNode, channels: unknown[] = []) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  client.setQueryData(attributionQuery(30, null).queryKey, { days: 30, window_days: 7, total: {}, channels, campaigns: [], reasons: [], not_evaluated: 0 })
+
+  return render(<QueryClientProvider client={client}><MemoryRouter>{node}</MemoryRouter></QueryClientProvider>)
+}
+
 const rows = [{ source: 'snap', family: 'snapchat', values: ['snap', 'snapchat'], leads: 12, qualified: 2, interested: 0, visit: 0, reservation: 0, won: 0 }]
 
 describe('source to campaign to ad chain', () => {
@@ -27,12 +36,17 @@ describe('source to campaign to ad chain', () => {
   })
 
   it('goes down from a source to its campaigns with leads and to each campaign\'s own ads only', () => {
-    render(<MemoryRouter><SourceQualityList rows={rows} drill={{ days: 30 }} /></MemoryRouter>)
+    app(<SourceQualityList rows={rows} drill={{ days: 30 }} />, [{ channel: 'snapchat', eligible: 12, verified: 7, inferred: 3, unattributed: 2, percent: 83 }])
     expect(screen.queryByTestId('source-chain')).toBeNull()
-    expect(screen.getByTestId('source-open-leads').getAttribute('href')).toBe('/leads?platform=snap&platform=snapchat')
+    // The source row opens the same window its number was counted over, with every stored spelling.
+    expect(screen.getByTestId('source-open-leads').getAttribute('href')).toBe(sourceLeadsHref(['snap', 'snapchat'], 'snap', 30))
+    expect(screen.getByTestId('source-open-leads').getAttribute('href')).toMatch(/^\/leads\?platform=snap&platform=snapchat&date_from=\d{4}-\d{2}-\d{2}&date_to=\d{4}-\d{2}-\d{2}$/)
 
     fireEvent.click(within(screen.getByTestId('source-quality-row')).getAllByRole('button')[0])
 
+    const evidence = screen.getByTestId('source-evidence')
+    expect(evidence.textContent).toContain('7')
+    expect(evidence.textContent).toContain('/ 12')
     const chain = screen.getByTestId('source-chain')
     expect(within(chain).getAllByTestId('chain-campaign')).toHaveLength(1)
     expect(within(chain).getAllByTestId('chain-ad').map((x) => x.textContent)).toHaveLength(1)
@@ -50,8 +64,14 @@ describe('source to campaign to ad chain', () => {
     expect(Math.round((Date.parse(to) - Date.parse(from)) / 86400000)).toBe(6)
   })
 
+  it('shows no evidence line when the ledger has nothing for the source', () => {
+    app(<SourceQualityList rows={rows} drill={{ days: 30 }} />, [{ channel: 'tiktok', eligible: 5, verified: 5, inferred: 0, unattributed: 0, percent: 100 }])
+    fireEvent.click(within(screen.getByTestId('source-quality-row')).getAllByRole('button')[0])
+    expect(screen.queryByTestId('source-evidence')).toBeNull()
+  })
+
   it('is plain without drill: no open target and no chain', () => {
-    render(<MemoryRouter><SourceQualityList rows={rows} /></MemoryRouter>)
+    app(<SourceQualityList rows={rows} />)
     expect(screen.queryByTestId('source-open-leads')).toBeNull()
     expect(within(screen.getByTestId('source-quality-row')).queryAllByRole('button')).toHaveLength(0)
   })

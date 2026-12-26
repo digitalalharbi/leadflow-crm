@@ -154,7 +154,7 @@ export function SourceQualityList({ rows, drill }: { rows: SourceRow[]; drill?: 
         const reasons = (r.lost_reasons ?? []).map((x) => `${x.label ?? t(`marketingSales.reason.${x.key}`, { defaultValue: x.key })} ${fmt(x.count)}`).join(' · ')
 
         const family = r.family && r.family !== 'unknown' ? r.family : null
-        const href = drill ? sourceLeadsHref(r.values, r.source) : null
+        const href = drill ? sourceLeadsHref(r.values, r.source, drill?.days) : null
         const expanded = drill && family !== null && open === r.source
 
         return (

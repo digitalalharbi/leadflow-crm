@@ -3204,7 +3204,7 @@ export default {
     saved: 'حُفظت قواعد العميل.',
   },
   agents: {
-    name: { campaign: 'وكيل الحملات', analyst: 'المحلل', creative: 'وكيل الإبداع', leads: 'وكيل العملاء', reports: 'وكيل التقارير', orchestrator: 'المنسّق' },
+    name: { campaign: 'وكيل الحملات', analyst: 'المحلل', creative: 'وكيل الإبداع', leads: 'وكيل العملاء', reports: 'وكيل التقارير', orchestrator: 'المنسّق', sales: 'وكيل المبيعات', follow_up: 'وكيل المتابعة' },
     role: { orchestrator: 'يوجّه سؤالك', campaign: 'الصرف والنتائج', analyst: 'يكشف التغيير', creative: 'إعلانات تنجح', leads: 'من نتصل به الآن', reports: 'تقارير جاهزة' },
     custom: {
       title: 'وكلائي', hint: 'اكتب وكيلًا يراقب لك. حدّ أعلى {{max}} وكلاء، و{{runs}} تشغيلات باليوم لكل وكيل.',
@@ -3377,7 +3377,7 @@ export default {
     tab: 'خلاصة اليوم', risk: 'مين ممكن نخسره', today: 'ابدأ بهذي اليوم',
     rulesNote: 'من قواعد المساحة على بياناتك مباشرة، بدون نموذج ذكاء اصطناعي. كل رقم هو عدد القائمة اللي يفتحها.',
     riskClear: 'ما فيه عميل معرّض للفقدان الحين.', todayClear: 'يومك فاضي، ما فيه شي مستحق.',
-    metric: { hot_unassigned: 'عملاء حارّين بلا مندوب', no_reply_48h: 'ما ردّوا بعد يومين', overdue: 'متابعات فاتت', reply_waiting: 'كتبوا وينتظرون ردًا', stalled: 'واقفين بلا حركة' },
+    metric: { hot_unassigned: 'عملاء حارّين بلا مندوب', no_reply_48h: 'ما ردّوا بعد يومين', overdue: 'متابعات فاتت', reply_waiting: 'كتبوا وينتظرون ردًا', stalled: 'واقفين بلا حركة', lead_quality: 'جودة العملاء' },
     role: { manager: 'المدير', sales: 'المندوب' },
     idle: 'من {{count}} يوم',
     file: 'اقترح إجراء', alreadyFiled: 'اقتُرح', filed: 'انرفع الاقتراح، ينتظر اعتماد شخص.',

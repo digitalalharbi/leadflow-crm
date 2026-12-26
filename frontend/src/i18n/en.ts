@@ -1506,7 +1506,7 @@ export default {
         checkpoint: 'Reached here',
         peopleHint: 'The source\'s people before and after',
         resume: 'Resume where it stopped',
-        status: { queued: 'Waiting', running: 'Running', done: 'Done', failed: 'Stopped', stalled: 'Stalled' },
+        status: { queued: 'Waiting', running: 'Running', done: 'Done', failed: 'Stopped', stalled: 'Stalled', lead_quality: 'Lead quality' },
         kind: { fetched: 'Read', created: 'New', skipped: 'Had', failed: 'Failed' },
         why: {
           token_refused: 'The platform refused the token; reconnect',
@@ -2968,7 +2968,7 @@ export default {
     saved: 'Client rules saved.',
   },
   agents: {
-    name: { campaign: 'Campaign agent', analyst: 'Analyst', creative: 'Creative agent', leads: 'Leads agent', reports: 'Reports agent', orchestrator: 'Orchestrator' },
+    name: { campaign: 'Campaign agent', analyst: 'Analyst', creative: 'Creative agent', leads: 'Leads agent', reports: 'Reports agent', orchestrator: 'Orchestrator', sales: 'Sales agent', follow_up: 'Follow-up agent' },
     role: { orchestrator: 'Routes your question', campaign: 'Spend and results', analyst: 'Finds what changed', creative: 'Ads that work', leads: 'Who to call next', reports: 'Ready reports' },
     custom: {
       title: 'My agents', hint: 'Write an agent that watches for you. Up to {{max}} agents, {{runs}} runs a day each.',
@@ -3139,7 +3139,7 @@ export default {
     tab: 'Today', risk: 'Who we may lose', today: 'Start with these today',
     rulesNote: 'From the workspace rules over your own data, no AI model. Each number is the length of the list it opens.',
     riskClear: 'Nobody is at risk right now.', todayClear: 'Your day is clear, nothing is due.',
-    metric: { hot_unassigned: 'Hot leads with no owner', no_reply_48h: 'No answer after two days', overdue: 'Follow-ups missed', reply_waiting: 'Wrote and are waiting for a reply', stalled: 'Stuck with no movement' },
+    metric: { hot_unassigned: 'Hot leads with no owner', no_reply_48h: 'No answer after two days', overdue: 'Follow-ups missed', reply_waiting: 'Wrote and are waiting for a reply', stalled: 'Stuck with no movement', lead_quality: 'Lead quality' },
     role: { manager: 'Manager', sales: 'Sales rep' },
     idle: '{{count}} days idle',
     file: 'Propose an action', alreadyFiled: 'Proposed', filed: 'Proposal filed, it waits for a person to approve.',

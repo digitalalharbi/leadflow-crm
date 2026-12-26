@@ -50,6 +50,24 @@ class TemplateRenderer
         ];
     }
 
+    /**
+     * The last mile: whatever is still braced in a text that is about to leave is removed, whoever wrote it and
+     * whichever path carried it (a rule, a sequence, an inbox reply, a rep's edit). `render` already does this for
+     * saved messages; the senders call this on the final text so no path can reach a customer with `{{...}}` in it.
+     */
+    public static function scrub(string $text): string
+    {
+        if (! str_contains($text, '{{')) {
+            return $text;
+        }
+
+        $clean = preg_replace('/\{\{[^}\n]*\}\}?|\{\{/u', '', $text) ?? $text;
+        $clean = preg_replace('/[ \t]+/u', ' ', $clean) ?? $clean;
+        $clean = preg_replace('/\s+([،,.؟!])/u', '$1', $clean) ?? $clean;
+
+        return trim($clean);
+    }
+
     /** The next booked visit, in words a customer reads at a glance; null when there is none, never a guess. */
     private function appointmentTime(Lead $lead): ?string
     {

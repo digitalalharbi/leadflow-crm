@@ -5,6 +5,7 @@ import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardBody, CompactList, CompactRow, MetricStrip } from '@/components/ui'
 import { AreaTrend, ComparisonCard, Donut, KpiCard, RankBars, RingProgress, type StatusKey } from '@/components/visual'
+import { FunnelDefinitions } from './FunnelDefinitions'
 import { FunnelBoard, RankedRingBoard, TrendsBoard, type RankedMetric, type RankedRow } from '@/components/boards'
 import { platformColor } from '@/components/charts'
 import { OTHER, SERIES } from '@/components/charts/palette'
@@ -107,8 +108,8 @@ export function FunnelSection({ ctx }: { ctx: Ctx }) {
 
   return (
     <Card data-testid="shared-funnel"><CardBody>
-      <h2 className="t-card-title mb-3">{t('revenue.funnel')}</h2>
-      <FunnelBoard stages={(data.funnel ?? []).map((s) => ({ key: s.key, label: t(`revenue.step.${s.key}`, { defaultValue: t(`status.${s.key}`) }), count: s.count, cost: s.cost != null ? money(s.cost) : null }))} />
+      <h2 className="t-card-title mb-3 flex items-center gap-1.5">{t('revenue.funnel')}<FunnelDefinitions steps={data.funnel ?? []} /></h2>
+      <FunnelBoard stages={(data.funnel ?? []).map((s) => ({ key: s.key, href: s.href, label: t(`revenue.step.${s.key}`, { defaultValue: t(`status.${s.key}`) }), count: s.count, cost: s.cost != null ? money(s.cost) : null }))} />
     </CardBody></Card>
   )
 }

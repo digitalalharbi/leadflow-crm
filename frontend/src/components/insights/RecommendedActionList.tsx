@@ -1,27 +1,36 @@
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Gauge, Play, ShieldAlert, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { CompactList, CompactRow } from '@/components/ui'
-import { ChangePill, Hint } from '@/components/boards'
+import { DecisionCard, type ImpactStatus } from '@/components/ui'
+import { Hint, OptionChips } from '@/components/boards'
 import { useApiError } from '@/hooks/useApiError'
 import { isExternal } from '@/lib/permissions'
 import { useAuth } from '@/stores/auth'
-import { fetchRecommendedActions, NEXT_STEP, stepRecommendedAction, type ActionStep, type RecommendedAction } from '@/features/recommendedActions'
+import { fetchRecommendedActions, NEXT_STEP, SCOPE_KINDS, stepRecommendedAction, type ActionStep, type RecommendedAction } from '@/features/recommendedActions'
 import { formatNumber } from '@/lib/format'
 
-const STEP_ICON = { approve: Check, execute: Play, measure: Gauge, dismiss: X } as const
+/** Where an action stands on the question "did it work": not run, nothing to measure with, or the measured direction. */
+function impactStatus(a: RecommendedAction): ImpactStatus {
+  if (a.metric === null) return 'unknown'
+  if (a.after === null) return 'pending'
+  if (a.improved === true) return 'improved'
+  if (a.improved === false) return 'worse'
+  return a.baseline === a.after ? 'unchanged' : 'unknown'
+}
 
 /**
- * What to do about a signal: why, which action, who should do it, and what it changed. One row each, the next step
- * as the one button, the figure as before -> after on the metric the action is meant to move. The server decides who
- * may approve (a sensitive action waits for an admin or a manager); a refusal is shown, never hidden. Nothing here
- * sends, spends, grants or deletes.
+ * What to do about a signal, one decision card each: why, which action, who should do it, and what it changed on the
+ * metric it was meant to move (before -> after, over the source, campaign or ad it was about). The scope is chosen with
+ * chips, never a list. The server decides who may approve (a sensitive action waits for an admin or a manager); a
+ * refusal is shown, never hidden. Nothing here sends, spends, grants or deletes.
  */
 export function RecommendedActionList() {
   const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
   const translateError = useApiError()
   const user = useAuth((s) => s.user)
+  const [scope, setScope] = useState('')
   // The server answers only somebody who sees every lead and works here: a rep, a client or a broker does not ask.
   const allowed = user?.role !== 'sales' && !isExternal(user)
   const q = useQuery({ queryKey: ['recommended-actions'], queryFn: fetchRecommendedActions, enabled: allowed })
@@ -34,53 +43,61 @@ export function RecommendedActionList() {
     },
   })
 
-  const items = (q.data?.actions ?? []).filter((a) => a.status !== 'dismissed')
+  const open = (q.data?.actions ?? []).filter((a) => a.status !== 'dismissed')
+  // Only the scopes that exist in the list are offered, so no chip leads to an empty list.
+  const present = SCOPE_KINDS.filter((k) => open.some((a) => a.scope_kind === k))
+  const items = scope ? open.filter((a) => a.scope_kind === scope) : open
 
-  if (items.length === 0) return null
+  if (open.length === 0) return null
 
   const num = (v: number) => formatNumber(v, i18n.language)
-  const figure = (a: RecommendedAction) => (a.baseline === null ? '—' : a.after === null ? num(a.baseline) : `${num(a.baseline)} › ${num(a.after)}`)
+  const figure = (v: number | null) => (v === null ? null : num(v))
 
   return (
-    <div className="space-y-1" data-testid="recommended-actions">
-      <p className="flex items-center gap-1 text-[0.8125rem] font-semibold text-[var(--color-ink-muted)]">
-        {t('recommended.title')}<Hint text={t('recommended.hint')} />
-      </p>
-      <CompactList>
+    <div className="space-y-2" data-testid="recommended-actions">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="flex items-center gap-1 text-[0.8125rem] font-semibold text-[var(--color-ink-muted)]">
+          {t('recommended.title')}<Hint text={t('recommended.hint')} />
+        </p>
+        {present.length > 0 && (
+          <OptionChips
+            label={t('recommended.scope.label')}
+            testId="recommended-scope"
+            value={scope}
+            onChange={(k) => setScope(k === scope ? '' : k)}
+            options={[{ key: '', label: t('recommended.scope.all') }, ...present.map((k) => ({ key: k, label: t(`recommended.scope.${k}`) }))]}
+          />
+        )}
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2">
         {items.map((a) => {
           const next = NEXT_STEP[a.status]
-          const Icon = next ? STEP_ICON[next] : Check
-          const delta = a.baseline !== null && a.after !== null && a.baseline > 0 ? ((a.after - a.baseline) / a.baseline) * 100 : null
+          const subject = a.scope_kind && a.scope_ref ? `${t(`recommended.scope.${a.scope_kind}`)}: ${a.scope_ref}` : null
 
           return (
-            <CompactRow
+            <DecisionCard
               key={a.id}
               testId={`recommended-${a.id}`}
-              icon={a.sensitive ? ShieldAlert : undefined}
-              mark={t(`recommended.status.${a.status}`)}
-              tone={a.status === 'executed' ? 'good' : a.sensitive ? 'warn' : 'neutral'}
+              compact
               title={t(`recommended.action.${a.action}`, { defaultValue: a.action })}
-              subtitle={`${a.reason}${a.owner_role ? ` · ${t(`roles.${a.owner_role}`, { defaultValue: a.owner_role })}` : ''}`}
-              figure={figure(a)}
-              action={(
-                <span className="inline-flex items-center gap-1.5">
-                  {a.after !== null && <ChangePill change={delta} invert />}
-                  {next && (
-                    <button type="button" className="pressable inline-flex items-center gap-1 text-[0.8125rem] font-semibold text-[var(--brand)]" disabled={step.isPending} data-testid={`recommended-${next}-${a.id}`} onClick={() => step.mutate({ id: a.id, kind: next })}>
-                      <Icon className="size-4" aria-hidden />{t(`recommended.step.${next}`)}
-                    </button>
-                  )}
+              severity={a.sensitive ? 'high' : undefined}
+              what={(
+                <span className="flex min-w-0 items-start gap-2">
+                  <span className="min-w-0 flex-1">{a.reason}{subject && <span className="block truncate text-[0.8125rem] text-[var(--color-ink-muted)]" title={subject}>{subject}</span>}</span>
                   {a.status === 'proposed' && (
-                    <button type="button" className="pressable inline-flex items-center text-[var(--color-ink-muted)]" aria-label={t('recommended.step.dismiss')} title={t('recommended.step.dismiss')} data-testid={`recommended-dismiss-${a.id}`} onClick={() => step.mutate({ id: a.id, kind: 'dismiss' })}>
+                    <button type="button" className="pressable inline-flex shrink-0 items-center text-[var(--color-ink-muted)]" aria-label={t('recommended.step.dismiss')} title={t('recommended.step.dismiss')} data-testid={`recommended-dismiss-${a.id}`} onClick={() => step.mutate({ id: a.id, kind: 'dismiss' })}>
                       <X className="size-4" aria-hidden />
                     </button>
                   )}
                 </span>
               )}
+              owner={a.owner_role ? t(`roles.${a.owner_role}`, { defaultValue: a.owner_role }) : null}
+              action={next ? { label: t(`recommended.step.${next}`), onRun: () => step.mutate({ id: a.id, kind: next }), disabled: step.isPending } : undefined}
+              impact={{ before: figure(a.baseline), after: figure(a.after), status: impactStatus(a) }}
             />
           )
         })}
-      </CompactList>
+      </div>
       {step.isError && <p role="alert" className="text-[0.8125rem] text-[var(--color-danger)]" data-testid="recommended-error">{translateError(step.error)}</p>}
     </div>
   )

@@ -35,7 +35,7 @@ class RecommendedActionController extends Controller
         return [
             'id' => $a->uuid, 'signal_kind' => $a->signal_kind, 'signal_ref' => $a->signal_ref, 'reason' => $a->reason, 'action' => $a->action,
             'sensitive' => $a->sensitive, 'owner_role' => $a->owner_role, 'owner_user_id' => $a->owner_user_id, 'project_id' => $a->project_id, 'scope_kind' => $a->scope_kind, 'scope_ref' => $a->scope_ref, 'status' => $a->status, 'metric' => $a->metric,
-            'baseline' => $a->baseline, 'after' => $a->after, 'measured_at' => $a->measured_at?->toIso8601String(), 'created_at' => $a->created_at?->toIso8601String(),
+            'baseline' => $a->baseline, 'after' => $a->after, 'improved' => RecommendedActions::improved($a), 'measured_at' => $a->measured_at?->toIso8601String(), 'created_at' => $a->created_at?->toIso8601String(),
         ];
     }
 

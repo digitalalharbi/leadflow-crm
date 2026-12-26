@@ -134,6 +134,16 @@ final class RecommendedActions
         return ['baseline' => $a->baseline, 'after' => $after, 'delta' => $delta, 'improved' => $delta === null || ! in_array($a->metric, self::LOWER_IS_BETTER, true) ? null : $delta < 0];
     }
 
+    /** Did the figure move the right way? null when it was not measured, or the metric has no stated "better" direction. */
+    public static function improved(RecommendedAction $a): ?bool
+    {
+        if ($a->baseline === null || $a->after === null || $a->metric === null || ! in_array($a->metric, self::LOWER_IS_BETTER, true) || $a->after === $a->baseline) {
+            return null;
+        }
+
+        return $a->after < $a->baseline;
+    }
+
     /** The metric over the workspace's leads, or over one project's when the action is about a project (the tenant scope applies either way). */
     private function count(string $metric, ?int $projectId = null, ?string $scopeKind = null, ?string $scopeRef = null): int
     {

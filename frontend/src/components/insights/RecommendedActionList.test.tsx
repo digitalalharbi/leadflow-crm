@@ -4,13 +4,13 @@ import i18n from '@/i18n'
 import { renderWithProviders } from '@/test/utils'
 
 const step = vi.fn((id: string, kind: string) => Promise.resolve({ action: { id, kind } }))
-const base = { signal_kind: 'anomaly', signal_ref: null, reason: 'ارتفع المتأخر', owner_role: 'sales_manager', owner_user_id: null, metric: 'unassigned', measured_at: null, created_at: null }
+const base = { signal_kind: 'anomaly', signal_ref: null, reason: 'ارتفع المتأخر', owner_role: 'sales_manager', owner_user_id: null, metric: 'unassigned', scope_kind: null, scope_ref: null, improved: null, measured_at: null, created_at: null }
 
 vi.mock('@/features/recommendedActions', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/recommendedActions')>()),
   fetchRecommendedActions: () => Promise.resolve({ actions: [
     { ...base, id: 'p', action: 'assign_leads', sensitive: false, status: 'proposed', baseline: null, after: null },
-    { ...base, id: 'e', action: 'follow_up', sensitive: false, status: 'executed', baseline: 10, after: 4 },
+    { ...base, id: 'e', action: 'follow_up', sensitive: false, status: 'executed', baseline: 10, after: 4, improved: true, scope_kind: 'campaign', scope_ref: 'c-9' },
     { ...base, id: 'd', action: 'pause_campaign', sensitive: true, status: 'dismissed', baseline: null, after: null },
   ] }),
   stepRecommendedAction: (id: string, kind: string) => step(id, kind),
@@ -28,10 +28,23 @@ describe('RecommendedActionList', () => {
     expect(screen.getByTestId('recommended-p')).toHaveTextContent('—')
     expect(screen.getByTestId('recommended-e')).toHaveTextContent('10')
     expect(screen.getByTestId('recommended-e')).toHaveTextContent('4')
-    expect(screen.getByTestId('recommended-measure-e')).toBeInTheDocument()
+    expect(screen.getByTestId('recommended-e-action')).toBeInTheDocument()
+    expect(screen.getByTestId('recommended-e-impact')).toHaveAttribute('data-status', 'improved')
+    expect(screen.getByTestId('recommended-p-impact')).toHaveAttribute('data-status', 'pending')
 
-    fireEvent.click(screen.getByTestId('recommended-approve-p'))
+    fireEvent.click(screen.getByTestId('recommended-p-action'))
     await waitFor(() => expect(step).toHaveBeenCalledWith('p', 'approve'))
+  })
+
+  it('filters by what the action was measured over with chips, offering only scopes that exist', async () => {
+    renderWithProviders(<RecommendedActionList />)
+    await screen.findByTestId('recommended-p')
+    expect(screen.queryByTestId('recommended-scope-source')).toBeNull()
+    fireEvent.click(screen.getByTestId('recommended-scope-campaign'))
+    expect(screen.queryByTestId('recommended-p')).toBeNull()
+    expect(screen.getByTestId('recommended-e')).toHaveTextContent('c-9')
+    fireEvent.click(screen.getByTestId('recommended-scope-default'))
+    expect(screen.getByTestId('recommended-p')).toBeInTheDocument()
   })
 
   it('refreshes the campaign advice after a step, so the marketing list never shows a decision that was already made', async () => {
@@ -39,7 +52,7 @@ describe('RecommendedActionList', () => {
     const spy = vi.spyOn(queryClient, 'invalidateQueries')
     await screen.findByTestId('recommended-p')
 
-    fireEvent.click(screen.getByTestId('recommended-approve-p'))
+    fireEvent.click(screen.getByTestId('recommended-p-action'))
     await waitFor(() => expect(spy).toHaveBeenCalledWith({ queryKey: ['campaign-advice'] }))
     expect(spy).toHaveBeenCalledWith({ queryKey: ['recommended-actions'] })
   })

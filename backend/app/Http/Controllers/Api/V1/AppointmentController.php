@@ -333,9 +333,11 @@ class AppointmentController extends Controller
         $data = $request->validate([
             'outcome' => ['required', Rule::in(Appointment::OUTCOMES)],
             'note' => ['nullable', 'string', 'max:2000'],
+            // A visit that ends in a loss says why, like every other way of losing a lead.
+            'lost_reason_id' => ['required_if:outcome,lost', 'nullable', 'uuid'],
         ]);
 
-        $appointment = $this->visits->outcome($appointment, $data['outcome'], $request->user(), $data['note'] ?? null);
+        $appointment = $this->visits->outcome($appointment, $data['outcome'], $request->user(), $data['note'] ?? null, $data['lost_reason_id'] ?? null);
 
         return ApiResponse::success(['appointment' => new AppointmentResource($appointment->load('lead', 'assignee', 'project', 'property'))]);
     }

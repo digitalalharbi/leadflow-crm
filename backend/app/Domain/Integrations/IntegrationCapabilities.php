@@ -125,4 +125,32 @@ class IntegrationCapabilities
 
         return $out;
     }
+
+    /**
+     * One honest word per platform, read from the matrix: AWAITING_CREDENTIALS while the console lacks the platform's app
+     * keys (nothing here can connect to it), VERIFIED only when every capability it offers is proven, else
+     * IMPLEMENTED_NOT_VERIFIED. Never LIVE_VERIFIED: that needs a real round trip seen in the product.
+     *
+     * @param  array<string, array<string, array{status: ?string, reason?: string}>>|null  $matrix
+     * @return array<string, array{status: string, awaiting: list<string>}> platform => status, and which capabilities wait on keys
+     */
+    public function summary(?array $matrix = null): array
+    {
+        $out = [];
+
+        foreach ($matrix ?? $this->matrix() as $platform => $cells) {
+            $offered = array_filter($cells, fn ($c) => $c['status'] !== null);
+            $awaiting = array_keys(array_filter($offered, fn ($c) => $c['status'] === self::AWAITING));
+            $statuses = array_column($offered, 'status');
+
+            $out[$platform] = [
+                'status' => $awaiting !== [] ? self::AWAITING
+                    : (in_array(self::BLOCKED, $statuses, true) ? self::BLOCKED
+                    : ($statuses !== [] && count(array_unique($statuses)) === 1 && $statuses[0] === self::VERIFIED ? self::VERIFIED : self::IMPLEMENTED)),
+                'awaiting' => $awaiting,
+            ];
+        }
+
+        return $out;
+    }
 }

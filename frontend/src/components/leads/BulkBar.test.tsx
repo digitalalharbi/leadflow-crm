@@ -9,6 +9,7 @@ vi.mock('@/features/leads', () => ({
   bulkLeads: vi.fn(),
   bulkLeadsByFilter: vi.fn(),
   fetchBulkOperation: vi.fn(),
+  previewBulk: vi.fn().mockResolvedValue({ requested: 2, would_change: 1, would_skip: { unchanged: 1 } }),
   fetchLostReasons: vi.fn().mockResolvedValue([{ id: 'r-1', label: 'الميزانية', is_active: true }]),
 }))
 
@@ -23,6 +24,17 @@ const { bulkDecideQualification } = await import('@/features/qualification')
 const done = { action: 'status', requested: 2, done: 2, done_ids: ['a', 'b'], skipped: [] }
 
 describe('BulkBar', () => {
+  it('says how many leads would change before the press, and applies nothing for that', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<BulkBar ids={['a', 'b']} people={[]} canAssign canDelete onClear={vi.fn()} />)
+
+    await user.click(screen.getByTestId('bulk-status'))
+    await user.click(screen.getByTestId('bulk-stage-contacted'))
+
+    expect(await screen.findByTestId('bulk-preview')).toHaveTextContent('1')
+    expect(bulkLeads).not.toHaveBeenCalled()
+  })
+
   beforeEach(async () => {
     await i18n.changeLanguage('ar')
     vi.mocked(bulkLeads).mockReset()

@@ -131,7 +131,7 @@ class WhatsappSender
             'message_type' => $templateName ? 'template' : 'text',
             'template_name' => $templateName,
             'message_template_id' => $templateId,
-            'body' => $body,
+            'body' => TemplateRenderer::scrub($body),
         ], SendSpec::text(), $actor, $deferred, $idempotencyKey);
     }
 
@@ -148,7 +148,7 @@ class WhatsappSender
      */
     public function sendSaved(Lead $lead, MessageTemplate $template, ?User $actor = null, ?string $bodyOverride = null, bool $deferred = false, ?string $idempotencyKey = null): LeadMessage
     {
-        $body = $bodyOverride ?? $this->renderer->render($template->body, $lead, $actor);
+        $body = TemplateRenderer::scrub($bodyOverride ?? $this->renderer->render($template->body, $lead, $actor));
 
         if (trim($body) === '') {
             throw new RuntimeException('The message is empty.');
@@ -319,7 +319,7 @@ class WhatsappSender
 
         // What the rep edited goes as text; a saved message left as it is can still start a conversation as its template.
         $saved = $template !== null && $body === null;
-        $text = $saved ? $this->renderer->render($template->body, $lead, $actor) : (string) $body;
+        $text = TemplateRenderer::scrub($saved ? $this->renderer->render($template->body, $lead, $actor) : (string) $body);
 
         if (trim($text) === '') {
             throw new RuntimeException('The message is empty.');

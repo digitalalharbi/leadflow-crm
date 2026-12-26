@@ -3,11 +3,12 @@ import { useState } from 'react'
 import { Hint } from '@/components/boards/Hint'
 import { FilterChips } from '@/components/boards/FilterChips'
 import {
-  Archive, ArrowDown, Check, CircleDashed, Database, FileText, Globe, Layers, Minus, ServerCog, ShieldCheck, Siren, X, Zap,
+  Archive, ArrowDown, Check, ChevronDown, CircleDashed, Database, FileText, Globe, Layers, Minus, ServerCog, ShieldCheck, Siren, X, Zap,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/stores/auth'
+import { useIsPhone } from '@/hooks/useIsPhone'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { formatRelative } from '@/lib/format'
@@ -61,6 +62,7 @@ export function ReadinessPage() {
   const { t } = useTranslation()
   const isSuperAdmin = useAuth((s) => s.isSuperAdmin)
   const [word, setWord] = useState('')
+  const phone = useIsPhone()
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['readiness', isSuperAdmin],
@@ -95,11 +97,19 @@ export function ReadinessPage() {
               .filter((option) => !option.label.endsWith('· 0'))}
           />
 
-          <BoardGrid fill min="22rem" testId="readiness-items">
-            {data.items.filter((item) => !word || readinessWord(item.state, item.blocker) === word).map((item) => (
-              <ItemCard key={item.key} item={item} />
-            ))}
-          </BoardGrid>
+          {phone ? (
+            <div className="overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-raised)]" data-testid="readiness-items">
+              {data.items.filter((item) => !word || readinessWord(item.state, item.blocker) === word).map((item) => (
+                <ItemCard key={item.key} item={item} />
+              ))}
+            </div>
+          ) : (
+            <BoardGrid fill min="22rem" testId="readiness-items">
+              {data.items.filter((item) => !word || readinessWord(item.state, item.blocker) === word).map((item) => (
+                <ItemCard key={item.key} item={item} />
+              ))}
+            </BoardGrid>
+          )}
 
           {/*
             What the platform itself stands on. Apart from the integrations above:
@@ -108,11 +118,19 @@ export function ReadinessPage() {
           */}
           <section className="mt-6" data-testid="infrastructure">
             <h2 className="mb-2 flex items-center gap-1.5 text-[1rem] font-semibold">{t('readiness.infra.title')}<Hint text={t('readiness.infra.hint')} /></h2>
-            <BoardGrid fill min="20rem" testId="infra-cards">
-              {(data.infrastructure ?? []).map((item) => (
-                <InfraRow key={item.key} item={item} />
-              ))}
-            </BoardGrid>
+            {phone ? (
+              <div className="overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-raised)]" data-testid="infra-cards">
+                {(data.infrastructure ?? []).map((item) => (
+                  <InfraRow key={item.key} item={item} />
+                ))}
+              </div>
+            ) : (
+              <BoardGrid fill min="20rem" testId="infra-cards">
+                {(data.infrastructure ?? []).map((item) => (
+                  <InfraRow key={item.key} item={item} />
+                ))}
+              </BoardGrid>
+            )}
           </section>
         </>
       )}
@@ -172,6 +190,7 @@ function DeploymentBanner({ deployment }: { deployment: ReadinessReport['deploym
  */
 function ReadinessHero({ report }: { report: ReadinessReport }) {
   const { t } = useTranslation()
+  const phone = useIsPhone()
 
   const total = report.items.length + report.infrastructure.length
   // Proven means seen working in production — the two rungs a deployment earns.
@@ -181,7 +200,7 @@ function ReadinessHero({ report }: { report: ReadinessReport }) {
 
   return (
     <Card className="mb-3" data-testid="readiness-summary">
-      <div className="grid gap-5 p-5 lg:grid-cols-12 lg:items-center">
+      <div className="grid gap-3 p-3 lg:grid-cols-12 lg:items-center lg:gap-5 lg:p-5">
         <div className="flex items-center gap-4 lg:col-span-3">
           <RingProgress value={percent} size={104} thickness={10} tone={percent === 100 ? 'good' : 'warn'} label={t('readiness.hero.proven')} testId="readiness-ring">
             <span className="text-[1.5rem] font-extrabold tabular-nums" dir="ltr">{percent}%</span>
@@ -200,7 +219,7 @@ function ReadinessHero({ report }: { report: ReadinessReport }) {
           />
         </div>
 
-        <div className="lg:col-span-5" data-testid="readiness-blocking">
+        {!phone && <div className="lg:col-span-5" data-testid="readiness-blocking">
           <p className="mb-2 text-[0.9375rem] font-semibold">{t('readiness.hero.blocking')}</p>
           {blocking.length === 0 ? (
             <p className="t-caption">{t('readiness.hero.nothingBlocking')}</p>
@@ -227,7 +246,7 @@ function ReadinessHero({ report }: { report: ReadinessReport }) {
               ))}
             </ul>
           )}
-        </div>
+        </div>}
       </div>
     </Card>
   )
@@ -246,7 +265,7 @@ function ProvidersStrip({ providers }: { providers: Array<{ provider: string; st
   return (
     <Card className="mb-3" data-testid="readiness-providers">
       <CardHeader title={t('readiness.providersTitle')} />
-      <div className="grid grid-cols-1 gap-2 p-4 pt-0 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 p-3 pt-0 min-[420px]:grid-cols-2 lg:grid-cols-3 lg:p-4 lg:pt-0">
         {providers.map((p) => (
           <div key={p.provider} className="flex min-w-0 items-center gap-2 rounded-[var(--radius-lg)] border border-[var(--color-line)] p-2" data-testid={`provider-${p.provider}`} data-status={p.status}>
             <ProviderMark provider={p.provider} size="sm" />
@@ -292,6 +311,7 @@ function ItemCard({ item }: { item: ReadinessItem }) {
   const queryClient = useQueryClient()
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
+  const phone = useIsPhone()
 
   const run = useMutation({
     mutationFn: () => commission(item.key),
@@ -307,43 +327,8 @@ function ItemCard({ item }: { item: ReadinessItem }) {
   const word = readinessWord(item.state, item.blocker)
   const proven = shareOf((item.checks ?? []).filter((check) => check.ok).length, (item.checks ?? []).length)
 
-  return (
-    <div id={`readiness-${item.key}`} className="flex min-w-0 scroll-mt-24 [&>*]:w-full">
-      <BoardCard
-        testId={`readiness-${item.key}`}
-        attrs={{ 'data-word': word }}
-        tone={WORD_CARD_TONE[word]}
-        title={t(`readiness.item.${item.key}`)}
-        share={proven}
-        mark={<StatusMark tone={WORD_CARD_TONE[word]} label={t(`readiness.word.${word}`)} />}
-        badge={
-          <span className="flex flex-wrap items-center justify-end gap-1.5">
-            <Badge tone={WORD_TONE[word]} testId={`readiness-${item.key}-word`}>{t(`readiness.word.${word}`)}</Badge>
-            <Badge tone={STATE_TONE[item.state]} testId={`readiness-${item.key}-status`}>{t(`integrationState.${item.state}`)}</Badge>
-          </span>
-        }
-        what={item.blocker ? t(`readiness.blocker.${item.blocker}`, { defaultValue: item.blocker }) : t('readiness.nothingWaiting')}
-        decision={item.commissionable ? t('readiness.hero.yourMove') : t('readiness.hero.theirMove')}
-        foot={
-          item.commissionable ? (
-            <Button
-              size="sm"
-              variant={item.status === 'live_verified' ? 'outline' : 'primary'}
-              icon={<ShieldCheck className="size-4" />}
-              loading={run.isPending}
-              onClick={() => run.mutate()}
-              data-testid={`commission-${item.key}`}
-            >
-              {last ? t('readiness.recheck') : t('readiness.commission')}
-            </Button>
-          ) : (
-            <span className="t-caption flex items-center gap-1.5 text-[var(--color-ink-muted)]">
-              <CircleDashed className="size-3.5" aria-hidden />
-              {t('readiness.noCommissioning')}
-            </span>
-          )
-        }
-      >
+  const body = (
+    <>
         <EvidenceList evidence={item.evidence ?? []} testId={`readiness-${item.key}-evidence`} />
 
     {(item.checks ?? []).length > 0 && (
@@ -408,7 +393,83 @@ function ItemCard({ item }: { item: ReadinessItem }) {
         </ul>
       </div>
     )}
+    </>
+  )
+  const commissionButton = item.commissionable ? (
+    <Button
+      size="sm"
+      variant={item.status === 'live_verified' ? 'outline' : 'primary'}
+      icon={<ShieldCheck className="size-4" />}
+      loading={run.isPending}
+      onClick={() => run.mutate()}
+      data-testid={`commission-${item.key}`}
+    >
+      {last ? t('readiness.recheck') : t('readiness.commission')}
+    </Button>
+  ) : null
 
+  // On a phone each row is one line (mark, name, what it waits for, the word) and opens to its evidence; the card stays on larger screens.
+  if (phone) {
+    const waiting = item.blocker ? t(`readiness.blocker.${item.blocker}`, { defaultValue: item.blocker }) : t('readiness.nothingWaiting')
+
+    return (
+      <details id={`readiness-${item.key}`} data-testid={`readiness-${item.key}`} data-word={word} className="group min-w-0 scroll-mt-24 border-b border-[var(--color-border)] last:border-b-0">
+        <summary className="flex min-h-[var(--row-h)] cursor-pointer list-none items-center gap-2 px-3 py-1.5">
+          <StatusMark tone={WORD_CARD_TONE[word]} label={t(`readiness.word.${word}`)} />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[0.9375rem] font-semibold" title={t(`readiness.item.${item.key}`)}>{t(`readiness.item.${item.key}`)}</span>
+            <span className="block truncate text-[0.8125rem] text-[var(--color-ink-muted)]" title={waiting}>{waiting}</span>
+          </span>
+          <Badge tone={WORD_TONE[word]} testId={`readiness-${item.key}-word`}>{t(`readiness.word.${word}`)}</Badge>
+          <ChevronDown className="size-4 shrink-0 text-[var(--color-ink-subtle)] transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+        <div className="min-w-0 space-y-3 px-3 pb-3">
+          <p className="t-caption">{item.commissionable ? t('readiness.hero.yourMove') : t('readiness.hero.theirMove')}</p>
+          {body}
+          {commissionButton}
+        </div>
+      </details>
+    )
+  }
+
+  return (
+    <div id={`readiness-${item.key}`} className="flex min-w-0 scroll-mt-24 [&>*]:w-full">
+      <BoardCard
+        testId={`readiness-${item.key}`}
+        attrs={{ 'data-word': word }}
+        tone={WORD_CARD_TONE[word]}
+        title={t(`readiness.item.${item.key}`)}
+        share={proven}
+        mark={<StatusMark tone={WORD_CARD_TONE[word]} label={t(`readiness.word.${word}`)} />}
+        badge={
+          <span className="flex flex-wrap items-center justify-end gap-1.5">
+            <Badge tone={WORD_TONE[word]} testId={`readiness-${item.key}-word`}>{t(`readiness.word.${word}`)}</Badge>
+            <Badge tone={STATE_TONE[item.state]} testId={`readiness-${item.key}-status`}>{t(`integrationState.${item.state}`)}</Badge>
+          </span>
+        }
+        what={item.blocker ? t(`readiness.blocker.${item.blocker}`, { defaultValue: item.blocker }) : t('readiness.nothingWaiting')}
+        decision={item.commissionable ? t('readiness.hero.yourMove') : t('readiness.hero.theirMove')}
+        foot={
+          item.commissionable ? (
+            <Button
+              size="sm"
+              variant={item.status === 'live_verified' ? 'outline' : 'primary'}
+              icon={<ShieldCheck className="size-4" />}
+              loading={run.isPending}
+              onClick={() => run.mutate()}
+              data-testid={`commission-${item.key}`}
+            >
+              {last ? t('readiness.recheck') : t('readiness.commission')}
+            </Button>
+          ) : (
+            <span className="t-caption flex items-center gap-1.5 text-[var(--color-ink-muted)]">
+              <CircleDashed className="size-3.5" aria-hidden />
+              {t('readiness.noCommissioning')}
+            </span>
+          )
+        }
+      >
+        {body}
       </BoardCard>
     </div>
   )
@@ -434,6 +495,22 @@ function InfraRow({ item }: { item: InfraItem }) {
   const { t, i18n } = useTranslation()
   const Icon = INFRA_ICON[item.key] ?? Database
   const word = readinessWord(item.ladder, null)
+  const phone = useIsPhone()
+
+  if (phone) {
+    const next = item.required_action ? t(`readiness.infra.action.${item.required_action}`, { defaultValue: item.required_action }) : t('readiness.infra.nothingToDo')
+
+    return (
+      <div data-testid={`infra-${item.key}`} className="flex min-h-[var(--row-h)] min-w-0 items-center gap-2 border-b border-[var(--color-border)] px-3 py-1.5 last:border-b-0">
+        <StatusMark tone={WORD_CARD_TONE[word]} label={t(`readiness.word.${word}`)} icon={Icon} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[0.9375rem] font-semibold" title={t(`readiness.infra.item.${item.key}`)}>{t(`readiness.infra.item.${item.key}`)}</span>
+          <span className={cn('block truncate text-[0.8125rem] text-[var(--color-ink-muted)]', item.last_error && 'font-mono text-[var(--color-danger)]')} title={item.last_error ?? next} data-testid={`infra-${item.key}-action`}>{item.last_error ?? next}</span>
+        </span>
+        <Badge tone={WORD_TONE[word]} testId={`infra-${item.key}-word`}>{t(`readiness.word.${word}`)}</Badge>
+      </div>
+    )
+  }
 
   return (
     <BoardCard

@@ -4,7 +4,8 @@ import { AlertTriangle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
-import { Badge, Button, ErrorState, Modal, Skeleton } from '@/components/ui'
+import { Badge, Button, Modal, Skeleton } from '@/components/ui'
+import { LoadFailedStrip } from '@/components/messaging/LoadFailedStrip'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { fetchWhatsappReviews, resolveWhatsappReview } from '@/features/conversations'
 import { formatRelative } from '@/lib/format'
@@ -48,7 +49,7 @@ export function WhatsappReviewQueue() {
 
   if (q.error instanceof ApiError && q.error.status === 403) return <NoAccessNote what={t('whatsapp.review.title')} testId="wa-review-no-access" />
   if (q.isLoading) return <Skeleton className="h-16" />
-  if (q.isError) return <ErrorState message={t('whatsapp.review.loadFailed')} onRetry={() => void q.refetch()} className="py-6" />
+  if (q.isError) return <LoadFailedStrip testId="wa-review-failed" message={t('whatsapp.review.loadFailed')} onRetry={() => void q.refetch()} />
 
   const rows = q.data?.reviews ?? []
   const close = () => { setOpen(null); setSent('') }

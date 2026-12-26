@@ -15,6 +15,7 @@ use App\Models\Integration;
 use App\Models\IntegrationCatchup;
 use App\Models\Lead;
 use App\Models\LeadSourceEvent;
+use App\Services\Integrations\LeadPuller;
 use App\Services\Integrations\SourceCatchUp;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
@@ -224,5 +225,27 @@ class SourceCatchUpTest extends TestCase
         $this->assertSame(IntegrationCatchup::FAILED, $row->status);
         $this->assertSame('worker_stopped', $row->last_error);
         $this->assertNotNull($row->checkpoint_at);
+    }
+
+    public function test_a_pass_whose_rows_do_not_add_up_is_never_closed_as_done_and_no_other_workspace_can_resume_it(): void
+    {
+        Queue::fake();
+        $i = $this->source($this->a);
+        $this->mock(LeadPuller::class, fn ($m) => $m->shouldReceive('pull')->once()->andReturn([
+            'error' => null, 'fetched' => 5, 'processed' => 5, 'created' => 2, 'duplicates' => 1, 'skipped' => 1, 'rejected' => 0, 'failed' => 0,
+            'updated' => 0, 'pages' => 1, 'latest_at' => null,
+        ]));
+
+        $row = app(SourceCatchUp::class)->run($this->catchup($this->a, $i, 30));
+
+        $this->assertSame(IntegrationCatchup::UNRECONCILED, $row->status);
+        $this->assertSame('coverage_gap', $row->last_error);
+
+        $shown = $this->actingAs($this->a['admin'])->getJson("/api/v1/integrations/{$i->uuid}/catch-ups")->assertOk()->json('data.catchups.0');
+        $this->assertSame('unreconciled', $shown['status']);
+        $this->assertFalse($shown['reconciled']);
+
+        $this->actingAs($this->b['admin'])->postJson("/api/v1/integrations/{$i->uuid}/catch-ups/{$row->uuid}/resume")->assertNotFound();
+        $this->actingAs($this->a['admin'])->postJson("/api/v1/integrations/{$i->uuid}/catch-ups/{$row->uuid}/resume")->assertStatus(202);
     }
 }

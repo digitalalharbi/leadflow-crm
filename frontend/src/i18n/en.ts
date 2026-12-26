@@ -3187,6 +3187,12 @@ export default {
     col: { name: 'Name', platform: 'Platform', spend: 'Spend', leads: 'Leads', qualified: 'Qualified', cpql: 'Cost / qualified', roas: 'ROAS', ctr: 'CTR', fatigue: 'Fatigue', won: 'Won' },
   },
   adAnalysis: {
+    budget: { daily: 'Daily', lifetime: 'Lifetime', spent: 'Spent', remaining: 'Remaining' },
+    schedule: { start: 'Start', end: 'End' },
+    dailySpend: 'Daily spend',
+    availabilityTitle: 'What the platform gives and what we keep',
+    metric: { reach: 'Reach', frequency: 'Frequency', video_views: 'Video views', video_quartiles: 'Watch quartiles', video_completion: 'Video completion', avg_watch_time: 'Average watch time', bid_strategy: 'Bid strategy' },
+    metricState: { stored: 'Kept', available_not_stored: 'Platform gives it, not kept yet', not_provided: 'Platform does not give it' },
     subtitle: 'Ad on {{source}}',
     period: 'Period',
     days: '{{count}} days',

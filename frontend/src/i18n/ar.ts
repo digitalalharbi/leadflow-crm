@@ -3425,6 +3425,12 @@ export default {
     col: { name: 'الاسم', platform: 'المنصة', spend: 'الصرف', leads: 'عملاء', qualified: 'مؤهلون', cpql: 'تكلفة المؤهل', roas: 'العائد', ctr: 'نسبة النقر', fatigue: 'الإرهاق', won: 'صفقات' },
   },
   adAnalysis: {
+    budget: { daily: 'يومية', lifetime: 'إجمالية', spent: 'المصروف', remaining: 'المتبقي' },
+    schedule: { start: 'البداية', end: 'النهاية' },
+    dailySpend: 'الإنفاق اليومي',
+    availabilityTitle: 'ما تعطيه المنصة وما نحفظه',
+    metric: { reach: 'الوصول', frequency: 'التكرار', video_views: 'مشاهدات الفيديو', video_quartiles: 'أرباع المشاهدة', video_completion: 'إكمال الفيديو', avg_watch_time: 'متوسط المشاهدة', bid_strategy: 'المزايدة' },
+    metricState: { stored: 'محفوظ', available_not_stored: 'تعطيه المنصة ولا نحفظه بعد', not_provided: 'المنصة لا تعطيه' },
     subtitle: 'إعلان على {{source}}',
     period: 'الفترة',
     days: '{{count}} يوم',

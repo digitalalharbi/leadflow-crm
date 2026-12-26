@@ -61,3 +61,32 @@ export function useAdDiscovery(days: number) {
     enabled: allowed,
   })
 }
+
+export type MetricState = 'stored' | 'available_not_stored' | 'not_provided'
+export interface AdDetailData {
+  id: string
+  name: string
+  status: string
+  platform: string
+  campaign: { id: string | null; name: string; objective: string | null; status: string }
+  ad_set: { id: string | null; name: string; daily_budget: number | null } | null
+  account: { id: string | null; name: string | null } | null
+  preview: { format: string | null; headline: string | null; body: string | null; call_to_action: string | null; media_url: string | null; thumbnail_url: string | null } | null
+  budget: { daily: number | null; lifetime: number | null; currency: string | null; spent_to_date: number | null; remaining: number | null }
+  schedule: { starts_at: string | null; ends_at: string | null }
+  daily: { date: string; spend: number | null; impressions: number | null; clicks: number | null; currency: string | null }[]
+  availability: Record<string, { api: 'api' | 'partial' | 'no'; stored: boolean; state: MetricState }>
+  availability_basis: string
+}
+
+/** The synced ad behind a platform id. A 404 means no ad account has synced it (or it is another workspace's): the page then shows no preview, not an error. */
+export function useAdDetail(source: string, ad: string) {
+  const allowed = useCan()
+
+  return useQuery({
+    queryKey: ['ad-detail', source, ad],
+    queryFn: () => apiGet<{ ad: AdDetailData }>('/ad-detail', { source, ad }).then((r) => r.ad),
+    enabled: allowed,
+    retry: false,
+  })
+}

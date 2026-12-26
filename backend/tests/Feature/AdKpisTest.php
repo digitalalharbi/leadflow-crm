@@ -70,7 +70,8 @@ class AdKpisTest extends TestCase
         $this->assertSame(2, $mixed['clicks']['value']);
 
         // Reach is never invented.
-        $this->assertSame('not_provided', $ok['reach']['reason']);
+        $this->assertSame('available_not_stored', $ok['reach']['reason']); // Meta documents it, we do not keep it yet
+        $this->assertSame('available_not_stored', $ok['video_views']['reason']);
 
         $this->assertCount(3, $res, 'workspace B has no row here');
     }

@@ -37,6 +37,9 @@ const OWNER_OF: Record<string, string> = {
   reservations_pending: 'manager', wrong_fit: 'manager',
 }
 
+/** The analysis panels a phone shows one at a time. */
+const DECK = ['funnel', 'sources', 'flow'] as const
+
 const IN_TILES: AttentionKey[] = ['hot', 'overdue_follow_ups', 'sla_breached']
 
 const ICON: Record<AttentionKey, LucideIcon> = {
@@ -96,6 +99,9 @@ export function HomeBoard({ data, campaigns, days, scoped = false }: {
   const user = useAuth((s) => s.user)
   const canReports = can.viewReports(user)
   const [view, setView] = useState<'overview' | 'team'>('overview')
+  const [deck, setDeck] = useState<(typeof DECK)[number]>('funnel')
+  const deckOn = (key: (typeof DECK)[number]) => cn('order-3 lg:order-none', deck !== key && 'hidden lg:block')
+  const responds = data.response_time.contacted + data.response_time.uncontacted > 0
 
   const { data: command, isLoading: commandLoading } = useCommandCenter()
   const { data: ops } = useQuery({ queryKey: ['ops-pulse'], queryFn: fetchOps, refetchInterval: 60_000, staleTime: 30_000 })
@@ -124,26 +130,26 @@ export function HomeBoard({ data, campaigns, days, scoped = false }: {
       ) : (
         <>
           <div className="grid gap-3 lg:grid-cols-12">
-            <Panel className="lg:col-span-7" title={t('dashboard.funnelTitle')} testId="funnel-card" gate="dashboard.chart.funnel">
+            {/* Phone: what waits for a decision first, then ONE analysis panel the chips switch (funnel, sources, movement);
+                desktop: every panel side by side, in the order they always had. */}
+            <OptionChips label={t('home.analysis.title')} testId="analysis-deck" value={deck} onChange={(k) => setDeck(k as typeof deck)}
+              options={DECK.map((key) => ({ key, label: t(`home.analysis.${key}`) }))} className="order-2 lg:hidden" />
+            <Panel className={cn(deckOn('funnel'), responds ? 'lg:col-span-7' : 'lg:col-span-12')} title={t('dashboard.funnelTitle')} testId="funnel-card" gate="dashboard.chart.funnel">
               {data.summary.total_leads === 0
                 ? <p className="py-6 text-center text-[var(--color-ink-muted)]">—</p>
                 : <DashboardFunnel funnel={data.funnel} byPlatform={data.charts.by_platform} spend={spend} />}
             </Panel>
-            <Panel className="lg:col-span-5" title={t('dashboard.responseTitle')} hint={managerFigures ? `${t('dashboard.responseHint')} · ${t('home.managerWindow', { days: window })}` : t('dashboard.responseHint')} testId="response-card" gate="dashboard.chart.response_time">
+            {responds && <Panel className={cn(deckOn('funnel'), 'lg:col-span-5')} title={t('dashboard.responseTitle')} hint={managerFigures ? `${t('dashboard.responseHint')} · ${t('home.managerWindow', { days: window })}` : t('dashboard.responseHint')} testId="response-card" gate="dashboard.chart.response_time">
               <ResponseGauge data={data} sla={managerFigures?.sla ?? null} />
-            </Panel>
-          </div>
-
-          <div className="grid gap-3 lg:grid-cols-12">
-            <Panel className="lg:col-span-7" title={t('commandCenter.recommended')} testId="work-queue" to="/work" toLabel={t('dashboard.openQueue')}>
+            </Panel>}
+            <Panel className="order-1 lg:order-none lg:col-span-7" title={t('commandCenter.recommended')} testId="work-queue" to="/work" toLabel={t('dashboard.openQueue')}>
               <WorkQueue command={command} loading={commandLoading} ops={ops} isManager={canReports} />
             </Panel>
-            <Panel className="lg:col-span-5" title={t('home.performance')} testId="home-performance" gate="dashboard.chart.platforms">
+            <Panel className={cn(deckOn('sources'), 'lg:col-span-5')} title={t('home.performance')} testId="home-performance" gate="dashboard.chart.platforms">
               <Sources data={data} campaigns={campaigns ?? null} />
             </Panel>
+            <FlowAndPeople data={data} command={command} flowClass={deckOn('flow')} />
           </div>
-
-          <FlowAndPeople data={data} command={command} />
         </>
       )}
     </div>
@@ -322,7 +328,9 @@ function Tiles({ data, revenue, windowHint }: { data: DashboardData; revenue: nu
     { key: 'overdue', label: t('manager.kpi.overdue'), icon: UserPlus, value: data.today.follow_ups_overdue, to: '/follow-ups', testId: 'kpi-overdue', urgent: data.today.follow_ups_overdue > 0 },
   ]
 
-  const items: MetricItem[] = [...tiles, ...attention]
+  // The decisions board above already shows what waits (first contact, overdue); the strip repeats those two only when it is hidden.
+  const nowShown = sees(user, 'dashboard.widget.today')
+  const items: MetricItem[] = [...tiles, ...(nowShown ? [] : attention)]
     .filter((tile) => !tile.gate || sees(user, tile.gate))
     .map((tile) => ({
       key: tile.key,
@@ -424,12 +432,13 @@ function humanDuration(seconds: number, t: (key: string) => string): string {
  * to start with, ranked exactly as «اعمل الآن» ranks them.
  */
 export function WorkQueue({ command, loading, ops, isManager }: { command?: CommandCenterData; loading: boolean; ops?: OpsPulseData; isManager: boolean }) {
+  const user = useAuth((s) => s.user)
   const { t, i18n } = useTranslation()
 
   if (loading || !command) return <Skeleton className="h-40" />
 
   const waiting: Array<{ key: string; label: string; count: number; to: string; icon: LucideIcon; critical: boolean; testId: string }> = command.attention
-    .filter((row) => !IN_TILES.includes(row.key))
+    .filter((row) => !IN_TILES.includes(row.key) && !(row.key === 'unassigned' && isManager && sees(user, 'dashboard.widget.today')))
     .map((row) => ({
       key: row.key,
       label: t(`commandCenter.attention.${row.key}`, { minutes: row.minutes }),
@@ -465,6 +474,7 @@ export function WorkQueue({ command, loading, ops, isManager }: { command?: Comm
                 owner={t(`home.decide.owner.${isManager ? OWNER_OF[key] ?? 'rep' : 'you'}`)}
                 severity={critical ? 'critical' : 'high'}
                 compact
+                dense
                 className="h-full"
               />
             </li>
@@ -575,7 +585,7 @@ function Sources({ data, campaigns }: { data: DashboardData; campaigns: Campaign
 
 /* ------------------------------------------------------ flow and people */
 
-function FlowAndPeople({ data, command }: { data: DashboardData; command?: CommandCenterData }) {
+function FlowAndPeople({ data, command, flowClass }: { data: DashboardData; command?: CommandCenterData; flowClass?: string }) {
   const { t } = useTranslation()
   const [series, setSeries] = useState<FlowSeries>('leads')
   const [showTable, setShowTable] = useState(false)
@@ -585,9 +595,9 @@ function FlowAndPeople({ data, command }: { data: DashboardData; command?: Comma
   const empty = (data.timeline ?? []).every((p) => p.leads + p.qualified + p.won === 0)
 
   return (
-    <div className="grid gap-3 lg:grid-cols-12">
+    <>
       <Panel
-        className={hasPeople ? 'lg:col-span-8' : 'lg:col-span-12'} title={t('charts.leadFlow.title')} testId="lead-flow"
+        className={cn(flowClass, hasPeople ? 'lg:col-span-8' : 'lg:col-span-12')} title={t('charts.leadFlow.title')} testId="lead-flow"
         action={!empty && (
           // Colour never carries the series alone: every figure behind the bars is one press away.
           <button type="button" onClick={() => setShowTable((previous) => !previous)} aria-pressed={showTable}
@@ -610,7 +620,7 @@ function FlowAndPeople({ data, command }: { data: DashboardData; command?: Comma
       </Panel>
 
       {hasPeople && (
-        <Panel className="lg:col-span-4" title={t('commandCenter.workload')} testId="team-and-appointments">
+        <Panel className="order-1 lg:order-none lg:col-span-4" title={t('commandCenter.workload')} testId="team-and-appointments">
           <div className="space-y-3">
             {workload.length > 0 && (
               <div data-testid="team-workload" className="flex flex-wrap gap-2">
@@ -639,6 +649,6 @@ function FlowAndPeople({ data, command }: { data: DashboardData; command?: Comma
           </div>
         </Panel>
       )}
-    </div>
+    </>
   )
 }

@@ -1617,6 +1617,7 @@ export default {
     group: 'Group', byCampaign: 'Per campaign', byPlatform: 'Per platform',
   },
   home: {
+    analysis: { title: 'Analysis', funnel: 'Funnel', sources: 'Sources', flow: 'Flow' },
     decide: {
       open: 'Open',
       owner: { manager: 'Sales manager', rep: 'Assigned rep', you: 'You' },

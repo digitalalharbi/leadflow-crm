@@ -1,10 +1,12 @@
 // Layout guard for the compact workspace. Not part of CI (it needs a running dev server):
-//   node scripts/layout-guard.mjs http://localhost:5173 [outDir] [ar|en] [light|dark] [w1,w2,...]
+//   [ROLE=marketing_manager] [ROUTES=/dashboard,/inbox] node scripts/layout-guard.mjs http://localhost:5173 [outDir] [ar|en] [light|dark] [w1,w2,...]
+// ROLE picks the signed-in role (default admin); ROUTES the screens measured (default dashboard and pipeline);
+// the inbox and the marketing manager's decisions use fixture rows below. A dashboard run also prints each block's height.
 // Fails (exit 1) on page-level horizontal scroll, an element that sticks out past the viewport edge,
 // or a scroll area nested inside the page that is not marked data-scroll-area.
 import { chromium } from 'playwright'
 const [base, outDir = '', lang = 'ar', theme = 'light', widths = ''] = process.argv.slice(2)
-const prefix = `${lang}-${theme}`
+const prefix = `${lang}-${theme}${process.env.ROLE ? '-' + process.env.ROLE : ''}${process.env.TAG ? '-' + process.env.TAG : ''}`
 let failures = 0
 const names = ['عميل ١', 'عميل ٢', 'عميل ٣', 'عميل ٤', 'عميل بإسم طويل جدًا لاختبار القص في البطاقة والعنوان في الشاشة الضيقة']
 const iso = (h) => new Date(Date.now() + h * 36e5).toISOString()
@@ -21,8 +23,21 @@ const forecast = { stages: [], totals: { count: 400, valued: 0, pipeline_value: 
 const item = (i, bucket, extra = {}) => ({ kind: i % 2 ? 'task' : 'follow_up', id: `t${i}`, bucket, title: i % 2 ? 'مهمة بعنوان طويل جدًا لاختبار القص في البطاقة الضيقة' : null, note: null, priority: null, due_at: iso(bucket === 'overdue' ? -50 - i : bucket === 'today' ? 2 + i : 60), hot: false, lead: { id: `l${i}`, name: names[i % 5], phone: '0500000000', whatsapp: '966500000000', temperature: 'cold' }, assignee: null, ...extra })
 const board = { counts: { overdue: 1643, today: 2, upcoming: 5 }, more: { overdue: true, today: false, upcoming: false }, items: [item(0, 'overdue', { hot: true, lead: { id: 'lh', name: names[1], phone: '0500000000', whatsapp: '966500000000', temperature: 'hot' } }), item(2, 'overdue'), item(3, 'overdue'), item(4, 'today'), item(5, 'upcoming')], load: null, summary: { oldest_overdue_hours: 96, hot_overdue: 37, done_7d: 120, on_time_pct: 64 } }
 const branding = { tenant_id: 't', slug: 'demo', company_name: 'شركة العرض التجريبية', system_name: null, logo_url: null, login_logo_url: null, login_background_url: null, favicon_url: null, primary_color: '#0f766e', secondary_color: '#0b4f4a', support_email: null, support_phone: null, locale: 'ar', currency: 'SAR' }
-const me = { user: { id: 'me', name: 'مدير تجريبي', email: 'admin@example.test', role: 'admin', phone: null, avatar_url: null, is_active: true, email_verified: true }, branding, is_super_admin: false, workspace_language: 'ar', demo_mode: false, subscription: null }
+const ROLE = process.env.ROLE || 'admin'
+const me = { user: { id: 'me', name: 'مدير تجريبي', email: 'admin@example.test', role: ROLE, ...(ROLE === 'marketing_manager' ? { permissions: ['leads.view', 'analytics.view', 'automation.view', 'campaigns.view'] } : {}), phone: null, avatar_url: null, is_active: true, email_verified: true }, branding, is_super_admin: false, workspace_language: 'ar', demo_mode: false, subscription: null }
+const inboxItem = (i) => ({ lead: { id: `l${i}`, full_name: names[i % 5] }, owner: i % 2 ? 'عضو ١' : null, owner_id: null, stage: 'contacted', qualification: null, unread: i % 2 === 0, snoozed_until: null, closed: false, channel: i % 2 ? 'whatsapp' : 'email', direction: 'inbound', awaiting_reply: true, sla: { state: i % 3 ? 'late' : 'soon', target_minutes: 15, deadline: iso(-1), minutes_left: -40 }, next_action: { action: 'call_now', urgency: 'high', reason: 'ينتظر ردًّا من أمس' }, preview: 'رسالة طويلة جدًا لاختبار القص في البطاقة الضيقة وعدم خروجها عن الشاشة', at: iso(-3 - i) })
+const campaignRow = (name, o = {}) => ({ platform: 'meta', campaign: name, leads: 80, contacted: 60, replied: 20, qualified: 30, hot: 4, appointments: 3, won: 1, lost: 9, contact_rate: 75, reply_rate: 25, qualification_rate: 37, appointment_rate: 4, win_rate: 1, spend: null, cost_per_lead: null, ...o })
+const share = (v, n = 30, d = 80) => ({ value: v, numerator: n, denominator: d, sample: d, reason: null })
+const coverage = { period: { from: '2026-12-01', to: '2026-12-30', timezone: 'Asia/Riyadh' }, scope: { kind: 'all', project: null, owner: null, first_contact_target_minutes: 15, clock: 'received' }, eligible: 80, metrics: { attempt_coverage: share(80), successful_contact: share(60), reached_of_attempted: share(70), attempted_in_target: share(40), without_attempt: { count: 12, denominator: 80, sample: 80 }, first_attempt_minutes: { median: 25, p90: 140, sample: 60, reason: null }, qualification_rate: share(37), visit_rate: share(8), close_rate: share(3), reply_rate: { ...share(33), window_days: 7 }, first_reply_minutes: { median: 40, p90: 300, sample: 20, reason: null }, unanswered: { count: 9, denominator: 40, sample: 40 }, overdue: { count: 4 }, follow_up_compliance: share(55) }, by_owner: [{ owner: { id: 'u1', name: 'عضو ١' }, leads: 40, attempted: share(80), reached: share(60), without_attempt: 6, qualification_rate: share(35), visit_rate: share(8), close_rate: share(2) }], generated_at: iso(0) }
+const centre = { attention: 4, cards: [{ key: 'waiting', channel: 'all', tone: 'attention', count: 6, happened: { code: 'waiting', n: 6, minutes: 40 }, required: { code: 'reply', actor: 'rep' }, to: '/inbox?show=awaiting' }, { key: 'failed', channel: 'whatsapp', tone: 'blocked', count: 3, happened: { code: 'failed', n: 3 }, required: { code: 'retry', actor: 'admin' }, to: '/leads?view=message_failed', slices: [] }, { key: 'email', channel: 'email', tone: 'ok', count: null, happened: { code: 'email_ok', n: null }, required: null, to: '/settings', state: 'configured', provider: 'smtp', replies_tracked: true }] }
 function answer(path, q) {
+  if (path === '/communications/centre') return [centre]
+  if (path === '/communications/channels') return [{ whatsapp: { provider: 'meta', label: 'واتساب', official: true, state: 'configured', can_send: true, capabilities: {}, catalogue: [], templates: { active: 4, approved: 3 } }, email: { provider: 'smtp', state: 'configured', can_send: true, replies_tracked: true }, rules: { whatsapp_window_hours: 24, template_only_outside_window: true, opt_out_respected: true, per_lead_per_minute: 2, quiet_hours: { enabled: false, start: null, end: null } }, approvals: { waiting: 0 } }]
+  if (path === '/inbox/needs-assignment') return [{ items: [], count: 0 }]
+  if (path === '/reports/contact-coverage') return [coverage]
+  if (path === '/inbox') return [[0, 1, 2, 3, 4, 5].map(inboxItem), { current_page: 1, last_page: 1, per_page: 24, total: 6 }]
+  if (path === '/inbox/counts') return [{ show: { awaiting: 6, soon: 2, late: 4, unread: 3, all: 6 }, where: { open: 6, snoozed: 0, closed: 0 }, channel: { all: 6, whatsapp: 3, email: 3 }, who: { all: 6, mine: 2, unassigned: 3 }, owners: [], approvals: 0 }]
+  if (path === '/reports/campaign-quality') return [{ rows: [campaignRow('حملة ضعيفة التأهيل', { qualification_rate: 6 }), campaignRow('حملة بتواصل قليل', { contact_rate: 20 }), campaignRow('حملة غالية', { spend: 9000, cost_per_lead: 112 })], totals: campaignRow('الكل'), currency: 'SAR' }]
   if (path.startsWith('/auth/me')) return [me]
   if (path === '/dashboard') return [dash]
   if (path === '/pipeline/overview') return [overview]
@@ -31,7 +46,7 @@ function answer(path, q) {
   if (path === '/pipeline') return [{ columns: ['new', 'contacted', 'replied', 'qualified', 'appointment', 'negotiation', 'won', 'lost'].map((status, i) => ({ status, position: i, total: 40 - i * 4, leads: [0, 1, 2, 3, 4].slice(0, i < 6 ? 5 : 1).map((k) => ({ id: `${status}${k}`, full_name: names[k], phone: '+966500000000', status, temperature: k === 0 ? 'hot' : 'cold', assigned_to: null, platform: 'meta', created_at: iso(-k * 20) })) })) }]
   if (path === '/onboarding/checklist') return [{ steps: [], done: 0, total: 0, complete: true, dismissed: true }]
   if (path === '/dashboard/manager') return [{ days: 30, kpis: { leads_today: 24, leads_period: 824, qualified: 0, overdue_follow_ups: 1603, stalled: 30, avg_response_seconds: null, appointment_rate: null, conversion_rate: 1.2, revenue: 0 }, sla: { target_minutes: 15, compliance: { percent: null, within: 0, total: 0 }, first_automated: { median_seconds: null, average_seconds: null, samples: 0 }, first_human: { median_seconds: null, average_seconds: null, samples: 0 }, stages: [], overdue_follow_ups: 1603, breached_first_contact: 820, stalled: { count: 30, leads: [] } }, automation: { coverage_percent: null, human_percent: null, leads: 0, avg_seconds_to_qualify: null }, team: [], sources: [], campaigns: [] }]
-  if (path === '/dashboard/command') return [{ open_leads: 1618, attention_leads: 820, attention: [{ key: 'first_contact', count: 820, kind: 'lead' }, { key: 'overdue', count: 1603, kind: 'followup' }], recommended: [], appointments_today: [], workload: [], target_minutes: 15 }]
+  if (path === '/dashboard/command') return [{ open_leads: 1618, attention_leads: 820, attention: [{ key: 'sla_breached', severity: 'critical', count: 820, href: '/leads?awaiting_contact=1', minutes: 15 }, { key: 'overdue_follow_ups', severity: 'critical', count: 1603, href: '/follow-ups' }, { key: 'stalled', severity: 'warning', count: 30, href: '/leads?view=stalled' }, { key: 'unassigned', severity: 'warning', count: 30, href: '/leads?unassigned=true' }, { key: 'message_failures', severity: 'warning', count: 6, href: '/leads?view=message_failed' }, { key: 'appointments_awaiting_outcome', severity: 'warning', count: 2, href: '/follow-ups' }], recommended: [], appointments_today: [], workload: [], target_minutes: 15 }]
   if (path === '/dashboard/ops') return [{ answers: { leads_today: 24, interested: 5, hot: 12, needs_follow_up: 1603, needs_human: 3, sla_late: 820, visits_today: 2, reservations_pending: 1, won_today: 0 }, lights: [], items: [] }]
   if (path === '/insights') return [{ cards: [], anomalies: [] }]
   if (path === '/insights/recommendations') return [{ items: [], days: 30 }]
@@ -52,7 +67,8 @@ for (const [w, h] of sizes) {
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data, ...(meta ? { meta } : {}) }) })
   })
   const page = await ctx.newPage()
-  for (const [name, url] of [['dashboard', '/dashboard'], ['pipeline', '/pipeline']]) {
+  const routes = (process.env.ROUTES || '/dashboard,/pipeline').split(',').map((u) => [u.slice(1), u])
+  for (const [name, url] of routes) {
     await page.goto(base + url, { waitUntil: 'networkidle' }).catch(() => {})
     await page.waitForTimeout(1200)
     const m = await page.evaluate(() => {
@@ -67,12 +83,15 @@ for (const [w, h] of sizes) {
         const r = el.getBoundingClientRect()
         return r.width > 0 && (r.right > vw + 1 || r.left < -1) && !el.closest('[data-scroll-area]')
       }).slice(0, 5).map((el) => `${el.tagName.toLowerCase()}${el.getAttribute('data-testid') ? '[' + el.getAttribute('data-testid') + ']' : ''}`)
-      return { h: de.scrollHeight, x: de.scrollWidth - vw, nested, outside }
+      const board = document.querySelector('[data-testid="dashboard-board"]')
+      const blocks = board ? [...board.children].map((el) => `${el.getAttribute('data-testid') || el.tagName.toLowerCase()}:${Math.round(el.getBoundingClientRect().height)}`) : []
+      return { h: de.scrollHeight, x: de.scrollWidth - vw, nested, outside, blocks, marketing: Boolean(document.querySelector('[data-testid="marketing-decisions"]')) }
     })
     await page.screenshot({ path: outDir ? `${outDir}/${prefix}-${name}-${w}x${h}.png` : undefined, fullPage: w <= 768 })
-    const bad = m.x > 0 || m.nested.length > 0 || m.outside.length > 0
+    const broken = await page.getByText('تعذّر تحميل البيانات').count()
+    const bad = m.x > 0 || m.nested.length > 0 || m.outside.length > 0 || broken > 0
     if (bad) failures++
-    console.log(bad ? 'FAIL' : 'ok  ', prefix, name, w, 'screens', (m.h / h).toFixed(2), 'hscroll', m.x, 'nested', m.nested.join(','), 'outside', m.outside.join(','))
+    console.log(bad ? 'FAIL' : 'ok  ', prefix, name, w, 'screens', (m.h / h).toFixed(2), 'hscroll', m.x, 'nested', m.nested.join(','), 'outside', m.outside.join(','), broken ? 'LOAD-ERROR' : '', m.blocks.length ? `blocks ${m.blocks.join(' ')}` : '', m.marketing ? 'marketing-block' : '')
   }
   await ctx.close()
 }

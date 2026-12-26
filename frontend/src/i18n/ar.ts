@@ -1747,6 +1747,7 @@ export default {
     group: 'التجميع', byCampaign: 'حملة حملة', byPlatform: 'حسب المنصة',
   },
   home: {
+    analysis: { title: 'التحليل', funnel: 'المسار', sources: 'المصادر', flow: 'الحركة' },
     decide: {
       open: 'افتحها',
       owner: { manager: 'مدير المبيعات', rep: 'المندوب المسؤول', you: 'أنت' },

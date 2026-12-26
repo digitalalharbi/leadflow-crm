@@ -62,12 +62,14 @@ test.describe('الحملات — the campaign command center', () => {
     await expect(page.getByTestId('ad-connection-drawer')).toBeVisible()
   })
 
-  test('a campaign opens into its ten figures, its quality and its ads', async ({ page }) => {
+  test('a campaign opens into its eleven figures, its quality and its ads', async ({ page }) => {
     await page.goto('/campaigns')
     await page.getByTestId('campaign-card').first().click()
 
     await expect(page.getByTestId('campaign-detail')).toBeVisible()
-    await expect(page.getByTestId('campaign-figures').locator('[data-testid^="cf-"]')).toHaveCount(10)
+    await expect(page.getByTestId('campaign-figures').locator('[data-testid^="cf-"]')).toHaveCount(11)
+    // Cost per opportunity joined the board with the one opportunity definition.
+    await expect(page.getByTestId('cf-cpo')).toBeVisible()
     await expect(page.getByTestId('campaign-detail-funnel')).toBeVisible()
     await expect(page.getByTestId('campaign-quality-donut')).toBeVisible()
   })

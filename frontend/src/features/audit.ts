@@ -27,7 +27,7 @@ export interface AuditSummary {
   monthly: boolean
 }
 
-export interface AuditFilters { category?: AuditCategory | ''; source?: AuditEntry['source'] | ''; actor?: string | null; bucket?: string | null; limit?: number }
+export interface AuditFilters { category?: AuditCategory | ''; source?: AuditEntry['source'] | ''; actor?: string | null; bucket?: string | null; action?: string | null; limit?: number }
 
 export function fetchAudit(filters: AuditFilters, days: number) {
   const params: Record<string, string | number> = { days }
@@ -35,6 +35,7 @@ export function fetchAudit(filters: AuditFilters, days: number) {
   if (filters.source) params.source = filters.source
   if (filters.actor) params.actor = filters.actor
   if (filters.bucket) params.bucket = filters.bucket
+  if (filters.action) params.action = filters.action
   if (filters.limit) params.limit = filters.limit
 
   return apiGet<{ entries: AuditEntry[]; categories: AuditCategory[]; summary?: AuditSummary }>('/audit', params)

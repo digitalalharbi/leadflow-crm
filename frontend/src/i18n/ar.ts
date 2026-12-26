@@ -1136,7 +1136,6 @@ export default {
     operator: 'المقارنة',
     value: 'القيمة',
     listHint: 'افصل بينها بفاصلة',
-    action: 'الإجراء',
     stage: 'المرحلة',
     lostReason: 'سبب الفقد',
     noLostReasons: 'ما فيه أسباب فقد — أضفها من الإعدادات',

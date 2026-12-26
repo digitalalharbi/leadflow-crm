@@ -10,7 +10,7 @@ const { all } = vi.hoisted(() => ({ all: [] as Array<Record<string, unknown>> })
 // The server's answer: the rows are a page, the figures are counted over the whole window (here 250 rows the page never holds).
 vi.mock('@/lib/api', () => ({
   apiGet: vi.fn().mockImplementation((_path: string, params: Record<string, string | number> = {}) => {
-    const rows = all.filter((e) => (!params.category || e.category === params.category) && (!params.source || e.source === params.source) && (!params.actor || e.actor_id === params.actor))
+    const rows = all.filter((e) => (!params.category || e.category === params.category) && (!params.source || e.source === params.source) && (!params.actor || e.actor_id === params.actor) && (!params.action || e.action === params.action))
 
     return Promise.resolve({
       entries: rows.slice(0, Number(params.limit ?? 100)),
@@ -49,6 +49,11 @@ describe('audit board', () => {
     expect(screen.getByTestId('audit-cat-assignment')).toHaveAttribute('aria-pressed', 'true')
     await waitFor(() => expect(screen.getAllByTestId(/^audit-(lead|something)/)).toHaveLength(1))
     expect(screen.getByTestId('audit-visible')).toHaveTextContent('1 / 250')
+
+    // An action is a chip, asked of the server by its key.
+    fireEvent.click(screen.getByTestId('audit-cat-assignment'))
+    fireEvent.click(await screen.findByTestId('audit-action-lead.assigned'))
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/audit', expect.objectContaining({ action: 'lead.assigned' })))
 
     fireEvent.click(screen.getByTestId('audit-reset'))
     fireEvent.click(screen.getByTestId('audit-actor-0'))

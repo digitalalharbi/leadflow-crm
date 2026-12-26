@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Analytics\AdKpis;
 use App\Domain\Campaigns\AdHierarchy;
 use App\Http\Controllers\Controller;
 use App\Models\Lead;
@@ -36,6 +37,20 @@ class AdHierarchyController extends Controller
             'level' => $data['level'],
             'rows' => AdHierarchy::rows($scoped, $data['level'], $hier, $data['date_from'] ?? null, $data['date_to'] ?? null),
         ]);
+    }
+
+    /** The ad figures of the registry per campaign, ad set or ad for a period; a dash with its reason where there is no figure. */
+    public function kpis(Request $request)
+    {
+        $this->authorize('export', Lead::class);
+        $data = $request->validate([
+            'level' => ['required', 'in:campaign,ad_set,ad'],
+            'from' => ['required', 'date'],
+            'to' => ['required', 'date', 'after_or_equal:from'],
+            'platform' => ['nullable', 'string', 'max:24'],
+        ]);
+
+        return ApiResponse::success(['level' => $data['level'], 'rows' => AdKpis::rows($request->user(), $data['level'], $data['from'], $data['to'], $data['platform'] ?? null)]);
     }
 
     public function chain(Request $request, string $uuid)

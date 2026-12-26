@@ -10,8 +10,8 @@ import type { Ctx } from './ReportSections'
  * draw through these two, so a figure added here reaches every surface at once. A figure the server left out is not
  * offered; a missing one is a dash, never a zero.
  */
-export interface ContentRow { name: string; platform: string | null; leads: number; qualified: number; won: number; ctr?: number | null; fatigue?: number | null; spend?: number | null; cpql?: number | null }
-export interface SiteRow { name: string; channel: string; clicks: number; visitors: number; leads: number; qualified: number; won: number }
+export interface ContentRow { name: string; platform: string | null; leads: number; qualified: number; won: number; ctr?: number | null; fatigue?: number | null; spend?: number | null; cpql?: number | null; previous?: Record<string, number | null> }
+export interface SiteRow { name: string; channel: string; clicks: number; visitors: number; leads: number; qualified: number; won: number; previous?: Record<string, number | null> }
 
 const CONTENT_KEYS = ['qualified', 'leads', 'won', 'ctr', 'fatigue', 'spend', 'cpql']
 const SITE_KEYS = ['clicks', 'visitors', 'leads', 'qualified', 'won']
@@ -19,7 +19,7 @@ const SITE_KEYS = ['clicks', 'visitors', 'leads', 'qualified', 'won']
 const NOT_ADDITIVE = ['ctr', 'fatigue', 'cpql']
 
 function metricsOf(rows: Record<string, unknown>[], keys: string[], label: (k: string) => string, fmt: (k: string, v: number) => string): RankedMetric[] {
-  return keys.filter((k) => rows.some((r) => r[k] !== undefined)).map((k) => ({ key: k, label: label(k), format: (v: number) => fmt(k, v), additive: !NOT_ADDITIVE.includes(k) }))
+  return keys.filter((k) => rows.some((r) => r[k] !== undefined)).map((k) => ({ key: k, label: label(k), format: (v: number) => fmt(k, v), additive: !NOT_ADDITIVE.includes(k), lowerIsBetter: k === 'cpql' }))
 }
 
 export function ContentBoard({ rows, currency, testId = 'content-board' }: { rows: ContentRow[]; currency: string; testId?: string }) {
@@ -29,7 +29,7 @@ export function ContentBoard({ rows, currency, testId = 'content-board' }: { row
 
   const metrics = metricsOf(rows as unknown as Record<string, unknown>[], CONTENT_KEYS, (k) => t(`share.metric.${k}`), (k, v) =>
     ['spend', 'cpql'].includes(k) ? formatMoneyCompact(v, currency, i18n.language) : ['ctr', 'fatigue'].includes(k) ? `${v}%` : formatNumber(v, i18n.language))
-  const ranked: RankedRow[] = rows.map((r, i) => ({ key: `${r.name}-${i}`, label: r.name, color: platformColor(r.platform ?? ''), values: r as unknown as Record<string, number | null> }))
+  const ranked: RankedRow[] = rows.map((r, i) => ({ key: `${r.name}-${i}`, label: r.name, color: platformColor(r.platform ?? ''), values: r as unknown as Record<string, number | null>, ...(r.previous ? { previous: r.previous } : {}) }))
 
   return <RankedRingBoard rows={ranked} metrics={metrics} initialMetric={metrics.find((m) => m.key === 'qualified')?.key} testId={testId} />
 }
@@ -40,7 +40,7 @@ export function SiteBoard({ rows, testId = 'site-board' }: { rows: SiteRow[]; te
   if (rows.length === 0) return <p className="py-6 text-center text-[var(--color-ink-muted)]" data-testid={`${testId}-empty`}>—</p>
 
   const metrics = metricsOf(rows as unknown as Record<string, unknown>[], SITE_KEYS, (k) => t(`share.metric.${k}`), (_k, v) => formatNumber(v, i18n.language))
-  const ranked: RankedRow[] = rows.map((r, i) => ({ key: `${r.name}-${i}`, label: r.name, color: platformColor(r.channel), values: r as unknown as Record<string, number | null> }))
+  const ranked: RankedRow[] = rows.map((r, i) => ({ key: `${r.name}-${i}`, label: r.name, color: platformColor(r.channel), values: r as unknown as Record<string, number | null>, ...(r.previous ? { previous: r.previous } : {}) }))
 
   return <RankedRingBoard rows={ranked} metrics={metrics} initialMetric={metrics.find((m) => m.key === 'leads')?.key} testId={testId} />
 }

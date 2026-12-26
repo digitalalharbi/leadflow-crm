@@ -161,6 +161,8 @@ class ContactSequenceTest extends TestCase
         $this->sequence();
         $lead = $this->lead();
         $this->asTenant($this->a['tenant'], fn () => $this->engine->start($lead));
+        // Both calls must carry the same moment, or a second ticking between them makes them two outcomes.
+        $this->freezeTime();
 
         $this->noAnswer($lead, 7);
         $this->noAnswer($lead, 7);

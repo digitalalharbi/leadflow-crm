@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useTitleStore } from '@/lib/brand'
+import { applyStageLabels } from '@/lib/stageLabels'
 import { useUi } from '@/stores/ui'
 import type { Branding } from '@/types/api'
 
@@ -75,6 +76,8 @@ function setIcons(own: string | null) {
 }
 
 export function useBrandingTheme(branding: Branding | null) {
+  useEffect(() => { applyStageLabels(branding?.stage_labels) }, [branding?.stage_labels])
+
   // Re-applied when the theme flips, because the soft tints are mixed against
   // the page colour and that colour has just changed.
   const appearance = useUi((s) => s.appearance)

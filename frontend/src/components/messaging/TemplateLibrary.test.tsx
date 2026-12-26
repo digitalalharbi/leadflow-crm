@@ -42,6 +42,9 @@ describe('library live variable preview', () => {
     expect((await screen.findByTestId('library-sheet')).querySelectorAll('mark').length).toBe(3)
     await userEvent.keyboard('{Escape}')
 
+    // The values bar is closed until asked for.
+    expect(screen.queryByTestId('variable-bar')).toBeNull()
+    await userEvent.click(screen.getByTestId('library-variables-toggle'))
     const name = screen.getByTestId('variable-name')
     await userEvent.clear(name)
     await userEvent.type(name, 'منى')

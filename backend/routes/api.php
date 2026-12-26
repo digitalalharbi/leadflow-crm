@@ -403,6 +403,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/audit', AuditTrailController::class);
             Route::post('/anomalies/{uuid}/dismiss', [InsightController::class, 'dismiss'])->whereUuid('uuid');
             Route::get('/recommended-actions', [RecommendedActionController::class, 'index']);
+            Route::get('/recommended-actions/impact', [RecommendedActionController::class, 'impact']);
             Route::post('/recommended-actions', [RecommendedActionController::class, 'store']);
             Route::post('/recommended-actions/{uuid}/approve', [RecommendedActionController::class, 'approve'])->whereUuid('uuid');
             Route::post('/recommended-actions/{uuid}/execute', [RecommendedActionController::class, 'execute'])->whereUuid('uuid');

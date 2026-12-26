@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Access\Permissions;
+use App\Domain\Insights\RecommendationImpact;
 use App\Domain\Insights\RecommendedActions;
 use App\Http\Controllers\Controller;
 use App\Models\RecommendedAction;
@@ -44,6 +45,14 @@ class RecommendedActionController extends Controller
         $this->gate($request);
 
         return ApiResponse::success(['actions' => RecommendedAction::query()->latest()->limit(100)->get()->filter(fn ($a) => RecommendedActions::mayHandle($request->user(), $a->action))->values()->map(fn ($a) => $this->shape($a))->all()]);
+    }
+
+    /** Take-up, carry-out and the way the figure moved after, never claiming the action caused it. */
+    public function impact(Request $request)
+    {
+        $this->gate($request);
+
+        return ApiResponse::success(['impact' => app(RecommendationImpact::class)->summary($request->user())]);
     }
 
     public function store(Request $request)

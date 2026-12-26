@@ -3,6 +3,16 @@ import { apiGet, apiPatch, apiPost, apiPut } from '@/lib/api'
 
 export type ProposalStatus = 'pending' | 'approved' | 'rejected' | 'executing' | 'executed' | 'failed' | 'blocked'
 
+export interface ProposalOutcomeData {
+  state: 'waiting' | 'measured'
+  window_days: number
+  before: { leads: number; qualified: number }
+  after: { leads: number; qualified: number } | null
+  leads_change: number | null
+  qualified_change: number | null
+  links: { before_leads: string | null; before_qualified: string | null; after_leads: string | null; after_qualified: string | null }
+}
+
 export interface Proposal {
   id: string
   action: string
@@ -10,6 +20,7 @@ export interface Proposal {
   status: ProposalStatus
   payload: Record<string, unknown>
   reason: string
+  outcome?: ProposalOutcomeData | null
   expected_impact: string | null
   proposed_by: 'agent' | 'user'
   agent: string | null

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Domain\Integrations\ConnectionTruth;
+use App\Domain\Integrations\SyncHealthBoard;
 use App\Domain\Notifications\ImportantAlerts;
 use App\Models\AdConnection;
 use App\Models\Integration;
@@ -32,6 +33,8 @@ class WatchConnections extends Command
                         ImportantAlerts::integrationFailure($tenant->id, 'connection_expiring', $thing, ['provider_name' => $name]);
                         $alerts++;
                     }
+
+                    $alerts += $this->syncProblems($tenant->id);
                 });
             } catch (Throwable $e) {
                 $this->error("Tenant {$tenant->slug}: {$e->getMessage()}");
@@ -42,6 +45,30 @@ class WatchConnections extends Command
         $this->info("Connection watch: {$alerts} ending soon.");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * A source whose reads fail or run late (the sync-health board's own rule and threshold) is told once, louder if it
+     * lasts, and closed when it reads again. A source that is merely quiet (`silent`, no leads for seven days) is NOT
+     * alerted: that needs the owner's decision first (docs/redesign/radical-messaging/STATE.md, pending items).
+     */
+    private function syncProblems(int $tenantId): int
+    {
+        $told = 0;
+
+        foreach (app(SyncHealthBoard::class)->build()['sources'] as $source) {
+            $status = $source['delivery']['status'] ?? null;
+            $thing = 'sync:'.$source['id'];
+
+            if ($source['active'] && in_array($status, ['failing', 'late'], true)) {
+                ImportantAlerts::integrationFailure($tenantId, 'source_sync_failing', $thing, ['provider_name' => $source['name'] ?: $source['provider']]);
+                $told++;
+            } elseif ($status === 'ok' || ! $source['active']) {
+                ImportantAlerts::integrationRecovered($tenantId, 'source_sync_failing', $thing);
+            }
+        }
+
+        return $told;
     }
 
     /** @return list<array{string,string}> */

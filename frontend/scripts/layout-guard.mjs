@@ -2,6 +2,7 @@
 //   [ROLE=marketing_manager] [ROUTES=/dashboard,/inbox] node scripts/layout-guard.mjs http://localhost:5173 [outDir] [ar|en] [light|dark] [w1,w2,...]
 // ROLE picks the signed-in role (default admin); ROUTES the screens measured (default dashboard and pipeline);
 // the inbox and the marketing manager's decisions use fixture rows below. A dashboard run also prints each block's height.
+// EXPECT=inbox:2 fails a phone width (<= 390) whose page is taller than that many screens.
 // Fails (exit 1) on page-level horizontal scroll, an element that sticks out past the viewport edge,
 // or a scroll area nested inside the page that is not marked data-scroll-area.
 import { chromium } from 'playwright'
@@ -30,7 +31,7 @@ const inboxItem = (i) => ({ lead: { id: `l${i}`, full_name: names[i % 5] }, owne
 const campaignRow = (name, o = {}) => ({ platform: 'meta', campaign: name, leads: 80, contacted: 60, replied: 20, qualified: 30, hot: 4, appointments: 3, won: 1, lost: 9, contact_rate: 75, reply_rate: 25, qualification_rate: 37, appointment_rate: 4, win_rate: 1, spend: null, cost_per_lead: null, ...o })
 const share = (v, n = 30, d = 80) => ({ value: v, numerator: n, denominator: d, sample: d, reason: null })
 const coverage = { period: { from: '2026-12-01', to: '2026-12-30', timezone: 'Asia/Riyadh' }, scope: { kind: 'all', project: null, owner: null, first_contact_target_minutes: 15, clock: 'received' }, eligible: 80, metrics: { attempt_coverage: share(80), successful_contact: share(60), reached_of_attempted: share(70), attempted_in_target: share(40), without_attempt: { count: 12, denominator: 80, sample: 80 }, first_attempt_minutes: { median: 25, p90: 140, sample: 60, reason: null }, qualification_rate: share(37), visit_rate: share(8), close_rate: share(3), reply_rate: { ...share(33), window_days: 7 }, first_reply_minutes: { median: 40, p90: 300, sample: 20, reason: null }, unanswered: { count: 9, denominator: 40, sample: 40 }, overdue: { count: 4 }, follow_up_compliance: share(55) }, by_owner: [{ owner: { id: 'u1', name: 'عضو ١' }, leads: 40, attempted: share(80), reached: share(60), without_attempt: 6, qualification_rate: share(35), visit_rate: share(8), close_rate: share(2) }], generated_at: iso(0) }
-const centre = { attention: 4, cards: [{ key: 'waiting', channel: 'all', tone: 'attention', count: 6, happened: { code: 'waiting', n: 6, minutes: 40 }, required: { code: 'reply', actor: 'rep' }, to: '/inbox?show=awaiting' }, { key: 'failed', channel: 'whatsapp', tone: 'blocked', count: 3, happened: { code: 'failed', n: 3 }, required: { code: 'retry', actor: 'admin' }, to: '/leads?view=message_failed', slices: [] }, { key: 'email', channel: 'email', tone: 'ok', count: null, happened: { code: 'email_ok', n: null }, required: null, to: '/settings', state: 'configured', provider: 'smtp', replies_tracked: true }] }
+const centre = { attention: 4, cards: [{ key: 'waiting', channel: 'all', tone: 'attention', count: 6, happened: { code: 'customers_wait', n: 6, minutes: 40 }, required: { code: 'reply', actor: 'rep' }, to: '/inbox?show=awaiting' }, { key: 'failed', channel: 'whatsapp', tone: 'blocked', count: 3, happened: { code: 'not_delivered', n: 3 }, required: { code: 'fix_or_retry', actor: 'admin' }, to: '/leads?view=message_failed', slices: [] }, { key: 'email', channel: 'email', tone: 'ok', count: null, happened: { code: 'state_configured', n: null }, required: null, to: '/settings', state: 'configured', provider: 'smtp', replies_tracked: true }] }
 function answer(path, q) {
   if (path === '/communications/centre') return [centre]
   if (path === '/communications/channels') return [{ whatsapp: { provider: 'meta', label: 'واتساب', official: true, state: 'configured', can_send: true, capabilities: {}, catalogue: [], templates: { active: 4, approved: 3 } }, email: { provider: 'smtp', state: 'configured', can_send: true, replies_tracked: true }, rules: { whatsapp_window_hours: 24, template_only_outside_window: true, opt_out_respected: true, per_lead_per_minute: 2, quiet_hours: { enabled: false, start: null, end: null } }, approvals: { waiting: 0 } }]
@@ -98,7 +99,9 @@ for (const [w, h] of sizes) {
     }
     else await page.screenshot({ path: outDir ? `${outDir}/${prefix}-${name}-${w}x${h}.png` : undefined, fullPage: w <= 768 })
     const broken = await page.getByText('تعذّر تحميل البيانات').count()
-    const bad = m.x > 0 || m.nested.length > 0 || m.outside.length > 0 || broken > 0 || !m.flowDrawn
+    const cap = (process.env.EXPECT || '').split(',').map((e) => e.split(':')).find(([n]) => n === name)
+    const tall = Boolean(cap) && w <= 390 && m.h / h > Number(cap[1])
+    const bad = tall || m.x > 0 || m.nested.length > 0 || m.outside.length > 0 || broken > 0 || !m.flowDrawn
     if (bad) failures++
     console.log(bad ? 'FAIL' : 'ok  ', prefix, name, w, 'screens', (m.h / h).toFixed(2), 'hscroll', m.x, 'nested', m.nested.join(','), 'outside', m.outside.join(','), broken ? 'LOAD-ERROR' : '', m.flowDrawn ? '' : 'NO-FLOW-CHART', `clipped[${m.rankedClipped}]`, m.blocks.length ? `blocks ${m.blocks.join(' ')}` : '', m.marketing ? 'marketing-block' : '')
   }

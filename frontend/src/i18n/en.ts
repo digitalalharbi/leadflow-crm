@@ -4364,6 +4364,7 @@ export default {
     approvals: { empty: 'Nothing waits for your approval', approve: 'Approve', ignore: 'Ignore', approved: 'Approved', ignored: 'Ignored' },
   },
   inbox: {
+    filters: 'Filters',
     needs: {
       title: 'Replies to place', tip: 'This person has opportunities in more than one project, and nothing in the message says which. Pick the right one.',
       placed: 'Placed', received: 'Received', open: 'Placing…',
@@ -4372,7 +4373,7 @@ export default {
     need: { reply: 'Reply now', reply_late: 'Late, reply now', wait_customer: 'Waiting on the customer', snoozed: 'Snoozed', closed: 'Closed' },
     context: 'Context', pick: 'Pick a conversation', priority: 'Priority',
     ctx: { phone: 'Phone', project: 'Project', source: 'Source', next: 'Next follow-up', owner: 'Owner' },
-    act: { reply: 'Reply', template: 'Saved message' },
+    act: { reply: 'Reply', template: 'Saved message', more: 'More' },
     sla: {
       left: '{{n}} {{unit}} left', late: '{{n}} {{unit}} late', unit_m: 'm', unit_h: 'h', unit_d: 'd',
       hint: 'Target: reply within {{n}} minutes', none: 'Nobody is waiting for a reply',

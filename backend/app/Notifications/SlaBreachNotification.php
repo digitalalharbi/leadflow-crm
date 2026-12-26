@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Domain\Notifications\NotificationTemplates;
 use App\Models\Lead;
 use App\Notifications\Concerns\MailsByPreference;
 use Illuminate\Bus\Queueable;
@@ -77,6 +78,11 @@ class SlaBreachNotification extends Notification implements ShouldQueue
             default => "{$this->lead->full_name} ينتظر أول تواصل منذ {$this->ageMinutes} دقيقة.",
         };
 
+        $copy = NotificationTemplates::render('sla_'.$this->stage, $notifiable?->locale, [
+            'lead_name' => $this->lead->full_name, 'attempts' => $this->attempts, 'minutes' => $this->ageMinutes,
+            'owner' => $this->lead->assignee ? ($notifiable?->locale === 'en' ? " — owner: {$this->lead->assignee->name}." : " — المسؤول: {$this->lead->assignee->name}.") : '.',
+        ]);
+
         return [
             'type' => 'sla',
             'stage' => $this->stage,
@@ -87,8 +93,8 @@ class SlaBreachNotification extends Notification implements ShouldQueue
             'lead_phone' => $this->lead->phone ?? $this->lead->phone_normalized,
             'temperature' => $this->lead->temperature?->value,
             'age_minutes' => $this->ageMinutes,
-            'title' => $title,
-            'body' => $body,
+            'title' => $copy['title'] ?? $title,
+            'body' => $copy['body'] ?? $body,
         ];
     }
 

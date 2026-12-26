@@ -11,8 +11,47 @@ use Illuminate\Support\Facades\Log;
  */
 class NotificationTemplates
 {
+    /** Variables a template declares but may be empty: the project and source of a lead, the owner of a late one. */
+    public const OPTIONAL = ['about', 'owner'];
+
     /** key => [kind, severity, [variables it needs], cta, ar [title, body, cta], en [title, body, cta]] */
     public const TEMPLATES = [
+        'hot_lead' => ['kind' => 'hot_lead', 'severity' => 'critical', 'needs' => ['lead_name', 'about'],
+            'ar' => ['عميل باهتمام مرتفع', '{{lead_name}} صار اهتمامه مرتفعًا{{about}} — اتصل به الآن.', 'فتح العميل'],
+            'en' => ['High-interest lead', '{{lead_name}} is now highly interested{{about}} — call now.', 'Open the lead']],
+        'new_lead_unowned' => ['kind' => 'new_lead', 'severity' => 'warning', 'needs' => ['lead_name', 'about'],
+            'ar' => ['عميل جديد بلا مسؤول', '{{lead_name}}{{about}} — أسنده إلى مندوب.', 'فتح العميل'],
+            'en' => ['New lead with no owner', '{{lead_name}}{{about}} — assign it to a rep.', 'Open the lead']],
+        'customer_reply_whatsapp' => ['kind' => 'customer_reply', 'severity' => 'warning', 'needs' => ['lead_name', 'about'],
+            'ar' => ['ردّ عميل على واتساب', '{{lead_name}} ردّ عليك{{about}} — جاوبه الآن.', 'فتح المحادثة'],
+            'en' => ['A customer replied on WhatsApp', '{{lead_name}} replied to you{{about}} — answer now.', 'Open the conversation']],
+        'customer_reply_email' => ['kind' => 'customer_reply', 'severity' => 'warning', 'needs' => ['lead_name', 'about'],
+            'ar' => ['ردّ عميل بالبريد', '{{lead_name}} ردّ عليك{{about}} — جاوبه الآن.', 'فتح المحادثة'],
+            'en' => ['A customer replied by email', '{{lead_name}} replied to you{{about}} — answer now.', 'Open the conversation']],
+        'message_approval_needed' => ['kind' => 'message_approval_needed', 'severity' => 'warning', 'needs' => ['lead_name', 'by', 'about'],
+            'ar' => ['رسالة بانتظار اعتمادك', '{{by}} اقترح رسالة إلى {{lead_name}}{{about}} — ولن تُرسل قبل موافقتك.', 'فتح القرارات'],
+            'en' => ['A message waits for your approval', '{{by}} proposed a message to {{lead_name}}{{about}} — it will not be sent without your approval.', 'Open decisions']],
+        'follow_up_due' => ['kind' => 'follow_up_due', 'severity' => 'info', 'needs' => ['lead_name'],
+            'ar' => ['متابعة مستحقة اليوم', 'متابعة {{lead_name}}', 'فتح المتابعات'],
+            'en' => ['A follow-up is due today', 'Follow-up with {{lead_name}}', 'Open follow-ups']],
+        'follow_up_overdue' => ['kind' => 'follow_up_overdue', 'severity' => 'warning', 'needs' => ['lead_name'],
+            'ar' => ['متابعة متأخرة', 'متابعة {{lead_name}}', 'فتح المتابعات'],
+            'en' => ['A follow-up is overdue', 'Follow-up with {{lead_name}}', 'Open follow-ups']],
+        'sla_exhausted' => ['kind' => 'sla', 'severity' => 'critical', 'needs' => ['lead_name', 'attempts'],
+            'ar' => ['تعذّر الوصول لعميل', '{{lead_name}}: {{attempts}} محاولات اتصال بلا رد.', 'فتح العميل'],
+            'en' => ['A customer could not be reached', '{{lead_name}}: {{attempts}} call attempts with no answer.', 'Open the lead']],
+        'sla_escalate' => ['kind' => 'sla', 'severity' => 'critical', 'needs' => ['lead_name', 'minutes'],
+            'ar' => ['تصعيد: عميل بلا تواصل', '{{lead_name}} مضى عليه {{minutes}} دقيقة دون تواصل من المندوب.', 'فتح العميل'],
+            'en' => ['Escalation: a customer with no contact', '{{lead_name}} has waited {{minutes}} minutes with no contact from the rep.', 'Open the lead']],
+        'sla_unassigned' => ['kind' => 'sla', 'severity' => 'critical', 'needs' => ['lead_name', 'minutes'],
+            'ar' => ['عميل بلا مسؤول تجاوز المهلة', '{{lead_name}} ما انسند لأحد منذ {{minutes}} دقيقة — وزّعه أو خذه بنفسك.', 'فتح العميل'],
+            'en' => ['An unassigned lead is past its deadline', '{{lead_name}} has had no owner for {{minutes}} minutes — assign it or take it yourself.', 'Open the lead']],
+        'sla_deadline' => ['kind' => 'sla', 'severity' => 'critical', 'needs' => ['lead_name', 'minutes', 'owner'],
+            'ar' => ['تجاوز مهلة أول تواصل', '{{lead_name}} فاتت مهلة أول تواصل بـ{{minutes}} دقيقة{{owner}}', 'فتح العميل'],
+            'en' => ['First-contact deadline missed', '{{lead_name}} missed the first-contact deadline by {{minutes}} minutes{{owner}}', 'Open the lead']],
+        'sla_remind' => ['kind' => 'sla', 'severity' => 'critical', 'needs' => ['lead_name', 'minutes'],
+            'ar' => ['تذكير: عميل ينتظر أول تواصل', '{{lead_name}} ينتظر أول تواصل منذ {{minutes}} دقيقة.', 'فتح العميل'],
+            'en' => ['Reminder: a customer is waiting for first contact', '{{lead_name}} has been waiting for first contact for {{minutes}} minutes.', 'Open the lead']],
         'lead_reassigned' => ['kind' => 'lead_reassigned', 'severity' => 'info', 'needs' => ['lead_name'],
             'ar' => ['أُسند إليك عميل', '{{lead_name}} أصبح مسؤوليتك الآن.', 'فتح العميل'],
             'en' => ['A lead was assigned to you', '{{lead_name}} is now yours.', 'Open the lead']],
@@ -82,7 +121,7 @@ class NotificationTemplates
         }
 
         foreach ($template['needs'] as $needed) {
-            if (blank($variables[$needed] ?? null)) {
+            if (! in_array($needed, self::OPTIONAL, true) && blank($variables[$needed] ?? null)) {
                 Log::warning('notification.template_incomplete', ['template' => $key, 'missing' => $needed]);
 
                 return null;

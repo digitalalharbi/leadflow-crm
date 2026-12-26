@@ -72,9 +72,7 @@ class ImportantAlerts
             return;
         }
 
-        self::send(self::recipients($lead), new ImportantNotification(
-            'hot_lead', 'عميل باهتمام مرتفع', "{$lead->full_name} صار اهتمامه مرتفعًا".self::about($lead).' — اتصل به الآن.', $lead->uuid, null, 'critical',
-        ));
+        self::fromTemplate('hot_lead', self::recipients($lead), self::leadVariables($lead), $lead->uuid, null);
     }
 
     /** The customer showed they are coming toward us: the owner should be the next voice they hear. Once per lead. */
@@ -100,9 +98,7 @@ class ImportantAlerts
                 return;
             }
 
-            self::send(self::managers($lead->tenant_id, $lead), new ImportantNotification(
-                'new_lead', 'عميل جديد بلا مسؤول', "{$lead->full_name}".self::about($lead).' — أسنده إلى مندوب.', $lead->uuid, null, 'warning',
-            ));
+            self::fromTemplate('new_lead_unowned', self::managers($lead->tenant_id, $lead), self::leadVariables($lead), $lead->uuid, null);
         } catch (\Throwable $e) {
             Log::warning('important_alert_failed', ['lead' => $lead->id, 'error' => $e->getMessage()]);
         }
@@ -121,14 +117,7 @@ class ImportantAlerts
 
             $view = $channel === 'email' ? 'email' : 'whatsapp';
 
-            self::send(self::recipients($lead), new ImportantNotification(
-                'customer_reply',
-                $channel === 'email' ? 'ردّ عميل بالبريد' : 'ردّ عميل على واتساب',
-                "{$lead->full_name} ردّ عليك".self::about($lead).' — جاوبه الآن.',
-                $lead->uuid,
-                "/leads/{$lead->uuid}?view={$view}",
-                'warning',
-            ));
+            self::fromTemplate($channel === 'email' ? 'customer_reply_email' : 'customer_reply_whatsapp', self::recipients($lead), self::leadVariables($lead), $lead->uuid, "/leads/{$lead->uuid}?view={$view}");
         } catch (\Throwable $e) {
             Log::warning('important_alert_failed', ['lead' => $lead->id, 'error' => $e->getMessage()]);
         }
@@ -161,14 +150,7 @@ class ImportantAlerts
                 return;
             }
 
-            self::send(self::managers($lead->tenant_id, $lead), new ImportantNotification(
-                'message_approval_needed',
-                'رسالة بانتظار اعتمادك',
-                "{$by} اقترح رسالة إلى {$lead->full_name}".self::about($lead).' — ولن تُرسل قبل موافقتك.',
-                $lead->uuid,
-                '/automation?tab=history',
-                'warning',
-            ));
+            self::fromTemplate('message_approval_needed', self::managers($lead->tenant_id, $lead), self::leadVariables($lead) + ['by' => $by], $lead->uuid, '/automation?tab=history');
         } catch (\Throwable $e) {
             Log::warning('important_alert_failed', ['lead' => $lead->id, 'error' => $e->getMessage()]);
         }
@@ -188,13 +170,14 @@ class ImportantAlerts
     }
 
     /** " — مشروع X · عبر ميتا": which project and where the customer came from, for every alert about a lead. */
-    public static function about(Lead $lead): string
+    public static function about(Lead $lead, ?string $locale = null): string
     {
         $project = $lead->project_id ? ($lead->project?->name ?? Project::withoutGlobalScopes()->whereKey($lead->project_id)->value('name')) : null;
         $platform = $lead->platform ? Platform::labelFor((string) ($lead->platform instanceof \BackedEnum ? $lead->platform->value : $lead->platform)) : null;
         // A project already named "مشروع …" is not called "مشروع مشروع …".
         $project = $project !== null ? preg_replace('/^مشروع\s+/u', '', $project) : null;
-        $parts = array_filter([$project ? "مشروع {$project}" : null, $platform ? "عبر {$platform}" : null]);
+        $en = $locale === 'en';
+        $parts = array_filter([$project ? ($en ? "Project {$project}" : "مشروع {$project}") : null, $platform ? ($en ? "via {$platform}" : "عبر {$platform}") : null]);
 
         return $parts === [] ? '' : ' — '.implode(' · ', $parts);
     }
@@ -374,12 +357,20 @@ class ImportantAlerts
     private static function fromTemplate(string $template, Collection $people, array $variables, ?string $leadUuid, ?string $link): void
     {
         foreach ($people as $person) {
-            $copy = NotificationTemplates::render($template, $person->locale, $variables);
+            // A variable that depends on the reader's language is given as a function of it.
+            $mine = array_map(fn ($value) => $value instanceof \Closure ? $value($person->locale === 'en' ? 'en' : 'ar') : $value, $variables);
+            $copy = NotificationTemplates::render($template, $person->locale, $mine);
 
             if ($copy !== null) {
                 $person->notify(new ImportantNotification($copy['kind'], $copy['title'], $copy['body'], $leadUuid, $link, $copy['severity']));
             }
         }
+    }
+
+    /** The lead's name and, in the reader's language, which project and source it came from. */
+    private static function leadVariables(Lead $lead): array
+    {
+        return ['lead_name' => $lead->full_name, 'about' => fn (string $locale) => self::about($lead, $locale)];
     }
 
     /** @return Collection<int,User> */

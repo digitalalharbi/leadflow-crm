@@ -48,6 +48,7 @@ class AlertKinds
         'task_due' => 'task_due',
         'task_overdue' => 'task_due',
         'follow_up_due' => 'task_due',
+        'follow_up_overdue' => 'task_due',
         'reservation_created' => 'reservation',
         'reservation_expiring' => 'reservation',
         'reservation_expiring_soon' => 'reservation',

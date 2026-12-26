@@ -66,6 +66,7 @@ export default {
     inactive: 'غير نشط',
   },
   sourcePath: {
+    face: { steps: 'الخطوات', result: 'النتيجة' },
     title: 'من العميل إلى البيع',
     open: 'افتح القائمة',
     lost: 'خسارة',

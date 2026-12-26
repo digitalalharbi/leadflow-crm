@@ -2960,6 +2960,7 @@ export default {
       blackout_day: 'Today is a blackout day',
       invalid_budget: 'Invalid budget',
       over_ceiling: 'Above the budget ceiling ({{ceiling}})',
+      no_lifetime_cap: 'The assistant never raises a budget on a campaign with no total spend limit',
       change_too_large: 'More than {{max_change_pct}}% — allowed {{min}} to {{max}}',
       must_start_paused: 'A new campaign starts paused',
       forbidden_words: 'Contains forbidden words',

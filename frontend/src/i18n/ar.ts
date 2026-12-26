@@ -3196,6 +3196,7 @@ export default {
       blackout_day: 'اليوم ضمن أيام التجميد',
       invalid_budget: 'ميزانية غير صالحة',
       over_ceiling: 'أعلى من سقف الميزانية ({{ceiling}})',
+      no_lifetime_cap: 'لا يرفع المساعد ميزانية حملة بلا حد إنفاق كلي',
       change_too_large: 'التغيير أكبر من {{max_change_pct}}% — المسموح بين {{min}} و{{max}}',
       must_start_paused: 'الحملة الجديدة تبدأ موقوفة',
       forbidden_words: 'يحتوي كلمات ممنوعة',

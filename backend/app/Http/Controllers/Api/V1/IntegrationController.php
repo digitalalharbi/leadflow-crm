@@ -90,7 +90,7 @@ class IntegrationController extends Controller
 
         $matrix = $capabilities->matrix();
 
-        return ApiResponse::success(['platforms' => $matrix, 'summary' => $capabilities->summary($matrix)]);
+        return ApiResponse::success(['platforms' => $matrix, 'summary' => $capabilities->summary($matrix, $capabilities->ownerNeeds())]);
     }
 
     /** The sync-health board: per source, the last pull, what it did, the next run and whether it is in trouble. */

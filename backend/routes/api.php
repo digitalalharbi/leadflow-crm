@@ -1076,6 +1076,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/imports', [ImportController::class, 'upload']);
             Route::get('/imports/{uuid}', [ImportController::class, 'show']);
             Route::post('/imports/{uuid}/process', [ImportController::class, 'process']);
+            Route::get('/imports/history/status', [HistoryImportController::class, 'status']);
             Route::post('/imports/{uuid}/history/dry-run', [HistoryImportController::class, 'dryRun'])->middleware('throttle:20,1');
             Route::post('/imports/{uuid}/history/approve', [HistoryImportController::class, 'approve'])->middleware('throttle:10,1');
             Route::post('/imports/{uuid}/history/rollback', [HistoryImportController::class, 'rollback'])->middleware('throttle:10,1');

@@ -75,7 +75,7 @@ export function DecisionCard({ title, what, why, action, owner, impact, severity
   )
 
   const pill = dense
-    ? 'pressable inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-white disabled:opacity-50'
+    ? 'pressable inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-white disabled:opacity-50'
     : 'pressable inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--brand)] px-3.5 text-[0.9375rem] font-semibold text-white disabled:opacity-50'
   const face = (label: string) => dense
     ? <><ArrowLeft className="size-4 ltr:rotate-180" aria-hidden /><span className="sr-only">{label}</span></>
@@ -93,7 +93,7 @@ export function DecisionCard({ title, what, why, action, owner, impact, severity
       <article
         data-testid={testId ?? 'decision-card'}
         data-severity={severity}
-        className={cn('flex min-w-0 flex-col gap-0.5 rounded-[var(--radius-card)] bg-[var(--color-surface)] px-3 py-2 shadow-[var(--shadow-card)]', className)}
+        className={cn('flex min-w-0 flex-col gap-0 rounded-[var(--radius-card)] bg-[var(--color-surface)] px-3 py-1.5 shadow-[var(--shadow-card)]', className)}
         style={edge ? { boxShadow: `inset 3px 0 0 ${edge}, var(--shadow-card)` } : undefined}
       >
         <header className="flex min-w-0 items-center gap-2">

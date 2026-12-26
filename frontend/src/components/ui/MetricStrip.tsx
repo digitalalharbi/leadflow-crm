@@ -27,7 +27,7 @@ export interface MetricItem {
  */
 export function MetricStrip({ items, testId, className }: { items: MetricItem[]; testId?: string; className?: string }) {
   return (
-    <div data-testid={testId} role="group" className={cn('grid min-w-0 grid-cols-2 overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] sm:[grid-template-columns:repeat(auto-fit,minmax(9rem,1fr))]', className)}>
+    <div data-testid={testId} role="group" className={cn('grid min-w-0 grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] sm:[grid-template-columns:repeat(auto-fit,minmax(9rem,1fr))]', className)}>
       {items.map((item) => {
         const empty = item.value === null || item.value === undefined || item.value === ''
         const inner = (

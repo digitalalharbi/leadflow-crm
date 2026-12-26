@@ -113,6 +113,8 @@ class SyncHealthBoard
 
         return [
             'sources' => $sources->all(),
+            // What customers wrote in on WhatsApp and email: read by the same rules as a source, listed apart so nothing keyed by provider changes.
+            'channels' => app(InboundChannels::class)->rows($now),
             'totals' => [
                 'sources' => $sources->count(),
                 'healthy' => (int) ($states['ok'] ?? 0),

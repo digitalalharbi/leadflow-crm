@@ -4,6 +4,7 @@ import type { DraftView } from '@/features/agentChat'
 
 export interface CreativeRow {
   id: string
+  external_id?: string | null
   name: string
   status: 'active' | 'paused' | 'ended' | 'unknown'
   platform: string | null

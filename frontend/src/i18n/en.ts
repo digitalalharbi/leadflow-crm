@@ -238,7 +238,7 @@ export default {
   share: {
     waProposal: { title: 'WhatsApp: {{name}}', search: 'Find a customer', created: 'Proposal is waiting for a decision', exists: 'The proposal already waits for a decision', hint: 'Nothing is sent before approval.', note: 'Approve it in the automation history; the message is the company name and the link only.', state: { awaiting: 'Awaiting decision', rejected: 'Rejected', sent: 'Sent', failed: 'Failed' } },
     whatsapp: 'WhatsApp',
-    customDates: 'Chosen dates', from: 'From', to: 'To', platforms: 'Platforms', platformsHint: 'None selected: every source. With a selection, sections that cannot be filtered are hidden.',
+    breakdownBy: 'Break down by', customDates: 'Chosen dates', from: 'From', to: 'To', platforms: 'Platforms', platformsHint: 'None selected: every source. With a selection, sections that cannot be filtered are hidden.',
     projectCreated: 'Report created',
     projectTitle: 'This project’s reports', projectHint: 'A live report on one link, or a frozen copy that does not change. Choose a type to make one.',
     intro: 'Live reports that open with a link — no sign-in. The numbers are always current.',

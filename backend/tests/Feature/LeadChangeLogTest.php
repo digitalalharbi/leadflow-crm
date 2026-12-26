@@ -22,7 +22,9 @@ class LeadChangeLogTest extends TestCase
         $changes = collect($entries)->firstWhere('type', 'updated')['meta']['changes'];
 
         $this->assertSame(['city'], array_keys($changes));
-        $this->assertSame(['from' => 'الرياض', 'to' => 'جدة'], $changes['city']);
+        // jsonb does not keep key order, so each side is read by name.
+        $this->assertSame('الرياض', $changes['city']['from']);
+        $this->assertSame('جدة', $changes['city']['to']);
     }
 
     public function test_another_workspace_cannot_read_the_log_of_a_lead_it_does_not_own(): void

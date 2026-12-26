@@ -10,6 +10,7 @@ import { LeadBrief } from '@/components/lead/LeadBrief'
 import { JourneyTimeline } from '@/components/lead/JourneyTimeline'
 import { LeadWorkBoard } from '@/components/lead/LeadWorkBoard'
 import { SourceChain } from '@/components/lead/SidePanels'
+import { QualificationRulesRead } from '@/components/leads/QualificationRulesRead'
 import type { LeadDetailResponse } from '@/features/leads'
 import { useAuth } from '@/stores/auth'
 
@@ -34,6 +35,7 @@ export default function LeadSecondary({ data, onContact }: { data: LeadDetailRes
       {data.follow_up && <FollowUpPlanCard leadId={lead.id} plan={data.follow_up} onChanged={() => void queryClient.invalidateQueries({ queryKey: ['lead', lead.id] })} />}
       <LeadWorkBoard leadId={lead.id} appointments={data.appointments} calls={data.calls} onContact={onContact} />
       <SourceChain lead={lead} />
+      <QualificationRulesRead projectId={lead.project_id} titled />
       <Card>
         <CardBody>
           <JourneyTimeline leadId={lead.id} />

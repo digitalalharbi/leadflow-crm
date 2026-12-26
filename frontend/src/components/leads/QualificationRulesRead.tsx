@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { Card, CardBody } from '@/components/ui'
 import { fetchReadableQualificationRules, type CriterionKey } from '@/features/qualification'
 import { formatNumber } from '@/lib/format'
 
@@ -9,7 +10,7 @@ const ORDER: CriterionKey[] = ['reached', 'replied', 'responded_within', 'budget
  * The rules this customer is judged by, to read and not to change: which facts count, which are required and how many of the
  * rest are enough. For the rep, who needs to know what to ask for. Absent while the rules are off or unread.
  */
-export function QualificationRulesRead({ projectId }: { projectId?: string | null }) {
+export function QualificationRulesRead({ projectId, titled = false }: { projectId?: string | null; titled?: boolean }) {
   const { t, i18n } = useTranslation()
   const { data } = useQuery({ queryKey: ['qualification-rules-read', projectId ?? ''], queryFn: () => fetchReadableQualificationRules(projectId), staleTime: 5 * 60_000 })
 
@@ -29,7 +30,7 @@ export function QualificationRulesRead({ projectId }: { projectId?: string | nul
 
   const optional = on.filter((key) => data.criteria[key].mode !== 'required').length
 
-  return (
+  const body = (
     <div className="space-y-1.5" data-testid="qualification-rules-read">
       <ul className="flex flex-wrap gap-1.5">
         {on.map((key) => (
@@ -42,5 +43,16 @@ export function QualificationRulesRead({ projectId }: { projectId?: string | nul
         <p className="text-[0.8125rem] text-[var(--color-ink-muted)]">{t('qualify.rulesRead.enough', { n: Math.min(data.min_matches, optional) })}</p>
       )}
     </div>
+  )
+
+  if (!titled) return body
+
+  return (
+    <Card>
+      <CardBody className="space-y-2">
+        <h3 className="text-[1rem] font-bold">{t('qualification.title')}</h3>
+        {body}
+      </CardBody>
+    </Card>
   )
 }

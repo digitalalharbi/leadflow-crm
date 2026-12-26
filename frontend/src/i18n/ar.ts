@@ -4469,7 +4469,7 @@ export default {
     empty: 'ما فيه حملات في هذه الفترة.',
   },
 
-  units: { seconds: 'ثانية', minutes: 'دقيقة', days: 'يوم' },
+  units: { seconds: 'ثانية', minutes: 'دقيقة', hours: 'ساعة', days: 'يوم' },
 
   appearance: { label: 'المظهر', system: 'حسب الجهاز', light: 'فاتح', dark: 'داكن' },
   density: { label: 'الكثافة', compact: 'مدمج', comfortable: 'مريح' },
@@ -5136,7 +5136,7 @@ export default {
   anomalySettings: {
     title: 'حساسية التنبيهات الذكية', hint: 'لكل تنبيه: تشغيله وإيقافه، وحدّ الإطلاق. الافتراضي هو ما كان يعمل قبل التخصيص.',
     scope: 'النطاق', workspace: 'كل المساحة', projectHint: 'ما تغيّره هنا يخص هذا المشروع وحده، وتُحكم أرقامه بخطوطه هو. أي حد غير معدَّل يرثه من المساحة.',
-    on: 'يعمل', off: 'متوقف', reset: 'رجوع للافتراضي', currency: 'ر.س.', days: 'يوم', hours: 'ساعة',
+    on: 'يعمل', off: 'متوقف', reset: 'رجوع للافتراضي', currency: 'ر.س.', days: 'يوم',
     kind: { lead_spike: 'قفزة في العملاء', lead_drop: 'هبوط في العملاء', cpl_spike: 'ارتفاع تكلفة العميل', qualified_rate_drop: 'انخفاض نسبة التأهيل', no_response_spike: 'عملاء بلا تواصل', tracking_drop: 'فجوة في التتبع', backlog_growth: 'تراكم في المبيعات', spend_no_qualified: 'إنفاق بلا مؤهلين', manual_spend_counts: 'الإنفاق المُدخَل يدويًا يُحتسب', manual_spend_stale: 'إنفاق يدوي متوقف', source_silent: 'مصدر توقف', stalled_opportunities: 'فرص متعثرة', outcome_unlogged: 'اتصالات بلا نتيجة', assignment_delay: 'عملاء بلا مسؤول' },
     line: { lead_spike: '', lead_drop: 'هبوط العملاء', cpl_spike: 'ارتفاع التكلفة', qualified_rate_drop: 'هبوط التأهيل', no_response_spike: 'نسبة بلا تواصل', tracking_drop: 'هبوط الأحداث', backlog_growth: 'نمو المتأخر', spend_no_qualified: 'حد الإنفاق', manual_spend_counts: '', manual_spend_stale: 'أيام بلا إدخال', source_silent: 'أيام بلا عملاء', stalled_opportunities: 'أيام بلا تواصل', outcome_unlogged: 'نسبة بلا نتيجة', assignment_delay: 'أيام المهلة' },
     about: {

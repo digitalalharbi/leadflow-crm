@@ -4159,7 +4159,7 @@ export default {
     empty: 'No campaigns in this period.',
   },
 
-  units: { seconds: 's', minutes: 'min', days: 'd' },
+  units: { seconds: 's', minutes: 'min', hours: 'h', days: 'd' },
 
   appearance: { label: 'Appearance', system: 'Match device', light: 'Light', dark: 'Dark' },
   density: { label: 'Density', compact: 'Compact', comfortable: 'Comfortable' },
@@ -4792,7 +4792,7 @@ export default {
   anomalySettings: {
     title: 'Smart alert sensitivity', hint: 'For each alert: switch it on or off and set the line it fires at. The default is what ran before it could be set.',
     scope: 'Scope', workspace: 'The whole workspace', projectHint: 'What you change here is this project’s alone, and its numbers are judged by its own lines. A line you leave alone is inherited from the workspace.',
-    on: 'On', off: 'Off', reset: 'Back to the default', currency: 'SAR', days: 'days', hours: 'h',
+    on: 'On', off: 'Off', reset: 'Back to the default', currency: 'SAR', days: 'days',
     kind: { lead_spike: 'Lead spike', lead_drop: 'Lead drop', cpl_spike: 'Cost per lead spike', qualified_rate_drop: 'Qualified-rate drop', no_response_spike: 'Leads with no contact', tracking_drop: 'Tracking gap', backlog_growth: 'Sales backlog', spend_no_qualified: 'Spend without qualified', manual_spend_counts: 'Entered spend counts', manual_spend_stale: 'Entered spend gone stale', source_silent: 'Source went quiet', stalled_opportunities: 'Stalled opportunities', outcome_unlogged: 'Calls with no outcome', assignment_delay: 'Leads with no owner' },
     line: { lead_spike: '', lead_drop: 'Lead drop', cpl_spike: 'Cost rise', qualified_rate_drop: 'Qualified drop', no_response_spike: 'No-contact share', tracking_drop: 'Events drop', backlog_growth: 'Backlog growth', spend_no_qualified: 'Spend line', manual_spend_counts: '', manual_spend_stale: 'Days without an entry', source_silent: 'Days with no leads', stalled_opportunities: 'Days untouched', outcome_unlogged: 'Share with no outcome', assignment_delay: 'Grace in days' },
     about: {

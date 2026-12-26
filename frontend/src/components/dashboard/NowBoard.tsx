@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ChangePill, Hint, pctChange } from '@/components/boards'
 import { formatNumber, initials } from '@/lib/format'
+import { cn } from '@/lib/cn'
 import { TONE_INK, TONE_TINT, type Tone } from '@/components/visual/tones'
 import { can, useAuth } from '@/stores/auth'
 import type { DashboardData, LeadListItem } from '@/types/api'
@@ -56,9 +57,9 @@ export function NowBoard({ data }: { data: DashboardData }) {
 
   // One panel, one row per decision: the page used to stack five tall cards, which on a phone was the first two screens.
   return (
-    <ul className="grid divide-y divide-[var(--color-line)] overflow-hidden rounded-[var(--radius-card)] bg-[var(--color-surface)] shadow-[var(--shadow-card)] md:grid-cols-2 md:divide-y-0 xl:grid-cols-3" data-testid="now-board">
+    <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-card)] bg-[var(--color-line)] shadow-[var(--shadow-card)] md:gap-0 md:bg-[var(--color-surface)] xl:grid-cols-3" data-testid="now-board">
       {cards.map((card) => (
-        <li key={card.key} className="min-w-0 md:border-b md:border-[var(--color-line)] md:[&:nth-last-child(-n+2)]:border-b-0 xl:[&:nth-last-child(-n+2)]:border-b xl:[&:nth-last-child(-n+3)]:border-b-0">
+        <li key={card.key} className={cn('min-w-0 bg-[var(--color-surface)] max-md:[&:last-child:nth-child(odd)]:col-span-2 md:border-b md:border-[var(--color-line)] md:[&:nth-last-child(-n+2)]:border-b-0 xl:[&:nth-last-child(-n+2)]:border-b xl:[&:nth-last-child(-n+3)]:border-b-0', card.key === 'movement' && 'max-md:col-span-2')}>
           <NowCard card={card} data={data} />
         </li>
       ))}
@@ -90,9 +91,9 @@ function NowCard({ card, data }: { card: NowCardSpec; data: DashboardData }) {
   return (
     <div className="flex min-w-0 flex-col gap-1 px-3 py-2" data-testid={`now-${card.key}`} data-state={card.state} style={{ boxShadow: `inset 3px 0 0 ${ink}` }}>
       <div className="flex min-w-0 items-center gap-2">
-        <Icon className="size-4 shrink-0" style={{ color: ink }} aria-hidden />
+        <Icon className="size-4 shrink-0 max-sm:hidden" style={{ color: ink }} aria-hidden />
         <h3 className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold" title={why ?? t(`home.now.${card.key}.title`)}>{t(`home.now.${card.key}.title`)}</h3>
-        <Hint text={t(`home.now.${card.key}.hint`, { minutes })} />
+        <span className="max-sm:hidden"><Hint text={t(`home.now.${card.key}.hint`, { minutes })} /></span>
         {card.key === 'movement' && <ChangePill change={pctChange(card.count, previousRate)} />}
         {leads.length > 0 && (
           <span className="hidden min-w-0 shrink items-center -space-x-1.5 min-[420px]:flex rtl:space-x-reverse" data-testid={`now-${card.key}-leads`}>

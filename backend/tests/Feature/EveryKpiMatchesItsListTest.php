@@ -6,6 +6,7 @@ use App\Domain\Analytics\KpiRegistry;
 use App\Models\Lead;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -18,33 +19,43 @@ class EveryKpiMatchesItsListTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** Figures the fixture below cannot reach: they depend on messages, automation hand-over or counted history. */
-    private const NOT_REACHED = ['needs_human', 'message_failed', 'attempted_in_target', 'attention', 'attention_all', 'stalled', 'high_value', 'mine_today', 'unreachable'];
+    /** Figures that stay empty on both sides by design for the person named (a rep sees no unowned lead); every other figure must be non-zero. */
+    private const NOT_REACHED = [];
 
     /** A rep sees only leads assigned to them, so "no owner" is empty for them by design. */
     private function fill(array $t, int $rounds, ?int $rep = null): void
     {
         $this->asTenant($t['tenant'], function () use ($t, $rounds, $rep) {
             for ($i = 0; $i < $rounds; $i++) {
-                $status = ['new', 'contacted', 'qualified', 'appointment', 'won', 'lost'][$i % 6];
-                $owner = ($i % 4 === 0) ? null : ($rep ?? $t['admin']->id);
+                // Each attribute is drawn on its own, so no two of them move together and every combination turns up.
+                $h = fn (string $salt, int $mod): int => crc32($salt.'-'.$i) % $mod;
+                $status = ['new', 'contacted', 'qualified', 'appointment', 'won', 'lost'][$h('status', 6)];
+                $owner = $h('owner', 4) === 0 ? null : ($rep !== null && $h('rep', 2) === 0 ? $rep : $t['admin']->id);
                 $lead = Lead::create(['full_name' => 'ع', 'phone_normalized' => '+9665070'.self::uniqueDigits(5), 'status' => $status, 'assigned_to' => $owner, 'deal_value_minor' => $status === 'won' ? 100000 + $i : null]);
                 $contacted = $status !== 'new';
+                $handed = $h('handed', 9) === 0;
                 DB::table('leads')->where('id', $lead->id)->update([
-                    'created_at' => $i % 5 === 0 ? now()->subMinutes(2) : now()->subDays($i % 5)->subHours(3),
-                    'first_attempt_at' => $i % 4 === 1 ? now()->subDays(2) : null,
-                    'first_reached_at' => $i % 8 === 1 ? now()->subDays(2) : null,
-                    'temperature' => ['cold', 'warm', 'hot'][$i % 3],
-                    'interest_level' => ['none', 'interested', 'hot', 'visit_ready', 'reservation_ready'][$i % 5],
-                    'qualification_status' => ['unqualified', 'partially_qualified', 'qualified', 'not_qualified', 'needs_review'][$i % 5],
-                    'is_priority' => $i % 7 === 0,
-                    'wrong_fit' => $i % 11 === 0,
-                    'next_follow_up_at' => [null, now()->subDay(), now()->addMinutes(20), now()->addDays(2)][$i % 4],
+                    'created_at' => $h('fresh', 5) === 0 ? now()->subMinutes(2) : now()->subDays($h('age', 6))->subHours(3),
+                    'first_attempt_at' => $h('attempt', 4) === 1 ? now()->subDays(2) : null,
+                    'first_reached_at' => $h('reached', 8) === 1 ? now()->subDays(2) : null,
+                    'temperature' => ['cold', 'warm', 'hot'][$h('temp', 3)],
+                    'interest_level' => ['none', 'interested', 'hot', 'visit_ready', 'reservation_ready'][$h('interest', 5)],
+                    'qualification_status' => $h('unreach', 13) === 0 ? 'unreachable' : ['unqualified', 'partially_qualified', 'qualified', 'not_qualified', 'needs_review'][$h('qual', 5)],
+                    'budget_max' => $h('value', 10) === 0 ? 900000000 : null,
+                    'automation_state' => $handed ? 'handed_off' : null,
+                    'handed_off_at' => $handed ? now()->subDay() : null,
+                    'is_priority' => $h('prio', 7) === 0,
+                    'wrong_fit' => $h('fit', 11) === 0,
+                    'next_follow_up_at' => [null, now()->subDay(), now()->addMinutes(20), now()->addDays(2)][$h('follow', 4)],
                     'first_contact_at' => $contacted ? now()->subDays(3) : null,
                     'last_contact_at' => $contacted ? now()->subDays(3) : null,
-                    'first_response_at' => $i % 6 === 0 ? now()->subDays(2) : null,
-                    'last_customer_message_at' => $i % 5 === 0 ? now()->subHours(2) : null,
+                    'first_response_at' => $h('answer', 6) === 0 ? now()->subDays(2) : null,
+                    'last_customer_message_at' => $h('inbound', 5) === 0 ? now()->subHours(2) : null,
                 ]);
+
+                if ($h('failed', 10) === 3) {
+                    DB::table('lead_messages')->insert(['uuid' => (string) Str::uuid(), 'tenant_id' => $lead->tenant_id, 'lead_id' => $lead->id, 'direction' => 'outbound', 'channel' => 'whatsapp', 'status' => 'failed', 'failed_at' => now()->subDay(), 'created_at' => now()->subDay(), 'updated_at' => now()->subDay()]);
+                }
             }
         });
     }
@@ -55,8 +66,8 @@ class EveryKpiMatchesItsListTest extends TestCase
         $b = $this->provisionTenant('Every Kpi B');
         $rep = $this->makeUser($a['tenant']);
 
-        $this->fill($a, 60, $rep->id);
-        $this->fill($b, 120);
+        $this->fill($a, 180, $rep->id);
+        $this->fill($b, 240);
 
         foreach ([['manager', $a['admin']], ['rep', $rep]] as [$who, $user]) {
             $this->actingAs($user);

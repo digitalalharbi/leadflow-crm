@@ -212,6 +212,7 @@ export default {
     health: { automation: 'الأتمتة', tracking: 'التتبع', campaigns: 'الحملات', backlog: 'تراكم المبيعات' },
   },
   audit: {
+    byAction: 'حسب الإجراء',
     title: 'السجل', subtitle: 'من سوّى إيش، ومن إيش إلى إيش، ومتى — شخص أم أتمتة',
     emptyTitle: 'لا شيء مسجّل', emptyBody: 'لم يتغيّر شيء في هذه الفترة.',
     category: { all: 'الكل', assignment: 'الإسناد', status: 'المرحلة', reservation: 'الحجوزات', visit: 'الزيارات', deal: 'الصفقات', automation: 'الأتمتة', reports: 'التقارير', permissions: 'الصلاحيات', campaigns: 'الحملات', other: 'أخرى' },
@@ -1136,6 +1137,7 @@ export default {
     operator: 'المقارنة',
     value: 'القيمة',
     listHint: 'افصل بينها بفاصلة',
+    action: 'الإجراء',
     stage: 'المرحلة',
     lostReason: 'سبب الفقد',
     noLostReasons: 'ما فيه أسباب فقد — أضفها من الإعدادات',

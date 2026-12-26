@@ -133,7 +133,7 @@ export function AuditPage() {
 
           {actionKeys.length > 1 && (
             <div className="mb-3" data-testid="audit-actions">
-              <FilterChips label={t('audit.action')} allLabel={t('audit.category.all')} value={action ?? ''} onChange={(v) => narrow(setAction)(v || null)} options={actionKeys.map((k) => ({ key: k, label: k }))} testId="audit-action" />
+              <FilterChips label={t('audit.byAction')} allLabel={t('audit.category.all')} value={action ?? ''} onChange={(v) => narrow(setAction)(v || null)} options={actionKeys.map((k) => ({ key: k, label: k }))} testId="audit-action" />
             </div>
           )}
 

@@ -265,7 +265,8 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
   const [platforms, setPlatforms] = useState<string[]>(share?.filters?.platforms ?? [])
   const [dimension, setDimension] = useState(share?.filters?.dimension ?? 'platform')
   const breakdownOn = layout.some((row) => row.key === 'breakdown' && row.on)
-  const dimensions = useBreakdown('platform', {}).data?.dimensions
+  // A person or an ad is named only on the workspace's own screen; a link a client opens carries counts alone.
+  const dimensions = useBreakdown('platform', {}).data?.dimensions.filter((d) => d.kind === 'column' || d.kind === 'field')
   const [password, setPassword] = useState('')
   const [removePassword, setRemovePassword] = useState(false)
   const [expires, setExpires] = useState(share?.expires_at?.slice(0, 10) ?? '')

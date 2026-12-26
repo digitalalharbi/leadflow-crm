@@ -3,6 +3,7 @@
 namespace App\Services\Leads;
 
 use App\Domain\Leads\WorkloadBalancer;
+use App\Domain\Notifications\ImportantAlerts;
 use App\Domain\Sla\BusinessHours;
 use App\Enums\ActivityType;
 use App\Enums\Role;
@@ -462,6 +463,10 @@ class LeadAssignmentService
         }
 
         $lead->save();
+
+        if ($assignee) {
+            ImportantAlerts::leadOwned($lead);
+        }
 
         if ($assignee && $previous !== $assignee->id) {
             $this->activities->log(

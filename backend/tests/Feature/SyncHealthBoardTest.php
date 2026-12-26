@@ -7,6 +7,7 @@ use App\Models\Integration;
 use App\Models\IntegrationSyncRun;
 use App\Models\PullFailure;
 use App\Models\WebhookEndpoint;
+use App\Models\WebhookLog;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -270,5 +271,32 @@ class SyncHealthBoardTest extends TestCase
         $unknown = json_encode([['owner' => ['sponsoredAccount' => 'urn:li:sponsoredAccount:1']]]);
         $this->call('POST', '/api/v1/integrations/linkedin/webhook', [], [], [], $headers, $unknown)->assertStatus(403);
         $this->assertSame(1, $this->row($this->board($this->a), 'linkedin')['signature_rejections']['count'], 'an unknown account writes nothing');
+    }
+
+    /** Two sources of one kind keep their own last event: one going quiet is not hidden by the other still receiving. */
+    public function test_two_sources_of_the_same_kind_are_read_one_by_one_and_never_across_workspaces(): void
+    {
+        $mine = $this->asTenant($this->a['tenant'], function () {
+            $quiet = Integration::create(['provider' => 'generic_webhook', 'name' => 'Quiet form', 'is_active' => true, 'status' => Integration::CONNECTED]);
+            $busy = Integration::create(['provider' => 'generic_webhook', 'name' => 'Busy form', 'is_active' => true, 'status' => Integration::CONNECTED]);
+            foreach ([[$quiet, now()->subDays(20)], [$busy, now()->subHour()]] as [$integration, $at]) {
+                [$endpoint] = WebhookEndpoint::issue($integration->id, $integration->name);
+                WebhookLog::create(['tenant_id' => $integration->tenant_id, 'webhook_endpoint_id' => $endpoint->id, 'provider' => 'generic_webhook', 'status' => 'accepted', 'http_status' => 200, 'received_at' => $at]);
+            }
+
+            return [$quiet, $busy];
+        });
+        // The other workspace's source of the same kind received a moment ago: it must not make ours look alive.
+        $this->asTenant($this->b['tenant'], function () {
+            $theirs = Integration::create(['provider' => 'generic_webhook', 'name' => 'Quiet form', 'is_active' => true, 'status' => Integration::CONNECTED]);
+            [$endpoint] = WebhookEndpoint::issue($theirs->id, 'x');
+            WebhookLog::create(['tenant_id' => $theirs->tenant_id, 'webhook_endpoint_id' => $endpoint->id, 'provider' => 'generic_webhook', 'status' => 'accepted', 'http_status' => 200, 'received_at' => now()]);
+        });
+
+        $rows = collect($this->board($this->a)['sources'])->keyBy('name');
+        $this->assertSame('silent', $rows['Quiet form']['delivery']['status']);
+        $this->assertSame('ok', $rows['Busy form']['delivery']['status']);
+        $theirs = collect($this->board($this->b)['sources'])->firstWhere('name', 'Quiet form');
+        $this->assertSame('ok', $theirs['delivery']['status']);
     }
 }

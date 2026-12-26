@@ -6,6 +6,7 @@ use App\Domain\Access\Permissions;
 use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Automation\RuleMatcher;
 use App\Domain\Campaigns\AdHierarchy;
+use App\Domain\Insights\FindingLists;
 use App\Domain\Leads\LeadClassification;
 use App\Domain\Leads\LeadCounters;
 use App\Domain\Leads\LeadTags;
@@ -241,6 +242,11 @@ class LeadQueryBuilder
         $query->whereIn('leads.id', app(RuleMatcher::class)->forRule($rule, $user, 0)['ids'] ?: [0]);
     }
 
+    private function isDay(mixed $value): bool
+    {
+        return is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1;
+    }
+
     private function applyFilters(Builder $query, Request $request): void
     {
         $query
@@ -258,6 +264,14 @@ class LeadQueryBuilder
             ->when($request->filled('tag'), fn ($q) => $this->applyTags($q, (array) $request->input('tag')))
             // The list behind a tracking number. A link is named by its public id (another workspace's id matches nothing: the link
             // query is tenant-scoped), `touched` says whether any link claimed the lead first, `touch_channel` narrows to a channel.
+            // The list behind a source's number (SourceCoverage): leads with a registration from that channel, new or returning, in the period.
+            ->when($request->filled('source_channel') && in_array($request->input('source_kind'), ['received', 'duplicates'], true), fn ($q) => $q->whereExists(fn ($e) => $e
+                ->select(DB::raw(1))->from('lead_source_events')
+                ->whereColumn('lead_source_events.lead_id', 'leads.id')
+                ->whereColumn('lead_source_events.tenant_id', 'leads.tenant_id')
+                ->where('lead_source_events.provider', (string) $request->input('source_channel'))
+                ->where('lead_source_events.was_duplicate', $request->input('source_kind') === 'duplicates')
+                ->where('lead_source_events.received_at', '>=', now()->subDays(max(1, min(365, (int) $request->input('source_days', 30)))))))
             ->when($request->filled('tracking_link'), fn ($q) => $q->whereIn('leads.first_touch_link_id', TrackingLink::query()->whereIn('uuid', Uuid::onlyValid((array) $request->input('tracking_link')))->select('id')))
             ->when($request->filled('touch_channel'), fn ($q) => $q->whereIn('leads.first_touch_link_id', TrackingLink::query()->where('channel', (string) $request->input('touch_channel'))->select('id')))
             ->when(in_array((string) $request->input('touched'), ['0', '1'], true), fn ($q) => $request->input('touched') === '1' ? $q->whereNotNull('leads.first_touch_link_id') : $q->whereNull('leads.first_touch_link_id'))
@@ -287,6 +301,8 @@ class LeadQueryBuilder
 
                 return $q->whereHas('assignee', fn ($u) => $u->whereIn('uuid', $ids));
             })
+            // Leads handed to their current owner since a date, live ones only: the list behind the fairness view's «وصله».
+            ->when($request->filled('assigned_from'), fn ($q) => LeadCounters::receivedSince($q, $request->date('assigned_from')->toDateString()))
             ->when($request->filled('date_from'), fn ($q) => $q->whereDate('leads.created_at', '>=', $request->date('date_from')))
             ->when($request->filled('date_to'), fn ($q) => $q->whereDate('leads.created_at', '<=', $request->date('date_to')))
             ->when($request->boolean('priority'), fn ($q) => LeadCounters::apply($q, 'priority'))
@@ -307,6 +323,10 @@ class LeadQueryBuilder
                     ->whereIn('leads.lost_reason_id', $ids)
                     ->when(in_array('unspecified', $keys, true), fn ($w) => $w->orWhereNull('leads.lost_reason_id')));
             })
+            // The lists the discovery findings open: the detector counts with the same conditions (FindingLists).
+            ->when($request->boolean('fresh'), fn ($q) => FindingLists::fresh($q))
+            ->when($this->isDay($request->input('idle_before')), fn ($q) => FindingLists::idleBefore($q, (string) $request->input('idle_before')))
+            ->when($this->isDay($request->input('outcome_blank_from')) && $this->isDay($request->input('outcome_blank_to')), fn ($q) => FindingLists::outcomeBlank($q, (string) $request->input('outcome_blank_from'), (string) $request->input('outcome_blank_to')))
             ->when($request->boolean('overdue'), fn ($q) => $q->overdueFollowUp())
             // The named lists (needs a person, hot, first contact overdue, and the rest): the same
             // SQL the counts behind the dashboard cards and the segments use. See LeadCounters.

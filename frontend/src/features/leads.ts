@@ -36,6 +36,10 @@ export interface LeadFilters {
   campaign_name?: string
   /** The leads one tracking link claimed first (its public id), the list behind a link's number. */
   tracking_link?: string[]
+  /** The list behind a source's number: leads with a registration from this channel, new (received) or returning (duplicates), in the last N days. */
+  source_channel?: string
+  source_kind?: 'received' | 'duplicates'
+  source_days?: number
   /** The leads linked to one synced campaign or ad (their uuids): the list behind a campaign's or an ad's number on the marketing screens. */
   /** The platform's own ids, as a lead carries them: the list behind one step of its ad chain. */
   campaign_id?: string
@@ -417,4 +421,22 @@ export function fetchSameNumber(leadId: string) {
 
 export function mergeLead(leadId: string, duplicateId: string) {
   return apiPost<{ lead: Lead; moved: Record<string, number> }>(`/leads/${leadId}/merge`, { duplicate_id: duplicateId })
+}
+
+export interface LeadRegistration {
+  provider: string | null
+  form: string | null
+  campaign: string | null
+  adset: string | null
+  ad: string | null
+  received_at: string | null
+  was_duplicate: boolean
+  /** The name and number as this registration wrote them; absent when the form did not ask. */
+  written_as?: { name?: string; phone?: string }
+  answers: { field: string; value: string }[]
+}
+
+/** Every time this person registered, each with its own form, campaign, ad and answers; never merged into one. Newest first. */
+export function fetchLeadRegistrations(id: string) {
+  return apiGet<{ registrations: LeadRegistration[] }>(`/leads/${id}/source-answers`).then((r) => r.registrations)
 }

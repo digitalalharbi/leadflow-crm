@@ -6,6 +6,7 @@ use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Analytics\SourceAttribution;
 use App\Domain\Campaigns\AdPlatform;
 use App\Domain\Campaigns\AdPlatformRegistry;
+use App\Domain\Campaigns\AdRecommendations;
 use App\Domain\Campaigns\CampaignAdvice;
 use App\Domain\Campaigns\CampaignMetrics;
 use App\Domain\Campaigns\CampaignOperations;
@@ -49,7 +50,13 @@ class CampaignController extends Controller
         $sources = SourceAttribution::between($request->user(), $from, $to)['rows'];
         $ads = app(CreativePerformance::class)->rows(max(1, (int) $from->diffInDays($to) + 1));
 
-        return ApiResponse::success(['advice' => (new CampaignAdvice)->for($rows, $sources, $ads, ['from' => $from->toDateString(), 'to' => $to->toDateString()])]);
+        $window = ['from' => $from->toDateString(), 'to' => $to->toDateString()];
+
+        return ApiResponse::success([
+            'advice' => (new CampaignAdvice)->for($rows, $sources, $ads, $window),
+            // Per ad: the reason, the evidence and the confidence. Advice only; nothing is changed.
+            'ad_recommendations' => (new AdRecommendations)->for($ads, $window),
+        ]);
     }
 
     public function index(Request $request)

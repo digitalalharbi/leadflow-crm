@@ -53,7 +53,7 @@ Reference: [`MOHTAM_MASTER_SPEC.md`](MOHTAM_MASTER_SPEC.md) (binding). Owner: M1
 | S6-02 | Qualification, distribution, priority, follow-up, opportunity, close | M5 | IMPLEMENTED_NOT_VERIFIED | `QualificationController`, `WorkQueueController`, `DealClosingController`, `FollowUpPlanController` | Controllers and tests | - | see open PRs | - | none live |
 | S6-03 | Rep and manager complete journey | M5 | IN_PROGRESS | `manager-journey.spec.ts`, `lead-journey.spec.ts` exist; CI decides, not run locally | Specs | - | see open PRs | - | none live |
 | S7-01 | Analytics and reports on CampaignsHub philosophy: boards, funnel, ranked table, trends pills | M8 | IN_PROGRESS | `ReportBoardsController`, report layout; board components in flight | - | - | see open PRs | - | none live |
-| S7-02 | Replace Rawaq dashboard (7.1) and calculation rules (7.2) | M8 | NOT_STARTED | Needs read-only look at the Rawaq sheet and a comparison with the product numbers | - | Read-only support session | see open PRs | - | none live |
+| S7-02 | Replace Rawaq dashboard (7.1) and calculation rules (7.2) | M8 | IN_PROGRESS | Gap read read-only from the sheet's section headers (no customer data): `docs/redesign/M8_RAWAQ_DASHBOARD_GAP.md` (#935). Source/status breakdown (#875/#882) on develop; cross-tab (#951, internal only), purchase-form dimensions (#937), contact method from the activity log (#939), owner/ad (#923), earlier period (#916 #922 #927 #932 #940 #947) in open PRs. Country awaits the owner (#938) | Tests named in each PR | - | see open PRs | - | none live |
 | S8-01 | External reports: live and frozen links, customise, share, revoke, expire, isolation, privacy | M8 | IMPLEMENTED_NOT_VERIFIED | `ReportShareController`, `shared-report-slides.spec.ts`, `ReportLifecycleTest` | Tests | - | see open PRs | - | none live |
 | S9-01 | Daily/weekly/monthly digests and alerts, delivery log | M6 | IMPLEMENTED_NOT_VERIFIED | `DailyDigestTest`, `MonthlyExecutiveDigestTest`, `ImportantAlertsTest`, `NotificationController`. No delivery to an inbox proven (mail blocked) | Backend tests | MAIL_PASSWORD | see open PRs | - | none live |
 | S10-01 | Automation and AI agents: simulate, safe execute, explain, impact, conflict prevention | M9 | IN_PROGRESS | `AutomationRuleController`, `AgentController`, `ActionProposalController`, `RecommendedActionController`; `AutomationJourneyTest` (server only, no UI e2e) | Backend test | - | see open PRs | - | none live |
@@ -83,6 +83,13 @@ Reference: [`MOHTAM_MASTER_SPEC.md`](MOHTAM_MASTER_SPEC.md) (binding). Owner: M1
 | A16 | Performance and reliability: before/after, queues, sync, failure, restore, safe migrations | M10 | IN_PROGRESS | CI speed work opened as #950 (production-build browser suite, affected specs on PRs, checks on stacked PRs); timing capture added, weighted shards pending; local PHP stays 8.3 (hosts blocked) | none live |
 | A17 | Production: target SHA deployed, read-only live check on Nasl and Rawaq, functional and visual evidence | M10 | IN_PROGRESS | Release 2026-12-26-a: DEPLOYED_SMOKE_PASS (66d437d0). Release -b (7768ae44) running. No signed-in read-only look at Nasl/Rawaq | none live |
 | A18 | Independence: Mohtam runs without CampaignsHub when connectors exist, no doubled data on link | M4 | NOT_STARTED | No run against real sources or a prepared test workspace yet | none live |
+
+## M8 not measured (stated, not hidden)
+
+- Widths 320, 390, 768 and 1084 for the earlier-period pills (#947), the breakdown panel (#913, #929) and the cross-tab: no browser run; `mobile.spec` in CI is the check and has not covered these screens yet.
+- Cross-tab has no screen yet (backend only, #951); it is internal only, external sharing waits for the owner's decision (c) in #938.
+- Every M8 item here is `IMPLEMENTED_NOT_VERIFIED`: nothing was looked at on production, no real-source run.
+- `quality` and `marketing_sales` earlier-period figures exist (`previous_totals`) but their screens were not re-measured.
 
 ## Release train
 

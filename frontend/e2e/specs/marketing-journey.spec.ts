@@ -10,7 +10,7 @@ import { resetFixtures } from '../fixtures/seed'
  *
  *   a campaign's leads arrive -> sales works them (one won with a value, one lost with its reason) ->
  *   the campaign's row in the report says exactly that -> the marketing manager sees the campaign on the reports
- *   screen and shares it -> and still cannot read a single lead.
+ *   screen and shares it -> and reads them without seeing who the person is.
  *
  * Numbers are asserted as the difference the journey made, because the shared fixtures already hold leads.
  */
@@ -98,11 +98,17 @@ test.describe('رحلة مدير التسويق من الحملة إلى الن�
     }
   })
 
-  test('the marketing manager still cannot read a lead of that campaign', async () => {
+  test('the marketing manager reads the campaign lead, never the person behind it, and cannot change it', async () => {
     const lead = await find(people[2].name)
     const marketing = await apiLogin(ALPHA.marketing.email)
     try {
-      expect((await marketing.context.get(`/api/v1/leads/${lead.id}`)).ok()).toBe(false)
+      const read = await marketing.context.get(`/api/v1/leads/${lead.id}`)
+      expect(read.ok()).toBe(true)
+      expect(await read.text()).not.toContain(people[2].mobile.slice(1))
+      expect((await read.json()).data.email ?? null).toBeNull()
+
+      const write = await marketing.context.patch(`/api/v1/leads/${lead.id}`, { data: { full_name: 'x' } })
+      expect(write.status()).toBe(403)
     } finally {
       await marketing.dispose()
     }

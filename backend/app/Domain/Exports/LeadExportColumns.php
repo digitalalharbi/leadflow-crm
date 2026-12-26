@@ -3,6 +3,7 @@
 namespace App\Domain\Exports;
 
 use App\Domain\Leads\LeadTags;
+use App\Http\Middleware\HideRestrictedFields;
 use App\Models\Lead;
 
 /** The columns a lead export carries, shared by the instant CSV and the background file so they never disagree. */
@@ -28,7 +29,8 @@ class LeadExportColumns
         $contacts = ! in_array('contacts', $hidden, true);
 
         return [
-            $lead->full_name,
+            // A lead that arrived without a name is often named by its number.
+            $contacts ? $lead->full_name : HideRestrictedFields::redact($lead->full_name),
             $contacts ? ($lead->phone_normalized ?? $lead->phone) : null,
             $contacts ? $lead->email : null,
             $lead->city,

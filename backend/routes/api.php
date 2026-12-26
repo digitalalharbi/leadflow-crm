@@ -922,6 +922,8 @@ Route::prefix('v1')->group(function () {
             // One board for every channel, its failures, and trying them again.
             Route::get('/integrations/hub', [IntegrationHubController::class, 'show']);
             Route::get('/integrations/hub/failures', [IntegrationHubController::class, 'failures']);
+            Route::get('/integrations/hub/coverage', [IntegrationHubController::class, 'coverage']);
+            Route::get('/integrations/hub/questions', [IntegrationHubController::class, 'questions']);
             Route::get('/integrations/unmapped-forms', [IntegrationHubController::class, 'unmappedForms']);
             Route::post('/integrations/hub/retry', [IntegrationHubController::class, 'retry'])->middleware('throttle:20,1');
             Route::post('/integrations/sync', [IntegrationController::class, 'syncAll']);

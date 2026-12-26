@@ -94,5 +94,7 @@ test.describe('Integration journey: link, arrive, fail, tell the owner, heal', (
     const card = await email(admin)
     expect(card.send_down ?? null).toBeNull()
     expect(card.status).not.toBe('failing')
+    // The two that never left stay counted, as their own alert: nothing is resent behind anyone's back.
+    expect((card as unknown as { failed: number }).failed).toBe(2)
   })
 })

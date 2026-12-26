@@ -3053,6 +3053,10 @@ export default {
       after: 'After',
       reason: 'Qualified share {{rate}} against an average of {{base}}',
     },
+    evidence: {
+      title: 'Lead attribution',
+      hint: 'Confirmed by an id the platform sent, inferred from a link or tag, or without evidence. Last {{days}} days, from the attribution ledger.',
+    },
     chainEmpty: 'No leads from this source\'s campaigns in the period',
     openLeads: 'Open the leads',
     noSyncedCampaigns: 'No campaigns are synced from an ad account, so there is no spend or campaign data here. The real figures above are by lead source. Connect an ad account under Integrations to see spend and return.',

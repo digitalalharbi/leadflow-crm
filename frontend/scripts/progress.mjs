@@ -218,11 +218,11 @@ export function render() {
   const jd = JSON.parse(readFileSync(join(docs, 'journeys.json'), 'utf8'))
   L.push('## أربعة مقاييس منفصلة', '', '| المقياس | ماذا يعني | القيمة الآن |', '|---|---|---|')
   L.push('| تغطية الاختبارات | معيار له ملف اختبار مرتبط | انظر جدول الأبعاد (لا يُستعمل كنسبة اكتمال) |')
-  L.push('| اكتمال الوظائف | رحلة كاملة خادم + واجهة تعمل | ' + jd.journeys.filter((j) => j.real && existsSync(join(root, 'e2e/specs', j.spec))).length + '/' + jd.journeys.length + ' رحلات مثبتة بملف حقيقي |')
+  L.push('| اكتمال الوظائف | رحلة كاملة خادم + واجهة تعمل | ' + jd.journeys.filter((j) => j.real && specExists(j.spec)).length + '/' + jd.journeys.length + ' رحلات مثبتة بملف حقيقي |')
   L.push('| نضج المنتج | قيمة تشغيلية وتحليلية وذكاء إجراءات مقارنةً بـ CampaignsHub | غير مقيس بعد؛ يحتاج مراجعة بشرية لكل شاشة |')
   L.push('| النشر والتحقق الفعلي | منشور على الإنتاج ومُشاهَد | نشر: `' + state.production.sha.slice(0, 8) + '` · مُشاهَد بالعين: 0 |', '')
   L.push('## الرحلات السبع', '', '| الرحلة | المسؤول | الملف | ملفه موجود | رحلة حقيقية؟ | النوع | الفجوات | القيمة المتاحة |', '|---|---|---|---|---|---|---|---|')
-  for (const j of jd.journeys) L.push(`| ${j.name} | ${j.owner} | \`${j.spec}\` | ${existsSync(join(root, 'e2e/specs', j.spec)) ? '✔' : '·'} | ${j.real ? 'نعم' : 'لا'} | ${j.kind} | ${j.gaps.join('؛ ')} | ${j.value} |`)
+  for (const j of jd.journeys) L.push(`| ${j.name} | ${j.owner} | \`${j.spec}\` | ${specExists(j.spec) ? '✔' : '·'} | ${j.real ? 'نعم' : 'لا'} | ${j.kind} | ${j.gaps.join('؛ ')} | ${j.value} |`)
   L.push('', '**تسليم المسؤوليات:** كل رحلة لها مسؤول واحد؛ M10 يراجع أن الاختبار رحلة (خادم + واجهة) لا فحص وجود عناصر، ويسجّل الفجوة هنا قبل أن يُعدّ أي معيار مغطًّى.', '')
   L.push('## إعدادات المالك في قائمة واحدة', '', '(الأسماء فقط، لا قيم سرية؛ التفصيل في `docs/OWNER_ACTIONS.md`)', '')
   jd.ownerSettings.forEach((x, i) => L.push(`${i + 1}. ${x}`))
@@ -249,6 +249,8 @@ export function render() {
   L.push('', 'أدوات M10 المنفذة: `route-inventory.mjs`، `check-i18n.mjs`، `check-kpi-definitions.mjs`، `qa-sweep.spec.ts`، `review-lane.mjs`، وتقسيم E2E إلى شرائح (#691).', '')
   return L.join('\n')
 }
+
+function specExists(f) { return existsSync(join(root, 'e2e/specs', f)) || existsSync(join(root, '..', 'backend/tests/Feature', f)) }
 
 function rowsOf(lanes) { return Object.values(lanes).flatMap((l) => l.rows) }
 

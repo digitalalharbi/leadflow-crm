@@ -276,9 +276,9 @@ export interface SharedReportData {
   previous_trend?: { date: string; leads: number; interested: number; visits: number; reservations: number; won: number; spend?: number; revenue?: number }[]
   funnel?: { key: 'leads' | 'qualified' | 'interested' | 'visits' | 'reservations' | 'won'; count: number; rate: number | null; lost: number | null; cost?: number | null; definition?: string; href?: string; /** The step a period earlier; present only when the report compares, null when that period had no leads. */ previous?: number | null }[]
   trend?: { date: string; leads: number; interested: number; visits: number; reservations: number; won: number; spend?: number; revenue?: number }[]
-  platforms?: { key: string; leads: number; qualified?: number; interested?: number; visits?: number; reservations?: number; won?: number; spend?: number; revenue?: number }[]
-  campaigns?: { name: string; platform: string; leads: number; qualified: number; interested: number; visits: number; reservations: number; won: number; spend?: number | null; cpl?: number | null; cac?: number | null; roas?: number | null; revenue?: number }[]
-  team?: { name: string; leads: number; contacted: number; interested: number; visits: number; reservations: number; won: number; response_minutes: number | null }[]
+  platforms?: { previous?: Record<string, number | null>; key: string; leads: number; qualified?: number; interested?: number; visits?: number; reservations?: number; won?: number; spend?: number; revenue?: number }[]
+  campaigns?: { previous?: Record<string, number | null>; name: string; platform: string; leads: number; qualified: number; interested: number; visits: number; reservations: number; won: number; spend?: number | null; cpl?: number | null; cac?: number | null; roas?: number | null; revenue?: number }[]
+  team?: { previous?: Record<string, number | null>; name: string; leads: number; contacted: number; interested: number; visits: number; reservations: number; won: number; response_minutes: number | null }[]
   decision_metrics?: import('./decision').DecisionCohort
   content?: { name: string; platform: string | null; leads: number; qualified: number; won: number; ctr: number | null; fatigue: number | null; spend?: number | null; cpql?: number | null }[]
   ads?: { name: string; platform: string; leads: number; qualified: number; won: number; spend?: number | null; cpl?: number | null }[]

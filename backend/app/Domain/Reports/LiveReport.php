@@ -115,10 +115,10 @@ class LiveReport
                 'visits' => $out + ['visits' => $this->visits($share, $window)],
                 'reservations' => $out + ['reservations' => $this->reservations($share, $window)],
                 'trend' => $this->narrowTrend($this->trend($out, $share, $window, $money, $earnings), $chosen[$section] ?? null),
-                'platforms' => $out + ['platforms' => $this->narrow($this->platforms($share, $window, $money, $earnings), $chosen[$section] ?? null, ['key'])],
-                'campaigns' => $out + ['campaigns' => $this->narrow($this->campaigns($share, $window, $money, $earnings), $chosen[$section] ?? null, ['name', 'platform'])],
+                'platforms' => $out + ['platforms' => $this->withPrevious($share, $this->narrow($this->platforms($share, $window, $money, $earnings), $chosen[$section] ?? null, ['key']), fn (array $w) => $this->platforms($share, $w, $money, $earnings), $window, ['key'])],
+                'campaigns' => $out + ['campaigns' => $this->withPrevious($share, $this->narrow($this->campaigns($share, $window, $money, $earnings), $chosen[$section] ?? null, ['name', 'platform']), fn (array $w) => $this->campaigns($share, $w, $money, $earnings, 200), $window, ['name', 'platform'])],
                 'attribution' => $out + ['attribution' => $this->attribution($share, $window, $earnings)],
-                'team' => $out + ['team' => $this->narrow($this->team($share, $window), $chosen[$section] ?? null, ['name'])],
+                'team' => $out + ['team' => $this->withPrevious($share, $this->narrow($this->team($share, $window), $chosen[$section] ?? null, ['name']), fn (array $w) => $this->team($share, $w), $window, ['name'])],
                 'sources' => $out + ['sources' => $this->narrow($this->sources($share, $window), $chosen[$section] ?? null, ['platform'])],
                 'comparison' => $out + ['comparison' => $this->comparison($share, $window, $money, $earnings, $chosen[$section] ?? null)],
                 'automation' => $out + ['automation' => $this->automation($window)],
@@ -514,6 +514,45 @@ class LiveReport
         return $out;
     }
 
+    /** The counts a row can show a period earlier; money and rates are not compared here. */
+    private const COMPARED = ['leads', 'qualified', 'interested', 'visits', 'reservations', 'won'];
+
+    /**
+     * Each row of a ranked board with the same counts a period earlier, as `previous`. Only when the report compares: with
+     * comparison off the key is not in the response at all. Only the counts the row itself carries are repeated (a figure the
+     * report hides is hidden in its earlier value too), a row that did not exist then has null, and a period with no leads at
+     * all is null everywhere, never zero.
+     *
+     * @param  list<array<string,mixed>>  $rows  already narrowed to what the report may show
+     * @param  callable(array<string,mixed>):list<array<string,mixed>>  $build  the same rows for another window
+     * @param  array<string,mixed>  $window
+     * @param  list<string>  $identity  the keys that say which row is which
+     * @return list<array<string,mixed>>
+     */
+    private function withPrevious(ReportShare $share, array $rows, callable $build, array $window, array $identity): array
+    {
+        if (! $share->compare) {
+            return $rows;
+        }
+
+        $before = $build(['from' => $window['prev_from'], 'to' => $window['prev_to']] + $window);
+        $by = fn (array $row) => implode('|', array_map(fn (string $k) => (string) ($row[$k] ?? ''), $identity));
+        $index = collect($before)->keyBy($by);
+
+        return array_map(function (array $row) use ($index, $by) {
+            $was = $index->get($by($row));
+            $row['previous'] = [];
+
+            foreach (self::COMPARED as $metric) {
+                if (array_key_exists($metric, $row)) {
+                    $row['previous'][$metric] = $was === null ? null : ($was[$metric] ?? null);
+                }
+            }
+
+            return $row;
+        }, $rows);
+    }
+
     /**
      * Keeps only the figures an owner chose on each row, plus the fields that say what the row is. Narrowing is the
      * whole job: a figure that was already withheld stays withheld, and nothing is ever added.
@@ -841,14 +880,14 @@ class LiveReport
      *
      * @return list<array<string,mixed>>
      */
-    private function campaigns(ReportShare $share, array $window, bool $money, bool $earnings): array
+    private function campaigns(ReportShare $share, array $window, bool $money, bool $earnings, int $limit = 20): array
     {
         $chosen = $this->platformsOf($share);
         $known = collect($this->revenue($share, $window['from'], $window['to'])['campaigns'])
             ->when($chosen !== [], fn ($rows) => $rows->whereIn('platform', $chosen));
 
         return $known->concat($this->namedCampaigns($share, $window))
-            ->sortByDesc('leads')->take(20)->map(fn (array $row) => array_intersect_key($row, array_flip(array_filter([
+            ->sortByDesc('leads')->take($limit)->map(fn (array $row) => array_intersect_key($row, array_flip(array_filter([
                 'name', 'platform', 'leads', 'qualified', 'interested', 'visits', 'reservations', 'won',
                 $money ? 'spend' : null, $money ? 'cpl' : null, $money ? 'cac' : null, ($money && $earnings) ? 'roas' : null, $earnings ? 'revenue' : null,
             ]))))->values()->all();

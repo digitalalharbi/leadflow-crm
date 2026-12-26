@@ -2,6 +2,8 @@
 
 namespace App\Domain\Integrations;
 
+use App\Models\Lead;
+use App\Models\LeadSourceEvent;
 use App\Support\TenantContext;
 use Illuminate\Support\Facades\DB;
 
@@ -16,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 class SourceQuestions
 {
     /** Envelope and tracking fields that are not a customer's answer. */
-    private const NOT_ANSWERS = [
+    public const NOT_ANSWERS = [
         'id', 'lead_id', 'provider_lead_id', 'leadgen_id', 'form_id', 'ad_id', 'adset_id', 'ad_squad_id', 'campaign_id', 'account_id', 'ad_account_id',
         'created_time', 'created_at', 'timestamp', 'platform', 'source', 'campaign', 'campaign_name', 'adset_name', 'ad_squad_name', 'ad_name',
         'form_name', 'is_organic', 'fbclid', 'gclid', 'ttclid', 'scclid', 'li_fat_id', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term',
@@ -69,5 +71,42 @@ class SourceQuestions
         usort($out, fn ($a, $b) => $b['answered'] <=> $a['answered']);
 
         return array_slice($out, 0, self::MAX_KEYS);
+    }
+
+    /**
+     * Every registration of one lead, newest first, with the answers each one carried as the platform named them.
+     * A returning person keeps each registration's own answers: the later ones are never merged over the first.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public function forLead(Lead $lead): array
+    {
+        return LeadSourceEvent::query()
+            ->where('lead_id', $lead->id)
+            ->orderByDesc('received_at')
+            ->limit(50)
+            ->get()
+            ->map(function (LeadSourceEvent $e) {
+                $payload = is_array($e->payload) ? $e->payload : [];
+                $answers = [];
+
+                foreach ($payload as $key => $value) {
+                    if (in_array($key, self::NOT_ANSWERS, true) || ! is_scalar($value) || (string) $value === '') {
+                        continue;
+                    }
+
+                    $answers[] = ['field' => (string) $key, 'value' => mb_substr((string) $value, 0, 500)];
+                }
+
+                return [
+                    'provider' => $e->provider,
+                    'form' => $e->form_name,
+                    'campaign' => $e->campaign_name,
+                    'received_at' => $e->received_at?->toIso8601String(),
+                    'was_duplicate' => (bool) $e->was_duplicate,
+                    'answers' => array_slice($answers, 0, 60),
+                ];
+            })
+            ->all();
     }
 }

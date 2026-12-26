@@ -77,15 +77,21 @@ export function ShareTab({ startOpen = false }: { startOpen?: boolean }) {
     onError: (caught) => toast(translateError(caught), 'error'),
   })
 
-  if (isError) return <Card><ErrorState onRetry={() => void refetch()} /></Card>
-  if (isLoading || !data) return <Skeleton className="h-48" />
+  // The bar is there from the first paint: the button is the one thing this tab is for, and it only waits (disabled, loading)
+  // for the templates the builder needs. Hiding it until the list arrived made the tab jump and the button vanish on a retry.
+  const bar = (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <Hint text={t('share.intro')} />
+      <Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')} disabled={!data} loading={isLoading} data-testid="new-share">{t('share.new')}</Button>
+    </div>
+  )
+
+  if (isError) return <div className="space-y-3" data-testid="share-tab">{bar}<Card><ErrorState onRetry={() => void refetch()} /></Card></div>
+  if (isLoading || !data) return <div className="space-y-3" data-testid="share-tab">{bar}<Skeleton className="h-48" /></div>
 
   return (
     <div className="space-y-3" data-testid="share-tab">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Hint text={t('share.intro')} />
-        <Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')} data-testid="new-share">{t('share.new')}</Button>
-      </div>
+      {bar}
 
       {data.shares.length === 0 ? (
         <ReportGallery

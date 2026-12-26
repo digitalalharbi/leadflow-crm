@@ -3149,6 +3149,7 @@ export default {
   },
 
   journeySummary: { title: 'Where this customer stands', age: 'Age in days', sinceContact: 'Since last contact', out: 'Our messages', in: 'Their replies', noOwner: 'No owner yet.', rulesOnly: 'Numbers from the lead record, no AI model.' },
+  anomalyWhy: { title: 'Compared with the last {{days}} days of your own numbers, at the line set for your workspace' },
   briefings: {
     conversion: 'Where we lose leads', conversionClear: 'No leads yet.', biggestLeak: 'Biggest leak',
     step: { attempted: 'Contact attempted', reached: 'Reached', cohort_qualified: 'Qualified', cohort_visit: 'Visit', cohort_won: 'Won' },

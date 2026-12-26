@@ -132,7 +132,7 @@ final class RecommendedActions
         $a->forceFill(['after' => $after, 'measured_at' => now()])->save();
         $delta = $a->baseline === null ? null : $after - $a->baseline;
 
-        return ['baseline' => $a->baseline, 'after' => $after, 'delta' => $delta, 'improved' => $delta === null || ! in_array($a->metric, self::LOWER_IS_BETTER, true) ? null : $delta < 0];
+        return ['baseline' => $a->baseline, 'after' => $after, 'delta' => $delta, 'improved' => self::improved($a->refresh())];
     }
 
     /** Did the figure move the right way? null when it was not measured, or the metric has no stated "better" direction. */

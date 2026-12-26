@@ -6,6 +6,7 @@ use App\Domain\Access\Permissions;
 use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Automation\RuleMatcher;
 use App\Domain\Campaigns\AdHierarchy;
+use App\Domain\Insights\FindingLists;
 use App\Domain\Leads\LeadClassification;
 use App\Domain\Leads\LeadCounters;
 use App\Domain\Leads\LeadTags;
@@ -241,6 +242,11 @@ class LeadQueryBuilder
         $query->whereIn('leads.id', app(RuleMatcher::class)->forRule($rule, $user, 0)['ids'] ?: [0]);
     }
 
+    private function isDay(mixed $value): bool
+    {
+        return is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1;
+    }
+
     private function applyFilters(Builder $query, Request $request): void
     {
         $query
@@ -272,6 +278,7 @@ class LeadQueryBuilder
             // The platform's own id for a campaign or an ad, as the recommended-action scopes count it (leads.campaign_id, leads.ad_id).
             // Not the same as campaign_ref/ad_ref above, which follow the link to a Mohtam campaign row; a lead can carry one and not the other.
             ->when($request->filled('campaign_id'), fn ($q) => $q->where('leads.campaign_id', (string) $request->input('campaign_id')))
+            ->when($request->filled('adset_id'), fn ($q) => $q->where('leads.adset_id', (string) $request->input('adset_id')))
             ->when($request->filled('ad_id'), fn ($q) => $q->where('leads.ad_id', (string) $request->input('ad_id')))
             ->when($request->filled('project_id'), fn ($q) => $q->whereHas('project', fn ($p) => $p->whereIn('uuid', Uuid::onlyValid($request->input('project_id')))))
             ->when($request->filled('assigned_to'), function ($q) use ($request) {
@@ -286,6 +293,8 @@ class LeadQueryBuilder
 
                 return $q->whereHas('assignee', fn ($u) => $u->whereIn('uuid', $ids));
             })
+            // Leads handed to their current owner since a date, live ones only: the list behind the fairness view's «وصله».
+            ->when($request->filled('assigned_from'), fn ($q) => LeadCounters::receivedSince($q, $request->date('assigned_from')->toDateString()))
             ->when($request->filled('date_from'), fn ($q) => $q->whereDate('leads.created_at', '>=', $request->date('date_from')))
             ->when($request->filled('date_to'), fn ($q) => $q->whereDate('leads.created_at', '<=', $request->date('date_to')))
             ->when($request->boolean('priority'), fn ($q) => LeadCounters::apply($q, 'priority'))
@@ -306,6 +315,10 @@ class LeadQueryBuilder
                     ->whereIn('leads.lost_reason_id', $ids)
                     ->when(in_array('unspecified', $keys, true), fn ($w) => $w->orWhereNull('leads.lost_reason_id')));
             })
+            // The lists the discovery findings open: the detector counts with the same conditions (FindingLists).
+            ->when($request->boolean('fresh'), fn ($q) => FindingLists::fresh($q))
+            ->when($this->isDay($request->input('idle_before')), fn ($q) => FindingLists::idleBefore($q, (string) $request->input('idle_before')))
+            ->when($this->isDay($request->input('outcome_blank_from')) && $this->isDay($request->input('outcome_blank_to')), fn ($q) => FindingLists::outcomeBlank($q, (string) $request->input('outcome_blank_from'), (string) $request->input('outcome_blank_to')))
             ->when($request->boolean('overdue'), fn ($q) => $q->overdueFollowUp())
             // The named lists (needs a person, hot, first contact overdue, and the rest): the same
             // SQL the counts behind the dashboard cards and the segments use. See LeadCounters.

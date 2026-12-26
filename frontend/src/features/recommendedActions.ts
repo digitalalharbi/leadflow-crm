@@ -39,6 +39,8 @@ export interface ProposedAction {
   reason: string
   action: string
   owner_role?: string | null
+  /** The lead rule the action is measured on (a LeadCounters key), when it has one. */
+  metric?: string | null
 }
 
 /** A channel's recommended step becomes a decision on record; the server says who may approve it. */

@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { CapacityBoard } from './CapacityBoard'
 import * as workspace from '@/features/workspace360'
+import * as actions from '@/features/recommendedActions'
 import { useAuth } from '@/stores/auth'
 
 describe('CapacityBoard', () => {
@@ -33,5 +34,38 @@ describe('CapacityBoard', () => {
 
     expect(screen.queryByTestId('sales-capacity')).toBeNull()
     expect(spy).not.toHaveBeenCalled()
+  })
+
+  it('proposes clearing the stalled once, measured on the stalled count, and not again while one is open', async () => {
+    useAuth.setState({ user: { id: 'u', role: 'manager', name: 'M', permissions: ['leads.view', 'analytics.view'] } as never })
+    vi.spyOn(workspace, 'fetchCapacity').mockResolvedValue({ people: [{ user: { id: 'a', name: 'مندوب', role: 'sales' }, open: 5, stalled: 3, overdue: 0, share: 100 }], unassigned: 0, team: { open: 5, median_open: 5 } })
+    vi.spyOn(actions, 'fetchRecommendedActions').mockResolvedValue({ actions: [] })
+    const propose = vi.spyOn(actions, 'proposeRecommendedAction').mockResolvedValue({ action: {} as never })
+    render(<MemoryRouter><QueryClientProvider client={new QueryClient()}><CapacityBoard /></QueryClientProvider></MemoryRouter>)
+
+    fireEvent.click(await screen.findByTestId('capacity-propose'))
+    await waitFor(() => expect(propose).toHaveBeenCalled())
+    expect(propose.mock.calls[0][0]).toMatchObject({ action: 'follow_up', metric: 'stalled', signal_ref: 'capacity:stalled' })
+  })
+
+  it('offers no second proposal while one is open', async () => {
+    useAuth.setState({ user: { id: 'u', role: 'manager', name: 'M', permissions: ['leads.view', 'analytics.view'] } as never })
+    vi.spyOn(workspace, 'fetchCapacity').mockResolvedValue({ people: [{ user: { id: 'a', name: 'مندوب', role: 'sales' }, open: 5, stalled: 3, overdue: 0, share: 100 }], unassigned: 0, team: { open: 5, median_open: 5 } })
+    vi.spyOn(actions, 'fetchRecommendedActions').mockResolvedValue({ actions: [{ id: 'x', signal_ref: 'capacity:stalled', status: 'proposed', measured_at: null } as never] })
+    render(<MemoryRouter><QueryClientProvider client={new QueryClient()}><CapacityBoard /></QueryClientProvider></MemoryRouter>)
+
+    await screen.findByTestId('capacity-a')
+    expect(screen.queryByTestId('capacity-propose')).toBeNull()
+  })
+
+  it('does not ask for recommended actions, nor offer a proposal, without analytics access', async () => {
+    useAuth.setState({ user: { id: 'u', role: 'manager', name: 'M', permissions: ['leads.view'] } as never })
+    vi.spyOn(workspace, 'fetchCapacity').mockResolvedValue({ people: [{ user: { id: 'a', name: 'مندوب', role: 'sales' }, open: 5, stalled: 3, overdue: 0, share: 100 }], unassigned: 0, team: { open: 5, median_open: 5 } })
+    const list = vi.spyOn(actions, 'fetchRecommendedActions')
+    render(<MemoryRouter><QueryClientProvider client={new QueryClient()}><CapacityBoard /></QueryClientProvider></MemoryRouter>)
+
+    await screen.findByTestId('capacity-a')
+    expect(screen.queryByTestId('capacity-propose')).toBeNull()
+    expect(list).not.toHaveBeenCalled()
   })
 })

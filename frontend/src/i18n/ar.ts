@@ -2793,6 +2793,7 @@ export default {
     },
   },
   capacity: {
+    propose: 'اقترح معالجة الراكد ({{count}})', proposeReason: '{{count}} عميل راكد عند الفريق؛ المطلوب متابعتهم وقياس أثرها على عدد الراكد.',
     title: 'حِمل الفريق', unassigned: 'بلا مسؤول {{count}}', heavy: 'حِمله أعلى من الفريق', fine: 'حِمل عادي', share: '{{n}}% من عملاء الفريق',
     stalled: 'العملاء الراكدون عنده', overdue: 'متابعاته المتأخرة', stalledShort: 'راكد', overdueShort: 'متأخر',
   },

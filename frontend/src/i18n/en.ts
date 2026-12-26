@@ -2572,6 +2572,7 @@ export default {
     },
   },
   capacity: {
+    propose: 'Propose clearing the stalled ({{count}})', proposeReason: '{{count}} stalled leads across the team: follow them up and measure the effect on the stalled count.',
     title: 'Team load', unassigned: '{{count}} unassigned', heavy: 'Carrying more than the team', fine: 'Normal load', share: '{{n}}% of the team’s leads',
     stalled: 'Their stalled leads', overdue: 'Their overdue follow-ups', stalledShort: 'Stalled', overdueShort: 'Late',
   },

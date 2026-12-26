@@ -308,4 +308,17 @@ class IntegrationHubTest extends TestCase
         $this->assertNotContains('meta', array_column($theirs['issues'], 'key'));
         $this->assertSame(0, $theirs['issues_total']);
     }
+
+    /** Every kind of failure a connector can report lands in one named category, so a manager reads whose problem it is. */
+    public function test_each_kind_of_connector_failure_is_classified_by_whose_problem_it_is(): void
+    {
+        $this->assertSame('credential', IntegrationHub::category('HTTP 401: access token expired'));
+        $this->assertSame('permission', IntegrationHub::category('403 Forbidden: missing scope leads_retrieval'));
+        $this->assertSame('provider', IntegrationHub::category('Meta error: 429 Too Many Requests'));
+        $this->assertSame('limit', IntegrationHub::group('Meta error: 429 Too Many Requests'));
+        $this->assertSame('data', IntegrationHub::category('The phone number could not be parsed'));
+        $this->assertSame('timeout', IntegrationHub::category('cURL error 28: connection timed out'));
+        $this->assertSame('server', IntegrationHub::category('HTTP 503 service unavailable'));
+        $this->assertSame('unknown', IntegrationHub::category('something odd'));
+    }
 }

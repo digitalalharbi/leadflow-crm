@@ -7,6 +7,7 @@ import { DecisionCard } from '@/components/ui'
 import { fileProposal, useConversion, useLostRisk, useTodayPriorities, type BriefingAi, type RiskFinding } from '@/features/briefings'
 import { can, useAuth } from '@/stores/auth'
 import { useApiError } from '@/hooks/useApiError'
+import { useIsPhone } from '@/hooks/useIsPhone'
 import { useUi } from '@/stores/ui'
 
 /**
@@ -44,6 +45,8 @@ export function BriefingsPanel() {
   const today = useTodayPriorities()
   const conversion = useConversion()
   const [filed, setFiled] = useState<string[]>([])
+  const phone = useIsPhone()
+  const [all, setAll] = useState(false)
   const team = can.seeAllLeads(user)
 
   const file = useMutation({
@@ -71,8 +74,9 @@ export function BriefingsPanel() {
               testId={`risk-${f.metric}`}
               title={t(`briefings.metric.${f.metric}`)}
               severity={i === 0 ? 'high' : 'medium'}
-              what={f.why}
-              why={<span className="block truncate" title={f.evidence.map((e) => e.name).join('، ')}>{f.evidence.map((e) => `${e.name} (${t('briefings.idle', { count: e.days_idle })})`).join('، ')}</span>}
+              dense={phone}
+              what={phone ? <span className="tabular-nums">{f.count}</span> : f.why}
+              why={phone ? f.why : <span className="block truncate" title={f.evidence.map((e) => e.name).join('، ')}>{f.evidence.map((e) => `${e.name} (${t('briefings.idle', { count: e.days_idle })})`).join('، ')}</span>}
               owner={t(`briefings.role.${f.proposal.owner_role}`)}
               action={team
                 ? { label: filed.includes(f.metric) ? t('briefings.alreadyFiled') : t('briefings.file'), onRun: () => file.mutate(f), disabled: filed.includes(f.metric) || file.isPending }
@@ -87,19 +91,25 @@ export function BriefingsPanel() {
         <AiNote ai={today.data?.ai} testId="today-ai" />
         {today.data && today.data.items.length === 0 && <p className="text-[0.9375rem] text-[var(--color-ink-muted)]" data-testid="briefing-today-clear">{t('briefings.todayClear')}</p>}
         <div className="grid gap-2 lg:grid-cols-2">
-          {today.data?.items.map((item) => (
+          {today.data?.items.slice(0, phone && !all ? 3 : undefined).map((item) => (
             <DecisionCard
               key={item.id}
               compact
+              dense={phone}
               testId={`today-${item.id}`}
               title={item.name}
-              what={item.why}
-              why={item.project?.name}
+              what={phone ? undefined : item.why}
+              why={phone ? item.why : item.project?.name}
               severity={item.kind === 'first_contact' || item.kind === 'reply' ? 'high' : 'medium'}
               action={{ label: t('briefings.openLead'), href: `/leads/${item.id}` }}
             />
           ))}
         </div>
+        {phone && today.data && today.data.items.length > 3 && (
+          <button type="button" onClick={() => setAll((v) => !v)} aria-expanded={all} data-testid="today-toggle" className="pressable min-h-9 rounded-[var(--radius-pill)] bg-[var(--brand-soft)] px-3.5 text-[0.9375rem] font-semibold text-[var(--brand)]">
+            {all ? t('briefings.showLess') : t('briefings.showAll', { count: today.data.items.length })}
+          </button>
+        )}
         {today.data && today.data.counts.total > today.data.items.length && (
           <p className="text-[0.875rem] text-[var(--color-ink-muted)]">{t('briefings.more', { shown: today.data.items.length, total: today.data.counts.total })}</p>
         )}

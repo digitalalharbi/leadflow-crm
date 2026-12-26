@@ -2,6 +2,7 @@
 
 namespace App\Domain\Insights;
 
+use App\Domain\Access\Permissions;
 use App\Domain\Leads\LeadCounters;
 use App\Enums\Role;
 use App\Models\Lead;
@@ -24,7 +25,21 @@ final class RecommendedActions
     public const ACTIONS = [
         'assign_leads' => false, 'follow_up' => false, 'review_source' => false, 'fix_tracking' => false,
         'send_message' => true, 'pause_campaign' => true, 'change_access' => true, 'delete_data' => true,
+        'retry_sync' => false, 'reconnect_channel' => true, 'fix_channel' => false,
     ];
+
+    /** Actions about a connected channel: handled by whoever may edit integrations, not by the lead-work gate. */
+    public const CHANNEL_ACTIONS = ['retry_sync', 'reconnect_channel', 'fix_channel'];
+
+    /** May this person see and handle this kind of action? */
+    public static function mayHandle(User $user, string $action): bool
+    {
+        if (in_array($action, self::CHANNEL_ACTIONS, true)) {
+            return Permissions::has($user, 'integrations.edit');
+        }
+
+        return $user->seesAllLeads() && ! $user->isExternal();
+    }
 
     /** Rules where fewer is better; for the others the direction depends on the question, so no verdict is drawn. */
     public const LOWER_IS_BETTER = [
@@ -45,7 +60,7 @@ final class RecommendedActions
         if (! array_key_exists($in['action'] ?? '', self::ACTIONS)) {
             $fail('action', 'unknown action');
         }
-        if (! in_array($in['metric'] ?? null, LeadCounters::KEYS, true)) {
+        if (isset($in['metric']) && ! in_array($in['metric'], LeadCounters::KEYS, true)) {
             $fail('metric', 'the metric must be a lead rule');
         }
         if (isset($in['owner_role']) && ! in_array($in['owner_role'], Role::tenantRoles(), true)) {
@@ -62,7 +77,7 @@ final class RecommendedActions
         return RecommendedAction::create([
             'project_id' => $in['project_id'] ?? null, 'signal_kind' => $in['signal_kind'], 'signal_ref' => $in['signal_ref'] ?? null, 'reason' => (string) $in['reason'],
             'action' => $in['action'], 'sensitive' => self::ACTIONS[$in['action']], 'owner_role' => $in['owner_role'] ?? null,
-            'owner_user_id' => $in['owner_user_id'] ?? null, 'metric' => $in['metric'], 'status' => RecommendedAction::PROPOSED,
+            'owner_user_id' => $in['owner_user_id'] ?? null, 'metric' => $in['metric'] ?? null, 'status' => RecommendedAction::PROPOSED,
             'proposed_by_user_id' => $by->id,
         ]);
     }
@@ -71,11 +86,11 @@ final class RecommendedActions
     {
         $this->require($a, RecommendedAction::PROPOSED);
 
-        if ($a->sensitive && ! ($by->isAdmin() || $by->isManager())) {
+        if ($a->sensitive && (! ($by->isAdmin() || $by->isManager()) || ! self::mayHandle($by, $a->action))) {
             throw ValidationException::withMessages(['action' => 'a sensitive action waits for an admin or a manager']);
         }
 
-        $a->forceFill(['status' => RecommendedAction::APPROVED, 'decided_by' => $by->id, 'decided_at' => now(), 'baseline' => $this->count($a->metric, $a->project_id), 'baseline_at' => now()])->save();
+        $a->forceFill(['status' => RecommendedAction::APPROVED, 'decided_by' => $by->id, 'decided_at' => now(), 'baseline' => $a->metric === null ? null : $this->count($a->metric, $a->project_id), 'baseline_at' => now()])->save();
 
         return $a;
     }
@@ -96,10 +111,16 @@ final class RecommendedActions
         return $a;
     }
 
-    /** Count the metric again after the action was carried out. @return array{baseline:?int, after:int, delta:?int, improved:?bool} */
+    /** Count the metric again after the action was carried out. @return array{baseline:?int, after:?int, delta:?int, improved:?bool} */
     public function measure(RecommendedAction $a): array
     {
         $this->require($a, RecommendedAction::EXECUTED);
+        if ($a->metric === null) {
+            $a->forceFill(['measured_at' => now()])->save();
+
+            return ['baseline' => null, 'after' => null, 'delta' => null, 'improved' => null];
+        }
+
         $after = $this->count($a->metric, $a->project_id);
         $a->forceFill(['after' => $after, 'measured_at' => now()])->save();
         $delta = $a->baseline === null ? null : $after - $a->baseline;

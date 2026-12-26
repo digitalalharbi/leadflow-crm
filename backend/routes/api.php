@@ -668,6 +668,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/tracking/links', [TrackingLinkController::class, 'index']);
             Route::post('/tracking/links', [TrackingLinkController::class, 'store']);
             Route::get('/tracking/links/{uuid}', [TrackingLinkController::class, 'show'])->whereUuid('uuid');
+            Route::get('/tracking/links/{uuid}/macros', [TrackingLinkController::class, 'macros'])->whereUuid('uuid');
             Route::get('/tracking/links/{uuid}/qr', [TrackingLinkController::class, 'qr'])->whereUuid('uuid');
             Route::get('/tracking/links/{uuid}/revisions', [TrackingLinkController::class, 'revisions'])->whereUuid('uuid');
             Route::post('/tracking/links/{uuid}/test', [TrackingLinkController::class, 'test'])->whereUuid('uuid');

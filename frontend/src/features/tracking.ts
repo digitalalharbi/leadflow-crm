@@ -417,3 +417,15 @@ export interface EntryLevelsData {
   utm: { leads: number; complete: number; rate: number | null }
 }
 export const fetchEntryLevels = (days: number) => apiGet<EntryLevelsData>('/tracking/entry', { days })
+
+/* ------------------------------------------------------------------ what to add to an ad's link so its campaign, ad set and ad reach the customer */
+export interface AdMacroPlatform {
+  platform: string
+  kind: 'query' | 'api'
+  params: string | null
+  ad_url: string | null
+  fields: Record<string, { param: string; macro: string }>
+  /** Fields the platform's documentation does not confirm: left out, never guessed. */
+  unconfirmed: string[]
+}
+export const fetchAdMacros = (uuid: string) => apiGet<{ url: string; platforms: AdMacroPlatform[] }>(`/tracking/links/${uuid}/macros`)

@@ -4030,6 +4030,7 @@ export default {
     },
   },
   tracking: {
+    adUrl: { title: 'Ad link', copy: 'Copy the ad link', none: 'No documented macro', api: 'Set through the platform API', unconfirmed: 'Unconfirmed' },
     title: 'Tracking', new: 'New link', edit: 'Link', copy: 'Copy', script: 'Copy script', copied: 'Copied.',
     live: 'Live', off: 'Off', status: 'Status', recent: 'Latest events', name: 'Link name', channel: 'Channel', project: 'Project', kind: 'Kind',
     destination: 'Destination',

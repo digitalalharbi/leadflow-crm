@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Tracking\AdMacros;
 use App\Domain\Tracking\Attribution;
 use App\Domain\Tracking\ClickIds;
 use App\Domain\Tracking\DestinationGuard;
@@ -129,7 +130,7 @@ class TrackingRedirectController extends Controller
                     'utm_term' => $link->utm_term, 'utm_content' => $link->utm_content,
                     'click_id' => ClickIds::primary($clickIds), 'ip_hash' => $ip,
                     // A click on the link itself — whatever it opens (a page, a chat, a call) — is a click on the link.
-                    'meta' => ['via' => 'link', 'rev' => $link->revision, 'dest' => $link->destination_type],
+                    'meta' => ['via' => 'link', 'rev' => $link->revision, 'dest' => $link->destination_type] + ($private || ($ad = AdMacros::fromQuery($request->query())) === [] ? [] : ['ad' => $ad]),
                 ] + $agent);
 
                 // The server's own beat: where the person was sent. Not a click, not a visit — it carries no `via`, so no count reads it as one.

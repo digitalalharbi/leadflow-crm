@@ -483,6 +483,21 @@ class Lead extends Model
         return $this->belongsTo(Campaign::class, 'campaign_ref_id');
     }
 
+    public function adSetRef(): BelongsTo
+    {
+        return $this->belongsTo(AdSet::class, 'ad_set_ref_id');
+    }
+
+    public function adRef(): BelongsTo
+    {
+        return $this->belongsTo(Ad::class, 'ad_ref_id');
+    }
+
+    public function landingForm(): BelongsTo
+    {
+        return $this->belongsTo(LandingForm::class, 'landing_form_id');
+    }
+
     public function calls(): HasMany
     {
         return $this->hasMany(Call::class);

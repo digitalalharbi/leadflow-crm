@@ -46,6 +46,15 @@ class WorkOutcomeDetailsTest extends TestCase
         $this->assertSame(85000000, (int) $lead->deal_value_minor);
     }
 
+    public function test_a_loss_without_a_reason_is_refused_and_the_lead_stays_open(): void
+    {
+        foreach (['lost', 'not_interested'] as $outcome) {
+            $this->outcome(['outcome' => $outcome])->assertUnprocessable()->assertJsonValidationErrors('lost_reason_id');
+        }
+
+        $this->assertNotSame('lost', $this->lead->fresh()->status->value);
+    }
+
     public function test_a_loss_carries_its_reason(): void
     {
         $reason = $this->asTenant($this->t['tenant'], fn () => LostReason::first());

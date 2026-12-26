@@ -36,6 +36,13 @@ export interface LeadFilters {
   campaign_name?: string
   /** The leads one tracking link claimed first (its public id), the list behind a link's number. */
   tracking_link?: string[]
+  /** The leads linked to one synced campaign or ad (their uuids): the list behind a campaign's or an ad's number on the marketing screens. */
+  /** The platform's own ids, as a lead carries them: the list behind one step of its ad chain. */
+  campaign_id?: string
+  adset_id?: string
+  ad_id?: string
+  campaign_ref?: string[]
+  ad_ref?: string[]
   /** Any link claimed them first ('1') or none did ('0'). */
   touched?: '0' | '1'
   touch_channel?: string
@@ -274,6 +281,18 @@ export interface BulkOperation {
 /** Every lead matching the filters, frozen at the press and worked through in the background. */
 export function bulkLeadsByFilter(payload: BulkPayload & { filters: Record<string, unknown> }) {
   return apiPost<{ operation: BulkOperation }>('/leads/bulk', { ...payload, select: 'filter' })
+}
+
+export interface BulkPreview {
+  requested: number
+  would_change: number
+  /** Why the rest would be left alone: unchanged, forbidden, not_found. */
+  would_skip: Record<string, number>
+}
+
+/** What a bulk action would do, counted by the server's own rules; nothing is changed. */
+export function previewBulk(payload: BulkPayload & ({ ids: string[] } | { filters: Record<string, unknown>; select: 'filter' })) {
+  return apiPost<BulkPreview>('/leads/bulk', { ...payload, dry_run: true })
 }
 
 export function fetchBulkOperation(id: string) {

@@ -41,7 +41,7 @@ class CampaignAdvice
         // The latest live action per signal (a dismissed one is no longer a decision, so the advice returns).
         $refs = collect($levels)->flatMap(fn ($l) => array_map($l['ref'], $l['rows']))->unique()->values();
         $actions = RecommendedAction::query()
-            ->where('signal_kind', 'recommendation')->whereIn('action', ['pause_campaign', 'review_source'])->where('status', '!=', RecommendedAction::DISMISSED)
+            ->where('signal_kind', 'recommendation')->whereIn('action', ['pause_campaign', 'review_source', 'shift_budget'])->where('status', '!=', RecommendedAction::DISMISSED)
             ->whereIn('signal_ref', $refs)->latest('id')->get()->unique(fn ($a) => $a->action.'|'.$a->signal_ref)->keyBy(fn ($a) => $a->action.'|'.$a->signal_ref);
 
         $names = User::query()->whereIn('id', $actions->flatMap(fn ($a) => [$a->proposed_by_user_id, $a->decided_by, $a->executed_by])->filter()->unique())->pluck('name', 'id');
@@ -88,7 +88,55 @@ class CampaignAdvice
             }
         }
 
-        return $out;
+        return array_merge($out, $this->shift($campaigns, $actions, $names));
+    }
+
+    /**
+     * Move budget from the weakest campaign to the strongest: one proposal, only when both spent in the same currency, the weakest
+     * is a live noisy one (judged as above) and the strongest has qualified leads at a share above the workspace's own. It is a
+     * proposal like any other: it spends money, so it is sensitive, waits for a manager inside the product and never runs by itself.
+     *
+     * @param  list<array<string, mixed>>  $campaigns
+     * @return list<array<string, mixed>>
+     */
+    private function shift(array $campaigns, $actions, $names): array
+    {
+        $leads = array_sum(array_column($campaigns, 'leads'));
+        $base = $leads > 0 ? array_sum(array_column($campaigns, 'qualified')) / $leads : null;
+        $rate = fn ($r) => $r['leads'] > 0 ? $r['qualified'] / $r['leads'] : null;
+        $paid = array_values(array_filter($campaigns, fn ($r) => $r['status'] === 'active' && ($r['spend'] ?? null) !== null && ($r['spend'] ?? 0) > 0 && $r['leads'] >= self::MIN_LEADS && filled($r['currency'] ?? null)));
+
+        if ($base === null || count($paid) < 2) {
+            return [];
+        }
+
+        usort($paid, fn ($a, $b) => $rate($a) <=> $rate($b));
+        $weak = $paid[0];
+        $strong = $paid[count($paid) - 1];
+
+        if ($weak['id'] === $strong['id'] || $weak['currency'] !== $strong['currency'] || $rate($weak) >= $base / 2 || $rate($strong) <= $base || $strong['qualified'] < 1) {
+            return [];
+        }
+
+        $a = $actions->get('shift_budget|'.$weak['id']);
+        $done = $a && $a->status === RecommendedAction::EXECUTED;
+
+        return [[
+            'level' => 'budget',
+            'subject' => ['id' => $weak['id'], 'name' => $weak['name'], 'platform' => $weak['platform'] ?? null],
+            'to' => ['id' => $strong['id'], 'name' => $strong['name'], 'platform' => $strong['platform'] ?? null, 'rate' => round($rate($strong) * 100, 1)],
+            'what' => ['leads' => $weak['leads'], 'qualified' => $weak['qualified'], 'rate' => round($rate($weak) * 100, 1), 'base' => round($base * 100, 1)],
+            'why' => 'low_quality',
+            'action' => 'shift_budget',
+            'metric' => self::METRIC,
+            'scope' => ($weak['external_id'] ?? null) === null ? null : ['kind' => 'campaign', 'ref' => (string) $weak['external_id']],
+            'recommended' => $a ? [
+                'id' => $a->uuid, 'status' => $a->status,
+                'proposed_by' => $names[$a->proposed_by_user_id] ?? null, 'decided_by' => $names[$a->decided_by] ?? null, 'executed_by' => $names[$a->executed_by] ?? null,
+                'baseline' => $a->baseline, 'after' => $a->after,
+            ] : null,
+            'state' => $done ? 'done' : ($a ? 'waiting' : 'advice'),
+        ]];
     }
 
     private function href(string $level, string $ref): string

@@ -1,0 +1,168 @@
+<?php
+
+namespace App\Domain\Tracking\Forms;
+
+use App\Models\CustomField;
+use App\Models\LandingForm;
+use App\Models\Lead;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * What the answers say, for any business: no field is known in advance. Every custom field a form's leads carry is read as
+ * it is — a choice, a yes/no, a number, free words — and answered with how many answered it, which answers came with leads that
+ * were qualified or won, and which spellings were folded into one. The originals are kept: a group shows what people really wrote.
+ *
+ * Free words (many different answers) are never listed — they can hold a name or a number — only how many filled them in.
+ * Everything is the leads of THIS form in THIS period and THIS workspace (the tenant scope on Lead and CustomFieldValue).
+ */
+class FormAnswerAnalytics
+{
+    /** More distinct answers than this and a field is free text: counted, never listed. */
+    private const MAX_CHOICES = 12;
+
+    /** Fewer leads than this behind an answer and it is not named best or worst: a rate from two people is not a finding. */
+    private const MIN_FOR_VERDICT = 3;
+
+    /** @return array<string,mixed> */
+    public function for(LandingForm $form, Carbon $from, Carbon $to): array
+    {
+        $leads = Lead::query()->where('landing_form_id', $form->id)->whereBetween('leads.created_at', [$from, $to]);
+        $received = (clone $leads)->count();
+        $unique = (clone $leads)->whereNull('merged_into_id')->count();
+        $ids = (clone $leads)->whereNull('merged_into_id')->pluck('leads.id');
+
+        $outcome = Lead::query()->whereIn('id', $ids)->get(['id', 'qualified_at', 'won_at', 'platform'])->keyBy('id');
+
+        $fields = CustomField::query()->where('is_active', true)->orderBy('sort_order')->get();
+        $values = $ids->isEmpty() ? collect() : DB::table('custom_field_values')->whereIn('lead_id', $ids)->whereIn('custom_field_id', $fields->pluck('id'))
+            ->whereNotNull('value')->where('value', '!=', '')->get(['custom_field_id', 'lead_id', 'value'])->groupBy('custom_field_id');
+
+        $out = [];
+
+        foreach ($fields as $field) {
+            $rows = $values->get($field->id, collect());
+            $out[] = $this->field($field, $rows, $outcome, $unique);
+        }
+
+        $answered = collect($out)->pluck('answered_rate')->filter(fn ($v) => $v !== null);
+
+        return [
+            'totals' => [
+                'received' => $received,
+                'unique' => $unique,
+                'repeats' => max(0, $received - $unique),
+                'repeat_rate' => $received > 0 ? round(max(0, $received - $unique) / $received * 100, 1) : null,
+                'completeness' => $answered->isEmpty() ? null : round($answered->avg(), 1),
+            ],
+            'fields' => $out,
+            'platforms' => $this->platforms($outcome),
+        ];
+    }
+
+    /**
+     * Every form of the workspace side by side: how many came, how many were really new, how many were qualified and won, how
+     * complete the answers are, and the same split by platform and by campaign — one reading, any business.
+     *
+     * @return array<string,mixed>
+     */
+    public function compare(Carbon $from, Carbon $to): array
+    {
+        $rows = [];
+
+        foreach (LandingForm::query()->orderBy('name')->get() as $form) {
+            $leads = Lead::query()->where('landing_form_id', $form->id)->whereBetween('leads.created_at', [$from, $to])->get(['id', 'platform', 'campaign_name', 'qualified_at', 'won_at', 'merged_into_id']);
+
+            if ($leads->isEmpty()) {
+                continue;
+            }
+
+            $unique = $leads->whereNull('merged_into_id');
+            $detail = $this->for($form, $from, $to);
+            $rate = fn ($set, string $col) => $set->count() > 0 ? round($set->whereNotNull($col)->count() / $set->count() * 100, 1) : null;
+            $split = fn (string $by) => $unique->groupBy(fn ($l) => $l->{$by} ?: null)->map(fn ($g, $k) => ['key' => $k === '' ? null : $k, 'leads' => $g->count(), 'qualified_rate' => $rate($g, 'qualified_at'), 'won_rate' => $rate($g, 'won_at')])->sortByDesc('leads')->values()->all();
+
+            $rows[] = [
+                'id' => $form->uuid, 'name' => $form->name,
+                'received' => $detail['totals']['received'], 'unique' => $detail['totals']['unique'], 'repeat_rate' => $detail['totals']['repeat_rate'], 'completeness' => $detail['totals']['completeness'],
+                'qualified_rate' => $rate($unique, 'qualified_at'), 'won_rate' => $rate($unique, 'won_at'),
+                'platforms' => $split('platform'), 'campaigns' => array_slice($split('campaign_name'), 0, 8),
+            ];
+        }
+
+        usort($rows, fn ($a, $b) => $b['unique'] <=> $a['unique']);
+
+        return ['forms' => $rows];
+    }
+
+    /** @return array<string,mixed> */
+    private function field(CustomField $field, $rows, $outcome, int $unique): array
+    {
+        $groups = [];
+
+        foreach ($rows as $row) {
+            $key = self::fold((string) $row->value);
+            $lead = $outcome[$row->lead_id] ?? null;
+            $groups[$key] ??= ['originals' => [], 'n' => 0, 'qualified' => 0, 'won' => 0];
+            $groups[$key]['originals'][trim((string) $row->value)] = ($groups[$key]['originals'][trim((string) $row->value)] ?? 0) + 1;
+            $groups[$key]['n']++;
+            $groups[$key]['qualified'] += $lead?->qualified_at ? 1 : 0;
+            $groups[$key]['won'] += $lead?->won_at ? 1 : 0;
+        }
+
+        $answered = $rows->count();
+        $free = in_array($field->type, ['number', 'date'], true) || ($field->type === 'text' && count($groups) > self::MAX_CHOICES);
+
+        $shaped = [];
+
+        if (! $free) {
+            uasort($groups, fn ($a, $b) => $b['n'] <=> $a['n']);
+
+            foreach (array_slice($groups, 0, self::MAX_CHOICES, true) as $g) {
+                arsort($g['originals']);
+                $shaped[] = [
+                    'answer' => (string) array_key_first($g['originals']),
+                    'originals' => array_map(fn ($text, $n) => ['text' => (string) $text, 'n' => $n], array_keys($g['originals']), array_values($g['originals'])),
+                    'n' => $g['n'],
+                    'share' => $answered > 0 ? round($g['n'] / $answered * 100, 1) : null,
+                    'qualified' => $g['qualified'], 'won' => $g['won'],
+                    'qualified_rate' => round($g['qualified'] / $g['n'] * 100, 1),
+                    'won_rate' => round($g['won'] / $g['n'] * 100, 1),
+                ];
+            }
+        }
+
+        $judged = collect($shaped)->filter(fn ($g) => $g['n'] >= self::MIN_FOR_VERDICT);
+
+        return [
+            'key' => $field->key, 'label' => $field->label, 'type' => $field->type,
+            'answered' => $answered, 'blank' => max(0, $unique - $answered),
+            'answered_rate' => $unique > 0 ? round($answered / $unique * 100, 1) : null,
+            'distinct' => count($groups),
+            'free_text' => $free,
+            'answers' => $shaped,
+            'best' => $judged->count() > 1 ? $judged->sortBy([['qualified_rate', 'desc'], ['won_rate', 'desc']])->first()['answer'] ?? null : null,
+        ];
+    }
+
+    /** Where this form's leads came from and how they went, so the same form can be read against another platform. @return list<array<string,mixed>> */
+    private function platforms($outcome): array
+    {
+        return $outcome->groupBy(fn ($l) => $l->platform ?: 'unknown')->map(fn ($g, $platform) => [
+            'platform' => $platform, 'leads' => $g->count(),
+            'qualified_rate' => round($g->filter(fn ($l) => $l->qualified_at)->count() / $g->count() * 100, 1),
+            'won_rate' => round($g->filter(fn ($l) => $l->won_at)->count() / $g->count() * 100, 1),
+        ])->sortByDesc('leads')->values()->all();
+    }
+
+    /** One spelling of an answer: case, spaces, Arabic-Indic digits, diacritics and the alef/ya/ta-marbuta variants folded. */
+    public static function fold(string $answer): string
+    {
+        $s = mb_strtolower(trim($answer));
+        $s = strtr($s, ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
+            'أ' => 'ا', 'إ' => 'ا', 'آ' => 'ا', 'ى' => 'ي', 'ة' => 'ه', 'ـ' => '']);
+        $s = preg_replace('/[\x{064B}-\x{065F}]/u', '', $s) ?? $s;
+
+        return preg_replace('/\s+/u', ' ', $s) ?? $s;
+    }
+}

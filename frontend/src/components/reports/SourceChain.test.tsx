@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { SourceQualityList } from './ChainSections'
-import { sourceLeadsHref } from './SourceChain'
+import { chainLeadsHref, sourceLeadsHref } from './SourceChain'
 
 const { campaigns, ads } = vi.hoisted(() => ({
   campaigns: { data: { campaigns: [
@@ -36,8 +36,18 @@ describe('source to campaign to ad chain', () => {
     const chain = screen.getByTestId('source-chain')
     expect(within(chain).getAllByTestId('chain-campaign')).toHaveLength(1)
     expect(within(chain).getAllByTestId('chain-ad').map((x) => x.textContent)).toHaveLength(1)
+    // Each campaign and ad opens the leads linked to it (the column its number is counted from), over the same window.
+    const links = within(chain).getAllByTestId('source-open-leads').map((a) => a.getAttribute('href'))
+    expect(links[0]).toBe(chainLeadsHref('campaign', 'c1', 30))
+    expect(links[1]).toBe(chainLeadsHref('ad', 'a1', 30))
+    expect(links[0]).toMatch(/^\/leads\?campaign_ref=c1&date_from=\d{4}-\d{2}-\d{2}&date_to=\d{4}-\d{2}-\d{2}$/)
     expect(chain.textContent).not.toContain('غيرها')
     expect(chain.textContent).not.toContain('حملة صامتة')
+  })
+
+  it('counts the window as N calendar days including today', () => {
+    const [, from, to] = /date_from=([\d-]+)&date_to=([\d-]+)/.exec(chainLeadsHref('ad', 'x', 7)) as unknown as [string, string, string]
+    expect(Math.round((Date.parse(to) - Date.parse(from)) / 86400000)).toBe(6)
   })
 
   it('is plain without drill: no open target and no chain', () => {

@@ -27,7 +27,7 @@ final class RecommendedActions
     /** action → does it send to a customer, spend money, change access or delete? */
     public const ACTIONS = [
         'assign_leads' => false, 'follow_up' => false, 'review_source' => false, 'fix_tracking' => false,
-        'send_message' => true, 'pause_campaign' => true, 'change_access' => true, 'delete_data' => true,
+        'send_message' => true, 'pause_campaign' => true, 'shift_budget' => true, 'change_access' => true, 'delete_data' => true,
         'retry_sync' => false, 'reconnect_channel' => true, 'fix_channel' => false,
     ];
 

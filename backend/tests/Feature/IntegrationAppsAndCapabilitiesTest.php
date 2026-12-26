@@ -260,4 +260,31 @@ class IntegrationAppsAndCapabilitiesTest extends TestCase
         $rep = $this->makeUser($b['tenant'], Role::Sales);
         $this->actingAs($rep)->getJson('/api/v1/integrations/capabilities')->assertForbidden();
     }
+
+    public function test_every_screen_reads_one_truth_per_ad_platform_and_the_owner_needs_are_names_only(): void
+    {
+        $ads = ['meta', 'tiktok', 'snapchat', 'google_ads', 'linkedin'];
+        $a = $this->provisionTenant('Alpha');
+        $b = $this->provisionTenant('Beta');
+
+        $capabilities = $this->actingAs($a['admin'])->getJson('/api/v1/integrations/capabilities')->assertOk()->json('data');
+        $hub = collect($this->actingAs($a['admin'])->getJson('/api/v1/integrations/hub')->assertOk()->json('data.channels'))->keyBy('key');
+
+        foreach ($ads as $platform) {
+            $waits = $capabilities['summary'][$platform]['status'] === IntegrationCapabilities::AWAITING;
+
+            // The capability matrix and the connection board agree on whether the platform's app keys are missing.
+            $this->assertSame($waits, $hub[$platform]['status'] === 'awaiting_credentials', $platform);
+            $this->assertSame($waits, $capabilities['summary'][$platform]['owner_needs'] !== [], $platform);
+
+            foreach ($capabilities['summary'][$platform]['owner_needs'] as $need) {
+                // A setting's name, never a value.
+                $this->assertMatchesRegularExpression('/^[a-z_]+\.[a-z_]+$/', $need);
+            }
+        }
+
+        // Another workspace reads the same platform-level truth; nothing of this workspace leaks into it.
+        $other = $this->actingAs($b['admin'])->getJson('/api/v1/integrations/capabilities')->assertOk()->json('data.summary');
+        $this->assertSame($capabilities['summary'], $other);
+    }
 }

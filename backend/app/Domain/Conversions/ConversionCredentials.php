@@ -26,6 +26,30 @@ final class ConversionCredentials
         $integration = Integration::query()->where('provider', $platform)->where('is_active', true)->first();
         $connection = AdConnection::query()->where('platform', $platform)->where('is_active', true)->first();
 
+        return self::merge($integration, $connection, $fresh);
+    }
+
+    /**
+     * The same answer as for(), for several platforms in two queries instead of two per platform (a status check only).
+     *
+     * @param  list<string>  $platforms
+     * @return array<string,?array<string,mixed>>
+     */
+    public static function forMany(array $platforms): array
+    {
+        $integrations = Integration::query()->whereIn('provider', $platforms)->where('is_active', true)->get()->groupBy('provider');
+        $connections = AdConnection::query()->whereIn('platform', $platforms)->where('is_active', true)->get()->groupBy('platform');
+
+        $out = [];
+        foreach ($platforms as $platform) {
+            $out[$platform] = self::merge($integrations->get($platform)?->first(), $connections->get($platform)?->first(), false);
+        }
+
+        return $out;
+    }
+
+    private static function merge(?Integration $integration, ?AdConnection $connection, bool $fresh): ?array
+    {
         $merged = array_merge(
             $connection ? array_merge((array) ($connection->config ?? []), (array) ($connection->credentials ?? []), self::approved($connection, $fresh)) : [],
             (array) ($integration?->credentials ?? []),

@@ -7,6 +7,7 @@ use App\Enums\Role;
 use App\Models\ConversionExport;
 use App\Models\Integration;
 use App\Models\Lead;
+use App\Models\LeadSourceEvent;
 use App\Models\Project;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -327,6 +328,32 @@ class DataQualityTest extends TestCase
         $this->assertSame('error', $cards->firstWhere('key', 'tiktok')['tone']);
         $this->assertSame('error', $cards->firstWhere('key', 'meta')['tone']);
         $this->assertNotContains('Theirs', array_column($checks['sync_failures']['breakdown'], 'label'));
+    }
+
+    /** Two forms quiet for the same three days: the one that normally gets a lead an hour is silent, the one that gets one a week is not. */
+    public function test_silence_follows_each_sources_own_arrival_rate_and_never_another_workspaces(): void
+    {
+        $this->asTenant($this->t['tenant'], function () {
+            Integration::create(['provider' => 'google_ads', 'name' => 'Busy form', 'is_active' => true, 'status' => Integration::CONNECTED]);
+            $lead = Lead::create(['full_name' => 'x', 'phone_normalized' => '+966551234567']);
+            // 120 arrivals over the window, the last three days ago: a gap of 6h, threshold 30h.
+            foreach (range(0, 119) as $i) {
+                LeadSourceEvent::create(['lead_id' => $lead->id, 'provider' => 'google_ads', 'platform' => 'google_ads', 'was_duplicate' => false, 'received_at' => now()->subDays(3)->subHours($i * 6)]);
+            }
+            Integration::create(['provider' => 'generic_webhook', 'name' => 'Slow hook', 'is_active' => true, 'status' => Integration::CONNECTED]);
+            LeadSourceEvent::create(['lead_id' => $lead->id, 'provider' => 'generic_webhook', 'platform' => 'webhook', 'was_duplicate' => false, 'received_at' => now()->subDays(3)]);
+        });
+
+        $other = $this->provisionTenant('Silence Stranger');
+        $this->asTenant($other['tenant'], function () {
+            Integration::create(['provider' => 'google_ads', 'name' => 'Theirs', 'is_active' => true, 'status' => Integration::CONNECTED]);
+        });
+
+        $sources = collect($this->actingAs($this->t['admin'])->getJson('/api/v1/integrations/sync-health')->assertOk()->json('data.sources'));
+
+        $this->assertSame('silent', $sources->firstWhere('name', 'Busy form')['delivery']['status']);
+        $this->assertSame('ok', $sources->firstWhere('name', 'Slow hook')['delivery']['status']);
+        $this->assertNull($sources->firstWhere('name', 'Theirs'));
     }
 
     public function test_another_workspaces_failing_source_is_not_this_workspaces(): void

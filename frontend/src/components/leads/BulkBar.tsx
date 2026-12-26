@@ -8,7 +8,7 @@ import { QualifyChips } from '@/components/leads/QualifyChips'
 import { Button, Modal, Textarea } from '@/components/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { ExportsModal } from '@/components/exports/ExportsModal'
-import { bulkLeads, bulkLeadsByFilter, fetchBulkOperation, fetchLostReasons, type BulkAction, type BulkOperation, type BulkPayload, type BulkResult } from '@/features/leads'
+import { bulkLeads, bulkLeadsByFilter, fetchBulkOperation, previewBulk, fetchLostReasons, type BulkAction, type BulkOperation, type BulkPayload, type BulkResult } from '@/features/leads'
 import { useUi } from '@/stores/ui'
 import type { LeadStatus, LeadTemperature } from '@/types/api'
 
@@ -88,16 +88,18 @@ export function BulkBar({ ids, people, canAssign, canDelete, canExport = false, 
     setAddTags([]); setRemoveTags([]); setDraft(''); setRemoving(false)
   }
 
+  const payloadFor = (action: BulkAction): BulkPayload => ({
+    action,
+    ...(action === 'assign' ? { assigned_to: assignee === 'none' ? null : assignee } : {}),
+    ...(action === 'status' ? { status: stage as LeadStatus, ...(stage === 'lost' ? { lost_reason_id: reason, ...(note ? { lost_note: note } : {}) } : {}) } : {}),
+    ...(action === 'temperature' ? { temperature: temperature as LeadTemperature } : {}),
+    ...(action === 'tags' ? { add_tags: addTags, remove_tags: removeTags } : {}),
+    ...(action === 'delete' ? { confirm: true } : {}),
+  })
+
   const run = useMutation({
     mutationFn: (action: BulkAction): Promise<BulkResult | { operation: BulkOperation }> => {
-      const payload: BulkPayload = {
-        action,
-        ...(action === 'assign' ? { assigned_to: assignee === 'none' ? null : assignee } : {}),
-        ...(action === 'status' ? { status: stage as LeadStatus, ...(stage === 'lost' ? { lost_reason_id: reason, ...(note ? { lost_note: note } : {}) } : {}) } : {}),
-        ...(action === 'temperature' ? { temperature: temperature as LeadTemperature } : {}),
-        ...(action === 'tags' ? { add_tags: addTags, remove_tags: removeTags } : {}),
-        ...(action === 'delete' ? { confirm: true } : {}),
-      }
+      const payload = payloadFor(action)
 
       return scope ? bulkLeadsByFilter({ ...payload, filters: scope.filters }) : bulkLeads({ ...payload, ids })
     },
@@ -147,6 +149,7 @@ export function BulkBar({ ids, people, canAssign, canDelete, canExport = false, 
 
   const footer = (key: BulkAction, ready: boolean, danger = false) => (
     <>
+      {ready && <PreviewLine action={key} payload={payloadFor(key)} ids={ids} scope={scope} />}
       <Button variant="ghost" onClick={close}>{t('common.cancel')}</Button>
       <Button variant={danger ? 'danger' : 'primary'} disabled={!ready} loading={run.isPending} onClick={() => run.mutate(key)} data-testid="bulk-apply">
         {danger ? t('common.confirm') : t('leads.bulk.apply')}
@@ -303,5 +306,25 @@ export function BulkBar({ ids, people, canAssign, canDelete, canExport = false, 
         <ExportsModal open={exportOpen} onClose={() => setExportOpen(false)} filters={scope ? scope.filters : { ids }} background={!scope} />
       )}
     </>
+  )
+}
+
+/** «سيتغير ٣ من ٥ — ٢ بلا تغيير»: what the press would do, from the server, before it is pressed. */
+function PreviewLine({ action, payload, ids, scope }: { action: BulkAction; payload: BulkPayload; ids: string[]; scope: { filters: Record<string, unknown> } | null | undefined }) {
+  const { t } = useTranslation()
+  const key = JSON.stringify([action, payload, scope ? scope.filters : ids])
+  const { data } = useQuery({
+    queryKey: ['bulk-preview', key],
+    queryFn: () => previewBulk(scope ? { ...payload, filters: scope.filters, select: 'filter' as const } : { ...payload, ids }),
+    staleTime: 10_000,
+  })
+  if (!data) return <span className="me-auto text-[0.875rem] text-[var(--color-ink-subtle)]" data-testid="bulk-preview">—</span>
+
+  const skipped = data.requested - data.would_change
+
+  return (
+    <span className="me-auto text-[0.875rem] text-[var(--color-ink-muted)]" data-testid="bulk-preview" title={Object.entries(data.would_skip).map(([why, n]) => `${t(`leads.bulk.skip.${why}`, { defaultValue: why })}: ${n}`).join(' · ')}>
+      {t('leads.bulk.preview', { change: data.would_change, total: data.requested })}{skipped > 0 ? ` · ${t('leads.bulk.previewSkip', { count: skipped })}` : ''}
+    </span>
   )
 }

@@ -205,7 +205,15 @@ class CampaignSyncer
             }
         });
 
-        return ['campaigns' => count($campaigns), 'ads' => count($ads), 'snapshots' => $snapshots];
+        // Where and how delivery went. Optional and never allowed to fail the sync that already succeeded.
+        $breakdowns = 0;
+        try {
+            $breakdowns = app(AdBreakdownSyncer::class)->run($adapter, $connection, $account, $to->subDays(max(1, $days) - 1), $to)['rows'];
+        } catch (Throwable $e) {
+            report($e);
+        }
+
+        return ['campaigns' => count($campaigns), 'ads' => count($ads), 'snapshots' => $snapshots, 'breakdowns' => $breakdowns];
     }
 
     private function failed(AdConnection $connection, array $result, Throwable $e): array

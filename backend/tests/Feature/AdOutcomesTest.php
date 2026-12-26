@@ -68,4 +68,23 @@ class AdOutcomesTest extends TestCase
         $this->assertEquals(1000.0, $mine['spend']['value']);
         $this->assertCount(1, $this->rows($a));
     }
+
+    public function test_quality_columns_lost_not_reached_and_rate_with_a_dash_when_empty(): void
+    {
+        $a = $this->provisionTenant('Quality A');
+        $this->campaign($a, 'q', 100000, ['new', 'qualified', 'lost', 'lost']);
+        $this->campaign($a, 'none', 10000, []);
+
+        $rows = $this->rows($a);
+        $q = $rows['q']['kpis'];
+        $this->assertSame(2, $q['lost']['value']);
+        $this->assertSame(0, $q['not_reached']['value']);
+        $this->assertEquals(25.0, $q['qualified_rate']['value']);
+
+        $none = $rows['none']['kpis'];
+        foreach (['lost', 'not_reached', 'qualified_rate'] as $key) {
+            $this->assertNull($none[$key]['value']);
+            $this->assertSame('no_leads', $none[$key]['reason']);
+        }
+    }
 }

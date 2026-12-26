@@ -22,9 +22,9 @@ final class CreativePerformance
     public function __construct(private CreativeAgent $creative) {}
 
     /** @return list<array<string, mixed>> */
-    public function rows(int $days = 30, ?string $platform = null, ?int $campaignId = null): array
+    public function rows(int $days = 30, ?string $platform = null, ?int $campaignId = null, ?CarbonImmutable $end = null): array
     {
-        $to = CarbonImmutable::today();
+        $to = $end ?? CarbonImmutable::today();
         $from = $to->subDays($days - 1);
 
         $ads = Ad::query()->with(['creative', 'campaign:id,uuid,name,platform,currency,external_id', 'adSet:id,uuid,name,external_id'])

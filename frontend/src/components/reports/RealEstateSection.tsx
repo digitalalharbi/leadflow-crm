@@ -28,7 +28,7 @@ export function RealEstateBody({ d, ctx }: { d: RealEstateReportData; ctx: Pick<
   const stages: FunnelBoardStage[] = STEPS.map(([key, label]) => {
     const cost = d.costs?.[COST_OF[key] ?? '']
 
-    return { key, label: t(`reRep.step.${label}`), count: d.funnel[key], cost: cost ? (cost.value !== null ? ctx.money(cost.value) : '—') : undefined }
+    return { key, label: t(`reRep.step.${label}`), count: d.funnel[key], ...(d.previous !== undefined ? { previous: d.previous?.funnel[key] ?? null } : {}), cost: cost ? (cost.value !== null ? ctx.money(cost.value) : '—') : undefined }
   })
   const costReason = d.costs ? Object.values(d.costs).find((c) => c.value === null)?.reason : null
 

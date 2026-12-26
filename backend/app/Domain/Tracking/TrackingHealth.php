@@ -42,6 +42,9 @@ class TrackingHealth
     /** A tracking link's channel, as the platform it reports under. */
     private const CHANNEL_PLATFORM = ['meta' => 'meta', 'tiktok' => 'tiktok', 'snapchat' => 'snapchat', 'google' => 'google_ads', 'x' => 'x', 'linkedin' => 'linkedin', 'whatsapp' => 'whatsapp', 'landing_page' => 'landing_page'];
 
+    /** @var Collection<string,Collection<int,AdConnection>>|null the active connections, read once per build() */
+    private ?Collection $connections = null;
+
     public function __construct(private AdPlatformRegistry $registry, private ConversionHealth $conversions) {}
 
     /** @return array<string,mixed> */
@@ -58,6 +61,8 @@ class TrackingHealth
         $trend = $this->trend($days);
         $before = $this->deliveredBefore($since);
         $sync = $this->syncState();
+        // One read for every platform's connection instead of one per platform; AdConnection::for() stays the rule for the Meta stand-in.
+        $this->connections = AdConnection::query()->where('is_active', true)->get()->groupBy('platform');
 
         $rows = collect(self::PLATFORMS)->map(function (string $p) use ($arrived, $tracked, $refused, $leads, $won, $conversion, $trend, $days, $before, $sync) {
             $a = $arrived[$p] ?? ['accepted' => 0, 'duplicates' => 0, 'last' => null];
@@ -317,7 +322,7 @@ class TrackingHealth
             'whatsapp' => Integration::query()->where('provider', 'whatsapp')->where('status', Integration::CONNECTED)->exists(),
             // A landing page is "connected" once a live link for it exists: that is what the script is served from.
             'landing_page' => TrackingLink::query()->where('channel', 'landing_page')->where('is_active', true)->exists(),
-            default => $this->registry->get($platform)->isConfigured(AdConnection::for($platform)),
+            default => $this->registry->get($platform)->isConfigured($this->connections?->get($platform)?->first() ?? ($platform === 'meta' ? AdConnection::for($platform) : null)),
         };
     }
 

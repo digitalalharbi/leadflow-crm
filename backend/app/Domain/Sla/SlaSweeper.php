@@ -3,13 +3,18 @@
 namespace App\Domain\Sla;
 
 use App\Domain\Automation\ProjectSettings;
+use App\Domain\Notifications\AlertLedger;
 use App\Enums\ActivityType;
 use App\Enums\LeadStatus;
+use App\Enums\MessageDirection;
 use App\Enums\Role;
 use App\Events\LeadSignal;
+use App\Models\AutomationActionLog;
 use App\Models\Lead;
+use App\Models\LeadMessage;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Notifications\ImportantNotification;
 use App\Notifications\SlaBreachNotification;
 use App\Services\Leads\ActivityLogger;
 use App\Services\Leads\LeadAssignmentService;
@@ -139,6 +144,7 @@ class SlaSweeper
                 "عميل بلا مسؤول بعد {$age} دقيقة — تم إبلاغ الإدارة",
                 ['by' => 'sla', 'sla' => 'unassigned', 'age_minutes' => $age, 'reason' => $lead->unassigned_reason]);
             $this->tell($this->management($lead), $lead, SlaBreachNotification::UNASSIGNED, $age);
+            AlertLedger::raise("sla:unassigned:{$lead->id}", 525600, 1440);
             $escalated++;
         }
 
@@ -196,10 +202,79 @@ class SlaSweeper
                 "فاتت مهلة أول تواصل ({$deadline['target_minutes']} دقيقة) — تم إبلاغ الإدارة",
                 ['by' => 'sla', 'sla' => 'deadline', 'target_minutes' => $deadline['target_minutes'], 'late_minutes' => $late, 'basis' => $deadline['basis']]);
             $this->tell($this->management($lead), $lead, SlaBreachNotification::DEADLINE, $late);
+            AlertLedger::raise("sla:deadline:{$lead->id}", 525600, 1440);
             $escalated++;
         }
 
         return $escalated;
+    }
+
+    /**
+     * What happens after the first word: an alert about a lead nobody owns, or nobody reached, stays open until that
+     * is no longer true. Resolved ones close (so a return is news again); one still open a day later is said once more
+     * to the managers, louder. Nothing here tells a person who has not been told already.
+     *
+     * @return array{closed:int, escalated:int}
+     */
+    public function followThrough(Tenant $tenant): array
+    {
+        $this->context->set($tenant);
+        $out = ['closed' => 0, 'escalated' => 0];
+
+        foreach (['new_lead:' => 'new', 'sla:unassigned:' => 'unassigned', 'sla:deadline:' => 'deadline', 'hot_lead:' => 'hot', 'reply:' => 'reply', 'approval:' => 'approval'] as $prefix => $kind) {
+            foreach (AlertLedger::openKeys($prefix, 500) as $key) {
+                $lead = Lead::query()->with('assignee')->find((int) substr($key, strlen($prefix)));
+                $resolved = $lead === null
+                    || $lead->status?->isClosed()
+                    || ($kind === 'reply' && $this->answered($lead))
+                    || ($kind === 'approval' && ! $this->awaitsApproval($lead))
+                    || (! in_array($kind, ['reply', 'approval'], true) && $lead->first_contact_at !== null)
+                    || ($kind === 'hot' ? $lead->temperature?->value !== 'hot' : (in_array($kind, ['new', 'unassigned'], true) && $lead->assigned_to !== null));
+
+                if ($resolved) {
+                    $out['closed'] += AlertLedger::recover($key) ? 1 : 0;
+
+                    continue;
+                }
+
+                $after = in_array($kind, ['hot', 'reply'], true) ? 120 : 1440;
+
+                if (AlertLedger::raise($key, $after, $after) !== AlertLedger::ESCALATE) {
+                    continue;
+                }
+
+                $lead->setRelation('tenant', $tenant);
+
+                if (in_array($kind, ['reply', 'approval'], true)) {
+                    foreach ($this->management($lead) as $person) {
+                        $person->notify(new ImportantNotification(
+                            $kind === 'reply' ? 'customer_reply' : 'message_approval_needed',
+                            $kind === 'reply' ? 'عميل ينتظر ردًّا' : 'رسالة ما زالت بانتظار القرار',
+                            $kind === 'reply' ? "{$lead->full_name} كتب لكم ولم يُرد عليه بعد." : "رسالة إلى {$lead->full_name} ما زالت بانتظار موافقتك.",
+                            $lead->uuid, $kind === 'reply' ? "/leads/{$lead->uuid}" : '/automation?tab=history', 'critical',
+                        ));
+                    }
+                } else {
+                    $this->tell($this->management($lead), $lead, SlaBreachNotification::ESCALATE, (int) $lead->created_at->diffInMinutes(now()));
+                }
+
+                $out['escalated']++;
+            }
+        }
+
+        return $out;
+    }
+
+    /** The last word in the conversation is ours. */
+    private function answered(Lead $lead): bool
+    {
+        return LeadMessage::query()->where('lead_id', $lead->id)->orderByDesc('id')->first(['id', 'direction'])?->direction === MessageDirection::Outbound;
+    }
+
+    /** A message to this customer still waits for a person's decision. */
+    private function awaitsApproval(Lead $lead): bool
+    {
+        return AutomationActionLog::query()->where('lead_id', $lead->id)->where('result', AutomationActionLog::NEEDS_HUMAN)->whereNull('decided_at')->exists();
     }
 
     private function maybeRemind(Lead $lead, $settings, int $age): int

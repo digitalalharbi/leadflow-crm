@@ -56,6 +56,7 @@ export function MarketingDecisions({ rows, currency = 'SAR' }: { rows: CampaignQ
               owner={t('home.marketing.owner')}
               severity={key === 'costly' ? 'medium' : 'high'}
               compact
+              dense
               className="h-full"
             />
           </li>

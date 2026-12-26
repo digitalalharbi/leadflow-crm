@@ -47,7 +47,7 @@ const present = (v: ReactNode | null | undefined) => (v === null || v === undefi
  * give `onRun` or `href` and it is a real control, give neither and the card shows no button rather than a dead one.
  * `severity` colours the edge only. `compact` drops the labels for use inside a list.
  */
-export function DecisionCard({ title, what, why, action, owner, impact, severity, compact = false, testId, className }: {
+export function DecisionCard({ title, what, why, action, owner, impact, severity, compact = false, dense = false, testId, className }: {
   title: string
   what?: ReactNode
   why?: ReactNode
@@ -57,6 +57,8 @@ export function DecisionCard({ title, what, why, action, owner, impact, severity
   impact?: DecisionImpact
   severity?: 'critical' | 'high' | 'medium' | 'low'
   compact?: boolean
+  /** One line for the figure and the action, one for the reason: for a list of many decisions on a narrow screen. */
+  dense?: boolean
   testId?: string
   className?: string
 }) {
@@ -72,17 +74,47 @@ export function DecisionCard({ title, what, why, action, owner, impact, severity
     </p>
   )
 
+  const pill = dense
+    ? 'pressable inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-white disabled:opacity-50'
+    : 'pressable inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--brand)] px-3.5 text-[0.9375rem] font-semibold text-white disabled:opacity-50'
+  const face = (label: string) => dense
+    ? <><ArrowLeft className="size-4 ltr:rotate-180" aria-hidden /><span className="sr-only">{label}</span></>
+    : <>{label}<ArrowLeft className="size-4 ltr:rotate-180" aria-hidden /></>
   const control = action && (action.onRun || action.href) ? (
     action.href ? (
-      <Link to={action.href} data-testid={`${testId ?? 'decision'}-action`} className="pressable inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--brand)] px-3.5 text-[0.9375rem] font-semibold text-white">
-        {action.label}<ArrowLeft className="size-4 ltr:rotate-180" aria-hidden />
-      </Link>
+      <Link to={action.href} data-testid={`${testId ?? 'decision'}-action`} title={action.label} className={pill}>{face(action.label)}</Link>
     ) : (
-      <button type="button" disabled={action.disabled} onClick={action.onRun} data-testid={`${testId ?? 'decision'}-action`} className="pressable inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--brand)] px-3.5 text-[0.9375rem] font-semibold text-white disabled:opacity-50">
-        {action.label}<ArrowLeft className="size-4 ltr:rotate-180" aria-hidden />
-      </button>
+      <button type="button" disabled={action.disabled} onClick={action.onRun} data-testid={`${testId ?? 'decision'}-action`} title={action.label} className={pill}>{face(action.label)}</button>
     )
   ) : null
+
+  if (dense) {
+    return (
+      <article
+        data-testid={testId ?? 'decision-card'}
+        data-severity={severity}
+        className={cn('flex min-w-0 flex-col gap-0.5 rounded-[var(--radius-card)] bg-[var(--color-surface)] px-3 py-2 shadow-[var(--shadow-card)]', className)}
+        style={edge ? { boxShadow: `inset 3px 0 0 ${edge}, var(--shadow-card)` } : undefined}
+      >
+        <header className="flex min-w-0 items-center gap-2">
+          <h3 className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold" title={title}>{title}</h3>
+          {what !== undefined && what !== null && what !== '' && <span className="shrink-0 text-[1.0625rem]" data-testid={`${testId ?? 'decision'}-what`}>{what}</span>}
+          {control}
+        </header>
+        <p className="flex min-w-0 items-center gap-2 text-[0.8125rem] text-[var(--color-ink-muted)]">
+          {why && <span className="min-w-0 flex-1 truncate" title={typeof why === 'string' ? why : undefined} data-testid={`${testId ?? 'decision'}-why`}>{why}</span>}
+          {owner && <span data-testid={`${testId ?? 'decision'}-owner`} title={t('decisionCard.owner')} className="inline-flex max-w-[45%] shrink-0 items-center gap-1"><UserRound className="size-3.5 shrink-0" aria-hidden /><span className="truncate" title={owner}>{owner}</span></span>}
+          {imp && ImpactIcon && impact && (
+            <span data-testid={`${testId ?? 'decision'}-impact`} data-status={impact.status} title={t(`decisionCard.impact.${impact.status}`)} className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 font-medium" style={{ background: TONE_TINT[imp.tone], color: TONE_INK[imp.tone] }}>
+              <ImpactIcon className="size-3.5 shrink-0" aria-hidden />
+              <span className="tabular-nums" dir="ltr">{present(impact.before)} → {present(impact.after)}</span>
+              <span className="sr-only">{t(`decisionCard.impact.${impact.status}`)}</span>
+            </span>
+          )}
+        </p>
+      </article>
+    )
+  }
 
   return (
     <article

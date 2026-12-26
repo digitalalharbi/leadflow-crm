@@ -17,9 +17,10 @@ import {
   ChangePill, DashboardFunnel, Hint, OptionChips, RankedRingBoard, pctChange, type RankedMetric, type RankedRow,
 } from '@/components/boards'
 import { RingProgress } from '@/components/visual'
+import { MarketingDecisions } from '@/components/dashboard/MarketingDecisions'
 import { NowBoard } from '@/components/dashboard/NowBoard'
 import { TeamAutomationView } from '@/components/dashboard/TeamAutomationView'
-import { useCommandCenter, type AttentionKey, type CommandCenterData } from '@/features/commandCenter'
+import { useCommandCenter, type AttentionKey, type AttentionRow, type CommandCenterData } from '@/features/commandCenter'
 import { fetchManager } from '@/features/manager'
 import { fetchOps, type Light, type OpsPulseData } from '@/features/ops'
 import { formatClock, formatMoneyCompact, formatNumber, initials } from '@/lib/format'
@@ -120,6 +121,8 @@ export function HomeBoard({ data, campaigns, days, scoped = false }: {
   return (
     <div className="space-y-3" data-testid="dashboard-board">
       <Header command={command} loading={commandLoading} ops={ops} showViews={Boolean(manager)} view={view} onView={setView} windowHint={t('home.managerWindow', { days: window })} />
+
+      {user?.role === 'marketing_manager' && <MarketingDecisions rows={campaigns} />}
 
       <Gate element="dashboard.widget.today"><NowBoard data={data} /></Gate>
 
@@ -437,7 +440,7 @@ export function WorkQueue({ command, loading, ops, isManager }: { command?: Comm
 
   if (loading || !command) return <Skeleton className="h-40" />
 
-  const waiting: Array<{ key: string; label: string; count: number; to: string; icon: LucideIcon; critical: boolean; testId: string }> = command.attention
+  const waiting: Array<{ key: string; label: string; count: number; to: string; icon: LucideIcon; critical: boolean; testId: string; impact?: AttentionRow['impact'] }> = command.attention
     .filter((row) => !IN_TILES.includes(row.key) && !(row.key === 'unassigned' && isManager && sees(user, 'dashboard.widget.today')))
     .map((row) => ({
       key: row.key,
@@ -447,6 +450,7 @@ export function WorkQueue({ command, loading, ops, isManager }: { command?: Comm
       icon: ICON[row.key] ?? Gauge,
       critical: row.severity === 'critical',
       testId: `attention-${row.key}`,
+      impact: row.impact,
     }))
 
   const extra: Array<[keyof OpsPulseData['answers'], string, LucideIcon, boolean]> = [
@@ -463,7 +467,7 @@ export function WorkQueue({ command, loading, ops, isManager }: { command?: Comm
     <div className="space-y-3">
       {waiting.length > 0 && (
         <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3" data-testid="attention-list">
-          {waiting.map(({ key, label, count, to, critical, testId }) => (
+          {waiting.map(({ key, label, count, to, critical, testId, impact }) => (
             <li key={key} className="min-w-0">
               <DecisionCard
                 testId={testId}
@@ -472,6 +476,7 @@ export function WorkQueue({ command, loading, ops, isManager }: { command?: Comm
                 why={t(`home.decide.why.${key}`, { defaultValue: '' }) || undefined}
                 action={{ label: t('home.decide.open'), href: to }}
                 owner={t(`home.decide.owner.${isManager ? OWNER_OF[key] ?? 'rep' : 'you'}`)}
+                impact={impact}
                 severity={critical ? 'critical' : 'high'}
                 compact
                 dense

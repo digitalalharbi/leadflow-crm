@@ -48,6 +48,7 @@ final class KpiRegistry
         'unassessed' => ['لم يُقيَّم', 'مفتوح ولم يُحكم عليه بعد'],
         'unreachable' => ['تعذّر الوصول', 'مرّ كل تسلسل التواصل ولم يجب أحد'],
         'ready' => ['جاهز للإجراء', 'جاهز لزيارة أو حجز'],
+        'message_failed' => ['فشلت رسائلهم', 'مفتوح وفشلت له رسالة خلال آخر ٧ أيام'],
     ];
 
     /** contact-coverage rules, opened with `contact=` */

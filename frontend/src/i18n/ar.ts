@@ -1739,7 +1739,7 @@ export default {
       unassigned: 'عملاء بلا مسؤول',
       automation_decisions: 'توصيات أتمتة تنتظر قرارك',
       automation_failures: 'إخفاقات الأتمتة (٧ أيام)',
-      message_failures: 'رسائل فشل إرسالها (٧ أيام)',
+      message_failures: 'عملاء فشلت رسائلهم (٧ أيام)',
     },
   },
   analyticsBoard: {
@@ -1748,6 +1748,12 @@ export default {
   },
   home: {
     analysis: { title: 'التحليل', funnel: 'المسار', sources: 'المصادر', flow: 'الحركة' },
+    marketing: {
+      open: 'افتح عملاءها',
+      owner: 'مدير التسويق',
+      what: { weak_quality: 'تأهيل من {{leads}} عميل', slow_contact: 'تواصل من {{leads}} عميل', costly: 'للعميل من {{leads}} عميل' },
+      why: { weak_quality: 'أقل حملة تجيب عملاء مؤهلين، راجع الاستهداف والنموذج', slow_contact: 'عملاؤها ما انتصل فيهم، شوف مين يتابعها', costly: 'أغلى حملة للعميل، قرر توقفها أو تعدلها' },
+    },
     decide: {
       open: 'افتحها',
       owner: { manager: 'مدير المبيعات', rep: 'المندوب المسؤول', you: 'أنت' },

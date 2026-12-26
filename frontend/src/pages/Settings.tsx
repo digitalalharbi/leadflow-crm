@@ -202,19 +202,13 @@ export function SettingsPage() {
           )}
 
           {tab === 'scoring' && canManage && (
-            <div className="space-y-4">
-              <GeneralForm
-                settings={data.settings}
-                thresholds={data.thresholds}
-                section="scoring"
-                onSaved={() => {
-                  void queryClient.invalidateQueries({ queryKey: ['settings'] })
-                  toast(t('settings.saved'), 'success')
-                }}
-              />
-              <SlaRulesCard rules={data.settings.sla_rules} base={data.settings.first_contact_target_minutes ?? 30} />
-              <StageLabelsCard labels={data.settings.stage_labels} />
-            </div>
+            <ScoringTab
+              data={data}
+              onSaved={() => {
+                void queryClient.invalidateQueries({ queryKey: ['settings'] })
+                toast(t('settings.saved'), 'success')
+              }}
+            />
           )}
 
           {/* Lead settings: the two lists that shape how leads are recorded. */}
@@ -386,6 +380,41 @@ function ColorInput({
   )
 }
 
+const SCORING_PARTS = ['scoring', 'sla', 'hours', 'guards', 'whatsapp', 'stages'] as const
+type ScoringPart = (typeof SCORING_PARTS)[number]
+const PART_LABEL: Record<ScoringPart, string> = { scoring: 'secScore', sla: 'secSla', hours: 'secHours', guards: 'secGuards', whatsapp: 'secWa', stages: 'secStages' }
+
+/**
+ * Scoring, reply times, working hours, guardrails, the WhatsApp message and the stage names are six independent
+ * subjects, so one is shown at a time. Every part stays mounted (the others are only hidden), so an edit made in one
+ * is still there after looking at another, and the one form still saves everything in a single request.
+ */
+function ScoringTab({ data, onSaved }: { data: SettingsResponse; onSaved: () => void }) {
+  const { t } = useTranslation()
+  const [part, setPart] = useState<ScoringPart>('scoring')
+
+  return (
+    <div className="space-y-3" data-testid="scoring-tab">
+      <OptionChips
+        label={t('settings.scoring')}
+        testId="scoring-part"
+        value={part}
+        onChange={(k) => setPart(k as ScoringPart)}
+        options={SCORING_PARTS.map((key) => ({ key, label: t(`settings.${PART_LABEL[key]}`) }))}
+      />
+      <div hidden={part === 'stages'}>
+        <GeneralForm settings={data.settings} thresholds={data.thresholds} section="scoring" part={part} onSaved={onSaved} />
+      </div>
+      <div hidden={part !== 'sla'}>
+        <SlaRulesCard rules={data.settings.sla_rules} base={data.settings.first_contact_target_minutes ?? 30} />
+      </div>
+      <div hidden={part !== 'stages'}>
+        <StageLabelsCard labels={data.settings.stage_labels} />
+      </div>
+    </div>
+  )
+}
+
 /**
  * Workspace basics and scoring share a form because they share one endpoint —
  * splitting them into two requests would let a half-saved workspace end up
@@ -395,11 +424,13 @@ function GeneralForm({
   settings,
   thresholds,
   section,
+  part = 'scoring',
   onSaved,
 }: {
   settings: TenantSettings
   thresholds?: Thresholds
   section: 'general' | 'scoring'
+  part?: ScoringPart
   onSaved: () => void
 }) {
   const { t } = useTranslation()
@@ -538,9 +569,10 @@ function GeneralForm({
                 is the number a manager sorts by — it belongs with scoring, not
                 buried under currency and timezone.
               */}
+              <div hidden={part !== 'scoring'}>
               <BoardGrid fill min="18rem" testId="scoring-cards">
                 <BoardCard icon={Gauge} tone="brand" title={t('settings.scoring')} testId="scoring-thresholds-card">
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-2 gap-2 sm:gap-3">
                 <Input
                   type="number"
                   min={1}
@@ -570,7 +602,7 @@ function GeneralForm({
                   </div>
                 </BoardCard>
                 <BoardCard icon={Target} tone="warn" title={t('thresholds.stalled_after_days')} testId="scoring-limits-card">
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-2 gap-2 sm:gap-3">
                 <Input
                   type="number"
                   min={1}
@@ -605,8 +637,12 @@ function GeneralForm({
                 />
                   </div>
                 </BoardCard>
+              </BoardGrid>
+              </div>
+              <div hidden={part !== 'sla'}>
+              <BoardGrid fill min="22rem" testId="scoring-sla-cards">
                 <BoardCard icon={Clock} tone="good" title={t('settings.firstContactTarget')} testId="scoring-times-card">
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-2 gap-2 sm:gap-3">
                 {/* How long an interested lead may wait for a person, by how far along they are. */}
                 {(['sla_reservation_minutes', 'sla_visit_minutes', 'sla_hot_minutes', 'sla_interested_minutes'] as const).map((key) => (
                   <Input
@@ -635,6 +671,7 @@ function GeneralForm({
                   </div>
                 </BoardCard>
               </BoardGrid>
+              </div>
 
               {/*
                 When the business is open.
@@ -644,7 +681,8 @@ function GeneralForm({
                 before anybody could have called. Leaving every day unticked
                 means always open, which is where every workspace starts.
               */}
-              <BoardGrid fill min="22rem" testId="scoring-rules-cards">
+              <div hidden={part !== 'hours'}>
+              <BoardGrid fill min="22rem" testId="scoring-hours-cards">
                 <BoardCard icon={Clock} tone="brand" title={t('settings.workingHours')} testId="scoring-hours-card">
               <fieldset className="space-y-2">
                 <legend className="sr-only">{t('settings.workingHours')}</legend>
@@ -703,6 +741,10 @@ function GeneralForm({
                 )}
               </fieldset>
                 </BoardCard>
+              </BoardGrid>
+              </div>
+              <div hidden={part !== 'guards'}>
+              <BoardGrid fill min="22rem" testId="scoring-guards-cards">
                 <BoardCard icon={ShieldCheck} tone="warn" title={t('settings.guardrails')} testId="scoring-guardrails-card">
               <fieldset className="space-y-3" data-testid="guardrails">
                 <legend className="sr-only">{t('settings.guardrails')}</legend>
@@ -771,7 +813,9 @@ function GeneralForm({
               </fieldset>
                 </BoardCard>
               </BoardGrid>
+              </div>
 
+              <div hidden={part !== 'whatsapp'}>
               <Textarea
                 label={t('settings.whatsappTemplate')}
                 hint={t('settings.whatsappHint')}
@@ -779,6 +823,7 @@ function GeneralForm({
                 onChange={(e) => setForm((prev) => ({ ...prev, whatsapp_template: e.target.value }))}
                 rows={3}
               />
+              </div>
             </>
           )}
 

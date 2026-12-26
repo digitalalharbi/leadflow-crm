@@ -131,6 +131,35 @@ class LeadIngestionService
         }
     }
 
+    /**
+     * What ingesting this row would do, decided by the same phone normalisation, the same validation and the same duplicate matcher
+     * as a real ingest, and written nowhere. The import preview is built on this, so the preview and the import cannot disagree.
+     *
+     * @return array{outcome:'new'|'duplicate'|'failed', reason:?string, key:?string}
+     */
+    public function classify(Tenant $tenant, IncomingLead $incoming): array
+    {
+        return $this->context->withTenant($tenant, function () use ($tenant, $incoming) {
+            $phone = $this->phones->normalize($incoming->phone, $tenant->settings?->default_country_code ?? '966');
+            $invalid = $this->validate($incoming, $phone);
+
+            if ($invalid !== null) {
+                $reason = match (true) {
+                    str_starts_with($invalid, 'A lead needs at least') => 'no_contact',
+                    str_starts_with($invalid, 'The phone number could not') => 'phone_invalid',
+                    default => 'field_invalid',
+                };
+
+                return ['outcome' => 'failed', 'reason' => $reason, 'key' => null];
+            }
+
+            $key = $phone ?? ($incoming->email ? 'email:'.mb_strtolower(trim($incoming->email)) : null);
+            $existing = $this->duplicates->find($incoming, $phone, $incoming->projectId);
+
+            return ['outcome' => $existing ? 'duplicate' : 'new', 'reason' => null, 'key' => $key];
+        });
+    }
+
     private function validate(IncomingLead $incoming, ?string $normalizedPhone): ?string
     {
         if (! $incoming->hasIdentity()) {

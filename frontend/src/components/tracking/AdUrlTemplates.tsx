@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Copy } from 'lucide-react'
+import { CircleHelp, Copy } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { MetricPill, Skeleton } from '@/components/ui'
+import { Skeleton } from '@/components/ui'
 import { fetchAdMacros } from '@/features/tracking'
 import { useUi } from '@/stores/ui'
 
@@ -44,7 +44,11 @@ export function AdUrlTemplates({ uuid }: { uuid: string }) {
           ) : (
             <span className="text-sm text-[var(--color-ink-muted)]" data-testid="ad-url-none">{t(current.kind === 'api' ? 'tracking.adUrl.api' : 'tracking.adUrl.none')}</span>
           )}
-          {current.unconfirmed.length > 0 && <MetricPill tone="warn" label={t('tracking.adUrl.unconfirmed')} value={String(current.unconfirmed.length)} testId="ad-url-unconfirmed" />}
+          {current.unconfirmed.length > 0 && (
+            <span tabIndex={0} role="img" aria-label={t('tracking.adUrl.unconfirmed')} title={`${t('tracking.adUrl.unconfirmed')}: ${current.unconfirmed.join('، ')}`} data-testid="ad-url-unconfirmed" className="inline-flex text-[var(--color-warn,#b45309)]">
+              <CircleHelp className="size-5" aria-hidden />
+            </span>
+          )}
         </div>
       )}
     </section>

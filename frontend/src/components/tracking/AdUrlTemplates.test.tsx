@@ -22,6 +22,6 @@ describe('AdUrlTemplates', () => {
     fireEvent.click(screen.getByTestId('ad-url-x'))
     expect(screen.getByTestId('ad-url-none')).toBeInTheDocument()
     expect(screen.queryByTestId('ad-url-copy')).toBeNull()
-    expect(screen.getByTestId('ad-url-unconfirmed')).toHaveTextContent('2')
+    expect(screen.getByTestId('ad-url-unconfirmed')).toHaveAttribute('title', expect.stringContaining('campaign_id'))
   })
 })

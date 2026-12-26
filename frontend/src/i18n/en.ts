@@ -381,6 +381,7 @@ export default {
     },
   },
   simulation: {
+    list: { open: 'Show the leads', close: 'Hide the list', capped: 'First {{shown}} of {{total}}' },
     title: 'If this rule had run in the last {{days}} days',
     noExecution: 'Nothing is executed',
     period: 'Period',

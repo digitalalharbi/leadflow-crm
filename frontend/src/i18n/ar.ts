@@ -449,6 +449,7 @@ export default {
     },
   },
   simulation: {
+    list: { open: 'اعرض العملاء', close: 'أخفِ القائمة', capped: 'أول {{shown}} من {{total}}' },
     title: 'لو عملت هذه القاعدة خلال آخر {{days}} أيام',
     noExecution: 'بلا تنفيذ فعلي',
     period: 'الفترة',

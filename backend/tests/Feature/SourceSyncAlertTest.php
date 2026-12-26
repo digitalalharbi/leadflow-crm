@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Domain\Notifications\AlertLedger;
 use App\Models\Integration;
+use App\Models\Lead;
+use App\Models\LeadSourceEvent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -71,5 +73,30 @@ class SourceSyncAlertTest extends TestCase
 
         $this->assertSame(0, $this->told(), 'healthy: nothing told');
         $this->assertGreaterThan(0, $this->told($other), 'the failing workspace is told');
+    }
+
+    public function test_a_source_that_went_quiet_is_told_apart_once_to_admins_closes_when_leads_return_and_never_reaches_another_workspace(): void
+    {
+        Carbon::setTestNow('2026-12-10 08:00:00');
+        $other = $this->provisionTenant('Sync Silent Other');
+        $push = fn (array $t, int $daysAgo) => $this->asTenant($t['tenant'], function () use ($daysAgo) {
+            $integration = Integration::create(['provider' => 'generic_webhook', 'name' => 'نموذج الموقع', 'status' => Integration::CONNECTED, 'is_active' => true]);
+            LeadSourceEvent::create(['lead_id' => Lead::create(['full_name' => 'عميل', 'phone_normalized' => '+9665512'.self::uniqueDigits(5), 'status' => 'new'])->id, 'provider' => 'generic_webhook', 'platform' => 'website', 'source' => 'form', 'provider_lead_id' => 'p'.self::uniqueDigits(6), 'received_at' => now()->subDays($daysAgo)]);
+
+            return $integration;
+        });
+        $quiet = $push($this->t, 9);
+        $push($other, 1);
+
+        $this->artisan('leadflow:watch-connections')->assertSuccessful();
+        $this->assertSame(1, DB::table('notifications')->where('notifiable_id', $this->t['admin']->id)->where('data->kind', 'source_silent')->where('data->title', 'like', '%نموذج الموقع%')->count());
+        $this->assertSame(0, DB::table('notifications')->where('notifiable_id', $other['admin']->id)->where('data->kind', 'source_silent')->where('data->title', 'like', '%نموذج الموقع%')->count());
+
+        $this->artisan('leadflow:watch-connections')->assertSuccessful();
+        $this->assertSame(1, DB::table('notifications')->where('notifiable_id', $this->t['admin']->id)->where('data->kind', 'source_silent')->where('data->title', 'like', '%نموذج الموقع%')->count(), 'inside the cooldown it stays quiet');
+
+        $this->asTenant($this->t['tenant'], fn () => LeadSourceEvent::create(['lead_id' => Lead::create(['full_name' => 'عميل', 'phone_normalized' => '+9665512'.self::uniqueDigits(5), 'status' => 'new'])->id, 'provider' => 'generic_webhook', 'platform' => 'website', 'source' => 'form', 'provider_lead_id' => 'p'.self::uniqueDigits(6), 'received_at' => now()]));
+        $this->artisan('leadflow:watch-connections')->assertSuccessful();
+        $this->asTenant($this->t['tenant'], fn () => $this->assertFalse(AlertLedger::isOpen("integration:source_silent:sync:{$quiet->uuid}")));
     }
 }

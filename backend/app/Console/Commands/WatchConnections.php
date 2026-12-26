@@ -49,8 +49,8 @@ class WatchConnections extends Command
 
     /**
      * A source whose reads fail or run late (the sync-health board's own rule and threshold) is told once, louder if it
-     * lasts, and closed when it reads again. A source that is merely quiet (`silent`, no leads for seven days) is NOT
-     * alerted: that needs the owner's decision first (docs/redesign/radical-messaging/STATE.md, pending items).
+     * lasts, and closed when it reads again. A source that stopped sending (`silent`: the board's own threshold, the
+     * owner's per-source `silent_after_hours` first) is told apart as `source_silent` and closed when leads arrive again.
      */
     private function syncProblems(int $tenantId): int
     {
@@ -65,6 +65,13 @@ class WatchConnections extends Command
                 $told++;
             } elseif ($status === 'ok' || ! $source['active']) {
                 ImportantAlerts::integrationRecovered($tenantId, 'source_sync_failing', $thing);
+            }
+
+            if ($source['active'] && $status === 'silent') {
+                ImportantAlerts::integrationFailure($tenantId, 'source_silent', $thing, ['provider_name' => $source['name'] ?: $source['provider']]);
+                $told++;
+            } else {
+                ImportantAlerts::integrationRecovered($tenantId, 'source_silent', $thing);
             }
         }
 

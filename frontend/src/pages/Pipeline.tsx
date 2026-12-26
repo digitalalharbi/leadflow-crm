@@ -28,6 +28,7 @@ import { StalledSheet } from '@/components/pipeline/StalledSheet'
 import { ValueSheet } from '@/components/pipeline/ValueSheet'
 import { usePipelineForecast, usePipelineWinLoss, type ForecastStageData, type PipelineForecastData } from '@/features/pipelineForecast'
 import { can, useAuth } from '@/stores/auth'
+import { CapacityBoard } from '@/components/sales/CapacityBoard'
 import { GoalsCard } from '@/components/sales/GoalsCard'
 import { fetchStageDwell, type StageDwellRow } from '@/features/workspace360'
 import { CLASSIFICATION_COLOR } from '@/components/visual/classification'
@@ -215,6 +216,8 @@ export function PipelinePage() {
 
       {view === 'board' && (<>
       <GoalsCard />
+
+      <CapacityBoard />
 
       {isLoading || !data ? (
         <div className="grid gap-2 lg:[grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr))]" aria-busy="true">

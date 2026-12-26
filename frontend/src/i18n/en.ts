@@ -2562,6 +2562,10 @@ export default {
       nurture: 'Nurture message', review_fit: 'Review fit', wait: 'Wait',
     },
   },
+  capacity: {
+    title: 'Team load', unassigned: '{{count}} unassigned', heavy: 'Carrying more than the team', fine: 'Normal load', share: '{{n}}% of the team’s leads',
+    stalled: 'Their stalled leads', overdue: 'Their overdue follow-ups', stalledShort: 'Stalled', overdueShort: 'Late',
+  },
   salesGoals: {
     title: "This month's goals", none: 'No goal this month', metric: 'Goal type', won: 'Deals', revenue: 'Revenue', who: 'For',
     team: 'Team', target: 'Target', save: 'Save', remove: 'Remove', dealsUnit: 'deals', sar: 'SAR', behind: 'Behind pace',

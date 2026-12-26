@@ -2783,6 +2783,10 @@ export default {
       nurture: 'رسالة رعاية', review_fit: 'راجع الملاءمة', wait: 'انتظر',
     },
   },
+  capacity: {
+    title: 'حِمل الفريق', unassigned: 'بلا مسؤول {{count}}', heavy: 'حِمله أعلى من الفريق', fine: 'حِمل عادي', share: '{{n}}% من عملاء الفريق',
+    stalled: 'العملاء الراكدون عنده', overdue: 'متابعاته المتأخرة', stalledShort: 'راكد', overdueShort: 'متأخر',
+  },
   salesGoals: {
     title: 'أهداف الشهر', none: 'ما فيه هدف لهذا الشهر', metric: 'نوع الهدف', won: 'صفقات', revenue: 'إيراد', who: 'لمن',
     team: 'الفريق', target: 'الهدف', save: 'حفظ', remove: 'إزالة', dealsUnit: 'صفقة', sar: 'ر.س', behind: 'متأخر عن الوتيرة',

@@ -146,7 +146,7 @@ final class Briefings
                 'list' => "/leads?view={$metric}&".implode('&', array_map(fn ($v) => 'platform[]='.rawurlencode($v), $values))];
         }
 
-        foreach (['campaign' => ['campaign_id', 'campaign_name', 'campaign_ref'], 'ad' => ['ad_id', 'ad_name', 'ad_ref']] as $kind => [$id, $name, $param]) {
+        foreach (['campaign' => ['campaign_id', 'campaign_name', 'campaign_id'], 'ad' => ['ad_id', 'ad_name', 'ad_id']] as $kind => [$id, $name, $param]) {
             $rows = $base()->whereNotNull("leads.{$id}")->where("leads.{$id}", '!=', '')
                 ->selectRaw("leads.{$id} as ref, max(leads.{$name}) as label, count(*) as n")->groupBy("leads.{$id}")->orderByDesc('n')->orderBy('ref')->limit(1)->get();
             foreach ($rows as $row) {

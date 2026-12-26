@@ -5540,7 +5540,7 @@ export default {
     title: 'Channel centre',
     tone: { ok: 'Working', warn: 'Ready, waiting for first arrival', error: 'Needs attention', idle: 'Not connected', paused: 'Paused' },
     stat: { in: 'In', out: 'Out', failed: 'Failed', last: 'Last sync', next: 'Next' },
-    action: { connect: 'Connect', reconnect: 'Reconnect', retry: 'Retry now', resume: 'Resume', pause: 'Pause', test: 'Test' },
+    action: { connect: 'Connect', reconnect: 'Reconnect', retry: 'Retry now', resume: 'Resume', pause: 'Pause', test: 'Test', review: 'See why' },
     status: {
       awaiting_credentials: 'Awaiting platform keys', idle: 'Not connected', connected: 'Connected', expiring: 'Ending soon',
       backing_off: 'Backing off', failing: 'Failing', reconnect: 'Needs approval again', paused: 'Paused',

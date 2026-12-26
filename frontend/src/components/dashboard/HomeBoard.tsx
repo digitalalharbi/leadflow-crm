@@ -393,11 +393,11 @@ export function ResponseGauge({ data, sla, listQuery = '' }: { data: DashboardDa
         </RingProgress>
         <dl className="grid min-w-0 flex-1 grid-cols-2 gap-2 text-center">
           <div className="min-w-0 rounded-xl bg-[var(--color-chrome-fill)] px-2 py-1.5">
-            <dt className="t-caption truncate" title={medianTitle}>{t('response.median')}</dt>
+            <dt className="t-caption line-clamp-2 break-words leading-tight" title={medianTitle}>{t('response.median')}</dt>
             <dd className="truncate text-[1.0625rem] font-bold tabular-nums" dir="ltr" data-testid="response-median" title={medianTitle}>{median}</dd>
           </div>
           <Link to={`/leads?contact=unattempted${listQuery ? `&${listQuery}` : ''}`} data-testid="sla-breached" className="pressable min-w-0 rounded-xl bg-[color-mix(in_srgb,var(--color-danger)_9%,transparent)] px-2 py-1.5">
-            <dt className="t-caption truncate" title={t('dashboard.awaitingContact')}>{t('dashboard.awaitingContact')}</dt>
+            <dt className="t-caption line-clamp-2 break-words leading-tight" title={t('dashboard.awaitingContact')}>{t('dashboard.awaitingContact')}</dt>
             <dd className="truncate text-[1.0625rem] font-bold tabular-nums text-[var(--color-danger)]" dir="ltr">{formatNumber(r.uncontacted, i18n.language)}</dd>
           </Link>
         </dl>

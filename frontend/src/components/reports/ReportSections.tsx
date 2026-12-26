@@ -35,7 +35,7 @@ export function useReportCtx(data: SharedReportData, projectId?: string): Ctx {
   return {
     data,
     money: (v) => formatMoneyCompact(v ?? null, data.report.currency, i18n.language),
-    num: (v) => formatNumber(v ?? 0, i18n.language),
+    num: (v) => (typeof v === 'number' ? formatNumber(v, i18n.language) : '—'),
     projectId,
   }
 }

@@ -3,6 +3,7 @@
 namespace App\Services\Leads;
 
 use App\Domain\Access\Permissions;
+use App\Domain\Analytics\LeadBreakdown;
 use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Automation\RuleMatcher;
 use App\Domain\Campaigns\AdHierarchy;
@@ -264,6 +265,14 @@ class LeadQueryBuilder
             ->when($request->filled('tag'), fn ($q) => $this->applyTags($q, (array) $request->input('tag')))
             // The list behind a tracking number. A link is named by its public id (another workspace's id matches nothing: the link
             // query is tenant-scoped), `touched` says whether any link claimed the lead first, `touch_channel` narrows to a channel.
+            // The list behind a source's number (SourceCoverage): leads with a registration from that channel, new or returning, in the period.
+            ->when($request->filled('source_channel') && in_array($request->input('source_kind'), ['received', 'duplicates'], true), fn ($q) => $q->whereExists(fn ($e) => $e
+                ->select(DB::raw(1))->from('lead_source_events')
+                ->whereColumn('lead_source_events.lead_id', 'leads.id')
+                ->whereColumn('lead_source_events.tenant_id', 'leads.tenant_id')
+                ->where('lead_source_events.provider', (string) $request->input('source_channel'))
+                ->where('lead_source_events.was_duplicate', $request->input('source_kind') === 'duplicates')
+                ->where('lead_source_events.received_at', '>=', now()->subDays(max(1, min(365, (int) $request->input('source_days', 30)))))))
             ->when($request->filled('tracking_link'), fn ($q) => $q->whereIn('leads.first_touch_link_id', TrackingLink::query()->whereIn('uuid', Uuid::onlyValid((array) $request->input('tracking_link')))->select('id')))
             ->when($request->filled('touch_channel'), fn ($q) => $q->whereIn('leads.first_touch_link_id', TrackingLink::query()->where('channel', (string) $request->input('touch_channel'))->select('id')))
             ->when(in_array((string) $request->input('touched'), ['0', '1'], true), fn ($q) => $request->input('touched') === '1' ? $q->whereNotNull('leads.first_touch_link_id') : $q->whereNull('leads.first_touch_link_id'))
@@ -280,6 +289,17 @@ class LeadQueryBuilder
             ->when($request->filled('campaign_id'), fn ($q) => $q->where('leads.campaign_id', (string) $request->input('campaign_id')))
             ->when($request->filled('adset_id'), fn ($q) => $q->where('leads.adset_id', (string) $request->input('adset_id')))
             ->when($request->filled('ad_id'), fn ($q) => $q->where('leads.ad_id', (string) $request->input('ad_id')))
+            // What the buyer told the form (exact values the column already holds): the breakdown's rows open these lists.
+            ->when($request->filled('purchase_purpose'), fn ($q) => $q->whereIn('leads.purchase_purpose', array_map('strval', (array) $request->input('purchase_purpose'))))
+            ->when($request->filled('payment_method'), fn ($q) => $q->whereIn('leads.payment_method', array_map('strval', (array) $request->input('payment_method'))))
+            ->when($request->filled('purchase_timeline'), fn ($q) => $q->whereIn('leads.purchase_timeline', array_map('strval', (array) $request->input('purchase_timeline'))))
+            ->when($request->filled('bedrooms'), fn ($q) => $q->whereIn('leads.bedrooms', array_map('strval', (array) $request->input('bedrooms'))))
+            // The budget band the breakdown counts: the same expression, so a band's count is the length of its list.
+            ->when($request->filled('budget_band'), function ($q) use ($request) {
+                $bands = array_values(array_intersect(array_map('strval', (array) $request->input('budget_band')), array_keys(LeadBreakdown::BUDGET_BANDS)));
+
+                return $q->whereRaw(LeadBreakdown::budgetBandSql().' in ('.implode(',', array_fill(0, max(1, count($bands)), '?')).')', $bands ?: ['-']);
+            })
             ->when($request->filled('project_id'), fn ($q) => $q->whereHas('project', fn ($p) => $p->whereIn('uuid', Uuid::onlyValid($request->input('project_id')))))
             ->when($request->filled('assigned_to'), function ($q) use ($request) {
                 $values = (array) $request->input('assigned_to');
@@ -293,6 +313,8 @@ class LeadQueryBuilder
 
                 return $q->whereHas('assignee', fn ($u) => $u->whereIn('uuid', $ids));
             })
+            // Leads handed to their current owner since a date, live ones only: the list behind the fairness view's «وصله».
+            ->when($request->filled('assigned_from'), fn ($q) => LeadCounters::receivedSince($q, $request->date('assigned_from')->toDateString()))
             ->when($request->filled('date_from'), fn ($q) => $q->whereDate('leads.created_at', '>=', $request->date('date_from')))
             ->when($request->filled('date_to'), fn ($q) => $q->whereDate('leads.created_at', '<=', $request->date('date_to')))
             ->when($request->boolean('priority'), fn ($q) => LeadCounters::apply($q, 'priority'))

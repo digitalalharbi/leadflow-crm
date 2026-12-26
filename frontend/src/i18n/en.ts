@@ -3187,6 +3187,7 @@ export default {
     col: { name: 'Name', platform: 'Platform', spend: 'Spend', leads: 'Leads', qualified: 'Qualified', cpql: 'Cost / qualified', roas: 'ROAS', ctr: 'CTR', fatigue: 'Fatigue', won: 'Won' },
   },
   adAnalysis: {
+    assetClaims: 'Claim per asset',
     attribution: { title: 'How sure the attribution is', arrived: 'Arrived', unique: 'Unique', duplicates: '{{count}} of them repeats', uniqueTitle: 'Unique people', verified: 'Verified', verifiedWhy: 'By the platform\'s own ids', inferred: 'Inferred', inferredWhy: 'From a link or a click', unattributed: 'Unknown', unattributedWhy: 'No evidence reached us', none: 'Not computed', noneWhy: 'Attribution not computed yet' },
     breakdownTitle: 'Why we lost them and the last call',
     lostMark: 'Lost',
@@ -3205,7 +3206,7 @@ export default {
     chainTitle: 'Ad chain',
     level: { account: 'Account', campaign: 'Campaign', ad_set: 'Ad set', ad: 'Ad', content: 'Content', form: 'Form' },
     absent: { unavailable: 'Not provided by the platform', needs_connection: 'Needs a connected ad account', missing: 'Not received' },
-    reason: { no_spend_data: 'No spend data', zero_denominator: 'No denominator', mixed_currency: 'Two currencies', not_provided: 'Not provided by the platform' },
+    reason: { not_stored_per_asset: 'Per-asset claims are not stored', no_spend_data: 'No spend data', zero_denominator: 'No denominator', mixed_currency: 'Two currencies', not_provided: 'Not provided by the platform' },
     kpi: { spend: 'Spend', impressions: 'Impressions', clicks: 'Clicks', ctr: 'CTR', cpc: 'CPC', cpm: 'CPM', platform_leads: 'Platform leads', leads: 'Received', qualified: 'Qualified', cpl: 'CPL', cost_per_qualified: 'Cost per qualified' },
     claimTitle: 'Platform vs received',
     claimWhy: 'The first is the platform claim, the second is what reached us.',

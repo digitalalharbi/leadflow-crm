@@ -29,9 +29,10 @@ export type Block =
 
 export interface ChatMessage {
   role: 'user' | 'agent' | 'tool'
-  agent: AgentKey | null
+  /** The routine agents that speak in a run's thread, not only the five the person can talk to. */
+  agent: AgentKey | 'sales' | 'follow_up' | null
   content: string
-  data: { blocks?: Block[]; mode?: 'ai' | 'rules'; blocked_reason?: string | null; detail?: string | null; model?: string | null; tool?: string } | null
+  data: { blocks?: Block[]; mode?: 'ai' | 'rules'; blocked_reason?: string | null; detail?: string | null; model?: string | null; tool?: string; explained?: boolean; confidence?: 'high' | 'medium' | 'low'; sources?: { rule: string; count: number | null; list: string | null }[] } | null
   at: string | null
 }
 

@@ -3,6 +3,7 @@
 namespace App\Domain\Sla;
 
 use App\Domain\Automation\ProjectSettings;
+use App\Domain\Notifications\AlertLedger;
 use App\Enums\ActivityType;
 use App\Enums\LeadStatus;
 use App\Enums\Role;
@@ -139,6 +140,7 @@ class SlaSweeper
                 "عميل بلا مسؤول بعد {$age} دقيقة — تم إبلاغ الإدارة",
                 ['by' => 'sla', 'sla' => 'unassigned', 'age_minutes' => $age, 'reason' => $lead->unassigned_reason]);
             $this->tell($this->management($lead), $lead, SlaBreachNotification::UNASSIGNED, $age);
+            AlertLedger::raise("sla:unassigned:{$lead->id}", 525600, 1440);
             $escalated++;
         }
 
@@ -196,10 +198,48 @@ class SlaSweeper
                 "فاتت مهلة أول تواصل ({$deadline['target_minutes']} دقيقة) — تم إبلاغ الإدارة",
                 ['by' => 'sla', 'sla' => 'deadline', 'target_minutes' => $deadline['target_minutes'], 'late_minutes' => $late, 'basis' => $deadline['basis']]);
             $this->tell($this->management($lead), $lead, SlaBreachNotification::DEADLINE, $late);
+            AlertLedger::raise("sla:deadline:{$lead->id}", 525600, 1440);
             $escalated++;
         }
 
         return $escalated;
+    }
+
+    /**
+     * What happens after the first word: an alert about a lead nobody owns, or nobody reached, stays open until that
+     * is no longer true. Resolved ones close (so a return is news again); one still open a day later is said once more
+     * to the managers, louder. Nothing here tells a person who has not been told already.
+     *
+     * @return array{closed:int, escalated:int}
+     */
+    public function followThrough(Tenant $tenant): array
+    {
+        $this->context->set($tenant);
+        $out = ['closed' => 0, 'escalated' => 0];
+
+        foreach (['new_lead:' => 'new', 'sla:unassigned:' => 'unassigned', 'sla:deadline:' => 'deadline'] as $prefix => $kind) {
+            foreach (AlertLedger::openKeys($prefix, 500) as $key) {
+                $lead = Lead::query()->with('assignee')->find((int) substr($key, strlen($prefix)));
+                $resolved = $lead === null
+                    || $lead->status?->isClosed()
+                    || $lead->first_contact_at !== null
+                    || ($kind !== 'deadline' && $lead->assigned_to !== null);
+
+                if ($resolved) {
+                    $out['closed'] += AlertLedger::recover($key) ? 1 : 0;
+
+                    continue;
+                }
+
+                if (AlertLedger::raise($key, 525600, 1440) === AlertLedger::ESCALATE) {
+                    $lead->setRelation('tenant', $tenant);
+                    $this->tell($this->management($lead), $lead, SlaBreachNotification::ESCALATE, (int) $lead->created_at->diffInMinutes(now()));
+                    $out['escalated']++;
+                }
+            }
+        }
+
+        return $out;
     }
 
     private function maybeRemind(Lead $lead, $settings, int $age): int

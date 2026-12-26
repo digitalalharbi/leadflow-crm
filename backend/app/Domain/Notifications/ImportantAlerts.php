@@ -96,7 +96,13 @@ class ImportantAlerts
     public static function newLeadWithoutAnOwner(Lead $lead): void
     {
         try {
-            if ($lead->assigned_to !== null || $lead->status?->isClosed() || ! AlertGate::once("new_lead:{$lead->id}")) {
+            if ($lead->assigned_to !== null || $lead->status?->isClosed()) {
+                return;
+            }
+
+            // Told once; the episode stays open until somebody owns the lead (`leadOwned`), and the sweep reminds the
+            // managers once more if it is still open a day later.
+            if (AlertLedger::raise("new_lead:{$lead->id}", 525600, 1440) === AlertLedger::QUIET) {
                 return;
             }
 
@@ -105,6 +111,18 @@ class ImportantAlerts
             ));
         } catch (\Throwable $e) {
             Log::warning('important_alert_failed', ['lead' => $lead->id, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /** A lead gained an owner (or closed): its "nobody owns this" episode closes. */
+    public static function leadOwned(Lead $lead): void
+    {
+        try {
+            if (($lead->assigned_to !== null || $lead->status?->isClosed()) && AlertLedger::isOpen("new_lead:{$lead->id}")) {
+                AlertLedger::recover("new_lead:{$lead->id}");
+            }
+        } catch (\Throwable $e) {
+            Log::warning('important_alert_recovery_failed', ['lead' => $lead->id, 'error' => $e->getMessage()]);
         }
     }
 
@@ -360,7 +378,11 @@ class ImportantAlerts
             }
 
             return (bool) app(TenantContext::class)->withTenant($tenant, function () use ($tenantId, $channel, $group, $count) {
-                if (! AlertGate::once("delivery:{$channel}:{$group}:".now()->toDateString())) {
+                // Once a day while it lasts (the same rhythm as before), once more, louder, when a day and a half has
+                // passed and nobody fixed it; closed by `deliveryRecovered` when the failures stop.
+                $verdict = AlertLedger::raise("delivery:{$channel}:{$group}", 1440, 2880);
+
+                if ($verdict === AlertLedger::QUIET) {
                     return false;
                 }
 
@@ -381,6 +403,20 @@ class ImportantAlerts
             });
         } catch (\Throwable $e) {
             Log::warning('important_alert_failed', ['template' => 'delivery_failing', 'error' => $e->getMessage()]);
+
+            return false;
+        }
+    }
+
+    /** The failures of one cause on one channel stopped: the episode closes, and its return will be told again. */
+    public static function deliveryRecovered(int $tenantId, string $channel, string $group): bool
+    {
+        try {
+            $tenant = Tenant::query()->find($tenantId);
+
+            return $tenant !== null && app(TenantContext::class)->withTenant($tenant, fn () => AlertLedger::recover("delivery:{$channel}:{$group}"));
+        } catch (\Throwable $e) {
+            Log::warning('important_alert_recovery_failed', ['template' => 'delivery_failing', 'error' => $e->getMessage()]);
 
             return false;
         }

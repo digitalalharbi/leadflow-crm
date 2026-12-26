@@ -101,6 +101,25 @@ final class AlertLedger
         return $tenantId !== null && DB::table('alert_marks')->where('tenant_id', $tenantId)->where('key', 'al:'.mb_substr($key, 0, 150).':open')->exists();
     }
 
+    /**
+     * The keys of every open episode that starts with `$prefix`, so a sweep can close the ones whose problem is gone
+     * without asking the table once per lead.
+     *
+     * @return list<string> keys as they were given to `raise`
+     */
+    public static function openKeys(string $prefix, int $limit = 1000): array
+    {
+        $tenantId = app(TenantContext::class)->id();
+
+        if ($tenantId === null) {
+            return [];
+        }
+
+        return DB::table('alert_marks')->where('tenant_id', $tenantId)->where('key', 'like', self::like('al:'.$prefix).'%:open')
+            ->orderBy('id')->limit($limit)->pluck('key')
+            ->map(fn ($key) => substr((string) $key, 3, -5))->values()->all();
+    }
+
     private static function like(string $value): string
     {
         return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);

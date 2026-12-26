@@ -56,7 +56,7 @@ final class ContactMetrics
             ->when($ownerId, fn (Builder $q) => $q->where('leads.assigned_to', $ownerId))
             ->when($unknownScope, fn (Builder $q) => $q->whereRaw('false'));
 
-        $keys = ['attempted', 'unattempted', 'reached', 'attempted_in_target', 'cohort_qualified', 'cohort_visit', 'cohort_won'];
+        $keys = ['attempted', 'unattempted', 'reached', 'attempted_in_target', 'cohort_qualified', 'cohort_visit', 'cohort_won', 'cohort_contacted', 'cohort_replied', 'cohort_unanswered'];
         $tally = LeadCounters::tally($eligible(), $keys, $timezone, $target);
         $total = $tally['total'];
 
@@ -87,6 +87,10 @@ final class ContactMetrics
                 'attempted_in_target' => $this->share($tally['attempted_in_target'], $total, 'no_eligible_leads'),
                 'without_attempt' => ['count' => $tally['unattempted'], 'denominator' => $total, 'sample' => $total],
                 'first_attempt_minutes' => $speed,
+                // Communication quality: of the leads written to, the share that answered in the window, how fast, and who is left waiting.
+                'reply_rate' => $this->share($tally['cohort_replied'], $tally['cohort_contacted'], 'no_contacted_leads') + ['window_days' => LeadCounters::REPLY_WINDOW_DAYS],
+                'first_reply_minutes' => $this->firstReplySpeed($eligible()),
+                'unanswered' => ['count' => $tally['cohort_unanswered'], 'denominator' => $tally['cohort_contacted'], 'sample' => $tally['cohort_contacted']],
                 'qualification_rate' => $this->share($tally['cohort_qualified'], $total, 'no_eligible_leads'),
                 'visit_rate' => $this->share($tally['cohort_visit'], $total, 'no_eligible_leads'),
                 'close_rate' => $this->share($tally['cohort_won'], $total, 'no_eligible_leads'),
@@ -136,6 +140,24 @@ final class ContactMetrics
             'sample' => $n,
             'reason' => $n > 0 ? null : 'no_attempts',
         ];
+    }
+
+    /**
+     * Median and p90 of "our first message to the customer's first answer", over the leads that answered in the window.
+     *
+     * @param  Builder<Lead>  $eligible
+     * @return array{median:?float,p90:?float,sample:int,reason:?string}
+     */
+    private function firstReplySpeed(Builder $eligible): array
+    {
+        $row = (clone $eligible)->whereRaw(LeadCounters::rule('cohort_replied'))
+            ->selectRaw('count(*) as n,
+                percentile_cont(0.5) within group (order by extract(epoch from (leads.first_response_at - leads.first_contact_at)) / 60) as median,
+                percentile_cont(0.9) within group (order by extract(epoch from (leads.first_response_at - leads.first_contact_at)) / 60) as p90')
+            ->first();
+        $n = (int) ($row->n ?? 0);
+
+        return ['median' => $n > 0 ? round((float) $row->median, 1) : null, 'p90' => $n > 0 ? round((float) $row->p90, 1) : null, 'sample' => $n, 'reason' => $n > 0 ? null : 'no_replies'];
     }
 
     /**

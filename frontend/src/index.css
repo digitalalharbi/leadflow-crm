@@ -906,3 +906,20 @@
     background: #fff;
   }
 }
+
+
+/*
+ * Density. Two variables, read by CompactRow, StatusStrip, MetricStrip and SmartTable. Compact is the default; the
+ * fonts are never reduced: only the height and the padding change.
+ */
+:root {
+  --row-h: 2.5rem;
+  --row-px: 0.75rem;
+  --strip-gap: 0.5rem;
+}
+
+:root[data-density='comfortable'] {
+  --row-h: 3.25rem;
+  --row-px: 1rem;
+  --strip-gap: 0.75rem;
+}

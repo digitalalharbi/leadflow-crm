@@ -245,12 +245,12 @@ class WhatsappSender
      *
      * @throws RuntimeException
      */
-    public function sendFile(Lead $lead, ProjectFile $file, string $url, ?User $actor = null): LeadMessage
+    public function sendFile(Lead $lead, ProjectFile $file, string $url, ?User $actor = null, ?string $idempotencyKey = null): LeadMessage
     {
         $live = $this->manager->isLive($this->manager->integration());
 
         if (! $live || $this->windowOpen($lead)) {
-            return $this->sendDocument($lead, $file, $url, $actor);
+            return $this->sendDocument($lead, $file, $url, $actor, $idempotencyKey);
         }
 
         $template = app(TemplatePicker::class)->pick($lead, 'whatsapp', 'brochure');
@@ -261,10 +261,10 @@ class WhatsappSender
 
         $preview = $this->renderer->render($template->body, $lead, $actor, null, ['link' => $url]);
 
-        return $this->sendTemplate($lead, $template, $actor, $preview, ['link' => $url]);
+        return $this->sendTemplate($lead, $template, $actor, $preview, ['link' => $url], false, $idempotencyKey);
     }
 
-    public function sendDocument(Lead $lead, ProjectFile $file, ?string $caption = null, ?User $actor = null): LeadMessage
+    public function sendDocument(Lead $lead, ProjectFile $file, ?string $caption = null, ?User $actor = null, ?string $idempotencyKey = null): LeadMessage
     {
         return $this->dispatch($lead, [
             'message_type' => 'document',
@@ -275,7 +275,7 @@ class WhatsappSender
             (string) ($file->mime ?: 'application/octet-stream'),
             (string) $file->name,
             $caption,
-        ), $actor);
+        ), $actor, false, $idempotencyKey);
     }
 
     /**

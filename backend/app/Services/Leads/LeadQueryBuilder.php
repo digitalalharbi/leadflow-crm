@@ -312,7 +312,7 @@ class LeadQueryBuilder
             // The funnel's «contacted» step is "reached, not recorded" (a stamp, a reply or any moved stage): its card opens exactly this.
             ->when($request->input('funnel') === 'contacted', fn (Builder $q) => $q->whereRaw("(leads.first_contact_at is not null or leads.first_response_at is not null or leads.status <> 'new')"))
             // The contact-coverage board opens these: the cohort rules are LeadCounters' own (with date_from/date_to).
-            ->when(in_array($request->input('contact'), ['attempted', 'unattempted', 'reached', 'attempted_in_target'], true) && ! $request->boolean('history'),
+            ->when(in_array($request->input('contact'), ['attempted', 'unattempted', 'reached', 'attempted_in_target', 'cohort_contacted', 'cohort_replied', 'cohort_unanswered'], true) && ! $request->boolean('history'),
                 fn (Builder $q) => LeadCounters::apply($q, (string) $request->input('contact'), 'UTC', LeadCounters::targetFor($request->user())))
             // The team board's «late»: the lead's own first-contact deadline or an overdue follow-up, the one definition (LateLeads).
             ->when($request->boolean('late'), fn (Builder $q) => LateLeads::applyLate($q, $request->user()?->tenant?->settings, LeadCounters::timezoneFor($request->user()), LeadCounters::targetFor($request->user())))

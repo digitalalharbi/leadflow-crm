@@ -22,8 +22,8 @@ class RoutePermission
 
     /** First path segment → area. */
     private const AREAS = [
-        'dashboard' => 'dashboard', 'audit' => 'audit', 'insights' => 'analytics', 'anomalies' => 'analytics', 'anomaly-settings' => 'automation',
-        'leads' => 'leads', 'tasks' => 'leads', 'work' => 'leads', 'my-day' => 'leads', 'pipeline' => 'leads', 'follow-ups' => 'leads', 'qualification' => 'leads',
+        'dashboard' => 'dashboard', 'audit' => 'audit', 'insights' => 'analytics', 'kpis' => 'analytics', 'anomalies' => 'analytics', 'recommended-actions' => 'analytics', 'anomaly-settings' => 'automation',
+        'leads' => 'leads', 'tasks' => 'leads', 'work' => 'leads', 'my-day' => 'leads', 'pipeline' => 'leads', 'sales' => 'leads', 'follow-ups' => 'leads', 'qualification' => 'leads',
         'imports' => 'leads', 'search' => 'leads', 'data-quality' => 'leads', 'message-templates' => 'leads', 'message-campaigns' => 'leads', 'messaging' => 'leads', 'inbox' => 'leads', 'communications' => 'leads', 'email-messages' => 'leads', 'saved-views' => 'leads',
         'appointments' => 'visits', 'reservations' => 'reservations', 'properties' => 'properties',
         'projects' => 'projects', 'project-questions' => 'projects', 'companies' => 'companies',
@@ -56,6 +56,25 @@ class RoutePermission
 
         $allowed = (($request->isMethod('GET') || $request->isMethod('HEAD')) && (in_array($path, $reads, true) || preg_match('#^message-campaigns/[0-9a-f-]{36}/report$#', $path) === 1))
             || ($request->isMethod('POST') && in_array($path, $previews, true));
+
+        // Campaigns are written and read by people who see every lead (MessageCampaignController::guard): an audience count
+        // and a delivery report span the whole company, so the screen's permission opens them only for such a person. For
+        // someone limited to their own leads this answers 403 here, the same as the controller would, instead of passing
+        // the gate and then failing inside it.
+        if (str_starts_with($path, 'message-campaigns') && ! ($request->user()?->seesAllLeads() ?? false)) {
+            return [];
+        }
+
+        // The same for what the controllers answer only to someone who sees every lead: the installable libraries and the
+        // sender check (MessageTemplatePolicy::create / viewInactive). The gate refuses them for a narrow role itself.
+        if (in_array($path, ['message-templates/library', 'message-templates/gallery', 'messaging/sender-domain'], true) && ! ($request->user()?->seesAllLeads() ?? false)) {
+            return [];
+        }
+
+        // The communications centre is not for an external collaborator (CommunicationsController), whatever the studio grants.
+        if (str_starts_with($path, 'communications/') && ($request->user()?->isExternal() ?? true)) {
+            return [];
+        }
 
         return $allowed ? ['automation.view'] : [];
     }
@@ -116,6 +135,9 @@ class RoutePermission
             $method === 'GET' || $method === 'HEAD' => 'view',
             // Counting who a campaign would reach is a read that takes a body; it changes nothing, so reading is enough.
             $method === 'POST' && in_array($last, ['audience', 'preview'], true) => 'view',
+            // Filing a recommendation queues a proposal and sends nothing; the controller already limits it to people who see every
+            // lead and are not external. Approving and running keep their own permissions.
+            $method === 'POST' && $segments[0] === 'recommended-actions' && count($segments) === 1 => 'view',
             $method === 'DELETE' => 'disable',
             // Putting a held-back outcome back in the queue is working the campaign, not creating one.
             $method === 'POST' && $segments[0] === 'conversions' && $last === 'retry' => 'execute',

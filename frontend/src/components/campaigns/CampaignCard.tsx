@@ -31,6 +31,16 @@ export function CampaignCard({ campaign, currency }: { campaign: CampaignRow; cu
   const qualified = (campaign.qualified / total) * 100
   const cold = (campaign.cold / total) * 100
 
+  // Why its leads were lost: the reason most reps chose, so a campaign that buys leads nobody can close says so on its card.
+  const top = campaign.lost_reasons?.[0]
+  const reasonText = top
+    ? t('campaigns.lostTop', {
+        reason: top.label ?? (top.key === 'unspecified' ? t('campaigns.lostUnspecified') : top.key),
+        count: formatNumber(top.count, i18n.language),
+        lost: formatNumber(campaign.lost ?? top.count, i18n.language),
+      })
+    : ''
+
   return (
     <Link
       to={`/campaigns/${campaign.id}`}
@@ -84,6 +94,11 @@ export function CampaignCard({ campaign, currency }: { campaign: CampaignRow; cu
           </div>
         ))}
       </dl>
+      {top && (
+        <p className="truncate text-[0.8125rem] text-[var(--color-ink-subtle)]" data-testid="campaign-lost-top" title={reasonText}>
+          {reasonText}
+        </p>
+      )}
     </Link>
   )
 }

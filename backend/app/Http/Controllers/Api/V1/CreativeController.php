@@ -83,6 +83,9 @@ class CreativeController extends Controller
             'items.*' => ['string', 'max:600'],
         ]);
 
+        // Not found, never forbidden: an ad of another project or workspace is not there for this person.
+        Ad::query()->where('uuid', $uuid)->firstOrFail();
+
         try {
             $out = $drafts->draft(['ad_id' => $uuid] + $data, $request->user(), 'user');
         } catch (InvalidArgumentException $e) {

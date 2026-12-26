@@ -45,7 +45,7 @@ vi.mock('@/lib/api', () => ({
   )),
   apiPost: (...args: unknown[]) => post(...args),
   apiGetPaginated: vi.fn().mockResolvedValue({
-    data: [{ lead: { id: 'l1', full_name: 'عميل' }, owner: null, owner_id: null, stage: 'new', unread: true, snoozed_until: null, closed: false, channel: 'whatsapp', direction: 'inbound', awaiting_reply: true, qualification: null, sla: { state: 'breached', target_minutes: 30, deadline: '2020-01-01T00:00:00Z', minutes_left: -90 }, preview: 'هلا', at: null }],
+    data: [{ lead: { id: 'l1', full_name: 'عميل' }, owner: null, owner_id: null, stage: 'new', unread: true, snoozed_until: null, closed: false, channel: 'whatsapp', direction: 'inbound', awaiting_reply: true, qualification: null, sla: { state: 'breached', target_minutes: 30, deadline: '2020-01-01T00:00:00Z', minutes_left: -90 }, next_action: { action: 'call_now', urgency: 'critical', reason: 'ينتظر من ٩٠ دقيقة' }, preview: 'هلا', at: null }],
     meta: undefined,
   }),
 }))
@@ -72,6 +72,9 @@ describe('Inbox', () => {
     expect(screen.getByTestId('inbox-channel-email')).toHaveTextContent('2')
     expect(screen.getByTestId('inbox-who-unassigned')).toHaveTextContent('5')
     expect(screen.getByTestId('inbox-sla')).toHaveAttribute('data-state', 'breached')
+    // The next step and why, from the server's own rule engine.
+    expect(screen.getByTestId('next-action')).toHaveAttribute('data-urgency', 'critical')
+    expect(screen.getByTestId('next-action')).toHaveAttribute('title', 'ينتظر من ٩٠ دقيقة')
     // The centre asks in cards: a channel without credentials is blocked and says what is required; a clear card is a chip, not a card.
     expect(await screen.findByTestId('centre-card-whatsapp')).toHaveAttribute('data-tone', 'bad')
     expect(screen.getByTestId('centre-happened-whatsapp')).toHaveTextContent('بانتظار بيانات الاعتماد')
@@ -80,7 +83,7 @@ describe('Inbox', () => {
     expect(screen.getByTestId('centre-count-approvals')).toHaveTextContent('2')
     expect(screen.getByTestId('centre-open-waiting')).toHaveAttribute('href', '/inbox?show=awaiting')
     expect(screen.queryByTestId('centre-card-failed')).toBeNull()
-    expect(screen.getByTestId('centre-fine-failed')).toBeTruthy()
+    expect(screen.getByTestId('centre-fine')).toHaveAttribute('data-tone', 'good')
     expect(screen.getByTestId('rule-window')).toBeTruthy()
     await userEvent.click(screen.getByTestId('inbox-item'))
     await waitFor(() => expect(post).toHaveBeenCalledWith('/inbox/l1/state', { action: 'read' }))

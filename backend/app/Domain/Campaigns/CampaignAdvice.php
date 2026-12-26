@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Domain\Campaigns;
+
+use App\Models\RecommendedAction;
+use App\Models\User;
+
+/**
+ * What to do about a campaign that buys leads nobody qualifies, who decides it, and what came of it.
+ *
+ * A campaign is flagged only on its own numbers against the workspace's own: at least `MIN_LEADS` leads and a qualified
+ * share under half of everyone's. The advice is carried by the shared recommended-action contract (signal = the campaign,
+ * action = pause_campaign, a sensitive one that only an admin or a manager approves and that never runs by itself).
+ * Each row carries the scope the contract measures it on (source, campaign or ad), so the effect is the server's own count
+ * of that scope's leads before and after, never a second calculation here.
+ */
+class CampaignAdvice
+{
+    public const MIN_LEADS = 10;
+
+    /** The workspace-wide rule an approved pause is measured on (the contract counts one LeadCounters rule). */
+    public const METRIC = 'wrong_fit';
+
+    /**
+     * @param  list<array<string, mixed>>  $campaigns  the campaign rows of the period (CampaignMetrics::rows)
+     * @param  list<array<string, mixed>>  $sources  the source rows (SourceAttribution), each with its `family`
+     * @param  list<array<string, mixed>>  $ads  the ad rows (CreativePerformance::rows)
+     * @return list<array<string, mixed>>
+     */
+    public function for(array $campaigns, array $sources = [], array $ads = []): array
+    {
+        // Each level is judged against its own workspace-wide base, never against another level's.
+        $levels = [
+            'campaign' => ['rows' => $campaigns, 'ref' => fn ($r) => $r['id'], 'scope' => fn ($r) => $r['external_id'] ?? null, 'action' => 'pause_campaign', 'live' => fn ($r) => $r['status'] === 'active'],
+            'source' => ['rows' => array_values(array_filter($sources, fn ($r) => ($r['family'] ?? 'unknown') !== 'unknown')), 'ref' => fn ($r) => $r['family'], 'scope' => fn ($r) => $r['family'], 'action' => 'review_source', 'live' => fn () => true],
+            'ad' => ['rows' => $ads, 'ref' => fn ($r) => $r['id'], 'scope' => fn ($r) => $r['external_id'] ?? null, 'action' => 'review_source', 'live' => fn ($r) => $r['status'] === 'active'],
+        ];
+
+        // The latest live action per signal (a dismissed one is no longer a decision, so the advice returns).
+        $refs = collect($levels)->flatMap(fn ($l) => array_map($l['ref'], $l['rows']))->unique()->values();
+        $actions = RecommendedAction::query()
+            ->where('signal_kind', 'recommendation')->whereIn('action', ['pause_campaign', 'review_source'])->where('status', '!=', RecommendedAction::DISMISSED)
+            ->whereIn('signal_ref', $refs)->latest('id')->get()->unique(fn ($a) => $a->action.'|'.$a->signal_ref)->keyBy(fn ($a) => $a->action.'|'.$a->signal_ref);
+
+        $names = User::query()->whereIn('id', $actions->flatMap(fn ($a) => [$a->proposed_by_user_id, $a->decided_by, $a->executed_by])->filter()->unique())->pluck('name', 'id');
+
+        $out = [];
+
+        foreach ($levels as $level => $spec) {
+            $leads = array_sum(array_column($spec['rows'], 'leads'));
+            $base = $leads > 0 ? array_sum(array_column($spec['rows'], 'qualified')) / $leads : null;
+
+            foreach ($spec['rows'] as $r) {
+                $ref = ($spec['ref'])($r);
+                $a = $actions->get($spec['action'].'|'.$ref);
+                $rate = $r['leads'] > 0 ? $r['qualified'] / $r['leads'] : null;
+                $noisy = $base !== null && $rate !== null && $r['leads'] >= self::MIN_LEADS && $rate < $base / 2 && ($spec['live'])($r);
+                $done = $a && $a->status === RecommendedAction::EXECUTED;
+
+                if (! $noisy && ! $done) {
+                    continue;
+                }
+
+                $out[] = [
+                    'level' => $level,
+                    'subject' => ['id' => $ref, 'name' => $r['name'] ?? $r['source'] ?? $ref, 'platform' => $r['platform'] ?? $r['family'] ?? null],
+                    'what' => ['leads' => $r['leads'], 'qualified' => $r['qualified'], 'rate' => $rate === null ? null : round($rate * 100, 1), 'base' => $base === null ? null : round($base * 100, 1)],
+                    'why' => 'low_quality',
+                    // What the server measures the action on: the same lead column the shared contract counts (null: it cannot be measured).
+                    'scope' => ($scopeRef = ($spec['scope'])($r)) === null ? null : ['kind' => $level, 'ref' => (string) $scopeRef],
+                    'action' => $spec['action'],
+                    'metric' => self::METRIC,
+                    'recommended' => $a ? [
+                        'id' => $a->uuid,
+                        'status' => $a->status,
+                        'proposed_by' => $names[$a->proposed_by_user_id] ?? null,
+                        'decided_by' => $names[$a->decided_by] ?? null,
+                        'executed_by' => $names[$a->executed_by] ?? null,
+                        'baseline' => $a->baseline,
+                        'after' => $a->after,
+                    ] : null,
+                    'state' => $done ? 'done' : ($a ? 'waiting' : 'advice'),
+                ];
+            }
+        }
+
+        return $out;
+    }
+}

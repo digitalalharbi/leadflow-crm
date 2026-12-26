@@ -7,7 +7,7 @@ import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
 import { projectListQuery } from '@/features/leads'
 import { NotificationChannels } from '@/components/communications/NotificationChannels'
 import { NotificationPrefsCard } from '@/components/profile/NotificationPrefsCard'
-import { BoardCard, BoardGrid, Button, Card, EmptyState, ErrorState, PageHeader, SkeletonTable, buttonClasses } from '@/components/ui'
+import { Button, Card, CompactList, CompactRow, EmptyState, ErrorState, PageHeader, SkeletonTable, buttonClasses } from '@/components/ui'
 import {
   fetchNotificationPage, markAllNotificationsRead, markNotificationRead, markNotificationUnread, notificationTarget,
   type NotificationFilters, type NotificationSeverity,
@@ -120,7 +120,7 @@ export function NotificationsPage() {
         <NotificationPrefsCard />
       ) : (
         <>
-          <Card className="flex flex-wrap items-center gap-x-4 gap-y-2 p-3" data-testid="notifications-filters">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2" data-testid="notifications-filters">
             <label className="relative block min-w-48 flex-1">
               <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-[var(--color-ink-muted)]" aria-hidden />
               <input
@@ -166,7 +166,7 @@ export function NotificationsPage() {
               allLabel={t('notifications.centre.all')}
               options={CATEGORIES.map((key) => ({ key, label: `${t(`alerts.category.${key}`)}${counts?.category[key] ? ` (${counts.category[key]})` : ''}` }))}
             />
-          </Card>
+          </div>
 
           <Card className="overflow-hidden" data-testid="notifications-list">
             {feed.isPending ? (
@@ -183,44 +183,43 @@ export function NotificationsPage() {
                   : <Link to="/settings/profile" className="t-small font-semibold text-[var(--brand)] underline">{t('notifications.centre.tab.settings')}</Link>}
               />
             ) : (
-              <BoardGrid testId="notifications-cards" min="19rem" className="p-3">
+              <CompactList testId="notifications-cards" className="rounded-none border-0">
                 {rows.map((n) => {
                   const target = notificationTarget(n)
                   const severity = n.data.severity
                   const title = n.data.title ?? t(`notifications.${n.type}`, { defaultValue: '' })
-                  const asks = target ? (n.category === 'customer_reply' ? t('notifications.centre.openConversation') : n.data.lead_id ? t('notifications.centre.openLead') : t('notifications.centre.openLink')) : t('notifications.centre.nothingNeeded')
+                  const kind = n.category ? t(`alerts.category.${n.category}`, { defaultValue: '' }) : ''
+
                   return (
-                    <BoardCard
+                    <CompactRow
                       key={n.id}
                       testId="notification-row"
-                      attrs={{ 'data-read': n.read_at ? 'true' : 'false' }}
+                      selected={!n.read_at}
                       tone={severity === 'critical' ? 'bad' : severity === 'warning' ? 'warn' : 'neutral'}
+                      mark={severity ? t(`notifications.centre.level.${severity}`, { defaultValue: '' }) : ''}
                       icon={n.read_at ? MailOpen : Bell}
                       title={title || t('notifications.centre.untitled')}
-                      subtitle={n.category ? t(`alerts.category.${n.category}`, { defaultValue: '' }) : undefined}
-                      what={n.data.body || formatRelative(n.created_at, i18n.language)}
-                      whatValue={n.data.body ? formatRelative(n.created_at, i18n.language) : undefined}
-                      decision={asks}
-                      className={cn(!n.read_at && 'bg-[var(--brand-soft)]')}
-                      foot={
-                        <>
-                          <button type="button" onClick={() => open(n)} disabled={!target && !!n.read_at} className={buttonClasses('primary', 'sm')} data-testid="notification-open">{target ? t('notifications.centre.open') : t('notifications.centre.markRead')}</button>
+                      subtitle={[kind, n.data.body].filter(Boolean).join(' — ') || null}
+                      figure={<span className="text-[0.8125rem] font-medium">{formatRelative(n.created_at, i18n.language)}</span>}
+                      action={(
+                        <span className="flex items-center gap-1">
+                          <button type="button" onClick={() => open(n)} disabled={!target && !!n.read_at} className={buttonClasses('outline', 'sm')} data-testid="notification-open">{target ? t('notifications.centre.open') : t('notifications.centre.markRead')}</button>
                           <button
                             type="button"
                             title={n.read_at ? t('notifications.centre.markUnread') : t('notifications.centre.markRead')}
                             aria-label={n.read_at ? t('notifications.centre.markUnread') : t('notifications.centre.markRead')}
                             data-testid={n.read_at ? 'notification-mark-unread' : 'notification-mark-read'}
                             onClick={() => (n.read_at ? unreadAgain.mutate(n.id) : read.mutate(n.id))}
-                            className="pressable ms-auto grid size-11 shrink-0 place-items-center rounded-full text-[var(--color-ink-muted)] hover:bg-[var(--color-chrome-fill)]"
+                            className="pressable grid size-8 shrink-0 place-items-center rounded-full text-[var(--color-ink-muted)] hover:bg-[var(--color-chrome-fill)]"
                           >
                             {n.read_at ? <Mail className="size-4" aria-hidden /> : <MailOpen className="size-4" aria-hidden />}
                           </button>
-                        </>
-                      }
+                        </span>
+                      )}
                     />
                   )
                 })}
-              </BoardGrid>
+              </CompactList>
             )}
             {feed.hasNextPage && (
               <div className="border-t border-[var(--color-border)] p-3 text-center">

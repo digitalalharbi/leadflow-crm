@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link2, Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Drawer, EmptyState, ErrorState, Input, ChoiceSelect, Skeleton } from '@/components/ui'
+import { Button, CompactList, CompactRow, Drawer, EmptyState, ErrorState, Input, ChoiceSelect, Skeleton } from '@/components/ui'
 import { ApiError } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { useApiError } from '@/hooks/useApiError'
@@ -44,23 +44,25 @@ export function DestinationsPanel({ canEdit }: { canEdit: boolean }) {
       {isLoading ? <Skeleton className="h-40" /> : isError ? <ErrorState onRetry={() => void refetch()} /> : (data ?? []).length === 0 ? (
         <EmptyState title={t('hub.destinations.emptyTitle')} body={t('hub.destinations.emptyBody')} />
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" data-testid="destination-list">
+        <CompactList testId="destination-list">
           {data!.map((d) => (
-            <li key={d.id} className="rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)]" data-testid={`destination-${d.id}`}>
-              <button type="button" className="pressable w-full text-start" onClick={() => setEditing(d.id)} data-testid={`open-destination-${d.id}`}>
-                <span className="flex items-start justify-between gap-2">
-                  <span className="min-w-0"><span className="block truncate text-[1.0625rem] font-extrabold">{d.name}</span><span className="block text-[0.875rem] text-[var(--color-ink-subtle)]">{d.label}{d.project ? ` · ${d.project.name}` : ''}</span></span>
-                  <ReadinessBadge readiness={d.readiness} enabled={d.is_enabled} testId={`readiness-${d.id}`} />
-                </span>
-                <span className="mt-2 block text-[0.8125rem] text-[var(--color-ink-muted)]">
-                  {[d.browser ? t('hub.destinations.browser') : null, d.server ? t('hub.destinations.server') : null].filter(Boolean).join(' + ')}
-                  {d.last_event_at ? ` · ${formatRelative(d.last_event_at, i18n.language)}` : ''}
-                </span>
-                {d.last_error && <span className="mt-1 block truncate text-[0.8125rem] text-[var(--color-status-lost)]" data-testid={`error-${d.id}`}>{d.last_error}</span>}
-              </button>
-            </li>
+            <CompactRow
+              key={d.id}
+              testId={`destination-${d.id}`}
+              title={d.name}
+              subtitle={[d.label, d.last_error ?? null, d.last_event_at ? formatRelative(d.last_event_at, i18n.language) : null].filter(Boolean).join(' · ')}
+              tone={d.last_error ? 'bad' : d.is_enabled ? 'good' : 'neutral'}
+              mark={d.last_error ?? d.label}
+              onOpen={() => setEditing(d.id)}
+            >
+              <span className="flex shrink-0 items-center gap-1">
+                <span className="max-sm:hidden t-caption">{[d.browser ? t('hub.destinations.browser') : null, d.server ? t('hub.destinations.server') : null].filter(Boolean).join(' + ')}</span>
+                <ReadinessBadge readiness={d.readiness} enabled={d.is_enabled} testId={`readiness-${d.id}`} />
+                {d.last_error && <span className="sr-only" data-testid={`error-${d.id}`}>{d.last_error}</span>}
+              </span>
+            </CompactRow>
           ))}
-        </ul>
+        </CompactList>
       )}
       <DestinationEditor open={editing !== undefined} id={editing ?? null} destinations={data ?? []} canEdit={canEdit} onClose={() => setEditing(undefined)} />
     </div>

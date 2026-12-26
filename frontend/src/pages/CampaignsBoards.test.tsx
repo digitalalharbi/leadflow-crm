@@ -55,4 +55,20 @@ describe('campaigns overview rides the shared boards', () => {
     const after = screen.getByTestId('campaign-ranking').querySelectorAll('[data-testid="ranked-list"] > *').length
     expect(after).toBeLessThan(before)
   })
+
+  it('shows the campaigns named by the leads, with no spend, when nothing is synced', async () => {
+    vi.spyOn(api, 'apiGet').mockImplementation((url: string) => {
+      if (url === '/campaigns') {
+        return Promise.resolve({
+          currency: 'SAR', from: '2026-12-01', to: '2026-12-30', campaigns: [], totals: { campaigns: 0, leads: 0 },
+          derived: [{ name: 'حملة الصيف', platform: 'snapchat', leads: 12, qualified: 3, interested: 0, visit: 0, reservation: 0, won: 0 }],
+        }) as never
+      }
+      return Promise.resolve({ platforms: [], items: [], data: [] }) as never
+    })
+    renderWithProviders(<CampaignsPage />)
+    expect(await screen.findByTestId('derived-campaigns')).toBeTruthy()
+    expect(screen.getByTestId('derived-note')).toBeTruthy()
+    expect(screen.getAllByTestId('derived-campaign').length).toBe(1)
+  })
 })

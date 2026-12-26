@@ -97,6 +97,13 @@ class Appointment extends Model
         return $query->whereIn('status', self::BOOKED)->where('scheduled_at', '<', now());
     }
 
+    /** A visit with nothing recorded about how it went: done without an outcome, or booked and the time has passed. */
+    public function scopeNeedsResult($query)
+    {
+        return $query->where(fn ($w) => $w->where(fn ($d) => $d->where('status', self::COMPLETED)->whereNull('outcome'))
+            ->orWhere(fn ($p) => $p->whereIn('status', self::BOOKED)->where('scheduled_at', '<', now())));
+    }
+
     /** Asked for by the customer, no time agreed yet. */
     public function scopeRequested($query)
     {

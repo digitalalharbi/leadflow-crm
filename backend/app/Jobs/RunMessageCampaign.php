@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Domain\Exports\ActingScope;
 use App\Domain\Messaging\CampaignAudience;
+use App\Domain\Messaging\ChannelHealth;
 use App\Models\Lead;
 use App\Models\MessageCampaign;
 use App\Models\Tenant;
@@ -39,9 +40,24 @@ class RunMessageCampaign implements ShouldQueue
                 return;
             }
 
+            // A mass send is never a probe: while the mail login is being refused, the campaign waits, with the reason on it.
+            $health = app(ChannelHealth::class)->read('email');
+            if ($health['state'] === 'down') {
+                $filters = (array) $campaign->filters;
+                $filters['_held'] = ['reason' => $health['group'], 'actor' => $health['actor'], 'failures' => $health['failures'], 'since' => $health['last_failure_at']];
+                $campaign->forceFill(['filters' => $filters, 'status' => 'scheduled', 'scheduled_at' => now()->addMinutes(ChannelHealth::PROBE_MINUTES)])->save();
+
+                return;
+            }
+
             // Only one worker takes an approved campaign; a second delivery finds it already sending. A cancelled one is never taken.
             if (MessageCampaign::whereKey($campaign->id)->whereIn('status', ['approved', 'scheduled'])->update(['status' => 'sending']) !== 1) {
                 return;
+            }
+
+            // It goes out now: the hold, if there was one, is over.
+            if (isset(((array) $campaign->filters)['_held'])) {
+                $campaign->forceFill(['filters' => array_diff_key((array) $campaign->filters, ['_held' => true])])->save();
             }
 
             $actor = User::find($campaign->approved_by);

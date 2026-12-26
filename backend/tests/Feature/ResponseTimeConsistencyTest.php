@@ -23,11 +23,11 @@ class ResponseTimeConsistencyTest extends TestCase
 
         foreach ([10, 12, 36000] as $i => $seconds) {
             $lead = $this->asTenant($t['tenant'], fn () => Lead::create(['full_name' => 'عميل', 'phone_normalized' => '+9665512'.self::uniqueDigits(5), 'status' => 'contacted']));
-            DB::table('leads')->where('id', $lead->id)->update(['created_at' => $created, 'first_contact_at' => (clone $created)->addSeconds($seconds)]);
+            DB::table('leads')->where('id', $lead->id)->update(['created_at' => $created, 'first_attempt_at' => (clone $created)->addSeconds($seconds)]);
         }
         // An imported record never counts toward how fast the team answered.
         $old = $this->asTenant($t['tenant'], fn () => Lead::create(['full_name' => 'قديم', 'phone_normalized' => '+9665512'.self::uniqueDigits(5), 'status' => 'contacted']));
-        DB::table('leads')->where('id', $old->id)->update(['created_at' => $created, 'first_contact_at' => (clone $created)->addDays(2), 'history_imported_at' => now()]);
+        DB::table('leads')->where('id', $old->id)->update(['created_at' => $created, 'first_attempt_at' => (clone $created)->addDays(2), 'history_imported_at' => now()]);
 
         $pipeline = $this->actingAs($t['admin'])->getJson('/api/v1/pipeline/overview')->assertOk()->json('data.health');
         $dashboard = $this->actingAs($t['admin'])->getJson('/api/v1/dashboard')->assertOk()->json('data.response_time');
@@ -42,7 +42,7 @@ class ResponseTimeConsistencyTest extends TestCase
         $a = $this->provisionTenant('Median A');
         $b = $this->provisionTenant('Median B');
         $lead = $this->asTenant($b['tenant'], fn () => Lead::create(['full_name' => 'عميل', 'phone_normalized' => '+9665512'.self::uniqueDigits(5), 'status' => 'contacted']));
-        DB::table('leads')->where('id', $lead->id)->update(['created_at' => now()->subDay(), 'first_contact_at' => now()->subDay()->addHours(9)]);
+        DB::table('leads')->where('id', $lead->id)->update(['created_at' => now()->subDay(), 'first_attempt_at' => now()->subDay()->addHours(9)]);
 
         $this->assertNull($this->actingAs($a['admin'])->getJson('/api/v1/pipeline/overview')->assertOk()->json('data.health.median_response_seconds'));
         $this->assertSame(32400, $this->actingAs($b['admin'])->getJson('/api/v1/pipeline/overview')->assertOk()->json('data.health.median_response_seconds'));

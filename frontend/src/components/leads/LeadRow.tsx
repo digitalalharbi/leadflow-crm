@@ -20,7 +20,7 @@ import { formatDue, formatRelative } from '@/lib/format'
 /** The path a lead walks, as seven small steps; the current one is the one that is filled. */
 const TRACK: LeadStatus[] = ['new', 'contacted', 'replied', 'qualified', 'appointment', 'negotiation', 'won']
 
-function Track({ status, onOpen }: { status: LeadStatus; onOpen: () => void }) {
+export function Track({ status, onOpen }: { status: LeadStatus; onOpen: () => void }) {
   const { t } = useTranslation()
   const at = TRACK.indexOf(status)
   const lost = status === 'lost'
@@ -49,7 +49,7 @@ function Track({ status, onOpen }: { status: LeadStatus; onOpen: () => void }) {
   )
 }
 
-function RowAction({ label, children, tone, ...rest }: { label: string; tone?: 'call' | 'wa'; children: React.ReactNode } & (
+export function RowAction({ label, children, tone, ...rest }: { label: string; tone?: 'call' | 'wa'; children: React.ReactNode } & (
   | { href: string; target?: string; rel?: string; onClick?: () => void; disabled?: boolean }
   | { href?: undefined; onClick: () => void; disabled?: boolean }
 )) {

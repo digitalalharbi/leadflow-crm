@@ -2,6 +2,7 @@
 
 namespace App\Domain\Onboarding;
 
+use App\Domain\Access\WorkspaceModules;
 use App\Enums\IntegrationProvider;
 use App\Enums\Role;
 use App\Models\AccessRole;
@@ -12,6 +13,7 @@ use App\Models\Integration;
 use App\Models\Invitation;
 use App\Models\Lead;
 use App\Models\Project;
+use App\Models\Property;
 use App\Models\Tenant;
 use App\Models\User;
 
@@ -40,6 +42,8 @@ class SetupChecklist
             $this->team(),
             $this->roles($tenant),
             $this->projects(),
+            // Only a workspace whose activity sells units gets this step; a general business never sees it.
+            ...($this->sellsUnits($tenant) ? [$this->units() + ['optional' => true]] : []),
             $this->sources(),
             $this->integrations() + ['optional' => true],
             $this->imported() + ['optional' => true],
@@ -74,7 +78,22 @@ class SetupChecklist
 
     private function projects(): array
     {
-        return $this->step('projects', Project::query()->exists(), '/projects');
+        $has = Project::query()->exists();
+
+        // A workspace whose leads are already arriving is running: a project only groups them. It stays on the list as
+        // a suggestion, but it is not a gap that keeps "set up your system" open.
+        return $this->step('projects', $has, '/projects') + ['optional' => ! $has && Lead::query()->exists()];
+    }
+
+    private function sellsUnits(Tenant $tenant): bool
+    {
+        return ! in_array('units', WorkspaceModules::disabled($tenant), true);
+    }
+
+    /** The units a real-estate workspace offers: the inventory its leads are matched against. */
+    private function units(): array
+    {
+        return $this->step('units', Property::query()->exists(), '/projects');
     }
 
     /**

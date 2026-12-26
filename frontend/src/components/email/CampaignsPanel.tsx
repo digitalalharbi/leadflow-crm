@@ -145,6 +145,11 @@ export function CampaignsPanel() {
                 <span className="text-[0.875rem]" data-testid={`campaign-state-${c.uuid}`}>
                   {t(`emailCampaigns.state.${c.status}`)}{c.status === 'scheduled' ? ` ${fmt(c.scheduled_at)}` : ''} · {c.status === 'done' ? t('emailCampaigns.result', { sent: c.queued_count, skipped: c.skipped_count }) : t('emailCampaigns.audience', { n: c.audience_count })}
                 </span>
+                {c.status === 'scheduled' && (c.filters as { _held?: { reason: string } } | null)?._held && (
+                  <span className="rounded-full bg-[var(--color-danger)]/10 px-2 py-0.5 text-[0.8125rem] text-[var(--color-danger)]" data-testid={`campaign-held-${c.uuid}`}>
+                    {t('emailCampaigns.held')}
+                  </span>
+                )}
                 {(c.status === 'sending' || c.status === 'done' || c.status === 'failed') && (
                   <span className="flex w-full flex-wrap gap-1.5 text-[0.8125rem]" data-testid={`campaign-delivery-${c.uuid}`}>
                     {(['pending', 'sent', 'delivered', 'read', 'failed'] as const).map((k) => (

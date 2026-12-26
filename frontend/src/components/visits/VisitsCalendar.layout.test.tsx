@@ -45,8 +45,8 @@ describe('the visits calendar layout contract', () => {
     await i18n.changeLanguage('ar')
     renderWithProviders(<VisitsCalendar />)
 
-    const name = await screen.findByTestId('visit-lead')
-    expect(name).toHaveClass('truncate', 'max-w-full')
+    const name = await screen.findByTitle(LONG)
+    expect(name).toHaveClass('truncate')
     expect(name).toHaveAttribute('title', LONG)
   })
 

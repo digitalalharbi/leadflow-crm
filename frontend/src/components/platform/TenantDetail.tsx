@@ -160,9 +160,11 @@ function SupportEntry({ tenantId }: { tenantId: string }) {
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
   const [reason, setReason] = useState('')
+  // A look without a hand is the default: the session reads and changes nothing until the owner chooses otherwise.
+  const [readOnly, setReadOnly] = useState(true)
 
   const enter = useMutation({
-    mutationFn: () => apiPost<{ token: string }>(`/super-admin/tenants/${tenantId}/impersonate`, { reason }),
+    mutationFn: () => apiPost<{ token: string }>(`/super-admin/tenants/${tenantId}/impersonate`, { reason, read_only: readOnly }),
     onSuccess: (result) => {
       stashPlatformToken()
       tokenStorage.set(result.token)
@@ -181,6 +183,7 @@ function SupportEntry({ tenantId }: { tenantId: string }) {
       foot={
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
           <Input className="min-w-40 flex-1" aria-label={t('platformAdmin.reason')} value={reason} onChange={(e) => setReason(e.target.value)} data-testid="support-reason" />
+          <button type="button" aria-pressed={readOnly} onClick={() => setReadOnly((v) => !v)} data-testid="support-readonly" className={`pressable rounded-full px-3 py-1 text-[0.8125rem] font-bold ${readOnly ? 'bg-[var(--brand)] text-[var(--brand-ink)]' : 'bg-[var(--color-chrome-fill)]'}`}>{t('platformAdmin.readOnly')}</button>
           <Hint text={t('platformAdmin.enterHint')} />
           <Button size="sm" variant="secondary" disabled={reason.trim().length < 5} loading={enter.isPending} onClick={() => enter.mutate()} data-testid="support-enter">{t('platformAdmin.enter')}</Button>
         </div>

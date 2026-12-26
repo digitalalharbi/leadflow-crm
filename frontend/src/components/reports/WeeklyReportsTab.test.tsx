@@ -23,11 +23,18 @@ describe('the weekly report opens on the shared boards', () => {
 
   it('draws trends with a dash for a missing earlier figure and a ring + ranked board of platforms', async () => {
     renderWithProviders(<WeeklyReportsTab />)
-    fireEvent.click(await screen.findByTestId('weekly-report-card'))
+    fireEvent.click((await screen.findByTestId('weekly-report-card')).querySelector('button')!)
     const trends = await screen.findByTestId('weekly-trends')
     expect(trends.querySelector('[data-testid="trend-leads"]')).not.toBeNull()
     expect(trends.querySelector('[data-testid="trend-spend-before"]')?.textContent).toBe('—')
     expect(screen.getByTestId('weekly-platforms')).toBeInTheDocument()
     expect(screen.getByTestId('report-notes')).toBeInTheDocument()
+  })
+
+  it('lists exactly the reports the server returned, one row each', async () => {
+    renderWithProviders(<WeeklyReportsTab />)
+    await screen.findByTestId('weekly-report-card')
+    expect(screen.getAllByTestId('weekly-report-card')).toHaveLength(1)
+    expect(screen.getByTestId('weekly-report-list').querySelectorAll('li')).toHaveLength(1)
   })
 })

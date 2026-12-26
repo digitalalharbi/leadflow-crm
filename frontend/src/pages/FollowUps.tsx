@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlarmClock, CalendarCheck, Check, MessageCircle, Phone } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { CompactList, CompactRow } from '@/components/ui/CompactRow'
 import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
 import { apiGetPaginated, apiPatch, apiPost } from '@/lib/api'
 import { postponeTo, type PostponeKey } from '@/features/taskBoard'
@@ -12,7 +13,7 @@ import { useApiError } from '@/hooks/useApiError'
 import { formatClock, formatDateTime, formatDue, whatsappLink } from '@/lib/format'
 import {
   Button, Card, EmptyState, ErrorState, Input, PageHeader, Pagination,
-  Badge, SkeletonTable, StatusBadge, Textarea, Modal, TemperatureBadge,
+  SkeletonTable, Textarea, Modal, TemperatureBadge,
 } from '@/components/ui'
 import type { FollowUp, FollowUpOutcome, PaginationMeta } from '@/types/api'
 import { completeTask, fetchTasks } from '@/features/tasks'
@@ -233,148 +234,58 @@ export function FollowUpsPage() {
           <EmptyState icon={<CalendarCheck className="size-6" />} title={emptyText[bucket]} />
         ) : (
           <>
-            <ul className="divide-y divide-[var(--color-line)]">
-              {followUps.map((followUp) => (
-                <li
-                  key={followUp.id}
-                  data-testid="follow-up-row"
-                  className="flex flex-wrap items-center gap-3 px-5 py-3.5 transition-colors hover:bg-[var(--color-surface-muted)]"
-                >
-                  {/*
-                    The due time leads the row. On a work queue the question is
-                    always "is this late, and how late" — the lead's name is how
-                    you act on it, but the clock is why you are looking.
-                  */}
-                  <div
-                    className={cn(
-                      'flex w-[5.5rem] shrink-0 flex-col items-center justify-center',
-                      'rounded-[var(--radius-control)] px-2 py-1.5',
-                      followUp.is_overdue
-                        ? 'bg-[color-mix(in_srgb,var(--color-danger)_10%,transparent)] text-[var(--color-danger)]'
-                        : 'bg-[var(--color-surface-sunken)] text-[var(--color-ink-muted)]',
-                    )}
-                  >
-                    <span className="t-small text-center leading-tight font-medium">
-                      {formatDue(followUp.due_at, i18n.language, followUp.is_overdue)}
-                    </span>
-                    {/* The relative label already says which day; repeating the
-                        full date here only made it wrap. */}
-                    <span
-                      className="tabular text-[0.8125rem] opacity-75"
-                      dir="ltr"
-                      title={formatDateTime(followUp.due_at, i18n.language)}
-                    >
-                      {formatClock(followUp.due_at)}
-                    </span>
-                  </div>
+            <CompactList testId="follow-up-list">
+              {followUps.map((followUp) => {
+                const lead = followUp.lead
+                const late = followUp.is_overdue
+                const subtitle = [followUp.assignee?.name, followUp.outcome ? t(`outcomes.${followUp.outcome}`) : null, followUp.outcome_note ?? followUp.note].filter(Boolean).join(' · ')
+                const tool = 'pressable grid size-9 shrink-0 place-items-center rounded-full bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]'
 
-                  {/*
-                    `min-w-0 flex-1` alone let this block shrink to nothing on a
-                    phone instead of wrapping, so the name — the thing you act
-                    on — was truncated to two letters while the buttons kept
-                    their full width. A floor makes it wrap the row instead.
-                  */}
-                  <div className="min-w-[9rem] flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {followUp.lead ? (
-                        <Link
-                          to={`/leads/${followUp.lead.id}`}
-                          className="max-w-full truncate font-medium hover:text-[var(--brand)]"
-                          title={followUp.lead.full_name}
-                        >
-                          {followUp.lead.full_name || '—'}
-                        </Link>
-                      ) : (
-                        <span className="text-[var(--color-ink-subtle)]">—</span>
-                      )}
-                      {followUp.lead && <TemperatureBadge temperature={followUp.lead.temperature} />}
-                      {followUp.lead && (
-                        <StatusBadge status={followUp.lead.status} className="hidden sm:inline-flex" />
-                      )}
-                      {followUp.outcome && (
-                        <Badge tone="neutral">{t(`outcomes.${followUp.outcome}`)}</Badge>
-                      )}
-                    </div>
-
-                    <p className="t-caption mt-0.5 flex flex-wrap items-center gap-x-2">
-                      {followUp.assignee?.name && <span>{followUp.assignee.name}</span>}
-                    </p>
-
-                    {(followUp.note || followUp.outcome_note) && (
-                      <p className="t-small mt-1 truncate text-[var(--color-ink-muted)]">
-                        {followUp.outcome_note ?? followUp.note}
-                      </p>
+                return (
+                  <li key={followUp.id} data-testid="follow-up-row" className="min-w-0 border-b border-[var(--color-border)] last:border-b-0">
+                    <ul className="min-w-0 [&>li]:border-b-0">
+                      <CompactRow
+                        title={lead?.full_name || '—'}
+                        subtitle={subtitle || null}
+                        tone={late ? 'bad' : 'neutral'}
+                        icon={AlarmClock}
+                        mark={late ? t('followUps.overdue') : t('followUps.title')}
+                        href={lead ? `/leads/${lead.id}` : undefined}
+                        figure={<span title={formatDateTime(followUp.due_at, i18n.language)} className={cn('whitespace-nowrap text-[0.8125rem] font-medium', late && 'text-[var(--color-danger)]')}>{formatDue(followUp.due_at, i18n.language, late)} · <span dir="ltr">{formatClock(followUp.due_at)}</span></span>}
+                        action={
+                          <span className="flex items-center gap-1">
+                            {lead?.temperature && <TemperatureBadge temperature={lead.temperature} />}
+                            {lead?.phone && (
+                              <a href={`tel:${lead.phone}`} aria-label={t('leads.call')} title={t('leads.call')} className={cn(tool, 'hover:text-[var(--brand)]')}><Phone className="size-4" aria-hidden /></a>
+                            )}
+                            {lead?.whatsapp && (
+                              <a href={whatsappLink(lead.whatsapp) ?? '#'} target="_blank" rel="noreferrer" aria-label={t('leads.whatsapp')} title={t('leads.whatsapp')} className={cn(tool, 'hover:text-[var(--color-status-won)]')}><MessageCircle className="size-4" aria-hidden /></a>
+                            )}
+                            {followUp.status === 'pending' && (
+                              <button type="button" aria-pressed={postponing === followUp.id} aria-label={t('taskBoard.postpone')} title={t('taskBoard.postpone')} data-testid="postpone-follow-up"
+                                onClick={() => { setPostponing((cur) => (cur === followUp.id ? null : followUp.id)); setPostponeWhen(null) }}
+                                className={cn(tool, postponing === followUp.id && 'bg-[var(--brand-soft)] text-[var(--brand)]')}><AlarmClock className="size-4" aria-hidden /></button>
+                            )}
+                            {followUp.status === 'pending' && (
+                              <button type="button" aria-label={t('followUps.complete')} title={t('followUps.complete')} data-testid="complete-follow-up" onClick={() => setCompleting(followUp)}
+                                className="pressable grid size-9 shrink-0 place-items-center rounded-full bg-[var(--brand)] text-[var(--brand-contrast)]"><Check className="size-4" aria-hidden /></button>
+                            )}
+                          </span>
+                        }
+                      />
+                    </ul>
+                    {postponing === followUp.id && !postponeWhen && (
+                      <OptionChips className="w-full px-[var(--row-px)] pb-1" label={t('taskBoard.postpone')} testId="postpone-times" value="" onChange={(when) => setPostponeWhen(when as PostponeKey)}
+                        options={(['hour', 'tomorrow', 'three', 'week'] as const).map((k) => ({ key: k, label: t(`taskBoard.when.${k}`) }))} />
                     )}
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-1.5 max-sm:w-full max-sm:justify-end">
-                    {followUp.lead?.phone && (
-                      <a
-                        href={`tel:${followUp.lead.phone}`}
-                        aria-label={t('leads.call')}
-                        className="pressable grid size-9 place-items-center rounded-[var(--radius-control)] border border-[var(--color-line)] text-[var(--color-ink-muted)] hover:text-[var(--brand)]"
-                      >
-                        <Phone className="size-4" aria-hidden />
-                      </a>
+                    {postponing === followUp.id && postponeWhen && (
+                      <OptionChips className="w-full px-[var(--row-px)] pb-1" label={t('myDay.snooze.why')} testId="postpone-reasons" value="" onChange={(reason) => postponeMutation.mutate({ id: followUp.id, when: postponeWhen, reason })}
+                        options={SNOOZE_REASONS.map((r) => ({ key: r, label: t(`myDay.snooze.reasons.${r}`) }))} />
                     )}
-                    {followUp.lead?.whatsapp && (
-                      <a
-                        href={whatsappLink(followUp.lead.whatsapp) ?? '#'}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={t('leads.whatsapp')}
-                        className="pressable grid size-9 place-items-center rounded-[var(--radius-control)] border border-[var(--color-line)] text-[var(--color-ink-muted)] hover:text-[var(--color-status-won)]"
-                      >
-                        <MessageCircle className="size-4" aria-hidden />
-                      </a>
-                    )}
-                    {followUp.status === 'pending' && (
-                      <button
-                        type="button"
-                        aria-pressed={postponing === followUp.id}
-                        aria-label={t('taskBoard.postpone')}
-                        title={t('taskBoard.postpone')}
-                        data-testid="postpone-follow-up"
-                        onClick={() => { setPostponing((cur) => (cur === followUp.id ? null : followUp.id)); setPostponeWhen(null) }}
-                        className={cn('pressable grid size-9 place-items-center rounded-[var(--radius-control)] border border-[var(--color-line)]', postponing === followUp.id ? 'bg-[var(--brand-soft)] text-[var(--brand)]' : 'text-[var(--color-ink-muted)]')}
-                      >
-                        <AlarmClock className="size-4" aria-hidden />
-                      </button>
-                    )}
-                    {followUp.status === 'pending' && (
-                      <Button
-                        size="sm"
-                        icon={<Check className="size-4" />}
-                        onClick={() => setCompleting(followUp)}
-                        data-testid="complete-follow-up"
-                      >
-                        {t('followUps.complete')}
-                      </Button>
-                    )}
-                  </div>
-                  {postponing === followUp.id && !postponeWhen && (
-                    <OptionChips
-                      className="w-full"
-                      label={t('taskBoard.postpone')}
-                      testId="postpone-times"
-                      value=""
-                      onChange={(when) => setPostponeWhen(when as PostponeKey)}
-                      options={(['hour', 'tomorrow', 'three', 'week'] as const).map((k) => ({ key: k, label: t(`taskBoard.when.${k}`) }))}
-                    />
-                  )}
-                  {postponing === followUp.id && postponeWhen && (
-                    <OptionChips
-                      className="w-full"
-                      label={t('myDay.snooze.why')}
-                      testId="postpone-reasons"
-                      value=""
-                      onChange={(reason) => postponeMutation.mutate({ id: followUp.id, when: postponeWhen, reason })}
-                      options={SNOOZE_REASONS.map((r) => ({ key: r, label: t(`myDay.snooze.reasons.${r}`) }))}
-                    />
-                  )}
-                </li>
-              ))}
-            </ul>
+                  </li>
+                )
+              })}
+            </CompactList>
 
             <Pagination meta={data?.meta} onPageChange={setPage} />
           </>

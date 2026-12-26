@@ -17,6 +17,18 @@ test.describe('Mobile layout', () => {
     await signInAs(page, ALPHA.admin.email)
   })
 
+  test('the report date range stays inside its card on the narrowest phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 844 })
+    await page.goto('/reports?tab=marketing')
+    await expect(page.getByTestId('report-filters')).toBeVisible()
+
+    const card = await page.getByTestId('report-filters').boundingBox()
+    for (const id of ['report-date-from', 'report-date-to']) {
+      const box = await page.getByTestId(id).boundingBox()
+      expect(box && card && box.x >= card.x - 1 && box.x + box.width <= card.x + card.width + 1, `${id} sits inside the filter card`).toBe(true)
+    }
+  })
+
   test('the dashboard fits the screen with no sideways scrolling', async ({ page }) => {
     await expect(page.getByTestId('dashboard-board')).toBeVisible()
 

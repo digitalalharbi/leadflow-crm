@@ -99,7 +99,8 @@ export function IntegrationsPage() {
     if (params.get('ads')) {
       const platform = params.get('platform') ?? ''
       const ok = params.get('ads') === 'connected'
-      toast(t(ok ? 'adConnections.approved' : 'adConnections.approveFailed', { platform: t(`platforms.${platform}`, { defaultValue: platform }) }), ok ? 'success' : 'error')
+      const name = t(`platforms.${platform}`, { defaultValue: platform })
+      toast(ok ? t('adConnections.approved', { platform: name }) : t(`adConnections.approveError.${params.get('ads')}`, { platform: name, defaultValue: t('adConnections.approveFailed', { platform: name }) }), ok ? 'success' : 'error')
       if (ok && AD_KEYS.includes(platform)) setWizard({ platform: platform as AdPlatformKey, at: 'accounts' })
       void queryClient.invalidateQueries({ queryKey: ['integration-hub'] })
       done(['ads', 'platform', 'view'])

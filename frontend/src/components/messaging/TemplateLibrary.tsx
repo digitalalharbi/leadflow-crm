@@ -3,10 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Mail, MessageCircle, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { can, useAuth } from '@/stores/auth'
-import { Button, Card, CardBody, ErrorState, Skeleton } from '@/components/ui'
+import { Button, CompactList, CompactRow, DetailSheet, ErrorState, Skeleton } from '@/components/ui'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
-import { fetchLibrary, installFromLibrary, SAMPLE, STAGES, variablesIn, type LibraryEntry, type Stage, type VariableValues } from '@/features/messaging'
+import { fetchLibrary, fillParts, installFromLibrary, SAMPLE, STAGES, variablesIn, type LibraryEntry, type Stage, type VariableValues } from '@/features/messaging'
 import { ChoiceChips } from './ChoiceChips'
 import { FilledText } from './FilledText'
 import { PhoneFrame } from './PhoneFrame'
@@ -25,6 +25,7 @@ export function TemplateLibrary({ only }: { only?: 'whatsapp' | 'email' } = {}) 
   const [stage, setStage] = useState<'all' | Stage>('all')
   const [channel, setChannel] = useState<'all' | 'whatsapp' | 'email'>(only ?? 'all')
   // What the previews are filled with: the sample values until somebody types, or picks a real customer.
+  const [open, setOpen] = useState<string | null>(null)
   const [values, setValues] = useState<VariableValues>(SAMPLE)
 
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['message-templates', 'library'], queryFn: fetchLibrary })
@@ -43,6 +44,7 @@ export function TemplateLibrary({ only }: { only?: 'whatsapp' | 'email' } = {}) 
 
   const shown = data.entries.filter((e) => (stage === 'all' || e.stage === stage) && (channel === 'all' || e.channel === channel))
   const names = variablesIn(shown.flatMap((e) => [e.body, e.subject, e.design?.heading]))
+  const opened = data.entries.find((e) => e.key === open) ?? null
   const missing = shown.filter((e) => e.installed_id === null).map((e) => e.key)
 
   return (
@@ -57,48 +59,43 @@ export function TemplateLibrary({ only }: { only?: 'whatsapp' | 'email' } = {}) 
 
       {names.length > 0 && <VariableBar names={names} values={values} onChange={setValues} onReset={() => setValues(SAMPLE)} />}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="library-grid">
+      <CompactList testId="library-grid" label={t('messaging.library.stage')}>
         {shown.map((entry) => (
-          <LibraryCard key={entry.key} entry={entry} values={values} busy={install.isPending || !editable} onAdd={() => install.mutate([entry.key])} />
+          <LibraryRow key={entry.key} entry={entry} values={values} busy={install.isPending || !editable} onOpen={() => setOpen(entry.key)} onAdd={() => install.mutate([entry.key])} />
         ))}
-      </div>
+      </CompactList>
+
+      {opened && (
+        <DetailSheet
+          open onClose={() => setOpen(null)} testId="library-sheet"
+          title={opened.name.replace(/^مكتبة:\s*/, '')} subtitle={t(`messaging.stage.${opened.stage}`)}
+          actions={opened.installed_id
+            ? <span className="inline-flex items-center gap-1.5 text-[0.875rem] font-semibold text-[var(--brand-text)]" data-testid="library-installed"><Check className="size-4" aria-hidden />{t('messaging.library.installed')}</span>
+            : <Button size="sm" variant="outline" icon={<Plus className="size-4" />} disabled={!editable || install.isPending} onClick={() => install.mutate([opened.key])} data-testid="library-sheet-add">{t('messaging.library.add')}</Button>}
+        >
+          {opened.channel === 'whatsapp'
+            ? <PhoneFrame title={t('messaging.you')} text={<FilledText text={opened.body} values={values} />} />
+            : <MailCanvas entry={opened} values={values} />}
+        </DetailSheet>
+      )}
     </div>
   )
 }
 
-function LibraryCard({ entry, values, busy, onAdd }: { entry: LibraryEntry; values: VariableValues; busy: boolean; onAdd: () => void }) {
+function LibraryRow({ entry, values, busy, onOpen, onAdd }: { entry: LibraryEntry; values: VariableValues; busy: boolean; onOpen: () => void; onAdd: () => void }) {
   const { t } = useTranslation()
-  const Icon = entry.channel === 'email' ? Mail : MessageCircle
   const name = entry.name.replace(/^مكتبة:\s*/, '')
+  const line = fillParts(entry.channel === 'email' ? entry.subject ?? entry.body : entry.body, values).map((p) => p.text).join('')
 
   return (
-    <Card className="flex flex-col" data-testid={`library-${entry.key}`}>
-      <CardBody className="flex h-full flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <span className="flex min-w-0 items-center gap-2 font-semibold">
-            <Icon className="size-4 shrink-0 text-[var(--color-ink-subtle)]" aria-hidden />
-            <span className="truncate" title={name}>{name}</span>
-          </span>
-          <span className="shrink-0 rounded-full bg-[var(--color-chrome-fill)] px-2 py-0.5 text-[0.75rem] font-medium text-[var(--color-ink-muted)]">{t(`messaging.stage.${entry.stage}`)}</span>
-        </div>
-
-        <div className="flex-1">
-          {entry.channel === 'whatsapp' ? (
-            <PhoneFrame title={t('messaging.you')} text={<FilledText text={entry.body} values={values} />} />
-          ) : (
-            <MailCanvas entry={entry} values={values} />
-          )}
-        </div>
-
-        {entry.installed_id ? (
-          <span className="inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-control)] bg-[var(--brand-soft)] px-3 py-2 text-[0.875rem] font-semibold text-[var(--brand-text)]" data-testid="library-installed">
-            <Check className="size-4" aria-hidden />{t('messaging.library.installed')}
-          </span>
-        ) : (
-          <Button size="sm" variant="outline" icon={<Plus className="size-4" />} disabled={busy} onClick={onAdd} data-testid="library-add">{t('messaging.library.add')}</Button>
-        )}
-      </CardBody>
-    </Card>
+    <CompactRow
+      testId={`library-${entry.key}`} tone={entry.installed_id ? 'good' : 'neutral'} icon={entry.channel === 'email' ? Mail : MessageCircle}
+      mark={entry.installed_id ? t('messaging.library.installed') : t(`messaging.stage.${entry.stage}`)}
+      title={name} subtitle={line} onOpen={onOpen}
+      action={entry.installed_id
+        ? <Check className="size-4 text-[var(--brand-text)]" aria-label={t('messaging.library.installed')} />
+        : <Button size="sm" variant="outline" icon={<Plus className="size-4" />} disabled={busy} onClick={onAdd} aria-label={t('messaging.library.add')} data-testid="library-add" />}
+    />
   )
 }
 

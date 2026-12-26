@@ -20,6 +20,8 @@ export interface AttentionRow {
   href: string
   /** Only on `sla_breached`: the workspace's own first-contact target. */
   minutes?: number
+  /** Managers only: today's first count against now (the server keeps one snapshot per row per day). */
+  impact?: { before: number | null; after: number | null; status: 'improved' | 'unchanged' | 'worse' | 'pending' | 'unknown' }
 }
 
 export interface Recommendation {

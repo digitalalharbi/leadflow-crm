@@ -4,8 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Models\Appointment;
-use App\Models\AutomationRule;
-use App\Models\AutomationRun;
+use App\Models\AutomationActionLog;
 use App\Models\Lead;
 use App\Support\WorkspaceDay;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -125,25 +124,78 @@ class CommandCenterTest extends TestCase
         $this->assertCount(5, $this->command()->json('data.recommended'));
     }
 
-    public function test_failed_automation_runs_count_only_for_the_last_week(): void
+    public function test_failed_automation_steps_count_only_for_the_last_week(): void
     {
         $lead = $this->lead();
 
         $this->asTenant($this->t['tenant'], function () use ($lead) {
-            $rule = AutomationRule::create([
-                'name' => 'قاعدة', 'trigger' => 'lead.created', 'conditions' => [], 'actions' => [], 'is_enabled' => true,
-            ]);
-
-            $recent = AutomationRun::create(['lead_id' => $lead->id, 'automation_rule_id' => $rule->id,
-                'trigger' => 'lead.created', 'outcome' => 'failed']);
-            $old = AutomationRun::create(['lead_id' => $lead->id, 'automation_rule_id' => $rule->id,
-                'trigger' => 'lead.created', 'outcome' => 'failed']);
+            AutomationActionLog::create(['lead_id' => $lead->id, 'action_type' => 'send_message', 'mode' => 'auto', 'result' => 'failed', 'happened_at' => now()]);
+            $old = AutomationActionLog::create(['lead_id' => $lead->id, 'action_type' => 'send_message', 'mode' => 'auto', 'result' => 'failed', 'happened_at' => now()->subDays(20)]);
             $old->forceFill(['created_at' => now()->subDays(20)])->saveQuietly();
         });
 
         $row = collect($this->command()->json('data.attention'))->firstWhere('key', 'automation_failures');
 
         $this->assertSame(1, $row['count']);
+    }
+
+    /**
+     * The card's number is the length of the list its link opens: the three rows that count things other than leads
+     * are counted by the very query their page lists, and the link carries the same filters.
+     */
+    public function test_the_automation_and_visit_cards_equal_the_lists_they_open(): void
+    {
+        $lead = $this->lead(['status' => 'contacted', 'first_contact_at' => now()]);
+
+        $this->asTenant($this->t['tenant'], function () use ($lead) {
+            foreach (['failed', 'failed'] as $result) {
+                AutomationActionLog::create(['lead_id' => $lead->id, 'action_type' => 'send_message', 'mode' => 'auto', 'result' => $result, 'happened_at' => now()]);
+            }
+            // A recommendation nobody answered, one already answered, and one from last month.
+            AutomationActionLog::create(['lead_id' => $lead->id, 'action_type' => 'send_message', 'mode' => 'recommend', 'result' => 'needs_human', 'action' => ['type' => 'send_message'], 'happened_at' => now()]);
+            AutomationActionLog::create(['lead_id' => $lead->id, 'action_type' => 'send_message', 'mode' => 'recommend', 'result' => 'needs_human', 'action' => ['type' => 'send_message'], 'decided_at' => now(), 'happened_at' => now()]);
+            $old = AutomationActionLog::create(['lead_id' => $lead->id, 'action_type' => 'send_message', 'mode' => 'recommend', 'result' => 'needs_human', 'action' => ['type' => 'send_message'], 'happened_at' => now()->subDays(30)]);
+            $old->forceFill(['created_at' => now()->subDays(30)])->saveQuietly();
+
+            // Done with no outcome, and booked with the time passed: both need a result. A future one does not.
+            Appointment::create(['lead_id' => $lead->id, 'assigned_to' => $this->t['admin']->id, 'scheduled_at' => now()->subDay(), 'status' => 'completed']);
+            Appointment::create(['lead_id' => $lead->id, 'assigned_to' => $this->t['admin']->id, 'scheduled_at' => now()->subHours(3), 'status' => 'confirmed']);
+            Appointment::create(['lead_id' => $lead->id, 'assigned_to' => $this->t['admin']->id, 'scheduled_at' => now()->addDay(), 'status' => 'confirmed']);
+        });
+
+        $rows = collect($this->command()->json('data.attention'))->keyBy('key');
+
+        foreach (['automation_failures', 'automation_decisions'] as $key) {
+            parse_str((string) parse_url($rows[$key]['href'], PHP_URL_QUERY), $query);
+            unset($query['tab']);
+            $list = $this->actingAs($this->t['admin'])->getJson('/api/v1/automation/history?'.http_build_query($query))->assertOk();
+            $this->assertSame($rows[$key]['count'], $list->json('data.meta.total'), $key);
+        }
+        $this->assertSame(2, $rows['automation_failures']['count']);
+        $this->assertSame(1, $rows['automation_decisions']['count']);
+
+        parse_str((string) parse_url($rows['appointments_awaiting_outcome']['href'], PHP_URL_QUERY), $query);
+        $visits = $this->actingAs($this->t['admin'])->getJson('/api/v1/appointments?'.http_build_query($query))->assertOk();
+        $this->assertSame($rows['appointments_awaiting_outcome']['count'], $visits->json('meta.total'));
+        $this->assertSame(2, $rows['appointments_awaiting_outcome']['count']);
+
+        $summary = $this->actingAs($this->t['admin'])->getJson('/api/v1/appointments/summary')->assertOk();
+        $this->assertSame(2, $summary->json('data.buckets.needs_result'));
+    }
+
+    public function test_another_workspaces_steps_and_visits_never_reach_these_cards(): void
+    {
+        $other = $this->provisionTenant('Elsewhere Two');
+        $this->asTenant($other['tenant'], function () use ($other) {
+            $lead = Lead::create(['full_name' => 'غريب', 'phone_normalized' => '+966500000077', 'status' => 'contacted', 'assigned_to' => $other['admin']->id]);
+            AutomationActionLog::create(['lead_id' => $lead->id, 'action_type' => 'send_message', 'mode' => 'auto', 'result' => 'failed', 'happened_at' => now()]);
+            Appointment::create(['lead_id' => $lead->id, 'assigned_to' => $other['admin']->id, 'scheduled_at' => now()->subDay(), 'status' => 'confirmed']);
+        });
+
+        $keys = $this->keys($this->command());
+
+        $this->assertNotContains('automation_failures', $keys);
+        $this->assertNotContains('appointments_awaiting_outcome', $keys);
     }
 
     public function test_todays_appointments_are_listed_in_order(): void
@@ -222,5 +274,34 @@ class CommandCenterTest extends TestCase
         $this->assertSame(1, $plain['open_leads']);
         $this->assertSame($plain['open_leads'], $filtered['open_leads']);
         $this->assertSame($plain['attention'], $filtered['attention']);
+    }
+
+    public function test_the_customer_who_has_waited_longest_is_recommended_even_in_a_crowded_workspace(): void
+    {
+        // Forty-five customers who sort ahead of him in SQL (a follow-up date, a better score) and one who has
+        // waited the longest with neither. The old forty-row window never reached him.
+        foreach (range(1, 45) as $i) {
+            $this->lead(['score' => 90, 'next_follow_up_at' => now()->subMinutes(10 + $i)], 120);
+        }
+        $oldest = $this->lead(['full_name' => 'الأطول انتظارًا', 'score' => 1, 'next_follow_up_at' => null], 60 * 24 * 9);
+
+        $names = collect($this->command()->assertOk()->json('data.recommended'))->pluck('name');
+
+        $this->assertSame('الأطول انتظارًا', $names->first(), $oldest->uuid);
+    }
+
+    public function test_the_recommendation_never_reaches_into_another_workspace(): void
+    {
+        $other = $this->provisionTenant('Other Co');
+        $this->asTenant($other['tenant'], function () use ($other) {
+            $lead = Lead::create(['full_name' => 'عميل غريب', 'phone_normalized' => '+9665009'.self::uniqueDigits(4), 'status' => 'new', 'assigned_to' => $other['admin']->id]);
+            $lead->forceFill(['created_at' => now()->subDays(30)])->saveQuietly();
+        });
+        $this->lead(['full_name' => 'عميلنا'], 90);
+
+        $names = collect($this->command()->assertOk()->json('data.recommended'))->pluck('name');
+
+        $this->assertTrue($names->contains('عميلنا'));
+        $this->assertFalse($names->contains('عميل غريب'));
     }
 }

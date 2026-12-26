@@ -1,0 +1,38 @@
+# Product audit, M4: Marketing Intelligence (section 5)
+
+Read from the code on `origin/develop` at 175291df, 26 Dec 2026. "Real" means UI to server to data, not a display. Nothing here was run against Nasl or Rawaq.
+
+| Capability | State | Where | Gap and next step |
+|---|---|---|---|
+| Lead sources, campaigns, ads, content as one chain | Partial | `ProjectLeadSources` (sources), `/campaigns`, `/creatives`, project files | Four screens, no single path from a source to its campaigns to its ads. Needs a drill from a source row to the campaigns and creatives of that platform. Not started |
+| Journey from source to conversion | Real | `LeadFunnel`, `SourceAttribution`, `/reports` marketing-sales | One funnel rule everywhere (`LeadFunnel::counts`) |
+| One UTM, campaign id and platform vocabulary | Partial | `PlatformCapabilities::sourceOf` (aliases), `LeadOrigins`, tracking | Tracking and home merge aliases (snap, snapchat; facebook, instagram into meta). `SourceAttribution` (reports, digest) still groups the raw `leads.platform`, so snap and snapchat read as two rows there. Next: group through `sourceOf` and keep the name leads use most, as home does |
+| "Unknown" source | Partial | `SourceAttribution`: no platform becomes `unknown` | Honest, but it hides the reason (no UTM, no click id, a bare form). `LeadOrigins` already names five classes; the report row should link to them |
+| Quality per source / campaign / content | Partial | `CampaignQuality` (campaign), `SourceAttribution` (source) | Per content item (creative, page) is not computed from leads. Not started |
+| Cost per qualified, opportunity and sale | Real, gated | `CampaignMetrics` | A dash when no spend is synced (`spend` null), never zero. Cost per opportunity needs an opportunity stage definition: not done |
+| Marketing against sales | Partial | `marketing_sales` report section | Side by side by platform; no rep-level view of the same sources |
+| Sources that bring unqualified leads | **Done in this PR** | `SourceQualityList` | Flag is against the workspace's own qualified rate, needs 10 or more leads |
+| Why campaign leads were lost | **Done in this PR** | `SourceAttribution` rows carry `lost` and the top three `lost_reasons` | Per campaign (not per source) still missing: needs the same grouped query over `campaign_ref_id` |
+| Platform numbers apart from confirmed ones | Real | `ConversionHealth`, `confirmed` blocks, store figures apart | Verified by reading, not by a journey test |
+| Send confirmed conversions to platforms | Real, awaiting credentials | `ConversionExport`, `/tracking` | `AWAITING_CREDENTIALS` per platform |
+| Cards where a list serves the decision | Partial | Projects, sources, files, derived campaigns are rows (#734, #744, #746, #728) | Creatives stay cover cards by decision |
+
+Order of value: (1) group `SourceAttribution` through `sourceOf` so every surface counts one source once; (2) lost reasons per campaign; (3) quality per content item; (4) the source to campaign to ad drill. Only the two lines marked "Done in this PR" are built here.
+
+## Status after the M4 batch (#771, #776, #779, #782)
+
+Built, `IMPLEMENTED_NOT_VERIFIED` (not seen on production): one source per platform family everywhere, loss reasons per source and per campaign, quality per content item on the one `qualified` rule, the source to campaign to ad drill with an exact lead list (`values`), cost per opportunity on `LeadFunnel::stages()['opportunity']`, and advice for a campaign, a source and an ad on the shared recommended-action contract with a before and since measure per campaign.
+
+## Known gaps
+
+| Gap | Where | Test that must exist when it is fixed |
+|---|---|---|
+| `/creatives` lists the ads of campaigns outside a project-limited person's projects, with zero numbers, because `Ad` has no project scope (leads are scoped, so no lead figure leaks, and advice needs 10 leads inside the scope) | `CreativePerformance::rows`, `Ad` model | `CreativesProjectScopeTest::test_a_project_limited_person_does_not_see_ads_of_other_projects` (names and counts), with the isolation case for a second workspace |
+| Before and since is measured for a campaign only; a source or an ad shows the contract's own workspace-wide count | `CampaignAdvice::impact` | `CampaignAdviceTest`: a per-source and per-ad impact case, tenant isolation included |
+| The browser journey stops at the report share; propose and approve in the browser are not driven | `frontend/e2e/specs/marketing-journey.spec.ts` | the same spec, with a base rate set for the fixture workspace |
+| The attributed chain and cost per opportunity are not yet on a lead's workspace | `LeadWorkspaceController` (M5) | a lead workspace test that names the campaign, the ad and a null cost without spend |
+
+
+## Impact per source, campaign and ad (measured by the server)
+
+Each advice row carries `scope` (`source`: platform family, `campaign`: the campaign's external id, `ad`: the ad's external id) and the proposal posts it as `scope_kind`/`scope_ref` to `/recommended-actions`. The baseline at approval and the count at measuring are the server's own `LeadCounters` count over that scope's leads (a source counts every spelling of its family, snap and snapchat together). The earlier per-campaign before/since calculation in `CampaignAdvice` was removed. An item with no external id has no scope and cannot be proposed. Proof: `CampaignAdviceTest` (another workspace's leads on the same campaign reference are not counted) and `test_a_source_action_counts_every_spelling_of_the_source_and_nothing_of_another_workspace`. Status: IMPLEMENTED_NOT_VERIFIED.

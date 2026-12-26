@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next'
 import { ProjectLiveReports } from '@/components/projects/ProjectLiveReports'
 import { ApiError, apiGet } from '@/lib/api'
 import { can, useAuth } from '@/stores/auth'
+import { sees } from '@/lib/permissions'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { useDevelopmentFeed } from '@/hooks/useLiveFeed'
@@ -75,7 +76,8 @@ export function ProjectDetailPage() {
   }
   // The built-in rep role is not on the matrix: the server lets a rep read the questions of a project (never write them).
   const rep = user?.role === 'sales' && !user.access_role
-  const tabs = TABS.filter((key) => !needs[key] || can.has(user, needs[key] as string) || (key === 'questions' && rep))
+  // A company without units (a general business) has no units tab.
+  const tabs = TABS.filter((key) => (key !== 'units' || sees(user, 'field.property_type')) && (!needs[key] || can.has(user, needs[key] as string) || (key === 'questions' && rep)))
   const [tab, setTab] = useState<ProjectTab>(linked && (tabs as readonly string[]).includes(linked) ? linked : 'overview')
 
   const { data: project, dataUpdatedAt } = useQuery({

@@ -4,7 +4,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CalendarCheck, CalendarClock, Check, Phone, UserX, X, CalendarPlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { apiDownload } from '@/lib/api'
-import { Badge, BoardCard, Button, Input, Modal } from '@/components/ui'
+import { Badge, Button, Input, Modal } from '@/components/ui'
+import { CompactRow } from '@/components/ui/CompactRow'
+import { RowShell } from '@/components/visits/RowShell'
 import type { Tone } from '@/components/visual/tones'
 import { moveVisit, recordVisitOutcome, visitConflictsOf, VISIT_OUTCOMES, type Visit, type VisitConflict, type VisitOutcome, type VisitStatus } from '@/features/visits'
 import { VisitConflictNotice } from '@/components/visits/VisitConflictNotice'
@@ -66,27 +68,24 @@ export function VisitCard({ visit }: { visit: Visit }) {
         : pastUnclosed ? t('visits.now.doPast')
           : visit.outcome ? t(`visits.outcome.${visit.outcome}`) : t('visits.now.ready')
 
+  const subtitle = [when ?? t('visits.noTime', { when: formatLastSeen(visit.requested_at, i18n.language) }), visit.location, visit.project?.name, visit.property?.title].filter(Boolean).join(' · ')
+
   return (
-    <BoardCard
-      as="li"
-      testId={`visit-${visit.id}`}
-      attrs={{ 'data-status': visit.status }}
-      tone={tone}
-      icon={CalendarClock}
-      title={visit.lead?.full_name ?? '—'}
-      subtitle={[visit.project?.name, visit.property?.title].filter(Boolean).join(' · ') || t('visits.noUnit')}
-      onOpen={visit.lead ? () => navigate(`/leads/${visit.lead?.id}`) : undefined}
-      openTestId="visit-lead"
-      badge={(
-        <span className="flex flex-wrap items-center gap-1.5">
-          <Badge tone={TONE[visit.status]} testId="visit-status">{t(`visits.status.${visit.status}`)}</Badge>
-          {visit.rescheduled_count > 0 && <Badge tone="neutral">{t('visits.rescheduled', { count: visit.rescheduled_count })}</Badge>}
-          {visit.outcome && <Badge tone="success" testId="visit-outcome">{t(`visits.outcome.${visit.outcome}`)}</Badge>}
-        </span>
-      )}
-      what={<span data-testid="visit-when">{when ?? t('visits.noTime', { when: formatLastSeen(visit.requested_at, i18n.language) })}{visit.location ? ` · ${visit.location}` : ''}</span>}
-      decision={decision}
-      foot={(
+    <RowShell testId={`visit-${visit.id}`} status={visit.status} tone={tone} row={(
+      <CompactRow
+        className="flex-wrap [&>:first-child]:min-w-40 [&>span:last-child]:min-w-0 [&>span:last-child]:max-w-full [&>span:last-child]:shrink"
+        titleTestId="visit-lead"
+          title={visit.lead?.full_name ?? '—'}
+        subtitle={subtitle || t('visits.noUnit')}
+        tone={tone}
+        icon={CalendarClock}
+        mark={decision}
+        onOpen={visit.lead ? () => navigate(`/leads/${visit.lead?.id}`) : undefined}
+        action={(
+          <span className="flex flex-wrap items-center justify-end gap-1">
+            <span data-testid="visit-when" className="sr-only">{when ?? t('visits.noTime', { when: formatLastSeen(visit.requested_at, i18n.language) })}</span>
+            <Badge tone={TONE[visit.status]} testId="visit-status">{t(`visits.status.${visit.status}`)}</Badge>
+            {visit.outcome && <Badge tone="success" testId="visit-outcome">{t(`visits.outcome.${visit.outcome}`)}</Badge>}
         <>
         {can('confirmed') && (
           <Button size="sm" icon={<CalendarCheck className="size-3.5" aria-hidden />} onClick={() => setTiming('confirmed')} data-testid="visit-confirm">{t('visits.confirm')}</Button>
@@ -118,8 +117,10 @@ export function VisitCard({ visit }: { visit: Visit }) {
           <a href={telLink(visit.lead.phone) ?? '#'} className="t-small inline-flex items-center gap-1 px-2 py-1 hover:underline" dir="ltr"><Phone className="size-3.5" aria-hidden />{visit.lead.phone}</a>
         )}
         </>
-      )}
-    >
+          </span>
+        )}
+      />
+      )}>
       <Modal
         open={timing !== null}
         onClose={() => setTiming(null)}
@@ -143,6 +144,6 @@ export function VisitCard({ visit }: { visit: Visit }) {
           ))}
         </div>
       </Modal>
-    </BoardCard>
+    </RowShell>
   )
 }

@@ -69,8 +69,15 @@ class AdOAuthController extends Controller
         // TikTok calls the code `auth_code`.
         $code = $request->string('auth_code')->toString() ?: $request->string('code')->toString();
 
-        if (filled($request->string('error')->toString()) || $code === '') {
-            return $this->back($platform, 'declined');
+        // The person pressing "cancel" is not the platform refusing the app: the two are told apart, and so is a return with no code at all.
+        $error = $request->string('error')->toString();
+
+        if (filled($error)) {
+            return $this->back($platform, in_array($error, ['access_denied', 'user_denied', 'user_cancelled_authorize'], true) ? 'declined' : 'refused');
+        }
+
+        if ($code === '') {
+            return $this->back($platform, 'no_code');
         }
 
         $tenant = Tenant::query()->whereKey($state['tenant'])->where('is_active', true)->first();

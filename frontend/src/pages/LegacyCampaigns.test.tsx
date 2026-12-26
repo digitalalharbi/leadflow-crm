@@ -71,7 +71,7 @@ describe('legacy campaigns and creatives', () => {
     useAuth.setState({ user: { id: 'u', role: 'admin', permissions: ['campaigns.view'] } as unknown as User })
     render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><CreativesPage /></MemoryRouter></QueryClientProvider>)
     const card = within(screen.getByTestId('creative-grid')).getByTestId('creative-card')
-    expect(screen.getByTestId('creative-verdict').textContent).toContain('—')
+    expect(card.getAttribute('data-tone')).toBe('none')
     expect(within(card).queryByTestId('creative-fatigue')).toBeNull()
     expect(card.textContent).not.toContain('987654321')
     expect(within(card).getAllByText('—').length).toBeGreaterThan(0)

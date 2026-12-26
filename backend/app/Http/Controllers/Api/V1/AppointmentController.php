@@ -45,7 +45,7 @@ class AppointmentController extends Controller
             ->when($request->input('bucket') === 'awaiting_outcome', fn ($q) => $q->awaitingOutcome())
             ->when($request->input('bucket') === 'requested', fn ($q) => $q->requested())
             // Done, and nobody has said what came of it.
-            ->when($request->input('bucket') === 'needs_result', fn ($q) => $q->where(fn ($w) => $w->where('status', Appointment::COMPLETED)->whereNull('outcome')))
+            ->when($request->input('bucket') === 'needs_result', fn ($q) => $q->needsResult())
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->input('status')))
             // A calendar window: the visits with a time between two days, optionally one person's.
             ->when($request->filled('from'), fn ($q) => $q->where('scheduled_at', '>=', Carbon::parse($request->input('from'))->startOfDay()))
@@ -81,7 +81,7 @@ class AppointmentController extends Controller
         $buckets = [
             'requested' => $base()->requested()->count(),
             'upcoming' => $base()->upcoming()->count(),
-            'needs_result' => $base()->where('status', Appointment::COMPLETED)->whereNull('outcome')->count(),
+            'needs_result' => $base()->needsResult()->count(),
             'no_show' => $base()->where('status', Appointment::NO_SHOW)->count(),
         ];
 

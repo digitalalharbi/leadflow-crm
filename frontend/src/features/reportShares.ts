@@ -233,7 +233,7 @@ export interface ChainRow extends ChainFigures {
 }
 export type QualityLevel = 'source' | 'platform' | 'campaign' | 'ad_set' | 'ad' | 'creative'
 export type MarketingGroup = 'platform' | 'project' | 'company'
-export interface SourceRow { source: string; leads: number; qualified: number; interested: number; visit: number; reservation: number; won: number; revenue?: number }
+export interface SourceRow { source: string; family?: string; values?: string[]; leads: number; qualified: number; interested: number; visit: number; reservation: number; won: number; revenue?: number; lost?: number; lost_reasons?: { key: string; label: string | null; count: number }[] }
 export type KpiKey = 'leads' | 'interested' | 'visits' | 'reservations' | 'won' | 'spend' | 'cpl' | 'cac' | 'roas' | 'revenue'
 
 /** What a shared link shows. Only the sections that are on are present, in the order the owner chose. */
@@ -274,7 +274,7 @@ export interface SharedReportData {
   }
   /** The period before, day by day, when the report compares. */
   previous_trend?: { date: string; leads: number; interested: number; visits: number; reservations: number; won: number; spend?: number; revenue?: number }[]
-  funnel?: { key: 'leads' | 'qualified' | 'interested' | 'visits' | 'reservations' | 'won'; count: number; rate: number | null; lost: number | null; cost?: number | null }[]
+  funnel?: { key: 'leads' | 'qualified' | 'interested' | 'visits' | 'reservations' | 'won'; count: number; rate: number | null; lost: number | null; cost?: number | null; definition?: string; href?: string }[]
   trend?: { date: string; leads: number; interested: number; visits: number; reservations: number; won: number; spend?: number; revenue?: number }[]
   platforms?: { key: string; leads: number; qualified?: number; interested?: number; visits?: number; reservations?: number; won?: number; spend?: number; revenue?: number }[]
   campaigns?: { name: string; platform: string; leads: number; qualified: number; interested: number; visits: number; reservations: number; won: number; spend?: number | null; cpl?: number | null; cac?: number | null; roas?: number | null; revenue?: number }[]

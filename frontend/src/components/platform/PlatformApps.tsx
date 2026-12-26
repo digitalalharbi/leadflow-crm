@@ -4,11 +4,11 @@ import { useTranslation } from 'react-i18next'
 import {
   AppWindow, BadgeCheck, Sparkles, CalendarClock, Check, Copy, FlaskConical, Gauge, History, KeyRound, Link2, ListChecks, Mail, PlugZap, ShieldCheck, ShieldQuestion, TriangleAlert, Undo2, Users, type LucideIcon,
 } from 'lucide-react'
-import { Badge, Button, Card, CardBody, Drawer, ErrorState, Input, SkeletonCards } from '@/components/ui'
+import { Badge, Button, Card, CardBody, CompactList, CompactRow, Drawer, ErrorState, Input, SkeletonCards } from '@/components/ui'
 import { Hint } from '@/components/boards/Hint'
 import { OptionChips } from '@/components/boards/FilterChips'
-import { StateFlowCard, StateRibbon } from '@/components/status'
-import { fromApp, fromProvider, type ConnState } from '@/features/connState'
+import { StateRibbon } from '@/components/status'
+import { CONN_VISUAL_TONE, fromApp, fromProvider, type ConnState } from '@/features/connState'
 import { CapabilityChips } from '@/components/integrations/CapabilityChips'
 import { ProviderMark } from '@/components/integrations/ProviderMark'
 import { apiGet, apiPatch, apiPost } from '@/lib/api'
@@ -97,12 +97,12 @@ export function PlatformApps() {
     <div className="space-y-3" data-testid="platform-apps">
       <StateRibbon states={[...data.map(appState), ...services.map(serviceState)]} value={stateFilter} onChange={setStateFilter} testId="apps-ribbon" />
 
-      <ul className="grid min-w-0 gap-2 md:grid-cols-2 xl:grid-cols-3" data-testid="app-picker">
+      <CompactList testId="app-picker">
         {data.filter((app) => !stateFilter || appState(app) === stateFilter).map((app) => (
           <AppCard key={app.provider} app={app} onOpen={() => choose(app.provider)} locale={dateLocale} />
         ))}
         {services.filter((x) => !stateFilter || serviceState(x) === stateFilter).map((x) => <ServiceCard key={x.service} service={x} onOpen={() => choose(x.service)} />)}
-      </ul>
+      </CompactList>
 
       <Drawer
         open={Boolean(service || current)}
@@ -144,25 +144,18 @@ function AppCard({ app, onOpen, locale }: { app: ProviderApp; onOpen: () => void
       : trouble > 0 ? t('platformAdmin.svc.adsTrouble', { count: trouble }) : undefined
 
   return (
-    <StateFlowCard
-      state={state}
+    <CompactRow
       testId={`app-card-${app.provider}`}
-      mark={<ProviderMark provider={app.mark} />}
+      tone={CONN_VISUAL_TONE[state]}
+      mark={need ?? t(`connState.${state}`, { defaultValue: state })}
       title={t(`platformAdmin.apps.names.${app.provider}`)}
+      subtitle={[app.last_check ? t(`platformAdmin.settings.check.${app.last_check.code}`) : t('platformAdmin.svc.noCheck'), need, app.last_check ? formatRelative(app.last_check.at, locale) : null].filter(Boolean).join(' · ')}
+      figure={`${app.workspaces.connected}/${app.workspaces.total}`}
       onOpen={onOpen}
-      happened={{
-        icon: Users,
-        text: app.last_check ? t(`platformAdmin.settings.check.${app.last_check.code}`) : t('platformAdmin.svc.noCheck'),
-        value: `${app.workspaces.connected}/${app.workspaces.total}`,
-      }}
-      required={need ? { text: need } : undefined}
-      foot={
-        <>
-          <Button size="sm" variant={state === 'connected' ? 'outline' : 'primary'} onClick={onOpen} data-testid={`app-tile-${app.provider}`}>{t('platformAdmin.apps.open')}</Button>
-          {app.last_check && <span className="ms-auto text-[0.75rem] text-[var(--color-ink-muted)]">{formatRelative(app.last_check.at, locale)}</span>}
-        </>
-      }
-    />
+      action={<Button size="sm" variant={state === 'connected' ? 'outline' : 'primary'} onClick={onOpen} data-testid={`app-tile-${app.provider}`}>{t('platformAdmin.apps.open')}</Button>}
+    >
+      <ProviderMark provider={app.mark} />
+    </CompactRow>
   )
 }
 
@@ -171,15 +164,15 @@ function ServiceCard({ service, onOpen }: { service: PlatformService; onOpen: ()
   const state = serviceState(service)
 
   return (
-    <StateFlowCard
-      state={state}
+    <CompactRow
       testId={`app-card-${service.service}`}
-      mark={<span className="grid size-9 place-items-center rounded-full bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]">{service.service === 'ai' ? <Sparkles className="size-4" aria-hidden /> : <Mail className="size-4" aria-hidden />}</span>}
+      tone={CONN_VISUAL_TONE[state]}
+      mark={t(`connState.${state}`, { defaultValue: state })}
+      icon={service.service === 'ai' ? Sparkles : Mail}
       title={t(`platformAdmin.apps.services.${service.service}`)}
+      subtitle={[service.usage ? t('platformAdmin.svc.aiWhat', { calls: service.usage.calls, workspaces: service.usage.workspaces }) : t('platformAdmin.svc.mailWhat'), service.missing.length > 0 ? t('platformAdmin.svc.missingKeys', { count: service.missing.length }) : null].filter(Boolean).join(' · ')}
       onOpen={onOpen}
-      happened={{ text: service.usage ? t('platformAdmin.svc.aiWhat', { calls: service.usage.calls, workspaces: service.usage.workspaces }) : t('platformAdmin.svc.mailWhat') }}
-      required={service.missing.length > 0 ? { text: t('platformAdmin.svc.missingKeys', { count: service.missing.length }) } : undefined}
-      foot={<Button size="sm" variant={state === 'connected' ? 'outline' : 'primary'} onClick={onOpen} data-testid={`app-tile-${service.service}`}>{t('platformAdmin.apps.open')}</Button>}
+      action={<Button size="sm" variant={state === 'connected' ? 'outline' : 'primary'} onClick={onOpen} data-testid={`app-tile-${service.service}`}>{t('platformAdmin.apps.open')}</Button>}
     />
   )
 }

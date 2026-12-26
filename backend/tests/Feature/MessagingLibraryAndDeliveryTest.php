@@ -238,6 +238,48 @@ class MessagingLibraryAndDeliveryTest extends TestCase
         $this->assertSame(['total' => 1, 'sent' => 1, 'replied' => 1, 'failed' => 0], array_intersect_key($row, array_flip(['total', 'sent', 'replied', 'failed'])));
     }
 
+    public function test_replies_are_a_dash_with_a_reason_where_nothing_could_carry_one_back_and_a_real_zero_where_it_could(): void
+    {
+        $lead = $this->lead($this->a);
+        $this->message($this->a, $lead, ['channel' => 'email', 'provider' => 'smtp', 'message_type' => 'email', 'sent_at' => now()->subHour()]);
+
+        $email = fn () => $this->actingAs($this->a['admin'])->getJson('/api/v1/messaging/delivery?channel=email')->assertOk()->json('data.channels.email');
+
+        // No inbound address and no connected mailbox: "0 replied" would be a measurement gap, not a fact.
+        config(['services.email_inbound.domain' => null]);
+        $board = $email();
+        $this->assertNull($board['replied']);
+        $this->assertFalse($board['replies_measurable']);
+        $this->assertSame('no_inbound_address', $board['replies_blocker']);
+
+        // An inbound address exists: nobody answered is now a real zero.
+        config(['services.email_inbound.domain' => 'in.example.test']);
+        $board = $email();
+        $this->assertSame(0, $board['replied']);
+        $this->assertTrue($board['replies_measurable']);
+
+        // A reply that was seen is always shown, with the figure equal to the rows behind it.
+        config(['services.email_inbound.domain' => null]);
+        $this->message($this->a, $lead, ['direction' => 'inbound', 'channel' => 'email', 'provider' => 'smtp', 'message_type' => 'email', 'status' => 'received', 'sent_at' => null]);
+        $board = $email();
+        $this->assertSame(1, $board['replied']);
+        $this->assertSame(1, $this->asTenant($this->a['tenant'], fn () => LeadMessage::query()->where('channel', 'email')->where('direction', 'inbound')->count()));
+    }
+
+    public function test_another_workspaces_inbound_reply_never_makes_this_workspaces_replies_measurable(): void
+    {
+        config(['services.email_inbound.domain' => null]);
+        $leadB = $this->lead($this->b);
+        $this->message($this->b, $leadB, ['direction' => 'inbound', 'channel' => 'email', 'provider' => 'smtp', 'message_type' => 'email', 'status' => 'received', 'sent_at' => null]);
+        $leadA = $this->lead($this->a);
+        $this->message($this->a, $leadA, ['channel' => 'email', 'provider' => 'smtp', 'message_type' => 'email', 'sent_at' => now()->subHour()]);
+
+        $board = $this->actingAs($this->a['admin'])->getJson('/api/v1/messaging/delivery?channel=email')->json('data.channels.email');
+
+        $this->assertNull($board['replied']);
+        $this->assertFalse($board['replies_measurable']);
+    }
+
     public function test_a_rep_sees_the_board_of_their_own_leads_only(): void
     {
         $rep = $this->makeUser($this->a['tenant'], Role::Sales);

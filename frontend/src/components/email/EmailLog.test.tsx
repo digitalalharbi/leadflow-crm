@@ -15,7 +15,8 @@ describe('email log', () => {
   it('shows what became of each email and the status chips carry their counts; choosing one asks the server for it', async () => {
     get.mockResolvedValue({ messages: [msg('1'), msg('2', { status: 'failed', failure_reason: 'رُفض العنوان' })], counts: { pending: 0, sent: 1, read: 0, failed: 1 }, page: 1, last_page: 1 })
     mount()
-    expect(await screen.findAllByRole('listitem')).toHaveLength(2)
+    expect(await screen.findByTestId('row-1')).toBeTruthy()
+    expect(screen.getByTestId('row-2')).toBeTruthy()
     expect(screen.getByText('رُفض العنوان')).toBeTruthy()
     expect(screen.getByTestId('email-log-failed')).toHaveTextContent('1')
     await userEvent.click(screen.getByTestId('email-log-failed'))
@@ -26,8 +27,7 @@ describe('email log', () => {
     const long = 'موضوع قديم طويل جدًا '.repeat(15)
     get.mockResolvedValue({ messages: [msg('1', { subject: null, lead_name: null, to: null }), msg('2', { subject: long })], counts: undefined, page: 1, last_page: 1 })
     mount()
-    const rows = await screen.findAllByRole('listitem')
-    expect(rows[0]).toHaveTextContent('—')
+    expect(await screen.findByTestId('row-1')).toHaveTextContent('—')
     expect(screen.getByText(long.trim())).toHaveAttribute('title', long)
     // Counts that did not arrive are a dash, never a zero.
     expect(screen.getByTestId('email-log-failed')).toHaveTextContent('—')

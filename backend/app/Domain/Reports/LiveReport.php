@@ -3,12 +3,14 @@
 namespace App\Domain\Reports;
 
 use App\Domain\Analytics\DecisionMetrics;
+use App\Domain\Analytics\KpiRegistry;
 use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Campaigns\CampaignRevenue;
 use App\Domain\Campaigns\CreativePerformance;
 use App\Domain\Conversions\ConversionHealth;
 use App\Domain\Insights\Recommendations;
 use App\Domain\Leads\InterestSlaStats;
+use App\Domain\Leads\LeadCounters;
 use App\Domain\Partners\CommissionLedger;
 use App\Domain\RealEstate\RealEstateReport;
 use App\Domain\Sales\RepPerformance;
@@ -104,7 +106,7 @@ class LiveReport
 
             $out = match ($section) {
                 'kpi_volume', 'kpi_cost', 'kpi_revenue' => $this->kpis($out, $share, $section, $window, $chosen[$section] ?? null),
-                'funnel' => $out + ['funnel' => $this->narrow($this->funnel($share, $window, $money), $chosen[$section] ?? null, ['key', 'count'])],
+                'funnel' => $out + ['funnel' => $this->narrow($this->funnel($share, $window, $money, $audience), $chosen[$section] ?? null, ['key', 'count', 'definition', 'href'])],
                 'interested' => $out + ['interested' => InterestSlaStats::for($this->leads($share, $window))],
                 'qualification' => $out + ['qualification' => $this->qualification($share, $window)],
                 'visits' => $out + ['visits' => $this->visits($share, $window)],
@@ -126,7 +128,7 @@ class LiveReport
                 'sales_breakdown' => $out + ['sales_breakdown' => $this->salesBreakdown($share, $window, $money, $earnings, $chosen[$section] ?? null)],
                 'loss_reasons' => $out + ['loss_reasons' => $this->narrowLosses(SalesIntelligence::lossReasons($this->salesFilters($share, $window)->cohort()), $chosen[$section] ?? null)],
                 'sales_funnel' => $out + ['sales_funnel' => [
-                    'stages' => $this->narrow($this->funnel($share, $window, $money), $chosen[$section] ?? null, ['key', 'count']),
+                    'stages' => $this->narrow($this->funnel($share, $window, $money, $audience), $chosen[$section] ?? null, ['key', 'count', 'definition', 'href']),
                     // Why people were lost travels only when "reasons" is among the chosen figures (or nothing was chosen).
                     'losses' => ($chosen[$section] ?? null) === null || in_array('reasons', $chosen[$section], true)
                         ? SalesIntelligence::lossReasons($this->salesFilters($share, $window)->cohort())
@@ -554,13 +556,13 @@ class LiveReport
     }
 
     /** @return list<array<string,mixed>> */
-    private function funnel(ReportShare $share, array $window, bool $money): array
+    private function funnel(ReportShare $share, array $window, bool $money, string $audience = 'public'): array
     {
         $counts = LeadFunnel::full($this->leads($share, $window));
         $spend = $this->spend($share, $window['from'], $window['to']);
         $previous = null;
 
-        return collect(LeadFunnel::FULL_STEPS)->map(function (string $step) use ($counts, &$previous, $money, $spend) {
+        return collect(LeadFunnel::FULL_STEPS)->map(function (string $step) use ($counts, &$previous, $money, $spend, $audience) {
             $count = $counts[$step];
             $row = [
                 'key' => $step === 'visit' ? 'visits' : ($step === 'reservation' ? 'reservations' : $step),
@@ -568,6 +570,12 @@ class LiveReport
                 'rate' => $counts['leads'] > 0 ? round($count / $counts['leads'] * 100, 1) : null,
                 'lost' => $previous !== null && $previous > 0 ? round(($previous - $count) / $previous * 100, 1) : null,
             ] + ($money ? ['cost' => $spend !== null && $count > 0 ? round($spend / $count, 2) : null] : []);
+            // The step's definition travels in the report itself (a link has no session to read /kpis with); the list it opens
+            // only for the team, because a person with the link cannot open the workspace's leads.
+            if ($kpi = KpiRegistry::find($step)) {
+                $row['definition'] = $kpi['formula'];
+                $audience === 'team' && $row['href'] = $kpi['href'];
+            }
             $previous = $count;
 
             return $row;
@@ -739,8 +747,8 @@ class LiveReport
     private function namedCampaigns(ReportShare $share, array $window): array
     {
         $rows = $this->leads($share, $window)->whereNull('leads.campaign_ref_id')->whereNotNull('leads.campaign_name')
-            ->selectRaw("coalesce(leads.platform, '—') as platform, leads.campaign_name as name, ".LeadFunnel::aggregateSelect(['leads', 'qualified', 'interested', 'visits', 'reservations', 'won']).",
-                coalesce(sum(leads.deal_value_minor) filter (where leads.status = 'won'), 0) as revenue_minor")
+            ->selectRaw("coalesce(leads.platform, '—') as platform, leads.campaign_name as name, ".LeadFunnel::aggregateSelect(['leads', 'qualified', 'interested', 'visits', 'reservations', 'won']).',
+                '.LeadFunnel::wonRevenueSelect())
             ->groupBy(DB::raw("coalesce(leads.platform, '—')"), 'leads.campaign_name')->orderByDesc('leads')->limit(40)->toBase()->get();
 
         if ($rows->isEmpty()) {
@@ -857,7 +865,7 @@ class LiveReport
         return [
             'automated' => $automated, 'human' => $human,
             'handled_pct' => ($automated + $human) > 0 ? round($automated / ($automated + $human) * 100, 1) : null,
-            'needs_human' => Lead::query()->reorder()->whereNotNull('leads.needs_human_reason')->whereNotIn('leads.status', ['won', 'lost'])->count(),
+            'needs_human' => LeadCounters::apply(Lead::query()->reorder(), 'needs_human')->count(),
         ];
     }
 
@@ -912,7 +920,7 @@ class LiveReport
                 'failures' => $failed,
             ];
         };
-        $needsHuman = Lead::query()->reorder()->whereNotNull('leads.needs_human_reason')->whereNotIn('leads.status', ['won', 'lost'])->count();
+        $needsHuman = LeadCounters::apply(Lead::query()->reorder(), 'needs_human')->count();
 
         return [
             'figures' => $at($window['from'], $window['to']) + ['needs_human' => $needsHuman],

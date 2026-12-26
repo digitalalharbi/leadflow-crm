@@ -1,8 +1,8 @@
 {
  "production": {
-  "sha": "ae464ece81ab6b05b1e5f18312758d9ddaf4a438",
-  "run": 51798431523,
-  "at": "2026-12-25T15:41:28Z"
+  "sha": "2ef548d4a4c09ea2fa6eaeaf1cee82f00a9443d7",
+  "run": 51840651288,
+  "at": "2026-12-25T20:46:14Z"
  },
  "prs": {
   "586": {
@@ -444,20 +444,62 @@
    "state": "merged",
    "base": "develop",
    "mergeSha": "c121948b",
-   "inProduction": false
+   "inProduction": true
   },
   "699": {
    "title": "feat(my-day): الأخطر الآن من الخادم وملخص العميل ومساره",
    "state": "merged",
    "base": "develop",
    "mergeSha": "fd774dfa",
-   "inProduction": false
+   "inProduction": true
+  },
+  "700": {
+   "title": "feat(platform): owner board that decides: server-ranked priority, numbers that open their list",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "05bd15fb",
+   "inProduction": true
   },
   "703": {
    "title": "feat(radical2): audit, readiness, team, access preview as decision boards",
    "state": "merged",
    "base": "develop",
    "mergeSha": "67b0c933",
+   "inProduction": true
+  },
+  "708": {
+   "title": "feat(sales): قرارات الفريق بموافقة، إجراء مقترح، نفس الرقم، حمل الزيارات، وسيط الاستجابة",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "fd0a6d89",
+   "inProduction": true
+  },
+  "718": {
+   "title": "fix(workspace): Rawaq gaps — campaigns from leads, unified counts, honest response rate",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "06625b49",
+   "inProduction": false
+  },
+  "720": {
+   "title": "fix(analytics): one first-response clock for home, pipeline and contact coverage",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "c07d627f",
+   "inProduction": false
+  },
+  "721": {
+   "title": "feat(integrations): ملخص مركز الربط من الخادم، بلا جاهزية لما لم يُربط",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "6d32520d",
+   "inProduction": true
+  },
+  "723": {
+   "title": "feat(ui): compact design system primitives (CompactRow, StatusStrip, MetricStrip, DetailSheet, SmartTable) + density",
+   "state": "merged",
+   "base": "develop",
+   "mergeSha": "7dc87de1",
    "inProduction": false
   }
  }

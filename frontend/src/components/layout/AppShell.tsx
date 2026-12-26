@@ -59,12 +59,12 @@ function WorkspaceShell() {
      * which console it is in.
      */
     <div
-      className="app-outer min-h-dvh bg-[var(--color-outer)] p-0 sm:p-3 lg:p-5 print:bg-white print:p-0"
+      className="app-outer min-h-dvh bg-[var(--color-outer)] p-0 sm:p-2 lg:p-2 print:bg-white print:p-0"
       data-console={isSuperAdmin ? 'platform' : undefined}
     >
       <div
         data-focus={focusMode}
-        className="app-frame mx-auto flex min-h-dvh w-full max-w-[112rem] flex-col gap-4 bg-[var(--color-canvas)] p-2 pb-[calc(5.5rem+env(safe-area-inset-bottom))] data-[focus=true]:max-lg:p-0 sm:min-h-[calc(100dvh-1.5rem)] sm:rounded-[var(--radius-frame)] sm:p-3 lg:min-h-[calc(100dvh-2.5rem)] lg:p-4 lg:pb-4 print:min-h-0 print:p-0"
+        className="app-frame mx-auto flex min-h-dvh w-full max-w-none flex-col gap-2 bg-[var(--color-canvas)] p-2 pb-[calc(5.5rem+env(safe-area-inset-bottom))] data-[focus=true]:max-lg:p-0 sm:min-h-[calc(100dvh-1rem)] sm:rounded-[var(--radius-frame)] sm:p-3 lg:min-h-[calc(100dvh-1rem)] lg:p-3 lg:pb-3 print:min-h-0 print:p-0"
       >
         {/* On a phone a focused screen has its own header; the app bar would only cost it height. */}
         <div className={focusMode ? 'max-lg:hidden' : 'contents'}><Topbar /></div>
@@ -72,13 +72,13 @@ function WorkspaceShell() {
         {/* The title row: full width, above the rail and the cards. */}
         <div ref={setTitleSlot} className="empty:hidden" data-testid="page-header-slot" />
 
-        <div className="flex flex-1 items-start gap-4">
+        <div className="flex flex-1 items-start gap-3">
           <IconRail />
           <main className="min-w-0 flex-1">
             <PageHeaderSlotProvider value={titleSlot}>
               {/* A closed subscription replaces every page with the one that says why; the data stays on the server. */}
               {closed ? <SubscriptionRequired subscription={subscription} /> : (
-                <div className="space-y-4">
+                <div className="space-y-3">
                   <SupportBanner />
                   <LifecycleBanner />
                   <RenderBoundary><Outlet /></RenderBoundary>

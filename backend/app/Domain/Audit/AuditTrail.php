@@ -3,6 +3,7 @@
 namespace App\Domain\Audit;
 
 use App\Models\AuditLog;
+use App\Models\Lead;
 use App\Models\LeadActivity;
 use App\Models\User;
 use Carbon\CarbonInterface;
@@ -139,7 +140,9 @@ class AuditTrail
 
     private function filteredAudit(array $filters): Builder
     {
-        $q = $this->auditBase($filters)->when($filters['actor'] ?? null, fn ($q, $id) => $q->where('user_id', $id));
+        $q = $this->auditBase($filters)->when($filters['actor'] ?? null, fn ($q, $id) => $q->where('user_id', $id))
+            ->when($filters['action'] ?? null, fn ($q, $a) => $q->where('action', $a))
+            ->when($filters['lead'] ?? null, fn ($q, $id) => $q->where('auditable_type', (new Lead)->getMorphClass())->where('auditable_id', $id));
         $category = $filters['category'] ?? null;
         $source = $filters['source'] ?? null;
 
@@ -166,7 +169,10 @@ class AuditTrail
         $source = $filters['source'] ?? null;
         $types = array_keys(array_filter(self::ACTIVITY, fn (string $c) => $category === null || $c === $category));
 
-        $q = $this->activityBase($filters)->whereIn('type', $types)->when($filters['actor'] ?? null, fn ($q, $id) => $q->where('user_id', $id));
+        $q = $this->activityBase($filters)->whereIn('type', $types)->when($filters['actor'] ?? null, fn ($q, $id) => $q->where('user_id', $id))
+            ->when($filters['lead'] ?? null, fn ($q, $id) => $q->where('lead_id', $id))
+            // An activity's action is "lead.<type>"; any other action name matches none of them.
+            ->when($filters['action'] ?? null, fn ($q, $a) => str_starts_with($a, 'lead.') ? $q->where('type', substr($a, 5)) : $q->whereRaw('1 = 0'));
 
         if ($source === 'user') {
             $q->whereNotNull('user_id');

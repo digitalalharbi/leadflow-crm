@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Agents\AgentConversation;
 use App\Domain\Agents\AgentDirectory;
 use App\Domain\Agents\Brain\BrainFactory;
+use App\Domain\Agents\BriefingNarrator;
+use App\Domain\Agents\Briefings;
 use App\Domain\Agents\Orchestrator;
 use App\Domain\Platform\AiQuota;
 use App\Http\Controllers\Controller;
@@ -48,6 +50,48 @@ class AgentController extends Controller
                 'id' => $t->uuid, 'routine' => $t->routine, 'agent' => $t->agent, 'created_at' => $t->created_at?->toIso8601String(),
             ]),
         ]);
+    }
+
+    /** The two explainable reads: who is about to be lost, and what to do first today. Read under the caller's own visibility. */
+    public function briefing(Request $request, Briefings $briefings, BriefingNarrator $narrator, string $kind)
+    {
+        // No export right is asked for: both reads are bounded by what the caller may see (a rep: their own leads).
+        $this->refuseProjectLimited($request);
+        abort_if($request->user()->isExternal(), 403);
+
+        return ApiResponse::success(['briefing' => match ($kind) {
+            'lost-risk' => $narrator->narrate($briefings->lostRisk($request->user())),
+            'today' => $this->explainToday($narrator, $briefings->todayPriorities($request->user(), (int) $request->query('limit', 7))),
+            'conversion' => $this->explainConversion($narrator, $briefings->conversion($request->user())),
+            default => abort(404),
+        }]);
+    }
+
+    /** One customer's journey, explained from counts and days; a lead this person may not see is not found. */
+    public function journey(Request $request, Briefings $briefings, BriefingNarrator $narrator, string $uuid)
+    {
+        $this->refuseProjectLimited($request);
+        abort_if($request->user()->isExternal(), 403);
+        $brief = $briefings->journey($request->user(), $uuid) ?? abort(404);
+        $f = $brief['facts'];
+
+        return ApiResponse::success(['briefing' => $narrator->explain($brief, 'summarise where one customer stands and what to do next', $f, [['rule' => 'lead', 'count' => $f['activities'], 'list' => "/leads/{$uuid}"]], $f['activities'] + $f['messages_out'] + $f['messages_in'])]);
+    }
+
+    private function explainToday(BriefingNarrator $narrator, array $brief): array
+    {
+        $kinds = collect($brief['items'])->countBy('kind')->all();
+        $late = collect($brief['items'])->filter(fn ($i) => ($i['minutes_left'] ?? 1) < 0)->count();
+        $sources = collect($kinds)->map(fn ($n, $k) => ['rule' => $k, 'count' => $n, 'list' => '/my-day'])->values()->all();
+
+        return $narrator->explain($brief, 'explain what a rep should do first today', ['queue_total' => $brief['counts']['total'] ?? 0, 'shown_by_kind' => $kinds, 'past_first_contact_target' => $late], $sources, (int) ($brief['counts']['total'] ?? 0));
+    }
+
+    private function explainConversion(BriefingNarrator $narrator, array $brief): array
+    {
+        $sources = array_map(fn ($s) => ['rule' => $s['step'], 'count' => $s['count'], 'list' => null], $brief['steps']);
+
+        return $narrator->explain($brief, 'explain where the sales funnel loses the most leads', ['total_leads' => $brief['total'], 'steps' => $brief['steps'], 'biggest_leak' => $brief['biggest_leak']], $sources, (int) $brief['total']);
     }
 
     public function run(Request $request, Orchestrator $orchestrator, string $routine)

@@ -114,6 +114,8 @@ class TenantController extends Controller
             'currency' => ['nullable', 'string', 'size:3'],
             'timezone' => ['nullable', 'timezone'],
             'assignment_mode' => ['nullable', 'in:manual,round_robin'],
+            // What the company does. Real estate (and unset, as before) keeps units and reservations; a general business starts without them.
+            'activity' => ['nullable', 'in:real_estate,general'],
         ]);
 
         // A new company's leads get an owner from the first one; triaging by hand is a setting it can choose.

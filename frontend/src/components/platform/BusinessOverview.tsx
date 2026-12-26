@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Banknote, Gauge, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { ErrorState, SkeletonCards } from '@/components/ui'
+import { ErrorState, MetricStrip, SkeletonCards } from '@/components/ui'
 import { RankedRingBoard, type RankedRow } from '@/components/boards'
 import { StateFlowCard } from '@/components/status'
 import type { ConnState } from '@/features/connState'
@@ -73,17 +73,7 @@ export function BusinessOverview({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className="space-y-3" data-testid="business-overview">
-      <div className="flex min-w-0 flex-wrap gap-2" data-testid="biz-pills">
-        {pills.map(({ key, icon: Icon, label, value, to }) => (
-          <Link key={key} to={to} className="pressable flex min-w-36 flex-1 items-center gap-2.5 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-2.5 shadow-[var(--shadow-card)]">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--brand-soft)] text-[var(--brand)]"><Icon className="size-4" aria-hidden /></span>
-            <div className="min-w-0">
-              <p className="truncate text-[0.8125rem] text-[var(--color-ink-muted)]" title={label}>{label}</p>
-              <p className="truncate text-[1.125rem] font-bold tabular-nums" dir="ltr" title={value} data-testid={`biz-${key}`}>{value}</p>
-            </div>
-          </Link>
-        ))}
-      </div>
+      <MetricStrip testId="biz-pills" items={pills.map(({ key, label, value, to }) => ({ key, label, value, href: to }))} />
 
       <div className="grid min-w-0 gap-3 lg:grid-cols-2">
         <section className="min-w-0 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)]" data-testid="biz-states">

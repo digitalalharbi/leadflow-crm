@@ -12,12 +12,14 @@ import '@/i18n'
 import '@/fonts'
 import '@/index.css'
 import { installFullTextOnHover } from '@/lib/fullTextOnHover'
+import { applyDensity } from '@/lib/density'
 
 /*
  * Before React mounts, so the first paint is already the right theme. A flash
  * of white on the way into dark mode is the one thing people notice about it.
  */
 applyAppearance(useUi.getState().appearance)
+applyDensity(useUi.getState().density)
 
 // Installable, and honest about being offline; the service worker only in a production build.
 startPwa()

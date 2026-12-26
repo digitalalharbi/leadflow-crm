@@ -32,12 +32,15 @@ describe('variable preview helpers', () => {
 })
 
 describe('library live variable preview', () => {
-  it('re-reads every card as a variable is typed, and a real lead fills the values in one tap', async () => {
+  it('re-reads every row as a variable is typed, and a real lead fills the values in one tap', async () => {
     render(<QueryClientProvider client={new QueryClient()}><TemplateLibrary /></QueryClientProvider>)
 
     const card = await screen.findByTestId('library-welcome_wa')
     expect(card).toHaveTextContent('هلا خالد، مشروع أبراج النخيل في الرياض')
-    expect(card.querySelectorAll('mark').length).toBe(3)
+    // A row is one line; its full preview opens in a sheet.
+    await userEvent.click(card.querySelector('button') as HTMLElement)
+    expect((await screen.findByTestId('library-sheet')).querySelectorAll('mark').length).toBe(3)
+    await userEvent.keyboard('{Escape}')
 
     const name = screen.getByTestId('variable-name')
     await userEvent.clear(name)

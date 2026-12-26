@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Card, CardBody } from '@/components/ui'
 import { FunnelBoard, RankedRingBoard, type RankedMetric, type RankedRow } from '@/components/boards'
 import type { Ctx } from './ReportSections'
+import { FunnelDefinitions } from './FunnelDefinitions'
 
 const PALETTE = ['var(--brand)', 'var(--color-warning)', 'var(--color-danger)', 'var(--color-success)', 'var(--color-ink-muted)']
 
@@ -25,8 +26,8 @@ export function SalesFunnelSection({ ctx }: { ctx: Ctx }) {
 
   return (
     <Card data-testid="shared-sales-funnel"><CardBody>
-      <h2 className="t-card-title mb-3">{t('share.section.sales_funnel')}</h2>
-      <FunnelBoard testId="sales-funnel-board" stages={d.stages.map((s) => ({ key: s.key, label: t(`revenue.step.${s.key}`, { defaultValue: t(`status.${s.key}`) }), count: s.count, cost: s.cost != null ? ctx.money(s.cost) : null }))} />
+      <h2 className="t-card-title mb-3 flex items-center gap-1.5">{t('share.section.sales_funnel')}<FunnelDefinitions steps={d.stages} /></h2>
+      <FunnelBoard testId="sales-funnel-board" stages={d.stages.map((s) => ({ key: s.key, href: s.href, label: t(`revenue.step.${s.key}`, { defaultValue: t(`status.${s.key}`) }), count: s.count, cost: s.cost != null ? ctx.money(s.cost) : null }))} />
       {d.losses && (
         <div className="mt-4 border-t border-[var(--color-line)] pt-4">
           <h3 className="t-card-title mb-3">{t('reportView.intel.lossTitle')}</h3>

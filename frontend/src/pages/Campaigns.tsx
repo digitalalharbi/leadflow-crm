@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next'
 import { Gate } from '@/components/access/Gate'
 import { sees } from '@/lib/permissions'
 import { useAuth } from '@/stores/auth'
-import { Button, Card, CardBody, EmptyState, ErrorState, PageHeader, Skeleton, Tabs } from '@/components/ui'
+import { Button, CompactList, CompactRow, Card, CardBody, EmptyState, ErrorState, PageHeader, Skeleton, Tabs } from '@/components/ui'
 import { AreaTrend } from '@/components/visual'
 import { FunnelBoard } from '@/components/boards/FunnelBoard'
 import { TONE_COLOR, TONE_TINT } from '@/components/visual/tones'
@@ -23,7 +23,7 @@ import { ProposalInbox } from '@/components/campaigns/ProposalInbox'
 import { AgentsPanel } from '@/components/campaigns/AgentsPanel'
 import { ClientRulesDrawer } from '@/components/campaigns/ClientRulesDrawer'
 import {
-  campaignInsights, spendTrend, syncCampaigns, useCampaignPlatforms, useCampaigns, type CampaignsData, type Insight, type InsightKey,
+  campaignInsights, platformHealth, type PlatformState, spendTrend, syncCampaigns, useCampaignPlatforms, useCampaigns, type CampaignsData, type Insight, type InsightKey,
 } from '@/features/campaigns'
 import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
@@ -72,6 +72,7 @@ export function CampaignsPage() {
 
   const currency = data?.currency ?? 'SAR'
   const money = (value: number | null | undefined) => formatMoneyCompact(value ?? null, currency, i18n.language)
+  const health = (p: PlatformState) => platformHealth(p)
   const anyConnected = platforms.data?.platforms.some((p) => p.connected) ?? false
 
   return (
@@ -124,6 +125,15 @@ export function CampaignsPage() {
             title={p.last_error ?? undefined}
           >
             <span className={cn('size-2 rounded-full', !p.connected && 'opacity-40')} style={{ background: platformColor(p.key) }} aria-hidden />
+            {health(p) && (
+              <span
+                data-testid={`platform-health-${p.key}`}
+                data-health={health(p) ?? undefined}
+                title={t(`campaigns.health.${health(p)}`)}
+                aria-label={t(`campaigns.health.${health(p)}`)}
+                className={cn('size-2 rounded-full ring-2 ring-[var(--color-surface)]', health(p) === 'ok' ? 'bg-[var(--color-success)]' : health(p) === 'error' ? 'bg-[var(--color-danger)]' : health(p) === 'stale' ? 'bg-[var(--color-warning)]' : 'bg-[var(--color-ink-subtle)]')}
+              />
+            )}
             {t(`platforms.${p.key}`, { defaultValue: p.key })}
             <span className="text-[0.8125rem] text-[var(--color-ink-subtle)]">
               {p.connected ? t('campaigns.platformState.connected', { count: p.accounts }) : p.built ? t('campaigns.platformState.available') : t('campaigns.platformState.coming')}
@@ -152,6 +162,8 @@ export function CampaignsPage() {
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-28" />)}</div>
           <Skeleton className="h-64" />
         </div>
+      ) : data.campaigns.length === 0 && (data.derived?.length ?? 0) > 0 ? (
+        <DerivedCampaigns rows={data.derived ?? []} />
       ) : data.campaigns.length === 0 ? (
         <Card>
           <CardBody>
@@ -169,6 +181,39 @@ export function CampaignsPage() {
 
       <ClientRulesDrawer open={rulesOpen} onClose={() => setRulesOpen(false)} currency={currency} />
     </>
+  )
+}
+
+/**
+ * Campaigns named by the leads themselves, for a workspace with no synced ad account. The name is the lead's own data;
+ * there is no spend, so there is no cost and no return, and the card says why in one line.
+ */
+function DerivedCampaigns({ rows }: { rows: NonNullable<CampaignsData['derived']> }) {
+  const { t, i18n } = useTranslation()
+
+  return (
+    <Card>
+      <CardBody>
+        <p className="t-caption mb-3" data-testid="derived-note">{t('campaigns.derivedNote')}</p>
+        <CompactList testId="derived-campaigns" label={t('campaigns.derivedNote')}>
+          {rows.map((c) => {
+            const rate = c.leads > 0 ? Math.round((c.qualified / c.leads) * 100) : null
+
+            return (
+              <CompactRow
+                key={`${c.platform}:${c.name}`}
+                testId="derived-campaign"
+                tone={c.qualified > 0 ? 'good' : 'neutral'}
+                mark={c.qualified > 0 ? t('campaigns.qualified') : t('campaigns.leads')}
+                title={c.name}
+                subtitle={`${t(`platforms.${c.platform}`, { defaultValue: c.platform })} · ${t('campaigns.qualified')} ${formatNumber(c.qualified, i18n.language)}${rate === null ? '' : ` · ${rate}%`}`}
+                figure={formatNumber(c.leads, i18n.language)}
+              />
+            )
+          })}
+        </CompactList>
+      </CardBody>
+    </Card>
   )
 }
 

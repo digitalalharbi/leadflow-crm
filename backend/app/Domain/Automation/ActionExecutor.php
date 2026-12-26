@@ -7,6 +7,7 @@ use App\Domain\Files\FileDelivery;
 use App\Domain\Files\FileForTheLead;
 use App\Domain\Files\ShareFile;
 use App\Domain\Leads\LeadTags;
+use App\Domain\Messaging\ChannelHealth;
 use App\Enums\ActivityType;
 use App\Enums\LeadStatus;
 use App\Enums\LeadTemperature;
@@ -143,6 +144,13 @@ class ActionExecutor
         // (The local and test sandbox sends through the mock, so it is never "unconnected".)
         if ($channel === 'whatsapp' && ! app()->environment('local', 'testing') && ! app(WhatsappManager::class)->canSend(app(WhatsappManager::class)->integration())) {
             return app(Recovery::class)->channelNotConnected($lead, 'whatsapp');
+        }
+
+        // Connected on paper, but the last real sends were refused for a set-up reason and none has gone through since:
+        // nothing is started (one probe goes after the wait). The sandbox mock never counts, so tests are untouched.
+        $health = app(ChannelHealth::class)->stops($channel);
+        if ($health !== null) {
+            return app(Recovery::class)->channelDown($lead, $channel, $health);
         }
 
         $template = null;
@@ -572,7 +580,8 @@ class ActionExecutor
         }
 
         try {
-            $message = $this->email->sendSaved($lead, $template);
+            $step = $action['idempotency_key'] ?? null;
+            $message = $this->email->sendSaved($lead, $template, idempotencyKey: $step === null ? null : 'em:'.hash('sha256', implode(':', [$step, $lead->id, $template->id])));
         } catch (RuntimeException $e) {
             return ['ok' => false, 'description' => 'لم يُرسل البريد: '.$e->getMessage()];
         }
@@ -614,7 +623,7 @@ class ActionExecutor
         }
 
         try {
-            $result = $this->delivery->deliver($lead, $channel, null, $kind, null, 'automation');
+            $result = $this->delivery->deliver($lead, $channel, null, $kind, null, 'automation', ($step = $action['idempotency_key'] ?? null) === null ? null : 'file:'.hash('sha256', implode(':', [$step, $lead->id, $channel, (string) $kind])));
         } catch (RuntimeException $e) {
             // The share stands (see FileDelivery). When there was nothing to
             // choose the message is a key, not a sentence.

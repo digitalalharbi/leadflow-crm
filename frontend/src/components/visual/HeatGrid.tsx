@@ -24,10 +24,10 @@ export function HeatGrid({
     <div
       data-testid={testId}
       className={cn('grid items-center gap-1', className)}
-      style={{ gridTemplateColumns: `minmax(6rem, 1.4fr) repeat(${columns.length}, minmax(3rem, 1fr))` }}
+      style={{ gridTemplateColumns: `minmax(4.5rem, 1.4fr) repeat(${columns.length}, minmax(0, 1fr))` }}
     >
       <span />
-      {columns.map((column) => <span key={column} className="t-caption text-center">{column}</span>)}
+      {columns.map((column) => <span key={column} className="t-caption min-w-0 truncate text-center" title={column}>{column}</span>)}
 
       {rows.map((row) => (
         <HeatRow key={row.key} row={row} />

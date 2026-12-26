@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Activity, Clock3, Hourglass, Medal, Percent, Sparkles, Target, Timer, Users, UserCheck, Coins, BadgeDollarSign, ListChecks, Bot, HandHelping } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Card, CardBody } from '@/components/ui'
+import { Card, CardBody, MetricStrip } from '@/components/ui'
 import { KpiCard, RingProgress } from '@/components/visual'
 import { Hint, OptionChips, RankedRingBoard, TrendsBoard, type RankedMetric, type RankedRow } from '@/components/boards'
 import { platformColor } from '@/components/charts'
@@ -176,15 +176,19 @@ export function AutomationShareSection({ ctx }: { ctx: Ctx }) {
           </div>
         )}
       </div>
-      <div className="mt-3 grid gap-2 sm:grid-cols-3">
+      <div className="mt-3 space-y-2">
         {groups.filter((g) => g.items.some(([, v]) => v !== undefined)).map((g) => (
-          <div key={g.key} className="min-w-0 rounded-xl bg-[var(--color-surface-muted)] p-2" data-testid={`automation-group-${g.key}`}>
-            <p className="t-caption mb-1 flex items-center gap-1 font-semibold"><g.icon className="size-3.5 text-[var(--brand)]" aria-hidden /><span className="truncate">{t(`reportView.intel.unit.${g.key}`)}</span></p>
-            <div className="flex flex-wrap gap-x-3 gap-y-1">
-              {g.items.filter(([, v]) => v !== undefined).map(([k, v]) => (
-                <span key={k} className="min-w-0"><span className="t-metric tabular-nums" dir="ltr" data-testid={`automation-${g.key}-${k}`}>{ctx.num(v)}</span> <span className="t-caption">{t(`reportView.intel.item.${k}`)}</span></span>
-              ))}
-            </div>
+          <div key={g.key} className="flex min-w-0 items-stretch gap-2" data-testid={`automation-group-${g.key}`}>
+            <span className="flex w-20 shrink-0 items-center gap-1 text-[0.8125rem] font-semibold text-[var(--color-ink-muted)]"><g.icon className="size-3.5 shrink-0 text-[var(--brand)]" aria-hidden /><span className="truncate" title={t(`reportView.intel.unit.${g.key}`)}>{t(`reportView.intel.unit.${g.key}`)}</span></span>
+            <MetricStrip
+              className="min-w-0 flex-1"
+              items={g.items.filter(([, v]) => v !== undefined).map(([k, v]) => ({
+                key: `automation-${g.key}-${k}`,
+                label: t(`reportView.intel.item.${k}`),
+                value: <span dir="ltr" data-testid={`automation-${g.key}-${k}`}>{ctx.num(v)}</span>,
+                tone: (k === 'failed' || k === 'overdue') && (v ?? 0) > 0 ? 'bad' as const : 'neutral' as const,
+              }))}
+            />
           </div>
         ))}
       </div>

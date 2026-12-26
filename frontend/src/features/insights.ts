@@ -19,6 +19,12 @@ export interface Anomaly {
   observed: number
   expected: number
   detected_on: string
+  /** Observed against expected, a percentage; null (a dash) when nothing was expected. */
+  change_pct?: number | null
+  /** The real list behind the figure, with the filters that make its length the figure. */
+  href?: string | null
+  /** The platform that moved most against its own earlier daily average. */
+  driver?: { platform: string; observed: number; expected: number } | null
 }
 
 export interface Insights {

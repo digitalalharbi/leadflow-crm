@@ -3,19 +3,17 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Analytics\ManagerCenter;
+use App\Domain\Automation\AutomationCentre;
+use App\Domain\Home\AttentionImpact;
 use App\Domain\Leads\LeadCounters;
 use App\Domain\Leads\LeadIntelligence;
 use App\Domain\Leads\NextBestAction;
 use App\Domain\Leads\PipelineOverview;
 use App\Domain\Sla\SlaMonitor;
-use App\Enums\MessageStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\AutomationActionLog;
-use App\Models\AutomationRule;
-use App\Models\AutomationRun;
 use App\Models\Lead;
-use App\Models\LeadMessage;
 use App\Models\User;
 use App\Support\ApiResponse;
 use App\Support\WorkspaceDay;
@@ -50,34 +48,23 @@ class CommandCenterController extends Controller
         // The same named rules the Leads list filters apply: see LeadCounters.
         $tally = (object) LeadCounters::tally(
             Lead::query()->visibleTo($user),
-            ['open', 'awaiting_contact', 'overdue', 'hot', 'priority', 'unassigned', 'stalled', 'wrong_fit', 'attention', 'attention_all'],
+            ['open', 'awaiting_contact', 'overdue', 'hot', 'priority', 'unassigned', 'stalled', 'wrong_fit', 'message_failed', 'attention', 'attention_all'],
             LeadCounters::timezoneFor($user),
             $target,
         );
 
+        // The Visits list's «needs a result» bucket, through the same scope: the card and the list it opens agree.
         $awaitingOutcome = Appointment::query()
             ->when(! $user->seesAllLeads(), fn ($q) => $q->where('assigned_to', $user->id))
-            ->awaitingOutcome()
+            ->needsResult()
             ->count();
 
-        // Both are the last week: a failure from March is history, not a task.
-        $since = now()->subDays(7);
+        // The last week: a failure from March is history, not a task. Both are counted by the Action History's own
+        // query (same filters, same visibility), so the card says exactly how many rows the list it opens shows.
+        $history = fn (array $filters) => app(AutomationCentre::class)->historyQuery($filters, $user)->reorder()->count();
 
-        // Counted over the leads this person may see: a company-wide count says what is happening elsewhere.
-        $mine = fn ($query) => $user->isProjectScoped()
-            ? $query->whereIn('lead_id', Lead::query()->visibleTo($user)->select('leads.id'))
-            : $query;
-
-        $automationFailures = $mine(AutomationRun::query())
-            ->where('outcome', 'failed')->where('created_at', '>=', $since)->count();
-
-        $messageFailures = $mine(LeadMessage::query())
-            ->where('status', MessageStatus::Failed->value)->where('created_at', '>=', $since)->count();
-
-        // Recommendations still waiting for somebody to say yes or no (the last week, as above).
-        $decisions = $mine(AutomationActionLog::query())
-            ->where('result', AutomationActionLog::NEEDS_HUMAN)->where('mode', AutomationRule::MODE_RECOMMEND)
-            ->whereNotNull('action')->whereNull('decided_at')->where('created_at', '>=', $since)->count();
+        $automationFailures = $history(['result' => AutomationActionLog::FAILED, 'window' => 7]);
+        $decisions = $history(['result' => AutomationActionLog::NEEDS_HUMAN, 'pending' => true, 'window' => 7]);
 
         $attention = collect([
             ['key' => 'priority', 'severity' => 'critical', 'count' => $tally->priority, 'href' => '/leads?priority=1'],
@@ -86,12 +73,17 @@ class CommandCenterController extends Controller
             ['key' => 'stalled', 'severity' => 'warning', 'count' => $tally->stalled, 'href' => '/leads?view=stalled'],
             ['key' => 'wrong_fit', 'severity' => 'warning', 'count' => $tally->wrong_fit, 'href' => '/leads?wrong_fit=1'],
             ['key' => 'hot', 'severity' => 'warning', 'count' => $tally->hot, 'href' => '/leads?view=hot'],
-            ['key' => 'appointments_awaiting_outcome', 'severity' => 'warning', 'count' => $awaitingOutcome, 'href' => '/follow-ups'],
+            ['key' => 'appointments_awaiting_outcome', 'severity' => 'warning', 'count' => $awaitingOutcome, 'href' => '/visits?bucket=needs_result'],
             ['key' => 'unassigned', 'severity' => 'warning', 'count' => $user->seesAllLeads() ? $tally->unassigned : 0, 'href' => '/leads?view=unassigned'],
-            ['key' => 'automation_decisions', 'severity' => 'warning', 'count' => $user->seesAllLeads() ? $decisions : 0, 'href' => '/automation'],
-            ['key' => 'automation_failures', 'severity' => 'warning', 'count' => $user->seesAllLeads() ? $automationFailures : 0, 'href' => '/automation'],
-            ['key' => 'message_failures', 'severity' => 'warning', 'count' => $user->seesAllLeads() ? $messageFailures : 0, 'href' => '/leads'],
+            ['key' => 'automation_decisions', 'severity' => 'warning', 'count' => $user->seesAllLeads() ? $decisions : 0, 'href' => '/automation?tab=history&result=needs_human&pending=1&window=7'],
+            ['key' => 'automation_failures', 'severity' => 'warning', 'count' => $user->seesAllLeads() ? $automationFailures : 0, 'href' => '/automation?tab=history&result=failed&window=7'],
+            ['key' => 'message_failures', 'severity' => 'warning', 'count' => $user->seesAllLeads() ? $tally->message_failed : 0, 'href' => '/leads?view=message_failed'],
         ])->filter(fn (array $row) => $row['count'] > 0)->values();
+
+        // The day's movement per row, for people who see the whole workspace (a rep's slice has no workspace baseline).
+        if ($user->seesAllLeads()) {
+            $attention = app(AttentionImpact::class)->attach($attention);
+        }
 
         return ApiResponse::success([
             'open_leads' => $tally->open,
@@ -132,22 +124,34 @@ class CommandCenterController extends Controller
      * same rules — because a dashboard that recommends one lead while "اعمل
      * الآن" opens another is two products disagreeing about the same customer.
      */
+    /**
+     * The few customers to start with, chosen from everything this person may see.
+     *
+     * Ranking in PHP needs candidates, and one SQL ordering cannot hold every kind of urgency: a workspace with
+     * hundreds of customers waiting for a first call would fill the first forty with the best-scored of them and never
+     * show the one who has waited longest, or the follow-up that is weeks overdue. So the pool is the union of the
+     * best of each kind (priority and score, longest without a first contact, most overdue follow-up, longest
+     * without an owner), and the decision is made over that pool, longest waiting first within the same urgency.
+     */
     private function recommended($query, int $target): array
     {
-        return $query
-            ->with(['project:id,uuid,name,automation_settings,scoring', 'assignee:id,uuid,name'])
+        $pool = fn ($q) => $q->with(['project:id,uuid,name,automation_settings,scoring', 'assignee:id,uuid,name'])->limit(40)->get();
+
+        $candidates = collect()
             // A priority lead is always inside the window the ranking sees.
-            ->orderByDesc('is_priority')
-            ->orderByRaw('first_contact_at is not null')
-            ->orderBy('next_follow_up_at')
-            ->orderByDesc('score')
-            ->limit(40)
-            ->get()
-            // The same facts the work queue ranks on, so both screens agree.
-            ->pipe(fn ($leads) => app(LeadIntelligence::class)->attach($leads))
+            ->merge($pool((clone $query)->orderByDesc('is_priority')->orderByRaw('first_contact_at is not null')->orderBy('next_follow_up_at')->orderByDesc('score')))
+            ->merge($pool((clone $query)->whereNull('first_contact_at')->orderBy('created_at')))
+            ->merge($pool((clone $query)->whereNotNull('next_follow_up_at')->where('next_follow_up_at', '<', now())->orderBy('next_follow_up_at')))
+            ->merge($pool((clone $query)->whereNull('assigned_to')->orderBy('created_at')))
+            ->unique('id')
+            ->values();
+
+        return app(LeadIntelligence::class)->attach($candidates)
             ->map(fn (Lead $lead) => ['lead' => $lead, 'action' => $this->nextBest->for($lead, $target)])
             ->reject(fn (array $row) => in_array($row['action']['action'], ['wait', 'none'], true))
-            ->sortBy(fn (array $row) => $this->nextBest->weight($row['action']))
+            // The same facts the work queue ranks on, so both screens agree; the longest wait goes first within an urgency.
+            ->sort(fn (array $a, array $b) => [$this->nextBest->weight($a['action']), $a['lead']->created_at->getTimestamp()]
+                <=> [$this->nextBest->weight($b['action']), $b['lead']->created_at->getTimestamp()])
             ->take(5)
             ->map(fn (array $row) => [
                 'id' => $row['lead']->uuid,

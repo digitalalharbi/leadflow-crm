@@ -24,16 +24,17 @@ export function DateRangeBar({
   const options: Array<DatePreset | 'all'> = ['all', ...DATE_PRESETS]
 
   return (
-    <div className={cn('flex flex-wrap items-center gap-1.5', className)} data-testid={testId}>
+    <div className={cn('grid grid-cols-3 items-center gap-1 sm:flex sm:flex-wrap sm:gap-1.5', className)} data-testid={testId}>
       {options.map((key) => (
         <button
           key={key}
           type="button"
           aria-pressed={active === key}
           data-testid={`${testId}-${key}`}
+          title={t(`dateRange.${key}`)}
           onClick={() => onChange(key === 'all' ? { from: '', to: '' } : presetRange(key))}
           className={cn(
-            'rounded-[var(--radius-control)] px-3 py-1.5 text-[0.875rem] font-medium whitespace-nowrap transition-colors',
+            'min-w-0 truncate rounded-[var(--radius-control)] px-1 py-1 text-center text-[0.8125rem] font-medium whitespace-nowrap transition-colors sm:px-3 sm:text-[0.875rem]',
             active === key
               ? 'bg-[var(--brand-soft)] text-[var(--brand)]'
               : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)]',

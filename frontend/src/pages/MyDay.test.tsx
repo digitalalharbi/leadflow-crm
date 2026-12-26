@@ -46,13 +46,24 @@ describe('My day', () => {
   it('lists every kind in server order, with a countdown on the first contact and a count per kind', async () => {
     mount()
     const first = await screen.findByTestId('day-card-a')
-    expect(first.getAttribute('data-kind')).toBe('first_contact')
+    expect(first.getAttribute('data-tone')).toBe('warn')
     expect(screen.getByTestId('sla-a').getAttribute('data-state')).toBe('ok')
     expect(screen.getAllByTestId(/^day-card-/)).toHaveLength(4)
     // The chip's count is the server's; picking a kind shows the leads that carry it (a lead on two lists shows under both).
     await userEvent.click(screen.getByTestId('day-kind-reply'))
     expect(screen.getAllByTestId(/^day-card-/)).toHaveLength(1)
     expect(screen.getByTestId('day-card-b')).toBeTruthy()
+  })
+
+  it('draws every number on a chip as the length of the list it opens', async () => {
+    mount()
+    await screen.findByTestId('day-card-a')
+    for (const kind of ['first_contact', 'reply', 'appointment', 'overdue', 'today', 'unassigned'] as const) {
+      await userEvent.click(screen.getByTestId(`day-kind-${kind}`))
+      const rows = screen.queryAllByTestId(/^day-card-/)
+      expect(rows).toHaveLength(board.counts[kind])
+    }
+    expect(board.truncated).toBe(false)
   })
 
   it('shows where the first-contact deadline comes from, and opens WhatsApp with the sequence wording and its opt-out line', async () => {

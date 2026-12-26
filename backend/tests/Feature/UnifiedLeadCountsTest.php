@@ -166,7 +166,7 @@ class UnifiedLeadCountsTest extends TestCase
 
     public function test_imported_history_is_not_a_response_time(): void
     {
-        $this->lead($this->a, ['first_contact_at' => now()->subMinutes(55)], 60);
+        $this->lead($this->a, ['first_contact_at' => now()->subMinutes(55), 'first_attempt_at' => now()->subMinutes(55)], 60);
         // Created an hour ago, "contacted" two months ago: a 60-day response time if it were counted.
         $this->lead($this->a, ['first_contact_at' => now()->subDays(60), 'history_imported_at' => now()->subDays(60)], 50);
 

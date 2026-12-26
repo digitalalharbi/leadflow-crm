@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Hint } from '@/components/boards/Hint'
 import { formatNumber } from '@/lib/format'
 import type { CampaignBoardRow, TrackingLink } from '@/features/tracking'
-import { BoardGrid } from '@/components/ui'
+import { CompactList } from '@/components/ui'
 import type { LinkCardActions } from './LinkStateCard'
 import { LinkRow } from './LinkRow'
 
@@ -33,11 +33,11 @@ export function CampaignBoard({ rows, links, actionsFor, canEdit, sparks }: {
               <div className="flex items-baseline gap-1"><dd className="font-extrabold tabular-nums" dir="ltr">{row.conversion === null ? '—' : `${row.conversion}%`}</dd><dt className="text-[var(--color-ink-subtle)]">{t('linkCentre.board.conv')}</dt></div>
             </dl>
           </header>
-          <BoardGrid min="17rem">
+          <CompactList>
             {row.link_ids.map((id) => byId.get(id)).filter((l): l is TrackingLink => l !== undefined).map((link) => (
               <LinkRow key={link.id} link={link} ahead={row.ahead === link.id} spark={sparks?.[link.id]} actions={actionsFor(link)} canEdit={canEdit} />
             ))}
-          </BoardGrid>
+          </CompactList>
         </section>
       ))}
       <p className="flex justify-center"><Hint text={t('linkCentre.method.clicks')} /></p>

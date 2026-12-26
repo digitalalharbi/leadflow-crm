@@ -18,17 +18,19 @@ const RESULTS: Array<HistoryResult | ''> = ['', 'completed', 'recovered', 'waiti
  * one line each: when, who, which rule, what, on which channel, what changed,
  * and how it ended. The proof that no step happened silently.
  */
-export function ActionHistory({ initialResult = '', initialReason = '', initialRule = '' }: { initialResult?: HistoryResult | ''; initialReason?: string; initialRule?: string }) {
+export function ActionHistory({ initialResult = '', initialReason = '', initialRule = '', window: initialWindow = 0, pending: initialPending = false }: { initialResult?: HistoryResult | ''; initialReason?: string; initialRule?: string; window?: number; pending?: boolean }) {
   const { t, i18n } = useTranslation()
   const [result, setResult] = useState<HistoryResult | ''>(initialResult)
   const [reason, setReason] = useState(initialReason)
   // Narrowed to one rule when opened from its alert; cleared by the chip.
   const [rule, setRule] = useState(initialRule)
   const [page, setPage] = useState(1)
+  // Narrowed to the last N days and the unanswered recommendations when opened from a home card; cleared by the chip.
+  const [narrow, setNarrow] = useState({ window: initialWindow, pending: initialPending })
 
   const { data, isLoading } = useQuery({
-    queryKey: ['automation-history', result, reason, rule, page],
-    queryFn: () => fetchHistory({ result, page, rule, reason: result === 'failed' ? reason : '' }),
+    queryKey: ['automation-history', result, reason, rule, narrow, page],
+    queryFn: () => fetchHistory({ result, page, rule, reason: result === 'failed' ? reason : '', window: narrow.window || undefined, pending: narrow.pending ? 1 : undefined }),
     placeholderData: keepPreviousData,
   })
 
@@ -55,7 +57,7 @@ export function ActionHistory({ initialResult = '', initialReason = '', initialR
             type="button"
             role="tab"
             aria-selected={result === key}
-            onClick={() => { setResult(key); setReason(''); setPage(1) }}
+            onClick={() => { setResult(key); setReason(''); setNarrow({ window: 0, pending: false }); setPage(1) }}
             className={cn(
               'rounded-full px-3 py-1.5 text-[0.9375rem] font-medium',
               result === key ? 'bg-[var(--brand)] text-[var(--brand-contrast)]' : 'bg-[var(--color-surface)] text-[var(--color-ink-muted)] shadow-[var(--shadow-card)] hover:text-[var(--color-ink)]',
@@ -73,13 +75,20 @@ export function ActionHistory({ initialResult = '', initialReason = '', initialR
         )}
         <button
           type="button"
-          onClick={() => void apiDownload('/automation/history/export', { result, rule, reason: result === 'failed' ? reason : '' }, 'automation-history.csv').catch((e) => toast(translateError(e), 'error'))}
+          onClick={() => void apiDownload('/automation/history/export', { result, rule, reason: result === 'failed' ? reason : '', window: narrow.window || undefined, pending: narrow.pending ? 1 : undefined }, 'automation-history.csv').catch((e) => toast(translateError(e), 'error'))}
           className="ms-auto inline-flex size-9 items-center justify-center rounded-full bg-[var(--color-surface)] text-[var(--color-ink-muted)] shadow-[var(--shadow-card)] hover:text-[var(--color-ink)]"
           title={t('automation.history.export')} aria-label={t('automation.history.export')} data-testid="history-export"
         >
           <Download className="size-4" aria-hidden />
         </button>
       </div>
+
+      {narrow.window > 0 && (
+        <button type="button" onClick={() => { setNarrow({ window: 0, pending: false }); setPage(1) }} data-testid="history-window"
+          className="inline-flex w-fit items-center gap-1 rounded-full bg-[var(--brand-soft)] px-2.5 py-1 text-[0.8125rem] font-medium text-[var(--brand-text)]" title={t('automation.history.clearWindow')}>
+          {t('automation.history.lastDays', { count: narrow.window })}<X className="size-3.5" aria-hidden />
+        </button>
+      )}
 
       {result === 'failed' && (
         <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t('messaging.reasonFilter')} data-testid="history-reasons">

@@ -246,4 +246,44 @@ class ContactCoverageTest extends TestCase
             $this->assertCount($expected, $rows, $contact);
         }
     }
+
+    public function test_communication_quality_reply_rate_speed_and_unanswered_open_the_leads_they_count(): void
+    {
+        // Nothing written to yet: a dash with its reason, never a zero.
+        $this->leads(2);
+        $m = $this->board()['metrics'];
+        $this->assertNull($m['reply_rate']['value']);
+        $this->assertSame('no_contacted_leads', $m['reply_rate']['reason']);
+        $this->assertNull($m['first_reply_minutes']['median']);
+
+        // Four were written to: one answered in 30 minutes, one answered after the window, two are still waiting.
+        [$fast, $slow, $wait1, $wait2] = $this->leads(4);
+        $at = Carbon::now()->subDays(10);
+        foreach ([$fast, $slow, $wait1, $wait2] as $lead) {
+            $lead->forceFill(['first_contact_at' => $at])->saveQuietly();
+        }
+        $fast->forceFill(['first_response_at' => $at->copy()->addMinutes(30)])->saveQuietly();
+        $slow->forceFill(['first_response_at' => $at->copy()->addDays(8)])->saveQuietly();
+
+        $m = $this->board()['metrics'];
+        $this->assertSame(1, $m['reply_rate']['numerator']);
+        $this->assertSame(4, $m['reply_rate']['denominator']);
+        $this->assertSame(7, $m['reply_rate']['window_days']);
+        $this->assertEquals(30.0, $m['first_reply_minutes']['median']);
+        $this->assertSame(2, $m['unanswered']['count']);
+
+        // Each number opens exactly the rows it counts.
+        foreach (['cohort_replied' => 1, 'cohort_unanswered' => 2, 'cohort_contacted' => 4] as $contact => $expected) {
+            $rows = $this->actingAs($this->t['admin'])->getJson("/api/v1/leads?contact={$contact}&per_page=50")->assertOk()->json('data');
+            $this->assertCount($expected, $rows, $contact);
+        }
+
+        // Another workspace's conversations never enter this workspace's rate.
+        $other = $this->provisionTenant('Other Co');
+        $theirs = $this->leads(3, [], $other['tenant']);
+        foreach ($theirs as $lead) {
+            $lead->forceFill(['first_contact_at' => $at, 'first_response_at' => $at->copy()->addMinute()])->saveQuietly();
+        }
+        $this->assertSame(4, $this->board()['metrics']['reply_rate']['denominator']);
+    }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Leads\LeadCounters;
+use App\Domain\Tracking\PlatformCapabilities;
 use App\Enums\LeadStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\LeadListResource;
@@ -116,7 +117,7 @@ class DashboardController extends Controller
                     ->whereBetween('leads.created_at', [$from, $to]),
             ),
             'charts' => [
-                'by_platform' => $this->groupCount($base(), 'platform'),
+                'by_platform' => $this->sourceCount($base()),
                 'by_status' => LeadStatus::values() === [] ? [] : collect(LeadStatus::cases())
                     ->map(fn ($s) => [
                         'key' => $s->value,
@@ -179,6 +180,34 @@ class DashboardController extends Controller
         }
 
         return $query;
+    }
+
+    /**
+     * Leads by the source their platform belongs to. The tracking screen reads a lead's platform through the same
+     * alias table (snap, facebook, instagram, ...), so the two screens cannot disagree about "Snapchat" because one
+     * spelled it differently.
+     *
+     * @return list<array{key:string,count:int,values:list<string>}> `values` are the spellings behind the count, so its link opens exactly those leads
+     */
+    private function sourceCount(Builder $query, int $limit = 10): array
+    {
+        // Aliases of one source (snap, snapchat) are one row, as on the tracking screen. The row keeps the name its
+        // leads use most, so the key is the one the platform report and the shared report already print.
+        $groups = [];
+
+        $query->reorder()->selectRaw('leads.platform as platform, count(*) as aggregate')->whereNotNull('leads.platform')->groupBy('leads.platform')->get()
+            ->each(function ($row) use (&$groups) {
+                $source = PlatformCapabilities::sourceOf($row->platform) ?? (string) $row->platform;
+                $groups[$source]['total'] = ($groups[$source]['total'] ?? 0) + (int) $row->aggregate;
+                $groups[$source]['names'][(string) $row->platform] = (int) $row->aggregate;
+            });
+
+        return collect($groups)->map(function (array $g, string $source) {
+            // Most used name first; on a tie the canonical name, so the key never depends on row order.
+            uksort($g['names'], fn ($a, $b) => [$g['names'][$b], $b === $source] <=> [$g['names'][$a], $a === $source]);
+
+            return ['key' => (string) array_key_first($g['names']), 'count' => $g['total'], 'values' => array_keys($g['names'])];
+        })->sortByDesc('count')->take($limit)->values()->all();
     }
 
     private function groupCount(Builder $query, string $column, int $limit = 10): array

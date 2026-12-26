@@ -31,7 +31,7 @@ describe('Project → Lead Sources', () => {
     renderWithProviders(<ProjectLeadSources projectId="p" projectName="رواق" />)
 
     await waitFor(() => expect(screen.getAllByTestId('source-card')).toHaveLength(3))
-    expect(screen.getAllByTestId('source-card').map((c) => c.getAttribute('data-type'))).toEqual(['landing_page', 'platform_form', 'whatsapp'])
+    expect(screen.getAllByTestId('source-meta').map((c) => c.getAttribute('data-type'))).toEqual(['landing_page', 'platform_form', 'whatsapp'])
     expect(within(screen.getAllByTestId('source-card')[0]).getByText('رواق الرئيسية')).toBeInTheDocument()
     // The ranking above the cards lists the same sources, one row each: the count it shows equals the cards below.
     expect(within(within(screen.getByTestId('sources-ranking')).getByTestId('ranked-list')).getAllByTestId(/^ranked-row-/)).toHaveLength(3)

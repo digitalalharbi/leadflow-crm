@@ -78,6 +78,8 @@ class AutomationCentreController extends Controller
             'rule' => ['nullable', 'uuid'],
             'lead' => ['nullable', 'uuid'],
             'reason' => ['nullable', Rule::in(FailureReasons::groups())],
+            'window' => ['nullable', 'integer', 'between:1,90'],
+            'pending' => ['nullable', 'boolean'],
         ]);
 
         $ownMail = app(EmailManager::class)->ownsSender();
@@ -128,6 +130,8 @@ class AutomationCentreController extends Controller
             'rule' => ['nullable', 'uuid'],
             'lead' => ['nullable', 'uuid'],
             'reason' => ['nullable', Rule::in(FailureReasons::groups())],
+            'window' => ['nullable', 'integer', 'between:1,90'],
+            'pending' => ['nullable', 'boolean'],
         ]);
 
         $query = $this->centre->historyQuery($filters, $request->user())->limit(self::EXPORT_ROWS);

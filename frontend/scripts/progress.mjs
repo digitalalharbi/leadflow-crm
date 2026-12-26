@@ -35,6 +35,7 @@ const CRITERIA = [
   ['interaction', 'ملف اختبار التفاعل المذكور موجود'],
   ['ci', 'دليل CI مسجّل (رقم تشغيل أو أخضر)'],
   ['production', 'وصل الإنتاج (commit الدمج ضمن sha النشر)'],
+  ['compact', 'التصميم المدمج: قياس حارس الكثافة ضمن الميزانية على 1440 و390 (أو مسجَّل مُعاد بناؤه)'],
   ['live', 'مُتحقَّق منه بالعين على الإنتاج (مرجع خارجي)'],
 ]
 
@@ -49,6 +50,7 @@ function refresh() {
   const { rows } = build()
   const nums = new Set()
   for (const r of rows) for (const n of prNumbers(r.evidence.pr)) nums.add(n)
+  for (const d of readJson('dimensions.json', { dimensions: [] }).dimensions) for (const f of d.functions) for (const c of f.criteria) for (const e of c.evidence) if (e.pr) nums.add(String(e.pr))
   const run = JSON.parse(sh('gh', ['api', `repos/${REPO}/actions/workflows/deploy-production.yml/runs?status=success&per_page=1`])).workflow_runs[0]
   const production = { sha: run.head_sha, run: run.id, at: run.updated_at }
   const prs = {}
@@ -64,11 +66,36 @@ function refresh() {
   console.log(`pr-state.json: ${Object.keys(prs).length} PRs, production ${production.sha.slice(0, 8)} (run ${production.run})`)
 }
 
+/** The eleven dimensions of the owner's completion standard (docs/redesign/dimensions.json). A criterion counts only when ALL its evidence resolves. */
+export function dimensions(state) {
+  const spec = readJson('dimensions.json', { dimensions: [] })
+  const live = readJson('live-evidence.json', {})
+  const ok = (ev) => {
+    if (ev.file) {
+      const f = join(repo, ev.file)
+      if (!existsSync(f)) return false
+      return ev.grep ? new RegExp(ev.grep).test(readFileSync(f, 'utf8')) : true
+    }
+    if (ev.pr) return state.prs?.[ev.pr]?.state === 'merged'
+    if (ev.production) return Boolean(state.production?.sha)
+    if (ev.live) return /^https?:|^run \d+|^sha [0-9a-f]{7,}/i.test(live[ev.live] ?? '')
+    if (ev.deployLog) return state.production?.[ev.deployLog] === true
+    return false
+  }
+  return spec.dimensions.map((d) => {
+    const functions = d.functions.map((f) => ({ name: f.name, criteria: f.criteria.map((c) => ({ ...c, met: c.evidence.every(ok), missing: c.evidence.filter((e) => !ok(e)) })) }))
+    const all = functions.flatMap((f) => f.criteria)
+    return { id: d.id, name: d.name, functions, met: all.filter((c) => c.met).length, total: all.length }
+  })
+}
+
 export function compute() {
   const { rows } = build()
   const state = existsSync(stateFile) ? JSON.parse(readFileSync(stateFile, 'utf8')) : { production: null, prs: {} }
   const files = walk(repo).map((f) => f.slice(repo.length + 1))
   const base = new Set(files.map((f) => f.split('/').pop()))
+  const compactBaseline = readJson('compact-baseline.json', {})
+  const compactRebuilt = readJson('compact-rebuilt.json', [])
   const has = (re) => files.some((f) => re.test(f))
   const proofs = (row) => {
     const e = row.evidence
@@ -85,6 +112,7 @@ export function compute() {
       interaction: tests.some((t) => base.has(t)),
       ci: Boolean(ci),
       production: merged && sts.every((s) => s.inProduction),
+      compact: compactOf(row.route, compactBaseline, compactRebuilt),
       live: Boolean(e.live && /^https?:|^run \d+|^sha [0-9a-f]{7,}/i.test(e.live)),
     }
   }
@@ -102,6 +130,27 @@ export function compute() {
   return { lanes, state, unassigned, rowsTotal: rows.length, rows }
 }
 
+const readJson = (f, d) => (existsSync(join(docs, f)) ? JSON.parse(readFileSync(join(docs, f), 'utf8')) : d)
+// Budgets of a rebuilt page (src/test/compactRatchet.ts REBUILT_BUDGET, phone length 4 screens). Kept here as numbers so the matrix needs no TS build.
+const BUDGET = { desktop: { screens: 1.6, bigBlocks: 4, nestedCards: 0, scrollAreas: 2, unreachable: 0, clipped: 0, outside: 0 }, phone: { screens: 4, bigBlocks: 4, nestedCards: 0, scrollAreas: 2, unreachable: 0, clipped: 0, outside: 0 } }
+const within = (entry, budget) => Boolean(entry) && Object.entries(budget).every(([k, v]) => entry[k] !== undefined && entry[k] <= v)
+export function compactOf(route, baseline, rebuilt) {
+  if (rebuilt.includes(route)) return true
+  const pick = (w) => Object.entries(baseline).find(([k]) => k.startsWith(`${route}@${w} `))?.[1]
+  return within(pick('1440x900'), BUDGET.desktop) && within(pick('390x800'), BUDGET.phone)
+}
+const median = (a) => { const b = [...a].sort((x, y) => x - y); return b.length ? b[Math.floor(b.length / 2)] : null }
+function compactLine(ids) {
+  const initial = readJson('compact-initial.json', {})
+  const now = readJson('compact-baseline.json', {})
+  const route = (id) => id.split('#')[0]
+  const at = (src, r) => Object.entries(src).find(([k]) => k.startsWith(`${r}@1440x900 `))?.[1]
+  const routes = [...new Set(ids.map(route))].filter((r) => at(now, r) && at(initial, r))
+  if (!routes.length) return 'لم تُقَس صفحات هذا المسار بعد'
+  const pick = (src, k) => median(routes.map((r) => at(src, r)[k]))
+  const big = (src) => routes.reduce((a, r) => a + at(src, r).bigBlocks, 0)
+  return `${routes.length} صفحة مقيسة · الشاشات (وسيط) ${pick(initial, 'screens')} ← ${pick(now, 'screens')} · الكتل الكبيرة ${big(initial)} ← ${big(now)}`
+}
 const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0)
 
 export function render() {
@@ -125,7 +174,7 @@ export function render() {
     ['اختبار تفاعل لكل صفحة حرجة (§8.2)', allHave('interaction'), `${crit.filter((r) => r.proof.interaction).length}/${crit.length}`],
     ['مسح بصري آلي على 320/360/390/430/768/1024/1366/1440 (§8.3)', false, 'SWEEP_SUMMARY.md: 390 و1440 فقط (فاتح، عربي، مدير، Chromium)'],
     ['حراس مشتركة (§8.4): route inventory، i18n، تعريفات KPI، تطابق مكتبة التصميم', repoFiles('frontend/scripts/route-inventory.mjs') && repoFiles('frontend/scripts/check-i18n.mjs') && repoFiles('frontend/scripts/check-kpi-definitions.mjs'), 'ملفات الحراس موجودة'],
-    ['تعريف إغلاق القسم لكل صفحة حرجة (§8.5): كل البنود الستة', crit.length > 0 && crit.every((r) => Object.values(r.proof).every(Boolean)), `${crit.filter((r) => Object.values(r.proof).every(Boolean)).length}/${crit.length}`],
+    ['تعريف إغلاق القسم لكل صفحة حرجة (§8.5): كل البنود السبعة', crit.length > 0 && crit.every((r) => Object.values(r.proof).every(Boolean)), `${crit.filter((r) => Object.values(r.proof).every(Boolean)).length}/${crit.length}`],
     ['تحقق حي بالعين على mohtam.pro (§8.6)', crit.length > 0 && crit.every((r) => r.proof.live), `${crit.filter((r) => r.proof.live).length}/${crit.length}`],
   ]
   const m10done = m10.filter((x) => x[1]).length
@@ -134,9 +183,9 @@ export function render() {
   L.push('> مولَّدة بـ `npm run progress` من `matrix-evidence.json` و`pr-state.json` وملفات المستودع. لا تُحرَّر يدويًا. لا تقدير: بند لا يظهر دليله للسكربت لا يُحتسب.', '')
   L.push(`حالة الإنتاج المرجعية: ${state.production ? `\`${state.production.sha.slice(0, 8)}\` (تشغيل نشر ${state.production.run}، ${state.production.at})` : 'غير مسجَّلة (`npm run progress -- --refresh`)'} · خط الأساس: #519 · صفوف المصفوفة: ${rowsTotal}`, '')
   L.push('## المعادلة', '')
-  L.push('نسبة اكتمال المسار = البنود المثبتة ÷ (عدد صفحاتها وتبويباتها × 6). البنود الستة لكل صفحة، ولا يُحتسب بند إلا بدليل يراه السكربت:', '')
+  L.push('نسبة اكتمال المسار = البنود المثبتة ÷ (عدد صفحاتها وتبويباتها × 7). البنود السبعة لكل صفحة، ولا يُحتسب بند إلا بدليل يراه السكربت:', '')
   CRITERIA.forEach(([, t], i) => L.push(`${i + 1}. ${t}`))
-  L.push('', 'البند 6 صفر لكل الصفحات حتى يُفحص على الإنتاج بالعين ويُسجَّل في `live` مرجع خارجي (رابط أو رقم تشغيل أو sha). الصفحة بلا أي دليل مسجَّل تُحتسب بصفر من 6، لا تُستثنى من المقام.', '')
+  L.push('', 'البند 7 صفر لكل الصفحات حتى يُفحص على الإنتاج بالعين ويُسجَّل في `live` مرجع خارجي (رابط أو رقم تشغيل أو sha). الصفحة بلا أي دليل مسجَّل تُحتسب بصفر من 6، لا تُستثنى من المقام.', '')
   L.push('## الملخص', '')
   L.push('| المسار | الصفحات | البنود المثبتة | نسبة الاكتمال | على الإنتاج | مُتحقَّق بالعين |', '|---|---|---|---|---|---|')
   for (const s of sum) {
@@ -158,11 +207,39 @@ export function render() {
     L.push(`- **الجاري (PRs مفتوحة):** ${rowsOpen.length ? rowsOpen.map((n) => `#${n}`).join(', ') : 'لا شيء مفتوح في الأدلة'}`)
     L.push(`- **الواصل للإنتاج:** ${inProd.length ? inProd.map((n) => `#${n}`).join(', ') + ` ضمن \`${state.production.sha.slice(0, 8)}\`` : 'لا شيء مثبت'}`)
     L.push(`- **الاكتمال:** ${s.done}/${s.all} = ${pct(s.done, s.all)}%`)
+    L.push(`- **التصميم المدمج (قياس قبل ← بعد، مساحة الاختبار المحلية، 1440×900 عربي فاتح):** ${compactLine(s.lane.rows.map((r) => r.id))}`)
     const gaps = [...s.lane.gaps].slice(0, 6)
     L.push(`- **الفجوات المسجَّلة:** ${gaps.length ? '' : 'لا شيء مسجَّل (لا يعني اكتمالًا)'}`)
     gaps.forEach((g) => L.push(`  - ${g}`))
     L.push('', '| الصفحة | ' + CRITERIA.map((c, i) => i + 1).join(' | ') + ' | مثبت |', '|---|' + CRITERIA.map(() => '---').join('|') + '|---|')
-    for (const r of s.lane.rows) L.push(`| \`${r.id}\` | ${CRITERIA.map(([k]) => (r.proof[k] ? '✔' : '·')).join(' | ')} | ${Object.values(r.proof).filter(Boolean).length}/6 |`)
+    for (const r of s.lane.rows) L.push(`| \`${r.id}\` | ${CRITERIA.map(([k]) => (r.proof[k] ? '✔' : '·')).join(' | ')} | ${Object.values(r.proof).filter(Boolean).length}/7 |`)
+    L.push('')
+  }
+  const jd = JSON.parse(readFileSync(join(docs, 'journeys.json'), 'utf8'))
+  L.push('## أربعة مقاييس منفصلة', '', '| المقياس | ماذا يعني | القيمة الآن |', '|---|---|---|')
+  L.push('| تغطية الاختبارات | معيار له ملف اختبار مرتبط | انظر جدول الأبعاد (لا يُستعمل كنسبة اكتمال) |')
+  L.push('| اكتمال الوظائف | رحلة كاملة خادم + واجهة تعمل | ' + jd.journeys.filter((j) => j.real && specExists(j.spec)).length + '/' + jd.journeys.length + ' رحلات مثبتة بملف حقيقي |')
+  L.push('| نضج المنتج | قيمة تشغيلية وتحليلية وذكاء إجراءات مقارنةً بـ CampaignsHub | غير مقيس بعد؛ يحتاج مراجعة بشرية لكل شاشة |')
+  L.push('| النشر والتحقق الفعلي | منشور على الإنتاج ومُشاهَد | نشر: `' + state.production.sha.slice(0, 8) + '` · مُشاهَد بالعين: 0 |', '')
+  L.push('## الرحلات السبع', '', '| الرحلة | المسؤول | الملف | ملفه موجود | رحلة حقيقية؟ | النوع | الفجوات | القيمة المتاحة |', '|---|---|---|---|---|---|---|---|')
+  for (const j of jd.journeys) L.push(`| ${j.name} | ${j.owner} | \`${j.spec}\` | ${specExists(j.spec) ? '✔' : '·'} | ${j.real ? 'نعم' : 'لا'} | ${j.kind} | ${j.gaps.join('؛ ')} | ${j.value} |`)
+  L.push('', '**تسليم المسؤوليات:** كل رحلة لها مسؤول واحد؛ M10 يراجع أن الاختبار رحلة (خادم + واجهة) لا فحص وجود عناصر، ويسجّل الفجوة هنا قبل أن يُعدّ أي معيار مغطًّى.', '')
+  L.push('## إعدادات المالك في قائمة واحدة', '', '(الأسماء فقط، لا قيم سرية؛ التفصيل في `docs/OWNER_ACTIONS.md`)', '')
+  jd.ownerSettings.forEach((x, i) => L.push(`${i + 1}. ${x}`))
+  L.push('')
+  const dims = dimensions(state)
+  L.push('## أبعاد اكتمال المنتج (11)', '')
+  L.push('> مصدر المعايير `docs/redesign/dimensions.json`. النسبة = المعايير التي تحققت كل أدلتها ÷ كل معايير البعد. الدليل ملف اختبار موجود (خادم و/أو متصفح) أو نشر مسجَّل أو مرجع حي في `live-evidence.json`. وجود الاختبار يثبت أنه مكتوب ومرتبط بالوظيفة لا أنها تعمل على الإنتاج؛ لذلك بعد «النشر والتحقق الفعلي» يبقى صفرًا حتى يُسجَّل فحص حي.', '')
+  L.push('| البعد | معايير مغطاة باختبار/دليل | النسبة المغطاة | على الإنتاج بالعين |', '|---|---|---|---|')
+  for (const d of dims) { const lv = d.functions.flatMap((f) => f.criteria).filter((c) => c.evidence.some((e) => e.live)); L.push(`| ${d.name} | ${d.met}/${d.total} | ${pct(d.met, d.total)}% | ${lv.length ? `${lv.filter((c) => c.met).length}/${lv.length}` : 'غير مقيس'} |`) }
+  const tm = dims.reduce((a, d) => a + d.met, 0), tt = dims.reduce((a, d) => a + d.total, 0)
+  L.push(`| الإجمالي (كل المعايير) | ${tm}/${tt} | ${pct(tm, tt)}% | 0 معيار حي مُسجَّل |`, '', '**تنبيه:** «مغطاة» تعني أن الاختبار المرتبط بالمعيار موجود في المستودع، لا أن الوظيفة مكتملة للمستخدم؛ هذا الرقم يقيس التغطية فقط، ومعيار الاكتمال الحقيقي هو عمود «على الإنتاج بالعين» وهو صفر حتى يُسجَّل فحص حي في `live-evidence.json`.', '')
+  for (const d of dims) {
+    L.push(`### ${d.name} — ${d.met}/${d.total}`, '')
+    for (const f of d.functions) {
+      L.push(`- **${f.name}**`)
+      for (const c of f.criteria) L.push(`  - ${c.met ? '✔' : '·'} ${c.text}${c.met ? '' : ` — ينقص: ${c.missing.map((e) => e.file ?? (e.live ? `تحقق حي ${e.live}` : e.production ? 'نشر مسجَّل' : e.pr ? `PR #${e.pr} غير مدموج` : e.deployLog ?? '?')).join('، ')}`}`)
+    }
     L.push('')
   }
   L.push('## M10 — QA وبوابة القبول والتحقق', '')
@@ -172,6 +249,8 @@ export function render() {
   L.push('', 'أدوات M10 المنفذة: `route-inventory.mjs`، `check-i18n.mjs`، `check-kpi-definitions.mjs`، `qa-sweep.spec.ts`، `review-lane.mjs`، وتقسيم E2E إلى شرائح (#691).', '')
   return L.join('\n')
 }
+
+function specExists(f) { return existsSync(join(root, 'e2e/specs', f)) || existsSync(join(root, '..', 'backend/tests/Feature', f)) }
 
 function rowsOf(lanes) { return Object.values(lanes).flatMap((l) => l.rows) }
 

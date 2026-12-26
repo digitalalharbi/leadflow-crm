@@ -1,0 +1,183 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\Role;
+use App\Models\Ad;
+use App\Models\AdSet;
+use App\Models\Campaign;
+use App\Models\Lead;
+use App\Models\Project;
+use App\Models\RecommendedAction;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+/**
+ * Recommendation to action to effect for a campaign that buys leads nobody qualifies: flagged on its own numbers against
+ * the workspace's, proposed through the shared recommended-action contract (a sensitive action, approved by a person),
+ * and measured before and since once it was carried out. Isolation: another workspace's action on the same campaign
+ * reference, and its leads, never reach the first workspace's advice.
+ */
+class CampaignAdviceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function leads(array $t, Campaign $c, int $n, string $status, int $daysAgo = 1, ?Ad $ad = null): void
+    {
+        $this->asTenant($t['tenant'], function () use ($c, $n, $status, $daysAgo, $ad) {
+            foreach (range(1, $n) as $i) {
+                $lead = Lead::create(['full_name' => 'عميل', 'phone_normalized' => '+9665516'.self::uniqueDigits(5), 'status' => $status, 'platform' => $c->platform]);
+                DB::table('leads')->where('id', $lead->id)->update(['campaign_ref_id' => $c->id, 'campaign_id' => $c->external_id, 'ad_ref_id' => $ad?->id, 'ad_id' => $ad?->external_id, 'created_at' => now()->subDays($daysAgo)]);
+            }
+        });
+    }
+
+    public function test_a_noisy_campaign_is_advised_proposed_approved_carried_out_and_measured_and_another_workspace_is_not_in_it(): void
+    {
+        $t = $this->provisionTenant('Advice Co');
+        [$noisy, $good] = $this->asTenant($t['tenant'], fn () => [
+            Campaign::create(['platform' => 'snapchat', 'external_id' => 'n1', 'name' => 'مزعجة', 'origin' => Campaign::ORIGIN_SYNC, 'status' => 'active']),
+            Campaign::create(['platform' => 'tiktok', 'external_id' => 'g1', 'name' => 'جيدة', 'origin' => Campaign::ORIGIN_SYNC, 'status' => 'active']),
+        ]);
+        $ad = $this->asTenant($t['tenant'], function () use ($noisy) {
+            $set = AdSet::create(['campaign_id' => $noisy->id, 'external_id' => 'ns1', 'name' => 'م']);
+
+            return Ad::create(['campaign_id' => $noisy->id, 'ad_set_id' => $set->id, 'external_id' => 'na1', 'name' => 'إعلان مزعج', 'status' => 'active']);
+        });
+        $this->leads($t, $noisy, 11, 'new', 1, $ad);
+        $this->leads($t, $noisy, 1, 'qualified', 1, $ad);
+        $goodAd = $this->asTenant($t['tenant'], function () use ($good) {
+            $set = AdSet::create(['campaign_id' => $good->id, 'external_id' => 'gs1', 'name' => 'م']);
+
+            return Ad::create(['campaign_id' => $good->id, 'ad_set_id' => $set->id, 'external_id' => 'ga1', 'name' => 'إعلان جيد', 'status' => 'active']);
+        });
+        $this->leads($t, $good, 2, 'new', 1, $goodAd);
+        $this->leads($t, $good, 8, 'qualified', 1, $goodAd);
+
+        $other = $this->provisionTenant('Else Advice Co');
+        $this->asTenant($other['tenant'], fn () => RecommendedAction::create([
+            'signal_kind' => 'recommendation', 'signal_ref' => $noisy->uuid, 'reason' => 'x', 'action' => 'pause_campaign', 'sensitive' => true,
+            'metric' => 'wrong_fit', 'status' => 'executed', 'executed_at' => now()->subDay(),
+        ]));
+
+        $advice = fn () => collect($this->actingAs($t['admin'])->getJson('/api/v1/campaigns/advice?days=30')->assertOk()->json('data.advice'));
+
+        // The noisy campaign, its source and its ad are flagged, each on its own level's base; the good ones are not, and the
+        // other workspace's executed action on the same reference is not seen.
+        $all = $advice();
+        $this->assertEqualsCanonicalizing(['campaign', 'source', 'ad'], $all->pluck('level')->all());
+        $this->assertSame('review_source', $all->firstWhere('level', 'source')['action']);
+        $this->assertSame('snapchat', $all->firstWhere('level', 'source')['subject']['id']);
+        $this->assertSame($ad->uuid, $all->firstWhere('level', 'ad')['subject']['id']);
+        $this->assertSame('advice', $all->firstWhere('level', 'source')['state']);
+        $campaignOnly = fn () => $advice()->where('level', 'campaign')->values();
+        $rows = $campaignOnly();
+        $this->assertCount(1, $rows);
+        $this->assertSame($noisy->uuid, $rows[0]['subject']['id']);
+        $this->assertSame('advice', $rows[0]['state']);
+        $this->assertSame('pause_campaign', $rows[0]['action']);
+        $this->assertEquals(8.3, $rows[0]['what']['rate']);
+        $this->assertNull($rows[0]['recommended']);
+
+        // Every row says what the server measures it on: the lead column the shared contract counts.
+        $this->assertSame(['kind' => 'campaign', 'ref' => 'n1'], $rows[0]['scope']);
+        $this->assertSame(['kind' => 'source', 'ref' => 'snapchat'], $all->firstWhere('level', 'source')['scope']);
+        $this->assertSame(['kind' => 'ad', 'ref' => 'na1'], $all->firstWhere('level', 'ad')['scope']);
+        $this->assertArrayNotHasKey('impact', $rows[0]);
+
+        // Three of the campaign's leads are flagged wrong fit; another workspace has leads flagged on the very same campaign reference.
+        $this->asTenant($t['tenant'], fn () => Lead::query()->where('campaign_id', 'n1')->limit(3)->get()->each(fn ($l) => $l->forceFill(['wrong_fit' => true])->save()));
+        $this->asTenant($other['tenant'], function () {
+            foreach (range(1, 4) as $i) {
+                $l = Lead::create(['full_name' => 'غريب', 'phone_normalized' => '+9665517'.self::uniqueDigits(5), 'status' => 'new', 'platform' => 'snapchat']);
+                DB::table('leads')->where('id', $l->id)->update(['campaign_id' => 'n1', 'ad_id' => 'na1', 'wrong_fit' => true]);
+            }
+        });
+
+        // A person proposes it through the contract, with the scope the row named; it waits, with who proposed it.
+        $id = $this->actingAs($t['admin'])->postJson('/api/v1/recommended-actions', [
+            'signal_kind' => 'recommendation', 'signal_ref' => $noisy->uuid, 'reason' => 'نسبة التأهيل أقل من نصف المتوسط', 'action' => 'pause_campaign', 'metric' => 'wrong_fit',
+            'scope_kind' => $rows[0]['scope']['kind'], 'scope_ref' => $rows[0]['scope']['ref'],
+        ])->assertCreated()->json('data.action.id');
+        $this->assertSame('waiting', $campaignOnly()[0]['state']);
+        $this->assertSame('proposed', $campaignOnly()[0]['recommended']['status']);
+
+        // Approval counts the campaign's own leads, three, and none of the other workspace's four.
+        $this->actingAs($t['admin'])->postJson("/api/v1/recommended-actions/{$id}/approve")->assertOk()->assertJsonPath('data.action.baseline', 3);
+        $this->actingAs($t['admin'])->postJson("/api/v1/recommended-actions/{$id}/execute")->assertOk();
+
+        // Two of the three were dealt with; measuring counts the same scope again, and reads it as an improvement.
+        $this->asTenant($t['tenant'], fn () => Lead::query()->where('campaign_id', 'n1')->where('wrong_fit', true)->limit(2)->get()->each(fn ($l) => $l->forceFill(['wrong_fit' => false])->save()));
+        $this->actingAs($t['admin'])->postJson("/api/v1/recommended-actions/{$id}/measure")->assertOk()
+            ->assertJsonPath('data.measure.baseline', 3)->assertJsonPath('data.measure.after', 1)->assertJsonPath('data.measure.improved', true);
+
+        $done = $campaignOnly()[0];
+        $this->assertSame('done', $done['state']);
+        $this->assertSame(3, $done['recommended']['baseline']);
+        $this->assertSame(1, $done['recommended']['after']);
+    }
+
+    public function test_a_source_action_counts_every_spelling_of_the_source_and_nothing_of_another_workspace(): void
+    {
+        $t = $this->provisionTenant('Source Scope Co');
+        $other = $this->provisionTenant('Else Source Co');
+
+        foreach ([[$t, 'snap', 2], [$t, 'snapchat', 1], [$t, 'tiktok', 5], [$other, 'snapchat', 6]] as [$tenant, $platform, $n]) {
+            $this->asTenant($tenant['tenant'], function () use ($platform, $n) {
+                foreach (range(1, $n) as $i) {
+                    $l = Lead::create(['full_name' => 'عميل', 'phone_normalized' => '+9665518'.self::uniqueDigits(5), 'status' => 'new', 'platform' => $platform]);
+                    DB::table('leads')->where('id', $l->id)->update(['wrong_fit' => true]);
+                }
+            });
+        }
+
+        $id = $this->actingAs($t['admin'])->postJson('/api/v1/recommended-actions', [
+            'signal_kind' => 'recommendation', 'signal_ref' => 'snapchat', 'reason' => 'r', 'action' => 'review_source', 'metric' => 'wrong_fit', 'scope_kind' => 'source', 'scope_ref' => 'snapchat',
+        ])->assertCreated()->json('data.action.id');
+
+        $this->actingAs($t['admin'])->postJson("/api/v1/recommended-actions/{$id}/approve")->assertOk()->assertJsonPath('data.action.baseline', 3);
+    }
+
+    public function test_a_campaign_without_enough_leads_is_never_advised(): void
+    {
+        $t = $this->provisionTenant('Quiet Advice Co');
+        $c = $this->asTenant($t['tenant'], fn () => Campaign::create(['platform' => 'meta', 'external_id' => 'q1', 'name' => 'قليلة', 'origin' => Campaign::ORIGIN_SYNC, 'status' => 'active']));
+        $this->leads($t, $c, 5, 'new');
+
+        $this->assertSame([], $this->actingAs($t['admin'])->getJson('/api/v1/campaigns/advice?days=30')->assertOk()->json('data.advice'));
+    }
+
+    public function test_a_project_limited_person_gets_advice_from_their_own_projects_only_and_a_rep_gets_none(): void
+    {
+        $t = $this->provisionTenant('Scoped Advice Co');
+        [$mine, $theirs] = $this->asTenant($t['tenant'], fn () => [Project::create(['name' => 'مشروعي']), Project::create(['name' => 'مشروع غيري'])]);
+
+        foreach ([[$mine, 'مزعجة لي', 'snapchat'], [$theirs, 'مزعجة لغيري', 'snapchat']] as [$project, $name, $platform]) {
+            $c = $this->asTenant($t['tenant'], fn () => Campaign::create(['platform' => $platform, 'external_id' => $name, 'name' => $name, 'origin' => Campaign::ORIGIN_SYNC, 'status' => 'active', 'project_id' => $project->id]));
+            $this->leads($t, $c, 11, 'new');
+            $this->leads($t, $c, 1, 'qualified');
+            DB::table('leads')->where('campaign_ref_id', $c->id)->update(['project_id' => $project->id]);
+        }
+        // A good campaign in each project keeps the averages honest, so the noisy ones stand out.
+        foreach ([$mine, $theirs] as $project) {
+            $g = $this->asTenant($t['tenant'], fn () => Campaign::create(['platform' => 'tiktok', 'external_id' => 'g'.$project->id, 'name' => 'جيدة '.$project->id, 'origin' => Campaign::ORIGIN_SYNC, 'status' => 'active', 'project_id' => $project->id]));
+            $this->leads($t, $g, 2, 'new');
+            $this->leads($t, $g, 8, 'qualified');
+            DB::table('leads')->where('campaign_ref_id', $g->id)->update(['project_id' => $project->id]);
+        }
+
+        $pm = $this->makeUser($t['tenant'], Role::ProjectManager);
+        $this->asTenant($t['tenant'], fn () => $pm->projects()->attach($mine->id));
+
+        $json = $this->actingAs($pm)->getJson('/api/v1/campaigns/advice?days=30');
+
+        $names = collect($json->assertOk()->json('data.advice'))->pluck('subject.name')->all();
+        $this->assertContains('مزعجة لي', $names);
+        $this->assertNotContains('مزعجة لغيري', $names);
+        $this->assertNotContains('جيدة '.$theirs->id, $names);
+
+        $rep = $this->makeUser($t['tenant'], Role::Sales);
+        $this->actingAs($rep)->getJson('/api/v1/campaigns/advice?days=30')->assertForbidden();
+    }
+}

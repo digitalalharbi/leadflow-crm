@@ -1,3 +1,4 @@
+import { JourneySummary } from '@/components/lead/JourneySummary'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -47,6 +48,7 @@ import { NextActionBanner } from '@/components/lead/NextActionBanner'
 import { SlaRing } from '@/components/leads/SlaRing'
 import { AppointmentDialog } from '@/components/lead/AppointmentDialog'
 import { LeadBrief } from '@/components/lead/LeadBrief'
+import { LeadWorkspaceCard } from '@/components/lead/LeadWorkspaceCard'
 import { SourceChain } from '@/components/lead/SidePanels'
 import { AutomationStatus, Engagement, WhyThisLead } from '@/components/lead/WorkspaceSide'
 import { LeadFormDrawer } from '@/components/leads/LeadFormDrawer'
@@ -662,6 +664,8 @@ export function LeadDetailPage() {
       {/* Why this lead now, and the path so far: under the hand-off, so the next step stays on a laptop's first screen. */}
       <LeadBrief lead={lead} appointments={data.appointments} revenueHidden={Boolean(user?.hidden_data?.includes('revenue'))} />
 
+      <LeadWorkspaceCard leadId={lead.id} version={dataUpdatedAt} onAct={actOnNext} />
+
       <IntelligenceStrip intelligence={data.intelligence} />
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -707,6 +711,7 @@ export function LeadDetailPage() {
         <div className="space-y-4">
           <InterestCard lead={lead} />
           {data.follow_up && <FollowUpPlanCard leadId={lead.id} plan={data.follow_up} onChanged={() => void queryClient.invalidateQueries({ queryKey: ['lead', id] })} />}
+          <JourneySummary leadId={lead.id} />
           <WhyThisLead lead={lead} signals={data.signals ?? []} />
           <ConversationCard leadId={lead.id} conversation={data.conversation} />
           <AutomationStatus lead={lead} onShowSteps={() => { setHistory('automation'); document.querySelector('[data-testid="history-tabs"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }} />

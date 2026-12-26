@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeAll } from 'vitest'
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { DestinationsPanel } from './DestinationsPanel'
 import { renderWithProviders } from '@/test/utils'
 import * as api from '@/lib/api'
@@ -20,7 +20,7 @@ describe('a destination saved before the counts and the event map existed', () =
 
     expect(await screen.findByTestId('destination-d1')).toBeInTheDocument()
     expect(screen.getByTestId('readiness-d1')).toBeInTheDocument()
-    fireEvent.click(screen.getByTestId('open-destination-d1'))
+    fireEvent.click(within(screen.getByTestId('destination-d1')).getAllByRole('button')[0])
 
     const week = await screen.findByTestId('destination-deliveries')
     expect(week.textContent).toContain('—')

@@ -236,6 +236,9 @@ class AutomationCentre
             ->when($filters['reason'] ?? null, fn ($q, $g) => $q->where('result', AutomationActionLog::FAILED)->whereRaw('('.FailureReasons::sqlCase(['description']).') = ?', [$g]))
             ->when($filters['rule'] ?? null, fn ($q, $uuid) => $q->whereHas('rule', fn ($r) => $r->where('uuid', $uuid)))
             ->when($filters['lead'] ?? null, fn ($q, $uuid) => $q->whereHas('lead', fn ($l) => $l->where('uuid', $uuid)))
+            // The last N days, and only the recommendations nobody has answered yet: what the home card counts, so the number is the list's length.
+            ->when($filters['window'] ?? null, fn ($q, $days) => $q->where('created_at', '>=', now()->subDays((int) $days)))
+            ->when($filters['pending'] ?? null, fn ($q) => $q->where('mode', AutomationRule::MODE_RECOMMEND)->whereNotNull('action')->whereNull('decided_at'))
             ->orderByDesc('happened_at')
             ->orderByDesc('id');
     }

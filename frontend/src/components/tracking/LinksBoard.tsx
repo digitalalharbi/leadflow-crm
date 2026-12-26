@@ -4,7 +4,7 @@ import { HelpCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { platformColor } from '@/components/charts'
 import { FilterChips, FunnelBoard, Hint, OptionChips, RankedRingBoard, TrendsBoard, ChangePill, pctChange, type FunnelBoardStage, type RankedRow, type TrendRow } from '@/components/boards'
-import { EmptyState, ErrorState, MetricPill, Skeleton } from '@/components/ui'
+import { CompactList, EmptyState, ErrorState, MetricPill, Skeleton } from '@/components/ui'
 import { fetchCentre, type CampaignBoardRow, type Channel, type TrackingLink } from '@/features/tracking'
 import { formatMoneyCompact, formatNumber } from '@/lib/format'
 import { funnelStages, leadRate, linkState, needsAction, unknownShare } from '@/lib/linkCentre'
@@ -161,9 +161,9 @@ export function LinksBoard({ links, campaigns, days, canMoney, canEdit, actionsF
       ) : visible.length === 0 ? (
         <EmptyState title={t('linkCentre.centre.noneTitle')} body="" />
       ) : (
-        <div className="min-w-0 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-1" data-testid="link-list">
-          {visible.map((l) => <LinkRow key={l.id} link={l} spark={sparks[l.id]} actions={actionsFor(l)} canEdit={canEdit} />)}
-        </div>
+        <CompactList testId="link-list">
+          {visible.map((l) => <LinkRow key={l.id} days={days} link={l} spark={sparks[l.id]} actions={actionsFor(l)} canEdit={canEdit} />)}
+        </CompactList>
       )}
     </div>
   )

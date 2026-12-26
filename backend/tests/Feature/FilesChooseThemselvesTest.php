@@ -399,6 +399,18 @@ class FilesChooseThemselvesTest extends TestCase
         $this->assertNotEmpty($this->mailer->sent);
     }
 
+    public function test_a_rule_step_run_twice_sends_the_file_once(): void
+    {
+        $this->file('كتيب');
+        $lead = $this->lead();
+        $action = ['channel' => 'email', 'idempotency_key' => 'rule:step:file'];
+
+        $this->assertTrue($this->perform($lead, $action)['ok']);
+        $this->assertTrue($this->perform($lead, $action)['ok']);
+
+        $this->assertSame(1, $this->asTenant($this->t['tenant'], fn () => LeadMessage::query()->where('lead_id', $lead->id)->where('channel', 'email')->count()));
+    }
+
     public function test_a_rule_defaults_to_whatsapp(): void
     {
         $this->file('كتيب');

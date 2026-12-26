@@ -22,7 +22,7 @@ class TrackingOriginsController extends Controller
 
         $days = in_array((int) $request->input('days', 30), [1, 7, 14, 30, 90], true) ? (int) $request->input('days', 30) : 30;
 
-        return ApiResponse::success((new LeadOrigins)->build(now()->subDays($days)->startOfDay(), now()) + [
+        return ApiResponse::success((new LeadOrigins)->build(now()->subDays($days - 1)->startOfDay(), now()) + [
             'capabilities' => PlatformCapabilities::matrix(),
             'fields' => PlatformCapabilities::FIELDS,
         ]);

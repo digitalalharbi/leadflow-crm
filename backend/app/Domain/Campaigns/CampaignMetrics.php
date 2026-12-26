@@ -66,8 +66,9 @@ class CampaignMetrics
         $platform = $this->platformNumbers();
         $crm = $this->crmNumbers();
         $manual = $this->manualSpend($campaigns);
+        $lost = $this->lostReasons();
 
-        return $campaigns->map(function (Campaign $campaign) use ($platform, $crm, $manual) {
+        return $campaigns->map(function (Campaign $campaign) use ($platform, $crm, $manual, $lost) {
             $p = $platform[$campaign->id] ?? null;
             $c = $crm[$campaign->id] ?? $this->emptyCrm();
 
@@ -93,6 +94,7 @@ class CampaignMetrics
 
             return array_merge([
                 'id' => $campaign->uuid,
+                'external_id' => $campaign->external_id,
                 'name' => $campaign->name,
                 'platform' => $campaign->platform,
                 'status' => $campaign->status,
@@ -112,6 +114,10 @@ class CampaignMetrics
                 'clicks' => $p['clicks'] ?? null,
                 'ctr' => ($p['impressions'] ?? 0) > 0 ? round($p['clicks'] / $p['impressions'] * 100, 2) : null,
                 'daily' => $p['daily'] ?? [],
+                // Why this campaign's leads were lost: the reasons the reps chose, most common first.
+                'lost' => (int) ($lost[$campaign->id] ?? collect())->sum('total'),
+                'lost_reasons' => ($lost[$campaign->id] ?? collect())->take(3)
+                    ->map(fn ($r) => ['key' => $r->reason, 'label' => $r->label, 'count' => (int) $r->total])->all(),
             ], array_diff_key($c, ['_revenue_minor' => 1]), $this->costs($spendMinor, $c));
         })->sortByDesc(fn (array $row) => [$row['spend'] ?? 0, $row['leads']])->values()->all();
     }
@@ -137,6 +143,7 @@ class CampaignMetrics
         $interested = $sum('interested');
         $visits = $sum('visits');
         $reservations = $sum('reservations');
+        $opportunities = $sum('opportunities');
         $won = $sum('won');
         $revenue = $sum('revenue');
 
@@ -150,6 +157,7 @@ class CampaignMetrics
             'interested' => $interested,
             'visits' => $visits,
             'reservations' => $reservations,
+            'opportunities' => $opportunities,
             'appointments' => $sum('appointments'),
             'won' => $won,
             'revenue' => round($revenue, 2),
@@ -158,6 +166,7 @@ class CampaignMetrics
             'cost_per_interested' => $costable && $interested > 0 ? round($spend / $interested, 2) : null,
             'cost_per_visit' => $costable && $visits > 0 ? round($spend / $visits, 2) : null,
             'cost_per_reservation' => $costable && $reservations > 0 ? round($spend / $reservations, 2) : null,
+            'cost_per_opportunity' => $costable && $opportunities > 0 ? round($spend / $opportunities, 2) : null,
             'cpa' => $costable && $won > 0 ? round($spend / $won, 2) : null,
             'cac' => $costable && $won > 0 ? round($spend / $won, 2) : null,
             'roas' => $costable && ($won === 0 || $revenue > 0) ? round($revenue / $spend, 2) : null,
@@ -315,6 +324,25 @@ class CampaignMetrics
         return $out;
     }
 
+    /**
+     * The reasons leads were lost, per campaign, in the same period and for the same people as the funnel: one grouped query for
+     * every campaign. The reason is joined with the lead's own tenant, so an id alone never reaches another workspace's label.
+     *
+     * @return array<int, \Illuminate\Support\Collection>
+     */
+    private function lostReasons(): array
+    {
+        return $this->leads()
+            ->whereBetween('leads.created_at', [$this->from->copy()->startOfDay(), $this->to->copy()->endOfDay()])
+            ->whereNotNull('leads.campaign_ref_id')
+            ->where('leads.status', LeadStatus::Lost->value)
+            ->leftJoin('lost_reasons', fn ($j) => $j->on('lost_reasons.id', '=', 'leads.lost_reason_id')->on('lost_reasons.tenant_id', '=', 'leads.tenant_id'))
+            ->selectRaw("leads.campaign_ref_id as campaign, coalesce(lost_reasons.key, 'unspecified') as reason, max(lost_reasons.label) as label, count(*) as total")
+            ->groupByRaw("leads.campaign_ref_id, coalesce(lost_reasons.key, 'unspecified')")
+            ->toBase()->get()
+            ->sortByDesc('total')->groupBy('campaign')->all();
+    }
+
     /** The CRM funnel as aggregate columns, for whatever the caller groups by. */
     private function crmQuery()
     {
@@ -334,12 +362,13 @@ class CampaignMetrics
                  count(*) filter (where %7\$s) as visits,
                  count(*) filter (where %8\$s) as reservations,
                  count(*) filter (where %9\$s) as appointments,
+                 count(*) filter (where %10\$s) as opportunities,
                  count(*) filter (where status = '%3\$s') as won,
                  count(*) filter (where (%4\$s) in ('cold', 'new')) as cold,
                  count(*) filter (where (%4\$s) in ('hot', 'priority')) as hot,
                  coalesce(sum(deal_value_minor) filter (where status = '%3\$s'), 0) as revenue_minor",
                 $invalid, $replied, $won, LeadClassification::sql('leads'),
-                $stage['qualified'], $stage['interested'], $stage['visit'], $stage['reservation'], $stage['booked'],
+                $stage['qualified'], $stage['interested'], $stage['visit'], $stage['reservation'], $stage['booked'], $stage['opportunity'],
             ));
     }
 
@@ -354,6 +383,7 @@ class CampaignMetrics
             'visits' => (int) $row->visits,
             'reservations' => (int) $row->reservations,
             'appointments' => (int) $row->appointments,
+            'opportunities' => (int) $row->opportunities,
             'won' => (int) $row->won,
             'cold' => (int) $row->cold,
             'hot' => (int) $row->hot,
@@ -371,7 +401,7 @@ class CampaignMetrics
 
     private function emptyCrm(): array
     {
-        return ['leads' => 0, 'valid' => 0, 'engaged' => 0, 'qualified' => 0, 'interested' => 0, 'visits' => 0, 'reservations' => 0, 'appointments' => 0, 'won' => 0, 'cold' => 0, 'hot' => 0, 'revenue' => 0.0, '_revenue_minor' => 0];
+        return ['leads' => 0, 'valid' => 0, 'engaged' => 0, 'qualified' => 0, 'interested' => 0, 'visits' => 0, 'reservations' => 0, 'appointments' => 0, 'opportunities' => 0, 'won' => 0, 'cold' => 0, 'hot' => 0, 'revenue' => 0.0, '_revenue_minor' => 0];
     }
 
     /** @return array<string, array{minor:int, currency:?string, mixed_currency:bool}> keyed "platform|name" */
@@ -412,6 +442,8 @@ class CampaignMetrics
             // nothing is the finding itself, and the leads column says so.
             'cpql' => $per($crm['qualified']),
             'cost_per_appointment' => $per($crm['appointments']),
+            // What one opportunity (qualified or past it, not lost) cost: null without real spend, never the whole spend.
+            'cost_per_opportunity' => $per($crm['opportunities']),
             // What it cost to get one person to each step the business cares about.
             'cost_per_interested' => $per($crm['interested']),
             'cost_per_visit' => $per($crm['visits']),

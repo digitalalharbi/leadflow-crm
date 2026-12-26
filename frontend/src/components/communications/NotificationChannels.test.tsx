@@ -14,16 +14,16 @@ const wrap = () => render(<QueryClientProvider client={new QueryClient({ default
 describe('notification channels', () => {
   it('always has the in-product channel, and calls email and WhatsApp optional when they are not set up', async () => {
     wrap()
-    expect(screen.getByTestId('nc-app')).toHaveAttribute('data-tone', 'good')
-    const email = await screen.findByTestId('nc-email')
+    expect(screen.getByTestId('metric-nc-app')).toHaveAttribute('data-tone', 'good')
+    const email = await screen.findByTestId('metric-nc-email')
     // Not set up is neutral, never a failure colour: the alerts still arrive inside the product.
     await vi.waitFor(() => expect(email).toHaveAttribute('data-tone', 'neutral'))
-    expect(screen.getByTestId('nc-whatsapp')).toHaveAttribute('data-tone', 'neutral')
+    expect(screen.getByTestId('metric-nc-whatsapp')).toHaveAttribute('data-tone', 'neutral')
   })
 
   it('turns an extra channel good once the workspace has it configured', async () => {
     state.mail = 'configured'
     wrap()
-    await vi.waitFor(() => expect(screen.getAllByTestId('nc-email').at(-1)).toHaveAttribute('data-tone', 'good'))
+    await vi.waitFor(() => expect(screen.getAllByTestId('metric-nc-email').at(-1)).toHaveAttribute('data-tone', 'good'))
   })
 })

@@ -55,6 +55,7 @@ class SettingsController extends Controller
                 'score_priority_threshold' => $tenant->settings?->score_priority_threshold,
                 'high_value_from' => $tenant->settings?->high_value_from,
                 'stalled_after_days' => $tenant->settings?->stalled_after_days,
+                'stalled_stage_factor' => $tenant->settings?->stalled_stage_factor,
                 // How long an interested lead may wait for a person, by level. Raw: blank means the default.
                 'sla_hot_minutes' => $tenant->settings?->sla_hot_minutes,
                 'sla_interested_minutes' => $tenant->settings?->sla_interested_minutes,
@@ -147,6 +148,7 @@ class SettingsController extends Controller
             'score_priority_threshold' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100'],
             'high_value_from' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:1000000000'],
             'stalled_after_days' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:90'],
+            'stalled_stage_factor' => ['sometimes', 'nullable', 'integer', 'min:2', 'max:20'],
             'sla_hot_minutes' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:10080'],
             'sla_interested_minutes' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:10080'],
             'sla_visit_minutes' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:10080'],

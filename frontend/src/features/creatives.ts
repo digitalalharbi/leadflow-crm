@@ -18,6 +18,8 @@ export interface CreativeRow {
   leads: number
   qualified: number
   won: number
+  lost?: number
+  lost_reasons?: { key: string; label: string | null; count: number }[]
   revenue: number
   cpql: number | null
   fatigue: number | null

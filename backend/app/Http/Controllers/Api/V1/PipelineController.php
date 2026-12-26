@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Leads\PipelineOverview;
 use App\Domain\Pipeline\PipelineForecast;
+use App\Domain\Pipeline\StageDwell;
 use App\Domain\Pipeline\WinLossAnalysis;
 use App\Enums\LeadStatus;
 use App\Http\Controllers\Controller;
@@ -98,6 +99,14 @@ class PipelineController extends Controller
             // What the workspace itself set, so the screen can tell its own number from a derived one.
             'configured' => (object) PipelineForecast::configured($tenant?->settings),
         ]);
+    }
+
+    /** How long leads stay in each open stage: the stays that ended, and the ones still waiting. */
+    public function dwell(Request $request)
+    {
+        $this->authorize('viewAny', Lead::class);
+
+        return ApiResponse::success((new StageDwell($this->queries->build($request, $request->user())))->build());
     }
 
     /** Win rate by source, campaign and owner, and why leads are lost, over the leads that closed. */

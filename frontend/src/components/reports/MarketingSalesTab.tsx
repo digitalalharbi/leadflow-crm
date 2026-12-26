@@ -5,6 +5,7 @@ import type { BoardFilters } from '@/features/reportBoards'
 import type { MarketingGroup } from '@/features/reportShares'
 import { ReportBoards } from './ReportBoards'
 import { MarketingSalesSection } from './ChainSections'
+import { CampaignAdviceList } from './CampaignAdviceList'
 
 const GROUPS: MarketingGroup[] = ['platform', 'project', 'company']
 
@@ -20,9 +21,10 @@ export function MarketingSalesTab({ filters }: { filters: BoardFilters }) {
 
   return (
     <div className="space-y-3">
+      <CampaignAdviceList range={{ date_from: filters.date_from, date_to: filters.date_to }} />
       <Tabs testId="marketing-group" value={group} onChange={setGroup} items={GROUPS.map((key) => ({ key, label: t(`marketingSales.by.${key}`) }))} />
       <ReportBoards sections={['marketing_sales']} filters={{ ...filters, group, compare: filters.compare ?? true }} hasData={(d) => (d.marketing_sales?.sources.rows.length ?? 0) > 0 || (d.marketing_sales?.rows.length ?? 0) > 0} testId="marketing-boards">
-        {(ctx) => <MarketingSalesSection ctx={ctx} />}
+        {(ctx) => <MarketingSalesSection ctx={ctx} drill />}
       </ReportBoards>
     </div>
   )

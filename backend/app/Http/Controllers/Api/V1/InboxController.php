@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Communications\CentreBoard;
 use App\Domain\Communications\ChannelStatus;
 use App\Domain\Inbox\InboxThreads;
+use App\Domain\Leads\LeadIntelligence;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\InboxItemResource;
 use App\Models\InboxConversation;
@@ -59,10 +60,13 @@ class InboxController extends Controller
             ->selectRaw(InboxThreads::UNREAD_SQL.' as is_unread', [$user->id, $user->id])
             ->with(['lead.inboxConversation', 'lead.assignee:id,uuid,name', 'lead.project:id,uuid,name,scoring,automation_settings']);
 
-        return ApiResponse::paginated(
-            $query->paginate(max(1, min((int) $request->input('per_page', 25), 100))),
-            InboxItemResource::class,
-        );
+        $page = $query->paginate(max(1, min((int) $request->input('per_page', 25), 100)));
+
+        // The next step comes from the same engine the Leads list uses, read for the whole page in a handful of grouped
+        // queries (never one per conversation).
+        app(LeadIntelligence::class)->attach(collect($page->items())->map(fn ($message) => $message->lead)->filter()->unique('id')->values());
+
+        return ApiResponse::paginated($page, InboxItemResource::class);
     }
 
     /**

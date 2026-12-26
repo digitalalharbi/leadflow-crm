@@ -19,6 +19,7 @@ vi.mock('@/features/messaging', async (original) => ({
     days: 7, reply_days: 7, templates: [],
     channels: {
       whatsapp: { total: 4, sent: 4, delivered: 3, read: 2, replied: 1, failed: 1, bounced: null, opted_out: 0, pending: 0, simulated: 0, signals: { delivered: true, read: true }, failures: [{ group: 'window_closed', kind: 'delivery', actor: 'admin', count: 1, last_at: null }] },
+      email: { total: 3, sent: 3, delivered: null, read: 0, replied: null, replies_measurable: false, replies_blocker: 'no_inbound_address', failed: 0, bounced: 0, opted_out: 0, pending: 0, simulated: 0, signals: { delivered: false, read: true }, failures: [] },
     },
   })),
   fetchAffectedLeads: vi.fn(() => Promise.resolve({ leads: [{ id: 'lead-1', name: 'عميل تجريبي', at: null, reason: null }] })),
@@ -64,5 +65,17 @@ describe('delivery board leads one tap away', () => {
     const lead = await screen.findByTestId('affected-lead')
     expect(lead).toHaveTextContent('عميل تجريبي')
     expect(lead).toHaveAttribute('href', '/leads/lead-1')
+  })
+
+  it('says why a reply figure is a dash instead of showing a zero, and keeps the real number where it is measured', async () => {
+    useAuth.setState({ user: { id: 'u', role: 'manager', permissions: ['leads.view', 'automation.view'] } as unknown as User })
+    wrap(<DeliveryBoard />)
+
+    const email = await screen.findByTestId('delivery-email')
+    const row = Array.from(email.querySelectorAll('li')).find((li) => li.textContent?.includes(i18n.t('messaging.metric.replied')))
+    expect(row).toHaveTextContent('—')
+    expect(row).toHaveAttribute('title', i18n.t('messaging.repliesBlocker.no_inbound_address'))
+    const wa = Array.from(screen.getByTestId('delivery-whatsapp').querySelectorAll('li')).find((li) => li.textContent?.includes(i18n.t('messaging.metric.replied')))
+    expect(wa).toHaveTextContent('1')
   })
 })

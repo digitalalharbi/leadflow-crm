@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\AutomationRule;
 use App\Models\Integration;
 use App\Models\Project;
+use App\Support\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -42,9 +43,27 @@ class SetupChecklistTest extends TestCase
         // In the order a company sets up: workspace → company → team → roles → project → sources →
         // (optional) integrations → (optional) import → how leads are shared → the response promise → automation → the proof.
         $this->assertSame([
-            'workspace', 'identity', 'team', 'roles', 'projects', 'sources', 'integrations', 'import',
+            'workspace', 'identity', 'team', 'roles', 'projects', 'units', 'sources', 'integrations', 'import',
             'assignment', 'sla', 'automation', 'test_lead',
         ], array_keys($this->steps()));
+    }
+
+    /** A general business never sees the units step; and another workspace's activity never changes this one's list. */
+    public function test_the_units_step_follows_the_workspace_activity(): void
+    {
+        $this->assertArrayHasKey('units', $this->steps());
+        $this->assertTrue($this->steps()['units']['optional']);
+
+        $other = $this->provisionTenant('Other Co');
+        $this->t['tenant']->forceFill(['disabled_modules' => ['reservations', 'units']])->save();
+        $this->t['admin']->unsetRelation('tenant');
+        app(TenantContext::class)->clear();
+
+        $this->assertArrayNotHasKey('units', $this->steps());
+
+        // Tenant isolation: the second workspace still has its units step, and the first one's data is untouched.
+        $theirs = collect($this->actingAs($other['admin'])->getJson('/api/v1/onboarding/checklist')->assertOk()->json('data.steps'))->pluck('key');
+        $this->assertTrue($theirs->contains('units'));
     }
 
     /** Each item points at the screen that fixes it, not at a dead end. */

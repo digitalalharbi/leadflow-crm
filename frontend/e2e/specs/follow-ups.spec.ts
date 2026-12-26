@@ -24,14 +24,14 @@ test.describe('Follow-ups', () => {
       ['upcoming', FOLLOW_UPS.upcoming],
     ] as const) {
       await page.goto(`/follow-ups?bucket=${bucket}`)
-      await expect(page.locator('ul > li')).toHaveCount(expected)
+      await expect(page.getByTestId('follow-up-row')).toHaveCount(expected)
     }
   })
 
   test('an overdue item is visibly marked as late', async ({ page }) => {
     await page.goto('/follow-ups?bucket=overdue')
 
-    const first = page.locator('ul > li').first()
+    const first = page.getByTestId('follow-up-row').first()
     await expect(first).toBeVisible()
     // Says how late, rather than repeating the timestamp.
     await expect(first.getByText(/منذ/)).toBeVisible()
@@ -60,7 +60,8 @@ test.describe('Follow-ups', () => {
      *
      * Midday local is tomorrow in UTC for any offset within ±12.
      */
-    const noon = new Date(Date.now() + 86_400_000)
+    // Two days ahead: after 21:00 UTC the workspace (Riyadh) is already on the next day, so one day ahead counts as today there.
+    const noon = new Date(Date.now() + 2 * 86_400_000)
     noon.setHours(12, 0, 0, 0)
     const pad = (n: number) => String(n).padStart(2, '0')
     const tomorrow = `${noon.getFullYear()}-${pad(noon.getMonth() + 1)}-${pad(noon.getDate())}T12:00`
@@ -79,7 +80,7 @@ test.describe('Follow-ups', () => {
   test('completing a follow-up removes it from the queue', async ({ page }) => {
     await page.goto('/follow-ups?bucket=overdue')
 
-    await page.locator('ul > li').first().getByRole('button', { name: 'إتمام' }).click()
+    await page.getByTestId('follow-up-row').first().getByRole('button', { name: 'إتمام' }).click()
 
     const dialog = page.getByRole('dialog')
     // What happened is now a choice the reports can count; the sentence beside
@@ -93,7 +94,7 @@ test.describe('Follow-ups', () => {
 
     // And it shows up under completed rather than vanishing.
     await page.goto('/follow-ups?bucket=completed')
-    await expect(page.locator('ul > li')).toHaveCount(1)
+    await expect(page.getByTestId('follow-up-row')).toHaveCount(1)
   })
 
   test('an empty bucket says so instead of showing a blank panel', async ({ page }) => {

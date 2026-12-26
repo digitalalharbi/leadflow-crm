@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Access\Permissions;
+use App\Domain\Analytics\KpiRegistry;
 use App\Domain\Analytics\OperationsHome;
 use App\Domain\Analytics\OpsPulse;
 use App\Domain\Insights\InsightEngine;
@@ -29,6 +30,12 @@ class InsightController extends Controller
     public function home(Request $request, OperationsHome $home)
     {
         return ApiResponse::success($home->for($request->user()));
+    }
+
+    /** Every figure a card may show, with its definition and the list it opens. */
+    public function kpis(Request $request)
+    {
+        return ApiResponse::success(['kpis' => KpiRegistry::for($request->user())]);
     }
 
     public function index(Request $request)

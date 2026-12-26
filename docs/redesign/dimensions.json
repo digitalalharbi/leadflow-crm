@@ -1,0 +1,1267 @@
+{
+ "note": "كل معيار يُحتسب فقط حين تتحقق كل أدلته: ملف موجود (و/أو يطابق نمطًا)، أو نشر ناجح مسجَّل، أو مرجع حي خارجي في live-evidence.json. وجود الاختبار يثبت أنه مكتوب ومرتبط، لا أنه يعمل على الإنتاج.",
+ "dimensions": [
+  {
+   "id": "core",
+   "name": "الوظائف الأساسية",
+   "functions": [
+    {
+     "name": "استقبال العميل وتوحيده ومنع التكرار",
+     "criteria": [
+      {
+       "id": "core.ingest",
+       "text": "عميل من ويبهوك/نموذج يدخل ويُطبَّع ويُسند للمستأجر الصحيح",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/LeadIngestionTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/WebhookReadinessTest.php"
+        }
+       ]
+      },
+      {
+       "id": "core.dup",
+       "text": "رقم سعودي بخمس صيغ = عميل واحد، ودمج آمن",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/DuplicateMatcherTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/SmartMergeTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/SameNumberTest.php"
+        }
+       ]
+      },
+      {
+       "id": "core.counts",
+       "text": "كل رقم عملاء من مصدر واحد وبطاقة = قائمة",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/UnifiedLeadCountsTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/ReportCardsMatchListsTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/LinkNumbersOpenTheirListsTest.php"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "قائمة العملاء والبحث والإجراءات الجماعية",
+     "criteria": [
+      {
+       "id": "core.list",
+       "text": "قائمة العملاء والبحث والفلاتر والعروض المحفوظة",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/LeadManagementTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/LeadSearchTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/LeadSavedViewChipsTest.php"
+        },
+        {
+         "file": "frontend/e2e/specs/leads.spec.ts"
+        }
+       ]
+      },
+      {
+       "id": "core.bulk",
+       "text": "إجراءات جماعية آمنة، وبالفلتر",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/LeadBulkActionsTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/LeadBulkByFilterTest.php"
+        },
+        {
+         "file": "frontend/e2e/specs/lead-filters.spec.ts"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "المتابعات والمهام",
+     "criteria": [
+      {
+       "id": "core.followups",
+       "text": "متابعات متأخرة/اليوم/القادمة والتأجيل الجماعي",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/FollowUpTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/FollowUpBulkPostponeTest.php"
+        },
+        {
+         "file": "frontend/e2e/specs/follow-ups.spec.ts"
+        }
+       ]
+      },
+      {
+       "id": "core.tasks",
+       "text": "مهام وإسناد",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/TasksTest.php"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "advanced",
+   "name": "الوظائف المتقدمة",
+   "functions": [
+    {
+     "name": "مركز عميل 360",
+     "criteria": [
+      {
+       "id": "adv.c360",
+       "text": "تفاصيل العميل تجمع الرحلة والنشاط والإجراء التالي المقترح بسببه",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/LeadJourneyFeedTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/NextBestActionTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/LeadDetailPictureTest.php"
+        },
+        {
+         "file": "frontend/e2e/specs/lead-detail.spec.ts"
+        }
+       ]
+      },
+      {
+       "id": "adv.smartassign",
+       "text": "إسناد ذكي بسبب معروض (قدرة/مدينة/وزن/غياب)",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/SmartAssignmentWhyTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/CityAndWeightRoutingTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/AwayRepsAreNotAssignedTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/WorkloadBalancerTest.php"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "إدارة المبيعات",
+     "criteria": [
+      {
+       "id": "adv.pipeline",
+       "text": "مسار مبيعات بقيمة ومدة مرحلة وتوقع",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/PipelineOverviewTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/PipelineForecastTest.php"
+        },
+        {
+         "file": "frontend/e2e/specs/pipeline.spec.ts"
+        }
+       ]
+      },
+      {
+       "id": "adv.reps",
+       "text": "أداء المندوبين والفرق",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/RepPerformanceTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/SalesIntelligenceTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/TeamHealthTest.php"
+        }
+       ]
+      },
+      {
+       "id": "adv.lost",
+       "text": "الخسارة تتطلب سببًا",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/LeadClosedStateInvariantTest.php"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "العقار والزيارات والحجوزات",
+     "criteria": [
+      {
+       "id": "adv.visits",
+       "text": "زيارات وحجوزات بلا ازدواج وحدة",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/VisitUnitLockTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/VisitsAndReservationsTest.php"
+        },
+        {
+         "file": "frontend/e2e/specs/visits-reservations.spec.ts"
+        }
+       ]
+      },
+      {
+       "id": "adv.realestate",
+       "text": "نموذج عقاري ومسار فرصة",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/RealEstateModelTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/RealEstateOpportunityTest.php"
+        },
+        {
+         "file": "frontend/e2e/specs/real-estate.spec.ts"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lifecycle",
+   "name": "دورة حياة العميل",
+   "functions": [
+    {
+     "name": "من المصدر حتى التحويل",
+     "criteria": [
+      {
+       "id": "life.rawaq",
+       "text": "فجوات مساحة رواق: حملات تظهر من عملاء المنصات وأعداد موحدة وصدق في البيانات الناقصة (#718)",
+       "evidence": [
+        {
+         "pr": 718
+        }
+       ]
+      },
+      {
+       "id": "life.chain",
+       "text": "سلسلة العميل الجديد من الوصول حتى التنبيه والإسناد (اختبار خادم كامل)",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/NewLeadChainEndToEndTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/CustomerJourneyProofTest.php"
+        }
+       ]
+      },
+      {
+       "id": "life.revenue",
+       "text": "من النموذج/الصفحة إلى الإيراد",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/LeadToRevenueJourneyTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/LandingToRevenueAcceptanceTest.php"
+        }
+       ]
+      },
+      {
+       "id": "life.browser",
+       "text": "رحلة العميل في المتصفح (واجهة + خادم)",
+       "evidence": [
+        {
+         "file": "frontend/e2e/specs/customer-journey.spec.ts"
+        },
+        {
+         "file": "frontend/e2e/specs/lead-workflow.spec.ts"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "التأهيل والتواصل والمتابعة",
+     "criteria": [
+      {
+       "id": "life.qual",
+       "text": "تأهيل وتقييم اهتمام قابل للتفسير",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/QualificationTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/InterestEngineTest.php"
+        },
+        {
+         "file": "frontend/e2e/specs/qualification.spec.ts"
+        }
+       ]
+      },
+      {
+       "id": "life.contact",
+       "text": "تسلسل التواصل والمتابعة والمهلة",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/ContactSequenceTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/ContactSequenceDeadlineTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/CampaignFollowUpStepsTest.php"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "أدوار الرحلة",
+     "criteria": [
+      {
+       "id": "life.rep",
+       "text": "رحلة المندوب (يومي/اعمل الآن/نتيجة)",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/RepWorkPathAcceptanceTest.php"
+        },
+        {
+         "file": "frontend/e2e/specs/work-queue.spec.ts"
+        }
+       ]
+      },
+      {
+       "id": "life.manager",
+       "text": "رحلة مدير المبيعات (مركز القيادة)",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/ManagerCommandCenterTest.php"
+        },
+        {
+         "file": "frontend/e2e/specs/manager-center.spec.ts"
+        }
+       ]
+      },
+      {
+       "id": "life.marketing",
+       "text": "رحلة مدير التسويق من الحملة إلى العائد",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/CampaignRevenueTest.php"
+        },
+        {
+         "file": "frontend/e2e/specs/campaign-revenue.spec.ts"
+        },
+        {
+         "file": "frontend/e2e/specs/marketing-home.spec.ts"
+        }
+       ]
+      },
+      {
+       "id": "life.admin",
+       "text": "رحلة مدير النظام: تهيئة مساحة وفريق وصلاحيات",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/SetupChecklistTest.php"
+        },
+        {
+         "file": "frontend/e2e/specs/tenant-onboarding.spec.ts"
+        },
+        {
+         "file": "frontend/e2e/specs/roles.spec.ts"
+        }
+       ]
+      },
+      {
+       "id": "life.owner",
+       "text": "رحلة مالك المنصة: شركة وباقة وجاهزية وتدقيق",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/SuperAdminTest.php"
+        },
+        {
+         "file": "frontend/e2e/specs/platform-console.spec.ts"
+        }
+       ]
+      },
+      {
+       "id": "life.reactivate",
+       "text": "إعادة تنشيط العملاء القدامى كرحلة كاملة (خادم + واجهة)",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/OldEnquiriesAreFiledQuietlyTest.php"
+        },
+        {
+         "file": "frontend/e2e/specs/reactivation.spec.ts"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "integrations",
+   "name": "التكاملات",
+   "functions": [
+    {
+     "name": "مصادر العملاء من المنصات",
+     "criteria": [
+      {
+       "id": "int.meta",
+       "text": "Meta: ربط وتسليم",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/ConnectingAMetaAccountTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/MetaLeadgenDeliveryTest.php"
+        }
+       ]
+      },
+      {
+       "id": "int.google",
+       "text": "Google وSheets",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/ConnectingAGoogleAccountTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/ASheetIsALeadSourceTest.php"
+        }
+       ]
+      },
+      {
+       "id": "int.snap",
+       "text": "Snapchat وLinkedIn",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/SnapchatLeadWebhookTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/LinkedInLeadSyncTest.php"
+        }
+       ]
+      },
+      {
+       "id": "int.summary",
+       "text": "ملخص مركز الربط من الخادم بلا جاهزية مضللة لما لم يُربط (#721)",
+       "evidence": [
+        {
+         "pr": 721
+        }
+       ]
+      },
+      {
+       "id": "int.truth",
+       "text": "حالة الاتصال صادقة بلا مؤشرات لما لم يُربط",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/IntegrationConnectionTruthTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/IntegrationStateLadderTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/SyncHealthBoardTest.php"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "أمان التكاملات",
+     "criteria": [
+      {
+       "id": "int.secret",
+       "text": "أسرار التكامل معزولة بين المساحات",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/IntegrationSecretsIsolationTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/WorkspaceCannotReachAnotherWorkspacesConnectionTest.php"
+        }
+       ]
+      },
+      {
+       "id": "int.retry",
+       "text": "سحب بتراجع وصبر على حدود المنصة",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/APullThatKeepsFailingBacksOffTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/APlatformThatSaysSlowDownIsAskedAgainTest.php"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "تصدير التحويلات للمنصات",
+     "criteria": [
+      {
+       "id": "int.conv",
+       "text": "قيد تحويلات ووجهات وتصدير",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/ConversionLedgerTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/ConversionDestinationsTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/ConversionExportTest.php"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "automation",
+   "name": "الأتمتة",
+   "functions": [
+    {
+     "name": "محرك القواعد",
+     "criteria": [
+      {
+       "id": "aut.engine",
+       "text": "محفزات وشروط وفروع وإجراءات",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/AutomationEngineTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/AutomationBranchesTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/ConditionEvaluatorTest.php"
+        }
+       ]
+      },
+      {
+       "id": "aut.safe",
+       "text": "حماية من التكرار وحدود التنفيذ ومحاكاة",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/AutomationGuardrailsTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/AutomationRuleCapAndDryRunTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/RuleSimulationTest.php"
+        }
+       ]
+      },
+      {
+       "id": "aut.retry",
+       "text": "إعادة محاولة وتعافٍ وانتظار",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/AutomationRetryTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/AutomationRecoveryTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/ARuleCanWaitTest.php"
+        }
+       ]
+      },
+      {
+       "id": "aut.unconnected",
+       "text": "لا جدولة لقنوات غير متصلة",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/AutomationUnconnectedChannelTest.php"
+        }
+       ]
+      },
+      {
+       "id": "aut.journey",
+       "text": "رحلة أتمتة كاملة من الحدث إلى الأثر",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/AutomationJourneyEndToEndTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/AutomatedLeadJourneyTest.php"
+        }
+       ]
+      },
+      {
+       "id": "aut.ui",
+       "text": "واجهة الأتمتة وسجل التنفيذ",
+       "evidence": [
+        {
+         "file": "frontend/e2e/specs/automation.spec.ts"
+        },
+        {
+         "file": "backend/tests/Feature/AutomatedActionsAreVisibleTest.php"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "قياس الأثر",
+     "criteria": [
+      {
+       "id": "aut.impact",
+       "text": "أثر الأتمتة التشغيلي",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/EstimatedManualActionsTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/AutomationInsightsTest.php"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ai",
+   "name": "الذكاء الاصطناعي",
+   "functions": [
+    {
+     "name": "الوكلاء",
+     "criteria": [
+      {
+       "id": "ai.runs",
+       "text": "سجل تشغيل وقرارات وإعادة محاولة",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/AgentRunLogDecisionsAndRetriesTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/ScheduledAgentsTest.php"
+        }
+       ]
+      },
+      {
+       "id": "ai.memory",
+       "text": "ذاكرة ومحادثة الوكيل",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/AgentMemoryTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/AgentConversationTest.php"
+        }
+       ]
+      },
+      {
+       "id": "ai.approval",
+       "text": "لا يرسل/ينفق/يغيّر صلاحية بلا موافقة بشرية",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/AnAiClientActsAsItsPersonTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/AnAssistantOnlyProposesAdChangesTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/ActionGatewayTest.php"
+        }
+       ]
+      },
+      {
+       "id": "ai.ui",
+       "text": "واجهة الوكلاء",
+       "evidence": [
+        {
+         "file": "frontend/e2e/specs/agents.spec.ts"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "تلخيص واقتراح",
+     "criteria": [
+      {
+       "id": "ai.reply",
+       "text": "مسودة رد مبنية على المحادثة",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/ReplyDraftTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/ConversationIntelligenceTest.php"
+        }
+       ]
+      },
+      {
+       "id": "ai.nba",
+       "text": "إجراء تالٍ مفسَّر",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/NextBestActionTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/LeadIntelligenceTest.php"
+        }
+       ]
+      },
+      {
+       "id": "ai.quota",
+       "text": "حصة استخدام وعزل",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/PlatformAiQuotaTest.php"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "analytics",
+   "name": "التحليلات",
+   "functions": [
+    {
+     "name": "التقارير",
+     "criteria": [
+      {
+       "id": "an.boards",
+       "text": "لوحات تقارير من الخادم",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/ReportBoardsTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/ReportBoardsEndpointTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/ReportRegistryServerSideTest.php"
+        }
+       ]
+      },
+      {
+       "id": "an.funnel",
+       "text": "قمع متعدد المراحل ومقارنة فترات",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/ReportSalesFunnelTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/OnePeriodHomeAndTrackingTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/VelocityAnalyticsTest.php"
+        }
+       ]
+      },
+      {
+       "id": "an.share",
+       "text": "رابط عام وجدولة وتصدير",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/LiveReportShareTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/ReportSchedulesTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/ReportExportAndLayoutLibraryTest.php"
+        }
+       ]
+      },
+      {
+       "id": "an.metric",
+       "text": "تعريف مؤشر واحد وتطابق",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/MetricConsistencyTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/OneFirstResponseClockTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/LateIsOneDefinitionTest.php"
+        }
+       ]
+      },
+      {
+       "id": "an.clock",
+       "text": "ساعة أول استجابة واحدة: مؤشرات سرعة التواصل متطابقة في الرئيسية والمسار والتواصل (#720)",
+       "evidence": [
+        {
+         "pr": 720
+        }
+       ]
+      },
+      {
+       "id": "an.ui",
+       "text": "واجهة التقارير",
+       "evidence": [
+        {
+         "file": "frontend/e2e/specs/reports-tabs.spec.ts"
+        },
+        {
+         "file": "frontend/e2e/specs/live-reports.spec.ts"
+        },
+        {
+         "file": "frontend/e2e/specs/shared-report-slides.spec.ts"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "الإسناد والتتبع",
+     "criteria": [
+      {
+       "id": "an.attr",
+       "text": "إسناد المصدر والحملة وفجواته",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/LeadAttributionTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/AttributionGapsTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/AttributionExplorerTest.php"
+        }
+       ]
+      },
+      {
+       "id": "an.track",
+       "text": "روابط وتتبع وصحة",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/LinkAnalyticsTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/TrackingEngineTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/TrackingHealthTest.php"
+        },
+        {
+         "file": "frontend/e2e/specs/tracking.spec.ts"
+        }
+       ]
+      },
+      {
+       "id": "an.quality",
+       "text": "جودة المصدر والحملة",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/SourceQualityTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/CampaignQualityTest.php"
+        },
+        {
+         "file": "frontend/e2e/specs/source-quality.spec.ts"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "تنبيهات وشذوذ",
+     "criteria": [
+      {
+       "id": "an.anom",
+       "text": "اكتشاف تغيّرات غير معتادة",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/InsightsAndAnomaliesTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/AnomalySettingsTest.php"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ux",
+   "name": "تجربة المستخدم",
+   "functions": [
+    {
+     "name": "نظام التصميم والكثافة",
+     "criteria": [
+      {
+       "id": "ux.sweep",
+       "text": "مسح تصميم لكل المسارات",
+       "evidence": [
+        {
+         "file": "frontend/e2e/specs/design-sweep.spec.ts"
+        },
+        {
+         "file": "frontend/e2e/specs/route-sweep.spec.ts"
+        }
+       ]
+      },
+      {
+       "id": "ux.mobile",
+       "text": "الجوال: لا تمرير جانبي",
+       "evidence": [
+        {
+         "file": "frontend/e2e/specs/mobile.spec.ts"
+        },
+        {
+         "file": "frontend/e2e/specs/mobile-sweep.spec.ts"
+        }
+       ]
+      },
+      {
+       "id": "ux.compact",
+       "text": "حارس الكثافة المدمجة مع ratchet",
+       "evidence": [
+        {
+         "file": "frontend/e2e/qa/compact-guard.spec.ts"
+        },
+        {
+         "file": "docs/redesign/compact-baseline.json"
+        }
+       ]
+      },
+      {
+       "id": "ux.compactkit",
+       "text": "مكونات التصميم المدمج المشتركة (#723)",
+       "evidence": [
+        {
+         "pr": 723
+        }
+       ]
+      },
+      {
+       "id": "ux.i18n",
+       "text": "سلامة مفاتيح الترجمة",
+       "evidence": [
+        {
+         "file": "frontend/scripts/check-i18n.mjs"
+        }
+       ]
+      },
+      {
+       "id": "ux.kpi",
+       "text": "عدم تكرار تعريفات KPI",
+       "evidence": [
+        {
+         "file": "frontend/scripts/check-kpi-definitions.mjs"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "الاتساق",
+     "criteria": [
+      {
+       "id": "ux.brand",
+       "text": "هوية بيضاء بلا ثوابت",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/WhiteLabelTest.php"
+        },
+        {
+         "file": "frontend/e2e/specs/white-label.spec.ts"
+        },
+        {
+         "file": "frontend/e2e/specs/brand-identity.spec.ts"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ops",
+   "name": "الجاهزية التشغيلية",
+   "functions": [
+    {
+     "name": "الجاهزية والصحة",
+     "criteria": [
+      {
+       "id": "ops.ready",
+       "text": "لوحة جاهزية من الأدلة",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/ProductionReadinessTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/InfrastructureReadinessTest.php"
+        },
+        {
+         "file": "frontend/e2e/specs/readiness.spec.ts"
+        }
+       ]
+      },
+      {
+       "id": "ops.health",
+       "text": "صحة الخدمات والطوابير والمزامنة",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/ServiceHealthBoardTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/QueueHealthBoardTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/HealthEndpointTest.php"
+        }
+       ]
+      },
+      {
+       "id": "ops.delivery",
+       "text": "تسليم الرسائل صادق ومعالجة الارتدادات",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/DeliveryHealthTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/ReadBouncesTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/SendSafetyAndRetryTest.php"
+        }
+       ]
+      },
+      {
+       "id": "ops.mail",
+       "text": "بريد المنصة يرسل فعليًا (sent_after أكبر من صفر في سجل النشر)",
+       "evidence": [
+        {
+         "deployLog": "mailSent"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "الاشتراك والباقات",
+     "criteria": [
+      {
+       "id": "ops.saas",
+       "text": "باقات واستهلاك",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/SaasSubscriptionTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/PublicPlansTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/PlatformUsageAndAuditBoardTest.php"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "security",
+   "name": "سلامة البيانات والأمان",
+   "functions": [
+    {
+     "name": "عزل المستأجرين",
+     "criteria": [
+      {
+       "id": "sec.iso",
+       "text": "مستأجر لا يرى آخر ولو بمعرّف صحيح",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/TenantIsolationTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/CompanyIsolationMatrixTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/IsolationRound4Test.php"
+        },
+        {
+         "file": "frontend/e2e/specs/tenant-isolation.spec.ts"
+        }
+       ]
+      },
+      {
+       "id": "sec.inj",
+       "text": "حقن مفاتيح أجنبية مرفوض",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/CrossTenantInjectionTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/BackgroundIsolationTest.php"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "الصلاحيات والتدقيق",
+     "criteria": [
+      {
+       "id": "sec.rbac",
+       "text": "صلاحيات حسب الدور ومسارات محمية",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/RolesAndPermissionsTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/RoutePermissionCoverageTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/RbacFinalReviewTest.php"
+        }
+       ]
+      },
+      {
+       "id": "sec.audit",
+       "text": "سجل تدقيق شامل",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/AuditCoverageTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/AuditSearchAndOpsTest.php"
+        }
+       ]
+      },
+      {
+       "id": "sec.auth",
+       "text": "مصادقة وقفل وجلسات",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/AuthenticationTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/AuthHardeningTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/CompanyMfaAndSessionsTest.php"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "بيانات شخصية وتصدير",
+     "criteria": [
+      {
+       "id": "sec.export",
+       "text": "حقن صيغ التصدير مرفوض",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/ExportSafetyTest.php"
+        }
+       ]
+      },
+      {
+       "id": "sec.rights",
+       "text": "حقوق البيانات الشخصية",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/PersonalDataRightsTest.php"
+        },
+        {
+         "file": "backend/tests/Feature/SuppressionListTest.php"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "deploy",
+   "name": "النشر والتحقق الفعلي",
+   "functions": [
+    {
+     "name": "النشر",
+     "criteria": [
+      {
+       "id": "dep.gate",
+       "text": "بوابة الإنتاج تشترط كل الشرائح وCI",
+       "evidence": [
+        {
+         "file": "backend/tests/Feature/DeploymentSourceOfTruthTest.php"
+        }
+       ]
+      },
+      {
+       "id": "dep.evidence",
+       "text": "آخر نشر على الإنتاج ناجح (من لقطة pr-state)",
+       "evidence": [
+        {
+         "production": true
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "التحقق الحي (للقراءة فقط)",
+     "criteria": [
+      {
+       "id": "dep.live.nasl",
+       "text": "تحقق بالعين في مساحة نصل",
+       "evidence": [
+        {
+         "live": "nasl"
+        }
+       ]
+      },
+      {
+       "id": "dep.live.rawaq",
+       "text": "تحقق بالعين في مساحة رواق",
+       "evidence": [
+        {
+         "live": "rawaq"
+        }
+       ]
+      },
+      {
+       "id": "dep.live.journeys",
+       "text": "رحلات المندوب والمدير والتسويق والمالك على الإنتاج",
+       "evidence": [
+        {
+         "live": "journeys"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

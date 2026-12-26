@@ -101,16 +101,16 @@ class DashboardAnalytics
      */
     public function responseTime(Builder $query): array
     {
-        $row = (clone $query)->whereNull('history_imported_at')->whereNotNull('first_contact_at')->selectRaw(
-            "count(*) filter (where first_contact_at - leads.created_at < interval '5 minutes') as under_5,
-             count(*) filter (where first_contact_at - leads.created_at >= interval '5 minutes'
-                              and first_contact_at - leads.created_at < interval '15 minutes') as under_15,
-             count(*) filter (where first_contact_at - leads.created_at >= interval '15 minutes'
-                              and first_contact_at - leads.created_at < interval '30 minutes') as under_30,
-             count(*) filter (where first_contact_at - leads.created_at >= interval '30 minutes') as over_30,
-             avg(extract(epoch from (first_contact_at - leads.created_at))) as average,
+        $row = (clone $query)->whereNull('history_imported_at')->whereNotNull('first_attempt_at')->selectRaw(
+            "count(*) filter (where first_attempt_at - leads.created_at < interval '5 minutes') as under_5,
+             count(*) filter (where first_attempt_at - leads.created_at >= interval '5 minutes'
+                              and first_attempt_at - leads.created_at < interval '15 minutes') as under_15,
+             count(*) filter (where first_attempt_at - leads.created_at >= interval '15 minutes'
+                              and first_attempt_at - leads.created_at < interval '30 minutes') as under_30,
+             count(*) filter (where first_attempt_at - leads.created_at >= interval '30 minutes') as over_30,
+             avg(extract(epoch from (first_attempt_at - leads.created_at))) as average,
              percentile_cont(0.5) within group (
-                 order by extract(epoch from (first_contact_at - leads.created_at))
+                 order by extract(epoch from (first_attempt_at - leads.created_at))
              ) as median"
         )->first();
 
@@ -128,7 +128,7 @@ class DashboardAnalytics
          * including them would make a slow team look fast, and dropping them
          * silently would hide the worst number on the page.
          */
-        $uncontacted = (int) LeadCounters::apply(clone $query, 'uncontacted')->count();
+        $uncontacted = (int) LeadCounters::apply(clone $query, 'unattempted')->count();
 
         return [
             'buckets' => collect($buckets)->map(fn (int $count, string $key) => [
@@ -278,8 +278,8 @@ class DashboardAnalytics
     public function velocity(Builder $query): array
     {
         $steps = [
-            ['step' => 'to_contact', 'from' => 'leads.created_at', 'to' => 'leads.first_contact_at'],
-            ['step' => 'to_qualify', 'from' => 'leads.first_contact_at', 'to' => 'leads.qualified_at'],
+            ['step' => 'to_contact', 'from' => 'leads.created_at', 'to' => 'leads.first_attempt_at'],
+            ['step' => 'to_qualify', 'from' => 'leads.first_attempt_at', 'to' => 'leads.qualified_at'],
             ['step' => 'to_win', 'from' => 'leads.qualified_at', 'to' => 'leads.won_at'],
         ];
 

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { ProjectsPage } from './Projects'
+import { ProjectsPage, projectTone } from './Projects'
 import { useAuth } from '@/stores/auth'
 
 const { longName, project } = vi.hoisted(() => ({
@@ -49,5 +49,26 @@ describe('Projects board', () => {
     const cards = await screen.findAllByTestId('project-card')
     expect(within(cards[0]).getByTitle(longName)).toBeTruthy()
     expect(cards[1].textContent).toContain('—')
+  })
+
+  it('lists the projects as rows of one list, each row opening its project and carrying its own attention', async () => {
+    mount()
+    const grid = await screen.findByTestId('projects-grid')
+    expect(grid.tagName).toBe('UL')
+    const rows = within(grid).getAllByTestId('project-card')
+    expect(rows[0].tagName).toBe('LI')
+    expect(rows[0].querySelector('a[href="/projects/a"]')).toBeTruthy()
+    expect(within(rows[0]).getByTestId('project-attention')).toBeTruthy()
+  })
+
+  it('colours a row from what was measured: unmeasured and silent projects are grey, never green', () => {
+    const base = { id: 'a', leads: 5, qualified: 1, appointments: 0, won: 0, qualification_rate: 20 }
+    expect(projectTone('active', undefined)).toBe('neutral')
+    expect(projectTone('active', { ...base, trend: [0, 0, 0] })).toBe('neutral')
+    expect(projectTone('active', { ...base })).toBe('neutral')
+    expect(projectTone('active', { ...base, trend: [0, 2, 0] })).toBe('good')
+    expect(projectTone('active', { ...base, trend: [1], hot: 1 })).toBe('warn')
+    expect(projectTone('active', { ...base, trend: [1], awaiting_contact: 2 })).toBe('bad')
+    expect(projectTone('paused', { ...base, trend: [3] })).toBe('neutral')
   })
 })

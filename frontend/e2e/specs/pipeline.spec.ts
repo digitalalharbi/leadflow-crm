@@ -57,6 +57,8 @@ test.describe('Pipeline', () => {
   })
 
   test('draws the pipeline as a picture before the board', async ({ page }) => {
+    // Working the board and reading it are two views; the figures live in the second.
+    await page.getByTestId('pipeline-view').getByRole('tab', { name: 'التحليل' }).click()
     const hero = page.getByTestId('pipeline-hero')
     await expect(hero).toBeVisible()
 
@@ -72,22 +74,26 @@ test.describe('Pipeline', () => {
     expect(counts.length).toBe(7)
     for (let i = 1; i < counts.length; i++) expect(counts[i]).toBeLessThanOrEqual(counts[i - 1])
 
-    // A column header carries its own figures.
+    // Back on the board, a column header carries its own figures.
+    await page.getByTestId('pipeline-view').getByRole('tab', { name: 'التشغيل' }).click()
     await expect(page.getByTestId('stage-stats-contacted')).toBeVisible()
   })
 
   test('forecasts the pipeline from entered values only and sets one with the number pad', async ({ page }) => {
+    await page.getByTestId('pipeline-view').getByRole('tab', { name: 'التحليل' }).click()
     await expect(page.getByTestId('forecast-board')).toBeVisible()
     await expect(page.getByTestId('win-loss-board')).toBeVisible()
 
     // Nobody entered a value yet: a dash, never a zero.
     await expect(page.getByTestId('forecast-pipeline-value')).toHaveText('—')
 
+    await page.getByTestId('pipeline-view').getByRole('tab', { name: 'التشغيل' }).click()
     const card = page.getByTestId('pipeline-column-new').getByTestId('pipeline-card').first()
     await card.getByTestId('card-value').click()
     await page.getByTestId('value-preset-50000').click()
     await page.getByTestId('value-save').click()
 
+    await page.getByTestId('pipeline-view').getByRole('tab', { name: 'التحليل' }).click()
     await expect(page.getByTestId('forecast-value-new')).not.toHaveText('—')
     await expect(page.getByTestId('forecast-pipeline-value')).not.toHaveText('—')
   })

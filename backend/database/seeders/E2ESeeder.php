@@ -60,6 +60,9 @@ class E2ESeeder extends Seeder
      */
     public const ONBOARDING_SLUG = 'e2e-onboarding';
 
+    /** Created by the platform-owner journey spec and removed here for the same reason. */
+    public const OWNER_JOURNEY_SLUG = 'e2e-owner-journey';
+
     /** Leads addressed by name in the tests. Keep these unique and searchable. */
     public const LEAD_SEARCH = 'بدرية الفريدة';
 
@@ -100,7 +103,7 @@ class E2ESeeder extends Seeder
 
         $context = app(TenantContext::class);
 
-        foreach ([self::ALPHA_SLUG, self::BETA_SLUG, self::ONBOARDING_SLUG] as $slug) {
+        foreach ([self::ALPHA_SLUG, self::BETA_SLUG, self::ONBOARDING_SLUG, self::OWNER_JOURNEY_SLUG] as $slug) {
             $existing = $context->withoutScope(fn () => Tenant::where('slug', $slug)->first());
             $existing && $context->withoutScope(fn () => $existing->forceDelete());
         }
@@ -541,9 +544,9 @@ class E2ESeeder extends Seeder
              */
             $elapsed = (int) $lead->created_at->diffInMinutes(now());
 
-            $lead->forceFill([
-                'first_contact_at' => $lead->created_at->copy()->addMinutes(min(12, max(0, $elapsed))),
-            ])->saveQuietly();
+            // A person made that contact, so it is the first attempt too: the clock the response figures read.
+            $contacted = $lead->created_at->copy()->addMinutes(min(12, max(0, $elapsed)));
+            $lead->forceFill(['first_contact_at' => $contacted, 'first_attempt_at' => $contacted])->saveQuietly();
         }
 
         LeadActivity::create([

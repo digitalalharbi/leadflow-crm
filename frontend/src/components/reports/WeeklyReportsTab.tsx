@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileText, Info, Play } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, CardBody, Drawer, Skeleton } from '@/components/ui'
+import { Button, Card, CardBody, CompactList, CompactRow, Drawer, Skeleton } from '@/components/ui'
 import { RankedRingBoard, TrendsBoard } from '@/components/boards'
 import { platformColor } from '@/components/charts'
 import { apiGet } from '@/lib/api'
@@ -63,27 +63,20 @@ export function WeeklyReportsTab() {
       ) : list.data.reports.length === 0 ? (
         <Card><CardBody><p className="py-8 text-center text-[0.9375rem] text-[var(--color-ink-subtle)]">{t('weekly.none')}</p></CardBody></Card>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <CompactList testId="weekly-report-list" label={t('weekly.title')}>
           {list.data.reports.map((r) => (
-            <button key={r.id} type="button" onClick={() => setOpen(r.id)} className="text-start" data-testid="weekly-report-card">
-              <Card className="h-full transition-shadow hover:shadow-[var(--shadow-raised)]">
-                <CardBody className="space-y-3">
-                  <p className="flex items-center gap-2 text-[0.9375rem] font-semibold"><FileText className="size-4 text-[var(--brand)]" aria-hidden />{period(r)}</p>
-                  {r.totals && (
-                    <dl className="grid grid-cols-3 text-center">
-                      {[['leads', r.totals.leads], ['qualified', r.totals.qualified], ['won', r.totals.won]].map(([k, v]) => (
-                        <div key={k as string}>
-                          <dd className="text-[1.125rem] font-bold tabular-nums">{formatNumber(v as number, i18n.language)}</dd>
-                          <dt className="text-[0.8125rem] text-[var(--color-ink-subtle)]">{t(`campaigns.figure.${k}`)}</dt>
-                        </div>
-                      ))}
-                    </dl>
-                  )}
-                </CardBody>
-              </Card>
-            </button>
+            <CompactRow
+              key={r.id}
+              testId="weekly-report-card"
+              icon={FileText}
+              mark={t('weekly.title')}
+              title={period(r)}
+              subtitle={r.totals ? `${t('campaigns.figure.qualified')} ${formatNumber(r.totals.qualified, i18n.language)} · ${t('campaigns.figure.won')} ${formatNumber(r.totals.won, i18n.language)}` : null}
+              figure={r.totals ? formatNumber(r.totals.leads, i18n.language) : '—'}
+              onOpen={() => setOpen(r.id)}
+            />
           ))}
-        </div>
+        </CompactList>
       )}
 
       <Drawer open={open !== null} onClose={() => setOpen(null)} title={report.data ? period(report.data.report) : t('weekly.title')} size="lg" testId="weekly-report-drawer">

@@ -18,6 +18,7 @@ use App\Services\Email\TrackedLinks;
 use App\Services\Leads\ActivityLogger;
 use App\Support\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Tests\Support\FakeMailer;
 use Tests\TestCase;
 
@@ -212,6 +213,34 @@ class TheEmailChannelTest extends TestCase
         (new SendEmailMessage($id))->handle(...$this->jobDeps());
 
         $this->assertSame([], $this->mailer->sent, 'a message already sent is left alone');
+    }
+
+    public function test_two_workers_given_the_same_pending_message_send_it_once_and_a_retry_after_success_sends_nothing(): void
+    {
+        $this->send()->assertCreated();
+        $pending = $this->asTenant($this->t['tenant'], fn () => LeadMessage::create([
+            'lead_id' => $this->lead->id,
+            'direction' => 'outbound', 'channel' => 'email', 'provider' => 'mock',
+            'message_type' => 'text', 'subject' => 'x', 'body' => 'y',
+            'status' => 'pending', 'attempts' => 0, 'tracking_token' => 'tok-concurrent',
+        ]));
+        $this->mailer->reset();
+
+        // Worker one is in the middle of the send (it holds the message's lock); worker two is handed the same job.
+        $first = Cache::lock('email-send:'.$pending->id, 300);
+        $this->assertTrue($first->get());
+        (new SendEmailMessage($pending->id))->handle(...$this->jobDeps());
+        $this->assertSame([], $this->mailer->sent, 'the second worker leaves it to the first');
+        $first->release();
+
+        // Worker one finishes; the queue then redelivers the job twice (visibility timeout, retry).
+        (new SendEmailMessage($pending->id))->handle(...$this->jobDeps());
+        (new SendEmailMessage($pending->id))->handle(...$this->jobDeps());
+        (new SendEmailMessage($pending->id))->handle(...$this->jobDeps());
+
+        $this->assertCount(1, $this->mailer->sent, 'one customer, one email');
+        $this->assertSame('sent', $pending->fresh()->status->value);
+        $this->assertSame(1, $pending->fresh()->attempts);
     }
 
     private function jobDeps(): array

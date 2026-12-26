@@ -9,7 +9,7 @@ import { useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 import { applyLocale } from '@/i18n'
 import { formatRelative, initials } from '@/lib/format'
-import { Dropdown, DropdownItem } from '@/components/ui'
+import { Dropdown, DropdownItem, DensityToggle } from '@/components/ui'
 import { notificationTarget } from '@/features/notifications'
 import type { AppNotification } from '@/types/api'
 import { cn } from '@/lib/cn'
@@ -240,6 +240,10 @@ export function AccountMenu() {
                 </button>
               ))}
             </div>
+          </div>
+          <div className="border-t border-[var(--color-line)] px-3 py-2" data-testid="density-menu">
+            <p className="mb-1 text-[0.8125rem] text-[var(--color-ink-subtle)]">{t('density.label')}</p>
+            <DensityToggle />
           </div>
           <DropdownItem danger icon={<LogOut className="size-4" />} onClick={handleSignOut} testId="sign-out">
             {t('auth.signOut')}

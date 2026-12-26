@@ -47,7 +47,7 @@ class TrackingHealth
     /** @return array<string,mixed> */
     public function build(int $days = 7): array
     {
-        $since = now()->subDays($days)->startOfDay();
+        $since = now()->subDays($days - 1)->startOfDay();
         $conversion = collect($this->conversions->summary())->keyBy('platform');
 
         $arrived = $this->arrived($since);

@@ -2,6 +2,7 @@
 
 namespace App\Domain\Messaging;
 
+use App\Models\Integration;
 use App\Models\Lead;
 use App\Models\LeadMessage;
 use App\Models\MessageTemplate;
@@ -54,6 +55,7 @@ class DeliveryBoard
         $counts = (clone $real)->selectRaw(self::counts())->first();
         $simulated = $this->base($channel, $from, $viewer)->whereIn('provider', self::SIMULATED)->count();
         $total = (int) $counts->total;
+        $measurable = $this->repliesMeasurable($channel);
 
         // What this channel can ever tell us. WhatsApp reports delivery and reading; email reports neither as a
         // receipt (opens come from a pixel and are only an indication).
@@ -80,7 +82,11 @@ class DeliveryBoard
             'sent' => (int) $counts->sent,
             'delivered' => $signals['delivered'] ? (int) $counts->delivered : null,
             'read' => $signals['read'] ? (int) $counts->read : null,
-            'replied' => $total > 0 ? (int) $counts->replied : null,
+            // A reply that was seen is always shown. "0" appears only where a reply could have been seen; where nothing
+            // could carry one back (no inbound address, no connected mailbox) the figure is absent and says why.
+            'replied' => $total > 0 && ((int) $counts->replied > 0 || $measurable) ? (int) $counts->replied : null,
+            'replies_measurable' => $measurable,
+            'replies_blocker' => $measurable ? null : ($channel === 'email' ? 'no_inbound_address' : 'channel_not_connected'),
             'failed' => (int) $counts->failed,
             // Only email can bounce. A dash where the channel has no such signal, never a zero.
             'bounced' => $channel === 'email' ? $bounced : null,
@@ -90,6 +96,35 @@ class DeliveryBoard
             'signals' => $signals,
             'failures' => $failed,
         ];
+    }
+
+    /**
+     * Whether a customer's answer on this channel can come back to the product at all. Email: an inbound address
+     * (services.email_inbound.domain), a connected mailbox, or an answer already recorded. WhatsApp: a connected
+     * WhatsApp integration, or an answer already recorded. Never a guess from the numbers.
+     */
+    public function repliesMeasurable(string $channel): bool
+    {
+        return $this->measurable[$channel] ??= $this->measureReplies($channel);
+    }
+
+    /** @var array<string,bool> */
+    private array $measurable = [];
+
+    private function measureReplies(string $channel): bool
+    {
+        $seen = LeadMessage::query()->where('channel', $channel)->where('direction', 'inbound')->exists();
+        if ($seen) {
+            return true;
+        }
+
+        if ($channel === 'email' && filled(config('services.email_inbound.domain'))) {
+            return true;
+        }
+
+        $providers = $channel === 'email' ? ['gmail', 'outlook'] : ['whatsapp'];
+
+        return Integration::query()->whereIn('provider', $providers)->where('status', Integration::CONNECTED)->exists();
     }
 
     /** Customers who asked to stop on this channel inside the window, among the leads the viewer may see. */
@@ -155,7 +190,7 @@ class DeliveryBoard
                 'sent' => (int) $row->sent,
                 'delivered' => $whatsapp ? (int) $row->delivered : null,
                 'read' => (int) $row->read,
-                'replied' => (int) $row->replied,
+                'replied' => (int) $row->replied > 0 || $this->repliesMeasurable($whatsapp ? 'whatsapp' : 'email') ? (int) $row->replied : null,
                 'failed' => (int) $row->failed,
             ];
         })->values()->all();

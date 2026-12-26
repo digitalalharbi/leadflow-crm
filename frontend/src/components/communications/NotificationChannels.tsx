@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { BellRing, Mail, MessageCircle } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { MetricPill } from '@/components/ui'
+import { MetricStrip } from '@/components/ui'
 import { fetchChannels } from '@/features/communications'
 import { can, useAuth } from '@/stores/auth'
 
@@ -21,16 +20,15 @@ export function NotificationChannels() {
   const wa = live(q.data?.whatsapp?.state)
 
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-1.5" data-testid="notification-channels">
-      <span title={`${t('notifChannels.appWhat')} — ${t('notifChannels.appDecision')}`} className="inline-flex min-w-0 max-w-full">
-        <MetricPill testId="nc-app" icon={BellRing} tone="good" label={t('notifChannels.app')} value={t('notifChannels.on')} />
-      </span>
-      <span title={mail ? t('notifChannels.alsoMail') : t('notifChannels.withoutMail')} className="inline-flex min-w-0 max-w-full">
-        <MetricPill testId="nc-email" icon={Mail} tone={mail ? 'good' : 'neutral'} label={t('notifChannels.email')} value={mail ? t('notifChannels.on') : t('notifChannels.optionalShort')} />
-      </span>
-      <span title={wa ? t('notifChannels.alsoWa') : t('notifChannels.withoutWa')} className="inline-flex min-w-0 max-w-full">
-        <MetricPill testId="nc-whatsapp" icon={MessageCircle} tone={wa ? 'good' : 'neutral'} label={t('notifChannels.whatsapp')} value={wa ? t('notifChannels.on') : t('notifChannels.optionalShort')} />
-      </span>
+    <div className="space-y-1" data-testid="notification-channels">
+      <MetricStrip
+        testId="notification-channel-strip"
+        items={[
+          { key: 'nc-app', label: t('notifChannels.app'), value: t('notifChannels.on'), tone: 'good', hint: `${t('notifChannels.appWhat')} — ${t('notifChannels.appDecision')}` },
+          { key: 'nc-email', label: t('notifChannels.email'), value: mail ? t('notifChannels.on') : t('notifChannels.optionalShort'), tone: mail ? 'good' : 'neutral', hint: mail ? t('notifChannels.alsoMail') : t('notifChannels.withoutMail') },
+          { key: 'nc-whatsapp', label: t('notifChannels.whatsapp'), value: wa ? t('notifChannels.on') : t('notifChannels.optionalShort'), tone: wa ? 'good' : 'neutral', hint: wa ? t('notifChannels.alsoWa') : t('notifChannels.withoutWa') },
+        ]}
+      />
       {(!mail || !wa) && <Link to="/integrations" className="t-small inline-flex min-h-8 items-center font-semibold text-[var(--brand)] underline" data-testid="nc-setup">{t('notifChannels.setup')}</Link>}
     </div>
   )

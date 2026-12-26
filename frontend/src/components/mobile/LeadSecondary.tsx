@@ -4,6 +4,7 @@ import { ConversationCard } from '@/components/lead/ConversationCard'
 import { FollowUpPlanCard } from '@/components/lead/FollowUpPlanCard'
 import { HandoffBriefCard } from '@/components/lead/HandoffBriefCard'
 import { InterestCard } from '@/components/lead/InterestCard'
+import { FormAnswers } from '@/components/leads/FormAnswers'
 import { IntelligenceStrip } from '@/components/lead/IntelligenceStrip'
 import { LeadBrief } from '@/components/lead/LeadBrief'
 import { JourneyTimeline } from '@/components/lead/JourneyTimeline'
@@ -29,6 +30,7 @@ export default function LeadSecondary({ data, onContact }: { data: LeadDetailRes
       <IntelligenceStrip intelligence={data.intelligence} />
       <ConversationCard leadId={lead.id} conversation={data.conversation} />
       <InterestCard lead={lead} />
+      <FormAnswers lead={lead} />
       {data.follow_up && <FollowUpPlanCard leadId={lead.id} plan={data.follow_up} onChanged={() => void queryClient.invalidateQueries({ queryKey: ['lead', lead.id] })} />}
       <LeadWorkBoard leadId={lead.id} appointments={data.appointments} calls={data.calls} onContact={onContact} />
       <SourceChain lead={lead} />

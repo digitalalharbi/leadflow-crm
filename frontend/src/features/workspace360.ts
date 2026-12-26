@@ -24,6 +24,24 @@ export function fetchLeadWorkspace(id: string) {
   return apiGet<LeadWorkspace>(`/leads/${id}/workspace`)
 }
 
+export interface CapacityRow {
+  user: { id: string; name: string; role: string }
+  open: number
+  stalled: number
+  overdue: number
+  share: number | null
+}
+
+export interface Capacity {
+  people: CapacityRow[]
+  unassigned: number
+  team: { open: number; median_open: number | null }
+}
+
+export function fetchCapacity() {
+  return apiGet<Capacity>('/sales/capacity')
+}
+
 export type GoalMetric = 'won' | 'revenue'
 
 export interface SalesGoal {

@@ -4,6 +4,7 @@ namespace App\Domain\Reports;
 
 use App\Domain\Analytics\DecisionMetrics;
 use App\Domain\Analytics\KpiRegistry;
+use App\Domain\Analytics\LeadBreakdown;
 use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Campaigns\CampaignRevenue;
 use App\Domain\Campaigns\CreativePerformance;
@@ -148,6 +149,7 @@ class LiveReport
                 )],
                 'real_estate' => $out + ['real_estate' => $this->realEstate($share, $window, $money, $earnings, $chosen[$section] ?? null)],
                 'content' => $out + ['content' => $this->narrow($this->content($share, $window, $money), $chosen[$section] ?? null, ['name', 'platform'])],
+                'breakdown' => $out + ['breakdown' => $this->breakdown($share, $window, $audience, $chosen[$section] ?? null)],
                 'ads' => $out + ['ads' => $this->narrow($this->adRows($share, $window, $money), $chosen[$section] ?? null, ['name', 'platform'])],
                 'forms' => $out + ['forms' => $this->narrow($this->formRows($share, $window), $chosen[$section] ?? null, ['name'])],
                 'ad_comparison' => $out + ['ad_comparison' => $this->narrow($this->adComparison($share, $window, $money), ($chosen[$section] ?? null) === null ? null : array_merge($chosen[$section], array_map(fn (string $m) => 'previous_'.$m, $chosen[$section])), ['name', 'platform'])],
@@ -257,6 +259,34 @@ class LiveReport
         return $rows->take(20)->map(fn (array $r) => array_intersect_key($r, array_flip(array_filter([
             'name', 'platform', 'leads', 'qualified', 'won', 'ctr', 'fatigue', $money ? 'spend' : null, $money ? 'cpql' : null,
         ]))))->values()->all();
+    }
+
+    /**
+     * The report's leads cut by one dimension (a column or one of the workspace's own choice fields, `filters.dimension`), each
+     * value with its count, its share and, when the report compares, the count a period earlier: absent (null) when nothing
+     * carried that value then, never a made-up zero. The workspace's own readers get each value's list; a public reader gets counts only.
+     *
+     * @param  list<string>|null  $metrics
+     * @return array<string,mixed>
+     */
+    private function breakdown(ReportShare $share, array $window, string $audience, ?array $metrics): array
+    {
+        $dimension = (string) ($share->filters['dimension'] ?? 'platform');
+        $engine = app(LeadBreakdown::class);
+        $carry = $audience === 'team' ? ['date_from' => $window['from']->toDateString(), 'date_to' => $window['to']->toDateString()] : null;
+        $now = $engine->cut($this->leads($share, $window), $dimension, $carry) ?? ['dimension' => $dimension, 'total' => 0, 'rows' => []];
+        $before = $share->compare ? $engine->cut($this->leads($share, $window, true), $dimension, null) : null;
+        $was = $before === null ? null : collect($before['rows'])->mapWithKeys(fn (array $r) => [(string) ($r['value'] ?? "\0none") => $r['count']]);
+
+        $rows = array_map(function (array $row) use ($was, $metrics) {
+            if ($was !== null) {
+                $row['previous'] = $was->get((string) ($row['value'] ?? "\0none"));
+            }
+
+            return $metrics === null ? $row : array_intersect_key($row, array_flip(array_merge(['value', 'href'], $metrics)));
+        }, $now['rows']);
+
+        return ['dimension' => $now['dimension'], 'total' => $now['total'], 'rows' => $rows] + ($was !== null ? ['previous_total' => $before['total']] : []);
     }
 
     /**

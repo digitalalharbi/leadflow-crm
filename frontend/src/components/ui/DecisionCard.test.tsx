@@ -58,4 +58,14 @@ describe('DecisionCard', () => {
     expect(screen.getByTestId('decision-impact')).toHaveTextContent('— → —')
     expect(screen.getByTestId('decision-impact')).toHaveAttribute('data-status', 'unknown')
   })
+
+  it('dense keeps what, why, owner, impact and a real action, with the action as an icon that still has its name', () => {
+    render(<MemoryRouter><DecisionCard dense testId="d" title="عملاء بلا متابعة" what={<b>30</b>} why="ما أحد تواصل معهم" owner="المندوب" impact={{ before: 30, after: 20, status: 'improved' }} action={{ label: 'افتح القائمة', href: '/leads' }} /></MemoryRouter>)
+    expect(screen.getByTestId('d-what')).toHaveTextContent('30')
+    expect(screen.getByTestId('d-why')).toHaveTextContent('ما أحد تواصل معهم')
+    expect(screen.getByTestId('d-owner')).toHaveTextContent('المندوب')
+    expect(screen.getByTestId('d-impact')).toHaveAttribute('data-status', 'improved')
+    expect(screen.getByTestId('d-action')).toHaveAttribute('href', '/leads')
+    expect(screen.getByTestId('d-action')).toHaveAccessibleName('افتح القائمة')
+  })
 })

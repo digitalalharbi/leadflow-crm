@@ -87,7 +87,7 @@ export function CommunicationsCentre({ landing }: { landing: Page }) {
       {inbox && <CentreBoard />}
       <Tabs items={items} value={page} onChange={go} testId="centre-tabs" />
 
-      {page === 'conversations' && <><ReplyQualityStrip /><ConversationsBoard /></>}
+      {page === 'conversations' && <>{can.viewReports(user) && <ReplyQualityStrip />}<ConversationsBoard /></>}
       {page === 'approvals' && <ApprovalsBoard />}
       {page === 'studio' && (
         <div className="space-y-3">

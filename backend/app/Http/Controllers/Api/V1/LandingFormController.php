@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Access\Permissions;
 use App\Domain\Tracking\Forms\FieldPresets;
+use App\Domain\Tracking\Forms\FormAftercare;
 use App\Domain\Tracking\Forms\FormAnalytics;
 use App\Domain\Tracking\Forms\FormDefinition;
 use App\Domain\Tracking\Forms\FormDesign;
@@ -246,6 +247,19 @@ class LandingFormController extends Controller
         $to = now()->endOfDay();
 
         return ApiResponse::success(['form' => ['id' => $form->uuid, 'name' => $form->name], 'range' => ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'days' => $days]] + $analytics->for($form, $from, $to));
+    }
+
+    /**
+     * After they registered: owner, notice and first reach for the people this page brought, one honest state each. Reads only; a
+     * recommendation that waits for a person stays waiting, nothing here sends or decides.
+     */
+    public function aftercare(Request $request, string $uuid, FormAftercare $aftercare)
+    {
+        $form = LandingForm::where('uuid', $uuid)->firstOrFail();
+        $this->authorize('viewAnalytics', $form);
+        [$from, $to] = $this->period($request);
+
+        return ApiResponse::success($aftercare->for($form, $from->toDateString(), $to->toDateString()));
     }
 
     /**

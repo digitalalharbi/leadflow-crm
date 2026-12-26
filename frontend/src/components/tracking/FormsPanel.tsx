@@ -8,6 +8,7 @@ import { Button, CompactList, CompactRow, DetailSheet, EmptyState, ErrorState, M
 import { FormThumb } from '@/components/forms/FormThumb'
 import { NewFormDialog } from '@/components/forms/builder/NewFormDialog'
 import { JourneyBoard } from '@/components/forms/builder/JourneyBoard'
+import { FormAftercare } from '@/components/forms/FormAftercare'
 import { duplicateForm, fetchForms } from '@/features/hub'
 import { useApiError } from '@/hooks/useApiError'
 import { askedFields, FORM_TONE, formState, type FormState } from '@/lib/formState'
@@ -111,6 +112,7 @@ export function FormsPanel({ canEdit }: { canEdit: boolean }) {
               <div><dt className="t-caption">{t('hub.forms.links')}</dt><dd><b dir="ltr">{f.links_count ?? '—'}</b> — {t('hub.forms.def.links')}</dd></div>
               <div><dt className="t-caption">{t('tracking.stat.leads')}</dt><dd><b dir="ltr">{f.leads_count ?? '—'}</b> — {t('hub.forms.def.leads')}</dd></div>
             </dl>
+            <div className="mt-3"><FormAftercare formId={f.id} /></div>
           </DetailSheet>
         )
       })()}

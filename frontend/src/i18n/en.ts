@@ -3771,6 +3771,7 @@ export default {
   },
 
   hub: {
+    aftercare: { title: 'After they registered', step: { assign: 'Owner', notify: 'Alert', reach: 'First reach' }, def: { assign: 'Got an owner?', notify: 'Did someone get told?', reach: 'Did we reach them?' }, bucket: { done: 'Done', approval: 'Waiting for approval', failed: 'Failed', waiting: 'Scheduled', none: 'No record' } },
     unmapped: { title: 'Forms not tied yet', count: '{{forms}} forms · {{leads}} leads waiting', leads: 'Leads', noProject: 'No project', connect: 'Tie to a project', pick: 'Choose the project', noProjects: 'No matching projects' },
     builder: {
       test: {

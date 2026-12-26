@@ -542,3 +542,15 @@ export interface DryRunResult {
   reaches?: boolean
 }
 export const dryRunForm = (id: string, answers: Record<string, string>, consent: boolean) => apiPost<DryRunResult>(`/tracking/forms/${id}/dry-run`, { answers, consent })
+
+/* ------------------------------------------------------------------ what happened after people registered on a form */
+export type AftercareStep = 'assign' | 'notify' | 'reach'
+export type AftercareBucket = 'done' | 'approval' | 'failed' | 'waiting' | 'none'
+export interface AftercareData {
+  form: { id: string; name: string }
+  range: { from: string; to: string }
+  total: number
+  /** A count per state; a form nobody registered on has every count absent (`null`), never zero. */
+  steps: Record<AftercareStep, { total: number } & Record<AftercareBucket, number | null>>
+}
+export const fetchFormAftercare = (id: string, days = 30) => apiGet<AftercareData>(`/tracking/forms/${id}/aftercare`, { days })

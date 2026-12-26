@@ -52,6 +52,7 @@ describe('work now', () => {
     )
     await screen.findByTestId('work-card')
     expect(screen.getByTestId('work-side-tabs-queue').textContent).toContain('2')
+    expect(screen.getByTestId('work-side-tabs-queue').textContent).not.toContain('/')
     expect(screen.getByTestId('work-side-tabs-history').textContent).toContain('0')
     expect(screen.queryByTestId('queue-item-q1')).not.toBeNull()
     fireEvent.click(screen.getByTestId('work-side-tabs-history'))

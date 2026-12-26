@@ -432,7 +432,7 @@ export function WorkPage() {
                 value={side}
                 onChange={(key) => setSide(key as 'queue' | 'history')}
                 options={[
-                  { key: 'queue', label: `${t('work.queue.title')} ${queue.length}` },
+                  { key: 'queue', label: `${t('work.queue.title')} ${(data?.remaining ?? 0) - 1 > queue.length ? `${queue.length}/${(data?.remaining ?? 0) - 1}` : queue.length}` },
                   { key: 'history', label: `${t('work.timeline.title')} ${timeline.length}` },
                 ]}
               />

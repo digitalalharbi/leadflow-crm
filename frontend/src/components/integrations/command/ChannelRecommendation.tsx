@@ -5,7 +5,7 @@ import { Button } from '@/components/ui'
 import type { HubChannel } from '@/features/integrationHub'
 import { fetchRecommendedActions, proposeRecommendedAction, stepRecommendedAction } from '@/features/recommendedActions'
 import { useApiError } from '@/hooks/useApiError'
-import { isExternal } from '@/lib/permissions'
+import { hasPermission } from '@/lib/permissions'
 import { useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 
@@ -21,7 +21,8 @@ export function ChannelRecommendation({ channel }: { channel: HubChannel }) {
   const translateError = useApiError()
   const user = useAuth((s) => s.user)
   const rec = channel.recommended
-  const allowed = rec != null && user?.role !== 'sales' && !isExternal(user)
+  // The server lets only whoever may edit integrations propose or approve a channel step, so only they see the button.
+  const allowed = rec != null && hasPermission(user, 'integrations.edit')
   const list = useQuery({ queryKey: ['recommended-actions'], queryFn: fetchRecommendedActions, enabled: allowed })
   const existing = (list.data?.actions ?? []).find((a) => a.signal_ref === channel.key && a.action === rec?.action && (a.status === 'proposed' || a.status === 'approved'))
 

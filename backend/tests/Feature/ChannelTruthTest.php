@@ -340,4 +340,21 @@ class ChannelTruthTest extends TestCase
         $this->actingAs($this->b['admin'])->postJson("/api/v1/recommended-actions/{$made['id']}/approve")->assertNotFound();
         $this->actingAs($this->a['admin'])->postJson("/api/v1/recommended-actions/{$made['id']}/approve")->assertOk()->assertJsonPath('data.action.status', 'approved');
     }
+
+    public function test_the_recommended_step_is_only_sent_to_a_person_who_may_edit_integrations(): void
+    {
+        $lead = $this->lead($this->a);
+        $this->send($this->a, $lead, 'fail', at: now()->subMinutes(10));
+        $this->send($this->a, $lead, 'fail', at: now()->subMinutes(9));
+        $this->assertSame('fix_channel', $this->card($this->a, 'email')['recommended']['action']);
+
+        // Marketing may view integrations but not edit them: the board still tells the truth, but proposes nothing to them.
+        $marketing = $this->makeUser($this->a['tenant'], Role::MarketingManager);
+        $card = collect($this->actingAs($marketing)->getJson('/api/v1/integrations/hub')->assertOk()->json('data.channels'))->firstWhere('key', 'email');
+        $this->assertNull($card['recommended']);
+
+        // And the other workspace's admin never gets this workspace's step.
+        $other = collect($this->actingAs($this->b['admin'])->getJson('/api/v1/integrations/hub')->assertOk()->json('data.channels'))->firstWhere('key', 'email');
+        $this->assertNull($other['recommended'] ?? null);
+    }
 }

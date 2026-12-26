@@ -162,7 +162,7 @@ export default {
       'partner.created': 'New partner', 'partner.updated': 'Partner edited', 'partner.deleted': 'Partner deleted', 'anomaly.dismissed': 'Anomaly seen',
     },
   },
-  recommended: { scope: { label: 'Measured over', all: 'All', source: 'Source', campaign: 'Campaign', ad: 'Ad' }, title: 'Recommended actions', hint: 'Why, which action, who does it, and what it did to the metric before and after. A sensitive action waits for a manager inside Mohtam.', status: { proposed: 'Proposed', approved: 'Approved', executed: 'Done', dismissed: 'Dismissed' }, step: { approve: 'Approve', execute: 'Mark done', measure: 'Measure', dismiss: 'Dismiss' }, action: { retry_sync: 'Retry the sync', reconnect_channel: 'Reconnect the channel', fix_channel: 'Fix the channel', assign_leads: 'Assign leads', follow_up: 'Follow up', review_source: 'Review the source', fix_tracking: 'Fix tracking', send_message: 'Send a message', pause_campaign: 'Pause the campaign', change_access: 'Change access', delete_data: 'Delete data', shift_budget: 'Move the budget' } },
+  recommended: { why: { confidence: { high: 'High confidence', medium: 'Medium confidence', low: 'Low confidence' }, open: 'Open the list' }, view: { label: 'Outcome', all: 'All', taken: 'Taken', done: 'Done', better: 'Better', worse: 'Worse', acceptance: 'Acceptance rate' }, scope: { label: 'Measured over', all: 'All', source: 'Source', campaign: 'Campaign', ad: 'Ad' }, title: 'Recommended actions', hint: 'Why, which action, who does it, and what it did to the metric before and after. A sensitive action waits for a manager inside Mohtam.', status: { proposed: 'Proposed', approved: 'Approved', executed: 'Done', dismissed: 'Dismissed' }, step: { approve: 'Approve', execute: 'Mark done', measure: 'Measure', dismiss: 'Dismiss' }, action: { retry_sync: 'Retry the sync', reconnect_channel: 'Reconnect the channel', fix_channel: 'Fix the channel', assign_leads: 'Assign leads', follow_up: 'Follow up', review_source: 'Review the source', fix_tracking: 'Fix tracking', send_message: 'Send a message', pause_campaign: 'Pause the campaign', change_access: 'Change access', delete_data: 'Delete data', shift_budget: 'Move the budget' } },
   insights: {
     title: 'Look at first', dismiss: 'Seen',
     cardTitle: { holds_expiring: 'Holds expiring', interested_waiting: 'Interested, waiting', visit_gap: 'Visit gap', no_shows: 'No-shows', funnel_leak: 'Funnel leak', best_campaign: 'Best campaign', wasted_spend: 'Spend, no result', top_partner: 'Top partner' },
@@ -238,7 +238,7 @@ export default {
   share: {
     waProposal: { title: 'WhatsApp: {{name}}', search: 'Find a customer', created: 'Proposal is waiting for a decision', exists: 'The proposal already waits for a decision', hint: 'Nothing is sent before approval.', note: 'Approve it in the automation history; the message is the company name and the link only.', state: { awaiting: 'Awaiting decision', rejected: 'Rejected', sent: 'Sent', failed: 'Failed' } },
     whatsapp: 'WhatsApp',
-    customDates: 'Chosen dates', from: 'From', to: 'To', platforms: 'Platforms', platformsHint: 'None selected: every source. With a selection, sections that cannot be filtered are hidden.',
+    breakdownBy: 'Break down by', customDates: 'Chosen dates', from: 'From', to: 'To', platforms: 'Platforms', platformsHint: 'None selected: every source. With a selection, sections that cannot be filtered are hidden.',
     projectCreated: 'Report created',
     projectTitle: 'This project’s reports', projectHint: 'A live report on one link, or a frozen copy that does not change. Choose a type to make one.',
     intro: 'Live reports that open with a link — no sign-in. The numbers are always current.',
@@ -382,6 +382,7 @@ export default {
     },
   },
   simulation: {
+    list: { open: 'Show the leads', close: 'Hide the list', capped: 'First {{shown}} of {{total}}' },
     title: 'If this rule had run in the last {{days}} days',
     noExecution: 'Nothing is executed',
     period: 'Period',
@@ -1490,7 +1491,7 @@ export default {
       },
       delivery: {
         ok: 'Leads arriving', partial: 'Some not added', late: 'Read is late', failing: 'Not arriving', silent: 'Silent', never: 'None yet', idle: 'Paused',
-        why: { backoff: 'Waiting before the next try', read_failed: 'The last read failed', row_failures: 'Rows were not added', read_late: 'The read missed its time', signature_rejected: 'Signature refused: the platform calls and is turned away', no_leads_7d: 'No lead for a week' },
+        why: { backoff: 'Waiting before the next try', read_failed: 'The last read failed', row_failures: 'Rows were not added', read_late: 'The read missed its time', signature_rejected: 'Signature refused: the platform calls and is turned away', no_leads_quiet: 'Quieter than usual for this source' },
       },
       rejected: '{{n}} calls refused for a bad signature',
       attempt: 'Last try',
@@ -2374,6 +2375,7 @@ export default {
     eraseTitle: 'Erase {{name}} permanently', eraseBody: 'Their name, number, email, messages, answers and notes are removed everywhere. The record stays, anonymous, so the numbers do not change. This cannot be undone.',
     confirmLabel: 'Type the lead’s name to confirm', suppress: 'Add their number and email to the do-not-contact list', erased: 'The lead’s data was erased',
   },
+  registrations: { title: 'Registrations ({{count}})', first: 'first', last: 'latest', repeat: 'came back with the same number', noPath: 'no source details', wroteAs: 'wrote' },
   stageLabels: { title: 'Stage names', hint: 'Call the stages what your team calls them. A blank keeps the usual name; counts and lists do not change.' },
   slaRules: {
     title: 'First-contact target by source and priority', hint: 'The general target is {{minutes}} minutes. Make it shorter here for some leads; the strictest applies.',
@@ -2779,6 +2781,7 @@ export default {
       done: 'Rules on; {{changed}} assessments changed.',
     },
   },
+  personOpportunities: { title: 'Same person, other projects ({{count}})', noProject: 'No project' },
   leadBrief: {
     title: 'Why this customer now',
     journey: 'Customer journey',
@@ -3206,6 +3209,10 @@ export default {
     col: { name: 'Name', platform: 'Platform', spend: 'Spend', leads: 'Leads', qualified: 'Qualified', cpql: 'Cost / qualified', roas: 'ROAS', ctr: 'CTR', fatigue: 'Fatigue', won: 'Won' },
   },
   creatives: {
+    reco: { low_quality: 'Weak quality', spend_without_qualified: 'Spend, none qualified', strong_quality: 'Strong quality', fatigue: 'Ad fatigue' },
+    recoEvidence: { leads: 'Leads', qualified: 'Qualified', rate: 'Rate', base: 'Your average', spend: 'Spend', fatigue: 'Fatigue', impressions: 'Impressions' },
+    recoConfidence: 'Confidence',
+    recoLevel: { low: 'Low', medium: 'Medium', high: 'High' },
     lostTop: 'Top loss reason: {{reason}} ({{count}})',
     lostUnspecified: 'No reason given',
     more: 'More',
@@ -3216,7 +3223,9 @@ export default {
     emptyTitle: 'No ads yet',
     emptyBody: 'Ads appear when an ad account syncs, or from leads that name their ad.',
     fatigue: 'Fatigue',
-    metric: { ctr: 'CTR', qualified: 'Qualified', won: 'Won', revenue: 'Revenue' },
+    metric: { ctr: 'CTR', qualified: 'Qualified', won: 'Won', revenue: 'Revenue', profit: 'Profit' },
+    unpriced: '{{count}} won without a recorded value, not in the revenue',
+    profitHint: 'Revenue minus this ad spend, before product costs',
     duplicate: 'Duplicate',
     replace: 'Replace',
     replaceWith: 'Replace it with',
@@ -4342,9 +4351,16 @@ export default {
       read: 'The provider confirmed it was read', failed: 'It did not leave or came back, with a reason', unknown: 'Handed over and nothing came back: check it yourself, it is never resent automatically',
     },
   },
+  digests: {
+    project: 'Project', allProjects: 'All projects', kpis: 'Figures ({{n}})', chooseKpis: 'Choose', hideKpis: 'Hide', preview: 'Preview',
+    sent: 'Sent', failed: 'Failed', kinds: 'Summaries', hour: 'Hour', zone: 'Zone', zoneWorkspace: 'Workspace zone ({{zone}})', roles: 'For', everyone: 'Everyone who chose them',
+    detail: 'Detail', detailOf: { brief: 'Brief', full: 'Full' }, none: 'No summary has been sent yet.', log: 'Summary log', noReason: 'The provider gave no reason.', retried: 'Tried again.',
+    kind: { daily_sales: 'Daily sales', weekly_marketing: 'Weekly marketing', weekly_executive: 'Weekly executive', monthly_executive: 'Monthly executive', alerts_daily: 'Today\'s alerts', alerts_weekly: 'This week\'s alerts' },
+    status: { queued: 'Waiting', sending: 'Sending', sent: 'Sent', delivered: 'Delivered', bounced: 'Bounced', failed: 'Failed', logged: 'Logged only' },
+  },
   centre: {
     title: 'Communications', studioTitle: 'Messages', fine: 'All good',
-    tab: { conversations: 'Conversations', approvals: 'Approvals', studio: 'Messages', campaigns: 'Campaigns', whatsapp: 'WhatsApp', delivery: 'Delivery', log: 'Log' },
+    tab: { digests: 'Summaries', conversations: 'Conversations', approvals: 'Approvals', studio: 'Messages', campaigns: 'Campaigns', whatsapp: 'WhatsApp', delivery: 'Delivery', log: 'Log' },
     studio: { kind: 'Kind', templates: 'My templates', library: 'Ready-made', gallery: 'Gallery' },
     card: {
       waiting: 'Waiting on us', unassigned: 'No owner', approvals: 'Awaiting approval', placing: 'Replies to place', failed: 'Not delivered',
@@ -4370,6 +4386,7 @@ export default {
     approvals: { empty: 'Nothing waits for your approval', approve: 'Approve', ignore: 'Ignore', approved: 'Approved', ignored: 'Ignored' },
   },
   inbox: {
+    filters: 'Filters',
     needs: {
       title: 'Replies to place', tip: 'This person has opportunities in more than one project, and nothing in the message says which. Pick the right one.',
       placed: 'Placed', received: 'Received', open: 'Placing…',
@@ -4378,7 +4395,7 @@ export default {
     need: { reply: 'Reply now', reply_late: 'Late, reply now', wait_customer: 'Waiting on the customer', snoozed: 'Snoozed', closed: 'Closed' },
     context: 'Context', pick: 'Pick a conversation', priority: 'Priority',
     ctx: { phone: 'Phone', project: 'Project', source: 'Source', next: 'Next follow-up', owner: 'Owner' },
-    act: { reply: 'Reply', template: 'Saved message' },
+    act: { reply: 'Reply', template: 'Saved message', more: 'More' },
     sla: {
       left: '{{n}} {{unit}} left', late: '{{n}} {{unit}} late', unit_m: 'm', unit_h: 'h', unit_d: 'd',
       hint: 'Target: reply within {{n}} minutes', none: 'Nobody is waiting for a reply',
@@ -4681,6 +4698,9 @@ export default {
           decision_metrics: 'Decision metrics',
           content: 'Ads',
           site: 'Site and links',
+          ads: 'Ads in detail',
+          forms: 'Forms',
+          ad_comparison: 'Ads against the previous period',
           sales_funnel: 'Sales funnel',
           real_estate: 'Real-estate sales',
         },
@@ -4895,6 +4915,7 @@ export default {
   },
   settings: {
     systemNameHint: "Leave empty to use the product's own name.",
+    secScore: 'Scoring', secSla: 'Reply times', secHours: 'Hours', secGuards: 'Guardrails', secWa: 'WhatsApp', secStages: 'Stages',
     workingHours: 'Working hours',
     workingHoursHint: 'The first-contact target only counts inside these hours. Leave empty to count around the clock.',
     workStarts: 'From',

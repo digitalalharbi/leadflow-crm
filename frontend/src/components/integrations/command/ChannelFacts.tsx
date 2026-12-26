@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Ban, CircleAlert, Clock, KeyRound, ShieldCheck, Copy, Download, Hourglass, ListChecks, ShieldX, Skull, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CapabilityChips } from '@/components/integrations/CapabilityChips'
 import { useCapabilities, useCapabilitySummary } from '@/features/integrationCapabilities'
@@ -25,6 +26,9 @@ export interface Coverage {
 export interface SourceQuestion { form: string | null; field: string; answered: number; distinct: number; values: { value: string; count: number }[] }
 
 /** How long ago, in the smallest unit that reads plainly. Null stays a dash: never "0". */
+/** The list behind a number: the same leads the server counted, by the same channel, kind and period. */
+export const listOf = (channel: string, kind: 'received' | 'duplicates', days: number) => `/leads?source_channel=${encodeURIComponent(channel)}&source_kind=${kind}&source_days=${days}`
+
 export function lagLabel(minutes: number | null, t: (k: string, o?: Record<string, unknown>) => string): string {
   if (minutes === null) return '—'
   if (minutes < 60) return t('ifacts.minutes', { n: minutes })
@@ -33,19 +37,20 @@ export function lagLabel(minutes: number | null, t: (k: string, o?: Record<strin
   return t('ifacts.days', { n: Math.floor(minutes / 1440) })
 }
 
-function Pill({ icon: Icon, label, value, tone, testId }: { icon: LucideIcon; label: string; value: string; tone?: 'warn' | 'bad'; testId: string }) {
-  return (
-    <span
-      title={label}
-      aria-label={`${label}: ${value}`}
-      data-testid={testId}
-      className={cn('inline-flex min-w-0 items-center gap-1 rounded-full bg-[var(--color-chrome-fill)] px-2 py-1 text-[0.8125rem] tabular-nums',
-        tone === 'warn' && 'text-[var(--color-warning)]', tone === 'bad' && 'text-[var(--color-danger)]')}
-    >
+function Pill({ icon: Icon, label, value, tone, testId, to }: { icon: LucideIcon; label: string; value: string; tone?: 'warn' | 'bad'; testId: string; to?: string }) {
+  const className = cn('inline-flex min-w-0 items-center gap-1 rounded-full bg-[var(--color-chrome-fill)] px-2 py-1 text-[0.8125rem] tabular-nums', to && 'pressable',
+    tone === 'warn' && 'text-[var(--color-warning)]', tone === 'bad' && 'text-[var(--color-danger)]')
+  const inner = (
+    <>
       <Icon className="size-3.5 shrink-0" aria-hidden />
       <span className="truncate">{value}</span>
-    </span>
+    </>
   )
+
+  // A number with a list behind it opens that list; one without is plain.
+  return to
+    ? <Link to={to} title={label} aria-label={`${label}: ${value}`} data-testid={testId} className={className}>{inner}</Link>
+    : <span title={label} aria-label={`${label}: ${value}`} data-testid={testId} className={className}>{inner}</span>
 }
 
 /**
@@ -80,8 +85,8 @@ export function ChannelFacts({ channel }: { channel: HubChannel }) {
         {row && <CapabilityChips row={row} />}
       </div>
       <div className="flex flex-wrap gap-1.5">
-        <Pill icon={Download} label={`${t('ifacts.received')} — ${t('ifacts.coverageOf', { n: c?.period_days ?? 30 })}`} value={c ? String(c.received) : '—'} testId="facts-received" />
-        <Pill icon={Copy} label={t('ifacts.duplicates')} value={c ? String(c.duplicates) : '—'} testId="facts-duplicates" />
+        <Pill icon={Download} label={`${t('ifacts.received')} — ${t('ifacts.coverageOf', { n: c?.period_days ?? 30 })}`} value={c ? String(c.received) : '—'} testId="facts-received" to={c && c.received > 0 ? listOf(channel.key, 'received', c.period_days) : undefined} />
+        <Pill icon={Copy} label={t('ifacts.duplicates')} value={c ? String(c.duplicates) : '—'} testId="facts-duplicates" to={c && c.duplicates > 0 ? listOf(channel.key, 'duplicates', c.period_days) : undefined} />
         <Pill icon={ShieldX} label={t('ifacts.rejected')} value={c ? String(c.rejected) : '—'} tone={c && c.rejected > 0 ? 'warn' : undefined} testId="facts-rejected" />
         <Pill icon={TriangleAlert} label={t('ifacts.failed')} value={c ? String(c.failed) : '—'} tone={c && c.failed > 0 ? 'warn' : undefined} testId="facts-failed" />
         <Pill icon={Skull} label={t('ifacts.dead')} value={c ? String(c.dead) : '—'} tone={c && c.dead > 0 ? 'bad' : undefined} testId="facts-dead" />

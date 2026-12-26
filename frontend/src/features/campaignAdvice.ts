@@ -42,3 +42,20 @@ export function useAdviceStep() {
     }),
   }
 }
+
+/** One ad's advice: why, the numbers behind it and how sure they are. It only advises; nothing is changed by it. */
+export interface AdRecommendation {
+  ad: { id: string; name: string; platform: string | null }
+  reason: 'low_quality' | 'spend_without_qualified' | 'strong_quality' | 'fatigue'
+  action: 'review_ad' | 'keep_ad' | 'refresh_creative'
+  confidence: 'low' | 'medium' | 'high'
+  evidence: { key: string; value: number | string }[]
+  href: string
+}
+
+export function useAdRecommendations(days: number) {
+  return useQuery({
+    queryKey: ['ad-recommendations', days],
+    queryFn: () => apiGet<{ ad_recommendations: AdRecommendation[] }>('/campaigns/advice', { days }).then((r) => r.ad_recommendations ?? []),
+  })
+}

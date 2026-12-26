@@ -3112,6 +3112,7 @@ export default {
     },
   },
 
+  journeySummary: { title: 'Where this customer stands', age: 'Age in days', sinceContact: 'Since last contact', out: 'Our messages', in: 'Their replies', noOwner: 'No owner yet.', rulesOnly: 'Numbers from the lead record, no AI model.' },
   briefings: {
     tab: 'Today', risk: 'Who we may lose', today: 'Start with these today',
     rulesNote: 'From the workspace rules over your own data, no AI model. Each number is the length of the list it opens.',

@@ -1687,8 +1687,8 @@ export default {
     platformsHint: 'Where leads come from, and which convert',
     qualityTitle: 'Lead interest',
     qualityHint: 'Open leads only',
-    responseTitle: 'Response speed',
-    responseHint: 'How long the team takes to answer a new lead',
+    responseTitle: 'First-attempt speed',
+    responseHint: 'How long the team takes to first try a new lead',
     noData: 'No data in this period',
     noLeadsYet: 'No data in this period',
     noOpenLeads: 'No open leads',
@@ -1696,6 +1696,7 @@ export default {
     analytics: 'Analytics',
 
     awaitingContact: 'Not contacted',
+    unattempted: 'No contact attempt',
     awaitingContactList_one: 'Waiting for contact for 1 minute',
     awaitingContactList_other: 'Waiting for contact for {{count}} minutes',
     noAwaitingContact: 'Every new lead has been contacted.',

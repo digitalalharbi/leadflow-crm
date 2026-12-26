@@ -1817,8 +1817,8 @@ export default {
     platformsHint: 'من أين يأتي العملاء، وأيها يتحول',
     qualityTitle: 'مستوى اهتمام العملاء',
     qualityHint: 'العملاء المفتوحون فقط',
-    responseTitle: 'سرعة التواصل',
-    responseHint: 'كم يستغرق الفريق للرد على عميل جديد',
+    responseTitle: 'سرعة أول محاولة',
+    responseHint: 'كم يستغرق الفريق لأول محاولة مع عميل جديد',
     noData: 'ما فيه بيانات في هذه الفترة',
     noLeadsYet: 'ما فيه بيانات في هذه الفترة',
     noOpenLeads: 'ما فيه عملاء مفتوحون',
@@ -1826,6 +1826,7 @@ export default {
     analytics: 'التحليلات',
 
     awaitingContact: 'ما تم التواصل',
+    unattempted: 'بلا محاولة تواصل',
     /*
      * A heading, so a noun phrase like every other card on the dashboard —
      * and a real plural. The threshold is configurable, so `{{count}} دقيقة`

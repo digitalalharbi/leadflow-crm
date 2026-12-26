@@ -2547,6 +2547,12 @@ export default {
     file_shared: 'A file was sent to the lead',
     merged: 'A duplicate record was merged',
     updated: 'Details updated',
+    fieldNames: {
+      full_name: 'Name', first_name: 'First name', last_name: 'Last name', phone: 'Phone', email: 'Email', city: 'City', project_id: 'Project', platform: 'Platform', source: 'Source',
+      budget_min: 'Budget from', budget_max: 'Budget to', purchase_purpose: 'Purpose', payment_method: 'Payment', financing_status: 'Financing', preferred_property_type: 'Property type',
+      preferred_location: 'Location', purchase_timeline: 'Timeline', transaction_type: 'Deal type', preferred_district: 'District', bedrooms: 'Rooms', area_sqm: 'Area', nationality: 'Nationality',
+      preferred_channel: 'Channel', reservation_intent: 'Reservation intent', interested_property_id: 'Unit',
+    },
   },
   temperature: { hot: 'Hot', warm: 'Warm', cold: 'Cold', priority: 'Priority' },
   platforms: {

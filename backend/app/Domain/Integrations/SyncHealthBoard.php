@@ -23,6 +23,9 @@ class SyncHealthBoard
     /** A source that has not read for this many ticks, with nothing holding it back, is late. */
     private const LATE_AFTER_TICKS = 6;
 
+    /** A push source that used to send and has sent nothing for this many days is silent: one number for every screen. */
+    public const PUSH_SILENT_DAYS = 7;
+
     /** Runs kept per source for the last-run card and the trend line. */
     private const TREND_POINTS = 12;
 
@@ -105,6 +108,29 @@ class SyncHealthBoard
         ];
     }
 
+    /**
+     * Whether a source is in trouble, as the board itself says it. The integrations screen, the data-quality list on the
+     * home screen and every alert read this and nothing else, so no screen can count a different set.
+     *
+     * @param  array<string,mixed>  $source  one row of build()['sources']
+     */
+    public static function isFailing(array $source): bool
+    {
+        return in_array($source['state'] ?? null, ['failing', 'backoff'], true)
+            || (int) ($source['consecutive_failures'] ?? 0) > 0
+            || (int) ($source['unresolved_rows'] ?? 0) > 0;
+    }
+
+    /**
+     * A source that stopped sending: a pull source that is late, or a push source that has been quiet too long.
+     *
+     * @param  array<string,mixed>  $source
+     */
+    public static function isSilent(array $source): bool
+    {
+        return in_array($source['delivery']['status'] ?? null, ['late', 'silent'], true);
+    }
+
     /** The next moment the scheduler will ask this source: after any back-off, on the next tick. */
     public function nextRun(Integration $integration, ?CarbonImmutable $now = null): CarbonImmutable
     {
@@ -176,7 +202,7 @@ class SyncHealthBoard
             // Deliveries refused for a bad signature since the last lead that got in: the sender is calling and being turned away.
             $rejectedAt !== null && ($lastEvent === null || CarbonImmutable::parse($rejectedAt)->gt($lastEvent)) => ['status' => 'failing', 'reason' => 'signature_rejected', 'last_event_at' => $at],
             $lastEvent === null => ['status' => 'never', 'reason' => null, 'last_event_at' => null],
-            $lastEvent->lt($now->subDays(7)) => ['status' => 'silent', 'reason' => 'no_leads_7d', 'last_event_at' => $at],
+            $lastEvent->lt($now->subDays(self::PUSH_SILENT_DAYS)) => ['status' => 'silent', 'reason' => 'no_leads_7d', 'last_event_at' => $at],
             default => ['status' => 'ok', 'reason' => null, 'last_event_at' => $at],
         };
     }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Integrations\SyncHealthBoard;
 use App\Enums\Role;
 use App\Models\ConversionExport;
 use App\Models\Integration;
@@ -297,6 +298,35 @@ class DataQualityTest extends TestCase
         $this->assertContains('تيك توك', array_column($checks['sync_failures']['breakdown'], 'label'));
         $this->assertGreaterThanOrEqual(2, $checks['sync_failures']['total']);
         $this->assertArrayHasKey('event_lag', $checks);
+    }
+
+    /** The home number, the sync board and the integrations screen count the same sources, and a stranger's never join them. */
+    public function test_failing_and_silent_counts_equal_the_sync_boards_own_lists(): void
+    {
+        $other = $this->provisionTenant('Another Sync Tenant');
+        $this->asTenant($other['tenant'], function () {
+            Integration::create(['provider' => 'tiktok', 'name' => 'Theirs', 'is_active' => true, 'status' => Integration::ERROR, 'consecutive_failures' => 4, 'last_error' => 'HTTP 500', 'last_synced_at' => now()->subHour()]);
+            Integration::create(['provider' => 'meta', 'name' => 'Theirs late', 'is_active' => true, 'status' => Integration::CONNECTED, 'last_synced_at' => now()->subDays(3), 'credentials' => ['access_token' => 'x']]);
+        });
+        $this->asTenant($this->t['tenant'], function () {
+            Integration::create(['provider' => 'tiktok', 'name' => 'Mine failing', 'is_active' => true, 'status' => Integration::ERROR, 'consecutive_failures' => 2, 'last_error' => 'HTTP 500', 'last_synced_at' => now()->subHour()]);
+            Integration::create(['provider' => 'meta', 'name' => 'Mine late', 'is_active' => true, 'status' => Integration::CONNECTED, 'last_synced_at' => now()->subDays(2), 'credentials' => ['access_token' => 'x']]);
+        });
+
+        $checks = $this->checks();
+        $board = collect($this->actingAs($this->t['admin'])->getJson('/api/v1/integrations/sync-health')->assertOk()->json('data.sources'));
+
+        $this->assertSame($board->filter(fn ($s) => SyncHealthBoard::isFailing($s))->count(), $checks['sync_failures']['count']);
+        $this->assertSame($board->filter(fn ($s) => SyncHealthBoard::isSilent($s))->count(), $checks['event_lag']['count']);
+        $this->assertSame(1, $checks['sync_failures']['count']);
+        $this->assertSame(1, $checks['event_lag']['count']);
+        $this->assertSame($board->count(), $checks['sync_failures']['total']);
+
+        // The integrations cards agree: the same two sources are the two that are not fine.
+        $cards = collect($this->actingAs($this->t['admin'])->getJson('/api/v1/integrations/hub')->assertOk()->json('data.channels'));
+        $this->assertSame('error', $cards->firstWhere('key', 'tiktok')['tone']);
+        $this->assertSame('error', $cards->firstWhere('key', 'meta')['tone']);
+        $this->assertNotContains('Theirs', array_column($checks['sync_failures']['breakdown'], 'label'));
     }
 
     public function test_another_workspaces_failing_source_is_not_this_workspaces(): void

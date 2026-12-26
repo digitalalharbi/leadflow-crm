@@ -22,7 +22,7 @@ export interface Coverage {
   platform_count_reason?: string
 }
 
-export interface SourceQuestion { form: string | null; field: string; answered: number; distinct: number; values: { value: string; n: number }[] }
+export interface SourceQuestion { form: string | null; field: string; answered: number; distinct: number; values: { value: string; count: number }[] }
 
 /** How long ago, in the smallest unit that reads plainly. Null stays a dash: never "0". */
 export function lagLabel(minutes: number | null, t: (k: string, o?: Record<string, unknown>) => string): string {

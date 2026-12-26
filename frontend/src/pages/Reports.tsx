@@ -6,12 +6,13 @@ import { DashboardFunnel, FilterChips, Hint, OptionChips, RankedRingBoard, Trend
 import { defaultPeriod, previousRange } from '@/lib/dateRange'
 import { platformColor } from '@/components/charts'
 import { DateRangeBar } from '@/components/ui/DateRangeBar'
-import { Download, ShieldAlert } from 'lucide-react'
+import { Download, ShieldAlert, SlidersHorizontal } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { can, useAuth, useEntitled } from '@/stores/auth'
 import { apiDownload, apiGet } from '@/lib/api'
 import { fetchCampaignQuality } from '@/features/conversations'
 import { fetchDrivers, type Drivers } from '@/features/drivers'
+import { BreakdownTab } from '@/components/reports/BreakdownTab'
 import { MarketingSalesTab } from '@/components/reports/MarketingSalesTab'
 import { WeeklyReportsTab } from '@/components/reports/WeeklyReportsTab'
 import { SalesIntelligence } from '@/components/reports/SalesIntelligence'
@@ -50,7 +51,7 @@ import { cn } from '@/lib/cn'
 /** The views, grouped by the question they answer. A group with one view is its own pill. */
 export const TAB_GROUPS = [
   { id: 'summary', tabs: ['overview', 'weekly'] },
-  { id: 'performance', tabs: ['decision', 'drivers', 'marketing'] },
+  { id: 'performance', tabs: ['decision', 'drivers', 'marketing', 'breakdown'] },
   { id: 'sources', tabs: ['platforms', 'campaigns', 'content', 'site'] },
   { id: 'sales', tabs: ['quality', 'intel', 'salesfunnel', 'lost'] },
   { id: 'team', tabs: ['team'] },
@@ -58,7 +59,7 @@ export const TAB_GROUPS = [
   { id: 'share', tabs: ['share'] },
 ] as const
 
-const TABS = ['overview', 'decision', 'real_estate', 'intel', 'marketing', 'quality', 'campaigns', 'platforms', 'content', 'site', 'salesfunnel', 'team', 'lost', 'drivers', 'weekly', 'share'] as const
+const TABS = ['overview', 'decision', 'real_estate', 'intel', 'marketing', 'quality', 'campaigns', 'platforms', 'content', 'site', 'breakdown', 'salesfunnel', 'team', 'lost', 'drivers', 'weekly', 'share'] as const
 type Tab = (typeof TABS)[number]
 
 /** The analyses that come with the advanced-reports feature; the server refuses their data on a plan without it. */
@@ -98,6 +99,8 @@ export function ReportsPage() {
   const [platform, setPlatform] = useState('')
   const [assignedTo, setAssignedTo] = useState('')
   const [compare, setCompare] = useState(true)
+  // A phone shows the period presets and the compare switch; the custom dates and the chip filters open from one button.
+  const [moreFilters, setMoreFilters] = useState(false)
   const [spendOpen, setSpendOpen] = useState(false)
 
   const filters = {
@@ -235,19 +238,25 @@ export function ReportsPage() {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <DateRangeBar from={dateFrom} to={dateTo} onChange={(r) => { setDateFrom(r.from); setDateTo(r.to) }} testId="report-range" />
             {/* The two dates share the row on a phone (each shrinks), so neither is pushed out of the card; fixed width from `sm` up. */}
-            <div className="flex w-full min-w-0 items-center gap-1.5 sm:w-auto">
+            <div className={cn('flex w-full min-w-0 items-center gap-1.5 sm:w-auto', !moreFilters && 'max-sm:hidden')}>
               <span className="t-caption">{t('common.from')}</span>
               <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} aria-label={t('common.from')} data-testid="report-date-from" containerClassName="min-w-0 flex-1 sm:w-36 sm:flex-none" />
               <span className="t-caption">{t('common.to')}</span>
               <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} aria-label={t('common.to')} data-testid="report-date-to" containerClassName="min-w-0 flex-1 sm:w-36 sm:flex-none" />
             </div>
             <CompareToggle value={compare} onChange={setCompare} disabled={before === null} />
+            <button type="button" onClick={() => setMoreFilters((v) => !v)} aria-expanded={moreFilters} data-testid="report-filters-toggle"
+              className={cn('pressable inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] border px-3 py-1.5 text-[0.9375rem] font-medium sm:hidden', moreFilters || projectId || platform || assignedTo ? 'border-[var(--brand)] bg-[var(--brand-tint)] text-[var(--brand)]' : 'border-[var(--color-border)] text-[var(--color-ink-muted)]')}>
+              <SlidersHorizontal className="size-4" aria-hidden />{t('dashboard.filters')}
+            </button>
             {hasFilters && <Button variant="ghost" onClick={clear} data-testid="report-clear">{t('common.clearFilters')}</Button>}
           </div>
+          <div className={cn('space-y-2', !moreFilters && 'max-sm:hidden')}>
           <FilterChips testId="report-platform" label={t('boards.platforms')} allLabel={t('boards.filters.all')} value={platform} onChange={setPlatform}
             options={['meta', 'snapchat', 'tiktok', 'google_ads', 'linkedin', 'website'].map((key) => ({ key, label: t(`platforms.${key}`, { defaultValue: key }), color: platformColor(key) }))} />
           {projects.length > 0 && <FilterChips testId="report-project" label={t('boards.projects')} allLabel={t('boards.filters.all')} value={projectId} onChange={setProjectId} options={projects.map((p) => ({ key: p.id, label: p.name }))} />}
           {owners.length > 0 && <FilterChips testId="report-owner" label={t('boards.owners')} allLabel={t('boards.filters.all')} value={assignedTo} onChange={setAssignedTo} options={owners.map((o) => ({ key: o.id, label: o.name }))} />}
+          </div>
         </div>
       </Card>
 
@@ -315,6 +324,8 @@ export function ReportsPage() {
           {(ctx) => <SiteSection ctx={ctx} />}
         </ReportBoards>
       )}
+
+      {tab === 'breakdown' && <BreakdownTab filters={boardFilters} />}
 
       {tab === 'drivers' && <DriversTab query={drivers} translateError={translateError} />}
 

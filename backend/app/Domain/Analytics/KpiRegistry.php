@@ -99,6 +99,18 @@ final class KpiRegistry
         return $out;
     }
 
+    /** One figure's words and list by its key, for a payload that cannot call the protected endpoint (a shared report). */
+    public static function find(string $key): ?array
+    {
+        foreach (self::all() as $k) {
+            if ($k['key'] === $key) {
+                return $k;
+            }
+        }
+
+        return null;
+    }
+
     /**
      * Every figure with its definition and today's count, for the viewer's own leads. The count is the length of the list
      * `href` opens (same rule, same timezone, same target).

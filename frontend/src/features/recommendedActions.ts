@@ -14,11 +14,20 @@ export interface RecommendedAction {
   status: ActionStatus
   /** Null for an action about a channel: it moves no lead count, so nothing is measured for it. */
   metric: string | null
+  scope_kind: ScopeKind | null
+  scope_ref: string | null
+  /** true: moved the right way, false: the wrong way, null: not measured or no stated direction. */
+  improved: boolean | null
   baseline: number | null
   after: number | null
   measured_at: string | null
   created_at: string | null
 }
+
+export type ScopeKind = 'source' | 'campaign' | 'ad'
+
+/** What a measurement can be about; the same words the server accepts. */
+export const SCOPE_KINDS: ScopeKind[] = ['source', 'campaign', 'ad']
 
 export type ActionStep = 'approve' | 'execute' | 'dismiss' | 'measure'
 
@@ -39,8 +48,9 @@ export interface ProposedAction {
   reason: string
   action: string
   owner_role?: string | null
-  /** The lead rule the action is measured on (a LeadCounters key), when it has one. */
   metric?: string | null
+  scope_kind?: ScopeKind
+  scope_ref?: string
 }
 
 /** A channel's recommended step becomes a decision on record; the server says who may approve it. */

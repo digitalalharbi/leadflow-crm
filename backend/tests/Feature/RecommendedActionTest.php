@@ -63,6 +63,7 @@ class RecommendedActionTest extends TestCase
 
         $m = $this->actingAs($this->a['admin'])->postJson("/api/v1/recommended-actions/{$action['id']}/measure")->assertOk()->json('data.measure');
         $this->assertSame(['baseline' => 3, 'after' => 1, 'delta' => -2, 'improved' => true], $m);
+        $this->assertTrue($this->actingAs($this->a['admin'])->getJson('/api/v1/recommended-actions')->json('data.actions.0.improved'));
     }
 
     public function test_a_sensitive_action_waits_for_an_admin_or_manager_and_a_foreign_one_is_not_found(): void

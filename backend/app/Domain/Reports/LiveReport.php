@@ -3,6 +3,7 @@
 namespace App\Domain\Reports;
 
 use App\Domain\Analytics\DecisionMetrics;
+use App\Domain\Analytics\KpiRegistry;
 use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Campaigns\CampaignRevenue;
 use App\Domain\Campaigns\CreativePerformance;
@@ -105,7 +106,7 @@ class LiveReport
 
             $out = match ($section) {
                 'kpi_volume', 'kpi_cost', 'kpi_revenue' => $this->kpis($out, $share, $section, $window, $chosen[$section] ?? null),
-                'funnel' => $out + ['funnel' => $this->narrow($this->funnel($share, $window, $money), $chosen[$section] ?? null, ['key', 'count'])],
+                'funnel' => $out + ['funnel' => $this->narrow($this->funnel($share, $window, $money, $audience), $chosen[$section] ?? null, ['key', 'count', 'definition', 'href'])],
                 'interested' => $out + ['interested' => InterestSlaStats::for($this->leads($share, $window))],
                 'qualification' => $out + ['qualification' => $this->qualification($share, $window)],
                 'visits' => $out + ['visits' => $this->visits($share, $window)],
@@ -127,7 +128,7 @@ class LiveReport
                 'sales_breakdown' => $out + ['sales_breakdown' => $this->salesBreakdown($share, $window, $money, $earnings, $chosen[$section] ?? null)],
                 'loss_reasons' => $out + ['loss_reasons' => $this->narrowLosses(SalesIntelligence::lossReasons($this->salesFilters($share, $window)->cohort()), $chosen[$section] ?? null)],
                 'sales_funnel' => $out + ['sales_funnel' => [
-                    'stages' => $this->narrow($this->funnel($share, $window, $money), $chosen[$section] ?? null, ['key', 'count']),
+                    'stages' => $this->narrow($this->funnel($share, $window, $money, $audience), $chosen[$section] ?? null, ['key', 'count', 'definition', 'href']),
                     // Why people were lost travels only when "reasons" is among the chosen figures (or nothing was chosen).
                     'losses' => ($chosen[$section] ?? null) === null || in_array('reasons', $chosen[$section], true)
                         ? SalesIntelligence::lossReasons($this->salesFilters($share, $window)->cohort())
@@ -555,13 +556,13 @@ class LiveReport
     }
 
     /** @return list<array<string,mixed>> */
-    private function funnel(ReportShare $share, array $window, bool $money): array
+    private function funnel(ReportShare $share, array $window, bool $money, string $audience = 'public'): array
     {
         $counts = LeadFunnel::full($this->leads($share, $window));
         $spend = $this->spend($share, $window['from'], $window['to']);
         $previous = null;
 
-        return collect(LeadFunnel::FULL_STEPS)->map(function (string $step) use ($counts, &$previous, $money, $spend) {
+        return collect(LeadFunnel::FULL_STEPS)->map(function (string $step) use ($counts, &$previous, $money, $spend, $audience) {
             $count = $counts[$step];
             $row = [
                 'key' => $step === 'visit' ? 'visits' : ($step === 'reservation' ? 'reservations' : $step),
@@ -569,6 +570,12 @@ class LiveReport
                 'rate' => $counts['leads'] > 0 ? round($count / $counts['leads'] * 100, 1) : null,
                 'lost' => $previous !== null && $previous > 0 ? round(($previous - $count) / $previous * 100, 1) : null,
             ] + ($money ? ['cost' => $spend !== null && $count > 0 ? round($spend / $count, 2) : null] : []);
+            // The step's definition travels in the report itself (a link has no session to read /kpis with); the list it opens
+            // only for the team, because a person with the link cannot open the workspace's leads.
+            if ($kpi = KpiRegistry::find($step)) {
+                $row['definition'] = $kpi['formula'];
+                $audience === 'team' && $row['href'] = $kpi['href'];
+            }
             $previous = $count;
 
             return $row;

@@ -134,7 +134,7 @@ export const NOISY_MIN_LEADS = 10
  * workspace's own rate (its qualified share is under half of everyone's), never against a fixed number, and never on a
  * handful of leads. Each row says its own lost count and the reasons the reps chose.
  */
-export function SourceQualityList({ rows, drill }: { rows: SourceRow[]; drill?: { days: number } }) {
+export function SourceQualityList({ rows, drill }: { rows: SourceRow[]; drill?: { days: number; projectId?: string } }) {
   const { t, i18n } = useTranslation()
   const [open, setOpen] = useState<string | null>(null)
   const fmt = (n: number) => formatNumber(n, i18n.language)
@@ -154,7 +154,7 @@ export function SourceQualityList({ rows, drill }: { rows: SourceRow[]; drill?: 
         const reasons = (r.lost_reasons ?? []).map((x) => `${x.label ?? t(`marketingSales.reason.${x.key}`, { defaultValue: x.key })} ${fmt(x.count)}`).join(' · ')
 
         const family = r.family && r.family !== 'unknown' ? r.family : null
-        const href = drill ? sourceLeadsHref(r.values, r.source) : null
+        const href = drill ? sourceLeadsHref(r.values, r.source, drill?.days, drill?.projectId) : null
         const expanded = drill && family !== null && open === r.source
 
         return (
@@ -170,7 +170,7 @@ export function SourceQualityList({ rows, drill }: { rows: SourceRow[]; drill?: 
             onOpen={drill && family ? () => setOpen(expanded ? null : r.source) : undefined}
             action={href ? <OpenLeadsLink href={href} label={t('marketingSales.openLeads')} /> : undefined}
           />
-          {expanded && drill && family && <li className="list-none border-b border-[var(--color-border)]" data-testid="source-chain-panel"><SourceChain family={family} days={drill.days} /></li>}
+          {expanded && drill && family && <li className="list-none border-b border-[var(--color-border)]" data-testid="source-chain-panel"><SourceChain family={family} days={drill.days} projectId={drill.projectId} /></li>}
           </Fragment>
         )
       })}
@@ -220,7 +220,7 @@ export function MarketingSalesSection({ ctx, drill = false }: { ctx: Ctx; drill?
             }))}
             metrics={sourceMetrics}
           />
-          <div className="mt-3"><SourceQualityList rows={d.sources.rows} drill={drill ? { days: ctx.data.report.days } : undefined} /></div>
+          <div className="mt-3"><SourceQualityList rows={d.sources.rows} drill={drill ? { days: ctx.data.report.days, projectId: ctx.projectId } : undefined} /></div>
         </CardBody></Card>
       )}
 

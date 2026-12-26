@@ -197,7 +197,7 @@ class VisitWorkflow
      * What came of a visit. A visit nobody marked done is done by being given a result: saying
      * "interested" about a Tuesday viewing is saying it happened.
      */
-    public function outcome(Appointment $visit, string $outcome, User $actor, ?string $note = null): Appointment
+    public function outcome(Appointment $visit, string $outcome, User $actor, ?string $note = null, ?string $lostReasonId = null): Appointment
     {
         if (! in_array($outcome, Appointment::OUTCOMES, true)) {
             throw ValidationException::withMessages(['outcome' => ['Unknown outcome.']]);
@@ -223,7 +223,7 @@ class VisitWorkflow
             $lead->forceFill(['interested_property_id' => $visit->property_id])->saveQuietly();
         }
 
-        $this->outcomes->record($lead, self::OUTCOME_TO_RESULT[$outcome], $actor, $note, 'visit');
+        $this->outcomes->record($lead, self::OUTCOME_TO_RESULT[$outcome], $actor, $note, 'visit', array_filter(['lost_reason_id' => $lostReasonId]));
 
         return $visit->refresh();
     }

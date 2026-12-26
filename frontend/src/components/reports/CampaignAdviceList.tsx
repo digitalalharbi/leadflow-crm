@@ -45,7 +45,7 @@ export function CampaignAdviceList({ range }: { range: { date_from?: string; dat
                 href={r.href}
                 tone={r.state === 'done' ? 'good' : 'warn'}
                 mark={t(`marketingSales.advice.level.${r.level}`)}
-                title={r.level === 'source' ? t(`platforms.${r.subject.id}`, { defaultValue: r.subject.name }) : r.subject.name}
+                title={r.level === 'source' ? t(`platforms.${r.subject.id}`, { defaultValue: r.subject.name }) : r.level === 'budget' && r.to ? `${r.subject.name} ← ${r.to.name}` : r.subject.name}
                 subtitle={[what, effect].filter(Boolean).join(' · ')}
                 figure={pct(r.what.rate)}
                 action={r.state === 'advice' && r.scope ? (

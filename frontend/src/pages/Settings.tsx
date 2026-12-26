@@ -21,6 +21,7 @@ import { QualificationRulesPanel } from '@/components/settings/QualificationRule
 import { SelfApprovalPanel } from '@/components/settings/SelfApprovalPanel'
 import { PrivacyTab } from '@/components/settings/PrivacyTab'
 import { SlaRulesCard } from '@/components/settings/SlaRulesCard'
+import { StageLabelsCard } from '@/components/settings/StageLabelsCard'
 import { useApiError } from '@/hooks/useApiError'
 import { TIMEZONES } from '@/lib/locales'
 import {
@@ -212,6 +213,7 @@ export function SettingsPage() {
                 }}
               />
               <SlaRulesCard rules={data.settings.sla_rules} base={data.settings.first_contact_target_minutes ?? 30} />
+              <StageLabelsCard labels={data.settings.stage_labels} />
             </div>
           )}
 

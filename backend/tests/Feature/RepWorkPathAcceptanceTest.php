@@ -9,6 +9,7 @@ use App\Models\AutomationRun;
 use App\Models\FollowUp;
 use App\Models\Lead;
 use App\Models\LeadActivity;
+use App\Models\LostReason;
 use App\Models\User;
 use App\Notifications\AutomationNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -196,7 +197,7 @@ class RepWorkPathAcceptanceTest extends TestCase
             ->where('lead_id', $lead->id)->where('status', 'pending')->count());
 
         $this->actingAs($this->rep)
-            ->postJson('/api/v1/work/outcome', ['lead_id' => $lead->uuid, 'outcome' => 'not_interested'])
+            ->postJson('/api/v1/work/outcome', ['lead_id' => $lead->uuid, 'outcome' => 'not_interested', 'lost_reason_id' => $this->asTenant($this->t['tenant'], fn () => LostReason::first())->uuid])
             ->assertOk();
 
         $this->assertSame(0, FollowUp::withoutGlobalScopes()

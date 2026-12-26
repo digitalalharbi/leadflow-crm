@@ -46,6 +46,7 @@ export function LinkRow({ link, spark, actions, canEdit, ahead, days }: { link: 
         testId={`link-${link.token}`}
         title={link.name}
         subtitle={sub || decision}
+        figure={n(link.stats.leads)}
         tone={STATE_TONE[state]}
         mark={decision}
         icon={Icon}
@@ -53,10 +54,12 @@ export function LinkRow({ link, spark, actions, canEdit, ahead, days }: { link: 
         action={(
           <span className="flex shrink-0 items-center gap-1">
             <button type="button" className={iconBtn} onClick={actions.onAnalytics} title={t('hub.analytics.title')} aria-label={t('hub.analytics.title')} data-testid={`analytics-link-${link.token}`}><BarChart3 className="size-4" aria-hidden /></button>
+            <span className="flex items-center gap-1 max-sm:hidden">
             <button type="button" className={iconBtn} onClick={actions.onCopy} title={t('tracking.copy')} aria-label={t('tracking.copy')} data-testid={`copy-link-${link.token}`}><Copy className="size-4" aria-hidden /></button>
             <button type="button" className={iconBtn} onClick={actions.onQr} title={t('tracking.qr.title')} aria-label={t('tracking.qr.title')} data-testid={`qr-link-${link.token}`}><QrCode className="size-4" aria-hidden /></button>
             <button type="button" className={iconBtn} onClick={actions.onTest} title={t('linkCentre.test.open')} aria-label={t('linkCentre.test.open')} data-testid={`test-link-${link.token}`}><FlaskConical className="size-4" aria-hidden /></button>
             {link.landing_url && <a href={link.landing_url} target="_blank" rel="noreferrer noopener" className={iconBtn} title={t('linkCentre.centre.preview')} aria-label={t('linkCentre.centre.preview')} data-testid={`preview-link-${link.token}`}><ExternalLink className="size-4" aria-hidden /></a>}
+            </span>
             {canEdit && (
               <>
                 <button type="button" className={iconBtn} onClick={actions.onEdit} title={t('linkCentre.centre.edit')} aria-label={t('linkCentre.centre.edit')} data-testid={`open-link-${link.token}`}><Pencil className="size-4" aria-hidden /></button>
@@ -75,10 +78,9 @@ export function LinkRow({ link, spark, actions, canEdit, ahead, days }: { link: 
           </span>
         )}
       >
-        <span className="flex shrink-0 items-center gap-1" data-testid={`link-${link.token}-what`}>
+        <span className="flex min-w-0 shrink items-center gap-1 max-sm:hidden" data-testid={`link-${link.token}-what`}>
           <span data-testid={`link-state-${link.token}`} data-state={state} className="sr-only">{t(`linkCentre.centre.state.${state}`)}</span>
           <MetricPill label={wa ? t('linkCentre.centre.waClicks') : t('tracking.stat.clicks')} value={n(link.stats.clicks)} />
-          <MetricPill label={t('tracking.stat.leads')} value={n(link.stats.leads)} />
           <MetricPill label={t('linkCentre.centre.rate')} value={rate === null ? null : rateText} />
           <MetricPill label={t('linkCentre.centre.allTime')} value="" testId={`alltime-${link.token}`} />
           {link.link_source && <MetricPill label={t('linkCentre.source.declared')} value={link.link_source.campaign || link.link_source.platform || ''} testId={`declared-${link.token}`} />}
@@ -89,6 +91,12 @@ export function LinkRow({ link, spark, actions, canEdit, ahead, days }: { link: 
       </CompactRow>
       <DetailSheet open={open} onClose={() => setOpen(false)} title={link.name} subtitle={sub || undefined} testId={`link-detail-${link.token}`}
         actions={<button type="button" className="pressable rounded-full bg-[var(--color-chrome-fill)] px-3 py-1.5 text-sm font-semibold" onClick={() => { setOpen(false); actions.onAnalytics() }}>{t('hub.analytics.title')}</button>}>
+        <div className="mb-3 flex flex-wrap items-center gap-1 sm:hidden" data-testid={`link-detail-actions-${link.token}`}>
+          <button type="button" className={iconBtn} onClick={actions.onCopy} title={t('tracking.copy')} aria-label={t('tracking.copy')}><Copy className="size-4" aria-hidden /></button>
+          <button type="button" className={iconBtn} onClick={actions.onQr} title={t('tracking.qr.title')} aria-label={t('tracking.qr.title')} data-testid={`sheet-qr-${link.token}`}><QrCode className="size-4" aria-hidden /></button>
+          <button type="button" className={iconBtn} onClick={actions.onTest} title={t('linkCentre.test.open')} aria-label={t('linkCentre.test.open')}><FlaskConical className="size-4" aria-hidden /></button>
+          {link.landing_url && <a href={link.landing_url} target="_blank" rel="noreferrer noopener" className={iconBtn} title={t('linkCentre.centre.preview')} aria-label={t('linkCentre.centre.preview')}><ExternalLink className="size-4" aria-hidden /></a>}
+        </div>
         <dl className="space-y-3 text-sm" data-testid={`link-detail-body-${link.token}`}>
           <div><dt className="t-caption">{t('linkCentre.centre.detail.state')}</dt><dd className="font-semibold">{decision}</dd></div>
           <div><dt className="t-caption">{t('linkCentre.centre.detail.period')}</dt><dd>{t('linkCentre.centre.detail.periodValue', { days: days ?? 30 })}</dd></div>

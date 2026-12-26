@@ -3,6 +3,7 @@
 namespace App\Domain\Campaigns;
 
 use App\Domain\Agents\CreativeAgent;
+use App\Domain\Analytics\LeadFunnel;
 use App\Models\Ad;
 use App\Models\CreativeDraft;
 use App\Models\Lead;
@@ -43,19 +44,26 @@ final class CreativePerformance
             ->selectRaw('ad_id, sum(spend_minor) as spend, sum(impressions) as impressions, sum(clicks) as clicks')
             ->groupBy('ad_id')->get()->keyBy('ad_id');
 
+        // "Qualified" is the one funnel rule every other screen uses, and revenue is what won leads were worth, nothing else.
         $crm = Lead::query()->whereIn('ad_ref_id', $ids)
             ->whereBetween('created_at', [$from->startOfDay(), $to->endOfDay()])
-            ->selectRaw("ad_ref_id, count(*) as leads,
-                count(*) filter (where qualification_status = 'qualified' or status in ('qualified', 'appointment', 'negotiation', 'won')) as qualified,
-                count(*) filter (where status = 'won') as won,
-                coalesce(sum(deal_value_minor), 0) as revenue_minor")
+            // "qualified" and "won" come from the funnel's own conditions, so an ad's row equals the funnel's.
+            ->selectRaw('ad_ref_id, '.LeadFunnel::aggregateSelect(['leads', 'qualified', 'won']).", count(*) filter (where status = 'lost') as lost, coalesce(sum(deal_value_minor) filter (where status = 'won'), 0) as revenue_minor")
             ->groupBy('ad_ref_id')->get()->keyBy('ad_ref_id');
+
+        // Why the ones that were lost were lost: the reason the rep chose, joined with the lead's own tenant.
+        $lostBy = Lead::query()->whereIn('leads.ad_ref_id', $ids)->where('leads.status', 'lost')
+            ->whereBetween('leads.created_at', [$from->startOfDay(), $to->endOfDay()])
+            ->leftJoin('lost_reasons', fn ($j) => $j->on('lost_reasons.id', '=', 'leads.lost_reason_id')->on('lost_reasons.tenant_id', '=', 'leads.tenant_id'))
+            ->selectRaw("leads.ad_ref_id as ad, coalesce(lost_reasons.key, 'unspecified') as reason, max(lost_reasons.label) as label, count(*) as total")
+            ->groupByRaw("leads.ad_ref_id, coalesce(lost_reasons.key, 'unspecified')")
+            ->reorder()->toBase()->get()->sortByDesc('total')->groupBy('ad');
 
         $fatigue = $this->creative->adStats($to);
         $drafts = CreativeDraft::query()->whereIn('ad_id', $ids)->where('status', 'draft')
             ->selectRaw('ad_id, count(*) as n')->groupBy('ad_id')->pluck('n', 'ad_id');
 
-        return $ads->map(function (Ad $ad) use ($platformNumbers, $crm, $fatigue, $drafts) {
+        return $ads->map(function (Ad $ad) use ($platformNumbers, $crm, $fatigue, $drafts, $lostBy) {
             $p = $platformNumbers->get($ad->id);
             $c = $crm->get($ad->id);
             $impressions = (int) ($p->impressions ?? 0);
@@ -84,6 +92,9 @@ final class CreativePerformance
                 'leads' => (int) ($c->leads ?? 0),
                 'qualified' => $qualified,
                 'won' => (int) ($c->won ?? 0),
+                'lost' => (int) ($c->lost ?? 0),
+                'lost_reasons' => ($lostBy[$ad->id] ?? collect())->take(3)
+                    ->map(fn ($r) => ['key' => $r->reason, 'label' => $r->label, 'count' => (int) $r->total])->all(),
                 'revenue' => round(((int) ($c->revenue_minor ?? 0)) / 100, 2),
                 'cpql' => $spendMinor !== null && $qualified > 0 ? round($spendMinor / $qualified / 100, 2) : null,
                 'fatigue' => isset($fatigue[$ad->id]) ? CreativeAgent::fatigue($fatigue[$ad->id]) : null,

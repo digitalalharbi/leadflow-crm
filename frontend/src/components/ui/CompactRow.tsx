@@ -10,14 +10,17 @@ import type { Tone } from '@/components/visual/tones'
  * thing is one of many alike (a platform, a user, a rule); a card stays for a decision. Height and padding come from the
  * density setting, the font does not change. The name is clipped with the full text on hover; nothing wraps the row open.
  */
-export function CompactRow({ title, subtitle, tone = 'neutral', mark, icon, figure, action, onOpen, href, selected, testId, className, children }: {
+export function CompactRow({ title, titleTestId, subtitle, tone = 'neutral', mark, icon, figure, aside, action, onOpen, href, selected, testId, className, children }: {
   title: string
+  titleTestId?: string
   subtitle?: string | null
   tone?: Tone
   /** The words behind the state mark (tooltip and accessible name). */
   mark?: string
   icon?: LucideIcon
   figure?: ReactNode
+  /** Links of the row's own (chips that open a list): beside the open target, because a link may not hold a link. */
+  aside?: ReactNode
   /** The one thing to do; kept out of the open target so a click on it never opens the row too. */
   action?: ReactNode
   onOpen?: () => void
@@ -31,7 +34,7 @@ export function CompactRow({ title, subtitle, tone = 'neutral', mark, icon, figu
     <>
       {mark !== undefined && <StatusMark tone={tone} label={mark} icon={icon} />}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[0.9375rem] font-semibold" title={title}>{title}</span>
+        <span className="block truncate text-[0.9375rem] font-semibold" title={title} data-testid={titleTestId}>{title}</span>
         {subtitle && <span className="block truncate text-[0.8125rem] text-[var(--color-ink-muted)]" title={subtitle}>{subtitle}</span>}
       </span>
       {children}
@@ -43,6 +46,7 @@ export function CompactRow({ title, subtitle, tone = 'neutral', mark, icon, figu
   return (
     <li data-testid={testId} data-tone={tone} data-selected={selected ? 'true' : undefined} className={cn('flex min-h-[var(--row-h)] min-w-0 items-center gap-2 border-b border-[var(--color-border)] px-[var(--row-px)] py-1 last:border-b-0', selected && 'bg-[var(--brand-soft)]', className)}>
       {href ? <Link to={href} className={target}>{body}</Link> : onOpen ? <button type="button" onClick={onOpen} className={target}>{body}</button> : <div className={target}>{body}</div>}
+      {aside}
       {action && <span className="shrink-0">{action}</span>}
     </li>
   )

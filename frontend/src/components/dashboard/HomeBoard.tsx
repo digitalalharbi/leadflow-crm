@@ -40,7 +40,7 @@ const OWNER_OF: Record<string, string> = {
 }
 
 /** The analysis panels a phone shows one at a time; the lead-flow chart stays drawn on every screen. */
-const DECK = ['funnel', 'sources'] as const
+const DECK = ['funnel', 'sources', 'flow'] as const
 
 const IN_TILES: AttentionKey[] = ['hot', 'overdue_follow_ups', 'sla_breached']
 
@@ -152,7 +152,7 @@ export function HomeBoard({ data, campaigns, days, scoped = false }: {
             <Panel className={cn(deckOn('sources'), 'lg:col-span-5')} title={t('home.performance')} bareOnPhone testId="home-performance" gate="dashboard.chart.platforms">
               <Sources data={data} campaigns={campaigns ?? null} />
             </Panel>
-            <FlowAndPeople data={data} command={command} flowClass="order-3 lg:order-none" />
+            <FlowAndPeople data={data} command={command} flowClass={deckOn('flow')} />
           </div>
         </>
       )}

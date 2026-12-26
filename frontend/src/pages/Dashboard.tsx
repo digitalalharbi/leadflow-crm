@@ -123,6 +123,7 @@ export function DashboardPage() {
     <>
       <LastUpdated at={dataUpdatedAt} />
       <PageHeader
+        quietOnPhone
         title={user?.name ? t('dashboard.welcomeBack') : t('dashboard.title')}
         titleMuted={user?.name ? user.name.split(' ')[0] : undefined}
         filters={

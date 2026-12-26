@@ -3,7 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Bot, CalendarCheck, Coins, FileBarChart, KeyRound, Megaphone, ShieldCheck, ScrollText, UserCheck, Workflow, GitCommitHorizontal } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { OptionChips } from '@/components/boards/FilterChips'
+import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
 import { BoardCard, BoardGrid, Button, Card, CardBody, CompactList, CompactRow, EmptyState, ErrorState, MetricPill, PageHeader, Skeleton } from '@/components/ui'
 import { AUDIT_CATEGORIES, fetchAudit, type AuditCategory } from '@/features/audit'
 import { formatLastSeen } from '@/lib/format'
@@ -32,21 +32,30 @@ export function AuditPage() {
   const [source, setSource] = useState<Source | ''>('')
   const [actor, setActor] = useState<string | null>(null)
   const [bucket, setBucket] = useState<string | null>(null)
+  const [action, setAction] = useState<string | null>(null)
   const [days, setDays] = useState(30)
   const [limit, setLimit] = useState(PAGE)
   const Arrow = i18n.dir() === 'rtl' ? ArrowLeft : ArrowRight
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['audit', days, category, source, actor, bucket, limit],
-    queryFn: () => fetchAudit({ category, source, actor, bucket, limit }, days),
+    queryKey: ['audit', days, category, source, actor, bucket, action, limit],
+    queryFn: () => fetchAudit({ category, source, actor, bucket, action, limit }, days),
     placeholderData: keepPreviousData,
   })
   const entries = useMemo(() => data?.entries ?? [], [data])
   const summary = data?.summary ?? null
+  // The actions the loaded rows carry, most frequent first, plus the one chosen: a filter by what was actually done.
+  const actionKeys = useMemo(() => {
+    const seen = new Map<string, number>()
+    for (const e of entries) seen.set(e.action, (seen.get(e.action) ?? 0) + 1)
+    if (action && !seen.has(action)) seen.set(action, 0)
+
+    return [...seen.entries()].toSorted((a, b) => b[1] - a[1]).slice(0, 8).map(([k]) => k)
+  }, [entries, action])
   const total = summary?.total ?? null
 
-  const filtered = Boolean(category || source || actor || bucket)
-  const reset = () => { setCategory(''); setSource(''); setActor(null); setBucket(null); setLimit(PAGE) }
+  const filtered = Boolean(category || source || actor || bucket || action)
+  const reset = () => { setCategory(''); setSource(''); setActor(null); setBucket(null); setAction(null); setLimit(PAGE) }
   const narrow = <T,>(set: (v: T) => void) => (v: T) => { set(v); setLimit(PAGE) }
   const categoryCount = (k: AuditCategory) => summary?.categories[k] ?? null
   const maxCategory = Math.max(1, ...Object.values(summary?.categories ?? {}).map((n) => n ?? 0))
@@ -121,6 +130,12 @@ export function AuditPage() {
               )
             })}
           </BoardGrid>
+
+          {actionKeys.length > 1 && (
+            <div className="mb-3" data-testid="audit-actions">
+              <FilterChips label={t('audit.byAction')} allLabel={t('audit.category.all')} value={action ?? ''} onChange={(v) => narrow(setAction)(v || null)} options={actionKeys.map((k) => ({ key: k, label: k }))} testId="audit-action" />
+            </div>
+          )}
 
           <BoardGrid fill min="18rem" className="mb-3">
             {/* Who: the most active people, each a filter. */}

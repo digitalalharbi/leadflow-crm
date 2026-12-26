@@ -2804,6 +2804,7 @@ export default {
     },
     same: { title: 'Same number', count: '{{count}} records with this number', more: 'and {{count}} more', open: 'Open', reason: { phone: 'Same phone', email: 'Same email', provider_lead_id: 'Same submission' } },
   },
+  leadAds: { title: 'Ad', level: { campaign: 'Campaign', ad_set: 'Ad set', ad: 'Ad' }, lost: 'Lost', lastCall: 'Last call', reason: { unspecified: 'No reason' }, outcome: { no_answer: 'No answer', call_later: 'Call later', interested: 'Interested', not_interested: 'Not interested' } },
   leadView: {
     edit: 'Edit',
     accept: 'Accept',

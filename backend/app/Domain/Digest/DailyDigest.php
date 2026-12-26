@@ -2,8 +2,11 @@
 
 namespace App\Domain\Digest;
 
+use App\Domain\Integrations\SilenceThreshold;
+use App\Enums\IntegrationProvider;
 use App\Enums\LeadStatus;
 use App\Models\FollowUp;
+use App\Models\Integration;
 use App\Models\Lead;
 use App\Models\LeadSourceEvent;
 use App\Models\Tenant;
@@ -111,19 +114,25 @@ class DailyDigest
      */
     private function silentSources(Carbon $now): array
     {
-        $window = $now->copy()->subDays(30);
+        $window = $now->copy()->subDays(SilenceThreshold::WINDOW_DAYS);
+        // The owner's own number for a source lives on its integration; the same service decides here as on the sync board.
+        $configs = Integration::query()->get()->groupBy(fn ($i) => $i->provider instanceof \BackedEnum ? $i->provider->value : (string) $i->provider);
 
         return LeadSourceEvent::query()
             ->where('received_at', '>=', $window)
-            ->selectRaw('coalesce(platform, provider) as label')
-            ->selectRaw('max(received_at) as last_received_at')
-            ->groupBy('label')
-            ->having(fn ($q) => $q->havingRaw('max(received_at) < ?', [$now->copy()->subDay()]))
+            ->selectRaw('provider, coalesce(platform, provider) as label')
+            ->selectRaw('max(received_at) as last_received_at, count(*) as arrivals')
+            ->groupBy('provider', 'label')
             ->get()
-            ->map(fn ($row) => [
-                'label' => (string) $row->label,
-                'silent_hours' => (int) Carbon::parse($row->last_received_at)->diffInHours($now),
-            ])
+            ->map(function ($row) use ($now, $configs) {
+                $provider = IntegrationProvider::tryFrom((string) $row->provider);
+                $config = (array) ($configs->get((string) $row->provider)?->first()?->config ?? []);
+                $after = $provider ? SilenceThreshold::hours($provider, $config, (int) $row->arrivals) : 24;
+                $quiet = (int) Carbon::parse($row->last_received_at)->diffInHours($now);
+
+                return $quiet >= $after ? ['label' => (string) $row->label, 'silent_hours' => $quiet] : null;
+            })
+            ->filter()
             ->sortByDesc('silent_hours')
             ->values()
             ->all();

@@ -27,7 +27,7 @@ export function SalesFunnelSection({ ctx }: { ctx: Ctx }) {
   return (
     <Card data-testid="shared-sales-funnel"><CardBody>
       <h2 className="t-card-title mb-3 flex items-center gap-1.5">{t('share.section.sales_funnel')}<FunnelDefinitions steps={d.stages} /></h2>
-      <FunnelBoard testId="sales-funnel-board" stages={d.stages.map((s) => ({ key: s.key, href: s.href, label: t(`revenue.step.${s.key}`, { defaultValue: t(`status.${s.key}`) }), count: s.count, cost: s.cost != null ? ctx.money(s.cost) : null }))} />
+      <FunnelBoard testId="sales-funnel-board" stages={d.stages.map((s) => ({ key: s.key, href: s.href, label: t(`revenue.step.${s.key}`, { defaultValue: t(`status.${s.key}`) }), count: s.count, cost: s.cost != null ? ctx.money(s.cost) : null, ...('previous' in s ? { previous: s.previous } : {}) }))} />
       {d.losses && (
         <div className="mt-4 border-t border-[var(--color-line)] pt-4">
           <h3 className="t-card-title mb-3">{t('reportView.intel.lossTitle')}</h3>

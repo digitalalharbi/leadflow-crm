@@ -46,6 +46,7 @@ class TenantSetting extends Model
         'quiet_hours_enabled', 'quiet_hours_start', 'quiet_hours_end', 'max_contacts_per_day', 'contact_cooldown_minutes',
         'ai_api_key', 'ai_verified_at', 'ai_last_error',
         'digest_centre',
+        'presence_idle_minutes', 'sla_reassign_max', 'urgent_load_weight', 'team_capacity',
     ];
 
     /** The AI key is a secret: encrypted at rest, never serialised. */
@@ -59,6 +60,10 @@ class TenantSetting extends Model
             'require_mfa' => 'boolean',
             'anomaly_settings' => 'array',
             'digest_centre' => 'array',
+            'presence_idle_minutes' => 'integer',
+            'sla_reassign_max' => 'integer',
+            'urgent_load_weight' => 'integer',
+            'team_capacity' => 'array',
             'self_approval' => 'array',
             'score_priority_threshold' => 'integer',
             'high_value_from' => 'integer',

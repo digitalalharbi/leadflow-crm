@@ -131,6 +131,41 @@ class FormToReportJourneyTest extends TestCase
         $this->assertSame($told, $this->asTenant($this->t['tenant'], fn () => DatabaseNotification::query()->count()), 'a repeat is not news');
     }
 
+    public function test_the_answers_of_a_form_reach_the_analysis_with_their_outcome_and_the_comparison(): void
+    {
+        foreach ([['0551111111', 'long'], ['0552222222', 'long'], ['0553333333', 'short'], ['0554444444', 'short']] as [$phone, $horizon]) {
+            $this->postJson('/api/v1/public/landing/'.$this->link->token.'/submit', [
+                'submission_id' => (string) str()->uuid(), 'consent' => true,
+                'answers' => $this->answers(['mobile' => $phone, 'horizon' => $horizon]),
+                'visitor_id' => 'v_'.str_repeat('a', 20), 'session_id' => 's_'.str_repeat('b', 20),
+            ])->assertOk();
+        }
+
+        // Two of the "now" answers are qualified and one is sold: the analysis must say the answer "long" is the better one.
+        $this->asTenant($this->t['tenant'], function () {
+            foreach (Lead::query()->whereIn('phone_normalized', ['+966551111111', '+966552222222'])->get() as $i => $lead) {
+                $lead->forceFill(['qualified_at' => now()] + ($i === 0 ? ['status' => 'won'] : []))->save();
+            }
+        });
+
+        $r = $this->actingAs($this->t['admin'])->getJson("/api/v1/tracking/forms/{$this->formId}/answers")->assertOk()->json('data');
+        $this->assertSame(4, $r['totals']['unique']);
+        $horizon = collect($r['fields'])->firstWhere('key', 'investment_horizon');
+        $this->assertNotNull($horizon, 'the form\'s own question is read as a field, nothing about it is known to the code');
+        $this->assertSame(4, $horizon['answered']);
+        $long = collect($horizon['answers'])->first(fn ($g) => $g['answer'] === 'أكثر من 7 سنوات');
+        $this->assertEquals(100, $long['qualified_rate']);
+        $this->assertEquals(50, $long['won_rate']);
+
+        $compare = $this->actingAs($this->t['admin'])->getJson('/api/v1/tracking/forms/compare?days=30')->assertOk()->json('data.forms');
+        $this->assertCount(1, $compare);
+        $this->assertSame(4, $compare[0]['unique']);
+        $this->assertEquals(50, $compare[0]['qualified_rate']);
+        $this->assertEquals(25, $compare[0]['won_rate']);
+
+        $this->actingAs($this->rival['admin'])->getJson('/api/v1/tracking/forms/compare?days=30')->assertOk()->assertJsonPath('data.forms', []);
+    }
+
     public function test_another_workspace_sees_none_of_it(): void
     {
         $this->submit('0551234567')->assertOk();

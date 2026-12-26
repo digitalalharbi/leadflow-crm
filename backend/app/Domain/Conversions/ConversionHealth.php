@@ -33,9 +33,12 @@ final class ConversionHealth
         $lastError = ConversionExport::query()->where('status', ConversionExport::FAILED)->latest('updated_at')
             ->get(['platform', 'last_error'])->unique('platform')->pluck('last_error', 'platform');
 
-        return array_map(function (string $platform) use ($counts, $lastSent, $lastError) {
+        $platforms = $this->registry->platforms();
+        $allCredentials = ConversionCredentials::forMany($platforms);
+
+        return array_map(function (string $platform) use ($counts, $lastSent, $lastError, $allCredentials) {
             $exporter = $this->registry->get($platform);
-            $credentials = ConversionCredentials::for($platform);
+            $credentials = $allCredentials[$platform] ?? null;
             $configured = $exporter->isConfigured($credentials);
             $sentAt = $lastSent[$platform] ?? null;
 
@@ -58,6 +61,6 @@ final class ConversionHealth
                 'last_sent_at' => $sentAt ? date(DATE_ATOM, strtotime((string) $sentAt)) : null,
                 'last_error' => $lastError[$platform] ?? null,
             ];
-        }, $this->registry->platforms());
+        }, $platforms);
     }
 }

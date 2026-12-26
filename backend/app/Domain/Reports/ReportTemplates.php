@@ -40,6 +40,8 @@ class ReportTemplates
         'content', 'site', 'sales_funnel',
         // Ad level, form level and the ads against the period before: counts, and cost only where cost is on.
         'ads', 'forms', 'ad_comparison',
+        // Any lead dimension cut by its values (a column or one of the workspace's own choice fields), with the period before.
+        'breakdown',
     ];
 
     /**
@@ -71,6 +73,7 @@ class ReportTemplates
         'marketing_sales' => ['type' => 'chart', 'metrics' => ['leads', 'qualified', 'won', 'spend', 'cpl', 'cpql', 'cac', 'roas', 'revenue', 'qualified_rate'], 'money_metrics' => ['spend', 'cpl', 'cpql', 'cac', 'roas', 'revenue']],
         'real_estate' => ['type' => 'chart', 'metrics' => ['funnel', 'rates', 'costs', 'sources', 'projects', 'unit_types', 'stage_days', 'stalled', 'losses', 'money', 'confirmed'], 'money_metrics' => ['costs', 'money', 'confirmed']],
         'content' => ['type' => 'chart', 'metrics' => ['leads', 'qualified', 'won', 'ctr', 'fatigue', 'spend', 'cpql'], 'money_metrics' => ['spend', 'cpql']],
+        'breakdown' => ['type' => 'chart', 'metrics' => ['count', 'share', 'previous']],
         'ads' => ['type' => 'table', 'metrics' => ['leads', 'qualified', 'won', 'spend', 'cpl'], 'money_metrics' => ['spend', 'cpl']],
         'forms' => ['type' => 'table', 'metrics' => ['leads', 'qualified', 'won']],
         'ad_comparison' => ['type' => 'table', 'metrics' => ['leads', 'qualified', 'won', 'spend', 'cpl'], 'money_metrics' => ['spend', 'cpl']],
@@ -112,7 +115,7 @@ class ReportTemplates
     ];
 
     /** What a partner's report may never carry, whatever was switched on: the company's own cost and other people's data. */
-    public const NOT_FOR_PARTNERS = ['ads', 'forms', 'ad_comparison', 'content', 'site', 'sales_funnel', 'kpi_cost', 'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking', 'sales_intel', 'sales_breakdown', 'loss_reasons', 'automation_share', 'quality', 'marketing_sales', 'decision_metrics', 'real_estate'];
+    public const NOT_FOR_PARTNERS = ['breakdown', 'ads', 'forms', 'ad_comparison', 'content', 'site', 'sales_funnel', 'kpi_cost', 'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking', 'sales_intel', 'sales_breakdown', 'loss_reasons', 'automation_share', 'quality', 'marketing_sales', 'decision_metrics', 'real_estate'];
 
     /**
      * Every section's descriptor: what it is and which figures it can carry. Built from SECTIONS so a

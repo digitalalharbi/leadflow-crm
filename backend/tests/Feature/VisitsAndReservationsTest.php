@@ -127,7 +127,12 @@ class VisitsAndReservationsTest extends TestCase
         $this->assertSame(1, $this->asTenant($this->t['tenant'], fn () => FollowUp::where('lead_id', $followUp->id)->where('status', 'pending')->count()));
 
         $lost = $this->lead();
-        $this->api()->postJson('/api/v1/appointments/'.$this->visit($lost).'/outcome', ['outcome' => 'lost'])->assertOk();
+        $lostVisit = $this->visit($lost);
+        $this->api()->postJson('/api/v1/appointments/'.$lostVisit.'/outcome', ['outcome' => 'lost'])->assertUnprocessable()->assertJsonValidationErrors('lost_reason_id');
+        $this->assertNotSame('lost', $this->asTenant($this->t['tenant'], fn () => $lost->fresh()->status->value));
+        $reason = $this->asTenant($this->t['tenant'], fn () => \App\Models\LostReason::first());
+        $this->api()->postJson('/api/v1/appointments/'.$lostVisit.'/outcome', ['outcome' => 'lost', 'lost_reason_id' => $reason->uuid])->assertOk();
+        $this->assertSame($reason->id, $this->asTenant($this->t['tenant'], fn () => $lost->fresh()->lost_reason_id));
         $this->assertSame('lost', $this->asTenant($this->t['tenant'], fn () => $lost->fresh()->status->value));
 
         $reserve = $this->lead();

@@ -274,24 +274,24 @@ export interface SharedReportData {
   }
   /** The period before, day by day, when the report compares. */
   previous_trend?: { date: string; leads: number; interested: number; visits: number; reservations: number; won: number; spend?: number; revenue?: number }[]
-  funnel?: { key: 'leads' | 'qualified' | 'interested' | 'visits' | 'reservations' | 'won'; count: number; rate: number | null; lost: number | null; cost?: number | null; definition?: string; href?: string }[]
+  funnel?: { key: 'leads' | 'qualified' | 'interested' | 'visits' | 'reservations' | 'won'; count: number; rate: number | null; lost: number | null; cost?: number | null; definition?: string; href?: string; /** The step a period earlier; present only when the report compares, null when that period had no leads. */ previous?: number | null }[]
   trend?: { date: string; leads: number; interested: number; visits: number; reservations: number; won: number; spend?: number; revenue?: number }[]
-  platforms?: { key: string; leads: number; qualified?: number; interested?: number; visits?: number; reservations?: number; won?: number; spend?: number; revenue?: number }[]
-  campaigns?: { name: string; platform: string; leads: number; qualified: number; interested: number; visits: number; reservations: number; won: number; spend?: number | null; cpl?: number | null; cac?: number | null; roas?: number | null; revenue?: number }[]
-  team?: { name: string; leads: number; contacted: number; interested: number; visits: number; reservations: number; won: number; response_minutes: number | null }[]
+  platforms?: { previous?: Record<string, number | null>; key: string; leads: number; qualified?: number; interested?: number; visits?: number; reservations?: number; won?: number; spend?: number; revenue?: number }[]
+  campaigns?: { previous?: Record<string, number | null>; name: string; platform: string; leads: number; qualified: number; interested: number; visits: number; reservations: number; won: number; spend?: number | null; cpl?: number | null; cac?: number | null; roas?: number | null; revenue?: number }[]
+  team?: { previous?: Record<string, number | null>; name: string; leads: number; contacted: number; interested: number; visits: number; reservations: number; won: number; response_minutes: number | null }[]
   decision_metrics?: import('./decision').DecisionCohort
-  content?: { name: string; platform: string | null; leads: number; qualified: number; won: number; ctr: number | null; fatigue: number | null; spend?: number | null; cpql?: number | null }[]
   breakdown?: { dimension: string; total: number; previous_total?: number; rows: import('./breakdown').BreakdownRow[] }
+  content?: { previous?: Record<string, number | null>; name: string; platform: string | null; leads: number; qualified: number; won: number; ctr: number | null; fatigue: number | null; spend?: number | null; cpql?: number | null }[]
   ads?: { name: string; platform: string; leads: number; qualified: number; won: number; spend?: number | null; cpl?: number | null }[]
   forms?: { name: string; leads: number; qualified: number; won: number }[]
   ad_comparison?: Record<string, string | number | null>[]
-  site?: { name: string; channel: string; clicks: number; visitors: number; leads: number; qualified: number; won: number }[]
+  site?: { previous?: Record<string, number | null>; name: string; channel: string; clicks: number; visitors: number; leads: number; qualified: number; won: number }[]
   sales_intel?: { figures: IntelFigures; previous: IntelFigures | null }
   sales_breakdown?: Record<IntelDimension, IntelRow[]>
   loss_reasons?: { total: number; rows: { key: string; label: string | null; count?: number; share?: number | null }[] }
   sales_funnel?: { stages: NonNullable<SharedReportData['funnel']>; losses: SharedReportData['loss_reasons'] | null }
   automation_share?: AutomationShareData
-  sources?: { platform: string; leads: number; contacted: number; qualified: number; won: number; score: number | null; response_minutes: number | null }[]
+  sources?: { previous?: Record<string, number | null>; platform: string; leads: number; contacted: number; qualified: number; won: number; score: number | null; response_minutes: number | null }[]
   /** Lead quality along the whole chain at one level, counted through the funnel's own conditions. */
   quality?: { level: QualityLevel; rows: ChainRow[]; totals: ChainFigures; previous_totals: ChainFigures | null }
   real_estate?: RealEstateReportData
@@ -308,6 +308,8 @@ export interface SharedReportData {
 
 /** The real-estate sales report. A block the viewer may not see is absent or null, never zero. */
 export interface RealEstateReportData {
+  /** The funnel a period earlier: present only when the report compares, null when that period had no leads. */
+  previous?: { funnel: Record<string, number>; rates: Record<string, number | null> } | null
   funnel: Record<string, number>
   rates: Record<string, number | null>
   costs: Record<string, { value: number | null; reason: 'no_spend' | 'no_events' | null }> | null

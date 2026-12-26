@@ -42,7 +42,7 @@ class InsightsAndAnomaliesTest extends TestCase
         $this->asTenant($this->t['tenant'], function () use ($perDay, $attributes) {
             foreach ($perDay as $ago => $n) {
                 for ($i = 0; $i < $n; $i++) {
-                    $lead = Lead::create($attributes + ['full_name' => "عميل {$ago}-{$i}", 'phone_normalized' => '+9665'.random_int(10000000, 99999999), 'status' => 'contacted', 'first_contact_at' => now()]);
+                    $lead = Lead::create($attributes + ['full_name' => "عميل {$ago}-{$i}", 'phone_normalized' => '+9665'.random_int(10000000, 99999999), 'status' => 'contacted', 'first_contact_at' => now(), 'assigned_to' => $this->t['admin']->id]);
                     DB::table('leads')->where('id', $lead->id)->update(['created_at' => CarbonImmutable::today()->subDays($ago)->setTime(12, 0)]);
                 }
             }

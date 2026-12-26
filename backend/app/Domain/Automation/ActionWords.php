@@ -29,6 +29,7 @@ class ActionWords
             'send_whatsapp' => 'واتساب: '.$purpose(),
             'send_email' => 'بريد: '.$purpose(),
             'share_file' => 'إرسال البروشور',
+            'share_report' => 'إرسال رابط تقرير',
             'ask_qualification' => 'أسئلة التأهيل',
             'adjust_score' => 'التقييم '.(((int) ($action['by'] ?? 0)) > 0 ? '+' : '').(int) ($action['by'] ?? 0),
             'set_priority' => 'أولوية',

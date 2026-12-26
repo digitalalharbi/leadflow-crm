@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { Card, CardBody } from '@/components/ui'
 import { fetchReadableQualificationRules, type CriterionKey } from '@/features/qualification'
 import { formatNumber } from '@/lib/format'
+import { isExternal } from '@/lib/permissions'
+import { useAuth } from '@/stores/auth'
 
 const ORDER: CriterionKey[] = ['reached', 'replied', 'responded_within', 'budget', 'form_answers', 'city', 'source']
 
@@ -12,9 +14,12 @@ const ORDER: CriterionKey[] = ['reached', 'replied', 'responded_within', 'budget
  */
 export function QualificationRulesRead({ projectId, titled = false }: { projectId?: string | null; titled?: boolean }) {
   const { t, i18n } = useTranslation()
-  const { data } = useQuery({ queryKey: ['qualification-rules-read', projectId ?? ''], queryFn: () => fetchReadableQualificationRules(projectId), staleTime: 5 * 60_000 })
+  const user = useAuth((s) => s.user)
+  // Internal roles that work on customers only: the server refuses the outside windows and finance, and the card is not drawn for them.
+  const allowed = Boolean(user) && !isExternal(user!) && user!.role !== 'finance'
+  const { data } = useQuery({ queryKey: ['qualification-rules-read', projectId ?? ''], queryFn: () => fetchReadableQualificationRules(projectId), staleTime: 5 * 60_000, enabled: allowed })
 
-  if (!data || !data.is_enabled) return null
+  if (!allowed || !data || !data.is_enabled) return null
 
   const on = ORDER.filter((key) => data.criteria?.[key]?.enabled)
   if (on.length === 0) return null

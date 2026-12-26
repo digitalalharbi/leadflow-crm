@@ -41,4 +41,28 @@ class QualificationRulesReadableByRepTest extends TestCase
 
         $this->actingAs($rep)->getJson('/api/v1/qualification/rules?project='.$foreign->uuid)->assertNotFound();
     }
+
+    public function test_nine_roles_two_workspaces_only_the_inside_roles_that_work_on_customers_read_it(): void
+    {
+        $a = $this->provisionTenant('Rules E');
+        $b = $this->provisionTenant('Rules F');
+        $this->actingAs($a['admin'])->patchJson('/api/v1/settings/qualification-rules', ['is_enabled' => true, 'min_matches' => 2])->assertOk();
+        $this->actingAs($b['admin'])->patchJson('/api/v1/settings/qualification-rules', ['is_enabled' => true, 'min_matches' => 5])->assertOk();
+
+        $inside = [Role::Admin, Role::Manager, Role::MarketingManager, Role::SalesManager, Role::ProjectManager, Role::Sales];
+        $refused = [Role::Finance, Role::ClientViewer, Role::BrokerViewer];
+
+        foreach ($inside as $role) {
+            $user = $role === Role::Admin ? $a['admin'] : $this->makeUser($a['tenant'], $role);
+            $this->actingAs($user)->getJson('/api/v1/qualification/rules')->assertOk()->assertJsonPath('data.min_matches', 2);
+        }
+
+        foreach ($refused as $role) {
+            $this->actingAs($this->makeUser($a['tenant'], $role))->getJson('/api/v1/qualification/rules')->assertForbidden();
+        }
+
+        // The other workspace reads its own rules, never this one's.
+        $this->actingAs($this->makeUser($b['tenant'], Role::Sales))->getJson('/api/v1/qualification/rules')->assertOk()->assertJsonPath('data.min_matches', 5);
+        $this->actingAs($this->makeUser($b['tenant'], Role::ClientViewer))->getJson('/api/v1/qualification/rules')->assertForbidden();
+    }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Qualification\QualificationEngine;
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\Lead;
 use App\Models\Project;
@@ -30,11 +31,15 @@ class QualificationRulesController extends Controller
     /**
      * The same rules, to read: what a rep needs to understand why a customer was judged as they were (which facts count,
      * which are required, how many of the optional ones are enough). Nothing here can change them, and nothing but the
-     * rules themselves is returned. Any person who may see leads may read it.
+     * rules themselves is returned. Only the people who work on customers inside the company: never an outside window, never finance.
      */
     public function readable(Request $request)
     {
         $this->authorize('viewAny', Lead::class);
+
+        // How a customer is judged is internal: the two outside windows and finance do not work on customers.
+        $user = $request->user();
+        abort_if($user->isExternal() || $user->role === Role::Finance, 403);
 
         $present = $this->present($this->project($request->query('project')));
 

@@ -3053,6 +3053,7 @@ export default {
     },
     same: { title: 'نفس الرقم', count: '{{count}} سجل بنفس الرقم', more: 'وغيرها {{count}}', open: 'افتح', reason: { phone: 'نفس الجوال', email: 'نفس البريد', provider_lead_id: 'نفس الطلب' } },
   },
+  mobileAd: { title: 'مصدر العميل', campaign: 'الحملة', ad_set: 'المجموعة', ad: 'الإعلان' },
   leadView: {
     edit: 'تعديل',
     reject: 'رفض',

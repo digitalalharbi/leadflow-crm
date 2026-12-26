@@ -3,8 +3,10 @@
 namespace App\Domain\Analytics;
 
 use App\Models\CustomField;
+use App\Models\Lead;
 use App\Models\User;
 use App\Services\Leads\LeadQueryBuilder;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -45,8 +47,20 @@ final class LeadBreakdown
     /** @return array{dimension:string,total:int,rows:list<array{value:?string,count:int,share:?float,href:?string}>}|null null when the dimension is not one of them */
     public function for(Request $request, User $user, string $dimension): ?array
     {
-        $query = $this->queries->build($request, $user)->reorder();
-        $carry = $this->carried($request);
+        return $this->cut($this->queries->build($request, $user), $dimension, $this->carried($request));
+    }
+
+    /**
+     * The same cut over any lead query (a shared report's own leads, its previous period). `$carry` is what each row's list
+     * link keeps; `null` means no links at all (a reader outside the workspace is given counts, never a list).
+     *
+     * @param  Builder<Lead>  $query
+     * @param  array<string,mixed>|null  $carry
+     * @return array{dimension:string,total:int,rows:list<array{value:?string,count:int,share:?float,href:?string}>}|null
+     */
+    public function cut($query, string $dimension, ?array $carry): ?array
+    {
+        $query = (clone $query)->reorder();
 
         if (isset(self::COLUMNS[$dimension])) {
             $column = 'leads.'.$dimension;
@@ -79,7 +93,7 @@ final class LeadBreakdown
                     'value' => $value,
                     'count' => (int) $r->n,
                     'share' => $total > 0 ? round($r->n / $total * 100, 1) : null,
-                    'href' => $value === null ? null : '/leads?'.http_build_query([$param => $value] + $carry, '', '&', PHP_QUERY_RFC3986),
+                    'href' => $value === null || $carry === null ? null : '/leads?'.http_build_query([$param => $value] + $carry, '', '&', PHP_QUERY_RFC3986),
                 ];
             })->values()->all(),
         ];

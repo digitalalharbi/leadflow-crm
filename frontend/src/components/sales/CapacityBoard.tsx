@@ -39,7 +39,6 @@ export function CapacityBoard() {
   if (!allowed || !data || data.people.length === 0) return null
 
   const median = data.team.median_open
-  const stalledTotal = data.people.reduce((n, r) => n + r.stalled, 0)
   const heavy = (r: CapacityRow) => median !== null && median > 0 && r.open > median * 1.5
 
   return (

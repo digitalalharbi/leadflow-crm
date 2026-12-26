@@ -14,6 +14,7 @@ use App\Notifications\SlaBreachNotification;
 use App\Services\Leads\ActivityLogger;
 use App\Services\Leads\LeadAssignmentService;
 use App\Support\TenantContext;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
@@ -257,24 +258,33 @@ class SlaSweeper
     private function maybeReassign(Lead $lead, $settings, int $age): int
     {
         $after = (int) $settings->sla_reassign_after_minutes;
+        // How many hand-overs a silent lead gets. One is what every workspace had before the setting existed.
+        $max = max(1, (int) ($settings->sla_reassign_max ?? 1));
+        $done = max((int) $lead->sla_reassign_count, $lead->sla_reassigned_at ? 1 : 0);
 
-        if ($after <= 0 || $age < $after || $lead->sla_reassigned_at) {
+        if ($after <= 0 || $age < $after || $done >= $max) {
+            return 0;
+        }
+
+        // The next hand-over waits a full interval from the last one, in the same working minutes.
+        if ($done > 0 && $lead->sla_reassigned_at
+            && BusinessHours::for($settings)->minutesBetween(Carbon::parse($lead->sla_reassigned_at), now()) < $after) {
             return 0;
         }
 
         $previous = $lead->assigned_to;
-        $next = $this->nextAssignee($lead);
+        $next = $this->nextAssignee($lead, $this->heldBefore($lead));
 
         if (! $next || $next->id === $previous) {
             return 0;
         }
 
-        $lead->forceFill(['sla_reassigned_at' => now()])->saveQuietly();
+        $lead->forceFill(['sla_reassigned_at' => now(), 'sla_reassign_count' => $done + 1])->saveQuietly();
         $this->assignment->assign($lead, $next, null, true);
 
         $this->activities->log($lead, ActivityType::Assigned, null,
             "إعادة إسناد آلية بعد {$age} دقيقة بلا تواصل",
-            ['by' => 'sla', 'sla' => 'reassign', 'from' => $previous, 'to' => $next->id, 'age_minutes' => $age]);
+            ['by' => 'sla', 'sla' => 'reassign', 'from' => $previous, 'to' => $next->id, 'age_minutes' => $age, 'round' => $done + 1]);
 
         return 1;
     }
@@ -308,8 +318,25 @@ class SlaSweeper
             ->values();
     }
 
-    /** Someone other than the current owner, by round robin. */
-    private function nextAssignee(Lead $lead): ?User
+    /**
+     * People this lead was already taken from by the SLA: a second hand-over must not send it back to someone who
+     * let it sit.
+     *
+     * @return array<int,int>
+     */
+    private function heldBefore(Lead $lead): array
+    {
+        return $lead->activities()->where('type', ActivityType::Assigned->value)->get(['meta'])
+            ->map(fn ($a) => (($a->meta['by'] ?? null) === 'sla') ? ($a->meta['from'] ?? null) : null)
+            ->filter()->map(fn ($id) => (int) $id)->unique()->values()->all();
+    }
+
+    /**
+     * Someone other than the current owner and anyone it was already taken from, by the company's routing.
+     *
+     * @param  array<int,int>  $excluding
+     */
+    private function nextAssignee(Lead $lead, array $excluding = []): ?User
     {
         $tenant = $lead->tenant;
 
@@ -317,7 +344,7 @@ class SlaSweeper
             return null;
         }
 
-        for ($attempt = 0; $attempt < 3; $attempt++) {
+        for ($attempt = 0; $attempt < 5; $attempt++) {
             // By the company's own routing, so the lead stays with the project's team.
             $candidate = $this->assignment->byStrategy($tenant, $lead);
 
@@ -325,7 +352,7 @@ class SlaSweeper
                 return null;
             }
 
-            if ($candidate->id !== $lead->assigned_to) {
+            if ($candidate->id !== $lead->assigned_to && ! in_array($candidate->id, $excluding, true)) {
                 return $candidate;
             }
         }

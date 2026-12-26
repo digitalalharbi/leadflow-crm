@@ -29,7 +29,7 @@ class User extends Authenticatable
 
     protected $fillable = [
         'tenant_id', 'name', 'email', 'password', 'role', 'access_role_id', 'all_projects',
-        'phone', 'avatar_url', 'is_active', 'locale', 'away_until',
+        'phone', 'avatar_url', 'is_active', 'locale', 'away_until', 'team',
         'covers_cities', 'assignment_weight', 'speaks', 'handles', 'notification_prefs', 'partner_id',
         'max_open_leads', 'work_days', 'work_starts_at', 'work_ends_at',
     ];
@@ -49,6 +49,7 @@ class User extends Authenticatable
             'mfa_recovery_codes' => 'encrypted:array',
             'is_active' => 'boolean',
             'away_until' => 'datetime',
+            'last_seen_at' => 'datetime',
             'covers_cities' => 'array',
             'speaks' => 'array',
             'assignment_weight' => 'integer',

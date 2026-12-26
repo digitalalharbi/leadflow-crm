@@ -27,6 +27,8 @@ class UserResource extends JsonResource
             'covers_cities' => $this->covers_cities ?? [],
             'assignment_weight' => (int) ($this->assignment_weight ?? 1),
             'max_open_leads' => $this->max_open_leads,
+            'team' => $this->team,
+            'last_seen_at' => $this->last_seen_at?->toIso8601String(),
             'work_days' => $this->work_days,
             'work_starts_at' => $this->work_starts_at,
             'work_ends_at' => $this->work_ends_at,

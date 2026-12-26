@@ -8,6 +8,7 @@ use App\Models\Lead;
 use App\Models\LeadSourceEvent;
 use App\Models\TrackingLink;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -34,7 +35,7 @@ class NonAdSourcesTest extends TestCase
     private function arrive(array $t, string $provider, ?string $via, bool $returning = false, ?int $linkId = null, ?Lead $lead = null, int $hoursAgo = 2): Lead
     {
         return $this->asTenant($t['tenant'], function () use ($provider, $via, $returning, $linkId, $lead, $hoursAgo) {
-            $lead ??= Lead::create(['full_name' => 'P '.random_int(1, 99999), 'phone_normalized' => '+96650'.random_int(1000000, 9999999), 'first_touch_link_id' => $linkId]);
+            $lead ??= tap(Lead::create(['full_name' => 'P '.random_int(1, 99999), 'phone_normalized' => '+96650'.random_int(1000000, 9999999)]), fn (Lead $l) => $linkId ? $l->forceFill(['first_touch_link_id' => $linkId])->save() : null);
             LeadSourceEvent::create([
                 'lead_id' => $lead->id, 'provider' => $provider, 'provider_lead_id' => 'e'.random_int(1, 9999999), 'was_duplicate' => $returning,
                 'payload' => $via ? ['_via' => $via] : ['x' => 1], 'received_at' => now()->subHours($hoursAgo),
@@ -110,17 +111,17 @@ class NonAdSourcesTest extends TestCase
     public function test_a_refusal_is_the_last_error_with_its_reason_until_something_gets_in_after_it(): void
     {
         $this->arrive($this->a, 'landing_form', null, hoursAgo: 48);
-        $this->asTenant($this->a['tenant'], fn () => IntakeEvent::create([
-            'uuid' => (string) \Illuminate\Support\Str::uuid(), 'channel' => 'landing_page', 'provider' => 'landing_form', 'event_type' => 'landing_submit',
+        $this->asTenant($this->a['tenant'], fn () => IntakeEvent::unguarded(fn () => IntakeEvent::create([
+            'uuid' => (string) Str::uuid(), 'channel' => 'landing_page', 'provider' => 'landing_form', 'event_type' => 'landing_submit',
             'first_seen_at' => now()->subHour(), 'last_seen_at' => now()->subHour(), 'occurred_at' => now()->subHour(), 'received_at' => now()->subHour(),
-            'outcome' => IntakeEvent::REJECTED, 'outcome_reason' => 'phone_invalid',
-        ]));
+            'outcome' => IntakeEvent::REJECTED, 'outcome_reason' => 'The phone number could not be parsed into a valid format.',
+        ])));
         // The other workspace's refusal is not ours.
-        $this->asTenant($this->b['tenant'], fn () => IntakeEvent::create([
-            'uuid' => (string) \Illuminate\Support\Str::uuid(), 'channel' => 'landing_page', 'provider' => 'landing_form', 'event_type' => 'landing_submit',
+        $this->asTenant($this->b['tenant'], fn () => IntakeEvent::unguarded(fn () => IntakeEvent::create([
+            'uuid' => (string) Str::uuid(), 'channel' => 'landing_page', 'provider' => 'landing_form', 'event_type' => 'landing_submit',
             'first_seen_at' => now(), 'last_seen_at' => now(), 'occurred_at' => now(), 'received_at' => now(),
             'outcome' => IntakeEvent::FAILED, 'outcome_reason' => 'theirs_only',
-        ]));
+        ])));
 
         $site = $this->sources($this->a)['website'];
         $this->assertSame('failing', $site['state']);

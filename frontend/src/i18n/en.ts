@@ -5481,6 +5481,15 @@ export default {
     never: 'Never', fields: 'Fields', expires: 'Link ends', backoff: 'Waiting until', platformCount: 'Platform count', awaiting: 'Needs platform keys',
     minutes: '{{n}}m', hours: '{{n}}h', days: '{{n}}d', coverageOf: 'Last {{n}} days',
   },
+  nsrc: {
+    name: { website: 'Site and landing pages', external_crm: 'External CRM', qr: 'QR and smart links', api_key: 'API key' },
+    back: 'Sources', error: 'Could not load the source', open: 'Sources without keys',
+    state: { ok: 'Receiving', quiet: 'Quieter than usual', failing: 'Failing', never: 'Nothing yet' },
+    lastOk: 'Last success', lastError: 'Last error', never: 'Never',
+    received: 'new, last {{n}} days', receivedTip: 'People who came in for the first time through this source', returning: 'Came back', returningTip: 'People already known who registered again: the same customer, never a duplicate',
+    unique: 'Unique', uniqueTip: 'Distinct people, new or returning',
+    reason: { no_contact: 'No phone or email', phone_invalid: 'Phone not valid', unmapped_form: 'Form not tied to a project', rejected: 'Rejected', failed: 'Failed', other: 'Rejected' },
+  },
   icmd: {
     rec: {
       approve: 'Approve', approved: 'Approved', sensitive: 'Needs an admin or a manager',

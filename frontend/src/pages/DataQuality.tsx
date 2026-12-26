@@ -10,7 +10,7 @@ import { ProviderMark } from '@/components/integrations/ProviderMark'
 import { StateFlowCard, StateRibbon } from '@/components/status'
 import { BoardCard, ErrorState, PageHeader, SkeletonCards } from '@/components/ui'
 import type { ConnState } from '@/features/connState'
-import { fetchDataQuality, type QualityCheck } from '@/features/dataQuality'
+import { fetchDataQuality, type QualityBreakdownRow, type QualityCheck } from '@/features/dataQuality'
 import { categoryOfRequest } from '@/features/integrationCommand'
 import { useApiError } from '@/hooks/useApiError'
 import { formatDateTime, formatNumber } from '@/lib/format'
@@ -148,6 +148,15 @@ function QualityCard({ check, total: leadTotal }: { check: QualityCheck; total: 
   // The share, not only the count: ten leads with no campaign is a quarter of a small workspace and a rounding error in a large one.
   const share = total > 0 ? (check.count / total) * 100 : null
 
+  const rowBody = (row: QualityBreakdownRow) => (
+    <>
+      <span className="size-2 shrink-0 rounded-full" style={{ background: platformColor(row.provider ?? row.key) }} aria-hidden />
+      <span className="truncate">{row.label ?? t(`platforms.${row.key}`, { defaultValue: row.key })}</span>
+      {row.count !== undefined && <span className="tabular-nums text-[var(--color-ink-muted)]">{row.count}</span>}
+      {row.minutes != null && <span className="tabular-nums text-[var(--color-ink-muted)]">{formatLag(row.minutes, t)}</span>}
+    </>
+  )
+
   const card = (
     <BoardCard
       testId={`check-${check.key}-card`}
@@ -178,11 +187,13 @@ function QualityCard({ check, total: leadTotal }: { check: QualityCheck; total: 
       foot={!clean && check.breakdown && check.breakdown.length > 0 ? (
         <ul className="flex min-w-0 flex-wrap gap-1 font-normal" data-testid={`check-${check.key}-breakdown`}>
           {check.breakdown.map((row) => (
-            <li key={row.key} className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-[var(--color-chrome-fill)] px-2 py-0.5 text-[0.8125rem]" title={row.label ?? row.key}>
-              <span className="size-2 shrink-0 rounded-full" style={{ background: platformColor(row.provider ?? row.key) }} aria-hidden />
-              <span className="truncate">{row.label ?? t(`platforms.${row.key}`, { defaultValue: row.key })}</span>
-              {row.count !== undefined && <span className="tabular-nums text-[var(--color-ink-muted)]">{row.count}</span>}
-              {row.minutes != null && <span className="tabular-nums text-[var(--color-ink-muted)]">{formatLag(row.minutes, t)}</span>}
+            <li key={row.key} className="relative z-10 min-w-0 max-w-full">
+              {/* A failing or silent source is one press from its own fix: its drawer opens on the integrations screen. */}
+              {sourceFix(check, row) ? (
+                <Link to={sourceFix(check, row)!} data-testid={`check-${check.key}-fix-${row.provider ?? row.key}`} className="pressable inline-flex min-h-7 min-w-0 max-w-full items-center gap-1 rounded-full bg-[var(--color-chrome-fill)] px-2 py-0.5 text-[0.8125rem]" title={row.label ?? row.key}>{rowBody(row)}</Link>
+              ) : (
+                <span className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-[var(--color-chrome-fill)] px-2 py-0.5 text-[0.8125rem]" title={row.label ?? row.key}>{rowBody(row)}</span>
+              )}
             </li>
           ))}
         </ul>
@@ -193,7 +204,22 @@ function QualityCard({ check, total: leadTotal }: { check: QualityCheck; total: 
   // Nothing wrong means nothing to open: a link to an empty list is a dead end dressed up as an action.
   if (clean) return <div data-testid={`check-${check.key}`} className="min-w-0">{card}</div>
 
+  // A card of sources has links of its own inside it (one per source), so the card's link lies beneath them instead of around them.
+  if (check.fix?.kind === 'integrations' && (check.breakdown?.length ?? 0) > 0) {
+    return (
+      <div className="relative block min-w-0 transition hover:opacity-95">
+        {card}
+        <Link to={target} data-testid={`check-${check.key}`} aria-label={t(`dataQuality.check.${check.key}`)} className="absolute inset-0 z-0 rounded-[inherit]" />
+      </div>
+    )
+  }
+
   return <Link to={target} data-testid={`check-${check.key}`} className="block min-w-0 transition hover:opacity-95">{card}</Link>
+}
+
+/** Where a failing or silent source is fixed: its own drawer on the integrations screen, opened by the address. */
+function sourceFix(check: QualityCheck, row: QualityBreakdownRow): string | null {
+  return check.fix?.kind === 'integrations' && row.provider ? `/integrations?open=${encodeURIComponent(row.provider)}` : null
 }
 
 /** How long a source has been quiet, in the largest whole unit: never a bare number of minutes. */

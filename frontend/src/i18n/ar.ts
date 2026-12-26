@@ -5887,6 +5887,15 @@ export default {
     never: 'ما صار', fields: 'الحقول', expires: 'ينتهي الربط', backoff: 'مهلة حتى', platformCount: 'عدد المنصة', awaiting: 'يحتاج مفاتيح المنصة',
     minutes: '{{n}} د', hours: '{{n}} س', days: '{{n}} يوم', coverageOf: 'آخر {{n}} يوم',
   },
+  nsrc: {
+    name: { website: 'الموقع وصفحات الهبوط', external_crm: 'CRM خارجي', qr: 'QR والروابط الذكية', api_key: 'مفتاح API' },
+    back: 'المصادر', error: 'تعذّر تحميل المصدر', open: 'مصادر بلا مفاتيح',
+    state: { ok: 'يستقبل', quiet: 'ساكت أكثر من المعتاد', failing: 'متعثر', never: 'ما وصل شي بعد' },
+    lastOk: 'آخر نجاح', lastError: 'آخر خطأ', never: 'ما صار',
+    received: 'جدد، آخر {{n}} يوم', receivedTip: 'أشخاص دخلوا لأول مرة من هذا المصدر', returning: 'رجعوا', returningTip: 'أشخاص مسجلين قبل وسجّلوا من جديد: نفس العميل بلا تكرار',
+    unique: 'فريدون', uniqueTip: 'عدد الأشخاص المختلفين، جدد أو راجعين',
+    reason: { no_contact: 'بلا جوال ولا بريد', phone_invalid: 'الجوال غير صحيح', unmapped_form: 'نموذج غير مربوط بمشروع', rejected: 'مرفوض', failed: 'فشل', other: 'مرفوض' },
+  },
   icmd: {
     rec: {
       approve: 'اعتمد', approved: 'معتمد', sensitive: 'يحتاج مدير أو مشرف',

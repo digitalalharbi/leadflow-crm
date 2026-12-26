@@ -103,7 +103,7 @@ class NonAdSources
     /**
      * The newest thing the intake ledger refused for this source, with the reason it was refused. Null when nothing was.
      *
-     * @return array{reason:string, outcome:string, at:string}|null
+     * @return array{reason:string, detail:?string, outcome:string, at:string}|null
      */
     private function lastRefusal(string $key): ?array
     {
@@ -118,11 +118,31 @@ class NonAdSources
 
         $event = $q->orderByDesc('received_at')->first(['outcome', 'outcome_reason', 'received_at']);
 
-        return $event === null ? null : [
-            'reason' => (string) ($event->outcome_reason ?: $event->outcome),
+        if ($event === null) {
+            return null;
+        }
+
+        $text = (string) $event->outcome_reason;
+
+        return [
+            'reason' => $this->reasonCode($event->outcome, $text),
+            // What the ingestion said, kept for the tooltip: the screen shows the short code's label, never this sentence.
+            'detail' => $text !== '' ? mb_substr($text, 0, 200) : null,
             'outcome' => (string) $event->outcome,
             'at' => $event->received_at->toIso8601String(),
         ];
+    }
+
+    /** The ingestion's own sentences, as short codes the screen can say in its language. */
+    private function reasonCode(string $outcome, string $text): string
+    {
+        return match (true) {
+            $outcome === IntakeEvent::UNMAPPED => 'unmapped_form',
+            str_starts_with($text, 'A lead needs at least a phone') => 'no_contact',
+            str_starts_with($text, 'The phone number could not be parsed') => 'phone_invalid',
+            $text === '' => $outcome,
+            default => 'other',
+        };
     }
 
     private function providerOf(string $key): IntegrationProvider

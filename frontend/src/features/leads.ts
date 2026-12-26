@@ -38,7 +38,7 @@ export interface LeadFilters {
   tracking_link?: string[]
   /** The list behind a source's number: leads with a registration from this channel, new (received) or returning (duplicates), in the last N days. */
   source_channel?: string
-  source_kind?: 'received' | 'duplicates'
+  source_kind?: 'received' | 'duplicates' | 'all'
   source_days?: number
   /** The leads linked to one synced campaign or ad (their uuids): the list behind a campaign's or an ad's number on the marketing screens. */
   campaign_ref?: string[]

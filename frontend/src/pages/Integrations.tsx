@@ -5,6 +5,7 @@ import { FileUp, History, KeyRound, Rocket, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { AttributionBoard } from '@/components/integrations/command/AttributionBoard'
 import { ChannelBoard } from '@/components/integrations/command/ChannelBoard'
+import { NonAdSourceChips } from '@/components/integrations/NonAdSourceChips'
 import { ChannelDrawer } from '@/components/integrations/command/ChannelDrawer'
 import { CommandHeader, type HeaderTarget } from '@/components/integrations/command/CommandHeader'
 import { ConnectWizard, type WizardStep } from '@/components/integrations/command/ConnectWizard'
@@ -111,6 +112,13 @@ export function IntegrationsPage() {
       void queryClient.invalidateQueries({ queryKey: ['integration-hub'] })
       done(['meta', 'reason'])
     }
+    // A one-step fix from elsewhere (the home screen's failing or silent source): open that channel's own drawer, then clean the address.
+    const open = params.get('open')
+    if (open && channels) {
+      const target = open === 'api' ? ({ key: 'api' } as HubChannel) : channels.find((c) => c.key === open)
+      if (target) setDetail(target)
+      done(['open'])
+    }
     if (changed) setParams(next, { replace: true })
   }, [params, setParams, toast, t, queryClient, hub.data])
 
@@ -205,6 +213,7 @@ export function IntegrationsPage() {
                 onFailures={(c) => setFailuresFor(c.key)}
                 onPause={actions.pause}
               />
+              <NonAdSourceChips />
               {manage && <UnmappedFormsBoard />}
             </>
           ) : view === 'feedback' ? (

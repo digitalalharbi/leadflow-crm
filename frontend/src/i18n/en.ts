@@ -2397,6 +2397,7 @@ export default {
     classification: 'Classification',
     neverContacted: 'Not contacted yet',
     bulk: {
+      preview: '{{change}} of {{total}} will change', previewSkip: '{{count}} left as they are', skip: { unchanged: 'no change', forbidden: 'not allowed', not_found: 'not found' },
       selected: '{{count}} selected',
       export: 'Export',
       failed: 'The action could not finish',

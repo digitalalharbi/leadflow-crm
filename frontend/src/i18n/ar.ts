@@ -2565,6 +2565,7 @@ export default {
     classification: 'التصنيف',
     neverContacted: 'لم يُتواصل بعد',
     bulk: {
+      preview: 'سيتغير {{change}} من {{total}}', previewSkip: '{{count}} بلا تغيير', skip: { unchanged: 'بلا تغيير', forbidden: 'ما عندك صلاحية', not_found: 'غير موجود' },
       selected: '{{count}} محدد',
       export: 'تصدير',
       failed: 'تعذّر تنفيذ العملية',

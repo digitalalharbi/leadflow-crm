@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Ban, Clock, ShieldCheck, Copy, Download, Hourglass, ListChecks, ShieldX, Skull, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { LifecycleChips, useSourceLifecycle } from '@/components/integrations/command/LifecycleChips'
 import { CapabilityChips } from '@/components/integrations/CapabilityChips'
 import { useCapabilities, useCapabilitySummary } from '@/features/integrationCapabilities'
 import type { HubChannel } from '@/features/integrationHub'
@@ -57,6 +58,8 @@ export function ChannelFacts({ channel }: { channel: HubChannel }) {
   const { t, i18n } = useTranslation()
   const caps = useCapabilities()
   const summary = useCapabilitySummary().data?.[channel.key]
+  const lifecycle = useSourceLifecycle(channel.key).data
+  const word = summary?.status ?? lifecycle?.status
   const coverage = useQuery({
     queryKey: ['integration-hub', 'coverage', channel.key],
     queryFn: () => apiGet<{ coverage: Coverage[] }>(`/integrations/hub/coverage?channel=${encodeURIComponent(channel.key)}`).then((r) => r.coverage.find((c) => c.channel === channel.key) ?? null),
@@ -76,8 +79,9 @@ export function ChannelFacts({ channel }: { channel: HubChannel }) {
   return (
     <div className="space-y-2 rounded-xl border border-[var(--color-line)] p-3" data-testid="channel-facts">
       <div className="flex flex-wrap items-center gap-2">
-        {summary && <Pill icon={ShieldCheck} label={t(`capabilities.status.${summary.status}`)} value={t(`capabilities.status.${summary.status}`)} tone={summary.status === 'AWAITING_CREDENTIALS' ? 'warn' : undefined} testId="facts-status" />}
+        {word && <Pill icon={ShieldCheck} label={t(`capabilities.status.${word}`)} value={t(`capabilities.status.${word}`)} tone={word === 'AWAITING_CREDENTIALS' ? 'warn' : undefined} testId="facts-status" />}
         {row && <CapabilityChips row={row} />}
+        {!row && lifecycle && <LifecycleChips source={lifecycle} />}
       </div>
       <div className="flex flex-wrap gap-1.5">
         <Pill icon={Download} label={`${t('ifacts.received')} — ${t('ifacts.coverageOf', { n: c?.period_days ?? 30 })}`} value={c ? String(c.received) : '—'} testId="facts-received" />

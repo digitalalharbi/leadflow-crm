@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Integrations\IntegrationHub;
 use App\Domain\Integrations\SourceCoverage;
+use App\Domain\Integrations\SourceLifecycle;
 use App\Domain\Integrations\SourceQuestions;
 use App\Domain\LeadSources\FormCatalog;
 use App\Http\Controllers\Controller;
@@ -106,5 +107,13 @@ class IntegrationHubController extends Controller
         ]);
 
         return ApiResponse::success(['results' => $results]);
+    }
+
+    /** Connect, probe, sync, errors and retry for every source that is not an ad platform: one honest word each, this workspace's state. */
+    public function lifecycle(SourceLifecycle $lifecycle)
+    {
+        $this->authorize('viewAny', Integration::class);
+
+        return ApiResponse::success(['sources' => $lifecycle->read()]);
     }
 }

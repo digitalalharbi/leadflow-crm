@@ -5460,6 +5460,10 @@ export default {
     verifyEmail: 'Confirm your email', invitation: 'Invitation', setPassword: 'Set Password', forgotPassword: 'Forgot Password', report: 'Report', form: 'Form',
     poweredBy: 'Powered by Mohtam', notFound: 'Page not found',
   },
+  lifecycle: {
+    stage: { connect: 'Connect', probe: 'Test', sync: 'Sync', errors: 'Errors', retry: 'Retry' },
+    reason: { not_built: 'Not built', not_offered: 'Not applicable', sender_pushes: 'The source pushes', sender_retries: 'The source retries', use_webhook_or_api: 'Comes in through the webhook or an API key' },
+  },
   ifacts: {
     received: 'Received', duplicates: 'Duplicates', rejected: 'Rejected', failed: 'Failed', dead: 'Stopped', lag: 'Last arrival', lastOk: 'Last success',
     never: 'Never', fields: 'Fields', expires: 'Link ends', backoff: 'Waiting until', platformCount: 'Platform count', awaiting: 'Needs platform keys',

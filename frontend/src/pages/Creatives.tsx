@@ -15,6 +15,7 @@ import { platformColor } from '@/components/charts'
 import { ApiError } from '@/lib/api'
 import { generateDrafts, setDraftStatus, useCreatives, useDrafts, writeDraft, type CreativeRow } from '@/features/creatives'
 import { propose } from '@/features/proposals'
+import { useAdRecommendations, type AdRecommendation } from '@/features/campaignAdvice'
 import type { DraftView } from '@/features/agentChat'
 import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
@@ -43,6 +44,7 @@ export function CreativesPage() {
   const [draftsFor, setDraftsFor] = useState<CreativeRow | null>(null)
   const [ask, setAsk] = useState<Ask>(null)
   const { data, isLoading } = useCreatives(days, platform)
+  const { data: recos } = useAdRecommendations(days)
   const Back = i18n.dir() === 'rtl' ? ArrowRight : ArrowLeft
 
   return (
@@ -95,7 +97,7 @@ export function CreativesPage() {
         <VerdictStrip rows={data.creatives} />
         <div className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-2.5" data-testid="creative-grid">
           {data.creatives.map((c) => (
-            <CreativeCard key={c.id} row={c} onDrafts={() => setDraftsFor(c)} onAsk={(kind) => setAsk({ ad: c, kind })} />
+            <CreativeCard key={c.id} row={c} recos={(recos ?? []).filter((r) => r.ad.id === c.id)} onDrafts={() => setDraftsFor(c)} onAsk={(kind) => setAsk({ ad: c, kind })} />
           ))}
         </div>
         </div>
@@ -107,7 +109,7 @@ export function CreativesPage() {
   )
 }
 
-function CreativeCard({ row, onDrafts, onAsk }: { row: CreativeRow; onDrafts: () => void; onAsk: (kind: 'pause' | 'duplicate' | 'replace') => void }) {
+function CreativeCard({ row, recos, onDrafts, onAsk }: { row: CreativeRow; recos: AdRecommendation[]; onDrafts: () => void; onAsk: (kind: 'pause' | 'duplicate' | 'replace') => void }) {
   const { t, i18n } = useTranslation()
   const Format = FORMAT_ICON[row.creative?.format ?? ''] ?? Type
   const status = STATUS[row.status]
@@ -154,6 +156,14 @@ function CreativeCard({ row, onDrafts, onAsk }: { row: CreativeRow; onDrafts: ()
             </div>
           ))}
         </dl>
+
+        {recos.map((r) => (
+          <Link key={r.reason} to={r.href} className="flex min-w-0 items-center justify-center gap-1.5 rounded-full bg-[var(--brand-soft)] px-2 py-0.5 text-[0.8125rem]" data-testid="creative-reco" data-reason={r.reason} data-confidence={r.confidence}
+            title={[t(`creatives.reco.${r.reason}`), ...r.evidence.map((e) => `${t(`creatives.recoEvidence.${e.key}`, { defaultValue: e.key })}: ${e.value}`), `${t('creatives.recoConfidence')}: ${t(`creatives.recoLevel.${r.confidence}`)}`].join(' · ')}>
+            <span className="truncate">{t(`creatives.reco.${r.reason}`)}</span>
+            <span className="shrink-0 text-[var(--color-ink-subtle)]">{t(`creatives.recoLevel.${r.confidence}`)}</span>
+          </Link>
+        ))}
 
         {topLoss && (
           <p className="truncate text-center text-[0.8125rem] text-[var(--color-ink-subtle)]" data-testid="creative-lost-top" title={topLoss}>{topLoss}</p>

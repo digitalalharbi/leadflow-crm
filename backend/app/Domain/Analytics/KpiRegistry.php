@@ -74,6 +74,27 @@ final class KpiRegistry
         'won_revenue' => ['إيراد المكسوب', 'مجموع قيمة صفقات العملاء المكسوبين', 'won'],
     ];
 
+    /**
+     * Ad figures (kind `ad`): numbers over the platform's snapshots and our leads by campaign, ad set and ad, computed by
+     * `AdKpis`. They open the campaigns screen, not a lead list, so the "count equals its list" test does not apply to
+     * them; `AdKpisTest` pins their own rules (a dash with a reason, never zero; no mixed currency; no summed reach).
+     */
+    private const ADS = [
+        'spend' => ['الإنفاق', 'إنفاق المنصة في الفترة كما قرأناه'],
+        'impressions' => ['الظهور', 'مرات ظهور الإعلان كما أبلغت المنصة'],
+        'clicks' => ['النقرات', 'النقرات كما أبلغت المنصة'],
+        'ctr' => ['نسبة النقر', 'النقرات ÷ الظهور'],
+        'cpc' => ['تكلفة النقرة', 'الإنفاق ÷ النقرات'],
+        'cpm' => ['تكلفة الألف ظهور', 'الإنفاق ÷ الظهور × ١٠٠٠'],
+        'platform_leads' => ['عملاء بحسب المنصة', 'ما تدّعيه المنصة، منفصل عما وصلنا'],
+        'leads' => ['عملاء وصلونا', 'عملاء مهتم المنسوبون للحملة أو المجموعة أو الإعلان'],
+        'qualified' => ['مؤهلون منسوبون', 'من وصلنا ممن بلغ التأهيل'],
+        'cpl' => ['تكلفة العميل', 'الإنفاق ÷ العملاء الذين وصلونا'],
+        'cost_per_qualified' => ['تكلفة المؤهل', 'الإنفاق ÷ المؤهلين المنسوبين'],
+        'reach' => ['الوصول', 'غير متاح من المنصة؛ لا يُجمع عبر المنصات'],
+        'frequency' => ['التكرار', 'غير متاح من المنصة؛ لا يُحسب بمتوسط عبر المنصات'],
+    ];
+
     /** @return list<array{key:string,kind:string,label:string,formula:string,source:string,href:string}> */
     public static function all(): array
     {
@@ -94,6 +115,10 @@ final class KpiRegistry
 
         foreach (self::MONEY as $key => [$label, $formula, $step]) {
             $out[] = ['key' => $key, 'kind' => 'money', 'label' => $label, 'formula' => $formula, 'source' => 'LeadFunnel::wonRevenue', 'href' => "/leads?funnel={$step}"];
+        }
+
+        foreach (self::ADS as $key => [$label, $formula]) {
+            $out[] = ['key' => 'ad_'.$key, 'kind' => 'ad', 'label' => $label, 'formula' => $formula, 'source' => "AdKpis::{$key}", 'href' => '/campaigns'];
         }
 
         return $out;
@@ -121,12 +146,17 @@ final class KpiRegistry
     {
         $kpis = self::all();
         $keys = array_column(array_filter($kpis, fn ($k) => $k['kind'] === 'lead'), 'key');
+        $keys = array_values($keys);
         $counts = LeadCounters::tally(Lead::query()->visibleTo($user), $keys, LeadCounters::timezoneFor($user), LeadCounters::targetFor($user), (int) $user->id);
         $stages = LeadFunnel::stages();
 
         return array_map(function (array $k) use ($counts, $stages, $user) {
             if ($k['kind'] === 'lead') {
                 return $k + ['count' => $counts[$k['key']]];
+            }
+            // An ad figure has no lead list; its numbers are per campaign, ad set and ad (AdKpis).
+            if ($k['kind'] === 'ad') {
+                return $k + ['count' => null];
             }
             $q = Lead::query()->visibleTo($user)->reorder();
             $k['key'] === 'contacted'

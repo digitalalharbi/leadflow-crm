@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { ApprovalsBoard } from '@/components/communications/ApprovalsBoard'
 import { CentreBoard } from '@/components/communications/CentreBoard'
+import { DigestCentre } from '@/components/communications/DigestCentre'
 import { ConversationsBoard } from '@/components/communications/ConversationsBoard'
 import { ReplyQualityStrip } from '@/components/communications/ReplyQualityStrip'
 import { CampaignsPanel } from '@/components/email/CampaignsPanel'
@@ -19,7 +20,7 @@ import { useMailboxReturn } from '@/hooks/useMailboxReturn'
 import { can, useAuth } from '@/stores/auth'
 
 /** The pages of the centre; the three kinds of saved message share one tab, told apart by a chip row inside it. */
-const TABS = ['conversations', 'approvals', 'studio', 'campaigns', 'whatsapp', 'delivery', 'log'] as const
+const TABS = ['conversations', 'approvals', 'studio', 'campaigns', 'whatsapp', 'delivery', 'log', 'digests'] as const
 type Page = (typeof TABS)[number]
 /** What each address is for: `/inbox` is the people (conversations, what waits for a yes, channel state, what reached them); `/emails` is the messages (saved messages, campaigns, the log). */
 const INBOX_PAGES: readonly Page[] = ['conversations', 'approvals', 'whatsapp', 'delivery']
@@ -79,6 +80,8 @@ export function CommunicationsCentre({ landing }: { landing: Page }) {
     ] : []),
     // The log names each customer and address: it needs the right to see leads, not only the studio's.
     ...(automation && can.has(user, 'leads.view') ? [{ key: 'log', label: t('centre.tab.log') }] : []),
+    // The workspace's summaries: what goes to people's inboxes is the admin's to set, so the tab is theirs.
+    ...(can.manageTenant(user) ? [{ key: 'digests', label: t('centre.tab.digests') }] : []),
   ] as { key: Page; label: string; count?: number }[]
   const items = all.filter((item) => INBOX_PAGES.includes(item.key) === inbox)
 
@@ -106,6 +109,7 @@ export function CommunicationsCentre({ landing }: { landing: Page }) {
       {page === 'whatsapp' && <WhatsappCentre />}
       {page === 'delivery' && <DeliveryBoard />}
       {page === 'log' && can.has(user, 'leads.view') && <EmailLog />}
+      {page === 'digests' && can.manageTenant(user) && <DigestCentre />}
     </div>
   )
 }

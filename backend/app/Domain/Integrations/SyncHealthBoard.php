@@ -6,6 +6,7 @@ use App\Models\Integration;
 use App\Models\IntegrationSyncRun;
 use App\Models\LeadSourceEvent;
 use App\Models\PullFailure;
+use App\Models\WebhookLog;
 use App\Services\Integrations\ProviderRegistry;
 use Carbon\CarbonImmutable;
 
@@ -48,8 +49,25 @@ class SyncHealthBoard
             ->where('rn', '<=', self::TREND_POINTS)->orderByDesc('ran_at')->orderByDesc('id')->get()->groupBy('integration_id');
         $failing = PullFailure::query()->whereIn('integration_id', $ids)->selectRaw('integration_id, count(*) as n')->groupBy('integration_id')->pluck('n', 'integration_id');
         $events = LeadSourceEvent::query()->selectRaw('provider, max(received_at) as last_at')->groupBy('provider')->pluck('last_at', 'provider');
+        // Arrivals per source over the window: the rate the silence threshold is measured against (tenant scope applies).
+        $arrivals = LeadSourceEvent::query()->where('received_at', '>=', $now->subDays(SilenceThreshold::WINDOW_DAYS))
+            ->selectRaw('provider, count(*) as n')->groupBy('provider')->pluck('n', 'provider');
 
-        $sources = $integrations->map(function (Integration $integration) use ($now, $runs, $recent, $failing, $events) {
+        // Per source, not per provider: two sources of one kind (a default webhook and another form) each keep their own last event.
+        // The delivery log says which endpoint, hence which source, took a lead in; a provider with a single source falls back to its events.
+        $perSource = WebhookLog::query()->join('webhook_endpoints', 'webhook_endpoints.id', '=', 'webhook_logs.webhook_endpoint_id')
+            ->whereIn('webhook_logs.status', ['accepted', 'duplicate'])->whereIn('webhook_endpoints.integration_id', $ids)
+            ->selectRaw('webhook_endpoints.integration_id as iid, max(webhook_logs.received_at) as last_at, count(*) filter (where webhook_logs.received_at >= ?) as n', [$now->subDays(SilenceThreshold::WINDOW_DAYS)])
+            ->groupBy('webhook_endpoints.integration_id')->get()->keyBy('iid');
+        // Providers where at least one source has its own delivery log: there, a source without one has received nothing of its own.
+        $attributed = $integrations->filter(fn (Integration $i) => $perSource->has($i->id))->map(fn (Integration $i) => $i->provider->value)->unique()->flip();
+
+        $sources = $integrations->map(function (Integration $integration) use ($now, $runs, $recent, $failing, $events, $arrivals, $perSource, $attributed) {
+            $own = $perSource->get($integration->id);
+            $sole = ! $attributed->has($integration->provider->value);
+            $lastAt = $own?->last_at ?? ($sole ? ($events[$integration->provider->value] ?? null) : null);
+            $arrivalsHere = $own !== null ? (int) $own->n : ($sole ? (int) ($arrivals[$integration->provider->value] ?? 0) : 0);
+
             $provider = $this->registry->get($integration->provider);
             $pull = $provider->pullsLeads();
             $day = $runs->get($integration->id, collect());
@@ -70,9 +88,9 @@ class SyncHealthBoard
                 'last_success_at' => $integration->last_synced_at?->toIso8601String(),
                 'checkpoint_at' => $latest?->window_from?->toIso8601String(),
                 'connection' => $this->connection($integration, $pull, $configured),
-                'delivery' => $this->delivery($integration, $pull, $now, $latest, ($events[$integration->provider->value] ?? null) ? CarbonImmutable::parse($events[$integration->provider->value]) : null),
+                'delivery' => $this->delivery($integration, $pull, $now, $latest, $lastAt ? CarbonImmutable::parse($lastAt) : null, $arrivalsHere),
                 'signature_rejections' => ['count' => (int) ($integration->config['rejected_signatures']['count'] ?? 0), 'last_at' => $integration->config['rejected_signatures']['last_at'] ?? null],
-                'last_event_at' => ($events[$integration->provider->value] ?? null) ? CarbonImmutable::parse($events[$integration->provider->value])->toIso8601String() : null,
+                'last_event_at' => $lastAt ? CarbonImmutable::parse($lastAt)->toIso8601String() : null,
                 'next_run_at' => $next?->toIso8601String(),
                 'last_error' => $integration->last_error,
                 'consecutive_failures' => $integration->consecutive_failures,
@@ -103,6 +121,29 @@ class SyncHealthBoard
             ],
             'generated_at' => $now->toIso8601String(),
         ];
+    }
+
+    /**
+     * Whether a source is in trouble, as the board itself says it. The integrations screen, the data-quality list on the
+     * home screen and every alert read this and nothing else, so no screen can count a different set.
+     *
+     * @param  array<string,mixed>  $source  one row of build()['sources']
+     */
+    public static function isFailing(array $source): bool
+    {
+        return in_array($source['state'] ?? null, ['failing', 'backoff'], true)
+            || (int) ($source['consecutive_failures'] ?? 0) > 0
+            || (int) ($source['unresolved_rows'] ?? 0) > 0;
+    }
+
+    /**
+     * A source that stopped sending: a pull source that is late, or a push source that has been quiet too long.
+     *
+     * @param  array<string,mixed>  $source
+     */
+    public static function isSilent(array $source): bool
+    {
+        return in_array($source['delivery']['status'] ?? null, ['late', 'silent'], true);
     }
 
     /** The next moment the scheduler will ask this source: after any back-off, on the next tick. */
@@ -150,7 +191,7 @@ class SyncHealthBoard
      *
      * @return array{status: string, reason: ?string, last_event_at: ?string}
      */
-    private function delivery(Integration $integration, bool $pull, CarbonImmutable $now, ?IntegrationSyncRun $latest, ?CarbonImmutable $lastEvent): array
+    private function delivery(Integration $integration, bool $pull, CarbonImmutable $now, ?IntegrationSyncRun $latest, ?CarbonImmutable $lastEvent, int $arrivals = 0): array
     {
         $at = $lastEvent?->toIso8601String();
         $rejectedAt = $integration->config['rejected_signatures']['last_at'] ?? null;
@@ -172,11 +213,13 @@ class SyncHealthBoard
             };
         }
 
+        $silentAfter = SilenceThreshold::hours($integration->provider, (array) $integration->config, $arrivals);
+
         return match (true) {
             // Deliveries refused for a bad signature since the last lead that got in: the sender is calling and being turned away.
             $rejectedAt !== null && ($lastEvent === null || CarbonImmutable::parse($rejectedAt)->gt($lastEvent)) => ['status' => 'failing', 'reason' => 'signature_rejected', 'last_event_at' => $at],
             $lastEvent === null => ['status' => 'never', 'reason' => null, 'last_event_at' => null],
-            $lastEvent->lt($now->subDays(7)) => ['status' => 'silent', 'reason' => 'no_leads_7d', 'last_event_at' => $at],
+            $lastEvent->lt($now->subHours($silentAfter)) => ['status' => 'silent', 'reason' => 'no_leads_quiet', 'silent_after_hours' => $silentAfter, 'last_event_at' => $at],
             default => ['status' => 'ok', 'reason' => null, 'last_event_at' => $at],
         };
     }

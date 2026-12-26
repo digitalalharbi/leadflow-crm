@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Integrations\SyncHealthBoard;
 use App\Enums\Role;
 use App\Models\Integration;
 use App\Models\IntegrationSyncRun;
@@ -298,5 +299,27 @@ class SyncHealthBoardTest extends TestCase
         $this->assertSame('ok', $rows['Busy form']['delivery']['status']);
         $theirs = collect($this->board($this->b)['sources'])->firstWhere('name', 'Quiet form');
         $this->assertSame('ok', $theirs['delivery']['status']);
+    }
+
+    /** Every push source shows its own threshold, whether it is quiet or not, and the owner's number wins; the count is the list's length. */
+    public function test_each_push_source_shows_its_last_receipt_last_error_and_threshold_and_the_count_is_the_lists_length(): void
+    {
+        $this->asTenant($this->a['tenant'], function () {
+            $custom = Integration::create(['provider' => 'generic_webhook', 'name' => 'Custom', 'is_active' => true, 'status' => Integration::CONNECTED, 'config' => ['silent_after_hours' => 12], 'last_error' => 'rejected']);
+            Integration::create(['provider' => 'generic_webhook', 'name' => 'Plain', 'is_active' => true, 'status' => Integration::CONNECTED]);
+            [$endpoint] = WebhookEndpoint::issue($custom->id, 'c');
+            WebhookLog::create(['tenant_id' => $custom->tenant_id, 'webhook_endpoint_id' => $endpoint->id, 'provider' => 'generic_webhook', 'status' => 'accepted', 'http_status' => 200, 'received_at' => now()->subHours(13)]);
+        });
+
+        $board = $this->board($this->a);
+        $rows = collect($board['sources'])->keyBy('name');
+
+        $this->assertSame(12, $rows['Custom']['delivery']['silent_after_hours'], 'the owner\'s number wins');
+        $this->assertSame('silent', $rows['Custom']['delivery']['status']);
+        $this->assertNotNull($rows['Custom']['last_event_at']);
+        $this->assertSame('rejected', $rows['Custom']['last_error']);
+        $this->assertGreaterThan(12, $rows['Plain']['delivery']['silent_after_hours'], 'a source with no number of its own gets its kind\'s default, shown even before anything arrived');
+        $this->assertSame('never', $rows['Plain']['delivery']['status']);
+        $this->assertSame(collect($board['sources'])->filter(fn ($s) => SyncHealthBoard::isSilent($s))->count(), 1);
     }
 }

@@ -217,10 +217,10 @@ class SyncHealthBoard
 
         return match (true) {
             // Deliveries refused for a bad signature since the last lead that got in: the sender is calling and being turned away.
-            $rejectedAt !== null && ($lastEvent === null || CarbonImmutable::parse($rejectedAt)->gt($lastEvent)) => ['status' => 'failing', 'reason' => 'signature_rejected', 'last_event_at' => $at],
-            $lastEvent === null => ['status' => 'never', 'reason' => null, 'last_event_at' => null],
+            $rejectedAt !== null && ($lastEvent === null || CarbonImmutable::parse($rejectedAt)->gt($lastEvent)) => ['status' => 'failing', 'reason' => 'signature_rejected', 'silent_after_hours' => $silentAfter, 'last_event_at' => $at],
+            $lastEvent === null => ['status' => 'never', 'reason' => null, 'silent_after_hours' => $silentAfter, 'last_event_at' => null],
             $lastEvent->lt($now->subHours($silentAfter)) => ['status' => 'silent', 'reason' => 'no_leads_quiet', 'silent_after_hours' => $silentAfter, 'last_event_at' => $at],
-            default => ['status' => 'ok', 'reason' => null, 'last_event_at' => $at],
+            default => ['status' => 'ok', 'reason' => null, 'silent_after_hours' => $silentAfter, 'last_event_at' => $at],
         };
     }
 

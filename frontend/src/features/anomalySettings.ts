@@ -1,6 +1,6 @@
 import { apiGet, apiPatch } from '@/lib/api'
 
-export const ALERT_KINDS = ['lead_spike', 'lead_drop', 'cpl_spike', 'qualified_rate_drop', 'no_response_spike', 'tracking_drop', 'backlog_growth', 'spend_no_qualified', 'manual_spend_counts', 'manual_spend_stale'] as const
+export const ALERT_KINDS = ['lead_spike', 'lead_drop', 'cpl_spike', 'qualified_rate_drop', 'no_response_spike', 'tracking_drop', 'backlog_growth', 'spend_no_qualified', 'manual_spend_counts', 'manual_spend_stale', 'source_silent', 'stalled_opportunities', 'outcome_unlogged', 'assignment_delay'] as const
 export type AlertKind = (typeof ALERT_KINDS)[number]
 
 export type Source = 'project' | 'workspace' | 'default'

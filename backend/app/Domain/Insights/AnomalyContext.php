@@ -25,7 +25,7 @@ final class AnomalyContext
 
         return [
             'change_pct' => $expected > 0 ? round(($observed - $expected) / $expected * 100, 1) : null,
-            'href' => $this->href($anomaly->kind, $day),
+            'href' => $this->href($anomaly->kind, $day) ?? ($anomaly->context['frame']['link'] ?? null),
             'driver' => in_array($anomaly->kind, ['lead_spike', 'lead_drop'], true) && $day !== null && ! $anomaly->subject ? $this->driver($day) : null,
         ];
     }

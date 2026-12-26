@@ -13,6 +13,7 @@ use App\Domain\LeadSources\LeadFormMappings;
 use App\Domain\Notifications\ImportantAlerts;
 use App\Domain\Qualification\QualificationEngine;
 use App\Domain\Tracking\Attribution;
+use App\Domain\Tracking\AttributionKeys;
 use App\Domain\Tracking\EventRecorder;
 use App\Enums\ActivityType;
 use App\Enums\LeadStatus;
@@ -220,6 +221,8 @@ class LeadIngestionService
             'adset_id' => $incoming->adsetId,
             'ad_name' => $incoming->adName,
             'ad_id' => $incoming->adId,
+            // The provider's id of the video/image, only when the payload carried one: no back-filling, no guessing.
+            'asset_external_id' => AttributionKeys::asset($incoming->rawPayload),
             'form_name' => $incoming->formName,
             'form_id' => $incoming->formId,
             'click_id' => $incoming->clickId,

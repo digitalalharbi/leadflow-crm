@@ -42,6 +42,12 @@ final class AttributionKeys
         'utm_source' => 'utm_source', 'utm_medium' => 'utm_medium', 'utm_campaign' => 'utm_campaign', 'utm_term' => 'utm_term', 'utm_content' => 'utm_content',
     ];
 
+    /**
+     * Keys a payload uses for the media asset itself (the video or the image), never for the ad: `creative_id` stays an ad
+     * id above. Only these exact spellings count; nothing is guessed from a name, a url or a position.
+     */
+    private const ASSET_NAMES = ['asset_id', 'creative_asset_id', 'video_id', 'image_id', 'image_hash', 'media_id'];
+
     /** A UTM campaign is the campaign's name when the source gave no other: a fallback, never the other way round. */
     private const FALLBACK = ['campaign_name' => 'utm_campaign'];
 
@@ -108,6 +114,22 @@ final class AttributionKeys
         }
 
         return $found;
+    }
+
+    /** The provider's id of the media asset a payload names, or null when it names none. Copied as sent, never inferred. */
+    public static function asset(array $payload): ?string
+    {
+        foreach (self::scalars($payload) as $key => $value) {
+            if (in_array(self::fold((string) $key), self::ASSET_NAMES, true)) {
+                $text = trim((string) $value);
+
+                if ($text !== '' && $text !== '—') {
+                    return mb_substr($text, 0, 191);
+                }
+            }
+        }
+
+        return null;
     }
 
     /** Scalar values by key: top level first, then answer lists, then nested keys (dot-flattened, the leaf also offered). @return array<string,scalar> */

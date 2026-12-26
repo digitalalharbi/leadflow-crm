@@ -10,7 +10,18 @@ the product, [`docs/REQUIREMENTS_MATRIX.md`](REQUIREMENTS_MATRIX.md) carries req
 and [`docs/GITHUB_FLOW.md`](GITHUB_FLOW.md) owns the branch and CI rules. Where this file and Git
 disagree, **Git is right and this file is stale.**
 
-Updated 2026-12-25.
+Updated 2026-12-26.
+
+## 2026-12-26 — release-e (#754) deployed to production, `DEPLOYED_SMOKE_PASS`; not seen by eye
+
+`main` = `2ef548d4` (#754). CI run 51840651219 passed; Deploy production run 51840651288 succeeded: `serving 2ef548d4`,
+`FIRST_CLIENT_SMOKE=PASS`, `RESTORE CHECK: PASS`, `SMOKE: PASS 9 passed, 0 failed`. By curl at 22:09 UTC (12-25):
+`/`, `/api/v1/public/plans`, `/api/health` 200; `/api/v1/email-messages` 401. No signed-in look, so not `LIVE_VERIFIED`.
+
+`develop` (`1f1222a5`) is ahead of `main`; its open radical2 PRs and next release belong to the interactive session.
+The autopilot queue is empty. Platform mail still fails authentication (`email_auth_failure last=2026-12-25 08:13
+sent_after=0`, count masked in the log). Owner only: `MAIL_PASSWORD`, `mohtam:demo-access` on the VPS, plan prices,
+the Google sign-in invitation, the old demo workspace decision, the off-server backup destination.
 
 ## 2026-12-25 — release-e (#713) deployed to production, `DEPLOYED_SMOKE_PASS`; not seen by eye
 

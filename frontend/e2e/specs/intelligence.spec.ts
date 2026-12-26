@@ -67,6 +67,9 @@ test.describe('Intelligence', () => {
     await authenticateAs(page, ALPHA.admin.email)
     await page.goto('/dashboard')
 
+    // The home shows insights first; recommendations are the second view of the same panel.
+    await page.getByTestId('focus-tabs').getByRole('tab').nth(1).click()
+
     const finding = page.getByTestId('rec-cheap_but_weak')
     await expect(finding).toBeVisible()
     await expect(finding).toContainText('حملة رخيصة')

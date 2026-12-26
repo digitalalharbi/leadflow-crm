@@ -541,9 +541,9 @@ class E2ESeeder extends Seeder
              */
             $elapsed = (int) $lead->created_at->diffInMinutes(now());
 
-            $lead->forceFill([
-                'first_contact_at' => $lead->created_at->copy()->addMinutes(min(12, max(0, $elapsed))),
-            ])->saveQuietly();
+            // A person made that contact, so it is the first attempt too: the clock the response figures read.
+            $contacted = $lead->created_at->copy()->addMinutes(min(12, max(0, $elapsed)));
+            $lead->forceFill(['first_contact_at' => $contacted, 'first_attempt_at' => $contacted])->saveQuietly();
         }
 
         LeadActivity::create([

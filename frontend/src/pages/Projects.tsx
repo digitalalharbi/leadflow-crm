@@ -200,27 +200,28 @@ function ProjectRow({
           )}
         </span>
       }
-    >
-      <span className="flex min-w-0 shrink items-center gap-1.5" data-testid="project-attention">
-        {priority > 0 && (
-          <AttentionChip tone="danger" icon={<Star className="size-3 fill-current" />} to={`${base}&priority=1`}>
-            {t('projects.attention.priority', { count: priority })}
-          </AttentionChip>
-        )}
-        {awaiting > 0 && (
-          <AttentionChip tone="danger" icon={<AlarmClock className="size-3" />} to={`${base}&awaiting_contact=1`}>
-            {t('projects.attention.awaiting', { count: awaiting })}
-          </AttentionChip>
-        )}
-        {hot > 0 && (
-          <AttentionChip tone="warning" icon={<Flame className="size-3" />} to={`${base}&temperature[]=hot`}>
-            {t('projects.attention.hot', { count: hot })}
-          </AttentionChip>
-        )}
-        {!(priority || awaiting || hot) && <span className="inline-flex items-center gap-1 text-[0.8125rem] text-[var(--color-ink-muted)]"><Check className="size-3.5" aria-hidden />{t('projects.attention.none')}</span>}
-        {metrics?.trend && <span className="max-sm:hidden"><MiniTrend values={metrics.trend} color={color} label={t('projects.trend', { count: metrics.trend.reduce((sum, n) => sum + n, 0) })} /></span>}
-      </span>
-    </CompactRow>
+      aside={
+        <span className="flex min-w-0 shrink items-center gap-1.5" data-testid="project-attention">
+          {priority > 0 && (
+            <AttentionChip tone="danger" icon={<Star className="size-3 fill-current" />} to={`${base}&priority=1`}>
+              {t('projects.attention.priority', { count: priority })}
+            </AttentionChip>
+          )}
+          {awaiting > 0 && (
+            <AttentionChip tone="danger" icon={<AlarmClock className="size-3" />} to={`${base}&awaiting_contact=1`}>
+              {t('projects.attention.awaiting', { count: awaiting })}
+            </AttentionChip>
+          )}
+          {hot > 0 && (
+            <AttentionChip tone="warning" icon={<Flame className="size-3" />} to={`${base}&temperature[]=hot`}>
+              {t('projects.attention.hot', { count: hot })}
+            </AttentionChip>
+          )}
+          {!(priority || awaiting || hot) && <span className="inline-flex items-center gap-1 text-[0.8125rem] text-[var(--color-ink-muted)]"><Check className="size-3.5" aria-hidden />{t('projects.attention.none')}</span>}
+          {metrics?.trend && <span className="max-sm:hidden"><MiniTrend values={metrics.trend} color={color} label={t('projects.trend', { count: metrics.trend.reduce((sum, n) => sum + n, 0) })} /></span>}
+        </span>
+      }
+    />
   )
 }
 

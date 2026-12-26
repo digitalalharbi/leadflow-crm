@@ -66,3 +66,9 @@ App keys (names only, `config/integrations.php`)
 
 Audit retention
 - Nothing prunes `audit_logs`: rows are kept without limit. That is right for a trail, but the table grows with every action. Adding a retention window deletes records, so it is an owner decision, and an archive-then-prune job would need a migration (own PR, with a restore test). Not started.
+
+## Hidden in the screen, refused by the server; AI agents (27 Dec)
+
+- `HiddenSettingsRefusedByServerTest`: every parameterless route of the settings, report-sharing and export areas (more than 15 found by the test itself) is called by each specialised built-in role, and by three roles built in the matrix, with a second workspace present. Wherever the role's own table does not hold what the route asks, the answer is a refusal (never 2xx, never a server error). No gap found; the settings tabs the screen hides (`settings.edit`) are the same ones the server refuses.
+- Found and fixed: the agents' briefings (`/agents/briefings/*`) returned a lead's number and e-mail to roles without the contact right (finance, marketing manager) when typed into the lead's name, because the free-text redaction covered lead screens but not agent paths. `agents/*` and `agent-reports` are now in `HideRestrictedFields::LEAD_PATHS`. `AgentBriefingContactsHiddenTest` fails without the change (checked) and also asserts another workspace's lead never shows.
+- AI agents: an AI client (MCP key) acts as its person and only through that person's rights (`AnAiClientActsAsItsPersonTest`, M9's file, not repeated here). The in-product agents screen is gated by the lead-export policy and `campaigns` area; the answer below is what each role sees, redacted now as above.

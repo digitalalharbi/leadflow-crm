@@ -41,6 +41,7 @@ function answer(path, q) {
   if (path === '/leads/overview') return [{ health: { total: 98, today: 9, awaiting_follow_up: 4, hot: 14, qualified: 22, qualified_rate: 22, win_rate: 4, avg_response_seconds: 900 }, classification: [{ key: 'qualified', count: 22 }], sources: [{ key: 'meta', count: 50 }, { key: 'tiktok', count: 30 }], trend: [{ date: '2026-12-24', count: 3 }, { date: '2026-12-25', count: 5 }] }]
   if (path === '/qualification/board') return [{ counts: { qualified: 3, not_qualified: 2, needs_review: 7, unreachable: 1, unassessed: 5, open: 17 }, by_source: { rule: 6, manual: 4, none: 7 }, reasons: [], rules_on: true }]
   if (path === '/leads/custom-fields') return [[]]
+  if (path === '/ad-hierarchy' && q.get('level') === 'source') return [{ rows: [['meta', 'ad'], ['snapchat', 'ad'], ['landing_page', 'form'], ['google_sheets', 'sheet'], ['webhook', 'webhook'], ['whatsapp', 'chat'], ['manual', 'manual'], ['اسم_مصدر_طويل_جدًا_لاختبار_القص_في_البطاقة_بلا_تمرير', 'other']].map(([id, kind], i) => ({ level: 'source', id, kind, leads: 1200 - i * 150, registrations: i % 3 === 2 ? null : 900 - i * 100, duplicates: null, levels: { campaign: 'yes', ad_set: 'partial', ad: 'no', form: null }, href: `/leads?hier%5Bsource%5D=${id}` })) }]
   if (path === '/campaigns') return [{ campaigns: [0, 1, 2, 3, 4].map(campRow), derived: [], totals: campTotals, currency: 'SAR', from: '2026-11-27', to: '2026-12-26' }]
   if (path === '/campaigns/platforms') return [{ platforms: [] }]
 const AD5 = ['meta', 'tiktok', 'snapchat', 'google_ads', 'linkedin']

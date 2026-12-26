@@ -54,9 +54,9 @@ function SourceCard({ row, lang }: { row: SourceLevelRow; lang: string }) {
           {row.registrations === null ? '—' : formatNumber(row.registrations, lang)}
         </span>
       </div>
-      <div className="mt-2 flex flex-wrap gap-1" data-testid="source-steps">
+      <div className="mt-2 flex flex-wrap gap-1.5" data-testid="source-steps">
         {STEPS.map((s) => (
-          <span key={s} className="inline-flex items-center gap-1 rounded-full border border-[var(--color-line)] px-1.5 py-0.5 text-[0.75rem]"
+          <span key={s} className="inline-flex items-center gap-1 text-[0.75rem] text-[var(--color-ink-subtle)]"
             title={`${t(`sourceLevel.step.${s}`)}: ${row.levels[s] ? t(`sourceLevel.avail.${row.levels[s]}`) : t('sourceLevel.avail.unknown')}`}>
             <span aria-hidden className="size-2 rounded-full" style={{ background: row.levels[s] ? TONE[row.levels[s] as Exclude<StepAvailability, null>] : 'var(--color-line)' }} />
             <span className="truncate">{t(`sourceLevel.step.${s}`)}</span>

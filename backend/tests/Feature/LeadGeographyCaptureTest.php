@@ -57,6 +57,23 @@ class LeadGeographyCaptureTest extends TestCase
         $this->assertSame('city', $lead->geo_precision);
     }
 
+    public function test_the_lead_profile_carries_the_country_with_its_source_and_precision_and_null_when_absent(): void
+    {
+        $a = $this->provisionTenant('Geo Profile A');
+        $b = $this->provisionTenant('Geo Profile B');
+        $said = $this->ingest($a, ['full_name' => 'عميل', 'phone' => '0551230011', 'country' => 'الكويت', 'city' => 'الكويت', 'geo_source' => 'stated_form']);
+        $none = $this->asTenant($a['tenant'], fn () => Lead::create(['full_name' => 'بلا بلد', 'phone_normalized' => '+9665512300'.self::uniqueDigits(2), 'status' => 'new', 'platform' => 'meta']));
+
+        $lead = $this->actingAs($a['admin'])->getJson("/api/v1/leads/{$said->uuid}")->assertOk()->json('data.lead');
+        $this->assertSame(['KW', 'stated_form', 'city'], [$lead['country'], $lead['geo_source'], $lead['geo_precision']]);
+
+        $empty = $this->actingAs($a['admin'])->getJson("/api/v1/leads/{$none->uuid}")->assertOk()->json('data.lead');
+        $this->assertNull($empty['country']);
+        $this->assertNull($empty['geo_source']);
+
+        $this->actingAs($b['admin'])->getJson("/api/v1/leads/{$said->uuid}")->assertNotFound();
+    }
+
     public function test_with_nothing_said_the_phone_prefix_is_a_marked_hint(): void
     {
         $t = $this->provisionTenant('Geo Co');

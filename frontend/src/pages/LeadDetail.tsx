@@ -730,6 +730,7 @@ export function LeadDetailPage() {
             <Row label={t('leads.phone')} value={lead.phone} ltr />
             <Row label={t('leads.email')} value={lead.email} ltr />
             <Row label={t('leads.city')} value={lead.city} />
+            <Row label={t('leads.geo.label')} value={geoLine(lead, t)} />
           </DetailCard>
 
           {lead.status === 'lost' && lead.lost_reason && (
@@ -957,6 +958,14 @@ function DetailCard({ title, children }: { title: string; children: React.ReactN
       <CardBody className="space-y-2.5">{children}</CardBody>
     </Card>
   )
+}
+
+/** Country and region as the customer, the form or the source stated them; a guess from the phone prefix says so. */
+function geoLine(lead: { country?: string | null; region?: string | null; geo_source?: string | null; geo_precision?: string | null }, t: (k: string) => string): string | null {
+  const place = [lead.country, lead.region].filter(Boolean).join(' · ')
+  if (!place) return null
+  const how = [lead.geo_source ? t(`leads.geo.source.${lead.geo_source}`) : null, lead.geo_precision ? t(`leads.geo.precision.${lead.geo_precision}`) : null].filter(Boolean).join('، ')
+  return how ? `${place} (${how})` : place
 }
 
 function Row({

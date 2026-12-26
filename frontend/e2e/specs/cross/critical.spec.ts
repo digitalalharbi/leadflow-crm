@@ -27,6 +27,8 @@ test.describe('Critical paths, in every browser', () => {
     // The home board: the attention number up front, then the lead flow drawn below.
     await expect(page.getByTestId('dashboard-board')).toBeVisible()
     await expect(page.getByTestId('attention-total')).toBeVisible()
+    // On a phone the analysis deck shows one panel at a time: press the flow chip first.
+    if (await page.getByTestId('analysis-deck-flow').isVisible()) await page.getByTestId('analysis-deck-flow').click()
     await expect(page.getByTestId('lead-flow').locator('svg[role="img"]')).toBeVisible()
     const box = await page.getByTestId('lead-flow').locator('svg[role="img"]').boundingBox()
     expect(box!.width).toBeGreaterThan(100)

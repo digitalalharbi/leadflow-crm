@@ -2,7 +2,7 @@ import { describe, expect, it, beforeEach } from 'vitest'
 import { fireEvent, screen, within } from '@testing-library/react'
 import i18n from '@/i18n'
 import { renderWithProviders } from '@/test/utils'
-import { biggestLeak, changeKind, formatChange, overallRate, pctChange, rankRows, shareOf, stepRates } from './boardMath'
+import { biggestLeak, changeKind, formatChange, overallRate, pctChange, rankRows, shareOf, stepRates, percentOf, barWidth } from './boardMath'
 import { FunnelBoard, RankedRingBoard, TrendsBoard, FilterChips } from './index'
 
 describe('boardMath', () => {
@@ -176,5 +176,24 @@ describe('FilterChips', () => {
     fireEvent.click(screen.getByTestId('f-meta'))
     fireEvent.click(screen.getByTestId('f-all'))
     expect(seen).toEqual(['', ''])
+  })
+})
+
+describe('boardMath percent helpers (the one place a screen may turn a part and a total into a percent)', () => {
+  it('percentOf is absent, never zero, when there is nothing to divide by', () => {
+    expect(percentOf(3, 12)).toBe(25)
+    expect(percentOf(0, 12)).toBe(0)
+    expect(percentOf(3, 0)).toBeNull()
+    expect(percentOf(null, 12)).toBeNull()
+    expect(percentOf(3, null)).toBeNull()
+  })
+
+  it('barWidth stays inside the bar and a non-zero value never vanishes', () => {
+    expect(barWidth(5, 10)).toBe(50)
+    expect(barWidth(50, 10)).toBe(100)
+    expect(barWidth(1, 1000, 6)).toBe(6)
+    expect(barWidth(0, 10, 6)).toBe(0)
+    expect(barWidth(undefined, 10)).toBe(0)
+    expect(barWidth(5, 0)).toBe(0)
   })
 })

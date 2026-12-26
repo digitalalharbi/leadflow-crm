@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { CampaignAdviceList } from './CampaignAdviceList'
@@ -5,7 +6,7 @@ import { CampaignAdviceList } from './CampaignAdviceList'
 const { advice, propose } = vi.hoisted(() => {
   const row = (level: string, id: string, name: string, over: Record<string, unknown> = {}) => ({
     level, subject: { id, name, platform: null }, what: { leads: 12, qualified: 1, rate: 8.3, base: 41 }, why: 'low_quality',
-    action: level === 'campaign' ? 'pause_campaign' : 'review_source', metric: 'wrong_fit', recommended: null, state: 'advice', scope: { kind: level, ref: id === 'snapchat' ? 'snapchat' : `x-${id}` }, ...over,
+    action: level === 'campaign' ? 'pause_campaign' : 'review_source', metric: 'wrong_fit', recommended: null, state: 'advice', href: `/leads?campaign_ref=${id}&date_from=2026-11-27&date_to=2026-12-26`, scope: { kind: level, ref: id === 'snapchat' ? 'snapchat' : `x-${id}` }, ...over,
   })
 
   return {
@@ -26,9 +27,11 @@ vi.mock('@/components/insights/RecommendedActionList', () => ({ RecommendedActio
 
 describe('campaign advice', () => {
   it('proposes a campaign, a source and an ad on their own action, leaves waiting ones to the shared list, and shows a finished effect with no invented zero', () => {
-    render(<CampaignAdviceList range={{}} />)
+    render(<MemoryRouter><CampaignAdviceList range={{}} /></MemoryRouter>)
     const rows = screen.getAllByTestId('advice-row')
     expect(rows).toHaveLength(5)
+    // Each row opens the leads it counted, over the same period.
+    expect(rows[0].querySelector('a')).toHaveAttribute('href', '/leads?campaign_ref=c1&date_from=2026-11-27&date_to=2026-12-26')
     expect(screen.getByTestId('shared-actions')).toBeTruthy()
     expect(screen.queryByText('تنتظر')).toBeNull()
 

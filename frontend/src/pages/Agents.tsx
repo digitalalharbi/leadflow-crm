@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Bot, FileBarChart, LineChart, Megaphone, Palette, Info, Plus, Users, Workflow, Send, ShieldOff, Sparkles, User as UserIcon, Wrench } from 'lucide-react'
@@ -225,7 +226,7 @@ export function AgentsPage() {
   )
 }
 
-function Bubble({ message, tools }: { message: ChatMessage; tools: string[] }) {
+export function Bubble({ message, tools }: { message: ChatMessage; tools: string[] }) {
   const { t } = useTranslation()
   const mine = message.role === 'user'
   const blocks = message.data?.blocks ?? []
@@ -252,6 +253,15 @@ function Bubble({ message, tools }: { message: ChatMessage; tools: string[] }) {
           {message.content}
         </div>
         {blocks.length > 0 && <div className="w-full"><MessageBlocks blocks={blocks} /></div>}
+        {message.data?.explained && (
+          <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-[0.8125rem] text-[var(--color-ink-muted)]" data-testid="routine-explained">
+            <span className="rounded-full bg-[var(--brand-soft)] px-2 py-0.5 font-semibold text-[var(--brand)]" data-testid="routine-explained-confidence">{t(`briefings.confidence.${message.data.confidence ?? 'low'}`)}</span>
+            <span>{t('briefings.sources')}</span>
+            {message.data.sources?.map((s) => (s.list
+              ? <Link key={s.rule} to={s.list} className="font-semibold text-[var(--brand)] hover:underline" data-testid={`routine-source-${s.rule}`}>{t(`briefings.metric.${s.rule}`, { defaultValue: s.rule })} {s.count}</Link>
+              : <span key={s.rule}>{t(`briefings.metric.${s.rule}`, { defaultValue: s.rule })} {s.count}</span>))}
+          </p>
+        )}
       </div>
     </div>
   )

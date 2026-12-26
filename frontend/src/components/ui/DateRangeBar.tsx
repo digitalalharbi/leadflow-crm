@@ -34,7 +34,7 @@ export function DateRangeBar({
           title={t(`dateRange.${key}`)}
           onClick={() => onChange(key === 'all' ? { from: '', to: '' } : presetRange(key))}
           className={cn(
-            'min-w-0 truncate rounded-[var(--radius-control)] px-1 py-1 text-center text-[0.8125rem] font-medium whitespace-nowrap transition-colors sm:px-3 sm:text-[0.875rem]',
+            'shrink-0 snap-start rounded-[var(--radius-control)] px-2.5 py-1 text-center text-[0.8125rem] font-medium whitespace-nowrap transition-colors sm:px-3 sm:text-[0.875rem]',
             active === key
               ? 'bg-[var(--brand-soft)] text-[var(--brand)]'
               : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)]',

@@ -130,12 +130,14 @@ function Movement({ data }: { data: DashboardData }) {
   ]
 
   return (
-    <ul className="flex flex-wrap gap-x-3 gap-y-1" data-testid="now-movement-rows">
+    <ul className="grid grid-cols-3 gap-x-2 sm:flex sm:flex-wrap sm:gap-x-3 sm:gap-y-1" data-testid="now-movement-rows">
       {rows.map((row) => (
-        <li key={row.key} className="flex min-w-0 items-center gap-1.5">
-          <span className="min-w-0 truncate text-[0.875rem] text-[var(--color-ink-muted)]" title={t(`home.now.stage.${row.key}`)}>{t(`home.now.stage.${row.key}`)}</span>
-          <span className="font-bold tabular-nums" dir="ltr">{formatNumber(row.value, i18n.language)}</span>
-          <ChangePill change={pctChange(row.value, row.before)} />
+        <li key={row.key} className="flex min-w-0 flex-col sm:flex-row sm:items-center sm:gap-1.5">
+          <span className="min-w-0 truncate text-[0.8125rem] text-[var(--color-ink-muted)] sm:text-[0.875rem]" title={t(`home.now.stage.${row.key}`)}>{t(`home.now.stage.${row.key}`)}</span>
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="font-bold tabular-nums" dir="ltr">{formatNumber(row.value, i18n.language)}</span>
+            <ChangePill change={pctChange(row.value, row.before)} />
+          </span>
         </li>
       ))}
     </ul>

@@ -6,6 +6,7 @@ import { BoardCard, BoardGrid, Card } from '@/components/ui'
 import type { Tone } from '@/components/visual/tones'
 import { VISIT_BUCKETS, type VisitAttentionKind, type VisitBucket, type VisitsSummary } from '@/features/visits'
 import { formatNumber } from '@/lib/format'
+import { barWidth } from '@/components/boards/boardMath'
 
 const KIND: Record<VisitAttentionKind, { Icon: LucideIcon; tone: Tone; doKey: string; bucket: VisitBucket | null }> = {
   unanswered: { Icon: Clock, tone: 'warn', doKey: 'doUnanswered', bucket: 'requested' },
@@ -42,7 +43,7 @@ export function VisitsNow({ summary, onPick, onHolds }: { summary: VisitsSummary
         <div className="mt-2 grid grid-cols-4 gap-2">
           {steps.map(({ k, n }) => (
             <div key={k} className="min-w-0" data-testid={`visits-funnel-${k}`}>
-              <div className="h-1.5 overflow-hidden rounded-full bg-[var(--color-chrome-fill)]"><div className="h-full rounded-full bg-[var(--brand)]" style={{ width: `${n > 0 ? Math.max(6, Math.round((n / top) * 100)) : 0}%` }} /></div>
+              <div className="h-1.5 overflow-hidden rounded-full bg-[var(--color-chrome-fill)]"><div className="h-full rounded-full bg-[var(--brand)]" style={{ width: `${barWidth(n, top, 6)}%` }} /></div>
               <p className="mt-1 truncate text-[0.75rem] text-[var(--color-ink-muted)]" title={t(`visits.now.funnel.${k}`)}>{t(`visits.now.funnel.${k}`)}</p>
               <p className="text-[1.125rem] font-bold leading-none tabular-nums">{formatNumber(n, i18n.language)}</p>
             </div>

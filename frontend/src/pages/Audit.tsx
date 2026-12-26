@@ -3,12 +3,13 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Bot, CalendarCheck, Coins, FileBarChart, KeyRound, Megaphone, ShieldCheck, ScrollText, UserCheck, Workflow, GitCommitHorizontal } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { OptionChips } from '@/components/boards/FilterChips'
+import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
 import { BoardCard, BoardGrid, Button, Card, CardBody, CompactList, CompactRow, EmptyState, ErrorState, MetricPill, PageHeader, Skeleton } from '@/components/ui'
 import { AUDIT_CATEGORIES, fetchAudit, type AuditCategory } from '@/features/audit'
 import { formatLastSeen } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { TONE_COLOR } from '@/components/visual/tones'
+import { barWidth, shareOf } from '@/components/boards/boardMath'
 
 const ICON: Record<AuditCategory, LucideIcon> = {
   assignment: UserCheck, status: GitCommitHorizontal, reservation: KeyRound, visit: CalendarCheck, deal: Coins,
@@ -32,21 +33,30 @@ export function AuditPage() {
   const [source, setSource] = useState<Source | ''>('')
   const [actor, setActor] = useState<string | null>(null)
   const [bucket, setBucket] = useState<string | null>(null)
+  const [action, setAction] = useState<string | null>(null)
   const [days, setDays] = useState(30)
   const [limit, setLimit] = useState(PAGE)
   const Arrow = i18n.dir() === 'rtl' ? ArrowLeft : ArrowRight
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['audit', days, category, source, actor, bucket, limit],
-    queryFn: () => fetchAudit({ category, source, actor, bucket, limit }, days),
+    queryKey: ['audit', days, category, source, actor, bucket, action, limit],
+    queryFn: () => fetchAudit({ category, source, actor, bucket, action, limit }, days),
     placeholderData: keepPreviousData,
   })
   const entries = useMemo(() => data?.entries ?? [], [data])
   const summary = data?.summary ?? null
+  // The actions the loaded rows carry, most frequent first, plus the one chosen: a filter by what was actually done.
+  const actionKeys = useMemo(() => {
+    const seen = new Map<string, number>()
+    for (const e of entries) seen.set(e.action, (seen.get(e.action) ?? 0) + 1)
+    if (action && !seen.has(action)) seen.set(action, 0)
+
+    return [...seen.entries()].toSorted((a, b) => b[1] - a[1]).slice(0, 8).map(([k]) => k)
+  }, [entries, action])
   const total = summary?.total ?? null
 
-  const filtered = Boolean(category || source || actor || bucket)
-  const reset = () => { setCategory(''); setSource(''); setActor(null); setBucket(null); setLimit(PAGE) }
+  const filtered = Boolean(category || source || actor || bucket || action)
+  const reset = () => { setCategory(''); setSource(''); setActor(null); setBucket(null); setAction(null); setLimit(PAGE) }
   const narrow = <T,>(set: (v: T) => void) => (v: T) => { set(v); setLimit(PAGE) }
   const categoryCount = (k: AuditCategory) => summary?.categories[k] ?? null
   const maxCategory = Math.max(1, ...Object.values(summary?.categories ?? {}).map((n) => n ?? 0))
@@ -85,7 +95,7 @@ export function AuditPage() {
           <section className="mb-3 rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3" data-testid="audit-sources">
             <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-[var(--color-chrome-fill)]" dir="ltr" aria-hidden>
               {SOURCES.filter((k) => (summary?.sources[k] ?? 0) > 0).map((k) => (
-                <span key={k} data-chart-mark className="h-full" style={{ width: `${((summary?.sources[k] ?? 0) / Math.max(1, everything)) * 100}%`, background: TONE_COLOR[k === 'user' ? 'neutral' : k === 'automation' ? 'brand' : 'warn'] }} />
+                <span key={k} data-chart-mark className="h-full" style={{ width: `${barWidth(summary?.sources[k] ?? 0, Math.max(1, everything))}%`, background: TONE_COLOR[k === 'user' ? 'neutral' : k === 'automation' ? 'brand' : 'warn'] }} />
               ))}
             </div>
             <div className="mt-2 flex flex-wrap gap-1.5">
@@ -113,7 +123,7 @@ export function AuditPage() {
                   tone={key === 'automation' ? 'brand' : key === 'permissions' ? 'warn' : 'neutral'}
                   title={t(key ? `audit.category.${key}` : 'audit.category.all')}
                   figure={count ?? '—'}
-                  share={key && count !== null ? (count / maxCategory) * 100 : null}
+                  share={key && count !== null ? shareOf(count, maxCategory) : null}
                   active={category === key}
                   wholeCard
                   onOpen={() => narrow(setCategory)(category === key ? '' : key)}
@@ -121,6 +131,12 @@ export function AuditPage() {
               )
             })}
           </BoardGrid>
+
+          {actionKeys.length > 1 && (
+            <div className="mb-3" data-testid="audit-actions">
+              <FilterChips label={t('audit.byAction')} allLabel={t('audit.category.all')} value={action ?? ''} onChange={(v) => narrow(setAction)(v || null)} options={actionKeys.map((k) => ({ key: k, label: k }))} testId="audit-action" />
+            </div>
+          )}
 
           <BoardGrid fill min="18rem" className="mb-3">
             {/* Who: the most active people, each a filter. */}
@@ -131,7 +147,7 @@ export function AuditPage() {
                     <li key={a.id}>
                       <button type="button" aria-pressed={actor === a.id} data-testid={`audit-actor-${i}`} onClick={() => narrow(setActor)(actor === a.id ? null : a.id)} title={a.name} className={cn('pressable flex w-full min-w-0 items-center gap-2 rounded-lg px-1.5 py-1 text-start', actor === a.id && 'bg-[color-mix(in_srgb,var(--brand)_10%,transparent)]')}>
                         <span className="min-w-0 flex-1 truncate text-[0.9375rem]">{a.name}</span>
-                        <span className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-[var(--color-chrome-fill)]" dir="ltr"><span data-chart-mark className="block h-full rounded-full bg-[var(--brand)]" style={{ width: `${(a.count / maxActor) * 100}%` }} /></span>
+                        <span className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-[var(--color-chrome-fill)]" dir="ltr"><span data-chart-mark className="block h-full rounded-full bg-[var(--brand)]" style={{ width: `${barWidth(a.count, maxActor)}%` }} /></span>
                         <b className="w-10 shrink-0 text-end text-[0.875rem] tabular-nums">{a.count}</b>
                       </button>
                     </li>
@@ -145,7 +161,7 @@ export function AuditPage() {
               <div className="flex h-20 items-end gap-0.5" dir="ltr" role="group" aria-label={t('common.date')}>
                 {buckets.map((b) => (
                   <button key={b.key} type="button" aria-pressed={bucket === b.key} data-testid={`audit-day-${b.key}`} title={`${b.key} · ${b.count}`} onClick={() => narrow(setBucket)(bucket === b.key ? null : b.key)} className="group flex h-full min-w-1 flex-1 items-end">
-                    <span data-chart-mark className="block w-full rounded-t-sm" style={{ height: `${Math.max(6, (b.count / maxBucket) * 100)}%`, background: bucket === b.key || !bucket ? 'var(--brand)' : 'color-mix(in srgb, var(--brand) 30%, transparent)' }} />
+                    <span data-chart-mark className="block w-full rounded-t-sm" style={{ height: `${barWidth(b.count, maxBucket, 6) || 6}%`, background: bucket === b.key || !bucket ? 'var(--brand)' : 'color-mix(in srgb, var(--brand) 30%, transparent)' }} />
                   </button>
                 ))}
               </div>

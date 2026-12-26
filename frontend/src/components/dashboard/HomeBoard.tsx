@@ -9,6 +9,7 @@ import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { NextAction } from '@/components/ui/NextAction'
 import { DecisionCard } from '@/components/ui/DecisionCard'
+import { useIsPhone } from '@/hooks/useIsPhone'
 import { Gate } from '@/components/access/Gate'
 import { sees } from '@/lib/permissions'
 import { MetricStrip, Skeleton, type MetricItem } from '@/components/ui'
@@ -39,7 +40,7 @@ const OWNER_OF: Record<string, string> = {
 }
 
 /** The analysis panels a phone shows one at a time; the lead-flow chart stays drawn on every screen. */
-const DECK = ['funnel', 'sources'] as const
+const DECK = ['funnel', 'sources', 'flow'] as const
 
 const IN_TILES: AttentionKey[] = ['hot', 'overdue_follow_ups', 'sla_breached']
 
@@ -87,7 +88,9 @@ export function managerWindow(days: number): 7 | 30 | 90 {
  * ranking read from the same payloads the rest of the product does, so nothing here is arithmetic
  * of its own except a change percentage taken from raw values.
  */
-export function HomeBoard({ data, campaigns, days, scoped = false }: {
+export function HomeBoard({ data, campaigns, days, scoped = false, listQuery = '' }: {
+  /** `date_from=…&project_id=…` of the page, appended to the lists the cards open. */
+  listQuery?: string
   data: DashboardData
   /** Null while loading or when this person cannot see reports. */
   campaigns?: CampaignQualityRow[] | null
@@ -137,21 +140,21 @@ export function HomeBoard({ data, campaigns, days, scoped = false }: {
                 desktop: every panel side by side, in the order they always had. */}
             <OptionChips label={t('home.analysis.title')} testId="analysis-deck" value={deck} onChange={(k) => setDeck(k as typeof deck)}
               options={DECK.map((key) => ({ key, label: t(`home.analysis.${key}`) }))} className="order-2 lg:hidden" />
-            <Panel className={cn(deckOn('funnel'), responds ? 'lg:col-span-7' : 'lg:col-span-12')} title={t('dashboard.funnelTitle')} testId="funnel-card" gate="dashboard.chart.funnel">
+            <Panel className={cn(deckOn('funnel'), responds ? 'lg:col-span-7' : 'lg:col-span-12')} title={t('dashboard.funnelTitle')} bareOnPhone testId="funnel-card" gate="dashboard.chart.funnel">
               {data.summary.total_leads === 0
                 ? <p className="py-6 text-center text-[var(--color-ink-muted)]">—</p>
                 : <DashboardFunnel funnel={data.funnel} byPlatform={data.charts.by_platform} spend={spend} />}
             </Panel>
-            {responds && <Panel className={cn(deckOn('funnel'), 'lg:col-span-5')} title={t('dashboard.responseTitle')} hint={managerFigures ? `${t('dashboard.responseHint')} · ${t('home.managerWindow', { days: window })}` : t('dashboard.responseHint')} testId="response-card" gate="dashboard.chart.response_time">
-              <ResponseGauge data={data} sla={managerFigures?.sla ?? null} />
+            {responds && <Panel className={cn(deckOn('funnel'), 'lg:col-span-5')} title={t('dashboard.responseTitle')} hint={t('dashboard.responseHint')} testId="response-card" gate="dashboard.chart.response_time">
+              <ResponseGauge data={data} sla={managerFigures?.sla ?? null} listQuery={listQuery} />
             </Panel>}
-            <Panel className="order-1 lg:order-none lg:col-span-7" title={t('commandCenter.recommended')} testId="work-queue" to="/work" toLabel={t('dashboard.openQueue')}>
+            <Panel className="order-1 lg:order-none lg:col-span-12 xl:col-span-7" title={t('commandCenter.recommended')} testId="work-queue" to="/work" toLabel={t('dashboard.openQueue')}>
               <WorkQueue command={command} loading={commandLoading} ops={ops} isManager={canReports} />
             </Panel>
-            <Panel className={cn(deckOn('sources'), 'lg:col-span-5')} title={t('home.performance')} testId="home-performance" gate="dashboard.chart.platforms">
+            <Panel className={cn(deckOn('sources'), 'lg:col-span-12 xl:col-span-5')} title={t('home.performance')} bareOnPhone testId="home-performance" gate="dashboard.chart.platforms">
               <Sources data={data} campaigns={campaigns ?? null} />
             </Panel>
-            <FlowAndPeople data={data} command={command} flowClass="order-3 lg:order-none" />
+            <FlowAndPeople data={data} command={command} flowClass={deckOn('flow')} />
           </div>
         </>
       )}
@@ -161,8 +164,10 @@ export function HomeBoard({ data, campaigns, days, scoped = false }: {
 
 /* ---------------------------------------------------------------- shell */
 
-export function Panel({ title, hint, to, toLabel, testId, gate, className, action, children }: {
+export function Panel({ title, hint, to, toLabel, testId, gate, className, action, bareOnPhone, children }: {
   title: string
+  /** On a phone the title is read aloud only: the chip above the panel already names it. Only for a panel with no corner control. */
+  bareOnPhone?: boolean
   hint?: string
   /** A control for the panel's corner, beside the link out (a table view toggle, for instance). */
   action?: React.ReactNode
@@ -174,8 +179,8 @@ export function Panel({ title, hint, to, toLabel, testId, gate, className, actio
   children: React.ReactNode
 }) {
   const body = (
-    <section className={cn('min-w-0 rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)]', className)} data-testid={testId}>
-      <div className="mb-3 flex min-w-0 items-center justify-between gap-2">
+    <section className={cn('min-w-0 rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)] sm:p-4', className)} data-testid={testId}>
+      <div className={cn('mb-2 flex min-w-0 items-center justify-between gap-2 sm:mb-3', bareOnPhone && !action && !to && 'max-sm:sr-only')}>
         <h2 className="t-card-title flex min-w-0 items-center gap-1" title={title}>
           <span className="truncate" title={title}>{title}</span>
           {hint && <Hint text={hint} />}
@@ -364,7 +369,7 @@ const BUCKET_COLOR: Record<string, string> = {
  * How fast people were reached: a gauge for the share reached inside the promise, the four speed
  * bands as one proportional bar, the median, and the leads nobody has reached yet as a link.
  */
-export function ResponseGauge({ data, sla }: { data: DashboardData; sla: NonNullable<Awaited<ReturnType<typeof fetchManager>>>['sla'] | null }) {
+export function ResponseGauge({ data, sla, listQuery = '' }: { data: DashboardData; sla: NonNullable<Awaited<ReturnType<typeof fetchManager>>>['sla'] | null; /** The page's period, project and owner, so the number and the list it opens cover the same leads. */ listQuery?: string }) {
   const { t, i18n } = useTranslation()
   const r = data.response_time
   const within = r.buckets.filter((b) => b.key !== 'over_30').reduce((sum, b) => sum + b.count, 0)
@@ -391,9 +396,9 @@ export function ResponseGauge({ data, sla }: { data: DashboardData; sla: NonNull
             <dt className="t-caption truncate" title={medianTitle}>{t('response.median')}</dt>
             <dd className="truncate text-[1.0625rem] font-bold tabular-nums" dir="ltr" data-testid="response-median" title={medianTitle}>{median}</dd>
           </div>
-          <Link to="/leads?awaiting_contact=1" data-testid="sla-breached" className="pressable min-w-0 rounded-xl bg-[color-mix(in_srgb,var(--color-danger)_9%,transparent)] px-2 py-1.5">
+          <Link to={`/leads?contact=unattempted${listQuery ? `&${listQuery}` : ''}`} data-testid="sla-breached" className="pressable min-w-0 rounded-xl bg-[color-mix(in_srgb,var(--color-danger)_9%,transparent)] px-2 py-1.5">
             <dt className="t-caption truncate" title={t('dashboard.awaitingContact')}>{t('dashboard.awaitingContact')}</dt>
-            <dd className="truncate text-[1.0625rem] font-bold tabular-nums text-[var(--color-danger)]" dir="ltr">{formatNumber(sla ? sla.breached_first_contact : r.uncontacted, i18n.language)}</dd>
+            <dd className="truncate text-[1.0625rem] font-bold tabular-nums text-[var(--color-danger)]" dir="ltr">{formatNumber(r.uncontacted, i18n.language)}</dd>
           </Link>
         </dl>
       </div>
@@ -466,7 +471,7 @@ export function WorkQueue({ command, loading, ops, isManager }: { command?: Comm
   return (
     <div className="space-y-3">
       {waiting.length > 0 && (
-        <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3" data-testid="attention-list">
+        <ul className="grid gap-1.5 sm:grid-cols-2 sm:gap-2 xl:grid-cols-3" data-testid="attention-list">
           {waiting.map(({ key, label, count, to, critical, testId, impact }) => (
             <li key={key} className="min-w-0">
               <DecisionCard
@@ -594,6 +599,9 @@ function FlowAndPeople({ data, command, flowClass }: { data: DashboardData; comm
   const { t } = useTranslation()
   const [series, setSeries] = useState<FlowSeries>('leads')
   const [showTable, setShowTable] = useState(false)
+  // The chart stays drawn on a phone, only shorter, so the page is not a screen taller for it.
+  const phone = useIsPhone()
+  const flowHeight = phone ? 140 : 210
   const appointments = command?.appointments_today ?? []
   const workload = command?.workload ?? []
   const hasPeople = appointments.length > 0 || workload.length > 0
@@ -602,8 +610,8 @@ function FlowAndPeople({ data, command, flowClass }: { data: DashboardData; comm
   return (
     <>
       <Panel
-        className={cn(flowClass, hasPeople ? 'lg:col-span-8' : 'lg:col-span-12')} title={t('charts.leadFlow.title')} testId="lead-flow"
-        action={!empty && (
+        className={cn(flowClass, hasPeople ? 'lg:col-span-8' : 'lg:col-span-12')} title={t('charts.leadFlow.title')} testId="lead-flow" bareOnPhone={phone}
+        action={!empty && !phone && (
           // Colour never carries the series alone: every figure behind the bars is one press away.
           <button type="button" onClick={() => setShowTable((previous) => !previous)} aria-pressed={showTable}
             aria-label={t(showTable ? 'charts.showChart' : 'charts.showTable')} title={t(showTable ? 'charts.showChart' : 'charts.showTable')}
@@ -612,16 +620,26 @@ function FlowAndPeople({ data, command, flowClass }: { data: DashboardData; comm
           </button>
         )}
       >
-        {!showTable && (
-          <OptionChips label={t('charts.leadFlow.title')} testId="series" value={series} onChange={(k) => setSeries(k as FlowSeries)}
-            options={FLOW_SERIES.map((key) => ({ key, label: t(`charts.leadFlow.${key}`) }))} className="mb-2" />
-        )}
+        {/* On a phone the panel has no title row: the series chips lead, and the table toggle sits at their end. */}
+        <div className="flex min-w-0 items-center gap-2">
+          {!showTable && (
+            <OptionChips label={t('charts.leadFlow.title')} testId="series" value={series} onChange={(k) => setSeries(k as FlowSeries)}
+              options={FLOW_SERIES.map((key) => ({ key, label: t(`charts.leadFlow.${key}`) }))} className="mb-1 min-w-0 flex-1 sm:mb-2" />
+          )}
+          {phone && !empty && (
+            <button type="button" onClick={() => setShowTable((previous) => !previous)} aria-pressed={showTable}
+              aria-label={t(showTable ? 'charts.showChart' : 'charts.showTable')} title={t(showTable ? 'charts.showChart' : 'charts.showTable')}
+              data-testid="lead-flow-table-toggle" className="chrome-circle mb-1 !size-9 ms-auto">
+              {showTable ? <BarChart3 className="size-4" aria-hidden /> : <Table2 className="size-4" aria-hidden />}
+            </button>
+          )}
+        </div>
         {empty ? <p className="py-10 text-center text-[var(--color-ink-muted)]">—</p> : showTable ? (
-          <ChartDataTable height={210} table={{
+          <ChartDataTable height={flowHeight} table={{
             head: [t('charts.leadFlow.day'), t('charts.leadFlow.leads'), t('charts.leadFlow.qualified'), t('charts.leadFlow.won')],
             rows: (data.timeline ?? []).map((point) => [point.date, point.leads, point.qualified, point.won]),
           }} />
-        ) : <LeadFlowChart points={data.timeline ?? []} series={series} height={210} />}
+        ) : <LeadFlowChart points={data.timeline ?? []} series={series} height={flowHeight} />}
       </Panel>
 
       {hasPeople && (

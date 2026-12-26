@@ -47,21 +47,21 @@ export function FunnelBoard({ stages, sources, activeSource = '', onSourceChange
   const empty = !isNum(top) || top <= 0
 
   return (
-    <section className={cn('min-w-0 space-y-3', className)} data-testid={testId}>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <div className="flex min-w-0 items-center gap-2 rounded-xl bg-[var(--brand-soft)] px-3 py-2" data-testid="funnel-overall">
+    <section className={cn('min-w-0 space-y-2 sm:space-y-3', className)} data-testid={testId}>
+      <div className="grid grid-cols-2 gap-2">
+        <div className="flex min-w-0 items-center gap-2 rounded-xl bg-[var(--brand-soft)] px-3 py-1.5 sm:py-2" data-testid="funnel-overall">
           <Gauge className="size-4 shrink-0 text-[var(--brand-text)]" aria-hidden />
-          <span className="t-caption min-w-0 truncate" title={t('boards.overall')}>{t('boards.overall')}</span>
+          <span className="t-caption min-w-0 truncate max-sm:hidden" title={t('boards.overall')}>{t('boards.overall')}</span>
           <Hint text={t('boards.overallHint')} />
           <span className="ms-auto text-[1.25rem] font-bold tabular-nums" dir="ltr">{rate === null ? '—' : `${rate < 10 ? rate.toFixed(1) : Math.round(rate)}%`}</span>
         </div>
-        <div className="flex min-w-0 items-center gap-2 rounded-xl bg-[color-mix(in_srgb,var(--color-danger)_9%,transparent)] px-3 py-2" data-testid="funnel-leak">
+        <div className="flex min-w-0 items-center gap-2 rounded-xl bg-[color-mix(in_srgb,var(--color-danger)_9%,transparent)] px-3 py-1.5 sm:py-2" data-testid="funnel-leak" title={leak ? `${stages[leak.index - 1].label} ← ${stages[leak.index].label}` : undefined}>
           <Filter className="size-4 shrink-0 text-[var(--color-danger)]" aria-hidden />
-          <span className="t-caption min-w-0 truncate" title={t('boards.leak')}>{t('boards.leak')}</span>
+          <span className="t-caption min-w-0 truncate max-sm:hidden" title={t('boards.leak')}>{t('boards.leak')}</span>
           <Hint text={t('boards.leakHint')} />
           {leak ? (
             <span className="ms-auto flex min-w-0 items-center gap-1.5">
-              <span className="min-w-0 truncate text-[0.875rem] font-semibold" title={`${stages[leak.index - 1].label} ← ${stages[leak.index].label}`}>{stages[leak.index - 1].label} ← {stages[leak.index].label}</span>
+              <span className="min-w-0 truncate text-[0.875rem] font-semibold max-sm:hidden" title={`${stages[leak.index - 1].label} ← ${stages[leak.index].label}`}>{stages[leak.index - 1].label} ← {stages[leak.index].label}</span>
               <span className="shrink-0 text-[1.0625rem] font-bold tabular-nums text-[var(--color-danger)]" dir="ltr">{Math.round(leak.lostPct)}%</span>
             </span>
           ) : <span className="ms-auto font-bold" dir="ltr">—</span>}
@@ -84,7 +84,7 @@ export function FunnelBoard({ stages, sources, activeSource = '', onSourceChange
       {empty ? (
         <p className="py-6 text-center text-[var(--color-ink-muted)]" data-testid="funnel-empty">—</p>
       ) : (
-        <ol className="space-y-1.5">
+        <ol className="space-y-0.5 sm:space-y-1.5">
           {stages.map((stage, i) => {
             const width = isNum(stage.count) ? Math.max(2, Math.min(100, (stage.count / (top as number)) * 100)) : 0
             const selected = open === stage.key
@@ -94,7 +94,7 @@ export function FunnelBoard({ stages, sources, activeSource = '', onSourceChange
             return (
               <li key={stage.key} data-testid={`funnel-stage-${stage.key}`} data-count={isNum(stage.count) ? stage.count : undefined}>
                 <button type="button" aria-pressed={selected} onClick={() => setOpen(selected ? null : stage.key)}
-                  className={cn('pressable grid w-full min-w-0 grid-cols-[minmax(0,7rem)_minmax(0,1fr)_auto] items-center gap-2 rounded-lg px-1.5 py-1 text-start sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto_auto]', selected && 'bg-[var(--color-surface-muted)]')}>
+                  className={cn('pressable grid w-full min-w-0 grid-cols-[minmax(0,7rem)_minmax(0,1fr)_auto] items-center gap-2 rounded-lg px-1.5 py-0.5 text-start sm:py-1 sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto_auto]', selected && 'bg-[var(--color-surface-muted)]')}>
                   <span className="truncate text-[0.9375rem] font-medium" title={stage.label}>{stage.label}</span>
                   <span className="h-3 min-w-0 overflow-hidden rounded-full bg-[var(--color-chrome-fill)]" aria-hidden>
                     <span className={cn('block h-full rounded-full', isLeak && 'opacity-70')} style={{ width: `${width}%`, background: isLeak ? 'var(--color-danger)' : 'var(--brand)' }} />

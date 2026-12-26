@@ -12,6 +12,7 @@ import { PartnerStatementDrawer } from '@/components/partners/PartnerStatementDr
 import { fetchPartners, PARTNER_TYPES, type Partner, type PartnerType } from '@/features/partners'
 import { formatLastSeen, formatMoneyCompact, formatNumber } from '@/lib/format'
 import { can, useAuth } from '@/stores/auth'
+import { percentOf } from '@/components/boards/boardMath'
 
 /**
  * Partners: the people outside the team who bring customers — brokers, influencers, affiliates,
@@ -74,7 +75,7 @@ export function PartnersPage() {
                   color: ramp[index % ramp.length],
                   values: {
                     clicks: p.stats.clicks, leads: p.stats.leads, won: p.stats.won,
-                    rate: p.stats.leads > 0 ? Math.round((p.stats.won / p.stats.leads) * 100) : null,
+                    rate: percentOf(p.stats.won, p.stats.leads),
                     ...(seesRevenue ? { revenue: p.stats.revenue } : {}),
                   },
                 }))}
@@ -92,7 +93,7 @@ export function PartnersPage() {
         <BoardGrid as="ul" min="19rem" testId="partner-list" className="list-none p-0">
           {partners.map((partner) => {
             const s = partner.stats
-            const rate = s.leads > 0 ? Math.round((s.won / s.leads) * 100) : null
+            const rate = percentOf(s.won, s.leads)
             const hasMoney = seesRevenue
             const tone = !partner.is_active ? 'neutral' : s.leads === 0 ? 'warn' : rate !== null && rate >= 10 ? 'good' : 'neutral'
 

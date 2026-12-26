@@ -11,12 +11,16 @@ export interface BriefingProposal {
   sensitive: boolean
 }
 
+/** The source, campaign or ad holding most of a finding's count; `list` opens exactly those leads. */
+export interface RiskScope { kind: 'source' | 'campaign' | 'ad'; ref: string; label: string; count: number; list: string }
+
 export interface RiskFinding {
   metric: string
   count: number
   share_of_open: number | null
   why: string
   evidence: { id: string; name: string; project: { id: string; name: string } | null; temperature: string | null; days_idle: number }[]
+  scopes?: RiskScope[]
   proposal: BriefingProposal
 }
 
@@ -25,7 +29,7 @@ export interface BriefingAi {
   reason?: string | null
   model?: string | null
   explanation?: string
-  sources?: { rule: string; count: number | null; list: string | null }[]
+  sources?: { rule: string; count: number | null; list: string | null; scope?: string; scope_label?: string }[]
   confidence?: 'high' | 'medium' | 'low'
   reordered?: boolean
 }
@@ -66,7 +70,12 @@ export const useConversion = () => useQuery({ queryKey: ['briefing', 'conversion
 export const useTodayPriorities = () => useQuery({ queryKey: ['briefing', 'today'], queryFn: async () => (await apiGet<{ briefing: TodayPriorities }>('/agents/briefings/today')).briefing })
 
 /** File the finding as a recommended action; nothing is carried out by filing it. */
-export const fileProposal = (finding: RiskFinding) => apiPost('/recommended-actions', { ...finding.proposal, reason: finding.why })
+export const fileProposal = (finding: RiskFinding, scope?: RiskScope | null) => apiPost('/recommended-actions', {
+  ...finding.proposal,
+  reason: finding.why,
+  // Filed on one source, campaign or ad, the action is measured there and nowhere else.
+  ...(scope ? { scope_kind: scope.kind, scope_ref: scope.ref } : {}),
+})
 
 export interface Journey {
   agent: 'journey'

@@ -23,4 +23,12 @@ describe('ResponseGauge reads the whole inbox, not only who was reached', () => 
     renderWithProviders(<ResponseGauge data={data(90, 10, 80, 120)} sla={null} />)
     expect(screen.getByTestId('response-median').textContent).not.toBe('—')
   })
+  it('shows the period count at once and opens the list for the same period, not a number that changes after the manager loads', () => {
+    const sla = { breached_first_contact: 999, compliance: { percent: 50 } } as unknown as Parameters<typeof ResponseGauge>[0]['sla']
+    renderWithProviders(<ResponseGauge data={data(40, 20, 30, 60)} sla={sla} listQuery="date_from=2026-11-26" />)
+    const link = screen.getByTestId('sla-breached')
+    expect(link.textContent).toMatch(/20/)
+    expect(link.textContent).not.toMatch(/999/)
+    expect(link.getAttribute('href')).toBe('/leads?contact=unattempted&date_from=2026-11-26')
+  })
 })

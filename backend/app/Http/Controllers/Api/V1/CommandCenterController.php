@@ -3,19 +3,18 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Analytics\ManagerCenter;
+use App\Domain\Home\AttentionImpact;
 use App\Domain\Leads\LeadCounters;
 use App\Domain\Leads\LeadIntelligence;
 use App\Domain\Leads\NextBestAction;
 use App\Domain\Leads\PipelineOverview;
 use App\Domain\Sla\SlaMonitor;
-use App\Enums\MessageStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\AutomationActionLog;
 use App\Models\AutomationRule;
 use App\Models\AutomationRun;
 use App\Models\Lead;
-use App\Models\LeadMessage;
 use App\Models\User;
 use App\Support\ApiResponse;
 use App\Support\WorkspaceDay;
@@ -50,7 +49,7 @@ class CommandCenterController extends Controller
         // The same named rules the Leads list filters apply: see LeadCounters.
         $tally = (object) LeadCounters::tally(
             Lead::query()->visibleTo($user),
-            ['open', 'awaiting_contact', 'overdue', 'hot', 'priority', 'unassigned', 'stalled', 'wrong_fit', 'attention', 'attention_all'],
+            ['open', 'awaiting_contact', 'overdue', 'hot', 'priority', 'unassigned', 'stalled', 'wrong_fit', 'message_failed', 'attention', 'attention_all'],
             LeadCounters::timezoneFor($user),
             $target,
         );
@@ -71,9 +70,6 @@ class CommandCenterController extends Controller
         $automationFailures = $mine(AutomationRun::query())
             ->where('outcome', 'failed')->where('created_at', '>=', $since)->count();
 
-        $messageFailures = $mine(LeadMessage::query())
-            ->where('status', MessageStatus::Failed->value)->where('created_at', '>=', $since)->count();
-
         // Recommendations still waiting for somebody to say yes or no (the last week, as above).
         $decisions = $mine(AutomationActionLog::query())
             ->where('result', AutomationActionLog::NEEDS_HUMAN)->where('mode', AutomationRule::MODE_RECOMMEND)
@@ -90,8 +86,13 @@ class CommandCenterController extends Controller
             ['key' => 'unassigned', 'severity' => 'warning', 'count' => $user->seesAllLeads() ? $tally->unassigned : 0, 'href' => '/leads?view=unassigned'],
             ['key' => 'automation_decisions', 'severity' => 'warning', 'count' => $user->seesAllLeads() ? $decisions : 0, 'href' => '/automation'],
             ['key' => 'automation_failures', 'severity' => 'warning', 'count' => $user->seesAllLeads() ? $automationFailures : 0, 'href' => '/automation'],
-            ['key' => 'message_failures', 'severity' => 'warning', 'count' => $user->seesAllLeads() ? $messageFailures : 0, 'href' => '/leads'],
+            ['key' => 'message_failures', 'severity' => 'warning', 'count' => $user->seesAllLeads() ? $tally->message_failed : 0, 'href' => '/leads?view=message_failed'],
         ])->filter(fn (array $row) => $row['count'] > 0)->values();
+
+        // The day's movement per row, for people who see the whole workspace (a rep's slice has no workspace baseline).
+        if ($user->seesAllLeads()) {
+            $attention = app(AttentionImpact::class)->attach($attention);
+        }
 
         return ApiResponse::success([
             'open_leads' => $tally->open,

@@ -72,6 +72,7 @@ final class CreativePerformance
 
             return [
                 'id' => $ad->uuid,
+                'external_id' => $ad->external_id,
                 'name' => $ad->name,
                 'status' => $ad->status,
                 'platform' => $ad->campaign?->platform,

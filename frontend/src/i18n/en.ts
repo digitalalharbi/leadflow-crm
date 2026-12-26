@@ -1609,7 +1609,7 @@ export default {
       unassigned: 'Leads with no owner',
       automation_decisions: 'Automation suggestions awaiting your decision',
       automation_failures: 'Automation failures (7 days)',
-      message_failures: 'Messages that failed to send (7 days)',
+      message_failures: 'Customers whose messages failed (7 days)',
     },
   },
   analyticsBoard: {
@@ -1618,6 +1618,12 @@ export default {
   },
   home: {
     analysis: { title: 'Analysis', funnel: 'Funnel', sources: 'Sources', flow: 'Flow' },
+    marketing: {
+      open: 'Open its leads',
+      owner: 'Marketing manager',
+      what: { weak_quality: 'qualified of {{leads}} leads', slow_contact: 'contacted of {{leads}} leads', costly: 'per lead of {{leads}} leads' },
+      why: { weak_quality: 'Weakest campaign at bringing qualified people; review targeting and the form', slow_contact: 'Its leads are left uncalled; see who follows it up', costly: 'Costs the most per lead; decide to pause or adjust' },
+    },
     decide: {
       open: 'Open',
       owner: { manager: 'Sales manager', rep: 'Assigned rep', you: 'You' },
@@ -1629,7 +1635,7 @@ export default {
         unassigned: 'Nobody owns them, so nobody answers',
         automation_decisions: 'Automation stopped at your decision and cannot continue without it',
         automation_failures: 'Automation steps failed and the customer received nothing',
-        message_failures: 'Messages did not reach the customer; retry or call',
+        message_failures: 'Their messages did not reach them; retry or call',
         needs_human: 'Automation handed them to a person and they are waiting for a reply',
         visits_today: 'Today\'s visits need confirming and preparing',
         reservations_pending: 'Reservations waiting for a decision',
@@ -2566,6 +2572,7 @@ export default {
     },
   },
   capacity: {
+    propose: 'Propose clearing the stalled ({{count}})', proposeReason: '{{count}} stalled leads across the team: follow them up and measure the effect on the stalled count.',
     title: 'Team load', unassigned: '{{count}} unassigned', heavy: 'Carrying more than the team', fine: 'Normal load', share: '{{n}}% of the team’s leads',
     stalled: 'Their stalled leads', overdue: 'Their overdue follow-ups', stalledShort: 'Stalled', overdueShort: 'Late',
   },
@@ -3122,6 +3129,7 @@ export default {
     },
   },
 
+  journeySummary: { title: 'Where this customer stands', age: 'Age in days', sinceContact: 'Since last contact', out: 'Our messages', in: 'Their replies', noOwner: 'No owner yet.', rulesOnly: 'Numbers from the lead record, no AI model.' },
   briefings: {
     conversion: 'Where we lose leads', conversionClear: 'No leads yet.', biggestLeak: 'Biggest leak',
     step: { attempted: 'Contact attempted', reached: 'Reached', cohort_qualified: 'Qualified', cohort_visit: 'Visit', cohort_won: 'Won' },

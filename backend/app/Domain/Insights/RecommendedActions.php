@@ -4,6 +4,7 @@ namespace App\Domain\Insights;
 
 use App\Domain\Access\Permissions;
 use App\Domain\Leads\LeadCounters;
+use App\Domain\Tracking\PlatformCapabilities;
 use App\Enums\Role;
 use App\Models\Lead;
 use App\Models\Project;
@@ -151,7 +152,10 @@ final class RecommendedActions
 
         return LeadCounters::tally(Lead::query()
             ->when($projectId, fn ($q) => $q->where('leads.project_id', $projectId))
-            ->when($column && $scopeRef !== null, fn ($q) => $q->where($column, $scopeRef)), [$metric])[$metric];
+            ->when($column && $scopeRef !== null, fn ($q) => $scopeKind === 'source'
+                // A source is a platform family: snap and snapchat are one source, so every spelling of it is counted.
+                ? $q->whereIn($column, PlatformCapabilities::valuesOf(PlatformCapabilities::sourceOf($scopeRef) ?? $scopeRef) ?: [$scopeRef])
+                : $q->where($column, $scopeRef)), [$metric])[$metric];
     }
 
     private function require(RecommendedAction $a, string $status): void

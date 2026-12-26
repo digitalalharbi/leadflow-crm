@@ -28,7 +28,7 @@ class CampaignAdviceTest extends TestCase
         $this->asTenant($t['tenant'], function () use ($c, $n, $status, $daysAgo, $ad) {
             foreach (range(1, $n) as $i) {
                 $lead = Lead::create(['full_name' => 'عميل', 'phone_normalized' => '+9665516'.self::uniqueDigits(5), 'status' => $status, 'platform' => $c->platform]);
-                DB::table('leads')->where('id', $lead->id)->update(['campaign_ref_id' => $c->id, 'ad_ref_id' => $ad?->id, 'created_at' => now()->subDays($daysAgo)]);
+                DB::table('leads')->where('id', $lead->id)->update(['campaign_ref_id' => $c->id, 'campaign_id' => $c->external_id, 'ad_ref_id' => $ad?->id, 'ad_id' => $ad?->external_id, 'created_at' => now()->subDays($daysAgo)]);
             }
         });
     }
@@ -80,25 +80,63 @@ class CampaignAdviceTest extends TestCase
         $this->assertEquals(8.3, $rows[0]['what']['rate']);
         $this->assertNull($rows[0]['recommended']);
 
-        // A person proposes it through the contract; it waits, with who proposed it.
+        // Every row says what the server measures it on: the lead column the shared contract counts.
+        $this->assertSame(['kind' => 'campaign', 'ref' => 'n1'], $rows[0]['scope']);
+        $this->assertSame(['kind' => 'source', 'ref' => 'snapchat'], $all->firstWhere('level', 'source')['scope']);
+        $this->assertSame(['kind' => 'ad', 'ref' => 'na1'], $all->firstWhere('level', 'ad')['scope']);
+        $this->assertArrayNotHasKey('impact', $rows[0]);
+
+        // Three of the campaign's leads are flagged wrong fit; another workspace has leads flagged on the very same campaign reference.
+        $this->asTenant($t['tenant'], fn () => Lead::query()->where('campaign_id', 'n1')->limit(3)->get()->each(fn ($l) => $l->forceFill(['wrong_fit' => true])->save()));
+        $this->asTenant($other['tenant'], function () {
+            foreach (range(1, 4) as $i) {
+                $l = Lead::create(['full_name' => 'غريب', 'phone_normalized' => '+9665517'.self::uniqueDigits(5), 'status' => 'new', 'platform' => 'snapchat']);
+                DB::table('leads')->where('id', $l->id)->update(['campaign_id' => 'n1', 'ad_id' => 'na1', 'wrong_fit' => true]);
+            }
+        });
+
+        // A person proposes it through the contract, with the scope the row named; it waits, with who proposed it.
         $id = $this->actingAs($t['admin'])->postJson('/api/v1/recommended-actions', [
             'signal_kind' => 'recommendation', 'signal_ref' => $noisy->uuid, 'reason' => 'نسبة التأهيل أقل من نصف المتوسط', 'action' => 'pause_campaign', 'metric' => 'wrong_fit',
+            'scope_kind' => $rows[0]['scope']['kind'], 'scope_ref' => $rows[0]['scope']['ref'],
         ])->assertCreated()->json('data.action.id');
         $this->assertSame('waiting', $campaignOnly()[0]['state']);
         $this->assertSame('proposed', $campaignOnly()[0]['recommended']['status']);
 
-        $this->actingAs($t['admin'])->postJson("/api/v1/recommended-actions/{$id}/approve")->assertOk();
+        // Approval counts the campaign's own leads, three, and none of the other workspace's four.
+        $this->actingAs($t['admin'])->postJson("/api/v1/recommended-actions/{$id}/approve")->assertOk()->assertJsonPath('data.action.baseline', 3);
         $this->actingAs($t['admin'])->postJson("/api/v1/recommended-actions/{$id}/execute")->assertOk();
-        $this->asTenant($t['tenant'], fn () => RecommendedAction::query()->where('uuid', $id)->update(['executed_at' => now()->subHours(2)]));
-        $this->leads($t, $noisy, 2, 'qualified', 0);
 
-        // Done, and measured against its own history: twelve before at 8.3% qualified, none of them lost to the other workspace.
+        // Two of the three were dealt with; measuring counts the same scope again, and reads it as an improvement.
+        $this->asTenant($t['tenant'], fn () => Lead::query()->where('campaign_id', 'n1')->where('wrong_fit', true)->limit(2)->get()->each(fn ($l) => $l->forceFill(['wrong_fit' => false])->save()));
+        $this->actingAs($t['admin'])->postJson("/api/v1/recommended-actions/{$id}/measure")->assertOk()
+            ->assertJsonPath('data.measure.baseline', 3)->assertJsonPath('data.measure.after', 1)->assertJsonPath('data.measure.improved', true);
+
         $done = $campaignOnly()[0];
         $this->assertSame('done', $done['state']);
-        $this->assertSame(12, $done['impact']['before']['leads']);
-        $this->assertEquals(8.3, $done['impact']['before']['rate']);
-        $this->assertSame(2, $done['impact']['after']['leads']);
-        $this->assertEquals(100.0, $done['impact']['after']['rate']);
+        $this->assertSame(3, $done['recommended']['baseline']);
+        $this->assertSame(1, $done['recommended']['after']);
+    }
+
+    public function test_a_source_action_counts_every_spelling_of_the_source_and_nothing_of_another_workspace(): void
+    {
+        $t = $this->provisionTenant('Source Scope Co');
+        $other = $this->provisionTenant('Else Source Co');
+
+        foreach ([[$t, 'snap', 2], [$t, 'snapchat', 1], [$t, 'tiktok', 5], [$other, 'snapchat', 6]] as [$tenant, $platform, $n]) {
+            $this->asTenant($tenant['tenant'], function () use ($platform, $n) {
+                foreach (range(1, $n) as $i) {
+                    $l = Lead::create(['full_name' => 'عميل', 'phone_normalized' => '+9665518'.self::uniqueDigits(5), 'status' => 'new', 'platform' => $platform]);
+                    DB::table('leads')->where('id', $l->id)->update(['wrong_fit' => true]);
+                }
+            });
+        }
+
+        $id = $this->actingAs($t['admin'])->postJson('/api/v1/recommended-actions', [
+            'signal_kind' => 'recommendation', 'signal_ref' => 'snapchat', 'reason' => 'r', 'action' => 'review_source', 'metric' => 'wrong_fit', 'scope_kind' => 'source', 'scope_ref' => 'snapchat',
+        ])->assertCreated()->json('data.action.id');
+
+        $this->actingAs($t['admin'])->postJson("/api/v1/recommended-actions/{$id}/approve")->assertOk()->assertJsonPath('data.action.baseline', 3);
     }
 
     public function test_a_campaign_without_enough_leads_is_never_advised(): void

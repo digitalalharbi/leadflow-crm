@@ -50,4 +50,13 @@ describe('ChannelFacts', () => {
     expect(lagLabel(180, t)).toBe('ifacts.hours:3')
     expect(lagLabel(3000, t)).toBe('ifacts.days:2')
   })
+  it('opens the list behind a number by the same channel, kind and period the server counted', async () => {
+    renderWithProviders(<ChannelFacts channel={channel} />)
+
+    await waitFor(() => expect(screen.getByTestId('facts-received')).toHaveTextContent('12'))
+    expect(screen.getByTestId('facts-received')).toHaveAttribute('href', '/leads?source_channel=meta&source_kind=received&source_days=30')
+    expect(screen.getByTestId('facts-duplicates')).toHaveAttribute('href', '/leads?source_channel=meta&source_kind=duplicates&source_days=30')
+    // A number with no list behind it is not a link.
+    expect(screen.getByTestId('facts-failed')).not.toHaveAttribute('href')
+  })
 })

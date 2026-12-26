@@ -100,4 +100,20 @@ class ReportShareWhatsappProposalTest extends TestCase
         $this->actingAs($b['admin'])->getJson("/api/v1/report-shares/{$this->share}/whatsapp")->assertNotFound();
         $this->assertSame(0, $this->sent());
     }
+
+    public function test_an_expired_or_paused_link_cannot_be_proposed_and_an_approval_after_that_sends_nothing(): void
+    {
+        $expiring = $this->actingAs($this->t['admin'])->postJson('/api/v1/report-shares', ['name' => 'تقرير مؤقت', 'template' => 'executive', 'expires_at' => now()->addDay()->toIso8601String()])->assertCreated()->json('data.share.id');
+        $id = $this->actingAs($this->t['admin'])->postJson("/api/v1/report-shares/{$expiring}/whatsapp", ['lead' => $this->lead->uuid])->assertCreated()->json('data.proposal.id');
+
+        $this->travel(2)->days();
+        $this->actingAs($this->t['admin'])->postJson("/api/v1/report-shares/{$expiring}/whatsapp", ['lead' => $this->lead->uuid])->assertStatus(422);
+        $this->actingAs($this->t['admin'])->postJson("/api/v1/automation/history/{$id}/approve")->assertOk()->assertJsonPath('data.result', 'failed');
+        $this->assertSame(0, $this->sent(), 'an expired link is never sent');
+
+        $this->travelBack();
+        $this->actingAs($this->t['admin'])->postJson("/api/v1/report-shares/{$this->share}/pause")->assertOk();
+        $this->actingAs($this->t['admin'])->postJson("/api/v1/report-shares/{$this->share}/whatsapp", ['lead' => $this->lead->uuid])->assertStatus(422);
+        $this->assertSame(0, $this->sent());
+    }
 }

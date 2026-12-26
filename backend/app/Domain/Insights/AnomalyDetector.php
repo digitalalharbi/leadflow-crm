@@ -348,7 +348,7 @@ class AnomalyDetector
             // At least two leads a day on average before, and not one since: a quiet day alone is not a stop.
             if ($perDay >= 2 && (int) ($recent[$platform] ?? 0) === 0) {
                 $out[] = $this->finding('source_silent', (string) $platform, 0, round($perDay, 1), $perDay * $quiet >= 10 ? 'critical' : 'warning', [
-                    'n' => (int) $n, 'days' => $quiet, 'filter' => ['platform' => (string) $platform],
+                    'n' => (int) $n, 'days' => $quiet, 'filter' => ['platform' => (string) $platform, 'date_from' => $recentFrom->toDateString(), 'date_to' => $yesterday->toDateString()],
                 ]);
             }
         }
@@ -365,20 +365,17 @@ class AnomalyDetector
     private function stalledOpportunities(CarbonImmutable $today, AnomalySettings $cfg, ?int $projectId): array
     {
         $days = (int) $cfg->value('stalled_opportunities');
-        $edge = $today->subDays($days)->startOfDay();
+        $edge = $today->subDays($days)->toDateString();
+        $stages = ['qualified', 'appointment', 'negotiation'];
+        $mine = fn () => Lead::query()->reorder()->whereIn('status', $stages)->when($projectId, fn ($q) => $q->where('leads.project_id', $projectId));
 
-        $base = Lead::query()->reorder()->whereIn('status', ['qualified', 'appointment', 'negotiation'])
-            ->when($projectId, fn ($q) => $q->where('leads.project_id', $projectId))
-            ->whereRaw('coalesce(last_contact_at, stage_entered_at, leads.created_at) < ?', [$edge]);
-        $count = (int) (clone $base)->count();
+        $count = (int) FindingLists::idleBefore($mine(), $edge)->count();
 
         if ($count < 3) {
             return [];
         }
 
-        $open = (int) Lead::query()->reorder()->whereIn('status', ['qualified', 'appointment', 'negotiation'])->when($projectId, fn ($q) => $q->where('leads.project_id', $projectId))->count();
-
-        return [$this->finding('stalled_opportunities', '', (float) $count, 0, $count >= 10 ? 'critical' : 'warning', ['n' => $open, 'days' => $days, 'filter' => ['status' => ['qualified', 'appointment', 'negotiation']]])];
+        return [$this->finding('stalled_opportunities', '', (float) $count, 0, $count >= 10 ? 'critical' : 'warning', ['n' => (int) $mine()->count(), 'days' => $days, 'filter' => ['status' => $stages, 'idle_before' => $edge]])];
     }
 
     /**
@@ -389,24 +386,29 @@ class AnomalyDetector
      */
     private function outcomeUnlogged(CarbonImmutable $today, AnomalySettings $cfg, ?int $projectId): array
     {
-        $from = $today->subDays(8)->startOfDay();
-        $to = $today->subDay()->endOfDay();
+        $from = $today->subDays(8)->toDateString();
+        $to = $today->subDay()->toDateString();
 
         $row = DB::table('lead_activities')->join('leads', 'leads.id', '=', 'lead_activities.lead_id')
             ->where('lead_activities.tenant_id', app(TenantContext::class)->id())
             ->whereNotNull('lead_activities.user_id')->whereIn('lead_activities.type', ['called', 'no_answer', 'contacted'])
-            ->whereBetween('lead_activities.created_at', [$from, $to])
+            ->whereBetween('lead_activities.created_at', [$from.' 00:00:00', $to.' 23:59:59'])
             ->when($projectId, fn ($q) => $q->where('leads.project_id', $projectId))
             ->selectRaw('count(*) as total, count(*) filter (where lead_activities.attempt_outcome is null) as blank')->first();
 
         $total = (int) $row->total;
         $share = $total > 0 ? (int) $row->blank / $total * 100 : null;
 
-        if ($share !== null && $total >= 10 && (int) $row->blank >= 5 && $share >= $cfg->value('outcome_unlogged')) {
-            return [$this->finding('outcome_unlogged', '', round($share, 1), 0, $share >= 60 ? 'critical' : 'warning', ['n' => $total, 'blank' => (int) $row->blank])];
+        if ($share === null || $total < 10 || (int) $row->blank < 5 || $share < $cfg->value('outcome_unlogged')) {
+            return [];
         }
 
-        return [];
+        // The figure is the leads with an attempt nobody wrote an outcome for; the list opens exactly them.
+        $leads = (int) FindingLists::outcomeBlank(Lead::query()->reorder()->when($projectId, fn ($q) => $q->where('leads.project_id', $projectId)), $from, $to)->count();
+
+        return [$this->finding('outcome_unlogged', '', (float) $leads, 0, $share >= 60 ? 'critical' : 'warning', [
+            'n' => $total, 'blank' => (int) $row->blank, 'share' => round($share, 1), 'filter' => ['outcome_blank_from' => $from, 'outcome_blank_to' => $to],
+        ])];
     }
 
     /**
@@ -416,17 +418,22 @@ class AnomalyDetector
      */
     private function assignmentDelay(CarbonImmutable $today, AnomalySettings $cfg, ?int $projectId): array
     {
-        $hours = (int) $cfg->value('assignment_delay');
-        $count = (int) Lead::query()->reorder()->whereNull('assigned_to')->whereNull('history_imported_at')->where('is_test', false)
-            ->whereIn('status', ['new', 'contacted', 'replied'])
-            ->where('leads.created_at', '<=', now()->subHours($hours))->where('leads.created_at', '>=', now()->subDays(14))
-            ->when($projectId, fn ($q) => $q->where('leads.project_id', $projectId))->count();
+        $days = (int) $cfg->value('assignment_delay');
+        $stages = ['new', 'contacted', 'replied'];
+        $from = $today->subDays(14)->toDateString();
+        $to = $today->subDays($days)->toDateString();
+
+        $count = (int) FindingLists::fresh(Lead::query()->reorder()->whereNull('assigned_to')->whereIn('status', $stages)
+            ->whereDate('leads.created_at', '>=', $from)->whereDate('leads.created_at', '<=', $to)
+            ->when($projectId, fn ($q) => $q->where('leads.project_id', $projectId)))->count();
 
         if ($count < 3) {
             return [];
         }
 
-        return [$this->finding('assignment_delay', '', (float) $count, 0, $count >= 20 ? 'critical' : 'warning', ['n' => $count, 'hours' => $hours, 'filter' => ['assigned' => 'none']])];
+        return [$this->finding('assignment_delay', '', (float) $count, 0, $count >= 20 ? 'critical' : 'warning', [
+            'n' => $count, 'days' => $days, 'filter' => ['assigned' => 'none', 'status' => $stages, 'date_from' => $from, 'date_to' => $to, 'fresh' => 1],
+        ])];
     }
 
     // ---------------------------------------------------------------- plumbing
@@ -555,7 +562,8 @@ class AnomalyDetector
         $window = match ($f['kind']) {
             'source_silent' => [$today->subDays((int) ($f['context']['days'] ?? 1))->toDateString(), $y],
             'outcome_unlogged' => [$today->subDays(8)->toDateString(), $y],
-            'backlog_growth', 'stalled_opportunities', 'assignment_delay' => [$today->toDateString(), $today->toDateString()],
+            'backlog_growth', 'stalled_opportunities' => [$today->toDateString(), $today->toDateString()],
+            'assignment_delay' => [$f['context']['filter']['date_from'] ?? $y, $f['context']['filter']['date_to'] ?? $y],
             default => [$y, $y],
         };
         $n = $f['context']['n'] ?? null;
@@ -598,7 +606,7 @@ class AnomalyDetector
             'backlog_growth' => ['تراكم في المبيعات', "المتأخر الآن {$o} مقابل المعتاد ".round($e).' — وزّع العمل.'],
             'source_silent' => ['مصدر توقف', "المصدر {$f['subject']} كان يجلب نحو {$e} عميل يوميًا ولم يصل منه أي عميل مؤخرًا."],
             'stalled_opportunities' => ['فرص متعثرة', "{$o} فرصة مؤهلة بلا أي تواصل منذ أيام."],
-            'outcome_unlogged' => ['اتصالات بلا نتيجة', "{$o}% من محاولات التواصل آخر ٧ أيام بلا نتيجة مسجّلة."],
+            'outcome_unlogged' => ['اتصالات بلا نتيجة', "{$o} عميل حاولنا الوصول إليهم آخر ٧ أيام بلا نتيجة مسجّلة."],
             'assignment_delay' => ['عملاء بلا مسؤول', "{$o} عميل ما زالوا بلا مسؤول بعد المهلة."],
             'manual_spend_stale' => ['إنفاق يدوي متوقف', 'آخر إنفاق مُدخَل قبل '.round($o).' أيام لحملة ما زالت تجلب عملاء — تكلفة العميل فيها غير موثوقة حتى يُدخل الإنفاق.'],
         };

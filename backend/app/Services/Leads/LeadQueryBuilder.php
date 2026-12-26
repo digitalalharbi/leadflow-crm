@@ -5,6 +5,7 @@ namespace App\Services\Leads;
 use App\Domain\Access\Permissions;
 use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Automation\RuleMatcher;
+use App\Domain\Insights\FindingLists;
 use App\Domain\Leads\LeadClassification;
 use App\Domain\Leads\LeadCounters;
 use App\Domain\Leads\LeadTags;
@@ -240,6 +241,11 @@ class LeadQueryBuilder
         $query->whereIn('leads.id', app(RuleMatcher::class)->forRule($rule, $user, 0)['ids'] ?: [0]);
     }
 
+    private function isDay(mixed $value): bool
+    {
+        return is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1;
+    }
+
     private function applyFilters(Builder $query, Request $request): void
     {
         $query
@@ -303,6 +309,10 @@ class LeadQueryBuilder
                     ->whereIn('leads.lost_reason_id', $ids)
                     ->when(in_array('unspecified', $keys, true), fn ($w) => $w->orWhereNull('leads.lost_reason_id')));
             })
+            // The lists the discovery findings open: the detector counts with the same conditions (FindingLists).
+            ->when($request->boolean('fresh'), fn ($q) => FindingLists::fresh($q))
+            ->when($this->isDay($request->input('idle_before')), fn ($q) => FindingLists::idleBefore($q, (string) $request->input('idle_before')))
+            ->when($this->isDay($request->input('outcome_blank_from')) && $this->isDay($request->input('outcome_blank_to')), fn ($q) => FindingLists::outcomeBlank($q, (string) $request->input('outcome_blank_from'), (string) $request->input('outcome_blank_to')))
             ->when($request->boolean('overdue'), fn ($q) => $q->overdueFollowUp())
             // The named lists (needs a person, hot, first contact overdue, and the rest): the same
             // SQL the counts behind the dashboard cards and the segments use. See LeadCounters.

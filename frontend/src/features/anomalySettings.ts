@@ -10,7 +10,7 @@ export interface AlertSetting {
   enabled: boolean
   enabled_source: Source
   /** Null for an alert that is only on or off. */
-  threshold: { value: number; source: Source; workspace: number; default: number; min: number; max: number; unit: 'percent' | 'money' | 'days' | 'hours' } | null
+  threshold: { value: number; source: Source; workspace: number; default: number; min: number; max: number; unit: 'percent' | 'money' | 'days' } | null
 }
 
 export interface AnomalySettingsData {

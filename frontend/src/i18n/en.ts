@@ -4159,7 +4159,7 @@ export default {
     empty: 'No campaigns in this period.',
   },
 
-  units: { seconds: 's', minutes: 'min', hours: 'h', days: 'd' },
+  units: { seconds: 's', minutes: 'min', days: 'd' },
 
   appearance: { label: 'Appearance', system: 'Match device', light: 'Light', dark: 'Dark' },
   density: { label: 'Density', compact: 'Compact', comfortable: 'Comfortable' },
@@ -4794,12 +4794,12 @@ export default {
     scope: 'Scope', workspace: 'The whole workspace', projectHint: 'What you change here is this project’s alone, and its numbers are judged by its own lines. A line you leave alone is inherited from the workspace.',
     on: 'On', off: 'Off', reset: 'Back to the default', currency: 'SAR', days: 'days', hours: 'h',
     kind: { lead_spike: 'Lead spike', lead_drop: 'Lead drop', cpl_spike: 'Cost per lead spike', qualified_rate_drop: 'Qualified-rate drop', no_response_spike: 'Leads with no contact', tracking_drop: 'Tracking gap', backlog_growth: 'Sales backlog', spend_no_qualified: 'Spend without qualified', manual_spend_counts: 'Entered spend counts', manual_spend_stale: 'Entered spend gone stale', source_silent: 'Source went quiet', stalled_opportunities: 'Stalled opportunities', outcome_unlogged: 'Calls with no outcome', assignment_delay: 'Leads with no owner' },
-    line: { lead_spike: '', lead_drop: 'Lead drop', cpl_spike: 'Cost rise', qualified_rate_drop: 'Qualified drop', no_response_spike: 'No-contact share', tracking_drop: 'Events drop', backlog_growth: 'Backlog growth', spend_no_qualified: 'Spend line', manual_spend_counts: '', manual_spend_stale: 'Days without an entry', source_silent: 'Days with no leads', stalled_opportunities: 'Days untouched', outcome_unlogged: 'Share with no outcome', assignment_delay: 'Grace in hours' },
+    line: { lead_spike: '', lead_drop: 'Lead drop', cpl_spike: 'Cost rise', qualified_rate_drop: 'Qualified drop', no_response_spike: 'No-contact share', tracking_drop: 'Events drop', backlog_growth: 'Backlog growth', spend_no_qualified: 'Spend line', manual_spend_counts: '', manual_spend_stale: 'Days without an entry', source_silent: 'Days with no leads', stalled_opportunities: 'Days untouched', outcome_unlogged: 'Share with no outcome', assignment_delay: 'Grace in days' },
     about: {
       lead_spike: 'Yesterday’s leads were far above the usual.', lead_drop: 'Yesterday’s leads fell by this much or more against the usual.', cpl_spike: 'Yesterday’s cost per lead rose by this much against the usual.',
       qualified_rate_drop: 'The share who qualified this week fell by this much against the weeks before.', no_response_spike: 'This share of the last 3 days’ leads has had no contact.',
       tracking_drop: 'Tracking events recorded yesterday fell by this much against the usual: a gap in what is being recorded. Each project is judged on the events recorded for it; an event with no project belongs to the workspace alone.', backlog_growth: 'The sales backlog grew by this much against the usual.', spend_no_qualified: 'This much was spent in 3 days on a campaign with no qualified lead.',
-      manual_spend_counts: 'Spend somebody typed in counts in the cost and spend alerts. Switch it off if the entered figures cannot be relied on.', manual_spend_stale: 'A campaign costed by hand keeps bringing leads but has had no spend entered for more than this many days: its cost per lead cannot be trusted.', source_silent: 'A source that brought leads every day and none for this many days.', stalled_opportunities: 'Qualified, appointment or negotiation leads with no contact for this many days.', outcome_unlogged: 'This share of contact attempts in the last 7 days has no recorded outcome.', assignment_delay: 'New leads still without an owner after this many hours.',
+      manual_spend_counts: 'Spend somebody typed in counts in the cost and spend alerts. Switch it off if the entered figures cannot be relied on.', manual_spend_stale: 'A campaign costed by hand keeps bringing leads but has had no spend entered for more than this many days: its cost per lead cannot be trusted.', source_silent: 'A source that brought leads every day and none for this many days.', stalled_opportunities: 'Qualified, appointment or negotiation leads with no contact for this many days.', outcome_unlogged: 'This share of contact attempts in the last 7 days has no recorded outcome.', assignment_delay: 'New leads still without an owner after this many days.',
     },
   },
   selfApproval: {

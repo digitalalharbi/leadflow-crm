@@ -63,7 +63,8 @@ class ConnectionTruth
         $status = match (true) {
             $reconnect => 'reconnect',
             $backingOff => 'backing_off',
-            $error || $failed > 0 => 'failing',
+            // Messages that failed before the channel proved itself again are counted on the card, not held against the connection.
+            $error || ($failed > 0 && ($row['send']['proven'] ?? false) !== true) => 'failing',
             $expiring => 'expiring',
             $paused => 'paused',
             $configured => 'connected',

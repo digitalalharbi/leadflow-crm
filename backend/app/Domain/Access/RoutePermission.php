@@ -22,14 +22,14 @@ class RoutePermission
 
     /** First path segment → area. */
     private const AREAS = [
-        'dashboard' => 'dashboard', 'audit' => 'audit', 'insights' => 'analytics', 'kpis' => 'analytics', 'anomalies' => 'analytics', 'recommended-actions' => 'analytics', 'anomaly-settings' => 'automation',
+        'dashboard' => 'dashboard', 'audit' => 'audit', 'insights' => 'analytics', 'analytics' => 'analytics', 'kpis' => 'analytics', 'anomalies' => 'analytics', 'recommended-actions' => 'analytics', 'anomaly-settings' => 'automation',
         'leads' => 'leads', 'tasks' => 'leads', 'work' => 'leads', 'my-day' => 'leads', 'pipeline' => 'leads', 'sales' => 'leads', 'follow-ups' => 'leads', 'qualification' => 'leads',
         'imports' => 'leads', 'search' => 'leads', 'data-quality' => 'leads', 'message-templates' => 'leads', 'message-campaigns' => 'leads', 'messaging' => 'leads', 'inbox' => 'leads', 'communications' => 'leads', 'email-messages' => 'leads', 'saved-views' => 'leads',
         'appointments' => 'visits', 'reservations' => 'reservations', 'properties' => 'properties',
         'projects' => 'projects', 'project-questions' => 'projects', 'companies' => 'companies',
         'campaigns' => 'campaigns', 'campaign-spend' => 'campaigns', 'ad-connections' => 'campaigns', 'creatives' => 'campaigns',
         'creative-drafts' => 'campaigns', 'action-proposals' => 'campaigns', 'agents' => 'campaigns', 'agent-reports' => 'campaigns',
-        'client-rules' => 'campaigns', 'conversions' => 'campaigns',
+        'client-rules' => 'campaigns', 'conversions' => 'campaigns', 'ad-hierarchy' => 'campaigns', 'ad-kpis' => 'campaigns', 'digest-centre' => 'reports_share',
         'tracking' => 'tracking', 'partners' => 'partners', 'reports' => 'analytics', 'report-shares' => 'reports_share', 'report-layouts' => 'reports_share', 'report-schedules' => 'reports_share', 'email-deliveries' => 'reports_share',
         'automation' => 'automation', 'scheduled-actions' => 'automation',
         'integrations' => 'integrations', 'api-keys' => 'integrations', 'assistant-approval' => 'integrations', 'webhook-subscriptions' => 'integrations', 'webhook-deliveries' => 'integrations', 'webhook-endpoints' => 'integrations', 'webhook-logs' => 'integrations',
@@ -142,7 +142,7 @@ class RoutePermission
             // Putting a held-back outcome back in the queue is working the campaign, not creating one.
             $method === 'POST' && $segments[0] === 'conversions' && $last === 'retry' => 'execute',
             in_array($last, ['approve', 'reject'], true) => 'approve',
-            $area === 'reports_share' && in_array($last, ['revoke', 'regenerate', 'email'], true) => 'share',
+            $area === 'reports_share' && in_array($last, ['revoke', 'regenerate', 'email', 'whatsapp'], true) => 'share',
             // POST /leads makes one; POST on anything under a lead works it.
             $method === 'POST' && $area === 'leads' && ($segments[0] === 'leads' && count($segments) === 1) => 'create',
             $method === 'POST' && in_array($last, ['sync', 'run', 'generate', 'test', 'commission', 'simulate', 'process', 'convert', 'confirm', 'cancel', 'extend', 'release', 'transition', 'outcome', 'assign', 'status', 'temperature', 'interest', 'contact', 'notes', 'messages', 'emails', 'merge', 'pause', 'resume', 'stop', 'reschedule', 'share', 'send', 'duplicate', 'operate', 'email'], true) => $area === 'leads' ? 'execute' : (in_array($area, ['visits', 'reservations'], true) ? 'edit' : 'execute'),

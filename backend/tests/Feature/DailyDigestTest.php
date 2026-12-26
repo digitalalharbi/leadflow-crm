@@ -151,20 +151,20 @@ class DailyDigestTest extends TestCase
 
         $this->asTenant($this->t['tenant'], function () use ($lead) {
             LeadSourceEvent::create([
-                'lead_id' => $lead->id, 'provider' => 'generic_webhook', 'platform' => 'linkedin',
-                'was_duplicate' => false, 'received_at' => now()->subDays(3),
+                'lead_id' => $lead->id, 'provider' => 'linkedin', 'platform' => 'linkedin',
+                'was_duplicate' => false, 'received_at' => now()->subDays(5),
             ]);
             LeadSourceEvent::create([
-                'lead_id' => $lead->id, 'provider' => 'generic_webhook', 'platform' => 'meta',
+                'lead_id' => $lead->id, 'provider' => 'meta', 'platform' => 'meta',
                 'was_duplicate' => false, 'received_at' => now()->subHours(2),
             ]);
         });
 
         $silent = $this->figures()['silent_sources'];
 
-        // Meta delivered two hours ago; LinkedIn has not since Tuesday.
+        // Meta delivered two hours ago; LinkedIn has been quiet past an ad platform's own threshold (SilenceThreshold), not a fixed day.
         $this->assertSame(['linkedin'], array_column($silent, 'label'));
-        $this->assertGreaterThanOrEqual(70, $silent[0]['silent_hours']);
+        $this->assertGreaterThanOrEqual(110, $silent[0]['silent_hours']);
     }
 
     /**

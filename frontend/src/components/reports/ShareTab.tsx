@@ -12,6 +12,7 @@ import { AreaTrend } from '@/components/visual'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { emailReport } from '@/features/emailDeliveries'
 import { Modal, Textarea } from '@/components/ui'
+import { ShareWhatsappProposal } from '@/components/reports/ShareWhatsappProposal'
 import { ReportView } from '@/pages/SharedReport'
 import { fetchPartners } from '@/features/partners'
 import { useApiError } from '@/hooks/useApiError'
@@ -19,6 +20,7 @@ import { useUi } from '@/stores/ui'
 import { formatLastSeen, formatDate } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { Hint } from '@/components/boards/Hint'
+import { useBreakdown } from '@/features/breakdown'
 import { platformColor } from '@/components/charts'
 
 const ALL_PLATFORMS = ['meta', 'facebook', 'instagram', 'tiktok', 'snapchat', 'google_ads', 'linkedin', 'website', 'landing_page', 'manual']
@@ -45,6 +47,7 @@ export function ShareTab({ startOpen = false }: { startOpen?: boolean }) {
   const [analytics, setAnalytics] = useState<ReportShare | null>(null)
   const [preview, setPreview] = useState<ReportShare | null>(null)
   const [mailing, setMailing] = useState<ReportShare | null>(null)
+  const [proposing, setProposing] = useState<ReportShare | null>(null)
   const [scheduling, setScheduling] = useState<ReportShare | null>(null)
 
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['report-shares'], queryFn: fetchShares })
@@ -77,15 +80,21 @@ export function ShareTab({ startOpen = false }: { startOpen?: boolean }) {
     onError: (caught) => toast(translateError(caught), 'error'),
   })
 
-  if (isError) return <Card><ErrorState onRetry={() => void refetch()} /></Card>
-  if (isLoading || !data) return <Skeleton className="h-48" />
+  // The bar is there from the first paint: the button is the one thing this tab is for, and it only waits (disabled, loading)
+  // for the templates the builder needs. Hiding it until the list arrived made the tab jump and the button vanish on a retry.
+  const bar = (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <Hint text={t('share.intro')} />
+      <Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')} disabled={!data} loading={isLoading} data-testid="new-share">{t('share.new')}</Button>
+    </div>
+  )
+
+  if (isError) return <div className="space-y-3" data-testid="share-tab">{bar}<Card><ErrorState onRetry={() => void refetch()} /></Card></div>
+  if (isLoading || !data) return <div className="space-y-3" data-testid="share-tab">{bar}<Skeleton className="h-48" /></div>
 
   return (
     <div className="space-y-3" data-testid="share-tab">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Hint text={t('share.intro')} />
-        <Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')} data-testid="new-share">{t('share.new')}</Button>
-      </div>
+      {bar}
 
       {data.shares.length === 0 ? (
         <ReportGallery
@@ -141,6 +150,7 @@ export function ShareTab({ startOpen = false }: { startOpen?: boolean }) {
                 <Button size="sm" variant="secondary" onClick={() => setEditing(share)} data-testid="share-edit">{t('share.edit')}</Button>
                 <Button size="sm" variant="outline" icon={<Eye className="size-3.5" aria-hidden />} onClick={() => setPreview(share)} data-testid="share-preview">{t('share.preview')}</Button>
                 {share.status === 'active' && <Button size="sm" variant="outline" icon={<MessageCircle className="size-3.5" aria-hidden />} onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(`${share.name}\n${share.url}`)}`, '_blank', 'noopener,noreferrer')} data-testid="share-whatsapp">{t('share.whatsapp')}</Button>}
+                {share.status === 'active' && <Button size="icon" aria-label={t('share.waProposal.title', { name: share.name })} title={t('share.waProposal.title', { name: share.name })} variant="outline" icon={<MessageCircle className="size-4" aria-hidden />} onClick={() => setProposing(share)} data-testid="share-wa-propose" />}
                 {share.status === 'active' && <Button size="sm" variant="outline" icon={<Mail className="size-3.5" aria-hidden />} onClick={() => setMailing(share)} data-testid="share-email">{t('emailDelivery.send')}</Button>}
                 <Button size="icon" aria-label={t('share.export.csv')} title={t('share.export.csv')} variant="outline" icon={<Download className="size-4" aria-hidden />} onClick={() => download.mutate({ id: share.id, name: share.name, format: 'csv' })} data-testid="share-export-csv"/>
                 <Button size="icon" aria-label={t('share.export.xlsx')} title={t('share.export.xlsx')} variant="outline" icon={<FileSpreadsheet className="size-4" aria-hidden />} onClick={() => download.mutate({ id: share.id, name: share.name, format: 'xlsx' })} data-testid="share-export-xlsx"/>
@@ -166,6 +176,7 @@ export function ShareTab({ startOpen = false }: { startOpen?: boolean }) {
       <ShareAnalyticsDrawer share={analytics} onClose={() => setAnalytics(null)} />
       <SharePreviewDrawer share={preview} onClose={() => setPreview(null)} />
       <ShareEmailDialog share={mailing} onClose={() => setMailing(null)} />
+      <ShareWhatsappProposal share={proposing} onClose={() => setProposing(null)} />
       <ScheduleDialog share={scheduling} onClose={() => setScheduling(null)} onChanged={refresh} />
 
       <ShareBuilder
@@ -263,6 +274,10 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
   const [from, setFrom] = useState(share?.filters?.from ?? '')
   const [to, setTo] = useState(share?.filters?.to ?? '')
   const [platforms, setPlatforms] = useState<string[]>(share?.filters?.platforms ?? [])
+  const [dimension, setDimension] = useState(share?.filters?.dimension ?? 'platform')
+  const breakdownOn = layout.some((row) => row.key === 'breakdown' && row.on)
+  // A person or an ad is named only on the workspace's own screen; a link a client opens carries counts alone.
+  const dimensions = useBreakdown('platform', {}).data?.dimensions.filter((d) => d.kind === 'column' || d.kind === 'field')
   const [password, setPassword] = useState('')
   const [removePassword, setRemovePassword] = useState(false)
   const [expires, setExpires] = useState(share?.expires_at?.slice(0, 10) ?? '')
@@ -311,8 +326,8 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
         default_view: defaultView,
         allow_download: allowDownload,
         days: Number(days) || 30,
-        filters: (days === 'custom' && from && to) || platforms.length
-          ? { ...(days === 'custom' && from && to ? { from, to } : {}), ...(platforms.length ? { platforms } : {}) }
+        filters: (days === 'custom' && from && to) || platforms.length || (breakdownOn && dimension !== 'platform')
+          ? { ...(days === 'custom' && from && to ? { from, to } : {}), ...(platforms.length ? { platforms } : {}), ...(breakdownOn && dimension !== 'platform' ? { dimension } : {}) }
           : null,
         expires_at: expires ? new Date(`${expires}T23:59:59`).toISOString() : null,
         partner_id: template === 'partner' ? partnerId || null : null,
@@ -566,6 +581,11 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
           </div>
           <Hint text={t('share.platformsHint')} />
         </fieldset>
+
+        {breakdownOn && (dimensions?.length ?? 0) > 1 && (
+          <OptionChips label={t('share.breakdownBy')} testId="share-breakdown-dimension" value={dimension} onChange={setDimension}
+            options={dimensions!.map((d) => ({ key: d.key, label: d.label ?? t(`breakdown.dimension.${d.key}`) }))} />
+        )}
 
         <div className="space-y-1">
           <Input

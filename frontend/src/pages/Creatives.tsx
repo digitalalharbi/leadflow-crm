@@ -15,10 +15,12 @@ import { platformColor } from '@/components/charts'
 import { ApiError } from '@/lib/api'
 import { generateDrafts, setDraftStatus, useCreatives, useDrafts, writeDraft, type CreativeRow } from '@/features/creatives'
 import { propose } from '@/features/proposals'
+import { useAdRecommendations, type AdRecommendation } from '@/features/campaignAdvice'
 import type { DraftView } from '@/features/agentChat'
 import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
 import { formatMoneyCompact, formatNumber } from '@/lib/format'
+import { Gate } from '@/components/access/Gate'
 import { cn } from '@/lib/cn'
 
 const FORMAT_ICON: Record<string, LucideIcon> = { video: Film, image: ImageIcon, carousel: LayoutGrid }
@@ -43,6 +45,7 @@ export function CreativesPage() {
   const [draftsFor, setDraftsFor] = useState<CreativeRow | null>(null)
   const [ask, setAsk] = useState<Ask>(null)
   const { data, isLoading } = useCreatives(days, platform)
+  const { data: recos } = useAdRecommendations(days)
   const Back = i18n.dir() === 'rtl' ? ArrowRight : ArrowLeft
 
   return (
@@ -95,7 +98,7 @@ export function CreativesPage() {
         <VerdictStrip rows={data.creatives} />
         <div className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-2.5" data-testid="creative-grid">
           {data.creatives.map((c) => (
-            <CreativeCard key={c.id} row={c} onDrafts={() => setDraftsFor(c)} onAsk={(kind) => setAsk({ ad: c, kind })} />
+            <CreativeCard key={c.id} row={c} days={days} currency={data.currency} recos={(recos ?? []).filter((r) => r.ad.id === c.id)} onDrafts={() => setDraftsFor(c)} onAsk={(kind) => setAsk({ ad: c, kind })} />
           ))}
         </div>
         </div>
@@ -107,7 +110,7 @@ export function CreativesPage() {
   )
 }
 
-function CreativeCard({ row, onDrafts, onAsk }: { row: CreativeRow; onDrafts: () => void; onAsk: (kind: 'pause' | 'duplicate' | 'replace') => void }) {
+function CreativeCard({ row, days, currency, recos, onDrafts, onAsk }: { row: CreativeRow; days: number; currency: string; recos: AdRecommendation[]; onDrafts: () => void; onAsk: (kind: 'pause' | 'duplicate' | 'replace') => void }) {
   const { t, i18n } = useTranslation()
   const Format = FORMAT_ICON[row.creative?.format ?? ''] ?? Type
   const status = STATUS[row.status]
@@ -117,6 +120,9 @@ function CreativeCard({ row, onDrafts, onAsk }: { row: CreativeRow; onDrafts: ()
     ? t('creatives.lostTop', { reason: top.label ?? (top.key === 'unspecified' ? t('creatives.lostUnspecified') : top.key), count: formatNumber(top.count, i18n.language) })
     : ''
   const [more, setMore] = useState(false)
+  // The list behind the revenue: this ad's won leads over the same window the figure was counted in.
+  const wonList = `/leads?${new URLSearchParams({ ad_ref: row.id, status: 'won', date_from: new Date(Date.now() - (days - 1) * 86_400_000).toISOString().slice(0, 10), date_to: new Date().toISOString().slice(0, 10) })}`
+  const unpriced = row.won_unpriced ?? 0
 
   return (
     <article className="overflow-hidden rounded-[var(--radius-card)] bg-[var(--color-surface)] shadow-[var(--shadow-card)]" data-testid="creative-card" data-tone={row.fatigue === null ? 'none' : tired ? 'warn' : 'good'}>
@@ -154,6 +160,29 @@ function CreativeCard({ row, onDrafts, onAsk }: { row: CreativeRow; onDrafts: ()
             </div>
           ))}
         </dl>
+
+        <Gate element="creatives.field.revenue">
+          <dl className="grid grid-cols-2 gap-1 text-center" data-testid="creative-money">
+            <div className="min-w-0">
+              <dd className="truncate text-[0.9375rem] font-semibold tabular-nums" dir="ltr" title={unpriced > 0 ? t('creatives.unpriced', { count: unpriced }) : undefined}>
+                {row.revenue === null || row.revenue === undefined ? '—' : <Link to={wonList} className="hover:underline" data-testid="creative-revenue-link">{formatMoneyCompact(row.revenue, currency, i18n.language)}</Link>}
+                {unpriced > 0 && <span aria-hidden className="ms-0.5 text-[var(--color-warning)]">*</span>}
+              </dd>
+              <dt className="truncate text-[0.8125rem] text-[var(--color-ink-subtle)]">{t('creatives.metric.revenue')}</dt>
+            </div>
+            <div className="min-w-0">
+              <dd className={cn('truncate text-[0.9375rem] font-semibold tabular-nums', row.profit != null && row.profit < 0 && 'text-[var(--color-danger)]')} dir="ltr" data-testid="creative-profit">{formatMoneyCompact(row.profit, currency, i18n.language)}</dd>
+              <dt className="truncate text-[0.8125rem] text-[var(--color-ink-subtle)]" title={t('creatives.profitHint')}>{t('creatives.metric.profit')}</dt>
+            </div>
+          </dl>
+        </Gate>
+        {recos.map((r) => (
+          <Link key={r.reason} to={r.href} className="flex min-w-0 items-center justify-center gap-1.5 rounded-full bg-[var(--brand-soft)] px-2 py-0.5 text-[0.8125rem]" data-testid="creative-reco" data-reason={r.reason} data-confidence={r.confidence}
+            title={[t(`creatives.reco.${r.reason}`), ...r.evidence.map((e) => `${t(`creatives.recoEvidence.${e.key}`, { defaultValue: e.key })}: ${e.value}`), `${t('creatives.recoConfidence')}: ${t(`creatives.recoLevel.${r.confidence}`)}`].join(' · ')}>
+            <span className="truncate">{t(`creatives.reco.${r.reason}`)}</span>
+            <span className="shrink-0 text-[var(--color-ink-subtle)]">{t(`creatives.recoLevel.${r.confidence}`)}</span>
+          </Link>
+        ))}
 
         {topLoss && (
           <p className="truncate text-center text-[0.8125rem] text-[var(--color-ink-subtle)]" data-testid="creative-lost-top" title={topLoss}>{topLoss}</p>

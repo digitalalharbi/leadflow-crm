@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Access\Permissions;
 use App\Domain\Tracking\CampaignLinkBoard;
 use App\Domain\Tracking\DestinationGuard;
+use App\Domain\Tracking\EntryLevels;
 use App\Domain\Tracking\EventType;
 use App\Domain\Tracking\LinkAnalytics;
 use App\Domain\Tracking\LinkBreakdown;
@@ -80,6 +81,16 @@ class TrackingLinkController extends Controller
             'channels' => TrackingLink::CHANNELS,
             'destination_types' => DestinationGuard::TYPES,
         ]);
+    }
+
+    /** How customers arrived by level (QR, link, form, platform, marked, direct, unknown) and how well the marks arrive. */
+    public function entry(Request $request, EntryLevels $levels)
+    {
+        $this->authorize('viewAny', TrackingLink::class);
+
+        $days = (int) ($request->validate(['days' => ['nullable', 'integer', 'min:1', 'max:365']])['days'] ?? 30);
+
+        return ApiResponse::success(['range' => ['days' => $days]] + $levels->for(now()->subDays($days - 1)->startOfDay(), now()->endOfDay()));
     }
 
     /**

@@ -31,7 +31,7 @@ class HideRestrictedFields
     ];
 
     /** Lead screens: where a number or an address typed into free text would otherwise still get through. */
-    private const LEAD_PATHS = ['leads', 'leads/*', 'work/*', 'appointments', 'appointments/*', 'follow-ups', 'follow-ups/*', 'pipeline', 'search', 'inbox', 'inbox/*', 'reservations', 'reservations/*', 'visits', 'visits/*', 'notifications', 'notifications/*', 'mcp'];
+    private const LEAD_PATHS = ['leads', 'leads/*', 'work/*', 'appointments', 'appointments/*', 'follow-ups', 'follow-ups/*', 'pipeline', 'search', 'inbox', 'inbox/*', 'reservations', 'reservations/*', 'visits', 'visits/*', 'notifications', 'notifications/*', 'mcp', 'agents/*', 'agent-reports', 'agent-reports/*'];
 
     /** What marketing does not need to know about a person: their own words, what was noted about them, who they are. */
     private const PERSONAL = ['nationality', 'consent_note', 'lost_note', 'qualification_note', 'custom_fields', 'answers', 'body', 'subject', 'note', 'notes', 'transcript', 'preview', 'last_message'];

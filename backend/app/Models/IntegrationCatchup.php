@@ -20,6 +20,9 @@ class IntegrationCatchup extends Model
 
     public const FAILED = 'failed';
 
+    /** The pass ended without an error but its rows do not add up: what the source returned is not all accounted for. Never reported as done. */
+    public const UNRECONCILED = 'unreconciled';
+
     /** A run that has not moved for this long is treated as dead (a stopped worker), and may be resumed. */
     public const STALL_MINUTES = 20;
 

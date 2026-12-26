@@ -8,6 +8,7 @@ use App\Domain\Sla\InterestSlaSweeper;
 use App\Enums\Role;
 use App\Models\Lead;
 use App\Models\LeadMessage;
+use App\Models\LostReason;
 use App\Models\Project;
 use App\Models\Reservation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -155,7 +156,7 @@ class InterestedQueueTest extends TestCase
         $this->assertSame('interested', $this->asTenant($this->t['tenant'], fn () => $a->fresh()->interest_level));
 
         $b = $this->lead(['level' => 'hot']);
-        $this->actingAs($this->t['admin'])->postJson('/api/v1/work/outcome', ['lead_id' => $b->uuid, 'outcome' => 'not_interested'])->assertOk();
+        $this->actingAs($this->t['admin'])->postJson('/api/v1/work/outcome', ['lead_id' => $b->uuid, 'outcome' => 'not_interested', 'lost_reason_id' => $this->asTenant($this->t['tenant'], fn () => LostReason::first())->uuid])->assertOk();
         $this->assertSame('cold', $this->asTenant($this->t['tenant'], fn () => $b->fresh()->interest_level));
 
         $c = $this->lead(['level' => 'visit_ready']);

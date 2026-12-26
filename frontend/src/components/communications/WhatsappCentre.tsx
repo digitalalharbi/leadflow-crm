@@ -8,6 +8,7 @@ import { WhatsappReviewQueue } from '@/components/whatsapp/WhatsappReviewQueue'
 import { WhatsappTemplateGallery } from '@/components/whatsapp/WhatsappTemplateGallery'
 import { WhatsappTemplatesPanel } from '@/components/whatsapp/WhatsappTemplatesPanel'
 import { CompactList, CompactRow, Skeleton, StatusStrip, buttonClasses } from '@/components/ui'
+import { LoadFailedStrip } from '@/components/messaging/LoadFailedStrip'
 import { fetchChannels } from '@/features/communications'
 import { fetchWhatsappSettings } from '@/features/conversations'
 import { ApiError } from '@/lib/api'
@@ -24,6 +25,8 @@ export function WhatsappCentre() {
   const settings = useQuery({ queryKey: ['whatsapp-settings'], queryFn: fetchWhatsappSettings, retry: false })
 
   if (channels.isLoading) return <Skeleton className="h-40" />
+  // A read that failed is not "not connected": saying so would send someone to reconnect a channel that is fine.
+  if (channels.isError) return <LoadFailedStrip testId="wa-failed" onRetry={() => void channels.refetch()} />
   const wa = channels.data?.whatsapp
   const rules = channels.data?.rules
   const notConnected = !wa || wa.state === 'not_connected' || wa.state === 'awaiting_credentials'

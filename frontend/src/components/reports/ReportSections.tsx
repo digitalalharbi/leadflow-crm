@@ -25,15 +25,18 @@ export interface Ctx {
   data: SharedReportData
   money: (v: number | null | undefined) => string
   num: (v: number | null | undefined) => string
+  /** The project the board was cut to, when it was; a figure that links elsewhere carries it so the list matches. */
+  projectId?: string
 }
 
-export function useReportCtx(data: SharedReportData): Ctx {
+export function useReportCtx(data: SharedReportData, projectId?: string): Ctx {
   const { i18n } = useTranslation()
 
   return {
     data,
     money: (v) => formatMoneyCompact(v ?? null, data.report.currency, i18n.language),
     num: (v) => formatNumber(v ?? 0, i18n.language),
+    projectId,
   }
 }
 

@@ -158,9 +158,29 @@ function Entry({ entry }: { entry: JourneyEntry }) {
           </span>
           <span className="ms-auto text-[0.875rem] tabular-nums text-[var(--color-ink-subtle)]">{formatTime(entry.at)}</span>
         </div>
+        {entry.type === 'updated' && <ChangeChips changes={entry.meta?.changes as Record<string, { from: string | null; to: string | null }> | undefined} />}
         {entry.detail && entry.type !== 'status_changed' && entry.type !== 'score_changed' && <p className="t-caption line-clamp-2">{entry.detail}</p>}
       </div>
     </li>
+  )
+}
+
+/** What an edit changed, field by field. Fields the server only names (internal ids) show their name alone. */
+export function ChangeChips({ changes }: { changes?: Record<string, { from: string | null; to: string | null }> }) {
+  const { t } = useTranslation()
+  const rows = Object.entries(changes ?? {})
+  if (rows.length === 0) return null
+
+  return (
+    <ul className="mt-1 flex flex-wrap gap-1.5" data-testid="journey-changes">
+      {rows.slice(0, 4).map(([field, v]) => (
+        <li key={field} className="max-w-full truncate rounded-full bg-[var(--color-surface-sunken)] px-2 py-0.5 text-[0.8125rem]" title={`${v.from ?? '—'} → ${v.to ?? '—'}`}>
+          <span className="font-semibold">{t(`activity.fieldNames.${field}`, { defaultValue: field })}</span>
+          {(v.from !== null || v.to !== null) && <span className="text-[var(--color-ink-muted)]"> {v.from ?? '—'} ← {v.to ?? '—'}</span>}
+        </li>
+      ))}
+      {rows.length > 4 && <li className="rounded-full bg-[var(--color-surface-sunken)] px-2 py-0.5 text-[0.8125rem] text-[var(--color-ink-muted)]">+{rows.length - 4}</li>}
+    </ul>
   )
 }
 

@@ -8,6 +8,7 @@ use App\Models\CustomField;
 use App\Models\CustomFieldValue;
 use App\Models\Lead;
 use App\Models\LeadActivity;
+use App\Models\LeadMessage;
 use App\Models\Project;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -50,7 +51,7 @@ class MarketingManagerLeadPrivacyTest extends TestCase
             CustomFieldValue::create(['custom_field_id' => $field->id, 'lead_id' => $lead->id, 'value' => 'PRIVATE-CUSTOM']);
 
             LeadActivity::create(['lead_id' => $lead->id, 'type' => ActivityType::Called, 'description' => 'PRIVATE-CALL '.self::EMAIL]);
-            \App\Models\LeadMessage::create(['lead_id' => $lead->id, 'direction' => 'inbound', 'channel' => 'whatsapp', 'provider' => 'wsla', 'message_type' => 'text', 'body' => 'PRIVATE-CALL from me', 'status' => 'received']);
+            LeadMessage::create(['lead_id' => $lead->id, 'direction' => 'inbound', 'channel' => 'whatsapp', 'provider' => 'wsla', 'message_type' => 'text', 'body' => 'PRIVATE-CALL from me', 'status' => 'received']);
             LeadActivity::create(['lead_id' => $lead->id, 'type' => ActivityType::Lost, 'description' => 'PRIVATE-LOST reason']);
             LeadActivity::create(['lead_id' => $lead->id, 'type' => ActivityType::Updated, 'description' => 'reach on +966 55 123 9876 or '.self::EMAIL]);
 

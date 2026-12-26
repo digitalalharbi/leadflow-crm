@@ -116,7 +116,8 @@ class SyncHealthBoard
             'totals' => [
                 'sources' => $sources->count(),
                 'healthy' => (int) ($states['ok'] ?? 0),
-                'attention' => (int) ($states['failing'] ?? 0) + (int) ($states['late'] ?? 0) + (int) ($states['backoff'] ?? 0),
+                // The union of the two lists the rest of the product opens (failing, and silent or late), active sources only: the number is the length of that list.
+                'attention' => $sources->where('active', true)->filter(fn (array $s) => self::isFailing($s) || self::isSilent($s))->count(),
                 'awaiting' => (int) ($states['awaiting'] ?? 0),
             ],
             'generated_at' => $now->toIso8601String(),

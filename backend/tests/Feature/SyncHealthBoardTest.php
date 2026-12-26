@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Integrations\SyncHealthBoard;
 use App\Enums\Role;
 use App\Models\Integration;
 use App\Models\IntegrationSyncRun;
@@ -298,5 +299,29 @@ class SyncHealthBoardTest extends TestCase
         $this->assertSame('ok', $rows['Busy form']['delivery']['status']);
         $theirs = collect($this->board($this->b)['sources'])->firstWhere('name', 'Quiet form');
         $this->assertSame('ok', $theirs['delivery']['status']);
+    }
+
+    public function test_the_attention_number_is_the_length_of_the_failing_and_silent_list_and_belongs_to_one_workspace(): void
+    {
+        // A pull source that is late, a pull source with a refused row, a push source quiet past its own threshold,
+        // a healthy one and a paused failing one (not counted): the number is exactly the sources the lists hold.
+        $this->source($this->a, 'tiktok', ['last_synced_at' => now()->subHours(3)]);
+        $withRow = $this->source($this->a, 'meta', ['last_synced_at' => now()->subMinutes(3)]);
+        $this->asTenant($this->a['tenant'], fn () => PullFailure::create(['integration_id' => $withRow->id, 'row_key' => 'x', 'error' => 'Throwable', 'first_failed_at' => now(), 'last_failed_at' => now()]));
+        $this->asTenant($this->a['tenant'], function () {
+            $quiet = Integration::create(['provider' => 'generic_webhook', 'name' => 'Quiet form', 'is_active' => true, 'status' => Integration::CONNECTED, 'config' => ['silent_after_hours' => 2]]);
+            [$endpoint] = WebhookEndpoint::issue($quiet->id, $quiet->name);
+            WebhookLog::create(['tenant_id' => $quiet->tenant_id, 'webhook_endpoint_id' => $endpoint->id, 'provider' => 'generic_webhook', 'status' => 'accepted', 'http_status' => 200, 'received_at' => now()->subHours(6)]);
+        });
+        $this->source($this->a, 'linkedin', ['last_synced_at' => now()->subMinutes(2)]);
+        $this->source($this->a, 'x', ['is_active' => false, 'consecutive_failures' => 4]);
+        $this->source($this->b, 'tiktok', ['last_synced_at' => now()->subHours(9)]);
+
+        $board = $this->board($this->a);
+        $list = collect($board['sources'])->where('active', true)->filter(fn ($s) => SyncHealthBoard::isFailing($s) || SyncHealthBoard::isSilent($s));
+
+        $this->assertSame($list->count(), $board['totals']['attention']);
+        $this->assertGreaterThanOrEqual(3, $board['totals']['attention']);
+        $this->assertSame(1, $this->board($this->b)['totals']['attention']);
     }
 }

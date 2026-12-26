@@ -110,3 +110,22 @@
 **الأكبر**: الويبهوك العام (CRM خارجي) بلا طابع زمني موقّع ولا مفتاح idempotency إلزامي. المقترح (PR مستقل لاحقًا): ترويسة اختيارية `X-Mohtam-Timestamp` و`X-Mohtam-Signature` (HMAC) ومفتاح `Idempotency-Key` يُحفظ في `provider_lead_id`، بلا كسر المرسلين الحاليين.
 
 **الاستيراد التاريخي**: `HISTORY_IMPORT_WORKSPACES` المذكور في قرارات سابقة غير موجود في الكود؛ لا dry-run ولا تراجع. الموجود: الاستيراد عبر CSV بمطابقة الجوال. `SyntheticHistoryImportTest` يثبت على بيانات اصطناعية في مساحتين معزولتين أن إعادة نفس الملف لا تضاعف العملاء وأن الأشكال الخمسة للرقم شخص واحد. لا نصل ولا رواق.
+
+## 11. مصفوفة المصادر القابلة للسحب: خلية بخلية (27 ديسمبر)
+
+كل خلية اسم اختبار مقروء من الفرع. «لا اختبار» تعني أنني لم أجد اختبارًا باسم هذا المصدر، فلا تُدّعى تغطية. المساحتان: عمود أخير.
+
+| المصدر | ربط | استقبال | مزامنة | تاريخي | مطابقة (الأرقام الخمسة) | خطأ | مساحتان |
+|---|---|---|---|---|---|---|---|
+| ميتا | `MetaLeadgenDeliveryTest::connecting_a_page_already_held...` | `LeadSyncResilienceTest` | `APullThatKeepsFailingBacksOffTest` | `MetaCatchUpTest` (جديد) | عبر مسار الاستيعاب العام فقط (`AdSourceErrorsAndRepeatsTest` بتيك توك) | `APullRefusedByTheProviderTest`، والرمز 190 في `AdSourceErrorsAndRepeatsTest` | `a_lead_for_another_workspaces_page_never_reaches_this_one` |
+| تيك توك | `AdTokenLifecycleTest` | `LeadPullerTest` | `LeadPullerTest` | `SourceCatchUpTest` | `AdSourceErrorsAndRepeatsTest` | `APullRefusedByTheProviderTest` (رفض داخل 200) | `LeadPullerTest::it_never_writes_into_another_workspace` |
+| لينكدن | `LinkedInLeadSyncTest` | `LinkedInLeadNotificationTest` | `LinkedInLeadSyncTest` | **لا اختبار** (`catchup_from` يُقرأ بالكود فقط) | **لا اختبار باسمه** | `a_refusal_reads_as_reconnect...` | `each_workspace_reads_with_its_own_token...` |
+| Google Sheets | `ASheetIsALeadSourceTest::a_rep_may_not_connect_a_sheet` | `a_row_becomes_a_lead` | `the_second_sync_does_not_re_read_the_first_rows` | `a_row_the_sheet_dates_long_ago_is_history...` | `a_row_for_somebody_we_already_know_does_not_duplicate_them` | `a_revoked_grant_is_reported_as_needing_a_person` | `one_workspace_never_sees_anothers_sheets` |
+| X | `XLeadExportTest::a_non_admin_key_reads_as_reconnect` | `a_job_is_started_then_collected...` | `a_job_still_running_is_left_alone` | #1017 (غير مدموج) | `formats collapse to one lead` في الاختبار الأول | `a_non_admin_key_reads_as_reconnect` | `each_workspace_signs_with_its_own_keys...` |
+
+الخلايا بلا اختبار باسم المصدر: تاريخي لينكدن، ومطابقة لينكدن، ومطابقة ميتا وX بالأرقام الخمسة خارج المسار العام. لم تُملأ هنا.
+
+## 12. عتبة الصمت وعدّاد «يحتاج انتباه» (27 ديسمبر)
+
+- العتبة قابلة للضبط لكل مصدر: `config.silent_after_hours` على المصدر نفسه، ثم معدّل الوصول، ثم افتراضي النوع (`SilenceThresholdTest`)، ولكل قناة واردة (#1035). لا رقم موحّد لسبعة أيام.
+- كان عدّاد «يحتاج انتباه» في لوحة الصحة (`totals.attention`) يعدّ حالة المصدر (فشل، متأخر، تراجع) فقط، فلا يدخل فيه مصدر دفع صامت ولا مصدر فيه صفوف مرفوضة، بينما تعدّهما القوائم الأخرى (جودة البيانات، الملخص). صار يساوي طول اتحاد القائمتين `isFailing` أو `isSilent` للمصادر الفعّالة، والاختبار الجديد في `SyncHealthBoardTest` يثبت ذلك بمساحتين.

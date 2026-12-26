@@ -42,6 +42,7 @@ export function CampaignAdviceList({ range }: { range: { date_from?: string; dat
               <CompactRow
                 key={`${r.level}-${r.subject.id}`}
                 testId="advice-row"
+                href={r.href}
                 tone={r.state === 'done' ? 'good' : 'warn'}
                 mark={t(`marketingSales.advice.level.${r.level}`)}
                 title={r.level === 'source' ? t(`platforms.${r.subject.id}`, { defaultValue: r.subject.name }) : r.subject.name}

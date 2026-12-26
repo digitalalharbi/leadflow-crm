@@ -2,6 +2,7 @@
 
 namespace App\Domain\Campaigns;
 
+use App\Domain\Tracking\PlatformCapabilities;
 use App\Models\RecommendedAction;
 use App\Models\User;
 
@@ -25,9 +26,10 @@ class CampaignAdvice
      * @param  list<array<string, mixed>>  $campaigns  the campaign rows of the period (CampaignMetrics::rows)
      * @param  list<array<string, mixed>>  $sources  the source rows (SourceAttribution), each with its `family`
      * @param  list<array<string, mixed>>  $ads  the ad rows (CreativePerformance::rows)
+     * @param  array{from:string,to:string}|null  $window  the period the rows were counted over, carried into each row's list link
      * @return list<array<string, mixed>>
      */
-    public function for(array $campaigns, array $sources = [], array $ads = []): array
+    public function for(array $campaigns, array $sources = [], array $ads = [], ?array $window = null): array
     {
         // Each level is judged against its own workspace-wide base, never against another level's.
         $levels = [
@@ -68,6 +70,8 @@ class CampaignAdvice
                     'why' => 'low_quality',
                     // What the server measures the action on: the same lead column the shared contract counts (null: it cannot be measured).
                     'scope' => ($scopeRef = ($spec['scope'])($r)) === null ? null : ['kind' => $level, 'ref' => (string) $scopeRef],
+                    // The list behind this row's lead count: the same leads, opened in the lead list.
+                    'href' => $this->href($level, (string) $ref).($window ? '&date_from='.$window['from'].'&date_to='.$window['to'] : ''),
                     'action' => $spec['action'],
                     'metric' => self::METRIC,
                     'recommended' => $a ? [
@@ -85,5 +89,14 @@ class CampaignAdvice
         }
 
         return $out;
+    }
+
+    private function href(string $level, string $ref): string
+    {
+        return match ($level) {
+            'campaign' => '/leads?campaign_ref='.rawurlencode($ref),
+            'ad' => '/leads?ad_ref='.rawurlencode($ref),
+            default => '/leads?'.implode('&', array_map(fn ($p) => 'platform[]='.rawurlencode($p), PlatformCapabilities::valuesOf($ref) ?: [$ref])),
+        };
     }
 }

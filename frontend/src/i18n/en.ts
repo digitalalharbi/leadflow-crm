@@ -1607,7 +1607,7 @@ export default {
       unassigned: 'Leads with no owner',
       automation_decisions: 'Automation suggestions awaiting your decision',
       automation_failures: 'Automation failures (7 days)',
-      message_failures: 'Messages that failed to send (7 days)',
+      message_failures: 'Customers whose messages failed (7 days)',
     },
   },
   analyticsBoard: {
@@ -1615,6 +1615,12 @@ export default {
     group: 'Group', byCampaign: 'Per campaign', byPlatform: 'Per platform',
   },
   home: {
+    marketing: {
+      open: 'Open its leads',
+      owner: 'Marketing manager',
+      what: { weak_quality: 'qualified of {{leads}} leads', slow_contact: 'contacted of {{leads}} leads', costly: 'per lead of {{leads}} leads' },
+      why: { weak_quality: 'Weakest campaign at bringing qualified people; review targeting and the form', slow_contact: 'Its leads are left uncalled; see who follows it up', costly: 'Costs the most per lead; decide to pause or adjust' },
+    },
     decide: {
       open: 'Open',
       owner: { manager: 'Sales manager', rep: 'Assigned rep', you: 'You' },
@@ -1626,7 +1632,7 @@ export default {
         unassigned: 'Nobody owns them, so nobody answers',
         automation_decisions: 'Automation stopped at your decision and cannot continue without it',
         automation_failures: 'Automation steps failed and the customer received nothing',
-        message_failures: 'Messages did not reach the customer; retry or call',
+        message_failures: 'Their messages did not reach them; retry or call',
         needs_human: 'Automation handed them to a person and they are waiting for a reply',
         visits_today: 'Today\'s visits need confirming and preparing',
         reservations_pending: 'Reservations waiting for a decision',

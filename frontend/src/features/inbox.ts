@@ -57,6 +57,8 @@ export interface InboxItem {
   automated?: boolean
   awaiting_reply: boolean
   sla: InboxSla | null
+  /** What to do with this person next and why, decided by the server (the same answer the lead page gives). */
+  next_action?: { action: string; urgency: string; reason: string } | null
   preview: string | null
   at: string | null
 }

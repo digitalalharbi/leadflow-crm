@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { QualifyChips } from '@/components/leads/QualifyChips'
 import { SlaClock } from '@/components/inbox/SlaClock'
+import { NextAction, hasNextAction } from '@/components/ui/NextAction'
 import { StatusBadge } from '@/components/ui/Badge'
 import { assignLead, fetchAssignableUsers } from '@/features/leads'
 import type { InboxItem } from '@/features/inbox'
@@ -101,8 +102,14 @@ export function ThreadCard({ item, picked, canAssign, onPick, onOpen, i18nLang }
         </div>
         <Arrow className="size-4 self-center text-[var(--color-ink-subtle)]" aria-hidden />
         <div className="flex min-w-0 items-start gap-1 rounded-[var(--radius-control)] p-2 text-[0.8125rem] font-medium leading-snug" style={{ background: `color-mix(in srgb, ${need.color} 13%, transparent)` }} data-testid="inbox-required" data-need={need.key}>
-          <NeedIcon className="mt-0.5 size-3.5 shrink-0" style={{ color: need.color }} aria-hidden />
-          <span className="min-w-0">{t(`inbox.need.${need.key}`)}</span>
+          {hasNextAction(item.next_action) ? (
+            <NextAction action={item.next_action} variant="row" testId="inbox-next-action" className="px-0 py-0" />
+          ) : (
+            <>
+              <NeedIcon className="mt-0.5 size-3.5 shrink-0" style={{ color: need.color }} aria-hidden />
+              <span className="min-w-0">{t(`inbox.need.${need.key}`)}</span>
+            </>
+          )}
         </div>
       </div>
 

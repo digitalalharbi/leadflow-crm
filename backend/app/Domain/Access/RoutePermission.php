@@ -65,6 +65,17 @@ class RoutePermission
             return [];
         }
 
+        // The same for what the controllers answer only to someone who sees every lead: the installable libraries and the
+        // sender check (MessageTemplatePolicy::create / viewInactive). The gate refuses them for a narrow role itself.
+        if (in_array($path, ['message-templates/library', 'message-templates/gallery', 'messaging/sender-domain'], true) && ! ($request->user()?->seesAllLeads() ?? false)) {
+            return [];
+        }
+
+        // The communications centre is not for an external collaborator (CommunicationsController), whatever the studio grants.
+        if (str_starts_with($path, 'communications/') && ($request->user()?->isExternal() ?? true)) {
+            return [];
+        }
+
         return $allowed ? ['automation.view'] : [];
     }
 

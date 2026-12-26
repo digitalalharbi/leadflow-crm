@@ -54,7 +54,7 @@ export function moveVisit(id: string, payload: { to: VisitStatus; scheduled_at?:
   return apiPost<{ appointment: Visit }>(`/appointments/${id}/transition`, payload)
 }
 
-export function recordVisitOutcome(id: string, payload: { outcome: VisitOutcome; note?: string }) {
+export function recordVisitOutcome(id: string, payload: { outcome: VisitOutcome; note?: string; lost_reason_id?: string }) {
   return apiPost<{ appointment: Visit }>(`/appointments/${id}/outcome`, payload)
 }
 

@@ -8,6 +8,7 @@ use App\Models\Campaign;
 use App\Models\Lead;
 use App\Models\MetricSnapshot;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The ad figures of `KpiRegistry` (kind `ad`), computed once: spend, impressions, clicks, CTR, CPC, CPM, the platform's own
@@ -27,7 +28,7 @@ final class AdKpis
     /**
      * @return list<array<string,mixed>> one row per entity of the level that has spend rows or leads in the period
      */
-    public static function rows(User $user, string $level, string $from, string $to, ?string $platform = null): array
+    public static function rows(User $user, string $level, string $from, string $to, ?string $platform = null, bool $breakdown = false): array
     {
         abort_unless(isset(self::LEVEL[$level]), 422);
         [$snapCol, $leadCol, $model] = self::LEVEL[$level];
@@ -41,12 +42,14 @@ final class AdKpis
             ->selectRaw("{$snapCol} as ref, platform, coalesce(currency, '') as currency, sum(spend_minor) as spend, sum(impressions) as impressions, sum(clicks) as clicks, sum(leads) as platform_leads")
             ->groupBy($snapCol, 'platform', 'currency')->toBase()->get()->groupBy('ref');
 
-        $crm = Lead::query()->visibleTo($user)->reorder()->whereIn("leads.{$leadCol}", $visible->keys())
-            ->whereDate('leads.created_at', '>=', $from)->whereDate('leads.created_at', '<=', $to)
+        $scope = fn () => Lead::query()->visibleTo($user)->reorder()->whereIn("leads.{$leadCol}", $visible->keys())
+            ->whereDate('leads.created_at', '>=', $from)->whereDate('leads.created_at', '<=', $to);
+        $crm = $scope()
             // One counting rule for every step: the funnel's own (LeadFunnel), so an ad's numbers equal the lists the funnel opens.
             ->selectRaw("leads.{$leadCol} as ref, ".LeadFunnel::aggregateSelect(['leads', 'contacted', 'qualified', 'visits', 'reservations', 'won', 'lost']).', count(*) filter (where leads.first_attempt_at is not null and leads.first_reached_at is null) as not_reached, count(*) filter (where '.LeadFunnel::stages()['opportunity'].') as opportunities')
             ->groupBy("leads.{$leadCol}")->toBase()->get()->keyBy('ref');
 
+        $why = $breakdown ? self::breakdown($scope, $leadCol) : [];
         $out = [];
 
         foreach ($visible as $id => $entity) {
@@ -57,10 +60,43 @@ final class AdKpis
                 continue;
             }
 
-            $out[] = ['id' => $entity->uuid, 'external_id' => $entity->external_id, 'name' => $entity->name, 'level' => $level, 'kpis' => self::compute($s?->all(), $c)];
+            $out[] = ['id' => $entity->uuid, 'external_id' => $entity->external_id, 'name' => $entity->name, 'level' => $level, 'kpis' => self::compute($s?->all(), $c)] + ($breakdown ? ['breakdown' => $why[$id] ?? ['lost_reasons' => [], 'last_outcomes' => []]] : []);
         }
 
         return $out;
+    }
+
+    /**
+     * Why an ad's leads were lost and how their last call ended: a split of the SAME leads the row counts, not a new number.
+     * The reasons add up to `lost` (the funnel's rule); an old lost lead with no reason reads `unspecified`, never dropped.
+     * `last_outcomes` counts only leads that have a call with an outcome; the rest are simply absent, not "none".
+     *
+     * @return array<int,array{lost_reasons:list<array<string,mixed>>,last_outcomes:list<array<string,mixed>>}> by entity id
+     */
+    private static function breakdown(\Closure $scope, string $leadCol): array
+    {
+        $lost = $scope()->where('leads.status', 'lost')
+            ->leftJoin('lost_reasons as lr', fn ($j) => $j->on('lr.id', '=', 'leads.lost_reason_id')->on('lr.tenant_id', '=', 'leads.tenant_id'))
+            ->selectRaw("leads.{$leadCol} as ref, lr.key as reason_key, coalesce(lr.label, '') as label, count(*) as n")
+            ->groupBy("leads.{$leadCol}", 'lr.key', 'lr.label')->orderByDesc('n')->toBase()->get();
+
+        $last = $scope()
+            ->joinSub(
+                DB::table('calls')->whereNotNull('outcome')
+                    ->selectRaw('distinct on (tenant_id, lead_id) tenant_id, lead_id, outcome')->orderBy('tenant_id')->orderBy('lead_id')->orderByDesc('started_at'),
+                'lc', fn ($j) => $j->on('lc.lead_id', '=', 'leads.id')->on('lc.tenant_id', '=', 'leads.tenant_id'))
+            ->selectRaw("leads.{$leadCol} as ref, lc.outcome as outcome, count(*) as n")
+            ->groupBy("leads.{$leadCol}", 'lc.outcome')->orderByDesc('n')->toBase()->get();
+
+        $out = [];
+        foreach ($lost as $r) {
+            $out[$r->ref]['lost_reasons'][] = ['key' => $r->reason_key ?: 'unspecified', 'label' => $r->label ?: null, 'count' => (int) $r->n];
+        }
+        foreach ($last as $r) {
+            $out[$r->ref]['last_outcomes'][] = ['outcome' => $r->outcome, 'count' => (int) $r->n];
+        }
+
+        return array_map(fn ($b) => ['lost_reasons' => $b['lost_reasons'] ?? [], 'last_outcomes' => $b['last_outcomes'] ?? []], $out);
     }
 
     /**

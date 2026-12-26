@@ -105,4 +105,24 @@ class SourceCoverageTest extends TestCase
         $this->actingAs($sales)->getJson('/api/v1/integrations/hub/coverage')->assertForbidden();
         $this->actingAs($sales)->getJson('/api/v1/integrations/hub/questions?channel=meta')->assertForbidden();
     }
+
+    public function test_a_lead_shows_each_registration_with_its_own_answers_and_no_other_workspace_can_open_it(): void
+    {
+        $lead = $this->asTenant($this->a['tenant'], function () {
+            $lead = Lead::create(['full_name' => 'Returning', 'phone_normalized' => '+966501112233']);
+            LeadSourceEvent::create(['lead_id' => $lead->id, 'provider' => 'meta', 'form_name' => 'Form A', 'provider_lead_id' => 'p1', 'was_duplicate' => false, 'payload' => ['budget' => '500k', 'phone' => '0501112233', 'fbclid' => 'z'], 'received_at' => now()->subDays(2)]);
+            LeadSourceEvent::create(['lead_id' => $lead->id, 'provider' => 'meta', 'form_name' => 'Form B', 'provider_lead_id' => 'p2', 'was_duplicate' => true, 'payload' => ['budget' => '900k'], 'received_at' => now()->subDay()]);
+
+            return $lead;
+        });
+
+        $rows = $this->actingAs($this->a['admin'])->getJson("/api/v1/leads/{$lead->uuid}/source-answers")->assertOk()->json('data.registrations');
+
+        $this->assertCount(2, $rows);
+        $this->assertSame('900k', $rows[0]['answers'][0]['value']);
+        $this->assertTrue($rows[0]['was_duplicate']);
+        $this->assertSame([['field' => 'budget', 'value' => '500k']], $rows[1]['answers']);
+
+        $this->actingAs($this->b['admin'])->getJson("/api/v1/leads/{$lead->uuid}/source-answers")->assertNotFound();
+    }
 }

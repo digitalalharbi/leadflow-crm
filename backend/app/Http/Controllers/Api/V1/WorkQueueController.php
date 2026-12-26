@@ -312,7 +312,8 @@ class WorkQueueController extends Controller
             'note' => ['nullable', 'string', 'max:2000'],
             'skip' => ['sometimes', 'array'],
             'deal_value' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
-            'lost_reason_id' => ['nullable', 'uuid'],
+            // Losing a lead always says why, here as in the status endpoint, bulk and deal closing: the Lost Reasons report depends on it.
+            'lost_reason_id' => [Rule::requiredIf(fn () => in_array($request->input('outcome'), ['lost', 'not_interested'], true)), 'nullable', 'uuid'],
             'appointment_at' => ['nullable', 'date', 'after:now'],
             'follow_up_at' => ['nullable', 'date', 'after:now'],
         ]);

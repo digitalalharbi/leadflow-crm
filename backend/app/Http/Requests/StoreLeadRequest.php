@@ -30,7 +30,8 @@ class StoreLeadRequest extends FormRequest
             'project_id' => ['nullable', 'uuid'],
             'assigned_to' => ['nullable', 'uuid'],
 
-            'status' => ['nullable', Rule::in(LeadStatus::values())],
+            // A lead cannot be created already lost: losing needs a reason, and the status endpoint is where one is given.
+            'status' => ['nullable', Rule::in(array_values(array_diff(LeadStatus::values(), [LeadStatus::Lost->value])))],
             'temperature' => ['nullable', Rule::in(LeadTemperature::values())],
             'platform' => ['nullable', Rule::in(Platform::values())],
             'source' => ['nullable', 'string', 'max:120'],

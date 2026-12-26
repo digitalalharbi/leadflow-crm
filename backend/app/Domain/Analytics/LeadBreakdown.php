@@ -33,6 +33,9 @@ final class LeadBreakdown
 
     private const LIMIT = 50;
 
+    /** Columns shown in a cross-tab: a grid that fits one screen. */
+    private const COLS = 8;
+
     public function __construct(private LeadQueryBuilder $queries) {}
 
     /**
@@ -116,6 +119,43 @@ final class LeadBreakdown
                 ];
             })->values()->all(),
         ];
+    }
+
+    /**
+     * Two fixed columns at once (a cross-tab): how many leads carry each pair of values, inside the list's own filters. Every
+     * cell's `href` is the list with both values, so a cell is the length of the list it opens. Only the fixed columns (no
+     * join, so nothing can widen the set); the columns of the grid are the `COLS` most common values of `$by`, and a lead
+     * whose value falls outside the shown ones is counted in `outside`, never dropped. A missing value is a row or column with no link.
+     *
+     * @return array{dimension:string,by:string,total:int,outside:int,rows:list<?string>,cols:list<?string>,cells:list<array{row:?string,col:?string,count:int,href:?string}>}|null
+     */
+    public function cross(Request $request, User $user, string $dimension, string $by): ?array
+    {
+        if (! isset(self::COLUMNS[$dimension], self::COLUMNS[$by]) || $dimension === $by) {
+            return null;
+        }
+
+        $query = $this->queries->build($request, $user)->reorder();
+        $carry = $this->carried($request);
+        [$a, $b] = ['leads.'.$dimension, 'leads.'.$by];
+        $text = fn ($v) => $v instanceof \BackedEnum ? $v->value : ($v === null || $v === '' ? null : (string) $v);
+
+        $cols = (clone $query)->toBase()->selectRaw("{$b} as value, count(*) as n")->groupBy($b)->orderByDesc('n')->limit(self::COLS)->get()->map(fn ($r) => $text($r->value))->all();
+        $pairs = (clone $query)->toBase()->selectRaw("{$a} as a, {$b} as b, count(*) as n")->groupBy($a, $b)->get();
+        $total = (int) $pairs->sum('n');
+        $shown = $pairs->filter(fn ($r) => in_array($text($r->b), $cols, true));
+        $rows = $shown->groupBy(fn ($r) => (string) $text($r->a))->map(fn ($g) => $g->sum('n'))->sortDesc()->keys()->take(self::LIMIT)->map(fn ($k) => $k === '' ? null : (string) $k)->values()->all();
+
+        $cells = $shown->filter(fn ($r) => in_array($text($r->a), $rows, true))->map(function ($r) use ($text, $carry, $dimension, $by) {
+            [$row, $col] = [$text($r->a), $text($r->b)];
+
+            return [
+                'row' => $row, 'col' => $col, 'count' => (int) $r->n,
+                'href' => $row === null || $col === null ? null : '/leads?'.http_build_query([self::COLUMNS[$dimension] => $row, self::COLUMNS[$by] => $col] + $carry, '', '&', PHP_QUERY_RFC3986),
+            ];
+        })->values()->all();
+
+        return ['dimension' => $dimension, 'by' => $by, 'total' => $total, 'outside' => $total - (int) array_sum(array_column($cells, 'count')), 'rows' => $rows, 'cols' => $cols, 'cells' => $cells];
     }
 
     /**

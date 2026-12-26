@@ -29,7 +29,8 @@ class KpiRegistryTest extends TestCase
         foreach (KpiRegistry::all() as $k) {
             $this->assertNotSame('', trim($k['label']), "{$k['key']} has no name");
             $this->assertNotSame('', trim($k['formula']), "{$k['key']} has no formula");
-            $this->assertContains($k['key'], LeadCounters::KEYS, "{$k['key']} is not a lead rule");
+            $this->assertContains($k['kind'], ['lead', 'step', 'money']);
+            $k['kind'] === 'lead' && $this->assertContains($k['key'], LeadCounters::KEYS, "{$k['key']} is not a lead rule");
             $this->assertStringStartsWith('/leads?', $k['href']);
         }
     }
@@ -52,11 +53,17 @@ class KpiRegistryTest extends TestCase
         $make($b, ['assigned_to' => null], ['is_priority' => true, 'next_follow_up_at' => now()->subDay(), 'created_at' => now()->subDays(3)]);
         $make($b, ['status' => 'qualified'], ['qualification_status' => 'qualified']);
 
+        $make($a, ['status' => 'won', 'deal_value_minor' => 250000], ['updated_at' => now()]);
+        $make($b, ['status' => 'won', 'deal_value_minor' => 900000], ['updated_at' => now()]);
+
         $this->actingAs($a['admin']);
 
         foreach ($this->getJson('/api/v1/kpis')->assertOk()->json('data.kpis') as $k) {
             $list = (int) $this->getJson('/api/v1'.$k['href'].'&per_page=100')->assertOk()->json('meta.total');
             $this->assertSame($k['count'], $list, "{$k['key']} on the card is not the list it opens");
+            if ($k['key'] === 'won_revenue') {
+                $this->assertSame(250000, $k['value'], "workspace B's deal is not counted");
+            }
         }
     }
 

@@ -59,18 +59,41 @@ final class KpiRegistry
         'attempted_in_target' => ['محاولة ضمن الهدف', 'أول محاولة جاءت ضمن هدف أول تواصل'],
     ];
 
-    /** @return list<array{key:string,label:string,formula:string,source:string,href:string}> */
+    /** Funnel steps, each opened by `?funnel=` (LeadFunnel's own condition: reached this step or any later one). */
+    private const STEPS = [
+        'contacted' => ['وصلنا إليه', 'جرى التواصل معه أو ردّ أو تقدّم في المسار'],
+        'qualified' => ['بلغ التأهيل', 'بلغ مرحلة التأهيل أو ما بعدها'],
+        'interested' => ['بلغ الاهتمام', 'اهتمامه مهتم أو أعلى، أو حجز موعدًا'],
+        'visit' => ['بلغ الزيارة', 'زار فعلًا أو ما بعدها'],
+        'reservation' => ['بلغ الحجز', 'له حجز قائم أو ما بعده'],
+        'won' => ['كُسب', 'حالته «مكسوب»'],
+    ];
+
+    /** Money figures: the count is the length of the list; `value` is the amount, in minor units, over exactly that list. */
+    private const MONEY = [
+        'won_revenue' => ['إيراد المكسوب', 'مجموع قيمة صفقات العملاء المكسوبين', 'won'],
+    ];
+
+    /** @return list<array{key:string,kind:string,label:string,formula:string,source:string,href:string}> */
     public static function all(): array
     {
         $out = [];
 
         foreach (LeadViews::KEYS as $key) {
             [$label, $formula] = self::WORDS[$key] ?? ['', ''];
-            $out[] = ['key' => $key, 'label' => $label, 'formula' => $formula, 'source' => "LeadCounters::{$key}", 'href' => "/leads?view={$key}"];
+            $out[] = ['key' => $key, 'kind' => 'lead', 'label' => $label, 'formula' => $formula, 'source' => "LeadCounters::{$key}", 'href' => "/leads?view={$key}"];
         }
 
         foreach (self::CONTACT as $key => [$label, $formula]) {
-            $out[] = ['key' => $key, 'label' => $label, 'formula' => $formula, 'source' => "LeadCounters::{$key}", 'href' => "/leads?contact={$key}"];
+            $out[] = ['key' => $key, 'kind' => 'lead', 'label' => $label, 'formula' => $formula, 'source' => "LeadCounters::{$key}", 'href' => "/leads?contact={$key}"];
+        }
+
+        foreach (self::STEPS as $key => [$label, $formula]) {
+            $out[] = ['key' => $key, 'kind' => 'step', 'label' => $label, 'formula' => $formula, 'source' => "LeadFunnel::stages()[{$key}]", 'href' => "/leads?funnel={$key}"];
+        }
+
+        foreach (self::MONEY as $key => [$label, $formula, $step]) {
+            $out[] = ['key' => $key, 'kind' => 'money', 'label' => $label, 'formula' => $formula, 'source' => 'LeadFunnel::wonRevenue', 'href' => "/leads?funnel={$step}"];
         }
 
         return $out;
@@ -85,9 +108,20 @@ final class KpiRegistry
     public static function for(User $user): array
     {
         $kpis = self::all();
-        $keys = array_column($kpis, 'key');
+        $keys = array_column(array_filter($kpis, fn ($k) => $k['kind'] === 'lead'), 'key');
         $counts = LeadCounters::tally(Lead::query()->visibleTo($user), $keys, LeadCounters::timezoneFor($user), LeadCounters::targetFor($user), (int) $user->id);
+        $stages = LeadFunnel::stages();
 
-        return array_map(fn (array $k) => $k + ['count' => $counts[$k['key']]], $kpis);
+        return array_map(function (array $k) use ($counts, $stages, $user) {
+            if ($k['kind'] === 'lead') {
+                return $k + ['count' => $counts[$k['key']]];
+            }
+            $q = Lead::query()->visibleTo($user)->reorder();
+            $k['key'] === 'contacted'
+                ? $q->whereRaw("(leads.first_contact_at is not null or leads.first_response_at is not null or leads.status <> 'new')")
+                : $q->whereRaw($stages[$k['kind'] === 'money' ? 'won' : $k['key']]);
+
+            return $k + ['count' => (clone $q)->count()] + ($k['kind'] === 'money' ? ['value' => LeadFunnel::wonRevenue($q)] : []);
+        }, $kpis);
     }
 }

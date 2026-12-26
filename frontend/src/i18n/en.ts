@@ -5066,6 +5066,7 @@ export default {
   },
   projectSwitcher: { all: 'All projects', title: 'Choose a project', search: 'Search projects' },
   queueBoard: {
+    stale: { title: 'Waiting on {{queue}}', keep: 'Keep', later: 'Later', saved: 'Your decision is recorded', kind: { sender: 'May reach a customer', safe: 'Safe', unknown: 'Unknown' }, decision: { keep: 'Kept', review_later: 'For review' } },
     failed24: 'Failed, last 24 hours', classes: 'Failing jobs', worker: 'Worker pulse', workerHint: 'When a queue worker last ran the pulse job. A dash means no pulse arrived.',
     waiting: 'Waiting', failedShort: 'Failed', oldest: 'Oldest waiting job', queue: 'Queue', all: 'All',
     noneTitle: 'No failed jobs', noneBody: 'No job failed in the last {{days}} days.',

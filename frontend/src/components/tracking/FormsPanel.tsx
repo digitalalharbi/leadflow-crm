@@ -1,3 +1,4 @@
+import { FormsCompare } from './FormsCompare'
 import { FormAnswersPanel } from './FormAnswersPanel'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -60,6 +61,8 @@ export function FormsPanel({ canEdit }: { canEdit: boolean }) {
       {isLoading ? <Skeleton className="h-40" /> : isError ? <ErrorState onRetry={() => void refetch()} /> : forms.length === 0 ? (
         <EmptyState title={t('hub.forms.emptyTitle')} body={t('hub.forms.emptyBody')} next={canEdit ? { label: t('hub.forms.new'), onClick: () => setCreating(true), testId: 'new-form-empty' } : undefined} />
       ) : (
+        <>
+        <FormsCompare />
         <CompactList testId="form-list">
           {shown.map((f) => {
             const state = formState(f)
@@ -96,6 +99,7 @@ export function FormsPanel({ canEdit }: { canEdit: boolean }) {
             )
           })}
         </CompactList>
+        </>
       )}
       {forms.length > 0 && <JourneyBoard groups={['page', 'campaign', 'source', 'device', 'day']} />}
       {(() => {

@@ -553,3 +553,7 @@ export interface FormAnswersData {
   platforms: { platform: string; leads: number; qualified_rate: number; won_rate: number }[]
 }
 export const fetchFormAnswers = (id: string, days: number) => apiGet<FormAnswersData>(`/tracking/forms/${id}/answers`, { days })
+
+export interface FormCompareSplit { key: string | null; leads: number; qualified_rate: number | null; won_rate: number | null }
+export interface FormCompareRow { id: string; name: string; received: number; unique: number; repeat_rate: number | null; completeness: number | null; qualified_rate: number | null; won_rate: number | null; platforms: FormCompareSplit[]; campaigns: FormCompareSplit[] }
+export const fetchFormsCompare = (days: number) => apiGet<{ forms: FormCompareRow[] }>('/tracking/forms/compare', { days })

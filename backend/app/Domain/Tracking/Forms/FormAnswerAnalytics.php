@@ -60,6 +60,41 @@ class FormAnswerAnalytics
         ];
     }
 
+    /**
+     * Every form of the workspace side by side: how many came, how many were really new, how many were qualified and won, how
+     * complete the answers are, and the same split by platform and by campaign — one reading, any business.
+     *
+     * @return array<string,mixed>
+     */
+    public function compare(Carbon $from, Carbon $to): array
+    {
+        $rows = [];
+
+        foreach (LandingForm::query()->orderBy('name')->get() as $form) {
+            $leads = Lead::query()->where('landing_form_id', $form->id)->whereBetween('leads.created_at', [$from, $to])->get(['id', 'platform', 'campaign_name', 'qualified_at', 'won_at', 'merged_into_id']);
+
+            if ($leads->isEmpty()) {
+                continue;
+            }
+
+            $unique = $leads->whereNull('merged_into_id');
+            $detail = $this->for($form, $from, $to);
+            $rate = fn ($set, string $col) => $set->count() > 0 ? round($set->whereNotNull($col)->count() / $set->count() * 100, 1) : null;
+            $split = fn (string $by) => $unique->groupBy(fn ($l) => $l->{$by} ?: null)->map(fn ($g, $k) => ['key' => $k === '' ? null : $k, 'leads' => $g->count(), 'qualified_rate' => $rate($g, 'qualified_at'), 'won_rate' => $rate($g, 'won_at')])->sortByDesc('leads')->values()->all();
+
+            $rows[] = [
+                'id' => $form->uuid, 'name' => $form->name,
+                'received' => $detail['totals']['received'], 'unique' => $detail['totals']['unique'], 'repeat_rate' => $detail['totals']['repeat_rate'], 'completeness' => $detail['totals']['completeness'],
+                'qualified_rate' => $rate($unique, 'qualified_at'), 'won_rate' => $rate($unique, 'won_at'),
+                'platforms' => $split('platform'), 'campaigns' => array_slice($split('campaign_name'), 0, 8),
+            ];
+        }
+
+        usort($rows, fn ($a, $b) => $b['unique'] <=> $a['unique']);
+
+        return ['forms' => $rows];
+    }
+
     /** @return array<string,mixed> */
     private function field(CustomField $field, $rows, $outcome, int $unique): array
     {

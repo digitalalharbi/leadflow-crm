@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { Info, Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { DecisionCard } from '@/components/ui'
+import { KpiHint } from '@/components/insights/KpiHint'
+import { useKpis } from '@/features/kpis'
 import { fileProposal, useConversion, useLostRisk, useTodayPriorities, type BriefingAi, type RiskFinding } from '@/features/briefings'
 import { can, useAuth } from '@/stores/auth'
 import { useApiError } from '@/hooks/useApiError'
@@ -46,6 +48,7 @@ export function BriefingsPanel() {
   const [filed, setFiled] = useState<string[]>([])
   // Same rule as the server: filing needs every lead in view, not an external seat, and the analytics screen.
   const team = can.seeAllLeads(user) && !can.external(user) && can.has(user, 'analytics.view')
+  const kpis = useKpis()
 
   const file = useMutation({
     mutationFn: (finding: RiskFinding) => fileProposal(finding),
@@ -72,12 +75,13 @@ export function BriefingsPanel() {
               testId={`risk-${f.metric}`}
               title={t(`briefings.metric.${f.metric}`)}
               severity={i === 0 ? 'high' : 'medium'}
-              what={f.why}
+              // The finding's figure is a lead rule: its definition and its list come from the one KPI registry.
+              what={<span className="flex min-w-0 items-start gap-1.5"><span className="min-w-0 flex-1">{f.why}</span><KpiHint rule={f.metric} /></span>}
               why={<span className="block truncate" title={f.evidence.map((e) => e.name).join('، ')}>{f.evidence.map((e) => `${e.name} (${t('briefings.idle', { count: e.days_idle })})`).join('، ')}</span>}
               owner={t(`briefings.role.${f.proposal.owner_role}`)}
               action={team
                 ? { label: filed.includes(f.metric) ? t('briefings.alreadyFiled') : t('briefings.file'), onRun: () => file.mutate(f), disabled: filed.includes(f.metric) || file.isPending }
-                : { label: t('briefings.open', { count: f.count }), href: `/leads?view=${f.metric}` }}
+                : { label: t('briefings.open', { count: f.count }), href: kpis[f.metric]?.href ?? `/leads?view=${f.metric}` }}
             />
           ))}
         </div>

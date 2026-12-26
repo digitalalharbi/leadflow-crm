@@ -24,7 +24,7 @@ const item = (i, bucket, extra = {}) => ({ kind: i % 2 ? 'task' : 'follow_up', i
 const board = { counts: { overdue: 1643, today: 2, upcoming: 5 }, more: { overdue: true, today: false, upcoming: false }, items: [item(0, 'overdue', { hot: true, lead: { id: 'lh', name: names[1], phone: '0500000000', whatsapp: '966500000000', temperature: 'hot' } }), item(2, 'overdue'), item(3, 'overdue'), item(4, 'today'), item(5, 'upcoming')], load: null, summary: { oldest_overdue_hours: 96, hot_overdue: 37, done_7d: 120, on_time_pct: 64 } }
 const branding = { tenant_id: 't', slug: 'demo', company_name: 'شركة العرض التجريبية', system_name: null, logo_url: null, login_logo_url: null, login_background_url: null, favicon_url: null, primary_color: '#0f766e', secondary_color: '#0b4f4a', support_email: null, support_phone: null, locale: 'ar', currency: 'SAR' }
 const ROLE = process.env.ROLE || 'admin'
-const me = { user: { id: 'me', name: 'مدير تجريبي', email: 'admin@example.test', role: ROLE, ...(ROLE === 'marketing_manager' ? { permissions: ['leads.view', 'analytics.view', 'automation.view', 'campaigns.view'] } : {}), phone: null, avatar_url: null, is_active: true, email_verified: true }, branding, is_super_admin: false, workspace_language: 'ar', demo_mode: false, subscription: null }
+const me = { user: { id: 'me', name: 'مدير تجريبي', email: 'admin@example.test', role: ROLE, ...(!['admin', 'manager', 'sales'].includes(ROLE) ? { permissions: ['leads.view', 'analytics.view', 'automation.view', 'campaigns.view', 'revenue.view', 'dashboard.view'] } : {}), phone: null, avatar_url: null, is_active: true, email_verified: true }, branding, is_super_admin: false, workspace_language: 'ar', demo_mode: false, subscription: null }
 const inboxItem = (i) => ({ lead: { id: `l${i}`, full_name: names[i % 5] }, owner: i % 2 ? 'عضو ١' : null, owner_id: null, stage: 'contacted', qualification: null, unread: i % 2 === 0, snoozed_until: null, closed: false, channel: i % 2 ? 'whatsapp' : 'email', direction: 'inbound', awaiting_reply: true, sla: { state: i % 3 ? 'late' : 'soon', target_minutes: 15, deadline: iso(-1), minutes_left: -40 }, next_action: { action: 'call_now', urgency: 'high', reason: 'ينتظر ردًّا من أمس' }, preview: 'رسالة طويلة جدًا لاختبار القص في البطاقة الضيقة وعدم خروجها عن الشاشة', at: iso(-3 - i) })
 const campaignRow = (name, o = {}) => ({ platform: 'meta', campaign: name, leads: 80, contacted: 60, replied: 20, qualified: 30, hot: 4, appointments: 3, won: 1, lost: 9, contact_rate: 75, reply_rate: 25, qualification_rate: 37, appointment_rate: 4, win_rate: 1, spend: null, cost_per_lead: null, ...o })
 const share = (v, n = 30, d = 80) => ({ value: v, numerator: n, denominator: d, sample: d, reason: null })
@@ -85,13 +85,13 @@ for (const [w, h] of sizes) {
       }).slice(0, 5).map((el) => `${el.tagName.toLowerCase()}${el.getAttribute('data-testid') ? '[' + el.getAttribute('data-testid') + ']' : ''}`)
       const board = document.querySelector('[data-testid="dashboard-board"]')
       const blocks = board ? [...board.children].map((el) => `${el.getAttribute('data-testid') || el.tagName.toLowerCase()}:${Math.round(el.getBoundingClientRect().height)}`) : []
-      return { h: de.scrollHeight, x: de.scrollWidth - vw, nested, outside, blocks, marketing: Boolean(document.querySelector('[data-testid="marketing-decisions"]')) }
+      return { h: de.scrollHeight, x: de.scrollWidth - vw, nested, outside, blocks, marketing: Boolean(document.querySelector('[data-testid="marketing-decisions"]')), flowDrawn: board ? Boolean([...document.querySelectorAll('[data-testid="lead-flow"] svg[role="img"]')].some((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 })) : true }
     })
     await page.screenshot({ path: outDir ? `${outDir}/${prefix}-${name}-${w}x${h}.png` : undefined, fullPage: w <= 768 })
     const broken = await page.getByText('تعذّر تحميل البيانات').count()
-    const bad = m.x > 0 || m.nested.length > 0 || m.outside.length > 0 || broken > 0
+    const bad = m.x > 0 || m.nested.length > 0 || m.outside.length > 0 || broken > 0 || !m.flowDrawn
     if (bad) failures++
-    console.log(bad ? 'FAIL' : 'ok  ', prefix, name, w, 'screens', (m.h / h).toFixed(2), 'hscroll', m.x, 'nested', m.nested.join(','), 'outside', m.outside.join(','), broken ? 'LOAD-ERROR' : '', m.blocks.length ? `blocks ${m.blocks.join(' ')}` : '', m.marketing ? 'marketing-block' : '')
+    console.log(bad ? 'FAIL' : 'ok  ', prefix, name, w, 'screens', (m.h / h).toFixed(2), 'hscroll', m.x, 'nested', m.nested.join(','), 'outside', m.outside.join(','), broken ? 'LOAD-ERROR' : '', m.flowDrawn ? '' : 'NO-FLOW-CHART', m.blocks.length ? `blocks ${m.blocks.join(' ')}` : '', m.marketing ? 'marketing-block' : '')
   }
   await ctx.close()
 }

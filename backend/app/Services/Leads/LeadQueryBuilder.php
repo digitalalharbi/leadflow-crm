@@ -5,6 +5,7 @@ namespace App\Services\Leads;
 use App\Domain\Access\Permissions;
 use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Automation\RuleMatcher;
+use App\Domain\Campaigns\AdHierarchy;
 use App\Domain\Leads\LeadClassification;
 use App\Domain\Leads\LeadCounters;
 use App\Domain\Leads\LeadTags;
@@ -291,6 +292,8 @@ class LeadQueryBuilder
             // The leads of one campaign or one ad, by the id a report row carries (another workspace's id matches nothing: both queries are tenant-scoped).
             ->when($request->filled('campaign_ref'), fn ($q) => $q->whereIn('leads.campaign_ref_id', Campaign::query()->whereIn('uuid', Uuid::onlyValid((array) $request->input('campaign_ref')))->select('id')))
             ->when($request->filled('ad_ref'), fn ($q) => $q->whereIn('leads.ad_ref_id', Ad::query()->whereIn('uuid', Uuid::onlyValid((array) $request->input('ad_ref')))->select('id')))
+            // One branch of the ad hierarchy by the platform's own ids (AdHierarchy), the list behind a hierarchy row's number.
+            ->when(is_array($request->input('hier')), fn ($q) => AdHierarchy::apply($q, (array) $request->input('hier')))
             ->when($request->filled('campaign_name'), fn ($q) => $q->where('campaign_name', $request->input('campaign_name')))
             // The platform's own id for a campaign or an ad, as the recommended-action scopes count it (leads.campaign_id, leads.ad_id).
             // Not the same as campaign_ref/ad_ref above, which follow the link to a Mohtam campaign row; a lead can carry one and not the other.

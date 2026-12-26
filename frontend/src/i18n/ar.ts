@@ -5948,7 +5948,7 @@ export default {
     title: 'مركز القنوات',
     tone: { ok: 'شغّال', warn: 'جاهز بانتظار أول وصول', error: 'يحتاج تدخل', idle: 'غير مربوط', paused: 'موقوف' },
     stat: { in: 'وصل', out: 'خرج', failed: 'فشل', last: 'آخر مزامنة', next: 'التالية' },
-    action: { connect: 'اربط', reconnect: 'أعد الربط', retry: 'جرّب الحين', resume: 'شغّل', pause: 'أوقف', test: 'افحص' },
+    action: { connect: 'اربط', reconnect: 'أعد الربط', retry: 'جرّب الحين', resume: 'شغّل', pause: 'أوقف', test: 'افحص', review: 'شوف السبب' },
     status: {
       awaiting_credentials: 'بانتظار مفاتيح المنصة', idle: 'غير مربوط', connected: 'مربوط', expiring: 'قارب على الانتهاء',
       backing_off: 'في انتظار المحاولة', failing: 'يفشل', reconnect: 'يحتاج موافقة جديدة', paused: 'موقوف',

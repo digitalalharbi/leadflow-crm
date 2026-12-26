@@ -354,7 +354,7 @@ Route::prefix('v1')->group(function () {
     | Authenticated
     |--------------------------------------------------------------------------
     */
-    Route::middleware(['auth:sanctum', 'tenant', RequireWorkspaceMfa::class, RequireVerifiedEmail::class, 'support.guard', 'company', 'project.scope', 'permission', 'hide.fields'])->group(function () {
+    Route::middleware(['auth:sanctum', 'tenant', 'presence', RequireWorkspaceMfa::class, RequireVerifiedEmail::class, 'support.guard', 'company', 'project.scope', 'permission', 'hide.fields'])->group(function () {
         Route::get('/auth/me', [AuthController::class, 'me']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::post('/auth/logout-all', [AuthController::class, 'logoutAll']);
@@ -410,6 +410,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/audit', AuditTrailController::class);
             Route::post('/anomalies/{uuid}/dismiss', [InsightController::class, 'dismiss'])->whereUuid('uuid');
             Route::get('/recommended-actions', [RecommendedActionController::class, 'index']);
+            Route::get('/recommended-actions/impact', [RecommendedActionController::class, 'impact']);
             Route::post('/recommended-actions', [RecommendedActionController::class, 'store']);
             Route::post('/recommended-actions/{uuid}/approve', [RecommendedActionController::class, 'approve'])->whereUuid('uuid');
             Route::post('/recommended-actions/{uuid}/execute', [RecommendedActionController::class, 'execute'])->whereUuid('uuid');
@@ -896,6 +897,7 @@ Route::prefix('v1')->group(function () {
             Route::delete('/agents/ai', [AgentController::class, 'forgetKey']);
             Route::get('/creatives', [CreativeController::class, 'index']);
             Route::get('/ad-hierarchy', [AdHierarchyController::class, 'index']);
+            Route::get('/ad-kpis', [AdHierarchyController::class, 'kpis']);
             Route::get('/leads/{uuid}/ad-chain', [AdHierarchyController::class, 'chain'])->whereUuid('uuid');
             Route::get('/creatives/{uuid}/drafts', [CreativeController::class, 'drafts'])->whereUuid('uuid');
             Route::post('/creatives/{uuid}/drafts', [CreativeController::class, 'store'])->whereUuid('uuid');

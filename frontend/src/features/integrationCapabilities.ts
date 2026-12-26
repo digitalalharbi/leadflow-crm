@@ -14,7 +14,7 @@ export interface CapabilityCell {
 
 export type CapabilityRow = Record<Capability, CapabilityCell>
 
-export interface PlatformSummary { status: CapabilityStatus; awaiting: string[] }
+export interface PlatformSummary { status: CapabilityStatus; awaiting: string[]; /** Names of the console settings the platform owner still has to enter; never a value. */ owner_needs?: string[] }
 
 type CapabilitiesAnswer = { platforms: Record<string, CapabilityRow>; summary?: Record<string, PlatformSummary> }
 

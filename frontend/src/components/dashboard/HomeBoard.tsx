@@ -149,10 +149,10 @@ export function HomeBoard({ data, campaigns, days, scoped = false, listQuery = '
             {responds && <Panel className={cn(deckOn('funnel'), 'lg:col-span-5')} title={t('dashboard.responseTitle')} hint={t('dashboard.responseHint')} testId="response-card" gate="dashboard.chart.response_time">
               <ResponseGauge data={data} sla={managerFigures?.sla ?? null} listQuery={listQuery} />
             </Panel>}
-            <Panel className="order-1 lg:order-none lg:col-span-12 xl:col-span-7" title={t('commandCenter.recommended')} testId="work-queue" to="/work" toLabel={t('dashboard.openQueue')}>
+            <Panel className="order-1 lg:order-none lg:col-span-7" title={t('commandCenter.recommended')} testId="work-queue" to="/work" toLabel={t('dashboard.openQueue')}>
               <WorkQueue command={command} loading={commandLoading} ops={ops} isManager={canReports} />
             </Panel>
-            <Panel className={cn(deckOn('sources'), 'lg:col-span-12 xl:col-span-5')} title={t('home.performance')} bareOnPhone testId="home-performance" gate="dashboard.chart.platforms">
+            <Panel className={cn(deckOn('sources'), 'lg:col-span-5')} title={t('home.performance')} bareOnPhone testId="home-performance" gate="dashboard.chart.platforms">
               <Sources data={data} campaigns={campaigns ?? null} />
             </Panel>
             <FlowAndPeople data={data} command={command} flowClass={deckOn('flow')} peopleClass={deckOn('team')} />

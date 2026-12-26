@@ -88,7 +88,22 @@ class EveryCardOpensItsListTest extends TestCase
         $stages = collect($this->actingAs($a['admin'])->getJson('/api/v1/reports/boards?days=30&sections[]=funnel')->assertOk()->json('data.funnel'));
 
         $qualified = $stages->firstWhere('key', 'qualified');
-        $this->assertSame('/leads?funnel=qualified', $qualified['href'] ?? null, 'the step counts everyone who reached it, so it opens the funnel list, not the open-state view');
+        $this->assertStringStartsWith('/leads?funnel=qualified', $qualified['href'] ?? '', 'the step counts everyone who reached it, so it opens the funnel list, not the open-state view');
         $this->assertArrayNotHasKey('href', $stages->firstWhere('key', 'replied') ?? [], 'no step list exists for replied, so no link is better than a wrong one');
+    }
+
+    public function test_a_step_link_carries_the_reports_period_so_a_narrowed_report_opens_the_same_number(): void
+    {
+        $a = $this->provisionTenant('Audit D');
+        $this->lead($a, 'meta', 'won', ['created_at' => now()->subDay()]);
+        $this->lead($a, 'meta', 'won', ['created_at' => now()->subDays(20)]);
+        $this->lead($a, 'tiktok', 'won', ['created_at' => now()->subDay()]);
+
+        $stages = collect($this->actingAs($a['admin'])->getJson('/api/v1/reports/boards?days=3&sections[]=funnel')->assertOk()->json('data.funnel'));
+        $won = $stages->firstWhere('key', 'won');
+
+        $this->assertSame(2, $won['count'], 'only the two inside the period');
+        $this->assertStringContainsString('date_from=', $won['href']);
+        $this->assertSame(2, (int) $this->getJson('/api/v1'.$won['href'].'&per_page=100')->assertOk()->json('meta.total'));
     }
 }

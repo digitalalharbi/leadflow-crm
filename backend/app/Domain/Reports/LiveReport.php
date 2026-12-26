@@ -673,7 +673,7 @@ class LiveReport
         $spend = $this->spend($share, $window['from'], $window['to']);
         $previous = null;
 
-        return collect(LeadFunnel::FULL_STEPS)->map(function (string $step) use ($counts, &$previous, $money, $spend, $audience) {
+        return collect(LeadFunnel::FULL_STEPS)->map(function (string $step) use ($share, $window, $counts, &$previous, $money, $spend, $audience) {
             $count = $counts[$step];
             $row = [
                 'key' => $step === 'visit' ? 'visits' : ($step === 'reservation' ? 'reservations' : $step),
@@ -685,7 +685,13 @@ class LiveReport
             // only for the team, because a person with the link cannot open the workspace's leads.
             if ($kpi = KpiRegistry::find($step, 'step')) {
                 $row['definition'] = $kpi['formula'];
-                $audience === 'team' && $row['href'] = $kpi['href'];
+                if ($audience === 'team' && ! $share->partner_id && ! $this->ownerOf($share)) {
+                    // The list carries the report's own slice (period, project, sources), or its length would not be the count.
+                    $row['href'] = $kpi['href'].'&'.http_build_query(array_filter([
+                        'date_from' => $window['from']->toDateString(), 'date_to' => $window['to']->toDateString(),
+                        'project_id' => $share->project?->uuid, 'platform' => $this->platformsOf($share) ?: null,
+                    ]), '', '&', PHP_QUERY_RFC3986);
+                }
             }
             $previous = $count;
 

@@ -238,7 +238,7 @@ export default {
     anomaly: {
       lead_spike: 'قفزة في العملاء', lead_drop: 'هبوط في العملاء', cpl_spike: 'ارتفاع تكلفة العميل', qualified_rate_drop: 'انخفاض نسبة التأهيل',
       no_response_spike: 'عملاء بلا تواصل', tracking_drop: 'انخفاض أحداث التتبع', spend_no_qualified: 'إنفاق بلا مؤهلين', backlog_growth: 'تراكم في المبيعات',
-      manual_spend_stale: 'إنفاق يدوي متوقف',
+      manual_spend_stale: 'إنفاق يدوي متوقف', source_silent: 'مصدر توقف', stalled_opportunities: 'فرص متعثرة', outcome_unlogged: 'اتصالات بلا نتيجة', assignment_delay: 'عملاء بلا مسؤول',
     },
     card: {
       holds_expiring_one: 'حجز واحد ينتهي خلال ٢٤ ساعة', holds_expiring_two: 'حجزان ينتهيان خلال ٢٤ ساعة', holds_expiring_few: '{{count}} حجوزات تنتهي خلال ٢٤ ساعة', holds_expiring_many: '{{count}} حجزًا ينتهي خلال ٢٤ ساعة', holds_expiring_other: '{{count}} حجز ينتهي خلال ٢٤ ساعة',
@@ -304,6 +304,7 @@ export default {
     links_zero: 'بلا روابط', links_one: 'رابط واحد', links_two: 'رابطان', links_few: '{{count}} روابط', links_many: '{{count}} رابطًا', links_other: '{{count}} رابط',
   },
   share: {
+    waProposal: { title: 'واتساب: {{name}}', search: 'ابحث عن عميل', created: 'صار اقتراحًا بانتظار القرار', exists: 'الاقتراح موجود وينتظر القرار', hint: 'ما يُرسل شيء قبل الموافقة.', note: 'الموافقة من سجل الأتمتة، والرسالة اسم الشركة والرابط فقط.', state: { awaiting: 'بانتظار القرار', rejected: 'مرفوض', sent: 'أُرسل', failed: 'تعذّر' } },
     whatsapp: 'واتساب',
     customDates: 'تواريخ محددة', from: 'من', to: 'إلى', platforms: 'المنصات', platformsHint: 'بدون اختيار: كل المصادر. عند الاختيار تُخفى الأقسام التي لا يمكن تصفيتها.',
     projectCreated: 'أُنشئ التقرير',
@@ -2566,6 +2567,7 @@ export default {
     full: 'الحد الأقصى {{count}} وسوم', saved: 'حُفظت الوسوم', filter: 'الوسم', any: 'كل الوسوم',
   },
   leads: {
+    formAnswers: 'إجابات النموذج',
     classification: 'التصنيف',
     neverContacted: 'لم يُتواصل بعد',
     bulk: {
@@ -3051,6 +3053,7 @@ export default {
     },
     same: { title: 'نفس الرقم', count: '{{count}} سجل بنفس الرقم', more: 'وغيرها {{count}}', open: 'افتح', reason: { phone: 'نفس الجوال', email: 'نفس البريد', provider_lead_id: 'نفس الطلب' } },
   },
+  mobileAd: { title: 'مصدر العميل', campaign: 'الحملة', ad_set: 'المجموعة', ad: 'الإعلان' },
   leadView: {
     edit: 'تعديل',
     reject: 'رفض',
@@ -3691,6 +3694,7 @@ export default {
     emptyTitle: 'ما فيه مشاريع',
     emptyBody: 'أضف مشروعك الأول لتتمكن من ربط العملاء به.',
   },
+  breakdown: { title: 'التفصيل', unset: 'لم يُحدَّد', dimension: { platform: 'المصدر', status: 'الحالة', source: 'القناة', interest_level: 'الاهتمام', temperature: 'الحرارة' } },
   reports: {
     insights: {
       short: { leads_up: 'وصول العملاء', leads_down: 'وصول العملاء', leads_steady: 'وصول العملاء', leads_this_month: 'عملاء الشهر', best_source: 'أفضل مصدر', response_slow: 'تأخّر الرد', response_fast: 'الرد (دقيقة)', biggest_leak: 'أكبر تسرّب' },
@@ -3705,7 +3709,7 @@ export default {
       biggest_leak: 'أكبر تسرّب بين «{{from}}» و«{{to}}»: يضيع {{lost}}٪ من العملاء.',
     },
     anomalies: 'تغيّرات غير معتادة', anomaliesHint: 'ما خرج عن مداه المعتاد: مقداره، والمصدر الأكثر تأثيرًا، والقائمة التي تعدّه.', conclusions: 'استنتاجات وقرارات', conclusionsHint: 'ما تقوله البيانات للفترة والفلاتر المعروضة، وما يُفعل بشأنه.',
-    groups: { summary: 'الملخص', performance: 'الأداء', sources: 'المصادر والحملات', sales: 'المبيعات والجودة' }, tabs: { content: 'الإعلانات', site: 'الموقع والروابط', salesfunnel: 'قمع المبيعات', overview: 'نظرة عامة', marketing: 'تسويق + مبيعات', quality: 'جودة المبيعات', weekly: 'التقارير الأسبوعية', campaigns: 'الحملات', platforms: 'المنصات', team: 'فريق المبيعات', lost: 'أسباب الفقد', drivers: 'عوامل الإغلاق', intel: 'ذكاء المبيعات', real_estate: 'العقار', decision: 'مؤشرات القرار', share: 'مشاركة مباشرة' },
+    groups: { summary: 'الملخص', performance: 'الأداء', sources: 'المصادر والحملات', sales: 'المبيعات والجودة' }, tabs: { breakdown: 'التفصيل', content: 'الإعلانات', site: 'الموقع والروابط', salesfunnel: 'قمع المبيعات', overview: 'نظرة عامة', marketing: 'تسويق + مبيعات', quality: 'جودة المبيعات', weekly: 'التقارير الأسبوعية', campaigns: 'الحملات', platforms: 'المنصات', team: 'فريق المبيعات', lost: 'أسباب الفقد', drivers: 'عوامل الإغلاق', intel: 'ذكاء المبيعات', real_estate: 'العقار', decision: 'مؤشرات القرار', share: 'مشاركة مباشرة' },
     teamHint: 'قياسات لكل مسؤول — وليست ترتيبًا للأشخاص',
     lostHint: 'أكبر سبب أولًا — هذا هو ما يجب معالجته',
     noLost: 'ما فيه فرص خاسرة في هذه الفترة',
@@ -4002,6 +4006,7 @@ export default {
     types: { apartment: 'شقة', villa: 'فيلا', townhouse: 'تاون هاوس', duplex: 'دوبلكس', land: 'أرض', office: 'مكتب', shop: 'محل', other: 'أخرى' },
   },
   linkCentre: {
+    entry: { pages: 'صفحاتنا ونماذجنا', clickId: 'معرّف النقر', title: 'من أي باب دخل العملاء', level: { qr: 'رمز QR', link: 'رابط تتبع', form: 'نموذج أو صفحتنا', platform: 'نموذج المنصة', marked: 'علامات فقط', direct: 'مباشر', unknown: 'مجهول' }, def: { qr: 'مسح رمز مطبوع', link: 'ضغط رابط تتبع', form: 'سجّل في نموذج أو صفحة لنا', platform: 'جاء من نموذج المنصة نفسه', marked: 'UTM أو معرّف نقرة بلا رابط', direct: 'بلا أي علامة ولا منصة', unknown: 'منصة معروفة ولا يمكن تتبعه أبعد' } },
     weakest: { link: 'أضعف رابط', campaign: 'أضعف حملة', average: 'المتوسط', noLeads: 'نقرات كثيرة وما جاب ولا عميل. افحص الوجهة أو عطّله.', below: 'يحوّل أقل من نصف متوسط روابطك.', leads: 'العملاء', fix: 'صحّح الوجهة', openCampaign: 'افتح الحملات' },
     centre: {
       name: 'اسم الرابط', url: 'الوجهة https://…', phone: 'رقم واتساب', make: 'سوّه', more: 'خيارات أكثر',
@@ -4044,6 +4049,7 @@ export default {
   },
 
   hub: {
+    answers: { compare: 'مقارنة النماذج', qualified: 'مؤهَّل', won: 'مباع', by: { platform: 'حسب المنصة', campaign: 'حسب الحملة' }, title: 'وش جاوب العملاء', unique: 'عميل', repeats: 'تسجيل مكرر', completeness: 'الاكتمال', free: 'كلام حر: يُعدّ ولا يُعرض', kinds: 'إجابات مختلفة', best: 'الأفضل تأهيلًا' },
     unmapped: { title: 'نماذج بلا ربط', count: '{{forms}} نموذج · {{leads}} عميل ينتظرون', leads: 'عملاء', noProject: 'بلا مشروع', connect: 'ربط بمشروع', pick: 'اختر المشروع', noProjects: 'لا مشاريع مطابقة' },
     builder: {
       test: {
@@ -5151,13 +5157,13 @@ export default {
     title: 'حساسية التنبيهات الذكية', hint: 'لكل تنبيه: تشغيله وإيقافه، وحدّ الإطلاق. الافتراضي هو ما كان يعمل قبل التخصيص.',
     scope: 'النطاق', workspace: 'كل المساحة', projectHint: 'ما تغيّره هنا يخص هذا المشروع وحده، وتُحكم أرقامه بخطوطه هو. أي حد غير معدَّل يرثه من المساحة.',
     on: 'يعمل', off: 'متوقف', reset: 'رجوع للافتراضي', currency: 'ر.س.', days: 'يوم',
-    kind: { lead_spike: 'قفزة في العملاء', lead_drop: 'هبوط في العملاء', cpl_spike: 'ارتفاع تكلفة العميل', qualified_rate_drop: 'انخفاض نسبة التأهيل', no_response_spike: 'عملاء بلا تواصل', tracking_drop: 'فجوة في التتبع', backlog_growth: 'تراكم في المبيعات', spend_no_qualified: 'إنفاق بلا مؤهلين', manual_spend_counts: 'الإنفاق المُدخَل يدويًا يُحتسب', manual_spend_stale: 'إنفاق يدوي متوقف' },
-    line: { lead_spike: '', lead_drop: 'هبوط العملاء', cpl_spike: 'ارتفاع التكلفة', qualified_rate_drop: 'هبوط التأهيل', no_response_spike: 'نسبة بلا تواصل', tracking_drop: 'هبوط الأحداث', backlog_growth: 'نمو المتأخر', spend_no_qualified: 'حد الإنفاق', manual_spend_counts: '', manual_spend_stale: 'أيام بلا إدخال' },
+    kind: { lead_spike: 'قفزة في العملاء', lead_drop: 'هبوط في العملاء', cpl_spike: 'ارتفاع تكلفة العميل', qualified_rate_drop: 'انخفاض نسبة التأهيل', no_response_spike: 'عملاء بلا تواصل', tracking_drop: 'فجوة في التتبع', backlog_growth: 'تراكم في المبيعات', spend_no_qualified: 'إنفاق بلا مؤهلين', manual_spend_counts: 'الإنفاق المُدخَل يدويًا يُحتسب', manual_spend_stale: 'إنفاق يدوي متوقف', source_silent: 'مصدر توقف', stalled_opportunities: 'فرص متعثرة', outcome_unlogged: 'اتصالات بلا نتيجة', assignment_delay: 'عملاء بلا مسؤول' },
+    line: { lead_spike: '', lead_drop: 'هبوط العملاء', cpl_spike: 'ارتفاع التكلفة', qualified_rate_drop: 'هبوط التأهيل', no_response_spike: 'نسبة بلا تواصل', tracking_drop: 'هبوط الأحداث', backlog_growth: 'نمو المتأخر', spend_no_qualified: 'حد الإنفاق', manual_spend_counts: '', manual_spend_stale: 'أيام بلا إدخال', source_silent: 'أيام بلا عملاء', stalled_opportunities: 'أيام بلا تواصل', outcome_unlogged: 'نسبة بلا نتيجة', assignment_delay: 'أيام المهلة' },
     about: {
       lead_spike: 'عدد العملاء أمس أكبر بكثير من المعتاد.', lead_drop: 'عدد العملاء أمس هبط بهذه النسبة أو أكثر عن المعتاد.', cpl_spike: 'تكلفة العميل أمس ارتفعت بهذه النسبة عن المعتاد.',
       qualified_rate_drop: 'نسبة المؤهلين هذا الأسبوع هبطت بهذه النسبة عن الأسابيع السابقة.', no_response_spike: 'هذه النسبة من عملاء آخر ٣ أيام لم يتواصل معهم أحد.',
       tracking_drop: 'أحداث التتبع المسجّلة أمس هبطت بهذه النسبة عن المعتاد: فجوة فيما يُسجَّل. يُحكم على كل مشروع بأحداثه هو؛ حدث بلا مشروع يخص المساحة وحدها.', backlog_growth: 'المتأخر على المبيعات نما بهذه النسبة عن المعتاد.', spend_no_qualified: 'أُنفق هذا المبلغ في آخر ٣ أيام على حملة بلا عميل مؤهل.',
-      manual_spend_counts: 'يُحتسب الإنفاق الذي أدخله أحد يدويًا في تنبيهات التكلفة والإنفاق. أطفئه إن كانت الأرقام المدخلة لا يُعتمد عليها.', manual_spend_stale: 'حملة تُكلَّف يدويًا ما زالت تجلب عملاء ولم يُدخَل إنفاقها لأكثر من هذا العدد من الأيام: تكلفة العميل فيها غير موثوقة.',
+      manual_spend_counts: 'يُحتسب الإنفاق الذي أدخله أحد يدويًا في تنبيهات التكلفة والإنفاق. أطفئه إن كانت الأرقام المدخلة لا يُعتمد عليها.', manual_spend_stale: 'حملة تُكلَّف يدويًا ما زالت تجلب عملاء ولم يُدخَل إنفاقها لأكثر من هذا العدد من الأيام: تكلفة العميل فيها غير موثوقة.', source_silent: 'مصدر كان يجلب عملاء يوميًا ولم يصل منه أحد لهذا العدد من الأيام.', stalled_opportunities: 'فرص مؤهلة أو بموعد أو تفاوض بلا أي تواصل لهذا العدد من الأيام.', outcome_unlogged: 'هذه النسبة من محاولات التواصل آخر ٧ أيام بلا نتيجة مسجّلة.', assignment_delay: 'عميل جديد بلا مسؤول بعد هذا العدد من الأيام.',
     },
   },
   selfApproval: {
@@ -5884,7 +5890,7 @@ export default {
   },
   ifacts: {
     received: 'وصل', duplicates: 'مكرر', rejected: 'مرفوض', failed: 'فاشل', dead: 'متوقف', lag: 'آخر وصول', lastOk: 'آخر نجاح',
-    never: 'ما صار', fields: 'الحقول', expires: 'ينتهي الربط', backoff: 'مهلة حتى', platformCount: 'عدد المنصة', awaiting: 'يحتاج مفاتيح المنصة',
+    never: 'ما صار', lastError: 'آخر خطأ', ownerNeeds: 'يلزم من المالك', fields: 'الحقول', expires: 'ينتهي الربط', backoff: 'مهلة حتى', platformCount: 'عدد المنصة', awaiting: 'يحتاج مفاتيح المنصة',
     minutes: '{{n}} د', hours: '{{n}} س', days: '{{n}} يوم', coverageOf: 'آخر {{n}} يوم',
   },
   nsrc: {
@@ -5917,8 +5923,8 @@ export default {
     tab: { channels: 'القنوات', attribution: 'جودة الإسناد', feedback: 'رجوع النتائج للمنصات' },
     header: {
       ready: 'الجاهزية', readyTip: 'متصل ما يعني يستقبل. الجاهزية تحسب القنوات اللي وصلها عملاء فعلًا بدون فشل', receivingOf: 'يستقبل {{n}} من {{m}}',
-      connected: 'القنوات المتصلة', connectedTip: 'قنوات مربوطة وشغّالة. اضغط عشان تشوفها', channels: 'قناة',
-      last: 'آخر نجاح', lastTip: 'آخر مرة وصل فيها عميل أو تمت مزامنة ناجحة', received: 'وصل آخر {{n}} يوم', receivedTip: 'العملاء المقبولون من كل المصادر. اضغط لليوميات والمصادر',
+      connected: 'المتصلة', connectedTip: 'قنوات مربوطة وشغّالة. اضغط عشان تشوفها', channels: 'قناة',
+      last: 'آخر نجاح', lastTip: 'آخر مرة وصل فيها عميل أو تمت مزامنة ناجحة', received: 'وصل', receivedTip: 'العملاء المقبولون من كل المصادر. اضغط لليوميات والمصادر',
       attention: 'يحتاج انتباه', attentionTip: 'صفوف فشلت ونماذج وصلت بدون مشروع', attentionSplit: 'فشل {{failed}} · بدون مشروع {{unmapped}}',
     },
     group: { ads: 'منصات الإعلان', sources: 'المصادر والنماذج', messaging: 'المراسلة' },
@@ -5955,7 +5961,7 @@ export default {
     title: 'مركز القنوات',
     tone: { ok: 'شغّال', warn: 'جاهز بانتظار أول وصول', error: 'يحتاج تدخل', idle: 'غير مربوط', paused: 'موقوف' },
     stat: { in: 'وصل', out: 'خرج', failed: 'فشل', last: 'آخر مزامنة', next: 'التالية' },
-    action: { connect: 'اربط', reconnect: 'أعد الربط', retry: 'جرّب الحين', resume: 'شغّل', pause: 'أوقف', test: 'افحص' },
+    action: { connect: 'اربط', reconnect: 'أعد الربط', retry: 'جرّب الحين', resume: 'شغّل', pause: 'أوقف', test: 'افحص', review: 'شوف السبب' },
     status: {
       awaiting_credentials: 'بانتظار مفاتيح المنصة', idle: 'غير مربوط', connected: 'مربوط', expiring: 'قارب على الانتهاء',
       backing_off: 'في انتظار المحاولة', failing: 'يفشل', reconnect: 'يحتاج موافقة جديدة', paused: 'موقوف',

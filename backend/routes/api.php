@@ -118,6 +118,7 @@ use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\ReportLayoutController;
 use App\Http\Controllers\Api\V1\ReportScheduleController;
 use App\Http\Controllers\Api\V1\ReportShareController;
+use App\Http\Controllers\Api\V1\ReportShareWhatsappController;
 use App\Http\Controllers\Api\V1\RepPerformanceController;
 use App\Http\Controllers\Api\V1\ReservationController;
 use App\Http\Controllers\Api\V1\SalesCapacityController;
@@ -654,6 +655,7 @@ Route::prefix('v1')->group(function () {
                 ->parameters(['projects' => 'uuid']);
 
             // Tracking links, and who gets the credit for the leads they bring.
+            Route::get('/tracking/entry', [TrackingLinkController::class, 'entry']);
             Route::get('/tracking/centre', [TrackingLinkController::class, 'centre']);
             Route::get('/tracking/links', [TrackingLinkController::class, 'index']);
             Route::post('/tracking/links', [TrackingLinkController::class, 'store']);
@@ -706,6 +708,8 @@ Route::prefix('v1')->group(function () {
             Route::get('/tracking/forms/journey', [LandingFormController::class, 'journeyAll']);
             Route::get('/tracking/forms/{uuid}/journey', [LandingFormController::class, 'journey'])->whereUuid('uuid');
             Route::get('/tracking/forms/{uuid}/analytics', [LandingFormController::class, 'analytics'])->whereUuid('uuid');
+            Route::get('/tracking/forms/compare', [LandingFormController::class, 'compare']);
+            Route::get('/tracking/forms/{uuid}/answers', [LandingFormController::class, 'answers'])->whereUuid('uuid');
             Route::get('/tracking/forms/{uuid}/submissions', [LandingFormController::class, 'submissions'])->whereUuid('uuid');
             Route::get('/tracking/domains', [LandingDomainController::class, 'index']);
             Route::post('/tracking/domains', [LandingDomainController::class, 'store']);
@@ -813,6 +817,8 @@ Route::prefix('v1')->group(function () {
             Route::get('/report-shares/{uuid}/export', [ReportShareController::class, 'export']);
             Route::get('/report-shares/{uuid}/analytics', [ReportShareController::class, 'analytics']);
             Route::post('/report-shares/{uuid}/email', [ReportShareController::class, 'email']);
+            Route::get('/report-shares/{uuid}/whatsapp', [ReportShareWhatsappController::class, 'index']);
+            Route::post('/report-shares/{uuid}/whatsapp', [ReportShareWhatsappController::class, 'propose']);
             Route::get('/report-shares/{uuid}/schedules', [ReportScheduleController::class, 'index']);
             Route::post('/report-shares/{uuid}/schedules', [ReportScheduleController::class, 'store']);
             Route::patch('/report-schedules/{uuid}', [ReportScheduleController::class, 'update']);

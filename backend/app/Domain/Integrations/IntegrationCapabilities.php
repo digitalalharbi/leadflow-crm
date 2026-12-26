@@ -4,6 +4,8 @@ namespace App\Domain\Integrations;
 
 use App\Domain\Campaigns\AdOAuth;
 use App\Domain\Conversions\ExporterRegistry;
+use App\Domain\Platform\PlatformAppCatalog;
+use App\Domain\Platform\PlatformSettings;
 
 /**
  * What each platform can really do in this product, written from the code and never from the platform's brochure.
@@ -146,9 +148,10 @@ class IntegrationCapabilities
      * IMPLEMENTED_NOT_VERIFIED. Never LIVE_VERIFIED: that needs a real round trip seen in the product.
      *
      * @param  array<string, array<string, array{status: ?string, reason?: string}>>|null  $matrix
-     * @return array<string, array{status: string, awaiting: list<string>}> platform => status, and which capabilities wait on keys
+     * @param  array<string, list<string>>  $ownerNeeds  platform => names of the console settings still empty (names only, never a value)
+     * @return array<string, array{status: string, awaiting: list<string>, owner_needs: list<string>}> platform => status, which capabilities wait on keys, and which keys the owner must enter
      */
-    public function summary(?array $matrix = null): array
+    public function summary(?array $matrix = null, array $ownerNeeds = []): array
     {
         $out = [];
 
@@ -162,7 +165,32 @@ class IntegrationCapabilities
                     : (in_array(self::BLOCKED, $statuses, true) ? self::BLOCKED
                     : ($statuses !== [] && count(array_unique($statuses)) === 1 && $statuses[0] === self::VERIFIED ? self::VERIFIED : self::IMPLEMENTED)),
                 'awaiting' => $awaiting,
+                'owner_needs' => $ownerNeeds[$platform] ?? [],
             ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * The console settings a platform's app still lacks, by name. The platform owner enters them; this only says which.
+     *
+     * @return array<string, list<string>>
+     */
+    public function ownerNeeds(): array
+    {
+        $configured = collect(app(PlatformSettings::class)->describe())->keyBy('key');
+        $out = [];
+
+        foreach (PlatformAppCatalog::providers() as $provider) {
+            if ($provider === 'x') {
+                continue;
+            }
+
+            $out[$provider] = array_values(array_filter(
+                PlatformAppCatalog::required($provider),
+                fn (string $key) => ! ($configured[$key]['configured'] ?? false),
+            ));
         }
 
         return $out;

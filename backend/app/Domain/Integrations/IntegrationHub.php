@@ -128,7 +128,7 @@ class IntegrationHub
      */
     public function channels(): array
     {
-        $failed = $this->failedByChannel();
+        [$failed, $latest] = $this->failureSummary();
         $integrations = Integration::query()->get()->keyBy(fn (Integration $i) => $this->value($i->provider));
         $rows = collect($this->health->all())->keyBy('key');
 
@@ -163,13 +163,13 @@ class IntegrationHub
             $card = $this->card($key, $row, $integration, (int) ($failed[$key] ?? 0), $sync->get($key));
             $card['linked_accounts'] = $accounts->has($key) ? (int) $accounts->get($key) : null;   // null = not an ad connection
             $card['missing_scopes'] = $missing->get($key);
-            $cards[] = $card;
+            $cards[] = $this->withFix($card, $latest[$key] ?? null);
         }
 
-        $cards[] = $this->landingForms((int) ($failed['landing_form'] ?? 0));
+        $cards[] = $this->withFix($this->landingForms((int) ($failed['landing_form'] ?? 0)), $latest['landing_form'] ?? null);
 
         if (WebhookSubscription::query()->exists() || ($failed['webhook_out'] ?? 0) > 0) {
-            $cards[] = $this->outboundWebhooks((int) ($failed['webhook_out'] ?? 0));
+            $cards[] = $this->withFix($this->outboundWebhooks((int) ($failed['webhook_out'] ?? 0)), $latest['webhook_out'] ?? null);
         }
 
         return $cards;
@@ -401,19 +401,47 @@ class IntegrationHub
     }
 
     /**
-     * The failures per channel key, counted with the same rules the list uses.
+     * The failures per channel key, counted with the same rules the list uses, and the newest reason of each.
      *
-     * @return array<string,int>
+     * @return array{0:array<string,int>,1:array<string,string>}
      */
-    private function failedByChannel(): array
+    private function failureSummary(): array
     {
         $by = [];
+        $latest = [];
 
         foreach ($this->failures() as $item) {
             $by[$item['channel']] = ($by[$item['channel']] ?? 0) + 1;
+            // The list is newest first, so the first reason seen per channel is the latest one.
+            $latest[$item['channel']] ??= (string) $item['reason'];
         }
 
-        return $by;
+        return [$by, $latest];
+    }
+
+    /**
+     * A card that failed says why, in the channel's own words, and always has one thing to do.
+     * A source we only listen to (a form, a webhook, a mailbox) cannot be retried from here: the sender posts again,
+     * so the one action is to open what was turned away and its reason.
+     *
+     * @param  array<string,mixed>  $card
+     * @return array<string,mixed>
+     */
+    private function withFix(array $card, ?string $latestReason): array
+    {
+        if ((int) $card['failed'] <= 0) {
+            return $card;
+        }
+
+        if (blank($card['error'] ?? null) && filled($latestReason)) {
+            $card['error'] = mb_substr($latestReason, 0, 200);
+        }
+
+        if (($card['action'] ?? 'none') === 'none') {
+            $card['action'] = 'review';
+        }
+
+        return $card;
     }
 
     /**

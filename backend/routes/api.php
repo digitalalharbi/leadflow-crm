@@ -59,6 +59,7 @@ use App\Http\Controllers\Api\V1\GitHubWebhookController;
 use App\Http\Controllers\Api\V1\GoogleLoginController;
 use App\Http\Controllers\Api\V1\GoogleOAuthController;
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\HistoryImportController;
 use App\Http\Controllers\Api\V1\ImportController;
 use App\Http\Controllers\Api\V1\InboxAutoReplyController;
 use App\Http\Controllers\Api\V1\InboxController;
@@ -1098,6 +1099,9 @@ Route::prefix('v1')->group(function () {
             Route::get('/imports/{uuid}', [ImportController::class, 'show']);
             Route::post('/imports/{uuid}/preview', [ImportController::class, 'preview'])->middleware('throttle:30,1');
             Route::post('/imports/{uuid}/process', [ImportController::class, 'process']);
+            Route::post('/imports/{uuid}/history/dry-run', [HistoryImportController::class, 'dryRun'])->middleware('throttle:20,1');
+            Route::post('/imports/{uuid}/history/approve', [HistoryImportController::class, 'approve'])->middleware('throttle:10,1');
+            Route::post('/imports/{uuid}/history/rollback', [HistoryImportController::class, 'rollback'])->middleware('throttle:10,1');
 
             /*
              * Sales demo helper. Registered only outside production: it creates a

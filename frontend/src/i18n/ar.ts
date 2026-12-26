@@ -2757,6 +2757,12 @@ export default {
     re_engaged_restored: 'عاد العميل بعد حذفه — استُعيد السجل',
     file_shared: 'أُرسل ملف للعميل',
     updated: 'تم تحديث البيانات',
+    fieldNames: {
+      full_name: 'الاسم', first_name: 'الاسم الأول', last_name: 'اسم العائلة', phone: 'الجوال', email: 'البريد', city: 'المدينة', project_id: 'المشروع', platform: 'المنصة', source: 'المصدر',
+      budget_min: 'أدنى ميزانية', budget_max: 'أعلى ميزانية', purchase_purpose: 'الغرض', payment_method: 'طريقة الدفع', financing_status: 'التمويل', preferred_property_type: 'نوع العقار',
+      preferred_location: 'الموقع', purchase_timeline: 'موعد الشراء', transaction_type: 'نوع الصفقة', preferred_district: 'الحي', bedrooms: 'الغرف', area_sqm: 'المساحة', nationality: 'الجنسية',
+      preferred_channel: 'قناة التواصل', reservation_intent: 'نية الحجز', interested_property_id: 'الوحدة',
+    },
     merged: 'دُمج سجل مكرر',
   },
   temperature: { hot: 'مرتفع', warm: 'متوسط', cold: 'منخفض', priority: 'أولوية' },

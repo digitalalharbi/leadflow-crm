@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Access\Permissions;
 use App\Domain\Insights\RecommendedActions;
 use App\Http\Controllers\Controller;
 use App\Models\RecommendedAction;
@@ -14,9 +15,19 @@ class RecommendedActionController extends Controller
 {
     public function __construct(private RecommendedActions $actions, private AuditLogger $audit) {}
 
-    private function gate(Request $request): void
+    private function gate(Request $request, ?string $action = null): void
     {
-        abort_unless($request->user()->seesAllLeads() && ! $request->user()->isExternal(), 403);
+        abort_unless($action === null
+            ? ($request->user()->seesAllLeads() && ! $request->user()->isExternal()) || Permissions::has($request->user(), 'integrations.edit')
+            : RecommendedActions::mayHandle($request->user(), $action), 403);
+    }
+
+    private function find(Request $request, string $uuid): RecommendedAction
+    {
+        $a = RecommendedAction::where('uuid', $uuid)->firstOrFail();
+        $this->gate($request, $a->action);
+
+        return $a;
     }
 
     private function shape(RecommendedAction $a): array
@@ -32,7 +43,7 @@ class RecommendedActionController extends Controller
     {
         $this->gate($request);
 
-        return ApiResponse::success(['actions' => RecommendedAction::query()->latest()->limit(100)->get()->map(fn ($a) => $this->shape($a))->all()]);
+        return ApiResponse::success(['actions' => RecommendedAction::query()->latest()->limit(100)->get()->filter(fn ($a) => RecommendedActions::mayHandle($request->user(), $a->action))->values()->map(fn ($a) => $this->shape($a))->all()]);
     }
 
     public function store(Request $request)
@@ -40,8 +51,9 @@ class RecommendedActionController extends Controller
         $this->gate($request);
         $data = $request->validate([
             'signal_kind' => ['required', 'string'], 'signal_ref' => ['nullable', 'string', 'max:64'], 'reason' => ['required', 'string', 'max:1000'],
-            'action' => ['required', 'string'], 'metric' => ['required', 'string'], 'owner_role' => ['nullable', 'string'], 'owner_user_id' => ['nullable', 'integer'], 'project_id' => ['nullable', 'integer'],
+            'action' => ['required', 'string'], 'metric' => ['nullable', 'string'], 'owner_role' => ['nullable', 'string'], 'owner_user_id' => ['nullable', 'integer'], 'project_id' => ['nullable', 'integer'],
         ]);
+        $this->gate($request, $data['action']);
         $a = $this->actions->propose($request->user(), $data);
         $this->audit->log('recommended_action.proposed', $request->user(), $a, ['action' => $a->action, 'sensitive' => $a->sensitive]);
 
@@ -51,7 +63,7 @@ class RecommendedActionController extends Controller
     public function approve(Request $request, string $uuid)
     {
         $this->gate($request);
-        $a = $this->actions->approve($request->user(), RecommendedAction::where('uuid', $uuid)->firstOrFail());
+        $a = $this->actions->approve($request->user(), $this->find($request, $uuid));
         $this->audit->log('recommended_action.approved', $request->user(), $a, ['action' => $a->action, 'sensitive' => $a->sensitive]);
 
         return ApiResponse::success(['action' => $this->shape($a)]);
@@ -60,7 +72,7 @@ class RecommendedActionController extends Controller
     public function execute(Request $request, string $uuid)
     {
         $this->gate($request);
-        $a = $this->actions->execute($request->user(), RecommendedAction::where('uuid', $uuid)->firstOrFail());
+        $a = $this->actions->execute($request->user(), $this->find($request, $uuid));
         $this->audit->log('recommended_action.executed', $request->user(), $a, ['action' => $a->action]);
 
         return ApiResponse::success(['action' => $this->shape($a)]);
@@ -69,7 +81,7 @@ class RecommendedActionController extends Controller
     public function dismiss(Request $request, string $uuid)
     {
         $this->gate($request);
-        $a = $this->actions->dismiss($request->user(), RecommendedAction::where('uuid', $uuid)->firstOrFail());
+        $a = $this->actions->dismiss($request->user(), $this->find($request, $uuid));
 
         return ApiResponse::success(['action' => $this->shape($a)]);
     }
@@ -77,7 +89,7 @@ class RecommendedActionController extends Controller
     public function measure(Request $request, string $uuid)
     {
         $this->gate($request);
-        $a = RecommendedAction::where('uuid', $uuid)->firstOrFail();
+        $a = $this->find($request, $uuid);
         $result = $this->actions->measure($a);
 
         return ApiResponse::success(['action' => $this->shape($a->refresh()), 'measure' => $result]);

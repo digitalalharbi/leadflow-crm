@@ -98,4 +98,26 @@ class RecommendedActionTest extends TestCase
 
         $this->assertSame(1, $approved['baseline'], 'only the project\'s own unassigned lead');
     }
+
+    public function test_channel_actions_need_no_metric_and_only_who_manages_integrations_handles_them(): void
+    {
+        $manager = $this->makeUser($this->a['tenant'], Role::Manager);
+        $rep = $this->makeUser($this->a['tenant'], Role::Sales);
+
+        $retry = $this->actingAs($this->a['admin'])->postJson('/api/v1/recommended-actions', ['signal_kind' => 'insight', 'reason' => 'فشلت المزامنة', 'action' => 'retry_sync'])->assertCreated()->json('data.action');
+        $this->assertFalse($retry['sensitive']);
+        $this->assertNull($retry['metric']);
+        $this->actingAs($this->a['admin'])->postJson("/api/v1/recommended-actions/{$retry['id']}/approve")->assertOk();
+        $this->assertNull($this->actingAs($this->a['admin'])->postJson("/api/v1/recommended-actions/{$retry['id']}/measure")->json('data.measure.improved'));
+
+        $reconnect = $this->actingAs($this->a['admin'])->postJson('/api/v1/recommended-actions', ['signal_kind' => 'insight', 'reason' => 'انتهى الربط', 'action' => 'reconnect_channel'])->assertCreated()->json('data.action');
+        $this->assertTrue($reconnect['sensitive']);
+        $this->actingAs($rep)->postJson("/api/v1/recommended-actions/{$reconnect['id']}/approve")->assertForbidden();
+        $this->actingAs($manager)->postJson("/api/v1/recommended-actions/{$reconnect['id']}/approve")->assertForbidden();
+        $this->actingAs($rep)->postJson('/api/v1/recommended-actions', ['signal_kind' => 'insight', 'reason' => 'x', 'action' => 'fix_channel'])->assertForbidden();
+
+        $this->actingAs($this->b['admin'])->postJson("/api/v1/recommended-actions/{$reconnect['id']}/approve")->assertNotFound();
+        $this->assertSame([], $this->actingAs($this->b['admin'])->getJson('/api/v1/recommended-actions')->json('data.actions'));
+        $this->assertSame('approved', $this->actingAs($this->a['admin'])->postJson("/api/v1/recommended-actions/{$reconnect['id']}/approve")->json('data.action.status'));
+    }
 }

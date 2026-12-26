@@ -84,9 +84,7 @@ class ImportantAlerts
             return;
         }
 
-        self::send(self::recipients($lead), new ImportantNotification(
-            'interested_lead', 'عميل مهتم', "{$lead->full_name} أبدى اهتمامًا".self::about($lead).' — تواصل معه قبل غيرك.'.self::suggestion($lead), $lead->uuid, null, 'warning',
-        ));
+        self::fromTemplate('interested_lead', self::recipients($lead), self::leadVariables($lead) + ['suggestion' => self::suggestion($lead)], $lead->uuid, null);
     }
 
     /**
@@ -156,9 +154,7 @@ class ImportantAlerts
                 return;
             }
 
-            self::send(self::managers($tenantId), new ImportantNotification(
-                'customer_reply_unassigned', 'ردّ واتساب يحتاج إسناد', 'وصلت رسالة واتساب من عميل له أكثر من فرصة — حدّد الفرصة الصحيحة.', null, '/inbox?view=needs_assignment', 'warning',
-            ));
+            self::fromTemplate('customer_reply_unassigned', self::managers($tenantId), [], null, '/inbox?view=needs_assignment');
         } catch (\Throwable $e) {
             Log::warning('important_alert_failed', ['tenant' => $tenantId, 'error' => $e->getMessage()]);
         }
@@ -212,9 +208,7 @@ class ImportantAlerts
             return;
         }
 
-        self::send(self::recipients($lead), new ImportantNotification(
-            'reservation_intent', 'عميل يريد الحجز', "{$lead->full_name} يريد حجز وحدة".self::about($lead).' — أكمل معه الآن.', $lead->uuid, null, 'critical',
-        ));
+        self::fromTemplate('reservation_intent', self::recipients($lead), self::leadVariables($lead), $lead->uuid, null);
     }
 
     /** A connected platform that has stopped delivering or reporting: once per platform per day, to the managers. */
@@ -225,9 +219,7 @@ class ImportantAlerts
             return;
         }
 
-        self::send(self::managers(), new ImportantNotification(
-            'tracking_failure', "عطل في التتبع — {$label}", $why, null, '/tracking', 'critical',
-        ));
+        self::fromTemplate('tracking_failure', self::managers(), ['label' => $label, 'why' => $why], null, '/tracking');
     }
 
     /** The platform's tracking is healthy again: the episode closes, and a new failure is told at once. */
@@ -271,9 +263,7 @@ class ImportantAlerts
             return;
         }
 
-        self::send(self::recipients($lead), new ImportantNotification(
-            'appointment_requested', 'عميل يطلب موعدًا', "{$lead->full_name} طلب موعد زيارة".self::about($lead).' — احجزه الآن.', $lead->uuid, null, 'critical',
-        ));
+        self::fromTemplate('appointment_requested', self::recipients($lead), self::leadVariables($lead), $lead->uuid, null);
     }
 
     public static function highValue(Lead $lead): void
@@ -286,9 +276,7 @@ class ImportantAlerts
             return;
         }
 
-        self::send(self::recipients($lead), new ImportantNotification(
-            'high_value_lead', 'عميل عالي القيمة', "{$lead->full_name}".self::about($lead).' — ميزانية تتجاوز '.number_format($from).' ر.س.', $lead->uuid, null, 'warning',
-        ));
+        self::fromTemplate('high_value_lead', self::recipients($lead), self::leadVariables($lead) + ['from' => number_format($from)], $lead->uuid, null);
     }
 
     /** One per rule per day: a rule that fails on forty leads is one message, not forty. */
@@ -298,9 +286,10 @@ class ImportantAlerts
             return;
         }
 
-        self::send(self::managers(), new ImportantNotification(
-            'automation_failed', 'فشل في الأتمتة', trim(($ruleName ? "القاعدة «{$ruleName}»: " : '').($why ?? 'لم يُنفَّذ إجراء.')), null, '/automation', 'warning',
-        ));
+        self::fromTemplate('automation_failed', self::managers(), [
+            'rule_prefix' => fn (string $locale) => $ruleName ? ($locale === 'en' ? "Rule “{$ruleName}”: " : "القاعدة «{$ruleName}»: ") : '',
+            'why' => fn (string $locale) => $why ?? ($locale === 'en' ? 'No action was carried out.' : 'لم يُنفَّذ إجراء.'),
+        ], null, '/automation');
     }
 
     /** An agent the workspace wrote failed and its retries are spent: one message per agent per day, to the managers. */
@@ -310,9 +299,10 @@ class ImportantAlerts
             return;
         }
 
-        self::send(self::managers(), new ImportantNotification(
-            'agent_failed', 'تعذّر تشغيل وكيل', trim("الوكيل «{$agentName}»: ".($why ? mb_substr($why, 0, 160) : 'لم يكتمل التشغيل.')), null, '/agents', 'warning',
-        ));
+        self::fromTemplate('agent_failed', self::managers(), [
+            'agent_name' => $agentName,
+            'why' => fn (string $locale) => $why ? mb_substr($why, 0, 160) : ($locale === 'en' ? 'The run did not finish.' : 'لم يكتمل التشغيل.'),
+        ], null, '/agents');
     }
 
     /** A template about a lead, in each person's own language: its owner, and the people above them when asked. */
@@ -437,7 +427,7 @@ class ImportantAlerts
         }
     }
 
-    private static function fromTemplate(string $template, Collection $people, array $variables, ?string $leadUuid, ?string $link): void
+    public static function fromTemplate(string $template, Collection $people, array $variables, ?string $leadUuid, ?string $link): void
     {
         foreach ($people as $person) {
             // A variable that depends on the reader's language is given as a function of it.
@@ -480,14 +470,7 @@ class ImportantAlerts
                 return;
             }
 
-            self::send(self::managers($rule->tenant_id), new ImportantNotification(
-                'rule_daily_cap',
-                'قاعدة بلغت سقفها اليومي',
-                "«{$rule->name}» نفّذت {$rule->daily_action_cap} إجراءً اليوم وتوقفت حتى الغد.",
-                null,
-                '/automation?tab=history&rule='.$rule->uuid,
-                'warning',
-            ));
+            self::fromTemplate('rule_daily_cap', self::managers($rule->tenant_id), ['rule_name' => $rule->name, 'cap' => $rule->daily_action_cap], null, '/automation?tab=history&rule='.$rule->uuid);
         } catch (\Throwable $e) {
             Log::warning('important_alert_failed', ['rule' => $rule->id, 'error' => $e->getMessage()]);
         }

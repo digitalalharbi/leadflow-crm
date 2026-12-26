@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Reports\LiveReport;
 use App\Domain\Reports\ReportTemplates;
 use App\Enums\Role;
 use App\Models\AuditLog;
@@ -50,6 +51,21 @@ class LiveReportShareTest extends TestCase
         $token = basename($share['url']);
 
         return $this->withHeaders($headers)->getJson("/api/v1/shared/reports/{$token}");
+    }
+
+    public function test_a_link_carries_each_funnel_step_definition_but_no_list_a_visitor_cannot_open(): void
+    {
+        $data = $this->open($this->make())->assertOk()->json('data');
+        $steps = collect($data['funnel'])->keyBy('key');
+
+        foreach (['contacted', 'qualified', 'interested', 'visits', 'reservations', 'won'] as $key) {
+            $this->assertNotSame('', trim((string) ($steps[$key]['definition'] ?? '')), "{$key} has no definition in the payload");
+            $this->assertArrayNotHasKey('href', $steps[$key], 'the person with the link has no session to open the workspace leads');
+        }
+        $this->assertArrayNotHasKey('definition', $steps['leads']);
+
+        $team = $this->asTenant($this->t['tenant'], fn () => app(LiveReport::class)->build(ReportShare::query()->latest('id')->firstOrFail(), 'team'));
+        $this->assertSame('/leads?funnel=won', collect($team['funnel'])->firstWhere('key', 'won')['href']);
     }
 
     public function test_a_link_opens_the_live_numbers_without_logging_in(): void

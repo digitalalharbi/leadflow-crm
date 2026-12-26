@@ -6,6 +6,7 @@ import { humaniseDuration } from '@/components/charts/duration'
 import { Donut, RankBars, StatusPill, type DonutSegment } from '@/components/visual'
 import { FunnelBoard } from '@/components/boards'
 import { CLASSIFICATION_COLOR, CLASSIFICATION_ORDER } from '@/components/visual/classification'
+import { KpiHint, useKpiHref } from '@/components/insights/KpiHint'
 import { formatCompact, formatNumber } from '@/lib/format'
 import type { PipelineForecastData } from '@/features/pipelineForecast'
 import type { PipelineOverviewData, WatchedLead } from './overview'
@@ -22,6 +23,8 @@ const OPEN_STAGES = ['new', 'contacted', 'replied', 'qualified', 'appointment', 
  */
 export function PipelineHero({ data, forecast }: { data: PipelineOverviewData | undefined; forecast?: PipelineForecastData }) {
   const { t, i18n } = useTranslation()
+  const hotHref = useKpiHref('hot', '/leads?temperature[]=hot')
+  const stalledHref = useKpiHref('stalled', '/leads?stalled=1')
 
   if (!data) {
     return (
@@ -75,20 +78,22 @@ export function PipelineHero({ data, forecast }: { data: PipelineOverviewData | 
           tone={health.hot > 0 ? 'bad' : 'neutral'}
           icon={Flame}
           title={t('pipelineBoard.hot')}
+          badge={<KpiHint rule="hot" />}
           figure={<span data-testid="kpi-hot">{formatNumber(health.hot, i18n.language)}</span>}
           what={t('pipelineBoard.decide.hotWhat')}
           decision={t('pipelineBoard.decide.hotDo')}
-          foot={health.hot > 0 ? <Link to="/leads?temperature[]=hot" className="hover:underline" data-testid="signal-hot-open">{t('pipelineBoard.decide.open')}</Link> : undefined}
+          foot={health.hot > 0 ? <Link to={hotHref} className="hover:underline" data-testid="signal-hot-open">{t('pipelineBoard.decide.open')}</Link> : undefined}
         />
         <BoardCard
           testId="signal-stalled"
           tone={health.stalled > 0 ? 'warn' : 'good'}
           icon={Hourglass}
           title={t('pipelineBoard.stalled')}
+          badge={<KpiHint rule="stalled" />}
           figure={<span data-testid="kpi-stalled">{formatNumber(health.stalled, i18n.language)}</span>}
           what={t('pipelineBoard.decide.stalledWhat', { count: health.stalled_after_days })}
           decision={health.stalled > 0 ? t('pipelineBoard.decide.stalledDo') : t('pipelineBoard.decide.stalledNone')}
-          foot={health.stalled > 0 ? <Link to="/leads?stalled=1" className="hover:underline" data-testid="signal-stalled-open">{t('pipelineBoard.decide.open')}</Link> : undefined}
+          foot={health.stalled > 0 ? <Link to={stalledHref} className="hover:underline" data-testid="signal-stalled-open">{t('pipelineBoard.decide.open')}</Link> : undefined}
         />
         <BoardCard
           testId="signal-response"

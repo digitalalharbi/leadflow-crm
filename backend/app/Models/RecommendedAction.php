@@ -27,7 +27,7 @@ class RecommendedAction extends Model
     public const DISMISSED = 'dismissed';
 
     protected $fillable = [
-        'project_id', 'signal_kind', 'signal_ref', 'reason', 'action', 'sensitive', 'owner_role', 'owner_user_id', 'status',
+        'project_id', 'scope_kind', 'scope_ref', 'signal_kind', 'signal_ref', 'reason', 'action', 'sensitive', 'owner_role', 'owner_user_id', 'status',
         'metric', 'baseline', 'baseline_at', 'after', 'measured_at', 'proposed_by_user_id', 'decided_by', 'decided_at', 'executed_by', 'executed_at',
     ];
 

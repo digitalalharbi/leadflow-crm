@@ -118,6 +118,7 @@ use App\Http\Controllers\Api\V1\ReportScheduleController;
 use App\Http\Controllers\Api\V1\ReportShareController;
 use App\Http\Controllers\Api\V1\RepPerformanceController;
 use App\Http\Controllers\Api\V1\ReservationController;
+use App\Http\Controllers\Api\V1\SalesCapacityController;
 use App\Http\Controllers\Api\V1\SalesGoalController;
 use App\Http\Controllers\Api\V1\SalesIntelligenceController;
 use App\Http\Controllers\Api\V1\SalesPerformanceController;
@@ -541,6 +542,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/pipeline/dwell', [PipelineController::class, 'dwell']);
             Route::get('/pipeline/win-loss', [PipelineController::class, 'winLoss']);
             Route::put('/pipeline/stage-probabilities', [PipelineController::class, 'setProbabilities']);
+            Route::get('/sales/capacity', [SalesCapacityController::class, 'index']);
             Route::get('/sales/goals', [SalesGoalController::class, 'index']);
             Route::put('/sales/goals', [SalesGoalController::class, 'update']);
             Route::delete('/sales/goals/{uuid}', [SalesGoalController::class, 'destroy'])->whereUuid('uuid');
@@ -853,7 +855,8 @@ Route::prefix('v1')->group(function () {
             Route::post('/action-proposals/{uuid}/approve', [ActionProposalController::class, 'approve'])->whereUuid('uuid');
             Route::post('/action-proposals/{uuid}/reject', [ActionProposalController::class, 'reject'])->whereUuid('uuid');
             Route::get('/agents', [AgentController::class, 'index']);
-            Route::get('/agents/briefings/{kind}', [AgentController::class, 'briefing'])->whereIn('kind', ['lost-risk', 'today']);
+            Route::get('/agents/briefings/{kind}', [AgentController::class, 'briefing'])->whereIn('kind', ['lost-risk', 'today', 'conversion']);
+            Route::get('/agents/briefings/journey/{uuid}', [AgentController::class, 'journey'])->whereUuid('uuid');
             Route::post('/agents/routines/{routine}/run', [AgentController::class, 'run']);
             Route::get('/agents/threads/{uuid}', [AgentController::class, 'thread'])->whereUuid('uuid');
             Route::get('/agents/conversations', [AgentController::class, 'conversations']);
@@ -1094,6 +1097,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/readiness', [ReadinessController::class, 'platform']);
             Route::get('/queue-health', [QueueHealthController::class, 'show']);
             Route::get('/queue-health/{queue}/stale', [QueueHealthController::class, 'stale'])->where('queue', '[A-Za-z0-9_-]+');
+            Route::post('/queue-health/{queue}/stale/decision', [QueueHealthController::class, 'decideStale'])->where('queue', '[A-Za-z0-9_-]+');
             Route::post('/queue-health/retry', [QueueHealthController::class, 'retry']);
             Route::post('/organizations/{uuid}/retry-failed', [QueueHealthController::class, 'retryCompany']);
             // Scrubbed WSLA webhook samples: the platform owner's, never a workspace's.

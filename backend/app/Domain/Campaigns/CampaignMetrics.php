@@ -94,6 +94,7 @@ class CampaignMetrics
 
             return array_merge([
                 'id' => $campaign->uuid,
+                'external_id' => $campaign->external_id,
                 'name' => $campaign->name,
                 'platform' => $campaign->platform,
                 'status' => $campaign->status,

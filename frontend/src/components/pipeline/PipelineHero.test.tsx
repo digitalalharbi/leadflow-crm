@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { PipelineHero } from './PipelineHero'
 import type { PipelineOverviewData } from './overview'
 
@@ -14,9 +15,26 @@ const data = (over: Partial<PipelineOverviewData['health']> = {}, funnel?: Pipel
   stages: [], classification: [], hot: [], stalled: [], workload: [],
 })
 
-const show = (d: PipelineOverviewData) => render(<MemoryRouter><PipelineHero data={d} /></MemoryRouter>)
+const client = (withKpis = false) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 60_000 } } })
+  if (withKpis) {
+    qc.setQueryData(['kpis'], { kpis: [
+      { key: 'hot', label: 'ساخن', formula: 'مفتوح وحرارته ساخن', source: 'LeadCounters::hot', href: '/leads?view=hot', count: 12 },
+      { key: 'stalled', label: 'متوقف', formula: 'مفتوح بلا نشاط', source: 'LeadCounters::stalled', href: '/leads?view=stalled', count: 30 },
+    ] })
+  }
+  return qc
+}
+const show = (d: PipelineOverviewData, withKpis = false) => render(<QueryClientProvider client={client(withKpis)}><MemoryRouter><PipelineHero data={d} /></MemoryRouter></QueryClientProvider>)
 
 describe('the pipeline signals', () => {
+  it('reads the hot and stalled lists and their definitions from the KPI registry', () => {
+    show(data(), true)
+    expect(screen.getByTestId('signal-hot-open')).toHaveAttribute('href', '/leads?view=hot')
+    expect(screen.getByTestId('signal-stalled-open')).toHaveAttribute('href', '/leads?view=stalled')
+    expect(screen.getByTestId('kpi-hint-hot')).toHaveAttribute('aria-label', 'مفتوح وحرارته ساخن')
+  })
+
   it('names the step that loses the most, from the whole-workspace funnel, and opens the step before it', () => {
     show(data())
     expect(screen.getByTestId('signal-leak')).toHaveAttribute('data-stage', 'replied')

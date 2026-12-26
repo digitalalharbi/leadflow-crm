@@ -132,4 +132,15 @@ class AdAccountApprovalTest extends TestCase
         $this->actingAs($this->t['admin'])->postJson('/api/v1/ad-connections/snapchat/authorize')->assertStatus(503);
         $this->actingAs($this->makeUser($this->t['tenant']))->postJson('/api/v1/ad-connections/snapchat/authorize')->assertForbidden();
     }
+
+    public function test_the_return_tells_a_cancelled_screen_from_a_refusal_and_from_no_code(): void
+    {
+        // A state is single-use, so each return carries a fresh one.
+        $go = fn (string $query) => $this->get('/api/v1/oauth/ads/snapchat/callback?state='.urlencode($this->state()).'&'.$query);
+
+        $go('error=access_denied')->assertRedirectContains('ads=declined');
+        $go('error=invalid_scope')->assertRedirectContains('ads=refused');
+        $go('')->assertRedirectContains('ads=no_code');
+        $this->assertSame(0, $this->connections()->count(), 'none of these connects anything');
+    }
 }

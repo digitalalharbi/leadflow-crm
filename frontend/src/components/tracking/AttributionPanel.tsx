@@ -10,6 +10,7 @@ import { projectListQuery } from '@/features/leads'
 import { HeatGrid } from '@/components/visual'
 import { formatMoneyCompact, formatNumber } from '@/lib/format'
 import { cn } from '@/lib/cn'
+import { EntryLevels } from './EntryLevels'
 import { Hint } from '@/components/boards/Hint'
 
 const RAMP = ['var(--brand)', 'var(--color-info)', 'var(--color-warning)', 'var(--color-success)', 'var(--color-temp-hot)', 'var(--color-status-appointment)']
@@ -109,6 +110,8 @@ export function AttributionPanel({ days }: { days: number }) {
         ))}
         {active > 0 && <button type="button" onClick={() => setFilters({})} data-testid="attr-filter-clear" className="pressable text-[0.875rem] font-semibold text-[var(--brand)] underline">{t('tracking.filter.clear', { count: active })}</button>}
       </div>
+
+      <EntryLevels days={days} />
 
       <CompactList testId="attribution-answers" label={t('tracking.model')}>
         {ANSWERS.map((a, i) => {

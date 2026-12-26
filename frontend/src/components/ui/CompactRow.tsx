@@ -35,7 +35,7 @@ export function CompactRow({ title, titleTestId, subtitle, tone = 'neutral', mar
       {mark !== undefined && <StatusMark tone={tone} label={mark} icon={icon} />}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[0.9375rem] font-semibold" title={title} data-testid={titleTestId}>{title}</span>
-        {subtitle && <span className="block truncate text-[0.8125rem] text-[var(--color-ink-muted)]" title={subtitle}>{subtitle}</span>}
+        {subtitle && <span className="block truncate text-[0.8125rem] max-sm:line-clamp-2 max-sm:whitespace-normal max-sm:break-words text-[var(--color-ink-muted)]" title={subtitle}>{subtitle}</span>}
       </span>
       {children}
       {figure !== undefined && figure !== null && <b className="shrink-0 text-[0.9375rem] font-bold tabular-nums" dir="ltr">{figure === '' ? '—' : figure}</b>}

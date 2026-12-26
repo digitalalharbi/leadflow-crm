@@ -155,6 +155,11 @@ class OutcomeRecorder
         $spec = self::OUTCOMES[$outcome];
         $from = $lead->status;
 
+        // Losing always says why, for every caller (the work queue, a visit, deal closing, a job), not only for the HTTP request that validated it.
+        if ($spec['stage'] === LeadStatus::Lost && blank($details['lost_reason_id'] ?? null)) {
+            throw ValidationException::withMessages(['lost_reason_id' => ['A lost reason is required when marking a lead as lost.']]);
+        }
+
         return DB::transaction(function () use ($lead, $spec, $outcome, $actor, $note, $from, $via, $details) {
             $this->activities->log($lead, $spec['activity'], $actor,
                 $note ?: $spec['label'],

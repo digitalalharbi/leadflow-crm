@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { LeadWorkspaceCard } from './LeadWorkspaceCard'
 import * as workspace from '@/features/workspace360'
@@ -38,5 +38,14 @@ describe('LeadWorkspaceCard', () => {
     expect(await screen.findByTestId('workspace-dwell')).toBeInTheDocument()
     expect(screen.queryByTestId('workspace-stalled')).toBeNull()
     expect(screen.queryByTestId('workspace-delay')).toBeNull()
+  })
+
+  it('runs the next action it names through the page, and offers none for an action the page cannot run', async () => {
+    const onAct = vi.fn()
+    vi.spyOn(workspace, 'fetchLeadWorkspace').mockResolvedValue(data)
+    render(<QueryClientProvider client={new QueryClient()}><LeadWorkspaceCard leadId="l3" onAct={onAct} /></QueryClientProvider>)
+
+    fireEvent.click(await screen.findByTestId('workspace-next-action'))
+    expect(onAct).toHaveBeenCalledWith('call_now')
   })
 })

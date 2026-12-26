@@ -62,8 +62,9 @@ class InboxController extends Controller
 
         $page = $query->paginate(max(1, min((int) $request->input('per_page', 25), 100)));
 
-        // The next step per conversation is decided from the same facts the work queue ranks on, loaded once for the page.
-        app(LeadIntelligence::class)->attach($page->getCollection()->pluck('lead')->filter()->unique('id')->values());
+        // The next step comes from the same engine the Leads list uses, read for the whole page in a handful of grouped
+        // queries (never one per conversation).
+        app(LeadIntelligence::class)->attach(collect($page->items())->map(fn ($message) => $message->lead)->filter()->unique('id')->values());
 
         return ApiResponse::paginated($page, InboxItemResource::class);
     }

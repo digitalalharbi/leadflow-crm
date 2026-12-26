@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Domain\Automation\Thresholds;
 use App\Domain\Leads\NextBestAction;
+use App\Models\TenantSetting;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -36,12 +37,22 @@ class InboxItemResource extends JsonResource
             'preview' => $this->body !== null ? mb_substr(trim($this->body), 0, 140) : null,
             // How long the customer has waited and how long the team may take: only while somebody owes them an answer.
             'sla' => $inbound && $this->lead ? $this->sla() : null,
-            // What to do with this person next, and why: the same answer the lead page and the work queue give.
+            // What to do about this person, and why: the same rule engine as the Leads list, never a second opinion.
             'next_action' => $this->lead ? $this->nextAction($request) : null,
             'qualification' => $this->lead?->qualification_status?->value,
             'status' => $this->status?->value,
             'at' => $this->created_at?->toIso8601String(),
         ];
+    }
+
+    /** @return array{action:string, urgency:string, reason:string} */
+    private function nextAction(Request $request): array
+    {
+        $target = $request->attributes->get('first_contact_target')
+            ?? tap((int) (TenantSetting::query()->value('first_contact_target_minutes') ?? 30), fn ($minutes) => $request->attributes->set('first_contact_target', $minutes));
+        $result = app(NextBestAction::class)->for($this->lead, $target);
+
+        return ['action' => $result['action'], 'urgency' => $result['urgency'], 'reason' => $result['reason']];
     }
 
     /**
@@ -71,18 +82,5 @@ class InboxItemResource extends JsonResource
             'deadline' => $deadline->toIso8601String(),
             'minutes_left' => $left,
         ];
-    }
-
-    /** @return array{action:string,urgency:string,reason:string} */
-    private function nextAction(Request $request): array
-    {
-        // One workspace, one target: read once per request rather than per row.
-        $target = $request->attributes->get('first_contact_target')
-            ?? tap((int) ($request->user()?->tenant?->settings?->first_contact_target_minutes ?? 30),
-                fn ($minutes) => $request->attributes->set('first_contact_target', $minutes));
-
-        $result = app(NextBestAction::class)->for($this->lead, $target);
-
-        return ['action' => $result['action'], 'urgency' => $result['urgency'], 'reason' => $result['reason']];
     }
 }

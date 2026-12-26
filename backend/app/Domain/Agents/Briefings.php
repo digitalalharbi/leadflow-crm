@@ -5,6 +5,8 @@ namespace App\Domain\Agents;
 use App\Domain\Leads\LeadCounters;
 use App\Domain\Work\MyDay;
 use App\Models\Lead;
+use App\Models\LeadActivity;
+use App\Models\LeadMessage;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -146,5 +148,78 @@ final class Briefings
             'unassigned' => 'ما له مندوب، تقدر تاخذه.',
             default => 'يحتاج عمل اليوم.',
         };
+    }
+
+    /**
+     * Where the funnel loses people, from the leads the person may see: each step is a LeadCounters rule and each rate is
+     * taken from the step before it (never from the top), so a rate is "of those who got here, how many went on".
+     *
+     * @return array<string,mixed>
+     */
+    public function conversion(User $user): array
+    {
+        $timezone = LeadCounters::timezoneFor($user);
+        $target = LeadCounters::targetFor($user);
+        $steps = ['attempted', 'reached', 'cohort_qualified', 'cohort_visit', 'cohort_won'];
+        $tally = LeadCounters::tally(Lead::query()->reorder()->visibleTo($user), $steps, $timezone, $target);
+        $rows = [];
+        $previous = $tally['total'];
+        $previousKey = 'total';
+
+        foreach ($steps as $key) {
+            $rows[] = ['step' => $key, 'count' => $tally[$key], 'from' => $previousKey, 'rate' => LeadCounters::rate($tally[$key], $previous), 'lost' => max(0, $previous - $tally[$key])];
+            $previous = $tally[$key];
+            $previousKey = $key;
+        }
+
+        // The biggest leak is the step that loses the most people, only judged where there is someone to lose.
+        $leak = collect($rows)->filter(fn ($r) => $r['lost'] > 0)->sortByDesc('lost')->first();
+
+        return [
+            'agent' => 'conversion',
+            'uses_ai' => false,
+            'basis' => 'rules',
+            'scope' => $user->seesAllLeads() ? 'workspace' : 'mine',
+            'total' => $tally['total'],
+            'steps' => $rows,
+            'biggest_leak' => $leak['step'] ?? null,
+            'generated_at' => now()->toIso8601String(),
+        ];
+    }
+
+    /**
+     * One customer's journey as counts and days: where they are, what has been tried, how long since. Read only for a
+     * lead the person may see (another workspace's or another rep's lead is simply not found).
+     *
+     * @return array<string,mixed>|null
+     */
+    public function journey(User $user, string $leadUuid): ?array
+    {
+        $lead = Lead::query()->visibleTo($user)->where('uuid', $leadUuid)->first();
+
+        if (! $lead) {
+            return null;
+        }
+
+        $messages = LeadMessage::query()->where('lead_id', $lead->id)->selectRaw("count(*) filter (where direction = 'outbound') as out, count(*) filter (where direction = 'inbound') as inb")->first();
+        $activities = LeadActivity::query()->where('lead_id', $lead->id)->count();
+
+        return [
+            'agent' => 'journey',
+            'uses_ai' => false,
+            'basis' => 'rules',
+            'lead' => $lead->uuid,
+            'facts' => [
+                'stage' => $lead->status?->value,
+                'temperature' => $lead->temperature?->value,
+                'age_days' => (int) floor($lead->created_at->diffInDays(now(), true)),
+                'days_since_contact' => $lead->last_contact_at ? (int) floor($lead->last_contact_at->diffInDays(now(), true)) : null,
+                'messages_out' => (int) ($messages->out ?? 0),
+                'messages_in' => (int) ($messages->inb ?? 0),
+                'activities' => $activities,
+                'has_owner' => $lead->assigned_to !== null,
+            ],
+            'generated_at' => now()->toIso8601String(),
+        ];
     }
 }

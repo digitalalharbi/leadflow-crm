@@ -57,7 +57,7 @@ export interface InboxItem {
   automated?: boolean
   awaiting_reply: boolean
   sla: InboxSla | null
-  /** What to do with this person next and why, decided by the server (the same answer the lead page gives). */
+  /** What to do about this person and why: the Leads list's own rule engine, never a second opinion. */
   next_action?: { action: string; urgency: string; reason: string } | null
   preview: string | null
   at: string | null

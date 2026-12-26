@@ -404,6 +404,8 @@ export default {
     sla_reservation_minutes: 'مهلة الرد على طالب الحجز (دقائق)',
     stalled_after_days: 'بلا متابعة بعد (أيام بلا تواصل)',
     stalled_hint: 'عميل مفتوح بلا تواصل ولا متابعة قادمة.',
+    stalled_stage_factor: 'عالق في مرحلة واحدة (أضعاف المدة)',
+    stalled_stage_hint: 'العميل الذي يبقى في مرحلته هذا العدد من أضعاف مدة «بلا متابعة» يُحسب راكدًا ولو تواصلتم معه.',
     max_contacts_per_day: 'أقصى رسائل آلية في اليوم',
     cooldown_minutes: 'تهدئة بين رسالتين (دقائق)',
     source: { project: 'للمشروع', workspace: 'من المساحة', default: 'افتراضي' },
@@ -2789,6 +2791,10 @@ export default {
       nurture: 'رسالة رعاية', review_fit: 'راجع الملاءمة', wait: 'انتظر',
     },
   },
+  capacity: {
+    title: 'حِمل الفريق', unassigned: 'بلا مسؤول {{count}}', heavy: 'حِمله أعلى من الفريق', fine: 'حِمل عادي', share: '{{n}}% من عملاء الفريق',
+    stalled: 'العملاء الراكدون عنده', overdue: 'متابعاته المتأخرة', stalledShort: 'راكد', overdueShort: 'متأخر',
+  },
   salesGoals: {
     title: 'أهداف الشهر', none: 'ما فيه هدف لهذا الشهر', metric: 'نوع الهدف', won: 'صفقات', revenue: 'إيراد', who: 'لمن',
     team: 'الفريق', target: 'الهدف', save: 'حفظ', remove: 'إزالة', dealsUnit: 'صفقة', sar: 'ر.س', behind: 'متأخر عن الوتيرة',
@@ -3319,6 +3325,11 @@ export default {
     accounts: 'الحسابات', noAccounts: 'ما فيه حسابات على هذا الربط.', syncNow: 'حدّث الآن', updatedNow: 'تم التحديث: {{accounts}} حساب و{{campaigns}} حملة',
     migration: { verifying: 'نتأكد من الربط الجديد', failed: 'ما تم النقل، والربط القديم شغّال' }, migrationNote: { read_failed: 'المنصة ما ردّت على الموافقة الجديدة.', duplicate_accounts: 'الموافقة الجديدة كررت حساب مرتين.', accounts_lost: 'الموافقة الجديدة ما تشمل كل حساباتك الحالية.', check_failed: 'الفحص ما اكتمل.' }, awaitingKeys: 'ينتظر مفاتيح المنصة', awaitingKeysHint: 'ما سجّلت المنصة تطبيقها لهذي الشبكة للحين. ما عليك تدخل شي.', legacy: 'أعد الربط بالموافقة', legacyHint: 'ربطك يشتغل الحين ويبقى كما هو. الموافقة على المنصة تنقله للربط الرسمي، ويُحذف المفتاح القديم فقط بعد فحص يثبت ما ضاع شي.', approve: 'ربط عبر {{platform}}', approveHint: 'تنتقل إلى المنصة وتوافق هناك، ولا تلصق أي مفتاح.', manual: 'إعداد يدوي بالمفاتيح', noApp: 'الربط بالموافقة ما تفعّل لهذه المنصة. يفعّله مدير المنصة من لوحته.',
     approved: 'رُبط حساب {{platform}}', approveFailed: 'لم يكتمل الربط مع {{platform}}. حاول مرة أخرى.',
+    approveError: {
+      declined: 'أُلغي الربط مع {{platform}} من شاشة الموافقة.', refused: '{{platform}} رفضت طلب الربط. تأكد من تطبيق المنصة وصلاحياته ثم حاول.',
+      invalid_state: 'انتهت جلسة الربط مع {{platform}}. ابدأ من جديد.', no_code: 'ما وصل رمز الموافقة من {{platform}}. حاول من جديد.',
+      exchange_failed: '{{platform}} ما قبلت تبادل الرمز. غالبًا مفتاح التطبيق أو عنوان الرجوع غير صحيح عند مالك المنصة.',
+    },
     title: 'حسابات الإعلانات',
     connect: 'ربط',
     manage: 'إدارة',
@@ -3355,6 +3366,11 @@ export default {
   },
 
   briefings: {
+    conversion: 'وين نخسر العملاء', conversionClear: 'ما فيه عملاء بعد.', biggestLeak: 'أكبر تسرّب',
+    step: { attempted: 'حاولنا التواصل', reached: 'وصلنا للعميل', cohort_qualified: 'مؤهل', cohort_visit: 'زيارة', cohort_won: 'تم البيع' },
+    confidence: { high: 'ثقة عالية', medium: 'ثقة متوسطة', low: 'ثقة منخفضة (بيانات قليلة)' },
+    sources: 'مصدر الأرقام:',
+    modelNote: 'الشرح من نموذج ذكاء اصطناعي، والأرقام والقوائم من قواعد المساحة. الإرسال والصرف وتغيير الوصول والحذف تنتظر اعتماد شخص.',
     tab: 'خلاصة اليوم', risk: 'مين ممكن نخسره', today: 'ابدأ بهذي اليوم',
     rulesNote: 'من قواعد المساحة على بياناتك مباشرة، بدون نموذج ذكاء اصطناعي. كل رقم هو عدد القائمة اللي يفتحها.',
     riskClear: 'ما فيه عميل معرّض للفقدان الحين.', todayClear: 'يومك فاضي، ما فيه شي مستحق.',
@@ -5845,6 +5861,11 @@ export default {
     poweredBy: 'مدعوم بواسطة مهتم', notFound: 'الصفحة غير موجودة',
   },
   icmd: {
+    rec: {
+      approve: 'اعتمد', approved: 'معتمد', sensitive: 'يحتاج مدير أو مشرف',
+      action: { retry_sync: 'أعد القراءة', reconnect_channel: 'أعد الربط', fix_channel: 'أصلح القناة' },
+      reason: { grant_expiring: 'الربط يوشك ينتهي', grant_refused: 'المنصة رفضت الربط', mail_credentials: 'البريد يرفض الدخول', whatsapp_not_connected: 'واتساب ما عاد يقبل الربط', read_late: 'القراءة متأخرة', backoff: 'توقف بعد فشل متكرر', read_failed: 'آخر قراءة فشلت', signature_rejected: 'إشعارات المنصة تُرفض', row_failures: 'بعض السجلات فشلت', failing: 'القناة فاشلة' },
+    },
     sync: {
       last: 'آخر قراءة ناجحة {{when}}', never: 'ما نجحت أي قراءة بعد', rows: '{{n}} سجل ينتظر معالجة',
       reason: { read_late: 'القراءة متأخرة', backoff: 'متوقف مؤقتًا بعد فشل متكرر', read_failed: 'آخر قراءة فشلت', signature_rejected: 'المنصة تُرفض إشعاراتها (توقيع غير صحيح)', row_failures: 'بعض السجلات فشلت', other: 'القراءة غير محدّثة' },

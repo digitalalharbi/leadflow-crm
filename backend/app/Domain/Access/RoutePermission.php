@@ -22,7 +22,7 @@ class RoutePermission
 
     /** First path segment → area. */
     private const AREAS = [
-        'dashboard' => 'dashboard', 'audit' => 'audit', 'insights' => 'analytics', 'anomalies' => 'analytics', 'recommended-actions' => 'analytics', 'anomaly-settings' => 'automation',
+        'dashboard' => 'dashboard', 'audit' => 'audit', 'insights' => 'analytics', 'kpis' => 'analytics', 'anomalies' => 'analytics', 'recommended-actions' => 'analytics', 'anomaly-settings' => 'automation',
         'leads' => 'leads', 'tasks' => 'leads', 'work' => 'leads', 'my-day' => 'leads', 'pipeline' => 'leads', 'sales' => 'leads', 'follow-ups' => 'leads', 'qualification' => 'leads',
         'imports' => 'leads', 'search' => 'leads', 'data-quality' => 'leads', 'message-templates' => 'leads', 'message-campaigns' => 'leads', 'messaging' => 'leads', 'inbox' => 'leads', 'communications' => 'leads', 'email-messages' => 'leads', 'saved-views' => 'leads',
         'appointments' => 'visits', 'reservations' => 'reservations', 'properties' => 'properties',
@@ -62,6 +62,17 @@ class RoutePermission
         // someone limited to their own leads this answers 403 here, the same as the controller would, instead of passing
         // the gate and then failing inside it.
         if (str_starts_with($path, 'message-campaigns') && ! ($request->user()?->seesAllLeads() ?? false)) {
+            return [];
+        }
+
+        // The same for what the controllers answer only to someone who sees every lead: the installable libraries and the
+        // sender check (MessageTemplatePolicy::create / viewInactive). The gate refuses them for a narrow role itself.
+        if (in_array($path, ['message-templates/library', 'message-templates/gallery', 'messaging/sender-domain'], true) && ! ($request->user()?->seesAllLeads() ?? false)) {
+            return [];
+        }
+
+        // The communications centre is not for an external collaborator (CommunicationsController), whatever the studio grants.
+        if (str_starts_with($path, 'communications/') && ($request->user()?->isExternal() ?? true)) {
             return [];
         }
 

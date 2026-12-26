@@ -3691,7 +3691,7 @@ export default {
     emptyTitle: 'ما فيه مشاريع',
     emptyBody: 'أضف مشروعك الأول لتتمكن من ربط العملاء به.',
   },
-  breakdown: { previous: 'الفترة السابقة', title: 'التفصيل', unset: 'لم يُحدَّد', dimension: { platform: 'المصدر', status: 'الحالة', source: 'القناة', interest_level: 'الاهتمام', temperature: 'الحرارة' } },
+  breakdown: { previous: 'الفترة السابقة', title: 'التفصيل', unset: 'لم يُحدَّد', dimension: { platform: 'المصدر', status: 'الحالة', source: 'القناة', interest_level: 'الاهتمام', temperature: 'الحرارة', purchase_purpose: 'الغرض من الشراء', payment_method: 'طريقة الدفع', purchase_timeline: 'موعد الشراء', bedrooms: 'الغرف', budget: 'الميزانية' }, budget: { lt_500k: 'أقل من 500 ألف', '500k_1m': '500 ألف – مليون', '1m_2m': 'مليون – مليونين', '2m_5m': '2 – 5 مليون', gte_5m: '5 مليون فأكثر' } },
   reports: {
     insights: {
       short: { leads_up: 'وصول العملاء', leads_down: 'وصول العملاء', leads_steady: 'وصول العملاء', leads_this_month: 'عملاء الشهر', best_source: 'أفضل مصدر', response_slow: 'تأخّر الرد', response_fast: 'الرد (دقيقة)', biggest_leak: 'أكبر تسرّب' },

@@ -3445,7 +3445,7 @@ export default {
     statusActive: 'Active', statusPaused: 'Paused', statusSoldOut: 'Sold out',
     emptyTitle: 'No projects yet', emptyBody: 'Add your first project so leads can be linked to it.',
   },
-  breakdown: { previous: 'Previous period', title: 'Breakdown', unset: 'Not set', dimension: { platform: 'Source', status: 'Status', source: 'Channel', interest_level: 'Interest', temperature: 'Temperature' } },
+  breakdown: { previous: 'Previous period', title: 'Breakdown', unset: 'Not set', dimension: { platform: 'Source', status: 'Status', source: 'Channel', interest_level: 'Interest', temperature: 'Temperature', purchase_purpose: 'Purpose', payment_method: 'Payment', purchase_timeline: 'Buying timeline', bedrooms: 'Rooms', budget: 'Budget' }, budget: { lt_500k: 'Under 500k', '500k_1m': '500k – 1M', '1m_2m': '1M – 2M', '2m_5m': '2M – 5M', gte_5m: '5M and above' } },
   reports: {
     insights: {
       short: { leads_up: 'Lead arrivals', leads_down: 'Lead arrivals', leads_steady: 'Lead arrivals', leads_this_month: 'Leads this month', best_source: 'Best source', response_slow: 'Late replies', response_fast: 'Reply (min)', biggest_leak: 'Biggest leak' },

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Domain\Access\Permissions;
+use App\Enums\Role;
 use App\Models\User;
 use Closure;
 use Illuminate\Http\JsonResponse;
@@ -29,6 +30,19 @@ class HideRestrictedFields
         'revenue' => ['revenue_minor', 'revenue', 'revenue_today', 'commission', 'revenue_per_lead', 'deal_value', 'deal_value_minor', 'amount', 'won_value', 'expected_value', 'expected_value_minor', 'weighted_value', 'pipeline_value', 'ledger', 'commission_fixed', 'commission_fixed_minor', 'commission_payments'],
     ];
 
+    /** Lead screens: where a number or an address typed into free text would otherwise still get through. */
+    private const LEAD_PATHS = ['leads', 'leads/*', 'work/*', 'appointments', 'appointments/*', 'follow-ups', 'follow-ups/*', 'pipeline', 'search', 'inbox', 'inbox/*', 'reservations', 'reservations/*', 'visits', 'visits/*', 'notifications', 'notifications/*', 'mcp'];
+
+    /** What marketing does not need to know about a person: their own words, what was noted about them, who they are. */
+    private const PERSONAL = ['nationality', 'consent_note', 'lost_note', 'qualification_note', 'custom_fields', 'answers', 'body', 'subject', 'note', 'notes', 'transcript', 'preview', 'last_message'];
+
+    /** Journey entries whose detail is marketing data; the detail of every other kind is the person's own. */
+    private const MARKETING_KINDS = ['source', 'stage', 'score', 'revenue', 'automation'];
+
+    private const EMAIL = '/[\p{L}\p{N}._%+\-]+@[\p{L}\p{N}.\-]+\.\p{L}{2,}/u';
+
+    private const PHONE = '/(?<![A-Za-z0-9\-])(?:(?:\+|00)?966[\s\-]?|0|٠)?[5٥](?:[\s\-]?[0-9٠-٩]){8}(?![A-Za-z0-9\-])/u';
+
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
@@ -41,11 +55,15 @@ class HideRestrictedFields
         $hidden = Permissions::hiddenData($user);
         $keys = array_merge([], ...array_map(fn (string $kind) => self::KEYS[$kind], $hidden), ...$this->elementKeys($request, $user));
 
-        if ($keys === []) {
+        $path = trim(preg_replace('#^api/v1/#', '', $request->path()), '/');
+        $redact = in_array('contacts', $hidden, true) && Str::is(self::LEAD_PATHS, $path);
+        $marketing = $user->role === Role::MarketingManager && Str::is(['leads', 'leads/*'], $path);
+
+        if ($keys === [] && ! $redact && ! $marketing) {
             return $response;
         }
 
-        $response->setData($this->scrub($response->getData(true), array_flip($keys)));
+        $response->setData($this->scrub($response->getData(true), array_flip($keys), $redact, $marketing));
 
         return $response;
     }
@@ -73,10 +91,18 @@ class HideRestrictedFields
     }
 
     /** @param  array<string,int>  $drop */
-    private function scrub(mixed $value, array $drop): mixed
+    private function scrub(mixed $value, array $drop, bool $redact, bool $marketing): mixed
     {
+        if (is_string($value)) {
+            return $redact ? preg_replace([self::EMAIL, self::PHONE], '•••', $value) : $value;
+        }
+
         if (! is_array($value)) {
             return $value;
+        }
+
+        if ($marketing && isset($value['kind'], $value['detail']) && ! in_array($value['kind'], self::MARKETING_KINDS, true)) {
+            $value['detail'] = null;
         }
 
         $out = [];
@@ -86,7 +112,14 @@ class HideRestrictedFields
                 continue;
             }
 
-            $out[$key] = $this->scrub($item, $drop);
+            // Emptied, not removed: the screen still finds the field it expects.
+            if ($marketing && is_string($key) && in_array($key, self::PERSONAL, true)) {
+                $out[$key] = is_array($item) ? [] : null;
+
+                continue;
+            }
+
+            $out[$key] = $this->scrub($item, $drop, $redact, $marketing);
         }
 
         return $out;

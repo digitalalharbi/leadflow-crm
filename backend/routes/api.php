@@ -401,6 +401,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/dashboard/home', [InsightController::class, 'home']);
             Route::get('/insights', [InsightController::class, 'index']);
             Route::get('/kpis', [InsightController::class, 'kpis']);
+            Route::get('/analytics/breakdown', [InsightController::class, 'breakdown']);
             Route::get('/insights/recommendations', [InsightController::class, 'recommendations']);
             Route::get('/audit', AuditTrailController::class);
             Route::post('/anomalies/{uuid}/dismiss', [InsightController::class, 'dismiss'])->whereUuid('uuid');

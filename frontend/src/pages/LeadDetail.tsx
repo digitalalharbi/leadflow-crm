@@ -732,6 +732,7 @@ export function LeadDetailPage() {
             <Row label={t('leads.phone')} value={lead.phone} ltr />
             <Row label={t('leads.email')} value={lead.email} ltr />
             <Row label={t('leads.city')} value={lead.city} />
+            <Row label={t('leads.product')} value={lead.product_id} />
           </DetailCard>
 
           {lead.status === 'lost' && lead.lost_reason && (

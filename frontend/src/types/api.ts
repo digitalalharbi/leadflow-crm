@@ -136,6 +136,7 @@ export interface LeadListItem {
   language: string | null
   email: string | null
   city: string | null
+  product_id?: string | null
   status: LeadStatus
   /** Hot, and the one to call first. */
   is_priority?: boolean

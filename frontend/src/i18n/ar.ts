@@ -2569,6 +2569,7 @@ export default {
     full: 'الحد الأقصى {{count}} وسوم', saved: 'حُفظت الوسوم', filter: 'الوسم', any: 'كل الوسوم',
   },
   leads: {
+    product: 'المنتج',
     formAnswers: 'إجابات النموذج',
     classification: 'التصنيف',
     neverContacted: 'لم يُتواصل بعد',

@@ -30,6 +30,7 @@ class LeadResource extends JsonResource
             'language' => $this->resource->language(),
             'email' => $this->email,
             'city' => $this->city,
+            'product_id' => $this->product_id,
 
             'status' => $this->status?->value,
             'temperature' => $this->temperature?->value,

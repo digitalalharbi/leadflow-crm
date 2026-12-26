@@ -43,6 +43,12 @@ class HideRestrictedFields
 
     private const PHONE = '/(?<![A-Za-z0-9\-])(?:(?:\+|00)?966[\s\-]?|0|٠)?[5٥](?:[\s\-]?[0-9٠-٩]){8}(?![A-Za-z0-9\-])/u';
 
+    /** The text with any phone number or email address in it blanked. */
+    public static function redact(?string $text): ?string
+    {
+        return $text === null ? null : preg_replace([self::EMAIL, self::PHONE], '•••', $text);
+    }
+
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
@@ -94,7 +100,7 @@ class HideRestrictedFields
     private function scrub(mixed $value, array $drop, bool $redact, bool $marketing): mixed
     {
         if (is_string($value)) {
-            return $redact ? preg_replace([self::EMAIL, self::PHONE], '•••', $value) : $value;
+            return $redact ? self::redact($value) : $value;
         }
 
         if (! is_array($value)) {

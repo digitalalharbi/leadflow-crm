@@ -3381,7 +3381,7 @@ export default {
     role: { manager: 'المدير', sales: 'المندوب' },
     idle: 'من {{count}} يوم',
     file: 'اقترح إجراء', alreadyFiled: 'اقتُرح', filed: 'انرفع الاقتراح، ينتظر اعتماد شخص.',
-    open: 'افتح القائمة ({{count}})', openLead: 'افتح العميل', more: 'تعرض {{shown}} من {{total}}',
+    open: 'افتح القائمة ({{count}})', openLead: 'افتح العميل', more: 'تعرض {{shown}} من {{total}}', showAll: 'عرض الكل ({{count}})', showLess: 'أقل',
   },
   agentChat: {
     memory: 'يتذكّر عنك', memoryHint: 'مثال: اختصر لي الأرقام',

@@ -92,16 +92,13 @@ test.describe('A laptop screen', () => {
     await page.goto('/integrations')
     await page.waitForLoadState('networkidle')
 
-    // The five figures are one strip and everything that waits for the owner's keys is one more strip: both on the first screen.
+    // The header's five indicators and the state ribbon are on the first screen; the cards below fill the row.
     await expect(page.getByTestId('command-header')).toBeInViewport({ ratio: 1 })
-    await expect(page.getByTestId('waiting-owner')).toBeInViewport()
+    await expect(page.getByTestId('channel-ribbon')).toBeInViewport()
 
-    // Every source is either a row or named in the waiting strip, never missing and never one card each.
-    const waiting = (await page.getByTestId('waiting-owner').textContent()) ?? ''
+    // Every source, not a selection that happened to fit.
     for (const key of ['meta', 'tiktok', 'snapchat', 'google_ads', 'google_sheets', 'whatsapp', 'email', 'calls']) {
-      const row = page.getByTestId(`integration-tile-${key}`)
-      if (await row.count()) await expect(row).toBeVisible()
-      else expect(waiting.length).toBeGreaterThan(0)
+      await expect(page.getByTestId(`integration-tile-${key}`)).toBeVisible()
     }
   })
 
@@ -131,15 +128,12 @@ test.describe('A laptop screen', () => {
     await expect(page.getByTestId('lk-total')).toBeInViewport()
     await expect(page.getByTestId('source-donut')).toBeInViewport()
 
-    // The table's own frame does the scrolling; the outer wrapper only dims while fetching.
-    const scroller = page.getByTestId('leads-table').locator('div.overflow-y-auto')
+    const scroller = page.getByTestId('leads-table-scroller')
     await expect(scroller).toBeVisible()
 
     const height = await scroller.evaluate((node) => node.clientHeight)
     expect(height, 'the table grew with its rows instead of scrolling inside itself').toBeLessThanOrEqual(560)
 
-    // Compact rows: the seeded page fits a full laptop height, so shorten the screen until the list has to scroll.
-    await page.setViewportSize({ width: 1366, height: 560 })
     // There are more rows than fit, so the inner scroller has something to do.
     const overflows = await scroller.evaluate((node) => node.scrollHeight > node.clientHeight + 1)
     expect(overflows, 'the table did not overflow, so this proves nothing').toBe(true)

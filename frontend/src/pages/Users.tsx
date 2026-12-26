@@ -15,7 +15,6 @@ import { fetchSalesTeam } from '@/features/conversations'
 import {
   Button, ButtonLink, Card, EmptyState, ErrorState, Input, PageHeader,
   ChoiceSelect, Sheet, SkeletonTable,
-  Modal,
 } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { TeamBoard } from '@/components/users/TeamBoard'
@@ -53,7 +52,6 @@ export function UsersPage() {
   const [allProjects, setAllProjects] = useState(true)
   const [partnerId, setPartnerId] = useState('')
   const [matrixOpen, setMatrixOpen] = useState(false)
-  const [leaving, setLeaving] = useState<User | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
 
 
@@ -181,7 +179,7 @@ export function UsersPage() {
   })
 
   const toggleActive = useMutation({
-    mutationFn: ({ user, release = false }: { user: User; release?: boolean }) => apiPatch(`/users/${user.id}`, { is_active: !user.is_active, ...(release ? { release_leads: true } : {}) }),
+    mutationFn: (user: User) => apiPatch(`/users/${user.id}`, { is_active: !user.is_active }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['users'] })
       toast(t('settings.saved'), 'success')
@@ -561,7 +559,7 @@ export function UsersPage() {
                         </Button>
                       )}
                       {canManage && user.id !== currentUser?.id && (
-                        <Button variant="ghost" size="sm" onClick={() => (user.is_active && (user.leads_count ?? 0) > 0 ? setLeaving(user) : toggleActive.mutate({ user }))} disabled={toggleActive.isPending}>
+                        <Button variant="ghost" size="sm" onClick={() => toggleActive.mutate(user)} disabled={toggleActive.isPending}>
                           {user.is_active ? t('users.deactivate') : t('users.activate')}
                         </Button>
                       )}
@@ -573,22 +571,6 @@ export function UsersPage() {
           </div>
         )}
       </Card>
-
-      <Modal
-        open={leaving !== null}
-        onClose={() => setLeaving(null)}
-        title={leaving ? `${t('users.deactivate')} · ${leaving.name}` : ''}
-        description={leaving ? t('users.leavingBody', { count: leaving.leads_count ?? 0 }) : undefined}
-        footer={(
-          <>
-            <Button variant="ghost" onClick={() => setLeaving(null)}>{t('common.cancel')}</Button>
-            <Button variant="outline" data-testid="leave-keep" onClick={() => { if (leaving) toggleActive.mutate({ user: leaving }); setLeaving(null) }}>{t('users.leavingKeep')}</Button>
-            <Button data-testid="leave-release" onClick={() => { if (leaving) toggleActive.mutate({ user: leaving, release: true }); setLeaving(null) }}>{t('users.leavingRelease')}</Button>
-          </>
-        )}
-      >
-        <p className="text-[0.9375rem]">{t('users.leavingHint')}</p>
-      </Modal>
 
       <RolesMatrix open={matrixOpen} onClose={() => setMatrixOpen(false)} />
 

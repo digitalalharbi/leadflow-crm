@@ -2,8 +2,6 @@
 
 namespace App\Domain\Automation;
 
-use App\Domain\Messaging\ChannelHealth;
-use App\Domain\Messaging\DeliveryWatch;
 use App\Domain\Notifications\AlertGate;
 use App\Enums\ActivityType;
 use App\Enums\MessageChannel;
@@ -139,10 +137,10 @@ class Recovery
      *
      * @return array{ok:bool, result:string, description:string}
      */
-    public function channelNotConnected(Lead $lead, string $channel, ?string $reason = null): array
+    public function channelNotConnected(Lead $lead, string $channel): array
     {
         $name = $this->name($channel);
-        $why = $reason ?? "{$name} غير مربوط في هذي المساحة — تُجووزت الخطوة ولم تُجدول أي رسالة.";
+        $why = "{$name} غير مربوط في هذي المساحة — تُجووزت الخطوة ولم تُجدول أي رسالة.";
 
         if ($lead->status?->isClosed() || $lead->automation_state === Lead::AUTOMATION_HANDED_OFF || $this->reached($lead)) {
             return ['ok' => true, 'result' => AutomationActionLog::SKIPPED, 'description' => $why];
@@ -151,21 +149,6 @@ class Recovery
         $this->handOff($lead, $channel, self::OTHER[$channel]);
 
         return ['ok' => true, 'result' => AutomationActionLog::NEEDS_HUMAN, 'description' => $why.' سُلّم العميل للمندوب.'];
-    }
-
-    /**
-     * A channel that is connected on paper but whose real sends keep failing for a set-up reason. Handled as an
-     * unconnected one: nothing is queued, the step says why, and a lead nobody has reached goes to a person.
-     *
-     * @param  array{group:?string, failures:int}  $health  {@see ChannelHealth::read()}
-     * @return array{ok:bool, result:string, description:string}
-     */
-    public function channelDown(Lead $lead, string $channel, array $health): array
-    {
-        $cause = DeliveryWatch::reasonName((string) $health['group'], 'ar');
-
-        return $this->channelNotConnected($lead, $channel,
-            "{$this->name($channel)} متوقف: {$cause} ({$health['failures']} رسائل فشلت ولا رسالة نجحت بعدها) — تُجووزت الخطوة ولم تُجدول أي رسالة.");
     }
 
     private function reached(Lead $lead): bool

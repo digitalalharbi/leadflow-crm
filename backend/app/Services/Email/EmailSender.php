@@ -47,13 +47,8 @@ class EmailSender
 
     /** @throws RuntimeException */
     /** @param  array<string,mixed>|null  $design */
-    public function send(Lead $lead, string $subject, string $body, ?User $actor = null, ?string $templateName = null, ?array $design = null, ?CarbonInterface $at = null, ?int $templateId = null, ?int $campaignId = null, ?int $mailboxId = null, ?string $idempotencyKey = null): LeadMessage
+    public function send(Lead $lead, string $subject, string $body, ?User $actor = null, ?string $templateName = null, ?array $design = null, ?CarbonInterface $at = null, ?int $templateId = null, ?int $campaignId = null, ?int $mailboxId = null): LeadMessage
     {
-        // The same intention asked twice (a retried job, a replayed event) is one email, not two.
-        if ($idempotencyKey !== null && ($existing = LeadMessage::query()->where('idempotency_key', $idempotencyKey)->first())) {
-            return $existing;
-        }
-
         $this->guard($lead, $subject, $body, $actor);
 
         // Chosen by the sender, or theirs, or the workspace's: decided now so the row says where it is going.
@@ -77,7 +72,6 @@ class EmailSender
             'tracking_token' => Str::random(32),
             'design' => $design,
             'scheduled_for' => $at,
-            'idempotency_key' => $idempotencyKey,
         ]);
 
         if ($at !== null && $at->isFuture()) {
@@ -104,7 +98,7 @@ class EmailSender
      *
      * @throws RuntimeException
      */
-    public function sendSaved(Lead $lead, MessageTemplate $template, ?User $actor = null, ?string $subjectOverride = null, ?string $bodyOverride = null, ?CarbonInterface $at = null, ?int $campaignId = null, ?int $mailboxId = null, ?string $idempotencyKey = null): LeadMessage
+    public function sendSaved(Lead $lead, MessageTemplate $template, ?User $actor = null, ?string $subjectOverride = null, ?string $bodyOverride = null, ?CarbonInterface $at = null, ?int $campaignId = null, ?int $mailboxId = null): LeadMessage
     {
         // What the rep edited is rendered too: the screen starts from the template as written, placeholders and all.
         $subject = $this->renderer->render($subjectOverride ?? (string) $template->subject, $lead, $actor);
@@ -116,7 +110,7 @@ class EmailSender
         // filter looks for.
         $subject = trim($subject) !== '' ? $subject : $template->name;
 
-        return $this->send($lead, $subject, $body, $actor, $template->name, $design, $at, $template->id, $campaignId, $mailboxId, $idempotencyKey);
+        return $this->send($lead, $subject, $body, $actor, $template->name, $design, $at, $template->id, $campaignId, $mailboxId);
     }
 
     /**

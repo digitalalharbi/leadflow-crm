@@ -49,9 +49,6 @@ class TenantProvisioningService
                 'trial_ends_at' => now()->addDays((int) ($data['trial_days'] ?? $defaults['trial_days'])),
                 'is_active' => true,
             ]);
-            // Units and reservations are a property business's tools. A company that says it is not one starts without
-            // them (the owner can switch them on in the console); unset keeps every module, as before.
-            $tenant->forceFill(['disabled_modules' => ($data['activity'] ?? null) === 'general' ? ['reservations', 'units'] : []])->save();
 
             // Everything below is tenant-scoped, so enter the context first.
             return $this->context->withTenant($tenant, function () use ($tenant, $data, $defaults) {

@@ -24,7 +24,7 @@ const HIDE = { sm: 'max-sm:hidden', md: 'max-md:hidden' }
  * scrolling sideways. Sorting and searching here act on the rows it was given: a server-paged list keeps ordering on
  * the server and passes no `sort`.
  */
-export function SmartTable<T>({ rows, columns, rowKey, onOpen, searchText, defaultSort, maxHeight = '60vh', empty, testId, rowAttrs }: {
+export function SmartTable<T>({ rows, columns, rowKey, onOpen, searchText, defaultSort, maxHeight = '60vh', empty, testId }: {
   rows: T[]
   columns: SmartColumn<T>[]
   rowKey: (row: T) => string
@@ -35,8 +35,6 @@ export function SmartTable<T>({ rows, columns, rowKey, onOpen, searchText, defau
   maxHeight?: string
   empty?: ReactNode
   testId?: string
-  /** Data attributes a list puts on its rows (its own test id, a state): they win over the default row id. */
-  rowAttrs?: (row: T) => Record<`data-${string}`, string | undefined>
 }) {
   const { t } = useTranslation()
   const [query, setQuery] = useState('')
@@ -96,7 +94,7 @@ export function SmartTable<T>({ rows, columns, rowKey, onOpen, searchText, defau
           </thead>
           <tbody>
             {shown.map((row) => (
-              <tr key={rowKey(row)} data-testid={`row-${rowKey(row)}`} {...rowAttrs?.(row)} onClick={onOpen ? () => onOpen(row) : undefined} className={cn('h-[var(--row-h)] border-t border-[var(--color-border)]', onOpen && 'cursor-pointer hover:bg-[var(--color-chrome-fill)]')}>
+              <tr key={rowKey(row)} data-testid={`row-${rowKey(row)}`} onClick={onOpen ? () => onOpen(row) : undefined} className={cn('h-[var(--row-h)] border-t border-[var(--color-border)]', onOpen && 'cursor-pointer hover:bg-[var(--color-chrome-fill)]')}>
                 {columns.map((column) => (
                   <td key={column.key} className={cn('min-w-0 truncate px-[var(--row-px)] py-1', column.align === 'end' && 'text-end tabular-nums', column.hideBelow && HIDE[column.hideBelow], column.className)}>{column.render(row)}</td>
                 ))}

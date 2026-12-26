@@ -160,8 +160,6 @@ class QueueBoard
             'delayed' => $depth[$name]['delayed'] ?? null,
             'reserved' => $depth[$name]['reserved'] ?? null,
             'oldest_age_seconds' => $depth[$name]['oldest_age_seconds'] ?? null,
-            'oldest_job' => $depth[$name]['oldest_job'] ?? null,
-            'oldest_attempts' => $depth[$name]['oldest_attempts'] ?? null,
             'failed_24h' => (int) array_sum(array_map(fn ($c) => $c['queue'] === $name ? $c['count_24h'] : 0, $classes)),
         ], $names);
     }

@@ -174,9 +174,8 @@ describe('the access board on an older company', () => {
     renderWithProviders(<AccessMatrix tenantId="t1" />)
     const leads = await screen.findByTestId('access-leads')
     expect(leads).toHaveTextContent('2/2')
-    // The roles that reach it are one clipped line; the whole line is on hover.
-    expect(within(leads).getAllByTitle(new RegExp(longRole)).some((el) => el.classList.contains('truncate'))).toBe(true)
+    expect(within(leads).getByTitle(longRole)).toHaveClass('truncate')
     expect(screen.getByTestId('access-exports')).toHaveTextContent('0/2')
-    expect(screen.getByTestId('access-reports').querySelector('[data-enabled]')).toHaveAttribute('data-enabled', 'false')
+    expect(screen.getByTestId('access-reports')).toHaveAttribute('data-enabled', 'false')
   })
 })

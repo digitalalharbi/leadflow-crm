@@ -4,8 +4,6 @@ import { CircleCheck, CircleHelp, CircleX, ClipboardCheck, Sparkles, UserRound, 
 import { useTranslation } from 'react-i18next'
 import { fetchQualificationOptions, fetchScoreBreakdown, saveQualification } from '@/features/conversations'
 import { useUi } from '@/stores/ui'
-import { useAuth } from '@/stores/auth'
-import { sees } from '@/lib/permissions'
 import { useApiError } from '@/hooks/useApiError'
 import { formatBudgetRange } from '@/lib/format'
 import {
@@ -53,8 +51,6 @@ function Pick({ label, options, value, onChange, testId }: {
 export function QualificationCard({ lead, gaps }: { lead: Lead; gaps?: QualificationGaps }) {
   const { t, i18n } = useTranslation()
   const [open, setOpen] = useState(false)
-  // Property facts are asked only of a company that works with units; an older workspace keeps all of them.
-  const property = sees(useAuth((s) => s.user), 'field.property_type')
 
   const { data: breakdown } = useQuery({
     queryKey: ['lead-score', lead.id],
@@ -74,13 +70,13 @@ export function QualificationCard({ lead, gaps }: { lead: Lead; gaps?: Qualifica
     [t('qualification.purpose'), label('purchase_purpose', lead.purchase_purpose)],
     [t('qualification.budget'), formatBudgetRange(lead.budget_min, lead.budget_max, 'SAR', i18n.language)],
     [t('qualification.paymentMethod'), label('payment_method', lead.payment_method)],
-    ...(property ? [[t('qualification.financingStatus'), label('financing_status', lead.financing_status)]] as Array<[string, string | null]> : []),
-    ...(property ? [[t('qualification.propertyType'), lead.preferred_property_type]] as Array<[string, string | null]> : []),
+    [t('qualification.financingStatus'), label('financing_status', lead.financing_status)],
+    [t('qualification.propertyType'), lead.preferred_property_type],
     [t('qualification.location'), lead.preferred_location],
-    ...(property ? [[t('qualification.transaction'), label('transaction_type', lead.transaction_type ?? null)]] as Array<[string, string | null]> : []),
-    ...(property ? [[t('qualification.district'), lead.preferred_district ?? null]] as Array<[string, string | null]> : []),
-    ...(property ? [[t('qualification.bedrooms'), lead.bedrooms != null ? String(lead.bedrooms) : null]] as Array<[string, string | null]> : []),
-    ...(property ? [[t('qualification.area'), lead.area_sqm != null ? `${lead.area_sqm} m²` : null]] as Array<[string, string | null]> : []),
+    [t('qualification.transaction'), label('transaction_type', lead.transaction_type ?? null)],
+    [t('qualification.district'), lead.preferred_district ?? null],
+    [t('qualification.bedrooms'), lead.bedrooms != null ? String(lead.bedrooms) : null],
+    [t('qualification.area'), lead.area_sqm != null ? `${lead.area_sqm} m²` : null],
     [t('qualification.nationality'), lead.nationality ?? null],
     [t('qualification.channel'), label('preferred_channel', lead.preferred_channel ?? null)],
     [t('qualification.timeline'), label('purchase_timeline', lead.purchase_timeline)],
@@ -92,7 +88,7 @@ export function QualificationCard({ lead, gaps }: { lead: Lead; gaps?: Qualifica
           ? t('qualification.appointmentYes')
           : t('qualification.appointmentNo'),
     ],
-    ...(property ? [[t('qualification.reservationIntent'), lead.reservation_intent ? t('qualification.appointmentYes') : null] as [string, string | null]] : []),
+    [t('qualification.reservationIntent'), lead.reservation_intent ? t('qualification.appointmentYes') : null],
   ]
 
   const known = rows.filter(([, value]) => Boolean(value))
@@ -250,7 +246,6 @@ export function QualificationDrawer({
   onClose: () => void
 }) {
   const { t } = useTranslation()
-  const property = sees(useAuth((s) => s.user), 'field.property_type')
   const queryClient = useQueryClient()
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
@@ -377,16 +372,16 @@ export function QualificationDrawer({
         <div className="grid gap-4 sm:grid-cols-2">
           <Pick label={t('qualification.paymentMethod')} testId="q-payment" value={field('payment_method').value} onChange={(v) => field('payment_method').onChange({ target: { value: v } })} options={[{ key: '', label: t('common.none') }, ...(options?.payment_method ?? []).map((o) => ({ key: o.value, label: o.label }))]} />
 
-          {property && <Pick label={t('qualification.financingStatus')} testId="q-financing" value={field('financing_status').value} onChange={(v) => field('financing_status').onChange({ target: { value: v } })} options={[{ key: '', label: t('common.none') }, ...(options?.financing_status ?? []).map((o) => ({ key: o.value, label: o.label }))]} />}
+          <Pick label={t('qualification.financingStatus')} testId="q-financing" value={field('financing_status').value} onChange={(v) => field('financing_status').onChange({ target: { value: v } })} options={[{ key: '', label: t('common.none') }, ...(options?.financing_status ?? []).map((o) => ({ key: o.value, label: o.label }))]} />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          {property && <Input label={t('qualification.propertyType')} data-testid="q-property-type" {...field('preferred_property_type')} />}
+          <Input label={t('qualification.propertyType')} data-testid="q-property-type" {...field('preferred_property_type')} />
           <Input label={t('qualification.location')} data-testid="q-location" {...field('preferred_location')} />
         </div>
 
         {/* The real estate facts: what they want to do, where, how big, and how to reach them. */}
-        {property && <div className="grid gap-4 sm:grid-cols-2" data-testid="q-realestate">
+        <div className="grid gap-4 sm:grid-cols-2" data-testid="q-realestate">
           <Pick label={t('qualification.transaction')} testId="q-transaction" value={field('transaction_type').value} onChange={(v) => field('transaction_type').onChange({ target: { value: v } })} options={[{ key: '', label: t('qualification.appointmentUnknown') }, ...(options?.transaction_type ?? []).map((o) => ({ key: o.value, label: o.label }))]} />
           <Input label={t('qualification.district')} data-testid="q-district" {...field('preferred_district')} />
           <Input label={t('qualification.unitType')} hint={t('common.optional')} data-testid="q-unit-type" {...field('preferred_unit_type')} />
@@ -395,15 +390,15 @@ export function QualificationDrawer({
           <Input label={t('qualification.area')} type="number" dir="ltr" data-testid="q-area" {...field('area_sqm')} />
           <Input label={t('qualification.nationality')} data-testid="q-nationality" {...field('nationality')} />
           <Pick label={t('qualification.channel')} testId="q-channel" value={field('preferred_channel').value} onChange={(v) => field('preferred_channel').onChange({ target: { value: v } })} options={[{ key: '', label: t('qualification.appointmentUnknown') }, ...(options?.preferred_channel ?? []).map((o) => ({ key: o.value, label: o.label }))]} />
-        </div>}
+        </div>
 
-        {property && <Pick
+        <Pick
           label={t('qualification.reservationIntent')}
           testId="q-reservation"
           value={form.reservation_intent ? '1' : '0'}
           onChange={(v) => setForm((p) => ({ ...p, reservation_intent: v === '1' }))}
           options={[{ key: '0', label: t('qualification.appointmentNo') }, { key: '1', label: t('qualification.appointmentYes') }]}
-        />}
+        />
 
         <Pick
           label={t('qualification.appointmentInterest')}

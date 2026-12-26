@@ -7,12 +7,10 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { NextAction } from '@/components/ui/NextAction'
-import { DecisionCard } from '@/components/ui/DecisionCard'
 import { Gate } from '@/components/access/Gate'
-import { sees } from '@/lib/permissions'
-import { MetricStrip, Skeleton, type MetricItem } from '@/components/ui'
+import { Skeleton } from '@/components/ui'
 import { ChartDataTable, LeadFlowChart, FLOW_SERIES, type FlowSeries, platformColor } from '@/components/charts'
+import { MiniTrend } from '@/components/charts/MiniTrend'
 import {
   ChangePill, DashboardFunnel, Hint, OptionChips, RankedRingBoard, pctChange, type RankedMetric, type RankedRow,
 } from '@/components/boards'
@@ -31,12 +29,6 @@ import type { CampaignQualityRow, DashboardData } from '@/types/api'
  * The attention rows that are already a tile above (hot, overdue, first contact late): the board
  * counts each of them once, as a tile, and the queue below carries only what the tiles do not.
  */
-/** Who answers for it when the person looking is a manager: the pool nobody owns is the manager's, the rest is the assigned rep's. */
-const OWNER_OF: Record<string, string> = {
-  unassigned: 'manager', automation_decisions: 'manager', automation_failures: 'manager', message_failures: 'manager', needs_human: 'manager',
-  reservations_pending: 'manager', wrong_fit: 'manager',
-}
-
 const IN_TILES: AttentionKey[] = ['hot', 'overdue_follow_ups', 'sla_breached']
 
 const ICON: Record<AttentionKey, LucideIcon> = {
@@ -73,6 +65,7 @@ export function managerWindow(days: number): 7 | 30 | 90 {
 }
 
 /** A cell that fills its row: wrapped rows stretch, so a short last row never leaves a hole. */
+const CELL = 'min-w-0 flex-1 basis-[calc(50%-0.375rem)] sm:basis-[calc(33.333%-0.5rem)] lg:basis-[calc(20%-0.6rem)]'
 
 /**
  * The first screen as ONE board.
@@ -136,7 +129,7 @@ export function HomeBoard({ data, campaigns, days, scoped = false }: {
 
           <div className="grid gap-3 lg:grid-cols-12">
             <Panel className="lg:col-span-7" title={t('commandCenter.recommended')} testId="work-queue" to="/work" toLabel={t('dashboard.openQueue')}>
-              <WorkQueue command={command} loading={commandLoading} ops={ops} isManager={canReports} />
+              <WorkQueue command={command} loading={commandLoading} ops={ops} />
             </Panel>
             <Panel className="lg:col-span-5" title={t('home.performance')} testId="home-performance" gate="dashboard.chart.platforms">
               <Sources data={data} campaigns={campaigns ?? null} />
@@ -317,27 +310,52 @@ function Tiles({ data, revenue, windowHint }: { data: DashboardData; revenue: nu
     tiles.push({ key: 'revenue', label: t('manager.kpi.revenue'), icon: Coins, value: revenue, shown: formatMoneyCompact(revenue, 'SAR', i18n.language), to: '/reports', testId: 'kpi-revenue', gate: 'dashboard.kpi.revenue', revenue: true, hint: windowHint })
   }
 
-  const attention: Tile[] = [
-    { key: 'awaiting', label: t('dashboard.awaitingFirst'), icon: UserPlus, value: data.today.awaiting_first_contact, to: '/leads?awaiting_contact=1', testId: 'kpi-awaiting', urgent: data.today.awaiting_first_contact > 0 },
-    { key: 'overdue', label: t('manager.kpi.overdue'), icon: UserPlus, value: data.today.follow_ups_overdue, to: '/follow-ups', testId: 'kpi-overdue', urgent: data.today.follow_ups_overdue > 0 },
-  ]
+  return (
+    <div className="flex flex-wrap gap-3" data-testid="kpi-row">
+      {tiles.map((tile) => {
+        const Icon = tile.icon
+        const card = (
+          <Link
+            key={tile.key}
+            to={tile.to}
+            data-testid={tile.testId}
+            title={tile.hint}
+            className={cn(
+              'pressable flex h-full min-w-0 flex-col justify-between gap-1.5 rounded-[var(--radius-card)] border p-3 shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-raised)]',
+              tile.urgent ? 'border-[color-mix(in_srgb,var(--color-danger)_35%,var(--color-line))] bg-[color-mix(in_srgb,var(--color-danger)_7%,var(--color-surface))]' : 'border-[var(--color-line)] bg-[var(--color-surface)]',
+              tile.revenue && 'border-t-[3px] border-t-[var(--accent)]',
+            )}
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              <span className={cn('grid size-7 shrink-0 place-items-center rounded-full', tile.urgent ? 'bg-[color-mix(in_srgb,var(--color-danger)_14%,transparent)] text-[var(--color-danger)]' : 'bg-[var(--brand-soft)] text-[var(--brand-text)]')} aria-hidden>
+                <Icon className="size-4" />
+              </span>
+              <span className="min-w-0 truncate text-[0.875rem] text-[var(--color-ink-muted)]" title={tile.label}>{tile.label}</span>
+            </span>
+            <span className="flex min-w-0 items-end justify-between gap-2">
+              <span
+                className={cn('block min-w-0 truncate text-[1.625rem] font-bold leading-tight tabular-nums', tile.urgent && 'text-[var(--color-danger)]')}
+                data-testid={`${tile.testId}-value`}
+                title={tile.shown ?? (tile.value === null ? '—' : String(tile.value))}
+                dir="ltr"
+                style={{ textAlign: 'start' }}
+              >
+                {tile.shown ?? (tile.value === null ? '—' : formatNumber(tile.value, i18n.language))}
+              </span>
+              {tile.spark && tile.spark.length > 1 && <span className="hidden shrink-0 sm:block"><MiniTrend values={tile.spark} color="var(--brand)" /></span>}
+            </span>
+            <span className="min-h-6">{tile.change !== undefined && <ChangePill change={tile.change} />}</span>
+          </Link>
+        )
 
-  const items: MetricItem[] = [...tiles, ...attention]
-    .filter((tile) => !tile.gate || sees(user, tile.gate))
-    .map((tile) => ({
-      key: tile.key,
-      label: tile.label,
-      value: tile.shown ?? (tile.value === null ? null : formatNumber(tile.value, i18n.language)),
-      tone: tile.urgent ? 'bad' : 'neutral',
-      href: tile.to,
-      hint: tile.hint,
-      testId: tile.testId,
-      valueTestId: `${tile.testId}-value`,
-      extra: tile.change !== undefined ? <ChangePill change={tile.change} /> : undefined,
-    }))
-
-  // One frame, one line: the figures the day starts from. A figure leads to the list it counts.
-  return <MetricStrip items={items} testId="kpi-row" />
+        return (
+          <div key={tile.key} className={CELL}>
+            {tile.gate ? <Gate element={tile.gate}>{card}</Gate> : card}
+          </div>
+        )
+      })}
+    </div>
+  )
 }
 
 /* ---------------------------------------------------------- response gauge */
@@ -423,7 +441,7 @@ function humanDuration(seconds: number, t: (key: string) => string): string {
  * Today's work as cards: what is waiting (one card per list with anything in it), then the leads
  * to start with, ranked exactly as «اعمل الآن» ranks them.
  */
-export function WorkQueue({ command, loading, ops, isManager }: { command?: CommandCenterData; loading: boolean; ops?: OpsPulseData; isManager: boolean }) {
+function WorkQueue({ command, loading, ops }: { command?: CommandCenterData; loading: boolean; ops?: OpsPulseData }) {
   const { t, i18n } = useTranslation()
 
   if (loading || !command) return <Skeleton className="h-40" />
@@ -453,20 +471,15 @@ export function WorkQueue({ command, loading, ops, isManager }: { command?: Comm
   return (
     <div className="space-y-3">
       {waiting.length > 0 && (
-        <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3" data-testid="attention-list">
-          {waiting.map(({ key, label, count, to, critical, testId }) => (
-            <li key={key} className="min-w-0">
-              <DecisionCard
-                testId={testId}
-                title={label}
-                what={<b className="tabular-nums" dir="ltr">{formatNumber(count, i18n.language)}</b>}
-                why={t(`home.decide.why.${key}`, { defaultValue: '' }) || undefined}
-                action={{ label: t('home.decide.open'), href: to }}
-                owner={t(`home.decide.owner.${isManager ? OWNER_OF[key] ?? 'rep' : 'you'}`)}
-                severity={critical ? 'critical' : 'high'}
-                compact
-                className="h-full"
-              />
+        <ul className="flex flex-wrap gap-2" data-testid="attention-list">
+          {waiting.map(({ key, label, count, to, icon: Icon, critical, testId }) => (
+            <li key={key} className="min-w-0 flex-1 basis-[calc(50%-0.25rem)] sm:basis-[calc(33.333%-0.4rem)]">
+              <Link to={to} data-testid={testId} title={label}
+                className={cn('pressable flex h-full min-w-0 items-center gap-2 rounded-xl px-2.5 py-2', critical ? 'bg-[color-mix(in_srgb,var(--color-danger)_9%,transparent)]' : 'bg-[color-mix(in_srgb,var(--color-warning)_11%,transparent)]')}>
+                <Icon className="size-4 shrink-0" style={{ color: critical ? 'var(--color-danger)' : 'var(--color-warning)' }} aria-hidden />
+                <span className="min-w-0 flex-1 truncate text-[0.875rem]" title={label}>{label}</span>
+                <span className="text-[1.0625rem] font-bold tabular-nums" dir="ltr">{formatNumber(count, i18n.language)}</span>
+              </Link>
             </li>
           ))}
         </ul>
@@ -489,8 +502,9 @@ export function WorkQueue({ command, loading, ops, isManager }: { command?: Comm
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[0.9375rem] font-medium" title={item.name}>{item.name}</span>
-                  <NextAction variant="row" testId="recommended-next" action={item} className="px-0 py-0" />
+                  <span className="block truncate text-[0.8125rem] text-[var(--color-ink-muted)]" title={item.reason}>{item.reason}</span>
                 </span>
+                <span className="max-w-24 shrink-0 truncate rounded-full bg-[var(--color-chrome-fill)] px-2.5 py-1 text-[0.8125rem]">{t(`work.action.${item.action}`)}</span>
               </Link>
             </li>
           ))}

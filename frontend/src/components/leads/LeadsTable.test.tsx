@@ -33,7 +33,7 @@ describe('LeadsTable', () => {
     const onToggle = vi.fn()
     renderWithProviders(<LeadsTable leads={[lead('a'), lead('b')]} selected={[]} onToggle={onToggle} onOpen={onOpen} />)
 
-    fireEvent.click(screen.getAllByTestId('lead-row')[0])
+    fireEvent.click(screen.getByTestId('row-a'))
     expect(onOpen).toHaveBeenLastCalledWith('a')
 
     fireEvent.click(screen.getAllByTestId('lead-select')[1])
@@ -53,8 +53,8 @@ describe('LeadsTable', () => {
     renderWithProviders(<LeadsTable leads={[lead('z'), lead('a')]} selected={[]} onToggle={() => undefined} onOpen={() => undefined} />)
 
     expect(screen.queryByTestId('sort-name')).toBeNull()
-    const ids = screen.getAllByTestId('lead-row').map((row) => within(row).getAllByRole('link')[0].getAttribute('href'))
-    expect(ids).toEqual(['/leads/z', '/leads/a'])
+    const ids = screen.getAllByTestId(/^row-/).map((row) => row.getAttribute('data-testid'))
+    expect(ids).toEqual(['row-z', 'row-a'])
   })
 })
 

@@ -5,7 +5,6 @@ import { OptionChips } from '@/components/boards/FilterChips'
 import { ApprovalsBoard } from '@/components/communications/ApprovalsBoard'
 import { CentreBoard } from '@/components/communications/CentreBoard'
 import { ConversationsBoard } from '@/components/communications/ConversationsBoard'
-import { ReplyQualityStrip } from '@/components/communications/ReplyQualityStrip'
 import { CampaignsPanel } from '@/components/email/CampaignsPanel'
 import { EmailGallery } from '@/components/email/EmailGallery'
 import { EmailLog } from '@/components/email/EmailLog'
@@ -69,8 +68,7 @@ export function CommunicationsCentre({ landing }: { landing: Page }) {
     ...(automation && manager ? [{ key: 'approvals', label: t('centre.tab.approvals'), count: count('approvals') }] : []),
     ...(automation ? [
       { key: 'studio', label: t('centre.tab.studio') },
-      // Campaigns and their audience are the team's: the server refuses them to anyone who does not see every lead.
-      ...(manager ? [{ key: 'campaigns', label: t('centre.tab.campaigns'), count: count('campaigns') }] : []),
+      { key: 'campaigns', label: t('centre.tab.campaigns'), count: count('campaigns') },
       // The channel settings and the mailbox are read through the integrations route.
       ...(integrations ? [
         { key: 'whatsapp', label: t('centre.tab.whatsapp') },
@@ -88,7 +86,7 @@ export function CommunicationsCentre({ landing }: { landing: Page }) {
       {inbox && <CentreBoard />}
       <Tabs items={items} value={page} onChange={go} testId="centre-tabs" />
 
-      {page === 'conversations' && <>{can.viewReports(user) && <ReplyQualityStrip />}<ConversationsBoard /></>}
+      {page === 'conversations' && <ConversationsBoard />}
       {page === 'approvals' && <ApprovalsBoard />}
       {page === 'studio' && (
         <div className="space-y-3">
@@ -102,7 +100,7 @@ export function CommunicationsCentre({ landing }: { landing: Page }) {
           {studio === 'library' ? <TemplateLibrary /> : studio === 'gallery' ? <EmailGallery /> : <EmailStudio />}
         </div>
       )}
-      {page === 'campaigns' && manager && <CampaignsPanel />}
+      {page === 'campaigns' && <CampaignsPanel />}
       {page === 'whatsapp' && <WhatsappCentre />}
       {page === 'delivery' && <DeliveryBoard />}
       {page === 'log' && can.has(user, 'leads.view') && <EmailLog />}

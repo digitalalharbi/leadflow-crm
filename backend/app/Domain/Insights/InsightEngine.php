@@ -78,7 +78,7 @@ class InsightEngine
             ->map(fn (Anomaly $a) => [
                 'id' => $a->uuid, 'kind' => $a->kind, 'subject' => $a->subject ?: null, 'severity' => $a->severity,
                 'observed' => $a->observed, 'expected' => $a->expected, 'detected_on' => $a->detected_on?->toDateString(),
-            ] + (new AnomalyContext)->for($a))->all();
+            ])->all();
     }
 
     private function holdsExpiring(User $user): ?array

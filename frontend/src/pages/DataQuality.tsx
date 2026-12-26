@@ -4,8 +4,6 @@ import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, CheckCircle2, Plug, Wrench } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { FilterChips } from '@/components/boards/FilterChips'
-import { RecommendedActionList } from '@/components/insights/RecommendedActionList'
-import { can, useAuth } from '@/stores/auth'
 import { ProviderMark } from '@/components/integrations/ProviderMark'
 import { StateFlowCard, StateRibbon } from '@/components/status'
 import { BoardCard, ErrorState, PageHeader, SkeletonCards } from '@/components/ui'
@@ -32,7 +30,6 @@ import { platformColor } from '@/components/charts'
  */
 export function DataQualityPage() {
   const { t, i18n } = useTranslation()
-  const user = useAuth((s) => s.user)
   const translateError = useApiError()
   const [group, setGroup] = useState('')
 
@@ -62,8 +59,6 @@ export function DataQualityPage() {
         title={t('dataQuality.title')}
         subtitle={data ? (data.total_issues === 0 ? t('dataQuality.allClear') : t('dataQuality.issueCount', { count: data.total_issues })) : undefined}
       />
-
-      {can.has(user, 'analytics.view') && <RecommendedActionList />}
 
       {data && (
         <section className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(12rem,100%),1fr))]" data-testid="quality-summary">

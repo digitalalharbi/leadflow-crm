@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Activity, Bot, Clock, Database, Mail, MessageCircle, Megaphone, Server, ShieldCheck, Workflow, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ActionPill } from './ActionPill'
-import { CompactList, CompactRow, ErrorState, MetricPill, SkeletonCards } from '@/components/ui'
+import { BoardCard, BoardGrid, ErrorState, MetricPill, SkeletonCards } from '@/components/ui'
 import { StateRibbon } from '@/components/status'
 import { useState } from 'react'
 import { apiGet } from '@/lib/api'
@@ -126,26 +126,26 @@ export function ServiceCentre() {
 
       <StateRibbon states={list.map((s) => s.state)} value={filter} onChange={setFilter} testId="service-ribbon" />
 
-      <CompactList testId="service-grid">
+      <BoardGrid testId="service-grid" min="17rem" fill>
         {shown.map((service) => (
-          <CompactRow
+          <BoardCard
             key={service.key}
             testId={`service-${service.key}`}
-            tone={CONN_VISUAL_TONE[service.state]}
-            mark={service.proof ?? service.need}
-            icon={service.icon}
             title={t(`platformAdmin.svc.names.${service.key.replace('infra-', '')}`, { defaultValue: service.key })}
-            subtitle={[service.what, service.need, service.proof].filter(Boolean).join(' · ')}
+            icon={service.icon}
+            tone={CONN_VISUAL_TONE[service.state]}
             figure={service.figure}
-            onOpen={() => navigate(service.to)}
-            action={
+            what={service.what}
+            decision={service.need}
+            meta={service.proof}
+            foot={
               <button type="button" onClick={() => navigate(service.to)} className={cn('pressable rounded-full bg-[var(--color-chrome-fill)] px-3 py-1 text-[0.8125rem] font-bold')} data-testid={`service-open-${service.key}`}>
                 {t('platformAdmin.svc.fix')}
               </button>
             }
           />
         ))}
-      </CompactList>
+      </BoardGrid>
 
       {health.data && (
         <section className="space-y-2" data-testid="service-health">
@@ -159,29 +159,30 @@ export function ServiceCentre() {
               testId="health-sending"
             />
           </div>
-          {health.data.platforms.length > 0 && <CompactList testId="service-health-grid">
+          {health.data.platforms.length > 0 && <BoardGrid testId="service-health-grid" min="15rem">
             {health.data.platforms.map((p) => {
               const worst = (Object.entries(p.error_classes).toSorted((a, b) => b[1] - a[1])[0] ?? [null])[0]
               return (
-                <CompactRow
+                <BoardCard
                   key={p.platform}
                   testId={`health-${p.platform}`}
-                  tone={p.failing > 0 ? (p.error_rate !== null && p.error_rate >= 0.5 ? 'bad' : 'warn') : 'good'}
-                  mark={worst ? t(`platformAdmin.svc.health.class.${worst}`, { count: p.failing }) : t('connState.nothingNeeded')}
-                  icon={Clock}
                   title={t(`platformAdmin.svc.health.platform.${p.platform}`, { defaultValue: p.platform })}
-                  subtitle={[`${t('platformAdmin.svc.health.live')} ${p.live}`, p.sandbox > 0 ? `${t('platformAdmin.svc.health.sandbox')} ${p.sandbox}` : null, `${t('platformAdmin.svc.health.lastSync')} ${p.last_sync_ok_at ? formatLastSeen(p.last_sync_ok_at, i18n.language) : '—'}`, worst ? t(`platformAdmin.svc.health.class.${worst}`, { count: p.failing }) : null].filter(Boolean).join(' · ')}
+                  icon={Clock}
+                  tone={p.failing > 0 ? (p.error_rate !== null && p.error_rate >= 0.5 ? 'bad' : 'warn') : 'good'}
                   figure={p.error_rate === null ? '—' : `${Math.round(p.error_rate * 100)}%`}
-                  action={
-                    <span className="flex items-center gap-1">
-                      <MetricPill label={t('platformAdmin.svc.health.tokenExpiry')} value={p.token_expires_at ? formatDate(p.token_expires_at, i18n.language) : null} tone={(p.tokens_expiring ?? 0) > 0 ? 'bad' : 'neutral'} testId={`health-token-${p.platform}`} />
-                      {p.failing > 0 && <button type="button" onClick={() => navigate('/platform/apps')} className="pressable rounded-full bg-[var(--color-chrome-fill)] px-3 py-1 text-[0.8125rem] font-bold" data-testid={`health-fix-${p.platform}`}>{t('platformAdmin.svc.fix')}</button>}
-                    </span>
-                  }
+                  share={p.error_rate === null ? null : p.error_rate * 100}
+                  what={<span className="flex flex-wrap gap-1">
+                    <MetricPill label={t('platformAdmin.svc.health.live')} value={p.live} tone="good" />
+                    <MetricPill label={t('platformAdmin.svc.health.sandbox')} value={p.sandbox} tone={p.sandbox > 0 ? 'warn' : 'neutral'} />
+                    <MetricPill label={t('platformAdmin.svc.health.lastSync')} value={p.last_sync_ok_at ? formatLastSeen(p.last_sync_ok_at, i18n.language) : null} />
+                    <MetricPill label={t('platformAdmin.svc.health.tokenExpiry')} value={p.token_expires_at ? formatDate(p.token_expires_at, i18n.language) : null} tone={(p.tokens_expiring ?? 0) > 0 ? 'bad' : 'neutral'} testId={`health-token-${p.platform}`} />
+                  </span>}
+                  decision={worst ? t(`platformAdmin.svc.health.class.${worst}`, { count: p.failing }) : t('connState.nothingNeeded')}
+                  foot={p.failing > 0 ? <button type="button" onClick={() => navigate('/platform/apps')} className="pressable rounded-full bg-[var(--color-chrome-fill)] px-3 py-1 text-[0.8125rem] font-bold" data-testid={`health-fix-${p.platform}`}>{t('platformAdmin.svc.fix')}</button> : undefined}
                 />
               )
             })}
-          </CompactList>}
+          </BoardGrid>}
         </section>
       )}
     </div>

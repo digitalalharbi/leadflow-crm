@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bot, Gauge, SlidersHorizontal, Sparkles, Wallet } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ActionPill } from './ActionPill'
-import { Button, CompactList, CompactRow, ErrorState, Input, MetricPill, Sheet, SkeletonCards } from '@/components/ui'
+import { BoardCard, BoardGrid, Button, ErrorState, Input, MetricPill, Sheet, SkeletonCards } from '@/components/ui'
 import { Hint, OptionChips, RankedRingBoard, type RankedRow } from '@/components/boards'
 import { apiGet, apiPatch } from '@/lib/api'
 import { useApiError } from '@/hooks/useApiError'
@@ -87,21 +87,21 @@ export function UsageBoard() {
       )}
 
       {alerts.length > 0 && (
-        <CompactList testId="usage-alerts">
+        <BoardGrid testId="usage-alerts">
           {alerts.map((a) => (
-            <CompactRow
+            <BoardCard
               key={a.id}
               testId={`usage-alert-${a.id}`}
-              tone={a.over ? 'bad' : 'warn'}
-              mark={t(a.over ? 'platformAdmin.usage.over' : 'platformAdmin.usage.near')}
-              icon={a.meter === 'ai' ? Bot : Gauge}
               title={a.w.name}
-              subtitle={`${t(a.meter === 'ai' ? 'platformAdmin.usage.calls' : `platformAdmin.usage.meters.${a.meter}`)} · ${t(a.over ? 'platformAdmin.usage.over' : 'platformAdmin.usage.near')}`}
+              tone={a.over ? 'bad' : 'warn'}
               figure={`${formatNumber(a.used, lang)}/${a.limit === null ? '∞' : formatNumber(a.limit, lang)}`}
-              onOpen={() => navigate(`/platform/companies/${a.w.id}`)}
+              share={a.limit ? (a.used / a.limit) * 100 : null}
+              what={t(a.meter === 'ai' ? 'platformAdmin.usage.calls' : `platformAdmin.usage.meters.${a.meter}`)}
+              decision={t(a.over ? 'platformAdmin.usage.over' : 'platformAdmin.usage.near')}
+              foot={<button type="button" className="pressable rounded-full bg-[var(--color-chrome-fill)] px-3 py-1 text-[0.8125rem] font-bold" onClick={() => navigate(`/platform/companies/${a.w.id}`)}>{t('platformAdmin.openCompany')}</button>}
             />
           ))}
-        </CompactList>
+        </BoardGrid>
       )}
 
       <QuotaSheet open={editing} onClose={() => setEditing(false)} quotas={data.ai.plan_quotas} cap={cap} />

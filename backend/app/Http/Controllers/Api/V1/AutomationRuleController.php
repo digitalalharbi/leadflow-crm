@@ -6,7 +6,6 @@ use App\Domain\Automation\ActionLog;
 use App\Domain\Automation\AutomationInsights;
 use App\Domain\Automation\ConditionEvaluator;
 use App\Domain\Automation\DraftDryRun;
-use App\Domain\Automation\RuleConflicts;
 use App\Domain\Automation\RuleDailyCap;
 use App\Domain\Automation\RuleDryRun;
 use App\Domain\Automation\RuleMatcher;
@@ -126,23 +125,12 @@ class AutomationRuleController extends Controller
         $projectIds = $rules->flatMap(fn ($r) => collect($r->conditions ?? [])->where('field', 'project_id')->pluck('value'))->filter()->unique();
         $projects = Project::whereIn('uuid', $projectIds->all())->pluck('name', 'uuid');
 
-        $conflicts = (new RuleConflicts)->byRule();
-
         return ApiResponse::success(['rules' => $rules->map(fn ($r) => $this->present($r) + [
-            'conflicts' => $conflicts[$r->uuid] ?? [],
             'cap_today' => $r->daily_action_cap ? RuleDailyCap::state($r) : null,
             'stats' => ['applied' => (int) ($stats[$r->id]->applied ?? 0), 'failed' => (int) ($stats[$r->id]->failed ?? 0)],
             'last_run' => isset($lastRuns[$r->id]) ? ['outcome' => $lastRuns[$r->id]->outcome, 'at' => Carbon::parse($lastRuns[$r->id]->created_at)->toIso8601String()] : null,
             'project' => ($uuid = collect($r->conditions ?? [])->firstWhere('field', 'project_id')['value'] ?? null) ? ($projects[$uuid] ?? null) : null,
         ])]);
-    }
-
-    /** Live rules that can get in each other's way, named pair by pair (read from the rules, nothing is evaluated or sent). */
-    public function conflicts()
-    {
-        $this->authorize('viewAny', AutomationRule::class);
-
-        return ApiResponse::success(['conflicts' => (new RuleConflicts)->all()]);
     }
 
     /**

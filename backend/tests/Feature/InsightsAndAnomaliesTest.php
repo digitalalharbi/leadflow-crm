@@ -206,26 +206,4 @@ class InsightsAndAnomaliesTest extends TestCase
         $keys = collect($this->actingAs($this->t['admin'])->getJson('/api/v1/insights')->json('data.cards'))->pluck('key')->all();
         $this->assertNotContains('best_campaign', $keys);
     }
-
-    public function test_a_finding_says_how_far_it_moved_who_moved_it_and_opens_the_list_it_counts(): void
-    {
-        $other = $this->provisionTenant('Insights Other');
-        $this->leadsOnDays(array_fill(2, 14, 10) + [1 => 10], ['platform' => 'meta']);
-        $this->leadsOnDays([1 => 35], ['platform' => 'tiktok']);
-        $this->asTenant($other['tenant'], function () {
-            $lead = Lead::create(['full_name' => 'غريب', 'phone_normalized' => '+9665'.random_int(10000000, 99999999), 'status' => 'new', 'platform' => 'tiktok']);
-            DB::table('leads')->where('id', $lead->id)->update(['created_at' => CarbonImmutable::today()->subDay()->setTime(12, 0)]);
-        });
-        $this->detect();
-
-        $a = $this->actingAs($this->t['admin'])->getJson('/api/v1/insights')->assertOk()->json('data.anomalies.0');
-
-        $this->assertSame('lead_spike', $a['kind']);
-        $this->assertSame('tiktok', $a['driver']['platform']);
-        $this->assertSame(35, $a['driver']['observed'], "the other workspace's tiktok lead is not counted");
-        $this->assertEqualsWithDelta(($a['observed'] - $a['expected']) / $a['expected'] * 100, $a['change_pct'], 0.1);
-
-        $list = (int) $this->actingAs($this->t['admin'])->getJson('/api/v1'.$a['href'].'&per_page=100')->assertOk()->json('meta.total');
-        $this->assertSame((int) $a['observed'], $list, 'the card equals the list it opens');
-    }
 }

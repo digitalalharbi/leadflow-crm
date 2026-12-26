@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { CalendarCheck, Download, KeyRound, QrCode, Printer, ScanLine, Sparkles, TrendingUp, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, CompactList, CompactRow, EmptyState, MetricPill, Modal, Skeleton } from '@/components/ui'
+import { Button, EmptyState, Modal, Skeleton } from '@/components/ui'
 import { KpiCard } from '@/components/visual'
 import { downloadLinkQr, fetchLinkQr, PLACEMENTS, PRINT_SIZES, printableQr, type Placement, type PrintSize, type TrackingLink } from '@/features/tracking'
 import { formatMoneyCompact, formatNumber } from '@/lib/format'
@@ -62,9 +62,9 @@ export function QrCenter({ links, onOpen }: { links: TrackingLink[]; onOpen: (id
       {shown.length === 0 ? (
         <EmptyState title={t('qrCenter.noneHere')} />
       ) : (
-        <CompactList testId="qr-list">
+        <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" data-testid="qr-list">
           {shown.map((link) => <QrCard key={link.id} link={link} onOpen={() => onOpen(link.id)} onPrint={() => setPrinting(link)} />)}
-        </CompactList>
+        </ul>
       )}
 
       <PrintDialog link={printing} onClose={() => setPrinting(null)} />
@@ -78,33 +78,46 @@ function QrCard({ link, onOpen, onPrint }: { link: TrackingLink; onOpen: () => v
   const toast = useUi((s) => s.toast)
   const { data: svg } = useQuery({ queryKey: ['tracking-qr', link.id], queryFn: () => fetchLinkQr(link.id), staleTime: 5 * 60_000 })
   const s = link.stats
-  const cells: [string, number | undefined][] = [['scans', s.clicks], ['leads', s.leads], ['interested', s.interested], ['visits', s.visits_done], ['reservations', s.reservations]]
+
+  const cells: [LucideIcon, string, number | undefined][] = [
+    [ScanLine, 'scans', s.clicks], [Users, 'leads', s.leads], [Sparkles, 'interested', s.interested],
+    [CalendarCheck, 'visits', s.visits_done], [KeyRound, 'reservations', s.reservations],
+  ]
+
   const save = (format: 'svg' | 'png') => downloadLinkQr(link.id, format, link.name).catch(() => toast(t('errors.network'), 'error'))
-  const btn = 'pressable grid size-8 shrink-0 place-items-center rounded-full bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
 
   return (
-    <CompactRow
-      testId={`qr-${link.token}`}
-      title={link.name}
-      subtitle={[link.placement ? t(`tracking.placements.${link.placement}`) : null, link.project?.name, link.rep?.name, link.partner?.name].filter(Boolean).join(' · ') || `/t/${link.token}`}
-      onOpen={onOpen}
-      figure={formatNumber(s.leads ?? 0, i18n.language)}
-      action={(
-        <span className="flex shrink-0 items-center gap-1">
-          <button type="button" className={cn(btn, 'max-sm:hidden')} onClick={() => void save('svg')} title="SVG" aria-label="SVG" data-testid={`qr-svg-${link.token}`}><Download className="size-4" aria-hidden /></button>
-          <button type="button" className={cn(btn, 'max-sm:hidden')} onClick={() => void save('png')} title="PNG" aria-label="PNG" data-testid={`qr-png-${link.token}`}><Download className="size-4" aria-hidden /></button>
-          <button type="button" className={btn} onClick={onPrint} title={t('qrCenter.print')} aria-label={t('qrCenter.print')} data-testid={`qr-print-${link.token}`}><Printer className="size-4" aria-hidden /></button>
-        </span>
-      )}
-    >
-      <span className="size-10 shrink-0 overflow-hidden rounded-lg bg-white p-0.5" data-testid={`qr-thumb-${link.token}`}>
-        {svg ? <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`} alt={t('tracking.qr.alt', { name: link.name })} className="size-full" /> : <Skeleton className="size-full" />}
-      </span>
-      <span className="flex min-w-0 shrink items-center gap-1 max-md:hidden">
-        {cells.map(([key, value]) => <MetricPill key={key} testId={`qr-${link.token}-${key}`} label={t(`qrCenter.stat.${key}`)} value={formatNumber(value ?? 0, i18n.language)} />)}
-        {can.has(user, 'revenue.view') && <MetricPill testId={`qr-revenue-${link.token}`} label={t('qrCenter.stat.revenue')} value={formatMoneyCompact(s.revenue, 'SAR', i18n.language)} />}
-      </span>
-    </CompactRow>
+    <li className="rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)]" data-testid={`qr-${link.token}`}>
+      <div className="flex items-start gap-3">
+        <div className="size-24 shrink-0 overflow-hidden rounded-xl bg-white p-1" data-testid={`qr-thumb-${link.token}`}>
+          {svg ? <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`} alt={t('tracking.qr.alt', { name: link.name })} className="size-full" /> : <Skeleton className="size-full" />}
+        </div>
+        <div className="min-w-0 flex-1">
+          <button type="button" onClick={onOpen} className="pressable block max-w-full truncate text-start text-[1.0625rem] font-extrabold">{link.name}</button>
+          <p className="truncate text-[0.875rem] text-[var(--color-ink-subtle)]">
+            {[link.placement ? t(`tracking.placements.${link.placement}`) : null, link.project?.name, link.rep?.name, link.partner?.name].filter(Boolean).join(' · ')}
+          </p>
+          <p className="mt-1 truncate text-[0.8125rem] text-[var(--color-ink-muted)]" dir="ltr">/t/{link.token}</p>
+          {can.has(user, 'revenue.view') && <p className="mt-1 text-[1rem] font-bold tabular-nums" dir="ltr" data-testid={`qr-revenue-${link.token}`}>{formatMoneyCompact(s.revenue, 'SAR', i18n.language)}</p>}
+        </div>
+      </div>
+
+      <dl className="mt-3 grid grid-cols-5 gap-1.5 text-center">
+        {cells.map(([Icon, key, value]) => (
+          <div key={key} className="rounded-xl bg-[var(--color-surface-muted)] px-1 py-1.5" data-testid={`qr-${link.token}-${key}`}>
+            <Icon className="mx-auto size-3.5 text-[var(--color-ink-subtle)]" aria-hidden />
+            <dd className="text-[1.0625rem] font-extrabold tabular-nums">{formatNumber(value ?? 0, i18n.language)}</dd>
+            <dt className="truncate text-[0.75rem] text-[var(--color-ink-subtle)]">{t(`qrCenter.stat.${key}`)}</dt>
+          </div>
+        ))}
+      </dl>
+
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        <Button size="sm" variant="outline" icon={<Download className="size-3.5" />} onClick={() => void save('svg')} data-testid={`qr-svg-${link.token}`}>SVG</Button>
+        <Button size="sm" variant="outline" icon={<Download className="size-3.5" />} onClick={() => void save('png')} data-testid={`qr-png-${link.token}`}>PNG</Button>
+        <Button size="sm" icon={<Printer className="size-3.5" />} onClick={onPrint} data-testid={`qr-print-${link.token}`}>{t('qrCenter.print')}</Button>
+      </div>
+    </li>
   )
 }
 

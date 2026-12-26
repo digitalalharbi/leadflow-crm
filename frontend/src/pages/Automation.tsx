@@ -1,4 +1,3 @@
-import { fetchChannels } from '@/features/communications'
 import { LastUpdated } from '@/components/ui/LastUpdated'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -16,17 +15,17 @@ import {
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import {
-  Button, Card, CardBody, CompactList, Drawer, EmptyState, ErrorState, Modal,
+  Badge, Button, Card, CardBody, Drawer, EmptyState, ErrorState, Modal,
   PageHeader, SkeletonCards, Tabs,
 } from '@/components/ui'
 import { AutomationActivityChart, ChartLegend, SERIES } from '@/components/charts'
 import { AutomationBoard } from '@/components/automation/AutomationBoard'
-import { RuleRow, neededServices, ruleState, type Service } from '@/components/automation/RuleRow'
-import { TemplateGallery } from '@/components/automation/TemplateGallery'
+import { RuleCard, ruleState } from '@/components/automation/RuleCard'
 import { EnableSheet } from '@/components/automation/EnableSheet'
 import { ActionHistory } from '@/components/automation/ActionHistory'
 import { AgentsPanel, RoutinesPanel, ScoringCard } from '@/components/automation/CentrePanels'
 import { RuleEditor } from '@/features/automation/RuleEditor'
+import { RuleFlow } from '@/components/automation/RuleFlow'
 import { ContactSequencePanel } from '@/components/automation/ContactSequencePanel'
 import { QueryPanel, useStalled } from '@/components/automation/QueryPanel'
 import { Hint } from '@/components/boards/Hint'
@@ -41,8 +40,6 @@ import { FilterChips } from '@/components/boards/FilterChips'
  * able to see what it would match before switching it on is the difference
  * between a feature people use and one they disable after the first surprise.
  */
-const TABS = ['rules', 'templates', 'history', 'routines', 'agents', 'sequence'] as const
-
 export function AutomationPage() {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -60,9 +57,10 @@ export function AutomationPage() {
   // An alert links here with `?tab=history&rule=<id>`: open that rule's history.
   const [params] = useSearchParams()
   const linkedRule = /^[0-9a-f-]{36}$/i.test(params.get('rule') ?? '') ? (params.get('rule') as string) : ''
-  const [tab, setTab] = useState<'rules' | 'templates' | 'history' | 'routines' | 'agents' | 'sequence'>(TABS.find((key) => key === params.get('tab')) ?? 'rules')
+  const [tab, setTab] = useState<'rules' | 'history' | 'routines' | 'agents' | 'sequence'>(params.get('tab') === 'history' ? 'history' : 'rules')
   const [days, setDays] = useState(7)
   const [search, setSearch] = useState('')
+  const [showAllTemplates, setShowAllTemplates] = useState(false)
   // The rules board's one filter: the state a rule is in, or the ready-made ones not installed yet.
   const [stateFilter, setStateFilter] = useState('')
   const [historyResult, setHistoryResult] = useState<HistoryResult | ''>('')
@@ -73,9 +71,7 @@ export function AutomationPage() {
   const rules = useQuery({ queryKey: ['automation-rules'], queryFn: fetchRules })
   const aboveFoldDone = !summary.isLoading && !rules.isLoading
   const insights = useQuery({ queryKey: ['automation-insights', days], queryFn: () => fetchInsights(Math.max(7, days)), enabled: aboveFoldDone && tab === 'rules' })
-  const templates = useQuery({ queryKey: ['automation-templates'], queryFn: fetchTemplates, enabled: !rules.isLoading && (tab === 'rules' || tab === 'templates') })
-  // Which customer channels are connected: a rule that writes to one that is not says so, instead of failing every time.
-  const channels = useQuery({ queryKey: ['communications-channels'], queryFn: fetchChannels, enabled: !rules.isLoading && (tab === 'rules' || tab === 'templates'), staleTime: 60_000 })
+  const templates = useQuery({ queryKey: ['automation-templates'], queryFn: fetchTemplates, enabled: !rules.isLoading && tab === 'rules' })
   // One scan answers every card's "matches now"; it follows the rules so the weak server is not asked twice at once.
   const matchCounts = useQuery({ queryKey: ['automation-match-counts'], queryFn: fetchMatchCounts, enabled: !rules.isLoading && tab === 'rules', staleTime: 60_000 })
   const rulesStalled = useStalled(rules.isLoading)
@@ -91,6 +87,7 @@ export function AutomationPage() {
     mutationFn: installTemplate,
     onSuccess: () => {
       refresh()
+      // Back to the list, where the new rule now is (switched off).
       setStateFilter('')
       // Says "added, switched off" rather than "added": somebody who assumes
       // it is live will not come back to turn it on.
@@ -162,25 +159,20 @@ export function AutomationPage() {
 
   const uninstalled = (templates.data?.templates ?? []).filter((template) => !template.installed)
   const allRules = rules.data?.rules ?? []
-  // Channels that are not connected: the rules that write to them wait and say so, whatever their history reads.
-  const notReady: Service[] = channels.data
-    ? ([...(channels.data.whatsapp.can_send ? [] : ['whatsapp']), ...(channels.data.email.can_send ? [] : ['email'])] as Service[])
-    : []
-  const waitingOf = (rule: AutomationRule) => (rule.is_enabled ? neededServices(rule).filter((service) => notReady.includes(service)) : [])
   const counts = { ok: 0, attention: 0, off: 0 }
   for (const rule of allRules) {
-    const state = ruleState(rule, waitingOf(rule))
+    const state = ruleState(rule)
     if (state === 'ok') counts.ok += 1
     else if (state === 'off') counts.off += 1
     else counts.attention += 1
   }
-  const view = stateFilter
+  // A workspace with no rules yet lands on the ready-made ones: there is nothing else to show.
+  const view = stateFilter || (allRules.length === 0 && uninstalled.length > 0 ? 'ready' : '')
   const shownRules = allRules.filter((rule) => {
     if (search.trim() !== '' && !rule.name.includes(search.trim())) return false
-    const state = ruleState(rule, waitingOf(rule))
-    if (view === 'ok') return state === 'ok'
-    if (view === 'attention') return state === 'bad' || state === 'hold'
-    if (view === 'off') return state === 'off'
+    if (view === 'ok') return ruleState(rule) === 'ok'
+    if (view === 'attention') return ruleState(rule) === 'bad' || ruleState(rule) === 'hold'
+    if (view === 'off') return ruleState(rule) === 'off'
 
     return true
   })
@@ -216,8 +208,7 @@ export function AutomationPage() {
               value={tab}
               onChange={(key) => setTab(key as typeof tab)}
               items={[
-                { key: 'rules', label: t('automation.tabs.rules'), count: rules.data?.rules.length },
-                { key: 'templates', label: t('automation.tabs.templates'), count: uninstalled.length || undefined },
+                { key: 'rules', label: t('automation.tabs.rules') },
                 { key: 'history', label: t('automation.tabs.history') },
                 { key: 'routines', label: t('automation.tabs.routines') },
                 { key: 'agents', label: t('automation.tabs.agents') },
@@ -258,8 +249,8 @@ export function AutomationPage() {
             )}
           </QueryPanel>
 
-          {/* The rules this workspace runs, one line each: the chips are the states. The ready-made rules have their own tab. */}
-          <section className="space-y-2" data-testid="rules-board">
+          {/* One board for the rules: the chips are the states, and the ready-made rules are one more state. */}
+          <section className="space-y-3" data-testid="rules-board">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <FilterChips
                 label={t('automation.rulesTitle')}
@@ -271,68 +262,92 @@ export function AutomationPage() {
                   { key: 'ok', label: `${t('automation.ctr.ok')} · ${counts.ok}`, color: 'var(--color-success)' },
                   { key: 'attention', label: `${t('automation.ctr.attention')} · ${counts.attention}`, color: 'var(--color-warning)' },
                   { key: 'off', label: `${t('automation.ctr.off')} · ${counts.off}`, color: 'var(--color-border-strong)' },
+                  ...(uninstalled.length > 0 ? [{ key: 'ready', label: `${t('automation.ctr.ready')} · ${uninstalled.length}`, color: 'var(--brand)' }] : []),
                 ]}
               />
-              <input
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={t('automation.searchRules')}
-                className="field !h-10 w-64 max-w-full"
-                data-testid="rules-search"
-              />
+              {view !== 'ready' && (
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={t('automation.searchRules')}
+                  className="field !h-10 w-64 max-w-full"
+                  data-testid="rules-search"
+                />
+              )}
             </div>
 
-            {rulesStalled ? (
+            {templates.isError && view === 'ready' && (
+              <ErrorState className="py-6" message={translateError(templates.error)} onRetry={() => void templates.refetch()} />
+            )}
+
+            {view === 'ready' ? (
+              <div data-testid="template-gallery" className="space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {(showAllTemplates ? uninstalled : uninstalled.slice(0, 9)).map((template) => (
+                    <Card key={template.key} className="border border-dashed border-[var(--brand)]">
+                      <CardBody className="flex h-full flex-col gap-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="min-w-0 truncate text-[1.0625rem] font-semibold" title={template.name}>{template.name}</h3>
+                          <Badge tone="neutral">{t(`automation.trigger.${template.trigger}`)}</Badge>
+                        </div>
+                        <RuleFlow trigger={template.trigger} conditions={template.conditions} actions={template.actions} />
+                        <div className="mt-auto flex justify-end">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            icon={<Sparkles className="size-3.5" aria-hidden />}
+                            loading={install.isPending && install.variables === template.key}
+                            data-testid={`install-${template.key}`}
+                            onClick={() => install.mutate(template.key)}
+                          >
+                            {t('automation.useTemplate')}
+                          </Button>
+                        </div>
+                      </CardBody>
+                    </Card>
+                  ))}
+                </div>
+                {uninstalled.length > 9 && (
+                  <div className="flex justify-center">
+                    <Button size="sm" variant="ghost" onClick={() => setShowAllTemplates((v) => !v)} data-testid="toggle-templates">
+                      {showAllTemplates ? t('automation.fewerTemplates') : t('automation.allTemplates', { count: uninstalled.length })}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            ) : rulesStalled ? (
               <ErrorState className="py-6" message={t('automation.slow')} onRetry={() => void rules.refetch()} />
             ) : rules.isLoading ? (
               <SkeletonCards count={3} />
             ) : allRules.length === 0 ? (
               <Card>
                 <CardBody>
-                  <EmptyState
-                    icon={<Zap className="size-6" aria-hidden />}
-                    title={t('automation.empty.title')}
-                    body={t('automation.empty.description')}
-                    actions={uninstalled.length > 0 ? <Button size="sm" icon={<Sparkles className="size-3.5" aria-hidden />} onClick={() => setTab('templates')} data-testid="open-templates">{t('automation.tabs.templates')} · {uninstalled.length}</Button> : undefined}
-                  />
+                  <EmptyState icon={<Zap className="size-6" aria-hidden />} title={t('automation.empty.title')} body={t('automation.empty.description')} />
                 </CardBody>
               </Card>
             ) : (
-              <CompactList testId="rules-list" label={t('automation.rulesTitle')}>
-                <>
-                  {shownRules.map((rule) => (
-                    <RuleRow
-                      key={rule.id}
-                      rule={rule}
-                      match={matchCounts.data?.counts[rule.id] ?? null}
-                      waiting={waitingOf(rule)}
-                      busy={toggle.isPending && toggle.variables?.rule.id === rule.id}
-                      // On passes through the sheet; off is immediate.
-                      onToggle={(r) => (r.is_enabled ? toggle.mutate({ rule: r, enabled: false }) : setEnabling(r))}
-                      onPreview={setPreviewing}
-                      onEdit={setEditing}
-                      onDuplicate={(r) => duplicate.mutate(r.id)}
-                      onDelete={setConfirmDelete}
-                    />
-                  ))}
-                </>
-              </CompactList>
+              <ul className="grid items-stretch gap-3 md:grid-cols-2 xl:grid-cols-3" data-testid="rules-list">
+                {shownRules.map((rule) => (
+                  <RuleCard
+                    key={rule.id}
+                    rule={rule}
+                    match={matchCounts.data?.counts[rule.id] ?? null}
+                    busy={toggle.isPending && toggle.variables?.rule.id === rule.id}
+                    // On passes through the sheet; off is immediate.
+                    onToggle={(r) => (r.is_enabled ? toggle.mutate({ rule: r, enabled: false }) : setEnabling(r))}
+                    onPreview={setPreviewing}
+                    onEdit={setEditing}
+                    onDuplicate={(r) => duplicate.mutate(r.id)}
+                    onDelete={setConfirmDelete}
+                  />
+                ))}
+              </ul>
             )}
           </section>
 
           <ScoringCard />
         </>
-      )}
-
-      {tab === 'templates' && (
-        templates.isError ? (
-          <ErrorState className="py-6" message={translateError(templates.error)} onRetry={() => void templates.refetch()} />
-        ) : templates.isLoading ? (
-          <SkeletonCards count={3} />
-        ) : (
-          <TemplateGallery templates={uninstalled} installing={install.isPending ? (install.variables ?? null) : null} notReady={notReady} onInstall={(key) => install.mutate(key)} />
-        )
       )}
 
       {tab === 'history' && <ActionHistory key={`${historyResult}:${historyReason}`} initialResult={historyResult} initialReason={historyReason} initialRule={linkedRule} />}

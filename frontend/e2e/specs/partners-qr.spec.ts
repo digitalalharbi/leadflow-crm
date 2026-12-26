@@ -39,13 +39,7 @@ test.describe('Partners and QR codes', () => {
     await page.goto('/tracking')
     const link = page.locator('[data-testid^="link-"]').filter({ hasText: 'وسيط الرياض' }).first()
     await expect(link).toBeVisible()
-    // On a phone the row keeps its name and figure; the QR sits in the row's detail sheet one press away.
-    const qr = link.locator('[data-testid^="qr-link-"]')
-    if (await qr.isVisible()) await qr.click()
-    else {
-      await link.locator('button').first().click()
-      await page.locator('[data-testid^="sheet-qr-"]').click()
-    }
+    await link.locator('[data-testid^="qr-link-"]').click()
 
     const image = page.getByTestId('qr-image')
     await expect(image).toBeVisible()

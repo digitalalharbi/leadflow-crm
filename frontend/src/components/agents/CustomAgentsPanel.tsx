@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, Bot, Check, CircleAlert, Info, Pause, Pencil, Play, Plus, RotateCw, Trash2, X, Zap } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, CardBody, CompactList, CompactRow, EmptyState, Input, Modal, PendingBlock, Textarea } from '@/components/ui'
+import { Button, Card, CardBody, EmptyState, Input, Modal, PendingBlock, Textarea } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
 import {
   createCustomAgent, deleteCustomAgent, runCustomAgent, setCustomAgentPaused, updateCustomAgent, useCustomAgentRuns, useCustomAgents,
@@ -59,11 +59,11 @@ export function CustomAgentsPanel() {
         </Card>
       ) : (
         <div className="grid gap-3 lg:grid-cols-12">
-          <CompactList className="self-start lg:col-span-5" label={t('agents.custom.title')}>
+          <div className="space-y-2 lg:col-span-5">
             {agents.map((agent) => (
               <AgentCard key={agent.id} agent={agent} active={open?.id === agent.id} canWrite={canWrite} dailyRuns={limits.daily_runs} onOpen={() => setSelected(agent.id)} onEdit={() => setEditing(agent)} onDelete={() => setDeleting(agent)} />
             ))}
-          </CompactList>
+          </div>
           <div className="lg:col-span-7">{open && <RunLog agent={open} canWrite={canWrite} />}</div>
         </div>
       )}
@@ -92,37 +92,38 @@ function AgentCard({ agent, active, canWrite, dailyRuns, onOpen, onEdit, onDelet
     onError: (e) => toast(translateError(e), 'error'),
   })
 
-  const failedLast = agent.last_outcome === 'failed'
-
   return (
-    <CompactRow
-      testId={`custom-agent-${agent.name}`}
-      tone={failedLast ? 'bad' : agent.is_paused ? 'warn' : 'good'}
-      mark={agent.is_paused ? t('agents.custom.paused') : t('agents.custom.active')}
-      title={agent.name}
-      subtitle={agent.role}
-      selected={active}
-      onOpen={onOpen}
-      className="flex-wrap"
-      action={canWrite ? (
-        <span className="flex items-center gap-0.5">
-          <Button size="icon" variant="ghost" aria-label={t('agents.custom.run')} title={t('agents.custom.run')} icon={<Play className="size-4" />} loading={run.isPending} onClick={() => run.mutate()} data-testid="custom-agent-run" />
-          <Button size="icon" variant="ghost" aria-label={agent.is_paused ? t('agents.custom.resume') : t('agents.custom.pause')} title={agent.is_paused ? t('agents.custom.resume') : t('agents.custom.pause')} icon={agent.is_paused ? <Zap className="size-4" /> : <Pause className="size-4" />} loading={pause.isPending} onClick={() => pause.mutate()} data-testid="custom-agent-pause" />
-          <Button size="icon" variant="ghost" aria-label={t('common.edit')} icon={<Pencil className="size-4" />} onClick={onEdit} />
-          <Button size="icon" variant="ghost" aria-label={t('common.delete')} icon={<Trash2 className="size-4" />} onClick={onDelete} />
-        </span>
-      ) : undefined}
-    >
-      <span className="hidden shrink-0 flex-wrap items-center gap-1 text-[0.8125rem] sm:flex">
-        <Chip>{triggerText(t, agent)}</Chip>
-        <Chip tone={agent.mode === 'auto' ? 'warn' : undefined}>{t(`agents.custom.mode.${agent.mode}`)}</Chip>
-        <span className="rounded-full bg-[var(--color-chrome-fill)] px-2 py-0.5 text-[var(--color-ink-muted)]" title={agent.tools.map((tool) => t(`agentChat.tool.${tool}`)).join(' · ')}>{agent.tools.length} {t('agents.custom.toolsShort')}</span>
-      </span>
-      <span className={cn('min-w-0 max-w-44 shrink truncate text-[0.8125rem]', failedLast ? 'font-semibold text-[var(--color-danger)]' : 'text-[var(--color-ink-subtle)]')} title={agent.last_run_at ? formatDateTime(agent.last_run_at, i18n.language) : undefined}>
-        {agent.last_run_at ? t('agents.custom.lastRun', { when: formatDateTime(agent.last_run_at, i18n.language), outcome: t(`agents.custom.outcome.${agent.last_outcome ?? 'ok'}`) }) : t('agents.custom.neverRan')}
-        {' · '}{t('agents.custom.today', { n: agent.runs_today, max: dailyRuns })}
-      </span>
-    </CompactRow>
+    <Card className={cn(active && 'ring-1 ring-[var(--brand)]')} data-testid={`custom-agent-${agent.name}`} data-paused={agent.is_paused}>
+      <CardBody className="space-y-2">
+        <button type="button" className="block w-full min-w-0 text-start" onClick={onOpen} aria-pressed={active}>
+          <span className="flex min-w-0 items-center gap-2">
+            <Bot className="size-4 shrink-0 text-[var(--brand)]" aria-hidden />
+            <span className="min-w-0 flex-1 truncate text-[1rem] font-semibold" title={agent.name} dir="auto">{agent.name}</span>
+            <Chip tone={agent.is_paused ? 'warn' : 'ok'}>{agent.is_paused ? t('agents.custom.paused') : t('agents.custom.active')}</Chip>
+          </span>
+          <span className="mt-1 line-clamp-2 block text-[0.875rem] text-[var(--color-ink-muted)]" dir="auto">{agent.role}</span>
+        </button>
+        <div className="flex flex-wrap gap-1.5 text-[0.8125rem]">
+          <Chip>{triggerText(t, agent)}</Chip>
+          <Chip tone={agent.mode === 'auto' ? 'warn' : undefined}>{t(`agents.custom.mode.${agent.mode}`)}</Chip>
+          {agent.tools.map((tool) => <Chip key={tool}>{t(`agentChat.tool.${tool}`)}</Chip>)}
+        </div>
+        <p className="text-[0.8125rem] text-[var(--color-ink-subtle)]">
+          {agent.last_run_at ? t('agents.custom.lastRun', { when: formatDateTime(agent.last_run_at, i18n.language), outcome: t(`agents.custom.outcome.${agent.last_outcome ?? 'ok'}`) }) : t('agents.custom.neverRan')}
+          {' · '}{t('agents.custom.today', { n: agent.runs_today, max: dailyRuns })}
+        </p>
+        {canWrite && (
+          <div className="flex flex-wrap gap-1">
+            <Button size="sm" variant="outline" icon={<Play className="size-4" />} loading={run.isPending} onClick={() => run.mutate()} data-testid="custom-agent-run">{t('agents.custom.run')}</Button>
+            <Button size="sm" variant="ghost" icon={agent.is_paused ? <Zap className="size-4" /> : <Pause className="size-4" />} loading={pause.isPending} onClick={() => pause.mutate()} data-testid="custom-agent-pause">
+              {agent.is_paused ? t('agents.custom.resume') : t('agents.custom.pause')}
+            </Button>
+            <Button size="icon" variant="ghost" aria-label={t('common.edit')} icon={<Pencil className="size-4" />} onClick={onEdit} />
+            <Button size="icon" variant="ghost" aria-label={t('common.delete')} icon={<Trash2 className="size-4" />} onClick={onDelete} />
+          </div>
+        )}
+      </CardBody>
+    </Card>
   )
 }
 

@@ -50,7 +50,6 @@ function refresh() {
   const { rows } = build()
   const nums = new Set()
   for (const r of rows) for (const n of prNumbers(r.evidence.pr)) nums.add(n)
-  for (const d of readJson('dimensions.json', { dimensions: [] }).dimensions) for (const f of d.functions) for (const c of f.criteria) for (const e of c.evidence) if (e.pr) nums.add(String(e.pr))
   const run = JSON.parse(sh('gh', ['api', `repos/${REPO}/actions/workflows/deploy-production.yml/runs?status=success&per_page=1`])).workflow_runs[0]
   const production = { sha: run.head_sha, run: run.id, at: run.updated_at }
   const prs = {}
@@ -64,29 +63,6 @@ function refresh() {
   }
   writeFileSync(stateFile, JSON.stringify({ production, prs }, null, 1) + '\n')
   console.log(`pr-state.json: ${Object.keys(prs).length} PRs, production ${production.sha.slice(0, 8)} (run ${production.run})`)
-}
-
-/** The eleven dimensions of the owner's completion standard (docs/redesign/dimensions.json). A criterion counts only when ALL its evidence resolves. */
-export function dimensions(state) {
-  const spec = readJson('dimensions.json', { dimensions: [] })
-  const live = readJson('live-evidence.json', {})
-  const ok = (ev) => {
-    if (ev.file) {
-      const f = join(repo, ev.file)
-      if (!existsSync(f)) return false
-      return ev.grep ? new RegExp(ev.grep).test(readFileSync(f, 'utf8')) : true
-    }
-    if (ev.pr) return state.prs?.[ev.pr]?.state === 'merged'
-    if (ev.production) return Boolean(state.production?.sha)
-    if (ev.live) return /^https?:|^run \d+|^sha [0-9a-f]{7,}/i.test(live[ev.live] ?? '')
-    if (ev.deployLog) return state.production?.[ev.deployLog] === true
-    return false
-  }
-  return spec.dimensions.map((d) => {
-    const functions = d.functions.map((f) => ({ name: f.name, criteria: f.criteria.map((c) => ({ ...c, met: c.evidence.every(ok), missing: c.evidence.filter((e) => !ok(e)) })) }))
-    const all = functions.flatMap((f) => f.criteria)
-    return { id: d.id, name: d.name, functions, met: all.filter((c) => c.met).length, total: all.length }
-  })
 }
 
 export function compute() {
@@ -213,33 +189,6 @@ export function render() {
     gaps.forEach((g) => L.push(`  - ${g}`))
     L.push('', '| الصفحة | ' + CRITERIA.map((c, i) => i + 1).join(' | ') + ' | مثبت |', '|---|' + CRITERIA.map(() => '---').join('|') + '|---|')
     for (const r of s.lane.rows) L.push(`| \`${r.id}\` | ${CRITERIA.map(([k]) => (r.proof[k] ? '✔' : '·')).join(' | ')} | ${Object.values(r.proof).filter(Boolean).length}/7 |`)
-    L.push('')
-  }
-  const jd = JSON.parse(readFileSync(join(docs, 'journeys.json'), 'utf8'))
-  L.push('## أربعة مقاييس منفصلة', '', '| المقياس | ماذا يعني | القيمة الآن |', '|---|---|---|')
-  L.push('| تغطية الاختبارات | معيار له ملف اختبار مرتبط | انظر جدول الأبعاد (لا يُستعمل كنسبة اكتمال) |')
-  L.push('| اكتمال الوظائف | رحلة كاملة خادم + واجهة تعمل | ' + jd.journeys.filter((j) => j.real && existsSync(join(root, 'e2e/specs', j.spec))).length + '/' + jd.journeys.length + ' رحلات مثبتة بملف حقيقي |')
-  L.push('| نضج المنتج | قيمة تشغيلية وتحليلية وذكاء إجراءات مقارنةً بـ CampaignsHub | غير مقيس بعد؛ يحتاج مراجعة بشرية لكل شاشة |')
-  L.push('| النشر والتحقق الفعلي | منشور على الإنتاج ومُشاهَد | نشر: `' + state.production.sha.slice(0, 8) + '` · مُشاهَد بالعين: 0 |', '')
-  L.push('## الرحلات السبع', '', '| الرحلة | المسؤول | الملف | ملفه موجود | رحلة حقيقية؟ | النوع | الفجوات | القيمة المتاحة |', '|---|---|---|---|---|---|---|---|')
-  for (const j of jd.journeys) L.push(`| ${j.name} | ${j.owner} | \`${j.spec}\` | ${existsSync(join(root, 'e2e/specs', j.spec)) ? '✔' : '·'} | ${j.real ? 'نعم' : 'لا'} | ${j.kind} | ${j.gaps.join('؛ ')} | ${j.value} |`)
-  L.push('', '**تسليم المسؤوليات:** كل رحلة لها مسؤول واحد؛ M10 يراجع أن الاختبار رحلة (خادم + واجهة) لا فحص وجود عناصر، ويسجّل الفجوة هنا قبل أن يُعدّ أي معيار مغطًّى.', '')
-  L.push('## إعدادات المالك في قائمة واحدة', '', '(الأسماء فقط، لا قيم سرية؛ التفصيل في `docs/OWNER_ACTIONS.md`)', '')
-  jd.ownerSettings.forEach((x, i) => L.push(`${i + 1}. ${x}`))
-  L.push('')
-  const dims = dimensions(state)
-  L.push('## أبعاد اكتمال المنتج (11)', '')
-  L.push('> مصدر المعايير `docs/redesign/dimensions.json`. النسبة = المعايير التي تحققت كل أدلتها ÷ كل معايير البعد. الدليل ملف اختبار موجود (خادم و/أو متصفح) أو نشر مسجَّل أو مرجع حي في `live-evidence.json`. وجود الاختبار يثبت أنه مكتوب ومرتبط بالوظيفة لا أنها تعمل على الإنتاج؛ لذلك بعد «النشر والتحقق الفعلي» يبقى صفرًا حتى يُسجَّل فحص حي.', '')
-  L.push('| البعد | معايير مغطاة باختبار/دليل | النسبة المغطاة | على الإنتاج بالعين |', '|---|---|---|---|')
-  for (const d of dims) { const lv = d.functions.flatMap((f) => f.criteria).filter((c) => c.evidence.some((e) => e.live)); L.push(`| ${d.name} | ${d.met}/${d.total} | ${pct(d.met, d.total)}% | ${lv.length ? `${lv.filter((c) => c.met).length}/${lv.length}` : 'غير مقيس'} |`) }
-  const tm = dims.reduce((a, d) => a + d.met, 0), tt = dims.reduce((a, d) => a + d.total, 0)
-  L.push(`| الإجمالي (كل المعايير) | ${tm}/${tt} | ${pct(tm, tt)}% | 0 معيار حي مُسجَّل |`, '', '**تنبيه:** «مغطاة» تعني أن الاختبار المرتبط بالمعيار موجود في المستودع، لا أن الوظيفة مكتملة للمستخدم؛ هذا الرقم يقيس التغطية فقط، ومعيار الاكتمال الحقيقي هو عمود «على الإنتاج بالعين» وهو صفر حتى يُسجَّل فحص حي في `live-evidence.json`.', '')
-  for (const d of dims) {
-    L.push(`### ${d.name} — ${d.met}/${d.total}`, '')
-    for (const f of d.functions) {
-      L.push(`- **${f.name}**`)
-      for (const c of f.criteria) L.push(`  - ${c.met ? '✔' : '·'} ${c.text}${c.met ? '' : ` — ينقص: ${c.missing.map((e) => e.file ?? (e.live ? `تحقق حي ${e.live}` : e.production ? 'نشر مسجَّل' : e.pr ? `PR #${e.pr} غير مدموج` : e.deployLog ?? '?')).join('، ')}`}`)
-    }
     L.push('')
   }
   L.push('## M10 — QA وبوابة القبول والتحقق', '')

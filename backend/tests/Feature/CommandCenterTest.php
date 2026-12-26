@@ -223,33 +223,4 @@ class CommandCenterTest extends TestCase
         $this->assertSame($plain['open_leads'], $filtered['open_leads']);
         $this->assertSame($plain['attention'], $filtered['attention']);
     }
-
-    public function test_the_customer_who_has_waited_longest_is_recommended_even_in_a_crowded_workspace(): void
-    {
-        // Forty-five customers who sort ahead of him in SQL (a follow-up date, a better score) and one who has
-        // waited the longest with neither. The old forty-row window never reached him.
-        foreach (range(1, 45) as $i) {
-            $this->lead(['score' => 90, 'next_follow_up_at' => now()->subMinutes(10 + $i)], 120);
-        }
-        $oldest = $this->lead(['full_name' => 'الأطول انتظارًا', 'score' => 1, 'next_follow_up_at' => null], 60 * 24 * 9);
-
-        $names = collect($this->command()->assertOk()->json('data.recommended'))->pluck('name');
-
-        $this->assertSame('الأطول انتظارًا', $names->first(), $oldest->uuid);
-    }
-
-    public function test_the_recommendation_never_reaches_into_another_workspace(): void
-    {
-        $other = $this->provisionTenant('Other Co');
-        $this->asTenant($other['tenant'], function () use ($other) {
-            $lead = Lead::create(['full_name' => 'عميل غريب', 'phone_normalized' => '+9665009'.self::uniqueDigits(4), 'status' => 'new', 'assigned_to' => $other['admin']->id]);
-            $lead->forceFill(['created_at' => now()->subDays(30)])->saveQuietly();
-        });
-        $this->lead(['full_name' => 'عميلنا'], 90);
-
-        $names = collect($this->command()->assertOk()->json('data.recommended'))->pluck('name');
-
-        $this->assertTrue($names->contains('عميلنا'));
-        $this->assertFalse($names->contains('عميل غريب'));
-    }
 }

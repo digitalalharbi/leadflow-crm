@@ -67,11 +67,6 @@ class Permissions
 
         $hidden = [...$hidden, ...WorkspaceModules::hiddenPages(WorkspaceModules::of($user))];
 
-        // A company without units has no property type to ask a caller for (the lead form and the qualification card read this).
-        if (in_array('units', WorkspaceModules::disabled(WorkspaceModules::of($user)), true)) {
-            $hidden[] = 'field.property_type';
-        }
-
         // These read the whole company, and the API refuses them to someone limited to some projects.
         return $user->isProjectScoped() ? array_values(array_unique([...$hidden, 'page.audit', 'page.agents', 'page.partners'])) : array_values(array_unique($hidden));
     }

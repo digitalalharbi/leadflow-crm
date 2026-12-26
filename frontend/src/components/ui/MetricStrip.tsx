@@ -14,11 +14,6 @@ export interface MetricItem {
   onClick?: () => void
   /** The definition, period and source, as a tooltip rather than a line of text. */
   hint?: string
-  /** Test ids, so a page keeps the ids its specs already use. */
-  testId?: string
-  valueTestId?: string
-  /** A small extra beside the figure: a change pill, a trend mark. */
-  extra?: ReactNode
 }
 
 /**
@@ -33,20 +28,17 @@ export function MetricStrip({ items, testId, className }: { items: MetricItem[];
         const inner = (
           <>
             <span className="block truncate text-[0.8125rem] text-[var(--color-ink-muted)]" title={item.hint ?? item.label}>{item.label}</span>
-            <span className="flex min-w-0 items-center justify-between gap-2">
-              <b className="block min-w-0 truncate text-[1.25rem] font-bold leading-tight tabular-nums" dir="ltr" data-testid={item.valueTestId} style={{ color: empty ? undefined : TONE_INK[item.tone ?? 'neutral'], textAlign: 'start' }}>{empty ? '—' : item.value}</b>
-              {item.extra}
-            </span>
+            <b className="block truncate text-[1.25rem] font-bold leading-tight tabular-nums" style={{ color: empty ? undefined : TONE_INK[item.tone ?? 'neutral'] }}>{empty ? '—' : item.value}</b>
           </>
         )
         const cell = 'min-w-0 border-b border-s border-[var(--color-border)] px-[var(--row-px)] py-1.5 text-start first:border-s-0'
 
         return item.href ? (
-          <Link key={item.key} to={item.href} data-testid={item.testId ?? `metric-${item.key}`} data-tone={item.tone ?? 'neutral'} className={cn(cell, 'hover:bg-[var(--color-chrome-fill)]')}>{inner}</Link>
+          <Link key={item.key} to={item.href} data-testid={`metric-${item.key}`} data-tone={item.tone ?? 'neutral'} className={cn(cell, 'hover:bg-[var(--color-chrome-fill)]')}>{inner}</Link>
         ) : item.onClick ? (
-          <button key={item.key} type="button" onClick={item.onClick} data-testid={item.testId ?? `metric-${item.key}`} data-tone={item.tone ?? 'neutral'} className={cn(cell, 'hover:bg-[var(--color-chrome-fill)]')}>{inner}</button>
+          <button key={item.key} type="button" onClick={item.onClick} data-testid={`metric-${item.key}`} data-tone={item.tone ?? 'neutral'} className={cn(cell, 'hover:bg-[var(--color-chrome-fill)]')}>{inner}</button>
         ) : (
-          <div key={item.key} data-testid={item.testId ?? `metric-${item.key}`} data-tone={item.tone ?? 'neutral'} className={cell}>{inner}</div>
+          <div key={item.key} data-testid={`metric-${item.key}`} data-tone={item.tone ?? 'neutral'} className={cell}>{inner}</div>
         )
       })}
     </div>

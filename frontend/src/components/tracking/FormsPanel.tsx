@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, ExternalLink, Eye, FilePlus2, Link2, Pencil, Users2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { OptionChips } from '@/components/boards/FilterChips'
-import { Button, CompactList, CompactRow, DetailSheet, EmptyState, ErrorState, MetricPill, Skeleton } from '@/components/ui'
+import { Button, CompactList, CompactRow, EmptyState, ErrorState, MetricPill, Skeleton } from '@/components/ui'
 import { FormThumb } from '@/components/forms/FormThumb'
 import { NewFormDialog } from '@/components/forms/builder/NewFormDialog'
 import { JourneyBoard } from '@/components/forms/builder/JourneyBoard'
@@ -29,7 +29,6 @@ export function FormsPanel({ canEdit }: { canEdit: boolean }) {
   const translateError = useApiError()
   const [creating, setCreating] = useState(false)
   const [filter, setFilter] = useState<'' | FormState>('')
-  const [detail, setDetail] = useState<string | null>(null)
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['landing-forms'], queryFn: fetchForms })
   const copyLink = async (path: string) => {
     const url = `${window.location.origin}${path}`
@@ -73,7 +72,7 @@ export function FormsPanel({ canEdit }: { canEdit: boolean }) {
                 subtitle={f.project?.name ?? t(`hub.forms.next.${state}`)}
                 tone={FORM_TONE[state]}
                 mark={`${stateWord} — ${t(`hub.forms.next.${state}`)}`}
-                onOpen={() => setDetail(f.id)}
+                onOpen={() => navigate(`/tracking/forms/${f.id}`)}
                 action={(
                   <span className="flex shrink-0 items-center gap-1">
                     <button type="button" className={iconBtn} onClick={() => navigate(`/tracking/forms/${f.id}`)} title={t('hub.forms.edit')} aria-label={t('hub.forms.edit')} data-testid={`open-form-${f.id}`}><Pencil className="size-4" aria-hidden /></button>
@@ -97,23 +96,6 @@ export function FormsPanel({ canEdit }: { canEdit: boolean }) {
         </CompactList>
       )}
       {forms.length > 0 && <JourneyBoard groups={['page', 'campaign', 'source', 'device', 'day']} />}
-      {(() => {
-        const f = forms.find((x) => x.id === detail)
-        if (!f) return null
-        const state = formState(f)
-
-        return (
-          <DetailSheet open onClose={() => setDetail(null)} title={f.name} subtitle={f.project?.name} testId={`form-detail-${f.id}`}
-            actions={<Button onClick={() => navigate(`/tracking/forms/${f.id}`)} data-testid={`form-detail-edit-${f.id}`}>{t('hub.forms.edit')}</Button>}>
-            <dl className="space-y-3 text-sm">
-              <div><dt className="t-caption">{t('tracking.status')}</dt><dd className="font-semibold">{t(`hub.forms.state.${state}`)} — {t(`hub.forms.next.${state}`)}</dd></div>
-              <div><dt className="t-caption">{t('hub.forms.questions')}</dt><dd><b dir="ltr">{askedFields(f).length}</b> — {t('hub.forms.def.questions')}</dd></div>
-              <div><dt className="t-caption">{t('hub.forms.links')}</dt><dd><b dir="ltr">{f.links_count ?? '—'}</b> — {t('hub.forms.def.links')}</dd></div>
-              <div><dt className="t-caption">{t('tracking.stat.leads')}</dt><dd><b dir="ltr">{f.leads_count ?? '—'}</b> — {t('hub.forms.def.leads')}</dd></div>
-            </dl>
-          </DetailSheet>
-        )
-      })()}
       <NewFormDialog open={creating} onClose={() => setCreating(false)} onCreated={(id) => { setCreating(false); void queryClient.invalidateQueries({ queryKey: ['landing-forms'] }); navigate(`/tracking/forms/${id}`) }} />
     </div>
   )

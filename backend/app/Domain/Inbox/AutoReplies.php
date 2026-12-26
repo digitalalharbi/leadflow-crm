@@ -182,8 +182,8 @@ class AutoReplies
 
         try {
             $message = $row->channel === 'whatsapp'
-                ? app(WhatsappSender::class)->sendSaved($lead, $template, null, idempotencyKey: 'autoreply:'.$row->id)
-                : app(EmailSender::class)->sendSaved($lead, $template, null, idempotencyKey: 'autoreply:'.$row->id);
+                ? app(WhatsappSender::class)->sendSaved($lead, $template, null)
+                : app(EmailSender::class)->sendSaved($lead, $template, null);
         } catch (RuntimeException $e) {
             $row->resolve(InboxAutoReply::SKIPPED, $e->getMessage());
 

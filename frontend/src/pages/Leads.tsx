@@ -55,6 +55,8 @@ export function LeadsPage() {
   const [selected, setSelected] = useState<string[]>([])
   // "Every lead that matches the filters", beyond the page on screen — the server resolves the same filters itself.
   const [allMatching, setAllMatching] = useState(false)
+  const [search, setSearch] = useState(() => restored.current?.search ?? '')
+  const debouncedSearch = useDebounced(search)
   const tableRef = useRef<HTMLDivElement>(null)
 
   // Deep links from the dashboard pre-seed the filters, so every tile on the
@@ -63,8 +65,6 @@ export function LeadsPage() {
   const navigationType = useNavigationType()
   // Back from a lead: the list comes back as it was left. Only a history pop does this and only with a bare address.
   const restored = useRef(navigationType === 'POP' && searchParams.toString() === '' ? readListPosition() : null)
-  const [search, setSearch] = useState(() => restored.current?.search ?? '')
-  const debouncedSearch = useDebounced(search)
   const [filters, setFilters] = useState<LeadFilters>(() => {
     if (restored.current) return restored.current.filters
     const multi = (key: string) => {

@@ -52,9 +52,7 @@ class ConnectionTruth
         $configured = (bool) ($row['configured'] ?? false) || $adLive || (bool) ($row['connected'] ?? false);
         $paused = $integration !== null && ! $integration->is_active && $configured && ! $adLive;
         $reconnect = (bool) ($row['needs_reconnect'] ?? false) || ($ad !== null && $this->adNeedsReconnect($ad));
-        // A channel whose real sends are refused is failing however good its saved credentials look.
-        $sendDown = ($row['send']['state'] ?? null) === 'down';
-        $error = $sendDown || filled($row['last_error'] ?? null) || ($adLive && filled($ad->last_error) && ! $this->isRenewalNoise((string) $ad->last_error));
+        $error = filled($row['last_error'] ?? null) || ($adLive && filled($ad->last_error) && ! $this->isRenewalNoise((string) $ad->last_error));
         $backingOff = $pullable && $integration?->isBackingOff() === true;
         $expiresAt = $this->grantEnd($integration, $ad);
         $expiring = $expiresAt !== null && $expiresAt->lte(now()->addDays(self::WARN_DAYS));
@@ -96,8 +94,6 @@ class ConnectionTruth
             'oauth_available' => $oauth,
             'test_via' => $testVia,
             'paused' => $paused,
-            // Why the board says failing when no error was saved: what the last real sends said. Null when nothing is wrong.
-            'send_down' => $sendDown ? ['group' => $row['send']['group'], 'actor' => $row['send']['actor'], 'failures' => $row['send']['failures'], 'since' => $row['send']['last_failure_at']] : null,
         ];
     }
 

@@ -132,34 +132,22 @@ class CommandCenterController extends Controller
      * same rules — because a dashboard that recommends one lead while "اعمل
      * الآن" opens another is two products disagreeing about the same customer.
      */
-    /**
-     * The few customers to start with, chosen from everything this person may see.
-     *
-     * Ranking in PHP needs candidates, and one SQL ordering cannot hold every kind of urgency: a workspace with
-     * hundreds of customers waiting for a first call would fill the first forty with the best-scored of them and never
-     * show the one who has waited longest, or the follow-up that is weeks overdue. So the pool is the union of the
-     * best of each kind (priority and score, longest without a first contact, most overdue follow-up, longest
-     * without an owner), and the decision is made over that pool, longest waiting first within the same urgency.
-     */
     private function recommended($query, int $target): array
     {
-        $pool = fn ($q) => $q->with(['project:id,uuid,name,automation_settings,scoring', 'assignee:id,uuid,name'])->limit(40)->get();
-
-        $candidates = collect()
+        return $query
+            ->with(['project:id,uuid,name,automation_settings,scoring', 'assignee:id,uuid,name'])
             // A priority lead is always inside the window the ranking sees.
-            ->merge($pool((clone $query)->orderByDesc('is_priority')->orderByRaw('first_contact_at is not null')->orderBy('next_follow_up_at')->orderByDesc('score')))
-            ->merge($pool((clone $query)->whereNull('first_contact_at')->orderBy('created_at')))
-            ->merge($pool((clone $query)->whereNotNull('next_follow_up_at')->where('next_follow_up_at', '<', now())->orderBy('next_follow_up_at')))
-            ->merge($pool((clone $query)->whereNull('assigned_to')->orderBy('created_at')))
-            ->unique('id')
-            ->values();
-
-        return app(LeadIntelligence::class)->attach($candidates)
+            ->orderByDesc('is_priority')
+            ->orderByRaw('first_contact_at is not null')
+            ->orderBy('next_follow_up_at')
+            ->orderByDesc('score')
+            ->limit(40)
+            ->get()
+            // The same facts the work queue ranks on, so both screens agree.
+            ->pipe(fn ($leads) => app(LeadIntelligence::class)->attach($leads))
             ->map(fn (Lead $lead) => ['lead' => $lead, 'action' => $this->nextBest->for($lead, $target)])
             ->reject(fn (array $row) => in_array($row['action']['action'], ['wait', 'none'], true))
-            // The same facts the work queue ranks on, so both screens agree; the longest wait goes first within an urgency.
-            ->sort(fn (array $a, array $b) => [$this->nextBest->weight($a['action']), $a['lead']->created_at->getTimestamp()]
-                <=> [$this->nextBest->weight($b['action']), $b['lead']->created_at->getTimestamp()])
+            ->sortBy(fn (array $row) => $this->nextBest->weight($row['action']))
             ->take(5)
             ->map(fn (array $row) => [
                 'id' => $row['lead']->uuid,

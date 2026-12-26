@@ -50,18 +50,6 @@ Deploy access is proven (read-only audit green, Nov 3, 2026) and needs nothing f
 
 Public sign-up does not exist: there is no route for it, and a test keeps it that way. Companies are created in the platform console, people by invitation, the first owner by the command above.
 
-## Integrations: what only the owner can enter (one list, 26 December 2026)
-
-Nothing below is guessed or pre-filled; each item is what the product waits for and where it is entered. No value goes in a file or in chat.
-
-| Item | Where | Until then the screen says |
-|---|---|---|
-| Platform mail password (`MAIL_PASSWORD`) | Hostinger Email, then `/opt/leadflow-crm/.env.production` | Email failing: "the mail login is refused", automation email steps skipped with that reason, campaigns held |
-| App id and secret of each ad platform (Meta, TikTok, Google, Snapchat, LinkedIn, X) | Platform console | "Waiting for the owner's keys", one-press approval unavailable |
-| `OUTCOME_FEEDBACK_<PLATFORM>=true`, only after the platform confirms it accepts the event for the account type | `.env.production` | Confirmed outcomes are held with "provider not approved" and never sent |
-| WhatsApp Business token and number per workspace (workspace admin) | Integrations centre | WhatsApp not connected; steps skipped, lead handed to a person |
-| CampaignsHub link (decision, not a credential) | `docs/redesign/M3_CAMPAIGNSHUB_INTEGRATION.md` | Nothing built |
-
 Known and accepted for now, none blocks use:
 - A Google Sheet's rows must be added at the bottom. Deleting or sorting rows above the read position can make the importer skip new ones.
 - Once mail goes out, an unproven address cannot export, invite, create API keys or webhooks, share reports or change security policy until it is confirmed. Everyday work is not held back. Until then, nothing is held back, because nobody could confirm.

@@ -9,7 +9,6 @@ use App\Domain\Campaigns\CreativePerformance;
 use App\Domain\Conversions\ConversionHealth;
 use App\Domain\Insights\Recommendations;
 use App\Domain\Leads\InterestSlaStats;
-use App\Domain\Leads\LeadCounters;
 use App\Domain\Partners\CommissionLedger;
 use App\Domain\RealEstate\RealEstateReport;
 use App\Domain\Sales\RepPerformance;
@@ -740,8 +739,8 @@ class LiveReport
     private function namedCampaigns(ReportShare $share, array $window): array
     {
         $rows = $this->leads($share, $window)->whereNull('leads.campaign_ref_id')->whereNotNull('leads.campaign_name')
-            ->selectRaw("coalesce(leads.platform, '—') as platform, leads.campaign_name as name, ".LeadFunnel::aggregateSelect(['leads', 'qualified', 'interested', 'visits', 'reservations', 'won']).',
-                '.LeadFunnel::wonRevenueSelect())
+            ->selectRaw("coalesce(leads.platform, '—') as platform, leads.campaign_name as name, ".LeadFunnel::aggregateSelect(['leads', 'qualified', 'interested', 'visits', 'reservations', 'won']).",
+                coalesce(sum(leads.deal_value_minor) filter (where leads.status = 'won'), 0) as revenue_minor")
             ->groupBy(DB::raw("coalesce(leads.platform, '—')"), 'leads.campaign_name')->orderByDesc('leads')->limit(40)->toBase()->get();
 
         if ($rows->isEmpty()) {
@@ -858,7 +857,7 @@ class LiveReport
         return [
             'automated' => $automated, 'human' => $human,
             'handled_pct' => ($automated + $human) > 0 ? round($automated / ($automated + $human) * 100, 1) : null,
-            'needs_human' => LeadCounters::apply(Lead::query()->reorder(), 'needs_human')->count(),
+            'needs_human' => Lead::query()->reorder()->whereNotNull('leads.needs_human_reason')->whereNotIn('leads.status', ['won', 'lost'])->count(),
         ];
     }
 
@@ -913,7 +912,7 @@ class LiveReport
                 'failures' => $failed,
             ];
         };
-        $needsHuman = LeadCounters::apply(Lead::query()->reorder(), 'needs_human')->count();
+        $needsHuman = Lead::query()->reorder()->whereNotNull('leads.needs_human_reason')->whereNotIn('leads.status', ['won', 'lost'])->count();
 
         return [
             'figures' => $at($window['from'], $window['to']) + ['needs_human' => $needsHuman],

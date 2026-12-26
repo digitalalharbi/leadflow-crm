@@ -48,10 +48,10 @@ describe('TeamBoard', () => {
       { ...base, id: 'c', name: 'قديم', email: 'c@example.test', leads: null, qualified: null, won: null },
     ]
     renderWithProviders(<TeamBoard members={rows} language="ar" />)
-    expect(screen.getByTestId('team-card-a')).toHaveAttribute('data-tone', 'bad')
+    expect(screen.getByTestId('team-card-a')).toHaveAttribute('data-state', 'orphaned')
     expect(screen.getByTestId('team-reassign-a')).toHaveAttribute('href', '/leads?assigned_to=a')
-    expect(screen.getByTestId('team-card-b')).toHaveAttribute('data-tone', 'warn')
-    expect(screen.getByTestId('team-card-c')).toHaveAttribute('data-tone', 'good')
+    expect(screen.getByTestId('team-card-b')).toHaveAttribute('data-state', 'idle')
+    expect(screen.getByTestId('team-card-c')).toHaveAttribute('data-state', 'active')
     expect(screen.getByTestId('team-card-c')).toHaveTextContent('—')
     fireEvent.click(screen.getByTestId('team-status-orphaned'))
     expect(screen.queryByTestId('team-card-b')).toBeNull()
@@ -60,7 +60,7 @@ describe('TeamBoard', () => {
 
   it('reads the team total as a dash when nobody has a measured figure', () => {
     renderWithProviders(<TeamBoard members={[{ ...base, id: 'x', name: 'عضو', email: 'x@example.test', leads: null, qualified: null, won: null }]} language="ar" />)
-    expect(screen.getByTestId('metric-team-total-leads')).toHaveTextContent('—')
-    expect(screen.getByTestId('metric-team-win-rate')).toHaveTextContent('—')
+    expect(screen.getByTestId('team-total-leads')).toHaveTextContent('—')
+    expect(screen.getByTestId('team-win-rate')).toHaveTextContent('—')
   })
 })

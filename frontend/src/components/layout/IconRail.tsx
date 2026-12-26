@@ -42,8 +42,8 @@ export function IconRail() {
       aria-label={t('nav.menu')}
       className={cn(
         'hidden shrink-0 flex-col gap-2 self-start lg:flex print:hidden',
-        // With names it can be taller than a laptop screen: it moves with the page, so there is no scroll area inside the page.
-        expanded ? 'rail-expanded w-[12.5rem]' : 'w-[3.5rem]',
+        // With names it is taller than a laptop screen, so it scrolls on its own and the page does not.
+        expanded ? 'rail-expanded sticky top-20 max-h-[calc(100dvh-8.5rem)] w-[12.5rem] overflow-y-auto' : 'w-[3.5rem]',
       )}
       data-testid="icon-rail"
     >

@@ -52,16 +52,6 @@ class GuardSupportSession
             return $next($request);
         }
 
-        // A read-only session reads and nothing else, whatever the route (a PATCH, a POST, a DELETE: all refused).
-        if (in_array('read-only', $token->abilities ?? [], true) && ! $request->isMethod('GET') && ! $request->isMethod('HEAD') && ! $request->is('api/v1/auth/logout', 'api/v1/auth/impersonation/stop')) {
-            return response()->json([
-                'success' => false,
-                'data' => null,
-                'message' => 'This support session is read-only.',
-                'errors' => ['support_session' => ['read_only']],
-            ], 403);
-        }
-
         foreach (self::REFUSED as [$method, $pattern]) {
             if ($request->isMethod($method) && $request->is($pattern)) {
                 return response()->json([

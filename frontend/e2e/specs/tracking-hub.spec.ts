@@ -120,10 +120,10 @@ test.describe('Tracking hub', () => {
     // The page tag is enough for the browser; the server copy still needs its secret.
     await expect(card.locator('[data-testid^="readiness-"]')).toHaveAttribute('data-state', 'browser_only')
 
-    await card.getByRole('button').first().click()
+    await card.locator('[data-testid^="open-destination-"]').click()
     await page.getByTestId('credential-api_secret').fill('s3cret-value')
     await page.getByTestId('save-destination').click()
-    await card.getByRole('button').first().click()
+    await card.locator('[data-testid^="open-destination-"]').click()
     await expect(page.getByTestId('credential-api_secret')).toHaveValue('')
     await expect(page.getByTestId('destination-editor')).toContainText('توجد قيمة محفوظة')
   })

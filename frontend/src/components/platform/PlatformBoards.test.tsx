@@ -28,7 +28,7 @@ describe('the platform boards', () => {
     expect(await screen.findByTestId('biz-states-board')).toBeInTheDocument()
     expect(screen.getByTestId('biz-plans-board')).toBeInTheDocument()
     // Absent money is a dash, never a zero.
-    expect(screen.getByTestId('metric-mrr')).toHaveTextContent('—')
+    expect(screen.getByTestId('biz-mrr')).toHaveTextContent('—')
     // The unpriced company is a decision card, not a sentence in a list.
     expect(screen.getByTestId('biz-unpriced')).toHaveAttribute('data-state', 'awaiting_credentials')
     const alert = screen.getByTestId('biz-alerts').querySelector('li')
@@ -41,7 +41,7 @@ describe('the platform boards', () => {
     renderWithProviders(<BusinessOverview compact />)
 
     await screen.findByTestId('biz-states-board')
-    expect(screen.queryByTestId('metric-mrr')).toBeNull()
+    expect(screen.queryByTestId('biz-mrr')).toBeNull()
     expect(screen.queryByTestId('biz-unpriced')).toBeNull()
   })
 

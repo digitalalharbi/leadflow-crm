@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Mail, MessageCircle, ShieldCheck, Users, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { CompactList, CompactRow, EmptyState, ErrorState, Skeleton } from '@/components/ui'
+import { EmptyState, ErrorState, Skeleton } from '@/components/ui'
+import { BoardCard } from '@/components/ui/BoardCard'
 import { decideHistory, fetchHistory, type HistoryEntry } from '@/features/automation'
 import { useApiError } from '@/hooks/useApiError'
 import { formatRelative } from '@/lib/format'
@@ -35,7 +36,7 @@ export function ApprovalsBoard() {
     onSettled: () => { void queryClient.invalidateQueries({ queryKey: ['communications-approvals'] }); void queryClient.invalidateQueries({ queryKey: ['communications-centre'] }) },
   })
 
-  if (isLoading) return <Skeleton className="h-24" />
+  if (isLoading) return <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3"><Skeleton className="h-36" /><Skeleton className="h-36" /><Skeleton className="h-36" /></div>
   if (isError || !data) return <ErrorState onRetry={() => void refetch()} />
 
   const cutoff = Date.now() - WEEK_MS
@@ -46,31 +47,37 @@ export function ApprovalsBoard() {
   }
 
   return (
-    <CompactList testId="approvals-board" label={t('centre.approvals.approve')}>
+    <ul className="flex flex-wrap gap-2" data-testid="approvals-board">
       {entries.map((entry: HistoryEntry) => {
         const mark = (entry.channel && MARK[entry.channel]) || { Icon: Users, color: 'var(--brand)' }
         const busy = decide.isPending && decide.variables?.id === entry.id
 
         return (
-          <CompactRow
-            key={entry.id} testId="approval-card" tone="warn" icon={mark.Icon}
-            mark={t('centre.required.approve_one')}
-            title={entry.lead?.name ?? '—'}
-            subtitle={entry.description ?? t(`automation.action_.${entry.action}`, { defaultValue: entry.action_words })}
-            figure={<span className="text-[0.75rem] font-normal text-[var(--color-ink-3)]">{entry.at ? formatRelative(entry.at, i18n.language) : '—'}</span>}
-            action={(
-              <span className="flex items-center gap-1">
-                <button type="button" disabled={decide.isPending} onClick={() => decide.mutate({ id: entry.id, decision: 'approve' })} className="pressable inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--brand)] px-3 text-[0.8125rem] font-semibold text-[var(--brand-ink)] disabled:opacity-60" data-testid="approval-approve" aria-busy={busy}>
-                  <Check className="size-4" aria-hidden />{t('centre.approvals.approve')}
-                </button>
-                <button type="button" disabled={decide.isPending} onClick={() => decide.mutate({ id: entry.id, decision: 'ignore' })} className="pressable inline-flex size-9 items-center justify-center rounded-full bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)] disabled:opacity-60" data-testid="approval-ignore" aria-label={t('centre.approvals.ignore')} title={t('centre.approvals.ignore')}>
-                  <X className="size-4" aria-hidden />
-                </button>
-              </span>
-            )}
-          />
+          <li key={entry.id} className="flex min-w-0 flex-[1_1_20rem]" data-testid="approval-card">
+            <BoardCard
+              title={entry.lead?.name ?? '—'}
+              icon={mark.Icon}
+              tone="warn"
+              figure={<span className="tabular text-[0.75rem] font-normal text-[var(--color-ink-3)]">{entry.at ? formatRelative(entry.at, i18n.language) : '—'}</span>}
+              what={<span className="line-clamp-4" title={entry.description ?? undefined}>{entry.description ?? t(`automation.action_.${entry.action}`, { defaultValue: entry.action_words })}</span>}
+              decision={t('centre.required.approve_one')}
+              decisionIcon={ShieldCheck}
+              meta={entry.rule ?? undefined}
+              className="w-full"
+              foot={(
+                <>
+                  <button type="button" disabled={decide.isPending} onClick={() => decide.mutate({ id: entry.id, decision: 'approve' })} className="pressable inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--brand)] px-4 text-[0.8125rem] font-semibold text-[var(--brand-ink)] disabled:opacity-60" data-testid="approval-approve" aria-busy={busy}>
+                    <Check className="size-4" aria-hidden />{t('centre.approvals.approve')}
+                  </button>
+                  <button type="button" disabled={decide.isPending} onClick={() => decide.mutate({ id: entry.id, decision: 'ignore' })} className="pressable inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--color-chrome-fill)] px-3 text-[0.8125rem] font-semibold text-[var(--color-ink-muted)] disabled:opacity-60" data-testid="approval-ignore">
+                    <X className="size-4" aria-hidden />{t('centre.approvals.ignore')}
+                  </button>
+                </>
+              )}
+            />
+          </li>
         )
       })}
-    </CompactList>
+    </ul>
   )
 }

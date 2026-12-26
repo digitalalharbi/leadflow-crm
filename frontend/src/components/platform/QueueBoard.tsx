@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Activity, ChevronDown, Clock, Layers, RotateCcw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ActionPill } from './ActionPill'
-import { Button, Card, CardBody, CompactList, CompactRow, EmptyState, ErrorState, MetricPill, Sheet, SkeletonCards } from '@/components/ui'
+import { Button, Card, CardBody, EmptyState, ErrorState, MetricPill, Sheet, SkeletonCards } from '@/components/ui'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { FilterChips, Hint } from '@/components/boards'
@@ -28,12 +28,8 @@ interface QueueRow {
   delayed: number | null
   reserved: number | null
   oldest_age_seconds: number | null
-  oldest_job?: string | null
-  oldest_attempts?: number | null
   failed_24h: number
 }
-
-type Tone2 = 'good' | 'warn' | 'bad' | 'neutral'
 
 export interface QueueBoardData {
   window_days: number
@@ -125,30 +121,31 @@ export function QueueBoard() {
         <Hint text={t('queueBoard.workerHint')} />
       </div>
 
-      <CompactList label={t('queueBoard.queue')} testId="queue-depths">
+      <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(11rem,1fr))]" data-testid="queue-depths">
         {data.queues.map((q) => {
           const tone = queueTone(q)
-          const stuck = q.oldest_job && (q.oldest_age_seconds ?? 0) >= 120
-          const rowTone: Tone2 = tone === 'danger' ? 'bad' : tone === 'warning' ? 'warn' : tone === 'success' ? 'good' : 'neutral'
-          const bar = q.waiting === null ? 0 : Math.max(q.waiting > 0 ? 4 : 0, Math.round((q.waiting / deepest) * 100))
-
           return (
-            <CompactRow
-              key={q.name}
-              testId={`queue-row-${q.name}`}
-              title={q.name}
-              tone={rowTone}
-              mark={`${q.name}: ${q.waiting === null ? '—' : q.waiting}`}
-              subtitle={stuck
-                ? `${q.oldest_job} · ${t('queueBoard.attempts', { count: q.oldest_attempts ?? 0 })} · ${age(q.oldest_age_seconds)}${q.delayed ? ` · ${t('queueBoard.delayedShort')} ${formatNumber(q.delayed, lang)}` : ''}`
-                : `${t('queueBoard.oldest')} ${age(q.oldest_age_seconds)} · ${t('queueBoard.failedShort')} ${formatNumber(q.failed_24h, lang)}`}
-              figure={<span data-testid={`queue-waiting-${q.name}`} title={t('queueBoard.waiting')}>{q.waiting === null ? '—' : formatNumber(q.waiting, lang)}</span>}
-            >
-              <span aria-hidden className="hidden h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-[var(--color-chrome-fill)] sm:block"><span className={cn('block h-full rounded-full', TONE_BG[tone])} style={{ width: `${bar}%` }} /></span>
-            </CompactRow>
+            <Card key={q.name}>
+              <CardBody className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="flex min-w-0 items-center gap-2 font-medium" title={q.name}>
+                    <span aria-hidden className={cn('size-2.5 shrink-0 rounded-full', TONE_BG[tone])} data-testid={`queue-mark-${q.name}`} data-tone={tone} />
+                    <span className="truncate">{q.name}</span>
+                  </p>
+                  <span className="t-caption tabular-nums" title={t('queueBoard.oldest')}>{age(q.oldest_age_seconds)}</span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-[var(--color-chrome-fill)]" aria-hidden>
+                  <div className={cn('h-full rounded-full', TONE_BG[tone])} style={{ width: `${q.waiting === null ? 0 : Math.max(q.waiting > 0 ? 4 : 0, Math.round((q.waiting / deepest) * 100))}%` }} />
+                </div>
+                <p className="t-caption flex justify-between tabular-nums">
+                  <span data-testid={`queue-waiting-${q.name}`}>{t('queueBoard.waiting')} {q.waiting === null ? '—' : formatNumber(q.waiting, lang)}</span>
+                  <span>{t('queueBoard.failedShort')} {formatNumber(q.failed_24h, lang)}</span>
+                </p>
+              </CardBody>
+            </Card>
           )
         })}
-      </CompactList>
+      </div>
 
       {data.queues.length > 1 && (
         <FilterChips

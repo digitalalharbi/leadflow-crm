@@ -5,7 +5,6 @@ import { ApiError } from '@/lib/api'
 import { createLead, fetchAssignableUsers, projectListQuery, updateLead } from '@/features/leads'
 import type { Lead } from '@/types/api'
 import { can, useAuth } from '@/stores/auth'
-import { sees } from '@/lib/permissions'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { Button, Drawer, Input, ChoiceSelect } from '@/components/ui'
@@ -197,14 +196,12 @@ export function LeadFormDrawer({ open, onClose, lead }: { open: boolean; onClose
             error={fieldErrors.budget_max}
             onChange={(e) => setForm((prev) => ({ ...prev, budget_max: e.target.value }))}
           />
-          {sees(user, 'field.property_type') && (
-            <Input
-              label={t('leads.propertyType')}
-              hint={t('common.optional')}
-              value={form.preferred_property_type}
-              onChange={(e) => setForm((prev) => ({ ...prev, preferred_property_type: e.target.value }))}
-            />
-          )}
+          <Input
+            label={t('leads.propertyType')}
+            hint={t('common.optional')}
+            value={form.preferred_property_type}
+            onChange={(e) => setForm((prev) => ({ ...prev, preferred_property_type: e.target.value }))}
+          />
         </div>
 
         {!lead && can.assignLeads(user) && (

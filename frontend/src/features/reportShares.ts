@@ -233,7 +233,7 @@ export interface ChainRow extends ChainFigures {
 }
 export type QualityLevel = 'source' | 'platform' | 'campaign' | 'ad_set' | 'ad' | 'creative'
 export type MarketingGroup = 'platform' | 'project' | 'company'
-export interface SourceRow { source: string; family?: string; values?: string[]; leads: number; qualified: number; interested: number; visit: number; reservation: number; won: number; revenue?: number; lost?: number; lost_reasons?: { key: string; label: string | null; count: number }[] }
+export interface SourceRow { source: string; leads: number; qualified: number; interested: number; visit: number; reservation: number; won: number; revenue?: number; lost?: number; lost_reasons?: { key: string; label: string | null; count: number }[] }
 export type KpiKey = 'leads' | 'interested' | 'visits' | 'reservations' | 'won' | 'spend' | 'cpl' | 'cac' | 'roas' | 'revenue'
 
 /** What a shared link shows. Only the sections that are on are present, in the order the owner chose. */

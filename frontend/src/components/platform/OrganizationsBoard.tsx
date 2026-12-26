@@ -2,15 +2,14 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Check, Flame, Info, Pause, Play, RotateCcw, Search, X } from 'lucide-react'
+import { Check, Clock, Flame, Pause, Play, RotateCcw, Search, X } from 'lucide-react'
 import { apiGet, apiPatch, apiPost } from '@/lib/api'
 import { useApiError } from '@/hooks/useApiError'
 import { useDebounced } from '@/hooks/useDebounced'
 import { useUi } from '@/stores/ui'
 import { cn } from '@/lib/cn'
-import { formatCurrency, formatLastSeen, formatNumber } from '@/lib/format'
-import { Button, Card, CompactList, CompactRow, DetailSheet, EmptyState, ErrorState, Input, SkeletonCards } from '@/components/ui'
-import type { Tone } from '@/components/visual/tones'
+import { formatCurrency, formatLastSeen, formatNumber, initials } from '@/lib/format'
+import { Button, Card, EmptyState, ErrorState, Input, SkeletonCards } from '@/components/ui'
 import { FilterChips } from '@/components/boards/FilterChips'
 import type { TenantSummary } from '@/types/api'
 
@@ -226,11 +225,11 @@ export function OrganizationsBoard({ onOpen }: { onOpen: (tenant: TenantSummary)
         />
       ) : (
         <>
-          <CompactList label={t('superAdmin.tenants')} testId="org-list">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {data!.cards.map((card) => (
-              <OrgCardView key={card.id} card={card} onOpen={onOpen} />
+              <OrgCardView key={card.id} card={card} planColor={planColor(card.plan.key)} onOpen={onOpen} />
             ))}
-          </CompactList>
+          </div>
           {data!.meta.total > data!.cards.length && (
             <div className="flex justify-center">
               <Button variant="ghost" onClick={() => setPages((n) => n + 1)} data-testid="org-more">{t('orgBoard.more')}</Button>
@@ -244,7 +243,7 @@ export function OrganizationsBoard({ onOpen }: { onOpen: (tenant: TenantSummary)
 
 const sum = (rec: Record<string, number>) => Object.values(rec).reduce((a, b) => a + b, 0)
 
-function OrgCardView({ card, onOpen }: { card: OrgCard; onOpen: (tenant: TenantSummary) => void }) {
+function OrgCardView({ card, planColor, onOpen }: { card: OrgCard; planColor: string; onOpen: (tenant: TenantSummary) => void }) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   const queryClient = useQueryClient()
@@ -252,7 +251,6 @@ function OrgCardView({ card, onOpen }: { card: OrgCard; onOpen: (tenant: TenantS
   const translateError = useApiError()
   const [confirming, setConfirming] = useState(false)
   const [retryAsk, setRetryAsk] = useState(false)
-  const [more, setMore] = useState(false)
 
   // Only this company's failed jobs go back on the queue; the server audits it and never reads a payload.
   const retryJobs = useMutation({
@@ -288,83 +286,118 @@ function OrgCardView({ card, onOpen }: { card: OrgCard; onOpen: (tenant: TenantS
     r.state === 'lapsed' ? t('orgBoard.renewalState.lapsed')
     : r.days_left !== null ? t('orgBoard.daysLeft', { count: r.days_left })
     : '—'
-  const tone: Tone = card.health === 'healthy' ? 'good' : card.health === 'attention' ? 'warn' : card.health === 'suspended' ? 'bad' : 'neutral'
-  const seats = `${card.seats.used}/${card.seats.limit ?? '∞'}`
-  const subtitle = [card.slug, card.plan.name ?? card.plan.key, `${r.kind === 'trial' ? `${t('orgBoard.trial')} · ` : ''}${renewalLabel}`].join(' · ')
-  const reasons = card.reasons ?? []
-
-  const actions = (
-    <span className="flex items-center gap-1">
-      {reasons.length > 0 && (
-        <span className="hidden max-w-40 items-center gap-1 sm:flex" data-testid={`org-reasons-${card.slug}`}>
-          {reasons.slice(0, 2).map((reason) => (
-            <span key={reason} className="truncate rounded-full bg-[var(--color-warning-soft,var(--color-chrome-fill))] px-2 py-0.5 text-[0.8125rem] font-semibold text-[var(--color-warning)]" data-testid={`org-reason-${reason}`}>{t(`orgBoard.reason.${reason}`)}</span>
-          ))}
-        </span>
-      )}
-      {(card.failed_jobs ?? 0) > 0 && (retryAsk ? (
-        <>
-          <Button size="sm" variant="danger" loading={retryJobs.isPending} icon={<Check className="size-4" />} onClick={() => retryJobs.mutate()} data-testid={`org-retry-confirm-${card.slug}`}>
-            {t('orgBoard.retryFailedConfirm', { count: Math.min(card.failed_jobs ?? 0, 50) })}
-          </Button>
-          <Button size="sm" variant="ghost" aria-label={t('common.cancel')} icon={<X className="size-4" />} onClick={() => setRetryAsk(false)} />
-        </>
-      ) : (
-        <Button size="sm" variant="secondary" aria-label={t('orgBoard.retryFailed')} title={`${t('orgBoard.retryFailed')} · ${card.failed_jobs}`} icon={<RotateCcw className="size-4" />} onClick={() => setRetryAsk(true)} data-testid={`org-retry-${card.slug}`}>
-          <span className="max-sm:hidden">{card.failed_jobs}</span>
-        </Button>
-      ))}
-      {confirming ? (
-        <>
-          <Button size="sm" variant="danger" loading={toggle.isPending} icon={<Check className="size-4" />} onClick={() => toggle.mutate(false)} data-testid={`org-suspend-confirm-${card.slug}`}>
-            {t('orgBoard.confirmSuspend')}
-          </Button>
-          <Button size="sm" variant="ghost" aria-label={t('common.cancel')} icon={<X className="size-4" />} onClick={() => setConfirming(false)} />
-        </>
-      ) : card.is_active ? (
-        <Button size="sm" variant="ghost" aria-label={t('orgBoard.suspend')} title={t('orgBoard.suspendTip')} icon={<Pause className="size-4" />} onClick={() => setConfirming(true)} data-testid={`org-suspend-${card.slug}`} />
-      ) : (
-        <Button size="sm" variant="secondary" aria-label={t('orgBoard.resume')} title={t('orgBoard.resumeTip')} loading={toggle.isPending} icon={<Play className="size-4" />} onClick={() => toggle.mutate(true)} data-testid={`org-resume-${card.slug}`} />
-      )}
-      <Button size="sm" variant="ghost" aria-label={t('orgBoard.details')} icon={<Info className="size-4" />} onClick={() => setMore(true)} data-testid={`org-more-${card.slug}`} />
-    </span>
-  )
 
   return (
-    <>
-      <CompactRow
-        testId={`tenant-row-${card.slug}`}
-        title={card.name}
-        subtitle={subtitle}
-        tone={tone}
-        mark={t(`orgBoard.healthState.${card.health}`)}
-        figure={seats}
-        onOpen={open}
-        action={actions}
-        className={cn(!card.is_active && 'opacity-90')}
-      />
-      <DetailSheet open={more} onClose={() => setMore(false)} title={card.name} subtitle={subtitle} testId={`org-detail-${card.slug}`}>
-        <div className="space-y-3">
-          {reasons.length > 0 && (
-            <div className="flex flex-wrap gap-1">
-              {reasons.map((reason) => <span key={reason} className="rounded-full bg-[var(--color-warning-soft,var(--color-chrome-fill))] px-2 py-0.5 text-[0.8125rem] font-semibold text-[var(--color-warning)]">{t(`orgBoard.reason.${reason}`)}</span>)}
-            </div>
-          )}
-          <div className="flex items-center gap-3">
-            <SeatRing used={card.seats.used} limit={card.seats.limit} label={t('orgBoard.seats')} unlimited={t('orgBoard.unlimited')} />
-            <div className="min-w-0 flex-1 space-y-1.5">
-              {USAGE_KEYS.map((key) => (
-                <UsageLine key={key} label={t(`orgBoard.usage.${key}`)} used={card.usage[key].used} limit={card.usage[key].limit} unlimited={t('orgBoard.unlimited')} lang={lang} />
-              ))}
-            </div>
-          </div>
-          <div className="flex items-end justify-between gap-3">
-            <Pulse values={card.pulse} label={t('orgBoard.pulse')} color={card.is_active ? 'var(--brand)' : 'var(--color-ink-subtle)'} />
-            <p className="t-caption">{card.last_lead_at ? `${t('orgBoard.lastLead')} ${formatLastSeen(card.last_lead_at, lang)}` : t('orgBoard.noLead')}</p>
-          </div>
+    <Card
+      role="button"
+      tabIndex={0}
+      onClick={open}
+      onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open() } }}
+      data-testid={`tenant-row-${card.slug}`}
+      data-health={card.health}
+      className={cn('pressable flex min-w-0 cursor-pointer flex-col gap-3 p-3.5', !card.is_active && 'opacity-90')}
+    >
+      <div className="flex min-w-0 items-center gap-2.5">
+        <span
+          className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-control)] text-[0.8125rem] font-semibold text-white"
+          style={{ background: card.color ?? 'var(--brand)' }}
+          aria-hidden
+        >
+          {initials(card.system_name || card.name)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-medium" title={card.name}>{card.name}</p>
+          <p className="t-caption truncate"><bdi dir="ltr">{card.slug}</bdi></p>
         </div>
-      </DetailSheet>
-    </>
+        <span
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[0.8125rem] font-medium"
+          style={{ color: HEALTH_COLOR[card.health], background: `color-mix(in srgb, ${HEALTH_COLOR[card.health]} 12%, transparent)` }}
+          title={t(`orgBoard.healthTip.${card.health}`)}
+          data-testid="org-health-state"
+        >
+          <span aria-hidden className="size-1.5 rounded-full" style={{ background: HEALTH_COLOR[card.health] }} />
+          {t(`orgBoard.healthState.${card.health}`)}
+        </span>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-chrome-fill)] px-2.5 py-0.5 text-[0.8125rem] font-medium" data-testid="org-plan-chip">
+          <span aria-hidden className="size-2 rounded-full" style={{ background: planColor }} />
+          {card.plan.name ?? card.plan.key}
+        </span>
+        <span
+          className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.8125rem] font-medium"
+          style={{ color: RENEWAL_COLOR[r.state], background: `color-mix(in srgb, ${RENEWAL_COLOR[r.state]} 12%, transparent)` }}
+          title={r.ends_at ? new Date(r.ends_at).toLocaleDateString(lang === 'ar' ? 'ar-SA' : 'en-GB') : undefined}
+          data-testid="org-renewal-chip"
+        >
+          <Clock className="size-3" aria-hidden />
+          {r.kind === 'trial' ? `${t('orgBoard.trial')} · ` : ''}{renewalLabel}
+        </span>
+      </div>
+
+      {card.reasons && card.reasons.length > 0 && (
+        <div className="flex flex-wrap gap-1" data-testid={`org-reasons-${card.slug}`}>
+          {card.reasons.map((reason) => (
+            <span key={reason} className="rounded-full bg-[var(--color-warning-soft,var(--color-chrome-fill))] px-2.5 py-0.5 text-[0.8125rem] font-semibold text-[var(--color-warning)]" data-testid={`org-reason-${reason}`}>{t(`orgBoard.reason.${reason}`)}</span>
+          ))}
+        </div>
+      )}
+
+      {(card.failed_jobs ?? 0) > 0 && (
+        <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+          {retryAsk ? (
+            <>
+              <Button size="sm" variant="danger" loading={retryJobs.isPending} icon={<Check className="size-4" />} onClick={() => retryJobs.mutate()} data-testid={`org-retry-confirm-${card.slug}`}>
+                {t('orgBoard.retryFailedConfirm', { count: Math.min(card.failed_jobs ?? 0, 50) })}
+              </Button>
+              <Button size="sm" variant="ghost" aria-label={t('common.cancel')} icon={<X className="size-4" />} onClick={() => setRetryAsk(false)} />
+            </>
+          ) : (
+            <Button size="sm" variant="secondary" icon={<RotateCcw className="size-4" />} onClick={() => setRetryAsk(true)} data-testid={`org-retry-${card.slug}`}>
+              {t('orgBoard.retryFailed')} · {card.failed_jobs}
+            </Button>
+          )}
+        </div>
+      )}
+
+      <div className="flex items-center gap-3">
+        <SeatRing used={card.seats.used} limit={card.seats.limit} label={t('orgBoard.seats')} unlimited={t('orgBoard.unlimited')} />
+        <div className="min-w-0 flex-1 space-y-1.5">
+          {USAGE_KEYS.map((key) => (
+            <UsageLine key={key} label={t(`orgBoard.usage.${key}`)} used={card.usage[key].used} limit={card.usage[key].limit} unlimited={t('orgBoard.unlimited')} lang={lang} />
+          ))}
+        </div>
+      </div>
+
+      <div className="flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <Pulse values={card.pulse} label={t('orgBoard.pulse')} color={card.is_active ? 'var(--brand)' : 'var(--color-ink-subtle)'} />
+          <p className="t-caption mt-1 truncate">
+            {card.last_lead_at ? `${t('orgBoard.lastLead')} ${formatLastSeen(card.last_lead_at, lang)}` : t('orgBoard.noLead')}
+          </p>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+          {confirming ? (
+            <>
+              <Button size="sm" variant="danger" loading={toggle.isPending} icon={<Check className="size-4" />} onClick={() => toggle.mutate(false)} data-testid={`org-suspend-confirm-${card.slug}`}>
+                {t('orgBoard.confirmSuspend')}
+              </Button>
+              <Button size="sm" variant="ghost" aria-label={t('common.cancel')} icon={<X className="size-4" />} onClick={() => setConfirming(false)} />
+            </>
+          ) : card.is_active ? (
+            <Button size="sm" variant="ghost" title={t('orgBoard.suspendTip')} icon={<Pause className="size-4" />} onClick={() => setConfirming(true)} data-testid={`org-suspend-${card.slug}`}>
+              {t('orgBoard.suspend')}
+            </Button>
+          ) : (
+            <Button size="sm" variant="secondary" title={t('orgBoard.resumeTip')} loading={toggle.isPending} icon={<Play className="size-4" />} onClick={() => toggle.mutate(true)} data-testid={`org-resume-${card.slug}`}>
+              {t('orgBoard.resume')}
+            </Button>
+          )}
+        </div>
+      </div>
+    </Card>
   )
 }
 

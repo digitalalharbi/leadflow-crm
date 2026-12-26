@@ -45,10 +45,14 @@ final class CreativePerformance
             ->groupBy('ad_id')->get()->keyBy('ad_id');
 
         // "Qualified" is the one funnel rule every other screen uses, and revenue is what won leads were worth, nothing else.
+        $qualifiedRule = LeadFunnel::stages()['qualified'];
         $crm = Lead::query()->whereIn('ad_ref_id', $ids)
             ->whereBetween('created_at', [$from->startOfDay(), $to->endOfDay()])
-            // "qualified" and "won" come from the funnel's own conditions, so an ad's row equals the funnel's.
-            ->selectRaw('ad_ref_id, '.LeadFunnel::aggregateSelect(['leads', 'qualified', 'won']).", count(*) filter (where status = 'lost') as lost, coalesce(sum(deal_value_minor) filter (where status = 'won'), 0) as revenue_minor")
+            ->selectRaw("ad_ref_id, count(*) as leads,
+                count(*) filter (where {$qualifiedRule}) as qualified,
+                count(*) filter (where status = 'won') as won,
+                count(*) filter (where status = 'lost') as lost,
+                coalesce(sum(deal_value_minor) filter (where status = 'won'), 0) as revenue_minor")
             ->groupBy('ad_ref_id')->get()->keyBy('ad_ref_id');
 
         // Why the ones that were lost were lost: the reason the rep chose, joined with the lead's own tenant.

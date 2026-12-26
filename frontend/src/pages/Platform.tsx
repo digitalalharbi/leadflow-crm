@@ -40,7 +40,6 @@ const EMPTY_FORM = {
   timezone: 'Asia/Riyadh',
   admin_name: '',
   admin_email: '',
-  activity: 'real_estate',
 }
 
 const SECTIONS = ['companies', 'services', 'usage', 'business', 'plans', 'apps', 'settings', 'support', 'audit', 'security', 'queues'] as const
@@ -205,17 +204,6 @@ export function PlatformPage() {
                 />
               </div>
             </div>
-          </div>
-
-          <div className="space-y-1">
-            <p className="t-caption">{t('platformAdmin.activity.label')}</p>
-            <OptionChips
-              label={t('platformAdmin.activity.label')}
-              testId="tenant-activity"
-              value={form.activity}
-              onChange={(key) => setForm((prev) => ({ ...prev, activity: key }))}
-              options={[{ key: 'real_estate', label: t('platformAdmin.activity.real_estate') }, { key: 'general', label: t('platformAdmin.activity.general') }]}
-            />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">

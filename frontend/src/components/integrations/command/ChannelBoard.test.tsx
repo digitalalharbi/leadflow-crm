@@ -23,9 +23,7 @@ describe('ChannelBoard', () => {
   it('offers nothing to press where the platform app is not registered yet', () => {
     board([channel({ key: 'tiktok', status: 'awaiting_credentials', tone: 'warn', action: 'connect', oauth_available: false })])
 
-    // One strip for every channel waiting on the owner; the channel itself is no row and has no button.
-    expect(screen.getByTestId('waiting-owner').textContent).toContain('1')
-    expect(screen.queryByTestId('integration-tile-tiktok')).toBeNull()
+    expect(screen.getByTestId('awaiting-tiktok')).toBeTruthy()
     expect(screen.queryByTestId('action-tiktok')).toBeNull()
   })
 
@@ -40,7 +38,7 @@ describe('ChannelBoard', () => {
   it('says a connected channel with nothing received has received nothing', () => {
     board([channel({ key: 'meta', rows_in: null })])
 
-    expect(screen.getByTestId('integration-tile-meta').textContent).toContain(i18n.t('icmd.need.firstLead'))
+    expect(screen.getByTestId('integration-tile-meta-why').textContent).toContain(i18n.t('icmd.happened.quiet'))
   })
 
   it('shows no numbers, no action and no details of an owner-only channel to someone who may not manage', () => {
@@ -53,14 +51,7 @@ describe('ChannelBoard', () => {
     expect(screen.getByTestId('last-whatsapp').textContent).toContain('—')
   })
 
-  it('puts what needs a person first, then what receives, then what is not linked', () => {
-    board([channel({ key: 'meta', rows_in: 4 }), channel({ key: 'tiktok', status: 'idle', tone: 'idle' }), channel({ key: 'snapchat', status: 'failing', tone: 'error', failed: 2 })])
-
-    const order = screen.getAllByRole('listitem').map((li) => li.getAttribute('data-testid'))
-    expect(order).toEqual(['integration-tile-snapchat', 'integration-tile-meta', 'integration-tile-tiktok'])
-  })
-
-  it('filters by connection state from the strip, not a list', () => {
+  it('filters by connection state from the ribbon, not a list', () => {
     board([channel({ key: 'meta' }), channel({ key: 'tiktok', status: 'idle', tone: 'idle' })])
 
     expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(2)
@@ -90,8 +81,8 @@ describe('ChannelBoard', () => {
 
     expect(screen.queryByTestId('accounts-google_ads')).toBeNull()
     expect(screen.getByTestId('last-google_ads').textContent).toContain('—')
-    expect(screen.getByTestId('integration-tile-snapchat').textContent).toMatch(/12|١٢/)
-    expect(screen.getByTestId('integration-tile-google_ads').textContent).not.toMatch(/(^|\s)0(\s|$)/)
+    expect(screen.getByTestId('integration-tile-snapchat-why').textContent).toMatch(/12|١٢/)
+    expect(screen.getByTestId('integration-tile-google_ads-why').textContent).not.toMatch(/(^|\s)0(\s|$)/)
   })
 
   it('names the permissions the person did not grant, and says nothing when the grant is unknown', () => {
@@ -100,7 +91,7 @@ describe('ChannelBoard', () => {
       channel({ key: 'snapchat', status: 'connected', rows_in: 3, missing_scopes: null }),
     ])
 
-    expect(screen.getByTestId('integration-tile-linkedin').textContent).toContain('r_ads_reporting')
-    expect(screen.getByTestId('integration-tile-snapchat').textContent ?? '').not.toContain(i18n.t('icmd.why.scopes', { scopes: '' }).slice(0, 6))
+    expect(screen.getByTestId('integration-tile-linkedin-need').textContent).toContain('r_ads_reporting')
+    expect(screen.queryByTestId('integration-tile-snapchat-need')?.textContent ?? '').not.toContain(i18n.t('icmd.why.scopes', { scopes: '' }).slice(0, 6))
   })
 })

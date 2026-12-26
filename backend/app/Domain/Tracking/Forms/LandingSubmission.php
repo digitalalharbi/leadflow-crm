@@ -124,15 +124,7 @@ class LandingSubmission
 
             $incoming = $this->incoming($link, $version, $def, $fields, $result, $in, $visitor, $session->session_id, $clickIds, $utm, $agent);
 
-            try {
-                $ingested = $this->ingestion->ingest($tenant, $incoming);
-            } catch (\Throwable $e) {
-                // The press stays attributed to its link and campaign even when the lead could not be made: the failure is on the trail, the
-                // visitor's retry (same submission id) is let through, and the error is still raised so nobody is told it worked.
-                $this->journey(EventType::FormRejected, $ids, $session->session_id, $in, ['reason' => 'error']);
-
-                throw $e;
-            }
+            $ingested = $this->ingestion->ingest($tenant, $incoming);
 
             if (! $ingested->wasAccepted()) {
                 $this->journey(EventType::FormRejected, $ids, $session->session_id, $in, ['reason' => 'ingestion']);
@@ -143,15 +135,9 @@ class LandingSubmission
             $lead = $ingested->lead;
 
             // Which version of the form this customer saw, on the source event as well as on the trail.
-            // The lead exists and carries its link from here on. What follows is decoration and rules: if one of them fails the lead, its
-            // source and the submit event are kept (and the failure logged), never lost to a 500 that makes the visitor send it again.
-            try {
-                LeadSourceEvent::where('lead_id', $lead->id)->where('provider_lead_id', $in['submission_id'])->update(['form_version_id' => $version->id]);
-                $this->signals->apply($lead, (array) ($def['settings']['signals'] ?? []), $result['values']);
-                $this->asPage($lead, $version, $def, $ingested->isDuplicate());
-            } catch (\Throwable $e) {
-                Log::warning('landing_after_capture_failed', ['lead' => $lead->id, 'error' => $e::class]);
-            }
+            LeadSourceEvent::where('lead_id', $lead->id)->where('provider_lead_id', $in['submission_id'])->update(['form_version_id' => $version->id]);
+            $this->signals->apply($lead, (array) ($def['settings']['signals'] ?? []), $result['values']);
+            $this->asPage($lead, $version, $def, $ingested->isDuplicate());
 
             $this->events->record(EventType::FormSubmit, [
                 'tracking_link_id' => $link->id,

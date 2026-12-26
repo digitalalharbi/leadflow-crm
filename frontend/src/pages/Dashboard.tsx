@@ -37,32 +37,6 @@ import {
  * decoration, and a dashboard full of decoration is why people stop opening
  * dashboards.
  */
-function FocusDeck({ canRecommend }: { canRecommend: boolean }) {
-  const { t } = useTranslation()
-  const [view, setView] = useState<'insights' | 'recommendations'>('insights')
-  const active = canRecommend ? view : 'insights'
-  return (
-    <section className="space-y-2" data-testid="focus-deck">
-      {canRecommend && (
-        <Tabs<'insights' | 'recommendations'>
-          testId="focus-tabs"
-          value={view}
-          onChange={setView}
-          items={[
-            { key: 'insights', label: t('dashboard.focus.insights') },
-            { key: 'recommendations', label: t('dashboard.focus.recommendations') },
-          ]}
-        />
-      )}
-      {active === 'insights' ? (
-        <Gate element="dashboard.widget.insights"><InsightCards /></Gate>
-      ) : (
-        <Gate element="dashboard.widget.recommendations"><RecommendationCards /></Gate>
-      )}
-    </section>
-  )
-}
-
 type HomeTab = 'today' | 'performance' | 'health'
 
 export function DashboardPage() {
@@ -125,8 +99,15 @@ export function DashboardPage() {
       <PageHeader
         title={user?.name ? t('dashboard.welcomeBack') : t('dashboard.title')}
         titleMuted={user?.name ? user.name.split(' ')[0] : undefined}
-        filters={
-          <div className="flex min-w-0 flex-wrap items-center gap-2" data-testid="dashboard-toolbar">
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <DateRangeBar from={period.from} to={period.to} onChange={setPeriod} testId="range-filter" />
+
+          </div>
+        }
+      />
+
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2" data-testid="dashboard-toolbar">
         <Tabs<HomeTab>
           testId="home-tabs"
           value={tab}
@@ -157,10 +138,7 @@ export function DashboardPage() {
             )}
           </button>
         )}
-            <DateRangeBar from={period.from} to={period.to} onChange={setPeriod} testId="range-filter" className="min-w-0 max-w-full" />
-          </div>
-        }
-      />
+      </div>
 
       {(filtersOpen || projectId || assignedTo) && ((data?.filters.projects.length ?? 0) > 0 || (data?.filters.users.length ?? 0) > 0) && (
         <div className="mb-3 flex flex-col gap-1.5 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-2.5" data-testid="dashboard-filters">
@@ -200,8 +178,11 @@ export function DashboardPage() {
                 <HomeBoard data={data} campaigns={canViewReports ? campaigns?.rows ?? null : null} days={journeyDays} scoped={Boolean(projectId || assignedTo)} />
               </Gate>
 
-              {/* What moved outside its normal range and the few things to look at first: one panel, two views. */}
-              <FocusDeck canRecommend={canViewReports} />
+              {/* What moved outside its normal range, and the few things to look at first. */}
+              <div className="space-y-3">
+                <Gate element="dashboard.widget.insights"><InsightCards /></Gate>
+                {canViewReports && <Gate element="dashboard.widget.recommendations"><RecommendationCards /></Gate>}
+              </div>
             </>
           )}
 

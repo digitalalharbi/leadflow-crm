@@ -3,7 +3,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Bot, FileBarChart, LineChart, Megaphone, Palette, Info, Plus, Users, Workflow, Send, ShieldOff, Sparkles, User as UserIcon, Wrench } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, PageHeader, StatusMark, Tabs } from '@/components/ui'
-import { BriefingsPanel } from '@/components/agents/BriefingsPanel'
 import { CustomAgentsPanel } from '@/components/agents/CustomAgentsPanel'
 import { MemoryCard } from '@/components/agents/MemoryCard'
 import { MessageBlocks } from '@/components/agents/MessageBlocks'
@@ -38,7 +37,7 @@ export function AgentsPage() {
   const translateError = useApiError()
   const user = useAuth((s) => s.user)
 
-  const [view, setView] = useState<'chat' | 'mine' | 'brief'>('chat')
+  const [view, setView] = useState<'chat' | 'mine'>('chat')
   const [threadId, setThreadId] = useState<string | null>(null)
   const [agent, setAgent] = useState<AgentKey>('orchestrator')
   const [text, setText] = useState('')
@@ -88,10 +87,9 @@ export function AgentsPage() {
         testId="agents-view"
         value={view}
         onChange={setView}
-        items={[{ key: 'chat', label: t('agentChat.ask') }, { key: 'brief', label: t('briefings.tab') }, { key: 'mine', label: t('agents.custom.title') }]}
+        items={[{ key: 'chat', label: t('agentChat.ask') }, { key: 'mine', label: t('agents.custom.title') }]}
       />
 
-      {view === 'brief' && <BriefingsPanel />}
       {view === 'mine' && <CustomAgentsPanel />}
 
       {/* One board for who answers and whether they can think: the agents as cards, the AI state as a mark. */}

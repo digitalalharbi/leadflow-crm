@@ -39,8 +39,6 @@ export interface CampaignRow {
   cpl: number | null
   cpql: number | null
   cost_per_appointment: number | null
-  opportunities?: number
-  cost_per_opportunity?: number | null
   cost_per_interested: number | null
   cost_per_visit: number | null
   cost_per_reservation: number | null

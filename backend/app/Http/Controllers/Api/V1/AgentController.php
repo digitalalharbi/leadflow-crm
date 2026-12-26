@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Agents\AgentConversation;
 use App\Domain\Agents\AgentDirectory;
 use App\Domain\Agents\Brain\BrainFactory;
-use App\Domain\Agents\Briefings;
 use App\Domain\Agents\Orchestrator;
 use App\Domain\Platform\AiQuota;
 use App\Http\Controllers\Controller;
@@ -49,20 +48,6 @@ class AgentController extends Controller
                 'id' => $t->uuid, 'routine' => $t->routine, 'agent' => $t->agent, 'created_at' => $t->created_at?->toIso8601String(),
             ]),
         ]);
-    }
-
-    /** The two explainable reads: who is about to be lost, and what to do first today. Read under the caller's own visibility. */
-    public function briefing(Request $request, Briefings $briefings, string $kind)
-    {
-        // No export right is asked for: both reads are bounded by what the caller may see (a rep: their own leads).
-        $this->refuseProjectLimited($request);
-        abort_if($request->user()->isExternal(), 403);
-
-        return ApiResponse::success(['briefing' => match ($kind) {
-            'lost-risk' => $briefings->lostRisk($request->user()),
-            'today' => $briefings->todayPriorities($request->user(), (int) $request->query('limit', 7)),
-            default => abort(404),
-        }]);
     }
 
     public function run(Request $request, Orchestrator $orchestrator, string $routine)

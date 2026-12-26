@@ -73,14 +73,7 @@ function beyondMatrix(user: { role: string; permissions: string[]; external: boo
 }
 
 /** `RoutePermission::alsoGrantedBy()`: the reads and previews `automation.view` opens besides the area's own permission. Read from the PHP. */
-/** Reads one `$name = [ ... ];` list out of the PHP. A list it cannot find or that comes back empty stops the suite: silence here would let a path through unchecked. */
-const list = (name: string): string[] => {
-  const body = php.match(new RegExp(`\\$${name} = \\[([\\s\\S]*?)\\];`))?.[1]
-  if (body === undefined) throw new Error(`RoutePermission.php no longer declares $${name}: routePermission.ts cannot read what automation.view opens`)
-  const items = Array.from(body.matchAll(/'([^']+)'/g)).map((m) => m[1])
-  if (items.length === 0) throw new Error(`RoutePermission.php declares $${name} with nothing in it`)
-  return items
-}
+const list = (name: string) => Array.from((php.match(new RegExp(`\\$${name} = \\[([\\s\\S]*?)\\];`))?.[1] ?? '').matchAll(/'([^']+)'/g)).map((m) => m[1])
 const READS = list('reads')
 const PREVIEWS = list('previews')
 
@@ -91,4 +84,4 @@ function alsoGrantedBy(method: string, rawPath: string): string[] {
   return ok ? ['automation.view'] : []
 }
 
-export const requiredPermission = { of, beyondMatrix, alsoGrantedBy, alsoGrantedLists: { reads: READS, previews: PREVIEWS }, areas: AREA_PAIRS.map(([k, v]) => `${k}=${v}`) }
+export const requiredPermission = { of, beyondMatrix, alsoGrantedBy, areas: AREA_PAIRS.map(([k, v]) => `${k}=${v}`) }

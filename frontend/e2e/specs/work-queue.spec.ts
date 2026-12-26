@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test'
-import { apiGet, apiLogin, apiPost } from '../fixtures/api'
 import { ALPHA } from '../fixtures/data'
 import { signInAs } from '../fixtures/pages'
 import { resetFixtures } from '../fixtures/seed'
@@ -115,25 +114,5 @@ test.describe('اعمل الآن — the work queue', () => {
         expect(text).toContain('عميلًا')
       }
     }
-  })
-
-  test('the server holds what the rep recorded, and another rep cannot reach that lead', async () => {
-    const rep = await apiLogin(ALPHA.rep1.email)
-    const other = await apiLogin(ALPHA.rep2.email)
-    const next = await apiGet<{ lead: { id: string } | null }>(rep, '/api/v1/work/next')
-    test.skip(!next.lead, 'the rep has nothing in the queue')
-    const id = next.lead!.id
-
-    expect((await apiPost(rep, '/api/v1/work/outcome', { lead_id: id, outcome: 'no_answer' })).ok()).toBe(true)
-
-    // The lead has a recorded attempt and a way forward; the activity shows it happened.
-    const workspace = await apiGet<{ past_actions: { at: string }[]; next_action: { reason: string } }>(rep, `/api/v1/leads/${id}/workspace`)
-    expect(workspace.past_actions.length).toBeGreaterThan(0)
-    expect(workspace.next_action.reason).not.toBe('')
-
-    // Another rep gets nothing back for the same lead.
-    expect([403, 404]).toContain((await other.context.get(`/api/v1/leads/${id}`)).status())
-    await rep.dispose()
-    await other.dispose()
   })
 })

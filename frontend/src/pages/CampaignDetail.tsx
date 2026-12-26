@@ -63,7 +63,6 @@ export function CampaignDetailPage() {
     ['won', formatNumber(c.won, i18n.language)],
     ['cpl', money(c.cpl)],
     ['cpql', money(c.cpql)],
-    ['cpo', money(c.cost_per_opportunity ?? null)],
     ['cpa', money(c.cpa)],
     ['revenuePerLead', money(c.revenue_per_lead)],
   ]

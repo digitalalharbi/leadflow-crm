@@ -39,7 +39,7 @@ class FileDelivery
      *
      * @throws RuntimeException with the reason, after the share has been made
      */
-    public function deliver(Lead $lead, string $channel, ?ProjectFile $file = null, ?string $kind = null, ?User $by = null, string $via = 'manual', ?string $idempotencyKey = null): array
+    public function deliver(Lead $lead, string $channel, ?ProjectFile $file = null, ?string $kind = null, ?User $by = null, string $via = 'manual'): array
     {
         $reasons = [];
 
@@ -61,13 +61,12 @@ class FileDelivery
              * brochure. The link rides in the caption so the one signal that
              * matters — they tapped it — arrives only when a person did.
              */
-            'whatsapp' => $this->whatsapp->sendFile($lead, $file, $share->url(), $by, $idempotencyKey),
+            'whatsapp' => $this->whatsapp->sendFile($lead, $file, $share->url(), $by),
             'email' => $this->email->send(
                 $lead,
                 $file->name,
                 $this->emailBody($lead, $file, $share),
                 $by,
-                idempotencyKey: $idempotencyKey,
             ),
             default => throw new RuntimeException('Unknown channel.'),
         };

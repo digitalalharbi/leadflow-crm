@@ -18,8 +18,7 @@ class OnePeriodHomeAndTrackingTest extends TestCase
     {
         $this->asTenant($tenant['tenant'], function () use ($platform, $daysAgo) {
             $lead = Lead::create(['full_name' => 'عميل', 'phone_normalized' => '+9665003'.self::uniqueDigits(5), 'status' => 'new', 'platform' => $platform]);
-            // Noon of that day, never later than now: the windows end now, and a lead cannot arrive in the future.
-            $lead->forceFill(['created_at' => now()->subDays($daysAgo)->setTime(12, 0)->min(now())])->saveQuietly();
+            $lead->forceFill(['created_at' => now()->subDays($daysAgo)->setTime(12, 0)])->saveQuietly();
         });
     }
 

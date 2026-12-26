@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Info } from 'lucide-react'
+import { Info, Sparkles } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { DecisionCard } from '@/components/ui'
 import { fileProposal, useLostRisk, useTodayPriorities, type RiskFinding } from '@/features/briefings'
 import { can, useAuth } from '@/stores/auth'
@@ -39,8 +40,21 @@ export function BriefingsPanel() {
       <section className="space-y-2" data-testid="briefing-risk">
         <h2 className="flex items-center gap-2 text-[1rem] font-bold">
           {t('briefings.risk')}
-          <span className="inline-flex" title={t('briefings.rulesNote')} aria-label={t('briefings.rulesNote')} role="img" data-testid="briefing-rules-note"><Info className="size-4 text-[var(--color-ink-subtle)]" aria-hidden /></span>
+          <span className="inline-flex" title={t(risk.data?.uses_ai ? 'briefings.modelNote' : 'briefings.rulesNote')} aria-label={t(risk.data?.uses_ai ? 'briefings.modelNote' : 'briefings.rulesNote')} role="img" data-testid="briefing-rules-note"><Info className="size-4 text-[var(--color-ink-subtle)]" aria-hidden /></span>
         </h2>
+        {risk.data?.ai?.state === 'used' && (
+          <div className="rounded-[var(--radius-card)] bg-[var(--brand-soft)] p-3 text-[0.9375rem]" data-testid="briefing-ai">
+            <p className="flex flex-wrap items-center gap-2">
+              <Sparkles className="size-4 text-[var(--brand)]" aria-hidden />
+              <span className="min-w-0 flex-1">{risk.data.ai.explanation}</span>
+              <span className="rounded-full bg-[var(--color-surface)] px-2.5 py-0.5 text-[0.8125rem] font-semibold" data-testid="briefing-confidence">{t(`briefings.confidence.${risk.data.ai.confidence ?? 'low'}`)}</span>
+            </p>
+            <p className="mt-1.5 flex flex-wrap gap-1.5 text-[0.8125rem] text-[var(--color-ink-muted)]" data-testid="briefing-sources">
+              <span>{t('briefings.sources')}</span>
+              {risk.data.ai.sources?.map((s) => <Link key={s.rule} to={s.list} className="font-semibold text-[var(--brand)] hover:underline">{t(`briefings.metric.${s.rule}`)} ({s.count})</Link>)}
+            </p>
+          </div>
+        )}
         {risk.data && risk.data.findings.length === 0 && <p className="text-[0.9375rem] text-[var(--color-ink-muted)]" data-testid="briefing-risk-clear">{t('briefings.riskClear')}</p>}
         <div className="grid gap-2 lg:grid-cols-2">
           {risk.data?.findings.map((f, i) => (

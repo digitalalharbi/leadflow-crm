@@ -3,6 +3,7 @@ import { Card, CardBody } from '@/components/ui'
 import { ConversationCard } from '@/components/lead/ConversationCard'
 import { FollowUpPlanCard } from '@/components/lead/FollowUpPlanCard'
 import { HandoffBriefCard } from '@/components/lead/HandoffBriefCard'
+import { PersonReservations } from '@/components/lead/PersonReservations'
 import { InterestCard } from '@/components/lead/InterestCard'
 import { FormAnswers } from '@/components/leads/FormAnswers'
 import { IntelligenceStrip } from '@/components/lead/IntelligenceStrip'
@@ -28,6 +29,7 @@ export default function LeadSecondary({ data, onContact }: { data: LeadDetailRes
       <LeadBrief lead={lead} appointments={data.appointments} revenueHidden={revenueHidden} />
       {data.handoff && <HandoffBriefCard brief={data.handoff} compact />}
       <IntelligenceStrip intelligence={data.intelligence} />
+      <PersonReservations leadId={lead.id} />
       <ConversationCard leadId={lead.id} conversation={data.conversation} />
       <InterestCard lead={lead} />
       <FormAnswers lead={lead} />

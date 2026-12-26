@@ -1,16 +1,18 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Mail, MessageCircle, Plus } from 'lucide-react'
+import { Check, Mail, MessageCircle, Plus, SlidersHorizontal } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { can, useAuth } from '@/stores/auth'
-import { Button, CompactList, CompactRow, DetailSheet, ErrorState, Skeleton } from '@/components/ui'
+import { Button, CompactList, CompactRow, DetailSheet, Skeleton } from '@/components/ui'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
 import { fetchLibrary, fillParts, installFromLibrary, SAMPLE, STAGES, variablesIn, type LibraryEntry, type Stage, type VariableValues } from '@/features/messaging'
 import { ChoiceChips } from './ChoiceChips'
 import { FilledText } from './FilledText'
 import { PhoneFrame } from './PhoneFrame'
+import { LoadFailedStrip } from './LoadFailedStrip'
 import { VariableBar } from './VariableBar'
+import { cn } from '@/lib/cn'
 
 /**
  * Ready-made messages for each moment of the journey. Each card shows the message as the customer reads it — a phone
@@ -27,6 +29,8 @@ export function TemplateLibrary({ only }: { only?: 'whatsapp' | 'email' } = {}) 
   // What the previews are filled with: the sample values until somebody types, or picks a real customer.
   const [open, setOpen] = useState<string | null>(null)
   const [values, setValues] = useState<VariableValues>(SAMPLE)
+  // The fields that fill the previews are one tap away, not a standing block on a phone.
+  const [showVars, setShowVars] = useState(false)
 
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['message-templates', 'library'], queryFn: fetchLibrary })
 
@@ -40,7 +44,7 @@ export function TemplateLibrary({ only }: { only?: 'whatsapp' | 'email' } = {}) 
   })
 
   if (isLoading) return <Skeleton className="h-64" />
-  if (isError || !data) return <ErrorState onRetry={() => void refetch()} />
+  if (isError || !data) return <LoadFailedStrip testId="library-failed" onRetry={() => void refetch()} />
 
   const shown = data.entries.filter((e) => (stage === 'all' || e.stage === stage) && (channel === 'all' || e.channel === channel))
   const names = variablesIn(shown.flatMap((e) => [e.body, e.subject, e.design?.heading]))
@@ -52,12 +56,17 @@ export function TemplateLibrary({ only }: { only?: 'whatsapp' | 'email' } = {}) 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <ChoiceChips label={t('messaging.library.stage')} value={stage} onChange={setStage} testId="library-stage" options={[{ key: 'all', label: t('studio.all') }, ...STAGES.map((s) => ({ key: s, label: t(`messaging.stage.${s}`) }))]} />
         {!only && <ChoiceChips label={t('messaging.channel')} value={channel} onChange={setChannel} tone="soft" testId="library-channel" options={[{ key: 'all', label: t('studio.all') }, { key: 'whatsapp', label: t('messaging.whatsapp') }, { key: 'email', label: t('messaging.email') }]} />}
-        <Button size="sm" variant="outline" className="ms-auto" icon={<Plus className="size-4" />} disabled={!editable || missing.length === 0} title={editable ? undefined : t('studio.readOnly')} loading={install.isPending} onClick={() => install.mutate(missing)} data-testid="library-add-all">
+        {names.length > 0 && (
+          <button type="button" onClick={() => setShowVars((v) => !v)} aria-pressed={showVars} title={t('messaging.library.variables')} aria-label={t('messaging.library.variables')} data-testid="library-variables-toggle" className={cn('pressable ms-auto grid size-9 place-items-center rounded-full', showVars ? 'bg-[var(--brand-soft)] text-[var(--brand-text)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]')}>
+            <SlidersHorizontal className="size-4" aria-hidden />
+          </button>
+        )}
+        <Button size="sm" variant="outline" className={names.length > 0 ? undefined : 'ms-auto'} icon={<Plus className="size-4" />} disabled={!editable || missing.length === 0} title={editable ? undefined : t('studio.readOnly')} loading={install.isPending} onClick={() => install.mutate(missing)} data-testid="library-add-all">
           {t('messaging.library.addShown', { n: missing.length })}
         </Button>
       </div>
 
-      {names.length > 0 && <VariableBar names={names} values={values} onChange={setValues} onReset={() => setValues(SAMPLE)} />}
+      {names.length > 0 && showVars && <VariableBar names={names} values={values} onChange={setValues} onReset={() => setValues(SAMPLE)} />}
 
       <CompactList testId="library-grid" label={t('messaging.library.stage')}>
         {shown.map((entry) => (

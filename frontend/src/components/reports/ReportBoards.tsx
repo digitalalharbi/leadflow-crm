@@ -25,12 +25,12 @@ export function ReportBoards({ sections, filters, hasData, children, testId }: {
   if (query.isError) return <ErrorState message={t('common.loadFailed')} onRetry={() => void query.refetch()} />
   if (!query.data) return <Skeleton className="h-64 w-full" />
 
-  return <Body data={query.data} hasData={hasData} testId={testId}>{children}</Body>
+  return <Body data={query.data} projectId={filters.project_id} hasData={hasData} testId={testId}>{children}</Body>
 }
 
-function Body({ data, hasData, children, testId }: { data: SharedReportData; hasData: (data: SharedReportData) => boolean; children: (ctx: Ctx) => ReactNode; testId: string }) {
+function Body({ data, projectId, hasData, children, testId }: { data: SharedReportData; projectId?: string; hasData: (data: SharedReportData) => boolean; children: (ctx: Ctx) => ReactNode; testId: string }) {
   const { t } = useTranslation()
-  const ctx = useReportCtx(data)
+  const ctx = useReportCtx(data, projectId)
 
   if (!hasData(data)) return <EmptyState icon={<BarChart3 className="size-6" />} title={t('campaignQuality.empty')} />
 

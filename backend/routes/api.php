@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\AccountAccessController;
 use App\Http\Controllers\Api\V1\AccountSecurityController;
 use App\Http\Controllers\Api\V1\ActionProposalController;
 use App\Http\Controllers\Api\V1\AdConnectionController;
+use App\Http\Controllers\Api\V1\AdHierarchyController;
 use App\Http\Controllers\Api\V1\AdOAuthController;
 use App\Http\Controllers\Api\V1\AgentController;
 use App\Http\Controllers\Api\V1\AgentMemoryController;
@@ -75,6 +76,7 @@ use App\Http\Controllers\Api\V1\LeadController;
 use App\Http\Controllers\Api\V1\LeadEmailController;
 use App\Http\Controllers\Api\V1\LeadMessageController;
 use App\Http\Controllers\Api\V1\LeadPrivacyController;
+use App\Http\Controllers\Api\V1\LeadSourceAnswersController;
 use App\Http\Controllers\Api\V1\LeadWorkspaceController;
 use App\Http\Controllers\Api\V1\LinkedInLeadNotificationController;
 use App\Http\Controllers\Api\V1\MailboxController;
@@ -116,6 +118,7 @@ use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\ReportLayoutController;
 use App\Http\Controllers\Api\V1\ReportScheduleController;
 use App\Http\Controllers\Api\V1\ReportShareController;
+use App\Http\Controllers\Api\V1\ReportShareWhatsappController;
 use App\Http\Controllers\Api\V1\RepPerformanceController;
 use App\Http\Controllers\Api\V1\ReservationController;
 use App\Http\Controllers\Api\V1\SalesCapacityController;
@@ -399,6 +402,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/dashboard/home', [InsightController::class, 'home']);
             Route::get('/insights', [InsightController::class, 'index']);
             Route::get('/kpis', [InsightController::class, 'kpis']);
+            Route::get('/analytics/breakdown', [InsightController::class, 'breakdown']);
             Route::get('/insights/recommendations', [InsightController::class, 'recommendations']);
             Route::get('/audit', AuditTrailController::class);
             Route::post('/anomalies/{uuid}/dismiss', [InsightController::class, 'dismiss'])->whereUuid('uuid');
@@ -423,6 +427,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/projects/{uuid}/questions/real-estate', [ProjectQuestionController::class, 'seedRealEstate']);
             Route::patch('/project-questions/{uuid}', [ProjectQuestionController::class, 'update']);
             Route::delete('/project-questions/{uuid}', [ProjectQuestionController::class, 'destroy']);
+            Route::get('/leads/{uuid}/source-answers', [LeadSourceAnswersController::class, 'show']);
             Route::get('/leads/{uuid}/answers', [LeadAnswerController::class, 'show']);
             Route::put('/leads/{uuid}/answers', [LeadAnswerController::class, 'update']);
             Route::get('/companies', [CompanyController::class, 'index']);
@@ -650,6 +655,7 @@ Route::prefix('v1')->group(function () {
                 ->parameters(['projects' => 'uuid']);
 
             // Tracking links, and who gets the credit for the leads they bring.
+            Route::get('/tracking/entry', [TrackingLinkController::class, 'entry']);
             Route::get('/tracking/centre', [TrackingLinkController::class, 'centre']);
             Route::get('/tracking/links', [TrackingLinkController::class, 'index']);
             Route::post('/tracking/links', [TrackingLinkController::class, 'store']);
@@ -702,6 +708,8 @@ Route::prefix('v1')->group(function () {
             Route::get('/tracking/forms/journey', [LandingFormController::class, 'journeyAll']);
             Route::get('/tracking/forms/{uuid}/journey', [LandingFormController::class, 'journey'])->whereUuid('uuid');
             Route::get('/tracking/forms/{uuid}/analytics', [LandingFormController::class, 'analytics'])->whereUuid('uuid');
+            Route::get('/tracking/forms/compare', [LandingFormController::class, 'compare']);
+            Route::get('/tracking/forms/{uuid}/answers', [LandingFormController::class, 'answers'])->whereUuid('uuid');
             Route::get('/tracking/forms/{uuid}/submissions', [LandingFormController::class, 'submissions'])->whereUuid('uuid');
             Route::get('/tracking/domains', [LandingDomainController::class, 'index']);
             Route::post('/tracking/domains', [LandingDomainController::class, 'store']);
@@ -809,6 +817,8 @@ Route::prefix('v1')->group(function () {
             Route::get('/report-shares/{uuid}/export', [ReportShareController::class, 'export']);
             Route::get('/report-shares/{uuid}/analytics', [ReportShareController::class, 'analytics']);
             Route::post('/report-shares/{uuid}/email', [ReportShareController::class, 'email']);
+            Route::get('/report-shares/{uuid}/whatsapp', [ReportShareWhatsappController::class, 'index']);
+            Route::post('/report-shares/{uuid}/whatsapp', [ReportShareWhatsappController::class, 'propose']);
             Route::get('/report-shares/{uuid}/schedules', [ReportScheduleController::class, 'index']);
             Route::post('/report-shares/{uuid}/schedules', [ReportScheduleController::class, 'store']);
             Route::patch('/report-schedules/{uuid}', [ReportScheduleController::class, 'update']);
@@ -876,6 +886,8 @@ Route::prefix('v1')->group(function () {
             Route::get('/agents/ai', [AgentController::class, 'ai']);
             Route::delete('/agents/ai', [AgentController::class, 'forgetKey']);
             Route::get('/creatives', [CreativeController::class, 'index']);
+            Route::get('/ad-hierarchy', [AdHierarchyController::class, 'index']);
+            Route::get('/leads/{uuid}/ad-chain', [AdHierarchyController::class, 'chain'])->whereUuid('uuid');
             Route::get('/creatives/{uuid}/drafts', [CreativeController::class, 'drafts'])->whereUuid('uuid');
             Route::post('/creatives/{uuid}/drafts', [CreativeController::class, 'store'])->whereUuid('uuid');
             Route::post('/creatives/{uuid}/generate', [CreativeController::class, 'generate'])->whereUuid('uuid')->middleware('throttle:20,1');

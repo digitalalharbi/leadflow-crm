@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Domain\Leads\OutcomeRecorder;
 use App\Models\Lead;
+use App\Models\LostReason;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -47,7 +48,14 @@ class OutcomeRecordsContactTest extends TestCase
     {
         $this->asTenant(
             $this->t['tenant'],
-            fn () => app(OutcomeRecorder::class)->record($lead, $outcome, $this->t['admin']),
+            function () use ($lead, $outcome) {
+                // A loss always says why (the work screen and the API send it too), so the outcomes that lose carry a real reason.
+                $details = in_array($outcome, ['lost', 'not_interested'], true)
+                    ? ['lost_reason_id' => (LostReason::query()->first() ?? LostReason::create(['key' => 'price', 'label' => 'السعر', 'sort_order' => 1, 'is_active' => true]))->uuid]
+                    : [];
+
+                return app(OutcomeRecorder::class)->record($lead, $outcome, $this->t['admin'], details: $details);
+            },
         );
     }
 

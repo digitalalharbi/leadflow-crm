@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Ban, Clock, ShieldCheck, Copy, Download, Hourglass, ListChecks, ShieldX, Skull, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { Ban, CircleAlert, Clock, KeyRound, ShieldCheck, Copy, Download, Hourglass, ListChecks, ShieldX, Skull, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CapabilityChips } from '@/components/integrations/CapabilityChips'
@@ -95,6 +95,12 @@ export function ChannelFacts({ channel }: { channel: HubChannel }) {
         {c && c.platform_count === null && <Pill icon={Ban} label={`${t('ifacts.platformCount')}: ${t('ifacts.awaiting')}`} value="—" testId="facts-platform-count" />}
         {channel.backing_off_until && <Pill icon={Hourglass} label={t('ifacts.backoff')} value={formatRelative(channel.backing_off_until, i18n.language)} tone="warn" testId="facts-backoff" />}
       </div>
+      {(channel.error || (summary?.owner_needs ?? []).length > 0) && (
+        <div className="flex flex-wrap gap-1.5" data-testid="facts-trouble">
+          {channel.error && <Pill icon={CircleAlert} label={t('ifacts.lastError')} value={channel.error} tone="bad" testId="facts-error" />}
+          {(summary?.owner_needs ?? []).map((name) => <Pill key={name} icon={KeyRound} label={`${t('ifacts.ownerNeeds')}: ${name}`} value={name} tone="warn" testId={`facts-need-${name}`} />)}
+        </div>
+      )}
       {fields.length > 0 && (
         <div className="flex flex-wrap gap-1" data-testid="facts-fields">
           {fields.map((q) => (

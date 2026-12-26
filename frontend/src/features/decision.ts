@@ -25,6 +25,8 @@ export interface DecisionCohort {
   spend?: number | null
   revenue?: number
   mixed_currency?: boolean
+  /** The same figures a period earlier: present only when the report compares; null when that period had no accepted leads. */
+  previous?: { metrics: Partial<Record<DecisionMetricKey, DecisionFigure>>; counts: Partial<DecisionCounts> } | null
 }
 
 export interface DecisionMeta { from: string; to: string; timezone: string; currency: string; cohort: 'accepted'; model: string }

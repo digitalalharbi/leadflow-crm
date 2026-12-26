@@ -115,6 +115,9 @@ export function LeadsPage() {
       source_kind: ['received', 'duplicates'].includes(searchParams.get('source_kind') ?? '') ? (searchParams.get('source_kind') as 'received' | 'duplicates') : undefined,
       source_days: Number(searchParams.get('source_days')) > 0 ? Number(searchParams.get('source_days')) : undefined,
       // The list behind a campaign's or an ad's number: the marketing screens count by the lead's link to the synced row.
+      campaign_id: searchParams.get('campaign_id') ?? undefined,
+      adset_id: searchParams.get('adset_id') ?? undefined,
+      ad_id: searchParams.get('ad_id') ?? undefined,
       campaign_ref: multi('campaign_ref'),
       ad_ref: multi('ad_ref'),
       touched: ['0', '1'].includes(searchParams.get('touched') ?? '') ? (searchParams.get('touched') as '0' | '1') : undefined,
@@ -166,6 +169,7 @@ export function LeadsPage() {
     Boolean(filters.unassigned) ||
     Boolean(filters.tracking_link?.length) ||
     Boolean(filters.source_channel) ||
+    Boolean(filters.campaign_id || filters.adset_id || filters.ad_id) ||
     Boolean(filters.campaign_ref?.length) ||
     Boolean(filters.ad_ref?.length) ||
     Boolean(filters.touched) ||

@@ -112,7 +112,7 @@ export function FunnelSection({ ctx }: { ctx: Ctx }) {
   return (
     <Card data-testid="shared-funnel"><CardBody>
       <h2 className="t-card-title mb-3 flex items-center gap-1.5">{t('revenue.funnel')}<FunnelDefinitions steps={data.funnel ?? []} /></h2>
-      <FunnelBoard stages={(data.funnel ?? []).map((s) => ({ key: s.key, href: s.href, label: t(`revenue.step.${s.key}`, { defaultValue: t(`status.${s.key}`) }), count: s.count, cost: s.cost != null ? money(s.cost) : null }))} />
+      <FunnelBoard stages={(data.funnel ?? []).map((s) => ({ key: s.key, href: s.href, label: t(`revenue.step.${s.key}`, { defaultValue: t(`status.${s.key}`) }), count: s.count, cost: s.cost != null ? money(s.cost) : null, ...('previous' in s ? { previous: s.previous } : {}) }))} />
     </CardBody></Card>
   )
 }
@@ -276,8 +276,13 @@ function metricsFor(ctx: Ctx, rows: Record<string, unknown>[], keys: string[], l
     format: (v: number) => (key === 'roas' ? `${v}x` : ['spend', 'cpl', 'cac', 'revenue'].includes(key) ? money(v) : key === 'response_minutes' ? `${num(v)}` : num(v)),
     // Averages, costs and returns are not parts of a whole: they never feed the ring.
     additive: !['response_minutes', 'score', 'roas', 'cpl', 'cac'].includes(key),
+    // A cost or a wait that fell is the good direction.
+    lowerIsBetter: ['cpl', 'cac', 'response_minutes'].includes(key),
   }))
 }
+
+/** A row's counts a period earlier, present only when the server sent them (the report compares). */
+const earlier = (row: object): { previous?: Record<string, number | null> } => ('previous' in row ? { previous: (row as { previous: Record<string, number | null> }).previous } : {})
 
 export function PlatformsSection({ ctx }: { ctx: Ctx }) {
   const { t } = useTranslation()
@@ -286,7 +291,7 @@ export function PlatformsSection({ ctx }: { ctx: Ctx }) {
   if (rows.every((p) => p.leads === 0)) return null
 
   const metrics = metricsFor(ctx, rows as unknown as Record<string, unknown>[], ['leads', 'qualified', 'interested', 'visits', 'reservations', 'won', 'spend', 'revenue'], (k) => t(`revenue.kpi.${k}`))
-  const ranked: RankedRow[] = rows.map((p) => ({ key: p.key, label: t(`platforms.${p.key}`, { defaultValue: p.key }), color: platformColor(p.key), values: p as unknown as Record<string, number | null> }))
+  const ranked: RankedRow[] = rows.map((p) => ({ key: p.key, label: t(`platforms.${p.key}`, { defaultValue: p.key }), color: platformColor(p.key), values: p as unknown as Record<string, number | null>, ...earlier(p) }))
 
   return (
     <Card data-testid="shared-platforms"><CardBody>
@@ -306,7 +311,7 @@ export function CampaignsSection({ ctx }: { ctx: Ctx }) {
   if (rows.length === 0) return null
 
   const metrics = metricsFor(ctx, rows as unknown as Record<string, unknown>[], CAMPAIGN_METRICS, (k) => (k === 'qualified' ? t('reportView.col.qualified') : t(`revenue.kpi.${k}`)))
-  const ranked: RankedRow[] = rows.map((c, i) => ({ key: `${c.name}-${i}`, label: c.name, color: platformColor(c.platform), values: c as unknown as Record<string, number | null> }))
+  const ranked: RankedRow[] = rows.map((c, i) => ({ key: `${c.name}-${i}`, label: c.name, color: platformColor(c.platform), values: c as unknown as Record<string, number | null>, ...earlier(c) }))
 
   return (
     <Card data-testid="shared-campaigns"><CardBody>
@@ -352,7 +357,7 @@ export function TeamSection({ ctx }: { ctx: Ctx }) {
   if (rows.length === 0) return null
 
   const metrics = metricsFor(ctx, rows as unknown as Record<string, unknown>[], ['won', 'leads', 'contacted', 'qualified', 'interested', 'visits', 'reservations', 'response_minutes', 'score'], (k) => t(`reportView.col.${k === 'response_minutes' ? 'response' : k}`, { defaultValue: t(`revenue.kpi.${k}`) }))
-  const ranked: RankedRow[] = rows.map((m, i) => ({ key: `${m.name}-${i}`, label: m.name, color: SERIES[i] ?? OTHER, values: m as unknown as Record<string, number | null> }))
+  const ranked: RankedRow[] = rows.map((m, i) => ({ key: `${m.name}-${i}`, label: m.name, color: SERIES[i] ?? OTHER, values: m as unknown as Record<string, number | null>, ...earlier(m) }))
 
   return (
     <Card data-testid="shared-team"><CardBody>
@@ -367,7 +372,7 @@ export function SourcesSection({ ctx }: { ctx: Ctx }) {
   const { t } = useTranslation()
   const rows = ctx.data.sources ?? []
   const metrics = metricsFor(ctx, rows as unknown as Record<string, unknown>[], ['leads', 'contacted', 'qualified', 'won', 'response_minutes', 'score'], (k) => t(`reportView.col.${k === 'response_minutes' ? 'response' : k}`))
-  const ranked: RankedRow[] = rows.map((r) => ({ key: r.platform, label: t(`platforms.${r.platform}`, { defaultValue: r.platform }), color: platformColor(r.platform), values: r as unknown as Record<string, number | null> }))
+  const ranked: RankedRow[] = rows.map((r) => ({ key: r.platform, label: t(`platforms.${r.platform}`, { defaultValue: r.platform }), color: platformColor(r.platform), values: r as unknown as Record<string, number | null>, ...earlier(r) }))
 
   return (
     <Card data-testid="shared-sources"><CardBody>

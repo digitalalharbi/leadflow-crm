@@ -6,6 +6,7 @@ import { Card, CompactList, CompactRow } from '@/components/ui'
 import { fetchRecommendedActions, proposeRecommendedAction } from '@/features/recommendedActions'
 import { fetchCapacity, type CapacityRow } from '@/features/workspace360'
 import { formatNumber } from '@/lib/formatNumber'
+import { isExternal } from '@/lib/permissions'
 import { can, useAuth } from '@/stores/auth'
 
 /**
@@ -17,7 +18,8 @@ const STALLED_REF = 'capacity:stalled'
 export function CapacityBoard() {
   const { t } = useTranslation()
   const user = useAuth((s) => s.user)
-  const allowed = can.seeAllLeads(user)
+  // The server refuses a partner window (client, broker) and anyone who sees only their own leads: never asked, never drawn.
+  const allowed = can.seeAllLeads(user) && !isExternal(user)
   // Recommended actions are an analytics screen on the server: nobody without it is asked for them or offered a proposal.
   const mayRecommend = allowed && can.has(user, 'analytics.view')
   const { data } = useQuery({ queryKey: ['sales-capacity'], queryFn: fetchCapacity, enabled: allowed })

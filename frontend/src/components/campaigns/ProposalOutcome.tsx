@@ -23,11 +23,11 @@ export function ProposalOutcome({ outcome }: { outcome: ProposalOutcomeData | nu
   if (!outcome) return null
 
   const cell = (label: string, r: Reading, h: { leads: string | null; qualified: string | null }, key: string) => (
-    <div className="flex min-w-0 flex-1 basis-0 flex-col gap-0.5 rounded-lg bg-black/5 px-2 py-1 dark:bg-white/10" data-testid={`proposal-outcome-${key}`}>
+    <div className="flex min-w-0 flex-1 basis-[7.5rem] flex-col gap-0.5 rounded-lg bg-black/5 px-2 py-1 dark:bg-white/10" data-testid={`proposal-outcome-${key}`}>
       <span className="truncate text-[11px] opacity-60">{label}</span>
       <span className="flex flex-wrap items-baseline gap-x-2 text-xs">
-        <span className="whitespace-nowrap"><Count value={r?.leads ?? null} href={h.leads} testId={`proposal-outcome-${key}-leads`} /> <span className="opacity-60">{t('proposalOutcome.leads')}</span></span>
-        <span className="whitespace-nowrap"><Count value={r?.qualified ?? null} href={h.qualified} testId={`proposal-outcome-${key}-qualified`} /> <span className="opacity-60">{t('proposalOutcome.qualified')}</span></span>
+        <span className="min-w-0"><Count value={r?.leads ?? null} href={h.leads} testId={`proposal-outcome-${key}-leads`} /> <span className="opacity-60">{t('proposalOutcome.leads')}</span></span>
+        <span className="min-w-0"><Count value={r?.qualified ?? null} href={h.qualified} testId={`proposal-outcome-${key}-qualified`} /> <span className="opacity-60">{t('proposalOutcome.qualified')}</span></span>
       </span>
     </div>
   )

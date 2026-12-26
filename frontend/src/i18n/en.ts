@@ -598,6 +598,10 @@ export default {
       send_whatsapp: 'Send WhatsApp',
       send_email: 'Send email',
       send_brochure: 'Send brochure',
+      prepare_visit: 'Prepare the visit',
+      offer_reservation: 'Offer a reservation',
+      confirm_reservation: 'Confirm the reservation',
+      close_sale: 'Close the sale',
       nurture: 'Nurture',
       close_lost: 'Close as lost',
       schedule_follow_up: 'Schedule a follow-up',
@@ -2584,6 +2588,7 @@ export default {
     action: {
       call_now: 'Call now', reply_now: 'Reply now', follow_up: 'Follow up', assign: 'Assign', book_meeting: 'Book a meeting',
       send_whatsapp: 'Send WhatsApp', send_email: 'Send email', send_brochure: 'Send the brochure', close_lost: 'Close as lost',
+      prepare_visit: 'Prepare the visit', offer_reservation: 'Offer a reservation', confirm_reservation: 'Confirm the reservation', close_sale: 'Close the sale',
       nurture: 'Nurture message', review_fit: 'Review fit', wait: 'Wait',
     },
   },

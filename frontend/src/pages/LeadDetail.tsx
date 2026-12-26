@@ -303,6 +303,11 @@ export function LeadDetailPage() {
       case 'assign':
         document.querySelector<HTMLElement>('[data-testid="action-assign"]')?.click()
         break
+      case 'offer_reservation':
+      case 'confirm_reservation':
+      case 'close_sale':
+        document.querySelector<HTMLElement>('[data-testid="deal-panel"], [data-testid="person-reservations"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        break
     }
   }
 

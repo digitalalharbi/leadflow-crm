@@ -40,6 +40,9 @@ test.describe('Platform owner journey', () => {
     await page.getByTestId('new-password').fill(PASSWORD)
     await page.getByTestId('confirm-password').fill(PASSWORD)
     await page.getByTestId('set-password-submit').click()
+    // The password exists only once the form has left its page; a title already on screen proves nothing (the next
+    // login raced the save and answered 422 on a first run). Same wait as tenant-onboarding.spec.ts.
+    await expect(page).not.toHaveURL(/set-password/)
     await expect(page.getByTestId('page-title')).toBeVisible()
 
     // First-run follows the activity: no units step, and the property fields are hidden from the client.

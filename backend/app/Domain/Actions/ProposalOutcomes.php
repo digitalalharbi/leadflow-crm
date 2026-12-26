@@ -62,7 +62,7 @@ final class ProposalOutcomes
     /** @return array{state:string,window_days:int,before:array{leads:int,qualified:int},after:?array{leads:int,qualified:int},leads_change:?int,qualified_change:?int,links:array<string,?string>}|null */
     public static function present(ActionProposal $p): ?array
     {
-        $o = ProposalOutcome::query()->where('action_proposal_id', $p->id)->first();
+        $o = $p->loadMissing('outcome')->outcome;
 
         if ($o === null) {
             return null;

@@ -119,4 +119,32 @@ class ProposalOutcomeTest extends TestCase
         $this->assertNull($this->outcome($t, $id));
         $this->assertSame(0, $this->asTenant($t['tenant'], fn () => ProposalOutcome::query()->count()));
     }
+
+    public function test_a_workspace_with_nothing_carried_out_costs_one_query_to_measure_and_the_list_costs_no_more_per_proposal(): void
+    {
+        [$t, $c] = $this->world('Out A');
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->assertSame(0, $this->asTenant($t['tenant'], fn () => app(ProposalOutcomes::class)->measureDue()));
+        $this->assertCount(1, DB::getQueryLog(), 'nothing carried out: one look, no reads');
+
+        $count = function () use ($t): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->actingAs($t['admin'])->getJson('/api/v1/action-proposals')->assertOk();
+
+            return count(DB::getQueryLog());
+        };
+
+        $this->execute($t, $c);
+        $one = $count();
+
+        foreach (range(1, 4) as $i) {
+            $other = $this->asTenant($t['tenant'], fn () => Campaign::create(['platform' => 'meta', 'external_id' => 'q'.$i.self::uniqueDigits(4), 'name' => 'ح'.$i, 'origin' => 'sync', 'status' => 'active', 'daily_budget_minor' => 10000, 'ad_account_id' => $c->ad_account_id]));
+            $this->execute($t, $other);
+        }
+
+        $this->assertSame($one, $count(), 'five carried-out proposals cost the same queries as one');
+    }
 }

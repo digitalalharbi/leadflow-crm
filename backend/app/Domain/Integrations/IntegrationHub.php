@@ -127,11 +127,7 @@ class IntegrationHub
      */
     public function channels(): array
     {
-        // What the last real sends say, read once per channel here and only for the board: the plain health report does not pay for it.
-        $send = ['whatsapp' => app(ChannelHealth::class)->read('whatsapp'), 'email' => app(ChannelHealth::class)->read('email')];
-
-        // A message that failed before the channel's last success is history to retry or dismiss, not a reason to call a working channel failing.
-        $failed = $this->failedByChannel(array_filter(array_map(fn (array $h) => $h['last_success_at'], $send)));
+        $failed = $this->failedByChannel();
         $integrations = Integration::query()->get()->keyBy(fn (Integration $i) => $this->value($i->provider));
         $rows = collect($this->health->all())->keyBy('key');
 
@@ -158,8 +154,9 @@ class IntegrationHub
 
             $integration = $integrations->get($key);
 
-            if (isset($send[$key])) {
-                $row['send'] = $send[$key];
+            // What the last real sends say, read here and only for the board: the plain health report does not pay for it.
+            if (in_array($key, ['whatsapp', 'email'], true)) {
+                $row['send'] = app(ChannelHealth::class)->read($key);
             }
 
             $card = $this->card($key, $row, $integration, (int) ($failed[$key] ?? 0), $sync->get($key));
@@ -397,17 +394,11 @@ class IntegrationHub
      *
      * @return array<string,int>
      */
-    private function failedByChannel(array $lastSuccess = []): array
+    private function failedByChannel(): array
     {
         $by = [];
 
         foreach ($this->failures() as $item) {
-            $since = $lastSuccess[$item['channel']] ?? null;
-
-            if ($since !== null && $item['at'] !== null && Carbon::parse($item['at'])->lte(Carbon::parse($since))) {
-                continue;
-            }
-
             $by[$item['channel']] = ($by[$item['channel']] ?? 0) + 1;
         }
 

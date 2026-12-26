@@ -36,6 +36,10 @@ export interface LeadFilters {
   campaign_name?: string
   /** The leads one tracking link claimed first (its public id), the list behind a link's number. */
   tracking_link?: string[]
+  /** The list behind a source's number: leads with a registration from this channel, new (received) or returning (duplicates), in the last N days. */
+  source_channel?: string
+  source_kind?: 'received' | 'duplicates'
+  source_days?: number
   /** The leads linked to one synced campaign or ad (their uuids): the list behind a campaign's or an ad's number on the marketing screens. */
   /** The platform's own ids, as a lead carries them: the list behind one step of its ad chain. */
   campaign_id?: string

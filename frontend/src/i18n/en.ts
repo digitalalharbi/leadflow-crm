@@ -2399,6 +2399,7 @@ export default {
     full: 'At most {{count}} tags', saved: 'Tags saved', filter: 'Tag', any: 'All tags',
   },
   leads: {
+    formAnswers: 'Form answers',
     classification: 'Classification',
     neverContacted: 'Not contacted yet',
     bulk: {

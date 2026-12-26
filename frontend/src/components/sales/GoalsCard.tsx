@@ -8,6 +8,7 @@ import { fetchAssignableUsers } from '@/features/leads'
 import { fetchSalesGoals, removeSalesGoal, setSalesGoal, type GoalMetric, type SalesGoal } from '@/features/workspace360'
 import { can, useAuth } from '@/stores/auth'
 import { formatNumber } from '@/lib/formatNumber'
+import { isExternal } from '@/lib/permissions'
 
 /**
  * This month's goals and how far each has got. The achieved figure is counted by the server from leads that were won
@@ -18,9 +19,11 @@ export function GoalsCard() {
   const user = useAuth((s) => s.user)
   const queryClient = useQueryClient()
   const manager = can.seeAllLeads(user)
+  // A partner window has no goals at all: the server refuses it, so it is never asked.
+  const external = isExternal(user)
   const period = new Date().toISOString().slice(0, 7)
-  const goals = useQuery({ queryKey: ['sales-goals', period], queryFn: fetchSalesGoals })
-  const people = useQuery({ queryKey: ['assignable-users'], queryFn: fetchAssignableUsers, enabled: manager })
+  const goals = useQuery({ queryKey: ['sales-goals', period], queryFn: fetchSalesGoals, enabled: !external })
+  const people = useQuery({ queryKey: ['assignable-users'], queryFn: fetchAssignableUsers, enabled: manager && !external })
   const [metric, setMetric] = useState<GoalMetric>('won')
   const [who, setWho] = useState('')
   const [target, setTarget] = useState('')
@@ -32,7 +35,7 @@ export function GoalsCard() {
   const remove = useMutation({ mutationFn: removeSalesGoal, onSuccess: refresh })
 
   const list = goals.data ?? []
-  if (!manager && list.length === 0) return null
+  if (external || (!manager && list.length === 0)) return null
   const valid = Number(target) >= 1 && Number.isInteger(Number(target))
 
   return (

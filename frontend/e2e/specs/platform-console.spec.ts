@@ -54,7 +54,7 @@ test.describe('Platform console', () => {
 
     await expect(row).toContainText(ALPHA.companyName)
     await expect(row).toContainText(ALPHA.slug)
-    // Subscription state, not just a plan name.
+    // Subscription state, not just a plan name: the compact row carries it in its one-line fact (clipped on screen, whole in the DOM).
     await expect(row).toContainText('تجريبي')
   })
 
@@ -72,7 +72,7 @@ test.describe('Platform console', () => {
   })
 
   test('opening a tenant shows who can sign in and what they are paying for', async ({ page }) => {
-    await page.getByTestId(`tenant-row-${ALPHA.slug}`).click()
+    await page.getByTestId(`tenant-row-${ALPHA.slug}`).getByRole('button').first().click()
 
     const panel = page.getByTestId('tenant-detail')
     await expect(panel).toBeVisible()
@@ -91,7 +91,7 @@ test.describe('Platform console', () => {
   })
 
   test('activating a plan from the catalogue is written through to the API', async ({ page }) => {
-    await page.getByTestId(`tenant-row-${ALPHA.slug}`).click()
+    await page.getByTestId(`tenant-row-${ALPHA.slug}`).getByRole('button').first().click()
 
     const panel = page.getByTestId('tenant-detail')
     await panel.getByTestId('activate-plan').getByRole('radio', { name: 'Growth' }).click()
@@ -114,7 +114,7 @@ test.describe('Platform console', () => {
   })
 
   test('suspension is separated from the form it would otherwise hide inside', async ({ page }) => {
-    await page.getByTestId(`tenant-row-${BETA.slug}`).click()
+    await page.getByTestId(`tenant-row-${BETA.slug}`).getByRole('button').first().click()
 
     const panel = page.getByTestId('tenant-detail')
     // It says what it does before it is pressed.

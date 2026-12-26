@@ -145,7 +145,8 @@ test.describe('Holding → company → project', () => {
     await authenticateAs(page, ALPHA.admin.email)
     await page.goto('/projects')
 
-    await expect(page.getByTestId('project-company-chip').first()).toBeVisible()
+    // The compact row names the company in its own line of facts.
+    await expect(page.getByTestId('project-card').filter({ hasText: 'شركة الواحة' }).first()).toBeVisible()
 
     await page.getByRole('button', { name: 'تعديل' }).first().click()
     await expect(page.getByTestId('project-company')).toBeVisible()

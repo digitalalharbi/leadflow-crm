@@ -39,6 +39,8 @@ export interface CampaignRow {
   cpl: number | null
   cpql: number | null
   cost_per_appointment: number | null
+  opportunities?: number
+  cost_per_opportunity?: number | null
   cost_per_interested: number | null
   cost_per_visit: number | null
   cost_per_reservation: number | null
@@ -49,6 +51,9 @@ export interface CampaignRow {
   qualified_rate: number | null
   won_rate: number | null
   cold_rate: number | null
+  /** Leads lost in the period and the reasons the reps gave, most common first (top three). */
+  lost?: number
+  lost_reasons?: { key: string; label: string | null; count: number }[]
 }
 
 export interface CampaignTotals {

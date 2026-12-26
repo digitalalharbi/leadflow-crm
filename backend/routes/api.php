@@ -75,6 +75,7 @@ use App\Http\Controllers\Api\V1\LeadController;
 use App\Http\Controllers\Api\V1\LeadEmailController;
 use App\Http\Controllers\Api\V1\LeadMessageController;
 use App\Http\Controllers\Api\V1\LeadPrivacyController;
+use App\Http\Controllers\Api\V1\LeadWorkspaceController;
 use App\Http\Controllers\Api\V1\LinkedInLeadNotificationController;
 use App\Http\Controllers\Api\V1\MailboxController;
 use App\Http\Controllers\Api\V1\MailboxOAuthController;
@@ -117,6 +118,7 @@ use App\Http\Controllers\Api\V1\ReportScheduleController;
 use App\Http\Controllers\Api\V1\ReportShareController;
 use App\Http\Controllers\Api\V1\RepPerformanceController;
 use App\Http\Controllers\Api\V1\ReservationController;
+use App\Http\Controllers\Api\V1\SalesGoalController;
 use App\Http\Controllers\Api\V1\SalesIntelligenceController;
 use App\Http\Controllers\Api\V1\SalesPerformanceController;
 use App\Http\Controllers\Api\V1\SavedViewController;
@@ -453,6 +455,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/leads', [LeadController::class, 'store']);
             Route::get('/leads/{uuid}', [LeadController::class, 'show']);
             Route::get('/leads/{uuid}/journey', [LeadController::class, 'journey']);
+            Route::get('/leads/{uuid}/workspace', [LeadWorkspaceController::class, 'show']);
             Route::get('/leads/{uuid}/attribution', [AttributionCoverageController::class, 'lead']);
             Route::get('/leads/{uuid}/follow-up-plan', [FollowUpPlanController::class, 'show']);
             Route::post('/leads/{uuid}/follow-up-plan/pause', [FollowUpPlanController::class, 'pause']);
@@ -534,8 +537,12 @@ Route::prefix('v1')->group(function () {
             Route::get('/pipeline', [PipelineController::class, 'index']);
             Route::get('/pipeline/overview', [PipelineController::class, 'overview']);
             Route::get('/pipeline/forecast', [PipelineController::class, 'forecast']);
+            Route::get('/pipeline/dwell', [PipelineController::class, 'dwell']);
             Route::get('/pipeline/win-loss', [PipelineController::class, 'winLoss']);
             Route::put('/pipeline/stage-probabilities', [PipelineController::class, 'setProbabilities']);
+            Route::get('/sales/goals', [SalesGoalController::class, 'index']);
+            Route::put('/sales/goals', [SalesGoalController::class, 'update']);
+            Route::delete('/sales/goals/{uuid}', [SalesGoalController::class, 'destroy'])->whereUuid('uuid');
             Route::put('/pipeline/leads/{uuid}/value', [PipelineController::class, 'setValue']);
 
             // Follow-ups
@@ -599,6 +606,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/automation/match-preview', [AutomationRuleController::class, 'matchPreview']);
             Route::get('/automation/match-counts', [AutomationRuleController::class, 'matchCounts']);
             Route::get('/automation/rules', [AutomationRuleController::class, 'index']);
+            Route::get('/automation/conflicts', [AutomationRuleController::class, 'conflicts']);
             Route::post('/automation/rules', [AutomationRuleController::class, 'store']);
             Route::patch('/automation/rules/{uuid}', [AutomationRuleController::class, 'update']);
             Route::delete('/automation/rules/{uuid}', [AutomationRuleController::class, 'destroy']);
@@ -817,6 +825,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/campaigns/platforms', [CampaignController::class, 'platforms']);
             Route::get('/campaigns/revenue', [CampaignController::class, 'revenue']);
             Route::get('/campaigns/operations', [CampaignController::class, 'operations']);
+            Route::get('/campaigns/advice', [CampaignController::class, 'advice']);
             Route::get('/ad-connections/{platform}', [AdConnectionController::class, 'show']);
             Route::put('/ad-connections/{platform}', [AdConnectionController::class, 'update']);
             Route::post('/ad-connections/{platform}/test', [AdConnectionController::class, 'test']);

@@ -23,7 +23,7 @@ class RoutePermission
     /** First path segment → area. */
     private const AREAS = [
         'dashboard' => 'dashboard', 'audit' => 'audit', 'insights' => 'analytics', 'anomalies' => 'analytics', 'recommended-actions' => 'analytics', 'anomaly-settings' => 'automation',
-        'leads' => 'leads', 'tasks' => 'leads', 'work' => 'leads', 'my-day' => 'leads', 'pipeline' => 'leads', 'follow-ups' => 'leads', 'qualification' => 'leads',
+        'leads' => 'leads', 'tasks' => 'leads', 'work' => 'leads', 'my-day' => 'leads', 'pipeline' => 'leads', 'sales' => 'leads', 'follow-ups' => 'leads', 'qualification' => 'leads',
         'imports' => 'leads', 'search' => 'leads', 'data-quality' => 'leads', 'message-templates' => 'leads', 'message-campaigns' => 'leads', 'messaging' => 'leads', 'inbox' => 'leads', 'communications' => 'leads', 'email-messages' => 'leads', 'saved-views' => 'leads',
         'appointments' => 'visits', 'reservations' => 'reservations', 'properties' => 'properties',
         'projects' => 'projects', 'project-questions' => 'projects', 'companies' => 'companies',
@@ -56,6 +56,14 @@ class RoutePermission
 
         $allowed = (($request->isMethod('GET') || $request->isMethod('HEAD')) && (in_array($path, $reads, true) || preg_match('#^message-campaigns/[0-9a-f-]{36}/report$#', $path) === 1))
             || ($request->isMethod('POST') && in_array($path, $previews, true));
+
+        // Campaigns are written and read by people who see every lead (MessageCampaignController::guard): an audience count
+        // and a delivery report span the whole company, so the screen's permission opens them only for such a person. For
+        // someone limited to their own leads this answers 403 here, the same as the controller would, instead of passing
+        // the gate and then failing inside it.
+        if (str_starts_with($path, 'message-campaigns') && ! ($request->user()?->seesAllLeads() ?? false)) {
+            return [];
+        }
 
         return $allowed ? ['automation.view'] : [];
     }

@@ -19,6 +19,7 @@ use App\Models\Lead;
 use App\Models\LeadMessage;
 use App\Models\LostReason;
 use App\Models\MessageTemplate;
+use App\Models\ReportShare;
 use App\Models\ScheduledAction;
 use App\Models\Task;
 use App\Models\User;
@@ -94,6 +95,7 @@ class ActionExecutor
                 'send_whatsapp' => $this->sendWhatsapp($lead, $action),
                 'send_email' => $this->sendEmail($lead, $action),
                 'share_file' => $this->shareFile($lead, $action),
+                'share_report' => $this->shareReport($lead, $action),
                 'stop_follow_ups' => $this->stopFollowUps($lead, $action),
                 'ask_qualification' => $this->askQualification($lead, $action),
                 'set_priority' => $this->setPriority($lead, $action),
@@ -129,7 +131,7 @@ class ActionExecutor
         $type = (string) ($action['type'] ?? '');
 
         $channel = match ($type) {
-            'send_whatsapp', 'ask_qualification', 'request_appointment', 'start_nurture' => 'whatsapp',
+            'send_whatsapp', 'share_report', 'ask_qualification', 'request_appointment', 'start_nurture' => 'whatsapp',
             'send_email' => 'email',
             'share_file' => ($action['send'] ?? true) ? (($action['channel'] ?? 'whatsapp') === 'email' ? 'email' : 'whatsapp') : null,
             default => null,
@@ -555,6 +557,38 @@ class ActionExecutor
         $words = $message->status === MessageStatus::Pending ? 'أُدرجت رسالة واتساب' : 'أُرسلت رسالة واتساب';
 
         return ['ok' => true, 'channel' => 'whatsapp', 'description' => "{$words} '{$template->name}'."];
+    }
+
+    /**
+     * A report link to the customer, on WhatsApp. Only ever reached through a person's approval of a proposal
+     * (`ReportShareWhatsappController`), and through the same guardrails as every message. The body is the company
+     * name and the link: no customer data, no free-form text.
+     */
+    private function shareReport(Lead $lead, array $action): array
+    {
+        if (blank($lead->phone_normalized) && blank($lead->whatsapp)) {
+            return ['ok' => true, 'result' => 'skipped', 'description' => 'لا رقم لهذا العميل — تُجووزت الخطوة.'];
+        }
+
+        $share = ReportShare::query()->where('uuid', (string) ($action['share_uuid'] ?? ''))->first();
+
+        if ($share === null || $share->status() !== 'active') {
+            return ['ok' => false, 'description' => 'الرابط غير متاح أو موقوف — لم يُرسل شيء.'];
+        }
+
+        $company = $lead->tenant?->branding?->company_name ?: $lead->tenant?->name;
+        $body = trim(($company ? $company."\n" : '')."رابط تقريرك:\n".$share->url());
+        $key = 'wa:'.hash('sha256', implode(':', ['share_report', $share->id, $lead->id, $action['idempotency_key'] ?? '']));
+
+        try {
+            $message = $this->whatsapp->send($lead, $body, null, null, null, false, $key);
+        } catch (RuntimeException $e) {
+            return ['ok' => false, 'description' => 'لم تُرسل الرسالة: '.$e->getMessage()];
+        }
+
+        $this->reached($lead, $message);
+
+        return ['ok' => true, 'channel' => 'whatsapp', 'description' => "أُرسل رابط التقرير «{$share->name}» على واتساب."];
     }
 
     /**

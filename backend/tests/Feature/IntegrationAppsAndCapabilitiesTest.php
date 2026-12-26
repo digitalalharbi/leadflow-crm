@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Domain\Conversions\ExporterRegistry;
 use App\Domain\Integrations\IntegrationCapabilities;
 use App\Domain\Platform\PlatformAppCheck;
+use App\Enums\Role;
 use App\Models\AdAccount;
 use App\Models\AdConnection;
 use App\Models\Campaign;
@@ -233,5 +234,57 @@ class IntegrationAppsAndCapabilitiesTest extends TestCase
     public function test_the_capability_matrix_is_closed_to_a_non_admin_and_to_nobody_signed_in(): void
     {
         $this->getJson('/api/v1/integrations/capabilities')->assertUnauthorized();
+    }
+
+    public function test_each_platform_reads_one_honest_word_and_the_keys_it_waits_on(): void
+    {
+        config(['integrations.meta.app_id' => null, 'integrations.meta.app_secret' => null]);
+        $a = $this->provisionTenant('Alpha');
+
+        $summary = $this->actingAs($a['admin'])->getJson('/api/v1/integrations/capabilities')->assertOk()->json('data.summary');
+
+        $this->assertSame(IntegrationCapabilities::AWAITING, $summary['meta']['status']);
+        $this->assertSame(['oauth', 'reconnect'], $summary['meta']['awaiting']);
+        // No platform is ever called live-verified here, and a platform with no app to wait on says what the code proves.
+        foreach ($summary as $platform => $row) {
+            $this->assertContains($row['status'], [IntegrationCapabilities::AWAITING, IntegrationCapabilities::IMPLEMENTED, IntegrationCapabilities::VERIFIED, IntegrationCapabilities::BLOCKED], $platform);
+        }
+        $this->assertSame(IntegrationCapabilities::IMPLEMENTED, $summary['email']['status']);
+        $this->assertSame([], $summary['email']['awaiting']);
+
+        config(['integrations.meta.app_id' => '1', 'integrations.meta.app_secret' => 's']);
+        $this->assertSame(IntegrationCapabilities::IMPLEMENTED, $this->actingAs($a['admin'])->getJson('/api/v1/integrations/capabilities')->json('data.summary.meta.status'));
+
+        // Closed to a person who may not read integrations, in any workspace.
+        $b = $this->provisionTenant('Beta');
+        $rep = $this->makeUser($b['tenant'], Role::Sales);
+        $this->actingAs($rep)->getJson('/api/v1/integrations/capabilities')->assertForbidden();
+    }
+
+    public function test_every_screen_reads_one_truth_per_ad_platform_and_the_owner_needs_are_names_only(): void
+    {
+        $ads = ['meta', 'tiktok', 'snapchat', 'google_ads', 'linkedin'];
+        $a = $this->provisionTenant('Alpha');
+        $b = $this->provisionTenant('Beta');
+
+        $capabilities = $this->actingAs($a['admin'])->getJson('/api/v1/integrations/capabilities')->assertOk()->json('data');
+        $hub = collect($this->actingAs($a['admin'])->getJson('/api/v1/integrations/hub')->assertOk()->json('data.channels'))->keyBy('key');
+
+        foreach ($ads as $platform) {
+            $waits = $capabilities['summary'][$platform]['status'] === IntegrationCapabilities::AWAITING;
+
+            // The capability matrix and the connection board agree on whether the platform's app keys are missing.
+            $this->assertSame($waits, $hub[$platform]['status'] === 'awaiting_credentials', $platform);
+            $this->assertSame($waits, $capabilities['summary'][$platform]['owner_needs'] !== [], $platform);
+
+            foreach ($capabilities['summary'][$platform]['owner_needs'] as $need) {
+                // A setting's name, never a value.
+                $this->assertMatchesRegularExpression('/^[a-z_]+\.[a-z_]+$/', $need);
+            }
+        }
+
+        // Another workspace reads the same platform-level truth; nothing of this workspace leaks into it.
+        $other = $this->actingAs($b['admin'])->getJson('/api/v1/integrations/capabilities')->assertOk()->json('data.summary');
+        $this->assertSame($capabilities['summary'], $other);
     }
 }

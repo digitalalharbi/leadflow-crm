@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { AlarmClock, Archive, ShieldCheck, Inbox as InboxIcon, Mail, MessageCircle, Sparkles } from 'lucide-react'
+import { AlarmClock, Archive, ShieldCheck, Inbox as InboxIcon, Mail, MessageCircle, Sparkles, SlidersHorizontal } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { apiGetPaginated } from '@/lib/api'
 import { AutoRepliesDrawer } from '@/components/inbox/AutoRepliesDrawer'
@@ -47,6 +47,7 @@ export function ConversationsBoard() {
   // The selection lives in the address, so a card on the centre can open exactly the list it counted, and a list can be shared.
   const [params, setParams] = useSearchParams()
   const pick = <T extends string>(key: string, allowed: readonly T[], fallback: T): T => (allowed as readonly string[]).includes(params.get(key) ?? '') ? (params.get(key) as T) : fallback
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [search, setSearch] = useState('')
   const sel: InboxSelection = { show: pick('show', SHOW, 'awaiting'), where: pick('where', WHERE, 'open'), channel: pick('channel', CHANNELS, 'all'), who: pick('who', WHO, 'all'), search, project: params.get('project') ?? '', owner: params.get('owner') ?? '', period: pick('period', PERIODS, '') }
   const projects = useQuery(projectListQuery)
@@ -105,7 +106,7 @@ export function ConversationsBoard() {
 
       <NeedsAssignmentBoard />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2" data-testid="inbox-chips">
+      <div className="mb-2 flex flex-wrap items-center gap-1.5 md:mb-4 md:gap-2" data-testid="inbox-chips">
         {SHOW.map((value) => (
           <button key={value} type="button" className={pill(sel.show === value)} onClick={() => choose({ show: value })} data-testid={`inbox-show-${value}`}>
             {t(`inbox.show_${value}`)}
@@ -119,6 +120,11 @@ export function ConversationsBoard() {
             {num(counts.data?.approvals)}
           </Link>
         )}
+        <button type="button" className={cn(pill(filtersOpen), 'md:hidden')} onClick={() => setFiltersOpen((v) => !v)} aria-expanded={filtersOpen} data-testid="inbox-filters-toggle">
+          <SlidersHorizontal className="size-3.5" aria-hidden />
+          {t('inbox.filters')}
+        </button>
+        <div className={cn('flex-wrap items-center gap-2', filtersOpen ? 'flex w-full' : 'hidden md:contents')} data-testid="inbox-filter-groups">
         {divider}
         {WHERE.filter((value) => value !== 'open').map((value) => (
           <button key={value} type="button" className={pill(sel.where === value)} onClick={() => choose({ where: sel.where === value ? 'open' : value })} data-testid={`inbox-where-${value}`}>
@@ -168,13 +174,14 @@ export function ConversationsBoard() {
           onChange={(key) => choose({ period: key as PeriodKey })}
           options={PERIODS.map((key) => ({ key, label: key ? t('inbox.lastDays', { n: key }) : t('inbox.anyTime') }))}
         />
-        <div className="ms-auto w-full sm:w-64">
+        </div>
+        <div className="ms-auto min-w-0 flex-1 sm:w-64 sm:flex-none">
           <Input value={sel.search} onChange={(event) => choose({ search: event.target.value })} placeholder={t('inbox.search')} aria-label={t('inbox.search')} data-testid="inbox-search" />
         </div>
       </div>
 
       {items.length > 0 && (
-        <div className="mb-2 flex justify-end">
+        <div className="mb-1 flex justify-end md:mb-2">
           <button type="button" role="checkbox" aria-checked={allShown} onClick={() => setPicked(allShown ? [] : items.map((item) => item.lead.id))} className="pressable rounded-full bg-[var(--color-chrome-fill)] px-3 py-1 text-[0.8125rem] font-medium text-[var(--color-ink-muted)]" data-testid="inbox-select-all">
             {allShown ? t('inbox.bulk.clear') : t('inbox.bulk.selectAll')}
           </button>
@@ -191,7 +198,7 @@ export function ConversationsBoard() {
         <EmptyState icon={<InboxIcon className="size-6" />} title={t(sel.show === 'awaiting' ? 'inbox.emptyAwaiting' : 'inbox.empty')} />
       ) : (
         <>
-          <ul className="grid grid-cols-1 gap-3 max-lg:sm:grid-cols-2" data-testid="inbox-list">
+          <ul className="grid grid-cols-1 gap-1.5 md:gap-3 max-lg:sm:grid-cols-2" data-testid="inbox-list">
             {items.map((item) => (
               <li key={item.lead.id} className="flex min-w-0 [&>article]:w-full">
                 <ThreadCard

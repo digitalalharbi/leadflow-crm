@@ -54,6 +54,10 @@ class EmailSender
             return $existing;
         }
 
+        // Nothing braced leaves, whichever path wrote it: a rule, a sequence, a reply or a rep's edit.
+        $subject = TemplateRenderer::scrub($subject);
+        $body = TemplateRenderer::scrub($body);
+
         $this->guard($lead, $subject, $body, $actor);
 
         // Chosen by the sender, or theirs, or the workspace's: decided now so the row says where it is going.

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Automation\Thresholds;
 use App\Domain\Sla\SlaRules;
+use App\Enums\LeadStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\BrandingResource;
 use App\Models\CustomField;
@@ -56,11 +57,17 @@ class SettingsController extends Controller
                 'high_value_from' => $tenant->settings?->high_value_from,
                 'stalled_after_days' => $tenant->settings?->stalled_after_days,
                 'stalled_stage_factor' => $tenant->settings?->stalled_stage_factor,
+                'stage_labels' => (object) ($tenant->settings?->stage_labels ?? []),
                 // How long an interested lead may wait for a person, by level. Raw: blank means the default.
                 'sla_hot_minutes' => $tenant->settings?->sla_hot_minutes,
                 'sla_interested_minutes' => $tenant->settings?->sla_interested_minutes,
                 'sla_visit_minutes' => $tenant->settings?->sla_visit_minutes,
                 'sla_reservation_minutes' => $tenant->settings?->sla_reservation_minutes,
+                // Distribution rules, all off until set: observed presence, hand-over rounds, urgent weight, team ceilings.
+                'presence_idle_minutes' => $tenant->settings?->presence_idle_minutes,
+                'sla_reassign_max' => (int) ($tenant->settings?->sla_reassign_max ?? 1),
+                'urgent_load_weight' => (int) ($tenant->settings?->urgent_load_weight ?? 1),
+                'team_capacity' => (object) ($tenant->settings?->team_capacity ?? []),
             ],
             'thresholds' => Thresholds::describe($tenant->settings),
             'subscription' => [
@@ -149,10 +156,20 @@ class SettingsController extends Controller
             'high_value_from' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:1000000000'],
             'stalled_after_days' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:90'],
             'stalled_stage_factor' => ['sometimes', 'nullable', 'integer', 'min:2', 'max:20'],
+            // The workspace's names for the fixed stages. A blank puts the product's word back.
+            'stage_labels' => ['sometimes', 'nullable', 'array:'.implode(',', LeadStatus::values())],
+            'stage_labels.*' => ['nullable', 'string', 'max:30'],
             'sla_hot_minutes' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:10080'],
             'sla_interested_minutes' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:10080'],
             'sla_visit_minutes' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:10080'],
             'sla_reservation_minutes' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:10080'],
+
+            // Who may be given a lead, how often a silent one moves, what an urgent one weighs, and team ceilings.
+            'presence_idle_minutes' => ['sometimes', 'nullable', 'integer', 'min:5', 'max:1440'],
+            'sla_reassign_max' => ['sometimes', 'integer', 'min:1', 'max:5'],
+            'urgent_load_weight' => ['sometimes', 'integer', 'min:1', 'max:10'],
+            'team_capacity' => ['sometimes', 'nullable', 'array', 'max:50'],
+            'team_capacity.*' => ['integer', 'min:1', 'max:5000'],
 
             // First-contact targets by source and for priority leads; the strictest that applies wins.
             'sla_rules' => ['sometimes', 'nullable', 'array:by_source,priority_minutes'],
@@ -169,6 +186,16 @@ class SettingsController extends Controller
             }
 
             $data['sla_rules'] = $data['sla_rules'] === null ? null : SlaRules::normalise($data['sla_rules']);
+        }
+
+        if (array_key_exists('stage_labels', $data)) {
+            $kept = array_filter(array_map(fn ($v) => is_string($v) ? trim($v) : '', (array) $data['stage_labels']), fn ($v) => $v !== '');
+            $data['stage_labels'] = $kept === [] ? null : $kept;
+        }
+
+        if (array_key_exists('team_capacity', $data)) {
+            $kept = array_filter((array) $data['team_capacity'], fn ($cap, $team) => is_string($team) && trim($team) !== '' && mb_strlen($team) <= 60, ARRAY_FILTER_USE_BOTH);
+            $data['team_capacity'] = $kept === [] ? null : $kept;
         }
 
         $tenant->settings->update($data);

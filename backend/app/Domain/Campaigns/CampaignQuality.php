@@ -131,11 +131,11 @@ class CampaignQuality
      * @param  array<string,mixed>  $totals  CampaignMetrics::totals()
      * @return list<array<string,mixed>> the rows with a `quality` entry
      */
-    public static function attach(array $rows, array $totals, CarbonInterface $from, CarbonInterface $to): array
+    public static function attach(array $rows, array $totals, CarbonInterface $from, CarbonInterface $to, ?array $health = null): array
     {
         $benchmarks = array_intersect_key($totals, array_flip(self::COSTS));
         $attribution = self::attribution($rows, $from, $to);
-        $tracking = self::tracking();
+        $tracking = self::tracking($health);
 
         return array_map(fn (array $row) => $row + ['quality' => self::score($row, $benchmarks, $attribution[$row['id']] ?? null, $tracking[$row['platform']] ?? null)], $rows);
     }
@@ -165,13 +165,14 @@ class CampaignQuality
     /**
      * How well each platform is being told what happened, 0–100, for the platforms that are connected.
      *
+     * @param  array<string,mixed>|null  $health  TrackingHealth::build(7), when the caller already holds it
      * @return array<string,int> platform → score
      */
-    public static function tracking(): array
+    public static function tracking(?array $health = null): array
     {
         $out = [];
 
-        foreach (app(TrackingHealth::class)->build(7)['platforms'] as $p) {
+        foreach (($health ?? app(TrackingHealth::class)->build(7))['platforms'] as $p) {
             if (! $p['connected']) {
                 continue;
             }

@@ -139,6 +139,8 @@ function ChannelRow({ channel, failures, manage, busy, onAct, onConnect, onOpen,
     if (!allowed || awaitingApp) return null
     if (channel.action === 'connect' || channel.action === 'reconnect') return { label: t(`ihub.action.${channel.action}`), icon: channel.action === 'reconnect' ? RotateCcw : Link2, run: onConnect, solid: true }
     if (channel.action === 'none') return null
+    // A source we only listen to cannot be retried here: the one action is to open what was turned away, and why.
+    if (channel.action === 'review') return { label: t('ihub.action.review'), icon: AlertTriangle as LucideIcon, run: onFailures, solid: true }
 
     return {
       label: t(`ihub.action.${channel.action}`),
@@ -168,7 +170,7 @@ function ChannelRow({ channel, failures, manage, busy, onAct, onConnect, onOpen,
               <primary.icon className="size-3.5" aria-hidden /><span className="hidden sm:inline">{primary.label}</span>
             </button>
           )}
-          {channel.failed > 0 && allowed && (
+          {channel.failed > 0 && allowed && channel.action !== 'review' && (
             <button type="button" onClick={onFailures} className={iconBtn} title={t('icmd.header.attention')} aria-label={t('icmd.header.attention')} data-testid={`failed-${channel.key}`}><AlertTriangle className="size-4 text-[var(--color-danger)]" aria-hidden /></button>
           )}
           {channel.can_pause && allowed && (

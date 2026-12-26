@@ -3,17 +3,23 @@
 namespace App\Domain\Sla;
 
 use App\Domain\Automation\ProjectSettings;
+use App\Domain\Notifications\AlertLedger;
 use App\Enums\ActivityType;
 use App\Enums\LeadStatus;
+use App\Enums\MessageDirection;
 use App\Enums\Role;
 use App\Events\LeadSignal;
+use App\Models\AutomationActionLog;
 use App\Models\Lead;
+use App\Models\LeadMessage;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Notifications\ImportantNotification;
 use App\Notifications\SlaBreachNotification;
 use App\Services\Leads\ActivityLogger;
 use App\Services\Leads\LeadAssignmentService;
 use App\Support\TenantContext;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
@@ -139,6 +145,7 @@ class SlaSweeper
                 "عميل بلا مسؤول بعد {$age} دقيقة — تم إبلاغ الإدارة",
                 ['by' => 'sla', 'sla' => 'unassigned', 'age_minutes' => $age, 'reason' => $lead->unassigned_reason]);
             $this->tell($this->management($lead), $lead, SlaBreachNotification::UNASSIGNED, $age);
+            AlertLedger::raise("sla:unassigned:{$lead->id}", 525600, 1440);
             $escalated++;
         }
 
@@ -196,10 +203,79 @@ class SlaSweeper
                 "فاتت مهلة أول تواصل ({$deadline['target_minutes']} دقيقة) — تم إبلاغ الإدارة",
                 ['by' => 'sla', 'sla' => 'deadline', 'target_minutes' => $deadline['target_minutes'], 'late_minutes' => $late, 'basis' => $deadline['basis']]);
             $this->tell($this->management($lead), $lead, SlaBreachNotification::DEADLINE, $late);
+            AlertLedger::raise("sla:deadline:{$lead->id}", 525600, 1440);
             $escalated++;
         }
 
         return $escalated;
+    }
+
+    /**
+     * What happens after the first word: an alert about a lead nobody owns, or nobody reached, stays open until that
+     * is no longer true. Resolved ones close (so a return is news again); one still open a day later is said once more
+     * to the managers, louder. Nothing here tells a person who has not been told already.
+     *
+     * @return array{closed:int, escalated:int}
+     */
+    public function followThrough(Tenant $tenant): array
+    {
+        $this->context->set($tenant);
+        $out = ['closed' => 0, 'escalated' => 0];
+
+        foreach (['new_lead:' => 'new', 'sla:unassigned:' => 'unassigned', 'sla:deadline:' => 'deadline', 'hot_lead:' => 'hot', 'reply:' => 'reply', 'approval:' => 'approval'] as $prefix => $kind) {
+            foreach (AlertLedger::openKeys($prefix, 500) as $key) {
+                $lead = Lead::query()->with('assignee')->find((int) substr($key, strlen($prefix)));
+                $resolved = $lead === null
+                    || $lead->status?->isClosed()
+                    || ($kind === 'reply' && $this->answered($lead))
+                    || ($kind === 'approval' && ! $this->awaitsApproval($lead))
+                    || (! in_array($kind, ['reply', 'approval'], true) && $lead->first_contact_at !== null)
+                    || ($kind === 'hot' ? $lead->temperature?->value !== 'hot' : (in_array($kind, ['new', 'unassigned'], true) && $lead->assigned_to !== null));
+
+                if ($resolved) {
+                    $out['closed'] += AlertLedger::recover($key) ? 1 : 0;
+
+                    continue;
+                }
+
+                $after = in_array($kind, ['hot', 'reply'], true) ? 120 : 1440;
+
+                if (AlertLedger::raise($key, $after, $after) !== AlertLedger::ESCALATE) {
+                    continue;
+                }
+
+                $lead->setRelation('tenant', $tenant);
+
+                if (in_array($kind, ['reply', 'approval'], true)) {
+                    foreach ($this->management($lead) as $person) {
+                        $person->notify(new ImportantNotification(
+                            $kind === 'reply' ? 'customer_reply' : 'message_approval_needed',
+                            $kind === 'reply' ? 'عميل ينتظر ردًّا' : 'رسالة ما زالت بانتظار القرار',
+                            $kind === 'reply' ? "{$lead->full_name} كتب لكم ولم يُرد عليه بعد." : "رسالة إلى {$lead->full_name} ما زالت بانتظار موافقتك.",
+                            $lead->uuid, $kind === 'reply' ? "/leads/{$lead->uuid}" : '/automation?tab=history', 'critical',
+                        ));
+                    }
+                } else {
+                    $this->tell($this->management($lead), $lead, SlaBreachNotification::ESCALATE, (int) $lead->created_at->diffInMinutes(now()));
+                }
+
+                $out['escalated']++;
+            }
+        }
+
+        return $out;
+    }
+
+    /** The last word in the conversation is ours. */
+    private function answered(Lead $lead): bool
+    {
+        return LeadMessage::query()->where('lead_id', $lead->id)->orderByDesc('id')->first(['id', 'direction'])?->direction === MessageDirection::Outbound;
+    }
+
+    /** A message to this customer still waits for a person's decision. */
+    private function awaitsApproval(Lead $lead): bool
+    {
+        return AutomationActionLog::query()->where('lead_id', $lead->id)->where('result', AutomationActionLog::NEEDS_HUMAN)->whereNull('decided_at')->exists();
     }
 
     private function maybeRemind(Lead $lead, $settings, int $age): int
@@ -257,24 +333,33 @@ class SlaSweeper
     private function maybeReassign(Lead $lead, $settings, int $age): int
     {
         $after = (int) $settings->sla_reassign_after_minutes;
+        // How many hand-overs a silent lead gets. One is what every workspace had before the setting existed.
+        $max = max(1, (int) ($settings->sla_reassign_max ?? 1));
+        $done = max((int) $lead->sla_reassign_count, $lead->sla_reassigned_at ? 1 : 0);
 
-        if ($after <= 0 || $age < $after || $lead->sla_reassigned_at) {
+        if ($after <= 0 || $age < $after || $done >= $max) {
+            return 0;
+        }
+
+        // The next hand-over waits a full interval from the last one, in the same working minutes.
+        if ($done > 0 && $lead->sla_reassigned_at
+            && BusinessHours::for($settings)->minutesBetween(Carbon::parse($lead->sla_reassigned_at), now()) < $after) {
             return 0;
         }
 
         $previous = $lead->assigned_to;
-        $next = $this->nextAssignee($lead);
+        $next = $this->nextAssignee($lead, $this->heldBefore($lead));
 
         if (! $next || $next->id === $previous) {
             return 0;
         }
 
-        $lead->forceFill(['sla_reassigned_at' => now()])->saveQuietly();
+        $lead->forceFill(['sla_reassigned_at' => now(), 'sla_reassign_count' => $done + 1])->saveQuietly();
         $this->assignment->assign($lead, $next, null, true);
 
         $this->activities->log($lead, ActivityType::Assigned, null,
             "إعادة إسناد آلية بعد {$age} دقيقة بلا تواصل",
-            ['by' => 'sla', 'sla' => 'reassign', 'from' => $previous, 'to' => $next->id, 'age_minutes' => $age]);
+            ['by' => 'sla', 'sla' => 'reassign', 'from' => $previous, 'to' => $next->id, 'age_minutes' => $age, 'round' => $done + 1]);
 
         return 1;
     }
@@ -308,8 +393,25 @@ class SlaSweeper
             ->values();
     }
 
-    /** Someone other than the current owner, by round robin. */
-    private function nextAssignee(Lead $lead): ?User
+    /**
+     * People this lead was already taken from by the SLA: a second hand-over must not send it back to someone who
+     * let it sit.
+     *
+     * @return array<int,int>
+     */
+    private function heldBefore(Lead $lead): array
+    {
+        return $lead->activities()->where('type', ActivityType::Assigned->value)->get(['meta'])
+            ->map(fn ($a) => (($a->meta['by'] ?? null) === 'sla') ? ($a->meta['from'] ?? null) : null)
+            ->filter()->map(fn ($id) => (int) $id)->unique()->values()->all();
+    }
+
+    /**
+     * Someone other than the current owner and anyone it was already taken from, by the company's routing.
+     *
+     * @param  array<int,int>  $excluding
+     */
+    private function nextAssignee(Lead $lead, array $excluding = []): ?User
     {
         $tenant = $lead->tenant;
 
@@ -317,7 +419,7 @@ class SlaSweeper
             return null;
         }
 
-        for ($attempt = 0; $attempt < 3; $attempt++) {
+        for ($attempt = 0; $attempt < 5; $attempt++) {
             // By the company's own routing, so the lead stays with the project's team.
             $candidate = $this->assignment->byStrategy($tenant, $lead);
 
@@ -325,7 +427,7 @@ class SlaSweeper
                 return null;
             }
 
-            if ($candidate->id !== $lead->assigned_to) {
+            if ($candidate->id !== $lead->assigned_to && ! in_array($candidate->id, $excluding, true)) {
                 return $candidate;
             }
         }

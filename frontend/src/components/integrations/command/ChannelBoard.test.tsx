@@ -29,6 +29,19 @@ describe('ChannelBoard', () => {
     expect(screen.queryByTestId('action-tiktok')).toBeNull()
   })
 
+  it('gives a source we only listen to one action: open what was turned away, with its reason', () => {
+    const onFailures = vi.fn()
+    renderWithProviders(
+      <ChannelBoard channels={[channel({ key: 'landing_form', status: 'failing', tone: 'error', failed: 2, error: 'HTTP 422', action: 'review' })]} failures={[]} manage busy={false} state="" onState={vi.fn()}
+        onAct={vi.fn()} onConnect={vi.fn()} onOpen={vi.fn()} onFailures={onFailures} onPause={vi.fn()} />,
+    )
+
+    fireEvent.click(screen.getByTestId('action-landing_form'))
+    expect(onFailures).toHaveBeenCalledTimes(1)
+    // One way in, not a second triangle beside it.
+    expect(screen.queryByTestId('failed-landing_form')).toBeNull()
+  })
+
   it('connects through the card’s one action', () => {
     const onConnect = vi.fn()
     board([channel({ key: 'tiktok', status: 'idle', tone: 'idle', action: 'connect', oauth_available: true })], { onConnect })

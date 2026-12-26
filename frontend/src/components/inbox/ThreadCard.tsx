@@ -86,7 +86,7 @@ export function ThreadCard({ item, picked, canAssign, onPick, onOpen, i18nLang }
             <span className="tabular shrink-0 text-[0.75rem] leading-tight text-[var(--color-ink-3)] md:block">{formatRelative(item.at, i18nLang)}</span>
           </span>
         </button>
-        <span className="hidden md:block"><SlaClock sla={item.sla} /></span>
+        <SlaClock sla={item.sla} />
         <button type="button" onClick={() => setMore(!more)} aria-expanded={more} aria-label={t('inbox.act.more')} title={t('inbox.act.more')} data-testid="inbox-more" className="grid size-6 shrink-0 place-items-center rounded-full text-[var(--color-ink-muted)] md:hidden">
           <MoreHorizontal className="size-4" aria-hidden />
         </button>
@@ -120,7 +120,6 @@ export function ThreadCard({ item, picked, canAssign, onPick, onOpen, i18nLang }
               <span className="min-w-0">{t(`inbox.need.${need.key}`)}</span>
             </>
           )}
-          <span className="ms-auto md:hidden"><SlaClock sla={item.sla} /></span>
         </div>
       </div>
 

@@ -33,3 +33,21 @@ Session lifetime and revocation beyond what `SECURITY.md` lists; app-key naming 
 `config/permissions.php` gives the sales role `settings.view`, so a rep today can read five Settings screens' data: `GET /settings`, `/settings/inbox-auto-replies`, `/settings/self-approval`, `/settings/qualification-rules` and `/readiness/email-dns`. They cannot change any of them (proved by `RoleAreaSweepTest`, #959, which asks every settings write route as a rep).
 
 The question for the owner: should a rep see the qualification rules (how a score is made) and the auto-reply and self-approval settings, or only the managers? Reading them lets a rep understand why a lead scored as it did; hiding them removes a view of how the workspace is run. Nothing was changed. If the owner chooses to hide them, the change is to take `settings.view` from the sales role for those routes (or give them their own area) and update `RoleAreaSweepTest` and `src/test/roleSweep.test.tsx` in the same PR.
+
+### What each role gets from the five Settings reads (measured, 26 Dec, no behaviour changed)
+
+Each role asked `GET` on the five routes, in one workspace, on `develop`. 200 = answered, 403 = refused.
+
+| Role | `/settings` | `/settings/inbox-auto-replies` | `/settings/self-approval` | `/settings/qualification-rules` | `/readiness/email-dns` |
+| --- | --- | --- | --- | --- | --- |
+| admin | 200 | 200 | 200 | 200 | 200 |
+| manager | 200 | 200 | 200 | 200 | 200 |
+| sales | 200 | 200 | 200 | 200 | 200 |
+| marketing_manager | 200 | 200 | 200 | 200 | 200 |
+| sales_manager | 200 | 200 | 200 | 200 | 200 |
+| project_manager | 200 | 200 | 200 | 200 | 200 |
+| finance | 200 | 200 | 200 | 200 | 200 |
+| client_viewer | 403 | 403 | 403 | 403 | 403 |
+| broker_viewer | 403 | 403 | 403 | 403 | 403 |
+
+Reading it: every internal role reads all five, so the open question is wider than the sales rep: the answer to "should a rep see qualification rules" also decides it for finance, marketing and project roles. External windows (client, broker) see none. Writes on these routes are refused for a sales rep (`RoleAreaSweepTest`, #959). Custom roles built on `/access` follow their matrix (`CustomRoleSweepTest`, #962).

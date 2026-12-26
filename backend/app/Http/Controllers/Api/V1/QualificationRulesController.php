@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Qualification\QualificationEngine;
 use App\Http\Controllers\Controller;
+use App\Models\Lead;
 use App\Models\Project;
 use App\Models\QualificationProfile;
 use App\Services\AuditLogger;
@@ -24,6 +25,20 @@ class QualificationRulesController extends Controller
         $this->authorize('view', $request->user()->tenant);
 
         return ApiResponse::success($this->present($this->project($request->query('project'))));
+    }
+
+    /**
+     * The same rules, to read: what a rep needs to understand why a customer was judged as they were (which facts count,
+     * which are required, how many of the optional ones are enough). Nothing here can change them, and nothing but the
+     * rules themselves is returned. Any person who may see leads may read it.
+     */
+    public function readable(Request $request)
+    {
+        $this->authorize('viewAny', Lead::class);
+
+        $present = $this->present($this->project($request->query('project')));
+
+        return ApiResponse::success(array_intersect_key($present, array_flip(['project_id', 'inherits_workspace', 'version', 'is_enabled', 'min_matches', 'criteria'])));
     }
 
     public function update(Request $request)

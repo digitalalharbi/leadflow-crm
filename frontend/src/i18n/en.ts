@@ -4118,6 +4118,7 @@ export default {
   },
 
   qualify: {
+    rulesRead: { minutes: 'min', enough: '{{n}} of the optional ones are enough' },
     title: 'Qualification',
     yes: 'Qualified',
     no: 'Not qualified',

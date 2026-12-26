@@ -543,6 +543,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/leads/{uuid}/qualification/decision', [QualificationDecisionController::class, 'decide']);
             Route::post('/qualification/bulk', [QualificationDecisionController::class, 'bulk']);
             Route::get('/qualification/board', [QualificationDecisionController::class, 'board']);
+            Route::get('/qualification/rules', [QualificationRulesController::class, 'readable']);
             Route::get('/settings/qualification-rules', [QualificationRulesController::class, 'show']);
             Route::patch('/settings/qualification-rules', [QualificationRulesController::class, 'update']);
             Route::post('/settings/qualification-rules/run', [QualificationRulesController::class, 'run']);

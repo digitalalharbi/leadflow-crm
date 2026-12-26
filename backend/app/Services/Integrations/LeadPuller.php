@@ -68,7 +68,7 @@ class LeadPuller
         // What the adapter reads; the integration itself is what gets saved.
         $source = app(TenantContext::class)->withTenant($tenant, fn () => $this->approved->resolved($integration));
 
-        if (! $provider->pullsLeads() || ! $provider->isConfigured($source)) {
+        if (! $provider->pullsLeadsFor($integration) || ! $provider->isConfigured($source)) {
             return $result;
         }
 
@@ -316,7 +316,7 @@ class LeadPuller
 
         $provider = $this->registry->get($integration->provider);
 
-        if (! $provider->pullsLeads()) {
+        if (! $provider->pullsLeadsFor($integration)) {
             return ['ok' => false, 'fetched' => 0, 'error' => 'This source delivers by webhook; there is nothing to pull.'];
         }
 

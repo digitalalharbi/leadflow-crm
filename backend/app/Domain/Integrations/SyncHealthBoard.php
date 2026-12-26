@@ -69,7 +69,7 @@ class SyncHealthBoard
             $arrivalsHere = $own !== null ? (int) $own->n : ($sole ? (int) ($arrivals[$integration->provider->value] ?? 0) : 0);
 
             $provider = $this->registry->get($integration->provider);
-            $pull = $provider->pullsLeads();
+            $pull = $provider->pullsLeadsFor($integration);
             $day = $runs->get($integration->id, collect());
             $latest = $recent->get($integration->id, collect())->first();
             $configured = $provider->isConfigured($integration);

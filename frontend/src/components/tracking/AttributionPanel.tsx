@@ -3,8 +3,8 @@ import { useQueries, useQuery } from '@tanstack/react-query'
 import { CalendarCheck, Coins, Eye, Megaphone, Sparkles } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Card, CardBody, ChoiceSelect, Skeleton } from '@/components/ui'
-import { Donut, RankBars, RingProgress } from '@/components/visual'
+import { Card, CardBody, ChoiceSelect, CompactList, CompactRow, DetailSheet, Skeleton } from '@/components/ui'
+import { Donut, RingProgress } from '@/components/visual'
 import { fetchAttribution, fetchAttributionCompare, fetchAttributionOptions, COMPARE_METRICS, DIMENSIONS, MODELS, type AttributionFilters, type AttributionModel, type AttributionRow, type CompareMetric, type Dimension } from '@/features/tracking'
 import { projectListQuery } from '@/features/leads'
 import { HeatGrid } from '@/components/visual'
@@ -35,6 +35,7 @@ export function AttributionPanel({ days }: { days: number }) {
   const [dimension, setDimension] = useState<Dimension>('channel')
   const [filters, setFilters] = useState<AttributionFilters>({})
   const [metric, setMetric] = useState<CompareMetric>('revenue')
+  const [picked, setPicked] = useState<AttributionRow | null>(null)
 
   const options = useQuery({ queryKey: ['attribution-options'], queryFn: fetchAttributionOptions, staleTime: 5 * 60_000 })
   const projects = useQuery({ ...projectListQuery, staleTime: 5 * 60_000 })
@@ -109,29 +110,21 @@ export function AttributionPanel({ days }: { days: number }) {
         {active > 0 && <button type="button" onClick={() => setFilters({})} data-testid="attr-filter-clear" className="pressable text-[0.875rem] font-semibold text-[var(--brand)] underline">{t('tracking.filter.clear', { count: active })}</button>}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5" data-testid="attribution-answers">
+      <CompactList testId="attribution-answers" label={t('tracking.model')}>
         {ANSWERS.map((a, i) => {
           const q = answers[i]
           const rows = (q.data?.rows ?? []).filter((r) => r.key !== 'unattributed' && r.key !== 'none')
           const top = rows.toSorted((x, y) => Number(y[a.metric]) - Number(x[a.metric]))[0]
           const value = top ? Number(top[a.metric]) : 0
-          const Icon = a.icon
+          const has = !q.isLoading && top && value > 0
 
           return (
-            <Card key={a.key} data-testid={`answer-${a.key}`}>
-              <CardBody className="space-y-1">
-                <p className="flex items-center gap-1.5 text-[0.875rem] font-semibold text-[var(--color-ink-muted)]"><Icon className="size-4" aria-hidden />{t(`tracking.answers.${a.key}`)}</p>
-                {q.isLoading ? <Skeleton className="h-10" /> : top && value > 0 ? (
-                  <>
-                    <p className="truncate text-[1.125rem] font-extrabold" data-testid={`answer-${a.key}-name`}>{label(top, a.dimension)}</p>
-                    <p className="text-[0.9375rem] tabular-nums text-[var(--color-ink-subtle)]" dir="ltr">{a.metric === 'revenue' ? money(value) : num(value)}</p>
-                  </>
-                ) : <p className="text-[1rem] text-[var(--color-ink-subtle)]" data-testid={`answer-${a.key}-none`}>—</p>}
-              </CardBody>
-            </Card>
+            <CompactRow key={a.key} testId={`answer-${a.key}`} icon={a.icon} mark={t(`tracking.answers.${a.key}`)} tone={has ? 'good' : 'neutral'}
+              title={q.isLoading ? '…' : has ? label(top, a.dimension) : '—'} titleTestId={q.isLoading ? undefined : has ? `answer-${a.key}-name` : `answer-${a.key}-none`}
+              subtitle={t(`tracking.answers.${a.key}`)} figure={has ? (a.metric === 'revenue' ? money(value) : num(value)) : undefined} />
           )
         })}
-      </div>
+      </CompactList>
 
       {/* The four models side by side: what each makes of who brought the interested, the visits, the reservations, the revenue. */}
       {compare.data && compare.data.rows.length > 0 && (
@@ -141,7 +134,7 @@ export function AttributionPanel({ days }: { days: number }) {
               <div>
                 <h3 className="t-card-title">{t('tracking.compare.title')} <Hint text={t('tracking.compare.hint')} /></h3>
               </div>
-              <div role="group" aria-label={t('tracking.compare.metric')} className="inline-flex gap-1 rounded-full bg-[var(--color-chrome-fill)] p-1">
+              <div role="group" aria-label={t('tracking.compare.metric')} className="inline-flex max-w-full flex-wrap gap-1 rounded-[1.25rem] bg-[var(--color-chrome-fill)] p-1">
                 {COMPARE_METRICS.map((m) => (
                   <button key={m} type="button" aria-pressed={metric === m} data-testid={`compare-metric-${m}`} onClick={() => setMetric(m)}
                     className={cn('pressable rounded-full px-3 py-1 text-[0.875rem] font-semibold', metric === m ? 'bg-[var(--color-surface)] shadow-[var(--shadow-card)]' : 'text-[var(--color-ink-muted)]')}>
@@ -201,18 +194,26 @@ export function AttributionPanel({ days }: { days: number }) {
             </CardBody>
           </Card>
 
-          <Card className="lg:col-span-5" data-testid="attribution-ranking">
-            <CardBody>
-              <h3 className="t-card-title mb-3">{t('tracking.revenueRank')}</h3>
-              <RankBars
-                limit={6}
-                items={data.rows.filter((r) => r.key !== 'unattributed').map((r) => ({
-                  key: r.key, label: label(r, data.dimension), value: r.revenue > 0 ? r.revenue : r.won,
-                  note: <span className="tabular-nums" dir="ltr">{r.revenue > 0 ? money(r.revenue) : `${num(r.won)} ${t('tracking.stat.won')}`} · {num(r.leads)} {t('tracking.stat.leads')}</span>,
-                }))}
-              />
-            </CardBody>
-          </Card>
+          <div className="lg:col-span-5" data-testid="attribution-ranking">
+            <h3 className="t-card-title mb-2">{t('tracking.revenueRank')}</h3>
+            <CompactList>
+              {data.rows.filter((r) => r.key !== 'unattributed').toSorted((x, y) => (y.revenue || y.won) - (x.revenue || x.won)).slice(0, 6).map((r, i) => (
+                <CompactRow key={r.key} testId={`rank-${r.key}`} title={label(r, data.dimension)} subtitle={`${num(r.leads)} ${t('tracking.stat.leads')}`}
+                  mark={String(i + 1)} tone={i === 0 ? 'good' : 'neutral'} figure={r.revenue > 0 ? money(r.revenue) : `${num(r.won)} ${t('tracking.stat.won')}`} onOpen={() => setPicked(r)} />
+              ))}
+            </CompactList>
+          </div>
+          <DetailSheet open={picked !== null} onClose={() => setPicked(null)} title={picked ? label(picked, data.dimension) : ''} testId="attribution-detail">
+            {picked && (
+              <dl className="space-y-2 text-sm" data-testid="attribution-detail-body">
+                {([['leads', picked.leads], ['interested', picked.interested], ['visits', picked.visits], ['reservations', picked.reservations], ['won', picked.won]] as const).map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-3"><dt>{t(`tracking.stat.${k}`)}</dt><dd><b dir="ltr">{num(v)}</b></dd></div>
+                ))}
+                <div className="flex justify-between gap-3"><dt>{t('tracking.compare.m.revenue')}</dt><dd><b dir="ltr">{picked.revenue > 0 ? money(picked.revenue) : '—'}</b></dd></div>
+                <p className="t-caption">{t(`tracking.models.${model}`)} · {t('linkCentre.centre.detail.periodValue', { days })}</p>
+              </dl>
+            )}
+          </DetailSheet>
         </div>
       )}
     </div>

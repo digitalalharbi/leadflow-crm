@@ -4298,7 +4298,7 @@ export default {
     placement: 'مكان الطباعة',
     placements: { project: 'مشروع', property: 'وحدة', event: 'فعالية', billboard: 'لوحة إعلانية', rep: 'مندوب', broker: 'وسيط', other: 'أخرى' },
     kinds: { link: 'رابط', qr: 'رمز QR' },
-    stat: { clicks: 'نقرات', visitors: 'زوّار', leads: 'عملاء', won: 'صفقات', revenue: 'الإيراد' },
+    stat: { clicks: 'نقرات', visitors: 'زوّار', leads: 'عملاء', won: 'صفقات', interested: 'مهتمون', visits: 'زيارات', reservations: 'حجوزات', revenue: 'الإيراد' },
     channels: { meta: 'ميتا', tiktok: 'تيك توك', snapchat: 'سناب شات', google: 'جوجل', x: 'X', linkedin: 'لينكدإن', whatsapp: 'واتساب', landing_page: 'صفحة هبوط', portal: 'بوابة عقارية', email: 'بريد', sms: 'رسالة نصية', influencer: 'مؤثر', broker: 'وسيط', qr: 'رمز QR', other: 'أخرى' },
     event: { visit: 'زيارة', click: 'نقرة', form_start: 'بدأ النموذج', form_submit: 'أرسل النموذج', whatsapp_click: 'ضغط واتساب', call_click: 'ضغط اتصال', brochure_open: 'فتح البروشور', project_view: 'عرض مشروع', property_view: 'عرض وحدة', appointment_request: 'طلب زيارة', site_visit: 'زار الموقع', reservation: 'حجز', won: 'صفقة' },
     model: 'نموذج الإسناد',

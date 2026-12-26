@@ -5464,6 +5464,10 @@ export default {
     stage: { connect: 'Connect', probe: 'Test', sync: 'Sync', errors: 'Errors', retry: 'Retry' },
     reason: { not_built: 'Not built', not_offered: 'Not applicable', sender_pushes: 'The source pushes', sender_retries: 'The source retries', use_webhook_or_api: 'Comes in through the webhook or an API key' },
   },
+  deadLetters: {
+    title: 'Stopped rows', retry: 'Try again', confirm: 'Confirm', cancel: 'Cancel', retryAll: 'Try all again ({{n}})', tries: '{{n}} tries',
+    done: '{{ok}} of {{n}} taken in', still: 'Still stopped', notFound: 'Not found',
+  },
   ifacts: {
     received: 'Received', duplicates: 'Duplicates', rejected: 'Rejected', failed: 'Failed', dead: 'Stopped', lag: 'Last arrival', lastOk: 'Last success',
     never: 'Never', fields: 'Fields', expires: 'Link ends', backoff: 'Waiting until', platformCount: 'Platform count', awaiting: 'Needs platform keys',

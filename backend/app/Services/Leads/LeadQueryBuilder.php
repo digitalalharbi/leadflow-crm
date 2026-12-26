@@ -286,6 +286,8 @@ class LeadQueryBuilder
 
                 return $q->whereHas('assignee', fn ($u) => $u->whereIn('uuid', $ids));
             })
+            // Leads handed to their current owner since a date, live ones only: the list behind the fairness view's «وصله».
+            ->when($request->filled('assigned_from'), fn ($q) => LeadCounters::receivedSince($q, $request->date('assigned_from')->toDateString()))
             ->when($request->filled('date_from'), fn ($q) => $q->whereDate('leads.created_at', '>=', $request->date('date_from')))
             ->when($request->filled('date_to'), fn ($q) => $q->whereDate('leads.created_at', '<=', $request->date('date_to')))
             ->when($request->boolean('priority'), fn ($q) => LeadCounters::apply($q, 'priority'))

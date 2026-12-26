@@ -135,7 +135,7 @@ class UserController extends Controller
          * is a different and smaller thing — so a request that only touches the
          * second is judged by the second.
          */
-        $routing = ['covers_cities', 'assignment_weight', 'speaks', 'handles', 'max_open_leads', 'work_days', 'work_starts_at', 'work_ends_at'];
+        $routing = ['covers_cities', 'assignment_weight', 'speaks', 'handles', 'max_open_leads', 'team', 'work_days', 'work_starts_at', 'work_ends_at'];
         $touched = array_keys($request->all());
 
         $this->authorize(
@@ -190,6 +190,7 @@ class UserController extends Controller
             'assignment_weight' => ['sometimes', 'integer', 'min:1', 'max:10'],
             // A ceiling on open leads (empty: none) and the person's own working hours (empty: the workspace's).
             'max_open_leads' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:5000'],
+            'team' => ['sometimes', 'nullable', 'string', 'max:60'],
             'work_days' => ['sometimes', 'nullable', 'array', 'max:7'],
             'work_days.*' => ['integer', 'min:1', 'max:7'],
             'work_starts_at' => ['sometimes', 'nullable', 'date_format:H:i'],

@@ -78,6 +78,7 @@ class InsightEngine
             ->map(fn (Anomaly $a) => [
                 'id' => $a->uuid, 'kind' => $a->kind, 'subject' => $a->subject ?: null, 'severity' => $a->severity,
                 'observed' => $a->observed, 'expected' => $a->expected, 'detected_on' => $a->detected_on?->toDateString(),
+                'frame' => $a->context['frame'] ?? null,
             ] + (new AnomalyContext)->for($a))->all();
     }
 

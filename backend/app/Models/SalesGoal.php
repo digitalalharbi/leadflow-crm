@@ -14,11 +14,16 @@ class SalesGoal extends Model
 
     public const METRICS = ['won', 'revenue'];
 
-    protected $fillable = ['user_id', 'period', 'metric', 'target', 'created_by'];
+    protected $fillable = ['user_id', 'sales_team_id', 'period', 'metric', 'target', 'created_by'];
 
     protected function casts(): array
     {
         return ['period' => 'date', 'target' => 'integer'];
+    }
+
+    public function team(): BelongsTo
+    {
+        return $this->belongsTo(SalesTeam::class, 'sales_team_id');
     }
 
     public function user(): BelongsTo

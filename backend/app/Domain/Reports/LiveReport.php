@@ -683,7 +683,7 @@ class LiveReport
             ] + ($money ? ['cost' => $spend !== null && $count > 0 ? round($spend / $count, 2) : null] : []);
             // The step's definition travels in the report itself (a link has no session to read /kpis with); the list it opens
             // only for the team, because a person with the link cannot open the workspace's leads.
-            if ($kpi = KpiRegistry::find($step)) {
+            if ($kpi = KpiRegistry::find($step, 'step')) {
                 $row['definition'] = $kpi['formula'];
                 $audience === 'team' && $row['href'] = $kpi['href'];
             }

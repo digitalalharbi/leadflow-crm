@@ -217,13 +217,13 @@ class SlaSweeper
         $this->context->set($tenant);
         $out = ['closed' => 0, 'escalated' => 0];
 
-        foreach (['new_lead:' => 'new', 'sla:unassigned:' => 'unassigned', 'sla:deadline:' => 'deadline'] as $prefix => $kind) {
+        foreach (['new_lead:' => 'new', 'sla:unassigned:' => 'unassigned', 'sla:deadline:' => 'deadline', 'hot_lead:' => 'hot'] as $prefix => $kind) {
             foreach (AlertLedger::openKeys($prefix, 500) as $key) {
                 $lead = Lead::query()->with('assignee')->find((int) substr($key, strlen($prefix)));
                 $resolved = $lead === null
                     || $lead->status?->isClosed()
                     || $lead->first_contact_at !== null
-                    || ($kind !== 'deadline' && $lead->assigned_to !== null);
+                    || ($kind === 'hot' ? $lead->temperature?->value !== 'hot' : ($kind !== 'deadline' && $lead->assigned_to !== null));
 
                 if ($resolved) {
                     $out['closed'] += AlertLedger::recover($key) ? 1 : 0;
@@ -231,7 +231,7 @@ class SlaSweeper
                     continue;
                 }
 
-                if (AlertLedger::raise($key, 1440, 1440) === AlertLedger::ESCALATE) {
+                if (AlertLedger::raise($key, $kind === 'hot' ? 120 : 1440, $kind === 'hot' ? 120 : 1440) === AlertLedger::ESCALATE) {
                     $lead->setRelation('tenant', $tenant);
                     $this->tell($this->management($lead), $lead, SlaBreachNotification::ESCALATE, (int) $lead->created_at->diffInMinutes(now()));
                     $out['escalated']++;

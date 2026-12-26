@@ -6,6 +6,7 @@ use App\Domain\Automation\Thresholds;
 use App\Domain\Leads\NextBestAction;
 use App\Domain\Messaging\DeliveryWatch;
 use App\Enums\Platform;
+use App\Models\Anomaly;
 use App\Models\AutomationRule;
 use App\Models\Lead;
 use App\Models\Project;
@@ -68,7 +69,8 @@ class ImportantAlerts
 
     public static function hotLead(Lead $lead): void
     {
-        if (! AlertGate::once("hot_lead:{$lead->id}")) {
+        // Told once; the episode stays open until somebody reaches the lead (the sweep says it once more, louder).
+        if (AlertLedger::raise("hot_lead:{$lead->id}", 525600, 525600) !== AlertLedger::NOTIFY) {
             return;
         }
 
@@ -231,7 +233,8 @@ class ImportantAlerts
     /** A connected platform that has stopped delivering or reporting: once per platform per day, to the managers. */
     public static function trackingFailure(string $platform, string $label, string $why): void
     {
-        if (! AlertGate::once("tracking_failure:{$platform}:".now()->toDateString())) {
+        // Once a day while it lasts (as before); once more, louder, after two days; closed by `trackingRecovered`.
+        if (AlertLedger::raise("tracking:{$platform}", 1440, 2880) === AlertLedger::QUIET) {
             return;
         }
 
@@ -240,10 +243,35 @@ class ImportantAlerts
         ));
     }
 
+    /** The platform's tracking is healthy again: the episode closes, and a new failure is told at once. */
+    public static function trackingRecovered(string $platform): bool
+    {
+        return AlertLedger::recover("tracking:{$platform}");
+    }
+
+    /**
+     * Anomaly episodes whose finding was not recorded yesterday or today are over. The detector (M9) still decides what
+     * is anomalous; this only closes the alert so that a return is told again.
+     */
+    public static function closeQuietAnomalies(): int
+    {
+        $closed = 0;
+
+        foreach (AlertLedger::openKeys('budget_anomaly:', 500) as $key) {
+            [$kind, $subject] = array_pad(explode(':', substr($key, strlen('budget_anomaly:')), 2), 2, '');
+
+            if (! Anomaly::query()->where('kind', $kind)->where('subject', $subject)->where('detected_on', '>=', now()->subDay()->toDateString())->exists()) {
+                $closed += AlertLedger::recover($key) ? 1 : 0;
+            }
+        }
+
+        return $closed;
+    }
+
     /** Something about spend or results moved far outside its normal range. One per kind of anomaly per day. */
     public static function budgetAnomaly(string $key, string $title, string $body, ?string $link = '/campaigns'): void
     {
-        if (! AlertGate::once("budget_anomaly:{$key}:".now()->toDateString())) {
+        if (AlertLedger::raise("budget_anomaly:{$key}", 1440, 2880) === AlertLedger::QUIET) {
             return;
         }
 

@@ -197,3 +197,29 @@ describe('boardMath percent helpers (the one place a screen may turn a part and 
     expect(barWidth(5, 0)).toBe(0)
   })
 })
+
+describe('the period before, on the funnel and the ring', () => {
+  beforeEach(async () => { await i18n.changeLanguage('ar') })
+
+  it('draws a change pill per funnel stage only when the page compares, and a dash where nothing was counted before', () => {
+    const { rerender } = renderWithProviders(<FunnelBoard stages={[{ key: 'a', label: 'أ', count: 100 }, { key: 'b', label: 'ب', count: 50 }]} />)
+    expect(screen.queryAllByTestId('change-pill')).toHaveLength(0)
+    rerender(<FunnelBoard stages={[{ key: 'a', label: 'أ', count: 100, previous: 80 }, { key: 'b', label: 'ب', count: 50, previous: null }]} />)
+    const pills = screen.getAllByTestId('change-pill')
+    expect(pills).toHaveLength(2)
+    expect(pills[0]).toHaveTextContent('+25%')
+    expect(pills[1]).toHaveAttribute('data-kind', 'none')
+    expect(pills[1]).toHaveTextContent('—')
+  })
+
+  it('the ring rows carry their change for the chosen metric, a dash when the value was absent before', () => {
+    const rows = [
+      { key: 'x', label: 'س', color: '#111', values: { leads: 30 }, previous: { leads: 20 } },
+      { key: 'y', label: 'ص', color: '#222', values: { leads: 10 }, previous: { leads: null } },
+    ]
+    renderWithProviders(<RankedRingBoard rows={rows} metrics={[{ key: 'leads', label: 'عملاء', format: (v) => String(v) }]} />)
+    const pills = screen.getAllByTestId('change-pill')
+    expect(pills[0]).toHaveTextContent('+50%')
+    expect(pills[1]).toHaveAttribute('data-kind', 'none')
+  })
+})

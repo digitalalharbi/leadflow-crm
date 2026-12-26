@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpLeft, Filter, Gauge } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { biggestLeak, isNum, overallRate, stepRates } from './boardMath'
+import { biggestLeak, isNum, overallRate, pctChange, stepRates } from './boardMath'
+import { ChangePill } from './ChangePill'
 import { Hint } from './Hint'
 import { formatNumber } from '@/lib/format'
 import { cn } from '@/lib/cn'
@@ -11,6 +12,8 @@ export interface FunnelBoardStage {
   key: string
   label: string
   count: number | null | undefined
+  /** The same stage a period earlier. Present (even as null) only when the page compares: it draws a change pill, a dash when nothing was counted then. */
+  previous?: number | null
   /** What reaching this stage cost, already formatted; absent when the viewer may not see cost. */
   cost?: string | null
   /** Where the stage's leads link to. */
@@ -99,7 +102,7 @@ export function FunnelBoard({ stages, sources, activeSource = '', onSourceChange
                   <span className="h-3 min-w-0 overflow-hidden rounded-full bg-[var(--color-chrome-fill)]" aria-hidden>
                     <span className={cn('block h-full rounded-full', isLeak && 'opacity-70')} style={{ width: `${width}%`, background: isLeak ? 'var(--color-danger)' : 'var(--brand)' }} />
                   </span>
-                  <span className="text-end text-[0.9375rem] font-bold tabular-nums" dir="ltr" data-testid={stage.valueTestId ?? `funnel-${stage.key}-count`}>{num(stage.count)}</span>
+                  <span className="text-end text-[0.9375rem] font-bold tabular-nums" dir="ltr" data-testid={stage.valueTestId ?? `funnel-${stage.key}-count`}>{num(stage.count)}{stage.previous !== undefined && <ChangePill className="ms-1.5" change={pctChange(stage.count, stage.previous)} />}</span>
                   <span className={cn('hidden w-12 text-end text-[0.8125rem] tabular-nums sm:block', isLeak ? 'font-semibold text-[var(--color-danger)]' : 'text-[var(--color-ink-muted)]')} dir="ltr">{step === null ? '' : `${Math.round(step)}%`}</span>
                 </button>
                 {selected && (

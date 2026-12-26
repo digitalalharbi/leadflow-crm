@@ -2,6 +2,7 @@
 
 namespace App\Domain\Messaging;
 
+use App\Domain\Notifications\AlertLedger;
 use App\Domain\Notifications\ImportantAlerts;
 use App\Models\LeadMessage;
 use App\Models\Tenant;
@@ -75,6 +76,8 @@ class DeliveryWatch
                 ->selectRaw(FailureReasons::sqlCase(['failure_code', 'failure_reason']).' as reason, count(*) as total')
                 ->groupBy('reason')->get();
 
+            $stillFailing = [];
+
             foreach ($rows as $row) {
                 $kind = FailureReasons::kindOf($row->reason);
                 $count = (int) $row->total;
@@ -83,8 +86,19 @@ class DeliveryWatch
                     continue;
                 }
 
+                $stillFailing[(string) $row->reason] = true;
+
                 if (ImportantAlerts::deliveryFailing($tenant->id, $channel, (string) $row->reason, $count)) {
                     $raised++;
+                }
+            }
+
+            // A cause that no longer fails in the window is over: close it, so its return is news again.
+            foreach (AlertLedger::openKeys("delivery:{$channel}:") as $key) {
+                $group = substr($key, strlen("delivery:{$channel}:"));
+
+                if (! isset($stillFailing[$group])) {
+                    ImportantAlerts::deliveryRecovered($tenant->id, $channel, $group);
                 }
             }
         }

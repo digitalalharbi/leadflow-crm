@@ -4342,9 +4342,16 @@ export default {
       read: 'The provider confirmed it was read', failed: 'It did not leave or came back, with a reason', unknown: 'Handed over and nothing came back: check it yourself, it is never resent automatically',
     },
   },
+  digests: {
+    project: 'Project', allProjects: 'All projects', kpis: 'Figures ({{n}})', chooseKpis: 'Choose', hideKpis: 'Hide', preview: 'Preview',
+    sent: 'Sent', failed: 'Failed', kinds: 'Summaries', hour: 'Hour', zone: 'Zone', zoneWorkspace: 'Workspace zone ({{zone}})', roles: 'For', everyone: 'Everyone who chose them',
+    detail: 'Detail', detailOf: { brief: 'Brief', full: 'Full' }, none: 'No summary has been sent yet.', log: 'Summary log', noReason: 'The provider gave no reason.', retried: 'Tried again.',
+    kind: { daily_sales: 'Daily sales', weekly_marketing: 'Weekly marketing', weekly_executive: 'Weekly executive', monthly_executive: 'Monthly executive', alerts_daily: 'Today\'s alerts', alerts_weekly: 'This week\'s alerts' },
+    status: { queued: 'Waiting', sending: 'Sending', sent: 'Sent', delivered: 'Delivered', bounced: 'Bounced', failed: 'Failed', logged: 'Logged only' },
+  },
   centre: {
     title: 'Communications', studioTitle: 'Messages', fine: 'All good',
-    tab: { conversations: 'Conversations', approvals: 'Approvals', studio: 'Messages', campaigns: 'Campaigns', whatsapp: 'WhatsApp', delivery: 'Delivery', log: 'Log' },
+    tab: { digests: 'Summaries', conversations: 'Conversations', approvals: 'Approvals', studio: 'Messages', campaigns: 'Campaigns', whatsapp: 'WhatsApp', delivery: 'Delivery', log: 'Log' },
     studio: { kind: 'Kind', templates: 'My templates', library: 'Ready-made', gallery: 'Gallery' },
     card: {
       waiting: 'Waiting on us', unassigned: 'No owner', approvals: 'Awaiting approval', placing: 'Replies to place', failed: 'Not delivered',

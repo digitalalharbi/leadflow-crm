@@ -4652,9 +4652,16 @@ export default {
       read: 'المزود أكد إنها انقرأت', failed: 'ما طلعت أو رجعت، ومعها السبب', unknown: 'انسلمت وما رجع شي: تأكد بنفسك، وما تنعاد تلقائيًا',
     },
   },
+  digests: {
+    project: 'المشروع', allProjects: 'كل المشاريع', kpis: 'مؤشرات ({{n}})', chooseKpis: 'اختر', hideKpis: 'إخفاء', preview: 'معاينة',
+    sent: 'أُرسلت', failed: 'فشلت', kinds: 'الملخصات', hour: 'الساعة', zone: 'المنطقة', zoneWorkspace: 'منطقة المساحة ({{zone}})', roles: 'لمن', everyone: 'كل من اختارها',
+    detail: 'التفصيل', detailOf: { brief: 'مختصر', full: 'كامل' }, none: 'ما انرسل أي ملخص بعد.', log: 'سجل الملخصات', noReason: 'ما وصل سبب من المزوّد.', retried: 'أُعيدت المحاولة.',
+    kind: { daily_sales: 'يومي للمبيعات', weekly_marketing: 'أسبوعي للتسويق', weekly_executive: 'أسبوعي تنفيذي', monthly_executive: 'شهري تنفيذي', alerts_daily: 'تنبيهات اليوم', alerts_weekly: 'تنبيهات الأسبوع' },
+    status: { queued: 'بالانتظار', sending: 'يُرسل', sent: 'أُرسل', delivered: 'وصل', bounced: 'ارتدّ', failed: 'فشل', logged: 'سُجّل فقط' },
+  },
   centre: {
     title: 'التواصل', studioTitle: 'الرسائل', fine: 'تمام',
-    tab: { conversations: 'المحادثات', approvals: 'الموافقات', studio: 'الرسائل', campaigns: 'الحملات', whatsapp: 'واتساب', delivery: 'التسليم', log: 'السجل' },
+    tab: { digests: 'الملخصات', conversations: 'المحادثات', approvals: 'الموافقات', studio: 'الرسائل', campaigns: 'الحملات', whatsapp: 'واتساب', delivery: 'التسليم', log: 'السجل' },
     studio: { kind: 'النوع', templates: 'قوالبي', library: 'مكتبة جاهزة', gallery: 'معرض' },
     card: {
       waiting: 'ينتظرون ردّنا', unassigned: 'بدون مسؤول', approvals: 'تنتظر موافقتك', placing: 'ردود تنتظر إسناد', failed: 'ما وصلت',

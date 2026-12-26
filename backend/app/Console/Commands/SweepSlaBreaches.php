@@ -32,6 +32,8 @@ class SweepSlaBreaches extends Command
                     $sweeper->escalateUnassigned($tenant);
                     // A lead's own first-contact deadline: past it, the managers hear.
                     $sweeper->escalateMissedDeadlines($tenant);
+                    // What stays open is said once more, louder; what was fixed is closed.
+                    $sweeper->followThrough($tenant);
 
                     foreach ($counts as $key => $value) {
                         $totals[$key] += $value;

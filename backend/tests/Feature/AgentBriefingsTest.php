@@ -195,4 +195,51 @@ class AgentBriefingsTest extends TestCase
         $this->assertFalse($b['uses_ai']);
         $this->assertSame('nothing_to_explain', $b['ai']['state']);
     }
+
+    public function test_today_and_conversion_are_explained_by_the_model_from_counts_with_server_confidence(): void
+    {
+        $rep = $this->asTenant($this->a['tenant'], fn () => $this->makeUser($this->a['tenant'], Role::Sales));
+        $this->lead($this->a, ['assigned_to' => $rep->id, 'full_name' => 'اسم سرّي']);
+        $won = $this->lead($this->a, ['status' => 'won']);
+        $this->asTenant($this->a['tenant'], fn () => $won->forceFill(['first_attempt_at' => now()->subDays(3), 'first_reached_at' => now()->subDays(3)])->save());
+        $this->fakeBrain(json_encode(['explanation' => 'ابدأ بالجديد.']));
+
+        $today = $this->read($this->a, 'today', $rep);
+        $this->assertTrue($today['uses_ai']);
+        $this->assertSame('low', $today['ai']['confidence']);
+
+        $conv = $this->read($this->a, 'conversion');
+        $this->assertTrue($conv['uses_ai']);
+        $this->assertSame(2, $conv['total']);
+        $this->assertSame(['attempted', 'reached', 'cohort_qualified', 'cohort_visit', 'cohort_won'], array_column($conv['steps'], 'step'));
+        $this->assertSame(1, $conv['steps'][0]['count']);
+        $this->assertSame(50.0, (float) $conv['steps'][0]['rate'], 'a step is a share of the step before it');
+
+        $sent = json_encode(app(BrainFactory::class)->make()->seen, JSON_UNESCAPED_UNICODE);
+        $this->assertStringNotContainsString('اسم سرّي', $sent);
+
+        // Without a model both stay the rules, marked as such.
+        $this->fakeBrain(null, 'blocked');
+        $this->assertFalse($this->read($this->a, 'conversion')['uses_ai']);
+        $this->assertFalse($this->read($this->a, 'today', $rep)['uses_ai']);
+
+        // Workspace B's funnel is empty and never contains A's.
+        $this->assertSame(0, $this->read($this->b, 'conversion')['total']);
+    }
+
+    public function test_a_customer_journey_is_read_only_for_a_lead_the_person_may_see_and_carries_no_name(): void
+    {
+        $rep = $this->asTenant($this->a['tenant'], fn () => $this->makeUser($this->a['tenant'], Role::Sales));
+        $mine = $this->lead($this->a, ['assigned_to' => $rep->id, 'full_name' => 'اسم سرّي', 'last_contact_at' => now()->subDays(2)]);
+        $theirs = $this->lead($this->a, ['full_name' => 'لزميل']);
+        $this->fakeBrain(json_encode(['explanation' => 'تواصل معه اليوم.']));
+
+        $brief = $this->actingAs($rep)->getJson("/api/v1/agents/briefings/journey/{$mine->uuid}")->assertOk()->json('data.briefing');
+        $this->assertTrue($brief['uses_ai']);
+        $this->assertSame(2, $brief['facts']['days_since_contact']);
+        $this->assertStringNotContainsString('اسم سرّي', json_encode(app(BrainFactory::class)->make()->seen, JSON_UNESCAPED_UNICODE));
+
+        $this->actingAs($rep)->getJson("/api/v1/agents/briefings/journey/{$theirs->uuid}")->assertNotFound();
+        $this->actingAs($this->b['admin'])->getJson("/api/v1/agents/briefings/journey/{$mine->uuid}")->assertNotFound();
+    }
 }

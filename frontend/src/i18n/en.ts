@@ -3111,6 +3111,8 @@ export default {
   },
 
   briefings: {
+    conversion: 'Where we lose leads', conversionClear: 'No leads yet.', biggestLeak: 'Biggest leak',
+    step: { attempted: 'Contact attempted', reached: 'Reached', cohort_qualified: 'Qualified', cohort_visit: 'Visit', cohort_won: 'Won' },
     confidence: { high: 'High confidence', medium: 'Medium confidence', low: 'Low confidence (little data)' },
     sources: 'Where the numbers come from:',
     modelNote: 'The explanation is from an AI model; the numbers and lists come from workspace rules. Anything that sends, spends, changes access or deletes waits for a person to approve.',

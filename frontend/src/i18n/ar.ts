@@ -3349,6 +3349,8 @@ export default {
   },
 
   briefings: {
+    conversion: 'وين نخسر العملاء', conversionClear: 'ما فيه عملاء بعد.', biggestLeak: 'أكبر تسرّب',
+    step: { attempted: 'حاولنا التواصل', reached: 'وصلنا للعميل', cohort_qualified: 'مؤهل', cohort_visit: 'زيارة', cohort_won: 'تم البيع' },
     confidence: { high: 'ثقة عالية', medium: 'ثقة متوسطة', low: 'ثقة منخفضة (بيانات قليلة)' },
     sources: 'مصدر الأرقام:',
     modelNote: 'الشرح من نموذج ذكاء اصطناعي، والأرقام والقوائم من قواعد المساحة. الإرسال والصرف وتغيير الوصول والحذف تنتظر اعتماد شخص.',

@@ -141,4 +141,16 @@ class RecommendedActionTest extends TestCase
 
         $this->actingAs($this->a['admin'])->postJson('/api/v1/recommended-actions', ['signal_kind' => 'anomaly', 'reason' => 'x', 'action' => 'follow_up', 'metric' => 'unassigned', 'scope_kind' => 'galaxy', 'scope_ref' => 'x'])->assertStatus(422);
     }
+
+    public function test_an_unchanged_figure_is_not_reported_as_better_or_worse(): void
+    {
+        $this->unassigned($this->a, 2);
+        $action = $this->propose();
+        $this->actingAs($this->a['admin'])->postJson("/api/v1/recommended-actions/{$action['id']}/approve")->assertOk();
+        $this->actingAs($this->a['admin'])->postJson("/api/v1/recommended-actions/{$action['id']}/execute")->assertOk();
+
+        $m = $this->actingAs($this->a['admin'])->postJson("/api/v1/recommended-actions/{$action['id']}/measure")->assertOk()->json('data.measure');
+        $this->assertSame(0, $m['delta']);
+        $this->assertNull($m['improved'], 'no change is neither an improvement nor a regression');
+    }
 }

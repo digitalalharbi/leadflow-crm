@@ -93,7 +93,8 @@ export function RecommendedActionList() {
               )}
               owner={a.owner_role ? t(`roles.${a.owner_role}`, { defaultValue: a.owner_role }) : null}
               action={next ? { label: t(`recommended.step.${next}`), onRun: () => step.mutate({ id: a.id, kind: next }), disabled: step.isPending } : undefined}
-              impact={{ before: figure(a.baseline), after: figure(a.after), status: impactStatus(a) }}
+              // A figure appears once there is one to compare; a proposal or a channel fix with no metric shows no empty chip.
+              impact={a.baseline === null ? undefined : { before: figure(a.baseline), after: figure(a.after), status: impactStatus(a) }}
             />
           )
         })}

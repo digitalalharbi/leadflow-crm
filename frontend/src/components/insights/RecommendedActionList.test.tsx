@@ -25,15 +25,20 @@ describe('RecommendedActionList', () => {
     renderWithProviders(<RecommendedActionList />)
     await screen.findByTestId('recommended-p')
     expect(screen.queryByTestId('recommended-d')).toBeNull()
-    expect(screen.getByTestId('recommended-p')).toHaveTextContent('—')
     expect(screen.getByTestId('recommended-e')).toHaveTextContent('10')
     expect(screen.getByTestId('recommended-e')).toHaveTextContent('4')
     expect(screen.getByTestId('recommended-e-action')).toBeInTheDocument()
     expect(screen.getByTestId('recommended-e-impact')).toHaveAttribute('data-status', 'improved')
-    expect(screen.getByTestId('recommended-p-impact')).toHaveAttribute('data-status', 'pending')
+    expect(screen.queryByTestId('recommended-p-impact')).toBeNull()
 
     fireEvent.click(screen.getByTestId('recommended-p-action'))
     await waitFor(() => expect(step).toHaveBeenCalledWith('p', 'approve'))
+  })
+
+  it('names a channel action in words, never by its key', async () => {
+    expect(i18n.t('recommended.action.retry_sync')).not.toBe('recommended.action.retry_sync')
+    expect(i18n.t('recommended.action.reconnect_channel')).not.toBe('recommended.action.reconnect_channel')
+    expect(i18n.t('recommended.action.fix_channel')).not.toBe('recommended.action.fix_channel')
   })
 
   it('filters by what the action was measured over with chips, offering only scopes that exist', async () => {

@@ -14,11 +14,22 @@ export interface CapabilityCell {
 
 export type CapabilityRow = Record<Capability, CapabilityCell>
 
+export interface PlatformSummary { status: CapabilityStatus; awaiting: string[]; /** Names of the console settings the platform owner still has to enter; never a value. */ owner_needs?: string[] }
+
+type CapabilitiesAnswer = { platforms: Record<string, CapabilityRow>; summary?: Record<string, PlatformSummary> }
+
+const capabilitiesQuery = {
+  queryKey: ['integration-capabilities'],
+  queryFn: () => apiGet<CapabilitiesAnswer>('/integrations/capabilities'),
+  staleTime: 5 * 60_000,
+}
+
 /** What each platform can do here, read from the server; the screen never decides it. */
 export function useCapabilities() {
-  return useQuery({
-    queryKey: ['integration-capabilities'],
-    queryFn: () => apiGet<{ platforms: Record<string, CapabilityRow> }>('/integrations/capabilities').then((r) => r.platforms),
-    staleTime: 5 * 60_000,
-  })
+  return useQuery({ ...capabilitiesQuery, select: (r) => r.platforms })
+}
+
+/** One honest word per platform (AWAITING_CREDENTIALS while the console lacks its app keys), same request as the matrix. */
+export function useCapabilitySummary() {
+  return useQuery({ ...capabilitiesQuery, select: (r) => r.summary })
 }

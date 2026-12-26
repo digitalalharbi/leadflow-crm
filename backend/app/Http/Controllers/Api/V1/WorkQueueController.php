@@ -8,6 +8,7 @@ use App\Domain\Leads\LeadCounters;
 use App\Domain\Leads\LeadIntelligence;
 use App\Domain\Leads\NextBestAction;
 use App\Domain\Leads\OutcomeRecorder;
+use App\Domain\Leads\PipelineOverview;
 use App\Domain\Leads\QueueRank;
 use App\Domain\Leads\WhyNow;
 use App\Enums\LeadStatus;
@@ -262,9 +263,14 @@ class WorkQueueController extends Controller
             ->where('automation_state', Lead::AUTOMATION_NURTURING)
             ->count();
 
+        // The base of the "reached" ring: open leads that arrived live. `uncontacted` already leaves imported history out,
+        // so reached = open_live - uncontacted; against `open` the ring would count every imported lead as reached.
+        $openLive = Lead::query()->visibleTo($user)->whereRaw(PipelineOverview::openSql().' and '.LeadCounters::liveSql())->count();
+
         return ApiResponse::success([
             'automated' => $automated,
             'open' => $row->open,
+            'open_live' => $openLive,
             'uncontacted' => $row->uncontacted,
             'overdue_first_contact' => $row->awaiting_contact,
             'overdue_follow_ups' => $row->overdue,
@@ -312,7 +318,8 @@ class WorkQueueController extends Controller
             'note' => ['nullable', 'string', 'max:2000'],
             'skip' => ['sometimes', 'array'],
             'deal_value' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
-            'lost_reason_id' => ['nullable', 'uuid'],
+            // Losing a lead always says why, here as in the status endpoint, bulk and deal closing: the Lost Reasons report depends on it.
+            'lost_reason_id' => [Rule::requiredIf(fn () => in_array($request->input('outcome'), ['lost', 'not_interested'], true)), 'nullable', 'uuid'],
             'appointment_at' => ['nullable', 'date', 'after:now'],
             'follow_up_at' => ['nullable', 'date', 'after:now'],
         ]);

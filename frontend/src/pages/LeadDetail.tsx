@@ -38,6 +38,7 @@ import { AutomationTrace } from '@/components/leads/AutomationTrace'
 import { ScoreRing } from '@/components/leads/ScoreRing'
 import { ChartCard, LeadJourney, buildJourney, humaniseDuration, platformColor } from '@/components/charts'
 import { QualificationCard, QualificationDrawer } from '@/components/leads/QualificationCard'
+import { FormAnswers } from '@/components/leads/FormAnswers'
 import { ProjectAnswers } from '@/components/leads/ProjectAnswers'
 import { ContactCard } from '@/components/leads/ContactCard'
 import { LeadMessaging, rememberedChannel } from '@/components/email/LeadMessaging'
@@ -719,6 +720,7 @@ export function LeadDetailPage() {
           {data.contact && <ContactCard contact={data.contact} />}
           <Engagement lead={lead} />
           <QualificationCard lead={lead} gaps={data.qualification_gaps} />
+          <FormAnswers lead={lead} />
           <ProjectAnswers lead={lead} />
           <JourneyCard lead={lead} />
           <SourceChain lead={lead} />

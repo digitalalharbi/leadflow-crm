@@ -3,7 +3,8 @@ import { RefreshCw, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
-import { Badge, Button, ErrorState, Skeleton } from '@/components/ui'
+import { Badge, Button, Skeleton } from '@/components/ui'
+import { LoadFailedStrip } from '@/components/messaging/LoadFailedStrip'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { fetchMessageTemplates, fetchProviderTemplates, updateMessageTemplate, validateTemplate } from '@/features/conversations'
 import { projectListQuery } from '@/features/leads'
@@ -61,7 +62,7 @@ export function WhatsappTemplatesPanel() {
 
   if (provider.error instanceof ApiError && provider.error.status === 403) return <NoAccessNote what={t('whatsapp.tpl.title')} testId="wa-templates-no-access" />
   if (provider.isLoading) return <Skeleton className="h-24" />
-  if (provider.isError) return <ErrorState message={t('whatsapp.tpl.loadFailed')} onRetry={() => void provider.refetch()} className="py-6" />
+  if (provider.isError) return <LoadFailedStrip testId="wa-tpl-failed" message={t('whatsapp.tpl.loadFailed')} onRetry={() => void provider.refetch()} />
 
   const list: ProviderTemplate[] = provider.data?.templates ?? []
   const usable = (local.data?.templates ?? []).filter((m) => m.meta_template_name && m.approval_status === 'approved' && m.is_active)

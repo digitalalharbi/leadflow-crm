@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Integrations\DeadLetters;
 use App\Domain\Integrations\IntegrationHub;
+use App\Domain\Integrations\SourceCoverage;
+use App\Domain\Integrations\SourceQuestions;
 use App\Domain\LeadSources\FormCatalog;
 use App\Http\Controllers\Controller;
 use App\Models\Integration;
@@ -48,6 +51,32 @@ class IntegrationHubController extends Controller
         return ApiResponse::success(['failures' => $this->hub->failures($data['channel'] ?? null)]);
     }
 
+    /** What each source delivered, refused and still holds: the numbers behind its card, checkable against the lists they open. */
+    public function coverage(Request $request, SourceCoverage $coverage)
+    {
+        $this->authorize('viewAny', Integration::class);
+
+        $data = $request->validate([
+            'channel' => ['nullable', 'string', 'max:40', 'regex:/^[a-z_]+$/'],
+            'days' => ['nullable', 'integer', 'min:1', 'max:365'],
+        ]);
+
+        return ApiResponse::success(['coverage' => $coverage->read($data['channel'] ?? null, (int) ($data['days'] ?? 30))]);
+    }
+
+    /** The questions a source's forms asked and how they were answered, as the platform named them. */
+    public function questions(Request $request, SourceQuestions $questions)
+    {
+        $this->authorize('viewAny', Integration::class);
+
+        $data = $request->validate([
+            'channel' => ['required', 'string', 'max:40', 'regex:/^[a-z_]+$/'],
+            'days' => ['nullable', 'integer', 'min:1', 'max:365'],
+        ]);
+
+        return ApiResponse::success(['questions' => $questions->read($data['channel'], (int) ($data['days'] ?? 30))]);
+    }
+
     /** Forms whose leads arrived with no mapping: a queue that empties only when somebody ties the form to a project. */
     public function unmappedForms(FormCatalog $catalog)
     {
@@ -73,6 +102,31 @@ class IntegrationHubController extends Controller
         }
 
         $this->audit->log('integration.hub_retried', $request->user(), null, [
+            'requested' => count($results),
+            'done' => count(array_filter($results, fn ($r) => $r['ok'])),
+        ]);
+
+        return ApiResponse::success(['results' => $results]);
+    }
+
+    /** Rows a source delivered that stayed unreadable after five tries, one by one with the reason. */
+    public function deadLetters(Request $request, DeadLetters $dead)
+    {
+        $this->authorize('viewAny', Integration::class);
+        $data = $request->validate(['channel' => ['nullable', 'string', 'max:40', 'regex:/^[a-z_]+$/']]);
+
+        return ApiResponse::success(['dead_letters' => $dead->list($data['channel'] ?? null)]);
+    }
+
+    /** Try dead rows again by pulling their source; what was already taken is skipped, so nothing is created twice. */
+    public function retryDeadLetters(Request $request, DeadLetters $dead)
+    {
+        $this->authorize('create', Integration::class);
+
+        $data = $request->validate(['ids' => ['required', 'array', 'min:1', 'max:'.IntegrationHub::MAX_BULK], 'ids.*' => ['required', 'string', 'max:200']]);
+        $results = array_map(fn ($id) => $dead->retry($id), array_values(array_unique($data['ids'])));
+
+        $this->audit->log('integration.dead_letters_retried', $request->user(), null, [
             'requested' => count($results),
             'done' => count(array_filter($results, fn ($r) => $r['ok'])),
         ]);

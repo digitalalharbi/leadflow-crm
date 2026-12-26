@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Automation\Thresholds;
 use App\Domain\Sla\SlaRules;
+use App\Enums\LeadStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\BrandingResource;
 use App\Models\CustomField;
@@ -56,6 +57,7 @@ class SettingsController extends Controller
                 'high_value_from' => $tenant->settings?->high_value_from,
                 'stalled_after_days' => $tenant->settings?->stalled_after_days,
                 'stalled_stage_factor' => $tenant->settings?->stalled_stage_factor,
+                'stage_labels' => (object) ($tenant->settings?->stage_labels ?? []),
                 // How long an interested lead may wait for a person, by level. Raw: blank means the default.
                 'sla_hot_minutes' => $tenant->settings?->sla_hot_minutes,
                 'sla_interested_minutes' => $tenant->settings?->sla_interested_minutes,
@@ -149,6 +151,9 @@ class SettingsController extends Controller
             'high_value_from' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:1000000000'],
             'stalled_after_days' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:90'],
             'stalled_stage_factor' => ['sometimes', 'nullable', 'integer', 'min:2', 'max:20'],
+            // The workspace's names for the fixed stages. A blank puts the product's word back.
+            'stage_labels' => ['sometimes', 'nullable', 'array:'.implode(',', LeadStatus::values())],
+            'stage_labels.*' => ['nullable', 'string', 'max:30'],
             'sla_hot_minutes' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:10080'],
             'sla_interested_minutes' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:10080'],
             'sla_visit_minutes' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:10080'],
@@ -169,6 +174,11 @@ class SettingsController extends Controller
             }
 
             $data['sla_rules'] = $data['sla_rules'] === null ? null : SlaRules::normalise($data['sla_rules']);
+        }
+
+        if (array_key_exists('stage_labels', $data)) {
+            $kept = array_filter(array_map(fn ($v) => is_string($v) ? trim($v) : '', (array) $data['stage_labels']), fn ($v) => $v !== '');
+            $data['stage_labels'] = $kept === [] ? null : $kept;
         }
 
         $tenant->settings->update($data);

@@ -85,12 +85,22 @@ class SourceCatchUp
             ]);
         }
 
+        // A pass closes only when every row the source returned is accounted for as new, already had, refused or failed.
+        $reconciled = $this->accountedFor($result) >= (int) $result['fetched'];
+
         return $this->save($tenant, $catchup, $this->progress($base, $result) + [
             // A read that used every page it is allowed may have left older rows unread: said, never hidden.
-            'status' => IntegrationCatchup::DONE, 'finished_at' => now(), 'last_error' => $result['pages'] >= self::PAGE_CAP ? 'page_cap' : null,
+            'status' => $reconciled ? IntegrationCatchup::DONE : IntegrationCatchup::UNRECONCILED, 'finished_at' => now(),
+            'last_error' => ! $reconciled ? 'coverage_gap' : ($result['pages'] >= self::PAGE_CAP ? 'page_cap' : null),
             'after_counts' => $this->counts($tenant, $integration),
             'checkpoint_at' => $result['latest_at'] !== null ? $this->forward($catchup, $result['latest_at']) : $catchup->checkpoint_at,
         ]);
+    }
+
+    /** Rows of this pass that ended somewhere: new, a returning person, already taken, refused or failed. @param  array<string,mixed>  $r */
+    private function accountedFor(array $r): int
+    {
+        return (int) $r['created'] + (int) $r['duplicates'] + (int) $r['skipped'] + (int) $r['rejected'] + (int) $r['failed'];
     }
 
     /** @param  array<string,mixed>  $base @param  array<string,mixed>  $r */

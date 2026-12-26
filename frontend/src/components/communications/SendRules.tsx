@@ -3,6 +3,7 @@ import { Ban, Clock3, Gauge, Hourglass, MoonStar, ShieldCheck } from 'lucide-rea
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { fetchChannels } from '@/features/communications'
+import { LoadFailedStrip } from '@/components/messaging/LoadFailedStrip'
 import { cn } from '@/lib/cn'
 
 /**
@@ -11,7 +12,9 @@ import { cn } from '@/lib/cn'
  */
 export function SendRules() {
   const { t } = useTranslation()
-  const { data } = useQuery({ queryKey: ['communication-channels'], queryFn: fetchChannels, staleTime: 60_000 })
+  const { data, isError, refetch } = useQuery({ queryKey: ['communication-channels'], queryFn: fetchChannels, staleTime: 60_000 })
+  // The rules a send meets are never silently absent: a failed read says so, with a way to try again.
+  if (isError) return <LoadFailedStrip testId="rules-failed" onRetry={() => void refetch()} />
   if (!data) return null
   const rules = data.rules
 

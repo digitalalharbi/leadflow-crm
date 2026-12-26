@@ -7,6 +7,7 @@ use App\Models\Ad;
 use App\Models\AdSet;
 use App\Models\Campaign;
 use App\Models\Lead;
+use App\Models\MetricSnapshot;
 use App\Models\Project;
 use App\Models\RecommendedAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -243,5 +244,64 @@ class CampaignAdviceTest extends TestCase
         $list = $this->actingAs($t['admin'])->getJson('/api/v1'.$row['href'].'&per_page=100')->assertOk()->json('meta.total');
         $this->assertSame($row['what']['leads'], $list);
         $this->assertSame(15, $list);
+    }
+
+    public function test_a_campaign_action_counts_leads_linked_by_the_synced_row_and_by_the_platform_id_once_and_not_another_workspaces(): void
+    {
+        $t = $this->provisionTenant('Both Columns Co');
+        $other = $this->provisionTenant('Else Columns Co');
+        $c = $this->asTenant($t['tenant'], fn () => Campaign::create(['platform' => 'meta', 'external_id' => 'k1', 'name' => 'ك', 'origin' => Campaign::ORIGIN_SYNC, 'status' => 'active']));
+
+        $make = function (array $tenant, array $columns) {
+            $this->asTenant($tenant['tenant'], function () use ($columns) {
+                $l = Lead::create(['full_name' => 'عميل', 'phone_normalized' => '+9665519'.self::uniqueDigits(5), 'status' => 'new', 'platform' => 'meta']);
+                DB::table('leads')->where('id', $l->id)->update(['wrong_fit' => true] + $columns);
+            });
+        };
+        $make($t, ['campaign_ref_id' => $c->id]);                               // linked by the synced row only
+        $make($t, ['campaign_id' => 'k1']);                                     // carries the platform id only
+        $make($t, ['campaign_ref_id' => $c->id, 'campaign_id' => 'k1']);        // both: still one lead
+        $make($other, ['campaign_id' => 'k1']);                                 // another workspace, same reference
+
+        $id = $this->actingAs($t['admin'])->postJson('/api/v1/recommended-actions', [
+            'signal_kind' => 'recommendation', 'signal_ref' => $c->uuid, 'reason' => 'r', 'action' => 'pause_campaign', 'metric' => 'wrong_fit', 'scope_kind' => 'campaign', 'scope_ref' => 'k1',
+        ])->assertCreated()->json('data.action.id');
+
+        $this->actingAs($t['admin'])->postJson("/api/v1/recommended-actions/{$id}/approve")->assertOk()->assertJsonPath('data.action.baseline', 3);
+    }
+
+    public function test_moving_budget_from_the_weakest_to_the_strongest_is_a_proposal_that_waits_for_a_manager(): void
+    {
+        $t = $this->provisionTenant('Shift Co');
+        [$weak, $strong] = $this->asTenant($t['tenant'], fn () => [
+            Campaign::create(['platform' => 'snapchat', 'external_id' => 'w1', 'name' => 'ضعيفة', 'origin' => Campaign::ORIGIN_SYNC, 'status' => 'active', 'currency' => 'SAR']),
+            Campaign::create(['platform' => 'tiktok', 'external_id' => 's1', 'name' => 'قوية', 'origin' => Campaign::ORIGIN_SYNC, 'status' => 'active', 'currency' => 'SAR']),
+        ]);
+        $this->leads($t, $weak, 11, 'new');
+        $this->leads($t, $weak, 1, 'qualified');
+        $this->leads($t, $strong, 2, 'new');
+        $this->leads($t, $strong, 8, 'qualified');
+        foreach ([$weak, $strong] as $c) {
+            $this->asTenant($t['tenant'], fn () => MetricSnapshot::create(['platform' => $c->platform, 'level' => 'campaign', 'campaign_id' => $c->id, 'date' => now()->subDay()->toDateString(), 'spend_minor' => 50000, 'currency' => 'SAR']));
+        }
+
+        $row = collect($this->actingAs($t['admin'])->getJson('/api/v1/campaigns/advice?days=30')->assertOk()->json('data.advice'))->firstWhere('level', 'budget');
+        $this->assertNotNull($row);
+        $this->assertSame($weak->uuid, $row['subject']['id']);
+        $this->assertSame($strong->uuid, $row['to']['id']);
+        $this->assertSame('shift_budget', $row['action']);
+        $this->assertSame('advice', $row['state']);
+
+        // It spends money: sensitive, so it only ever waits for a person to approve it and nothing moves by itself.
+        $id = $this->actingAs($t['admin'])->postJson('/api/v1/recommended-actions', [
+            'signal_kind' => 'recommendation', 'signal_ref' => $weak->uuid, 'reason' => 'r', 'action' => 'shift_budget', 'metric' => 'wrong_fit', 'scope_kind' => 'campaign', 'scope_ref' => 'w1',
+        ])->assertCreated()->assertJsonPath('data.action.sensitive', true)->json('data.action.id');
+        $this->assertSame('waiting', collect($this->actingAs($t['admin'])->getJson('/api/v1/campaigns/advice?days=30')->json('data.advice'))->firstWhere('level', 'budget')['state']);
+
+        // A rep cannot decide it, and another workspace sees no such advice.
+        $rep = $this->makeUser($t['tenant'], Role::Sales);
+        $this->actingAs($rep)->postJson("/api/v1/recommended-actions/{$id}/approve")->assertStatus(403);
+        $other = $this->provisionTenant('Else Shift Co');
+        $this->assertNull(collect($this->actingAs($other['admin'])->getJson('/api/v1/campaigns/advice?days=30')->json('data.advice'))->firstWhere('level', 'budget'));
     }
 }

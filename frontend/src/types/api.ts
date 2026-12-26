@@ -38,6 +38,8 @@ export type UserRole =
   | 'marketing_manager' | 'sales_manager' | 'project_manager' | 'finance' | 'client_viewer' | 'broker_viewer'
 
 export interface Branding {
+  /** The workspace's own names for the fixed sales stages, by stage key. */
+  stage_labels?: Record<string, string>
   tenant_id: string
   slug: string
   company_name: string
@@ -178,7 +180,9 @@ export interface Lead extends LeadListItem {
   language: string | null
   source: string | null
   campaign_id: string | null
+  adset_id: string | null
   adset_name: string | null
+  ad_id: string | null
   ad_name: string | null
   form_name: string | null
   provider: string | null
@@ -725,6 +729,7 @@ export interface TenantSettings {
   score_warm_threshold: number
   score_hot_threshold: number
   /** First-contact targets by source and for priority leads; the strictest that applies wins. */
+  stage_labels?: Record<string, string>
   sla_rules?: { by_source: Record<string, number>; priority_minutes: number | null }
   first_contact_target_minutes: number
   whatsapp_template: string | null

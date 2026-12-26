@@ -598,7 +598,8 @@ function FlowAndPeople({ data, command, flowClass }: { data: DashboardData; comm
   const [series, setSeries] = useState<FlowSeries>('leads')
   const [showTable, setShowTable] = useState(false)
   // The chart stays drawn on a phone, only shorter, so the page is not a screen taller for it.
-  const flowHeight = useIsPhone() ? 140 : 210
+  const phone = useIsPhone()
+  const flowHeight = phone ? 140 : 210
   const appointments = command?.appointments_today ?? []
   const workload = command?.workload ?? []
   const hasPeople = appointments.length > 0 || workload.length > 0
@@ -607,8 +608,8 @@ function FlowAndPeople({ data, command, flowClass }: { data: DashboardData; comm
   return (
     <>
       <Panel
-        className={cn(flowClass, hasPeople ? 'lg:col-span-8' : 'lg:col-span-12')} title={t('charts.leadFlow.title')} testId="lead-flow"
-        action={!empty && (
+        className={cn(flowClass, hasPeople ? 'lg:col-span-8' : 'lg:col-span-12')} title={t('charts.leadFlow.title')} testId="lead-flow" bareOnPhone={phone}
+        action={!empty && !phone && (
           // Colour never carries the series alone: every figure behind the bars is one press away.
           <button type="button" onClick={() => setShowTable((previous) => !previous)} aria-pressed={showTable}
             aria-label={t(showTable ? 'charts.showChart' : 'charts.showTable')} title={t(showTable ? 'charts.showChart' : 'charts.showTable')}
@@ -617,10 +618,20 @@ function FlowAndPeople({ data, command, flowClass }: { data: DashboardData; comm
           </button>
         )}
       >
-        {!showTable && (
-          <OptionChips label={t('charts.leadFlow.title')} testId="series" value={series} onChange={(k) => setSeries(k as FlowSeries)}
-            options={FLOW_SERIES.map((key) => ({ key, label: t(`charts.leadFlow.${key}`) }))} className="mb-1 sm:mb-2" />
-        )}
+        {/* On a phone the panel has no title row: the series chips lead, and the table toggle sits at their end. */}
+        <div className="flex min-w-0 items-center gap-2">
+          {!showTable && (
+            <OptionChips label={t('charts.leadFlow.title')} testId="series" value={series} onChange={(k) => setSeries(k as FlowSeries)}
+              options={FLOW_SERIES.map((key) => ({ key, label: t(`charts.leadFlow.${key}`) }))} className="mb-1 min-w-0 flex-1 sm:mb-2" />
+          )}
+          {phone && !empty && (
+            <button type="button" onClick={() => setShowTable((previous) => !previous)} aria-pressed={showTable}
+              aria-label={t(showTable ? 'charts.showChart' : 'charts.showTable')} title={t(showTable ? 'charts.showChart' : 'charts.showTable')}
+              data-testid="lead-flow-table-toggle" className="chrome-circle mb-1 !size-9 ms-auto">
+              {showTable ? <BarChart3 className="size-4" aria-hidden /> : <Table2 className="size-4" aria-hidden />}
+            </button>
+          )}
+        </div>
         {empty ? <p className="py-10 text-center text-[var(--color-ink-muted)]">—</p> : showTable ? (
           <ChartDataTable height={flowHeight} table={{
             head: [t('charts.leadFlow.day'), t('charts.leadFlow.leads'), t('charts.leadFlow.qualified'), t('charts.leadFlow.won')],

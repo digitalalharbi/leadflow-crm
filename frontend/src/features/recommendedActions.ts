@@ -25,6 +25,10 @@ export function fetchRecommendedActions() {
   return apiGet<{ actions: RecommendedAction[] }>('/recommended-actions')
 }
 
+export function proposeRecommendedAction(payload: { signal_kind: RecommendedAction['signal_kind']; signal_ref: string; reason: string; action: string; metric: string; owner_role?: string }) {
+  return apiPost<{ action: RecommendedAction }>('/recommended-actions', payload)
+}
+
 export function stepRecommendedAction(id: string, step: ActionStep) {
   return apiPost<{ action: RecommendedAction }>(`/recommended-actions/${id}/${step}`)
 }

@@ -180,4 +180,42 @@ class CampaignAdviceTest extends TestCase
         $rep = $this->makeUser($t['tenant'], Role::Sales);
         $this->actingAs($rep)->getJson('/api/v1/campaigns/advice?days=30')->assertForbidden();
     }
+
+    public function test_every_advice_row_opens_the_leads_it_counted_and_another_workspace_is_not_in_them(): void
+    {
+        $t = $this->provisionTenant('Advice List Co');
+        $other = $this->provisionTenant('Advice Other Co');
+        [$noisy, $good] = $this->asTenant($t['tenant'], fn () => [
+            Campaign::create(['platform' => 'snapchat', 'external_id' => 'ln1', 'name' => 'مزعجة', 'origin' => Campaign::ORIGIN_SYNC, 'status' => 'active']),
+            Campaign::create(['platform' => 'tiktok', 'external_id' => 'lg1', 'name' => 'جيدة', 'origin' => Campaign::ORIGIN_SYNC, 'status' => 'active']),
+        ]);
+        $ad = $this->asTenant($t['tenant'], function () use ($noisy) {
+            $set = AdSet::create(['campaign_id' => $noisy->id, 'external_id' => 'lns1', 'name' => 'م']);
+
+            return Ad::create(['campaign_id' => $noisy->id, 'ad_set_id' => $set->id, 'external_id' => 'lna1', 'name' => 'إعلان مزعج', 'status' => 'active']);
+        });
+        $this->leads($t, $noisy, 11, 'new', 1, $ad);
+        $this->leads($t, $noisy, 1, 'qualified', 1, $ad);
+        $goodAd = $this->asTenant($t['tenant'], function () use ($good) {
+            $set = AdSet::create(['campaign_id' => $good->id, 'external_id' => 'lgs1', 'name' => 'م']);
+
+            return Ad::create(['campaign_id' => $good->id, 'ad_set_id' => $set->id, 'external_id' => 'lga1', 'name' => 'إعلان جيد', 'status' => 'active']);
+        });
+        $this->leads($t, $good, 2, 'new', 1, $goodAd);
+        $this->leads($t, $good, 8, 'qualified', 1, $goodAd);
+        // Another workspace with a campaign on the same platform: none of its leads may appear in a row or in the list behind it.
+        $theirs = $this->asTenant($other['tenant'], fn () => Campaign::create(['platform' => 'snapchat', 'external_id' => 'ln1', 'name' => 'غيرها', 'origin' => Campaign::ORIGIN_SYNC, 'status' => 'active']));
+        $this->leads($other, $theirs, 5, 'new', 1);
+
+        $rows = collect($this->actingAs($t['admin'])->getJson('/api/v1/campaigns/advice?days=30')->assertOk()->json('data.advice'));
+        $this->assertEqualsCanonicalizing(['campaign', 'source', 'ad'], $rows->pluck('level')->all());
+
+        foreach ($rows as $row) {
+            $list = $this->actingAs($t['admin'])->getJson('/api/v1'.$row['href'].'&per_page=100')->assertOk()->json('meta.total');
+            $this->assertSame($row['what']['leads'], $list, "{$row['level']} row says {$row['what']['leads']} leads, its list holds {$list}");
+        }
+
+        // The other workspace's campaign id, asked for by the first workspace, matches nothing.
+        $this->assertSame(0, $this->actingAs($t['admin'])->getJson('/api/v1/leads?campaign_ref='.$theirs->uuid)->assertOk()->json('meta.total'));
+    }
 }

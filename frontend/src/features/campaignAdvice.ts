@@ -13,6 +13,8 @@ export interface AdviceRow {
   recommended: { id: string; status: 'proposed' | 'approved' | 'executed'; proposed_by: string | null; decided_by: string | null; executed_by: string | null; baseline: number | null; after: number | null } | null
   /** What the server measures it on (the lead column the shared contract counts); null when the item cannot be measured. */
   scope: { kind: 'source' | 'campaign' | 'ad'; ref: string } | null
+  /** The leads the row counted, opened in the lead list over the same period (its lead figure is that list's length). */
+  href: string
   state: 'advice' | 'waiting' | 'done'
 }
 

@@ -538,7 +538,7 @@ function GeneralForm({
               */}
               <BoardGrid fill min="18rem" testId="scoring-cards">
                 <BoardCard icon={Gauge} tone="brand" title={t('settings.scoring')} testId="scoring-thresholds-card">
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-2 gap-2 sm:gap-3">
                 <Input
                   type="number"
                   min={1}
@@ -568,7 +568,7 @@ function GeneralForm({
                   </div>
                 </BoardCard>
                 <BoardCard icon={Target} tone="warn" title={t('thresholds.stalled_after_days')} testId="scoring-limits-card">
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-2 gap-2 sm:gap-3">
                 <Input
                   type="number"
                   min={1}
@@ -604,7 +604,7 @@ function GeneralForm({
                   </div>
                 </BoardCard>
                 <BoardCard icon={Clock} tone="good" title={t('settings.firstContactTarget')} testId="scoring-times-card">
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-2 gap-2 sm:gap-3">
                 {/* How long an interested lead may wait for a person, by how far along they are. */}
                 {(['sla_reservation_minutes', 'sla_visit_minutes', 'sla_hot_minutes', 'sla_interested_minutes'] as const).map((key) => (
                   <Input

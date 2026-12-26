@@ -47,8 +47,9 @@ test.describe('رحلة مدير المبيعات', () => {
     // The server says it is the rep's now, and the journey records the assignment.
     const lead = await apiGet<{ lead: { assignee: { name: string } | null } }>(manager, `/api/v1/leads/${leadId}`)
     expect(lead.lead.assignee?.name).toBe(ALPHA.rep1.name)
-    const journey = await apiGet<{ entries: { title: string }[] }>(manager, `/api/v1/leads/${leadId}/journey`)
-    expect(journey.entries.some((e) => e.title.includes('إسناد'))).toBe(true)
+    const journey = await apiGet<{ entries: { type: string | null }[] }>(manager, `/api/v1/leads/${leadId}/journey`)
+    // The server sends the activity type; the screen words it in the reader's language.
+    expect(journey.entries.some((e) => e.type === 'assigned')).toBe(true)
   })
 
   test('the rep sees it, another rep cannot', async () => {

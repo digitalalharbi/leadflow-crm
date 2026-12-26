@@ -667,6 +667,8 @@ export interface IntegrationCard {
   approval_only?: boolean
   /** Where that platform's app stands in the owner's console; null where there is no app to wait for. */
   app_state?: 'missing' | 'awaiting_review' | 'ready' | 'per_workspace' | null
+  /** Names of what this source still lacks (admin only; absent for others). Never a value. */
+  missing?: string[]
   /** Polled by us, rather than calling our webhook. */
   pulls_leads: boolean
   status: Integration['status']

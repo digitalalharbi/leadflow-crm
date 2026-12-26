@@ -4767,6 +4767,7 @@ export default {
     view: { sources: 'مصادر العملاء', ads: 'حسابات الإعلانات', sheets: 'جداول جوجل', channels: 'واتساب والبريد والاتصال', api: 'مفاتيح API و MCP', webhooks: 'الويب هوك والسجل' },
     hub: {
       nextSync: 'المزامنة الجاية',
+      missingFor: { platform_app: 'تطبيق المنصة', app_review: 'مراجعة المنصة', workspace_approval: 'موافقتك' },
       notScheduled: 'غير مجدولة',
       endpointCount: 'وصل {{n}} عميل عبر هذا الرابط',
       channelsAdminOnly: 'إعدادات القنوات للمدير فقط.',

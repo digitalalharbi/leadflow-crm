@@ -4457,6 +4457,7 @@ export default {
     view: { sources: 'Lead sources', ads: 'Ad accounts', sheets: 'Google Sheets', channels: 'WhatsApp, email and calls', api: 'API keys and MCP', webhooks: 'Webhooks and log' },
     hub: {
       nextSync: 'Next sync',
+      missingFor: { platform_app: 'Platform app', app_review: 'Platform review', workspace_approval: 'Your approval' },
       notScheduled: 'Not scheduled',
       endpointCount: '{{n}} leads came through this link',
       channelsAdminOnly: 'Channel settings are for admins only.',

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Domain\Leads\LeadCounters;
 use App\Models\Lead;
+use App\Models\Project;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -53,5 +54,27 @@ class LeadPeriodsTest extends TestCase
         $this->assertSame(0, $none['today']['count']);
         $this->assertNull($none['since_launch']['count'], 'no first lead, no start, no figure');
         $this->assertNull($none['since_launch']['href']);
+    }
+
+    public function test_an_id_that_is_another_companys_is_never_echoed_into_a_link(): void
+    {
+        $a = $this->provisionTenant('Periods Echo A');
+        $b = $this->provisionTenant('Periods Echo B');
+        $project = $this->asTenant($b['tenant'], fn () => Project::create(['name' => 'مشروع ب']));
+        $this->asTenant($b['tenant'], fn () => Lead::create(['full_name' => 'ب', 'phone_normalized' => '+966500099001', 'status' => 'new', 'platform' => 'meta', 'campaign_id' => 'b-campaign-777', 'ad_id' => 'b-ad-888']));
+
+        foreach (['campaign_id=b-campaign-777', 'ad_id=b-ad-888', 'project_id='.$project->uuid] as $query) {
+            $res = $this->actingAs($a['admin'])->getJson('/api/v1/analytics/periods?'.$query)->assertOk();
+            $body = $res->getContent();
+
+            $this->assertStringNotContainsString('b-campaign-777', $body);
+            $this->assertStringNotContainsString('b-ad-888', $body);
+            $this->assertStringNotContainsString($project->uuid, $body);
+
+            foreach ($res->json('data.periods') as $period) {
+                $this->assertSame(0, $period['count']);
+                $this->assertNull($period['href']);
+            }
+        }
     }
 }

@@ -4,8 +4,10 @@ namespace App\Domain\Analytics;
 
 use App\Domain\Leads\LeadCounters;
 use App\Models\Lead;
+use App\Models\Project;
 use App\Models\User;
 use App\Services\Leads\LeadQueryBuilder;
+use App\Support\Uuid;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 
@@ -22,12 +24,34 @@ final class LeadPeriods
 
     public function __construct(private LeadQueryBuilder $queries) {}
 
+    /** @param array<string,mixed> $carry */
+    private function known(array $carry, User $user): bool
+    {
+        if (isset($carry['project_id']) && ! Project::query()->whereIn('uuid', Uuid::onlyValid($carry['project_id']))->exists()) {
+            return false;
+        }
+
+        foreach (['campaign_id', 'ad_id'] as $key) {
+            if (isset($carry[$key]) && ! Lead::query()->visibleTo($user)->reorder()->where("leads.{$key}", (string) $carry[$key])->exists()) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /** @return array{periods:list<array{key:string,from:?string,to:?string,count:?int,href:?string}>} */
     public function for(Request $request, User $user): array
     {
         $tz = LeadCounters::timezoneFor($user);
         $today = CarbonImmutable::now($tz)->startOfDay();
         $carry = array_filter($request->only(self::CARRIED), fn ($v) => $v !== null && $v !== '' && $v !== []);
+
+        // A carried id is echoed into every link, so it must be one this workspace knows: an id that is another company's (or nobody's)
+        // matches nothing here and is never handed back. Every period then reads zero with no link, rather than a link that names it.
+        if (! $this->known($carry, $user)) {
+            return ['periods' => array_map(fn (string $key) => ['key' => $key, 'from' => null, 'to' => null, 'count' => 0, 'href' => null], ['today', 'yesterday', 'last7', 'last30', 'since_launch'])];
+        }
 
         $first = $this->queries->build(Request::create('/leads', 'GET', $carry), $user)->reorder()->min('leads.created_at');
         $launch = $first === null ? null : CarbonImmutable::parse($first, 'UTC')->setTimezone($tz)->startOfDay();

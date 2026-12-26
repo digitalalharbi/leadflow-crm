@@ -42,6 +42,7 @@ class ReservationController extends Controller
             'amount' => ['nullable', 'numeric', 'min:0'],
             'expires_at' => ['nullable', 'date', 'after:now'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            'decision_reason' => ['nullable', 'string', 'max:500'],
         ]);
 
         $lead = Lead::where('uuid', $data['lead_id'])->firstOrFail();
@@ -53,6 +54,7 @@ class ReservationController extends Controller
             'amount_minor' => isset($data['amount']) ? (int) round($data['amount'] * 100) : null,
             'expires_at' => $data['expires_at'] ?? null,
             'notes' => $data['notes'] ?? null,
+            'decision_reason' => $data['decision_reason'] ?? null,
         ]);
 
         return ApiResponse::created(['reservation' => new ReservationResource($reservation->load('lead', 'project', 'property'))]);

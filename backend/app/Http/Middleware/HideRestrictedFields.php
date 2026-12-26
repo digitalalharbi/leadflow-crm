@@ -39,6 +39,9 @@ class HideRestrictedFields
     /** Journey entries whose detail is marketing data; the detail of every other kind is the person's own. */
     private const MARKETING_KINDS = ['source', 'stage', 'score', 'revenue', 'automation'];
 
+    /** Activity types whose wording is marketing data; any other activity's text is what was said or noted about the person. */
+    private const MARKETING_ACTIVITIES = ['created', 'score_changed', 'temperature_changed'];
+
     private const EMAIL = '/[\p{L}\p{N}._%+\-]+@[\p{L}\p{N}.\-]+\.\p{L}{2,}/u';
 
     private const PHONE = '/(?<![A-Za-z0-9\-])(?:(?:\+|00)?966[\s\-]?|0|٠)?[5٥](?:[\s\-]?[0-9٠-٩]){8}(?![A-Za-z0-9\-])/u';
@@ -109,6 +112,19 @@ class HideRestrictedFields
 
         if ($marketing && isset($value['kind'], $value['detail']) && ! in_array($value['kind'], self::MARKETING_KINDS, true)) {
             $value['detail'] = null;
+        }
+
+        // A journey entry from the activity log carries free text even under a marketing kind: a lost note is a 'stage'.
+        if ($marketing && isset($value['kind'], $value['detail'], $value['type']) && ! in_array($value['type'], self::MARKETING_ACTIVITIES, true)
+            && ! ($value['type'] === 'won' && Str::endsWith($value['detail'], ' ر.س'))) {
+            $value['detail'] = null;
+        }
+
+        // The lead page's own activity list carries the same words under other keys.
+        if ($marketing && isset($value['type']) && array_key_exists('description', $value) && array_key_exists('meta', $value)
+            && ! in_array($value['type'], self::MARKETING_ACTIVITIES, true)) {
+            $value['description'] = null;
+            $value['meta'] = null;
         }
 
         $out = [];

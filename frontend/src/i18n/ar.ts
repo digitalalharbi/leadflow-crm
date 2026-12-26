@@ -306,7 +306,7 @@ export default {
   share: {
     waProposal: { title: 'واتساب: {{name}}', search: 'ابحث عن عميل', created: 'صار اقتراحًا بانتظار القرار', exists: 'الاقتراح موجود وينتظر القرار', hint: 'ما يُرسل شيء قبل الموافقة.', note: 'الموافقة من سجل الأتمتة، والرسالة اسم الشركة والرابط فقط.', state: { awaiting: 'بانتظار القرار', rejected: 'مرفوض', sent: 'أُرسل', failed: 'تعذّر' } },
     whatsapp: 'واتساب',
-    customDates: 'تواريخ محددة', from: 'من', to: 'إلى', platforms: 'المنصات', platformsHint: 'بدون اختيار: كل المصادر. عند الاختيار تُخفى الأقسام التي لا يمكن تصفيتها.',
+    dimension: 'التقسيم', customDates: 'تواريخ محددة', from: 'من', to: 'إلى', platforms: 'المنصات', platformsHint: 'بدون اختيار: كل المصادر. عند الاختيار تُخفى الأقسام التي لا يمكن تصفيتها.',
     projectCreated: 'أُنشئ التقرير',
     projectTitle: 'تقارير هذا المشروع', projectHint: 'تقرير حي برابط ثابت، أو نسخة مجمّدة لا تتغير. اختر نوعًا لإنشائه.',
     intro: 'تقارير حية تفتح برابط — دون تسجيل دخول. الأرقام دائمًا محدّثة.',
@@ -3702,7 +3702,7 @@ export default {
     emptyTitle: 'ما فيه مشاريع',
     emptyBody: 'أضف مشروعك الأول لتتمكن من ربط العملاء به.',
   },
-  breakdown: { previous: 'الفترة السابقة', title: 'التفصيل', unset: 'لم يُحدَّد', dimension: { platform: 'المصدر', status: 'الحالة', source: 'القناة', interest_level: 'الاهتمام', temperature: 'الحرارة' } },
+  breakdown: { other: 'أخرى', previous: 'الفترة السابقة', title: 'التفصيل', unset: 'لم يُحدَّد', dimension: { platform: 'المصدر', status: 'الحالة', source: 'القناة', interest_level: 'الاهتمام', temperature: 'الحرارة', budget: 'الميزانية', purchase_purpose: 'الغرض من الشراء', payment_method: 'طريقة الدفع', purchase_timeline: 'موعد الشراء', bedrooms: 'عدد الغرف' } },
   reports: {
     insights: {
       short: { leads_up: 'وصول العملاء', leads_down: 'وصول العملاء', leads_steady: 'وصول العملاء', leads_this_month: 'عملاء الشهر', best_source: 'أفضل مصدر', response_slow: 'تأخّر الرد', response_fast: 'الرد (دقيقة)', biggest_leak: 'أكبر تسرّب' },

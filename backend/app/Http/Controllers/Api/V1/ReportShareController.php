@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Access\Permissions;
+use App\Domain\Analytics\LeadBreakdown;
 use App\Domain\Mail\EmailDeliveries;
 use App\Domain\Mail\OutboundEmail;
 use App\Domain\Mail\ReportEmail;
@@ -434,7 +435,7 @@ class ReportShareController extends Controller
             'filters.from' => ['nullable', 'date_format:Y-m-d', 'required_with:filters.to'],
             'filters.to' => ['nullable', 'date_format:Y-m-d', 'required_with:filters.from', 'after_or_equal:filters.from'],
             // The breakdown section's dimension: a column or one of the workspace's own fields; an unknown one shows nothing.
-            'filters.dimension' => ['nullable', 'string', 'regex:/^(platform|status|source|interest_level|temperature|cf:[A-Za-z0-9_\-]{1,60})$/'],
+            'filters.dimension' => ['nullable', 'string', 'regex:/^('.implode('|', LeadBreakdown::linkDimensions()).'|cf:[A-Za-z0-9_\-]{1,60})$/'],
             'filters.platforms' => ['nullable', 'array', 'max:12'],
             'filters.platforms.*' => [Rule::enum(Platform::class)],
         ]);

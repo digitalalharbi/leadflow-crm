@@ -282,8 +282,10 @@ class LiveReport
         $dimension = (string) ($share->filters['dimension'] ?? 'platform');
         $engine = app(LeadBreakdown::class);
         $carry = $audience === 'team' ? ['date_from' => $window['from']->toDateString(), 'date_to' => $window['to']->toDateString()] : null;
-        $now = $engine->cut($this->leads($share, $window), $dimension, $carry) ?? ['dimension' => $dimension, 'total' => 0, 'rows' => []];
-        $before = $share->compare ? $engine->cut($this->leads($share, $window, true), $dimension, null) : null;
+        // Outside the workspace a group under the threshold is never shown, in this period or the one before.
+        $hide = $audience === 'team' ? null : LeadBreakdown::HIDE_BELOW;
+        $now = $engine->cut($this->leads($share, $window), $dimension, $carry, $hide) ?? ['dimension' => $dimension, 'total' => 0, 'rows' => []];
+        $before = $share->compare ? $engine->cut($this->leads($share, $window, true), $dimension, null, $hide) : null;
         $was = $before === null ? null : collect($before['rows'])->mapWithKeys(fn (array $r) => [(string) ($r['value'] ?? "\0none") => $r['count']]);
 
         $rows = array_map(function (array $row) use ($was, $metrics) {

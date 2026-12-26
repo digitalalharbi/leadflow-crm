@@ -20,6 +20,7 @@ import { useUi } from '@/stores/ui'
 import { formatLastSeen, formatDate } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { Hint } from '@/components/boards/Hint'
+import { useBreakdown } from '@/features/breakdown'
 import { platformColor } from '@/components/charts'
 
 const ALL_PLATFORMS = ['meta', 'facebook', 'instagram', 'tiktok', 'snapchat', 'google_ads', 'linkedin', 'website', 'landing_page', 'manual']
@@ -273,6 +274,7 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
   const [from, setFrom] = useState(share?.filters?.from ?? '')
   const [to, setTo] = useState(share?.filters?.to ?? '')
   const [platforms, setPlatforms] = useState<string[]>(share?.filters?.platforms ?? [])
+  const [dimension, setDimension] = useState(share?.filters?.dimension ?? '')
   const [password, setPassword] = useState('')
   const [removePassword, setRemovePassword] = useState(false)
   const [expires, setExpires] = useState(share?.expires_at?.slice(0, 10) ?? '')
@@ -310,6 +312,9 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
   })
   const change = (key: ReportSection, patch: Partial<LayoutItem>) => setLayout((prev) => prev.map((row) => (row.key === key ? { ...row, ...patch } : row)))
 
+  const breakdownOn = layout.some((row) => row.key === 'breakdown' && row.on)
+  const dimensions = useBreakdown('platform', {}, breakdownOn).data?.dimensions ?? []
+
   const payload = () => ({
         name,
         ...(!share && preset ? { preset } : {}),
@@ -321,8 +326,8 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
         default_view: defaultView,
         allow_download: allowDownload,
         days: Number(days) || 30,
-        filters: (days === 'custom' && from && to) || platforms.length
-          ? { ...(days === 'custom' && from && to ? { from, to } : {}), ...(platforms.length ? { platforms } : {}) }
+        filters: (days === 'custom' && from && to) || platforms.length || (breakdownOn && dimension)
+          ? { ...(days === 'custom' && from && to ? { from, to } : {}), ...(platforms.length ? { platforms } : {}), ...(breakdownOn && dimension ? { dimension } : {}) }
           : null,
         expires_at: expires ? new Date(`${expires}T23:59:59`).toISOString() : null,
         partner_id: template === 'partner' ? partnerId || null : null,
@@ -564,6 +569,12 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
           </div>
         )}
 
+        {breakdownOn && dimensions.length > 0 && (
+          <div data-testid="share-dimension">
+            <OptionChips label={t('share.dimension')} testId="share-dimension-chips" value={dimension || 'platform'} onChange={setDimension}
+              options={dimensions.map((d) => ({ key: d.key, label: d.label ?? t(`breakdown.dimension.${d.key}`) }))} />
+          </div>
+        )}
         <fieldset className="space-y-2" data-testid="share-platforms">
           <legend className="t-small font-medium">{t('share.platforms')}</legend>
           <div className="flex flex-wrap gap-1.5">

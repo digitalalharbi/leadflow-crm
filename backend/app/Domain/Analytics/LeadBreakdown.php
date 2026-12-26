@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Leads\LeadQueryBuilder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -46,6 +47,12 @@ final class LeadBreakdown
     /** Field types that are a choice among fixed values: the only ones whose list filter is an exact match. */
     private const CHOICE_TYPES_EXCLUDED = ['text', 'boolean', 'number', 'date'];
 
+    /** A group smaller than this is never shown to a reader outside the workspace: a handful of people in one city is a person. */
+    public const HIDE_BELOW = 5;
+
+    /** The key a hidden remainder carries: groups under the threshold, folded together with no link and no name. */
+    public const OTHER = '__other';
+
     private const LIMIT = 50;
 
     /** Columns shown in a cross-tab: a grid that fits one screen. */
@@ -82,7 +89,7 @@ final class LeadBreakdown
      * @param  array<string,mixed>|null  $carry
      * @return array{dimension:string,total:int,rows:list<array{value:?string,count:int,share:?float,href:?string}>}|null
      */
-    public function cut($query, string $dimension, ?array $carry): ?array
+    public function cut($query, string $dimension, ?array $carry, ?int $hideBelow = null): ?array
     {
         $query = (clone $query)->reorder();
 
@@ -111,6 +118,10 @@ final class LeadBreakdown
 
         $total = (int) $rows->sum('n');
 
+        if ($hideBelow !== null) {
+            $rows = $this->withoutSmallGroups($rows, $hideBelow);
+        }
+
         return [
             'dimension' => $dimension,
             'total' => $total,
@@ -119,9 +130,9 @@ final class LeadBreakdown
 
                 return [
                     'value' => $value,
-                    'count' => (int) $r->n,
-                    'share' => $total > 0 ? round($r->n / $total * 100, 1) : null,
-                    'href' => $value === null || $carry === null ? null : '/leads?'.http_build_query([$param => $value] + $carry, '', '&', PHP_QUERY_RFC3986),
+                    'count' => $r->n === null ? null : (int) $r->n,
+                    'share' => $total > 0 && $r->n !== null ? round($r->n / $total * 100, 1) : null,
+                    'href' => $value === null || $value === self::OTHER || $carry === null ? null : '/leads?'.http_build_query([$param => $value] + $carry, '', '&', PHP_QUERY_RFC3986),
                 ];
             })->values()->all(),
         ];
@@ -162,6 +173,39 @@ final class LeadBreakdown
         })->values()->all();
 
         return ['dimension' => $dimension, 'by' => $by, 'total' => $total, 'outside' => $total - (int) array_sum(array_column($cells, 'count')), 'rows' => $rows, 'cols' => $cols, 'cells' => $cells];
+    }
+
+    /**
+     * Groups under the threshold become one OTHER row with no link. If that row is itself under the threshold the smallest shown
+     * group joins it, so the difference between the total and the rows can never single a small group out; if it is still under
+     * the threshold its count is withheld (null) and the total is the only number that remains. Leads with no value stay as they are.
+     *
+     * @param  Collection<int,object>  $rows
+     * @return Collection<int,object>
+     */
+    private function withoutSmallGroups($rows, int $min)
+    {
+        $small = $rows->filter(fn ($r) => $r->value !== null && $r->n < $min);
+        $big = $rows->filter(fn ($r) => $r->value !== null && $r->n >= $min)->values();
+        $unknown = (int) $rows->filter(fn ($r) => $r->value === null)->sum('n');
+        $other = (int) $small->sum('n');
+
+        if ($other > 0 && $other < $min && $big->isNotEmpty()) {
+            $smallest = $big->sortBy('n')->first();
+            $other += (int) $smallest->n;
+            $big = $big->reject(fn ($r) => $r === $smallest)->values();
+        }
+
+        $unknown > 0 && $big->push((object) ['value' => null, 'n' => $unknown]);
+        $other > 0 && $big->push((object) ['value' => self::OTHER, 'n' => $other >= $min ? $other : null]);
+
+        return $big;
+    }
+
+    /** The dimensions a report link may be cut by: the fixed columns and the budget bands (its own choice fields are matched by `cf:`). @return list<string> */
+    public static function linkDimensions(): array
+    {
+        return [...array_keys(self::COLUMNS), 'budget'];
     }
 
     /**

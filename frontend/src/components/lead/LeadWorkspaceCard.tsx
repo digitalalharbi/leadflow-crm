@@ -11,7 +11,10 @@ import { formatNumber } from '@/lib/formatNumber'
  * the last things done, what is coming and the one thing to do next with its reason. Everything comes from the
  * server's `/workspace` read, so it cannot disagree with the lists it summarises.
  */
-export function LeadWorkspaceCard({ leadId, version }: { leadId: string; version?: number }) {
+/** Actions the page can carry out itself (the same ones its next-action banner runs). */
+const RUNNABLE = new Set(['call_now', 'follow_up', 'reply_now', 'book_meeting', 'send_whatsapp', 'nurture', 'send_email', 'send_brochure', 'close_lost'])
+
+export function LeadWorkspaceCard({ leadId, version, onAct }: { leadId: string; version?: number; onAct?: (action: string) => void }) {
   const { t } = useTranslation()
   const { data } = useQuery({ queryKey: ['lead-workspace', leadId, version], queryFn: () => fetchLeadWorkspace(leadId) })
 
@@ -50,6 +53,7 @@ export function LeadWorkspaceCard({ leadId, version }: { leadId: string; version
             title={t(`workspace360.action.${next.action}`, { defaultValue: next.action })}
             what={delay?.label ?? (stage.stalled ? t('workspace360.stalled') : undefined)}
             why={next.reason}
+            action={onAct && RUNNABLE.has(next.action) ? { label: t(`workspace360.action.${next.action}`, { defaultValue: next.action }), onRun: () => onAct(next.action) } : undefined}
           />
         </div>
       )}

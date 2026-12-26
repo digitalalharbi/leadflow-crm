@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertTriangle, BadgeDollarSign, CalendarCheck, Clock3, Coins, Link2, Phone, PhoneCall, ShieldCheck, Target, TrendingUp, UserX, Users, Flame, MessageCircle, Reply, type LucideIcon } from 'lucide-react'
+import { AlertTriangle, BadgeDollarSign, CalendarCheck, Clock3, Coins, Link2, Phone, PhoneCall, ShieldCheck, Target, TrendingUp, UserX, Users, Flame, MessageCircle, Reply, Info, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useKpis } from '@/features/kpis'
 import { ErrorState, Skeleton } from '@/components/ui'
 import { KpiCard } from '@/components/visual'
 import { FunnelBoard, Hint, OptionChips, RankedRingBoard, type RankedRow } from '@/components/boards'
@@ -104,6 +105,7 @@ export function ActionCards({ inventory, scope }: { inventory: Record<string, nu
   const extra = `${scope?.project_id ? `&project_id=${encodeURIComponent(scope.project_id)}` : ''}${scope?.platform ? `&platform[]=${encodeURIComponent(scope.platform)}` : ''}`
   const { t, i18n } = useTranslation()
   const keys = Object.keys(OPENS).filter((k) => k in inventory)
+  const kpis = useKpis()
 
   return (
     <div className="min-w-0 space-y-2">
@@ -114,10 +116,11 @@ export function ActionCards({ inventory, scope }: { inventory: Record<string, nu
         const n = inventory[key]
 
         return (
-          <Link key={key} to={`/leads?view=${OPENS[key]}${extra}`} data-testid={`decision-action-${key}`}
+          <Link key={key} to={`/leads?view=${OPENS[key]}${extra}`} data-testid={`decision-action-${key}`} title={kpis[OPENS[key]]?.formula}
             className={`pressable flex min-w-0 items-center gap-2 rounded-xl px-3 py-2 ${n > 0 ? TONE_CLASS[INVENTORY_TONE[key]] : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-subtle)]'}`}>
             <Icon className="size-4 shrink-0" aria-hidden />
             <span className="min-w-0 truncate text-[0.8125rem] font-semibold" title={t(`decision.inventory.${key}`)}>{t(`decision.inventory.${key}`)}</span>
+            {kpis[OPENS[key]] && <Info className="size-3.5 shrink-0 opacity-60" aria-hidden data-testid={`decision-action-${key}-def`} />}
             <span className="ms-auto text-[1.125rem] font-bold tabular-nums" dir="ltr">{formatNumber(n, i18n.language)}</span>
           </Link>
         )

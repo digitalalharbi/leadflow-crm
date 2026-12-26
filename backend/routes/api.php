@@ -397,6 +397,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/dashboard/ops', [InsightController::class, 'ops']);
             Route::get('/dashboard/home', [InsightController::class, 'home']);
             Route::get('/insights', [InsightController::class, 'index']);
+            Route::get('/kpis', [InsightController::class, 'kpis']);
             Route::get('/insights/recommendations', [InsightController::class, 'recommendations']);
             Route::get('/audit', AuditTrailController::class);
             Route::post('/anomalies/{uuid}/dismiss', [InsightController::class, 'dismiss'])->whereUuid('uuid');
@@ -1092,6 +1093,7 @@ Route::prefix('v1')->group(function () {
         Route::prefix('super-admin')->middleware(EnsureSuperAdmin::class)->group(function () {
             Route::get('/readiness', [ReadinessController::class, 'platform']);
             Route::get('/queue-health', [QueueHealthController::class, 'show']);
+            Route::get('/queue-health/{queue}/stale', [QueueHealthController::class, 'stale'])->where('queue', '[A-Za-z0-9_-]+');
             Route::post('/queue-health/retry', [QueueHealthController::class, 'retry']);
             Route::post('/organizations/{uuid}/retry-failed', [QueueHealthController::class, 'retryCompany']);
             // Scrubbed WSLA webhook samples: the platform owner's, never a workspace's.

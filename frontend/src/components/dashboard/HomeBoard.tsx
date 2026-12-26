@@ -38,8 +38,8 @@ const OWNER_OF: Record<string, string> = {
   reservations_pending: 'manager', wrong_fit: 'manager',
 }
 
-/** The analysis panels a phone shows one at a time. */
-const DECK = ['funnel', 'sources', 'flow'] as const
+/** The analysis panels a phone shows one at a time; the lead-flow chart stays drawn on every screen. */
+const DECK = ['funnel', 'sources'] as const
 
 const IN_TILES: AttentionKey[] = ['hot', 'overdue_follow_ups', 'sla_breached']
 
@@ -133,7 +133,7 @@ export function HomeBoard({ data, campaigns, days, scoped = false }: {
       ) : (
         <>
           <div className="grid gap-3 lg:grid-cols-12">
-            {/* Phone: what waits for a decision first, then ONE analysis panel the chips switch (funnel, sources, movement);
+            {/* Phone: what waits for a decision first, then ONE analysis panel the chips switch (funnel, sources), then the lead-flow chart;
                 desktop: every panel side by side, in the order they always had. */}
             <OptionChips label={t('home.analysis.title')} testId="analysis-deck" value={deck} onChange={(k) => setDeck(k as typeof deck)}
               options={DECK.map((key) => ({ key, label: t(`home.analysis.${key}`) }))} className="order-2 lg:hidden" />
@@ -151,7 +151,7 @@ export function HomeBoard({ data, campaigns, days, scoped = false }: {
             <Panel className={cn(deckOn('sources'), 'lg:col-span-5')} title={t('home.performance')} testId="home-performance" gate="dashboard.chart.platforms">
               <Sources data={data} campaigns={campaigns ?? null} />
             </Panel>
-            <FlowAndPeople data={data} command={command} flowClass={deckOn('flow')} />
+            <FlowAndPeople data={data} command={command} flowClass="order-3 lg:order-none" />
           </div>
         </>
       )}

@@ -27,6 +27,25 @@ function mount(role: string) {
 }
 
 describe('BriefingsPanel', () => {
+  it('shows the model explanation with its confidence and where the numbers come from', async () => {
+    useAuth.setState({ user: { id: 1, role: 'admin' } as never })
+    vi.spyOn(api, 'apiGet').mockImplementation(async (url: string) => (url.endsWith('lost-risk')
+      ? { briefing: { ...risk, uses_ai: true, basis: 'rules+model', ai: { state: 'used', model: 'm', explanation: 'الحار بلا مندوب أهم.', confidence: 'medium', sources: [{ rule: 'hot_unassigned', count: 7, list: '/leads?view=hot_unassigned' }] } } }
+      : { briefing: today }) as never)
+    renderWithProviders(<BriefingsPanel />)
+
+    expect(await screen.findByTestId('briefing-ai')).toHaveTextContent('الحار بلا مندوب أهم.')
+    expect(screen.getByTestId('briefing-confidence')).toHaveTextContent('ثقة متوسطة')
+    expect(screen.getByTestId('briefing-sources').querySelector('a')?.getAttribute('href')).toBe('/leads?view=hot_unassigned')
+    expect(screen.getByTestId('briefing-rules-note').getAttribute('aria-label')).toMatch(/نموذج ذكاء اصطناعي/)
+  })
+
+  it('shows no model block when the model is not available', async () => {
+    mount('admin')
+    await screen.findByTestId('risk-hot_unassigned-what')
+    expect(screen.queryByTestId('briefing-ai')).toBeNull()
+  })
+
   beforeEach(async () => {
     vi.restoreAllMocks()
     await i18n.changeLanguage('ar')

@@ -20,10 +20,21 @@ export interface RiskFinding {
   proposal: BriefingProposal
 }
 
+export interface BriefingAi {
+  state: 'used' | 'unavailable' | 'failed' | 'nothing_to_explain'
+  reason?: string | null
+  model?: string | null
+  explanation?: string
+  sources?: { rule: string; count: number; list: string }[]
+  confidence?: 'high' | 'medium' | 'low'
+  reordered?: boolean
+}
+
 export interface LostRisk {
   agent: 'lost_risk'
-  uses_ai: false
-  basis: 'rules'
+  uses_ai: boolean
+  basis: 'rules' | 'rules+model'
+  ai?: BriefingAi
   scope: 'workspace' | 'mine'
   open: number
   findings: RiskFinding[]

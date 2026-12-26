@@ -68,4 +68,13 @@ describe('CapacityBoard', () => {
     expect(screen.queryByTestId('capacity-propose')).toBeNull()
     expect(list).not.toHaveBeenCalled()
   })
+
+  it('is neither asked for nor drawn for a partner window, whatever its permissions say', () => {
+    useAuth.setState({ user: { id: 'c', role: 'client_viewer', name: 'C', external: true, permissions: ['leads.view', 'analytics.view'] } as never })
+    const spy = vi.spyOn(workspace, 'fetchCapacity')
+    render(<MemoryRouter><QueryClientProvider client={new QueryClient()}><CapacityBoard /></QueryClientProvider></MemoryRouter>)
+
+    expect(screen.queryByTestId('sales-capacity')).toBeNull()
+    expect(spy).not.toHaveBeenCalled()
+  })
 })

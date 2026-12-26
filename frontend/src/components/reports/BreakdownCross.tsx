@@ -52,7 +52,7 @@ export function BreakdownCross({ dimensions, filters }: { dimensions: BreakdownD
           ))}
         </div>
       )}
-      {data && data.outside > 0 && <p className="t-caption text-center" data-testid="cross-outside" dir="ltr">+{num(data.outside)}</p>}
+      {data && data.outside != null && data.outside > 0 && <p className="t-caption text-center" data-testid="cross-outside" dir="ltr">+{num(data.outside)}</p>}
     </div>
   )
 }

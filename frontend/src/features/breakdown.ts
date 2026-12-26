@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { apiGet } from '@/lib/api'
 
-export interface BreakdownRow { value: string | null; count: number; share: number | null; href: string | null }
+/** `previous` is present only when the report compares: the count a period earlier, or null (shown as a dash) when nothing carried the value then. */
+export interface BreakdownRow { value: string | null; count?: number; share?: number | null; href?: string | null; previous?: number | null }
 export interface BreakdownDimension { key: string; label: string | null; kind: 'column' | 'field' }
 export interface BreakdownData { dimension: string; total: number; rows: BreakdownRow[]; dimensions: BreakdownDimension[] }
 
@@ -15,7 +16,7 @@ export function useBreakdown(dimension: string, params: Record<string, string | 
 }
 
 export interface CrossCell { row: string | null; col: string | null; count: number; href: string | null }
-export interface CrossData { dimension: string; by: string; total: number; outside: number; rows: (string | null)[]; cols: (string | null)[]; cells: CrossCell[] }
+export interface CrossData { dimension: string; by: string; total: number; /** null when the remainder is small and withheld from an outside reader */ outside: number | null; rows: (string | null)[]; cols: (string | null)[]; cells: CrossCell[] }
 
 /** Two fixed columns at once: each cell is the length of the list its `href` opens. Internal only. */
 export function useBreakdownCross(dimension: string, by: string, params: Record<string, string | undefined>) {

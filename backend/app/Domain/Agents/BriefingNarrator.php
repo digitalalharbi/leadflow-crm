@@ -8,7 +8,7 @@ use Throwable;
 /**
  * Lets a language model explain and order the rule-based findings, when one is available, and never otherwise.
  *
- * The model is handed only counts, rule names and idle days (no names, phones or messages) and may do two things: write
+ * The model is handed only counts, rule names, idle days and the size of the biggest source, campaign and ad behind each count (no customer names, phones or messages) and may do two things: write
  * a short explanation and reorder the findings it was given. It cannot add a finding, change a number or take an action:
  * its order is kept only for metrics that exist, and every figure on screen still comes from the rule. Confidence is
  * decided here from how much data there is, not by the model. Any failure, a closed key or a zero quota leaves the
@@ -31,7 +31,7 @@ final class BriefingNarrator
             return $briefing + ['ai' => ['state' => $briefing['findings'] === [] ? 'nothing_to_explain' : 'unavailable', 'reason' => $status['reason'] ?? null]];
         }
 
-        $facts = array_map(fn (array $f) => ['rule' => $f['metric'], 'count' => $f['count'], 'share_of_open_percent' => $f['share_of_open'], 'oldest_idle_days' => $f['evidence'][0]['days_idle'] ?? null], $briefing['findings']);
+        $facts = array_map(fn (array $f) => ['rule' => $f['metric'], 'count' => $f['count'], 'share_of_open_percent' => $f['share_of_open'], 'oldest_idle_days' => $f['evidence'][0]['days_idle'] ?? null, 'largest_parts' => array_map(fn (array $c) => ['kind' => $c['kind'], 'count' => $c['count']] + ($c['kind'] === 'source' ? ['source' => $c['label']] : []), $f['scopes'] ?? [])], $briefing['findings']);
         $data = json_encode(['open_leads' => $briefing['open'], 'findings' => $facts], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG);
 
         $system = [['type' => 'text', 'text' => implode("\n", [
@@ -70,7 +70,10 @@ final class BriefingNarrator
                 'model' => $reply->model,
                 'explanation' => mb_substr($explanation, 0, 600),
                 // Where every number the explanation may quote comes from: the rule and its list, not the model.
-                'sources' => array_map(fn (array $f) => ['rule' => $f['metric'], 'count' => $f['count'], 'list' => "/leads?view={$f['metric']}"], $findings),
+                'sources' => array_merge(...array_map(fn (array $f) => array_merge(
+                    [['rule' => $f['metric'], 'count' => $f['count'], 'list' => "/leads?view={$f['metric']}"]],
+                    array_map(fn (array $c) => ['rule' => $f['metric'], 'count' => $c['count'], 'list' => $c['list'], 'scope' => $c['kind'], 'scope_label' => $c['label']], $f['scopes'] ?? []),
+                ), $findings)),
                 'confidence' => $open >= 30 ? 'high' : ($open >= 10 ? 'medium' : 'low'),
                 'reordered' => $order !== [] && $order !== $known,
             ],

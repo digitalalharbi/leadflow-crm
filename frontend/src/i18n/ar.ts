@@ -3382,6 +3382,7 @@ export default {
     idle: 'من {{count}} يوم',
     file: 'اقترح إجراء', alreadyFiled: 'اقتُرح', filed: 'انرفع الاقتراح، ينتظر اعتماد شخص.',
     open: 'افتح القائمة ({{count}})', openLead: 'افتح العميل', more: 'تعرض {{shown}} من {{total}}',
+    scopeAll: 'الكل', scopeKind: { source: 'مصدر', campaign: 'حملة', ad: 'إعلان' }, sourceName: { snapchat: 'سناب', meta: 'ميتا', tiktok: 'تيك توك', google: 'قوقل', linkedin: 'لينكدإن' },
   },
   agentChat: {
     memory: 'يتذكّر عنك', memoryHint: 'مثال: اختصر لي الأرقام',

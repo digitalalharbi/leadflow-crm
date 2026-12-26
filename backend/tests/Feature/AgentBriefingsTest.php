@@ -100,6 +100,74 @@ class AgentBriefingsTest extends TestCase
         $this->assertSame('unassigned', collect($brief['items'])->firstWhere('name', 'بلا مندوب')['kind'] ?? null, 'the unowned pile is offered as a claim, and says so');
     }
 
+    /** @return array<string,mixed> */
+    private function stale(array $t, array $over): Lead
+    {
+        return $this->lead($t, $over + ['status' => 'contacted', 'first_contact_at' => now()->subDays(4), 'last_contact_at' => now()->subDays(4)]);
+    }
+
+    public function test_a_finding_names_the_source_campaign_and_ad_behind_it_and_each_count_is_the_list_it_opens(): void
+    {
+        // snap and snapchat are one source; two campaigns; one ad.
+        $this->stale($this->a, ['platform' => 'snap', 'campaign_id' => 'c-1', 'campaign_name' => 'حملة أولى', 'ad_id' => 'ad-1', 'ad_name' => 'إعلان']);
+        $this->stale($this->a, ['platform' => 'snapchat', 'campaign_id' => 'c-1', 'campaign_name' => 'حملة أولى', 'ad_id' => 'ad-1', 'ad_name' => 'إعلان']);
+        $this->stale($this->a, ['platform' => 'meta', 'campaign_id' => 'c-2', 'campaign_name' => 'حملة ثانية']);
+        // The same ids in another workspace change nothing here.
+        $this->stale($this->b, ['platform' => 'snap', 'campaign_id' => 'c-1', 'ad_id' => 'ad-1']);
+
+        $finding = collect($this->read($this->a, 'lost-risk')['findings'])->firstWhere('metric', 'no_reply_48h');
+        $this->assertSame(3, $finding['count']);
+
+        $by = collect($finding['scopes'])->groupBy('kind')->map->first();
+        $this->assertSame(['snapchat', 2], [$by['source']['ref'], $by['source']['count']], 'the two spellings are one source');
+        $this->assertSame(['c-1', 2], [$by['campaign']['ref'], $by['campaign']['count']]);
+        $this->assertSame(['ad-1', 2], [$by['ad']['ref'], $by['ad']['count']]);
+
+        foreach ($finding['scopes'] as $scope) {
+            $list = $this->actingAs($this->a['admin'])->getJson('/api/v1'.$scope['list'].'&per_page=1')->assertOk()->json('meta.total');
+            $this->assertSame($scope['count'], $list, "{$scope['kind']} chip equals the list it opens");
+        }
+
+        $other = collect($this->read($this->b, 'lost-risk')['findings'])->firstWhere('metric', 'no_reply_48h');
+        $this->assertSame(1, $other['count'], 'workspace B counts only its own');
+        $this->assertSame(0, $this->actingAs($this->b['admin'])->getJson('/api/v1/leads?view=no_reply_48h&campaign_id=c-2&per_page=1')->json('meta.total'), "A's campaign is not B's list");
+    }
+
+    public function test_a_scoped_proposal_is_measured_on_its_own_source_and_nowhere_else(): void
+    {
+        $mine = $this->stale($this->a, ['platform' => 'snap', 'campaign_id' => 'c-1']);
+        $this->stale($this->a, ['platform' => 'snapchat', 'campaign_id' => 'c-1']);
+        $this->stale($this->a, ['platform' => 'meta', 'campaign_id' => 'c-2']);
+
+        $finding = collect($this->read($this->a, 'lost-risk')['findings'])->firstWhere('metric', 'no_reply_48h');
+        $scope = collect($finding['scopes'])->firstWhere('kind', 'source');
+        $filed = $this->actingAs($this->a['admin'])->postJson('/api/v1/recommended-actions', $finding['proposal'] + ['reason' => $finding['why'], 'scope_kind' => 'source', 'scope_ref' => $scope['ref']])->assertCreated()->json('data.action');
+
+        $approved = $this->actingAs($this->a['admin'])->postJson("/api/v1/recommended-actions/{$filed['id']}/approve")->assertOk()->json('data.action');
+        $this->assertSame(2, $approved['baseline'], 'only the snap family, not the 3 of the workspace');
+
+        $this->actingAs($this->a['admin'])->postJson("/api/v1/recommended-actions/{$filed['id']}/execute")->assertOk();
+        $this->asTenant($this->a['tenant'], fn () => $mine->forceFill(['last_contact_at' => now()])->save());
+        $measured = $this->actingAs($this->a['admin'])->postJson("/api/v1/recommended-actions/{$filed['id']}/measure")->assertOk()->json('data.measure');
+        $this->assertSame(1, $measured['after']);
+        $this->assertTrue($measured['improved']);
+
+        // Another workspace cannot step it.
+        $this->actingAs($this->b['admin'])->postJson("/api/v1/recommended-actions/{$filed['id']}/measure")->assertNotFound();
+    }
+
+    public function test_the_model_is_told_the_size_of_each_part_and_the_answer_cites_a_list_for_each(): void
+    {
+        $this->stale($this->a, ['platform' => 'snap', 'campaign_id' => 'c-1', 'campaign_name' => 'اسم حملة سري']);
+        $this->fakeBrain('{"explanation":"أغلبها من سناب."}');
+
+        $brief = $this->read($this->a, 'lost-risk');
+
+        $scoped = collect($brief['ai']['sources'])->where('rule', 'no_reply_48h')->whereNotNull('scope');
+        $this->assertTrue($scoped->contains(fn ($s) => $s['scope'] === 'source' && str_contains($s['list'], 'platform[]=snap')));
+        $this->assertTrue($scoped->contains(fn ($s) => $s['scope'] === 'campaign' && $s['list'] === '/leads?view=no_reply_48h&campaign_id=c-1'));
+    }
+
     public function test_workspace_b_reads_its_own_findings_only(): void
     {
         $this->lead($this->a, ['temperature' => 'hot', 'full_name' => 'سرّ ألفا']);

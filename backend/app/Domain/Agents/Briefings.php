@@ -3,6 +3,7 @@
 namespace App\Domain\Agents;
 
 use App\Domain\Leads\LeadCounters;
+use App\Domain\Tracking\PlatformCapabilities;
 use App\Domain\Work\MyDay;
 use App\Models\Lead;
 use App\Models\LeadActivity;
@@ -75,6 +76,8 @@ final class Briefings
                     'temperature' => $lead->temperature?->value,
                     'days_idle' => (int) floor(($lead->last_contact_at ?? $lead->created_at)->diffInDays(now(), true)),
                 ])->all(),
+                // Where the count sits: the sources, campaigns and ads holding most of it, each with the list it opens.
+                'scopes' => $this->scopes($scope(), $metric, $timezone, $target),
                 // The shape a recommended action takes; filed by a manager, approved by a person, measured on this same rule.
                 'proposal' => ['signal_kind' => 'agent', 'signal_ref' => 'lost_risk:'.$metric, 'action' => $action, 'owner_role' => $role, 'metric' => $metric, 'sensitive' => false],
             ];
@@ -117,6 +120,42 @@ final class Briefings
             'truncated' => $board['truncated'],
             'generated_at' => $board['generated_at'],
         ];
+    }
+
+    /**
+     * The biggest sources (platform families), campaigns and ads behind one rule's count. Each is a figure of the same
+     * rule over the same leads the person may see, and `list` opens exactly those leads, so the number on a chip is the
+     * length of the list it opens. A recommended action filed on one carries it as its scope and is measured there.
+     *
+     * @return list<array{kind:string,ref:string,label:string,count:int,list:string}>
+     */
+    private function scopes(Builder $scope, string $metric, string $timezone, int $target): array
+    {
+        $out = [];
+        $base = fn (): Builder => LeadCounters::apply(clone $scope, $metric, $timezone, $target)->reorder();
+
+        $bySource = [];
+        foreach ($base()->whereNotNull('leads.platform')->selectRaw('leads.platform as ref, count(*) as n')->groupBy('leads.platform')->get() as $row) {
+            $family = PlatformCapabilities::sourceOf($row->ref) ?? strtolower((string) $row->ref);
+            $bySource[$family] = ($bySource[$family] ?? 0) + (int) $row->n;
+        }
+        arsort($bySource);
+        foreach (array_slice($bySource, 0, 2, true) as $family => $n) {
+            $values = PlatformCapabilities::valuesOf($family) ?: [$family];
+            $out[] = ['kind' => 'source', 'ref' => (string) $family, 'label' => (string) $family, 'count' => $n,
+                'list' => "/leads?view={$metric}&".implode('&', array_map(fn ($v) => 'platform[]='.rawurlencode($v), $values))];
+        }
+
+        foreach (['campaign' => ['campaign_id', 'campaign_name'], 'ad' => ['ad_id', 'ad_name']] as $kind => [$id, $name]) {
+            $rows = $base()->whereNotNull("leads.{$id}")->where("leads.{$id}", '!=', '')
+                ->selectRaw("leads.{$id} as ref, max(leads.{$name}) as label, count(*) as n")->groupBy("leads.{$id}")->orderByDesc('n')->orderBy('ref')->limit(1)->get();
+            foreach ($rows as $row) {
+                $out[] = ['kind' => $kind, 'ref' => (string) $row->ref, 'label' => (string) ($row->label ?: $row->ref), 'count' => (int) $row->n,
+                    'list' => "/leads?view={$metric}&{$id}=".rawurlencode((string) $row->ref)];
+            }
+        }
+
+        return $out;
     }
 
     private function why(string $metric, int $count, int $open, ?float $share): string

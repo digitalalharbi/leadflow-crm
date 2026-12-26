@@ -11,6 +11,7 @@ const risk = {
   agent: 'lost_risk', uses_ai: false, basis: 'rules', scope: 'workspace', open: 40, generated_at: '2026-12-26T00:00:00Z',
   findings: [{
     metric: 'hot_unassigned', count: 7, share_of_open: 17.5, why: '7 عميل حار ما له مندوب',
+    scopes: [{ kind: 'source', ref: 'snapchat', label: 'snapchat', count: 4, list: '/leads?view=hot_unassigned&platform[]=snap' }, { kind: 'campaign', ref: 'c-1', label: 'حملة أولى', count: 3, list: '/leads?view=hot_unassigned&campaign_id=c-1' }],
     evidence: [{ id: 'l1', name: 'سلمان', project: null, temperature: 'hot', days_idle: 3 }],
     proposal: { signal_kind: 'agent', signal_ref: 'lost_risk:hot_unassigned', action: 'assign_leads', owner_role: 'manager', metric: 'hot_unassigned', sensitive: false },
   }],
@@ -77,6 +78,30 @@ describe('BriefingsPanel', () => {
 
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1))
     expect(post).toHaveBeenCalledWith('/recommended-actions', expect.objectContaining({ signal_kind: 'agent', metric: 'hot_unassigned', action: 'assign_leads', reason: '7 عميل حار ما له مندوب' }))
+  })
+
+  it('files on the chosen source and measures there; a rep gets that scope as a list that opens the same leads', async () => {
+    const post = mount('admin')
+    await userEvent.click(await screen.findByTestId('risk-hot_unassigned-scope-source'))
+    await userEvent.click(screen.getByTestId('risk-hot_unassigned-action'))
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1))
+    expect(post).toHaveBeenCalledWith('/recommended-actions', expect.objectContaining({ metric: 'hot_unassigned', scope_kind: 'source', scope_ref: 'snapchat' }))
+  })
+
+  it('without a chosen part nothing is scoped', async () => {
+    const post = mount('admin')
+    await userEvent.click(await screen.findByTestId('risk-hot_unassigned-action'))
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1))
+    expect(post.mock.calls[0]?.[1]).not.toHaveProperty('scope_kind')
+  })
+
+  it('a rep opens the scoped list behind the chip', async () => {
+    mount('sales')
+    await userEvent.click(await screen.findByTestId('risk-hot_unassigned-scope-campaign'))
+
+    expect(screen.getByTestId('risk-hot_unassigned-action').getAttribute('href')).toBe('/leads?view=hot_unassigned&campaign_id=c-1')
   })
 
   it('offers a rep the list to open instead of filing', async () => {

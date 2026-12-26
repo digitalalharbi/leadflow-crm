@@ -8,6 +8,7 @@ use App\Enums\Role;
 use App\Models\Appointment;
 use App\Models\FollowUp;
 use App\Models\Lead;
+use App\Models\LostReason;
 use App\Models\Project;
 use App\Models\Property;
 use App\Models\Reservation;
@@ -130,7 +131,7 @@ class VisitsAndReservationsTest extends TestCase
         $lostVisit = $this->visit($lost);
         $this->api()->postJson('/api/v1/appointments/'.$lostVisit.'/outcome', ['outcome' => 'lost'])->assertUnprocessable()->assertJsonValidationErrors('lost_reason_id');
         $this->assertNotSame('lost', $this->asTenant($this->t['tenant'], fn () => $lost->fresh()->status->value));
-        $reason = $this->asTenant($this->t['tenant'], fn () => \App\Models\LostReason::first());
+        $reason = $this->asTenant($this->t['tenant'], fn () => LostReason::first());
         $this->api()->postJson('/api/v1/appointments/'.$lostVisit.'/outcome', ['outcome' => 'lost', 'lost_reason_id' => $reason->uuid])->assertOk();
         $this->assertSame($reason->id, $this->asTenant($this->t['tenant'], fn () => $lost->fresh()->lost_reason_id));
         $this->assertSame('lost', $this->asTenant($this->t['tenant'], fn () => $lost->fresh()->status->value));

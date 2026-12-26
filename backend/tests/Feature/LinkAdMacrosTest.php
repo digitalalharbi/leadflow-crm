@@ -110,4 +110,25 @@ class LinkAdMacrosTest extends TestCase
         $rivalLead = $this->lead($b, $vid, $link->token, '0551230103');
         $this->assertNull($rivalLead->ad_id, "another workspace's visitor and link never lend their ad");
     }
+
+    public function test_every_unconfirmed_macro_is_offered_as_unconfirmed_and_each_platform_link_lands_with_its_own_utm(): void
+    {
+        $t = $this->provisionTenant('Macro UTM Co');
+        $this->actingAs($t['admin'])->postJson('/api/v1/tracking/approved-hosts', ['host' => 'site.example'])->assertCreated();
+        $project = $this->asTenant($t['tenant'], fn () => Project::create(['name' => 'مشروع']));
+
+        foreach (['meta' => 'facebook', 'tiktok' => 'tiktok', 'snapchat' => 'snapchat', 'google' => 'google', 'linkedin' => 'linkedin', 'x' => 'x'] as $platform => $source) {
+            $made = $this->actingAs($t['admin'])->postJson('/api/v1/tracking/links', [
+                'name' => "إعلان {$platform}", 'channel' => $platform, 'project_id' => $project->uuid, 'destination_url' => 'https://site.example/p',
+                'utm_source' => $source, 'utm_medium' => 'paid', 'utm_campaign' => 'dec',
+            ])->assertCreated();
+
+            $location = (string) $this->get('/t/'.$made->json('data.link.token'))->assertRedirect()->headers->get('Location');
+            parse_str((string) parse_url($location, PHP_URL_QUERY), $q);
+            $this->assertSame([$source, 'paid', 'dec'], [$q['utm_source'] ?? null, $q['utm_medium'] ?? null, $q['utm_campaign'] ?? null], "{$platform}: the landing carries the link's own UTM");
+
+            $row = collect($this->actingAs($t['admin'])->getJson('/api/v1/tracking/links/'.$made->json('data.link.id').'/macros')->assertOk()->json('data.platforms'))->firstWhere('platform', $platform);
+            $this->assertSame(AdMacros::template($platform)['unconfirmed'], $row['unconfirmed'], "{$platform}: what is unconfirmed is sent to the screen to be marked");
+        }
+    }
 }

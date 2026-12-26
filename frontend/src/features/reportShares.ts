@@ -8,7 +8,7 @@ export const REPORT_SECTIONS = [
   'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'statement',
   'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking', 'comparison',
   'sales_intel', 'sales_breakdown', 'loss_reasons', 'automation_share',
-  'quality', 'marketing_sales', 'decision_metrics', 'real_estate', 'content', 'site', 'sales_funnel', 'ads', 'forms', 'ad_comparison',
+  'quality', 'marketing_sales', 'decision_metrics', 'real_estate', 'content', 'site', 'sales_funnel', 'ads', 'forms', 'ad_comparison', 'breakdown',
 ] as const
 export type ReportSection = (typeof REPORT_SECTIONS)[number]
 
@@ -280,6 +280,7 @@ export interface SharedReportData {
   campaigns?: { previous?: Record<string, number | null>; name: string; platform: string; leads: number; qualified: number; interested: number; visits: number; reservations: number; won: number; spend?: number | null; cpl?: number | null; cac?: number | null; roas?: number | null; revenue?: number }[]
   team?: { previous?: Record<string, number | null>; name: string; leads: number; contacted: number; interested: number; visits: number; reservations: number; won: number; response_minutes: number | null }[]
   decision_metrics?: import('./decision').DecisionCohort
+  breakdown?: { dimension: string; total: number; previous_total?: number; rows: import('./breakdown').BreakdownRow[] }
   content?: { previous?: Record<string, number | null>; name: string; platform: string | null; leads: number; qualified: number; won: number; ctr: number | null; fatigue: number | null; spend?: number | null; cpql?: number | null }[]
   ads?: { name: string; platform: string; leads: number; qualified: number; won: number; spend?: number | null; cpl?: number | null }[]
   forms?: { name: string; leads: number; qualified: number; won: number }[]

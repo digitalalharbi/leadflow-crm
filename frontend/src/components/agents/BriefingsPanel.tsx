@@ -48,7 +48,8 @@ export function BriefingsPanel() {
   const conversion = useConversion()
   const [filed, setFiled] = useState<string[]>([])
   const [picked, setPicked] = useState<Record<string, string>>({})
-  const team = can.seeAllLeads(user)
+  // Same rule as the server: filing needs every lead in view, not an external seat, and the analytics screen.
+  const team = can.seeAllLeads(user) && !can.external(user) && can.has(user, 'analytics.view')
 
   const file = useMutation({
     mutationFn: ({ finding, scope }: { finding: RiskFinding; scope?: RiskScope }) => fileProposal(finding, scope),

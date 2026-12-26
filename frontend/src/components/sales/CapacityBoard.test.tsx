@@ -40,10 +40,16 @@ describe('CapacityBoard', () => {
     useAuth.setState({ user: { id: 'u', role: 'manager', name: 'M', permissions: ['leads.view', 'analytics.view'] } as never })
     vi.spyOn(workspace, 'fetchCapacity').mockResolvedValue({ people: [{ user: { id: 'a', name: 'مندوب', role: 'sales' }, open: 5, stalled: 3, overdue: 0, share: 100 }], unassigned: 0, team: { open: 5, median_open: 5 } })
     vi.spyOn(actions, 'fetchRecommendedActions').mockResolvedValue({ actions: [] })
+    const client = new QueryClient()
+    client.setQueryData(['kpis'], { kpis: [{ key: 'stalled', label: 'متوقف', formula: 'x', source: 's', href: '/leads?view=stalled', count: 13 }] })
     const propose = vi.spyOn(actions, 'proposeRecommendedAction').mockResolvedValue({ action: {} as never })
-    render(<MemoryRouter><QueryClientProvider client={new QueryClient()}><CapacityBoard /></QueryClientProvider></MemoryRouter>)
+    render(<MemoryRouter><QueryClientProvider client={client}><CapacityBoard /></QueryClientProvider></MemoryRouter>)
 
-    fireEvent.click(await screen.findByTestId('capacity-propose'))
+    const chip = await screen.findByTestId('capacity-propose')
+    // The figure is the stalled list's own length (13, from the registry), not the 3 stalled among the people drawn here.
+    expect(chip).toHaveTextContent('13')
+    expect(chip).not.toHaveTextContent(/\b3\b|٣/)
+    fireEvent.click(chip)
     await waitFor(() => expect(propose).toHaveBeenCalled())
     expect(propose.mock.calls[0][0]).toMatchObject({ action: 'follow_up', metric: 'stalled', signal_ref: 'capacity:stalled' })
   })

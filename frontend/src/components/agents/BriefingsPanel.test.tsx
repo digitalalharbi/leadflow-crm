@@ -11,7 +11,7 @@ const risk = {
   agent: 'lost_risk', uses_ai: false, basis: 'rules', scope: 'workspace', open: 40, generated_at: '2026-12-26T00:00:00Z',
   findings: [{
     metric: 'hot_unassigned', count: 7, share_of_open: 17.5, why: '7 عميل حار ما له مندوب',
-    scopes: [{ kind: 'source', ref: 'snapchat', label: 'snapchat', count: 4, list: '/leads?view=hot_unassigned&platform[]=snap' }, { kind: 'campaign', ref: 'c-1', label: 'حملة أولى', count: 3, list: '/leads?view=hot_unassigned&campaign_id=c-1' }],
+    scopes: [{ kind: 'source', ref: 'snapchat', label: 'snapchat', count: 4, list: '/leads?view=hot_unassigned&platform[]=snap' }, { kind: 'campaign', ref: 'c-1', label: 'حملة أولى', count: 3, list: '/leads?view=hot_unassigned&campaign_ref=c-1' }],
     evidence: [{ id: 'l1', name: 'سلمان', project: null, temperature: 'hot', days_idle: 3 }],
     proposal: { signal_kind: 'agent', signal_ref: 'lost_risk:hot_unassigned', action: 'assign_leads', owner_role: 'manager', metric: 'hot_unassigned', sensitive: false },
   }],
@@ -101,7 +101,21 @@ describe('BriefingsPanel', () => {
     mount('sales')
     await userEvent.click(await screen.findByTestId('risk-hot_unassigned-scope-campaign'))
 
-    expect(screen.getByTestId('risk-hot_unassigned-action').getAttribute('href')).toBe('/leads?view=hot_unassigned&campaign_id=c-1')
+    expect(screen.getByTestId('risk-hot_unassigned-action').getAttribute('href')).toBe('/leads?view=hot_unassigned&campaign_ref=c-1')
+  })
+
+  it('offers the list, not the filing, to a seat that sees every lead but lacks the analytics screen or is external', async () => {
+    for (const user of [{ id: 1, role: 'marketing_manager', permissions: ['leads.view'] }, { id: 1, role: 'client_viewer', permissions: ['analytics.view'], external: true }]) {
+      useAuth.setState({ user: user as never })
+      vi.spyOn(api, 'apiGet').mockImplementation(async (url: string) => (url.endsWith('lost-risk') ? { briefing: risk } : url.endsWith('conversion') ? { briefing: conv } : { briefing: today }) as never)
+      const post = vi.spyOn(api, 'apiPost').mockResolvedValue({} as never)
+      const view = renderWithProviders(<BriefingsPanel />)
+
+      expect((await screen.findByTestId('risk-hot_unassigned-action')).getAttribute('href')).toBe('/leads?view=hot_unassigned')
+      expect(post).not.toHaveBeenCalled()
+      view.unmount()
+      vi.restoreAllMocks()
+    }
   })
 
   it('offers a rep the list to open instead of filing', async () => {

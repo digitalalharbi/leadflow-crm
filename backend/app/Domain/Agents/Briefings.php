@@ -146,12 +146,12 @@ final class Briefings
                 'list' => "/leads?view={$metric}&".implode('&', array_map(fn ($v) => 'platform[]='.rawurlencode($v), $values))];
         }
 
-        foreach (['campaign' => ['campaign_id', 'campaign_name'], 'ad' => ['ad_id', 'ad_name']] as $kind => [$id, $name]) {
+        foreach (['campaign' => ['campaign_id', 'campaign_name', 'campaign_ref'], 'ad' => ['ad_id', 'ad_name', 'ad_ref']] as $kind => [$id, $name, $param]) {
             $rows = $base()->whereNotNull("leads.{$id}")->where("leads.{$id}", '!=', '')
                 ->selectRaw("leads.{$id} as ref, max(leads.{$name}) as label, count(*) as n")->groupBy("leads.{$id}")->orderByDesc('n')->orderBy('ref')->limit(1)->get();
             foreach ($rows as $row) {
                 $out[] = ['kind' => $kind, 'ref' => (string) $row->ref, 'label' => (string) ($row->label ?: $row->ref), 'count' => (int) $row->n,
-                    'list' => "/leads?view={$metric}&{$id}=".rawurlencode((string) $row->ref)];
+                    'list' => "/leads?view={$metric}&{$param}=".rawurlencode((string) $row->ref)];
             }
         }
 
@@ -172,13 +172,23 @@ final class Briefings
         };
     }
 
+    /** Minutes as a person says them: under an hour in minutes, under two days in hours, then days. */
+    private static function span(int $minutes): string
+    {
+        return match (true) {
+            $minutes < 60 => "{$minutes} دقيقة",
+            $minutes < 2880 => intdiv($minutes, 60).' ساعة',
+            default => intdiv($minutes, 1440).' يوم',
+        };
+    }
+
     /** @param  array<string,mixed>  $item */
     private function whyToday(array $item): string
     {
         $left = $item['sla']['minutes_left'] ?? null;
 
         return match ($item['kind']) {
-            'first_contact' => $left === null ? 'عميل جديد ما اتصلنا فيه.' : ($left < 0 ? 'عميل جديد تأخرنا عليه '.abs((int) $left).' دقيقة عن هدف أول اتصال.' : "عميل جديد باقي {$left} دقيقة على هدف أول اتصال."),
+            'first_contact' => $left === null ? 'عميل جديد ما اتصلنا فيه.' : ($left < 0 ? 'عميل جديد تأخرنا عليه '.self::span(abs((int) $left)).' عن هدف أول اتصال.' : 'عميل جديد باقي '.self::span((int) $left).' على هدف أول اتصال.'),
             'reply' => 'العميل كتب وينتظر ردًا.',
             'appointment' => 'عنده زيارة اليوم.',
             'ready' => 'جاهز للزيارة: أبدى اهتمامًا واضحًا.',

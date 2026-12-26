@@ -49,7 +49,7 @@ class CampaignController extends Controller
         $sources = SourceAttribution::between($request->user(), $from, $to)['rows'];
         $ads = app(CreativePerformance::class)->rows(max(1, (int) $from->diffInDays($to) + 1));
 
-        return ApiResponse::success(['advice' => (new CampaignAdvice)->for($rows, $sources, $ads)]);
+        return ApiResponse::success(['advice' => (new CampaignAdvice)->for($rows, $sources, $ads, ['from' => $from->toDateString(), 'to' => $to->toDateString()])]);
     }
 
     public function index(Request $request)

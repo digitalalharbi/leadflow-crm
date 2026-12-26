@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Integrations\IntegrationHub;
+use App\Domain\Integrations\SourceCoverage;
+use App\Domain\Integrations\SourceQuestions;
 use App\Domain\LeadSources\FormCatalog;
 use App\Http\Controllers\Controller;
 use App\Models\Integration;
@@ -46,6 +48,32 @@ class IntegrationHubController extends Controller
         $data = $request->validate(['channel' => ['nullable', 'string', 'max:40', 'regex:/^[a-z_]+$/']]);
 
         return ApiResponse::success(['failures' => $this->hub->failures($data['channel'] ?? null)]);
+    }
+
+    /** What each source delivered, refused and still holds: the numbers behind its card, checkable against the lists they open. */
+    public function coverage(Request $request, SourceCoverage $coverage)
+    {
+        $this->authorize('viewAny', Integration::class);
+
+        $data = $request->validate([
+            'channel' => ['nullable', 'string', 'max:40', 'regex:/^[a-z_]+$/'],
+            'days' => ['nullable', 'integer', 'min:1', 'max:365'],
+        ]);
+
+        return ApiResponse::success(['coverage' => $coverage->read($data['channel'] ?? null, (int) ($data['days'] ?? 30))]);
+    }
+
+    /** The questions a source's forms asked and how they were answered, as the platform named them. */
+    public function questions(Request $request, SourceQuestions $questions)
+    {
+        $this->authorize('viewAny', Integration::class);
+
+        $data = $request->validate([
+            'channel' => ['required', 'string', 'max:40', 'regex:/^[a-z_]+$/'],
+            'days' => ['nullable', 'integer', 'min:1', 'max:365'],
+        ]);
+
+        return ApiResponse::success(['questions' => $questions->read($data['channel'], (int) ($data['days'] ?? 30))]);
     }
 
     /** Forms whose leads arrived with no mapping: a queue that empties only when somebody ties the form to a project. */

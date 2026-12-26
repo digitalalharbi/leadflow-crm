@@ -162,7 +162,7 @@ export default {
       'partner.created': 'New partner', 'partner.updated': 'Partner edited', 'partner.deleted': 'Partner deleted', 'anomaly.dismissed': 'Anomaly seen',
     },
   },
-  recommended: { scope: { label: 'Measured over', all: 'All', source: 'Source', campaign: 'Campaign', ad: 'Ad' }, title: 'Recommended actions', hint: 'Why, which action, who does it, and what it did to the metric before and after. A sensitive action waits for a manager inside Mohtam.', status: { proposed: 'Proposed', approved: 'Approved', executed: 'Done', dismissed: 'Dismissed' }, step: { approve: 'Approve', execute: 'Mark done', measure: 'Measure', dismiss: 'Dismiss' }, action: { retry_sync: 'Retry the sync', reconnect_channel: 'Reconnect the channel', fix_channel: 'Fix the channel', assign_leads: 'Assign leads', follow_up: 'Follow up', review_source: 'Review the source', fix_tracking: 'Fix tracking', send_message: 'Send a message', pause_campaign: 'Pause the campaign', change_access: 'Change access', delete_data: 'Delete data' } },
+  recommended: { scope: { label: 'Measured over', all: 'All', source: 'Source', campaign: 'Campaign', ad: 'Ad' }, title: 'Recommended actions', hint: 'Why, which action, who does it, and what it did to the metric before and after. A sensitive action waits for a manager inside Mohtam.', status: { proposed: 'Proposed', approved: 'Approved', executed: 'Done', dismissed: 'Dismissed' }, step: { approve: 'Approve', execute: 'Mark done', measure: 'Measure', dismiss: 'Dismiss' }, action: { retry_sync: 'Retry the sync', reconnect_channel: 'Reconnect the channel', fix_channel: 'Fix the channel', assign_leads: 'Assign leads', follow_up: 'Follow up', review_source: 'Review the source', fix_tracking: 'Fix tracking', send_message: 'Send a message', pause_campaign: 'Pause the campaign', change_access: 'Change access', delete_data: 'Delete data', shift_budget: 'Move the budget' } },
   insights: {
     title: 'Look at first', dismiss: 'Seen',
     cardTitle: { holds_expiring: 'Holds expiring', interested_waiting: 'Interested, waiting', visit_gap: 'Visit gap', no_shows: 'No-shows', funnel_leak: 'Funnel leak', best_campaign: 'Best campaign', wasted_spend: 'Spend, no result', top_partner: 'Top partner' },
@@ -236,6 +236,7 @@ export default {
     links_one: '1 link', links_other: '{{count}} links',
   },
   share: {
+    whatsapp: 'WhatsApp',
     customDates: 'Chosen dates', from: 'From', to: 'To', platforms: 'Platforms', platformsHint: 'None selected: every source. With a selection, sections that cannot be filtered are hidden.',
     projectCreated: 'Report created',
     projectTitle: 'This project’s reports', projectHint: 'A live report on one link, or a frozen copy that does not change. Choose a type to make one.',
@@ -1507,13 +1508,14 @@ export default {
         checkpoint: 'Reached here',
         peopleHint: 'The source\'s people before and after',
         resume: 'Resume where it stopped',
-        status: { queued: 'Waiting', running: 'Running', done: 'Done', failed: 'Stopped', stalled: 'Stalled' },
+        status: { queued: 'Waiting', running: 'Running', done: 'Done', failed: 'Stopped', stalled: 'Stalled', unreconciled: 'Does not add up' },
         kind: { fetched: 'Read', created: 'New', skipped: 'Had', failed: 'Failed' },
         why: {
           token_refused: 'The platform refused the token; reconnect',
           read_failed: 'The read failed; try resuming',
           worker_stopped: 'The work stopped before it finished',
           source_unavailable: 'The source is paused or not ready',
+          coverage_gap: 'Some rows the source returned are not accounted for, run it again',
           page_cap: 'Reached the page limit; older rows may remain',
         },
       },
@@ -1686,8 +1688,8 @@ export default {
     platformsHint: 'Where leads come from, and which convert',
     qualityTitle: 'Lead interest',
     qualityHint: 'Open leads only',
-    responseTitle: 'Response speed',
-    responseHint: 'How long the team takes to answer a new lead',
+    responseTitle: 'First-attempt speed',
+    responseHint: 'How long the team takes to first try a new lead',
     noData: 'No data in this period',
     noLeadsYet: 'No data in this period',
     noOpenLeads: 'No open leads',
@@ -1695,6 +1697,7 @@ export default {
     analytics: 'Analytics',
 
     awaitingContact: 'Not contacted',
+    unattempted: 'No contact attempt',
     awaitingContactList_one: 'Waiting for contact for 1 minute',
     awaitingContactList_other: 'Waiting for contact for {{count}} minutes',
     noAwaitingContact: 'Every new lead has been contacted.',
@@ -2203,7 +2206,7 @@ export default {
       to: { draft: 'Edited again', pending: 'Sent to Meta', approved: 'Meta approved', rejected: 'Meta refused' },
     },
     library: {
-      title: 'Library', stage: 'Stage', add: 'Add (off)', addShown: 'Add shown ({{n}})', installed: 'Added', added: '{{n}} messages added, switched off',
+      title: 'Library', variables: 'Preview values', stage: 'Stage', add: 'Add (off)', addShown: 'Add shown ({{n}})', installed: 'Added', added: '{{n}} messages added, switched off',
     },
     stage: {
       first_contact: 'First contact', no_answer: 'No answer', follow_up: 'Follow-up', appointment_reminder: 'Appointment reminder', post_visit: 'After the visit', reactivation: 'Reactivation', thank_you: 'Thank you',
@@ -2370,6 +2373,7 @@ export default {
     eraseTitle: 'Erase {{name}} permanently', eraseBody: 'Their name, number, email, messages, answers and notes are removed everywhere. The record stays, anonymous, so the numbers do not change. This cannot be undone.',
     confirmLabel: 'Type the lead’s name to confirm', suppress: 'Add their number and email to the do-not-contact list', erased: 'The lead’s data was erased',
   },
+  stageLabels: { title: 'Stage names', hint: 'Call the stages what your team calls them. A blank keeps the usual name; counts and lists do not change.' },
   slaRules: {
     title: 'First-contact target by source and priority', hint: 'The general target is {{minutes}} minutes. Make it shorter here for some leads; the strictest applies.',
     source: 'Source', minutes: 'Minutes', minutesShort: 'min', addSource: 'Add source', priority: 'Priority leads',
@@ -2397,6 +2401,7 @@ export default {
     classification: 'Classification',
     neverContacted: 'Not contacted yet',
     bulk: {
+      preview: '{{change}} of {{total}} will change', previewSkip: '{{count}} left as they are', skip: { unchanged: 'no change', forbidden: 'not allowed', not_found: 'not found' },
       selected: '{{count}} selected',
       export: 'Export',
       failed: 'The action could not finish',
@@ -2547,6 +2552,12 @@ export default {
     file_shared: 'A file was sent to the lead',
     merged: 'A duplicate record was merged',
     updated: 'Details updated',
+    fieldNames: {
+      full_name: 'Name', first_name: 'First name', last_name: 'Last name', phone: 'Phone', email: 'Email', city: 'City', project_id: 'Project', platform: 'Platform', source: 'Source',
+      budget_min: 'Budget from', budget_max: 'Budget to', purchase_purpose: 'Purpose', payment_method: 'Payment', financing_status: 'Financing', preferred_property_type: 'Property type',
+      preferred_location: 'Location', purchase_timeline: 'Timeline', transaction_type: 'Deal type', preferred_district: 'District', bedrooms: 'Rooms', area_sqm: 'Area', nationality: 'Nationality',
+      preferred_channel: 'Channel', reservation_intent: 'Reservation intent', interested_property_id: 'Unit',
+    },
   },
   temperature: { hot: 'Hot', warm: 'Warm', cold: 'Cold', priority: 'Priority' },
   platforms: {
@@ -2892,6 +2903,7 @@ export default {
     lostTop: 'Top loss reason: {{reason}} ({{count}} of {{lost}})',
     lostUnspecified: 'No reason given',
     insightFigures: '{{leads}} leads · {{rate}}% qualified',
+    insightLeads: '{{leads}} leads · —',
     stage: { leads: 'Leads', valid: 'Valid', engaged: 'Engaged', qualified: 'Qualified', appointments: 'Appointments', won: 'Won' },
     openLeads: 'Leads',
     leadsPerDay: 'Leads per day',
@@ -3039,11 +3051,15 @@ export default {
     advice: {
       title: 'Campaigns bringing unqualified leads',
       propose: 'Propose a pause',
-      level: { campaign: 'Campaign', source: 'Source', ad: 'Ad' },
+      level: { campaign: 'Campaign', source: 'Source', ad: 'Ad', budget: 'Move budget' },
       vs: 'vs average',
       before: 'Before',
       after: 'After',
       reason: 'Qualified share {{rate}} against an average of {{base}}',
+    },
+    evidence: {
+      title: 'Lead attribution',
+      hint: 'Confirmed by an id the platform sent, inferred from a link or tag, or without evidence. Last {{days}} days, from the attribution ledger.',
     },
     chainEmpty: 'No leads from this source\'s campaigns in the period',
     openLeads: 'Open the leads',
@@ -5460,6 +5476,11 @@ export default {
     dashboard: 'Dashboard', platform: 'Platform Administration', login: 'Sign In', platformLogin: 'Platform Sign In',
     verifyEmail: 'Confirm your email', invitation: 'Invitation', setPassword: 'Set Password', forgotPassword: 'Forgot Password', report: 'Report', form: 'Form',
     poweredBy: 'Powered by Mohtam', notFound: 'Page not found',
+  },
+  ifacts: {
+    received: 'Received', duplicates: 'Duplicates', rejected: 'Rejected', failed: 'Failed', dead: 'Stopped', lag: 'Last arrival', lastOk: 'Last success',
+    never: 'Never', fields: 'Fields', expires: 'Link ends', backoff: 'Waiting until', platformCount: 'Platform count', awaiting: 'Needs platform keys',
+    minutes: '{{n}}m', hours: '{{n}}h', days: '{{n}}d', coverageOf: 'Last {{n}} days',
   },
   icmd: {
     rec: {

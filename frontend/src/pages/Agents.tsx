@@ -15,6 +15,7 @@ import {
 import { can, useAuth } from '@/stores/auth'
 import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
+import { useIsPhone } from '@/hooks/useIsPhone'
 import { cn } from '@/lib/cn'
 
 const AGENT_ICON: Record<AgentKey, typeof Bot> = { orchestrator: Workflow, campaign: Megaphone, analyst: LineChart, creative: Palette, leads: Users, reports: FileBarChart }
@@ -70,6 +71,7 @@ export function AgentsPage() {
     bottom.current?.scrollIntoView({ block: 'end' })
   }, [thread.data?.messages.length, send.isPending])
 
+  const phone = useIsPhone()
   const ready = ai.data?.status.state === 'ready'
   const messages = (thread.data?.messages ?? []).filter((m) => m.role !== 'tool')
   const toolsUsed = (i: number) => {
@@ -96,7 +98,7 @@ export function AgentsPage() {
       {view === 'mine' && <CustomAgentsPanel />}
 
       {/* One board for who answers and whether they can think: the agents as cards, the AI state as a mark. */}
-      <section className={cn('mb-3 space-y-2 rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3', view !== 'chat' && 'hidden')} data-testid="agents-board">
+      <section className={cn('mb-3 space-y-2 rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-surface)] p-2 sm:p-3', view !== 'chat' && 'hidden')} data-testid="agents-board">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1" data-testid="ai-status" data-state={ai.data?.status.state ?? 'loading'}>
           <StatusMark tone={ready ? 'good' : 'warn'} icon={ready ? Sparkles : ShieldOff} label={t(ready ? 'agentChat.aiOn' : 'agentChat.aiOff')} />
           <span className="text-[0.9375rem] font-semibold">{ready ? t('agentChat.aiOn') : t('agentChat.aiOff')}</span>
@@ -115,7 +117,7 @@ export function AgentsPage() {
             <Button size="sm" variant="ghost" className="ms-auto" loading={dropKey.isPending} onClick={() => dropKey.mutate()} data-testid="ai-key-remove">{t('agentChat.removeKey')}</Button>
           )}
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" role="group" aria-label={t('agentChat.askWho')}>
+        <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-3 sm:gap-2 lg:grid-cols-6" role="group" aria-label={t('agentChat.askWho')}>
           {AGENT_KEYS.map((key) => {
             const Icon = AGENT_ICON[key] ?? Bot
 
@@ -131,10 +133,10 @@ export function AgentsPage() {
                   agent === key ? 'bg-[var(--brand-soft)] text-[var(--brand-text)] ring-1 ring-[var(--brand)]' : 'bg-[var(--color-surface-muted)] hover:bg-[var(--color-chrome-fill)]',
                 )}
               >
-                <Icon className="size-5 shrink-0" aria-hidden />
+                {!phone && <Icon className="size-5 shrink-0" aria-hidden />}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[0.9375rem] font-semibold" title={t(`agents.name.${key}`)}>{t(`agents.name.${key}`)}</span>
-                  <span className="block truncate text-[0.8125rem] font-normal text-[var(--color-ink-muted)]" title={t(`agents.role.${key}`)}>{t(`agents.role.${key}`)}</span>
+                  {!phone && <span className="block truncate text-[0.8125rem] font-normal text-[var(--color-ink-muted)]" title={t(`agents.role.${key}`)}>{t(`agents.role.${key}`)}</span>}
                 </span>
               </button>
             )

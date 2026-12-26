@@ -227,7 +227,7 @@ class SnapchatLeadWebhookController extends Controller
             [, $stamp, $given] = $m;
         }
 
-        if ($given === '' || $stamp === '' || $secrets === []) {
+        if ($given === '' || $stamp === '' || $secrets === [] || ! $this->freshStamp($stamp)) {
             return false;
         }
 
@@ -238,6 +238,21 @@ class SnapchatLeadWebhookController extends Controller
         }
 
         return false;
+    }
+
+    /**
+     * A signed delivery older than the tolerance is refused, so a captured one cannot be replayed months later. Seconds or
+     * milliseconds are both read. Retried deliveries inside the window still pass, and are taken once by the lead id.
+     */
+    private function freshStamp(string $stamp): bool
+    {
+        if (! ctype_digit($stamp)) {
+            return false;
+        }
+
+        $seconds = (int) $stamp > 100_000_000_000 ? intdiv((int) $stamp, 1000) : (int) $stamp;
+
+        return abs(time() - $seconds) <= (int) config('integrations.webhooks.max_age_seconds', 604800);
     }
 
     private function secretIn(mixed $json): ?string

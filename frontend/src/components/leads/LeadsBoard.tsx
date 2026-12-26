@@ -17,6 +17,7 @@ import { BoardCard, BoardGrid, Card, MetricPill, Skeleton } from '@/components/u
 import { PlatformChips } from '@/components/ui/PlatformChips'
 import { CLEARED, isActive, NEW_KEYS, SavedViews, SEGMENTS, type SegmentCounts, type SegmentKey } from '@/components/leads/LeadSegments'
 import type { ClassificationKey } from '@/types/api'
+import { barWidth } from '@/components/boards/boardMath'
 
 interface OverviewData {
   health: {
@@ -107,7 +108,7 @@ export function LeadsBoard({ query, filters, onChange, showUnassigned }: {
                 const on = isActive(key, filters)
                 const count = counts?.[key]
                 const live = tone === 'bad' && (count ?? 0) > 0
-                const share = count === undefined ? null : Math.min(100, Math.max(count > 0 ? 6 : 0, Math.round((count / open) * 100)))
+                const share = count === undefined ? null : barWidth(count, open, 6)
 
                 return (
                   <BoardCard
@@ -215,7 +216,7 @@ export function LeadsBoard({ query, filters, onChange, showUnassigned }: {
                     title={`${t(`classification.${key}`)}: ${formatNumber(count, i18n.language)}`}
                     onClick={() => onChange({ classification: on ? undefined : [key], page: 1 })}
                     className={cn('h-full transition-opacity', filters.classification?.length && !on && 'opacity-35')}
-                    style={{ width: `${(count / classTotal) * 100}%`, background: CLASSIFICATION_COLOR[key] }}
+                    style={{ width: `${barWidth(count, classTotal)}%`, background: CLASSIFICATION_COLOR[key] }}
                   />
                 ) : null
               })}
@@ -234,7 +235,7 @@ export function LeadsBoard({ query, filters, onChange, showUnassigned }: {
                 testId="leads-source-chips"
               />
               <div className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-[var(--color-chrome-fill)]" aria-hidden>
-                {overview.sources.map((s) => <span key={s.key} title={`${sourceNames[s.key]}: ${s.count}`} style={{ width: `${(s.count / open) * 100}%`, background: platformColor(s.key) }} />)}
+                {overview.sources.map((s) => <span key={s.key} title={`${sourceNames[s.key]}: ${s.count}`} style={{ width: `${barWidth(s.count, open)}%`, background: platformColor(s.key) }} />)}
               </div>
             </div>
           )}

@@ -105,3 +105,17 @@ export function shareOf(value: number | null | undefined, total: number): number
 
   return (value / total) * 100
 }
+
+/** A part's share of a total as a whole percent; `null` when the part is absent or there is no total (never a made-up 0). */
+export function percentOf(part: number | null | undefined, total: number | null | undefined): number | null {
+  const s = shareOf(part, isNum(total) ? total : 0)
+
+  return s === null ? null : Math.round(s)
+}
+
+/** The width (0-100) of a bar for `value` against `max`; a non-zero value never draws thinner than `floor`. Presentation only, never a KPI. */
+export function barWidth(value: number | null | undefined, max: number, floor = 0): number {
+  if (!isNum(value) || value <= 0 || max <= 0) return 0
+
+  return Math.min(100, Math.max(floor, Math.round((value / max) * 100)))
+}

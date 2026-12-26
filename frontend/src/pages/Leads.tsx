@@ -178,7 +178,8 @@ export function LeadsPage() {
     setSelected([])
     setAllMatching(false)
   }
-  const total = data?.meta?.total ?? leads.length
+  const shown = leads.length
+  const total = data?.meta?.total ?? shown
   // The page and its size describe the screen, not the set: the server takes the rest and resolves it again itself.
   const matchingFilters = { ...query, page: undefined, per_page: undefined }
 
@@ -187,13 +188,13 @@ export function LeadsPage() {
   // Put the scroll back once the saved page of rows is on screen, then forget it so a later refetch never moves the list.
   useLayoutEffect(() => {
     const saved = restored.current
-    if (!saved || leads.length === 0) return
+    if (!saved || shown === 0) return
     const box = scroller()
     if (box) box.scrollTop = saved.scroll
     window.scrollTo(0, saved.pageScroll)
     restored.current = null
     clearListPosition()
-  }, [leads.length])
+  }, [shown])
 
   function openLead(id: string) {
     saveListPosition({ filters, search, scroll: scroller()?.scrollTop ?? 0, pageScroll: window.scrollY })
@@ -257,7 +258,7 @@ export function LeadsPage() {
           <ErrorState message={translateError(error)} onRetry={() => void refetch()} />
         ) : isLoading ? (
           <SkeletonTable rows={8} cols={7} />
-        ) : leads.length === 0 ? (
+        ) : shown === 0 ? (
           <EmptyState
             icon={<Users2 className="size-6" />}
             title={isFiltered ? t('leads.emptyFiltered') : t('leads.emptyTitle')}

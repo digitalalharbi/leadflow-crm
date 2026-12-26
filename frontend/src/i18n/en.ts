@@ -5614,6 +5614,8 @@ export default {
     outcome: 'How did it go?',
     sla: { ok: 'First contact: {{time}} left', late: 'First contact late by {{time}}', min: '{{n}}m', hour: '{{n}}h' },
     stage: { title: 'Move stage', lostReason: 'Lost reason', apply: 'Confirm', moved: 'Moved to', open: 'Change stage' },
+    whyChips: { qualified_0: 'Budget fits', qualified_1: 'Likes the project', appointment_0: 'Asked to visit', appointment_1: 'Agreed a time', negotiation_0: 'Negotiating price', negotiation_1: 'Comparing offers', won_0: 'Signed the contract', won_1: 'Paid the deposit' },
+    why: 'Reason', whyHint: 'Short reason (optional)',
   },
 
   decision: {

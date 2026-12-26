@@ -399,3 +399,19 @@ export function fetchSameNumber(leadId: string) {
 export function mergeLead(leadId: string, duplicateId: string) {
   return apiPost<{ lead: Lead; moved: Record<string, number> }>(`/leads/${leadId}/merge`, { duplicate_id: duplicateId })
 }
+
+export interface LeadRegistration {
+  provider: string | null
+  form: string | null
+  campaign: string | null
+  adset: string | null
+  ad: string | null
+  received_at: string | null
+  was_duplicate: boolean
+  answers: { field: string; value: string }[]
+}
+
+/** Every time this person registered, each with its own form, campaign, ad and answers; never merged into one. Newest first. */
+export function fetchLeadRegistrations(id: string) {
+  return apiGet<{ registrations: LeadRegistration[] }>(`/leads/${id}/source-answers`).then((r) => r.registrations)
+}

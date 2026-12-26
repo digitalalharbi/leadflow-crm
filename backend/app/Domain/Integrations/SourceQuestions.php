@@ -102,6 +102,8 @@ class SourceQuestions
                     'provider' => $e->provider,
                     'form' => $e->form_name,
                     'campaign' => $e->campaign_name,
+                    'adset' => $e->adset_name,
+                    'ad' => $e->ad_name,
                     'received_at' => $e->received_at?->toIso8601String(),
                     'was_duplicate' => (bool) $e->was_duplicate,
                     'answers' => array_slice($answers, 0, 60),

@@ -63,7 +63,7 @@ class FreeTextContactsHiddenOutsideLeadScreensTest extends TestCase
             ])->save();
             $shown = $this->actingAs($user)->getJson('/api/v1/notifications')->assertOk();
             $this->assertNotEmpty($shown->json('data.notifications'), "{$role}: the planted notification must be listed, or the test proves nothing");
-            $this->assertStringContainsString('•••', $shown->getContent(), "{$role}: the notification is listed with its number blanked, not dropped or untouched");
+            $this->assertStringContainsString('•••', (string) $shown->json('data.notifications.0.data.body'), "{$role}: the notification is listed with its number blanked, not dropped or untouched");
 
             foreach (self::PATHS as $path) {
                 $this->app['auth']->forgetGuards();

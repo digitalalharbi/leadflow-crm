@@ -3117,6 +3117,11 @@ export default {
   },
 
   briefings: {
+    conversion: 'Where we lose leads', conversionClear: 'No leads yet.', biggestLeak: 'Biggest leak',
+    step: { attempted: 'Contact attempted', reached: 'Reached', cohort_qualified: 'Qualified', cohort_visit: 'Visit', cohort_won: 'Won' },
+    confidence: { high: 'High confidence', medium: 'Medium confidence', low: 'Low confidence (little data)' },
+    sources: 'Where the numbers come from:',
+    modelNote: 'The explanation is from an AI model; the numbers and lists come from workspace rules. Anything that sends, spends, changes access or deletes waits for a person to approve.',
     tab: 'Today', risk: 'Who we may lose', today: 'Start with these today',
     rulesNote: 'From the workspace rules over your own data, no AI model. Each number is the length of the list it opens.',
     riskClear: 'Nobody is at risk right now.', todayClear: 'Your day is clear, nothing is due.',

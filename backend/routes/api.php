@@ -855,7 +855,8 @@ Route::prefix('v1')->group(function () {
             Route::post('/action-proposals/{uuid}/approve', [ActionProposalController::class, 'approve'])->whereUuid('uuid');
             Route::post('/action-proposals/{uuid}/reject', [ActionProposalController::class, 'reject'])->whereUuid('uuid');
             Route::get('/agents', [AgentController::class, 'index']);
-            Route::get('/agents/briefings/{kind}', [AgentController::class, 'briefing'])->whereIn('kind', ['lost-risk', 'today']);
+            Route::get('/agents/briefings/{kind}', [AgentController::class, 'briefing'])->whereIn('kind', ['lost-risk', 'today', 'conversion']);
+            Route::get('/agents/briefings/journey/{uuid}', [AgentController::class, 'journey'])->whereUuid('uuid');
             Route::post('/agents/routines/{routine}/run', [AgentController::class, 'run']);
             Route::get('/agents/threads/{uuid}', [AgentController::class, 'thread'])->whereUuid('uuid');
             Route::get('/agents/conversations', [AgentController::class, 'conversations']);

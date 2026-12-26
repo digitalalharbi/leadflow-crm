@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Info } from 'lucide-react'
+import { Info, Sparkles } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { DecisionCard } from '@/components/ui'
-import { fileProposal, useLostRisk, useTodayPriorities, type RiskFinding } from '@/features/briefings'
+import { fileProposal, useConversion, useLostRisk, useTodayPriorities, type BriefingAi, type RiskFinding } from '@/features/briefings'
 import { can, useAuth } from '@/stores/auth'
 import { useApiError } from '@/hooks/useApiError'
 import { useUi } from '@/stores/ui'
@@ -15,6 +16,25 @@ import { useUi } from '@/stores/ui'
  * they use no language model. Filing a finding as a recommended action is the team's (it sends nothing); a person
  * approves it from the recommended-actions list.
  */
+function AiNote({ ai, testId }: { ai?: BriefingAi; testId: string }) {
+  const { t } = useTranslation()
+  if (ai?.state !== 'used') return null
+
+  return (
+    <div className="rounded-[var(--radius-card)] bg-[var(--brand-soft)] p-3 text-[0.9375rem]" data-testid={testId}>
+      <p className="flex flex-wrap items-center gap-2">
+        <Sparkles className="size-4 text-[var(--brand)]" aria-hidden />
+        <span className="min-w-0 flex-1">{ai.explanation}</span>
+        <span className="rounded-full bg-[var(--color-surface)] px-2.5 py-0.5 text-[0.8125rem] font-semibold" data-testid={`${testId}-confidence`}>{t(`briefings.confidence.${ai.confidence ?? 'low'}`)}</span>
+      </p>
+      <p className="mt-1.5 flex flex-wrap gap-1.5 text-[0.8125rem] text-[var(--color-ink-muted)]" data-testid={`${testId}-sources`}>
+        <span>{t('briefings.sources')}</span>
+        {ai.sources?.map((s) => (s.list ? <Link key={s.rule} to={s.list} className="font-semibold text-[var(--brand)] hover:underline">{t(`briefings.metric.${s.rule}`, { defaultValue: t(`briefings.step.${s.rule}`, { defaultValue: s.rule }) })} ({s.count ?? '—'})</Link> : <span key={s.rule} className="font-semibold">{t(`briefings.step.${s.rule}`, { defaultValue: s.rule })} ({s.count ?? '—'})</span>))}
+      </p>
+    </div>
+  )
+}
+
 export function BriefingsPanel() {
   const { t } = useTranslation()
   const user = useAuth((s) => s.user)
@@ -22,6 +42,7 @@ export function BriefingsPanel() {
   const translateError = useApiError()
   const risk = useLostRisk()
   const today = useTodayPriorities()
+  const conversion = useConversion()
   const [filed, setFiled] = useState<string[]>([])
   const team = can.seeAllLeads(user)
 
@@ -39,8 +60,9 @@ export function BriefingsPanel() {
       <section className="space-y-2" data-testid="briefing-risk">
         <h2 className="flex items-center gap-2 text-[1rem] font-bold">
           {t('briefings.risk')}
-          <span className="inline-flex" title={t('briefings.rulesNote')} aria-label={t('briefings.rulesNote')} role="img" data-testid="briefing-rules-note"><Info className="size-4 text-[var(--color-ink-subtle)]" aria-hidden /></span>
+          <span className="inline-flex" title={t(risk.data?.uses_ai ? 'briefings.modelNote' : 'briefings.rulesNote')} aria-label={t(risk.data?.uses_ai ? 'briefings.modelNote' : 'briefings.rulesNote')} role="img" data-testid="briefing-rules-note"><Info className="size-4 text-[var(--color-ink-subtle)]" aria-hidden /></span>
         </h2>
+        <AiNote ai={risk.data?.ai} testId="briefing-ai" />
         {risk.data && risk.data.findings.length === 0 && <p className="text-[0.9375rem] text-[var(--color-ink-muted)]" data-testid="briefing-risk-clear">{t('briefings.riskClear')}</p>}
         <div className="grid gap-2 lg:grid-cols-2">
           {risk.data?.findings.map((f, i) => (
@@ -62,6 +84,7 @@ export function BriefingsPanel() {
 
       <section className="space-y-2" data-testid="briefing-today">
         <h2 className="text-[1rem] font-bold">{t('briefings.today')}</h2>
+        <AiNote ai={today.data?.ai} testId="today-ai" />
         {today.data && today.data.items.length === 0 && <p className="text-[0.9375rem] text-[var(--color-ink-muted)]" data-testid="briefing-today-clear">{t('briefings.todayClear')}</p>}
         <div className="grid gap-2 lg:grid-cols-2">
           {today.data?.items.map((item) => (
@@ -80,6 +103,22 @@ export function BriefingsPanel() {
         {today.data && today.data.counts.total > today.data.items.length && (
           <p className="text-[0.875rem] text-[var(--color-ink-muted)]">{t('briefings.more', { shown: today.data.items.length, total: today.data.counts.total })}</p>
         )}
+      </section>
+
+      <section className="space-y-2" data-testid="briefing-conversion">
+        <h2 className="text-[1rem] font-bold">{t('briefings.conversion')}</h2>
+        <AiNote ai={conversion.data?.ai} testId="conversion-ai" />
+        {conversion.data && conversion.data.total === 0 && <p className="text-[0.9375rem] text-[var(--color-ink-muted)]">{t('briefings.conversionClear')}</p>}
+        <ul className="divide-y divide-[var(--color-line)] rounded-[var(--radius-card)] border border-[var(--color-line)]">
+          {conversion.data && conversion.data.total > 0 && conversion.data.steps.map((s) => (
+            <li key={s.step} className="flex min-h-9 items-center gap-3 px-3 text-[0.9375rem]" data-testid={`step-${s.step}`} data-leak={conversion.data?.biggest_leak === s.step}>
+              <span className="min-w-0 flex-1 truncate font-semibold">{t(`briefings.step.${s.step}`)}</span>
+              <span className="tabular-nums">{s.count}</span>
+              <span className="w-14 text-end tabular-nums text-[var(--color-ink-muted)]">{s.rate === null ? '—' : `${s.rate}%`}</span>
+              {conversion.data?.biggest_leak === s.step && <span className="rounded-full bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-2 text-[0.8125rem] font-semibold">{t('briefings.biggestLeak')}</span>}
+            </li>
+          ))}
+        </ul>
       </section>
     </div>
   )

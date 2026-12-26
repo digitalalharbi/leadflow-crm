@@ -9,7 +9,7 @@ use App\Support\TenantContext;
  * The model behind the agents. The platform's key, within the workspace plan's quota; a key a workspace saved before
  * this existed keeps working until it is removed (nobody can add one now); otherwise blocked, with the reason.
  */
-final class BrainFactory
+class BrainFactory
 {
     public function __construct(private TenantContext $context, private AiQuota $quota) {}
 

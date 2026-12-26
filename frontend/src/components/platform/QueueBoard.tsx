@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Activity, ChevronDown, Clock, Layers, RotateCcw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ActionPill } from './ActionPill'
+import { StaleJobsPanel } from './StaleJobsPanel'
 import { Button, Card, CardBody, CompactList, CompactRow, EmptyState, ErrorState, MetricPill, Sheet, SkeletonCards } from '@/components/ui'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
@@ -149,6 +150,8 @@ export function QueueBoard() {
           )
         })}
       </CompactList>
+
+      {data.queues.filter((q) => (q.oldest_age_seconds ?? 0) >= 3600).map((q) => <StaleJobsPanel key={q.name} queue={q.name} />)}
 
       {data.queues.length > 1 && (
         <FilterChips

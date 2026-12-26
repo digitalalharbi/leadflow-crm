@@ -20,3 +20,10 @@ Branch `feat/radical2-links` (worktree `/home/claude/wt/radical-links`), migrati
 - Phone row: secondary link actions live in the row's DetailSheet below `sm` (`sheet-qr-<token>`); `partners-qr.spec.ts` follows that path.
 - Chip counts: develop's `states.attention` server count intentionally exceeds loaded rows; not forced equal to the page.
 - Next: attribution, destinations, QR and health tabs onto CompactRow; DetailSheet for forms; after-screenshots once at the end.
+
+## M7 round 5 (feat/radical2-links-5)
+- AttributionPanel: the five questions and the ranking are CompactRows; a ranking row opens a DetailSheet (testids `attribution-detail`, `rank-<key>`). Ring, donut and the model grid stay. Compare chips wrap; HeatGrid no longer forces 288px (it overflowed at 320).
+- Probe (links, attribution, /p, /r, /reports/share at 320/390/768/1440): no page scroll, nothing off-screen. /p /r /reports/share were probed with a made-up token, so this is the not-found state, not a real page. Shots: `after2-*`.
+- e2e: step 6 added to tracking-hub journey (attribution row sheet, lead in the leads list). Not passing locally: PHP 8.3 cannot unserialize LeadCreated, so the form submit fails here; CI on PHP 8.4 judges. IMPLEMENTED_NOT_VERIFIED.
+- Dedup with reports: reports' AttributionSection is a client-facing slice with its own data; the Tracking Health tab (link health) and Integrations ConversionHealthPanel (platform feedback) answer different questions. No code removed.
+- Isolation test: FormToReportJourneyTest::test_another_workspace_sees_none_of_it, tracking-hub-isolation.spec.ts.

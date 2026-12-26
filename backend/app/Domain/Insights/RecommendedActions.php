@@ -28,6 +28,9 @@ final class RecommendedActions
         'retry_sync' => false, 'reconnect_channel' => true, 'fix_channel' => false,
     ];
 
+    /** What an action can be about, and the lead column that says so: the source (platform), one campaign, one ad. */
+    public const SCOPES = ['source' => 'leads.platform', 'campaign' => 'leads.campaign_id', 'ad' => 'leads.ad_id'];
+
     /** Actions about a connected channel: handled by whoever may edit integrations, not by the lead-work gate. */
     public const CHANNEL_ACTIONS = ['retry_sync', 'reconnect_channel', 'fix_channel'];
 
@@ -70,12 +73,15 @@ final class RecommendedActions
             $fail('owner_user_id', 'not a person of this workspace');
         }
 
+        if (isset($in['scope_kind']) && (! in_array($in['scope_kind'], array_keys(self::SCOPES), true) || blank($in['scope_ref'] ?? null))) {
+            $fail('scope_kind', 'scope_kind must be source, campaign or ad, with a scope_ref');
+        }
         if (isset($in['project_id']) && ! Project::query()->where('id', $in['project_id'])->exists()) {
             $fail('project_id', 'not a project of this workspace');
         }
 
         return RecommendedAction::create([
-            'project_id' => $in['project_id'] ?? null, 'signal_kind' => $in['signal_kind'], 'signal_ref' => $in['signal_ref'] ?? null, 'reason' => (string) $in['reason'],
+            'project_id' => $in['project_id'] ?? null, 'scope_kind' => $in['scope_kind'] ?? null, 'scope_ref' => isset($in['scope_kind']) ? (string) $in['scope_ref'] : null, 'signal_kind' => $in['signal_kind'], 'signal_ref' => $in['signal_ref'] ?? null, 'reason' => (string) $in['reason'],
             'action' => $in['action'], 'sensitive' => self::ACTIONS[$in['action']], 'owner_role' => $in['owner_role'] ?? null,
             'owner_user_id' => $in['owner_user_id'] ?? null, 'metric' => $in['metric'] ?? null, 'status' => RecommendedAction::PROPOSED,
             'proposed_by_user_id' => $by->id,
@@ -90,7 +96,7 @@ final class RecommendedActions
             throw ValidationException::withMessages(['action' => 'a sensitive action waits for an admin or a manager']);
         }
 
-        $a->forceFill(['status' => RecommendedAction::APPROVED, 'decided_by' => $by->id, 'decided_at' => now(), 'baseline' => $a->metric === null ? null : $this->count($a->metric, $a->project_id), 'baseline_at' => now()])->save();
+        $a->forceFill(['status' => RecommendedAction::APPROVED, 'decided_by' => $by->id, 'decided_at' => now(), 'baseline' => $a->metric === null ? null : $this->count($a->metric, $a->project_id, $a->scope_kind, $a->scope_ref), 'baseline_at' => now()])->save();
 
         return $a;
     }
@@ -121,7 +127,7 @@ final class RecommendedActions
             return ['baseline' => null, 'after' => null, 'delta' => null, 'improved' => null];
         }
 
-        $after = $this->count($a->metric, $a->project_id);
+        $after = $this->count($a->metric, $a->project_id, $a->scope_kind, $a->scope_ref);
         $a->forceFill(['after' => $after, 'measured_at' => now()])->save();
         $delta = $a->baseline === null ? null : $after - $a->baseline;
 
@@ -129,9 +135,13 @@ final class RecommendedActions
     }
 
     /** The metric over the workspace's leads, or over one project's when the action is about a project (the tenant scope applies either way). */
-    private function count(string $metric, ?int $projectId = null): int
+    private function count(string $metric, ?int $projectId = null, ?string $scopeKind = null, ?string $scopeRef = null): int
     {
-        return LeadCounters::tally(Lead::query()->when($projectId, fn ($q) => $q->where('leads.project_id', $projectId)), [$metric])[$metric];
+        $column = self::SCOPES[$scopeKind] ?? null;
+
+        return LeadCounters::tally(Lead::query()
+            ->when($projectId, fn ($q) => $q->where('leads.project_id', $projectId))
+            ->when($column && $scopeRef !== null, fn ($q) => $q->where($column, $scopeRef)), [$metric])[$metric];
     }
 
     private function require(RecommendedAction $a, string $status): void

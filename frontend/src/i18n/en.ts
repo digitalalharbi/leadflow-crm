@@ -1617,6 +1617,7 @@ export default {
     group: 'Group', byCampaign: 'Per campaign', byPlatform: 'Per platform',
   },
   home: {
+    analysis: { title: 'Analysis', funnel: 'Funnel', sources: 'Sources', flow: 'Flow' },
     decide: {
       open: 'Open',
       owner: { manager: 'Sales manager', rep: 'Assigned rep', you: 'You' },
@@ -3084,6 +3085,11 @@ export default {
     accounts: 'Accounts', noAccounts: 'This connection reaches no accounts.', syncNow: 'Update now', updatedNow: 'Updated: {{accounts}} accounts, {{campaigns}} campaigns',
     migration: { verifying: 'Checking the new connection', failed: 'Move not done, the old connection still works' }, migrationNote: { read_failed: 'The platform did not answer with the new approval.', duplicate_accounts: 'The new approval listed an account twice.', accounts_lost: 'The new approval does not list every account you already have.', check_failed: 'The check did not finish.' }, awaitingKeys: 'Awaiting platform keys', awaitingKeysHint: 'The platform has not registered its app for this network yet. Nothing for you to enter.', legacy: 'Reconnect by approval', legacyHint: 'Your connection works now and stays as it is. Approving on the platform moves it to the official connection; the old key is removed only after a check shows nothing was lost.', approve: 'Connect with {{platform}}', approveHint: 'You approve on the platform itself; no key to paste.', manual: 'Set up by hand with keys', noApp: 'Connecting by approval is not switched on for this platform yet. The platform admin switches it on.',
     approved: '{{platform}} connected', approveFailed: 'Connecting {{platform}} did not finish. Try again.',
+    approveError: {
+      declined: 'Connecting {{platform}} was cancelled on the approval screen.', refused: '{{platform}} refused the request. Check the platform app and its permissions, then try again.',
+      invalid_state: 'The connection session with {{platform}} expired. Start again.', no_code: 'No approval code came back from {{platform}}. Try again.',
+      exchange_failed: '{{platform}} did not accept the code exchange. Usually the app key or return address is wrong, which is the platform owner’s to fix.',
+    },
     title: 'Ad accounts',
     connect: 'Connect',
     manage: 'Manage',
@@ -3118,6 +3124,11 @@ export default {
   },
 
   briefings: {
+    conversion: 'Where we lose leads', conversionClear: 'No leads yet.', biggestLeak: 'Biggest leak',
+    step: { attempted: 'Contact attempted', reached: 'Reached', cohort_qualified: 'Qualified', cohort_visit: 'Visit', cohort_won: 'Won' },
+    confidence: { high: 'High confidence', medium: 'Medium confidence', low: 'Low confidence (little data)' },
+    sources: 'Where the numbers come from:',
+    modelNote: 'The explanation is from an AI model; the numbers and lists come from workspace rules. Anything that sends, spends, changes access or deletes waits for a person to approve.',
     tab: 'Today', risk: 'Who we may lose', today: 'Start with these today',
     rulesNote: 'From the workspace rules over your own data, no AI model. Each number is the length of the list it opens.',
     riskClear: 'Nobody is at risk right now.', todayClear: 'Your day is clear, nothing is due.',
@@ -4016,7 +4027,7 @@ export default {
     partner: 'Partner',
     placement: 'Printed on',
     placements: { project: 'Project', property: 'Unit', event: 'Event', billboard: 'Billboard', rep: 'Rep', broker: 'Broker', other: 'Other' },
-    stat: { clicks: 'Clicks', visitors: 'Visitors', leads: 'Leads', won: 'Won', revenue: 'Revenue' },
+    stat: { clicks: 'Clicks', visitors: 'Visitors', leads: 'Leads', won: 'Won', interested: 'Interested', visits: 'Visits', reservations: 'Reservations', revenue: 'Revenue' },
     channels: { meta: 'Meta', tiktok: 'TikTok', snapchat: 'Snapchat', google: 'Google', x: 'X', linkedin: 'LinkedIn', whatsapp: 'WhatsApp', landing_page: 'Landing page', portal: 'Property portal', email: 'Email', sms: 'SMS', influencer: 'Influencer', broker: 'Broker', qr: 'QR', other: 'Other' },
     event: { visit: 'Visit', click: 'Click', form_start: 'Form started', form_submit: 'Form sent', whatsapp_click: 'WhatsApp tap', call_click: 'Call tap', brochure_open: 'Brochure opened', project_view: 'Project viewed', property_view: 'Unit viewed', appointment_request: 'Visit requested', site_visit: 'Visited the site', reservation: 'Reservation', won: 'Won' },
     filter: { project: 'All projects', campaign: 'All campaigns', platform: 'All platforms', ad: 'All ads', creative: 'All creatives', partner: 'All partners', rep: 'All reps', clear_one: 'Clear 1 filter', clear_other: 'Clear {{count}} filters' },
@@ -5057,6 +5068,7 @@ export default {
   },
   projectSwitcher: { all: 'All projects', title: 'Choose a project', search: 'Search projects' },
   queueBoard: {
+    stale: { title: 'Waiting on {{queue}}', keep: 'Keep', later: 'Later', saved: 'Your decision is recorded', kind: { sender: 'May reach a customer', safe: 'Safe', unknown: 'Unknown' }, decision: { keep: 'Kept', review_later: 'For review' } },
     failed24: 'Failed, last 24 hours', classes: 'Failing jobs', worker: 'Worker pulse', workerHint: 'When a queue worker last ran the pulse job. A dash means no pulse arrived.',
     waiting: 'Waiting', failedShort: 'Failed', oldest: 'Oldest waiting job', queue: 'Queue', all: 'All',
     noneTitle: 'No failed jobs', noneBody: 'No job failed in the last {{days}} days.',
@@ -5440,6 +5452,11 @@ export default {
     poweredBy: 'Powered by Mohtam', notFound: 'Page not found',
   },
   icmd: {
+    rec: {
+      approve: 'Approve', approved: 'Approved', sensitive: 'Needs an admin or a manager',
+      action: { retry_sync: 'Read again', reconnect_channel: 'Connect again', fix_channel: 'Fix the channel' },
+      reason: { grant_expiring: 'The connection is about to end', grant_refused: 'The platform refused the connection', mail_credentials: 'The mail login is refused', whatsapp_not_connected: 'WhatsApp no longer accepts the connection', read_late: 'The read is late', backoff: 'Paused after repeated failures', read_failed: 'The last read failed', signature_rejected: 'The platform’s notices are refused', row_failures: 'Some records failed', failing: 'The channel is failing' },
+    },
     sync: {
       last: 'Last successful read {{when}}', never: 'No read has succeeded yet', rows: '{{n}} records waiting',
       reason: { read_late: 'The read is late', backoff: 'Paused after repeated failures', read_failed: 'The last read failed', signature_rejected: 'The platform’s notices are being refused (bad signature)', row_failures: 'Some records failed', other: 'The read is not current' },

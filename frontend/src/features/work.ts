@@ -132,6 +132,8 @@ export interface WorkSummary {
   automated?: number
   open: number
   uncontacted: number
+  /** Open leads that arrived live (imported history left out): the base of the reached ring. Absent on an older server. */
+  open_live?: number
   overdue_first_contact: number
   overdue_follow_ups: number
   hot: number

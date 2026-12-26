@@ -99,6 +99,12 @@ final class LeadCounters
         return $whole > 0 ? round($part / $whole * 100, 1) : null;
     }
 
+    /** Leads whose current owner received them on or after a date (Y-m-d). Live leads only: an import is not a hand-out. */
+    public static function receivedSince(Builder $query, string $date): Builder
+    {
+        return $query->whereNotNull('leads.assigned_to')->whereNull('leads.history_imported_at')->whereDate('leads.assigned_at', '>=', $date);
+    }
+
     /** Excludes imported history from a response-time measure. */
     public static function liveSql(string $table = 'leads'): string
     {

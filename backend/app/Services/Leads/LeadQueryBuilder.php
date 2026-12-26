@@ -10,12 +10,14 @@ use App\Domain\Leads\LeadCounters;
 use App\Domain\Leads\LeadTags;
 use App\Domain\Leads\LeadViews;
 use App\Domain\Sla\LateLeads;
+use App\Domain\Tracking\Forms\FormAnswerAnalytics;
 use App\Enums\LeadStatus;
 use App\Models\Ad;
 use App\Models\AutomationRule;
 use App\Models\Campaign;
 use App\Models\ConversionExport;
 use App\Models\CustomField;
+use App\Models\LandingForm;
 use App\Models\Lead;
 use App\Models\LostReason;
 use App\Models\TrackingLink;
@@ -240,6 +242,14 @@ class LeadQueryBuilder
         $query->whereIn('leads.id', app(RuleMatcher::class)->forRule($rule, $user, 0)['ids'] ?: [0]);
     }
 
+    private function applyFormAnswer(Builder $query, string $form, string $field, string $answer, mixed $from, mixed $to): void
+    {
+        $landing = Uuid::onlyValid([$form]) === [] ? null : LandingForm::query()->where('uuid', $form)->first();
+        $ids = $landing === null ? [] : FormAnswerAnalytics::leadIds($landing, $field, $answer, $from ? (string) $from : null, $to ? (string) $to : null);
+
+        $query->whereIn('leads.id', $ids === [] ? [0] : $ids);
+    }
+
     private function applyFilters(Builder $query, Request $request): void
     {
         $query
@@ -253,6 +263,8 @@ class LeadQueryBuilder
             ->when($request->filled('ids'), fn ($q) => $q->whereIn('leads.uuid', array_slice(Uuid::onlyValid($request->input('ids')), 0, self::MAX_IDS)))
             // The leads a rule matches right now: the very set the rule's card and the builder count (RuleMatcher).
             ->when($request->filled('rule_match'), fn ($q) => $this->applyRuleMatch($q, (string) $request->input('rule_match')))
+            // The people behind one answer on a form's page (FormAnswerAnalytics::leadIds): the list a number there opens.
+            ->when($request->filled('answer_form') && $request->filled('answer_field') && $request->filled('answer'), fn ($q) => $this->applyFormAnswer($q, (string) $request->input('answer_form'), (string) $request->input('answer_field'), (string) $request->input('answer'), $request->input('date_from'), $request->input('date_to')))
             ->when($request->filled('cf'), fn ($q) => $this->applyCustomFields($q, (array) $request->input('cf')))
             ->when($request->filled('tag'), fn ($q) => $this->applyTags($q, (array) $request->input('tag')))
             // The list behind a tracking number. A link is named by its public id (another workspace's id matches nothing: the link

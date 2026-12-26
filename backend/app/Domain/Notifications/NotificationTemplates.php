@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Log;
 class NotificationTemplates
 {
     /** Variables a template declares but may be empty: the project and source of a lead, the owner of a late one. */
-    public const OPTIONAL = ['about', 'owner'];
+    public const OPTIONAL = ['about', 'owner', 'suggestion', 'rule_prefix'];
 
     /** key => [kind, severity, [variables it needs], cta, ar [title, body, cta], en [title, body, cta]] */
     public const TEMPLATES = [
@@ -91,6 +91,30 @@ class NotificationTemplates
         'sheets_sync_failed' => ['kind' => 'sheet_sync_failed', 'severity' => 'warning', 'needs' => ['source_name'],
             'ar' => ['تعذرت مزامنة جدول Google', 'لم تُقرأ صفوف جديدة من «{{source_name}}».', 'فتح التكاملات'],
             'en' => ['A Google Sheet failed to sync', 'No new rows were read from "{{source_name}}".', 'Open integrations']],
+        'interested_lead' => ['kind' => 'interested_lead', 'severity' => 'warning', 'needs' => ['lead_name', 'about', 'suggestion'],
+            'ar' => ['عميل مهتم', '{{lead_name}} أبدى اهتمامًا{{about}} — تواصل معه قبل غيرك.{{suggestion}}', 'فتح العميل'],
+            'en' => ['An interested lead', '{{lead_name}} showed interest{{about}} — reach out before anyone else.{{suggestion}}', 'Open the lead']],
+        'appointment_requested' => ['kind' => 'appointment_requested', 'severity' => 'critical', 'needs' => ['lead_name', 'about'],
+            'ar' => ['عميل يطلب موعدًا', '{{lead_name}} طلب موعد زيارة{{about}} — احجزه الآن.', 'فتح العميل'],
+            'en' => ['A customer asks for an appointment', '{{lead_name}} asked for a visit{{about}} — book it now.', 'Open the lead']],
+        'reservation_intent' => ['kind' => 'reservation_intent', 'severity' => 'critical', 'needs' => ['lead_name', 'about'],
+            'ar' => ['عميل يريد الحجز', '{{lead_name}} يريد حجز وحدة{{about}} — أكمل معه الآن.', 'فتح العميل'],
+            'en' => ['A customer wants to reserve', '{{lead_name}} wants to reserve a unit{{about}} — continue with them now.', 'Open the lead']],
+        'high_value_lead' => ['kind' => 'high_value_lead', 'severity' => 'warning', 'needs' => ['lead_name', 'about', 'from'],
+            'ar' => ['عميل عالي القيمة', '{{lead_name}}{{about}} — ميزانية تتجاوز {{from}} ر.س.', 'فتح العميل'],
+            'en' => ['A high-value lead', '{{lead_name}}{{about}} — budget above SAR {{from}}.', 'Open the lead']],
+        'automation_failed' => ['kind' => 'automation_failed', 'severity' => 'warning', 'needs' => ['rule_prefix', 'why'],
+            'ar' => ['فشل في الأتمتة', '{{rule_prefix}}{{why}}', 'فتح الأتمتة'],
+            'en' => ['An automation failed', '{{rule_prefix}}{{why}}', 'Open automation']],
+        'agent_failed' => ['kind' => 'agent_failed', 'severity' => 'warning', 'needs' => ['agent_name', 'why'],
+            'ar' => ['تعذّر تشغيل وكيل', 'الوكيل «{{agent_name}}»: {{why}}', 'فتح الوكلاء'],
+            'en' => ['An agent could not run', 'Agent “{{agent_name}}”: {{why}}', 'Open agents']],
+        'rule_daily_cap' => ['kind' => 'rule_daily_cap', 'severity' => 'warning', 'needs' => ['rule_name', 'cap'],
+            'ar' => ['قاعدة بلغت سقفها اليومي', '«{{rule_name}}» نفّذت {{cap}} إجراءً اليوم وتوقفت حتى الغد.', 'فتح السجل'],
+            'en' => ['A rule reached its daily cap', '“{{rule_name}}” carried out {{cap}} actions today and stopped until tomorrow.', 'Open the history']],
+        'tracking_failure' => ['kind' => 'tracking_failure', 'severity' => 'critical', 'needs' => ['label', 'why'],
+            'ar' => ['عطل في التتبع — {{label}}', '{{why}}', 'فتح التتبع'],
+            'en' => ['Tracking problem — {{label}}', '{{why}}', 'Open tracking']],
         'provider_disconnected' => ['kind' => 'provider_disconnected', 'severity' => 'critical', 'needs' => ['provider_name'],
             'ar' => ['انقطع الاتصال بـ{{provider_name}}', 'يلزم إعادة الربط، وإلى ذلك الحين لا يعمل هذا التكامل.', 'فتح التكاملات'],
             'en' => ['{{provider_name}} is disconnected', 'It needs connecting again, and does not work until then.', 'Open integrations']],

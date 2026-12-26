@@ -19,7 +19,10 @@ class StageLabelsTest extends TestCase
 
         $labels = $this->actingAs($t['admin'])->getJson('/api/v1/settings')->assertOk()->json('data.branding.stage_labels');
 
-        $this->assertSame(['qualified' => 'مؤهل مبدئيًا', 'won' => 'حُجز'], $labels);
+        // jsonb does not keep key order: compare as a map.
+        $this->assertEquals(['qualified' => 'مؤهل مبدئيًا', 'won' => 'حُجز'], $labels);
+        $this->assertSame('حُجز', $labels['won']);
+        $this->assertArrayNotHasKey('appointment', $labels);
     }
 
     public function test_an_unknown_stage_is_refused(): void

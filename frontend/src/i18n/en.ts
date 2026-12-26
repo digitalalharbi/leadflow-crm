@@ -3206,6 +3206,10 @@ export default {
     col: { name: 'Name', platform: 'Platform', spend: 'Spend', leads: 'Leads', qualified: 'Qualified', cpql: 'Cost / qualified', roas: 'ROAS', ctr: 'CTR', fatigue: 'Fatigue', won: 'Won' },
   },
   creatives: {
+    reco: { low_quality: 'Weak quality', spend_without_qualified: 'Spend, none qualified', strong_quality: 'Strong quality', fatigue: 'Ad fatigue' },
+    recoEvidence: { leads: 'Leads', qualified: 'Qualified', rate: 'Rate', base: 'Your average', spend: 'Spend', fatigue: 'Fatigue', impressions: 'Impressions' },
+    recoConfidence: 'Confidence',
+    recoLevel: { low: 'Low', medium: 'Medium', high: 'High' },
     lostTop: 'Top loss reason: {{reason}} ({{count}})',
     lostUnspecified: 'No reason given',
     more: 'More',

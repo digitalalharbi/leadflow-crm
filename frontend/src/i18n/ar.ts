@@ -3444,6 +3444,10 @@ export default {
     col: { name: 'الاسم', platform: 'المنصة', spend: 'الصرف', leads: 'عملاء', qualified: 'مؤهلون', cpql: 'تكلفة المؤهل', roas: 'العائد', ctr: 'نسبة النقر', fatigue: 'الإرهاق', won: 'صفقات' },
   },
   creatives: {
+    reco: { low_quality: 'جودة ضعيفة', spend_without_qualified: 'صرف بلا مؤهلين', strong_quality: 'جودة قوية', fatigue: 'إرهاق الإعلان' },
+    recoEvidence: { leads: 'العملاء', qualified: 'المؤهلون', rate: 'النسبة', base: 'متوسطك', spend: 'الإنفاق', fatigue: 'الإرهاق', impressions: 'الظهور' },
+    recoConfidence: 'الثقة',
+    recoLevel: { low: 'منخفضة', medium: 'متوسطة', high: 'عالية' },
     more: 'المزيد',
     lostTop: 'سبب الفقدان: {{reason}} ({{count}})',
     lostUnspecified: 'بدون سبب',

@@ -4,6 +4,7 @@ namespace App\Domain\Tracking\Forms;
 
 use App\Models\CustomField;
 use App\Models\LandingForm;
+use App\Models\LandingFormVersion;
 use App\Models\Lead;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +24,39 @@ class FormAnswerAnalytics
 
     /** Fewer leads than this behind an answer and it is not named best or worst: a rate from two people is not a finding. */
     private const MIN_FOR_VERDICT = 3;
+
+    /**
+     * One form's answers, kept apart by the version the customer saw: a question that was reworded, added or removed in a later version is
+     * never counted into an earlier one. The base of a version is the customers who submitted through it in the period; a version nobody
+     * submitted through has no rate (null, shown as a dash). Answers from before versions were recorded are their own group, without a base.
+     *
+     * @return array{versions:list<array<string,mixed>>,unversioned:list<array<string,mixed>>}
+     */
+    public function byVersion(LandingForm $form, Carbon $from, Carbon $to): array
+    {
+        $versions = LandingFormVersion::query()->where('landing_form_id', $form->id)->orderBy('version')->get();
+        $bases = DB::table('lead_source_events')->whereIn('form_version_id', $versions->pluck('id'))->whereBetween('received_at', [$from, $to])
+            ->whereNotNull('lead_id')->selectRaw('form_version_id, count(distinct lead_id) as n')->groupBy('form_version_id')->pluck('n', 'form_version_id');
+
+        $answers = DB::table('custom_field_values as v')->join('leads as l', 'l.id', '=', 'v.lead_id')
+            ->where('v.form_ref', $form->uuid)->whereNotNull('v.value')->where('v.value', '!=', '')->whereBetween('l.created_at', [$from, $to])
+            ->selectRaw('v.form_version_id, v.custom_field_id, max(v.question) as question, count(distinct v.lead_id) as n')->groupBy('v.form_version_id', 'v.custom_field_id')->get();
+
+        $keys = CustomField::query()->pluck('key', 'id');
+        $rows = fn ($group, ?int $base) => $group->map(fn ($a) => [
+            'key' => $keys[$a->custom_field_id] ?? null, 'question' => $a->question, 'answered' => (int) $a->n,
+            'rate' => $base !== null && $base > 0 ? round($a->n / $base * 100, 1) : null,
+        ])->sortBy('key')->values()->all();
+
+        return [
+            'versions' => $versions->map(function (LandingFormVersion $v) use ($answers, $bases, $rows) {
+                $base = isset($bases[$v->id]) ? (int) $bases[$v->id] : 0;
+
+                return ['id' => $v->uuid, 'version' => $v->version, 'leads' => $base, 'questions' => $rows($answers->where('form_version_id', $v->id), $base)];
+            })->all(),
+            'unversioned' => $rows($answers->whereNull('form_version_id'), null),
+        ];
+    }
 
     /** @return array<string,mixed> */
     public function for(LandingForm $form, Carbon $from, Carbon $to): array

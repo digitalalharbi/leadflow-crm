@@ -22,3 +22,6 @@ Written by `LeadIngestionService::storeCustomFields` for every source (our forms
 Additive migration `2027_01_03_100000`, nullable, no backfill of earlier answers.
 
 `leads.product_id` is a text identifier from the source; there is no products table (technical decision, owner-delegated): nothing joins on it.
+
+## Reading by version (implemented)
+`FormAnswerAnalytics::byVersion(LandingForm, from, to)` returns `versions[]` (id, version, leads = customers who submitted through it in the period, questions[] with key, question, answered, rate) and `unversioned[]` (answers with no recorded version, never merged into a version). A version nobody used has `leads: 0`, no questions, and no rate; a rate with no base is null («—»), never 0. Proof: `FormAnswerStructureTest::test_answers_are_grouped_by_version_without_mixing_two_and_the_absent_is_null`.

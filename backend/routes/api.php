@@ -125,6 +125,7 @@ use App\Http\Controllers\Api\V1\SalesCapacityController;
 use App\Http\Controllers\Api\V1\SalesGoalController;
 use App\Http\Controllers\Api\V1\SalesIntelligenceController;
 use App\Http\Controllers\Api\V1\SalesPerformanceController;
+use App\Http\Controllers\Api\V1\SalesTeamController;
 use App\Http\Controllers\Api\V1\SavedViewController;
 use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\SelfApprovalController;
@@ -551,6 +552,9 @@ Route::prefix('v1')->group(function () {
             Route::get('/sales/goals', [SalesGoalController::class, 'index']);
             Route::put('/sales/goals', [SalesGoalController::class, 'update']);
             Route::delete('/sales/goals/{uuid}', [SalesGoalController::class, 'destroy'])->whereUuid('uuid');
+            Route::get('/sales/teams', [SalesTeamController::class, 'index']);
+            Route::post('/sales/teams', [SalesTeamController::class, 'store']);
+            Route::put('/sales/teams/{uuid}', [SalesTeamController::class, 'update'])->whereUuid('uuid');
             Route::put('/pipeline/leads/{uuid}/value', [PipelineController::class, 'setValue']);
 
             // Follow-ups

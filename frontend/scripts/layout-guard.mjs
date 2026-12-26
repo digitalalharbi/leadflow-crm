@@ -33,9 +33,13 @@ const coverage = { period: { from: '2026-12-01', to: '2026-12-30', timezone: 'As
 const centre = { attention: 4, cards: [{ key: 'waiting', channel: 'all', tone: 'attention', count: 6, happened: { code: 'waiting', n: 6, minutes: 40 }, required: { code: 'reply', actor: 'rep' }, to: '/inbox?show=awaiting' }, { key: 'failed', channel: 'whatsapp', tone: 'blocked', count: 3, happened: { code: 'failed', n: 3 }, required: { code: 'retry', actor: 'admin' }, to: '/leads?view=message_failed', slices: [] }, { key: 'email', channel: 'email', tone: 'ok', count: null, happened: { code: 'email_ok', n: null }, required: null, to: '/settings', state: 'configured', provider: 'smtp', replies_tracked: true }] }
 const hubCh = (key, over = {}) => ({ key, kind: 'lead_source', tone: 'ok', state: null, last_sync_at: null, last_event_at: iso(-3), next_run_at: null, rows_in: 12, rows_out: null, failed: 0, error: null, action: 'none', can_pause: false, paused: false, integration_id: null, status: 'connected', expires_at: null, backing_off_until: null, oauth_available: null, test_via: null, ...over })
 // The receiving sources, one of each state a person meets: working, failing with a long reason, never used, paused.
-const hub = { channels: [hubCh('landing_form', { tone: 'error', status: 'failing', failed: 3, error: 'HTTP 422 الجوال مفقود في النموذج المرسل من صفحة الهبوط بإسم طويل جدًا لاختبار القص', action: 'retry' }), hubCh('generic_webhook', { rows_in: null, last_event_at: null, tone: 'idle', status: 'idle', action: 'connect' }), hubCh('email', { kind: 'messaging', rows_in: 480 }), hubCh('whatsapp', { kind: 'messaging', tone: 'paused', status: 'paused', paused: true, action: 'resume', integration_id: 'i1', can_pause: false }), hubCh('mailbox', { tone: 'idle', status: 'idle', action: 'connect', rows_in: null, last_event_at: null })], failed_total: 3, summary: { days: 30, received: 492, last_received_at: iso(-3) } }
+const hub = { channels: [hubCh('landing_form', { tone: 'error', status: 'failing', failed: 3, error: 'HTTP 422 الجوال مفقود في النموذج المرسل من صفحة الهبوط بإسم طويل جدًا لاختبار القص', action: 'retry' }), hubCh('generic_webhook', { rows_in: null, last_event_at: null, tone: 'idle', status: 'idle', action: 'connect' }), hubCh('email', { kind: 'messaging', rows_in: 480 }), hubCh('whatsapp', { kind: 'messaging', tone: 'paused', status: 'paused', paused: true, action: 'resume', integration_id: 'i1', can_pause: false }), hubCh('meta', { rows_in: 5 }), hubCh('mailbox', { tone: 'idle', status: 'idle', action: 'connect', rows_in: null, last_event_at: null })], failed_total: 3, summary: { days: 30, received: 492, last_received_at: iso(-3) } }
 function answer(path, q) {
   if (path === '/integrations/hub') return [hub]
+  if (path === '/integrations/capabilities') return [{ platforms: [], summary: [] }]
+  if (path === '/integrations/hub/coverage') return [{ coverage: [{ channel: 'landing_form', received: 40, duplicates: 3, rejected: 3, failed: 0, dead: 0, last_event_at: iso(-3), quiet_minutes: 180, platform_count: null, awaiting_credentials: false }] }]
+  if (path === '/integrations/hub/lifecycle') return [{ sources: [] }]
+  if (path === '/integrations/hub/dead-letters') return [{ dead: [], total: 0 }]
   if (path === '/integrations/unmapped-forms') return [{ forms: [], total: 0, leads: 0 }]
   if (path === '/integrations/hub/failures') return [{ failures: [{ id: 'log:1', channel: 'landing_form', kind: 'inbound', group: 'data', reason: 'HTTP 422', at: iso(-2), attempts: 1, count: 1, retryable: false }] }]
   if (path === '/communications/centre') return [centre]
@@ -107,10 +111,19 @@ for (const [w, h] of sizes) {
     }
     else await page.screenshot({ path: outDir ? `${outDir}/${prefix}-${name}-${w}x${h}.png` : undefined, fullPage: w <= 768 })
     const broken = await page.getByText('تعذّر تحميل البيانات').count()
+    // CLICK=<testid>[,<testid>] opens a drawer, wizard or sheet before measuring, so overlays are measured too.
+    for (const id of (process.env.CLICK || '').split(',').filter(Boolean)) {
+      await page.getByTestId(id).first().click({ timeout: 4000 }).catch((e) => console.log('CLICK', id, e.message.split('\n')[0].slice(0, 100)))
+      await page.waitForTimeout(700)
+    }
+    if (outDir && process.env.CLICK) await page.screenshot({ path: `${outDir}/${prefix}-${name}-${w}x${h}-open.png` })
+    const overlay = await page.evaluate(() => { const vw = document.documentElement.clientWidth; return [...document.querySelectorAll('[role="dialog"]')].map((d) => { const r = d.getBoundingClientRect(); return { empty: (d.innerText || '').trim().length === 0, out: r.right > vw + 1 || r.left < -1, over: [...d.querySelectorAll('*')].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && (b.right > vw + 1 || b.left < -1) && !e.closest('[data-scroll-area]') }).length } }) })
+    const overlayBad = overlay.some((o) => o.empty || o.out || o.over > 0) || (process.env.CLICK && overlay.length === 0)
+    if (overlayBad) console.log('OVERLAY', JSON.stringify(overlay))
     // A page that drew nothing, or threw while drawing, is a failure, never a pass.
     const blank = (await page.evaluate(() => (document.querySelector('main')?.innerText ?? '').trim().length)) === 0
     if (blank || pageErrors.length) console.log('PAGE', blank ? 'BLANK' : '', pageErrors.splice(0).join(' | '))
-    const bad = blank || m.x > 0 || m.nested.length > 0 || m.outside.length > 0 || broken > 0 || !m.flowDrawn
+    const bad = overlayBad || blank || m.x > 0 || m.nested.length > 0 || m.outside.length > 0 || broken > 0 || !m.flowDrawn
     if (bad) failures++
     console.log(bad ? 'FAIL' : 'ok  ', prefix, name, w, 'screens', (m.h / h).toFixed(2), 'hscroll', m.x, 'nested', m.nested.join(','), 'outside', m.outside.join(','), broken ? 'LOAD-ERROR' : '', m.flowDrawn ? '' : 'NO-FLOW-CHART', `clipped[${m.rankedClipped}]`, m.blocks.length ? `blocks ${m.blocks.join(' ')}` : '', m.marketing ? 'marketing-block' : '')
   }

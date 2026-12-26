@@ -50,10 +50,10 @@ final class LeadBreakdown
     /** A group smaller than this is never shown to a reader outside the workspace: a handful of people in one city is a person. */
     public const HIDE_BELOW = 5;
 
+    private const LIMIT = 50;
+
     /** The key a hidden remainder carries: groups under the threshold, folded together with no link and no name. */
     public const OTHER = '__other';
-
-    private const LIMIT = 50;
 
     /** Columns shown in a cross-tab: a grid that fits one screen. */
     private const COLS = 8;

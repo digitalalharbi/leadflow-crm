@@ -1,3 +1,5 @@
+import { FormsCompare } from './FormsCompare'
+import { FormAnswersPanel } from './FormAnswersPanel'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -59,6 +61,8 @@ export function FormsPanel({ canEdit }: { canEdit: boolean }) {
       {isLoading ? <Skeleton className="h-40" /> : isError ? <ErrorState onRetry={() => void refetch()} /> : forms.length === 0 ? (
         <EmptyState title={t('hub.forms.emptyTitle')} body={t('hub.forms.emptyBody')} next={canEdit ? { label: t('hub.forms.new'), onClick: () => setCreating(true), testId: 'new-form-empty' } : undefined} />
       ) : (
+        <>
+        <FormsCompare />
         <CompactList testId="form-list">
           {shown.map((f) => {
             const state = formState(f)
@@ -95,6 +99,7 @@ export function FormsPanel({ canEdit }: { canEdit: boolean }) {
             )
           })}
         </CompactList>
+        </>
       )}
       {forms.length > 0 && <JourneyBoard groups={['page', 'campaign', 'source', 'device', 'day']} />}
       {(() => {
@@ -111,6 +116,8 @@ export function FormsPanel({ canEdit }: { canEdit: boolean }) {
               <div><dt className="t-caption">{t('hub.forms.links')}</dt><dd><b dir="ltr">{f.links_count ?? '—'}</b> — {t('hub.forms.def.links')}</dd></div>
               <div><dt className="t-caption">{t('tracking.stat.leads')}</dt><dd><b dir="ltr">{f.leads_count ?? '—'}</b> — {t('hub.forms.def.leads')}</dd></div>
             </dl>
+            <h3 className="t-card-title mt-4 mb-2">{t('hub.answers.title')}</h3>
+            <FormAnswersPanel formId={f.id} />
           </DetailSheet>
         )
       })()}

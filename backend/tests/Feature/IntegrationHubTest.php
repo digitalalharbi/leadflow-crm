@@ -245,6 +245,35 @@ class IntegrationHubTest extends TestCase
         $this->assertNotContains($theirs['status'], ['reconnect', 'failing', 'backing_off']);
     }
 
+    /** A source we only listen to says why it failed and has one thing to do; another workspace's refusal never shows. */
+    public function test_a_listening_source_carries_its_last_reason_and_one_action_for_this_workspace_only(): void
+    {
+        $this->asTenant($this->a['tenant'], fn () => WebhookLog::create([
+            'provider' => 'landing_form', 'status' => 'rejected', 'error' => 'Phone is missing', 'http_status' => 422, 'payload' => ['x' => 1], 'received_at' => now(),
+        ]));
+        $this->asTenant($this->b['tenant'], fn () => WebhookLog::create([
+            'provider' => 'landing_form', 'status' => 'rejected', 'error' => 'Secret of beta only', 'http_status' => 401, 'payload' => ['x' => 1], 'received_at' => now(),
+        ]));
+
+        $card = fn ($user) => collect($this->actingAs($user)->getJson('/api/v1/integrations/hub')->assertOk()->json('data.channels'))->firstWhere('key', 'landing_form');
+
+        $mine = $card($this->a['admin']);
+        $this->assertSame(1, $mine['failed']);
+        $this->assertSame('Phone is missing', $mine['error']);
+        $this->assertSame('review', $mine['action']);
+
+        $theirs = $card($this->b['admin']);
+        $this->assertSame('Secret of beta only', $theirs['error']);
+        $this->assertStringNotContainsString('beta', (string) $mine['error']);
+
+        // A listening source with nothing wrong keeps no action and no error.
+        $this->asTenant($this->a['tenant'], fn () => WebhookLog::query()->delete());
+        $clean = $card($this->a['admin']);
+        $this->assertSame(0, $clean['failed']);
+        $this->assertNull($clean['error']);
+        $this->assertNotSame('review', $clean['action']);
+    }
+
     public function test_every_listed_failure_carries_its_category(): void
     {
         $this->metaWithFailure($this->a);

@@ -50,6 +50,7 @@ class MarketingManagerLeadPrivacyTest extends TestCase
             CustomFieldValue::create(['custom_field_id' => $field->id, 'lead_id' => $lead->id, 'value' => 'PRIVATE-CUSTOM']);
 
             LeadActivity::create(['lead_id' => $lead->id, 'type' => ActivityType::Called, 'description' => 'PRIVATE-CALL '.self::EMAIL]);
+            \App\Models\LeadMessage::create(['lead_id' => $lead->id, 'direction' => 'inbound', 'channel' => 'whatsapp', 'provider' => 'wsla', 'message_type' => 'text', 'body' => 'PRIVATE-CALL from me', 'status' => 'received']);
             LeadActivity::create(['lead_id' => $lead->id, 'type' => ActivityType::Lost, 'description' => 'PRIVATE-LOST reason']);
             LeadActivity::create(['lead_id' => $lead->id, 'type' => ActivityType::Updated, 'description' => 'reach on +966 55 123 9876 or '.self::EMAIL]);
 
@@ -69,7 +70,7 @@ class MarketingManagerLeadPrivacyTest extends TestCase
         $this->actingAs($marketing)->getJson("/api/v1/leads/{$uuid}")->assertJsonPath('data.lead.campaign_name', 'Spring Campaign');
 
         $paths = ['/leads', "/leads/{$uuid}", "/leads/{$uuid}/journey", "/leads/{$uuid}/workspace", "/leads/{$uuid}/answers",
-            "/leads/{$uuid}/attribution", "/leads/{$uuid}/duplicates", "/leads/{$uuid}/same-number", '/search?q=Caller', '/pipeline'];
+            "/leads/{$uuid}/attribution", "/leads/{$uuid}/duplicates", "/leads/{$uuid}/same-number", '/search?q=Caller', '/inbox', '/pipeline'];
 
         foreach ($paths as $path) {
             $response = $this->actingAs($marketing)->getJson("/api/v1{$path}");

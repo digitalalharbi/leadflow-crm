@@ -9,6 +9,7 @@ import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { NextAction } from '@/components/ui/NextAction'
 import { DecisionCard } from '@/components/ui/DecisionCard'
+import { useIsPhone } from '@/hooks/useIsPhone'
 import { Gate } from '@/components/access/Gate'
 import { sees } from '@/lib/permissions'
 import { MetricStrip, Skeleton, type MetricItem } from '@/components/ui'
@@ -137,7 +138,7 @@ export function HomeBoard({ data, campaigns, days, scoped = false }: {
                 desktop: every panel side by side, in the order they always had. */}
             <OptionChips label={t('home.analysis.title')} testId="analysis-deck" value={deck} onChange={(k) => setDeck(k as typeof deck)}
               options={DECK.map((key) => ({ key, label: t(`home.analysis.${key}`) }))} className="order-2 lg:hidden" />
-            <Panel className={cn(deckOn('funnel'), responds ? 'lg:col-span-7' : 'lg:col-span-12')} title={t('dashboard.funnelTitle')} testId="funnel-card" gate="dashboard.chart.funnel">
+            <Panel className={cn(deckOn('funnel'), responds ? 'lg:col-span-7' : 'lg:col-span-12')} title={t('dashboard.funnelTitle')} bareOnPhone testId="funnel-card" gate="dashboard.chart.funnel">
               {data.summary.total_leads === 0
                 ? <p className="py-6 text-center text-[var(--color-ink-muted)]">—</p>
                 : <DashboardFunnel funnel={data.funnel} byPlatform={data.charts.by_platform} spend={spend} />}
@@ -148,7 +149,7 @@ export function HomeBoard({ data, campaigns, days, scoped = false }: {
             <Panel className="order-1 lg:order-none lg:col-span-7" title={t('commandCenter.recommended')} testId="work-queue" to="/work" toLabel={t('dashboard.openQueue')}>
               <WorkQueue command={command} loading={commandLoading} ops={ops} isManager={canReports} />
             </Panel>
-            <Panel className={cn(deckOn('sources'), 'lg:col-span-5')} title={t('home.performance')} testId="home-performance" gate="dashboard.chart.platforms">
+            <Panel className={cn(deckOn('sources'), 'lg:col-span-5')} title={t('home.performance')} bareOnPhone testId="home-performance" gate="dashboard.chart.platforms">
               <Sources data={data} campaigns={campaigns ?? null} />
             </Panel>
             <FlowAndPeople data={data} command={command} flowClass="order-3 lg:order-none" />
@@ -161,8 +162,10 @@ export function HomeBoard({ data, campaigns, days, scoped = false }: {
 
 /* ---------------------------------------------------------------- shell */
 
-export function Panel({ title, hint, to, toLabel, testId, gate, className, action, children }: {
+export function Panel({ title, hint, to, toLabel, testId, gate, className, action, bareOnPhone, children }: {
   title: string
+  /** On a phone the title is read aloud only: the chip above the panel already names it. Only for a panel with no corner control. */
+  bareOnPhone?: boolean
   hint?: string
   /** A control for the panel's corner, beside the link out (a table view toggle, for instance). */
   action?: React.ReactNode
@@ -174,8 +177,8 @@ export function Panel({ title, hint, to, toLabel, testId, gate, className, actio
   children: React.ReactNode
 }) {
   const body = (
-    <section className={cn('min-w-0 rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)]', className)} data-testid={testId}>
-      <div className="mb-3 flex min-w-0 items-center justify-between gap-2">
+    <section className={cn('min-w-0 rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)] sm:p-4', className)} data-testid={testId}>
+      <div className={cn('mb-2 flex min-w-0 items-center justify-between gap-2 sm:mb-3', bareOnPhone && !action && !to && 'max-sm:sr-only')}>
         <h2 className="t-card-title flex min-w-0 items-center gap-1" title={title}>
           <span className="truncate" title={title}>{title}</span>
           {hint && <Hint text={hint} />}
@@ -466,7 +469,7 @@ export function WorkQueue({ command, loading, ops, isManager }: { command?: Comm
   return (
     <div className="space-y-3">
       {waiting.length > 0 && (
-        <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3" data-testid="attention-list">
+        <ul className="grid gap-1.5 sm:grid-cols-2 sm:gap-2 xl:grid-cols-3" data-testid="attention-list">
           {waiting.map(({ key, label, count, to, critical, testId, impact }) => (
             <li key={key} className="min-w-0">
               <DecisionCard
@@ -594,6 +597,8 @@ function FlowAndPeople({ data, command, flowClass }: { data: DashboardData; comm
   const { t } = useTranslation()
   const [series, setSeries] = useState<FlowSeries>('leads')
   const [showTable, setShowTable] = useState(false)
+  // The chart stays drawn on a phone, only shorter, so the page is not a screen taller for it.
+  const flowHeight = useIsPhone() ? 140 : 210
   const appointments = command?.appointments_today ?? []
   const workload = command?.workload ?? []
   const hasPeople = appointments.length > 0 || workload.length > 0
@@ -614,14 +619,14 @@ function FlowAndPeople({ data, command, flowClass }: { data: DashboardData; comm
       >
         {!showTable && (
           <OptionChips label={t('charts.leadFlow.title')} testId="series" value={series} onChange={(k) => setSeries(k as FlowSeries)}
-            options={FLOW_SERIES.map((key) => ({ key, label: t(`charts.leadFlow.${key}`) }))} className="mb-2" />
+            options={FLOW_SERIES.map((key) => ({ key, label: t(`charts.leadFlow.${key}`) }))} className="mb-1 sm:mb-2" />
         )}
         {empty ? <p className="py-10 text-center text-[var(--color-ink-muted)]">—</p> : showTable ? (
-          <ChartDataTable height={210} table={{
+          <ChartDataTable height={flowHeight} table={{
             head: [t('charts.leadFlow.day'), t('charts.leadFlow.leads'), t('charts.leadFlow.qualified'), t('charts.leadFlow.won')],
             rows: (data.timeline ?? []).map((point) => [point.date, point.leads, point.qualified, point.won]),
           }} />
-        ) : <LeadFlowChart points={data.timeline ?? []} series={series} height={210} />}
+        ) : <LeadFlowChart points={data.timeline ?? []} series={series} height={flowHeight} />}
       </Panel>
 
       {hasPeople && (

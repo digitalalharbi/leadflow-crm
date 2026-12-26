@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Card, CompactList, CompactRow } from '@/components/ui'
 import { fetchRecommendedActions, proposeRecommendedAction } from '@/features/recommendedActions'
+import { useKpis } from '@/features/kpis'
 import { fetchCapacity, type CapacityRow } from '@/features/workspace360'
 import { formatNumber } from '@/lib/formatNumber'
 import { isExternal } from '@/lib/permissions'
@@ -24,6 +25,9 @@ export function CapacityBoard() {
   const mayRecommend = allowed && can.has(user, 'analytics.view')
   const { data } = useQuery({ queryKey: ['sales-capacity'], queryFn: fetchCapacity, enabled: allowed })
   const queryClient = useQueryClient()
+  // The proposal is measured on the workspace's stalled leads (the rule behind `/leads?view=stalled`), so the figure it names is that
+  // list's length, not the sum of the people listed here (it also holds leads nobody owns yet).
+  const stalledAll = useKpis(mayRecommend).stalled?.count ?? null
   const proposals = useQuery({ queryKey: ['recommended-actions'], queryFn: fetchRecommendedActions, enabled: mayRecommend })
   // One live proposal per signal: a second press while one is open or being measured would only duplicate it.
   const open = (proposals.data?.actions ?? []).some((a) => a.signal_ref === STALLED_REF && a.status !== 'dismissed' && a.measured_at === null)
@@ -35,15 +39,14 @@ export function CapacityBoard() {
   if (!allowed || !data || data.people.length === 0) return null
 
   const median = data.team.median_open
-  const stalledTotal = data.people.reduce((n, r) => n + r.stalled, 0)
   const heavy = (r: CapacityRow) => median !== null && median > 0 && r.open > median * 1.5
 
   return (
     <Card className="mb-4" data-testid="sales-capacity">
       <div className="flex items-center justify-between gap-2 px-3 pt-3">
         <span className="flex items-center gap-1.5 text-[0.9375rem] font-semibold"><Users className="size-4 text-[var(--brand)]" aria-hidden />{t('capacity.title')}</span>
-        {mayRecommend && stalledTotal > 0 && !open && (
-          <button type="button" className="pressable rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-[0.8125rem] font-semibold text-[var(--brand)]" disabled={propose.isPending} data-testid="capacity-propose" onClick={() => propose.mutate(stalledTotal)}>{t('capacity.propose', { count: stalledTotal })}</button>
+        {mayRecommend && stalledAll !== null && stalledAll > 0 && !open && (
+          <button type="button" className="pressable rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-[0.8125rem] font-semibold text-[var(--brand)]" disabled={propose.isPending} data-testid="capacity-propose" onClick={() => propose.mutate(stalledAll)}>{t('capacity.propose', { count: stalledAll })}</button>
         )}
         <Link to="/leads?unassigned=1" className="text-[0.8125rem] text-[var(--color-ink-muted)]" data-testid="capacity-unassigned">{t('capacity.unassigned', { count: data.unassigned })}</Link>
       </div>

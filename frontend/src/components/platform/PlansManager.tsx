@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Building2, Plus, Tag, Users } from 'lucide-react'
-import { BoardCard, BoardGrid, Button, ErrorState, Input, MetricPill, Sheet, SkeletonCards } from '@/components/ui'
+import { Button, CompactList, CompactRow, DetailSheet, ErrorState, Input, MetricPill, Sheet, SkeletonCards } from '@/components/ui'
 import { OptionChips } from '@/components/boards'
 import { cn } from '@/lib/cn'
 import { apiGet, apiPatch, apiPost } from '@/lib/api'
@@ -22,6 +22,7 @@ export function PlansManager() {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   const [editing, setEditing] = useState<Partial<PlatformPlan> | null>(null)
+  const [detail, setDetail] = useState<PlatformPlan | null>(null)
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['platform-plans'],
     queryFn: () => apiGet<{ plans: PlatformPlan[] }>('/super-admin/plans'),
@@ -35,31 +36,38 @@ export function PlansManager() {
       <div className="flex justify-end">
         <Button icon={<Plus className="size-4" />} onClick={() => setEditing({ ...BLANK })} data-testid="plan-new">{t('platformAdmin.newPlan')}</Button>
       </div>
-      <BoardGrid min="18rem" testId="plans-grid">
+      <CompactList testId="plans-grid">
         {data.plans.map((plan) => {
           const priced = plan.price_monthly !== null
           const used = plan.tenants_count ?? 0
+          const decision = !plan.is_active ? t('platformAdmin.retired') : priced ? (plan.features.map((f) => t(`billing.features.${f}`)).join('، ') || t('platformAdmin.coreOnly')) : t('platformAdmin.notPriced')
           return (
-            <BoardCard
+            <CompactRow
               key={plan.id}
               testId={`plan-${plan.key}`}
-              title={plan.name}
-              icon={Tag}
               tone={!plan.is_active ? 'neutral' : priced ? 'good' : 'warn'}
+              mark={decision}
+              icon={Tag}
+              title={plan.name}
+              subtitle={`${formatNumber(used, lang)} ${t('platformAdmin.plansBoard.companies')} · ${decision}`}
               figure={priced ? formatCurrency(Number(plan.price_monthly), plan.currency, lang) : '—'}
-              what={<span className="flex flex-wrap gap-1">
-                <MetricPill icon={Users} label={t('platformAdmin.plansBoard.seats')} value={plan.max_seats ? `${plan.included_seats}/${plan.max_seats}` : plan.included_seats} />
-                <MetricPill icon={Building2} label={t('platformAdmin.plansBoard.companies')} value={formatNumber(used, lang)} />
-                {LIMIT_KEYS.map((key) => (
-                  <MetricPill key={key} label={t(`billing.meters.${key}`)} value={plan.limits[key] === null ? t('billing.unlimited') : formatNumber(plan.limits[key] as number, lang)} />
-                ))}
-              </span>}
-              decision={!plan.is_active ? t('platformAdmin.retired') : priced ? (plan.features.map((f) => t(`billing.features.${f}`)).join('، ') || t('platformAdmin.coreOnly')) : t('platformAdmin.notPriced')}
-              foot={<Button size="sm" variant="ghost" onClick={() => setEditing(plan)} data-testid={`plan-edit-${plan.key}`}>{t('common.edit')}</Button>}
+              onOpen={() => setDetail(plan)}
+              action={<Button size="sm" variant="ghost" onClick={() => setEditing(plan)} data-testid={`plan-edit-${plan.key}`}>{t('common.edit')}</Button>}
             />
           )
         })}
-      </BoardGrid>
+      </CompactList>
+      <DetailSheet open={detail !== null} onClose={() => setDetail(null)} title={detail?.name ?? ''} testId="plan-detail" actions={detail ? <Button size="sm" onClick={() => { setEditing(detail); setDetail(null) }}>{t('common.edit')}</Button> : undefined}>
+        {detail && (
+          <span className="flex flex-wrap gap-1">
+            <MetricPill icon={Users} label={t('platformAdmin.plansBoard.seats')} value={detail.max_seats ? `${detail.included_seats}/${detail.max_seats}` : detail.included_seats} />
+            <MetricPill icon={Building2} label={t('platformAdmin.plansBoard.companies')} value={formatNumber(detail.tenants_count ?? 0, lang)} />
+            {LIMIT_KEYS.map((key) => (
+              <MetricPill key={key} label={t(`billing.meters.${key}`)} value={detail.limits[key] === null ? t('billing.unlimited') : formatNumber(detail.limits[key] as number, lang)} />
+            ))}
+          </span>
+        )}
+      </DetailSheet>
       {editing && <PlanEditor plan={editing} onClose={() => setEditing(null)} />}
     </div>
   )

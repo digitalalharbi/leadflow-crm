@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { CompactList } from '@/components/ui/CompactRow'
 import { EmptyState, ErrorState, PageHeader, Pagination, Skeleton } from '@/components/ui'
 import { VisitsNow } from '@/components/visits/VisitsNow'
 import { VisitsBoard, type VisitsArea } from '@/components/visits/VisitsBoard'
@@ -63,11 +64,11 @@ export function VisitsPage() {
         ) : (active.data?.data.length ?? 0) === 0 ? (
           <EmptyState title={t(area === 'visits' ? `visits.empty.${bucket}` : 'visits.empty.reservations')} body="" />
         ) : (
-          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" data-testid={area === 'visits' ? 'visit-list' : 'reservation-list'}>
+          <CompactList testId={area === 'visits' ? 'visit-list' : 'reservation-list'}>
             {area === 'visits'
               ? visits.data?.data.map((visit) => <VisitCard key={visit.id} visit={visit} />)
               : reservations.data?.data.map((reservation) => <ReservationCard key={reservation.id} reservation={reservation} />)}
-          </ul>
+          </CompactList>
         )}
 
         {area !== 'calendar' && active.data?.meta && <Pagination meta={active.data.meta} onPageChange={setPage} />}

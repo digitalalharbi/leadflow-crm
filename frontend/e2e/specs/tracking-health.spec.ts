@@ -17,14 +17,14 @@ test.describe('Tracking health center', () => {
     return page.getByTestId('health-panel')
   }
 
-  test('the eight platforms are each a card with a status, a ring, a last event and a trend', async ({ page }) => {
+  test('the eight platforms are each a card with a status, a rate, a last event and a trend', async ({ page }) => {
     const panel = await openHealth(page)
 
     for (const platform of ['meta', 'tiktok', 'snapchat', 'google_ads', 'x', 'linkedin', 'whatsapp', 'landing_page']) {
       const card = panel.getByTestId(`health-${platform}`)
       await expect(card, platform).toBeVisible()
       await expect(card.getByTestId(`health-${platform}-status`)).toHaveText(/سليم|يحتاج انتباه|في خطر|غير متصل|لا نشاط/)
-      await expect(card.getByTestId(`health-${platform}-ring`)).toBeVisible()
+      await expect(card.getByTestId(`health-${platform}-rate`)).toBeVisible()
       await expect(card.getByTestId(`health-${platform}-last`)).toHaveText(/\S/)
       await expect(card.getByTestId(`health-${platform}-trend`)).toBeVisible()
     }
@@ -58,7 +58,7 @@ test.describe('Tracking health center', () => {
 
     // At least the three the page just reported (the workspace may hold landing-page leads of its own too).
     await expect.poll(async () => Number.parseInt((await card.getByTestId('health-landing_page-events').innerText()).replace(/\D/g, '') || '0', 10)).toBeGreaterThanOrEqual(3)
-    await expect(card).toHaveAttribute('data-status', /healthy|attention/)
+    await expect(card.locator('[data-status]')).toHaveAttribute('data-status', /healthy|attention/)
     await expect(card.getByTestId('health-landing_page-last')).not.toContainText('لم يصل')
     await expect(panel.getByTestId('hs-receiving-value')).not.toHaveText(/^0\//)
   })

@@ -5866,6 +5866,11 @@ export default {
     invitation: 'دعوة للانضمام', setPassword: 'اختيار كلمة المرور', forgotPassword: 'استعادة كلمة المرور', report: 'تقرير', form: 'نموذج',
     poweredBy: 'مدعوم بواسطة مهتم', notFound: 'الصفحة غير موجودة',
   },
+  ifacts: {
+    received: 'وصل', duplicates: 'مكرر', rejected: 'مرفوض', failed: 'فاشل', dead: 'متوقف', lag: 'آخر وصول', lastOk: 'آخر نجاح',
+    never: 'ما صار', fields: 'الحقول', expires: 'ينتهي الربط', backoff: 'مهلة حتى', platformCount: 'عدد المنصة', awaiting: 'يحتاج مفاتيح المنصة',
+    minutes: '{{n}} د', hours: '{{n}} س', days: '{{n}} يوم', coverageOf: 'آخر {{n}} يوم',
+  },
   icmd: {
     rec: {
       approve: 'اعتمد', approved: 'معتمد', sensitive: 'يحتاج مدير أو مشرف',

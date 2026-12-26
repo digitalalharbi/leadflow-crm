@@ -404,6 +404,8 @@ export default {
     sla_reservation_minutes: 'مهلة الرد على طالب الحجز (دقائق)',
     stalled_after_days: 'بلا متابعة بعد (أيام بلا تواصل)',
     stalled_hint: 'عميل مفتوح بلا تواصل ولا متابعة قادمة.',
+    stalled_stage_factor: 'عالق في مرحلة واحدة (أضعاف المدة)',
+    stalled_stage_hint: 'العميل الذي يبقى في مرحلته هذا العدد من أضعاف مدة «بلا متابعة» يُحسب راكدًا ولو تواصلتم معه.',
     max_contacts_per_day: 'أقصى رسائل آلية في اليوم',
     cooldown_minutes: 'تهدئة بين رسالتين (دقائق)',
     source: { project: 'للمشروع', workspace: 'من المساحة', default: 'افتراضي' },

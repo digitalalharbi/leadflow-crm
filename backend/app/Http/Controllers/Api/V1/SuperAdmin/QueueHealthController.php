@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\SuperAdmin;
 use App\Domain\Platform\PlatformAudit;
 use App\Domain\Queues\QueueBoard;
 use App\Domain\Queues\QueueRetry;
+use App\Domain\Queues\StaleJobsReport;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use App\Support\ApiResponse;
@@ -17,6 +18,17 @@ class QueueHealthController extends Controller
     public function show(QueueBoard $board)
     {
         return ApiResponse::success($board->report());
+    }
+
+    /**
+     * What waits on one queue, by job class and kind (sender, safe, unknown). Read only: nothing is deleted or replayed
+     * from here, and the choice of what to do stays with the owner.
+     */
+    public function stale(string $queue, StaleJobsReport $report)
+    {
+        abort_unless(in_array($queue, ['default', 'heavy', (string) config('leadflow_mail.queue', 'default')], true), 404);
+
+        return ApiResponse::success(['report' => $report->read($queue)]);
     }
 
     /**

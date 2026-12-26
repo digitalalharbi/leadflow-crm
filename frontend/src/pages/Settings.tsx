@@ -420,6 +420,7 @@ function GeneralForm({
     score_priority_threshold: settings.score_priority_threshold ?? '',
     high_value_from: settings.high_value_from ?? '',
     stalled_after_days: settings.stalled_after_days ?? '',
+    stalled_stage_factor: settings.stalled_stage_factor ?? '',
     first_contact_target_minutes: settings.first_contact_target_minutes ?? 30,
     whatsapp_template: settings.whatsapp_template ?? '',
     work_days: settings.work_days ?? [],
@@ -439,6 +440,7 @@ function GeneralForm({
       score_priority_threshold: form.score_priority_threshold === '' ? null : Number(form.score_priority_threshold),
       high_value_from: form.high_value_from === '' ? null : Number(form.high_value_from),
       stalled_after_days: form.stalled_after_days === '' ? null : Number(form.stalled_after_days),
+      stalled_stage_factor: form.stalled_stage_factor === '' ? null : Number(form.stalled_stage_factor),
       sla_hot_minutes: form.sla_hot_minutes === '' ? null : Number(form.sla_hot_minutes),
       sla_interested_minutes: form.sla_interested_minutes === '' ? null : Number(form.sla_interested_minutes),
       sla_visit_minutes: form.sla_visit_minutes === '' ? null : Number(form.sla_visit_minutes),
@@ -587,6 +589,17 @@ function GeneralForm({
                   value={form.stalled_after_days}
                   data-testid="threshold-stalled"
                   onChange={(e) => setForm((prev) => ({ ...prev, stalled_after_days: e.target.value }))}
+                />
+                <Input
+                  type="number"
+                  min={2}
+                  max={20}
+                  label={t('thresholds.stalled_stage_factor')}
+                  hint={t('thresholds.stalled_stage_hint')}
+                  placeholder={String(thresholds?.stalled_stage_factor.default ?? 3)}
+                  value={form.stalled_stage_factor}
+                  data-testid="threshold-stalled-stage"
+                  onChange={(e) => setForm((prev) => ({ ...prev, stalled_stage_factor: e.target.value }))}
                 />
                   </div>
                 </BoardCard>

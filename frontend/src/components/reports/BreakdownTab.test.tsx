@@ -2,9 +2,10 @@ import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { BreakdownRows, BreakdownTab } from './BreakdownTab'
+import type { BreakdownData } from '@/features/breakdown'
 
-const { state } = vi.hoisted(() => ({
-  state: { dimension: '' as string, data: {
+const { state } = vi.hoisted((): { state: { dimension: string; data: BreakdownData } } => ({
+  state: { dimension: '', data: {
     dimension: 'cf:rooms', total: 10,
     rows: [
       { value: null, count: 4, share: 40, href: null },
@@ -56,14 +57,14 @@ describe('breakdown rows with a previous period', () => {
   })
 
   it('shows a record by its name while the row still opens its list by id', () => {
-    state.data = { ...state.data, dimension: 'owner', rows: [{ value: 'uuid-1', label: 'مندوب المبيعات', count: 3, share: 100, href: '/leads?assigned_to=uuid-1' }] } as typeof state.data
+    state.data = { ...state.data, dimension: 'owner', rows: [{ value: 'uuid-1', label: 'مندوب المبيعات', count: 3, share: 100, href: '/leads?assigned_to=uuid-1' }] }
     render(<MemoryRouter><BreakdownTab filters={{}} /></MemoryRouter>)
     expect(screen.getByTestId('breakdown-row')).toHaveTextContent('مندوب المبيعات')
     expect(screen.getByTestId('breakdown-row')).toHaveAttribute('href', '/leads?assigned_to=uuid-1')
   })
 
   it('the full panel names a person or an ad by its label while each row opens its list by id', () => {
-    state.data = { ...state.data, dimension: 'ad', rows: [{ value: 'uuid-9', label: 'إعلان الربيع', count: 4, share: 100, href: '/leads?ad_ref=uuid-9' }], dimensions: [{ key: 'ad', label: null, kind: 'record' }] } as typeof state.data
+    state.data = { ...state.data, dimension: 'ad', rows: [{ value: 'uuid-9', label: 'إعلان الربيع', count: 4, share: 100, href: '/leads?ad_ref=uuid-9' }], dimensions: [{ key: 'ad', label: null, kind: 'record' }] }
     render(<MemoryRouter><BreakdownTab filters={{}} /></MemoryRouter>)
     fireEvent.click(screen.getByTestId('breakdown-view-panel'))
     const row = screen.getByTestId('breakdown-card-ad').querySelector('[data-testid="breakdown-panel-row"]')

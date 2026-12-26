@@ -46,7 +46,17 @@ class ScopeSweepAllReadsTest extends TestCase
 
             return $u->fresh();
         };
-        $users = ['project_manager' => $mk('project_manager', false), 'client_viewer' => $mk('client_viewer', false), 'broker_viewer' => $mk('broker_viewer', false), 'manager(limited)' => $mk('manager', true), 'marketing_manager(limited)' => $mk('marketing_manager', true), 'sales_manager(limited)' => $mk('sales_manager', true), 'sales' => $sales];
+        // A role built in the matrix and marked "only the projects given": same server rule as the built-in scoped roles.
+        $roleId = $this->actingAs($a['admin'])->postJson('/api/v1/access/roles', ['name' => 'مخصص '.str()->random(4), 'base_role' => 'manager', 'project_scoped' => true, 'grants' => ['leads' => ['view', 'export'], 'dashboard' => ['view'], 'projects' => ['view'], 'analytics' => ['view'], 'campaigns' => ['view']]])->assertCreated()->json('data.role.id');
+        $custom = User::factory()->create(['tenant_id' => $a['tenant']->id, 'role' => Role::Manager]);
+        $this->actingAs($a['admin'])->patchJson("/api/v1/users/{$custom->uuid}", ['access_role_id' => $roleId])->assertOk();
+        $custom->projects()->attach($p1->id);
+        $this->app['auth']->forgetGuards();
+        $users = ['custom(project scoped)' => $custom->fresh(), 'project_manager' => $mk('project_manager', false), 'client_viewer' => $mk('client_viewer', false), 'broker_viewer' => $mk('broker_viewer', false), 'manager(limited)' => $mk('manager', true), 'marketing_manager(limited)' => $mk('marketing_manager', true), 'sales_manager(limited)' => $mk('sales_manager', true), 'sales' => $sales];
+        $this->app['auth']->forgetGuards();
+        $own = $this->actingAs($users['custom(project scoped)'])->getJson('/api/v1/leads')->assertOk()->getContent();
+        $this->assertStringContainsString('In Scope Lead', $own, 'the custom scoped role really reads its own project');
+        $this->assertStringNotContainsString('OUT-OF-SCOPE-LEAD', $own);
         $markers = ['OUT-OF-SCOPE-LEAD', '559990001', 'out.scope', 'OUT-CAMPAIGN', 'OTHER-WORKSPACE'];
         $routes = [];
         foreach (Route::getRoutes() as $r) {

@@ -9,6 +9,7 @@ use App\Domain\Campaigns\CampaignResolver;
 use App\Domain\Contacts\ContactResolver;
 use App\Domain\Intake\IntakeLedger;
 use App\Domain\Leads\DuplicateMatcher;
+use App\Domain\Leads\LeadCountry;
 use App\Domain\LeadSources\LeadFormMappings;
 use App\Domain\Notifications\ImportantAlerts;
 use App\Domain\Qualification\QualificationEngine;
@@ -239,7 +240,7 @@ class LeadIngestionService
             'preferred_property_type' => $incoming->preferredPropertyType,
             'preferred_location' => $incoming->preferredLocation,
             'purchase_timeline' => $incoming->purchaseTimeline,
-        ] + $incoming->realEstate + [
+        ] + (LeadCountry::resolve($incoming->country, $incoming->geoSource, $phone, $incoming->region, $incoming->city) ?? []) + ['region' => $incoming->region] + $incoming->realEstate + [
             'provider' => $incoming->provider->value,
             'provider_lead_id' => $incoming->providerLeadId,
             'provider_payload' => $incoming->redactedPayload() ?: null,
@@ -355,6 +356,14 @@ class LeadIngestionService
         ], fn ($v) => $v !== null);
 
         $lead->fill($backfill);
+        // A country somebody stated replaces one the phone only hinted at; nothing replaces a stated one.
+        $said = LeadCountry::resolve($incoming->country, $incoming->geoSource, $phone, $lead->region ?: $incoming->region, $lead->city);
+
+        if ($said !== null && ($lead->country === null || ($lead->geo_source === LeadCountry::INFERRED && $said['geo_source'] !== LeadCountry::INFERRED))) {
+            $lead->fill($said);
+        }
+
+        $lead->region = $lead->region ?: $incoming->region;
         // They came back today: an ordinary lead from here on.
         $lead->history_imported_at = null;
         $lead->re_engaged_count = $lead->re_engaged_count + 1;

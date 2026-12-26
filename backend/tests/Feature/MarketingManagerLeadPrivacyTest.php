@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Enums\ActivityType;
 use App\Enums\Role;
+use App\Models\CustomField;
+use App\Models\CustomFieldValue;
 use App\Models\Lead;
 use App\Models\LeadActivity;
 use App\Models\Project;
@@ -41,8 +43,11 @@ class MarketingManagerLeadPrivacyTest extends TestCase
             ]);
             $lead->forceFill([
                 'consent_note' => 'PRIVATE-CONSENT', 'qualification_note' => 'PRIVATE-QUALIFICATION',
-                'lost_note' => 'PRIVATE-LOST', 'custom_fields' => ['story' => 'PRIVATE-CUSTOM'],
+                'lost_note' => 'PRIVATE-LOST',
             ])->save();
+
+            $field = CustomField::create(['key' => 'story', 'label' => 'Story', 'type' => 'text']);
+            CustomFieldValue::create(['custom_field_id' => $field->id, 'lead_id' => $lead->id, 'value' => 'PRIVATE-CUSTOM']);
 
             LeadActivity::create(['lead_id' => $lead->id, 'type' => ActivityType::Called, 'description' => 'PRIVATE-CALL '.self::EMAIL]);
             LeadActivity::create(['lead_id' => $lead->id, 'type' => ActivityType::Updated, 'description' => 'reach on +966 55 123 9876 or '.self::EMAIL]);

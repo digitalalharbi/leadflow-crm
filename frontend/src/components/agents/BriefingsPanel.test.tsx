@@ -17,9 +17,11 @@ const risk = {
 }
 const today = { agent: 'today_priorities', uses_ai: false, counts: { total: 9 }, truncated: false, generated_at: '2026-12-26T00:00:00Z', items: [{ id: 'l2', name: 'نورة', project: null, kind: 'reply', temperature: null, due_at: null, minutes_left: null, why: 'العميل كتب وينتظر ردًا.' }] }
 
+const conv = { agent: 'conversion', uses_ai: true, total: 10, biggest_leak: 'reached', generated_at: 'x', steps: [{ step: 'attempted', count: 8, from: 'total', rate: 80, lost: 2 }, { step: 'reached', count: 3, from: 'attempted', rate: 37.5, lost: 5 }], ai: { state: 'used', explanation: 'التسرّب عند الوصول للعميل.', confidence: 'low', sources: [{ rule: 'reached', count: 3, list: null }] } }
+
 function mount(role: string) {
   useAuth.setState({ user: { id: 1, role } as never })
-  vi.spyOn(api, 'apiGet').mockImplementation(async (url: string) => (url.endsWith('lost-risk') ? { briefing: risk } : { briefing: today }) as never)
+  vi.spyOn(api, 'apiGet').mockImplementation(async (url: string) => (url.endsWith('lost-risk') ? { briefing: risk } : url.endsWith('conversion') ? { briefing: conv } : { briefing: today }) as never)
   const post = vi.spyOn(api, 'apiPost').mockResolvedValue({} as never)
   renderWithProviders(<BriefingsPanel />)
 
@@ -27,6 +29,33 @@ function mount(role: string) {
 }
 
 describe('BriefingsPanel', () => {
+  it('shows the model explanation with its confidence and where the numbers come from', async () => {
+    useAuth.setState({ user: { id: 1, role: 'admin' } as never })
+    vi.spyOn(api, 'apiGet').mockImplementation(async (url: string) => (url.endsWith('conversion') ? { briefing: conv } : url.endsWith('lost-risk')
+      ? { briefing: { ...risk, uses_ai: true, basis: 'rules+model', ai: { state: 'used', model: 'm', explanation: 'الحار بلا مندوب أهم.', confidence: 'medium', sources: [{ rule: 'hot_unassigned', count: 7, list: '/leads?view=hot_unassigned' }] } } }
+      : { briefing: today }) as never)
+    renderWithProviders(<BriefingsPanel />)
+
+    expect(await screen.findByTestId('briefing-ai')).toHaveTextContent('الحار بلا مندوب أهم.')
+    expect(screen.getByTestId('briefing-ai-confidence')).toHaveTextContent('ثقة متوسطة')
+    expect(screen.getByTestId('briefing-ai-sources').querySelector('a')?.getAttribute('href')).toBe('/leads?view=hot_unassigned')
+    expect(screen.getByTestId('briefing-rules-note').getAttribute('aria-label')).toMatch(/نموذج ذكاء اصطناعي/)
+  })
+
+  it('shows the funnel with the biggest leak marked and its explanation', async () => {
+    mount('admin')
+    expect(await screen.findByTestId('conversion-ai')).toHaveTextContent('التسرّب عند الوصول')
+    expect(screen.getByTestId('step-reached').getAttribute('data-leak')).toBe('true')
+    expect(screen.getByTestId('step-attempted').getAttribute('data-leak')).toBe('false')
+    expect(screen.getByTestId('step-reached')).toHaveTextContent('37.5%')
+  })
+
+  it('shows no model block when the model is not available', async () => {
+    mount('admin')
+    await screen.findByTestId('risk-hot_unassigned-what')
+    expect(screen.queryByTestId('briefing-ai')).toBeNull()
+  })
+
   beforeEach(async () => {
     vi.restoreAllMocks()
     await i18n.changeLanguage('ar')

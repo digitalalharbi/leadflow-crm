@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Access\Permissions;
 use App\Domain\Analytics\KpiRegistry;
+use App\Domain\Analytics\LeadBreakdown;
 use App\Domain\Analytics\OperationsHome;
 use App\Domain\Analytics\OpsPulse;
 use App\Domain\Insights\InsightEngine;
@@ -36,6 +37,18 @@ class InsightController extends Controller
     public function kpis(Request $request)
     {
         return ApiResponse::success(['kpis' => KpiRegistry::for($request->user())]);
+    }
+
+    /** Any lead dimension cut by its values, inside the list's own filters; every row opens the list it counted. */
+    public function breakdown(Request $request, LeadBreakdown $breakdown)
+    {
+        abort_unless(Permissions::has($request->user(), 'analytics.view'), 403);
+
+        $dimension = (string) $request->query('dimension', 'platform');
+        $result = $breakdown->for($request, $request->user(), $dimension);
+        abort_if($result === null, 422, 'Unknown dimension.');
+
+        return ApiResponse::success($result + ['dimensions' => $breakdown->dimensions()]);
     }
 
     public function index(Request $request)

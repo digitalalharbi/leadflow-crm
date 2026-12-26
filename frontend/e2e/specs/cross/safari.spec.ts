@@ -81,6 +81,7 @@ test.describe('Safari-sensitive surfaces', () => {
     await signInAs(page, ALPHA.admin.email)
     await page.goto('/reports')
 
+    if (await page.getByTestId('report-filters-toggle').isVisible()) await page.getByTestId('report-filters-toggle').click()
     const from = page.getByTestId('report-date-from')
     await expect(from).toBeVisible()
     await from.fill('2026-10-01')

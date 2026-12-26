@@ -1093,6 +1093,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/imports', [ImportController::class, 'index']);
             Route::post('/imports', [ImportController::class, 'upload']);
             Route::get('/imports/{uuid}', [ImportController::class, 'show']);
+            Route::post('/imports/{uuid}/preview', [ImportController::class, 'preview'])->middleware('throttle:30,1');
             Route::post('/imports/{uuid}/process', [ImportController::class, 'process']);
 
             /*

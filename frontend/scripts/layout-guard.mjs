@@ -50,7 +50,7 @@ function answer(path, q) {
   if (path === '/dashboard/command') return [{ open_leads: 1618, attention_leads: 820, attention: [{ key: 'sla_breached', severity: 'critical', count: 820, href: '/leads?awaiting_contact=1', minutes: 15 }, { key: 'overdue_follow_ups', severity: 'critical', count: 1603, href: '/follow-ups' }, { key: 'stalled', severity: 'warning', count: 30, href: '/leads?view=stalled' }, { key: 'unassigned', severity: 'warning', count: 30, href: '/leads?unassigned=true' }, { key: 'message_failures', severity: 'warning', count: 6, href: '/leads?view=message_failed' }, { key: 'appointments_awaiting_outcome', severity: 'warning', count: 2, href: '/follow-ups' }], recommended: [], appointments_today: [], workload: [], target_minutes: 15 }]
   if (path === '/dashboard/ops') return [{ answers: { leads_today: 24, interested: 5, hot: 12, needs_follow_up: 1603, needs_human: 3, sla_late: 820, visits_today: 2, reservations_pending: 1, won_today: 0 }, lights: [], items: [] }]
   if (path === '/recommended-actions/impact') return [{ impact: { causal: false, proposed: 6, accepted: 3, executed: 2, dismissed: 1, acceptance_pct: 75, execution_pct: 66.7, measured: 2, moved_right: 1, unchanged: 0, moved_wrong: 1, by_signal: [] } }]
-  if (path === '/recommended-actions') return [{ actions: [['p', 'assign_leads', 'proposed', null, null, null], ['e', 'follow_up', 'executed', 10, 4, true], ['w', 'review_source', 'executed', 3, 9, false], ['a', 'fix_tracking', 'approved', 5, null, null]].map(([id, action, status, baseline, after, improved]) => ({ id, signal_kind: 'anomaly', signal_ref: null, reason: 'ارتفع عدد العملاء بلا مسؤول في آخر يومين على مصدر بإسم طويل جدًا لاختبار القص', action, sensitive: false, owner_role: 'sales_manager', owner_user_id: null, project_id: null, scope_kind: 'source', scope_ref: 'a_long_landing_page_source_name', status, metric: 'unassigned', baseline, after, improved, measured_at: null, created_at: iso(-5) })) }]
+  if (path === '/recommended-actions') return [{ actions: [['p', 'assign_leads', 'proposed', null, null, null], ['e', 'follow_up', 'executed', 10, 4, true], ['w', 'review_source', 'executed', 3, 9, false], ['a', 'fix_tracking', 'approved', 5, null, null]].map(([id, action, status, baseline, after, improved]) => ({ id, signal_kind: 'anomaly', signal_ref: null, reason: 'ارتفع عدد العملاء بلا مسؤول في آخر يومين على مصدر بإسم طويل جدًا لاختبار القص', action, sensitive: false, owner_role: 'sales_manager', owner_user_id: null, project_id: null, scope_kind: 'source', scope_ref: 'a_long_landing_page_source_name', status, metric: 'unassigned', baseline, after, improved, measured_at: null, created_at: iso(-5), why: { source: 'assignment_delay', confidence: 'medium', period: { from: '2026-12-01', to: '2026-12-14' }, evidence: { observed: 4, expected: 0, sample: 4 }, link: '/leads?assigned_to=unassigned' } })) }]
   if (path === '/insights') return [{ cards: [], anomalies: [] }]
   if (path === '/insights/recommendations') return [{ items: [], days: 30 }]
   if (path === '/settings') return [{ lost_reasons: [] }]
@@ -99,8 +99,12 @@ for (const [w, h] of sizes) {
       if (outDir) await page.screenshot({ path: `${outDir}/${prefix}-${name}-${w}x${h}-flow.png`, fullPage: w <= 768 })
     }
     else await page.screenshot({ path: outDir ? `${outDir}/${prefix}-${name}-${w}x${h}.png` : undefined, fullPage: w <= 768 })
+    // EXPECT=testid[,testid]: a page that never drew what is being measured is a failure, not a pass (a dead server gives a blank page).
+    const missing = []
+    for (const id of (process.env.EXPECT || '').split(',').filter(Boolean)) if ((await page.getByTestId(id).count()) === 0) missing.push(id)
+    if (missing.length) console.log('MISSING', missing.join(','))
     const broken = await page.getByText('تعذّر تحميل البيانات').count()
-    const bad = m.x > 0 || m.nested.length > 0 || m.outside.length > 0 || broken > 0 || !m.flowDrawn
+    const bad = missing.length > 0 || m.x > 0 || m.nested.length > 0 || m.outside.length > 0 || broken > 0 || !m.flowDrawn
     if (bad) failures++
     console.log(bad ? 'FAIL' : 'ok  ', prefix, name, w, 'screens', (m.h / h).toFixed(2), 'hscroll', m.x, 'nested', m.nested.join(','), 'outside', m.outside.join(','), broken ? 'LOAD-ERROR' : '', m.flowDrawn ? '' : 'NO-FLOW-CHART', `clipped[${m.rankedClipped}]`, m.blocks.length ? `blocks ${m.blocks.join(' ')}` : '', m.marketing ? 'marketing-block' : '')
   }

@@ -22,6 +22,8 @@ export interface RecommendedAction {
   after: number | null
   measured_at: string | null
   created_at: string | null
+  /** Where it came from: the finding's kind, how sure it was, the period and the counts it saw. Never an amount. Null when it came from no finding of this workspace. */
+  why?: { source: string | null; confidence: 'high' | 'medium' | 'low' | null; period: { from: string; to: string } | null; evidence: { observed: number | null; expected: number | null; sample: number | null } | null; link: string | null } | null
 }
 
 export type ScopeKind = 'source' | 'campaign' | 'ad'

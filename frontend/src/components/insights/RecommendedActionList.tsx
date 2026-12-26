@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { X } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ExternalLink, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { DecisionCard, type ImpactStatus } from '@/components/ui'
 import { Hint, OptionChips } from '@/components/boards'
@@ -65,7 +66,6 @@ export function RecommendedActionList() {
   const figure = (v: number | null) => (v === null ? null : num(v))
   const pct = impact.data?.impact.acceptance_pct
   const outcomes = [
-    { key: '', label: `${t('recommended.view.all')} ${num(inScope.length)}` },
     ...Object.keys(VIEWS).map((k) => ({ key: k, label: `${t(`recommended.view.${k}`)} ${num(inScope.filter(VIEWS[k]).length)}` })),
   ]
 
@@ -103,7 +103,13 @@ export function RecommendedActionList() {
               severity={a.sensitive ? 'high' : undefined}
               what={(
                 <span className="flex min-w-0 items-start gap-2">
-                  <span className="min-w-0 flex-1">{a.reason}{subject && <span className="block truncate text-[0.8125rem] text-[var(--color-ink-muted)]" title={subject}>{subject}</span>}</span>
+                  <span className="min-w-0 flex-1">{a.reason}{a.why && (
+                    <span className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5" data-testid={`recommended-why-${a.id}`}>
+                      {a.why.confidence && <span className="rounded-full bg-[var(--color-chrome-fill)] px-2 py-0.5 text-[0.75rem] font-semibold text-[var(--color-ink-muted)]" data-confidence={a.why.confidence} title={a.why.period ? `${a.why.period.from} → ${a.why.period.to}` : undefined}>{t(`recommended.why.confidence.${a.why.confidence}`)}</span>}
+                      {a.why.evidence?.observed != null && <span className="text-[0.8125rem] font-semibold" dir="ltr">{num(a.why.evidence.observed)}{a.why.evidence.expected != null ? ` / ${num(a.why.evidence.expected)}` : ''}</span>}
+                      {a.why.link && <Link to={a.why.link} className="pressable inline-flex items-center text-[var(--brand)]" aria-label={t('recommended.why.open')} title={t('recommended.why.open')} data-testid={`recommended-why-link-${a.id}`}><ExternalLink className="size-3.5" aria-hidden /></Link>}
+                    </span>
+                  )}{subject && <span className="block truncate text-[0.8125rem] text-[var(--color-ink-muted)]" title={subject}>{subject}</span>}</span>
                   {a.status === 'proposed' && (
                     <button type="button" className="pressable inline-flex shrink-0 items-center text-[var(--color-ink-muted)]" aria-label={t('recommended.step.dismiss')} title={t('recommended.step.dismiss')} data-testid={`recommended-dismiss-${a.id}`} onClick={() => step.mutate({ id: a.id, kind: 'dismiss' })}>
                       <X className="size-4" aria-hidden />

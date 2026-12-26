@@ -9,7 +9,7 @@ const base = { signal_kind: 'anomaly', signal_ref: null, reason: 'ارتفع ا�
 vi.mock('@/features/recommendedActions', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/recommendedActions')>()),
   fetchRecommendedActions: () => Promise.resolve({ actions: [
-    { ...base, id: 'p', action: 'assign_leads', sensitive: false, status: 'proposed', baseline: null, after: null },
+    { ...base, id: 'p', action: 'assign_leads', sensitive: false, status: 'proposed', baseline: null, after: null, why: { source: 'assignment_delay', confidence: 'medium', period: { from: '2026-12-01', to: '2026-12-14' }, evidence: { observed: 4, expected: 0, sample: 4 }, link: '/leads?assigned_to=unassigned' } },
     { ...base, id: 'e', action: 'follow_up', sensitive: false, status: 'executed', baseline: 10, after: 4, improved: true, scope_kind: 'campaign', scope_ref: 'c-9' },
     { ...base, id: 'd', action: 'pause_campaign', sensitive: true, status: 'dismissed', baseline: null, after: null },
   ] }),
@@ -72,5 +72,14 @@ describe('RecommendedActionList', () => {
     fireEvent.click(screen.getByTestId('recommended-view-better'))
     expect(screen.queryByTestId('recommended-p')).toBeNull()
     expect(screen.getByTestId('recommended-e')).toBeInTheDocument()
+  })
+
+  it('shows why a card exists: confidence, the counts it saw and the list behind it, and nothing when there is no finding', async () => {
+    renderWithProviders(<RecommendedActionList />)
+    await screen.findByTestId('recommended-p')
+    expect(screen.getByTestId('recommended-why-p')).toHaveTextContent('4')
+    expect(screen.getByTestId('recommended-why-p').querySelector('[data-confidence="medium"]')).not.toBeNull()
+    expect(screen.getByTestId('recommended-why-link-p')).toHaveAttribute('href', '/leads?assigned_to=unassigned')
+    expect(screen.queryByTestId('recommended-why-e')).toBeNull()
   })
 })

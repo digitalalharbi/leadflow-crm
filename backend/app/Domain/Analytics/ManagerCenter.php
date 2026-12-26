@@ -121,10 +121,11 @@ class ManagerCenter
      */
     private function automation(User $user, $since, int $days): array
     {
-        $reached = "exists (select 1 from lead_messages m where m.lead_id = leads.id and m.direction = 'outbound' and m.user_id is null and m.status <> 'failed')";
-        $touched = "(exists (select 1 from lead_messages m where m.lead_id = leads.id and m.direction = 'outbound' and m.user_id is not null)
-                     or exists (select 1 from lead_activities a where a.lead_id = leads.id and a.user_id is not null and a.type in ('called','whatsapp_sent','email_sent','whatsapp_clicked')))";
-        $answered = "(leads.first_response_at is not null or exists (select 1 from lead_messages m where m.lead_id = leads.id and m.direction = 'inbound'))";
+        // Every lookup carries tenant_id first: the child tables' indexes lead with it, and without it each lead scans the whole index.
+        $reached = "exists (select 1 from lead_messages m where m.tenant_id = leads.tenant_id and m.lead_id = leads.id and m.direction = 'outbound' and m.user_id is null and m.status <> 'failed')";
+        $touched = "(exists (select 1 from lead_messages m where m.tenant_id = leads.tenant_id and m.lead_id = leads.id and m.direction = 'outbound' and m.user_id is not null)
+                     or exists (select 1 from lead_activities a where a.tenant_id = leads.tenant_id and a.lead_id = leads.id and a.user_id is not null and a.type in ('called','whatsapp_sent','email_sent','whatsapp_clicked')))";
+        $answered = "(leads.first_response_at is not null or exists (select 1 from lead_messages m where m.tenant_id = leads.tenant_id and m.lead_id = leads.id and m.direction = 'inbound'))";
 
         $cohort = Lead::query()->visibleTo($user)->reorder()->where('leads.created_at', '>=', $since)
             ->selectRaw("count(*) as total, count(*) filter (where {$reached}) as automated, count(*) filter (where {$touched}) as human")->first();

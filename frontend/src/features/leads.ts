@@ -24,6 +24,8 @@ export interface LeadFilters {
   /** One of the data-quality issue keys; see DataQualityController. */
   data_issue?: string
   awaiting_contact?: boolean
+  /** The contact-coverage lists (LeadCounters): attempted, unattempted, reached and the cohort rules, with date_from/date_to. */
+  contact?: string
   /** A missed first-contact deadline or an overdue follow-up (LateLeads on the server). */
   late?: boolean
   replied?: boolean

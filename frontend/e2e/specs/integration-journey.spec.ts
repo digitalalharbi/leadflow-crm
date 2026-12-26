@@ -5,7 +5,7 @@ import { openChannel } from '../fixtures/integrations'
 import { authenticateAs } from '../fixtures/pages'
 import { artisan, resetFixtures } from '../fixtures/seed'
 
-interface Card { key: string; status: string | null; rows_in: number | null; send_down?: { group: string; actor: string | null; failures: number; holds: { rules: number; campaigns: number } } | null }
+interface Card { key: string; status: string | null; rows_in: number | null; failed: number; recommended?: unknown; send_down?: { group: string; actor: string | null; failures: number; holds: { rules: number; campaigns: number } } | null }
 
 /** Writes outbound email rows to the first lead of a workspace, as the sender would leave them. */
 const writeMail = (slug: string, outcome: 'fail' | 'ok', times: number) => {
@@ -92,7 +92,11 @@ test.describe('Integration journey: link, arrive, fail, tell the owner, heal', (
     writeMail(ALPHA.slug, 'ok', 1)
 
     const card = await email(admin)
+    // The channel works again: nothing is stopped, nothing is recommended, and the two refused messages (older than the success)
+    // no longer make the card red. They stay listed in the failure queue to retry or dismiss.
     expect(card.send_down ?? null).toBeNull()
+    expect(card.recommended ?? null).toBeNull()
     expect(card.status).not.toBe('failing')
+    expect(card.failed).toBe(0)
   })
 })

@@ -413,6 +413,7 @@ export interface EntryLevelsData {
   total: number
   levels: { key: 'qr' | 'link' | 'form' | 'platform' | 'marked' | 'direct' | 'unknown'; leads: number; share: number | null }[]
   click_ids: { platform: string; click_id: string; leads: number; with_id: number; rate: number | null }[]
+  pages?: { id: string | null; name: string | null; leads: number; utm_rate: number | null; click_id_rate: number | null }[]
   utm: { leads: number; complete: number; rate: number | null }
 }
 export const fetchEntryLevels = (days: number) => apiGet<EntryLevelsData>('/tracking/entry', { days })

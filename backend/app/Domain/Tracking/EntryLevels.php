@@ -3,6 +3,7 @@
 namespace App\Domain\Tracking;
 
 use App\Domain\Leads\LeadCounters;
+use App\Models\LandingForm;
 use App\Models\Lead;
 use Illuminate\Support\Carbon;
 
@@ -57,7 +58,19 @@ final class EntryLevels
 
         $utm = $base()->selectRaw("count(*) as n, count(*) filter (where nullif(leads.utm_source, '') is not null and nullif(leads.utm_campaign, '') is not null) as with_utm")->first();
 
+        // Each of our pages and forms as a door of its own: how many came through it, and how many of those carried UTM and a click id.
+        $pages = $base()->whereNotNull('leads.landing_form_id')
+            ->selectRaw("leads.landing_form_id as id, count(*) as n, count(*) filter (where nullif(leads.utm_source, '') is not null and nullif(leads.utm_campaign, '') is not null) as with_utm, count(*) filter (where (leads.click_id is not null and leads.click_id <> '') or (leads.click_ids is not null and leads.click_ids::text not in ('{}', 'null', '[]'))) as with_click")
+            ->groupBy('leads.landing_form_id')->orderByDesc('n')->limit(12)->get();
+        $names = LandingForm::query()->whereIn('id', $pages->pluck('id'))->pluck('name', 'id');
+        $uuids = LandingForm::query()->whereIn('id', $pages->pluck('id'))->pluck('uuid', 'id');
+
         return [
+            'pages' => $pages->map(fn ($r) => [
+                'id' => $uuids[$r->id] ?? null, 'name' => $names[$r->id] ?? null, 'leads' => (int) $r->n,
+                'utm_rate' => $r->n > 0 ? round($r->with_utm / $r->n * 100, 1) : null,
+                'click_id_rate' => $r->n > 0 ? round($r->with_click / $r->n * 100, 1) : null,
+            ])->all(),
             'total' => $total,
             'levels' => $levels,
             'click_ids' => $coverage,

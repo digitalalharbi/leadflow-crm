@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Tracking\Forms\FormTemplates;
+use App\Models\LandingForm;
 use App\Models\Lead;
 use App\Models\Project;
 use App\Models\TrackingLink;
@@ -53,6 +55,26 @@ class EntryLevelsTest extends TestCase
         $this->assertSame(3, $meta['leads']);
         $this->assertSame(1, $meta['with_id']);
         $this->assertEquals(33.3, $meta['rate']);
+        $this->assertSame([], $r['pages'], 'no page, no row — never an empty page row of zeros');
+    }
+
+    public function test_each_page_is_a_door_with_its_own_utm_and_click_id_coverage(): void
+    {
+        $t = $this->provisionTenant('Entry Pages');
+        $project = $this->asTenant($t['tenant'], fn () => Project::create(['name' => 'P']));
+        $formId = $this->actingAs($t['admin'])->postJson('/api/v1/tracking/forms', ['name' => 'صفحة الحجز', 'project_id' => $project->uuid] + FormTemplates::get('investment_qualification'))->assertCreated()->json('data.form.id');
+        $form = $this->asTenant($t['tenant'], fn () => LandingForm::where('uuid', $formId)->first());
+
+        $this->lead($t, '1', ['landing_form_id' => $form->id, 'platform' => 'meta', 'utm_source' => 'meta', 'utm_campaign' => 'c', 'click_ids' => ['fbclid' => 'a']]);
+        $this->lead($t, '2', ['landing_form_id' => $form->id, 'platform' => 'meta']);
+
+        $r = $this->actingAs($t['admin'])->getJson('/api/v1/tracking/entry')->assertOk()->json('data');
+
+        $this->assertCount(1, $r['pages']);
+        $this->assertSame('صفحة الحجز', $r['pages'][0]['name']);
+        $this->assertSame(2, $r['pages'][0]['leads']);
+        $this->assertEquals(50, $r['pages'][0]['utm_rate']);
+        $this->assertEquals(50, $r['pages'][0]['click_id_rate']);
     }
 
     public function test_another_workspace_counts_none_of_it(): void

@@ -26,6 +26,14 @@ export function EntryLevels({ days }: { days: number }) {
             subtitle={t(`linkCentre.entry.def.${l.key}`)} figure={`${n(l.leads)} · ${pct(l.share)}`} />
         ))}
       </CompactList>
+      {(data.pages ?? []).length > 0 && (
+        <CompactList testId="entry-pages" label={t('linkCentre.entry.pages')}>
+          {(data.pages ?? []).map((p) => (
+            <CompactRow key={p.id ?? p.name} testId={`entry-page-${p.id}`} tone={p.utm_rate !== null && p.utm_rate < 50 ? 'warn' : 'good'} mark={t('linkCentre.entry.level.form')} title={p.name ?? '—'}
+              subtitle={`UTM ${pct(p.utm_rate)} · ${t('linkCentre.entry.clickId')} ${pct(p.click_id_rate)}`} figure={n(p.leads)} />
+          ))}
+        </CompactList>
+      )}
       {(data.click_ids.length > 0 || data.utm.rate !== null) && (
         <CompactList testId="entry-marks">
           {data.click_ids.map((c) => (

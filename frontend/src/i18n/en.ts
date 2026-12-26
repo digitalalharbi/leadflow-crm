@@ -4359,7 +4359,7 @@ export default {
     status: { queued: 'Waiting', sending: 'Sending', sent: 'Sent', delivered: 'Delivered', bounced: 'Bounced', failed: 'Failed', logged: 'Logged only' },
   },
   centre: {
-    title: 'Communications', studioTitle: 'Messages', fine: 'All good',
+    title: 'Communications', studioTitle: 'Messages', fine: 'All good', deck: { state: 'Status' },
     tab: { digests: 'Summaries', conversations: 'Conversations', approvals: 'Approvals', studio: 'Messages', campaigns: 'Campaigns', whatsapp: 'WhatsApp', delivery: 'Delivery', log: 'Log' },
     studio: { kind: 'Kind', templates: 'My templates', library: 'Ready-made', gallery: 'Gallery' },
     card: {

@@ -6,10 +6,10 @@
 |---|---|---|---|---|
 | Meta | تطبيق Meta: معرّف التطبيق وسرّه؛ صلاحيات `ads_read` و`leads_retrieval` و`pages_*`؛ مراجعة وصول متقدم | لوحة المنصة | تسجيل التطبيق، إدخال المعرّف والسر، ثم ربط الحساب من مساحة العميل | AWAITING_CREDENTIALS / BLOCKED_EXTERNAL (مراجعة) |
 | TikTok | تطبيق Business API: معرّف وسر؛ موافقة التطبيق | لوحة المنصة | نفسه | AWAITING_CREDENTIALS / BLOCKED_EXTERNAL |
-| Snapchat | تطبيق Marketing API: معرّف وسر | لوحة المنصة | نفسه، ثم تسجيل ويبهوك النموذج | AWAITING_CREDENTIALS |
-| Google Ads | Developer token، عميل OAuth (معرّف وسر) | لوحة المنصة | موافقة Google على الـtoken ثم الربط | BLOCKED_EXTERNAL |
+| Snapchat | تطبيق Marketing API: معرّف وسر | لوحة المنصة | نفسه، ثم تسجيل ويبهوك النموذج. المنصة ترسل فقط ولا تسرد العملاء، فلا استدراك لما فات أثناء التوقف. الفجوة تظهر صمتًا بعتبة قابلة للضبط لكل مصدر (`silent_after_hours`، الافتراضي 24 إلى 72 ساعة). خطوة المالك عند ظهور الصمت: افتح نموذج Snapchat وتأكد أن الويبهوك فعّال، ثم صدّر عملاء الفترة من لوحة Snapchat وارفعهم CSV (يطابق بالجوال بلا تكرار) | AWAITING_CREDENTIALS |
+| Google Ads | Developer token، عميل OAuth (معرّف وسر) | لوحة المنصة | موافقة Google على الـtoken ثم الربط. نموذج العميل يصل بـ`user_column_data` (#1004). تفاصيل الأداء (جغرافيا ومواضع وأجهزة وفيديو) من مزامنة الحملات (#1013) | BLOCKED_EXTERNAL |
 | LinkedIn | تطبيق Marketing Developer Platform؛ `r_ads` و`r_ads_reporting` و`r_ads_leadgen_automation` | لوحة المنصة | موافقة المنصة ثم الربط | BLOCKED_EXTERNAL |
-| X | تطبيق Ads API (مفتاح وسر OAuth 1.0a) + موافقة وصول | لوحة المنصة | موافقة الوصول ثم موافقة كل مساحة | BLOCKED_EXTERNAL |
+| X | تطبيق Ads API (مفتاح وسر OAuth 1.0a) + موافقة وصول | لوحة المنصة | موافقة الوصول ثم موافقة كل مساحة. للسجل التاريخي (#1017): الإعداد `x_history_from` (تاريخ) على تكامل X في مساحة اختبار معزولة ببيانات اصطناعية فقط؛ يُقرأ على نوافذ 30 يومًا، نافذة كل جولة | BLOCKED_EXTERNAL / IMPLEMENTED_NOT_VERIFIED (السجل) |
 | Google Sheets | عميل OAuth لـGoogle | لوحة المنصة | ربط حساب Google من المساحة | AWAITING_CREDENTIALS |
 | واتساب | رمز ورقم وسر التطبيق (Meta Cloud) أو WSLA | إعدادات المساحة | إدخال القيم ثم اختبار الإرسال | IMPLEMENTED_NOT_VERIFIED |
 | البريد (منصة) | `MAIL_PASSWORD` | الخادم فقط | تدوير كلمة المرور في Hostinger وملف البيئة | BLOCKED_EXTERNAL |

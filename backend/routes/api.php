@@ -1101,6 +1101,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/imports/{uuid}/history/dry-run', [HistoryImportController::class, 'dryRun'])->middleware('throttle:20,1');
             Route::post('/imports/{uuid}/history/approve', [HistoryImportController::class, 'approve'])->middleware('throttle:10,1');
             Route::post('/imports/{uuid}/history/rollback', [HistoryImportController::class, 'rollback'])->middleware('throttle:10,1');
+            Route::get('/imports/{uuid}/history/reconcile', [HistoryImportController::class, 'reconcile'])->middleware('throttle:30,1');
 
             /*
              * Sales demo helper. Registered only outside production: it creates a

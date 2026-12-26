@@ -8,7 +8,7 @@ import type { HubChannel } from '@/features/integrationHub'
 const get = vi.fn()
 vi.mock('@/lib/api', async (orig) => ({ ...(await orig<typeof import('@/lib/api')>()), apiGet: (url: string) => get(url) }))
 
-const channel = { key: 'meta', integration_id: 'i1', sync: { last_success_at: null }, backing_off_until: null } as unknown as HubChannel
+const channel = { key: 'meta', integration_id: 'i1', error: 'Token refused', sync: { last_success_at: null }, backing_off_until: null } as unknown as HubChannel
 
 const t = (k: string, o?: Record<string, unknown>) => `${k}:${o?.n}`
 
@@ -20,7 +20,7 @@ describe('ChannelFacts', () => {
       if (url.includes('coverage')) return { coverage: [{ channel: 'meta', period_days: 30, received: 12, duplicates: 3, rejected: 2, failed: 1, dead: 1, last_event_at: null, quiet_minutes: 90, platform_count: null }] }
       if (url.includes('questions')) return { questions: [{ form: 'A', field: 'budget', answered: 4, distinct: 2, values: [] }] }
       if (url.includes('lifecycle')) return { sources: { meta: null, calls: { status: 'AWAITING_CREDENTIALS', stages: { connect: { status: 'AWAITING_CREDENTIALS' }, probe: { status: null, reason: 'not_built' }, sync: { status: 'AWAITING_CREDENTIALS' }, errors: { status: 'AWAITING_CREDENTIALS' }, retry: { status: null, reason: 'not_built' } } } } }
-      return { platforms: { meta: { oauth: { status: 'AWAITING_CREDENTIALS' } } }, summary: { meta: { status: 'AWAITING_CREDENTIALS', awaiting: ['oauth'] } } }
+      return { platforms: { meta: { oauth: { status: 'AWAITING_CREDENTIALS' } } }, summary: { meta: { status: 'AWAITING_CREDENTIALS', awaiting: ['oauth'], owner_needs: ['meta.app_id'] } } }
     })
   })
 
@@ -35,6 +35,8 @@ describe('ChannelFacts', () => {
     expect(screen.getByTestId('facts-platform-count')).toHaveTextContent('—')
     expect(screen.getByTestId('facts-last-ok')).toHaveTextContent('ما صار')
     await waitFor(() => expect(screen.getByTestId('facts-status')).toHaveTextContent('ينتظر مفاتيح'))
+    expect(screen.getByTestId('facts-error')).toHaveTextContent('Token refused')
+    expect(screen.getByTestId('facts-need-meta.app_id')).toHaveTextContent('meta.app_id')
     await waitFor(() => expect(screen.getByTestId('facts-fields')).toHaveTextContent('budget'))
   })
 

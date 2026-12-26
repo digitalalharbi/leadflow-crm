@@ -80,7 +80,7 @@ Reference: [`MOHTAM_MASTER_SPEC.md`](MOHTAM_MASTER_SPEC.md) (binding). Owner: M1
 | A13 | Automation and AI: simulate, safe execute, explain, impact, conflict prevention | M9 | IMPLEMENTED_NOT_VERIFIED | Backend/spec coverage exists; no real or documented simulated run yet | none live |
 | A14 | Security: permission and two-workspace isolation tests for each sensitive path and external links | M2 | IMPLEMENTED_NOT_VERIFIED | Isolation and privacy tests exist in CI; no production look | none live |
 | A15 | UX: all pages, tabs, roles, sizes, before/after | M1 | NOT_STARTED | No run against real sources or a prepared test workspace yet | none live |
-| A16 | Performance and reliability: before/after, queues, sync, failure, restore, safe migrations | M10 | NOT_STARTED | No run against real sources or a prepared test workspace yet | none live |
+| A16 | Performance and reliability: before/after, queues, sync, failure, restore, safe migrations | M10 | IN_PROGRESS | CI speed work opened as #950 (production-build browser suite, affected specs on PRs, checks on stacked PRs); timing capture added, weighted shards pending; local PHP stays 8.3 (hosts blocked) | none live |
 | A17 | Production: target SHA deployed, read-only live check on Nasl and Rawaq, functional and visual evidence | M10 | IN_PROGRESS | Release 2026-12-26-a: DEPLOYED_SMOKE_PASS (66d437d0). Release -b (7768ae44) running. No signed-in read-only look at Nasl/Rawaq | none live |
 | A18 | Independence: Mohtam runs without CampaignsHub when connectors exist, no doubled data on link | M4 | NOT_STARTED | No run against real sources or a prepared test workspace yet | none live |
 
@@ -93,3 +93,23 @@ Reference: [`MOHTAM_MASTER_SPEC.md`](MOHTAM_MASTER_SPEC.md) (binding). Owner: M1
 ## Owner-only blockers
 
 Rotate `MAIL_PASSWORD`; platform ad apps and credentials; `mohtam:demo-access` on the VPS; plan prices; off-server backup destination; approval for any real import; CampaignsHub reader access.
+
+## CI and environment work (2026-12-26)
+
+| Item | State | Evidence |
+|---|---|---|
+| Browser suite on a production build | IMPLEMENTED_NOT_VERIFIED, PR #950 | Proven only by the first CI run of that PR |
+| Affected browser specs on a PR (not named Playwright, gate untouched) | IMPLEMENTED_NOT_VERIFIED, PR #950 | Same |
+| Checks on stacked PRs (trigger no longer names a base) | IMPLEMENTED_NOT_VERIFIED, PR #950 | Takes effect on the next push to each stacked PR |
+| Duration-weighted shards | IN_PROGRESS | Timing report added; artifact host unreachable from here, so no weights yet |
+| Local PHP 8.4 | BLOCKED | `ppa.launchpadcontent.net`, `packages.sury.org`, Docker registry unreachable; no Docker daemon; CI decides for lead-creating paths |
+| Cleanup and shared-machine rules | IMPLEMENTED_NOT_VERIFIED, PR #950 | `scripts/dev-clean.sh`, `docs/redesign/DEV_ENVIRONMENT_RULES.md` |
+
+## Open pull-request stacks (read from GitHub, 2026-12-26)
+
+#874 (hierarchy) is merged, but the PRs stacked on it still point at its branch and had no CI because the trigger named only main and develop. Merge in this order, retargeting each to `develop` after its parent merges:
+
+- Chain A: #877 (`feat/m4-kpis`, base `feat/m4-hierarchy`), then #881 (discovery), #885 (ad page), #893 (ad detail), #906 (ad breakdown UI), #912 (attribution), #919 (content attribution), #924 (quality levels), #930 (content and form quality). Each depends on the one before it.
+- Chain B: #890 (M5 ad outcomes, on `feat/m4-kpis`), then #896 (ad breakdown), then #905 (Customer 360 ads). Needs #877 first.
+- Chain C: #883 (registrations card, on `feat/m3-lead-source-answers`, whose PR #870 is merged): retarget to `develop`.
+- Rule: no new work is layered on a branch that is not merged. New M4/M5 work waits for its parent to merge.

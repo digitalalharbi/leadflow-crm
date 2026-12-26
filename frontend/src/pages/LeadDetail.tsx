@@ -1,3 +1,4 @@
+import { LeadAdCard } from '@/components/lead/LeadAdCard'
 import { JourneySummary } from '@/components/lead/JourneySummary'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -710,6 +711,7 @@ export function LeadDetailPage() {
 
         <div className="space-y-4">
           <InterestCard lead={lead} />
+          <LeadAdCard leadId={lead.id} createdAt={lead.created_at} />
           {data.follow_up && <FollowUpPlanCard leadId={lead.id} plan={data.follow_up} onChanged={() => void queryClient.invalidateQueries({ queryKey: ['lead', id] })} />}
           <JourneySummary leadId={lead.id} />
           <WhyThisLead lead={lead} signals={data.signals ?? []} />

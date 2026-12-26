@@ -315,3 +315,16 @@ Production held 1,574 leads, all "unqualified", because the only path that judge
 - **Refused Snapchat deliveries are counted.** A webhook call with a wrong signature used to answer 401 and vanish. It is now tallied on the workspace's own integration (`config.rejected_signatures`, one write a minute) and shown as "the platform calls and is turned away". An unknown endpoint writes nothing.
 - Proof: `SyncHealthBoardTest` (includes `test_a_snapchat_delivery_with_a_bad_signature_is_counted_once_a_minute_and_only_for_its_own_workspace` for tenant isolation), `SnapchatLeadWebhookTest`, `SyncHealthBoard.test.tsx`. No migration. `IMPLEMENTED_NOT_VERIFIED`: not seen on production, no real platform call.
 - Not done: signature rejection counting for Meta and LinkedIn; retrospective windows; spend matching (audited, `CampaignMetrics` already reads platform then manual spend with currency).
+
+## Release notes: changed definitions (home cards equal their lists, 2026-12-26)
+
+- **«فشل الأتمتة» (`automation_failures`) now counts failed steps in the Action History over the last 7 days**, the same
+  query the history list runs (`/automation?tab=history&result=failed&window=7`). It used to count failed
+  `AutomationRun` rows, which no screen listed, so the card number could not equal a list. Expect different (usually
+  higher) numbers after this release: a run with several failed steps now counts each step.
+- **«قرارات الأتمتة» (`automation_decisions`)** counts unanswered recommendations of the last 7 days through the same
+  history query (`...result=needs_human&pending=1&window=7`).
+- **«مواعيد بانتظار النتيجة» (`appointments_awaiting_outcome`)** now opens `/visits?bucket=needs_result`. The Visits
+  bucket «بانتظار النتيجة» and its counter now include booked visits whose time has passed, not only those marked
+  done without an outcome (`Appointment::needsResult`).
+- No migration. Status: `IMPLEMENTED_NOT_VERIFIED`.

@@ -366,7 +366,7 @@ export function toggleRoutine(key: string, isActive: boolean) {
   return apiPatch<{ is_active: boolean }>(`/automation/routines/${key}`, { is_active: isActive })
 }
 
-export function fetchHistory(params: { result?: HistoryResult | ''; page?: number; rule?: string; lead?: string; reason?: string }) {
+export function fetchHistory(params: { result?: HistoryResult | ''; page?: number; rule?: string; lead?: string; reason?: string; window?: number; pending?: number }) {
   return apiGet<{ entries: HistoryEntry[]; meta: { current_page: number; last_page: number; total: number } }>(
     '/automation/history',
     Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== '')),

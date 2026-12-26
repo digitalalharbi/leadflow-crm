@@ -65,9 +65,7 @@ export function RecommendedActionList() {
   const num = (v: number) => formatNumber(v, i18n.language)
   const figure = (v: number | null) => (v === null ? null : num(v))
   const pct = impact.data?.impact.acceptance_pct
-  const outcomes = [
-    ...Object.keys(VIEWS).map((k) => ({ key: k, label: `${t(`recommended.view.${k}`)} ${num(inScope.filter(VIEWS[k]).length)}` })),
-  ]
+  const outcomes = Object.keys(VIEWS).map((k) => ({ key: k, label: `${t(`recommended.view.${k}`)} ${num(inScope.filter(VIEWS[k]).length)}` }))
 
   return (
     <div className="space-y-2" data-testid="recommended-actions">

@@ -51,6 +51,15 @@ function answer(path, q) {
   if (path === '/dashboard/ops') return [{ answers: { leads_today: 24, interested: 5, hot: 12, needs_follow_up: 1603, needs_human: 3, sla_late: 820, visits_today: 2, reservations_pending: 1, won_today: 0 }, lights: [], items: [] }]
   if (path === '/recommended-actions/impact') return [{ impact: { causal: false, proposed: 6, accepted: 3, executed: 2, dismissed: 1, acceptance_pct: 75, execution_pct: 66.7, measured: 2, moved_right: 1, unchanged: 0, moved_wrong: 1, by_signal: [] } }]
   if (path === '/recommended-actions') return [{ actions: [['p', 'assign_leads', 'proposed', null, null, null], ['e', 'follow_up', 'executed', 10, 4, true], ['w', 'review_source', 'executed', 3, 9, false], ['a', 'fix_tracking', 'approved', 5, null, null]].map(([id, action, status, baseline, after, improved]) => ({ id, signal_kind: 'anomaly', signal_ref: null, reason: 'ارتفع عدد العملاء بلا مسؤول في آخر يومين على مصدر بإسم طويل جدًا لاختبار القص', action, sensitive: false, owner_role: 'sales_manager', owner_user_id: null, project_id: null, scope_kind: 'source', scope_ref: 'a_long_landing_page_source_name', status, metric: 'unassigned', baseline, after, improved, measured_at: null, created_at: iso(-5), why: { source: 'assignment_delay', confidence: 'medium', period: { from: '2026-12-01', to: '2026-12-14' }, evidence: { observed: 4, expected: 0, sample: 4 }, link: '/leads?assigned_to=unassigned' } })) }]
+  if (path === '/pipeline/dwell') return [{ stages: [] }]
+  if (path === '/sales/capacity') return [{ people: [{ user: { id: 'u1', name: 'عضو ١', role: 'sales' }, open: 90, stalled: 12, overdue: 30, share: 60 }], unassigned: 30, team: { open: 150, median_open: 75 } }]
+  if (path === '/sales/goals') return [{ goals: [] }]
+  if (path === '/users/assignable') return [{ users: [{ id: 'u1', name: 'عضو ١', role: 'sales' }] }]
+  if (path === '/data-quality/repairs') return [{ kinds: ['attribution', 'duplicates', 'stuck_state', 'stuck_messages', 'counts'].map((kind) => ({ kind, fixable: 3, needs_person: 1, more: false })), can_apply: true, undo_days: 7 }]
+  if (path === '/data-quality/attribution-gaps') return [{ platform: null, total: 40, sampled: 40, by_platform: { meta: 25, tiktok: 15 }, by_provider: { meta: 25 }, reasons: [], reasons_by_provider: {}, payload_keys: [] }]
+  if (path === '/data-quality/repairs/applied') return [[]]
+  if (path.startsWith('/data-quality/repairs/')) return [{ items: [], next: null, meta: {} }]
+  if (path === '/data-quality') return [{ checks: [{ key: 'missing_phone', count: 12, filter: { missing: 'phone' }, group: 'fields', fix: { kind: 'leads' } }, { key: 'duplicates', count: 5, filter: { duplicate: '1' }, group: 'duplicates', fix: { kind: 'repair', repair: 'merge' } }, { key: 'stale_sync', count: 1, filter: {}, group: 'sync', total: 3, fix: { kind: 'integrations' }, breakdown: [{ key: 'meta', provider: 'meta', minutes: 400 }] }], total_issues: 18, total_leads: 1618, integrations: [{ id: 'i1', provider: 'meta', name: 'Meta', status: 'connected', healthy: false, last_synced_at: iso(-7), last_error: 'خطأ طويل جدًا لاختبار القص في الشاشة الضيقة' }], checked_at: iso(0) }]
   if (path === '/insights') return [{ cards: [], anomalies: [] }]
   if (path === '/insights/recommendations') return [{ items: [], days: 30 }]
   if (path === '/settings') return [{ lost_reasons: [] }]
@@ -70,6 +79,7 @@ for (const [w, h] of sizes) {
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data, ...(meta ? { meta } : {}) }) })
   })
   const page = await ctx.newPage()
+  if (process.env.DEBUG) { page.on('pageerror', (e) => console.log('PAGEERROR', String(e).slice(0, 300))); page.on('console', (m) => m.type() === 'error' && console.log('CONSOLE', m.text().slice(0, 300))); page.on('response', (r) => r.url().includes('/api/v1/') && console.log('API', r.status(), new URL(r.url()).pathname)) }
   const routes = (process.env.ROUTES || '/dashboard,/pipeline').split(',').map((u) => [u.slice(1), u])
   for (const [name, url] of routes) {
     await page.goto(base + url, { waitUntil: 'networkidle' }).catch(() => {})

@@ -13,6 +13,9 @@
 
 ## ما يُبنى وما لا يُبنى
 
-- **مبني الآن (#917):** لكل مصدر دفع على اللوحة: آخر استقبال، آخر خطأ، وعتبته `silent_after_hours` تظهر في كل حالة (ok/never/silent)، والعدد يساوي طول القائمة (`SyncHealthBoardTest::test_each_push_source_shows_its_last_receipt_last_error_and_threshold_and_the_count_is_the_lists_length` و`DataQualityTest`).
+- **مبني الآن (#917):** لكل مصدر دفع على اللوحة: آخر استقبال، آخر خطأ، وعتبته `silent_after_hours` تظهر في كل حالة (ok/never/silent)، والعدد يساوي طول القائمة (العتبة: `SilenceThresholdTest`؛ العدد = القائمة: `DataQualityTest::test_failing_and_silent_counts_equal_the_sync_boards_own_lists`؛ العزل: `SyncHealthBoardTest::test_one_workspace_cannot_see_anothers_sources_or_runs`).
 - **قرار منتج لا بناء:** واتساب لا ينشئ عميلًا من رقم مجهول عمدًا (`InboundWhatsappProcessor` سطر 143، رسالة غريبة ليست ليدًا). تغيير ذلك يعني أن كل رقم يراسل يصير عميلًا محسوبًا، ويحتاج قرار المالك.
-- **قابل للبناء دون اعتماد خارجي، لم يُبنَ بعد:** صمت مصدر السحب (الشيت) بمعيار "لا عملاء منذ N ساعة" بدل تأخر القراءة؛ ورقم مالك لكل نموذج موقع.
+- **مبني بعد ذلك:** صمت الواتساب والبريد الواردين بعتبة قابلة للضبط (#1035، `InboundChannelSilenceTest`، 3 اختبارات بمساحتين)، وصمت مصدر السحب بمعيار "لا عملاء جدد منذ N ساعة" (#1038، اختبار في `SyncHealthBoardTest`).
+- **فجوة باقية، لم تُبنَ:** رقم مالك لكل نموذج موقع (`NonAdSources` على #967 فقط، فيُبنى بعد دمجه).
+- **فجوة باقية:** لا اختبار يثبت أن سجل أخطاء الواتساب الوارد يظهر على اللوحة بسبب مصنّف (يظهر الصمت فقط)؛ والبريد الوارد لا يسجّل رفض توقيع Postmark/Mailgun في `pull_failures`. تُدوَّن كما هي ولم أغيّر سلوكًا.
+- **للتحقق بعد الدمج:** `ImportPreviewTest` و`WebhookSigningTest` على develop وليست على فرع #967 (يُدمج develop فيه قبل أي تشغيل).

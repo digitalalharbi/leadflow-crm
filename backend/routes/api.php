@@ -811,6 +811,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/report-shares/{uuid}/export', [ReportShareController::class, 'export']);
             Route::get('/report-shares/{uuid}/analytics', [ReportShareController::class, 'analytics']);
             Route::post('/report-shares/{uuid}/email', [ReportShareController::class, 'email']);
+            Route::post('/report-shares/{uuid}/whatsapp', [\App\Http\Controllers\Api\V1\ReportShareWhatsappController::class, 'propose']);
             Route::get('/report-shares/{uuid}/schedules', [ReportScheduleController::class, 'index']);
             Route::post('/report-shares/{uuid}/schedules', [ReportScheduleController::class, 'store']);
             Route::patch('/report-schedules/{uuid}', [ReportScheduleController::class, 'update']);

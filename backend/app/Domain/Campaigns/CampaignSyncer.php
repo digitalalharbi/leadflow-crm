@@ -199,13 +199,32 @@ class CampaignSyncer
                         'purchases' => $row['purchases'],
                         'revenue_minor' => $row['revenue_minor'],
                         'currency' => $row['currency'] ?? $account->currency,
-                    ],
+                    ] + $this->optional($row),
                 );
                 $snapshots++;
             }
         });
 
         return ['campaigns' => count($campaigns), 'ads' => count($ads), 'snapshots' => $snapshots];
+    }
+
+    /**
+     * Reach, frequency and video figures only when the platform sent them: a key that is absent stays NULL, never 0.
+     *
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private function optional(array $row): array
+    {
+        $out = [];
+
+        foreach (['reach', 'frequency', 'video_views', 'video_p25', 'video_p50', 'video_p75', 'video_p100', 'video_avg_watch_seconds'] as $key) {
+            if (array_key_exists($key, $row) && $row[$key] !== null) {
+                $out[$key] = $row[$key];
+            }
+        }
+
+        return $out;
     }
 
     private function failed(AdConnection $connection, array $result, Throwable $e): array

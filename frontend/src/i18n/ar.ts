@@ -304,6 +304,7 @@ export default {
     links_zero: 'بلا روابط', links_one: 'رابط واحد', links_two: 'رابطان', links_few: '{{count}} روابط', links_many: '{{count}} رابطًا', links_other: '{{count}} رابط',
   },
   share: {
+    whatsapp: 'واتساب',
     customDates: 'تواريخ محددة', from: 'من', to: 'إلى', platforms: 'المنصات', platformsHint: 'بدون اختيار: كل المصادر. عند الاختيار تُخفى الأقسام التي لا يمكن تصفيتها.',
     projectCreated: 'أُنشئ التقرير',
     projectTitle: 'تقارير هذا المشروع', projectHint: 'تقرير حي برابط ثابت، أو نسخة مجمّدة لا تتغير. اختر نوعًا لإنشائه.',

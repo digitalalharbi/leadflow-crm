@@ -2815,6 +2815,7 @@ export default {
     },
     same: { title: 'Same number', count: '{{count}} records with this number', more: 'and {{count}} more', open: 'Open', reason: { phone: 'Same phone', email: 'Same email', provider_lead_id: 'Same submission' } },
   },
+  mobileAd: { title: 'Lead source', campaign: 'Campaign', ad_set: 'Ad set', ad: 'Ad' },
   leadView: {
     edit: 'Edit',
     accept: 'Accept',

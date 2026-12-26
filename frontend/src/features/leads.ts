@@ -50,7 +50,7 @@ export interface LeadFilters {
   /** Any link claimed them first ('1') or none did ('0'). */
   touched?: '0' | '1'
   touch_channel?: string
-  /** Reached this funnel step or a later one: qualified, interested, booked, visit, reservation, won. */
+  /** Reached this funnel step or a later one: contacted, qualified, interested, opportunity (qualified and not lost), booked, visit, reservation, won. */
   funnel?: string
   /** The leads one automation rule matches right now: the list behind the rule card's count. */
   rule_match?: string
@@ -64,6 +64,9 @@ export interface LeadFilters {
   page?: number
   per_page?: number
 }
+
+/** The funnel steps a lead list can be opened on (`?funnel=`): each is a server condition (LeadFunnel), in the order a lead moves through them. */
+export const FUNNEL_STEPS = ['contacted', 'qualified', 'interested', 'opportunity', 'booked', 'visit', 'reservation', 'won'] as const
 
 export interface CustomFieldDef {
   key: string

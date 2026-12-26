@@ -62,6 +62,8 @@ class ReportShareWhatsappProposalTest extends TestCase
         $this->assertStringContainsString('/r/', $body);
         $this->assertStringNotContainsString('عميل تجريبي', $body, 'no customer data in the message');
 
+        $this->actingAs($this->t['admin'])->getJson("/api/v1/report-shares/{$this->share}/whatsapp")->assertOk()
+            ->assertJsonCount(1, 'data.proposals')->assertJsonPath('data.proposals.0.state', 'sent');
         $this->actingAs($this->t['admin'])->postJson("/api/v1/automation/history/{$id}/approve")->assertStatus(422);
         $this->assertSame(1, $this->sent(), 'a second approval sends nothing');
     }
@@ -72,7 +74,9 @@ class ReportShareWhatsappProposalTest extends TestCase
         $id = $this->actingAs($this->t['admin'])->postJson("/api/v1/report-shares/{$this->share}/whatsapp", ['lead' => $this->lead->uuid])->assertCreated()->json('data.proposal.id');
 
         $this->actingAs($rep)->postJson("/api/v1/automation/history/{$id}/approve")->assertForbidden();
+        $this->actingAs($this->t['admin'])->getJson("/api/v1/report-shares/{$this->share}/whatsapp")->assertJsonPath('data.proposals.0.state', 'awaiting');
         $this->actingAs($this->t['admin'])->postJson("/api/v1/automation/history/{$id}/ignore")->assertOk();
+        $this->actingAs($this->t['admin'])->getJson("/api/v1/report-shares/{$this->share}/whatsapp")->assertJsonPath('data.proposals.0.state', 'rejected');
         $this->assertSame(0, $this->sent());
     }
 
@@ -93,6 +97,7 @@ class ReportShareWhatsappProposalTest extends TestCase
 
         $this->actingAs($b['admin'])->postJson("/api/v1/report-shares/{$this->share}/whatsapp", ['lead' => $this->lead->uuid])->assertNotFound();
         $this->actingAs($b['admin'])->postJson("/api/v1/automation/history/{$id}/approve")->assertNotFound();
+        $this->actingAs($b['admin'])->getJson("/api/v1/report-shares/{$this->share}/whatsapp")->assertNotFound();
         $this->assertSame(0, $this->sent());
     }
 }

@@ -23,6 +23,29 @@ class ReportShareWhatsappController extends Controller
 {
     public function __construct(private AuditLogger $audit, private ActionLog $log) {}
 
+    /** What happened to the proposals for one link: waiting, set aside, sent or failed. */
+    public function index(Request $request, string $uuid)
+    {
+        $share = ReportShare::query()->where('uuid', $uuid)->firstOrFail();
+        $this->authorize('view', $share);
+
+        $rows = AutomationActionLog::query()->where('action_type', 'share_report')->where('action->share_uuid', $share->uuid)
+            ->whereHas('lead', fn ($lead) => $lead->visibleTo($request->user()))->with('lead:id,uuid,full_name')
+            ->latest('id')->limit(20)->get();
+
+        return ApiResponse::success(['proposals' => $rows->map(fn (AutomationActionLog $row) => [
+            'id' => $row->uuid,
+            'lead' => ['id' => $row->lead?->uuid, 'name' => $row->lead?->full_name],
+            'state' => match ($row->result) {
+                AutomationActionLog::NEEDS_HUMAN => 'awaiting',
+                AutomationActionLog::SKIPPED => 'rejected',
+                AutomationActionLog::FAILED => 'failed',
+                default => 'sent',
+            },
+            'at' => ($row->decided_at ?? $row->happened_at)?->toIso8601String(),
+        ])->values()->all()]);
+    }
+
     public function propose(Request $request, string $uuid)
     {
         $share = ReportShare::query()->where('uuid', $uuid)->firstOrFail();

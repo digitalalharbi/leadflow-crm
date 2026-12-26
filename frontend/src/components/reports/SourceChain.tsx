@@ -14,6 +14,19 @@ export function sourceLeadsHref(values: string[] | undefined, source: string): s
   return `/leads?${list.map((v) => `platform=${encodeURIComponent(v)}`).join('&')}`
 }
 
+const day = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+/**
+ * The leads behind a campaign's or an ad's number: the same column the number is counted from (the lead's link to the
+ * synced row), over the same last-N-days window (N calendar days including today), so the list holds exactly that number.
+ */
+export function chainLeadsHref(kind: 'campaign' | 'ad', id: string, days: number): string {
+  const to = new Date()
+  const from = new Date(to.getFullYear(), to.getMonth(), to.getDate() - (days - 1))
+
+  return `/leads?${kind}_ref=${encodeURIComponent(id)}&date_from=${day(from)}&date_to=${day(to)}`
+}
+
 /**
  * The next step down from one source: its campaigns, and under each campaign its ads, one chain in one list. What the
  * campaign and the ad brought is ours (leads, qualified, won); nothing here is a platform's own claim. A step with no
@@ -44,6 +57,7 @@ export function SourceChain({ family, days }: { family: string; days: number }) 
               figure={fmt(c.leads)}
               tone={c.leads >= 10 && c.qualified / c.leads < 0.25 ? 'warn' : 'neutral'}
               mark={t('marketingSales.campaignTitle')}
+              action={<OpenLeadsLink href={chainLeadsHref('campaign', c.id, days)} label={t('marketingSales.openLeads')} />}
             />
             {adsOf(c.id).map((a) => (
               <CompactRow
@@ -53,6 +67,7 @@ export function SourceChain({ family, days }: { family: string; days: number }) 
                 title={a.name}
                 subtitle={`${t('manager.reFunnel.qualified')} ${fmt(a.qualified)} / ${fmt(a.leads)} · ${t('campaigns.won')} ${fmt(a.won)}`}
                 figure={fmt(a.leads)}
+                action={<OpenLeadsLink href={chainLeadsHref('ad', a.id, days)} label={t('marketingSales.openLeads')} />}
               />
             ))}
           </ul>

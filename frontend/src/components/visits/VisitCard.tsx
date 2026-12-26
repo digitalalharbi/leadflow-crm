@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { apiDownload } from '@/lib/api'
 import { Badge, Button, Input, Modal } from '@/components/ui'
 import { CompactRow } from '@/components/ui/CompactRow'
+import { OutcomeDetails } from '@/components/work/OutcomeDetails'
 import { RowShell } from '@/components/visits/RowShell'
 import type { Tone } from '@/components/visual/tones'
 import { moveVisit, recordVisitOutcome, visitConflictsOf, VISIT_OUTCOMES, type Visit, type VisitConflict, type VisitOutcome, type VisitStatus } from '@/features/visits'
@@ -32,6 +33,9 @@ export function VisitCard({ visit }: { visit: Visit }) {
   const [timing, setTiming] = useState<'confirmed' | 'rescheduled' | null>(null)
   const [at, setAt] = useState('')
   const [resulting, setResulting] = useState(false)
+  // A loss says why: pressing it opens the reasons instead of saving at once.
+  const [reason, setReason] = useState('')
+  const [losing, setLosing] = useState(false)
   const [conflicts, setConflicts] = useState<VisitConflict[] | null>(null)
 
   const refresh = () => {
@@ -51,8 +55,8 @@ export function VisitCard({ visit }: { visit: Visit }) {
   })
 
   const result = useMutation({
-    mutationFn: (outcome: VisitOutcome) => recordVisitOutcome(visit.id, { outcome }),
-    onSuccess: () => { toast(t('visits.resultSaved'), 'success'); setResulting(false); refresh() },
+    mutationFn: (outcome: VisitOutcome) => recordVisitOutcome(visit.id, outcome === 'lost' ? { outcome, lost_reason_id: reason } : { outcome }),
+    onSuccess: () => { toast(t('visits.resultSaved'), 'success'); setResulting(false); setLosing(false); setReason(''); refresh() },
     onError: (caught) => toast(translateError(caught), 'error'),
   })
 
@@ -135,14 +139,20 @@ export function VisitCard({ visit }: { visit: Visit }) {
       </Modal>
 
       {/* What came of it: four big presses, never a form. */}
-      <Modal open={resulting} onClose={() => setResulting(false)} title={t('visits.resultTitle')} size="sm">
+      <Modal open={resulting} onClose={() => { setResulting(false); setLosing(false); setReason('') }} title={t('visits.resultTitle')} size="sm">
         <div className="grid grid-cols-2 gap-2" data-testid="visit-outcomes">
           {VISIT_OUTCOMES.map((outcome) => (
-            <Button key={outcome} variant={outcome === 'reservation' ? 'primary' : outcome === 'lost' ? 'danger' : 'outline'} loading={result.isPending} data-testid={`visit-outcome-${outcome}`} onClick={() => result.mutate(outcome)}>
+            <Button key={outcome} variant={outcome === 'reservation' ? 'primary' : outcome === 'lost' ? 'danger' : 'outline'} loading={result.isPending} data-testid={`visit-outcome-${outcome}`} onClick={() => (outcome === 'lost' ? setLosing(true) : result.mutate(outcome))}>
               {t(`visits.outcome.${outcome}`)}
             </Button>
           ))}
         </div>
+        {losing && (
+          <div className="mt-3 space-y-2" data-testid="visit-lost-reason">
+            <OutcomeDetails choice="lost" value={{ lost_reason_id: reason }} onChange={(next) => setReason(next.lost_reason_id ?? '')} />
+            <Button variant="danger" className="w-full" disabled={!reason} loading={result.isPending} data-testid="visit-lost-save" onClick={() => result.mutate('lost')}>{t('visits.outcome.lost')}</Button>
+          </div>
+        )}
       </Modal>
     </RowShell>
   )

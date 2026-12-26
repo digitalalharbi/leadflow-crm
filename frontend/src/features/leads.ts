@@ -37,6 +37,10 @@ export interface LeadFilters {
   /** The leads one tracking link claimed first (its public id), the list behind a link's number. */
   tracking_link?: string[]
   /** The leads linked to one synced campaign or ad (their uuids): the list behind a campaign's or an ad's number on the marketing screens. */
+  /** The platform's own ids, as a lead carries them: the list behind one step of its ad chain. */
+  campaign_id?: string
+  adset_id?: string
+  ad_id?: string
   campaign_ref?: string[]
   ad_ref?: string[]
   /** Any link claimed them first ('1') or none did ('0'). */

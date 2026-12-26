@@ -2,7 +2,7 @@ import { apiGet, apiPatch, apiPost } from '@/lib/api'
 import type { IntegrationState } from '@/features/integrationState'
 
 export type HubTone = 'ok' | 'warn' | 'error' | 'idle' | 'paused'
-export type HubAction = 'connect' | 'reconnect' | 'retry' | 'resume' | 'test' | 'none'
+export type HubAction = 'connect' | 'reconnect' | 'retry' | 'resume' | 'test' | 'review' | 'none'
 export type HubStatus = 'awaiting_credentials' | 'idle' | 'connected' | 'expiring' | 'backing_off' | 'failing' | 'reconnect' | 'paused'
 export type FailureGroup = 'auth' | 'limit' | 'network' | 'data' | 'other'
 

@@ -2599,6 +2599,7 @@ export default {
   },
   pipeline: {
     view: { board: 'Board', analysis: 'Analysis' },
+    deck: { stages: 'Stages', targets: 'Targets', decisions: 'Decisions' },
     noFollowUp: 'No follow-up',
     title: 'Pipeline', subtitle: 'Drag a lead to move it between stages',
     moveError: 'Could not move that lead. It has been put back.',

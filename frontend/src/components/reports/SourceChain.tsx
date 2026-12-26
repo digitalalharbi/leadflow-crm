@@ -9,11 +9,11 @@ import { useQuery } from '@tanstack/react-query'
 import { attributionQuery } from '@/features/integrationCommand'
 
 /** The address of the leads a source counted: every spelling stored for it, so the list holds exactly that number. */
-export function sourceLeadsHref(values: string[] | undefined, source: string, days?: number): string | null {
+export function sourceLeadsHref(values: string[] | undefined, source: string, days?: number, projectId?: string): string | null {
   const list = values && values.length > 0 ? values : source === 'unknown' ? [] : [source]
   if (list.length === 0) return null
 
-  return `/leads?${list.map((v) => `platform=${encodeURIComponent(v)}`).join('&')}${days ? windowOf(days) : ''}`
+  return `/leads?${list.map((v) => `platform=${encodeURIComponent(v)}`).join('&')}${days ? windowOf(days) : ''}${projectId ? `&project_id=${encodeURIComponent(projectId)}` : ''}`
 }
 
 const day = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -39,13 +39,13 @@ function windowOf(days: number): string {
  * campaign and the ad brought is ours (leads, qualified, won); nothing here is a platform's own claim. A step with no
  * data is absent, never a row of zeros.
  */
-export function SourceChain({ family, days }: { family: string; days: number }) {
+export function SourceChain({ family, days, projectId }: { family: string; days: number; projectId?: string }) {
   const { t, i18n } = useTranslation()
   const fmt = (n: number) => formatNumber(n, i18n.language)
   const campaigns = useCampaigns(days, family)
   const ads = useCreatives(days, family)
 
-  const evidence = useSourceEvidence(family, days)
+  const evidence = useSourceEvidence(family, days, projectId)
 
   if (campaigns.isLoading) return <p className="px-3 py-2 text-[0.8125rem] text-[var(--color-ink-muted)]" data-testid="source-chain-loading">{t('common.loading')}</p>
 
@@ -96,10 +96,10 @@ const EVIDENCE_WINDOWS = [7, 14, 30, 90]
  * the platform sent, inferred from a link or a tag, and without any evidence. Taken from the attribution ledger over the
  * same period; absent when the ledger has nothing for the source or the period is not one it keeps.
  */
-function useSourceEvidence(family: string, days: number) {
+function useSourceEvidence(family: string, days: number, projectId?: string) {
   const { t, i18n } = useTranslation()
   const supported = EVIDENCE_WINDOWS.includes(days)
-  const q = useQuery({ ...attributionQuery(days, null), enabled: supported })
+  const q = useQuery({ ...attributionQuery(days, projectId ?? null), enabled: supported })
   const row = q.data?.channels.find((c) => c.channel === family)
 
   if (!supported || !row || row.eligible <= 0) return null

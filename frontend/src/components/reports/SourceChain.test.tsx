@@ -70,6 +70,16 @@ describe('source to campaign to ad chain', () => {
     expect(screen.queryByTestId('source-evidence')).toBeNull()
   })
 
+  it('carries the project the board was cut to, in the link and in the evidence it reads', () => {
+    expect(sourceLeadsHref(['snap'], 'snap', 30, 'p-1')).toMatch(/&project_id=p-1$/)
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    client.setQueryData(attributionQuery(30, 'p-1').queryKey, { days: 30, window_days: 7, total: {}, channels: [{ channel: 'snapchat', eligible: 4, verified: 1, inferred: 1, unattributed: 2, percent: 50 }], campaigns: [], reasons: [], not_evaluated: 0 })
+    render(<QueryClientProvider client={client}><MemoryRouter><SourceQualityList rows={rows} drill={{ days: 30, projectId: 'p-1' }} /></MemoryRouter></QueryClientProvider>)
+    expect(screen.getByTestId('source-open-leads').getAttribute('href')).toContain('project_id=p-1')
+    fireEvent.click(within(screen.getByTestId('source-quality-row')).getAllByRole('button')[0])
+    expect(screen.getByTestId('source-evidence').textContent).toContain('/ 4')
+  })
+
   it('is plain without drill: no open target and no chain', () => {
     app(<SourceQualityList rows={rows} />)
     expect(screen.queryByTestId('source-open-leads')).toBeNull()

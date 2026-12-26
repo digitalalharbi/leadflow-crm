@@ -280,11 +280,11 @@ export interface SharedReportData {
   campaigns?: { previous?: Record<string, number | null>; name: string; platform: string; leads: number; qualified: number; interested: number; visits: number; reservations: number; won: number; spend?: number | null; cpl?: number | null; cac?: number | null; roas?: number | null; revenue?: number }[]
   team?: { previous?: Record<string, number | null>; name: string; leads: number; contacted: number; interested: number; visits: number; reservations: number; won: number; response_minutes: number | null }[]
   decision_metrics?: import('./decision').DecisionCohort
-  content?: { name: string; platform: string | null; leads: number; qualified: number; won: number; ctr: number | null; fatigue: number | null; spend?: number | null; cpql?: number | null }[]
+  content?: { previous?: Record<string, number | null>; name: string; platform: string | null; leads: number; qualified: number; won: number; ctr: number | null; fatigue: number | null; spend?: number | null; cpql?: number | null }[]
   ads?: { name: string; platform: string; leads: number; qualified: number; won: number; spend?: number | null; cpl?: number | null }[]
   forms?: { name: string; leads: number; qualified: number; won: number }[]
   ad_comparison?: Record<string, string | number | null>[]
-  site?: { name: string; channel: string; clicks: number; visitors: number; leads: number; qualified: number; won: number }[]
+  site?: { previous?: Record<string, number | null>; name: string; channel: string; clicks: number; visitors: number; leads: number; qualified: number; won: number }[]
   sales_intel?: { figures: IntelFigures; previous: IntelFigures | null }
   sales_breakdown?: Record<IntelDimension, IntelRow[]>
   loss_reasons?: { total: number; rows: { key: string; label: string | null; count?: number; share?: number | null }[] }
@@ -307,6 +307,8 @@ export interface SharedReportData {
 
 /** The real-estate sales report. A block the viewer may not see is absent or null, never zero. */
 export interface RealEstateReportData {
+  /** The funnel a period earlier: present only when the report compares, null when that period had no leads. */
+  previous?: { funnel: Record<string, number>; rates: Record<string, number | null> } | null
   funnel: Record<string, number>
   rates: Record<string, number | null>
   costs: Record<string, { value: number | null; reason: 'no_spend' | 'no_events' | null }> | null

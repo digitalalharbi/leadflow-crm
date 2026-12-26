@@ -65,4 +65,33 @@ class QualificationRulesReadableByRepTest extends TestCase
         $this->actingAs($this->makeUser($b['tenant'], Role::Sales))->getJson('/api/v1/qualification/rules')->assertOk()->assertJsonPath('data.min_matches', 5);
         $this->actingAs($this->makeUser($b['tenant'], Role::ClientViewer))->getJson('/api/v1/qualification/rules')->assertForbidden();
     }
+
+    public function test_a_custom_inside_role_reads_and_a_custom_outside_role_is_refused(): void
+    {
+        $a = $this->provisionTenant('Rules G');
+        $b = $this->provisionTenant('Rules H');
+        $this->actingAs($a['admin'])->patchJson('/api/v1/settings/qualification-rules', ['is_enabled' => true, 'min_matches' => 3])->assertOk();
+
+        $build = fn (array $over) => $this->actingAs($a['admin'])->postJson('/api/v1/access/roles', $over + [
+            'name' => 'Role '.str()->random(4), 'base_role' => 'sales_manager',
+            'grants' => ['dashboard' => ['view'], 'leads' => ['view']],
+        ])->assertCreated()->json('data.role.id');
+        $hold = function (string $roleId) use ($a) {
+            $user = $this->makeUser($a['tenant'], Role::Sales);
+            $this->actingAs($a['admin'])->patchJson("/api/v1/users/{$user->uuid}", ['access_role_id' => $roleId])->assertOk();
+
+            return $user->fresh();
+        };
+
+        $inside = $hold($build(['external' => false]));
+        $outside = $hold($build(['external' => true]));
+
+        $this->actingAs($inside)->getJson('/api/v1/qualification/rules')->assertOk()->assertJsonPath('data.min_matches', 3);
+        $this->actingAs($outside)->getJson('/api/v1/qualification/rules')->assertForbidden();
+
+        // Another workspace's inside role reads its own rules, never this workspace's.
+        $this->actingAs($b['admin'])->patchJson('/api/v1/settings/qualification-rules', ['is_enabled' => true, 'min_matches' => 1])->assertOk();
+        $foreign = $this->makeUser($b['tenant'], Role::Sales);
+        $this->actingAs($foreign)->getJson('/api/v1/qualification/rules')->assertOk()->assertJsonPath('data.min_matches', 1);
+    }
 }

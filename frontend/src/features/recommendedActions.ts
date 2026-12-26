@@ -26,10 +26,6 @@ export function fetchRecommendedActions() {
   return apiGet<{ actions: RecommendedAction[] }>('/recommended-actions')
 }
 
-export function proposeRecommendedAction(payload: { signal_kind: RecommendedAction['signal_kind']; signal_ref: string; reason: string; action: string; metric: string; owner_role?: string }) {
-  return apiPost<{ action: RecommendedAction }>('/recommended-actions', payload)
-}
-
 export function stepRecommendedAction(id: string, step: ActionStep) {
   return apiPost<{ action: RecommendedAction }>(`/recommended-actions/${id}/${step}`)
 }
@@ -43,6 +39,8 @@ export interface ProposedAction {
   reason: string
   action: string
   owner_role?: string | null
+  /** The lead rule the action is measured on (a LeadCounters key), when it has one. */
+  metric?: string | null
 }
 
 /** A channel's recommended step becomes a decision on record; the server says who may approve it. */

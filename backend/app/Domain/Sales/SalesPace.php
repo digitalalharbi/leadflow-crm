@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
  * Every figure is the length of the list its `href` opens: it is counted by the leads list's own query (`LeadQueryBuilder`,
  * visibility included) from the same parameters the link carries, so a number and its list cannot differ. Received, tried and
  * reached are counted over the leads that ARRIVED in the window (LeadCounters' contact rules); won is counted by the day it was
- * won, which is the clock the goals use. The expectation is the month's won goal spread evenly over the month's days; a person with
+ * won, which is the clock the goals use. Both read the day in the workspace's timezone, in the list's own filter, so the link opens it. The expectation is the month's won goal spread evenly over the month's days; a person with
  * no goal has none, and no goal is never shown as a miss.
  */
 final class SalesPace
@@ -65,7 +65,7 @@ final class SalesPace
 
             return ['count' => $count, 'href' => $uuids === [] ? null : '/leads?'.http_build_query($params, '', '&', PHP_QUERY_RFC3986)];
         };
-        $window = ['date_from' => $from->toDateString(), 'date_to' => $to->toDateString()];
+        $window = ['day_from' => $from->toDateString(), 'day_to' => $to->toDateString()];
         $won = $cell(['status' => ['won'], 'won_from' => $from->toDateString(), 'won_to' => $to->toDateString()]);
         $expected = $goal === null ? null : round($goal->target / $month->daysInMonth * $days, 1);
 

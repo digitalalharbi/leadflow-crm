@@ -24,6 +24,7 @@ use App\Models\TrackingLink;
 use App\Models\User;
 use App\Support\Uuid;
 use App\Support\WorkspaceDay;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -50,6 +51,7 @@ class LeadQueryBuilder
 
         $this->applySearch($query, $request->string('search')->toString());
         $this->applyFilters($query, $request);
+        $this->applyLocalDays($query, $request, $user);
         $this->applySort($query, $request);
 
         return $query;
@@ -228,6 +230,28 @@ class LeadQueryBuilder
         is_string($to) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $to) && $sub->whereRaw("$date <= ?", [$to]);
     }
 
+    /**
+     * Days as the workspace lives them: `day_from` / `day_to` bound when a lead arrived, `won_from` / `won_to` when it was won
+     * (the goals' own clock), each date read in the workspace's timezone (midnight to midnight there), unlike `date_from` / `date_to`,
+     * which read the stored UTC date. A malformed date is ignored.
+     *
+     * @param  Builder<Lead>  $query
+     */
+    private function applyLocalDays(Builder $query, Request $request, User $user): void
+    {
+        $tz = LeadCounters::timezoneFor($user);
+
+        foreach (['day' => 'leads.created_at', 'won' => 'leads.won_at'] as $prefix => $column) {
+            foreach (['from' => ['>=', 'startOfDay'], 'to' => ['<=', 'endOfDay']] as $edge => [$op, $bound]) {
+                $value = $request->input("{$prefix}_{$edge}");
+
+                if (is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+                    $query->where($column, $op, CarbonImmutable::createFromFormat('Y-m-d', $value, $tz)->{$bound}()->utc()->format('Y-m-d H:i:s'));
+                }
+            }
+        }
+    }
+
     private function applyRuleMatch(Builder $query, string $uuid): void
     {
         $rule = Uuid::isValid($uuid) ? AutomationRule::query()->where('uuid', $uuid)->first() : null;
@@ -304,9 +328,6 @@ class LeadQueryBuilder
             // Leads handed to their current owner since a date, live ones only: the list behind the fairness view's «وصله».
             ->when($request->filled('assigned_from'), fn ($q) => LeadCounters::receivedSince($q, $request->date('assigned_from')->toDateString()))
             ->when($request->filled('date_from'), fn ($q) => $q->whereDate('leads.created_at', '>=', $request->date('date_from')))
-            // When a lead was won (the sales goals' own clock), not when it arrived: the list behind a won figure over a period.
-            ->when($request->filled('won_from'), fn ($q) => $q->whereDate('leads.won_at', '>=', $request->date('won_from')))
-            ->when($request->filled('won_to'), fn ($q) => $q->whereDate('leads.won_at', '<=', $request->date('won_to')))
             ->when($request->filled('date_to'), fn ($q) => $q->whereDate('leads.created_at', '<=', $request->date('date_to')))
             ->when($request->boolean('priority'), fn ($q) => LeadCounters::apply($q, 'priority'))
             ->when($request->boolean('wrong_fit'), fn ($q) => LeadCounters::apply($q, 'wrong_fit'))

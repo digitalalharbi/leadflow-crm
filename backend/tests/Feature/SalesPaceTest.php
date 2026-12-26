@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Leads\LeadCounters;
 use App\Models\Lead;
 use App\Models\User;
 use Carbon\Carbon;
@@ -43,6 +44,9 @@ class SalesPaceTest extends TestCase
         $this->lead($a, $r1->id, ['created_at' => $today, 'first_attempt_at' => $today, 'first_reached_at' => $today]);
         $this->lead($a, $r1->id, ['created_at' => $today, 'first_attempt_at' => $today]);
         $this->lead($a, $r1->id, ['created_at' => $today->copy()->subDays(40), 'status' => 'won', 'won_at' => $today, 'first_contact_at' => $today->copy()->subDays(39)]);
+        // Half past midnight on the workspace's day is still the previous day in UTC: it belongs to today, and its list must say so.
+        $tz = LeadCounters::timezoneFor($a['admin']);
+        $this->lead($a, $r1->id, ['created_at' => Carbon::parse($today->toDateString().' 00:30:00', $tz)->utc()]);
         $this->lead($a, $r2->id, ['created_at' => $today]);
         $this->lead($b, $rb->id, ['created_at' => $today, 'first_attempt_at' => $today, 'status' => 'won', 'won_at' => $today, 'first_contact_at' => $today]);
 
@@ -62,12 +66,12 @@ class SalesPaceTest extends TestCase
             }
 
             $r1row = collect($data['rows'])->firstWhere('id', $r1->uuid);
-            $this->assertSame(2, $r1row['received']['count']);
+            $this->assertSame(3, $r1row['received']['count'], 'the 00:30 lead of the workspace day is in');
             $this->assertSame(1, $r1row['reached']['count']);
             $this->assertSame(1, $r1row['won']['count'], 'won by the day it was won, not the day it arrived');
             $this->assertNotNull($r1row['expected_won']);
             $this->assertNull(collect($data['rows'])->firstWhere('id', $r2->uuid)['pace'], 'no goal is never a miss');
-            $this->assertSame(3, collect($data['rows'])->firstWhere('id', $team['id'])['received']['count']);
+            $this->assertSame(4, collect($data['rows'])->firstWhere('id', $team['id'])['received']['count']);
             $this->assertNull(collect($data['rows'])->firstWhere('id', $rb->uuid), "workspace B's rep is not here");
         }
 

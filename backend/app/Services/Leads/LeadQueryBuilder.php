@@ -3,6 +3,7 @@
 namespace App\Services\Leads;
 
 use App\Domain\Access\Permissions;
+use App\Domain\Analytics\LeadBreakdown;
 use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Automation\RuleMatcher;
 use App\Domain\Campaigns\AdHierarchy;
@@ -273,6 +274,12 @@ class LeadQueryBuilder
             // Not the same as campaign_ref/ad_ref above, which follow the link to a Mohtam campaign row; a lead can carry one and not the other.
             ->when($request->filled('campaign_id'), fn ($q) => $q->where('leads.campaign_id', (string) $request->input('campaign_id')))
             ->when($request->filled('ad_id'), fn ($q) => $q->where('leads.ad_id', (string) $request->input('ad_id')))
+            // What a rep actually did first (from the activity log): the same expression the breakdown counts.
+            ->when($request->filled('contact_method'), function ($q) use ($request) {
+                $methods = array_values(array_intersect(array_map('strval', (array) $request->input('contact_method')), LeadBreakdown::CONTACT_METHODS));
+
+                return $q->whereRaw(LeadBreakdown::contactMethodSql().' in ('.implode(',', array_fill(0, max(1, count($methods)), '?')).')', $methods ?: ['-']);
+            })
             ->when($request->filled('project_id'), fn ($q) => $q->whereHas('project', fn ($p) => $p->whereIn('uuid', Uuid::onlyValid($request->input('project_id')))))
             ->when($request->filled('assigned_to'), function ($q) use ($request) {
                 $values = (array) $request->input('assigned_to');

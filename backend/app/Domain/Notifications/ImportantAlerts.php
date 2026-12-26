@@ -141,6 +141,9 @@ class ImportantAlerts
 
             $view = $channel === 'email' ? 'email' : 'whatsapp';
 
+            // Open until somebody answers (the sweep tells the managers once if nobody did; an answer closes it).
+            AlertLedger::raise("reply:{$lead->id}", 525600, 525600);
+
             self::send(self::recipients($lead), new ImportantNotification(
                 'customer_reply',
                 $channel === 'email' ? 'ردّ عميل بالبريد' : 'ردّ عميل على واتساب',
@@ -180,6 +183,9 @@ class ImportantAlerts
             if (! AlertGate::once("message_approval:{$lead->id}:{$channel}:".intdiv(now()->getTimestamp(), 3600))) {
                 return;
             }
+
+            // Open until it is decided (the sweep says it once more to the managers; a decision closes it).
+            AlertLedger::raise("approval:{$lead->id}:{$channel}", 525600, 525600);
 
             self::send(self::managers($lead->tenant_id, $lead), new ImportantNotification(
                 'message_approval_needed',

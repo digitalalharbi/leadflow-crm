@@ -3035,6 +3035,7 @@ export default {
       quality_drop: 'Quality dropped',
       spend_spike: 'Spend spike',
       over_ceiling: 'Over the budget ceiling',
+      budget_reached: 'Reached its budget limit',
       fatigue: 'Ad fatigue',
       weak_creative: 'Weak creative',
       winner_creative: 'Best creative',

@@ -36,6 +36,7 @@ class Orchestrator
         'many_invalid' => 'عملاء غير صالحين كثيرون — راجِع الحملة',
         'spend_spike' => 'قفزة في الصرف',
         'over_ceiling' => 'ميزانية فوق السقف',
+        'budget_reached' => 'وصلت الحملة حد ميزانيتها',
         'fatigue' => 'إرهاق الإعلان',
         'weak_creative' => 'إعلان ضعيف',
         'winner_creative' => 'الإعلان الأفضل',

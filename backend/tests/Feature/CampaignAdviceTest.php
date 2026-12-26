@@ -218,4 +218,30 @@ class CampaignAdviceTest extends TestCase
         // The other workspace's campaign id, asked for by the first workspace, matches nothing.
         $this->assertSame(0, $this->actingAs($t['admin'])->getJson('/api/v1/leads?campaign_ref='.$theirs->uuid)->assertOk()->json('meta.total'));
     }
+
+    public function test_a_lead_carrying_only_one_of_the_two_campaign_columns_never_makes_a_row_differ_from_its_list(): void
+    {
+        $t = $this->provisionTenant('Advice Columns Co');
+        $c = $this->asTenant($t['tenant'], fn () => Campaign::create(['platform' => 'snapchat', 'external_id' => 'col1', 'name' => 'أعمدة', 'origin' => Campaign::ORIGIN_SYNC, 'status' => 'active']));
+        $this->leads($t, $c, 11, 'new', 1);
+        $this->leads($t, $c, 1, 'qualified', 1);
+        $g = $this->asTenant($t['tenant'], fn () => Campaign::create(['platform' => 'tiktok', 'external_id' => 'col2', 'name' => 'جيدة', 'origin' => Campaign::ORIGIN_SYNC, 'status' => 'active']));
+        $this->leads($t, $g, 10, 'qualified', 1);
+        // Three leads that carry only the platform's own id (no reference row) and three only the reference (no platform id).
+        $this->asTenant($t['tenant'], function () use ($c) {
+            foreach (['campaign_id' => $c->external_id, 'campaign_ref_id' => $c->id] as $col => $val) {
+                foreach (range(1, 3) as $i) {
+                    $lead = Lead::create(['full_name' => 'عميل', 'phone_normalized' => '+9665517'.self::uniqueDigits(5), 'status' => 'new', 'platform' => 'snapchat']);
+                    DB::table('leads')->where('id', $lead->id)->update([$col => $val, 'created_at' => now()->subDay()]);
+                }
+            }
+        });
+
+        $row = collect($this->actingAs($t['admin'])->getJson('/api/v1/campaigns/advice?days=30')->assertOk()->json('data.advice'))->firstWhere('level', 'campaign');
+        $this->assertNotNull($row);
+        // The row counts on the reference column, so its list opens on the same column: the number and the list cannot differ.
+        $list = $this->actingAs($t['admin'])->getJson('/api/v1'.$row['href'].'&per_page=100')->assertOk()->json('meta.total');
+        $this->assertSame($row['what']['leads'], $list);
+        $this->assertSame(15, $list);
+    }
 }

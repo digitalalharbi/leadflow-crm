@@ -88,7 +88,15 @@ for (const [w, h] of sizes) {
       const blocks = board ? [...board.children].map((el) => `${el.getAttribute('data-testid') || el.tagName.toLowerCase()}:${Math.round(el.getBoundingClientRect().height)}`) : []
       return { h: de.scrollHeight, x: de.scrollWidth - vw, nested, outside, blocks, marketing: Boolean(document.querySelector('[data-testid="marketing-decisions"]')), flowDrawn: board ? Boolean([...document.querySelectorAll('[data-testid="lead-flow"] svg[role="img"]')].some((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 })) : true }
     })
-    await page.screenshot({ path: outDir ? `${outDir}/${prefix}-${name}-${w}x${h}.png` : undefined, fullPage: w <= 768 })
+    // The deck switches panels on a phone: the flow chart must draw when its chip is pressed.
+    if (!m.flowDrawn && (await page.getByTestId('analysis-deck-flow').count()) > 0) {
+      await page.screenshot({ path: outDir ? `${outDir}/${prefix}-${name}-${w}x${h}.png` : undefined, fullPage: w <= 768 })
+      await page.getByTestId('analysis-deck-flow').click()
+      await page.waitForTimeout(400)
+      m.flowDrawn = await page.evaluate(() => [...document.querySelectorAll('[data-testid="lead-flow"] svg[role="img"]')].some((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 }))
+      if (outDir) await page.screenshot({ path: `${outDir}/${prefix}-${name}-${w}x${h}-flow.png`, fullPage: w <= 768 })
+    }
+    else await page.screenshot({ path: outDir ? `${outDir}/${prefix}-${name}-${w}x${h}.png` : undefined, fullPage: w <= 768 })
     const broken = await page.getByText('تعذّر تحميل البيانات').count()
     const bad = m.x > 0 || m.nested.length > 0 || m.outside.length > 0 || broken > 0 || !m.flowDrawn
     if (bad) failures++

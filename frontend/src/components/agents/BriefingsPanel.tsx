@@ -4,9 +4,12 @@ import { useTranslation } from 'react-i18next'
 import { Info, Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { DecisionCard } from '@/components/ui'
+import { KpiHint } from '@/components/insights/KpiHint'
+import { useKpis } from '@/features/kpis'
 import { fileProposal, useConversion, useLostRisk, useTodayPriorities, type BriefingAi, type RiskFinding, type RiskScope } from '@/features/briefings'
 import { can, useAuth } from '@/stores/auth'
 import { useApiError } from '@/hooks/useApiError'
+import { useIsPhone } from '@/hooks/useIsPhone'
 import { useUi } from '@/stores/ui'
 
 /**
@@ -48,13 +51,16 @@ export function BriefingsPanel() {
   const conversion = useConversion()
   const [filed, setFiled] = useState<string[]>([])
   const [picked, setPicked] = useState<Record<string, string>>({})
+  const phone = useIsPhone()
+  const [all, setAll] = useState(false)
   // Same rule as the server: filing needs every lead in view, not an external seat, and the analytics screen.
   const team = can.seeAllLeads(user) && !can.external(user) && can.has(user, 'analytics.view')
+  const kpis = useKpis()
 
   const file = useMutation({
     mutationFn: ({ finding, scope }: { finding: RiskFinding; scope?: RiskScope }) => fileProposal(finding, scope),
     onSuccess: (_r, { finding, scope }) => {
-      setFiled((all) => [...all, key(finding.metric, scope)])
+      setFiled((prev) => [...prev, key(finding.metric, scope)])
       toast(t('briefings.filed'), 'success')
     },
     onError: (caught) => toast(translateError(caught), 'error'),
@@ -80,12 +86,14 @@ export function BriefingsPanel() {
               testId={`risk-${f.metric}`}
               title={t(`briefings.metric.${f.metric}`)}
               severity={i === 0 ? 'high' : 'medium'}
-              what={f.why}
-              why={<span className="block truncate" title={f.evidence.map((e) => e.name).join('، ')}>{f.evidence.map((e) => `${e.name} (${t('briefings.idle', { count: e.days_idle })})`).join('، ')}</span>}
+              // The finding's figure is a lead rule: its definition and its list come from the one KPI registry.
+              what={phone ? <span className="tabular-nums">{f.count}</span> : <span className="flex min-w-0 items-start gap-1.5"><span className="min-w-0 flex-1">{f.why}</span><KpiHint rule={f.metric} /></span>}
+              dense={phone}
+              why={phone ? <span className="flex min-w-0 items-start gap-1.5"><span className="min-w-0 flex-1">{f.why}</span><KpiHint rule={f.metric} /></span> : <span className="block truncate" title={f.evidence.map((e) => e.name).join('، ')}>{f.evidence.map((e) => `${e.name} (${t('briefings.idle', { count: e.days_idle })})`).join('، ')}</span>}
               owner={t(`briefings.role.${f.proposal.owner_role}`)}
               action={team
                 ? { label: done ? t('briefings.alreadyFiled') : t('briefings.file'), onRun: () => file.mutate({ finding: f, scope }), disabled: done || file.isPending }
-                : { label: t('briefings.open', { count: f.count }), href: scope ? scope.list : `/leads?view=${f.metric}` }}
+                : { label: t('briefings.open', { count: f.count }), href: scope ? scope.list : (kpis[f.metric]?.href ?? `/leads?view=${f.metric}`) }}
             />
             {f.scopes && f.scopes.length > 0 && (
               <div className="flex min-w-0 flex-wrap items-center gap-1.5" data-testid={`risk-${f.metric}-scopes`}>
@@ -100,7 +108,7 @@ export function BriefingsPanel() {
                       aria-pressed={on || (!c && picked[f.metric] === undefined)}
                       title={label}
                       data-testid={c ? `risk-${f.metric}-scope-${c.kind}` : `risk-${f.metric}-scope-all`}
-                      onClick={() => setPicked((all) => { const next = { ...all }; if (c) next[f.metric] = scopeKey(c); else delete next[f.metric]; return next })}
+                      onClick={() => setPicked((prev) => { const next = { ...prev }; if (c) next[f.metric] = scopeKey(c); else delete next[f.metric]; return next })}
                       className={`pressable inline-flex min-h-7 max-w-[11rem] items-center gap-1 rounded-full px-2.5 text-[0.8125rem] font-semibold ${on || (!c && picked[f.metric] === undefined) ? 'bg-[var(--brand)] text-white' : 'bg-[var(--brand-soft)] text-[var(--brand)]'}`}
                     >
                       <span className="truncate">{c ? label : t('briefings.scopeAll')}</span>
@@ -121,19 +129,25 @@ export function BriefingsPanel() {
         <AiNote ai={today.data?.ai} testId="today-ai" />
         {today.data && today.data.items.length === 0 && <p className="text-[0.9375rem] text-[var(--color-ink-muted)]" data-testid="briefing-today-clear">{t('briefings.todayClear')}</p>}
         <div className="grid gap-2 lg:grid-cols-2">
-          {today.data?.items.map((item) => (
+          {today.data?.items.slice(0, phone && !all ? 3 : undefined).map((item) => (
             <DecisionCard
               key={item.id}
               compact
+              dense={phone}
               testId={`today-${item.id}`}
               title={item.name}
-              what={item.why}
-              why={item.project?.name}
+              what={phone ? undefined : item.why}
+              why={phone ? item.why : item.project?.name}
               severity={item.kind === 'first_contact' || item.kind === 'reply' ? 'high' : 'medium'}
               action={{ label: t('briefings.openLead'), href: `/leads/${item.id}` }}
             />
           ))}
         </div>
+        {phone && today.data && today.data.items.length > 3 && (
+          <button type="button" onClick={() => setAll((v) => !v)} aria-expanded={all} data-testid="today-toggle" className="pressable min-h-9 rounded-[var(--radius-pill)] bg-[var(--brand-soft)] px-3.5 text-[0.9375rem] font-semibold text-[var(--brand)]">
+            {all ? t('briefings.showLess') : t('briefings.showAll', { count: today.data.items.length })}
+          </button>
+        )}
         {today.data && today.data.counts.total > today.data.items.length && (
           <p className="text-[0.875rem] text-[var(--color-ink-muted)]">{t('briefings.more', { shown: today.data.items.length, total: today.data.counts.total })}</p>
         )}

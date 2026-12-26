@@ -4,6 +4,7 @@ namespace App\Domain\Agents;
 
 use App\Domain\Campaigns\CampaignResolver;
 use App\Domain\Campaigns\CampaignSyncer;
+use App\Domain\Leads\LeadCounters;
 use App\Domain\Notifications\AlertGate;
 use App\Models\AdConnection;
 use App\Models\AgentThread;
@@ -158,6 +159,10 @@ class Orchestrator
             ['scored' => $scored, 'findings' => array_map(fn (Finding $f) => $f->toArray(), $drops)],
         );
 
+        $this->explain($thread, 'leads', 'explain what changed in lead quality across campaigns, and what to check first',
+            ['campaigns_scored' => $scored, 'campaigns_with_a_drop' => count($drops), 'drops_by_kind' => collect($drops)->countBy(fn (Finding $f) => $f->key)->all()],
+            [['rule' => 'lead_quality', 'count' => count($drops), 'list' => null]], $scored);
+
         if ($drops !== []) {
             $this->alert('leads', 'جودة العملاء', $this->describe($drops));
 
@@ -180,6 +185,11 @@ class Orchestrator
         $raised = app(SalesAgent::class)->hotLeadReview();
         $summary = sprintf('نُبّه %d مندوب · %d للإدارة', $raised['owners'], $raised['managers']);
         $thread->say('agent', 'sales', $summary, $raised);
+        $left = LeadCounters::tally(Lead::query(), ['hot_unassigned', 'no_reply_48h']);
+        $this->explain($thread, 'sales', 'explain who was told about hot customers and what is still waiting',
+            ['owners_told' => $raised['owners'], 'managers_told' => $raised['managers'], 'hot_without_owner' => $left['hot_unassigned'], 'no_reply_48h' => $left['no_reply_48h']],
+            [['rule' => 'hot_unassigned', 'count' => $left['hot_unassigned'], 'list' => '/leads?view=hot_unassigned'], ['rule' => 'no_reply_48h', 'count' => $left['no_reply_48h'], 'list' => '/leads?view=no_reply_48h']],
+            $raised['owners'] + $raised['managers'] + $left['hot_unassigned']);
 
         return $summary;
     }
@@ -189,6 +199,11 @@ class Orchestrator
         $revived = app(FollowUpAgent::class)->staleLeadReview();
         $summary = sprintf('عاد %d عميل بلا متابعة إلى الرعاية الآلية', $revived);
         $thread->say('agent', 'follow_up', $summary, ['revived' => $revived]);
+        $left = LeadCounters::tally(Lead::query(), ['stalled', 'overdue']);
+        $this->explain($thread, 'follow_up', 'explain how many customers without a follow-up went back to automatic nurturing and what is still stuck',
+            ['returned_to_nurturing' => $revived, 'stalled_now' => $left['stalled'], 'overdue_now' => $left['overdue']],
+            [['rule' => 'stalled', 'count' => $left['stalled'], 'list' => '/leads?view=stalled'], ['rule' => 'overdue', 'count' => $left['overdue'], 'list' => '/leads?view=overdue']],
+            $revived + $left['stalled']);
 
         return $summary;
     }
@@ -215,6 +230,29 @@ class Orchestrator
         $this->alert('reports', 'التقرير الأسبوعي جاهز', $summary, '/reports');
 
         return $summary;
+    }
+
+    /**
+     * When a model is connected, adds its two sentences to the run: from counts only (never a customer's name, phone or
+     * message), with where each number comes from. Without one, or when its quota is shut, nothing is added: the run reads
+     * as the rules wrote it. It changes nothing and sends nothing.
+     *
+     * @param  array<string,mixed>  $facts
+     * @param  list<array{rule:string,count:?int,list:?string}>  $sources
+     */
+    private function explain(AgentThread $thread, string $agent, string $task, array $facts, array $sources, int $volume): void
+    {
+        try {
+            $out = app(BriefingNarrator::class)->explain(['agent' => $agent], $task, $facts, $sources, $volume);
+        } catch (Throwable) {
+            return;
+        }
+
+        if (($out['ai']['state'] ?? null) !== 'used') {
+            return;
+        }
+
+        $thread->say('agent', $agent, $out['ai']['explanation'], ['explained' => true, 'uses_ai' => true, 'model' => $out['ai']['model'] ?? null, 'confidence' => $out['ai']['confidence'] ?? 'low', 'sources' => $sources]);
     }
 
     /** @param  list<Finding>  $findings */

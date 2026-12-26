@@ -53,8 +53,8 @@ export function StaleJobsPanel({ queue }: { queue: string }) {
             figure={formatNumber(c.count, i18n.language)}
           >
             <span className="flex shrink-0 gap-1">
-              <Button size="sm" variant={c.decision === 'keep' ? 'primary' : 'secondary'} icon={<Check className="size-4" />} disabled={decide.isPending} onClick={() => decide.mutate({ job: c.job, decision: 'keep' })} data-testid={`stale-keep-${c.job}`}>{t('queueBoard.stale.keep')}</Button>
-              <Button size="sm" variant={c.decision === 'review_later' ? 'primary' : 'secondary'} icon={<Clock className="size-4" />} disabled={decide.isPending} onClick={() => decide.mutate({ job: c.job, decision: 'review_later' })} data-testid={`stale-later-${c.job}`}>{t('queueBoard.stale.later')}</Button>
+              <Button size="sm" variant={c.decision === 'keep' ? 'primary' : 'secondary'} icon={<Check className="size-4" />} disabled={decide.isPending} onClick={() => decide.mutate({ job: c.job, decision: 'keep' })} aria-label={t('queueBoard.stale.keep')} data-testid={`stale-keep-${c.job}`}><span className="hidden sm:inline">{t('queueBoard.stale.keep')}</span></Button>
+              <Button size="sm" variant={c.decision === 'review_later' ? 'primary' : 'secondary'} icon={<Clock className="size-4" />} disabled={decide.isPending} onClick={() => decide.mutate({ job: c.job, decision: 'review_later' })} aria-label={t('queueBoard.stale.later')} data-testid={`stale-later-${c.job}`}><span className="hidden sm:inline">{t('queueBoard.stale.later')}</span></Button>
             </span>
           </CompactRow>
         ))}

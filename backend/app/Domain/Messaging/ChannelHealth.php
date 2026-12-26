@@ -41,7 +41,7 @@ class ChannelHealth
      * is recent nothing goes; after the wait exactly one step takes the probe token and goes, and the rest keep waiting until
      * that one has landed (a success heals the channel, a failure starts the wait again).
      *
-     * @return array{state:string, blocking:bool, group:?string, actor:?string, failures:int, last_success_at:?string, last_failure_at:?string}|null
+     * @return array{state:string, blocking:bool, group:?string, actor:?string, failures:int, proven:bool, last_success_at:?string, last_failure_at:?string}|null
      */
     public function stops(string $channel): ?array
     {
@@ -69,7 +69,7 @@ class ChannelHealth
      * Must run inside the workspace's context: the queries are tenant-scoped.
      *
      * @param  'whatsapp'|'email'  $channel
-     * @return array{state:string, blocking:bool, group:?string, actor:?string, failures:int, last_success_at:?string, last_failure_at:?string}
+     * @return array{state:string, blocking:bool, group:?string, actor:?string, failures:int, proven:bool, last_success_at:?string, last_failure_at:?string}
      */
     public function read(string $channel): array
     {
@@ -78,7 +78,7 @@ class ChannelHealth
         return $this->memo[$tenant.':'.$channel] ??= $this->measure($channel);
     }
 
-    /** @return array{state:string, blocking:bool, group:?string, actor:?string, failures:int, last_success_at:?string, last_failure_at:?string} */
+    /** @return array{state:string, blocking:bool, group:?string, actor:?string, failures:int, proven:bool, last_success_at:?string, last_failure_at:?string} */
     private function measure(string $channel): array
     {
         $real = fn ($q) => $q->where(fn ($w) => $w->whereNull('provider')->orWhereNotIn('provider', ['mock', 'log']));
@@ -108,7 +108,13 @@ class ChannelHealth
         $last = $rows->max('last');
         $down = $failures >= self::THRESHOLD && $top !== null;
 
+        // Working now: a real message went out after the last one that failed. Older failures stay counted, apart.
+        $lastFailed = LeadMessage::query()->outbound()->where('channel', $channel)
+            ->where('status', MessageStatus::Failed->value)->tap($real)->max('failed_at');
+        $proven = $lastSuccess !== null && ($lastFailed === null || Carbon::parse($lastSuccess)->gte(Carbon::parse($lastFailed)));
+
         return [
+            'proven' => $proven,
             'state' => $down ? 'down' : 'ok',
             'blocking' => $down && $last !== null && Carbon::parse($last)->gt(now()->subMinutes(self::PROBE_MINUTES)),
             'group' => $down ? $top->reason : null,

@@ -144,6 +144,7 @@ export default {
     health: { automation: 'Automation', tracking: 'Tracking', campaigns: 'Campaigns', backlog: 'Sales backlog' },
   },
   audit: {
+    byAction: 'By action',
     title: 'History', subtitle: 'Who did what, from what to what, and when — a person or automation',
     emptyTitle: 'Nothing recorded', emptyBody: 'Nothing changed in this period.',
     category: { all: 'All', assignment: 'Assignment', status: 'Stage', reservation: 'Reservations', visit: 'Visits', deal: 'Deals', automation: 'Automation', reports: 'Reports', permissions: 'Permissions', campaigns: 'Campaigns', other: 'Other' },
@@ -1617,7 +1618,7 @@ export default {
     group: 'Group', byCampaign: 'Per campaign', byPlatform: 'Per platform',
   },
   home: {
-    analysis: { title: 'Analysis', funnel: 'Funnel', sources: 'Sources' },
+    analysis: { title: 'Analysis', funnel: 'Funnel', sources: 'Sources', flow: 'Flow' },
     marketing: {
       open: 'Open its leads',
       owner: 'Marketing manager',
@@ -2968,7 +2969,7 @@ export default {
     saved: 'Client rules saved.',
   },
   agents: {
-    name: { campaign: 'Campaign agent', analyst: 'Analyst', creative: 'Creative agent', leads: 'Leads agent', reports: 'Reports agent', orchestrator: 'Orchestrator' },
+    name: { campaign: 'Campaign agent', analyst: 'Analyst', creative: 'Creative agent', leads: 'Leads agent', reports: 'Reports agent', orchestrator: 'Orchestrator', sales: 'Sales agent', follow_up: 'Follow-up agent' },
     role: { orchestrator: 'Routes your question', campaign: 'Spend and results', analyst: 'Finds what changed', creative: 'Ads that work', leads: 'Who to call next', reports: 'Ready reports' },
     custom: {
       title: 'My agents', hint: 'Write an agent that watches for you. Up to {{max}} agents, {{runs}} runs a day each.',
@@ -3139,11 +3140,11 @@ export default {
     tab: 'Today', risk: 'Who we may lose', today: 'Start with these today',
     rulesNote: 'From the workspace rules over your own data, no AI model. Each number is the length of the list it opens.',
     riskClear: 'Nobody is at risk right now.', todayClear: 'Your day is clear, nothing is due.',
-    metric: { hot_unassigned: 'Hot leads with no owner', no_reply_48h: 'No answer after two days', overdue: 'Follow-ups missed', reply_waiting: 'Wrote and are waiting for a reply', stalled: 'Stuck with no movement' },
+    metric: { hot_unassigned: 'Hot leads with no owner', no_reply_48h: 'No answer after two days', overdue: 'Follow-ups missed', reply_waiting: 'Wrote and are waiting for a reply', stalled: 'Stuck with no movement', lead_quality: 'Lead quality' },
     role: { manager: 'Manager', sales: 'Sales rep' },
     idle: '{{count}} days idle',
     file: 'Propose an action', alreadyFiled: 'Proposed', filed: 'Proposal filed, it waits for a person to approve.',
-    open: 'Open the list ({{count}})', openLead: 'Open the lead', more: 'Showing {{shown}} of {{total}}',
+    open: 'Open the list ({{count}})', openLead: 'Open the lead', more: 'Showing {{shown}} of {{total}}', showAll: 'Show all ({{count}})', showLess: 'Less',
     scopeAll: 'All', scopeKind: { source: 'Source', campaign: 'Campaign', ad: 'Ad' }, sourceName: { snapchat: 'Snapchat', meta: 'Meta', tiktok: 'TikTok', google: 'Google', linkedin: 'LinkedIn' },
   },
   agentChat: {

@@ -7,5 +7,5 @@ export function LastUpdated({ at }: { at: number | undefined }) {
 
   if (!at) return null
 
-  return <p className="t-caption text-[var(--color-ink-subtle)]" data-testid="last-updated">{t('common.lastUpdated', { when: formatRelative(new Date(at).toISOString(), i18n.language) })}</p>
+  return <p className="t-caption text-[var(--color-ink-subtle)] max-sm:sr-only" data-testid="last-updated">{t('common.lastUpdated', { when: formatRelative(new Date(at).toISOString(), i18n.language) })}</p>
 }

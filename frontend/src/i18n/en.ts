@@ -3713,6 +3713,7 @@ export default {
     types: { apartment: 'Apartment', villa: 'Villa', townhouse: 'Townhouse', duplex: 'Duplex', land: 'Land', office: 'Office', shop: 'Shop', other: 'Other' },
   },
   linkCentre: {
+    entry: { title: 'Which door customers came through', level: { qr: 'QR code', link: 'Tracking link', form: 'Our form or page', platform: 'Platform form', marked: 'Marks only', direct: 'Direct', unknown: 'Unknown' }, def: { qr: 'Scanned a printed code', link: 'Tapped a tracking link', form: 'Signed up on our form or page', platform: 'Came from the platform form itself', marked: 'UTM or click id, no link', direct: 'No mark and no platform', unknown: 'Names a platform, cannot be traced further' } },
     weakest: { link: 'Weakest link', campaign: 'Weakest campaign', average: 'Average', noLeads: 'Plenty of taps and not one lead. Check the destination or pause it.', below: 'Converts under half of your links\' average.', leads: 'Leads', fix: 'Fix destination', openCampaign: 'Open campaigns' },
     centre: {
       name: 'Link name', url: 'Destination https://…', phone: 'WhatsApp number', make: 'Make it', more: 'More options',

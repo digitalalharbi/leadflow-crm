@@ -408,3 +408,11 @@ export interface WeakLink { id: string; token: string; name: string; channel: st
 export interface WeakCampaign { id: string; name: string; clicks: number; leads: number; rate: number | null; average: number | null; link_ids: string[] }
 
 export const fetchCentre = (days: number, channel?: string) => apiGet<LinkCentreData>('/tracking/centre', { days, ...(channel ? { channel } : {}) })
+
+export interface EntryLevelsData {
+  total: number
+  levels: { key: 'qr' | 'link' | 'form' | 'platform' | 'marked' | 'direct' | 'unknown'; leads: number; share: number | null }[]
+  click_ids: { platform: string; click_id: string; leads: number; with_id: number; rate: number | null }[]
+  utm: { leads: number; complete: number; rate: number | null }
+}
+export const fetchEntryLevels = (days: number) => apiGet<EntryLevelsData>('/tracking/entry', { days })

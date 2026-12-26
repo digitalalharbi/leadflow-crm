@@ -3986,6 +3986,7 @@ export default {
     types: { apartment: 'شقة', villa: 'فيلا', townhouse: 'تاون هاوس', duplex: 'دوبلكس', land: 'أرض', office: 'مكتب', shop: 'محل', other: 'أخرى' },
   },
   linkCentre: {
+    entry: { title: 'من أي باب دخل العملاء', level: { qr: 'رمز QR', link: 'رابط تتبع', form: 'نموذج أو صفحتنا', platform: 'نموذج المنصة', marked: 'علامات فقط', direct: 'مباشر', unknown: 'مجهول' }, def: { qr: 'مسح رمز مطبوع', link: 'ضغط رابط تتبع', form: 'سجّل في نموذج أو صفحة لنا', platform: 'جاء من نموذج المنصة نفسه', marked: 'UTM أو معرّف نقرة بلا رابط', direct: 'بلا أي علامة ولا منصة', unknown: 'منصة معروفة ولا يمكن تتبعه أبعد' } },
     weakest: { link: 'أضعف رابط', campaign: 'أضعف حملة', average: 'المتوسط', noLeads: 'نقرات كثيرة وما جاب ولا عميل. افحص الوجهة أو عطّله.', below: 'يحوّل أقل من نصف متوسط روابطك.', leads: 'العملاء', fix: 'صحّح الوجهة', openCampaign: 'افتح الحملات' },
     centre: {
       name: 'اسم الرابط', url: 'الوجهة https://…', phone: 'رقم واتساب', make: 'سوّه', more: 'خيارات أكثر',

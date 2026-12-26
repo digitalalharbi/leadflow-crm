@@ -1507,7 +1507,7 @@ export default {
         checkpoint: 'Reached here',
         peopleHint: 'The source\'s people before and after',
         resume: 'Resume where it stopped',
-        status: { queued: 'Waiting', running: 'Running', done: 'Done', failed: 'Stopped', stalled: 'Stalled', lead_quality: 'Lead quality' },
+        status: { queued: 'Waiting', running: 'Running', done: 'Done', failed: 'Stopped', stalled: 'Stalled' },
         kind: { fetched: 'Read', created: 'New', skipped: 'Had', failed: 'Failed' },
         why: {
           token_refused: 'The platform refused the token; reconnect',

@@ -5,6 +5,7 @@ import { OptionChips } from '@/components/boards/FilterChips'
 import { ApprovalsBoard } from '@/components/communications/ApprovalsBoard'
 import { CentreBoard } from '@/components/communications/CentreBoard'
 import { ConversationsBoard } from '@/components/communications/ConversationsBoard'
+import { ReplyQualityStrip } from '@/components/communications/ReplyQualityStrip'
 import { CampaignsPanel } from '@/components/email/CampaignsPanel'
 import { EmailGallery } from '@/components/email/EmailGallery'
 import { EmailLog } from '@/components/email/EmailLog'
@@ -87,7 +88,7 @@ export function CommunicationsCentre({ landing }: { landing: Page }) {
       {inbox && <CentreBoard />}
       <Tabs items={items} value={page} onChange={go} testId="centre-tabs" />
 
-      {page === 'conversations' && <ConversationsBoard />}
+      {page === 'conversations' && <>{can.viewReports(user) && <ReplyQualityStrip />}<ConversationsBoard /></>}
       {page === 'approvals' && <ApprovalsBoard />}
       {page === 'studio' && (
         <div className="space-y-3">

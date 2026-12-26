@@ -892,6 +892,7 @@ export default {
     },
     workload: { title: 'نصيب الأتمتة من العمل', minutes: '≈ {{n}} دقيقة وفّرتها', estimate: 'تقدير' },
     estimatedSaved: 'تقدير: {{n}} إجراء يدوي بمساعدة الأتمتة خلال {{days}} يومًا، نحو {{minutes}} دقيقة. رقم تقديري وليس قياسًا.',
+    conflict: { duplicate_message: 'ترسل نفس القناة مع «{{name}}»', competing_assign: 'تسند العميل مع «{{name}}»', competing_stage: 'تغيّر المرحلة مع «{{name}}»', shadowed: 'وحدة توقف الثانية مع «{{name}}»', same_audience: 'نفس الفئة', may_overlap: 'قد تتقاطع الفئتان' },
     waiting: { chip: 'ينتظر ربط {{service}}', hint: 'القاعدة ترسل عبر {{service}} وهو غير مربوط، فما تصل رسائلها. اربطه من التكاملات.', whatsapp: 'واتساب', email: 'البريد' },
     gallery: { search: 'ابحث في القوالب', all: 'كل الأحداث', empty: 'كل القوالب الجاهزة مضافة عندك.', noMatch: 'ما فيه قالب بهالبحث.', count: '{{count}} قالب', needs: 'يحتاج {{service}}' },
     allTemplates: 'عرض كل القوالب ({{count}})',

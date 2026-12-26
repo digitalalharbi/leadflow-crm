@@ -606,6 +606,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/automation/match-preview', [AutomationRuleController::class, 'matchPreview']);
             Route::get('/automation/match-counts', [AutomationRuleController::class, 'matchCounts']);
             Route::get('/automation/rules', [AutomationRuleController::class, 'index']);
+            Route::get('/automation/conflicts', [AutomationRuleController::class, 'conflicts']);
             Route::post('/automation/rules', [AutomationRuleController::class, 'store']);
             Route::patch('/automation/rules/{uuid}', [AutomationRuleController::class, 'update']);
             Route::delete('/automation/rules/{uuid}', [AutomationRuleController::class, 'destroy']);

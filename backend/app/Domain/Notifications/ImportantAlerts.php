@@ -322,12 +322,27 @@ class ImportantAlerts
             }
 
             app(TenantContext::class)->withTenant($tenant, function () use ($template, $thing, $variables, $tenantId) {
-                if (AlertGate::once("integration:{$template}:{$thing}:".now()->toDateString())) {
+                // A problem that lasts is told, left alone for a day, then said again; it is closed when it recovers.
+                if (AlertLedger::raise("integration:{$template}:{$thing}", cooldownMinutes: 1440, escalateAfterMinutes: 4320) !== AlertLedger::QUIET) {
                     self::fromTemplate($template, self::managers($tenantId)->filter(fn (User $user) => $user->isAdmin())->values(), $variables, null, '/integrations');
                 }
             });
         } catch (\Throwable $e) {
             Log::warning('important_alert_failed', ['template' => $template, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /** The thing that failed works again: its alert is closed, so a new failure is news. True when one was open. */
+    public static function integrationRecovered(int $tenantId, string $template, string $thing): bool
+    {
+        try {
+            $tenant = Tenant::query()->find($tenantId);
+
+            return $tenant !== null && app(TenantContext::class)->withTenant($tenant, fn () => AlertLedger::recover("integration:{$template}:{$thing}"));
+        } catch (\Throwable $e) {
+            Log::warning('important_alert_recovery_failed', ['template' => $template, 'error' => $e->getMessage()]);
+
+            return false;
         }
     }
 

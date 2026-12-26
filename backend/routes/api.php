@@ -38,6 +38,7 @@ use App\Http\Controllers\Api\V1\ConversionLedgerController;
 use App\Http\Controllers\Api\V1\CreativeController;
 use App\Http\Controllers\Api\V1\CustomAgentController;
 use App\Http\Controllers\Api\V1\DashboardController;
+use App\Http\Controllers\Api\V1\DigestCentreController;
 use App\Http\Controllers\Api\V1\DataExportController;
 use App\Http\Controllers\Api\V1\DataQualityController;
 use App\Http\Controllers\Api\V1\DataRepairController;
@@ -410,6 +411,8 @@ Route::prefix('v1')->group(function () {
             Route::post('/recommended-actions/{uuid}/measure', [RecommendedActionController::class, 'measure'])->whereUuid('uuid');
             Route::get('/anomaly-settings', [AnomalySettingsController::class, 'show']);
             Route::patch('/anomaly-settings', [AnomalySettingsController::class, 'update']);
+            Route::get('/digest-centre', [DigestCentreController::class, 'show']);
+            Route::patch('/digest-centre', [DigestCentreController::class, 'update']);
             Route::get('/settings/inbox-auto-replies', [InboxAutoReplyController::class, 'show']);
             Route::patch('/settings/inbox-auto-replies', [InboxAutoReplyController::class, 'update']);
             Route::get('/settings/self-approval', [SelfApprovalController::class, 'show']);

@@ -49,6 +49,7 @@ final class KpiRegistry
         'unreachable' => ['تعذّر الوصول', 'مرّ كل تسلسل التواصل ولم يجب أحد'],
         'ready' => ['جاهز للإجراء', 'جاهز لزيارة أو حجز'],
         'message_failed' => ['فشلت رسائلهم', 'مفتوح وفشلت له رسالة خلال آخر ٧ أيام'],
+        'interest_late' => ['تجاوز مهلة الرد', 'مهتم ولم يجبه أحد خلال مهلة مستواه'],
     ];
 
     /** contact-coverage rules, opened with `contact=` */

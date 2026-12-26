@@ -123,7 +123,7 @@ final class LeadCounters
         'not_qualified', 'needs_review', 'unassessed', 'unreachable', 'ready',
         'attribution_eligible', 'attribution_evidenced', 'attribution_unattributed',
         'attempted', 'unattempted', 'reached', 'attempted_in_target', 'cohort_qualified', 'cohort_visit', 'cohort_won',
-        'cohort_contacted', 'cohort_replied', 'cohort_unanswered', 'message_failed',
+        'cohort_contacted', 'cohort_replied', 'cohort_unanswered', 'message_failed', 'interest_late',
     ];
 
     /**
@@ -146,6 +146,20 @@ final class LeadCounters
     public static function rule(string $key, string $timezone = 'UTC', int $targetMinutes = self::DEFAULT_TARGET_MINUTES, int $userId = 0): string
     {
         return self::build($key, $timezone, $targetMinutes, $userId);
+    }
+
+    /** @see InterestSla::for() — the clock starts at the later of the level change and the customer's last message. */
+    private static function interestLateSql(string $open, string $now): string
+    {
+        $window = collect(InterestSla::KEYS)
+            ->map(fn (string $key, string $level) => sprintf("when '%s' then %s", $level, Thresholds::sql($key, Thresholds::workspace($key))))
+            ->implode(' ');
+        $since = 'coalesce(greatest(leads.interest_level_changed_at, leads.last_customer_message_at), leads.interest_at, leads.created_at)';
+        $levels = "'".implode("','", array_keys(InterestSla::KEYS))."'";
+
+        return "({$open} and leads.interest_level in ({$levels})"
+            ." and not (leads.last_contact_at is not null and leads.last_contact_at >= {$since})"
+            ." and ({$since} + (case leads.interest_level {$window} end) * interval '1 minute') <= {$now} - interval '1 minute')";
     }
 
     private static function build(string $key, string $timezone, int $targetMinutes, int $userId = 0): string
@@ -182,6 +196,9 @@ final class LeadCounters
             'interested' => "({$open} and leads.interest_level in ('interested','hot','visit_ready','reservation_ready'))",
             // A message to this person failed in the last week: a failure from March is history, not a task.
             'message_failed' => sprintf("({$open} and exists (select 1 from lead_messages lm where lm.tenant_id = leads.tenant_id and lm.lead_id = leads.id and lm.status = 'failed' and lm.created_at >= '%s'))", now()->utc()->subDays(7)->format('Y-m-d H:i:s')),
+            // An interested lead nobody has answered within its level's window: the same clock as InterestSla,
+            // with the same per-project threshold (Thresholds::sql is the SQL form of Thresholds::forLead).
+            'interest_late' => self::interestLateSql($open, $now),
             'priority' => "({$open} and leads.is_priority)",
             'unassigned' => "({$open} and leads.assigned_to is null)",
             'replied' => "({$open} and leads.first_response_at is not null)",

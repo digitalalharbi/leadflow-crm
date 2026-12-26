@@ -13,6 +13,7 @@ use App\Domain\Leads\LeadCounters;
 use App\Domain\Leads\LeadTags;
 use App\Domain\Leads\LeadViews;
 use App\Domain\Sla\LateLeads;
+use App\Domain\Tracking\EntryLevels;
 use App\Enums\LeadStatus;
 use App\Models\Ad;
 use App\Models\AutomationRule;
@@ -317,6 +318,8 @@ class LeadQueryBuilder
             ->when($request->filled('assigned_from'), fn ($q) => LeadCounters::receivedSince($q, $request->date('assigned_from')->toDateString()))
             ->when($request->filled('date_from'), fn ($q) => $q->whereDate('leads.created_at', '>=', $request->date('date_from')))
             ->when($request->filled('date_to'), fn ($q) => $q->whereDate('leads.created_at', '<=', $request->date('date_to')))
+            // The links centre's «how they arrived» rows open this: the same eligibility and the same CASE as EntryLevels counts by.
+            ->when(in_array($request->input('entry_level'), EntryLevels::LEVELS, true), fn ($q) => $q->whereRaw(LeadCounters::rule('attribution_eligible'))->whereRaw('('.EntryLevels::caseSql().') = ?', [(string) $request->input('entry_level')]))
             ->when($request->boolean('priority'), fn ($q) => LeadCounters::apply($q, 'priority'))
             ->when($request->boolean('wrong_fit'), fn ($q) => LeadCounters::apply($q, 'wrong_fit'))
             ->when($request->boolean('open'), fn ($q) => LeadCounters::apply($q, 'open'))

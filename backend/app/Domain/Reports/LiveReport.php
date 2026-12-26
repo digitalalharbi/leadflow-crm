@@ -116,9 +116,9 @@ class LiveReport
                 'reservations' => $out + ['reservations' => $this->reservations($share, $window)],
                 'trend' => $this->narrowTrend($this->trend($out, $share, $window, $money, $earnings), $chosen[$section] ?? null),
                 'platforms' => $out + ['platforms' => $this->withPrevious($share, $this->narrow($this->platforms($share, $window, $money, $earnings), $chosen[$section] ?? null, ['key']), fn (array $w) => $this->platforms($share, $w, $money, $earnings), $window, ['key'])],
-                'campaigns' => $out + ['campaigns' => $this->withPrevious($share, $this->narrow($this->campaigns($share, $window, $money, $earnings), $chosen[$section] ?? null, ['name', 'platform']), fn (array $w) => $this->campaigns($share, $w, $money, $earnings, 200), $window, ['name', 'platform'])],
+                'campaigns' => $out + ['campaigns' => $this->withPrevious($share, $this->narrow($this->campaigns($share, $window, $money, $earnings), $chosen[$section] ?? null, ['__ref', 'name', 'platform']), fn (array $w) => $this->campaigns($share, $w, $money, $earnings, 200), $window, ['__ref'])],
                 'attribution' => $out + ['attribution' => $this->attribution($share, $window, $earnings)],
-                'team' => $out + ['team' => $this->withPrevious($share, $this->narrow($this->team($share, $window), $chosen[$section] ?? null, ['name']), fn (array $w) => $this->team($share, $w), $window, ['name'])],
+                'team' => $out + ['team' => $this->withPrevious($share, $this->narrow($this->team($share, $window), $chosen[$section] ?? null, ['__ref', 'name']), fn (array $w) => $this->team($share, $w), $window, ['__ref'])],
                 'sources' => $out + ['sources' => $this->withPrevious($share, $this->narrow($this->sources($share, $window), $chosen[$section] ?? null, ['platform']), fn (array $w) => $this->sources($share, $w), $window, ['platform'])],
                 'comparison' => $out + ['comparison' => $this->comparison($share, $window, $money, $earnings, $chosen[$section] ?? null)],
                 'automation' => $out + ['automation' => $this->automation($window)],
@@ -536,7 +536,7 @@ class LiveReport
     private function withPrevious(ReportShare $share, array $rows, callable $build, array $window, array $identity): array
     {
         if (! $share->compare) {
-            return $rows;
+            return array_map(fn (array $row) => array_diff_key($row, ['__ref' => 0]), $rows);
         }
 
         $before = $build(['from' => $window['prev_from'], 'to' => $window['prev_to']] + $window);
@@ -553,7 +553,7 @@ class LiveReport
                 }
             }
 
-            return $row;
+            return array_diff_key($row, ['__ref' => 0]);
         }, $rows);
     }
 
@@ -891,8 +891,10 @@ class LiveReport
             ->when($chosen !== [], fn ($rows) => $rows->whereIn('platform', $chosen));
 
         return $known->concat($this->namedCampaigns($share, $window))
+            // `__ref` says which campaign a row is across periods (the campaign's own id; a name-only campaign has platform and name). It never leaves the server.
+            ->map(fn (array $row) => $row + ['__ref' => isset($row['id']) ? 'id:'.$row['id'] : 'name:'.($row['platform'] ?? '').'|'.($row['name'] ?? '')])
             ->sortByDesc('leads')->take($limit)->map(fn (array $row) => array_intersect_key($row, array_flip(array_filter([
-                'name', 'platform', 'leads', 'qualified', 'interested', 'visits', 'reservations', 'won',
+                '__ref', 'name', 'platform', 'leads', 'qualified', 'interested', 'visits', 'reservations', 'won',
                 $money ? 'spend' : null, $money ? 'cpl' : null, $money ? 'cac' : null, ($money && $earnings) ? 'roas' : null, $earnings ? 'revenue' : null,
             ]))))->values()->all();
     }
@@ -945,13 +947,17 @@ class LiveReport
      */
     private function attribution(ReportShare $share, array $window, bool $earnings): array
     {
-        $report = app(AttributionReport::class);
-
         return ['models' => collect(['first', 'last', 'linear', 'position'])->mapWithKeys(fn (string $model) => [
-            $model => collect($report->build($model, 'channel', Carbon::instance($window['from']), Carbon::instance($window['to']), $share->project_id)['rows'])->take(6)->map(fn (array $r) => array_intersect_key($r, array_flip(array_filter([
-                'key', 'label', 'leads', 'interested', 'visits', 'reservations', 'won', $earnings ? 'revenue' : null,
-            ]))))->values()->all(),
+            $model => $this->withPrevious($share, $this->attributionRows($share, $model, $window, $earnings), fn (array $w) => $this->attributionRows($share, $model, $w, $earnings), $window, ['key']),
         ])->all()];
+    }
+
+    /** @return list<array<string,mixed>> the channels one attribution model credits in a window */
+    private function attributionRows(ReportShare $share, string $model, array $window, bool $earnings): array
+    {
+        return collect(app(AttributionReport::class)->build($model, 'channel', Carbon::instance($window['from']), Carbon::instance($window['to']), $share->project_id)['rows'])->take(6)->map(fn (array $r) => array_intersect_key($r, array_flip(array_filter([
+            'key', 'label', 'leads', 'interested', 'visits', 'reservations', 'won', $earnings ? 'revenue' : null,
+        ]))))->values()->all();
     }
 
     /**
@@ -965,7 +971,8 @@ class LiveReport
         $rows = $this->performanceBy($share, $window, 'leads.assigned_to');
         $names = User::query()->whereIn('id', array_column($rows, 'key'))->pluck('name', 'id');
 
-        return array_map(fn (array $row) => ['name' => $names[$row['key']] ?? '—'] + array_diff_key($row, ['key' => 0]), $rows);
+        // `__ref` is the person's own id: two people with the same name are two rows, here and in the period before. It never leaves the server.
+        return array_map(fn (array $row) => ['__ref' => 'user:'.$row['key'], 'name' => $names[$row['key']] ?? '—'] + array_diff_key($row, ['key' => 0]), $rows);
     }
 
     /**

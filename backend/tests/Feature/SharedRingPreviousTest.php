@@ -134,4 +134,38 @@ class SharedRingPreviousTest extends TestCase
         $this->assertSame(50.0, (float) $with['spend']);
         $this->assertSame(20.0, (float) $with['previous']['spend'], "the other workspace's 900 is not in it");
     }
+
+    public function test_two_campaigns_with_one_name_and_two_people_with_one_name_are_not_merged(): void
+    {
+        $a = $this->provisionTenant('Ring Prev Twins');
+        $first = $this->makeUser($a['tenant'], Role::Sales, ['name' => 'اسم مكرر']);
+        $second = $this->makeUser($a['tenant'], Role::Sales, ['name' => 'اسم مكرر']);
+
+        $campaigns = $this->asTenant($a['tenant'], fn () => [
+            Campaign::create(['platform' => 'meta', 'external_id' => 'twin-1', 'name' => 'حملة واحدة', 'origin' => 'sync', 'status' => 'active', 'currency' => 'SAR']),
+            Campaign::create(['platform' => 'meta', 'external_id' => 'twin-2', 'name' => 'حملة واحدة', 'origin' => 'sync', 'status' => 'active', 'currency' => 'SAR']),
+        ]);
+
+        // [days ago, campaign, owner, how many]
+        foreach ([[2, 0, $first, 3], [10, 0, $first, 1], [2, 1, $second, 1], [10, 1, $second, 4]] as [$ago, $c, $owner, $n]) {
+            $this->asTenant($a['tenant'], function () use ($ago, $c, $owner, $n, $campaigns) {
+                foreach (range(1, $n) as $i) {
+                    $lead = Lead::create(['full_name' => 'عميل', 'phone_normalized' => '+9665580'.self::uniqueDigits(5), 'status' => 'new', 'platform' => 'meta']);
+                    DB::table('leads')->where('id', $lead->id)->update(['created_at' => now()->subDays($ago), 'campaign_ref_id' => $campaigns[$c]->id, 'assigned_to' => $owner->id]);
+                }
+            });
+        }
+
+        $data = $this->report($a, true);
+
+        foreach (['campaigns', 'team'] as $section) {
+            $rows = collect($data[$section])->where('leads', '>', 0)->values();
+            $this->assertCount(2, $rows, "{$section}: two rows, not one merged row");
+            $this->assertSame(1, $rows->firstWhere('leads', 3)['previous']['leads'], "{$section}: the row of 3 keeps its own earlier 1");
+            $this->assertSame(4, $rows->firstWhere('leads', 1)['previous']['leads'], "{$section}: the row of 1 keeps its own earlier 4");
+        }
+
+        $this->assertStringNotContainsString('__ref', json_encode($data), 'the matching key never leaves the server');
+        $this->assertStringNotContainsString('__ref', json_encode($this->report($a, false)));
+    }
 }

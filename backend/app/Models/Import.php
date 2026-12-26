@@ -23,10 +23,13 @@ class Import extends Model
 
     public const FAILED = 'failed';
 
+    /** A file of old enquiries: analysed first, approved by a person, filed quietly under their own dates, and reversible. */
+    public const HISTORY = 'history';
+
     protected $fillable = [
         'user_id', 'original_filename', 'path', 'status', 'headers', 'mapping',
         'defaults', 'total_rows', 'imported_rows', 'duplicate_rows', 'failed_rows',
-        'error', 'completed_at',
+        'error', 'completed_at', 'kind', 'dry_run_report', 'dry_run_at', 'approved_at', 'approved_by', 'rolled_back_at', 'rolled_back_leads',
     ];
 
     protected $hidden = ['path'];
@@ -38,6 +41,10 @@ class Import extends Model
             'mapping' => 'array',
             'defaults' => 'array',
             'completed_at' => 'datetime',
+            'dry_run_report' => 'array',
+            'dry_run_at' => 'datetime',
+            'approved_at' => 'datetime',
+            'rolled_back_at' => 'datetime',
         ];
     }
 

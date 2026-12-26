@@ -4895,6 +4895,7 @@ export default {
   },
   settings: {
     systemNameHint: "Leave empty to use the product's own name.",
+    secScore: 'Scoring', secSla: 'Reply times', secHours: 'Hours', secGuards: 'Guardrails', secWa: 'WhatsApp', secStages: 'Stages',
     workingHours: 'Working hours',
     workingHoursHint: 'The first-contact target only counts inside these hours. Leave empty to count around the clock.',
     workStarts: 'From',

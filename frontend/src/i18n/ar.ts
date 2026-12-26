@@ -5244,6 +5244,7 @@ export default {
   },
   settings: {
     systemNameHint: "اتركه فارغًا لاستخدام اسم «مهتم».",
+    secScore: 'التقييم', secSla: 'مهل الرد', secHours: 'أوقات العمل', secGuards: 'الحواجز', secWa: 'واتساب', secStages: 'المراحل',
     workingHours: 'أوقات العمل',
     workingHoursHint: 'مهلة أول تواصل تُحسب داخل هذه الأوقات فقط. اتركها فارغة ليعمل العدّاد طوال الوقت.',
     workStarts: 'من',

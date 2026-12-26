@@ -80,7 +80,7 @@ class IntegrationCatchupController extends Controller
 
         $row = IntegrationCatchup::query()->where('integration_id', $integration->id)->where('uuid', $catchup)->firstOrFail();
 
-        if (! ($row->status === IntegrationCatchup::FAILED || $row->isStalled())) {
+        if (! (in_array($row->status, [IntegrationCatchup::FAILED, IntegrationCatchup::UNRECONCILED], true) || $row->isStalled())) {
             return ApiResponse::error('Only a stopped catch-up can be resumed.', $this->shape($row), 409);
         }
 
@@ -113,6 +113,8 @@ class IntegrationCatchupController extends Controller
             'before' => $c->before_counts,
             'after' => $c->after_counts,
             'new_leads' => $before !== null && $after !== null ? $after - $before : null,
+            // True only when the rows the source returned all ended somewhere; false means the numbers do not close, never a quiet "done".
+            'reconciled' => $c->status === IntegrationCatchup::DONE ? true : ($c->status === IntegrationCatchup::UNRECONCILED ? false : null),
             'error' => $c->last_error,
             'started_at' => $c->started_at?->toIso8601String(),
             'finished_at' => $c->finished_at?->toIso8601String(),

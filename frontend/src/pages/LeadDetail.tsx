@@ -663,7 +663,7 @@ export function LeadDetailPage() {
       {/* Why this lead now, and the path so far: under the hand-off, so the next step stays on a laptop's first screen. */}
       <LeadBrief lead={lead} appointments={data.appointments} revenueHidden={Boolean(user?.hidden_data?.includes('revenue'))} />
 
-      <LeadWorkspaceCard leadId={lead.id} version={dataUpdatedAt} />
+      <LeadWorkspaceCard leadId={lead.id} version={dataUpdatedAt} onAct={actOnNext} />
 
       <IntelligenceStrip intelligence={data.intelligence} />
 

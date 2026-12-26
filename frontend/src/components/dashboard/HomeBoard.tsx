@@ -7,17 +7,20 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { NextAction } from '@/components/ui/NextAction'
+import { DecisionCard } from '@/components/ui/DecisionCard'
 import { Gate } from '@/components/access/Gate'
-import { Skeleton } from '@/components/ui'
+import { sees } from '@/lib/permissions'
+import { MetricStrip, Skeleton, type MetricItem } from '@/components/ui'
 import { ChartDataTable, LeadFlowChart, FLOW_SERIES, type FlowSeries, platformColor } from '@/components/charts'
-import { MiniTrend } from '@/components/charts/MiniTrend'
 import {
   ChangePill, DashboardFunnel, Hint, OptionChips, RankedRingBoard, pctChange, type RankedMetric, type RankedRow,
 } from '@/components/boards'
 import { RingProgress } from '@/components/visual'
+import { MarketingDecisions } from '@/components/dashboard/MarketingDecisions'
 import { NowBoard } from '@/components/dashboard/NowBoard'
 import { TeamAutomationView } from '@/components/dashboard/TeamAutomationView'
-import { useCommandCenter, type AttentionKey, type CommandCenterData } from '@/features/commandCenter'
+import { useCommandCenter, type AttentionKey, type AttentionRow, type CommandCenterData } from '@/features/commandCenter'
 import { fetchManager } from '@/features/manager'
 import { fetchOps, type Light, type OpsPulseData } from '@/features/ops'
 import { formatClock, formatMoneyCompact, formatNumber, initials } from '@/lib/format'
@@ -29,6 +32,15 @@ import type { CampaignQualityRow, DashboardData } from '@/types/api'
  * The attention rows that are already a tile above (hot, overdue, first contact late): the board
  * counts each of them once, as a tile, and the queue below carries only what the tiles do not.
  */
+/** Who answers for it when the person looking is a manager: the pool nobody owns is the manager's, the rest is the assigned rep's. */
+const OWNER_OF: Record<string, string> = {
+  unassigned: 'manager', automation_decisions: 'manager', automation_failures: 'manager', message_failures: 'manager', needs_human: 'manager',
+  reservations_pending: 'manager', wrong_fit: 'manager',
+}
+
+/** The analysis panels a phone shows one at a time; the lead-flow chart stays drawn on every screen. */
+const DECK = ['funnel', 'sources'] as const
+
 const IN_TILES: AttentionKey[] = ['hot', 'overdue_follow_ups', 'sla_breached']
 
 const ICON: Record<AttentionKey, LucideIcon> = {
@@ -65,7 +77,6 @@ export function managerWindow(days: number): 7 | 30 | 90 {
 }
 
 /** A cell that fills its row: wrapped rows stretch, so a short last row never leaves a hole. */
-const CELL = 'min-w-0 flex-1 basis-[calc(50%-0.375rem)] sm:basis-[calc(33.333%-0.5rem)] lg:basis-[calc(20%-0.6rem)]'
 
 /**
  * The first screen as ONE board.
@@ -89,6 +100,9 @@ export function HomeBoard({ data, campaigns, days, scoped = false }: {
   const user = useAuth((s) => s.user)
   const canReports = can.viewReports(user)
   const [view, setView] = useState<'overview' | 'team'>('overview')
+  const [deck, setDeck] = useState<(typeof DECK)[number]>('funnel')
+  const deckOn = (key: (typeof DECK)[number]) => cn('order-3 lg:order-none', deck !== key && 'hidden lg:block')
+  const responds = data.response_time.contacted + data.response_time.uncontacted > 0
 
   const { data: command, isLoading: commandLoading } = useCommandCenter()
   const { data: ops } = useQuery({ queryKey: ['ops-pulse'], queryFn: fetchOps, refetchInterval: 60_000, staleTime: 30_000 })
@@ -108,6 +122,8 @@ export function HomeBoard({ data, campaigns, days, scoped = false }: {
     <div className="space-y-3" data-testid="dashboard-board">
       <Header command={command} loading={commandLoading} ops={ops} showViews={Boolean(manager)} view={view} onView={setView} windowHint={t('home.managerWindow', { days: window })} />
 
+      {user?.role === 'marketing_manager' && <MarketingDecisions rows={campaigns} />}
+
       <Gate element="dashboard.widget.today"><NowBoard data={data} /></Gate>
 
       <Tiles data={data} revenue={managerFigures?.kpis.revenue ?? null} windowHint={t('home.managerWindow', { days: window })} />
@@ -117,26 +133,26 @@ export function HomeBoard({ data, campaigns, days, scoped = false }: {
       ) : (
         <>
           <div className="grid gap-3 lg:grid-cols-12">
-            <Panel className="lg:col-span-7" title={t('dashboard.funnelTitle')} testId="funnel-card" gate="dashboard.chart.funnel">
+            {/* Phone: what waits for a decision first, then ONE analysis panel the chips switch (funnel, sources), then the lead-flow chart;
+                desktop: every panel side by side, in the order they always had. */}
+            <OptionChips label={t('home.analysis.title')} testId="analysis-deck" value={deck} onChange={(k) => setDeck(k as typeof deck)}
+              options={DECK.map((key) => ({ key, label: t(`home.analysis.${key}`) }))} className="order-2 lg:hidden" />
+            <Panel className={cn(deckOn('funnel'), responds ? 'lg:col-span-7' : 'lg:col-span-12')} title={t('dashboard.funnelTitle')} testId="funnel-card" gate="dashboard.chart.funnel">
               {data.summary.total_leads === 0
                 ? <p className="py-6 text-center text-[var(--color-ink-muted)]">—</p>
                 : <DashboardFunnel funnel={data.funnel} byPlatform={data.charts.by_platform} spend={spend} />}
             </Panel>
-            <Panel className="lg:col-span-5" title={t('dashboard.responseTitle')} hint={managerFigures ? `${t('dashboard.responseHint')} · ${t('home.managerWindow', { days: window })}` : t('dashboard.responseHint')} testId="response-card" gate="dashboard.chart.response_time">
+            {responds && <Panel className={cn(deckOn('funnel'), 'lg:col-span-5')} title={t('dashboard.responseTitle')} hint={managerFigures ? `${t('dashboard.responseHint')} · ${t('home.managerWindow', { days: window })}` : t('dashboard.responseHint')} testId="response-card" gate="dashboard.chart.response_time">
               <ResponseGauge data={data} sla={managerFigures?.sla ?? null} />
+            </Panel>}
+            <Panel className="order-1 lg:order-none lg:col-span-7" title={t('commandCenter.recommended')} testId="work-queue" to="/work" toLabel={t('dashboard.openQueue')}>
+              <WorkQueue command={command} loading={commandLoading} ops={ops} isManager={canReports} />
             </Panel>
-          </div>
-
-          <div className="grid gap-3 lg:grid-cols-12">
-            <Panel className="lg:col-span-7" title={t('commandCenter.recommended')} testId="work-queue" to="/work" toLabel={t('dashboard.openQueue')}>
-              <WorkQueue command={command} loading={commandLoading} ops={ops} />
-            </Panel>
-            <Panel className="lg:col-span-5" title={t('home.performance')} testId="home-performance" gate="dashboard.chart.platforms">
+            <Panel className={cn(deckOn('sources'), 'lg:col-span-5')} title={t('home.performance')} testId="home-performance" gate="dashboard.chart.platforms">
               <Sources data={data} campaigns={campaigns ?? null} />
             </Panel>
+            <FlowAndPeople data={data} command={command} flowClass="order-3 lg:order-none" />
           </div>
-
-          <FlowAndPeople data={data} command={command} />
         </>
       )}
     </div>
@@ -310,52 +326,29 @@ function Tiles({ data, revenue, windowHint }: { data: DashboardData; revenue: nu
     tiles.push({ key: 'revenue', label: t('manager.kpi.revenue'), icon: Coins, value: revenue, shown: formatMoneyCompact(revenue, 'SAR', i18n.language), to: '/reports', testId: 'kpi-revenue', gate: 'dashboard.kpi.revenue', revenue: true, hint: windowHint })
   }
 
-  return (
-    <div className="flex flex-wrap gap-3" data-testid="kpi-row">
-      {tiles.map((tile) => {
-        const Icon = tile.icon
-        const card = (
-          <Link
-            key={tile.key}
-            to={tile.to}
-            data-testid={tile.testId}
-            title={tile.hint}
-            className={cn(
-              'pressable flex h-full min-w-0 flex-col justify-between gap-1.5 rounded-[var(--radius-card)] border p-3 shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-raised)]',
-              tile.urgent ? 'border-[color-mix(in_srgb,var(--color-danger)_35%,var(--color-line))] bg-[color-mix(in_srgb,var(--color-danger)_7%,var(--color-surface))]' : 'border-[var(--color-line)] bg-[var(--color-surface)]',
-              tile.revenue && 'border-t-[3px] border-t-[var(--accent)]',
-            )}
-          >
-            <span className="flex min-w-0 items-center gap-2">
-              <span className={cn('grid size-7 shrink-0 place-items-center rounded-full', tile.urgent ? 'bg-[color-mix(in_srgb,var(--color-danger)_14%,transparent)] text-[var(--color-danger)]' : 'bg-[var(--brand-soft)] text-[var(--brand-text)]')} aria-hidden>
-                <Icon className="size-4" />
-              </span>
-              <span className="min-w-0 truncate text-[0.875rem] text-[var(--color-ink-muted)]" title={tile.label}>{tile.label}</span>
-            </span>
-            <span className="flex min-w-0 items-end justify-between gap-2">
-              <span
-                className={cn('block min-w-0 truncate text-[1.625rem] font-bold leading-tight tabular-nums', tile.urgent && 'text-[var(--color-danger)]')}
-                data-testid={`${tile.testId}-value`}
-                title={tile.shown ?? (tile.value === null ? '—' : String(tile.value))}
-                dir="ltr"
-                style={{ textAlign: 'start' }}
-              >
-                {tile.shown ?? (tile.value === null ? '—' : formatNumber(tile.value, i18n.language))}
-              </span>
-              {tile.spark && tile.spark.length > 1 && <span className="hidden shrink-0 sm:block"><MiniTrend values={tile.spark} color="var(--brand)" /></span>}
-            </span>
-            <span className="min-h-6">{tile.change !== undefined && <ChangePill change={tile.change} />}</span>
-          </Link>
-        )
+  const attention: Tile[] = [
+    { key: 'awaiting', label: t('dashboard.awaitingFirst'), icon: UserPlus, value: data.today.awaiting_first_contact, to: '/leads?awaiting_contact=1', testId: 'kpi-awaiting', urgent: data.today.awaiting_first_contact > 0 },
+    { key: 'overdue', label: t('manager.kpi.overdue'), icon: UserPlus, value: data.today.follow_ups_overdue, to: '/follow-ups', testId: 'kpi-overdue', urgent: data.today.follow_ups_overdue > 0 },
+  ]
 
-        return (
-          <div key={tile.key} className={CELL}>
-            {tile.gate ? <Gate element={tile.gate}>{card}</Gate> : card}
-          </div>
-        )
-      })}
-    </div>
-  )
+  // The decisions board above already shows what waits (first contact, overdue); the strip repeats those two only when it is hidden.
+  const nowShown = sees(user, 'dashboard.widget.today')
+  const items: MetricItem[] = [...tiles, ...(nowShown ? [] : attention)]
+    .filter((tile) => !tile.gate || sees(user, tile.gate))
+    .map((tile) => ({
+      key: tile.key,
+      label: tile.label,
+      value: tile.shown ?? (tile.value === null ? null : formatNumber(tile.value, i18n.language)),
+      tone: tile.urgent ? 'bad' : 'neutral',
+      href: tile.to,
+      hint: tile.hint,
+      testId: tile.testId,
+      valueTestId: `${tile.testId}-value`,
+      extra: tile.change !== undefined ? <ChangePill change={tile.change} /> : undefined,
+    }))
+
+  // One frame, one line: the figures the day starts from. A figure leads to the list it counts.
+  return <MetricStrip items={items} testId="kpi-row" />
 }
 
 /* ---------------------------------------------------------- response gauge */
@@ -371,14 +364,19 @@ const BUCKET_COLOR: Record<string, string> = {
  * How fast people were reached: a gauge for the share reached inside the promise, the four speed
  * bands as one proportional bar, the median, and the leads nobody has reached yet as a link.
  */
-function ResponseGauge({ data, sla }: { data: DashboardData; sla: NonNullable<Awaited<ReturnType<typeof fetchManager>>>['sla'] | null }) {
+export function ResponseGauge({ data, sla }: { data: DashboardData; sla: NonNullable<Awaited<ReturnType<typeof fetchManager>>>['sla'] | null }) {
   const { t, i18n } = useTranslation()
   const r = data.response_time
   const within = r.buckets.filter((b) => b.key !== 'over_30').reduce((sum, b) => sum + b.count, 0)
-  // The workspace's own promise when the manager's figure is there; the 30-minute band otherwise.
-  const percent = sla ? sla.compliance.percent : r.contacted > 0 ? Math.round((within / r.contacted) * 100) : null
+  // Over everything that arrived, not only what was reached: a rate taken from the reached leads alone reads 100%
+  // while most of the inbox is still waiting. The workspace's own promise is used only when nobody is waiting.
+  const everyone = r.contacted + r.uncontacted
+  const percent = sla && r.uncontacted === 0 ? sla.compliance.percent : everyone > 0 ? Math.round((within / everyone) * 100) : null
   const tone = percent === null ? 'neutral' : percent >= 80 ? 'good' : percent >= 50 ? 'warn' : 'bad'
-  const median = r.median_seconds === null ? '—' : humanDuration(r.median_seconds, t)
+  // A median of the few who were reached says nothing about the inbox when most are not: a dash, with the count.
+  const medianHolds = r.median_seconds !== null && r.contacted >= r.uncontacted
+  const median = medianHolds ? humanDuration(r.median_seconds as number, t) : '—'
+  const medianTitle = medianHolds ? t('response.median') : `${t('response.median')} · ${formatNumber(r.contacted, i18n.language)} / ${formatNumber(everyone, i18n.language)}`
 
   if (r.contacted === 0 && r.uncontacted === 0) return <p className="py-6 text-center text-[var(--color-ink-muted)]" data-testid="response-empty">—</p>
 
@@ -390,8 +388,8 @@ function ResponseGauge({ data, sla }: { data: DashboardData; sla: NonNullable<Aw
         </RingProgress>
         <dl className="grid min-w-0 flex-1 grid-cols-2 gap-2 text-center">
           <div className="min-w-0 rounded-xl bg-[var(--color-chrome-fill)] px-2 py-1.5">
-            <dt className="t-caption truncate" title={t('response.median')}>{t('response.median')}</dt>
-            <dd className="truncate text-[1.0625rem] font-bold tabular-nums" dir="ltr" data-testid="response-median">{median}</dd>
+            <dt className="t-caption truncate" title={medianTitle}>{t('response.median')}</dt>
+            <dd className="truncate text-[1.0625rem] font-bold tabular-nums" dir="ltr" data-testid="response-median" title={medianTitle}>{median}</dd>
           </div>
           <Link to="/leads?awaiting_contact=1" data-testid="sla-breached" className="pressable min-w-0 rounded-xl bg-[color-mix(in_srgb,var(--color-danger)_9%,transparent)] px-2 py-1.5">
             <dt className="t-caption truncate" title={t('dashboard.awaitingContact')}>{t('dashboard.awaitingContact')}</dt>
@@ -436,13 +434,14 @@ function humanDuration(seconds: number, t: (key: string) => string): string {
  * Today's work as cards: what is waiting (one card per list with anything in it), then the leads
  * to start with, ranked exactly as «اعمل الآن» ranks them.
  */
-function WorkQueue({ command, loading, ops }: { command?: CommandCenterData; loading: boolean; ops?: OpsPulseData }) {
+export function WorkQueue({ command, loading, ops, isManager }: { command?: CommandCenterData; loading: boolean; ops?: OpsPulseData; isManager: boolean }) {
+  const user = useAuth((s) => s.user)
   const { t, i18n } = useTranslation()
 
   if (loading || !command) return <Skeleton className="h-40" />
 
-  const waiting: Array<{ key: string; label: string; count: number; to: string; icon: LucideIcon; critical: boolean; testId: string }> = command.attention
-    .filter((row) => !IN_TILES.includes(row.key))
+  const waiting: Array<{ key: string; label: string; count: number; to: string; icon: LucideIcon; critical: boolean; testId: string; impact?: AttentionRow['impact'] }> = command.attention
+    .filter((row) => !IN_TILES.includes(row.key) && !(row.key === 'unassigned' && isManager && sees(user, 'dashboard.widget.today')))
     .map((row) => ({
       key: row.key,
       label: t(`commandCenter.attention.${row.key}`, { minutes: row.minutes }),
@@ -451,6 +450,7 @@ function WorkQueue({ command, loading, ops }: { command?: CommandCenterData; loa
       icon: ICON[row.key] ?? Gauge,
       critical: row.severity === 'critical',
       testId: `attention-${row.key}`,
+      impact: row.impact,
     }))
 
   const extra: Array<[keyof OpsPulseData['answers'], string, LucideIcon, boolean]> = [
@@ -466,15 +466,22 @@ function WorkQueue({ command, loading, ops }: { command?: CommandCenterData; loa
   return (
     <div className="space-y-3">
       {waiting.length > 0 && (
-        <ul className="flex flex-wrap gap-2" data-testid="attention-list">
-          {waiting.map(({ key, label, count, to, icon: Icon, critical, testId }) => (
-            <li key={key} className="min-w-0 flex-1 basis-[calc(50%-0.25rem)] sm:basis-[calc(33.333%-0.4rem)]">
-              <Link to={to} data-testid={testId} title={label}
-                className={cn('pressable flex h-full min-w-0 items-center gap-2 rounded-xl px-2.5 py-2', critical ? 'bg-[color-mix(in_srgb,var(--color-danger)_9%,transparent)]' : 'bg-[color-mix(in_srgb,var(--color-warning)_11%,transparent)]')}>
-                <Icon className="size-4 shrink-0" style={{ color: critical ? 'var(--color-danger)' : 'var(--color-warning)' }} aria-hidden />
-                <span className="min-w-0 flex-1 truncate text-[0.875rem]" title={label}>{label}</span>
-                <span className="text-[1.0625rem] font-bold tabular-nums" dir="ltr">{formatNumber(count, i18n.language)}</span>
-              </Link>
+        <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3" data-testid="attention-list">
+          {waiting.map(({ key, label, count, to, critical, testId, impact }) => (
+            <li key={key} className="min-w-0">
+              <DecisionCard
+                testId={testId}
+                title={label}
+                what={<b className="tabular-nums" dir="ltr">{formatNumber(count, i18n.language)}</b>}
+                why={t(`home.decide.why.${key}`, { defaultValue: '' }) || undefined}
+                action={{ label: t('home.decide.open'), href: to }}
+                owner={t(`home.decide.owner.${isManager ? OWNER_OF[key] ?? 'rep' : 'you'}`)}
+                impact={impact}
+                severity={critical ? 'critical' : 'high'}
+                compact
+                dense
+                className="h-full"
+              />
             </li>
           ))}
         </ul>
@@ -497,9 +504,8 @@ function WorkQueue({ command, loading, ops }: { command?: CommandCenterData; loa
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[0.9375rem] font-medium" title={item.name}>{item.name}</span>
-                  <span className="block truncate text-[0.8125rem] text-[var(--color-ink-muted)]" title={item.reason}>{item.reason}</span>
+                  <NextAction variant="row" testId="recommended-next" action={item} className="px-0 py-0" />
                 </span>
-                <span className="max-w-24 shrink-0 truncate rounded-full bg-[var(--color-chrome-fill)] px-2.5 py-1 text-[0.8125rem]">{t(`work.action.${item.action}`)}</span>
               </Link>
             </li>
           ))}
@@ -525,7 +531,8 @@ function Sources({ data, campaigns }: { data: DashboardData; campaigns: Campaign
   const mode = by === 'campaign' && hasCampaigns ? 'campaign' : 'platform'
 
   const rows = useMemo<RankedRow[]>(() => {
-    const platformHref = (key: string) => `/leads?platform[]=${encodeURIComponent(key)}`
+    // One source can hold several spellings (snap, snapchat): the link carries each, so the list is as long as the number.
+    const platformHref = (key: string, values: string[] = [key]) => `/leads?${values.map((v) => `platform[]=${encodeURIComponent(v)}`).join('&')}`
 
     if (mode === 'campaign') {
       return (campaigns ?? []).filter((r) => r.leads > 0).map((r) => ({
@@ -536,7 +543,7 @@ function Sources({ data, campaigns }: { data: DashboardData; campaigns: Campaign
 
     if (!hasCampaigns) {
       return data.charts.by_platform.filter((p) => p.count > 0).map((p) => ({
-        key: p.key, label: t(`platforms.${p.key}`, { defaultValue: p.key }), color: platformColor(p.key), href: platformHref(p.key), values: { leads: p.count },
+        key: p.key, label: t(`platforms.${p.key}`, { defaultValue: p.key }), color: platformColor(p.key), href: platformHref(p.key, p.values), values: { leads: p.count },
       }))
     }
 
@@ -583,7 +590,7 @@ function Sources({ data, campaigns }: { data: DashboardData; campaigns: Campaign
 
 /* ------------------------------------------------------ flow and people */
 
-function FlowAndPeople({ data, command }: { data: DashboardData; command?: CommandCenterData }) {
+function FlowAndPeople({ data, command, flowClass }: { data: DashboardData; command?: CommandCenterData; flowClass?: string }) {
   const { t } = useTranslation()
   const [series, setSeries] = useState<FlowSeries>('leads')
   const [showTable, setShowTable] = useState(false)
@@ -593,9 +600,9 @@ function FlowAndPeople({ data, command }: { data: DashboardData; command?: Comma
   const empty = (data.timeline ?? []).every((p) => p.leads + p.qualified + p.won === 0)
 
   return (
-    <div className="grid gap-3 lg:grid-cols-12">
+    <>
       <Panel
-        className={hasPeople ? 'lg:col-span-8' : 'lg:col-span-12'} title={t('charts.leadFlow.title')} testId="lead-flow"
+        className={cn(flowClass, hasPeople ? 'lg:col-span-8' : 'lg:col-span-12')} title={t('charts.leadFlow.title')} testId="lead-flow"
         action={!empty && (
           // Colour never carries the series alone: every figure behind the bars is one press away.
           <button type="button" onClick={() => setShowTable((previous) => !previous)} aria-pressed={showTable}
@@ -618,7 +625,7 @@ function FlowAndPeople({ data, command }: { data: DashboardData; command?: Comma
       </Panel>
 
       {hasPeople && (
-        <Panel className="lg:col-span-4" title={t('commandCenter.workload')} testId="team-and-appointments">
+        <Panel className="order-1 lg:order-none lg:col-span-4" title={t('commandCenter.workload')} testId="team-and-appointments">
           <div className="space-y-3">
             {workload.length > 0 && (
               <div data-testid="team-workload" className="flex flex-wrap gap-2">
@@ -647,6 +654,6 @@ function FlowAndPeople({ data, command }: { data: DashboardData; command?: Comma
           </div>
         </Panel>
       )}
-    </div>
+    </>
   )
 }

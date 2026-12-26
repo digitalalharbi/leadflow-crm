@@ -122,7 +122,7 @@ test.describe('SaaS', () => {
   test('the platform enters a company as support, says so on every screen, and returns to the console', async ({ page }) => {
     // Through the platform's own login form: the support session swaps the token, and nothing may put the old one back.
     await signInPlatform(page, OWNER)
-    await page.getByTestId(`tenant-row-${ALPHA.slug}`).click()
+    await page.getByTestId(`tenant-row-${ALPHA.slug}`).getByRole('button').first().click()
 
     const panel = page.getByTestId('tenant-detail')
     await panel.getByTestId('support-reason').fill('E2E ticket: check the import')

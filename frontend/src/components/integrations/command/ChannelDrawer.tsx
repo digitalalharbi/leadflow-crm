@@ -8,6 +8,8 @@ import { CopyButton } from '@/components/integrations/SourceCard'
 import { SheetSources } from '@/components/integrations/SheetSources'
 import { UnmappedFormsBoard } from '@/components/integrations/UnmappedFormsBoard'
 import { WebhooksCard } from '@/components/integrations/WebhooksCard'
+import { ChannelRecommendation } from '@/components/integrations/command/ChannelRecommendation'
+import { ReceiveNotice, SendDownNotice, SyncNotice } from '@/components/integrations/command/SendDownNotice'
 import { SourceTools } from '@/components/integrations/command/SourceTools'
 import { EmailSettingsCard } from '@/components/email/EmailSettingsCard'
 import { MailboxCard } from '@/components/email/MailboxCard'
@@ -56,6 +58,10 @@ export function ChannelDrawer({ channel, onClose, onImport, projectId }: { chann
     <>
       <Drawer open onClose={onClose} title={name} size="lg" testId="channel-drawer">
         <div className="space-y-3" data-testid={`drawer-${channel.key}`}>
+          {channel.send_down && <SendDownNotice down={channel.send_down} />}
+          <ChannelRecommendation channel={channel} />
+          {channel.sync?.reason && <SyncNotice sync={channel.sync} />}
+          {channel.receive?.possible === false && <ReceiveNotice />}
           {channel.key === 'google_sheets' && <SheetSources onImportFile={onImport} />}
           {(channel.key === 'generic_webhook' || channel.key === 'landing_form' || channel.key === 'webhook_out') && (
             <>

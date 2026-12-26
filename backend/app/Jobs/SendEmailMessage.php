@@ -17,6 +17,7 @@ use App\Support\JobFailures;
 use App\Support\TenantContext;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -47,6 +48,32 @@ class SendEmailMessage implements ShouldQueue
 
     public function handle(EmailManager $manager, TrackedLinks $links, ActivityLogger $activities, TenantContext $tenants): void
     {
+        // A queue may hand the same job to two workers at once (a slow send outliving the visibility timeout). Reading
+        // "still pending" and then sending is not atomic, so one worker takes this message's lock and the other leaves.
+        $lock = Cache::lock('email-send:'.$this->messageId, 300);
+
+        if (! $lock->get()) {
+            return;
+        }
+
+        try {
+            $this->send($manager, $links, $activities, $tenants);
+        } finally {
+            $lock->release();
+        }
+
+        // Another go is queued only after the lock is let go: on a sync queue it would otherwise run inside it and be refused.
+        if ($this->again !== null) {
+            self::dispatch($this->messageId)->delay($this->again);
+            $this->again = null;
+        }
+    }
+
+    /** When this message should be tried again, set while the lock is held and acted on once it is released. */
+    private \DateTimeInterface|int|null $again = null;
+
+    private function send(EmailManager $manager, TrackedLinks $links, ActivityLogger $activities, TenantContext $tenants): void
+    {
         $message = LeadMessage::withoutGlobalScopes()->find($this->messageId);
 
         if (! $message || $message->status !== MessageStatus::Pending) {
@@ -55,7 +82,7 @@ class SendEmailMessage implements ShouldQueue
 
         // Asked early (a worker that ignores the delay, or a retry), it goes back to wait for its time.
         if ($message->scheduled_for?->isFuture()) {
-            self::dispatch($message->id)->delay($message->scheduled_for);
+            $this->again = $message->scheduled_for;
 
             return;
         }
@@ -72,7 +99,7 @@ class SendEmailMessage implements ShouldQueue
             // A timed send (scheduled, or a campaign step) that fell due in quiet hours waits for their end, on the same row.
             if (($until = app(QuietHoursDeferral::class)->deferIfQuiet($message, $lead)) !== null) {
                 if (config('queue.default') !== 'sync') {
-                    self::dispatch($message->id)->delay($until);
+                    $this->again = $until;
                 }
 
                 return;
@@ -174,7 +201,7 @@ class SendEmailMessage implements ShouldQueue
         // Still pending, with the reason on it, and another go on the way.
         $message->forceFill(['failure_code' => 'transport_error', 'failure_reason' => $reason])->save();
 
-        self::dispatch($message->id)->delay(self::delayFor($message->attempts));
+        $this->again = self::delayFor($message->attempts);
     }
 
     private function fail_(LeadMessage $message, string $code, string $reason): void

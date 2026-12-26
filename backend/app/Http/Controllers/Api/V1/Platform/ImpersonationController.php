@@ -31,7 +31,10 @@ class ImpersonationController extends Controller
         $data = $request->validate([
             'user_id' => ['nullable', 'uuid'],
             'reason' => ['required', 'string', 'min:5', 'max:500'],
+            // A look without a hand: the session can read what the person reads and change nothing.
+            'read_only' => ['sometimes', 'boolean'],
         ]);
+        $readOnly = (bool) ($data['read_only'] ?? false);
 
         $target = User::query()->where('tenant_id', $tenant->id)->where('is_active', true)
             ->when($data['user_id'] ?? null, fn ($q, $id) => $q->where('uuid', $id),
@@ -42,7 +45,7 @@ class ImpersonationController extends Controller
         abort_if($target === null, 404, 'No active person to enter as.');
 
         $expires = now()->addMinutes(config('platform.impersonation_minutes'));
-        $token = $target->createToken(self::TOKEN_NAME, ['impersonation'], $expires);
+        $token = $target->createToken(self::TOKEN_NAME, $readOnly ? ['impersonation', 'read-only'] : ['impersonation'], $expires);
 
         $session = Impersonation::create([
             'platform_user_id' => $request->user()->id,
@@ -55,8 +58,8 @@ class ImpersonationController extends Controller
             'expires_at' => $expires,
         ]);
 
-        $this->audit->log('impersonation.started', $request->user(), $tenant, $target, ['reason' => $data['reason'], 'as' => $target->email, 'expires_at' => $expires->toIso8601String()]);
-        $this->companyTrail($tenant, 'support.session_started', $target, ['reason' => $data['reason'], 'expires_at' => $expires->toIso8601String()]);
+        $this->audit->log('impersonation.started', $request->user(), $tenant, $target, ['reason' => $data['reason'], 'as' => $target->email, 'read_only' => $readOnly, 'expires_at' => $expires->toIso8601String()]);
+        $this->companyTrail($tenant, 'support.session_started', $target, ['reason' => $data['reason'], 'read_only' => $readOnly, 'expires_at' => $expires->toIso8601String()]);
 
         return ApiResponse::created([
             'token' => $token->plainTextToken,

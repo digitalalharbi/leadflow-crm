@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Card, CardBody, ErrorState, Skeleton } from '@/components/ui'
+import { Card, CardBody, ErrorState, MetricStrip, Skeleton } from '@/components/ui'
 import { Hint, RankedRingBoard, type RankedMetric, type RankedRow } from '@/components/boards'
 import { RingProgress } from '@/components/visual'
 import { SERIES, OTHER } from '@/components/charts/palette'
@@ -56,15 +56,9 @@ export function ContactCoverageBoard({ filters, translateError }: { filters: Rec
     { key: 'never', n: never, color: 'var(--color-danger, #dc2626)', href: coverageLink('unattempted', period, owner, project) },
   ]
 
-  const chip = (key: string, label: string, value: string, hint: string, tone: 'ok' | 'warn' | 'none' = 'none') => (
-    <div key={key} data-testid={`coverage-chip-${key}`} className="flex min-w-0 flex-col rounded-xl bg-[var(--color-chrome-fill)] px-3 py-2">
-      <span className="flex items-center gap-1 truncate text-[0.8125rem] text-[var(--color-ink-muted)]">{label}<Hint text={hint} /></span>
-      <span className={`text-[1.125rem] font-bold tabular-nums ${tone === 'warn' ? 'text-[var(--color-danger,#dc2626)]' : ''}`}>{value}</span>
-    </div>
-  )
-
   const unit = { min: t('coverage.min'), hour: t('coverage.hour') }
   const speed = m.first_attempt_minutes
+  const sampleHint = speed.reason ? t(`coverage.reason.${speed.reason}`) : t('coverage.sample', { count: speed.sample })
   const rows: RankedRow[] = d.by_owner.map((r, i) => ({
     key: r.owner?.id ?? `none${i}`,
     label: r.owner?.name ?? t('coverage.noOwner'),
@@ -119,14 +113,21 @@ export function ContactCoverageBoard({ filters, translateError }: { filters: Rec
           </div>
         </div>
 
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-          {chip('coverage', t('coverage.attemptCoverage'), pct(m.attempt_coverage), whole(m.attempt_coverage))}
-          {chip('reach', t('coverage.reachOfTried'), pct(m.reached_of_attempted), whole(m.reached_of_attempted))}
-          {chip('median', t('coverage.median'), span(speed.median, lang, unit), speed.reason ? t(`coverage.reason.${speed.reason}`) : t('coverage.sample', { count: speed.sample }))}
-          {chip('p90', t('coverage.p90'), span(speed.p90, lang, unit), speed.reason ? t(`coverage.reason.${speed.reason}`) : t('coverage.sample', { count: speed.sample }))}
-          {chip('overdue', t('coverage.overdue'), num(m.overdue.count), t('coverage.overdueHint'), m.overdue.count > 0 ? 'warn' : 'none')}
-          {chip('followups', t('coverage.followUps'), pct(m.follow_up_compliance), whole(m.follow_up_compliance))}
-        </div>
+        <MetricStrip
+          className="mt-3"
+          testId="coverage-metrics"
+          items={[
+            { key: 'cov-coverage', label: t('coverage.attemptCoverage'), value: pct(m.attempt_coverage), hint: whole(m.attempt_coverage) },
+            { key: 'cov-reach', label: t('coverage.reachOfTried'), value: pct(m.reached_of_attempted), hint: whole(m.reached_of_attempted) },
+            { key: 'cov-median', label: t('coverage.median'), value: span(speed.median, lang, unit), hint: sampleHint },
+            { key: 'cov-p90', label: t('coverage.p90'), value: span(speed.p90, lang, unit), hint: sampleHint },
+            { key: 'cov-reply', label: t('coverage.replyRate'), value: pct(m.reply_rate), hint: m.reply_rate.reason ? t(`coverage.reason.${m.reply_rate.reason}`) : `${whole(m.reply_rate)} — ${t('coverage.replyHint', { days: m.reply_rate.window_days })}`, href: coverageLink('cohort_replied', period, owner, project) },
+            { key: 'cov-firstreply', label: t('coverage.firstReply'), value: span(m.first_reply_minutes.median, lang, unit), hint: m.first_reply_minutes.reason ? t(`coverage.reason.${m.first_reply_minutes.reason}`) : t('coverage.sample', { count: m.first_reply_minutes.sample }) },
+            { key: 'cov-unanswered', label: t('coverage.unanswered'), value: m.reply_rate.reason ? '—' : num(m.unanswered.count), tone: m.unanswered.count > 0 ? 'bad' : 'neutral', href: coverageLink('cohort_unanswered', period, owner, project) },
+            { key: 'cov-overdue', label: t('coverage.overdue'), value: num(m.overdue.count), tone: m.overdue.count > 0 ? 'bad' : 'neutral', hint: t('coverage.overdueHint') },
+            { key: 'cov-followups', label: t('coverage.followUps'), value: pct(m.follow_up_compliance), hint: whole(m.follow_up_compliance) },
+          ]}
+        />
       </CardBody></Card>
 
       {rows.length > 0 && <Card><CardBody><RankedRingBoard rows={rows} metrics={metrics} initialMetric="leads" testId="coverage-owners" /></CardBody></Card>}

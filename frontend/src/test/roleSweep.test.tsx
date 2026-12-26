@@ -116,6 +116,17 @@ describe('the sweep reads the router', () => {
     expect(unknown, 'a new guarded route needs an entry in PAGES (or SKIPPED, with the reason)').toEqual([])
   })
 
+  it('reads what automation.view opens from the PHP, and says so loudly when it cannot', () => {
+    expect(requiredPermission.alsoGrantedLists.reads).toEqual(expect.arrayContaining(['message-templates', 'messaging/delivery', 'communications/centre']))
+    expect(requiredPermission.alsoGrantedLists.previews).toEqual(expect.arrayContaining(['message-templates/preview', 'message-campaigns/audience']))
+    // The two lists that stay with leads.view are not in them.
+    expect(requiredPermission.alsoGrantedLists.reads).not.toContain('email-messages')
+    expect(requiredPermission.alsoGrantedLists.reads).not.toContain('messaging/delivery/leads')
+    expect(requiredPermission.alsoGrantedBy('GET', '/email-messages')).toEqual([])
+    expect(requiredPermission.alsoGrantedBy('GET', '/messaging/delivery/leads')).toEqual([])
+    expect(requiredPermission.alsoGrantedBy('POST', '/message-templates/preview')).toEqual(['automation.view'])
+  })
+
   it('keeps the ported permission table in step with RoutePermission.php', () => {
     const php = readFileSync(resolve(process.cwd(), '../backend/app/Domain/Access/RoutePermission.php'), 'utf8')
     const areas = Array.from(php.slice(php.indexOf('private const AREAS')).split(']')[0].matchAll(/'([a-z-]+)' => '([a-z_]+)'/g)).map((m) => `${m[1]}=${m[2]}`).sort()

@@ -84,6 +84,8 @@ export interface AutomationRule {
   stops_processing: boolean
   /** The most actions this rule may carry out in a day; null means no ceiling. */
   daily_action_cap?: number | null
+  /** Live rules this one can get in the way of, named by the server from the rules themselves. */
+  conflicts?: { kind: 'duplicate_message' | 'competing_assign' | 'competing_stage' | 'shadowed'; audience: 'same_audience' | 'may_overlap'; channel: 'whatsapp' | 'email' | null; with: { id: string; name: string } }[]
   /** What the ceiling has used so far today (only when one is set). */
   cap_today?: { cap: number; used: number; left: number } | null
   conditions: RuleConditionItem[]
@@ -364,7 +366,7 @@ export function toggleRoutine(key: string, isActive: boolean) {
   return apiPatch<{ is_active: boolean }>(`/automation/routines/${key}`, { is_active: isActive })
 }
 
-export function fetchHistory(params: { result?: HistoryResult | ''; page?: number; rule?: string; lead?: string; reason?: string }) {
+export function fetchHistory(params: { result?: HistoryResult | ''; page?: number; rule?: string; lead?: string; reason?: string; window?: number; pending?: number }) {
   return apiGet<{ entries: HistoryEntry[]; meta: { current_page: number; last_page: number; total: number } }>(
     '/automation/history',
     Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== '')),
@@ -446,7 +448,7 @@ export function pauseAutomationPack(projectId: string) {
 }
 
 /** Every line the product draws, as the project sees it: the value in force and where it comes from. */
-export const THRESHOLD_KEYS = ['hot_from', 'warm_from', 'priority_from', 'high_value_from', 'sla_minutes', 'stalled_after_days', 'max_contacts_per_day', 'cooldown_minutes', 'sla_hot_minutes', 'sla_interested_minutes', 'sla_visit_minutes', 'sla_reservation_minutes'] as const
+export const THRESHOLD_KEYS = ['hot_from', 'warm_from', 'priority_from', 'high_value_from', 'sla_minutes', 'stalled_after_days', 'stalled_stage_factor', 'max_contacts_per_day', 'cooldown_minutes', 'sla_hot_minutes', 'sla_interested_minutes', 'sla_visit_minutes', 'sla_reservation_minutes'] as const
 export type ThresholdKey = (typeof THRESHOLD_KEYS)[number]
 
 export interface ThresholdValue {

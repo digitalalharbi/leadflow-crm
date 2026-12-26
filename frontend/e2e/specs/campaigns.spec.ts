@@ -46,11 +46,14 @@ test.describe('الحملات — the campaign command center', () => {
     }
   })
 
-  test('integrations show each ad platform as a card with its state and one action', async ({ page }) => {
+  test('integrations show each ad platform as a compact row with its state, or in the one waiting strip', async ({ page }) => {
     await page.goto('/integrations')
 
     for (const key of ['meta', 'tiktok', 'google_ads', 'snapchat', 'x', 'linkedin']) {
-      await expect(page.getByTestId(`integration-tile-${key}`)).toHaveAttribute('data-state', /.+/)
+      // A platform is a compact row, or is counted in the one strip of platforms waiting for the owner's keys.
+      const row = page.getByTestId(`integration-tile-${key}`)
+      if (await row.count()) await expect(row.locator('[data-tone]').first()).toBeVisible()
+      else await expect(page.getByTestId('waiting-owner')).toBeVisible()
     }
 
     // The connect drawer asks for exactly what the platform needs. (Saving is
@@ -59,12 +62,14 @@ test.describe('الحملات — the campaign command center', () => {
     await expect(page.getByTestId('ad-connection-drawer')).toBeVisible()
   })
 
-  test('a campaign opens into its ten figures, its quality and its ads', async ({ page }) => {
+  test('a campaign opens into its eleven figures, its quality and its ads', async ({ page }) => {
     await page.goto('/campaigns')
     await page.getByTestId('campaign-card').first().click()
 
     await expect(page.getByTestId('campaign-detail')).toBeVisible()
-    await expect(page.getByTestId('campaign-figures').locator('[data-testid^="cf-"]')).toHaveCount(10)
+    await expect(page.getByTestId('campaign-figures').locator('[data-testid^="cf-"]')).toHaveCount(11)
+    // Cost per opportunity joined the board with the one opportunity definition.
+    await expect(page.getByTestId('cf-cpo')).toBeVisible()
     await expect(page.getByTestId('campaign-detail-funnel')).toBeVisible()
     await expect(page.getByTestId('campaign-quality-donut')).toBeVisible()
   })
@@ -136,7 +141,7 @@ test.describe('الحملات — the campaign command center', () => {
     await openReportTab(page, 'weekly')
     await page.getByTestId('generate-report').click()
 
-    await page.getByTestId('weekly-report-card').first().click()
+    await page.getByTestId('weekly-report-card').first().getByRole('button').click()
     const drawer = page.getByTestId('weekly-report-drawer')
     await expect(drawer.getByTestId('report-notes')).toContainText('الفواتير الرسمية هي المرجع')
   })

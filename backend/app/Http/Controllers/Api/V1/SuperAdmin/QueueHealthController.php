@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api\V1\SuperAdmin;
 use App\Domain\Platform\PlatformAudit;
 use App\Domain\Queues\QueueBoard;
 use App\Domain\Queues\QueueRetry;
+use App\Domain\Queues\StaleJobsReport;
 use App\Http\Controllers\Controller;
+use App\Models\PlatformAuditLog;
 use App\Models\Tenant;
 use App\Support\ApiResponse;
 use App\Support\TenantContext;
@@ -17,6 +19,46 @@ class QueueHealthController extends Controller
     public function show(QueueBoard $board)
     {
         return ApiResponse::success($board->report());
+    }
+
+    /**
+     * What waits on one queue, by job class and kind (sender, safe, unknown). Read only: nothing is deleted or replayed
+     * from here, and the choice of what to do stays with the owner.
+     */
+    public function stale(string $queue, StaleJobsReport $report)
+    {
+        abort_unless(in_array($queue, ['default', 'heavy', (string) config('leadflow_mail.queue', 'default')], true), 404);
+
+        $data = $report->read($queue);
+
+        if ($data !== null) {
+            // The owner's last choice per class, read from the platform trail (the only place a decision is kept).
+            $latest = PlatformAuditLog::query()->where('action', 'queue.stale_decision')->latest('id')->limit(200)->get()
+                ->filter(fn ($row) => ($row->changes['queue'] ?? null) === $queue)
+                ->unique(fn ($row) => $row->changes['job'] ?? '')
+                ->mapWithKeys(fn ($row) => [($row->changes['job'] ?? '') => $row->changes['decision'] ?? null]);
+            $data['classes'] = array_map(fn (array $c) => $c + ['decision' => $latest[$c['job']] ?? null], $data['classes']);
+        }
+
+        return ApiResponse::success(['report' => $data]);
+    }
+
+    /**
+     * The owner's decision for one waiting class: keep it, or mark it for a later action. Nothing is deleted or replayed
+     * from here; a later action is a separate request the owner confirms inside the product. Audited in the platform trail.
+     */
+    public function decideStale(Request $request, string $queue, PlatformAudit $audit)
+    {
+        abort_unless(in_array($queue, ['default', 'heavy', (string) config('leadflow_mail.queue', 'default')], true), 404);
+        $data = $request->validate([
+            'job' => ['required', 'string', 'max:200', 'regex:/^[A-Za-z0-9_]+$/'],
+            'decision' => ['required', 'in:keep,review_later'],
+            'confirm' => ['required', 'accepted'],
+        ]);
+
+        $audit->log('queue.stale_decision', $request->user(), null, null, ['queue' => $queue, 'job' => $data['job'], 'decision' => $data['decision']]);
+
+        return ApiResponse::success(['queue' => $queue, 'job' => $data['job'], 'decision' => $data['decision']]);
     }
 
     /**

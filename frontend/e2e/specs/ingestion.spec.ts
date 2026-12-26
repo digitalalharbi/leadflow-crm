@@ -18,7 +18,7 @@ test.describe('وصول العملاء — ingestion health', () => {
     await page.goto('/integrations')
 
     // The arrivals chart opens from the "received" indicator of the header.
-    await page.getByTestId('header-received').click()
+    await page.getByTestId('metric-received').click()
     await expect(page.getByTestId('intake-drawer')).toBeVisible()
   })
 

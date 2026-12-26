@@ -182,7 +182,7 @@ export function ConversationsBoard() {
       )}
 
       <div className="lg:grid lg:grid-cols-[minmax(18rem,23rem)_minmax(0,1fr)_minmax(16rem,19rem)] lg:items-start lg:gap-3" data-testid="inbox-split">
-        <div className={cn('min-w-0 lg:max-h-[calc(100dvh-15rem)] lg:overflow-y-auto lg:pe-1', open && 'max-lg:hidden')} data-testid="inbox-list-pane">
+        <div className={cn('min-w-0 lg:max-h-[calc(100dvh-15rem)] lg:overflow-y-auto lg:pe-1', open && 'max-lg:hidden')} data-testid="inbox-list-pane" data-scroll-area>
       {isError ? (
         <ErrorState message={translateError(error)} onRetry={() => void refetch()} />
       ) : isLoading ? (

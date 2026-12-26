@@ -1,11 +1,13 @@
+import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Card, CardBody } from '@/components/ui'
+import { Card, CardBody, CompactList, CompactRow } from '@/components/ui'
 import { FunnelBoard, Hint, RankedRingBoard, TrendsBoard, isNum, type RankedMetric, type RankedRow, type TrendRow } from '@/components/boards'
 import { platformColor } from '@/components/charts'
 import { OTHER, SERIES } from '@/components/charts/palette'
-import type { ChainFigures, ChainRow } from '@/features/reportShares'
+import type { ChainFigures, ChainRow, SourceRow } from '@/features/reportShares'
 import { formatNumber } from '@/lib/format'
 import type { Ctx } from './ReportSections'
+import { OpenLeadsLink, SourceChain, sourceLeadsHref } from './SourceChain'
 
 /** The stages of the chain, in the order a lead walks them. A stage a report does not carry is left out, never drawn as zero. */
 const STAGES = ['leads', 'valid', 'engaged', 'qualified', 'appointments', 'won'] as const
@@ -123,12 +125,63 @@ export function QualitySection({ ctx }: { ctx: Ctx }) {
   )
 }
 
+/** A source with at least this many leads is judged on its qualified share; fewer is noise. */
+export const NOISY_MIN_LEADS = 10
+
+/**
+ * Which sources bring leads nobody could use, and why the lost ones were lost. A source is flagged only against the
+ * workspace's own rate (its qualified share is under half of everyone's), never against a fixed number, and never on a
+ * handful of leads. Each row says its own lost count and the reasons the reps chose.
+ */
+export function SourceQualityList({ rows, drill }: { rows: SourceRow[]; drill?: { days: number } }) {
+  const { t, i18n } = useTranslation()
+  const [open, setOpen] = useState<string | null>(null)
+  const fmt = (n: number) => formatNumber(n, i18n.language)
+  const leads = rows.reduce((sum, r) => sum + r.leads, 0)
+  const qualified = rows.reduce((sum, r) => sum + r.qualified, 0)
+  const base = leads > 0 ? qualified / leads : null
+  const shown = rows.filter((r) => r.leads > 0)
+
+  if (shown.length === 0) return null
+
+  return (
+    <CompactList testId="source-quality" label={t('marketingSales.qualityTitle')}>
+      {shown.map((r) => {
+        const rate = r.leads > 0 ? r.qualified / r.leads : null
+        const noisy = base !== null && rate !== null && r.leads >= NOISY_MIN_LEADS && rate < base / 2
+        const reasons = (r.lost_reasons ?? []).map((x) => `${x.label ?? t(`marketingSales.reason.${x.key}`, { defaultValue: x.key })} ${fmt(x.count)}`).join(' · ')
+
+        const family = r.family && r.family !== 'unknown' ? r.family : null
+        const href = drill ? sourceLeadsHref(r.values, r.source) : null
+        const expanded = drill && family !== null && open === r.source
+
+        return (
+          <Fragment key={r.source}>
+          <CompactRow
+            testId="source-quality-row"
+            tone={noisy ? 'warn' : 'neutral'}
+            mark={noisy ? t('marketingSales.noisy') : t('marketingSales.qualityTitle')}
+            title={r.source === 'unknown' ? t('marketingSales.unknownSource') : t(`platforms.${r.source}`, { defaultValue: r.source })}
+            subtitle={[`${t('manager.reFunnel.qualified')} ${fmt(r.qualified)} / ${fmt(r.leads)}${rate === null ? '' : ` · ${Math.round(rate * 100)}%`}`, r.lost ? `${t('marketingSales.lost')} ${fmt(r.lost)}` : null, reasons || null].filter(Boolean).join(' · ')}
+            figure={fmt(r.leads)}
+            selected={expanded || undefined}
+            onOpen={drill && family ? () => setOpen(expanded ? null : r.source) : undefined}
+            action={href ? <OpenLeadsLink href={href} label={t('marketingSales.openLeads')} /> : undefined}
+          />
+          {expanded && drill && family && <li className="list-none border-b border-[var(--color-border)]" data-testid="source-chain-panel"><SourceChain family={family} days={drill.days} /></li>}
+          </Fragment>
+        )
+      })}
+    </CompactList>
+  )
+}
+
 /**
  * Marketing against sales. Two attributions, each named: every lead by the platform it came from (what any workspace has),
  * and the synced ad campaigns grouped by platform, project or company (which needs connected ad accounts). Without them the
  * campaign figures are absent, never zeros.
  */
-export function MarketingSalesSection({ ctx }: { ctx: Ctx }) {
+export function MarketingSalesSection({ ctx, drill = false }: { ctx: Ctx; drill?: boolean }) {
   const { t, i18n } = useTranslation()
   const d = ctx.data.marketing_sales
 
@@ -165,6 +218,7 @@ export function MarketingSalesSection({ ctx }: { ctx: Ctx }) {
             }))}
             metrics={sourceMetrics}
           />
+          <div className="mt-3"><SourceQualityList rows={d.sources.rows} drill={drill ? { days: ctx.data.report.days } : undefined} /></div>
         </CardBody></Card>
       )}
 

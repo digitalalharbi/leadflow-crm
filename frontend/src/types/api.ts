@@ -555,6 +555,8 @@ export interface ProjectMetrics {
 export interface ChartPoint {
   key: string
   count: number
+  /** The stored spellings behind this count, when one key stands for several (snap and snapchat). */
+  values?: string[]
 }
 
 export interface DashboardData {
@@ -743,6 +745,7 @@ export interface TenantSettings {
   score_priority_threshold: number | null
   high_value_from: number | null
   stalled_after_days: number | null
+  stalled_stage_factor: number | null
   sla_hot_minutes: number | null
   sla_interested_minutes: number | null
   sla_visit_minutes: number | null

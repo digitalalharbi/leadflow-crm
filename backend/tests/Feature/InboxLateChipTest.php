@@ -174,4 +174,39 @@ class InboxLateChipTest extends TestCase
         // A rep is not offered colleagues.
         $this->assertSame([], $this->actingAs($rep)->getJson('/api/v1/inbox/counts')->json('data.owners'));
     }
+
+    public function test_every_conversation_carries_the_next_step_and_why_without_a_query_per_row(): void
+    {
+        $this->customerWrote($this->a, 30);
+        $this->customerWrote($this->a, 26);
+
+        $rows = $this->actingAs($this->a['admin'])->getJson('/api/v1/inbox')->assertOk()->json('data');
+        $this->assertCount(2, $rows);
+        foreach ($rows as $row) {
+            $this->assertNotEmpty($row['next_action']['action']);
+            $this->assertNotEmpty($row['next_action']['reason']);
+            $this->assertContains($row['next_action']['urgency'], ['critical', 'high', 'medium', 'low']);
+        }
+
+        // Ten more conversations must not add a query each.
+        $count = fn () => collect(\DB::getQueryLog())->count();
+        \DB::flushQueryLog();
+        \DB::enableQueryLog();
+        $this->actingAs($this->a['admin'])->getJson('/api/v1/inbox')->assertOk();
+        $few = $count();
+        for ($i = 0; $i < 10; $i++) {
+            $this->customerWrote($this->a, 3 + $i);
+        }
+        \DB::flushQueryLog();
+        $this->actingAs($this->a['admin'])->getJson('/api/v1/inbox')->assertOk();
+        $this->assertLessThanOrEqual($few + 2, $count(), 'the next step is read for the page, not per row');
+    }
+
+    public function test_another_workspaces_conversation_never_appears_with_a_next_step_here(): void
+    {
+        $this->customerWrote($this->b, 30);
+
+        $rows = $this->actingAs($this->a['admin'])->getJson('/api/v1/inbox')->assertOk()->json('data');
+        $this->assertSame([], $rows);
+    }
 }

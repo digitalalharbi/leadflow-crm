@@ -88,7 +88,7 @@ export function FormsPanel({ canEdit }: { canEdit: boolean }) {
                   </span>
                 )}
               >
-                <span className="flex shrink-0 items-center gap-1">
+                <span className="flex min-w-0 flex-wrap items-center gap-1">
                   <span className="w-7 shrink-0"><FormThumb form={f} compact /></span>
                   <span data-testid={`form-status-${f.id}`} data-state={state} className="sr-only">{stateWord}</span>
                   <MetricPill label={t('hub.forms.questions')} value={askedFields(f).length} />

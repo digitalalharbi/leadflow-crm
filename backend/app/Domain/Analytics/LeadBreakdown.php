@@ -46,6 +46,9 @@ final class LeadBreakdown
     /** Field types that are a choice among fixed values: the only ones whose list filter is an exact match. */
     private const CHOICE_TYPES_EXCLUDED = ['text', 'boolean', 'number', 'date'];
 
+    /** A cell, row or column under this is never shown to a reader outside the workspace (the geography work uses the same line). */
+    public const MIN_CELL = 5;
+
     private const LIMIT = 50;
 
     /** Columns shown in a cross-tab: a grid that fits one screen. */
@@ -135,7 +138,7 @@ final class LeadBreakdown
      *
      * @return array{dimension:string,by:string,total:int,outside:int,rows:list<?string>,cols:list<?string>,cells:list<array{row:?string,col:?string,count:int,href:?string}>}|null
      */
-    public function cross(Request $request, User $user, string $dimension, string $by): ?array
+    public function cross(Request $request, User $user, string $dimension, string $by, ?int $hideBelow = null): ?array
     {
         if (! isset(self::COLUMNS[$dimension], self::COLUMNS[$by]) || $dimension === $by) {
             return null;
@@ -160,6 +163,20 @@ final class LeadBreakdown
                 'href' => $row === null || $col === null ? null : '/leads?'.http_build_query([self::COLUMNS[$dimension] => $row, self::COLUMNS[$by] => $col] + $carry, '', '&', PHP_QUERY_RFC3986),
             ];
         })->values()->all();
+
+        if ($hideBelow !== null) {
+            // A reader outside the workspace: no cell, row or column under the threshold, and what is left over is withheld if it is small
+            // (the total minus what is shown must not single a small group out). Links are never given outside.
+            $rowTotal = collect($cells)->groupBy('row')->map(fn ($g) => (int) $g->sum('count'));
+            $colTotal = collect($cells)->groupBy('col')->map(fn ($g) => (int) $g->sum('count'));
+            $cells = array_values(array_filter($cells, fn ($c) => $c['count'] >= $hideBelow && ($rowTotal[(string) $c['row']] ?? 0) >= $hideBelow && ($colTotal[(string) $c['col']] ?? 0) >= $hideBelow));
+            $cells = array_map(fn ($c) => ['href' => null] + $c, $cells);
+            $rows = array_values(array_filter($rows, fn ($r) => collect($cells)->contains(fn ($c) => $c['row'] === $r)));
+            $cols = array_values(array_filter($cols, fn ($c2) => collect($cells)->contains(fn ($c) => $c['col'] === $c2)));
+            $outside = $total - (int) array_sum(array_column($cells, 'count'));
+
+            return ['dimension' => $dimension, 'by' => $by, 'total' => $total, 'outside' => $outside >= $hideBelow ? $outside : null, 'rows' => $rows, 'cols' => $cols, 'cells' => $cells];
+        }
 
         return ['dimension' => $dimension, 'by' => $by, 'total' => $total, 'outside' => $total - (int) array_sum(array_column($cells, 'count')), 'rows' => $rows, 'cols' => $cols, 'cells' => $cells];
     }

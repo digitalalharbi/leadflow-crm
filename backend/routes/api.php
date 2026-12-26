@@ -925,6 +925,8 @@ Route::prefix('v1')->group(function () {
             Route::get('/integrations/hub/coverage', [IntegrationHubController::class, 'coverage']);
             Route::get('/integrations/hub/questions', [IntegrationHubController::class, 'questions']);
             Route::get('/integrations/unmapped-forms', [IntegrationHubController::class, 'unmappedForms']);
+            Route::get('/integrations/hub/dead-letters', [IntegrationHubController::class, 'deadLetters']);
+            Route::post('/integrations/hub/dead-letters/retry', [IntegrationHubController::class, 'retryDeadLetters'])->middleware('throttle:20,1');
             Route::post('/integrations/hub/retry', [IntegrationHubController::class, 'retry'])->middleware('throttle:20,1');
             Route::post('/integrations/sync', [IntegrationController::class, 'syncAll']);
             Route::get('/integrations/sync-health', [IntegrationController::class, 'syncHealth']);

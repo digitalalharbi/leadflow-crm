@@ -1,7 +1,7 @@
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { BreakdownTab } from './BreakdownTab'
+import { BreakdownRows, BreakdownTab } from './BreakdownTab'
 
 const { state } = vi.hoisted(() => ({
   state: { dimension: '' as string, data: {
@@ -31,5 +31,16 @@ describe('breakdown board', () => {
 
     fireEvent.click(screen.getByTestId('breakdown-dimension-cf:rooms'))
     expect(state.dimension).toBe('cf:rooms')
+  })
+})
+
+describe('breakdown rows with a previous period', () => {
+  it('shows the earlier count beside a value, and a dash (not a zero) when nothing carried it then', () => {
+    render(<MemoryRouter><BreakdownRows dimension="status" rows={[{ value: 'new', count: 2, share: 67, previous: 1 }, { value: 'won', count: 1, share: 33, previous: null }]} /></MemoryRouter>)
+
+    const previous = screen.getAllByTestId('breakdown-previous')
+    expect(previous[0]).toHaveTextContent('1')
+    expect(previous[1]).toHaveTextContent('—')
+    expect(previous[1]).not.toHaveTextContent('0')
   })
 })

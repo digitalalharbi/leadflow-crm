@@ -90,7 +90,7 @@ class IntegrationController extends Controller
 
         $matrix = $capabilities->matrix();
 
-        return ApiResponse::success(['platforms' => $matrix, 'summary' => $capabilities->summary($matrix)]);
+        return ApiResponse::success(['platforms' => $matrix, 'summary' => $capabilities->summary($matrix, $capabilities->ownerNeeds())]);
     }
 
     /** The sync-health board: per source, the last pull, what it did, the next run and whether it is in trouble. */
@@ -343,6 +343,7 @@ class IntegrationController extends Controller
                 'url' => url("/api/v1/integrations/webhooks/{$endpoint->key}/leads"),
             ],
             'secret' => $secret,
+            'signing_key' => $endpoint->plainSigningKey,
             'notice' => 'Copy this secret now — it cannot be shown again.',
         ]);
     }
@@ -356,12 +357,14 @@ class IntegrationController extends Controller
 
         $secret = Str::random(48);
         $endpoint->update(['secret_hash' => Hash::make($secret)]);
+        $signing = $endpoint->rotateSigningKey();
 
         $this->audit->log('integration.webhook_secret_rotated', $request->user(), $endpoint);
         app(AccountEmail::class)->securityNotice($request->user(), 'webhook_secret_rotated');
 
         return ApiResponse::success([
             'secret' => $secret,
+            'signing_key' => $signing,
             'notice' => 'Copy this secret now — it cannot be shown again.',
         ]);
     }

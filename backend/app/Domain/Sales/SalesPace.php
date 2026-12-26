@@ -24,10 +24,11 @@ final class SalesPace
     public function __construct(private LeadQueryBuilder $queries) {}
 
     /** @return array{window:string,from:string,to:string,days:int,rows:list<array<string,mixed>>} */
-    public function build(User $viewer, string $window): array
+    public function build(User $viewer, string $window, ?CarbonImmutable $day = null): array
     {
         $tz = LeadCounters::timezoneFor($viewer);
-        $today = CarbonImmutable::now($tz)->startOfDay();
+        // `$day` pins the window to one finished day (a summary written the morning after), read in the same workspace clock.
+        $today = $day !== null ? CarbonImmutable::parse($day->toDateString(), $tz)->startOfDay() : CarbonImmutable::now($tz)->startOfDay();
         $from = $window === 'week' ? $today->startOfWeek(CarbonImmutable::SUNDAY) : $today;
         $days = (int) $from->diffInDays($today) + 1;
         $month = $today->startOfMonth();
@@ -79,6 +80,28 @@ final class SalesPace
             'won' => $won,
             'expected_won' => $expected,
             'pace' => $expected === null ? null : ($won['count'] >= $expected ? 'ahead' : 'behind'),
+        ];
+    }
+
+    /**
+     * The same figures as a section of a written summary (DigestComposer's `lists` shape: a title, short lines, a link per line), so
+     * the email and the board read one calculation. One line per person and team with something to say; a person with a goal gets
+     * the verdict, a person without one gets none. Null when there is nobody to show.
+     *
+     * @return array{title:string,items:list<string>,links:list<?string>}|null
+     */
+    public function digestSection(User $viewer, ?CarbonImmutable $day = null): ?array
+    {
+        $rows = array_values(array_filter($this->build($viewer, 'day', $day)['rows'], fn (array $r) => $r['received']['count'] + $r['attempted']['count'] + $r['won']['count'] > 0));
+
+        if ($rows === []) {
+            return null;
+        }
+
+        return [
+            'title' => 'وتيرة الفريق',
+            'items' => array_map(fn (array $r) => sprintf('%s — وصل %d، حاولنا %d، كسب %d%s', $r['name'], $r['received']['count'], $r['attempted']['count'], $r['won']['count'], $r['pace'] === null ? '' : ($r['pace'] === 'behind' ? ' (متأخر عن الهدف)' : ' (قدّام الهدف)')), $rows),
+            'links' => array_map(fn (array $r) => $r['received']['href'], $rows),
         ];
     }
 }

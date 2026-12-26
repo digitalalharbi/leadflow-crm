@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Domain\Leads\LeadCounters;
+use App\Domain\Sales\SalesPace;
 use App\Models\Lead;
 use App\Models\User;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -74,6 +76,13 @@ class SalesPaceTest extends TestCase
             $this->assertSame(4, collect($data['rows'])->firstWhere('id', $team['id'])['received']['count']);
             $this->assertNull(collect($data['rows'])->firstWhere('id', $rb->uuid), "workspace B's rep is not here");
         }
+
+        // The summary section is the same calculation: one line per person with a figure, each linked to the list behind it.
+        $section = app(SalesPace::class)->digestSection($a['admin'], CarbonImmutable::parse($today->toDateString()));
+        $this->assertNotNull($section);
+        $this->assertCount(count($section['items']), $section['links']);
+        $this->assertStringContainsString((string) $r1->name, implode(' ', $section['items']));
+        $this->assertStringContainsString('وصل 3', collect($section['items'])->first(fn ($i) => str_contains($i, (string) $r1->name)));
 
         $mine = $this->actingAs($r1)->getJson('/api/v1/sales/pace')->assertOk()->json('data.rows');
         $this->assertCount(1, $mine);

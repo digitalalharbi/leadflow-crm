@@ -98,6 +98,20 @@ describe('BriefingsPanel', () => {
     expect(await screen.findByTestId('today-e')).toBeTruthy()
     vi.unstubAllGlobals()
   })
+  
+  it('offers the list, not the filing, to a seat that sees every lead but lacks the analytics screen or is external', async () => {
+    for (const user of [{ id: 1, role: 'marketing_manager', permissions: ['leads.view'] }, { id: 1, role: 'client_viewer', permissions: ['analytics.view'], external: true }]) {
+      useAuth.setState({ user: user as never })
+      vi.spyOn(api, 'apiGet').mockImplementation(async (url: string) => (url.endsWith('lost-risk') ? { briefing: risk } : url.endsWith('conversion') ? { briefing: conv } : { briefing: today }) as never)
+      const post = vi.spyOn(api, 'apiPost').mockResolvedValue({} as never)
+      const view = renderWithProviders(<BriefingsPanel />)
+
+      expect((await screen.findByTestId('risk-hot_unassigned-action')).getAttribute('href')).toBe('/leads?view=hot_unassigned')
+      expect(post).not.toHaveBeenCalled()
+      view.unmount()
+      vi.restoreAllMocks()
+    }
+  })
 
   it('offers a rep the list to open instead of filing', async () => {
     const post = mount('sales')

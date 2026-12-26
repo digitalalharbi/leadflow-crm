@@ -2,6 +2,7 @@
 
 namespace App\Domain\Integrations;
 
+use App\Domain\Access\Permissions;
 use App\Domain\Campaigns\AdOAuth;
 use App\Domain\Mail\EmailDeliveries;
 use App\Domain\Mail\Mailbox\Mailbox;
@@ -223,10 +224,18 @@ class IntegrationHub
             'receive' => $key === 'email' ? $this->emailReceive() : null,
             // The one thing recommended for this channel, in the shape of a recommended action (signal, reason, action, who, sensitive),
             // so the approval flow can take it as it is. Null when nothing is wrong or nothing a person can do.
-            'recommended' => $this->recommended($key, $truth, $syncTruth),
+            'recommended' => $this->mayEditChannels() ? $this->recommended($key, $truth, $syncTruth) : null,
             // Set only while real sends are refused: why, whose move it is, and what is stopped because of it.
             'send_down' => $truth['send_down'] === null ? null : $truth['send_down'] + ['holds' => $this->holds($key)],
         ];
+    }
+
+    /** The recommended step is for whoever may act on it: the same permission the recommended-actions contract asks for a channel step. */
+    private function mayEditChannels(): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && Permissions::has($user, 'integrations.edit');
     }
 
     /**

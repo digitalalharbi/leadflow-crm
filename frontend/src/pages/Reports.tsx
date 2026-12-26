@@ -12,6 +12,7 @@ import { can, useAuth, useEntitled } from '@/stores/auth'
 import { apiDownload, apiGet } from '@/lib/api'
 import { fetchCampaignQuality } from '@/features/conversations'
 import { fetchDrivers, type Drivers } from '@/features/drivers'
+import { BreakdownTab } from '@/components/reports/BreakdownTab'
 import { MarketingSalesTab } from '@/components/reports/MarketingSalesTab'
 import { WeeklyReportsTab } from '@/components/reports/WeeklyReportsTab'
 import { SalesIntelligence } from '@/components/reports/SalesIntelligence'
@@ -50,7 +51,7 @@ import { cn } from '@/lib/cn'
 /** The views, grouped by the question they answer. A group with one view is its own pill. */
 export const TAB_GROUPS = [
   { id: 'summary', tabs: ['overview', 'weekly'] },
-  { id: 'performance', tabs: ['decision', 'drivers', 'marketing'] },
+  { id: 'performance', tabs: ['decision', 'drivers', 'marketing', 'breakdown'] },
   { id: 'sources', tabs: ['platforms', 'campaigns', 'content', 'site'] },
   { id: 'sales', tabs: ['quality', 'intel', 'salesfunnel', 'lost'] },
   { id: 'team', tabs: ['team'] },
@@ -58,7 +59,7 @@ export const TAB_GROUPS = [
   { id: 'share', tabs: ['share'] },
 ] as const
 
-const TABS = ['overview', 'decision', 'real_estate', 'intel', 'marketing', 'quality', 'campaigns', 'platforms', 'content', 'site', 'salesfunnel', 'team', 'lost', 'drivers', 'weekly', 'share'] as const
+const TABS = ['overview', 'decision', 'real_estate', 'intel', 'marketing', 'quality', 'campaigns', 'platforms', 'content', 'site', 'breakdown', 'salesfunnel', 'team', 'lost', 'drivers', 'weekly', 'share'] as const
 type Tab = (typeof TABS)[number]
 
 /** The analyses that come with the advanced-reports feature; the server refuses their data on a plan without it. */
@@ -315,6 +316,8 @@ export function ReportsPage() {
           {(ctx) => <SiteSection ctx={ctx} />}
         </ReportBoards>
       )}
+
+      {tab === 'breakdown' && <BreakdownTab filters={boardFilters} />}
 
       {tab === 'drivers' && <DriversTab query={drivers} translateError={translateError} />}
 

@@ -4691,6 +4691,7 @@ export default {
     approvals: { empty: 'ما في شي ينتظر موافقتك', approve: 'وافق', ignore: 'تجاهل', approved: 'تمت الموافقة', ignored: 'تم التجاهل' },
   },
   inbox: {
+    filters: 'فلاتر',
     needs: {
       title: 'ردود تنتظر إسناد', tip: 'العميل عنده أكثر من فرصة في مشاريع مختلفة، وما في الرسالة ما يحدد أيها. اختر الفرصة الصحيحة.',
       placed: 'تم الإسناد', received: 'وصلت', open: 'جاري الإسناد…',
@@ -4699,7 +4700,7 @@ export default {
     need: { reply: 'ردّ الحين', reply_late: 'متأخر، ردّ الحين', wait_customer: 'بانتظار العميل', snoozed: 'مؤجّلة', closed: 'مغلقة' },
     context: 'السياق', pick: 'اختر محادثة', priority: 'أولوية',
     ctx: { phone: 'الجوال', project: 'المشروع', source: 'المصدر', next: 'المتابعة القادمة', owner: 'المسؤول' },
-    act: { reply: 'رد', template: 'رسالة جاهزة' },
+    act: { reply: 'رد', template: 'رسالة جاهزة', more: 'المزيد' },
     sla: {
       left: 'باقي {{n}} {{unit}}', late: 'متأخر {{n}} {{unit}}', unit_m: 'د', unit_h: 'س', unit_d: 'يوم',
       hint: 'الهدف: الرد خلال {{n}} دقيقة', none: 'ما أحد ينتظر ردّنا',

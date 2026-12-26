@@ -2,6 +2,7 @@
 //   [ROLE=marketing_manager] [ROUTES=/dashboard,/inbox] node scripts/layout-guard.mjs http://localhost:5173 [outDir] [ar|en] [light|dark] [w1,w2,...]
 // ROLE picks the signed-in role (default admin); ROUTES the screens measured (default dashboard and pipeline);
 // the inbox and the marketing manager's decisions use fixture rows below. A dashboard run also prints each block's height.
+// MAX_SCREENS=inbox:2 fails a phone width (<= 390) whose page is taller than that many screens.
 // Fails (exit 1) on page-level horizontal scroll, an element that sticks out past the viewport edge,
 // or a scroll area nested inside the page that is not marked data-scroll-area.
 import { chromium } from 'playwright'
@@ -133,6 +134,8 @@ for (const [w, h] of sizes) {
     }
     else await page.screenshot({ path: outDir ? `${outDir}/${prefix}-${name}-${w}x${h}.png` : undefined, fullPage: w <= 768 })
     const broken = await page.getByText('تعذّر تحميل البيانات').count()
+    const cap = (process.env.MAX_SCREENS || '').split(',').map((e) => e.split(':')).find(([n]) => n === name)
+    const tall = Boolean(cap) && w <= 390 && m.h / h > Number(cap[1])
     // CLICK=<testid>[,<testid>] opens a drawer, wizard or sheet before measuring, so overlays are measured too.
     for (const id of (process.env.CLICK || '').split(',').filter(Boolean)) {
       await page.getByTestId(id).first().click({ timeout: 4000 }).catch((e) => console.log('CLICK', id, e.message.split('\n')[0].slice(0, 100)))
@@ -148,7 +151,7 @@ for (const [w, h] of sizes) {
     // A page that drew nothing, or threw while drawing, is a failure, never a pass.
     const blank = (await page.evaluate(() => (document.querySelector('main')?.innerText ?? '').trim().length)) === 0
     if (blank || pageErrors.length) console.log('PAGE', blank ? 'BLANK' : '', pageErrors.splice(0).join(' | '))
-    const bad = overlayBad || blank || m.x > 0 || m.nested.length > 0 || m.outside.length > 0 || broken > 0 || !m.flowDrawn
+    const bad = tall || overlayBad || blank || m.x > 0 || m.nested.length > 0 || m.outside.length > 0 || broken > 0 || !m.flowDrawn
     if (bad) failures++
     console.log(bad ? 'FAIL' : 'ok  ', prefix, name, w, 'screens', (m.h / h).toFixed(2), 'hscroll', m.x, 'nested', m.nested.join(','), 'outside', m.outside.join(','), broken ? 'LOAD-ERROR' : '', m.flowDrawn ? '' : 'NO-FLOW-CHART', `clipped[${m.rankedClipped}]`, m.blocks.length ? `blocks ${m.blocks.join(' ')}` : '', m.marketing ? 'marketing-block' : '')
   }

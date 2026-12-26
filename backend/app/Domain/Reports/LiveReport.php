@@ -4,6 +4,7 @@ namespace App\Domain\Reports;
 
 use App\Domain\Analytics\DecisionMetrics;
 use App\Domain\Analytics\KpiRegistry;
+use App\Domain\Analytics\LeadBreakdown;
 use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Campaigns\CampaignRevenue;
 use App\Domain\Campaigns\CreativePerformance;
@@ -148,6 +149,7 @@ class LiveReport
                 )],
                 'real_estate' => $out + ['real_estate' => $this->realEstate($share, $window, $money, $earnings, $chosen[$section] ?? null)],
                 'content' => $out + ['content' => $this->narrow($this->content($share, $window, $money), $chosen[$section] ?? null, ['name', 'platform'])],
+                'breakdown' => $out + ['breakdown' => $this->breakdown($share, $window, $audience, $chosen[$section] ?? null)],
                 'ads' => $out + ['ads' => $this->narrow($this->adRows($share, $window, $money), $chosen[$section] ?? null, ['name', 'platform'])],
                 'forms' => $out + ['forms' => $this->narrow($this->formRows($share, $window), $chosen[$section] ?? null, ['name'])],
                 'ad_comparison' => $out + ['ad_comparison' => $this->narrow($this->adComparison($share, $window, $money), ($chosen[$section] ?? null) === null ? null : array_merge($chosen[$section], array_map(fn (string $m) => 'previous_'.$m, $chosen[$section])), ['name', 'platform'])],
@@ -246,17 +248,53 @@ class LiveReport
      */
     private function content(ReportShare $share, array $window, bool $money): array
     {
+        $rows = $this->contentRows($share, $window, $money);
+
+        return $this->withPrevious($share, array_slice($rows, 0, 20), fn (array $w) => $this->contentRows($share, $w, $money), $window, ['name', 'platform']);
+    }
+
+    /** @return list<array<string,mixed>> every ad's row for one window (the same rows for this period and the one before) */
+    private function contentRows(ReportShare $share, array $window, bool $money): array
+    {
         if ($share->project_id || $share->partner_id || $this->ownerOf($share)) {
             return [];
         }
 
         $platforms = $this->platformsOf($share);
-        $rows = collect(app(CreativePerformance::class)->rows(max(1, min(90, (int) $window['days']))))
+        $rows = collect(app(CreativePerformance::class)->rows(max(1, min(90, (int) $window['days'])), null, null, CarbonImmutable::instance($window['to'])))
             ->when($platforms !== [], fn ($c) => $c->whereIn('platform', $platforms));
 
-        return $rows->take(20)->map(fn (array $r) => array_intersect_key($r, array_flip(array_filter([
+        return $rows->map(fn (array $r) => array_intersect_key($r, array_flip(array_filter([
             'name', 'platform', 'leads', 'qualified', 'won', 'ctr', 'fatigue', $money ? 'spend' : null, $money ? 'cpql' : null,
         ]))))->values()->all();
+    }
+
+    /**
+     * The report's leads cut by one dimension (a column or one of the workspace's own choice fields, `filters.dimension`), each
+     * value with its count, its share and, when the report compares, the count a period earlier: absent (null) when nothing
+     * carried that value then, never a made-up zero. The workspace's own readers get each value's list; a public reader gets counts only.
+     *
+     * @param  list<string>|null  $metrics
+     * @return array<string,mixed>
+     */
+    private function breakdown(ReportShare $share, array $window, string $audience, ?array $metrics): array
+    {
+        $dimension = (string) ($share->filters['dimension'] ?? 'platform');
+        $engine = app(LeadBreakdown::class);
+        $carry = $audience === 'team' ? ['date_from' => $window['from']->toDateString(), 'date_to' => $window['to']->toDateString()] : null;
+        $now = $engine->cut($this->leads($share, $window), $dimension, $carry) ?? ['dimension' => $dimension, 'total' => 0, 'rows' => []];
+        $before = $share->compare ? $engine->cut($this->leads($share, $window, true), $dimension, null) : null;
+        $was = $before === null ? null : collect($before['rows'])->mapWithKeys(fn (array $r) => [(string) ($r['value'] ?? "\0none") => $r['count']]);
+
+        $rows = array_map(function (array $row) use ($was, $metrics) {
+            if ($was !== null) {
+                $row['previous'] = $was->get((string) ($row['value'] ?? "\0none"));
+            }
+
+            return $metrics === null ? $row : array_intersect_key($row, array_flip(array_merge(['value', 'href'], $metrics)));
+        }, $now['rows']);
+
+        return ['dimension' => $now['dimension'], 'total' => $now['total'], 'rows' => $rows] + ($was !== null ? ['previous_total' => $before['total']] : []);
     }
 
     /**
@@ -371,6 +409,12 @@ class LiveReport
      */
     private function site(ReportShare $share, array $window): array
     {
+        return $this->withPrevious($share, $this->siteRows($share, $window, false), fn (array $w) => $this->siteRows($share, $w, true), $window, ['name', 'channel']);
+    }
+
+    /** @return list<array<string,mixed>> `$closed` bounds the period at its last day (the earlier period must not read today's traffic) */
+    private function siteRows(ReportShare $share, array $window, bool $closed): array
+    {
         if ($share->partner_id || $this->ownerOf($share)) {
             return [];
         }
@@ -378,13 +422,15 @@ class LiveReport
         $links = TrackingLink::query()
             ->when($share->project_id, fn ($q) => $q->where('project_id', $share->project_id))
             ->latest('id')->limit(100)->get(['id', 'name', 'channel']);
-        $stats = app(LinkStats::class)->for($links->pluck('id')->all(), Carbon::instance($window['from']));
+        $stats = app(LinkStats::class)->for($links->pluck('id')->all(), Carbon::instance($window['from']), $closed ? Carbon::instance($window['to'])->endOfDay() : null);
 
-        return $links->map(fn (TrackingLink $l) => [
+        $rows = $links->map(fn (TrackingLink $l) => [
             'name' => $l->name, 'channel' => $l->channel,
             'clicks' => $stats[$l->id]['clicks'], 'visitors' => $stats[$l->id]['visitors'], 'leads' => $stats[$l->id]['leads'],
             'qualified' => $stats[$l->id]['qualified'], 'won' => $stats[$l->id]['won'],
-        ])->filter(fn (array $r) => $r['clicks'] + $r['leads'] > 0)->sortByDesc(fn (array $r) => [$r['qualified'], $r['leads'], $r['clicks']])->take(20)->values()->all();
+        ])->filter(fn (array $r) => $r['clicks'] + $r['leads'] > 0)->sortByDesc(fn (array $r) => [$r['qualified'], $r['leads'], $r['clicks']]);
+
+        return ($closed ? $rows : $rows->take(20))->values()->all();
     }
 
     private function platformsOf(ReportShare $share): array
@@ -480,9 +526,22 @@ class LiveReport
         $terms = ['from' => $window['from']->toDateString(), 'to' => $window['to']->toDateString(), 'timezone' => (string) ($share->tenant?->settings?->timezone ?: 'UTC'), 'currency' => $share->tenant?->settings?->currency ?? 'SAR'];
         $out = DecisionMetrics::summary($this->leads($share, $window), $spend !== null && $spend > 0 ? $spend : null, (bool) ($engine['totals']['mixed_currencies'] ?? false), $money, $earnings, $terms);
 
+        if ($share->compare) {
+            // The earlier period by the same definition and the same money gates; a period with no accepted leads is null, never zero.
+            $was = $this->leads($share, $window, true);
+            $earlier = DecisionMetrics::counts(clone $was);
+            $spendBefore = $this->spend($share, $window['prev_from'], $window['prev_to']);
+            $shaped = DecisionMetrics::shape($earlier, $spendBefore !== null && $spendBefore > 0 ? $spendBefore : null, (bool) ($engine['totals']['mixed_currencies'] ?? false), $money, $earnings);
+            $out['previous'] = $earlier['eligible'] > 0 ? ['metrics' => $shaped['metrics'], 'counts' => $shaped['counts']] : null;
+        }
+
         if ($metrics !== null) {
             $out['metrics'] = array_intersect_key($out['metrics'], array_flip($metrics));
             $out['counts'] = array_intersect_key($out['counts'], array_flip(array_merge($metrics, ['eligible'])));
+        }
+
+        if ($metrics !== null && isset($out['previous'])) {
+            $out['previous'] = ['metrics' => array_intersect_key($out['previous']['metrics'], array_flip($metrics)), 'counts' => array_intersect_key($out['previous']['counts'], array_flip(array_merge($metrics, ['eligible'])))];
         }
 
         return $out;
@@ -519,7 +578,7 @@ class LiveReport
      * repeated, so a metric the report hides (money for a reader who may not see it, a metric turned off in the section's
      * settings) is hidden in its earlier value too.
      */
-    private const COMPARED = ['leads', 'contacted', 'qualified', 'interested', 'visits', 'reservations', 'won', 'spend', 'revenue', 'cpl', 'cac', 'roas', 'response_minutes', 'score'];
+    private const COMPARED = ['leads', 'contacted', 'qualified', 'interested', 'visits', 'reservations', 'won', 'spend', 'revenue', 'cpl', 'cac', 'roas', 'response_minutes', 'score', 'clicks', 'visitors', 'cpql'];
 
     /**
      * Each row of a ranked board with the same counts a period earlier, as `previous`. Only when the report compares: with
@@ -660,11 +719,34 @@ class LiveReport
             $data['projects'] = $strip($data['projects']);
         }
 
+        if ($share->compare) {
+            // Counts and rates only: no money, so nothing here needs a gate. A period with no leads is null.
+            $was = LeadFunnel::full(clone $this->salesFilters($share, $window, true)->cohort());
+            $data['previous'] = ($was['leads'] ?? 0) > 0 ? ['funnel' => $was, 'rates' => [
+                'qualification' => LeadCounters::rate($was['qualified'], $was['leads']),
+                'visit_booked' => LeadCounters::rate($was['appointment'], $was['qualified']),
+                'visit_done' => LeadCounters::rate($was['visit'], $was['appointment']),
+                'reservation' => LeadCounters::rate($was['reservation'], $was['visit']),
+                'sale' => LeadCounters::rate($was['won'], $was['reservation']),
+            ]] : null;
+        }
+
         if (empty($data['confirmed'])) {
             unset($data['confirmed']);
         }
 
-        return $metrics === null ? $data : array_intersect_key($data, array_flip($metrics) + ['stall_days' => 1]);
+        if ($metrics === null) {
+            return $data;
+        }
+
+        $kept = array_intersect_key($data, array_flip($metrics) + ['stall_days' => 1, 'previous' => 1]);
+
+        // The earlier period carries only the blocks the report still shows.
+        if (isset($kept['previous'])) {
+            $kept['previous'] = array_intersect_key($kept['previous'], array_flip($metrics));
+        }
+
+        return $kept;
     }
 
     /**

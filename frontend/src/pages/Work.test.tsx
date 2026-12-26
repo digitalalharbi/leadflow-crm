@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { WorkPage } from './Work'
@@ -42,5 +42,20 @@ describe('work now', () => {
     expect(screen.getByTestId('queue-item-q1').getAttribute('data-tone')).toBe('warn')
     expect(screen.getByTestId('queue-rank-q1').textContent).toBe('ينتظر من ساعة')
     expect(screen.getByTestId('queue-rank-q2').textContent).toBe('—')
+  })
+
+  it('puts the queue and the history behind one chip row, each chip carrying the length of its list', async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter><WorkPage /></MemoryRouter>
+      </QueryClientProvider>,
+    )
+    await screen.findByTestId('work-card')
+    expect(screen.getByTestId('work-side-tabs-queue').textContent).toContain('2')
+    expect(screen.getByTestId('work-side-tabs-queue').textContent).not.toContain('/')
+    expect(screen.getByTestId('work-side-tabs-history').textContent).toContain('0')
+    expect(screen.queryByTestId('queue-item-q1')).not.toBeNull()
+    fireEvent.click(screen.getByTestId('work-side-tabs-history'))
+    expect(screen.queryByTestId('queue-item-q1')).toBeNull()
   })
 })

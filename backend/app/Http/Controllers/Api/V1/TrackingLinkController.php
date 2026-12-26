@@ -9,6 +9,7 @@ use App\Domain\Tracking\EventType;
 use App\Domain\Tracking\LinkAnalytics;
 use App\Domain\Tracking\LinkBreakdown;
 use App\Domain\Tracking\LinkCentre;
+use App\Domain\Tracking\LinkDestinationCheck;
 use App\Domain\Tracking\LinkHealth;
 use App\Domain\Tracking\LinkRevisions;
 use App\Domain\Tracking\LinkStats;
@@ -216,6 +217,20 @@ class TrackingLinkController extends Controller
             ->map(fn (TrackingLinkRevision $r) => ['id' => $r->id, 'revision' => $r->revision, 'action' => $r->action, 'at' => $r->created_at->toIso8601String(), 'by' => $r->user?->name, 'reason' => $r->reason, 'changes' => $r->changes]);
 
         return ApiResponse::success(['revisions' => $rows, 'revision' => $link->revision]);
+    }
+
+    /** Open the final address once before anything is saved: nothing is stored, nothing is followed. */
+    public function previewTest(Request $request, LinkDestinationCheck $check)
+    {
+        $this->authorize('create', TrackingLink::class);
+
+        $f = $request->validate([
+            'url' => ['required', 'string', 'max:2000'],
+            'params' => ['nullable', 'array', 'max:20'],
+            'params.*' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        return ApiResponse::success(['check' => $check->run($f['url'], $f['params'] ?? [])]);
     }
 
     /**

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AdAnalysisPage } from './AdAnalysis'
@@ -10,6 +10,7 @@ const longName = 'إعلان طويل الاسم جدًا يتجاوز عرض ا
 const cell = (value: number | null, reason: string | null = null) => ({ value, reason })
 
 vi.mock('@/features/adHierarchy', () => ({
+  useAdDetail: () => ({ data: { id: 'A1', name: 'x', status: 'active', platform: 'meta', campaign: { id: 'C', name: 'ح', objective: null, status: 'active' }, ad_set: null, account: null, preview: { format: 'video', headline: 'عنوان', body: null, call_to_action: 'SIGN_UP', media_url: null, thumbnail_url: null }, budget: { daily: 50, lifetime: null, currency: 'SAR', spent_to_date: null, remaining: null }, schedule: { starts_at: null, ends_at: null }, daily: [], availability: { reach: { api: 'api', stored: false, state: 'available_not_stored' }, frequency: { api: 'api', stored: false, state: 'available_not_stored' }, video_views: { api: 'api', stored: false, state: 'available_not_stored' }, video_quartiles: { api: 'api', stored: false, state: 'available_not_stored' }, video_completion: { api: 'api', stored: false, state: 'available_not_stored' }, avg_watch_time: { api: 'no', stored: false, state: 'not_provided' }, bid_strategy: { api: 'api', stored: false, state: 'available_not_stored' } }, availability_basis: 'x' } }),
   useAdKpis: () => ({
     isLoading: false,
     data: [{ id: 'u', external_id: 'A1', name: longName, level: 'ad', kpis: {
@@ -52,6 +53,18 @@ describe('single ad page', () => {
     mount(<AdAnalysisPage />, '/ads/meta/A1')
     expect(screen.getByTestId('ad-claim').textContent).toContain('5')
     expect(screen.getByTestId('ad-claim').textContent).toContain('2')
+  })
+})
+
+describe('ad preview and detail sheet', () => {
+  it('shows the creative in one block and opens the detail with a dash for what is not kept', () => {
+    mount(<AdAnalysisPage />, '/ads/meta/A1')
+    expect(screen.getByTestId('ad-preview').textContent).toContain('عنوان')
+    fireEvent.click(screen.getByTestId('ad-preview'))
+    expect(screen.getByTestId('ad-detail-sheet')).toBeTruthy()
+    expect(screen.getByTestId('ad-budget').textContent).toContain('50')
+    expect(screen.getByTestId('ad-schedule').textContent).toContain('—')
+    expect(screen.getAllByTestId('ad-availability-row')).toHaveLength(7)
   })
 })
 

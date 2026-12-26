@@ -2,6 +2,8 @@
 
 namespace App\Domain\Analytics;
 
+use App\Domain\Campaigns\AdMetricAvailability;
+use App\Domain\Tracking\PlatformCapabilities;
 use App\Models\Ad;
 use App\Models\AdSet;
 use App\Models\Campaign;
@@ -20,7 +22,7 @@ use App\Models\User;
  */
 final class AdKpis
 {
-    public const KEYS = ['spend', 'impressions', 'clicks', 'ctr', 'cpc', 'cpm', 'platform_leads', 'leads', 'qualified', 'cpl', 'cost_per_qualified', 'reach', 'frequency'];
+    public const KEYS = ['spend', 'impressions', 'clicks', 'ctr', 'cpc', 'cpm', 'platform_leads', 'leads', 'qualified', 'cpl', 'cost_per_qualified', 'reach', 'frequency', 'video_views', 'video_completion'];
 
     private const LEVEL = ['campaign' => ['campaign_id', 'campaign_ref_id', Campaign::class], 'ad_set' => ['ad_set_id', 'ad_set_ref_id', AdSet::class], 'ad' => ['ad_id', 'ad_ref_id', Ad::class]];
 
@@ -107,9 +109,26 @@ final class AdKpis
             'qualified' => ['value' => $qual, 'reason' => null],
             'cpl' => $ratio($spend, $leads, 0.01, 2, true),
             'cost_per_qualified' => $ratio($spend, $qual, 0.01, 2, true),
-            'reach' => self::none('not_provided'),
-            'frequency' => self::none('not_provided'),
+            // Not stored today: `available_not_stored` where the platform documents the metric, `not_provided` where it does not.
+            'reach' => self::none(self::unstored($snapshotGroups, 'reach')),
+            'frequency' => self::none(self::unstored($snapshotGroups, 'frequency')),
+            'video_views' => self::none(self::unstored($snapshotGroups, 'video_views')),
+            'video_completion' => self::none(self::unstored($snapshotGroups, 'video_completion')),
         ];
+    }
+
+    /** @param list<object>|null $groups */
+    private static function unstored(?array $groups, string $metric): string
+    {
+        $platforms = $groups ? array_unique(array_map(fn ($r) => PlatformCapabilities::sourceOf($r->platform) ?? $r->platform, $groups)) : [];
+
+        foreach ($platforms as $p) {
+            if (AdMetricAvailability::for($p)[$metric]['state'] === 'available_not_stored') {
+                return 'available_not_stored';
+            }
+        }
+
+        return 'not_provided';
     }
 
     private static function none(string $reason): array

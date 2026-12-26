@@ -93,6 +93,8 @@ final class KpiRegistry
         'cost_per_qualified' => ['تكلفة المؤهل', 'الإنفاق ÷ المؤهلين المنسوبين'],
         'reach' => ['الوصول', 'غير متاح من المنصة؛ لا يُجمع عبر المنصات'],
         'frequency' => ['التكرار', 'غير متاح من المنصة؛ لا يُحسب بمتوسط عبر المنصات'],
+        'video_views' => ['مشاهدات الفيديو', 'بتعريف كل منصة؛ لا تُقارن عبر المنصات'],
+        'video_completion' => ['إكمال الفيديو', 'نسبة من أكمل المشاهدة بحسب المنصة'],
     ];
 
     /** @return list<array{key:string,kind:string,label:string,formula:string,source:string,href:string}> */

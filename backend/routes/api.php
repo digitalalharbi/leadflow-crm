@@ -878,6 +878,7 @@ Route::prefix('v1')->group(function () {
             Route::delete('/agents/ai', [AgentController::class, 'forgetKey']);
             Route::get('/creatives', [CreativeController::class, 'index']);
             Route::get('/ad-hierarchy', [AdHierarchyController::class, 'index']);
+            Route::get('/ad-detail', [AdHierarchyController::class, 'detail']);
             Route::get('/ad-kpis', [AdHierarchyController::class, 'kpis']);
             Route::get('/ad-discovery', [AdHierarchyController::class, 'discovery']);
             Route::get('/leads/{uuid}/ad-chain', [AdHierarchyController::class, 'chain'])->whereUuid('uuid');

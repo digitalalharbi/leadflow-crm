@@ -2371,7 +2371,7 @@ export default {
       to: { draft: 'عدّلته من جديد', pending: 'أرسلته لـ Meta', approved: 'اعتمدته Meta', rejected: 'رفضته Meta' },
     },
     library: {
-      title: 'المكتبة', stage: 'المرحلة', add: 'أضف مطفأة', addShown: 'أضف الظاهر ({{n}})', installed: 'مضافة', added: 'أُضيفت {{n}} رسالة مطفأة',
+      title: 'المكتبة', variables: 'قيم المعاينة', stage: 'المرحلة', add: 'أضف مطفأة', addShown: 'أضف الظاهر ({{n}})', installed: 'مضافة', added: 'أُضيفت {{n}} رسالة مطفأة',
     },
     stage: {
       first_contact: 'أول تواصل', no_answer: 'ما رد', follow_up: 'متابعة', appointment_reminder: 'تذكير موعد', post_visit: 'بعد الزيارة', reactivation: 'إعادة تواصل', thank_you: 'شكر',

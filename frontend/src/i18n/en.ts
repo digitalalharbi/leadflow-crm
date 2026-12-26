@@ -2204,7 +2204,7 @@ export default {
       to: { draft: 'Edited again', pending: 'Sent to Meta', approved: 'Meta approved', rejected: 'Meta refused' },
     },
     library: {
-      title: 'Library', stage: 'Stage', add: 'Add (off)', addShown: 'Add shown ({{n}})', installed: 'Added', added: '{{n}} messages added, switched off',
+      title: 'Library', variables: 'Preview values', stage: 'Stage', add: 'Add (off)', addShown: 'Add shown ({{n}})', installed: 'Added', added: '{{n}} messages added, switched off',
     },
     stage: {
       first_contact: 'First contact', no_answer: 'No answer', follow_up: 'Follow-up', appointment_reminder: 'Appointment reminder', post_visit: 'After the visit', reactivation: 'Reactivation', thank_you: 'Thank you',

@@ -234,11 +234,12 @@ export function ReportsPage() {
         <div className={cn('space-y-2 bg-[var(--color-surface-muted)] p-3', tab === 'share' && 'hidden')} data-testid="report-filters">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <DateRangeBar from={dateFrom} to={dateTo} onChange={(r) => { setDateFrom(r.from); setDateTo(r.to) }} testId="report-range" />
-            <div className="flex items-center gap-1.5">
+            {/* The two dates share the row on a phone (each shrinks), so neither is pushed out of the card; fixed width from `sm` up. */}
+            <div className="flex w-full min-w-0 items-center gap-1.5 sm:w-auto">
               <span className="t-caption">{t('common.from')}</span>
-              <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} aria-label={t('common.from')} data-testid="report-date-from" containerClassName="w-36" />
+              <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} aria-label={t('common.from')} data-testid="report-date-from" containerClassName="min-w-0 flex-1 sm:w-36 sm:flex-none" />
               <span className="t-caption">{t('common.to')}</span>
-              <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} aria-label={t('common.to')} data-testid="report-date-to" containerClassName="w-36" />
+              <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} aria-label={t('common.to')} data-testid="report-date-to" containerClassName="min-w-0 flex-1 sm:w-36 sm:flex-none" />
             </div>
             <CompareToggle value={compare} onChange={setCompare} disabled={before === null} />
             {hasFilters && <Button variant="ghost" onClick={clear} data-testid="report-clear">{t('common.clearFilters')}</Button>}

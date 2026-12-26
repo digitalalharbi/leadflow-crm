@@ -81,6 +81,29 @@ class AgentBriefingsTest extends TestCase
         $this->actingAs($rep)->postJson('/api/v1/recommended-actions', ['signal_kind' => 'agent', 'reason' => 'x', 'action' => 'follow_up', 'metric' => 'overdue'])->assertForbidden();
     }
 
+    public function test_every_role_that_sees_all_leads_can_file_a_finding_and_nobody_else_can(): void
+    {
+        $this->lead($this->a, ['status' => 'contacted', 'first_contact_at' => now()->subDays(4), 'last_contact_at' => now()->subDays(4)]);
+        $body = ['signal_kind' => 'agent', 'signal_ref' => 'lost_risk:no_reply_48h', 'reason' => 'ما ردّوا', 'action' => 'follow_up', 'metric' => 'no_reply_48h', 'owner_role' => 'sales'];
+
+        foreach ([Role::Manager, Role::MarketingManager, Role::SalesManager] as $role) {
+            $who = $this->asTenant($this->a['tenant'], fn () => $this->makeUser($this->a['tenant'], $role));
+            $this->actingAs($who)->postJson('/api/v1/recommended-actions', $body)->assertCreated();
+        }
+
+        foreach ([Role::Sales, Role::ClientViewer, Role::BrokerViewer] as $role) {
+            $who = $this->asTenant($this->a['tenant'], fn () => $this->makeUser($this->a['tenant'], $role));
+            $this->actingAs($who)->postJson('/api/v1/recommended-actions', $body)->assertForbidden();
+        }
+
+        // Filing is not approving: a manager still cannot approve what the matrix reserves for approvers.
+        $filed = $this->actingAs($this->a['admin'])->postJson('/api/v1/recommended-actions', $body)->assertCreated()->json('data.action');
+        $this->assertSame('proposed', $filed['status']);
+
+        // Another workspace's admin cannot see or approve it.
+        $this->actingAs($this->b['admin'])->postJson("/api/v1/recommended-actions/{$filed['id']}/approve")->assertNotFound();
+    }
+
     public function test_today_priorities_are_the_persons_own_queue_with_a_reason_each(): void
     {
         $rep = $this->asTenant($this->a['tenant'], fn () => $this->makeUser($this->a['tenant'], Role::Sales));
@@ -98,6 +121,17 @@ class AgentBriefingsTest extends TestCase
         $this->assertNotContains('من مساحة ثانية', $names);
         $this->assertSame(count($brief['items']), $brief['counts']['total'], 'the queue is one lead per row and the count is its length');
         $this->assertSame('unassigned', collect($brief['items'])->firstWhere('name', 'بلا مندوب')['kind'] ?? null, 'the unowned pile is offered as a claim, and says so');
+    }
+
+    public function test_a_late_first_call_is_said_in_hours_or_days_not_thousands_of_minutes(): void
+    {
+        $late = $this->lead($this->a, ['full_name' => 'متأخر', 'status' => 'new', 'assigned_to' => $this->a['admin']->id]);
+        $this->asTenant($this->a['tenant'], fn () => $late->forceFill(['created_at' => now()->subDays(20)])->save());
+
+        $why = collect($this->read($this->a, 'today', $this->a['admin'])['items'])->pluck('why')->implode(' ');
+
+        $this->assertStringNotContainsString('دقيقة', $why);
+        $this->assertMatchesRegularExpression('/تأخرنا عليه \d+ (يوم|ساعة)/u', $why);
     }
 
     public function test_workspace_b_reads_its_own_findings_only(): void

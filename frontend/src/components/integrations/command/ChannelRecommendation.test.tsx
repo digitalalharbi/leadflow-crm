@@ -9,13 +9,14 @@ const get = vi.fn()
 const post = vi.fn()
 
 vi.mock('@/lib/api', async (orig) => ({ ...(await orig<typeof import('@/lib/api')>()), apiGet: (...a: unknown[]) => get(...a), apiPost: (...a: unknown[]) => post(...a) }))
-vi.mock('@/stores/auth', () => ({ useAuth: (sel: (s: { user: { role: string } }) => unknown) => sel({ user: { role: 'admin' } }) }))
+const who = vi.hoisted(() => ({ user: { role: 'admin' } as { role: string; permissions?: string[] } }))
+vi.mock('@/stores/auth', () => ({ useAuth: (sel: (s: { user: typeof who.user }) => unknown) => sel({ user: who.user }) }))
 
 const channel = (over: Partial<HubChannel> = {}) => ({ key: 'meta', recommended: { signal_kind: 'recommendation', signal_ref: 'meta', action: 'reconnect_channel', reason: 'grant_refused', owner_role: 'admin', sensitive: true }, ...over }) as HubChannel
 const action = (status: string) => ({ id: 'a1', signal_kind: 'recommendation', signal_ref: 'meta', reason: 'x', action: 'reconnect_channel', sensitive: true, owner_role: 'admin', owner_user_id: null, status, metric: null, baseline: null, after: null, measured_at: null, created_at: null })
 
 describe('ChannelRecommendation', () => {
-  beforeEach(async () => { await i18n.changeLanguage('ar'); get.mockReset(); post.mockReset() })
+  beforeEach(async () => { await i18n.changeLanguage('ar'); get.mockReset(); post.mockReset(); who.user = { role: 'admin' } })
 
   it('proposes then approves the recommended step, marks a refused connection as sensitive, and sends no metric', async () => {
     get.mockResolvedValue({ actions: [] })
@@ -43,5 +44,13 @@ describe('ChannelRecommendation', () => {
     renderWithProviders(<ChannelRecommendation channel={channel({ recommended: null })} />)
 
     expect(screen.queryByTestId('channel-recommendation')).toBeNull()
+  })
+
+  it('shows no button to a role that may only view integrations, and no list is fetched for them', async () => {
+    who.user = { role: 'marketing_manager', permissions: ['integrations.view', 'campaigns.view'] }
+    renderWithProviders(<ChannelRecommendation channel={channel()} />)
+
+    expect(screen.queryByTestId('channel-recommendation')).not.toBeInTheDocument()
+    expect(get).not.toHaveBeenCalled()
   })
 })

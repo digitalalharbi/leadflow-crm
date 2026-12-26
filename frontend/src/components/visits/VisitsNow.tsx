@@ -1,4 +1,5 @@
-import { ArrowUpRight, CalendarX, ClipboardCheck, Clock, KeyRound, UserX } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowUpRight, CalendarX, ChevronLeft, ChevronRight, ClipboardCheck, Clock, KeyRound, UserX } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -22,7 +23,10 @@ const KIND: Record<VisitAttentionKind, { Icon: LucideIcon; tone: Tone; doKey: st
  */
 export function VisitsNow({ summary, onPick, onHolds }: { summary: VisitsSummary | undefined; onPick: (bucket: VisitBucket) => void; onHolds?: () => void }) {
   const { t, i18n } = useTranslation()
+  // On a phone one attention card is shown at a time, so four cards are not four screens.
+  const [at, setAt] = useState(0)
   if (!summary) return null
+  const here = Math.min(at, Math.max(0, summary.attention.length - 1))
   const f = summary.funnel
   const steps = (['asked', 'booked', 'held', 'reservation'] as const).map((k) => ({ k, n: f[k] }))
   const top = Math.max(1, ...steps.map((s) => s.n))
@@ -65,13 +69,22 @@ export function VisitsNow({ summary, onPick, onHolds }: { summary: VisitsSummary
       )}
 
       {summary.attention.length > 0 && (
+        <>
+        {summary.attention.length > 1 && (
+          <div className="flex items-center justify-between gap-2 sm:hidden" data-testid="visits-attention-pager">
+            <button type="button" className="chrome-circle !size-9" aria-label={t('common.previous')} disabled={here === 0} onClick={() => setAt(here - 1)}><ChevronRight className="size-4 ltr:rotate-180" aria-hidden /></button>
+            <span className="text-[0.875rem] font-semibold tabular-nums" dir="ltr">{here + 1} / {summary.attention.length}</span>
+            <button type="button" className="chrome-circle !size-9" aria-label={t('common.next')} disabled={here >= summary.attention.length - 1} onClick={() => setAt(here + 1)}><ChevronLeft className="size-4 ltr:rotate-180" aria-hidden /></button>
+          </div>
+        )}
         <BoardGrid min="16rem" fill testId="visits-attention">
-          {summary.attention.map((a) => {
+          {summary.attention.map((a, index) => {
             const { Icon, tone, doKey, bucket } = KIND[a.kind]
 
             return (
               <BoardCard
                 key={a.id}
+                className={index !== here ? 'max-sm:!hidden' : undefined}
                 testId={`visits-attention-${a.id}`}
                 attrs={{ 'data-kind': a.kind }}
                 tone={tone}
@@ -90,6 +103,7 @@ export function VisitsNow({ summary, onPick, onHolds }: { summary: VisitsSummary
             )
           })}
         </BoardGrid>
+        </>
       )}
     </div>
   )

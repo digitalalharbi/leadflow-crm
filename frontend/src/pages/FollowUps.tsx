@@ -390,7 +390,7 @@ function DueTasks() {
         {rows.map((task) => (
           <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 py-2" data-testid="due-task">
             <div className="min-w-0">
-              <p className="truncate font-medium">{task.lead ? <Link to={`/leads/${task.lead.id}`} className="hover:underline">{task.title}</Link> : task.title}</p>
+              <p className="truncate font-medium" title={task.title}>{task.lead ? <Link to={`/leads/${task.lead.id}`} className="block truncate hover:underline">{task.title}</Link> : task.title}</p>
               <p className="t-caption">{[task.lead?.name, task.due_at ? formatDateTime(task.due_at, i18n.language) : null].filter(Boolean).join(' · ')}</p>
             </div>
             <Button size="sm" variant="ghost" loading={done.isPending && done.variables === task.id} onClick={() => done.mutate(task.id)} data-testid="due-task-done">{t('tasks.done')}</Button>

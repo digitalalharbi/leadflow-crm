@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use App\Domain\Digest\DigestCentre;
 use App\Domain\Digest\DigestComposer;
-use App\Domain\Exports\ActingScope;
 use App\Domain\Mail\DigestEmail;
 use App\Domain\Mail\EmailDeliveries;
 use App\Domain\Mail\OutboundEmail;
@@ -123,7 +122,7 @@ class SendDigests extends Command
             // The roll-up rides on the last summary of the rhythm — one email for it, not one each.
             $carry = $index === count($wanted) - 1 ? $rollup : [];
             // The console has no person in it: the figures are composed with this person's own limits.
-            $this->mail($user, $tenant, $kind, DigestCentre::shaped(app(ActingScope::class)->run($user, null, fn () => $composer->compose($kind, $user)), $centre), $carry, $local);
+            $this->mail($user, $tenant, $kind, DigestCentre::build($centre, $user, fn () => $composer->compose($kind, $user)), $carry, $local);
             $count++;
         }
 

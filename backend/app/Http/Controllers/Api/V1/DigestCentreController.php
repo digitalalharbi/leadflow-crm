@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Analytics\KpiRegistry;
 use App\Domain\Digest\DigestCentre;
+use App\Domain\Digest\DigestComposer;
 use App\Http\Controllers\Controller;
 use App\Models\EmailDelivery;
+use App\Models\Project;
 use App\Models\TenantSetting;
 use App\Services\AuditLogger;
 use App\Support\ApiResponse;
@@ -41,6 +44,10 @@ class DigestCentreController extends Controller
             'roles' => ['sometimes', 'array'],
             'roles.*' => ['string', Rule::in(DigestCentre::roleKeys())],
             'detail' => ['sometimes', Rule::in(DigestCentre::DETAIL)],
+            'kpis' => ['sometimes', 'array', 'max:'.DigestCentre::MAX_KPIS],
+            'kpis.*' => ['string', Rule::in(DigestCentre::kpiKeys())],
+            // Only a project of this workspace: the lookup is tenant-scoped, so another workspace's id is not found.
+            'project' => ['sometimes', 'nullable', 'uuid', Rule::exists('projects', 'uuid')->where('tenant_id', $request->user()->tenant_id)],
         ]);
 
         $settings = TenantSetting::query()->firstOrFail();
@@ -57,6 +64,29 @@ class DigestCentreController extends Controller
         return ApiResponse::success($this->present());
     }
 
+    /**
+     * What a summary would look like with these choices, for the person asking, before anything is saved or sent.
+     * Nothing is written and nothing leaves: it is composed for the admin's own view of the workspace.
+     */
+    public function preview(Request $request, DigestComposer $composer)
+    {
+        $this->authorize('update', $request->user()->tenant);
+
+        $data = $request->validate([
+            'kind' => ['required', Rule::in(DigestCentre::KINDS)],
+            'detail' => ['sometimes', Rule::in(DigestCentre::DETAIL)],
+            'kpis' => ['sometimes', 'array', 'max:'.DigestCentre::MAX_KPIS],
+            'kpis.*' => ['string', Rule::in(DigestCentre::kpiKeys())],
+            'project' => ['sometimes', 'nullable', 'uuid', Rule::exists('projects', 'uuid')->where('tenant_id', $request->user()->tenant_id)],
+        ]);
+
+        $centre = DigestCentre::normalise(array_replace(DigestCentre::for(TenantSetting::query()->first()), array_intersect_key($data, array_flip(['detail', 'kpis', 'project']))));
+        $user = $request->user();
+        $digest = DigestCentre::build($centre, $user, fn () => $composer->compose($data['kind'], $user));
+
+        return ApiResponse::success(['title' => $digest['title'] ?? null, 'period' => $digest['period'] ?? null, 'stats' => $digest['stats'] ?? [], 'lists' => $digest['lists'] ?? []]);
+    }
+
     /** @return array<string,mixed> */
     private function present(): array
     {
@@ -70,7 +100,11 @@ class DigestCentreController extends Controller
         return [
             'centre' => $centre,
             'effective_timezone' => $centre['timezone'] ?: ($settings?->timezone ?: 'Asia/Riyadh'),
-            'options' => ['kinds' => DigestCentre::KINDS, 'roles' => DigestCentre::roleKeys(), 'detail' => DigestCentre::DETAIL],
+            'options' => [
+                'kinds' => DigestCentre::KINDS, 'roles' => DigestCentre::roleKeys(), 'detail' => DigestCentre::DETAIL,
+                'kpis' => collect(KpiRegistry::all())->filter(fn (array $k) => in_array($k['key'], DigestCentre::kpiKeys(), true))->map(fn (array $k) => ['key' => $k['key'], 'label' => $k['label']])->values()->all(),
+                'projects' => Project::query()->orderBy('name')->limit(24)->get(['uuid', 'name'])->map(fn ($p) => ['id' => $p->uuid, 'name' => $p->name])->all(),
+            ],
             'counts' => $counts,
             'log' => $digests->map(fn (EmailDelivery $d) => [
                 'id' => $d->uuid,

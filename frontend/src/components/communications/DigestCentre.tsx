@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarClock, RotateCw } from 'lucide-react'
+import { CalendarClock, Eye, RotateCw } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { CompactList, CompactRow, ErrorState, MetricStrip, Skeleton } from '@/components/ui'
-import { fetchDigestCentre, saveDigestCentre, type DigestCentreSetting, type DigestKind } from '@/features/digestCentre'
+import { fetchDigestCentre, previewDigest, saveDigestCentre, type DigestCentreSetting, type DigestKind, type DigestPreview } from '@/features/digestCentre'
 import { retryDelivery } from '@/features/emailDeliveries'
 import { useApiError } from '@/hooks/useApiError'
 import { cn } from '@/lib/cn'
@@ -23,11 +24,18 @@ export function DigestCentre() {
   const queryClient = useQueryClient()
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
+  const [kpisOpen, setKpisOpen] = useState(false)
+  const [preview, setPreview] = useState<DigestPreview | null>(null)
   const q = useQuery({ queryKey: ['digest-centre'], queryFn: fetchDigestCentre, staleTime: 30_000 })
 
   const save = useMutation({
     mutationFn: saveDigestCentre,
     onSuccess: (data) => queryClient.setQueryData(['digest-centre'], data),
+    onError: (e) => toast(translateError(e), 'error'),
+  })
+  const look = useMutation({
+    mutationFn: ({ kind, draft }: { kind: DigestKind; draft: Pick<DigestCentreSetting, 'kpis' | 'project' | 'detail'> }) => previewDigest(kind, draft),
+    onSuccess: setPreview,
     onError: (e) => toast(translateError(e), 'error'),
   })
   const retry = useMutation({
@@ -73,10 +81,44 @@ export function DigestCentre() {
             <Toggle key={role} on={centre.roles.includes(role)} label={t(`roles.${role}`, { defaultValue: role })} testId={`digest-role-${role}`} onClick={() => save.mutate({ roles: toggle(centre.roles, role) })} />
           ))}
         </Group>
+        <Group label={t('digests.project')}>
+          <OptionChips label={t('digests.project')} testId="digest-project" value={centre.project ?? ''} onChange={(p) => save.mutate({ project: p || null })} options={[{ key: '', label: t('digests.allProjects') }, ...options.projects.map((p) => ({ key: p.id, label: p.name }))]} />
+        </Group>
+        <Group label={t('digests.kpis', { n: centre.kpis.length })}>
+          <button type="button" onClick={() => setKpisOpen((v) => !v)} aria-expanded={kpisOpen} data-testid="digest-kpis-toggle" className="pressable min-h-7 rounded-full bg-[var(--color-surface)] px-2.5 py-0.5 text-[0.8125rem] font-medium text-[var(--color-ink-muted)]">
+            {kpisOpen ? t('digests.hideKpis') : t('digests.chooseKpis')}
+          </button>
+          {centre.kpis.map((key) => (
+            <Toggle key={key} on label={options.kpis.find((k) => k.key === key)?.label ?? key} testId={`digest-kpi-${key}`} onClick={() => save.mutate({ kpis: toggle(centre.kpis, key) })} />
+          ))}
+        </Group>
+        {kpisOpen && (
+          <div className="flex flex-wrap gap-1" data-testid="digest-kpi-options">
+            {options.kpis.filter((k) => !centre.kpis.includes(k.key)).map((k) => (
+              <Toggle key={k.key} on={false} label={k.label} testId={`digest-kpi-add-${k.key}`} onClick={() => save.mutate({ kpis: [...centre.kpis, k.key] })} />
+            ))}
+          </div>
+        )}
         <Group label={t('digests.detail')}>
           <OptionChips label={t('digests.detail')} testId="digest-detail" value={centre.detail} onChange={(d) => save.mutate({ detail: d as DigestCentreSetting['detail'] })} options={options.detail.map((d) => ({ key: d, label: t(`digests.detailOf.${d}`) }))} />
         </Group>
       </div>
+
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5" data-testid="digest-preview">
+        <Eye className="size-4 text-[var(--color-ink-subtle)]" aria-hidden />
+        {options.kinds.map((kind) => (
+          <button key={kind} type="button" disabled={look.isPending} onClick={() => look.mutate({ kind, draft: { kpis: centre.kpis, project: centre.project, detail: centre.detail } })} data-testid={`digest-preview-${kind}`} className="pressable min-h-7 rounded-full bg-[var(--color-chrome-fill)] px-2.5 py-0.5 text-[0.8125rem] font-medium">
+            {t(`digests.kind.${kind}`)}
+          </button>
+        ))}
+      </div>
+      {preview && (
+        <CompactList testId="digest-preview-stats" label={preview.title ?? t('digests.preview')}>
+          {preview.stats.map((stat) => (
+            <CompactRow key={stat.label} title={stat.label} figure={<b dir="ltr" className="tabular-nums">{stat.value ?? '—'}</b>} />
+          ))}
+        </CompactList>
+      )}
 
       {log.length === 0 ? (
         <p className="px-1 text-sm text-[var(--color-ink-muted)]" data-testid="digest-log-empty">{t('digests.none')}</p>

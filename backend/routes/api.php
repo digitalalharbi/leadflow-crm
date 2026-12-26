@@ -413,6 +413,7 @@ Route::prefix('v1')->group(function () {
             Route::patch('/anomaly-settings', [AnomalySettingsController::class, 'update']);
             Route::get('/digest-centre', [DigestCentreController::class, 'show']);
             Route::patch('/digest-centre', [DigestCentreController::class, 'update']);
+            Route::post('/digest-centre/preview', [DigestCentreController::class, 'preview']);
             Route::get('/settings/inbox-auto-replies', [InboxAutoReplyController::class, 'show']);
             Route::patch('/settings/inbox-auto-replies', [InboxAutoReplyController::class, 'update']);
             Route::get('/settings/self-approval', [SelfApprovalController::class, 'show']);

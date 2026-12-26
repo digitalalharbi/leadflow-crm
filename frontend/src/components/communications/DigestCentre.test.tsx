@@ -8,9 +8,9 @@ import { DigestCentre } from './DigestCentre'
 const { calls, state } = vi.hoisted(() => ({ calls: { patch: [] as unknown[], post: [] as string[] }, state: { fail: false } }))
 
 const data = {
-  centre: { kinds: { daily_sales: true, weekly_marketing: true, weekly_executive: true, monthly_executive: true }, send_hour: 8, timezone: null, roles: [], detail: 'full' },
+  centre: { kinds: { daily_sales: true, weekly_marketing: true, weekly_executive: true, monthly_executive: true }, send_hour: 8, timezone: null, roles: [], detail: 'full', kpis: [], project: null },
   effective_timezone: 'Asia/Riyadh',
-  options: { kinds: ['daily_sales', 'weekly_marketing', 'weekly_executive', 'monthly_executive'], roles: ['admin', 'manager', 'sales'], detail: ['brief', 'full'] },
+  options: { kinds: ['daily_sales', 'weekly_marketing', 'weekly_executive', 'monthly_executive'], roles: ['admin', 'manager', 'sales'], detail: ['brief', 'full'], kpis: [{ key: 'unassigned', label: 'بلا مسؤول' }], projects: [{ id: 'p1', name: 'برج التجربة' }] },
   counts: { logged: 3, failed: 1 },
   log: [
     { id: 'u1', kind: 'daily_sales', to: 'a@example.test', status: 'logged', attempts: 1, error: null, created_at: '2026-11-04T05:00:00Z', sent_at: null },
@@ -22,7 +22,7 @@ vi.mock('@/lib/api', () => ({
   ApiError: class extends Error {},
   apiGet: vi.fn(() => (state.fail ? Promise.reject(new Error('x')) : Promise.resolve(data))),
   apiPatch: vi.fn((_url: string, body: unknown) => { calls.patch.push(body); return Promise.resolve(data) }),
-  apiPost: vi.fn((url: string) => { calls.post.push(url); return Promise.resolve({ delivery: {} }) }),
+  apiPost: vi.fn((url: string) => { calls.post.push(url); return Promise.resolve(url === '/digest-centre/preview' ? { title: 'يومي', period: 'x', stats: [{ label: 'بلا مسؤول', value: 3, change: null }, { label: 'غائب', value: null, change: null }] } : { delivery: {} }) }),
 }))
 
 const wrap = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><DigestCentre /></MemoryRouter></QueryClientProvider>)
@@ -40,6 +40,19 @@ describe('digest centre', () => {
     await waitFor(() => expect(calls.patch).toContainEqual({ detail: 'brief' }))
     await userEvent.click(screen.getByTestId('digest-role-manager'))
     await waitFor(() => expect(calls.patch).toContainEqual({ roles: ['manager'] }))
+
+    await userEvent.click(screen.getByTestId('digest-project-p1'))
+    await waitFor(() => expect(calls.patch).toContainEqual({ project: 'p1' }))
+    await userEvent.click(screen.getByTestId('digest-kpis-toggle'))
+    await userEvent.click(await screen.findByTestId('digest-kpi-add-unassigned'))
+    await waitFor(() => expect(calls.patch).toContainEqual({ kpis: ['unassigned'] }))
+
+    // The preview shows the figures as they would read, an absent one as a dash, and saves nothing.
+    const patches = calls.patch.length
+    await userEvent.click(screen.getByTestId('digest-preview-daily_sales'))
+    expect(await screen.findByTestId('digest-preview-stats')).toHaveTextContent('بلا مسؤول')
+    expect(screen.getByTestId('digest-preview-stats')).toHaveTextContent('—')
+    expect(calls.patch.length).toBe(patches)
 
     expect(screen.getByTestId('digest-row-u2')).toHaveTextContent('smtp refused')
     expect(screen.queryByTestId('digest-retry-u1')).toBeNull()

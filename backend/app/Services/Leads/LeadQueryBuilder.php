@@ -289,6 +289,8 @@ class LeadQueryBuilder
             ->when($request->filled('campaign_id'), fn ($q) => $q->where('leads.campaign_id', (string) $request->input('campaign_id')))
             ->when($request->filled('adset_id'), fn ($q) => $q->where('leads.adset_id', (string) $request->input('adset_id')))
             ->when($request->filled('ad_id'), fn ($q) => $q->where('leads.ad_id', (string) $request->input('ad_id')))
+            // How the latest attempt a person logged came out (answered, no answer, busy, wrong number...): the list behind the call-outcome breakdown.
+            ->when($request->filled('call_outcome'), fn ($q) => $q->whereRaw(LeadBreakdown::callOutcomeSql().' in ('.implode(',', array_fill(0, count((array) $request->input('call_outcome')), '?')).')', array_map('strval', (array) $request->input('call_outcome'))))
             // What the buyer told the form (exact values the column already holds): the breakdown's rows open these lists.
             ->when($request->filled('purchase_purpose'), fn ($q) => $q->whereIn('leads.purchase_purpose', array_map('strval', (array) $request->input('purchase_purpose'))))
             ->when($request->filled('payment_method'), fn ($q) => $q->whereIn('leads.payment_method', array_map('strval', (array) $request->input('payment_method'))))

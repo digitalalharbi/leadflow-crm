@@ -43,6 +43,12 @@ final class LeadBreakdown
         return "(case when {$amount} is null then null ".implode(' ', $cases).' end)';
     }
 
+    /** What a human attempt came to (ContactAttempts::OUTCOMES), taken from the latest attempt a person logged on the lead. */
+    public static function callOutcomeSql(): string
+    {
+        return '(select a.attempt_outcome from lead_activities a where a.tenant_id = leads.tenant_id and a.lead_id = leads.id and a.user_id is not null and a.attempt_outcome is not null order by a.created_at desc, a.id desc limit 1)';
+    }
+
     /** Field types that are a choice among fixed values: the only ones whose list filter is an exact match. */
     private const CHOICE_TYPES_EXCLUDED = ['text', 'boolean', 'number', 'date'];
 
@@ -63,7 +69,7 @@ final class LeadBreakdown
         $fields = CustomField::query()->where('is_active', true)->whereNotIn('type', self::CHOICE_TYPES_EXCLUDED)->orderBy('sort_order')->get(['key', 'label']);
 
         return array_merge(
-            array_map(fn (string $c) => ['key' => $c, 'label' => null, 'kind' => 'column'], [...array_keys(self::COLUMNS), 'budget']),
+            array_map(fn (string $c) => ['key' => $c, 'label' => null, 'kind' => 'column'], [...array_keys(self::COLUMNS), 'budget', 'call_outcome']),
             $fields->map(fn (CustomField $f) => ['key' => 'cf:'.$f->key, 'label' => $f->label, 'kind' => 'field'])->all(),
         );
     }
@@ -86,7 +92,11 @@ final class LeadBreakdown
     {
         $query = (clone $query)->reorder();
 
-        if ($dimension === 'budget') {
+        if ($dimension === 'call_outcome') {
+            $outcome = self::callOutcomeSql();
+            $rows = (clone $query)->toBase()->selectRaw("{$outcome} as value, count(*) as n")->groupBy(DB::raw($outcome))->orderByDesc('n')->limit(self::LIMIT)->get();
+            $param = 'call_outcome[]';
+        } elseif ($dimension === 'budget') {
             $band = self::budgetBandSql();
             $rows = (clone $query)->toBase()->selectRaw("{$band} as value, count(*) as n")->groupBy(DB::raw($band))->orderByDesc('n')->limit(self::LIMIT)->get();
             $param = 'budget_band[]';

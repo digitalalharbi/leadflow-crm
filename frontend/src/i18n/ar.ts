@@ -3425,6 +3425,11 @@ export default {
     col: { name: 'الاسم', platform: 'المنصة', spend: 'الصرف', leads: 'عملاء', qualified: 'مؤهلون', cpql: 'تكلفة المؤهل', roas: 'العائد', ctr: 'نسبة النقر', fatigue: 'الإرهاق', won: 'صفقات' },
   },
   adAnalysis: {
+    breakdownTitle: 'ليش خسرنا وآخر اتصال',
+    lostMark: 'خسارة',
+    callMark: 'آخر اتصال',
+    lostReason: { unspecified: 'بدون سبب مسجّل' },
+    callOutcome: { no_answer: 'ما ردّ', call_later: 'اتصل لاحقًا', interested: 'مهتم', not_interested: 'غير مهتم', wrong_number: 'رقم خطأ' },
     budget: { daily: 'يومية', lifetime: 'إجمالية', spent: 'المصروف', remaining: 'المتبقي' },
     schedule: { start: 'البداية', end: 'النهاية' },
     dailySpend: 'الإنفاق اليومي',

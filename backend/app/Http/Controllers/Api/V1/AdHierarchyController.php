@@ -50,9 +50,10 @@ class AdHierarchyController extends Controller
             'from' => ['required', 'date'],
             'to' => ['required', 'date', 'after_or_equal:from'],
             'platform' => ['nullable', 'string', 'max:24'],
+            'breakdown' => ['nullable', 'boolean'],
         ]);
 
-        return ApiResponse::success(['level' => $data['level'], 'rows' => AdKpis::rows($request->user(), $data['level'], $data['from'], $data['to'], $data['platform'] ?? null)]);
+        return ApiResponse::success(['level' => $data['level'], 'rows' => AdKpis::rows($request->user(), $data['level'], $data['from'], $data['to'], $data['platform'] ?? null, (bool) ($data['breakdown'] ?? false))]);
     }
 
     /** Sources that bring unqualified leads, content shared by several ads, and direct apart from unknown. */

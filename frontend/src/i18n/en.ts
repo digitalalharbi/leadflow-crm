@@ -3187,6 +3187,11 @@ export default {
     col: { name: 'Name', platform: 'Platform', spend: 'Spend', leads: 'Leads', qualified: 'Qualified', cpql: 'Cost / qualified', roas: 'ROAS', ctr: 'CTR', fatigue: 'Fatigue', won: 'Won' },
   },
   adAnalysis: {
+    breakdownTitle: 'Why we lost them and the last call',
+    lostMark: 'Lost',
+    callMark: 'Last call',
+    lostReason: { unspecified: 'No reason recorded' },
+    callOutcome: { no_answer: 'No answer', call_later: 'Call later', interested: 'Interested', not_interested: 'Not interested', wrong_number: 'Wrong number' },
     budget: { daily: 'Daily', lifetime: 'Lifetime', spent: 'Spent', remaining: 'Remaining' },
     schedule: { start: 'Start', end: 'End' },
     dailySpend: 'Daily spend',

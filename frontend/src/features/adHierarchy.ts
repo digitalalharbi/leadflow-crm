@@ -19,7 +19,11 @@ export interface HierRow {
 }
 
 export interface KpiCell { value: number | null; reason: string | null; currency?: string | null }
-export interface AdKpiRow { id: string; external_id: string | null; name: string; level: string; kpis: Record<string, KpiCell> }
+export interface LostReasonPart { key: string; label: string | null; count: number }
+export interface LastOutcomePart { outcome: string; count: number }
+/** A split of the same leads the row counts: the reasons add up to `kpis.lost`; no second number, no new registry key. */
+export interface AdBreakdown { lost_reasons: LostReasonPart[]; last_outcomes: LastOutcomePart[] }
+export interface AdKpiRow { id: string; external_id: string | null; name: string; level: string; kpis: Record<string, KpiCell>; breakdown?: AdBreakdown }
 
 export interface DiscoverySource { source: string; family: string; leads: number; qualified: number; qualified_share: number | null; workspace_share: number | null; lost: number; href: string }
 export interface DiscoveryContent { creative_id: string; name: string | null; format: string | null; ads: number; leads: number; qualified: number; fatigue: number | null; fatigue_reason: string | null; href: string }
@@ -42,12 +46,12 @@ export function useAdHierarchy(level: HierLevel, hier: Record<string, string>) {
   })
 }
 
-export function useAdKpis(level: 'campaign' | 'ad_set' | 'ad', from: string, to: string, platform?: string) {
+export function useAdKpis(level: 'campaign' | 'ad_set' | 'ad', from: string, to: string, platform?: string, breakdown = false) {
   const allowed = useCan()
 
   return useQuery({
-    queryKey: ['ad-kpis', level, from, to, platform ?? ''],
-    queryFn: () => apiGet<{ rows: AdKpiRow[] }>('/ad-kpis', { level, from, to, platform: platform || undefined }).then((r) => r.rows),
+    queryKey: ['ad-kpis', level, from, to, platform ?? '', breakdown],
+    queryFn: () => apiGet<{ rows: AdKpiRow[] }>('/ad-kpis', { level, from, to, platform: platform || undefined, breakdown: breakdown ? 1 : undefined }).then((r) => r.rows),
     enabled: allowed,
   })
 }

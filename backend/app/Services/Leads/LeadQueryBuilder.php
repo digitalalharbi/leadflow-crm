@@ -6,6 +6,7 @@ use App\Domain\Access\Permissions;
 use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Automation\RuleMatcher;
 use App\Domain\Campaigns\AdHierarchy;
+use App\Domain\Integrations\NonAdSources;
 use App\Domain\Leads\LeadClassification;
 use App\Domain\Leads\LeadCounters;
 use App\Domain\Leads\LeadTags;
@@ -258,14 +259,22 @@ class LeadQueryBuilder
             ->when($request->filled('tag'), fn ($q) => $this->applyTags($q, (array) $request->input('tag')))
             // The list behind a tracking number. A link is named by its public id (another workspace's id matches nothing: the link
             // query is tenant-scoped), `touched` says whether any link claimed the lead first, `touch_channel` narrows to a channel.
-            // The list behind a source's number (SourceCoverage): leads with a registration from that channel, new or returning, in the period.
-            ->when($request->filled('source_channel') && in_array($request->input('source_kind'), ['received', 'duplicates'], true), fn ($q) => $q->whereExists(fn ($e) => $e
-                ->select(DB::raw(1))->from('lead_source_events')
-                ->whereColumn('lead_source_events.lead_id', 'leads.id')
-                ->whereColumn('lead_source_events.tenant_id', 'leads.tenant_id')
-                ->where('lead_source_events.provider', (string) $request->input('source_channel'))
-                ->where('lead_source_events.was_duplicate', $request->input('source_kind') === 'duplicates')
-                ->where('lead_source_events.received_at', '>=', now()->subDays(max(1, min(365, (int) $request->input('source_days', 30)))))))
+            // The list behind a source's number (SourceCoverage, NonAdSources): leads with a registration from that channel in the period.
+            // received = new people, duplicates = returning people, all = either (the distinct people the source brought or brought back).
+            // A site, an external CRM, a QR link or an API key is narrowed by the same definition that counts it.
+            ->when($request->filled('source_channel') && in_array($request->input('source_kind'), ['received', 'duplicates', 'all'], true), fn ($q) => $q->whereExists(function ($e) use ($request) {
+                $e->select(DB::raw(1))->from('lead_source_events')
+                    ->whereColumn('lead_source_events.lead_id', 'leads.id')
+                    ->whereColumn('lead_source_events.tenant_id', 'leads.tenant_id')
+                    ->where('lead_source_events.received_at', '>=', now()->subDays(max(1, min(365, (int) $request->input('source_days', 30)))));
+
+                $channel = (string) $request->input('source_channel');
+                NonAdSources::isKey($channel) ? NonAdSources::eventScope($e, $channel) : $e->where('lead_source_events.provider', $channel);
+
+                if ($request->input('source_kind') !== 'all') {
+                    $e->where('lead_source_events.was_duplicate', $request->input('source_kind') === 'duplicates');
+                }
+            }))
             ->when($request->filled('tracking_link'), fn ($q) => $q->whereIn('leads.first_touch_link_id', TrackingLink::query()->whereIn('uuid', Uuid::onlyValid((array) $request->input('tracking_link')))->select('id')))
             ->when($request->filled('touch_channel'), fn ($q) => $q->whereIn('leads.first_touch_link_id', TrackingLink::query()->where('channel', (string) $request->input('touch_channel'))->select('id')))
             ->when(in_array((string) $request->input('touched'), ['0', '1'], true), fn ($q) => $request->input('touched') === '1' ? $q->whereNotNull('leads.first_touch_link_id') : $q->whereNull('leads.first_touch_link_id'))

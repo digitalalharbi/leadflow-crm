@@ -47,7 +47,7 @@ class PublicContactController extends Controller
         $tenant = $this->workspace();
         abort_if($tenant === null, 404);
 
-        $result = $ingestion->ingest($tenant, IncomingLead::fromArray(IntegrationProvider::GenericWebhook, array_filter([
+        $fields = array_filter([
             'full_name' => $data['name'] ?? ($data['email'] ?? null),
             'email' => $data['email'] ?? null,
             'phone' => $data['phone'] ?? null,
@@ -58,7 +58,10 @@ class PublicContactController extends Controller
             'utm_medium' => $data['utm_medium'] ?? null,
             'utm_campaign' => $data['utm_campaign'] ?? null,
             'custom' => array_filter(['company' => $data['company'] ?? null, 'message' => $data['message'] ?? null]) ?: null,
-        ], fn ($value) => $value !== null)));
+        ], fn ($value) => $value !== null);
+
+        // `_via` keeps the product's own contact form out of the external CRM source's numbers.
+        $result = $ingestion->ingest($tenant, IncomingLead::fromArray(IntegrationProvider::GenericWebhook, $fields, $fields + ['_via' => 'contact_form']));
 
         if ($result->lead !== null) {
             $context->withTenant($tenant, fn () => $tags->add($result->lead, $data['kind'] === 'insights' ? 'insights_subscriber' : 'demo_request', null));

@@ -97,13 +97,24 @@ class Lead extends Model
         });
 
         static::saving(function (self $lead) {
+            /*
+             * One instant for everything this save stamps. A new lead's own arrival is that instant too: reading the clock again
+             * for each stamp let a qualification land a second before the arrival it belongs to whenever the two reads straddled
+             * a second boundary (the column keeps whole seconds), so a lead looked qualified before it existed.
+             */
+            $at = $lead->exists ? now() : ($lead->created_at ?? $lead->freshTimestamp());
+
+            if (! $lead->exists && $lead->created_at === null) {
+                $lead->created_at = $at;
+            }
+
             // The clock "time in stage" reads. A new lead starts it on arrival.
             if (! $lead->exists || $lead->isDirty('status')) {
-                $lead->stage_entered_at = now();
+                $lead->stage_entered_at = $at;
             }
 
             if ($lead->first_contact_at === null && $lead->status?->impliesContactWasMade()) {
-                $lead->first_contact_at = now();
+                $lead->first_contact_at = $at;
             }
 
             /*
@@ -115,7 +126,7 @@ class Lead extends Model
              * middle of the funnel was permanently near zero.
              */
             if ($lead->qualified_at === null && $lead->status?->impliesQualificationHappened()) {
-                $lead->qualified_at = now();
+                $lead->qualified_at = $at;
             }
 
             /*
@@ -129,7 +140,7 @@ class Lead extends Model
              * report drops those rows as a clock that ran backwards.
              */
             if ($lead->first_response_at === null && $lead->status?->impliesLeadResponded()) {
-                $lead->first_response_at = max(now(), $lead->first_contact_at ?? now());
+                $lead->first_response_at = max($at, $lead->first_contact_at ?? $at);
             }
 
             /*

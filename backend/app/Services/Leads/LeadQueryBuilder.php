@@ -304,6 +304,9 @@ class LeadQueryBuilder
             // Leads handed to their current owner since a date, live ones only: the list behind the fairness view's «وصله».
             ->when($request->filled('assigned_from'), fn ($q) => LeadCounters::receivedSince($q, $request->date('assigned_from')->toDateString()))
             ->when($request->filled('date_from'), fn ($q) => $q->whereDate('leads.created_at', '>=', $request->date('date_from')))
+            // When a lead was won (the sales goals' own clock), not when it arrived: the list behind a won figure over a period.
+            ->when($request->filled('won_from'), fn ($q) => $q->whereDate('leads.won_at', '>=', $request->date('won_from')))
+            ->when($request->filled('won_to'), fn ($q) => $q->whereDate('leads.won_at', '<=', $request->date('won_to')))
             ->when($request->filled('date_to'), fn ($q) => $q->whereDate('leads.created_at', '<=', $request->date('date_to')))
             ->when($request->boolean('priority'), fn ($q) => LeadCounters::apply($q, 'priority'))
             ->when($request->boolean('wrong_fit'), fn ($q) => LeadCounters::apply($q, 'wrong_fit'))

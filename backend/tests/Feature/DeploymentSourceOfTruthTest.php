@@ -434,4 +434,24 @@ class DeploymentSourceOfTruthTest extends TestCase
         $this->assertStringNotContainsString('docker', strtolower($output), 'nothing was built or started');
         File::deleteDirectory($dir);
     }
+
+    public function test_a_stacked_pull_request_gets_checks_and_the_browser_suite_runs_on_a_production_build(): void
+    {
+        $ci = File::get($this->root.'/.github/workflows/ci.yml');
+        $e2e = File::get($this->root.'/.github/workflows/e2e-tests.yml');
+        $affected = File::get($this->root.'/.github/workflows/e2e-affected.yml');
+
+        // The pull_request trigger names no base branch, so a pull request into a feature branch is checked too.
+        $this->assertMatchesRegularExpression('/^  pull_request:\n(?!    branches)/m', $ci);
+
+        // Every shard drives the built app, not the dev server, and still runs the whole suite.
+        $this->assertStringContainsString('npx vite build', $e2e);
+        $this->assertStringContainsString('npx vite preview', $e2e);
+        $this->assertStringNotContainsString('npm run dev', $e2e);
+
+        // The affected-spec job never carries the word the production gate counts, and never replaces a shard.
+        $this->assertStringContainsString('name: Affected browser specs', $affected);
+        $this->assertStringNotContainsString('name: Playwright', $affected);
+        $this->assertStringContainsString("github.base_ref != 'main' && !startsWith(github.head_ref, 'release/')", $ci);
+    }
 }

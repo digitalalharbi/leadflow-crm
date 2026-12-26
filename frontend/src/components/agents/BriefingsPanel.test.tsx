@@ -99,4 +99,14 @@ describe('BriefingsPanel', () => {
     expect((await screen.findByTestId('risk-hot_unassigned-action')).getAttribute('href')).toBe('/leads?view=hot_unassigned')
     expect(post).not.toHaveBeenCalled()
   })
+
+  it('names what a finding counts from the KPI registry, with an icon and a tooltip', async () => {
+    useAuth.setState({ user: { id: 1, role: 'manager', permissions: ['leads.view', 'analytics.view'] } as never })
+    vi.spyOn(api, 'apiGet').mockImplementation(async (url: string) => (url === '/kpis'
+      ? { kpis: [{ key: 'hot_unassigned', label: 'ساخن بلا مسؤول', formula: 'ساخن ولا مالك له', source: 'LeadCounters::hot_unassigned', href: '/leads?view=hot_unassigned', count: 7 }] }
+      : url.endsWith('lost-risk') ? { briefing: risk } : url.endsWith('conversion') ? { briefing: conv } : { briefing: today }) as never)
+    renderWithProviders(<BriefingsPanel />)
+
+    expect(await screen.findByTestId('kpi-hint-hot_unassigned')).toHaveAttribute('aria-label', 'ساخن ولا مالك له')
+  })
 })

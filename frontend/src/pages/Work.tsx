@@ -1,6 +1,7 @@
 import { LastUpdated } from '@/components/ui/LastUpdated'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { OptionChips } from '@/components/boards/FilterChips'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BellRing, Bot, CalendarCheck, CalendarPlus, FileText, Flame, MapPin, MessageCircle, MessagesSquare, PartyPopper, Phone, SkipForward, TimerOff, UserX } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -19,7 +20,7 @@ import { defaultExtras, extrasComplete, extrasPayload, OutcomeDetails, type Outc
 
 const DECISIVE: Outcome[] = ['won', 'lost', 'not_interested', 'meeting_booked']
 import {
-  Badge, BoardCard, BoardGrid, Button, ButtonLink, buttonClasses, Card, CardBody, CardHeader, Drawer, EmptyState, ErrorState,
+  Badge, BoardCard, BoardGrid, Button, ButtonLink, buttonClasses, Card, CardBody, Drawer, EmptyState, ErrorState,
   MetricPill, Modal, PageHeader, StatusMark, Skeleton, StatusBadge, TemperatureBadge, Textarea,
 } from '@/components/ui'
 import { cn } from '@/lib/cn'
@@ -76,6 +77,7 @@ export function WorkPage() {
   const [appointmentOpen, setAppointmentOpen] = useState(false)
   /** Leads the rep passed over in this sitting, so the queue moves on. */
   const [skipped, setSkipped] = useState<string[]>([])
+  const [side, setSide] = useState<'queue' | 'history'>('queue')
 
   /*
    * The queue moves while a rep is looking at it: colleagues work leads, new
@@ -424,9 +426,19 @@ export function WorkPage() {
                 queue scrolling inside what is left, so nothing pushes the page past the screen. */}
             <aside className="relative lg:min-h-[26rem]">
               <div className="flex flex-col gap-2 lg:absolute lg:inset-0">
-              <Card className="shrink-0">
-                <CardHeader title={t('work.timeline.title')} />
-                <CardBody className="max-h-[22rem] space-y-1.5 overflow-y-auto p-2.5 lg:max-h-[8.5rem]">
+              <OptionChips
+                label={t('work.queue.title')}
+                testId="work-side-tabs"
+                value={side}
+                onChange={(key) => setSide(key as 'queue' | 'history')}
+                options={[
+                  { key: 'queue', label: `${t('work.queue.title')} ${(data?.remaining ?? 0) - 1 > queue.length ? `${queue.length}/${(data?.remaining ?? 0) - 1}` : queue.length}` },
+                  { key: 'history', label: `${t('work.timeline.title')} ${timeline.length}` },
+                ]}
+              />
+              {side === 'history' && (
+              <Card className="shrink-0 lg:min-h-0 lg:flex-1">
+                <CardBody className="max-h-[22rem] space-y-1.5 overflow-y-auto p-2.5 lg:max-h-none lg:flex-1">
                   {timeline.length === 0 ? (
                     <p className="t-caption">—</p>
                   ) : (
@@ -444,16 +456,15 @@ export function WorkPage() {
                   )}
                 </CardBody>
               </Card>
+              )}
           {/* Who is next: the rest of the queue as cards, each with why it is there and what to do. */}
+          {side === 'queue' && (
           <section className="flex min-h-0 flex-1 flex-col gap-1.5" aria-label={t('work.queue.title')}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="t-small font-semibold">{t('work.queue.title')}</h2>
-              <QueueMix queue={queue} />
-            </div>
+            <QueueMix queue={queue} />
             {queue.length === 0 ? (
               <p className="t-caption">{t('work.queue.empty')}</p>
             ) : (
-              <div className="min-h-0 flex-1 lg:overflow-y-auto" data-testid="work-queue-scroller">
+              <div className="min-h-0 flex-1 lg:overflow-y-auto" data-scroll-area data-testid="work-queue-scroller">
               <BoardGrid min="16rem" testId="work-queue">
                 {queue.map((item: QueuedLead) => {
                   const urgency = item.urgency ?? 'none'
@@ -479,6 +490,7 @@ export function WorkPage() {
               </div>
             )}
           </section>
+          )}
               </div>
             </aside>
           </div>
@@ -575,8 +587,10 @@ const URGENCY_TONE: Record<NextAction['urgency'], Tone> = {
  */
 function WorkPulse({ summary }: { summary: WorkSummary }) {
   const { t } = useTranslation()
-  const reached = Math.max(0, summary.open - summary.uncontacted)
-  const percent = summary.open > 0 ? Math.round((reached / summary.open) * 100) : null
+  // `uncontacted` leaves imported history out, so the base must too: otherwise every imported lead reads as reached.
+  const base = summary.open_live ?? summary.open
+  const reached = Math.max(0, base - summary.uncontacted)
+  const percent = base > 0 ? Math.round((reached / base) * 100) : null
 
   const tiles: Array<{ key: string; label: string; value: number; icon: LucideIcon; to?: string; alarming?: boolean }> = [
     { key: 'uncontacted', label: t('work.stats.uncontacted'), value: summary.uncontacted, icon: UserX, to: '/leads?view=uncontacted' },
@@ -597,7 +611,7 @@ function WorkPulse({ summary }: { summary: WorkSummary }) {
         </RingProgress>
         <div className="leading-tight">
           <p className="text-[0.9375rem] font-semibold">{t('work.pulse.reached')}</p>
-          <p className="t-caption tabular-nums">{t('work.pulse.ofOpen', { reached, open: summary.open })}</p>
+          <p className="t-caption tabular-nums">{t('work.pulse.ofOpen', { reached, open: base })}</p>
         </div>
       </div>
       <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">

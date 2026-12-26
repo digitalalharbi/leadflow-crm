@@ -17,6 +17,7 @@ import { ErrorState, Modal, Skeleton, StatusBadge, TemperatureBadge } from '@/co
 import { InterestBadge } from '@/components/visual/InterestBadge'
 import { AppointmentDialog } from '@/components/lead/AppointmentDialog'
 import { briefReasons } from '@/components/lead/LeadBrief'
+import { MobileAdLine } from './MobileAdLine'
 import { MobileConversation } from '@/components/mobile/MobileConversation'
 import { ReasonDecision } from '@/components/work/ReasonDecision'
 import { OutcomeSheet } from '@/components/mobile/OutcomeSheet'
@@ -183,6 +184,8 @@ export function MobileLeadScreen() {
           <Fact label={t('mobileSales.nextBest')} value={action ? t(`work.action.${action.action}`) : '—'} wide />
         </dl>
       </section>
+
+      <MobileAdLine lead={lead} />
 
       {/* The conversation takes the rest of the screen. */}
       <div className="flex min-h-[22rem] flex-1 flex-col">

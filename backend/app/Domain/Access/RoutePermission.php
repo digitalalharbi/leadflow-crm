@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 class RoutePermission
 {
     /** Paths every signed-in person may use, whatever their role. */
-    private const OPEN = ['auth', 'notifications', 'branding', 'whatsapp/capability', 'email/capability', 'email/mailboxes', 'roles', 'billing',
+    private const OPEN = ['auth', 'notifications', 'branding', 'whatsapp/capability', 'email/capability', 'email/mailboxes', 'roles', 'billing', 'super-admin',
         // Background exports check who may export what themselves: the leads list needs the export right, the
         // company archive an admin — and each person sees only their own files.
         'exports'];
@@ -29,7 +29,7 @@ class RoutePermission
         'projects' => 'projects', 'project-questions' => 'projects', 'companies' => 'companies',
         'campaigns' => 'campaigns', 'campaign-spend' => 'campaigns', 'ad-connections' => 'campaigns', 'creatives' => 'campaigns',
         'creative-drafts' => 'campaigns', 'action-proposals' => 'campaigns', 'agents' => 'campaigns', 'agent-reports' => 'campaigns',
-        'client-rules' => 'campaigns', 'conversions' => 'campaigns', 'ad-hierarchy' => 'campaigns', 'ad-kpis' => 'campaigns', 'digest-centre' => 'reports_share',
+        'client-rules' => 'campaigns', 'conversions' => 'campaigns', 'ad-hierarchy' => 'campaigns', 'ad-kpis' => 'campaigns', 'ad-discovery' => 'campaigns', 'digest-centre' => 'reports_share',
         'tracking' => 'tracking', 'partners' => 'partners', 'reports' => 'analytics', 'report-shares' => 'reports_share', 'report-layouts' => 'reports_share', 'report-schedules' => 'reports_share', 'email-deliveries' => 'reports_share',
         'automation' => 'automation', 'scheduled-actions' => 'automation',
         'integrations' => 'integrations', 'api-keys' => 'integrations', 'assistant-approval' => 'integrations', 'webhook-subscriptions' => 'integrations', 'webhook-deliveries' => 'integrations', 'webhook-endpoints' => 'integrations', 'webhook-logs' => 'integrations',

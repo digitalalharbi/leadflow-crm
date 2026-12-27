@@ -92,7 +92,7 @@ class Analyst
     {
         return array_values(array_filter(
             $this->analyze($projectId, $today),
-            fn (Finding $f) => in_array($f->key, ['spend_spike', 'over_ceiling'], true),
+            fn (Finding $f) => in_array($f->key, ['spend_spike', 'over_ceiling', 'budget_reached'], true),
         ));
     }
 
@@ -105,6 +105,15 @@ class Analyst
             $out[] = new Finding('over_ceiling', 'bad', $campaign, [
                 'daily_budget' => $campaign->daily_budget_minor / 100, 'ceiling' => $rules->daily_budget_ceiling_minor / 100,
             ]);
+        }
+
+        // The campaign's own total budget is spent: counted here from its stored daily figures, nothing leaves the product.
+        if ($campaign->lifetime_budget_minor && $campaign->status === 'active') {
+            $spent = (int) MetricSnapshot::query()->where('campaign_id', $campaign->id)->sum('spend_minor');
+
+            if ($spent >= (int) floor($campaign->lifetime_budget_minor * 0.98)) {
+                $out[] = new Finding('budget_reached', 'bad', $campaign, ['spent_share_pct' => (int) min(999, round($spent / $campaign->lifetime_budget_minor * 100)), 'lifetime' => $campaign->lifetime_budget_minor / 100]);
+            }
         }
 
         $daily = collect($row['daily'])->keyBy('date');

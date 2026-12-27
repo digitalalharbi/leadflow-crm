@@ -127,6 +127,13 @@ const SCORING_KEYS = [
   'appointment_request', 'no_reply_24h', 'priority_from', 'hot_from', 'warm_from',
 ] as const
 
+/** Below md the ten fields sit in three panels behind chips; all ten stay mounted. */
+const SCORING_PARTS = {
+  signals: ['whatsapp_reply', 'email_open', 'email_click', 'brochure_open'],
+  actions: ['qualification_completed', 'appointment_request', 'no_reply_24h'],
+  lines: ['priority_from', 'hot_from', 'warm_from'],
+} as const
+
 /**
  * What each signal is worth for one project, and where its lines fall. Empty
  * keeps the workspace's value; each field says what that is.
@@ -139,6 +146,7 @@ export function ScoringCard() {
   const { data: projects = [] } = useQuery({ ...projectListQuery })
   const [projectId, setProjectId] = useState('')
   const [draft, setDraft] = useState<Record<string, string>>({})
+  const [part, setPart] = useState<keyof typeof SCORING_PARTS>('signals')
   const current = projectId || projects[0]?.id || ''
 
   const { data } = useQuery({
@@ -170,13 +178,17 @@ export function ScoringCard() {
             options={projects.map((project) => ({ key: project.id, label: project.name }))} />
         </div>
         {data && (
+          <OptionChips className="md:hidden" label={t('automation.scoring.title')} testId="scoring-part" value={part} onChange={(k) => setPart(k as keyof typeof SCORING_PARTS)}
+            options={(Object.keys(SCORING_PARTS) as Array<keyof typeof SCORING_PARTS>).map((k) => ({ key: k, label: t(`automation.scoring.part${k[0].toUpperCase()}${k.slice(1)}`) }))} />
+        )}
+        {data && (
           <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
             {SCORING_KEYS.map((key) => {
               const item = data.scoring[key]
 
               return (
+                <div key={key} className={cn('min-w-0', !(SCORING_PARTS[part] as readonly string[]).includes(key) && 'max-md:hidden')}>
                 <Input
-                  key={key}
                   type="number"
                   dir="ltr"
                   label={t(`automation.scoring.${key}`)}
@@ -185,6 +197,7 @@ export function ScoringCard() {
                   onChange={(e) => setDraft((prev) => ({ ...prev, [key]: e.target.value }))}
                   data-testid={`scoring-${key}`}
                 />
+                </div>
               )
             })}
           </div>

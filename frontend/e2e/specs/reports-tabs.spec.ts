@@ -11,6 +11,9 @@ import { signInAs, openReportTab } from '../fixtures/pages'
  * unrelated reports that happen to live on one screen.
  */
 test.describe('Reports', () => {
+  // The workspace is in Riyadh and so are its people: with the runner's UTC clock, "today" is a day behind from midnight to 03:00.
+  test.use({ timezoneId: 'Asia/Riyadh' })
+
   test.beforeEach(async ({ page }) => {
     await signInAs(page, ALPHA.admin.email)
     await page.goto('/reports')

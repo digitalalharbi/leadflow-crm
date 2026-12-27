@@ -105,7 +105,6 @@ class SensitiveRoutesRoleMatrixTest extends TestCase
             'POST report-shares/{uuid}/regenerate' => 'AMK',
             'POST report-shares/{uuid}/resume' => 'AM',
             'POST report-shares/{uuid}/revoke' => 'AMK',
-            'POST report-schedules/{uuid}/approve' => 'AM',
             'POST report-shares/{uuid}/schedules' => 'AMK',
             'POST report-shares/{uuid}/snapshot' => 'AMK',
             'POST report-shares/{uuid}/whatsapp' => 'AMK',

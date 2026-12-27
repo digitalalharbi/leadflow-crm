@@ -693,6 +693,10 @@ export default {
       send_brochure: 'أرسل البروشور',
       nurture: 'رعاية',
       close_lost: 'أغلقه كخسارة',
+      prepare_visit: 'جهّز الزيارة',
+      offer_reservation: 'اعرض الحجز',
+      confirm_reservation: 'أكّد الحجز',
+      close_sale: 'أنهِ البيع',
       schedule_follow_up: 'حدِّد متابعة',
       assign: 'أسنِد العميل',
       wait: 'انتظر',
@@ -2818,6 +2822,7 @@ export default {
     action: {
       call_now: 'اتصل الآن', reply_now: 'رد الآن', follow_up: 'تابع', assign: 'أسند', book_meeting: 'احجز موعد',
       send_whatsapp: 'راسله واتساب', send_email: 'راسله بريد', send_brochure: 'أرسل البروشور', close_lost: 'أغلقه كخاسر',
+      prepare_visit: 'جهّز الزيارة', offer_reservation: 'اعرض الحجز', confirm_reservation: 'أكّد الحجز', close_sale: 'أنهِ البيع',
       nurture: 'رسالة رعاية', review_fit: 'راجع الملاءمة', wait: 'انتظر',
     },
   },

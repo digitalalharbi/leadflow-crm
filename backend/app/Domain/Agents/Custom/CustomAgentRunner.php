@@ -9,6 +9,7 @@ use App\Domain\Agents\Brain\AgentBrain;
 use App\Domain\Agents\Brain\BrainFactory;
 use App\Domain\Agents\CampaignAgent;
 use App\Domain\Agents\Finding;
+use App\Domain\Agents\ModelPayloadGuard;
 use App\Domain\Notifications\AlertGate;
 use App\Domain\Notifications\ImportantAlerts;
 use App\Models\CustomAgent;
@@ -16,6 +17,7 @@ use App\Models\CustomAgentRun;
 use App\Models\User;
 use App\Notifications\AgentAlertNotification;
 use App\Services\AuditLogger;
+use App\Support\WorkspaceDay;
 use Throwable;
 
 /**
@@ -114,7 +116,7 @@ final class CustomAgentRunner
 
         $digest = md5(json_encode([$facts, $proposals], JSON_UNESCAPED_UNICODE));
         $repeat = $trigger !== 'manual' && CustomAgentRun::query()->where('custom_agent_id', $agent->id)
-            ->where('digest', $digest)->where('created_at', '>=', now()->startOfDay())->exists();
+            ->where('digest', $digest)->where('created_at', '>=', WorkspaceDay::start())->exists();
         $outcome = $repeat ? 'duplicate' : (($findings + $proposals) === 0 && ! $ai ? 'quiet' : 'ok');
 
         $run = $this->record($agent, $trigger, $by, [
@@ -193,7 +195,7 @@ final class CustomAgentRunner
                 }
 
                 $findings += in_array($call['name'], ['analyze_campaigns', 'review_creatives'], true) && is_array($out['result']) && ! isset($out['result']['error']) ? count($out['result']) : 0;
-                $results[] = ['type' => 'tool_result', 'tool_use_id' => $call['id'], 'content' => '<data>'.json_encode($out['result'], JSON_UNESCAPED_UNICODE).'</data>'];
+                $results[] = ['type' => 'tool_result', 'tool_use_id' => $call['id'], 'content' => '<data>'.json_encode(ModelPayloadGuard::result($out['result']), JSON_UNESCAPED_UNICODE).'</data>'];
             }
 
             $messages[] = ['role' => 'user', 'content' => $results];

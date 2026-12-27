@@ -84,7 +84,7 @@ class CampaignAgentsTest extends TestCase
             $this->assertSame('campaign', $proposal->agent);
             $this->assertSame($campaign->id, $proposal->campaign_id);
             $this->assertSame('active', $campaign->fresh()->status, 'An agent paused a campaign by itself.');
-            $this->assertSame(3, $thread->messages()->count());
+            $this->assertSame(4, $thread->messages()->count(), 'ask, finding, proposals and the why line');
         });
 
         Http::assertNothingSent();

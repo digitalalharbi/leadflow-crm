@@ -17,7 +17,6 @@ use App\Models\FollowUp;
 use App\Models\Lead;
 use App\Models\Project;
 use App\Models\User;
-use App\Notifications\ImportantNotification;
 use App\Services\Leads\ActivityLogger;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -66,6 +65,8 @@ class VisitWorkflow
      */
     public function request(Lead $lead, ?User $actor = null, string $source = 'customer', array $attributes = []): Appointment
     {
+        $why = $this->takeDecisionReason($attributes);
+
         $open = Appointment::where('lead_id', $lead->id)->whereIn('status', Appointment::LIVE)->latest('id')->first();
 
         if ($open) {
@@ -84,10 +85,19 @@ class VisitWorkflow
         ]);
         $visit->forceFill(['requested_at' => now()])->save();
 
-        $this->activities->log($lead, ActivityType::VisitUpdated, $actor, null, ['appointment_id' => $visit->uuid, 'to' => Appointment::REQUESTED, 'source' => $source]);
+        $this->activities->log($lead, ActivityType::VisitUpdated, $actor, null, ['appointment_id' => $visit->uuid, 'to' => Appointment::REQUESTED, 'source' => $source], $why);
         app(EventRecorder::class)->outcome($lead, EventType::AppointmentRequest, ['appointment' => $visit->uuid], $visit->uuid);
 
         return $visit;
+    }
+
+    /** The optional reason a person gave for the decision; it belongs on the journey entry, never on the visit row. */
+    private function takeDecisionReason(array &$attributes): ?string
+    {
+        $why = $attributes['decision_reason'] ?? null;
+        unset($attributes['decision_reason']);
+
+        return filled($why) ? (string) $why : null;
     }
 
     /** A rep books a visit. If the customer had already asked for one, that request is the one that gets its time. */
@@ -100,11 +110,12 @@ class VisitWorkflow
     {
         $override = ['override_conflicts' => ! empty($attributes['override_conflicts'])];
         unset($attributes['override_conflicts']);
+        $why = $this->takeDecisionReason($attributes);
 
         $requested = Appointment::where('lead_id', $lead->id)->where('status', Appointment::REQUESTED)->latest('id')->first();
 
         if ($requested) {
-            return $this->transition($requested, Appointment::CONFIRMED, $actor, ['scheduled_at' => $at] + $override + $attributes);
+            return $this->transition($requested, Appointment::CONFIRMED, $actor, ['scheduled_at' => $at, 'decision_reason' => $why] + $override + $attributes);
         }
 
         $this->guard($lead, $lead->project_id ? Project::find($lead->project_id) : null, $lead->assigned_to ?? $actor->id, $attributes['property_id'] ?? $lead->interested_property_id,
@@ -123,7 +134,7 @@ class VisitWorkflow
         $visit->forceFill(['confirmed_at' => now()])->save();
 
         $this->activities->log($lead, ActivityType::AppointmentCreated, $actor,
-            'موعد في '.$visit->scheduled_at->toDayDateTimeString(), ['appointment_id' => $visit->uuid]);
+            'موعد في '.$visit->scheduled_at->toDayDateTimeString(), ['appointment_id' => $visit->uuid], $why);
         app(EventRecorder::class)->outcome($lead, EventType::AppointmentRequest, ['appointment' => $visit->uuid, 'at' => $visit->scheduled_at->toIso8601String()], $visit->uuid);
         $this->advanceStage($lead, $actor, $visit->uuid);
 
@@ -179,7 +190,7 @@ class VisitWorkflow
 
         $this->activities->log($lead, ActivityType::VisitUpdated, $actor, $data['reason'] ?? null, [
             'appointment_id' => $visit->uuid, 'from' => $from, 'to' => $to, 'at' => $visit->scheduled_at?->toIso8601String(),
-        ]);
+        ], $data['decision_reason'] ?? null);
 
         match ($to) {
             Appointment::CONFIRMED => $this->confirmed($visit, $lead, $actor),
@@ -320,9 +331,9 @@ class VisitWorkflow
             ]);
         }
 
-        $owner?->notify(new ImportantNotification(
-            'visit_no_show', 'عميل لم يحضر الزيارة', "{$lead->full_name} لم يحضر موعده — تواصل معه لإعادة الجدولة.", $lead->uuid, null, 'warning',
-        ));
+        if ($owner !== null) {
+            ImportantAlerts::fromTemplate('visit_no_show', collect([$owner]), ['lead_name' => $lead->full_name], $lead->uuid, null);
+        }
     }
 
     /** What a change means to the people around it, and to any rule listening. */

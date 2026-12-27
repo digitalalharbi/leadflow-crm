@@ -44,18 +44,19 @@ class SharedBreakdownSectionTest extends TestCase
     {
         $a = $this->provisionTenant('Share Breakdown A');
         $b = $this->provisionTenant('Share Breakdown B');
-        $this->seedLeads($a, ['ثلاث غرف', 'ثلاث غرف', 'غرفتين', null], 2);
-        $this->seedLeads($a, ['ثلاث غرف'], 10);
+        // Groups are five or more: a smaller group is never shown outside (SharedBreakdownHidesSmallGroupsTest).
+        $this->seedLeads($a, [...array_fill(0, 10, 'ثلاث غرف'), ...array_fill(0, 6, 'غرفتين'), null], 2);
+        $this->seedLeads($a, array_fill(0, 5, 'ثلاث غرف'), 10);
         $this->seedLeads($b, ['ثلاث غرف', 'ثلاث غرف', 'ثلاث غرف'], 2);
 
         $data = $this->link($a);
         $rows = collect($data['breakdown']['rows']);
 
-        $this->assertSame(4, $data['breakdown']['total']);
-        $this->assertSame(2, $rows->firstWhere('value', 'ثلاث غرف')['count']);
-        $this->assertSame(1, $rows->firstWhere('value', 'ثلاث غرف')['previous']);
+        $this->assertSame(17, $data['breakdown']['total']);
+        $this->assertSame(10, $rows->firstWhere('value', 'ثلاث غرف')['count']);
+        $this->assertSame(5, $rows->firstWhere('value', 'ثلاث غرف')['previous']);
         $this->assertNull($rows->firstWhere('value', 'غرفتين')['previous'], 'nothing carried it a period earlier: absent, not zero');
-        $this->assertSame(1, $data['breakdown']['previous_total']);
+        $this->assertSame(5, $data['breakdown']['previous_total']);
 
         $text = json_encode($data, JSON_UNESCAPED_UNICODE);
         $this->assertStringNotContainsString('سري-اسم', $text);

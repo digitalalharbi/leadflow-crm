@@ -2,13 +2,17 @@
 
 namespace App\Domain\Analytics;
 
+use App\Domain\Leads\LeadCounters;
 use App\Models\CustomField;
 use App\Models\Lead;
 use App\Models\User;
 use App\Services\Leads\LeadQueryBuilder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * One dynamic breakdown for any lead dimension: how many leads carry each value of a column or of a workspace's own selectable
@@ -20,7 +24,7 @@ use Illuminate\Support\Facades\DB;
 final class LeadBreakdown
 {
     /** The columns a breakdown can be cut by; each is a filter the list already understands. */
-    public const COLUMNS = ['platform' => 'platform[]', 'status' => 'status[]', 'source' => 'source', 'interest_level' => 'interest_level[]', 'temperature' => 'temperature[]',
+    public const COLUMNS = ['platform' => 'platform[]', 'status' => 'status[]', 'source' => 'source', 'interest_level' => 'interest_level[]', 'temperature' => 'temperature[]', 'campaign_name' => 'campaign_name', 'qualification_status' => 'qualification_status[]',
         // What the buyer told the form: columns the lead already carries, each with an exact-match list filter of the same name.
         'purchase_purpose' => 'purchase_purpose[]', 'payment_method' => 'payment_method[]', 'purchase_timeline' => 'purchase_timeline[]', 'bedrooms' => 'bedrooms[]'];
 
@@ -43,10 +47,44 @@ final class LeadBreakdown
         return "(case when {$amount} is null then null ".implode(' ', $cases).' end)';
     }
 
+    /**
+     * What the person who worked the lead last came to, and by which channel: the newest attempt (a person's call, WhatsApp or
+     * email, never an automatic message) of the lead. One expression for the breakdown and for the list filter it opens, so a
+     * row's count is the length of its list. Leads nobody has tried have no value.
+     */
+    public const ATTEMPT_KEYS = ['attempt_result' => 'attempt_result[]', 'attempt_channel' => 'attempt_channel[]'];
+
+    public static function attemptSql(string $dimension): string
+    {
+        $pick = $dimension === 'attempt_channel'
+            ? "case la.type when 'called' then 'call' when 'no_answer' then 'call' when 'whatsapp_clicked' then 'whatsapp' when 'whatsapp_sent' then 'whatsapp' when 'email_sent' then 'email' else 'other' end"
+            : 'la.attempt_outcome';
+
+        return "(select {$pick} from lead_activities la where la.lead_id = leads.id and la.tenant_id = leads.tenant_id and la.attempt_outcome is not null order by la.created_at desc, la.id desc limit 1)";
+    }
+
+    /**
+     * Where a lead is, as the lead row records it (country is ISO-3166 alpha-2, region and city are text, all nullable), with how the
+     * place was learned and how fine it is. They are offered only once the columns exist, so the engine never asks for what is not there.
+     */
+    public const GEO = ['country' => 'country[]', 'region' => 'region[]', 'city' => 'city[]', 'geo_source' => 'geo_source[]', 'geo_precision' => 'geo_precision[]'];
+
+    /** @return array<string,string> the geo dimensions this database can answer */
+    public static function geo(): array
+    {
+        return array_filter(self::GEO, fn (string $p, string $c) => Schema::hasColumn('leads', $c), ARRAY_FILTER_USE_BOTH);
+    }
+
     /** Field types that are a choice among fixed values: the only ones whose list filter is an exact match. */
     private const CHOICE_TYPES_EXCLUDED = ['text', 'boolean', 'number', 'date'];
 
+    /** A group smaller than this is never shown to a reader outside the workspace: a handful of people in one city is a person. */
+    public const HIDE_BELOW = 5;
+
     private const LIMIT = 50;
+
+    /** The key a hidden remainder carries: groups under the threshold, folded together with no link and no name. */
+    public const OTHER = '__other';
 
     /** Columns shown in a cross-tab: a grid that fits one screen. */
     private const COLS = 8;
@@ -63,7 +101,7 @@ final class LeadBreakdown
         $fields = CustomField::query()->where('is_active', true)->whereNotIn('type', self::CHOICE_TYPES_EXCLUDED)->orderBy('sort_order')->get(['key', 'label']);
 
         return array_merge(
-            array_map(fn (string $c) => ['key' => $c, 'label' => null, 'kind' => 'column'], [...array_keys(self::COLUMNS), 'budget']),
+            array_map(fn (string $c) => ['key' => $c, 'label' => null, 'kind' => 'column'], [...array_keys(self::COLUMNS), 'budget', ...array_keys(self::ATTEMPT_KEYS), ...array_keys(self::geo()), 'rep_action']),
             $fields->map(fn (CustomField $f) => ['key' => 'cf:'.$f->key, 'label' => $f->label, 'kind' => 'field'])->all(),
         );
     }
@@ -71,7 +109,38 @@ final class LeadBreakdown
     /** @return array{dimension:string,total:int,rows:list<array{value:?string,count:int,share:?float,href:?string}>}|null null when the dimension is not one of them */
     public function for(Request $request, User $user, string $dimension): ?array
     {
-        return $this->cut($this->queries->build($request, $user), $dimension, $this->carried($request));
+        $out = $this->cut($this->queries->build($request, $user), $dimension, $this->carried($request));
+
+        return $out === null || ! $request->boolean('compare') ? $out : $this->withPrevious($out, $request, $user, $dimension);
+    }
+
+    /**
+     * The same cut over the window just before this one, of equal length, so a row can say what it was. The `previous` key exists
+     * only when a comparison was asked for and the window has a start (no range is "everything", which has no before). A row is
+     * `null` when the earlier window held no leads at all (unknown, never a fall to zero); when it did, a value it did not have is a
+     * real 0 and its change is simply not computable. The number is the length of the same list, one window earlier.
+     *
+     * @param  array<string,mixed>  $out
+     * @return array<string,mixed>
+     */
+    private function withPrevious(array $out, Request $request, User $user, string $dimension): array
+    {
+        if (! $request->filled('date_from')) {
+            return $out;
+        }
+
+        $from = Carbon::parse($request->input('date_from'))->startOfDay();
+        $to = $request->filled('date_to') ? Carbon::parse($request->input('date_to'))->endOfDay() : now();
+        $days = max(1, (int) $from->diffInDays($to) + 1);
+        $before = $request->duplicate(array_merge($request->query(), ['date_from' => $from->copy()->subDays($days)->toDateString(), 'date_to' => $from->copy()->subDay()->toDateString()]));
+        $earlier = $this->cut($this->queries->build($before, $user), $dimension, null);
+        $had = $earlier !== null && $earlier['total'] > 0;
+        $byValue = collect($earlier['rows'] ?? [])->mapWithKeys(fn (array $r) => [(string) ($r['value'] ?? "\0none") => $r['count']]);
+
+        $out['previous_total'] = $had ? $earlier['total'] : null;
+        $out['rows'] = array_map(fn (array $r) => $r + ['previous' => $had ? (int) ($byValue[(string) ($r['value'] ?? "\0none")] ?? 0) : null], $out['rows']);
+
+        return $out;
     }
 
     /**
@@ -82,14 +151,26 @@ final class LeadBreakdown
      * @param  array<string,mixed>|null  $carry
      * @return array{dimension:string,total:int,rows:list<array{value:?string,count:int,share:?float,href:?string}>}|null
      */
-    public function cut($query, string $dimension, ?array $carry): ?array
+    public function cut($query, string $dimension, ?array $carry, ?int $hideBelow = null): ?array
     {
         $query = (clone $query)->reorder();
 
-        if ($dimension === 'budget') {
+        if ($dimension === 'rep_action') {
+            return $this->repAction($query, $carry);
+        }
+
+        if (isset(self::geo()[$dimension])) {
+            $column = 'leads.'.$dimension;
+            $rows = (clone $query)->toBase()->selectRaw("{$column} as value, count(*) as n")->groupBy($column)->orderByDesc('n')->limit(self::LIMIT)->get();
+            $param = self::geo()[$dimension];
+        } elseif ($dimension === 'budget') {
             $band = self::budgetBandSql();
             $rows = (clone $query)->toBase()->selectRaw("{$band} as value, count(*) as n")->groupBy(DB::raw($band))->orderByDesc('n')->limit(self::LIMIT)->get();
             $param = 'budget_band[]';
+        } elseif (isset(self::ATTEMPT_KEYS[$dimension])) {
+            $expr = self::attemptSql($dimension);
+            $rows = (clone $query)->toBase()->selectRaw("{$expr} as value, count(*) as n")->groupBy(DB::raw($expr))->orderByDesc('n')->limit(self::LIMIT)->get();
+            $param = self::ATTEMPT_KEYS[$dimension];
         } elseif (isset(self::COLUMNS[$dimension])) {
             $column = 'leads.'.$dimension;
             $rows = (clone $query)->toBase()->selectRaw("{$column} as value, count(*) as n")->groupBy($column)->orderByDesc('n')->limit(self::LIMIT)->get();
@@ -111,6 +192,10 @@ final class LeadBreakdown
 
         $total = (int) $rows->sum('n');
 
+        if ($hideBelow !== null) {
+            $rows = $this->withoutSmallGroups($rows, $hideBelow);
+        }
+
         return [
             'dimension' => $dimension,
             'total' => $total,
@@ -119,9 +204,38 @@ final class LeadBreakdown
 
                 return [
                     'value' => $value,
-                    'count' => (int) $r->n,
-                    'share' => $total > 0 ? round($r->n / $total * 100, 1) : null,
-                    'href' => $value === null || $carry === null ? null : '/leads?'.http_build_query([$param => $value] + $carry, '', '&', PHP_QUERY_RFC3986),
+                    'count' => $r->n === null ? null : (int) $r->n,
+                    'share' => $total > 0 && $r->n !== null ? round($r->n / $total * 100, 1) : null,
+                    'href' => $value === null || $value === self::OTHER || $carry === null ? null : '/leads?'.http_build_query([$param => $value] + $carry, '', '&', PHP_QUERY_RFC3986),
+                ];
+            })->values()->all(),
+        ];
+    }
+
+    /**
+     * What the team did on each lead, read from the activity log. A lead counts once per action type, so the rows may overlap and
+     * `total` is the number of leads, not the sum of rows. Each row opens `/leads?view=<rule>`, the same rule that counted it.
+     *
+     * @param  Builder<Lead>  $query
+     * @param  array<string,mixed>|null  $carry
+     */
+    private function repAction($query, ?array $carry): array
+    {
+        $views = ['called' => 'rep_called', 'whatsapp_sent' => 'rep_whatsapped', 'none' => 'rep_no_action'];
+        $sql = LeadCounters::sql('UTC');
+        $total = (clone $query)->toBase()->count();
+
+        return [
+            'dimension' => 'rep_action',
+            'total' => $total,
+            'rows' => collect($views)->map(function (string $rule, string $value) use ($query, $sql, $total, $carry) {
+                $n = (clone $query)->toBase()->whereRaw($sql[$rule])->count();
+
+                return [
+                    'value' => $value,
+                    'count' => $n,
+                    'share' => $total > 0 ? round($n / $total * 100, 1) : null,
+                    'href' => $carry === null ? null : '/leads?'.http_build_query(['view' => $rule] + $carry, '', '&', PHP_QUERY_RFC3986),
                 ];
             })->values()->all(),
         ];
@@ -135,19 +249,19 @@ final class LeadBreakdown
      *
      * @return array{dimension:string,by:string,total:int,outside:int,rows:list<?string>,cols:list<?string>,cells:list<array{row:?string,col:?string,count:int,href:?string}>}|null
      */
-    public function cross(Request $request, User $user, string $dimension, string $by): ?array
+    public function cross(Request $request, User $user, string $dimension, string $by, ?int $hideBelow = null): ?array
     {
-        if (! isset(self::COLUMNS[$dimension], self::COLUMNS[$by]) || $dimension === $by) {
+        if (! $this->crossable($dimension) || ! $this->crossable($by) || $dimension === $by) {
             return null;
         }
 
         $query = $this->queries->build($request, $user)->reorder();
         $carry = $this->carried($request);
-        [$a, $b] = ['leads.'.$dimension, 'leads.'.$by];
+        [$a, $b] = [self::crossSql($dimension), self::crossSql($by)];
         $text = fn ($v) => $v instanceof \BackedEnum ? $v->value : ($v === null || $v === '' ? null : (string) $v);
 
-        $cols = (clone $query)->toBase()->selectRaw("{$b} as value, count(*) as n")->groupBy($b)->orderByDesc('n')->limit(self::COLS)->get()->map(fn ($r) => $text($r->value))->all();
-        $pairs = (clone $query)->toBase()->selectRaw("{$a} as a, {$b} as b, count(*) as n")->groupBy($a, $b)->get();
+        $cols = (clone $query)->toBase()->selectRaw("{$b} as value, count(*) as n")->groupBy(DB::raw($b))->orderByDesc('n')->limit(self::COLS)->get()->map(fn ($r) => $text($r->value))->all();
+        $pairs = (clone $query)->toBase()->selectRaw("{$a} as a, {$b} as b, count(*) as n")->groupBy(DB::raw($a), DB::raw($b))->get();
         $total = (int) $pairs->sum('n');
         $shown = $pairs->filter(fn ($r) => in_array($text($r->b), $cols, true));
         $rows = $shown->groupBy(fn ($r) => (string) $text($r->a))->map(fn ($g) => $g->sum('n'))->sortDesc()->keys()->take(self::LIMIT)->map(fn ($k) => $k === '' ? null : (string) $k)->values()->all();
@@ -157,11 +271,74 @@ final class LeadBreakdown
 
             return [
                 'row' => $row, 'col' => $col, 'count' => (int) $r->n,
-                'href' => $row === null || $col === null ? null : '/leads?'.http_build_query([self::COLUMNS[$dimension] => $row, self::COLUMNS[$by] => $col] + $carry, '', '&', PHP_QUERY_RFC3986),
+                'href' => $row === null || $col === null ? null : '/leads?'.http_build_query([self::crossParam($dimension) => $row, self::crossParam($by) => $col] + $carry, '', '&', PHP_QUERY_RFC3986),
             ];
         })->values()->all();
 
+        if ($hideBelow !== null) {
+            // A reader outside the workspace: no cell, row or column under the threshold, and what is left over is withheld if it is small
+            // (the total minus what is shown must not single a small group out). Links are never given outside.
+            $rowTotal = collect($cells)->groupBy('row')->map(fn ($g) => (int) $g->sum('count'));
+            $colTotal = collect($cells)->groupBy('col')->map(fn ($g) => (int) $g->sum('count'));
+            $cells = array_values(array_filter($cells, fn ($c) => $c['count'] >= $hideBelow && ($rowTotal[(string) $c['row']] ?? 0) >= $hideBelow && ($colTotal[(string) $c['col']] ?? 0) >= $hideBelow));
+            $cells = array_map(fn ($c) => ['href' => null] + $c, $cells);
+            $rows = array_values(array_filter($rows, fn ($r) => collect($cells)->contains(fn ($c) => $c['row'] === $r)));
+            $cols = array_values(array_filter($cols, fn ($c2) => collect($cells)->contains(fn ($c) => $c['col'] === $c2)));
+            $outside = $total - (int) array_sum(array_column($cells, 'count'));
+
+            return ['dimension' => $dimension, 'by' => $by, 'total' => $total, 'outside' => $outside >= $hideBelow ? $outside : null, 'rows' => $rows, 'cols' => $cols, 'cells' => $cells];
+        }
+
         return ['dimension' => $dimension, 'by' => $by, 'total' => $total, 'outside' => $total - (int) array_sum(array_column($cells, 'count')), 'rows' => $rows, 'cols' => $cols, 'cells' => $cells];
+    }
+
+    /** A fixed column or one of the attempt dimensions: each has a list filter and a plain SQL expression, so a grid cell is a list. */
+    private function crossable(string $dimension): bool
+    {
+        return isset(self::COLUMNS[$dimension]) || isset(self::ATTEMPT_KEYS[$dimension]);
+    }
+
+    private static function crossSql(string $dimension): string
+    {
+        return isset(self::ATTEMPT_KEYS[$dimension]) ? self::attemptSql($dimension) : 'leads.'.$dimension;
+    }
+
+    private static function crossParam(string $dimension): string
+    {
+        return self::ATTEMPT_KEYS[$dimension] ?? self::COLUMNS[$dimension];
+    }
+
+    /**
+     * Groups under the threshold become one OTHER row with no link. If that row is itself under the threshold the smallest shown
+     * group joins it, so the difference between the total and the rows can never single a small group out; if it is still under
+     * the threshold its count is withheld (null) and the total is the only number that remains. Leads with no value stay as they are.
+     *
+     * @param  Collection<int,object>  $rows
+     * @return Collection<int,object>
+     */
+    private function withoutSmallGroups($rows, int $min)
+    {
+        $small = $rows->filter(fn ($r) => $r->value !== null && $r->n < $min);
+        $big = $rows->filter(fn ($r) => $r->value !== null && $r->n >= $min)->values();
+        $unknown = (int) $rows->filter(fn ($r) => $r->value === null)->sum('n');
+        $other = (int) $small->sum('n');
+
+        if ($other > 0 && $other < $min && $big->isNotEmpty()) {
+            $smallest = $big->sortBy('n')->first();
+            $other += (int) $smallest->n;
+            $big = $big->reject(fn ($r) => $r === $smallest)->values();
+        }
+
+        $unknown > 0 && $big->push((object) ['value' => null, 'n' => $unknown]);
+        $other > 0 && $big->push((object) ['value' => self::OTHER, 'n' => $other >= $min ? $other : null]);
+
+        return $big;
+    }
+
+    /** The dimensions a report link may be cut by: the fixed columns and the budget bands (its own choice fields are matched by `cf:`). @return list<string> */
+    public static function linkDimensions(): array
+    {
+        return [...array_keys(self::COLUMNS), 'budget'];
     }
 
     /**
@@ -171,6 +348,6 @@ final class LeadBreakdown
      */
     private function carried(Request $request): array
     {
-        return array_filter($request->only(['date_from', 'date_to', 'platform', 'status', 'project_id', 'campaign_ref', 'ad_ref', 'campaign_id', 'ad_id']), fn ($v) => $v !== null && $v !== '' && $v !== []);
+        return array_filter($request->only(['date_from', 'date_to', 'platform', 'status', 'project_id', 'campaign_ref', 'ad_ref', 'campaign_id', 'ad_id', 'since_launch']), fn ($v) => $v !== null && $v !== '' && $v !== []);
     }
 }

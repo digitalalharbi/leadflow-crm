@@ -932,6 +932,7 @@ export default {
       hint: 'What each signal adds, and where priority, hot and warm begin.',
       custom: 'Set for this project',
       default: 'Default {{value}}',
+      partSignals: 'Engagement', partActions: 'Actions', partLines: 'Lines',
       whatsapp_reply: 'WhatsApp reply',
       email_open: 'Email open',
       email_click: 'Link click',

@@ -15,6 +15,7 @@ import {
 } from '@/features/automation'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
+import { useIsPhone } from '@/hooks/useIsPhone'
 import {
   Button, Card, CardBody, CompactList, Drawer, EmptyState, ErrorState, Modal,
   PageHeader, SkeletonCards, Tabs,
@@ -41,7 +42,7 @@ import { FilterChips } from '@/components/boards/FilterChips'
  * able to see what it would match before switching it on is the difference
  * between a feature people use and one they disable after the first surprise.
  */
-const PHONE_RULES = 3
+const PHONE_RULES = 2
 
 const TABS = ['rules', 'templates', 'history', 'routines', 'agents', 'sequence'] as const
 
@@ -62,6 +63,7 @@ export function AutomationPage() {
   // An alert links here with `?tab=history&rule=<id>`: open that rule's history.
   const [params] = useSearchParams()
   const linkedRule = /^[0-9a-f-]{36}$/i.test(params.get('rule') ?? '') ? (params.get('rule') as string) : ''
+  const phone = useIsPhone()
   const [tab, setTab] = useState<'rules' | 'templates' | 'history' | 'routines' | 'agents' | 'sequence'>(TABS.find((key) => key === params.get('tab')) ?? 'rules')
   const [days, setDays] = useState(7)
   const [search, setSearch] = useState('')
@@ -258,7 +260,7 @@ export function AutomationPage() {
                           { key: 'failed', label: t('charts.automation.failed'), color: 'var(--color-status-lost)' },
                         ]}
                       />
-                      <div className="h-[140px] sm:h-[190px]"><AutomationActivityChart days={insights.data.daily} /></div>
+                      <AutomationActivityChart days={insights.data.daily} height={phone ? 120 : 190} />
                     </div>
                   ) : undefined
                 }

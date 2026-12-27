@@ -1018,6 +1018,7 @@ export default {
       hint: 'كم تضيف كل إشارة، ومن أين تبدأ الأولوية والاهتمام المرتفع والمتوسط.',
       custom: 'مخصّص للمشروع',
       default: 'الافتراضي {{value}}',
+      partSignals: 'التفاعل', partActions: 'الإجراءات', partLines: 'الحدود',
       whatsapp_reply: 'ردّ واتساب',
       email_open: 'فتح البريد',
       email_click: 'ضغط رابط',

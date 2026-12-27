@@ -8,6 +8,7 @@ use App\Models\Ad;
 use App\Models\CreativeDraft;
 use App\Models\Lead;
 use App\Models\MetricSnapshot;
+use App\Support\WorkspaceDay;
 use Carbon\CarbonImmutable;
 
 /**
@@ -24,7 +25,7 @@ final class CreativePerformance
     /** @return list<array<string, mixed>> */
     public function rows(int $days = 30, ?string $platform = null, ?int $campaignId = null, ?CarbonImmutable $end = null): array
     {
-        $to = $end ?? CarbonImmutable::today();
+        $to = $end ?? WorkspaceDay::today();
         $from = $to->subDays($days - 1);
 
         $ads = Ad::query()->with(['creative', 'campaign:id,uuid,name,platform,currency,external_id', 'adSet:id,uuid,name,external_id'])

@@ -16,6 +16,7 @@ use App\Models\Project;
 use App\Models\TenantSetting;
 use App\Models\TrackingEvent;
 use App\Support\TenantContext;
+use App\Support\WorkspaceDay;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -54,7 +55,7 @@ class AnomalyDetector
      */
     public function run(?CarbonImmutable $today = null): array
     {
-        $today ??= CarbonImmutable::today();
+        $today ??= WorkspaceDay::today();
         $settings = TenantSetting::query()->first();
         $found = [];
 

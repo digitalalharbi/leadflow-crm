@@ -376,6 +376,11 @@ class LeadQueryBuilder
             ->when($request->filled('campaign_id'), fn ($q) => $q->where('leads.campaign_id', (string) $request->input('campaign_id')))
             ->when($request->filled('adset_id'), fn ($q) => $q->where('leads.adset_id', (string) $request->input('adset_id')))
             ->when($request->filled('ad_id'), fn ($q) => $q->where('leads.ad_id', (string) $request->input('ad_id')))
+            ->when($request->filled('country') && isset(LeadBreakdown::geo()['country']), fn ($q) => $q->whereIn('leads.country', array_map('strval', (array) $request->input('country'))))
+            ->when($request->filled('region') && isset(LeadBreakdown::geo()['region']), fn ($q) => $q->whereIn('leads.region', array_map('strval', (array) $request->input('region'))))
+            ->when($request->filled('city') && isset(LeadBreakdown::geo()['city']), fn ($q) => $q->whereIn('leads.city', array_map('strval', (array) $request->input('city'))))
+            ->when($request->filled('geo_source') && isset(LeadBreakdown::geo()['geo_source']), fn ($q) => $q->whereIn('leads.geo_source', array_map('strval', (array) $request->input('geo_source'))))
+            ->when($request->filled('geo_precision') && isset(LeadBreakdown::geo()['geo_precision']), fn ($q) => $q->whereIn('leads.geo_precision', array_map('strval', (array) $request->input('geo_precision'))))
             // What the buyer told the form (exact values the column already holds): the breakdown's rows open these lists.
             ->when($request->filled('purchase_purpose'), fn ($q) => $q->whereIn('leads.purchase_purpose', array_map('strval', (array) $request->input('purchase_purpose'))))
             ->when($request->filled('payment_method'), fn ($q) => $q->whereIn('leads.payment_method', array_map('strval', (array) $request->input('payment_method'))))

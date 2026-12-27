@@ -194,7 +194,7 @@ class JourneyFeed
                     $actor,
                     null,
                     $activity->user?->name ?? ($meta['rule_name'] ?? null),
-                    array_intersect_key($meta, array_flip(['from', 'to', 'outcome', 'restored', 'temperature'])),
+                    array_intersect_key($meta, array_flip(['from', 'to', 'outcome', 'restored', 'temperature', 'changes'])),
                     $activity->type->value,
                 );
             });

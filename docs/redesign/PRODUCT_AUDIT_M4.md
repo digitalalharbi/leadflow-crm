@@ -88,3 +88,44 @@ The pull requests are stacked, so each one's base is the previous feature branch
 9. #924
 
 After one is merged, retarget the next to `develop` (GitHub does this on its own when the base branch is deleted at merge); CI then starts on it. Whoever merges coordinates the order; nothing here is merged by the M4 agent. `RoutePermission::AREAS` carries `ad-hierarchy`, `ad-kpis` (also in #890), `ad-discovery`, `ad-detail` and `ad-attribution`, each added in the commit that adds its route, so a conflict on that line is a union of the keys.
+
+## State of the M4 stack (after #930)
+
+Nine pull requests, stacked, none merged. Only #874 targets `develop`, so only it has CI (Backend, Frontend green; E2E skipped by the repo's rule). The others get CI when retargeted to `develop` after their predecessor merges. All are `IMPLEMENTED_NOT_VERIFIED`; none has been looked at signed in.
+
+| PR | What | Base |
+|---|---|---|
+| #874 | hierarchy by native ids, `number = list`, `RoutePermission` areas | develop |
+| #877 | ad figures through the registry (`ad-kpis`) | #874 |
+| #881 | discovery: unqualified sources, shared content, direct vs unknown | #877 |
+| #885 | single-ad page and discovery panel | #881 |
+| #893 | preview, detail sheet, budget, availability matrix | #885 |
+| #906 | loss reasons and last call outcome (reads M5's #896) | #893 |
+| #912 | attribution split of an ad's leads | #906 |
+| #919 | content: attribution split, per-platform claims, per-asset dash | #912 |
+| #924 | quality at campaign, ad set and ad level | #919 |
+| #930 | content and form quality, reach/frequency/video dashes, creatives open the ad page, consolidated isolation test, develop merged down | #924 |
+
+### Risks of the stack
+
+- One long chain: a change to a lower PR needs the ones above it re-checked; a red CI on one blocks the rest.
+- #906 contains M5's #896 (which holds #890); merge those first or the diff shows M5's files twice.
+- `RoutePermission::AREAS` line is touched by M4 and M5: resolve as a union of keys.
+- `develop` was merged down into #930 on 2026-12-26; one conflict (`ChainSections.tsx`, a `projectId` added to the drill by develop beside the discovery panel) was resolved by keeping both. The rest merged cleanly.
+- Layout checks ran on fixtures with mocked API, not on real data.
+
+### What is still missing from the spec (sections 4 and 7) after #930
+
+Built from existing tables: hierarchy and native ids, figures with dashes and reasons, discovery, content/form/ad/campaign/ad set quality, attribution split, loss reasons, last call outcome, number = list, isolation.
+
+Not built:
+1. Video metrics (views, quartiles, completion, average watch time), reach, frequency: need a migration and sync (waiting for the owner).
+2. Time distribution, placements, geography, devices, demographics, audience and targeting: no table and no sync.
+3. Per-asset claims for dynamic ads: migration and sync (waiting for the owner).
+4. Landing page views, engagements and conversions as platform fields: not stored.
+5. Comparison of periods and saved views on the ad page; export from it.
+6. Content library comparisons by length, text, offer, CTA and placement (only format and fatigue exist).
+7. Page, link, QR, partner, conversation and call analysis as their own sources (forms are covered through `form_id`).
+8. ROAS and cost per sale on the ad page (M5 computes cost per won; revenue attribution per ad is not shown).
+9. Recommendations with evidence on the ad page.
+10. Any look at production: every item above that exists is not verified live.

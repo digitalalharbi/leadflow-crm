@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Ad;
 use App\Models\AdSet;
 use App\Models\Campaign;
+use App\Models\Creative;
 use App\Models\Lead;
 use App\Models\MetricSnapshot;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -53,5 +54,32 @@ class AdQualityListsTest extends TestCase
 
         $this->assertSame(2, $this->getJson('/api/v1/leads?'.$hier['ad'].'&status[]=lost&'.$day)->json('meta.total'));
         $this->assertSame(1, $this->actingAs($b['admin'])->getJson('/api/v1/leads?'.$hier['ad'].'&status[]=lost&'.$day)->json('meta.total'));
+    }
+
+    public function test_content_level_steps_equal_their_lists_and_ignore_another_workspace(): void
+    {
+        $a = $this->provisionTenant('Qual C');
+        $b = $this->provisionTenant('Qual D');
+        foreach ([[$a, ['new', 'qualified', 'won', 'lost']], [$b, ['won', 'won', 'lost']]] as [$t, $statuses]) {
+            $this->asTenant($t['tenant'], function () use ($t, $statuses) {
+                $c = Campaign::create(['platform' => 'meta', 'external_id' => 'C1', 'name' => 'ح', 'origin' => Campaign::ORIGIN_SYNC, 'status' => 'active']);
+                $cr = Creative::create(['platform' => 'meta', 'external_id' => 'CR1', 'name' => 'م', 'format' => 'image']);
+                $ad = Ad::create(['campaign_id' => $c->id, 'creative_id' => $cr->id, 'external_id' => 'A1', 'name' => 'ع', 'status' => 'active']);
+                foreach ($statuses as $st) {
+                    Lead::create(['full_name' => 'ع', 'phone_normalized' => '+9665067'.self::uniqueDigits(5), 'status' => $st, 'platform' => 'meta', 'campaign_id' => 'C1', 'ad_id' => 'A1', 'campaign_ref_id' => $c->id, 'ad_ref_id' => $ad->id, 'assigned_to' => $t['admin']->id]);
+                }
+            });
+        }
+        $day = 'date_from='.now()->subDay()->toDateString().'&date_to='.now()->addDay()->toDateString();
+        $this->actingAs($a['admin']);
+        $row = collect($this->getJson('/api/v1/ad-hierarchy?level=content&hier[source]=meta&hier[ad]=A1&quality=1&'.$day)->assertOk()->json('data.rows'))->firstWhere('id', 'CR1');
+        $this->assertSame(4, $row['leads']);
+        foreach (self::LINKS as $key => $filter) {
+            $list = (int) $this->getJson('/api/v1/leads?hier[source]=meta&hier[content]=CR1&'.$filter.'&'.$day.'&per_page=100')->assertOk()->json('meta.total');
+            $this->assertSame($row['quality'][$key], $list, "content.{$key} is not its list");
+        }
+        $this->assertSame(1, $row['quality']['won']);
+        // Without the flag there is no quality key; a row with no leads at the step is not invented.
+        $this->assertArrayNotHasKey('quality', $this->getJson('/api/v1/ad-hierarchy?level=content&hier[source]=meta&hier[ad]=A1&'.$day)->json('data.rows.0'));
     }
 }

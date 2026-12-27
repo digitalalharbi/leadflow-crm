@@ -139,7 +139,11 @@ function CreativeCard({ row, onDrafts, onAsk }: { row: CreativeRow; onDrafts: ()
 
       <div className="space-y-2 p-2.5">
         <div className="min-w-0">
-          <p className="truncate text-[0.9375rem] font-semibold" dir="auto" title={row.name}>{row.name}</p>
+          {row.external_id && row.platform ? (
+            <Link to={`/ads/${row.platform}/${encodeURIComponent(row.external_id)}`} className="block truncate text-[0.9375rem] font-semibold hover:text-[var(--brand)]" dir="auto" title={row.name} data-testid="creative-open">{row.name}</Link>
+          ) : (
+            <p className="truncate text-[0.9375rem] font-semibold" dir="auto" title={row.name}>{row.name}</p>
+          )}
           <p className="truncate text-[0.8125rem] text-[var(--color-ink-subtle)]" dir="auto" title={row.campaign?.name}>{row.campaign?.name ?? row.creative?.headline ?? '—'}</p>
         </div>
 

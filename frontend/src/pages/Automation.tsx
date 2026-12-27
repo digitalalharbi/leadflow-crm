@@ -41,7 +41,7 @@ import { FilterChips } from '@/components/boards/FilterChips'
  * able to see what it would match before switching it on is the difference
  * between a feature people use and one they disable after the first surprise.
  */
-const PHONE_RULES = 4
+const PHONE_RULES = 3
 
 const TABS = ['rules', 'templates', 'history', 'routines', 'agents', 'sequence'] as const
 
@@ -219,6 +219,7 @@ export function AutomationPage() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Tabs
+              dense
               testId="automation-tabs"
               value={tab}
               onChange={(key) => setTab(key as typeof tab)}
@@ -257,7 +258,7 @@ export function AutomationPage() {
                           { key: 'failed', label: t('charts.automation.failed'), color: 'var(--color-status-lost)' },
                         ]}
                       />
-                      <div style={{ height: 190 }}><AutomationActivityChart days={insights.data.daily} /></div>
+                      <div className="h-[140px] sm:h-[190px]"><AutomationActivityChart days={insights.data.daily} /></div>
                     </div>
                   ) : undefined
                 }

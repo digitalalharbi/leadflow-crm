@@ -29,9 +29,9 @@ class KpiRegistryTest extends TestCase
         foreach (KpiRegistry::all() as $k) {
             $this->assertNotSame('', trim($k['label']), "{$k['key']} has no name");
             $this->assertNotSame('', trim($k['formula']), "{$k['key']} has no formula");
-            $this->assertContains($k['kind'], ['lead', 'step', 'money']);
+            $this->assertContains($k['kind'], ['lead', 'step', 'money', 'ad']);
             $k['kind'] === 'lead' && $this->assertContains($k['key'], LeadCounters::KEYS, "{$k['key']} is not a lead rule");
-            $this->assertStringStartsWith('/leads?', $k['href']);
+            $this->assertStringStartsWith($k['kind'] === 'ad' ? '/campaigns' : '/leads?', $k['href']);
         }
     }
 
@@ -59,6 +59,9 @@ class KpiRegistryTest extends TestCase
         $this->actingAs($a['admin']);
 
         foreach ($this->getJson('/api/v1/kpis')->assertOk()->json('data.kpis') as $k) {
+            if ($k['kind'] === 'ad') {
+                continue; // numbers over snapshots, pinned by AdKpisTest
+            }
             $list = (int) $this->getJson('/api/v1'.$k['href'].'&per_page=100')->assertOk()->json('meta.total');
             $this->assertSame($k['count'], $list, "{$k['key']} on the card is not the list it opens");
             if ($k['key'] === 'won_revenue') {

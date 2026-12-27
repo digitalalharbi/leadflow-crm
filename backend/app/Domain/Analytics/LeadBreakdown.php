@@ -21,7 +21,28 @@ use Illuminate\Support\Facades\DB;
 final class LeadBreakdown
 {
     /** The columns a breakdown can be cut by; each is a filter the list already understands. */
-    public const COLUMNS = ['platform' => 'platform[]', 'status' => 'status[]', 'source' => 'source', 'interest_level' => 'interest_level[]', 'temperature' => 'temperature[]'];
+    public const COLUMNS = ['platform' => 'platform[]', 'status' => 'status[]', 'source' => 'source', 'interest_level' => 'interest_level[]', 'temperature' => 'temperature[]',
+        // What the buyer told the form: columns the lead already carries, each with an exact-match list filter of the same name.
+        'purchase_purpose' => 'purchase_purpose[]', 'payment_method' => 'payment_method[]', 'purchase_timeline' => 'purchase_timeline[]', 'bedrooms' => 'bedrooms[]'];
+
+    /**
+     * Budget bands, in the workspace's currency (the upper end of what the buyer said, else the lower end). One definition for
+     * the breakdown and for the list filter it opens, so a band's count is the length of its list.
+     */
+    public const BUDGET_BANDS = ['lt_500k' => [null, 500_000], '500k_1m' => [500_000, 1_000_000], '1m_2m' => [1_000_000, 2_000_000], '2m_5m' => [2_000_000, 5_000_000], 'gte_5m' => [5_000_000, null]];
+
+    /** The band of a lead as SQL: a key from BUDGET_BANDS, or null when no budget was given. */
+    public static function budgetBandSql(): string
+    {
+        $amount = 'coalesce(leads.budget_max, leads.budget_min)';
+        $cases = [];
+
+        foreach (self::BUDGET_BANDS as $key => [$from, $to]) {
+            $cases[] = 'when '.implode(' and ', array_filter([$from !== null ? "{$amount} >= {$from}" : null, $to !== null ? "{$amount} < {$to}" : null]))." then '{$key}'";
+        }
+
+        return "(case when {$amount} is null then null ".implode(' ', $cases).' end)';
+    }
 
     /** Field types that are a choice among fixed values: the only ones whose list filter is an exact match. */
     private const CHOICE_TYPES_EXCLUDED = ['text', 'boolean', 'number', 'date'];
@@ -43,7 +64,7 @@ final class LeadBreakdown
         $fields = CustomField::query()->where('is_active', true)->whereNotIn('type', self::CHOICE_TYPES_EXCLUDED)->orderBy('sort_order')->get(['key', 'label']);
 
         return array_merge(
-            array_map(fn (string $c) => ['key' => $c, 'label' => null, 'kind' => 'column'], array_keys(self::COLUMNS)),
+            array_map(fn (string $c) => ['key' => $c, 'label' => null, 'kind' => 'column'], [...array_keys(self::COLUMNS), 'budget']),
             $fields->map(fn (CustomField $f) => ['key' => 'cf:'.$f->key, 'label' => $f->label, 'kind' => 'field'])->all(),
         );
     }
@@ -97,7 +118,11 @@ final class LeadBreakdown
     {
         $query = (clone $query)->reorder();
 
-        if (isset(self::COLUMNS[$dimension])) {
+        if ($dimension === 'budget') {
+            $band = self::budgetBandSql();
+            $rows = (clone $query)->toBase()->selectRaw("{$band} as value, count(*) as n")->groupBy(DB::raw($band))->orderByDesc('n')->limit(self::LIMIT)->get();
+            $param = 'budget_band[]';
+        } elseif (isset(self::COLUMNS[$dimension])) {
             $column = 'leads.'.$dimension;
             $rows = (clone $query)->toBase()->selectRaw("{$column} as value, count(*) as n")->groupBy($column)->orderByDesc('n')->limit(self::LIMIT)->get();
             $param = self::COLUMNS[$dimension];

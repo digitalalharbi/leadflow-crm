@@ -670,6 +670,8 @@ export interface IntegrationCard {
   /** Polled by us, rather than calling our webhook. */
   pulls_leads: boolean
   status: Integration['status']
+  /** Whether anything really arrived or was read: a connection without it is not shown as working. Null without a connection. */
+  evidence?: 'received' | 'none' | null
   integration: Integration | null
 }
 

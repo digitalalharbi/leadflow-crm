@@ -208,6 +208,8 @@ class IntegrationController extends Controller
                 // "sync now" button; they are not the same integration at all.
                 'pulls_leads' => $driver->pullsLeads(),
                 'status' => $this->resolveStatus($instance, $driver),
+                // Proof, apart from the link: has anything really arrived or been read? null when there is no connection to ask about.
+                'evidence' => $instance === null ? null : ((int) $instance->leads_received > 0 || $instance->last_synced_at !== null ? 'received' : 'none'),
                 'integration' => $instance ? new IntegrationResource($instance) : null,
             ];
         });

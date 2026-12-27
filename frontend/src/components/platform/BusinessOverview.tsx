@@ -1,9 +1,10 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Banknote, Gauge, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ErrorState, MetricStrip, SkeletonCards } from '@/components/ui'
-import { RankedRingBoard, type RankedRow } from '@/components/boards'
+import { OptionChips, RankedRingBoard, type RankedRow } from '@/components/boards'
 import { StateFlowCard } from '@/components/status'
 import type { ConnState } from '@/features/connState'
 import { apiGet } from '@/lib/api'
@@ -45,6 +46,7 @@ const PLAN_COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(
 export function BusinessOverview({ compact = false }: { compact?: boolean }) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
+  const [deck, setDeck] = useState<'states' | 'plans' | 'alerts'>('states')
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['platform-dashboard'],
     queryFn: () => apiGet<Dashboard>('/super-admin/dashboard'),
@@ -75,12 +77,20 @@ export function BusinessOverview({ compact = false }: { compact?: boolean }) {
     <div className="space-y-3" data-testid="business-overview">
       <MetricStrip testId="biz-pills" items={pills.map(({ key, label, value, to }) => ({ key, label, value, href: to }))} />
 
+      <OptionChips
+        label={t('platformAdmin.kpi.companies')}
+        testId="biz-deck"
+        className="lg:hidden"
+        value={deck}
+        onChange={(k) => setDeck(k as 'states' | 'plans' | 'alerts')}
+        options={[{ key: 'states', label: t('platformAdmin.kpi.companies') }, { key: 'plans', label: t('platformAdmin.planDistribution') }, ...(data.usage_alerts.length > 0 ? [{ key: 'alerts', label: `${t('platformAdmin.alertsFace')} ${formatNumber(data.usage_alerts.length, lang)}` }] : [])]}
+      />
       <div className="grid min-w-0 gap-3 lg:grid-cols-2">
-        <section className="min-w-0 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)]" data-testid="biz-states">
+        <section className={cn('min-w-0 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)]', deck !== 'states' && 'max-lg:hidden')} data-testid="biz-states">
           <h3 className="mb-2 text-[1rem] font-bold">{t('platformAdmin.kpi.companies')}</h3>
           <RankedRingBoard rows={companyRows} metrics={metrics} testId="biz-states-board" />
         </section>
-        <section className="min-w-0 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)]" data-testid="biz-plans">
+        <section className={cn('min-w-0 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)]', deck !== 'plans' && 'max-lg:hidden')} data-testid="biz-plans">
           <h3 className="mb-2 text-[1rem] font-bold">{t('platformAdmin.planDistribution')}</h3>
           <RankedRingBoard rows={planRows} metrics={metrics} testId="biz-plans-board" />
         </section>
@@ -99,7 +109,7 @@ export function BusinessOverview({ compact = false }: { compact?: boolean }) {
       )}
 
       {data.usage_alerts.length > 0 && (
-        <ul className={cn('grid min-w-0 gap-3', data.usage_alerts.length > 1 && 'lg:grid-cols-2')} data-testid="biz-alerts">
+        <ul className={cn('grid min-w-0 gap-3', data.usage_alerts.length > 1 && 'lg:grid-cols-2', deck !== 'alerts' && 'max-lg:hidden')} data-testid="biz-alerts">
           {data.usage_alerts.map((alert) => {
             const state: ConnState = alert.over ? 'error' : 'reconnect'
 

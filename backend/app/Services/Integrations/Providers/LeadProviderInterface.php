@@ -37,6 +37,13 @@ interface LeadProviderInterface
      */
     public function pullsLeads(): bool;
 
+    /**
+     * The same question for one connected source. Most providers answer for the whole provider; one that
+     * pulls only where the workspace opted in (Google Ads lead forms) answers per integration, so a push
+     * source of the same provider is never read as a pull source.
+     */
+    public function pullsLeadsFor(Integration $integration): bool;
+
     /** What the last `fetch()` did (pages walked), for the sync history. @return array{pages:int} */
     public function lastStats(): array;
 

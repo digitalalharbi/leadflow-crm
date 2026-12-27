@@ -33,12 +33,15 @@ const NOISE = [/favicon/i, /Failed to load resource: the server responded with a
   // The email preview is `sandbox=""` on purpose; Chrome says so when Playwright's own init script is kept out of it.
   /Blocked script execution in 'about:srcdoc'/i]
 
+/** The same preview, seen as an exception: a script Playwright adds to every frame asks the sandboxed one for its service worker. The product never does. */
+const SANDBOXED_FRAME = /Failed to read the 'serviceWorker' property from 'Navigator'.*sandboxed/i
+
 function watch(page: Page): () => string[] {
   const seen: string[] = []
   // The browser's own "Failed to load resource" line carries no address; the response that failed does.
   let failedAt = ''
   page.on('response', (response) => { if (response.status() >= 400) failedAt = `${response.status()} ${response.request().method()} ${new URL(response.url()).pathname}` })
-  page.on('pageerror', (error) => seen.push(`exception: ${error.message}`))
+  page.on('pageerror', (error) => { if (!SANDBOXED_FRAME.test(error.message)) seen.push(`exception: ${error.message}`) })
   page.on('console', (message) => {
     if (message.type() === 'error' && !NOISE.some((pattern) => pattern.test(message.text()))) {
       seen.push(`console.error: ${message.text().slice(0, 200)}${/Failed to load resource/i.test(message.text()) && failedAt ? ` [${failedAt}]` : ''}`)

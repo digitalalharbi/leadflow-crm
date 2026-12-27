@@ -58,6 +58,12 @@ class HistoryImportController extends Controller
         return ApiResponse::success(['report' => $report, 'approved' => false]);
     }
 
+    /** The outcome against the file, read only. */
+    public function reconcile(Request $request, string $uuid)
+    {
+        return ApiResponse::success(['report' => $this->ledger->reconcile($this->import($request, $uuid))]);
+    }
+
     public function approve(Request $request, string $uuid)
     {
         $import = $this->import($request, $uuid);

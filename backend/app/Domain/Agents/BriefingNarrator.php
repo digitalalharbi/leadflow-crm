@@ -32,6 +32,12 @@ final class BriefingNarrator
         }
 
         $facts = array_map(fn (array $f) => ['rule' => $f['metric'], 'count' => $f['count'], 'share_of_open_percent' => $f['share_of_open'], 'oldest_idle_days' => $f['evidence'][0]['days_idle'] ?? null, 'largest_parts' => array_map(fn (array $c) => ['kind' => $c['kind'], 'count' => $c['count']] + ($c['kind'] === 'source' ? ['source' => $c['label']] : []), $f['scopes'] ?? [])], $briefing['findings']);
+        try {
+            ModelPayloadGuard::assertCounts(['open_leads' => $briefing['open'], 'findings' => $facts]);
+        } catch (ModelPayloadRefused) {
+            return $briefing + ['ai' => ['state' => 'unavailable', 'reason' => 'payload_refused']];
+        }
+
         $data = json_encode(['open_leads' => $briefing['open'], 'findings' => $facts], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG);
 
         $system = [['type' => 'text', 'text' => implode("\n", [
@@ -98,6 +104,12 @@ final class BriefingNarrator
 
         if ($status['state'] !== 'ready') {
             return $briefing + ['ai' => ['state' => 'unavailable', 'reason' => $status['reason'] ?? null]];
+        }
+
+        try {
+            ModelPayloadGuard::assertCounts($facts);
+        } catch (ModelPayloadRefused) {
+            return $briefing + ['ai' => ['state' => 'unavailable', 'reason' => 'payload_refused']];
         }
 
         $data = json_encode($facts, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG);

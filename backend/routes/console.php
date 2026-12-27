@@ -119,6 +119,7 @@ Schedule::command('leadflow:send-digests')->hourly()->withoutOverlapping();
 
 // Numbers outside their normal range (leads, cost, qualified rate, tracking, backlog): once a day each, to the managers.
 Schedule::command('leadflow:detect-anomalies')->hourly()->withoutOverlapping();
+Schedule::command('leadflow:measure-proposal-outcomes')->hourly()->withoutOverlapping();
 
 // A connected platform that stopped delivering or stopped being told about sales: tell the managers.
 Schedule::command('leadflow:watch-tracking')->hourly()->withoutOverlapping();

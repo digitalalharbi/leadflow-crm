@@ -3,6 +3,8 @@ import { Ban, CircleAlert, Clock, KeyRound, ShieldCheck, Copy, Download, Hourgla
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { LifecycleChips, useSourceLifecycle } from '@/components/integrations/command/LifecycleChips'
+import { SilenceChips } from '@/components/integrations/command/SilenceChips'
+import { InboundBlock } from '@/components/integrations/command/InboundBlock'
 import { CapabilityChips } from '@/components/integrations/CapabilityChips'
 import { useCapabilities, useCapabilitySummary } from '@/features/integrationCapabilities'
 import type { HubChannel } from '@/features/integrationHub'
@@ -99,6 +101,8 @@ export function ChannelFacts({ channel }: { channel: HubChannel }) {
         {c && c.platform_count === null && <Pill icon={Ban} label={`${t('ifacts.platformCount')}: ${t('ifacts.awaiting')}`} value="—" testId="facts-platform-count" />}
         {channel.backing_off_until && <Pill icon={Hourglass} label={t('ifacts.backoff')} value={formatRelative(channel.backing_off_until, i18n.language)} tone="warn" testId="facts-backoff" />}
       </div>
+      <InboundBlock integrationId={channel.integration_id} />
+      <SilenceChips integrationId={channel.integration_id} />
       {(channel.error || (summary?.owner_needs ?? []).length > 0) && (
         <div className="flex flex-wrap gap-1.5" data-testid="facts-trouble">
           {channel.error && <Pill icon={CircleAlert} label={t('ifacts.lastError')} value={channel.error} tone="bad" testId="facts-error" />}

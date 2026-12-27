@@ -48,13 +48,14 @@ export function CapacityBoard() {
         {mayRecommend && stalledAll !== null && stalledAll > 0 && !open && (
           <button type="button" className="pressable rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-[0.8125rem] font-semibold text-[var(--brand)]" disabled={propose.isPending} data-testid="capacity-propose" onClick={() => propose.mutate(stalledAll)}>{t('capacity.propose', { count: stalledAll })}</button>
         )}
-        <Link to="/leads?unassigned=1" className="text-[0.8125rem] text-[var(--color-ink-muted)]" data-testid="capacity-unassigned">{t('capacity.unassigned', { count: data.unassigned })}</Link>
+        <Link to="/leads?unassigned=1&open=1" className="text-[0.8125rem] text-[var(--color-ink-muted)]" data-testid="capacity-unassigned">{t('capacity.unassigned', { count: data.unassigned })}</Link>
       </div>
       <CompactList testId="capacity-list">
         {data.people.map((r) => (
           <CompactRow
             key={r.user.id}
             testId={`capacity-${r.user.id}`}
+            href={`/leads?assigned_to=${r.user.id}&open=1`}
             tone={heavy(r) ? 'warn' : 'neutral'}
             mark={heavy(r) ? t('capacity.heavy') : t('capacity.fine')}
             title={r.user.name}

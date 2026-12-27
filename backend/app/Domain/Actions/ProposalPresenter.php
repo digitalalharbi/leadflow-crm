@@ -36,6 +36,7 @@ final class ProposalPresenter
             'campaign' => $p->campaign ? ['id' => $p->campaign->uuid, 'name' => $p->campaign->name, 'daily_budget_minor' => $p->campaign->daily_budget_minor] : null,
             'ad_set' => $p->adSet?->name,
             'ad' => $p->ad?->name,
+            'why' => ProposalWhy::for($p),
         ];
     }
 }

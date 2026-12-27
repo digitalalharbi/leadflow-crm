@@ -45,7 +45,14 @@ class ReportSchedulesTest extends TestCase
 
     private function schedule(array $data = [], $as = null)
     {
-        return $this->actingAs($as ?? $this->t['admin'])->postJson("/api/v1/report-shares/{$this->share['id']}/schedules", $data + ['frequency' => 'daily', 'recipients' => ['owner@example.test']]);
+        $response = $this->actingAs($as ?? $this->t['admin'])->postJson("/api/v1/report-shares/{$this->share['id']}/schedules", $data + ['frequency' => 'daily', 'recipients' => ['owner@example.test']]);
+
+        // These tests are about timing and delivery: outside addresses are approved first (the approval itself is in ReportScheduleApprovalTest).
+        if ($response->status() === 201) {
+            $this->actingAs($as ?? $this->t['admin'])->postJson('/api/v1/report-schedules/'.$response->json('data.schedule.id').'/approve', ['recipients' => $response->json('data.schedule.recipients')])->assertOk();
+        }
+
+        return $response;
     }
 
     private function deliveries()
@@ -229,6 +236,7 @@ class ReportSchedulesTest extends TestCase
         $other['tenant']->settings->forceFill(['timezone' => 'Asia/Riyadh'])->save();
         $theirs = $this->actingAs($other['admin'])->postJson('/api/v1/report-shares', ['name' => 'لهم', 'preset' => 'client'])->assertCreated()->json('data.share');
         $this->actingAs($other['admin'])->postJson("/api/v1/report-shares/{$theirs['id']}/schedules", ['frequency' => 'daily', 'send_hour' => 9, 'recipients' => ['theirs@example.test']])->assertCreated();
+        $this->actingAs($other['admin'])->postJson('/api/v1/report-schedules/'.ReportSchedule::withoutGlobalScopes()->where('tenant_id', $other['tenant']->id)->value('uuid').'/approve', ['recipients' => ['theirs@example.test']])->assertOk();
 
         Carbon::setTestNow(Carbon::parse('2026-12-01 06:00:30', 'UTC'));
         Artisan::call('leadflow:send-report-schedules');

@@ -2434,6 +2434,7 @@ export default {
     full: 'At most {{count}} tags', saved: 'Tags saved', filter: 'Tag', any: 'All tags',
   },
   leads: {
+    product: 'Product',
     geo: {
       label: 'Country',
       source: { stated_form: 'from the form', stated_source: 'from the platform', stated_customer: 'said by the customer', phone_prefix_inferred: 'guessed from the number' },

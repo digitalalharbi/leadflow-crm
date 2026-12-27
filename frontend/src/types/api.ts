@@ -136,6 +136,7 @@ export interface LeadListItem {
   language: string | null
   email: string | null
   city: string | null
+  product_id?: string | null
   country?: string | null
   region?: string | null
   geo_source?: 'stated_form' | 'stated_source' | 'stated_customer' | 'phone_prefix_inferred' | null

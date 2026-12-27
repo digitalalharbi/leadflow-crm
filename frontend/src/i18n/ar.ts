@@ -2602,6 +2602,7 @@ export default {
     full: 'الحد الأقصى {{count}} وسوم', saved: 'حُفظت الوسوم', filter: 'الوسم', any: 'كل الوسوم',
   },
   leads: {
+    product: 'المنتج',
     geo: {
       label: 'الدولة',
       source: { stated_form: 'من النموذج', stated_source: 'من المنصة', stated_customer: 'قالها العميل', phone_prefix_inferred: 'تقدير من الرقم' },

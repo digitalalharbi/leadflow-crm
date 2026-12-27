@@ -22,6 +22,15 @@ describe('PersonOpportunities', () => {
     expect(screen.getByText('مشروع أ')).toBeTruthy()
   })
 
+  it('states the real total when more exist than the rows shown', async () => {
+    vi.mocked(fetchPersonOpportunities).mockResolvedValue(Object.assign(
+      [{ id: 'a', project: 'مشروع أ', project_id: 'p1', status: 'contacted' as const, created_at: null }], { total: 22 }))
+    renderWithProviders(<PersonOpportunities leadId="x" />)
+
+    expect((await screen.findByText(/\(22\)/))).toBeTruthy()
+    expect(screen.getAllByTestId('person-opportunity')).toHaveLength(1)
+  })
+
   it('is absent when the person has no other opportunity', async () => {
     vi.mocked(fetchPersonOpportunities).mockResolvedValue([])
     renderWithProviders(<PersonOpportunities leadId="x" />)

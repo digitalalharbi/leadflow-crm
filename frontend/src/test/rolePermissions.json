@@ -235,7 +235,6 @@
         "reservations.edit",
         "properties.view",
         "projects.view",
-        "settings.view",
         "contacts.view",
         "revenue.view"
     ],
@@ -268,7 +267,6 @@
         "reports_share.disable",
         "automation.view",
         "integrations.view",
-        "settings.view",
         "spend.view",
         "revenue.view"
     ],
@@ -295,7 +293,6 @@
         "automation.edit",
         "automation.disable",
         "users.view",
-        "settings.view",
         "contacts.view",
         "revenue.view"
     ],
@@ -322,7 +319,6 @@
         "tracking.create",
         "tracking.edit",
         "analytics.view",
-        "settings.view",
         "contacts.view",
         "spend.view",
         "revenue.view"
@@ -338,7 +334,6 @@
         "campaigns.export",
         "analytics.view",
         "analytics.export",
-        "settings.view",
         "spend.view",
         "revenue.view"
     ],

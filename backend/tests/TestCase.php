@@ -17,6 +17,7 @@ use App\Services\Tenancy\TenantProvisioningService;
 use App\Support\TenantContext;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 use Mockery;
@@ -52,6 +53,12 @@ abstract class TestCase extends BaseTestCase
 
         // Each test starts with no tenant bound; middleware or the helper sets it.
         app(TenantContext::class)->clear();
+
+        // A clock sweep: `TEST_NOW=2026-12-27T23:55:00+03:00 php artisan test` runs the suite at an awkward moment (the last
+        // minutes of the workspace day) to find tests that only pass at some hours. Tests that freeze their own clock override it.
+        if (($frozen = env('TEST_NOW')) !== null && $frozen !== '') {
+            Carbon::setTestNow($frozen);
+        }
     }
 
     /**

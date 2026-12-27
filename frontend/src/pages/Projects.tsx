@@ -181,6 +181,7 @@ function ProjectRow({
 
   return (
     <CompactRow
+      className="max-sm:flex-wrap"
       testId="project-card"
       href={`/projects/${project.id}`}
       tone={tone}
@@ -201,7 +202,7 @@ function ProjectRow({
         </span>
       }
       aside={
-        <span className="flex min-w-0 shrink items-center gap-1.5" data-testid="project-attention">
+        <span className="flex min-w-0 max-w-full shrink flex-wrap items-center gap-1.5 max-sm:order-last max-sm:basis-full" data-testid="project-attention">
           {priority > 0 && (
             <AttentionChip tone="danger" icon={<Star className="size-3 fill-current" />} to={`${base}&priority=1`}>
               {t('projects.attention.priority', { count: priority })}

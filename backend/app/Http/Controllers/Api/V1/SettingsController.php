@@ -36,6 +36,8 @@ class SettingsController extends Controller
                 'score_warm_threshold' => $tenant->settings?->score_warm_threshold,
                 'score_hot_threshold' => $tenant->settings?->score_hot_threshold,
                 'first_contact_target_minutes' => $tenant->settings?->first_contact_target_minutes,
+                'whatsapp_silent_after_hours' => $tenant->settings?->whatsapp_silent_after_hours,
+                'email_silent_after_hours' => $tenant->settings?->email_silent_after_hours,
                 'sla_rules' => SlaRules::normalise($tenant->settings?->sla_rules),
                 'whatsapp_template' => $tenant->settings?->whatsapp_template,
                 /*
@@ -130,6 +132,9 @@ class SettingsController extends Controller
             // it neglected. A week is the ceiling; past that it is not a target.
             'first_contact_target_minutes' => ['sometimes', 'integer', 'min:1', 'max:10080'],
             'whatsapp_template' => ['nullable', 'string', 'max:1000'],
+            // After how many quiet hours an inbound channel counts as silent; empty means measured from its own rate.
+            'whatsapp_silent_after_hours' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:1080'],
+            'email_silent_after_hours' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:1080'],
 
             /*
              * When the business is open, in its own timezone.
@@ -216,6 +221,7 @@ class SettingsController extends Controller
             'label' => $data['label'],
             'sort_order' => (int) LostReason::max('sort_order') + 1,
         ]);
+        $this->audit->log('lost_reason.created', $request->user(), $reason, ['after' => ['label' => $reason->label]]);
 
         return ApiResponse::created(['lost_reason' => ['id' => $reason->uuid, 'label' => $reason->label, 'is_active' => true]]);
     }
@@ -226,10 +232,12 @@ class SettingsController extends Controller
 
         $reason = LostReason::where('uuid', $uuid)->firstOrFail();
 
+        $before = ['label' => $reason->label, 'is_active' => (bool) $reason->is_active];
         $reason->update($request->validate([
             'label' => ['sometimes', 'string', 'max:120'],
             'is_active' => ['sometimes', 'boolean'],
         ]));
+        $this->audit->log('lost_reason.updated', $request->user(), $reason, ['before' => $before, 'after' => ['label' => $reason->label, 'is_active' => (bool) $reason->is_active]]);
 
         return ApiResponse::success(['lost_reason' => ['id' => $reason->uuid, 'label' => $reason->label, 'is_active' => $reason->is_active]]);
     }
@@ -249,6 +257,7 @@ class SettingsController extends Controller
         ]);
 
         $field = CustomField::create($data + ['sort_order' => (int) CustomField::max('sort_order') + 1]);
+        $this->audit->log('custom_field.created', $request->user(), $field, ['after' => ['key' => $field->key, 'label' => $field->label, 'type' => $field->type, 'is_required' => (bool) $field->is_required]]);
 
         return ApiResponse::created(['custom_field' => ['id' => $field->uuid] + $data]);
     }
@@ -259,12 +268,14 @@ class SettingsController extends Controller
 
         $field = CustomField::where('uuid', $uuid)->firstOrFail();
 
+        $before = ['label' => $field->label, 'is_required' => (bool) $field->is_required, 'is_active' => (bool) $field->is_active];
         $field->update($request->validate([
             'label' => ['sometimes', 'string', 'max:120'],
             'options' => ['nullable', 'array'],
             'is_required' => ['sometimes', 'boolean'],
             'is_active' => ['sometimes', 'boolean'],
         ]));
+        $this->audit->log('custom_field.updated', $request->user(), $field, ['before' => $before, 'after' => ['label' => $field->label, 'is_required' => (bool) $field->is_required, 'is_active' => (bool) $field->is_active]]);
 
         return ApiResponse::success(['custom_field' => ['id' => $field->uuid, 'label' => $field->label, 'is_active' => $field->is_active]]);
     }

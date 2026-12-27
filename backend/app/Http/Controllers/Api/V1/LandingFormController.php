@@ -27,6 +27,7 @@ use App\Models\TrackingLink;
 use App\Services\AuditLogger;
 use App\Services\Leads\PhoneNormalizer;
 use App\Support\ApiResponse;
+use App\Support\WorkspaceDay;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -257,7 +258,7 @@ class LandingFormController extends Controller
 
         $days = (int) ($request->validate(['days' => ['nullable', 'integer', 'min:1', 'max:365']])['days'] ?? 30);
 
-        return ApiResponse::success(['range' => ['days' => $days]] + $answers->compare(now()->subDays($days - 1)->startOfDay(), now()->endOfDay()));
+        return ApiResponse::success(['range' => ['days' => $days]] + $answers->compare(WorkspaceDay::daysAgo($days - 1), WorkspaceDay::end()));
     }
 
     /** What the answers say: per custom field, how many answered, which answers came with qualified or won leads. Aggregates only. */
@@ -267,10 +268,9 @@ class LandingFormController extends Controller
         $this->authorize('viewAnalytics', $form);
 
         $days = (int) ($request->validate(['days' => ['nullable', 'integer', 'min:1', 'max:365']])['days'] ?? 30);
-        $from = now()->subDays($days - 1)->startOfDay();
-        $to = now()->endOfDay();
+        $today = WorkspaceDay::today();
 
-        return ApiResponse::success(['form' => ['id' => $form->uuid, 'name' => $form->name], 'range' => ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'days' => $days]] + $answers->for($form, $from, $to));
+        return ApiResponse::success(['form' => ['id' => $form->uuid, 'name' => $form->name], 'range' => ['from' => $today->subDays($days - 1)->toDateString(), 'to' => $today->toDateString(), 'days' => $days]] + $answers->for($form, WorkspaceDay::daysAgo($days - 1), WorkspaceDay::end()));
     }
 
     /**
@@ -281,9 +281,10 @@ class LandingFormController extends Controller
     {
         $form = LandingForm::where('uuid', $uuid)->firstOrFail();
         $this->authorize('viewAnalytics', $form);
-        [$from, $to] = $this->period($request);
+        [, , $days] = $this->period($request);
+        $today = WorkspaceDay::today();
 
-        return ApiResponse::success($aftercare->for($form, $from->toDateString(), $to->toDateString()));
+        return ApiResponse::success($aftercare->for($form, $today->subDays($days - 1)->toDateString(), $today->toDateString()));
     }
 
     /**

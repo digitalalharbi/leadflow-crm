@@ -4032,6 +4032,7 @@ export default {
     },
   },
   tracking: {
+    deck: { funnel: 'Funnel', trends: 'Trend', ranked: 'Ranking' },
     title: 'Tracking', new: 'New link', edit: 'Link', copy: 'Copy', script: 'Copy script', copied: 'Copied.',
     live: 'Live', off: 'Off', status: 'Status', recent: 'Latest events', name: 'Link name', channel: 'Channel', project: 'Project', kind: 'Kind',
     destination: 'Destination',

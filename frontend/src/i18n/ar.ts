@@ -4305,6 +4305,7 @@ export default {
     },
   },
   tracking: {
+    deck: { funnel: 'المسار', trends: 'الاتجاه', ranked: 'الترتيب' },
     title: 'التتبع', new: 'رابط جديد', edit: 'الرابط', copy: 'نسخ', script: 'نسخ السكربت', copied: 'تم النسخ.',
     live: 'يعمل', off: 'متوقف', status: 'الحالة', recent: 'آخر الأحداث', name: 'اسم الرابط', channel: 'القناة', project: 'المشروع', kind: 'النوع',
     destination: 'وجهة الرابط',

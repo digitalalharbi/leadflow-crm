@@ -3294,6 +3294,7 @@ export default {
       quality_drop: 'تراجع الجودة',
       spend_spike: 'قفزة في الصرف',
       over_ceiling: 'فوق سقف الميزانية',
+      budget_reached: 'وصلت حد ميزانيتها',
       fatigue: 'إرهاق الإعلان',
       weak_creative: 'إعلان ضعيف',
       winner_creative: 'الإعلان الأفضل',

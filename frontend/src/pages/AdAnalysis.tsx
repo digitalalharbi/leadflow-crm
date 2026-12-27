@@ -5,8 +5,11 @@ import { Card, CardBody, DecisionCard, MetricStrip, PageHeader, Skeleton } from 
 import { OptionChips } from '@/components/boards/FilterChips'
 import { KpiHint } from '@/components/insights/KpiHint'
 import { AdChain } from '@/components/campaigns/ad/AdChain'
+import { AdPreview } from '@/components/campaigns/ad/AdPreview'
+import { AdDetailSheet } from '@/components/campaigns/ad/AdDetailSheet'
+import { AdBreakdown } from '@/components/campaigns/ad/AdBreakdown'
 import { AdKpiStrip } from '@/components/campaigns/ad/AdKpiStrip'
-import { useAdHierarchy, useAdKpis } from '@/features/adHierarchy'
+import { useAdDetail, useAdHierarchy, useAdKpis } from '@/features/adHierarchy'
 import { formatNumber } from '@/lib/format'
 
 const DAYS = ['7', '30', '90']
@@ -20,9 +23,11 @@ export function AdAnalysisPage() {
   const { t, i18n } = useTranslation()
   const { source = '', adId = '' } = useParams()
   const [days, setDays] = useState('30')
+  const [sheet, setSheet] = useState(false)
+  const detail = useAdDetail(source, adId)
   const to = new Date()
   const from = new Date(to.getTime() - (Number(days) - 1) * 86_400_000)
-  const kpis = useAdKpis('ad', isoDay(from), isoDay(to))
+  const kpis = useAdKpis('ad', isoDay(from), isoDay(to), undefined, true)
   const row = kpis.data?.find((r) => r.external_id === adId)
   const self = useAdHierarchy('ad', { source, ad: adId })
   const mine = self.data?.find((r) => r.id === adId)
@@ -37,6 +42,8 @@ export function AdAnalysisPage() {
         subtitle={t('adAnalysis.subtitle', { source: t(`platforms.${source}`, { defaultValue: source }) })}
         filters={<OptionChips label={t('adAnalysis.period')} testId="ad-period" value={days} onChange={(k) => k && setDays(k)} options={DAYS.map((d) => ({ key: d, label: t('adAnalysis.days', { count: Number(d) }) }))} />}
       />
+      <AdPreview detail={detail.data} onOpen={() => setSheet(true)} />
+      <AdDetailSheet open={sheet} onClose={() => setSheet(false)} detail={detail.data} />
       {kpis.isLoading ? <Skeleton className="h-16" /> : <AdKpiStrip row={row} from={isoDay(from)} to={isoDay(to)} />}
 
       <DecisionCard
@@ -46,6 +53,8 @@ export function AdAnalysisPage() {
         why={t('adAnalysis.claimWhy')}
         action={mine ? { label: t('adAnalysis.openLeads'), href: mine.href } : undefined}
       />
+
+      <AdBreakdown breakdown={row?.breakdown} lost={row?.kpis.lost?.value ?? null} />
 
       <Card><CardBody className="p-0"><AdChain source={source} adId={adId} /></CardBody></Card>
 

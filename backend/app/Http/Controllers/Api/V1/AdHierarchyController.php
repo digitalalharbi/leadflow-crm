@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Analytics\AdKpis;
+use App\Domain\Campaigns\AdDetail;
 use App\Domain\Campaigns\AdDiscovery;
 use App\Domain\Campaigns\AdHierarchy;
 use App\Http\Controllers\Controller;
@@ -64,9 +65,10 @@ class AdHierarchyController extends Controller
             'from' => ['required', 'date'],
             'to' => ['required', 'date', 'after_or_equal:from'],
             'platform' => ['nullable', 'string', 'max:24'],
+            'breakdown' => ['nullable', 'boolean'],
         ]);
 
-        return ApiResponse::success(['level' => $data['level'], 'rows' => AdKpis::rows($request->user(), $data['level'], $data['from'], $data['to'], $data['platform'] ?? null)]);
+        return ApiResponse::success(['level' => $data['level'], 'rows' => AdKpis::rows($request->user(), $data['level'], $data['from'], $data['to'], $data['platform'] ?? null, (bool) ($data['breakdown'] ?? false))]);
     }
 
     /** Sources that bring unqualified leads, content shared by several ads, and direct apart from unknown. */
@@ -77,6 +79,17 @@ class AdHierarchyController extends Controller
         $days = (int) ($data['days'] ?? 30);
 
         return ApiResponse::success(AdDiscovery::build($request->user(), now()->subDays($days - 1)->startOfDay(), now()));
+    }
+
+    /** One synced ad by its platform id: preview, budget, schedule, daily spend and what the platform can give. Not found for another workspace's ad. */
+    public function detail(Request $request)
+    {
+        $this->authorize('export', Lead::class);
+        $data = $request->validate(['source' => ['required', 'string', 'max:24'], 'ad' => ['required', 'string', 'max:191'], 'days' => ['nullable', 'integer', 'min:1', 'max:90']]);
+        $ad = AdDetail::find($data['source'], $data['ad']);
+        abort_if($ad === null, 404);
+
+        return ApiResponse::success(['ad' => AdDetail::present($ad, (int) ($data['days'] ?? 30))]);
     }
 
     public function chain(Request $request, string $uuid)

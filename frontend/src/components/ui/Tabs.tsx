@@ -25,7 +25,9 @@ export function Tabs<T extends string>({
   onChange,
   className,
   testId,
+  dense,
 }: {
+  dense?: boolean
   items: TabItem<T>[]
   value: T
   onChange: (key: T) => void
@@ -58,6 +60,7 @@ export function Tabs<T extends string>({
             className={cn(
               'pressable inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap',
               'rounded-[var(--radius-pill)] px-3.5 py-1.5 text-[0.9375rem] font-medium transition-colors',
+              dense && 'max-sm:px-2 max-sm:py-1 max-sm:text-[0.8125rem]',
               active
                 ? // The active tab is a raised white chip, which is the same
                   // relationship the cards have to the canvas.

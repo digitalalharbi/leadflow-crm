@@ -7,7 +7,7 @@ import {
   createShare, deleteLayout, deleteShare, duplicateLayout, exportShare, fetchDraft, fetchLayouts, fetchShareAnalytics, fetchSharePreview, fetchShares, MONEY_SECTIONS, saveLayout, REPORT_TEMPLATES, regenerateShare, renameLayout, revokeShare, shareAction, updateShare,
   type LayoutItem, type ReportComponent, type ShareInput, type ReportLayoutTemplate, type ReportPreset, type ReportPresetKey, type ReportSection, type ReportShare, type ReportTemplate, type SectionVisibility, type ShareStatus,
 } from '@/features/reportShares'
-import { createSchedule, deleteSchedule, fetchSchedules, updateSchedule, type ScheduleFrequency } from '@/features/reportSchedules'
+import { approveScheduleRecipients, createSchedule, deleteSchedule, fetchSchedules, updateSchedule, type ScheduleFrequency } from '@/features/reportSchedules'
 import { AreaTrend } from '@/components/visual'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { emailReport } from '@/features/emailDeliveries'
@@ -753,6 +753,11 @@ function ScheduleDialog({ share, onClose, onChanged }: { share: ReportShare | nu
     onSuccess: done,
     onError: (caught) => toast(translateError(caught), 'error'),
   })
+  const approve = useMutation({
+    mutationFn: ({ id, recipients }: { id: string; recipients: string[] }) => approveScheduleRecipients(id, recipients),
+    onSuccess: () => { toast(t('schedule.approved'), 'success'); done() },
+    onError: (e) => toast(translateError(e), 'error'),
+  })
   const remove = useMutation({
     mutationFn: (id: string) => deleteSchedule(id),
     onSuccess: () => { toast(t('schedule.deleted'), 'success'); done() },
@@ -777,6 +782,13 @@ function ScheduleDialog({ share, onClose, onChanged }: { share: ReportShare | nu
                 <span className="t-small min-w-0 flex-1">
                   <strong>{t(`schedule.frequency.${s.frequency}`)}</strong> · {when(s)}
                   <span className="t-caption block">{t('schedule.to', { count: s.recipients.length })}{s.next_run_at ? ` · ${t('schedule.next', { when: formatLastSeen(s.next_run_at, i18n.language) })}` : ''}{s.attach ? ` · ${s.attach === 'xlsx' ? 'Excel' : 'CSV'}` : ''}{s.last_status === 'stopped' ? ` · ${t('schedule.stopped')}` : ''}</span>
+                  {(s.pending ?? []).length > 0 && (
+                    <span className="mt-1 flex flex-wrap items-center gap-1" data-testid={`schedule-pending-${s.id}`}>
+                      <span className="t-caption">{t('schedule.pending', { count: s.pending.length })}</span>
+                      {s.pending.map((address) => <span key={address} dir="ltr" className="rounded-full bg-[var(--status-warn-bg)] px-2 py-0.5 text-[0.75rem] font-medium text-[var(--status-warn-ink)]">{address}</span>)}
+                      <Button size="sm" variant="secondary" loading={approve.isPending} data-testid={`schedule-approve-${s.id}`} onClick={() => approve.mutate({ id: s.id, recipients: s.pending })}>{t('schedule.approve')}</Button>
+                    </span>
+                  )}
                 </span>
                 <label className="flex cursor-pointer items-center gap-1.5 text-[0.875rem]">
                   <input type="checkbox" role="switch" checked={s.enabled} data-testid={`schedule-enabled-${s.id}`} onChange={(e) => toggle.mutate({ id: s.id, enabled: e.target.checked })} className="size-4 accent-[var(--brand)]" />
@@ -793,7 +805,7 @@ function ScheduleDialog({ share, onClose, onChanged }: { share: ReportShare | nu
             {(['daily', 'weekly', 'monthly'] as const).map((f) => <option key={f} value={f}>{t(`schedule.frequency.${f}`)}</option>)}
           </ChoiceSelect>
           {frequency === 'weekly' && (
-            <ChoiceSelect label={t('schedule.onWeekday')} value={weekday} data-testid="schedule-weekday" onChange={(e) => setWeekday(e.target.value)}>
+            <ChoiceSelect inline label={t('schedule.onWeekday')} value={weekday} data-testid="schedule-weekday" onChange={(e) => setWeekday(e.target.value)}>
               {WEEKDAYS.map((d) => <option key={d} value={d}>{t(`schedule.weekday.${d}`)}</option>)}
             </ChoiceSelect>
           )}

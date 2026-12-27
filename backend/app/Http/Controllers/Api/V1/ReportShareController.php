@@ -463,6 +463,16 @@ class ReportShareController extends Controller
     private function shape(array $data, string $template, ?ReportShare $current): array
     {
         if (isset($data['layout'])) {
+            // A figure that is not one of the component's own is refused, not silently dropped: a link must show what its maker chose.
+            foreach ($data['layout'] as $i => $row) {
+                $known = ReportTemplates::COMPONENTS[$row['key'] ?? '']['metrics'] ?? null;
+                $unknown = $known === null ? [] : array_values(array_diff((array) ($row['options']['metrics'] ?? []), $known));
+
+                if ($unknown !== []) {
+                    throw ValidationException::withMessages(["layout.{$i}.options.metrics" => ['Not a figure of this component: '.implode(', ', $unknown)]]);
+                }
+            }
+
             $layout = ReportTemplates::normaliseLayout($data['layout'], $template);
         } elseif (isset($data['sections'])) {
             $base = $current ? ReportTemplates::layoutOf($current) : ReportTemplates::layoutFor($template);

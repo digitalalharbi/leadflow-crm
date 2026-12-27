@@ -157,7 +157,8 @@ final class LeadCounters
         // and the end of the workspace's day must come from the same moment, or a lead due in the last seconds of the
         // day is on no list for the instant between the two reads, and a test that freezes time cannot reach the query.
         $at = now()->utc();
-        $now = "('".$at->format('Y-m-d H:i:s')."'::timestamp)";
+        // Microseconds kept: the database's own now() was exact, and a lead stamped a whole 48 hours ago must read as past, not as equal.
+        $now = "('".$at->format('Y-m-d H:i:s.u')."'::timestamp)";
 
         return match ($key) {
             'open' => "({$open})",

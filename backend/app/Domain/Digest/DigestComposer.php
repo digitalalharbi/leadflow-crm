@@ -10,7 +10,6 @@ use App\Domain\Campaigns\CampaignRevenue;
 use App\Domain\Insights\AnomalyDetector;
 use App\Domain\Integrations\SyncHealthBoard;
 use App\Domain\Leads\InterestEngine;
-use App\Domain\Leads\InterestSla;
 use App\Domain\Leads\LeadCounters;
 use App\Domain\Notifications\AlertKinds;
 use App\Domain\Notifications\NotificationPrefs;
@@ -75,7 +74,8 @@ class DigestComposer
         $uncontacted = LeadCounters::apply($leads(), 'awaiting_contact', 'UTC', $target)->count();
         $hot = LeadCounters::apply($leads(), 'hot')->count();
         $interested = $leads()->with('project:id,scoring,automation_settings')->whereNotIn('leads.status', $closed)->whereIn('leads.interest_level', InterestEngine::INTERESTED)->orderBy('leads.interest_level_changed_at')->limit(300)->get(['leads.id', 'leads.uuid', 'leads.tenant_id', 'leads.project_id', 'leads.status', 'leads.full_name', 'leads.interest_level', 'leads.interest_level_changed_at', 'leads.interest_at', 'leads.last_customer_message_at', 'leads.last_contact_at', 'leads.created_at']);
-        $late = $interested->filter(fn (Lead $l) => (InterestSla::for($l)['state'] ?? null) === 'breached');
+        $late = LeadCounters::apply($leads(), 'interest_late')->count();
+        $lateList = $late === 0 ? collect() : LeadCounters::apply($leads(), 'interest_late')->orderBy('leads.interest_level_changed_at')->limit(5)->get(['leads.id', 'leads.uuid', 'leads.full_name', 'leads.interest_level']);
 
         $followUps = FollowUp::query()->pending()->where('due_at', '<', now())->when(! $user->seesAllLeads(), fn ($q) => $q->where('assigned_to', $user->id))->count();
         $visits = Appointment::query()->whereIn('status', Appointment::BOOKED)->whereBetween('scheduled_at', [WorkspaceDay::start(), WorkspaceDay::end()])->when(! $user->seesAllLeads(), fn ($q) => $q->where('assigned_to', $user->id))->count();
@@ -87,8 +87,8 @@ class DigestComposer
             $this->stat('عملاء الأمس', $arrived, link: '/leads?date_from='.$yesterday->toDateString().'&date_to='.$yesterday->toDateString()),
             $this->stat('بانتظار أول تواصل', $uncontacted, null, $uncontacted > 0 ? 'bad' : null, link: '/leads?view=awaiting_contact'),
             $this->stat('باهتمام مرتفع', $hot, link: '/leads?view=hot'),
-            $this->stat('عملاء مهتمون بانتظار الرد', $interested->count(), null, $late->isNotEmpty() ? 'bad' : null, link: '/leads?view=interested'),
-            $this->stat('تجاوز مهلة الرد', $late->count(), null, $late->isNotEmpty() ? 'bad' : null, link: '/work'),
+            $this->stat('عملاء مهتمون بانتظار الرد', $interested->count(), null, $late > 0 ? 'bad' : null, link: '/leads?view=interested'),
+            $this->stat('تجاوز مهلة الرد', $late, null, $late > 0 ? 'bad' : null, link: '/leads?view=interest_late'),
             $this->stat('متابعات متأخرة', $followUps, null, $followUps > 0 ? 'bad' : null, link: '/follow-ups'),
             $this->stat('طلبات زيارة', $requests, link: '/visits'),
             $this->stat('زيارات اليوم', $visits, link: '/visits'),
@@ -121,10 +121,10 @@ class DigestComposer
             'period' => $yesterday->toDateString(),
             'stats' => $stats,
             'lists' => array_values(array_filter([
-                $late->isEmpty() ? null : [
+                $lateList->isEmpty() ? null : [
                     'title' => 'ابدأ بهؤلاء',
-                    'items' => $late->take(5)->map(fn (Lead $l) => $l->full_name.' — '.$this->level($l->interest_level))->values()->all(),
-                    'links' => $late->take(5)->map(fn (Lead $l) => '/leads/'.$l->uuid)->values()->all(),
+                    'items' => $lateList->map(fn (Lead $l) => $l->full_name.' — '.$this->level($l->interest_level))->values()->all(),
+                    'links' => $lateList->map(fn (Lead $l) => '/leads/'.$l->uuid)->values()->all(),
                 ],
                 $quiet->isEmpty() ? null : [
                     'title' => 'مصادر تحتاج انتباهًا',

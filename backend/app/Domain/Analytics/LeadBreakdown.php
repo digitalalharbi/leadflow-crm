@@ -89,7 +89,10 @@ final class LeadBreakdown
     /** @return array<string,string> the geo dimensions this database can answer */
     public static function geo(): array
     {
-        return array_filter(self::GEO, fn (string $p, string $c) => Schema::hasColumn('leads', $c), ARRAY_FILTER_USE_BOTH);
+        // The table is read once per process, not once per column on every call: the breakdown stays inside its query budget.
+        $columns = once(fn () => Schema::getColumnListing('leads'));
+
+        return array_filter(self::GEO, fn (string $c) => in_array($c, $columns, true), ARRAY_FILTER_USE_KEY);
     }
 
     /** Field types that are a choice among fixed values: the only ones whose list filter is an exact match. */

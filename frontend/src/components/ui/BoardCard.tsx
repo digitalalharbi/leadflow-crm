@@ -100,9 +100,9 @@ export function BoardCard({
       {children && <div className="min-w-0 space-y-3">{children}</div>}
 
       {(what !== undefined || decision !== undefined) && (<div className="grid flex-1 grid-cols-[1fr_auto_1fr] items-stretch gap-1.5">
-        <div data-part="what" data-testid={whatTestId} className="flex min-w-0 items-start gap-1 rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] p-2 text-[0.8125rem] leading-snug text-[var(--color-ink-muted)]">
+        <div data-part="what" data-testid={whatTestId} className="flex min-w-0 flex-wrap items-start gap-x-1 gap-y-0.5 rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] p-2 text-[0.8125rem] leading-snug text-[var(--color-ink-muted)]">
           {WhatIcon && <WhatIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />}
-          <span className="min-w-0 flex-1 break-words">{what}</span>
+          <span className="min-w-[4.5rem] flex-1 break-words">{what}</span>
           {whatValue !== undefined && whatValue !== null && <span className="shrink-0 font-bold tabular-nums" dir="ltr">{whatValue}</span>}
         </div>
         <Arrow className="size-4 self-center text-[var(--color-ink-subtle)]" aria-hidden />

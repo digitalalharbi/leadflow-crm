@@ -4980,6 +4980,14 @@ export default {
     generalHint: 'Language, currency, timezone and how leads are assigned',
     scoringHint: 'What makes a lead hot, and how long before it counts as neglected',
     firstContactTarget: 'First-contact target (minutes)',
+    inboundSilence: {
+      title: 'WhatsApp and email going quiet',
+      whatsapp: 'WhatsApp',
+      email: 'Email',
+      auto: 'Automatic',
+      hours: '{{count}} h',
+      days: '{{count}} d',
+    },
     firstContactHint: 'After this a lead appears in “not contacted”',
 
     title: 'Settings', subtitle: 'Your branding and how your team works',

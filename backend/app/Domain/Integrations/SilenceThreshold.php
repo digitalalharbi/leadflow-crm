@@ -56,6 +56,25 @@ final class SilenceThreshold
     }
 
     /**
+     * The same rule for an inbound channel (WhatsApp, email) that is not an integration row: the owner's number, else five
+     * typical gaps of its own rate, else a default. People write when they like, so both stay patient.
+     */
+    public static function forChannel(string $channel, ?int $owner, int $arrivalsInWindow): int
+    {
+        if ($owner !== null && $owner >= self::OWNER_MIN_HOURS) {
+            return min($owner, self::CAP_HOURS);
+        }
+
+        [$floor, $default] = $channel === 'whatsapp' ? [24, 72] : [48, 168];
+
+        if ($arrivalsInWindow < self::MIN_SAMPLES) {
+            return $default;
+        }
+
+        return (int) max($floor, min(self::CAP_HOURS, ceil(((self::WINDOW_DAYS * 24) / $arrivalsInWindow) * self::GAPS_TOLERATED)));
+    }
+
+    /**
      * Floor and default, in hours, per kind of source. Forms and webhooks fire on a person's action, so they can be quiet
      * longer than a spreadsheet someone fills in by hand or an ad platform that delivers every few minutes.
      *

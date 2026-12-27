@@ -5329,6 +5329,14 @@ export default {
     generalHint: 'اللغة والعملة والمنطقة الزمنية وطريقة الإسناد',
     scoringHint: 'ما الذي يرفع اهتمام العميل، وكم ننتظر قبل اعتباره بلا متابعة',
     firstContactTarget: 'هدف أول تواصل (دقيقة)',
+    inboundSilence: {
+      title: 'صمت الواتساب والبريد',
+      whatsapp: 'واتساب',
+      email: 'البريد',
+      auto: 'تلقائي',
+      hours: '{{count}} ساعة',
+      days: '{{count}} يوم',
+    },
     firstContactHint: 'بعدها يظهر العميل في «ما تم التواصل»',
 
     title: 'الإعدادات',

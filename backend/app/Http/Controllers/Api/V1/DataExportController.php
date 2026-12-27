@@ -99,7 +99,15 @@ class DataExportController extends Controller
 
     public static function mayExportLeads(User $user): bool
     {
-        return $user->usesMatrix() ? AccessResolver::resolve($user, null)->has('leads.export') : $user->seesAllLeads();
+        $access = AccessResolver::resolve($user, null);
+
+        if ($user->usesMatrix()) {
+            return $access->has('leads.export');
+        }
+
+        // The long-standing roles keep their policies, but what their workspace took away from this person is gone here
+        // too: the background export is the same file as `GET /leads/export`, which already refuses them.
+        return $user->seesAllLeads() && array_intersect(['leads.export', 'leads.view'], $access->denied) === [];
     }
 
     /**

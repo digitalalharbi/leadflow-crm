@@ -8,7 +8,7 @@ import { ApiError } from '@/lib/api'
 import { useApiError } from '@/hooks/useApiError'
 import { projectListQuery } from '@/features/leads'
 import { fetchProjectProperties } from '@/features/properties'
-import { CHANNELS, createLink, fetchAttributionOptions, testLink, type Channel, type LinkInput, type TrackingLink } from '@/features/tracking'
+import { CHANNELS, createLink, fetchAttributionOptions, previewTestLink, testLink, type Channel, type LinkPreviewCheck, type LinkInput, type TrackingLink } from '@/features/tracking'
 import { fetchDestinations, fetchForms, UTM_DEFAULTS, utmSlug, validParamName, withParams } from '@/features/hub'
 import { useUi } from '@/stores/ui'
 import { CHANNEL_ICON } from './channels'
@@ -138,6 +138,13 @@ export function LinkWizard({ open, onClose, onAnalytics, onQr, preset }: { open:
       else if (message) setError(message)
       else toast(translateError(caught), 'error')
     },
+  })
+
+  const [preview, setPreview] = useState<LinkPreviewCheck | null>(null)
+  const previewIt = useMutation({
+    mutationFn: () => previewTestLink(draft.dest.destination_url, Object.fromEntries(Object.entries({ utm_source: draft.utm_source, utm_medium: draft.utm_medium, utm_campaign: campaignSlug, utm_term: draft.utm_term, utm_content: draft.utm_content, ...Object.fromEntries(draft.custom.filter((c) => c.name && c.value).map((c) => [c.name, c.value])) }).filter(([, v]) => v))),
+    onSuccess: ({ check }) => setPreview(check),
+    onError: (caught) => toast(translateError(caught), 'error'),
   })
 
   const testIt = useMutation({
@@ -326,6 +333,21 @@ export function LinkWizard({ open, onClose, onAnalytics, onQr, preset }: { open:
                 <p className="t-caption text-[var(--color-ink-subtle)]">{t('hub.wizard.landsOn')}</p>
                 <code className="mt-1 block break-all rounded-lg bg-[var(--color-surface-muted)] px-3 py-2 text-[0.875rem]" dir="ltr" data-testid="review-url">{landsOn}</code>
               </div>
+              {draft.dest.dtype === 'web' && draft.dest.destination_url && (
+                <div className="space-y-2" data-testid="wizard-preview-test-box">
+                  <Button variant="secondary" icon={<ExternalLink className="size-4" />} loading={previewIt.isPending} onClick={() => { setPreview(null); previewIt.mutate() }} data-testid="wizard-preview-test">{t('hub.wizard.checkLink')}</Button>
+                  {preview && (
+                    <ul className="flex flex-wrap gap-1.5" data-testid="wizard-preview-result" data-ok={preview.ok ? 'true' : 'false'}>
+                      {(['https', 'public_host', 'resolved', 'reachable', 'utm'] as const).map((k) => (
+                        <li key={k} data-testid={`preview-check-${k}`} data-pass={preview.checks[k] ? 'true' : 'false'} className={cn('rounded-full px-2.5 py-0.5 text-[0.8125rem] font-semibold', preview.checks[k] ? 'bg-[var(--color-success-soft,var(--brand-soft))] text-[var(--color-success)]' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]')}>
+                          {preview.checks[k] ? '✓' : '—'} {t(`hub.wizard.check.${k}`)}
+                        </li>
+                      ))}
+                      <li className="w-full text-[0.875rem] font-semibold" data-testid="preview-verdict">{preview.ok ? `${t('hub.wizard.check.ok')} · ${preview.status}` : t(`hub.wizard.check.reason.${preview.reason ?? 'status'}`, { host: preview.redirect_to ?? preview.host ?? '' })}</li>
+                    </ul>
+                  )}
+                </div>
+              )}
               {error && <p role="alert" className="text-[0.9375rem] text-[var(--color-status-lost)]" data-testid="wizard-error">{error}</p>}
             </section>
           )}

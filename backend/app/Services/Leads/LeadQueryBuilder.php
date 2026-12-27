@@ -19,6 +19,7 @@ use App\Models\AutomationRule;
 use App\Models\Campaign;
 use App\Models\ConversionExport;
 use App\Models\CustomField;
+use App\Models\LandingForm;
 use App\Models\Lead;
 use App\Models\LostReason;
 use App\Models\TrackingLink;
@@ -167,6 +168,30 @@ class LeadQueryBuilder
      *
      * @param  array<string, mixed>  $wanted
      */
+    /** @param array<string,mixed> $wanted */
+    private function applyExactAnswers(Builder $query, array $wanted): void
+    {
+        $fields = CustomField::where('is_active', true)->whereIn('key', array_map('strval', array_keys(array_slice($wanted, 0, 5, true))))->get()->keyBy('key');
+
+        foreach (array_slice($wanted, 0, 5, true) as $key => $answers) {
+            $field = $fields->get((string) $key);
+            $values = array_values(array_unique(array_map(fn ($v) => mb_strtolower(trim((string) $v)), array_filter((array) $answers, 'is_scalar'))));
+
+            if (! $field || $values === []) {
+                $query->whereRaw('false');
+
+                continue;
+            }
+
+            $query->whereExists(fn ($sub) => $sub->selectRaw('1')->from('custom_field_values as cfv')
+                ->whereColumn('cfv.lead_id', 'leads.id')
+                ->whereColumn('cfv.tenant_id', 'leads.tenant_id')
+                ->where('cfv.custom_field_id', $field->id)
+                ->where('cfv.tenant_id', $field->tenant_id)
+                ->whereIn(DB::raw('lower(trim(cfv.value))'), $values));
+        }
+    }
+
     private function applyCustomFields(Builder $query, array $wanted): void
     {
         $wanted = array_slice($wanted, 0, 5, true);
@@ -263,6 +288,9 @@ class LeadQueryBuilder
             // The leads a rule matches right now: the very set the rule's card and the builder count (RuleMatcher).
             ->when($request->filled('rule_match'), fn ($q) => $this->applyRuleMatch($q, (string) $request->input('rule_match')))
             ->when($request->filled('cf'), fn ($q) => $this->applyCustomFields($q, (array) $request->input('cf')))
+            // One exact answer per field, whatever the field's type: `cfx[<key>][]=answer` (trimmed, case-folded, any of the spellings given).
+            // The list behind a form-answer number (FormAnswerAnalytics), which counts the same trimmed lower-cased value.
+            ->when(is_array($request->input('cfx')), fn ($q) => $this->applyExactAnswers($q, (array) $request->input('cfx')))
             ->when($request->filled('tag'), fn ($q) => $this->applyTags($q, (array) $request->input('tag')))
             // The list behind a tracking number. A link is named by its public id (another workspace's id matches nothing: the link
             // query is tenant-scoped), `touched` says whether any link claimed the lead first, `touch_channel` narrows to a channel.
@@ -275,6 +303,8 @@ class LeadQueryBuilder
                 ->where('lead_source_events.was_duplicate', $request->input('source_kind') === 'duplicates')
                 ->where('lead_source_events.received_at', '>=', now()->subDays(max(1, min(365, (int) $request->input('source_days', 30)))))))
             ->when($request->filled('tracking_link'), fn ($q) => $q->whereIn('leads.first_touch_link_id', TrackingLink::query()->whereIn('uuid', Uuid::onlyValid((array) $request->input('tracking_link')))->select('id')))
+            // The leads one form brought in, merged repeats left out: the list behind a form's answer numbers (FormAnswerAnalytics).
+            ->when($request->filled('landing_form'), fn ($q) => $q->whereNull('leads.merged_into_id')->whereIn('leads.landing_form_id', LandingForm::query()->whereIn('uuid', Uuid::onlyValid((array) $request->input('landing_form')))->select('id')))
             ->when($request->filled('touch_channel'), fn ($q) => $q->whereIn('leads.first_touch_link_id', TrackingLink::query()->where('channel', (string) $request->input('touch_channel'))->select('id')))
             ->when(in_array((string) $request->input('touched'), ['0', '1'], true), fn ($q) => $request->input('touched') === '1' ? $q->whereNotNull('leads.first_touch_link_id') : $q->whereNull('leads.first_touch_link_id'))
             // "Reached this step or any later one", from the funnel's own conditions (LeadFunnel), so the count on a funnel and the list it opens cannot differ.

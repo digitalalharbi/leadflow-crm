@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Automation\RuleConflicts;
 use App\Models\Concerns\BelongsToTenant;
 use App\Models\Concerns\HasUuid;
 use Illuminate\Database\Eloquent\Model;
@@ -66,6 +67,20 @@ class AutomationRule extends Model
     }
 
     /** Whether an admin has seen the preview of exactly this behaviour and approved it. */
+    /** Whether the rule, as it now reads, can send to a customer in any branch. */
+    public function reachesCustomers(): bool
+    {
+        foreach (array_merge((array) $this->actions, (array) $this->else_actions) as $action) {
+            $type = $action['type'] ?? '';
+
+            if (isset(RuleConflicts::MESSAGE_ACTIONS[$type]) || $type === 'share_report' || ($type === 'share_file' && ($action['send'] ?? true))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function isApproved(): bool
     {
         return $this->approved_at !== null && $this->approved_hash === $this->behaviourHash();

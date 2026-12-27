@@ -28,6 +28,14 @@ final class SilenceThreshold
 
     public const OWNER_MIN_HOURS = 1;
 
+    /** The owner's own number for this source, clamped, or null when none is set (the measured rate or the type's default decides). */
+    public static function ownerHours(array $config): ?int
+    {
+        $owner = $config['silent_after_hours'] ?? null;
+
+        return is_numeric($owner) && (int) $owner >= self::OWNER_MIN_HOURS ? min((int) $owner, self::CAP_HOURS) : null;
+    }
+
     /** @return int hours of quiet after which the source is silent */
     public static function hours(IntegrationProvider $provider, array $config, int $arrivalsInWindow): int
     {
@@ -45,6 +53,25 @@ final class SilenceThreshold
         $gapHours = (self::WINDOW_DAYS * 24) / $arrivalsInWindow;
 
         return (int) max($floor, min(self::CAP_HOURS, ceil($gapHours * self::GAPS_TOLERATED)));
+    }
+
+    /**
+     * The same rule for an inbound channel (WhatsApp, email) that is not an integration row: the owner's number, else five
+     * typical gaps of its own rate, else a default. People write when they like, so both stay patient.
+     */
+    public static function forChannel(string $channel, ?int $owner, int $arrivalsInWindow): int
+    {
+        if ($owner !== null && $owner >= self::OWNER_MIN_HOURS) {
+            return min($owner, self::CAP_HOURS);
+        }
+
+        [$floor, $default] = $channel === 'whatsapp' ? [24, 72] : [48, 168];
+
+        if ($arrivalsInWindow < self::MIN_SAMPLES) {
+            return $default;
+        }
+
+        return (int) max($floor, min(self::CAP_HOURS, ceil(((self::WINDOW_DAYS * 24) / $arrivalsInWindow) * self::GAPS_TOLERATED)));
     }
 
     /**

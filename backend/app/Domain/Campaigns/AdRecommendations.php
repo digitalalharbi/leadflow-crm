@@ -24,7 +24,7 @@ final class AdRecommendations
      * @param  list<array<string, mixed>>  $ads  CreativePerformance::rows
      * @return list<array{ad:array{id:string,name:string,platform:?string},reason:string,action:string,confidence:string,evidence:list<array{key:string,value:float|int|string}>,href:string}>
      */
-    public function for(array $ads, ?array $window = null): array
+    public function for(array $ads, ?array $window = null, bool $withSpend = true): array
     {
         $leads = array_sum(array_column($ads, 'leads'));
         $base = $leads > 0 ? array_sum(array_column($ads, 'qualified')) / $leads : null;
@@ -37,12 +37,14 @@ final class AdRecommendations
 
             $n = (int) $ad['leads'];
             $rate = $n > 0 ? (int) $ad['qualified'] / $n : null;
+            // Evidence rows are {key, value}, so the by-key-name scrubber cannot see a cost in them: a person who may not see
+            // what ads cost never gets it here (the rule still fires, it just does not quote the figure).
             $evidence = fn (array $extra = []) => array_values(array_filter([
                 ['key' => 'leads', 'value' => $n],
                 ['key' => 'qualified', 'value' => (int) $ad['qualified']],
                 $rate === null ? null : ['key' => 'rate', 'value' => round($rate * 100, 1)],
                 $base === null ? null : ['key' => 'base', 'value' => round($base * 100, 1)],
-                ...$extra,
+                ...array_filter($extra, fn ($e) => $withSpend || $e['key'] !== 'spend'),
             ]));
             $push = function (string $reason, string $action, array $extra = []) use (&$out, $ad, $n, $evidence, $window): void {
                 $out[] = [
@@ -71,8 +73,9 @@ final class AdRecommendations
                     'ad' => ['id' => $ad['id'], 'name' => $ad['name'], 'platform' => $ad['platform'] ?? null],
                     'reason' => 'fatigue',
                     'action' => 'refresh_creative',
-                    'confidence' => ($ad['impressions'] ?? 0) >= 10000 ? 'high' : 'medium',
-                    'evidence' => [['key' => 'fatigue', 'value' => $ad['fatigue']], ['key' => 'impressions', 'value' => (int) ($ad['impressions'] ?? 0)]],
+                    'confidence' => ($ad['impressions'] ?? 0) >= 10000 ? 'high' : (isset($ad['impressions']) ? 'medium' : 'low'),
+                    // Impressions the platform never reported are left out, not written as 0.
+                    'evidence' => array_values(array_filter([['key' => 'fatigue', 'value' => $ad['fatigue']], isset($ad['impressions']) ? ['key' => 'impressions', 'value' => (int) $ad['impressions']] : null])),
                     'href' => '/creatives',
                 ];
             }

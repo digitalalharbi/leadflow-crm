@@ -232,6 +232,9 @@ function Overview({ data, money }: { data: CampaignsData; money: (v: number | nu
   const trend = spendTrend(data.campaigns, data.from, data.to)
   const hasSpend = totals.spend !== null
   const [source, setSource] = useState('')
+  // On a phone the funnel, the ranking and the spend line are one panel the chips switch, not three stacked screens.
+  const [deck, setDeck] = useState<'funnel' | 'rank' | 'trend'>('funnel')
+  const deckOf = (key: 'funnel' | 'rank' | 'trend') => (deck !== key ? 'max-lg:hidden' : undefined)
   // Platform marks: who the volume came from. Pressing one narrows the ranked list below.
   const bySource = useMemo(() => {
     const m = new Map<string, number>()
@@ -258,7 +261,11 @@ function Overview({ data, money }: { data: CampaignsData; money: (v: number | nu
             </Gate>
           </div>
 
+          <OptionChips label={t('home.analysis.title')} testId="campaign-deck" value={deck} onChange={(k) => setDeck(k as typeof deck)} className="lg:hidden"
+            options={[{ key: 'funnel', label: t('home.analysis.funnel') }, { key: 'rank', label: t('home.analysis.rank') }, ...(hasSpend ? [{ key: 'trend', label: t('campaigns.spend') }] : [])]} />
+
           {/* Not "how many leads" but how many survived each step — the platform cannot show this. */}
+          <div className={deckOf('funnel')}>
           <FunnelBoard
             testId="campaign-funnel"
             stages={(['leads', 'valid', 'engaged', 'qualified', 'appointments', 'won'] as const).map((key) => ({
@@ -272,8 +279,10 @@ function Overview({ data, money }: { data: CampaignsData; money: (v: number | nu
             activeSource={source}
             onSourceChange={setSource}
           />
+          </div>
 
           {/* Ranked by qualified leads, not by leads: volume flatters the cheapest traffic. */}
+          <div className={deckOf('rank')}>
           <RankedRingBoard
             testId="campaign-ranking"
             limit={5}
@@ -293,9 +302,10 @@ function Overview({ data, money }: { data: CampaignsData; money: (v: number | nu
               values: { qualified: c.qualified, leads: c.leads, won: c.won, qualified_rate: c.qualified_rate, spend: c.spend },
             }))}
           />
+          </div>
 
           {hasSpend && (
-            <div>
+            <div className={deckOf('trend')}>
               <h2 className="t-card-title mb-1">{t('campaigns.spendTrend')}</h2>
               <AreaTrend
                 testId="spend-trend"

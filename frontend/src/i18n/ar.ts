@@ -3066,6 +3066,7 @@ export default {
   leadAssignment: { sentence: 'وصل {{name}} لأن: {{why}}' },
   personReservations: { title: 'حجوزات العميل ({{count}})', status: { pending: 'بانتظار التأكيد', confirmed: 'مؤكد', converted: 'تحوّل لبيع', cancelled: 'ملغي', expired: 'انتهى' }, sale: 'تم البيع' },
   personOpportunities: { title: 'فرص أخرى لنفس الشخص ({{count}})', noProject: 'بلا مشروع' },
+  personSales: { title: 'مبيعات العميل ({{count}})', noProject: 'بلا مشروع' },
   leadBrief: {
     title: 'ليش هذا العميل الحين',
     journey: 'مسار العميل',

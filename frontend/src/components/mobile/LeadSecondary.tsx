@@ -9,6 +9,7 @@ import { FormAnswers } from '@/components/leads/FormAnswers'
 import { IntelligenceStrip } from '@/components/lead/IntelligenceStrip'
 import { LeadBrief } from '@/components/lead/LeadBrief'
 import { JourneyTimeline } from '@/components/lead/JourneyTimeline'
+import { PersonSales } from '@/components/lead/PersonSales'
 import { LeadWorkBoard } from '@/components/lead/LeadWorkBoard'
 import { SourceChain } from '@/components/lead/SidePanels'
 import { QualificationRulesRead } from '@/components/leads/QualificationRulesRead'
@@ -33,6 +34,7 @@ export default function LeadSecondary({ data, onContact }: { data: LeadDetailRes
       <PersonReservations leadId={lead.id} />
       <ConversationCard leadId={lead.id} conversation={data.conversation} />
       <InterestCard lead={lead} />
+      <PersonSales leadId={lead.id} />
       <FormAnswers lead={lead} />
       {data.follow_up && <FollowUpPlanCard leadId={lead.id} plan={data.follow_up} onChanged={() => void queryClient.invalidateQueries({ queryKey: ['lead', lead.id] })} />}
       <LeadWorkBoard leadId={lead.id} appointments={data.appointments} calls={data.calls} onContact={onContact} />

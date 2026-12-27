@@ -2830,6 +2830,7 @@ export default {
   leadAssignment: { sentence: '{{name}} got it because: {{why}}' },
   personReservations: { title: 'Reservations ({{count}})', status: { pending: 'Awaiting confirmation', confirmed: 'Confirmed', converted: 'Became a sale', cancelled: 'Cancelled', expired: 'Expired' }, sale: 'Sold' },
   personOpportunities: { title: 'Same person, other projects ({{count}})', noProject: 'No project' },
+  personSales: { title: 'Sales ({{count}})', noProject: 'No project' },
   leadBrief: {
     title: 'Why this customer now',
     journey: 'Customer journey',

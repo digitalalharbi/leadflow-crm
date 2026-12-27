@@ -7,6 +7,7 @@ import { useUi } from '@/stores/ui'
 import { Button, Input, Modal } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { VisitConflictNotice } from '@/components/visits/VisitConflictNotice'
+import { DecisionWhy } from '@/components/leads/QuickStageSheet'
 import { visitConflictsOf, type VisitConflict } from '@/features/visits'
 
 /**
@@ -35,6 +36,8 @@ export function AppointmentDialog({
   const [at, setAt] = useState('')
   const [minutes, setMinutes] = useState('60')
   const [location, setLocation] = useState('')
+  const [why, setWhy] = useState('')
+  const [whyNote, setWhyNote] = useState('')
   const [conflicts, setConflicts] = useState<VisitConflict[] | null>(null)
 
   const book = useMutation({
@@ -45,11 +48,14 @@ export function AppointmentDialog({
         duration_minutes: Number(minutes),
         location: location || undefined,
         override_conflicts: override || undefined,
+        decision_reason: [why, whyNote.trim()].filter(Boolean).join(' — ') || undefined,
       }),
     onSuccess: () => {
       toast(t('leadView.booked'), 'success')
       setAt('')
       setLocation('')
+      setWhy('')
+      setWhyNote('')
       setConflicts(null)
       onBooked()
       onClose()
@@ -96,6 +102,7 @@ export function AppointmentDialog({
             options={[30, 45, 60, 90, 120].map((m) => ({ key: String(m), label: t('leadView.minutes', { count: m }) }))}
           />
         </div>
+        <DecisionWhy stage="appointment" why={why} note={whyNote} onWhy={setWhy} onNote={setWhyNote} />
         <Input label={t('leadView.location')} hint={t('common.optional')} value={location} onChange={(e) => setLocation(e.target.value)} />
       </div>
     </Modal>

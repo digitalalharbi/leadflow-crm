@@ -171,6 +171,6 @@ final class LeadBreakdown
      */
     private function carried(Request $request): array
     {
-        return array_filter($request->only(['date_from', 'date_to', 'platform', 'status', 'project_id', 'campaign_ref', 'ad_ref', 'campaign_id', 'ad_id']), fn ($v) => $v !== null && $v !== '' && $v !== []);
+        return array_filter($request->only(['date_from', 'date_to', 'platform', 'status', 'project_id', 'campaign_ref', 'ad_ref', 'campaign_id', 'ad_id', 'since_launch']), fn ($v) => $v !== null && $v !== '' && $v !== []);
     }
 }

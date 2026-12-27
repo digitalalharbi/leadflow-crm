@@ -8,6 +8,7 @@ use App\Models\Campaign;
 use App\Models\Lead;
 use App\Models\MetricSnapshot;
 use App\Models\User;
+use App\Support\WorkspaceDay;
 
 /**
  * The ad figures of `KpiRegistry` (kind `ad`), computed once: spend, impressions, clicks, CTR, CPC, CPM, the platform's own
@@ -42,7 +43,7 @@ final class AdKpis
             ->groupBy($snapCol, 'platform', 'currency')->toBase()->get()->groupBy('ref');
 
         $crm = Lead::query()->visibleTo($user)->reorder()->whereIn("leads.{$leadCol}", $visible->keys())
-            ->whereDate('leads.created_at', '>=', $from)->whereDate('leads.created_at', '<=', $to)
+            ->where('leads.created_at', '>=', WorkspaceDay::startOf((string) $from))->where('leads.created_at', '<=', WorkspaceDay::endOf((string) $to))
             ->selectRaw("leads.{$leadCol} as ref, ".LeadFunnel::aggregateSelect(['leads', 'qualified']))
             ->groupBy("leads.{$leadCol}")->toBase()->get()->keyBy('ref');
 

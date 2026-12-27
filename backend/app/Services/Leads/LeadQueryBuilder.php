@@ -27,6 +27,7 @@ use App\Support\Uuid;
 use App\Support\WorkspaceDay;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -315,8 +316,15 @@ class LeadQueryBuilder
             })
             // Leads handed to their current owner since a date, live ones only: the list behind the fairness view's «وصله».
             ->when($request->filled('assigned_from'), fn ($q) => LeadCounters::receivedSince($q, $request->date('assigned_from')->toDateString()))
-            ->when($request->filled('date_from'), fn ($q) => $q->whereDate('leads.created_at', '>=', $request->date('date_from')))
-            ->when($request->filled('date_to'), fn ($q) => $q->whereDate('leads.created_at', '<=', $request->date('date_to')))
+            // Calendar days are the workspace's own (Riyadh's "yesterday" starts at 21:00 UTC), never the UTC date of the stored time.
+            ->when($request->filled('date_from'), fn ($q) => $q->where('leads.created_at', '>=', WorkspaceDay::startOf($request->date('date_from')->toDateString())))
+            ->when($request->filled('date_to'), fn ($q) => $q->where('leads.created_at', '<=', WorkspaceDay::endOf($request->date('date_to')->toDateString())))
+            // Since the campaign went live: from the workspace day of the earliest start among the campaigns picked (none started: no limit).
+            ->when($request->boolean('since_launch') && $request->filled('campaign_ref'), function ($q) use ($request) {
+                $start = Campaign::query()->whereIn('uuid', Uuid::onlyValid((array) $request->input('campaign_ref')))->whereNotNull('starts_at')->min('starts_at');
+
+                return $start === null ? $q : $q->where('leads.created_at', '>=', WorkspaceDay::startOf(Carbon::parse($start)->setTimezone(WorkspaceDay::zone())->toDateString()));
+            })
             ->when($request->boolean('priority'), fn ($q) => LeadCounters::apply($q, 'priority'))
             ->when($request->boolean('wrong_fit'), fn ($q) => LeadCounters::apply($q, 'wrong_fit'))
             ->when($request->boolean('open'), fn ($q) => LeadCounters::apply($q, 'open'))

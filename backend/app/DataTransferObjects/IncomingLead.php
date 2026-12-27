@@ -71,6 +71,8 @@ class IncomingLead
         public readonly array $rawPayload = [],
         /** What each custom key was called where it came from — a header, a form question. */
         public readonly array $customLabels = [],
+        /** The frozen version of our own form the customer saw (landing_form_versions.id); null for any other source. */
+        public readonly ?int $formVersionId = null,
         /** The product the customer asked about, exactly as the form or the source named it; null when nobody said. */
         public readonly ?string $productId = null,
     ) {}
@@ -141,6 +143,7 @@ class IncomingLead
             adId: Arr::get($data, 'ad_id'),
             formName: Arr::get($data, 'form_name'),
             formId: Arr::get($data, 'form_id'),
+            formVersionId: is_numeric($v = Arr::get($data, 'form_version_id')) ? (int) $v : null,
             providerLeadId: Arr::get($data, 'provider_lead_id'),
             /*
              * Each platform names its click id differently, and a landing page

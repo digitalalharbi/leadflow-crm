@@ -140,7 +140,7 @@ class LeadIntelligence
                     'shared' => isset($shared[$lead->id]),
                 ],
                 'reason' => $this->reason($lead, $counts),
-                'trend' => $withTrend ? $this->trend($events, $messages) : null,
+                'trend' => $withTrend ? $this->trend($events, $messages, (string) ($lead->tenant?->settings?->timezone ?: 'UTC')) : null,
             ];
         }
 
@@ -300,12 +300,15 @@ class LeadIntelligence
         return $parts === [] ? null : implode(' + ', array_slice($parts, 0, 3));
     }
 
-    /** Events per day for the last two weeks, oldest first. */
-    private function trend(Collection $events, Collection $messages): array
+    /**
+     * Events per day for the last two weeks, oldest first. A day is the workspace's day, as everywhere else a number says
+     * "today": counted in UTC, the three hours after midnight in Riyadh would still show yesterday as the last bar.
+     */
+    private function trend(Collection $events, Collection $messages, string $timezone = 'UTC'): array
     {
-        $days = collect(range(13, 0))->map(fn (int $ago) => now()->subDays($ago)->toDateString());
-        $perDay = $events->map(fn ($e) => $e->happened_at->toDateString())
-            ->merge($messages->map(fn ($m) => $m->created_at->toDateString()))
+        $days = collect(range(13, 0))->map(fn (int $ago) => now($timezone)->subDays($ago)->toDateString());
+        $perDay = $events->map(fn ($e) => $e->happened_at->copy()->setTimezone($timezone)->toDateString())
+            ->merge($messages->map(fn ($m) => $m->created_at->copy()->setTimezone($timezone)->toDateString()))
             ->countBy();
 
         return $days->map(fn (string $day) => (int) ($perDay[$day] ?? 0))->all();

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Leads\LeadCounters;
 use App\Domain\Leads\LeadIntelligence;
 use App\Domain\Leads\NextBestAction;
 use App\Domain\Leads\QueueRank;
@@ -13,6 +14,7 @@ use App\Models\LeadMessage;
 use App\Models\Project;
 use App\Models\ProjectFile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 /**
@@ -46,11 +48,22 @@ class LeadIntelligenceTest extends TestCase
         return $this->asTenant($this->t['tenant'], fn () => app(LeadIntelligence::class)->for($lead->fresh()));
     }
 
+    /**
+     * A moment a few minutes ago that is still today in the workspace's day: in the first minutes after midnight there is
+     * no "a few minutes ago" that stays today, so the start of the day stands in for it.
+     */
+    private function justBeforeNow(int $minutes): Carbon
+    {
+        $start = now()->setTimezone(LeadCounters::timezoneFor($this->t['admin']))->startOfDay();
+
+        return now()->subMinutes($minutes)->max($start->copy()->utc());
+    }
+
     private function engage(Lead $lead, string $type, int $times = 1): void
     {
         $this->asTenant($this->t['tenant'], function () use ($lead, $type, $times) {
             for ($i = 0; $i < $times; $i++) {
-                LeadEngagement::create(['lead_id' => $lead->id, 'type' => $type, 'happened_at' => now()->subMinutes($i + 1)]);
+                LeadEngagement::create(['lead_id' => $lead->id, 'type' => $type, 'happened_at' => $this->justBeforeNow($i + 1)]);
             }
         });
     }

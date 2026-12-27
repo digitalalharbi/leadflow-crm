@@ -31,7 +31,10 @@ class HideRestrictedFields
     ];
 
     /** Lead screens: where a number or an address typed into free text would otherwise still get through. */
-    private const LEAD_PATHS = ['leads', 'leads/*', 'work/*', 'appointments', 'appointments/*', 'follow-ups', 'follow-ups/*', 'pipeline', 'search', 'inbox', 'inbox/*', 'reservations', 'reservations/*', 'visits', 'visits/*', 'notifications', 'notifications/*', 'mcp'];
+    private const LEAD_PATHS = ['leads', 'leads/*', 'work/*', 'appointments', 'appointments/*', 'follow-ups', 'follow-ups/*', 'pipeline', 'search', 'inbox', 'inbox/*', 'reservations', 'reservations/*', 'visits', 'visits/*', 'notifications', 'notifications/*', 'mcp', 'agents/*', 'agent-reports', 'agent-reports/*'];
+
+    /** Work screens that carry a person's words outside the lead screens: the same blanking of a typed number or address. */
+    private const WORK_PATHS = ['tasks', 'tasks/*', 'my-day', 'my-day/*', 'dashboard', 'dashboard/*'];
 
     /** What marketing does not need to know about a person: their own words, what was noted about them, who they are. */
     private const PERSONAL = ['nationality', 'consent_note', 'lost_note', 'qualification_note', 'custom_fields', 'answers', 'body', 'subject', 'note', 'notes', 'transcript', 'preview', 'last_message'];
@@ -48,6 +51,12 @@ class HideRestrictedFields
     private const EMAIL = '/[\p{L}\p{N}._%+\-]+@[\p{L}\p{N}.\-]+\.\p{L}{2,}/u';
 
     private const PHONE = '/(?<![A-Za-z0-9\-])(?:(?:\+|00)?966[\s\-]?|0|٠)?[5٥](?:[\s\-]?[0-9٠-٩]){8}(?![A-Za-z0-9\-])/u';
+
+    /** The keys that carry a way to reach a person, for the places that build an answer without passing this middleware. @return list<string> */
+    public static function contactKeys(): array
+    {
+        return self::KEYS['contacts'];
+    }
 
     /** The text with any phone number or email address in it blanked. */
     public static function redact(?string $text): ?string
@@ -68,7 +77,7 @@ class HideRestrictedFields
         $keys = array_merge([], ...array_map(fn (string $kind) => self::KEYS[$kind], $hidden), ...$this->elementKeys($request, $user));
 
         $path = trim(preg_replace('#^api/v1/#', '', $request->path()), '/');
-        $redact = in_array('contacts', $hidden, true) && Str::is(self::LEAD_PATHS, $path);
+        $redact = in_array('contacts', $hidden, true) && (Str::is(self::LEAD_PATHS, $path) || Str::is(self::WORK_PATHS, $path));
         $marketing = $user->role === Role::MarketingManager && Str::is(self::MARKETING_PATHS, $path);
 
         if ($keys === [] && ! $redact && ! $marketing) {

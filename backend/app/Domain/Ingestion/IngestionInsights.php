@@ -3,6 +3,7 @@
 namespace App\Domain\Ingestion;
 
 use App\Models\LeadSourceEvent;
+use App\Support\WorkspaceDay;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -32,20 +33,19 @@ class IngestionInsights
      */
     public function daily(int $days = 30): array
     {
-        $from = now()->subDays($days - 1)->startOfDay();
+        $from = WorkspaceDay::daysAgo($days - 1);
 
         $rows = LeadSourceEvent::query()
             ->where('received_at', '>=', $from)
-            ->selectRaw('date(received_at) as day')
+            ->selectRaw(WorkspaceDay::sqlDay('received_at').' as day')
             ->selectRaw('count(*) filter (where not was_duplicate) as accepted')
             ->selectRaw('count(*) filter (where was_duplicate) as duplicates')
-            ->groupBy(DB::raw('date(received_at)'))
+            ->groupBy(DB::raw(WorkspaceDay::sqlDay('received_at')))
             ->get()
             ->keyBy('day');
 
-        return collect(range($days - 1, 0))
-            ->map(function (int $ago) use ($rows) {
-                $day = now()->subDays($ago)->toDateString();
+        return collect(WorkspaceDay::lastDays($days))
+            ->map(function (string $day) use ($rows) {
                 $row = $rows->get($day);
 
                 return [

@@ -97,13 +97,24 @@ class Lead extends Model
         });
 
         static::saving(function (self $lead) {
+            /*
+             * One instant for everything this save stamps. A new lead's own arrival is that instant too: reading the clock again
+             * for each stamp let a qualification land a second before the arrival it belongs to whenever the two reads straddled
+             * a second boundary (the column keeps whole seconds), so a lead looked qualified before it existed.
+             */
+            $at = $lead->exists ? now() : ($lead->created_at ?? $lead->freshTimestamp());
+
+            if (! $lead->exists && $lead->created_at === null) {
+                $lead->created_at = $at;
+            }
+
             // The clock "time in stage" reads. A new lead starts it on arrival.
             if (! $lead->exists || $lead->isDirty('status')) {
-                $lead->stage_entered_at = now();
+                $lead->stage_entered_at = $at;
             }
 
             if ($lead->first_contact_at === null && $lead->status?->impliesContactWasMade()) {
-                $lead->first_contact_at = now();
+                $lead->first_contact_at = $at;
             }
 
             /*
@@ -115,7 +126,7 @@ class Lead extends Model
              * middle of the funnel was permanently near zero.
              */
             if ($lead->qualified_at === null && $lead->status?->impliesQualificationHappened()) {
-                $lead->qualified_at = now();
+                $lead->qualified_at = $at;
             }
 
             /*
@@ -129,7 +140,7 @@ class Lead extends Model
              * report drops those rows as a clock that ran backwards.
              */
             if ($lead->first_response_at === null && $lead->status?->impliesLeadResponded()) {
-                $lead->first_response_at = max(now(), $lead->first_contact_at ?? now());
+                $lead->first_response_at = max($at, $lead->first_contact_at ?? $at);
             }
 
             /*
@@ -324,7 +335,7 @@ class Lead extends Model
         'phone', 'phone_normalized', 'email', 'city',
         'platform', 'source',
         'campaign_name', 'campaign_id', 'campaign_ref_id', 'ad_set_ref_id', 'ad_ref_id', 'adset_name', 'adset_id',
-        'ad_name', 'ad_id', 'form_name', 'form_id', 'payload_schema', 'product_id',
+        'ad_name', 'ad_id', 'asset_external_id', 'form_name', 'form_id', 'payload_schema', 'product_id',
         'click_id', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content',
         'status', 'is_test', 'temperature', 'score',
         'qualification_status', 'qualified_at', 'appointment_interest',

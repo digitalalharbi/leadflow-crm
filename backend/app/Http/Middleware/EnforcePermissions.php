@@ -4,6 +4,8 @@ namespace App\Http\Middleware;
 
 use App\Domain\Access\AccessResolver;
 use App\Domain\Access\RoutePermission;
+use App\Domain\Access\WorkspaceModules;
+use App\Enums\Role;
 use App\Models\Project;
 use Closure;
 use Illuminate\Http\Request;
@@ -42,6 +44,20 @@ class EnforcePermissions
         $access = AccessResolver::resolve($user, $this->projectId($request));
 
         $refused = $matrix ? ($needs === null || ! $access->has($needs)) : ($needs !== null && in_array($needs, $access->denied, true));
+
+        if (! $refused && ! $matrix && $user->role === Role::Sales && RoutePermission::closedToRep($request)) {
+            $refused = true;
+        }
+
+        // Taking an area's `view` from a person (a module switched off for them) closes the whole area, not only its reads:
+        // otherwise an export or a write route of the same area, which asks for its own action, stayed open.
+        if (! $refused && ! $matrix && $needs !== null && str_contains($needs, '.') && in_array(strstr($needs, '.', true).'.view', $access->denied, true)) {
+            $refused = true;
+        }
+
+        if (! $refused && $access->denied !== [] && WorkspaceModules::closedForPerson($request, $access->denied)) {
+            $refused = true;
+        }
 
         // The screen's own permission also opens the reads that screen makes (see RoutePermission::alsoGrantedBy).
         if ($refused && $matrix) {

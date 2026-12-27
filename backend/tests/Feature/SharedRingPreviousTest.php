@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Models\Campaign;
 use App\Models\Lead;
+use App\Models\MetricSnapshot;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -27,9 +29,9 @@ class SharedRingPreviousTest extends TestCase
         });
     }
 
-    private function report(array $t, bool $compare, array $options = []): array
+    private function report(array $t, bool $compare, array $options = [], array $sections = ['platforms', 'campaigns', 'team', 'sources']): array
     {
-        $layout = array_map(fn (string $k) => ['key' => $k, 'on' => true] + ($options ? ['options' => $options] : []), ['platforms', 'campaigns', 'team']);
+        $layout = array_map(fn (string $k) => ['key' => $k, 'on' => true] + ($options && in_array($k, ['platforms', 'campaigns', 'team', 'sources'], true) ? ['options' => $options] : []), $sections);
         $share = $this->actingAs($t['admin'])->postJson('/api/v1/report-shares', ['name' => 'حلقة', 'template' => 'executive', 'layout' => $layout, 'days' => 7, 'compare' => $compare])->assertCreated()->json('data.share');
 
         return $this->getJson('/api/v1/shared/reports/'.basename($share['url']))->assertOk()->json('data');
@@ -97,5 +99,73 @@ class SharedRingPreviousTest extends TestCase
         foreach ($this->report($a, true)['platforms'] as $row) {
             $this->assertNull($row['previous']['leads']);
         }
+    }
+
+    public function test_the_sources_board_follows_the_same_rules(): void
+    {
+        [$a] = $this->world();
+        $on = collect($this->report($a, true)['sources']);
+        $this->assertSame(1, $on->firstWhere('platform', 'meta')['previous']['leads']);
+        $this->assertNull($on->firstWhere('platform', 'tiktok')['previous']['leads']);
+
+        foreach ($this->report($a, false)['sources'] as $row) {
+            $this->assertArrayNotHasKey('previous', $row);
+        }
+    }
+
+    public function test_money_is_compared_only_when_the_report_may_show_it(): void
+    {
+        [$a, $b] = $this->world();
+        foreach ([[$a, 5_000, 2_000], [$b, 90_000, 90_000]] as [$t, $now, $before]) {
+            $this->asTenant($t['tenant'], function () use ($now, $before) {
+                $c = Campaign::create(['platform' => 'meta', 'name' => 'حملة س', 'origin' => 'manual', 'status' => 'active', 'currency' => 'SAR']);
+                MetricSnapshot::create(['platform' => 'meta', 'level' => 'campaign', 'campaign_id' => $c->id, 'date' => now()->subDays(2)->toDateString(), 'spend_minor' => $now, 'currency' => 'SAR']);
+                MetricSnapshot::create(['platform' => 'meta', 'level' => 'campaign', 'campaign_id' => $c->id, 'date' => now()->subDays(10)->toDateString(), 'spend_minor' => $before, 'currency' => 'SAR']);
+            });
+        }
+
+        $without = collect($this->report($a, true, [], ['platforms'])['platforms']);
+        foreach ($without as $row) {
+            $this->assertArrayNotHasKey('spend', $row);
+            $this->assertArrayNotHasKey('spend', $row['previous'], 'cost hidden now means cost hidden before');
+        }
+
+        $with = collect($this->report($a, true, [], ['kpi_cost', 'platforms'])['platforms'])->firstWhere('key', 'meta');
+        $this->assertSame(50.0, (float) $with['spend']);
+        $this->assertSame(20.0, (float) $with['previous']['spend'], "the other workspace's 900 is not in it");
+    }
+
+    public function test_two_campaigns_with_one_name_and_two_people_with_one_name_are_not_merged(): void
+    {
+        $a = $this->provisionTenant('Ring Prev Twins');
+        $first = $this->makeUser($a['tenant'], Role::Sales, ['name' => 'اسم مكرر']);
+        $second = $this->makeUser($a['tenant'], Role::Sales, ['name' => 'اسم مكرر']);
+
+        $campaigns = $this->asTenant($a['tenant'], fn () => [
+            Campaign::create(['platform' => 'meta', 'external_id' => 'twin-1', 'name' => 'حملة واحدة', 'origin' => 'sync', 'status' => 'active', 'currency' => 'SAR']),
+            Campaign::create(['platform' => 'meta', 'external_id' => 'twin-2', 'name' => 'حملة واحدة', 'origin' => 'sync', 'status' => 'active', 'currency' => 'SAR']),
+        ]);
+
+        // [days ago, campaign, owner, how many]
+        foreach ([[2, 0, $first, 3], [10, 0, $first, 1], [2, 1, $second, 1], [10, 1, $second, 4]] as [$ago, $c, $owner, $n]) {
+            $this->asTenant($a['tenant'], function () use ($ago, $c, $owner, $n, $campaigns) {
+                foreach (range(1, $n) as $i) {
+                    $lead = Lead::create(['full_name' => 'عميل', 'phone_normalized' => '+9665580'.self::uniqueDigits(5), 'status' => 'new', 'platform' => 'meta']);
+                    DB::table('leads')->where('id', $lead->id)->update(['created_at' => now()->subDays($ago), 'campaign_ref_id' => $campaigns[$c]->id, 'assigned_to' => $owner->id]);
+                }
+            });
+        }
+
+        $data = $this->report($a, true);
+
+        foreach (['campaigns', 'team'] as $section) {
+            $rows = collect($data[$section])->where('leads', '>', 0)->values();
+            $this->assertCount(2, $rows, "{$section}: two rows, not one merged row");
+            $this->assertSame(1, $rows->firstWhere('leads', 3)['previous']['leads'], "{$section}: the row of 3 keeps its own earlier 1");
+            $this->assertSame(4, $rows->firstWhere('leads', 1)['previous']['leads'], "{$section}: the row of 1 keeps its own earlier 4");
+        }
+
+        $this->assertStringNotContainsString('__ref', json_encode($data), 'the matching key never leaves the server');
+        $this->assertStringNotContainsString('__ref', json_encode($this->report($a, false)));
     }
 }

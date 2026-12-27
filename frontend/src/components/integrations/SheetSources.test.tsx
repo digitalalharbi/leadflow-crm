@@ -45,4 +45,26 @@ describe('SheetSources, connecting a sheet', () => {
     fireEvent.click(await screen.findByTestId('save-sheet'))
     await waitFor(() => expect(post).toHaveBeenCalledWith('/integrations/sheets', expect.objectContaining({ spreadsheet_id: 'sheet-1', sheet_name: 'Archive', defaults: { project_id: '7' } })))
   })
+
+  it('says in words why a sheet stopped, and shows nothing for a healthy one', async () => {
+    const source = (state: string, error: string | null, name: string) => ({
+      id: name, spreadsheet_id: name, spreadsheet_name: name, sheet_name: name, header_row: 1, mapping: {}, overrides: {}, confidence: {},
+      ambiguous: [], custom_columns: [], headers: [], ping_url: '', last_push_at: null, defaults: null, is_active: true,
+      health: { state, last_synced_at: null, last_error: error, cursor_row: 3 }, last_run: null,
+    })
+    vi.spyOn(api, 'apiGet').mockImplementation(async (url: string) => {
+      if (url === '/integrations/sheets') {
+        return { sources: [source('error', 'mapped_column_missing', 'Broken'), source('connected', null, 'Fine')], connection: { connected: true, status: 'ok', last_error: null, oauth_configured: true, picker_configured: true }, mappable: ['phone'] } as never
+      }
+
+      return {} as never
+    })
+
+    renderWithProviders(<SheetSources />)
+
+    const message = await screen.findByTestId('sheet-Broken-error')
+    expect(message.textContent).toContain('ما عاد موجود')
+    expect(message.textContent).not.toContain('mapped_column_missing')
+    expect(screen.queryByTestId('sheet-Fine-error')).toBeNull()
+  })
 })

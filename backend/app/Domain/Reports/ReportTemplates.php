@@ -40,6 +40,33 @@ class ReportTemplates
         'content', 'site', 'sales_funnel',
         // Ad level, form level and the ads against the period before: counts, and cost only where cost is on.
         'ads', 'forms', 'ad_comparison',
+        // Any lead dimension cut by its values (a column or one of the workspace's own choice fields), with the period before.
+        'breakdown',
+    ];
+
+    /**
+     * The one map between a report component's figure and the KpiRegistry key that defines it, for the figures that are a lead count the
+     * registry already names. A figure here is the same number as the registry's and as the list the registry opens; a link may carry
+     * it only when the registry marks it `external_safe`.
+     *
+     * @var array<string,string>
+     */
+    public const KPI_OF = [
+        'contacted' => 'contacted', 'qualified' => 'qualified', 'interested' => 'interested', 'visits' => 'visit', 'reservations' => 'reservation',
+        'won' => 'won', 'attempted' => 'attempted', 'reached' => 'reached',
+    ];
+
+    /**
+     * Figures with no registry key, each defined by its own report section (a rate, a duration, a breakdown, a count of events). They are
+     * listed so that a new figure cannot appear in a component without somebody deciding which of the two it is.
+     *
+     * @var list<string>
+     */
+    public const OWN_FIGURES = [
+        'leads', 'rate', 'lost', 'response_minutes', 'score', 'opportunities', 'quality', 'qualification_rate', 'conversion_rate', 'cycle_days', 'count', 'share',
+        'reasons', 'events', 'tasks', 'takeover_rate', 'estimated_minutes', 'valid', 'contactable', 'engaged', 'appointments', 'qualified_rate', 'funnel', 'rates',
+        'sources', 'projects', 'unit_types', 'stage_days', 'stalled', 'losses', 'ctr', 'fatigue', 'previous', 'clicks', 'visitors', 'accepted', 'eligible',
+        'attribution_coverage', 'attempt_coverage', 'contact_rate',
     ];
 
     /**
@@ -71,6 +98,7 @@ class ReportTemplates
         'marketing_sales' => ['type' => 'chart', 'metrics' => ['leads', 'qualified', 'won', 'spend', 'cpl', 'cpql', 'cac', 'roas', 'revenue', 'qualified_rate'], 'money_metrics' => ['spend', 'cpl', 'cpql', 'cac', 'roas', 'revenue']],
         'real_estate' => ['type' => 'chart', 'metrics' => ['funnel', 'rates', 'costs', 'sources', 'projects', 'unit_types', 'stage_days', 'stalled', 'losses', 'money', 'confirmed'], 'money_metrics' => ['costs', 'money', 'confirmed']],
         'content' => ['type' => 'chart', 'metrics' => ['leads', 'qualified', 'won', 'ctr', 'fatigue', 'spend', 'cpql'], 'money_metrics' => ['spend', 'cpql']],
+        'breakdown' => ['type' => 'chart', 'metrics' => ['count', 'share', 'previous']],
         'ads' => ['type' => 'table', 'metrics' => ['leads', 'qualified', 'won', 'spend', 'cpl'], 'money_metrics' => ['spend', 'cpl']],
         'forms' => ['type' => 'table', 'metrics' => ['leads', 'qualified', 'won']],
         'ad_comparison' => ['type' => 'table', 'metrics' => ['leads', 'qualified', 'won', 'spend', 'cpl'], 'money_metrics' => ['spend', 'cpl']],
@@ -112,7 +140,7 @@ class ReportTemplates
     ];
 
     /** What a partner's report may never carry, whatever was switched on: the company's own cost and other people's data. */
-    public const NOT_FOR_PARTNERS = ['ads', 'forms', 'ad_comparison', 'content', 'site', 'sales_funnel', 'kpi_cost', 'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking', 'sales_intel', 'sales_breakdown', 'loss_reasons', 'automation_share', 'quality', 'marketing_sales', 'decision_metrics', 'real_estate'];
+    public const NOT_FOR_PARTNERS = ['breakdown', 'ads', 'forms', 'ad_comparison', 'content', 'site', 'sales_funnel', 'kpi_cost', 'platforms', 'campaigns', 'attribution', 'team', 'sources', 'automation', 'tracking_health', 'insights', 'recommendations', 'exec_marketing', 'exec_sales', 'exec_automation', 'exec_tracking', 'sales_intel', 'sales_breakdown', 'loss_reasons', 'automation_share', 'quality', 'marketing_sales', 'decision_metrics', 'real_estate'];
 
     /**
      * Every section's descriptor: what it is and which figures it can carry. Built from SECTIONS so a

@@ -16,6 +16,7 @@ use App\Models\TrackingLink;
 use App\Models\WebhookLog;
 use App\Models\WhatsappEvent;
 use App\Support\ProjectContext;
+use App\Support\WorkspaceDay;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -42,6 +43,9 @@ class TrackingHealth
     /** A tracking link's channel, as the platform it reports under. */
     private const CHANNEL_PLATFORM = ['meta' => 'meta', 'tiktok' => 'tiktok', 'snapchat' => 'snapchat', 'google' => 'google_ads', 'x' => 'x', 'linkedin' => 'linkedin', 'whatsapp' => 'whatsapp', 'landing_page' => 'landing_page'];
 
+    /** @var Collection<string,Collection<int,AdConnection>>|null the active connections, read once per build() */
+    private ?Collection $connections = null;
+
     public function __construct(private AdPlatformRegistry $registry, private ConversionHealth $conversions) {}
 
     /** @return array<string,mixed> */
@@ -58,6 +62,8 @@ class TrackingHealth
         $trend = $this->trend($days);
         $before = $this->deliveredBefore($since);
         $sync = $this->syncState();
+        // One read for every platform's connection instead of one per platform; AdConnection::for() stays the rule for the Meta stand-in.
+        $this->connections = AdConnection::query()->where('is_active', true)->get()->groupBy('platform');
 
         $rows = collect(self::PLATFORMS)->map(function (string $p) use ($arrived, $tracked, $refused, $leads, $won, $conversion, $trend, $days, $before, $sync) {
             $a = $arrived[$p] ?? ['accepted' => 0, 'duplicates' => 0, 'last' => null];
@@ -291,18 +297,18 @@ class TrackingHealth
     /** Daily event counts per platform, oldest first, every day present. @return array<string,array<int,int>> */
     private function trend(int $days): array
     {
-        $from = now()->subDays($days - 1)->startOfDay();
-        $dates = collect(range($days - 1, 0))->map(fn (int $ago) => now()->subDays($ago)->toDateString());
+        $from = WorkspaceDay::daysAgo($days - 1);
+        $dates = collect(WorkspaceDay::lastDays($days));
         $counts = [];
 
-        LeadSourceEvent::query()->where('received_at', '>=', $from)->selectRaw('platform, date(received_at) as d, count(*) as n')->groupBy('platform', 'd')->get()
+        LeadSourceEvent::query()->where('received_at', '>=', $from)->selectRaw('platform, '.WorkspaceDay::sqlDay('received_at').' as d, count(*) as n')->groupBy('platform', 'd')->get()
             ->each(function ($r) use (&$counts) {
                 $p = $this->platformOf((string) $r->platform);
                 $p && $counts[$p][$r->d] = ($counts[$p][$r->d] ?? 0) + (int) $r->n;
             });
 
         $links = TrackingLink::withTrashed()->pluck('channel', 'id');
-        TrackingEvent::query()->where('occurred_at', '>=', $from)->whereNotNull('tracking_link_id')->when(app(ProjectContext::class)->ids() !== null, fn ($q) => $q->whereIn('project_id', app(ProjectContext::class)->ids() ?: [-1]))->selectRaw('tracking_link_id, date(occurred_at) as d, count(*) as n')->groupBy('tracking_link_id', 'd')->get()
+        TrackingEvent::query()->where('occurred_at', '>=', $from)->whereNotNull('tracking_link_id')->when(app(ProjectContext::class)->ids() !== null, fn ($q) => $q->whereIn('project_id', app(ProjectContext::class)->ids() ?: [-1]))->selectRaw('tracking_link_id, '.WorkspaceDay::sqlDay('occurred_at').' as d, count(*) as n')->groupBy('tracking_link_id', 'd')->get()
             ->each(function ($r) use (&$counts, $links) {
                 $p = self::CHANNEL_PLATFORM[$links[$r->tracking_link_id] ?? ''] ?? null;
                 $p && $counts[$p][$r->d] = ($counts[$p][$r->d] ?? 0) + (int) $r->n;
@@ -317,7 +323,7 @@ class TrackingHealth
             'whatsapp' => Integration::query()->where('provider', 'whatsapp')->where('status', Integration::CONNECTED)->exists(),
             // A landing page is "connected" once a live link for it exists: that is what the script is served from.
             'landing_page' => TrackingLink::query()->where('channel', 'landing_page')->where('is_active', true)->exists(),
-            default => $this->registry->get($platform)->isConfigured(AdConnection::for($platform)),
+            default => $this->registry->get($platform)->isConfigured($this->connections?->get($platform)?->first() ?? ($platform === 'meta' ? AdConnection::for($platform) : null)),
         };
     }
 

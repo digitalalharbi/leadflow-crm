@@ -2,11 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Integrations\SyncHealthBoard;
 use App\Enums\Role;
 use App\Models\Integration;
 use App\Models\IntegrationSyncRun;
+use App\Models\Lead;
+use App\Models\LeadSourceEvent;
 use App\Models\PullFailure;
 use App\Models\WebhookEndpoint;
+use App\Models\WebhookLog;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -270,5 +274,62 @@ class SyncHealthBoardTest extends TestCase
         $unknown = json_encode([['owner' => ['sponsoredAccount' => 'urn:li:sponsoredAccount:1']]]);
         $this->call('POST', '/api/v1/integrations/linkedin/webhook', [], [], [], $headers, $unknown)->assertStatus(403);
         $this->assertSame(1, $this->row($this->board($this->a), 'linkedin')['signature_rejections']['count'], 'an unknown account writes nothing');
+    }
+
+    /** Two sources of one kind keep their own last event: one going quiet is not hidden by the other still receiving. */
+    public function test_two_sources_of_the_same_kind_are_read_one_by_one_and_never_across_workspaces(): void
+    {
+        $mine = $this->asTenant($this->a['tenant'], function () {
+            $quiet = Integration::create(['provider' => 'generic_webhook', 'name' => 'Quiet form', 'is_active' => true, 'status' => Integration::CONNECTED]);
+            $busy = Integration::create(['provider' => 'generic_webhook', 'name' => 'Busy form', 'is_active' => true, 'status' => Integration::CONNECTED]);
+            foreach ([[$quiet, now()->subDays(20)], [$busy, now()->subHour()]] as [$integration, $at]) {
+                [$endpoint] = WebhookEndpoint::issue($integration->id, $integration->name);
+                WebhookLog::create(['tenant_id' => $integration->tenant_id, 'webhook_endpoint_id' => $endpoint->id, 'provider' => 'generic_webhook', 'status' => 'accepted', 'http_status' => 200, 'received_at' => $at]);
+            }
+
+            return [$quiet, $busy];
+        });
+        // The other workspace's source of the same kind received a moment ago: it must not make ours look alive.
+        $this->asTenant($this->b['tenant'], function () {
+            $theirs = Integration::create(['provider' => 'generic_webhook', 'name' => 'Quiet form', 'is_active' => true, 'status' => Integration::CONNECTED]);
+            [$endpoint] = WebhookEndpoint::issue($theirs->id, 'x');
+            WebhookLog::create(['tenant_id' => $theirs->tenant_id, 'webhook_endpoint_id' => $endpoint->id, 'provider' => 'generic_webhook', 'status' => 'accepted', 'http_status' => 200, 'received_at' => now()]);
+        });
+
+        $rows = collect($this->board($this->a)['sources'])->keyBy('name');
+        $this->assertSame('silent', $rows['Quiet form']['delivery']['status']);
+        $this->assertSame('ok', $rows['Busy form']['delivery']['status']);
+        $theirs = collect($this->board($this->b)['sources'])->firstWhere('name', 'Quiet form');
+        $this->assertSame('ok', $theirs['delivery']['status']);
+    }
+
+    /** A sheet read on time that has brought nobody for longer than its own quiet limit is silent, by new leads and not by read lateness; each source shows its own number; two workspaces. */
+    public function test_a_pull_source_read_on_time_with_no_new_leads_is_silent_by_its_own_number_and_never_by_another_workspace(): void
+    {
+        $this->asTenant($this->a['tenant'], function () {
+            Integration::create(['provider' => 'google_sheets', 'name' => 'Sheet A', 'is_active' => true, 'status' => Integration::CONNECTED, 'last_synced_at' => now()->subMinutes(5), 'config' => ['silent_after_hours' => 24]]);
+            $lead = Lead::create(['full_name' => 'عميل تجريبي', 'phone_normalized' => '+9665000'.random_int(10000, 99999), 'status' => 'new']);
+            LeadSourceEvent::create(['lead_id' => $lead->id, 'provider' => 'google_sheets', 'provider_lead_id' => 'row-1', 'received_at' => now()->subHours(30), 'was_duplicate' => false]);
+        });
+        $this->asTenant($this->b['tenant'], function () {
+            Integration::create(['provider' => 'google_sheets', 'name' => 'Sheet B', 'is_active' => true, 'status' => Integration::CONNECTED, 'last_synced_at' => now()->subMinutes(5)]);
+            $lead = Lead::create(['full_name' => 'عميل تجريبي', 'phone_normalized' => '+9665000'.random_int(10000, 99999), 'status' => 'new']);
+            LeadSourceEvent::create(['lead_id' => $lead->id, 'provider' => 'google_sheets', 'provider_lead_id' => 'row-2', 'received_at' => now()->subHour(), 'was_duplicate' => false]);
+        });
+
+        $mine = $this->row($this->board($this->a), 'google_sheets');
+        $this->assertSame('silent', $mine['delivery']['status']);
+        $this->assertSame('no_leads_quiet', $mine['delivery']['reason']);
+        $this->assertSame(24, $mine['delivery']['silent_after_hours']);
+
+        $theirs = $this->row($this->board($this->b), 'google_sheets');
+        $this->assertSame('ok', $theirs['delivery']['status'], 'a recent row in B is B\'s; A\'s quiet sheet does not touch it');
+        $this->assertGreaterThan(24, $theirs['delivery']['silent_after_hours'], 'a sheet without an owner number gets its kind\'s own, longer default');
+
+        $board = $this->board($this->a);
+        $silent = collect($board['sources'])->filter(fn ($s) => SyncHealthBoard::isSilent($s));
+        $lag = collect($this->actingAs($this->a['admin'])->getJson('/api/v1/data-quality')->assertOk()->json('data.checks'))->firstWhere('key', 'event_lag');
+        $this->assertSame($silent->count(), $lag['count']);
+        $this->assertCount($lag['count'], $lag['breakdown']);
     }
 }

@@ -22,6 +22,8 @@ export interface RecommendedAction {
   after: number | null
   measured_at: string | null
   created_at: string | null
+  /** Where it came from: the finding's kind, how sure it was, the period and the counts it saw. Never an amount. Null when it came from no finding of this workspace. */
+  why?: { source: string | null; confidence: 'high' | 'medium' | 'low' | null; period: { from: string; to: string } | null; evidence: { observed: number | null; expected: number | null; sample: number | null } | null; link: string | null } | null
 }
 
 export type ScopeKind = 'source' | 'campaign' | 'ad'
@@ -33,6 +35,25 @@ export type ActionStep = 'approve' | 'execute' | 'dismiss' | 'measure'
 
 export function fetchRecommendedActions() {
   return apiGet<{ actions: RecommendedAction[] }>('/recommended-actions')
+}
+
+/** Take-up and the direction the figure moved after; `causal` is always false: it moved after, not necessarily because. */
+export interface RecommendationImpact {
+  causal: false
+  proposed: number
+  accepted: number
+  executed: number
+  dismissed: number
+  acceptance_pct: number | null
+  execution_pct: number | null
+  measured: number
+  moved_right: number
+  unchanged: number
+  moved_wrong: number
+}
+
+export function fetchRecommendationImpact() {
+  return apiGet<{ impact: RecommendationImpact }>('/recommended-actions/impact')
 }
 
 export function stepRecommendedAction(id: string, step: ActionStep) {

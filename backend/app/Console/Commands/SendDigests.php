@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Digest\DigestCentre;
 use App\Domain\Digest\DigestComposer;
-use App\Domain\Exports\ActingScope;
 use App\Domain\Mail\DigestEmail;
 use App\Domain\Mail\EmailDeliveries;
 use App\Domain\Mail\OutboundEmail;
@@ -37,8 +37,6 @@ class SendDigests extends Command
 
     protected $description = 'Email the daily, weekly and monthly summaries to the people who chose them';
 
-    private const SEND_AT_HOUR = 8;
-
     /** Sunday: the week the market works starts there. */
     private const WEEK_STARTS = CarbonImmutable::SUNDAY;
 
@@ -59,9 +57,10 @@ class SendDigests extends Command
             }
 
             try {
-                $local = CarbonImmutable::now((string) ($tenant->settings?->timezone ?: 'Asia/Riyadh'));
+                $centre = DigestCentre::for($tenant->settings);
+                $local = CarbonImmutable::now((string) ($centre['timezone'] ?: $tenant->settings?->timezone ?: 'Asia/Riyadh'));
                 $force = (bool) $this->option('now');
-                $morning = $local->hour === self::SEND_AT_HOUR;
+                $morning = $local->hour === $centre['send_hour'];
 
                 $rhythms = array_values(array_filter([
                     ($force || $morning) && in_array($this->option('kind'), [null, 'daily'], true) ? 'daily' : null,
@@ -74,13 +73,15 @@ class SendDigests extends Command
                     continue;
                 }
 
-                $context->withTenant($tenant, function () use ($tenant, $rhythms, $composer, $local, &$sent) {
+                $context->withTenant($tenant, function () use ($tenant, $rhythms, $composer, $local, $centre, &$sent) {
                     User::query()->where('tenant_id', $tenant->id)->where('is_active', true)->whereNotNull('email')->get()
                         // Somebody outside the company is not told about the company.
                         ->reject(fn (User $user) => $user->isExternal())
-                        ->each(function (User $user) use ($tenant, $rhythms, $composer, $local, &$sent) {
+                        // The workspace may keep summaries to some roles.
+                        ->filter(fn (User $user) => DigestCentre::allowsRole($centre, $user))
+                        ->each(function (User $user) use ($tenant, $rhythms, $composer, $local, $centre, &$sent) {
                             foreach ($rhythms as $rhythm) {
-                                $sent += $this->sendTo($user, $tenant, $rhythm, $composer, $local);
+                                $sent += $this->sendTo($user, $tenant, $rhythm, $composer, $local, $centre);
                             }
                         });
                 });
@@ -95,7 +96,8 @@ class SendDigests extends Command
         return self::SUCCESS;
     }
 
-    private function sendTo(User $user, Tenant $tenant, string $rhythm, DigestComposer $composer, CarbonImmutable $local): int
+    /** @param  array{kinds:array<string,bool>,detail:string}  $centre */
+    private function sendTo(User $user, Tenant $tenant, string $rhythm, DigestComposer $composer, CarbonImmutable $local, array $centre): int
     {
         $since = match ($rhythm) {
             'daily' => CarbonImmutable::now()->subDay(),
@@ -109,7 +111,7 @@ class SendDigests extends Command
             'weekly' => ['weekly_marketing', 'weekly_executive'],
             default => ['monthly_executive'],
         };
-        $wanted = array_values(array_filter($digests, fn (string $d) => NotificationPrefs::wantsDigest($user, $d)));
+        $wanted = array_values(array_filter($digests, fn (string $d) => ($centre['kinds'][$d] ?? true) && NotificationPrefs::wantsDigest($user, $d)));
         $count = 0;
 
         foreach ($wanted as $index => $kind) {
@@ -120,7 +122,7 @@ class SendDigests extends Command
             // The roll-up rides on the last summary of the rhythm — one email for it, not one each.
             $carry = $index === count($wanted) - 1 ? $rollup : [];
             // The console has no person in it: the figures are composed with this person's own limits.
-            $this->mail($user, $tenant, $kind, app(ActingScope::class)->run($user, null, fn () => $composer->compose($kind, $user)), $carry, $local);
+            $this->mail($user, $tenant, $kind, DigestCentre::build($centre, $user, fn () => $composer->compose($kind, $user)), $carry, $local);
             $count++;
         }
 
@@ -142,7 +144,8 @@ class SendDigests extends Command
      */
     private function mail(User $user, Tenant $tenant, string $kind, array $digest, array $rollup, CarbonImmutable $local): void
     {
-        $mail = DigestEmail::compose($digest, $rollup, $tenant->name);
+        $digest['href'] ??= str_starts_with($kind, 'daily') ? '/dashboard' : '/reports';
+        $mail = DigestEmail::compose($digest, $rollup, $tenant->name, $user->locale);
 
         $this->deliveries->queue(
             new OutboundEmail($user->email, $user->name, $mail['subject'], $mail['html'], null, '', '', "digest:{$kind}:{$user->id}:{$local->toDateString()}", ['kind' => 'digest', 'digest' => $kind]),

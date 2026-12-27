@@ -5512,6 +5512,8 @@ export default {
     poweredBy: 'Powered by Mohtam', notFound: 'Page not found',
   },
   ifacts: {
+    silenceAuto: 'Auto', silenceAfter: 'Silent after',
+    inbound: { refused: 'Signature refused', stale: 'Stale timestamp', malformed: 'Unreadable', failed: 'Not processed', replay: 'Sent again', duplicate: 'Already ours' },
     received: 'Received', duplicates: 'Duplicates', rejected: 'Rejected', failed: 'Failed', dead: 'Stopped', lag: 'Last arrival', lastOk: 'Last success',
     never: 'Never', lastError: 'Last error', ownerNeeds: 'The owner must enter', fields: 'Fields', expires: 'Link ends', backoff: 'Waiting until', platformCount: 'Platform count', awaiting: 'Needs platform keys',
     minutes: '{{n}}m', hours: '{{n}}h', days: '{{n}}d', coverageOf: 'Last {{n}} days',

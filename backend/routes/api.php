@@ -1066,6 +1066,7 @@ Route::prefix('v1')->group(function () {
 
             Route::patch('/integrations/{uuid}', [IntegrationController::class, 'update']);
             Route::delete('/integrations/{uuid}', [IntegrationController::class, 'destroy']);
+            Route::patch('/integrations/{uuid}/silence', [IntegrationController::class, 'silence']);
             Route::post('/integrations/{uuid}/sync', [IntegrationController::class, 'sync']);
             Route::post('/integrations/{uuid}/history', [IntegrationController::class, 'history'])->middleware('throttle:3,1');
             Route::get('/integrations/{uuid}/catch-ups', [IntegrationCatchupController::class, 'index']);

@@ -16,6 +16,7 @@ use App\Models\TrackingLink;
 use App\Models\WebhookLog;
 use App\Models\WhatsappEvent;
 use App\Support\ProjectContext;
+use App\Support\WorkspaceDay;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -296,18 +297,18 @@ class TrackingHealth
     /** Daily event counts per platform, oldest first, every day present. @return array<string,array<int,int>> */
     private function trend(int $days): array
     {
-        $from = now()->subDays($days - 1)->startOfDay();
-        $dates = collect(range($days - 1, 0))->map(fn (int $ago) => now()->subDays($ago)->toDateString());
+        $from = WorkspaceDay::daysAgo($days - 1);
+        $dates = collect(WorkspaceDay::lastDays($days));
         $counts = [];
 
-        LeadSourceEvent::query()->where('received_at', '>=', $from)->selectRaw('platform, date(received_at) as d, count(*) as n')->groupBy('platform', 'd')->get()
+        LeadSourceEvent::query()->where('received_at', '>=', $from)->selectRaw('platform, '.WorkspaceDay::sqlDay('received_at').' as d, count(*) as n')->groupBy('platform', 'd')->get()
             ->each(function ($r) use (&$counts) {
                 $p = $this->platformOf((string) $r->platform);
                 $p && $counts[$p][$r->d] = ($counts[$p][$r->d] ?? 0) + (int) $r->n;
             });
 
         $links = TrackingLink::withTrashed()->pluck('channel', 'id');
-        TrackingEvent::query()->where('occurred_at', '>=', $from)->whereNotNull('tracking_link_id')->when(app(ProjectContext::class)->ids() !== null, fn ($q) => $q->whereIn('project_id', app(ProjectContext::class)->ids() ?: [-1]))->selectRaw('tracking_link_id, date(occurred_at) as d, count(*) as n')->groupBy('tracking_link_id', 'd')->get()
+        TrackingEvent::query()->where('occurred_at', '>=', $from)->whereNotNull('tracking_link_id')->when(app(ProjectContext::class)->ids() !== null, fn ($q) => $q->whereIn('project_id', app(ProjectContext::class)->ids() ?: [-1]))->selectRaw('tracking_link_id, '.WorkspaceDay::sqlDay('occurred_at').' as d, count(*) as n')->groupBy('tracking_link_id', 'd')->get()
             ->each(function ($r) use (&$counts, $links) {
                 $p = self::CHANNEL_PLATFORM[$links[$r->tracking_link_id] ?? ''] ?? null;
                 $p && $counts[$p][$r->d] = ($counts[$p][$r->d] ?? 0) + (int) $r->n;

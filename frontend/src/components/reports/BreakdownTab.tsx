@@ -37,7 +37,7 @@ export function BreakdownTab({ filters }: { filters: BoardFilters }) {
 export function BreakdownRows({ rows: given, dimension }: { rows: BreakdownRow[]; dimension: string }) {
   const { t, i18n } = useTranslation()
   const num = (n: number) => formatNumber(n, i18n.language)
-  const rows = [...given].sort((a, b) => Number(a.value === null) - Number(b.value === null) || (b.count ?? 0) - (a.count ?? 0))
+  const rows = [...given].sort((a, b) => Number(a.value === null) - Number(b.value === null) || Number(a.value === '__other') - Number(b.value === '__other') || (b.count ?? 0) - (a.count ?? 0))
   const top = Math.max(1, ...rows.map((r) => r.count ?? 0))
 
   if (rows.length === 0) return <p className="py-6 text-center text-[var(--color-ink-muted)]" data-testid="breakdown-empty">—</p>
@@ -45,7 +45,7 @@ export function BreakdownRows({ rows: given, dimension }: { rows: BreakdownRow[]
   return (
     <ul className="space-y-1.5" data-testid="breakdown-rows">
       {rows.map((r, i) => {
-        const label = r.value === null ? t('breakdown.unset') : dimension === 'platform' ? t(`platforms.${r.value}`, { defaultValue: r.value }) : r.value
+        const label = r.value === null ? t('breakdown.unset') : r.value === '__other' ? t('breakdown.other') : dimension === 'platform' ? t(`platforms.${r.value}`, { defaultValue: r.value }) : dimension.startsWith('attempt_') ? t(`breakdown.value.${dimension}.${r.value}`, { defaultValue: r.value }) : r.value
         const color = dimension === 'platform' && r.value ? platformColor(r.value) : `color-mix(in srgb, var(--brand) ${Math.max(35, 100 - i * 9)}%, transparent)`
         const body = (
           <>

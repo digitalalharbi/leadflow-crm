@@ -70,13 +70,18 @@ class ExportBuilder
         return $this->scope->run($user, $company, function () use ($filters, $user, $export, $absolute, $hidden) {
             $query = $this->queries->build(Request::create('/', 'GET', $filters), $user)
                 ->with(['assignee:id,uuid,name', 'project:id,uuid,name']);
+            $fields = LeadExportColumns::fieldsFor($user);
+
+            if ($fields !== []) {
+                $query->with('customFieldValues');
+            }
 
             $rtl = str_starts_with((string) ($user->locale ?? 'ar'), 'ar');
 
             if ($export->format === 'xlsx') {
                 $sheet = new XlsxWriter($absolute, 'Leads', $rtl);
-                $sheet->writeRow(LeadExportColumns::headings());
-                $query->chunk(500, fn ($leads) => $leads->each(fn ($lead) => $sheet->writeRow(LeadExportColumns::row($lead, $hidden))));
+                $sheet->writeRow(LeadExportColumns::headings($fields));
+                $query->chunk(500, fn ($leads) => $leads->each(fn ($lead) => $sheet->writeRow(LeadExportColumns::row($lead, $hidden, $fields))));
                 $sheet->close();
 
                 return $sheet->rows();
@@ -84,11 +89,11 @@ class ExportBuilder
 
             $handle = fopen($absolute, 'w');
             $csv = CsvWriter::open($handle);
-            $csv->writeRow(LeadExportColumns::headings());
+            $csv->writeRow(LeadExportColumns::headings($fields));
             $count = 0;
-            $query->chunk(500, function ($leads) use ($csv, &$count, $hidden) {
+            $query->chunk(500, function ($leads) use ($csv, &$count, $hidden, $fields) {
                 foreach ($leads as $lead) {
-                    $csv->writeRow(LeadExportColumns::row($lead, $hidden));
+                    $csv->writeRow(LeadExportColumns::row($lead, $hidden, $fields));
                     $count++;
                 }
             });

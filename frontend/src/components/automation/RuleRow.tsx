@@ -50,9 +50,10 @@ const STATE_TONE: Record<State, Tone> = { ok: 'good', hold: 'warn', bad: 'bad', 
  * is not connected says which, and links to where it is connected; the rest is behind the preview.
  */
 export function RuleRow({
-  rule, match, busy, waiting = [], onToggle, onPreview, onEdit, onDuplicate, onDelete,
+  rule, match, busy, waiting = [], onToggle, onPreview, onEdit, onDuplicate, onDelete, className,
 }: {
   rule: AutomationRule
+  className?: string
   match?: { count: number; capped: boolean } | null
   busy?: boolean
   /** Services this rule writes to that are not connected yet. */
@@ -78,7 +79,7 @@ export function RuleRow({
       data-testid={`rule-row-${rule.id}`}
       data-state={state}
       data-tone={STATE_TONE[state]}
-      className={cn('flex min-h-[var(--row-h)] flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-[var(--color-border)] px-[var(--row-px)] py-1.5 last:border-b-0', state === 'off' && 'opacity-80')}
+      className={cn('flex min-h-[var(--row-h)] flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-[var(--color-border)] px-[var(--row-px)] py-1.5 last:border-b-0', className, state === 'off' && 'opacity-80')}
     >
       <button
         type="button"
@@ -162,9 +163,9 @@ export function RuleRow({
             <span className={cn('font-semibold', rule.last_run.outcome === 'failed' ? 'text-[var(--color-danger)]' : rule.last_run.outcome === 'applied' ? 'text-[var(--brand)]' : 'text-[var(--color-ink-muted)]')}>{t(`automation.outcome.${rule.last_run.outcome}`)}</span>
             {' · '}{formatRelative(rule.last_run.at, i18n.language)}
             {attempts > 0 && (
-              <span data-testid={`rule-stats-${rule.id}`}>
+              <span className="contents" data-testid={`rule-stats-${rule.id}`}>
                 {' · '}{t('automation.table.success', { rate: percentOf(rule.stats?.applied ?? 0, attempts) ?? 0 })}
-                {failed > 0 && <span className="text-[var(--color-danger)]"> · {t('automation.table.failures', { n: failed })}</span>}
+                {failed > 0 && <span className="contents text-[var(--color-danger)]"> · {t('automation.table.failures', { n: failed })}</span>}
               </span>
             )}
           </>

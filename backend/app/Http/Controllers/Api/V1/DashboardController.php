@@ -164,11 +164,11 @@ class DashboardController extends Controller
         $query = Lead::query()->visibleTo($request->user());
 
         if ($withDates && $request->filled('date_from')) {
-            $query->whereDate('created_at', '>=', $request->date('date_from'));
+            $query->where('created_at', '>=', WorkspaceDay::startOf($request->date('date_from')->toDateString()));
         }
 
         if ($withDates && $request->filled('date_to')) {
-            $query->whereDate('created_at', '<=', $request->date('date_to'));
+            $query->where('created_at', '<=', WorkspaceDay::endOf($request->date('date_to')->toDateString()));
         }
 
         if ($request->filled('project_id')) {

@@ -7,6 +7,7 @@ use App\Domain\Access\Permissions;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\AccessRole;
+use App\Models\Invitation;
 use App\Models\PermissionRule;
 use App\Models\Project;
 use App\Models\User;
@@ -196,6 +197,11 @@ class AccessController extends Controller
 
         if (User::where('tenant_id', $role->tenant_id)->where('access_role_id', $role->id)->exists()) {
             return ApiResponse::error('Move the people in this role to another role first.', null, 422);
+        }
+
+        // An invitation still open holds this role: deleting it would let the invitee arrive as the plain base role, with more than was granted.
+        if (Invitation::where('access_role_id', $role->id)->whereNull('accepted_at')->whereNull('revoked_at')->exists()) {
+            return ApiResponse::error('Cancel the invitations to this role first.', null, 422);
         }
 
         PermissionRule::where('layer', 'role')->where('role_key', $role->key)->delete();

@@ -29,16 +29,40 @@ class EnforcePermissions
             return $next($request);
         }
 
+        if ($this->refuses($request)) {
+            return response()->json([
+                'success' => false,
+                'data' => null,
+                'message' => 'Your role does not include this.',
+                'errors' => null,
+            ], 403);
+        }
+
+        return $next($request);
+    }
+
+    /**
+     * Whether the permission table closes this request to the person it is for. One answer for the screen and for the
+     * assistant: an AI client that files a proposal on a person's behalf is asked the same question as that person's own request.
+     */
+    public function refuses(Request $request): bool
+    {
+        $user = $request->user();
+
+        if ($user === null || $user->role === null) {
+            return false;
+        }
+
         $matrix = $user->usesMatrix();
         $needs = RoutePermission::for($request);
 
         // Anybody may update their own profile (away until, locale): it is not a change to the team.
         if ($request->isMethod('PATCH') && $request->route('uuid') !== null && $request->route('uuid') === $user->uuid && str_starts_with($request->path(), 'api/v1/users/')) {
-            return $next($request);
+            return false;
         }
 
         if ($needs === '') {
-            return $next($request);
+            return false;
         }
 
         $access = AccessResolver::resolve($user, $this->projectId($request));
@@ -68,16 +92,7 @@ class EnforcePermissions
             }
         }
 
-        if ($refused) {
-            return response()->json([
-                'success' => false,
-                'data' => null,
-                'message' => 'Your role does not include this.',
-                'errors' => null,
-            ], 403);
-        }
-
-        return $next($request);
+        return $refused;
     }
 
     /** The project a request is about, when it names one — project overrides apply there. */

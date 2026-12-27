@@ -10,7 +10,6 @@ use App\Domain\Campaigns\CampaignRevenue;
 use App\Domain\Insights\AnomalyDetector;
 use App\Domain\Integrations\SyncHealthBoard;
 use App\Domain\Leads\InterestEngine;
-use App\Domain\Leads\InterestSla;
 use App\Domain\Leads\LeadCounters;
 use App\Domain\Notifications\AlertKinds;
 use App\Domain\Notifications\NotificationPrefs;
@@ -30,6 +29,7 @@ use App\Models\User;
 use App\Support\WorkspaceDay;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
 
 /**
  * The three summaries, and the roll-up of alerts somebody asked to hear about later.
@@ -75,7 +75,8 @@ class DigestComposer
         $uncontacted = LeadCounters::apply($leads(), 'awaiting_contact', 'UTC', $target)->count();
         $hot = LeadCounters::apply($leads(), 'hot')->count();
         $interested = $leads()->with('project:id,scoring,automation_settings')->whereNotIn('leads.status', $closed)->whereIn('leads.interest_level', InterestEngine::INTERESTED)->orderBy('leads.interest_level_changed_at')->limit(300)->get(['leads.id', 'leads.uuid', 'leads.tenant_id', 'leads.project_id', 'leads.status', 'leads.full_name', 'leads.interest_level', 'leads.interest_level_changed_at', 'leads.interest_at', 'leads.last_customer_message_at', 'leads.last_contact_at', 'leads.created_at']);
-        $late = $interested->filter(fn (Lead $l) => (InterestSla::for($l)['state'] ?? null) === 'breached');
+        $late = LeadCounters::apply($leads(), 'interest_late')->count();
+        $lateList = $late === 0 ? collect() : LeadCounters::apply($leads(), 'interest_late')->orderBy('leads.interest_level_changed_at')->limit(5)->get(['leads.id', 'leads.uuid', 'leads.full_name', 'leads.interest_level']);
 
         $followUps = FollowUp::query()->pending()->where('due_at', '<', now())->when(! $user->seesAllLeads(), fn ($q) => $q->where('assigned_to', $user->id))->count();
         $visits = Appointment::query()->whereIn('status', Appointment::BOOKED)->whereBetween('scheduled_at', [WorkspaceDay::start(), WorkspaceDay::end()])->when(! $user->seesAllLeads(), fn ($q) => $q->where('assigned_to', $user->id))->count();
@@ -87,8 +88,8 @@ class DigestComposer
             $this->stat('عملاء الأمس', $arrived, link: '/leads?date_from='.$yesterday->toDateString().'&date_to='.$yesterday->toDateString()),
             $this->stat('بانتظار أول تواصل', $uncontacted, null, $uncontacted > 0 ? 'bad' : null, link: '/leads?view=awaiting_contact'),
             $this->stat('باهتمام مرتفع', $hot, link: '/leads?view=hot'),
-            $this->stat('عملاء مهتمون بانتظار الرد', $interested->count(), null, $late->isNotEmpty() ? 'bad' : null, link: '/leads?view=interested'),
-            $this->stat('تجاوز مهلة الرد', $late->count(), null, $late->isNotEmpty() ? 'bad' : null, link: '/work'),
+            $this->stat('عملاء مهتمون بانتظار الرد', $interested->count(), null, $late > 0 ? 'bad' : null, link: '/leads?view=interested'),
+            $this->stat('تجاوز مهلة الرد', $late, null, $late > 0 ? 'bad' : null, link: '/leads?view=interest_late'),
             $this->stat('متابعات متأخرة', $followUps, null, $followUps > 0 ? 'bad' : null, link: '/follow-ups'),
             $this->stat('طلبات زيارة', $requests, link: '/visits'),
             $this->stat('زيارات اليوم', $visits, link: '/visits'),
@@ -106,13 +107,10 @@ class DigestComposer
             $stats[] = $this->stat('فشل الأتمتة', $failed, null, $failed > 0 ? 'bad' : null, link: '/automation');
         }
 
-        // Sources that stopped sending or reading, by the sync-health board's own status, for whoever may open integrations.
-        $quiet = collect();
+        $quiet = $this->quietSources($user);
 
-        if (Permissions::has($user, 'integrations.view')) {
-            $quiet = collect(app(SyncHealthBoard::class)->build()['sources'])
-                ->filter(fn (array $source) => $source['active'] && in_array($source['delivery']['status'] ?? null, ['silent', 'late', 'failing'], true))->values();
-            $stats[] = $this->stat('مصادر لا تصل منها عملاء', $quiet->count(), null, $quiet->isNotEmpty() ? 'bad' : null, link: '/integrations');
+        if ($quiet !== null) {
+            $stats[] = $this->quietStat($quiet);
         }
 
         return [
@@ -121,16 +119,12 @@ class DigestComposer
             'period' => $yesterday->toDateString(),
             'stats' => $stats,
             'lists' => array_values(array_filter([
-                $late->isEmpty() ? null : [
+                $lateList->isEmpty() ? null : [
                     'title' => 'ابدأ بهؤلاء',
-                    'items' => $late->take(5)->map(fn (Lead $l) => $l->full_name.' — '.$this->level($l->interest_level))->values()->all(),
-                    'links' => $late->take(5)->map(fn (Lead $l) => '/leads/'.$l->uuid)->values()->all(),
+                    'items' => $lateList->map(fn (Lead $l) => $l->full_name.' — '.$this->level($l->interest_level))->values()->all(),
+                    'links' => $lateList->map(fn (Lead $l) => '/leads/'.$l->uuid)->values()->all(),
                 ],
-                $quiet->isEmpty() ? null : [
-                    'title' => 'مصادر تحتاج انتباهًا',
-                    'items' => $quiet->take(5)->map(fn (array $source) => ($source['name'] ?: $source['provider']))->all(),
-                    'links' => $quiet->take(5)->map(fn () => '/integrations')->all(),
-                ],
+                $this->quietList($quiet),
             ])),
         ];
     }
@@ -265,6 +259,9 @@ class DigestComposer
             $stats[] = $this->stat('فشل الأتمتة', $failed, null, $failed > 0 ? 'bad' : null, link: '/automation');
         }
 
+        $quiet = $this->quietSources($user);
+        $quiet === null || $stats[] = $this->quietStat($quiet);
+
         return [
             'kind' => 'weekly_executive',
             'title' => 'الملخص التنفيذي الأسبوعي',
@@ -275,6 +272,7 @@ class DigestComposer
                 $this->attribution($report),
                 $this->trackingIssues(),
                 $this->automationIssues($user, 7),
+                $this->quietList($quiet),
             ])),
         ];
     }
@@ -344,6 +342,8 @@ class DigestComposer
         $failed = (int) ($automation['cards']['failed']['value'] ?? 0);
         $stats[] = $this->stat('فشل الأتمتة', $failed, null, $failed > 0 ? 'bad' : null, link: '/automation');
         $stats[] = $this->stat('منصات في خطر', count($risk), null, $risk !== [] ? 'bad' : null, link: '/tracking');
+        $quiet = $this->quietSources($user);
+        $quiet === null || $stats[] = $this->quietStat($quiet);
 
         // Why the month's losses were lost, by the reason the rep chose — the list the month's numbers cannot say.
         $lostWhy = Lead::query()->visibleTo($user)->reorder()->where('leads.status', 'lost')->whereBetween('leads.updated_at', [$from, $to])
@@ -367,6 +367,7 @@ class DigestComposer
                     'links' => $lostWhy->map(fn () => '/leads?status=lost')->all(),
                 ],
                 $this->trackingIssues(),
+                $this->quietList($quiet),
                 $notes->isEmpty() ? null : [
                     'title' => 'ملاحظات الشهر',
                     'items' => $notes->map(fn (Anomaly $a) => implode(' — ', array_filter([app(AnomalyDetector::class)->describe($a, $this->sees($user, 'spend'))['title'], app(AnomalyDetector::class)->describe($a, $this->sees($user, 'spend'))['body']])))->all(),
@@ -507,6 +508,36 @@ class DigestComposer
     }
 
     /** @return array{label:string,value:string|int|float|null,change:?float,tone:?string,cost:bool,link:?string} */
+    /**
+     * Sources that stopped sending or reading, by the sync-health board's own per-source status (the source's own
+     * silence window). Null for somebody who may not open integrations: the section is not theirs.
+     *
+     * @return Collection<int,array>|null
+     */
+    private function quietSources(User $user): ?Collection
+    {
+        if (! Permissions::has($user, 'integrations.view')) {
+            return null;
+        }
+
+        return collect(app(SyncHealthBoard::class)->build()['sources'])
+            ->filter(fn (array $source) => $source['active'] && in_array($source['delivery']['status'] ?? null, ['silent', 'late', 'failing'], true))->values();
+    }
+
+    private function quietStat(Collection $quiet): array
+    {
+        return $this->stat('مصادر لا تصل منها عملاء', $quiet->count(), null, $quiet->isNotEmpty() ? 'bad' : null, link: '/integrations');
+    }
+
+    private function quietList(?Collection $quiet): ?array
+    {
+        return $quiet === null || $quiet->isEmpty() ? null : [
+            'title' => 'مصادر تحتاج انتباهًا',
+            'items' => $quiet->take(5)->map(fn (array $source) => ($source['name'] ?: $source['provider']))->all(),
+            'links' => $quiet->take(5)->map(fn () => '/integrations')->all(),
+        ];
+    }
+
     /**
      * The list behind a period figure: the leads that arrived in the window (the funnel's own cohort), narrowed to
      * the funnel step when there is one. The step's SQL is LeadFunnel's, so the number and the list cannot differ.

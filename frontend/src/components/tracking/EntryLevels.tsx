@@ -23,7 +23,7 @@ export function EntryLevels({ days }: { days: number }) {
       <CompactList label={t('linkCentre.entry.title')} testId="entry-levels-list">
         {data.levels.filter((l) => l.leads > 0).map((l) => (
           <CompactRow key={l.key} testId={`entry-${l.key}`} tone={TONE[l.key]} mark={t(`linkCentre.entry.level.${l.key}`)} title={t(`linkCentre.entry.level.${l.key}`)}
-            subtitle={t(`linkCentre.entry.def.${l.key}`)} figure={`${n(l.leads)} · ${pct(l.share)}`} />
+            subtitle={t(`linkCentre.entry.def.${l.key}`)} href={l.href} figure={`${n(l.leads)} · ${pct(l.share)}`} />
         ))}
       </CompactList>
       {(data.pages ?? []).length > 0 && (

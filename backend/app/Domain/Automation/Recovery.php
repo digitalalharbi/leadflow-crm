@@ -5,6 +5,7 @@ namespace App\Domain\Automation;
 use App\Domain\Messaging\ChannelHealth;
 use App\Domain\Messaging\DeliveryWatch;
 use App\Domain\Notifications\AlertGate;
+use App\Domain\Notifications\ImportantAlerts;
 use App\Enums\ActivityType;
 use App\Enums\MessageChannel;
 use App\Enums\MessageDirection;
@@ -13,7 +14,6 @@ use App\Models\Lead;
 use App\Models\LeadMessage;
 use App\Models\MessageTemplate;
 use App\Models\User;
-use App\Notifications\ImportantNotification;
 use App\Services\Leads\ActivityLogger;
 use Illuminate\Support\Facades\Log;
 
@@ -276,9 +276,8 @@ class Recovery
         }
 
         $owner = $lead->assigned_to ? User::query()->where('tenant_id', $lead->tenant_id)->where('is_active', true)->find($lead->assigned_to) : null;
-        $notification = new ImportantNotification('delivery_failed', 'تعذّر الوصول إلى عميل آليًا', "{$lead->full_name}: فشل واتساب والبريد — اتصل به مباشرة.", $lead->uuid, null, 'critical');
-        ($owner ? collect([$owner]) : User::query()->inWorkspace($lead->tenant_id)->managers()->get()->filter(fn (User $user) => $user->reaches($lead->project_id)))
-            ->each(fn ($user) => $user->notify(clone $notification));
+        $people = $owner ? collect([$owner]) : User::query()->inWorkspace($lead->tenant_id)->managers()->get()->filter(fn (User $user) => $user->reaches($lead->project_id));
+        ImportantAlerts::fromTemplate('delivery_failed', $people, ['lead_name' => $lead->full_name], $lead->uuid, null);
     }
 
     private function words(string $from, string $to): string

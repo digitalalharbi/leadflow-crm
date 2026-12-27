@@ -32,7 +32,7 @@ export interface ChatMessage {
   /** The routine agents that speak in a run's thread, not only the five the person can talk to. */
   agent: AgentKey | 'sales' | 'follow_up' | null
   content: string
-  data: { blocks?: Block[]; mode?: 'ai' | 'rules'; blocked_reason?: string | null; detail?: string | null; model?: string | null; tool?: string; explained?: boolean; confidence?: 'high' | 'medium' | 'low'; sources?: { rule: string; count: number | null; list: string | null }[] } | null
+  data: { blocks?: Block[]; mode?: 'ai' | 'rules'; blocked_reason?: string | null; detail?: string | null; model?: string | null; tool?: string; explained?: boolean; confidence?: 'high' | 'medium' | 'low'; sources?: { rule: string; count: number | null; list: string | null }[]; why?: RoutineWhy } | null
   at: string | null
 }
 
@@ -78,3 +78,14 @@ export const sendMessage = (id: string, message: string, agent?: AgentKey) =>
   apiPost<{ thread: ChatThread }>(`/agents/conversations/${id}/messages`, { message, agent }).then((r) => r.thread)
 
 export const forgetAiKey = () => apiDelete<AiStatus>('/agents/ai')
+
+/** The "why" line a routine run leaves: reason, whole counts, confidence. Rules only, no amounts. */
+export interface RoutineWhy {
+  routine: string
+  reason: string
+  evidence: Record<string, number>
+  sample: number
+  confidence: 'high' | 'medium' | 'low'
+  link: string | null
+  uses_ai: false
+}

@@ -2807,6 +2807,7 @@ export default {
       done: 'Rules on; {{changed}} assessments changed.',
     },
   },
+  leadAssignment: { sentence: '{{name}} got it because: {{why}}' },
   personReservations: { title: 'Reservations ({{count}})', status: { pending: 'Awaiting confirmation', confirmed: 'Confirmed', converted: 'Became a sale', cancelled: 'Cancelled', expired: 'Expired' }, sale: 'Sold' },
   personOpportunities: { title: 'Same person, other projects ({{count}})', noProject: 'No project' },
   leadBrief: {

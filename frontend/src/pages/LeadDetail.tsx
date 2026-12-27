@@ -26,6 +26,7 @@ import { OptionChips } from '@/components/boards/FilterChips'
 import { DecisionWhy, DECISION_STAGES } from '@/components/leads/QuickStageSheet'
 import type { Lead, LeadStatus, LeadTemperature } from '@/types/api'
 import { ConversationCard } from '@/components/lead/ConversationCard'
+import { AssignmentWhy } from '@/components/lead/AssignmentWhy'
 import { PersonOpportunities } from '@/components/lead/PersonOpportunities'
 import { PersonReservations } from '@/components/lead/PersonReservations'
 import { DuplicatesBanner } from '@/components/lead/DuplicatesBanner'
@@ -727,6 +728,7 @@ export function LeadDetailPage() {
         </div>
 
         <div className="space-y-4">
+          <AssignmentWhy activities={data.activities} owner={lead.assignee?.name} />
           <InterestCard lead={lead} />
           <PersonOpportunities leadId={lead.id} />
           <PersonReservations leadId={lead.id} />

@@ -2,9 +2,10 @@ import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { BreakdownRows, BreakdownTab } from './BreakdownTab'
+import type { BreakdownData } from '@/features/breakdown'
 
-const { state } = vi.hoisted(() => ({
-  state: { dimension: '' as string, data: {
+const { state } = vi.hoisted((): { state: { dimension: string; data: BreakdownData } } => ({
+  state: { dimension: '', data: {
     dimension: 'cf:rooms', total: 10,
     rows: [
       { value: null, count: 4, share: 40, href: null },
@@ -53,6 +54,13 @@ describe('breakdown rows with a previous period', () => {
     expect(previous[0]).toHaveTextContent('1')
     expect(previous[1]).toHaveTextContent('—')
     expect(previous[1]).not.toHaveTextContent('0')
+  })
+
+  it('shows a record by its name while the row still opens its list by id', () => {
+    state.data = { ...state.data, dimension: 'owner', rows: [{ value: 'uuid-1', label: 'مندوب المبيعات', count: 3, share: 100, href: '/leads?assigned_to=uuid-1' }] }
+    render(<MemoryRouter><BreakdownTab filters={{}} /></MemoryRouter>)
+    expect(screen.getByTestId('breakdown-row')).toHaveTextContent('مندوب المبيعات')
+    expect(screen.getByTestId('breakdown-row')).toHaveAttribute('href', '/leads?assigned_to=uuid-1')
   })
 
   it('says in words what came of the call and how the customer was tried, not the stored key', async () => {

@@ -67,7 +67,7 @@ export function BreakdownRows({ rows: given, dimension }: { rows: BreakdownRow[]
   return (
     <ul className="space-y-1.5" data-testid="breakdown-rows">
       {rows.map((r, i) => {
-        const label = r.value === null ? t('breakdown.unset') : r.value === '__other' ? t('breakdown.other') : dimension === 'platform' ? t(`platforms.${r.value}`, { defaultValue: r.value }) : dimension === 'rep_action' ? t(`breakdown.value.rep_action.${r.value}`) : dimension.startsWith('attempt_') ? t(`breakdown.value.${dimension}.${r.value}`, { defaultValue: r.value }) : r.value
+        const label = r.value === null ? t('breakdown.unset') : r.label ? r.label : r.value === '__other' ? t('breakdown.other') : dimension === 'platform' ? t(`platforms.${r.value}`, { defaultValue: r.value }) : dimension === 'rep_action' ? t(`breakdown.value.rep_action.${r.value}`) : dimension.startsWith('attempt_') ? t(`breakdown.value.${dimension}.${r.value}`, { defaultValue: r.value }) : r.value
         const color = dimension === 'platform' && r.value ? platformColor(r.value) : `color-mix(in srgb, var(--brand) ${Math.max(35, 100 - i * 9)}%, transparent)`
         const body = (
           <>

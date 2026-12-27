@@ -389,6 +389,8 @@ class LeadQueryBuilder
             ->when($request->filled('campaign_id'), fn ($q) => $q->where('leads.campaign_id', (string) $request->input('campaign_id')))
             ->when($request->filled('adset_id'), fn ($q) => $q->where('leads.adset_id', (string) $request->input('adset_id')))
             ->when($request->filled('ad_id'), fn ($q) => $q->where('leads.ad_id', (string) $request->input('ad_id')))
+            // The way the customer asked to be reached (a column the lead already has); the breakdown's "contact method" rows open this list.
+            ->when($request->filled('preferred_channel'), fn ($q) => $q->whereIn('leads.preferred_channel', array_map('strval', (array) $request->input('preferred_channel'))))
             ->when($request->filled('country') && isset(LeadBreakdown::geo()['country']), fn ($q) => $q->whereIn('leads.country', array_map('strval', (array) $request->input('country'))))
             ->when($request->filled('region') && isset(LeadBreakdown::geo()['region']), fn ($q) => $q->whereIn('leads.region', array_map('strval', (array) $request->input('region'))))
             ->when($request->filled('city') && isset(LeadBreakdown::geo()['city']), fn ($q) => $q->whereIn('leads.city', array_map('strval', (array) $request->input('city'))))

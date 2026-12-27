@@ -59,7 +59,7 @@ class PipelineOverview
         $factor = Thresholds::sql('stalled_stage_factor', Thresholds::workspace('stalled_stage_factor'));
 
         // The application clock, as LeadCounters reads it: one source of "now" for every rule that is compared with another.
-        $now = "('".now()->utc()->format('Y-m-d H:i:s')."'::timestamp)";
+        $now = "('".now()->utc()->format('Y-m-d H:i:s.u')."'::timestamp)";
 
         return sprintf(
             "(%s and (coalesce(leads.last_contact_at, leads.created_at) < {$now} - (%s * interval '1 day')

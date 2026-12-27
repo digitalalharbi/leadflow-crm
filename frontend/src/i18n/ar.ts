@@ -11,6 +11,15 @@ export default {
     now: 'الآن', before: 'قبلها', compare: 'الفترة مقابل السابقة', clear: 'مسح', projects: 'المشروع', owners: 'المسؤول', platforms: 'المنصة',
     from: 'من', to: 'إلى', otherSources: 'غيرها',
   },
+  linkFilter: {
+    none: 'بلا',
+    stalled: 'متوقفون',
+    lostReason: 'سبب الخسارة: {{reason}}',
+    campaign: 'الحملة: {{name}}',
+    level: { source: 'المصدر', account: 'الحساب', campaign: 'الحملة', ad_set: 'المجموعة', ad: 'الإعلان', content: 'المحتوى', form: 'النموذج' },
+    funnel: { contacted: 'تم التواصل', qualified: 'مؤهلون', interested: 'مهتمون', opportunity: 'فرص', booked: 'حجز موعد', visit: 'زاروا', reservation: 'حجزوا', won: 'مبيعات' },
+    qualification: { qualified: 'مؤهل', unqualified: 'غير مؤهل', pending: 'قيد التأهيل', unknown: 'غير محدد' },
+  },
   dateRange: {
     today: 'اليوم', yesterday: 'أمس', last7: 'آخر 7 أيام', last30: 'آخر 30 يومًا', week: 'هذا الأسبوع', month: 'هذا الشهر', lastMonth: 'الشهر الماضي', year: 'السنة الحالية', custom: 'تخصيص', all: 'الكل',
   },

@@ -7,6 +7,7 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, Drawer, EmptyState, PageHeader, Skeleton, Textarea } from '@/components/ui'
+import { ExportButton } from '@/components/campaigns/ad/ExportButton'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { RankedRingBoard } from '@/components/boards/RankedRingBoard'
 import { PlatformChips } from '@/components/ui/PlatformChips'
@@ -58,6 +59,7 @@ export function CreativesPage() {
               options={[7, 30, 90].map((d) => ({ key: String(d), label: t('dashboard.lastDays', { count: d }) }))} />
             <PlatformChips label={t('leads.platform')} value={platform} onChange={setPlatform} allLabel={t('campaigns.allPlatforms')} testId="creatives-platform"
               platforms={CREATIVE_PLATFORMS} names={Object.fromEntries(CREATIVE_PLATFORMS.map((p) => [p, t(`platforms.${p}`)]))} />
+            <ExportButton path="/creatives/export" params={{ days, platform: platform || undefined }} filename="ads.csv" testId="creatives-export" />
           </div>
         }
       />
@@ -145,7 +147,11 @@ function CreativeCard({ row, days, currency, recos, onDrafts, onAsk }: { row: Cr
 
       <div className="space-y-2 p-2.5">
         <div className="min-w-0">
-          <p className="truncate text-[0.9375rem] font-semibold" dir="auto" title={row.name}>{row.name}</p>
+          {row.external_id && row.platform ? (
+            <Link to={`/ads/${row.platform}/${encodeURIComponent(row.external_id)}`} className="block truncate text-[0.9375rem] font-semibold hover:text-[var(--brand)]" dir="auto" title={row.name} data-testid="creative-open">{row.name}</Link>
+          ) : (
+            <p className="truncate text-[0.9375rem] font-semibold" dir="auto" title={row.name}>{row.name}</p>
+          )}
           <p className="truncate text-[0.8125rem] text-[var(--color-ink-subtle)]" dir="auto" title={row.campaign?.name}>{row.campaign?.name ?? row.creative?.headline ?? '—'}</p>
         </div>
 

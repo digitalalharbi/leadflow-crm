@@ -1,3 +1,4 @@
+import { geoLine } from '@/lib/geoLine'
 import { JourneySummary } from '@/components/lead/JourneySummary'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -28,6 +29,7 @@ import type { Lead, LeadStatus, LeadTemperature } from '@/types/api'
 import { ConversationCard } from '@/components/lead/ConversationCard'
 import { AssignmentWhy } from '@/components/lead/AssignmentWhy'
 import { PersonOpportunities } from '@/components/lead/PersonOpportunities'
+import { PersonSales } from '@/components/lead/PersonSales'
 import { PersonReservations } from '@/components/lead/PersonReservations'
 import { DuplicatesBanner } from '@/components/lead/DuplicatesBanner'
 import { FollowUpPlanCard } from '@/components/lead/FollowUpPlanCard'
@@ -734,6 +736,7 @@ export function LeadDetailPage() {
           <PersonReservations leadId={lead.id} />
           {data.follow_up && <FollowUpPlanCard leadId={lead.id} plan={data.follow_up} onChanged={() => void queryClient.invalidateQueries({ queryKey: ['lead', id] })} />}
           <JourneySummary leadId={lead.id} />
+          <PersonSales leadId={lead.id} />
           <WhyThisLead lead={lead} signals={data.signals ?? []} />
           <ConversationCard leadId={lead.id} conversation={data.conversation} />
           <AutomationStatus lead={lead} onShowSteps={() => { setHistory('automation'); document.querySelector('[data-testid="history-tabs"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }} />
@@ -750,6 +753,8 @@ export function LeadDetailPage() {
             <Row label={t('leads.phone')} value={lead.phone} ltr />
             <Row label={t('leads.email')} value={lead.email} ltr />
             <Row label={t('leads.city')} value={lead.city} />
+            <Row label={t('leads.product')} value={lead.product_id} />
+            <Row label={t('leads.geo.label')} value={geoLine(lead, t)} />
           </DetailCard>
 
           {lead.status === 'lost' && lead.lost_reason && (

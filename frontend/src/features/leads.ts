@@ -443,6 +443,12 @@ export function fetchLeadReservations(leadId: string) {
   return apiGet<PersonReservation[]>('/reservations', { lead_id: leadId, per_page: 100 })
 }
 
+export interface PersonSale { id: string; project: string | null; amount: number | null; won_at: string | null; owner: string | null }
+
+export function fetchPersonSales(leadId: string) {
+  return apiGet<{ sales: PersonSale[] }>(`/leads/${leadId}/sales`).then((d) => d.sales)
+}
+
 export function mergeLead(leadId: string, duplicateId: string) {
   return apiPost<{ lead: Lead; moved: Record<string, number> }>(`/leads/${leadId}/merge`, { duplicate_id: duplicateId })
 }

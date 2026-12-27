@@ -1008,7 +1008,7 @@ export default {
       empty: 'لا إجراءات في هذا العرض',
       emptyHint: 'كل ما تفعله الأتمتة يظهر هنا لحظة حدوثه.',
     },
-    channel: { whatsapp: 'واتساب', email: 'البريد', call: 'اتصال', team: 'الفريق' },
+    channel: { whatsapp: 'واتساب', email: 'البريد', call: 'اتصال', team: 'الفريق', response: 'السرعة' },
     routines: { system: 'روتين النظام', agent: 'روتين الوكلاء', notRun: 'لم يعمل هنا بعد' },
     routine: {
       new_lead_watch: 'مراقبة العملاء الجدد',
@@ -1653,7 +1653,7 @@ export default {
       },
       delivery: {
         ok: 'العملاء يوصلون', partial: 'بعضهم ما انضاف', late: 'السحب متأخر', failing: 'ما يوصل', silent: 'ساكت', never: 'ما وصل أحد', idle: 'موقوف',
-        why: { backoff: 'ينتظر قبل المحاولة', read_failed: 'آخر سحب فشل', row_failures: 'سجلات ما انضافت', read_late: 'السحب فات موعده', signature_rejected: 'التوقيع مرفوض: المنصة تتصل وما تُقبل', no_leads_quiet: 'سكت أكثر من المعتاد لهذا المصدر' },
+        why: { backoff: 'ينتظر قبل المحاولة', read_failed: 'آخر سحب فشل', row_failures: 'سجلات ما انضافت', read_late: 'السحب فات موعده', signature_rejected: 'التوقيع مرفوض: المنصة تتصل وما تُقبل', processing_failed: 'وصل الإشعار وما قدرنا نعالجه', stale_delivery: 'وصل إشعار بتوقيت قديم', payload_malformed: 'وصل إشعار ما نقدر نقرأه', no_leads_quiet: 'سكت أكثر من المعتاد لهذا المصدر' },
       },
       rejected: '{{n}} طلب مرفوض لتوقيع غير صحيح',
       attempt: 'آخر محاولة',
@@ -1784,7 +1784,7 @@ export default {
     group: 'التجميع', byCampaign: 'حملة حملة', byPlatform: 'حسب المنصة',
   },
   home: {
-    analysis: { title: 'التحليل', funnel: 'المسار', sources: 'المصادر', flow: 'الحركة', rank: 'الترتيب', compare: 'المقارنة', team: 'الفريق' },
+    analysis: { title: 'التحليل', funnel: 'المسار', response: 'الرد', sources: 'المصادر', flow: 'الحركة', rank: 'الترتيب', compare: 'المقارنة', team: 'الفريق' },
     marketing: {
       open: 'افتح عملاءها',
       owner: 'مدير التسويق',
@@ -2602,6 +2602,12 @@ export default {
     full: 'الحد الأقصى {{count}} وسوم', saved: 'حُفظت الوسوم', filter: 'الوسم', any: 'كل الوسوم',
   },
   leads: {
+    product: 'المنتج',
+    geo: {
+      label: 'الدولة',
+      source: { stated_form: 'من النموذج', stated_source: 'من المنصة', stated_customer: 'قالها العميل', phone_prefix_inferred: 'تقدير من الرقم' },
+      precision: { country: 'دولة', region: 'منطقة', city: 'مدينة' },
+    },
     formAnswers: 'إجابات النموذج',
     classification: 'التصنيف',
     neverContacted: 'لم يُتواصل بعد',
@@ -3060,6 +3066,7 @@ export default {
   leadAssignment: { sentence: 'وصل {{name}} لأن: {{why}}' },
   personReservations: { title: 'حجوزات العميل ({{count}})', status: { pending: 'بانتظار التأكيد', confirmed: 'مؤكد', converted: 'تحوّل لبيع', cancelled: 'ملغي', expired: 'انتهى' }, sale: 'تم البيع' },
   personOpportunities: { title: 'فرص أخرى لنفس الشخص ({{count}})', noProject: 'بلا مشروع' },
+  personSales: { title: 'مبيعات العميل ({{count}})', noProject: 'بلا مشروع' },
   leadBrief: {
     title: 'ليش هذا العميل الحين',
     journey: 'مسار العميل',
@@ -3435,6 +3442,8 @@ export default {
   },
 
   journeySummary: { title: 'وين وصل العميل', age: 'عمره بالأيام', sinceContact: 'من آخر تواصل', out: 'رسائلنا', in: 'ردوده', noOwner: 'ما له مندوب.', rulesOnly: 'أرقام من سجل العميل، بدون نموذج ذكاء اصطناعي.' },
+  proposalEffect: { customers: 'عميل مرتبط', waits: 'ينتظر موافقتك', status: { paused: 'يتوقف', active: 'يشتغل' } },
+  routineWhy: { accounts: 'حسابات', campaigns: 'حملات', linked_leads: 'عملاء رُبطوا', findings: 'ملاحظات', serious: 'خطيرة', proposals: 'اقتراحات', tired: 'إعلانات متعبة', weak: 'إعلانات ضعيفة', leads: 'عملاء', qualified: 'مؤهلون', won: 'صفقات', campaigns_scored: 'حملات قُيّمت', campaigns_with_a_drop: 'حملات تراجعت', owners_told: 'مندوبين نُبّهوا', managers_told: 'للإدارة', hot_without_owner: 'حارّون بلا مالك', returned_to_nurturing: 'رجعوا للرعاية', stalled_now: 'متوقفون الحين', overdue_now: 'متأخرون الحين', open: 'افتح القائمة' },
   anomalyWhy: { title: 'قورن بآخر {{days}} يوم من أرقامك، والحد المعتمد لمساحتك' },
   briefings: {
     conversion: 'وين نخسر العملاء', conversionClear: 'ما فيه عملاء بعد.', biggestLeak: 'أكبر تسرّب',
@@ -3491,6 +3500,47 @@ export default {
       propose_action: 'اقتراح', draft_creative: 'مسودة', build_weekly_report: 'تقرير', ask_agent: 'سؤال وكيل',
     },
     col: { name: 'الاسم', platform: 'المنصة', spend: 'الصرف', leads: 'عملاء', qualified: 'مؤهلون', cpql: 'تكلفة المؤهل', roas: 'العائد', ctr: 'نسبة النقر', fatigue: 'الإرهاق', won: 'صفقات' },
+  },
+  adAnalysis: {
+    traits: { title: 'قارن المحتوى', format: 'الصيغة', cta: 'زر الإجراء', length: 'طول النص' },
+    traitValue: { format: { image: 'صورة', video: 'فيديو', carousel: 'شرائح', text: 'نص' }, length: { short: 'قصير', medium: 'متوسط', long: 'طويل' } },
+    export: 'تصدير CSV',
+    compare: 'المقارنة', compareOff: 'بدون', compareOn: 'الفترة السابقة',
+    quality: { title: 'جودة العملاء في كل مستوى', contacted: 'تواصلنا', qualified: 'مؤهل', opportunities: 'فرص', visits: 'زيارات', reservations: 'حجوزات', won: 'مبيعات', lost: 'خاسر' },
+    assetClaims: 'ادعاء كل أصل',
+    attribution: { title: 'مدى ثقتنا بالإسناد', arrived: 'وصل', unique: 'فريد', duplicates: 'منها {{count}} مكرر', uniqueTitle: 'أشخاص فريدون', verified: 'مؤكد', verifiedWhy: 'بمعرّفات المنصة نفسها', inferred: 'مستنتج', inferredWhy: 'من رابط أو نقرة', unattributed: 'مجهول', unattributedWhy: 'ما وصلنا دليل', none: 'ما انحسب', noneWhy: 'لم يُحسب إسناده بعد' },
+    breakdownTitle: 'ليش خسرنا وآخر اتصال',
+    lostMark: 'خسارة',
+    callMark: 'آخر اتصال',
+    lostReason: { unspecified: 'بدون سبب مسجّل' },
+    callOutcome: { no_answer: 'ما ردّ', call_later: 'اتصل لاحقًا', interested: 'مهتم', not_interested: 'غير مهتم', wrong_number: 'رقم خطأ' },
+    budget: { daily: 'يومية', lifetime: 'إجمالية', spent: 'المصروف', remaining: 'المتبقي' },
+    schedule: { start: 'البداية', end: 'النهاية' },
+    dailySpend: 'الإنفاق اليومي',
+    availabilityTitle: 'ما تعطيه المنصة وما نحفظه',
+    metric: { reach: 'الوصول', frequency: 'التكرار', video_views: 'مشاهدات الفيديو', video_quartiles: 'أرباع المشاهدة', video_completion: 'إكمال الفيديو', avg_watch_time: 'متوسط المشاهدة', bid_strategy: 'المزايدة' },
+    metricState: { stored: 'محفوظ', available_not_stored: 'تعطيه المنصة ولا نحفظه بعد', not_provided: 'المنصة لا تعطيه' },
+    subtitle: 'إعلان على {{source}}',
+    period: 'الفترة',
+    days: '{{count}} يوم',
+    chainTitle: 'مسار الإعلان',
+    level: { account: 'الحساب', campaign: 'الحملة', ad_set: 'المجموعة', ad: 'الإعلان', content: 'المحتوى', form: 'النموذج' },
+    absent: { unavailable: 'المنصة لا توفّره', needs_connection: 'يحتاج ربط حساب إعلاني', missing: 'لم يصلنا' },
+    reason: { available_not_stored: 'المنصة تعطيه ولا نحفظه بعد', not_stored_per_asset: 'المنصة ما تعطي ادعاء لكل أصل عندنا', no_spend_data: 'لا بيانات إنفاق', zero_denominator: 'لا مقام', mixed_currency: 'عملتان مختلفتان', not_provided: 'غير متاح من المنصة' },
+    kpi: { reach: 'الوصول', frequency: 'التكرار', video_views: 'مشاهدات الفيديو', video_completion: 'إكمال الفيديو', spend: 'الإنفاق', impressions: 'الظهور', clicks: 'النقرات', ctr: 'نسبة النقر', cpc: 'تكلفة النقرة', cpm: 'تكلفة الألف ظهور', platform_leads: 'عملاء المنصة', leads: 'وصلونا', qualified: 'المؤهلون', cpl: 'تكلفة العميل', cost_per_qualified: 'تكلفة المؤهل' },
+    claimTitle: 'المنصة مقابل ما وصلنا',
+    claimWhy: 'رقم المنصة ادعاؤها، والثاني من وصلنا فعلًا.',
+    openLeads: 'افتح العملاء',
+    registrations: 'التسجيلات',
+    duplicates: 'المكررون',
+    origin: { attributed: 'منسوب', direct: 'مباشر', unknown: 'مجهول' },
+    unqualifiedTitle: 'مصادر غير مؤهلة',
+    unqualified: 'غير مؤهل',
+    qualifiedShare: 'التأهيل',
+    contentTitle: 'محتوى مشترك',
+    content: 'محتوى',
+    adsCount: '{{count}} إعلان',
+    fatigue: 'التراجع',
   },
   creatives: {
     reco: { low_quality: 'جودة ضعيفة', spend_without_qualified: 'صرف بلا مؤهلين', strong_quality: 'جودة قوية', fatigue: 'إرهاق الإعلان' },
@@ -3749,7 +3799,7 @@ export default {
     emptyTitle: 'ما فيه مشاريع',
     emptyBody: 'أضف مشروعك الأول لتتمكن من ربط العملاء به.',
   },
-  breakdown: { other: 'أخرى', previous: 'الفترة السابقة', title: 'التفصيل', unset: 'لم يُحدَّد', dimension: { platform: 'المصدر', status: 'الحالة', source: 'القناة', interest_level: 'الاهتمام', temperature: 'الحرارة', budget: 'الميزانية', purchase_purpose: 'الغرض من الشراء', payment_method: 'طريقة الدفع', purchase_timeline: 'موعد الشراء', bedrooms: 'عدد الغرف', attempt_result: 'نتيجة الاتصال', attempt_channel: 'طريقة التواصل' }, value: { attempt_result: { reached: 'رد', no_answer: 'ما رد', wrong_number: 'رقم خطأ', busy: 'مشغول', callback: 'يبي اتصال لاحقاً', declined: 'اعتذر', pending: 'ما تأكدت النتيجة' }, attempt_channel: { call: 'اتصال', whatsapp: 'واتساب', email: 'إيميل', other: 'أخرى' } }, view: 'العرض', viewOne: 'بُعد واحد', viewPanel: 'لوحة كاملة' },
+  breakdown: { viewCross: 'تقاطع', crossRows: 'الصفوف', crossCols: 'الأعمدة', other: 'أخرى', previous: 'الفترة السابقة', title: 'التفصيل', unset: 'لم يُحدَّد', dimension: { owner: 'المسؤول', ad: 'الإعلان', preferred_channel: 'طريقة التواصل', platform: 'المصدر', status: 'الحالة', source: 'القناة', interest_level: 'الاهتمام', temperature: 'الحرارة', budget: 'الميزانية', purchase_purpose: 'الغرض من الشراء', payment_method: 'طريقة الدفع', purchase_timeline: 'موعد الشراء', bedrooms: 'عدد الغرف', attempt_result: 'نتيجة الاتصال', attempt_channel: 'طريقة التواصل', rep_action: 'ما فعله الفريق' }, value: { rep_action: { called: 'اتصال', whatsapp_sent: 'واتساب', none: 'بلا تواصل' }, attempt_result: { reached: 'رد', no_answer: 'ما رد', wrong_number: 'رقم خطأ', busy: 'مشغول', callback: 'يبي اتصال لاحقاً', declined: 'اعتذر', pending: 'ما تأكدت النتيجة' }, attempt_channel: { call: 'اتصال', whatsapp: 'واتساب', email: 'إيميل', other: 'أخرى' } }, view: 'العرض', viewOne: 'بُعد واحد', viewPanel: 'لوحة كاملة' },
   reports: {
     insights: {
       short: { leads_up: 'وصول العملاء', leads_down: 'وصول العملاء', leads_steady: 'وصول العملاء', leads_this_month: 'عملاء الشهر', best_source: 'أفضل مصدر', response_slow: 'تأخّر الرد', response_fast: 'الرد (دقيقة)', biggest_leak: 'أكبر تسرّب' },
@@ -4104,6 +4154,7 @@ export default {
   },
 
   hub: {
+    aftercare: { title: 'بعد التسجيل', step: { assign: 'الإسناد', notify: 'التنبيه', reach: 'أول تواصل' }, def: { assign: 'صار له مسؤول؟', notify: 'انتبه أحد للعميل؟', reach: 'وصلنا له؟' }, bucket: { done: 'تم', approval: 'بانتظار اعتمادك', failed: 'تعذّر', waiting: 'مجدول', none: 'بدون سجل' } },
     answers: { compare: 'مقارنة النماذج', qualified: 'مؤهَّل', won: 'مباع', by: { platform: 'حسب المنصة', campaign: 'حسب الحملة' }, title: 'وش جاوب العملاء', unique: 'عميل', repeats: 'تسجيل مكرر', completeness: 'الاكتمال', free: 'كلام حر: يُعدّ ولا يُعرض', kinds: 'إجابات مختلفة', best: 'الأفضل تأهيلًا' },
     unmapped: { title: 'نماذج بلا ربط', count: '{{forms}} نموذج · {{leads}} عميل ينتظرون', leads: 'عملاء', noProject: 'بلا مشروع', connect: 'ربط بمشروع', pick: 'اختر المشروع', noProjects: 'لا مشاريع مطابقة' },
     builder: {
@@ -4817,6 +4868,7 @@ export default {
     view: { sources: 'مصادر العملاء', ads: 'حسابات الإعلانات', sheets: 'جداول جوجل', channels: 'واتساب والبريد والاتصال', api: 'مفاتيح API و MCP', webhooks: 'الويب هوك والسجل' },
     hub: {
       nextSync: 'المزامنة الجاية',
+      missingFor: { platform_app: 'تطبيق المنصة', app_review: 'مراجعة المنصة', workspace_approval: 'موافقتك' },
       nothingYet: 'لم يصل شيء',
       notScheduled: 'غير مجدولة',
       endpointCount: 'وصل {{n}} عميل عبر هذا الرابط',
@@ -5984,6 +6036,19 @@ export default {
     invitation: 'دعوة للانضمام', setPassword: 'اختيار كلمة المرور', forgotPassword: 'استعادة كلمة المرور', report: 'تقرير', form: 'نموذج',
     poweredBy: 'مدعوم بواسطة مهتم', notFound: 'الصفحة غير موجودة',
   },
+  lifecycle: {
+    stage: { connect: 'ربط', probe: 'فحص', sync: 'مزامنة', errors: 'أخطاء', retry: 'إعادة' },
+    reason: { not_built: 'غير مبني', not_offered: 'ما ينطبق', sender_pushes: 'المصدر هو اللي يرسل', sender_retries: 'المصدر يعيد الإرسال', use_webhook_or_api: 'يدخل عبر الويبهوك أو مفتاح الـAPI' },
+  },
+  deadLetters: {
+    title: 'صفوف متوقفة', retry: 'أعد المحاولة', confirm: 'أكّد', cancel: 'إلغاء', retryAll: 'أعد محاولة الكل ({{n}})', tries: '{{n}} محاولات',
+    done: 'انسحب {{ok}} من {{n}}', still: 'ما زال متوقف', notFound: 'ما لقيناه',
+  },
+  historyImport: {
+    mode: 'استيراد تاريخي', date: 'تاريخ الاستفسار', preview: 'عاين', approve: 'اعتمد وسجّل', rollback: 'تراجع', confirmRollback: 'أكّد التراجع', needDate: 'اختر عمود الجوال وعمود التاريخ',
+    rows: 'الصفوف', valid: 'الصالح', refused: 'المرفوض', customers: 'عملاء فريدون', known: 'موجودون', repeats: 'تسجيلات مكررة', rolledBack: 'تراجع عن {{n}}',
+    reason: { no_valid_phone: 'جوال غير صالح', no_date: 'بلا تاريخ', bad_date: 'تاريخ غير صالح' }, started: 'بدأ التسجيل',
+  },
   ifacts: {
     silenceAuto: 'تلقائي', silenceAfter: 'يوقف بعد',
     inbound: { refused: 'توقيع مرفوض', stale: 'توقيت قديم', malformed: 'ما انقرأ', failed: 'ما عالجناه', replay: 'أُعيد إرساله', duplicate: 'موجود عندنا' },
@@ -6133,6 +6198,9 @@ export default {
     problems: 'فجوة المصدر', unattributed: 'بلا مصدر', thin: 'عينة صغيرة', lost: 'مفقودون', unspecified: 'بلا سبب',
     minSample: 'أقل من {{count}} عميل: يظهر ولا يترتب', fairHint: 'نفس الفوج ونفس التعريف لكل شخص',
     cohortHint: 'الفوج: المقبولون في الفترة. المنطقة {{tz}}. النموذج {{model}}',
+  },
+  proposalOutcome: {
+    title: 'الأثر', before: 'قبل', after: 'بعد', leads: 'عميل', qualified: 'مؤهل', waiting: 'القراءة بعد {{count}} أيام', none: '—',
   },
   proposalWhy: {
     reason: 'السبب', evidence: 'الدليل', confidence: 'الثقة', leads: '{{count}} عميل', qualified: '{{count}} مؤهل', days: 'آخر {{count}} يوم',

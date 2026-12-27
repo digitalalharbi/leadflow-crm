@@ -29,6 +29,7 @@ use App\Models\User;
 use App\Support\WorkspaceDay;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
 
 /**
  * The three summaries, and the roll-up of alerts somebody asked to hear about later.
@@ -106,13 +107,10 @@ class DigestComposer
             $stats[] = $this->stat('فشل الأتمتة', $failed, null, $failed > 0 ? 'bad' : null, link: '/automation');
         }
 
-        // Sources that stopped sending or reading, by the sync-health board's own status, for whoever may open integrations.
-        $quiet = collect();
+        $quiet = $this->quietSources($user);
 
-        if (Permissions::has($user, 'integrations.view')) {
-            $quiet = collect(app(SyncHealthBoard::class)->build()['sources'])
-                ->filter(fn (array $source) => $source['active'] && in_array($source['delivery']['status'] ?? null, ['silent', 'late', 'failing'], true))->values();
-            $stats[] = $this->stat('مصادر لا تصل منها عملاء', $quiet->count(), null, $quiet->isNotEmpty() ? 'bad' : null, link: '/integrations');
+        if ($quiet !== null) {
+            $stats[] = $this->quietStat($quiet);
         }
 
         return [
@@ -126,11 +124,7 @@ class DigestComposer
                     'items' => $lateList->map(fn (Lead $l) => $l->full_name.' — '.$this->level($l->interest_level))->values()->all(),
                     'links' => $lateList->map(fn (Lead $l) => '/leads/'.$l->uuid)->values()->all(),
                 ],
-                $quiet->isEmpty() ? null : [
-                    'title' => 'مصادر تحتاج انتباهًا',
-                    'items' => $quiet->take(5)->map(fn (array $source) => ($source['name'] ?: $source['provider']))->all(),
-                    'links' => $quiet->take(5)->map(fn () => '/integrations')->all(),
-                ],
+                $this->quietList($quiet),
             ])),
         ];
     }
@@ -265,6 +259,9 @@ class DigestComposer
             $stats[] = $this->stat('فشل الأتمتة', $failed, null, $failed > 0 ? 'bad' : null, link: '/automation');
         }
 
+        $quiet = $this->quietSources($user);
+        $quiet === null || $stats[] = $this->quietStat($quiet);
+
         return [
             'kind' => 'weekly_executive',
             'title' => 'الملخص التنفيذي الأسبوعي',
@@ -275,6 +272,7 @@ class DigestComposer
                 $this->attribution($report),
                 $this->trackingIssues(),
                 $this->automationIssues($user, 7),
+                $this->quietList($quiet),
             ])),
         ];
     }
@@ -344,6 +342,8 @@ class DigestComposer
         $failed = (int) ($automation['cards']['failed']['value'] ?? 0);
         $stats[] = $this->stat('فشل الأتمتة', $failed, null, $failed > 0 ? 'bad' : null, link: '/automation');
         $stats[] = $this->stat('منصات في خطر', count($risk), null, $risk !== [] ? 'bad' : null, link: '/tracking');
+        $quiet = $this->quietSources($user);
+        $quiet === null || $stats[] = $this->quietStat($quiet);
 
         // Why the month's losses were lost, by the reason the rep chose — the list the month's numbers cannot say.
         $lostWhy = Lead::query()->visibleTo($user)->reorder()->where('leads.status', 'lost')->whereBetween('leads.updated_at', [$from, $to])
@@ -367,6 +367,7 @@ class DigestComposer
                     'links' => $lostWhy->map(fn () => '/leads?status=lost')->all(),
                 ],
                 $this->trackingIssues(),
+                $this->quietList($quiet),
                 $notes->isEmpty() ? null : [
                     'title' => 'ملاحظات الشهر',
                     'items' => $notes->map(fn (Anomaly $a) => implode(' — ', array_filter([app(AnomalyDetector::class)->describe($a, $this->sees($user, 'spend'))['title'], app(AnomalyDetector::class)->describe($a, $this->sees($user, 'spend'))['body']])))->all(),
@@ -507,6 +508,36 @@ class DigestComposer
     }
 
     /** @return array{label:string,value:string|int|float|null,change:?float,tone:?string,cost:bool,link:?string} */
+    /**
+     * Sources that stopped sending or reading, by the sync-health board's own per-source status (the source's own
+     * silence window). Null for somebody who may not open integrations: the section is not theirs.
+     *
+     * @return Collection<int,array>|null
+     */
+    private function quietSources(User $user): ?Collection
+    {
+        if (! Permissions::has($user, 'integrations.view')) {
+            return null;
+        }
+
+        return collect(app(SyncHealthBoard::class)->build()['sources'])
+            ->filter(fn (array $source) => $source['active'] && in_array($source['delivery']['status'] ?? null, ['silent', 'late', 'failing'], true))->values();
+    }
+
+    private function quietStat(Collection $quiet): array
+    {
+        return $this->stat('مصادر لا تصل منها عملاء', $quiet->count(), null, $quiet->isNotEmpty() ? 'bad' : null, link: '/integrations');
+    }
+
+    private function quietList(?Collection $quiet): ?array
+    {
+        return $quiet === null || $quiet->isEmpty() ? null : [
+            'title' => 'مصادر تحتاج انتباهًا',
+            'items' => $quiet->take(5)->map(fn (array $source) => ($source['name'] ?: $source['provider']))->all(),
+            'links' => $quiet->take(5)->map(fn () => '/integrations')->all(),
+        ];
+    }
+
     /**
      * The list behind a period figure: the leads that arrived in the window (the funnel's own cohort), narrowed to
      * the funnel step when there is one. The step's SQL is LeadFunnel's, so the number and the list cannot differ.

@@ -125,4 +125,27 @@ class WorkloadBalancerTest extends TestCase
         $this->assertNotSame($theirRep->id, $picked?->id);
         $this->assertSame($ours->id, $picked?->id);
     }
+
+    /** An imported archive is history, not work in hand: it must not make its owner the busiest rep. */
+    public function test_imported_history_is_not_load_and_another_workspace_changes_nothing(): void
+    {
+        $archivist = $this->makeUser($this->t['tenant']);
+        $other = $this->makeUser($this->t['tenant']);
+
+        $this->leadsFor($archivist, 6);
+        $this->asTenant($this->t['tenant'], fn () => Lead::query()->where('assigned_to', $archivist->id)->get()->each(
+            fn (Lead $l) => Lead::withoutGlobalScopes()->where('id', $l->id)->update(['history_imported_at' => now()->subDays(40)]),
+        ));
+        $this->leadsFor($archivist, 1);
+        $this->leadsFor($other, 3);
+
+        $counts = $this->balancer->openCounts($this->t['tenant'], [$archivist->id, $other->id]);
+        $this->assertSame(1, $counts[$archivist->id]);
+        $this->assertSame(3, $counts[$other->id]);
+        $this->assertSame($archivist->id, $this->balancer->pick($this->t['tenant'])?->id);
+
+        // The same person id counted under another workspace sees none of it.
+        $foreign = $this->provisionTenant('Workload Foreign');
+        $this->assertSame([], $this->balancer->openCounts($foreign['tenant'], [$archivist->id, $other->id]));
+    }
 }

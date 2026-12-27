@@ -486,6 +486,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/leads/{uuid}/merge', [LeadController::class, 'merge']);
             Route::post('/leads/{uuid}/merge/preview', [LeadController::class, 'mergePreview']);
             Route::get('/leads/{uuid}/opportunities', [LeadController::class, 'opportunities']);
+            Route::get('/leads/{uuid}/sales', [LeadController::class, 'sales']);
             Route::patch('/leads/{uuid}', [LeadController::class, 'update']);
             Route::delete('/leads/{uuid}', [LeadController::class, 'destroy']);
             Route::post('/leads/{uuid}/assign', [LeadController::class, 'assign']);
@@ -726,6 +727,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/tracking/forms/{uuid}/publish', [LandingFormController::class, 'publish'])->whereUuid('uuid');
             Route::get('/tracking/forms/journey', [LandingFormController::class, 'journeyAll']);
             Route::get('/tracking/forms/{uuid}/journey', [LandingFormController::class, 'journey'])->whereUuid('uuid');
+            Route::get('/tracking/forms/{uuid}/aftercare', [LandingFormController::class, 'aftercare'])->whereUuid('uuid');
             Route::get('/tracking/forms/{uuid}/analytics', [LandingFormController::class, 'analytics'])->whereUuid('uuid');
             Route::get('/tracking/forms/compare', [LandingFormController::class, 'compare']);
             Route::get('/tracking/forms/{uuid}/answers', [LandingFormController::class, 'answers'])->whereUuid('uuid');
@@ -907,9 +909,14 @@ Route::prefix('v1')->group(function () {
             Route::get('/agents/ai', [AgentController::class, 'ai']);
             Route::delete('/agents/ai', [AgentController::class, 'forgetKey']);
             Route::get('/creatives', [CreativeController::class, 'index']);
+            Route::get('/creatives/export', [CreativeController::class, 'export']);
             Route::get('/ad-hierarchy', [AdHierarchyController::class, 'index']);
             Route::get('/ad-hierarchy/path', [AdHierarchyController::class, 'path']);
+            Route::get('/ad-detail', [AdHierarchyController::class, 'detail']);
             Route::get('/ad-kpis', [AdHierarchyController::class, 'kpis']);
+            Route::get('/ad-content-compare', [AdHierarchyController::class, 'contentCompare']);
+            Route::get('/ad-discovery/export', [AdHierarchyController::class, 'exportDiscovery']);
+            Route::get('/ad-attribution', [AdHierarchyController::class, 'attribution']);
             Route::get('/ad-discovery', [AdHierarchyController::class, 'discovery']);
             Route::get('/leads/{uuid}/ad-chain', [AdHierarchyController::class, 'chain'])->whereUuid('uuid');
             Route::get('/creatives/{uuid}/drafts', [CreativeController::class, 'drafts'])->whereUuid('uuid');
@@ -959,6 +966,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/integrations/hub', [IntegrationHubController::class, 'show']);
             Route::get('/integrations/hub/failures', [IntegrationHubController::class, 'failures']);
             Route::get('/integrations/hub/coverage', [IntegrationHubController::class, 'coverage']);
+            Route::get('/integrations/hub/lifecycle', [IntegrationHubController::class, 'lifecycle']);
             Route::get('/integrations/hub/sources', [IntegrationHubController::class, 'sources']);
             Route::get('/integrations/hub/questions', [IntegrationHubController::class, 'questions']);
             Route::get('/integrations/unmapped-forms', [IntegrationHubController::class, 'unmappedForms']);
@@ -1113,6 +1121,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/imports/{uuid}', [ImportController::class, 'show']);
             Route::post('/imports/{uuid}/preview', [ImportController::class, 'preview'])->middleware('throttle:30,1');
             Route::post('/imports/{uuid}/process', [ImportController::class, 'process']);
+            Route::get('/imports/history/status', [HistoryImportController::class, 'status']);
             Route::post('/imports/{uuid}/history/dry-run', [HistoryImportController::class, 'dryRun'])->middleware('throttle:20,1');
             Route::post('/imports/{uuid}/history/approve', [HistoryImportController::class, 'approve'])->middleware('throttle:10,1');
             Route::post('/imports/{uuid}/history/rollback', [HistoryImportController::class, 'rollback'])->middleware('throttle:10,1');

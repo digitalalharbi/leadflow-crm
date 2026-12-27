@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Ingestion\IngestionInsights;
 use App\Domain\Integrations\IntegrationCapabilities;
 use App\Domain\Integrations\IntegrationHealthReport;
+use App\Domain\Integrations\MissingForSource;
 use App\Domain\Integrations\SilenceThreshold;
 use App\Domain\Integrations\SyncHealthBoard;
 use App\Domain\Mail\AccountEmail;
@@ -193,7 +194,8 @@ class IntegrationController extends Controller
 
         $configured = Integration::with('webhookEndpoints')->get()->keyBy(fn ($i) => $i->provider->value);
 
-        $catalogue = collect($this->registry->connectable())->map(function (IntegrationProvider $provider) use ($configured) {
+        $isAdmin = $request->user()->isAdmin();
+        $catalogue = collect($this->registry->connectable())->map(function (IntegrationProvider $provider) use ($configured, $isAdmin) {
             $instance = $configured->get($provider->value);
             $driver = $this->registry->get($provider);
 
@@ -208,6 +210,8 @@ class IntegrationController extends Controller
                 // "sync now" button; they are not the same integration at all.
                 'pulls_leads' => $instance ? $driver->pullsLeadsFor($instance) : $driver->pullsLeads(),
                 'status' => $this->resolveStatus($instance, $driver),
+                // Names of what is still missing, for an admin only; a manager's card has no such key.
+                ...($isAdmin ? ['missing' => MissingForSource::names($provider->value, $instance, $driver)] : []),
                 // Proof, apart from the link: has anything really arrived or been read? null when there is no connection to ask about.
                 'evidence' => $instance === null ? null : ((int) $instance->leads_received > 0 || $instance->last_synced_at !== null ? 'received' : 'none'),
                 'integration' => $instance ? new IntegrationResource($instance) : null,

@@ -35,7 +35,7 @@ class ActionProposalController extends Controller
         $limited = fn ($q) => $q->when($request->user()->isProjectScoped(), fn ($q) => $q->whereHas('campaign'));
 
         $proposals = ActionProposal::query()->tap($limited)
-            ->with(['campaign:id,uuid,name,platform', 'adSet:id,uuid,name', 'ad:id,uuid,name', 'proposer:id,name', 'decider:id,name', 'log'])
+            ->with(['campaign:id,uuid,name,platform', 'adSet:id,uuid,name', 'ad:id,uuid,name', 'proposer:id,name', 'decider:id,name', 'log', 'outcome'])
             ->when($request->input('status'), fn ($q, $s) => $q->whereIn('status', (array) $s))
             ->when($request->input('campaign_id'), fn ($q, $uuid) => $q->whereHas('campaign', fn ($c) => $c->where('uuid', $uuid)))
             ->latest('id')

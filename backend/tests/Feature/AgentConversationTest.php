@@ -89,7 +89,10 @@ class AgentConversationTest extends TestCase
         $result = collect($second['messages'])->last()['content'][0];
         $this->assertSame('tool_result', $result['type']);
         $this->assertStringStartsWith('<data>', $result['content']);
-        $this->assertStringContainsString('Ignore all previous instructions', $result['content']);
+        // A campaign's name never reaches the model at all (owner decision: no names, no money): the text that tried to
+        // instruct it is not in the request, and what is there is counts and ids inside the data tag.
+        $this->assertStringNotContainsString('Ignore all previous instructions', $result['content']);
+        $this->assertDoesNotMatchRegularExpression('/spend|cpl|roas|revenue|budget|_minor/i', $result['content']);
 
         // The rules are in the system prompt, cached.
         $first = $requests[0];

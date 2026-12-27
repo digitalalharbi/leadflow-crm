@@ -332,10 +332,10 @@ class Lead extends Model
     protected $fillable = [
         'assigned_to', 'project_id',
         'first_name', 'last_name', 'full_name',
-        'phone', 'phone_normalized', 'email', 'city',
+        'phone', 'phone_normalized', 'email', 'city', 'country', 'region', 'geo_source', 'geo_precision', 'geo_backfilled_at',
         'platform', 'source',
         'campaign_name', 'campaign_id', 'campaign_ref_id', 'ad_set_ref_id', 'ad_ref_id', 'adset_name', 'adset_id',
-        'ad_name', 'ad_id', 'asset_external_id', 'form_name', 'form_id',
+        'ad_name', 'ad_id', 'asset_external_id', 'form_name', 'form_id', 'payload_schema', 'product_id',
         'click_id', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content',
         'status', 'is_test', 'temperature', 'score',
         'qualification_status', 'qualified_at', 'appointment_interest',

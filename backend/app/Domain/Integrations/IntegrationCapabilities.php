@@ -71,7 +71,7 @@ class IntegrationCapabilities
         'x' => [
             // Lead gen cards exist; their leads come by an asynchronous export job (admins only), never a list or a webhook.
             'oauth' => self::IMPLEMENTED, 'lead_pull' => self::IMPLEMENTED, 'webhook' => [null, 'platform_has_no_push'],
-            'periodic_sync' => self::IMPLEMENTED, 'history_import' => [null, 'not_built'], 'conversions' => [null, 'not_built'],
+            'periodic_sync' => self::IMPLEMENTED, 'history_import' => self::IMPLEMENTED, 'conversions' => [null, 'not_built'],
             'messaging' => [null, 'not_offered'], 'reconnect' => self::IMPLEMENTED,
         ],
         'whatsapp' => [

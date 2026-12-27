@@ -2,6 +2,7 @@
 
 namespace App\Domain\Analytics;
 
+use App\Domain\Leads\LeadCounters;
 use App\Models\CustomField;
 use App\Models\Lead;
 use App\Models\User;
@@ -11,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * One dynamic breakdown for any lead dimension: how many leads carry each value of a column or of a workspace's own selectable
@@ -22,9 +24,15 @@ use Illuminate\Support\Facades\DB;
 final class LeadBreakdown
 {
     /** The columns a breakdown can be cut by; each is a filter the list already understands. */
-    public const COLUMNS = ['platform' => 'platform[]', 'status' => 'status[]', 'source' => 'source', 'interest_level' => 'interest_level[]', 'temperature' => 'temperature[]', 'campaign_name' => 'campaign_name', 'qualification_status' => 'qualification_status[]',
+    public const COLUMNS = ['platform' => 'platform[]', 'status' => 'status[]', 'source' => 'source', 'interest_level' => 'interest_level[]', 'temperature' => 'temperature[]', 'preferred_channel' => 'preferred_channel[]', 'campaign_name' => 'campaign_name', 'qualification_status' => 'qualification_status[]',
         // What the buyer told the form: columns the lead already carries, each with an exact-match list filter of the same name.
         'purchase_purpose' => 'purchase_purpose[]', 'payment_method' => 'payment_method[]', 'purchase_timeline' => 'purchase_timeline[]', 'bedrooms' => 'bedrooms[]'];
+
+    /**
+     * Dimensions whose value is a record of the workspace (a person, an ad) shown by its name, and opened by its uuid. Only the
+     * workspace's own screen gets them: a link a client opens carries counts, never a colleague's name.
+     */
+    public const NAMED = ['owner' => ['table' => 'users', 'on' => 'assigned_to', 'param' => 'assigned_to'], 'ad' => ['table' => 'ads', 'on' => 'ad_ref_id', 'param' => 'ad_ref']];
 
     /**
      * Budget bands, in the workspace's currency (the upper end of what the buyer said, else the lower end). One definition for
@@ -45,6 +53,17 @@ final class LeadBreakdown
         return "(case when {$amount} is null then null ".implode(' ', $cases).' end)';
     }
 
+    /** What a rep did to reach the lead, as recorded in the activity log (not what the customer said they prefer). */
+    public const CONTACT_METHODS = ['called', 'whatsapp_sent', 'whatsapp_clicked', 'email_sent'];
+
+    /** The lead's first recorded human contact, as SQL: a key from CONTACT_METHODS, or null when nobody has reached out. */
+    public static function contactMethodSql(): string
+    {
+        $types = "'".implode("','", self::CONTACT_METHODS)."'";
+
+        return "(select a.type from lead_activities a where a.tenant_id = leads.tenant_id and a.lead_id = leads.id and a.user_id is not null and a.type in ({$types}) order by a.created_at asc, a.id asc limit 1)";
+    }
+
     /**
      * What the person who worked the lead last came to, and by which channel: the newest attempt (a person's call, WhatsApp or
      * email, never an automatic message) of the lead. One expression for the breakdown and for the list filter it opens, so a
@@ -59,6 +78,18 @@ final class LeadBreakdown
             : 'la.attempt_outcome';
 
         return "(select {$pick} from lead_activities la where la.lead_id = leads.id and la.tenant_id = leads.tenant_id and la.attempt_outcome is not null order by la.created_at desc, la.id desc limit 1)";
+    }
+
+    /**
+     * Where a lead is, as the lead row records it (country is ISO-3166 alpha-2, region and city are text, all nullable), with how the
+     * place was learned and how fine it is. They are offered only once the columns exist, so the engine never asks for what is not there.
+     */
+    public const GEO = ['country' => 'country[]', 'region' => 'region[]', 'city' => 'city[]', 'geo_source' => 'geo_source[]', 'geo_precision' => 'geo_precision[]'];
+
+    /** @return array<string,string> the geo dimensions this database can answer */
+    public static function geo(): array
+    {
+        return array_filter(self::GEO, fn (string $p, string $c) => Schema::hasColumn('leads', $c), ARRAY_FILTER_USE_BOTH);
     }
 
     /** Field types that are a choice among fixed values: the only ones whose list filter is an exact match. */
@@ -87,7 +118,8 @@ final class LeadBreakdown
         $fields = CustomField::query()->where('is_active', true)->whereNotIn('type', self::CHOICE_TYPES_EXCLUDED)->orderBy('sort_order')->get(['key', 'label']);
 
         return array_merge(
-            array_map(fn (string $c) => ['key' => $c, 'label' => null, 'kind' => 'column'], [...array_keys(self::COLUMNS), 'budget', ...array_keys(self::ATTEMPT_KEYS)]),
+            array_map(fn (string $c) => ['key' => $c, 'label' => null, 'kind' => 'column'], [...array_keys(self::COLUMNS), 'contact_method', 'budget', ...array_keys(self::ATTEMPT_KEYS), ...array_keys(self::geo()), 'rep_action']),
+            array_map(fn (string $c) => ['key' => $c, 'label' => null, 'kind' => 'record'], array_keys(self::NAMED)),
             $fields->map(fn (CustomField $f) => ['key' => 'cf:'.$f->key, 'label' => $f->label, 'kind' => 'field'])->all(),
         );
     }
@@ -141,7 +173,19 @@ final class LeadBreakdown
     {
         $query = (clone $query)->reorder();
 
-        if ($dimension === 'budget') {
+        if ($dimension === 'rep_action') {
+            return $this->repAction($query, $carry);
+        }
+
+        if ($dimension === 'contact_method') {
+            $method = self::contactMethodSql();
+            $rows = (clone $query)->toBase()->selectRaw("{$method} as value, count(*) as n")->groupBy(DB::raw($method))->orderByDesc('n')->limit(self::LIMIT)->get();
+            $param = 'contact_method[]';
+        } elseif (isset(self::geo()[$dimension])) {
+            $column = 'leads.'.$dimension;
+            $rows = (clone $query)->toBase()->selectRaw("{$column} as value, count(*) as n")->groupBy($column)->orderByDesc('n')->limit(self::LIMIT)->get();
+            $param = self::geo()[$dimension];
+        } elseif ($dimension === 'budget') {
             $band = self::budgetBandSql();
             $rows = (clone $query)->toBase()->selectRaw("{$band} as value, count(*) as n")->groupBy(DB::raw($band))->orderByDesc('n')->limit(self::LIMIT)->get();
             $param = 'budget_band[]';
@@ -153,6 +197,17 @@ final class LeadBreakdown
             $column = 'leads.'.$dimension;
             $rows = (clone $query)->toBase()->selectRaw("{$column} as value, count(*) as n")->groupBy($column)->orderByDesc('n')->limit(self::LIMIT)->get();
             $param = self::COLUMNS[$dimension];
+        } elseif (isset(self::NAMED[$dimension])) {
+            // A reader outside the workspace (no links) never gets a person's or an ad's name.
+            if ($carry === null) {
+                return null;
+            }
+
+            ['table' => $table, 'on' => $on, 'param' => $param] = self::NAMED[$dimension];
+            // The join carries the tenant itself: a query built on toBase() has no global scope to do it.
+            $rows = (clone $query)->toBase()
+                ->leftJoin("{$table} as rec", fn ($j) => $j->on('rec.id', '=', "leads.{$on}")->on('rec.tenant_id', '=', 'leads.tenant_id'))
+                ->selectRaw('rec.uuid as value, max(rec.name) as label, count(*) as n')->groupBy('rec.uuid')->orderByDesc('n')->limit(self::LIMIT)->get();
         } elseif (str_starts_with($dimension, 'cf:')) {
             $field = CustomField::query()->where('is_active', true)->whereNotIn('type', self::CHOICE_TYPES_EXCLUDED)->where('key', substr($dimension, 3))->first();
 
@@ -182,9 +237,39 @@ final class LeadBreakdown
 
                 return [
                     'value' => $value,
+                    'label' => isset($r->label) && $value !== null ? (string) $r->label : null,
                     'count' => $r->n === null ? null : (int) $r->n,
                     'share' => $total > 0 && $r->n !== null ? round($r->n / $total * 100, 1) : null,
                     'href' => $value === null || $value === self::OTHER || $carry === null ? null : '/leads?'.http_build_query([$param => $value] + $carry, '', '&', PHP_QUERY_RFC3986),
+                ];
+            })->values()->all(),
+        ];
+    }
+
+    /**
+     * What the team did on each lead, read from the activity log. A lead counts once per action type, so the rows may overlap and
+     * `total` is the number of leads, not the sum of rows. Each row opens `/leads?view=<rule>`, the same rule that counted it.
+     *
+     * @param  Builder<Lead>  $query
+     * @param  array<string,mixed>|null  $carry
+     */
+    private function repAction($query, ?array $carry): array
+    {
+        $views = ['called' => 'rep_called', 'whatsapp_sent' => 'rep_whatsapped', 'none' => 'rep_no_action'];
+        $sql = LeadCounters::sql('UTC');
+        $total = (clone $query)->toBase()->count();
+
+        return [
+            'dimension' => 'rep_action',
+            'total' => $total,
+            'rows' => collect($views)->map(function (string $rule, string $value) use ($query, $sql, $total, $carry) {
+                $n = (clone $query)->toBase()->whereRaw($sql[$rule])->count();
+
+                return [
+                    'value' => $value,
+                    'count' => $n,
+                    'share' => $total > 0 ? round($n / $total * 100, 1) : null,
+                    'href' => $carry === null ? null : '/leads?'.http_build_query(['view' => $rule] + $carry, '', '&', PHP_QUERY_RFC3986),
                 ];
             })->values()->all(),
         ];

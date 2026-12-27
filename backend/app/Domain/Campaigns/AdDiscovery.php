@@ -12,6 +12,7 @@ use App\Models\Lead;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use App\Support\WorkspaceDay;
 
 /**
  * What the ad data says to look at, computed on the server so a screen, a digest and an alert read one answer:
@@ -64,7 +65,7 @@ final class AdDiscovery
     /** @return list<array<string,mixed>> only creatives shared by two ads or more */
     public static function content(User $user, ?CarbonImmutable $today = null): array
     {
-        $today ??= CarbonImmutable::today();
+        $today ??= WorkspaceDay::today();
         $ads = Ad::query()->with('creative:id,uuid,external_id,name,format')->whereNotNull('creative_id')->whereNull('archived_at')
             ->whereIn('campaign_id', Campaign::query()->select('id'))->get(['id', 'uuid', 'creative_id', 'campaign_id'])->groupBy('creative_id');
         $ads = $ads->filter(fn ($g) => $g->count() >= 2 && $g->first()->creative?->external_id);

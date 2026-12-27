@@ -7,6 +7,7 @@ use App\Models\Appointment;
 use App\Models\Lead;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use App\Support\WorkspaceDay;
 
 /**
  * "Who is about to be lost", from facts the workspace already holds: a first reply that is late, a customer who wrote
@@ -51,7 +52,7 @@ final class LossRisk
             }
         }
 
-        $today ??= CarbonImmutable::today();
+        $today ??= WorkspaceDay::today();
         $from = $today->subDays(self::VISIT_DAYS)->toDateString();
         $to = $today->toDateString();
         $missed = Appointment::query()->where('status', Appointment::NO_SHOW)

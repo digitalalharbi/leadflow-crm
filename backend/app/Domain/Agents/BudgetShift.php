@@ -12,6 +12,7 @@ use App\Models\MetricSnapshot;
 use App\Models\User;
 use App\Notifications\AgentAlertNotification;
 use Carbon\CarbonImmutable;
+use App\Support\WorkspaceDay;
 
 /**
  * Moves what is left of a campaign's total budget to the campaign that does best against its own goal.
@@ -38,7 +39,7 @@ class BudgetShift
     /** @return list<ActionProposal> */
     public function propose(?CarbonImmutable $today = null): array
     {
-        $today ??= CarbonImmutable::today();
+        $today ??= WorkspaceDay::today();
         $yesterday = $today->subDay();
 
         $campaigns = Campaign::query()->whereNull('archived_at')->whereNotNull('external_id')->where('origin', 'sync')

@@ -37,6 +37,7 @@ export function NotificationsPage() {
   const tab = params.get('tab') === 'settings' ? 'settings' : 'inbox'
 
   const [filters, setFilters] = useState<NotificationFilters>({ read: 'all', severity: '', category: '', q: '' })
+  const [showKind, setShowKind] = useState(false)
   const change = (next: Partial<NotificationFilters>) => setFilters((current) => ({ ...current, ...next }))
 
   const feed = useInfiniteQuery({
@@ -158,7 +159,17 @@ export function NotificationsPage() {
                 options={[{ key: '', label: t('notifications.centre.allProjects') }, ...(projects.data ?? []).map((p) => ({ key: p.id, label: p.name }))]}
               />
             )}
+            <button
+              type="button"
+              aria-pressed={showKind || filters.category !== ''}
+              onClick={() => setShowKind((v) => !v)}
+              data-testid="notifications-kind-toggle"
+              className={cn('pressable min-h-7 rounded-full px-2.5 py-0.5 text-[0.8125rem] font-medium sm:hidden', showKind || filters.category !== '' ? 'bg-[var(--brand)] text-white' : 'bg-[var(--color-chrome-fill)] text-[var(--color-ink-muted)]')}
+            >
+              {t('notifications.centre.kind')}
+            </button>
             <FilterChips
+              className={cn(!showKind && filters.category === '' && 'max-sm:hidden')}
               label={t('notifications.centre.kind')}
               testId="notifications-filter-category"
               value={filters.category}

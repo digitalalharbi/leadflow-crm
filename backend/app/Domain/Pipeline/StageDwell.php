@@ -2,6 +2,7 @@
 
 namespace App\Domain\Pipeline;
 
+use App\Support\SqlClock;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -43,12 +44,13 @@ final class StageDwell
             ->where('a.type', 'status_changed')
             ->getBindings();
 
+        $now = SqlClock::nowUtc();
         $stats = DB::select("
             select stage,
               count(*) filter (where left_at is not null) as left_count,
               percentile_cont(0.5) within group (order by extract(epoch from (left_at - at)) / 86400) filter (where left_at is not null) as left_days,
               count(*) filter (where left_at is null and current_status = stage) as waiting_count,
-              percentile_cont(0.5) within group (order by extract(epoch from ((now() at time zone 'UTC') - at)) / 86400) filter (where left_at is null and current_status = stage) as waiting_days
+              percentile_cont(0.5) within group (order by extract(epoch from ({$now} - at)) / 86400) filter (where left_at is null and current_status = stage) as waiting_days
             from ({$rows}) s
             group by stage", $bindings);
 

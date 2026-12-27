@@ -12,7 +12,7 @@ import { formatNumber } from '@/lib/formatNumber'
  * server's `/workspace` read, so it cannot disagree with the lists it summarises.
  */
 /** Actions the page can carry out itself (the same ones its next-action banner runs). */
-const RUNNABLE = new Set(['call_now', 'follow_up', 'reply_now', 'book_meeting', 'send_whatsapp', 'nurture', 'send_email', 'send_brochure', 'close_lost'])
+const RUNNABLE = new Set(['call_now', 'follow_up', 'reply_now', 'book_meeting', 'send_whatsapp', 'nurture', 'send_email', 'send_brochure', 'close_lost', 'offer_reservation', 'confirm_reservation', 'close_sale'])
 
 export function LeadWorkspaceCard({ leadId, version, onAct }: { leadId: string; version?: number; onAct?: (action: string) => void }) {
   const { t } = useTranslation()

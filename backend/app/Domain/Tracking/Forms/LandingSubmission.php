@@ -304,6 +304,7 @@ class LandingSubmission
             'form_name' => $def['name'],
             'geo_source' => 'stated_form',
             'form_id' => $version->form->uuid,
+            'form_version_id' => $version->id,
             'provider_lead_id' => $in['submission_id'],
             'click_id' => ClickIds::primary($clickIds),
             'visitor_id' => $visitor,

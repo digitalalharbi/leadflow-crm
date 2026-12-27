@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -18,6 +19,7 @@ import { PageHeader, Tabs } from '@/components/ui'
 import { fetchCentre } from '@/features/communications'
 import { useMailboxReturn } from '@/hooks/useMailboxReturn'
 import { can, useAuth } from '@/stores/auth'
+import { cn } from '@/lib/cn'
 
 /** The pages of the centre; the three kinds of saved message share one tab, told apart by a chip row inside it. */
 const TABS = ['conversations', 'approvals', 'studio', 'campaigns', 'whatsapp', 'delivery', 'log', 'digests'] as const
@@ -48,6 +50,7 @@ export function CommunicationsCentre({ landing }: { landing: Page }) {
   useMailboxReturn()
   const { page, studio } = resolve(params.get('tab'), landing)
   const inbox = landing === 'conversations'
+  const [deck, setDeck] = useState<'chats' | 'state'>('chats')
   const centre = useQuery({ queryKey: ['communications-centre'], queryFn: fetchCentre, staleTime: 30_000, refetchInterval: 60_000 })
 
   const count = (key: string) => centre.data?.cards?.find((card) => card.key === key)?.count ?? undefined
@@ -88,10 +91,21 @@ export function CommunicationsCentre({ landing }: { landing: Page }) {
   return (
     <div className="space-y-3" data-testid="communications-centre">
       <PageHeader title={t(inbox ? 'centre.title' : 'centre.studioTitle')} />
-      {inbox && <CentreBoard />}
+      {/* On a phone the conversations and the state of the channels (what waits, what failed, reply quality) are one panel
+          the chips switch; both stay mounted, and from lg they sit one above the other as before. */}
+      {inbox && page === 'conversations' && (
+        <OptionChips label={t('centre.title')} testId="centre-deck" value={deck} onChange={(k) => setDeck(k as 'chats' | 'state')} className="lg:hidden"
+          options={[{ key: 'chats', label: t('centre.tab.conversations') }, { key: 'state', label: t('centre.deck.state') }]} />
+      )}
+      {inbox && <div className={cn(page === 'conversations' && deck !== 'state' && 'max-lg:hidden')}><CentreBoard /></div>}
       <Tabs items={items} value={page} onChange={go} testId="centre-tabs" />
 
-      {page === 'conversations' && <>{can.viewReports(user) && <ReplyQualityStrip />}<ConversationsBoard /></>}
+      {page === 'conversations' && (
+        <>
+          {can.viewReports(user) && <div className={cn(inbox && deck !== 'state' && 'max-lg:hidden')}><ReplyQualityStrip /></div>}
+          <div className={cn(inbox && deck === 'state' && 'max-lg:hidden')}><ConversationsBoard /></div>
+        </>
+      )}
       {page === 'approvals' && <ApprovalsBoard />}
       {page === 'studio' && (
         <div className="space-y-3">

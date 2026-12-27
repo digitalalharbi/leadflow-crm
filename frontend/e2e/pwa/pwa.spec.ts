@@ -3,6 +3,9 @@ import { ALPHA } from '../fixtures/data'
 import { authenticateAs } from '../fixtures/pages'
 import { previewServer, rebuild } from './build'
 
+// The only spec that needs the service worker the production build registers (the config blocks it elsewhere).
+test.use({ serviceWorkers: 'allow' })
+
 /**
  * The installable app, on a production build: the manifest, the icons, the service worker, what it
  * will and will not cache, the offline page, the offline notice with changes refused, no install

@@ -11,14 +11,18 @@ export interface ReportSchedule {
   month_day: number | null
   send_hour: number
   recipients: string[]
+  /** Addresses of people in this workspace. */
+  members: string[]
+  /** Outside the workspace and not approved yet: nothing is sent to them. */
+  pending: string[]
   message: string | null
   /** The figures travel as a file as well as the link. */
   attach: 'xlsx' | 'csv' | null
   enabled: boolean
   next_run_at: string | null
   last_run_at: string | null
-  /** sent · stopped (the report was closed) */
-  last_status: 'sent' | 'stopped' | null
+  /** sent · stopped (the report was closed) · awaiting (outside addresses wait for approval) */
+  last_status: 'sent' | 'stopped' | 'awaiting' | null
 }
 
 export interface ScheduleInput {
@@ -36,3 +40,4 @@ export const fetchSchedules = (shareId: string) => apiGet<{ schedules: ReportSch
 export const createSchedule = (shareId: string, body: ScheduleInput) => apiPost<{ schedule: ReportSchedule }>(`/report-shares/${shareId}/schedules`, body)
 export const updateSchedule = (id: string, body: Partial<ScheduleInput>) => apiPatch<{ schedule: ReportSchedule }>(`/report-schedules/${id}`, body)
 export const deleteSchedule = (id: string) => apiDelete<{ deleted: boolean }>(`/report-schedules/${id}`)
+export const approveScheduleRecipients = (id: string, recipients: string[]) => apiPost<{ schedule: ReportSchedule }>(`/report-schedules/${id}/approve`, { recipients })

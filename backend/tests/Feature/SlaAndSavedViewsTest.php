@@ -65,7 +65,9 @@ class SlaAndSavedViewsTest extends TestCase
     {
         $hot = $this->lead(['temperature' => 'hot', 'status' => 'contacted']);
         $needsHuman = $this->lead(['status' => 'contacted', 'automation_state' => Lead::AUTOMATION_HANDED_OFF, 'handed_off_at' => now()->subHour()]);
-        $noReply = $this->lead(['status' => 'contacted', 'first_contact_at' => now()->subDays(2), 'last_contact_at' => now()->subDays(2)]);
+        // Two days and five minutes: a lead exactly on the 48-hour edge is on one side of it for the count and the other for the
+        // list when a second ticks between the two requests (the fragment's clock is whole seconds, the edge is a strict `<`).
+        $noReply = $this->lead(['status' => 'contacted', 'first_contact_at' => now()->subDays(2)->subMinutes(5), 'last_contact_at' => now()->subDays(2)->subMinutes(5)]);
         $project = $this->asTenant($this->t['tenant'], fn () => Project::create(['name' => 'النرجس', 'starting_price' => 900000]));
         $highValue = $this->lead(['project_id' => $project->id, 'budget_max' => 1_200_000, 'status' => 'contacted']);
         $qualified = $this->lead(['status' => 'qualified', 'qualification_status' => 'qualified']);

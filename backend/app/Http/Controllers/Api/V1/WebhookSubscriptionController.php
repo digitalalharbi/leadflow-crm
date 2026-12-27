@@ -37,7 +37,7 @@ class WebhookSubscriptionController extends Controller
         $secret = 'whsec_'.Str::random(40);
 
         $subscription = WebhookSubscription::create($data + ['secret' => $secret, 'created_by' => $request->user()->id]);
-        $this->audit->log('webhook.created', $request->user(), $subscription, ['url' => $subscription->url, 'events' => $subscription->events]);
+        $this->audit->log('webhook.created', $request->user(), $subscription, ['url' => AuditLogger::safeUrl($subscription->url), 'events' => $subscription->events]);
 
         return ApiResponse::created(['subscription' => $this->present($subscription), 'secret' => $secret]);
     }
@@ -54,7 +54,7 @@ class WebhookSubscriptionController extends Controller
         }
 
         $subscription->update($data);
-        $this->audit->log('webhook.updated', $request->user(), $subscription, array_intersect_key($data, array_flip(['url', 'events', 'is_active', 'name'])));
+        $this->audit->log('webhook.updated', $request->user(), $subscription, array_merge(array_intersect_key($data, array_flip(['events', 'is_active', 'name'])), isset($data['url']) ? ['url' => AuditLogger::safeUrl($data['url'])] : []));
 
         return ApiResponse::success($this->present($subscription->fresh()));
     }
@@ -77,7 +77,7 @@ class WebhookSubscriptionController extends Controller
         $this->guard($request);
         $subscription = WebhookSubscription::query()->where('uuid', $uuid)->firstOrFail();
 
-        $this->audit->log('webhook.deleted', $request->user(), $subscription, ['url' => $subscription->url]);
+        $this->audit->log('webhook.deleted', $request->user(), $subscription, ['url' => AuditLogger::safeUrl($subscription->url)]);
         $subscription->delete();
 
         return ApiResponse::noContent();

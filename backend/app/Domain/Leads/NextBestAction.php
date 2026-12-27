@@ -4,7 +4,9 @@ namespace App\Domain\Leads;
 
 use App\Domain\Automation\ProjectSettings;
 use App\Enums\LeadStatus;
+use App\Models\Appointment;
 use App\Models\Lead;
+use App\Models\Reservation;
 use App\Support\ArabicDuration;
 
 /**
@@ -167,6 +169,13 @@ class NextBestAction
                 0);
         }
 
+        // The journey past the first calls: an appointment, a visit, a reservation. An overdue promise still outranks them.
+        $overdue = $lead->next_follow_up_at !== null && $lead->next_follow_up_at->isPast();
+
+        if (! $overdue && ($step = $this->journeyStep($lead)) !== null) {
+            return $step;
+        }
+
         if ($lead->next_follow_up_at !== null) {
             $dueIn = (int) now()->diffInMinutes($lead->next_follow_up_at, false);
 
@@ -193,6 +202,41 @@ class NextBestAction
 
         return $this->fromIntelligence($lead) ?? $this->result('schedule_follow_up', 'medium',
             'ما فيه خطوة تالية محددة لهذا العميل.');
+    }
+
+    /**
+     * Where the customer stands between appointment, visit, reservation and sale, read from the records themselves, so the
+     * next step has its evidence: a reservation waiting for confirmation, a confirmed one waiting to become a sale, a visit
+     * that ended with no reservation after it, or a booked appointment. Only looked up for a lead at the stages where those
+     * records can exist, so a queue of new leads costs no extra query.
+     */
+    private function journeyStep(Lead $lead): ?array
+    {
+        if (! in_array($lead->status, [LeadStatus::Appointment, LeadStatus::Negotiation], true)) {
+            return null;
+        }
+
+        $reservation = Reservation::query()->where('lead_id', $lead->id)->whereIn('status', Reservation::OPEN)->orderByRaw("case status when 'confirmed' then 0 else 1 end")->first();
+
+        if ($reservation?->status === 'pending') {
+            return $this->result('confirm_reservation', 'high', 'عنده حجز بانتظار التأكيد — أكّده مع العميل.');
+        }
+
+        if ($reservation?->status === 'confirmed') {
+            return $this->result('close_sale', 'high', 'حجزه مؤكد — أنهِ البيع وسجّل المبلغ.');
+        }
+
+        $appointments = Appointment::query()->where('lead_id', $lead->id)->whereNull('deleted_at');
+
+        if ((clone $appointments)->where('status', Appointment::COMPLETED)->exists()) {
+            return $this->result('offer_reservation', 'high', 'أتم الزيارة وما فيه حجز بعدها — اعرض عليه الحجز.');
+        }
+
+        if ((clone $appointments)->whereIn('status', Appointment::LIVE)->exists()) {
+            return $this->result('prepare_visit', 'medium', 'عنده موعد محجوز — أكّده وجهّز العرض.');
+        }
+
+        return null;
     }
 
     /**

@@ -125,6 +125,15 @@ return [
      */
     'app_url' => env('FRONTEND_URL', env('APP_URL', 'http://localhost')),
 
+    /*
+    | History import ledger. Only the workspaces listed here (slugs, comma separated) may analyse, approve and roll back a
+    | history import. Empty by default: no workspace, and in particular no customer's real workspace, until the platform owner
+    | names an isolated test workspace.
+    */
+    'history_import' => [
+        'workspaces' => array_values(array_filter(array_map('trim', explode(',', (string) env('HISTORY_IMPORT_WORKSPACES', ''))))),
+    ],
+
     'webhooks' => [
         'max_body_bytes' => (int) env('WEBHOOK_MAX_BODY_BYTES', 65536),
         'rate_limit_per_minute' => (int) env('WEBHOOK_RATE_LIMIT_PER_MINUTE', 120),

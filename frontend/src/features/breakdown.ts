@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { apiGet } from '@/lib/api'
 
-export interface BreakdownRow { value: string | null; count: number; share: number | null; href: string | null }
+/** `previous` is present only when the report compares: the count a period earlier, or null (shown as a dash) when nothing carried the value then. */
+export interface BreakdownRow { value: string | null; count?: number; share?: number | null; href?: string | null; previous?: number | null }
 export interface BreakdownDimension { key: string; label: string | null; kind: 'column' | 'field' }
 export interface BreakdownData { dimension: string; total: number; rows: BreakdownRow[]; dimensions: BreakdownDimension[] }
 

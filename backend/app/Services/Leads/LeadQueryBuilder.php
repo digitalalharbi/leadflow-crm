@@ -3,6 +3,7 @@
 namespace App\Services\Leads;
 
 use App\Domain\Access\Permissions;
+use App\Domain\Analytics\LeadBreakdown;
 use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Automation\RuleMatcher;
 use App\Domain\Campaigns\AdHierarchy;
@@ -312,6 +313,17 @@ class LeadQueryBuilder
             ->when($request->filled('campaign_id'), fn ($q) => $q->where('leads.campaign_id', (string) $request->input('campaign_id')))
             ->when($request->filled('adset_id'), fn ($q) => $q->where('leads.adset_id', (string) $request->input('adset_id')))
             ->when($request->filled('ad_id'), fn ($q) => $q->where('leads.ad_id', (string) $request->input('ad_id')))
+            // What the buyer told the form (exact values the column already holds): the breakdown's rows open these lists.
+            ->when($request->filled('purchase_purpose'), fn ($q) => $q->whereIn('leads.purchase_purpose', array_map('strval', (array) $request->input('purchase_purpose'))))
+            ->when($request->filled('payment_method'), fn ($q) => $q->whereIn('leads.payment_method', array_map('strval', (array) $request->input('payment_method'))))
+            ->when($request->filled('purchase_timeline'), fn ($q) => $q->whereIn('leads.purchase_timeline', array_map('strval', (array) $request->input('purchase_timeline'))))
+            ->when($request->filled('bedrooms'), fn ($q) => $q->whereIn('leads.bedrooms', array_map('strval', (array) $request->input('bedrooms'))))
+            // The budget band the breakdown counts: the same expression, so a band's count is the length of its list.
+            ->when($request->filled('budget_band'), function ($q) use ($request) {
+                $bands = array_values(array_intersect(array_map('strval', (array) $request->input('budget_band')), array_keys(LeadBreakdown::BUDGET_BANDS)));
+
+                return $q->whereRaw(LeadBreakdown::budgetBandSql().' in ('.implode(',', array_fill(0, max(1, count($bands)), '?')).')', $bands ?: ['-']);
+            })
             ->when($request->filled('project_id'), fn ($q) => $q->whereHas('project', fn ($p) => $p->whereIn('uuid', Uuid::onlyValid($request->input('project_id')))))
             ->when($request->filled('assigned_to'), function ($q) use ($request) {
                 $values = (array) $request->input('assigned_to');
